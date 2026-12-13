@@ -1,0 +1,231 @@
+{
+  "schema": "runtime.fixed-rust-compile-input.v1",
+  "binding_finalized": true,
+  "scope": "five-original-compile-only-checks",
+  "repository": "TrillionniumFoundation/hepta-runtime",
+  "controller_branch": "audit/runtime643c-rust-compile-only-a6095",
+  "controller_parent": "643cfd372e2907dddd0879d30fd2d705b9a8e45c",
+  "workflow_name": "Fixed Runtime643c five compile-only checks",
+  "controller_paths": [
+    ".github/workflows/runtime643c-compile-only.yml",
+    "audit-controller/compile-only-input.json",
+    "audit-controller/run_compile_only.py"
+  ],
+  "driver": {
+    "bytes": 43282,
+    "sha256": "365f7cf46cc31b53062600f42b02866dde20bcbd351f6741920271f8033d91d7",
+    "git_blob": "ea736a7e0aa262e42ea79d9a8d1132f26b7dee88"
+  },
+  "source": {
+    "commit": "643cfd372e2907dddd0879d30fd2d705b9a8e45c",
+    "tree": "09fed482995298bca449d72ff0126bc2d05fa1f4",
+    "parent": "388d6685cab454080ddbe18b1998600a28bb0060",
+    "files": 5365,
+    "bytes": 163312296,
+    "required_files": {
+      "Cargo.toml": {
+        "bytes": 4259,
+        "sha256": "bf00111f6ec88df9df4d0d1d14c125a64ce4f6bdc6724ba20e70498f56dcae7f",
+        "git_blob": "af0960b6ad360f26589de66e26cdcabe2fb3266f"
+      },
+      "Cargo.lock": {
+        "bytes": 90188,
+        "sha256": "1509860cac0e7f26e6a845edfec1c87ae3bd92380ecaa357457e5263e861d631",
+        "git_blob": "23768e4ae7b4ba44d568134e91476b1c82069887"
+      },
+      ".github/workflows/ci.yml": {
+        "bytes": 24380,
+        "sha256": "d0498750678f3a91a370d18e2c0e0350772c55ea9868f7a9ee3c3d6a44adda6f",
+        "git_blob": "362d59d08f453d487b443438eb4e57e05307228f"
+      },
+      "docs/HIA_TYPED_WORKSPACE_PROVIDER_V1.md": {
+        "bytes": 8510,
+        "sha256": "423412a005ae54bba6e9e39f2278e85d65308f6f036241ff8a1f36c1ea68704b",
+        "git_blob": "dcb6230e5021134a5a8896db2bcb91642bf79dbe"
+      },
+      "src/mcp/hia_contract_tests.rs": {
+        "bytes": 16647,
+        "sha256": "a46d8736e23ea2d8cbdcda9dffbfe0e77f31792609a51e20f56429a1153c0ece",
+        "git_blob": "946d986e9f7d76f6a8a50c7ca8181054b725300a"
+      },
+      "src/mcp/hia_provider.rs": {
+        "bytes": 37983,
+        "sha256": "f4e00a0f4a76e576b6febff7e8f2d9c5761c03ff878ef85652f223a71f05405a",
+        "git_blob": "67ff0036a588e3632f3b866a1e8e52146df4cf07"
+      },
+      "src/mcp/hia_provider_tests.rs": {
+        "bytes": 88624,
+        "sha256": "120f7caa79e3eb44761f55d901480caadf9a4ba988ceac8f47288b8711856459",
+        "git_blob": "a6f696a7f19f0e5a848e58785c76ca7bea092564"
+      },
+      "src/mcp/server.rs": {
+        "bytes": 198546,
+        "sha256": "6a1af4e74de925a072ab6138df832af24241e9ddb9a620f6f8fb7ccaca1ee3e4",
+        "git_blob": "be40111dc7b499b3960b27a1fe48c3ec8f8ff14e"
+      },
+      "src/mcp/server_tests.rs": {
+        "bytes": 50915,
+        "sha256": "a65aef2f5e7a6ec94930143ffd5ea3b0c7f9bdb21a2bff5024935dae5f343407",
+        "git_blob": "89712dbae13104bb05e00651f47033a021e6a8ee"
+      },
+      "tests/hia_native_helper_mcp_integration.py": {
+        "bytes": 213416,
+        "sha256": "c14a3d2ec21c3abfcdf6836e50c3fd98cf43358c99b9a3046f167246a2c904ca",
+        "git_blob": "866e87b33872c738939a3eb8f45a4d8c60d557ee"
+      },
+      "tests/test_hia_native_helper_mcp_integration.py": {
+        "bytes": 87908,
+        "sha256": "6b467a5fe9c0cdd959e32016649854de9d30c9addb63e513a60bcd5b330f41ba",
+        "git_blob": "125dbba991551ce2a20bbc0b9fc910c476f068a3"
+      }
+    }
+  },
+  "commands": [
+    [
+      "cargo",
+      "fmt",
+      "--all",
+      "--",
+      "--check"
+    ],
+    [
+      "cargo",
+      "check",
+      "--locked",
+      "--all-targets",
+      "--all-features"
+    ],
+    [
+      "cargo",
+      "check",
+      "--locked",
+      "--all-targets",
+      "--no-default-features"
+    ],
+    [
+      "cargo",
+      "clippy",
+      "--locked",
+      "--all-targets",
+      "--all-features",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    [
+      "cargo",
+      "clippy",
+      "--locked",
+      "--all-targets",
+      "--no-default-features",
+      "--",
+      "-D",
+      "warnings"
+    ]
+  ],
+  "toolchain": {
+    "release": "1.95.0",
+    "components": [
+      "rustfmt",
+      "clippy"
+    ],
+    "install_commands": [
+      [
+        "rustup",
+        "toolchain",
+        "install",
+        "1.95.0",
+        "--profile",
+        "minimal"
+      ],
+      [
+        "rustup",
+        "component",
+        "add",
+        "rustfmt",
+        "clippy",
+        "--toolchain",
+        "1.95.0"
+      ],
+      [
+        "rustup",
+        "default",
+        "1.95.0"
+      ]
+    ],
+    "observed_versions_hashes_and_paths": null,
+    "observed_source_of_versions": "All observations must come from this future original execution; no cached tool versions are substituted."
+  },
+  "limits": {
+    "job_timeout_minutes": 150,
+    "driver_seconds": 8400,
+    "outer_timeout_seconds": 8400,
+    "outer_cleanup_seconds": 3,
+    "command_cleanup_seconds": 3,
+    "postcheck_reserve_seconds": 60,
+    "control_command_seconds": 10,
+    "raw_stream_bytes_each": 67108864,
+    "control_stream_bytes_each": 4194304,
+    "raw_stream_total_bytes": 536870912,
+    "controlled_stdout_bytes": 262144,
+    "additional_memory_limit": null,
+    "memory_limit_claim": false
+  },
+  "capture_bounds": {
+    "tool_executable_bytes_each": 268435456,
+    "rustc_driver_library_bytes_each": 536870912,
+    "rustc_driver_libraries_maximum": 4,
+    "commands_maximum": 160,
+    "raw_originals": "Create-only files, never truncated; an excess causes failure, with incomplete hashing marked explicitly.",
+    "artifact_scope": "Only evidence JSON, command streams/records, checkpoints and the outer capture. Cargo target and temporary build products are excluded."
+  },
+  "instructions": {
+    "AGENTS": {
+      "git_blob": "e16e578884bbed2ec058ffb9c76293399a05a96c",
+      "read": true
+    },
+    "release": {
+      "git_blob": "e1904aa7fa5e63da8e927ae12d488b8682acd09a",
+      "read": true
+    },
+    "task_specific_scope": "Explicitly authorized distinct GitHub-hosted compile-only observation; no release, main, original workflow or source modification."
+  },
+  "plan": {
+    "git_blob": "ab2a448f48f0fa21e22dee8046c91b4e8dae3495",
+    "bytes": 12610,
+    "sha256": "5fc2fd9025f12b569997816c89610474374eb5c2c61f53c303beb30dd4b33f44"
+  },
+  "snapshot_guard_source": {
+    "commit": "000b80256a6282133c4ec1311fd02652c50347bc",
+    "tree": "390e6389ec013872f3038710d315290f4f1e253e",
+    "path": "audit-controller/run_source47.py",
+    "git_blob": "1bff4bc80ada3c3bc913f3ad26f7e5ef5a8e9989",
+    "bytes": 28485,
+    "sha256": "cc8611f2156d48406b51fd960d2f05ab942bdfb30c2efd0098a872396cc69d38",
+    "old_Source55_failure_preserved": true,
+    "old_120_seconds_not_used_for_compile": true
+  },
+  "qualification": {
+    "success_label": "FIVE_ORIGINAL_COMPILE_ONLY_CHECKS_OBSERVED",
+    "qualified": false,
+    "Rust_tests": false,
+    "nextest": false,
+    "release": false,
+    "MCP": false,
+    "SSH": false,
+    "Hepta_installation": false,
+    "native": false,
+    "cold": false,
+    "solver": false,
+    "catalog_pair": false
+  },
+  "actual_future_identity": {
+    "controller_commit": null,
+    "controller_tree": null,
+    "run": null,
+    "job": null,
+    "attempt": null,
+    "terminal": null
+  },
+  "execution_semantics": "Cargo compilation can execute dependency build.rs and procedural macros. No claim of no-code execution or hermetic compilation. Five commands do not replace the original full CI or qualify new schemas."
+}
