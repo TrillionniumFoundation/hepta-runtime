@@ -1,7 +1,7 @@
 # Copyright 2026 TrillionniumFoundation
 # SPDX-License-Identifier: Apache-2.0
 """Linux transport controls; the exact supervisor source arrives on stdin."""
-import ast,errno,fcntl,json,os,pathlib,re,stat,struct,subprocess,sys,tempfile,time,types,unittest
+import ast,contextlib,errno,fcntl,json,os,pathlib,re,stat,struct,subprocess,sys,tempfile,time,types,unittest
 scope={"__name__":"_hia_selected_worker_capture_under_test"}
 source_inputs=json.loads(sys.stdin.buffer.read())
 exec(compile(source_inputs["capture"],"hia_worker_entry.py","exec"),scope)
@@ -23,6 +23,55 @@ launch_blocks=[node for node in runner_module.body if isinstance(node,ast.Try)
 assert len(launch_blocks)==1
 production_launch=compile(ast.fix_missing_locations(ast.Module(body=launch_blocks[0].body,type_ignores=[])),
     "actual_START_CODE_launch_sequence","exec")
+# Exercise the real durable staging and runner-open blocks as well. They are
+# intentionally obtained from START_CODE, not rewritten as a test-only launcher.
+stage_functions=[n for n in start_module.body if isinstance(n,ast.FunctionDef) and n.name=="stage_file"]
+pop_nodes=[n for n in start_module.body if isinstance(n,ast.Assign)
+    and any(isinstance(x,ast.Name) and x.id=="stdin_text" for x in n.targets)]
+existing_nodes=[n for n in start_module.body if isinstance(n,ast.Assign)
+    and any(isinstance(x,ast.Name) and x.id=="existing" for x in n.targets)]
+stage_branches=[n for n in start_module.body if isinstance(n,ast.If)
+    and isinstance(n.test,ast.Compare) and isinstance(n.test.left,ast.Name)
+    and n.test.left.id=="existing"]
+assert len(stage_functions)==len(pop_nodes)==len(existing_nodes)==len(stage_branches)==1
+production_stage=compile(ast.fix_missing_locations(ast.Module(
+    body=stage_functions+pop_nodes+existing_nodes+stage_branches,type_ignores=[])),
+    "actual_START_CODE_stdin_staging","exec")
+open_assignments=[n for n in runner_module.body if isinstance(n,ast.Assign)
+    and any(isinstance(x,ast.Name) and x.id=="stdin_handle" for x in n.targets)]
+open_branches=[n for n in runner_module.body if isinstance(n,ast.If)
+    and isinstance(n.test,ast.Call) and isinstance(n.test.func,ast.Attribute)
+    and isinstance(n.test.func.value,ast.Name) and n.test.func.value.id=="req"
+    and n.test.func.attr=="get" and len(n.test.args)==1
+    and isinstance(n.test.args[0],ast.Constant) and n.test.args[0].value=="stdin_path"]
+assert len(open_assignments)==len(open_branches)==1
+production_open=compile(ast.fix_missing_locations(ast.Module(
+    body=open_assignments+open_branches,type_ignores=[])),
+    "actual_START_CODE_stdin_open","exec")
+assert len(source_inputs["stdin_bindings"])==3
+@contextlib.contextmanager
+def staged_input(directory,row):
+    req=json.loads(json.dumps(row["request"],ensure_ascii=False))
+    original=req["stdin"].encode("utf-8")
+    req.pop("host")
+    req.update(job_dir=str(directory),job_id="fixed-original-input",
+        request_digest=row["request_digest"],request_fingerprint=row["request_digest"],
+        platform="linux",execution_mode="operator",hia_worker_release=row["selection"])
+    pin=os.open(directory,os.O_RDONLY|os.O_DIRECTORY|os.O_CLOEXEC)
+    handle=None
+    try:
+        namespace={"os":os,"pathlib":pathlib,"json":json,"job":directory,
+            "_hepta_directory_pins":[pin],"req":req,"read_json":lambda name:None}
+        exec(production_stage,namespace)
+        req=json.loads((directory/"request.json").read_bytes())
+        assert "stdin" not in req and (directory/"stdin.bin").read_bytes()==original
+        namespace.update(req=req,subprocess=subprocess)
+        exec(production_open,namespace)
+        handle=namespace["stdin_handle"]
+        yield req,handle,row["profile"],original
+    finally:
+        if handle is not None:handle.close()
+        os.close(pin)
 def tiny_elf(code):
     body=b"\xb8\x3c\x00\x00\x00\xbf"+struct.pack("<I",code)+b"\x0f\x05"
     size=120+len(body)
@@ -114,14 +163,16 @@ class PinnedEntryCaptureTests(unittest.TestCase):
             path=pathlib.Path(directory);entry=path/"entry";entry.write_bytes(tiny_elf(37));entry.chmod(0o500)
             anchor=os.open(entry,os.O_RDONLY|os.O_CLOEXEC)
             image=scope["_hr_seal"](entry.read_bytes())
+            input_image=scope["_hr_seal"](b"original stdin\n","test-selected-stdin",0o400)
             cwd_owner=os.open(path,os.O_RDONLY|os.O_DIRECTORY|os.O_CLOEXEC)
             try:
                 for delay,expected_spawns in ((0.0,1),(4.9,1),(5.0,0),(6.0,0)):
                     with self.subTest(receipt_elapsed=delay):
                         clock=types.SimpleNamespace(value=5.0);calls=[];receipts=[]
                         selected=types.SimpleNamespace(deadline=10.0,subject_sha256="1"*64,
-                            entry_sha256="2"*64,image=image,executable="/proc/self/fd/"+str(image),
-                            inherited=(image,anchor))
+                            entry_sha256="2"*64,image=image,stdin=input_image,
+                            stdin_sha256=scope["_hr_sha"](b"original stdin\n"),
+                            executable="/proc/self/fd/"+str(image),inherited=(image,anchor))
                         def atomic(name,value):
                             output=path/name
                             with output.open("wb") as stream:
@@ -134,7 +185,7 @@ class PinnedEntryCaptureTests(unittest.TestCase):
                         namespace={"os":os,"fcntl":fcntl,"stat":stat,"time":types.SimpleNamespace(monotonic=lambda:clock.value),
                             "subprocess":types.SimpleNamespace(Popen=popen,PIPE=subprocess.PIPE),
                             "pin_workload_cwd":lambda:cwd_owner,"prepare_engine_scratch":lambda:None,
-                            "prepare_hia_worker_entry":lambda request,environment:selected,
+                            "prepare_hia_worker_entry":lambda request,environment,original_stdin:selected,
                             "atomic":atomic,"process_identity":lambda pid:{"pid":pid},
                             "env":{},"req":{"hia_worker_release":{},"job_id":"fixed-original","request_digest":"3"*64},
                             "cancel_requested":False,"selected_worker":None,"selected_worker_deadline":None,
@@ -150,7 +201,159 @@ class PinnedEntryCaptureTests(unittest.TestCase):
                         self.assertEqual(len(calls),expected_spawns)
                         self.assertEqual(namespace["selected_worker_deadline"],10.0)
             finally:
-                os.close(cwd_owner);os.close(image);os.close(anchor)
+                os.close(cwd_owner);os.close(image);os.close(anchor);os.close(input_image)
+    def test_actual_staging_and_launch_deliver_the_original_bytes_to_a_child(self):
+        # Rust supplies these hashes via the real jobs::request_digest, including
+        # a canonical Worker request, surrounding whitespace and UTF-8 escapes.
+        for row in source_inputs["stdin_bindings"]:
+            with self.subTest(digest=row["request_digest"]):
+                with tempfile.TemporaryDirectory(prefix="hia-entry-stdin-") as directory:
+                    path=pathlib.Path(directory)
+                    with staged_input(path,row) as (req,handle,profile,original):
+                        self.assertNotIn("stdin",req)
+                        self.assertEqual(scope["_hr_original_stdin"](req,profile,handle,time.monotonic()+5),original)
+                        self.assertEqual(handle.tell(),0)
+                        image=scope["_hr_seal"](tiny_elf(37))
+                        input_image=scope["_hr_seal"](original,"test-selected-stdin",0o400)
+                        entry=path/"anchor";entry.write_bytes(tiny_elf(37));entry.chmod(0o500)
+                        anchor=os.open(entry,os.O_RDONLY|os.O_CLOEXEC)
+                        cwd_owner=os.open(path,os.O_RDONLY|os.O_DIRECTORY|os.O_CLOEXEC)
+                        calls=[];receipts=[]
+                        selected=types.SimpleNamespace(deadline=time.monotonic()+10,
+                            subject_sha256="1"*64,entry_sha256="2"*64,image=image,
+                            stdin=input_image,stdin_sha256=scope["_hr_sha"](original),
+                            executable="/proc/self/fd/"+str(image),inherited=(image,anchor))
+                        def capture(request,environment,original_stdin):
+                            self.assertIs(original_stdin,handle)
+                            self.assertEqual(scope["_hr_original_stdin"](
+                                request,profile,original_stdin,selected.deadline),original)
+                            return selected
+                        def child_consumer(argv,**kwargs):
+                            self.assertEqual(kwargs["stdin"],input_image)
+                            self.assertEqual(os.lseek(input_image,0,os.SEEK_CUR),0)
+                            self.assertEqual(fcntl.fcntl(input_image,fcntl.F_GET_SEALS),15)
+                            self.assertEqual(stat.S_IMODE(os.fstat(input_image).st_mode),0o400)
+                            # The ordinary original remains the admitted owner
+                            # input, but later contents cannot change consumption.
+                            (path/"stdin.bin").write_bytes(b"changed after validation")
+                            for operation in (lambda:os.pwrite(input_image,b"X",0),
+                                    lambda:os.ftruncate(input_image,len(original)+1)):
+                                with self.assertRaises(OSError) as denied:operation()
+                                self.assertEqual(denied.exception.errno,errno.EPERM)
+                            self.assertEqual(argv[1:],req["args"])
+                            calls.append(argv)
+                            # A real independent byte consumer; these controls
+                            # do not claim this fixture is the native Worker.
+                            return subprocess.Popen([sys.executable,"-B","-c",
+                                "import sys; sys.stdout.buffer.write(sys.stdin.buffer.read())"],**kwargs)
+                        namespace={"os":os,"fcntl":fcntl,"stat":stat,"time":time,
+                            "subprocess":types.SimpleNamespace(Popen=child_consumer,PIPE=subprocess.PIPE),
+                            "pin_workload_cwd":lambda:cwd_owner,"prepare_engine_scratch":lambda:None,
+                            "prepare_hia_worker_entry":capture,
+                            "atomic":lambda name,value:receipts.append(name),
+                            "process_identity":lambda pid:{"pid":pid},"env":os.environ.copy(),"req":req,
+                            "cancel_requested":False,"selected_worker":None,"selected_worker_deadline":None,
+                            "stdin_handle":handle,"child":None}
+                        try:
+                            exec(production_launch,namespace)
+                            child=namespace["child"];out,err=child.communicate(timeout=10)
+                            self.assertEqual(child.returncode,0,err)
+                            self.assertEqual(out,original)
+                            self.assertNotEqual((path/"stdin.bin").read_bytes(),original)
+                            self.assertEqual(handle.tell(),0)
+                            self.assertEqual(len(calls),1)
+                            self.assertEqual(receipts,["worker-release-entry.json","child.json"])
+                        finally:
+                            child=namespace["child"]
+                            if child is not None and child.poll() is None:
+                                child.kill();child.wait(timeout=5)
+                            os.close(cwd_owner);os.close(image);os.close(anchor);os.close(input_image)
+    def test_actual_prepare_consumes_staged_worker_input_before_inventory_capture(self):
+        # Stop only at the separate installation-inventory boundary. All actual
+        # process, Worker body, profile and fixed argv checks execute first.
+        row=source_inputs["stdin_bindings"][0]
+        installed=json.loads(row["selection"]["subject_json"])["worker"]["installation_root"]
+        class InventoryBoundary(Exception):pass
+        original_root=scope["_hr_root"]
+        @contextlib.contextmanager
+        def bound_root(path):
+            if path==installed:raise InventoryBoundary("input admitted before inventory")
+            with original_root(path) as fd:yield fd
+        with tempfile.TemporaryDirectory(prefix="hia-entry-stdin-") as directory:
+            with staged_input(pathlib.Path(directory),row) as (req,handle,profile,raw):
+                scope["_hr_root"]=bound_root
+                try:
+                    with self.assertRaisesRegex(InventoryBoundary,"input admitted"):
+                        scope["prepare_hia_worker_entry"](req,{},handle)
+                    self.assertEqual(handle.tell(),0)
+                    self.assertEqual(handle.read(),raw)
+                finally:scope["_hr_root"]=original_root
+    def test_process_digest_refuses_semantically_equal_input_and_rebound_parameters(self):
+        row=source_inputs["stdin_bindings"][0]
+        for change in ("whitespace","host","args","cwd","env","nice","timeout"):
+            with self.subTest(change=change):
+                with tempfile.TemporaryDirectory(prefix="hia-entry-stdin-") as directory:
+                    path=pathlib.Path(directory)
+                    with staged_input(path,row) as (req,handle,profile,raw):
+                        profile=dict(profile)
+                        if change=="whitespace":
+                            (path/"stdin.bin").write_bytes(raw+b" ")
+                            self.assertEqual(json.loads(raw),json.loads((path/"stdin.bin").read_bytes()))
+                        elif change=="host":profile["host"]+="-changed"
+                        elif change=="args":req["args"]=[*req["args"],"--changed"]
+                        elif change=="cwd":req["cwd"]+="/changed"
+                        elif change=="env":req["env"]={**req["env"],"EXTRA":"changed"}
+                        elif change=="nice":req["nice"]+=1
+                        elif change=="timeout":req["timeout_seconds"]+=1
+                        with self.assertRaisesRegex(ValueError,"original process request digest differs"):
+                            scope["_hr_original_stdin"](req,profile,handle,time.monotonic()+5)
+                        self.assertEqual(handle.tell(),0)
+    def test_staged_input_rejects_missing_replaced_or_nonoriginal_descriptors(self):
+        row=source_inputs["stdin_bindings"][0]
+        for change in ("missing","inline","writable","mode","hardlink","offset","other-inode","locator","oversized"):
+            with self.subTest(change=change):
+                with tempfile.TemporaryDirectory(prefix="hia-entry-stdin-") as directory:
+                    path=pathlib.Path(directory)
+                    with staged_input(path,row) as (req,handle,profile,raw):
+                        supplied=handle;extra=None
+                        if change=="missing":supplied=None
+                        elif change=="inline":req["stdin"]=raw.decode()
+                        elif change=="writable":extra=(path/"stdin.bin").open("r+b",buffering=0);supplied=extra
+                        elif change=="mode":(path/"stdin.bin").chmod(0o640)
+                        elif change=="hardlink":os.link(path/"stdin.bin",path/"alias")
+                        elif change=="offset":handle.seek(1)
+                        elif change=="other-inode":
+                            other=path/"other";other.write_bytes(raw);other.chmod(0o600)
+                            extra=other.open("rb",buffering=0);supplied=extra
+                        elif change=="locator":req["stdin_path"]=str(path/"other")
+                        elif change=="oversized":(path/"stdin.bin").write_bytes(b" "*(512*1024+1))
+                        try:
+                            with self.assertRaises(ValueError):
+                                scope["_hr_original_stdin"](req,profile,supplied,time.monotonic()+5)
+                        finally:
+                            if extra is not None:extra.close()
+    def test_staged_input_capture_keeps_original_deadline_and_detects_midread_change(self):
+        row=source_inputs["stdin_bindings"][0]
+        with tempfile.TemporaryDirectory(prefix="hia-entry-stdin-") as directory:
+            path=pathlib.Path(directory)
+            with staged_input(path,row) as (req,handle,profile,raw):
+                with self.assertRaises(TimeoutError):
+                    scope["_hr_original_stdin"](req,profile,handle,time.monotonic()-1)
+                self.assertEqual(handle.tell(),0)
+                original_pread=os.pread;changed=False
+                def change_after_read(fd,count,offset):
+                    nonlocal changed
+                    data=original_pread(fd,count,offset)
+                    if fd==handle.fileno() and data and not changed:
+                        changed=True
+                        with (path/"stdin.bin").open("ab") as stream:stream.write(b" ")
+                    return data
+                os.pread=change_after_read
+                try:
+                    with self.assertRaisesRegex(ValueError,"changed during capture"):
+                        scope["_hr_original_stdin"](req,profile,handle,time.monotonic()+5)
+                    self.assertEqual(handle.tell(),0)
+                finally:os.pread=original_pread
     def test_none_has_no_capture_and_unsupported_lane_refuses(self):
         environment={"EXISTING":"untouched"}
         self.assertIsNone(scope["prepare_hia_worker_entry"]({},environment))

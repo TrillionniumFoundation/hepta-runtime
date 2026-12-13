@@ -228,11 +228,11 @@ def _hr_capsule_roots(raw):
         _hr_reject("artifact scope has trailing bytes")
     return roots
 
-def _hr_seal(raw):
-    fd = _hr_os.memfd_create("hepta-selected-worker-entry",
+def _hr_seal(raw, name="hepta-selected-worker-entry", mode=0o500):
+    fd = _hr_os.memfd_create(name,
                              _hr_os.MFD_CLOEXEC | _hr_os.MFD_ALLOW_SEALING)
     try:
-        _hr_os.fchmod(fd, 0o500)
+        _hr_os.fchmod(fd, mode)
         offset = 0
         while offset < len(raw):
             count = _hr_os.write(fd, raw[offset:])
@@ -244,15 +244,19 @@ def _hr_seal(raw):
         _hr_fcntl.fcntl(fd, _hr_fcntl.F_ADD_SEALS, seals)
         if _hr_fcntl.fcntl(fd, _hr_fcntl.F_GET_SEALS) != seals or _hr_os.pread(fd, len(raw) + 1, 0) != raw:
             _hr_reject("entry image seal or full readback differs")
+        if _hr_os.lseek(fd, 0, _hr_os.SEEK_SET) != 0:
+            _hr_reject("sealed capture position differs")
         return fd
     except BaseException:
         _hr_os.close(fd)
         raise
 
 class HiaCapturedWorkerEntry:
-    def __init__(self, image, anchor, subject_sha256, entry_sha256, deadline):
+    def __init__(self, image, anchor, stdin, subject_sha256, entry_sha256, stdin_sha256, deadline):
         self.image = image
         self.anchor = anchor
+        self.stdin = stdin
+        self.stdin_sha256 = stdin_sha256
         self.subject_sha256 = subject_sha256
         self.entry_sha256 = entry_sha256
         self.deadline = deadline
@@ -266,13 +270,67 @@ class HiaCapturedWorkerEntry:
         return (self.image, self.anchor)
 
     def close(self):
-        for name in ("image", "anchor"):
+        for name in ("image", "anchor", "stdin"):
             fd = getattr(self, name)
             if fd is not None:
                 setattr(self, name, None)
                 _hr_os.close(fd)
 
-def prepare_hia_worker_entry(request, environment):
+def _hr_original_stdin(request, profile, stdin_handle, deadline):
+    # START_CODE has already durably staged the exact admitted UTF-8 bytes and
+    # removed its inline stdin member. Use that open file, never rebuild input
+    # from the decoded Worker JSON or reopen a caller-selected substitute.
+    if stdin_handle is None or not hasattr(stdin_handle, "fileno"):
+        _hr_reject("original opened stdin is required")
+    if "stdin" in request:
+        _hr_reject("selected Worker stdin was not durably staged")
+    fd = stdin_handle.fileno()
+    before = _hr_os.fstat(fd)
+    if (not _hr_stat.S_ISREG(before.st_mode)
+            or before.st_uid != _hr_os.geteuid() or before.st_nlink != 1
+            or _hr_stat.S_IMODE(before.st_mode) != 0o600
+            or (_hr_fcntl.fcntl(fd, _hr_fcntl.F_GETFL) & _hr_os.O_ACCMODE) != _hr_os.O_RDONLY
+            or _hr_os.lseek(fd, 0, _hr_os.SEEK_CUR) != 0):
+        _hr_reject("original stdin descriptor identity or initial position differs")
+    job_dir = request.get("job_dir")
+    _hr_absolute(job_dir)
+    if request.get("stdin_path") != job_dir + "/stdin.bin":
+        _hr_reject("original staged stdin locator differs")
+    try:
+        _hr_remaining(deadline)
+        with _hr_root(job_dir) as root:
+            named = _hr_open(root, "stdin.bin")
+            try:
+                if _hr_stamp(_hr_os.fstat(named)) != _hr_stamp(before):
+                    _hr_reject("opened stdin is not the original staged file")
+                _, raw = _hr_capture(fd, 512 << 10, deadline, True)
+                if (not raw or _hr_stamp(_hr_os.fstat(named)) != _hr_stamp(before)
+                        or _hr_os.lseek(fd, 0, _hr_os.SEEK_CUR) != 0):
+                    _hr_reject("original stdin changed during capture")
+            finally:
+                _hr_os.close(named)
+        # This is a verification projection of jobs::RequestBinding, including
+        # its original string whitespace and LF. The child consumes a sealed
+        # copy of raw; these decoded/encoded verification bytes never replace it.
+        original_text = raw.decode("utf-8")
+        binding = {name: request[name] for name in (
+            "args", "cpu_quota_percent", "cwd", "env", "executable",
+            "memory_max_bytes", "nice", "timeout_seconds")}
+        binding["host"] = profile["host"]
+        binding["stdin"] = original_text
+        _hr_pin(request.get("request_digest"))
+        if _hr_sha(_hr_encode(binding)) != request["request_digest"]:
+            _hr_reject("original process request digest differs")
+        _hr_remaining(deadline)
+        return raw
+    finally:
+        # pread does not advance the descriptor. Explicitly restore/check the
+        # exact origin of the original handle. Popen will receive a sealed
+        # copy of raw rather than this mutable staging file.
+        if stdin_handle.seek(0, _hr_os.SEEK_SET) != 0:
+            _hr_reject("original stdin position could not be restored")
+
+def prepare_hia_worker_entry(request, environment, stdin_handle=None):
     selection = request.get("hia_worker_release")
     if selection is None:
         return None
@@ -302,7 +360,8 @@ def prepare_hia_worker_entry(request, environment):
     profile = _hr_json_value(profile_raw)
     if _hr_encode(profile) != profile_raw or profile.get("worker_release_sha256") != selection["subject_sha256"]:
         _hr_reject("frozen original profile differs from subject")
-    worker = _hr_json_value(request["stdin"])
+    original_stdin = _hr_original_stdin(request, profile, stdin_handle, deadline)
+    worker = _hr_json_value(original_stdin)
     if (worker.get("schema") != "hia-agent-worker-request-v1"
             or worker.get("profile_sha256") != _hr_sha(profile_raw)
             or worker.get("catalog_sha256") != subject["identity"]["catalog_sha256"]):
@@ -335,7 +394,7 @@ def prepare_hia_worker_entry(request, environment):
     root_path = installed["installation_root"]
     if request["executable"] != root_path + "/hia-agent-worker":
         _hr_reject("entry locator differs")
-    anchor = image = None
+    anchor = image = stdin_image = None
     try:
         with _hr_root(root_path) as root:
             before = _hr_inventory(root, deadline)
@@ -378,13 +437,17 @@ def prepare_hia_worker_entry(request, environment):
             if _hr_inventory(root, deadline) != inventory or _hr_capture(anchor, 1 << 20, deadline, True)[1] != captures["entry"]:
                 _hr_reject("installed Worker changed before execution")
             image = _hr_seal(captures["entry"])
+            # A path/descriptor alone cannot freeze mutable file contents. The
+            # exact verified input snapshot, not a JSON reserialization, is the
+            # sole child stdin; parent/child no longer consult the staged file.
+            stdin_image = _hr_seal(original_stdin, "hepta-selected-worker-stdin", 0o400)
         _hr_remaining(deadline)
         environment["HEPTA_RUNTIME_WORKER_ENTRY_FD"] = str(anchor)
-        result = HiaCapturedWorkerEntry(image, anchor, selection["subject_sha256"],
-                                       installed["entry"]["sha256"], deadline)
-        image = anchor = None
+        result = HiaCapturedWorkerEntry(image, anchor, stdin_image, selection["subject_sha256"],
+                                       installed["entry"]["sha256"], _hr_sha(original_stdin), deadline)
+        image = anchor = stdin_image = None
         return result
     finally:
-        for fd in (image, anchor):
+        for fd in (image, anchor, stdin_image):
             if fd is not None:
                 _hr_os.close(fd)

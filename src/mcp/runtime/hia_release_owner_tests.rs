@@ -293,6 +293,30 @@ fn hia_release_replaced_lock_is_not_an_original_owner_capability() {
 #[test]
 fn hia_release_selected_worker_transport_captures_and_executes_exact_sealed_images() {
 	use std::process::{Command, Stdio};
+	let root = directory();
+	let (_, admitted) = admission(root.path(), "original UTF-8: café / 中文 / \t");
+	let original = admitted.prepared.params.stdin.clone().unwrap();
+	let mut stdin_bindings = Vec::new();
+	for input in [
+		original.clone(),
+		format!(" \n{original}\r\n "),
+		" {\"escaped\":\"line\\n tab\\t slash/\",\"unicode\":\"中文 café\"}\n".into(),
+	] {
+		let mut params = admitted.prepared.params.clone();
+		params.stdin = Some(input);
+		stdin_bindings.push(json!({
+			"request": {
+				"args": params.args, "cpu_quota_percent": params.cpu_quota_percent,
+				"cwd": params.cwd, "env": params.env, "executable": params.executable,
+				"host": params.host, "memory_max_bytes": params.memory_max_bytes,
+				"nice": params.nice, "stdin": params.stdin,
+				"timeout_seconds": params.timeout_seconds,
+			},
+			"request_digest": super::super::jobs::request_digest(&params).unwrap(),
+			"profile": admitted.prepared.profile,
+			"selection": admitted.capture,
+		}));
+	}
 	let mut child = Command::new("python3")
 		.args(["-B", "-c", include_str!("hia_worker_entry_tests.py")])
 		.stdin(Stdio::piped())
@@ -304,7 +328,7 @@ fn hia_release_selected_worker_transport_captures_and_executes_exact_sealed_imag
 		.stdin
 		.take()
 		.unwrap()
-		.write_all(&serde_json::to_vec(&serde_json::json!({"capture": include_str!("hia_worker_entry.py"), "supervisor_rust": include_str!("jobs.rs")})).unwrap())
+		.write_all(&serde_json::to_vec(&serde_json::json!({"capture": include_str!("hia_worker_entry.py"), "supervisor_rust": include_str!("jobs.rs"), "stdin_bindings": stdin_bindings})).unwrap())
 		.unwrap();
 	let output = child.wait_with_output().unwrap();
 	assert!(

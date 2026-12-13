@@ -2882,7 +2882,7 @@ try:
     if engine_scratch is not None:
         env["HEPTA_RUNTIME_ENGINE_SCRATCH"] = json.dumps(engine_scratch["binding"], sort_keys=True)
     if req.get("hia_worker_release") is not None:
-        selected_worker = prepare_hia_worker_entry(req, env)
+        selected_worker = prepare_hia_worker_entry(req, env, stdin_handle)
         selected_worker_deadline = selected_worker.deadline
         atomic("worker-release-entry.json", {
             "schema": "hepta.hia.worker-release-entry-capture.v1",
@@ -2892,6 +2892,10 @@ try:
             "image_bytes": os.fstat(selected_worker.image).st_size,
             "image_mode": stat.S_IMODE(os.fstat(selected_worker.image).st_mode),
             "image_seals": fcntl.fcntl(selected_worker.image, fcntl.F_GET_SEALS),
+            "stdin_sha256": selected_worker.stdin_sha256,
+            "stdin_bytes": os.fstat(selected_worker.stdin).st_size,
+            "stdin_mode": stat.S_IMODE(os.fstat(selected_worker.stdin).st_mode),
+            "stdin_seals": fcntl.fcntl(selected_worker.stdin, fcntl.F_GET_SEALS),
             "capture_complete_monotonic": time.monotonic(),
             "original_deadline_monotonic": selected_worker.deadline,
         })
@@ -2907,7 +2911,7 @@ try:
         preexec_fn=inherit_workload_cwd,
         pass_fds=(cwd_owner,) + (selected_worker.inherited if selected_worker is not None else ()),
         env=env,
-        stdin=stdin_handle,
+        stdin=selected_worker.stdin if selected_worker is not None else stdin_handle,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         start_new_session=True,
