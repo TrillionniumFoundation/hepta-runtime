@@ -386,6 +386,8 @@ async fn cancelled_rpc_retains_both_owner_guard_and_store_lock_through_late_rena
 		)
 		.await
 		.unwrap();
+	// Finish Tokio's queued write before admission reads through a separate std FD.
+	record.flush().await.unwrap();
 	drop(record);
 	let admission =
 		crate::mcp::runtime::effect_owner_fence::test_admission_from_root(&authority, "v4", &state)
