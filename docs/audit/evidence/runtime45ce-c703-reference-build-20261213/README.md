@@ -1,0 +1,14 @@
+# Runtime 45ce: original c703 contract build and binary
+
+Source 45cebfd39d0827ebcff129b039dd5678694bb39c, tree 0fb3fa389ba8811cc9eb96385f436d38aadb82ef. This packet retains the actual c703-native-v1 release executable and all 51 selected original build/control/custody records. It is distinct from the later d022-controller source a041.
+
+The original build-v2 job 1a270933f0a-10ced-14704 ended HOLD / failed 1. Its four filtered Rust steps passed: default 101 tests under each feature configuration; explicit c703 profile 8 under each. The release step returned zero. A subsequent offline, all-target metadata read failed on uncached Windows pageant v0.2.3; the original failure is preserved. Independent custody-v3 froze the existing binary and obtained Linux-target metadata without rebuilding. Its original dependency-PENDING receipt is unchanged. The separate ROOT-DEPENDENCY-REVIEW.original.json records later success: 319 registry packages, 12,338 source files, 168,131,182 bytes, exact lock/crate/source/tool matches. This is a Linux resolved superset including dev dependencies, not 319 asserted compiled packages.
+
+The retained executable is 24,339,384 bytes, SHA256 f4b7fff53257283eed0b9d431a0b4a151d5f6be7dcede89dffcdda1226451306. Subsequent real startup preflight 1a270d63160-10ced-14a6f observed native initialize/ping success but reference exit 2: unexpected --hia-controller-manifest. **0 of 1,146 protocol cases ran.** This packet does not repair that original result or qualify the later reference source.
+
+PARTS.json orders Base64 pieces under parts/. They reconstruct the original 7,431,712-byte XZ archive (SHA256 1e8357810748426e86c2e71af51b9a71c47dce687fe63d549741b8c3d9ed9d4b). ORIGINALS.json binds all 51 tar members, totalling 31,687,617 bytes, by exact names, modes, sizes and hashes. The actual binary is included, not merely a local path. Run python3 verify.py here for full read-only verification. Optional --binary-output NEW_PATH writes only the verified binary to a fresh 0500 file; it executes nothing.
+
+The archive excludes transient Cargo targets, toolchain/registry binary trees, the temporary standalone selector executable and unrelated scratch. Its original failure, pending custody and source-map records are not rewritten. The later root dependency report is a separate original. Source qualification is filtered, not whole Runtime or whole Worker; no historical beb253 recovery, protocol success, production activation, compiler correctness or absolute safety is claimed. Original 45ce official CI is tracked separately; this packet does not borrow 69d's successful gates.
+
+
+STORAGE-COPY.original.json retains a later byte-identical storage copy over an already configured, strictly checked SSH alias. It executed no retained binary and changed no routing or authentication. This copy is not a new build or an AI395 qualification.
