@@ -16,7 +16,11 @@ use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 
+#[cfg(not(hia_c703_native_contract))]
 pub(super) const CATALOG_BYTES: &[u8] = include_bytes!("hia_tool_catalog.json");
+#[cfg(hia_c703_native_contract)]
+pub(super) const CATALOG_BYTES: &[u8] = include_bytes!("hia_tool_catalog_c703_native_v1.json");
+pub(super) const C703_CONTRACT_SELECTED: bool = cfg!(hia_c703_native_contract);
 pub(super) const CONTRACT_VERSION: &str = "hepta.hia.agent-native.v1";
 pub(super) const MAX_WORKER_BYTES: usize = 512 * 1024;
 pub(super) const TOOLS: &[&str] = &[
@@ -34,6 +38,7 @@ pub(super) const TOOLS: &[&str] = &[
 ];
 
 struct ToolSchemas {
+	description: String,
 	input: Arc<JsonObject>,
 	output: Arc<JsonObject>,
 }
@@ -58,6 +63,10 @@ fn catalog() -> &'static Catalog {
 					.expect("unsupported embedded HIA schema vocabulary");
 			}
 			let schemas = ToolSchemas {
+				description: tool["description"]
+					.as_str()
+					.expect("HIA tool description")
+					.to_owned(),
 				input: Arc::new(
 					tool["inputSchema"]
 						.as_object()
@@ -90,6 +99,15 @@ pub(super) fn sha256(bytes: &[u8]) -> String {
 
 pub(super) fn catalog_sha256() -> String {
 	sha256(CATALOG_BYTES)
+}
+
+/// The real router uses the same build-selected contract as its schema validators.
+pub(super) fn description(name: &str) -> String {
+	catalog()
+		.tools
+		.get(name)
+		.map(|tool| tool.description.clone())
+		.unwrap_or_default()
 }
 
 pub(super) fn input_schema(name: &str) -> Arc<JsonObject> {

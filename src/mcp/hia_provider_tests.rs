@@ -4437,3 +4437,94 @@ fn switching_leaf_to_arm_changes_the_request_but_retains_the_original_mutation_o
 			.any(|value| value.starts_with("--selfhost-")));
 	}
 }
+
+#[test]
+fn hia_build_contract_profile_refuses_other_catalog_before_request_admission() {
+	let good = config();
+	validate_profile(&good).unwrap();
+	let mut wrong = good.clone();
+	wrong.hia_worker.as_mut().unwrap().catalog_sha256 = if hia_contract::C703_CONTRACT_SELECTED {
+		"ef8811bbcdc763c7cd8729a4429c624db92b1c04c045281fbd7955e35f76c55c"
+	} else {
+		"5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68"
+	}
+	.into();
+	assert!(validate_profile(&wrong)
+		.unwrap_err()
+		.to_string()
+		.contains("catalog differs"));
+	assert!(prepare_request(
+		&wrong,
+		"hia_describe",
+		json!({"section":"manifest"}),
+		Path::new("/controller")
+	)
+	.is_err());
+	let request = prepare_request(
+		&good,
+		"hia_artifact",
+		artifact_request("bounded"),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	assert!(request
+		.params
+		.args
+		.windows(2)
+		.any(|pair| pair[0] == "--expected-catalog-sha256"
+			&& pair[1] == hia_contract::catalog_sha256()));
+	let mut changed = artifact_request("bounded");
+	changed["catalog_sha256"] = json!(wrong.hia_worker.unwrap().catalog_sha256);
+	assert!(prepare_request(&good, "hia_artifact", changed, Path::new("/controller")).is_err());
+}
+
+#[test]
+fn hia_build_contract_report_keeps_all_original_installation_and_owner_bindings() {
+	let request = prepared();
+	let valid = rejected_report(&request);
+	validate_report(&request, &serde_json::to_vec(&valid).unwrap(), 0).unwrap();
+	for field in [
+		"catalog_sha256",
+		"request_sha256",
+		"profile_sha256",
+		"worker_sha256",
+		"backend_sha256",
+	] {
+		let mut changed = valid.clone();
+		changed[field] = json!("f".repeat(64));
+		assert!(
+			validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err(),
+			"{field}"
+		);
+	}
+	assert!(validate_report(&request, &serde_json::to_vec(&valid).unwrap(), 1).is_err());
+	let mut changed = valid;
+	changed["complete"] = json!(false);
+	assert!(validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
+}
+
+#[test]
+fn hia_build_contract_does_not_promote_leaf_or_arm_operator_selection() {
+	let mut leaf = selfhost_config();
+	let p = leaf.hia_worker.as_mut().unwrap();
+	p.selfhost_delivery_profile = Some(SELFHOST_SCALAR_LEAF_DELIVERY.into());
+	p.selfhost_execution_profile = Some(SELFHOST_SCALAR_LEAF_EXECUTION.into());
+	assert_eq!(
+		validate_profile(&leaf).is_ok(),
+		!hia_contract::C703_CONTRACT_SELECTED
+	);
+	for target in [
+		HostedScalarObjectProfile::MacosArm64ScalarV1,
+		HostedScalarObjectProfile::AndroidArm64ScalarV1,
+	] {
+		let mut arm = config();
+		arm.hia_worker
+			.as_mut()
+			.unwrap()
+			.hosted_scalar_object_profile = Some(target);
+		assert_eq!(
+			validate_profile(&arm).is_ok(),
+			!hia_contract::C703_CONTRACT_SELECTED
+		);
+	}
+}

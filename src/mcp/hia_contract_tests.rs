@@ -526,3 +526,94 @@ fn combined_catalog_preserves_leaf_and_arm_proof_routes_without_merging_authorit
 	assert_eq!(leaf["additionalProperties"], false);
 	assert!(leaf["properties"].get("verification_receipt").is_none());
 }
+
+#[test]
+fn hia_build_contract_exact_catalog_and_descriptions_are_fixed_at_build_time() {
+	let default = include_bytes!("hia_tool_catalog.json");
+	let c703 = include_bytes!("hia_tool_catalog_c703_native_v1.json");
+	assert_eq!(
+		sha256(default),
+		"ef8811bbcdc763c7cd8729a4429c624db92b1c04c045281fbd7955e35f76c55c"
+	);
+	assert_eq!(
+		sha256(c703),
+		"5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68"
+	);
+	let selected: &[u8] = if C703_CONTRACT_SELECTED {
+		c703
+	} else {
+		default
+	};
+	assert_eq!(CATALOG_BYTES, selected);
+	let catalog: Value = serde_json::from_slice(selected).unwrap();
+	for tool in catalog["tools"].as_array().unwrap() {
+		let name = tool["name"].as_str().unwrap();
+		assert_eq!(description(name), tool["description"].as_str().unwrap());
+		assert_eq!(
+			&*input_schema(name),
+			tool["inputSchema"].as_object().unwrap()
+		);
+		assert_eq!(
+			&*output_schema(name),
+			tool["outputSchema"].as_object().unwrap()
+		);
+	}
+	assert_eq!(catalog["tools"].as_array().unwrap().len(), 11);
+}
+
+#[test]
+fn hia_build_contract_workspace_formats_are_closed_to_the_selected_catalog() {
+	for format in [
+		"hia-asm.v1",
+		"core-json",
+		"typed-workspace-json.v3",
+		"typed-workspace-json.v6",
+		"typed-workspace-json.v7",
+	] {
+		let request = json!({"catalog_sha256":catalog_sha256(),"context":profile(),"request_key":"workspace",
+			"change":{"kind":"import","format":format,"source":reference()}});
+		let admitted = matches!(format, "hia-asm.v1" | "core-json")
+			|| (C703_CONTRACT_SELECTED
+				&& matches!(
+					format,
+					"typed-workspace-json.v3" | "typed-workspace-json.v6"
+				));
+		assert_eq!(
+			validate_input("hia_candidate", &request).is_ok(),
+			admitted,
+			"{format}"
+		);
+	}
+	for field in ["contract_profile", "build_contract_profile", "catalog_path"] {
+		let mut request = json!({"section":"manifest"});
+		request[field] = json!("c703-native-v1");
+		assert!(validate_input("hia_describe", &request).is_err(), "{field}");
+	}
+}
+
+#[test]
+fn hia_build_contract_native_checker_is_distinct_from_python_or_unscoped_claims() {
+	let mut response = scoped_verification_response();
+	validate_output("hia_verify", &response).unwrap();
+	let checker = &mut response["result"]["checks"][0]["checker"];
+	checker.as_object_mut().unwrap().remove("python");
+	checker["native"] = json!({"profile":"hia.native.worker.v1","image_sha256":"d".repeat(64)});
+	assert_eq!(
+		validate_output("hia_verify", &response).is_ok(),
+		C703_CONTRACT_SELECTED
+	);
+	response["result"]["checks"][0]["global_safety_proved"] = json!(true);
+	assert!(validate_output("hia_verify", &response).is_err());
+}
+
+#[test]
+fn hia_build_contract_leaf_plan_is_not_inferred_by_the_c703_catalog() {
+	let request = json!({"catalog_sha256":catalog_sha256(),"context":profile(),"request_key":"leaf",
+		"candidate":reference(),"backend_profile":profile(),"output_kind":"shared",
+		"codegen":{"kind":"explicit_scalar_leaf","plan_profile":profile(),"plan":reference()},
+		"verification_receipts":[]});
+	assert_eq!(
+		validate_input("hia_emit", &request).is_ok(),
+		!C703_CONTRACT_SELECTED
+	);
+}

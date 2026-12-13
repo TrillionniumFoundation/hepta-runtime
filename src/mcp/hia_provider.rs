@@ -211,6 +211,18 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 	if profile.catalog_sha256 != hia_contract::catalog_sha256() {
 		bail!("HIA worker catalog differs from the runtime's registered tool contract");
 	}
+	// A separately built contract cannot advertise or admit the other branch's owners.
+	// The default catalog and every old serialized profile remain unchanged.
+	if hia_contract::C703_CONTRACT_SELECTED
+		&& (profile.hosted_scalar_object_profile.is_some()
+			|| profile.hosted_scalar_object_owner_profile.is_some()
+			|| profile.hosted_scalar_object_proof_profile.is_some()
+			|| profile.selfhost_delivery_profile.as_deref() == Some(SELFHOST_SCALAR_LEAF_DELIVERY)
+			|| profile.selfhost_execution_profile.as_deref()
+				== Some(SELFHOST_SCALAR_LEAF_EXECUTION))
+	{
+		bail!("the c703-native-v1 build contract does not admit leaf or ARM operator profiles");
+	}
 	match (
 		&profile.native_helpers_manifest,
 		&profile.native_helpers_sha256,

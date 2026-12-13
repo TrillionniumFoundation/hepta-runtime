@@ -122,5 +122,34 @@ class ContractIndexTests(unittest.TestCase):
                 ToolContract(value)
 
 
+
+class BuildContractProfileTests(unittest.TestCase):
+    def test_c703_is_an_explicit_exact_catalog_not_a_union_or_default_replacement(self):
+        import hashlib
+        from hia_mcp_catalog import catalog_path
+        expected = {
+            "default": "ef8811bbcdc763c7cd8729a4429c624db92b1c04c045281fbd7955e35f76c55c",
+            "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
+        }
+        for profile, pin in expected.items():
+            self.assertEqual(hashlib.sha256(catalog_path(profile).read_bytes()).hexdigest(), pin)
+            tools = registered_tools(profile)
+            self.assertEqual(len(tools), 11)
+            self.assertEqual(verify_native({"tools": tools}, profile), tools)
+            ToolContract(freeze(profile)).verify_integrity()
+        self.assertEqual(freeze(), freeze("default"))
+
+    def test_other_build_contract_cannot_pass_actual_registration_comparison(self):
+        for selected, other in (("default", "c703-native-v1"), ("c703-native-v1", "default")):
+            with self.subTest(selected=selected), self.assertRaisesRegex(ValueError, "differs"):
+                verify_native({"tools": registered_tools(other)}, selected)
+
+    def test_build_contract_selection_is_closed_and_does_not_read_an_arbitrary_path(self):
+        from hia_mcp_catalog import catalog_path
+        for value in ("", "automatic", "C703-native-v1", "/tmp/catalog.json", "../hia_tool_catalog.json"):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "Unknown reviewed"):
+                catalog_path(value)
+
+
 if __name__ == "__main__":
     unittest.main()
