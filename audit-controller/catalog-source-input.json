@@ -1,0 +1,240 @@
+{
+  "schema": "runtime.catalog-source69-fixed-input.v1",
+  "binding_finalized": true,
+  "scope": "catalog11-freezer-source58",
+  "repository": "TrillionniumFoundation/hepta-runtime",
+  "controller_branch": "audit/runtime-4bc0-catalog-source-a6095",
+  "controller_parent": "4bc0f4e2e06e4372abb40f26530fe15b20509ee7",
+  "workflow_name": "Fixed Runtime 4bc0 catalog and Source58 controls",
+  "controller_paths": [
+    ".github/workflows/runtime4bc0-catalog-source.yml",
+    "audit-controller/run_catalog_source.py",
+    "audit-controller/catalog-source-input.json"
+  ],
+  "driver": {
+    "bytes": 36567,
+    "sha256": "dcf12ab9a0f3371dff1025b4df71f8649dc9bc3b543f282af1e85883e0d36111",
+    "git_blob": "20172a1f770a3a4e681bc931584c3be5596283d1"
+  },
+  "source": {
+    "commit": "4bc0f4e2e06e4372abb40f26530fe15b20509ee7",
+    "tree": "a47a59feaaf2c5d3bfb7741cbd5f95649185b26d",
+    "parent": "21df9ece5d33ae2267cb434e9152b456469d463d",
+    "files": 5365,
+    "bytes": 163509743,
+    "required_files": {
+      "tests/hia_native_helper_mcp_integration.py": {
+        "bytes": 213416,
+        "sha256": "c14a3d2ec21c3abfcdf6836e50c3fd98cf43358c99b9a3046f167246a2c904ca",
+        "git_blob": "866e87b33872c738939a3eb8f45a4d8c60d557ee"
+      },
+      "tests/test_hia_native_helper_mcp_integration.py": {
+        "bytes": 88086,
+        "sha256": "f4686ed7ebb19956de8bb5852dd0ba680d0e47eb955fed5e539d944ef823b52b",
+        "git_blob": "c97d8eba58074d2e5a5c375f26cd8638b0e40f12"
+      },
+      "tests/hia_mcp_catalog_tests.py": {
+        "bytes": 6407,
+        "sha256": "6ce846df783a10bd43727b7489bdd9adfb08ec65ce3c9749771d70341743bbff",
+        "git_blob": "17923180e9773b3854a963c6b5a42a952e95fcbc"
+      },
+      "deploy/hia_mcp_catalog.py": {
+        "bytes": 4881,
+        "sha256": "9b15904a2e9b7848505b1d5b985d3a2098a17ed96484ecf6ae575fbfec68ec37",
+        "git_blob": "23cebd30c1dc598d48ca818f5ffaef4f1f5ae36b"
+      },
+      "deploy/mcp_tool_contract.py": {
+        "bytes": 4903,
+        "sha256": "b94224b8f5d0b922a534a98d9234c6ba5ba7cc030b01a284813f468f512fa560",
+        "git_blob": "f44a5233e12816c0b641da080f947d7225dff0e1"
+      },
+      "src/mcp/hia_tool_catalog.json": {
+        "bytes": 330970,
+        "sha256": "ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29",
+        "git_blob": "3a3d4f3100a3a4d1091f7af806da1049e5ccb18a"
+      },
+      "deploy/contracts/hepta-hia-agent-native-v1.json": {
+        "bytes": 330064,
+        "sha256": "b970b744726afd0f5898f8429f68834f0afd23d49808ad4b0b92c52c14a75e40",
+        "git_blob": "420bb44f3841e6d0526ae7fce1b7b14f035ac207"
+      }
+    }
+  },
+  "expected_test_ids": [
+    "ColdSourceBindingTests.test_assume_unchanged_cannot_rebind_source_and_contract_to_an_old_commit",
+    "ColdSourceBindingTests.test_compiler_bytes_and_both_generation_chains_must_match",
+    "ColdSourceBindingTests.test_complete_manifest_requires_contract_pin_and_no_extra_source",
+    "ColdSourceBindingTests.test_contract_paths_are_checked_before_reading_outside_selected_source",
+    "ColdSourceBindingTests.test_current_file_drift_is_refused_before_any_compiler_can_be_selected",
+    "ColdSourceBindingTests.test_incomplete_nested_generation_chain_is_not_a_pass",
+    "ColdSourceBindingTests.test_matching_source_and_original_B3_have_explicit_retained_binding",
+    "ColdSourceBindingTests.test_nested_report_and_compiler_cannot_escape_the_original_cold_directory",
+    "ColdSourceBindingTests.test_nested_report_must_retain_its_exact_bytes",
+    "ColdSourceBindingTests.test_nested_source_and_profile_cannot_hide_behind_a_recomputed_report_hash",
+    "ColdSourceBindingTests.test_old_profile_is_refused_even_when_source_map_and_compiler_match",
+    "ColdSourceBindingTests.test_older_source_cold_is_refused_even_when_all_compiler_bytes_match",
+    "ColdSourceBindingTests.test_original_required_checks_and_unchanged_budgets_are_not_relaxed",
+    "ContextBudgetObservationTests.test_clock_outside_the_original_request_is_refused",
+    "ContextBudgetObservationTests.test_exact_context_clock_is_read_only_and_original_budget_is_forwarded",
+    "ContextBudgetObservationTests.test_missing_store_is_not_created_by_the_observer",
+    "ContextBudgetObservationTests.test_other_context_digest_cannot_supply_the_budget_origin",
+    "FailedWorkerOutputControls.test_complete_binary_output_is_retained_from_the_same_original_job",
+    "FailedWorkerOutputControls.test_foreign_job_and_changed_or_stalled_cursors_cannot_claim_complete",
+    "FailedWorkerOutputControls.test_oversized_output_is_an_explicit_bounded_prefix",
+    "NativeScalarLeafEvidenceControls.test_changed_selection_bytes_or_scope_is_refused",
+    "NativeScalarLeafEvidenceControls.test_complete_observation_binds_both_actual_byte_inputs_and_original_queries",
+    "NativeScalarLeafEvidenceControls.test_explicit_plan_layout_and_native_producer_cannot_be_rebound",
+    "NativeScalarLeafEvidenceControls.test_incomplete_or_reordered_finite_obligations_are_refused",
+    "NativeScalarLeafExecutionEvidenceControls.test_exact_leaf_selection_observes_original_pair_without_promoting_costs",
+    "NativeScalarLeafExecutionEvidenceControls.test_leaf_cli_retains_all_prior_control_scenarios",
+    "NativeScalarLeafExecutionEvidenceControls.test_shared_layout_schema_or_dirty_high_word_observations_cannot_be_reused",
+    "SelfhostObjectConsumerControls.test_command_failure_retains_original_capture_without_retry_or_success_claim",
+    "SelfhostObjectConsumerControls.test_command_launch_failure_leaves_a_terminal_evidence_status",
+    "SelfhostObjectConsumerControls.test_completed_capture_cannot_rebase_the_original_observation_deadline",
+    "SelfhostObjectConsumerControls.test_consumer_expectations_are_bound_to_the_reviewed_discovery_program",
+    "SelfhostObjectConsumerControls.test_native_observation_requires_the_complete_domain_and_exact_exit",
+    "SelfhostObjectEvidenceControls.test_changed_compiler_source_or_object_is_not_the_selected_observation",
+    "SelfhostObjectEvidenceControls.test_incomplete_native_capture_and_stronger_scope_are_refused",
+    "SelfhostObjectEvidenceControls.test_pinned_selfhost_capture_is_accepted_as_bounded_evidence",
+    "SelfhostObjectEvidenceControls.test_unproved_foreign_or_extra_encoding_checks_are_refused",
+    "SelfhostScalarExecutionEvidenceControls.test_complete_original_pair_preserves_incomplete_cost_scope",
+    "SelfhostScalarExecutionEvidenceControls.test_execution_cli_keeps_both_original_control_scenarios_required",
+    "SelfhostScalarExecutionEvidenceControls.test_incomplete_rebound_or_full_rax_execution_observations_are_refused",
+    "SelfhostScalarExecutionEvidenceControls.test_profile_pair_completion_and_unknown_costs_cannot_be_promoted",
+    "SelfhostScalarExecutionEvidenceControls.test_same_checks_apply_to_each_future_lease_call",
+    "SelfhostScalarSharedEvidenceControls.test_changed_selection_bytes_or_scope_is_refused",
+    "SelfhostScalarSharedEvidenceControls.test_complete_observation_binds_both_actual_byte_inputs_and_original_queries",
+    "SelfhostScalarSharedEvidenceControls.test_incomplete_or_reordered_finite_obligations_are_refused",
+    "SourceImportBindingTests.test_actual_client_script_is_bound_even_when_git_status_hides_its_change",
+    "SourceImportBindingTests.test_clean_source_import_runs_with_a_new_empty_private_cache",
+    "SourceImportBindingTests.test_new_root_packages_and_directory_symlinks_are_refused",
+    "SourceImportBindingTests.test_preloaded_repository_modules_are_refused",
+    "SourceImportBindingTests.test_real_ignored_timestamp_valid_pyc_is_rejected_before_import",
+    "SourceImportBindingTests.test_selected_namespace_wins_over_an_external_regular_tools_package",
+    "SourceImportBindingTests.test_untracked_imports_and_extension_shadows_are_refused",
+    "TypedWorkspaceMcpSourceControls.test_absent_selection_preserves_default_and_full_selection_keeps_exact_values",
+    "TypedWorkspaceMcpSourceControls.test_all_partial_selections_are_refused_without_opening_files_or_processes",
+    "TypedWorkspaceMcpSourceControls.test_capture_binds_every_raw_member_and_rejects_execution_or_proof_upgrades",
+    "TypedWorkspaceMcpSourceControls.test_discovery_cannot_rebind_roles_cold_source_installation_or_execution",
+    "TypedWorkspaceMcpSourceControls.test_optional_cli_still_requires_the_original_real_hosted_guard",
+    "TypedWorkspaceMcpSourceControls.test_paths_pins_and_borrowed_profile_cannot_be_coerced_into_typed_selection",
+    "TypedWorkspaceMcpSourceControls.test_worker_report_is_bound_to_all_seven_values_original_request_and_response"
+  ],
+  "original_invocation": [
+    "python",
+    "-I",
+    "-B",
+    "tests/test_hia_native_helper_mcp_integration.py",
+    "-v"
+  ],
+  "python_minor_source": {
+    "version": "3.14",
+    "basis_commit": "388d6685cab454080ddbe18b1998600a28bb0060",
+    "path": ".github/workflows/hia-common-native-integration.yml",
+    "git_blob": "685d48103680e98b922e341105c76a71f1fec74a",
+    "same_original_call": true,
+    "full_python_version_and_executable_hash": "observed at runtime; no guessed patch version"
+  },
+  "limits": {
+    "new_source_owner_seconds": 120,
+    "cleanup_seconds": 3,
+    "source_command_seconds": 60,
+    "control_command_seconds": 10,
+    "reserve_before_source_command_seconds": 15,
+    "source_admission_requires_seconds": 78,
+    "raw_stream_bytes_each": 4194304,
+    "inline_original_stream_bytes_each": 65536,
+    "controlled_stdout_bytes": 262144,
+    "external_timeout_seconds": 120,
+    "external_kill_after_seconds": 3,
+    "job_timeout_minutes": 8,
+    "source_step_timeout_minutes": 3,
+    "memory_cap_bytes": null,
+    "memory_cap_claim": false,
+    "catalog_command_seconds": 10,
+    "freezer_command_seconds": 10,
+    "freezer_bytes": 2097152
+  },
+  "qualification_scope": {
+    "catalog11": "pending exact 11 original offline unittest controls",
+    "offline_freezer": "pending complete byte equality with fixed current product frozen contract",
+    "Source58": "pending exact original 58 IDs on this head",
+    "Rust": false,
+    "MCP": false,
+    "SSH": false,
+    "Hepta_installation": false,
+    "native": false,
+    "cold": false,
+    "solver": false,
+    "actual_native_catalog_verified": false,
+    "new_catalog_required": true,
+    "real_worker_required": false,
+    "old_347b_Source58_pass_not_transferred": true
+  },
+  "actual_future_identity": {
+    "controller_commit": null,
+    "controller_tree": null,
+    "run": null,
+    "job": null,
+    "attempt": null,
+    "terminal": null
+  },
+  "retention": {
+    "original_streams": "untruncated artifact files; oversized streams fail the observation",
+    "source_maps": "complete direct-read before/after original files in artifact",
+    "cleanup": "same process group and leader; no ECHILD or detached-descendant assertion",
+    "failure_after_success_marker": "exit failure and later failure marker veto earlier PASS"
+  },
+  "expected_catalog_test_ids": [
+    "ContractIndexTests.test_contract_count_requires_integer_type",
+    "ContractIndexTests.test_independent_equal_typed_index_remains_valid",
+    "ContractIndexTests.test_independent_index_boolean_number_aliases_are_rejected",
+    "HiaCatalogTests.test_all_operation_hints_require_the_original_boolean_type",
+    "HiaCatalogTests.test_complete_catalog_without_cursor_preserves_supported_capture_shapes",
+    "HiaCatalogTests.test_complete_registered_catalog_and_frozen_contract_still_match",
+    "HiaCatalogTests.test_malformed_definitions_and_annotations_fail_as_contract_errors",
+    "HiaCatalogTests.test_missing_duplicate_or_additional_hia_routes_are_rejected",
+    "HiaCatalogTests.test_nested_schema_number_cannot_be_replaced_with_boolean",
+    "HiaCatalogTests.test_nonterminal_catalog_page_is_not_a_complete_registration",
+    "HiaCatalogTests.test_schema_boolean_cannot_be_replaced_with_equal_python_integer"
+  ],
+  "catalog_invocation": [
+    "python",
+    "-I",
+    "-B",
+    "tests/hia_mcp_catalog_tests.py",
+    "-v"
+  ],
+  "freezer_invocation": [
+    "python",
+    "-s",
+    "-B",
+    "deploy/hia_mcp_catalog.py",
+    "--output",
+    "<task-output>/offline-frozen-contract.json"
+  ],
+  "freezer_scope": {
+    "offline_only": true,
+    "native_tools_argument_absent": true,
+    "script_directory_required_for_existing_mcp_tool_contract_import": true,
+    "user_site_disabled": true,
+    "ambient_PYTHONPATH_not_forwarded": true,
+    "output_outside_product": true,
+    "expected_original_contract": {
+      "bytes": 330064,
+      "sha256": "b970b744726afd0f5898f8429f68834f0afd23d49808ad4b0b92c52c14a75e40",
+      "git_blob": "420bb44f3841e6d0526ae7fce1b7b14f035ac207"
+    },
+    "expected_catalog_sha256": "b229ee258b39943b02ad7a4d2d5f18e5efb7d0e6bb8a7c338e5e2d19554847d3",
+    "actual_native_catalog_verified": false
+  },
+  "method_basis": {
+    "commit": "9f0c1025a25d568637ae4dde9a33fe2d40cdab68",
+    "tree": "d9d8dfb50872fe761122274a6697dccf03e3ece5",
+    "driver": "9e7ddf7fa9a6eb6ca396d488026e3efea2c22304",
+    "driver_sha256": "16081aebac7a62eaac412a83c7e31feaa676df493b372bd662e34c2d87f6d855",
+    "comparison_only_not_new_controller_parent": true,
+    "original_Result_not_transferred": true,
+    "common_functions": 18
+  }
+}

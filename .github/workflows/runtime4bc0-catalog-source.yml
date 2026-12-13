@@ -1,0 +1,92 @@
+name: Fixed Runtime 4bc0 catalog and Source58 controls
+
+on:
+  push:
+    branches: ['audit/runtime-4bc0-catalog-source-a6095']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runtime4bc0-catalog-source-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  catalog_source:
+    if: ${{ true }} # Root-reviewed exact input binding_finalized is also true.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      PYTHON_CATALOG_INPUT_SHA256: 'c8f23643b5cf6d0097918f95bb14b42328d1515c7e26bd84136f794639bb2f18'
+    steps:
+      - name: Checkout exact independent controller
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        timeout-minutes: 1
+        with:
+          ref: ${{ github.sha }}
+          path: controller
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Checkout fixed Runtime 4bc0 product bytes
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        timeout-minutes: 1
+        with:
+          ref: '4bc0f4e2e06e4372abb40f26530fe15b20509ee7'
+          path: product
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Select original Python 3.14 minor
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        timeout-minutes: 2
+        with:
+          python-version: '3.14'
+
+      - name: Observe catalog11, offline freezer and Source58 within the fixed 120 second owner
+        id: python_controls
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          capture="$RUNNER_TEMP/runtime-catalog-source-capture-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          output="$RUNNER_TEMP/runtime-catalog-source-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -m 700 "$capture"
+          task_started=$SECONDS
+          set +e
+          timeout --signal=TERM --kill-after=3s 120s \
+            python -I -B "$GITHUB_WORKSPACE/controller/audit-controller/run_catalog_source.py" \
+              --controller "$GITHUB_WORKSPACE/controller" \
+              --source "$GITHUB_WORKSPACE/product" \
+              --output "$output" > "$capture/owner.stdout" 2> "$capture/owner.stderr"
+          task_code=$?
+          set -e
+          task_elapsed=$((SECONDS-task_started))
+          printf '{"schema":"runtime.catalog-source69-outer.v1","returncode":%d,"elapsed_wall_seconds_integer":%d,"timeout_seconds":120,"kill_after_seconds":3,"run_id":"%s","run_attempt":"%s","controller_commit":"%s","source_commit":"4bc0f4e2e06e4372abb40f26530fe15b20509ee7","scope":"11 offline catalog controls, offline freezer and 58 Source controls only"}\n' \
+            "$task_code" "$task_elapsed" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" > "$capture/outer.json"
+          stdout_bytes=$(wc -c < "$capture/owner.stdout")
+          stderr_bytes=$(wc -c < "$capture/owner.stderr")
+          if [ "$stdout_bytes" -le 262144 ] && [ "$stderr_bytes" -le 16384 ]; then
+            cat "$capture/owner.stdout"
+            cat "$capture/owner.stderr" >&2
+          else
+            printf '%s\n' 'HIA_PYTHON_SOURCE_OUTER_OUTPUT_HOLD original capture retained; no prefix promoted'
+            task_code=1
+          fi
+          printf 'HIA_PYTHON_SOURCE_OUTER '
+          cat "$capture/outer.json"
+          exit "$task_code"
+
+      - name: Retain unmodified Python streams, freezer bytes and checkout identities
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 2
+        with:
+          name: runtime4bc0-catalog-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/runtime-catalog-source-${{ github.run_id }}-${{ github.run_attempt }}/
+            ${{ runner.temp }}/runtime-catalog-source-capture-${{ github.run_id }}-${{ github.run_attempt }}/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
