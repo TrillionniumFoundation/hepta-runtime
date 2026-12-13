@@ -30,12 +30,12 @@ CONTROL_RAW_LIMIT = 4 << 20
 RAW_TOTAL_LIMIT = 512 << 20
 INLINE_LIMIT = 256 << 10
 SCHEMA = "runtime.fixed-rust-compile-only.v1"
-FIXED_SOURCE = "fee4c1b6407e6c6f7a865ed27e4b23ac8f728823"
-FIXED_TREE = "a38a54af4bcb96dcb4e4670823407d267c0eb3aa"
-FIXED_PARENT = "347b839de327c9bef308d97f48dde26a3ebb21ca"
-CONTROLLER_PARENT = "c65b1508b41608dbb48fc236eb6d3d7253c31c02"
-BRANCH = "audit/runtime-fee4c-rust-compile-only-a6095"
-WORKFLOW = "Fixed Runtime fee4c five compile-only checks"
+FIXED_SOURCE = "21df9ece5d33ae2267cb434e9152b456469d463d"
+FIXED_TREE = "3b6997a3245c131c225c65b838c0a9f8e7fcee99"
+FIXED_PARENT = "fee4c1b6407e6c6f7a865ed27e4b23ac8f728823"
+CONTROLLER_PARENT = "d8b22ea18f32d2fa24605823dd4822c38f7449c6"
+BRANCH = "audit/runtime-21df9-rust-compile-only-a6095"
+WORKFLOW = "Fixed Runtime 21df9 five compile-only checks"
 STEPS = [
     ("fmt-check", ["fmt", "--all", "--", "--check"]),
     ("check-all", ["check", "--locked", "--all-targets", "--all-features"]),
@@ -590,7 +590,7 @@ def main():
                 "fixed compile-only schema/repository required")
         require(spec["source"]["commit"] == FIXED_SOURCE and spec["source"]["tree"] == FIXED_TREE
                 and spec["source"]["parent"] == FIXED_PARENT
-                and spec["source"]["files"] == 5365 and spec["source"]["bytes"] == 163313373
+                and spec["source"]["files"] == 5365 and spec["source"]["bytes"] == 163313363
                 and spec["controller_parent"] == CONTROLLER_PARENT, "actual fixed product/parent identity differs")
         require(spec["controller_branch"] == BRANCH and spec["workflow_name"] == WORKFLOW
                 and os.environ.get("GITHUB_REPOSITORY") == spec["repository"]
@@ -654,7 +654,7 @@ def main():
                 == set(spec["controller_paths"]), "controller full path set differs")
         REPORT["source"]["before"] = checkout_snapshot(
             "source-before", source, FIXED_SOURCE, FIXED_TREE, FIXED_PARENT,
-            5365, 163313373, spec["source"]["required_files"])
+            5365, 163313363, spec["source"]["required_files"])
         mark_checkpoint()
         rustup = Path(REPORT["tools_before"]["rustup"]["resolved"])
         install_original_toolchain(controller, rustup)
@@ -688,7 +688,7 @@ def main():
     if spec is not None and GIT_ENV is not None and REPORT["source"].get("before"):
         for phase, run_check in (
             ("source-after", lambda: checkout_snapshot("source-after", source, FIXED_SOURCE, FIXED_TREE,
-                FIXED_PARENT, 5365, 163313373, spec["source"]["required_files"])),
+                FIXED_PARENT, 5365, 163313363, spec["source"]["required_files"])),
             ("controller-after", lambda: checkout_snapshot("controller-after", controller, actual_commit,
                 REPORT["controller"]["before"]["tree"], CONTROLLER_PARENT, expected_count=3,
                 required_files=required_controller)),
