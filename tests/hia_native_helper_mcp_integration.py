@@ -24,6 +24,7 @@ import re
 import select
 import shutil
 import socket
+import sqlite3
 import stat
 import subprocess
 import sys
@@ -256,6 +257,7 @@ def consumer_main(argv):
     parser.add_argument("--selfhost-compiler-manifest", type=Path)
     parser.add_argument("--selfhost-compiler-sha256")
     parser.add_argument("--selfhost-scalar-shared-execution", action="store_true")
+    parser.add_argument("--selfhost-scalar-leaf-execution", action="store_true")
     parser.add_argument("--state-root", type=Path, required=True)
     parser.add_argument("--artifact-root", type=Path, required=True)
     parser.add_argument("--import-cache", type=Path, required=True)
@@ -265,7 +267,9 @@ def consumer_main(argv):
     from hepta.hia_native_helpers import native_helpers_scope
     from hepta.hia_agent_service import HIAAgentService
     with ExitStack() as selection:
-        if args.selfhost_scalar_shared_execution:
+        require(not (args.selfhost_scalar_shared_execution and args.selfhost_scalar_leaf_execution),
+                "consumer execution selection must be explicit and unique")
+        if args.selfhost_scalar_shared_execution or args.selfhost_scalar_leaf_execution:
             require(args.bundle is None and args.bundle_sha256 is None
                     and args.selfhost_compiler_manifest is not None
                     and args.selfhost_compiler_sha256 is not None,
@@ -273,8 +277,10 @@ def consumer_main(argv):
             from hepta.hia_compiler_producer import compiler_producer_scope
             selection.enter_context(compiler_producer_scope(
                 args.selfhost_compiler_manifest, args.selfhost_compiler_sha256,
-                delivery_profile=SELFHOST_SCALAR_SHARED_DELIVERY,
-                execution_profile=SELFHOST_SCALAR_SHARED_EXECUTION))
+                delivery_profile=(SELFHOST_SCALAR_LEAF_DELIVERY if args.selfhost_scalar_leaf_execution
+                                  else SELFHOST_SCALAR_SHARED_DELIVERY),
+                execution_profile=(SELFHOST_SCALAR_LEAF_EXECUTION if args.selfhost_scalar_leaf_execution
+                                   else SELFHOST_SCALAR_SHARED_EXECUTION)))
         else:
             require(args.bundle is not None and args.bundle_sha256 is not None
                     and args.selfhost_compiler_manifest is None
@@ -821,16 +827,181 @@ def validate_selfhost_scalar_shared_capture(build, receipt, linked, proof, evide
                     "scalar shared original query inventory or retained bytes differ")
 
 
+
+SELFHOST_SCALAR_LEAF_DELIVERY = "selfhost-scalar-leaf-v1"
+SELFHOST_SCALAR_LEAF_EXECUTION = "selfhost-scalar-leaf-execution-v1"
+SELFHOST_SCALAR_LEAF_METHOD = "independent_selfhost_scalar_leaf_validation"
+SELFHOST_SCALAR_LEAF_LAYOUT = "hia.safe-core.pure-u8-scalar-leaf.elf.x86_64.v1"
+
+
+def validate_selfhost_scalar_leaf_capture(build, receipt, linked, proof, evidence,
+        object_data, final_data, query_data, *, pins, producer, manifest,
+        manifest_sha256, cold_report_sha256, plan):
+    """Retain actual native leaf bytes and finite proof without granting a load."""
+    require(build.get("codegen_backend") == "hia-selfhost"
+            and build.get("selfhost_delivery_profile") == SELFHOST_SCALAR_LEAF_DELIVERY
+            and build.get("linker_used") is True
+            and all(build.get(key) is False for key in ("llvm_codegen_used",
+                "external_assembler_used", "native_execution_observed", "adopted")),
+            "native leaf emission changed its explicit nonexecution scope")
+    selected = {"producer_manifest_sha256": manifest_sha256,
+        "producer_executable_sha256": manifest["executable_sha256"],
+        "producer_image_sha256": manifest["image_sha256"],
+        "producer_source_sha256": manifest["source_sha256"],
+        "compiler_sha256": manifest["compiler_sha256"],
+        "cold_report_sha256": cold_report_sha256}
+    require(manifest.get("schema") == "hepta.hia.native-scalar-leaf-producer.v1"
+            and manifest.get("cold_report_sha256") == cold_report_sha256
+            and producer.get("schema") == "hepta.hia.agent.scalar-leaf-producer.v1"
+            and producer.get("kind") == "selfhost"
+            and producer.get("manifest_schema") == manifest["schema"]
+            and producer.get("profile") == "hepta.hia.native-pure-u8-leaf-producer.x86_64.v1"
+            and producer.get("target") == "x86_64-unknown-linux-gnu"
+            and producer.get("delivery_profile") == SELFHOST_SCALAR_LEAF_DELIVERY
+            and producer.get("whole_worker_self_hosted") is False
+            and all(encoded(producer.get(key)) == encoded(value) for key, value in selected.items())
+            and sha256(encoded({"producer": producer,
+                "worker_source_sha256": pins["worker_sha256"]})).hexdigest() == pins["backend_sha256"],
+            "native leaf discovery differs from its exact operator-pinned producer")
+    plan_sha = sha256(encoded(plan)).hexdigest()
+    object_sha, final_sha = sha256(object_data).hexdigest(), sha256(final_data).hexdigest()
+    native = receipt.get("native_build", {})
+    raw = native.get("producer_receipt", {})
+    require(plan.get("schema") == "hepta.hia.scalar-leaf-plan.v1"
+            and plan.get("profile") == "hepta.hia.pure-u8-sysv-leaf.x86_64.v1"
+            and receipt.get("schema") == "hepta.hia.agent.build.v3"
+            and receipt.get("installation") == pins
+            and receipt.get("native_artifact") == build["native_artifact"]
+            and receipt.get("candidate") == build["candidate"]
+            and receipt.get("backend_profile") == build["backend_profile"]
+            and receipt.get("producer") == native.get("producer") == producer
+            and receipt.get("output_kind") == native.get("kind") == "shared"
+            and receipt.get("codegen", {}).get("kind") == "explicit_scalar_leaf"
+            and receipt["codegen"].get("plan", {}).get("sha256") == plan_sha
+            and encoded(receipt.get("machine_plan")) == encoded(plan)
+            and receipt.get("delivery_profile") == native.get("delivery_profile")
+                == SELFHOST_SCALAR_LEAF_DELIVERY
+            and native.get("schema") == "hepta.hia.agent.selfhost-leaf-build.v1"
+            and native.get("implementation_sha256") == pins["backend_sha256"]
+            and native.get("build_deadline_met") is True
+            and native.get("machine_plan_sha256") == raw.get("machine_plan_sha256") == plan_sha
+            and native.get("core_sha256") == raw.get("core_sha256") == plan["core_sha256"]
+            and native.get("input_sha256") == raw.get("input_sha256")
+            and receipt.get("object_artifact") == native.get("object_artifact")
+            and native.get("object_artifact", {}).get("sha256") == object_sha
+            and native.get("foreign_buffer_exports") == []
+            and native.get("object_sha256") == raw.get("object_sha256") == object_sha
+            and native.get("artifact_sha256") == build["native_artifact"]["sha256"] == final_sha,
+            "native leaf build lost its immutable Core, explicit plan, object or final image")
+    require(raw.get("schema") == "hepta.hia.native-scalar-leaf-emission.v1"
+            and raw.get("status") == "native_emitted_not_executed"
+            and raw.get("profile") == producer["profile"]
+            and all(encoded(raw.get(key)) == encoded(value) for key, value in selected.items())
+            and type(raw.get("object_bytes")) is int and raw["object_bytes"] == len(object_data)
+            and type(raw.get("kernel_executable_seals")) is int
+            and raw["kernel_executable_seals"] & 15 == 15,
+            "native leaf receipt lost its selected producer or sealed actual object")
+    require(all(type(raw.get(key)) is str and re.fullmatch(r"[0-9a-f]{64}", raw[key])
+                for key in ("core_sha256", "input_sha256", "machine_plan_sha256", "frame_sha256")),
+            "native leaf capture omitted an immutable input digest")
+    capture = raw.get("capture", {})
+    require(capture.get("execution") == "sealed-memfd-exec"
+            and type(capture.get("returncode")) is int and capture["returncode"] == 0
+            and all(capture.get(key) is True for key in ("leader_reaped", "stdout_complete", "stderr_complete"))
+            and type(capture.get("stderr_bytes")) is int and capture["stderr_bytes"] == 0
+            and capture.get("stdin_sha256") == raw.get("frame_sha256")
+            and type(capture.get("stdin_written_bytes")) is int and capture["stdin_written_bytes"] >= 64
+            and capture.get("stdout_sha256") == object_sha
+            and type(capture.get("stdout_bytes")) is int and capture["stdout_bytes"] == len(object_data),
+            "native leaf capture is incomplete or belongs to different supplied bytes")
+    require(encoded(raw.get("claims")) == encoded({
+            "native_frame_and_plan_admission": True, "native_instruction_and_elf_bytes": True,
+            "python_emitter_used": False, "external_assembler_used": False, "external_linker_used": False,
+            "fallback_used": False, "compiler_executed": True, "generated_program_executed": False,
+            "independent_final_byte_proof": False, "operator_pin_is_correctness_proof": False,
+            "whole_language_soundness_proved": False, "production_mcp_activated": False}),
+            "native leaf producer claims exceed its actual byte-generation role")
+    require(linked.get("schema") == "hepta.hia.native-scalar-leaf-shared-build.v1"
+            and linked.get("ok") is True and linked.get("kind") == "shared"
+            and linked.get("status") == "independently_smt_validated_not_executed"
+            and linked.get("artifact_layout") == SELFHOST_SCALAR_LEAF_LAYOUT
+            and linked.get("core_sha256") == plan["core_sha256"]
+            and linked.get("input_sha256") == native.get("input_sha256")
+            and linked.get("machine_plan_sha256") == plan_sha
+            and linked.get("object_bytes_hex") == object_data.hex()
+            and linked.get("object_sha256") == object_sha
+            and linked.get("object_bytes") == len(object_data)
+            and linked.get("artifact_sha256") == final_sha
+            and linked.get("artifact_bytes") == len(final_data)
+            and encoded(linked.get("producer_receipt")) == encoded(raw)
+            and linked.get("producer") == producer
+            and all(linked.get("claims", {}).get(key) is True for key in
+                ("explicit_complete_register_plan", "fresh_independent_actual_byte_validation", "mcp_profile_enabled"))
+            and all(linked.get("claims", {}).get(key) is False for key in
+                ("implicit_profitability_optimizer_used", "python_emitter_used", "fallback_used",
+                 "generated_program_executed", "actual_loaded_bytes_observed",
+                 "serialized_receipt_authorizes_execution", "whole_worker_self_hosted",
+                 "whole_language_soundness_proved", "production_activated")),
+            "native leaf linked observation exceeds its explicit finite proof scope")
+    checks = proof.get("checks")
+    require(type(checks) is list and len(checks) == 1,
+            "native leaf proof must have exactly one requested check")
+    check = checks[0]
+    require(check.get("claim") == "lowering_refinement" and check.get("status") == "proved"
+            and check.get("checker", {}).get("method") == SELFHOST_SCALAR_LEAF_METHOD
+            and check.get("checker", {}).get("installation") == pins
+            and check.get("subject", {}).get("native_artifact") == build["native_artifact"]
+            and check.get("subject", {}).get("build_receipt") == build["build_receipt"]
+            and check.get("global_safety_proved") is False
+            and check.get("execution_authority_granted") is False,
+            "native leaf result is not the requested independent finite proof")
+    binding = evidence.get("artifact_binding", {})
+    require(evidence.get("method") == SELFHOST_SCALAR_LEAF_METHOD
+            and evidence.get("outcome") == "proved" and evidence.get("deadline_met") is True
+            and evidence.get("delivery_profile") == SELFHOST_SCALAR_LEAF_DELIVERY
+            and binding.get("native_artifact") == build["native_artifact"]
+            and binding.get("build_receipt") == build["build_receipt"]
+            and binding.get("object_artifact") == native.get("object_artifact")
+            and binding.get("object_sha256") == object_sha and binding.get("final_image_sha256") == final_sha
+            and binding.get("machine_plan_sha256") == plan_sha
+            and binding.get("artifact_layout") == SELFHOST_SCALAR_LEAF_LAYOUT,
+            "native leaf proof evidence changed its bytes, plan, layout or original deadline")
+    for validation, queries in ((linked.get("validation", {}), native.get("linked_validation_queries")),
+                               (evidence.get("validation", {}), evidence.get("queries"))):
+        rows = validation.get("obligations")
+        require(validation.get("ok") is True and validation.get("complete") is True
+                and validation.get("status") == "smt_validated"
+                and validation.get("validation_mode") == "independent_supplied_bytes"
+                and validation.get("subject", {}).get("core_sha256") == plan["core_sha256"]
+                and validation.get("subject", {}).get("object_sha256") == object_sha
+                and validation.get("subject", {}).get("final_image_sha256") == final_sha
+                and validation.get("subject", {}).get("artifact_layout") == SELFHOST_SCALAR_LEAF_LAYOUT
+                and validation.get("image_binding", {}).get("layout") == SELFHOST_SCALAR_LEAF_LAYOUT
+                and type(rows) is list and len(rows) == 5
+                and type(queries) is list and len(queries) == 5,
+                "native leaf proof lacks the complete supplied-byte obligations")
+        for index, (row, query, (name, expected)) in enumerate(zip(rows, queries, SELFHOST_SCALAR_OBLIGATIONS)):
+            require(row.get("name") == name and row.get("expected") == row.get("result") == expected
+                    and row.get("query_file") == query.get("name") == f"{index:02d}-{name}.smt2"
+                    and row.get("query_sha256") == query.get("sha256") == query.get("artifact", {}).get("sha256")
+                    and query["sha256"] in query_data
+                    and sha256(query_data[query["sha256"]]).hexdigest() == query["sha256"],
+                    "native leaf original query inventory or retained bytes differ")
+
+
 SELFHOST_SCALAR_SHARED_EXECUTION = "selfhost-scalar-shared-execution-v1"
 
 
-def validate_selfhost_scalar_execution_run(run, *, artifact, cases, query_data):
+def validate_selfhost_scalar_execution_run(run, *, artifact, cases, query_data,
+        execution_profile=SELFHOST_SCALAR_SHARED_EXECUTION):
     """Observe one original proof/load/call result; never authorize a future load."""
     require(run.get("status") == "returned" and run.get("termination_confirmed") is True
             and run.get("started") is True and type(run.get("returncode")) is int
             and run["returncode"] == 0
-            and run.get("selfhost_execution_profile") == SELFHOST_SCALAR_SHARED_EXECUTION,
+            and run.get("selfhost_execution_profile") == execution_profile,
             "selfhost execution lacks a completed selected-profile child")
+    require(execution_profile in {SELFHOST_SCALAR_SHARED_EXECUTION, SELFHOST_SCALAR_LEAF_EXECUTION},
+            "execution observer requires an explicit supported profile")
     subject = run.get("execution_subject")
     require(type(subject) is dict and set(subject) == {"id", "sha256", "uri"}
             and type(subject.get("id")) is str and bool(subject["id"])
@@ -840,7 +1011,7 @@ def validate_selfhost_scalar_execution_run(run, *, artifact, cases, query_data):
     report = run.get("report")
     require(type(report) is dict
             and report.get("artifact_sha256") == artifact["sha256"]
-            and report.get("selfhost_execution_profile") == SELFHOST_SCALAR_SHARED_EXECUTION
+            and report.get("selfhost_execution_profile") == execution_profile
             and encoded(report.get("execution_subject")) == encoded(run.get("execution_subject"))
             and type(report.get("worker_pid")) is int and report["worker_pid"] > 0
             and all(report.get(key) is True for key in
@@ -866,6 +1037,13 @@ def validate_selfhost_scalar_execution_run(run, *, artifact, cases, query_data):
             and validation.get("status") == "smt_validated"
             and validation.get("subject", {}).get("final_image_sha256") == artifact["sha256"],
             "selfhost execution lost its sealed/live-byte binding to the fresh proof")
+    if execution_profile == SELFHOST_SCALAR_LEAF_EXECUTION:
+        require(report.get("schema") == "hepta.hia.agent.selfhost-scalar-leaf-execution-observation.v1"
+                and validation.get("subject", {}).get("artifact_layout") == SELFHOST_SCALAR_LEAF_LAYOUT
+                and validation.get("image_binding", {}).get("layout") == SELFHOST_SCALAR_LEAF_LAYOUT
+                and report.get("argument_high_bit_patterns") ==
+                    ["0", "256", "9223372036854775808", "18446744073709551360"],
+                "native leaf execution has the wrong layout, schema or high-word probes")
     obligations, queries = validation.get("obligations"), run.get("execution_queries")
     require(type(obligations) is list and len(obligations) == 5
             and type(queries) is list and len(queries) == 5,
@@ -916,8 +1094,8 @@ def retain_execution_query_bytes(directory, query_data):
 
 
 def validate_selfhost_scalar_execution_capture(evaluation, measured, costs, *,
-        baseline, candidate, cases, query_data):
-    require(evaluation.get("selfhost_execution_profile") == SELFHOST_SCALAR_SHARED_EXECUTION
+        baseline, candidate, cases, query_data, execution_profile=SELFHOST_SCALAR_SHARED_EXECUTION):
+    require(evaluation.get("selfhost_execution_profile") == execution_profile
             and encoded(evaluation.get("baseline_artifact")) == encoded(baseline["native_artifact"])
             and encoded(evaluation.get("candidate_artifact")) == encoded(candidate["native_artifact"])
             and all(evaluation.get(key) is True for key in
@@ -937,7 +1115,7 @@ def validate_selfhost_scalar_execution_capture(evaluation, measured, costs, *,
     for label, build in (("baseline", baseline), ("candidate", candidate)):
         run = measured.get("native_runs", {}).get(label, {}).get("normal", {})
         pid = validate_selfhost_scalar_execution_run(run,
-            artifact=build["native_artifact"], cases=cases, query_data=query_data)
+            artifact=build["native_artifact"], cases=cases, query_data=query_data, execution_profile=execution_profile)
         require(pid not in pids, "baseline and candidate did not use distinct execution children")
         pids.add(pid)
     return pids
@@ -1099,6 +1277,36 @@ REVIEWED_CATALOG_CHECKER_COMMIT = "02c390876d4681ddfb90bb9dd6269bbf4e6f6419"
 REVIEWED_CATALOG_CHECKER_BLOB = "148f2f4eb5407d215c474ad9dbc1c851ecd5700f"
 
 
+def freeze_observed_context(session, workload, *, state_root, label, **fields):
+    """Observe the unchanged server budget clock without modifying its state.
+
+    This qualifier-only read uses the exact returned context identity. It is
+    evidence, never an execution receipt or a replacement deadline.
+    """
+    dispatched = time.time_ns()
+    result = session.freeze(workload, **fields)
+    observed = time.time_ns()
+    budget_ms = fields.get("budget", {}).get("max_total_wall_ms", 600000)
+    require(type(budget_ms) is int and budget_ms > 0, "context budget must be explicit")
+    database = (Path(state_root) / "state.sqlite3").resolve()
+    connection = sqlite3.connect(database.as_uri() + "?mode=ro", uri=True, timeout=5)
+    try:
+        connection.execute("PRAGMA query_only=ON")
+        row = connection.execute("SELECT created_ns FROM contexts WHERE id=? AND sha256=?",
+            (result["context"]["id"], result["context"]["sha256"])).fetchone()
+    finally:
+        connection.close()
+    require(row is not None, "budget observation lacks the exact created context")
+    created = int(row[0])
+    require(dispatched <= created <= observed,
+            "context creation clock lies outside its observed request")
+    return result, {"label": label, "context": result["context"], "budget_ms": budget_ms,
+        "context_dispatch_unix_ns": str(dispatched), "context_created_unix_ns": str(created),
+        "context_observed_unix_ns": str(observed),
+        "clock_source": "read-only exact-context state.sqlite3 created_ns",
+        "observer_is_execution_authority": False}
+
+
 def runtime_catalog_crosscheck(runtime_source, catalog_bytes):
     """Replay the original three design controls with both exact checker sources."""
     checker_path = "deploy/mcp_tool_contract.py"
@@ -1166,7 +1374,11 @@ def main(argv=None):
                         help="Also qualify explicit pure-u8 scalar shared delivery and independent proof")
     parser.add_argument("--selfhost-scalar-shared-execution", action="store_true",
                         help="Also qualify explicit scalar shared evaluate/adopt/lease/rollback execution")
+    parser.add_argument("--selfhost-scalar-leaf-execution", action="store_true",
+                        help="Also qualify explicit HIA-owned leaf plans, proof and bounded execution")
     args = parser.parse_args(argv)
+    require(not args.selfhost_scalar_leaf_execution or args.selfhost_scalar_shared_execution,
+            "native leaf qualification retains every original object/shared/execution control")
     require(not args.selfhost_scalar_shared_execution or args.selfhost_scalar_shared_producer,
             "execution qualification retains the original compile/prove-only shared control")
     require(not args.selfhost_scalar_shared_producer or args.selfhost_object_producer,
@@ -1200,6 +1412,9 @@ def main(argv=None):
     selfhost_shared_client = None
     selfhost_execution_client = None
     execution_consumer = None
+    selfhost_leaf_client = None
+    selfhost_leaf_execution_client = None
+    leaf_execution_consumer = None
     config_path = None
     cleanup_errors = []
     started = time.monotonic_ns()
@@ -1878,6 +2093,431 @@ def main(argv=None):
             report["checks"]["selfhost_execution_released_lease_refused"] = True
             save()
 
+        if args.selfhost_scalar_leaf_execution:
+            close_transport()
+            check_import_sources()
+            from tools.build_hia_scalar_leaf_native import build as build_native_leaf_producer
+            leaf_manifest_path = build_native_leaf_producer(output / "native-leaf-producer",
+                compiler, args.cold_report.resolve())
+            leaf_manifest = json.loads(leaf_manifest_path.read_bytes())
+            leaf_manifest_sha = digest(leaf_manifest_path)
+            require(leaf_manifest["cold_report_sha256"] == report["cold_report_sha256"]
+                    and leaf_manifest["compiler_sha256"] == report["cold_source_binding"]["compiler_sha256"],
+                    "native leaf producer was not built from this admitted cold B3")
+            leaf_delivery_command = [sys.executable, "-B", "-E", "-s", "-m", "hepta.hia_agent_worker",
+                "--installation-manifest", "--selfhost-compiler-manifest", str(leaf_manifest_path),
+                "--selfhost-compiler-sha256", leaf_manifest_sha,
+                "--selfhost-delivery-profile", SELFHOST_SCALAR_LEAF_DELIVERY]
+            selected = subprocess.run(leaf_delivery_command, cwd=hepta, env=env,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)
+            (output / "selfhost-leaf-delivery-installation.stdout.json").write_bytes(selected.stdout)
+            (output / "selfhost-leaf-delivery-installation.stderr.log").write_bytes(selected.stderr)
+            require(selected.returncode == 0, "worker rejected the explicit scalar shared selection")
+            leaf_delivery_pins = json.loads(selected.stdout)
+            require(set(leaf_delivery_pins) == {"worker_sha256", "backend_sha256", "catalog_sha256"}
+                    and leaf_delivery_pins["worker_sha256"] == selected_pins["worker_sha256"]
+                    and leaf_delivery_pins["catalog_sha256"] == selected_pins["catalog_sha256"]
+                    and leaf_delivery_pins["backend_sha256"] != selected_pins["backend_sha256"],
+                    "shared delivery did not retain source pins and distinct selected backend")
+            leaf_delivery_config = copy.deepcopy(selfhost_config)
+            leaf_delivery_config["state_dir"] = str(private / "selfhost-leaf-delivery-controller-state")
+            leaf_delivery_config["hosts"]["loopback"]["remote_state_dir"] = str(private / "selfhost-leaf-delivery-owner-state")
+            leaf_delivery_config["hia_worker"].update(leaf_delivery_pins,
+                state_root=str(private / "selfhost-leaf-delivery-worker-state"),
+                selfhost_compiler_manifest=str(leaf_manifest_path),
+                selfhost_compiler_sha256=leaf_manifest_sha,
+                selfhost_delivery_profile=SELFHOST_SCALAR_LEAF_DELIVERY)
+            leaf_delivery_config_path = output / "selfhost-leaf-delivery-runtime-config.json"
+            write_json(leaf_delivery_config_path, leaf_delivery_config)
+            transport = open_transport(leaf_delivery_config_path)
+            verify_native(transport.list_tools())
+            selfhost_leaf_client = ToolClient(checked_call, catalog_path=catalog_path,
+                journal=lambda event: record(journal, event))
+            leaf_delivery = {"installation": leaf_delivery_pins, "producer_manifest_sha256": leaf_manifest_sha,
+                "calls": selfhost_leaf_client.records,
+                "scope": {"output_kind": "shared", "codegen": "explicit_scalar_leaf",
+                    "delivery_profile": SELFHOST_SCALAR_LEAF_DELIVERY,
+                    "whole_worker_self_hosted": False, "generated_program_executed": False,
+                    "evaluation_or_adoption_qualified": False, "production_deployed": False}}
+            report["selfhost_scalar_leaf"] = leaf_delivery
+            leaf_delivery_session = Session(selfhost_leaf_client, prefix=campaign["request_prefix"] + "-scalar-leaf-delivery")
+            require(leaf_delivery_session.manifest["installation"] == leaf_delivery_pins,
+                    "shared MCP discovery changed the selected installation")
+            backend = leaf_delivery_session.read_json(leaf_delivery_session.manifest["profile_manifests"]["backend"])
+            validation = leaf_delivery_session.read_json(leaf_delivery_session.manifest["profile_manifests"]["validation"])
+            require(backend["output_kinds"] == ["shared"] and backend["max_exports"] == 1
+                    and backend["runtime_imports"] == [] and backend["machine_plans"] is True
+                    and backend["codegen_kinds"] == ["explicit_scalar_leaf"]
+                    and backend["delivery_profile"] == SELFHOST_SCALAR_LEAF_DELIVERY
+                    and backend["evaluate_supported"] is False and backend["adopt_supported"] is False
+                    and backend["fresh_independent_proof_before_publication"] is True
+                    and validation["independent_native_refinement"]["method"] == SELFHOST_SCALAR_LEAF_METHOD,
+                    "shared discovery changed its finite compiler/proof scope")
+            discovered_example = leaf_delivery_session.read_json(
+                leaf_delivery_session.manifest["resources"]["examples"])
+            from tools.hia_agent_native_qualification import add_program, exhaustive_u8_workload
+            from hepta.hia_program import verify_program
+            leaf_core = add_program(optimized=True)
+            leaf_core["schema"] = "hepta.hia.program.v8"
+            leaf_plan = {"schema": "hepta.hia.scalar-leaf-plan.v1",
+                "profile": "hepta.hia.pure-u8-sysv-leaf.x86_64.v1",
+                "core_sha256": verify_program(leaf_core).sha256,
+                "value_registers": {"x": "r8", "increment": "r9", "answer": "rdx"}}
+            example = {"core": leaf_core, "workload": exhaustive_u8_workload(), "machine_plan": leaf_plan,
+                "discovered_example": discovered_example}
+            _, leaf_delivery_timing = freeze_observed_context(
+                leaf_delivery_session, example["workload"],
+                state_root=Path(leaf_delivery_config["hia_worker"]["state_root"]),
+                label="native-leaf-delivery")
+            leaf_delivery["context_timing"] = leaf_delivery_timing
+            candidate = leaf_delivery_session.import_program(example["core"])
+            admitted = leaf_delivery_session.verify(candidate)
+            require(len(admitted["checks"]) == 1 and admitted["checks"][0]["status"] == "proved",
+                    "shared discovery example did not receive Core admission")
+            emitted = leaf_delivery_session.emit(candidate, receipts=[admitted["verification_receipt"]],
+                codegen={"kind": "explicit_scalar_leaf", "plan_profile": leaf_delivery_session.profiles["plan"],
+                         "plan": leaf_delivery_session.artifact(leaf_plan)})
+            subject = {"kind": "native_artifact", "backend_profile": leaf_delivery_session.backend,
+                "native_artifact": emitted["native_artifact"], "build_receipt": emitted["build_receipt"]}
+            proof_arguments = leaf_delivery_session.arguments(candidate=candidate, base_program=None,
+                validation_profile=leaf_delivery_session.profiles["validation"], subject=subject,
+                claims=["lowering_refinement"])
+            proved = selfhost_leaf_client.result("hia_verify", proof_arguments)
+            require(selfhost_leaf_client.result("hia_verify", proof_arguments) == proved,
+                    "shared proof retry changed its original retained result")
+            encoded_shared = leaf_delivery_session.encoding(candidate, emitted)
+            require(len(encoded_shared["checks"]) == 1
+                    and encoded_shared["checks"][0]["status"] == "proved"
+                    and encoded_shared["checks"][0]["checker"]["method"] == "complete_native_rederivation",
+                    "same-producer shared replay did not remain a separate encoding observation")
+            receipt = leaf_delivery_session.read_json(emitted["build_receipt"])
+            native = receipt["native_build"]
+            linked = leaf_delivery_session.read_json(native["linked_receipt"])
+            object_data = leaf_delivery_session.read(native["object_artifact"])
+            final_data = leaf_delivery_session.read(emitted["native_artifact"])
+            evidence = leaf_delivery_session.read_json(proved["checks"][0]["evidence_artifact"])
+            queries = native["linked_validation_queries"] + evidence["queries"]
+            query_data = {row["sha256"]: leaf_delivery_session.read(row["artifact"]) for row in queries}
+            validate_selfhost_scalar_leaf_capture(emitted, receipt, linked, proved, evidence,
+                object_data, final_data, query_data, pins=leaf_delivery_pins, producer=backend["producer"],
+                manifest=leaf_manifest, manifest_sha256=leaf_manifest_sha,
+                cold_report_sha256=report["cold_report_sha256"], plan=leaf_plan)
+            retain_execution_query_bytes(output / "selfhost-leaf-delivery-queries", query_data)
+            for suffix, data in (("object.o", object_data), ("final.so", final_data)):
+                (output / ("selfhost-scalar-leaf-" + suffix)).write_bytes(data)
+            refused_evaluation = selfhost_leaf_client.call("hia_evaluate", leaf_delivery_session.arguments(
+                baseline_artifact=emitted["native_artifact"], candidate_artifact=emitted["native_artifact"],
+                build_receipt=emitted["build_receipt"], verification_receipts=[admitted["verification_receipt"]]),
+                expected_status="rejected")
+            refused_adoption = selfhost_leaf_client.call("hia_adopt", leaf_delivery_session.arguments(
+                target_slot=campaign["target_slot"] + "-leaf-disabled",
+                expected_current={"generation": "0", "epoch": "0"}, candidate_artifact=emitted["native_artifact"],
+                evaluation_receipt=admitted["verification_receipt"], verification_receipts=[admitted["verification_receipt"]]),
+                expected_status="rejected")
+            require(refused_evaluation["error"]["code"] == refused_adoption["error"]["code"] == "E_HIA_EXECUTION_PROFILE",
+                    "scalar shared profile did not preserve closed execution/adoption routes")
+            leaf_delivery.update(discovery=leaf_delivery_session.discovery, backend=backend, validation_profile=validation,
+                example=example, candidate=candidate, core_admission=admitted, emission=emitted,
+                proof=proved, proof_evidence=evidence, encoding=encoded_shared, build_receipt=receipt,
+                linked_receipt=linked, object_sha256=sha256(object_data).hexdigest(),
+                final_image_sha256=sha256(final_data).hexdigest(), query_sha256=sorted(query_data),
+                evaluation_refusal=refused_evaluation, adoption_refusal=refused_adoption)
+            report["checks"]["selfhost_scalar_leaf_through_actual_MCP_and_SSH"] = True
+            report["checks"]["selfhost_scalar_leaf_five_queries_bind_actual_object_and_final"] = True
+            report["checks"]["selfhost_scalar_leaf_proof_replay_preserves_original_result"] = True
+            report["checks"]["selfhost_scalar_leaf_evaluation_and_adoption_refused"] = True
+            save()
+
+
+        if args.selfhost_scalar_leaf_execution:
+            close_transport()
+            check_import_sources()
+            leaf_execution_command = [*leaf_delivery_command, "--selfhost-execution-profile",
+                                 SELFHOST_SCALAR_LEAF_EXECUTION]
+            selected = subprocess.run(leaf_execution_command, cwd=hepta, env=env,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)
+            (output / "selfhost-leaf-execution-installation.stdout.json").write_bytes(selected.stdout)
+            (output / "selfhost-leaf-execution-installation.stderr.log").write_bytes(selected.stderr)
+            require(selected.returncode == 0, "worker rejected the explicit shared execution selection")
+            leaf_execution_pins = json.loads(selected.stdout)
+            require(set(leaf_execution_pins) == {"worker_sha256", "backend_sha256", "catalog_sha256"}
+                    and leaf_execution_pins["worker_sha256"] == leaf_delivery_pins["worker_sha256"]
+                    and leaf_execution_pins["catalog_sha256"] == leaf_delivery_pins["catalog_sha256"]
+                    and leaf_execution_pins["backend_sha256"] != leaf_delivery_pins["backend_sha256"],
+                    "execution selection lost source pins or its separate backend identity")
+            leaf_execution_config = copy.deepcopy(leaf_delivery_config)
+            leaf_execution_config["state_dir"] = str(private / "selfhost-leaf-execution-controller-state")
+            leaf_execution_config["hosts"]["loopback"]["remote_state_dir"] = str(private / "selfhost-leaf-execution-owner-state")
+            leaf_execution_state = private / "selfhost-leaf-execution-worker-state"
+            leaf_execution_config["hia_worker"].update(leaf_execution_pins, state_root=str(leaf_execution_state),
+                selfhost_execution_profile=SELFHOST_SCALAR_LEAF_EXECUTION)
+            leaf_execution_config_path = output / "selfhost-leaf-execution-runtime-config.json"
+            write_json(leaf_execution_config_path, leaf_execution_config)
+            transport = open_transport(leaf_execution_config_path)
+            verify_native(transport.list_tools())
+            selfhost_leaf_execution_client = ToolClient(checked_call, catalog_path=catalog_path,
+                journal=lambda event: record(journal, event))
+            leaf_execution = {"installation": leaf_execution_pins, "producer_manifest_sha256": leaf_manifest_sha,
+                "calls": selfhost_leaf_execution_client.records,
+                "scope": {"delivery_profile": SELFHOST_SCALAR_LEAF_DELIVERY,
+                    "execution_profile": SELFHOST_SCALAR_LEAF_EXECUTION,
+                    "whole_worker_self_hosted": False, "production_deployed": False,
+                    "net_optimization_benefit_proved": False, "fresh_model_learning_test": False}}
+            report["selfhost_scalar_leaf_execution"] = leaf_execution
+            leaf_execution_session = Session(selfhost_leaf_execution_client,
+                prefix=campaign["request_prefix"] + "-scalar-leaf-execution")
+            require(leaf_execution_session.manifest["installation"] == leaf_execution_pins,
+                    "execution MCP discovery lost the exact selected installation")
+            leaf_execution_backend = leaf_execution_session.read_json(
+                leaf_execution_session.manifest["profile_manifests"]["backend"])
+            require(leaf_execution_backend.get("delivery_profile") == SELFHOST_SCALAR_LEAF_DELIVERY
+                    and leaf_execution_backend.get("execution_profile") == SELFHOST_SCALAR_LEAF_EXECUTION
+                    and leaf_execution_backend.get("evaluate_supported") is True
+                    and leaf_execution_backend.get("adopt_supported") is True
+                    and leaf_execution_backend.get("output_kinds") == ["shared"]
+                    and leaf_execution_backend.get("machine_plans") is True
+                    and leaf_execution_backend.get("codegen_kinds") == ["explicit_scalar_leaf"],
+                    "execution discovery changed its finite selected scope")
+
+            from tools.hia_agent_native_qualification import add_program, exhaustive_u8_workload
+            workload = exhaustive_u8_workload()
+            _, leaf_setup_timing = freeze_observed_context(
+                leaf_execution_session, workload, state_root=leaf_execution_state,
+                label="native-leaf-execution-setup", budget={"max_total_wall_ms": 120000})
+            leaf_execution["context_timing"] = [leaf_setup_timing]
+            before = add_program(optimized=True, redundant_additions=1)
+            after = add_program(optimized=True)
+            before["schema"] = after["schema"] = "hepta.hia.program.v8"
+            baseline_program = leaf_execution_session.import_program(before)
+            cost_policy = leaf_execution_session.artifact({"schema": "hepta.hia.agent.cost-policy.v1",
+                "external_costs": {"model_tokens": None, "model_wall_ns": None, "discovery_wall_ns": None},
+                "external_costs_complete": False, "expected_invocations": "3"})
+            _, leaf_business_timing = freeze_observed_context(
+                leaf_execution_session, workload, state_root=leaf_execution_state,
+                label="native-leaf-execution-comparison", baseline=baseline_program,
+                objective={"schema": "hepta.hia.agent.objective.v1", "metric": "artifact_bytes",
+                    "required_claims": ["core_admission", "behavior_equivalence", "lowering_refinement"],
+                    "allow_unchanged": True, "min_improvement_ratio": 0.0, "require_net_benefit": False},
+                budget={"max_total_wall_ms": 120000, "cost_policy": cost_policy})
+            leaf_execution["context_timing"].append(leaf_business_timing)
+            leaf_critical_call_start = len(selfhost_leaf_execution_client.records)
+            candidate_program = leaf_execution_session.import_program(after)
+            baseline_check = leaf_execution_session.verify(baseline_program)
+            candidate_check = leaf_execution_session.verify(candidate_program, base=baseline_program,
+                claims=["core_admission", "behavior_equivalence"])
+            require(all(row["status"] == "proved" for row in
+                    baseline_check["checks"] + candidate_check["checks"]),
+                    "execution pair did not establish Core admission and behavior equivalence")
+            before_plan = {"schema": "hepta.hia.scalar-leaf-plan.v1",
+                "profile": "hepta.hia.pure-u8-sysv-leaf.x86_64.v1",
+                "core_sha256": verify_program(before).sha256,
+                "value_registers": {"x": "r8", "increment": "r9",
+                    "initial_answer": "rdx", "zero": "r8", "answer": "r9"}}
+            after_plan = {"schema": "hepta.hia.scalar-leaf-plan.v1",
+                "profile": "hepta.hia.pure-u8-sysv-leaf.x86_64.v1",
+                "core_sha256": verify_program(after).sha256,
+                "value_registers": {"x": "r8", "increment": "r9", "answer": "rdx"}}
+            baseline_build = leaf_execution_session.emit(baseline_program,
+                receipts=[baseline_check["verification_receipt"]],
+                codegen={"kind": "explicit_scalar_leaf", "plan_profile": leaf_execution_session.profiles["plan"],
+                         "plan": leaf_execution_session.artifact(before_plan)})
+            candidate_build = leaf_execution_session.emit(candidate_program,
+                receipts=[candidate_check["verification_receipt"]],
+                codegen={"kind": "explicit_scalar_leaf", "plan_profile": leaf_execution_session.profiles["plan"],
+                         "plan": leaf_execution_session.artifact(after_plan)})
+            refined = leaf_execution_session.verify(candidate_program,
+                subject={"kind": "native_artifact", "backend_profile": leaf_execution_session.backend,
+                    "native_artifact": candidate_build["native_artifact"],
+                    "build_receipt": candidate_build["build_receipt"]},
+                claims=["lowering_refinement"])
+            require(len(refined["checks"]) == 1 and refined["checks"][0]["status"] == "proved"
+                    and refined["checks"][0]["checker"]["method"] == SELFHOST_SCALAR_LEAF_METHOD,
+                    "execution candidate lacks its separate final-byte refinement proof")
+            receipts = [candidate_check["verification_receipt"], refined["verification_receipt"]]
+            baseline_refined = leaf_execution_session.verify(baseline_program,
+                subject={"kind": "native_artifact", "backend_profile": leaf_execution_session.backend,
+                    "native_artifact": baseline_build["native_artifact"],
+                    "build_receipt": baseline_build["build_receipt"]}, claims=["lowering_refinement"])
+            evaluation = leaf_execution_session.evaluate(baseline_build, candidate_build, receipts=receipts)
+            leaf_execution_slot = campaign["target_slot"] + "-scalar-leaf-execution"
+            adoption_arguments = leaf_execution_session.arguments(target_slot=leaf_execution_slot,
+                expected_current={"generation": "0", "epoch": "0"},
+                candidate_artifact=candidate_build["native_artifact"],
+                evaluation_receipt=evaluation["evaluation_receipt"], verification_receipts=receipts)
+            leaf_business_timing["adopt_dispatch_unix_ns"] = str(time.time_ns())
+            adoption = selfhost_leaf_execution_client.result("hia_adopt", adoption_arguments)
+            leaf_business_timing["adopt_observed_unix_ns"] = str(time.time_ns())
+            require(adoption.get("selfhost_execution_profile") == SELFHOST_SCALAR_LEAF_EXECUTION
+                    and adoption["current"] == {"generation": "1", "epoch": "1"}
+                    and adoption["active_artifact"] == candidate_build["native_artifact"],
+                    "execution adoption lost its selected profile or immutable candidate")
+            ids_before_replay = job_ids(transport, journal)
+            require(selfhost_leaf_execution_client.result("hia_adopt", adoption_arguments) == adoption
+                    and job_ids(transport, journal) == ids_before_replay,
+                    "execution adoption retry created another operation or changed its original result")
+            consumer_output = output / "selfhost-leaf-execution-consumer"
+            consumer_output.mkdir()
+            leaf_execution_consumer = Consumer(
+                [sys.executable, "-I", "-B", str(Path(__file__).resolve()), "--consumer",
+                 "--hepta", str(hepta), "--selfhost-compiler-manifest", str(leaf_manifest_path),
+                 "--selfhost-compiler-sha256", leaf_manifest_sha, "--selfhost-scalar-leaf-execution",
+                 "--state-root", str(leaf_execution_state), "--artifact-root", str(inputs),
+                 "--import-cache", str(private / "leaf-execution-consumer-import-cache")],
+                cwd=hepta, env=ssh.env, output=consumer_output, journal=journal)
+            require(leaf_execution_consumer.result("installation") == leaf_execution_pins,
+                    "execution consumer and MCP worker selected different installations")
+            held = leaf_execution_consumer.result("acquire", slot=leaf_execution_slot)
+            require(held["generation"] == "1" and held["artifact"] == candidate_build["native_artifact"],
+                    "execution lease did not pin the adopted candidate")
+            lease_observations = []
+
+            def observe_leaf_execution_lease(lease, argument):
+                observation = leaf_execution_consumer.result("invoke", lease=lease, arguments=[argument])
+                require(observation.get("status") == "returned"
+                        and observation.get("values") == [(argument + 7) & 255]
+                        and observation.get("generation") == lease["generation"]
+                        and observation.get("artifact") == lease["artifact"]
+                        and observation.get("termination_confirmed") is True
+                        and observation.get("selfhost_execution_profile") == SELFHOST_SCALAR_LEAF_EXECUTION,
+                        "execution lease changed its full result, profile or retained generation")
+                lease_observations.append({"lease": lease, "argument": argument,
+                    "observation": observation})
+
+            observe_leaf_execution_lease(held, 255)
+            leaf_business_timing["rollback_dispatch_unix_ns"] = str(time.time_ns())
+            rollback = selfhost_leaf_execution_client.result("hia_rollback", leaf_execution_session.arguments(
+                target_slot=leaf_execution_slot, expected_current=adoption["current"],
+                retained_generation="0", reason="retain original scalar execution baseline"))
+            leaf_business_timing["rollback_observed_unix_ns"] = str(time.time_ns())
+            require(rollback["current"] == {"generation": "0", "epoch": "2"}
+                    and rollback["active_artifact"] == baseline_build["native_artifact"],
+                    "execution rollback did not retain the original immutable baseline")
+            observe_leaf_execution_lease(held, 128)
+            following = leaf_execution_consumer.result("acquire", slot=leaf_execution_slot)
+            require(following["generation"] == "0" and following["artifact"] == baseline_build["native_artifact"],
+                    "new execution lease did not observe the rolled-back baseline")
+            observe_leaf_execution_lease(following, 0)
+            released = [leaf_execution_consumer.result("release", lease=lease) for lease in (held, following)]
+            require(all(row["released"] is True for row in released),
+                    "execution lease release was not durable")
+            refused = leaf_execution_consumer.call("invoke", lease=held, arguments=[255])
+            require(refused.get("ok") is False and refused.get("error", {}).get("code") == "E_HIA_LEASE",
+                    "released execution lease remained callable")
+            leaf_business_timing["business_completed_unix_ns"] = str(time.time_ns())
+            leaf_business_timing["critical_client_artifact_reads"] = sum(
+                row["tool"] == "hia_read"
+                for row in selfhost_leaf_execution_client.records[leaf_critical_call_start:])
+            require(leaf_business_timing["critical_client_artifact_reads"] == 0,
+                    "observer artifact pages entered the bounded native-leaf business phase")
+            for stage in ("adopt_dispatch", "adopt_observed", "rollback_dispatch", "rollback_observed"):
+                leaf_business_timing[stage + "_elapsed_ns"] = str(
+                    int(leaf_business_timing[stage + "_unix_ns"])
+                    - int(leaf_business_timing["context_created_unix_ns"]))
+            require(0 <= int(leaf_business_timing["adopt_dispatch_elapsed_ns"]) < 120000 * 1_000_000
+                    and 0 <= int(leaf_business_timing["rollback_dispatch_elapsed_ns"]) < 120000 * 1_000_000,
+                    "native-leaf lifecycle exceeded the unchanged context budget")
+            leaf_execution["business_timing"] = leaf_business_timing
+            save()
+
+            # The real worker has already enforced proof, exact subject pairing,
+            # cost policy, ABI and CAS admission before the business operations.
+            # Export every immutable observer artifact after the bounded lifecycle.
+            leaf_publication_queries = {}
+            leaf_publication = {}
+            for label, build, plan, proof in (
+                    ("baseline", baseline_build, before_plan, baseline_refined),
+                    ("candidate", candidate_build, after_plan, refined)):
+                retained = leaf_execution_session.read_json(build["build_receipt"])
+                native = retained["native_build"]
+                linked = leaf_execution_session.read_json(native["linked_receipt"])
+                object_data = leaf_execution_session.read(native["object_artifact"])
+                final_data = leaf_execution_session.read(build["native_artifact"])
+                evidence = leaf_execution_session.read_json(proof["checks"][0]["evidence_artifact"])
+                for query in native["linked_validation_queries"] + evidence["queries"]:
+                    leaf_publication_queries[query["sha256"]] = leaf_execution_session.read(query["artifact"])
+                validate_selfhost_scalar_leaf_capture(build, retained, linked, proof, evidence,
+                    object_data, final_data, leaf_publication_queries,
+                    pins=leaf_execution_pins, producer=leaf_execution_backend["producer"],
+                    manifest=leaf_manifest, manifest_sha256=leaf_manifest_sha,
+                    cold_report_sha256=report["cold_report_sha256"], plan=plan)
+                for suffix, data in (("object.o", object_data), ("final.so", final_data)):
+                    (output / ("selfhost-leaf-execution-" + label + "-" + suffix)).write_bytes(data)
+                leaf_publication[label] = {"plan": plan, "build_receipt": retained,
+                    "linked_receipt": linked, "proof": proof, "proof_evidence": evidence,
+                    "object_sha256": sha256(object_data).hexdigest(),
+                    "final_image_sha256": sha256(final_data).hexdigest()}
+            retain_execution_query_bytes(output / "selfhost-leaf-publication-queries", leaf_publication_queries)
+            leaf_execution["publication"] = leaf_publication
+            report["checks"]["native_leaf_explicit_plans_and_HIA_object_final_bytes_bound"] = True
+            measured = leaf_execution_session.read_json(evaluation["measurements"])
+            costs = leaf_execution_session.read_json(evaluation["full_cost_ledger"])
+            leaf_execution_query_data = {}
+            leaf_execution_subjects = {}
+            for label, build in (("baseline", baseline_build), ("candidate", candidate_build)):
+                run = measured["native_runs"][label]["normal"]
+                subject = leaf_execution_session.read_json(run["execution_subject"])
+                expected_plan = before_plan if label == "baseline" else after_plan
+                require(subject.get("schema") == "hepta.hia.agent.selfhost-scalar-leaf-execution-subject.v1"
+                        and subject.get("execution_profile") == SELFHOST_SCALAR_LEAF_EXECUTION
+                        and encoded(subject.get("machine_plan")) == encoded(expected_plan)
+                        and subject.get("native_build", {}).get("machine_plan_sha256") ==
+                            sha256(encoded(expected_plan)).hexdigest()
+                        and subject.get("final_image_sha256") == build["native_artifact"]["sha256"],
+                        "execution subject differs from the immutable evaluated side")
+                leaf_execution_subjects[label] = {"reference": run["execution_subject"], "subject": subject}
+                for query in run["execution_queries"]:
+                    leaf_execution_query_data[query["sha256"]] = leaf_execution_session.read(query["artifact"])
+            leaf_execution_pids = validate_selfhost_scalar_execution_capture(evaluation, measured, costs,
+                baseline=baseline_build, candidate=candidate_build, cases=workload["cases"],
+                query_data=leaf_execution_query_data, execution_profile=SELFHOST_SCALAR_LEAF_EXECUTION)
+            leaf_execution_queries_directory = output / "selfhost-leaf-execution-queries"
+            retain_execution_query_bytes(leaf_execution_queries_directory, leaf_execution_query_data)
+            leaf_execution.update(discovery=leaf_execution_session.discovery, backend=leaf_execution_backend,
+                execution_subjects=leaf_execution_subjects,
+                execution_query_directory=leaf_execution_queries_directory.name,
+                workload=workload, baseline_program=baseline_program, candidate_program=candidate_program,
+                baseline_build=baseline_build, candidate_build=candidate_build,
+                core_and_behavior=candidate_check, refinement=refined, evaluation=evaluation,
+                measurements=measured, full_cost_ledger=costs)
+            report["checks"]["native_leaf_execution_pair_actual_MCP_evaluated_all_256_inputs"] = True
+            report["checks"]["native_leaf_execution_fresh_proof_full_RX_and_full_RAX_observed"] = True
+            report["checks"]["native_leaf_execution_unknown_external_costs_not_promoted"] = True
+            save()
+
+            def validate_retained_leaf_lease(item):
+                lease, argument, observation = item["lease"], item["argument"], item["observation"]
+                receipt = leaf_execution_session.read_json(observation["execution_receipt"])
+                require(receipt["schema"] == "hepta.hia.agent.lease-execution.v1"
+                        and receipt["lease"] == lease and receipt["function"] == "transform"
+                        and receipt["arguments"] == [argument],
+                        "lease execution receipt changed its exact invocation subject")
+                outcome = receipt["outcome"]
+                side = "candidate" if lease["artifact"] == candidate_build["native_artifact"] else "baseline"
+                require(outcome.get("execution_subject") == leaf_execution_subjects[side]["reference"],
+                        "future lease changed the evaluated immutable execution subject")
+                for query in outcome["execution_queries"]:
+                    leaf_execution_query_data[query["sha256"]] = leaf_execution_session.read(query["artifact"])
+                pid = validate_selfhost_scalar_execution_run(outcome, artifact=lease["artifact"],
+                    cases=[{"function": "transform", "arguments": [argument],
+                            "expected": {"status": "returned", "values": [(argument + 7) & 255]}}],
+                    query_data=leaf_execution_query_data, execution_profile=SELFHOST_SCALAR_LEAF_EXECUTION)
+                retain_execution_query_bytes(leaf_execution_queries_directory, leaf_execution_query_data)
+                require(pid not in leaf_execution_pids, "future lease reused an earlier execution child")
+                leaf_execution_pids.add(pid)
+                item["receipt"] = receipt
+
+            for item in lease_observations:
+                validate_retained_leaf_lease(item)
+            leaf_business_timing["observer_export_completed_unix_ns"] = str(time.time_ns())
+            leaf_execution.update(adoption=adoption, rollback=rollback,
+                lease_observations=lease_observations, released=released,
+                released_lease_refusal=refused, execution_child_pids=sorted(leaf_execution_pids),
+                query_sha256=sorted(leaf_execution_query_data))
+            report["checks"]["native_leaf_execution_MCP_adoption_replay_keeps_original_owner"] = True
+            report["checks"]["native_leaf_execution_held_and_future_leases_survive_rollback"] = True
+            report["checks"]["native_leaf_execution_released_lease_refused"] = True
+            save()
+
         report["sources_after"] = {
             "runtime": source_identity(runtime_source, args.expected_runtime_source),
             "hepta": source_identity(hepta, args.expected_hepta_source)}
@@ -1911,7 +2551,9 @@ def main(argv=None):
                     for row in ((client.records if client is not None else [])
                                 + (selfhost_client.records if selfhost_client is not None else [])
                                 + (selfhost_shared_client.records if selfhost_shared_client is not None else [])
-                                + (selfhost_execution_client.records if selfhost_execution_client is not None else []))
+                                + (selfhost_execution_client.records if selfhost_execution_client is not None else [])
+                                + (selfhost_leaf_client.records if selfhost_leaf_client is not None else [])
+                                + (selfhost_leaf_execution_client.records if selfhost_leaf_execution_client is not None else []))
                     if row.get("response", {}).get("status") == "unknown"
                     and isinstance(row.get("response", {}).get("operation"), dict)
                     and row["response"]["operation"].get("host") == "loopback"
@@ -1924,7 +2566,8 @@ def main(argv=None):
                         retain_failed_worker_output(transport, job_id, output, journal))
             except Exception as exc:
                 cleanup_errors.append("original job reconciliation: " + str(exc))
-        for label, active_consumer in (("consumer", consumer), ("execution_consumer", execution_consumer)):
+        for label, active_consumer in (("consumer", consumer), ("execution_consumer", execution_consumer),
+                                      ("leaf_execution_consumer", leaf_execution_consumer)):
             if active_consumer is not None:
                 try:
                     active_consumer.close()

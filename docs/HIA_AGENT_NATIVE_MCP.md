@@ -288,6 +288,73 @@ The fixture permits an unchanged artifact-size result and explicitly leaves
 unknown external costs incomplete; it cannot qualify net optimization benefit.
 This scenario requires its own fixed-source cold and transport qualification.
 
+## Explicit native scalar leaf plans
+
+The separate administrator delivery selector `selfhost-scalar-leaf-v1` chooses
+the HIA-owned v1 leaf producer. It reuses the existing
+`selfhost_compiler_manifest` and `selfhost_compiler_sha256` pin fields, but
+requires the distinct `hepta.hia.native-scalar-leaf-producer.v1` manifest.
+The default object producer and older shared profile do not infer this choice
+from a manifest. Crossed delivery/execution pairs are refused. The manifest,
+selector and source identity remain part of the full profile/request hash;
+the original mutation owner is still the tool and request key.
+
+This path admits primitive v8 Core with one pure `u8` argument and result,
+one straight-line block, no imported calls or resources, and at most 64
+constant, wrapping arithmetic or bitwise operations. Its Core export name
+limit is 128 bytes; the producer's lower-level wire name field has its own
+192-byte limit. The Agent supplies a complete v1 register plan for every SSA
+value using `r8`, `r9` or `rdx`. Immediate-form v2 plans remain unsupported
+by this producer. Hosted request framing does not choose registers or encode
+instructions: the selected HIA image admits the frame, checks interference,
+and writes the actual instruction and ELF object bytes.
+
+Use the installation manifest returned by the exact operator selection:
+
+```sh
+python3 -B -E -s -m hepta.hia_agent_worker \
+  --installation-manifest \
+  --selfhost-compiler-manifest /srv/hepta-install/native-leaf/producer-manifest.json \
+  --selfhost-compiler-sha256 MANIFEST_SHA256 \
+  --selfhost-delivery-profile selfhost-scalar-leaf-v1
+```
+
+The optional `--selfhost-execution-profile selfhost-scalar-leaf-execution-v1`
+selects a different backend identity and permits bounded evaluation/adoption.
+See `config/hia-worker-selfhost-leaf.example.json` and
+`config/hia-worker-selfhost-leaf-execution.example.json`. A default or
+delivery-only installation identity must never be used as the execution pin.
+
+The eleven-tool MCP surface is unchanged. Read the selected discovery
+manifest and plan profile, retain the actual plan artifact, and use
+`hia_emit.codegen = {"kind":"explicit_scalar_leaf",
+"plan_profile": PLAN_PROFILE, "plan": PLAN_ARTIFACT}`. There is no
+pre-emission plan-refinement receipt: fresh independent proof must examine the
+actual object and final shared ELF before publication. Its proof method is
+`independent_selfhost_scalar_leaf_validation` and its artifact layout is
+`hia.safe-core.pure-u8-scalar-leaf.elf.x86_64.v1`. The older scalar shared
+layout and method are distinct and cannot stand in for this evidence.
+GNU ld links the zero-import object; no assembler, LLVM or hosted emitter
+fallback is selected.
+
+Only the explicit leaf execution selector enables the bounded lifecycle.
+Evaluation observes both immutable Core/plan/object/final subjects. Adoption
+does not execute a program. Each later lease invokes a fresh child that repeats
+the five supplied-byte obligations, binds the sealed image and full live RX
+bytes, observes complete RAX with dirty input high bits, and rechecks the live
+image within the original budgets. Held leases retain their generation across
+rollback and released leases are refused. These facts do not establish
+whole-language soundness, whole-worker self-hosting, global safety or a
+performance advantage. Unknown model and discovery costs remain unknown.
+
+The audited joint scenario adds `--selfhost-scalar-leaf-execution` while
+requiring all earlier object, shared-delivery and shared-execution scenarios.
+It retains the two distinct producer manifests, actual emitted bytes, original
+SMT query bytes, exact installation identities and all original outcomes.
+Its GitHub-hosted disposable-runner restriction is unchanged. Source/schema
+registration and synthetic evidence controls are not actual joint execution
+qualification; that evidence belongs to the exact frozen source pair.
+
 ## Discovery and use
 
 Call `hia_describe` with `{"section":"manifest"}`. Read its returned resources
@@ -384,13 +451,14 @@ Runtime commit, retains the original cold and language reports, and builds the
 identity image only from the successful cold B3 compiler. Its cold qualification
 and cleanup budgets remain 180 and 3 seconds.
 
-Both candidate workflows now freeze Hepta at
-`7486880f39d0b422bf724475ac9d61ed9ebdc82b`, whose catalog includes explicit
-object, finite scalar shared delivery and separate administrator-selected scalar
-shared execution profiles. The common lane retains its direct/native-helper
+The candidate workflows freeze a reviewed Hepta source SHA in their checked-in
+workflow files. The synchronized catalog additionally describes the separate
+native leaf plan and execution profiles; a later merge commit does not silently
+replace the selected source or producer manifest. The common lane retains its direct/native-helper
 scenario. The `HIA audited candidate native integration` lane additionally passes
-`--selfhost-object-producer`, `--selfhost-scalar-shared-producer` and
-`--selfhost-scalar-shared-execution` to the same disposable hosted harness. Its Runtime source is the exact
+`--selfhost-object-producer`, `--selfhost-scalar-shared-producer`,
+`--selfhost-scalar-shared-execution` and `--selfhost-scalar-leaf-execution` to
+the same disposable hosted harness. Its Runtime source is the exact
 pull-request head or push commit recorded by the workflow. It runs for relevant
 changes pushed to `main` or the
 audited-candidate branches, and for relevant pull requests. Its path filters
@@ -481,3 +549,11 @@ the same original job across restart. It preserves raw tool calls and owner
 observations. Private SSH keys remain outside uploaded evidence. A missing or
 failed stage is HOLD; source registration, a native build receipt, and passing
 provider tests cannot substitute for this execution evidence.
+
+The original B04 pair (Runtime `26cc5c6bd983fe8ddcf3f8711393aa16fe6a0e98`,
+Hepta `7486880f39d0b422bf724475ac9d61ed9ebdc82b`) completed all six original
+first-attempt workflows. Its actual Runtime merge `13867ae583a924c8b969216fb89fe423967b6cda`
+shares the tested tree. The immutable terminal record is
+[the original CI evidence](https://github.com/TrillionniumFoundation/hepta-runtime/tree/2faa24dd60fd99df9b274ee7214af51f02bb5122/docs/audit/2026-12-13-hia-b04-original-ci-terminal-26cc-748).
+Those results are historical source-bound evidence and do not qualify the new
+leaf profile or any changed Runtime/Hepta pair.

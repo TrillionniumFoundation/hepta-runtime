@@ -1570,3 +1570,398 @@ fn scalar_shared_execution_keeps_artifact_and_epoch_bindings() {
 	let error = validate_report(&adoption, &serde_json::to_vec(&report).unwrap(), 0).unwrap_err();
 	assert!(error.to_string().contains("expected epoch exactly once"));
 }
+
+fn leaf_selfhost_config(execution: bool) -> RuntimeConfig {
+	let mut config = selfhost_config();
+	let profile = config.hia_worker.as_mut().unwrap();
+	profile.selfhost_delivery_profile = Some(SELFHOST_SCALAR_LEAF_DELIVERY.into());
+	if execution {
+		profile.selfhost_execution_profile = Some(SELFHOST_SCALAR_LEAF_EXECUTION.into());
+	}
+	config
+}
+
+#[test]
+fn scalar_leaf_selection_requires_matching_delivery_execution_and_manifest_pins() {
+	let admitted = [
+		(None, None),
+		(Some(SELFHOST_SCALAR_SHARED_DELIVERY), None),
+		(
+			Some(SELFHOST_SCALAR_SHARED_DELIVERY),
+			Some(SELFHOST_SCALAR_SHARED_EXECUTION),
+		),
+		(Some(SELFHOST_SCALAR_LEAF_DELIVERY), None),
+		(
+			Some(SELFHOST_SCALAR_LEAF_DELIVERY),
+			Some(SELFHOST_SCALAR_LEAF_EXECUTION),
+		),
+	];
+	for pins in [false, true] {
+		for delivery in [
+			None,
+			Some(SELFHOST_SCALAR_SHARED_DELIVERY),
+			Some(SELFHOST_SCALAR_LEAF_DELIVERY),
+		] {
+			for execution in [
+				None,
+				Some(SELFHOST_SCALAR_SHARED_EXECUTION),
+				Some(SELFHOST_SCALAR_LEAF_EXECUTION),
+			] {
+				let mut selected = if pins { selfhost_config() } else { config() };
+				let profile = selected.hia_worker.as_mut().unwrap();
+				profile.selfhost_delivery_profile = delivery.map(str::to_owned);
+				profile.selfhost_execution_profile = execution.map(str::to_owned);
+				let expected = if pins {
+					admitted.contains(&(delivery, execution))
+				} else {
+					delivery.is_none() && execution.is_none()
+				};
+				assert_eq!(
+					selected.validate().is_ok(),
+					expected,
+					"pins={pins} delivery={delivery:?} execution={execution:?}"
+				);
+			}
+		}
+	}
+	for field in ["selfhost_compiler_manifest", "selfhost_compiler_sha256"] {
+		let mut selected = serde_json::to_value(leaf_selfhost_config(true)).unwrap();
+		selected["hia_worker"]
+			.as_object_mut()
+			.unwrap()
+			.remove(field);
+		assert!(serde_json::from_value::<RuntimeConfig>(selected)
+			.unwrap()
+			.validate()
+			.is_err());
+	}
+	for invalid in ["", "scalar-leaf", "selfhost-scalar-leaf-v2"] {
+		let mut selected = leaf_selfhost_config(false);
+		selected
+			.hia_worker
+			.as_mut()
+			.unwrap()
+			.selfhost_delivery_profile = Some(invalid.into());
+		assert!(selected.validate().is_err());
+	}
+	for invalid in ["", "leaf", "selfhost-scalar-leaf-execution-v2"] {
+		let mut selected = leaf_selfhost_config(true);
+		selected
+			.hia_worker
+			.as_mut()
+			.unwrap()
+			.selfhost_execution_profile = Some(invalid.into());
+		assert!(selected.validate().is_err());
+	}
+}
+
+#[test]
+fn scalar_leaf_selection_binds_fixed_argv_without_changing_the_operation_owner() {
+	let prepare = |selected: &RuntimeConfig| {
+		prepare_request(
+			selected,
+			"hia_artifact",
+			artifact_request("input"),
+			Path::new("/controller"),
+		)
+		.unwrap()
+	};
+	let selections = [
+		selfhost_config(),
+		shared_selfhost_config(),
+		executing_shared_selfhost_config(),
+		leaf_selfhost_config(false),
+		leaf_selfhost_config(true),
+	];
+	let requests: Vec<_> = selections.iter().map(prepare).collect();
+	let owner = requests[0].params.idempotency_key.clone();
+	let mut profiles = std::collections::BTreeSet::new();
+	let mut requests_sha256 = std::collections::BTreeSet::new();
+	let mut processes_sha256 = std::collections::BTreeSet::new();
+	for request in &requests {
+		assert_eq!(request.params.idempotency_key, owner);
+		assert!(profiles.insert(request.worker.profile_sha256.clone()));
+		assert!(requests_sha256.insert(request.worker.request_sha256.clone()));
+		assert!(processes_sha256
+			.insert(super::super::runtime::jobs::request_digest(&request.params).unwrap()));
+	}
+	let selected = &requests[4];
+	let repeated = prepare(&leaf_selfhost_config(true));
+	assert_eq!(selected.params.stdin, repeated.params.stdin);
+	assert_eq!(selected.params.args, repeated.params.args);
+	assert_eq!(
+		serde_json::to_value(&selected.profile).unwrap()["selfhost_delivery_profile"],
+		SELFHOST_SCALAR_LEAF_DELIVERY
+	);
+	assert_eq!(
+		serde_json::to_value(&selected.profile).unwrap()["selfhost_execution_profile"],
+		SELFHOST_SCALAR_LEAF_EXECUTION
+	);
+	for (flag, value) in [
+		(
+			"--selfhost-compiler-manifest",
+			selected
+				.profile
+				.selfhost_compiler_manifest
+				.as_deref()
+				.unwrap(),
+		),
+		(
+			"--selfhost-compiler-sha256",
+			selected
+				.profile
+				.selfhost_compiler_sha256
+				.as_deref()
+				.unwrap(),
+		),
+		("--selfhost-delivery-profile", SELFHOST_SCALAR_LEAF_DELIVERY),
+		(
+			"--selfhost-execution-profile",
+			SELFHOST_SCALAR_LEAF_EXECUTION,
+		),
+	] {
+		assert_eq!(
+			selected
+				.params
+				.args
+				.windows(2)
+				.filter(|pair| pair[0] == flag && pair[1] == value)
+				.count(),
+			1,
+			"{flag}"
+		);
+	}
+	assert!(!selected
+		.params
+		.env
+		.keys()
+		.any(|key| key.starts_with("HEPTA_HIA_")));
+	let mut report = rejected_report(selected);
+	validate_report(selected, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	report["profile_sha256"] = json!(requests[2].worker.profile_sha256);
+	assert!(validate_report(selected, &serde_json::to_vec(&report).unwrap(), 0).is_err());
+}
+
+#[test]
+fn scalar_leaf_selection_cannot_be_supplied_by_mcp_arguments() {
+	for field in [
+		"selfhost_compiler_manifest",
+		"selfhost_compiler_sha256",
+		"selfhost_delivery_profile",
+		"selfhost_execution_profile",
+		"delivery_profile",
+		"execution_profile",
+	] {
+		let mut arguments = artifact_request("input");
+		arguments[field] = json!(SELFHOST_SCALAR_LEAF_EXECUTION);
+		assert!(
+			prepare_request(
+				&leaf_selfhost_config(true),
+				"hia_artifact",
+				arguments,
+				Path::new("/controller"),
+			)
+			.is_err(),
+			"{field}"
+		);
+	}
+}
+
+#[test]
+fn scalar_leaf_emission_binding_requires_explicit_leaf_codegen() {
+	let canonical =
+		json!({"kind":"canonical", "lowering_profile":{"id":"lowering", "sha256":"e".repeat(64)}});
+	let (old, mut report) = emission_report(&shared_selfhost_config(), "shared", canonical);
+	let reference = json!({"id":"leaf-plan", "sha256":"c".repeat(64),
+		"uri":"hia://artifacts/leaf-plan"});
+	let mut arguments = old.worker.arguments;
+	arguments["codegen"] = json!({"kind":"explicit_scalar_leaf",
+		"plan_profile":{"id":"leaf-plan-profile", "sha256":"e".repeat(64)}, "plan":reference});
+	report["response"]["result"]["selfhost_delivery_profile"] =
+		json!(SELFHOST_SCALAR_LEAF_DELIVERY);
+	report["response"]["result"]["linker_used"] = json!(true);
+	let profile = leaf_selfhost_config(false).hia_worker.unwrap();
+	validate_result_bindings("hia_emit", &arguments, &report["response"], &profile).unwrap();
+	let request = prepare_request(
+		&leaf_selfhost_config(false),
+		"hia_emit",
+		arguments.clone(),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	let mut complete = rejected_report(&request);
+	complete["response"] = report["response"].clone();
+	validate_report(&request, &serde_json::to_vec(&complete).unwrap(), 0).unwrap();
+	let mut premature = arguments.clone();
+	premature["codegen"]["verification_receipt"] = reference.clone();
+	assert!(prepare_request(
+		&leaf_selfhost_config(false),
+		"hia_emit",
+		premature,
+		Path::new("/controller")
+	)
+	.is_err());
+	for codegen in ["canonical", "agent_plan"] {
+		let mut changed = arguments.clone();
+		changed["codegen"]["kind"] = json!(codegen);
+		assert!(
+			validate_result_bindings("hia_emit", &changed, &report["response"], &profile).is_err()
+		);
+	}
+	for output_kind in ["object", "assembly"] {
+		let mut changed = arguments.clone();
+		changed["output_kind"] = json!(output_kind);
+		assert!(
+			validate_result_bindings("hia_emit", &changed, &report["response"], &profile).is_err()
+		);
+	}
+	for (field, invalid) in [
+		(
+			"selfhost_delivery_profile",
+			json!(SELFHOST_SCALAR_SHARED_DELIVERY),
+		),
+		("codegen_backend", json!("hia-direct")),
+		("linker_used", json!(false)),
+	] {
+		let mut changed = report["response"].clone();
+		changed["result"][field] = invalid;
+		assert!(validate_result_bindings("hia_emit", &arguments, &changed, &profile).is_err());
+	}
+	for selected in [config(), selfhost_config(), shared_selfhost_config()] {
+		assert!(validate_result_bindings(
+			"hia_emit",
+			&arguments,
+			&report["response"],
+			selected.hia_worker.as_ref().unwrap(),
+		)
+		.is_err());
+	}
+}
+
+#[test]
+fn scalar_leaf_proof_binding_cannot_reuse_the_b04_checker_identity() {
+	for selected in [
+		config(),
+		selfhost_config(),
+		shared_selfhost_config(),
+		executing_shared_selfhost_config(),
+		leaf_selfhost_config(false),
+		leaf_selfhost_config(true),
+	] {
+		let (_, baseline) = scoped_verification_report();
+		let mut response = baseline["response"].clone();
+		let reference = response["result"]["candidate"].clone();
+		let subject = json!({"kind":"native_artifact",
+			"backend_profile":{"id":"leaf-backend", "sha256":"f".repeat(64)},
+			"native_artifact":reference, "build_receipt":reference});
+		response["result"]["subject"] = subject.clone();
+		let check = &mut response["result"]["checks"][0];
+		for (name, value) in subject.as_object().unwrap() {
+			check["subject"][name] = value.clone();
+		}
+		check["claim"] = json!("lowering_refinement");
+		check["property"]["id"] = json!("lowering_refinement");
+		check["checker"]["method"] = json!("independent_selfhost_scalar_leaf_validation");
+		let profile = selected.hia_worker.as_ref().unwrap();
+		check["checker"]["installation"]["backend_sha256"] = json!(profile.backend_sha256);
+		let arguments = json!({"catalog_sha256":hia_contract::catalog_sha256(),
+			"context":check["subject"]["context"], "request_key":"scalar-leaf-proof",
+			"candidate":check["subject"]["candidate"], "base_program":null,
+			"validation_profile":check["profile"], "subject":subject,
+			"claims":["lowering_refinement"]});
+		let request = prepare_request(
+			&selected,
+			"hia_verify",
+			arguments.clone(),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		let mut complete = rejected_report(&request);
+		complete["response"] = response.clone();
+		let result = validate_report(&request, &serde_json::to_vec(&complete).unwrap(), 0);
+		if profile.selfhost_delivery_profile.as_deref() == Some(SELFHOST_SCALAR_LEAF_DELIVERY) {
+			result.unwrap();
+			for method in [
+				"independent_selfhost_scalar_shared_validation",
+				"complete_native_rederivation",
+				"independent_safe_core_machine_validation",
+			] {
+				let mut changed = response.clone();
+				changed["result"]["checks"][0]["checker"]["method"] = json!(method);
+				assert!(
+					validate_result_bindings("hia_verify", &arguments, &changed, profile).is_err()
+				);
+			}
+		} else {
+			assert!(result.is_err());
+		}
+	}
+}
+
+#[test]
+fn scalar_leaf_execution_binding_requires_the_new_explicit_execution_selection() {
+	for tool in ["hia_evaluate", "hia_adopt"] {
+		let (selected, report) = execution_scope_report(&leaf_selfhost_config(true), tool);
+		validate_report(&selected, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+		validate_result_bindings(
+			tool,
+			&selected.worker.arguments,
+			&report["response"],
+			&selected.profile,
+		)
+		.unwrap();
+		for wrong in [
+			Value::Null,
+			json!(SELFHOST_SCALAR_SHARED_EXECUTION),
+			json!("selfhost-scalar-leaf-execution-v2"),
+		] {
+			let mut changed = report["response"].clone();
+			changed["result"]["selfhost_execution_profile"] = wrong;
+			assert!(validate_result_bindings(
+				tool,
+				&selected.worker.arguments,
+				&changed,
+				&selected.profile
+			)
+			.is_err());
+		}
+		let mut missing = report["response"].clone();
+		missing["result"]
+			.as_object_mut()
+			.unwrap()
+			.remove("selfhost_execution_profile");
+		assert!(validate_result_bindings(
+			tool,
+			&selected.worker.arguments,
+			&missing,
+			&selected.profile
+		)
+		.is_err());
+		for old in [
+			config(),
+			selfhost_config(),
+			shared_selfhost_config(),
+			executing_shared_selfhost_config(),
+			leaf_selfhost_config(false),
+		] {
+			assert!(validate_result_bindings(
+				tool,
+				&selected.worker.arguments,
+				&report["response"],
+				old.hia_worker.as_ref().unwrap(),
+			)
+			.is_err());
+		}
+		let (delivery, denied) = execution_scope_report(&leaf_selfhost_config(false), tool);
+		let error = validate_result_bindings(
+			tool,
+			&delivery.worker.arguments,
+			&denied["response"],
+			&delivery.profile,
+		)
+		.unwrap_err();
+		assert!(error
+			.to_string()
+			.contains("does not support evaluation or adoption"));
+	}
+}
