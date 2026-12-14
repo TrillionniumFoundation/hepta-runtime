@@ -1,0 +1,37 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "\"\"\"Verify the separately published recovery artifacts, then enter its gate.\"\"\"\nfrom pathlib import Path\nimport hashlib, os, re, sys\ncommit = sys.argv[1]\nif not re.fullmatch(\"[0-9a-f]{40}\", commit):\n    raise ValueError(\"root-verified recovery publication commit required\")\npython = Path(\"/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12\")\ngate = Path(\"/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/wsp35_recovery_gate_v1_20261214.py\")\nprotocol = Path(\"/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/wsp35_recovery_protocol_v1_20261214.json\")\nfor path, expected in (\n    (python, \"869ff4b1d2d51e48d4b8cbba2decabccf5a4dc1c57c3890079dd486070eb6dff\"),\n    (gate, \"91cf26010f84827836c1902544ab37306e423a15b822b8683f0ccfa8ec886cc7\"),\n    (protocol, \"50bfdd80df00b7ee8699ac31b2adb716a7dcf5c31fcccfa360c7b35f5b36cc1b\"),\n):\n    if not path.is_absolute() or not path.is_file() or path.is_symlink():\n        raise ValueError(\"regular absolute recovery input\")\n    if hashlib.sha256(path.read_bytes()).hexdigest() != expected:\n        raise ValueError(\"recovery input SHA mismatch: \" + path.name)\nos.execv(str(python), [\n    str(python), \"-I\", \"-S\", \"-B\", str(gate),\n    \"--recovery-protocol\", str(protocol),\n    \"--recovery-protocol-sha256\", \"50bfdd80df00b7ee8699ac31b2adb716a7dcf5c31fcccfa360c7b35f5b36cc1b\",\n    \"--publication-commit\", commit,\n])\n",
+      "0177f58a8845bd308d5a884c981481ee66912dd0"
+    ],
+    "created_unix_ms": 1797267178844,
+    "cwd": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/wsp35_source_v2",
+    "env_keys": [],
+    "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "rog",
+    "id": "1a27578c55c-10ced-1a2e1",
+    "idempotency_key": "wsp35-current-snapshot-recovery-01-20261214-5177",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a27578c55c-10ced-1a2e1",
+    "request_digest": "a44d9fb871ca575d89e1de1097a15afa4a1789041fa7295bebf17edbc7792290",
+    "request_fingerprint": 11839294609958786909,
+    "ssh_target": "rog-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a27578c55c-10ced-1a2e1"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a27578c55c-10ced-1a2e1"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

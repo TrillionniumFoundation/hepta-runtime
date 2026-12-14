@@ -1,0 +1,39 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,json,pathlib,re,sys,os\nsource=pathlib.Path(\"/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/wsp35_source_v2\")\npython=pathlib.Path(\"/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12\")\nprotocol=source/'PROTOCOL_FROZEN.json'\nlauncher=source/'host_launcher.py'\nsnapshot=pathlib.Path(\"/home/qian-qi/wsp30_platform_identity_20261214_5177_v1/run_v1/wsp30_platform_identity_evidence.zip\")\nbaseline=pathlib.Path(\"/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/research/fit53_historical/value_edit/inputs/fit_53_A.json.gz\")\ncommit=sys.argv[1]\nassert re.fullmatch('[0-9a-f]{40}',commit)\ndef bound(path,expected):\n assert path.is_absolute() and path.is_file() and not path.is_symlink()\n raw=path.read_bytes();assert hashlib.sha256(raw).hexdigest()==expected\n return raw\nbound(python,\"869ff4b1d2d51e48d4b8cbba2decabccf5a4dc1c57c3890079dd486070eb6dff\")\nbound(launcher,\"504ffcb40dd166b4f5be61e0d168f0807f1739f3741b10deb4c44ed2df59b2a1\")\np=json.loads(bound(protocol,\"b6bb07fa609e5317d9b03e98b0725b7182dd25a190fb99ca00f23b25998fd119\"))\nfor name,expected in p['source_sha256'].items(): bound(source/name,expected)\nbound(source/'QUALIFICATION.json',p['qualification_sha256'])\nbound(source/'INDEPENDENT_STATIC_REVIEW_V2.json','f88d8379089e54cb22c031864e2453c58eb0cbd487c8e551dcde35e07ac5f737')\nassert len(bound(snapshot,p['snapshot']['archive_sha256']))==p['snapshot']['archive_bytes']\nassert len(bound(baseline,p['baseline_gzip_sha256']))==p['baseline_gzip_bytes']\nos.execv(str(python),[str(python),'-I','-S','-B',str(launcher),'--protocol',str(protocol),'--protocol-sha256',\"b6bb07fa609e5317d9b03e98b0725b7182dd25a190fb99ca00f23b25998fd119\",'--snapshot',str(snapshot),'--baseline',str(baseline),'--attempt',\"/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/wsp35_current_snapshot_science_attempt_v1\",'--attempt-key',\"wsp35-current-snapshot-one-lp-20261214-5177-v1\",'--publication-commit',commit])\n",
+      "184d41f4e16ed9954c68415891753f4fcdae120b"
+    ],
+    "created_unix_ms": 1797264320461,
+    "cwd": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/wsp35_source_v2",
+    "env_keys": [],
+    "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "rog",
+    "id": "1a2754d27cd-10ced-19f54",
+    "idempotency_key": "wsp35-current-snapshot-one-lp-20261214-5177-v1",
+    "launch_error": "Remote launch outcome unavailable",
+    "launch_state": "launch_unknown",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2754d27cd-10ced-19f54",
+    "request_digest": "f7bd028ea25684977af8aac07bdd41dabade5b05e8a05dc6f4364519bd886a3a",
+    "request_fingerprint": 17851427309598704791,
+    "ssh_target": "rog-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2754d27cd-10ced-19f54"
+  },
+  "launch": {
+    "automatic_retry": false,
+    "job_id": "1a2754d27cd-10ced-19f54",
+    "outcome": "unknown",
+    "reconcile_via": "process_status",
+    "state": "launch_unknown",
+    "status_authoritative": false
+  },
+  "local_record_pending": false,
+  "reused": false
+}

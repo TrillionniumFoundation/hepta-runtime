@@ -1,5 +1,20 @@
 # Weight-Space Programming：实际复现、Hepta Neuron 诊断与原生编辑证据
 
+## 新增实证与推导：WSP35 / NDU / QVI
+
+[WSP35 实际结果](../wsp35_snapshot_belief_capacity/ACTUAL_RESULTS.md)及[root独立精确审计](../wsp35_snapshot_belief_capacity/ROOT_ACTUAL_REVIEW.md)已完成：对当前WSP30的1004个固定H状态，一次已确认的独立law LP找到49词B，使所有独立law仿射margin严格正；原B错误161个，候选0个。learned law错误由188变为73，与两law的73个相反标签一致。精确下界约0.0011360619978435106，对偶间隙约2.733e-15。
+
+这解决的是固定表示上的单law符号容量问题。49词全部变化，delta无穷范数约1.164987、Frobenius约5.412720；容量单位盒并非相对原模型的小编辑预算。尚无这两个新B臂的完整forward、校准或策略价值结论。后续四臂A/Q26/B35/Q26+B35已准备，正在独审指标语义。
+
+原WSP35 dispatch仍保持unknown及可能1次LP，新恢复另有1次确认LP，合计可能最多2次；没有把恢复冒充原任务成功。新恢复科学耗时1.37449秒，LP耗时0.05358秒，0模型forward/hidden重算/native调用/安装。root以标准库从全部私有归档和WSP30重新绑定8数组、1004状态、母本B和exact primal/dual证书，通过；root初版审计脚本在compile时的语法失败也保留。
+
+[NDU全局验收推导](reference/ndu_global_acceptance_20261214/NDU_GLOBAL_ACCEPTANCE.zh-CN.md)明确candidate occupancy、固定law与rectangular switching、递归utility与现金和、fee舍入差、raw stored probabilities与normalized law的区别。两项新Fraction反例说明提高收益均值或未裁剪现金和可以降低目标效用。Q32路径误差界针对相同的实数裁剪递归；HIA全局合同仍是设计，不是完整系统实现。
+
+[QVI原生margin bridge](../wsp_qvi_label_native_bridge/README.md)已实际完成11个HIA调用和7个host拒绝case，全通过，0.0087103秒程序时间；它验证输入仿射行，不替代模型forward/损失/NDU。新的[QVI弱标签保持协议](../wsp31_qvi_constrained_repair/label_retention_v1/README.md)已推送并通过13项有限资格（2 tiny LP+2 tiny QP）；实际两母本试验尚未派发。它复用WSP31基线，主门加入分区均值CE/Brier，逐行Brier为同候选secondary gate，不重选。
+
+以下为此前封存的执行摘要；与新增结果并存，各自协议/数据/预算保持原身份。
+
+
 ## 最新执行更新：2026-12-14
 
 新增[主线权重组件审查](reference/RUNTIME_WEIGHT_COMPONENTS_20261214.zh-CN.md)：逐项定位可复用事务、预算、语义重放和HIA缺口；当前adapter的REPAIR只修sensor，未实现latent Reset。另有[固定law全局耦合反例](reference/ROBUST_NDU_LAW_COUPLING.zh-CN.md)，用精确有理数证明逐态minimax可劣于全局minimax；该合成证明不冒充模型收益实验。

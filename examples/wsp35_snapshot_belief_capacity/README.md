@@ -1,6 +1,16 @@
 # WSP35: fixed-snapshot per-law Belief capacity
 
-**Prepared and arithmetically qualified; no scientific run has started.** The frozen v2 protocol SHA256 is `b6bb07fa609e5317d9b03e98b0725b7182dd25a190fb99ca00f23b25998fd119`.
+**The explicitly separate recovery completed. Independent root verification passed.** The scientific protocol remains `b6bb07fa609e5317d9b03e98b0725b7182dd25a190fb99ca00f23b25998fd119`.
+
+The new stored 49-word B direction has 1,004/1,004 strictly positive exact independent-law margins. Original B has 161 independent-law and 188 learned-law negatives; the new direction has zero and 73 respectively. The remaining 73 coincide with opposite labels across laws.
+
+See [actual results](ACTUAL_RESULTS.md), [root exact audit](evidence/root_exact_audit/ROOT_EXACT_AUDIT.json) and [root interpretation](ROOT_ACTUAL_REVIEW.md). These establish capacity on the fixed exposed representation. No complete candidate forward, calibration or policy-value gain is established by WSP35.
+
+Original operator job `1a2754d27cd-10ced-19f54` remains historically unknown and fenced. The separate recovery `1a27578c55c-10ced-1a2e1` succeeded with one confirmed LP return. Campaign possible cost remains two LP calls. The old dispatch is not relabelled as successful.
+
+## Preserved pre-execution protocol description
+
+The following preparation text describes what was frozen before execution; the current execution state is above.
 
 This experiment addresses a narrow blocker. On the separately fixed WSP30 hidden48+bias snapshot, it diagnoses original B under each known law and asks whether one shared affine B can represent all independent-law terminal directions across both worlds.
 
