@@ -1,0 +1,91 @@
+{
+  "schema": "wsp-local-hia-finalization-host-ROG-transport-amendment-v2",
+  "status": "PREPARED_NOT_DISPATCHED",
+  "final_source_protocol": {
+    "bytes": 2761,
+    "sha256": "6e409bcbcb8cbf1588c512e2b1b35bea5bbe1859556ad0cc5463fb5557d5a7c4"
+  },
+  "final_local_unexecuted_request": {
+    "bytes": 1181,
+    "sha256": "ea31de3340121eb0b046167023fc3ff8e6c91a84adad161cb2964a6f8a2165ff"
+  },
+  "rog_inner_request": {
+    "bytes": 1315,
+    "sha256": "1a2f51d93ee8572708a43262dbf4d4a1b3a8c90736e4f3ad9330e08af6ed4b43"
+  },
+  "outer_sha256": "336eddba651537d0cb529536e7416750f9b657fddac986c4a1af6f902dbecb7a",
+  "payload": {
+    "bytes": 132075,
+    "sha256": "b3a4e65ef43616888718b1e2fdcb64afba55646b88b7d438c47432efc4cac9c3",
+    "git_blob": "b66f6c747fd0812f7b86c4ec319783535d19706b"
+  },
+  "source_algorithm_and_qualification_files": 14,
+  "all_14_files_identical_to_final_v2": true,
+  "documentation_revision_before_transport": "README labels old28 and oldlauncher as v1 history; new8 and new entry explicit. Former unexecuted3dba/be42 draft retained in prior Git blobs.",
+  "exact_inner_request_changes": [
+    {
+      "path": "attempt",
+      "before": "/tmp/hepta_wsp_local_adapter_5177_v1/finalization_host_qualification_attempt_v2",
+      "after": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/txn_local_adapter_20261214_5177_v2/attempt_v2"
+    },
+    {
+      "path": "child_output",
+      "before": "/tmp/hepta_wsp_local_adapter_5177_v1/finalization_host_qualification_attempt_v2/host_control",
+      "after": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/txn_local_adapter_20261214_5177_v2/attempt_v2/host_control"
+    },
+    {
+      "path": "idempotency_key",
+      "before": "wsp-local-hia-finalization-host-20261214-5177-v2",
+      "after": "wsp-local-hia-finalization-host-rog-20261214-5177-v2"
+    },
+    {
+      "path": "python.path",
+      "before": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12",
+      "after": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12"
+    },
+    {
+      "path": "python.sha256",
+      "before": "23bc148d2b48964b621c5561ff2b81c1d9c7b717967a7491efbf12f4304882b5",
+      "after": "869ff4b1d2d51e48d4b8cbba2decabccf5a4dc1c57c3890079dd486070eb6dff"
+    },
+    {
+      "path": "source_root",
+      "before": "/tmp/hepta_wsp_local_adapter_5177_v1/source_v2",
+      "after": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/txn_local_adapter_20261214_5177_v2/source_v2"
+    }
+  ],
+  "old_local_v2_dispatch_count": 0,
+  "new_rog_dispatch_count": 0,
+  "new_rog_source_path": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/txn_local_adapter_20261214_5177_v2/source_v2",
+  "new_rog_attempt_path": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/txn_local_adapter_20261214_5177_v2/attempt_v2",
+  "operator_key": "wsp-local-hia-finalization-host-rog-20261214-5177-v2",
+  "interpreter_change_explicit": true,
+  "source_materialization": {
+    "create_only_task_root": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/txn_local_adapter_20261214_5177_v2",
+    "exact_members": 19,
+    "public_source_only": true,
+    "private_checkpoint_or_arrays_in_payload": false,
+    "python_AST_checks": 13,
+    "source_imports_before_qualification": 0
+  },
+  "resource_limits": {
+    "operator_seconds": 90,
+    "child_wall_seconds": 60,
+    "child_CPU_seconds": 30,
+    "CPU_quota_percent": 100,
+    "memory_max_bytes": 268435456
+  },
+  "execution_budget": {
+    "new_host_checks": 8,
+    "native_calls": 0,
+    "model_solver_DP": 0,
+    "actual_checkpoint_or_arrays_decoded": 0,
+    "old28_repeated": false,
+    "old48_repeated": false,
+    "future13native_authorized": false
+  },
+  "assembly_rule": "Substitute exactly one final publication commit in args and exactly the SHA-bound payload UTF-8 in stdin. Preserve all other h.process_start fields. Root must publish/read back then issue a separate GO.",
+  "unknown_rule": "Use only the original durable job identity for status/read after uncertainty; do not replay the new key as a fresh job or remove create-only task/attempt directories.",
+  "verification_scope": "Only new synthetic finalization dispatch/publication boundaries. No claim of new model efficacy, actual native inverse or production MCP integration.",
+  "publication_and_root_GO_required": true
+}
