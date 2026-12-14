@@ -1,0 +1,103 @@
+def signed_less(a:u64,b:u64)->bool:
+    sign_a=a>>63
+    sign_b=b>>63
+    if sign_a!=sign_b:
+        return sign_a>sign_b
+    return a<b
+
+def bounded(x:u64,limit:u64)->bool:
+    return x<=limit or x>=0-limit
+
+def validate(data:readbuf)->u64:
+    if length(data)<48 or length(data)>MAX_INPUT:
+        return INVALID_EXTENT
+    if load(data,0)!=MAGIC:
+        return INVALID_MAGIC
+    n=load(data,8)
+    if n>MAX_TERMS:
+        return INVALID_COUNT
+    if length(data)!=48+32*n:
+        return INVALID_EXTENT
+    if load(data,40)!=0:
+        return INVALID_HEADER
+    lower=load(data,16)
+    upper=load(data,24)
+    if bounded(lower,B_BOUND)==False or bounded(upper,B_BOUND)==False:
+        return INVALID_RHS
+    if signed_less(upper,lower):
+        return INVALID_RHS
+    if bounded(load(data,32),B_BOUND)==False:
+        return INVALID_MARGIN
+    i=0
+    while i<n:
+        at=48+32*i
+        alow=load(data,at)
+        ahigh=load(data,at+8)
+        if bounded(alow,A_BOUND)==False or bounded(ahigh,A_BOUND)==False:
+            return INVALID_COEFFICIENT
+        if signed_less(ahigh,alow):
+            return INVALID_COEFFICIENT
+        dlow=load(data,at+16)
+        dhigh=load(data,at+24)
+        if bounded(dlow,D_BOUND)==False or bounded(dhigh,D_BOUND)==False:
+            return INVALID_DELTA
+        if signed_less(dhigh,dlow):
+            return INVALID_DELTA
+        i=i+1
+    return 0
+
+def product_bound(data:readbuf,i:u64,maximize:bool)->u64:
+    at=48+32*i
+    alow=load(data,at)
+    ahigh=load(data,at+8)
+    dlow=load(data,at+16)
+    dhigh=load(data,at+24)
+    value=alow*dlow
+    other=alow*dhigh
+    better=signed_less(value,other)
+    if maximize==False:
+        better=signed_less(other,value)
+    if better:
+        value=other
+    other=ahigh*dlow
+    better=signed_less(value,other)
+    if maximize==False:
+        better=signed_less(other,value)
+    if better:
+        value=other
+    other=ahigh*dhigh
+    better=signed_less(value,other)
+    if maximize==False:
+        better=signed_less(other,value)
+    if better:
+        value=other
+    return value
+
+def entry(data:readbuf,output:mutbuf)->u32:
+    if length(output)!=24:
+        return INVALID_EXTENT
+    status=validate(data)
+    if status!=0:
+        return status
+    n=load(data,8)
+    minimum=0
+    maximum=0
+    i=0
+    while i<n:
+        minimum=minimum+product_bound(data,i,False)
+        maximum=maximum+product_bound(data,i,True)
+        i=i+1
+    lower=load(data,16)-maximum
+    upper=load(data,24)-minimum
+    if bounded(lower,RESULT_BOUND)==False or bounded(upper,RESULT_BOUND)==False:
+        return INTERNAL_BOUNDS
+    if signed_less(upper,lower):
+        return INTERNAL_BOUNDS
+    accepted=1
+    if signed_less(lower,load(data,32)):
+        accepted=0
+    put(output,0,lower)
+    put(output,8,upper)
+    put(output,16,accepted)
+    return 24
+

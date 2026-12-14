@@ -1,0 +1,23 @@
+{
+  "events": [
+    {
+      "attempt": 1,
+      "cause": "unary ast.Not spelling unsupported by pinned pseudo author; changed to explicit ==False before generated HIA",
+      "native_image_emitted": false,
+      "result": "authoring_rejected"
+    },
+    {
+      "attempt": 2,
+      "foreign_buffer_extent": 4096,
+      "image_sha256": "30a8b022bf07185aa4e1600adf1846cfd5db6e99a9322b340d1ce1547f28aba6",
+      "issue": "independent read-only audit found max 147-item input exceeds wrapper extent",
+      "needed_extent": 4752,
+      "resolution": "bind export extent to MAX_INPUT_BYTES and emit fresh v2 target before first freeze/qualification",
+      "result": "native_image_emitted_not_qualified",
+      "source_sha256": "36dae2efef70b4668ffc7b446314569c770b6b8b9ee2531d411656562f1d50b2"
+    }
+  ],
+  "native_qualification_calls_before_fix": 0,
+  "real_checkpoint_reads": 0,
+  "schema": "wsp28-prefreeze-engineering-attempts-v1"
+}

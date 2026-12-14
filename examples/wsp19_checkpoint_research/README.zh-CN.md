@@ -17,6 +17,8 @@ PEN 完整导出的 610 个可训练 FP32 参数全部等于 Adam64 最终 state
 
 随后 [WSP26](../wsp26_fixed_policy_margin/RESULTS_REPORT.zh-CN.md)固定同一个oldguard策略，在原参数盒中实际求解最大间隔：约0.00446473874，精确上下界差约9.60e-12，为原要求的292.6倍；147个实际Q参数修改通过全部1,004状态的原完整forward与两law全状态保留。这个结果闭合了该固定策略的可实现性疑问；已有策略价值不变，联合规划的全局最优性仍未得到证明。
 
+[WSP27](../wsp27_incumbent_value_planning/README.zh-CN.md)已冻结同一原矩阵的完整incumbent输入、编码预检和一次联合搜索协议；本次发布此段时真实科学调用仍为0。Kaggle原请求因私有dataset读取权限拒绝而停在计算提交前，最新Colab资源可用但当前路由不支持声明私有输入；因此准备单独记录的ROG隔离运输，科学代码、输入、数值后端和120秒预算不变。[实际路由诊断与边界](../wsp27_incumbent_value_planning/evidence/RESOURCE_ROUTE_REVIEW.json)
+
 ## 1. 证据地图与阅读顺序
 
 | 问题 | 实际交付 | 证据入口 |
@@ -54,8 +56,12 @@ WSP 更适合被理解为“根据模型和任务证据生成可执行参数修�
 | [ALTER，2026-12-10](https://arxiv.org/abs/2612.16706) | 先用 LoRA 学习新任务，再无梯度编辑以抑制遗忘 | 编辑与训练可以互补；不能据此宣称新能力获取始终无需训练 |
 | [WSP Policies + Model Checking，2026-11-08](https://arxiv.org/html/2611.11604v1) | 数据集准确率提高仍可能破坏时序要求，使用模型检查反馈验证策略 | 局部预测指标与完整决策要求必须分开；本轮未复现其 Storm/LLM 实验 |
 | [NeuralOS，2026-12-07](https://arxiv.org/abs/2612.11933) | 移除早期权重程序时，后继程序可能需要确定性重放 | 最新补丁的 inverse 与多程序生命周期移除是不同问题，详见第 8 节 |
+| [Scalpel，2026-12-11](https://arxiv.org/html/2612.17823v1) | 修复随机未训练的词级 embedding 行；收益不覆盖预训练/子词表示 | 完成[源码审计](reference/scalpel_repro_audit/REPRODUCIBILITY.zh-CN.md)与[432数值项统计复算](reference/scalpel_stats_replay/REPORT.zh-CN.md)；第一表raw/recentered F1全50行相同，另两表置零支持相差38行；原checkpoint缺失，未完成模型重放 |
+| [OpenWSP，2026-11-26](https://arxiv.org/abs/2611.36676) | 把不同能力维度和模型族纳入统一权重编程评估 | 相同工具工作流不保证跨任务有效；本轮没有重跑该整套 benchmark |
 
 更广的正反证据见[文献笔记](scan/literature.md)。其中关于数值故障、语义能力和保留性失败的结果，提醒我们：找到异常位模式、恢复注入故障、修正校准、改变动作，以及获得可泛化能力，是不同的研究命题。[REA](https://github.com/morluto/rea) 可借鉴的是 Agent 的检查、跟踪、证据记录和继续调查工作流；它本身不是神经权重优化算法。
+
+本轮又独立复算了Scalpel官方CSV的432个数值项与14个结构项，最大数值差约6.44e−15。第一份表raw zero与重定心zero在全部50行上F1相同，二者相对baseline均约+0.932729个百分点；源码中的重定心步骤不能用来解释这份表的F1增益。后续round-3表却记录少38个未训练/被编辑行，全部50对raw-zero F1不同；UNK表与后续表内部对齐。UNK−后续raw-zero约+0.396457pp，UNK−round-3约+0.070925pp，后一运行级bootstrap区间跨零，不能当作正式等价证明。[实际统计、配对区间、支持身份缺口与v1失败记录](reference/scalpel_stats_replay/REPORT.zh-CN.md)均已保留。没有原始模型、运行清单和逐样本输出，统计复算不能关闭模型编辑复现或解释38行差异。
 
 ## 3. SCAN：成功重放了什么，比较又限制在哪里
 
@@ -264,6 +270,12 @@ HeptaRuntime 已实际执行两次 Kaggle CPU 的 plan → execute → inspect �
 另外明确引入的“阈值命中后立即 reset 到 index16”只是诊断模型。在 t=1.5，两个 ever-hit 通道之和约 `1.185–1.193`：这可以来自先后命中两个边界，不是概率错误。若任务需要区分命中历史，而状态只保留相同物理 index，则同一 index16 可对应五类正概率历史，单纯修改该投影上的权重不能恢复被丢弃的信息。这是条件性表示障碍，没有假定当前 Hepta hidden 一定丢失该历史。
 
 75 次 expm/uniformization 和 105 个后向 ODE 标量对照最大误差分别 `1.565e−14` 与 `1.077e−14`。这些检查确认声明的有限 CTMC 运算和事件区分，不是连续扩散的无离散化误差证明，也没有单独证明 NDU 端到端收益。
+
+### 6.5 Belief49：区分权重、预算与表示限制
+
+新的[纯理论诊断](neuron/belief_linear_diagnostic/THEORY.zh-CN.md)将固定 hidden48 的 Belief 行写成49维仿射分类问题。对严格 terminal 方向标签，存在正确读出等价于带符号特征行的凸包不包含原点；精确的非负、和为1且加权特征和为0的见证可以证明该固定仿射族不可分。有界参数盒另有支持函数上界，能将“给定预算不足”与“无界仿射读出也不足”分开。只有相同可用表示、mask和事件时间下的严格冲突，才排除该表示上的任意确定性读出。
+
+这仍是推导与实验合同，新增checkpoint读取、特征读取、求解和forward均为0，**实际fit53的B49可分性尚未判定**。两law标签冲突可能只是两个逐状态oracle要求不相容；它不证明原WSP25/WSP27的共同价值与retention目标无解。零gap应保留动作集合，deadline、first-passage、reset history也不能混作同一个目标。未来改变B后，须重算完整策略价值，不能直接把固定Q当作新策略的真值。
 
 ## 7. 已实际运行的 HIA 原生部分
 

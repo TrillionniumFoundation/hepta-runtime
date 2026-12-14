@@ -1,0 +1,8 @@
+{
+  "chunk_id": "a7476e",
+  "command": "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python analyse_archive.py --input-dir INPUT_DIRECTORY --out run_v1",
+  "exit_code": 1,
+  "original_token_count": 273,
+  "output": "Traceback (most recent call last):\n  File \"/workspace/scratch/51771058d29e/weight_space_recovery/scalpel_stats_replay/analyse_archive.py\", line 354, in <module>\n    main()\n  File \"/workspace/scratch/51771058d29e/weight_space_recovery/scalpel_stats_replay/analyse_archive.py\", line 313, in main\n    comparisons = additional_pairs(rows, protocol, architectures)\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/51771058d29e/weight_space_recovery/scalpel_stats_replay/analyse_archive.py\", line 213, in additional_pairs\n    adjusted = holm_adjust({name: result[\"run_sign_p\"] for name, result in summaries.items()})\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/51771058d29e/weight_space_recovery/scalpel_stats_replay/statistics_core.py\", line 177, in holm_adjust\n    ordered = sorted(p_values, key=lambda key: (p_values[key], key))\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nTypeError: '<' not supported between instances of 'NoneType' and 'float'\n",
+  "wall_time_seconds": 3.295066138
+}

@@ -1,0 +1,84 @@
+{
+  "abi": {
+    "arbitrary_pointer_provenance_proved": false,
+    "native_nonempty_mutable_alias_refusal": true,
+    "no_concurrent_input_mutation": true,
+    "valid_live_correctly_sized_allocations_required": true
+  },
+  "actual_checkpoint_integration_in_this_protocol": false,
+  "arithmetic": {
+    "no_floating_point_operations": true,
+    "operations": "u64 modular add/sub/mul; each interpreted signed mathematical value stays strictly inside int64 extent",
+    "point_encoding_width_bound_exact": "83852525569/288230376151711744",
+    "product_absolute_bound": 18014398509481984,
+    "representation": "signed two's-complement words, explicitly ordered with signed_less",
+    "result_absolute_bound": 7259802599321239552,
+    "sum_absolute_bound": 2648116580893851648,
+    "width_bound_applies_only_to_minimal_outward_point_encoding": true
+  },
+  "build_receipt_sha256": "0a1e074d4093fa82977e0c353933e8b51e6f05203a439a3561afbd4816379252",
+  "compiler_commit": "4eb5d1242f49745f5bceb2134e2db5f189952478",
+  "foreign_buffer_max_extent": 4752,
+  "full_forward_native": false,
+  "global_optimality": false,
+  "input": {
+    "arbitrary_width_intervals_allowed": true,
+    "coefficient_and_delta_scale": 536870912,
+    "coefficient_domain": "[-1,1]",
+    "delta_domain": "[-1/16,1/16]",
+    "header": "u64 magic,n; i64 rhs_lower,rhs_upper,ceil_margin; u64 reserved=0",
+    "records": "i64 coefficient_lower,coefficient_upper,delta_lower,delta_upper",
+    "rhs_and_margin_domain": "[-16,16]",
+    "rhs_and_margin_scale": 288230376151711744,
+    "term_count": "[0,147]"
+  },
+  "integer_contract": {
+    "A_BOUND": 536870912,
+    "B_BOUND": 4611686018427387904,
+    "D_BOUND": 33554432,
+    "INTERNAL_BOUNDS": 4294967287,
+    "INVALID_COEFFICIENT": 4294967289,
+    "INVALID_COUNT": 4294967293,
+    "INVALID_DELTA": 4294967288,
+    "INVALID_EXTENT": 4294967295,
+    "INVALID_HEADER": 4294967292,
+    "INVALID_MAGIC": 4294967294,
+    "INVALID_MARGIN": 4294967290,
+    "INVALID_RHS": 4294967291,
+    "MAGIC": 13878337507701335,
+    "MAX_INPUT": 4752,
+    "MAX_TERMS": 147,
+    "RESULT_BOUND": 7259802599321239552
+  },
+  "lp_solver_native": false,
+  "native_image_sha256": "dbc512b30fcf613f40ee332bb1f45503f3ed3ffef5c9342ecf3c86aab98649a2",
+  "output": {
+    "accepted": "lower_Q58 >= upward-rounded requested margin_Q58",
+    "bytes": 24,
+    "layout": "i64 lower_Q58,upper_Q58; u64 accepted",
+    "native_refusal_output_unchanged": true
+  },
+  "production_adoption": false,
+  "qualification": {
+    "global_vertex_max_terms": 4,
+    "hand_rows": 13,
+    "interval_rows": 16,
+    "point_rows": 32,
+    "prior_softfloat_qualification_repeated": false,
+    "real_checkpoint_reads": 0,
+    "real_lp_calls": 0,
+    "real_model_forward_calls": 0,
+    "seed": 20261214
+  },
+  "schema": "wsp28-frozen-native-affine-margin-kernel-v1",
+  "source_sha256": {
+    "affine_margin.hepta": "36dae2efef70b4668ffc7b446314569c770b6b8b9ee2531d411656562f1d50b2",
+    "affine_margin.pseudo": "412fb79d9547bc273a96bd08ee1a6cf94bce04bc0b8ee493f0637c11c2892aa5",
+    "api.py": "0f8221b3694aacc82d47f5bed9d1a1e14ce44c822d7bd91301f91a781a33bb52",
+    "build.py": "6f93b40eb1600b25971bcedb8d9dff6efaea32335adc15b04fa81c1379a51ab8",
+    "contract.py": "d554f917573b7d0ba80493150387ec0e26cc790829139651de73eab085d580d5",
+    "freeze_protocol.py": "4b0286aea9cadbc9a191d332b6a3aacd2e69f4bc226b3ef8fc4b18598c7d9c8f",
+    "qualify.py": "4d735004bc3dbddc6d66539abfa429b5c5ffffb3a7f1ef2937fddc73719c8196",
+    "reference.py": "a8e996cdf2469decf2640c9fed13353c7f8cdf685b424c6aec096ff8ff9d0cb6"
+  }
+}

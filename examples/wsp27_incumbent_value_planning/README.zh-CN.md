@@ -127,3 +127,19 @@ python -B run_incumbent.py \
 
 每项来源身份和只读内省范围另存于 [interface 清单](evidence/interface/MANIFEST.json)，不会用一个未固定的“最新 highspy”页面替换本次真正执行的版本。
 
+
+## 首选云路由的实际诊断与同协议后备运输
+
+本节在真实科学调用前记录。原Kaggle请求的私有输入读取返回HTTP 403，明确缺少`datasets.get`权限；已有运行时只读诊断核对原task/account lease，未改变router或input ledger，没有计算submit。该权限阻塞仍开放。随后重新评价Colab，两个CPU账号ready，但当前router明确不支持Colab的private input manifest；没有把旧的认证失败当作最新状态。[公开投影](evidence/RESOURCE_ROUTE_REVIEW.json)
+
+`host_runner.py`准备在ROG的task-owned隔离目录读取同一完整私有候选，核对98238-byte公开payload及其12个source成员，使用相同Python3.12、NumPy2.3.5、SciPy1.17.0、backend二进制身份、1CPU和120秒唯一MILP预算。它不生成Kaggle input attestation，不改科学源、原矩阵、输入、目标或门限。完整模型输入与输出继续留在私有artifact，公开结果须另行审阅后才发布。
+
+这个运输变更尚不包含实际实验结果。后续host运行若完成，只能登记为ROG隔离执行，不能写成Kaggle或Colab成功；历史cold与此次warm也不构成同硬件计时对照。实际执行后原Kaggle请求不应再用于重复同一科学调用。
+
+## 已有私有 kernel 输出的显式输入路线
+
+进一步只读核对发现，同账号WSP26任务已处于COLLECTED，原Notebook version=1、remote COMPLETE、identity_verified=true，其输出正是本协议候选来源。现行HeptaCompute已支持`--kernel-source`，可将这个已获授权的私有kernel输出作为显式输入；该能力与新建dataset上传不同，原`datasets.get`权限问题仍保留。[KERNEL_INPUT_PROTOCOL.json](KERNEL_INPUT_PROTOCOL.json)在科学执行前冻结此路线。
+
+新的`kernel_payload.py`仍只嵌入原12个公开source成员，不含模型字节或账号引用。它要求挂载目录恰好一个完整WSP26输出ZIP，核对178302bytes及完整SHA256，再检查唯一候选member的162369bytes与gzip SHA；科学代码随后独立复核canonical模型、支持、feature、原矩阵与全forward。参考Notebook引用保留在私有router intent中；实际数据身份由完整artifact哈希固定，不以“latest”引用本身代替版本证据。
+
+此段冻结时原dataset请求没有compute submit，ROG后备目录和scientific-owner文件均不存在；科学调用总预算仍为1。新的kernel-input计划、原阻塞计划与未执行host备用不能被计成多个模型实验；后续真实状态只按执行回执登记。

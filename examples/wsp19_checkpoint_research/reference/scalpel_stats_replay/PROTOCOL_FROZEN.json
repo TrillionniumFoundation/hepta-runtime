@@ -1,0 +1,241 @@
+{
+  "additional_statistics": {
+    "all_contrasts_reported": true,
+    "architecture_bootstrap_is_sensitivity_only": true,
+    "architecture_bootstrap_unit": "one architecture mean over five seeds; ten fixed-grid units",
+    "bootstrap_draws": 10000,
+    "bootstrap_rng": "numpy.random.default_rng reset separately per contrast and unit type",
+    "bootstrap_seed": 12345,
+    "contrasts": [
+      {
+        "after": "zero_f1",
+        "before": "f1",
+        "description": "zero unseen rows plus evaluation-batch median-margin recentering minus baseline",
+        "name": "centered_zero_minus_base",
+        "table": "results"
+      },
+      {
+        "after": "zero_f1_raw",
+        "before": "f1",
+        "description": "raw zero unseen rows minus baseline",
+        "name": "raw_zero_minus_base",
+        "table": "results"
+      },
+      {
+        "after": "zero_f1",
+        "before": "zero_f1_raw",
+        "description": "increment due to evaluation-batch median-margin recentering after zeroing",
+        "name": "centered_minus_raw_zero",
+        "table": "results"
+      },
+      {
+        "after": "f1_unk",
+        "before": "f1_zero",
+        "description": "separately UNK-trained recorded model minus raw zero edit; architecture and seed paired",
+        "name": "unk_minus_raw_zero",
+        "table": "unk"
+      },
+      {
+        "after": "f1_unk",
+        "before": "f1_round3",
+        "description": "separately UNK-trained recorded model minus raw round-3 recipe; architecture and seed paired",
+        "name": "unk_minus_round3_raw",
+        "table": "unk"
+      },
+      {
+        "after": "f1_unk",
+        "before": "f1_base",
+        "description": "separately UNK-trained recorded model minus baseline; architecture and seed paired",
+        "name": "unk_minus_base",
+        "table": "unk"
+      }
+    ],
+    "csv_row_order_preserved": true,
+    "exact_decimal_mean": true,
+    "multiple_comparisons": "Holm across six run-level sign tests; bootstrap CIs remain marginal",
+    "run_bootstrap_unit": "one architecture-seed paired difference",
+    "sign_test": "exact two-sided Binomial(n_nonzero, 1/2), zeros excluded"
+  },
+  "analysis_source_sha256": {
+    "INPUT_IDENTITIES.json": "b662077e9993515c7101c882dbb0cdd9d89ddf3bad1afb4c7e47b4d09343c7d9",
+    "PROTOCOL_NOTES.zh-CN.md": "1f3026efc45e67b33a517b6c6e248466305cc203bc66d374b883b8d5b9b314ca",
+    "analyse_archive.py": "9838434bf671d7da1723fc101332b1c6ca9b6f1bf04960aaa5753b8c327e1b71",
+    "fetch_inputs.py": "d9242eab8bba1cce1157bb6478f210c3fcf47559bb504cdba8ad76a8a14e15b6",
+    "freeze_protocol.py": "208133159f7c021c8700dace8809920e99a366a673a53a872058ac47c55af784",
+    "requirements.txt": "7bd6b8946940b79948c548c8048e545684b91c8edc9444d8dfc0c8f76a97c0a7",
+    "statistics_core.py": "b9edd5e27d0962fbb1963ab2ca866ad4fbbb32cd99bf94609c0920f914404c8e"
+  },
+  "architectures": [
+    [
+      "M3",
+      [
+        1,
+        1
+      ]
+    ],
+    [
+      "M4",
+      [
+        2,
+        1
+      ]
+    ],
+    [
+      "M5",
+      [
+        8,
+        1
+      ]
+    ],
+    [
+      "M8",
+      [
+        16,
+        1
+      ]
+    ],
+    [
+      "M13",
+      [
+        1,
+        2
+      ]
+    ],
+    [
+      "M12",
+      [
+        8,
+        2
+      ]
+    ],
+    [
+      "H4L1",
+      [
+        4,
+        1
+      ]
+    ],
+    [
+      "H2L2",
+      [
+        2,
+        2
+      ]
+    ],
+    [
+      "H4L2",
+      [
+        4,
+        2
+      ]
+    ],
+    [
+      "H16L2",
+      [
+        16,
+        2
+      ]
+    ]
+  ],
+  "author_statistics": {
+    "call_order": "each metric: all-architecture shuffle, then six-architecture contrast; one shared RNG",
+    "contrast_left": [
+      "M3",
+      "M4",
+      "M13"
+    ],
+    "contrast_right": [
+      "M5",
+      "M8",
+      "M12"
+    ],
+    "exact_heads_permutations": 14400,
+    "exact_six_architecture_partitions": 20,
+    "layer_sign_test": "five same-head architecture-mean pairs",
+    "metric_order": [
+      "f1",
+      "auc",
+      "zero_f1",
+      "zero_auc",
+      "gain_f1",
+      "gain_auc",
+      "nsr",
+      "vnorm"
+    ],
+    "permutation_draws": 10000,
+    "permutation_rng": "numpy.random.RandomState",
+    "permutation_seed": 2024,
+    "permutation_tie_slack": 1e-12,
+    "quantile_method": "linear",
+    "quantiles": [
+      0.025,
+      0.975
+    ],
+    "sample_sd_ddof": 1,
+    "trend_metrics": [
+      "gain_f1",
+      "nsr",
+      "f1"
+    ],
+    "unk_bootstrap_rng": "numpy.random.default_rng reset per contrast",
+    "unk_paired_bootstrap_draws": 10000,
+    "unk_paired_bootstrap_seed": 12345
+  },
+  "execution": {
+    "adaptation_on_statistics": false,
+    "changes_to_published_csv": false,
+    "full_archive_statistics_runs": 1,
+    "model_forwards": 0,
+    "model_loads": 0,
+    "on_discrepancy": "save first result and report; no method or RNG selection",
+    "on_engineering_error": "retain failed attempt and record any corrective version separately",
+    "training_runs": 0,
+    "upstream_code_executions": 0
+  },
+  "expected_author_observations_seen_before_freeze": {
+    "all_author_numeric_statistics_expected_to_match_within_tolerance": true,
+    "centered_zero_headline_gain_pp_approx": 0.93,
+    "identical_interventions": false,
+    "unk_minus_raw_zero_mean_pp": 0.3964572811015455,
+    "unk_minus_round3_raw_mean_pp": 0.07092545156438292
+  },
+  "limitations": [
+    "the original model checkpoints remain unavailable",
+    "all model metrics were produced by the authors; this task does not verify their forward passes",
+    "training and dataset provenance cannot be proved from aggregate CSVs",
+    "all reported model runs use an already exposed evaluation set",
+    "bootstrap intervals do not quantify future test-example uncertainty",
+    "no evidence here of general superiority of direct weight editing over training"
+  ],
+  "numerical_comparison_absolute_tolerance": 1e-10,
+  "prior_exposure": {
+    "author_statistics_source_read": true,
+    "author_summary_json_read": true,
+    "blind_analysis": false,
+    "confirmatory_new_trial": false,
+    "csv_obtained_before_freeze": true,
+    "paper_read": true
+  },
+  "publication": {
+    "model_or_prediction_data": false,
+    "only_self_authored_code_and_derived_aggregates": true,
+    "original_csv_or_json": false,
+    "original_official_source": false
+  },
+  "rows_per_csv": 50,
+  "runtime": {
+    "model_framework_required": false,
+    "numpy": "2.3.5",
+    "python": "3.12.16"
+  },
+  "schema": "scalpel-published-csv-statistics-frozen-protocol-v1",
+  "scope": "independent recalculation of archived per-model metrics, not weight editing or Agent replication",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "upstream_commit": "19c04564c2de42edf12aab33b10c87553faca448"
+}

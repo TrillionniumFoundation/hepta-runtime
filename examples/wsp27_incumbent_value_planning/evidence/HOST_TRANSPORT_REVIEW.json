@@ -1,0 +1,51 @@
+{
+  "schema": "wsp27-independent-host-transport-review-v1",
+  "reviewer": "runtime_native",
+  "review_kind": "Read-only source review and public-bundle identity calculation. No bootstrap, transport, model or solver was executed.",
+  "status": "pass_with_scope_limits",
+  "blocking_issues_found": [],
+  "reviewed_source": {
+    "path": "host_runner.py",
+    "bytes": 10411,
+    "sha256": "7ff93a5e8163adbebd1a4b7d809dd34eb5bd0a7fad960f6fab6f125f6ff4de13"
+  },
+  "static_identity_checks": {
+    "host_runner_sha256": "7ff93a5e8163adbebd1a4b7d809dd34eb5bd0a7fad960f6fab6f125f6ff4de13",
+    "host_runner_bytes": 10411,
+    "payload_sha256": "154fb07d96c8eee95f5254aefa743b07c9dc9f16ed90dba126eece226f86ce65",
+    "bundle_sha256": "ed23b5129d65f91e7723cff02c79791a25701f4b3341047a4fe4f95d59d821e9",
+    "bundle_members": 12,
+    "protocol_sha256": "98b161072641fb0d6fd6a245a57f2f9ca971862a0a01fb67907ab5c89b1ef375",
+    "all_member_source_qualification_private_allowlist_identity_checks_pass": true,
+    "reviewer_scientific_calls": 0,
+    "reviewer_private_checkpoint_reads": 0
+  },
+  "checks": [
+    "Exact public payload bytes/SHA and exact existing private gzip bytes/SHA are checked before science; frozen science checks the input again.",
+    "The work root must be absolute and absent. umask 077, mode 0700, exclusive file creation and exclusive ZIP creation prevent accidental reuse.",
+    "The public cloud payload is parsed for literals, not executed. Decoded bundle identity, exact 12-member allowlist and every member hash were independently verified by this review.",
+    "All nine scientific source hashes, protocol, qualification and the eight private-output names exactly match the unchanged frozen protocol.",
+    "Pinned bootstrap and public fetcher come from that bundle; the transport does not rewrite scientific source, protocol or options.",
+    "There is one scientific subprocess path and no retry loop. One CPU affinity and fixed thread environments preserve the declared execution profile; the unchanged science retains its single 120-second solve budget.",
+    "The frozen science still verifies the bundled backend image identity after package installation. No replacement highspy implementation is introduced.",
+    "The provider is explicitly an isolated ROG host using an existing private input. No cloud mount or input attestation is created or claimed.",
+    "Private outputs remain outside code/evidence and are restricted to the exact allowlist; symlinks and unexpected private entries are refused.",
+    "The final ZIP deliberately includes private_run and is explicitly private. Candidate acceptance is determined by scientific receipts, not ZIP creation."
+  ],
+  "limits": [
+    "At-most-one science invocation is per wrapper invocation; the parent orchestrator must not start another work root as a retry.",
+    "child_started is set before the spawn attempt. Actual solver-call count comes from the frozen scientific receipts.",
+    "completed_check_result_receipt and a created ZIP do not establish candidate acceptance. Inspect preflight/search/postsearch/RESULTS and the after-run input hash.",
+    "The archive suffix check is not a general JSON privacy classifier. Public publication must use the reviewed output allowlist; the complete ZIP remains private.",
+    "This review did not exercise provider permissions, read private checkpoint bytes, install dependencies, repeat qualification or execute host science."
+  ],
+  "reviewer_execution_counts": {
+    "host_runner_invocations": 0,
+    "model_forward_calls": 0,
+    "lp_calls": 0,
+    "milp_calls": 0,
+    "qualification_runs": 0,
+    "private_checkpoint_reads": 0
+  }
+}
+
