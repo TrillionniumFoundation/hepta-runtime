@@ -2884,6 +2884,10 @@ try:
     if req.get("hia_worker_release") is not None:
         selected_worker = prepare_hia_worker_entry(req, env, stdin_handle)
         selected_worker_deadline = selected_worker.deadline
+        if type(req.get("hia_worker_cgroup_protocol")) is not int or req["hia_worker_cgroup_protocol"] != 1:
+            raise RuntimeError("selected Worker cgroup protocol is unavailable before exec")
+        atomic("worker-release-cgroup.json", capture_hia_worker_cgroup(
+            req, owner_binding, launch_backend, selected_worker_deadline))
         atomic("worker-release-entry.json", {
             "schema": "hepta.hia.worker-release-entry-capture.v1",
             "job_id": req["job_id"], "request_digest": req["request_digest"],
@@ -3408,7 +3412,7 @@ raise SystemExit(int(supervisor_rc) if 0 <= int(supervisor_rc) <= 255 else 1)
 '''
 runner_path = job / "runner.py"
 if req.get("hia_worker_release") is not None:
-    runner = HIA_WORKER_ENTRY_SOURCE + "\n" + runner
+    runner = HIA_WORKER_ENTRY_SOURCE + "\n" + HIA_WORKER_TERMINAL_SOURCE + "\n" + runner
 runner = REMOTE_DIRECTORY_SOURCE + "\n" + runner
 stage_file("runner.py", runner.encode("utf-8"), 0o700)
 info = os.fstat(_hepta_directory_pins[-1])
@@ -3424,6 +3428,10 @@ cmd = [
     "--property", "TimeoutStopSec=10s",
     "--property", f"Description=Hepta Runtime job {req['job_id']} {req['launch_nonce']}",
 ]
+if req.get("hia_worker_release") is not None:
+    cmd += ["--property", "RemainAfterExit=yes", "--property", "Restart=no",
+            "--property", "ProtectControlGroups=yes", "--property", "NoNewPrivileges=yes",
+            "--property", "Delegate=no"]
 if req.get("cpu_quota_percent"):
     cmd += ["--property", f"CPUQuota={int(req['cpu_quota_percent'])}%"]
 if req.get("memory_max_bytes"):
@@ -3444,7 +3452,7 @@ else:
 if result.returncode == 0:
     launch = {"backend": "systemd", "unit": req["unit"], "launcher_pid": None}
 else:
-    if not req.get("allow_detached_fallback", False):
+    if req.get("hia_worker_release") is not None or not req.get("allow_detached_fallback", False):
         atomic("launch.json", {
             "backend": "launch_failed",
             "unit": req["unit"],
@@ -4280,11 +4288,13 @@ where
 			bail!("selected Worker image capture is unavailable for this original job lane");
 		}
 		request["hia_worker_release"] = serde_json::to_value(&selected.capture)?;
+		request["hia_worker_cgroup_protocol"] = json!(1);
 	}
 	let launch_code = if selected.is_some() {
 		format!(
-			"HIA_WORKER_ENTRY_SOURCE = {}\n{}",
+			"HIA_WORKER_ENTRY_SOURCE = {}\nHIA_WORKER_TERMINAL_SOURCE = {}\n{}",
 			serde_json::to_string(include_str!("hia_worker_entry.py"))?,
+			serde_json::to_string(include_str!("hia_worker_terminal.py"))?,
 			START_CODE
 		)
 	} else {

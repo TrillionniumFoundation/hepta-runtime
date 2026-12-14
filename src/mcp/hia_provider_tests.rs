@@ -377,6 +377,157 @@ fn selfhost_profiles_require_paired_pins_and_disjoint_admitted_paths() {
 	}
 }
 
+// The c703 supplier has a different frozen catalog. These controls exercise its
+// real admission boundary with the same well-formed caller input first accepted
+// by an ordinary profile. They never construct an admitted unsupported request.
+fn assert_c703_operator_profile_denied(
+	selected: &RuntimeConfig,
+	tool: &str,
+	arguments: Value,
+) -> PreparedRequest {
+	assert!(hia_contract::C703_CONTRACT_SELECTED);
+	let baseline = config();
+	baseline.validate().unwrap();
+	hia_contract::validate_input(tool, &arguments).unwrap();
+	let original =
+		prepare_request(&baseline, tool, arguments.clone(), Path::new("/controller")).unwrap();
+	validate_report(
+		&original,
+		&serde_json::to_vec(&rejected_report(&original)).unwrap(),
+		0,
+	)
+	.unwrap();
+	let encoded = serde_json::to_value(selected).unwrap();
+	let decoded: RuntimeConfig = serde_json::from_value(encoded.clone()).unwrap();
+	assert_eq!(serde_json::to_value(&decoded).unwrap(), encoded);
+	assert_eq!(
+		decoded.hia_worker.as_ref().unwrap().catalog_sha256,
+		hia_contract::catalog_sha256()
+	);
+	let expected = "the c703-native-v1 build contract does not admit leaf or ARM operator profiles";
+	assert_eq!(
+		decoded.validate().unwrap_err().root_cause().to_string(),
+		expected
+	);
+	assert_eq!(
+		prepare_request(&decoded, tool, arguments.clone(), Path::new("/controller"))
+			.unwrap_err()
+			.root_cause()
+			.to_string(),
+		expected
+	);
+	let repeated = prepare_request(&baseline, tool, arguments, Path::new("/controller")).unwrap();
+	assert_eq!(original.params.stdin, repeated.params.stdin);
+	assert_eq!(original.params.args, repeated.params.args);
+	assert_eq!(
+		original.params.idempotency_key,
+		repeated.params.idempotency_key
+	);
+	assert_eq!(
+		original.worker.profile_sha256,
+		repeated.worker.profile_sha256
+	);
+	assert_eq!(
+		original.worker.request_sha256,
+		repeated.worker.request_sha256
+	);
+	original
+}
+
+fn c703_scenario_arguments(tool: &str) -> Value {
+	match tool {
+		"hia_describe" => json!({"section":"manifest"}),
+		"hia_artifact" => artifact_request("input"),
+		"hia_emit" => {
+			emission_report(
+				&config(),
+				"object",
+				json!({"kind":"canonical", "lowering_profile":{"id":"lowering", "sha256":"e".repeat(64)}}),
+			)
+			.0
+			.worker
+			.arguments
+		}
+		"hia_verify" => scoped_verification_report().0.worker.arguments,
+		"hia_evaluate" | "hia_adopt" => execution_scope_report(&config(), tool).0.worker.arguments,
+		"hia_rollback" => {
+			version_transition_report(tool, "7", "11", "3", "12")
+				.0
+				.worker
+				.arguments
+		}
+		_ => panic!("unregistered c703 admission control scenario"),
+	}
+}
+
+fn c703_supplied_object_arguments(native: bool) -> Value {
+	let mut arguments = c703_scenario_arguments("hia_verify");
+	if native {
+		arguments["subject"] = json!({"kind":"native_artifact",
+			"backend_profile":{"id":"backend", "sha256":"2".repeat(64)},
+			"native_artifact":{"id":"arm-object", "sha256":"3".repeat(64), "uri":"hia://artifacts/arm-object"},
+			"build_receipt":{"id":"arm-build", "sha256":"4".repeat(64), "uri":"hia://artifacts/arm-build"}});
+		arguments["claims"] = json!(["lowering_refinement"]);
+	}
+	hia_contract::validate_input("hia_verify", &arguments).unwrap();
+	arguments
+}
+
+fn assert_c703_operator_scenarios(selected: &RuntimeConfig, tools: &[&str]) {
+	for &tool in tools {
+		if tool == "hia_verify" {
+			for native in [false, true] {
+				assert_c703_operator_profile_denied(
+					selected,
+					tool,
+					c703_supplied_object_arguments(native),
+				);
+			}
+		} else {
+			assert_c703_operator_profile_denied(selected, tool, c703_scenario_arguments(tool));
+		}
+	}
+}
+
+fn assert_c703_refuses_arm_result_fields(
+	target: HostedScalarObjectProfile,
+	owner: Option<HostedScalarObjectOwnerProfile>,
+) {
+	assert!(hia_contract::C703_CONTRACT_SELECTED);
+	let (request, report) = scoped_verification_report();
+	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	for (field, value) in [
+		(
+			"hosted_scalar_object_proof_profile",
+			json!(HostedScalarObjectProofProfile::SuppliedObjectSemanticsV1.as_str()),
+		),
+		("target_triple", json!(target.target_triple())),
+		("object_format", json!(target.object_format())),
+	] {
+		let mut changed = report.clone();
+		changed["response"]["result"][field] = value;
+		assert!(
+			validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err(),
+			"{field}"
+		);
+	}
+	if let Some(owner) = owner {
+		let mut changed = report.clone();
+		changed["response"]["result"]["hosted_scalar_object_owner_profile"] = json!(owner.as_str());
+		assert!(validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
+	}
+	for status in ["proved", "refuted", "unknown", "unsupported"] {
+		let mut changed = report.clone();
+		changed["response"]["result"]["checks"][0]["checker"]["method"] =
+			json!(HOSTED_ARM64_SUPPLIED_OBJECT_METHOD);
+		changed["response"]["result"]["checks"][0]["status"] = json!(status);
+		assert!(
+			validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err(),
+			"{status}"
+		);
+	}
+}
+
 fn emission_report(
 	config: &RuntimeConfig,
 	output_kind: &str,
@@ -1625,6 +1776,9 @@ fn scalar_leaf_selection_requires_matching_delivery_execution_and_manifest_pins(
 				profile.selfhost_execution_profile = execution.map(str::to_owned);
 				let expected = if pins {
 					admitted.contains(&(delivery, execution))
+						&& !(hia_contract::C703_CONTRACT_SELECTED
+							&& (delivery == Some(SELFHOST_SCALAR_LEAF_DELIVERY)
+								|| execution == Some(SELFHOST_SCALAR_LEAF_EXECUTION)))
 				} else {
 					delivery.is_none() && execution.is_none()
 				};
@@ -1685,6 +1839,37 @@ fn scalar_leaf_selection_binds_fixed_argv_without_changing_the_operation_owner()
 		leaf_selfhost_config(false),
 		leaf_selfhost_config(true),
 	];
+	if hia_contract::C703_CONTRACT_SELECTED {
+		let supported: Vec<_> = selections[..3].iter().map(prepare).collect();
+		let mut profiles = std::collections::BTreeSet::new();
+		let mut requests = std::collections::BTreeSet::new();
+		for original in &supported {
+			assert_eq!(
+				original.params.idempotency_key,
+				supported[0].params.idempotency_key
+			);
+			assert!(profiles.insert(original.worker.profile_sha256.clone()));
+			assert!(requests.insert(original.worker.request_sha256.clone()));
+			validate_report(
+				original,
+				&serde_json::to_vec(&rejected_report(original)).unwrap(),
+				0,
+			)
+			.unwrap();
+		}
+		for selected in &selections[3..] {
+			let ordinary = assert_c703_operator_profile_denied(
+				selected,
+				"hia_artifact",
+				artifact_request("input"),
+			);
+			assert_eq!(
+				ordinary.params.idempotency_key,
+				supported[0].params.idempotency_key
+			);
+		}
+		return;
+	}
 	let requests: Vec<_> = selections.iter().map(prepare).collect();
 	let owner = requests[0].params.idempotency_key.clone();
 	let mut profiles = std::collections::BTreeSet::new();
@@ -1756,6 +1941,42 @@ fn scalar_leaf_selection_binds_fixed_argv_without_changing_the_operation_owner()
 
 #[test]
 fn scalar_leaf_selection_cannot_be_supplied_by_mcp_arguments() {
+	// Reach caller-schema validation under a genuinely admitted ordinary profile
+	// in both builds; an unsupported operator profile must not mask this check.
+	let ordinary = config();
+	prepare_request(
+		&ordinary,
+		"hia_artifact",
+		artifact_request("input"),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	for field in [
+		"selfhost_compiler_manifest",
+		"selfhost_compiler_sha256",
+		"selfhost_delivery_profile",
+		"selfhost_execution_profile",
+		"delivery_profile",
+		"execution_profile",
+	] {
+		let mut arguments = artifact_request("input");
+		arguments[field] = json!(SELFHOST_SCALAR_LEAF_EXECUTION);
+		assert!(
+			hia_contract::validate_input("hia_artifact", &arguments).is_err(),
+			"{field}"
+		);
+		let error = prepare_request(
+			&ordinary,
+			"hia_artifact",
+			arguments,
+			Path::new("/controller"),
+		)
+		.unwrap_err();
+		assert!(
+			!error.to_string().contains("c703-native-v1 build contract"),
+			"{field}: {error}"
+		);
+	}
 	for field in [
 		"selfhost_compiler_manifest",
 		"selfhost_compiler_sha256",
@@ -1781,6 +2002,25 @@ fn scalar_leaf_selection_cannot_be_supplied_by_mcp_arguments() {
 
 #[test]
 fn scalar_leaf_emission_binding_requires_explicit_leaf_codegen() {
+	if hia_contract::C703_CONTRACT_SELECTED {
+		let arguments = c703_scenario_arguments("hia_emit");
+		for execution in [false, true] {
+			assert_c703_operator_profile_denied(
+				&leaf_selfhost_config(execution),
+				"hia_emit",
+				arguments.clone(),
+			);
+		}
+		let mut unsupported = arguments;
+		unsupported["codegen"] = json!({"kind":"explicit_scalar_leaf",
+			"plan_profile":{"id":"leaf-plan-profile", "sha256":"e".repeat(64)},
+			"plan":{"id":"leaf-plan", "sha256":"c".repeat(64), "uri":"hia://artifacts/leaf-plan"}});
+		assert!(hia_contract::validate_input("hia_emit", &unsupported).is_err());
+		assert!(
+			prepare_request(&config(), "hia_emit", unsupported, Path::new("/controller")).is_err()
+		);
+		return;
+	}
 	let canonical =
 		json!({"kind":"canonical", "lowering_profile":{"id":"lowering", "sha256":"e".repeat(64)}});
 	let (old, mut report) = emission_report(&shared_selfhost_config(), "shared", canonical);
@@ -1881,6 +2121,12 @@ fn scalar_leaf_proof_binding_cannot_reuse_the_b04_checker_identity() {
 			"candidate":check["subject"]["candidate"], "base_program":null,
 			"validation_profile":check["profile"], "subject":subject,
 			"claims":["lowering_refinement"]});
+		if hia_contract::C703_CONTRACT_SELECTED
+			&& profile.selfhost_delivery_profile.as_deref() == Some(SELFHOST_SCALAR_LEAF_DELIVERY)
+		{
+			assert_c703_operator_profile_denied(&selected, "hia_verify", arguments.clone());
+			continue;
+		}
 		let request = prepare_request(
 			&selected,
 			"hia_verify",
@@ -1912,6 +2158,29 @@ fn scalar_leaf_proof_binding_cannot_reuse_the_b04_checker_identity() {
 
 #[test]
 fn scalar_leaf_execution_binding_requires_the_new_explicit_execution_selection() {
+	if hia_contract::C703_CONTRACT_SELECTED {
+		for tool in ["hia_evaluate", "hia_adopt"] {
+			let (shared, report) =
+				execution_scope_report(&executing_shared_selfhost_config(), tool);
+			hia_contract::validate_input(tool, &shared.worker.arguments).unwrap();
+			hia_contract::validate_output(tool, &report["response"]).unwrap();
+			validate_report(&shared, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+			for execution in [false, true] {
+				assert_c703_operator_profile_denied(
+					&leaf_selfhost_config(execution),
+					tool,
+					shared.worker.arguments.clone(),
+				);
+			}
+			let mut unsupported = report;
+			unsupported["response"]["result"]["selfhost_execution_profile"] =
+				json!(SELFHOST_SCALAR_LEAF_EXECUTION);
+			assert!(
+				validate_report(&shared, &serde_json::to_vec(&unsupported).unwrap(), 0).is_err()
+			);
+		}
+		return;
+	}
 	for tool in ["hia_evaluate", "hia_adopt"] {
 		let (selected, report) = execution_scope_report(&leaf_selfhost_config(true), tool);
 		validate_report(&selected, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
@@ -2050,6 +2319,14 @@ fn hosted_scalar_selection_binds_query_and_mutation_identity_without_new_authori
 	let original = prepare(&config());
 	let mut profile_digests = Vec::new();
 	for (selection, name, _, _) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			assert_c703_operator_scenarios(
+				&hosted_scalar_config(selection),
+				&["hia_artifact", "hia_describe"],
+			);
+			assert_c703_refuses_arm_result_fields(selection, None);
+			continue;
+		}
 		let config = hosted_scalar_config(selection);
 		config.validate().unwrap();
 		let selected = prepare(&config);
@@ -2180,7 +2457,15 @@ fn hosted_scalar_proof_profile_is_closed_and_requires_its_hosted_target() {
 		.hosted_scalar_object_proof_profile = Some(proof);
 	assert!(unselected.validate().is_err());
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
-		hosted_scalar_proof_config(target).validate().unwrap();
+		if hia_contract::C703_CONTRACT_SELECTED {
+			assert_c703_operator_profile_denied(
+				&hosted_scalar_proof_config(target),
+				"hia_describe",
+				c703_scenario_arguments("hia_describe"),
+			);
+		} else {
+			hosted_scalar_proof_config(target).validate().unwrap();
+		}
 		for mut selected in [native_config(), selfhost_config(), shared_selfhost_config()] {
 			let profile = selected.hia_worker.as_mut().unwrap();
 			profile.hosted_scalar_object_profile = Some(target);
@@ -2198,6 +2483,16 @@ fn hosted_scalar_proof_selection_binds_both_request_paths_without_changing_autho
 	let proof = HostedScalarObjectProofProfile::SuppliedObjectSemanticsV1;
 	let mut profiles = Vec::new();
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			for selected in [
+				hosted_scalar_config(target),
+				hosted_scalar_proof_config(target),
+			] {
+				assert_c703_operator_scenarios(&selected, &["hia_artifact", "hia_describe"]);
+			}
+			assert_c703_refuses_arm_result_fields(target, None);
+			continue;
+		}
 		let old_config = hosted_scalar_config(target);
 		let selected_config = hosted_scalar_proof_config(target);
 		let old = prepare(&old_config, "hia_artifact", artifact_request("same bytes"));
@@ -2291,6 +2586,19 @@ fn hosted_scalar_proof_emission_retains_its_selection_without_execution_authorit
 	let canonical = json!({"kind":"canonical",
 		"lowering_profile":{"id":"lowering", "sha256":"e".repeat(64)}});
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			for selected in [
+				hosted_scalar_proof_config(target),
+				hosted_scalar_config(target),
+			] {
+				assert_c703_operator_scenarios(
+					&selected,
+					&["hia_emit", "hia_evaluate", "hia_adopt", "hia_rollback"],
+				);
+			}
+			assert_c703_refuses_arm_result_fields(target, None);
+			continue;
+		}
 		let config = hosted_scalar_proof_config(target);
 		let (request, report) = emission_report(&config, "object", canonical.clone());
 		validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
@@ -2339,6 +2647,11 @@ fn completed_hosted_objects_bind_the_exact_target_format_and_no_execution_scope(
 	let canonical =
 		json!({"kind":"canonical", "lowering_profile":{"id":"lowering", "sha256":"e".repeat(64)}});
 	for (selection, name, target, format) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			assert_c703_operator_scenarios(&hosted_scalar_config(selection), &["hia_emit"]);
+			assert_c703_refuses_arm_result_fields(selection, None);
+			continue;
+		}
 		let config = hosted_scalar_config(selection);
 		let (request, report) = emission_report(&config, "object", canonical.clone());
 		assert_eq!(
@@ -2459,6 +2772,14 @@ fn hosted_scalar_profiles_refuse_completed_execution_and_slot_changes() {
 				native_json_packet_arm_owner_config(target, false),
 				native_json_packet_arm_owner_config(target, true),
 			] {
+				if hia_contract::C703_CONTRACT_SELECTED {
+					assert_c703_operator_profile_denied(
+						&selected,
+						tool,
+						legacy.worker.arguments.clone(),
+					);
+					continue;
+				}
 				let request = prepare_request(
 					&selected,
 					tool,
@@ -2536,6 +2857,11 @@ fn hosted_scalar_proof_report(
 #[test]
 fn hosted_scalar_proof_results_bind_both_core_and_native_target_selections() {
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			assert_c703_operator_scenarios(&hosted_scalar_proof_config(target), &["hia_verify"]);
+			assert_c703_refuses_arm_result_fields(target, None);
+			continue;
+		}
 		for native in [false, true] {
 			let (request, report) = hosted_scalar_proof_report(target, native);
 			validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
@@ -2589,6 +2915,11 @@ fn hosted_scalar_proof_results_bind_both_core_and_native_target_selections() {
 #[test]
 fn hosted_scalar_proof_method_and_solver_identity_cannot_upgrade_unknown_results() {
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			assert_c703_operator_scenarios(&hosted_scalar_proof_config(target), &["hia_verify"]);
+			assert_c703_refuses_arm_result_fields(target, None);
+			continue;
+		}
 		let (request, report) = hosted_scalar_proof_report(target, true);
 		for status in ["proved", "refuted"] {
 			let mut terminal = report.clone();
@@ -2653,6 +2984,16 @@ fn hosted_scalar_proof_method_and_solver_identity_cannot_upgrade_unknown_results
 #[test]
 fn hosted_scalar_proof_scope_refuses_other_claims_and_unselected_methods() {
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			for selected in [
+				hosted_scalar_proof_config(target),
+				hosted_scalar_config(target),
+			] {
+				assert_c703_operator_scenarios(&selected, &["hia_verify"]);
+			}
+			assert_c703_refuses_arm_result_fields(target, None);
+			continue;
+		}
 		let (request, report) = hosted_scalar_proof_report(target, true);
 		for claim in ["core_admission", "encoding_check", "behavior_equivalence"] {
 			let mut arguments = request.worker.arguments.clone();
@@ -2728,6 +3069,11 @@ fn hosted_scalar_proof_scope_refuses_other_claims_and_unselected_methods() {
 fn hosted_scalar_verification_only_accepts_completed_core_subject_admission() {
 	let (original, core_report) = scoped_verification_report();
 	for (selection, _, _, _) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			assert_c703_operator_scenarios(&hosted_scalar_config(selection), &["hia_verify"]);
+			assert_c703_refuses_arm_result_fields(selection, None);
+			continue;
+		}
 		let config = hosted_scalar_config(selection);
 		let request = prepare_request(
 			&config,
@@ -2798,6 +3144,10 @@ fn unselected_execution_markers_cannot_enable_default_or_arm_execution() {
 		assert!(validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).is_err());
 		for (target, _, _, _) in HOSTED_SCALAR_CASES {
 			let config = hosted_scalar_config(target);
+			if hia_contract::C703_CONTRACT_SELECTED {
+				assert_c703_operator_profile_denied(&config, tool, c703_scenario_arguments(tool));
+				continue;
+			}
 			let (request, mut report) = execution_scope_report(&config, tool);
 			report["response"]["result"]["selfhost_execution_profile"] =
 				json!("selfhost-scalar-shared-execution-v1");
@@ -2858,7 +3208,15 @@ fn native_arm_owner_verification_report(
 fn native_arm_owner_configuration_requires_a_complete_closed_selection() {
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
 		let selected = native_arm_owner_config(target, false);
-		selected.validate().unwrap();
+		if hia_contract::C703_CONTRACT_SELECTED {
+			assert_c703_operator_profile_denied(
+				&selected,
+				"hia_describe",
+				c703_scenario_arguments("hia_describe"),
+			);
+		} else {
+			selected.validate().unwrap();
+		}
 		let original = serde_json::to_value(&selected).unwrap();
 		for mask in 0_u8..32 {
 			let mut changed = original.clone();
@@ -2873,7 +3231,7 @@ fn native_arm_owner_configuration_requires_a_complete_closed_selection() {
 			let parsed: RuntimeConfig = serde_json::from_value(changed).unwrap();
 			assert_eq!(
 				parsed.validate().is_ok(),
-				mask == 0 || mask == 31,
+				!hia_contract::C703_CONTRACT_SELECTED && (mask == 0 || mask == 31),
 				"mask {mask}"
 			);
 		}
@@ -2970,6 +3328,19 @@ fn native_arm_owner_pins_bind_query_and_mutation_without_new_caller_authority() 
 		prepare_request(config, tool, arguments, Path::new("/controller")).unwrap()
 	};
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			for selected in [
+				hosted_scalar_config(target),
+				native_arm_owner_config(target, false),
+			] {
+				assert_c703_operator_scenarios(&selected, &["hia_artifact", "hia_describe"]);
+			}
+			assert_c703_refuses_arm_result_fields(
+				target,
+				Some(HostedScalarObjectOwnerProfile::NativeLoweringV1),
+			);
+			continue;
+		}
 		let legacy = hosted_scalar_config(target);
 		let selected = native_arm_owner_config(target, false);
 		let original = prepare(&legacy, "hia_artifact", artifact_request("same Core bytes"));
@@ -3123,6 +3494,21 @@ fn native_arm_owner_emission_binds_its_exact_backend_marker_target_and_scope() {
 	let canonical = json!({"kind":"canonical",
 		"lowering_profile":{"id":"lowering", "sha256":"e".repeat(64)}});
 	for (target, _, triple, format) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			for selected in [
+				native_arm_owner_config(target, false),
+				native_arm_owner_config(target, true),
+				hosted_scalar_config(target),
+				hosted_scalar_proof_config(target),
+			] {
+				assert_c703_operator_scenarios(&selected, &["hia_emit"]);
+			}
+			assert_c703_refuses_arm_result_fields(
+				target,
+				Some(HostedScalarObjectOwnerProfile::NativeLoweringV1),
+			);
+			continue;
+		}
 		for proof in [false, true] {
 			let selected = native_arm_owner_config(target, proof);
 			let (request, report) = emission_report(&selected, "object", canonical.clone());
@@ -3238,6 +3624,14 @@ fn native_arm_owner_emission_binds_its_exact_backend_marker_target_and_scope() {
 #[test]
 fn native_arm_owner_core_and_supplied_object_results_bind_selection_independently() {
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			assert_c703_operator_scenarios(&native_arm_owner_config(target, true), &["hia_verify"]);
+			assert_c703_refuses_arm_result_fields(
+				target,
+				Some(HostedScalarObjectOwnerProfile::NativeLoweringV1),
+			);
+			continue;
+		}
 		for (proof, native) in [(false, false), (true, false), (true, true)] {
 			let (request, report) = native_arm_owner_verification_report(target, proof, native);
 			validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
@@ -3337,6 +3731,28 @@ fn native_arm_owner_core_and_supplied_object_results_bind_selection_independentl
 #[test]
 fn native_arm_owner_markers_do_not_grant_proof_or_execution_authority() {
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			for selected in [
+				native_arm_owner_config(target, false),
+				native_arm_owner_config(target, true),
+			] {
+				assert_c703_operator_scenarios(
+					&selected,
+					&[
+						"hia_verify",
+						"hia_evaluate",
+						"hia_adopt",
+						"hia_rollback",
+						"hia_describe",
+					],
+				);
+			}
+			assert_c703_refuses_arm_result_fields(
+				target,
+				Some(HostedScalarObjectOwnerProfile::NativeLoweringV1),
+			);
+			continue;
+		}
 		let (request, report) = native_arm_owner_verification_report(target, true, true);
 		for claim in ["core_admission", "encoding_check", "behavior_equivalence"] {
 			let mut arguments = request.worker.arguments.clone();
@@ -3441,7 +3857,15 @@ fn native_core_arm_owner_versions_require_their_exact_complete_selection() {
 		.collect();
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
 		let selected = native_core_arm_owner_config(target, false);
-		selected.validate().unwrap();
+		if hia_contract::C703_CONTRACT_SELECTED {
+			assert_c703_operator_profile_denied(
+				&selected,
+				"hia_describe",
+				c703_scenario_arguments("hia_describe"),
+			);
+		} else {
+			selected.validate().unwrap();
+		}
 		let original = serde_json::to_value(&selected).unwrap();
 		for mask in 0_u8..128 {
 			let mut changed = original.clone();
@@ -3456,7 +3880,7 @@ fn native_core_arm_owner_versions_require_their_exact_complete_selection() {
 			let parsed: RuntimeConfig = serde_json::from_value(changed).unwrap();
 			assert_eq!(
 				parsed.validate().is_ok(),
-				mask == 0 || mask == 127,
+				!hia_contract::C703_CONTRACT_SELECTED && (mask == 0 || mask == 127),
 				"v2 mask {mask}"
 			);
 		}
@@ -3553,6 +3977,19 @@ fn native_core_arm_owner_pins_bind_fixed_argv_and_request_identity_without_calle
 		prepare_request(selected, tool, arguments, Path::new("/controller")).unwrap()
 	};
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			for selected in [
+				native_arm_owner_config(target, false),
+				native_core_arm_owner_config(target, false),
+			] {
+				assert_c703_operator_scenarios(&selected, &["hia_artifact", "hia_describe"]);
+			}
+			assert_c703_refuses_arm_result_fields(
+				target,
+				Some(HostedScalarObjectOwnerProfile::NativeCoreLoweringV2),
+			);
+			continue;
+		}
 		let v1_config = native_arm_owner_config(target, false);
 		let selected = native_core_arm_owner_config(target, false);
 		let original = prepare(&v1_config, "hia_artifact", artifact_request("same Core"));
@@ -3676,6 +4113,22 @@ fn native_core_arm_owner_results_bind_the_selected_version_beyond_the_schema_enu
 	let canonical = json!({"kind":"canonical",
 		"lowering_profile":{"id":"lowering", "sha256":"e".repeat(64)}});
 	for (target, _, triple, format) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			for selected in [
+				native_arm_owner_config(target, false),
+				native_arm_owner_config(target, true),
+				native_core_arm_owner_config(target, false),
+				native_core_arm_owner_config(target, true),
+				hosted_scalar_config(target),
+			] {
+				assert_c703_operator_scenarios(&selected, &["hia_emit", "hia_verify"]);
+			}
+			assert_c703_refuses_arm_result_fields(
+				target,
+				Some(HostedScalarObjectOwnerProfile::NativeCoreLoweringV2),
+			);
+			continue;
+		}
 		for proof in [false, true] {
 			for (selected, other) in [
 				(
@@ -3752,6 +4205,22 @@ fn native_core_arm_owner_results_bind_the_selected_version_beyond_the_schema_enu
 #[test]
 fn native_core_arm_owner_admission_does_not_grant_machine_proof_or_execution_authority() {
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			for selected in [
+				native_core_arm_owner_config(target, false),
+				native_core_arm_owner_config(target, true),
+			] {
+				assert_c703_operator_scenarios(
+					&selected,
+					&["hia_verify", "hia_evaluate", "hia_adopt", "hia_rollback"],
+				);
+			}
+			assert_c703_refuses_arm_result_fields(
+				target,
+				Some(HostedScalarObjectOwnerProfile::NativeCoreLoweringV2),
+			);
+			continue;
+		}
 		for proof in [false, true] {
 			let (core_request, core) =
 				native_core_arm_owner_verification_report(target, proof, false);
@@ -3876,7 +4345,15 @@ fn native_json_packet_arm_owner_selection_is_complete_closed_and_version_specifi
 	assert_eq!(all_fields.len(), 13);
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
 		let selected = native_json_packet_arm_owner_config(target, false);
-		selected.validate().unwrap();
+		if hia_contract::C703_CONTRACT_SELECTED {
+			assert_c703_operator_profile_denied(
+				&selected,
+				"hia_describe",
+				c703_scenario_arguments("hia_describe"),
+			);
+		} else {
+			selected.validate().unwrap();
+		}
 		let original = serde_json::to_value(&selected).unwrap();
 		// Exhaust the new three pairs while keeping the original seven fields.
 		for mask in 0_u8..64 {
@@ -3892,7 +4369,7 @@ fn native_json_packet_arm_owner_selection_is_complete_closed_and_version_specifi
 			let parsed: RuntimeConfig = serde_json::from_value(changed).unwrap();
 			assert_eq!(
 				parsed.validate().is_ok(),
-				mask == 63,
+				!hia_contract::C703_CONTRACT_SELECTED && (mask == 63),
 				"v3 extra mask {mask}"
 			);
 		}
@@ -3933,10 +4410,16 @@ fn native_json_packet_arm_owner_selection_is_complete_closed_and_version_specifi
 				})
 				.unwrap()
 		);
-		serde_json::from_value::<RuntimeConfig>(removed)
-			.unwrap()
-			.validate()
-			.unwrap();
+		let removed: RuntimeConfig = serde_json::from_value(removed).unwrap();
+		if hia_contract::C703_CONTRACT_SELECTED {
+			assert_c703_operator_profile_denied(
+				&removed,
+				"hia_describe",
+				c703_scenario_arguments("hia_describe"),
+			);
+		} else {
+			removed.validate().unwrap();
+		}
 		for legacy in [
 			config(),
 			hosted_scalar_config(target),
@@ -4058,6 +4541,33 @@ fn native_json_packet_arm_owner_absence_preserves_default_v1_v2_and_fixed_argv()
 			native_core_arm_owner_config(target, false),
 		] {
 			let serialized = serde_json::to_value(legacy.hia_worker.as_ref().unwrap()).unwrap();
+			if hia_contract::C703_CONTRACT_SELECTED
+				&& legacy
+					.hia_worker
+					.as_ref()
+					.unwrap()
+					.hosted_scalar_object_profile
+					.is_some()
+			{
+				let mut explicit_nulls = serde_json::to_value(&legacy).unwrap();
+				for field in NATIVE_JSON_PACKET_ARM_OWNER_FIELDS {
+					assert!(serialized.get(field).is_none(), "{field}");
+					explicit_nulls["hia_worker"][field] = Value::Null;
+				}
+				let explicit_nulls: RuntimeConfig = serde_json::from_value(explicit_nulls).unwrap();
+				assert_eq!(
+					serde_json::to_value(explicit_nulls.hia_worker.as_ref().unwrap()).unwrap(),
+					serialized
+				);
+				for selected in [&legacy, &explicit_nulls] {
+					assert_c703_operator_profile_denied(
+						selected,
+						"hia_artifact",
+						artifact_request("same raw Core"),
+					);
+				}
+				continue;
+			}
 			let request = prepare(&legacy, "hia_artifact", artifact_request("same raw Core"));
 			let mut explicit_nulls = serde_json::to_value(&legacy).unwrap();
 			for field in NATIVE_JSON_PACKET_ARM_OWNER_FIELDS {
@@ -4083,6 +4593,12 @@ fn native_json_packet_arm_owner_absence_preserves_default_v1_v2_and_fixed_argv()
 			}
 		}
 		let selected = native_json_packet_arm_owner_config(target, false);
+		if hia_contract::C703_CONTRACT_SELECTED {
+			for tool in ["hia_artifact", "hia_describe"] {
+				assert_c703_operator_profile_denied(&selected, tool, c703_scenario_arguments(tool));
+			}
+			continue;
+		}
 		let request = prepare(&selected, "hia_artifact", artifact_request("same raw Core"));
 		let again = prepare(&selected, "hia_artifact", artifact_request("same raw Core"));
 		let query = prepare(&selected, "hia_describe", json!({"section":"manifest"}));
@@ -4144,6 +4660,20 @@ fn native_json_packet_arm_owner_pins_change_request_identity_but_keep_mutation_o
 		prepare_request(selected, tool, arguments, Path::new("/controller")).unwrap()
 	};
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			for selected in [
+				native_json_packet_arm_owner_config(target, false),
+				native_arm_owner_config(target, false),
+				native_core_arm_owner_config(target, false),
+			] {
+				assert_c703_operator_scenarios(&selected, &["hia_artifact", "hia_describe"]);
+			}
+			assert_c703_refuses_arm_result_fields(
+				target,
+				Some(HostedScalarObjectOwnerProfile::NativeJsonCorePacketLoweringV3),
+			);
+			continue;
+		}
 		let selected = native_json_packet_arm_owner_config(target, false);
 		let request = prepare(&selected, "hia_artifact", artifact_request("same raw Core"));
 		let query = prepare(&selected, "hia_describe", json!({"section":"manifest"}));
@@ -4218,6 +4748,25 @@ fn native_json_packet_arm_owner_results_bind_v3_beyond_schema_valid_versions() {
 		HostedScalarObjectOwnerProfile::NativeJsonCorePacketLoweringV3,
 	];
 	for (target, _, triple, format) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			for selected in [
+				native_arm_owner_config(target, false),
+				native_arm_owner_config(target, true),
+				native_core_arm_owner_config(target, false),
+				native_core_arm_owner_config(target, true),
+				native_json_packet_arm_owner_config(target, false),
+				native_json_packet_arm_owner_config(target, true),
+				hosted_scalar_config(target),
+				hosted_scalar_proof_config(target),
+			] {
+				assert_c703_operator_scenarios(&selected, &["hia_emit", "hia_verify"]);
+			}
+			assert_c703_refuses_arm_result_fields(
+				target,
+				Some(HostedScalarObjectOwnerProfile::NativeJsonCorePacketLoweringV3),
+			);
+			continue;
+		}
 		for proof in [false, true] {
 			for selected in [
 				native_arm_owner_config(target, proof),
@@ -4288,6 +4837,22 @@ fn native_json_packet_arm_owner_selection_retains_core_proof_and_execution_bound
 	let canonical = json!({"kind":"canonical",
 		"lowering_profile":{"id":"lowering", "sha256":"e".repeat(64)}});
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			for selected in [
+				native_json_packet_arm_owner_config(target, false),
+				native_json_packet_arm_owner_config(target, true),
+			] {
+				assert_c703_operator_scenarios(
+					&selected,
+					&["hia_verify", "hia_evaluate", "hia_adopt", "hia_rollback"],
+				);
+			}
+			assert_c703_refuses_arm_result_fields(
+				target,
+				Some(HostedScalarObjectOwnerProfile::NativeJsonCorePacketLoweringV3),
+			);
+			continue;
+		}
 		for proof in [false, true] {
 			let selected = native_json_packet_arm_owner_config(target, proof);
 			let (core_request, core) =
@@ -4393,7 +4958,20 @@ fn native_arm_and_leaf_selections_remain_disjoint() {
 				native_core_arm_owner_config(target, true),
 				native_json_packet_arm_owner_config(target, true),
 			] {
-				selected.validate().unwrap();
+				if hia_contract::C703_CONTRACT_SELECTED {
+					assert_c703_operator_profile_denied(
+						&selected,
+						"hia_artifact",
+						artifact_request("mixed-profile-control"),
+					);
+					assert_c703_operator_profile_denied(
+						&leaf_selfhost_config(execution),
+						"hia_artifact",
+						artifact_request("mixed-profile-control"),
+					);
+				} else {
+					selected.validate().unwrap();
+				}
 				let mut mixed = selected;
 				let leaf = leaf_selfhost_config(execution).hia_worker.unwrap();
 				let profile = mixed.hia_worker.as_mut().unwrap();
@@ -4409,6 +4987,31 @@ fn native_arm_and_leaf_selections_remain_disjoint() {
 
 #[test]
 fn switching_leaf_to_arm_changes_the_request_but_retains_the_original_mutation_owner() {
+	if hia_contract::C703_CONTRACT_SELECTED {
+		let arguments = artifact_request("retained-input");
+		let ordinary = assert_c703_operator_profile_denied(
+			&leaf_selfhost_config(true),
+			"hia_artifact",
+			arguments.clone(),
+		);
+		for (target, _, _, _) in HOSTED_SCALAR_CASES {
+			let unchanged = assert_c703_operator_profile_denied(
+				&native_json_packet_arm_owner_config(target, true),
+				"hia_artifact",
+				arguments.clone(),
+			);
+			assert_eq!(
+				ordinary.params.idempotency_key,
+				unchanged.params.idempotency_key
+			);
+			assert_eq!(ordinary.params.stdin, unchanged.params.stdin);
+			assert_eq!(
+				ordinary.worker.request_sha256,
+				unchanged.worker.request_sha256
+			);
+		}
+		return;
+	}
 	let leaf = prepare_request(
 		&leaf_selfhost_config(true),
 		"hia_artifact",

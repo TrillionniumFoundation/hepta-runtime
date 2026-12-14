@@ -56,7 +56,8 @@ def staged_input(directory,row):
     req.pop("host")
     req.update(job_dir=str(directory),job_id="fixed-original-input",
         request_digest=row["request_digest"],request_fingerprint=row["request_digest"],
-        platform="linux",execution_mode="operator",hia_worker_release=row["selection"])
+        platform="linux",execution_mode="operator",hia_worker_release=row["selection"],
+        hia_worker_cgroup_protocol=1)
     pin=os.open(directory,os.O_RDONLY|os.O_DIRECTORY|os.O_CLOEXEC)
     handle=None
     try:
@@ -166,8 +167,10 @@ class PinnedEntryCaptureTests(unittest.TestCase):
             input_image=scope["_hr_seal"](b"original stdin\n","test-selected-stdin",0o400)
             cwd_owner=os.open(path,os.O_RDONLY|os.O_DIRECTORY|os.O_CLOEXEC)
             try:
-                for delay,expected_spawns in ((0.0,1),(4.9,1),(5.0,0),(6.0,0)):
-                    with self.subTest(receipt_elapsed=delay):
+                for delayed_receipt,delay,expected_spawns in (
+                        (name,elapsed,spawns) for name in ("worker-release-cgroup.json","worker-release-entry.json")
+                        for elapsed,spawns in ((0.0,1),(4.9,1),(5.0,0),(6.0,0))):
+                    with self.subTest(receipt=delayed_receipt,receipt_elapsed=delay):
                         clock=types.SimpleNamespace(value=5.0);calls=[];receipts=[]
                         selected=types.SimpleNamespace(deadline=10.0,subject_sha256="1"*64,
                             entry_sha256="2"*64,image=image,stdin=input_image,
@@ -179,29 +182,76 @@ class PinnedEntryCaptureTests(unittest.TestCase):
                                 stream.write(json.dumps(value,sort_keys=True).encode())
                                 stream.flush();os.fsync(stream.fileno())
                             receipts.append(name)
-                            if name=="worker-release-entry.json":clock.value+=delay
+                            if name==delayed_receipt:clock.value+=delay
                         def popen(*args,**kwargs):
                             calls.append((args,kwargs));return types.SimpleNamespace(pid=12345)
                         namespace={"os":os,"fcntl":fcntl,"stat":stat,"time":types.SimpleNamespace(monotonic=lambda:clock.value),
                             "subprocess":types.SimpleNamespace(Popen=popen,PIPE=subprocess.PIPE),
                             "pin_workload_cwd":lambda:cwd_owner,"prepare_engine_scratch":lambda:None,
+                            # This isolates the existing entry/stdin boundary. The separate
+                            # cgroup component has real kernel/InvocationID controls.
+                            "owner_binding":{"entry_control_fixture":True},"launch_backend":"systemd",
+                            "capture_hia_worker_cgroup":lambda request,owner,backend,deadline:
+                                {"entry_control_fixture":True},
                             "prepare_hia_worker_entry":lambda request,environment,original_stdin:selected,
                             "atomic":atomic,"process_identity":lambda pid:{"pid":pid},
-                            "env":{},"req":{"hia_worker_release":{},"job_id":"fixed-original","request_digest":"3"*64},
+                            "env":{},"req":{"hia_worker_release":{},"hia_worker_cgroup_protocol":1,
+                                "job_id":"fixed-original","request_digest":"3"*64},
                             "cancel_requested":False,"selected_worker":None,"selected_worker_deadline":None,
                             "stdin_handle":None,"child":None}
                         if expected_spawns:
                             exec(production_launch,namespace)
-                            self.assertEqual(receipts,["worker-release-entry.json","child.json"])
+                            self.assertEqual(receipts,["worker-release-cgroup.json","worker-release-entry.json","child.json"])
                         else:
                             with self.assertRaisesRegex(TimeoutError,"original selected Worker deadline expired before exec"):
                                 exec(production_launch,namespace)
                             self.assertIsNone(namespace["child"])
-                            self.assertEqual(receipts,["worker-release-entry.json"])
+                            self.assertEqual(receipts,["worker-release-cgroup.json","worker-release-entry.json"])
                         self.assertEqual(len(calls),expected_spawns)
                         self.assertEqual(namespace["selected_worker_deadline"],10.0)
             finally:
                 os.close(cwd_owner);os.close(image);os.close(anchor);os.close(input_image)
+    def test_actual_supervisor_keeps_sole_spawn_closed_on_cgroup_failure(self):
+        # Execute the production launch AST with the new capture unavailable.
+        with tempfile.TemporaryDirectory(prefix="hia-entry-cgroup-barrier-") as directory:
+            cwd_owner=os.open(directory,os.O_RDONLY|os.O_DIRECTORY|os.O_CLOEXEC)
+            try:
+                for failure in ("protocol","capture","publication"):
+                    with self.subTest(failure=failure):
+                        original_owner={"entry_control_fixture":True}
+                        selected=types.SimpleNamespace(deadline=time.monotonic()+10)
+                        calls=[];receipts=[];captures=[]
+                        req={"hia_worker_release":{},"hia_worker_cgroup_protocol":1}
+                        if failure=="protocol":req["hia_worker_cgroup_protocol"]=None
+                        def capture(request,owner,backend,deadline):
+                            self.assertIs(request,req);self.assertIs(owner,original_owner)
+                            self.assertEqual(backend,"systemd")
+                            self.assertEqual(deadline,selected.deadline)
+                            captures.append(True)
+                            if failure=="capture":raise ValueError("original cgroup capture refused")
+                            return {"entry_control_fixture":True}
+                        def atomic(name,value):
+                            receipts.append(name)
+                            self.assertEqual(name,"worker-release-cgroup.json")
+                            raise OSError("original cgroup receipt sync failed")
+                        namespace={"os":os,"fcntl":fcntl,"stat":stat,"time":time,
+                            "subprocess":types.SimpleNamespace(Popen=lambda *a,**k:calls.append(True),PIPE=subprocess.PIPE),
+                            "pin_workload_cwd":lambda:cwd_owner,"prepare_engine_scratch":lambda:None,
+                            "prepare_hia_worker_entry":lambda *args:selected,
+                            "capture_hia_worker_cgroup":capture,"owner_binding":original_owner,
+                            "launch_backend":"systemd","atomic":atomic,"env":{},"req":req,
+                            "cancel_requested":False,"selected_worker":None,
+                            "selected_worker_deadline":None,"stdin_handle":None,"child":None}
+                        expected={"protocol":(RuntimeError,"cgroup protocol"),
+                                  "capture":(ValueError,"cgroup capture refused"),
+                                  "publication":(OSError,"cgroup receipt sync failed")}[failure]
+                        with self.assertRaisesRegex(*expected):exec(production_launch,namespace)
+                        self.assertEqual(calls,[])
+                        self.assertIsNone(namespace["child"])
+                        self.assertEqual(namespace["selected_worker_deadline"],selected.deadline)
+                        self.assertEqual(captures,[] if failure=="protocol" else [True])
+                        self.assertEqual(receipts,["worker-release-cgroup.json"] if failure=="publication" else [])
+            finally:os.close(cwd_owner)
     def test_actual_staging_and_launch_deliver_the_original_bytes_to_a_child(self):
         # Rust supplies these hashes via the real jobs::request_digest, including
         # a canonical Worker request, surrounding whitespace and UTF-8 escapes.
@@ -249,6 +299,11 @@ class PinnedEntryCaptureTests(unittest.TestCase):
                         namespace={"os":os,"fcntl":fcntl,"stat":stat,"time":time,
                             "subprocess":types.SimpleNamespace(Popen=child_consumer,PIPE=subprocess.PIPE),
                             "pin_workload_cwd":lambda:cwd_owner,"prepare_engine_scratch":lambda:None,
+                            # This isolates the existing entry/stdin boundary. The separate
+                            # cgroup component has real kernel/InvocationID controls.
+                            "owner_binding":{"entry_control_fixture":True},"launch_backend":"systemd",
+                            "capture_hia_worker_cgroup":lambda request,owner,backend,deadline:
+                                {"entry_control_fixture":True},
                             "prepare_hia_worker_entry":capture,
                             "atomic":lambda name,value:receipts.append(name),
                             "process_identity":lambda pid:{"pid":pid},"env":os.environ.copy(),"req":req,
@@ -262,7 +317,7 @@ class PinnedEntryCaptureTests(unittest.TestCase):
                             self.assertNotEqual((path/"stdin.bin").read_bytes(),original)
                             self.assertEqual(handle.tell(),0)
                             self.assertEqual(len(calls),1)
-                            self.assertEqual(receipts,["worker-release-entry.json","child.json"])
+                            self.assertEqual(receipts,["worker-release-cgroup.json","worker-release-entry.json","child.json"])
                         finally:
                             child=namespace["child"]
                             if child is not None and child.poll() is None:

@@ -1,0 +1,514 @@
+--- reviewed-v1/src/mcp/hia_provider_tests.rs
++++ scaffold-v3/src/mcp/hia_provider_tests.rs
+@@ -471,6 +471,22 @@
+ 	}
+ 	hia_contract::validate_input("hia_verify", &arguments).unwrap();
+ 	arguments
++}
++
++fn assert_c703_operator_scenarios(selected: &RuntimeConfig, tools: &[&str]) {
++	for &tool in tools {
++		if tool == "hia_verify" {
++			for native in [false, true] {
++				assert_c703_operator_profile_denied(
++					selected,
++					tool,
++					c703_supplied_object_arguments(native),
++				);
++			}
++		} else {
++			assert_c703_operator_profile_denied(selected, tool, c703_scenario_arguments(tool));
++		}
++	}
+ }
+ 
+ fn assert_c703_refuses_arm_result_fields(
+@@ -2304,25 +2320,10 @@
+ 	let mut profile_digests = Vec::new();
+ 	for (selection, name, _, _) in HOSTED_SCALAR_CASES {
+ 		if hia_contract::C703_CONTRACT_SELECTED {
+-			for selected in [hosted_scalar_config(selection)] {
+-				for tool in ["hia_artifact", "hia_describe"] {
+-					if tool == "hia_verify" {
+-						for native in [false, true] {
+-							assert_c703_operator_profile_denied(
+-								&selected,
+-								tool,
+-								c703_supplied_object_arguments(native),
+-							);
+-						}
+-					} else {
+-						assert_c703_operator_profile_denied(
+-							&selected,
+-							tool,
+-							c703_scenario_arguments(tool),
+-						);
+-					}
+-				}
+-			}
++			assert_c703_operator_scenarios(
++				&hosted_scalar_config(selection),
++				&["hia_artifact", "hia_describe"],
++			);
+ 			assert_c703_refuses_arm_result_fields(selection, None);
+ 			continue;
+ 		}
+@@ -2487,23 +2488,7 @@
+ 				hosted_scalar_config(target),
+ 				hosted_scalar_proof_config(target),
+ 			] {
+-				for tool in ["hia_artifact", "hia_describe"] {
+-					if tool == "hia_verify" {
+-						for native in [false, true] {
+-							assert_c703_operator_profile_denied(
+-								&selected,
+-								tool,
+-								c703_supplied_object_arguments(native),
+-							);
+-						}
+-					} else {
+-						assert_c703_operator_profile_denied(
+-							&selected,
+-							tool,
+-							c703_scenario_arguments(tool),
+-						);
+-					}
+-				}
++				assert_c703_operator_scenarios(&selected, &["hia_artifact", "hia_describe"]);
+ 			}
+ 			assert_c703_refuses_arm_result_fields(target, None);
+ 			continue;
+@@ -2606,23 +2591,10 @@
+ 				hosted_scalar_proof_config(target),
+ 				hosted_scalar_config(target),
+ 			] {
+-				for tool in ["hia_emit", "hia_evaluate", "hia_adopt", "hia_rollback"] {
+-					if tool == "hia_verify" {
+-						for native in [false, true] {
+-							assert_c703_operator_profile_denied(
+-								&selected,
+-								tool,
+-								c703_supplied_object_arguments(native),
+-							);
+-						}
+-					} else {
+-						assert_c703_operator_profile_denied(
+-							&selected,
+-							tool,
+-							c703_scenario_arguments(tool),
+-						);
+-					}
+-				}
++				assert_c703_operator_scenarios(
++					&selected,
++					&["hia_emit", "hia_evaluate", "hia_adopt", "hia_rollback"],
++				);
+ 			}
+ 			assert_c703_refuses_arm_result_fields(target, None);
+ 			continue;
+@@ -2676,25 +2648,7 @@
+ 		json!({"kind":"canonical", "lowering_profile":{"id":"lowering", "sha256":"e".repeat(64)}});
+ 	for (selection, name, target, format) in HOSTED_SCALAR_CASES {
+ 		if hia_contract::C703_CONTRACT_SELECTED {
+-			for selected in [hosted_scalar_config(selection)] {
+-				for tool in ["hia_emit"] {
+-					if tool == "hia_verify" {
+-						for native in [false, true] {
+-							assert_c703_operator_profile_denied(
+-								&selected,
+-								tool,
+-								c703_supplied_object_arguments(native),
+-							);
+-						}
+-					} else {
+-						assert_c703_operator_profile_denied(
+-							&selected,
+-							tool,
+-							c703_scenario_arguments(tool),
+-						);
+-					}
+-				}
+-			}
++			assert_c703_operator_scenarios(&hosted_scalar_config(selection), &["hia_emit"]);
+ 			assert_c703_refuses_arm_result_fields(selection, None);
+ 			continue;
+ 		}
+@@ -2904,25 +2858,7 @@
+ fn hosted_scalar_proof_results_bind_both_core_and_native_target_selections() {
+ 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+ 		if hia_contract::C703_CONTRACT_SELECTED {
+-			for selected in [hosted_scalar_proof_config(target)] {
+-				for tool in ["hia_verify"] {
+-					if tool == "hia_verify" {
+-						for native in [false, true] {
+-							assert_c703_operator_profile_denied(
+-								&selected,
+-								tool,
+-								c703_supplied_object_arguments(native),
+-							);
+-						}
+-					} else {
+-						assert_c703_operator_profile_denied(
+-							&selected,
+-							tool,
+-							c703_scenario_arguments(tool),
+-						);
+-					}
+-				}
+-			}
++			assert_c703_operator_scenarios(&hosted_scalar_proof_config(target), &["hia_verify"]);
+ 			assert_c703_refuses_arm_result_fields(target, None);
+ 			continue;
+ 		}
+@@ -2980,25 +2916,7 @@
+ fn hosted_scalar_proof_method_and_solver_identity_cannot_upgrade_unknown_results() {
+ 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+ 		if hia_contract::C703_CONTRACT_SELECTED {
+-			for selected in [hosted_scalar_proof_config(target)] {
+-				for tool in ["hia_verify"] {
+-					if tool == "hia_verify" {
+-						for native in [false, true] {
+-							assert_c703_operator_profile_denied(
+-								&selected,
+-								tool,
+-								c703_supplied_object_arguments(native),
+-							);
+-						}
+-					} else {
+-						assert_c703_operator_profile_denied(
+-							&selected,
+-							tool,
+-							c703_scenario_arguments(tool),
+-						);
+-					}
+-				}
+-			}
++			assert_c703_operator_scenarios(&hosted_scalar_proof_config(target), &["hia_verify"]);
+ 			assert_c703_refuses_arm_result_fields(target, None);
+ 			continue;
+ 		}
+@@ -3071,23 +2989,7 @@
+ 				hosted_scalar_proof_config(target),
+ 				hosted_scalar_config(target),
+ 			] {
+-				for tool in ["hia_verify"] {
+-					if tool == "hia_verify" {
+-						for native in [false, true] {
+-							assert_c703_operator_profile_denied(
+-								&selected,
+-								tool,
+-								c703_supplied_object_arguments(native),
+-							);
+-						}
+-					} else {
+-						assert_c703_operator_profile_denied(
+-							&selected,
+-							tool,
+-							c703_scenario_arguments(tool),
+-						);
+-					}
+-				}
++				assert_c703_operator_scenarios(&selected, &["hia_verify"]);
+ 			}
+ 			assert_c703_refuses_arm_result_fields(target, None);
+ 			continue;
+@@ -3168,25 +3070,7 @@
+ 	let (original, core_report) = scoped_verification_report();
+ 	for (selection, _, _, _) in HOSTED_SCALAR_CASES {
+ 		if hia_contract::C703_CONTRACT_SELECTED {
+-			for selected in [hosted_scalar_config(selection)] {
+-				for tool in ["hia_verify"] {
+-					if tool == "hia_verify" {
+-						for native in [false, true] {
+-							assert_c703_operator_profile_denied(
+-								&selected,
+-								tool,
+-								c703_supplied_object_arguments(native),
+-							);
+-						}
+-					} else {
+-						assert_c703_operator_profile_denied(
+-							&selected,
+-							tool,
+-							c703_scenario_arguments(tool),
+-						);
+-					}
+-				}
+-			}
++			assert_c703_operator_scenarios(&hosted_scalar_config(selection), &["hia_verify"]);
+ 			assert_c703_refuses_arm_result_fields(selection, None);
+ 			continue;
+ 		}
+@@ -3449,23 +3333,7 @@
+ 				hosted_scalar_config(target),
+ 				native_arm_owner_config(target, false),
+ 			] {
+-				for tool in ["hia_artifact", "hia_describe"] {
+-					if tool == "hia_verify" {
+-						for native in [false, true] {
+-							assert_c703_operator_profile_denied(
+-								&selected,
+-								tool,
+-								c703_supplied_object_arguments(native),
+-							);
+-						}
+-					} else {
+-						assert_c703_operator_profile_denied(
+-							&selected,
+-							tool,
+-							c703_scenario_arguments(tool),
+-						);
+-					}
+-				}
++				assert_c703_operator_scenarios(&selected, &["hia_artifact", "hia_describe"]);
+ 			}
+ 			assert_c703_refuses_arm_result_fields(
+ 				target,
+@@ -3633,23 +3501,7 @@
+ 				hosted_scalar_config(target),
+ 				hosted_scalar_proof_config(target),
+ 			] {
+-				for tool in ["hia_emit"] {
+-					if tool == "hia_verify" {
+-						for native in [false, true] {
+-							assert_c703_operator_profile_denied(
+-								&selected,
+-								tool,
+-								c703_supplied_object_arguments(native),
+-							);
+-						}
+-					} else {
+-						assert_c703_operator_profile_denied(
+-							&selected,
+-							tool,
+-							c703_scenario_arguments(tool),
+-						);
+-					}
+-				}
++				assert_c703_operator_scenarios(&selected, &["hia_emit"]);
+ 			}
+ 			assert_c703_refuses_arm_result_fields(
+ 				target,
+@@ -3773,25 +3625,7 @@
+ fn native_arm_owner_core_and_supplied_object_results_bind_selection_independently() {
+ 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+ 		if hia_contract::C703_CONTRACT_SELECTED {
+-			for selected in [native_arm_owner_config(target, true)] {
+-				for tool in ["hia_verify"] {
+-					if tool == "hia_verify" {
+-						for native in [false, true] {
+-							assert_c703_operator_profile_denied(
+-								&selected,
+-								tool,
+-								c703_supplied_object_arguments(native),
+-							);
+-						}
+-					} else {
+-						assert_c703_operator_profile_denied(
+-							&selected,
+-							tool,
+-							c703_scenario_arguments(tool),
+-						);
+-					}
+-				}
+-			}
++			assert_c703_operator_scenarios(&native_arm_owner_config(target, true), &["hia_verify"]);
+ 			assert_c703_refuses_arm_result_fields(
+ 				target,
+ 				Some(HostedScalarObjectOwnerProfile::NativeLoweringV1),
+@@ -3902,29 +3736,16 @@
+ 				native_arm_owner_config(target, false),
+ 				native_arm_owner_config(target, true),
+ 			] {
+-				for tool in [
+-					"hia_verify",
+-					"hia_evaluate",
+-					"hia_adopt",
+-					"hia_rollback",
+-					"hia_describe",
+-				] {
+-					if tool == "hia_verify" {
+-						for native in [false, true] {
+-							assert_c703_operator_profile_denied(
+-								&selected,
+-								tool,
+-								c703_supplied_object_arguments(native),
+-							);
+-						}
+-					} else {
+-						assert_c703_operator_profile_denied(
+-							&selected,
+-							tool,
+-							c703_scenario_arguments(tool),
+-						);
+-					}
+-				}
++				assert_c703_operator_scenarios(
++					&selected,
++					&[
++						"hia_verify",
++						"hia_evaluate",
++						"hia_adopt",
++						"hia_rollback",
++						"hia_describe",
++					],
++				);
+ 			}
+ 			assert_c703_refuses_arm_result_fields(
+ 				target,
+@@ -4161,23 +3982,7 @@
+ 				native_arm_owner_config(target, false),
+ 				native_core_arm_owner_config(target, false),
+ 			] {
+-				for tool in ["hia_artifact", "hia_describe"] {
+-					if tool == "hia_verify" {
+-						for native in [false, true] {
+-							assert_c703_operator_profile_denied(
+-								&selected,
+-								tool,
+-								c703_supplied_object_arguments(native),
+-							);
+-						}
+-					} else {
+-						assert_c703_operator_profile_denied(
+-							&selected,
+-							tool,
+-							c703_scenario_arguments(tool),
+-						);
+-					}
+-				}
++				assert_c703_operator_scenarios(&selected, &["hia_artifact", "hia_describe"]);
+ 			}
+ 			assert_c703_refuses_arm_result_fields(
+ 				target,
+@@ -4316,23 +4121,7 @@
+ 				native_core_arm_owner_config(target, true),
+ 				hosted_scalar_config(target),
+ 			] {
+-				for tool in ["hia_emit", "hia_verify"] {
+-					if tool == "hia_verify" {
+-						for native in [false, true] {
+-							assert_c703_operator_profile_denied(
+-								&selected,
+-								tool,
+-								c703_supplied_object_arguments(native),
+-							);
+-						}
+-					} else {
+-						assert_c703_operator_profile_denied(
+-							&selected,
+-							tool,
+-							c703_scenario_arguments(tool),
+-						);
+-					}
+-				}
++				assert_c703_operator_scenarios(&selected, &["hia_emit", "hia_verify"]);
+ 			}
+ 			assert_c703_refuses_arm_result_fields(
+ 				target,
+@@ -4421,23 +4210,10 @@
+ 				native_core_arm_owner_config(target, false),
+ 				native_core_arm_owner_config(target, true),
+ 			] {
+-				for tool in ["hia_verify", "hia_evaluate", "hia_adopt", "hia_rollback"] {
+-					if tool == "hia_verify" {
+-						for native in [false, true] {
+-							assert_c703_operator_profile_denied(
+-								&selected,
+-								tool,
+-								c703_supplied_object_arguments(native),
+-							);
+-						}
+-					} else {
+-						assert_c703_operator_profile_denied(
+-							&selected,
+-							tool,
+-							c703_scenario_arguments(tool),
+-						);
+-					}
+-				}
++				assert_c703_operator_scenarios(
++					&selected,
++					&["hia_verify", "hia_evaluate", "hia_adopt", "hia_rollback"],
++				);
+ 			}
+ 			assert_c703_refuses_arm_result_fields(
+ 				target,
+@@ -4890,23 +4666,7 @@
+ 				native_arm_owner_config(target, false),
+ 				native_core_arm_owner_config(target, false),
+ 			] {
+-				for tool in ["hia_artifact", "hia_describe"] {
+-					if tool == "hia_verify" {
+-						for native in [false, true] {
+-							assert_c703_operator_profile_denied(
+-								&selected,
+-								tool,
+-								c703_supplied_object_arguments(native),
+-							);
+-						}
+-					} else {
+-						assert_c703_operator_profile_denied(
+-							&selected,
+-							tool,
+-							c703_scenario_arguments(tool),
+-						);
+-					}
+-				}
++				assert_c703_operator_scenarios(&selected, &["hia_artifact", "hia_describe"]);
+ 			}
+ 			assert_c703_refuses_arm_result_fields(
+ 				target,
+@@ -4999,23 +4759,7 @@
+ 				hosted_scalar_config(target),
+ 				hosted_scalar_proof_config(target),
+ 			] {
+-				for tool in ["hia_emit", "hia_verify"] {
+-					if tool == "hia_verify" {
+-						for native in [false, true] {
+-							assert_c703_operator_profile_denied(
+-								&selected,
+-								tool,
+-								c703_supplied_object_arguments(native),
+-							);
+-						}
+-					} else {
+-						assert_c703_operator_profile_denied(
+-							&selected,
+-							tool,
+-							c703_scenario_arguments(tool),
+-						);
+-					}
+-				}
++				assert_c703_operator_scenarios(&selected, &["hia_emit", "hia_verify"]);
+ 			}
+ 			assert_c703_refuses_arm_result_fields(
+ 				target,
+@@ -5098,23 +4842,10 @@
+ 				native_json_packet_arm_owner_config(target, false),
+ 				native_json_packet_arm_owner_config(target, true),
+ 			] {
+-				for tool in ["hia_verify", "hia_evaluate", "hia_adopt", "hia_rollback"] {
+-					if tool == "hia_verify" {
+-						for native in [false, true] {
+-							assert_c703_operator_profile_denied(
+-								&selected,
+-								tool,
+-								c703_supplied_object_arguments(native),
+-							);
+-						}
+-					} else {
+-						assert_c703_operator_profile_denied(
+-							&selected,
+-							tool,
+-							c703_scenario_arguments(tool),
+-						);
+-					}
+-				}
++				assert_c703_operator_scenarios(
++					&selected,
++					&["hia_verify", "hia_evaluate", "hia_adopt", "hia_rollback"],
++				);
+ 			}
+ 			assert_c703_refuses_arm_result_fields(
+ 				target,

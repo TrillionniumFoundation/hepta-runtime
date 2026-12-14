@@ -1494,7 +1494,9 @@ fn hia_registered_native_arm_owner_routes_keep_selection_out_of_caller_arguments
 			);
 		}
 		let outputs = &tool["outputSchema"]["properties"]["result"]["properties"];
-		if matches!(tool["name"].as_str(), Some("hia_emit" | "hia_verify")) {
+		if !super::hia_contract::C703_CONTRACT_SELECTED
+			&& matches!(tool["name"].as_str(), Some("hia_emit" | "hia_verify"))
+		{
 			assert_eq!(
 				outputs["hosted_scalar_object_owner_profile"]["enum"],
 				serde_json::json!([
@@ -1513,6 +1515,25 @@ fn hia_registered_native_arm_owner_routes_keep_selection_out_of_caller_arguments
 			);
 		}
 	}
+	if super::hia_contract::C703_CONTRACT_SELECTED {
+		for tool in &registered {
+			if matches!(tool["name"].as_str(), Some("hia_emit" | "hia_verify")) {
+				let outputs = &tool["outputSchema"]["properties"]["result"]["properties"];
+				for field in [
+					"hosted_scalar_object_profile",
+					"hosted_scalar_object_owner_profile",
+					"target_triple",
+					"object_format",
+				] {
+					assert!(
+						outputs.get(field).is_none(),
+						"{} advertised {field}",
+						tool["name"]
+					);
+				}
+			}
+		}
+	}
 	let emit = registered
 		.iter()
 		.find(|tool| tool["name"] == "hia_emit")
@@ -1523,5 +1544,9 @@ fn hia_registered_native_arm_owner_routes_keep_selection_out_of_caller_arguments
 		.unwrap();
 	assert!(backends.iter().any(|backend| backend == "hia-direct"));
 	assert!(backends.iter().any(|backend| backend == "hia-selfhost"));
-	assert!(backends.iter().any(|backend| backend == "hia-native-arm64"));
+	if super::hia_contract::C703_CONTRACT_SELECTED {
+		assert!(!backends.iter().any(|backend| backend == "hia-native-arm64"));
+	} else {
+		assert!(backends.iter().any(|backend| backend == "hia-native-arm64"));
+	}
 }
