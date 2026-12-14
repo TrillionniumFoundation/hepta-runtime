@@ -1,0 +1,23 @@
+{
+  "schema": "four-arm-v3-fence-root-actual-review-v1",
+  "fence_job": "1a275e157ab-10ced-1aab5",
+  "status": "ACTUAL_FENCE_RECEIPTS_VERIFIED",
+  "source_publication": "5b1fdc6c1db83467b5f2dd77efe924f6c76c28aa",
+  "verified_files": 9,
+  "result_sha256": "9b72980db6a2b4b7d92d9ac565a950f5daae6ee99acc2957e18f5d714eb91912",
+  "receipt_sha256": "103b6fb7030ceafb255432d5105e849e8ada47442840d77d418b5bc505c1ed05",
+  "authoritative_operator_state": "succeeded",
+  "exit_code": 0,
+  "exclusive_mkdir": true,
+  "scientific_calls": 0,
+  "signals": 0,
+  "deletions": 0,
+  "original_operator_state": "UNKNOWN",
+  "conditional_conclusion": "Bound original launcher must create this persistent directory before its only science Popen. Exclusive fence mkdir success proves it has not crossed that gate, provided the original parent stayed fixed and no unrelated actor removed or replaced the claim. Late original execution now cannot cross the gate while the fence remains.",
+  "not_proved": [
+    "global process quiescence",
+    "absence of arbitrary external filesystem interference",
+    "original operator terminal success or failure"
+  ],
+  "replacement_scientific_execution_authorized": false
+}

@@ -1,0 +1,262 @@
+def equal_digest(a:readbuf,ao:u64,b:readbuf,bo:u64)->bool:
+    return load(a,ao)==load(b,bo) and load(a,ao+8)==load(b,bo+8) and load(a,ao+16)==load(b,bo+16) and load(a,ao+24)==load(b,bo+24)
+
+def zero_range(a:readbuf,start:u64,stop:u64)->bool:
+    i=start
+    while i<stop:
+        if load(a,i)!=0:
+            return False
+        i=i+8
+    return True
+
+def observed(a:readbuf,b:readbuf,at:u64)->bool:
+    return equal_digest(a,EVENT_OBSERVED,b,at) and equal_digest(a,EVENT_OBSERVED+32,b,at+32) and equal_digest(a,EVENT_OBSERVED+64,b,at+64)
+
+def validate_state(s:readbuf)->bool:
+    if load(s,0)!=STATE_MAGIC or load(s,8)!=VERSION:
+        return False
+    phase=load(s,16)
+    if phase<P_INSPECTED or phase>P_CANCELLED:
+        return False
+    if load(s,24)==0 or load(s,48)!=SCOPE:
+        return False
+    mask=load(s,32)
+    if mask!=0 and mask!=1 and mask!=3 and mask!=7:
+        return False
+    failed_gate=load(s,56)
+    if failed_gate!=0 and failed_gate!=1 and failed_gate!=2 and failed_gate!=4 and failed_gate!=17 and failed_gate!=18 and failed_gate!=20:
+        return False
+    failure=load(s,40)
+    if failure!=0 and failure!=OUT_FAIL and failure!=OUT_ERROR:
+        return False
+    if failed_gate!=0:
+        if phase<P_ROLLBACK_REQUIRED or phase==P_CANCELLED or failure==0:
+            return False
+        if ((mask==0 and (failed_gate&7)==1) or (mask==1 and (failed_gate&7)==2) or (mask==3 and (failed_gate&7)==4))==False:
+            return False
+    if phase<=P_STAGED or phase==P_CANCELLED:
+        if mask!=0:
+            return False
+    if phase==P_VERIFYING and mask==7:
+        return False
+    if phase==P_VERIFIED or phase==P_ACCEPTED_LOCAL:
+        if mask!=ALL_GATES:
+            return False
+    if phase==P_ROLLBACK_REQUIRED or phase==P_QUARANTINED:
+        if failure!=OUT_FAIL and failure!=OUT_ERROR:
+            return False
+    elif phase<=P_ACCEPTED_LOCAL or phase==P_CANCELLED:
+        if failure!=0:
+            return False
+    i=0
+    while i<BINDING_COUNT:
+        at=64+32*i
+        if i<9 or i>14:
+            if zero_range(s,at,at+32):
+                return False
+        i=i+1
+    plan_empty=zero_range(s,352,384)
+    i=9
+    while i<15:
+        at=64+32*i
+        if zero_range(s,at,at+32)!=plan_empty:
+            return False
+        i=i+1
+    if phase==P_INSPECTED:
+        if plan_empty==False:
+            return False
+    elif phase!=P_CANCELLED:
+        if plan_empty:
+            return False
+    if zero_range(s,LAST_RECEIPT,LAST_RECEIPT+32):
+        return False
+    i=0
+    while i<3:
+        at=ARTIFACT_RECEIPT+32*i
+        if (mask&(1<<i))!=0:
+            if zero_range(s,at,at+32):
+                return False
+        else:
+            if zero_range(s,at,at+32)==False:
+                return False
+        i=i+1
+    if phase>=P_STAGED and phase<=P_ACCEPTED_LOCAL:
+        if zero_range(s,EDIT_RECEIPT,EDIT_RECEIPT+32):
+            return False
+    if phase<=P_EDIT_PENDING or phase==P_CANCELLED:
+        if zero_range(s,EDIT_RECEIPT,EDIT_RECEIPT+32)==False:
+            return False
+    if phase==P_ROLLED_BACK:
+        if zero_range(s,ROLLBACK_RECEIPT,ROLLBACK_RECEIPT+32):
+            return False
+    elif phase!=P_QUARANTINED:
+        if zero_range(s,ROLLBACK_RECEIPT,ROLLBACK_RECEIPT+32)==False:
+            return False
+    return True
+
+def entry(state:readbuf,event:readbuf,output:mutbuf)->u32:
+    if length(state)!=STATE_BYTES or length(event)!=EVENT_BYTES or length(output)!=STATE_BYTES:
+        return INVALID_EXTENT
+    if load(event,0)!=EVENT_MAGIC or load(event,8)!=VERSION or load(event,56)!=SCOPE:
+        return INVALID_EVENT
+    op=load(event,16)
+    phase=load(state,16)
+    sequence=load(state,24)
+    outcome=load(event,40)
+    gate=load(event,48)
+    if op<OP_INSPECT or op>OP_CANCEL or outcome>OUT_ERROR:
+        return INVALID_EVENT
+    if op==OP_INSPECT:
+        if zero_range(state,0,STATE_BYTES)==False:
+            return INVALID_STATE
+        if zero_range(event,EVENT_PREVIOUS,EVENT_PREVIOUS+32)==False:
+            return INVALID_RECEIPT
+    else:
+        if validate_state(state)==False:
+            return INVALID_STATE
+        if equal_digest(event,EVENT_PREVIOUS,state,LAST_RECEIPT)==False:
+            return INVALID_RECEIPT
+    if load(event,24)!=phase or load(event,32)!=sequence or sequence==MAX_SEQUENCE:
+        return INVALID_SEQUENCE
+    if zero_range(event,EVENT_RECEIPT,EVENT_RECEIPT+32) or equal_digest(event,EVENT_RECEIPT,event,EVENT_PREVIOUS):
+        return INVALID_RECEIPT
+    if op!=OP_VERIFY_GATE and op!=OP_ABORT and gate!=0:
+        return INVALID_EVENT
+    i=0
+    while i<BINDING_COUNT:
+        at=64+32*i
+        if op==OP_INSPECT:
+            if i>=9 and i<=14:
+                if zero_range(event,at,at+32)==False:
+                    return INVALID_BINDING
+            else:
+                if zero_range(event,at,at+32):
+                    return INVALID_BINDING
+        elif op==OP_PLAN and i>=9 and i<=14:
+            if zero_range(event,at,at+32):
+                return INVALID_BINDING
+        else:
+            if equal_digest(event,at,state,at)==False:
+                return INVALID_BINDING
+        i=i+1
+    next_phase=phase
+    mask=load(state,32)
+    failure=load(state,40)
+    failed_gate=load(state,56)
+    receipt_at=0
+    need_observed=0
+    if op==OP_INSPECT:
+        if outcome!=OUT_NONE:
+            return INVALID_TRANSITION
+        next_phase=P_INSPECTED
+        need_observed=1
+    elif op==OP_PLAN:
+        if phase!=P_INSPECTED or outcome!=OUT_NONE:
+            return INVALID_TRANSITION
+        next_phase=P_PLANNED
+    elif op==OP_BEGIN_EDIT:
+        if phase!=P_PLANNED or outcome!=OUT_NONE:
+            return INVALID_TRANSITION
+        next_phase=P_EDIT_PENDING
+    elif op==OP_EDIT_RESULT:
+        if phase!=P_EDIT_PENDING or outcome==OUT_NONE:
+            return INVALID_TRANSITION
+        if outcome==OUT_PASS:
+            next_phase=P_STAGED
+            receipt_at=EDIT_RECEIPT
+            need_observed=2
+        else:
+            next_phase=P_ROLLBACK_REQUIRED
+            failure=outcome
+    elif op==OP_BEGIN_VERIFY:
+        if phase!=P_STAGED or outcome!=OUT_NONE:
+            return INVALID_TRANSITION
+        next_phase=P_VERIFYING
+    elif op==OP_VERIFY_GATE:
+        if phase!=P_VERIFYING or outcome==OUT_NONE:
+            return INVALID_TRANSITION
+        if (mask==0 and gate==G_ARTIFACT_READBACK) or (mask==1 and gate==G_COMPLETE_FORWARD) or (mask==3 and gate==G_FROZEN_OBJECTIVE):
+            if outcome==OUT_PASS:
+                mask=mask|gate
+                need_observed=2
+                if gate==G_ARTIFACT_READBACK:
+                    receipt_at=ARTIFACT_RECEIPT
+                elif gate==G_COMPLETE_FORWARD:
+                    receipt_at=FORWARD_RECEIPT
+                else:
+                    receipt_at=OBJECTIVE_RECEIPT
+                if mask==ALL_GATES:
+                    next_phase=P_VERIFIED
+            else:
+                next_phase=P_ROLLBACK_REQUIRED
+                failure=outcome
+                failed_gate=gate
+                if outcome==OUT_ERROR:
+                    failed_gate=gate|16
+        else:
+            return INVALID_TRANSITION
+    elif op==OP_ACCEPT_LOCAL:
+        if phase!=P_VERIFIED or mask!=ALL_GATES or outcome!=OUT_PASS:
+            return INVALID_TRANSITION
+        next_phase=P_ACCEPTED_LOCAL
+        need_observed=2
+    elif op==OP_BEGIN_ROLLBACK:
+        if phase<P_EDIT_PENDING or phase>P_ROLLBACK_REQUIRED or outcome!=OUT_NONE:
+            return INVALID_TRANSITION
+        next_phase=P_ROLLING_BACK
+    elif op==OP_ROLLBACK_RESULT:
+        if phase!=P_ROLLING_BACK or outcome==OUT_NONE:
+            return INVALID_TRANSITION
+        receipt_at=ROLLBACK_RECEIPT
+        if outcome==OUT_PASS:
+            next_phase=P_ROLLED_BACK
+            need_observed=1
+        else:
+            next_phase=P_QUARANTINED
+            failure=outcome
+    elif op==OP_ABORT:
+        if phase<P_EDIT_PENDING or phase>P_ACCEPTED_LOCAL or (outcome!=OUT_FAIL and outcome!=OUT_ERROR):
+            return INVALID_TRANSITION
+        if gate!=0:
+            if ((mask==0 and gate==1) or (mask==1 and gate==2) or (mask==3 and gate==4))==False:
+                return INVALID_TRANSITION
+            failed_gate=gate
+            if outcome==OUT_ERROR:
+                failed_gate=gate|16
+        next_phase=P_ROLLBACK_REQUIRED
+        failure=outcome
+    elif op==OP_QUARANTINE:
+        if phase<P_EDIT_PENDING or phase>P_ROLLING_BACK or (outcome!=OUT_FAIL and outcome!=OUT_ERROR):
+            return INVALID_TRANSITION
+        next_phase=P_QUARANTINED
+        failure=outcome
+    elif op==OP_CANCEL:
+        if (phase!=P_INSPECTED and phase!=P_PLANNED) or outcome!=OUT_NONE:
+            return INVALID_TRANSITION
+        next_phase=P_CANCELLED
+    else:
+        return INVALID_TRANSITION
+    if need_observed==1:
+        if observed(event,event,256)==False:
+            return INVALID_OBSERVATION
+    elif need_observed==2:
+        if observed(event,event,352)==False:
+            return INVALID_OBSERVATION
+    else:
+        if zero_range(event,EVENT_OBSERVED,EVENT_BYTES)==False:
+            return INVALID_OBSERVATION
+    copy_range(output,state,0,0,STATE_BYTES)
+    if op==OP_INSPECT or op==OP_PLAN:
+        copy_range(output,event,64,64,544)
+    put(output,0,STATE_MAGIC)
+    put(output,8,VERSION)
+    put(output,16,next_phase)
+    put(output,24,sequence+1)
+    put(output,32,mask)
+    put(output,40,failure)
+    put(output,48,SCOPE)
+    put(output,56,failed_gate)
+    copy_range(output,event,LAST_RECEIPT,EVENT_RECEIPT,32)
+    if receipt_at!=0:
+        copy_range(output,event,receipt_at,EVENT_RECEIPT,32)
+    return STATE_BYTES

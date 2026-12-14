@@ -1,0 +1,113 @@
+{
+  "schema": "wsp31-label-rog-single-attempt-request-v1",
+  "status": "PROPOSED_NO_SCIENCE_DISPATCHED_REQUIRES_ROOT_REVIEW_AND_GO",
+  "request_id": "wsp31-label-repair-rog-20261214-5177-v1",
+  "route_change": "Original Kaggle request permanently not advanced for this research; unchanged science once on ROG after explicit root approval.",
+  "scientific_source_commit": "dde2f21f7cc772794269d1d7e84b9b772e0568b3",
+  "scientific_protocol_sha256": "a6226b3b8fa3036094586efbe627f1c886d27b6dc2ae1c3cd2391aba0cf9716d",
+  "original_kaggle_request": "wsp31-label-repair-kaggle-20261214-5177-v1",
+  "original_kaggle_intent_sha256": "d875dca5da2e2cf0b8957a1a714d5c2f7db1e94b800a080808960d86e36ef184",
+  "retirement_sha256": "7656be82a8e2a9b5faf87e01ba48732b40455b6188348edd6d26d5a9740b9746",
+  "launcher": {
+    "path": "/home/qian-qi/qvi_readout_20261214_5177_v1/wsp31_repair_20261214_v1/label_retention_rog_transport_v1/run_local_once.py",
+    "bytes": 28068,
+    "sha256": "94241efa0668515527aa844f45d0c9c260701d9de758a542442ee15f381c1e30",
+    "blob_sha": "39dbc03357adb61a32a58487989478a53570bb3c"
+  },
+  "pins": {
+    "path": "/home/qian-qi/qvi_readout_20261214_5177_v1/wsp31_repair_20261214_v1/label_retention_rog_transport_v1/ROG_TRANSPORT_PINS.json",
+    "bytes": 23417,
+    "sha256": "f67d86a4ab6083128b2105665f405205c8b9ef99698ca98938093672e9930bd7",
+    "blob_sha": "9c8d003e6f07c404f55258c6ed53e21af7eef880"
+  },
+  "h_process_start": {
+    "host": "rog",
+    "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "args": [
+      "-I",
+      "-B",
+      "/home/qian-qi/qvi_readout_20261214_5177_v1/wsp31_repair_20261214_v1/label_retention_rog_transport_v1/run_local_once.py",
+      "--launcher-sha256",
+      "94241efa0668515527aa844f45d0c9c260701d9de758a542442ee15f381c1e30"
+    ],
+    "cwd": "/home/qian-qi/qvi_readout_20261214_5177_v1/wsp31_repair_20261214_v1/label_retention_rog_transport_v1",
+    "idempotency_key": "wsp31-label-rog-science-20261214-5177-v1",
+    "timeout_seconds": 2400,
+    "cpu_quota_percent": 100,
+    "memory_max_bytes": 4294967296
+  },
+  "frozen_limits": {
+    "setup_seconds": 400,
+    "science_child_hard_seconds": 1880,
+    "scientific_inner_seconds": 1800,
+    "work_deadline_seconds": 2280,
+    "finalization_reserve_seconds": 120,
+    "cpu_affinity_count": 1,
+    "address_space_bytes": 4294967296,
+    "full_baselines": 0,
+    "maximum_highs_run_calls": 4,
+    "maximum_lp": 2,
+    "maximum_conditional_qp": 2,
+    "maximum_candidates": 2,
+    "maximum_oracle_batches": 236,
+    "maximum_examples": 14988,
+    "test": 0,
+    "backpropagation": 0
+  },
+  "retained_inputs": [
+    {
+      "name": "trained_raw__baseline.npz",
+      "bytes": 1181417,
+      "sha256": "3fd868a5c6cb366759f2f0dc1e64279f508585ad0a5f59b26c36958fc4f11a7b"
+    },
+    {
+      "name": "trained_raw__selection.json",
+      "bytes": 111561,
+      "sha256": "c9b3c7335740bd0ebb04225ceaa2a95ef25c342daf875c2aa5746f951bb7dbc9"
+    },
+    {
+      "name": "trained_anchored_folded__baseline.npz",
+      "bytes": 1177444,
+      "sha256": "99242d1911394e0116d07b5f091c4787b6eaf382fe2ee17b057a67b66ca3ce4c"
+    },
+    {
+      "name": "trained_anchored_folded__selection.json",
+      "bytes": 134493,
+      "sha256": "986a00a3e230e8786ee87ba7d6036a6b3e364468527d8e22960e6820a4bff59c"
+    }
+  ],
+  "retained_input_total_bytes": 2604915,
+  "existing_manifest_sha256": "0c71649411dfc5dd559c49909e9bf6f1bc64860f05826796fe982b20674105f3",
+  "new_input_file_manifest_created": false,
+  "private_input_uploads": 0,
+  "full_private_zip_transferred": false,
+  "live_parameter_writes": 0,
+  "primary_and_secondary_gates_unchanged": true,
+  "create_only_attempt_directory": "/home/qian-qi/qvi_readout_20261214_5177_v1/wsp31_repair_20261214_v1/label_retention_rog_transport_v1/attempt_v1",
+  "outputs": [
+    "/home/qian-qi/qvi_readout_20261214_5177_v1/wsp31_repair_20261214_v1/label_retention_rog_transport_v1/wsp31_label_rog_public_evidence.zip",
+    "/home/qian-qi/qvi_readout_20261214_5177_v1/wsp31_repair_20261214_v1/label_retention_rog_transport_v1/wsp31_label_rog_private_evidence.zip",
+    "/home/qian-qi/qvi_readout_20261214_5177_v1/wsp31_repair_20261214_v1/label_retention_rog_transport_v1/wsp31_label_rog_attempt_receipt.json"
+  ],
+  "collection": "Read existing ROG files; verify ZIP member manifests and attempt receipt. No Kaggle attestation is fabricated for this local route.",
+  "original_request_resume": false,
+  "automatic_second_scientific_attempt": false,
+  "launch_unknown_policy": "Read the same H job and existing attempt directory; never start another job or change idempotency key.",
+  "preparation_state": {
+    "source_syntax": "PASS",
+    "launcher_import_or_main_executed": false,
+    "science_qualification_repeated": false,
+    "model_calls": 0,
+    "solver_calls": 0,
+    "new_installs": 0,
+    "fresh_existing_runtime_metadata_probe": {
+      "job_id": "1a275d53a0e-10ced-1aa24",
+      "launch_state": "launch_unknown",
+      "same_job_status": "remote durable job directory unavailable",
+      "receipt_not_recovered": true,
+      "source_is_metadata_only": true,
+      "probe_repeated": false
+    },
+    "existing_runtime_sha_checks_mandatory_before_science": true
+  }
+}

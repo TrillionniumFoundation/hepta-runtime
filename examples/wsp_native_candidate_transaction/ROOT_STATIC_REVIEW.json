@@ -1,0 +1,45 @@
+{
+  "schema": "wsp-native-offline-transaction-root-static-review-v1",
+  "source_protocol_sha256": "c55cf6aba63e68658d8ce1d742e1e76dd25e329fe40433e8bf5ac2039e4f85ce",
+  "status": "STATIC_SOURCE_REVIEWED_BUILD_NOT_YET_DISPATCHED",
+  "read_files": [
+    "SOURCE_PROTOCOL.json",
+    "MATH_AND_ABI.md",
+    "transaction.pseudo",
+    "contract.py",
+    "api.py",
+    "controller.py",
+    "fit53_adapter.py",
+    "artifact_store.py",
+    "patch_backend.py",
+    "build.py",
+    "integrity.py"
+  ],
+  "native_scope": "phase, ordering and opaque fixed identity equality",
+  "review_findings": [
+    "All source-layer rejection branches precede the first state copy/write; actual compiled ABI checks remain to be qualified.",
+    "Only ordered artifact/complete-forward/frozen-objective PASS gates reach ACCEPTED_LOCAL from a valid trusted state chain.",
+    "Missing evidence or an invalid owner verdict takes ERROR to rollback, or quarantines the authority if kernel outcome is unknown.",
+    "Rollback requires exact native 196-word inverse, whole canonical reconstruction, and independent full-original artifact byte copy/readback. Recompressing JSON.gz is not claimed to restore gzip bytes.",
+    "Candidate handle is isolated retained immutable bytes. No production adoption pointer is present."
+  ],
+  "trust_assumptions": [
+    "The caller/evidence owner is trusted and source-bound; digest equality does not authenticate a caller or prove evidence truth.",
+    "Preselection goal/law/support provenance must be verified against original experiment registrations by the evidence owner.",
+    "State is in-process, not a durable single-writer CAS or replay prevention service.",
+    "The host still implements JSON/gzip, hashing, file I/O, evidence evaluation and compilation. This is not the full runtime rewritten in HIA.",
+    "A fixed finite-law additive-value certificate does not prove general stochastic NDU, future-market profit or an optimal unrestricted edit."
+  ],
+  "proposed_build_limits": {
+    "RLIMIT_AS_bytes": 1073741824,
+    "RLIMIT_CPU_seconds": 120,
+    "cpu_count": 1,
+    "outer_wall_seconds": 180,
+    "separate_object_build_API_calls": 0,
+    "shared_build_API_upper_bound": 1,
+    "shared_build_internal_object_link": true
+  },
+  "actual_builds": 0,
+  "actual_native_calls": 0,
+  "actual_model_calls": 0
+}

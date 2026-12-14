@@ -1,0 +1,150 @@
+{
+  "schema": "wsp-native-transaction-layer-inventory-v1",
+  "source_reviewed_research_commit": "8df42761de8904b6261dde4774263268606f9bd1",
+  "runtime_sources": [
+    {
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "commit": "afa46b43a4c305079911666f87dbf8f8729a525f",
+      "path": "src/mcp/weight_artifact.rs",
+      "git_blob": "8b62e3c11d7b142ea8c91e9f403a260f67e7cdcb",
+      "bytes": 19791,
+      "sha256": "6d4fa93be61874d0fbeb656711d8169f22236ba7851dcef54729b2fda9bedc08"
+    },
+    {
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "commit": "afa46b43a4c305079911666f87dbf8f8729a525f",
+      "path": "src/mcp/weight_tensor.rs",
+      "git_blob": "a4a131847be73982206123f88eda689aa1606f62",
+      "bytes": 5497,
+      "sha256": "318efe7eae126cc567457eaf42b9269bef5fcadbdebb52c988bd8bd437c6bad9"
+    },
+    {
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "commit": "afa46b43a4c305079911666f87dbf8f8729a525f",
+      "path": "src/mcp/weight_forward.rs",
+      "git_blob": "80478913c6c154aa73e8a2708ab149ced3c5294c",
+      "bytes": 9753,
+      "sha256": "dadb00544ecbb080bc1d480b2aa9165900d25c135627dad8b04b02a39037a161"
+    }
+  ],
+  "runtime_findings": [
+    {
+      "component": "weight_artifact + weight_tensor",
+      "implementation": "Rust",
+      "format": "safetensors F32/F16/BF16 only; excludes fit53 F64 JSON/gzip",
+      "limits": "1..1024 changed words in one tensor",
+      "role": "full artifact hash/readback, exact expected words, immutable staged artifact and reverse manifest; whole-file restore",
+      "production_eligible": false
+    },
+    {
+      "component": "weight_forward",
+      "implementation": "Rust sequential F32",
+      "role": "bounded single rank-two tensor linear forward; not the entire Hepta model and not HIA"
+    }
+  ],
+  "research_components": [
+    {
+      "path": "examples/wsp18_native_word_patch",
+      "implementation": "HIA integer/binary64 exact-word patch",
+      "qualified_image_sha256": "a84a6279b54d13f8f1248710d105f5a113e282278f6f90e8904b86b0bb295225",
+      "role": "validate all records, native head write and exact inverse; whole container outside core"
+    },
+    {
+      "path": "examples/wsp20_native_f32_word_patch",
+      "implementation": "HIA",
+      "role": "separate F32 exact-word backend; not used for fit53"
+    },
+    {
+      "path": "examples/wsp22_offline_weight_transaction",
+      "implementation": "Python orchestration + HIA word patch",
+      "role": "existing real-candidate full-forward/value admission and automatic inverse; whole model/value checks host",
+      "new_controller_difference": "phase/sequence/digest consistency moves into new HIA core; adds exact retained whole-artifact host restoration"
+    },
+    {
+      "path": "examples/wsp21_native_bellman_row",
+      "implementation": "HIA bounded row certificate",
+      "role": "row-domain outward conservative Bellman check; finite graph construction/coverage remain host"
+    },
+    {
+      "path": "examples/wsp18_native_ldlt",
+      "implementation": "HIA software binary64",
+      "role": "fixed seven-dimensional LDLT linear solve; host forms Gram/ridge objective and reconstructs weights",
+      "readme_sha256": "01474f997e8ce5273c12a236cea2bcbba92c9bcf0385c44a194c79de23edcb81",
+      "scope": "solve of fixed positive quadratic; not a global utility planner"
+    },
+    {
+      "path": "examples/wsp24_native_ldlt9",
+      "implementation": "HIA software binary64",
+      "role": "fixed 9x9/10-RHS numerical kernel; normal-matrix creation, ridge objective and model quality remain host"
+    },
+    {
+      "path": "examples/wsp28_native_affine_margin",
+      "implementation": "HIA bounded affine row",
+      "role": "integer outward row margins; exact source feature/profile binding and global value checks remain host"
+    },
+    {
+      "path": "examples/wsp_ndu_q32_native",
+      "implementation": "HIA numeric path recursion",
+      "published_qualification_commit": "2f6ee79f128dcb28658e8abd57c1d0bf782a6388",
+      "image_sha256": "4b1e077d0b13da249beca8ca34aef00d180a2ca3c32b8e5a7b0274ed9d8c5920",
+      "role": "signed Q32 ties-even clipped 1..512-event numeric recursion only; objective/event/policy interpretation remains host"
+    }
+  ],
+  "new_controller": {
+    "path": "examples/wsp_native_candidate_transaction",
+    "status": "source only; not built or qualified in this preparation",
+    "native_role": "phase/order/sequence/exact 256-bit binding equality; no digest computation",
+    "host_role": "SHA256/JSON/gzip/full artifact IO, trusted evidence owner, complete forward and goal verifier",
+    "global_optimal_planner": false,
+    "production_adoption": false
+  },
+  "review_counts": {
+    "new_model": 0,
+    "new_solver": 0,
+    "new_native": 0,
+    "new_training": 0,
+    "new_toy": 0
+  },
+  "referenced_research_text_identities": [
+    {
+      "path": "examples/wsp22_offline_weight_transaction/README.zh-CN.md",
+      "bytes": 5252,
+      "sha256": "3c121523c8ba9b653f92963cd0dc66316bbd12fe6f94aa444d42d722e2e8349e"
+    },
+    {
+      "path": "examples/wsp22_offline_weight_transaction/run_transaction.py",
+      "bytes": 12211,
+      "sha256": "78d3b597f202f5ee020220db8ddaacfb0807800c5ebb2057f68bca0bd7f9334f"
+    },
+    {
+      "path": "examples/wsp22_offline_weight_transaction/PROTOCOL_FROZEN.json",
+      "bytes": 2131,
+      "sha256": "cc213e5bc43a32fb7d3bf2976d65ce5edf016aebb77427552d8520317db4e3fd"
+    },
+    {
+      "path": "examples/wsp18_native_word_patch/README.md",
+      "bytes": 8089,
+      "sha256": "fb49365f0a5a35e728e27894def0720bd9b17f846ba8fe42dea4241a6e001d8e"
+    },
+    {
+      "path": "examples/wsp18_native_word_patch/word_patch.pseudo",
+      "bytes": 967,
+      "sha256": "811687f7b760e2a487bb81b5fed14e81058b85c2a677c7fcbf2c194973725506"
+    },
+    {
+      "path": "examples/wsp20_native_f32_word_patch/README.zh-CN.md",
+      "bytes": 11439,
+      "sha256": "1baa10a8e3f84e8b317b3dde51caa7f3f76cccb861d0bb3f4b020d79c6d74e02"
+    },
+    {
+      "path": "examples/wsp21_native_bellman_row/README.zh-CN.md",
+      "bytes": 13300,
+      "sha256": "d97909c3e543a95cca9ba312551fbac1bb1b2272f4af15ebfc09bfd9a07b5167"
+    },
+    {
+      "path": "examples/wsp24_native_ldlt9/README.zh-CN.md",
+      "bytes": 13604,
+      "sha256": "bb8aae40f450095cf6dafbc0954249cf43183fc39cd51fc4d7fd62735b92f77c"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "from pathlib import Path\nimport hashlib,os\nsource=Path(\"/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/four_arm_v3_science_gate_fence_20261214.py\")\npython=Path(\"/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12\")\nfor path,wanted in ((source,\"864300f1ce5ba205b8e81adc7288d67495a43991b7f96618edfdf7cf6cacd80d\"),(python,\"869ff4b1d2d51e48d4b8cbba2decabccf5a4dc1c57c3890079dd486070eb6dff\")):\n if path.is_symlink() or not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest()!=wanted:raise ValueError(\"frozen fence source or Python identity\")\nos.execv(str(python),[str(python),\"-I\",\"-S\",\"-B\",str(source)])\n"
+    ],
+    "created_unix_ms": 1797274032043,
+    "cwd": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery",
+    "env_keys": [],
+    "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "rog",
+    "id": "1a275e157ab-10ced-1aab5",
+    "idempotency_key": "wsp-q26-b35-v3-science-gate-fence-20261214-5177-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a275e157ab-10ced-1aab5",
+    "request_digest": "6f8f9bbcffeefa917e9f650d3613e0804b985722070830750aabb3bdc946a2d5",
+    "request_fingerprint": 8038815095929633425,
+    "ssh_target": "rog-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a275e157ab-10ced-1aab5"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a275e157ab-10ced-1aab5"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

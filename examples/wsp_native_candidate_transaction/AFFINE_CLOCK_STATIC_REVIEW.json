@@ -1,0 +1,40 @@
+{
+  "schema": "wsp-affine-clock-independent-static-review-v1",
+  "review_kind": "source and symbolic derivation only; no re-execution",
+  "source_commit": "8df42761de8904b6261dde4774263268606f9bd1",
+  "sources": [
+    {
+      "path": "examples/wsp_affine_clock_program/RESEARCH.zh-CN.md",
+      "git_blob": "3f8a79a77b7038ee721ce90923096ca94112930b",
+      "sha256": "218f327b637f759dcbb64297fa7f15dd9fe975cf17c5392292612813f123593a"
+    },
+    {
+      "path": "examples/wsp_affine_clock_program/affine_clock_program.py",
+      "git_blob": "bbd4c54c467e58b1f111844c208a807eb16d45f3",
+      "sha256": "906c8d8ff57245c300309b766b7073928cf09523d0bfae0964bca58c1224cb9a"
+    }
+  ],
+  "finding": "No mathematical blocker within the stated affine/reparameterization scope.",
+  "checks": [
+    "Input affine transform requires invertible A; implementation handles diagonal scaling.",
+    "Historical action transform must pair W_u/s and b-W_u*k/s with sV and sc+k.",
+    "Induction is for a fixed exogenous sequence; it does not prove unchanged physical environment dynamics.",
+    "Clipping identity requires positively scaled bounds; component clipping generally changes direction.",
+    "Clock rescaling requires diffusion divided by sqrt(a), rates divided by a, and interval lengths multiplied by a.",
+    "BSDE clock rescaling requires Z divided by sqrt(a) and f(s/a,u,sqrt(a)*z)/a; it is not an arbitrary utility improvement proof."
+  ],
+  "scope_note": "Matrix exponential equality assumes time-homogeneous Q; for time-varying generators use Q'(s)=Q(s/a)/a. Parent incorporated this note in 2f6ee79f128dcb28658e8abd57c1d0bf782a6388 without rerunning prior examples.",
+  "counts": {
+    "new_toy_execution": 0,
+    "model_calls": 0,
+    "solver_calls": 0,
+    "checkpoint_reads": 0,
+    "native_calls": 0
+  },
+  "excluded_claims": [
+    "full general NDU existence or uniqueness",
+    "global optimal weight editing",
+    "physical closed-loop equivalence",
+    "production checkpoint parser qualification"
+  ]
+}
