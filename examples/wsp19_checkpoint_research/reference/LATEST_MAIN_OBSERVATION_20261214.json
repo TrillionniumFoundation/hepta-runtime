@@ -1,0 +1,37 @@
+{
+  "schema": "wsp-latest-main-source-observation-v1",
+  "repository": "TrillionniumFoundation/hepta-private-ci",
+  "observed_main_commit": "7c2c37af4de526e2e8372eb06b54ccb6bb0fafb6",
+  "commit_utc": "2026-12-14T05:56:47Z",
+  "previous_audited_main": "b49ecb2b7b88c95a855572b815bc514ac8413ca2",
+  "first_parent_is_previous_audited_main": true,
+  "commit_message": "Merge pull request #8556 from TrillionniumFoundation/fix/rust-neuron-shared-membership-index-20261213-5757\n\nIndex shared encoder Cell membership without changing feature ownership",
+  "changed_files": [
+    {
+      "path": "codex-rs/hepta-neuron/src/shared_encoder.rs",
+      "status": "modified",
+      "git_blob_sha": "de693d7e60bbee25ce132f63c6c93d643e65f5a7",
+      "additions": 28,
+      "deletions": 10
+    },
+    {
+      "path": "codex-rs/hepta-neuron/src/shared_encoder_tests.rs",
+      "status": "modified",
+      "git_blob_sha": "552ec9130c3202a8ad8b6d531449ddafbd9590f9",
+      "additions": 93,
+      "deletions": 0
+    }
+  ],
+  "source_url": "https://github.com/TrillionniumFoundation/hepta-private-ci/commit/7c2c37af4de526e2e8372eb06b54ccb6bb0fafb6",
+  "read_scope": "Complete first-parent commit diff and latest main identity; no new checkout execution",
+  "findings": [
+    "SharedFeatureBatchV1 now retains an Arc of cell positions sorted by stable id.",
+    "features_for_cell uses binary search while public cell_ids retain original input order and all accepted cells retain one shared feature allocation.",
+    "Duplicate detection preserves the former first-repeated-input error by original position.",
+    "The two-file merge changes Cell membership indexing and its tests; it contains no model checkpoint, HCSN event operator, optimizer or learned tensor changes."
+  ],
+  "new_rust_tests_executed_here": false,
+  "new_checkpoint_quality_results": 0,
+  "prior_scientific_input_hashes_retained": true,
+  "interpretation": "Latest main has moved; the new change does not replace the separately pinned fit53, QVI or PEN scientific model identities."
+}

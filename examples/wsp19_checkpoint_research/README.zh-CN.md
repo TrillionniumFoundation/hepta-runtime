@@ -34,6 +34,9 @@ PEN 完整导出的 610 个可训练 FP32 参数全部等于 Adam64 最终 state
 | 验收拒绝是否触发自动恢复？ | 3 个预声明隔离事务，2 次失败后自动 native inverse | [wsp22](../wsp22_offline_weight_transaction/README.zh-CN.md) |
 | 区间价值门控是否进入 HIA？ | 136 个合法合同样本、168 个顶点对照、31 个拒绝条件及 4,016 次真实 Bellman 行调用 | [wsp21](../wsp21_native_bellman_row/README.zh-CN.md)、[数学边界](../wsp21_native_bellman_row/MATH_NOTES.md) |
 | 更晚的完整 Neuron 导出能否原生修改？ | 两个独立训练 QVI checkpoint 的 166-word 运输；完整 1,526 bytes apply / inverse 相同 | [wsp23](../wsp23_complete_qvi_transport/README.zh-CN.md) |
+| QVI head-only 编辑是否提升质量？ | 两个真实母本、10臂、30组指标；direct / 收敛GD均退步 | [QVI完整结果](neuron/qvi_readout_results/README.zh-CN.md) |
+| 90-word QVI 编辑能否由 HIA 求解和恢复？ | 9D LDLᵀ复用10个RHS，2次实际求解、2次apply和2次完整inverse | [wsp24](../wsp24_native_ldlt9/README.zh-CN.md) |
+| 原参数盒能否实现固定安全策略？ | 147Q最大间隔约.00446473874，精确上下界差9.60e−12，1004状态原forward通过 | [wsp26](../wsp26_fixed_policy_margin/RESULTS_REPORT.zh-CN.md) |
 | 最新文献支持哪些方向？ | primary-source 笔记及补充核验，保留反例与复现边界 | [文献笔记](scan/literature.md)、[研究补充](RESEARCH_ADDENDUM.md) |
 
 这里区分四种证据：论文作者报告、重放作者程序、本轮新增固定实验、后续设计。重放成功不等于本轮 GPT 自主发现了同一程序；有条件的数学保证也不等于真实环境满足条件。文中没有结果文件支撑的编译或部署步骤，都不登记为通过。
@@ -159,11 +162,11 @@ Direct 与 GD20,000 在全部新状态、两种 Belief 设置上，64 组动作�
 
 | 组件 | 应检验的具体问题 | 本轮能支持的范围 |
 |---|---|---|
-| 状态表示 | 同表示、同合法集合下是否存在不可兼容动作要求；历史是否充分 | 尚未完成具体冲突归因；满秩不等于任意策略可达 |
-| First-Passage / Reset | 首次越界、重置事件顺序、时钟和重置后演化是否一致 | 本轮 terminal 任务不能作为路径事件验收 |
-| Call / Put 双通道 | 事件定义、符号、量纲和两通道相关性是否正确 | 当前只是 endpoint sign 的互补 terminal scores |
+| 状态表示 | 同表示、同合法集合下是否存在不可兼容动作要求；历史是否充分 | 7773状态的精确重复组未发现不相容最优动作；没有证明线性可分、近似别名不存在或表示充分 |
+| First-Passage / Reset | 首次越界、重置事件顺序、时钟和重置后演化是否一致 | 已完成实际CTMC的endpoint/ever-hit/first-side与诊断reset区分；仍未将其接入真实NDU任务 |
+| Call / Put 双通道 | 事件定义、符号、量纲和两通道相关性是否正确 | 现模型为endpoint互补分数；已证明STOP不能严格胜出，曾命中上下边界则可以同时发生 |
 | Belief | 概率校准、状态一致性及与 Q 的联合尺度 | bank7 结构干预有均值改善，也有状态退化 |
-| Continuation Q | Bellman 目标、动作 margin、表示可达性与 law 稳健性 | 三行凸拟合已求到数值最优，端到端门槛未过 |
+| Continuation Q | Bellman 目标、动作 margin、表示可达性与 law 稳健性 | 凸拟合最优仍退化；固定guard已编译为真实权重，后续32场景仍有状态和root退化 |
 | NDU 价值控制 | 完整目标、约束、费用、延迟和风险状态 | 尚无该全局目标的修复或最优性证明 |
 
 这里的 First-Passage 区别不能省略。终点事件 \(X_T>b\) 与首次到达事件 \(\tau_b\le T\) 不等价：路径可先越界，再返回相同终点。双边“曾经触及”还可能两边都发生；若定义为先到哪一边，有限时域内又须保留尚未到达的概率质量。Reset 会进一步改变后续分布和事件记忆。当前 fit53 的 `1−2p`、`2p−1` 是固定 deadline 的互补终点分类分数，不能据其准确性声称首次到达、独立上下通道或重置逻辑已经正确。
@@ -316,6 +319,14 @@ HIA 在单独对齐的参数 buffer 中预检并写入 166 words，宿主保留�
 
 它关闭完整小模型参数运输的实际格式连接；没有把 raw 与 anchored 的训练质量差记为无梯度编辑收益，也没有执行 HIA 全网络 forward。评价更晚模型的 head-only 编辑，需要保持同一 parent 的前 76 words，并单独冻结特征、目标、支持与梯度对照。
 
+### 7.7 实际 QVI 的9D求解、90-word编辑与质量复核
+
+[wsp24](../wsp24_native_ldlt9/README.zh-CN.md)已将一个9×9正定系统的LDLᵀ分解及10个RHS的求解放进HIA。原生内核接收已经构造并加入ridge的矩阵，复用一次分解；宿主仍负责特征、归一化、Gram和参数fold。资格覆盖24个矩阵、240个RHS与564个拒绝案例。环境恢复时重放的是同一批资格案例，不能把它们重复计为更大独立样本。
+
+两个实际QVI母本分别运行一次native求解，共20个RHS。每个模型90个head words实际改变，前806bytes的metadata和76个物理/hidden参数原样保留；分别apply后inverse，全部1526bytes恢复。对真实系统，精确backward error约`4.32e−17 / 4.24e−17`，相对NumPy参数差约`2.78e−14 / 7.37e−15`。舍入顺序不同导致每个候选88个参数的位模式与NumPy不完全相同，但fit/dev/test的argmax分歧均为0。[实际接线回执](../wsp24_native_ldlt9/README.zh-CN.md)
+
+质量结论仍然为负：raw test正确数2522→2414，anchored 3071→2752，与云端direct和充分收敛GD相同。原生数值计算和参数运输正确，并没有修复平方误差编辑目标与分类质量之间的失配。此接线在云端效能实验完成后冻结，属于后续数值后端复核；它使用绑定的物理feature cache评分，不是HIA全物理网络forward，也不是新盲测效能臂。
+
 ## 8. 原生子系统还缺哪些连接
 
 现有 Runtime 已有 Rust 的模型检查、不可变参数 artifact、逆向恢复、ridge/QR、trust-region、Bellman/语义证书及 guard journal；这些是既有能力。本轮新增的是已实际执行的 HIA 数值求解与参数写入组件，不应将旧 Rust 能力算作新完成，也不应把 HIA 内存测试称作全 Runtime 重写。当前会话只广告了其中部分模型/权重接口，源码存在不等于全部已启用。[既有能力与 HIA 边界](reference/EXISTING_RUNTIME.md)
@@ -341,6 +352,8 @@ SCAN 的[包说明](scan/README.md)提供锁定 commit、官方 artifact、逐�
 
 fit53 重放依赖固定的历史 Git 对象和 checkpoint 输入；[materialize_sources.py](neuron/fresh_law_audit/materialize_sources.py)核对原身份，运行需复制到新的同级目录以保留 create-only 证据。区间后续还依赖首轮固定候选。公开包提供代码、协议、汇总、证书与 hash，不重复收录原始公开 checkpoint 的完整权重数组。各原生模块有独立构建说明、源码 manifest 和实际执行回执；Python 生成源、HIA 执行内核、宿主 forward 和持久化的边界均应保留。
 
-新的32个schedule已完成，平均价值提升与全状态退化同时保留；更强泛化保持性仍未闭合。更晚的QVI完整模型已完成十臂实际质量实验和原生head接线，PEN完整导出已完成参数与已有归档核验；不同任务不能拼接优点。QVI的负结果要求重新选择与分类质量一致的编辑目标，WSP25无候选要求检查固定策略margin可行性，不能继续重复原目标并预设成功。独立义务仍包括在新冻结数据上研究联合表示与Belief修改，把路径事件状态和实际NDU费用/风险语义接入目标，为未知law建立覆盖证据，以及迁移完整forward与持久化采用职责。已有First-Passage语义诊断、Q-only上界和STOP结构证明缩小了可行修复范围；每一步需固定baseline、输入与预算，并保留拒绝和失败结果。
+新的32个schedule已完成，平均价值提升与全状态退化同时保留；更强泛化保持性仍未闭合。更晚的QVI完整模型已完成十臂实际质量实验和原生head接线，PEN完整导出已完成参数与已有归档核验；不同任务不能拼接优点。QVI的负结果要求重新选择与分类质量一致的编辑目标。WSP25无候选后，WSP26已解决同参数盒中固定guard的margin可行性问题；联合价值搜索和全局最优性仍需独立证据，不能继续重复原目标并预设成功。独立义务仍包括在新冻结数据上研究联合表示与Belief修改，把路径事件状态和实际NDU费用/风险语义接入目标，为未知law建立覆盖证据，以及迁移完整forward与持久化采用职责。已有First-Passage语义诊断、Q-only上界和STOP结构证明缩小了可行修复范围；每一步需固定baseline、输入与预算，并保留拒绝和失败结果。
+
+最后一次主线复核已覆盖 `hepta-private-ci` 在UTC 2026-12-14 05:56:47合入的 `7c2c37af4de526e2e8372eb06b54ccb6bb0fafb6`。相对先前审计的`b49ecb2…`，该次合并只改变shared encoder的Cell成员索引及其测试：保留同一共享feature allocation和公开Cell输入顺序，采用排序索引与二分查找。完整差异没有新增checkpoint、物理事件算子、训练器或学习权重。这里记录的是源码复核，没有把新增Rust测试视为本轮重新执行的验收，也没有改变此前冻结的实验输入。[主线身份与差异范围](reference/LATEST_MAIN_OBSERVATION_20261214.json)
 
 本目录已经提供能缩小这些问题范围的可执行证据；未声称所有 blocker 闭合，未声称生产部署、自动盈利或无条件优于训练。
