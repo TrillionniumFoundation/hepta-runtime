@@ -85,7 +85,12 @@ into a missing next observation. The regression test distinguishes all three.
 The earlier all-wait result is an estimator-design diagnostic, not evidence of
 a defect in the production model.
 
-There are four decision slots and two exercise rights, K=4 and gamma=15/16.
+Each independent hourly episode has four decision slots and two exercise rights,
+K=4 and gamma=15/16. Its terminal continuation is zero. Daily utility is an
+arithmetic sum of those per-episode NDU values; it does not nest NDU across
+episodes or carry credit across the complete evaluation period. The compiler
+solves the declared finite episode objective, not a global cross-episode
+wealth/control problem.
 After the first settled instant a at slot s, continuation retains a explicitly.
 For a current slot t and cell c:
 
@@ -102,7 +107,12 @@ future path. The finite continuous piecewise-linear functions are compiled to
 `bias + slope*a + sum(weight*ReLU(a-knot))`; the action evaluator executes the
 exported coefficients with actual F32 subtraction, multiplication and addition.
 Independent Fraction arithmetic checks every exported segment and relevant
-intersection, not just a chosen grid. A coefficient-rounding estimate exposed
+intersection, not just a chosen grid. The corrected raw and preclipped audit
+bundles cover six model exports and 95,978 complete-domain check points, with
+all exact initial values zero. The default-model retrospective diagnostic also
+reproduces 808 day/state/action aggregate groups within 5.59e-15. These
+aggregates are in `examples/wsp18/evidence/fraction_compiler.json`; the original
+private atoms and fine-grained traces are excluded. A coefficient-rounding estimate exposed
 by the Rust core is not the complete forward-error bound; the independent
 verification includes input and arithmetic rounding as well.
 
@@ -119,7 +129,10 @@ extension is not presented as that implementation's native input contract.
 The replay also checks ties-to-even Q32 settlement for eligible bounded paths.
 
 First exercise and second exercise use distinct Call/Put cash semantics.
-The unrelated ACT/ESCALATE adapter is not relabelled as a trading head.
+The unrelated ACT/ESCALATE adapter is not relabelled as a trading head. The
+production Price task predicts a future MID-price interval, not a trading return
+or an already-settled-credit value. The need to preserve credit in the new NDU
+controller is not itself a defect in that Price task or its fixed input fields.
 The compiled continuation can change its optimal action with settled credit;
 the corrected raw model has this dependence in 24 of its 30 continuation panels.
 Its initial policy nevertheless never enters those states.

@@ -1,0 +1,51 @@
+{
+  "schema": "hepta.wsp.mcp.protocol-check.v1",
+  "transport": "stdio JSON-RPC",
+  "binary_sha256": "0cb0d6c3ef928e86fc6e179bb5e96585f2b1dccb48bd815c004bd3222e9b7999",
+  "sources": {
+    "base.safetensors": "33f5808d53e63236ce25456abecf30a1fcc4d6d6b97dd54154825bc009fd30d7",
+    "adapter.safetensors": "5bfcd9bc1d9a6328eaad058b57d47050fa2aca23f6e30f1864530abc7efb050c",
+    "panel.bin": "173702c537e8800499162928505f0e0eb299ad3e09de82c35f511e78ce58a8dc"
+  },
+  "source_identity_after": {
+    "base.safetensors": "33f5808d53e63236ce25456abecf30a1fcc4d6d6b97dd54154825bc009fd30d7",
+    "adapter.safetensors": "5bfcd9bc1d9a6328eaad058b57d47050fa2aca23f6e30f1864530abc7efb050c",
+    "panel.bin": "173702c537e8800499162928505f0e0eb299ad3e09de82c35f511e78ce58a8dc"
+  },
+  "server_terminated": true,
+  "production_service_changed": false,
+  "cases": [
+    {
+      "case": "frozen-bundle",
+      "accepted": true,
+      "seconds": 0.5401696569751948,
+      "receipt": "d7c90ff90666975a0f3a697e67ec588c6756f2435e5d9c372bd37e5d07692c4d",
+      "source_modified": false
+    },
+    {
+      "case": "source-hash",
+      "rejected": true,
+      "message": "cross input source binding",
+      "seconds": 0.007372972089797258
+    },
+    {
+      "case": "future-clock",
+      "rejected": true,
+      "message": "past quote range",
+      "seconds": 0.00529032782651484
+    },
+    {
+      "case": "adapter-abi",
+      "rejected": true,
+      "message": "adapter shape",
+      "seconds": 0.005502463085576892
+    },
+    {
+      "case": "failure-after-candidate-previews",
+      "rejected": true,
+      "message": "no available B origin at this slot",
+      "seconds": 0.4953259809408337
+    }
+  ],
+  "scope": "public deterministic fixture; not private checkpoint evidence"
+}

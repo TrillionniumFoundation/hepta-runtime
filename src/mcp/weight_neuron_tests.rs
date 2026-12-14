@@ -141,7 +141,7 @@ async fn neuron_route_reads_models_plans_replays_and_refuses_tampering() {
 		*expected_sha256 = "0".repeat(64)
 	}
 	assert!(supported::with_roots(bad, &roots, &state).await.is_err());
-	assert!(supported::with_roots(params, &[state.clone()], &state)
+	assert!(supported::with_roots(params, std::slice::from_ref(&state), &state)
 		.await
 		.is_err());
 }
