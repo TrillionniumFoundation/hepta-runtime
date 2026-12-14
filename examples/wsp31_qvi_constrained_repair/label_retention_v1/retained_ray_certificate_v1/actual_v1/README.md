@@ -1,0 +1,13 @@
+# Retained anchored ray: exact certificate
+
+The single arithmetic job 1a2760bafe3-10ced-1ac2d completed with authoritative succeeded/exit 0. It took 2.202676329994574 seconds, read the eight frozen inputs and made zero solver, model, checkpoint-encoding or production-write calls.
+
+The exact closed feasible interval of the one retained LP ray is nonempty. Its lower endpoint is approximately 0.298456891453755 and upper endpoint approximately 0.9999999999999929. RAY_CERTIFICATE.json preserves their exact integer numerators and denominators. The single prescribed rational midpoint is approximately 0.649228445726874. It passes all 61128 original retention comparisons, all nine target comparisons at the original tau, and all 180 physical box inequalities. The minimum original row slack is approximately 0.001363332864265 and minimum box slack approximately 0.350771554273126.
+
+Exact first-max retention at this same midpoint also passes: zero violations and zero lower-class zero ties. The original sixteen negative retention rows all had strictly positive parent margins; there were no zero-parent-margin comparisons anywhere in R. Thus their roughly 1e-16 failures at the original returned direction admit a mathematically exact contraction. No negative slack was tolerated or rounded into feasibility.
+
+This closes real-valued feasibility on the fixed anchored ray. The original frozen LP run remains REACHABILITY_UNRESOLVED; its source, receipt and outcome were not rewritten. This new certificate does not assert an encoded F64 checkpoint, minimum norm, CE/Brier quality, full-forward agreement, independent validation or global NDU optimality. The next stage, if separately frozen and approved, must serialize this one midpoint, recompute actual word differences, recheck every original constraint and apply the unchanged quality gates.
+
+Private evidence (253116 bytes, SHA256 5e3000277250469fc96c3b39a7ea21b07776e6af2e57d8b5cfcb930dfc559368) contains all sixteen negative rows with exact margins, slopes, sparse coefficients and original identities; all nine target rows; all ninety coordinate and box records; endpoint supports; and the exact midpoint. It was retrieved completely with four version-bound reads. Its original ROG path is listed in PRIVATE_EVIDENCE_IDENTITY.json. No private parameter values are included in this public package.
+
+The collection audit has nine identity/schema checks, all passing, plus its aggregate flag. It does not repeat the constraint scan. The initial SSH failure when reading process status was a transport failure; the original job's complete stdout and subsequent authoritative terminal status were recovered without resubmitting it.
