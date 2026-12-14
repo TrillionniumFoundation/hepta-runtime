@@ -1,0 +1,35 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-B",
+      "-c",
+      "from pathlib import Path,PurePosixPath\nimport hashlib,json,os,sys\nos.umask(0o077)\np=json.load(sys.stdin);base=Path(p[\"base\"])\nbase.mkdir(mode=0o700,parents=True,exist_ok=True)\nassert base.resolve(strict=True)==base\nassert not (base/\"attempt_v1\").exists()\nrows=[]\nfor x in p[\"files\"]:\n r=PurePosixPath(x[\"path\"])\n assert not r.is_absolute() and len(r.parts)==1 and r.name not in (\".\",\"..\")\n b=x[\"content\"].encode()\n assert len(b)==x[\"bytes\"] and hashlib.sha256(b).hexdigest()==x[\"sha256\"]\n path=base/r.name\n if path.exists() or path.is_symlink():\n  assert path.is_file() and not path.is_symlink() and path.read_bytes()==b\n else:\n  with path.open(\"xb\") as f:f.write(b);f.flush();os.fsync(f.fileno())\n assert path.read_bytes()==b\n rows.append({k:x[k] for k in (\"path\",\"bytes\",\"sha256\")})\nreceipt={\"schema\":\"wsp31-ray-ce-source-stage-v1\",\"publication\":p[\"publication\"],\"files\":rows,\n \"model_calls\":0,\"solver_calls\":0,\"numeric_functions_executed\":0,\"source_modules_imported\":0,\"retained_arrays_decoded\":0}\nwith (base/\"STAGING_V1.json\").open(\"x\") as f:json.dump(receipt,f,indent=2,sort_keys=True);f.write(\"\\n\");f.flush();os.fsync(f.fileno())\nfd=os.open(base,os.O_RDONLY|os.O_DIRECTORY)\ntry:os.fsync(fd)\nfinally:os.close(fd)\nprint(json.dumps(receipt,sort_keys=True),flush=True)\n"
+    ],
+    "created_unix_ms": 1797281496734,
+    "cwd": "/home/qian-qi",
+    "env_keys": [],
+    "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "rog",
+    "id": "1a276533e9e-10ced-1af54",
+    "idempotency_key": "wsp31-ray-ce-source-stage-20261214-5177-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a276533e9e-10ced-1af54",
+    "request_digest": "a9522ce213958eb51882511c04e20477d44206d341ecb6100073fd17f80cce97",
+    "request_fingerprint": 12200863690002894517,
+    "ssh_target": "rog-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a276533e9e-10ced-1af54"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a276533e9e-10ced-1af54"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
