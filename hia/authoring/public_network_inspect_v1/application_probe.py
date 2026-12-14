@@ -6,6 +6,9 @@ This is a development observer for application data up to sixteen MiB. It does
 not compile HIA, admit a compiler, alter the one-MiB compiler profile, install a
 runtime or execute an operating-system operation on behalf of a tool request.
 """
+
+if not __debug__:
+    raise SystemExit('optimized Python disables required development checks; run without -O/-OO')
 import ctypes
 import fcntl
 import hashlib

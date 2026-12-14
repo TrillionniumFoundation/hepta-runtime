@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 # Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
 """Build and test the unchanged Rust network-result owner as a development oracle."""
+
+if not __debug__:
+    raise SystemExit('optimized Python disables required development checks; run without -O/-OO')
 import argparse
 import hashlib
 import json

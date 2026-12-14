@@ -6,6 +6,9 @@ Every successful byte and error is produced independently by the original Rust
 implementation with its locked serde_json/rmcp dependencies. This gate grants
 component equivalence only, never remote collection or public-route admission.
 """
+
+if not __debug__:
+    raise SystemExit('optimized Python disables required development checks; run without -O/-OO')
 import argparse
 import gzip
 import hashlib

@@ -5,6 +5,9 @@
 This explicit seed build is development evidence. It cannot admit a production
 compiler, publish a public route, replace a host collector or qualify removal.
 """
+
+if not __debug__:
+    raise SystemExit('optimized Python disables required development checks; run without -O/-OO')
 import argparse
 import hashlib
 import json

@@ -6,6 +6,9 @@ The input JSON is the compact canonical Value emitted by the existing native
 JSON owner. No subprocess, helper, transport or public-route qualification is
 granted by this author. The original one-MiB SDK envelope remains the ceiling.
 """
+
+if not __debug__:
+    raise SystemExit('optimized Python disables required development checks; run without -O/-OO')
 import argparse
 import hashlib
 import importlib.util

@@ -127,3 +127,21 @@ source manifest, qualification status or Rust implementation. Repository-wide
 release gates have not run for this isolated component. Integration into another
 Runtime tree requires regenerating source manifests and derived ledgers from
 that actual final tree.
+
+## Optimized Python entry refusal
+
+The successor to commit 1503b137fef6745c341e39d131e0eea072eeecd4 explicitly
+checks __debug__ before imports in all five development entries and the new
+verify_entry_guards.py verifier. Both -O/-OO and PYTHONOPTIMIZE=1/2 are observed:
+24 refusals across six entries, before any requested output is created.
+
+Run verify_entry_guards.py with -I -B and a fresh --output directory to reproduce
+these checks. Normal execution was then requalified with a fresh original Rust
+build, fresh B0/B1/B2/B3 and all 244 native calls. HIA and native image bytes are
+unchanged. The composition changes only its author-file identity.
+
+New source-bound refusal, original-reference and complete-replay summaries live
+in receipts/entry-guards-v1/. EVIDENCE_INDEX.json binds the full per-case and
+compiler-generation reports retained remotely by exact size and SHA-256. The
+previous receipts remain unchanged and retain their original source identities.
+This guard repair grants no additional route or production status.
