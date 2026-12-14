@@ -1,0 +1,79 @@
+{
+  "status": "retained prior observations; exact old local audit files and raw C run bytes lost in scratch reset",
+  "exact_old_bytes_recovered": false,
+  "original_protocol_sha256": "67d72fe669740c8dc04f0af7ced13a0071ec1579847bd8fb8bf187e53e3dc1f8",
+  "original_archive_protocol_sha256": "62ea17c3af5de6fbe839d6d8e4ad63d898f25940e08ed2214a5f647314d2b36c",
+  "original_shareable_files": 16,
+  "original_file_sha256_observed": {
+    "MANIFEST.json": "5d89897e556f0418672a8e24b02a333199845d52fd808542b0862cbbf2ac0015",
+    "SHAREABLE_FILES.json": "4d744a590ce0ad758ee8fe98876f121c77ac546873018913ef943b9ff022fc55",
+    "README.zh-CN.md": "af5689c15f3ca5f7e3aad6bb71510b908ce23e93889ba383d64a648b95c1fd00",
+    "REPLAY_SUMMARY.json": "592b8ff3017cfa07a9654bbcc577d6e36277183414a31b72af1b225c8f861379",
+    "ARCHIVE_NUMERIC_STABILITY.json": "abf290f9d70c50e06c3b1694216b5b3b030b6825c700171c0a8aa08c3f0843d0",
+    "ARCHIVE_ROW_STABILITY.csv": "fa176894118057c7c7ff34ca97bd80478a5da1d855c619bcdedbcb467c6cc8ce"
+  },
+  "old_c_replay_observed": {
+    "method": "independent C scalar translation of pinned Rust operation order, explicit fmaf only",
+    "not_rust_crate_or_aten_reexecution": true,
+    "compiler_flags": [
+      "-std=c11",
+      "-O2",
+      "-fno-fast-math",
+      "-ffp-contract=off",
+      "-fexcess-precision=standard",
+      "-lm"
+    ],
+    "unique_fixed_inputs": 8,
+    "cold_processes": 2,
+    "total_predictions": 16,
+    "fixed_indices": [
+      0,
+      1,
+      24,
+      512,
+      1313,
+      1790,
+      2048,
+      3497
+    ],
+    "logits_per_process": 80,
+    "all_80_logits_bitwise_equal_old_scalar": true,
+    "all_spikes_equal": true,
+    "second_cold_output_byte_identical": true,
+    "output_bytes_per_process": 356,
+    "max_absolute_logit_difference": 0,
+    "cold_wall_seconds": [
+      0.002156586,
+      0.001599361
+    ],
+    "wall_including_compile_seconds": 0.398905518,
+    "child_cpu_seconds": 0.396311,
+    "coordinator_cpu_seconds": 0.006200801,
+    "raw_source_executable_and_output_bytes_available_after_reset": false
+  },
+  "old_archive_analysis_observed": {
+    "unique_rows": 3498,
+    "scalar_certified": 3491,
+    "aten_certified": 3491,
+    "both_certified": 3490,
+    "either_certified": 3492,
+    "argmax_differences": 1,
+    "scalar_tie_indices": [
+      1313,
+      2506
+    ],
+    "aten_tie_indices": [],
+    "max_epsilon": 0.009765625,
+    "false_certificates": 0,
+    "original_cpu_gate": false,
+    "cpu_seconds": 0.389029002,
+    "wall_seconds": 0.389233808,
+    "new_forwards": 0
+  },
+  "cannot_recover_from_this_file": [
+    "original C source bytes",
+    "original compiler/executable identity bytes",
+    "original C output packets",
+    "exact original 16-file audit payload"
+  ]
+}

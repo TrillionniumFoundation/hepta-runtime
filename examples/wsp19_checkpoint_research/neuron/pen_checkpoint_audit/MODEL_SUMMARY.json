@@ -1,0 +1,220 @@
+{
+  "recovery_recomputed": true,
+  "model_sha256": "2efca33c1270f0f38ca8489db93dbc4ca3326111a48700a3014efe792dcc4f74",
+  "bytes": 10664,
+  "format": "HCSNPD01",
+  "total_f32_values": 2664,
+  "trainable_values": 610,
+  "fixed_values": 2054,
+  "fixed_table_values": 2050,
+  "all_finite": true,
+  "all_trainable_bytes_equal_saved_phase_state": true,
+  "export_stage": "final state saved after 64 Adam steps, not the earlier ridge checkpoint",
+  "fields": [
+    {
+      "name": "mean",
+      "shape": [
+        2
+      ],
+      "count": 2,
+      "byte_offset": 8,
+      "dtype": "little-endian IEEE754 binary32",
+      "trainable": false,
+      "sha256": "dae5cb707c95a2bf70960553fec4d3d3c9f06b7e2fe60cd4d569ec279a6d82cc",
+      "all_finite": true,
+      "minimum": 49.97511291503906,
+      "maximum": 51.428794860839844,
+      "l2_norm_f64_summary": 71.71075827035475,
+      "byte_equal_to_historical_export_report": true
+    },
+    {
+      "name": "population_sd",
+      "shape": [
+        2
+      ],
+      "count": 2,
+      "byte_offset": 16,
+      "dtype": "little-endian IEEE754 binary32",
+      "trainable": false,
+      "sha256": "5888712730379054f508458acc312c56ba3a9eeba07e4b3a23418601049d8156",
+      "all_finite": true,
+      "minimum": 33.88188934326172,
+      "maximum": 35.169395446777344,
+      "l2_norm_f64_summary": 48.83511852715047,
+      "byte_equal_to_historical_export_report": true
+    },
+    {
+      "name": "table",
+      "shape": [
+        1025,
+        2
+      ],
+      "count": 2050,
+      "byte_offset": 24,
+      "dtype": "little-endian IEEE754 binary32",
+      "trainable": false,
+      "sha256": "6ccc0c2ba1dbf4293d43ba91918a4b8ae9c1467779869ca77db08335e9b704fb",
+      "all_finite": true,
+      "minimum": 0.0,
+      "maximum": 1.0,
+      "l2_norm_f64_summary": 20.430804318252367
+    },
+    {
+      "name": "embed.weight",
+      "shape": [
+        24,
+        2
+      ],
+      "count": 48,
+      "byte_offset": 8224,
+      "dtype": "little-endian IEEE754 binary32",
+      "trainable": true,
+      "sha256": "2b0fa60e522b22d8cd299f53459cf7a74c6b886ea6d85665578c21bc02abfdc4",
+      "all_finite": true,
+      "minimum": -0.6606923937797546,
+      "maximum": 0.618255078792572,
+      "l2_norm_f64_summary": 2.5835188206615283,
+      "byte_equal_to_saved_post_adam64_state": true
+    },
+    {
+      "name": "embed.bias",
+      "shape": [
+        24
+      ],
+      "count": 24,
+      "byte_offset": 8416,
+      "dtype": "little-endian IEEE754 binary32",
+      "trainable": true,
+      "sha256": "0af2fb77964242cd906c7a26369a54add5234d1e16282ece3e028067c35c225e",
+      "all_finite": true,
+      "minimum": -0.5742748379707336,
+      "maximum": 0.6829686164855957,
+      "l2_norm_f64_summary": 1.9104574226019577,
+      "byte_equal_to_saved_post_adam64_state": true
+    },
+    {
+      "name": "gain",
+      "shape": [
+        2,
+        24
+      ],
+      "count": 48,
+      "byte_offset": 8512,
+      "dtype": "little-endian IEEE754 binary32",
+      "trainable": true,
+      "sha256": "55e5d8e9ab8ffb95653d339b0a4f8b2d98f244cc85c710170bd2a7f2f3870b74",
+      "all_finite": true,
+      "minimum": 0.9778248071670532,
+      "maximum": 1.0337998867034912,
+      "l2_norm_f64_summary": 6.938108537996658,
+      "byte_equal_to_saved_post_adam64_state": true
+    },
+    {
+      "name": "head.weight",
+      "shape": [
+        10,
+        48
+      ],
+      "count": 480,
+      "byte_offset": 8704,
+      "dtype": "little-endian IEEE754 binary32",
+      "trainable": true,
+      "sha256": "51a6ad4ba05a492f8bd1d4544c1190b62c09f54ea627b8dcd774dc9d9233f13c",
+      "all_finite": true,
+      "minimum": -19673.232421875,
+      "maximum": 11659.9130859375,
+      "l2_norm_f64_summary": 34899.80385138846,
+      "byte_equal_to_saved_post_adam64_state": true
+    },
+    {
+      "name": "head.bias",
+      "shape": [
+        10
+      ],
+      "count": 10,
+      "byte_offset": 10624,
+      "dtype": "little-endian IEEE754 binary32",
+      "trainable": true,
+      "sha256": "b5f480afb759f7696549fa9625d83ce9eb209064a867622ab3ff92c001916641",
+      "all_finite": true,
+      "minimum": -16106.4892578125,
+      "maximum": 22486.4921875,
+      "l2_norm_f64_summary": 41481.22640819547,
+      "byte_equal_to_saved_post_adam64_state": true
+    }
+  ],
+  "source_reported_training_scores_not_recomputed": [
+    {
+      "name": "jump",
+      "initial": [
+        363,
+        2.3833038806915283
+      ],
+      "direct_ridge": [
+        2534,
+        1.0126689672470093
+      ],
+      "post_adam64": [
+        2449,
+        0.9966273903846741
+      ],
+      "source_readout_fit_seconds": 0.2150075339999944,
+      "source_adam_seconds": 0.7365417519999937,
+      "source_adam_cuda_ms": 734.8627319335938
+    },
+    {
+      "name": "generic",
+      "initial": [
+        363,
+        2.569474697113037
+      ],
+      "direct_ridge": [
+        2948,
+        0.6677547693252563
+      ],
+      "post_adam64": [
+        2883,
+        0.5689154863357544
+      ],
+      "source_readout_fit_seconds": 0.06285288600000172,
+      "source_adam_seconds": 0.8503274850000082,
+      "source_adam_cuda_ms": 850.2710571289062
+    },
+    {
+      "name": "phase",
+      "initial": [
+        363,
+        2.515519380569458
+      ],
+      "direct_ridge": [
+        2956,
+        0.6434939503669739
+      ],
+      "post_adam64": [
+        2879,
+        0.5937294960021973
+      ],
+      "source_readout_fit_seconds": 0.061566881000004514,
+      "source_adam_seconds": 0.8188193720000072,
+      "source_adam_cuda_ms": 818.7630615234375
+    }
+  ],
+  "source_contract": {
+    "train_rows": 7494,
+    "test_rows": 3498,
+    "seed": 8529,
+    "ridge_lambda": 1,
+    "readout_scale": 5,
+    "adam_steps": 64,
+    "adam_lr": 0.003,
+    "batch_size": 192,
+    "source_device": "Tesla T4",
+    "source_torch": "2.11.0+cu130",
+    "fixture_npz_sha256": "0652ec8e0bcfbc9c487a410cae1d0b6f9851253a42be8f5adf24a27d27576230",
+    "uci_zip_sha256_declared_by_source": "1e02bea023613c2b11c9492f6f34caf975420455934f3527d270cee9a1f03b64",
+    "uci_zip_downloaded_in_recovery": false,
+    "test_role": "original official test, previously and repeatedly exposed; no new holdout"
+  },
+  "new_model_forwards": 0,
+  "new_training_steps": 0
+}

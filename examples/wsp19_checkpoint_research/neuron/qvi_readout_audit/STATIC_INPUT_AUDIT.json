@@ -1,0 +1,447 @@
+{
+  "anchored_fold_declared_phi_max_error": 0.0,
+  "archive_records": [
+    {
+      "archive": "archives/training_seed271_initial.tar.gz",
+      "archived_launch": {
+        "elapsed_seconds": 550.203856178,
+        "stages": [
+          {
+            "returncode": 0,
+            "script": "qualify.py",
+            "timed_out": false
+          },
+          {
+            "returncode": 0,
+            "script": "check_training_coordinates.py",
+            "timed_out": false
+          },
+          {
+            "returncode": -9,
+            "script": "train_validation.py",
+            "timed_out": true
+          }
+        ],
+        "success": false
+      },
+      "bytes": 287343,
+      "data_provenance": {
+        "official_test_packaged": false,
+        "source_sha256": "1991bb477163e1a68b3ac97ae905809751f256403e399661de077d186668ce05",
+        "train_count": 7494,
+        "train_only_sha256": "f2fa113df27bcb7b79f8131e0477b7560b5d44c6788aeccd9bbe92bcb9e47160"
+      },
+      "sha256": "1ab993099dd0be33c78316837a4edd29f5377957fa7f7ae4f188a9eae40f4fd6",
+      "task_training_protocol": {
+        "arms": [
+          "qvi",
+          "qvi_anchored",
+          "memory",
+          "frozen",
+          "mlp"
+        ],
+        "batch": 256,
+        "comparisons": "Same data/epochs/optimizer; device choice measured before fit; not equal wall-time or writer-disjoint evaluation",
+        "coordinate_arm": "Same initial QVI function; fixed training-only feature scale >=1e-4 and dynamic label-free spatial-zero anchor; true anchor gradients",
+        "dev_rows": 1495,
+        "epochs": 20,
+        "fit_rows": 5999,
+        "learning_rate": 0.02,
+        "official_test_loaded": false,
+        "runtime": {
+          "cpu": "x86_64",
+          "cublas_workspace": ":4096:8",
+          "cuda": "13.0",
+          "gpu": "Tesla T4",
+          "python": "3.13.16",
+          "threads": 1,
+          "torch": "2.14.1+cu130"
+        },
+        "schema": "hcsn.fast-age-trainability.v1",
+        "seeds": [
+          271,
+          577,
+          911
+        ],
+        "segment_seed": 271,
+        "selection": "Smallest dev cross entropy at epochs 0,5,10,15,20; earliest tie",
+        "sources": {
+          "check_training_coordinates.py": "f819f04f81539580b945cdb8c345c7fb61d06d4c83e91b45372c3966ab450edc",
+          "data/pendigits_train_only.npz": "f2fa113df27bcb7b79f8131e0477b7560b5d44c6788aeccd9bbe92bcb9e47160",
+          "neuron_fast.py": "acbfa63df90ca2e8b88557a979b90b1d6262d3bda70d30abbdab70c0014617a2",
+          "profile_gpu.py": "b2a00f13bdb4b589e744c7d45fef9893f3bf02ba2fbbe37bc92539daa96a1cbd",
+          "qualify.py": "14f8dfa481cffb0c41c3cec9183979f47fcd6ddffc280214b6f92a2f5c7244cc",
+          "qualify_cloud.py": "887ea8fb876972149baf28d2faaa66f501d1a9aec900b1aae34e3ffb810e6d38",
+          "results/split.npz": "ebfc06efe1a440a93699e851fe9a31801e87290337905a02ad7781ef06732e20",
+          "train_validation.py": "69641247c449e522f3957e95eebf031d7283a426a234ecf15eedbc48cf7b3aaa",
+          "upstream/neuron.py": "fb9560c4d7d194a40c99e6728cd5a2f4c9161174c3db0b24dc0d76c30d8ac13c",
+          "upstream/numpy_oracle.py": "57dbe6a76220da09e29e55ca53a071c67cd9d25bff9e0ea447449e6475ede199"
+        },
+        "split_seed": 20261208851,
+        "task_clock": "8 arc-length-resampled positions, 10 internal numerical ticks each, not physical sensor time"
+      },
+      "verified_regular_members": 42
+    },
+    {
+      "archive": "archives/training_seed271_anchor_resume.tar.gz",
+      "archived_launch": {
+        "elapsed_seconds": 224.964155142,
+        "stages": [
+          {
+            "returncode": 0,
+            "script": "qualify.py",
+            "timed_out": false
+          },
+          {
+            "returncode": 0,
+            "script": "check_training_coordinates.py",
+            "timed_out": false
+          },
+          {
+            "returncode": 0,
+            "script": "train_validation.py",
+            "timed_out": false
+          }
+        ],
+        "success": true
+      },
+      "bytes": 283778,
+      "data_provenance": {
+        "official_test_packaged": false,
+        "source_sha256": "1991bb477163e1a68b3ac97ae905809751f256403e399661de077d186668ce05",
+        "train_count": 7494,
+        "train_only_sha256": "f2fa113df27bcb7b79f8131e0477b7560b5d44c6788aeccd9bbe92bcb9e47160"
+      },
+      "sha256": "6c7d1f8c118305212db55db0c2a7e2e8665d8a2d0747cf47db4ca44a35d55499",
+      "task_training_protocol": {
+        "arms": [
+          "qvi",
+          "qvi_anchored",
+          "memory",
+          "frozen",
+          "mlp"
+        ],
+        "batch": 256,
+        "comparisons": "Same data/epochs/optimizer; device choice measured before fit; not equal wall-time or writer-disjoint evaluation",
+        "coordinate_arm": "Same initial QVI function; fixed training-only feature scale >=1e-4 and dynamic label-free spatial-zero anchor; true anchor gradients",
+        "dev_rows": 1495,
+        "epochs": 20,
+        "fit_rows": 5999,
+        "learning_rate": 0.02,
+        "official_test_loaded": false,
+        "resume_device": "cuda; same as the original segment",
+        "runtime": {
+          "cpu": "x86_64",
+          "cublas_workspace": ":4096:8",
+          "cuda": "13.0",
+          "gpu": "Tesla T4",
+          "python": "3.13.16",
+          "threads": 1,
+          "torch": "2.14.1+cu130"
+        },
+        "schema": "hcsn.fast-age-trainability.v1",
+        "seeds": [
+          271,
+          577,
+          911
+        ],
+        "segment_arms": [
+          "qvi_anchored"
+        ],
+        "segment_seed": 271,
+        "selection": "Smallest dev cross entropy at epochs 0,5,10,15,20; earliest tie",
+        "sources": {
+          "check_training_coordinates.py": "f819f04f81539580b945cdb8c345c7fb61d06d4c83e91b45372c3966ab450edc",
+          "data/pendigits_train_only.npz": "f2fa113df27bcb7b79f8131e0477b7560b5d44c6788aeccd9bbe92bcb9e47160",
+          "neuron_fast.py": "acbfa63df90ca2e8b88557a979b90b1d6262d3bda70d30abbdab70c0014617a2",
+          "profile_gpu.py": "b2a00f13bdb4b589e744c7d45fef9893f3bf02ba2fbbe37bc92539daa96a1cbd",
+          "qualify.py": "14f8dfa481cffb0c41c3cec9183979f47fcd6ddffc280214b6f92a2f5c7244cc",
+          "qualify_cloud.py": "887ea8fb876972149baf28d2faaa66f501d1a9aec900b1aae34e3ffb810e6d38",
+          "results/split.npz": "ebfc06efe1a440a93699e851fe9a31801e87290337905a02ad7781ef06732e20",
+          "resume_inputs/qvi_anchored_271/qvi_anchored_271_dev_predictions.npz": "e32d070210d355cab75f36c868d5715055b12819d10cb02392e40677a3201ded",
+          "resume_inputs/qvi_anchored_271/qvi_anchored_271_selected.npz": "38c3410418df30bd71add566be7807713b6dd6eb4d101ce777a742be2a8e5d90",
+          "train_validation.py": "c5615392e00306b5e9b2c0196313f4674bc32c64060cbd56ae2e9cfe5c0f8c02",
+          "upstream/neuron.py": "fb9560c4d7d194a40c99e6728cd5a2f4c9161174c3db0b24dc0d76c30d8ac13c",
+          "upstream/numpy_oracle.py": "57dbe6a76220da09e29e55ca53a071c67cd9d25bff9e0ea447449e6475ede199"
+        },
+        "split_seed": 20261208851,
+        "task_clock": "8 arc-length-resampled positions, 10 internal numerical ticks each, not physical sensor time"
+      },
+      "verified_regular_members": 36
+    }
+  ],
+  "data_sha256": "f2fa113df27bcb7b79f8131e0477b7560b5d44c6788aeccd9bbe92bcb9e47160",
+  "development_rows": 1495,
+  "fit_rows": 5999,
+  "model_forward_executed": false,
+  "models": {
+    "trained_anchored_folded": {
+      "bytes": 1526,
+      "fields": {
+        "bias": {
+          "count": 8,
+          "dtype": "float64",
+          "maximum": 0.8566322922706604,
+          "minimum": -1.5034571886062622,
+          "shape": [
+            8
+          ]
+        },
+        "initial_boundary": {
+          "count": 8,
+          "dtype": "float64",
+          "maximum": 1.0938438177108765,
+          "minimum": -0.4975336492061615,
+          "shape": [
+            8
+          ]
+        },
+        "input": {
+          "count": 20,
+          "dtype": "float64",
+          "maximum": 3.1708743572235107,
+          "minimum": -3.1578736305236816,
+          "shape": [
+            4,
+            5
+          ]
+        },
+        "links": {
+          "count": 24,
+          "dtype": "float64",
+          "maximum": 3.1621713638305664,
+          "minimum": -3.499826431274414,
+          "shape": [
+            24
+          ]
+        },
+        "offset": {
+          "count": 10,
+          "dtype": "float64",
+          "maximum": 29.22193856420384,
+          "minimum": -30.727972505476476,
+          "shape": [
+            10
+          ]
+        },
+        "raw_gains": {
+          "count": 16,
+          "dtype": "float64",
+          "maximum": 1.4208526611328125,
+          "minimum": -2.293912649154663,
+          "shape": [
+            8,
+            2
+          ]
+        },
+        "readout": {
+          "count": 80,
+          "dtype": "float64",
+          "maximum": 172.17025331414646,
+          "minimum": -130.42581217582162,
+          "shape": [
+            8,
+            10
+          ]
+        }
+      },
+      "header_sha256": "b0dfebca6ea40d6546f800d9fcb30bce9cd37936153efb952683b8201c5a8810",
+      "hidden76_sha256": "c622961d9b55ea3e4e7a8bd256c58a0d06c963a4e03822fb24f5b8771444cfff",
+      "parameters": 166,
+      "sha256": "0ceae27ca0dab28d059612fc88d395475e543f349c71c4122eafb3f1204e3f26"
+    },
+    "trained_raw": {
+      "bytes": 1526,
+      "fields": {
+        "bias": {
+          "count": 8,
+          "dtype": "float64",
+          "maximum": 1.4964385032653809,
+          "minimum": -1.7105579376220703,
+          "shape": [
+            8
+          ]
+        },
+        "initial_boundary": {
+          "count": 8,
+          "dtype": "float64",
+          "maximum": 0.8172369599342346,
+          "minimum": -0.659535825252533,
+          "shape": [
+            8
+          ]
+        },
+        "input": {
+          "count": 20,
+          "dtype": "float64",
+          "maximum": 5.024553298950195,
+          "minimum": -4.442076683044434,
+          "shape": [
+            4,
+            5
+          ]
+        },
+        "links": {
+          "count": 24,
+          "dtype": "float64",
+          "maximum": 6.1459574699401855,
+          "minimum": -5.350245952606201,
+          "shape": [
+            24
+          ]
+        },
+        "offset": {
+          "count": 10,
+          "dtype": "float64",
+          "maximum": 2.162688732147217,
+          "minimum": -1.4001034498214722,
+          "shape": [
+            10
+          ]
+        },
+        "raw_gains": {
+          "count": 16,
+          "dtype": "float64",
+          "maximum": 1.73294198513031,
+          "minimum": -1.2290838956832886,
+          "shape": [
+            8,
+            2
+          ]
+        },
+        "readout": {
+          "count": 80,
+          "dtype": "float64",
+          "maximum": 6.258116722106934,
+          "minimum": -6.459989547729492,
+          "shape": [
+            8,
+            10
+          ]
+        }
+      },
+      "header_sha256": "b0dfebca6ea40d6546f800d9fcb30bce9cd37936153efb952683b8201c5a8810",
+      "hidden76_sha256": "dfce2c3f80e6793d78ef035ef38160c1ae807c221dad642eacb2fc656f8edae0",
+      "parameters": 166,
+      "sha256": "143327a76405958b17ccf3ea6f7c3db50b5f4f9efca4c7f339104562a7b39299"
+    }
+  },
+  "official_test_read": false,
+  "original_development_selected_parent_epochs": true,
+  "original_training_date": "2026-12-08",
+  "protocol_sha256": "a5d1048606acb94f099cc7f75e8d853eaff53c77e5489773a417454a4f239d23",
+  "raw_to_anchored_changed_hidden_words": 76,
+  "raw_to_anchored_changed_words": 166,
+  "retained_predictions": {
+    "trained_anchored_folded": {
+      "member": "training/results/qvi_anchored_271_dev_predictions.npz",
+      "source_sha256": "e0efe95b5fd8b0ba9aa20d5474d3dafd310d8fd1db0db3d23235a70802c0d5e6"
+    },
+    "trained_raw": {
+      "member": "training/results/qvi_271_dev_predictions.npz",
+      "source_sha256": "6a11a5c4e3ec32b83b2d60b7231512cd00df41bfca5770a61a08d8f818ae257c"
+    }
+  },
+  "source_bindings": [
+    {
+      "bytes": 1526,
+      "path": "codex-rs/hepta-neuron/fixtures/hcsn_qvi/trained_raw.hcsnq",
+      "ref": "b49ecb2b7b88c95a855572b815bc514ac8413ca2",
+      "sha256": "143327a76405958b17ccf3ea6f7c3db50b5f4f9efca4c7f339104562a7b39299",
+      "url": "https://raw.githubusercontent.com/TrillionniumFoundation/hepta-private-ci/b49ecb2b7b88c95a855572b815bc514ac8413ca2/codex-rs/hepta-neuron/fixtures/hcsn_qvi/trained_raw.hcsnq"
+    },
+    {
+      "bytes": 1526,
+      "path": "codex-rs/hepta-neuron/fixtures/hcsn_qvi/trained_anchored_folded.hcsnq",
+      "ref": "b49ecb2b7b88c95a855572b815bc514ac8413ca2",
+      "sha256": "0ceae27ca0dab28d059612fc88d395475e543f349c71c4122eafb3f1204e3f26",
+      "url": "https://raw.githubusercontent.com/TrillionniumFoundation/hepta-private-ci/b49ecb2b7b88c95a855572b815bc514ac8413ca2/codex-rs/hepta-neuron/fixtures/hcsn_qvi/trained_anchored_folded.hcsnq"
+    },
+    {
+      "bytes": 2307,
+      "path": "codex-rs/hepta-neuron/fixtures/hcsn_qvi/TRAINED_EXPORT.json",
+      "ref": "b49ecb2b7b88c95a855572b815bc514ac8413ca2",
+      "sha256": "f8369fed1093c149e395cb858389fba0f4016a9bd27b04dac9422e1f9e177a71",
+      "url": "https://raw.githubusercontent.com/TrillionniumFoundation/hepta-private-ci/b49ecb2b7b88c95a855572b815bc514ac8413ca2/codex-rs/hepta-neuron/fixtures/hcsn_qvi/TRAINED_EXPORT.json"
+    },
+    {
+      "bytes": 240715,
+      "path": "codex-rs/hepta-neuron/fixtures/hcsn_qvi/development_inputs.bin",
+      "ref": "b49ecb2b7b88c95a855572b815bc514ac8413ca2",
+      "sha256": "ea7433fb6da645255eabed3b2ef3540fdb44fcc0e01ddad47335bb6cbd8430d6",
+      "url": "https://raw.githubusercontent.com/TrillionniumFoundation/hepta-private-ci/b49ecb2b7b88c95a855572b815bc514ac8413ca2/codex-rs/hepta-neuron/fixtures/hcsn_qvi/development_inputs.bin"
+    },
+    {
+      "bytes": 59816,
+      "path": "codex-rs/hepta-neuron/fixtures/hcsn_qvi/trained_raw.torch_logits.bin",
+      "ref": "b49ecb2b7b88c95a855572b815bc514ac8413ca2",
+      "sha256": "fd39bbf532769494bf90e38c403e59051c1e5b54415d508e361f314def079505",
+      "url": "https://raw.githubusercontent.com/TrillionniumFoundation/hepta-private-ci/b49ecb2b7b88c95a855572b815bc514ac8413ca2/codex-rs/hepta-neuron/fixtures/hcsn_qvi/trained_raw.torch_logits.bin"
+    },
+    {
+      "bytes": 59816,
+      "path": "codex-rs/hepta-neuron/fixtures/hcsn_qvi/trained_anchored_folded.torch_logits.bin",
+      "ref": "b49ecb2b7b88c95a855572b815bc514ac8413ca2",
+      "sha256": "8572e98e2d0d3eb1fa79b4421b91ac9fbd926018ee5b30cc78415d5621c352cc",
+      "url": "https://raw.githubusercontent.com/TrillionniumFoundation/hepta-private-ci/b49ecb2b7b88c95a855572b815bc514ac8413ca2/codex-rs/hepta-neuron/fixtures/hcsn_qvi/trained_anchored_folded.torch_logits.bin"
+    },
+    {
+      "bytes": 2252,
+      "path": "research/hcsn_continuous_boundary/audit/native_continuation/hcsn_qvi_native/model_format.py",
+      "ref": "c3a090dc05ece8a6c821cd9fc39fd489ec33d38b",
+      "sha256": "85ffa65a857a44df54cbc4b7705d47ece6b3d441fe8cd06e01ca53e4ad806d48",
+      "url": "https://raw.githubusercontent.com/TrillionniumFoundation/hepta-private-ci/c3a090dc05ece8a6c821cd9fc39fd489ec33d38b/research/hcsn_continuous_boundary/audit/native_continuation/hcsn_qvi_native/model_format.py"
+    },
+    {
+      "bytes": 5695,
+      "path": "research/hcsn_continuous_boundary/audit/native_continuation/hcsn_qvi_native/export_trained.py",
+      "ref": "c3a090dc05ece8a6c821cd9fc39fd489ec33d38b",
+      "sha256": "f231fba9c8280ca4c9b47d17922d5faaabfb85395d5bd92039ce032765eced25",
+      "url": "https://raw.githubusercontent.com/TrillionniumFoundation/hepta-private-ci/c3a090dc05ece8a6c821cd9fc39fd489ec33d38b/research/hcsn_continuous_boundary/audit/native_continuation/hcsn_qvi_native/export_trained.py"
+    },
+    {
+      "bytes": 13825,
+      "path": "research/hcsn_continuous_boundary/audit/native_continuation/hcsn_qvi_native/fixtures/numpy_oracle.py",
+      "ref": "c3a090dc05ece8a6c821cd9fc39fd489ec33d38b",
+      "sha256": "57dbe6a76220da09e29e55ca53a071c67cd9d25bff9e0ea447449e6475ede199",
+      "url": "https://raw.githubusercontent.com/TrillionniumFoundation/hepta-private-ci/c3a090dc05ece8a6c821cd9fc39fd489ec33d38b/research/hcsn_continuous_boundary/audit/native_continuation/hcsn_qvi_native/fixtures/numpy_oracle.py"
+    },
+    {
+      "bytes": 3133,
+      "path": "research/hcsn_continuous_boundary/audit/native_continuation/hcsn_qvi_native/SOURCE_IDENTITY.json",
+      "ref": "c3a090dc05ece8a6c821cd9fc39fd489ec33d38b",
+      "sha256": "76aafa9730722d51e517248bdaf2e1c3c71681a99bf91dcd4e5fb4960d552f0e",
+      "url": "https://raw.githubusercontent.com/TrillionniumFoundation/hepta-private-ci/c3a090dc05ece8a6c821cd9fc39fd489ec33d38b/research/hcsn_continuous_boundary/audit/native_continuation/hcsn_qvi_native/SOURCE_IDENTITY.json"
+    },
+    {
+      "bytes": 53065,
+      "path": "research/hcsn_continuous_boundary/experiments/primary_training/ARCHIVE_MANIFEST.json",
+      "ref": "c3a090dc05ece8a6c821cd9fc39fd489ec33d38b",
+      "sha256": "cd04d9c9cad9b5da97943c1d6fe4b7fcbba47df67d04b8ba4921d7675fa88c6e",
+      "url": "https://raw.githubusercontent.com/TrillionniumFoundation/hepta-private-ci/c3a090dc05ece8a6c821cd9fc39fd489ec33d38b/research/hcsn_continuous_boundary/experiments/primary_training/ARCHIVE_MANIFEST.json"
+    },
+    {
+      "bytes": 22543,
+      "path": "research/hcsn_continuous_boundary/experiments/primary_training/SUMMARY.json",
+      "ref": "c3a090dc05ece8a6c821cd9fc39fd489ec33d38b",
+      "sha256": "850cd1eb674a4fe50821f7046af79e07cf62eeda69b15ca884634236c1973492",
+      "url": "https://raw.githubusercontent.com/TrillionniumFoundation/hepta-private-ci/c3a090dc05ece8a6c821cd9fc39fd489ec33d38b/research/hcsn_continuous_boundary/experiments/primary_training/SUMMARY.json"
+    },
+    {
+      "bytes": 287343,
+      "path": "research/hcsn_continuous_boundary/experiments/primary_training/archives/training_seed271_initial.tar.gz",
+      "ref": "c3a090dc05ece8a6c821cd9fc39fd489ec33d38b",
+      "sha256": "1ab993099dd0be33c78316837a4edd29f5377957fa7f7ae4f188a9eae40f4fd6",
+      "url": "https://raw.githubusercontent.com/TrillionniumFoundation/hepta-private-ci/c3a090dc05ece8a6c821cd9fc39fd489ec33d38b/research/hcsn_continuous_boundary/experiments/primary_training/archives/training_seed271_initial.tar.gz"
+    },
+    {
+      "bytes": 283778,
+      "path": "research/hcsn_continuous_boundary/experiments/primary_training/archives/training_seed271_anchor_resume.tar.gz",
+      "ref": "c3a090dc05ece8a6c821cd9fc39fd489ec33d38b",
+      "sha256": "6c7d1f8c118305212db55db0c2a7e2e8665d8a2d0747cf47db4ca44a35d55499",
+      "url": "https://raw.githubusercontent.com/TrillionniumFoundation/hepta-private-ci/c3a090dc05ece8a6c821cd9fc39fd489ec33d38b/research/hcsn_continuous_boundary/experiments/primary_training/archives/training_seed271_anchor_resume.tar.gz"
+    }
+  ],
+  "split_sha256": "ebfc06efe1a440a93699e851fe9a31801e87290337905a02ad7781ef06732e20",
+  "train_rows": 7494
+}

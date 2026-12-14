@@ -1,8 +1,19 @@
 # Weight-Space Programming：实际复现、Hepta Neuron 诊断与原生编辑证据
 
-研究截止日期为 **2026-12-13（America/New_York）**；部分运行记录的 UTC 日期为 2026-12-14。本目录把文献、官方程序重放、历史训练 checkpoint 实验、条件性策略保证及实际执行的 HIA 内核连接起来。所有模型质量数字都限定到对应数据、law、参数支持和评估器；本公共研究包不包含在线服务的私有状态、市场数据或生产参数。
+研究始于 **2026-12-13（America/New_York）**，本版更新至 **2026-12-14**；各冻结协议和运行收据保留各自原始时间。本目录把文献、官方程序重放、历史训练 checkpoint 实验、条件性策略保证及实际执行的 HIA 内核连接起来。所有模型质量数字都限定到对应数据、law、参数支持和评估器；本公共研究包不包含在线服务的私有状态、市场数据或生产参数。
 
 本轮得到的主要结论是：**直接修改权重确实可以安装有用行为，解析求解也能省去某些重复梯度迭代；但把局部拟合目标优化得更精确，并不自动提升端到端策略价值。** 官方 SCAN 程序的效果得到实际重放；fit53 的 147 参数 continuation 回归暴露了目标、表示、动作排序和环境 law 的差距。随后，区间 gate 返回的有限策略已用 98 个真实 Q 参数修改实现，通过了已暴露状态上的完整前向验收。HIA 也已能执行数值求解、参数 word 编辑及逆向恢复；这些证据尚不能合并成“完整自治系统已经通过”或“已经实现盈利”。
+
+最新补充已经完成两个实际 QVI checkpoint 的十臂 Kaggle 实验和 HIA 9D 求解、90-word 写入与完整 inverse。八个编辑臂在 fit/dev/test 的准确率、CE、Brier 全部退步；同目标 direct 与充分收敛 GD 的预测相同，native 也相同。这是编辑目标与质量不一致的实证，不能用求解速度掩盖。[十臂结果](neuron/qvi_readout_results/README.zh-CN.md)、[全部30行](neuron/qvi_readout_results/ALL_METRICS.csv)、[原生实际接线](../wsp24_native_ldlt9/README.zh-CN.md)
+
+| 最新实际母本 | 原模型 test 正确数 /3498 | 90-word direct / GD | 原模型 CE → 编辑 CE |
+|---|---:|---:|---:|
+| QVI raw | 2522 | 2414 / 2414 | 0.972812 → 1.975826 |
+| QVI anchored folded | 3071 | 2752 / 2752 | 0.419688 → 1.920703 |
+
+PEN 完整导出的 610 个可训练 FP32 参数全部等于 Adam64 最终 state，原分数 2879/3498；2956/3498 属于更早 ridge，不能混记。[PEN 身份和归档分析](neuron/pen_checkpoint_audit/README.zh-CN.md)同时披露环境重置造成原 C replay bytes 丢失，恢复分析为 0 forward 的已有归档复算。QVI 的原协议已精确恢复，native source/image/build receipt 也与重置前相同；新的恢复回执单独标注，没有伪造丢失文件。
+
+另一个以两种已知 law 的完整策略价值为目标、联合规划147Q权重和动作的 [WSP25](../wsp25_known_law_weight_planner/README.zh-CN.md)，已按冻结预算在 Kaggle 完成唯一一次120秒MILP：时间到而无 incumbent，未产生新权重或新收益。不能据此证明不可行，也不能将旧 guard 的较小 margin 当作该次搜索类的可行证明。
 
 ## 1. 证据地图与阅读顺序
 
@@ -310,7 +321,7 @@ HIA 在单独对齐的参数 buffer 中预检并写入 166 words，宿主保留�
 | 职责 | 当前实现边界 |
 |---|---|
 | 模型身份、schema、tensor 名称、shape、dtype、支持许可 | 宿主负责，不能仅凭局部旧值匹配替代全 checkpoint 身份 |
-| 特征、目标、Gram、49 维更新重构、完整 forward | 本轮仍在宿主；原生 solver 只承担声明的七维数值内核 |
+| 特征、目标、Gram、参数 fold、完整 forward | 本轮仍在宿主；HIA 已实际承担固定7D和9D数值求解，9D复用分解处理10个RHS |
 | 参数 word 校验与修改、最新补丁 inverse | 已实际由 HIA 执行 |
 | 区间 law gate 与条件证书 | HIA 已承担有限域单行极值、向外取整与接受比较；整图 baseline、来源和 law 覆盖仍由宿主提供 |
 | 状态信息诊断、策略可达性、联合 hidden/B/Q 规划 | 已完成 7,773 状态的 Q-only 上界、First-Passage 语义诊断和 1,004 状态的 98Q 回编；通用联合 hidden/B/Q 规划仍未完成 |
@@ -328,6 +339,6 @@ SCAN 的[包说明](scan/README.md)提供锁定 commit、官方 artifact、逐�
 
 fit53 重放依赖固定的历史 Git 对象和 checkpoint 输入；[materialize_sources.py](neuron/fresh_law_audit/materialize_sources.py)核对原身份，运行需复制到新的同级目录以保留 create-only 证据。区间后续还依赖首轮固定候选。公开包提供代码、协议、汇总、证书与 hash，不重复收录原始公开 checkpoint 的完整权重数组。各原生模块有独立构建说明、源码 manifest 和实际执行回执；Python 生成源、HIA 执行内核、宿主 forward 和持久化的边界均应保留。
 
-新的 32 个 schedule 已完成，平均价值提升与全状态退化同时保留；更强泛化保持性仍未闭合。更晚的完整 QVI / PEN 导出已经找到，后续还要在各自原始任务下核对特征与质量，不能跨任务拼接优点。独立义务包括在新冻结数据上研究联合表示与 Belief 修改，把路径事件状态和实际 NDU 费用 / 风险语义接入目标，为未知 law 建立覆盖证据，以及迁移完整 forward 与持久化采用职责。已有的 First-Passage 语义诊断、Q-only 上界和 STOP 结构证明已缩小可行修复范围，不能用重复训练代替这些合同。每一步都需要固定 baseline、输入与预算，并保留拒绝和失败结果。
+新的32个schedule已完成，平均价值提升与全状态退化同时保留；更强泛化保持性仍未闭合。更晚的QVI完整模型已完成十臂实际质量实验和原生head接线，PEN完整导出已完成参数与已有归档核验；不同任务不能拼接优点。QVI的负结果要求重新选择与分类质量一致的编辑目标，WSP25无候选要求检查固定策略margin可行性，不能继续重复原目标并预设成功。独立义务仍包括在新冻结数据上研究联合表示与Belief修改，把路径事件状态和实际NDU费用/风险语义接入目标，为未知law建立覆盖证据，以及迁移完整forward与持久化采用职责。已有First-Passage语义诊断、Q-only上界和STOP结构证明缩小了可行修复范围；每一步需固定baseline、输入与预算，并保留拒绝和失败结果。
 
 本目录已经提供能缩小这些问题范围的可执行证据；未声称所有 blocker 闭合，未声称生产部署、自动盈利或无条件优于训练。

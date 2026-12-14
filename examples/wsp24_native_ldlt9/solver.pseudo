@@ -1,0 +1,116 @@
+def entry(r:readbuf,o:mutbuf,s:mutbuf)->u32:
+    if length(r)!=INPUT_BYTES or length(o)!=OUTPUT_BYTES or length(s)!=SCRATCH_BYTES:
+        return INVALID
+    k=0
+    while k<INPUT_WORDS:
+        if finite(load(r,8*k)) == False:
+            return INVALID
+        k=k+1
+    i=0
+    while i<N:
+        j=0
+        while j<i:
+            if compare(load(r,8*(N*i+j)),load(r,8*(N*j+i)))!=0:
+                return INVALID
+            j=j+1
+        i=i+1
+    i=0
+    while i<N:
+        j=0
+        while j<i:
+            value=ldlt_sum(s,i,j,j)
+            if finite(value) == False:
+                return ARITHMETIC
+            value=sub(load(r,8*(N*i+j)),value)
+            if finite(value) == False:
+                return ARITHMETIC
+            value=div(value,get(s,D_OFFSET+8*j))
+            if finite(value) == False:
+                return ARITHMETIC
+            put(s,8*(N*i+j),value)
+            j=j+1
+        value=ldlt_sum(s,i,i,i)
+        if finite(value) == False:
+            return ARITHMETIC
+        diagonal=sub(load(r,8*(N*i+i)),value)
+        if finite(diagonal) == False:
+            return ARITHMETIC
+        if compare(diagonal,0)!=2:
+            return NOT_POSITIVE
+        put(s,D_OFFSET+8*i,diagonal)
+        put(s,8*(N*i+i),ONE)
+        i=i+1
+    h=0
+    while h<RHS:
+        i=0
+        while i<N:
+            value=forward_sum(s,i)
+            if finite(value) == False:
+                return ARITHMETIC
+            value=sub(load(r,B_OFFSET+8*(N*h+i)),value)
+            if finite(value) == False:
+                return ARITHMETIC
+            put(s,Y_OFFSET+8*i,value)
+            value=div(value,get(s,D_OFFSET+8*i))
+            if finite(value) == False:
+                return ARITHMETIC
+            put(s,X_OFFSET+8*(N*h+i),value)
+            i=i+1
+        i=N
+        while i>0:
+            i=i-1
+            value=backward_sum(s,i,h)
+            if finite(value) == False:
+                return ARITHMETIC
+            value=sub(get(s,X_OFFSET+8*(N*h+i)),value)
+            if finite(value) == False:
+                return ARITHMETIC
+            put(s,X_OFFSET+8*(N*h+i),value)
+        h=h+1
+    i=0
+    while i<N*RHS:
+        put(o,8*i,get(s,X_OFFSET+8*i))
+        i=i+1
+    return OUTPUT_BYTES
+
+def ldlt_sum(s:mutbuf,i:u64,j:u64,n:u64)->u64:
+    result=0
+    k=0
+    while k<n:
+        value=mul(get(s,8*(N*i+k)),get(s,D_OFFSET+8*k))
+        if finite(value) == False:
+            return QNAN
+        value=mul(value,get(s,8*(N*j+k)))
+        if finite(value) == False:
+            return QNAN
+        result=add(result,value)
+        if finite(result) == False:
+            return QNAN
+        k=k+1
+    return result
+
+def forward_sum(s:mutbuf,i:u64)->u64:
+    result=0
+    k=0
+    while k<i:
+        value=mul(get(s,8*(N*i+k)),get(s,Y_OFFSET+8*k))
+        if finite(value) == False:
+            return QNAN
+        result=add(result,value)
+        if finite(result) == False:
+            return QNAN
+        k=k+1
+    return result
+
+def backward_sum(s:mutbuf,i:u64,h:u64)->u64:
+    result=0
+    k=i+1
+    while k<N:
+        value=mul(get(s,8*(N*k+i)),get(s,X_OFFSET+8*(N*h+k)))
+        if finite(value) == False:
+            return QNAN
+        result=add(result,value)
+        if finite(result) == False:
+            return QNAN
+        k=k+1
+    return result

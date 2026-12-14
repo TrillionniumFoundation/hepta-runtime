@@ -1,0 +1,79 @@
+{
+  "behavior": "Report all cached-feature argmax and logit differences; do not require equality, select an arm, relax a gate or retune on official-test results",
+  "claims_excluded": [
+    "New selected quality arm",
+    "Full physical forward rerun",
+    "New gradient step",
+    "Full native NDU",
+    "Production rollout",
+    "Guaranteed improvement over parent"
+  ],
+  "created_utc": "2026-12-14T04:47:14.835156+00:00",
+  "fold": "dW=delta[:8]/scale; db=delta[8]-mu@dW; add to original uncentered parent W,b",
+  "input_contract": {
+    "feature_source": "Upstream source-bound numpy_oracle cache; no new physical forward in this replay",
+    "packet_bytes": 1368,
+    "producer_receipt_protocol_sha256_required": "a5d1048606acb94f099cc7f75e8d853eaff53c77e5489773a417454a4f239d23",
+    "reference_artifacts": "models/<parent>__parent/full_direct/full_gd.hcsnq",
+    "stored_A_includes_ridge": true
+  },
+  "numeric_gates": {
+    "exact_fraction_normalized_backward_error_at_most": 2e-13,
+    "hia_vs_numpy_lu_relative_inf_bound": "max(5e-12,cond(A)*eps*64)"
+  },
+  "numerical_protocol_sha256": "e11c7781aff60d29aa93d87331fde2a70d6d54527bc39ac9bf57b5d674101021",
+  "numerical_qualification_sha256": "91e6ba61b47889fc0a7149cfaeecd6ba4a54c787fdf24a32321f2ea5834a5f66",
+  "original_pre_packet_plan_sha256": "c311ae2ae1b63fb50561619a039446dbca52fbca2057b00fbd8594b62ab33309",
+  "parent_sha256": {
+    "trained_anchored_folded": "0ceae27ca0dab28d059612fc88d395475e543f349c71c4122eafb3f1204e3f26",
+    "trained_raw": "143327a76405958b17ccf3ea6f7c3db50b5f4f9efca4c7f339104562a7b39299"
+  },
+  "parents": [
+    "trained_raw",
+    "trained_anchored_folded"
+  ],
+  "patch_build_receipt_sha256": "be2e3b5c51a8d108937854c6c387344563a6a8ca2639b436afde3e671f4e4550",
+  "patch_image_sha256": "a84a6279b54d13f8f1248710d105f5a113e282278f6f90e8904b86b0bb295225",
+  "patch_source_sha256": {
+    "build.py": "6f2135246f1194dc1baa8b9bb58224c7c6811c3ef55607f5d433288ba1b14787",
+    "qualify.py": "c0026c250be24fa9be2b9bf1028187525c54d918c5eb57fffa45009d6317940c",
+    "word_patch.hepta": "9ce705488ea9c2701b91b73695c66d9fbfc1f816729d1fdaaa30488fe2f4665d",
+    "word_patch.pseudo": "811687f7b760e2a487bb81b5fed14e81058b85c2a677c7fcbf2c194973725506"
+  },
+  "readout": "Original NumPy-oracle expression in64-row batches for metrics; separate ordered-host multiply/add diagnostic; neither is a new physical forward",
+  "recovery_record_sha256": "5268db9306af8868c3107f139bdc794c327903a72354f7b0501c8dbb559d257d",
+  "registration": "Recovered preexisting backend program and fixed gates. Original pre-packet timed plan was lost in reset; this new binding does not impersonate that original record. Packet identities are bound before actual native replay.",
+  "schema": "wsp24-qvi-backend-recovery-plan-v1",
+  "science_protocol_sha256": "a5d1048606acb94f099cc7f75e8d853eaff53c77e5489773a417454a4f239d23",
+  "solver_build_receipt_sha256": "cb8c360a4134c3ddacaad04388c45f51700f237bf1ee8974d4cb3df73325c454",
+  "solver_image_sha256": "01682f43361e53ad882120a82effb3d35ff545d64b3ff41f07d12dfb8ea05020",
+  "source_sha256": {
+    "api.py": "074621d576ede390bc0852f4a5b883b379edc382718cad7c3cf039d59c7edceb",
+    "audit_qvi_origin.py": "6e420f48d4806af21e9aa2c075efdf8e0c7ad7c913863451e3ef02d65115224d",
+    "build.py": "45562c716e4a340ffa69bd485be89be7010b9a66ae9cfac7138f02f70782958f",
+    "contract.py": "b6390b4f9c96dd2debf829c1cb320fb80b1042b3669c3118017105744c8b2030",
+    "freeze_protocol.py": "2011640a85883ebf8f603f22387c3757c13dbf4a3a58597741f4904504fdb600",
+    "freeze_qvi_integration.py": "c1b60ea1fd52ea5dd47919572a862ba76e85902110c5f4d4792b10cf053d087e",
+    "qualify.py": "8d1b9f603ae80c2fbe8adcdcf3a6d5584424706a0a88ac491a8b8d74f86a1523",
+    "qvi_integration.py": "9e6a2dad54b5ea24c63fe6f0a2b1fae3dda86f6c611e4853855ef79f4065655a",
+    "qvi_support.py": "c6ce0224853c45a2555f439ea326f020be06cc6720e2e3918192f206978548c8",
+    "solver.hepta": "4c33c2c5e26d24d21e2d9dbb77d53ec8db9e019666f155af4cd1227521cad3bc",
+    "solver.pseudo": "5b1f36d8c44b39f575daff048b590d41d26e4c6f9712a0f7de808bb71477aa25"
+  },
+  "split_rows": {
+    "dev": 1495,
+    "fit": 5999,
+    "test": 3498
+  },
+  "write_scope": {
+    "allowed_payload_word_range": [
+      76,
+      166
+    ],
+    "immutable_prefix_bytes": 806,
+    "patch": "Qualified HIA exact-binary64 word apply and inverse",
+    "persistence": "Private create-only output; no production artifact or model pointer",
+    "total_model_bytes": 1526
+  },
+  "zero_represented_update": "Preserve original word bits, including signed zero"
+}
