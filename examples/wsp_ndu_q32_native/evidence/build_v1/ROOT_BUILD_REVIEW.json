@@ -1,0 +1,42 @@
+{
+  "schema": "wsp-ndu-q32-root-build-review-v1",
+  "status": "BOUND_FOR_ONE_FROZEN_NATIVE_QUALIFICATION",
+  "protocol_sha256": "368de19ce9f913fde9bb67cab8ddf3ec98525a6e0de0e557487ae3972952df74",
+  "build_binding_sha256": "f33a96f41729006e1cf922a9a2d4dc7cd346647fdc99fb2b1b0e6c284c8f8e68",
+  "generated_hia_sha256": "bd4d16f4d95c266b592553a366e8ac159f45b970c99a256649575aeb57782f76",
+  "image_sha256": "4b1e077d0b13da249beca8ca34aef00d180a2ca3c32b8e5a7b0274ed9d8c5920",
+  "image_bytes": 31960,
+  "entry": "wspndu_q32_f5",
+  "compiler_commit": "4eb5d1242f49745f5bceb2134e2db5f189952478",
+  "root_review": [
+    "Read all 15 retained textual members, independently verified member sizes and SHA256, read generated HIA and complete build/transport code and receipts.",
+    "Independently read BUILD_BINDING.json, q32_path.hepta, q32_path.so and build.json from the actual build directory; all four byte counts and SHA256 matched immutable evidence.",
+    "Generated HIA uses unsigned wrap arithmetic, guarded shifts, full validation before put, the bounded backward loop, and bound load/put imports.",
+    "The build emits direct x86-64 machine code and uses an external linker. It does not use C/Rust/LLVM code generation. The compiler/authoring host remains Python and is not self-hosted.",
+    "One shared-image API invocation; no independent object-kind invocation. The shared build internally emits and links an object with hash 8b8072febdb3671cba3d517a794d3cfcea2a681d769c367cd4b39088d238cf47.",
+    "Only the borrowed-buffer entry wspndu_q32_f5 is within the fixed qualification contract; exported scalar helper functions are not separately qualified."
+  ],
+  "actual_build": {
+    "shared_image_api_calls": 1,
+    "separate_object_api_calls": 0,
+    "internal_object_generated": true,
+    "native_calls": 0,
+    "wall_seconds": 0.4819808030006243,
+    "operator_wall_seconds": 0.6116717490003794
+  },
+  "qualification_admission": {
+    "maximum_attempts": 1,
+    "native_calls": 86,
+    "host_refusals": 8,
+    "cpu_seconds": 30,
+    "operator_wall_seconds": 60,
+    "address_space_bytes": 268435456,
+    "compiler_calls": 0,
+    "model_calls": 0,
+    "solver_calls": 0
+  },
+  "limitations": [
+    "Successful native emission is not native numerical validation.",
+    "No general FBSDE, policy gain, objective identity or production integration is claimed."
+  ]
+}
