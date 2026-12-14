@@ -6104,8 +6104,12 @@ def main(argv=None):
                     selfhost_identity_expected(example["core"])
                     require(example["objective"]["required_claims"] == ["core_admission"],
                             "native ARM example requests an unsupported target execution objective")
+                    # This scene includes raw import/replay, two original Core workers,
+                    # object emission/replay, retained worker reads and optional proof.
+                    # Its total transport budget is separate from the unchanged native
+                    # execution and 15-second owned proof-process limits.
                     frozen = owner_session.freeze(example["workload"], objective=example["objective"],
-                        budget={"max_total_wall_ms": 60000})
+                        budget={"max_total_wall_ms": 180000})
                     candidate = owner_session.import_program(example["core"])
                     import_call = copy.deepcopy(owner_client.records[-1])
                     import_jobs_before = job_ids(transport, journal)

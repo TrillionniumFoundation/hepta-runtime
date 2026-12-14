@@ -1,0 +1,699 @@
+def entry(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(o) < 32 or length(w) < 8192:
+        return 224
+    fill_range(w, 0, 256, 0)
+    status = prepare(s, w)
+    if status != 0:
+        return status
+    initialize_literals(w)
+    put(w, WRITE, 0)
+    put(w, CURSOR, 0)
+    emit_report(s, o, w)
+    needed = word_load(w, CURSOR)
+    if needed > 1048576:
+        return 18
+    if length(o) - 32 < needed:
+        return 224
+    put(w, WRITE, 1)
+    put(w, CURSOR, 0)
+    emit_report(s, o, w)
+    put(o, 0, RESPONSE)
+    put(o, 8, 1)
+    put(o, 16, needed)
+    put(o, 24, 0)
+    return 0
+
+def prepare(s:readbuf, w:mutbuf) -> u64:
+    if length(s) < 256 or length(s) > 67108864:
+        return 225
+    if word_load(s, 0) != REQUEST or word_load(s, 8) != 1 or word_load(s, 16) != length(s):
+        return 225
+    if word_load(s, 24) != 0 or word_load(s, 32) > 1 or word_load(s, 40) > MAX_U32 or word_load(s, 48) > MAX_U32:
+        return 225
+    if word_load(s, 56) != 0:
+        return 225
+    at = 144
+    while at < 256:
+        if word_load(s, at) != 0:
+            return 225
+        at = at + 8
+    if word_load(s, 32) == 0:
+        if word_load(s, 40) != 0 or word_load(s, 48) != 0 or word_load(s, 112) != 0 or word_load(s, 120) != 0:
+            return 225
+    else:
+        if word_load(s, 40) == 0:
+            return 225
+    if word_load(s, 72) != 192 or span(s, word_load(s, 64), 192) == 0:
+        return 225
+    put(w, REQ, word_load(s, 64))
+    if valid_hsro(s, word_load(w, REQ), word_load(s, 32)) == 0:
+        return 225
+    if valid_admission(s, w) == 0:
+        return 225
+    if valid_sources(s, w) == 0 or valid_names(s, w) == 0:
+        return 225
+    if valid_mappings(s, w) == 0:
+        return 225
+    request = word_load(w, REQ)
+    collection = word_load(s, request + 32)
+    total = 0
+    if collection == 1:
+        total = word_load(w, SOURCES)
+    if collection == 2:
+        total = word_load(w, NAMES)
+    if collection == 3:
+        total = word_load(w, MAPPINGS)
+    begin = word_load(s, request + 40)
+    if begin > total:
+        return 16
+    end = begin + word_load(s, request + 48)
+    if end > total:
+        end = total
+    put(w, TOTAL, total)
+    put(w, PAGE_BEGIN, begin)
+    put(w, PAGE_END, end)
+    if valid_query(s, w) == 0:
+        return 225
+    if word_load(w, QUERY_COUNT) > 256:
+        return 17
+    return 0
+
+def span(s:readbuf, at:u64, size:u64) -> u64:
+    if at < 256 or at > length(s) or (at & 7) != 0:
+        return 0
+    return choose(size <= length(s) - at, 1, 0)
+
+def valid_hsro(s:readbuf, at:u64, position:u64) -> u64:
+    if word_load(s, at) != HSRO or word_load(s, at + 8) != 1 or word_load(s, at + 16) != 1:
+        return 0
+    if word_load(s, at + 24) > 8388608 or word_load(s, at + 32) > 3 or word_load(s, at + 40) > 200000:
+        return 0
+    if word_load(s, at + 48) == 0 or word_load(s, at + 48) > 256 or word_load(s, at + 56) != position:
+        return 0
+    if word_load(s, at + 32) == 0 and word_load(s, at + 40) != 0:
+        return 0
+    i = 64
+    while i < 192:
+        ch = byte(s, at + i)
+        if (ch < 48 or ch > 57) and (ch < 97 or ch > 102):
+            return 0
+        i = i + 1
+    return 1
+
+def valid_admission(s:readbuf, w:mutbuf) -> u64:
+    base = word_load(s, 80)
+    size = word_load(s, 88)
+    if size < 192 or span(s, base, size) == 0:
+        return 0
+    if word_load(s, base) != SMAD or word_load(s, base + 8) != 0:
+        return 0
+    at = 16
+    while at < 48:
+        if word_load(s, base + at) != 0:
+            return 0
+        at = at + 8
+    sources = word_load(s, base + 48)
+    names = word_load(s, base + 56)
+    if sources > 16384 or names > 16384 or word_load(s, base + 64) > 16384 or word_load(s, base + 72) > 1000000:
+        return 0
+    pool = 192 + sources * 64 + names * 24
+    if word_load(s, base + 80) != 192 or word_load(s, base + 88) != 192 + sources * 64 or word_load(s, base + 96) != pool:
+        return 0
+    if pool > size or word_load(s, base + 104) != size - pool or size - pool > 8388608:
+        return 0
+    if word_load(s, base + 160) != 0 or word_load(s, base + 168) != 0:
+        return 0
+    if word_load(s, base + 176) > 2 or word_load(s, base + 184) > 16384:
+        return 0
+    if word_load(s, base + 176) == 0 and word_load(s, base + 184) != 0:
+        return 0
+    put(w, ADMISSION, base)
+    put(w, SOURCES, sources)
+    put(w, NAMES, names)
+    put(w, POOL_BEGIN, pool)
+    put(w, POOL_END, size)
+    if valid_utf8(s, base + pool, size - pool) == 0:
+        return 0
+    if text_ref(s, w, word_load(s, base + 112), word_load(s, base + 120), 0) == 0:
+        return 0
+    if word_load(s, base + 136) > 16384 or word_load(s, base + 152) > 16384:
+        return 0
+    if text_ref(s, w, word_load(s, base + 128), word_load(s, base + 136), 1) == 0:
+        return 0
+    if text_ref(s, w, word_load(s, base + 144), word_load(s, base + 152), 1) == 0:
+        return 0
+    if word_load(s, 136) != sources:
+        return 0
+    if sources == 0:
+        if word_load(s, 128) != 0:
+            return 0
+    else:
+        if span(s, word_load(s, 128), sources * 32) == 0:
+            return 0
+    put(w, DESCRIPTORS, word_load(s, 128))
+    return 1
+
+def text_ref(s:readbuf, w:mutbuf, at:u64, size:u64, optional:u64) -> u64:
+    if at == NONE:
+        return choose(optional == 1 and size == 0, 1, 0)
+    end = word_load(w, POOL_END)
+    if at < word_load(w, POOL_BEGIN) or at > end or size > end - at:
+        return 0
+    base = word_load(w, ADMISSION)
+    if at < end:
+        ch = byte(s, base + at)
+        if ch >= 128 and ch <= 191:
+            return 0
+    if at + size < end:
+        ch = byte(s, base + at + size)
+        if ch >= 128 and ch <= 191:
+            return 0
+    return 1
+
+def valid_sources(s:readbuf, w:mutbuf) -> u64:
+    i = 0
+    lines = 0
+    ignored = 0
+    base = word_load(w, ADMISSION)
+    while i < word_load(w, SOURCES):
+        at = base + 192 + i * 64
+        if word_load(s, at + 56) != i or word_load(s, at + 48) > 1 or word_load(s, at + 8) > 16384:
+            return 0
+        if text_ref(s, w, word_load(s, at), word_load(s, at + 8), 1) == 0:
+            return 0
+        if text_ref(s, w, word_load(s, at + 16), word_load(s, at + 24), 1) == 0:
+            return 0
+        if valid_content(s, w, i, at) == 0:
+            return 0
+        ignored = ignored + word_load(s, at + 48)
+        lines = lines + word_load(s, at + 32)
+        if lines > 1000000:
+            return 0
+        i = i + 1
+    if lines != word_load(s, base + 72):
+        return 0
+    if ignored > word_load(s, base + 184):
+        return 0
+    if ignored == 0 and word_load(s, base + 184) != 0:
+        return 0
+    put(w, EMBEDDED_LINES, lines)
+    return 1
+
+def valid_content(s:readbuf, w:mutbuf, index:u64, source:u64) -> u64:
+    descriptor = word_load(w, DESCRIPTORS) + index * 32
+    content = word_load(s, source + 16)
+    if content == NONE:
+        if word_load(s, source + 24) != 0 or word_load(s, source + 32) != 0 or word_load(s, source + 40) != 0:
+            return 0
+        i = 0
+        while i < 32:
+            if word_load(s, descriptor + i) != 0:
+                return 0
+            i = i + 8
+        return 1
+    index_at = word_load(s, descriptor)
+    index_size = word_load(s, descriptor + 8)
+    hash_at = word_load(s, descriptor + 16)
+    if word_load(s, descriptor + 24) != 192 or span(s, hash_at, 192) == 0:
+        return 0
+    if valid_hsro(s, hash_at, 0) == 0:
+        return 0
+    if word_load(s, hash_at + 24) != word_load(s, source + 24) or word_load(s, hash_at + 32) != 0 or word_load(s, hash_at + 40) != 0:
+        return 0
+    if index_size < 64 or span(s, index_at, index_size) == 0:
+        return 0
+    if word_load(s, index_at) != HSMI or word_load(s, index_at + 8) != 1:
+        return 0
+    count = word_load(s, index_at + 16)
+    units = word_load(s, index_at + 24)
+    if count == 0 or count > 1000000 or index_size != 64 + count * 16:
+        return 0
+    if count != word_load(s, source + 32) or units != word_load(s, source + 40) or units > word_load(s, source + 24):
+        return 0
+    if word_load(s, index_at + 32) != count or word_load(s, index_at + 40) != 0 or word_load(s, index_at + 48) != 0 or word_load(s, index_at + 56) != NONE:
+        return 0
+    return valid_content_rows(s, index_at, count, units)
+
+def valid_content_rows(s:readbuf, base:u64, count:u64, units:u64) -> u64:
+    i = 0
+    previous = 0
+    while i < count:
+        at = base + 64 + i * 16
+        start = word_load(s, at)
+        size = word_load(s, at + 8)
+        if start > units or size > units - start:
+            return 0
+        if i == 0:
+            if start != 0:
+                return 0
+        else:
+            if start <= previous or start - previous > 2:
+                return 0
+        previous = start + size
+        i = i + 1
+    return choose(previous == units, 1, 0)
+
+def valid_names(s:readbuf, w:mutbuf) -> u64:
+    base = word_load(w, ADMISSION)
+    begin = base + 192 + word_load(w, SOURCES) * 64
+    i = 0
+    while i < word_load(w, NAMES):
+        at = begin + i * 24
+        if word_load(s, at + 16) != i or word_load(s, at + 8) > 16384:
+            return 0
+        if text_ref(s, w, word_load(s, at), word_load(s, at + 8), 0) == 0:
+            return 0
+        i = i + 1
+    return 1
+
+def valid_mappings(s:readbuf, w:mutbuf) -> u64:
+    base = word_load(s, 96)
+    size = word_load(s, 104)
+    if size < 32 or span(s, base, size) == 0:
+        return 0
+    if word_load(s, base) != SMAP or word_load(s, base + 8) != 0 or word_load(s, base + 24) != 0:
+        return 0
+    count = word_load(s, base + 16)
+    if count > 200000 or size != 32 + count * 48:
+        return 0
+    put(w, MAP_BASE, base)
+    put(w, MAPPINGS, count)
+    put(w, QUERY_LINE, NONE)
+    put(w, QUERY_COLUMN, NONE)
+    put(w, QUERY_BEGIN, NONE)
+    i = 0
+    previous_line = 0
+    previous_column = 0
+    unmapped = 0
+    while i < count:
+        at = base + 32 + i * 48
+        line = word_load(s, at)
+        column = word_load(s, at + 8)
+        if line >= 1000000 or column >= MAX_U32:
+            return 0
+        if line < previous_line or (line == previous_line and column < previous_column):
+            return 0
+        if valid_mapping(s, w, at) == 0:
+            return 0
+        if word_load(s, at + 16) == NONE:
+            unmapped = unmapped + 1
+        observe_query(s, w, i, at)
+        previous_line = line
+        previous_column = column
+        i = i + 1
+    put(w, UNMAPPED, unmapped)
+    return 1
+
+def valid_mapping(s:readbuf, w:mutbuf, at:u64) -> u64:
+    source = word_load(s, at + 16)
+    if source == NONE:
+        if word_load(s, at + 24) != NONE or word_load(s, at + 32) != NONE or word_load(s, at + 40) != NONE:
+            return 0
+    else:
+        if source >= word_load(w, SOURCES) or word_load(s, at + 24) >= MAX_U32 or word_load(s, at + 32) >= MAX_U32:
+            return 0
+        name = word_load(s, at + 40)
+        if name != NONE and name >= word_load(w, NAMES):
+            return 0
+    return 1
+
+def observe_query(s:readbuf, w:mutbuf, index:u64, at:u64) -> u64:
+    if word_load(s, 32) == 0:
+        return 0
+    line = word_load(s, at)
+    column = word_load(s, at + 8)
+    target = word_load(s, 40) - 1
+    if line > target or (line == target and column > word_load(s, 48)):
+        return 0
+    if line != word_load(w, QUERY_LINE) or column != word_load(w, QUERY_COLUMN):
+        put(w, QUERY_LINE, line)
+        put(w, QUERY_COLUMN, column)
+        put(w, QUERY_BEGIN, index)
+        put(w, QUERY_COUNT, 1)
+        put(w, QUERY_STATUS, choose(word_load(s, at + 16) == NONE, 2, 1))
+    else:
+        put(w, QUERY_COUNT, word_load(w, QUERY_COUNT) + 1)
+        put(w, QUERY_STATUS, 3)
+    return 0
+
+def valid_query(s:readbuf, w:mutbuf) -> u64:
+    if word_load(s, 32) == 0:
+        return 1
+    base = word_load(s, 112)
+    size = word_load(s, 120)
+    if size < 64 or span(s, base, size) == 0:
+        return 0
+    if word_load(s, base) != SMQ or word_load(s, base + 56) != 0:
+        return 0
+    put(w, QUERY_BASE, base)
+    count = word_load(w, QUERY_COUNT)
+    if count > 256:
+        if size != 64 or word_load(s, base + 8) != 2 or word_load(s, base + 48) != 0:
+            return 0
+        at = 16
+        while at < 48:
+            if word_load(s, base + at) != NONE:
+                return 0
+            at = at + 8
+        return 1
+    if word_load(s, base + 8) != 0 or size != 64 + count * 48:
+        return 0
+    if word_load(s, base + 16) != word_load(w, QUERY_STATUS) or word_load(s, base + 24) != word_load(w, QUERY_LINE):
+        return 0
+    if word_load(s, base + 32) != word_load(w, QUERY_COLUMN) or word_load(s, base + 40) != word_load(w, QUERY_BEGIN) or word_load(s, base + 48) != count:
+        return 0
+    if count != 0:
+        source = word_load(w, MAP_BASE) + 32 + word_load(w, QUERY_BEGIN) * 48
+        i = 0
+        while i < count * 48:
+            if word_load(s, source + i) != word_load(s, base + 64 + i):
+                return 0
+            i = i + 8
+    return 1
+
+def valid_utf8(s:readbuf, at:u64, size:u64) -> u64:
+    end = at + size
+    while at < end:
+        lead = byte(s, at)
+        if lead < 128:
+            at = at + 1
+        else:
+            width = 0
+            value = 0
+            minimum = 0
+            if lead >= 194 and lead <= 223:
+                width = 2
+                value = lead & 31
+                minimum = 128
+            if lead >= 224 and lead <= 239:
+                width = 3
+                value = lead & 15
+                minimum = 2048
+            if lead >= 240 and lead <= 244:
+                width = 4
+                value = lead & 7
+                minimum = 65536
+            if width == 0 or width > end - at:
+                return 0
+            i = 1
+            while i < width:
+                tail = byte(s, at + i)
+                if tail < 128 or tail > 191:
+                    return 0
+                value = (value << 6) | (tail & 63)
+                i = i + 1
+            if value < minimum or value > 1114111 or (value >= 55296 and value <= 57343):
+                return 0
+            at = at + width
+    return 1
+
+def emit_report(s:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    request = word_load(w, REQ)
+    base = word_load(w, ADMISSION)
+    literal(o, w, '{"analysis_sha256":')
+    append_string(s, o, w, request + 128, 64)
+    literal(o, w, ',"collection":')
+    emit_collection(s, o, w)
+    literal(o, w, ',"coordinate_convention":{"columns":"zero_based","embedded_original_offsets":"utf16_code_units","javascript_css_columns":"utf16_code_units","lines":"one_based","wasm_columns":"byte_offsets_on_one_line"},"counts":{"embedded_source_lines":')
+    append_number(o, w, word_load(w, EMBEDDED_LINES))
+    literal(o, w, ',"explicitly_unmapped":')
+    append_number(o, w, word_load(w, UNMAPPED))
+    literal(o, w, ',"leaf_maps":1,"mappings":')
+    append_number(o, w, word_load(w, MAPPINGS))
+    literal(o, w, ',"names":')
+    append_number(o, w, word_load(w, NAMES))
+    literal(o, w, ',"sections":0,"sources":')
+    append_number(o, w, word_load(w, SOURCES))
+    literal(o, w, '},"coverage":"complete_decoding_of_admitted_mapping_declarations","file":')
+    optional_text(s, o, w, word_load(s, base + 128), word_load(s, base + 136))
+    literal(o, w, ',"indexed":false,"javascript_executed":false,"limitations":')
+    emit_limitations(o, w)
+    literal(o, w, ',"map_bytes":')
+    append_number(o, w, word_load(s, request + 24))
+    literal(o, w, ',"map_sha256":')
+    append_string(s, o, w, request + 64, 64)
+    literal(o, w, ',"network_requests":0,"next_offset":')
+    if word_load(w, PAGE_END) < word_load(w, TOTAL):
+        append_number(o, w, word_load(w, PAGE_END))
+    else:
+        literal(o, w, 'null')
+    literal(o, w, ',"offset":')
+    append_number(o, w, word_load(w, PAGE_BEGIN))
+    literal(o, w, ',"query":')
+    emit_query(s, o, w)
+    if word_load(w, CURSOR) > 1048576:
+        return 0
+    literal(o, w, ',"rea_evidence_compatible":false,"record_format":"hepta.source-map-declarations.v2","rows":[')
+    emit_page(s, o, w)
+    if word_load(w, CURSOR) > 1048576:
+        return 0
+    literal(o, w, '],"source_files_opened":0,"total_rows":')
+    append_number(o, w, word_load(w, TOTAL))
+    literal(o, w, ',"version":3}')
+    return 0
+
+def emit_collection(s:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    collection = word_load(s, word_load(w, REQ) + 32)
+    if collection == 0:
+        literal(o, w, '"summary"')
+    if collection == 1:
+        literal(o, w, '"sources"')
+    if collection == 2:
+        literal(o, w, '"names"')
+    if collection == 3:
+        literal(o, w, '"mappings"')
+    return 0
+
+def emit_limitations(o:mutbuf, w:mutbuf) -> u64:
+    literal(o, w, '["Mapping declarations are not proof that generated code corresponds to original source. Embedded position checks verify only UTF-16 coordinates in retained text, not source provenance or generated/original semantic correspondence.","Source names and sourceRoot are preserved separately without URL resolution or network access. Embedded content hashes commit only the retained string bytes; absence and empty content remain distinct. No original or generated source file is opened or executed.","Embedded UTF-16 offsets count CRLF, lone CR, LF, U+2028 and U+2029 line breaks, accept line ends and positions inside valid surrogate pairs, and never use UTF-8 byte offsets. The whole map admits at most 1000000 embedded source lines; overflow refuses the complete report.","Queries select the greatest recorded generated position at or before the request across lines, preserve all coincident records, and never interpolate original columns or infer code spans.","Only embedded indexed sections are supported. External section URLs, mixed regular/index fields, invalid indexes, unordered/overlapping recorded sections and resource overflow are errors.","Unknown extension properties are ignored. VLQ encodings are limited to seven digits/32 value bits; coordinates must fit the bounded unsigned range. This is a native declaration report, not upstream REA Evidence."]')
+    return 0
+
+def emit_page(s:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    collection = word_load(s, word_load(w, REQ) + 32)
+    i = word_load(w, PAGE_BEGIN)
+    while i < word_load(w, PAGE_END):
+        if i != word_load(w, PAGE_BEGIN):
+            append_byte(o, w, 44)
+        if collection == 1:
+            emit_source(s, o, w, i)
+        if collection == 2:
+            emit_name(s, o, w, i)
+        if collection == 3:
+            emit_mapping(s, o, w, word_load(w, MAP_BASE) + 32 + i * 48)
+        if word_load(w, CURSOR) > 1048576:
+            return 0
+        i = i + 1
+    return 0
+
+def emit_source(s:readbuf, o:mutbuf, w:mutbuf, index:u64) -> u64:
+    base = word_load(w, ADMISSION)
+    source = base + 192 + index * 64
+    descriptor = word_load(w, DESCRIPTORS) + index * 32
+    literal(o, w, '{"embedded_content":')
+    if word_load(s, source + 16) == NONE:
+        literal(o, w, '{"bytes":null,"line_count":null,"present":false,"sha256":null,"utf16_code_units":null}')
+    else:
+        literal(o, w, '{"bytes":')
+        append_number(o, w, word_load(s, source + 24))
+        literal(o, w, ',"line_count":')
+        append_number(o, w, word_load(s, source + 32))
+        literal(o, w, ',"present":true,"sha256":')
+        append_string(s, o, w, word_load(s, descriptor + 16) + 64, 64)
+        literal(o, w, ',"utf16_code_units":')
+        append_number(o, w, word_load(s, source + 40))
+        append_byte(o, w, 125)
+    literal(o, w, ',"ignored":')
+    append_bool(o, w, word_load(s, source + 48))
+    literal(o, w, ',"index":')
+    append_number(o, w, index)
+    literal(o, w, ',"local_index":')
+    append_number(o, w, index)
+    literal(o, w, ',"section_pointer":"","source":')
+    optional_text(s, o, w, word_load(s, source), word_load(s, source + 8))
+    literal(o, w, ',"source_opened":false,"source_root":')
+    optional_text(s, o, w, word_load(s, base + 144), word_load(s, base + 152))
+    literal(o, w, ',"url_resolved":false}')
+    return 0
+
+def emit_name(s:readbuf, o:mutbuf, w:mutbuf, index:u64) -> u64:
+    base = word_load(w, ADMISSION)
+    name = base + 192 + word_load(w, SOURCES) * 64 + index * 24
+    literal(o, w, '{"index":')
+    append_number(o, w, index)
+    literal(o, w, ',"local_index":')
+    append_number(o, w, index)
+    literal(o, w, ',"name":')
+    append_string(s, o, w, base + word_load(s, name), word_load(s, name + 8))
+    literal(o, w, ',"section_pointer":""}')
+    return 0
+
+def emit_mapping(s:readbuf, o:mutbuf, w:mutbuf, at:u64) -> u64:
+    literal(o, w, '{"generated":{"column":')
+    append_number(o, w, word_load(s, at + 8))
+    literal(o, w, ',"line":')
+    append_number(o, w, word_load(s, at) + 1)
+    literal(o, w, '},"mapped":')
+    if word_load(s, at + 16) == NONE:
+        literal(o, w, 'false,"original":null')
+    else:
+        literal(o, w, 'true,"original":')
+        emit_original(s, o, w, at)
+    literal(o, w, ',"section_pointer":""}')
+    return 0
+
+def emit_original(s:readbuf, o:mutbuf, w:mutbuf, at:u64) -> u64:
+    base = word_load(w, ADMISSION)
+    source_index = word_load(s, at + 16)
+    source = base + 192 + source_index * 64
+    offset = content_offset(s, w, at)
+    literal(o, w, '{"column":')
+    append_number(o, w, word_load(s, at + 32))
+    literal(o, w, ',"content_position":')
+    if word_load(s, source + 16) == NONE:
+        literal(o, w, '"content-unavailable"')
+    else:
+        if offset == NONE:
+            literal(o, w, '"outside-embedded-text"')
+        else:
+            literal(o, w, '"verified-in-embedded-text"')
+    literal(o, w, ',"ignored":')
+    append_bool(o, w, word_load(s, source + 48))
+    literal(o, w, ',"line":')
+    append_number(o, w, word_load(s, at + 24) + 1)
+    literal(o, w, ',"name":')
+    name = word_load(s, at + 40)
+    if name == NONE:
+        literal(o, w, 'null,"name_index":null')
+    else:
+        name_at = base + 192 + word_load(w, SOURCES) * 64 + name * 24
+        append_string(s, o, w, base + word_load(s, name_at), word_load(s, name_at + 8))
+        literal(o, w, ',"name_index":')
+        append_number(o, w, name)
+    literal(o, w, ',"offset":')
+    if offset == NONE:
+        literal(o, w, 'null')
+    else:
+        append_number(o, w, offset)
+    literal(o, w, ',"source":')
+    optional_text(s, o, w, word_load(s, source), word_load(s, source + 8))
+    literal(o, w, ',"source_content_verified":')
+    append_bool(o, w, choose(offset == NONE, 0, 1))
+    literal(o, w, ',"source_index":')
+    append_number(o, w, source_index)
+    literal(o, w, ',"source_root":')
+    optional_text(s, o, w, word_load(s, base + 144), word_load(s, base + 152))
+    append_byte(o, w, 125)
+    return 0
+
+def content_offset(s:readbuf, w:mutbuf, at:u64) -> u64:
+    source = word_load(s, at + 16)
+    descriptor = word_load(w, DESCRIPTORS) + source * 32
+    index = word_load(s, descriptor)
+    if index == 0:
+        return NONE
+    line = word_load(s, at + 24)
+    column = word_load(s, at + 32)
+    if line >= word_load(s, index + 16):
+        return NONE
+    row = index + 64 + line * 16
+    if column > word_load(s, row + 8):
+        return NONE
+    return word_load(s, row) + column
+
+def emit_query(s:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    if word_load(s, 32) == 0:
+        literal(o, w, 'null')
+        return 0
+    count = word_load(w, QUERY_COUNT)
+    if count == 0:
+        literal(o, w, '{"mappings":[],"matched_generated_position":null,"requested":')
+        requested(s, o, w)
+        literal(o, w, ',"status":"no_recorded_mapping"}')
+        return 0
+    literal(o, w, '{"column_interpolated":false,"mappings":[')
+    i = 0
+    while i < count:
+        if i != 0:
+            append_byte(o, w, 44)
+        emit_mapping(s, o, w, word_load(w, QUERY_BASE) + 64 + i * 48)
+        if word_load(w, CURSOR) > 1048576:
+            return 0
+        i = i + 1
+    literal(o, w, '],"matched_generated_position":{"column":')
+    append_number(o, w, word_load(w, QUERY_COLUMN))
+    literal(o, w, ',"line":')
+    append_number(o, w, word_load(w, QUERY_LINE) + 1)
+    literal(o, w, '},"requested":')
+    requested(s, o, w)
+    literal(o, w, ',"status":')
+    status = word_load(w, QUERY_STATUS)
+    if status == 1:
+        literal(o, w, '"mapped"')
+    if status == 2:
+        literal(o, w, '"explicitly_unmapped"')
+    if status == 3:
+        literal(o, w, '"coincident_mappings"')
+    append_byte(o, w, 125)
+    return 0
+
+def requested(s:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    literal(o, w, '{"column":')
+    append_number(o, w, word_load(s, 48))
+    literal(o, w, ',"line":')
+    append_number(o, w, word_load(s, 40))
+    append_byte(o, w, 125)
+    return 0
+
+def optional_text(s:readbuf, o:mutbuf, w:mutbuf, at:u64, size:u64) -> u64:
+    if at == NONE:
+        literal(o, w, 'null')
+    else:
+        append_string(s, o, w, word_load(w, ADMISSION) + at, size)
+    return 0
+
+def append_bool(o:mutbuf, w:mutbuf, value:u64) -> u64:
+    if value == 0:
+        literal(o, w, 'false')
+    else:
+        literal(o, w, 'true')
+    return 0
+
+def append_number(o:mutbuf, w:mutbuf, value:u64) -> u64:
+    i = 0
+    started = 0
+    while i < 10:
+        power = word_load(w, 256 + i * 8)
+        digit = 0
+        while value >= power:
+            value = value - power
+            digit = digit + 1
+        if digit != 0 or started != 0 or i == 9:
+            append_byte(o, w, digit + 48)
+            started = 1
+        i = i + 1
+    return 0
+
+def append_byte(o:mutbuf, w:mutbuf, value:u64) -> u64:
+    index = word_load(w, CURSOR)
+    if word_load(w, WRITE) != 0:
+        store(o, 32 + index, value)
+    put(w, CURSOR, index + 1)
+    return 0
+
+def literal(o:mutbuf, w:mutbuf, start:u64, size:u64) -> u64:
+    i = 0
+    while i < size:
+        append_byte(o, w, byte(w, start + i))
+        i = i + 1
+    return 0
+
+def put(w:mutbuf, at:u64, value:u64) -> u64:
+    store(w, at, value)
+    store(w, at + 1, value >> 8)
+    store(w, at + 2, value >> 16)
+    store(w, at + 3, value >> 24)
+    store(w, at + 4, value >> 32)
+    store(w, at + 5, value >> 40)
+    store(w, at + 6, value >> 48)
+    store(w, at + 7, value >> 56)
+    return 0

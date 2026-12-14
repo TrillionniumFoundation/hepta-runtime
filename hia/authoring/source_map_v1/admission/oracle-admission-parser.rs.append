@@ -1,0 +1,82 @@
+
+// Admission observation only. Every original function and assertion above remains unchanged.
+pub(super) fn oracle_admission_entry(input: &Value) -> Result<Value> {
+    let text = input.get("text").and_then(Value::as_str).context("text is required")?;
+    let count = |field: &str| -> Result<usize> {
+        let n = match input.get(field) {
+            Some(v) => v.as_u64().context("oracle initial count must be unsigned")?,
+            None => 0,
+        };
+        usize::try_from(n).context("oracle initial count does not fit usize")
+    };
+    let source_start = count("source_start")?;
+    let name_start = count("name_start")?;
+    let prior_lines = count("prior_indexed_lines")?;
+    if source_start > MAX_DECLARATIONS || name_start > MAX_DECLARATIONS || prior_lines > 1_000_000 {
+        bail!("oracle initial state exceeds original bounded state");
+    }
+    let request = WorkerRequest {
+        text: text.to_owned(), expected_analysis_sha256: None,
+        collection: SourceMapCollection::Summary, offset: 0, limit: 1, generated_position: None,
+    };
+    if let Err(error) = validate_request(&request) {
+        return Ok(json!({"ok":false,"stage":"declaration","error":format!("{error:#}")}));
+    }
+    let raw: RawMap = match serde_json::from_str(text) {
+        Ok(raw) => raw,
+        Err(error) => {
+            return Ok(json!({"ok":false,"stage":"json","error":format!("invalid source-map JSON or duplicate contract member: {error}"),
+                "serde_error":error.to_string(),"line":error.line(),"column":error.column(),
+                "category":format!("{:?}",error.classify())}));
+        }
+    };
+    if raw.sections.is_some() {
+        return Ok(json!({"ok":false,"stage":"indexed-deferred"}));
+    }
+    let file = raw.file.clone();
+    let source_root = raw.source_root.clone();
+    let mappings = raw.mappings.clone();
+    let contents = raw.sources_content.clone().unwrap_or_default();
+    let content_count = contents.len();
+    let ignore_origin = if raw.ignore_list.is_some() {1} else if raw.google_ignore_list.is_some() {2} else {0};
+    let selected_ignore_count = raw.ignore_list.as_ref().or(raw.google_ignore_list.as_ref()).map_or(0, Vec::len);
+    let mut decoded = Decoded { embedded_lines: prior_lines, ..Decoded::default() };
+    decoded.sources.resize_with(source_start, || Source {
+        section: String::new(), local_index: 0, name: None, root: None,
+        content_sha256: None, content_bytes: None, content_index: None, ignored: false,
+    });
+    decoded.names.resize_with(name_start, || Name { section: String::new(), local_index: 0, value: String::new() });
+    let result = decode_map(raw, Offset {line:0,column:0}, "", 0, &mut decoded);
+    let mut mapping_error = None;
+    if let Err(error) = result {
+        let message = format!("{error:#}");
+        if matches!(message.as_str(),
+            "source-map version must be 3" |
+            "source-map declaration exceeds 16 KiB" |
+            "source-map declarations exceed 16384 rows" |
+            "source-map ignoreList index is outside sources" |
+            "source-map embedded content exceeds 1000000 indexed lines" |
+            "regular source map requires a mappings string") {
+            return Ok(json!({"ok":false,"stage":"declaration","error":message}));
+        }
+        mapping_error = Some(message);
+    }
+    let sources: Vec<_> = decoded.sources[source_start..].iter().enumerate().map(|(local, s)| {
+        json!({"index":source_start+local,"local_index":s.local_index,"name":s.name,"root":s.root,
+               "content":contents.get(local).and_then(Option::as_deref),
+               "content_bytes":s.content_bytes,"content_sha256":s.content_sha256,
+               "content_lines":s.content_index.as_ref().map(content::LineIndex::line_count),
+               "content_utf16_units":s.content_index.as_ref().map(content::LineIndex::utf16_units),
+               "ignored":s.ignored})
+    }).collect();
+    let names: Vec<_> = decoded.names[name_start..].iter().enumerate().map(|(local, n)| {
+        json!({"index":name_start+local,"local_index":n.local_index,"value":n.value})
+    }).collect();
+    Ok(json!({"ok":true,"stage":"admitted","file":file,"source_root":source_root,"mappings":mappings,
+              "source_start":source_start,"name_start":name_start,"prior_indexed_lines":prior_lines,
+              "sources":sources,"names":names,"content_declaration_count":content_count,
+              "new_indexed_lines":decoded.embedded_lines-prior_lines,
+              "ignore_origin":ignore_origin,"selected_ignore_count":selected_ignore_count,
+              "mapping_phase_error":mapping_error,
+              "original_decode_map_executed":true,"network_requests":0,"javascript_executed":false}))
+}
