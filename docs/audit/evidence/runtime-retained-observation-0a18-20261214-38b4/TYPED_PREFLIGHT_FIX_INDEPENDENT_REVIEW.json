@@ -1,0 +1,52 @@
+{
+  "schema": "hepta.audit.runtime-typed-preflight-source-review.v1",
+  "scope": "independent_read_only_source_review_no_execution",
+  "decision": "GO",
+  "repository": "TrillionniumFoundation/hepta-runtime",
+  "path": "src/mcp/hia_provider_tests.rs",
+  "before": {
+    "git_blob": "974e6d68c03163fe37df6d86dfc76c7d4db17ae9",
+    "bytes": 210534,
+    "sha256": "045f8161f5d692198c558b90fe91768c79c6effcf1c66ec87b50c455dab513c6"
+  },
+  "after": {
+    "git_blob": "737018c7f01f9b7996902649a1225b49450ad044",
+    "bytes": 211281,
+    "sha256": "742422c02a10ffb30e7e1244bab3d2704303882154bb8ca9dfdcbaf93a2a77a6"
+  },
+  "function": "typed_workspace_preflight_checks_scope_before_constructing_worker_requests",
+  "observations": {
+    "full_utf8_sha256_and_git_blob_recomputed": true,
+    "complete_prefix_outside_function_identical": true,
+    "complete_suffix_outside_function_identical": true,
+    "production_code_changed": false,
+    "original_three_invalid_core_null_base_requests_preserved_as_schema_refusals": true,
+    "encoding_check_uses_closed_native_artifact_subject_with_backend_artifact_and_receipt": true,
+    "behavior_equivalence_uses_original_core_subject_and_non_null_original_candidate_reference": true,
+    "lowering_refinement_uses_closed_canonical_lowering_subject_with_both_profiles": true,
+    "every_repaired_verify_request_still_requires_ordinary_schema_and_default_prepare_success_before_typed_exact_error": true,
+    "original_non_null_base_case_preserved": true,
+    "original_native_case_preserved": true,
+    "original_three_emit_cases_and_exact_refusal_preserved": true,
+    "c703_early_two_refusals_preserved": true,
+    "typed_result_binding_refusals_preserved": true
+  },
+  "schema_basis": {
+    "catalog_ref": "0a18ffd0",
+    "path": "src/mcp/hia_tool_catalog.json",
+    "claims": {
+      "behavior_equivalence": "requires non-null artifact-reference base_program",
+      "lowering_refinement": "requires canonical_lowering, agent_machine_plan or native_artifact subject",
+      "encoding_check": "requires native_artifact subject"
+    },
+    "interpretation": "The old failure occurred before the Typed scope check because changing claims alone left the source Core/null-base envelope invalid. The new cases retain those failures and additionally supply valid ordinary envelopes so the narrower Typed preflight can be exercised."
+  },
+  "limits": {
+    "tests_executed": false,
+    "compiled": false,
+    "worker_executed": false,
+    "qualified_four_modes": false,
+    "refs_modified": false,
+    "existing_failed_result_relabelled": false
+  }
+}
