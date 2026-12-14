@@ -1,0 +1,276 @@
+{
+  "build_env": {
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_NET_OFFLINE": "true",
+    "CARGO_TARGET_DIR": "/home/qian-qi/hia-audit-38b4-20261211/runtime-terminal-rust-compiled-b110-target-38b4-v1",
+    "HEPTA_HIA_BUILD_CONTRACT_PROFILE": "c703-native-v1",
+    "PATH": "/home/qian-qi/hia-audit-38b4-20261211/audit-rust-tools/bin:/home/qian-qi/.cargo/bin:/usr/bin:/bin",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "TMPDIR": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v3/tmp"
+  },
+  "clean_after": true,
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "budget_seconds": 30,
+      "elapsed_ns": 3477120,
+      "name": "head",
+      "rc": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v3/head.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 41,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v3/head.stdout",
+        "sha256": "1ba91e047d942f808f8fd776448340e649bd4fc62f1c3c3c11ba8cc616bb7968"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD^{tree}"
+      ],
+      "budget_seconds": 30,
+      "elapsed_ns": 15473130,
+      "name": "tree",
+      "rc": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v3/tree.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 41,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v3/tree.stdout",
+        "sha256": "48dea2021931e7e9cd97626bdecf0a6dcd33279733f59956eed9188acf041c00"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "git",
+        "status",
+        "--porcelain"
+      ],
+      "budget_seconds": 30,
+      "elapsed_ns": 63561695,
+      "name": "clean-before",
+      "rc": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v3/clean-before.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v3/clean-before.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "git",
+        "ls-files",
+        "-s",
+        "-z"
+      ],
+      "budget_seconds": 30,
+      "elapsed_ns": 3841534,
+      "name": "source-before-index",
+      "rc": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v3/source-before-index.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 725807,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v3/source-before-index.stdout",
+        "sha256": "8d929a92feafa3f802fa18fd22b48b0b8cb63f8553bf5fc7430f1b5714902c04"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "nextest",
+        "--version"
+      ],
+      "budget_seconds": 15,
+      "elapsed_ns": 64967706,
+      "name": "nextest-version",
+      "rc": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v3/nextest-version.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 171,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v3/nextest-version.stdout",
+        "sha256": "f9bbf8f98ffb4c662e103de86c7afbec7f846fb9eb4b8cb7e5d5e9c05a06ee8e"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "nextest",
+        "run",
+        "--locked",
+        "--offline",
+        "--all-targets",
+        "--all-features",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "-E",
+        "test(hia_release_terminal)"
+      ],
+      "budget_seconds": 1800,
+      "elapsed_ns": 1421323829433,
+      "name": "two-terminal-controls",
+      "rc": 0,
+      "stderr": {
+        "bytes": 10653,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v3/two-terminal-controls.stderr",
+        "sha256": "f682122612b4f019ad5c6cfcf06f29ff6cc6db80103dd16378889e34719c9371"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v3/two-terminal-controls.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "git",
+        "ls-files",
+        "-s",
+        "-z"
+      ],
+      "budget_seconds": 30,
+      "elapsed_ns": 7814433,
+      "name": "source-after-index",
+      "rc": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v3/source-after-index.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 725807,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v3/source-after-index.stdout",
+        "sha256": "8d929a92feafa3f802fa18fd22b48b0b8cb63f8553bf5fc7430f1b5714902c04"
+      },
+      "timeout": false
+    },
+    {
+      "argv": [
+        "git",
+        "status",
+        "--porcelain"
+      ],
+      "budget_seconds": 30,
+      "elapsed_ns": 15995644,
+      "name": "clean-after",
+      "rc": 0,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v3/clean-after.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v3/clean-after.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout": false
+    }
+  ],
+  "elapsed_seconds": 1423.28339525708,
+  "schema": "hepta.audit.rust-terminal-build.v1",
+  "scope": "ordinary Cargo compilation and two private terminal source controls; no Worker launch or permission probes",
+  "source_after": {
+    "bytes": 1571550,
+    "count": 5427,
+    "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v3/source-after.json",
+    "sha256": "622a170e0fef46ff569dd1130f86f6c341a3144494c6ae0e59c379021d80a199"
+  },
+  "source_before": {
+    "bytes": 1571550,
+    "count": 5427,
+    "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v3/source-before.json",
+    "sha256": "622a170e0fef46ff569dd1130f86f6c341a3144494c6ae0e59c379021d80a199"
+  },
+  "source_unchanged": true,
+  "spec": {
+    "branch": "audit/hia-terminal-lease-consumer-20261214-38b4",
+    "build_tools": {
+      "cargo": {
+        "bytes": 42185192,
+        "path": "/home/qian-qi/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "sha256": "841072d1d92f9e841d9ba5b0814182a0adf064acf4527cd120967b7bc49dcb66",
+        "version": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)\nrelease: 1.95.0\ncommit-hash: f2d3ce0bd7f24a49f8f72d9000448f8838c4e850\ncommit-date: 2026-03-21\nhost: x86_64-unknown-linux-gnu\nlibgit2: 1.9.2 (sys:0.20.4 vendored)\nlibcurl: 8.15.0-DEV (sys:0.4.83+curl-8.15.0 vendored ssl:OpenSSL/3.5.4)\nssl: OpenSSL 3.5.4 30 Sep 2025\nos: Ubuntu 26.4.0 (resolute) [64-bit]\n"
+      },
+      "cargo-nextest": {
+        "bytes": 27850008,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/audit-rust-tools/bin/cargo-nextest",
+        "sha256": "e5a7a990c08c34dec5184f30fc3cbc21860f0a0dc89d0aa09efd19b53e910aa8",
+        "version": "cargo-nextest 0.9.137 (75ddba7e9 2026-05-26)\nrelease: 0.9.137\ncommit-hash: 75ddba7e911b44c5c0700dac0415d824403de9bd\ncommit-date: 2026-05-26\nhost: x86_64-unknown-linux-gnu\n"
+      },
+      "rustc": {
+        "bytes": 644784,
+        "path": "/home/qian-qi/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+        "sha256": "bff349e72704ff70bc08a234a3847338e797065bbedde5e556808bc87b7bf7c6",
+        "version": "rustc 1.95.0 (59807616e 2026-04-14)\nbinary: rustc\ncommit-hash: 59807616e1fa2540724bfbac14d7976d7e4a3860\ncommit-date: 2026-04-14\nhost: x86_64-unknown-linux-gnu\nrelease: 1.95.0\nLLVM version: 22.1.2\n"
+      }
+    },
+    "cache": "/home/qian-qi/hia-audit-38b4-20261211/runtime-worker-release-owner-core06-target-38b4/debug",
+    "commit": "b1107e3427144a38c5a1904c3306fe66c1d1e03e",
+    "evidence": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-terminal-rust-build-b110-38b4-v3",
+    "filter": "test(hia_release_terminal)",
+    "outer_seconds": 2400,
+    "preparation_v1_result_sha256": "60d4abe55f8ba89c3f42eee5791566c88f4a505190d812ce3ea815ec78e31fcd",
+    "preparation_v2_result_sha256": "8f47b53580fb039ebe303f73568ef0651d543f9fc5317fd91474bbabd5153cfa",
+    "profile": "c703-native-v1",
+    "repo": "https://github.com/TrillionniumFoundation/hepta-runtime.git",
+    "stage_seconds": 1800,
+    "target": "/home/qian-qi/hia-audit-38b4-20261211/runtime-terminal-rust-compiled-b110-target-38b4-v1",
+    "tree": "2ab25f8cf1845d6239ce9e136e8f2c47ffea3762",
+    "work": "/home/qian-qi/hia-audit-38b4-20261211/runtime-terminal-rust-compiled-b110-38b4-v1"
+  },
+  "status": "COMPILED_TWO_TERMINAL_CONTROLS_PASS",
+  "tools": {
+    "cargo": {
+      "bytes": 42185192,
+      "path": "/home/qian-qi/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo",
+      "sha256": "841072d1d92f9e841d9ba5b0814182a0adf064acf4527cd120967b7bc49dcb66"
+    },
+    "cargo-nextest": {
+      "bytes": 27850008,
+      "path": "/home/qian-qi/hia-audit-38b4-20261211/audit-rust-tools/bin/cargo-nextest",
+      "sha256": "e5a7a990c08c34dec5184f30fc3cbc21860f0a0dc89d0aa09efd19b53e910aa8"
+    },
+    "rustc": {
+      "bytes": 644784,
+      "path": "/home/qian-qi/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "sha256": "bff349e72704ff70bc08a234a3847338e797065bbedde5e556808bc87b7bf7c6"
+    }
+  }
+}
