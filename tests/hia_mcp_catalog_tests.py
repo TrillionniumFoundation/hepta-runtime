@@ -127,8 +127,10 @@ class BuildContractProfileTests(unittest.TestCase):
     def test_c703_is_an_explicit_exact_catalog_not_a_union_or_default_replacement(self):
         import hashlib
         from hia_mcp_catalog import catalog_path
+        # Default catalog source: 4bc0f4e2e06e4372abb40f26530fe15b20509ee7.
+        # The explicit C703 build contract remains a distinct, unchanged file.
         expected = {
-            "default": "ef8811bbcdc763c7cd8729a4429c624db92b1c04c045281fbd7955e35f76c55c",
+            "default": "ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29",
             "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
         }
         for profile, pin in expected.items():
@@ -138,6 +140,26 @@ class BuildContractProfileTests(unittest.TestCase):
             self.assertEqual(verify_native({"tools": tools}, profile), tools)
             ToolContract(freeze(profile)).verify_integrity()
         self.assertEqual(freeze(), freeze("default"))
+
+    def test_default_profile_preserves_the_reviewed_leaf_and_arm_result_contracts(self):
+        import hashlib
+        from hia_mcp_catalog import catalog_path
+        # Canonical digests of the complete result schemas in the original
+        # default catalog at 45cebfd39d0827ebcff129b039dd5678694bb39c.
+        # These constants are independent of the current catalog under test.
+        expected = {
+            "hia_verify": "e6d8a3fcf3e9e21e887e4019890abf8a0929de6a3425a7ee144e1e552be63658",
+            "hia_emit": "22fa30bf969dcb47962a8b9fa96697d4c593cf3392ab482ed6edfb84f38d2696",
+        }
+        tools = json.loads(catalog_path("default").read_bytes())["tools"]
+        for name, pin in expected.items():
+            with self.subTest(tool=name):
+                result = next(tool for tool in tools if tool["name"] == name)[
+                    "outputSchema"]["properties"]["result"]
+                branch, = result["allOf"]
+                self.assertEqual(branch["if"], {
+                    "required": ["typed_scalar_workspace_profile"]})
+                self.assertEqual(hashlib.sha256(canonical(branch["else"])).hexdigest(), pin)
 
     def test_other_build_contract_cannot_pass_actual_registration_comparison(self):
         for selected, other in (("default", "c703-native-v1"), ("c703-native-v1", "default")):
