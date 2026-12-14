@@ -1,0 +1,115 @@
+def validate(data:readbuf)->u64:
+    if length(data)<64 or length(data)>MAX_INPUT:
+        return INVALID_EXTENT
+    if load(data,0)!=MAGIC:
+        return INVALID_MAGIC
+    n=load(data,8)
+    if n>MAX_OUTCOMES:
+        return INVALID_COUNT
+    if length(data)!=64+48*n:
+        return INVALID_EXTENT
+    if load(data,16)>load(data,24) or load(data,24)>2*B:
+        return INVALID_HEADER
+    if load(data,32)>5*B or load(data,40)>B:
+        return INVALID_HEADER
+    if load(data,48)>1 or load(data,56)!=0:
+        return INVALID_HEADER
+    lower_mass=0
+    upper_mass=0
+    i=0
+    while i<n:
+        at=64+48*i
+        low=load(data,at)
+        high=load(data,at+8)
+        if low>high or high>P:
+            return INVALID_PROBABILITY
+        if load(data,at+16)>load(data,at+24) or load(data,at+24)>2*B:
+            return INVALID_VALUE
+        if load(data,at+32)>load(data,at+40) or load(data,at+40)>B:
+            return INVALID_FEE
+        lower_mass=lower_mass+low
+        upper_mass=upper_mass+high
+        i=i+1
+    if n>0 and (lower_mass>P or upper_mass<P):
+        return INFEASIBLE_SIMPLEX
+    return 0
+
+def branch_value(data:readbuf,i:u64,maximize:bool)->u64:
+    at=64+48*i
+    if maximize:
+        return load(data,at+24)+B-load(data,at+32)
+    return load(data,at+16)+B-load(data,at+40)
+
+def extra_mass(data:readbuf,n:u64,i:u64,remaining:u64,maximize:bool)->u64:
+    value=branch_value(data,i,maximize)
+    before=0
+    j=0
+    while j<n:
+        other=branch_value(data,j,maximize)
+        better=False
+        if maximize:
+            better=other>value or (other==value and j<i)
+        else:
+            better=other<value or (other==value and j<i)
+        if better:
+            before=before+load(data,64+48*j+8)-load(data,64+48*j)
+        j=j+1
+    if before>=remaining:
+        return 0
+    amount=remaining-before
+    capacity=load(data,64+48*i+8)-load(data,64+48*i)
+    if amount>capacity:
+        amount=capacity
+    return amount
+
+def extremum(data:readbuf,n:u64,maximize:bool)->u64:
+    lower_mass=0
+    i=0
+    while i<n:
+        lower_mass=lower_mass+load(data,64+48*i)
+        i=i+1
+    remaining=P-lower_mass
+    total=0
+    assigned=0
+    i=0
+    while i<n:
+        mass=load(data,64+48*i)+extra_mass(data,n,i,remaining,maximize)
+        total=total+mass*branch_value(data,i,maximize)
+        assigned=assigned+mass
+        i=i+1
+    if assigned!=P:
+        return INTERNAL_SENTINEL
+    return total
+
+def entry(data:readbuf,output:mutbuf)->u32:
+    if length(output)!=48:
+        return INVALID_EXTENT
+    status=validate(data)
+    if status!=0:
+        return status
+    n=load(data,8)
+    minimum=0
+    maximum=0
+    lower=load(data,16)+2*B
+    upper=load(data,24)+2*B
+    if n>0:
+        minimum=extremum(data,n,False)
+        maximum=extremum(data,n,True)
+        if minimum==INTERNAL_SENTINEL or maximum==INTERNAL_SENTINEL:
+            return INTERNAL_BOUNDS
+        lower=load(data,16)+minimum//P
+        upper=load(data,24)+(maximum+P-1)//P
+    if lower>upper or upper>5*B:
+        return INTERNAL_BOUNDS
+    baseline_upper=load(data,32)
+    advantage=lower+5*B-baseline_upper
+    accepted=0
+    if load(data,48)==1 and lower>=baseline_upper+load(data,40):
+        accepted=1
+    put(output,0,lower)
+    put(output,8,upper)
+    put(output,16,minimum)
+    put(output,24,maximum)
+    put(output,32,advantage)
+    put(output,40,accepted)
+    return 48

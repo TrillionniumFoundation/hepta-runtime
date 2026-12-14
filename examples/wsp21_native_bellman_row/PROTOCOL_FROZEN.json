@@ -1,0 +1,133 @@
+{
+  "arithmetic": {
+    "coefficient_enclosure": "lower child minus upper fee; upper child minus lower fee",
+    "exact_lp": "Integral box-simplex vertices with total mass2^30; exact bounded integer waterfill",
+    "independent_defensive_accumulation_bound": "16*3*2^58=3*2^62 < 2^64",
+    "invalid_domain": "Fail closed before any output write; no clipping or silent wrap/truncation",
+    "maximum_outcomes": 16,
+    "native_ops": "u64 comparisons/add/sub/multiply/divide and byte I/O; no floating-point approximation",
+    "probability_enclosure": "floor lower and ceil upper; original continuous simplex is contained; no point rounding or normalization",
+    "probability_grid": "2^-30",
+    "regular_objective_bound": "3*2^58 < 2^60",
+    "source_baseline_upper_interval": "[-48,32]",
+    "source_child_value_interval": "[-16,16]",
+    "source_fee_interval": "[0,16]",
+    "source_margin_interval": "[0,16]",
+    "source_reward_interval": "[-16,16]",
+    "terminal_row": "zero outcomes, immediate reward interval only",
+    "value_grid": "2^-24"
+  },
+  "build_receipt_sha256": "0e105d1889e80ff094231fa8d0e56421f65a9cc2af78fbc92fe412bc048c49f2",
+  "created_utc": "2026-12-14T03:32:51.280564+00:00",
+  "host_responsibility": "Source/provenance, exact Fraction outward enclosure, DAG validation, baseline value proof, action identity and orchestration",
+  "integer_contract": {
+    "B": 268435456,
+    "INFEASIBLE_SIMPLEX": 4294967288,
+    "INTERNAL_BOUNDS": 4294967287,
+    "INTERNAL_SENTINEL": 9223372036854775808,
+    "INVALID_COUNT": 4294967293,
+    "INVALID_EXTENT": 4294967295,
+    "INVALID_FEE": 4294967289,
+    "INVALID_HEADER": 4294967292,
+    "INVALID_MAGIC": 4294967294,
+    "INVALID_PROBABILITY": 4294967291,
+    "INVALID_VALUE": 4294967290,
+    "MAGIC": 13888272051810903,
+    "MAX_INPUT": 832,
+    "MAX_OUTCOMES": 16,
+    "P": 1073741824
+  },
+  "native_image_sha256": "a72da1088c0edc6026f3a2657b00ab9850741a6a386c170a3c769094745b1cba",
+  "old_data": {
+    "baseline_raw_sha256": "608e4f54ebf89d85f9778a26034144c6c7cc3f5f8e0b988cbcd9a5ac57dcb937",
+    "direct_checkpoint_sha256": "624046187a4d2144dabd92dec970ccb71b47abbd610f6dab2e51c330010c6a4e",
+    "exclusions": [
+      "No new holdout schedule",
+      "No new proposal or weight edit",
+      "No live data or production I/O",
+      "No new model utility comparison",
+      "No global NDU optimization claim"
+    ],
+    "expected_groups": 8,
+    "expected_native_row_calls": 4016,
+    "files_sha256": {
+      "fit53_historical/value_edit/artifact_io.py": "cdf524ff7a3fe729a1b62136ab987156526ac4d1e3e73d061c76520df473770a",
+      "fit53_historical/value_edit/inputs/fit_53_A.json.gz": "f08c9cf21a819ab3b666447533caa3cfbc022a3da2da4ea11df07d8268513edd",
+      "fit53_historical/value_edit/task_graph.py": "c76e7e477f2001455f7d21ba0e1de3d0364fe759cb7a15c75668834e204e10ac",
+      "fit53_historical/value_edit/vendor/frozen_joint/checked_replay.py": "d0922ab0c458d9d382e1f9c851c52731c4a71256870000862dbebf5d38366b24",
+      "fit53_historical/value_edit/vendor/frozen_joint/joint_deploy.py": "c91ef40c484000e2a2b923425467c03fbbfb4e15a1f54856f6c850f9242c8e26",
+      "fit53_historical/value_edit/vendor/frozen_joint/joint_law.py": "2e7f19a2534567e31370eea24dec096a309e4db4aa42770efbf544bed84bcf65",
+      "fit53_historical/value_edit/vendor/frozen_joint/joint_protocol.json": "1c6ffc51d8d9df8f57bb350dd9d80a264b889a14882da553c63e60c547a18606",
+      "fit53_historical/value_edit/vendor/frozen_joint/joint_task.py": "51139ba57004f2a5d69381af2f781b3717404318f122d8b6bec8416004efffa5",
+      "fit53_historical/value_edit/vendor/frozen_joint/legacy_task.py": "d8e88364932bb344e4df811f40163550e9c198b8e34778b5664c72367f4bde06",
+      "fit53_historical/value_edit/vendor/frozen_joint/run_head_edit.py": "fe0681ef732b660db0b195bda21cf9ab40b0d6cd8b7fe0c69ade7b9e67198b6f",
+      "fit53_historical/value_edit/vendor/frozen_joint/truth_transitions.npz": "3a62c48272d90b459622ed8818fddf36de983831fbc0c1306fc39b27345228f0",
+      "fit53_historical/value_edit/vendor/planning.py": "2fbd9b00861d3ff932c81b975b60e39dc9d4e9138e160a99222e6fdc6eb0a687",
+      "fresh_law_audit/FRESH_SCHEDULES.json": "693884325fe31018df8b78816dbecb757a0bd3ab20481ccb646b5d87f991e5de",
+      "fresh_law_audit/PROTOCOL_FROZEN.json": "1e334647cc75cd88e9d59fe760c140dd006b4087149ffd16c0468b14df23469f",
+      "fresh_law_audit/private/direct_ridge_checkpoint.json.gz": "760b50086eb23d8cb4495facaa1eb11934fef1333fc886ecf64a0125016c59f0",
+      "fresh_law_audit/run_audit.py": "a6f4fb24c706c989ae716a95a619b032b7bb3f08840dd41cea48492fe0012821",
+      "fresh_law_audit/worlds/iid_0.json": "0276c091f375cdb6bdde2df436bb61553c36720adf7ad7ca7f3f6fc2c01c92e1",
+      "fresh_law_audit/worlds/ood_0.json": "9ed3a7ba8c9e145aad7beffd9cac991a000cbe613ecf0aecb4d2f92034a6f1bc",
+      "robust_law_followup/PROTOCOL_FROZEN.json": "6ece0e594fabd5f87e946723ee2247ea8a3eed0e4a58a7a4c1fa62734420f4ac",
+      "robust_law_followup/RESULTS.json": "befe2f16f41287bacd70212a4fda62e6d523a9581d23d7bd7417f2495c07492a",
+      "robust_law_followup/certificates/iid_fixed_learned_interval_direct_ridge_learned_head.json.gz": "657394a4f5a82f12a235284d59fe2306557d389ac492c91e2fb359523080765d",
+      "robust_law_followup/certificates/iid_fixed_learned_interval_own_law_exact_DP.json.gz": "a89272edaac70e0b1b2ea5338d5550df368619c6b2e039f8abfbfb5a129662e5",
+      "robust_law_followup/certificates/iid_oracle_envelope_direct_ridge_learned_head.json.gz": "13c5fc6b31c59b03a2de7a33ead2f0ddc1f79160ce4fff41fd054fcb5a684d5a",
+      "robust_law_followup/certificates/iid_oracle_envelope_own_law_exact_DP.json.gz": "3507c94c9726924bffd4efb512112144c80f4e78b4cc01ef59933212a0400679",
+      "robust_law_followup/certificates/ood_fixed_learned_interval_direct_ridge_learned_head.json.gz": "822a2e7be94b2665a85f8c964ee056a7d1c31e63a1357324233cbe5cce2555a7",
+      "robust_law_followup/certificates/ood_fixed_learned_interval_own_law_exact_DP.json.gz": "38940e6ac6274c63652062e95f33298118582f040f1e82e83c3ccbcf20f15017",
+      "robust_law_followup/certificates/ood_oracle_envelope_direct_ridge_learned_head.json.gz": "24def9602ab4d4777b866fcd4165be78219b19b07554e018d24e4177ed7d2628",
+      "robust_law_followup/certificates/ood_oracle_envelope_own_law_exact_DP.json.gz": "bf1cf95b41b0b5870c0bf2f222a454a656f21a2ac91af748e581346637c864c0",
+      "robust_law_followup/run_followup.py": "538761da3062c86e6123d3a4243ccc0a2b570dcf9f68dc56bb68891091f9ecc6",
+      "robust_law_followup/vendor/robust_policy_guard.py": "9f6877a1ae641a0a1d438e4abfb0ba998c5e51f7be1e722dadf6e9de8485f6e2"
+    },
+    "intervals": [
+      "fixed_learned_interval",
+      "oracle_envelope"
+    ],
+    "margin": "0",
+    "no_retuning": "Keep fixed grid, bounds, every original world/interval/proposal and all conservative rejections. A mismatch blocks the report.",
+    "proposals": [
+      "direct_ridge/learned_head",
+      "own_law_exact_DP"
+    ],
+    "reconstruction": "Exact source graph/action/certificate hashes must match. Host checks cached baseline Bellman recurrences and original candidate row endpoints.",
+    "unique_states": 1004,
+    "world_ids": [
+      "fit53_prospective_law_audit_20261214_v1/iid/0",
+      "fit53_prospective_law_audit_20261214_v1/ood/0"
+    ]
+  },
+  "per_row_error_bound": {
+    "advantage_additional_loss": "row lower widening +1/D for baseline-upper rounding",
+    "margin_rounding": "ceil margin; less than1/D additional threshold, no newly accepted original failure",
+    "maximum_nonterminal": "2^-20 at n=16",
+    "nonterminal": "each endpoint widening <=4/D+48*n/P",
+    "not_claimed": "No recursive whole-DAG error bound or unknown-environment containment",
+    "terminal": "each endpoint widening <1/D"
+  },
+  "publication": "Code, proof, hashes, domain and aggregate validation only; actual row packets retained privately outside repository",
+  "qualification": {
+    "acceptance_requirement": "No false acceptances relative to original Fraction row; extra conservative rejections retained",
+    "explicit_boundary_rows": 8,
+    "random_rows": 128,
+    "reference": "Independent Fraction sort-and-fill plus full vertex enumeration for every valid row with1<=n<=5",
+    "refusals": "Extent/version/count/range/order/simplex and uint64-max coefficient guards; all input/output bytes preserved",
+    "seed": 2026121421,
+    "valid_result_requirement": "Exact equality of integer numerators, dyadic bounds, advantage and decision"
+  },
+  "registration": "Local create-only engineering protocol before any native qualification or old1004 row execution",
+  "schema": "wsp21-bounded-integer-bellman-row-protocol-v1",
+  "source_sha256": {
+    "api.py": "31cdd892ea360ad262df8d8f36a99a57a6e6e64bb964bcf62219bc31dc712ea8",
+    "bellman_row.hepta": "dcd2b4f53807144bbdcb931c4def1f247da61d5c70bfcb6e57b0a336fddbeee0",
+    "bellman_row.pseudo": "180c525f933fc87e4cb05c71b257f2ed336577635b8a455566adb8f37fd29164",
+    "build.py": "1ccbb350ef6c26e49389111aa56f99908b8323d2cb721d7af2c0601284db074b",
+    "contract.py": "82456347940fd2514d5551c57d0d49204cf3e8f6c5bebdb0111922cd7fac6d4a",
+    "freeze_protocol.py": "3aee8830b96f03c1140aabffaeef936dcce44886c81b8e8cf7e7a1172efcaaed",
+    "qualify.py": "d25d6ad6b5bc4b104d2c71f87550a3bdc96b795634a6a4c8f27bfdd46624cf0d",
+    "reference.py": "ad285341fb92a21212e31c7257f10b21e992119e98f75e905ebc23d1760ceee6",
+    "run_old1004.py": "179273f191c77e028caee2ccb0a8d7b0be94f313b40c2566918aff00f876aea7"
+  }
+}

@@ -1,0 +1,392 @@
+{
+  "authoring_proof": {
+    "blocks": 75,
+    "functions": 7,
+    "import_aliases": {
+      "load": "f1",
+      "put": "f3"
+    },
+    "imports_inverse_ast_exact": {
+      "f1": {
+        "ast_sha256": "8e315bc756bf6cd8eb3f1c0daf7019399ca3723419df40a19f36e10274782e9d",
+        "destination": "f5"
+      },
+      "f3": {
+        "ast_sha256": "73cf3bf0bf9248fb04728e89f79f3070e52a5827882fdefbe363e7a1fbe61f10",
+        "destination": "f6"
+      }
+    },
+    "namespace_inverse_ast_exact": true,
+    "namespace_mapping": {
+      "f0": "wsp21_bellman_f0",
+      "f1": "wsp21_bellman_f1",
+      "f2": "wsp21_bellman_f2",
+      "f3": "wsp21_bellman_f3",
+      "f4": "wsp21_bellman_f4",
+      "f5": "wsp21_bellman_f5",
+      "f6": "wsp21_bellman_f6"
+    },
+    "operations": 319,
+    "pre_namespace_source": {
+      "bytes": 18278,
+      "sha256": "fd9bf672b00f3289e34ce85d2b93a5b67ae802322e68d6656c618ad522d7608a"
+    },
+    "source": {
+      "bytes": 19048,
+      "sha256": "dcd2b4f53807144bbdcb931c4def1f247da61d5c70bfcb6e57b0a336fddbeee0"
+    },
+    "source_import": {
+      "bytes": 28700,
+      "sha256": "9c79fd920948720c56b1f4713c17c9eb6a23ab17338ffd6394a3795ef717313b"
+    }
+  },
+  "build": {
+    "artifact_bytes": 39968,
+    "artifact_sha256": "a72da1088c0edc6026f3a2657b00ab9850741a6a386c170a3c769094745b1cba",
+    "binary_inventory": {
+      "claims": {
+        "backend_refinement_proven": false,
+        "binary_abi_observed": true,
+        "native_execution_proven": false,
+        "whole_language_memory_safety_proven": false
+      },
+      "dynamic_exports": [
+        "wsp21_bellman_f4"
+      ],
+      "format": "ELF64",
+      "kind": "ET_DYN",
+      "machine": 62,
+      "schema": "hepta.elf-shared-abi.v1",
+      "source_exports_rechecked": true,
+      "unresolved_imports": [
+        "_ITM_deregisterTMCloneTable",
+        "_ITM_registerTMCloneTable",
+        "__cxa_finalize",
+        "__gmon_start__",
+        "abort"
+      ]
+    },
+    "build_host": {
+      "byteorder": "little",
+      "long_bits": 64,
+      "machine": "x86_64",
+      "pointer_bits": 64,
+      "size_t_bits": 64,
+      "system": "Linux"
+    },
+    "claims": {
+      "assembler_used": false,
+      "backend_refinement_proved": false,
+      "c_codegen_used": false,
+      "direct_machine_code": true,
+      "external_linker_used": true,
+      "fallback_used": false,
+      "foreign_buffer_entrypoints_exposed": true,
+      "llvm_codegen_used": false,
+      "llvm_ir_used": false,
+      "native_execution_qualified": false,
+      "rust_codegen_used": false,
+      "rust_reference_required": false,
+      "self_hosted": false,
+      "source_ast_required": false,
+      "standalone_core_reverified": true,
+      "whole_language_soundness_proved": false
+    },
+    "core_sha256": "ca86162bd5a85861c41a11c60f6ec0c66b4b8d3c52cafcea6e924e38be66cac6",
+    "exports": [
+      "wsp21_bellman_f4"
+    ],
+    "external_abi": "SysV AMD64 scalar C functions plus explicit synchronous borrowed-byte pointer/length entrypoints",
+    "flags": [
+      "-shared",
+      "-Wl,-z,defs",
+      "-Wl,-z,noexecstack",
+      "-Wl,-z,relro",
+      "-Wl,-z,now",
+      "-Wl,--build-id=none",
+      "-Wl,--hash-style=both"
+    ],
+    "foreign_buffer_exports": [
+      [
+        "wsp21_bellman_f4",
+        4096
+      ]
+    ],
+    "function_frames": {
+      "wsp21_bellman_f0": 2256,
+      "wsp21_bellman_f1": 368,
+      "wsp21_bellman_f2": 896,
+      "wsp21_bellman_f3": 736,
+      "wsp21_bellman_f4": 1472,
+      "wsp21_bellman_f5": 336,
+      "wsp21_bellman_f6": 336
+    },
+    "implementation_sha256": "a6151e88e0565c556ae02b42b11a5447a30cf2f7613fe5e567924ddf34f8f862",
+    "implicit_profitability_optimizer_used": false,
+    "input_sha256": "ca86162bd5a85861c41a11c60f6ec0c66b4b8d3c52cafcea6e924e38be66cac6",
+    "kind": "shared",
+    "machine_plan_sha256": null,
+    "machine_text_bytes": 24770,
+    "machine_text_sha256": "7cf5e2ec7e27ecca585ca16c7e95dfec47b567c86af5f7daa89b1173c42126ad",
+    "object_sha256": "b1696de7511a70fcd0854b3fcd974710a27ea8bedf1a5434e5270f05b1a45276",
+    "ok": true,
+    "output": "/workspace/scratch/51771058d29e/runtime-wsp-native/examples/wsp21_native_bellman_row/target/r1/bellman_row.so",
+    "parent_death_guarded_linker": false,
+    "profile": "hepta.hia.program.direct-linux-x86_64-borrowed-bytes.v1",
+    "runtime_assumptions": [
+      "Linux x86-64 LP64 runtime and ordinary C scalar ABI",
+      "calloc/malloc return null or fresh nonaliasing allocations; calloc initializes every byte",
+      "free releases a live allocation; libc memory functions implement their standard byte semantics",
+      "abort terminates execution; traps do not promise cleanup",
+      "linker, loader, libc and host hardware are trusted; native execution has no VM step/heap/call quotas",
+      "foreign caller supplies live, correctly sized allocations for the synchronous call",
+      "mutable foreign ranges are exclusive and read-only ranges are not concurrently mutated",
+      "numeric guards do not prove allocation provenance or pointer liveness"
+    ],
+    "schema": "hepta.hia.program.direct-native.v1",
+    "status": "native_emitted_not_executed",
+    "supported_core_schemas": [
+      "hepta.hia.program.v1",
+      "hepta.hia.program.v2",
+      "hepta.hia.program.v3",
+      "hepta.hia.program.v4",
+      "hepta.hia.program.v5",
+      "hepta.hia.program.v6",
+      "hepta.hia.program.v7",
+      "hepta.hia.program.v8"
+    ],
+    "supported_opcodes": [
+      "bit.and",
+      "bit.not",
+      "bit.or",
+      "bit.xor",
+      "bool.and",
+      "bool.not",
+      "bool.or",
+      "borrow.mut",
+      "borrow.read",
+      "buffer.copy",
+      "buffer.copy_range",
+      "buffer.fill",
+      "buffer.fill_range",
+      "buffer.len",
+      "buffer.load",
+      "buffer.move_within",
+      "buffer.new",
+      "buffer.store",
+      "buffer.swap",
+      "buffer.try_new",
+      "call",
+      "chain.empty",
+      "chain.head_mut",
+      "chain.head_read",
+      "chain.is_empty",
+      "chain.pop",
+      "chain.try_push",
+      "compare.eq",
+      "compare.ge",
+      "compare.gt",
+      "compare.le",
+      "compare.lt",
+      "compare.ne",
+      "const",
+      "int.add.checked",
+      "int.add.wrap",
+      "int.cast",
+      "int.div.checked",
+      "int.mul.checked",
+      "int.mul.wrap",
+      "int.neg.checked",
+      "int.rem.checked",
+      "int.shl.checked",
+      "int.shr.checked",
+      "int.sub.checked",
+      "int.sub.wrap",
+      "loan.end",
+      "owner.drop",
+      "owner.move",
+      "select"
+    ],
+    "target": "x86_64-unknown-linux-gnu",
+    "toolchain": {
+      "default_target": "x86_64-linux-gnu",
+      "mode": "c-driver",
+      "path": "/usr/bin/x86_64-linux-gnu-gcc-14",
+      "role": "link_generated_object_only",
+      "sha256": "a23ecab8ff08f09ad8c80602c2c5df7f49e09c25905cb8975902e101bf72635f",
+      "version": "x86_64-linux-gnu-gcc-14 (Debian 14.2.0-19) 14.2.0"
+    }
+  },
+  "compiler_commit": "4eb5d1242f49745f5bceb2134e2db5f189952478",
+  "entry": "wsp21_bellman_f4",
+  "integer_contract": {
+    "B": 268435456,
+    "INFEASIBLE_SIMPLEX": 4294967288,
+    "INTERNAL_BOUNDS": 4294967287,
+    "INTERNAL_SENTINEL": 9223372036854775808,
+    "INVALID_COUNT": 4294967293,
+    "INVALID_EXTENT": 4294967295,
+    "INVALID_FEE": 4294967289,
+    "INVALID_HEADER": 4294967292,
+    "INVALID_MAGIC": 4294967294,
+    "INVALID_PROBABILITY": 4294967291,
+    "INVALID_VALUE": 4294967290,
+    "MAGIC": 13888272051810903,
+    "MAX_INPUT": 832,
+    "MAX_OUTCOMES": 16,
+    "P": 1073741824
+  },
+  "object_build": {
+    "artifact_bytes": 27112,
+    "artifact_sha256": "b1696de7511a70fcd0854b3fcd974710a27ea8bedf1a5434e5270f05b1a45276",
+    "binary_inventory": {
+      "defined": [
+        "wsp21_bellman_f4"
+      ],
+      "undefined": [
+        "abort"
+      ]
+    },
+    "build_host": {
+      "byteorder": "little",
+      "long_bits": 64,
+      "machine": "x86_64",
+      "pointer_bits": 64,
+      "size_t_bits": 64,
+      "system": "Linux"
+    },
+    "claims": {
+      "assembler_used": false,
+      "backend_refinement_proved": false,
+      "c_codegen_used": false,
+      "direct_machine_code": true,
+      "external_linker_used": false,
+      "fallback_used": false,
+      "foreign_buffer_entrypoints_exposed": true,
+      "llvm_codegen_used": false,
+      "llvm_ir_used": false,
+      "native_execution_qualified": false,
+      "rust_codegen_used": false,
+      "rust_reference_required": false,
+      "self_hosted": false,
+      "source_ast_required": false,
+      "standalone_core_reverified": true,
+      "whole_language_soundness_proved": false
+    },
+    "core_sha256": "ca86162bd5a85861c41a11c60f6ec0c66b4b8d3c52cafcea6e924e38be66cac6",
+    "exports": [
+      "wsp21_bellman_f4"
+    ],
+    "external_abi": "SysV AMD64 scalar C functions plus explicit synchronous borrowed-byte pointer/length entrypoints",
+    "flags": [],
+    "foreign_buffer_exports": [
+      [
+        "wsp21_bellman_f4",
+        4096
+      ]
+    ],
+    "function_frames": {
+      "wsp21_bellman_f0": 2256,
+      "wsp21_bellman_f1": 368,
+      "wsp21_bellman_f2": 896,
+      "wsp21_bellman_f3": 736,
+      "wsp21_bellman_f4": 1472,
+      "wsp21_bellman_f5": 336,
+      "wsp21_bellman_f6": 336
+    },
+    "implementation_sha256": "a6151e88e0565c556ae02b42b11a5447a30cf2f7613fe5e567924ddf34f8f862",
+    "implicit_profitability_optimizer_used": false,
+    "input_sha256": "ca86162bd5a85861c41a11c60f6ec0c66b4b8d3c52cafcea6e924e38be66cac6",
+    "kind": "object",
+    "machine_plan_sha256": null,
+    "machine_text_bytes": 24770,
+    "machine_text_sha256": "7cf5e2ec7e27ecca585ca16c7e95dfec47b567c86af5f7daa89b1173c42126ad",
+    "object_sha256": "b1696de7511a70fcd0854b3fcd974710a27ea8bedf1a5434e5270f05b1a45276",
+    "ok": true,
+    "output": "/workspace/scratch/51771058d29e/runtime-wsp-native/examples/wsp21_native_bellman_row/target/r1/bellman_row.o",
+    "parent_death_guarded_linker": false,
+    "profile": "hepta.hia.program.direct-linux-x86_64-borrowed-bytes.v1",
+    "runtime_assumptions": [
+      "Linux x86-64 LP64 runtime and ordinary C scalar ABI",
+      "calloc/malloc return null or fresh nonaliasing allocations; calloc initializes every byte",
+      "free releases a live allocation; libc memory functions implement their standard byte semantics",
+      "abort terminates execution; traps do not promise cleanup",
+      "linker, loader, libc and host hardware are trusted; native execution has no VM step/heap/call quotas",
+      "foreign caller supplies live, correctly sized allocations for the synchronous call",
+      "mutable foreign ranges are exclusive and read-only ranges are not concurrently mutated",
+      "numeric guards do not prove allocation provenance or pointer liveness"
+    ],
+    "schema": "hepta.hia.program.direct-native.v1",
+    "status": "native_emitted_not_executed",
+    "supported_core_schemas": [
+      "hepta.hia.program.v1",
+      "hepta.hia.program.v2",
+      "hepta.hia.program.v3",
+      "hepta.hia.program.v4",
+      "hepta.hia.program.v5",
+      "hepta.hia.program.v6",
+      "hepta.hia.program.v7",
+      "hepta.hia.program.v8"
+    ],
+    "supported_opcodes": [
+      "bit.and",
+      "bit.not",
+      "bit.or",
+      "bit.xor",
+      "bool.and",
+      "bool.not",
+      "bool.or",
+      "borrow.mut",
+      "borrow.read",
+      "buffer.copy",
+      "buffer.copy_range",
+      "buffer.fill",
+      "buffer.fill_range",
+      "buffer.len",
+      "buffer.load",
+      "buffer.move_within",
+      "buffer.new",
+      "buffer.store",
+      "buffer.swap",
+      "buffer.try_new",
+      "call",
+      "chain.empty",
+      "chain.head_mut",
+      "chain.head_read",
+      "chain.is_empty",
+      "chain.pop",
+      "chain.try_push",
+      "compare.eq",
+      "compare.ge",
+      "compare.gt",
+      "compare.le",
+      "compare.lt",
+      "compare.ne",
+      "const",
+      "int.add.checked",
+      "int.add.wrap",
+      "int.cast",
+      "int.div.checked",
+      "int.mul.checked",
+      "int.mul.wrap",
+      "int.neg.checked",
+      "int.rem.checked",
+      "int.shl.checked",
+      "int.shr.checked",
+      "int.sub.checked",
+      "int.sub.wrap",
+      "loan.end",
+      "owner.drop",
+      "owner.move",
+      "select"
+    ],
+    "target": "x86_64-unknown-linux-gnu",
+    "toolchain": null
+  },
+  "scope": "HIA exact-integer single-row Bellman bound and advantage test; host owns outward encoding, graph and baseline proof",
+  "shared_support_sha256": {
+    "author_support.py": "2587e4a96e56ca33fb92c719fbb11a9a294e3f10c69dea24c679615fb66deda8",
+    "upstream/finite_binary64.hepta": "9c79fd920948720c56b1f4713c17c9eb6a23ab17338ffd6394a3795ef717313b"
+  },
+  "source_sha256": "dcd2b4f53807144bbdcb931c4def1f247da61d5c70bfcb6e57b0a336fddbeee0"
+}

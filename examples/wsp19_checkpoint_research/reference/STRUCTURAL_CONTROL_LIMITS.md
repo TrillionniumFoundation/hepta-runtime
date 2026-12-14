@@ -50,7 +50,30 @@ This is an open interval. The old complementary mapping can realize only a tie a
 
 Risk penalties, position inventory, execution latency and constraints can depend on history or state. If they do, their sufficient state must be retained. A penalty defined in currency cannot be added to a dimensionless Brier score without a declared conversion and objective. New costs must not be counted again if they are already in the transition reward.
 
-## 3. Three questions before paying for another optimization run
+## 3. Two path-event channels need not be complementary
+
+Let L and U be the events that a trajectory ever reaches the lower and upper
+thresholds before the horizon. Their probabilities satisfy
+
+\[
+P(L)+P(U)=P(L\cup U)+P(L\cap U),
+\]
+
+not a general sum-to-one identity. In the actual-generator immediate-reset
+diagnostic, their sum exceeds one at the longer frozen horizon. A two-class
+softmax or a single scalar mapped to `p, 1-p` cannot represent both of those
+event probabilities in such a case, for any weights. Four joint masses for
+neither/lower-only/upper-only/both can represent the two ever-hit marginals;
+predicting first-side, order or crossing counts may require additional state.
+
+This is a conditional representation restriction for the specified path
+events. The original fit53 task instead predicts a binary deadline label and
+does not claim that its two terminal channels are those two ever-hit
+probabilities. The diagnostic therefore does not establish a bug in that
+original task. A proposed First-Passage/Reset extension must bind its event
+definitions before deciding whether two channels are complementary.
+
+## 4. Three questions before paying for another optimization run
 
 | Question | Executed evidence here | Consequence |
 |---|---|---|
@@ -60,7 +83,7 @@ Risk penalties, position inventory, execution latency and constraints can depend
 
 These tests are conditional. Passing them does not establish generalization, a globally optimal program or future trading profit. Failing a necessary condition can, however, rule out an entire family of otherwise expensive retries.
 
-## 4. What a Hepta Neuron / NDU edit request must bind
+## 5. What a Hepta Neuron / NDU edit request must bind
 
 The concrete edit chain already exercised here is: fixed model and data identity, declared parameter support, analytic target/constraint construction, host solve, actual serialized forward, full finite-law value gate, native HIA parameter write, and exact inverse restoration. A general Agent should attach the following semantics to that chain:
 
@@ -71,7 +94,7 @@ The concrete edit chain already exercised here is: fixed model and data identity
 5. **Global objective and constraints:** the initial distribution, time horizon, reward units, resource cost, retention requirements and risk state. A mean root gain does not imply all-state nonregression; conversely an unreachable state can improve without affecting the chosen initial distribution.
 6. **Numerical and lifecycle identity:** dtype, operation order, tie rule, rounding margin, expected old bits, full checkpoint hash, candidate lineage, actual forward qualification and recovery semantics.
 
-For the present finite DAG, exact Bellman evaluation can certify stated known-law values without gradient training. The interval guard proves a sufficient policy improvement condition when the true fixed model belongs to its uncertainty set. It does not supply unknown-law statistical coverage or global optimality. The current HIA kernels implement the declared numerical solve and parameter transport; feature interpretation, objective construction, complete neural forward and the value certificate remain host responsibilities.
+For the present finite DAG, exact Bellman evaluation can certify stated known-law values without gradient training. The interval guard proves a sufficient policy improvement condition when the true fixed model belongs to its uncertainty set. It does not supply unknown-law statistical coverage or global optimality. The current HIA kernels implement the declared numerical solve, parameter transport and bounded single-row interval Bellman enclosure/gate; feature interpretation, objective construction, complete neural forward, whole-DAG baseline evidence and actual-law coverage remain host responsibilities.
 
 An autonomous planner should therefore emit a testable diagnosis, a bounded parameter program and a predeclared acceptance argument. A rejected program is a useful result when it exposes a support, semantics or objective mismatch. Changing the objective or state schema is a new experiment and must not be disguised as a successful edit of the old model.
 

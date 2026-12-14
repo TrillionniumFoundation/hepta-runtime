@@ -19,6 +19,8 @@
 | First-Passage 是否等于 endpoint？ | 真实 CTMC 的 15 条件、路径事件/Reset 语义验证 | [事件报告](neuron/first_passage_semantics/README.zh-CN.md) |
 | 真实 FP32 tensor 能否原生恢复？ | 768 words 中 669 changes，完整 3,072 bytes apply/inverse | [wsp20](../wsp20_native_f32_word_patch/README.zh-CN.md) |
 | 验收拒绝是否触发自动恢复？ | 3 个预声明隔离事务，2 次失败后自动 native inverse | [wsp22](../wsp22_offline_weight_transaction/README.zh-CN.md) |
+| 区间价值门控是否进入 HIA？ | 136 个合法合同样本、168 个顶点对照、31 个拒绝条件及 4,016 次真实 Bellman 行调用 | [wsp21](../wsp21_native_bellman_row/README.zh-CN.md)、[数学边界](../wsp21_native_bellman_row/MATH_NOTES.md) |
+| 更晚的完整 Neuron 导出能否原生修改？ | 两个独立训练 QVI checkpoint 的 166-word 运输；完整 1,526 bytes apply / inverse 相同 | [wsp23](../wsp23_complete_qvi_transport/README.zh-CN.md) |
 | 最新文献支持哪些方向？ | primary-source 笔记及补充核验，保留反例与复现边界 | [文献笔记](scan/literature.md)、[研究补充](RESEARCH_ADDENDUM.md) |
 
 这里区分四种证据：论文作者报告、重放作者程序、本轮新增固定实验、后续设计。重放成功不等于本轮 GPT 自主发现了同一程序；有条件的数学保证也不等于真实环境满足条件。文中没有结果文件支撑的编译或部署步骤，都不登记为通过。
@@ -235,7 +237,7 @@ HeptaRuntime 已实际执行两次 Kaggle CPU 的 plan → execute → inspect �
 
 两 QP 在两种 law 下均有 **6/16 IID、2/16 OOD root 退化**。Independent 最坏全状态 Δ 仍为 `−.489795 / −.246039`。平均提升没有闭合新状态保持性，当前候选不能因此被当作全状态安全采用。Direct 与 GD 的 32 个动作 hash、64 个 value hash 全相同；两 QP 也如此。Positive margin 改善数值间隔，本轮没有额外质量收益。Learned law 的全部正负结果同样公开，没有仅报告 independent 的较好项。[聚合 CSV](neuron/fresh_compile_holdout_v3_results/AGGREGATE.csv)、[逐 world CSV](neuron/fresh_compile_holdout_v3_results/PER_WORLD.csv)
 
-这里的新颖性只限于单个 fit 在已知合成 law 下的新 schedule；不是未知市场环境或跨独立模型 fit 的收益验证。最新主线已有 source-bound affine 编译器、精确 DAG guard、解析 Belief 和不同 HCSN inference profiles；这些代码进展不代表本历史 fit53 就是最新实时权重。本轮没有确证更晚且完整匹配训练/评价契约的 Neuron snapshot，也不声称其不存在。[近期研究与历史权重边界](neuron/fresh_compile_holdout_v3_results/LATEST_RESEARCH_BOUNDARY.md)
+这里的新颖性只限于单个 fit 在已知合成 law 下的新 schedule；不是未知市场环境或跨独立模型 fit 的收益验证。最新主线已有 source-bound affine 编译器、精确 DAG guard、解析 Belief 和不同 HCSN inference profiles；这些代码进展不代表本历史 fit53 就是最新实时权重。[该阶段记录](neuron/fresh_compile_holdout_v3_results/LATEST_RESEARCH_BOUNDARY.md)在写入时尚未确证更晚的完整训练导出，现保留不改。后续沿主线继续追溯，已经恢复 QVI 的两个完整 166 参数导出与 PEN phase 模型；QVI 原生运输见第 7.6 节。它们属于不同任务与训练流程，不能代替本 fit53 的新场景检验，也不能被登记为 pocket4 在线部署的 Hepta Neuron。
 
 ### 6.4 First-Passage、Reset 与双通道的语义诊断
 
@@ -285,6 +287,22 @@ HeptaRuntime 已实际执行两次 Kaggle CPU 的 plan → execute → inspect �
 
 这是正常进程内的隔离流程验证。宿主负责 schema、完整 forward、exact value 与文件；HIA 负责参数写入和 inverse。接受的候选只保留为 task-owned artifact；没有 live pointer、生产采用或 crash-atomic 生产恢复证据。它也没有把旧状态资格外推到上节的新 32 个场景。
 
+### 7.5 单行区间 Bellman 极值与门控已原生执行
+
+[wsp21](../wsp21_native_bellman_row/README.zh-CN.md)把至多 16 个 outcome 的概率区间 / simplex 极值、branch fee、向外取整与优势门控放进 HIA 整数内核。概率网格为 `2^-30`、价值网格为 `2^-24`；宿主用精确 Fraction 向外编码，HIA 验证全部有限域后计算最小 / 最大期望。排序使用 child value 减该分支 fee，避免将费用遗漏在排序之外。[推导](../wsp21_native_bellman_row/MATH_NOTES.md)
+
+首次冻结后的实际执行包括 136 个合法合同样本、168 次独立小规模 LP 顶点对照、31 个拒绝条件，以及旧 1,004 状态上的 **4,016 次 native 行调用**。8 组历史 guard 的返回策略均相同，跨这些组的 261 次已接受动作变化全部保留，没有包络违反、错误接受或额外拒绝。另一个非 dyadic 零优势合成案例展示预期的保守拒绝。8 组中包含使用真值的 oracle 对照，不能全部解释为未知环境验收。[实际联通](../wsp21_native_bellman_row/evidence/old1004_integration.json)
+
+该域下单行端点额外宽度上界为 `4/2^24 + 48n/2^30`；`n=16` 时为 `2^-20`。向外取整可损失接受机会，不会把原 Fraction 失败变成通过。这个证明仍要求来源、baseline 上界与 child 包络有效。输出范围 `[−48,32]` 比 child 输入允许范围 `[−16,16]` 更宽，任意输出不能直接递归串成整图求解。完整 DAG、真实环境落入区间、风险状态和 NDU 全局目标不由单行内核证明。
+
+### 7.6 完整 QVI checkpoint 的 166-word 原生运输
+
+[wsp23](../wsp23_complete_qvi_transport/README.zh-CN.md)绑定 `HCSNQ001` 的 `trained_raw.hcsnq` 与 `trained_anchored_folded.hcsnq`：每个文件 1,526 bytes，前 198 bytes 为相同 metadata，其后为 166 个 little-endian binary64 参数。全部参数都不同，包括前 76 个 physical / hidden words；这两个文件来自**两次独立训练**，不是对同一模型仅做一次 readout 折叠。
+
+HIA 在单独对齐的参数 buffer 中预检并写入 166 words，宿主保留原 header 重构完整文件。候选全部 1,526 bytes 与目标相同；inverse 恢复源文件的全部 1,526 bytes，两份原输入未变。[逐块计数与 hash](../wsp23_complete_qvi_transport/RESULTS.json)
+
+它关闭完整小模型参数运输的实际格式连接；没有把 raw 与 anchored 的训练质量差记为无梯度编辑收益，也没有执行 HIA 全网络 forward。评价更晚模型的 head-only 编辑，需要保持同一 parent 的前 76 words，并单独冻结特征、目标、支持与梯度对照。
+
 ## 8. 原生子系统还缺哪些连接
 
 现有 Runtime 已有 Rust 的模型检查、不可变参数 artifact、逆向恢复、ridge/QR、trust-region、Bellman/语义证书及 guard journal；这些是既有能力。本轮新增的是已实际执行的 HIA 数值求解与参数写入组件，不应将旧 Rust 能力算作新完成，也不应把 HIA 内存测试称作全 Runtime 重写。当前会话只广告了其中部分模型/权重接口，源码存在不等于全部已启用。[既有能力与 HIA 边界](reference/EXISTING_RUNTIME.md)
@@ -294,7 +312,7 @@ HeptaRuntime 已实际执行两次 Kaggle CPU 的 plan → execute → inspect �
 | 模型身份、schema、tensor 名称、shape、dtype、支持许可 | 宿主负责，不能仅凭局部旧值匹配替代全 checkpoint 身份 |
 | 特征、目标、Gram、49 维更新重构、完整 forward | 本轮仍在宿主；原生 solver 只承担声明的七维数值内核 |
 | 参数 word 校验与修改、最新补丁 inverse | 已实际由 HIA 执行 |
-| 区间 law gate 与条件证书 | Python Fraction 研究参考，不是 HIA 原生 gate |
+| 区间 law gate 与条件证书 | HIA 已承担有限域单行极值、向外取整与接受比较；整图 baseline、来源和 law 覆盖仍由宿主提供 |
 | 状态信息诊断、策略可达性、联合 hidden/B/Q 规划 | 已完成 7,773 状态的 Q-only 上界、First-Passage 语义诊断和 1,004 状态的 98Q 回编；通用联合 hidden/B/Q 规划仍未完成 |
 | 持久化 journal、采用权限、发布指针、失败后的生产恢复 | 不能由本轮内存测试声明完成 |
 
@@ -310,6 +328,6 @@ SCAN 的[包说明](scan/README.md)提供锁定 commit、官方 artifact、逐�
 
 fit53 重放依赖固定的历史 Git 对象和 checkpoint 输入；[materialize_sources.py](neuron/fresh_law_audit/materialize_sources.py)核对原身份，运行需复制到新的同级目录以保留 create-only 证据。区间后续还依赖首轮固定候选。公开包提供代码、协议、汇总、证书与 hash，不重复收录原始公开 checkpoint 的完整权重数组。各原生模块有独立构建说明、源码 manifest 和实际执行回执；Python 生成源、HIA 执行内核、宿主 forward 和持久化的边界均应保留。
 
-新的 32 个 schedule 已完成，平均价值提升与全状态退化同时保留；更强泛化保持性仍未闭合。下一步的独立义务是绑定更晚且契约完整的 Neuron checkpoint、在新冻结数据上研究联合表示与 Belief 修改、把路径事件状态和实际 NDU 费用/风险语义接入目标、为未知 law 建立覆盖证据，以及迁移完整 forward 与持久化采用职责。已有的 First-Passage 语义诊断、Q-only 上界和 STOP 结构证明已缩小可行修复范围，不能用重复训练代替这些合同。每一步都需要固定 baseline、输入与预算，并保留拒绝和失败结果。
+新的 32 个 schedule 已完成，平均价值提升与全状态退化同时保留；更强泛化保持性仍未闭合。更晚的完整 QVI / PEN 导出已经找到，后续还要在各自原始任务下核对特征与质量，不能跨任务拼接优点。独立义务包括在新冻结数据上研究联合表示与 Belief 修改，把路径事件状态和实际 NDU 费用 / 风险语义接入目标，为未知 law 建立覆盖证据，以及迁移完整 forward 与持久化采用职责。已有的 First-Passage 语义诊断、Q-only 上界和 STOP 结构证明已缩小可行修复范围，不能用重复训练代替这些合同。每一步都需要固定 baseline、输入与预算，并保留拒绝和失败结果。
 
 本目录已经提供能缩小这些问题范围的可执行证据；未声称所有 blocker 闭合，未声称生产部署、自动盈利或无条件优于训练。
