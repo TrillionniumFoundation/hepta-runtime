@@ -1,0 +1,181 @@
+{
+  "author": {
+    "bytes": 8004,
+    "sha256": "263c0780b20a81bd5d6baca11d9c636125868a5c26b10a28a4db5520e8386976"
+  },
+  "blocks": 1036,
+  "constants": {
+    "ARENA": 131072,
+    "E_CAPACITY": 4294967265,
+    "E_CATALOG": 21,
+    "E_COMPILER_PAIR": 24,
+    "E_COMPILER_POLICY": 25,
+    "E_CWD": 35,
+    "E_DELIVERY": 26,
+    "E_DIGEST": 20,
+    "E_DUPLICATE": 4294967268,
+    "E_EXECUTION": 27,
+    "E_FRAME": 4294967264,
+    "E_HOST_CAPS": 19,
+    "E_HOST_LOOKUP": 18,
+    "E_HOST_NAME": 17,
+    "E_JSON": 4294967266,
+    "E_LIMIT": 4294967267,
+    "E_NATIVE_PAIR": 22,
+    "E_NATIVE_POLICY": 23,
+    "E_PATH": 33,
+    "E_RESOURCES": 32,
+    "E_SCHEMA": 16,
+    "E_STATE": 34,
+    "E_TYPED_DISTINCT": 30,
+    "E_TYPED_EXCLUSIVE": 29,
+    "E_TYPED_FIELDS": 28,
+    "E_TYPED_POLICY": 31,
+    "FIELDS": 32768,
+    "JSON_MAXIMUM": 65536,
+    "MEMORY": 33008,
+    "NONE": 18446744073709551615,
+    "REQUEST": 3544386032370734920,
+    "TIMEOUT": 33000,
+    "WORKSPACE": 131072
+  },
+  "errors": {
+    "CAPACITY": 4294967265,
+    "CATALOG": 21,
+    "COMPILER_PAIR": 24,
+    "COMPILER_POLICY": 25,
+    "CWD": 35,
+    "DELIVERY": 26,
+    "DIGEST": 20,
+    "DUPLICATE": 4294967268,
+    "EXECUTION": 27,
+    "FRAME": 4294967264,
+    "HOST_CAPS": 19,
+    "HOST_LOOKUP": 18,
+    "HOST_NAME": 17,
+    "JSON": 4294967266,
+    "LIMIT": 4294967267,
+    "NATIVE_PAIR": 22,
+    "NATIVE_POLICY": 23,
+    "PATH": 33,
+    "RESOURCES": 32,
+    "SCHEMA": 16,
+    "STATE": 34,
+    "TYPED_DISTINCT": 30,
+    "TYPED_EXCLUSIVE": 29,
+    "TYPED_FIELDS": 28,
+    "TYPED_POLICY": 31
+  },
+  "fields": [
+    "host",
+    "python_executable",
+    "working_directory",
+    "state_root",
+    "artifact_roots",
+    "worker_sha256",
+    "backend_sha256",
+    "catalog_sha256",
+    "native_helpers_manifest",
+    "native_helpers_sha256",
+    "selfhost_compiler_manifest",
+    "selfhost_compiler_sha256",
+    "selfhost_delivery_profile",
+    "selfhost_execution_profile",
+    "typed_scalar_workspace_profile",
+    "typed_scalar_workspace_graph_manifest",
+    "typed_scalar_workspace_graph_manifest_sha256",
+    "typed_scalar_workspace_object_manifest",
+    "typed_scalar_workspace_object_manifest_sha256",
+    "typed_scalar_workspace_linker_manifest",
+    "typed_scalar_workspace_linker_manifest_sha256",
+    "timeout_seconds",
+    "memory_max_bytes"
+  ],
+  "functions": 46,
+  "guard_scope": "private exact two-key outer object and exact eight-key host-policy object; scalar UTF-8 JSON",
+  "input": "HWPFQ001 + little-endian u64(version=1, JSON bytes) + strict UTF-8 JSON",
+  "inputs": {
+    "hepta": {
+      "tools/generate_hia_json_decode.py": {
+        "bytes": 10900,
+        "git_blob": "44e29e44dfb674548edb4d62ac41293b9b7f71f3",
+        "sha256": "f5cd30229bc0cf205f62ed1fd3439b8263ed14817cdc120a365ccbdc48380313"
+      },
+      "tools/generate_hia_json_preflight.py": {
+        "bytes": 14251,
+        "git_blob": "047b4a146e3fdd136b3dbedaa4b5d2bbe108169f",
+        "sha256": "aa65be444b0d38eba4127bdce1bf2aff288dd82e90c344fe22b20959fc7b5191"
+      },
+      "tools/generate_hia_mcp_request.py": {
+        "bytes": 8590,
+        "git_blob": "e41e29ca0833ded1c42fffdcff074e6351f9af98",
+        "sha256": "addd7de5d829329222777e5b860ff81996e04ab5be163d786e3d821625c71830"
+      },
+      "tools/generate_hia_worker_compiler_selection.py": {
+        "bytes": 22748,
+        "git_blob": "707a6560728cdf1bf91786f1e31d2f678a8d6770",
+        "sha256": "d2413c00e1887d7d1d97ab4128f25b9f263a8514628457ad1e075d1bf071dba3"
+      },
+      "tools/generate_hia_worker_config_json.py": {
+        "bytes": 30768,
+        "git_blob": "5dc20f3138956d55a85ef03beb56b4a216af589d",
+        "sha256": "df8cac19b22a667f7fe34adc9bdb0e3036465debf350ca861908b9fa17da16f5"
+      }
+    },
+    "runtime": {
+      "src/mcp/hia_provider.rs": {
+        "bytes": 38092,
+        "git_blob": "c95dc84fa595b084bed9431a0425e75a6740c759",
+        "sha256": "5c829476943c06513dd9156b792da7ae819ccff9c9eb1355a0ce2680071538f1"
+      },
+      "src/mcp/hia_tool_catalog.json": {
+        "bytes": 330970,
+        "git_blob": "3a3d4f3100a3a4d1091f7af806da1049e5ccb18a",
+        "sha256": "ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29"
+      },
+      "src/mcp/rea_provider.rs": {
+        "bytes": 25535,
+        "git_blob": "8e3f9b19321a2d26c7a6469debb2f28becdaf70d",
+        "sha256": "c3a440361c7bcc45b6ea8673f4fb0a8988cd524bcac2530d64597660bbe1a7aa"
+      },
+      "src/mcp/runtime/config.rs": {
+        "bytes": 29342,
+        "git_blob": "5a56b470e567436de5dc0df00606465e28ca4646",
+        "sha256": "3e35a9741717ae626c8def3225ed7da142e22ba01281762509f2ddc7d1197593"
+      }
+    }
+  },
+  "installer_enabled": false,
+  "json_profile": {
+    "decoded_duplicate_keys": "reject_within_each_object",
+    "depth_rule": "retained decoder checks value depth; an empty container adds no child",
+    "maximum_bytes": 65536,
+    "maximum_depth": 64,
+    "maximum_nodes": 512,
+    "unicode_scalar_values": true
+  },
+  "native_executed": false,
+  "old_stack_removal_qualified": false,
+  "operations": 3697,
+  "output": "retained decoded JSON arena; scalar 0 admits only the pure profile predicate",
+  "process_owner_implemented": false,
+  "production_qualified": false,
+  "profile_scope": "current HiaWorkerProfile deserialization and validate_profile under explicit selected-host projection",
+  "pseudo": {
+    "bytes": 13116,
+    "sha256": "70f860ece896391eca62fabb03f5944f2b46a750dd058e8d3c08838cf993a1e0"
+  },
+  "public_route_registered": false,
+  "retained_decoder": {
+    "bytes": 19516,
+    "sha256": "fac970b3d2eb7a7ca57109a697e6c004a2a52d881246aa1e3fb30c96418ae534"
+  },
+  "runtime_commit": "1babe7d310838ebcf39cb786300f72d9d169a6b3",
+  "runtime_loader_implemented": false,
+  "schema": "hepta.runtime.current-worker-profile.author.v1",
+  "source": {
+    "bytes": 240031,
+    "sha256": "6540846ba7de65e27d02544e706be907aca8d6ceed4524aafb98f1618d95d74a"
+  },
+  "source_author_only": true
+}
