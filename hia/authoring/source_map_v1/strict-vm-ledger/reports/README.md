@@ -34,8 +34,12 @@ Run from a checkout containing the published `report` and `report_indexed` packa
 python3 -I -B replay_reports.py --hepta /path/to/unchanged/Hepta09 --regular-package /path/to/source_map_v1/report --indexed-package /path/to/source_map_v1/report_indexed --output /new/empty/output
 ```
 
-When this package is mounted under `strict-vm-ledger/reports`, use the two explicit component paths shown above. The default component paths are the sibling directories `../report` and `../report_indexed`; explicit `--regular-package` and `--indexed-package` paths are accepted. The recipe checks the frozen source, image, original native gate and archive hashes, safely extracts retained buffers, and calls `strict_vm_replay.py`. It requires the exact 169/169 and 205/206 outcomes, including the named indexed budget stop. Replays observe the same corpus and are not additional native, original Rust, or distinct semantic coverage.
+In the published `source_map_v1/strict-vm-ledger/reports` layout, the defaults resolve to `source_map_v1/report` and `source_map_v1/report_indexed` by walking two directory levels above this script. Explicit `--regular-package` and `--indexed-package` paths remain accepted, including when this package is copied elsewhere. The recipe checks the frozen source, image, original native gate and archive hashes, safely extracts retained buffers, and calls `strict_vm_replay.py`. It requires the exact 169/169 and 205/206 outcomes, including the named indexed budget stop. Replays observe the same corpus and are not additional native, original Rust, or distinct semantic coverage.
 
 Evidence contains both complete result documents and every per-case official VM ledger, including the budget-stop partial buffers. Original complete native buffers remain in the two component packages and are not duplicated here.
 
 This is a development evidence supplement. No public route is registered; production qualification, whole-runtime replacement, and permission to remove the old stack remain false.
+
+## Default-path correction
+
+The audit integration corrects only the two default package paths. The original complete replay records above remain bound to commit `6510eaebb3041b0af5de66c943a034db5a673517` and its explicitly supplied component paths. The corrected defaults and explicit overrides were checked through the actual argument parser; no VM, native image, compiler or Rust oracle was rerun for this path-only change. All replay bodies, input pins, comparison rules and budgets are unchanged.

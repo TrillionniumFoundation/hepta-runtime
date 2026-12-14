@@ -5,8 +5,8 @@
       "sha256": "e504e8d14ad8cdef67ebd6033dcabcd5cb245ddcf91008bd5213f9c7ca34c49d"
     },
     "README.md": {
-      "bytes": 4203,
-      "sha256": "cff3237d4ba55cb8e706aed1c215084da408896f8e03135b4565cd695829d5fc"
+      "bytes": 4750,
+      "sha256": "f1175943da1e2abb69901ab6be0a2d4acfd8236a29e9fda55ee2f9e3512ca460"
     },
     "evidence/ARCHIVE.json": {
       "bytes": 56500,
@@ -69,8 +69,8 @@
       "sha256": "a88bbc51ef75ce075b4754f83706146cb36fc8a1a08050b084efe5da6712ff21"
     },
     "replay_reports.py": {
-      "bytes": 6040,
-      "sha256": "c76802a7434aabf39c3723f2f6dd731dcabff17b359a01e0b6adf9b947ba0ef5"
+      "bytes": 6048,
+      "sha256": "7b895fd1b6cdc75c536d61f52f9f1dafb961ee9758e77f9f0437e0c3161ab0c5"
     },
     "strict_vm_replay.py": {
       "bytes": 7106,
@@ -96,5 +96,15 @@
   "source_image_unchanged": true,
   "status": "SEALED",
   "steps": 10000000,
-  "whole_runtime_replaced": false
+  "whole_runtime_replaced": false,
+  "default_path_correction": {
+    "scope": "Two argument-parser defaults only; all remaining replay bytes preserved",
+    "original_commit": "6510eaebb3041b0af5de66c943a034db5a673517",
+    "original_replay_script": {
+      "bytes": 6040,
+      "sha256": "c76802a7434aabf39c3723f2f6dd731dcabff17b359a01e0b6adf9b947ba0ef5"
+    },
+    "verification": "Actual argparse defaults and explicit overrides; no VM/native/Rust reexecution",
+    "historical_replay_results_transferred_to_new_execution": false
+  }
 }
