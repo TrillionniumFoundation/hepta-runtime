@@ -1,0 +1,372 @@
+{
+  "all_checks_passed": true,
+  "bindings": [
+    {
+      "bytes": 5965,
+      "path": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/code/api.py",
+      "sha256": "0f8221b3694aacc82d47f5bed9d1a1e14ce44c822d7bd91301f91a781a33bb52"
+    },
+    {
+      "bytes": 1236,
+      "path": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/code/contract.py",
+      "sha256": "d554f917573b7d0ba80493150387ec0e26cc790829139651de73eab085d580d5"
+    },
+    {
+      "bytes": 1006,
+      "path": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/code/reference.py",
+      "sha256": "a8e996cdf2469decf2640c9fed13353c7f8cdf685b424c6aec096ff8ff9d0cb6"
+    },
+    {
+      "bytes": 31848,
+      "path": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/code/target/affine_margin.so",
+      "sha256": "dbc512b30fcf613f40ee332bb1f45503f3ed3ffef5c9342ecf3c86aab98649a2"
+    },
+    {
+      "bytes": 12815,
+      "path": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/code/target/build.json",
+      "sha256": "0a1e074d4093fa82977e0c353933e8b51e6f05203a439a3561afbd4816379252"
+    }
+  ],
+  "cases": [
+    {
+      "case": "positive_constant",
+      "certificate": "CERTIFIED",
+      "coordinates": 1,
+      "exact_supplied_affine_slack": {
+        "denominator": "1",
+        "numerator": "1"
+      },
+      "expected_certified": true,
+      "normalization_scale": {
+        "denominator": "1",
+        "numerator": "1"
+      },
+      "original_slack_lower": {
+        "denominator": "1",
+        "numerator": "1"
+      },
+      "original_slack_upper": {
+        "denominator": "1",
+        "numerator": "1"
+      },
+      "packet_bytes": 80,
+      "packet_sha256": "3b124265faad12ff8730996c9f2bc05a7449066a9d2cf9e6a7117424aff698cb",
+      "scope": "supplied exact affine row; no full forward, CE, Brier, provenance, or rollout proof",
+      "strict": false
+    },
+    {
+      "case": "orientation_positive",
+      "certificate": "CERTIFIED",
+      "coordinates": 1,
+      "exact_supplied_affine_slack": {
+        "denominator": "1",
+        "numerator": "1"
+      },
+      "expected_certified": true,
+      "normalization_scale": {
+        "denominator": "1",
+        "numerator": "2"
+      },
+      "original_slack_lower": {
+        "denominator": "1",
+        "numerator": "1"
+      },
+      "original_slack_upper": {
+        "denominator": "1",
+        "numerator": "1"
+      },
+      "packet_bytes": 80,
+      "packet_sha256": "0384357fc86370d7783c05e5a24f701123b21fb6c5b106bb65926d8484ec2e2c",
+      "scope": "supplied exact affine row; no full forward, CE, Brier, provenance, or rollout proof",
+      "strict": false
+    },
+    {
+      "case": "orientation_negative",
+      "certificate": "NOT_CERTIFIED",
+      "coordinates": 1,
+      "exact_supplied_affine_slack": {
+        "denominator": "1",
+        "numerator": "-1"
+      },
+      "expected_certified": false,
+      "normalization_scale": {
+        "denominator": "1",
+        "numerator": "2"
+      },
+      "original_slack_lower": {
+        "denominator": "1",
+        "numerator": "-1"
+      },
+      "original_slack_upper": {
+        "denominator": "1",
+        "numerator": "-1"
+      },
+      "packet_bytes": 80,
+      "packet_sha256": "a922f9e2183bcfa3c215b424a912904692ad0c57ef4354021be858e0f49277b5",
+      "scope": "supplied exact affine row; no full forward, CE, Brier, provenance, or rollout proof",
+      "strict": false
+    },
+    {
+      "case": "weak_exact_tie",
+      "certificate": "CERTIFIED",
+      "coordinates": 1,
+      "exact_supplied_affine_slack": {
+        "denominator": "1",
+        "numerator": "0"
+      },
+      "expected_certified": true,
+      "normalization_scale": {
+        "denominator": "1",
+        "numerator": "1"
+      },
+      "original_slack_lower": {
+        "denominator": "1",
+        "numerator": "0"
+      },
+      "original_slack_upper": {
+        "denominator": "1",
+        "numerator": "0"
+      },
+      "packet_bytes": 80,
+      "packet_sha256": "3aa526d5d481875dfab76dfc466c9d0f4379423370667c58dbd035ff0865d0e7",
+      "scope": "supplied exact affine row; no full forward, CE, Brier, provenance, or rollout proof",
+      "strict": false
+    },
+    {
+      "case": "strict_exact_tie",
+      "certificate": "NOT_CERTIFIED",
+      "coordinates": 1,
+      "exact_supplied_affine_slack": {
+        "denominator": "1",
+        "numerator": "0"
+      },
+      "expected_certified": false,
+      "normalization_scale": {
+        "denominator": "1",
+        "numerator": "1"
+      },
+      "original_slack_lower": {
+        "denominator": "1",
+        "numerator": "0"
+      },
+      "original_slack_upper": {
+        "denominator": "1",
+        "numerator": "0"
+      },
+      "packet_bytes": 80,
+      "packet_sha256": "5718c6e2171018b961e0c8bb295cf1b5ea21d91909e3b00a5a5a1c0c6bca13ab",
+      "scope": "supplied exact affine row; no full forward, CE, Brier, provenance, or rollout proof",
+      "strict": true
+    },
+    {
+      "case": "strict_grid",
+      "certificate": "CERTIFIED",
+      "coordinates": 1,
+      "exact_supplied_affine_slack": {
+        "denominator": "18014398509481984",
+        "numerator": "1"
+      },
+      "expected_certified": true,
+      "normalization_scale": {
+        "denominator": "1",
+        "numerator": "1"
+      },
+      "original_slack_lower": {
+        "denominator": "18014398509481984",
+        "numerator": "1"
+      },
+      "original_slack_upper": {
+        "denominator": "18014398509481984",
+        "numerator": "1"
+      },
+      "packet_bytes": 80,
+      "packet_sha256": "13f213f6adea950aca8804f4fa2efe0e369fe2af2b144714829cde886f202a0e",
+      "scope": "supplied exact affine row; no full forward, CE, Brier, provenance, or rollout proof",
+      "strict": true
+    },
+    {
+      "case": "strict_subgrid",
+      "certificate": "NOT_CERTIFIED",
+      "coordinates": 1,
+      "exact_supplied_affine_slack": {
+        "denominator": "36028797018963968",
+        "numerator": "1"
+      },
+      "expected_certified": false,
+      "normalization_scale": {
+        "denominator": "1",
+        "numerator": "1"
+      },
+      "original_slack_lower": {
+        "denominator": "1",
+        "numerator": "0"
+      },
+      "original_slack_upper": {
+        "denominator": "18014398509481984",
+        "numerator": "1"
+      },
+      "packet_bytes": 80,
+      "packet_sha256": "1c8b845c23f318081f75df129f4905c8ab48ad7eb27a89a80c3a6fd4d5ccd013",
+      "scope": "supplied exact affine row; no full forward, CE, Brier, provenance, or rollout proof",
+      "strict": true
+    },
+    {
+      "case": "ninety_terms",
+      "certificate": "CERTIFIED",
+      "coordinates": 90,
+      "exact_supplied_affine_slack": {
+        "denominator": "1",
+        "numerator": "1"
+      },
+      "expected_certified": true,
+      "normalization_scale": {
+        "denominator": "1",
+        "numerator": "1"
+      },
+      "original_slack_lower": {
+        "denominator": "1",
+        "numerator": "1"
+      },
+      "original_slack_upper": {
+        "denominator": "1",
+        "numerator": "1"
+      },
+      "packet_bytes": 2928,
+      "packet_sha256": "325deb1d7db814dc4d26f70d8afe4920f7d621756934386c2a62a965837fd8dd",
+      "scope": "supplied exact affine row; no full forward, CE, Brier, provenance, or rollout proof",
+      "strict": false
+    },
+    {
+      "case": "rhs_boundary",
+      "certificate": "CERTIFIED",
+      "coordinates": 1,
+      "exact_supplied_affine_slack": {
+        "denominator": "1",
+        "numerator": "4096"
+      },
+      "expected_certified": true,
+      "normalization_scale": {
+        "denominator": "1",
+        "numerator": "16"
+      },
+      "original_slack_lower": {
+        "denominator": "1",
+        "numerator": "4096"
+      },
+      "original_slack_upper": {
+        "denominator": "1",
+        "numerator": "4096"
+      },
+      "packet_bytes": 80,
+      "packet_sha256": "9f1c65bc49845497241919b8425aedaabe9601d24c1b1536fe3c1175989c8f54",
+      "scope": "supplied exact affine row; no full forward, CE, Brier, provenance, or rollout proof",
+      "strict": false
+    },
+    {
+      "case": "large_exact_cancellation",
+      "certificate": "CERTIFIED",
+      "coordinates": 1,
+      "exact_supplied_affine_slack": {
+        "denominator": "1",
+        "numerator": "0"
+      },
+      "expected_certified": true,
+      "normalization_scale": {
+        "denominator": "1",
+        "numerator": "10715086071862673209484250490600018105614048117055336074437503883703510511249361224931983788156958581275946729175531468251871452856923140435984577574698574803934567774824230985421074605062371141877954182153046474983581941267398767559165543946077062914571196477686542167660429831652624386837205668069376"
+      },
+      "original_slack_lower": {
+        "denominator": "1",
+        "numerator": "0"
+      },
+      "original_slack_upper": {
+        "denominator": "1",
+        "numerator": "0"
+      },
+      "packet_bytes": 80,
+      "packet_sha256": "3aa526d5d481875dfab76dfc466c9d0f4379423370667c58dbd035ff0865d0e7",
+      "scope": "supplied exact affine row; no full forward, CE, Brier, provenance, or rollout proof",
+      "strict": false
+    },
+    {
+      "case": "large_coefficient_tiny_delta",
+      "certificate": "NOT_CERTIFIED",
+      "coordinates": 1,
+      "exact_supplied_affine_slack": {
+        "denominator": "1",
+        "numerator": "1"
+      },
+      "expected_certified": false,
+      "normalization_scale": {
+        "denominator": "1",
+        "numerator": "10715086071862673209484250490600018105614048117055336074437503883703510511249361224931983788156958581275946729175531468251871452856923140435984577574698574803934567774824230985421074605062371141877954182153046474983581941267398767559165543946077062914571196477686542167660429831652624386837205668069376"
+      },
+      "original_slack_lower": {
+        "denominator": "1",
+        "numerator": "0"
+      },
+      "original_slack_upper": {
+        "denominator": "1",
+        "numerator": "319334449525555169865019634085894170570792201669673206640407558789953902699034250525593274478821712174294791495070799239035590078142974985718267487725573027251200907672173708242806035431098077949224537079127027838932929672819339262222216842951687065201139345100120966662777359236855041588461568"
+      },
+      "packet_bytes": 80,
+      "packet_sha256": "abe37a3647087b6be616ea169272091bf535148249d47f2900833a755e39b64c",
+      "scope": "supplied exact affine row; no full forward, CE, Brier, provenance, or rollout proof",
+      "strict": true
+    }
+  ],
+  "elapsed_seconds": 0.008710287045687437,
+  "host_refusals": [
+    {
+      "case": "empty",
+      "exception": "ValueError"
+    },
+    {
+      "case": "ninety_one",
+      "exception": "ValueError"
+    },
+    {
+      "case": "mismatched",
+      "exception": "ValueError"
+    },
+    {
+      "case": "radius_overflow",
+      "exception": "ValueError"
+    },
+    {
+      "case": "implicit_float",
+      "exception": "TypeError"
+    },
+    {
+      "case": "nonboolean_strict",
+      "exception": "TypeError"
+    },
+    {
+      "case": "fraction_bit_bound",
+      "exception": "ValueError"
+    }
+  ],
+  "machine": "x86_64",
+  "native_calls": 11,
+  "native_rebuilds": 0,
+  "new_model_calls": 0,
+  "observed_utc": "2026-12-14T16:56:41.063218+00:00",
+  "optimizer_calls": 0,
+  "parameter_edits": 0,
+  "private_arrays_read": 0,
+  "python": "3.12.16",
+  "schema": "wsp-qvi-label-native-bridge-qualification-v1",
+  "scope": "synthetic qualification only; no QVI candidate evaluated",
+  "source_identities": [
+    {
+      "bytes": 4498,
+      "path": "qualify.py",
+      "sha256": "8a42faab35484c40b208c97fc638c63c8b89cb85785caf29cda5010a26d3b850"
+    },
+    {
+      "bytes": 3573,
+      "path": "bridge.py",
+      "sha256": "769684deecbc1ef25b44337df3eda59dc0ec7a6080a084a0cd426018d799ff54"
+    }
+  ]
+}

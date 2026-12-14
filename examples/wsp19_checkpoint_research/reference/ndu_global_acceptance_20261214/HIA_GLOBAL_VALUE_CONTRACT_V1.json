@@ -1,0 +1,182 @@
+{
+  "schema": "wsp-proposed-hia-global-value-input-contract-v1",
+  "status": "DESIGN_ONLY_NOT_IMPLEMENTED_OR_EXECUTED",
+  "authoritative_runtime_interface": false,
+  "source_contract": "src/mcp/weight_semantic/target_contract.json@e21787afe8d32e016883521560621ad44d29017c",
+  "profiles": [
+    {
+      "id": "proposed.fit53.additive.fixed-law.v1",
+      "scope": "Finite endpoint task; one fixed evaluation law per episode; additive fees."
+    },
+    {
+      "id": "proposed.ndu.scalar.q32.path.v1",
+      "scope": "Finite deterministic scalar path; fixed Q32 nearest-even and clipping; not stochastic FBSDE."
+    },
+    {
+      "id": "proposed.ndu.general.recursive.v1",
+      "scope": "Reject unless fixed evaluator, working domain, monotonicity/comparison assumptions and numerical error contract are independently admitted."
+    }
+  ],
+  "required_groups": {
+    "objective": [
+      "immutable_objective_digest",
+      "independent_outcome_observer",
+      "terminal_event_deadline",
+      "action_order_semantics",
+      "G_and_recursive_aggregator",
+      "initial_distribution_or_root_aggregator",
+      "fee_resource_units",
+      "discount_projection",
+      "hard_constraints",
+      "gain_threshold"
+    ],
+    "laws": [
+      "law_ids_hashes_source_evidence",
+      "law_fixed_for_episode",
+      "observable_history",
+      "same_evaluation_law_for_parent_candidate",
+      "uncertainty_coupling",
+      "root_law_aggregation"
+    ],
+    "state_graph": [
+      "complete_state_order_hash",
+      "causal_history_or_sufficiency_certificate",
+      "clock_budget_pending_due_sensor",
+      "actual_charges",
+      "legal_terminal_masks",
+      "all_legal_edges",
+      "topological_order",
+      "root_state_or_distribution",
+      "raw_fee_probability_words",
+      "state_alias_contract"
+    ],
+    "model_edit": [
+      "parent_candidate_full_bytes_hash",
+      "architecture_forward_identity",
+      "actual_serialized_delta",
+      "edit_mask_radius",
+      "immutable_words_readback",
+      "actual_full_forward_receipts",
+      "features_hidden_scores_actions",
+      "first_maximum_rule",
+      "runtime_binary_numeric_profile"
+    ],
+    "numeric": [
+      "storage_word_interpretation",
+      "probability_reference_semantics",
+      "reduction_product_fusion_rounding",
+      "underflow_overflow",
+      "transcendental_qualification",
+      "value_bounds",
+      "charge_difference_residuals",
+      "terminal_reward_construction_bounds"
+    ],
+    "acceptance": [
+      "preselected_rule",
+      "threshold_exact",
+      "per_law_root_bounds",
+      "retention_subgroups",
+      "action_cost_semantics",
+      "data_or_finite_model_scope",
+      "gate_failures"
+    ],
+    "data_cost": [
+      "search_validation_ids",
+      "trajectory_grouping",
+      "candidate_selection_count",
+      "confidence_or_exact_model_contract",
+      "training_editing_evaluation_migration_cost",
+      "per_inference_cost",
+      "shared_cost_allocation",
+      "amortization_if_used"
+    ],
+    "resource_caps": [
+      "laws",
+      "states",
+      "edges",
+      "histories",
+      "parameters",
+      "input_output_bytes",
+      "CPU",
+      "memory",
+      "deadline",
+      "native_calls"
+    ]
+  },
+  "conditional_state_requirements": [
+    "hit_reset_survival_age_if_target_dependent",
+    "wealth_inventory_risk_if_utility_dependent",
+    "joint_latent_and_law_belief_if_needed",
+    "preference_memory_optimizer_state_if_needed"
+  ],
+  "probability_semantics": [
+    "stored_weights_unrenormalized",
+    "exactly_normalized_stored_words",
+    "externally_justified_true_law_interval"
+  ],
+  "formulas": {
+    "worst_law": "min_law candidate_lower > min_law parent_upper + tau",
+    "per_law_retention": "candidate_lower[law] >= parent_upper[law] for every law; strict gain separately fixed",
+    "finite_graph_error": "E[s]=abs(exact_residual[s])+sum_e p[e]*E[child[e]], terminal error bound explicit",
+    "q32_error": "E[k]<=gamma[k]*E[k+1]+2^-33; n<=512 implies E[0]<=2^-24 relative to identical real clipped recursion",
+    "general_error": "Only with admitted Lipschitz coefficients: E[s]<=eta[s]+sum_j L[s,j]*E[j]",
+    "interval_argmax": "Selected lower must exceed every earlier-index legal rival upper strictly, and be >= every later-index legal rival upper."
+  },
+  "forbidden_substitutions": [
+    "candidate_changes_objective_or_external_evaluation_law",
+    "hidden_true_law_id_as_policy_input",
+    "rectangularization_without_registered_coupling_change",
+    "cached_parent_H_for_representation_edit",
+    "source_hash_alone_authenticates_binary",
+    "input_hash_alone_authenticates_external_truth",
+    "row_sum_tolerance_is_exact_normalization",
+    "normalization_without_reference_identity_change",
+    "local_loss_as_global_acceptance",
+    "worst_law_gain_as_all_law_retention",
+    "development_as_unseen_holdout",
+    "ignore_repeated_selection_in_statistical_bounds",
+    "silent_cost_conversion_or_double_counting",
+    "silent_graph_truncation_or_late_acceptance"
+  ],
+  "proof_order": [
+    "Validate source/binary/input identities.",
+    "Reconstruct or authenticate semantics, masks, histories and full coverage.",
+    "Check actual candidate forward/actions in the same evaluation law.",
+    "Verify each fixed-law value and numeric/fee error bound without switching law.",
+    "Apply registered root and law aggregation.",
+    "Check gain, retention, data scope and costs separately.",
+    "Return unproved assumptions and actual budget/failure counters."
+  ],
+  "outputs": {
+    "statuses": [
+      "VERIFIED_FOR_DECLARED_FINITE_MODEL",
+      "REJECTED",
+      "INCONCLUSIVE"
+    ],
+    "fields": [
+      "protocol_identity",
+      "source_binary_input_hashes",
+      "per_law_values_bounds",
+      "numeric_reference",
+      "root_aggregation",
+      "gate_results",
+      "counters",
+      "unproved_assumptions",
+      "external_truth_authentication"
+    ],
+    "production_eligible": false,
+    "general_ndu_efficacy_claim": false
+  },
+  "mutation_boundary": {
+    "verifier_weight_writes": 0,
+    "verifier_live_pointer_writes": 0,
+    "separate_transaction_requires": [
+      "parent_compare_and_swap",
+      "immutable_candidate_serialization_readback",
+      "registered_acceptance",
+      "rollback_to_parent_exact_hash",
+      "failure_evidence_retention"
+    ],
+    "transaction_implemented_here": false
+  }
+}

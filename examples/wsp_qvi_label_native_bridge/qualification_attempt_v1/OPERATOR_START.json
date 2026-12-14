@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "from pathlib import Path\nimport os,sys,runpy,json,hashlib,datetime,time\nroot=Path(\"/home/qian-qi/qvi_label_native_bridge_20261214_5177_v1\")\nos.umask(0o077)\nattempt=root/\"qualification_attempt_v1\"\nattempt.mkdir(mode=0o700,exist_ok=False)\ndef put(name,v):\n with (attempt/name).open(\"x\") as f:json.dump(v,f,indent=2,sort_keys=True);f.write(\"\\n\");f.flush();os.fsync(f.fileno())\nput(\"ATTEMPT.json\",{\"publication_commit\":\"0177f58a8845bd308d5a884c981481ee66912dd0\",\"utc\":datetime.datetime.now(datetime.timezone.utc).isoformat(),\"single_attempt\":True,\"new_model_calls\":0,\"native_calls_possible_max\":11})\nphase=\"preflight\";started=time.monotonic()\ntry:\n for n,s in [(\"bridge.py\",\"769684deecbc1ef25b44337df3eda59dc0ec7a6080a084a0cd426018d799ff54\"),(\"qualify.py\",\"8a42faab35484c40b208c97fc638c63c8b89cb85785caf29cda5010a26d3b850\"),(\"QUALIFICATION_PROTOCOL_FROZEN.json\",\"e84ee281c9b22e55695e6dcbc5fb31783e74a6303ace3c1b555da0458c27107e\")]:\n  p=root/n\n  if p.is_symlink() or hashlib.sha256(p.read_bytes()).hexdigest()!=s:raise ValueError(\"source identity\")\n base=Path(\"/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1\")\n if hashlib.sha256((base/\"python_install/python/bin/python3.12\").read_bytes()).hexdigest()!=\"869ff4b1d2d51e48d4b8cbba2decabccf5a4dc1c57c3890079dd486070eb6dff\":raise ValueError(\"python identity\")\n sys.path.insert(0,str(root))\n sys.argv=[str(root/\"qualify.py\"),\"--api-dir\",str(base/\"code\"),\"--target\",str(base/\"code/target\"),\"--output\",str(attempt/\"QUALIFICATION.json\")]\n phase=\"qualification_requested\"\n put(\"BEFORE_QUALIFICATION.json\",{\"phase\":phase,\"native_calls_possible_max\":11,\"models\":0,\"solvers\":0,\"private_data\":0})\n runpy.run_path(str(root/\"qualify.py\"),run_name=\"__main__\")\n result=json.loads((attempt/\"QUALIFICATION.json\").read_text())\n if not result[\"all_checks_passed\"] or result[\"native_calls\"]!=11 or len(result[\"host_refusals\"])!=7:raise ValueError(\"qualification result\")\n put(\"TRANSPORT_RESULT.json\",{\"status\":\"succeeded\",\"native_calls\":11,\"host_refusals\":7,\"models\":0,\"solvers\":0,\"elapsed_seconds\":time.monotonic()-started,\"qualification_sha256\":hashlib.sha256((attempt/\"QUALIFICATION.json\").read_bytes()).hexdigest()})\nexcept BaseException as e:\n put(\"FAILURE.json\",{\"status\":\"failed\",\"phase\":phase,\"error_type\":type(e).__name__,\"message\":str(e),\"native_calls\":0 if phase==\"preflight\" else None,\"native_calls_possible_max\":0 if phase==\"preflight\" else 11,\"models\":0,\"solvers\":0,\"no_retry\":True})\n raise\n"
+    ],
+    "created_unix_ms": 1797267399120,
+    "cwd": "/home/qian-qi/qvi_label_native_bridge_20261214_5177_v1",
+    "env_keys": [],
+    "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "rog",
+    "id": "1a2757c21d0-10ced-1a317",
+    "idempotency_key": "wsp-qvi-native-bridge-qualification-20261214-5177-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2757c21d0-10ced-1a317",
+    "request_digest": "932c6516d083417541feff4eacaa8d87907a4c4371ac15d45a36c92b19f9320a",
+    "request_fingerprint": 10604962371212624000,
+    "ssh_target": "rog-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2757c21d0-10ced-1a317"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2757c21d0-10ced-1a317"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
