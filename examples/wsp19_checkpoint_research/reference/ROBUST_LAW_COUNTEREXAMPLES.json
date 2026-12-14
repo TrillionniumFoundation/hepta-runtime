@@ -50,6 +50,7 @@
     "exact_improvement_in_worst_law_regret": "9/220"
   },
   "time_coupling_example": {
+    "contract": "One initial SAFE/CONTINUE decision; CONTINUE commits to both subsequent rewards and has no later exit action.",
     "fixed_law_rewards": [
       [
         "1/1",
@@ -59,6 +60,36 @@
         "-1/1",
         "1/1"
       ]
+    ],
+    "enumerated_switching_paths": [
+      {
+        "laws": [
+          0,
+          0
+        ],
+        "total": "0/1"
+      },
+      {
+        "laws": [
+          0,
+          1
+        ],
+        "total": "2/1"
+      },
+      {
+        "laws": [
+          1,
+          0
+        ],
+        "total": "-2/1"
+      },
+      {
+        "laws": [
+          1,
+          1
+        ],
+        "total": "0/1"
+      }
     ],
     "continue_fixed_law_value": "0/1",
     "continue_stagewise_switching_value": "-2/1",
@@ -76,13 +107,16 @@
   },
   "scope": "Synthetic structural counterexamples with exact rational certificates; no Hepta checkpoint, deployment, generalization or model-quality measurement.",
   "source_module": {
-    "bytes": 3799,
-    "sha256": "69fd8fef399ea9ac246ff924d1f7a04779b6204cf7716a5ec14de35bdcf9a097"
+    "bytes": 5047,
+    "sha256": "dd23bc6c89bbd6942f01284e4a62de613245562af70cfe89d717ddd080d15e89"
   },
   "execution": {
     "engine": "tool JavaScript V8",
-    "body_and_module_function_checks": 2,
+    "revision": "v2",
+    "v2_function_executions": 1,
     "node_command_executed": false,
-    "source_sha256": "69fd8fef399ea9ac246ff924d1f7a04779b6204cf7716a5ec14de35bdcf9a097"
+    "exact_time_path_enumerations": 4,
+    "v1_retained": true,
+    "reason_for_revision": "Independent static review found literal time-example outputs were mathematically correct but not all programmatically derived in v1. V2 computes and asserts them; no model experiment repeated."
   }
 }

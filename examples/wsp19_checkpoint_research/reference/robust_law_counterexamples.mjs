@@ -30,7 +30,7 @@ for(const r of pointReg)check(equal(r,Q(1,11)),"pointwise regret");
 for(const r of globalReg)check(equal(r,Q(1,20)),"coupled regret");
 // Lower certificate: under law weights (1/2,1/2), each state's
 // minimum weighted action-regret is 1/20 at submit1.
-// Fixed uniform state mass then gives 1/20 for every policy,
+// Fixed uniform state mass then gives a lower bound of 1/20 for every policy,
 // and the common all-submit1 policy attains it in both laws.
 const dualActionRegrets=rewards.map((state,i)=>[0,1,2].map(a=>{
  const maxima=i===0?[half,Q(1,20)]:[Q(1,20),half];
@@ -40,6 +40,22 @@ for(const row of dualActionRegrets){check(equal(row[2],Q(1,20)),"dual equality")
 // A second finite example: fixed law has two rewards that cancel.
 const lawReturns=[add(Q(1),Q(-1)),add(Q(-1),Q(1))];
 for(const v of lawReturns)check(equal(v,Q(0)),"fixed law cancellation");
+const less=(a,b)=>a.n*b.d<b.n*a.d;
+const minimum=vs=>vs.reduce((a,b)=>less(a,b)?a:b);
+const stageRewards=[[Q(1),Q(-1)],[Q(-1),Q(1)]];
+const switchingPaths=[];
+for(let first=0;first<2;first++)for(let second=0;second<2;second++){
+ switchingPaths.push({laws:[first,second],value:add(stageRewards[first][0],stageRewards[second][1])});
+}
+const fixedWorst=minimum(lawReturns), switchingWorst=minimum(switchingPaths.map(x=>x.value)), safe=Q(-1);
+check(equal(fixedWorst,Q(0)),"fixed worst value");
+check(equal(switchingWorst,Q(-2)),"four-path switching worst");
+const fixedAction=less(safe,fixedWorst)?"CONTINUE":"SAFE";
+const rectangularAction=less(safe,switchingWorst)?"CONTINUE":"SAFE";
+check(fixedAction==="CONTINUE"&&rectangularAction==="SAFE","initial action comparison");
+const wrongPolicyFixedValue=rectangularAction==="SAFE"?safe:fixedWorst;
+const policyLoss=sub(fixedWorst,wrongPolicyFixedValue);
+check(equal(policyLoss,Q(1)),"fixed-law loss from rectangular policy");
 return {
  schema:"wsp-exact-static-law-coupling-counterexamples-v1",
  status:"PASS_EXACT_RATIONAL_CERTIFICATES",
@@ -57,11 +73,13 @@ return {
   exact_improvement_in_worst_law_regret:str(sub(Q(1,11),Q(1,20)))
  },
  time_coupling_example:{
-  fixed_law_rewards:[["1/1","-1/1"],["-1/1","1/1"]],
-  continue_fixed_law_value:"0/1",continue_stagewise_switching_value:"-2/1",
-  immediate_safe_option:"-1/1",
-  fixed_law_optimum_action:"CONTINUE",stagewise_rectangular_optimum_action:"SAFE",
-  wrong_objective_policy_value_loss_under_fixed_law:"1/1"
+  contract:"One initial SAFE/CONTINUE decision; CONTINUE commits to both subsequent rewards and has no later exit action.",
+  fixed_law_rewards:stageRewards.map(r=>r.map(str)),
+  enumerated_switching_paths:switchingPaths.map(x=>({laws:x.laws,total:str(x.value)})),
+  continue_fixed_law_value:str(fixedWorst),continue_stagewise_switching_value:str(switchingWorst),
+  immediate_safe_option:str(safe),
+  fixed_law_optimum_action:fixedAction,stagewise_rectangular_optimum_action:rectangularAction,
+  wrong_objective_policy_value_loss_under_fixed_law:str(policyLoss)
  },
  budget:{checkpoint_loads:0,model_calls:0,optimizer_calls:0,native_calls:0,parameter_writes:0},
  scope:"Synthetic structural counterexamples with exact rational certificates; no Hepta checkpoint, deployment, generalization or model-quality measurement."
