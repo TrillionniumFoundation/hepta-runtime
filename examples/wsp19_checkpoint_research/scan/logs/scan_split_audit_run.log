@@ -1,0 +1,38 @@
+{
+  "audit_at_utc": "2026-12-14T01:33:17.274327+00:00",
+  "timing_note": "Independent audit after training started; the original pre-training manifest is preserved unchanged",
+  "plan_sha256": "01b0877fd0e97ae34e7c2f41453c3833f69aa7f00ece9c0a5d09d4f8fd3a4e06",
+  "training_manifest_file_sha256": "59cf58494e15413234d04c46d3246845dac0793602e71e6541c06e8d405a2cea",
+  "final_holdout_unique_command_strings": 3568,
+  "arms": {
+    "evidence_only": {
+      "train_rows": 65,
+      "unique_train_command_strings": 65,
+      "final_holdout_string_intersection_n": 0,
+      "final_holdout_string_intersection": [],
+      "all_training_labels_match_published_grammar": true,
+      "arrays_sha256": "09f3752781cb09148c0fda5a3f7fa59c65330fab4d31fe3c290386ee6da8f8c1"
+    },
+    "rule_augmented": {
+      "train_rows": 193,
+      "unique_train_command_strings": 193,
+      "final_holdout_string_intersection_n": 0,
+      "final_holdout_string_intersection": [],
+      "all_training_labels_match_published_grammar": true,
+      "arrays_sha256": "6b419b6c88a485bef6afb93e8149880141c2b8164dff7db68ef53987327e7e36"
+    }
+  }
+}
+{
+  "kind": "published_program_probe_audit",
+  "published_program_path": "out/scan/downloads/hf/records/sessions/s9be29c2c302e4daa/final/centroid_meanrow_floor.py",
+  "n_generated_jump_probes": 964,
+  "n_generated_replacement_probes": 964,
+  "n_generated_old_probes": 13203,
+  "new_holdout_strings_in_jump_probes": 299,
+  "old_holdout_strings_in_old_probes": 1000,
+  "old_holdout_strings_in_replacement_probes": 62,
+  "n_explicit_old_labeled_rows": 64,
+  "total_forward_input_rows": 15195,
+  "warning": "Published grammar-generated unlabelled probes include held-out input strings. Test labels are not used; this is not an input-disjoint discovery protocol. The jump asymmetry diagnostics do not enter final scalar b; b depends on unlabelled old-grammar logits."
+}

@@ -1,0 +1,53 @@
+{
+  "action_rule": "Original six-action masks and np.argmax first-index tie break. Desired action a requires q_a>=q_b for b>a, q_a>q_b for b<a. Fixed terminal-only comparisons checked separately.",
+  "arithmetic": "Load original joint_deploy NumpyPolicy definitions without checked-matmul AST rewriting; use actual predict(public,state), with original w2@hidden then bias, after checkpoint serialization and reload.",
+  "baseline_A_sha256": "608e4f54ebf89d85f9778a26034144c6c7cc3f5f8e0b988cbcd9a5ac57dcb937",
+  "created_utc": "2026-12-14T01:49:23.184346+00:00",
+  "evaluation": {
+    "failures": "Retain all solver statuses, residuals, candidate hashes, actual forward mismatches and evidence. No tolerance/margin/support retuning.",
+    "mandatory": "Serialize candidate JSON, reload as original NumpyPolicy, recompute full represent+hidden+head forward at every state, verify every mask and target action.",
+    "quality": "Only if actual policy exactly matches the guard target, replay both original floating laws and both rational normalized point laws, verify equality to prior gate values. This is compilation preservation, not new efficacy.",
+    "states": "All1004 lawful states, including every unaccepted state; verify baseline arithmetic action agreement separately."
+  },
+  "input_sha256": {
+    "fresh_law_audit/FRESH_SCHEDULES.json": "693884325fe31018df8b78816dbecb757a0bd3ab20481ccb646b5d87f991e5de",
+    "fresh_law_audit/PROTOCOL_FROZEN.json": "1e334647cc75cd88e9d59fe760c140dd006b4087149ffd16c0468b14df23469f",
+    "robust_law_followup/PROTOCOL_FROZEN.json": "6ece0e594fabd5f87e946723ee2247ea8a3eed0e4a58a7a4c1fa62734420f4ac",
+    "robust_law_followup/RESULTS.json": "befe2f16f41287bacd70212a4fda62e6d523a9581d23d7bd7417f2495c07492a",
+    "robust_law_followup/certificates/iid_fixed_learned_interval_direct_ridge_learned_head.json.gz": "657394a4f5a82f12a235284d59fe2306557d389ac492c91e2fb359523080765d",
+    "robust_law_followup/certificates/iid_fixed_learned_interval_own_law_exact_DP.json.gz": "a89272edaac70e0b1b2ea5338d5550df368619c6b2e039f8abfbfb5a129662e5",
+    "robust_law_followup/certificates/ood_fixed_learned_interval_direct_ridge_learned_head.json.gz": "822a2e7be94b2665a85f8c964ee056a7d1c31e63a1357324233cbe5cce2555a7",
+    "robust_law_followup/certificates/ood_fixed_learned_interval_own_law_exact_DP.json.gz": "38940e6ac6274c63652062e95f33298118582f040f1e82e83c3ccbcf20f15017"
+  },
+  "schema": "fit53-fixed-guard-to-q147-development-compile-v1",
+  "scope": "Two already exposed IID/0 and OOD/0 schedules, 1004 lawful states. Compilation/retention mechanism diagnosis, not independent efficacy or future generalization.",
+  "solver": {
+    "cap_frobenius": "1.006604115",
+    "capped": "If primary constraints are feasible, one convex minimum-Frobenius QP via SLSQP from the LP solution; maxiter400, ftol1e-12, callback CPU limit45s. Its actual serialized delta must satisfy the preset cap.",
+    "exact_witness": "Validate nonnegative dyadic multipliers using exact Fraction sums. For capped impossibility use y.b + cap*||A^T y||_1 <0; uncapped infeasibility requires exactly zero residual. Clearly distinguish this frozen-affine certificate from floating optimizer status.",
+    "feasibility_tolerance": 1e-09,
+    "infeasible_diagnostics": "If primary LP is infeasible, solve one closed zero-margin relaxation with minimum nonnegative uniform slack, one maximum strict-margin LP, and one normalized Farkas multiplier LP. No radius/grid search.",
+    "linprog_maxiter": 100000,
+    "linprog_time_limit_seconds": 30.0,
+    "primary": "SciPy HiGHS LP minimize Linf delta for fixed strict margin; lower-index competitors require margin 2^-24, higher-index competitors require zero. No candidate chosen by utility.",
+    "strict_margin": "1/16777216",
+    "uncapped": "Retain the minimum-Linf LP solution as an explicitly uncapped diagnostic, even if it exceeds the cap.",
+    "uncertainty": "Numerically infeasible is not a rigorous certificate. If a candidate's forward actions disagree, retain it as failed and do not approve from solver success."
+  },
+  "source_sha256": {
+    "artifact_io.py": "cdf524ff7a3fe729a1b62136ab987156526ac4d1e3e73d061c76520df473770a",
+    "task_graph.py": "c76e7e477f2001455f7d21ba0e1de3d0364fe759cb7a15c75668834e204e10ac",
+    "vendor/frozen_joint/checked_replay.py": "d0922ab0c458d9d382e1f9c851c52731c4a71256870000862dbebf5d38366b24",
+    "vendor/frozen_joint/joint_deploy.py": "c91ef40c484000e2a2b923425467c03fbbfb4e15a1f54856f6c850f9242c8e26",
+    "vendor/frozen_joint/joint_law.py": "2e7f19a2534567e31370eea24dec096a309e4db4aa42770efbf544bed84bcf65",
+    "vendor/frozen_joint/joint_protocol.json": "1c6ffc51d8d9df8f57bb350dd9d80a264b889a14882da553c63e60c547a18606",
+    "vendor/frozen_joint/joint_task.py": "51139ba57004f2a5d69381af2f781b3717404318f122d8b6bec8416004efffa5",
+    "vendor/frozen_joint/legacy_task.py": "d8e88364932bb344e4df811f40163550e9c198b8e34778b5664c72367f4bde06",
+    "vendor/frozen_joint/run_head_edit.py": "fe0681ef732b660db0b195bda21cf9ab40b0d6cd8b7fe0c69ade7b9e67198b6f",
+    "vendor/frozen_joint/truth_transitions.npz": "3a62c48272d90b459622ed8818fddf36de983831fbc0c1306fc39b27345228f0",
+    "vendor/planning.py": "2fbd9b00861d3ff932c81b975b60e39dc9d4e9138e160a99222e6fdc6eb0a687"
+  },
+  "storage": "Full checkpoints, features and detailed multipliers stay private; publish generic code, protocol, summary and hashes only.",
+  "support": "Only three continuation output rows and their biases: 147 binary64 parameters. Belief49, hidden, physical raw, tables, confusion and other artifact fields fixed.",
+  "target": "Fixed learned-only interval gate policy of prior stage; same 13 IID READ changes and zero OOD changes. Decode topologically ordered local actions through the original legal-action map."
+}

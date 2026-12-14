@@ -1,0 +1,30 @@
+{
+  "actual_fit53_integration_attempts": 1,
+  "actual_fit53_state_or_ridge_search": false,
+  "earlier_nonpassing_attempts": [
+    {
+      "issue": "The existing authoring Builder does not implement unary not.",
+      "resolution": "Use explicit comparison with False; no mathematical change.",
+      "stage": "authoring"
+    },
+    {
+      "issue": "Initial sparse toolchain lacked original pyproject root and ABI description files.",
+      "resolution": "Materialize exact original files from pinned compiler commit; no compiler source edit.",
+      "stage": "compiler sparse checkout"
+    },
+    {
+      "issue": "The compiler refused an already-existing output path.",
+      "resolution": "Use a new target directory for the next build; do not overwrite retained build outputs.",
+      "stage": "build retry"
+    },
+    {
+      "issue": "rustc was not present in the process PATH, so independent Rust qualification could not complete.",
+      "resolution": "Use the existing explicit Rust 1.95.0 compiler path.",
+      "stage": "independent qualification"
+    }
+  ],
+  "final_target": "target/r3",
+  "schema": "wsp18-implementation-attempt-ledger-v1",
+  "scope": "Engineering preparation and numerical qualification, not candidate selection on unseen task quality.",
+  "superseded_passing_runs": "Initial numerical qualification passed before a reversible wsp18_ function namespace was added to prevent collisions with existing r17 objects. The recorded final qualification reran all cases against the namespaced image."
+}

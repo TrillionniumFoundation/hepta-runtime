@@ -1,0 +1,62 @@
+{
+  "schema": "wsp.scan.diagnostic.plan.v1",
+  "frozen_at_utc": "2026-12-14T01:25:48.496216+00:00",
+  "git_commit": "297c24db4b63c09a78d3552ac5f90865eaf95c9a",
+  "base_params_sha256": "9cee872c639d5d419cf759c9cff80ec86462b5533fdb64252220efd0a93126bc",
+  "published_child_params_sha256": "6c9bc3bdaf347dfb6c868a71f17506bea58ab51f82707f236692604dc34198a0",
+  "test_sha256": "32f4aea890601a2193db6b704c3475fe3408812b391f79a455f1e9a15d6c393a",
+  "component_order": [
+    "tok_emb.weight",
+    "head.weight",
+    "head.bias"
+  ],
+  "component_arms": [
+    "000",
+    "001",
+    "010",
+    "011",
+    "100",
+    "101",
+    "110",
+    "111"
+  ],
+  "random_control_seeds": [
+    0,
+    1,
+    2
+  ],
+  "random_control": "Gaussian direction on the exact published nonzero support, separately scaled to each published tensor delta L2; no selection",
+  "evaluation": "Official reconstructed held-out 2568 new and 1000 old commands, official NumPy forward, every fixed arm reported",
+  "gradient_experiment": {
+    "status": "New experiment; not a paper-matched baseline",
+    "arms": [
+      "evidence_only",
+      "rule_augmented"
+    ],
+    "seed": 0,
+    "optimizer": "Adam",
+    "learning_rate": 0.01,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "eps": 1e-08,
+    "weight_decay": 0.0,
+    "steps": 100,
+    "batch": "full",
+    "dtype": "float32",
+    "support": "exact 257 scalar positions changed by the published program; gradient mask and immutable-outside-support check",
+    "loss": "mean cross entropy at all 48 OUT positions including END; ignore target -1",
+    "evidence_only_data": "The editor-visible 64 old replay commands and the one jump primitive command",
+    "rule_augmented_data": "The same 65 evidence commands plus 128 rule-generated composed-jump commands: default_rng(0).permutation(V_check rows)[:128]",
+    "rule_augmented_disclosure": "V_check is deliberately repurposed as training for this separate diagnostic. No V_check/selection-score search; V_select unused. This arm has additional explicit composed-jump labels and is not exposure-matched.",
+    "selection": "No search, no early stopping, evaluate only fixed step 100; no tuning from held-out results",
+    "comparison_limit": "No universal superiority claim, no matched end-to-end discovery budget, one model and one seed per gradient arm"
+  },
+  "prior_knowledge": "Published program, mechanism, full-child score and support were known before this new ablation plan. This is not a blind preregistered reproduction of discovery.",
+  "resources": {
+    "device": "CPU",
+    "threads": 4,
+    "editor_api_calls": 0
+  }
+}

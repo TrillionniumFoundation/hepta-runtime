@@ -1,0 +1,240 @@
+# Weight-Space Programming：实际复现、Hepta Neuron 诊断与原生编辑证据
+
+研究截止日期为 **2026-12-13（America/New_York）**；部分运行记录的 UTC 日期为 2026-12-14。本目录把文献、官方程序重放、历史训练 checkpoint 实验、条件性策略保证及实际执行的 HIA 内核连接起来。所有模型质量数字都限定到对应数据、law、参数支持和评估器；本公共研究包不包含在线服务的私有状态、市场数据或生产参数。
+
+本轮得到的主要结论是：**直接修改权重确实可以安装有用行为，解析求解也能省去某些重复梯度迭代；但把局部拟合目标优化得更精确，并不自动提升端到端策略价值。** 官方 SCAN 程序的效果得到实际重放；fit53 的 147 参数 continuation 回归暴露了目标、表示、动作排序和环境 law 的差距。随后，区间 gate 返回的有限策略已用 98 个真实 Q 参数修改实现，通过了已暴露状态上的完整前向验收。HIA 也已能执行数值求解、参数 word 编辑及逆向恢复；这些证据尚不能合并成“完整自治系统已经通过”或“已经实现盈利”。
+
+## 1. 证据地图与阅读顺序
+
+| 问题 | 实际交付 | 证据入口 |
+|---|---|---|
+| 已发布 WSP 方法能否重放？ | 官方 SCAN 程序、8 个组件组合、3 个随机控制、2 条固定梯度轨迹 | [SCAN 报告](scan/README.md)、[身份](scan/identities.json)、[逐臂结果](scan/results/ablations/result.json) |
+| 147Q 直接解是否改善策略？ | 原始 A/C/M、冻结 TRAIN 拟合、16 个新 schedule、两种 law | [fit53 报告](neuron/fresh_law_audit/README.zh-CN.md)、[FITTING](neuron/fresh_law_audit/FITTING.json)、[RESULTS](neuron/fresh_law_audit/RESULTS.json) |
+| 不同 law 下如何限制退化？ | Fraction 精确参考 gate、证明、已暴露 schedule 的机制诊断 | [证明](reference/ROBUST_GUARD_PROOF.md)、[后续报告](neuron/robust_law_followup/README.zh-CN.md)、[结果](neuron/robust_law_followup/RESULTS.json) |
+| Gate 策略能否成为实际权重？ | 147Q 允许支持内的 98-word 候选、1,004 状态实际前向、失败 LP 保留 | [权重编译报告](neuron/guard_weight_compile/README.zh-CN.md)、[结果](neuron/guard_weight_compile/RESULTS.json) |
+| 数值计算是否真的进入 HIA？ | 7×7 软件 binary64 LDLᵀ 原生内核、Rust/NumPy 独立对照 | [原生 solver](../wsp18_native_ldlt/README.md)、[资格验证](../wsp18_native_ldlt/evidence/qualification.json) |
+| 参数修改与恢复是否真的进入 HIA？ | 全量预检、逐 bit 旧值匹配、原生 word-patch 与 inverse | [原生 patch](../wsp18_native_word_patch/README.md)、[资格验证](../wsp18_native_word_patch/evidence/qualification.json) |
+| 最新文献支持哪些方向？ | primary-source 笔记及补充核验，保留反例与复现边界 | [文献笔记](scan/literature.md)、[研究补充](RESEARCH_ADDENDUM.md) |
+
+这里区分四种证据：论文作者报告、重放作者程序、本轮新增固定实验、后续设计。重放成功不等于本轮 GPT 自主发现了同一程序；有条件的数学保证也不等于真实环境满足条件。文中没有结果文件支撑的编译或部署步骤，都不登记为通过。
+
+## 2. 最新方法带来的实际启发
+
+WSP 更适合被理解为“根据模型和任务证据生成可执行参数修改程序”。程序可以读取权重、计算激活或统计量，再在当前 checkpoint 的坐标中求出修改。GPT 不需要直接猜测数百万个数字；可承担假设、定位、提出语义目标和选择验证，而确定性算子承担求解与写入。
+
+| 主论文 | 已核对的要点 | 对本项目的含义与边界 |
+|---|---|---|
+| [WeightCode，v2 2026-11-26](https://arxiv.org/html/2611.25476v2) | 冻结语言模型写可复用权重程序，借用网络已有计算安装规则 | 本轮重放其 SCAN 发布程序；没有重跑编辑 LLM 的发现会话 |
+| [FWSP，v4 2026-12-07](https://arxiv.org/abs/2611.34612) | 将 forward 可观测的问题交给带保留约束的解析权重优化 | 支持“Agent 规划、解析后端求解”的分工；本轮未重跑其整套 benchmark，代码可获取性仍以文献笔记为准 |
+| [From Diagnosis to Repair，2026-12-09](https://arxiv.org/abs/2612.14947) | 147 次接受修复中 146 次涉及输出层；禁止 bias 调整后，定向微调可取得相近结果 | 要保留简单校准与同支持梯度对照，不能把输出偏置修正等同于深层表示理解 |
+| [DriveSurgeon，2026-12-10](https://arxiv.org/abs/2612.16385) | 小规模闭式编辑结合闭环 rollout 和普通行为保留检查 | 失败场景改善与正常场景保留必须共同验收；其驾驶结论不能直接转移到 Hepta |
+| [ALTER，2026-12-10](https://arxiv.org/abs/2612.16706) | 先用 LoRA 学习新任务，再无梯度编辑以抑制遗忘 | 编辑与训练可以互补；不能据此宣称新能力获取始终无需训练 |
+| [WSP Policies + Model Checking，2026-11-08](https://arxiv.org/html/2611.11604v1) | 数据集准确率提高仍可能破坏时序要求，使用模型检查反馈验证策略 | 局部预测指标与完整决策要求必须分开；本轮未复现其 Storm/LLM 实验 |
+| [NeuralOS，2026-12-07](https://arxiv.org/abs/2612.11933) | 移除早期权重程序时，后继程序可能需要确定性重放 | 最新补丁的 inverse 与多程序生命周期移除是不同问题，详见第 8 节 |
+
+更广的正反证据见[文献笔记](scan/literature.md)。其中关于数值故障、语义能力和保留性失败的结果，提醒我们：找到异常位模式、恢复注入故障、修正校准、改变动作，以及获得可泛化能力，是不同的研究命题。[REA](https://github.com/morluto/rea) 可借鉴的是 Agent 的检查、跟踪、证据记录和继续调查工作流；它本身不是神经权重优化算法。
+
+## 3. SCAN：成功重放了什么，比较又限制在哪里
+
+### 3.1 官方程序与组件消融
+
+锁定 [WeightCode 官方代码](https://github.com/Gen-Verse/WeightCode)提交 `297c24db4b63c09a78d3552ac5f90865eaf95c9a`，实际运行官方发布 artifact，得到与作者发布子模型相同的参数哈希。原模型 803,975 个参数中，程序只改变 257 个标量：jump 输入 embedding 的 128 维、输出行的 128 维及一个 bias。中间四层 Transformer 保留原权重。
+
+程序把 jump 接到已有组合计算上：输入位置参考 walk/look/run 的中心，输出行参考对应行的均值，再用旧命令 margin 设置偏置。以下固定组合全部报告，没有挑选最优随机 seed。E/H/B 分别表示 embedding、输出行、bias；完整数据见[消融结果](scan/results/ablations/result.json)。
+
+| 方法 | 新命令正确数 / 2,568 | 旧命令正确数 / 1,000 |
+|---|---:|---:|
+| 原始 / no-op | 0 | 996 |
+| B | 600 | 996 |
+| H | 0 | 996 |
+| H+B | 683 | 996 |
+| E | 0 | 996 |
+| E+B | 2,044 | 996 |
+| E+H | 0 | 996 |
+| E+H+B | **2,563（99.8053%）** | **996** |
+| 同 support/范数随机 seed 0 / 1 / 2 | 0 / 9 / 634 | 996 / 996 / 971 |
+| Adam，65 条 evidence | 0 | 996 |
+| Adam，evidence + 128 条规则例 | 2,450（95.4050%） | 995 |
+
+E 单独修改时没有收益，在 H+B 已修改后却增加 1,880 条正确命令；H 在 E+B 条件下再修复 519 条。完整三阶描述性交互为 436 条。这说明仅凭单模块消融为零就永久排除该模块，可能错过协同修改；它没有证明 Hepta 存在同一电路。随机 seed 2 获得部分新能力却破坏 25 条旧命令，也说明相同位置与范数不足以定义有机制的修复。[配对统计](scan/summary_metrics.json)
+
+### 3.2 梯度对照与输入暴露
+
+新增两条梯度轨迹固定 seed 0、CPU float32、full-batch Adam、学习率 0.01、100 步，只允许同一组 257 个位置变化；没有 direct warm start、early stopping、测试选择或结果后调参。两条轨迹的支持位置继承了已知官方编辑，不能称为梯度法自主定位。这是有限预算诊断，不是最佳传统训练的上界，更不是完整复现论文的 matched baseline。[训练 manifest](scan/results/gradients/training_manifest.json)、[梯度结果](scan/results/gradients/result.json)
+
+公平解读还必须保留三种不同的输入暴露：
+
+1. **本轮梯度诊断**的 65 / 193 个不同训练命令，与最终 3,568 条命令的完整字符串交集均为零。额外 128 条规则例明确作为训练数据，未再充当验证集。运行前做编码行检查，训练开始后又独立核对字符串；原 manifest 保留未改。[字符串审计](scan/results/gradients/split_string_audit.json)
+2. **官方编辑程序重放**生成 15,195 条 forward 输入。其中无 jump 探针覆盖全部 1,000 条最终旧命令，jump 探针覆盖 299 条最终新命令。没有读取最终测试标签，但这不是输入完全隔离的发现协议。jump asymmetry 只用于诊断，最终 bias 使用旧 grammar 的无标签 logit margin。[探针审计](scan/results/ablations/published_program_probe_audit.json)
+3. **论文的 rule-generated 训练**报告 jump 99.6%、around-right 100%，而对应编辑为 99.8%、89.6%。原文明确承认生成训练命令包含部分 test commands，因此称其为 rule-to-data reference，不能将这些数字写成严格 held-out 监督基线。本轮没有运行这两项论文训练。[原文 Appendix A.2、Table 2](https://arxiv.org/html/2611.25476v2)
+
+本轮完整直接编辑比固定 rule-augmented Adam 多修复 113 条新命令、少损失 1 条旧命令；没有反方向独有正确项。但两边观察量、输入暴露和计算过程不同，不能推出直接编辑普遍优于训练。全部新增运行使用 CPU，没有编辑 LLM API 或 GPU 调用；计时不含原作者训练 base 与发现程序的成本。它证明官方程序可重放及该固定编辑有效，**没有证明本轮 GPT 从头发现该方案**。
+
+## 4. fit53：147Q 的优化已收敛，价值问题仍存在
+
+### 4.1 实际 checkpoint 与冻结实验
+
+从有权限的历史对象恢复训练结束 A 和历史编辑 C/M，并核对压缩、解压和参数身份。A 是 `joint-policy-v1`、renewal、fit53：43 维 public、33 维 current mass、9 维 forecast bank，经 48 个 tanh 隐单元得到 3 个 continuation 输出和 1 个 sigmoid Belief。记录总参数为 4,332。C/M 各仅修改前三输出行及 bias，共 147 个 binary64 words，Belief、hidden、physical 与存储表均不变。[checkpoint 审计](reference/checkpoint_audit.json)
+
+所以 C/M 的效果不能被解释为已经修复 Belief、状态表示或 Reset。恢复的是有限合成任务的真实历史训练 checkpoint，不是当前在线模型的实时快照。存储 CTMC 与独立矩阵指数检查一致，也只说明实现内部一致，不能证明它等于评估 law。
+
+首轮在 policy forward 前冻结协议：原 TRAIN 前 8 个 world，共 3,632 个合法状态；随后按固定种子和域生成 8 IID + 8 OOD schedules，共 7,773 个状态，排除与已有 schedule 完全重复。这里的“新”限于已公开 law 内的新 schedule，没有增加独立训练 seed，也没有获得未知真实环境。[冻结协议](neuron/fresh_law_audit/PROTOCOL_FROZEN.json)、[输入审阅](neuron/fresh_law_audit/INPUT_BINDING_REVIEW.json)
+
+评估分别使用 checkpoint 的 learned law 和冻结的 independent CTMC law，二者共用同一 TRAIN-fitted confusion；independent law 不进入新权重拟合。完整状态保留 tick、budget、pending、broken、history、charges，防止遗漏费用与事件历史。
+
+### 4.2 同支持、同目标的直接解与梯度下降
+
+固定 hidden 特征与原 terminal 标度，先评估原 A 的 learned-law 策略，再构造 anchored continuation targets。每个 Q 行求解：
+
+\[
+\min_\delta\;\frac12\sum_i w_i[H_i(\theta_A+\delta)-y_i]^2
++\frac{10^{-3}}2\|\delta\|_2^2.
+\]
+
+直接法求解 3 个 49×49 正定系统。GD 从零增量独立开始，以各系统最大特征值倒数为步长，每行固定 2,000 或 20,000 步。权重是原策略 occupancy 与全状态均匀分布各一半；两者使用同数据、同目标和同 147 参数支持。[拟合记录](neuron/fresh_law_audit/FITTING.json)
+
+| 方法 | 拟合目标 | 梯度残差∞范数 | 增量 Frobenius 范数 |
+|---|---:|---:|---:|
+| A | .0130606502655 | .03486775346 | 0 |
+| 历史 C | .0131418054693 | .04617648181 | .2214354430 |
+| 历史 M | .00899794208129 | .01736162534 | .7112603440 |
+| Direct ridge | **.00626590025516** | **2.60e−17** | 1.0066041150 |
+| GD 2,000 | .00628268907985 | 7.04e−5 | .9326819565 |
+| GD 20,000 | .00626590026149 | 4.81e−8 | 1.0065773766 |
+
+Direct 与 GD20,000 在全部新状态、两种 Belief 设置上，64 组动作和完整价值 hash 相同。解析解确实更直接地达到该凸目标，却没有显示出优于充分收敛同支持训练的策略质量。[机械审阅](neuron/fresh_law_audit/MECHANICAL_REVIEW.json)
+
+直接 solve 的 CPU 约 .000937 秒、GD20,000 约 .330751 秒，但 TRAIN 准备另需约 4.62 秒；不能用不足一毫秒的求解替代全流程成本，更不能外推成对全模型训练的加速比。
+
+### 4.3 端到端价值与保留性
+
+以下为相对 A 的初始状态平均 utility 变化。utility 是声明有限 law 下、包括费用的精确枚举线性目标；它不是实盘收益。[完整结果与逐 world 记录](neuron/fresh_law_audit/RESULTS.json)
+
+| 策略 | Learned IID | Learned OOD | Independent IID | Independent OOD |
+|---|---:|---:|---:|---:|
+| Direct / learned Belief | −.046489 | −.034913 | −.045836 | −.032781 |
+| GD20,000 / learned Belief | −.046489 | −.034913 | −.045836 | −.032781 |
+| A / analytic bank7 | +.003334 | +.065522 | +.004902 | +.076328 |
+| Direct / analytic bank7 | −.048681 | +.044554 | −.048132 | +.052179 |
+| Own-law exact DP | +.084632 | +.156637 | +.084619 | +.169612 |
+
+平均改善不等于全状态保留。Direct 在 independent IID/OOD 分别有 239/89 个退化状态，最差状态约 −.455/−.609。A 的 bank7 替换改善 OOD 均值，仍有 302/161 个退化状态。Own-law DP 在自身 law 无退化，换成 independent law 后却有 104/57 个退化状态。所有新权重候选及所测 B/Q 组合均未通过全状态非退化门槛。
+
+`analytic bank7` 是运行时结构干预，Own-law DP 是结构参考，两者不能记作 weight-only 编辑成功。前者还表明概率校准和控制价值存在耦合：更准确的 terminal Belief 若与未同步的 Q 尺度结合，可能把原本正确的停止动作改成更差的继续动作。
+
+## 5. 为什么 147Q 最优解不等于 NDU 最优控制
+
+**目标不同。** 正则化平方误差优化的是冻结目标上的平均拟合，策略执行使用合法动作的 argmax，再通过后续状态、费用及停止选择产生价值。低占用状态的关键 margin 可以在平均误差下降时被破坏；新策略还会改变后续访问分布。精确 Q 下的 policy-improvement 条件，不会自动从加权 MSE 最优继承。
+
+**law 不同。** 候选目标来自 learned law。对该 law 最优，只能推出该模型内的结论；已经执行的 own-law DP 反例说明“自身模型全状态保留”不能直接迁移到另一个 law。需单独建立不确定性覆盖或现实评估证据。
+
+**表示和读出能力不同。** TRAIN 的 H 数值秩为 49，意味着 49 个特征方向可区分，不意味着 3,632 个任意状态目标都可被一个 affine 行实现。若两个状态拥有相同 hidden、相同合法动作及相同固定通道，却需要不同动作，仅编辑读出不可能区分它们。当前证据尚未把具体失败唯一归因到某一对表示冲突状态，不能把数学可能性写成已定位的故障。
+
+对固定特征，可把指定动作转成 margin 约束，例如两个 continuation 动作要求
+\((\theta_a-\theta_b)^Th(s)\ge m_s\)，与 terminal 动作比较则使用其冻结分数。这样可以检查所需策略是否落在 147Q 可达集合，而不是继续重复同一个回归。若所需的两个合法 terminal 动作排序与冻结 Belief 相反，147Q 本身无权修改那一排序。不可达时应说明冲突，评估 hidden/B/Q 联合修改或定向训练。
+
+**NDU 目标尚未等价建模。** 本实验只有有限时域线性 utility，没有证明风险敏感、路径依赖或其他 NDU 全局目标已被这个 Bellman 模型表达。若目标需要财富、风险预算、首次到达、重置历史或延迟义务，必须先证明状态包含足够信息，并说明价值递推适用条件。不能仅因一个局部二次问题有全局最优解，就称为 NDU 全局最优。
+
+### 各组件还需要什么证据
+
+| 组件 | 应检验的具体问题 | 本轮能支持的范围 |
+|---|---|---|
+| 状态表示 | 同表示、同合法集合下是否存在不可兼容动作要求；历史是否充分 | 尚未完成具体冲突归因；满秩不等于任意策略可达 |
+| First-Passage / Reset | 首次越界、重置事件顺序、时钟和重置后演化是否一致 | 本轮 terminal 任务不能作为路径事件验收 |
+| Call / Put 双通道 | 事件定义、符号、量纲和两通道相关性是否正确 | 当前只是 endpoint sign 的互补 terminal scores |
+| Belief | 概率校准、状态一致性及与 Q 的联合尺度 | bank7 结构干预有均值改善，也有状态退化 |
+| Continuation Q | Bellman 目标、动作 margin、表示可达性与 law 稳健性 | 三行凸拟合已求到数值最优，端到端门槛未过 |
+| NDU 价值控制 | 完整目标、约束、费用、延迟和风险状态 | 尚无该全局目标的修复或最优性证明 |
+
+这里的 First-Passage 区别不能省略。终点事件 \(X_T>b\) 与首次到达事件 \(\tau_b\le T\) 不等价：路径可先越界，再返回相同终点。双边“曾经触及”还可能两边都发生；若定义为先到哪一边，有限时域内又须保留尚未到达的概率质量。Reset 会进一步改变后续分布和事件记忆。当前 fit53 的 `1−2p`、`2p−1` 是固定 deadline 的互补终点分类分数，不能据其准确性声称首次到达、独立上下通道或重置逻辑已经正确。
+
+## 6. 区间 gate：对返回策略的条件保证
+
+[参考实现](reference/robust_policy_guard.py)针对完整有限 DAG：边按拓扑顺序向后，概率位于给定区间与 simplex 的交集，reward 有给定界，分支费用保留。先计算原 baseline \(\pi\) 在这些模型内的价值上下界，仅当
+
+\[
+LQ^\pi(s,a)-U^\pi(s)\ge m\ge0
+\]
+
+才接受候选动作，否则保留 baseline 动作。对每个满足区间的固定模型，接受动作都有非负 baseline advantage；再对 DAG 反向归纳，可证明同时替换后的每个状态完整价值不降。概率极值根据“后继价值减该分支费用”排序，不能忽略 outcome-dependent fee。Fraction 精确算术与独立审阅记录见[证明](reference/ROBUST_GUARD_PROOF.md)、[审阅](neuron/robust_law_followup/MATH_REVIEW.md)、[11 项测试回执](reference/guard_tests.json)。
+
+**保证只属于返回的 filtered policy。** 即使原候选大部分修改被拒绝、返回策略全部退回 A，nondecrease 仍可为真；它不是原 proposed checkpoint 的批准证书。比较两个策略各自的 worst-case value 也不足以证明同一环境下不退化，因为两者最坏环境可能不同。当前 lower-versus-upper 规则是充分条件，会拒绝一些联合有益的修改，也不是鲁棒最优规划器。
+
+后续机制诊断固定使用首轮已暴露的 IID/0、OOD/0，共 1,004 个状态。learned-only 区间为概率 ±.05、terminal reward ±.1，STOP 和分支费用保持精确；另设使用两种已知 law 的 oracle envelope，仅作为控制组。两个 world 的两种区间都实际包含所查两种 point law，但没有任何未知 law 的统计覆盖保证。[协议](neuron/robust_law_followup/PROTOCOL_FROZEN.json)、[完整结果](neuron/robust_law_followup/RESULTS.json)
+
+| World / 区间 / 候选 | 候选改动作数 → 接受数 | Learned root Δ | Independent root Δ |
+|---|---:|---:|---:|
+| IID/0 / 固定 / Direct | 107 → 13 | +.247887 | +.255510 |
+| IID/0 / 固定 / Own DP | 204 → 13 | +.247887 | +.255510 |
+| OOD/0 / 固定 / Direct | 7 → 0 | 0 | 0 |
+| OOD/0 / 固定 / Own DP | 100 → 0 | 0 | 0 |
+| IID/0 / Oracle / Direct | 107 → 64 | +.209224 | +.218085 |
+| IID/0 / Oracle / Own DP | 204 → 111 | +.249670 | +.258618 |
+| OOD/0 / Oracle / Direct | 7 → 2 | 0 | 0 |
+| OOD/0 / Oracle / Own DP | 100 → 58 | +.025753 | +.018837 |
+
+这八个返回策略在两种 point law 的全状态负值数均为零。固定区间在 OOD 全拒绝，不能称为 OOD 提升；接受更多动作也未保证更高 root value。上述数据重复使用已暴露 schedule，是机制诊断而非新的 holdout 效能实验。
+
+形式证书严格对应 row-normalized rational DAG：原 binary64 概率先精确转 Fraction，再按行归一化。最大概率改变量约 `5.06e−14`，完整策略值与原浮点 DAG 最大差小于 `1.96e−14`；浮点回放支持本次映射，但不等于 HIA 机器浮点证明。
+
+循环环境、风险敏感目标和未知环境 containment，仍不能借用当前有限 DAG 结论自动通过。动作表也不天然等于网络权重；为补上这一点，本轮又完成了以下单独冻结的编译实验。
+
+### 6.1 已将 fixed gate 策略编译为真实 98-word 候选
+
+允许支持仍为三个 continuation 行的 147 个参数，固定 hidden、Belief 及其余所有参数。按照合法动作和 `argmax` 最小索引胜出规则构造 1,500 条可编辑 Q 不等式：723 条严格竞争约束使用预设 `2^-24` margin，777 条允许等分；另检查 1,284 条不可编辑的 terminal 比较。Frobenius cap 预设为 1.006604115。[编译协议](neuron/guard_weight_compile/PROTOCOL_FROZEN.json)、[编译结果](neuron/guard_weight_compile/RESULTS.json)
+
+| 预设候选目标 | 实际修改词 | 实际 ΔF | 1,004 状态动作错误 | 结果 |
+|---|---:|---:|---:|---|
+| Minimum-L∞ LP | 98 | .0970029139761 | 2 | 拒绝 |
+| Minimum-Frobenius QP | **98** | **.0788099010560** | **0** | 本阶段声明范围内通过 |
+
+两者仅修改 WAIT/READ 行，REPAIR 和 Belief 都保持原词。LP 虽报告最优且约束残差约 `5.55e−17`，实际 binary64 前向在两个弱等分状态改变动作，因此被拒绝；没有临时补 epsilon、改 margin 或更换支持。QP 是协议预设的另一目标，以 LP 可行解为起点求解，数值 KKT 提供最优性支持，但验收依据是实际参数与动作，不是优化器 success。[失败 witness](neuron/guard_weight_compile/FAILED_LP_FORWARD_WITNESSES.json)、[机械复核](neuron/guard_weight_compile/MECHANICAL_REVIEW.json)
+
+候选序列化重载后执行原始完整 `NumpyPolicy.predict`，包括 represent、tanh、head、sigmoid、mask 与 argmax；没有使用此前 checked-matmul 的 AST 重写。它复现 IID/0 的 13 个 READ 修改，并保留其余 **991 个未接受状态的原动作**。两种 law 下四组完整价值 hash 与上一阶段 gate 相同：IID/0 learned / independent root Δ 分别为 **+.2478874281 / +.2555097609**，OOD/0 为 **0 / 0**，全部状态无退化。
+
+这关闭了一个具体的 weight-only 环节：固定 gate 的有限动作表在当前冻结表示中可由小范围 Q 参数实现，并保留原证书行为。它仍是两个已暴露 development schedules 上的条件结果，没有把其余首轮 schedule 的失败消除，也没有得到新的泛化收益。QP、约束构造和实际 forward 均在宿主完成；该 98-word 候选尚未通过 HIA 完整算术 profile 的动作验收。新的 32-schedule 冻结验证正在准备，本 README 不提前登记其结果。
+
+## 7. 已实际运行的 HIA 原生部分
+
+### 7.1 七维求解与真实 checkpoint 联通
+
+[原生 LDLᵀ 模块](../wsp18_native_ldlt/README.md)把 r17 所需的 \((G+\rho I)a=d\) 七维求解放进 HIA，包括全部分解、三角代入和 binary64 运算。固定 Hepta Core v8 没有 primitive F64；实现复用已存在、源 hash 与逆向 AST 关系固定的软件 binary64，通过 HIA 整数运算执行。Python 编译器直接输出 x86-64，Rust adapter 只打包和调用；这不是 Python 求解结果的包装。
+
+实际资格验证包括 75,080 次逐 bit 算术对照、62 个矩阵与独立 Rust Cholesky/NumPy 对照、182 个拒绝案例。软件舍入顺序不同，因此不声称与 Cholesky 逐 bit 等价，也不外推任意 near-tie 动作等价。[构建回执](../wsp18_native_ldlt/evidence/build.json)、[数值记录](../wsp18_native_ldlt/evidence/qualification.json)
+
+另做固定功能联通：从实际 fit53 A 和第一 TRAIN public 的原枚举中，取前七个 wait 合法状态，得到真实 `H(7×49)`、`G=HHᵀ`、anchored residual，固定 `ρ=.001`。HIA 求七个 dual，宿主重构 `Hᵀa`，只改 row0 的 49 words。序列化重载后，完整 NumpyPolicy 在该 world 的 210 个状态上与 NumPy reference 前向最大差 `4.87e−14`，动作分歧 0，原模型身份不变。[功能联通记录](../wsp18_native_ldlt/evidence/checkpoint_integration.json)
+
+这个 49-word 候选与前述 147Q 效能实验是不同候选。它验证真实训练模型输入的函数链，未估计质量或 utility 改善；也没有验证 r17 的私有 ModernBERT 激活 packet。
+
+### 7.2 原生 word-patch 与逆向恢复
+
+[独立 HIA patch 内核](../wsp18_native_word_patch/README.md)接受 base words 和严格递增的 `(index, expected_old_bits, new_bits)`。它先完成所有长度、索引、重复、旧值匹配及 finite 检查，随后才复制并写输出。为使所有接受补丁都能通过同一 gate 反向恢复，被编辑旧值、新值均须 finite；正负零按精确 bits 区分，未修改 words 原样保留。任一验证拒绝保持全部输出原字节不变。
+
+实际 fit53 196-word head 中，原生修改 49 words、保留其余 147 words；同一内核执行逆补丁，恢复全部 1,568 bytes。重建 JSON 与上节已完成前向验证的候选逐字节相同。总计执行 8 个成功 native 调用、35 个拒绝案例，包含真实 packet 的 stale、NaN、重复应用与错误 parent。[验收记录](../wsp18_native_word_patch/evidence/qualification.json)
+
+这里已经有真正原生的参数 buffer 写入和逆向恢复。它仍是同步、稳定、互不重叠 buffer 上的保证；不是文件系统 crash-atomic 事务，也没有自动修改线上模型指针。
+
+## 8. 原生子系统还缺哪些连接
+
+| 职责 | 当前实现边界 |
+|---|---|
+| 模型身份、schema、tensor 名称、shape、dtype、支持许可 | 宿主负责，不能仅凭局部旧值匹配替代全 checkpoint 身份 |
+| 特征、目标、Gram、49 维更新重构、完整 forward | 本轮仍在宿主；原生 solver 只承担声明的七维数值内核 |
+| 参数 word 校验与修改、最新补丁 inverse | 已实际由 HIA 执行 |
+| 区间 law gate 与条件证书 | Python Fraction 研究参考，不是 HIA 原生 gate |
+| 状态信息诊断、策略可达性、联合 hidden/B/Q 规划 | 已完成上述 1,004 状态策略的 98Q 回编；通用状态诊断与联合 hidden/B/Q 规划仍未完成 |
+| 持久化 journal、采用权限、发布指针、失败后的生产恢复 | 不能由本轮内存测试声明完成 |
+
+REA 风格的 Agent 应输出可检查的假设与候选：绑定原始模型、输入证据和数值 profile，说明拟修改的模块与支持集合，再交给确定性编译器、实际前向和完整价值 gate。局部拟合失败、策略不可达、环境不在区间内或实际 forward 不符合预期，应成为明确拒绝原因，而非继续无区别地训练同一个头。
+
+还要区分最新补丁撤销与历史程序移除。[NeuralOS](https://arxiv.org/abs/2612.11933)指出，后续程序可能读取先前改过的参数，即使二者写位置不重叠，移除早期程序后仍可能留下过时后继。未来宿主需恢复可信前缀，用原代码、证据、种子及数值 profile 重算仍保留的请求，重新验收；简单减去 delta 或只恢复早期修改位置不足以证明得到“从未安装该程序”的状态。本轮原生 inverse 没有实现这一多程序生命周期。
+
+## 9. 重放、审计与后续完成标准
+
+SCAN 的[包说明](scan/README.md)提供锁定 commit、官方 artifact、逐命令结果和重放入口。核心实验命令已实际成功；打包的 bootstrap launcher 只做过语法检查，没有从全新目录额外再运行一整轮。不要将两者混写。复查输入暴露时应同时阅读探针审计、训练 manifest、字符串审计和 [RESEARCH_ADDENDUM](RESEARCH_ADDENDUM.md)。
+
+fit53 重放依赖固定的历史 Git 对象和 checkpoint 输入；[materialize_sources.py](neuron/fresh_law_audit/materialize_sources.py)核对原身份，运行需复制到新的同级目录以保留 create-only 证据。区间后续还依赖首轮固定候选。公开包提供代码、协议、汇总、证书与 hash，不重复收录原始公开 checkpoint 的完整权重数组。原生两模块各有独立构建说明、源码 manifest 和实际执行回执；Python 生成源、HIA 执行内核、宿主 forward 和持久化的边界均应保留。
+
+下一阶段的完成标准应按独立义务推进：冻结已通过 development 回编的 98Q 候选，验证新 schedule 上的保持性与效果，再决定是否需要联合表示与 Belief 修改；用真正的 First-Passage/Reset 路径任务检验事件状态；为未知 law 建立可审计覆盖证据；将实际 NDU 目标、费用与风险状态写成适用的控制问题；最后把原生数值与参数编辑接入持久化采用流程。每一步都需要固定 baseline、输入与预算，并保留拒绝和失败结果。
+
+本目录已经提供能缩小这些问题范围的可执行证据；未声称所有 blocker 闭合，未声称生产部署、自动盈利或无条件优于训练。

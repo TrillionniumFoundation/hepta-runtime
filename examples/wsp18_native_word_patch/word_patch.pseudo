@@ -1,0 +1,31 @@
+def entry(base:readbuf,patch:readbuf,output:mutbuf)->u32:
+    if length(base)>MAX_BASE or length(base)%8!=0:
+        return INVALID_EXTENT
+    if length(output)!=length(base):
+        return INVALID_EXTENT
+    if length(patch)>MAX_PATCH or length(patch)%24!=0:
+        return INVALID_EXTENT
+    count=length(patch)//24
+    words=length(base)//8
+    k=0
+    previous=0
+    while k<count:
+        index=load(patch,24*k)
+        if index>=words:
+            return INVALID_INDEX
+        if k>0 and index<=previous:
+            return INVALID_ORDER
+        old=load(patch,24*k+8)
+        new=load(patch,24*k+16)
+        if load(base,8*index)!=old:
+            return STALE_WORD
+        if finite(old)==False or finite(new)==False:
+            return NONFINITE_WORD
+        previous=index
+        k=k+1
+    copy_range(output,base,0,0,length(base))
+    k=0
+    while k<count:
+        put(output,8*load(patch,24*k),load(patch,24*k+16))
+        k=k+1
+    return length(base)

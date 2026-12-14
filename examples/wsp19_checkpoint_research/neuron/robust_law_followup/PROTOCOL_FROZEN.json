@@ -1,0 +1,54 @@
+{
+  "A_checkpoint_sha256": "608e4f54ebf89d85f9778a26034144c6c7cc3f5f8e0b988cbcd9a5ac57dcb937",
+  "acceptance": {
+    "margin": "0",
+    "scope": "Conditional nondecrease for every supplied interval model; actual-law containment is checked separately and is mandatory before attaching the guarantee to that law.",
+    "theorem": "Accept changed actions only when candidate baseline-continuation lower bound >= baseline value upper bound; unchanged actions retain baseline. All accepted changes are simultaneous."
+  },
+  "arithmetic": {
+    "changes": "Record original row-sum deviation, maximum probability adjustment and full-state utility difference relative to original unnormalized floating DAG.",
+    "indices": "Stable sort full states by tick, remap all child indices, remove illegal actions and preserve local-to-original action mapping.",
+    "limitations": "The exact certificate applies to the resulting finite rational DAG; original native runtime equivalence remains a separate gate.",
+    "probabilities": "Convert each binary64 p_i to Fraction exactly, then divide by exact Fraction sum(p_i) to obtain a row summing exactly to one. Apply independently to learned and independent law.",
+    "rewards": "Convert evaluated binary64 terminal rewards to exact Fractions; no claim of exact continuum posterior."
+  },
+  "baseline": "Original training-final A with learned Belief.",
+  "created_utc": "2026-12-14T01:37:08.373196+00:00",
+  "direct_checkpoint_sha256": "624046187a4d2144dabd92dec970ccb71b47abbd610f6dab2e51c330010c6a4e",
+  "first_protocol_sha256": "1e334647cc75cd88e9d59fe760c140dd006b4087149ffd16c0468b14df23469f",
+  "fixed_interval": {
+    "construction": "Only the learned law is supplied to this constructor. Independent law is evaluated after construction; never used to choose radii.",
+    "fees": "Outcome-dependent fee remains the exact rational representation of the original binary64 charges difference.",
+    "probabilities": "Each learned-law successor probability +/- 1/20, clipped to [0,1], intersected with exact row simplex.",
+    "probability_radius": "1/20",
+    "rewards": "SUBMIT_0/SUBMIT_1 learned-law endpoint reward +/- 1/10 clipped to [-1,1]; STOP=0 and continuation immediate reward=0 remain exact.",
+    "terminal_reward_radius": "1/10"
+  },
+  "guard_source_sha256": "9f6877a1ae641a0a1d438e4abfb0ba998c5e51f7be1e722dadf6e9de8485f6e2",
+  "no_retuning": "Both worlds, both proposals, fixed radii and oracle control retained regardless of results. No new weight fitting or policy proposal selection.",
+  "oracle_interval": {
+    "construction": "Coordinatewise min/max envelope of learned and independent exact-normalized laws and terminal rewards.",
+    "scope": "Explicit truth-assisted oracle control, not a deployable law estimator. Covers both declared point laws by construction, not all unknown environments."
+  },
+  "proposal_source": "Frozen first-study direct checkpoint and own-law DP, without candidate retuning.",
+  "proposals": [
+    "direct_ridge/learned_head",
+    "own_law_exact_DP"
+  ],
+  "publication": "Generic source, protocol and synthetic task summary only. No checkpoint arrays, packet reads or runtime writes.",
+  "reports": [
+    "proposed and accepted action counts",
+    "exact all-state and root deltas in both point laws",
+    "actual law containment and violating coordinate counts",
+    "normalization perturbation",
+    "proof-condition compliance",
+    "runtime cost"
+  ],
+  "schedules_sha256": "693884325fe31018df8b78816dbecb757a0bd3ab20481ccb646b5d87f991e5de",
+  "schema": "fit53-supplied-law-robust-guard-mechanism-diagnostic-v1",
+  "scope": "Mechanism diagnosis on two already exposed first-study schedules. Not a fresh held-out efficacy experiment, not a weight edit, and not a deployment certificate.",
+  "worlds": [
+    "fit53_prospective_law_audit_20261214_v1/iid/0",
+    "fit53_prospective_law_audit_20261214_v1/ood/0"
+  ]
+}

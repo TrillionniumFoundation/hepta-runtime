@@ -1,0 +1,119 @@
+def entry(r:readbuf,o:mutbuf,s:mutbuf)->u32:
+    if length(r)!=456 or length(o)!=56 or length(s)!=560:
+        return INVALID
+    k=0
+    while k<57:
+        if finite(load(r,8*k)) == False:
+            return INVALID
+        k=k+1
+    ridge=load(r,448)
+    if compare(ridge,0)!=2:
+        return INVALID
+    i=0
+    while i<7:
+        j=0
+        while j<i:
+            if compare(load(r,8*(7*i+j)),load(r,8*(7*j+i)))!=0:
+                return INVALID
+            j=j+1
+        i=i+1
+    i=0
+    while i<7:
+        j=0
+        while j<i:
+            value=ldlt_sum(s,i,j,j)
+            if finite(value) == False:
+                return ARITHMETIC
+            value=sub(load(r,8*(7*i+j)),value)
+            if finite(value) == False:
+                return ARITHMETIC
+            value=div(value,get(s,392+8*j))
+            if finite(value) == False:
+                return ARITHMETIC
+            put(s,8*(7*i+j),value)
+            j=j+1
+        value=ldlt_sum(s,i,i,i)
+        if finite(value) == False:
+            return ARITHMETIC
+        diagonal=add(load(r,8*(7*i+i)),ridge)
+        if finite(diagonal) == False:
+            return ARITHMETIC
+        diagonal=sub(diagonal,value)
+        if finite(diagonal) == False:
+            return ARITHMETIC
+        if compare(diagonal,0)!=2:
+            return NOT_POSITIVE
+        put(s,392+8*i,diagonal)
+        put(s,8*(7*i+i),ONE)
+        i=i+1
+    i=0
+    while i<7:
+        value=forward_sum(s,i)
+        if finite(value) == False:
+            return ARITHMETIC
+        value=sub(load(r,392+8*i),value)
+        if finite(value) == False:
+            return ARITHMETIC
+        put(s,448+8*i,value)
+        value=div(value,get(s,392+8*i))
+        if finite(value) == False:
+            return ARITHMETIC
+        put(s,504+8*i,value)
+        i=i+1
+    i=7
+    while i>0:
+        i=i-1
+        value=backward_sum(s,i)
+        if finite(value) == False:
+            return ARITHMETIC
+        value=sub(get(s,504+8*i),value)
+        if finite(value) == False:
+            return ARITHMETIC
+        put(s,504+8*i,value)
+    i=0
+    while i<7:
+        put(o,8*i,get(s,504+8*i))
+        i=i+1
+    return 56
+
+def ldlt_sum(s:mutbuf,i:u64,j:u64,n:u64)->u64:
+    result=0
+    k=0
+    while k<n:
+        value=mul(get(s,8*(7*i+k)),get(s,392+8*k))
+        if finite(value) == False:
+            return QNAN
+        value=mul(value,get(s,8*(7*j+k)))
+        if finite(value) == False:
+            return QNAN
+        result=add(result,value)
+        if finite(result) == False:
+            return QNAN
+        k=k+1
+    return result
+
+def forward_sum(s:mutbuf,i:u64)->u64:
+    result=0
+    k=0
+    while k<i:
+        value=mul(get(s,8*(7*i+k)),get(s,448+8*k))
+        if finite(value) == False:
+            return QNAN
+        result=add(result,value)
+        if finite(result) == False:
+            return QNAN
+        k=k+1
+    return result
+
+def backward_sum(s:mutbuf,i:u64)->u64:
+    result=0
+    k=i+1
+    while k<7:
+        value=mul(get(s,8*(7*k+i)),get(s,504+8*k))
+        if finite(value) == False:
+            return QNAN
+        result=add(result,value)
+        if finite(result) == False:
+            return QNAN
+        k=k+1
+    return result
