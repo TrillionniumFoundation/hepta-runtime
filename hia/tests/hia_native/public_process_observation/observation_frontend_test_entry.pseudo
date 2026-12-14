@@ -1,0 +1,16 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    mode=load(s,0)
+    if mode==1:
+        size=load(s,8)
+        copy_range(w,s,2048,32,size)
+        put(o,0,tool_kind(w,2048,size))
+        return 8
+    if mode==2:
+        put(w,112,load(s,8))
+        put(o,0,binary_request_magic(w))
+        return 8
+    if mode==3:
+        return prepare(s,o,w,load(s,24))
+    if mode==4:
+        return after_tool(s,o,w,load(s,8),load(s,16))
+    return after_constructor(s,o,w,load(s,8),load(s,16))

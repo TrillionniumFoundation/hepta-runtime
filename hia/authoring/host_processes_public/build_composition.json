@@ -1,0 +1,250 @@
+{
+  "all_original_qualification_flags_remain_false": true,
+  "author": {
+    "bytes": 12123,
+    "sha256": "3822395a0867607e53930a552c9bf125f9c586bae970222b9bbf02af4e862068"
+  },
+  "descriptor_slots": 142,
+  "direct_hia_members": 165,
+  "expected_physical_images": 172,
+  "expected_runtime_hia_images": 340,
+  "files": {
+    "scripts/hia_native_route_registry.py": {
+      "changes": [
+        {
+          "after": "FRONTEND_COMPOSITION = \"native/public_host_processes_frontend_composition.json\"",
+          "before": "FRONTEND_COMPOSITION = \"native/public_process_list_frontend_composition.json\"",
+          "count": 1
+        },
+        {
+          "after": "    \"authoring/public_process_v1/author_integration.py\",\n    \"authoring/host_processes_public/author_integration.py\",\n",
+          "before": "    \"authoring/public_process_v1/author_integration.py\",\n",
+          "count": 1
+        }
+      ],
+      "current": {
+        "bytes": 31679,
+        "sha256": "201ac0a234bc6747c09eb951bc901cecea82b09ee587b38a859abd6c1507175c"
+      },
+      "prior": {
+        "bytes": 31616,
+        "sha256": "51d9e725b40e33d218e6dbf1b458b507e79c7ed3f7d1d43f5b3a4b0b847398bb"
+      },
+      "whole_original_source_inverse_exact": true
+    },
+    "scripts/hia_native_runtime_mcp_build.py": {
+      "changes": [
+        {
+          "after": "includes 165 direct HIA members",
+          "before": "includes 158 direct HIA members",
+          "count": 1
+        },
+        {
+          "after": "adds 61 runtime images, its service-status helper adds eight, and its native host-process helper adds one.",
+          "before": "adds 61 runtime images, and its service-status helper adds eight.",
+          "count": 1
+        },
+        {
+          "after": "len(MEMBERS) == 165 and len(EXTRA) == 142",
+          "before": "len(MEMBERS) == 158 and len(EXTRA) == 135",
+          "count": 1
+        },
+        {
+          "after": "\"service_wire\", \"service_helpers\", \"service_pretty\", \"host_processes_gateway\", \"read_ssh\"]",
+          "before": "\"service_wire\", \"service_helpers\", \"service_pretty\", None, None]",
+          "count": 1
+        },
+        {
+          "after": "and EXTRA[128:135] == ['process_list_gateway', 'process_list_registry', 'process_params', 'process_record_io', 'process_record', 'process_list_rows', 'process_errno']\n                and EXTRA[135:142] == ['host_processes_params', 'host_processes_config', 'host_processes_wire',\n                    'host_processes_result', 'host_processes_error', 'host_processes_pretty', 'host_processes_helpers'],",
+          "before": "and EXTRA[128:135] == ['process_list_gateway', 'process_list_registry', 'process_params', 'process_record_io', 'process_record', 'process_list_rows', 'process_errno'],",
+          "count": 1
+        },
+        {
+          "after": "md[\"physical_images\"] == 172 and len(md[\"members\"]) == 165 and md[\"runtime_hia_images\"] == 340",
+          "before": "md[\"physical_images\"] == 164 and len(md[\"members\"]) == 158 and md[\"runtime_hia_images\"] == 332",
+          "count": 1
+        },
+        {
+          "after": "fresh == 165 - len(reuse)",
+          "before": "fresh == 158 - len(reuse)",
+          "count": 1
+        },
+        {
+          "after": "physical_images=172, runtime_hia_images=340,",
+          "before": "physical_images=164, runtime_hia_images=332,",
+          "count": 1
+        },
+        {
+          "after": "direct_hia_members=165,",
+          "before": "direct_hia_members=158,",
+          "count": 1
+        },
+        {
+          "after": "            process_list_public_source_registered=True, process_list_public_qualified=False,\n            host_processes_slots=[126,127,135,136,137,138,139,140,141], host_processes_public_selector=44,\n            host_processes_public_source_registered=True, host_processes_public_qualified=False,\n            host_processes_current_unix_master_qualified=False, fresh_host_processes_helper_compiles=1,\n",
+          "before": "            process_list_public_source_registered=True, process_list_public_qualified=False,\n",
+          "count": 1
+        }
+      ],
+      "current": {
+        "bytes": 13406,
+        "sha256": "17e62d697aa8b8151d5c8a5f4e996fb31a7d51c359ad6419797c7d44ae3bb65c"
+      },
+      "prior": {
+        "bytes": 12799,
+        "sha256": "ffe6c5b51bd005d86308b190284e8eb633c19ea3070ed045a0d99b000d481121"
+      },
+      "whole_original_source_inverse_exact": true
+    },
+    "scripts/public_nine_build.py": {
+      "changes": [
+        {
+          "after": "from public_process_list_build import extend_adapter as extend_process_list_adapter\nfrom public_host_processes_build import (extend_adapter as extend_host_processes_adapter,\n    build_dependencies as build_host_processes_dependencies)\n",
+          "before": "from public_process_list_build import extend_adapter as extend_process_list_adapter\n",
+          "count": 1
+        },
+        {
+          "after": "('mcp', 'public_host_processes_frontend', 'history.v1')",
+          "before": "('mcp', 'public_process_list_frontend', 'history.v1')",
+          "count": 1
+        },
+        {
+          "after": "    ('host_processes_gateway', 'host_processes_call', 'history.v1'),\n    ('host_processes_params', 'host_processes_params', 'history.v1'),\n    ('host_processes_config', 'public_host_processes_config_v1', 'history.v1'),\n    ('host_processes_wire', 'host_processes_wire', 'history.v1'),\n    ('host_processes_result', 'host_processes_result', 'history.v1'),\n    ('host_processes_error', 'host_processes_result_error', 'history.v1'),\n    ('host_processes_pretty', 'host_processes_result_pretty', 'history.v1'),\n    ('rf_owner', 'effect_owner_fence', 'standard'),\n",
+          "before": "    ('rf_owner', 'effect_owner_fence', 'standard'),\n",
+          "count": 1
+        },
+        {
+          "after": "              'service_helpers', 'service_pretty', 'host_processes_gateway', 'read_ssh'])",
+          "before": "              'service_helpers', 'service_pretty', None, None])",
+          "count": 1
+        },
+        {
+          "after": "    raise ValueError('native process_list fixed global domain differs')\nEXTRA.extend(['host_processes_params', 'host_processes_config', 'host_processes_wire',\n              'host_processes_result', 'host_processes_error', 'host_processes_pretty', 'host_processes_helpers'])\nif len(EXTRA) != 142 or EXTRA[126:128] != ['host_processes_gateway', 'read_ssh']:\n    raise ValueError('native host_processes fixed global domain differs')\n",
+          "before": "    raise ValueError('native process_list fixed global domain differs')\n",
+          "count": 1
+        },
+        {
+          "after": "return extend_host_processes_adapter(root,\n        extend_audit_intent(root, extend_process_list_adapter(root, extend_adapter(root, previous))))",
+          "before": "return extend_audit_intent(root, extend_process_list_adapter(root, extend_adapter(root, previous)))",
+          "count": 1
+        },
+        {
+          "after": "    images.update(public_images)\n    host_images, host_build = build_host_processes_dependencies(root, build, folder)\n    images.update(host_images)\n",
+          "before": "    images.update(public_images)\n",
+          "count": 1
+        },
+        {
+          "after": "len(physical) != len(MEMBERS) + 7 or len(MEMBERS) != 165",
+          "before": "len(physical) != len(MEMBERS) + 6 or len(MEMBERS) != 158",
+          "count": 1
+        },
+        {
+          "after": "+ catalog_build['additional_runtime_hia_images'] + public_build['runtime_hia_image_instances']\n                  + host_build['runtime_hia_image_instances']),",
+          "before": "+ catalog_build['additional_runtime_hia_images'] + public_build['runtime_hia_image_instances']),",
+          "count": 1
+        },
+        {
+          "after": "              'public_hia_service_dependencies': public_build,\n              'host_processes_dependencies': host_build,\n              'host_processes_public_selector': 44,\n              'host_processes_globals': [126,127,135,136,137,138,139,140,141],\n              'host_processes_gateway_children': [135,11,136,127,138],\n              'host_processes_result_children': [81,10,140,139],\n              'host_processes_pending_edges': [[18,126],[126,127]],\n              'host_processes_public_source_registered': True,\n              'host_processes_public_qualified': False,\n              'host_processes_current_unix_master_qualified': False,\n",
+          "before": "              'public_hia_service_dependencies': public_build,\n",
+          "count": 1
+        },
+        {
+          "after": "'private_slots': 142,",
+          "before": "'private_slots': 135,",
+          "count": 1
+        },
+        {
+          "after": "              'process_list_pending_node_span': [3280,3576],\n              'host_processes_pending_node_span': [4096,4408],\n              'host_processes_process_cell_offset': 28712,\n              'pending_node_capacity': 8192, 'pending_node_guard_bytes': 4096,\n",
+          "before": "              'process_list_pending_node_span': [3280,3576],\n",
+          "count": 1
+        },
+        {
+          "after": "'host_health', 'host_list', 'host_processes', 'process_list'",
+          "before": "'host_health', 'host_list', 'process_list'",
+          "count": 2
+        },
+        {
+          "after": "'source_registered_route_count': 36,",
+          "before": "'source_registered_route_count': 35,",
+          "count": 1
+        },
+        {
+          "after": "'source_unregistered_route_count': 100,",
+          "before": "'source_unregistered_route_count': 101,",
+          "count": 1
+        }
+      ],
+      "current": {
+        "bytes": 64073,
+        "sha256": "9869528c4237a35a129532a0f92d8d1c31592f7b521a204746383c79cc208720"
+      },
+      "prior": {
+        "bytes": 61989,
+        "sha256": "999ab6ffd81c16048322532b43666309fd2803c0143092032b473b17de88f448"
+      },
+      "whole_original_source_inverse_exact": true
+    },
+    "scripts/test_hia_native_route_registry.py": {
+      "changes": [
+        {
+          "after": "import os\nimport re\n",
+          "before": "import os\n",
+          "count": 1
+        },
+        {
+          "after": "result[\"source_registered_route_count\"], 36",
+          "before": "result[\"source_registered_route_count\"], 35",
+          "count": 1
+        },
+        {
+          "after": "result[\"source_unregistered_route_count\"], 100",
+          "before": "result[\"source_unregistered_route_count\"], 101",
+          "count": 1
+        },
+        {
+          "after": "result[\"direct_hia_members\"], 165",
+          "before": "result[\"direct_hia_members\"], 158",
+          "count": 1
+        },
+        {
+          "after": "result[\"descriptor_slots\"], 142",
+          "before": "result[\"descriptor_slots\"], 135",
+          "count": 1
+        },
+        {
+          "after": "            \"service_status\": (40, 40, 120), \"process_list\": (41, 41, 128),\n            \"host_processes\": (44, 44, 126),\n",
+          "before": "            \"service_status\": (40, 40, 120), \"process_list\": (41, 41, 128),\n",
+          "count": 1
+        },
+        {
+          "after": "        matches = re.findall(r'^  v\\d+:u64 = const\\(\\) \\{\"value\":41\\}$', body, re.M)\n        self.assertEqual(len(matches), 1)\n        old = matches[0]\n",
+          "before": "        old = '  v402:u64 = const() {\"value\":41}'\n",
+          "count": 1
+        },
+        {
+          "after": "body.replace(old, old.replace('\"value\":41', '\"value\":0'))",
+          "before": "body.replace(old, old.replace(\"41\", \"0\"))",
+          "count": 1
+        },
+        {
+          "after": "\"36 source-registered routes\", \"22 source-registered routes\"",
+          "before": "\"35 source-registered routes\", \"22 source-registered routes\"",
+          "count": 1
+        }
+      ],
+      "current": {
+        "bytes": 13910,
+        "sha256": "16ba51d02863321cb4614e3587c95a26fc75fefc6edae62121c9d39f3f085cfd"
+      },
+      "prior": {
+        "bytes": 13737,
+        "sha256": "655a0430a5d1440b2a536ce883d9bab19947ab34dd5a58cf8d9521aee36e1919"
+      },
+      "whole_original_source_inverse_exact": true
+    }
+  },
+  "production_activated": false,
+  "schema": "hepta.runtime.public-host-processes.build-source-relation.v1",
+  "source_registered_routes": 36,
+  "unregistered_declarations": 100,
+  "whole_runtime_replaced": false
+}

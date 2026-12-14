@@ -1,0 +1,28 @@
+{
+  "corrected_full_kernel_gate": {
+    "path": "runtime-evidence/upload-fingerprint-target-capture-v3.json",
+    "sha256": "773a77950530b681005d2d5c20561c6d13995ea8a9ba0ace057d710d0044897c"
+  },
+  "failed_old_carrier_evidence": {
+    "path": "runtime-evidence/upload-fingerprint-target-trace-prefix-v2.json",
+    "sha256": "5689e1f79269b8f833669732bd1a65e67a5c85461360b4582b8849610465a6e1"
+  },
+  "schema": "hepta.runtime.fileio-isatty-target-provenance.v1",
+  "sources": [
+    {
+      "bytes": 2201,
+      "name": "tcgetattr-master.c",
+      "reference_kind": "upstream master snapshot; not asserted as exact glibc-2.43 release bytes",
+      "sha256": "910642b4c25526a1a7ce6f3d697d2919f690d151e51a7fca2325cf38d6a7bfa6",
+      "url": "https://github.com/bminor/glibc/blob/master/sysdeps/unix/sysv/linux/tcgetattr.c"
+    },
+    {
+      "bytes": 1000,
+      "name": "isatty-master.c",
+      "reference_kind": "upstream master snapshot; not asserted as exact glibc-2.43 release bytes",
+      "sha256": "06c73a82b2f49cc549e95ab90372782c6b94868a3d5bb8e81ecf7b6c01b9e429",
+      "url": "https://github.com/bminor/glibc/blob/master/sysdeps/posix/isatty.c"
+    }
+  ],
+  "target_observation": "AI395 glibc2.43 actual original CPython3.14.4 TCGETS2 ioctl"
+}

@@ -1,0 +1,65 @@
+{
+  "author": {
+    "bytes": 8886,
+    "sha256": "481d051307286d0f9cc243286cd695d101a3d9e2d984e238fa429193b0117b43"
+  },
+  "canonical_inode_uid_mode_validation": true,
+  "changed_functions": [
+    "f0",
+    "f3"
+  ],
+  "independent_open_description_must_conflict": true,
+  "input_capabilities_consumed_on_success": true,
+  "inputs": {
+    "examples/hia_bootstrap/mcp_service_state.hepta": {
+      "bytes": 73111,
+      "sha256": "c360aa6212cc4feaa5c5dd4f58e6108aaba741e0f615c44534448b1939c141a3"
+    },
+    "tools/generate_hia_mcp_service.py": {
+      "bytes": 7459,
+      "sha256": "54eec4c690e15723cdc0e5ec692e442e5b9b3eb911e1bdcda026b19ddacc5e55"
+    },
+    "tools/generate_hia_mcp_service_owner_common.py": {
+      "bytes": 19174,
+      "sha256": "1b9a1aeabad4db914fac1630539e4bfe36402af2fc6361b90a644f38db6cae4c"
+    },
+    "tools/generate_hia_mcp_service_state.py": {
+      "bytes": 8284,
+      "sha256": "27ef4570924c7400a7be9b886ed9ee656fec46ac0e06f7c099177afb7b0617ed"
+    },
+    "tools/hia_mcp_service_syscalls.S": {
+      "bytes": 9246,
+      "sha256": "794187f787dd28b6231f1cc7a16340b6eb6c992aa8b0371238d9ef9494c767a2"
+    }
+  },
+  "native_execution_qualified": false,
+  "parent_lock_never_unlocked": true,
+  "pseudo": {
+    "bytes": 15081,
+    "sha256": "17a9f176c37132b8bd4b4d15014f03a4790f1110209a967b85763abaf37050a1"
+  },
+  "public_worker_dispatch_qualified": false,
+  "required_capabilities": {
+    "controller.lock": 197,
+    "controller.owner.lock": 196
+  },
+  "same_open_description_exclusive_lock_must_succeed": true,
+  "schema": "hepta.hia.mcp.inherited-controller-ofd-state.v1",
+  "source": {
+    "bytes": 83666,
+    "sha256": "05299c8a0a7995f30b3b56f77e4268520f7d2283d298cea46d53b7176430f414"
+  },
+  "source_edits": [
+    [
+      "    result = get(w, 8)\n",
+      "    result = get(w, 8)\n    if phase >= 80 and phase <= 87:\n        return inherited_locks(o, w, phase, result)\n"
+    ],
+    [
+      "    return call(o, w, 20, 257, get(w, 384), 12288, 657474, 384, 0, 0, 12)\n",
+      "    return call(o, w, 80, 72, 196 + index, 1030, 3, 0, 0, 0, 0)\n"
+    ]
+  ],
+  "unchanged_standalone_profile_retained_as_input": true,
+  "whole_original_source_inverse_exact": true,
+  "whole_original_source_reproduced": true
+}

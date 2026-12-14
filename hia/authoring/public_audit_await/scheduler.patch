@@ -1,0 +1,476 @@
+--- a/asm/jobs_audit_pump.S
++++ b/asm/jobs_audit_pump.S
+@@ -6 +6 @@
+- * only the twenty-two declared effects and five fixed HIA entries. */
++ * only the twenty-four declared effects and five fixed HIA entries. */
+@@ -39,0 +40,2 @@
++.equ JA_GENERATION, 272
++.equ JA_WAIT, 0xffffffdf
+@@ -484 +486 @@
+-    cmp rax, 22
++    cmp rax, 25
+@@ -698,0 +701,107 @@
++ja_flock:
++    JA_ZEROS 40,3
++    cmp qword ptr [r14 + 32], 6 /* LOCK_EX | LOCK_NB */
++    je ja_flock_operation
++    cmp qword ptr [r14 + 32], 2
++    je ja_flock_operation
++    cmp qword ptr [r14 + 32], 8
++    jne ja_invoke_bad
++ja_flock_operation:
++    mov rdi, [r14 + 24]
++    call ja_handle
++    mov rdi, rax
++    mov esi, [r14 + 32]
++    mov eax, 73
++    syscall
++    jmp ja_kernel_return
++/* Effect 25 leaves the HIA frame and descriptor set in the context. It
++ * carries no arguments or retained stack address. Only the owning thread
++ * can acknowledge this exact suspension, once. */
++ja_audit_suspend:
++    JA_ZEROS 24,5
++    cmp qword ptr [r15 + JA_NAMESPACE_ACTIVE], 0
++    jne ja_invoke_bad
++    cmp qword ptr [r15 + JA_CANONICAL_PENDING], 0
++    jne ja_invoke_bad
++    cmp qword ptr [r15 + JA_LOCK], 1
++    jne ja_invoke_bad
++    inc qword ptr [r15 + JA_GENERATION]
++    jz ja_invoke_bad
++    mov qword ptr [r15 + JA_FRAME_STACK], 0
++    mov qword ptr [r15 + JA_LOCK], 5
++    call ja_wake
++    mov eax, JA_WAIT
++    jmp ja_invoke_return
++
++/* rdi context. Returns the current private generation or zero. */
++.global jobs_audit_pending_token
++jobs_audit_pending_token:
++    sub rsp, 8
++    call ja_context
++    add rsp, 8
++    test rax, rax
++    jnz ja_audit_no_pending
++    cmp qword ptr [rdi + JA_LOCK], 5
++    jne ja_audit_no_pending
++    mov eax, 186 /* gettid */
++    syscall
++    cmp [rdi + JA_TID], rax
++    jne ja_audit_no_pending
++    mov rax, [rdi + JA_GENERATION]
++    ret
++ja_audit_no_pending:
++    xor eax, eax
++    ret
++
++/* rdi context, rsi exact generation, rdx 2 (retry) or 3 (cancel).
++ * Successful resumption may immediately suspend again with a new token.
++ * INVALID here does not alter the true owner's saved continuation. */
++.global jobs_audit_resume
++jobs_audit_resume:
++    JA_SAVE
++    sub rsp, 128
++    mov r15, rdi
++    mov r12, rsi
++    mov r13, rdx
++    cmp r13, 2
++    je ja_audit_resume_mode
++    cmp r13, 3
++    jne ja_invoke_early_invalid
++ja_audit_resume_mode:
++    call jobs_audit_pending_token
++    test rax, rax
++    jz ja_invoke_early_invalid
++    cmp rax, r12
++    jne ja_invoke_early_invalid
++    mov eax, 5
++    mov edx, 1
++    lock cmpxchg qword ptr [r15 + JA_LOCK], rdx
++    jne ja_invoke_early_invalid
++    mov [r15 + JA_FRAME_STACK], rsp
++    mov rbx, [r15 + JA_WORK]
++    lea r14, [rbx + 256]
++    xor eax, eax
++    cmp r13, 2
++    je ja_kernel_return
++    mov rax, -125 /* ECANCELED */
++    jmp ja_kernel_return
++
++ja_pread_tail:
++    JA_ZEROS 56,1
++    cmp qword ptr [r14 + 40], 1
++    jne ja_invoke_bad
++    cmp qword ptr [r14 + 48], 0
++    jl ja_invoke_bad
++    mov rdi, [r14 + 24]
++    call ja_handle
++    mov r12, rax
++    mov rdi, [r14 + 32]
++    mov esi, 1
++    call ja_span
++    mov rdi, r12
++    mov rsi, rax
++    mov edx, 1
++    mov r10, [r14 + 48]
++    mov eax, 17
++    syscall
++    jmp ja_kernel_count_return
+@@ -1247,0 +1357,2 @@
++    .long ja_flock - ja_effect_table, ja_pread_tail - ja_effect_table
++    .long ja_audit_suspend - ja_effect_table
+--- a/scripts/jobs_audit_public_bridge.S
++++ b/scripts/jobs_audit_public_bridge.S
+@@ -92,0 +93,11 @@
++    xor edx, edx
++    jmp jap_entry
++/* rdx 2: retry, 3: pre-write cancel. */
++runtime_jobs_audit_public_resume:
++    cmp rdx, 2
++    je jap_entry
++    cmp rdx, 3
++    je jap_entry
++    mov eax, 0xffffffff
++    ret
++jap_entry:
+@@ -100,0 +112 @@
++    mov [rsp + 24], rdx
+@@ -103,0 +116,2 @@
++    cmp qword ptr [rsp + 24], 0
++    jne jap_resume
+@@ -105,0 +120,2 @@
++    or rax, [rbp + 16]
++    or rax, [rbp + 24]
+@@ -112,0 +129,8 @@
++    cmp qword ptr [r12], 0
++    jne jap_process_context
++    mov rdi, r12
++    mov rsi, [r15 + 32]
++    call runtime_jobs_audit_bind
++    test rax, rax
++    jnz jap_invalid_active
++jap_process_context:
+@@ -120,0 +145,41 @@
++    cmp eax, 0xffffffdf
++    jne jap_result
++    /* The pending context is no longer available as a process cache.
++     * The next request is free to create another context. */
++    cmp [r12], r13
++    jne jap_invalid_active
++    mov qword ptr [r12], 0
++    mov [rbp + 24], r13
++    jmp jap_capture_wait
++jap_resume:
++    cmp qword ptr [rbp], 1
++    jne jap_invalid
++    cmp qword ptr [rbp + 8], 0
++    jne jap_invalid
++    mov eax, 0xffffffdf
++    cmp [rbx + 48], rax
++    jne jap_invalid
++    cmp qword ptr [rbx + 56], 0
++    jne jap_invalid
++    mov r13, [rbp + 24]
++    test r13, r13
++    jz jap_invalid
++    mov rdi, r13
++    mov rsi, [rbp + 16]
++    mov rdx, [rsp + 24]
++    call jobs_audit_resume
++    cmp eax, 0xffffffdf
++    jne jap_result
++    cmp qword ptr [rsp + 24], 2
++    jne jap_invalid_active
++jap_capture_wait:
++    mov rdi, r13
++    call jobs_audit_pending_token
++    test rax, rax
++    jz jap_invalid_active
++    mov [rbp + 16], rax
++    mov eax, 0xffffffdf
++    mov [rbx + 48], rax
++    mov qword ptr [rbx + 56], 0
++    jmp jap_owned_return
++jap_result:
+@@ -175,0 +241,16 @@
++    mov [rsp + 16], rax
++    mov rdi, [rbp + 24]
++    test rdi, rdi
++    jz jap_complete_clear
++    mov rdx, [r15 + 488]
++    test rdx, rdx
++    jz jap_invalid
++    xor eax, eax
++    lock cmpxchg [rdx], rdi
++    jz jap_complete_clear
++    call jobs_audit_destroy
++    test rax, rax
++    jnz jap_invalid
++jap_complete_clear:
++    mov qword ptr [rbp + 16], 0
++    mov qword ptr [rbp + 24], 0
+@@ -176,0 +258 @@
++    mov rax, [rsp + 16]
+--- a/scripts/runtime_mcp_extra_engine.S
++++ b/scripts/runtime_mcp_extra_engine.S
+@@ -1958,0 +1959,2 @@
++    cmp ebp, 82
++    je runtime_grow_resume_jobs_audit
+@@ -2053,0 +2056,5 @@
++runtime_grow_resume_jobs_audit:
++    mov rdx, [rsp + 80]
++    call runtime_jobs_audit_public_resume
++    jmp runtime_grow_done
++
+@@ -2128,0 +2136,2 @@
++    je runtime_grow_extract_chain_ok
++    cmp esi, 82
+--- a/scripts/runtime_mcp_task_policy.S
++++ b/scripts/runtime_mcp_task_policy.S
+@@ -164,0 +165,2 @@
++    cmp qword ptr [rbp+PN_A_CLOSED_DROP],1
++    je pump_frontend_audit_closed
+@@ -197,0 +200,24 @@
++/* The ordinary gateway consumed ECANCELED as a typed tool error. After
++ * real transport close only, retire that unsendable error as a future drop. */
++pump_frontend_audit_closed:
++    cmp qword ptr [r12+PM_PHASE],3
++    jb public_span_fail
++    cmp qword ptr [rbp+PN_FUTURE_DROPPED],1
++    jne public_span_fail
++    cmp qword ptr [rbp+PN_GENERATION],0
++    je public_span_fail
++    test rax,rax
++    jz public_span_fail
++    cmp rax,4
++    jae public_span_fail
++    cmp qword ptr [r13+40],1
++    jne public_span_fail
++    mov rax,[r13+24]
++    add rax,[r13+32]
++    jc public_span_fail
++    add rax,64
++    jc public_span_fail
++    cmp rax,r14
++    jne public_span_fail
++    mov qword ptr [rbp+PN_A_CLOSED_DROP],0
++    jmp pump_frontend_drop_registered
+@@ -208,0 +235 @@
++pump_frontend_drop_registered:
+--- a/scripts/runtime_mcp_task_read.S
++++ b/scripts/runtime_mcp_task_read.S
+@@ -19,0 +20,5 @@
++    cmp qword ptr [rbp+PN_R_ACTIVE],1
++    jne pr_detach_read
++    cmp qword ptr [r15+512+73*64+24],82
++    je pr_detach_audit
++pr_detach_read:
+@@ -122,0 +128,86 @@
++/* The original slot73 HIA and exact pending slot82 native context travel
++ * together. Slot82's completed output mapping remains engine scratch: there
++ * is no published extent while the audit context is pending. */
++pr_detach_audit:
++    mov rax,[rbp+PN_A_CONTEXT]
++    or rax,[rbp+PN_A_TOKEN]
++    or rax,[rbp+PN_A_RETRY]
++    jnz public_span_fail
++    lea r14,[r15+512+73*64]
++    cmp qword ptr [r14],1
++    jne public_span_fail
++    cmp qword ptr [r14+8],2
++    jne public_span_fail
++    mov eax,0xffffffdf
++    cmp [r14+48],rax
++    jne public_span_fail
++    cmp [r13+48],rax
++    jne public_span_fail
++    mov rdx,[r14+56]
++    or rdx,[r13+56]
++    jnz public_span_fail
++    lea rbx,[r15+512+82*64]
++    cmp qword ptr [rbx],1
++    jne public_span_fail
++    cmp qword ptr [rbx+8],0
++    jne public_span_fail
++    mov rdi,[rbx+24]
++    test rdi,rdi
++    jz public_span_fail
++    call jobs_audit_pending_token
++    test rax,rax
++    jz public_span_fail
++    cmp [rbx+16],rax
++    jne public_span_fail
++    mov [rbp+PN_A_TOKEN],rax
++    mov rax,[rbx+24]
++    mov [rbp+PN_A_CONTEXT],rax
++    mov rdx,[r15+8]
++    mov eax,0xffffffdf
++    cmp [rdx+82*64+48],rax
++    jne public_span_fail
++    cmp qword ptr [rdx+82*64+56],0
++    jne public_span_fail
++    mov qword ptr [rdx+82*64+48],0
++    mov rdi,rbx
++    xor eax,eax
++    mov ecx,8
++    rep stosq
++    mov rax,[r15+RG_WORK_HIGH]
++    and eax,PR_MASK
++    cmp eax,PR_OUTPUT
++    jne public_span_fail
++    mov rax,[r15+RG_OUTPUT_HIGH]
++    and eax,PR_MASK
++    cmp eax,PR_OUTPUT
++    jne public_span_fail
++    mov rax,[r13+64+8]
++    or rax,[r13+64+16]
++    or rax,[r13+64+32]
++    or rax,[r13+64+40]
++    or rax,[r14+64]
++    or rax,[r14+72]
++    jnz public_span_fail
++    lea rdi,[rbp+PN_R_DESCRIPTORS]
++    mov rsi,r13
++    mov ecx,8
++    rep movsq
++    lea rdi,[rbp+PN_R_CONTINUATIONS]
++    mov rsi,r14
++    mov ecx,8
++    rep movsq
++    lea rdi,[r13+8]
++    xor eax,eax
++    mov ecx,7
++    rep stosq
++    mov rdi,r14
++    mov ecx,8
++    rep stosq
++    btr qword ptr [r15+RG_WORK_HIGH],9
++    btr qword ptr [r15+RG_OUTPUT_HIGH],9
++    call pump_clock
++    add rax,5000000
++    jc public_span_fail
++    mov [rbp+PN_A_RETRY],rax
++    jmp pr_detach_done
++
+@@ -185,0 +277,2 @@
++    cmp qword ptr [rbp+PN_A_CONTEXT],0
++    jne pr_restore_audit
+@@ -236,0 +330,52 @@
++pr_restore_audit:
++    cmp qword ptr [rbp+PN_R_ACTIVE],1
++    jne public_span_fail
++    mov rax,[rbp+PN_R_CONTEXT]
++    or rax,[rbp+PN_R_WORKMAP]
++    or rax,[rbp+PN_R_OUTMAP]
++    jnz public_span_fail
++    mov rdi,[rbp+PN_A_CONTEXT]
++    call jobs_audit_pending_token
++    test rax,rax
++    jz public_span_fail
++    cmp [rbp+PN_A_TOKEN],rax
++    jne public_span_fail
++    cmp qword ptr [rbp+PN_R_CONTINUATIONS+24],82
++    jne public_span_fail
++    call pump_read_clear_idle
++    mov r13,[r15+8]
++    add r13,73*64
++    lea r14,[r15+512+73*64]
++    lea rsi,[rbp+PN_R_DESCRIPTORS]
++    mov rax,[rsi]
++    cmp [r13],rax
++    jne public_span_fail
++    mov rdi,r13
++    mov ecx,8
++    rep movsq
++    lea rsi,[rbp+PN_R_CONTINUATIONS]
++    mov rdi,r14
++    mov ecx,8
++    rep movsq
++    bts qword ptr [r15+RG_WORK_HIGH],9
++    bts qword ptr [r15+RG_OUTPUT_HIGH],9
++    lea rbx,[r15+512+82*64]
++    mov rax,[rbx]
++    or rax,[rbx+8]
++    or rax,[rbx+16]
++    or rax,[rbx+24]
++    jnz public_span_fail
++    mov qword ptr [rbx],1
++    mov rax,[rbp+PN_A_TOKEN]
++    mov [rbx+16],rax
++    mov rax,[rbp+PN_A_CONTEXT]
++    mov [rbx+24],rax
++    mov rbx,[r15+8]
++    mov eax,0xffffffdf
++    mov [rbx+82*64+48],rax
++    mov qword ptr [rbx+82*64+56],0
++    mov qword ptr [rbp+PN_A_CONTEXT],0
++    mov qword ptr [rbp+PN_A_TOKEN],0
++    mov qword ptr [rbp+PN_A_RETRY],0
++    jmp pr_restore_done
++
+@@ -247,0 +393,9 @@
++    mov rax,[rbp+PN_A_CONTEXT]
++    test rax,rax
++    jz pr_pending_ssh
++    cmp qword ptr [rbp+PN_R_CONTINUATIONS+24],82
++    jne public_span_fail
++    cmp qword ptr [rbp+PN_A_TOKEN],0
++    je public_span_fail
++    jmp pr_pending_slot
++pr_pending_ssh:
+@@ -256,0 +411 @@
++pr_pending_slot:
+@@ -293,0 +449,4 @@
++    cmp qword ptr [rbp+PN_R_ACTIVE],1
++    jne public_span_fail
++    cmp qword ptr [rbp+PN_A_CONTEXT],0
++    jne pr_resume_audit
+@@ -312,0 +472,18 @@
++    jmp pr_resume_install
++pr_resume_audit:
++    cmp r13,2
++    je pr_resume_audit_live
++    cmp r13,3
++    jne public_span_fail
++    cmp qword ptr [r12+PM_PHASE],3
++    jb public_span_fail
++    cmp qword ptr [rbp+PN_FUTURE_DROPPED],1
++    jne public_span_fail
++    mov qword ptr [rbp+PN_A_CLOSED_DROP],1
++    jmp pr_resume_install
++pr_resume_audit_live:
++    cmp qword ptr [r12+PM_PHASE],3
++    jae public_span_fail
++    cmp qword ptr [rbp+PN_TOKEN_CANCELLED],1
++    jne pr_resume_install
++    mov r13d,3 /* Cancel the original audit, not the live SDK future. */
+@@ -356,0 +534,2 @@
++    cmp qword ptr [rbp+PN_A_CONTEXT],0
++    jne pr_service_audit
+@@ -368,0 +548,8 @@
++    jmp pr_service_resume
++pr_service_audit:
++    cmp qword ptr [rbp+PN_TOKEN_CANCELLED],1
++    je pr_service_resume
++    call pump_clock
++    cmp rax,[rbp+PN_A_RETRY]
++    jb pr_service_advance
++pr_service_resume:
+--- a/scripts/runtime_mcp_task_send.S
++++ b/scripts/runtime_mcp_task_send.S
+@@ -200,0 +201 @@
++    call pump_deliver_context_cancellation
+--- a/scripts/runtime_mcp_task_storage.S
++++ b/scripts/runtime_mcp_task_storage.S
+@@ -48,0 +49,4 @@
++.equ PN_A_CONTEXT,3888
++.equ PN_A_TOKEN,3896
++.equ PN_A_RETRY,3904
++.equ PN_A_CLOSED_DROP,3912
+@@ -609,0 +614,5 @@
++    mov rax,[rbp+PN_A_CONTEXT]
++    or rax,[rbp+PN_A_TOKEN]
++    or rax,[rbp+PN_A_RETRY]
++    or rax,[rbp+PN_A_CLOSED_DROP]
++    jnz public_span_fail

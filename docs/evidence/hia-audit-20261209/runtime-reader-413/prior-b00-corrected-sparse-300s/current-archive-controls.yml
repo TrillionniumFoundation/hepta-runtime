@@ -1,0 +1,47 @@
+  archive_controls:
+    name: Complete Unix archive and process ownership controls
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact current archive source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: runtime
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            native
+            scripts
+            authoring
+            runtime_support
+            src
+            vendor
+            tests/hia_native
+            tests/oracles
+            .github
+
+            tests
+            qualification
+            asm
+            docs
+      - name: Verify complete streaming Unix archive preservation and cleanup
+        env:
+          HIA_ARCHIVE_REQUIRE_SOCKET: '1'
+        run: |
+          test -x /usr/bin/zstd
+          python3 -I -B runtime/.github/scripts/test_hia_native_archive.py
+          python3 -I -B runtime/.github/scripts/test_hia_native_archive_owner.py
+          python3 -I -B runtime/.github/scripts/test_hia_native_complete_transport.py
+          python3 -I -B runtime/.github/scripts/test_hia_native_partition.py
+          python3 -I -B runtime/.github/scripts/test_hia_native_toolchain.py
+
+      - name: Check current preparation source mapping and process ownership
+        run: |
+          python3 -I -B runtime/.github/scripts/test_hia_native_prepare.py -v
+          python3 -I -B runtime/.github/scripts/test_hia_native_prepare_transport.py -v
+
+      - name: Check source-bound SSH build ownership and ELF mappings
+        run: |
+          python3 -I -S -B runtime/tests/hia_native/test_ssh_proxy_build.py -v
+          python3 -I -S -B runtime/tests/hia_native/test_ssh_proxy_stage.py -v
+

@@ -1,0 +1,153 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<160 or length(o)<256 or length(w)<8:
+        return SHORT
+    if read64(s,0)!=REQUEST or read64(s,8)>1:
+        return INVALID
+    if read64(s,16)==0 or read64(s,24)==0 or read64(s,32)==0:
+        return INVALID
+    if read64(s,40)==0 or read64(s,48)==0 or read64(s,56)==0 or read64(s,64)==0:
+        return INVALID
+    size=read64(s,96)
+    if size>736 or length(s)!=160+size:
+        return INVALID
+    at=104
+    while at<160:
+        if read64(s,at)!=0:
+            return INVALID
+        at=at+8
+    if read64(s,8)==0:
+        return parent(s,o)
+    if read64(s,72)!=0 or master_valid(s,160,size)==False:
+        return INVALID
+    if read64(s,176)!=1:
+        return INVALID
+    clear(o,256)
+    initialize(o,s)
+    put(o,16,1)
+    put(o,24,706)
+    put(o,32,read64(s,264))
+    context(o,s,160)
+    return 256
+
+def parent(s:readbuf,o:mutbuf) -> u32:
+    if read64(s,96)<480 or read64(s,72)==0 or read64(s,160)!=PARENT:
+        return INVALID
+    if read64(s,168)!=0 or read64(s,176)>1:
+        return INVALID
+    if read64(s,184)!=read64(s,40) or read64(s,192)!=read64(s,48) or read64(s,200)!=read64(s,56):
+        return INVALID
+    if read64(s,208)!=read64(s,72) or read64(s,216)!=read64(s,24):
+        return INVALID
+    if read64(s,224)>1 or read64(s,232)>1 or read64(s,248)!=0 or read64(s,256)>3 or read64(s,280)!=0:
+        return INVALID
+    size=read64(s,240)
+    if read64(s,96)!=224+size or master_valid(s,384,size)==False:
+        return INVALID
+    if read64(s,224)!=read64(s,400):
+        return INVALID
+    if deadline_matches(s,read64(s,264),read64(s,272))==False:
+        return INVALID
+    if read64(s,288)!=PASS_RESULT or read64(s,296)!=96 or read64(s,304)>1:
+        return INVALID
+    if read64(s,368)!=read64(s,24) or read64(s,376)!=0:
+        return INVALID
+    failed=read64(s,304)!=0 or read64(s,400)!=0
+    if read64(s,176)!=choose(failed,1,0):
+        return INVALID
+    if failed:
+        at=328
+        while at<=360:
+            if read64(s,at)!=0:
+                return INVALID
+            at=at+8
+    else:
+        if read64(s,312)!=0 or read64(s,320)!=0:
+            return INVALID
+        if read64(s,344)>8388608 or read64(s,360)>8388608:
+            return INVALID
+        if (read64(s,344)!=0 and read64(s,336)==0) or (read64(s,360)!=0 and read64(s,352)==0):
+            return INVALID
+    clear(o,256)
+    initialize(o,s)
+    put(o,16,choose(failed,1,0))
+    if read64(s,304)!=0:
+        put(o,24,read64(s,312))
+        put(o,32,read64(s,320))
+    else:
+        if read64(s,400)!=0:
+            put(o,24,705)
+            put(o,32,read64(s,488))
+    if failed==False:
+        copy_range(o,s,40,328,40)
+    context(o,s,384)
+    return 256
+
+def master_valid(s:readbuf,at:u64,size:u64) -> bool:
+    if size<256 or size>512 or read64(s,at)!=MASTER or read64(s,at+8)!=2:
+        return False
+    if read64(s,at+16)>1 or read64(s,at+24)!=read64(s,40):
+        return False
+    if read64(s,at+32)!=read64(s,48) or read64(s,at+40)!=read64(s,56) or read64(s,at+48)!=read64(s,64):
+        return False
+    if read64(s,at+64)>2147483647 or read64(s,at+72)>1 or read64(s,at+80)>1 or read64(s,at+88)>3:
+        return False
+    if read64(s,at+80)!=0 and read64(s,at+72)==0:
+        return False
+    if (read64(s,at+64)==0 and read64(s,at+56)!=0) or (read64(s,at+64)!=0 and read64(s,at+56)==0):
+        return False
+    if read64(s,at+144)>3 or read64(s,at+184)>1 or read64(s,at+248)!=0:
+        return False
+    if read64(s,at+208)>88 or read64(s,at+216)>90:
+        return False
+    if size!=256+read64(s,at+208)+read64(s,at+216):
+        return False
+    failed=read64(s,at+96)!=0 or read64(s,at+112)!=0
+    if read64(s,at+16)!=choose(failed,1,0):
+        return False
+    if failed==False:
+        if read64(s,at+64)==0 or read64(s,at+72)!=1 or read64(s,at+80)!=1 or read64(s,at+88)!=3:
+            return False
+        if read64(s,at+224)!=MAXIMUM or read64(s,at+232)!=MAXIMUM:
+            return False
+    return True
+
+def deadline_matches(s:readbuf,seconds:u64,nanos:u64) -> bool:
+    if nanos>=1000000000:
+        return False
+    low_part=(seconds&4294967295)*1000000000
+    high_part=(seconds>>32)*1000000000
+    low=low_part+(high_part<<32)
+    high=(high_part>>32)+choose(low<low_part,1,0)
+    total=low+nanos
+    high=high+choose(total<low,1,0)
+    return total==read64(s,80) and high==read64(s,88)
+
+def initialize(o:mutbuf,s:readbuf) -> u64:
+    put(o,0,PASS_RESULT)
+    put(o,8,96)
+    put(o,80,read64(s,24))
+    put(o,96,CONTEXT)
+    put(o,104,read64(s,8))
+    put(o,200,read64(s,40))
+    put(o,208,read64(s,24))
+    put(o,216,read64(s,16))
+    put(o,224,read64(s,72))
+    put(o,232,read64(s,80))
+    put(o,240,read64(s,88))
+    return 0
+
+def context(o:mutbuf,s:readbuf,at:u64) -> u64:
+    copy_range(o,s,112,at+96,88)
+    return 0
+
+def clear(o:mutbuf,size:u64) -> u64:
+    at=0
+    while at<size:
+        store(o,at,0)
+        at=at+1
+    return 0
+
+def choose(condition:bool,yes:u64,no:u64) -> u64:
+    if condition:
+        return yes
+    return no

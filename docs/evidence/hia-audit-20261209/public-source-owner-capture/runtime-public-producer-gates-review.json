@@ -1,0 +1,79 @@
+{
+  "schema": "hia.audit.public-source-producer-gates-independent-log-review.v1",
+  "receipt": {
+    "bytes": 6682,
+    "sha256": "0431fa0f874f2fefb510c857a5610b7e62821358d2563316419d4fd4c37b5f2d"
+  },
+  "gates": [
+    {
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-I",
+        "-B",
+        "hia/tests/test_hia_source_capture.py",
+        "-v"
+      ],
+      "cwd": "/tmp/hia-runtime-public-producer-20261209-rtp",
+      "log": "source-capture.log",
+      "log_bytes": 2243,
+      "log_sha256": "7fb32e6962a04437ecbd15cc3920714f19b2a6218036df167f5c2f4b763c7595",
+      "name": "source-capture",
+      "observed_wall_seconds": 1.0532478200002515,
+      "returncode": 0,
+      "terminal_result": "OK",
+      "test_count": 13,
+      "unittest_seconds": 0.875
+    },
+    {
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-I",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "hia/tests",
+        "-p",
+        "test_hia_current_*.py",
+        "-v"
+      ],
+      "cwd": "/tmp/hia-runtime-public-producer-20261209-rtp",
+      "log": "current.log",
+      "log_bytes": 18718,
+      "log_sha256": "8cdf87a71569475b097fd37acf7e62b159a6d72f766138018ac3e4901d022f14",
+      "name": "current",
+      "observed_wall_seconds": 0.9306510660007916,
+      "returncode": 0,
+      "terminal_result": "OK",
+      "test_count": 95,
+      "unittest_seconds": 0.641
+    },
+    {
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-I",
+        "-B",
+        "hia/.github/scripts/test_hia_native_prepare.py",
+        "-v"
+      ],
+      "cwd": "/tmp/hia-runtime-public-producer-20261209-rtp",
+      "log": "original-prepare-assertions.log",
+      "log_bytes": 12080,
+      "log_sha256": "9c63c0a7b11039354a6907e5a045ff3b107284885993715a649b374a40f5e375",
+      "name": "original-prepare-assertions",
+      "observed_wall_seconds": 390.08772018200034,
+      "returncode": 0,
+      "terminal_result": "OK",
+      "test_count": 70,
+      "unittest_seconds": 389.945
+    }
+  ],
+  "total_tests": 178,
+  "all_log_bytes_hash_counts_ok_terminal_verified": true,
+  "all_seven_source_before_after_equal": true,
+  "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+  "original_archive_controls_job_deadline_seconds": 300,
+  "original_archive_controls_job_deadline_passed": false,
+  "current_native_or_installed_qualification": false
+}

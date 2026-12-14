@@ -1,0 +1,149 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<32:
+        return SHORT
+    if length(s)<32 or length(s)>=MAXIMUM or load(s,0)!=REQUEST or load(s,8)!=1 or load(s,24)!=length(s)-32:
+        return INVALID
+    operation=load(s,16)
+    if operation<1 or operation>3:
+        return INVALID
+    at=32
+    begin=length(s)
+    ending=length(s)
+    while at<length(s):
+        width=utf8_width(s,at)
+        if width==0:
+            return INVALID
+        if python_space(s,at,width)==0:
+            if begin==length(s):
+                begin=at
+            ending=at+width
+        at=at+width
+    if operation==3:
+        begin=32
+        ending=length(s)
+    size=ending-begin
+    if operation!=1:
+        size=2
+        at=begin
+        while at<ending:
+            size=size+quote_size(byte(s,at))
+            at=at+1
+    if size>=MAXIMUM-32:
+        return grow(o,3,0)
+    required=32+size
+    if length(o)<required:
+        return grow(o,2,required)
+    put(o,0,RESULT)
+    put(o,8,1)
+    put(o,16,operation)
+    put(o,24,size)
+    if operation==1:
+        copy_range(o,s,32,begin,size)
+    else:
+        store(o,32,34)
+        out=33
+        at=begin
+        while at<ending:
+            out=quote_byte(o,out,byte(s,at))
+            at=at+1
+        store(o,out,34)
+    return required
+
+def continuation(value:u64) -> u64:
+    return choose(value>=128 and value<=191,1,0)
+
+def utf8_width(s:readbuf,at:u64) -> u64:
+    remaining=length(s)-at
+    lead=byte(s,at)
+    if lead<128:
+        return 1
+    if lead>=194 and lead<=223:
+        if remaining<2 or continuation(byte(s,at+1))==0:
+            return 0
+        return 2
+    if lead>=224 and lead<=239:
+        if remaining<3:
+            return 0
+        second=byte(s,at+1)
+        if continuation(second)==0 or continuation(byte(s,at+2))==0:
+            return 0
+        if lead==224 and second<160:
+            return 0
+        if lead==237 and second>=160:
+            return 0
+        return 3
+    if lead>=240 and lead<=244:
+        if remaining<4:
+            return 0
+        second=byte(s,at+1)
+        if continuation(second)==0 or continuation(byte(s,at+2))==0 or continuation(byte(s,at+3))==0:
+            return 0
+        if lead==240 and second<144:
+            return 0
+        if lead==244 and second>=144:
+            return 0
+        return 4
+    return 0
+
+def python_space(s:readbuf,at:u64,width:u64) -> u64:
+    first=byte(s,at)
+    if width==1:
+        return choose((first>=9 and first<=13) or (first>=28 and first<=32),1,0)
+    second=byte(s,at+1)
+    if width==2:
+        return choose(first==194 and (second==133 or second==160),1,0)
+    if width!=3:
+        return 0
+    third=byte(s,at+2)
+    if first==225 and second==154 and third==128:
+        return 1
+    if first==226 and second==128:
+        return choose((third>=128 and third<=138) or third==168 or third==169 or third==175,1,0)
+    if first==226 and second==129 and third==159:
+        return 1
+    if first==227 and second==128 and third==128:
+        return 1
+    return 0
+
+def quote_size(value:u64) -> u64:
+    if value==34 or value==92 or value==8 or value==9 or value==10 or value==12 or value==13:
+        return 2
+    if value<32:
+        return 6
+    return 1
+
+def quote_byte(o:mutbuf,at:u64,value:u64) -> u64:
+    if value==34 or value==92 or value==8 or value==9 or value==10 or value==12 or value==13:
+        escaped=value
+        if value==8:
+            escaped=98
+        elif value==9:
+            escaped=116
+        elif value==10:
+            escaped=110
+        elif value==12:
+            escaped=102
+        elif value==13:
+            escaped=114
+        store(o,at,92)
+        store(o,at+1,escaped)
+        return at+2
+    if value<32:
+        high=choose(value<16,0,1)
+        low=value-high*16
+        store(o,at,92)
+        store(o,at+1,117)
+        store(o,at+2,48)
+        store(o,at+3,48)
+        store(o,at+4,48+high)
+        store(o,at+5,choose(low<10,48+low,87+low))
+        return at+6
+    store(o,at,value)
+    return at+1
+
+def grow(o:mutbuf,kind:u64,size:u64) -> u32:
+    put(o,0,GROW)
+    put(o,8,kind)
+    put(o,16,size)
+    put(o,24,0)
+    return 4294967248

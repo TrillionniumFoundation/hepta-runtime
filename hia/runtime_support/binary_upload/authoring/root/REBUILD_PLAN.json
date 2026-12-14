@@ -1,0 +1,125 @@
+{
+  "schema": "hepta.runtime.upload-root-author-plan.v1",
+  "steps": [
+    {
+      "author": "runtime-binary-upload-draft/author_safe_json_value.py",
+      "label": "safe-json",
+      "needs_hepta": true,
+      "products": [
+        {
+          "frozen_input": "runtime-binary-upload-draft/json-value-safe-v1/binary_upload_json_value_safe.hepta",
+          "produced": "binary_upload_json_value_safe.hepta"
+        }
+      ],
+      "runtime_argument": true
+    },
+    {
+      "author": "runtime-binary-upload-draft/author_json_actor.py",
+      "label": "json-actor",
+      "needs_hepta": true,
+      "products": [
+        {
+          "frozen_input": "runtime-binary-upload-draft/json-native-v3/binary_upload_json.hepta",
+          "produced": "binary_upload_json.hepta"
+        }
+      ],
+      "runtime_argument": true
+    },
+    {
+      "author": "runtime-binary-upload-draft/author_receipt_value.py",
+      "label": "receipt-value",
+      "needs_hepta": true,
+      "products": [
+        {
+          "frozen_input": "runtime-binary-upload-draft/receipt-value-v8/binary_upload_receipt_value.hepta",
+          "produced": "binary_upload_receipt_value.hepta"
+        }
+      ],
+      "runtime_argument": true
+    },
+    {
+      "author": "runtime-binary-upload-draft/author_receipt_actor.py",
+      "label": "receipt-actor",
+      "needs_hepta": true,
+      "products": [
+        {
+          "frozen_input": "runtime-binary-upload-draft/receipt-native-v6/binary_upload_receipt.hepta",
+          "produced": "binary_upload_receipt.hepta"
+        }
+      ],
+      "runtime_argument": true
+    },
+    {
+      "author": "runtime-binary-upload-metadata-draft/author_metadata.py",
+      "label": "metadata",
+      "needs_hepta": true,
+      "products": [
+        {
+          "frozen_input": "runtime-binary-upload-metadata-draft/native-v1/binary_upload_metadata.hepta",
+          "produced": "binary_upload_metadata.hepta"
+        }
+      ],
+      "runtime_argument": false
+    },
+    {
+      "author": "runtime-binary-upload-profile-314-draft/author_profile.py",
+      "label": "profile314",
+      "needs_hepta": true,
+      "products": [
+        {
+          "frozen_input": "runtime-binary-upload-profile-314-draft/native-v1/json-value/json-value.hepta",
+          "produced": "json-value/json-value.hepta"
+        },
+        {
+          "frozen_input": "runtime-binary-upload-profile-314-draft/native-v1/receipt-value/receipt-value.hepta",
+          "produced": "receipt-value/receipt-value.hepta"
+        },
+        {
+          "frozen_input": "runtime-binary-upload-profile-314-draft/native-v1/metadata/metadata.hepta",
+          "produced": "metadata/metadata.hepta"
+        }
+      ],
+      "runtime_argument": false
+    },
+    {
+      "author": "runtime-binary-upload-profile-314-draft/author_fingerprint.py",
+      "label": "fingerprint",
+      "needs_hepta": true,
+      "products": [
+        {
+          "frozen_input": "runtime-binary-upload-profile-314-draft/fingerprint-native-v5/fingerprint.hepta",
+          "produced": "fingerprint.hepta"
+        }
+      ],
+      "runtime_argument": false
+    },
+    {
+      "author": "runtime-binary-upload-profile-314-draft/author_fingerprint_carrier.py",
+      "label": "fingerprint-carrier",
+      "needs_hepta": false,
+      "products": [
+        {
+          "frozen_input": "runtime-binary-upload-profile-314-draft/fingerprint-carrier-v2/binary_read_body_callable.S",
+          "produced": "binary_read_body_callable.S"
+        }
+      ],
+      "runtime_argument": false
+    },
+    {
+      "author": "runtime-upload-audit-draft/author.py",
+      "label": "audit",
+      "needs_hepta": true,
+      "products": [
+        {
+          "frozen_input": "runtime-upload-audit-draft/native-v1/append/jobs_audit_append.hepta",
+          "produced": "append/jobs_audit_append.hepta"
+        },
+        {
+          "frozen_input": "runtime-upload-audit-draft/native-v1/event/jobs_audit_event.hepta",
+          "produced": "event/jobs_audit_event.hepta"
+        }
+      ],
+      "runtime_argument": false
+    }
+  ]
+}

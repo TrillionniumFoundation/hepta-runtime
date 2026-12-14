@@ -1,0 +1,231 @@
+{
+  "archive_controls_300_second_budget_qualified": false,
+  "baseline": {
+    "bytes": 2178,
+    "git_blob": "f74b8613ad80e5dbcb0049667beee95ffd09c45a",
+    "sha256": "cebf4ba7b81d9370805d523dc29d5d54907e7dc2903dd121ee9a028c8b7e9829"
+  },
+  "complete_prepare_inverse_exact": true,
+  "current_product_qualified": false,
+  "generated": {
+    ".github/scripts/hia_native_prepare.py": {
+      "bytes": 103002,
+      "git_blob": "c9bd17b48d792ef82c110f8470e1571f4c25a9f6",
+      "sha256": "ddc03951191d5ddbf0ab94b32cc7cfdfc6fa38c4bf14cc22262ecd5b32041d25"
+    },
+    ".github/scripts/hia_runtime_public_source_relation.json": {
+      "bytes": 417977,
+      "git_blob": "509d61bc3d6b660ce6da7dc5a53f3b275cb64938",
+      "sha256": "fafc7ff1f925eb1160aad8956003187c5fc60ec1ff165473d994741b1ae33e77"
+    },
+    "authoring/source_capture_20261209/RELATION.json": {
+      "bytes": 23988,
+      "git_blob": "40e32221d843cf35dcf5bbdc1801369ad62204da",
+      "sha256": "5069c1110f51cc61661e0d910784c20b1cb4767dcb3df0e9d79ec1b473ef5763"
+    },
+    "docs/hia-source-capture-20261209.md": {
+      "bytes": 8834,
+      "git_blob": "d13fc663df12b9f32754bb3add50947e301c1279",
+      "sha256": "53f535575e671f3e1d0d37bfbbbd37e8a25f79794811f1baa10fd244b442b789"
+    },
+    "native/README.md": {
+      "bytes": 18172,
+      "git_blob": "ed7e1e4160060b595ce33bc24202a99dda211c05",
+      "sha256": "65b2ce596c9107f74d459844b7d72aad78c4739bb983669be3efbd337dd9fc2c"
+    },
+    "native/migration.json": {
+      "bytes": 132488,
+      "git_blob": "b03e328577438630b337153a2b7d957f50eea579",
+      "sha256": "5f3599c8a99e07202d780bbdbb3be3b8d3e2e1ae26375e9cf61b421cee2fc7a6"
+    },
+    "native/runtime_mcp_sources.json": {
+      "bytes": 546933,
+      "git_blob": "34c3d42b774dd1e51adfb4f9f743d446f1cb3119",
+      "sha256": "6e298a8a24b9095cce688a25f640d4740c5b6afc94e94889460f26943349142f"
+    },
+    "scripts/hia_native_public_source.py": {
+      "bytes": 21508,
+      "git_blob": "0380e32fe7f4e3453215db6b289c10ada6e6e068",
+      "sha256": "d659eb0dfb010fed7d4d53db6b747f11594c0a7edbaef44aba15d88846031d4d"
+    },
+    "tests/test_hia_source_capture.py": {
+      "bytes": 23787,
+      "git_blob": "2d1a8182f8ab4c2a2987bde9308d377753712239",
+      "sha256": "5186a7f0587643c30de29bce895ac69de81ea0c33417f31bd9ac1d4821bc8f3b"
+    }
+  },
+  "historical_pass_relabelled": false,
+  "metadata_preflight": {
+    "all_original_capture_calls_and_order_retained": true,
+    "changes": [
+      {
+        "after": "def preflight_source_metadata(root, mapping, original, modes):\n    \"\"\"Reject impossible inputs before the unchanged complete capture passes.\n\n    This is only a refusal filter: every accepted source still goes through all\n    original descriptor captures, byte identities, and complete derivations.\n    No metadata observation or source bytes are cached for those captures.\n    \"\"\"\n    def required(name, expected=None, mode=None):\n        observed = (root / name).lstat()\n        require(stat.S_ISREG(observed.st_mode),\n                \"public source is not a regular file: \" + name)\n        if expected is not None and \"bytes\" in expected:\n            require(observed.st_size == expected[\"bytes\"],\n                    \"complete public source size differs: \" + name)\n        if expected is not None and \"mode\" in expected:\n            require(stat.S_IMODE(observed.st_mode) == expected[\"mode\"],\n                    \"public source mode differs: \" + name)\n        if mode is not None:\n            require(stat.S_IMODE(observed.st_mode) == mode,\n                    \"public source mode differs: \" + name)\n\n    for name, expected in mapping[\"additions\"].items():\n        required(name, expected)\n    for name, expected in original[\"sources\"].items():\n        required(prior_path(name, mapping), expected, modes[name])\n    for name, replacement in mapping[\"replacement_files\"].items():\n        required(name, replacement[\"current\"], modes[name])\n    for name in (SELF, MAP):\n        required(name, mode=0o644)\n\n\ndef inspected(root):\n",
+        "before": "def inspected(root):\n"
+      },
+      {
+        "after": "             for name in original[\"sources\"]}\n    preflight_source_metadata(root, mapping, original, modes)\n    observed = {}\n",
+        "before": "             for name in original[\"sources\"]}\n    observed = {}\n"
+      }
+    ],
+    "concurrent_transient_metadata_may_be_refused_earlier": true,
+    "corrected_with_prior_map_pin": {
+      "bytes": 21508,
+      "sha256": "e14747ac3c4acba2b185d41259f5acc20b8c085e5725b0ede24b5e1688b354c4"
+    },
+    "current_product_qualified": false,
+    "original_inherited_300_second_job_qualified": false,
+    "original_uid_and_link_count_policy_preserved": true,
+    "path": "scripts/hia_native_public_source.py",
+    "prior": {
+      "bytes": 19937,
+      "sha256": "0c738ab128eabb8ef30d6925aa9383a374345a7fdf5d963dfabdcf2006e5f92b"
+    },
+    "prior_commit": "4b643a9068eca04bbc34a8b6088c6e4f785cbed4",
+    "prior_git_blob": "632f9f14441d067d802d78fbe96c9c55d9c53e69",
+    "prior_map_pin_line": "MAP_PIN = {'bytes': 417977, 'sha256': '92a9c700bc90b0d195e305b1b06d67a466fa7ef143f90dc94e65e3d8fb1ce957'}\n",
+    "refusal_conditions": [
+      "missing",
+      "nonregular",
+      "original_pinned_size_mismatch",
+      "original_pinned_mode_mismatch"
+    ],
+    "second_complete_source_capture_retained": true,
+    "source_bytes_or_metadata_reused_for_admission": false,
+    "stable_hardlinks_remain_admitted": true
+  },
+  "metadata_stage_lines": [
+    602,
+    654
+  ],
+  "old_stack_removal_qualified": false,
+  "original_metadata_author": {
+    "bytes": 44799,
+    "git_blob": "5712269fc6e9d29f60a5053b26174385b0b22269",
+    "sha256": "efc9608277b06e1e7c73b13b4cdc0ea1f96a63ef7eda355a32543cb4250dbb90"
+  },
+  "original_metadata_fragment": {
+    "bytes": 3626,
+    "git_blob": "e68dd167879d8144f309c1caecc1083f64d7b312",
+    "sha256": "c98b6133d4ab0f9d149e6cc6c21d1548df40a0094fbd52559802092ccfe2602c"
+  },
+  "owner_verify_current": {
+    "current_binding": {
+      "bytes": 546933,
+      "sha256": "6e298a8a24b9095cce688a25f640d4740c5b6afc94e94889460f26943349142f"
+    },
+    "current_product_qualified": false,
+    "historical_admission_only": true,
+    "prior_source_count": 1554,
+    "schema": "hepta.runtime.public-hia-service-source-relation.v1",
+    "source_relation": {
+      "bytes": 417977,
+      "sha256": "fafc7ff1f925eb1160aad8956003187c5fc60ec1ff165473d994741b1ae33e77"
+    },
+    "whole_original_builder_inverse_exact": true
+  },
+  "parent_commit": "4b643a9068eca04bbc34a8b6088c6e4f785cbed4",
+  "prepare_changes": [
+    {
+      "after": "NATIVE_PUBLIC_PROFILES = {\n    \"public-host-processes-current-v1\": {\n        \"binding\": {\n            \"bytes\": 546933,\n            \"sha256\": \"6e298a8a24b9095cce688a25f640d4740c5b6afc94e94889460f26943349142f\",\n            \"git_blob\": \"34c3d42b774dd1e51adfb4f9f743d446f1cb3119\"\n        },\n        \"helper\": {\n            \"bytes\": 21508,\n            \"sha256\": \"d659eb0dfb010fed7d4d53db6b747f11594c0a7edbaef44aba15d88846031d4d\",\n            \"git_blob\": \"0380e32fe7f4e3453215db6b289c10ada6e6e068\"\n        },\n        \"map\": {\n            \"bytes\": 417977,\n            \"sha256\": \"fafc7ff1f925eb1160aad8956003187c5fc60ec1ff165473d994741b1ae33e77\",\n            \"git_blob\": \"509d61bc3d6b660ce6da7dc5a53f3b275cb64938\"\n        }\n    },\n",
+      "before": "NATIVE_PUBLIC_PROFILES = {\n",
+      "count": 1
+    },
+    {
+      "after": "MIGRATION_CURRENT_PUBLIC_PINS = {'native/migration_target.json': {'bytes': 85834, 'sha256': 'eb5fbcca4c7e917bea76d027d780a762121fb196e0dae879c95d264a926e5b40', 'git_blob': '73fdf975c9767f6c47286a0a6f75b7e59e6dfdd7'}, 'native/migration.json': {'bytes': 132488, 'sha256': '5f3599c8a99e07202d780bbdbb3be3b8d3e2e1ae26375e9cf61b421cee2fc7a6', 'git_blob': 'b03e328577438630b337153a2b7d957f50eea579'}}\nCURRENT_PUBLIC_SOURCE_REGISTRATION = {'source': 'native/runtime_mcp_sources.json#source_registration', 'identity': {'bytes': 19391, 'sha256': 'fb7cb4d6fee937b2a9ec30fa1f3af2fa6af126f964ac9587cd465740ee6fe8e0'}, 'declaration_count': 136, 'source_registered_route_count': 38, 'source_unregistered_route_count': 98, 'current_product_qualified': False, 'whole_runtime_replaced': False, 'production_activated': False, 'old_stack_removal_qualified': False}\nRUNTIME_REFERENCE_PROFILE = \"tests/hia_native/historical_public58/REFERENCE_PROFILE.json\"\n",
+      "before": "RUNTIME_REFERENCE_PROFILE = \"tests/hia_native/historical_public58/REFERENCE_PROFILE.json\"\n",
+      "count": 1
+    },
+    {
+      "after": "    current_public = all(actual[name] == {**expected, \"mode\": 0o644}\n                         for name, expected in MIGRATION_CURRENT_PUBLIC_PINS.items())\n    require(sum((successor, closure, retained, host_processes, current_public)) == 1,\n",
+      "before": "    require(sum((successor, closure, retained, host_processes)) == 1,\n",
+      "count": 1
+    },
+    {
+      "after": "    if successor or closure or host_processes or current_public:\n",
+      "before": "    if successor or closure or host_processes:\n",
+      "count": 1
+    },
+    {
+      "after": "        if closure or host_processes or current_public:\n",
+      "before": "        if closure or host_processes:\n",
+      "count": 1
+    },
+    {
+      "after": "                \"whole_runtime_replaced\": False} if closure else\n                CURRENT_PUBLIC_SOURCE_REGISTRATION if current_public else HOST_PROCESSES_SOURCE_REGISTRATION),\n",
+      "before": "                \"whole_runtime_replaced\": False} if closure else HOST_PROCESSES_SOURCE_REGISTRATION),\n",
+      "count": 1
+    },
+    {
+      "after": "        \"source_profile\": (\"public-host-processes-current-v1\" if current_public else\n                           \"public-host-processes-v1\" if host_processes else\n",
+      "before": "        \"source_profile\": (\"public-host-processes-v1\" if host_processes else\n",
+      "count": 1
+    },
+    {
+      "after": "\n\ndef _main_runtime_reader(source):\n    import types\n    source = Path(source).resolve(strict=True)\n    relation_path = \"authoring/main_runtime_composition/rust_inputs.json\"\n    if not (source / relation_path).exists():\n        return None\n    relation_raw, relation_mode = regular(source, relation_path)\n    require(pin(relation_raw) == {'bytes': 25881, 'git_blob': 'e32c11608dd16bf031abfd0f5392d63f09bc396e', 'sha256': '79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e'} and relation_mode == 0o644,\n            \"complete fixed main Rust source relation differs\")\n    name = \"authoring/main_runtime_composition/read_relation.py\"\n    raw, mode = regular(source, name)\n    require(pin(raw) == {'bytes': 9355, 'git_blob': '25c831fe46a3d2176dd07ebf3e605ef470d5833a', 'sha256': '10297d6c6cf2deebdc1f7b5c5b9692134a34b63ecaf14d3b8f93a036d3cc50fc'} and mode == 0o644,\n            \"complete fixed main Rust reader differs\")\n    owner = types.ModuleType(\"main_runtime_rust_relation\")\n    owner.__file__ = str(source / name)\n    exec(compile(raw, owner.__file__, \"exec\", dont_inherit=True), owner.__dict__)\n    return owner\n\n\n_main_previous_products = historical_products\n_main_previous_references = historical_runtime_references\n\n\ndef historical_products(source):\n    owner = _main_runtime_reader(source)\n    return (_main_previous_products(source) if owner is None else owner.historical(\n        source, \"production\", {'bytes': 25881, 'git_blob': 'e32c11608dd16bf031abfd0f5392d63f09bc396e', 'sha256': '79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e'}, _main_previous_products))\n\n\ndef historical_runtime_references(source):\n    owner = _main_runtime_reader(source)\n    return (_main_previous_references(source) if owner is None else owner.historical(\n        source, \"reference\", {'bytes': 25881, 'git_blob': 'e32c11608dd16bf031abfd0f5392d63f09bc396e', 'sha256': '79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e'}, _main_previous_references))\n\n\ndef main_runtime_fixture_root(source, kind):\n    owner = _main_runtime_reader(source)\n    return (Path(source) if owner is None else owner.fixture_root(source, kind, {'bytes': 25881, 'git_blob': 'e32c11608dd16bf031abfd0f5392d63f09bc396e', 'sha256': '79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e'}))\n\n\nif __name__ == \"__main__\":\n",
+      "before": "\n\nif __name__ == \"__main__\":\n",
+      "count": 1
+    }
+  ],
+  "previous_28_recovered_inputs_unchanged": true,
+  "prior_source_domain_exactly_preserved": true,
+  "production_activated": false,
+  "profile": {
+    "binding": {
+      "bytes": 546933,
+      "git_blob": "34c3d42b774dd1e51adfb4f9f743d446f1cb3119",
+      "sha256": "6e298a8a24b9095cce688a25f640d4740c5b6afc94e94889460f26943349142f"
+    },
+    "helper": {
+      "bytes": 21508,
+      "git_blob": "0380e32fe7f4e3453215db6b289c10ada6e6e068",
+      "sha256": "d659eb0dfb010fed7d4d53db6b747f11594c0a7edbaef44aba15d88846031d4d"
+    },
+    "map": {
+      "bytes": 417977,
+      "git_blob": "509d61bc3d6b660ce6da7dc5a53f3b275cb64938",
+      "sha256": "fafc7ff1f925eb1160aad8956003187c5fc60ec1ff165473d994741b1ae33e77"
+    }
+  },
+  "public_source_owner": {
+    "all_original_capture_passes_retained": true,
+    "changes": [
+      {
+        "after": "import json\nimport os\nfrom pathlib import Path\n",
+        "before": "import json\nfrom pathlib import Path\n"
+      },
+      {
+        "after": "    before = path.lstat()\n    require(stat.S_ISREG(before.st_mode), \"public source is not a regular file: \" + name)\n    stamp = lambda s: (s.st_dev, s.st_ino, s.st_mode, s.st_uid, s.st_nlink,\n                       s.st_size, s.st_mtime_ns, s.st_ctime_ns)\n    # A regular pathname can become a FIFO or symlink after metadata capture.\n    # Bind every read to the checked descriptor and retain the original stamp.\n    descriptor = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)\n    try:\n        require(stamp(os.fstat(descriptor)) == stamp(before),\n                \"public source changed before read: \" + name)\n        remaining, chunks = before.st_size + 1, []\n        while remaining:\n            chunk = os.read(descriptor, min(remaining, 1024 * 1024))\n            if not chunk:\n                break\n            chunks.append(chunk)\n            remaining -= len(chunk)\n        raw = b\"\".join(chunks)\n        require(len(raw) == before.st_size\n                and stamp(os.fstat(descriptor)) == stamp(before)\n                and stamp(path.lstat()) == stamp(before),\n                \"public source changed during read: \" + name)\n    finally:\n        os.close(descriptor)\n",
+        "before": "    before = path.stat()\n    require(stat.S_ISREG(before.st_mode), \"public source is not a regular file: \" + name)\n    raw = path.read_bytes()\n    after = path.stat()\n    stamp = lambda s: (s.st_dev, s.st_ino, s.st_mode, s.st_uid, s.st_nlink,\n                       s.st_size, s.st_mtime_ns, s.st_ctime_ns)\n    require(stamp(before) == stamp(after), \"public source changed during read: \" + name)\n"
+      },
+      {
+        "after": "def preflight_source_metadata(root, mapping, original, modes):\n    \"\"\"Reject impossible inputs before the unchanged complete capture passes.\n\n    This is only a refusal filter: every accepted source still goes through all\n    original descriptor captures, byte identities, and complete derivations.\n    No metadata observation or source bytes are cached for those captures.\n    \"\"\"\n    def required(name, expected=None, mode=None):\n        observed = (root / name).lstat()\n        require(stat.S_ISREG(observed.st_mode),\n                \"public source is not a regular file: \" + name)\n        if expected is not None and \"bytes\" in expected:\n            require(observed.st_size == expected[\"bytes\"],\n                    \"complete public source size differs: \" + name)\n        if expected is not None and \"mode\" in expected:\n            require(stat.S_IMODE(observed.st_mode) == expected[\"mode\"],\n                    \"public source mode differs: \" + name)\n        if mode is not None:\n            require(stat.S_IMODE(observed.st_mode) == mode,\n                    \"public source mode differs: \" + name)\n\n    for name, expected in mapping[\"additions\"].items():\n        required(name, expected)\n    for name, expected in original[\"sources\"].items():\n        required(prior_path(name, mapping), expected, modes[name])\n    for name, replacement in mapping[\"replacement_files\"].items():\n        required(name, replacement[\"current\"], modes[name])\n    for name in (SELF, MAP):\n        required(name, mode=0o644)\n\n\ndef inspected(root):\n",
+        "before": "def inspected(root):\n"
+      },
+      {
+        "after": "             for name in original[\"sources\"]}\n    preflight_source_metadata(root, mapping, original, modes)\n    observed = {}\n",
+        "before": "             for name in original[\"sources\"]}\n    observed = {}\n"
+      }
+    ],
+    "corrected_with_prior_map_pin": {
+      "bytes": 21508,
+      "sha256": "751cf07871a5bdc72acc48e347c60ad295c0f84d1eadfe42f28a7bf636663b4c"
+    },
+    "map_pin_is_derived_from_final_complete_map": true,
+    "original_uid_mode_and_link_count_policy_preserved": true,
+    "path": "scripts/hia_native_public_source.py",
+    "prior": {
+      "bytes": 19123,
+      "sha256": "39fbfeb4d49af4a23a28b17fb7be8cd0e006a09c9fb58968c72a73a995c301dc"
+    },
+    "prior_commit": "a8ebc6347bd58747e3c46fe83c5da9da58ce3ec8",
+    "prior_git_blob": "4084abca63f27869b34548288c39de7aa76ef75e",
+    "prior_map_pin_line": "MAP_PIN = {'bytes': 417976, 'sha256': 'ab491dad29423931ab9e1ae9a82c31ff4b43b1f5536e8aee71e524641cad39ba'}\n",
+    "regular_filesystem_io_timeout_claimed": false,
+    "source_read_cache_added": false,
+    "stable_hardlinks_remain_admitted": true
+  },
+  "registry_documents_match": true,
+  "schema": "hepta.runtime.source-metadata-preflight-regeneration.v1",
+  "source_domain_count": 2612,
+  "whole_author_admission_reexecuted": false
+}
