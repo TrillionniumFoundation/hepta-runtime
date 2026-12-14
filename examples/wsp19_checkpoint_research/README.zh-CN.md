@@ -192,7 +192,7 @@ LQ^\pi(s,a)-U^\pi(s)\ge m\ge0
 
 候选序列化重载后执行原始完整 `NumpyPolicy.predict`，包括 represent、tanh、head、sigmoid、mask 与 argmax；没有使用此前 checked-matmul 的 AST 重写。它复现 IID/0 的 13 个 READ 修改，并保留其余 **991 个未接受状态的原动作**。两种 law 下四组完整价值 hash 与上一阶段 gate 相同：IID/0 learned / independent root Δ 分别为 **+.2478874281 / +.2555097609**，OOD/0 为 **0 / 0**，全部状态无退化。
 
-这关闭了一个具体的 weight-only 环节：固定 gate 的有限动作表在当前冻结表示中可由小范围 Q 参数实现，并保留原证书行为。它仍是两个已暴露 development schedules 上的条件结果，没有把其余首轮 schedule 的失败消除，也没有得到新的泛化收益。QP、约束构造和实际 forward 均在宿主完成；该 98-word 候选尚未通过 HIA 完整算术 profile 的动作验收。新的 32-schedule 冻结验证正在准备，本 README 不提前登记其结果。
+这关闭了一个具体的 weight-only 环节：固定 gate 的有限动作表在当前冻结表示中可由小范围 Q 参数实现，并保留原证书行为。它仍是两个已暴露 development schedules 上的条件结果，没有把其余首轮 schedule 的失败消除，也没有得到新的泛化收益。QP、约束构造和实际 forward 均在宿主完成；该 98-word 候选尚未通过 HIA 完整算术 profile 的动作验收。新的 32-schedule 验证协议与 Kaggle CPU runner 已冻结并发布，四臂为 A / direct ridge / GD20,000 / compiled QP；先要求原候选逐字节重建及旧 1,004 状态验收，再生成新场景。此处尚不提前登记云端结果。[冻结执行包](neuron/fresh_compile_holdout/README.zh-CN.md)
 
 ## 7. 已实际运行的 HIA 原生部分
 
@@ -211,6 +211,8 @@ LQ^\pi(s,a)-U^\pi(s)\ge m\ge0
 [独立 HIA patch 内核](../wsp18_native_word_patch/README.md)接受 base words 和严格递增的 `(index, expected_old_bits, new_bits)`。它先完成所有长度、索引、重复、旧值匹配及 finite 检查，随后才复制并写输出。为使所有接受补丁都能通过同一 gate 反向恢复，被编辑旧值、新值均须 finite；正负零按精确 bits 区分，未修改 words 原样保留。任一验证拒绝保持全部输出原字节不变。
 
 实际 fit53 196-word head 中，原生修改 49 words、保留其余 147 words；同一内核执行逆补丁，恢复全部 1,568 bytes。重建 JSON 与上节已完成前向验证的候选逐字节相同。总计执行 8 个成功 native 调用、35 个拒绝案例，包含真实 packet 的 stale、NaN、重复应用与错误 parent。[验收记录](../wsp18_native_word_patch/evidence/qualification.json)
+
+另将第 6.1 节实际通过验收的 **98-word QP 候选**接入同一 HIA primitive：完整 196-word head 的变化按行是 `[49,49,0,0]`，REPAIR 与 Belief 各 49 words 原样保留。根据原生输出重构的完整 canonical JSON 与已验收候选逐字节相同，SHA-256 为 `c0f827f62727157bb990552e0f8c7edc856c360047b2286c208f6b81736d34bb`；同一内核的 inverse 恢复全部 1,568 bytes。这是两个新的成功原生调用，证明参数写入与既有候选等价，没有新增效能或原生完整 forward 证据。[98-word 联通报告](../wsp18_native_word_patch/evidence/guard_checkpoint_integration.json)、[可重放集成代码](../wsp18_native_word_patch/guard_checkpoint_integration.py)。
 
 这里已经有真正原生的参数 buffer 写入和逆向恢复。它仍是同步、稳定、互不重叠 buffer 上的保证；不是文件系统 crash-atomic 事务，也没有自动修改线上模型指针。
 
