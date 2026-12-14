@@ -472,3 +472,141 @@ fn typed_workspace_result_contract_is_unexecuted_elf_or_core_admission_only() {
 		.push(second);
 	assert!(validate_output("hia_verify", &extra).is_err());
 }
+
+#[test]
+fn resource_workspace_formats_keep_owner_selection_out_of_the_caller_schema() {
+	let candidate = json!({
+		"catalog_sha256":"a".repeat(64), "request_key":"workspace-candidate",
+		"context":profile(),
+		"change":{"kind":"import", "format":"core-workspace-json.v1", "source":reference()}
+	});
+	validate_input("hia_candidate", &candidate).unwrap();
+	for field in [
+		"resource_workspace_profile",
+		"resource_workspace_graph_manifest",
+		"resource_workspace_graph_manifest_sha256",
+		"resource_workspace_object_manifest",
+		"resource_workspace_object_manifest_sha256",
+		"resource_workspace_linker_manifest",
+		"resource_workspace_linker_manifest_sha256",
+		"resource_workspace_frontend_manifest",
+		"resource_workspace_frontend_manifest_sha256",
+	] {
+		let mut outer = candidate.clone();
+		outer[field] = json!("/caller/cannot/select");
+		assert!(validate_input("hia_candidate", &outer).is_err(), "{field}");
+		let mut nested = candidate.clone();
+		nested["change"][field] = json!("/caller/cannot/select");
+		assert!(validate_input("hia_candidate", &nested).is_err(), "{field}");
+	}
+	for format in ["hia-asm.v1", "core-json"] {
+		let mut old = candidate.clone();
+		old["change"]["format"] = json!(format);
+		validate_input("hia_candidate", &old).unwrap();
+	}
+	let mut invented = candidate.clone();
+	invented["change"]["format"] = json!("core-workspace-json.v2");
+	assert!(validate_input("hia_candidate", &invented).is_err());
+	let emit = json!({
+		"catalog_sha256":"a".repeat(64), "request_key":"workspace-emit",
+		"context":profile(), "candidate":reference(), "backend_profile":profile(),
+		"output_kind":"executable",
+		"codegen":{"kind":"canonical", "lowering_profile":profile()},
+		"verification_receipts":[reference()]
+	});
+	validate_input("hia_emit", &emit).unwrap();
+	for field in ["objects", "linker", "compiler_sha256", "executable"] {
+		let mut arbitrary = emit.clone();
+		arbitrary[field] = json!("/caller/cannot/supply");
+		assert!(validate_input("hia_emit", &arbitrary).is_err(), "{field}");
+	}
+	assert_eq!(TOOLS.len(), 11);
+}
+
+/// Wire-schema fixtures only; no graph, module object, linker or ELF is executed.
+#[test]
+fn resource_workspace_result_contract_is_unexecuted_elf_or_core_admission_only() {
+	let emit = json!({
+		"contract_version":CONTRACT_VERSION, "request_id":"typed-emission", "status":"completed",
+		"result":{
+			"candidate":reference(), "native_artifact":reference(), "build_receipt":reference(),
+			"backend_profile":profile(), "target_profile":profile(),
+			"resource_workspace_profile":"hepta.hia.agent.resource-workspace-elf.v1",
+			"target_triple":"x86_64-unknown-linux-gnu", "object_format":"elf",
+			"codegen_backend":"hia-native-resource-modules",
+			"llvm_codegen_used":false, "external_assembler_used":false, "linker_used":true,
+			"native_execution_observed":false, "adopted":false
+		}
+	});
+	validate_output("hia_emit", &emit).unwrap();
+	let mut core = scoped_verification_response();
+	core["result"]["resource_workspace_profile"] =
+		json!("hepta.hia.agent.resource-workspace-elf.v1");
+	core["result"]["target_triple"] = json!("x86_64-unknown-linux-gnu");
+	core["result"]["object_format"] = json!("elf");
+	validate_output("hia_verify", &core).unwrap();
+	for (tool, original) in [("hia_emit", &emit), ("hia_verify", &core)] {
+		for field in [
+			"resource_workspace_profile",
+			"target_triple",
+			"object_format",
+		] {
+			let mut missing = original.clone();
+			missing["result"].as_object_mut().unwrap().remove(field);
+			assert!(validate_output(tool, &missing).is_err(), "{tool} {field}");
+		}
+		for (field, value) in [
+			(
+				"resource_workspace_profile",
+				json!("hepta.hia.agent.resource-workspace-elf.v2"),
+			),
+			("target_triple", json!("aarch64-linux-android")),
+			("object_format", json!("ELF64")),
+			(
+				"typed_scalar_workspace_profile",
+				json!("hepta.hia.agent.typed-scalar-workspace-elf.v1"),
+			),
+			(
+				"hosted_scalar_object_owner_profile",
+				json!("hepta.hia.program.arm64-scalar-hia-lowering-object.v3"),
+			),
+			(
+				"selfhost_delivery_profile",
+				json!("selfhost-scalar-shared-v1"),
+			),
+		] {
+			let mut changed = original.clone();
+			changed["result"][field] = value;
+			assert!(validate_output(tool, &changed).is_err(), "{tool} {field}");
+		}
+	}
+	for (field, value) in [
+		("codegen_backend", json!("hia-direct")),
+		("linker_used", json!(false)),
+		("llvm_codegen_used", json!(true)),
+		("external_assembler_used", json!(true)),
+		("native_execution_observed", json!(true)),
+		("adopted", json!(true)),
+	] {
+		let mut changed = emit.clone();
+		changed["result"][field] = value;
+		assert!(validate_output("hia_emit", &changed).is_err(), "{field}");
+	}
+	for claim in [
+		"encoding_check",
+		"behavior_equivalence",
+		"lowering_refinement",
+	] {
+		let mut changed = core.clone();
+		changed["result"]["checks"][0]["claim"] = json!(claim);
+		changed["result"]["checks"][0]["property"]["id"] = json!(claim);
+		assert!(validate_output("hia_verify", &changed).is_err(), "{claim}");
+	}
+	let mut extra = core.clone();
+	let second = extra["result"]["checks"][0].clone();
+	extra["result"]["checks"]
+		.as_array_mut()
+		.unwrap()
+		.push(second);
+	assert!(validate_output("hia_verify", &extra).is_err());
+}

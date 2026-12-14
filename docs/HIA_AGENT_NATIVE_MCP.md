@@ -557,3 +557,86 @@ shares the tested tree. The immutable terminal record is
 [the original CI evidence](https://github.com/TrillionniumFoundation/hepta-runtime/tree/2faa24dd60fd99df9b274ee7214af51f02bb5122/docs/audit/2026-12-13-hia-b04-original-ci-terminal-26cc-748).
 Those results are historical source-bound evidence and do not qualify the new
 leaf profile or any changed Runtime/Hepta pair.
+
+## Explicit resource workspace compilation
+
+The independent operator profile `hepta.hia.agent.resource-workspace-elf.v1`
+selects four fixed HIA owners: Core graph, resource module object, resource ELF
+linker, and resource module frontend. It is absent by default. A worker cannot
+combine it with Typed scalar workspaces, helper manifests, a standalone compiler,
+scalar delivery or scalar execution. Existing profiles retain their own lifecycles.
+
+All nine private `hia_worker` fields are required together:
+
+| Field | Value |
+| --- | --- |
+| `resource_workspace_profile` | `hepta.hia.agent.resource-workspace-elf.v1` |
+| `resource_workspace_graph_manifest` | Canonical absolute path to the actual graph manifest |
+| `resource_workspace_graph_manifest_sha256` | SHA256 of that complete manifest |
+| `resource_workspace_object_manifest` | Canonical absolute path to the actual resource object manifest |
+| `resource_workspace_object_manifest_sha256` | SHA256 of that complete manifest |
+| `resource_workspace_linker_manifest` | Canonical absolute path to the actual resource linker manifest |
+| `resource_workspace_linker_manifest_sha256` | SHA256 of that complete manifest |
+| `resource_workspace_frontend_manifest` | Canonical absolute path to the actual resource frontend manifest |
+| `resource_workspace_frontend_manifest_sha256` | SHA256 of that complete manifest |
+
+All four manifests must be distinct and bound to the selected source and its same
+admitted cold compiler. Worker, backend and catalog digests come from the actual
+selected installation. A configuration string or well-formed digest supplies no
+qualification. The worker accepts the corresponding nine hyphenated CLI flags;
+no caller tool schema accepts these private fields.
+
+The original eleven public tools remain discoverable. The selected producer
+accepts `core-workspace-json.v1`, verifies only `core_admission` over complete
+private linked Core, and emits a canonical unexecuted x86-64 ELF. The exact result
+marker is `resource_workspace_profile`; the backend is
+`hia-native-resource-modules`. Logical resource entry names are retained without
+claiming public scalar export eligibility. Resource types describe a compilation
+ABI. No live pointer or buffer is supplied, and no mutable storage ownership is
+established.
+
+This profile rejects machine refinement, evaluation, adoption, rollback and
+lowering inspection. The ELF remains data. A trapping OS entry, an ABI descriptor,
+or an `owned-disjoint-resource-slots.v1` requirement establishes neither ownership
+nor execution, universal refinement or net optimization benefit.
+
+### Resource integration observation
+
+The optional nine-field scenario in
+`tests/hia_native_helper_mcp_integration.py` retains the original disposable
+GitHub-hosted requirement and scalar scenarios. Select either the seven-field
+Typed scenario or the nine-field resource scenario in one invocation. With
+neither supplied, existing behavior is unchanged.
+
+The resource scene binds the actual cold compiler, source catalog and all four
+original manifests/images. Private Runtime read permissions add only those eight
+exact files. The one-request worker supplies its actual selected installation
+identity; the scene uses real MCP over the existing loopback transport. Its
+issued finite two-module example has `readbuf` and `mutbuf` parameters but receives
+no live target memory.
+
+The context starts once and retains its 60,000 ms budget. After emission the four
+exact profile refusals precede complete artifact readback. A budget rejection
+cannot substitute for a profile refusal. Readback retains all
+`4 * modules + 6` original files, fourteen for the issued example: per-module
+assembly, packet, frontend JSON input and object, plus workspace, private Core,
+build receipt, ELF, resource linked payload and ABI descriptor. Pure parsers
+compare full inputs, objects, descriptor and linked bytes without executing an
+image. Reads retain the existing 8 MiB per-file and 64 MiB aggregate bounds.
+
+The observation also checks the original durable owner, complete worker streams,
+exact request/profile hashes, completed replay after reconnect, unchanged owner
+inventory, original manifests and source identity. It does not upgrade absent
+installation, cold, Rust, native or MCP results.
+
+The normal Source regression command remains:
+
+```sh
+python -I -B tests/test_hia_native_helper_mcp_integration.py -v
+```
+
+These data and filesystem controls establish no native or MCP qualification.
+The companion Hepta service/installed-worker controls, fresh four-owner
+construction and Runtime Rust checks must be observed against the final exact
+source pair. Copy the official Hepta catalog byte-for-byte, then run the existing
+family freezer and REA source-projection checks.
