@@ -7,6 +7,7 @@ from pathlib import Path
 import argparse
 import hashlib
 import json
+import math
 import struct
 import subprocess
 import sys
@@ -14,6 +15,45 @@ import sys
 
 def digest(value):
     return hashlib.sha256(value).hexdigest()
+
+
+def source_forecast_fixture(source, adapter_sha):
+    canonical=lambda x:json.dumps(x,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
+    ids=[f'{j:064x}'for j in range(16)]
+    raw=[struct.unpack('<f',struct.pack('<f',1/7))[0]]*7
+    mean=[v/sum(raw)for v in raw]
+    prior=[(1+16*(j==3))/23 for j in range(7)]
+    maximum=min([1.]+[p/m for p,m in zip(prior,mean)if m>p])
+    for _ in range(8):
+        if all(p-maximum*m>=0 for p,m in zip(prior,mean)):break
+        maximum=math.nextafter(maximum,0.)
+    else:raise AssertionError('synthetic simplex bound')
+    profile=dict(schema='heptatrader.laya-price-calibration.v3',
+        output_profile='FROZEN_SAME_PRICE_TRAIN_ROWS_CENTERED_BRIER_V3',
+        fit_spec=dict(method='LAPLACE_TRAIN_PRIOR_PLUS_CENTERED_RAW_CHILD',
+            fit_population='SAME_UNIQUE_PRICE_TRAINING_ROWS_AS_CHILD_AND_BASELINES',
+            loss='MEAN_MULTICLASS_BRIER',optimizer='FLOAT64_CLOSED_FORM_BOUNDED_QUADRATIC_MINIMUM',
+            centering='NORMALIZED_FINAL_CHILD_TRAINING_PROBABILITY_MEAN',
+            model_weight_upper_bound='MIN_ONE_AND_PRIOR_OVER_POSITIVE_TRAINING_MEAN',
+            simplex_bound_roundoff='NEXTAFTER_TOWARD_ZERO_MAX_8_ONLY_IF_NEGATIVE_INTERCEPT',
+            constant_training_probabilities='EXACT_FIRST_ROW_MEAN_ZERO_COVARIANCE_AND_VARIANCE',
+            constant_training_labels='EXACT_ZERO_COVARIANCE_WITH_REAL_VARIANCE_RETAINED',
+            zero_denominator_model_weight=0.,laplace_pseudocount_per_class=1.,
+            raw_probability_handling='NORMALIZE_ROUNDOFF_ONLY_NO_FLOOR',
+            output_probability_handling='NONNEGATIVE_INTERCEPT_NO_CLIP_NORMALIZE_ROUNDOFF',
+            zero_weight_output='EXACT_REQUIRED_TRAIN_PRIOR',checkpoint_selection='FIXED_SOLUTION_NO_FUTURE_SELECTION'),
+        parent_id='b'*64,adapter_sha256=adapter_sha,training_cutoff_ms=123,training_rows=16,
+        training_row_ids_digest=digest(canonical(ids)),price_baseline_profile_id='c'*64,
+        raw_probability_receipt_digest=digest(canonical([dict(row_id=i,raw_probs=raw)for i in ids])),
+        real_target_class_counts=[0,0,0,16,0,0,0],train_prior_probs=prior,mean_training_raw_probs=mean,
+        model_weight=0.,model_weight_max=maximum,quadratic_numerator=0.,quadratic_denominator=0.,
+        raw_logits_scope='ACTUAL_FINAL_CHILD_PRICE_TRAINING_FORWARD_PASSES',calibration_is_train_only=True,
+        future_value_proven=False,additional_independent_training_rows=0,model_or_trading_authority=False)
+    profile['profile_id']=digest(canonical(profile))
+    metadata=dict(price_output_profile=profile['output_profile'],trained_until_ms=123,price_calibration=profile,
+        final_price_raw_forward_receipts=[dict(training_row_id=i,target_class=3,raw_probs=raw)for i in ids])
+    (source/'profile.json').write_bytes(canonical(profile));(source/'candidate.json').write_bytes(canonical(metadata))
+    return dict(profile=str(source/'profile.json'),metadata=str(source/'candidate.json'))
 
 
 def create(root):
@@ -71,7 +111,8 @@ def create(root):
                 cache_sha256=['3' * 64], x_sha256=digest(x), hours=hours, records=records)
     header = json.dumps(meta, separators=(',', ':')).encode()
     (root / 'panel02.bin').write_bytes(b'W18NDU01' + struct.pack('<Q', len(header)) + header + x)
-    return dict(base=str(source / 'base.safetensors'), adapter=str(source / 'adapter.safetensors'))
+    return dict(base=str(source / 'base.safetensors'), adapter=str(source / 'adapter.safetensors'),
+                **source_forecast_fixture(source,digest(adapter)))
 
 
 if __name__ == '__main__':

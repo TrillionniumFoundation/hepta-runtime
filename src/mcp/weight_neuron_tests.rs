@@ -110,6 +110,8 @@ async fn fixture(root: &Path) -> NeuronPlanParams {
 		base: values[0].clone(),
 		adapter: values[1].clone(),
 		panel: values[2].clone(),
+		scorer_output_kind: ScorerOutputKind::Raw,
+		source_forecast: None,
 		objective: InstantContract::PreclippedCashInstant,
 		include_audit: false,
 	}
@@ -133,6 +135,16 @@ async fn neuron_route_reads_models_plans_replays_and_refuses_tampering() {
 	assert_eq!(v["source_modified"], false);
 	assert_eq!(v["result"]["arms"].as_array().unwrap().len(), 33);
 	assert_eq!(v["production_eligible"], false);
+	assert_eq!(v["scorer_output_kind"], "raw");
+	assert_eq!(v["result"]["scorer_output_kind"], "raw");
+	assert_eq!(v["result"]["selection"]["promotable"], false);
+	assert_eq!(v["proposal"]["deployment_profile_inherited"], false);
+	let mut deployed = params.clone();
+	deployed.scorer_output_kind = ScorerOutputKind::DeployedV8;
+	match supported::with_roots(deployed, &roots, &state).await {
+		Ok(_) => panic!("deployed output must not silently use a raw candidate plan"),
+		Err(e) => assert!(e.to_string().contains("raw scorer research only")),
+	}
 	let mut bad = params.clone();
 	if let PinnedSource::Path {
 		expected_sha256, ..

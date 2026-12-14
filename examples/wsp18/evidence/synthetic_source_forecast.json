@@ -1,0 +1,87 @@
+{
+  "schema": "hepta.wsp.mcp.protocol-check.v1",
+  "transport": "stdio JSON-RPC",
+  "binary_sha256": "781873b2905a763112b70fbb41ccf1d3eb0e50ad8fc2cd150f7ed8b7a9247131",
+  "sources": {
+    "base.safetensors": "33f5808d53e63236ce25456abecf30a1fcc4d6d6b97dd54154825bc009fd30d7",
+    "adapter.safetensors": "5bfcd9bc1d9a6328eaad058b57d47050fa2aca23f6e30f1864530abc7efb050c",
+    "panel.bin": "173702c537e8800499162928505f0e0eb299ad3e09de82c35f511e78ce58a8dc",
+    "source-profile.json": "d67c72d1969b2964f3071fb5305c6a7f5ff341e4312fbd19c8ba93cf177787f6",
+    "source-metadata.json": "3acc60a468c9bb7db72d8ad4a1baf2c813dd4180fdc7a1c18a620d85cb72d987"
+  },
+  "source_identity_after": {
+    "base.safetensors": "33f5808d53e63236ce25456abecf30a1fcc4d6d6b97dd54154825bc009fd30d7",
+    "adapter.safetensors": "5bfcd9bc1d9a6328eaad058b57d47050fa2aca23f6e30f1864530abc7efb050c",
+    "panel.bin": "173702c537e8800499162928505f0e0eb299ad3e09de82c35f511e78ce58a8dc",
+    "source-profile.json": "d67c72d1969b2964f3071fb5305c6a7f5ff341e4312fbd19c8ba93cf177787f6",
+    "source-metadata.json": "3acc60a468c9bb7db72d8ad4a1baf2c813dd4180fdc7a1c18a620d85cb72d987"
+  },
+  "server_terminated": true,
+  "production_service_changed": false,
+  "cases": [
+    {
+      "case": "frozen-bundle",
+      "accepted": true,
+      "seconds": 0.5367836409714073,
+      "receipt": "1ba7f1433b0ba38b462b6672c6442511deaad16bdb3912a965da73ae3918afc6",
+      "source_modified": false
+    },
+    {
+      "case": "source-hash",
+      "rejected": true,
+      "message": "cross input source binding",
+      "seconds": 0.006110870046541095
+    },
+    {
+      "case": "future-clock",
+      "rejected": true,
+      "message": "past quote range",
+      "seconds": 0.004898454062640667
+    },
+    {
+      "case": "adapter-abi",
+      "rejected": true,
+      "message": "adapter shape",
+      "seconds": 0.0048183409962803125
+    },
+    {
+      "case": "failure-after-candidate-previews",
+      "rejected": true,
+      "message": "no available B origin at this slot",
+      "seconds": 0.48571510310284793
+    },
+    {
+      "case": "deployed-request-cannot-use-raw-plan",
+      "rejected": true,
+      "message": "weight_neuron_plan accepts raw scorer research only; use weight_neuron_source_forecast for the bound original deployed_v8 source; edited adapters require their own calibration",
+      "seconds": 0.004465879872441292
+    },
+    {
+      "case": "raw-plan-binds-source-forecast-dependency",
+      "accepted": true,
+      "plan_receipt": "ee3d423b550d1eed7df2f4d1e25d544b65412c382244238815b30c369cca301d"
+    },
+    {
+      "case": "bound-original-source-forecast",
+      "accepted": true,
+      "receipt": "fabbe70bfdd6528d82dfa288b9a8b2e36dabc1dd8b5e4d4e0dcd84ebee39c9b3",
+      "seconds": 0.02812357689253986
+    },
+    {
+      "case": "edited-adapter-refuses-old-source-profile",
+      "rejected": true,
+      "message": "v3 source adapter binding differs; edited weights require their own profile"
+    },
+    {
+      "case": "source-training-cutoff-binding",
+      "rejected": true,
+      "message": "v3 training cutoff binding"
+    },
+    {
+      "case": "original-production-population-not-widened",
+      "rejected": true,
+      "message": "v3 production training row contract remains 16..32"
+    }
+  ]
+}
+

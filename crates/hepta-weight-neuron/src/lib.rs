@@ -21,6 +21,7 @@ mod calibration;
 #[cfg(test)]
 #[path = "core_tests.rs"]
 mod core_tests;
+pub mod forecast;
 pub mod law;
 pub mod model;
 pub mod panel;
@@ -49,6 +50,7 @@ pub fn implementation_sha256() -> String {
 		("pwl.rs", include_str!("pwl.rs")),
 		("replay.rs", include_str!("replay.rs")),
 		("calibration.rs", include_str!("calibration.rs")),
+		("forecast.rs", include_str!("forecast.rs")),
 		("Cargo.toml", include_str!("../Cargo.toml")),
 		("build.rs", include_str!("../build.rs")),
 		("hia/manifest.json", include_str!("../hia/manifest.json")),
@@ -267,7 +269,7 @@ pub fn analyze(base: &mut File, source: &[u8], packet: &[u8], ids: &Identities) 
 	}
 	let mut controls = Vec::new();
 	for name in [
-		"original_v8",
+		"raw_scorer_v8_action_mapping",
 		"always_wait",
 		"first_two_call",
 		"first_two_put",
@@ -277,7 +279,7 @@ pub fn analyze(base: &mut File, source: &[u8], packet: &[u8], ids: &Identities) 
 		let mut values = serde_json::Map::new();
 		for phase in ["B", "C", "F", "F_later"] {
 			let policy = match name {
-				"original_v8" => Policy::V8(&original),
+				"raw_scorer_v8_action_mapping" => Policy::V8(&original),
 				"always_wait" => Policy::Fixed(0),
 				"first_two_call" => Policy::Fixed(1),
 				"first_two_put" => Policy::Fixed(-1),
@@ -323,10 +325,10 @@ pub fn analyze(base: &mut File, source: &[u8], packet: &[u8], ids: &Identities) 
 	let weights_sha = digest(&compiler_bytes);
 	let law_sha = digest(&law_bytes);
 	let action_roots = summaries[pick]["evaluations"].clone();
-	let binding = json!({"schema":"hepta.wsp.neuron.receipt.v1","core_sources_sha256":implementation_sha256(),"upstream_scope":"frozen text encoder and LayerNorm are externally source-bound post-LayerNorm features","sources":ids,"settled_sha256":panel.meta.settled_sha256,"post_layernorm_sha256":panel.meta.x_sha256,"full_scorer_sha256":scorer.sha,"scorer_parts":scorer.parts,"candidate_sha256":selected_candidate.sha,"candidate_tape_sha256":digest(&selected_candidate.tape),"finite_law_sha256":law_sha,"compiled_relu_sha256":weights_sha,"partition":selected.partition.summary(),"validation_choice":pick,"actions_and_settlements":action_roots,"hia_kernels":serde_json::from_str::<Value>(include_str!("../hia/manifest.json"))?});
+	let binding = json!({"schema":"hepta.wsp.neuron.receipt.v1","core_sources_sha256":implementation_sha256(),"scorer_output_kind":"raw","post_calibrator_executed":false,"upstream_scope":"frozen text encoder and LayerNorm are externally source-bound post-LayerNorm features","sources":ids,"settled_sha256":panel.meta.settled_sha256,"post_layernorm_sha256":panel.meta.x_sha256,"full_scorer_sha256":scorer.sha,"scorer_parts":scorer.parts,"candidate_sha256":selected_candidate.sha,"candidate_tape_sha256":digest(&selected_candidate.tape),"finite_law_sha256":law_sha,"compiled_relu_sha256":weights_sha,"partition":selected.partition.summary(),"validation_choice":pick,"actions_and_settlements":action_roots,"hia_kernels":serde_json::from_str::<Value>(include_str!("../hia/manifest.json"))?});
 	let receipt_sha = digest(&serde_json::to_vec(&binding)?);
 	let audit = json!({"binding":binding,"receipt_sha256":receipt_sha,"selected_model":law,"selected_compiled":compiler,"original_model":arms[0].compiled.model_json(),"original_compiled":arms[0].compiled.export(),"drift_model":arms[arms.len()-2].compiled.model_json(),"drift_compiled":arms[arms.len()-2].compiled.export(),"selected_tape_hex":selected_candidate.tape.iter().map(|b|format!("{b:02x}")).collect::<String>()});
-	let report = json!({"schema":"hepta.wsp.neuron.result.v1","receipt_sha256":receipt_sha,"scope":"frozen post-LayerNorm encoder inputs, complete original scorer including hidden LoRA, F32 head recomputation, B-only law, causal two-right control","counts":{"rows":panel.meta.records.len(),"hours":panel.meta.hours.len(),"classes_B":class_counts},"timing_seconds":{"scorer":forward_seconds,"analytic_planning":planning_seconds,"projected_gradient_4096":gradient_seconds,"total":clock.elapsed().as_secs_f64()},"comparison":{"analytic":"bounded mean-contrast least squares solved in seven-dimensional dual","gradient":"4096 projected-gradient steps on the same B objective and radius","menu_per_method":15,"C_selection_only":true},"objective":ids.objective,"candidates":candidates.iter().map(Candidate::summary).collect::<Vec<_>>(),"frozen_policy_counterfactual_diagnostics":counterfactuals,"label_quality":qualities,"constant_quality":constant_stats,"arms":summaries,"controls":controls,"selection":{"phase":"C","criterion":"max min(delete-two-day cash, delete-two-day nested utility), worst of 12 stress scenarios, missing cash ineligible","chosen_index":pick,"chosen_id":selected.id,"strict_C_F_Flater":selected_pass,"promotable":selected_pass.iter().all(|x|*x),"candidate_restored":true,"source_modified":false},"hia_C":{"complete_indices":complete_indices,"screen":hia_c},"law_sha256":law_sha,"compiled_relu_sha256":weights_sha});
+	let report = json!({"schema":"hepta.wsp.neuron.result.v1","receipt_sha256":receipt_sha,"scorer_output_kind":"raw","label_quality_scope":"raw scorer only; source deployment calibration is not applied to candidate comparisons","post_calibrator_executed":false,"scope":"frozen post-LayerNorm encoder inputs, complete original scorer including hidden LoRA, F32 head recomputation, B-only law, causal two-right control","counts":{"rows":panel.meta.records.len(),"hours":panel.meta.hours.len(),"classes_B":class_counts},"timing_seconds":{"scorer":forward_seconds,"analytic_planning":planning_seconds,"projected_gradient_4096":gradient_seconds,"total":clock.elapsed().as_secs_f64()},"comparison":{"analytic":"bounded mean-contrast least squares solved in seven-dimensional dual","gradient":"4096 projected-gradient steps on the same B objective and radius","menu_per_method":15,"C_selection_only":true},"objective":ids.objective,"candidates":candidates.iter().map(Candidate::summary).collect::<Vec<_>>(),"frozen_policy_counterfactual_diagnostics":counterfactuals,"label_quality":qualities,"constant_quality":constant_stats,"arms":summaries,"controls":controls,"selection":{"phase":"C","criterion":"max min(delete-two-day cash, delete-two-day nested utility), worst of 12 stress scenarios, missing cash ineligible","chosen_index":pick,"chosen_id":selected.id,"strict_C_F_Flater":selected_pass,"promotable":false,"research_economic_gate_passed":selected_pass.iter().all(|x|*x),"promotion_blocker":"raw research candidate; complete deployment dependencies are not revalidated","candidate_restored":true,"source_modified":false},"hia_C":{"complete_indices":complete_indices,"screen":hia_c},"law_sha256":law_sha,"compiled_relu_sha256":weights_sha});
 	let candidate_bytes = selected_candidate.preview(source, |image| Ok(image.to_vec()))?;
 	Ok(Output {
 		report,

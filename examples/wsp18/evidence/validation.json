@@ -77,14 +77,15 @@
     }
   ],
   "not_yet_claimed": [
-    "root both-feature all-target check/clippy/isolated nextest await research CI",
+    "Whole-suite CI for the later source-v3 revision (local targeted gates passed)",
     "cross-platform compiler run",
     "release binary/package qualification",
     "production deployment"
   ],
   "local_nextest_attempt": {
     "result": "blocked before tests",
-    "reason": "cargo-nextest not installed on archive host; dedicated research CI installs pinned 0.9.137"
+    "reason": "cargo-nextest not installed on archive host; dedicated research CI installs pinned 0.9.137",
+    "scope": "First pre-install attempt; superseded by the explicit histories below"
   },
   "research_only": true,
   "ci_attempts": [
@@ -98,5 +99,75 @@
       "nextest": "not reached",
       "fix": "use std::slice::from_ref(&state), preserving the refusal fixture semantics"
     }
-  ]
+  ],
+  "local_nextest_history": {
+    "revision": "6172ae83979017cc1513d21006acb738bdfd9f52",
+    "nextest_version": "0.9.137",
+    "official_archive_sha256": "38fd6275e111b200bbbed1bd2ae91cbb0d7edd28504879875cff2b3d96f3f311",
+    "all_features": {
+      "run": 2760,
+      "passed": 2758,
+      "failed": 2,
+      "skipped": 46,
+      "failure": "System /tmp tmpfs user quota on two pre-existing large-directory fixtures",
+      "full_log_sha256": "0bd65169c46fd6f93392929b7936f33ea97c25e51b262cc2001bfa3de7d4b22f",
+      "targeted_recheck_passed": 2,
+      "targeted_log_sha256": "6c1979673fdc2691b9a82de77e042cdc9ee0e60dd09f0a41ffcf8b338a6e9ea3",
+      "recheck_change": "Process-owned ext4 temporary directory only"
+    },
+    "no_default_features": {
+      "run": 2715,
+      "passed": 2711,
+      "failed": 4,
+      "skipped": 34,
+      "failure": "Longer process-owned TMPDIR exceeded the existing OpenSSH publication path-length guard in four existing fixtures",
+      "full_log_sha256": "1be1fb507b1b4446d82f6926f424bd6ff6ec84a2a27fe5997ae9cdcadc5c4220",
+      "targeted_recheck_passed": 4,
+      "targeted_log_sha256": "885904be5216edf0f14c46d1771e015cb12aa9d4d363620d9fe20cedd816e216",
+      "recheck_change": "Those four tests restored the normal short /tmp only"
+    },
+    "all_executed_test_cases_have_passing_evidence": true,
+    "single_all_green_full_invocation_claimed": false,
+    "test_logic_quota_or_guard_modified": false,
+    "original_failures_retained": true
+  },
+  "ci_current": {
+    "commit": "6172ae83979017cc1513d21006acb738bdfd9f52",
+    "run": 49300705547,
+    "last_observed_utc": "2026-12-14T15:55:46Z",
+    "format": "passed",
+    "both_feature_all_target_check": "passed",
+    "both_feature_clippy": "passed",
+    "nextest": "passed: 2760 all-feature and 2715 no-default-feature",
+    "conclusion": "success",
+    "all_features": {
+      "run": 2760,
+      "passed": 2760,
+      "skipped": 46
+    },
+    "no_default_features": {
+      "run": 2715,
+      "passed": 2715,
+      "skipped": 34
+    },
+    "source": "ci_native_success.json"
+  },
+  "global_ci": {
+    "commit": "4a34a00fd9e16e8b2c43f40b2124c79d714075bc",
+    "run": 49321899719,
+    "conclusion": "success",
+    "source": "ci_global_success.json"
+  },
+  "source_v3_local": {
+    "checks": "source_forecast_gates.json",
+    "core_release_tests": 9,
+    "targeted_nextest": {
+      "passed": 1,
+      "filtered": 2805
+    },
+    "actual_mcp_private_cases": 11,
+    "actual_mcp_synthetic_cases": 11,
+    "parity": "native_v3_parity.json",
+    "full_suite_ci_for_this_revision": "not yet observed"
+  }
 }

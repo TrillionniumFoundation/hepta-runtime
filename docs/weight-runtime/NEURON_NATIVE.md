@@ -4,6 +4,8 @@ This research implementation connects a real model reader, a bounded direct
 parameter editor, a finite-law NDU compiler and causal settlement replay to the
 existing HeptaRuntime Weight Workbench. The runtime route is
 `weight_neuron_plan`; its reusable core is `crates/hepta-weight-neuron`.
+`weight_neuron_source_forecast` separately evaluates the complete original
+source price output, including its immutable v3 calibration profile.
 
 The measured result is negative on the economic target. After correcting an
 availability-conditioning defect in the new empirical estimator, all 33 frozen
@@ -74,6 +76,44 @@ It does not extend the frozen planner menu, rerun the encoder, or establish
 post-calibrator forecast parity:
 
 https://github.com/TrillionniumFoundation/hepta-private-ci/blob/715ee958da2c50e6646cd1942d6ef3d372354862/qualification/wsp_semantic_20261214/fullridge/price_lora_physical_result.json
+
+## Original source v3 forecast
+
+`weight_neuron_source_forecast` accepts the same pinned base, original adapter
+and post-LayerNorm panel, plus `source_forecast.metadata` for the original
+candidate.json and `source_forecast.profile` for its v3 profile JSON. Every input
+uses the same confined path or verified artifact contract. The native operation
+checks the profile's original numeric spellings and canonical identity, the
+metadata/profile agreement, original adapter binding, training cutoff, 16..32
+unique row receipts, counts and raw-probability receipt digest. It does not
+loosen that production schema, reconstruct an unrecorded training history or
+implicitly refit the profile. The independently audited source has 32 rows.
+
+The execution order is native F32 scorer, F32 softmax, then the original v3
+F64 transformation. For positive lambda, it normalizes the input probabilities,
+computes `q = prior - lambda * mean_training_raw + lambda * p`, and normalizes
+the result. There is no clipping or probability floor. For lambda zero it
+returns the exact stored prior. The implementation matches the observed
+CPython 3.14 compensated summation used by the pinned deployment.
+
+On the 935 fixed original rows, the native profile apply is bitwise equal to
+all 6,545 production-Python outputs when both receive the same Torch-F32
+probabilities. Including the native scorer and its own F32 softmax gives maximum
+calibrated-probability error 1.69360227e-8 against the full source reference,
+with zero argmax or median-partition differences. The CLI proof and actual MCP
+receipt bind the same complete core-source digest. The complete forecast starts
+from source-bound cached Z; no native encoder implementation is claimed.
+The public aggregate evidence is `native_v3_parity.json`, `source_forecast.json`
+and `mcp_source_forecast.json` under `examples/wsp18/evidence`.
+
+Planning remains explicitly `scorer_output_kind: raw`. Asking that route for
+`deployed_v8` is rejected rather than returning raw metrics under that name.
+An optional source profile on a raw plan is a stale-dependency commitment only:
+a changed adapter cannot inherit it. The dedicated source operation returns
+`scorer_output_kind: deployed_v8`, creates no edit, performs no refit, and keeps
+`production_eligible: false`. The 31 candidate images and 33-controller economic
+menu remain frozen. Research scalar or probability-transport calibrators fitted
+to other rows belong to separate studies and are not source v3 replacements.
 
 ## Direct edit and its gradient comparison
 
@@ -291,6 +331,27 @@ cases and unchanged complete source hashes; its temporary server closed.
 `examples/wsp18/evidence/mcp_protocol.json` binds the tested binary and receipt;
 `examples/wsp18/evidence/mcp_plan_binding.json` independently matches the published
 manifest, lock and route bytes. The default real response measured 108,246 bytes.
+
+The later source-v3 revision passed 11 actual JSON-RPC cases on both a public
+synthetic bundle and the private original checkpoint. These cover bound source
+forecast execution, refusal of a deployed-output request on raw planning,
+changed-adapter profile inheritance, a changed training cutoff and an invalid
+33-row profile, alongside the earlier source/clock/ABI/late-failure cases.
+Source files remain unchanged and the temporary servers close. Both feature
+configurations pass all-target check and Clippy, nine core release tests pass,
+and the actual runtime route's targeted nextest passes. These local results
+are in `source_forecast_gates.json`; the new revision's whole-suite CI result
+must be read at its exact commit.
+
+The preceding frozen native revision `6172ae83979017cc1513d21006acb738bdfd9f52`
+has a completed independent CI run: 2,760 all-feature tests and 2,715
+no-default-feature tests pass, with the pre-existing 46 and 34 skips. That run
+also passes formatting, both all-target checks and Clippy, the actual synthetic
+MCP entry, core tests and byte-exact reconstruction of all three HIA objects.
+The global fixture at `4a34a00fd9e16e8b2c43f40b2124c79d714075bc` separately
+passes its complete continuous-domain and machine replay CI. These successes
+supersede the earlier local temporary-filesystem quota and path-length failures;
+those attempts remain recorded in `validation.json` rather than being erased.
 
 Adding the path dependency changes the root Cargo manifest, which participates
 in existing weight-guard journal identity. This research change does not migrate

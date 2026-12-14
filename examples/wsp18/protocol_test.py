@@ -19,6 +19,11 @@ for source,name in [(Path(cfg['base']),'base.safetensors'),(Path(cfg['adapter'])
  if not dest.exists():shutil.copyfile(source,dest)
  assert digest(source)==digest(dest)
 sources={name:digest(work/name)for name in ['base.safetensors','adapter.safetensors','panel.bin']}
+forecast=None
+if 'profile'in cfg and 'metadata'in cfg:
+ for key,name in [('profile','source-profile.json'),('metadata','source-metadata.json')]:
+  shutil.copyfile(cfg[key],work/name);sources[name]=digest(work/name)
+ forecast={key:dict(kind='path',path=str(work/name),expected_sha256=sources[name])for key,name in [('profile','source-profile.json'),('metadata','source-metadata.json')]}
 packet=(work/'panel.bin').read_bytes();n=struct.unpack('<Q',packet[8:16])[0];meta=json.loads(packet[16:16+n]);payload=packet[16+n:]
 def emit(name,meta,x):
  meta=copy.deepcopy(meta);meta['x_sha256']=sha(x);header=json.dumps(meta,separators=(',',':')).encode()
@@ -49,7 +54,7 @@ def request(i,method,args):
   value=json.loads(line)
   if value.get('id')==i:return value
  raise TimeoutError(method)
-def call(i,p):return request(i,'tools/call',dict(name='weight_neuron_plan',arguments=p))
+def call(i,p,name='weight_neuron_plan'):return request(i,'tools/call',dict(name=name,arguments=p))
 def text(r):return '\n'.join(x.get('text','')for x in r.get('result',{}).get('content',[]))
 def failed(r):return 'error'in r or r.get('result',{}).get('isError',False)
 receipts=[]
@@ -59,6 +64,8 @@ try:
  listing=request(2,'tools/list',{});assert any(t['name']=='weight_neuron_plan'for t in listing['result']['tools'])
  start=time.perf_counter();ok=call(3,params);assert not failed(ok),text(ok)
  result=json.loads(text(ok));assert result['source_modified']is False and result['production_eligible']is False
+ assert result['scorer_output_kind']=='raw'and result['result']['scorer_output_kind']=='raw'
+ assert result['result']['selection']['promotable']is False and result['proposal']['deployment_profile_inherited']is False
  (root/'mcp-success.json').write_text(json.dumps(result,separators=(',',':')))
  receipts.append(dict(case='frozen-bundle',accepted=True,seconds=time.perf_counter()-start,receipt=result['result']['receipt_sha256'],source_modified=False))
  cases=[]
@@ -66,9 +73,37 @@ try:
  wrong=copy.deepcopy(params);wrong['panel']=future_source;cases.append(('future-clock',wrong,'quote'))
  wrong=copy.deepcopy(params);wrong['adapter']=dict(kind='path',path=str(work/'bad-abi.safetensors'),expected_sha256=sha(bad));cases.append(('adapter-abi',wrong,'adapter'))
  wrong=copy.deepcopy(params);wrong['panel']=late_error;cases.append(('failure-after-candidate-previews',wrong,'available B origin'))
+ wrong=copy.deepcopy(params);wrong['scorer_output_kind']='deployed_v8';cases.append(('deployed-request-cannot-use-raw-plan',wrong,'raw scorer research only'))
  for i,(name,p,needle)in enumerate(cases,4):
   start=time.perf_counter();r=call(i,p);assert failed(r),(name,r);msg=text(r)or json.dumps(r.get('error'));assert needle.lower()in msg.lower(),(name,msg)
   receipts.append(dict(case=name,rejected=True,message=msg,seconds=time.perf_counter()-start))
+ if forecast is not None:
+  assert any(t['name']=='weight_neuron_source_forecast'for t in listing['result']['tools'])
+  bound=dict(params,source_forecast=forecast);bound_result=call(10,bound);assert not failed(bound_result),text(bound_result)
+  bv=json.loads(text(bound_result));assert bv['forecast_dependency']['source_receipt_identity_verified']is True
+  assert bv['proposal']['deployment_profile_inherited']is False
+  receipts.append(dict(case='raw-plan-binds-source-forecast-dependency',accepted=True,plan_receipt=bv['plan_receipt_sha256']))
+  fp=dict(base=base,adapter=adapter,panel=panel,source_forecast=forecast)
+  start=time.perf_counter();fr=call(11,fp,'weight_neuron_source_forecast');assert not failed(fr),text(fr)
+  fv=json.loads(text(fr));assert fv['scorer_output_kind']=='deployed_v8'and fv['profile_refitted']is False and fv['production_eligible']is False
+  assert fv['binding']['source_forecast_dependency']['source_receipt_identity_verified']is True
+  (root/'mcp-forecast-success.json').write_text(json.dumps(fv,separators=(',',':')))
+  receipts.append(dict(case='bound-original-source-forecast',accepted=True,receipt=fv['receipt_sha256'],seconds=time.perf_counter()-start))
+  stale=bytearray((work/'adapter.safetensors').read_bytes());old=struct.unpack('<f',stale[6912:6916])[0]
+  stale[6912:6916]=struct.pack('<f',0. if old==1. else 1.);(work/'stale-adapter.safetensors').write_bytes(stale)
+  wrong=copy.deepcopy(fp);wrong['adapter']=dict(kind='path',path=str(work/'stale-adapter.safetensors'),expected_sha256=sha(stale))
+  rejected=call(12,wrong,'weight_neuron_source_forecast');assert failed(rejected)and 'source adapter binding'in text(rejected)
+  receipts.append(dict(case='edited-adapter-refuses-old-source-profile',rejected=True,message=text(rejected)))
+  changed=json.loads((work/'source-metadata.json').read_bytes());changed['trained_until_ms']+=1
+  raw=json.dumps(changed,separators=(',',':')).encode();(work/'changed-metadata.json').write_bytes(raw)
+  wrong=copy.deepcopy(fp);wrong['source_forecast']['metadata']=dict(kind='path',path=str(work/'changed-metadata.json'),expected_sha256=sha(raw))
+  rejected=call(13,wrong,'weight_neuron_source_forecast');assert failed(rejected)and 'cutoff binding'in text(rejected)
+  receipts.append(dict(case='source-training-cutoff-binding',rejected=True,message=text(rejected)))
+  changed=json.loads((work/'source-profile.json').read_bytes());changed['training_rows']=33
+  raw=json.dumps(changed,separators=(',',':')).encode();(work/'oversized-population.json').write_bytes(raw)
+  wrong=copy.deepcopy(fp);wrong['source_forecast']['profile']=dict(kind='path',path=str(work/'oversized-population.json'),expected_sha256=sha(raw))
+  rejected=call(14,wrong,'weight_neuron_source_forecast');assert failed(rejected)and '16..32'in text(rejected)
+  receipts.append(dict(case='original-production-population-not-widened',rejected=True,message=text(rejected)))
  assert all(digest(work/name)==value for name,value in sources.items())
  evidence=dict(schema='hepta.wsp.mcp.protocol-check.v1',transport='stdio JSON-RPC',binary_sha256=digest(binary),sources=sources,source_identity_after=sources,server_terminated=True,production_service_changed=False,cases=receipts)
 
