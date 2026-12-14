@@ -1,0 +1,964 @@
+{
+  "schema": "hepta.audit.request-id-domain-source-review.v1",
+  "status": "SOURCE_SEMANTICS_RESOLVED_NO_EQUALITY_REQUIREMENT",
+  "scope": {
+    "source_review_only": true,
+    "source_or_ref_changes": false,
+    "host_processes_started": 0,
+    "worker_calls": 0,
+    "tests_executed": 0,
+    "permission_experiments": 0,
+    "active_four_mode_candidate_unchanged": "0a18ffd0b057c145601a8f5b039cf58c6c723a5d",
+    "original_failed_owners_and_leases_unchanged": true,
+    "historical_owner_actual_worker_upgrade_qualified": false,
+    "whole_worker_or_absolute_safety_claimed": false
+  },
+  "conclusion": [
+    "response.request_id is a service correlation identifier. report.request_sha256 is the outer admitted Worker-request digest. Their production inputs and prefixes are different; no source contract requires equality.",
+    "The reviewed Rust provider and native c703 terminal-admission path bind the original request, code/profile identities, exact native job and tool-specific result separately. Neither makes response.request_id the owner lookup or execution authority.",
+    "No actual identity confusion was established by this review. Adding request_id == request_sha256, or requiring completed request_id to equal the runtime pending hia_<digest>, would reject legitimate source-defined responses.",
+    "This resolves the proposed cross-layer equality question only. It is not a runtime replay, broad security proof, or qualification of historical-owner observation against an actual upgraded Worker."
+  ],
+  "identifiers": [
+    {
+      "name": "JSON-RPC id",
+      "producer": "Caller transport counter or supplied JSON-RPC string/integer",
+      "consumer": "MCPStdio.rpc matches the response id with exact JSON type and value; native MCP reply serializes the original descriptor id separately from payload.",
+      "authority": "Transport correlation for one RPC, not durable mutation ownership.",
+      "sources": [
+        {
+          "repository": "TrillionniumFoundation/Hepta",
+          "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+          "path": "tools/hia_agent_native_transport.py",
+          "lines": [
+            162,
+            192
+          ],
+          "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/hia_agent_native_transport.py"
+        },
+        {
+          "repository": "TrillionniumFoundation/Hepta",
+          "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+          "path": "tools/generate_hia_mcp_service_dispatch.py",
+          "lines": [
+            124,
+            139
+          ],
+          "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/generate_hia_mcp_service_dispatch.py"
+        },
+        {
+          "repository": "TrillionniumFoundation/Hepta",
+          "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+          "path": "tools/generate_hia_mcp_service_reply.py",
+          "lines": [
+            30,
+            79
+          ],
+          "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/generate_hia_mcp_service_reply.py"
+        }
+      ]
+    },
+    {
+      "name": "Runtime mutation owner key",
+      "formula": "\"hia-agent-\" + SHA256(canonical_json({tool,key}))",
+      "readonly_formula": "\"hia-agent-\" + SHA256(canonical_json({tool,readonly_request_sha256:R}))",
+      "authority": "Durable original owner lookup. Payload/profile deliberately do not change a mutation key, so changed-body retries collide and are refused.",
+      "sources": [
+        {
+          "repository": "TrillionniumFoundation/hepta-runtime",
+          "commit": "0a18ffd0b057c145601a8f5b039cf58c6c723a5d",
+          "path": "src/mcp/hia_provider.rs",
+          "lines": [
+            835,
+            842
+          ],
+          "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/0a18ffd0b057c145601a8f5b039cf58c6c723a5d/src/mcp/hia_provider.rs"
+        }
+      ]
+    },
+    {
+      "name": "Worker outer request digest R",
+      "formula": "SHA256(canonical_json({schema:\"hia-agent-worker-request-v1\",tool,arguments,profile_sha256,catalog_sha256}))",
+      "arguments_note": "The admitted Worker arguments may contain normalized artifact capture paths; original transport arguments have their own retained digest.",
+      "authority": "Outer request/report identity; independent native JobRecord digest additionally binds process parameters.",
+      "sources": [
+        {
+          "repository": "TrillionniumFoundation/hepta-runtime",
+          "commit": "0a18ffd0b057c145601a8f5b039cf58c6c723a5d",
+          "path": "src/mcp/hia_provider.rs",
+          "lines": [
+            804,
+            842
+          ],
+          "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/0a18ffd0b057c145601a8f5b039cf58c6c723a5d/src/mcp/hia_provider.rs"
+        },
+        {
+          "repository": "TrillionniumFoundation/hepta-runtime",
+          "commit": "0a18ffd0b057c145601a8f5b039cf58c6c723a5d",
+          "path": "src/mcp/hia_provider.rs",
+          "lines": [
+            1537,
+            1576
+          ],
+          "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/0a18ffd0b057c145601a8f5b039cf58c6c723a5d/src/mcp/hia_provider.rs"
+        }
+      ]
+    },
+    {
+      "name": "Service request digest S and response.request_id",
+      "c703_formula": "S = SHA256(canonical_json({tool,arguments})); request_id = \"r-\" + S",
+      "seven_profile_note": "7e adds the explicitly selected hosted_scalar_backend or selfhost_execution_backend to its journal request binding. This does not make the binding equal to the outer Worker envelope.",
+      "authority": "Service journal/cost correlation. The journal separately binds its {tool,key} row to complete S and caches the exact response.",
+      "sources": [
+        {
+          "repository": "TrillionniumFoundation/Hepta",
+          "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+          "path": "hepta/hia_agent_service.py",
+          "lines": [
+            774,
+            850
+          ],
+          "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/hepta/hia_agent_service.py"
+        },
+        {
+          "repository": "TrillionniumFoundation/Hepta",
+          "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+          "path": "hepta/hia_agent_journal_native.py",
+          "lines": [
+            762,
+            787
+          ],
+          "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/hepta/hia_agent_journal_native.py"
+        },
+        {
+          "repository": "TrillionniumFoundation/Hepta",
+          "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+          "path": "tools/generate_hia_agent_journal.py",
+          "lines": [
+            456,
+            474
+          ],
+          "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/generate_hia_agent_journal.py"
+        },
+        {
+          "repository": "TrillionniumFoundation/Hepta",
+          "commit": "7e9761f656f1ebb271f60927faa6514afbc70fcd",
+          "path": "hepta/hia_agent_service.py",
+          "lines": [
+            172,
+            184
+          ],
+          "url": "https://github.com/TrillionniumFoundation/Hepta/blob/7e9761f656f1ebb271f60927faa6514afbc70fcd/hepta/hia_agent_service.py"
+        }
+      ]
+    },
+    {
+      "name": "Runtime pending/unknown response.request_id",
+      "formula": "\"hia_\" + R",
+      "authority": "Original operation observation handle; accepted/unknown to completed may legitimately change request_id to the service r- identifier.",
+      "sources": [
+        {
+          "repository": "TrillionniumFoundation/hepta-runtime",
+          "commit": "0a18ffd0b057c145601a8f5b039cf58c6c723a5d",
+          "path": "src/mcp/hia_provider.rs",
+          "lines": [
+            1606,
+            1621
+          ],
+          "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/0a18ffd0b057c145601a8f5b039cf58c6c723a5d/src/mcp/hia_provider.rs"
+        },
+        {
+          "repository": "TrillionniumFoundation/hepta-runtime",
+          "commit": "0a18ffd0b057c145601a8f5b039cf58c6c723a5d",
+          "path": "src/mcp/hia_provider.rs",
+          "lines": [
+            1708,
+            1745
+          ],
+          "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/0a18ffd0b057c145601a8f5b039cf58c6c723a5d/src/mcp/hia_provider.rs"
+        }
+      ]
+    },
+    {
+      "name": "Pre-admission/rejected correlation ids",
+      "forms": [
+        "Runtime/native facade admission rejection: hia_<SHA of tool and original arguments>",
+        "Service pre-admission rejection: unadmitted-<UUID hex>",
+        "Correlatable Worker wrapper rejection: worker-<UUID hex>"
+      ],
+      "authority": "Error correlation only; malformed uncorrelatable Worker input has no fabricated outer bound report.",
+      "sources": [
+        {
+          "repository": "TrillionniumFoundation/hepta-runtime",
+          "commit": "0a18ffd0b057c145601a8f5b039cf58c6c723a5d",
+          "path": "src/mcp/hia_provider.rs",
+          "lines": [
+            1660,
+            1679
+          ],
+          "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/0a18ffd0b057c145601a8f5b039cf58c6c723a5d/src/mcp/hia_provider.rs"
+        },
+        {
+          "repository": "TrillionniumFoundation/Hepta",
+          "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+          "path": "hepta/hia_agent_service.py",
+          "lines": [
+            774,
+            782
+          ],
+          "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/hepta/hia_agent_service.py"
+        },
+        {
+          "repository": "TrillionniumFoundation/Hepta",
+          "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+          "path": "hepta/hia_agent_worker.py",
+          "lines": [
+            227,
+            282
+          ],
+          "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/hepta/hia_agent_worker.py"
+        },
+        {
+          "repository": "TrillionniumFoundation/Hepta",
+          "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+          "path": "tools/generate_hia_mcp_service_response.py",
+          "lines": [
+            52,
+            119
+          ],
+          "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/generate_hia_mcp_service_response.py"
+        }
+      ]
+    },
+    {
+      "name": "Private terminal proof request_sha256",
+      "formula": "SHA256(exact original native-job request.json bytes), not response.request_id and not the name of a global shared hash domain",
+      "authority": "Independent binding of original job files, FrozenOwner, subject/lease and kernel cgroup evidence.",
+      "sources": [
+        {
+          "repository": "TrillionniumFoundation/hepta-runtime",
+          "commit": "0a18ffd0b057c145601a8f5b039cf58c6c723a5d",
+          "path": "src/mcp/runtime/hia_release_terminal.py",
+          "lines": [
+            150,
+            167
+          ],
+          "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/0a18ffd0b057c145601a8f5b039cf58c6c723a5d/src/mcp/runtime/hia_release_terminal.py"
+        },
+        {
+          "repository": "TrillionniumFoundation/hepta-runtime",
+          "commit": "0a18ffd0b057c145601a8f5b039cf58c6c723a5d",
+          "path": "src/mcp/runtime/hia_release_terminal.rs",
+          "lines": [
+            36,
+            57
+          ],
+          "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/0a18ffd0b057c145601a8f5b039cf58c6c723a5d/src/mcp/runtime/hia_release_terminal.rs"
+        },
+        {
+          "repository": "TrillionniumFoundation/hepta-runtime",
+          "commit": "0a18ffd0b057c145601a8f5b039cf58c6c723a5d",
+          "path": "src/mcp/runtime/hia_release_terminal.rs",
+          "lines": [
+            159,
+            172
+          ],
+          "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/0a18ffd0b057c145601a8f5b039cf58c6c723a5d/src/mcp/runtime/hia_release_terminal.rs"
+        }
+      ]
+    }
+  ],
+  "all_tool_scope": {
+    "tool_count": 11,
+    "request_key_required": [
+      "hia_artifact",
+      "hia_context",
+      "hia_candidate",
+      "hia_verify",
+      "hia_emit",
+      "hia_evaluate",
+      "hia_adopt",
+      "hia_rollback"
+    ],
+    "no_request_key": [
+      "hia_describe",
+      "hia_read",
+      "hia_inspect"
+    ],
+    "production": "The same service wrapper/native journal constructs the envelope for all eleven tools. There is no separate per-tool response.request_id equality algorithm.",
+    "resource_alias": "hia_resource_read is admitted and receives S before conversion into hia_read arguments. The original resource-call identity is retained while the cost row names hia_read.",
+    "request_id_schema": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$"
+    },
+    "catalogues": {
+      "runtime_default": "ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29",
+      "retained_ef881": "ef8811bbcdc763c7cd8729a4429c624db92b1c04c045281fbd7955e35f76c55c",
+      "c703": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68"
+    },
+    "sources": [
+      {
+        "repository": "TrillionniumFoundation/Hepta",
+        "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+        "path": "hepta/hia_agent_journal_native.py",
+        "lines": [
+          762,
+          776
+        ],
+        "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/hepta/hia_agent_journal_native.py"
+      },
+      {
+        "repository": "TrillionniumFoundation/Hepta",
+        "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+        "path": "tests/test_hia_agent_journal_native.py",
+        "lines": [
+          165,
+          189
+        ],
+        "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tests/test_hia_agent_journal_native.py"
+      },
+      {
+        "repository": "TrillionniumFoundation/Hepta",
+        "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+        "path": "tests/test_hia_agent_journal_native.py",
+        "lines": [
+          306,
+          322
+        ],
+        "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tests/test_hia_agent_journal_native.py"
+      }
+    ]
+  },
+  "native_c703_chain": [
+    {
+      "step": "Native journal admission",
+      "fact": "HIA prepares S from the two-field canonical service request and writes ASCII r- followed by its 64 hex digest bytes. The admitted response renderer copies its original 66-byte state; a later adapter cannot replace that admitted id.",
+      "sources": [
+        {
+          "repository": "TrillionniumFoundation/Hepta",
+          "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+          "path": "tools/generate_hia_agent_journal.py",
+          "lines": [
+            112,
+            164
+          ],
+          "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/generate_hia_agent_journal.py"
+        },
+        {
+          "repository": "TrillionniumFoundation/Hepta",
+          "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+          "path": "tools/generate_hia_agent_journal.py",
+          "lines": [
+            456,
+            474
+          ],
+          "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/generate_hia_agent_journal.py"
+        },
+        {
+          "repository": "TrillionniumFoundation/Hepta",
+          "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+          "path": "examples/hia_bootstrap/agent_journal.hepta",
+          "lines": [
+            521,
+            548
+          ],
+          "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/examples/hia_bootstrap/agent_journal.hepta"
+        },
+        {
+          "repository": "TrillionniumFoundation/Hepta",
+          "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+          "path": "examples/hia_bootstrap/agent_journal.hepta",
+          "lines": [
+            1677,
+            1763
+          ],
+          "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/examples/hia_bootstrap/agent_journal.hepta"
+        }
+      ]
+    },
+    {
+      "step": "Native Worker terminal envelope",
+      "fact": "The one-use retained request arena supplies outer tool/R/profile/catalog; the serialized inner service response is copied unchanged. The ordinary report producer has the same separation.",
+      "sources": [
+        {
+          "repository": "TrillionniumFoundation/Hepta",
+          "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+          "path": "tools/generate_hia_worker_request.py",
+          "lines": [
+            228,
+            275
+          ],
+          "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/generate_hia_worker_request.py"
+        },
+        {
+          "repository": "TrillionniumFoundation/Hepta",
+          "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+          "path": "hepta/hia_worker_request_native.py",
+          "lines": [
+            242,
+            252
+          ],
+          "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/hepta/hia_worker_request_native.py"
+        },
+        {
+          "repository": "TrillionniumFoundation/Hepta",
+          "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+          "path": "tools/generate_hia_worker_report.py",
+          "lines": [
+            415,
+            444
+          ],
+          "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/generate_hia_worker_report.py"
+        }
+      ]
+    },
+    {
+      "step": "Native controller admission",
+      "fact": "The bridge keeps separate transport/profile/outer-request/job digests. Terminal admission checks outer identities, exit code, schema, completion and tool-result bindings, then returns the response wire span. The bridge separately checks the selected response schema.",
+      "sources": [
+        {
+          "repository": "TrillionniumFoundation/Hepta",
+          "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+          "path": "tools/generate_hia_mcp_job_bridge_provider.py",
+          "lines": [
+            59,
+            85
+          ],
+          "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/generate_hia_mcp_job_bridge_provider.py"
+        },
+        {
+          "repository": "TrillionniumFoundation/Hepta",
+          "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+          "path": "tools/generate_hia_mcp_job_bridge_provider.py",
+          "lines": [
+            318,
+            350
+          ],
+          "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/generate_hia_mcp_job_bridge_provider.py"
+        },
+        {
+          "repository": "TrillionniumFoundation/Hepta",
+          "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+          "path": "tools/generate_hia_mcp_terminal.py",
+          "lines": [
+            18,
+            108
+          ],
+          "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/generate_hia_mcp_terminal.py"
+        },
+        {
+          "repository": "TrillionniumFoundation/Hepta",
+          "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+          "path": "tools/generate_hia_mcp_job_bridge_result.py",
+          "lines": [
+            93,
+            130
+          ],
+          "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/generate_hia_mcp_job_bridge_result.py"
+        },
+        {
+          "repository": "TrillionniumFoundation/Hepta",
+          "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+          "path": "tools/generate_hia_mcp_job_bridge_result.py",
+          "lines": [
+            326,
+            347
+          ],
+          "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/generate_hia_mcp_job_bridge_result.py"
+        }
+      ]
+    },
+    {
+      "step": "Native MCP reply",
+      "fact": "The original JSON-RPC descriptor id goes into the transport response. The domain payload is emitted as text/structuredContent; its request_id is not rewritten into the transport id.",
+      "sources": [
+        {
+          "repository": "TrillionniumFoundation/Hepta",
+          "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+          "path": "tools/generate_hia_mcp_service_dispatch.py",
+          "lines": [
+            124,
+            139
+          ],
+          "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/generate_hia_mcp_service_dispatch.py"
+        },
+        {
+          "repository": "TrillionniumFoundation/Hepta",
+          "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+          "path": "tools/generate_hia_mcp_service_response.py",
+          "lines": [
+            11,
+            30
+          ],
+          "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/generate_hia_mcp_service_response.py"
+        },
+        {
+          "repository": "TrillionniumFoundation/Hepta",
+          "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+          "path": "tools/generate_hia_mcp_service_reply.py",
+          "lines": [
+            102,
+            118
+          ],
+          "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/generate_hia_mcp_service_reply.py"
+        }
+      ]
+    }
+  ],
+  "runtime_and_client_consumers": [
+    {
+      "fact": "Current or explicitly retained ContractView validates the inner response schema. Outer report equality uses original Worker R/profile/catalog/code pins, not response.request_id.",
+      "sources": [
+        {
+          "repository": "TrillionniumFoundation/hepta-runtime",
+          "commit": "0a18ffd0b057c145601a8f5b039cf58c6c723a5d",
+          "path": "src/mcp/hia_provider.rs",
+          "lines": [
+            1537,
+            1576
+          ],
+          "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/0a18ffd0b057c145601a8f5b039cf58c6c723a5d/src/mcp/hia_provider.rs"
+        }
+      ]
+    },
+    {
+      "fact": "Observation first authenticates original native job and exact request; pending responses retain that operation. A different inner service id does not allocate a replacement job.",
+      "sources": [
+        {
+          "repository": "TrillionniumFoundation/hepta-runtime",
+          "commit": "0a18ffd0b057c145601a8f5b039cf58c6c723a5d",
+          "path": "src/mcp/hia_provider.rs",
+          "lines": [
+            1708,
+            1745
+          ],
+          "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/0a18ffd0b057c145601a8f5b039cf58c6c723a5d/src/mcp/hia_provider.rs"
+        },
+        {
+          "repository": "TrillionniumFoundation/hepta-runtime",
+          "commit": "0a18ffd0b057c145601a8f5b039cf58c6c723a5d",
+          "path": "src/mcp/hia_provider.rs",
+          "lines": [
+            1754,
+            1785
+          ],
+          "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/0a18ffd0b057c145601a8f5b039cf58c6c723a5d/src/mcp/hia_provider.rs"
+        }
+      ]
+    },
+    {
+      "fact": "Only current-contract completed observations may invoke the private terminal consumer; historical completions explicitly cannot. The consumer requires original FrozenOwner, original lock/native job and separate kernel proof. response.request_id is not a lease/release authority.",
+      "sources": [
+        {
+          "repository": "TrillionniumFoundation/hepta-runtime",
+          "commit": "0a18ffd0b057c145601a8f5b039cf58c6c723a5d",
+          "path": "src/mcp/hia_provider.rs",
+          "lines": [
+            1770,
+            1778
+          ],
+          "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/0a18ffd0b057c145601a8f5b039cf58c6c723a5d/src/mcp/hia_provider.rs"
+        },
+        {
+          "repository": "TrillionniumFoundation/hepta-runtime",
+          "commit": "0a18ffd0b057c145601a8f5b039cf58c6c723a5d",
+          "path": "src/mcp/runtime/jobs.rs",
+          "lines": [
+            4391,
+            4453
+          ],
+          "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/0a18ffd0b057c145601a8f5b039cf58c6c723a5d/src/mcp/runtime/jobs.rs"
+        },
+        {
+          "repository": "TrillionniumFoundation/hepta-runtime",
+          "commit": "0a18ffd0b057c145601a8f5b039cf58c6c723a5d",
+          "path": "src/mcp/runtime/hia_release_terminal.rs",
+          "lines": [
+            176,
+            217
+          ],
+          "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/0a18ffd0b057c145601a8f5b039cf58c6c723a5d/src/mcp/runtime/hia_release_terminal.rs"
+        }
+      ]
+    },
+    {
+      "fact": "The pinned c703 thin client passes the typed response through. Its transcript request_sha256 hashes its own {method,params} record. MCPStdio correlates JSON-RPC id and polls accepted requests with unchanged tool/arguments; these are separate fields.",
+      "sources": [
+        {
+          "repository": "TrillionniumFoundation/Hepta",
+          "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+          "path": "tools/hia_agent_native_client.py",
+          "lines": [
+            83,
+            105
+          ],
+          "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/hia_agent_native_client.py"
+        },
+        {
+          "repository": "TrillionniumFoundation/Hepta",
+          "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+          "path": "tools/hia_agent_native_transport.py",
+          "lines": [
+            162,
+            230
+          ],
+          "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/hia_agent_native_transport.py"
+        }
+      ]
+    }
+  ],
+  "existing_test_source_observations": [
+    {
+      "fact": "The native journal source test independently computes S for all TOOLS plus malformed/unknown cases and asserts r-S; also checks its distinct {tool,key} digest. This review did not rerun it.",
+      "source": {
+        "repository": "TrillionniumFoundation/Hepta",
+        "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+        "path": "tests/test_hia_agent_journal_native.py",
+        "lines": [
+          165,
+          189
+        ],
+        "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tests/test_hia_agent_journal_native.py"
+      }
+    },
+    {
+      "fact": "The native Worker report test preserves a schema-valid r-terminal fixture while checking sealed outer report behavior. It is not evidence that the real journal normally produces r-terminal.",
+      "source": {
+        "repository": "TrillionniumFoundation/Hepta",
+        "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+        "path": "tests/test_hia_worker_report_native.py",
+        "lines": [
+          441,
+          466
+        ],
+        "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tests/test_hia_worker_report_native.py"
+      }
+    },
+    {
+      "fact": "Runtime fixtures use varied schema-valid correlation strings. A synthetic retained-owner response using hia_R does not establish a production equality rule. No active fixture was changed in this review.",
+      "source": {
+        "repository": "TrillionniumFoundation/hepta-runtime",
+        "commit": "0a18ffd0b057c145601a8f5b039cf58c6c723a5d",
+        "path": "src/mcp/hia_provider.rs",
+        "lines": [
+          1537,
+          1576
+        ],
+        "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/0a18ffd0b057c145601a8f5b039cf58c6c723a5d/src/mcp/hia_provider.rs"
+      }
+    }
+  ],
+  "minimal_maintenance_recommendations_not_executed": [
+    "Document request_id as an opaque domain correlation identifier at the client boundary, and separately name operation.request_sha256 / outer report.request_sha256 as the Worker request digest.",
+    "A future narrow source-unit control can use the real r-S formula with S != R, admit the correctly bound outer report, and still reject a changed outer R/profile/catalog/job. It should not require request_id equality.",
+    "Keep an explicit accepted(hia_R) to completed(r-S) client case proving that observation preserves the same original tool/body/key/operation. Retain legitimate unadmitted/worker error prefixes and all original ownership checks.",
+    "Do not derive new-owner, retry or lease-release authority from inner request_id. Existing inspected consumers use the appropriate original owner and outer identities."
+  ],
+  "remaining_scope": [
+    "No new runtime execution or safety qualification follows from this semantic review.",
+    "Old-owner observation across an actual Worker/catalogue upgrade remains unqualified.",
+    "Separate user-controller namespaces and historical lease retirement remain outside this equality question."
+  ],
+  "sources": [
+    {
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "commit": "0a18ffd0b057c145601a8f5b039cf58c6c723a5d",
+      "path": "src/mcp/hia_provider.rs",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/0a18ffd0b057c145601a8f5b039cf58c6c723a5d/src/mcp/hia_provider.rs",
+      "bytes": 69941,
+      "git_blob": "2a91e38a04b9332811883c7e4413f409e31a71e6",
+      "sha256": "c3ea0ceb05b45b5ac5173e12dd4a49cf139cc21764906f1510a3734ff2b3235c"
+    },
+    {
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "commit": "0a18ffd0b057c145601a8f5b039cf58c6c723a5d",
+      "path": "src/mcp/hia_contract.rs",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/0a18ffd0b057c145601a8f5b039cf58c6c723a5d/src/mcp/hia_contract.rs",
+      "bytes": 15519,
+      "git_blob": "cfc75e70b0c6b0a3de8d278666e828b7037714e0",
+      "sha256": "fd870f38148ec2ad7ef8ccc48b167cc59b9f3cf0fba332baba674d6e9306119b"
+    },
+    {
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "commit": "0a18ffd0b057c145601a8f5b039cf58c6c723a5d",
+      "path": "src/mcp/hia_tool_catalog.json",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/0a18ffd0b057c145601a8f5b039cf58c6c723a5d/src/mcp/hia_tool_catalog.json",
+      "bytes": 330970,
+      "git_blob": "3a3d4f3100a3a4d1091f7af806da1049e5ccb18a",
+      "sha256": "ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29"
+    },
+    {
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "commit": "0a18ffd0b057c145601a8f5b039cf58c6c723a5d",
+      "path": "src/mcp/runtime/jobs.rs",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/0a18ffd0b057c145601a8f5b039cf58c6c723a5d/src/mcp/runtime/jobs.rs",
+      "bytes": 193120,
+      "git_blob": "2ddd8d3c4301d3968d4f862a1ce91b201a93d5de",
+      "sha256": "c07118a266ed42341d7186d1d7b4d723e4f080a46763c470f468f31f6be97370"
+    },
+    {
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "commit": "0a18ffd0b057c145601a8f5b039cf58c6c723a5d",
+      "path": "src/mcp/runtime/hia_release_terminal.rs",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/0a18ffd0b057c145601a8f5b039cf58c6c723a5d/src/mcp/runtime/hia_release_terminal.rs",
+      "bytes": 10890,
+      "git_blob": "3f0ad59e7a042cddc7e84ad4771f02db762a2c31",
+      "sha256": "ec538b6ce9ae23ed2a81e0b5a0c2f2e12e9df81723f62febcdc7aa7104d0cb10"
+    },
+    {
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "commit": "0a18ffd0b057c145601a8f5b039cf58c6c723a5d",
+      "path": "src/mcp/runtime/hia_release_terminal.py",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/0a18ffd0b057c145601a8f5b039cf58c6c723a5d/src/mcp/runtime/hia_release_terminal.py",
+      "bytes": 21607,
+      "git_blob": "e987ab70a1b67566136b2158514fbf06e2ac1842",
+      "sha256": "8c4ac37d7b18b53d1b84fb5dc9ec9b444e2bb4919c3ef858267f269b144acd78"
+    },
+    {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+      "path": "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
+      "bytes": 237692,
+      "git_blob": "6ddb73e18b593ecdb6b09e6c72ed2c49488f24bc",
+      "sha256": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68"
+    },
+    {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+      "path": "hepta/hia_agent_service.py",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/hepta/hia_agent_service.py",
+      "bytes": 330016,
+      "git_blob": "2d7f99e45fc496d2025600979f3d2c2f2200fa6b",
+      "sha256": "393e287216a828a2fcc8bc823d93b7f80e6b0a71bda663d352b5e64036d9db91"
+    },
+    {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+      "path": "hepta/hia_agent_journal_native.py",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/hepta/hia_agent_journal_native.py",
+      "bytes": 42439,
+      "git_blob": "b44295b6e4555b4640f71a2f7e44ae2a0b787136",
+      "sha256": "46c01c0b6e858d3e38c352a2264ae54b8c59161ac6a1d59ca65a7cf6cd7e51de"
+    },
+    {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+      "path": "tools/generate_hia_agent_journal.py",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/generate_hia_agent_journal.py",
+      "bytes": 34986,
+      "git_blob": "c6313f06d0c82115137dd8123e90db434b7f37a6",
+      "sha256": "c4832107a33297efe5a2129c099929b1c5cc92d0b16124995ab1c89c82f9f775"
+    },
+    {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+      "path": "examples/hia_bootstrap/agent_journal.hepta",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/examples/hia_bootstrap/agent_journal.hepta",
+      "bytes": 420034,
+      "git_blob": "b40bf377f646ba1a71eed95fa0c8996f9465192d",
+      "sha256": "342214a47dbd6294795510ab7b2fe60797fd5753d10d2497f4acbc500ebef9b1"
+    },
+    {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+      "path": "hepta/hia_worker_request_native.py",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/hepta/hia_worker_request_native.py",
+      "bytes": 14279,
+      "git_blob": "6049a4adbb3a455ddb937663f6d26d9b6a4c129a",
+      "sha256": "7de47c1f241cd9004d47fd7f0408a0c167f346f2468d3b02e9344a50e9fa6a8a"
+    },
+    {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+      "path": "tools/generate_hia_worker_request.py",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/generate_hia_worker_request.py",
+      "bytes": 29894,
+      "git_blob": "1e6fd7b15272509c9788c22b94f4ce18dc0045a1",
+      "sha256": "24a709ce604248a1f67030a5c1a6533b32ccdbc185e1264699e265a2d115314d"
+    },
+    {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+      "path": "examples/hia_bootstrap/worker_request.hepta",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/examples/hia_bootstrap/worker_request.hepta",
+      "bytes": 396089,
+      "git_blob": "64a66b97a85f15736a13527c687ef3a8b636dfdb",
+      "sha256": "e418b275005ab2a48a582c1ef3d67d31cefad32d41317ba0e675923442482af4"
+    },
+    {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+      "path": "hepta/hia_worker_report_native.py",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/hepta/hia_worker_report_native.py",
+      "bytes": 25789,
+      "git_blob": "4dc3684738a860fc760eed9b689349c61a9dbd39",
+      "sha256": "c921713cf3850b9573cb5e814298e2d1f358422531dc38e184ffcdb7d8ed4186"
+    },
+    {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+      "path": "tools/generate_hia_worker_report.py",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/generate_hia_worker_report.py",
+      "bytes": 36956,
+      "git_blob": "d0fe9efa71ffc5ee703d3d33e2104e370ea0ccf0",
+      "sha256": "87ab295ff5e321e28c873c27db8641c05765dd8297396e94a1cb5c0d48aa2d9b"
+    },
+    {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+      "path": "examples/hia_bootstrap/worker_report.hepta",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/examples/hia_bootstrap/worker_report.hepta",
+      "bytes": 279206,
+      "git_blob": "b307625d1788813081433bcc38fe7f6d9038e067",
+      "sha256": "889813141b88e24362b53b91d9c5cfae3765332951b14b1ff1be2b26eddde1f9"
+    },
+    {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+      "path": "tools/generate_hia_mcp_job_bridge_provider.py",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/generate_hia_mcp_job_bridge_provider.py",
+      "bytes": 15659,
+      "git_blob": "400e71303f40c43ad41b666b480b7fedd98ccd4b",
+      "sha256": "59586236c19b8a7b567877fd7da8ab794811d6447463e638b8e858776b61d32d"
+    },
+    {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+      "path": "tools/generate_hia_mcp_job_bridge_result.py",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/generate_hia_mcp_job_bridge_result.py",
+      "bytes": 17080,
+      "git_blob": "e9b7ac9df4866770beb8398e6d0776fe9452a0b2",
+      "sha256": "f8d709cfb694f578bea593f735214e32f02c761fcd518dccc07d3cfba2aba70b"
+    },
+    {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+      "path": "tools/generate_hia_mcp_terminal.py",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/generate_hia_mcp_terminal.py",
+      "bytes": 17105,
+      "git_blob": "2c1710c5f1ebebbe3a8188c9d242c76e15d01316",
+      "sha256": "ef5efeb49d203683ab6819253eb48c9d7edcb5d28a2dda004b94c85303f5c89f"
+    },
+    {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+      "path": "tools/generate_hia_mcp_service_dispatch.py",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/generate_hia_mcp_service_dispatch.py",
+      "bytes": 17786,
+      "git_blob": "5c614ec207995fd5ee86a0df0350f968debf77d6",
+      "sha256": "6a7aacfa0c3cbe335cf1ccd6bc3afe2d30ba77d3867d368a51ead6a0f4d7f2e6"
+    },
+    {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+      "path": "tools/generate_hia_mcp_service_response.py",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/generate_hia_mcp_service_response.py",
+      "bytes": 5359,
+      "git_blob": "00cb0b41fecd01e330c520bd652b75d384484b1e",
+      "sha256": "360589930f66db300c75b93bf74ebb158fd449d10baeea6521418b1e9d173961"
+    },
+    {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+      "path": "tools/generate_hia_mcp_service_reply.py",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/generate_hia_mcp_service_reply.py",
+      "bytes": 9400,
+      "git_blob": "1bf553c72f1a3aaa10dd9bab5caf7e77dfb9a730",
+      "sha256": "bce06b8c2ba89fa24342baa0b3c98c7a85c16959f3517a36d81f39ec5e12f44b"
+    },
+    {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+      "path": "tools/hia_agent_native_client.py",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/hia_agent_native_client.py",
+      "bytes": 5353,
+      "git_blob": "de0eabc8bc23dd0983ad502e7c27d7fc1b5efe02",
+      "sha256": "c9a8f6be042056d7bd9a5b87c554fb019777813a5690f10521d714820bf0e158"
+    },
+    {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+      "path": "tools/hia_agent_native_transport.py",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tools/hia_agent_native_transport.py",
+      "bytes": 13345,
+      "git_blob": "c18b56155a7ab038c787929d7e4636285f8d82bf",
+      "sha256": "1642029bcc97696a0ecc68661ed2258df135cb8268c18a500692efdedf09ba1f"
+    },
+    {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+      "path": "tests/test_hia_agent_journal_native.py",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tests/test_hia_agent_journal_native.py",
+      "bytes": 50289,
+      "git_blob": "fd5428a65bfae1e1a86446ee6c8e34202caa3c62",
+      "sha256": "ef4530ceb0d52a392021de372f6fdea8ba7753d41c566335603dcdc13c9b5664"
+    },
+    {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+      "path": "tests/test_hia_worker_report_native.py",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/tests/test_hia_worker_report_native.py",
+      "bytes": 67441,
+      "git_blob": "542dce50b4b3bb20cfb75eb91e8617a55d85d868",
+      "sha256": "b5f6c70f53259c23ed8aa8edd57ceadf3b49554e2de1ce9bf558fcdb8007239e"
+    },
+    {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+      "path": "hepta/hia_agent_worker.py",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/Hepta/blob/c70309069c56a222cd08d1cea93c6a50d159deb7/hepta/hia_agent_worker.py",
+      "bytes": 16559,
+      "git_blob": "27a2b874db11f635dfd5ed74172f45246cd72363",
+      "sha256": "1c6e7522a2243c95cc0fc90798ff505917a921c42fa328d771cf970fd92c5c03"
+    },
+    {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "7e9761f656f1ebb271f60927faa6514afbc70fcd",
+      "path": "hepta/hia_agent_worker.py",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/Hepta/blob/7e9761f656f1ebb271f60927faa6514afbc70fcd/hepta/hia_agent_worker.py",
+      "bytes": 15133,
+      "git_blob": "e10bd720f92085dc6a1affb6877c752375f296e2",
+      "sha256": "f618c62dd1953e9b26187818b3840497271b887b76162231e1ae08f5458bd73a"
+    },
+    {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "7e9761f656f1ebb271f60927faa6514afbc70fcd",
+      "path": "hepta/hia_agent_service.py",
+      "lines": [],
+      "url": "https://github.com/TrillionniumFoundation/Hepta/blob/7e9761f656f1ebb271f60927faa6514afbc70fcd/hepta/hia_agent_service.py",
+      "bytes": 186283,
+      "git_blob": "c8130ad92c7e78fe66cf8c0eac51aa888b9b7f05",
+      "sha256": "972e762e5917fc99cfaab079be019bdfeca4f01adcdc6534219379289162fa92"
+    }
+  ]
+}
