@@ -131,7 +131,8 @@ def _hepta_main(payload):
             bootstrap = ("import resource,runpy,sys; "
                 f"resource.setrlimit(resource.RLIMIT_FSIZE, ({payload['max_artifact_bytes']}, "
                 f"{payload['max_artifact_bytes']})); "
-                "runpy.run_path(sys.argv[1], run_name='__main__')")
+                "sys.argv = sys.argv[1:]; "
+                "runpy.run_path(sys.argv[0], run_name='__main__')")
             proc = subprocess.Popen([sys.executable, "-u", "-c", bootstrap, str(script)],
                 cwd=work, stdout=stdout, stderr=stderr, start_new_session=True)
             initial.update(state="running", execution_started=True,
