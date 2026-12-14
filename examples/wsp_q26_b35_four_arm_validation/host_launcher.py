@@ -2,9 +2,9 @@
 from pathlib import Path
 import argparse,datetime,hashlib,json,os,re,signal,subprocess,sys,time,zipfile
 
-KEY="wsp-q26-b35-four-arm-archive-fix-20261214-5177-v1"
+KEY="wsp-q26-b35-four-arm-post-fence-20261214-5177-v1"
 PARENT=Path("/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery")
-ATTEMPT=PARENT/"q26_b35_four_arm_science_attempt_v2"
+ATTEMPT=PARENT/"q26_b35_four_arm_science_attempt_v3"
 ENV=Path("/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1")
 RESEARCH=ENV/"research"
 PATHS={

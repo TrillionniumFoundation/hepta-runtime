@@ -1,27 +1,30 @@
 {
-  "schema": "four-arm-unexecuted-request-v3",
   "executed": false,
-  "protocol_sha256": "3a73d25bcdbdeed40ff6ddfc8580817a6465292746b0eada48f5e0f0e4e697df",
-  "host_launcher_sha256": "382418020ddd84bcff7fece265785089d86d9119bf6b2204be1a0b5b780383ba",
-  "outer_sha256": "aa56c828b556c30299b8e3c318df028a01bfb8e2f138a1c9957ca9e14b70bffb",
-  "prior_v2_request_retained_terminal_failed": true,
+  "host_launcher_sha256": "522d01a7ec65456b32e805e20b8e7fcdce8d8e2596f4898930bb90e3e37f8e26",
   "new_attempt_requires_separate_root_GO": true,
+  "outer_sha256": "472ad3234b1f4ea317c9cb76dc116782e0b650457dba0c07cf93e27762727408",
+  "prior_v2_request_retained_terminal_failed": true,
+  "prior_v3_operator_history": "unknown",
+  "prior_v3_scientific_gate": "conditionally_fenced",
+  "protocol_sha256": "9860b06320f868b70e1aa42060e3b48c89c0a81b8de0bb682f1ff0e8d43cfa64",
   "request": {
-    "host": "rog",
-    "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
     "args": [
       "-I",
       "-S",
       "-B",
       "-c",
-      "from pathlib import Path\nimport hashlib,json,os,re,sys\ncommit=sys.argv[1]\nif not re.fullmatch(\"[0-9a-f]{40}\",commit):raise ValueError(\"root-verified publication commit required\")\nsource=Path(\"/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/four_arm_source_v3\")\npython=Path(\"/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12\")\nprotocol=source/\"PROTOCOL_FROZEN.json\"\ndef bound(path,expected):\n    if not path.is_absolute() or path.is_symlink() or not path.is_file():raise ValueError(\"absolute regular input\")\n    data=path.read_bytes()\n    if hashlib.sha256(data).hexdigest()!=expected:raise ValueError(\"sealed preflight identity\")\n    return data\np=json.loads(bound(protocol,\"3a73d25bcdbdeed40ff6ddfc8580817a6465292746b0eada48f5e0f0e4e697df\"))\nbound(python,\"869ff4b1d2d51e48d4b8cbba2decabccf5a4dc1c57c3890079dd486070eb6dff\")\nfor name,expected in p[\"source_sha256\"].items():bound(source/name,expected)\nbound(source/\"QUALIFICATION.json\",p[\"qualification_sha256\"])\nos.execv(str(python),[str(python),\"-I\",\"-S\",\"-B\",str(source/\"host_launcher.py\"),\n    \"--protocol\",str(protocol),\"--protocol-sha256\",\"3a73d25bcdbdeed40ff6ddfc8580817a6465292746b0eada48f5e0f0e4e697df\",\n    \"--attempt-key\",\"wsp-q26-b35-four-arm-archive-fix-20261214-5177-v1\",\"--publication-commit\",commit])\n",
+      "from pathlib import Path\nimport hashlib,json,os,re,stat,sys\ncommit=sys.argv[1]\nif not re.fullmatch(\"[0-9a-f]{40}\",commit):raise ValueError(\"root-verified publication commit required\")\nsource=Path(\"/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/four_arm_source_v4\")\npython=Path(\"/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12\")\nprotocol=source/\"PROTOCOL_FROZEN.json\"\ndef bound(path,expected):\n    if not path.is_absolute() or path.is_symlink() or not path.is_file():raise ValueError(\"absolute regular input\")\n    data=path.read_bytes()\n    if hashlib.sha256(data).hexdigest()!=expected:raise ValueError(\"sealed preflight identity\")\n    return data\np=json.loads(bound(protocol,\"9860b06320f868b70e1aa42060e3b48c89c0a81b8de0bb682f1ff0e8d43cfa64\"))\nbound(python,\"869ff4b1d2d51e48d4b8cbba2decabccf5a4dc1c57c3890079dd486070eb6dff\")\nfor name,expected in p[\"source_sha256\"].items():bound(source/name,expected)\nbound(source/\"QUALIFICATION.json\",p[\"qualification_sha256\"])\nt=p[\"transport_recovery\"]\nfraw=bound(Path(t[\"fence_receipt\"][\"path\"]),t[\"fence_receipt\"][\"sha256\"])\nrraw=bound(Path(t[\"fence_result\"][\"path\"]),t[\"fence_result\"][\"sha256\"])\nif len(fraw)!=t[\"fence_receipt\"][\"bytes\"] or len(rraw)!=t[\"fence_result\"][\"bytes\"]:raise ValueError(\"fence byte count\")\nfence,result=json.loads(fraw),json.loads(rraw)\ndirectory=Path(t[\"fenced_directory\"][\"path\"])\nobserved=directory.lstat()\nif not stat.S_ISDIR(observed.st_mode) or (observed.st_dev,observed.st_ino)!=(t[\"fenced_directory\"][\"device\"],t[\"fenced_directory\"][\"inode\"]):\n    raise ValueError(\"original fenced directory identity\")\nif (result[\"status\"]!=\"scientific_gate_fenced\" or result[\"exclusive_mkdir_succeeded\"] is not True\n        or result[\"failure\"] is not None or result[\"parent_identity_stable\"] is not True\n        or result[\"original_request_digest\"]!=t[\"original_request_digest\"]\n        or result[\"historical_operator_execution_outcome\"]!=\"unknown\"\n        or result[\"source_protocol_sha256\"]!=t[\"predecessor_protocol_sha256\"]\n        or result[\"target\"]!=str(directory)\n        or fence[\"original_request_digest\"]!=t[\"original_request_digest\"]\n        or fence[\"original_protocol_sha256\"]!=t[\"predecessor_protocol_sha256\"]\n        or fence[\"directory_created_exclusively_by_fence\"] is not True\n        or fence[\"original_launcher_must_fail_at_pre_scientific_mkdir\"] is not True\n        or (fence[\"target_metadata\"][\"device\"],fence[\"target_metadata\"][\"inode\"])!=(observed.st_dev,observed.st_ino)):\n    raise ValueError(\"successful predecessor scientific-gate fence required\")\nos.execv(str(python),[str(python),\"-I\",\"-S\",\"-B\",str(source/\"host_launcher.py\"),\n    \"--protocol\",str(protocol),\"--protocol-sha256\",\"9860b06320f868b70e1aa42060e3b48c89c0a81b8de0bb682f1ff0e8d43cfa64\",\n    \"--attempt-key\",\"wsp-q26-b35-four-arm-post-fence-20261214-5177-v1\",\"--publication-commit\",commit])\n",
       "ROOT_MUST_BIND_EXACT_NEW_PUBLISHED_40_HEX_COMMIT"
     ],
-    "cwd": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/four_arm_source_v3",
-    "idempotency_key": "wsp-q26-b35-four-arm-archive-fix-20261214-5177-v1",
     "cpu_quota_percent": 100,
+    "cwd": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/four_arm_source_v4",
+    "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "host": "rog",
+    "idempotency_key": "wsp-q26-b35-four-arm-post-fence-20261214-5177-v1",
     "memory_max_bytes": 1073741824,
     "nice": 10,
     "timeout_seconds": 240
-  }
+  },
+  "schema": "four-arm-unexecuted-request-v4",
+  "v3_fence_actual_publication_commit": "96aa83b3b0d0eb65018a38d716c7066163b507b2"
 }

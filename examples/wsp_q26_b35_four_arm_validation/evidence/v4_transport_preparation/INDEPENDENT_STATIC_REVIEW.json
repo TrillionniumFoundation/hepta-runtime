@@ -1,0 +1,63 @@
+{
+  "schema": "four-arm-v4-independent-transport-review-v1",
+  "kind": "static read and identity/diff checks only",
+  "predecessor_protocol_sha256": "3a73d25bcdbdeed40ff6ddfc8580817a6465292746b0eada48f5e0f0e4e697df",
+  "protocol_sha256": "9860b06320f868b70e1aa42060e3b48c89c0a81b8de0bb682f1ff0e8d43cfa64",
+  "status": "PASS_WITH_EXISTING_EXPLICIT_FENCE_INVARIANTS",
+  "checks": {
+    "launcher_only_new_key_and_new_attempt": true,
+    "nine_numerical_modules_byte_identical": true,
+    "five_input_artifacts_and_scientific_budget_unchanged": true,
+    "outer_matches_request_code": true,
+    "prior_fence_receipt_result_bytes_and_digest_and_directory_dev_inode_bound": true,
+    "original_operator_UNKNOWN_retained": true,
+    "conditional_fence_not_global_quiescence": true,
+    "request_still_unexecuted_template": true
+  },
+  "exact_launcher_comparison_source": "selected actual v3 host_launcher by full SHA382418020ddd84bcff7fece265785089d86d9119bf6b2204be1a0b5b780383ba; excluded history/v2 same basename",
+  "current_checked_sources": [
+    {
+      "path": "V4_TRANSPORT_DIFF.patch",
+      "bytes": 3939,
+      "sha256": "e2eb1548063f9575f035121a0f5093cf03689a5911058691ee8c027bd6461340"
+    },
+    {
+      "path": "PROTOCOL_V4_DELTA.json",
+      "bytes": 2342,
+      "sha256": "c9c4cb97648ead7ba166f2d350f32b6fb99aeedf20108e38f823ec9c535b864d"
+    },
+    {
+      "path": "POST_FENCE_TRANSPORT.md",
+      "bytes": 4350,
+      "sha256": "b9cf664593f06a5fc8ed159caaf6a6a54a6b706b9622b89a940f84f443d5ed2d"
+    },
+    {
+      "path": "OUTER_PREFLIGHT.py",
+      "bytes": 2902,
+      "sha256": "472ad3234b1f4ea317c9cb76dc116782e0b650457dba0c07cf93e27762727408"
+    },
+    {
+      "path": "host_launcher.py",
+      "bytes": 8901,
+      "sha256": "522d01a7ec65456b32e805e20b8e7fcdce8d8e2596f4898930bb90e3e37f8e26"
+    },
+    {
+      "path": "PROTOCOL_FROZEN.json",
+      "bytes": 25084,
+      "sha256": "9860b06320f868b70e1aa42060e3b48c89c0a81b8de0bb682f1ff0e8d43cfa64"
+    },
+    {
+      "path": "UNEXECUTED_REQUEST_TEMPLATE.json",
+      "bytes": 4267,
+      "sha256": "02625819595b09475430bf1d97b618b34da0aa1a6fd89b859b7b422a29fdab2d"
+    }
+  ],
+  "constraints": [
+    "new root publication/readback/GO before dispatch",
+    "old fenced directory must remain persistent; endpoint inode equality alone does not prove no ABA",
+    "no reinterpretation of measurement completion as quality/adoption",
+    "no previous 39 qualification rerun"
+  ],
+  "new_science_or_array_or_model_or_solver_or_native_calls": 0,
+  "new_fence_or_dispatch_actions": 0
+}

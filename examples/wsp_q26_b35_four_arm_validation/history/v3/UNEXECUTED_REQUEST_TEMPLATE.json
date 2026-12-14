@@ -1,0 +1,27 @@
+{
+  "schema": "four-arm-unexecuted-request-v3",
+  "executed": false,
+  "protocol_sha256": "3a73d25bcdbdeed40ff6ddfc8580817a6465292746b0eada48f5e0f0e4e697df",
+  "host_launcher_sha256": "382418020ddd84bcff7fece265785089d86d9119bf6b2204be1a0b5b780383ba",
+  "outer_sha256": "aa56c828b556c30299b8e3c318df028a01bfb8e2f138a1c9957ca9e14b70bffb",
+  "prior_v2_request_retained_terminal_failed": true,
+  "new_attempt_requires_separate_root_GO": true,
+  "request": {
+    "host": "rog",
+    "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "from pathlib import Path\nimport hashlib,json,os,re,sys\ncommit=sys.argv[1]\nif not re.fullmatch(\"[0-9a-f]{40}\",commit):raise ValueError(\"root-verified publication commit required\")\nsource=Path(\"/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/four_arm_source_v3\")\npython=Path(\"/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12\")\nprotocol=source/\"PROTOCOL_FROZEN.json\"\ndef bound(path,expected):\n    if not path.is_absolute() or path.is_symlink() or not path.is_file():raise ValueError(\"absolute regular input\")\n    data=path.read_bytes()\n    if hashlib.sha256(data).hexdigest()!=expected:raise ValueError(\"sealed preflight identity\")\n    return data\np=json.loads(bound(protocol,\"3a73d25bcdbdeed40ff6ddfc8580817a6465292746b0eada48f5e0f0e4e697df\"))\nbound(python,\"869ff4b1d2d51e48d4b8cbba2decabccf5a4dc1c57c3890079dd486070eb6dff\")\nfor name,expected in p[\"source_sha256\"].items():bound(source/name,expected)\nbound(source/\"QUALIFICATION.json\",p[\"qualification_sha256\"])\nos.execv(str(python),[str(python),\"-I\",\"-S\",\"-B\",str(source/\"host_launcher.py\"),\n    \"--protocol\",str(protocol),\"--protocol-sha256\",\"3a73d25bcdbdeed40ff6ddfc8580817a6465292746b0eada48f5e0f0e4e697df\",\n    \"--attempt-key\",\"wsp-q26-b35-four-arm-archive-fix-20261214-5177-v1\",\"--publication-commit\",commit])\n",
+      "ROOT_MUST_BIND_EXACT_NEW_PUBLISHED_40_HEX_COMMIT"
+    ],
+    "cwd": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/four_arm_source_v3",
+    "idempotency_key": "wsp-q26-b35-four-arm-archive-fix-20261214-5177-v1",
+    "cpu_quota_percent": 100,
+    "memory_max_bytes": 1073741824,
+    "nice": 10,
+    "timeout_seconds": 240
+  }
+}
