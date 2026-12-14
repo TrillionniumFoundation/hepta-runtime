@@ -1,0 +1,148 @@
+{
+  "schema": "wsp35-independent-static-review-v2",
+  "reviewer": "research_review",
+  "status": "STATIC_REVIEW_PASS_WITH_SCOPE_LIMITS",
+  "protocol_sha256": "b6bb07fa609e5317d9b03e98b0725b7182dd25a190fb99ca00f23b25998fd119",
+  "preparation_science_started": false,
+  "review_method": "Read all v1 source and v2 control changes; read complete v2 source/design bytes and compare hashes; review existing qualification receipts without executing them.",
+  "source": [
+    {
+      "name": "supervise_lp.py",
+      "bytes": 7695,
+      "sha256": "57006a4a4dc316b86c56baf8330dc2a8d6289f4c2283ef47a52d11ff1b48e562",
+      "matches_frozen_protocol": true
+    },
+    {
+      "name": "run_capacity.py",
+      "bytes": 8733,
+      "sha256": "3b29d85128141e7f41b8ee9d35bf2ab3047083bf5b9d8aed050537a30d30f4f5",
+      "matches_frozen_protocol": true
+    },
+    {
+      "name": "qualify.py",
+      "bytes": 6595,
+      "sha256": "991825ed973f40cfa1a801f1d032766e1a4d3477608fe780bf09f1608defb351",
+      "matches_frozen_protocol": true
+    },
+    {
+      "name": "PROTOCOL_DESIGN.json",
+      "bytes": 17291,
+      "sha256": "8f6308ecfd03f5eb4fca1a91370eb0a44fb81d0dc3b9782f591dc7764f97df9d",
+      "matches_frozen_protocol": true
+    },
+    {
+      "name": "certificate.py",
+      "bytes": 9445,
+      "sha256": "25b22f71a39c9da399bb564c665d0cc3f9fb9ee9cb6b7792148136b1a8fc1537",
+      "matches_frozen_protocol": true
+    },
+    {
+      "name": "common.py",
+      "bytes": 4664,
+      "sha256": "82c1638785f73a95b86488803eaf670dcc9db120caf449b95448b1e31357aa07",
+      "matches_frozen_protocol": true
+    },
+    {
+      "name": "diagnose.py",
+      "bytes": 7844,
+      "sha256": "7beab15bc47db3f3ab58c42d7898e8577ce96ec3f3bfedfb31cb39843e62b724",
+      "matches_frozen_protocol": true
+    },
+    {
+      "name": "freeze_protocol.py",
+      "bytes": 4703,
+      "sha256": "c8b04128d7f74d8725b9f0e1c1dfd0d66f71a42488db638ebaee6ba87cd960c9",
+      "matches_frozen_protocol": true
+    },
+    {
+      "name": "host_launcher.py",
+      "bytes": 6760,
+      "sha256": "504ffcb40dd166b4f5be61e0d168f0807f1739f3741b10deb4c44ed2df59b2a1",
+      "matches_frozen_protocol": true
+    },
+    {
+      "name": "load_snapshot.py",
+      "bytes": 8118,
+      "sha256": "c669319daf692ca9c5ab5f304c3731deb91d5387c1213eb2da3684bda0f518ff",
+      "matches_frozen_protocol": true
+    },
+    {
+      "name": "lp_worker.py",
+      "bytes": 3155,
+      "sha256": "510b74a13602f73b8cd56dfd3a5de0539fc468b85492b4aedf6807e00c89df4f",
+      "matches_frozen_protocol": true
+    },
+    {
+      "name": "postprocess.py",
+      "bytes": 5709,
+      "sha256": "365406c7bf42c76e8b09935c1e677c1dc1feaafa2d9fcff1a9887e76e4ca64c5",
+      "matches_frozen_protocol": true
+    },
+    {
+      "name": "semantics.py",
+      "bytes": 2259,
+      "sha256": "a8702188000905b7a1a178f05b1580c85e00807e26eb3ea7bd09f1e5f2b743b0",
+      "matches_frozen_protocol": true
+    },
+    {
+      "name": "snapshot_io.py",
+      "bytes": 11196,
+      "sha256": "b10cc983424d29d381d94b85500881e110085c0daaf58d702d60fe8e339d0045",
+      "matches_frozen_protocol": true
+    }
+  ],
+  "qualification": {
+    "v1_sha256": "30c3d45d30f1dcc9f19a3cbf93a0421546a025362b1ec6e3ee7ac05e508e1635",
+    "v1_checks": 15,
+    "v2_sha256": "ac99845536c91d567ca7677e5ce83108df9b74c987a911bf3e7c968a59360c45",
+    "v2_checks": 6,
+    "cumulative_checks": 21,
+    "reviewer_reran_qualification": false,
+    "v2_actual_worker_processes_spawned": 0
+  },
+  "v1_finding": {
+    "id": "GO_EXCEPTION_COST_UNDERCOUNT",
+    "severity": "evidence correctness",
+    "cause": "Non-timeout exception after GO could leave outer failure progress solver_call_upper_bound at zero, and numeric_workers_started was set before Popen.",
+    "resolution": "Shared progress increments launch attempt before Popen, confirms start after Popen, sets solver upper bound one before GO I/O. It does not depend on writing a supervisor receipt.",
+    "status": "closed_in_v2",
+    "v1_science_started": false
+  },
+  "checks": {
+    "frozen14_source_and_design_hashes": true,
+    "unchanged10_core_python_files": true,
+    "learned_original_B_only_zero_LP": true,
+    "independent_max_one_LP": true,
+    "joint_LP_zero": true,
+    "original_B_and_current_stored_H_bound": true,
+    "actual_fraction_positive_certificate": true,
+    "exact_nonnegative_normalized_stationary_negative_certificate": true,
+    "one_fixed_support_reconstruction_only": true,
+    "exact_postprocess_mechanically_derived_from_pinned_diagnose": true,
+    "ready_GO_monotonic_30_second_acceptance_window": true,
+    "result_and_exit_required_before_deadline": true,
+    "no_late_candidate_or_retry": true,
+    "initialization_separate_30_seconds": true,
+    "child_180_seconds_operator_240_seconds": true,
+    "conservative_shared_failure_solver_upper_bound": true,
+    "no_model_forward_hidden_recompute_native_prepare_parameter_install": true
+  },
+  "scope_limits": [
+    "Static review is not an executed scientific capacity result.",
+    "The learned arm only diagnoses the unchanged B direction; it does not test learned-law affine capacity.",
+    "Negative exact certificates only establish nonseparability of fixed stored features and fixed terminal labels by affine B; no whole-network or global NDU impossibility follows.",
+    "A positive exact affine sign certificate is not an end-to-end floating-point forward identity or installed edit.",
+    "The 30-second numerical acceptance window requires full RESULT and worker exit; kill/reap may overrun and is disclosed.",
+    "The separate 30-second RREF guard is soft at arithmetic-operation granularity, under the whole-child limit.",
+    "No joint-law optimization, new holdout, production adoption, or profit gain is established."
+  ],
+  "reviewer_execution": {
+    "source_metadata_reads": true,
+    "qualifications": 0,
+    "snapshot_arrays": 0,
+    "model_calls": 0,
+    "solver_calls": 0,
+    "native_calls": 0,
+    "parameter_writes": 0
+  }
+}

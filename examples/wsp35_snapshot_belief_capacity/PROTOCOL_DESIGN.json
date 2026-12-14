@@ -1,0 +1,361 @@
+{
+  "schema": "wsp35-snapshot-belief-capacity-protocol-design-v1",
+  "status": "source_preparation_not_execution_authorization",
+  "prepared_user_date": "2026-12-14 America/New_York",
+  "scientific_execution_started": false,
+  "question": "On the separately bound WSP30 current-platform hidden48+bias snapshot, does unchanged original B have the learned-law terminal direction at every strict state; can one shared affine B represent all independent-law terminal directions?",
+  "inputs": {
+    "snapshot": {
+      "archive_bytes": 440923,
+      "archive_is_private": true,
+      "archive_sha256": "3e1e137a721d33c6344adcfc4c0332413573eb8d8e7b7647983d771d399e193f",
+      "private_members": 6,
+      "protocol_sha256": "12aa39a621928438c40abeb2fc80698ce3d6dd5276572993baad063b5f22a231",
+      "public_members": 13
+    },
+    "baseline": {
+      "gzip_bytes": 162370,
+      "gzip_sha256": "f08c9cf21a819ab3b666447533caa3cfbc022a3da2da4ea11df07d8268513edd",
+      "canonical_sha256": "a8ee86a325ff01069177f33b3c7f617d5d2fa7135336779d99a261e43a1a3ea2",
+      "B_source": "network.w2[3][0:48] followed by network.b2[3]; parse original finite binary64 words, no NumpyPolicy construction"
+    },
+    "world_identity": [
+      {
+        "world_id": "fit53_prospective_law_audit_20261214_v1/iid/0",
+        "states": 459,
+        "snapshot_H_sha256": "600db1833111afe8b4fbc4bf0e4b69eed2f5c06acce7d453fde165c6c1543b2e",
+        "original_frozen_H_sha256_retained_as_historical_mismatch": "4d7336395b33556a96a24d6e981a2e0a4be49457fdfefe062c41601befbd1a74",
+        "known_graph_sha256": {
+          "independent": "3b6cff66a51ac9c079c50e5bec0ce202c88d17000cb9956e511234fe5d923875",
+          "learned": "13d018fc0477f3330b1217670def570520d6f4ee872342bf60b07517f3d624c4"
+        }
+      },
+      {
+        "world_id": "fit53_prospective_law_audit_20261214_v1/ood/0",
+        "states": 545,
+        "snapshot_H_sha256": "e79a9bd37b4a05283f83d0d696d593bbf1636f4c1dc2b0cb6e823ef5a4c83dbe",
+        "original_frozen_H_sha256_retained_as_historical_mismatch": "5047978ba7da169967bd3e216501dacc81f9b08e1777f14575e634f82abec9dc",
+        "known_graph_sha256": {
+          "independent": "ce1dc3425827429e6a6d247f2bb44868b9a53435dec612e42e6df0ded50de3d5",
+          "learned": "6a4ecd6d93da3ba1292bb190bf0af0c43befa0601167f5a54d3458c81a571d12"
+        }
+      }
+    ],
+    "world_order": [
+      "fit53_prospective_law_audit_20261214_v1/iid/0",
+      "fit53_prospective_law_audit_20261214_v1/ood/0"
+    ],
+    "total_states": 1004,
+    "width": 49,
+    "bias_coordinate": "exact binary64 +1",
+    "data_role": "already exposed development states from the completed WSP30 snapshot; zero new holdout",
+    "state_label_order_evidence": "Nine joint label count cells are integrity checks inherited from WSP33; no joint LP or newly selected conflict witness"
+  },
+  "provenance": {
+    "wsp29_protocol_sha256": "b962296a2cb3b0c337c99af122d5c314b5c86b77506194ded947bad69e21ea92",
+    "wsp29_existing_qualification_sha256": "faeaedfa331ea38b326b99b4a39b80819528e4a5329be7e498389614a05d8348",
+    "wsp32_protocol_sha256": "c543b3ae8c9662d909f975e430c00f3c4eb69f75fb6a85e67d3e8d7b167c9fe8",
+    "wsp32_source_publication_commit": "50faf73b7555130f05a858add8b44d013e693156",
+    "wsp32_actual_results_sha256": "9de19752fa685e672960ca24e6a9a81637059d03209b1b77760dad6d2f733386",
+    "wsp32_actual_review_sha256": "6301e70a47fff47d67c8c49b9679e9b30baf6c0807aafa3dd4db76b2dc2382ae",
+    "historical_wsp28_failure_preserved": true,
+    "old_wsp29_hidden_hashes_replaced": false,
+    "joint_law_proof": "WSP33 separately established same-state opposite-law alias impossibility; do not rerun a joint LP or relabel its conflict as NDU infeasibility",
+    "wsp32_results_publication_commit": "6490578d74392ec80276b3a54cc3cb0b3a405a48",
+    "wsp33_results_sha256": "94b25487e777a90d688731c629fba0adc48e7c2dc6553c2572e1d6fd40cc23f0",
+    "wsp33_by_world_counts_source_sha256": "94b25487e777a90d688731c629fba0adc48e7c2dc6553c2572e1d6fd40cc23f0"
+  },
+  "label_rule": {
+    "source": "WSP29 terminal_label, exact source fragment preserved",
+    "order": "world 0 then world 1, original state index; strict rows are a stable subsequence, never sorted by difficulty or margin",
+    "terminal_actions": [
+      0,
+      4,
+      5
+    ],
+    "submit_actions": [
+      4,
+      5
+    ],
+    "eligibility": "both submit actions legal, exact terminal reward gap r5-r4 nonzero",
+    "positive_label": "+1 iff exact r5-r4 > 0",
+    "negative_label": "-1 iff exact r5-r4 < 0",
+    "gap_zero": "record tie and complete optimal submit/terminal sets; no +/- target",
+    "excluded": "record reason/mask/time metadata; no +/- target",
+    "point_rewards": "Fraction of frozen binary64 terminal expectations; equal exact lower/upper values in saved normalized point graph and no terminal outgoing edges",
+    "full_policy_action_target": false,
+    "target_time": "retain fixed target_tick/deadline, elapsed/remaining time, pending source/due time and observation history; no new reset semantics",
+    "counts": "all 1004 states reported per law, with strict+tie+excluded=1004; no unreported row",
+    "expected_exact_label_counts": {
+      "total": {
+        "states": 1004,
+        "strict_per_law": 1004,
+        "zero_gap_per_law": 0,
+        "excluded": 0
+      },
+      "worlds": [
+        {
+          "states": 459,
+          "strict_per_law": 459,
+          "zero_gap_per_law": 0,
+          "excluded": 0
+        },
+        {
+          "states": 545,
+          "strict_per_law": 545,
+          "zero_gap_per_law": 0,
+          "excluded": 0
+        }
+      ],
+      "source": "completed WSP33 public RESULTS; no per-law label-array hash was published"
+    }
+  },
+  "arms": [
+    {
+      "name": "original_B_by_law",
+      "lp_calls": 0,
+      "features": "fixed snapshot H; no recomputation",
+      "method": "certificate.rows then certificate.positive with stored original B for each law independently; exact Fraction signed margins and per-world/pooled counts, 0 LP",
+      "reported": [
+        "per-world and pooled positive/zero/negative counts",
+        "minimum exact signed margin",
+        "B binary64 SHA256",
+        "signed-margin vector SHA256",
+        "normalized exact positive lower bound if all strict signs match",
+        "independent-law original B margin diagnostic before its one capacity solve"
+      ],
+      "interpretation_of_failure": "original B direction mismatch under the named law; no capacity infeasibility claim",
+      "on_empty": "vacuous, no capability claim"
+    },
+    {
+      "name": "independent_affine_capacity",
+      "lp_calls": 1,
+      "maximum_strict_rows": 1004,
+      "width": 49,
+      "one_shared_B_across_both_worlds": true,
+      "objective": "max t subject to y_i*[h_i,1]*beta >= t, -1<=beta_j<=1, -1<=t<=1",
+      "normalization_box_is_edit_budget": false,
+      "existing_parent_B_is_valid_positive_witness": true,
+      "returned_beta_rule": "actual returned binary64 beta or existing parent B, exactly interpreted with Fraction; all signed margins strictly >0",
+      "solver": "scipy.optimize.linprog(method='highs')",
+      "solver_options": {
+        "presolve": true,
+        "time_limit": 30
+      },
+      "original_solver_numeric_defaults_retained": true,
+      "strict_nonempty_lp_called_even_if_alias_or_parent_certificate_exists": true,
+      "lp_retry": false,
+      "warm_start": false,
+      "alternate_support_search": false,
+      "positive_status": "strictly_affine_separable",
+      "negative_status": "not_strictly_affine_separable",
+      "otherwise": "unresolved",
+      "negative_rule": "exact lambda>=0,sum(lambda)=1,G^T lambda=0; no approximate residual accepted",
+      "dual_upper": "U=min(1,||G^T lambda||1) for any exact normalized nonnegative lambda; positive U never proves nonseparability",
+      "reconstruction_rule": "one exact RREF, original support order, first nonzero row pivot; free variables fixed to original normalized dual values",
+      "reconstruction_limits": {
+        "max_equations": 50,
+        "max_support": 1004,
+        "max_fraction_bits": 65536,
+        "wall_seconds": 30
+      },
+      "reconstruction_wall_scope": "soft checks at row/reduction boundaries; independent external total wall and memory limits also required; never claim this is a hard 30-second kernel limit",
+      "on_empty": "vacuous_no_strict_targets; 0 LP calls"
+    }
+  ],
+  "exact_certificate_rules": {
+    "G": "G_i = y_i * exact_binary64_fraction(H_i)",
+    "positive": "all G_i beta >0 using exact stored binary64 beta as Fractions; L=min(1,min_i G_i beta/max(1,||beta||inf)); failed parent or candidate lower bound is universal zero, not its negative minimum",
+    "dual": "lambda_i=max(0,-exact_binary64_fraction(ineqlin.marginals_i)), normalize exactly by positive total",
+    "negative": "lambda>=0, sum(lambda)=1 and every one of 49 coordinates of G^T lambda equals exactly zero",
+    "alias": "exact Fraction features identify signed-zero words; original index order determines first opposite-label alias",
+    "reconstruction": "at most once, only if no positive or exact negative certificate and a normalized dual is available; exact support, first nonzero row pivot and original free-coordinate values retained",
+    "contradictions": "positive and exact negative together, or exact L>U, fail the run and preserve evidence",
+    "numeric_solver_status": "diagnostic only; never accepted as a primal or impossibility certificate",
+    "optimality": "no exact normalized maximum-margin optimum claim unless exact L=U"
+  },
+  "budget": {
+    "preparation_actual_model_calls": 0,
+    "preparation_actual_solver_calls": 0,
+    "preparation_native_calls": 0,
+    "preparation_qualifications_rerun": 0,
+    "future_original_B_arms": 2,
+    "future_capacity_arms": 1,
+    "future_joint_lp_calls": 0,
+    "future_scientific_lp_calls_max": 1,
+    "future_linprog_time_limit_seconds": 30,
+    "future_lp_wall_supervisor_required": true,
+    "future_lp_wall_supervisor_contract": "Parent supervisor starts a 30 s monotonic deadline before releasing one ready numerical worker into numeric_lp; accepts a numerical result only if received within that deadline. On expiry kills and waits for that worker once, preserves timeout receipt, and never retries. Measured kill/reap overrun is disclosed; accepted result cannot be taken from an over-budget late file. Initialization has a separate 30 s cap; release, result-receipt, worker-exit and final collection times are separately disclosed.",
+    "future_exact_reconstruction_attempts_max": 1,
+    "future_full_numerical_child_wall_seconds": 180,
+    "future_operator_wall_seconds": 240,
+    "future_cpu_affinity": [
+      0
+    ],
+    "future_threads": 1,
+    "future_memory_bytes": 1073741824,
+    "future_complete_predict_calls": 0,
+    "future_hidden_recomputations": 0,
+    "future_prepare_world_calls": 0,
+    "future_native_calls": 0,
+    "future_parameter_installations": 0,
+    "future_gradient_updates": 0,
+    "future_new_holdout_states": 0,
+    "interrupted_cost_rule": "Increment launch_attempt before Popen, confirmed_started only after Popen returns; raise shared solver_call_upper_bound to 1 before any GO I/O. Outer FAILURE retains this conservative upper bound even if RESULT or supervisor receipt is lost."
+  },
+  "environment": {
+    "existing_python_path": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "python_bytes": 21233840,
+    "python_sha256": "869ff4b1d2d51e48d4b8cbba2decabccf5a4dc1c57c3890079dd486070eb6dff",
+    "python_major_minor": [
+      3,
+      12
+    ],
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "backend_identity": {
+      "highs_git_hash": "222cce7",
+      "highs_version": "1.8.0",
+      "module": "scipy.optimize._highspy._core",
+      "module_bytes": 6344272,
+      "module_filename": "_core.cpython-312-x86_64-linux-gnu.so",
+      "module_sha256": "7661f5a0433c6ab11b6612393f2e8100c7e9e4a05baf724aa861ff051343eb5e"
+    },
+    "deps_path": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/deps",
+    "installations": 0,
+    "builds": 0,
+    "requested_threads_environment": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1"
+    },
+    "profile_scope": "record numerical/runtime profile and bind Python/NumPy/SciPy/HiGHS identities. H is read by exact archive/hash, not regenerated; no WSP30 bitwise forward/profile requalification claim. Existing WSP32 actual H audit is separate historical evidence.",
+    "execution_host_rationale": "single bounded CPU LP on the host retaining the exact private snapshot and pinned backend; no accelerator training allocation"
+  },
+  "source_reuse": {
+    "unchanged_files": {
+      "certificate.py": "25b22f71a39c9da399bb564c665d0cc3f9fb9ee9cb6b7792148136b1a8fc1537",
+      "diagnose.py": "7beab15bc47db3f3ab58c42d7898e8577ce96ec3f3bfedfb31cb39843e62b724"
+    },
+    "fragments": {
+      "terminal_label": {
+        "bytes": 1153,
+        "sha256": "bd61235664c3d120225a8812c0ec52f65d01654dfc0d0d6ed1690847b0b6ba0d"
+      },
+      "numeric_lp": {
+        "bytes": 1711,
+        "sha256": "bf5650ee2e4ab1b490f21cdc3adffe1be57e949f47017b0377c2e1f0c99cb066"
+      },
+      "head": {
+        "bytes": 114,
+        "sha256": "90765b1df01b142c84b5117f2b8e53a9887f0372c55649f8b6f2377017b9634b"
+      },
+      "time_metadata": {
+        "bytes": 962,
+        "sha256": "96e3456b6dfa5022463dd77c39bfed89c91c788a6ccc41d11dc90718af0412f7"
+      }
+    },
+    "source_fragment_parent_sha256": {
+      "terminal_label": "a5ef5af6456ec69541c972e1ac2ce1cc194f491671a6ff75909235e008eea686",
+      "numeric_lp": "7beab15bc47db3f3ab58c42d7898e8577ce96ec3f3bfedfb31cb39843e62b724",
+      "head": "fe0681ef732b660db0b195bda21cf9ab40b0d6cd8b7fe0c69ade7b9e67198b6f",
+      "time_metadata": "a5ef5af6456ec69541c972e1ac2ce1cc194f491671a6ff75909235e008eea686"
+    },
+    "forbidden_entrypoints": [
+      "WSP29 run_diagnostic.main/run/prepare",
+      "WSP32 run_validation.main",
+      "compile_ref.prepare_world",
+      "NumpyPolicy/ActualPolicy construction or predict/represent",
+      "WSP29 joint diagnosis"
+    ],
+    "new_wrapper_not_written_or_executed": false,
+    "old_qualification_does_not_qualify_new_wrapper": true,
+    "new_wrapper_execution_started": false,
+    "new_wrapper_source_ready": true
+  },
+  "future_outputs": {
+    "public": [
+      "frozen protocol/source/runtime identity receipts",
+      "all-state label count accounting",
+      "learned original-B exact scalar margins and counts",
+      "independent primal/dual classifications and exact scalar bounds",
+      "LP call count/status/wall timing plus supervisor disposition",
+      "certificate and private witness hashes",
+      "source checkpoint byte-unchanged receipt",
+      "failure/timeout receipts if any",
+      "manifest and complete marker"
+    ],
+    "private": [
+      "full H words and metadata dataset",
+      "original B words and both-law exact signed margins",
+      "one returned LP beta and raw dual, if any",
+      "all exact primal/dual stationarity/reconstruction witnesses"
+    ],
+    "no_public_vectors": true,
+    "no_new_checkpoint": true
+  },
+  "freeze_required_before_science": [
+    "new wrapper and transport source hashes",
+    "immutable final protocol SHA and source seal",
+    "independent static review of label extraction, single-LP dispatch, exact certificates and timeout handling",
+    "root publication commit and exclusive one-attempt authorization"
+  ],
+  "unresolved_outcome_is_valid": true,
+  "no_automatic_retry": true,
+  "no_hyperparameter_or_label_search": true,
+  "claims_excluded": [
+    "historical WSP28 pass",
+    "old-H WSP29 replay pass",
+    "cross-platform H error bound",
+    "new efficacy or holdout generalization",
+    "finite-precision sigmoid/argmax correctness from exact ideal logit signs",
+    "full-policy or NDU global infeasibility from endpoint labels",
+    "production adoption",
+    "training-vs-direct-edit quality comparison"
+  ],
+  "expected_label_pairs_by_world": [
+    {
+      "-1,-1": 250,
+      "-1,0": 0,
+      "-1,1": 3,
+      "0,-1": 0,
+      "0,0": 0,
+      "0,1": 0,
+      "1,-1": 23,
+      "1,0": 0,
+      "1,1": 183
+    },
+    {
+      "-1,-1": 182,
+      "-1,0": 0,
+      "-1,1": 0,
+      "0,-1": 0,
+      "0,0": 0,
+      "0,1": 0,
+      "1,-1": 47,
+      "1,0": 0,
+      "1,1": 316
+    }
+  ],
+  "pure_preparation_qualification_budget": {
+    "retained_v1_checks_not_rerun": 15,
+    "v2_new_host_checks": 6,
+    "v2_simulated_control_cases": 4,
+    "v2_tiny_exact_RREF": 0,
+    "cumulative_tiny_RREF": 1,
+    "cumulative_checks": 21,
+    "actual_snapshot_arrays": 0,
+    "model": 0,
+    "LP": 0,
+    "native": 0,
+    "actual_worker_processes": 0
+  },
+  "preparation_revision": 2,
+  "preparation_history": {
+    "unexecuted_v1_protocol_sha256": "53a372b63eac5fa337918ffe720849161d74c2f8df352f4ab2872172c173f15c",
+    "v1_qualification_sha256": "30c3d45d30f1dcc9f19a3cbf93a0421546a025362b1ec6e3ee7ac05e508e1635",
+    "v1_checks": 15,
+    "reason": "independent static review found GO-after-error cost upper bound could remain zero in outer FAILURE; fix shared progress before GO and split launch attempt/confirmed start",
+    "science_started": false
+  }
+}
