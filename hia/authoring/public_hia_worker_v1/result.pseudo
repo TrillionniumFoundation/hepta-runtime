@@ -1,0 +1,79 @@
+def result(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<32:
+        return 4294967294
+    if length(s)<2 or length(s)>8388608:
+        return INVALID
+    maximum=choose((length(s)>>1)+1<262144,(length(s)>>1)+1,262144)
+    required=64+maximum*72+length(s)
+    if length(w)<required:
+        return grow(o,1,required)
+    key_bound=choose(maximum<(length(s)>>2)+1,maximum,(length(s)>>2)+1)
+    slots=2
+    while slots<key_bound*2:
+        slots=slots*2
+    output_need=choose(length(s)+64>6320,length(s)+64,6320)
+    output_need=choose(slots*8>output_need,slots*8,output_need)
+    if length(o)<output_need:
+        return grow(o,2,output_need)
+    put(o,48,maximum)
+    put(o,56,128)
+    parsed=widen(decode_json(s,w,o))
+    if parsed>=4294967292 or get(w,64)!=6 or get(w,96)!=3:
+        return INVALID
+    version=lookup(w,64,1)
+    id=lookup(w,64,2)
+    answer=lookup(w,64,3)
+    error=lookup(w,64,4)
+    if version==NONE or id==NONE or (answer==NONE and error==NONE):
+        return INVALID
+    if get(w,version)!=4 or get(w,version+32)!=3:
+        return INVALID
+    at=get(w,version+24)
+    if byte(w,at)!=50 or byte(w,at+1)!=46 or byte(w,at+2)!=48:
+        return INVALID
+    if get(w,id)!=3 or get(w,id+32)!=1:
+        return INVALID
+    number=byte(s,get(w,id+24))
+    if number!=49 and number!=50:
+        return INVALID
+    payload=answer
+    failure=error!=NONE
+    if failure:
+        payload=error
+    if get(w,payload)!=6:
+        return INVALID
+    if failure:
+        code=lookup(w,payload,5)
+        message=lookup(w,payload,6)
+        if code==NONE or message==NONE or get(w,code)!=3 or get(w,message)!=4:
+            return INVALID
+        if signed_id(s,get(w,code+24),get(w,code+32))==0:
+            return INVALID
+    start=get(w,payload+56)
+    size=get(w,payload+64)
+    width=size+choose(failure,10,11)
+    put(o,0,RESPONSE)
+    put(o,8,number-48)
+    put(o,16,width)
+    put(o,24,choose(failure,1,0))
+    cursor=separator(o,32,failure)
+    copy_range(o,s,cursor,start,size)
+    store(o,cursor+size,125)
+    return 32
+
+def grow(o:mutbuf,kind:u64,size:u64) -> u32:
+    put(o,0,GROW)
+    put(o,8,kind)
+    put(o,16,size)
+    put(o,24,0)
+    return 4294967248
+
+def separator(o:mutbuf,at:u64,error:bool) -> u64:
+    if error:
+        put(o,at,2482168881970749996)
+        store(o,at+8,58)
+        return at+9
+    put(o,at,8389209344368058924)
+    store(o,at+8,34)
+    store(o,at+9,58)
+    return at+10

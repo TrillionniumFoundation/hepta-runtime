@@ -1,0 +1,649 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<128 or length(o)<16384 or length(w)<65536:
+        return SHORT
+    if read64(s,0)==REQUEST:
+        if read64(s,8)==0:
+            return initialize(s,o,w)
+        return advance(s,o,w)
+    if read64(s,0)!=ACK or get(w,W_MAGIC)!=STATE:
+        return INVALID
+    return resume(s,o,w)
+
+def initialize(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if get(w,W_MAGIC)!=0 or read64(s,16)==0 or read64(s,24)==0 or read64(s,32)==0 or read64(s,40)==0:
+        return INVALID
+    if read64(s,48)>4294967295 or read64(s,64)>=1000000000 or read64(s,80)>=1000000000:
+        return INVALID
+    if read64(s,120)!=0 or read64(s,88)<1 or read64(s,88)>4095 or read64(s,96)==0:
+        return INVALID
+    total=length(s)-128
+    remaining=total
+    i=88
+    while i<=104:
+        size=read64(s,i)
+        if size>remaining:
+            return INVALID
+        remaining=remaining-size
+        i=i+8
+    if remaining!=0 or read64(s,112)>read64(s,104)//9:
+        return INVALID
+    if total>=4294901760:
+        return INVALID
+    i=128
+    while i<128+read64(s,88):
+        if byte(s,i)==0:
+            return INVALID
+        i=i+1
+    if length(o)<16384+total or length(w)<65536+total*2:
+        return SHORT
+    clear(w,65536+total*2)
+    put(w,W_MAGIC,STATE)
+    put(w,W_GEN,read64(s,16))
+    put(w,W_CONTEXT,read64(s,24))
+    put(w,W_OWNER,read64(s,32))
+    put(w,W_ROOT_CAP,read64(s,40))
+    put(w,W_UID,read64(s,48))
+    put(w,W_DEADLINE_SEC,read64(s,56))
+    put(w,W_DEADLINE_NS,read64(s,64))
+    put(w,W_NOW_SEC,read64(s,72))
+    put(w,W_NOW_NS,read64(s,80))
+    put(w,W_TEMP_LEN,read64(s,88))
+    put(w,W_TARGET_LEN,read64(s,96))
+    put(w,W_ENV_LEN,read64(s,104))
+    put(w,W_ENV_COUNT,read64(s,112))
+    put(w,W_DATA_SIZE,total)
+    put(w,W_STDERR,MAXIMUM)
+    put(w,W_PIDFD,MAXIMUM)
+    copy_range(w,s,W_DATA,128,total)
+    if expired(w,W_DEADLINE_SEC):
+        put(w,W_PRIMARY,E_DEADLINE)
+        return finish(o,w,2)
+    clear(o,256)
+    put(o,64,ROOT_REQUEST)
+    put(o,80,get(w,W_GEN))
+    put(o,88,get(w,W_CONTEXT))
+    put(o,96,get(w,W_ROOT_CAP))
+    put(o,104,get(w,W_UID))
+    put(o,112,get(w,W_TEMP_LEN))
+    copy_range(o,w,192,W_DATA,get(w,W_TEMP_LEN))
+    return effect(o,w,P_ROOT_PREPARE,1,128+get(w,W_TEMP_LEN),0,0)
+
+def advance(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if get(w,W_MAGIC)!=STATE or get(w,W_PHASE)!=P_ACTIVE or length(s)!=128:
+        return INVALID
+    if read64(s,8)!=1 and read64(s,8)!=2:
+        return INVALID
+    if read64(s,16)!=get(w,W_GEN) or read64(s,24)!=get(w,W_CONTEXT):
+        return INVALID
+    if read64(s,32)!=get(w,W_OWNER) or read64(s,40)!=get(w,W_ROOT_CAP) or read64(s,48)!=get(w,W_UID):
+        return INVALID
+    if read64(s,56)!=0 or read64(s,64)!=0 or read64(s,80)>=1000000000 or read64(s,120)>3:
+        return INVALID
+    i=88
+    while i<120:
+        if read64(s,i)!=0:
+            return INVALID
+        i=i+8
+    if earlier(read64(s,72),read64(s,80),get(w,W_NOW_SEC),get(w,W_NOW_NS)):
+        return INVALID
+    put(w,W_NOW_SEC,read64(s,72))
+    put(w,W_NOW_NS,read64(s,80))
+    put(w,W_CANCEL,get(w,W_CANCEL)|(read64(s,120)&1))
+    put(w,W_STOP,get(w,W_STOP)|((read64(s,120)>>1)&1))
+    if read64(s,8)==1:
+        put(w,W_MODE,2)
+        return retire(o,w)
+    put(w,W_MODE,1)
+    if get(w,W_CANCEL)!=0 or get(w,W_STOP)!=0:
+        put(w,W_CANCEL_PASSENGER,1)
+    if get(w,W_DIAG_STATE)!=0:
+        return finish(o,w,1)
+    return diagnostic_effect(o,w)
+
+def resume(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    phase=get(w,W_PHASE)
+    if phase==P_ACTIVE or phase==P_COMPLETE or get(w,W_EFFECT)==0:
+        return INVALID
+    if read64(s,8)!=get(w,W_GEN) or read64(s,16)!=get(w,W_SEQ) or read64(s,24)!=get(w,W_EFFECT):
+        return INVALID
+    size=read64(s,40)
+    if size>length(s)-128 or length(s)!=128+size or read64(s,56)>=1000000000 or read64(s,64)>3:
+        return INVALID
+    i=72
+    while i<128:
+        if read64(s,i)!=0:
+            return INVALID
+        i=i+8
+    if earlier(read64(s,48),read64(s,56),get(w,W_NOW_SEC),get(w,W_NOW_NS)):
+        return INVALID
+    if valid_outer(s,w)==0:
+        return INVALID
+    put(w,W_NOW_SEC,read64(s,48))
+    put(w,W_NOW_NS,read64(s,56))
+    put(w,W_CANCEL,get(w,W_CANCEL)|(read64(s,64)&1))
+    put(w,W_STOP,get(w,W_STOP)|((read64(s,64)>>1)&1))
+    if phase==P_ROOT_PREPARE or phase==P_ROOT_REMOVE:
+        return root_receipt(s,o,w,phase)
+    if phase==P_WIRE:
+        return wire_receipt(s,o,w)
+    if phase==P_SPAWN:
+        return spawn_receipt(s,o,w)
+    if phase==P_CONTROL:
+        return control_receipt(s,o,w)
+    if phase==P_CONTROL_SYSCALL:
+        copy_range(w,s,W_CONTROL_INPUT,128,size)
+        return control_call(o,w,size)
+    if phase==P_DIAG:
+        return diagnostic_receipt(s,o,w)
+    if phase==P_CLOSE_DIAG:
+        put(w,W_STDERR,MAXIMUM)
+        return after_diagnostic(o,w)
+    if phase==P_GROUP:
+        return group_receipt(s,o,w)
+    if phase==P_RELEASE:
+        if read64(s,32)==0:
+            put(w,W_RELEASED,1)
+        else:
+            put(w,W_CLEAN_FLAGS,get(w,W_CLEAN_FLAGS)|2)
+            put(w,W_RELEASE_ERRNO,0-read64(s,32))
+        return drain_or_remove(o,w)
+    if phase==P_WAIT_DRAIN:
+        if read64(s,32)!=0 and read64(s,32)!=MAXIMUM-3:
+            put(w,W_DIAG_STATE,2)
+            put(w,W_DIAG_ERRNO,0-read64(s,32))
+            put(w,W_CLEAN_FLAGS,get(w,W_CLEAN_FLAGS)|4)
+            return close_diagnostic(o,w)
+        return diagnostic_effect(o,w)
+    if phase==P_CLOSE_PIDFD:
+        put(w,W_PIDFD,MAXIMUM)
+        return finish(o,w,2)
+    return INVALID
+
+def valid_outer(s:readbuf,w:mutbuf) -> u64:
+    value=read64(s,32)
+    size=read64(s,40)
+    phase=get(w,W_PHASE)
+    if phase==P_ROOT_PREPARE or phase==P_ROOT_REMOVE:
+        if size<128 or value!=size or read64(s,128)!=ROOT_RESULT:
+            return 0
+        if read64(s,144)!=get(w,W_GEN) or read64(s,152)!=get(w,W_CONTEXT):
+            return 0
+        if read64(s,160)!=get(w,W_ROOT_CAP) or read64(s,168)!=get(w,W_UID):
+            return 0
+        if read64(s,136)>1 or read64(s,192)>3 or read64(s,248)!=0:
+            return 0
+        if read64(s,216)>88 or read64(s,224)>90 or size!=128+read64(s,216)+read64(s,224):
+            return 0
+        if phase==P_ROOT_PREPARE:
+            return choose(read64(s,136)!=0 or read64(s,192)==2,1,0)
+        if read64(s,200)!=get(w,W_ROOT_DEV) or read64(s,208)!=get(w,W_ROOT_INO):
+            return 0
+        if read64(s,216)!=get(w,W_ROOT_LEN) or read64(s,224)!=get(w,W_SOCKET_LEN):
+            return 0
+        i=0
+        while i<read64(s,216)+read64(s,224):
+            if byte(s,256+i)!=work_byte(w,W_ROOT_RESULT+128+i):
+                return 0
+            i=i+1
+        return choose(read64(s,136)!=0 or read64(s,192)==3,1,0)
+    if phase==P_WIRE:
+        if value>=4294901760:
+            return choose(value<=4294967295 and size==0,1,0)
+        if size<128 or value!=size or read64(s,128)!=WIRE_RESULT or read64(s,136)!=1:
+            return 0
+        if read64(s,152)!=0 or read64(s,160)!=27 or read64(s,168)!=28:
+            return 0
+        if read64(s,176)!=0 or read64(s,184)!=0 or read64(s,144)>get(w,W_DATA_SIZE)+8192:
+            return 0
+        return choose(size==64+read64(s,144) and read64(s,192)==COMMAND,1,0)
+    if phase==P_SPAWN:
+        if value!=0 or size!=64 or read64(s,128)!=SPAWN_RESULT or read64(s,136)>2:
+            return 0
+        if read64(s,136)==1:
+            return choose(read64(s,144)==0 and read64(s,152)==0 and read64(s,160)==MAXIMUM and read64(s,168)==MAXIMUM and read64(s,176)>0 and read64(s,176)<=4095 and read64(s,184)==0,1,0)
+        if read64(s,144)==0 or read64(s,144)>2147483647 or read64(s,152)==0:
+            return 0
+        if read64(s,160)>2147483647:
+            return 0
+        if read64(s,136)==0 and read64(s,168)>2147483647:
+            return 0
+        if read64(s,136)==0:
+            return choose(read64(s,184)==read64(s,144) and read64(s,176)==0,1,0)
+        if read64(s,168)>2147483647 and read64(s,168)!=MAXIMUM:
+            return 0
+        if read64(s,176)==0 or read64(s,176)>4095:
+            return 0
+        return choose(read64(s,184)==0 or read64(s,184)==read64(s,144),1,0)
+    if phase==P_CONTROL:
+        if value==WAIT:
+            if size!=256 or read64(s,128)!=CONTROL_EFFECT or read64(s,144)==0 or read64(s,184)!=0:
+                return 0
+            kind=read64(s,136)
+            return choose((kind>=1 and kind<=8) or kind==10,1,0)
+        if value!=128 or size!=128 or read64(s,128)!=CONTROL_RESULT:
+            return 0
+        if read64(s,136)>1 or read64(s,176)>16 or read64(s,248)!=0:
+            return 0
+        if read64(s,192)!=get(w,W_ROOT_DEV) or read64(s,200)!=get(w,W_ROOT_INO):
+            return 0
+        if read64(s,136)==0:
+            if read64(s,176)!=0 or read64(s,224)!=4 or read64(s,232)!=1:
+                return 0
+        else:
+            if read64(s,176)==0:
+                return 0
+        return choose(read64(s,144)==get(w,W_GEN) and read64(s,152)==get(w,W_CONTEXT) and read64(s,160)==get(w,W_CHILD) and read64(s,168)==get(w,W_PID),1,0)
+    if phase==P_CONTROL_SYSCALL:
+        if value!=0 or size<128 or size>8320 or read64(s,128)!=CONTROL_ACK:
+            return 0
+        if read64(s,136)!=get(w,W_GEN) or read64(s,144)!=get(w,W_CONTROL_PENDING+16):
+            return 0
+        if read64(s,152)!=get(w,W_CONTROL_PENDING+8) or size!=128+read64(s,168):
+            return 0
+        if read64(s,184)>=1000000000 or read64(s,192)>1 or read64(s,200)>1 or read64(s,208)>1:
+            return 0
+        i=216
+        while i<256:
+            if read64(s,i)!=0:
+                return 0
+            i=i+8
+        if earlier(read64(s,48),read64(s,56),read64(s,176),read64(s,184)):
+            return 0
+        return 1
+    if phase==P_DIAG:
+        if value>=MAXIMUM-4094:
+            return choose(size==0,1,0)
+        return choose(value<=8192 and size==value,1,0)
+    if phase==P_GROUP:
+        if value!=160 or size!=160 or read64(s,128)!=GROUP_RESULT:
+            return 0
+        if read64(s,136)>1 or read64(s,176)>4 or read64(s,200)>1 or read64(s,208)>1 or read64(s,280)!=0:
+            return 0
+        if read64(s,136)==0:
+            if read64(s,176)!=0 or read64(s,200)!=1:
+                return 0
+        else:
+            if read64(s,176)==0 or read64(s,200)!=0:
+                return 0
+        return choose(read64(s,144)==get(w,W_GEN) and read64(s,152)==get(w,W_CONTEXT) and read64(s,160)==get(w,W_CHILD) and read64(s,168)==get(w,W_PID),1,0)
+    if size!=0:
+        return 0
+    return choose(value==0 or value>=MAXIMUM-4094,1,0)
+
+def root_receipt(s:readbuf,o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    size=read64(s,40)
+    copy_range(w,s,W_ROOT_RESULT,128,size)
+    put(w,W_ROOT_OWNERSHIP,read64(s,192))
+    put(w,W_ROOT_LEN,read64(s,216))
+    put(w,W_SOCKET_LEN,read64(s,224))
+    put(w,W_ROOT_DEV,read64(s,200))
+    put(w,W_ROOT_INO,read64(s,208))
+    if phase==P_ROOT_REMOVE:
+        if read64(s,136)!=0:
+            put(w,W_CLEAN_FLAGS,get(w,W_CLEAN_FLAGS)|8)
+            put(w,W_ROOT_REASON,read64(s,232))
+            put(w,W_ROOT_ERRNO,read64(s,240))
+        return close_pidfd(o,w)
+    if read64(s,136)!=0:
+        put(w,W_PRIMARY,E_ROOT)
+        put(w,W_PRIMARY_ERRNO,read64(s,184))
+        if read64(s,192)==1 or read64(s,192)==2:
+            put(w,W_CLEAN_FLAGS,get(w,W_CLEAN_FLAGS)|8)
+        put(w,W_ROOT_REASON,read64(s,232))
+        put(w,W_ROOT_ERRNO,read64(s,240))
+        return finish(o,w,2)
+    if read64(s,192)!=2:
+        return INVALID
+    if active_failure(w)!=0:
+        put(w,W_PRIMARY,active_failure(w))
+        return remove_root(o,w)
+    return wire_call(o,w)
+
+def wire_call(o:mutbuf,w:mutbuf) -> u32:
+    clear(o,128)
+    put(o,64,WIRE_REQUEST)
+    put(o,72,1)
+    put(o,80,get(w,W_TARGET_LEN))
+    put(o,96,get(w,W_SOCKET_LEN))
+    put(o,112,get(w,W_ENV_LEN))
+    put(o,120,get(w,W_ENV_COUNT))
+    size=get(w,W_TARGET_LEN)
+    copy_range(o,w,128,W_DATA+get(w,W_TEMP_LEN),size)
+    copy_range(o,w,128+size,W_ROOT_RESULT+128+get(w,W_ROOT_LEN),get(w,W_SOCKET_LEN))
+    size=size+get(w,W_SOCKET_LEN)
+    copy_range(o,w,128+size,W_DATA+get(w,W_TEMP_LEN)+get(w,W_TARGET_LEN),get(w,W_ENV_LEN))
+    return effect(o,w,P_WIRE,2,64+size+get(w,W_ENV_LEN),0,0)
+
+def wire_receipt(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if read64(s,32)>=4294901760:
+        put(w,W_PRIMARY,E_WIRE)
+        return remove_root(o,w)
+    size=read64(s,144)
+    if size>get(w,W_DATA_SIZE)+8192:
+        return INVALID
+    at=W_DATA+get(w,W_DATA_SIZE)
+    copy_range(w,s,at,192,size)
+    put(w,W_WIRE_SIZE,size)
+    if active_failure(w)!=0:
+        put(w,W_PRIMARY,active_failure(w))
+        return remove_root(o,w)
+    clear(o,64)
+    copy_range(o,w,64,at,size)
+    return effect(o,w,P_SPAWN,3,size,get(w,W_OWNER),28)
+
+def spawn_receipt(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if read64(s,136)==1:
+        put(w,W_PRIMARY,E_SPAWN)
+        put(w,W_PRIMARY_ERRNO,read64(s,176))
+        return remove_root(o,w)
+    put(w,W_SPAWNED,1)
+    put(w,W_PID,read64(s,144))
+    put(w,W_CHILD,read64(s,152))
+    put(w,W_STDERR,read64(s,160))
+    put(w,W_PIDFD,read64(s,168))
+    put(w,W_ISOLATED,choose(read64(s,184)==read64(s,144),1,0))
+    if read64(s,136)==2:
+        put(w,W_PRIMARY,E_SPAWN)
+        put(w,W_PRIMARY_ERRNO,read64(s,176))
+        return retire(o,w)
+    if active_failure(w)!=0:
+        put(w,W_PRIMARY,active_failure(w))
+        return retire(o,w)
+    clear_range(w,W_CONTROL_INPUT,128)
+    put(w,W_CONTROL_INPUT,CONTROL_REQUEST)
+    put(w,W_CONTROL_INPUT+16,get(w,W_GEN))
+    put(w,W_CONTROL_INPUT+24,get(w,W_CONTEXT))
+    put(w,W_CONTROL_INPUT+32,get(w,W_CHILD))
+    put(w,W_CONTROL_INPUT+40,get(w,W_PID))
+    put(w,W_CONTROL_INPUT+48,get(w,W_UID))
+    put(w,W_CONTROL_INPUT+56,get(w,W_ROOT_DEV))
+    put(w,W_CONTROL_INPUT+64,get(w,W_ROOT_INO))
+    put(w,W_CONTROL_INPUT+72,get(w,W_DEADLINE_SEC))
+    put(w,W_CONTROL_INPUT+80,get(w,W_DEADLINE_NS))
+    put(w,W_CONTROL_INPUT+88,get(w,W_ROOT_LEN))
+    put(w,W_CONTROL_INPUT+96,get(w,W_SOCKET_LEN))
+    put(w,W_CONTROL_INPUT+104,get(w,W_NOW_SEC))
+    put(w,W_CONTROL_INPUT+112,get(w,W_NOW_NS))
+    size=get(w,W_ROOT_LEN)+get(w,W_SOCKET_LEN)
+    copy_range(w,w,W_CONTROL_INPUT+128,W_ROOT_RESULT+128,size)
+    return control_call(o,w,128+size)
+
+def control_call(o:mutbuf,w:mutbuf,size:u64) -> u32:
+    clear(o,64)
+    copy_range(o,w,64,W_CONTROL_INPUT,size)
+    return effect(o,w,P_CONTROL,4,size,0,0)
+
+def control_receipt(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if read64(s,32)==WAIT:
+        copy_range(w,s,W_CONTROL_PENDING,128,256)
+        put(w,W_CONTROL_KIND,1)
+    else:
+        put(w,W_CONTROL_KIND,2)
+        put(w,W_CONTROL_REASON,read64(s,176))
+        put(w,W_CONTROL_ERRNO,read64(s,184))
+    if get(w,W_ABANDONING)==1:
+        if get(w,W_CONTROL_KIND)==1:
+            return control_physical(o,w)
+        return retire(o,w)
+    return diagnostic_effect(o,w)
+
+def diagnostic_effect(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,W_STDERR)==MAXIMUM or get(w,W_DIAG_STATE)!=0:
+        return after_diagnostic(o,w)
+    clear(o,64)
+    return effect(o,w,P_DIAG,5,0,get(w,W_STDERR),8192)
+
+def diagnostic_receipt(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    value=read64(s,32)
+    if value==0:
+        put(w,W_DIAG_STATE,1)
+        return close_diagnostic(o,w)
+    if value<=8192:
+        put(w,W_DIAG_BYTES,get(w,W_DIAG_BYTES)+value)
+        if get(w,W_DIAG_BYTES)>8388608:
+            put(w,W_DIAG_STATE,3)
+            if get(w,W_MODE)==2:
+                put(w,W_CLEAN_FLAGS,get(w,W_CLEAN_FLAGS)|4)
+            return close_diagnostic(o,w)
+        if get(w,W_MODE)==0 and active_failure(w)!=0:
+            return after_diagnostic(o,w)
+        return diagnostic_effect(o,w)
+    if value!=MAXIMUM-3 and value!=MAXIMUM-10:
+        put(w,W_DIAG_STATE,2)
+        put(w,W_DIAG_ERRNO,0-value)
+        if get(w,W_MODE)==2:
+            put(w,W_CLEAN_FLAGS,get(w,W_CLEAN_FLAGS)|4)
+        return close_diagnostic(o,w)
+    if value==MAXIMUM-3:
+        if get(w,W_MODE)==0 and active_failure(w)!=0:
+            return after_diagnostic(o,w)
+        return diagnostic_effect(o,w)
+    if get(w,W_MODE)!=2:
+        return after_diagnostic(o,w)
+    if expired(w,W_DRAIN_SEC):
+        put(w,W_DIAG_STATE,4)
+        put(w,W_CLEAN_FLAGS,get(w,W_CLEAN_FLAGS)|4)
+        return close_diagnostic(o,w)
+    clear(o,64)
+    return effect(o,w,P_WAIT_DRAIN,10,0,0,poll_ns(w,W_DRAIN_SEC))
+
+def close_diagnostic(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,W_STDERR)==MAXIMUM:
+        if get(w,W_MODE)==2:
+            if (get(w,W_CLEAN_FLAGS)&1)!=0:
+                return finish(o,w,2)
+            return remove_root(o,w)
+        if get(w,W_MODE)==1:
+            return finish(o,w,1)
+        return INVALID
+    clear(o,64)
+    return effect(o,w,P_CLOSE_DIAG,11,0,get(w,W_STDERR),0)
+
+def after_diagnostic(o:mutbuf,w:mutbuf) -> u32:
+    mode=get(w,W_MODE)
+    if mode==2:
+        if (get(w,W_CLEAN_FLAGS)&1)!=0:
+            return finish(o,w,2)
+        return remove_root(o,w)
+    if mode==1:
+        if get(w,W_DIAG_STATE)>=2 or get(w,W_CANCEL)!=0 or get(w,W_STOP)!=0:
+            put(w,W_CANCEL_PASSENGER,1)
+        return finish(o,w,1)
+    primary=0
+    if get(w,W_CANCEL)!=0:
+        primary=E_CANCEL
+    if primary==0 and get(w,W_STOP)!=0:
+        primary=E_STOP
+    if primary==0 and get(w,W_DIAG_STATE)!=0:
+        primary=E_DIAG_ENDED
+        if get(w,W_DIAG_STATE)>=2:
+            primary=E_DIAG_FAILED
+    if primary==0 and expired(w,W_DEADLINE_SEC):
+        primary=E_DEADLINE
+    if primary==0 and get(w,W_CONTROL_KIND)==2 and get(w,W_CONTROL_REASON)!=0:
+        primary=E_CONTROL
+    if primary!=0:
+        put(w,W_PRIMARY,primary)
+        if primary==E_DIAG_FAILED:
+            put(w,W_PRIMARY_ERRNO,get(w,W_DIAG_ERRNO))
+        if primary==E_CONTROL:
+            put(w,W_PRIMARY_ERRNO,get(w,W_CONTROL_ERRNO))
+        if get(w,W_CONTROL_KIND)==1:
+            return abandon_control(o,w)
+        return retire(o,w)
+    if get(w,W_CONTROL_KIND)==2:
+        put(w,W_READY,1)
+        return finish(o,w,0)
+    return control_physical(o,w)
+
+def control_physical(o:mutbuf,w:mutbuf) -> u32:
+    clear(o,64)
+    copy_range(o,w,64,W_CONTROL_PENDING,256)
+    return effect(o,w,P_CONTROL_SYSCALL,6,256,get(w,W_PIDFD),get(w,W_PID))
+
+def abandon_control(o:mutbuf,w:mutbuf) -> u32:
+    clear_range(w,W_CONTROL_INPUT,128)
+    put(w,W_CONTROL_INPUT,CONTROL_ABANDON)
+    put(w,W_CONTROL_INPUT+8,get(w,W_GEN))
+    put(w,W_CONTROL_INPUT+16,get(w,W_CONTROL_PENDING+16))
+    put(w,W_CONTROL_INPUT+24,get(w,W_CONTEXT))
+    put(w,W_CONTROL_INPUT+32,get(w,W_CHILD))
+    put(w,W_CONTROL_INPUT+40,get(w,W_PID))
+    put(w,W_ABANDONING,1)
+    return control_call(o,w,128)
+
+def retire(o:mutbuf,w:mutbuf) -> u32:
+    put(w,W_MODE,2)
+    if get(w,W_SPAWNED)==0:
+        return remove_root(o,w)
+    if get(w,W_ISOLATED)==0:
+        put(w,W_CLEAN_FLAGS,get(w,W_CLEAN_FLAGS)|1)
+        put(w,W_GROUP_REASON,5)
+        return close_diagnostic(o,w)
+    clear(o,192)
+    put(o,64,GROUP_REQUEST)
+    put(o,80,get(w,W_GEN))
+    put(o,88,get(w,W_CONTEXT))
+    put(o,96,get(w,W_CHILD))
+    put(o,104,get(w,W_PID))
+    put(o,112,1)
+    put(o,120,get(w,W_REAPED))
+    put(o,160,get(w,W_NOW_SEC))
+    put(o,168,get(w,W_NOW_NS))
+    return effect(o,w,P_GROUP,7,128,get(w,W_CHILD),get(w,W_PID))
+
+def group_receipt(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if read64(s,136)!=0 or read64(s,200)!=1:
+        put(w,W_CLEAN_FLAGS,get(w,W_CLEAN_FLAGS)|1)
+        put(w,W_GROUP_REASON,read64(s,176))
+        errno=read64(s,192)
+        if errno==0:
+            errno=read64(s,272)
+        if errno==0:
+            errno=read64(s,184)
+        put(w,W_GROUP_ERRNO,errno)
+        return close_diagnostic(o,w)
+    put(w,W_REAPED,1)
+    clear(o,64)
+    return effect(o,w,P_RELEASE,9,0,get(w,W_CHILD),get(w,W_PID))
+
+def drain_or_remove(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,W_DIAG_STATE)!=0:
+        return remove_root(o,w)
+    if get(w,W_NOW_SEC)>MAXIMUM-3:
+        put(w,W_DIAG_STATE,4)
+        put(w,W_CLEAN_FLAGS,get(w,W_CLEAN_FLAGS)|4)
+        return close_diagnostic(o,w)
+    put(w,W_DRAIN_SEC,get(w,W_NOW_SEC)+3)
+    put(w,W_DRAIN_NS,get(w,W_NOW_NS))
+    return diagnostic_effect(o,w)
+
+def remove_root(o:mutbuf,w:mutbuf) -> u32:
+    put(w,W_MODE,2)
+    if get(w,W_ROOT_OWNERSHIP)!=2:
+        return close_pidfd(o,w)
+    clear(o,192)
+    put(o,64,ROOT_REQUEST)
+    put(o,72,1)
+    put(o,80,get(w,W_GEN))
+    put(o,88,get(w,W_CONTEXT))
+    put(o,96,get(w,W_ROOT_CAP))
+    put(o,104,get(w,W_UID))
+    return effect(o,w,P_ROOT_REMOVE,1,128,0,0)
+
+def close_pidfd(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,W_PIDFD)==MAXIMUM:
+        return finish(o,w,2)
+    clear(o,64)
+    return effect(o,w,P_CLOSE_PIDFD,11,0,get(w,W_PIDFD),0)
+
+def active_failure(w:mutbuf) -> u64:
+    if get(w,W_CANCEL)!=0:
+        return E_CANCEL
+    if get(w,W_STOP)!=0:
+        return E_STOP
+    if expired(w,W_DEADLINE_SEC):
+        return E_DEADLINE
+    return 0
+
+def earlier(seconds:u64,nanos:u64,other_seconds:u64,other_nanos:u64) -> bool:
+    return seconds<other_seconds or (seconds==other_seconds and nanos<other_nanos)
+
+def expired(w:mutbuf,at:u64) -> bool:
+    if get(w,W_NOW_SEC)>get(w,at):
+        return True
+    return get(w,W_NOW_SEC)==get(w,at) and get(w,W_NOW_NS)>=get(w,at+8)
+
+def poll_ns(w:mutbuf,at:u64) -> u64:
+    seconds=get(w,at)-get(w,W_NOW_SEC)
+    if seconds>1:
+        return 10000000
+    nanos=seconds*1000000000+get(w,at+8)-get(w,W_NOW_NS)
+    return choose(nanos<10000000,nanos,10000000)
+
+def effect(o:mutbuf,w:mutbuf,phase:u64,kind:u64,size:u64,arg0:u64,arg1:u64) -> u32:
+    clear(o,64)
+    put(w,W_PHASE,phase)
+    put(w,W_SEQ,get(w,W_SEQ)+1)
+    put(w,W_EFFECT,kind)
+    put(o,0,EFFECT)
+    put(o,8,kind)
+    put(o,16,get(w,W_SEQ))
+    put(o,24,size)
+    put(o,32,arg0)
+    put(o,40,arg1)
+    put(o,48,get(w,W_GEN))
+    return WAIT
+
+def finish(o:mutbuf,w:mutbuf,stage:u64) -> u32:
+    clear(o,512)
+    put(w,W_EFFECT,0)
+    put(w,W_PHASE,choose(stage==2,P_COMPLETE,P_ACTIVE))
+    put(o,0,RESULT)
+    put(o,8,stage)
+    failed=get(w,W_PRIMARY)!=0 or get(w,W_CLEAN_FLAGS)!=0
+    put(o,16,choose(failed,1,0))
+    put(o,24,get(w,W_GEN))
+    put(o,32,get(w,W_CONTEXT))
+    put(o,40,get(w,W_OWNER))
+    put(o,48,get(w,W_ROOT_CAP))
+    put(o,56,get(w,W_CHILD))
+    put(o,64,get(w,W_PID))
+    put(o,72,get(w,W_REAPED))
+    put(o,80,get(w,W_RELEASED))
+    put(o,88,get(w,W_ROOT_OWNERSHIP))
+    put(o,96,get(w,W_PRIMARY))
+    put(o,104,get(w,W_PRIMARY_ERRNO))
+    put(o,112,get(w,W_CLEAN_FLAGS))
+    put(o,120,get(w,W_GROUP_REASON))
+    put(o,128,get(w,W_GROUP_ERRNO))
+    put(o,136,get(w,W_RELEASE_ERRNO))
+    put(o,144,get(w,W_DIAG_STATE))
+    put(o,152,get(w,W_DIAG_ERRNO))
+    put(o,160,get(w,W_DIAG_BYTES))
+    put(o,168,get(w,W_ROOT_REASON))
+    put(o,176,get(w,W_ROOT_ERRNO))
+    put(o,184,get(w,W_CANCEL_PASSENGER))
+    put(o,192,get(w,W_ROOT_DEV))
+    put(o,200,get(w,W_ROOT_INO))
+    put(o,208,get(w,W_ROOT_LEN))
+    put(o,216,get(w,W_SOCKET_LEN))
+    put(o,224,get(w,W_STDERR))
+    put(o,232,get(w,W_PIDFD))
+    put(o,240,get(w,W_SEQ))
+    size=get(w,W_ROOT_LEN)+get(w,W_SOCKET_LEN)
+    copy_range(o,w,256,W_ROOT_RESULT+128,size)
+    return 256+size
+
+def clear(o:mutbuf,size:u64) -> u64:
+    return clear_range(o,0,size)
+
+def clear_range(o:mutbuf,at:u64,size:u64) -> u64:
+    i=0
+    while i<size:
+        store(o,at+i,0)
+        i=i+1
+    return 0
+
+def work_byte(w:mutbuf,at:u64) -> u64:
+    return byte(w,at)

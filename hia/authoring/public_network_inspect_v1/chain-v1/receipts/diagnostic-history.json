@@ -1,0 +1,33 @@
+{
+  "schema": "hepta.runtime.network-chain.diagnostic-history.v1",
+  "successful_job": "1a2735533de-10ced-16f81",
+  "source_images_changed_between_v2_and_v5": false,
+  "attempts": [
+    {
+      "job_id": "1a273393c53-10ced-16d6d",
+      "driver_sha256": "c3f2d5c990f0712f5ecab26767da3ba53db7ae21998c13951f6b12cbcb177523",
+      "output_root": "/home/qq/hia-runtime-network-8a2b/network-chain-v1/native-vm-qualification-v2",
+      "result": "first gateway INVALID, native and independent VM agreed",
+      "cause": "Fixture filled the gateway ownership word with 0x5a. The original entry requires a zero ownership word for fresh initialization.",
+      "correction": "Set only the initial ownership word to zero and retain nonzero remainder; add explicit foreign-owner refusal control."
+    },
+    {
+      "job_id": "1a2734bfd4c-10ced-16e95",
+      "driver_sha256": "0cd63b804d1562e63529908934b75b638bd075b756cd0b98af6dee4fb3ec4dbe",
+      "output_root": "/home/qq/hia-runtime-network-8a2b/network-chain-v1/native-vm-qualification-v3",
+      "result": "original diagnostic SHORT, native and independent VM agreed",
+      "cause": "The fixture provided 262144 bytes; unchanged diagnostic f0 requires 1048576 bytes plus payload.",
+      "correction": "Use the exact original application workspace requirement and an independently identified application observer; preserve compiler profile and add two short-workspace refusal controls."
+    },
+    {
+      "job_id": "1a273520374-10ced-16f2f",
+      "driver_sha256": "c1502b3f0f0e64da97bac88a4ecf5220ced269f54cb7fa0d56c00dc64a9c30e6",
+      "output_root": "/home/qq/hia-runtime-network-8a2b/network-chain-v1/native-vm-qualification-v4",
+      "result": "nonzero capture rejected by original transport, native and independent VM agreed",
+      "cause": "Fixture placed exit code in owner-error field at offset16; original success capture requires zero there and raw wait status at offset32.",
+      "correction": "Encode 7<<8 in raw wait status; preserve all original validation and add wrong-field refusal control."
+    }
+  ],
+  "unknown_launches_not_claimed_unexecuted": true,
+  "unknown_launch_future_fences_preserve_historical_unknown": true
+}

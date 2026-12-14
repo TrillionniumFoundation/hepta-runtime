@@ -1,0 +1,145 @@
+{
+  "current_product_qualified": false,
+  "current_product_source_commit": "1bd43bd11129bcecc7f1e8e7c62a470b39793877",
+  "current_workflow_qualified": false,
+  "files": {
+    "src/mcp/mod.rs": {
+      "current": {
+        "bytes": 3957,
+        "git_blob": "f0f1d8924e6d39c0ac070c2c795aaea00bdf2c4e",
+        "mode": 420,
+        "sha256": "ef1be53e0efa529340bbb6d468c2eb0faf224e7ff44a579b8c330ecc494c02f8"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "pub mod fs;\nmod hia_contract;\n#[cfg(target_os = \"linux\")]\nmod hia_helper_process;\npub mod hia_provider;\n",
+          "historical": "pub mod fs;\nmod hia_contract;\npub mod hia_provider;\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 3905,
+        "git_blob": "86e8afebcf7f2ba33702271349127ddd6948253f",
+        "mode": 420,
+        "sha256": "f01f003d449af5d92e9e75dcd550a24bb0bbe6774ddd916662af3907ee7d0da5"
+      }
+    },
+    "src/mcp/runtime/jobs.rs": {
+      "current": {
+        "bytes": 266298,
+        "git_blob": "a81920deda547234710deb16fa41b4b5c5314c9b",
+        "mode": 420,
+        "sha256": "708b58cba6dcb1a6de5d33f8743959478fce4fe1c1f664b8c943ea8f41e9bc27"
+      },
+      "edits": [
+        {
+          "count": 2,
+          "current": "\t]))?;\n\tif wire.len() > MAX_INVENTORY_WIRE_BYTES {\n\t\tbail!(\n\t\t\t\"Durable job inventory exceeds the 1 MiB response budget; use process_list_page and continue next_cursor until null (including pending pages), or narrow using the configured host filter. No partial inventory returned.\"\n\t\t);\n\t}\n\tOk(text)\n",
+          "historical": "\t]))?;\n\tif wire.len() > MAX_INVENTORY_WIRE_BYTES {\n\t\tbail!(\n\t\t\t\"Durable job inventory exceeds the 1 MiB response budget; narrow using the configured host filter. No partial inventory returned.\"\n\t\t);\n\t}\n\tOk(text)\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\tOk(binding)\n\t}\n\n\tfn require_appendable_tail(&self) -> Result<()> {\n\t\tuse std::os::fd::AsRawFd;\n\t\tuse std::os::unix::fs::FileExt;\n\n\t\t// Inspect the fixed marker through the held audit directory, not a\n\t\t// mutable pathname. Even a dangling symlink must block an append.\n\t\tloop {\n\t\t\tlet mut marker = std::mem::MaybeUninit::<libc::stat>::uninit();\n\t\t\tlet result = unsafe {\n\t\t\t\tlibc::fstatat(\n\t\t\t\t\tself.audit_directory.as_raw_fd(),\n\t\t\t\t\tc\".hia-intent.active\".as_ptr(),\n\t\t\t\t\tmarker.as_mut_ptr(),\n\t\t\t\t\tlibc::AT_SYMLINK_NOFOLLOW,\n\t\t\t\t)\n\t\t\t};\n\t\t\tif result == 0 {\n\t\t\t\tbail!(\"audit sink has a pending native intent; retry its owning request\");\n\t\t\t}\n\t\t\tlet error = std::io::Error::last_os_error();\n\t\t\tmatch error.kind() {\n\t\t\t\tstd::io::ErrorKind::Interrupted => continue,\n\t\t\t\tstd::io::ErrorKind::NotFound => break,\n\t\t\t\t_ => return Err(error).context(\"inspect pending native audit intent\"),\n\t\t\t}\n\t\t}\n\n\t\tif let Some(last) = self.file.metadata()?.len().checked_sub(1) {\n\t\t\tlet mut byte = [0];\n\t\t\tself.file.read_exact_at(&mut byte, last)?;\n\t\t\tif byte != [b'\\n'] {\n\t\t\t\tbail!(\"audit sink has an incomplete record; preserved for recovery\");\n\t\t\t}\n\t\t}\n\t\tOk(())\n\t}\n\n\tfn validate(&self) -> Result<()> {\n\t\tlet file_identity = audit_inode(&self.file.metadata()?);\n\t\tif audit_inode(&std::fs::metadata(&self.path)?) != file_identity\n",
+          "historical": "\t\tOk(binding)\n\t}\n\n\tfn validate(&self) -> Result<()> {\n\t\tlet file_identity = audit_inode(&self.file.metadata()?);\n\t\tif audit_inode(&std::fs::metadata(&self.path)?) != file_identity\n"
+        },
+        {
+          "count": 1,
+          "current": "\t{\n\t\tuse std::os::unix::fs::OpenOptionsExt;\n\t\toptions\n\t\t\t.read(true)\n\t\t\t.mode(0o600)\n\t\t\t.custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC | libc::O_NONBLOCK);\n\t}\n",
+          "historical": "\t{\n\t\tuse std::os::unix::fs::OpenOptionsExt;\n\t\toptions\n\t\t\t.mode(0o600)\n\t\t\t.custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC | libc::O_NONBLOCK);\n\t}\n"
+        },
+        {
+          "count": 1,
+          "current": "\t#[cfg(unix)]\n\t{\n\t\tuse std::os::unix::fs::{MetadataExt, PermissionsExt};\n\t\t// Match the HIA writers' inode flock. The legacy caller has no\n\t\t// interruptible audit continuation; refuse contention rather than\n\t\t// retaining a blocked request or appending outside the protocol.\n\t\tfile.try_lock()\n\t\t\t.context(\"audit sink ownership unavailable\")?;\n\t\tlet metadata = file.metadata()?;\n\t\tif metadata.nlink() != 1 || metadata.uid() != unsafe { libc::geteuid() } {\n\t\t\tbail!(\"audit sink must not be hard-linked: {}\", path.display());\n\t\t}\n",
+          "historical": "\t#[cfg(unix)]\n\t{\n\t\tuse std::os::unix::fs::{MetadataExt, PermissionsExt};\n\t\tif metadata.nlink() != 1 || metadata.uid() != unsafe { libc::geteuid() } {\n\t\t\tbail!(\"audit sink must not be hard-linked: {}\", path.display());\n\t\t}\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\t// freshly opened matching binding cannot restore warm authorization.\n\t\tAuditBinding::open(prepared.path, file)?\n\t};\n\tbinding.require_appendable_tail()?;\n\tbinding.file.write_all(&prepared.line)?;\n\t// The existing per-event fdatasync remains mandatory on both paths.\n\tsynchronize_file(&binding.file)?;\n",
+          "historical": "\t\t// freshly opened matching binding cannot restore warm authorization.\n\t\tAuditBinding::open(prepared.path, file)?\n\t};\n\tbinding.file.write_all(&prepared.line)?;\n\t// The existing per-event fdatasync remains mandatory on both paths.\n\tsynchronize_file(&binding.file)?;\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\tbinding.synchronize_directories(&mut synchronize_directory)?;\n\t}\n\tbinding.validate()?;\n\t// Retained descriptors keep publication identities, not write ownership.\n\t// Before successful unlock, every error drops the locked file instead.\n\tbinding\n\t\t.file\n\t\t.unlock()\n\t\t.context(\"release audit sink ownership\")?;\n\t*readiness = Some(AuditReadiness { binding });\n\tOk(())\n}\n",
+          "historical": "\t\tbinding.synchronize_directories(&mut synchronize_directory)?;\n\t}\n\tbinding.validate()?;\n\t*readiness = Some(AuditReadiness { binding });\n\tOk(())\n}\n"
+        },
+        {
+          "count": 1,
+          "current": "            \"child_reaped\": child_reaped,\n            \"child_exit_code\": child.returncode if child_reaped else None,\n            \"output_complete\": False,\n            \"output_durable\": False,\n            \"cancelled\": False,\n            \"timed_out\": False,\n        })\n        raise SystemExit(125)\n    # A failed exec still owns two retained streams. Publish their exact\n    # counts and barriers before the terminal witness, just as for a child\n    # which ran; otherwise native observers cannot authenticate this failure.\n    diagnostic = (str(exc) + \"\\n\").encode(\"utf-8\", errors=\"replace\")\n    log_errors = {\"stdout\": None, \"stderr\": None}\n    log_bytes = {\"stdout\": {\"seen\": 0, \"stored\": 0},\n                 \"stderr\": {\"seen\": len(diagnostic), \"stored\": 0}}\n    log_synced = {\"stdout\": False, \"stderr\": False}\n    try:\n        while log_bytes[\"stderr\"][\"stored\"] < len(diagnostic):\n            stored = err.write(diagnostic[log_bytes[\"stderr\"][\"stored\"]:])\n            if stored is None or stored <= 0:\n                raise OSError(\"launch diagnostic write made no progress\")\n            log_bytes[\"stderr\"][\"stored\"] += stored\n    except Exception as output_error:\n        log_errors[\"stderr\"] = \"write: \" + str(output_error)\n    for label, sink in ((\"stdout\", out), (\"stderr\", err)):\n        try:\n            sink.flush()\n            os.fsync(sink.fileno())\n            log_synced[label] = True\n        except Exception as sync_error:\n            log_errors[label] = log_errors[label] or \"sync: \" + str(sync_error)\n    output_complete = not any(log_errors.values())\n    publish_terminal({\n        \"at_unix_ms\": int(time.time() * 1000),\n        \"exit_code\": 127,\n        \"launch_error\": str(exc),\n        \"cancelled\": False,\n        \"timed_out\": False,\n        \"log_truncated\": {\"stdout\": False, \"stderr\": False},\n        \"log_errors\": log_errors,\n        \"log_bytes\": log_bytes,\n        \"log_synced\": log_synced,\n        \"output_complete\": output_complete,\n        \"output_durable\": output_complete and all(log_synced.values()),\n    })\n    raise SystemExit(127)\nfinally:\n    if cwd_owner is not None:\n        os.close(cwd_owner)\n\n# Operator archives retain every byte; isolated compatibility remains bounded.\n# Disk failures are explicit capture errors, never silent tail eviction.\nlog_truncated = {\"stdout\": False, \"stderr\": False}\n",
+          "historical": "            \"child_reaped\": child_reaped,\n            \"child_exit_code\": child.returncode if child_reaped else None,\n            \"output_complete\": False,\n            \"output_durable\": False,\n            \"cancelled\": False,\n            \"timed_out\": False,\n        })\n        raise SystemExit(125)\n    publish_terminal({\n        \"at_unix_ms\": int(time.time() * 1000),\n        \"exit_code\": 127,\n        \"launch_error\": str(exc),\n        \"cancelled\": False,\n        \"timed_out\": False,\n    })\n    err.write((str(exc) + \"\\n\").encode(\"utf-8\", errors=\"replace\"))\n    err.flush()\n    raise SystemExit(127)\nfinally:\n    if cwd_owner is not None:\n        os.close(cwd_owner)\n\n# Operator archives retain every byte; isolated compatibility remains bounded.\n# Disk failures are explicit capture errors, never silent tail eviction.\nlog_truncated = {\"stdout\": False, \"stderr\": False}\n"
+        },
+        {
+          "count": 1,
+          "current": "const STATUS_CODE: &str = r#\"\nimport json, os, pathlib, stat, subprocess, sys, time\nq = json.load(sys.stdin)\njob = private_job_directory(q[\"job_dir\"])\n\ndef read_json(name):\n    return private_read_json(name)\n\ndef process_identity(pid, *, require_live=False):\n    if sys.platform == \"linux\":\n        try:\n            fields = pathlib.Path(f\"/proc/{pid}/stat\").read_text().rsplit(\") \", 1)[1].split()\n            # A pidfd can be exit-readable while an adopting owner has not\n            # reaped this zombie yet. Preserve identity-only callers; the\n            # active status branches require a live original supervisor.\n            if require_live and fields[0] in (\"Z\", \"X\", \"x\"):\n                return None\n            ticks = int(fields[19])\n            boot = pathlib.Path(\"/proc/sys/kernel/random/boot_id\").read_text().strip()\n            return {\"kind\": \"proc_start_ticks\", \"value\": boot + \":\" + str(ticks)} if boot else None\n        except Exception:\n            return None\n    try:\n        value = subprocess.check_output([\"ps\", \"-p\", str(pid), \"-o\", \"lstart=\"], text=True, timeout=3).strip()\n        return {\"kind\": \"ps_lstart\", \"value\": value} if value else None\n    except Exception:\n",
+          "historical": "const STATUS_CODE: &str = r#\"\nimport json, os, pathlib, stat, subprocess, sys, time\nq = json.load(sys.stdin)\njob = private_job_directory(q[\"job_dir\"])\n\ndef read_json(name):\n    return private_read_json(name)\n\ndef process_identity(pid):\n    if sys.platform == \"linux\":\n        try:\n            ticks = int(pathlib.Path(f\"/proc/{pid}/stat\").read_text().rsplit(\") \", 1)[1].split()[19])\n            boot = pathlib.Path(\"/proc/sys/kernel/random/boot_id\").read_text().strip()\n            return {\"kind\": \"proc_start_ticks\", \"value\": boot + \":\" + str(ticks)} if boot else None\n        except Exception:\n            return None\n    try:\n        value = subprocess.check_output([\"ps\", \"-p\", str(pid), \"-o\", \"lstart=\"], text=True, timeout=3).strip()\n        return {\"kind\": \"ps_lstart\", \"value\": value} if value else None\n    except Exception:\n"
+        },
+        {
+          "count": 1,
+          "current": "    witness = \"terminal_publication_protocol\" in request\n    active = props.get(\"ActiveState\")\n    sub = props.get(\"SubState\")\n    process = 0\n    # Only the original guarded live branch observes a process. The HIA owner\n    # independently classifies the raw systemd properties and these facts.\n    if owner and (props.get(\"LoadState\") == \"not-found\" or incarnation):\n        if active in (\"active\", \"activating\") and sub not in (\"exited\", \"dead\"):\n            try: matching = process_identity(started[\"supervisor_pid\"], require_live=True) == started[\"supervisor_identity\"] and process_uid(started[\"supervisor_pid\"]) == started[\"supervisor_uid\"]\n            except (OSError, ValueError, subprocess.SubprocessError): matching = False\n            process = 1 if matching else 2\n    exit_code = -1\n    if owner and (props.get(\"LoadState\") == \"not-found\" or incarnation) and not witness and active == \"active\" and sub == \"exited\":\n        try:\n            exit_code = int(props.get(\"ExecMainStatus\", \"-1\"))\n        except ValueError:\n            pass\n",
+          "historical": "    witness = \"terminal_publication_protocol\" in request\n    active = props.get(\"ActiveState\")\n    sub = props.get(\"SubState\")\n    process = 0\n    # Only the original guarded live branch observes a process. The HIA owner\n    # independently classifies the raw systemd properties and these facts.\n    if owner and (props.get(\"LoadState\") == \"not-found\" or incarnation):\n        if active in (\"active\", \"activating\") and sub not in (\"exited\", \"dead\"):\n            try: matching = process_identity(started[\"supervisor_pid\"]) == started[\"supervisor_identity\"] and process_uid(started[\"supervisor_pid\"]) == started[\"supervisor_uid\"]\n            except (OSError, ValueError, subprocess.SubprocessError): matching = False\n            process = 1 if matching else 2\n    exit_code = -1\n    if owner and (props.get(\"LoadState\") == \"not-found\" or incarnation) and not witness and active == \"active\" and sub == \"exited\":\n        try:\n            exit_code = int(props.get(\"ExecMainStatus\", \"-1\"))\n        except ValueError:\n            pass\n"
+        },
+        {
+          "count": 1,
+          "current": "    pid = started.get(\"supervisor_pid\")\n    uid = started.get(\"supervisor_uid\")\n    effective_uid = os.geteuid()\n    actual_identity, actual_uid = {}, None\n    if (type(uid) is int and uid == effective_uid and type(pid) is int and 1 < pid <= 2147483647 and\n            props.get(\"ActiveState\") in (\"active\", \"activating\") and\n            props.get(\"SubState\") not in (\"exited\", \"dead\")):\n        try:\n            actual_identity = process_identity(pid, require_live=True) or {}\n            actual_uid = process_uid(pid)\n        except (OSError, ValueError, subprocess.SubprocessError):\n            pass\n    owner = {\n        \"starter_uid\": uid, \"effective_uid\": effective_uid,\n        \"starter_pid\": pid, \"observed_uid\": actual_uid,\n        \"request_job\": request.get(\"job_id\"), \"starter_job\": started.get(\"job_id\"),\n        \"request_nonce\": request.get(\"launch_nonce\"), \"starter_nonce\": started.get(\"launch_nonce\"),\n",
+          "historical": "    pid = started.get(\"supervisor_pid\")\n    uid = started.get(\"supervisor_uid\")\n    effective_uid = os.geteuid()\n    actual_identity, actual_uid = {}, None\n    if (type(uid) is int and uid == effective_uid and type(pid) is int and 1 < pid <= 2147483647 and\n            props.get(\"ActiveState\") in (\"active\", \"activating\") and\n            props.get(\"SubState\") not in (\"exited\", \"dead\")):\n        try:\n            actual_identity = process_identity(pid) or {}\n            actual_uid = process_uid(pid)\n        except (OSError, ValueError, subprocess.SubprocessError):\n            pass\n    owner = {\n        \"starter_uid\": uid, \"effective_uid\": effective_uid,\n        \"starter_pid\": pid, \"observed_uid\": actual_uid,\n        \"request_job\": request.get(\"job_id\"), \"starter_job\": started.get(\"job_id\"),\n        \"request_nonce\": request.get(\"launch_nonce\"), \"starter_nonce\": started.get(\"launch_nonce\"),\n"
+        },
+        {
+          "count": 1,
+          "current": "                    \"status_authoritative\":False,\"automatic_retry\":False}\n        if props.get(\"LoadState\") != \"not-found\" and (props.get(\"InvocationID\") != invocation or\n                props.get(\"Description\") != f\"Hepta Runtime job {q['job_id']} {nonce}\"):\n            return {\"state\":\"owner_unknown\",\"reason\":\"unit incarnation differs from frozen supervisor\",\n                    \"status_authoritative\":False,\"automatic_retry\":False}\n        active = props.get(\"ActiveState\")\n        sub = props.get(\"SubState\")\n        if active in (\"active\", \"activating\") and sub not in (\"exited\", \"dead\"):\n            try: matching = process_identity(started[\"supervisor_pid\"], require_live=True) == started[\"supervisor_identity\"] and process_uid(started[\"supervisor_pid\"]) == started[\"supervisor_uid\"]\n            except (OSError, ValueError, subprocess.SubprocessError): matching = False\n            if not matching:\n                return {\"state\":\"owner_unknown\",\"reason\":\"frozen supervisor PID/start/UID unavailable or changed\",\n                        \"status_authoritative\":False,\"automatic_retry\":False}\n            state = \"running\"\n        elif active == \"failed\":\n            if requires_witness:\n                return publication_pending(\"supervisor exited without a confirmed terminal receipt\")\n",
+          "historical": "                    \"status_authoritative\":False,\"automatic_retry\":False}\n        if props.get(\"LoadState\") != \"not-found\" and (props.get(\"InvocationID\") != invocation or\n                props.get(\"Description\") != f\"Hepta Runtime job {q['job_id']} {nonce}\"):\n            return {\"state\":\"owner_unknown\",\"reason\":\"unit incarnation differs from frozen supervisor\",\n                    \"status_authoritative\":False,\"automatic_retry\":False}\n        active = props.get(\"ActiveState\")\n        sub = props.get(\"SubState\")\n        if active in (\"active\", \"activating\") and sub not in (\"exited\", \"dead\"):\n            try: matching = process_identity(started[\"supervisor_pid\"]) == started[\"supervisor_identity\"] and process_uid(started[\"supervisor_pid\"]) == started[\"supervisor_uid\"]\n            except (OSError, ValueError, subprocess.SubprocessError): matching = False\n            if not matching:\n                return {\"state\":\"owner_unknown\",\"reason\":\"frozen supervisor PID/start/UID unavailable or changed\",\n                        \"status_authoritative\":False,\"automatic_retry\":False}\n            state = \"running\"\n        elif active == \"failed\":\n            if requires_witness:\n                return publication_pending(\"supervisor exited without a confirmed terminal receipt\")\n"
+        },
+        {
+          "count": 1,
+          "current": "            state = active or \"unknown\"\n        return {\"state\": state, \"backend\": \"systemd\", \"systemd\": props}\n    started = read_owner_binding()\n    if not valid_owner(request, started):\n        return {\"state\":\"owner_unknown\",\"reason\":\"frozen supervisor binding unavailable\",\n                \"status_authoritative\":False,\"automatic_retry\":False}\n    pid = started[\"supervisor_pid\"]\n    expected = started[\"supervisor_identity\"]\n    actual = process_identity(pid, require_live=True)\n    running = bool(pid and actual is not None and (expected is not None and expected == actual))\n    if not running and requires_witness:\n        return publication_pending(\"supervisor disappeared without a confirmed terminal receipt\")\n    return {\"state\": \"running\" if running else \"lost\", \"backend\": launch.get(\"backend\", \"detached\"), \"pid\": pid, \"identity\": actual}\n\nif q.get(\"hia_status_snapshot\") is True:\n    status = one_status()\n    status[\"job_id\"] = q[\"job_id\"]\n",
+          "historical": "            state = active or \"unknown\"\n        return {\"state\": state, \"backend\": \"systemd\", \"systemd\": props}\n    started = read_owner_binding()\n    if not valid_owner(request, started):\n        return {\"state\":\"owner_unknown\",\"reason\":\"frozen supervisor binding unavailable\",\n                \"status_authoritative\":False,\"automatic_retry\":False}\n    pid = started[\"supervisor_pid\"]\n    expected = started[\"supervisor_identity\"]\n    actual = process_identity(pid)\n    running = bool(pid and actual is not None and (expected is not None and expected == actual))\n    if not running and requires_witness:\n        return publication_pending(\"supervisor disappeared without a confirmed terminal receipt\")\n    return {\"state\": \"running\" if running else \"lost\", \"backend\": launch.get(\"backend\", \"detached\"), \"pid\": pid, \"identity\": actual}\n\nif q.get(\"hia_status_snapshot\") is True:\n    status = one_status()\n    status[\"job_id\"] = q[\"job_id\"]\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 262505,
+        "git_blob": "daeb9065454fffe1e1007032fed59f9ede6a80fa",
+        "mode": 420,
+        "sha256": "9641fea246692b7c535816630f40df78c2f240d9093226b02ff5a12b25d57220"
+      }
+    },
+    "src/mcp/server.rs": {
+      "current": {
+        "bytes": 198005,
+        "git_blob": "bff55282a0fe51b3aa5456fc846f0b8b0511c7dc",
+        "mode": 420,
+        "sha256": "109cf2117aae4738752cf746197542ac604e29caad84268fd6e8cfa488c0b0cd"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "\t\t\tidempotent_hint = true,\n\t\t\topen_world_hint = false\n\t\t),\n\t\tdescription = \"List locally persisted durable job identities, optionally restricted to one configured host. Legacy complete-inventory response, bounded to 1 MiB; over-budget inventories fail without returning partial identities. Prefer process_list_page for bounded discovery and continue its next_cursor until null, including pending pages. Use process_status for live state.\"\n\t)]\n\tasync fn process_list(\n\t\t&self,\n\t\tParameters(params): Parameters<runtime::jobs::ProcessListParams>,\n\t) -> Result<String, String> {\n\t\ttokio::task::spawn_blocking(move || runtime::jobs::list_jobs(params))\n\t\t\t.await\n\t\t\t.map_err(|_| \"Durable job inventory worker unavailable\".to_string())?\n\t\t\t.map_err(|error| error.to_string())\n\t}\n\n\t#[tool(\n",
+          "historical": "\t\t\tidempotent_hint = true,\n\t\t\topen_world_hint = false\n\t\t),\n\t\tdescription = \"List locally persisted durable job identities, optionally restricted to one configured host. Use process_status for live state.\"\n\t)]\n\tasync fn process_list(\n\t\t&self,\n\t\tParameters(params): Parameters<runtime::jobs::ProcessListParams>,\n\t) -> Result<String, String> {\n\t\truntime::jobs::list_jobs(params).map_err(|error| error.to_string())\n\t}\n\n\t#[tool(\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\t\tidempotent_hint = false,\n\t\t\topen_world_hint = true\n\t\t),\n\t\tdescription = \"Start a real terminal on a configured host. Operator terminals are owned by a target-account daemon, retain a full disk archive and survive controller restarts. Use an idempotency_key to reconcile uncertain launches. Optional source_identity is caller-supplied, unverified provenance bound to that key; pty_list reveals it only with include_launch_metadata=true. Target reboot does not resume a running program. Isolated-host terminals remain controller-scoped.\"\n\t)]\n\tasync fn pty_start(\n\t\t&self,\n",
+          "historical": "\t\t\tidempotent_hint = false,\n\t\t\topen_world_hint = true\n\t\t),\n\t\tdescription = \"Start a real terminal on a configured host. Operator terminals are owned by a target-account daemon, retain a full disk archive and survive controller restarts. Use an idempotency_key to reconcile uncertain launches. Target reboot does not resume a running program. Isolated-host terminals remain controller-scoped.\"\n\t)]\n\tasync fn pty_start(\n\t\t&self,\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\t\tidempotent_hint = true,\n\t\t\topen_world_hint = false\n\t\t),\n\t\tdescription = \"Page persistent operator terminals and controller-owned PTYs using only local metadata, optionally restricted to one configured host. limit defaults to 128 and is clamped to 1..128; every MCP result is bounded to 64 KiB. Continue next_after_session_id until null with the same host filter; the cursor covers both kinds of session. This is a non-atomic inventory: new IDs before a cursor require a fresh first page. Use pty_read for live status. created_unix_ms records controller launch intent, not confirmed process start or elapsed running time; old receipts return null. Command, cwd and source claims are hidden unless include_launch_metadata=true, which may reveal sensitive command text. Environment values and keys are never returned. source_identity is explicitly caller-supplied and unverified, never a measured source hash.\"\n\t)]\n\tasync fn pty_list(\n\t\t&self,\n",
+          "historical": "\t\t\tidempotent_hint = true,\n\t\t\topen_world_hint = false\n\t\t),\n\t\tdescription = \"List interactive PTY sessions owned by this runtime process, optionally restricted to one configured host.\"\n\t)]\n\tasync fn pty_list(\n\t\t&self,\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\t\t// RMCP signals request cancellation through the context token; it\n\t\t\t// does not drop the handler. Dropping this catalog future cancels\n\t\t\t// the retained helper owner without blocking this executor.\n\t\t\ttokio::select! {\n\t\t\t\tbiased;\n\t\t\t\t_ = context.ct.cancelled() => {\n\t\t\t\t\treturn Err(ErrorData::internal_error(\"HIA tool catalog request cancelled\", None));\n\t\t\t\t}\n\t\t\t\tresult = super::hia_wire_candidate::catalog() => result.map_err(|_| {\n\t\t\t\t\tErrorData::internal_error(\"Installed HIA tool catalog unavailable\", None)\n\t\t\t\t})?,\n\t\t\t}\n",
+          "historical": "\t\t\tsuper::hia_wire_candidate::catalog().map_err(|_| {\n\t\t\t\tErrorData::internal_error(\"Installed HIA tool catalog unavailable\", None)\n\t\t\t})?\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 196380,
+        "git_blob": "fb1f02b30ec47de34f98bb3fdb387a7b21f85c4d",
+        "mode": 420,
+        "sha256": "a6baf9c8e41ad37da7d5e046674b34c8389c45a9d9de0b56db8278aa896005bd"
+      }
+    }
+  },
+  "historical_admission_only": true,
+  "historical_input_commit": "6a4b29ab7cf21111b4dcf5769bdb73ace07c6e62",
+  "historical_pass_relabelled": false,
+  "production_activated": false,
+  "schema": "hepta.runtime.production-historical-input-relation.v1"
+}

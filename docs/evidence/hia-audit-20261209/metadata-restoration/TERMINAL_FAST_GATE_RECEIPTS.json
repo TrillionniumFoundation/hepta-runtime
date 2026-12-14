@@ -1,0 +1,57 @@
+{
+  "claims_full_native_cold_gate": false,
+  "claims_pinned_python_3_14_4_validation": false,
+  "current_product_qualified": false,
+  "gates": [
+    {
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-I",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "hia/tests",
+        "-p",
+        "test_hia_current_*.py",
+        "-v"
+      ],
+      "cwd": "/tmp/hia-runtime-metadata-integrated-20261209-rtp",
+      "log": "terminal-current.log",
+      "log_bytes": 18718,
+      "log_sha256": "9bb68010458069394e85dc4eb4637d23f02ffa2782607a69ea3f6e070282a7a2",
+      "name": "current",
+      "observed_wall_seconds": 0.9323695260000022,
+      "returncode": 0,
+      "terminal_result": "OK",
+      "test_count": 95,
+      "unittest_seconds": 0.655
+    },
+    {
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-I",
+        "-B",
+        "hia/tests/test_hia_source_capture.py",
+        "-v"
+      ],
+      "cwd": "/tmp/hia-runtime-metadata-integrated-20261209-rtp",
+      "log": "terminal-source-capture.log",
+      "log_bytes": 1050,
+      "log_sha256": "2510d596bfe22d9f3ebfe7a84d113515472bb4ef43edb70dd4cf04bb68f03263",
+      "name": "source-capture",
+      "observed_wall_seconds": 0.7527100019997306,
+      "returncode": 0,
+      "terminal_result": "OK",
+      "test_count": 6,
+      "unittest_seconds": 0.648
+    }
+  ],
+  "parent_commit": "29a186c1758d30e110c8a0c5693eade7b770e207",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+  "repeat_reason": "Capture explicit subprocess return codes after earlier tool output was truncated; preserve both earlier terminal logs.",
+  "schema": "hepta.runtime.current-restoration-fast-gates.v1",
+  "source_tree": "017523f003465f1bc11d2b35bc7c69d7fe89a39b"
+}

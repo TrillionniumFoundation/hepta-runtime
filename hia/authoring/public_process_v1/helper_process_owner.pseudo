@@ -1,0 +1,685 @@
+# HIA owns the actual helper child and its retained cleanup thread.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<96 or load(s,0)!=REQUEST or load(s,16)!=length(s)-96:
+        return INVALID
+    if load(s,8)>2147483647 or load(s,32)>1 or load(s,56)>=1000000000:
+        return INVALID
+    if load(s,32)==0 and load(s,40)!=0:
+        return INVALID
+    if load(s,64)!=0 or load(s,72)!=0 or load(s,80)!=0 or load(s,88)!=0:
+        return INVALID
+    if length(o)<128 or length(w)<12288:
+        return SHORT
+    if get(w,0)==0:
+        fill_range(w,0,12288,0)
+        put(w,0,STATE)
+        put(w,24,length(s))
+        put(w,320,1)
+        if load(s,16)>8388608 or load(s,24)>8388616 or load(s,40)>65536 or (load(s,48)==0 and load(s,56)==0):
+            return finish_error(s,o,w,2,0,1,1)
+        return effect(o,w,1,CLOCK,0,0,0,0,0,0)
+    if get(w,0)!=STATE or get(w,24)!=length(s):
+        return INVALID
+    if get(w,8)==999:
+        return done(o,w)
+    if get(w,ACK_AT)!=ACK or get(w,ACK_AT+8)!=get(w,16) or get(w,ACK_AT+16)!=get(w,368):
+        return INVALID
+    if get(w,ACK_AT+24)>4095 or get(w,ACK_AT+56)!=0:
+        return INVALID
+    error=get(w,ACK_AT+24)
+    value=get(w,ACK_AT+32)
+    other=get(w,ACK_AT+40)
+    extra=get(w,ACK_AT+48)
+    phase=get(w,8)
+    if phase<100:
+        return start_resume(s,o,w,phase,error,value,other,extra)
+    if phase<200:
+        return capture_resume(s,o,w,phase,error,value,other,extra)
+    if phase<300:
+        return stop_resume(s,o,w,phase,error,value,other)
+    if phase<400:
+        return cleanup_resume(s,o,w,phase,error,value,other)
+    if phase<500:
+        return finish_resume(s,o,w,phase,error,value,other)
+    if phase>=500 and phase<600:
+        return child_resume(s,o,w,phase,error,value)
+    return INVALID
+
+
+def start_resume(s:readbuf,o:mutbuf,w:mutbuf,phase:u64,error:u64,value:u64,other:u64,extra:u64) -> u32:
+    if phase==1:
+        if error!=0:
+            return finish_error(s,o,w,1,error,0,1)
+        if value>9223372036854775807 or other>=1000000000:
+            return INVALID
+        nanos=other+load(s,56)
+        carry=choose(nanos>=1000000000,1,0)
+        if load(s,48)>9223372036854775807-value or carry>9223372036854775807-value-load(s,48):
+            return finish_error(s,o,w,2,0,2,1)
+        put(w,112,value+load(s,48)+carry)
+        put(w,120,nanos-carry*1000000000)
+        return effect(o,w,2,DUPFD,load(s,8),3,0,0,0,0)
+    if phase==2:
+        if error!=0:
+            return finish_error(s,o,w,1,error,0,1)
+        if value>2147483647:
+            return INVALID
+        put(w,32,value+1)
+        return effect(o,w,3,REGISTER,0,0,0,0,0,0)
+    if phase==3:
+        if error!=0:
+            return finish_error(s,o,w,1,error,0,1)
+        if other==1:
+            return finish_error(s,o,w,2,0,3,1)
+        if other==2:
+            return finish_error(s,o,w,2,0,4,1)
+        if other!=0 or value==0:
+            return INVALID
+        put(w,176,value)
+        return effect(o,w,4,THREAD,0,0,0,0,0,0)
+    if phase==4:
+        if error!=0:
+            return finish_error(s,o,w,1,error,0,1)
+        put(w,320,0)
+        return stopped(o,w,5)
+    if phase==5:
+        if error!=0 or value>1:
+            return INVALID
+        if value!=0:
+            return finish_error(s,o,w,3,0,5,1)
+        return effect(o,w,6,CLOCK,0,0,0,0,0,0)
+    if phase==6:
+        if error!=0:
+            return finish_error(s,o,w,1,error,0,1)
+        if expired(w,value,other,112):
+            return finish_error(s,o,w,4,0,6,1)
+        return effect(o,w,7,FCNTL,get(w,32)-1,1034,0,0,0,0)
+    if phase==7:
+        if error!=0 or (value&15)!=15:
+            return finish_error(s,o,w,2,0,7,1)
+        return effect(o,w,8,MEMFD,0,0,0,0,0,0)
+    if phase==8:
+        if error!=0:
+            return finish_error(s,o,w,1,error,0,1)
+        if value>2147483647:
+            return INVALID
+        put(w,40,value+1)
+        put(w,264,0)
+        return write_frame(s,o,w)
+    if phase==9:
+        if error==4:
+            return write_frame(s,o,w)
+        if error!=0:
+            return finish_error(s,o,w,1,error,0,1)
+        if value==0:
+            return finish_error(s,o,w,5,0,8,1)
+        if value>load(s,16)-get(w,264):
+            return INVALID
+        put(w,264,get(w,264)+value)
+        return write_frame(s,o,w)
+    if phase==10:
+        if error==4:
+            return effect(o,w,10,MODE,get(w,40)-1,256,0,0,0,0)
+        if error!=0:
+            return finish_error(s,o,w,1,error,0,1)
+        return effect(o,w,11,FCNTL,get(w,40)-1,1033,15,0,0,0)
+    if phase==11:
+        if error!=0 or value!=0:
+            return finish_error(s,o,w,1,error,0,1)
+        return effect(o,w,12,LSEEK,get(w,40)-1,0,0,0,0,0)
+    if phase==12:
+        if error!=0:
+            return finish_error(s,o,w,1,error,0,1)
+        if value!=0:
+            return INVALID
+        return effect(o,w,13,PID,0,0,0,0,0,0)
+    if phase==13:
+        if error!=0 or value==0 or value>2147483647:
+            return INVALID
+        put(w,96,value)
+        path(w,get(w,32)-1)
+        return stopped(o,w,14)
+    if phase==14:
+        if error!=0 or value>1:
+            return INVALID
+        if value!=0:
+            return finish_error(s,o,w,3,0,5,1)
+        return effect(o,w,15,CLOCK,0,0,0,0,0,0)
+    if phase==15:
+        if error!=0:
+            return finish_error(s,o,w,1,error,0,1)
+        if expired(w,value,other,112):
+            return finish_error(s,o,w,4,0,6,1)
+        if get(w,40)<=3:
+            return effect(o,w,16,DUPFD,get(w,40)-1,3,0,0,0,0)
+        put(w,376,get(w,40))
+        return effect(o,w,17,PIPE,0,0,0,0,0,0)
+    if phase==16:
+        if error!=0:
+            return finish_error(s,o,w,1,error,0,1)
+        if value>2147483647:
+            return INVALID
+        put(w,376,value+1)
+        return effect(o,w,17,PIPE,0,0,0,0,0,0)
+    if phase==17:
+        if error!=0:
+            return finish_error(s,o,w,1,error,0,1)
+        if value>2147483647 or other>2147483647 or value==other:
+            return INVALID
+        put(w,48,value+1)
+        put(w,56,other+1)
+        if load(s,32)==1:
+            return effect(o,w,18,PIPE,0,0,0,0,0,0)
+        put(w,168,1)
+        return effect(o,w,19,NULL,0,0,0,0,0,0)
+    if phase==18:
+        if error!=0:
+            return finish_error(s,o,w,1,error,0,1)
+        if value>2147483647 or other>2147483647 or value==other:
+            return INVALID
+        put(w,64,value+1)
+        put(w,72,other+1)
+        return effect(o,w,20,SOCKETPAIR,0,0,0,0,0,0)
+    if phase==19:
+        if error==4:
+            return effect(o,w,19,NULL,0,0,0,0,0,0)
+        if error!=0:
+            return finish_error(s,o,w,1,error,0,1)
+        if value>2147483647:
+            return INVALID
+        put(w,72,value+1)
+        return effect(o,w,20,SOCKETPAIR,0,0,0,0,0,0)
+    if phase==20:
+        if error!=0:
+            return finish_error(s,o,w,1,error,0,1)
+        if value>2147483647 or other>2147483647 or value==other:
+            return INVALID
+        put(w,80,value+1)
+        put(w,88,other+1)
+        return effect(o,w,21,FORK,0,0,0,0,0,0)
+    if phase==21:
+        if error!=0:
+            return finish_error(s,o,w,1,error,0,1)
+        if value==0:
+            return effect(o,w,500,CLOSE,get(w,80)-1,0,0,0,0,0)
+        if value>2147483647:
+            return INVALID
+        put(w,104,value)
+        return close_slot(o,w,22,88)
+    if phase==22:
+        return close_slot(o,w,23,56)
+    if phase==23:
+        return close_slot(o,w,24,72)
+    if phase==24:
+        return effect(o,w,25,RECV,get(w,80)-1,READ_AT,8,0,0,0)
+    if phase==25:
+        if error==4:
+            return effect(o,w,25,RECV,get(w,80)-1,READ_AT,8,0,0,0)
+        if error!=0 or (value!=0 and value!=8):
+            # The fixed std spawn waits before its worker unwinds. There is no
+            # OriginalChild wrapper yet, so this is not collect's group-stop
+            # and three-second retained-cleanup path.
+            return effect(o,w,30,WAITPID,get(w,104),0,0,0,0,0)
+        if value==8:
+            if get(w,READ_AT)>>32!=1480937294:
+                # An admitted producer writes the constant NOEX footer.
+                # A broken private packet retains real child custody while
+                # reporting the original uncertain owner-ended diagnostic.
+                return effect(o,w,30,WAITPID,get(w,104),0,0,0,0,0)
+            number=byte(w,READ_AT)*16777216+byte(w,READ_AT+1)*65536+byte(w,READ_AT+2)*256+byte(w,READ_AT+3)
+            put(w,232,1)
+            put(w,240,number)
+            put(w,248,0)
+            return effect(o,w,26,WAITPID,get(w,104),0,0,0,0,0)
+        return close_slot(o,w,27,80)
+    if phase==26:
+        if error==4:
+            return effect(o,w,26,WAITPID,get(w,104),0,0,0,0,0)
+        if error!=0:
+            if error==10:
+                put(w,192,1)
+            return finish_error(s,o,w,2,0,16,0)
+        if value!=get(w,104):
+            return INVALID
+        put(w,184,1)
+        return finish_error(s,o,w,get(w,232),get(w,240),get(w,248),1)
+    if phase==27:
+        return close_slot(o,w,28,40)
+    if phase==28:
+        return close_slot(o,w,29,376)
+    if phase==29:
+        return effect(o,w,100,FCNTL,get(w,48)-1,3,0,0,0,0)
+    if phase==30:
+        if error==4:
+            return effect(o,w,30,WAITPID,get(w,104),0,0,0,0,0)
+        if error==10:
+            put(w,192,1)
+        if error==0:
+            if value!=get(w,104):
+                return INVALID
+            put(w,184,1)
+        return finish_error(s,o,w,2,0,16,0)
+    return INVALID
+
+
+def stopped(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    return effect(o,w,phase,CANCEL,0,0,0,0,0,0)
+
+
+def write_frame(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if get(w,264)<load(s,16):
+        return effect(o,w,9,WRITE,get(w,40)-1,0,96+get(w,264),load(s,16)-get(w,264),0,0)
+    return effect(o,w,10,MODE,get(w,40)-1,256,0,0,0,0)
+
+
+def close_slot(o:mutbuf,w:mutbuf,phase:u64,slot:u64) -> u32:
+    descriptor=get(w,slot)
+    put(w,slot,0)
+    # The extra stdin duplicate may equal the original descriptor; only the
+    # actually owned duplicate is closed separately.
+    if slot==40 and get(w,376)==descriptor:
+        put(w,376,0)
+    if descriptor==0:
+        return effect(o,w,phase,CLOSE,MAXIMUM,0,0,0,0,0)
+    return effect(o,w,phase,CLOSE,descriptor-1,0,0,0,0,0)
+
+
+def capture_resume(s:readbuf,o:mutbuf,w:mutbuf,phase:u64,error:u64,value:u64,other:u64,extra:u64) -> u32:
+    if phase==100 or phase==102:
+        if error!=0:
+            return begin_error(s,o,w,1,error,0)
+        slot=choose(phase==100,48,64)
+        return effect(o,w,phase+1,FCNTL,get(w,slot)-1,4,value|2048,0,0,0)
+    if phase==101 or phase==103:
+        if error!=0:
+            return begin_error(s,o,w,1,error,0)
+        if phase==101 and get(w,64)!=0:
+            return effect(o,w,102,FCNTL,get(w,64)-1,3,0,0,0,0)
+        return stopped(o,w,104)
+    if phase==104:
+        if error!=0 or value>1:
+            return INVALID
+        if value!=0:
+            return begin_error(s,o,w,3,0,5)
+        return effect(o,w,105,CLOCK,0,0,0,0,0,0)
+    if phase==105:
+        if error!=0:
+            return begin_error(s,o,w,1,error,0)
+        if expired(w,value,other,112):
+            return begin_error(s,o,w,4,0,6)
+        if get(w,160)==1 and get(w,168)==1:
+            return effect(o,w,106,WAITID,get(w,104),0,0,0,0,0)
+        return effect(o,w,110,CLOCK,0,0,0,0,0,0)
+    if phase==106:
+        if error==4:
+            return effect(o,w,106,WAITID,get(w,104),0,0,0,0,0)
+        if error!=0:
+            if error==10:
+                put(w,192,1)
+            return begin_error(s,o,w,1,error,0)
+        if value!=0:
+            if value!=get(w,104):
+                return INVALID
+            return stop(o,w,107)
+        return effect(o,w,110,CLOCK,0,0,0,0,0,0)
+    if phase==108:
+        if error==4:
+            return effect(o,w,108,WAITPID,get(w,104),1,0,0,0,0)
+        if error!=0:
+            if error==10:
+                put(w,192,1)
+            return begin_error(s,o,w,1,error,0)
+        if value==0:
+            return stopped(o,w,104)
+        if value!=get(w,104):
+            return INVALID
+        put(w,184,1)
+        put(w,312,other)
+        put(w,304,0)
+        put(w,328,1)
+        return finish_resources(o,w,32)
+    if phase==110:
+        if error!=0:
+            return begin_error(s,o,w,1,error,0)
+        millis=1
+        if expired(w,value,other,112)==False:
+            if get(w,112)>value+1:
+                millis=20
+            else:
+                left=(get(w,112)-value)*1000000000+get(w,120)-other
+                millis=left//1000000
+                if millis>20:
+                    millis=20
+                if millis==0:
+                    millis=1
+        outfd=MAXIMUM
+        errfd=MAXIMUM
+        if get(w,160)==0:
+            outfd=get(w,48)-1
+        if get(w,168)==0:
+            errfd=get(w,64)-1
+        return effect(o,w,111,POLL,outfd,errfd,millis,0,0,0)
+    if phase==111:
+        if error==4:
+            return stopped(o,w,104)
+        if error!=0:
+            return begin_error(s,o,w,1,error,0)
+        put(w,280,other)
+        put(w,288,extra)
+        return read_stream(s,o,w,0)
+    if phase==112:
+        if error==4 or error==11:
+            return next_stream(s,o,w)
+        if error!=0:
+            return begin_error(s,o,w,1,error,0)
+        which=get(w,272)
+        size_slot=128+which*16
+        limit=choose(which==0,load(s,24),load(s,40))
+        if value>8192 or value>limit-get(w,size_slot)+1:
+            return INVALID
+        if value==0:
+            put(w,160+which*8,1)
+            return next_stream(s,o,w)
+        if value>limit-get(w,size_slot):
+            return begin_error(s,o,w,2,0,10)
+        put(w,296,value)
+        capacity=get(w,size_slot+8)
+        if capacity>MAXIMUM//2:
+            capacity=MAXIMUM
+        else:
+            capacity=capacity*2
+        needed=get(w,size_slot)+value
+        if capacity<needed:
+            capacity=needed
+        if capacity>limit:
+            capacity=limit
+        put(w,384,capacity)
+        return effect(o,w,113,RESERVE,which,capacity,0,0,0,0)
+    if phase==113:
+        if error!=0:
+            return begin_error(s,o,w,2,0,17)
+        put(w,136+get(w,272)*16,get(w,384))
+        return effect(o,w,114,APPEND,get(w,272),READ_AT,get(w,296),0,0,0)
+    if phase==114:
+        if error!=0:
+            return INVALID
+        slot=128+get(w,272)*16
+        put(w,slot,get(w,slot)+get(w,296))
+        return next_stream(s,o,w)
+    return INVALID
+
+
+def read_stream(s:readbuf,o:mutbuf,w:mutbuf,which:u64) -> u32:
+    put(w,272,which)
+    if get(w,160+which*8)==1 or get(w,280+which*8)==0:
+        return next_stream(s,o,w)
+    limit=choose(which==0,load(s,24),load(s,40))
+    allowed=limit-get(w,128+which*16)+1
+    if allowed>8192:
+        allowed=8192
+    slot=choose(which==0,48,64)
+    return effect(o,w,112,READ,get(w,slot)-1,READ_AT,allowed,0,0,0)
+
+
+def next_stream(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if get(w,272)==0:
+        # Do not recurse through the second skipped stream.
+        put(w,272,1)
+        if get(w,168)==0 and get(w,288)!=0:
+            allowed=load(s,40)-get(w,144)+1
+            if allowed>8192:
+                allowed=8192
+            return effect(o,w,112,READ,get(w,64)-1,READ_AT,allowed,0,0,0)
+    return stopped(o,w,104)
+
+
+def stop(o:mutbuf,w:mutbuf,after:u64) -> u32:
+    put(w,256,after)
+    if get(w,184)==1:
+        return stop_return(o,w,0,0,0)
+    if get(w,192)==1:
+        return stop_return(o,w,2,0,12)
+    return effect(o,w,200,WAITID,get(w,104),0,0,0,0,0)
+
+
+def stop_resume(s:readbuf,o:mutbuf,w:mutbuf,phase:u64,error:u64,value:u64,other:u64) -> u32:
+    if phase==200:
+        if error==4:
+            return effect(o,w,200,WAITID,get(w,104),0,0,0,0,0)
+        if error!=0:
+            if error==10:
+                put(w,192,1)
+            return stop_return(o,w,1,error,0)
+        if value!=0 and value!=get(w,104):
+            return INVALID
+        return effect(o,w,201,KILL,get(w,104),9,0,0,0,0)
+    if phase==201:
+        if error!=0 and error!=3:
+            return stop_return(o,w,1,error,0)
+        return stop_return(o,w,0,0,0)
+    return INVALID
+
+
+def stop_return(o:mutbuf,w:mutbuf,kind:u64,error:u64,literal:u64) -> u32:
+    put(w,200,kind)
+    put(w,392,error)
+    put(w,400,literal)
+    after=get(w,256)
+    if after==107:
+        if kind!=0:
+            put(w,232,kind)
+            put(w,240,error)
+            put(w,248,literal)
+            return close_slot(o,w,300,48)
+        return effect(o,w,108,WAITPID,get(w,104),1,0,0,0,0)
+    if after==303:
+        if get(w,192)==1:
+            put(w,304,kind)
+            put(w,408,error)
+            put(w,416,literal)
+            put(w,328,0)
+            return finish_resources(o,w,32)
+        return effect(o,w,304,CLOCK,0,0,0,0,0,0)
+    if after==305:
+        if get(w,192)==1:
+            put(w,304,2)
+            put(w,408,0)
+            put(w,416,11)
+            put(w,328,0)
+            return finish_resources(o,w,32)
+        return effect(o,w,306,WAITPID,get(w,104),1,0,0,0,0)
+    return INVALID
+
+
+def begin_error(s:readbuf,o:mutbuf,w:mutbuf,kind:u64,error:u64,literal:u64) -> u32:
+    put(w,232,kind)
+    put(w,240,error)
+    put(w,248,literal)
+    return close_slot(o,w,300,48)
+
+
+def cleanup_resume(s:readbuf,o:mutbuf,w:mutbuf,phase:u64,error:u64,value:u64,other:u64) -> u32:
+    if phase==300:
+        return close_slot(o,w,301,64)
+    if phase==301:
+        return effect(o,w,302,DISCARD,0,0,0,0,0,0)
+    if phase==302:
+        if error!=0:
+            return INVALID
+        put(w,128,0)
+        put(w,136,0)
+        put(w,144,0)
+        put(w,152,0)
+        return stop(o,w,303)
+    if phase==304:
+        if error!=0 or value>9223372036854775804 or other>=1000000000:
+            return INVALID
+        put(w,208,value+3)
+        put(w,216,other)
+        return cleanup_loop(o,w)
+    if phase==306:
+        if error==4:
+            return effect(o,w,306,WAITPID,get(w,104),1,0,0,0,0)
+        if error==10:
+            put(w,192,1)
+            return finish_error(s,o,w,1,error,0,0)
+        if error==0 and value!=0:
+            if value!=get(w,104):
+                return INVALID
+            put(w,184,1)
+            return finish_error(s,o,w,get(w,232),get(w,240),get(w,248),choose(get(w,200)==0,1,0))
+        return effect(o,w,307,CLOCK,0,0,0,0,0,0)
+    if phase==307:
+        if error!=0 or other>=1000000000:
+            return INVALID
+        if get(w,224)==0 and expired(w,value,other,208):
+            return begin_result(o,w,308,450,get(w,232),get(w,240),get(w,248),1,0)
+        return sleep_tick(o,w,309)
+    if phase==308:
+        if error!=0:
+            return INVALID
+        put(w,224,1)
+        return sleep_tick(o,w,309)
+    if phase==309:
+        if error==4:
+            return effect(o,w,309,SLEEP,value,other,0,0,0,0)
+        if error!=0:
+            return INVALID
+        return cleanup_loop(o,w)
+    return INVALID
+
+
+def cleanup_loop(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,200)!=0:
+        return stop(o,w,305)
+    return effect(o,w,306,WAITPID,get(w,104),1,0,0,0,0)
+
+
+def finish_error(s:readbuf,o:mutbuf,w:mutbuf,kind:u64,error:u64,literal:u64,confirmed:u64) -> u32:
+    put(w,304,kind)
+    put(w,408,error)
+    put(w,416,literal)
+    put(w,328,confirmed)
+    return finish_resources(o,w,32)
+
+
+def finish_resources(o:mutbuf,w:mutbuf,slot:u64) -> u32:
+    at=slot
+    while at<=88:
+        if get(w,at)!=0:
+            put(w,424,at+8)
+            return close_slot(o,w,400,at)
+        at=at+8
+    if get(w,376)!=0:
+        put(w,424,96)
+        return close_slot(o,w,400,376)
+    if get(w,224)==0:
+        return begin_result(o,w,401,450,get(w,304),get(w,408),get(w,416),0,get(w,328))
+    return finish_registration(o,w)
+
+
+def finish_resume(s:readbuf,o:mutbuf,w:mutbuf,phase:u64,error:u64,value:u64,other:u64) -> u32:
+    if phase==450:
+        return after_result(o,w,error,value)
+    if phase==400:
+        return finish_resources(o,w,get(w,424))
+    if phase==401:
+        if error!=0:
+            return INVALID
+        put(w,224,1)
+        return finish_registration(o,w)
+    if phase==402:
+        if error!=0 or value!=0:
+            return INVALID
+        put(w,176,0)
+        put(w,8,999)
+        return done(o,w)
+    return INVALID
+
+
+def finish_registration(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,176)!=0:
+        return effect(o,w,402,UNREGISTER,get(w,176),choose(get(w,328)==1,0,1),0,0,0,0)
+    put(w,8,999)
+    return done(o,w)
+
+
+def child_resume(s:readbuf,o:mutbuf,w:mutbuf,phase:u64,error:u64,value:u64) -> u32:
+    if phase==500:
+        return effect(o,w,501,DUP2,get(w,376)-1,0,0,0,0,0)
+    if phase>=501 and phase<=503:
+        if error==4:
+            slot=choose(phase==501,376,choose(phase==502,56,72))
+            return effect(o,w,phase,DUP2,get(w,slot)-1,phase-501,0,0,0,0)
+        if error!=0:
+            return child_error(o,w,error)
+        if phase==501:
+            return effect(o,w,502,DUP2,get(w,56)-1,1,0,0,0,0)
+        if phase==502:
+            return effect(o,w,503,DUP2,get(w,72)-1,2,0,0,0,0)
+        return effect(o,w,504,SETPGID,0,0,0,0,0,0)
+    if phase==504:
+        if error!=0:
+            return child_error(o,w,error)
+        return effect(o,w,505,SIGPIPE,0,0,0,0,0,0)
+    if phase==505:
+        if error!=0:
+            return child_error(o,w,error)
+        return effect(o,w,506,PID,1,0,0,0,0,0)
+    if phase==506 or phase==508:
+        if error!=0:
+            return child_error(o,w,error)
+        if value!=get(w,96):
+            return child_error(o,w,10)
+        if phase==506:
+            return effect(o,w,507,PDEATH,9,0,0,0,0,0)
+        return effect(o,w,509,EXEC,0,PATH_AT,0,0,0,0)
+    if phase==507:
+        if error!=0:
+            return child_error(o,w,error)
+        return effect(o,w,508,PID,1,0,0,0,0,0)
+    if phase==509:
+        if error==8:
+            return effect(o,w,510,EXEC,1,PATH_AT,0,0,0,0)
+        return child_error(o,w,error)
+    if phase==510:
+        return child_error(o,w,error)
+    if phase==511:
+        if error!=0:
+            count=spawn_write_panic(w,READ_AT)
+            put(w,432,0)
+            put(w,448,count)
+            return effect(o,w,513,WRITE,2,1,READ_AT,count,0,0)
+        return effect(o,w,512,EXIT,1,0,0,0,0,0)
+    if phase==513:
+        if error==4:
+            return effect(o,w,513,WRITE,2,1,READ_AT+get(w,432),get(w,448)-get(w,432),0,0)
+        if error!=0 or value==0:
+            return effect(o,w,514,ABORT,0,0,0,0,0,0)
+        if value>get(w,448)-get(w,432):
+            return INVALID
+        put(w,432,get(w,432)+value)
+        if get(w,432)==get(w,448):
+            return effect(o,w,514,ABORT,0,0,0,0,0,0)
+        return effect(o,w,513,WRITE,2,1,READ_AT+get(w,432),get(w,448)-get(w,432),0,0)
+    return INVALID
+
+
+def child_error(o:mutbuf,w:mutbuf,error:u64) -> u32:
+    store(w,READ_AT,(error>>24)&255)
+    store(w,READ_AT+1,(error>>16)&255)
+    store(w,READ_AT+2,(error>>8)&255)
+    store(w,READ_AT+3,error&255)
+    store(w,READ_AT+4,78)
+    store(w,READ_AT+5,79)
+    store(w,READ_AT+6,69)
+    store(w,READ_AT+7,88)
+    return effect(o,w,511,SEND,get(w,88)-1,READ_AT,8,0,0,0)
+
+
+def path(w:mutbuf,fd:u64) -> u64:
+    at=path_prefix(w,PATH_AT)
+    end=decimal(w,at,fd)
+    store(w,end,0)
+    return end
+

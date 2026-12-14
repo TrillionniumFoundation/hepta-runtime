@@ -1,0 +1,397 @@
+# Request-owned default native direct path. The preflight and environment
+# are supplied only by installed controller owners. One clock observation is
+# retained across preparation, command construction, submission and capture.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<104 or load(s,0)!=REQUEST or load(s,32)!=0:
+        return INVALID
+    preflight=load(s,8)
+    if preflight<64 or preflight>length(s)-40 or load(s,16)!=length(s)-40-preflight:
+        return INVALID
+    if load(s,40)!=PREFLIGHT or load(s,48)>2 or load(s,56)<1 or load(s,56)>2:
+        return INVALID
+    left=preflight-64
+    at=64
+    while at<=96:
+        size=load(s,at)
+        if size>left:
+            return INVALID
+        left=left-size
+        at=at+8
+    if left!=0 or valid_environment(s)==0:
+        return INVALID
+    if length(o)<32:
+        return SHORT
+    if length(w)<4096:
+        return request_grow(o,w,1,4096)
+    if get(w,0)==0:
+        fill_range(w,0,1024,0)
+        put(w,0,STATE)
+        put(w,24,length(s))
+        put(w,32,length(o))
+        put(w,40,length(w))
+        put(w,80,load(s,56))
+        put(w,384,4096)
+        if load(s,48)!=0:
+            if load(s,64)==0 or load(s,72)!=0 or load(s,80)!=0 or load(s,88)!=0 or load(s,96)!=0:
+                return INVALID
+            return finish_from_input(s,o,w,load(s,48),104,load(s,64))
+        if valid_preflight(s,w)==0:
+            return INVALID
+        return prepare(s,o,w,1)
+    if get(w,0)!=STATE or get(w,24)!=length(s) or get(w,80)!=load(s,56):
+        return INVALID
+    if admit_growth(o,w)==False:
+        return INVALID
+    phase=get(w,8)
+    if phase==254:
+        return finish_from_input(s,o,w,load(s,48),104,load(s,64))
+    if phase>=101 and phase<=109:
+        return prepare(s,o,w,phase-100)
+    if phase<1 or phase>9:
+        return INVALID
+    return resume(s,o,w,phase)
+
+def valid_environment(s:readbuf) -> u64:
+    count=load(s,24)
+    if count>load(s,16)//9:
+        return 0
+    at=40+load(s,8)
+    i=0
+    while i<count:
+        if length(s)-at<9:
+            return 0
+        size=load(s,at)
+        if size>length(s)-at-9:
+            return 0
+        at=at+8
+        if no_nul(s,at,size)==0 or byte(s,at+size)!=0:
+            return 0
+        at=at+size+1
+        i=i+1
+    return choose(at==length(s),1,0)
+
+def no_nul(s:readbuf,at:u64,size:u64) -> u64:
+    i=0
+    while i<size:
+        if byte(s,at+i)==0:
+            return 0
+        i=i+1
+    return 1
+
+def valid_preflight(s:readbuf,w:mutbuf) -> u64:
+    plan=load(s,64)
+    if plan<144 or load(s,104)!=BINDING or load(s,112)!=0 or load(s,120)!=3:
+        return 0
+    if load(s,128)!=plan-64 or load(s,136)!=0 or load(s,152)!=0 or load(s,160)!=0:
+        return 0
+    seconds=choose(load(s,56)==1,15,10)
+    if load(s,144)!=seconds or load(s,168)!=NATIVE_PAYLOAD:
+        return 0
+    profile=104+plan+load(s,72)+load(s,80)
+    size=load(s,88)
+    if size<64 or load(s,profile)!=PROFILE or load(s,profile+8)>1 or load(s,profile+16)!=1:
+        return 0
+    if load(s,profile+24)!=0 or load(s,profile+56)!=1:
+        return 0
+    name=load(s,profile+32)
+    target=load(s,profile+40)
+    if name>size-64 or target>size-64-name or load(s,profile+48)!=size-64-name-target:
+        return 0
+    native=profile+size
+    if load(s,96)<112 or load(s,native)!=NATIVE_PROFILE or load(s,native+8)!=2:
+        return 0
+    if load(s,native+24)!=load(s,96)-112:
+        return 0
+    put(w,88,profile+64+name)
+    put(w,96,target)
+    put(w,104,native)
+    put(w,112,load(s,96))
+    put(w,120,plan-64)
+    put(w,176,seconds)
+    return 1
+
+def resume(s:readbuf,o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    if get(w,ACTION)!=ACK or get(w,ACTION+8)!=get(w,16) or get(w,ACTION+64)!=get(w,16):
+        return INVALID
+    if get(w,ACTION+16)!=get(w,48) or get(w,ACTION+24)>1 or get(w,ACTION+32)!=region(w,0):
+        return INVALID
+    if get(w,ACTION+40)!=get(w,56) or get(w,ACTION+48)!=region(w,1) or get(w,ACTION+56)!=region_capacity(w,1):
+        return INVALID
+    if get(w,ACTION+80)!=0 or get(w,ACTION+88)!=0 or get(w,ACTION+104)!=0:
+        return INVALID
+    code=get(w,ACTION+72)
+    size=get(w,ACTION+96)
+    if code==DELIVERY:
+        return delivery_again(o,w)
+    if size>region_capacity(w,1):
+        return INVALID
+    if code>=FIRST_ERROR:
+        if size!=0:
+            return INVALID
+        put(w,8,255)
+        return code
+    at=region(w,1)
+    if phase==1:
+        return after_clock(s,o,w,at,code,size)
+    if phase==2:
+        return after_prepare(s,o,w,at,code,size)
+    if phase==3:
+        if code!=16 or size!=16 or get(w,at)!=SUBMIT_RESULT or get(w,at+8)!=0:
+            return INVALID
+        put(w,184,1)
+        return prepare(s,o,w,4)
+    if phase==4:
+        if code!=128 or size<128 or get(w,at)!=CAPTURE:
+            return INVALID
+        if stash(w,3,at,size,192)==0:
+            return pending_grow(o,w)
+        return prepare(s,o,w,5)
+    if phase==5 or phase==7 or phase==9:
+        return after_transport(s,o,w,at,code,size,phase)
+    if phase==6:
+        if code!=32 or size<32 or get(w,at)!=VALUE_RESULT or get(w,at+8)>1 or get(w,at+16)!=size-32 or get(w,at+24)!=0:
+            return INVALID
+        if get(w,at+8)==1:
+            return prepare(s,o,w,8)
+        if stash(w,5,at,size,200)==0:
+            return pending_grow(o,w)
+        return prepare(s,o,w,7)
+    if code!=size or size<64 or get(w,at)!=DIAGNOSTIC_RESULT or get(w,at+8)!=1:
+        return INVALID
+    if get(w,at+40)!=size-64 or get(w,at+48)!=0 or get(w,at+56)!=0:
+        return INVALID
+    if stash(w,5,at,size,200)==0:
+        return pending_grow(o,w)
+    return prepare(s,o,w,9)
+
+def after_clock(s:readbuf,o:mutbuf,w:mutbuf,at:u64,code:u64,size:u64) -> u32:
+    if code!=32 or size!=32 or get(w,at)!=CLOCK_RESULT or get(w,at+8)!=0:
+        return INVALID
+    seconds=get(w,at+16)
+    nanos=get(w,at+24)
+    if nanos>=1000000000 or seconds>9223372036854775807:
+        return INVALID
+    if seconds>9223372036854775807-get(w,176):
+        if reserve(w,4,64)==0:
+            return pending_grow(o,w)
+        count=deadline_error(w,region(w,4))
+        return finish(o,w,1,region(w,4),count)
+    # Full 128-bit nanoseconds, without reducing a clock sample to u64.
+    seconds=seconds+get(w,176)
+    low=(seconds&4294967295)*1000000000
+    upper=(seconds>>32)*1000000000
+    high=upper>>32
+    next=low+(upper<<32)
+    if next<low:
+        high=high+1
+    low=next+nanos
+    if low<next:
+        high=high+1
+    put(w,160,low)
+    put(w,168,high)
+    return prepare(s,o,w,2)
+
+def after_prepare(s:readbuf,o:mutbuf,w:mutbuf,at:u64,code:u64,size:u64) -> u32:
+    if code!=size or size<64 or get(w,at)!=PREPARE_RESULT or get(w,at+8)>1:
+        return INVALID
+    if get(w,at+8)==1:
+        if get(w,at+16)!=0 or get(w,at+24)!=0 or get(w,at+32)!=size-64:
+            return INVALID
+        return finish(o,w,1,at+64,size-64)
+    command=get(w,at+16)
+    payload=get(w,at+32)
+    if size<160 or command>size-160 or payload!=size-160-command or get(w,at+24)!=96:
+        return INVALID
+    if payload!=get(w,120) or get(w,at+40)==0 or get(w,at+48)==0 or get(w,at+56)!=2:
+        return INVALID
+    envelope=at+64+command
+    if get(w,envelope)!=ENVELOPE or get(w,envelope+8)!=2 or get(w,envelope+16)!=get(w,at+40) or get(w,envelope+24)!=payload:
+        return INVALID
+    if stash(w,2,at,size,208)==0:
+        return pending_grow(o,w)
+    return prepare(s,o,w,3)
+
+def after_transport(s:readbuf,o:mutbuf,w:mutbuf,at:u64,code:u64,size:u64,phase:u64) -> u32:
+    if code!=64 or size<64 or get(w,at)!=TRANSPORT_RESULT or get(w,at+56)!=size-64:
+        return INVALID
+    verdict=get(w,at+8)
+    if verdict<=1:
+        return finish(o,w,verdict,at+64,size-64)
+    if verdict!=2 or phase!=5 or size<88:
+        return INVALID
+    if stash(w,5,at+64,size-64,200)==0:
+        return pending_grow(o,w)
+    return prepare(s,o,w,6)
+
+def prepare(s:readbuf,o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    put(w,8,100+phase)
+    if reserve(w,1,512)==0:
+        return pending_grow(o,w)
+    if phase==1:
+        if reserve(w,0,8)==0:
+            return pending_grow(o,w)
+        put(w,region(w,0),CLOCK_REQUEST)
+        return child(w,0,8,phase)
+    if phase==2:
+        total=40+get(w,112)+get(w,120)
+        if reserve(w,0,total)==0:
+            return pending_grow(o,w)
+        at=region(w,0)
+        put(w,at,PREPARE_REQUEST)
+        put(w,at+8,0)
+        put(w,at+16,get(w,112))
+        put(w,at+24,get(w,120))
+        put(w,at+32,0)
+        copy_range(w,s,at+40,get(w,104),get(w,112))
+        copy_range(w,s,at+40+get(w,112),168,get(w,120))
+        return child(w,1,total,phase)
+    if phase==3:
+        return submit_request(s,o,w)
+    if phase==4:
+        if reserve(w,0,8)==0:
+            return pending_grow(o,w)
+        put(w,region(w,0),CAPTURE_REQUEST)
+        return child(w,3,8,phase)
+    if phase==5 or phase==7 or phase==9:
+        target=get(w,96)
+        capture=get(w,192)
+        feedback=choose(phase==5,0,get(w,200))
+        if target>MAXIMUM-64 or capture>MAXIMUM-64-target or feedback>MAXIMUM-64-target-capture:
+            return request_grow(o,w,3,0)
+        total=64+target+capture+feedback
+        if reserve(w,0,total)==0:
+            return pending_grow(o,w)
+        at=region(w,0)
+        fill_range(w,at,64,0)
+        put(w,at,TRANSPORT_REQUEST)
+        put(w,at+8,choose(phase==9,2,choose(phase==7,1,0)))
+        put(w,at+16,target)
+        put(w,at+24,capture)
+        put(w,at+32,feedback)
+        copy_range(w,s,at+64,get(w,88),target)
+        copy_range(w,w,at+64+target,region(w,3),capture)
+        if feedback!=0:
+            copy_range(w,w,at+64+target+capture,region(w,5),feedback)
+        return child(w,4,total,phase)
+    if phase==6:
+        size=get(w,200)
+        if reserve(w,0,size)==0:
+            return pending_grow(o,w)
+        copy_range(w,w,region(w,0),region(w,5),size)
+        return child(w,5,size,phase)
+    if phase==8:
+        size=get(w,region(w,3)+40)
+        if size>8388608:
+            return INVALID
+        if reserve(w,0,24+size)==0:
+            return pending_grow(o,w)
+        at=region(w,0)
+        put(w,at,DIAGNOSTIC_REQUEST)
+        put(w,at+8,1)
+        put(w,at+16,size)
+        copy_range(w,w,at+24,region(w,3)+128,size)
+        return child(w,6,24+size,phase)
+    return INVALID
+
+def submit_request(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if no_nul(s,get(w,88),get(w,96))==0:
+        if reserve(w,3,128)==0:
+            return pending_grow(o,w)
+        at=region(w,3)
+        fill_range(w,at,128,0)
+        put(w,at,CAPTURE)
+        put(w,at+8,1)
+        put(w,at+16,205)
+        put(w,at+24,22)
+        put(w,192,128)
+        return prepare(s,o,w,5)
+    prepared=region(w,2)
+    command=get(w,prepared+16)
+    payload=get(w,prepared+32)
+    frame=64+4+18+get(w,96)+command+load(s,16)
+    i=0
+    while i<10:
+        frame=frame+9+argument_size(i)
+        i=i+1
+    if frame>MAXIMUM-168 or payload>MAXIMUM-168-frame:
+        return request_grow(o,w,3,0)
+    total=72+frame+96+payload
+    if reserve(w,0,total)==0:
+        return pending_grow(o,w)
+    at=region(w,0)
+    put(w,at,SUBMIT_REQUEST)
+    put(w,at+8,frame)
+    put(w,at+16,96)
+    put(w,at+24,payload)
+    put(w,at+32,get(w,region(w,2)+40))
+    put(w,at+40,get(w,region(w,2)+48))
+    put(w,at+48,get(w,160))
+    put(w,at+56,get(w,168))
+    put(w,at+64,0)
+    base=at+72
+    fill_range(w,base,64,0)
+    put(w,base,COMMAND)
+    put(w,base+8,3)
+    put(w,base+16,12)
+    put(w,base+24,load(s,24))
+    put(w,base+32,7)
+    put(w,base+40,frame)
+    store(w,base+64,115)
+    store(w,base+65,115)
+    store(w,base+66,104)
+    store(w,base+67,0)
+    cursor=base+68
+    i=0
+    while i<10:
+        cursor=argument(w,cursor,i)
+        i=i+1
+    size=get(w,96)
+    put(w,cursor,size)
+    copy_range(w,s,cursor+8,get(w,88),size)
+    store(w,cursor+8+size,0)
+    cursor=cursor+9+size
+    put(w,cursor,command)
+    copy_range(w,w,cursor+8,region(w,2)+64,command)
+    store(w,cursor+8+command,0)
+    cursor=cursor+9+command
+    copy_range(w,s,cursor,40+load(s,8),load(s,16))
+    if cursor+load(s,16)!=base+frame:
+        return INVALID
+    copy_range(w,w,base+frame,region(w,2)+64+command,96+payload)
+    return child(w,2,total,3)
+
+def stash(w:mutbuf,slot:u64,at:u64,size:u64,mark:u64) -> u64:
+    if reserve(w,slot,size)==0:
+        return 0
+    copy_range(w,w,region(w,slot),at,size)
+    put(w,mark,size)
+    return 1
+
+def finish_from_input(s:readbuf,o:mutbuf,w:mutbuf,verdict:u64,at:u64,size:u64) -> u32:
+    put(w,8,254)
+    if length(o)<64+size:
+        return request_grow(o,w,2,64+size)
+    result_header(o,w,verdict,size)
+    copy_range(o,s,64,at,size)
+    return 64
+
+def finish(o:mutbuf,w:mutbuf,verdict:u64,at:u64,size:u64) -> u32:
+    if size>MAXIMUM-64:
+        return request_grow(o,w,3,0)
+    if length(o)<64+size:
+        return request_grow(o,w,2,64+size)
+    result_header(o,w,verdict,size)
+    copy_range(o,w,64,at,size)
+    return 64
+
+def result_header(o:mutbuf,w:mutbuf,verdict:u64,size:u64) -> u64:
+    put(o,0,RESPONSE)
+    put(o,8,verdict)
+    put(o,16,get(w,80))
+    put(o,24,size)
+    put(o,32,get(w,160))
+    put(o,40,get(w,168))
+    put(o,48,get(w,184))
+    put(o,56,0)
+    put(w,8,255)
+    return 0

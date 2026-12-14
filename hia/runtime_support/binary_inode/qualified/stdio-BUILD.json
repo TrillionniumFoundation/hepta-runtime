@@ -1,0 +1,166 @@
+{
+  "all_original_main_elf_bytes_retained": true,
+  "application_executions": 0,
+  "author": {
+    "bytes": 5734,
+    "sha256": "611bed226215642caf692b086f78fd3d3a1444d8257d0732308ea54039becef2"
+  },
+  "bindings": {
+    "linker": {
+      "image": {
+        "bytes": 149771,
+        "sha256": "677887fed3cfd797315b0fb0049c843990642a99ce49935bf4ec3fefd5f78d3b"
+      },
+      "manifest": {
+        "bytes": 768,
+        "sha256": "eebfd68aa001a4288c5f325c026dca9f2fcac3e6ef52712aafcc1c03e0c0324d"
+      },
+      "source": {
+        "bytes": 95933,
+        "sha256": "66063b0e8d9b244a8ccec27a31554fe8e77f309ac1fc981286e63befa7559cef"
+      }
+    },
+    "packer": {
+      "image": {
+        "bytes": 51599,
+        "sha256": "f7154aef99bc8927cec3d47c12e674c359979b7a6ac4a47fa0907c3302a3b145"
+      },
+      "manifest": {
+        "bytes": 768,
+        "sha256": "2f99100eba74130d611191192feac84327cf20f0ed3ee271d9a0c264a089f369"
+      },
+      "source": {
+        "bytes": 35890,
+        "sha256": "db45ecd1a0e52bb5410ce45106f90b0e2a032f553b5b816cb9388b4e45c2286b"
+      }
+    }
+  },
+  "commands": [
+    {
+      "argv": [
+        "as",
+        "--64",
+        "-o",
+        "/home/qq/hia-runtime-inode-stdio-target-63dc-v1/native-stdio/stdio.o",
+        "/home/qq/hia-runtime-inode-stdio-target-63dc-v1/native-stdio/combined.S"
+      ],
+      "returncode": 0,
+      "seconds": 0.0047659981064498425
+    },
+    {
+      "argv": [
+        "readelf",
+        "-r",
+        "/home/qq/hia-runtime-inode-stdio-target-63dc-v1/native-stdio/stdio.o"
+      ],
+      "returncode": 0,
+      "seconds": 0.013025389052927494
+    }
+  ],
+  "embedded_main": {
+    "bytes": 6713344,
+    "sha256": "75dd287fcb51a3d8646a42ed68184d1cda289f5438b26426731946317f0fd72e"
+  },
+  "entire_flattening_inverse": true,
+  "image_offset": 4096,
+  "native_build_calls": [
+    {
+      "module": "linker",
+      "returncode": 4096,
+      "streams": {
+        "input": {
+          "bytes": 3878,
+          "gzip": {
+            "bytes": 1856,
+            "sha256": "5cc064d4e1a2d31f52b819d2fa265b10afae8f55bb847b9a43c56b5a2b579a3c"
+          },
+          "sha256": "d5a71c275d1eef902496fb98d3e6a5b21c1ca5222d64897bb9f952f80d979905"
+        },
+        "output": {
+          "bytes": 8388608,
+          "gzip": {
+            "bytes": 38009,
+            "sha256": "7b0cefe194089edada42a66bb418570ac416d1e08a200e616de9fc18e0bf40d6"
+          },
+          "sha256": "0751a78de9c18af99338b972f744f187ea43d32907f0d54cee48df72d0f8d5c5"
+        },
+        "workspace": {
+          "bytes": 33554432,
+          "gzip": {
+            "bytes": 146994,
+            "sha256": "18249f2b81bac7d84c630bdf7e2ff93ab5840e93853de90b7bad32424709bb22"
+          },
+          "sha256": "9edff80d7aa0af065f611328e0609586851edf16f3b9aab76f3330a9e23bc6f0"
+        }
+      }
+    },
+    {
+      "module": "packer",
+      "returncode": 32,
+      "streams": {
+        "input": {
+          "bytes": 6717512,
+          "gzip": {
+            "bytes": 1725010,
+            "sha256": "cbedbd366bd0565cec81a2213d5dde85b8c10ad11182adfc09b4b20a41455e72"
+          },
+          "sha256": "dd49c5065e3af26e200409b87785a76a0e97c21fbb6c8e9fb3cd81fef8ad3731"
+        },
+        "output": {
+          "bytes": 6717472,
+          "gzip": {
+            "bytes": 1724998,
+            "sha256": "19c563ab54f0449ea32010b94dea7e8e83a84a30046e61dc34069933e7a346b9"
+          },
+          "sha256": "8a949e54f4a56c35909c471033c7ad11d613b59467f4e9cec666f761e14100a1"
+        },
+        "workspace": {
+          "bytes": 4096,
+          "gzip": {
+            "bytes": 77,
+            "sha256": "8e1dc0ced288d941369f1fd448e781f710b863dd782e0ad491d9364ffbb4cf0d"
+          },
+          "sha256": "506f8807938e36928b8ef2c9ddf8873c6871a3f2feb88e0157e5f433450305ec"
+        }
+      }
+    }
+  ],
+  "native_elf": {
+    "bytes": 6717440,
+    "sha256": "2ed9cd364055400e689c6bc1fd7dd66bca7f161e3712ea2f14bec3bd05d4a729"
+  },
+  "public_route_qualified": false,
+  "relocations": 0,
+  "schema": "hepta.runtime.inode-main-stdio-build.v1",
+  "seconds": 0.2660733740776777,
+  "source": {
+    "bytes": 12948,
+    "sha256": "e653cfd3f5df0d12c12ffcbdbc87f25181fcde565b2e87931483dae469ea389a"
+  },
+  "status": "ACTUAL_HIA_LINK_AND_PACK_PASS",
+  "symbols": {
+    "_start": 324,
+    "_start_flat": 324,
+    "inode_main_create": 1573,
+    "inode_main_create_flat": 1573,
+    "inode_main_destroy": 1698,
+    "inode_main_destroy_flat": 1698,
+    "inode_main_entropy_create": 1748,
+    "inode_main_entropy_create_flat": 1748,
+    "inode_main_invoke": 1598,
+    "inode_main_invoke_flat": 1598,
+    "inode_main_output": 1623,
+    "inode_main_output_flat": 1623,
+    "inode_main_output_length": 1648,
+    "inode_main_output_length_flat": 1648,
+    "inode_main_process_orphans_create": 1723,
+    "inode_main_process_orphans_create_flat": 1723,
+    "inode_main_release": 1673,
+    "inode_main_release_flat": 1673,
+    "inode_stdio_error": 1773,
+    "inode_stdio_error_flat": 1773,
+    "inode_stdio_main_blob_displacement": 1569,
+    "inode_stdio_main_blob_displacement_flat": 1569
+  },
+  "whole_inode_patch_qualified": false
+}

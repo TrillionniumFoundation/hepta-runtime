@@ -1,0 +1,191 @@
+# The framing is private. Mode 1 freezes the JSONL event using the caller's
+# audit arguments and clock sample. Mode 2 projects the trusted remote Value
+# after the durable append has settled. A transport error never enters it.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<48 or load(s,0)!=REQUEST:
+        return INVALID
+    mode=load(s,8)
+    host=load(s,16)
+    job=load(s,24)
+    if host>length(s)-48 or job>length(s)-48-host:
+        return INVALID
+    if utf8(s,48,host)==0 or utf8(s,48+host,job)==0:
+        return INVALID
+    at=48+host+job
+    argument=load(s,32)
+    extent=load(s,40)
+    if mode==1 and at==length(s) and (argument==1 or argument==2):
+        return event(s,o,host,job,argument,extent)
+    if mode!=2 or argument>1 or extent==0 or extent!=length(s)-at:
+        return INVALID
+    if byte(s,at)==123:
+        used=merge(s,o,at,argument,0)
+        if used==0:
+            return INVALID
+        if used>MAX_OUTPUT or length(o)<used:
+            return SHORT
+        merge(s,o,at,argument,1)
+    else:
+        used=fallback(s,o,host,job,argument)
+        if used==0:
+            return SHORT
+    return reply(o,used)
+
+def reply(o:mutbuf,used:u64) -> u32:
+    put(o,0,MESSAGE)
+    put(o,8,0)
+    put(o,16,0)
+    put(o,24,used-32)
+    return used
+
+def event(s:readbuf,o:mutbuf,host:u64,job:u64,tool:u64,unix_ms:u64) -> u32:
+    action=choose(tool==1,READ_ACTION_BYTES,STATUS_ACTION_BYTES)
+    used=32+action+EVENT_SUFFIX_BYTES+digits(unix_ms,0)+escape_size(s,48,host)+escape_size(s,48+host,job)
+    if used>MAX_OUTPUT or length(o)<used:
+        return SHORT
+    at=32
+    if tool==1:
+        at=read_action(o,at)
+    else:
+        at=status_action(o,at)
+    at=decimal(o,at,unix_ms,0)
+    at=event_host(o,at)
+    at=escaped(s,o,48,host,at)
+    at=event_subject(o,at)
+    at=escaped(s,o,48+host,job,at)
+    event_end(o,at)
+    return reply(o,used)
+
+def fallback(s:readbuf,o:mutbuf,host:u64,job:u64,recorded:u64) -> u64:
+    used=32+FALLBACK_BYTES+choose(recorded==1,4,5)+escape_size(s,48,host)+escape_size(s,48+host,job)
+    if used>MAX_OUTPUT or length(o)<used:
+        return 0
+    at=fallback_recorded(o,32)
+    at=flag(o,at,recorded,1)
+    at=fallback_host(o,at)
+    at=escaped(s,o,48,host,at)
+    at=fallback_job(o,at)
+    at=escaped(s,o,48+host,job,at)
+    fallback_warning(o,at)
+    return used
+
+# Only the two policy fields are inserted or replaced. All other canonical
+# key/value spans (including nested fields with those names) are copied
+# verbatim. A measuring pass changes no output on malformed framing or growth.
+def merge(s:readbuf,o:mutbuf,body:u64,recorded:u64,write:u64) -> u64:
+    end=length(s)-1
+    if body==end or byte(s,end)!=125:
+        return 0
+    at=body+1
+    dst=33
+    next=1
+    stop=choose(recorded==1,2,3)
+    while at<end:
+        if byte(s,at)!=34:
+            return 0
+        key_end=quoted_end(s,at+1,end)
+        if key_end==end or key_end+2>=end or byte(s,key_end+1)!=58:
+            return 0
+        limit=value_end(s,key_end+2,end)
+        if limit<=key_end+2 or (limit!=end and byte(s,limit)!=44):
+            return 0
+        keep=True
+        while next<stop and keep and compare_key(s,at+1,key_end,next)!=0:
+            order=compare_key(s,at+1,key_end,next)
+            dst=policy_field(o,dst,recorded,next,write)
+            next=next+1
+            keep=order!=1
+        if keep:
+            dst=comma(o,dst,write)
+            if write==1:
+                copy_range(o,s,dst,at,limit-at)
+            dst=dst+limit-at
+        at=limit
+        if at<end:
+            at=at+1
+            if at==end:
+                return 0
+    while next<stop:
+        dst=policy_field(o,dst,recorded,next,write)
+        next=next+1
+    if write==1:
+        store(o,32,123)
+        store(o,dst,125)
+    return dst+1
+
+def comma(o:mutbuf,at:u64,write:u64) -> u64:
+    if at==33:
+        return at
+    if write==1:
+        store(o,at,44)
+    return at+1
+
+def policy_field(o:mutbuf,at:u64,recorded:u64,field:u64,write:u64) -> u64:
+    at=comma(o,at,write)
+    if field==1:
+        if write==1:
+            recorded_key(o,at)
+        return flag(o,at+RECORDED_KEY_BYTES,recorded,write)
+    if write==1:
+        unavailable_field(o,at)
+    return at+UNAVAILABLE_FIELD_BYTES
+
+def flag(o:mutbuf,at:u64,recorded:u64,write:u64) -> u64:
+    if recorded==1:
+        if write==1:
+            true_value(o,at)
+        return at+4
+    if write==1:
+        false_value(o,at)
+    return at+5
+
+# Canonical serde escapes only controls, backslash and quote, all of which
+# sort before each possible character in either fixed ASCII policy key.
+def compare_key(s:readbuf,start:u64,end:u64,field:u64) -> u64:
+    head=choose(field==1,RECORDED_HEAD,WARNING_HEAD)
+    tail=choose(field==1,RECORDED_TAIL,WARNING_TAIL)
+    size=choose(field==1,14,13)
+    i=0
+    while i<size and start+i<end:
+        c=byte(s,start+i)
+        expected=choose(i<8,(head >> ((i&7)*8))&255,(tail >> ((i&7)*8))&255)
+        if c==92 or c<expected:
+            return 0
+        if c>expected:
+            return 2
+        i=i+1
+    if start+i<end:
+        return 2
+    return choose(i==size,1,0)
+
+def quoted_end(s:readbuf,at:u64,end:u64) -> u64:
+    while at<end:
+        c=byte(s,at)
+        if c==34:
+            return at
+        at=at+choose(c==92,2,1)
+    return end
+
+def value_end(s:readbuf,at:u64,end:u64) -> u64:
+    first=byte(s,at)
+    if first==34:
+        stop=quoted_end(s,at+1,end)
+        return choose(stop<end,stop+1,0)
+    if first==123 or first==91:
+        depth=1
+        at=at+1
+        while at<end:
+            c=byte(s,at)
+            if c==34:
+                at=quoted_end(s,at+1,end)
+            elif c==123 or c==91:
+                depth=depth+1
+            elif c==125 or c==93:
+                depth=depth-1
+                if depth==0:
+                    return at+1
+            at=at+1
+        return 0
+    while at<end and byte(s,at)!=44:
+        at=at+1
+    return at

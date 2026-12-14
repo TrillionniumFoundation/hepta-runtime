@@ -1,0 +1,331 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<128 or length(o)<16384 or length(w)<2048:
+        return SHORT
+    if read64(s,0)==REQUEST:
+        if read64(s,8)==0:
+            return initialize(s,o,w)
+        return release_request(s,o,w)
+    if read64(s,0)!=ACK or state_valid(w)==False:
+        return INVALID
+    return resume(s,o,w)
+
+def initialize(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if get(w,W_MAGIC)!=0 or read64(s,16)==0 or read64(s,24)==0 or read64(s,32)==0 or read64(s,40)==0:
+        return INVALID
+    if read64(s,48)>4294967295 or read64(s,64)>=1000000000 or read64(s,80)>=1000000000:
+        return INVALID
+    if read64(s,88)==0 or read64(s,96)==0 or read64(s,112)>3 or read64(s,120)!=0:
+        return INVALID
+    size=read64(s,104)
+    if size<256 or size>512 or length(s)!=128+size or read64(s,128)!=MASTER_RESULT:
+        return INVALID
+    if read64(s,136)!=0 or read64(s,144)!=0 or read64(s,152)!=read64(s,16):
+        return INVALID
+    if read64(s,160)!=read64(s,24) or read64(s,168)!=read64(s,32) or read64(s,176)!=read64(s,40):
+        return INVALID
+    if read64(s,184)==0 or read64(s,192)==0 or read64(s,192)>2147483647:
+        return INVALID
+    if read64(s,200)!=0 or read64(s,208)!=0 or read64(s,216)!=2:
+        return INVALID
+    if read64(s,224)!=0 or read64(s,240)!=0 or read64(s,272)!=0 or read64(s,312)!=0:
+        return INVALID
+    if read64(s,232)!=0 or read64(s,248)!=0 or read64(s,256)!=0 or read64(s,264)!=0:
+        return INVALID
+    if read64(s,280)!=0 or read64(s,296)!=0 or read64(s,304)!=0 or read64(s,368)==0:
+        return INVALID
+    if read64(s,336)==0 or read64(s,336)>88 or read64(s,344)==0 or read64(s,344)>90:
+        return INVALID
+    if size!=256+read64(s,336)+read64(s,344) or read64(s,376)!=0:
+        return INVALID
+    if read64(s,344)!=read64(s,336)+2 or byte(s,384)!=47:
+        return INVALID
+    at=0
+    while at<read64(s,336):
+        if byte(s,384+at)==0 or byte(s,384+at)!=byte(s,384+read64(s,336)+at):
+            return INVALID
+        at=at+1
+    if byte(s,384+read64(s,336)*2)!=47 or byte(s,385+read64(s,336)*2)!=99:
+        return INVALID
+    at=0
+    while at<2048:
+        if byte(w,at)!=0:
+            return INVALID
+        at=at+1
+    clear(w,2048)
+    put(w,W_MAGIC,STATE)
+    put(w,W_GEN,read64(s,16))
+    put(w,W_CONTEXT,read64(s,24))
+    put(w,W_OWNER,read64(s,32))
+    put(w,W_ROOT,read64(s,40))
+    put(w,W_UID,read64(s,48))
+    put(w,W_DEADLINE_SEC,read64(s,56))
+    put(w,W_DEADLINE_NS,read64(s,64))
+    put(w,W_NOW_SEC,read64(s,72))
+    put(w,W_NOW_NS,read64(s,80))
+    put(w,W_PASSENGER,read64(s,88))
+    put(w,W_PASSENGER_GEN,read64(s,96))
+    put(w,W_FLAGS,read64(s,112))
+    put(w,W_MASTER_SIZE,size)
+    put(w,W_MASTER_PID,read64(s,192))
+    put(w,W_MASTER_CHILD,read64(s,184))
+    put(w,W_ROOT_DEVICE,read64(s,320))
+    put(w,W_ROOT_INODE,read64(s,328))
+    put(w,W_ROOT_SIZE,read64(s,336))
+    put(w,W_SOCKET_SIZE,read64(s,344))
+    put(w,W_MASTER_SEQ,read64(s,368))
+    copy_range(w,s,W_MASTER,128,size)
+    copy_range(w,s,W_READY,128,size)
+    if get(w,W_FLAGS)!=0:
+        return cancel(o,w)
+    return poll(o,w)
+
+def state_valid(w:mutbuf) -> bool:
+    if get(w,W_MAGIC)!=STATE or get(w,W_GEN)==0 or get(w,W_CONTEXT)==0 or get(w,W_OWNER)==0:
+        return False
+    if get(w,W_PHASE)==0 or get(w,W_PHASE)>P_RELEASED or get(w,W_SEQ)==MAXIMUM:
+        return False
+    if get(w,W_NOW_NS)>=1000000000 or get(w,W_DEADLINE_NS)>=1000000000 or get(w,W_FLAGS)>3:
+        return False
+    if get(w,W_PASSENGER)==0 or get(w,W_PASSENGER_GEN)==0 or get(w,W_PASS_DONE)>1 or get(w,W_CANCEL_SENT)>1:
+        return False
+    if get(w,W_MASTER_SIZE)<256 or get(w,W_MASTER_SIZE)>512 or get(w,W_MASTER_MODE)>2:
+        return False
+    return True
+
+def resume(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if get(w,W_PHASE)>=P_COMPLETE or read64(s,8)!=get(w,W_GEN):
+        return INVALID
+    if read64(s,16)!=get(w,W_SEQ) or read64(s,24)!=get(w,W_EFFECT):
+        return INVALID
+    size=read64(s,40)
+    if size>length(s)-128 or length(s)!=128+size or read64(s,56)>=1000000000 or read64(s,64)>3:
+        return INVALID
+    if earlier(read64(s,48),read64(s,56),get(w,W_NOW_SEC),get(w,W_NOW_NS)):
+        return INVALID
+    at=72
+    while at<128:
+        if read64(s,at)!=0:
+            return INVALID
+        at=at+8
+    if receipt_valid(s,w)==False:
+        return INVALID
+    put(w,W_NOW_SEC,read64(s,48))
+    put(w,W_NOW_NS,read64(s,56))
+    put(w,W_FLAGS,get(w,W_FLAGS)|read64(s,64))
+    phase=get(w,W_PHASE)
+    if phase==P_POLL:
+        if read64(s,32)==0:
+            copy_range(w,s,W_PASS_RESULT,128,96)
+            put(w,W_PASS_DONE,1)
+            return master(o,w,1)
+        if get(w,W_FLAGS)!=0 and get(w,W_CANCEL_SENT)==0:
+            return cancel(o,w)
+        return master(o,w,2)
+    if phase==P_CANCEL:
+        put(w,W_CANCEL_SENT,1)
+        return poll(o,w)
+    if phase==P_DELAY:
+        return poll(o,w)
+    if phase==P_MASTER_EFFECT:
+        copy_range(o,s,64,128,size)
+        return effect(o,w,P_MASTER_CALL,2,size,0,0)
+    if phase==P_MASTER_CALL:
+        if read64(s,32)==WAIT:
+            put(w,W_MASTER_SEQ,read64(s,144))
+            put(w,W_MASTER_EFFECT,read64(s,136))
+            copy_range(o,s,64,128,size)
+            return effect(o,w,P_MASTER_EFFECT,3,size,get(w,W_MASTER_CHILD),get(w,W_MASTER_PID))
+        copy_range(w,s,W_MASTER,128,size)
+        put(w,W_MASTER_SIZE,size)
+        put(w,W_MASTER_SEQ,read64(s,368))
+        if get(w,W_MASTER_MODE)==1:
+            if read64(s,144)!=0:
+                return effect(o,w,P_FREEZE,7,0,get(w,W_CONTEXT),0)
+            return finish(o,w,0)
+        if (read64(s,312)!=0 or get(w,W_FLAGS)!=0) and get(w,W_CANCEL_SENT)==0:
+            return cancel(o,w)
+        return effect(o,w,P_DELAY,5,0,1000000,0)
+    if phase==P_FREEZE:
+        return finish(o,w,0)
+    if phase==P_RELEASE:
+        return finish(o,w,1)
+    return INVALID
+
+def receipt_valid(s:readbuf,w:mutbuf) -> bool:
+    phase=get(w,W_PHASE)
+    value=read64(s,32)
+    size=read64(s,40)
+    if phase==P_POLL:
+        if value==1:
+            return size==0
+        if value!=0 or size!=96 or read64(s,128)!=PASS_RESULT or read64(s,136)!=96:
+            return False
+        if read64(s,144)>1 or read64(s,168)>4294967295 or read64(s,208)!=get(w,W_PASSENGER_GEN):
+            return False
+        if read64(s,184)>8388608 or read64(s,200)>8388608 or read64(s,216)!=0:
+            return False
+        if (read64(s,184)!=0 and read64(s,176)==0) or (read64(s,200)!=0 and read64(s,192)==0):
+            return False
+        return True
+    if phase==P_CANCEL or phase==P_RELEASE or phase==P_FREEZE:
+        return value==0 and size==0
+    if phase==P_DELAY:
+        return (value==0 or value==MAXIMUM-3) and size==0
+    if phase==P_MASTER_EFFECT:
+        if value!=0 or size<128 or size>8320 or read64(s,128)!=MASTER_ACK:
+            return False
+        if read64(s,136)!=get(w,W_GEN) or read64(s,144)!=get(w,W_MASTER_SEQ) or read64(s,152)!=get(w,W_MASTER_EFFECT):
+            return False
+        if read64(s,168)!=size-128 or read64(s,184)>=1000000000 or read64(s,192)>3:
+            return False
+        if earlier(read64(s,176),read64(s,184),get(w,W_NOW_SEC),get(w,W_NOW_NS)):
+            return False
+        if earlier(read64(s,48),read64(s,56),read64(s,176),read64(s,184)):
+            return False
+        if (read64(s,192)|read64(s,64))!=read64(s,64):
+            return False
+        at=200
+        while at<256:
+            if read64(s,at)!=0:
+                return False
+            at=at+8
+        return True
+    if phase!=P_MASTER_CALL:
+        return False
+    if value==WAIT:
+        if size<64 or size>320 or read64(s,128)!=MASTER_EFFECT or read64(s,176)!=get(w,W_GEN):
+            return False
+        if read64(s,144)<=get(w,W_MASTER_SEQ) or read64(s,152)!=size-64 or read64(s,184)!=0:
+            return False
+        kind=read64(s,136)
+        if get(w,W_MASTER_MODE)==2:
+            return (kind==5 and size==64) or (kind==11 and size==64)
+        return ((kind==1 or kind==7) and size==192) or ((kind==5 or kind==9 or kind==10 or kind==11) and size==64)
+    return master_result_valid(s,w,size,value)
+
+def master_result_valid(s:readbuf,w:mutbuf,size:u64,value:u64) -> bool:
+    if size<256 or size>512 or value!=size or read64(s,128)!=MASTER_RESULT:
+        return False
+    expected=choose(get(w,W_MASTER_MODE)==1,2,1)
+    if read64(s,136)!=expected or read64(s,144)>1 or read64(s,152)!=get(w,W_GEN):
+        return False
+    if read64(s,160)!=get(w,W_CONTEXT) or read64(s,168)!=get(w,W_OWNER) or read64(s,176)!=get(w,W_ROOT):
+        return False
+    if read64(s,184)!=get(w,W_MASTER_CHILD) or read64(s,192)!=get(w,W_MASTER_PID):
+        return False
+    if read64(s,320)!=get(w,W_ROOT_DEVICE) or read64(s,328)!=get(w,W_ROOT_INODE):
+        return False
+    if read64(s,336)!=get(w,W_ROOT_SIZE) or read64(s,344)!=get(w,W_SOCKET_SIZE):
+        return False
+    if size!=256+get(w,W_ROOT_SIZE)+get(w,W_SOCKET_SIZE) or read64(s,376)!=0 or read64(s,368)<get(w,W_MASTER_SEQ):
+        return False
+    if read64(s,200)>1 or read64(s,208)>1 or read64(s,216)>3 or read64(s,312)>1:
+        return False
+    failed=read64(s,224)!=0 or read64(s,240)!=0
+    if read64(s,144)!=choose(failed,1,0):
+        return False
+    if get(w,W_MASTER_MODE)==2:
+        if read64(s,144)!=0 or read64(s,200)!=0 or read64(s,208)!=0 or read64(s,216)!=2:
+            return False
+        if read64(s,272)>3 or (read64(s,272)>=2 and read64(s,312)!=1):
+            return False
+    if get(w,W_MASTER_MODE)==1 and read64(s,144)==0:
+        if read64(s,200)!=1 or read64(s,208)!=1 or read64(s,216)!=3 or read64(s,240)!=0:
+            return False
+    at=0
+    while at<get(w,W_ROOT_SIZE)+get(w,W_SOCKET_SIZE):
+        if byte(s,384+at)!=byte(w,W_READY+256+at):
+            return False
+        at=at+1
+    return True
+
+def poll(o:mutbuf,w:mutbuf) -> u32:
+    return effect(o,w,P_POLL,1,0,get(w,W_PASSENGER),get(w,W_PASSENGER_GEN))
+
+def cancel(o:mutbuf,w:mutbuf) -> u32:
+    return effect(o,w,P_CANCEL,4,0,get(w,W_PASSENGER),get(w,W_PASSENGER_GEN))
+
+def master(o:mutbuf,w:mutbuf,mode:u64) -> u32:
+    clear(o,192)
+    put(w,W_MASTER_MODE,mode)
+    put(o,64,MASTER_REQUEST)
+    put(o,72,mode)
+    put(o,80,get(w,W_GEN))
+    put(o,88,get(w,W_CONTEXT))
+    put(o,96,get(w,W_OWNER))
+    put(o,104,get(w,W_ROOT))
+    put(o,112,get(w,W_UID))
+    put(o,136,get(w,W_NOW_SEC))
+    put(o,144,get(w,W_NOW_NS))
+    put(o,184,get(w,W_FLAGS))
+    return effect(o,w,P_MASTER_CALL,2,128,0,0)
+
+def release_request(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if state_valid(w)==False or get(w,W_PHASE)!=P_COMPLETE or read64(s,8)!=1 or length(s)!=128:
+        return INVALID
+    if read64(s,16)!=get(w,W_GEN) or read64(s,24)!=get(w,W_CONTEXT) or read64(s,32)!=get(w,W_OWNER):
+        return INVALID
+    if read64(s,40)!=get(w,W_ROOT) or read64(s,48)!=get(w,W_UID):
+        return INVALID
+    if read64(s,56)!=0 or read64(s,64)!=0 or read64(s,80)>=1000000000 or read64(s,104)!=0:
+        return INVALID
+    if read64(s,88)!=get(w,W_PASSENGER) or read64(s,96)!=get(w,W_PASSENGER_GEN) or read64(s,112)>3 or read64(s,120)!=0:
+        return INVALID
+    if earlier(read64(s,72),read64(s,80),get(w,W_NOW_SEC),get(w,W_NOW_NS)):
+        return INVALID
+    put(w,W_NOW_SEC,read64(s,72))
+    put(w,W_NOW_NS,read64(s,80))
+    put(w,W_FLAGS,get(w,W_FLAGS)|read64(s,112))
+    return effect(o,w,P_RELEASE,6,0,get(w,W_PASSENGER),get(w,W_PASSENGER_GEN))
+
+def effect(o:mutbuf,w:mutbuf,phase:u64,kind:u64,size:u64,arg0:u64,arg1:u64) -> u32:
+    clear(o,64)
+    put(w,W_PHASE,phase)
+    put(w,W_SEQ,get(w,W_SEQ)+1)
+    put(w,W_EFFECT,kind)
+    put(o,0,EFFECT)
+    put(o,8,kind)
+    put(o,16,get(w,W_SEQ))
+    put(o,24,size)
+    put(o,32,arg0)
+    put(o,40,arg1)
+    put(o,48,get(w,W_GEN))
+    return WAIT
+
+def finish(o:mutbuf,w:mutbuf,released:u64) -> u32:
+    clear(o,1024)
+    put(w,W_EFFECT,0)
+    put(w,W_PHASE,choose(released==1,P_RELEASED,P_COMPLETE))
+    put(o,0,RESULT)
+    put(o,8,released)
+    failed=get(w,W_PASS_RESULT+16)!=0 or get(w,W_MASTER+16)!=0
+    put(o,16,choose(failed,1,0))
+    put(o,24,get(w,W_GEN))
+    put(o,32,get(w,W_CONTEXT))
+    put(o,40,get(w,W_OWNER))
+    put(o,48,choose(released==1,0,get(w,W_PASSENGER)))
+    put(o,56,get(w,W_PASSENGER_GEN))
+    put(o,64,get(w,W_MASTER+16))
+    put(o,72,get(w,W_CANCEL_SENT))
+    put(o,80,get(w,W_MASTER_SIZE))
+    put(o,96,get(w,W_FLAGS))
+    put(o,104,get(w,W_DEADLINE_SEC))
+    put(o,112,get(w,W_DEADLINE_NS))
+    copy_range(o,w,128,W_PASS_RESULT,96)
+    if failed or released==1:
+        at=168
+        while at<=200:
+            put(o,at,0)
+            at=at+8
+    copy_range(o,w,224,W_MASTER,get(w,W_MASTER_SIZE))
+    return 224+get(w,W_MASTER_SIZE)
+
+def earlier(sec:u64,nano:u64,other_sec:u64,other_nano:u64) -> bool:
+    return sec<other_sec or (sec==other_sec and nano<other_nano)
+
+def clear(w:mutbuf,size:u64) -> u64:
+    at=0
+    while at<size:
+        store(w,at,0)
+        at=at+1
+    return 0

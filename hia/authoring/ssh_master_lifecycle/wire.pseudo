@@ -1,0 +1,127 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or read64(s,0)!=REQUEST or read64(s,8)>1:
+        return INVALID
+    target=read64(s,16)
+    command=read64(s,24)
+    socket=read64(s,32)
+    input=read64(s,40)
+    env=read64(s,48)
+    count=read64(s,56)
+    if target==0 or socket==0 or socket>90:
+        return INVALID
+    remaining=length(s)-64
+    i=16
+    while i<=48:
+        size=read64(s,i)
+        if size>remaining:
+            return INVALID
+        remaining=remaining-size
+        i=i+8
+    if remaining!=0 or count>env//9:
+        return INVALID
+    if read64(s,8)==1 and (command!=0 or input!=0):
+        return INVALID
+    i=64
+    while i<64+target+command+socket:
+        if byte(s,i)==0:
+            return INVALID
+        i=i+1
+    if byte(s,64+target+command)!=47:
+        return INVALID
+    env_at=64+target+command+socket+input
+    at=env_at
+    i=0
+    while i<count:
+        if length(s)-at<9:
+            return INVALID
+        size=read64(s,at)
+        if size>length(s)-at-9:
+            return INVALID
+        at=at+8
+        j=0
+        while j<size:
+            if byte(s,at+j)==0:
+                return INVALID
+            j=j+1
+        if byte(s,at+size)!=0:
+            return INVALID
+        at=at+size+1
+        i=i+1
+    if at!=length(s):
+        return INVALID
+    mode=read64(s,8)
+    needed=choose(mode==1,MASTER_FIXED,PASSENGER_FIXED)+target+socket+command+env
+    total=64+needed+input
+    if total>=4294901760:
+        return INVALID
+    if length(o)<total:
+        return SHORT
+    clear(o,128)
+    put(o,0,RESULT)
+    put(o,8,mode)
+    put(o,16,needed)
+    put(o,24,input)
+    put(o,32,choose(mode==1,27,28))
+    put(o,40,choose(mode==1,28,7))
+    put(o,64,COMMAND)
+    put(o,72,3)
+    put(o,80,choose(mode==1,27,28))
+    put(o,88,count)
+    put(o,96,choose(mode==1,28,7))
+    put(o,104,needed)
+    put(o,128,0x00687373)
+    at=132
+    at=lit_ssh(o,at)
+    at=lit_T(o,at)
+    at=lit_o(o,at)
+    at=lit_batch(o,at)
+    at=lit_o(o,at)
+    at=lit_connect(o,at)
+    at=lit_o(o,at)
+    at=lit_strict(o,at)
+    at=lit_o(o,at)
+    at=lit_forward(o,at)
+    at=lit_o(o,at)
+    if mode==1:
+        at=lit_master(o,at)
+    else:
+        at=lit_passenger(o,at)
+    at=lit_S(o,at)
+    at=append(o,s,at,64+target+command,socket)
+    at=lit_o(o,at)
+    at=lit_persist(o,at)
+    at=lit_o(o,at)
+    at=lit_fork(o,at)
+    at=lit_o(o,at)
+    at=lit_clear(o,at)
+    at=lit_o(o,at)
+    at=lit_local(o,at)
+    at=lit_o(o,at)
+    at=lit_remote(o,at)
+    if mode==1:
+        at=lit_N(o,at)
+        at=lit_n(o,at)
+    else:
+        at=lit_o(o,at)
+        at=lit_proxy(o,at)
+    at=append(o,s,at,64,target)
+    if mode==0:
+        at=append(o,s,at,64+target,command)
+    copy_range(o,s,at,env_at,env)
+    if at+env!=64+needed:
+        return INVALID
+    copy_range(o,s,64+needed,64+target+command+socket,input)
+    return total
+
+def append(o:mutbuf,s:readbuf,at:u64,start:u64,size:u64) -> u64:
+    put(o,at,size)
+    copy_range(o,s,at+8,start,size)
+    store(o,at+8+size,0)
+    return at+9+size
+
+def clear(o:mutbuf,size:u64) -> u64:
+    i=0
+    while i<size:
+        store(o,i,0)
+        i=i+1
+    return 0

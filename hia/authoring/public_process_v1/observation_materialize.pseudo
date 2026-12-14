@@ -1,0 +1,67 @@
+# The carrier borrows these image bytes and epoch from the actual successful
+# installed release cache view. They are not a caller-created authorization.
+# This HIA owner performs the original NativeJobInput::wire concatenation and
+# forms the input for the original fixed ssh argv encoder.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or length(s)>=4294901824 or load(s,0)!=REQUEST:
+        return INVALID
+    target=load(s,8)
+    prepared=load(s,16)
+    environment=load(s,24)
+    count=load(s,32)
+    image=load(s,40)
+    epoch=load(s,48)
+    if target>length(s)-64 or prepared>length(s)-64-target:
+        return INVALID
+    left=length(s)-64-target-prepared
+    if environment>left or image!=left-environment:
+        return INVALID
+    if image<64 or image>4194304 or epoch==0 or load(s,56)!=2:
+        return INVALID
+    if prepared<160 or count>environment//9:
+        return INVALID
+    at=64+target
+    if load(s,at)!=PREPARED or load(s,at+8)!=0 or load(s,at+24)!=96:
+        return INVALID
+    command=load(s,at+16)
+    payload=load(s,at+32)
+    if command>prepared-160 or payload!=prepared-160-command:
+        return INVALID
+    if load(s,at+40)!=image or load(s,at+48)!=epoch or load(s,at+56)!=2:
+        return INVALID
+    header=at+64+command
+    if load(s,header)!=ENVELOPE or load(s,header+8)!=2 or load(s,header+16)!=image or load(s,header+24)!=payload:
+        return INVALID
+    i=0
+    while i<64:
+        value=byte(s,header+32+i)
+        if ((value>=48 and value<=57) or (value>=97 and value<=102))==False:
+            return INVALID
+        i=i+1
+    if length(o)<64:
+        return SHORT
+    size=length(s)-64
+    if length(o)<size:
+        put(o,0,GROW_MAGIC)
+        put(o,8,2)
+        put(o,16,size)
+        put(o,24,0)
+        return GROW
+    put(o,0,RESPONSE)
+    put(o,8,target)
+    put(o,16,command)
+    put(o,24,environment)
+    put(o,32,count)
+    put(o,40,96+image+payload)
+    put(o,48,0)
+    put(o,56,0)
+    copy_range(o,s,64,64,target)
+    copy_range(o,s,64+target,at+64,command)
+    env=at+prepared
+    next=64+target+command
+    copy_range(o,s,next,env,environment)
+    next=next+environment
+    copy_range(o,s,next,header,96)
+    copy_range(o,s,next+96,env+environment,image)
+    copy_range(o,s,next+96+image,header+96,payload)
+    return size
