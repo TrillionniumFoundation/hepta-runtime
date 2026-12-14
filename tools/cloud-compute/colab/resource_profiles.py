@@ -8,10 +8,12 @@ import json
 
 LEGACY = "legacy-600s-32m-v1"
 RESEARCH = "research-3600s-128m-v1"
-NAMES = (LEGACY, RESEARCH)
+WORKFILE_RESEARCH = "research-3600s-128m-artifact-256m-work-v2"
+NAMES = (LEGACY, RESEARCH, WORKFILE_RESEARCH)
 LIMITS = {
     LEGACY: (600, 32 << 20, 8 << 20),
     RESEARCH: (3600, 128 << 20, 8 << 20),
+    WORKFILE_RESEARCH: (3600, 128 << 20, 8 << 20, 256 << 20),
 }
 FIELDS = ("max_wall_seconds", "max_artifact_bytes", "max_output_bytes")
 
@@ -29,8 +31,11 @@ def canonical(value):
 def contract(name=LEGACY):
     if type(name) is not str or name not in LIMITS:
         raise ResourceProfileError("RESOURCE_PROFILE_NOT_SUPPORTED")
-    value = {"schema": "hepta-colab-resource-v1", "name": name,
-             "limits": dict(zip(FIELDS, LIMITS[name]))}
+    # Keep the original schemas, field sets and digests byte-identical.
+    extended = name == WORKFILE_RESEARCH
+    fields = FIELDS + ("max_work_file_bytes",) if extended else FIELDS
+    value = {"schema": "hepta-colab-resource-v2" if extended else "hepta-colab-resource-v1",
+             "name": name, "limits": dict(zip(fields, LIMITS[name]))}
     return value | {"sha256": hashlib.sha256(canonical(value)).hexdigest()}
 
 
@@ -62,8 +67,10 @@ def from_record(record):
 
 def verify_profile(record, profile, *, bound=True):
     expected = from_record(record)
-    actual = {name: getattr(profile, name) for name in FIELDS}
+    actual = {name: getattr(profile, name, None) for name in expected["limits"]}
     if any(type(value) is not int for value in actual.values()) or actual != expected["limits"]:
+        raise ResourceProfileError("BOUND_RESOURCE_LIMITS_MISMATCH")
+    if "max_work_file_bytes" not in expected["limits"] and getattr(profile, "max_work_file_bytes", None) is not None:
         raise ResourceProfileError("BOUND_RESOURCE_LIMITS_MISMATCH")
     if bound and expected["name"] != LEGACY and record.get(
             "bound_resource_contract_sha256") != expected["sha256"]:

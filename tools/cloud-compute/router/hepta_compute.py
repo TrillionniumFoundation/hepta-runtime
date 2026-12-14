@@ -36,8 +36,10 @@ KAGGLE_TERMINAL = {"COMPLETE", "ERROR", "CANCEL_ACKNOWLEDGED"}
 MAX_SOURCE = 2 * 1024 * 1024
 COLAB_LEGACY_RESOURCE = "legacy-600s-32m-v1"
 COLAB_RESEARCH_RESOURCE = "research-3600s-128m-v1"
+COLAB_WORKFILE_RESOURCE = "research-3600s-128m-artifact-256m-work-v2"
 COLAB_RESOURCE_LIMITS = {COLAB_LEGACY_RESOURCE: (600, 32 << 20, 8 << 20),
-                         COLAB_RESEARCH_RESOURCE: (3600, 128 << 20, 8 << 20)}
+                         COLAB_RESEARCH_RESOURCE: (3600, 128 << 20, 8 << 20),
+                         COLAB_WORKFILE_RESOURCE: (3600, 128 << 20, 8 << 20, 256 << 20)}
 
 
 class RouterError(Exception):
@@ -151,7 +153,10 @@ def colab_resource_contract(name=COLAB_LEGACY_RESOURCE):
     if type(name) is not str or name not in COLAB_RESOURCE_LIMITS:
         raise RouterError("COLAB_RESOURCE_PROFILE_NOT_SUPPORTED")
     fields = ("max_wall_seconds", "max_artifact_bytes", "max_output_bytes")
-    value = {"schema": "hepta-colab-resource-v1", "name": name,
+    extended = name == COLAB_WORKFILE_RESOURCE
+    if extended:
+        fields += ("max_work_file_bytes",)
+    value = {"schema": "hepta-colab-resource-v2" if extended else "hepta-colab-resource-v1", "name": name,
              "limits": dict(zip(fields, COLAB_RESOURCE_LIMITS[name]))}
     return value | {"sha256": digest(canonical(value))}
 

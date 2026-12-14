@@ -1,5 +1,13 @@
 # Hepta Compute Router 0.1.1
 
+The explicit Colab selector `research-3600s-128m-artifact-256m-work-v2`
+adds a separately bound 256 MiB work-file limit while preserving 128 MiB
+artifact and 8 MiB output limits. It uses a v2 resource-contract schema and
+must be advertised by the selected provisioner. Existing v1 contract hashes,
+default intent bytes and request ownership remain unchanged; a different
+selector on an existing request is a conflict. No arbitrary work-limit CLI
+override is accepted, and this source addition does not deploy a new release.
+
 Runs on a configured Linux compute worker. The controller calls the installed
 `hepta-compute` executable through HeptaRuntime. Credentials remain with the
 existing private account launchers on that worker.

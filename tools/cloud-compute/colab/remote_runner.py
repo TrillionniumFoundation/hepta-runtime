@@ -7,6 +7,11 @@ has no entry point and never authenticates or allocates a Colab runtime.
 
 def _hepta_validate_resources(payload):
     """Reject malformed resource payloads before any remote claim or child."""
+    allowed = {"job_id", "payload_sha256", "endpoint", "kernel_id", "session_id",
+               "code", "code_sha256", "remote_dir", "wall_seconds", "artifacts",
+               "max_artifact_bytes", "max_output_bytes", "max_work_file_bytes"}
+    if type(payload) is not dict or set(payload) - allowed:
+        raise ValueError("unknown_payload_field")
     for name, maximum in (("wall_seconds", 3600),
                           ("max_artifact_bytes", 128 << 20),
                           ("max_output_bytes", 128 << 20)):
@@ -15,10 +20,14 @@ def _hepta_validate_resources(payload):
             raise ValueError("invalid_resource_" + name)
     if payload["max_output_bytes"] > payload["max_artifact_bytes"]:
         raise ValueError("output_budget_exceeds_artifact_budget")
+    work = payload.get("max_work_file_bytes", payload["max_artifact_bytes"])
+    if type(work) is not int or not payload["max_artifact_bytes"] <= work <= 256 << 20:
+        raise ValueError("invalid_resource_max_work_file_bytes")
+    return work
 
 
 def _hepta_main(payload):
-    _hepta_validate_resources(payload)
+    work_file_bytes = _hepta_validate_resources(payload)
     import hashlib
     import json
     import os
@@ -142,9 +151,10 @@ def _hepta_main(payload):
          open(root / "stderr.bin", "xb", buffering=0) as stderr:
         try:
             bootstrap = ("import resource,runpy,sys; "
-                f"resource.setrlimit(resource.RLIMIT_FSIZE, ({payload['max_artifact_bytes']}, "
-                f"{payload['max_artifact_bytes']})); "
-                "runpy.run_path(sys.argv[1], run_name='__main__')")
+                f"resource.setrlimit(resource.RLIMIT_FSIZE, ({work_file_bytes}, "
+                f"{work_file_bytes})); "
+                "sys.argv = sys.argv[1:]; "
+                "runpy.run_path(sys.argv[0], run_name='__main__')")
             proc = subprocess.Popen([sys.executable, "-u", "-c", bootstrap, str(script)],
                 cwd=work, stdout=stdout, stderr=stderr, start_new_session=True)
             initial.update(state="running", execution_started=True,

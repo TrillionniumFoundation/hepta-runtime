@@ -331,6 +331,36 @@ authenticated complete code, subject to the whole-code hash and size gate.
 This does not authorize splitting a larger original file to evade a limit.
 Large public inputs need a separately reviewed bounded transfer protocol.
 
+### Explicit v2 work-file budget
+
+`research-3600s-128m-artifact-256m-work-v2` adds a separate 256 MiB
+`max_work_file_bytes` bound for newly provisioned jobs. Its resource contract
+uses `hepta-colab-resource-v2`; wall time remains 3600 seconds, each declared
+artifact remains limited to 128 MiB, and captured output remains limited to
+8 MiB. The selector is a closed name, not an arbitrary byte-limit CLI option.
+
+The profile field is bound into the profile fingerprint, adapter request hash
+and remote payload. The child still receives a finite `RLIMIT_FSIZE`, now
+using the explicit work-file bound. Artifact enumeration, transfer verification
+and collection keep their separate artifact limit. A work file above 128 MiB
+cannot be collected as an artifact. This per-file limit is not an aggregate
+disk quota, memory budget or network authorization.
+
+For both v1 selectors, the new field is absent. The effective file limit stays
+equal to the artifact limit, and canonical profile serialization omits the
+optional `None` value so original profile bytes and fingerprints stay intact.
+The v1 schemas, resource-contract hashes and default router intent are retained.
+Unknown selectors/contracts, boolean or floating byte limits, work limits
+below the artifact budget or above 256 MiB, and unknown runner payload fields
+are rejected before a remote execution claim. The v2 profile also must be
+advertised by the selected installed provisioner before a router plan admits it.
+
+This is source capability and offline test coverage, not an installed release
+or authorization to upgrade an existing request. Deployment requires a new
+reviewed release with its own source hashes and registry entry. Existing jobs
+remain assigned to their original release and runner hash; no release-map,
+private profile, active allocation or old ledger is modified by this change.
+
 Each job still declares at most 32 complete output artifacts. Router collection
 defaults to 64 MiB and permits an explicit total limit up to 1 GiB. Collection
 verifies complete file sizes and hashes into its private retained output

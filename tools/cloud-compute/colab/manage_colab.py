@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import argparse
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
-from dataclasses import asdict
 from datetime import datetime, timezone
 import fcntl
 import hashlib
@@ -665,7 +664,7 @@ class Manager:
                 expected_account_email=record["account_email"],
                 **resources.from_record(record)["limits"])
             checked_resources = resources.verify_profile(record, profile, bound=False)
-            private_write(path, asdict(profile), no_clobber=True)
+            private_write(path, profile.to_dict(), no_clobber=True)
             record.update(phase="bound", profile_path=str(path), profile_hash=profile.fingerprint,
                           bound_resource_contract_sha256=checked_resources["sha256"])
             self.journal.save(record)

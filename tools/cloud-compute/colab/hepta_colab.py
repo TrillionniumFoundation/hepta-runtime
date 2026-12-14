@@ -84,6 +84,7 @@ class Profile:
     max_output_bytes: int = 8388608
     auth_provider: str = "oauth2"
     expected_account_email: str | None = None
+    max_work_file_bytes: int | None = None
 
     def __post_init__(self):
         if any(not isinstance(getattr(self, k), str) or not getattr(self, k)
@@ -95,16 +96,29 @@ class Profile:
         if (not self.remote_root.startswith("/content/")
                 or any(p in ("", ".", "..") for p in self.remote_root[1:].split("/"))):
             raise IntegrityError("invalid_remote_root")
-        if not 1 <= self.max_wall_seconds <= 3600:
+        if type(self.max_wall_seconds) is not int or not 1 <= self.max_wall_seconds <= 3600:
             raise IntegrityError("wall_limit_out_of_range")
-        if not 1 <= self.max_output_bytes <= self.max_artifact_bytes <= 134217728:
+        if (type(self.max_output_bytes) is not int or type(self.max_artifact_bytes) is not int
+                or not 1 <= self.max_output_bytes <= self.max_artifact_bytes <= 134217728):
             raise IntegrityError("byte_limits_out_of_range")
+        if self.max_work_file_bytes is not None and (
+                type(self.max_work_file_bytes) is not int
+                or not self.max_artifact_bytes <= self.max_work_file_bytes <= 268435456):
+            raise IntegrityError("work_file_limit_out_of_range")
         if self.auth_provider not in ("oauth2", "adc"):
             raise IntegrityError("unsupported_auth_provider")
 
     @property
     def fingerprint(self):
-        return sha256(canonical(asdict(self)))
+        return sha256(canonical(self.to_dict()))
+
+    def to_dict(self):
+        # Absence is the original file=artifact contract. Serializing None
+        # would change old profile fingerprints and immutable ledger inputs.
+        value = asdict(self)
+        if self.max_work_file_bytes is None:
+            value.pop("max_work_file_bytes")
+        return value
 
     @classmethod
     def load(cls, path):
@@ -220,7 +234,7 @@ class Ledger:
                 payload_sha256,code_sha256,runner_sha256,code,artifacts_json,wall_seconds,
                 endpoint,kernel_id,session_id,remote_dir,state,created_at,updated_at)
                 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                (job_id, idempotency_key, profile.fingerprint, canonical(asdict(profile)).decode(),
+                (job_id, idempotency_key, profile.fingerprint, canonical(profile.to_dict()).decode(),
                  request_hash, sha256(code.encode()), runner_sha, code, canonical(names).decode(),
                  wall_seconds, profile.endpoint, profile.kernel_id, profile.session_id,
                  f"{profile.remote_root}/{job_id}", "queued", now, now))
@@ -447,6 +461,8 @@ class Engine:
                 "remote_dir": job["remote_dir"], "wall_seconds": job["wall_seconds"],
                 "artifacts": job["artifacts"], "max_artifact_bytes": self.profile.max_artifact_bytes,
                 "max_output_bytes": self.profile.max_output_bytes}
+            if self.profile.max_work_file_bytes is not None:
+                payload["max_work_file_bytes"] = self.profile.max_work_file_bytes
             wrapper = "_HEPTA_PAYLOAD = " + repr(payload) + "\n" + source
             event_path = self.ledger.root / f"{job_id}.iopub.jsonl"
             def record(output):
@@ -838,7 +854,7 @@ def bind_profile(profile_path, session_name, state_file, name="rog-colab",
                       endpoint=session.endpoint, kernel_id=session.kernel_id,
                       session_id=session.session_id, auth_provider=auth_provider,
                       expected_account_email=expected_email)
-    publish_no_clobber(Path(profile_path), canonical(asdict(profile)) + b"\n")
+    publish_no_clobber(Path(profile_path), canonical(profile.to_dict()) + b"\n")
     return {"profile_path": profile_path, "profile_hash": profile.fingerprint,
             "endpoint": profile.endpoint, "kernel_id": profile.kernel_id,
             "session_id": profile.session_id, "session_name": profile.session_name,

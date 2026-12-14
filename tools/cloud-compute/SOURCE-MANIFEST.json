@@ -9,10 +9,10 @@
   "initial_publication_commit": "df6427e78b3205b0509adc7c4ed7c6d68e7ff46a",
   "versions": {
     "router": "0.1.2",
-    "colab": "scoped-profiles-v6-resource-contract",
+    "colab": "scoped-profiles-v7-work-file-contract",
     "kaggle": "batch-0.1.8"
   },
-  "followup_scope": "Closed optional research resource profiles, legacy-intent compatibility, immutable provisioning/binding checks and pre-claim runner resource validation. Offline source qualification; no installed/cloud execution claim.",
+  "followup_scope": "Closed explicit v2 work-file budget separate from artifact/output limits, preserved v1 contract and profile bytes, strict pre-claim resource validation, and argv compatibility fix. Offline source qualification only; no installed release, policy/configuration change, allocation, or completed cloud experiment claim.",
   "hash_semantics": {
     "accepted_release": "Original accepted baseline; null for newly added files.",
     "initial_publication": "Public file at the initial_publication_commit; null for new files.",
@@ -32,14 +32,15 @@
         "sha256": "f8f243ead52452fe28fa468cebb3e6327ebc44d6948b7dc342b236d556d56b29"
       },
       "published": {
-        "bytes": 6222,
-        "sha256": "0606ce8b3370cab5ea5bfddd8afebd29e30c86df795197f728d462b0598376a4"
+        "bytes": 6747,
+        "sha256": "fbb28e59f9554b9264a1270f377a289a50a845be77afac413b359aff1eb9046c"
       },
       "unchanged": false,
       "changed_since_initial_publication": true,
       "changes": [
         "Initial portability, example or privacy packaging, retained from the baseline publication.",
-        "Document router 0.1.1 ownership and reservation behavior."
+        "Document router 0.1.1 ownership and reservation behavior.",
+        "Explicit versioned work-file budget with retained v1 identity and independent artifact/output ceilings; offline compatibility/resource verification."
       ]
     },
     {
@@ -75,15 +76,16 @@
         "sha256": "7269510f8a8339acbe030ff5c9e4690f54eb6ecfafa80f0bf15d6be3009e3ba7"
       },
       "published": {
-        "bytes": 68776,
-        "sha256": "e5714a2f818453079ed49fa36cc46935df7cf30edff0621d2fe339629f4c46ac"
+        "bytes": 69085,
+        "sha256": "73ec7ca8e10de4a3141e2ef8b906039bffa6164baec23521b8e599226b59adec"
       },
       "unchanged": false,
       "changed_since_initial_publication": true,
       "changes": [
         "Initial portability, example or privacy packaging, retained from the baseline publication.",
         "Require task-owned Colab allocation evidence before binding, recovery or release.",
-        "Closed optional research resource contract and its offline qualification; existing histories retain old release source."
+        "Closed optional research resource contract and its offline qualification; existing histories retain old release source.",
+        "Explicit versioned work-file budget with retained v1 identity and independent artifact/output ceilings; offline compatibility/resource verification."
       ]
     },
     {
@@ -98,14 +100,15 @@
         "sha256": "c6e028532f247bd31cf2918a335d8854d5689d52d4279b38453a0e939eeff8e5"
       },
       "published": {
-        "bytes": 46390,
-        "sha256": "d02a3f726f46375bdbbd48b167dc77c41589fa5cd2e86b3ebe1fba450089af9a"
+        "bytes": 47504,
+        "sha256": "95115d35f414426cd5f99b18bf48c94700496cfbeeea67c33001d26c3acfb047"
       },
       "unchanged": false,
       "changed_since_initial_publication": true,
       "changes": [
         "Initial portability, example or privacy packaging, retained from the baseline publication.",
-        "Exercise allocation races, uncertain ownership, original-key recovery and external-runtime release refusal."
+        "Exercise allocation races, uncertain ownership, original-key recovery and external-runtime release refusal.",
+        "Correct the pre-existing 30ec7cd published manifest entry to the unchanged fixed-baseline test bytes; test source is unchanged in this work-file-budget patch."
       ]
     },
     {
@@ -120,15 +123,16 @@
         "sha256": "a2d9903f3658fec0dfa8c54a75d361f3e291f9a5337cc04de4041245c8723f47"
       },
       "published": {
-        "bytes": 25991,
-        "sha256": "f3de0c2c4b4569b3a3bbb1d752892b84444c3f12e9f480f8a718ce83641d076f"
+        "bytes": 27847,
+        "sha256": "b9776c2ec988ed0b9bf0a17920d098fafcabd69a9bb9c32f8dfd801afa4e70ff"
       },
       "unchanged": false,
       "changed_since_initial_publication": true,
       "changes": [
         "Initial portability, example or privacy packaging, retained from the baseline publication.",
         "Document final output budgets and preserved-release dispatch for existing immutable runner hashes.",
-        "Closed optional research resource contract and its offline qualification; existing histories retain old release source."
+        "Closed optional research resource contract and its offline qualification; existing histories retain old release source.",
+        "Explicit versioned work-file budget with retained v1 identity and independent artifact/output ceilings; offline compatibility/resource verification."
       ]
     },
     {
@@ -184,12 +188,14 @@
         "sha256": "df65c50a3e34100c4b24225c2687c656a953ff2752da5a1cf4de3508e93d2a2e"
       },
       "published": {
-        "bytes": 48719,
-        "sha256": "df65c50a3e34100c4b24225c2687c656a953ff2752da5a1cf4de3508e93d2a2e"
+        "bytes": 49640,
+        "sha256": "b1dcbcdb86f5da37ad1e5121905b3bc8f3fb37c021cb65d094c06ff5ddd0f4bf"
       },
-      "unchanged": true,
-      "changed_since_initial_publication": false,
-      "changes": []
+      "unchanged": false,
+      "changed_since_initial_publication": true,
+      "changes": [
+        "Explicit versioned work-file budget with retained v1 identity and independent artifact/output ceilings; offline compatibility/resource verification."
+      ]
     },
     {
       "path": "colab/launch_authorization.py",
@@ -222,13 +228,14 @@
         "sha256": "d6049978a29e03596715174a66c561c5cde94d939ff39688b406aaf517a51cbb"
       },
       "published": {
-        "bytes": 44728,
-        "sha256": "d3b3c1b2d4c9b97c91fdea34597cf097cad71b353f239071f12f3ca200af2e46"
+        "bytes": 44699,
+        "sha256": "f603daab783fef93181065ee34e1794cc64b796ec11b60abb1b4d74acae7d1ac"
       },
       "unchanged": false,
       "changed_since_initial_publication": true,
       "changes": [
-        "Closed optional research resource contract and its offline qualification; existing histories retain old release source."
+        "Closed optional research resource contract and its offline qualification; existing histories retain old release source.",
+        "Explicit versioned work-file budget with retained v1 identity and independent artifact/output ceilings; offline compatibility/resource verification."
       ]
     },
     {
@@ -264,14 +271,15 @@
         "sha256": "8015a05688ae99ec1d17abbb28b1337f4a858b3919e144bfb25e7755fab549f5"
       },
       "published": {
-        "bytes": 11401,
-        "sha256": "e5c1ab1259a466772f91254f4ca2d87323083fab54ade944a795fe4eba73d9a7"
+        "bytes": 12034,
+        "sha256": "8d54a0a7abfc766f944739e38790e8ccb5461fbf4634062aa84cbd4c791d0215"
       },
       "unchanged": false,
       "changed_since_initial_publication": true,
       "changes": [
         "Recheck final stdout and stderr sizes after process-group termination.",
-        "Closed optional research resource contract and its offline qualification; existing histories retain old release source."
+        "Closed optional research resource contract and its offline qualification; existing histories retain old release source.",
+        "Explicit versioned work-file budget with retained v1 identity and independent artifact/output ceilings; offline compatibility/resource verification."
       ]
     },
     {
@@ -670,13 +678,14 @@
       "accepted_release": null,
       "initial_publication": null,
       "published": {
-        "bytes": 2865,
-        "sha256": "da7dbf8c4064f232ce69251f7ee2089c53f087e6c62be83214781922ab47e775"
+        "bytes": 6297,
+        "sha256": "b78f7534d6d12be5820ab65833c30a0c4919c9051a06b8951b190313e297e06c"
       },
       "unchanged": false,
       "changed_since_initial_publication": true,
       "changes": [
-        "Regression tests for final child-process stdout and stderr byte limits."
+        "Regression tests for final child-process stdout and stderr byte limits.",
+        "Explicit versioned work-file budget with retained v1 identity and independent artifact/output ceilings; offline compatibility/resource verification."
       ]
     },
     {
@@ -684,13 +693,14 @@
       "accepted_release": null,
       "initial_publication": null,
       "published": {
-        "bytes": 2591,
-        "sha256": "f037d5b1b2bc9faeead014a19fd00d3c69d1183ebf270b6f9677331e4e7512f1"
+        "bytes": 3168,
+        "sha256": "43ea9a101e79c19a4b3685735111baf84e9a309b4f0dfc65027a2049bcaaf09e"
       },
       "unchanged": false,
       "changed_since_initial_publication": true,
       "changes": [
-        "New optional research resource contract or offline control."
+        "New optional research resource contract or offline control.",
+        "Explicit versioned work-file budget with retained v1 identity and independent artifact/output ceilings; offline compatibility/resource verification."
       ]
     },
     {
@@ -720,6 +730,48 @@
       "changes": [
         "New optional research resource contract or offline control."
       ]
+    },
+    {
+      "path": "colab/test_work_file_budget.py",
+      "accepted_release": null,
+      "initial_publication": null,
+      "unchanged": false,
+      "changed_since_initial_publication": true,
+      "changes": [
+        "Explicit versioned work-file budget with retained v1 identity and independent artifact/output ceilings; offline compatibility/resource verification."
+      ],
+      "published": {
+        "bytes": 13418,
+        "sha256": "0aa106eddec3b43dd4830e6b683707c36297c98617f64d62dfbe08bd72c7109d"
+      }
+    },
+    {
+      "path": "colab/work_file_legacy_fixtures.json",
+      "accepted_release": null,
+      "initial_publication": null,
+      "unchanged": false,
+      "changed_since_initial_publication": true,
+      "changes": [
+        "Explicit versioned work-file budget with retained v1 identity and independent artifact/output ceilings; offline compatibility/resource verification."
+      ],
+      "published": {
+        "bytes": 3085,
+        "sha256": "c17f3e7c4367df7bd66b7f63b785d7b4dd2d3e0907279544b993a2ae00dda9e2"
+      }
+    },
+    {
+      "path": "router/test_work_file_budget.py",
+      "accepted_release": null,
+      "initial_publication": null,
+      "unchanged": false,
+      "changed_since_initial_publication": true,
+      "changes": [
+        "Explicit versioned work-file budget with retained v1 identity and independent artifact/output ceilings; offline compatibility/resource verification."
+      ],
+      "published": {
+        "bytes": 4429,
+        "sha256": "6d690c281d5d3748dd417932c8d9361dda3b1382dd7d3e3033e88ae3bece27f4"
+      }
     }
   ],
   "excluded": "Private deployment metadata, credentials, profiles, task/account observations and logs; obsolete earlier manifests and patches."
