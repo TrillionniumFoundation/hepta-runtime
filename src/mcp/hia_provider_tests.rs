@@ -2591,8 +2591,7 @@ fn resource_workspace_config() -> RuntimeConfig {
 	let mut selected = config();
 	let profile = selected.hia_worker.as_mut().unwrap();
 	profile.resource_workspace_profile = Some(ResourceWorkspaceProfile::FourOwnerElfV1);
-	profile.resource_workspace_graph_manifest =
-		Some("/srv/hia-install/resource-graph.json".into());
+	profile.resource_workspace_graph_manifest = Some("/srv/hia-install/resource-graph.json".into());
 	profile.resource_workspace_graph_manifest_sha256 = Some("3".repeat(64));
 	profile.resource_workspace_object_manifest =
 		Some("/srv/hia-install/resource-object.json".into());
@@ -2624,8 +2623,7 @@ fn resource_workspace_emission_report(output_kind: &str) -> (PreparedRequest, Va
 	let mut report = rejected_report(&request);
 	report["response"] = original["response"].clone();
 	let result = &mut report["response"]["result"];
-	result["resource_workspace_profile"] =
-		json!(ResourceWorkspaceProfile::FourOwnerElfV1.as_str());
+	result["resource_workspace_profile"] = json!(ResourceWorkspaceProfile::FourOwnerElfV1.as_str());
 	result["target_triple"] = json!("x86_64-unknown-linux-gnu");
 	result["object_format"] = json!("elf");
 	result["codegen_backend"] = json!("hia-native-resource-modules");
@@ -2645,8 +2643,7 @@ fn resource_workspace_verification_report() -> (PreparedRequest, Value) {
 	let mut report = rejected_report(&request);
 	report["response"] = original["response"].clone();
 	let result = &mut report["response"]["result"];
-	result["resource_workspace_profile"] =
-		json!(ResourceWorkspaceProfile::FourOwnerElfV1.as_str());
+	result["resource_workspace_profile"] = json!(ResourceWorkspaceProfile::FourOwnerElfV1.as_str());
 	result["target_triple"] = json!("x86_64-unknown-linux-gnu");
 	result["object_format"] = json!("elf");
 	(request, report)
@@ -2763,8 +2760,7 @@ fn resource_workspace_manifest_paths_and_digests_keep_the_existing_installation_
 		"resource_workspace_frontend_manifest",
 	] {
 		let mut raw = full.clone();
-		raw["hia_worker"][field] =
-			full["hia_worker"]["resource_workspace_graph_manifest"].clone();
+		raw["hia_worker"][field] = full["hia_worker"]["resource_workspace_graph_manifest"].clone();
 		assert!(serde_json::from_value::<RuntimeConfig>(raw)
 			.unwrap()
 			.validate()

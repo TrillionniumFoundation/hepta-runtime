@@ -290,19 +290,15 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 	let resource_pairs = match (
 		profile.resource_workspace_profile,
 		profile.resource_workspace_graph_manifest.as_deref(),
-		profile
-			.resource_workspace_graph_manifest_sha256
-			.as_deref(),
+		profile.resource_workspace_graph_manifest_sha256.as_deref(),
 		profile.resource_workspace_object_manifest.as_deref(),
-		profile
-			.resource_workspace_object_manifest_sha256
-			.as_deref(),
+		profile.resource_workspace_object_manifest_sha256.as_deref(),
 		profile.resource_workspace_linker_manifest.as_deref(),
-		profile
-			.resource_workspace_linker_manifest_sha256
-			.as_deref(),
+		profile.resource_workspace_linker_manifest_sha256.as_deref(),
 		profile.resource_workspace_frontend_manifest.as_deref(),
-		profile.resource_workspace_frontend_manifest_sha256.as_deref(),
+		profile
+			.resource_workspace_frontend_manifest_sha256
+			.as_deref(),
 	) {
 		(None, None, None, None, None, None, None, None, None) => Vec::new(),
 		(
@@ -828,7 +824,9 @@ fn validate_result_bindings(
 				|| result["llvm_codegen_used"] != false
 				|| result["external_assembler_used"] != false)
 		{
-			bail!("HIA resource workspace emission differs from its canonical unexecuted ELF scope");
+			bail!(
+				"HIA resource workspace emission differs from its canonical unexecuted ELF scope"
+			);
 		}
 		if profile.typed_scalar_workspace_profile.is_none()
 			&& profile.resource_workspace_profile.is_none()
