@@ -1,0 +1,277 @@
+# Private root lifecycle. Only the installed frontend and actual retained task
+# supply this ABI; no public JSON field selects an owner or completion flag.
+def root_lifecycle(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)!=OUTPUT_BYTES or length(w)!=STATE_BYTES:
+        return SHORT
+    if length(s)<64 or root_uint(s,0)!=REQUEST or root_uint(s,8)!=1:
+        return INVALID
+    command=root_uint(s,16)
+    if command==1:
+        if get(w,STATE)!=0:
+            return INVALID
+        return root_begin(s,o,w)
+    if get(w,STATE)!=STAMP or get(w,STATE+8)==6:
+        return INVALID
+    if command==2 or command==4:
+        return root_observe(s,o,w,command)
+    if command==3:
+        return root_complete(s,o,w)
+    if command==5:
+        if length(s)!=64 or get(w,STATE+8)!=2 or root_uint(s,24)>1 or root_zero(s,32,32)==False:
+            return INVALID
+        if root_uint(s,24)!=0:
+            put(w,STATE+8,6)
+            return root_reply(o,w,11,0,0)
+        put(w,STATE+8,3)
+        return root_reply(o,w,10,0,0)
+    if command==6:
+        if length(s)!=64 or get(w,STATE+8)!=4 or root_uint(s,24)>4 or root_zero(s,32,32)==False:
+            return INVALID
+        put(w,STATE+88,root_uint(s,24))
+        return root_finish(o,w)
+    if command==7:
+        if length(s)!=64 or root_zero(s,24,40)==False:
+            return INVALID
+        put(w,STATE+8,6)
+        return root_reply(o,w,5,0,0)
+    return INVALID
+
+def root_begin(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if root_header_valid(s)==False or root_context_valid(s)==False:
+        return INVALID
+    context=root_uint(s,24)
+    tool=root_uint(s,32)
+    target=root_uint(s,40)
+    owner=64+context
+    root=root_uint(s,128)
+    if root_uint(s,owner)!=OWNER or root_uint(s,owner+8)!=0 or root_hex(s,owner+16,64)==False:
+        return INVALID
+    name=owner+80
+    kind=root_catalog_name(s,name,tool)
+    flags=root_catalog_flags(kind)
+    if target!=0:
+        if (flags&16)==0 or root_hex(s,name+tool,64)==False:
+            return INVALID
+    zero_frame(w,STATE,512)
+    put(w,STATE,STAMP)
+    put(w,STATE+8,1)
+    put(w,STATE+16,root_uint(s,96))
+    put(w,STATE+24,root_uint(s,112))
+    put(w,STATE+32,root_uint(s,104))
+    put(w,STATE+40,kind)
+    put(w,STATE+48,flags)
+    put(w,STATE+56,root_uint(s,120))
+    root_copy(s,w,owner+16,STATE+256,64)
+    if (flags&2)!=0:
+        put(w,STATE+8,6)
+        return root_reply(o,w,6,0,0)
+    size=tool
+    if kind==0:
+        size=13
+        put(w,STATE+128,UNKNOWN_WORD0)
+        put(w,STATE+136,UNKNOWN_WORD1)
+    else:
+        if tool>64:
+            return INVALID
+        root_copy(s,w,name,STATE+128,tool)
+    put(w,STATE+96,size)
+    root_reply(o,w,1,512+root,0)
+    put(o,128,BEGIN)
+    put(o,136,1)
+    put(o,144,1)
+    put(o,152,512+root)
+    put(o,160,root_uint(s,80))
+    put(o,168,root_uint(s,88))
+    put(o,176,root_uint(s,96))
+    put(o,184,root_uint(s,104))
+    put(o,192,root_uint(s,112))
+    put(o,200,root_uint(s,120))
+    put(o,208,root)
+    put(o,216,size)
+    put(o,224,target)
+    root_copy(s,o,owner+16,256,64)
+    root_state_copy(w,o,STATE+128,320,size)
+    if target!=0:
+        root_copy(s,o,name+tool,384,64)
+    root_copy(s,o,192,640,root)
+    return root_size(640+root)
+
+def root_header_valid(s:readbuf) -> bool:
+    context=root_uint(s,24)
+    tool=root_uint(s,32)
+    target=root_uint(s,40)
+    if context<129 or context>4224 or context>length(s)-64 or root_uint(s,48)!=80 or root_uint(s,56)!=0:
+        return False
+    owner=64+context
+    if length(s)-owner<80 or tool>length(s)-owner-80 or target!=length(s)-owner-80-tool:
+        return False
+    return target==0 or target==64
+
+def root_context_valid(s:readbuf) -> bool:
+    if root_uint(s,64)!=CONTEXT or root_uint(s,72)!=2 or root_uint(s,168)!=1 or root_zero(s,176,16)==False:
+        return False
+    root=root_uint(s,128)
+    if root==0 or root>4096 or root!=root_uint(s,24)-128 or byte(s,192)!=47 or root_nonzero(s,192,root)==False:
+        return False
+    state_fd=root_uint(s,80)
+    audit_fd=root_uint(s,88)
+    if state_fd<3 or state_fd>2147483647 or audit_fd<3 or audit_fd>2147483647 or state_fd==audit_fd:
+        return False
+    if root_uint(s,96)>=MAX_SLOTS or root_uint(s,104)<2 or root_uint(s,104)>2147483647 or root_uint(s,112)==0:
+        return False
+    if root_uint(s,120)<2 or root_uint(s,120)>2147483647:
+        return False
+    return root_zero(s,136,32)
+
+def root_observe(s:readbuf,o:mutbuf,w:mutbuf,command:u64) -> u32:
+    phase=choose(command==2,1,5)
+    mode=choose(command==2,1,2)
+    if get(w,STATE+8)!=phase or length(s)!=576 or root_uint(s,24)!=512 or root_zero(s,32,32)==False:
+        return INVALID
+    root_copy(s,w,64,REPLY,512)
+    if response_shape(w)==False or get(w,REPLY+16)!=mode or get(w,REPLY+88)!=get(w,STATE+16) or get(w,REPLY+96)!=get(w,STATE+24):
+        return INVALID
+    put(w,1920,mode)
+    put(w,432,get(w,STATE+16))
+    put(w,448,get(w,STATE+24))
+    put(w,AUDIT_ID,STATE+192)
+    put(w,AUDIT_ID+8,64)
+    okay=response_ok(w)
+    if mode==1:
+        if okay==False:
+            put(w,STATE+8,6)
+            root_reply(o,w,7,512,get(w,REPLY+32))
+            root_state_copy(w,o,REPLY,128,512)
+            return 640
+        copy_state(w,REPLY+128,STATE+192,64)
+        put(w,STATE+64,get(w,REPLY+56))
+        put(w,STATE+72,get(w,REPLY+64))
+        put(w,STATE+80,get(w,REPLY+48))
+        if (get(w,STATE+48)&4)!=0:
+            put(w,STATE+8,2)
+            root_reply(o,w,8,512,0)
+        else:
+            put(w,STATE+8,3)
+            root_reply(o,w,10,512,0)
+        root_state_copy(w,o,REPLY,128,512)
+        return 640
+    put(w,STATE+8,6)
+    put(w,STATE+104,choose(okay,1,0))
+    root_reply(o,w,4,512,get(w,REPLY+32))
+    root_state_copy(w,o,REPLY,128,512)
+    return 640
+
+def root_complete(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)!=64 or get(w,STATE+8)!=3:
+        return INVALID
+    cancelled=root_uint(s,24)
+    complete=root_uint(s,32)
+    is_error=root_uint(s,40)
+    visible=root_uint(s,48)
+    if cancelled>1 or complete>1 or is_error>1 or visible>1 or root_uint(s,56)!=0:
+        return INVALID
+    completion=0
+    if cancelled==0:
+        if complete==1 and is_error==0:
+            completion=1
+        elif visible==0 or (get(w,STATE+48)&1)!=0:
+            completion=2
+    put(w,STATE+112,completion)
+    put(w,STATE+120,choose(cancelled==0 and complete==1 and is_error==0,1,0))
+    if (get(w,STATE+48)&4)!=0:
+        put(w,STATE+8,4)
+        return root_reply(o,w,9,0,0)
+    return root_finish(o,w)
+
+def root_finish(o:mutbuf,w:mutbuf) -> u32:
+    put(w,STATE+8,5)
+    root_reply(o,w,3,128,0)
+    put(o,128,FINISH)
+    put(o,136,1)
+    put(o,144,2)
+    put(o,152,128)
+    put(o,160,get(w,STATE+112))
+    put(o,168,get(w,STATE+16))
+    put(o,176,get(w,STATE+24))
+    put(o,184,get(w,STATE+32))
+    root_state_copy(w,o,STATE+192,192,64)
+    return 256
+
+def root_reply(o:mutbuf,w:mutbuf,action:u64,extent:u64,reason:u64) -> u32:
+    zero_frame(o,0,OUTPUT_BYTES)
+    put(o,0,RESPONSE)
+    put(o,8,action)
+    put(o,16,extent)
+    put(o,24,get(w,STATE+16))
+    put(o,32,get(w,STATE+24))
+    put(o,40,get(w,STATE+40))
+    put(o,48,get(w,STATE+48))
+    put(o,56,reason)
+    put(o,64,get(w,STATE+64))
+    put(o,72,get(w,STATE+72))
+    put(o,80,get(w,STATE+104))
+    put(o,88,get(w,STATE+88))
+    put(o,96,get(w,STATE+112))
+    put(o,104,get(w,STATE+120))
+    return 128
+
+def root_uint(s:readbuf,at:u64) -> u64:
+    value=0
+    i=0
+    while i<8:
+        value=value|(byte(s,at+i)<<(i*8))
+        i=i+1
+    return value
+
+def root_copy(s:readbuf,o:mutbuf,source:u64,target:u64,size:u64) -> u64:
+    i=0
+    while i<size:
+        store(o,target+i,byte(s,source+i))
+        i=i+1
+    return 0
+
+def root_state_copy(w:mutbuf,o:mutbuf,source:u64,target:u64,size:u64) -> u64:
+    i=0
+    while i<size:
+        store(o,target+i,byte(w,source+i))
+        i=i+1
+    return 0
+
+def root_zero(s:readbuf,at:u64,size:u64) -> bool:
+    i=0
+    while i<size:
+        if byte(s,at+i)!=0:
+            return False
+        i=i+1
+    return True
+
+def root_nonzero(s:readbuf,at:u64,size:u64) -> bool:
+    i=0
+    while i<size:
+        if byte(s,at+i)==0:
+            return False
+        i=i+1
+    return True
+
+def root_hex(s:readbuf,at:u64,size:u64) -> bool:
+    i=0
+    while i<size:
+        value=byte(s,at+i)
+        if (value<48 or value>57) and (value<97 or value>102):
+            return False
+        i=i+1
+    return True
+
+def root_name_matches(s:readbuf,at:u64,size:u64,wanted:u64,a:u64,b:u64,c:u64,d:u64,e:u64,f:u64,g:u64,h:u64) -> bool:
+    if size!=wanted:
+        return False
+    i=0
+    while i<size:
+        word=choose(i<32,choose(i<16,choose(i<8,a,b),choose(i<24,c,d)),choose(i<48,choose(i<40,e,f),choose(i<56,g,h)))
+        if byte(s,at+i)!=((word>>((i&7)*8))&255):
+            return False
+        i=i+1
+    return True
+
+def root_size(size:u64) -> u32:
+    return size

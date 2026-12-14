@@ -276,6 +276,68 @@ owner component. It does not establish unified root dispatch integration,
 trusted root initialization, root history serialization, public registration,
 original complete cold or installed admission.
 
+## Native root admission and completion decisions
+
+`author_lifecycle.py` derives a private root request lifecycle owner over the
+complete retained transport. All 47 original HIA functions remain present and
+the complete imported source has a checked inverse. The new source independently
+extracts all 136 canonical tool names and their read-only annotations from the
+complete frozen `server.rs`, checks the full original catalog, and checks the
+exact migration target tool set. The retained complete `request_results.rs`
+is the original target Git blob, not an edited contract summary.
+
+The lifecycle accepts a trusted private root context and owner projection. It
+constructs ordinary admission before dispatch, consumes the complete actual
+daemon response, and binds the returned request identity to the later finish.
+The three metadata tools remain exempt. Unknown names canonicalize to
+`_unknown_tool`. Cancellation takes precedence over every other completion flag
+and produces Unknown. A complete successful result produces Completed; an
+invisible or read-only failed request produces Failed; other uncertain outcomes
+remain Unknown. These decisions use the original wire codes, 0, 1 and 2.
+
+`host_list`, `host_health` and `effective_config` require a separate physical
+result-admission continuation before dispatch. Their retention completion must
+also precede audit finish. This component does not fabricate either storage
+operation: its execution gate uses explicit private admission-failure controls
+and requires that dispatch remain unavailable. Physical result storage and its
+root integration are still outstanding. A dropped actual future releases its
+lease and cannot subsequently finish. Failed audit durability preserves the
+complete actual refusal instead of exposing a success marker or a retry action.
+
+`diagnose_lifecycle_native.py` freshly compiles the complete new source with the
+current development B3 under the unchanged 20-second/one-MiB compile limits.
+It reconstructs the full growing daemon from its original build receipts,
+images and mechanical prefix, then executes the real owner. The current campaign
+has 751 native component calls, 120 ordinary admissions and 115 explicit
+completions. It holds 67 ordinary requests active together while reserving a
+separate real metadata lease. Every emitted begin and finish frame is compared
+byte-for-byte with the complete original wire encoder. All 136 canonical names,
+unknown names, 48 completion-flag combinations, duplicate finish, actual lease
+loss, future destruction and invalid private inputs are exercised.
+
+Final durable counts are 73 completed, 12 failed and 35 unknown, with zero
+active requests. The three required result-admission failure cases, one lost
+lease and one dropped future account for the five admissions without explicit
+successful completion. The native source is 234674 bytes, with 65 functions,
+754 blocks and 4284 operations. Its actual native image is 293627 bytes with
+SHA-256 `8807b02da397079ca7ca82ab215932a9440981879762fe62267b15e860a910ae`.
+
+The full report is `DEVELOPMENT_LIFECYCLE_NATIVE_REPORT.json`.
+`lifecycle-native-evidence/INDEX.json` and its CAS shards retain all 4875 original
+files from the passing run and the first failed observer attempt. Every decoded
+file is checked against its complete execution bytes. That first observer
+incorrectly released its metadata lease; the original owner correctly refused
+the subsequent query. `LIFECYCLE_NATIVE_FAILURES.json` retains the complete failed
+observer and report binding. The corrected observer reserves its metadata slot;
+the production HIA is unchanged. `LIFECYCLE_SOURCE_FAILURES.json` also preserves
+the initial source that exceeded the original 16-block-argument budget. The
+author now separates validation phases without increasing the budget.
+
+The lifecycle policy and actual daemon interactions have executed. The root
+frontend, syscall bridge, physical result storage and public route registration
+have not yet been connected by this attachment. Original complete cold,
+installed and whole-runtime qualifications remain false.
+
 ## Remaining production work
 
 The root transport must provide the trusted owner and lifetime context, enforce
