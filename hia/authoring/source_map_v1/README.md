@@ -299,6 +299,37 @@ The regular orchestrator explicitly hands indexed inputs off. Its private
 phase diagnostics preserve the original codes and byte offsets; public serde
 error text, WorkerRequest JSON admission and public runtime routing remain open.
 
+## Indexed report HIA orchestration
+
+[The owned second stage](stage2_indexed/README.md) consumes an actual HSIX
+packet and runs the complete query, embedded-content index, content identity
+and indexed-report components in HIA. It preserves regular-root versus indexed
+SMIX identity and emits the original compact JSON. The observer supplies
+opaque buffers and executes the image.
+
+The source contains 83 functions, 1,138 blocks and 7,009 operations under the
+unchanged compiler guards. Reverse-name checks retain all 63 imported functions.
+The owned ELF object imports only `calloc` and `free`.
+
+Its active gate contains **150 native calls**, **141 complete native/VM
+comparisons** and **142 original-ledger observations**. The `query-256` case
+stops at the original 10,000,000-step ceiling and is excluded from completed
+comparisons. Eight large cases are native-only. Two additional original-VM
+baselines and **43 allocation-failure controls** verify balanced resource
+release and unchanged output. Native allocator fault injection was not performed.
+
+The sealed public recipe was executed with byte-identical fresh source,
+object and image. It reuses 40 original Rust report references and makes no
+fresh Rust calls. Original and fresh native input/output/workspace bytes match;
+current receipts and strict ledgers remain separate from historical
+extended-budget observations. These counts are separate from other component
+and pipeline totals.
+
+This gate starts from retained native HSRO/SMIX payloads. First-stage execution
+and raw WorkerRequest admission have separate pipeline qualifications. The
+observer admits input up to 64 MiB; HIA checks a narrower 32 MiB HSIX limit and
+bounds its internal report packet at 64 MiB. Compiler and VM guards are unchanged.
+
 ## Integration scope
 
 Public WorkerRequest JSON framing, full serde diagnostic text, complete indexed
