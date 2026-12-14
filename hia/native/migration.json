@@ -12,14 +12,14 @@
     "current_product_qualified": false,
     "declaration_count": 136,
     "identity": {
-      "bytes": 19391,
-      "sha256": "fb7cb4d6fee937b2a9ec30fa1f3af2fa6af126f964ac9587cd465740ee6fe8e0"
+      "bytes": 19778,
+      "sha256": "3bcd1f4c9adc3fa05b6228622845941f3de190f6d473ef01f2a4603cade6f3ae"
     },
     "old_stack_removal_qualified": false,
     "production_activated": false,
     "source": "native/runtime_mcp_sources.json#source_registration",
-    "source_registered_route_count": 38,
-    "source_unregistered_route_count": 98,
+    "source_registered_route_count": 39,
+    "source_unregistered_route_count": 97,
     "whole_runtime_replaced": false
   },
   "legacy_tool_handlers": [
@@ -1237,10 +1237,10 @@
         "child_selector": 43,
         "name": "process_status",
         "owner_slot": 142,
-        "owner_source": "native/public_process_observation_gateway_v1.hepta",
+        "owner_source": "native/public_process_wait_gateway_v1.hepta",
         "owner_source_identity": {
-          "bytes": 141615,
-          "sha256": "d00f0c2e1a0f94ae32ac562f94f90729caa33dbaaa28ce30b0c75e35fe145c3f"
+          "bytes": 142101,
+          "sha256": "be29a5c2fac6e233371a6b8454664ecbaf80d3987b131d8be423754ec2b89293"
         },
         "packed_capability": false,
         "public_qualified": false,
@@ -1259,10 +1259,10 @@
         "child_selector": 42,
         "name": "process_read",
         "owner_slot": 142,
-        "owner_source": "native/public_process_observation_gateway_v1.hepta",
+        "owner_source": "native/public_process_wait_gateway_v1.hepta",
         "owner_source_identity": {
-          "bytes": 141615,
-          "sha256": "d00f0c2e1a0f94ae32ac562f94f90729caa33dbaaa28ce30b0c75e35fe145c3f"
+          "bytes": 142101,
+          "sha256": "be29a5c2fac6e233371a6b8454664ecbaf80d3987b131d8be423754ec2b89293"
         },
         "packed_capability": false,
         "public_qualified": false,
@@ -1276,8 +1276,20 @@
       "name": "process_wait",
       "native_owner": null,
       "owner": "src/mcp/server.rs",
-      "source_registered": false,
-      "source_registration": null,
+      "source_registered": true,
+      "source_registration": {
+        "child_selector": 45,
+        "name": "process_wait",
+        "owner_slot": 142,
+        "owner_source": "native/public_process_wait_gateway_v1.hepta",
+        "owner_source_identity": {
+          "bytes": 142101,
+          "sha256": "be29a5c2fac6e233371a6b8454664ecbaf80d3987b131d8be423754ec2b89293"
+        },
+        "packed_capability": false,
+        "public_qualified": false,
+        "tool_selector": 45
+      },
       "status": "not_ported",
       "status_domain": "production_replacement"
     },

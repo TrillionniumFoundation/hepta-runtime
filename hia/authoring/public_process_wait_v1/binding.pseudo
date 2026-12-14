@@ -1,0 +1,86 @@
+def typed_params(s:readbuf,params:u64,kind:u64,host:u64,job:u64) -> u64:
+    magic=load(s,32)
+    if magic!=PARAMS and magic!=OBSERVATION_PARAMS:
+        return 0
+    if load(s,40)!=0 or load(s,56)!=1 or load(s,104)!=0 or load(s,112)!=0:
+        return 0
+    if (kind!=1 and kind!=2 and kind!=4) or host>params-256 or job!=params-256-host:
+        return 0
+    limit=load(s,80)
+    if limit>16384 or (kind!=1 and (load(s,64)!=0 or load(s,72)!=0 or limit!=16384)):
+        return 0
+    reserved=120
+    if magic==OBSERVATION_PARAMS:
+        present=load(s,120)
+        caller=load(s,128)
+        if present>1 or (kind!=1 and present!=0):
+            return 0
+        if present==0 and (caller!=0 or limit!=16384):
+            return 0
+        if present==1 and limit!=choose(caller>16384,16384,caller):
+            return 0
+        reserved=136
+    if kind==4:
+        if magic!=OBSERVATION_PARAMS:
+            return 0
+        seconds=load(s,136)
+        present=load(s,144)
+        caller=load(s,152)
+        if seconds>30 or present>1:
+            return 0
+        if present==0 and (seconds!=10 or caller!=0):
+            return 0
+        if present==1 and seconds!=choose(caller>30,30,caller):
+            return 0
+        reserved=160
+    while reserved<288:
+        if load(s,reserved)!=0:
+            return 0
+        reserved=reserved+8
+    return 1
+
+def native_payload(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if get(w,56)==0:
+        return diagnostic(s,o,w,10)
+    # Order is the original wire order: directory, id, unit, full digest.
+    i=0
+    total=0
+    empty=0
+    while i<4:
+        slot=wire_slot(i)
+        start=get(w,slot)
+        size=get(w,slot+8)
+        if size==0:
+            empty=1
+        j=0
+        while j<size:
+            if byte(s,start+j)==0:
+                empty=1
+            j=j+1
+        total=total+size
+        i=i+1
+    if empty!=0:
+        return diagnostic(s,o,w,11)
+    if total>65536-80:
+        return diagnostic(s,o,w,12)
+    needed=80+total
+    if needed>length(o)-64:
+        return header(o,2,0,needed,0,0)
+    status=get(w,0)!=1
+    header(o,0,3,needed,0,choose(status,10,15))
+    put(o,64,NATIVE)
+    put(o,72,choose(status,1,0))
+    put(o,80,choose(status,0,load(s,64)))
+    put(o,88,choose(status,0,load(s,72)))
+    put(o,96,choose(status,16384,load(s,80)))
+    put(o,136,choose(status,63,0))
+    at=144
+    i=0
+    while i<4:
+        slot=wire_slot(i)
+        size=get(w,slot+8)
+        put(o,104+8*i,size)
+        copy_range(o,s,at,get(w,slot),size)
+        at=at+size
+        i=i+1
+    return 64

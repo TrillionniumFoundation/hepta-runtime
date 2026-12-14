@@ -89,9 +89,9 @@ def check_fixed_public_graph():
             and EXTRA[142:144] == ['observation_gateway', None],
             "Fixed Batch/SDK and public HIA/service descriptor bindings changed.")
     observation = {
-        "mcp": ("public_process_observation_host_frontend", "history.v1"),
+        "mcp": ("public_process_wait_frontend_v1", "history.v1"),
         "validation": ("public_observation_config_validation", "history.v1"),
-        "observation_gateway": ("public_process_observation_gateway_v1", "history.v1"),
+        "observation_gateway": ("public_process_wait_gateway_v1", "history.v1"),
     }
     require({name: (source, profile) for name, source, profile in MEMBERS if name in observation}
             == observation, "Fixed observation direct source bindings changed.")

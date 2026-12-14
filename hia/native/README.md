@@ -87,10 +87,10 @@ The current default entry is `scripts/hia_native_runtime_mcp_build.py`.
 These counts are derived from its selected HIA frontend, the actual
 continuation target table and direct/packed build members:
 
-- 38 source-registered routes; 98 unregistered declarations out of 136.
+- 39 source-registered routes; 97 unregistered declarations out of 136.
 - 166 direct HIA members, 144 descriptor slots, 8 separately packed HIA members.
 - The entrypoint expects 220 physical images and 388 runtime HIA images.
-- The complete current source binding contains 2623 inputs.
+- The complete current source binding contains 2684 inputs.
 
 | Owner slot | Selected HIA owner | Registered public names |
 |---:|---|---|
@@ -112,12 +112,12 @@ continuation target table and direct/packed build members:
 | 120 | `native/public_service_gateway.hepta` | `service_status` |
 | 126 | `native/host_processes_call.hepta` | `host_processes` |
 | 128 | `native/public_process_list_gateway_v1.hepta` | `process_list` |
-| 142 | `native/public_process_observation_gateway_v1.hepta` | `process_read`, `process_status` |
+| 142 | `native/public_process_wait_gateway_v1.hepta` | `process_read`, `process_status`, `process_wait` |
 
 Run the source consistency gate with:
 
 ```sh
-python3 -I -B scripts/hia_native_route_registry.py --source .
+python3 -I -B scripts/hia_native_process_wait_registry.py --source .
 ```
 
 Source registration does not qualify native execution, public tool semantics,
