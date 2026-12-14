@@ -1,0 +1,124 @@
+{
+  "schema": "wsp32-independent-actual-evidence-review-v1",
+  "reviewer": "research_review",
+  "status": "pass_retained_same_platform_evidence_scope",
+  "protocol_sha256": "c543b3ae8c9662d909f975e430c00f3c4eb69f75fb6a85e67d3e8d7b167c9fe8",
+  "publication_commit": "50faf73b7555130f05a858add8b44d013e693156",
+  "observed_result_sha256": "9de19752fa685e672960ca24e6a9a81637059d03209b1b77760dad6d2f733386",
+  "observed_transport_receipt_sha256": "0d5a4cb6573e80f719af69afbfff658c702f552b17da4acabc1735da9bccc3a1",
+  "files_read": [
+    {
+      "name": "HOST_TRANSPORT_RECEIPT.json",
+      "bytes": 6341,
+      "sha256": "0d5a4cb6573e80f719af69afbfff658c702f552b17da4acabc1735da9bccc3a1"
+    },
+    {
+      "name": "RESULTS.json",
+      "bytes": 15303,
+      "sha256": "9de19752fa685e672960ca24e6a9a81637059d03209b1b77760dad6d2f733386"
+    },
+    {
+      "name": "NATIVE_Q.json",
+      "bytes": 1116,
+      "sha256": "e986a65bd1cf3ed1820b917bb5592d3fc87019bbb459f6691b9e72c0f8adbe93"
+    },
+    {
+      "name": "NATIVE_terminal.json",
+      "bytes": 988,
+      "sha256": "db2b3a20e6b1674a1a3bf54f4f61bd99e2bfb53c9f83ef49ebde36ea5ff21809"
+    },
+    {
+      "name": "COMPLETE_FORWARD.json",
+      "bytes": 6169,
+      "sha256": "e3492f49c0fc6773e9fdb37cf9ecd1bcf95d1b0fba6690bb57d3d3e261d28bca"
+    },
+    {
+      "name": "PROFILE_BEFORE.json",
+      "bytes": 1359,
+      "sha256": "c9902bffce46666d2ea989b344b6ce1087a5aee42a580e3b5c5fa5b63ea5a74e"
+    },
+    {
+      "name": "PROFILE_AFTER.json",
+      "bytes": 1359,
+      "sha256": "c9902bffce46666d2ea989b344b6ce1087a5aee42a580e3b5c5fa5b63ea5a74e"
+    },
+    {
+      "name": "COMPLETE.json",
+      "bytes": 737,
+      "sha256": "a043484bb9a54eb0aec08dd5c8b77319302bb58441e51817c00c45ed2490812d"
+    },
+    {
+      "name": "MANIFEST.json",
+      "bytes": 1312,
+      "sha256": "7b7c416f88e16eb4d41634c2af337725face07a396803f41dc5327bc1b718a43"
+    },
+    {
+      "name": "PROBLEM.json",
+      "bytes": 541,
+      "sha256": "ef674ca17f3b30c293ac98161d2c222df1964ea429fae2bb64f0f9704cdd3199"
+    }
+  ],
+  "checks": {
+    "protocol": true,
+    "all_declared": true,
+    "native_q_result_matches": true,
+    "native_terminal_result_matches": true,
+    "complete_forward_result_matches": true,
+    "before_after_equal": true,
+    "complete_manifest_link": true,
+    "progress_matches": true,
+    "native_calls_exact": true,
+    "fullforward_exact": true,
+    "no_mutating_or_optimizer_calls": true,
+    "all_world_gates": true,
+    "all_values_nonnegative": true,
+    "scope_preserved": true,
+    "read_public_files_match_transport_manifest": true,
+    "read_public_files_match_run_manifest": true,
+    "private_manifest_links_match": true,
+    "unique_transport_completed": true
+  },
+  "all_checks_pass": true,
+  "actual_budget": {
+    "native_Q": 1500,
+    "native_fixed_terminal": 1284,
+    "native_total": 2784,
+    "full_original_numpy_predict": 1004,
+    "independent_single_layer_hidden_audits": 1004,
+    "additional_represent": 0,
+    "optimizer": 0,
+    "original_prepare": 0,
+    "parameter_edits": 0,
+    "new_candidates": 0,
+    "whole_attempts": 1
+  },
+  "actual_scope_observation": {
+    "old_exposed_world_states": 1004,
+    "world0_each_law_positive_state_count": 31,
+    "world0_each_law_zero_state_count": 428,
+    "world1_each_law_positive_state_count": 0,
+    "world1_each_law_zero_state_count": 545,
+    "every_law_negative_state_count": 0,
+    "target_action_mismatches": 0,
+    "fixed_terminal_word_changes": 0,
+    "hidden_audit_changed_words": 0,
+    "profile_before_after_bytes_equal": true,
+    "model_quality_new_holdout": false
+  },
+  "limits": [
+    "Original WSP28 failure and original H identity mismatch remain recorded.",
+    "Same candidate and separately frozen current-platform snapshot; no general cross-platform error bound.",
+    "Native scope is affine interval row verification, not full-model HIA execution.",
+    "Hidden audit recomputes one layer from returned mass/bank; internal hidden temporary was not captured.",
+    "Exact graph Fraction values are separately reported from original floating dynamic programming.",
+    "No new optimization, edit, candidate generation, production adoption or global-NDU optimality claim.",
+    "Reviewer reads existing evidence and checks identities/consistency; no model/native recomputation or duplicate attempt."
+  ],
+  "reviewer_execution": {
+    "model_calls": 0,
+    "native_calls": 0,
+    "solver_calls": 0,
+    "parameter_writes": 0,
+    "qualification_reruns": 0
+  }
+}

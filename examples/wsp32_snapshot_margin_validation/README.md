@@ -1,5 +1,28 @@
 # WSP32: fixed WSP30 snapshot margin and complete-forward validation
 
+## Actual result: 2026-12-14
+
+The single frozen attempt completed at 14:31:00 UTC. All 2,784 native row checks
+(1,500 Q and 1,284 fixed terminal comparisons), 1,004 original complete candidate
+predictions and 1,004 separately budgeted hidden-layer audits passed. There were
+zero native refusals, false acceptances, target-action mismatches, changed fixed
+terminal words or hidden-word mismatches. No new optimizer or parameter edit ran.
+
+The candidate improves 31 of 459 exposed IID states under each stored law and
+leaves 428 unchanged; all 545 OOD states are unchanged under both laws. These are
+the already known WSP26 target behaviors, now verified against the separately
+frozen current-platform snapshot. They do not constitute new holdout improvement.
+
+See [actual analysis](RESULTS_ANALYSIS.md), [complete result](evidence/host/run/RESULTS.json),
+[independent evidence review](evidence/INDEPENDENT_ACTUAL_REVIEW.json) and
+[root complete-archive audit](evidence/ROOT_ARCHIVE_AUDIT.json). Root independently
+read and hash-verified all 20 members of the retained 606,632-byte private archive,
+including its five private members, without loading the model or deserializing
+private arrays. The audit script and its immutable source identity are retained.
+Original WSP28 failure, original H mismatch and portability limitations remain.
+
+## Original preparation contract
+
 This package prepares a separate, current-platform validation of the **unchanged
 WSP26 candidate**. Its input is the already completed WSP30 snapshot, not a new
 call to prepare_world. WSP28's original feature-identity failure remains a

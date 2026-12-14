@@ -1,0 +1,76 @@
+{
+  "schema": "wsp34-root-static-review-v1",
+  "reviewed_utc": "2026-12-14T15:06:29Z",
+  "status": "PASS_FOR_ONE_FROZEN_DIAGNOSTIC",
+  "protocol_sha256": "39b0d106f1d36457239766304c1844500b9d62ff923377a89d36f81462e07d09",
+  "files": [
+    {
+      "path": "examples/wsp34_terminal_contract_validation/PROTOCOL.md",
+      "bytes": 5064,
+      "sha256": "2bebaf0f2e459447e77a277c598ef46e8daea509953ae1ce1b124a7f1c9b817c"
+    },
+    {
+      "path": "examples/wsp34_terminal_contract_validation/PROTOCOL_FROZEN.json",
+      "bytes": 5232,
+      "sha256": "39b0d106f1d36457239766304c1844500b9d62ff923377a89d36f81462e07d09"
+    },
+    {
+      "path": "examples/wsp34_terminal_contract_validation/SOURCE_SEALED.json",
+      "bytes": 879,
+      "sha256": "de5feda4d35c154387f6457f73ea54d70294b242f0a770da8910be09fdd8dccb"
+    },
+    {
+      "path": "examples/wsp34_terminal_contract_validation/host_launcher.py",
+      "bytes": 8195,
+      "sha256": "043934964c853d6c2b227f9f881dea525ffea508e1a54e44d511b8f841132096"
+    },
+    {
+      "path": "examples/wsp34_terminal_contract_validation/run_validation.py",
+      "bytes": 23248,
+      "sha256": "dd0f7fe810c483232cea06f3427f38ebe2d737fb109efc17b410dde026095a8c"
+    },
+    {
+      "path": "examples/wsp34_terminal_contract_validation/terminal_certificate.py",
+      "bytes": 5313,
+      "sha256": "b84762f75308cd7b78eba7b58bde831626b5de8ba38374209ada51e2d30ea2a3"
+    }
+  ],
+  "checks": {
+    "all_six_files_read": true,
+    "source_seal_and_protocol_hashes_match": true,
+    "complete_wsp33_count_replay_before_claim": true,
+    "same_snapshot_and_original_first_conflict_required": true,
+    "all_28_no_continuation_opposite_states_selected": true,
+    "all_three_legal_actions_and_exact_reward_contract_checked": true,
+    "exact_fraction_primal_dual_regret_and_payoff_checks": true,
+    "deterministic_and_randomized_claims_distinct": true,
+    "full_state_and_array_counts_enforced": true,
+    "unique_attempt_directory_and_hard_process_group_deadline": true,
+    "private_exact_rewards_excluded_from_public_files": true,
+    "exit_zero_diagnostic_completion_distinct_from_contract_success": true,
+    "zero_model_native_solver_parameter_calls": true
+  },
+  "mathematical_review": {
+    "definition": "a>0 is the submit1-minus-submit0 gap under the positive law; b>0 is its negative under the other law; STOP=0 and submit rewards are antisymmetric.",
+    "randomized_minimax_regret": "a*b/(a+b)",
+    "q_submit1_with_half_stop": "a/(a+b)",
+    "dual_law_weights": "b/(a+b), a/(a+b)",
+    "deterministic_three_action_regret": "min(a,b,max(a,b)/2)",
+    "maximin_expected_terminal_payoff": "0"
+  },
+  "scientific_execution_at_review": {
+    "attempts": 0,
+    "scans": 0,
+    "model_calls": 0,
+    "solver_calls": 0,
+    "native_calls": 0,
+    "parameter_edits": 0
+  },
+  "limits": [
+    "Fixed stored binary64 expected rewards, not unrounded physical truth.",
+    "Pointwise at selected terminal states; earlier actions can change state visitation.",
+    "No global NDU, unknown-law coverage, policy adoption or model-quality-gain claim.",
+    "Host transport is pinned separately and does not fetch a Git commit itself; root must verify publication and dispatch identity.",
+    "Partial hard-kill evidence remains in the unique attempt directory; no crash-atomic persistence claim."
+  ]
+}

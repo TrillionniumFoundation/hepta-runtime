@@ -1,0 +1,190 @@
+{
+  "all_policy_regret_claim": false,
+  "budget": {
+    "attempts": 1,
+    "checkpoint_loads": 0,
+    "cpu_affinity_count": 1,
+    "full_state_scans": 1,
+    "hidden_feature_arrays_materialized": 0,
+    "model_forward_calls": 0,
+    "native_calls": 0,
+    "npz_arrays_materialized": 6,
+    "optimizer_calls": 0,
+    "original_prepare_calls": 0,
+    "parameter_writes": 0,
+    "states": 1004,
+    "terminal_certificate_states": 28,
+    "wall_seconds": 60
+  },
+  "certificate_formulas": {
+    "deterministic_three_action_minimax_regret": "min(a,b,max(a,b)/2)",
+    "deterministic_two_submit_minimax_regret": "min(a,b)",
+    "maximin_expected_terminal_payoff": "0",
+    "randomized_minimax_regret": "a*b/(a+b)",
+    "randomized_q_submit1": "a/(a+b)"
+  },
+  "continuation_actions": [
+    1,
+    2,
+    3
+  ],
+  "expected_replayed_by_world": [
+    {
+      "counts": {
+        "both_submits_legal": 459,
+        "excluded_submits_not_both_legal": 0,
+        "label_pairs": {
+          "-1,-1": 250,
+          "-1,0": 0,
+          "-1,1": 3,
+          "0,-1": 0,
+          "0,0": 0,
+          "0,1": 0,
+          "1,-1": 23,
+          "1,0": 0,
+          "1,1": 183
+        },
+        "legal_terminal_reward_equalities_checked": 2754,
+        "opposite_strict_labels": 26,
+        "opposite_with_continuation_legal": 14,
+        "opposite_without_continuation_legal": 12,
+        "states": 459,
+        "strict_labels": {
+          "independent": 459,
+          "learned": 459
+        },
+        "zero_gap_ties": {
+          "independent": 0,
+          "learned": 0
+        }
+      },
+      "world_index": 0
+    },
+    {
+      "counts": {
+        "both_submits_legal": 545,
+        "excluded_submits_not_both_legal": 0,
+        "label_pairs": {
+          "-1,-1": 182,
+          "-1,0": 0,
+          "-1,1": 0,
+          "0,-1": 0,
+          "0,0": 0,
+          "0,1": 0,
+          "1,-1": 47,
+          "1,0": 0,
+          "1,1": 316
+        },
+        "legal_terminal_reward_equalities_checked": 3270,
+        "opposite_strict_labels": 47,
+        "opposite_with_continuation_legal": 31,
+        "opposite_without_continuation_legal": 16,
+        "states": 545,
+        "strict_labels": {
+          "independent": 545,
+          "learned": 545
+        },
+        "zero_gap_ties": {
+          "independent": 0,
+          "learned": 0
+        }
+      },
+      "world_index": 1
+    }
+  ],
+  "expected_replayed_total": {
+    "both_submits_legal": 1004,
+    "excluded_submits_not_both_legal": 0,
+    "label_pairs": {
+      "-1,-1": 432,
+      "-1,0": 0,
+      "-1,1": 3,
+      "0,-1": 0,
+      "0,0": 0,
+      "0,1": 0,
+      "1,-1": 70,
+      "1,0": 0,
+      "1,1": 499
+    },
+    "legal_terminal_reward_equalities_checked": 6024,
+    "opposite_strict_labels": 73,
+    "opposite_with_continuation_legal": 45,
+    "opposite_without_continuation_legal": 28,
+    "states": 1004,
+    "strict_labels": {
+      "independent": 1004,
+      "learned": 1004
+    },
+    "zero_gap_ties": {
+      "independent": 0,
+      "learned": 0
+    }
+  },
+  "expected_terminal_contract_checks": {
+    "antisymmetry_law_checks": 56,
+    "legal_action_sets": 28,
+    "zero_stop_law_checks": 56
+  },
+  "external_60_second_hard_deadline_required": true,
+  "external_protocol_and_source_hash_check_required": true,
+  "global_ndu_claim": false,
+  "law_order": [
+    "learned",
+    "independent"
+  ],
+  "new_holdout": false,
+  "numpy": "2.3.5",
+  "preparation_imports": 0,
+  "preparation_qualification_runs": 0,
+  "preparation_state_scans": 0,
+  "private_outputs": [
+    "CERTIFICATES.json",
+    "PARTIAL_CERTIFICATES.json"
+  ],
+  "private_state_reward_probability_values": true,
+  "public_outputs": [
+    "RUN_STARTED.json",
+    "RESULTS.json",
+    "MANIFEST.json",
+    "COMPLETE.json",
+    "FAILURE.json"
+  ],
+  "python_major_minor": [
+    3,
+    12
+  ],
+  "schema": "wsp34-frozen-terminal-contract-v1",
+  "selection_rule": "Original world then state order; all opposite-strict-label states with no continuation legal; expected exactly 28; no gap-based or outcome-based subset.",
+  "snapshot_archive": {
+    "bytes": 440923,
+    "sha256": "3e1e137a721d33c6344adcfc4c0332413573eb8d8e7b7647983d771d399e193f"
+  },
+  "source_old_results_replaced": false,
+  "source_sha256": {
+    "PROTOCOL.md": "2bebaf0f2e459447e77a277c598ef46e8daea509953ae1ce1b124a7f1c9b817c",
+    "run_validation.py": "dd0f7fe810c483232cea06f3427f38ebe2d737fb109efc17b410dde026095a8c",
+    "terminal_certificate.py": "b84762f75308cd7b78eba7b58bde831626b5de8ba38374209ada51e2d30ea2a3"
+  },
+  "terminal_actions": [
+    0,
+    4,
+    5
+  ],
+  "unknown_law_claim": false,
+  "wsp33_inputs": {
+    "run_v1/RESULTS.json": {
+      "bytes": 5877,
+      "sha256": "94b25487e777a90d688731c629fba0adc48e7c2dc6553c2572e1d6fd40cc23f0"
+    },
+    "source/PROTOCOL_FROZEN.json": {
+      "bytes": 3757,
+      "sha256": "0df45dce003740674758eb970af6cd3a3f827248dd7077c963ac3b0da6a10454"
+    },
+    "source/run_diagnostic.py": {
+      "bytes": 17243,
+      "sha256": "c30938790b0ce976651e662542cbd977b9771e7174f6764d7dc396cd6692feb1"
+    }
+  },
+  "wsp33_scientific_preparation_commit": "285714c2c2bdf57abc1a27974ea3bb54a3e51cf5",
+  "wsp33_source_and_result_publication_commit": "50faf73b7555130f05a858add8b44d013e693156"
+}
