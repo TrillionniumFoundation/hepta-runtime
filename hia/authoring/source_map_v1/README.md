@@ -64,6 +64,24 @@ result buffers while retaining the 10-second CPU limit, 256 MiB address limit,
 read-only input, sealed executable image and guard pages. Compiler guards and
 production qualification are unchanged.
 
+## Complete one-million-line content materialization
+
+[The million-line supplement](million-line-materialization/README.md) adds one
+guarded call of the unchanged content image. It materializes all 1,000,000
+UTF-16 line-index rows and compares every row with two offsets per line from
+one actual source-rebuilt original Rust request: 2,000,000 offset queries in
+total. The complete 16,000,064-byte result, untouched output tail, workspace,
+native receipt and original request/response bytes are retained. The raw Rust
+streams are losslessly compressed and verified before sealing.
+
+This portable gate makes one new native call and one new Rust request, with
+zero VM observations. Including both materialization supplements, the retained
+authoritative gates total **1,889 native calls, 1,828 complete native/VM buffer
+comparisons and 1,327 original Rust requests**. The initial fixed-oracle run
+is retained as provenance in JOBS.json and is not counted again here. Original
+compiler guards, the component CPU limit and the production boundary are
+unchanged.
+
 ## Reproducible dependencies
 
 Use Hepta `09b54a915d22d268cb8912600b91783923da9c87` and the explicit 646,696-byte
