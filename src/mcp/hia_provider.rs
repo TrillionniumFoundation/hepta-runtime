@@ -115,6 +115,38 @@ impl TypedScalarWorkspaceProfile {
 	}
 }
 
+/// Independent compile-only resource workspace selection. The private resource
+/// ABI is retained as data; it grants no live buffer ownership or target execution.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub enum ResourceWorkspaceProfile {
+	#[serde(rename = "hepta.hia.agent.resource-workspace-elf.v1")]
+	FourOwnerElfV1,
+}
+
+impl ResourceWorkspaceProfile {
+	fn as_str(self) -> &'static str {
+		match self {
+			Self::FourOwnerElfV1 => "hepta.hia.agent.resource-workspace-elf.v1",
+		}
+	}
+}
+
+/// Source-export compilation of the fixed original f0 compiler. This profile
+/// neither aliases an installed worker nor enables compiler or generated ELF execution.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub enum CompilerOwnedSourceProfile {
+	#[serde(rename = "hepta.hia.agent.compiler-owned-rww-source.v1")]
+	FixedF0RwwV1,
+}
+
+impl CompilerOwnedSourceProfile {
+	fn as_str(self) -> &'static str {
+		match self {
+			Self::FixedF0RwwV1 => "hepta.hia.agent.compiler-owned-rww-source.v1",
+		}
+	}
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct HiaWorkerProfile {
@@ -202,6 +234,48 @@ pub struct HiaWorkerProfile {
 	/// Explicit object semantics checker; omitted profiles remain Core-only.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub hosted_scalar_object_proof_profile: Option<HostedScalarObjectProofProfile>,
+	/// The fixed graph/object/linker/frontend composition is nine fields, all present or all absent.
+	/// Omitted fields preserve the old profile and durable request serialization.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub resource_workspace_profile: Option<ResourceWorkspaceProfile>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub resource_workspace_graph_manifest: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub resource_workspace_graph_manifest_sha256: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub resource_workspace_object_manifest: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub resource_workspace_object_manifest_sha256: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub resource_workspace_linker_manifest: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub resource_workspace_linker_manifest_sha256: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub resource_workspace_frontend_manifest: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub resource_workspace_frontend_manifest_sha256: Option<String>,
+	/// Ten source-export fields, all present or absent; no installed-worker alias.
+	/// Omission preserves every existing profile and durable request identity.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub compiler_owned_source_profile: Option<CompilerOwnedSourceProfile>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub compiler_owned_source_root: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub compiler_owned_source_graph_manifest: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub compiler_owned_source_graph_manifest_sha256: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub compiler_owned_source_object_manifest: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub compiler_owned_source_object_manifest_sha256: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub compiler_owned_source_linker_manifest: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub compiler_owned_source_linker_manifest_sha256: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub compiler_owned_source_frontend_manifest: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub compiler_owned_source_frontend_manifest_sha256: Option<String>,
 	#[serde(default = "default_timeout")]
 	pub timeout_seconds: u64,
 	#[serde(default = "default_memory")]
@@ -489,6 +563,142 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 			}
 		}
 	}
+	let resource_pairs = match (
+		profile.resource_workspace_profile,
+		profile.resource_workspace_graph_manifest.as_deref(),
+		profile.resource_workspace_graph_manifest_sha256.as_deref(),
+		profile.resource_workspace_object_manifest.as_deref(),
+		profile.resource_workspace_object_manifest_sha256.as_deref(),
+		profile.resource_workspace_linker_manifest.as_deref(),
+		profile.resource_workspace_linker_manifest_sha256.as_deref(),
+		profile.resource_workspace_frontend_manifest.as_deref(),
+		profile
+			.resource_workspace_frontend_manifest_sha256
+			.as_deref(),
+	) {
+		(None, None, None, None, None, None, None, None, None) => Vec::new(),
+		(
+			Some(ResourceWorkspaceProfile::FourOwnerElfV1),
+			Some(graph),
+			Some(graph_sha),
+			Some(object),
+			Some(object_sha),
+			Some(linker),
+			Some(linker_sha),
+			Some(frontend),
+			Some(frontend_sha),
+		) => vec![
+			(graph, graph_sha),
+			(object, object_sha),
+			(linker, linker_sha),
+			(frontend, frontend_sha),
+		],
+		_ => bail!("HIA resource workspace delivery requires all nine fixed administrator fields"),
+	};
+	if !resource_pairs.is_empty() {
+		if profile.native_helpers_manifest.is_some()
+			|| profile.native_helpers_sha256.is_some()
+			|| profile.selfhost_compiler_manifest.is_some()
+			|| profile.selfhost_compiler_sha256.is_some()
+			|| profile.selfhost_delivery_profile.is_some()
+			|| profile.selfhost_execution_profile.is_some()
+			|| profile.typed_scalar_workspace_profile.is_some()
+		{
+			bail!("HIA resource workspace delivery excludes Typed, helpers, other producers and execution profiles");
+		}
+		let paths: BTreeSet<_> = resource_pairs.iter().map(|(path, _)| *path).collect();
+		if paths.len() != 4 {
+			bail!("HIA resource workspace owners require four distinct manifest paths");
+		}
+		for (path, digest) in resource_pairs {
+			if !super::rea_provider::is_sha256(digest)
+				|| !super::rea_provider::absolute_normal_path(path)
+				|| !inside(path, &host.allowed_read_path_prefixes)
+				|| inside(path, &host.protected_path_prefixes)
+				|| Path::new(path).starts_with(&profile.state_root)
+			{
+				bail!("HIA resource workspace owners require exact manifest digests and permitted installation paths outside mutable state");
+			}
+		}
+	}
+	let compiler_pairs = match (
+		profile.compiler_owned_source_profile,
+		profile.compiler_owned_source_root.as_deref(),
+		profile.compiler_owned_source_graph_manifest.as_deref(),
+		profile
+			.compiler_owned_source_graph_manifest_sha256
+			.as_deref(),
+		profile.compiler_owned_source_object_manifest.as_deref(),
+		profile
+			.compiler_owned_source_object_manifest_sha256
+			.as_deref(),
+		profile.compiler_owned_source_linker_manifest.as_deref(),
+		profile
+			.compiler_owned_source_linker_manifest_sha256
+			.as_deref(),
+		profile.compiler_owned_source_frontend_manifest.as_deref(),
+		profile
+			.compiler_owned_source_frontend_manifest_sha256
+			.as_deref(),
+	) {
+		(None, None, None, None, None, None, None, None, None, None) => Vec::new(),
+		(
+			Some(CompilerOwnedSourceProfile::FixedF0RwwV1),
+			Some(source_root),
+			Some(graph),
+			Some(graph_sha),
+			Some(object),
+			Some(object_sha),
+			Some(linker),
+			Some(linker_sha),
+			Some(frontend),
+			Some(frontend_sha),
+		) => {
+			if source_root != profile.working_directory.as_str() {
+				bail!("HIA compiler source export must be the exact configured working directory");
+			}
+			vec![
+				(graph, graph_sha),
+				(object, object_sha),
+				(linker, linker_sha),
+				(frontend, frontend_sha),
+			]
+		}
+		_ => bail!("HIA compiler source export requires all ten fixed administrator fields"),
+	};
+	if !compiler_pairs.is_empty() {
+		if profile.native_helpers_manifest.is_some()
+			|| profile.native_helpers_sha256.is_some()
+			|| profile.selfhost_compiler_manifest.is_some()
+			|| profile.selfhost_compiler_sha256.is_some()
+			|| profile.selfhost_delivery_profile.is_some()
+			|| profile.selfhost_execution_profile.is_some()
+			|| profile.typed_scalar_workspace_profile.is_some()
+			|| profile.resource_workspace_profile.is_some()
+		{
+			bail!("HIA compiler source export excludes all installed producers, helpers and execution profiles");
+		}
+		let paths: BTreeSet<_> = compiler_pairs.iter().map(|(path, _)| *path).collect();
+		if paths.len() != 4 {
+			bail!("HIA compiler source export requires four distinct owner manifest paths");
+		}
+		for (path, digest) in compiler_pairs {
+			if !super::rea_provider::is_sha256(digest)
+				|| !super::rea_provider::absolute_normal_path(path)
+				|| !inside(path, &host.allowed_read_path_prefixes)
+				|| inside(path, &host.protected_path_prefixes)
+				|| Path::new(path).starts_with(&profile.state_root)
+			{
+				bail!("HIA compiler source owners require exact manifest digests and permitted paths outside mutable state");
+			}
+		}
+	}
+	if profile.hosted_scalar_object_profile.is_some()
+		&& (profile.resource_workspace_profile.is_some()
+			|| profile.compiler_owned_source_profile.is_some())
+	{
+		bail!("HIA hosted ARM and resource/compiler workspaces require separate administrator profiles");
+	}
 	if !(1..=3600).contains(&profile.timeout_seconds)
 		|| !(64 * 1024 * 1024..=16 * 1024 * 1024 * 1024).contains(&profile.memory_max_bytes)
 		|| profile.artifact_roots.len() > 32
@@ -696,12 +906,26 @@ pub(super) fn prepare_request(
 		None => json!({"tool":tool,"readonly_request_sha256":request_sha256}),
 	};
 	let key = format!("hia-agent-{}", sha256(&canonical(&identity)?));
-	let mut args = vec![
-		"-B".into(),
-		"-E".into(),
-		"-s".into(),
-		"-m".into(),
-		"hepta.hia_agent_worker".into(),
+	let mut args = if let Some(root) = profile.compiler_owned_source_root.as_deref() {
+		vec![
+			"-I".into(),
+			"-B".into(),
+			Path::new(root)
+				.join("tools/run_hia_compiler_owned_source_worker.py")
+				.to_str()
+				.context("HIA compiler source launcher path is not UTF-8")?
+				.into(),
+		]
+	} else {
+		vec![
+			"-B".into(),
+			"-E".into(),
+			"-s".into(),
+			"-m".into(),
+			"hepta.hia_agent_worker".into(),
+		]
+	};
+	args.extend([
 		"--state-root".into(),
 		profile.state_root.clone(),
 		"--expected-worker-sha256".into(),
@@ -710,7 +934,7 @@ pub(super) fn prepare_request(
 		profile.backend_sha256.clone(),
 		"--expected-catalog-sha256".into(),
 		profile.catalog_sha256.clone(),
-	];
+	]);
 	for root in &profile.artifact_roots {
 		args.extend(["--artifact-root".into(), root.clone()]);
 	}
@@ -817,6 +1041,24 @@ pub(super) fn prepare_request(
 			typed.as_str().into(),
 		]);
 	}
+	if let Some(resource) = profile.resource_workspace_profile {
+		args.extend([
+			"--resource-workspace-profile".into(),
+			resource.as_str().into(),
+		]);
+	}
+	if let Some(compiler) = profile.compiler_owned_source_profile {
+		args.extend([
+			"--compiler-owned-source-profile".into(),
+			compiler.as_str().into(),
+			"--compiler-owned-source-root".into(),
+			profile
+				.compiler_owned_source_root
+				.as_ref()
+				.context("HIA compiler source root is missing")?
+				.clone(),
+		]);
+	}
 	for (flag, manifest, digest) in [
 		(
 			"typed-scalar-workspace-graph-manifest",
@@ -832,6 +1074,46 @@ pub(super) fn prepare_request(
 			"typed-scalar-workspace-linker-manifest",
 			&profile.typed_scalar_workspace_linker_manifest,
 			&profile.typed_scalar_workspace_linker_manifest_sha256,
+		),
+		(
+			"resource-workspace-graph-manifest",
+			&profile.resource_workspace_graph_manifest,
+			&profile.resource_workspace_graph_manifest_sha256,
+		),
+		(
+			"resource-workspace-object-manifest",
+			&profile.resource_workspace_object_manifest,
+			&profile.resource_workspace_object_manifest_sha256,
+		),
+		(
+			"resource-workspace-linker-manifest",
+			&profile.resource_workspace_linker_manifest,
+			&profile.resource_workspace_linker_manifest_sha256,
+		),
+		(
+			"resource-workspace-frontend-manifest",
+			&profile.resource_workspace_frontend_manifest,
+			&profile.resource_workspace_frontend_manifest_sha256,
+		),
+		(
+			"compiler-owned-source-graph-manifest",
+			&profile.compiler_owned_source_graph_manifest,
+			&profile.compiler_owned_source_graph_manifest_sha256,
+		),
+		(
+			"compiler-owned-source-object-manifest",
+			&profile.compiler_owned_source_object_manifest,
+			&profile.compiler_owned_source_object_manifest_sha256,
+		),
+		(
+			"compiler-owned-source-linker-manifest",
+			&profile.compiler_owned_source_linker_manifest,
+			&profile.compiler_owned_source_linker_manifest_sha256,
+		),
+		(
+			"compiler-owned-source-frontend-manifest",
+			&profile.compiler_owned_source_frontend_manifest,
+			&profile.compiler_owned_source_frontend_manifest_sha256,
 		),
 	] {
 		if let (Some(manifest), Some(digest)) = (manifest, digest) {
@@ -896,6 +1178,25 @@ fn validate_result_bindings(
 	{
 		bail!("HIA Typed workspace delivery does not admit completed execution or activation");
 	}
+	if profile.resource_workspace_profile.is_some()
+		&& matches!(tool, "hia_evaluate" | "hia_adopt" | "hia_rollback")
+	{
+		bail!("HIA resource workspace delivery does not admit completed execution or activation");
+	}
+	if profile.resource_workspace_profile.is_some()
+		&& tool == "hia_inspect"
+		&& arguments["view"] == "lowering"
+	{
+		bail!("HIA resource workspace inspection does not enter an unselected direct emitter");
+	}
+	if profile.compiler_owned_source_profile.is_some()
+		&& (matches!(tool, "hia_evaluate" | "hia_adopt" | "hia_rollback")
+			|| (tool == "hia_inspect" && arguments["view"] == "lowering"))
+	{
+		bail!(
+			"HIA compiler source export admits neither execution, activation nor a direct emitter"
+		);
+	}
 	let result = &response["result"];
 	// Verification has no emission-profile marker in the unchanged public schema.
 	// Keep the main-line refusal while adding separately selected ARM result fields.
@@ -918,6 +1219,40 @@ fn validate_result_bindings(
 		}
 	} else if result.get("typed_scalar_workspace_profile").is_some() {
 		bail!("HIA result introduced a Typed workspace marker outside emission or verification");
+	}
+	if matches!(tool, "hia_emit" | "hia_verify") {
+		match profile.resource_workspace_profile {
+			Some(resource)
+				if result["resource_workspace_profile"] != resource.as_str()
+					|| result["target_triple"] != "x86_64-unknown-linux-gnu"
+					|| result["object_format"] != "elf" =>
+			{
+				bail!("HIA result differs from the selected resource workspace profile or target");
+			}
+			None if result.get("resource_workspace_profile").is_some() => {
+				bail!("HIA result introduced an unselected resource workspace producer");
+			}
+			_ => {}
+		}
+	} else if result.get("resource_workspace_profile").is_some() {
+		bail!("HIA result introduced a resource workspace marker outside emission or verification");
+	}
+	if matches!(tool, "hia_emit" | "hia_verify") {
+		match profile.compiler_owned_source_profile {
+			Some(compiler)
+				if result["compiler_owned_source_profile"] != compiler.as_str()
+					|| result["target_triple"] != "x86_64-unknown-linux-gnu"
+					|| result["object_format"] != "elf" =>
+			{
+				bail!("HIA result differs from the selected compiler source profile or target");
+			}
+			None if result.get("compiler_owned_source_profile").is_some() => {
+				bail!("HIA result introduced an unselected compiler source producer");
+			}
+			_ => {}
+		}
+	} else if result.get("compiler_owned_source_profile").is_some() {
+		bail!("HIA result introduced a compiler source marker outside emission or verification");
 	}
 	if matches!(tool, "hia_emit" | "hia_verify") {
 		match profile.hosted_scalar_object_owner_profile {
@@ -955,6 +1290,8 @@ fn validate_result_bindings(
 			|| (tool == "hia_verify"
 				&& profile.hosted_scalar_object_owner_profile.is_none()
 				&& profile.typed_scalar_workspace_profile.is_none()
+				&& profile.resource_workspace_profile.is_none()
+				&& profile.compiler_owned_source_profile.is_none()
 				&& ["target_triple", "object_format"]
 					.iter()
 					.any(|field| result.get(*field).is_some()))
@@ -979,7 +1316,11 @@ fn validate_result_bindings(
 	}
 	if tool == "hia_emit" {
 		let selfhost = profile.selfhost_compiler_manifest.is_some();
-		let expected = if profile.typed_scalar_workspace_profile.is_some() {
+		let expected = if profile.compiler_owned_source_profile.is_some() {
+			"hia-native-compiler-owned-source"
+		} else if profile.resource_workspace_profile.is_some() {
+			"hia-native-resource-modules"
+		} else if profile.typed_scalar_workspace_profile.is_some() {
 			"hia-native-typed-modules"
 		} else if profile.hosted_scalar_object_owner_profile.is_some() {
 			"hia-native-arm64"
@@ -1005,10 +1346,42 @@ fn validate_result_bindings(
 		{
 			bail!("HIA Typed workspace emission differs from its canonical unexecuted ELF scope");
 		}
+		if profile.resource_workspace_profile.is_some()
+			&& (arguments["output_kind"] != "executable"
+				|| arguments["codegen"]["kind"] != "canonical"
+				|| arguments["verification_receipts"]
+					.as_array()
+					.is_none_or(|items| items.is_empty())
+				|| result["linker_used"] != true
+				|| result["native_execution_observed"] != false
+				|| result["adopted"] != false
+				|| result["llvm_codegen_used"] != false
+				|| result["external_assembler_used"] != false)
+		{
+			bail!(
+				"HIA resource workspace emission differs from its canonical unexecuted ELF scope"
+			);
+		}
+		if profile.compiler_owned_source_profile.is_some()
+			&& (arguments["output_kind"] != "executable"
+				|| arguments["codegen"]["kind"] != "canonical"
+				|| arguments["verification_receipts"]
+					.as_array()
+					.is_none_or(|items| items.is_empty())
+				|| result["linker_used"] != true
+				|| result["native_execution_observed"] != false
+				|| result["adopted"] != false
+				|| result["llvm_codegen_used"] != false
+				|| result["external_assembler_used"] != false)
+		{
+			bail!("HIA compiler source emission differs from its canonical unexecuted ELF scope");
+		}
 		if profile.typed_scalar_workspace_profile.is_none()
+			&& profile.resource_workspace_profile.is_none()
+			&& profile.compiler_owned_source_profile.is_none()
 			&& arguments["output_kind"] == "executable"
 		{
-			bail!("HIA executable delivery requires the explicit Typed workspace producer");
+			bail!("HIA executable delivery requires an explicit compile-only workspace producer");
 		}
 		let delivery = profile.selfhost_delivery_profile.as_deref();
 		if selfhost {
@@ -1052,6 +1425,8 @@ fn validate_result_bindings(
 			}
 		} else if result.get("hosted_scalar_object_profile").is_some()
 			|| (profile.typed_scalar_workspace_profile.is_none()
+				&& profile.resource_workspace_profile.is_none()
+				&& profile.compiler_owned_source_profile.is_none()
 				&& ["target_triple", "object_format"]
 					.iter()
 					.any(|field| result.get(*field).is_some()))
@@ -1080,6 +1455,22 @@ fn validate_result_bindings(
 				|| !arguments["base_program"].is_null())
 		{
 			bail!("HIA Typed workspace verification admits only its canonical Core, without machine or equivalence claims");
+		}
+		if profile.resource_workspace_profile.is_some()
+			&& (arguments["subject"] != json!({"kind":"core"})
+				|| claims.len() != 1
+				|| claims[0] != "core_admission"
+				|| !arguments["base_program"].is_null())
+		{
+			bail!("HIA resource workspace verification admits only its canonical Core, without ownership, machine or equivalence claims");
+		}
+		if profile.compiler_owned_source_profile.is_some()
+			&& (arguments["subject"] != json!({"kind":"core"})
+				|| claims.len() != 1
+				|| claims[0] != "core_admission"
+				|| !arguments["base_program"].is_null())
+		{
+			bail!("HIA compiler source verification admits only Core admission without machine, compiler or ownership claims");
 		}
 		let checks = result["checks"]
 			.as_array()
@@ -1116,6 +1507,18 @@ fn validate_result_bindings(
 					|| check["checker"]["method"] != "core_admission")
 			{
 				bail!("HIA Typed workspace admission changed its Core-only checker method");
+			}
+			if profile.resource_workspace_profile.is_some()
+				&& (check["claim"] != "core_admission"
+					|| check["checker"]["method"] != "core_admission")
+			{
+				bail!("HIA resource workspace admission changed its Core-only checker method");
+			}
+			if profile.compiler_owned_source_profile.is_some()
+				&& (check["claim"] != "core_admission"
+					|| check["checker"]["method"] != "core_admission")
+			{
+				bail!("HIA compiler source admission changed its Core-only checker method");
 			}
 			let selected_method = match profile.selfhost_delivery_profile.as_deref() {
 				Some(SELFHOST_SCALAR_SHARED_DELIVERY) => {
@@ -1231,8 +1634,11 @@ fn validate_result_bindings(
 	if tool == "hia_candidate" {
 		let workspace_import = arguments["change"]["kind"] == "import"
 			&& arguments["change"]["format"] == "core-workspace-json.v1";
-		if profile.typed_scalar_workspace_profile.is_some() != workspace_import {
-			bail!("HIA candidate changed the administrator-selected Typed workspace import scope");
+		let selected_workspace = profile.typed_scalar_workspace_profile.is_some()
+			|| profile.resource_workspace_profile.is_some()
+			|| profile.compiler_owned_source_profile.is_some();
+		if selected_workspace != workspace_import {
+			bail!("HIA candidate changed the administrator-selected workspace import scope");
 		}
 		let base = if arguments["change"]["kind"] == "patch" {
 			&arguments["change"]["base_program"]
@@ -1355,6 +1761,21 @@ fn pending(
 	Ok(response)
 }
 
+fn worker_terminated(
+	prepared: &PreparedRequest,
+	operation: Value,
+	exit_code: i32,
+) -> Result<Value> {
+	let message = format!(
+		"Original worker terminated with exit code {exit_code} without a successful bound domain report. This describes the retained original job, not the current installation. Its operation remains available through process_status/read; do not relaunch it."
+	);
+	pending(
+		prepared,
+		operation,
+		Some(("HIA_WORKER_TERMINATED", &message)),
+	)
+}
+
 fn observation_unavailable(
 	prepared: &PreparedRequest,
 	operation: Value,
@@ -1371,7 +1792,7 @@ fn observation_unavailable(
 		"Original HIA output observation failed"
 	);
 	let message = format!(
-		"Complete terminal output could not be authenticated. {diagnostic}. Observe this exact original request; a disconnected observation does not establish termination."
+		"Complete terminal output could not be authenticated. {diagnostic}. Any owner-reported failure describes the retained original job, not the current installation. Observe this original operation; no retry was submitted."
 	);
 	pending(
 		prepared,
@@ -1433,7 +1854,7 @@ pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Res
 			let succeeded = output.outcome() == crate::native::NativeJobOutcome::Succeeded;
 			let (stdout, _stderr) = output.into_streams();
 			if !succeeded {
-				return pending(&prepared, original_operation, Some(("HIA_WORKER_TERMINATED", "Original worker terminated without a successful bound domain report. Its operation remains available through process_status/read; do not relaunch it.")));
+				return worker_terminated(&prepared, original_operation, exit_code);
 			}
 			match validate_report(&prepared, &stdout, exit_code) {
 				Ok(response) if response["status"] == "rejected"

@@ -1586,3 +1586,130 @@ fn hia_registered_native_arm_owner_routes_keep_selection_out_of_caller_arguments
 	assert!(backends.iter().any(|backend| backend == "hia-selfhost"));
 	assert!(backends.iter().any(|backend| backend == "hia-native-arm64"));
 }
+
+/// The actual generated Router exposes data formats, never operator image selection.
+#[test]
+fn hia_registered_resource_workspace_routes_keep_the_nine_owner_fields_private() {
+	let registered: Vec<_> = OctofsServer::tool_router()
+		.list_all()
+		.into_iter()
+		.filter(|tool| tool.name.starts_with("hia_"))
+		.map(|tool| serde_json::to_value(tool).unwrap())
+		.collect();
+	let names: std::collections::BTreeSet<_> = registered
+		.iter()
+		.map(|tool| tool["name"].as_str().unwrap())
+		.collect();
+	let expected: std::collections::BTreeSet<_> =
+		super::hia_contract::TOOLS.iter().copied().collect();
+	assert_eq!(registered.len(), 11);
+	assert_eq!(names, expected);
+	let private_fields = [
+		"resource_workspace_profile",
+		"resource_workspace_graph_manifest",
+		"resource_workspace_graph_manifest_sha256",
+		"resource_workspace_object_manifest",
+		"resource_workspace_object_manifest_sha256",
+		"resource_workspace_linker_manifest",
+		"resource_workspace_linker_manifest_sha256",
+		"resource_workspace_frontend_manifest",
+		"resource_workspace_frontend_manifest_sha256",
+	];
+	for tool in &registered {
+		assert_eq!(tool["inputSchema"]["additionalProperties"], false);
+		let input = tool["inputSchema"].to_string();
+		for field in private_fields {
+			assert!(!input.contains(field), "{} exposed {field}", tool["name"]);
+		}
+		let output = &tool["outputSchema"]["properties"]["result"]["properties"];
+		if matches!(tool["name"].as_str(), Some("hia_emit" | "hia_verify")) {
+			assert_eq!(
+				output["resource_workspace_profile"]["const"],
+				"hepta.hia.agent.resource-workspace-elf.v1"
+			);
+		} else {
+			assert!(output.get("resource_workspace_profile").is_none());
+		}
+	}
+	let candidate = registered
+		.iter()
+		.find(|tool| tool["name"] == "hia_candidate")
+		.unwrap();
+	assert_eq!(
+		candidate["inputSchema"]["properties"]["change"]["oneOf"][0]["properties"]["format"]
+			["enum"],
+		json!(["hia-asm.v1", "core-json", "core-workspace-json.v1"])
+	);
+	let emit = registered
+		.iter()
+		.find(|tool| tool["name"] == "hia_emit")
+		.unwrap();
+	assert_eq!(
+		emit["inputSchema"]["properties"]["output_kind"]["enum"],
+		json!(["object", "shared", "executable"])
+	);
+}
+
+/// The actual generated Router exposes data formats, never operator image selection.
+#[test]
+fn hia_registered_compiler_source_routes_keep_the_ten_owner_fields_private() {
+	let registered: Vec<_> = OctofsServer::tool_router()
+		.list_all()
+		.into_iter()
+		.filter(|tool| tool.name.starts_with("hia_"))
+		.map(|tool| serde_json::to_value(tool).unwrap())
+		.collect();
+	let names: std::collections::BTreeSet<_> = registered
+		.iter()
+		.map(|tool| tool["name"].as_str().unwrap())
+		.collect();
+	let expected: std::collections::BTreeSet<_> =
+		super::hia_contract::TOOLS.iter().copied().collect();
+	assert_eq!(registered.len(), 11);
+	assert_eq!(names, expected);
+	let private_fields = [
+		"compiler_owned_source_profile",
+		"compiler_owned_source_root",
+		"compiler_owned_source_graph_manifest",
+		"compiler_owned_source_graph_manifest_sha256",
+		"compiler_owned_source_object_manifest",
+		"compiler_owned_source_object_manifest_sha256",
+		"compiler_owned_source_linker_manifest",
+		"compiler_owned_source_linker_manifest_sha256",
+		"compiler_owned_source_frontend_manifest",
+		"compiler_owned_source_frontend_manifest_sha256",
+	];
+	for tool in &registered {
+		assert_eq!(tool["inputSchema"]["additionalProperties"], false);
+		let input = tool["inputSchema"].to_string();
+		for field in private_fields {
+			assert!(!input.contains(field), "{} exposed {field}", tool["name"]);
+		}
+		let output = &tool["outputSchema"]["properties"]["result"]["properties"];
+		if matches!(tool["name"].as_str(), Some("hia_emit" | "hia_verify")) {
+			assert_eq!(
+				output["compiler_owned_source_profile"]["const"],
+				"hepta.hia.agent.compiler-owned-rww-source.v1"
+			);
+		} else {
+			assert!(output.get("compiler_owned_source_profile").is_none());
+		}
+	}
+	let candidate = registered
+		.iter()
+		.find(|tool| tool["name"] == "hia_candidate")
+		.unwrap();
+	assert_eq!(
+		candidate["inputSchema"]["properties"]["change"]["oneOf"][0]["properties"]["format"]
+			["enum"],
+		json!(["hia-asm.v1", "core-json", "core-workspace-json.v1"])
+	);
+	let emit = registered
+		.iter()
+		.find(|tool| tool["name"] == "hia_emit")
+		.unwrap();
+	assert_eq!(
+		emit["inputSchema"]["properties"]["output_kind"]["enum"],
+		json!(["object", "shared", "executable"])
+	);
+}
