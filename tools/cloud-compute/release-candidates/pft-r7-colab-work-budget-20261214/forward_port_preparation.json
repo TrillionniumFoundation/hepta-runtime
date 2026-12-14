@@ -1,0 +1,50 @@
+{
+  "schema": "pft.r7.live-forward-port-preparation.v1",
+  "approved_profile_source_commit": "d5be552929fbb9ddda63ab69c304a4c6596992f8",
+  "installed_release_changed": false,
+  "tested": false,
+  "files": [
+    {
+      "path": "hepta_compute_base.py",
+      "baseline_sha256": "c718f2d067d634e6aa930d93ecf136fe3c93c601945487aae9eaaf134e559b2b",
+      "candidate_sha256": "0f376892f78027fe57dac30d8ca8088a7705cf8727fea4487261a302b8ca07e7",
+      "changed_functions": [
+        "Router.execute",
+        "Router.plan",
+        "Router.probe",
+        "colab_resource_contract",
+        "main",
+        "parser",
+        "safe_receipt",
+        "validate_provider_intent",
+        "verify_colab_resources"
+      ],
+      "all_other_function_asts_identical": true
+    },
+    {
+      "path": "hepta_compute_adoption.py",
+      "baseline_sha256": "b4251002dccb3721c02baed34bf8308fe78b8bb88e8fb594ca2ea0ca619d86e3",
+      "candidate_sha256": "aa1eada6946eda32e716901b15584a6680b69e7abd8a2ff0666cf080f650dc70",
+      "changed_functions": [
+        "Router.plan",
+        "main",
+        "parser"
+      ],
+      "all_other_function_asts_identical": true
+    },
+    {
+      "path": "manage_colab.py",
+      "baseline_sha256": "ca81998906d230e083c1829f87416b3870491476849aa0123282d4bbc4bfac55",
+      "candidate_sha256": "2ee574906b61a010500e8276e924b84996b68f5dc70752430064b398ec913982",
+      "changed_functions": [
+        "Manager.bind"
+      ],
+      "all_other_function_asts_identical": true
+    }
+  ],
+  "limitations": [
+    "Not yet a deployed or qualified release.",
+    "The original request being used must pass its own dispatcher and ownership gates; unrelated unmapped historical jobs remain unchanged independent debt."
+  ],
+  "patch_sha256": "2ba910e1c6de87584239504fedaed3563955b543afd707a83bdd2378f40bcf7d"
+}

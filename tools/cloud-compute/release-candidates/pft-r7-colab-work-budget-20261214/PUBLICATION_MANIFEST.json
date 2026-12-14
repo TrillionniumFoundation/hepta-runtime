@@ -1,0 +1,886 @@
+{
+  "schema": "pft.r7.release-capsule-git-publication.v1",
+  "repository": "TrillionniumFoundation/hepta-runtime",
+  "branch": "research/pft-r7-colab-work-budget-20261214-bf5b",
+  "base_commit": "d5be552929fbb9ddda63ab69c304a4c6596992f8",
+  "base_tree": "996e693bd3854d7fcdcbd2bae16d98f89a018284",
+  "prefix": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214",
+  "published_by_this_script": false,
+  "installed": false,
+  "activated": false,
+  "file_count_excluding_this_manifest": 106,
+  "total_bytes_excluding_this_manifest": 2598962,
+  "complete_original_rollback_bytes": {
+    "release-map-observed.json": {
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/release-map-observed.json",
+      "sha256": "b5160e1f6c797653a3826eac8e7fd0e50cf3962961ae389a81aacac9b03e3183",
+      "bytes": 6355
+    },
+    "live_sources/hepta-compute.entrypoint": {
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/live_sources/hepta-compute.entrypoint",
+      "sha256": "66213676630370f9c65caec2d73aff3bc5083fe8ef6249939a9fea36a30cf4ef",
+      "bytes": 461
+    }
+  },
+  "rollback_requires_no_v2_effects": true,
+  "original_installed_source_files_overwritten": false,
+  "qualification": {
+    "differential_report": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/QUALIFICATION_SUMMARY.json",
+    "installer_synthetic_report": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/installer/INSTALLER_QUALIFICATION.json",
+    "native_v1_failure_preserved": true,
+    "baseline_three_failures_preserved": true,
+    "native_v2_tests": "11 + 23 passed",
+    "installer_tests": "8 + 8 passed",
+    "installation_receipt": "Not yet executed; future receipts append under installation_receipts without rewriting qualification history."
+  },
+  "files": [
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/QUALIFICATION_SUMMARY.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/QUALIFICATION_SUMMARY.json",
+      "bytes": 8351,
+      "sha256": "091a0ae9c4d04e9ec90a2e32fd2ba08adc33468de64d60dacc00956cb2cf5c79",
+      "git_blob_sha1": "9fd2de840830e8f39ca5dc35cedc334d6f1b89a8",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/RELEASE_PATH.md",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/RELEASE_PATH.md",
+      "bytes": 10416,
+      "sha256": "5a554e70129129f1f6d6b91e09b11948067f3fa317ce0ce0d8ece544ec928005",
+      "git_blob_sha1": "272c1f196fb9c0fc19b6af694b24e11cee7f6a6d",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/baseline_file_metadata.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/baseline_file_metadata.json",
+      "bytes": 1256,
+      "sha256": "e53244855d9b7b93d1474bfd1432ec9b91906d2638cab5198e74e25a4a7065f9",
+      "git_blob_sha1": "35800a217c6c54e1be7fd072943b799cca7c6acc",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/colab/README.md",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/colab/README.md",
+      "bytes": 27847,
+      "sha256": "b9776c2ec988ed0b9bf0a17920d098fafcabd69a9bb9c32f8dfd801afa4e70ff",
+      "git_blob_sha1": "0fe263f19682d9029a464fcb32ec92f7533ed1a9",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/colab/account_launcher.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/colab/account_launcher.py",
+      "bytes": 9050,
+      "sha256": "55a3cc7a5dced8da73b6047b360d0aafe45b3eb4add5784b2191eb54fc6478ce",
+      "git_blob_sha1": "2ee8eab5e18cfafb3097326636251120ea5aee28",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/colab/authorize_colab.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/colab/authorize_colab.py",
+      "bytes": 17919,
+      "sha256": "2d4a8013e1645c4c46c646a5e9c941e10ecd9e00cadd265499de74ff18a878a9",
+      "git_blob_sha1": "13e2902f5da09315dcb3821fe0b20efeee31e026",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/colab/hepta_colab.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/colab/hepta_colab.py",
+      "bytes": 49640,
+      "sha256": "b1dcbcdb86f5da37ad1e5121905b3bc8f3fb37c021cb65d094c06ff5ddd0f4bf",
+      "git_blob_sha1": "9f67f7652ca9d82b97c344a7ec3d01ad0cf9ffb9",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/colab/launch_authorization.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/colab/launch_authorization.py",
+      "bytes": 2970,
+      "sha256": "67141c1be3cf7bf6015def09406c5661d294338352033844ce749d093230add8",
+      "git_blob_sha1": "746bcdbf54ac90f5b44dd2598c1675206de9f6dc",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/colab/manage_colab.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/colab/manage_colab.py",
+      "bytes": 44699,
+      "sha256": "f603daab783fef93181065ee34e1794cc64b796ec11b60abb1b4d74acae7d1ac",
+      "git_blob_sha1": "1de3dd89543d61a30ab2f1348724f841b9b63ef8",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/colab/profile.example.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/colab/profile.example.json",
+      "bytes": 572,
+      "sha256": "18ce15c6827a0b64e246e10da24eb8446dc0e78b442ab2221446276fb41598c0",
+      "git_blob_sha1": "0c92baf815443e6645f5b95b5844927b6e9dbe12",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/colab/release_dispatcher.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/colab/release_dispatcher.py",
+      "bytes": 21033,
+      "sha256": "0eeba60aa2e67edda47cf6cf1f6645848b0d399acb70cb3b1264ab4aeb0ceb99",
+      "git_blob_sha1": "6ca97166a618e41c3737357999f5c07548b71f55",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/colab/remote_runner.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/colab/remote_runner.py",
+      "bytes": 12034,
+      "sha256": "8d54a0a7abfc766f944739e38790e8ccb5461fbf4634062aa84cbd4c791d0215",
+      "git_blob_sha1": "08298b62728161083061a006f173d0b372ce1dcc",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/colab/requirements.constraints.txt",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/colab/requirements.constraints.txt",
+      "bytes": 1142,
+      "sha256": "1985f9d850bd421c2c3a06ab93e91987e16f6099e54240c3e85ff8fd333982a4",
+      "git_blob_sha1": "2c3a33daa95f2017f67179640f4e395067703e6a",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/colab/requirements.resolved.txt",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/colab/requirements.resolved.txt",
+      "bytes": 1258,
+      "sha256": "b0d6228bfe9936305c97bae840a23fcceecd24f61ae8a8ae2ca26b60b16e8943",
+      "git_blob_sha1": "be5d56eeb25c26d2e6b4bdfc26ff4c1937f1abe2",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/colab/resource_profiles.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/colab/resource_profiles.py",
+      "bytes": 3168,
+      "sha256": "43ea9a101e79c19a4b3685735111baf84e9a309b4f0dfc65027a2049bcaaf09e",
+      "git_blob_sha1": "ca2c357c19b12cb07544c7e073fbfa1261fd0e83",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/colab/test_bind_ledger.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/colab/test_bind_ledger.py",
+      "bytes": 3573,
+      "sha256": "8e1462d773c3e8f011e01e307fcd3984f038fc84fb9dccef8ead0d1b508949bd",
+      "git_blob_sha1": "732f5bd22b80013ab7dff2c6abcb5fde75c0c536",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/colab/test_cleanup_unstarted.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/colab/test_cleanup_unstarted.py",
+      "bytes": 11884,
+      "sha256": "f738e170f79a658fdf794b50ba1e4ec27f9c9f3b04a600590f0a87f59bdec0b4",
+      "git_blob_sha1": "b9ec56f4e0e09715a15febd0cf022c0b48419874",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/colab/test_release_dispatcher.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/colab/test_release_dispatcher.py",
+      "bytes": 23198,
+      "sha256": "a28aa37c8fdead7c219744c41f2120b0a37d6cad2afdbc6c1c01de12026f2e2b",
+      "git_blob_sha1": "340303ce41c6f59f1ae512824a78e5ca713c7313",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/colab/test_remote_runner.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/colab/test_remote_runner.py",
+      "bytes": 6297,
+      "sha256": "b78f7534d6d12be5820ab65833c30a0c4919c9051a06b8951b190313e297e06c",
+      "git_blob_sha1": "30b65f3bb500fd5fcc73364a23eee46481ba9cf1",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/colab/test_resource_profiles.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/colab/test_resource_profiles.py",
+      "bytes": 9808,
+      "sha256": "ed9de661908951bd90b67289826ad88dd6b3397c3f051b1ec2bd46bca4f551a5",
+      "git_blob_sha1": "3523eadc320c7b132945da43b7178e82ae3489f2",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/colab/test_scoped_profiles.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/colab/test_scoped_profiles.py",
+      "bytes": 11626,
+      "sha256": "2125f9cbe0764c130ca93dec0c975dd35e5d199ec8ef4a98c8d6b4ac0833d866",
+      "git_blob_sha1": "083ef138a41fdaf4fc8f132535de13fe21b96840",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/colab/test_work_file_budget.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/colab/test_work_file_budget.py",
+      "bytes": 13418,
+      "sha256": "0aa106eddec3b43dd4830e6b683707c36297c98617f64d62dfbe08bd72c7109d",
+      "git_blob_sha1": "f0687ed2c2c05f875fa1e19cdb9853c4ba8b2294",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/colab/work_file_legacy_fixtures.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/colab/work_file_legacy_fixtures.json",
+      "bytes": 3085,
+      "sha256": "c17f3e7c4367df7bd66b7f63b785d7b4dd2d3e0907279544b993a2ae00dda9e2",
+      "git_blob_sha1": "703c78aadb64481fa585c25097aa6de2c96e0177",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/control/account_launcher.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/control/account_launcher.py",
+      "bytes": 9050,
+      "sha256": "55a3cc7a5dced8da73b6047b360d0aafe45b3eb4add5784b2191eb54fc6478ce",
+      "git_blob_sha1": "2ee8eab5e18cfafb3097326636251120ea5aee28",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/control/authorize_colab.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/control/authorize_colab.py",
+      "bytes": 17919,
+      "sha256": "2d4a8013e1645c4c46c646a5e9c941e10ecd9e00cadd265499de74ff18a878a9",
+      "git_blob_sha1": "13e2902f5da09315dcb3821fe0b20efeee31e026",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/control/hepta_colab.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/control/hepta_colab.py",
+      "bytes": 49640,
+      "sha256": "b1dcbcdb86f5da37ad1e5121905b3bc8f3fb37c021cb65d094c06ff5ddd0f4bf",
+      "git_blob_sha1": "9f67f7652ca9d82b97c344a7ec3d01ad0cf9ffb9",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/control/launch_authorization.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/control/launch_authorization.py",
+      "bytes": 2970,
+      "sha256": "67141c1be3cf7bf6015def09406c5661d294338352033844ce749d093230add8",
+      "git_blob_sha1": "746bcdbf54ac90f5b44dd2598c1675206de9f6dc",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/control/manage_colab.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/control/manage_colab.py",
+      "bytes": 56879,
+      "sha256": "2ee574906b61a010500e8276e924b84996b68f5dc70752430064b398ec913982",
+      "git_blob_sha1": "022e2bb32fe1a12e06a392a0377dedf93a6074ca",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/control/remote_runner.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/control/remote_runner.py",
+      "bytes": 12034,
+      "sha256": "8d54a0a7abfc766f944739e38790e8ccb5461fbf4634062aa84cbd4c791d0215",
+      "git_blob_sha1": "08298b62728161083061a006f173d0b372ce1dcc",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/control/resource_profiles.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/control/resource_profiles.py",
+      "bytes": 3168,
+      "sha256": "43ea9a101e79c19a4b3685735111baf84e9a309b4f0dfc65027a2049bcaaf09e",
+      "git_blob_sha1": "ca2c357c19b12cb07544c7e073fbfa1261fd0e83",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/router/adoption_controller.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/router/adoption_controller.py",
+      "bytes": 16781,
+      "sha256": "ec9e06f78918eb693baba96ab70054144eab5e028a9bcfc57ecdfb1167cda231",
+      "git_blob_sha1": "947e8f1014dbbd0ab5b3d7ab96f539768435b2cc",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/router/adoption_security.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/router/adoption_security.py",
+      "bytes": 11874,
+      "sha256": "dda6481d27311a609de03c54860f4111afbcf0d16dbe5c9a0981db3d65e9e295",
+      "git_blob_sha1": "469a3068a54df2058f2573e5d779aaa0fc7dd607",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/router/bootstrap_fixed.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/router/bootstrap_fixed.py",
+      "bytes": 4270,
+      "sha256": "48a22c3f7827b8afff351f325734dc15debb958ca9993fbeca520aa54d4fb0f5",
+      "git_blob_sha1": "e1d0f79433e062d2e4af045a2b02b9faab3fdc20",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/router/cpu08_registered_target.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/router/cpu08_registered_target.json",
+      "bytes": 2559,
+      "sha256": "7ffa1a9190f961b50e7ad95c3c70981eb7298e16a8c490f95ba1c34d044451ea",
+      "git_blob_sha1": "96cf653bc6884d2c2b403271f76e1ebeb1b4d99c",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/router/hepta_compute_adoption.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/router/hepta_compute_adoption.py",
+      "bytes": 25417,
+      "sha256": "aa1eada6946eda32e716901b15584a6680b69e7abd8a2ff0666cf080f650dc70",
+      "git_blob_sha1": "f31f0ac36003d13c63fcc791d1d4e0a5ffc6b40e",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/router/hepta_compute_base.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/router/hepta_compute_base.py",
+      "bytes": 118235,
+      "sha256": "0f376892f78027fe57dac30d8ca8088a7705cf8727fea4487261a302b8ca07e7",
+      "git_blob_sha1": "e9d3d4cfbbb46b096bf8cd07976e0416f12198a3",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/router/hepta_compute_batch.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/router/hepta_compute_batch.py",
+      "bytes": 11120,
+      "sha256": "8d08f161857ef4e5297a7b83de3e5fba8321421b19812bb73ba1db0cfc0ea050",
+      "git_blob_sha1": "4963b58387ab9da156718982b07366b7ad3c7889",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/router/hepta_kaggle_adoption.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/router/hepta_kaggle_adoption.py",
+      "bytes": 3207,
+      "sha256": "6d7be23d39f7379636ba8e231bae71c1587958d3b2febc7f67580bc3d863ae14",
+      "git_blob_sha1": "16bf87c07d1df37bc2e018456d5998b4f307a5a1",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/router/kaggle_adoption_target.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/router/kaggle_adoption_target.py",
+      "bytes": 20435,
+      "sha256": "0e9463facb2ec917bf862876a21d4a3f6bc12fb9e1708f600c643750a359773a",
+      "git_blob_sha1": "06476ae7eb4dc2c3771ed349413348f2dea44322",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/router/kaggle_bound_target.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/router/kaggle_bound_target.py",
+      "bytes": 13797,
+      "sha256": "e108eb4de3f1387f2ebd9d5f058af627be18936640917b08883ec4bb444315ab",
+      "git_blob_sha1": "1ea39bd3fa7aec811a76d095ea0128b01e03104b",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/router/kaggle_jobs.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/router/kaggle_jobs.py",
+      "bytes": 70039,
+      "sha256": "b3611eeef6624952ac0ec6b655e08dcb2ef9b757f12229dc16e060dcd4a14931",
+      "git_blob_sha1": "0455981b4190ee1c5a8f60dfc85668131504ac02",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/router/kaggle_transport.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/router/kaggle_transport.py",
+      "bytes": 23691,
+      "sha256": "99e44c8054eab22534399de3eef9088fcbb98406f64726ab99241d6b5054566c",
+      "git_blob_sha1": "4679a262937dd59dc66e5da646101a9c0a65f868",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/router/mac_sign_adoption.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/router/mac_sign_adoption.py",
+      "bytes": 10430,
+      "sha256": "b5ddaa97bafd3250405feca9b635005dfdd42aa7f5dba776165acc956c38b753",
+      "git_blob_sha1": "80f5ae2a22723cac462ec89c6df850cd0ba4b32e",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/router/register_mac_authority.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/router/register_mac_authority.py",
+      "bytes": 2116,
+      "sha256": "28e1288be7ec1157112c13381073465d4485b9ba2b7f12f4f7de980a9e96ef4e",
+      "git_blob_sha1": "001be0acf2caa2d9c1337b73723e430ab7581105",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/router/reservation_retirement.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/router/reservation_retirement.py",
+      "bytes": 5717,
+      "sha256": "18d13c75f9cc3b99457fec040307bc0b9244408769ee8136964d93edb54b4b67",
+      "git_blob_sha1": "2a0d5f7c6607a517fca6eb731e7a7c50cc0783ad",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/router/runtime-files.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/router/runtime-files.json",
+      "bytes": 1553,
+      "sha256": "2f95c6bcd4bc4652de4f9e7bd6835327c7edd3242e4cce62261b0f4b111d24cd",
+      "git_blob_sha1": "219b364a8f0a36ffdb88f375e023e2e93faf0cb5",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle/router/trusted/account_launcher.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle/router/trusted/account_launcher.py",
+      "bytes": 6426,
+      "sha256": "4ac7d361f11f7712154f39d23ae924b1e4805238afd084cf477f436e443bb5f4",
+      "git_blob_sha1": "9d44601682fe9ef8b2fdcab204b4ab4aa53f9d43",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/bundle_manifest.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/bundle_manifest.json",
+      "bytes": 7625,
+      "sha256": "bbf20a891b1e348382dad9f039dec5802706bda5a97a3d2249151dbd1e4a62a7",
+      "git_blob_sha1": "873d80230cd4ea38c08e0cdfe7cbf8e0b6a87140",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/forward_port_preparation.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/forward_port_preparation.json",
+      "bytes": 1815,
+      "sha256": "ad8e5d502569ff1bb5f6a92d33c86f2a4b0fa3ee474fa0d1ea459fd95c533843",
+      "git_blob_sha1": "2d5279a10d2d18c5d4af90a74b21e372975e41c8",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/github_ci.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/github_ci.json",
+      "bytes": 1826,
+      "sha256": "24959469c0a8963bfb4553fc45e9a9c4414a27ebd24ca94251a9b207bfcb9782",
+      "git_blob_sha1": "455fa293d2fb0067417dcf97923cfa2b602eb0ab",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/installer/INSTALLER_QUALIFICATION.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/installer/INSTALLER_QUALIFICATION.json",
+      "bytes": 4467,
+      "sha256": "a5168b18a7f5d080f20536be47b9af36c49510c9bd617ce875c011e1d70a8ed4",
+      "git_blob_sha1": "3681cdac9b2a1fb48cb7579dd6cbbb497c765454",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/installer/INSTALL_MANIFEST.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/installer/INSTALL_MANIFEST.json",
+      "bytes": 2846,
+      "sha256": "7a4c53401229532709cf243dad04fe60f802fe79ef217914d7d1516f3b0e5ab1",
+      "git_blob_sha1": "eccdfe53615f4209cd5de379c6f1e38a97d0fc28",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/installer/install_release.js",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/installer/install_release.js",
+      "bytes": 10239,
+      "sha256": "330bee2da35b8ddecb13d9f174801a9e041f9cd3b9636868f278368ccaf727fb",
+      "git_blob_sha1": "a1f3e9b6210762bd160e34ff12b496a530ab6939",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/installer/load_inputs.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/installer/load_inputs.py",
+      "bytes": 1286,
+      "sha256": "fd1131c1daf15a84bcf65fe1ccd70f9b8bce55da8fa540ae0d3d3a2219b6a59c",
+      "git_blob_sha1": "de23dbae81a83d1760c3606e5a78f43015ee410a",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/installer/package.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/installer/package.json",
+      "bytes": 275758,
+      "sha256": "57e99640e223065739a94a0df5b5f8bdbe0952a1aa6ec772e1ac0a19bee179f1",
+      "git_blob_sha1": "2fe2456436a4b756ea52fadbc580894553bc99ee",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/installer/prepare_package.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/installer/prepare_package.py",
+      "bytes": 4224,
+      "sha256": "b420dfa4d4e591f653ccc7ab5e6a52459a93e215054b9593e9ebc0dd51dd5427",
+      "git_blob_sha1": "52f34c48d0ce75cb00fb92b6fdc58c22eb167e17",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/installer/stage_release.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/installer/stage_release.py",
+      "bytes": 14928,
+      "sha256": "ce6ee31bad419c8a4c6b36b3d5c0c081e01ad145ea886abefa5bd38660ff6c55",
+      "git_blob_sha1": "c49ac963718d021b5e58e92109269c8bf94b1668",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/installer/test_install_release.cjs",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/installer/test_install_release.cjs",
+      "bytes": 6257,
+      "sha256": "88604e12d4305a2d304507b981a9fa85a4f233bbdbb8176fdfbce19dfa1c6802",
+      "git_blob_sha1": "e8497983ebfb887ec0cd24a769b6a57ef782d22b",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/installer/test_stager.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/installer/test_stager.py",
+      "bytes": 5934,
+      "sha256": "441cc2051e38bad8383a22adbda7b1880ff0a8d53a0c6a0fad7e5bbe7e4fe77a",
+      "git_blob_sha1": "9d1116663f1a04baaf90ed1c71099fbedf90e26e",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/live-forward-port.patch",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/live-forward-port.patch",
+      "bytes": 14558,
+      "sha256": "2ba910e1c6de87584239504fedaed3563955b543afd707a83bdd2378f40bcf7d",
+      "git_blob_sha1": "396bd09ae0461a9b2326acab054da642c0812d03",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/live_sources/adoption_controller.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/live_sources/adoption_controller.py",
+      "bytes": 16781,
+      "sha256": "ec9e06f78918eb693baba96ab70054144eab5e028a9bcfc57ecdfb1167cda231",
+      "git_blob_sha1": "947e8f1014dbbd0ab5b3d7ab96f539768435b2cc",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/live_sources/adoption_security.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/live_sources/adoption_security.py",
+      "bytes": 11874,
+      "sha256": "dda6481d27311a609de03c54860f4111afbcf0d16dbe5c9a0981db3d65e9e295",
+      "git_blob_sha1": "469a3068a54df2058f2573e5d779aaa0fc7dd607",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/live_sources/bootstrap_fixed.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/live_sources/bootstrap_fixed.py",
+      "bytes": 4270,
+      "sha256": "ae5ea9b7292b89d06993d4e3d587d276255a3feb308b41be4b37bd88355a5aff",
+      "git_blob_sha1": "8fe2ce85ef8a69bc07ca22a4fd7fc9595291944d",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/live_sources/cpu08_registered_target.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/live_sources/cpu08_registered_target.json",
+      "bytes": 2559,
+      "sha256": "7ffa1a9190f961b50e7ad95c3c70981eb7298e16a8c490f95ba1c34d044451ea",
+      "git_blob_sha1": "96cf653bc6884d2c2b403271f76e1ebeb1b4d99c",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/live_sources/hepta-compute.entrypoint",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/live_sources/hepta-compute.entrypoint",
+      "bytes": 461,
+      "sha256": "66213676630370f9c65caec2d73aff3bc5083fe8ef6249939a9fea36a30cf4ef",
+      "git_blob_sha1": "9210e67bb647d5dc1d84eee5b753b5ca0600a6b6",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/live_sources/hepta_compute_adoption.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/live_sources/hepta_compute_adoption.py",
+      "bytes": 24507,
+      "sha256": "b4251002dccb3721c02baed34bf8308fe78b8bb88e8fb594ca2ea0ca619d86e3",
+      "git_blob_sha1": "91f279cbcf0e0c18eb67d14d1ce9bd3c1c33d60b",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/live_sources/hepta_compute_base.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/live_sources/hepta_compute_base.py",
+      "bytes": 114926,
+      "sha256": "c718f2d067d634e6aa930d93ecf136fe3c93c601945487aae9eaaf134e559b2b",
+      "git_blob_sha1": "9c4f34f120018d1e22a0be14b431e95475db90ce",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/live_sources/hepta_compute_batch.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/live_sources/hepta_compute_batch.py",
+      "bytes": 11120,
+      "sha256": "8d08f161857ef4e5297a7b83de3e5fba8321421b19812bb73ba1db0cfc0ea050",
+      "git_blob_sha1": "4963b58387ab9da156718982b07366b7ad3c7889",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/live_sources/hepta_kaggle_adoption.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/live_sources/hepta_kaggle_adoption.py",
+      "bytes": 3207,
+      "sha256": "6d7be23d39f7379636ba8e231bae71c1587958d3b2febc7f67580bc3d863ae14",
+      "git_blob_sha1": "16bf87c07d1df37bc2e018456d5998b4f307a5a1",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/live_sources/kaggle_adoption_target.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/live_sources/kaggle_adoption_target.py",
+      "bytes": 20435,
+      "sha256": "0e9463facb2ec917bf862876a21d4a3f6bc12fb9e1708f600c643750a359773a",
+      "git_blob_sha1": "06476ae7eb4dc2c3771ed349413348f2dea44322",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/live_sources/kaggle_bound_target.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/live_sources/kaggle_bound_target.py",
+      "bytes": 13797,
+      "sha256": "e108eb4de3f1387f2ebd9d5f058af627be18936640917b08883ec4bb444315ab",
+      "git_blob_sha1": "1ea39bd3fa7aec811a76d095ea0128b01e03104b",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/live_sources/kaggle_jobs.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/live_sources/kaggle_jobs.py",
+      "bytes": 70039,
+      "sha256": "b3611eeef6624952ac0ec6b655e08dcb2ef9b757f12229dc16e060dcd4a14931",
+      "git_blob_sha1": "0455981b4190ee1c5a8f60dfc85668131504ac02",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/live_sources/kaggle_transport.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/live_sources/kaggle_transport.py",
+      "bytes": 23691,
+      "sha256": "99e44c8054eab22534399de3eef9088fcbb98406f64726ab99241d6b5054566c",
+      "git_blob_sha1": "4679a262937dd59dc66e5da646101a9c0a65f868",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/live_sources/mac_sign_adoption.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/live_sources/mac_sign_adoption.py",
+      "bytes": 10430,
+      "sha256": "b5ddaa97bafd3250405feca9b635005dfdd42aa7f5dba776165acc956c38b753",
+      "git_blob_sha1": "80f5ae2a22723cac462ec89c6df850cd0ba4b32e",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/live_sources/manage_colab.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/live_sources/manage_colab.py",
+      "bytes": 56908,
+      "sha256": "ca81998906d230e083c1829f87416b3870491476849aa0123282d4bbc4bfac55",
+      "git_blob_sha1": "dc3e48dde129a2ec4f68c3fb013e2b9b567bd314",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/live_sources/register_mac_authority.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/live_sources/register_mac_authority.py",
+      "bytes": 2116,
+      "sha256": "28e1288be7ec1157112c13381073465d4485b9ba2b7f12f4f7de980a9e96ef4e",
+      "git_blob_sha1": "001be0acf2caa2d9c1337b73723e430ab7581105",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/live_sources/release_dispatcher.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/live_sources/release_dispatcher.py",
+      "bytes": 25558,
+      "sha256": "6c94197c4da9211201fbbac3a748804eb37619f7ddf24c475230bc1d95cc4800",
+      "git_blob_sha1": "8836bfe6a124a3457e038d09f840ad284c4e72f7",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/live_sources/reservation_retirement.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/live_sources/reservation_retirement.py",
+      "bytes": 5717,
+      "sha256": "18d13c75f9cc3b99457fec040307bc0b9244408769ee8136964d93edb54b4b67",
+      "git_blob_sha1": "2a0d5f7c6607a517fca6eb731e7a7c50cc0783ad",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/live_sources/router-runtime-files.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/live_sources/router-runtime-files.json",
+      "bytes": 1553,
+      "sha256": "4153e4a5ada2795b65b966603a6c0cd16bfcac03a0bf4be97412195baa82f526",
+      "git_blob_sha1": "f1cd61e89f3f06b94ad086b33dc3a30536232e15",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/live_sources/trusted/account_launcher.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/live_sources/trusted/account_launcher.py",
+      "bytes": 6426,
+      "sha256": "4ac7d361f11f7712154f39d23ae924b1e4805238afd084cf477f436e443bb5f4",
+      "git_blob_sha1": "9d44601682fe9ef8b2fdcab204b4ab4aa53f9d43",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/native_qualification_controller.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/native_qualification_controller.py",
+      "bytes": 3881,
+      "sha256": "19156dabb81c0e2fd7308f3117759d767009879adb7f49b9ee03ea068078430a",
+      "git_blob_sha1": "81144c42c3e97499108af9359857b4ce2b8cafb2",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/native_qualification_controller_v2.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/native_qualification_controller_v2.py",
+      "bytes": 3747,
+      "sha256": "b264861f2496295a5082e89607a41621496a4ae9bb027912095ee4cc62e23181",
+      "git_blob_sha1": "efb585a12035f0758a7c65457c2f501db0f3172c",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/native_test_payload.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/native_test_payload.json",
+      "bytes": 435243,
+      "sha256": "2a4a03bba5f4a9245a244b6493e21bcec13267056968ab01dd89d021195b7ed0",
+      "git_blob_sha1": "e2119a658c2d2f70368c3d26d3dd7f01dd87ee2e",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/native_test_payload_v2.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/native_test_payload_v2.json",
+      "bytes": 435511,
+      "sha256": "bc429de91a7faa80d9a2a52eb4da2cb846ce8a6d65de93abe5aad59f18972ac1",
+      "git_blob_sha1": "531d9860d867e06d9820b7a0a851303a352fd699",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/offline_suites/offline_test_runner.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/offline_suites/offline_test_runner.py",
+      "bytes": 369,
+      "sha256": "c9f3246f6dc7a769ab41561c3b5dbc62468d3fb56d0c53840c34418726b0e042",
+      "git_blob_sha1": "f6118c30dd3451fe02cd79651259646b5991e15a",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/offline_suites/tests/test_forward_port.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/offline_suites/tests/test_forward_port.py",
+      "bytes": 5429,
+      "sha256": "99b412511cf26677e67a0a502ec4120e32f048c9611bf4327adf5dd9284384a9",
+      "git_blob_sha1": "064fee15ca1478d40cdec88a148ebf3d4942381b",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/offline_suites/tests/test_schema2_release.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/offline_suites/tests/test_schema2_release.py",
+      "bytes": 6010,
+      "sha256": "e38b9e13f4a2e4365e081bdb419316a3be963615a7dd86d1e2ca9652a4100edd",
+      "git_blob_sha1": "059f885cde43ec5bde940c0551558733feab6d52",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/prepare_forward_port.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/prepare_forward_port.py",
+      "bytes": 10800,
+      "sha256": "39ad8bafdbab7df0cf94b29667c443a89ccfbbee52329bcc0542c2284fe9f66b",
+      "git_blob_sha1": "68e0c3f5ba98354a7816a23a90a967e90ea432e0",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/prepare_publication.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/prepare_publication.py",
+      "bytes": 4275,
+      "sha256": "fb9a9d35bf99be2a4046500bb2d565a96cbb833f1ba22a8145a55a621a2d2307",
+      "git_blob_sha1": "5641fa4d440464a49e500c353518f6cd63a5fb22",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/prepare_review_bundle.py",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/prepare_review_bundle.py",
+      "bytes": 7447,
+      "sha256": "66ecc7a9d2995161b01569a82a5a4812512757ceeb4eb60bedff2afa471691b7",
+      "git_blob_sha1": "54ae8a51e15688ff82e397fe31ae8b6f35c9789b",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/proposals/activate-registry.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/proposals/activate-registry.json",
+      "bytes": 8349,
+      "sha256": "b1817caea427f3e24311d465743109662ea2f9349ee6f61171941dda37a98553",
+      "git_blob_sha1": "a6b04a094849252480ab10164ee7951beeb6e9bc",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/proposals/hepta-compute.entrypoint",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/proposals/hepta-compute.entrypoint",
+      "bytes": 461,
+      "sha256": "0c412660620fde67fae5ccb87f1349f5603a4de8b32eef81cbcf23d467e01de3",
+      "git_blob_sha1": "cef85cc319f629b82bdeaaa0e5e44eb5898ae85b",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/proposals/preconditions.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/proposals/preconditions.json",
+      "bytes": 1556,
+      "sha256": "5d9e2aa4aa67284afdada5a1537104735042a8f8a1d2b81b54c05a175d3964bd",
+      "git_blob_sha1": "c1abb5f2ed21ba0ea289a20ed6699e67cb0a3aa4",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/proposals/rollback-registry.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/proposals/rollback-registry.json",
+      "bytes": 8352,
+      "sha256": "7a8112aaf72b44f33506557e2210a9f666748d8b51738162a92a959aa3a4e6fb",
+      "git_blob_sha1": "c3efa9ae34829346fd10ae641b3104b273f774eb",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/proposals/stage-registry.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/proposals/stage-registry.json",
+      "bytes": 8352,
+      "sha256": "7a8112aaf72b44f33506557e2210a9f666748d8b51738162a92a959aa3a4e6fb",
+      "git_blob_sha1": "c3efa9ae34829346fd10ae641b3104b273f774eb",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/qualification_v1.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/qualification_v1.json",
+      "bytes": 40222,
+      "sha256": "8eb87bf633e52b7f12593adcfa4825e50b04901ab632cafae4c10bdc7bdf1e48",
+      "git_blob_sha1": "750bdea0a165c87f7c840d3b2cf9894c9b65fd47",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/qualification_v1_native_status.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/qualification_v1_native_status.json",
+      "bytes": 731,
+      "sha256": "40a5cc3e6863dab4f0e95ba654610077de6501fa8d5fea8d1e0d43f1b8cd4cac",
+      "git_blob_sha1": "cb2a95497e05ee9ad3b55a820105812c8ac0ad0a",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/qualification_v2.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/qualification_v2.json",
+      "bytes": 7536,
+      "sha256": "1b895caf428c1fee429192b8d923a5a0cd6d32d6537d1eafad9fec641339aa0e",
+      "git_blob_sha1": "cb3e6833d3afd0acadca0fa3a70c31fb4a090c35",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/qualification_v2_native_read.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/qualification_v2_native_read.json",
+      "bytes": 3089,
+      "sha256": "83dc5b07dc23ca01ebe786c9cb37f1895db126f1b40103b114a482853295af49",
+      "git_blob_sha1": "9cb18dfa986e333dd2e5969bdce5e664f923e818",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/qualification_v2_native_status.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/qualification_v2_native_status.json",
+      "bytes": 732,
+      "sha256": "71871ea411eee80452576aa92b1512a68d91f1fb7b143b8d43ea12cc0d8b5267",
+      "git_blob_sha1": "21d4ac70f0c802ff0635ba144863645e1d1b0063",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/readonly_audit_v1.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/readonly_audit_v1.json",
+      "bytes": 1390,
+      "sha256": "c1c85fdf3d6cddd91d89a0fa03c3d8d48985626c687d5b06b166841018571447",
+      "git_blob_sha1": "56696cd2d81052871cd633a88760f5c4d86d2cb2",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/readonly_audit_v2.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/readonly_audit_v2.json",
+      "bytes": 12280,
+      "sha256": "238ca2ad1623639f6bd21c1106d0a1f67de3209c4b7e24262bdd16be2d9f906e",
+      "git_blob_sha1": "87d2b1f75321d9e98910c2e4c6a3da643adf52c2",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/release-map-observed.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/release-map-observed.json",
+      "bytes": 6355,
+      "sha256": "b5160e1f6c797653a3826eac8e7fd0e50cf3962961ae389a81aacac9b03e3183",
+      "git_blob_sha1": "fead7f7f047d2b1e617dee0d17bfe1656a69f708",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/retained_runner_inventory.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/retained_runner_inventory.json",
+      "bytes": 3518,
+      "sha256": "44bda0875bc6d49f1c8a92e2684e2ea75c6461d5df0390503670a8729968623f",
+      "git_blob_sha1": "b4ec2db6d36641257a6d0751f8112cc5559db1d7",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/source_binding.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/source_binding.json",
+      "bytes": 6963,
+      "sha256": "a8ff9893f7b1937cd1f39a958416db043412fd92a03222c4052b0c00e1672e7b",
+      "git_blob_sha1": "54eddf679001b9cb3b05f637b420073141c7916d",
+      "git_mode": "100644"
+    },
+    {
+      "source_path": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/source_inventory.json",
+      "repository_path": "tools/cloud-compute/release-candidates/pft-r7-colab-work-budget-20261214/source_inventory.json",
+      "bytes": 4655,
+      "sha256": "d2e7dcfba833b900772ec1381470facf18fe6199e3eeabfc2cc2f43b24808b34",
+      "git_blob_sha1": "080d984088f02d61ad110c778a26122259e36677",
+      "git_mode": "100644"
+    }
+  ]
+}

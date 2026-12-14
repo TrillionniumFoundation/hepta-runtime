@@ -1,0 +1,60 @@
+{
+  "schema": "pft.r7.release-install-manifest.v1",
+  "source_commit": "d5be552929fbb9ddda63ab69c304a4c6596992f8",
+  "source_tree": "996e693bd3854d7fcdcbd2bae16d98f89a018284",
+  "installed": false,
+  "activated": false,
+  "operation_id": "pft-r7-workfile-a723e09f85bd4b3d",
+  "archive_sha256": "a723e09f85bd4b3d583595741244222c3faf5b11032663edef8026a403d33bfa",
+  "uncompressed_package_sha256": "eb04c53e41d0f4a0e673eb98f85376e79e06cc8275a4f35c3e191abb5da90db0",
+  "uncompressed_bytes": 895663,
+  "compressed_bytes": 206738,
+  "package_json_sha256": "57e99640e223065739a94a0df5b5f8bdbe0952a1aa6ec772e1ac0a19bee179f1",
+  "bundle_manifest_sha256": "bbf20a891b1e348382dad9f039dec5802706bda5a97a3d2249151dbd1e4a62a7",
+  "stage_source_sha256": "ce6ee31bad419c8a4c6b36b3d5c0c081e01ad145ea886abefa5bd38660ff6c55",
+  "stage_job_key": "pft-r7-release-stage-a723e09f85bd4b3d",
+  "verify_job_key": "pft-r7-release-verify-a723e09f85bd4b3d",
+  "stage_receipt_path": "/home/qian-qi/HeptaRuntimeTasks/pft-r7-release-stage-a723e09f85bd4b3d/stage.receipt.json",
+  "live_baseline": {
+    "registry": {
+      "path": "/home/qian-qi/.config/hepta-colab/release-map.json",
+      "sha256": "b5160e1f6c797653a3826eac8e7fd0e50cf3962961ae389a81aacac9b03e3183"
+    },
+    "router_entrypoint": {
+      "path": "/home/qian-qi/.local/bin/hepta-compute",
+      "sha256": "66213676630370f9c65caec2d73aff3bc5083fe8ef6249939a9fea36a30cf4ef"
+    },
+    "colab_entrypoint": {
+      "path": "/home/qian-qi/.local/bin/hepta-colab-account",
+      "sha256": "86ed8ff29df8c3362ec6fd9f014032675d672e7259a9ce9987a55bcd0c8b61c8"
+    },
+    "dispatcher": {
+      "path": "/home/qian-qi/.hepta-colab-releases/20261201-manage-control-dispatch-v2/release_dispatcher.py",
+      "sha256": "6c94197c4da9211201fbbac3a748804eb37619f7ddf24c475230bc1d95cc4800"
+    }
+  },
+  "proposal_sha256": {
+    "stage-registry.json": "7a8112aaf72b44f33506557e2210a9f666748d8b51738162a92a959aa3a4e6fb",
+    "activate-registry.json": "b1817caea427f3e24311d465743109662ea2f9349ee6f61171941dda37a98553",
+    "rollback-registry.json": "7a8112aaf72b44f33506557e2210a9f666748d8b51738162a92a959aa3a4e6fb",
+    "hepta-compute.entrypoint": "0c412660620fde67fae5ccb87f1349f5603a4de8b32eef81cbcf23d467e01de3"
+  },
+  "phase_order": [
+    "verify_initial_baseline",
+    "create_immutable_directories_and_verify",
+    "cas_stage_registry",
+    "cas_router_entrypoint",
+    "cas_activate_registry",
+    "verify_active_release"
+  ],
+  "resource_limits": {
+    "native_timeout_seconds": 240,
+    "memory_max_bytes": 1073741824,
+    "cpu_quota_percent": 100
+  },
+  "rollback_requires_no_v2_effects": true,
+  "automatic_rollback": false,
+  "original_releases_overwritten": false,
+  "cloud_dispatch_included": false,
+  "active_write_primitive": "h_binary_write with exact expected_version and post-write metadata/SHA verification"
+}

@@ -1,0 +1,137 @@
+{
+  "schema": "pft.r7.actual-release-differential-qualification.v1",
+  "source_commit": "d5be552929fbb9ddda63ab69c304a4c6596992f8",
+  "source_tree": "996e693bd3854d7fcdcbd2bae16d98f89a018284",
+  "scope": "offline actual deployed source closure plus explicit work-file-profile forward port",
+  "deployed": false,
+  "cloud_allocations": false,
+  "all_tests_green": false,
+  "candidate_has_no_new_control_failure_ids": true,
+  "baseline_and_candidate_identical_control_failure_ids": [
+    "test_explicit_refusal_is_terminal_but_transport_uncertainty_is_not (test_scoped_profiles.ScopedProfileTests.test_explicit_refusal_is_terminal_but_transport_uncertainty_is_not)",
+    "test_readiness_rejects_foreign_history (test_scoped_profiles.ScopedProfileTests.test_readiness_rejects_foreign_history)",
+    "test_readiness_reports_unknown_without_rewriting_or_cloud_mutation (test_scoped_profiles.ScopedProfileTests.test_readiness_reports_unknown_without_rewriting_or_cloud_mutation)"
+  ],
+  "control_groups": [
+    {
+      "name": "current_control",
+      "tests": 79,
+      "failures": 3,
+      "exit_code": 1,
+      "passed": 76
+    },
+    {
+      "name": "candidate_control",
+      "tests": 94,
+      "failures": 3,
+      "exit_code": 1,
+      "passed": 91
+    }
+  ],
+  "additional_candidate_control_tests": [
+    "test_actual_bind_scoped_profile_checks_work_limit (test_work_file_budget.WorkFileProfileTests.test_actual_bind_scoped_profile_checks_work_limit)",
+    "test_actual_engine_payload_carries_work_budget_only_when_explicit (test_work_file_budget.WorkFileProfileTests.test_actual_engine_payload_carries_work_budget_only_when_explicit)",
+    "test_bad_work_fields_reject_before_remote_claim (test_work_file_budget.WorkFileRunnerTests.test_bad_work_fields_reject_before_remote_claim)",
+    "test_both_old_profiles_retain_their_original_file_hard_limit (test_work_file_budget.WorkFileRunnerTests.test_both_old_profiles_retain_their_original_file_hard_limit)",
+    "test_explicit_work_hard_limit_is_enforced_by_real_child (test_work_file_budget.WorkFileRunnerTests.test_explicit_work_hard_limit_is_enforced_by_real_child)",
+    "test_larger_work_file_still_cannot_be_an_oversize_artifact (test_work_file_budget.WorkFileRunnerTests.test_larger_work_file_still_cannot_be_an_oversize_artifact)",
+    "test_legacy_contract_profile_and_ledger_bytes_stay_identical (test_work_file_budget.WorkFileProfileTests.test_legacy_contract_profile_and_ledger_bytes_stay_identical)",
+    "test_new_closed_contract_and_work_field_change_profile_identity (test_work_file_budget.WorkFileProfileTests.test_new_closed_contract_and_work_field_change_profile_identity)",
+    "test_new_contract_is_durable_before_allocation_and_tamper_blocks_reconcile (test_work_file_budget.WorkFileProfileTests.test_new_contract_is_durable_before_allocation_and_tamper_blocks_reconcile)",
+    "test_new_work_budget_accepts_exact_public_model_file_size (test_work_file_budget.WorkFileRunnerTests.test_new_work_budget_accepts_exact_public_model_file_size)",
+    "test_profile_rejects_boolean_float_unknown_or_out_of_range_limits (test_work_file_budget.WorkFileProfileTests.test_profile_rejects_boolean_float_unknown_or_out_of_range_limits)",
+    "test_script_flags_and_positional_arguments_are_preserved (test_remote_runner.RemoteRunnerArgvTest.test_script_flags_and_positional_arguments_are_preserved)",
+    "test_strict_argument_parser_accepts_empty_script_arguments (test_remote_runner.RemoteRunnerArgvTest.test_strict_argument_parser_accepts_empty_script_arguments)",
+    "test_unknown_schema_sha_or_extra_contract_field_is_rejected (test_work_file_budget.WorkFileProfileTests.test_unknown_schema_sha_or_extra_contract_field_is_rejected)",
+    "test_unknown_script_flags_still_fail (test_remote_runner.RemoteRunnerArgvTest.test_unknown_script_flags_still_fail)"
+  ],
+  "v1_native_job": {
+    "job_id": "1a2756a7e46-10ced-1a1c2",
+    "state": "failed",
+    "exit_code": 1,
+    "report_sha256": "8eb87bf633e52b7f12593adcfa4825e50b04901ab632cafae4c10bdc7bdf1e48",
+    "preserved": true
+  },
+  "v1_harness_failure": {
+    "group": "candidate_actual_router_contracts",
+    "failed_imports": [
+      "test_resource_profiles (unittest.loader._FailedTest.test_resource_profiles)",
+      "test_work_file_budget (unittest.loader._FailedTest.test_work_file_budget)"
+    ],
+    "cause": "Explicit named unittest modules did not get their cwd inserted into sys.path by the harness. No production import or source change was required.",
+    "fix": "offline_test_runner inserts the controlled cwd; child environment removes ambient PYTHONPATH.",
+    "production_bytes_unchanged": true
+  },
+  "v2_native_job": {
+    "job_id": "1a275705cb5-10ced-1a240",
+    "state": "succeeded",
+    "exit_code": 0,
+    "report_sha256": "1b895caf428c1fee429192b8d923a5a0cd6d32d6537d1eafad9fec641339aa0e",
+    "groups": [
+      {
+        "name": "candidate_actual_router_contracts",
+        "tests": 11,
+        "failures": 0,
+        "exit_code": 0
+      },
+      {
+        "name": "candidate_actual_entrypoint_and_schema2",
+        "tests": 23,
+        "failures": 0,
+        "exit_code": 0
+      }
+    ]
+  },
+  "baseline_failure_analysis": [
+    {
+      "test": "test_explicit_refusal_is_terminal_but_transport_uncertainty_is_not (test_scoped_profiles.ScopedProfileTests.test_explicit_refusal_is_terminal_but_transport_uncertainty_is_not)",
+      "baseline_failed": true,
+      "candidate_failed": true,
+      "cause": "The old fixture expects readiness.can_create to become false after a transport-unknown allocation; the already-deployed Manager.readiness describes authenticated adapter capacity and returns true. Allocation create/reconcile semantics are not changed by this forward port.",
+      "changed_by_candidate": false
+    },
+    {
+      "test": "test_readiness_rejects_foreign_history (test_scoped_profiles.ScopedProfileTests.test_readiness_rejects_foreign_history)",
+      "baseline_failed": true,
+      "candidate_failed": true,
+      "cause": "The old fixture expects readiness to read and reject unrelated foreign history. Already-deployed Manager.readiness does not read unrelated history. Request-specific ownership and create/reconcile guards remain in their existing functions.",
+      "changed_by_candidate": false
+    },
+    {
+      "test": "test_readiness_reports_unknown_without_rewriting_or_cloud_mutation (test_scoped_profiles.ScopedProfileTests.test_readiness_reports_unknown_without_rewriting_or_cloud_mutation)",
+      "baseline_failed": true,
+      "candidate_failed": true,
+      "cause": "The old fixture expects admitted/allocation_unknown/release_unknown records to become a global readiness blocker. Deployed live-capacity readiness no longer makes unrelated history a global blocker.",
+      "changed_by_candidate": false
+    }
+  ],
+  "actual_dispatcher": {
+    "sha256": "6c94197c4da9211201fbbac3a748804eb37619f7ddf24c475230bc1d95cc4800",
+    "unknown_unrelated_historical_runner_blocks_new_key": false,
+    "unknown_requested_original_job_fails_closed": true,
+    "schema2_control_requires_exact_current_job_release_binding": true,
+    "global_zero_unknown_gate_added": false
+  },
+  "rollback": {
+    "old_registry_and_router_only_safe_before_any_v2_provisioning_effect": true,
+    "old_control_rejects_v2_records_native_test_passed": true,
+    "after_v2_effects": "Keep a v2-capable control/router to reconcile and collect original identities; stop new v2 planning rather than blindly restoring old control."
+  },
+  "bundle": {
+    "files": 44,
+    "counts": {
+      "colab": 20,
+      "control": 7,
+      "router": 17
+    },
+    "manifest_sha256": "bbf20a891b1e348382dad9f039dec5802706bda5a97a3d2249151dbd1e4a62a7",
+    "forward_port_patch_sha256": "2ba910e1c6de87584239504fedaed3563955b543afd707a83bdd2378f40bcf7d",
+    "all_files_verified": true
+  },
+  "limitations": [
+    "No remote release directory has been installed, no active registry/wrapper changed, no new provider job dispatched.",
+    "These are offline and differential tests, not proof of all installed-control properties or a production rollout.",
+    "Three existing readiness fixture mismatches remain openly recorded; the candidate is not described as globally all-green.",
+    "A formerly unmapped historical runner remains unmapped and unchanged; only operations on that original identity are blocked."
+  ]
+}

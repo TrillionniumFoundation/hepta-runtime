@@ -1,0 +1,75 @@
+{
+  "schema": "pft.r7.release-installer-qualification.v1",
+  "executed_on_configured_host": false,
+  "real_runtime_calls": 0,
+  "live_configuration_mutated": false,
+  "groups": [
+    {
+      "name": "stager_real_local_guards",
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "-v",
+        "test_stager"
+      ],
+      "cwd": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/installer",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_current_control_binding_cannot_be_mixed (test_stager.FrozenStageTests.test_current_control_binding_cannot_be_mixed) ... ok\ntest_envelope_unknown_field_and_changed_archive_rejected (test_stager.FrozenStageTests.test_envelope_unknown_field_and_changed_archive_rejected) ... ok\ntest_frozen_complete_closure_compiles_and_proposals_bind (test_stager.FrozenStageTests.test_frozen_complete_closure_compiles_and_proposals_bind) ... ok\ntest_historical_release_removal_rejected (test_stager.FrozenStageTests.test_historical_release_removal_rejected) ... ok\ntest_inner_file_hash_cannot_be_ignored (test_stager.FrozenStageTests.test_inner_file_hash_cannot_be_ignored) ... ok\ntest_missing_file_and_path_traversal_rejected (test_stager.FrozenStageTests.test_missing_file_and_path_traversal_rejected) ... ok\ntest_real_create_only_operations_preserve_existing_bytes_and_inode (test_stager.FrozenStageTests.test_real_create_only_operations_preserve_existing_bytes_and_inode) ... ok\ntest_real_symlink_parent_and_existing_hardlink_refused (test_stager.FrozenStageTests.test_real_symlink_parent_and_existing_hardlink_refused) ... ok\n\n----------------------------------------------------------------------\nRan 8 tests in 0.553s\n\nOK\n",
+      "elapsed_seconds": 0.7038534720013558,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "389cdfc66f0831461820bb401bc40e2a67b374ed3319251c51317ee44b6b1045"
+    },
+    {
+      "name": "orchestrator_synthetic_contracts",
+      "argv": [
+        "node",
+        "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit/installer/test_install_release.cjs"
+      ],
+      "cwd": "/workspace/scratch/bf5be3b6d2eb/runtime_release_audit",
+      "exit_code": 0,
+      "stdout": "{\n  \"schema\": \"pft.r7.installer-orchestration-synthetic.v1\",\n  \"tests\": 8,\n  \"passed\": 8,\n  \"real_runtime_calls\": 0,\n  \"source_sha256\": \"330bee2da35b8ddecb13d9f174801a9e041f9cd3b9636868f278368ccaf727fb\",\n  \"cases\": [\n    \"ordered three-phase CAS success and final verification\",\n    \"changed-baseline\",\n    \"stage-failed\",\n    \"changed-after-stage\",\n    \"stale-first-cas\",\n    \"router failure preserves old control and no blind retry\",\n    \"final registry failure leaves compatible router with old decoder unmodified\",\n    \"post-activation failure never restores an old decoder automatically\"\n  ]\n}\n",
+      "stderr": "",
+      "elapsed_seconds": 0.17989639799998258,
+      "stdout_sha256": "c168ef6c68de387d29de769d324b1502f376d708ba054e710c80197c5ed84973",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "files": {
+    "installer/INSTALL_MANIFEST.json": {
+      "bytes": 2846,
+      "sha256": "7a4c53401229532709cf243dad04fe60f802fe79ef217914d7d1516f3b0e5ab1"
+    },
+    "installer/install_release.js": {
+      "bytes": 10239,
+      "sha256": "330bee2da35b8ddecb13d9f174801a9e041f9cd3b9636868f278368ccaf727fb"
+    },
+    "installer/load_inputs.py": {
+      "bytes": 1286,
+      "sha256": "fd1131c1daf15a84bcf65fe1ccd70f9b8bce55da8fa540ae0d3d3a2219b6a59c"
+    },
+    "installer/package.json": {
+      "bytes": 275758,
+      "sha256": "57e99640e223065739a94a0df5b5f8bdbe0952a1aa6ec772e1ac0a19bee179f1"
+    },
+    "installer/prepare_package.py": {
+      "bytes": 4224,
+      "sha256": "b420dfa4d4e591f653ccc7ab5e6a52459a93e215054b9593e9ebc0dd51dd5427"
+    },
+    "installer/stage_release.py": {
+      "bytes": 14928,
+      "sha256": "ce6ee31bad419c8a4c6b36b3d5c0c081e01ad145ea886abefa5bd38660ff6c55"
+    },
+    "installer/test_install_release.cjs": {
+      "bytes": 6257,
+      "sha256": "88604e12d4305a2d304507b981a9fa85a4f233bbdbb8176fdfbce19dfa1c6802"
+    },
+    "installer/test_stager.py": {
+      "bytes": 5934,
+      "sha256": "441cc2051e38bad8383a22adbda7b1880ff0a8d53a0c6a0fad7e5bbe7e4fe77a"
+    }
+  },
+  "all_passed": true
+}
