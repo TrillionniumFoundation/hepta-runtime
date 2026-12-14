@@ -1,0 +1,307 @@
+{
+  "actual_cold": null,
+  "actual_full_f0_object": null,
+  "actual_full_target": null,
+  "actual_linked_image": null,
+  "actual_owners": null,
+  "actual_small_target": null,
+  "all_input_equivalence_proved": false,
+  "bounds": {
+    "aggregate_region_bytes": 3145728,
+    "cleanup_seconds": 3,
+    "cold_qualification_seconds": 180,
+    "compile_phase_admission_seconds": 420,
+    "compiler_child_seconds": 20,
+    "loadable_image_bytes": 1048576,
+    "owner_build_seconds": 180,
+    "per_region_bytes": 1048576,
+    "post_readback_seconds": 30,
+    "target_qualification_seconds": 2
+  },
+  "capacity_resolution": "Independent explicit compiler-owned-rww v1 profile, 1 MiB each and 3 MiB aggregate. Does not widen or supersede the old 2 MiB resource-v2 authority.",
+  "cases": [
+    {
+      "input": "74bbcc3a6e0ac0962ec32017f4d8c971c91bca0f53c3de7846d65de6194ce4ae",
+      "name": "small-bytesum",
+      "oracle": "same fresh B3, original compile_stage20; whole output bytes retained",
+      "region_bytes_R_outputW_workspaceW": [
+        1116,
+        1048576,
+        1048576
+      ]
+    },
+    {
+      "input": "afe63724c1df9cd8aeccdac8909c345ce2fd589815a8aea563cec45e96773b76",
+      "name": "full-selfhost",
+      "oracle": "same fresh cold B3 exact body and original full-input generation receipt",
+      "region_bytes_R_outputW_workspaceW": [
+        466227,
+        1048576,
+        1048576
+      ]
+    }
+  ],
+  "current_scope": "Independent source-only method and offline Source controls. No environment, cold, owner, image, target or native execution in this task.",
+  "execution_enabled": false,
+  "future_combined_commit": "16c0d20089eefc270a65229c18b2c42fc9ae61b2",
+  "future_identity_rebind_required": false,
+  "installed_qualification": false,
+  "mcp_qualification": false,
+  "method": {
+    "bytes": 66818,
+    "sha256": "cf38af354496dd48a9c5cbdafb82cf3424742d234008c525561dba6840831971",
+    "git_blob": "989751d335295c85535dc85da0d0e342f0813a7f"
+  },
+  "product_commit": "16c0d20089eefc270a65229c18b2c42fc9ae61b2",
+  "product_is_current_main": false,
+  "product_tree": "a269256c9b072e8e6887a7daaab1be9d6c4277f9",
+  "python": {
+    "version": "3.14.10",
+    "jsonschema_version": "4.26.0",
+    "executable": null,
+    "actual_future_interpreter_observation": null
+  },
+  "required_sources": {
+    "docs/HIA_COMPILER_OWNED_THREE_BUFFER_V1.md": {
+      "bytes": 6117,
+      "sha256": "571fbcd4f67cd141cca56e1c04facd04ec1d8a887dbca0d369f864bc8f5011a1",
+      "git_blob": "201669e798b493eace33ee48c32c874829bd3e2e"
+    },
+    "docs/HIA_RESOURCE_MODULE_KERNEL_V2.md": {
+      "bytes": 11962,
+      "sha256": "abfded03f474a8fe8bb7835090f6af4fa5691f1abe55cfb5539762fb16168d86",
+      "git_blob": "3a777511574a98dc326ce0d6df7065463e7fc77e"
+    },
+    "docs/HIA_SELFHOST_CORE_SUPPORT.json": {
+      "bytes": 247182,
+      "sha256": "844d6f61a4989fbde6f71214428f9f574f20fd5bd7debaa10e08c9bc295d18b0",
+      "git_blob": "84977db1b0bc4a7899addafdef6c6e4c4b7e66de"
+    },
+    "examples/hia_bootstrap/bytesum.hepta": {
+      "bytes": 1116,
+      "sha256": "74bbcc3a6e0ac0962ec32017f4d8c971c91bca0f53c3de7846d65de6194ce4ae",
+      "git_blob": "42be2bfea96bb287e3f82d3ea11dc0b60cbd9d72"
+    },
+    "examples/hia_bootstrap/core_module_graph.hepta": {
+      "bytes": 61190,
+      "sha256": "35b7a42093ea22ab67ec27c5109646cf90de21ac83209920286c4a191a549452",
+      "git_blob": "c4c433885802c1d71d4c911a4117b335e09fcd77"
+    },
+    "examples/hia_bootstrap/resource_module_frontend_v2.hepta": {
+      "bytes": 200157,
+      "sha256": "7a6320be2e074e71ab3041cddcdcf2bd464e160ce119064e967dfac74d24ef76",
+      "git_blob": "8da2fc57b7f69f9f2bb74b93f5b6c9fd2b148ccd"
+    },
+    "examples/hia_bootstrap/resource_module_linker_v2.hepta": {
+      "bytes": 129646,
+      "sha256": "15d9388536e07be8ace629702f6057559b9699c75685e1e59b64c9589a2b3c0a",
+      "git_blob": "51f01bb4aef5f5c303e254c74ac9c4f8067c1ad6"
+    },
+    "examples/hia_bootstrap/resource_module_object_v2.hepta": {
+      "bytes": 400506,
+      "sha256": "798be25ce50f05d0f3da0d8f43f409818e69cfd8edbd93f2e3ea6c7f4d749c78",
+      "git_blob": "20fc26568e7a0a9a05de44e5dad2d2ae6b8f5f2c"
+    },
+    "examples/hia_bootstrap/selfhost.hepta": {
+      "bytes": 466227,
+      "sha256": "afe63724c1df9cd8aeccdac8909c345ce2fd589815a8aea563cec45e96773b76",
+      "git_blob": "87bcf08aeec70fb62379ad18ec1e7d7169167685"
+    },
+    "hepta/hia_borrowed_modules.py": {
+      "bytes": 17791,
+      "sha256": "8be5f3457fea0555b48946ca37e4d6cf05c038d107740471754b755ae3e87e0f",
+      "git_blob": "b03778645470d5a206559d587750a27f3bc20872"
+    },
+    "hepta/hia_compiler_owned_modules.py": {
+      "bytes": 5426,
+      "sha256": "17ecbaabc08efff2c36e1c5dffdcd549cfc8efe05adea9d2c0b72eb15f47df0b",
+      "git_blob": "c9ce59b14cc1566e11df20d6431e0ac060fb7f1e"
+    },
+    "hepta/hia_compiler_owned_profile.py": {
+      "bytes": 11061,
+      "sha256": "99a7e0f1d02d38cef837c83960a0ee56f1eb79058f74b77f1e2afd9a0dab8eaa",
+      "git_blob": "062c9c06a9447d5afda1dbe0d6fa702005eb0930"
+    },
+    "hepta/hia_core_module_graph_native.py": {
+      "bytes": 9544,
+      "sha256": "67d07b7d1f48fcea7e75c3ef9c3154a10a5dfcd5e69a82099d02b2e41c01d8a0",
+      "git_blob": "409d092cde0324ee816494e270aa355bb1b7baee"
+    },
+    "hepta/hia_json_preflight_native.py": {
+      "bytes": 9406,
+      "sha256": "18fb7c914eee26f24a0a8600e75a15e91a95469ca5bfc3e9793e2246b48932ea",
+      "git_blob": "585946dad868dea2c2977a66ba5d0e714e924238"
+    },
+    "hepta/hia_native_helpers.py": {
+      "bytes": 62934,
+      "sha256": "c7112386b20bc372bdff9cdaa980a2bf360632d9b75132e224b559cebe29bf85",
+      "git_blob": "35a98b28528fee027339ef63d7d752e42edc16e0"
+    },
+    "hepta/hia_program.py": {
+      "bytes": 45247,
+      "sha256": "76a222745e13fe29825a661be206243f137ada7b57292b07ab7513a40146fb92",
+      "git_blob": "5d0027f4453759e4156a3496e64215c441a727e4"
+    },
+    "hepta/hia_resource_module_native_v2.py": {
+      "bytes": 22340,
+      "sha256": "fb1ce5e56592b031b3232b0264d7ef9f0d280de81513304accdf3a1058fd0768",
+      "git_blob": "2d75f26e80465ae7f3fb1b425893aa80a3d2724c"
+    },
+    "hepta/hia_resource_modules_v2.py": {
+      "bytes": 16222,
+      "sha256": "e1465382c2600c7df3638836ecc728957e3dcdaa24203798e7c4c26e516ca302",
+      "git_blob": "75ea1926af756c2f6d746a6e9a46c9faf47387b4"
+    },
+    "hepta/hia_scalar_module_object_native.py": {
+      "bytes": 8764,
+      "sha256": "f99dda3a5b4c0a9f62f5e8ff6a4db254a97a844f6b855c89afcad1a7e395d39a",
+      "git_blob": "1de90ac8619921dd6c5878824247b10bf61568c2"
+    },
+    "hepta/hia_scalar_modules.py": {
+      "bytes": 31346,
+      "sha256": "6ace9384a161c756bbaa6412964d4078ce6c7ce35bc5c69f5a70ce573bfc016b",
+      "git_blob": "54d85a6601ebdd50e5d16246674d8836360699a1"
+    },
+    "tests/hia_borrowed_cfg_owned_adapter.py": {
+      "bytes": 22457,
+      "sha256": "8eecd33e67ea7d33a53fda467328e606ef7b83f583d41aa40fab1b49967843c9",
+      "git_blob": "f20d9d8ee90f16539b6f02dd944a03ad5a90696d"
+    },
+    "tests/hia_compiler_owned_adapter.py": {
+      "bytes": 27166,
+      "sha256": "a094651bc42c857968545310b412ffde212019c31f7e1359052c5c3588623df4",
+      "git_blob": "74987b1e966bf51cbc6b9cd668a368168f7dcfae"
+    },
+    "tests/hia_resource_owned_adapter_v2.py": {
+      "bytes": 23851,
+      "sha256": "784e65830693809f8c1c55ed76ca7c5d489e1357e573dae29992438865425094",
+      "git_blob": "1433ddf426e83ac65e06c8614cfb652009e65ac3"
+    },
+    "tests/test_hia_compiler_owned_profile.py": {
+      "bytes": 13391,
+      "sha256": "1dd20c48d8c8c31fe5c31d5843ed4833fd318fae3855748ade5de9220cd119c1",
+      "git_blob": "88e8a997f593a2a3030f34c428992c0048e746b8"
+    },
+    "tests/test_hia_resource_module_kernel_v2.py": {
+      "bytes": 15847,
+      "sha256": "5cca9e93bb581cf9b330fdb6e39d13c32e63ac66b40b5ebf5a0efab16feadb8a",
+      "git_blob": "5c9bc0a2aee9918f2356532b18c48b4a32cb5afa"
+    },
+    "tests/test_hia_resource_modules_v2.py": {
+      "bytes": 17250,
+      "sha256": "c3713a8d1e492dd691895f6f5ad6aa56526da22f0e34fac93dacd5178a30d945",
+      "git_blob": "f96ab39a25c5d40394704f36888b4cf4e6e888d6"
+    },
+    "tools/build_hia_json_preflight.py": {
+      "bytes": 11947,
+      "sha256": "ab72597328c04f6ae3e84c4693ca2e735bd29cabc5520b0860316d6165cf6371",
+      "git_blob": "9884ca4bccf51911d4abefee26959c598f7b4df1"
+    },
+    "tools/generate_hia_resource_module_frontend_v2.py": {
+      "bytes": 6650,
+      "sha256": "e09d3667763924e6fb3ef4cbd56c1c3d8e8cc0e582d60f2213ec680bdb0356e8",
+      "git_blob": "f4d3049c6727091daf67e92bd83b37c1cbb9dcb9"
+    },
+    "tools/generate_hia_resource_module_linker_v2.py": {
+      "bytes": 9643,
+      "sha256": "0210b2f54670f37003fc495f65a736de14866591514dbb44c7d6fc0b82c94079",
+      "git_blob": "e3ae84e8b7741b43dff7284b196624a8f8dd900c"
+    },
+    "tools/generate_hia_resource_module_object_v2.py": {
+      "bytes": 12552,
+      "sha256": "6f9dfb22ed47c41d9644af749041d8b5f4175eff6d483ddb089295989fcae5e7",
+      "git_blob": "13650aec24c7d65fd73c2799280b9d19327a2483"
+    },
+    "tools/hia_compiler_resource_workspace_v2.py": {
+      "bytes": 50272,
+      "sha256": "2ee349ff9b539dbf8622b0605ca6c73636bc635aa45d21904f6c58da3eb447eb",
+      "git_blob": "c28ad7580c7f9095830279f7b5b4b4482cdeae22"
+    },
+    "tools/hia_module_kernel_sources.py": {
+      "bytes": 5849,
+      "sha256": "9c5f0924f01059beb34d081328daf2be37fc7d8ffde6492047908f51b802197f",
+      "git_blob": "d98a61d63f401132765df55818d2d51580192963"
+    },
+    "tools/hia_selfhost_child.py": {
+      "bytes": 6791,
+      "sha256": "1d298396e97b6d362bcd51121eff1d2f411305133fadb1c974477b2dd9052c29",
+      "git_blob": "2ecbf3a04680eceee0537cb3d621073bac9c52f4"
+    },
+    "tools/hia_selfhost_contract.py": {
+      "bytes": 165321,
+      "sha256": "904c86aa3694d05fa8a4d3147df264295e4141b4fba22f6b2a32bc7ba3d67b5e",
+      "git_blob": "d8add20c60116e39a8f0549ec667d202db49ea79"
+    },
+    "tools/hia_selfhost_process_owner.py": {
+      "bytes": 17601,
+      "sha256": "36946082b3345f45ee2b28f1f810a22936d182a586cd0404154dfb01b3bd53a2",
+      "git_blob": "6f600ab75894859b9840c0311cc8891a67b6c53a"
+    },
+    "tools/qualify_hia_selfhost.py": {
+      "bytes": 63776,
+      "sha256": "09160d19c49d537af90df8f22e9649699e5b40f8bcade96556c4ed5cc62c800d",
+      "git_blob": "317e4761266615321a144e7b01c87d797e5c2d96"
+    },
+    "tools/replay_hia_selfhost_cold.py": {
+      "bytes": 7322,
+      "sha256": "732e93ce69fc997e9d9cb11aed89d015045f0a2f06c1962ea1134cc9359da38b",
+      "git_blob": "0d53ccbd2e56240280938ab829fe9c9798f02075"
+    }
+  },
+  "schema": "hepta.audit.compiler-owned-rww-public-plan.v1",
+  "source_authority_files_including_contract": 1184,
+  "source_bytes": 91509130,
+  "source_file_count": 3382,
+  "source_map": {
+    "bytes": 934991,
+    "sha256": "da9f42caad6bb177ac237f6e5b0788acb42216fde44ac826f08eb97bb413d165",
+    "git_blob": "ab9fbac56a84c9ed1fff613c513d8ba7af84643d"
+  },
+  "three_generation_v2_bootstrap": false,
+  "profile": "hia.compiler-owned-rww.v1-linux-x86_64",
+  "memory_authority": "owned-compiler-rww-3mib.v1",
+  "historical_hold": {
+    "actual16c0_source_subset": {
+      "seconds": 5.599161340000137,
+      "report": "ad50c69ac8f41558ffd83ce17ba737973dbcf0fd",
+      "scope": "Source subset, not full adapter or native, local3.12.16"
+    },
+    "unpublished_R2": {
+      "index": "c8c6ede59bd52741558ca40e2c9941c041d9a718",
+      "stdout": "98e4851770318ed93647a9eb6e5699867301f836",
+      "source_tree": "8bf99d56a34217c1d9915e7f27cf0b7ddb5e6cbf",
+      "source_commit": null,
+      "seconds": 4.297352706998936,
+      "generated_support_stale": true,
+      "scope": "Distinct unpublished performance candidate; Source subset exceeds2s; not current16c0 timing"
+    },
+    "newer_unsealed_experiment_not_used": true,
+    "target_qualification": false,
+    "do_not_move_checks_outside_owner_or_raise_deadline": true
+  },
+  "transport_compatibility": {
+    "current_R5_unchanged": true,
+    "current_R5_rejects_new_method": true,
+    "required": "Separate reviewed transport/owner/policy version and actual private-runtime observation before activation.",
+    "approved_environment": null,
+    "controller_commit": null,
+    "run": null,
+    "job": null
+  },
+  "retained_legacy": {
+    "method": {
+      "bytes": 63702,
+      "sha256": "6787a04ea496861d281088a047c9aa5d760bde9f27ed88cd4ccbc20d58a3aff7",
+      "git_blob": "693fd0959ea57ecf9d7e38550a0a8baced3ca417"
+    },
+    "plan": {
+      "bytes": 9716,
+      "sha256": "cdcf138ce30ab0ca8ef852809bc9fe8ad11c415c4052a9c0138773de0dab03ea",
+      "git_blob": "5c2b467c79462f6fa1204a6f7a0d242bdd80f507"
+    },
+    "source_commit": "96c2c0279c2390e3c3d67d52ac36b7d648a289d6",
+    "aggregate_bytes": 2097152,
+    "unchanged": true,
+    "prior_results_do_not_transfer": true
+  }
+}
