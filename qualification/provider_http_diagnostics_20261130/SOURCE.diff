@@ -1,0 +1,74 @@
+--- hepta_compute_base.original.py
++++ hepta_compute_base.patched.py
+@@ -382,6 +382,38 @@
+         raise RouterError('EXECUTION_SOURCE_CHANGED')
+     return str(path)
+ 
++def safe_provider_error_details(value):
++    """Keep bounded typed diagnostics; never preserve upstream text or URLs."""
++    if not isinstance(value, dict):
++        return {}
++    out = {}
++    for name in ("http_status", "api_error_code"):
++        item = value.get(name)
++        if name in value and (item is None or type(item) is int and 100 <= item <= 599):
++            out[name] = item
++    status = value.get("api_error_status")
++    if status in {
++        "OK", "CANCELLED", "UNKNOWN", "INVALID_ARGUMENT", "DEADLINE_EXCEEDED",
++        "NOT_FOUND", "ALREADY_EXISTS", "PERMISSION_DENIED", "RESOURCE_EXHAUSTED",
++        "FAILED_PRECONDITION", "ABORTED", "OUT_OF_RANGE", "UNIMPLEMENTED",
++        "INTERNAL", "UNAVAILABLE", "DATA_LOSS", "UNAUTHENTICATED",
++    } if isinstance(status, str) else False:
++        out["api_error_status"] = status
++    action = value.get("rpc_action")
++    if action in {
++        "quota", "list", "get", "submit", "status", "output", "files",
++        "cancel", "introspect", "refresh",
++    } if isinstance(action, str) else False:
++        out["rpc_action"] = action
++    for name in ("required_permission", "denied_permission"):
++        # Exact observed permission vocabulary. Unknown names stay omitted;
++        # this path is not a general channel for provider-controlled strings.
++        if value.get(name) in ("kernels.get", "kernelSessions.get"):
++            out[name] = value[name]
++    if type(value.get("remote_effect_unknown")) is bool:
++        out["remote_effect_unknown"] = value["remote_effect_unknown"]
++    return out
++
+ class Launcher:
+     def __init__(self, home):
+         self.home = Path(home)
+@@ -406,8 +438,9 @@
+         if provider == "kaggle":
+             if data.get("ok") is not True:
+                 error = data.get("error") or {}
+-                details = {}
+-                cursor = (error.get("details") or {}).get("next_cursor")
++                details = safe_provider_error_details(error.get("details"))
++                raw_details = error.get("details")
++                cursor = raw_details.get("next_cursor") if isinstance(raw_details, dict) else None
+                 if error.get("code") == "LOG_REPLACED" and isinstance(cursor, str) and re.fullmatch(r"[A-Za-z0-9_.-]{1,128}:\d+", cursor):
+                     details["next_cursor"] = cursor
+                 raise RouterError(error.get("code", "PROVIDER_FAILED"), details)
+@@ -784,7 +817,8 @@
+         try:
+             output = self.call(record, args, timeout=timeout)
+         except RouterError as exc:
+-            record["effects"][stage].update(status="unknown", error_code=exc.code)
++            record["effects"][stage].update(status="unknown", error_code=exc.code,
++                                                   error_details=safe_provider_error_details(exc.details))
+             record["state"] = "RECONCILIATION_REQUIRED"
+             self.store.save(record, {"event": "effect_response_unconfirmed", "stage": stage, "error_code": exc.code})
+             raise
+@@ -907,8 +941,10 @@
+                             "compute_succeeded":False, "error_code":"ALLOCATION_ABSENCE_RECONCILED",
+                             "historical_allocation_outcome":"unknown", "original_request_must_not_be_replayed":True}
+             record.pop("observation_error", None)
++            record.pop("observation_error_details", None)
+         except RouterError as exc:
+             record["observation_error"] = exc.code
++            record["observation_error_details"] = safe_provider_error_details(exc.details)
+             record["state"] = "RECONCILIATION_REQUIRED"
+         self.store.save(record, {"event": "observed_original_binding"})
+         return record
