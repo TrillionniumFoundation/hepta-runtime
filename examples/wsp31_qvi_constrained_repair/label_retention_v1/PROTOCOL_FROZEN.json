@@ -1,0 +1,200 @@
+{
+  "actual_delta_contract": "Fraction(encoded new F64)-Fraction(parent F64)",
+  "actual_firstmax_gate": true,
+  "actual_scientific_checkpoint_loads_at_freeze": 0,
+  "actual_scientific_oracle_calls_at_freeze": 0,
+  "actual_scientific_solver_calls_at_freeze": 0,
+  "baseline_reuse": true,
+  "development_rows": 1495,
+  "development_used_as_constraints": true,
+  "domain": "closed_exact_affine_original_label",
+  "editable_physical_words": 90,
+  "exact_encoded_firstmax_gate": true,
+  "fit_rows": 5999,
+  "full_forward_batch_size": 64,
+  "full_forward_order": [
+    "fit",
+    "development"
+  ],
+  "gate_reporting": [
+    "old_gates_pass",
+    "primary_pass",
+    "strict_new_gates_pass"
+  ],
+  "hia_in_scientific_selection": false,
+  "immutable_prefix_bytes": 806,
+  "independent_validation_set": false,
+  "inner_deadline_seconds": 1800,
+  "lp": "Max signed t: C delta >= -C theta, A delta-t >= -A theta, box1",
+  "lp_rhs_rounding": "downward outer relaxation",
+  "machine_gate_epsilon": 0,
+  "maximum_backpropagation_calls": 0,
+  "maximum_conditional_full_candidates": 2,
+  "maximum_examples_evaluated": 14988,
+  "maximum_full_baselines": 0,
+  "maximum_highs_run_calls": 4,
+  "maximum_lp_attempts": 2,
+  "maximum_original_oracle_batch_calls": 236,
+  "maximum_qp_attempts": 2,
+  "maximum_test_examples": 0,
+  "minimum_norm_gap_max": "1/1073741824",
+  "model_bytes": 1526,
+  "negative_certificate_scope": "Closed exact-affine label domain only; not every machine-only label-preserving edit",
+  "no_additional_holdout": true,
+  "no_production_parameter_write": true,
+  "no_retry": true,
+  "no_target_reselection": true,
+  "no_warm_start": true,
+  "optional_hia_requires_separate_fixed_post_candidate_protocol": true,
+  "original_public_parent_artifacts": {
+    "trained_anchored_folded": {
+      "bytes": 1526,
+      "path": "codex-rs/hepta-neuron/fixtures/hcsn_qvi/trained_anchored_folded.hcsnq",
+      "sha256": "0ceae27ca0dab28d059612fc88d395475e543f349c71c4122eafb3f1204e3f26",
+      "url": "https://raw.githubusercontent.com/TrillionniumFoundation/hepta-private-ci/b49ecb2b7b88c95a855572b815bc514ac8413ca2/codex-rs/hepta-neuron/fixtures/hcsn_qvi/trained_anchored_folded.hcsnq"
+    },
+    "trained_raw": {
+      "bytes": 1526,
+      "path": "codex-rs/hepta-neuron/fixtures/hcsn_qvi/trained_raw.hcsnq",
+      "sha256": "143327a76405958b17ccf3ea6f7c3db50b5f4f9efca4c7f339104562a7b39299",
+      "url": "https://raw.githubusercontent.com/TrillionniumFoundation/hepta-private-ci/b49ecb2b7b88c95a855572b815bc514ac8413ca2/codex-rs/hepta-neuron/fixtures/hcsn_qvi/trained_raw.hcsnq"
+    }
+  },
+  "original_rhs_contract": "Direct label_problem.assemble exact_lp_lower / exact_qp_lower / protection_original_lower",
+  "original_split_sha256": "ebfc06efe1a440a93699e851fe9a31801e87290337905a02ad7781ef06732e20",
+  "original_train_data_sha256": "f2fa113df27bcb7b79f8131e0477b7560b5d44c6788aeccd9bbe92bcb9e47160",
+  "parent_interpolation": false,
+  "parent_interpolation_theory_only": true,
+  "parents": [
+    "trained_raw",
+    "trained_anchored_folded"
+  ],
+  "physical_head_shape": [
+    9,
+    10
+  ],
+  "physical_linf_radius": "1",
+  "primary_gate": "original_v1_plus_split_mean_ce_brier",
+  "prior_adapter_qualification_sha256": "a47d1b79e9226c5e80385997638f3825c0690b3a22a56325f3cf5d9dc6b3a105",
+  "prior_protocol_sha256": "f448b7a342e79096c83fbb28fcc0d8c310a2cf7860733487a3e9212d7cc6ee57",
+  "prior_science_commit": "798e28c5a0717a40a89762629edbf7be85417296",
+  "qp": "Minimum .5||delta||^2: C delta >= -C theta, A delta >= tau-A theta, box1",
+  "qp_reachability_gate": "Original fixed-tau primal for unchanged LP 90-coordinate point; reported t audited separately",
+  "qp_rhs_rounding": "upward conservative proposal",
+  "qualification_evidence_sha256": {
+    "QUALIFICATION_SOURCE_SEALED.json": "d3703b762a6e23421931e434a3d7a49a042bb016cb8dc24aa4df7a7d030be6ff",
+    "evidence/QUALIFICATION.json": "cd3c675337f4f0f437fff18feaed4d516c07c6343827c75511ce6374263bf5ea"
+  },
+  "repository_base": "e96f0cd880bf7167ce640ade578d157117b53198",
+  "retained_inputs": {
+    "trained_anchored_folded": {
+      "baseline": {
+        "bytes": 1177444,
+        "name": "trained_anchored_folded__baseline.npz",
+        "sha256": "99242d1911394e0116d07b5f091c4787b6eaf382fe2ee17b057a67b66ca3ce4c"
+      },
+      "baseline_metrics": {
+        "development": {
+          "accuracy": 0.9076923076923077,
+          "brier": 0.14030734123327393,
+          "correct": 1357,
+          "cross_entropy": 0.2814154164290691,
+          "features_f64le_sha256": "bab63cbcea9fb4f2709eb9ed916658e6535cdcbdab47157b330a62e0f4db73de",
+          "logits_f64le_sha256": "6b157508343847d7a7195511c0aa11a7db25fca3f279946a1ac07f04dd63692f",
+          "predictions_sha256": "dd359578bd45e20705daacf8347614e63d22327436717eccac195c39be1e5266",
+          "rows": 1495
+        },
+        "fit": {
+          "accuracy": 0.905984330721787,
+          "brier": 0.1401062680742206,
+          "correct": 5435,
+          "cross_entropy": 0.2872611967093473,
+          "features_f64le_sha256": "ef84445f64548dc7b6b6923007a623d3a28a431859beaebdf0416a016d59babc",
+          "logits_f64le_sha256": "ae207cfe76e29885f600c5aacad1f7a7d32bde1b962ea9833ea9996ce8f51144",
+          "predictions_sha256": "60903cfe2a691ebdfa0d1682892c2e50ce1c36e747bb1c32a3023984d98848e4",
+          "rows": 5999
+        }
+      },
+      "protected_rows": 6792,
+      "selection": {
+        "bytes": 134493,
+        "name": "trained_anchored_folded__selection.json",
+        "sha256": "986a00a3e230e8786ee87ba7d6036a6b3e364468527d8e22960e6820a4bff59c"
+      }
+    },
+    "trained_raw": {
+      "baseline": {
+        "bytes": 1181417,
+        "name": "trained_raw__baseline.npz",
+        "sha256": "3fd868a5c6cb366759f2f0dc1e64279f508585ad0a5f59b26c36958fc4f11a7b"
+      },
+      "baseline_metrics": {
+        "development": {
+          "accuracy": 0.7591973244147158,
+          "brier": 0.4010722575132035,
+          "correct": 1135,
+          "cross_entropy": 0.8831986418328498,
+          "features_f64le_sha256": "aefb7e3a864892b535e758571da1f5478e9723652f8ac7256ada402fe081beb8",
+          "logits_f64le_sha256": "d17ecf4afa33db222a18fda9f9461c78cc81344420435597ef526e8e83bbf67c",
+          "predictions_sha256": "854720f5b4ce922ec5deb6dfb9ae224d4fe650844cdb0a1eff4f2f564d1f9d3d",
+          "rows": 1495
+        },
+        "fit": {
+          "accuracy": 0.7491248541423571,
+          "brier": 0.40642575910843654,
+          "correct": 4494,
+          "cross_entropy": 0.8777728827952872,
+          "features_f64le_sha256": "9ad58df08f9e119df5cbfd724f8689c1db0baf8725c2c24551ef98c05300a940",
+          "logits_f64le_sha256": "dcc12d1d202361a00ec7effbf5c0a2327dbd64608d6acda46faf749eec4acaf4",
+          "predictions_sha256": "1dd20cc59707210ca0f3b62e7842e320511e59142e1552b0f799a80fbeff9774",
+          "rows": 5999
+        }
+      },
+      "protected_rows": 5629,
+      "selection": {
+        "bytes": 111561,
+        "name": "trained_raw__selection.json",
+        "sha256": "c9b3c7335740bd0ebb04225ceaa2a95ef25c342daf875c2aa5746f951bb7dbc9"
+      }
+    }
+  },
+  "retained_private_archive_sha256": "041d314ad555801ad300ea65815b9112cff8957d64f4b1bcb105a6ef12af0fbe",
+  "same_candidate_all_layers": true,
+  "schema": "wsp31-label-closure-fixed-protocol-v1",
+  "secondary_gate": "protected_per_row_brier",
+  "signed_lp_t_is_free": true,
+  "source_private_parameters_embedded": false,
+  "source_sha256": {
+    "GATE_AMENDMENT_V2.md": "41661d6a014dd2ea022d77e2f80a46fb6bef070f67ec2282df4adac68817f2c8",
+    "PROTOCOL_TEMPLATE.json": "bd92be01afc6cf46d236157bd99e1d41f11c1dce4da189836619867e1f26fa16",
+    "QUALIFICATION_PLAN.json": "79a309f3ed023df389bc5b2f3f22db1187fa20b0ea82df730167bd601ed895aa",
+    "bindings.py": "239ebcd50b6da48659c9bf042d88e49e4fac2cedbd32e3d8b7e99e08b4ec210b",
+    "label_case.py": "6d4f9202ced59c17d81f44bb86095307204fd78db123e735d3638c827b4c6065",
+    "label_certificates.py": "af09d718286cde6613f8e0e8a19c14b004eb8c1c0f4fb0f3e8edfa9695339b34",
+    "label_problem.py": "ebe8f082b1d4d1e50404ed6d512f4a246f49c7ec6531e6a62a3134667c245169",
+    "qualify_label.py": "12f7151aca426895ed84aaee91333b5c21adbcb750d4119521ee3c67dd015765",
+    "quality_gate.py": "d24d2d4f3cd3cab669225159f42511abcfe0e40c02ace93ac6405f988aee832c",
+    "retained_baselines.py": "614b51fbb1786c5a71f75588f7fa934b700880af5f1090e4afc143158aae3efc",
+    "run_label_repair.py": "8ced5f06a7f1f63b9406f469bee4b2ccb56648e9b754eb1370f0f973487e6a7b",
+    "seal_sources.py": "f01f81f4fbe8193fb7e684d43126750e85f5732ba3816b2a3b78ef95c9c11848"
+  },
+  "status": "FROZEN_PENDING_ROOT_DISPATCH",
+  "target_original_row_ids": {
+    "trained_anchored_folded": 0,
+    "trained_raw": 0
+  },
+  "tau": "1/1048576",
+  "transport_is_separate_frozen_artifact": true,
+  "upstream_sha256": {
+    "PROTOCOL_FROZEN.json": "f448b7a342e79096c83fbb28fcc0d8c310a2cf7860733487a3e9212d7cc6ee57",
+    "certificates.py": "f85f995dc8fb9f20f0af4658c8662416967c74348f26a2f65caab0cc0b2e9f98",
+    "certificates_v2.py": "ceba88b4a173501d298238f6022e8600f9bcb45348b3e79cc13ea4d58d59d80c",
+    "full_forward.py": "bb84b494580a14b5e6e192a2f782aee95a1bc5e46c00019dbbc78750178fe1b6",
+    "highs_adapter_v2.py": "3af8946a2edeb3c091f44ddd09d3467d658f385e407671bc2efc7e17cacd8d6b",
+    "input_binding.py": "fa2ed25562211569077be1e0aef43b4a9305a64865e409ee70bd007a23aca8f4",
+    "repair_problem.py": "0b642b87e706c7d368594e2122a0045623a0e20446bbea019a38393689602885",
+    "vendor/OLD_PROTOCOL_FROZEN.json": "a5d1048606acb94f099cc7f75e8d853eaff53c77e5489773a417454a4f239d23",
+    "vendor/profile_runtime.py": "703e2d526d03b2a11aa8f941283285c12ef9b09349aeb99b7e7506447d9098e5",
+    "vendor/qvi_io.py": "7789d463f1a411c47fd8e0c3e338853759be18cf2af7c974acd3c0bd7f58080d"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "schema": "wsp31-label-qualification-plan-v1",
+  "status": "PREDECLARED_NOT_EXECUTED",
+  "maximum_highs_run_calls": 4,
+  "lp_calls": 2,
+  "qp_calls": 2,
+  "solver_time_limit_each_seconds": 30,
+  "inner_wall_seconds": 150,
+  "outer_hard_seconds": 180,
+  "actual_checkpoint_loads": 0,
+  "actual_oracle_calls": 0,
+  "actual_training_data_rows": 0,
+  "backpropagation_calls": 0,
+  "test_rows": 0,
+  "native_calls": 0,
+  "cpu_affinity_count": 1,
+  "thread_limits": 1,
+  "rerun_or_retry": false,
+  "solver_fixtures": [
+    "one_dimensional_retention_rhs_offset_lp",
+    "one_dimensional_negative_signed_t_lp",
+    "one_dimensional_dyadic_serialized_qp",
+    "one_dimensional_original_one_third_rhs_qp"
+  ],
+  "other_checks": [
+    "physical_90_word_assembly_tie_semantics",
+    "actual_serialized_delta_not_rounded_solver_delta",
+    "directed_rhs_rounding",
+    "same_candidate_layered_primary_secondary_quality_gates",
+    "no_baseline_forward_budget",
+    "private_input_sha_before_deserialization",
+    "exact_four_solver_counter"
+  ],
+  "no_new_actual_result_claim": true,
+  "expected_check_count": 13,
+  "expected_check_names": [
+    "offset_lp_upper",
+    "offset_lp_primal",
+    "negative_signed_lp",
+    "dyadic_qp_serialized_gap",
+    "third_qp_original_rhs",
+    "rounded_rhs_counterexample",
+    "physical_closed_tie",
+    "serialized_delta_not_solver_delta",
+    "directed_rhs_rounding",
+    "layered_same_candidate_gates",
+    "baseline_forward_refused",
+    "private_identity_before_deserialization",
+    "actual_solver_count_exactly_four"
+  ]
+}

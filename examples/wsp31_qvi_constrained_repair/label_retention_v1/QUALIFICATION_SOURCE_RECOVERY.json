@@ -1,0 +1,47 @@
+{
+  "schema": "wsp31-label-qualification-source-recovery-v1",
+  "first_wrapper_result": {
+    "chunk_id": "24327d",
+    "wall_time_seconds": 0.000037997,
+    "exit_code": 1,
+    "original_token_count": 167,
+    "output": "Traceback (most recent call last):\n  File \"<stdin>\", line 5, in <module>\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py\", line 1019, in read_bytes\n    with self.open(mode='rb') as f:\n         ^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py\", line 1013, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/tmp/wsp31_label_retention_5177/upstream/label_retention_v1/QUALIFICATION_SOURCE_SEALED.json'\n"
+  },
+  "first_wrapper_scope": "Failed reading QUALIFICATION_SOURCE_SEALED.json before attempt claim, Popen, imports of optimizer, any solver, model, or data",
+  "first_wrapper_child_started": false,
+  "first_wrapper_solver_calls": 0,
+  "recovery": "Restore identical prequalified-source bytes from retained source records whose immutable Git blobs had been fetched and compared byte-for-byte",
+  "source_seal_sha256": "d3703b762a6e23421931e434a3d7a49a042bb016cb8dc24aa4df7a7d030be6ff",
+  "source_changed": false,
+  "qualification_solver_attempts": 1,
+  "final_execution": {
+    "execution": {
+      "schema": "wsp31-label-qualification-execution-v1",
+      "returncode": 0,
+      "timeout": false,
+      "wall_seconds": 0.8252078420046018,
+      "child_pid": 6,
+      "source_seal_sha256": "d3703b762a6e23421931e434a3d7a49a042bb016cb8dc24aa4df7a7d030be6ff",
+      "python_executable_sha256": "23bc148d2b48964b621c5561ff2b81c1d9c7b717967a7491efbf12f4304882b5",
+      "stdout_sha256": "4ae872a5628f5ce5126891fb3021c6789e2178e4ad2ea84a894e3a4afef25436",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "actual_model_oracle_calls": 0,
+      "actual_checkpoint_loads": 0,
+      "qualification": {
+        "bytes": 20518,
+        "sha256": "cd3c675337f4f0f437fff18feaed4d516c07c6343827c75511ce6374263bf5ea",
+        "passed": true,
+        "checks": 13,
+        "actual_highs_run_calls": 4,
+        "failure": null
+      }
+    },
+    "execution_file": {
+      "name": "QUALIFICATION_EXECUTION.json",
+      "bytes": 582,
+      "sha256": "161ff317d2b73b021a7c6a628c71b5d86029c255d9b5909f9f113ea2cb7e31d7"
+    },
+    "stdout": "{\"actual_highs_run_calls\": 4, \"bytes\": 20518, \"checks\": 13, \"failure\": null, \"passed\": true, \"qualification_sha256\": \"cd3c675337f4f0f437fff18feaed4d516c07c6343827c75511ce6374263bf5ea\"}\n",
+    "stderr": ""
+  }
+}
