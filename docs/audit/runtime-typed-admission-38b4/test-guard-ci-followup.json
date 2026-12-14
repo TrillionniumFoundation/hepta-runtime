@@ -1,0 +1,115 @@
+{
+  "schema": "hepta.audit.runtime-c703-test-guard-fix.v1",
+  "observed_utc": "2026-12-14T21:32:56Z",
+  "parent_commit": "35a9b4cc52952b4f3a6e0e610f526b262d97d1aa",
+  "parent_tree": "478d40e432097b023fa2b0a30ed5a7c9c63f60bf",
+  "original_ci": {
+    "run": 49395161594,
+    "jobs": [
+      {
+        "id": 152029640810,
+        "name": "Rust exact-head validation",
+        "check_all_targets": "success",
+        "clippy": "failure",
+        "diagnostic": "Three assertions_on_constants in pre-existing C703-only helper guards"
+      },
+      {
+        "id": 152029641140,
+        "name": "Rust prospective-merge validation",
+        "check_all_targets": "success",
+        "clippy": "failure",
+        "diagnostic": "Three assertions_on_constants in pre-existing C703-only helper guards"
+      }
+    ],
+    "original_six_production_diagnostics_reappeared": false
+  },
+  "change": {
+    "test_file_only": true,
+    "old_call_sites_preserved": 3,
+    "old_guard_boolean_still_required_true": true,
+    "actual_selected_catalog_sha256_also_required": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
+    "mechanism": "Assert the observable (build selection, actual catalog hash) pair against the exact C703 pair.",
+    "lint_allow_added": false,
+    "black_box_added": false,
+    "assertions_removed": false,
+    "production_code_changed": false,
+    "budget_changed": false,
+    "integration_assertions_changed": false
+  },
+  "files": {
+    "before_sha256": "da8f17ec1aec2b326d23226aa16198e45f031f6008c61c87b65697414c791c85",
+    "after_sha256": "2a7b1258c73e0b26aea81a6d3d4332473f4bf840a3145d42df3a5a54cb6cc437",
+    "after_git_blob": "0b9c289a1038b39f09cbeaf7f2ed41dc5bc91260"
+  },
+  "format": {
+    "mode": "memory_only",
+    "rustfmt_sha256": "56b31ad3ec8fe0277a2884a189e243b8f04e9b48e5fd22e547c1516c5f8fd34c",
+    "config": "hard_tabs=true",
+    "rows": [
+      {
+        "line_edits": [
+          {
+            "start": 382,
+            "end": 384,
+            "lines": [
+              "\t\t(\n",
+              "\t\t\thia_contract::C703_CONTRACT_SELECTED,\n",
+              "\t\t\thia_contract::catalog_sha256()\n",
+              "\t\t),\n",
+              "\t\t(\n",
+              "\t\t\ttrue,\n",
+              "\t\t\t\"5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68\".to_owned()\n",
+              "\t\t)\n"
+            ]
+          }
+        ],
+        "source_sha256": "c8edd393bb48ead5c7f81505103bbf1bf7cb1c184a2a49c5b3f043c7c590a95e",
+        "path": "src/mcp/hia_provider_tests.rs",
+        "returncode": 0,
+        "bytes": 215695,
+        "sha256": "2a7b1258c73e0b26aea81a6d3d4332473f4bf840a3145d42df3a5a54cb6cc437",
+        "identical": false,
+        "stderr": ""
+      }
+    ]
+  },
+  "format_terminal": {
+    "at_unix_ms": 1797283843292,
+    "audit_recorded": true,
+    "automatic_retry": false,
+    "cancelled": false,
+    "exit_code": 0,
+    "job_id": "1a276770a17-10ced-1b0df",
+    "launch_nonce": "77aef4c493decb58f9d55169f7f992f5",
+    "log_bytes": {
+      "stderr": {
+        "seen": 0,
+        "stored": 0
+      },
+      "stdout": {
+        "seen": 721,
+        "stored": 721
+      }
+    },
+    "log_errors": {
+      "stderr": null,
+      "stdout": null
+    },
+    "log_synced": {
+      "stderr": true,
+      "stdout": true
+    },
+    "log_truncated": {
+      "stderr": false,
+      "stdout": false
+    },
+    "output_complete": true,
+    "output_durable": true,
+    "state": "succeeded",
+    "terminal_publication_confirmed": true,
+    "terminal_publication_protocol": 1,
+    "timed_out": false
+  },
+  "static_peer_review": "Runtime agent reviewed this exact minimal guard design as retaining bool=true and binding the actual catalog; no compilation qualification granted.",
+  "new_commit_tests_executed": false
+}

@@ -377,6 +377,171 @@ fn selfhost_profiles_require_paired_pins_and_disjoint_admitted_paths() {
 	}
 }
 
+// Keep the guard observable in both compiled contracts.
+fn assert_c703_build_contract_selected() {
+	assert_eq!(
+		(
+			hia_contract::C703_CONTRACT_SELECTED,
+			hia_contract::catalog_sha256()
+		),
+		(
+			true,
+			"5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68".to_owned()
+		)
+	);
+}
+
+// The c703 supplier has a different frozen catalog. These controls exercise its
+// real admission boundary with the same well-formed caller input first accepted
+// by an ordinary profile. They never construct an admitted unsupported request.
+fn assert_c703_operator_profile_denied(
+	selected: &RuntimeConfig,
+	tool: &str,
+	arguments: Value,
+) -> PreparedRequest {
+	assert_c703_build_contract_selected();
+	let baseline = config();
+	baseline.validate().unwrap();
+	hia_contract::validate_input(tool, &arguments).unwrap();
+	let original =
+		prepare_request(&baseline, tool, arguments.clone(), Path::new("/controller")).unwrap();
+	validate_report(
+		&original,
+		&serde_json::to_vec(&rejected_report(&original)).unwrap(),
+		0,
+	)
+	.unwrap();
+	let encoded = serde_json::to_value(selected).unwrap();
+	let decoded: RuntimeConfig = serde_json::from_value(encoded.clone()).unwrap();
+	assert_eq!(serde_json::to_value(&decoded).unwrap(), encoded);
+	assert_eq!(
+		decoded.hia_worker.as_ref().unwrap().catalog_sha256,
+		hia_contract::catalog_sha256()
+	);
+	let expected = "the c703-native-v1 build contract does not admit leaf or ARM operator profiles";
+	assert_eq!(
+		decoded.validate().unwrap_err().root_cause().to_string(),
+		expected
+	);
+	assert_eq!(
+		prepare_request(&decoded, tool, arguments.clone(), Path::new("/controller"))
+			.unwrap_err()
+			.root_cause()
+			.to_string(),
+		expected
+	);
+	let repeated = prepare_request(&baseline, tool, arguments, Path::new("/controller")).unwrap();
+	assert_eq!(original.params.stdin, repeated.params.stdin);
+	assert_eq!(original.params.args, repeated.params.args);
+	assert_eq!(
+		original.params.idempotency_key,
+		repeated.params.idempotency_key
+	);
+	assert_eq!(
+		original.worker.profile_sha256,
+		repeated.worker.profile_sha256
+	);
+	assert_eq!(
+		original.worker.request_sha256,
+		repeated.worker.request_sha256
+	);
+	original
+}
+
+fn c703_scenario_arguments(tool: &str) -> Value {
+	match tool {
+		"hia_describe" => json!({"section":"manifest"}),
+		"hia_artifact" => artifact_request("input"),
+		"hia_emit" => {
+			emission_report(
+				&config(),
+				"object",
+				json!({"kind":"canonical", "lowering_profile":{"id":"lowering", "sha256":"e".repeat(64)}}),
+			)
+			.0
+			.worker
+			.arguments
+		}
+		"hia_verify" => scoped_verification_report().0.worker.arguments,
+		"hia_evaluate" | "hia_adopt" => execution_scope_report(&config(), tool).0.worker.arguments,
+		"hia_rollback" => {
+			version_transition_report(tool, "7", "11", "3", "12")
+				.0
+				.worker
+				.arguments
+		}
+		_ => panic!("unregistered c703 admission control scenario"),
+	}
+}
+
+fn c703_supplied_object_arguments(native: bool) -> Value {
+	let mut arguments = c703_scenario_arguments("hia_verify");
+	if native {
+		arguments["subject"] = json!({"kind":"native_artifact",
+			"backend_profile":{"id":"backend", "sha256":"2".repeat(64)},
+			"native_artifact":{"id":"arm-object", "sha256":"3".repeat(64), "uri":"hia://artifacts/arm-object"},
+			"build_receipt":{"id":"arm-build", "sha256":"4".repeat(64), "uri":"hia://artifacts/arm-build"}});
+		arguments["claims"] = json!(["lowering_refinement"]);
+	}
+	hia_contract::validate_input("hia_verify", &arguments).unwrap();
+	arguments
+}
+
+fn assert_c703_operator_scenarios(selected: &RuntimeConfig, tools: &[&str]) {
+	for &tool in tools {
+		if tool == "hia_verify" {
+			for native in [false, true] {
+				assert_c703_operator_profile_denied(
+					selected,
+					tool,
+					c703_supplied_object_arguments(native),
+				);
+			}
+		} else {
+			assert_c703_operator_profile_denied(selected, tool, c703_scenario_arguments(tool));
+		}
+	}
+}
+
+fn assert_c703_refuses_arm_result_fields(
+	target: HostedScalarObjectProfile,
+	owner: Option<HostedScalarObjectOwnerProfile>,
+) {
+	assert_c703_build_contract_selected();
+	let (request, report) = scoped_verification_report();
+	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	for (field, value) in [
+		(
+			"hosted_scalar_object_proof_profile",
+			json!(HostedScalarObjectProofProfile::SuppliedObjectSemanticsV1.as_str()),
+		),
+		("target_triple", json!(target.target_triple())),
+		("object_format", json!(target.object_format())),
+	] {
+		let mut changed = report.clone();
+		changed["response"]["result"][field] = value;
+		assert!(
+			validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err(),
+			"{field}"
+		);
+	}
+	if let Some(owner) = owner {
+		let mut changed = report.clone();
+		changed["response"]["result"]["hosted_scalar_object_owner_profile"] = json!(owner.as_str());
+		assert!(validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
+	}
+	for status in ["proved", "refuted", "unknown", "unsupported"] {
+		let mut changed = report.clone();
+		changed["response"]["result"]["checks"][0]["checker"]["method"] =
+			json!(HOSTED_ARM64_SUPPLIED_OBJECT_METHOD);
+		changed["response"]["result"]["checks"][0]["status"] = json!(status);
+		assert!(
+			validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err(),
+			"{status}"
+		);
+	}
+}
+
 fn emission_report(
 	config: &RuntimeConfig,
 	output_kind: &str,
@@ -861,14 +1026,18 @@ fn pre_execution_admission_errors_offer_correction_without_an_operation_claim() 
 	)
 	.err()
 	.unwrap();
-	let response =
-		admission_failure("hia_artifact", &arguments, &config, &error.to_string()).unwrap();
+	let response = admission_failure("hia_artifact", &arguments, &config, &error).unwrap();
 	assert_eq!(response["status"], "rejected");
 	assert_eq!(response["error"]["retry_action"], "refresh_context");
 	assert!(response.get("operation").is_none());
 	arguments["catalog_sha256"] = json!(hia_contract::catalog_sha256());
-	let response =
-		admission_failure("hia_artifact", &arguments, &config, "Capture root refused").unwrap();
+	let response = admission_failure(
+		"hia_artifact",
+		&arguments,
+		&config,
+		&anyhow::anyhow!("Capture root refused"),
+	)
+	.unwrap();
 	assert_eq!(response["error"]["retry_action"], "correct_input");
 }
 
@@ -1625,6 +1794,9 @@ fn scalar_leaf_selection_requires_matching_delivery_execution_and_manifest_pins(
 				profile.selfhost_execution_profile = execution.map(str::to_owned);
 				let expected = if pins {
 					admitted.contains(&(delivery, execution))
+						&& !(hia_contract::C703_CONTRACT_SELECTED
+							&& (delivery == Some(SELFHOST_SCALAR_LEAF_DELIVERY)
+								|| execution == Some(SELFHOST_SCALAR_LEAF_EXECUTION)))
 				} else {
 					delivery.is_none() && execution.is_none()
 				};
@@ -1685,6 +1857,37 @@ fn scalar_leaf_selection_binds_fixed_argv_without_changing_the_operation_owner()
 		leaf_selfhost_config(false),
 		leaf_selfhost_config(true),
 	];
+	if hia_contract::C703_CONTRACT_SELECTED {
+		let supported: Vec<_> = selections[..3].iter().map(prepare).collect();
+		let mut profiles = std::collections::BTreeSet::new();
+		let mut requests = std::collections::BTreeSet::new();
+		for original in &supported {
+			assert_eq!(
+				original.params.idempotency_key,
+				supported[0].params.idempotency_key
+			);
+			assert!(profiles.insert(original.worker.profile_sha256.clone()));
+			assert!(requests.insert(original.worker.request_sha256.clone()));
+			validate_report(
+				original,
+				&serde_json::to_vec(&rejected_report(original)).unwrap(),
+				0,
+			)
+			.unwrap();
+		}
+		for selected in &selections[3..] {
+			let ordinary = assert_c703_operator_profile_denied(
+				selected,
+				"hia_artifact",
+				artifact_request("input"),
+			);
+			assert_eq!(
+				ordinary.params.idempotency_key,
+				supported[0].params.idempotency_key
+			);
+		}
+		return;
+	}
 	let requests: Vec<_> = selections.iter().map(prepare).collect();
 	let owner = requests[0].params.idempotency_key.clone();
 	let mut profiles = std::collections::BTreeSet::new();
@@ -1756,6 +1959,42 @@ fn scalar_leaf_selection_binds_fixed_argv_without_changing_the_operation_owner()
 
 #[test]
 fn scalar_leaf_selection_cannot_be_supplied_by_mcp_arguments() {
+	// Reach caller-schema validation under a genuinely admitted ordinary profile
+	// in both builds; an unsupported operator profile must not mask this check.
+	let ordinary = config();
+	prepare_request(
+		&ordinary,
+		"hia_artifact",
+		artifact_request("input"),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	for field in [
+		"selfhost_compiler_manifest",
+		"selfhost_compiler_sha256",
+		"selfhost_delivery_profile",
+		"selfhost_execution_profile",
+		"delivery_profile",
+		"execution_profile",
+	] {
+		let mut arguments = artifact_request("input");
+		arguments[field] = json!(SELFHOST_SCALAR_LEAF_EXECUTION);
+		assert!(
+			hia_contract::validate_input("hia_artifact", &arguments).is_err(),
+			"{field}"
+		);
+		let error = prepare_request(
+			&ordinary,
+			"hia_artifact",
+			arguments,
+			Path::new("/controller"),
+		)
+		.unwrap_err();
+		assert!(
+			!error.to_string().contains("c703-native-v1 build contract"),
+			"{field}: {error}"
+		);
+	}
 	for field in [
 		"selfhost_compiler_manifest",
 		"selfhost_compiler_sha256",
@@ -1781,6 +2020,25 @@ fn scalar_leaf_selection_cannot_be_supplied_by_mcp_arguments() {
 
 #[test]
 fn scalar_leaf_emission_binding_requires_explicit_leaf_codegen() {
+	if hia_contract::C703_CONTRACT_SELECTED {
+		let arguments = c703_scenario_arguments("hia_emit");
+		for execution in [false, true] {
+			assert_c703_operator_profile_denied(
+				&leaf_selfhost_config(execution),
+				"hia_emit",
+				arguments.clone(),
+			);
+		}
+		let mut unsupported = arguments;
+		unsupported["codegen"] = json!({"kind":"explicit_scalar_leaf",
+			"plan_profile":{"id":"leaf-plan-profile", "sha256":"e".repeat(64)},
+			"plan":{"id":"leaf-plan", "sha256":"c".repeat(64), "uri":"hia://artifacts/leaf-plan"}});
+		assert!(hia_contract::validate_input("hia_emit", &unsupported).is_err());
+		assert!(
+			prepare_request(&config(), "hia_emit", unsupported, Path::new("/controller")).is_err()
+		);
+		return;
+	}
 	let canonical =
 		json!({"kind":"canonical", "lowering_profile":{"id":"lowering", "sha256":"e".repeat(64)}});
 	let (old, mut report) = emission_report(&shared_selfhost_config(), "shared", canonical);
@@ -1881,6 +2139,12 @@ fn scalar_leaf_proof_binding_cannot_reuse_the_b04_checker_identity() {
 			"candidate":check["subject"]["candidate"], "base_program":null,
 			"validation_profile":check["profile"], "subject":subject,
 			"claims":["lowering_refinement"]});
+		if hia_contract::C703_CONTRACT_SELECTED
+			&& profile.selfhost_delivery_profile.as_deref() == Some(SELFHOST_SCALAR_LEAF_DELIVERY)
+		{
+			assert_c703_operator_profile_denied(&selected, "hia_verify", arguments.clone());
+			continue;
+		}
 		let request = prepare_request(
 			&selected,
 			"hia_verify",
@@ -1912,6 +2176,29 @@ fn scalar_leaf_proof_binding_cannot_reuse_the_b04_checker_identity() {
 
 #[test]
 fn scalar_leaf_execution_binding_requires_the_new_explicit_execution_selection() {
+	if hia_contract::C703_CONTRACT_SELECTED {
+		for tool in ["hia_evaluate", "hia_adopt"] {
+			let (shared, report) =
+				execution_scope_report(&executing_shared_selfhost_config(), tool);
+			hia_contract::validate_input(tool, &shared.worker.arguments).unwrap();
+			hia_contract::validate_output(tool, &report["response"]).unwrap();
+			validate_report(&shared, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+			for execution in [false, true] {
+				assert_c703_operator_profile_denied(
+					&leaf_selfhost_config(execution),
+					tool,
+					shared.worker.arguments.clone(),
+				);
+			}
+			let mut unsupported = report;
+			unsupported["response"]["result"]["selfhost_execution_profile"] =
+				json!(SELFHOST_SCALAR_LEAF_EXECUTION);
+			assert!(
+				validate_report(&shared, &serde_json::to_vec(&unsupported).unwrap(), 0).is_err()
+			);
+		}
+		return;
+	}
 	for tool in ["hia_evaluate", "hia_adopt"] {
 		let (selected, report) = execution_scope_report(&leaf_selfhost_config(true), tool);
 		validate_report(&selected, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
@@ -1976,616 +2263,6 @@ fn scalar_leaf_execution_binding_requires_the_new_explicit_execution_selection()
 			.to_string()
 			.contains("does not support evaluation or adoption"));
 	}
-}
-
-// Typed workspace transport controls only. They do not map HIA images, build
-// modules, execute ELF, or substitute for the real installed-worker qualification.
-const TYPED_WORKSPACE_FIELDS: [&str; 7] = [
-	"typed_scalar_workspace_profile",
-	"typed_scalar_workspace_graph_manifest",
-	"typed_scalar_workspace_graph_manifest_sha256",
-	"typed_scalar_workspace_object_manifest",
-	"typed_scalar_workspace_object_manifest_sha256",
-	"typed_scalar_workspace_linker_manifest",
-	"typed_scalar_workspace_linker_manifest_sha256",
-];
-
-fn typed_workspace_config() -> RuntimeConfig {
-	let mut selected = config();
-	let profile = selected.hia_worker.as_mut().unwrap();
-	profile.typed_scalar_workspace_profile = Some(TypedScalarWorkspaceProfile::ThreeOwnerElfV1);
-	profile.typed_scalar_workspace_graph_manifest =
-		Some("/srv/hia-install/typed-graph.json".into());
-	profile.typed_scalar_workspace_graph_manifest_sha256 = Some("3".repeat(64));
-	profile.typed_scalar_workspace_object_manifest =
-		Some("/srv/hia-install/typed-object.json".into());
-	profile.typed_scalar_workspace_object_manifest_sha256 = Some("4".repeat(64));
-	profile.typed_scalar_workspace_linker_manifest =
-		Some("/srv/hia-install/typed-linker.json".into());
-	profile.typed_scalar_workspace_linker_manifest_sha256 = Some("5".repeat(64));
-	selected
-}
-
-fn typed_workspace_emission_report(output_kind: &str) -> (PreparedRequest, Value) {
-	let codegen = json!({"kind":"canonical",
-		"lowering_profile":{"id":"lowering","sha256":"e".repeat(64)}});
-	let (template, original) = emission_report(&typed_workspace_config(), output_kind, codegen);
-	let mut arguments = template.worker.arguments.clone();
-	arguments["verification_receipts"] = json!([{
-		"id":"core-receipt", "sha256":"9".repeat(64), "uri":"hia://artifacts/core-receipt"
-	}]);
-	let request = prepare_request(
-		&typed_workspace_config(),
-		"hia_emit",
-		arguments,
-		Path::new("/controller"),
-	)
-	.unwrap();
-	let mut report = rejected_report(&request);
-	report["response"] = original["response"].clone();
-	let result = &mut report["response"]["result"];
-	result["typed_scalar_workspace_profile"] =
-		json!(TypedScalarWorkspaceProfile::ThreeOwnerElfV1.as_str());
-	result["target_triple"] = json!("x86_64-unknown-linux-gnu");
-	result["object_format"] = json!("elf");
-	result["codegen_backend"] = json!("hia-native-typed-modules");
-	result["linker_used"] = json!(true);
-	(request, report)
-}
-
-fn typed_workspace_verification_report() -> (PreparedRequest, Value) {
-	let (template, original) = scoped_verification_report();
-	let request = prepare_request(
-		&typed_workspace_config(),
-		"hia_verify",
-		template.worker.arguments.clone(),
-		Path::new("/controller"),
-	)
-	.unwrap();
-	let mut report = rejected_report(&request);
-	report["response"] = original["response"].clone();
-	let result = &mut report["response"]["result"];
-	result["typed_scalar_workspace_profile"] =
-		json!(TypedScalarWorkspaceProfile::ThreeOwnerElfV1.as_str());
-	result["target_triple"] = json!("x86_64-unknown-linux-gnu");
-	result["object_format"] = json!("elf");
-	(request, report)
-}
-
-#[test]
-fn typed_workspace_configuration_requires_exactly_seven_closed_admin_fields() {
-	let full = serde_json::to_value(typed_workspace_config()).unwrap();
-	for mask in 0_u16..128 {
-		let mut raw = serde_json::to_value(config()).unwrap();
-		for (index, field) in TYPED_WORKSPACE_FIELDS.iter().enumerate() {
-			if mask & (1 << index) != 0 {
-				raw["hia_worker"][*field] = full["hia_worker"][*field].clone();
-			}
-		}
-		let parsed: RuntimeConfig = serde_json::from_value(raw).unwrap();
-		assert_eq!(
-			parsed.validate().is_ok(),
-			mask == 0 || mask == 127,
-			"{mask}"
-		);
-	}
-	let mut unknown = full.clone();
-	unknown["hia_worker"]["typed_scalar_workspace_profile"] =
-		json!("hepta.hia.agent.typed-scalar-workspace-elf.v999");
-	assert!(serde_json::from_value::<RuntimeConfig>(unknown).is_err());
-	for field in TYPED_WORKSPACE_FIELDS {
-		for wrong in [json!(true), json!(7), json!({}), json!([])] {
-			let mut raw = full.clone();
-			raw["hia_worker"][field] = wrong;
-			assert!(
-				serde_json::from_value::<RuntimeConfig>(raw).is_err(),
-				"{field}"
-			);
-		}
-	}
-	// ARM fields are optional registered administrator inputs. Explicit null
-	// stays absent from the exact Typed profile and its durable identity.
-	for field in [
-		"hosted_scalar_object_profile",
-		"hosted_scalar_object_owner_profile",
-		"hosted_scalar_object_lowering_manifest",
-		"hosted_scalar_object_lowering_manifest_sha256",
-		"hosted_scalar_object_container_manifest",
-		"hosted_scalar_object_container_manifest_sha256",
-		"hosted_scalar_object_core_admission_manifest",
-		"hosted_scalar_object_core_admission_manifest_sha256",
-		"hosted_scalar_object_json_decode_manifest",
-		"hosted_scalar_object_json_decode_manifest_sha256",
-		"hosted_scalar_object_json_canonical_manifest",
-		"hosted_scalar_object_json_canonical_manifest_sha256",
-		"hosted_scalar_object_packet_manifest",
-		"hosted_scalar_object_packet_manifest_sha256",
-		"hosted_scalar_object_proof_profile",
-	] {
-		let mut raw = full.clone();
-		raw["hia_worker"][field] = Value::Null;
-		let parsed: RuntimeConfig = serde_json::from_value(raw).unwrap();
-		assert!(parsed.validate().is_ok(), "{field}");
-		assert_eq!(
-			serde_json::to_value(parsed.hia_worker.unwrap()).unwrap(),
-			full["hia_worker"],
-			"{field}"
-		);
-	}
-	for legacy in [
-		native_config(),
-		selfhost_config(),
-		shared_selfhost_config(),
-		executing_shared_selfhost_config(),
-		leaf_selfhost_config(false),
-		leaf_selfhost_config(true),
-	] {
-		let mut raw = serde_json::to_value(legacy).unwrap();
-		for field in TYPED_WORKSPACE_FIELDS {
-			raw["hia_worker"][field] = full["hia_worker"][field].clone();
-		}
-		assert!(serde_json::from_value::<RuntimeConfig>(raw)
-			.unwrap()
-			.validate()
-			.is_err());
-	}
-}
-
-#[test]
-fn typed_workspace_manifest_paths_and_digests_keep_the_existing_installation_policy() {
-	let full = serde_json::to_value(typed_workspace_config()).unwrap();
-	for field in TYPED_WORKSPACE_FIELDS.into_iter().skip(1) {
-		for wrong in if field.ends_with("_sha256") {
-			vec!["".into(), "a".repeat(63), "A".repeat(64), "g".repeat(64)]
-		} else {
-			vec![
-				"".into(),
-				"relative/owner.json".into(),
-				"/outside/owner.json".into(),
-				"/srv/hia-state/owner.json".into(),
-				"/srv/blocked/owner.json".into(),
-				"/srv/install/../owner.json".into(),
-			]
-		} {
-			let mut raw = full.clone();
-			raw["hosts"]["worker"]["protected_path_prefixes"] = json!(["/srv/blocked"]);
-			raw["hia_worker"][field] = json!(wrong);
-			assert!(
-				serde_json::from_value::<RuntimeConfig>(raw)
-					.unwrap()
-					.validate()
-					.is_err(),
-				"{field}"
-			);
-		}
-	}
-	for field in [
-		"typed_scalar_workspace_object_manifest",
-		"typed_scalar_workspace_linker_manifest",
-	] {
-		let mut raw = full.clone();
-		raw["hia_worker"][field] =
-			full["hia_worker"]["typed_scalar_workspace_graph_manifest"].clone();
-		assert!(serde_json::from_value::<RuntimeConfig>(raw)
-			.unwrap()
-			.validate()
-			.is_err());
-	}
-}
-
-#[test]
-fn typed_workspace_absence_preserves_legacy_serialization_and_request_bytes() {
-	for original in [
-		config(),
-		native_config(),
-		selfhost_config(),
-		shared_selfhost_config(),
-		executing_shared_selfhost_config(),
-		leaf_selfhost_config(false),
-		leaf_selfhost_config(true),
-	] {
-		let serialized = serde_json::to_value(&original).unwrap();
-		assert!(TYPED_WORKSPACE_FIELDS
-			.iter()
-			.all(|field| serialized["hia_worker"].get(*field).is_none()));
-		let mut raw = serialized.clone();
-		for field in TYPED_WORKSPACE_FIELDS {
-			raw["hia_worker"][field] = Value::Null;
-		}
-		let explicit_none: RuntimeConfig = serde_json::from_value(raw).unwrap();
-		assert_eq!(serde_json::to_value(&explicit_none).unwrap(), serialized);
-		let a = prepare_request(
-			&original,
-			"hia_artifact",
-			artifact_request("same input"),
-			Path::new("/controller"),
-		)
-		.unwrap();
-		let b = prepare_request(
-			&explicit_none,
-			"hia_artifact",
-			artifact_request("same input"),
-			Path::new("/controller"),
-		)
-		.unwrap();
-		assert_eq!(a.params.args, b.params.args);
-		assert_eq!(a.params.stdin, b.params.stdin);
-		assert_eq!(a.worker.request_sha256, b.worker.request_sha256);
-		assert_eq!(a.worker.profile_sha256, b.worker.profile_sha256);
-		assert!(!a
-			.params
-			.args
-			.iter()
-			.any(|arg| arg.starts_with("--typed-scalar-workspace-")));
-	}
-}
-
-#[test]
-fn typed_workspace_fixed_argv_and_pins_bind_requests_without_new_owner_authority() {
-	let selected = typed_workspace_config();
-	selected.validate().unwrap();
-	let prepare = |config: &RuntimeConfig, tool: &str, args: Value| {
-		prepare_request(config, tool, args, Path::new("/controller")).unwrap()
-	};
-	let request = prepare(&selected, "hia_artifact", artifact_request("workspace"));
-	let query = prepare(&selected, "hia_describe", json!({"section":"manifest"}));
-	let profile = serde_json::to_value(selected.hia_worker.as_ref().unwrap()).unwrap();
-	for field in TYPED_WORKSPACE_FIELDS {
-		let flag = format!("--{}", field.replace('_', "-"));
-		let value = profile[field].as_str().unwrap();
-		for prepared in [&request, &query] {
-			assert_eq!(
-				prepared
-					.params
-					.args
-					.windows(2)
-					.filter(|row| row[0] == flag && row[1] == value)
-					.count(),
-				1,
-				"{field}"
-			);
-		}
-	}
-	let legacy = prepare(&config(), "hia_artifact", artifact_request("workspace"));
-	assert_eq!(
-		request.params.idempotency_key,
-		legacy.params.idempotency_key
-	);
-	assert_ne!(request.worker.profile_sha256, legacy.worker.profile_sha256);
-	assert_ne!(request.worker.request_sha256, legacy.worker.request_sha256);
-	for field in TYPED_WORKSPACE_FIELDS.into_iter().skip(1) {
-		let mut raw = serde_json::to_value(&selected).unwrap();
-		raw["hia_worker"][field] = if field.ends_with("_sha256") {
-			json!("6".repeat(64))
-		} else {
-			json!(format!("/srv/hia-install/next-{field}.json"))
-		};
-		let changed: RuntimeConfig = serde_json::from_value(raw).unwrap();
-		let mutation = prepare(&changed, "hia_artifact", artifact_request("workspace"));
-		let readonly = prepare(&changed, "hia_describe", json!({"section":"manifest"}));
-		assert_eq!(
-			mutation.params.idempotency_key,
-			request.params.idempotency_key
-		);
-		assert_ne!(
-			readonly.params.idempotency_key,
-			query.params.idempotency_key
-		);
-		for (before, after) in [(&request, &mutation), (&query, &readonly)] {
-			assert_ne!(before.worker.profile_sha256, after.worker.profile_sha256);
-			assert_ne!(before.worker.request_sha256, after.worker.request_sha256);
-			assert_ne!(
-				super::super::runtime::jobs::request_digest(&before.params).unwrap(),
-				super::super::runtime::jobs::request_digest(&after.params).unwrap()
-			);
-			assert_eq!(before.params.host, after.params.host);
-			assert_eq!(before.params.executable, after.params.executable);
-			assert_eq!(before.params.cwd, after.params.cwd);
-			assert_eq!(before.params.env, after.params.env);
-			assert_eq!(before.params.timeout_seconds, after.params.timeout_seconds);
-			assert_eq!(
-				before.params.memory_max_bytes,
-				after.params.memory_max_bytes
-			);
-			assert_eq!(
-				before.params.cpu_quota_percent,
-				after.params.cpu_quota_percent
-			);
-			assert_eq!(before.params.nice, after.params.nice);
-		}
-		assert!(validate_report(
-			&mutation,
-			&serde_json::to_vec(&rejected_report(&request)).unwrap(),
-			0
-		)
-		.is_err());
-	}
-}
-
-#[test]
-fn typed_workspace_emission_binds_the_selected_unexecuted_elf_scope() {
-	let (request, report) = typed_workspace_emission_report("executable");
-	hia_contract::validate_output("hia_emit", &report["response"]).unwrap();
-	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
-	for (field, value) in [
-		("typed_scalar_workspace_profile", Value::Null),
-		("target_triple", json!("aarch64-linux-android")),
-		("object_format", json!("ELF64")),
-		("codegen_backend", json!("hia-direct")),
-		("linker_used", json!(false)),
-		("native_execution_observed", json!(true)),
-		("adopted", json!(true)),
-		("llvm_codegen_used", json!(true)),
-		("external_assembler_used", json!(true)),
-		(
-			"hosted_scalar_object_owner_profile",
-			json!("hepta.hia.program.arm64-scalar-hia-lowering-object.v3"),
-		),
-	] {
-		let mut changed = report.clone();
-		changed["response"]["result"][field] = value;
-		assert!(
-			validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err(),
-			"{field}"
-		);
-	}
-	for kind in ["object", "shared"] {
-		let (request, report) = typed_workspace_emission_report(kind);
-		assert!(
-			validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).is_err(),
-			"{kind}"
-		);
-	}
-	let mut args = request.worker.arguments.clone();
-	args["verification_receipts"] = json!([]);
-	assert!(
-		validate_result_bindings("hia_emit", &args, &report["response"], &request.profile).is_err()
-	);
-	let mut args = request.worker.arguments.clone();
-	args["codegen"]["kind"] = json!("machine_plan");
-	assert!(
-		validate_result_bindings("hia_emit", &args, &report["response"], &request.profile).is_err()
-	);
-}
-
-#[test]
-fn typed_workspace_schema_valid_reports_cannot_switch_operator_selection() {
-	let (selected, typed) = typed_workspace_emission_report("executable");
-	let canonical = json!({"kind":"canonical",
-		"lowering_profile":{"id":"lowering","sha256":"e".repeat(64)}});
-	let (default, direct) = emission_report(&config(), "object", canonical);
-	for response in [&typed["response"], &direct["response"]] {
-		hia_contract::validate_output("hia_emit", response).unwrap();
-	}
-	let mut changed = rejected_report(&selected);
-	changed["response"] = direct["response"].clone();
-	assert!(validate_report(&selected, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
-	let mut changed = rejected_report(&default);
-	changed["response"] = typed["response"].clone();
-	assert!(validate_report(&default, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
-	for (field, value) in [
-		(
-			"hosted_scalar_object_profile",
-			json!("hepta.hia.program.macos-arm64-scalar-object.v1"),
-		),
-		(
-			"hosted_scalar_object_owner_profile",
-			json!("hepta.hia.program.arm64-scalar-hia-lowering-object.v3"),
-		),
-		(
-			"hosted_scalar_object_proof_profile",
-			json!("hepta.hia.arm64-scalar-supplied-object-semantics.v1"),
-		),
-		("target_triple", json!("x86_64-unknown-linux-gnu")),
-		("object_format", json!("elf")),
-	] {
-		let mut changed = direct["response"].clone();
-		changed["result"][field] = value.clone();
-		assert!(
-			validate_result_bindings(
-				"hia_emit",
-				&default.worker.arguments,
-				&changed,
-				&default.profile
-			)
-			.is_err(),
-			"{field}"
-		);
-		let (core, report) = scoped_verification_report();
-		let mut changed = report["response"].clone();
-		changed["result"][field] = value;
-		assert!(
-			validate_result_bindings(
-				"hia_verify",
-				&core.worker.arguments,
-				&changed,
-				&core.profile
-			)
-			.is_err(),
-			"{field}"
-		);
-	}
-	let mut executable_arguments = default.worker.arguments.clone();
-	executable_arguments["output_kind"] = json!("executable");
-	assert!(validate_result_bindings(
-		"hia_emit",
-		&executable_arguments,
-		&direct["response"],
-		&default.profile
-	)
-	.is_err());
-	let mut without_marker = direct.clone();
-	without_marker["response"]["result"]["codegen_backend"] = json!("hia-native-typed-modules");
-	assert!(validate_report(&default, &serde_json::to_vec(&without_marker).unwrap(), 0).is_err());
-}
-
-#[test]
-fn typed_workspace_verification_keeps_exact_core_only_claims_and_installation() {
-	let (request, report) = typed_workspace_verification_report();
-	hia_contract::validate_output("hia_verify", &report["response"]).unwrap();
-	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
-	for claim in [
-		"encoding_check",
-		"behavior_equivalence",
-		"lowering_refinement",
-	] {
-		let mut args = request.worker.arguments.clone();
-		args["claims"] = json!([claim]);
-		assert!(
-			validate_result_bindings("hia_verify", &args, &report["response"], &request.profile)
-				.is_err(),
-			"{claim}"
-		);
-	}
-	let mut args = request.worker.arguments.clone();
-	args["base_program"] = request.worker.arguments["candidate"].clone();
-	assert!(
-		validate_result_bindings("hia_verify", &args, &report["response"], &request.profile)
-			.is_err()
-	);
-	let mut args = request.worker.arguments.clone();
-	args["subject"] = json!({"kind":"native_artifact"});
-	assert!(
-		validate_result_bindings("hia_verify", &args, &report["response"], &request.profile)
-			.is_err()
-	);
-	for field in ["worker_sha256", "backend_sha256", "catalog_sha256"] {
-		let mut changed = report.clone();
-		changed["response"]["result"]["checks"][0]["checker"]["installation"][field] =
-			json!("f".repeat(64));
-		assert!(validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
-	}
-	let mut changed = report.clone();
-	changed["response"]["result"]["checks"][0]["checker"]["method"] =
-		json!("independent_selfhost_scalar_shared_validation");
-	assert!(validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
-	let (unselected, mut old) = scoped_verification_report();
-	old["response"] = report["response"].clone();
-	assert!(validate_report(&unselected, &serde_json::to_vec(&old).unwrap(), 0).is_err());
-}
-
-#[test]
-fn typed_workspace_marker_never_grants_execution_activation_or_other_tool_scope() {
-	let profile = typed_workspace_config().hia_worker.unwrap();
-	for tool in ["hia_evaluate", "hia_adopt", "hia_rollback"] {
-		assert!(validate_result_bindings(
-			tool,
-			&json!({}),
-			&json!({"status":"completed","result":{}}),
-			&profile
-		)
-		.is_err());
-		validate_result_bindings(tool, &json!({}), &json!({"status":"rejected"}), &profile)
-			.unwrap();
-	}
-	// Keep the actual main finite scalar lifecycle available only under its
-	// original explicit execution selection; its completed report cannot transfer.
-	for tool in ["hia_evaluate", "hia_adopt"] {
-		let (scalar, report) = execution_scope_report(&executing_shared_selfhost_config(), tool);
-		validate_report(&scalar, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
-		assert!(validate_result_bindings(
-			tool,
-			&scalar.worker.arguments,
-			&report["response"],
-			&profile
-		)
-		.is_err());
-	}
-	for tool in [
-		"hia_describe",
-		"hia_read",
-		"hia_resource_read",
-		"hia_artifact",
-		"hia_context",
-		"hia_inspect",
-		"hia_candidate",
-	] {
-		assert!(
-			validate_result_bindings(
-				tool,
-				&json!({}),
-				&json!({
-				"status":"completed","result":{
-					"typed_scalar_workspace_profile":TypedScalarWorkspaceProfile::ThreeOwnerElfV1.as_str()
-				}}),
-				&profile
-			)
-			.is_err(),
-			"{tool}"
-		);
-	}
-}
-
-#[test]
-fn typed_workspace_admin_fields_remain_unavailable_to_tool_callers() {
-	let raw = serde_json::to_value(typed_workspace_config()).unwrap();
-	for field in TYPED_WORKSPACE_FIELDS {
-		let mut arguments = artifact_request("workspace");
-		arguments[field] = raw["hia_worker"][field].clone();
-		assert!(
-			prepare_request(
-				&typed_workspace_config(),
-				"hia_artifact",
-				arguments,
-				Path::new("/controller")
-			)
-			.is_err(),
-			"{field}"
-		);
-	}
-	assert_eq!(hia_contract::TOOLS.len(), 11);
-}
-
-#[test]
-fn typed_workspace_candidate_success_requires_the_selected_workspace_import() {
-	let artifact = json!({"id":"workspace", "sha256":"c".repeat(64),
-		"uri":"hia://artifacts/workspace"});
-	let candidate_report = |config: &RuntimeConfig, change: Value| {
-		let request = prepare_request(
-			config,
-			"hia_candidate",
-			json!({
-				"catalog_sha256":hia_contract::catalog_sha256(),
-				"context":{"id":"compile-only", "sha256":"d".repeat(64)},
-				"request_key":"typed-workspace", "change":change
-			}),
-			Path::new("/controller"),
-		)
-		.unwrap();
-		let mut report = rejected_report(&request);
-		report["response"] = json!({
-			"contract_version":hia_contract::CONTRACT_VERSION,
-			"request_id":"workspace-candidate", "status":"completed",
-			"result":{
-				"candidate":artifact, "base_program":null, "diagnostics":artifact,
-				"core_admitted":true, "behavior_equivalence_proved":false, "adopted":false
-			}
-		});
-		(request, report)
-	};
-	let workspace = json!({"kind":"import","format":"core-workspace-json.v1","source":artifact});
-	let (selected, admitted) = candidate_report(&typed_workspace_config(), workspace.clone());
-	hia_contract::validate_output("hia_candidate", &admitted["response"]).unwrap();
-	validate_report(&selected, &serde_json::to_vec(&admitted).unwrap(), 0).unwrap();
-	let (unselected, transferred) = candidate_report(&config(), workspace);
-	assert!(validate_report(&unselected, &serde_json::to_vec(&transferred).unwrap(), 0).is_err());
-	for format in ["core-json", "hia-asm.v1"] {
-		let change = json!({"kind":"import","format":format,"source":artifact});
-		let (legacy, original) = candidate_report(&config(), change.clone());
-		validate_report(&legacy, &serde_json::to_vec(&original).unwrap(), 0).unwrap();
-		let (selected, invalid) = candidate_report(&typed_workspace_config(), change);
-		assert!(validate_report(&selected, &serde_json::to_vec(&invalid).unwrap(), 0).is_err());
-	}
-	let mut patch_arguments = selected.worker.arguments.clone();
-	patch_arguments["change"] = json!({"kind":"patch", "base_program":artifact,
-		"patch_schema":"hepta.hia.patch.v1", "patch":artifact});
-	assert!(validate_result_bindings(
-		"hia_candidate",
-		&patch_arguments,
-		&admitted["response"],
-		&selected.profile
-	)
-	.is_err());
 }
 
 const HOSTED_SCALAR_CASES: [(HostedScalarObjectProfile, &str, &str, &str); 2] = [
@@ -2660,6 +2337,14 @@ fn hosted_scalar_selection_binds_query_and_mutation_identity_without_new_authori
 	let original = prepare(&config());
 	let mut profile_digests = Vec::new();
 	for (selection, name, _, _) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			assert_c703_operator_scenarios(
+				&hosted_scalar_config(selection),
+				&["hia_artifact", "hia_describe"],
+			);
+			assert_c703_refuses_arm_result_fields(selection, None);
+			continue;
+		}
 		let config = hosted_scalar_config(selection);
 		config.validate().unwrap();
 		let selected = prepare(&config);
@@ -2737,7 +2422,12 @@ fn hosted_scalar_selection_binds_query_and_mutation_identity_without_new_authori
 		}
 		profile_digests.push(selected.worker.profile_sha256);
 	}
-	assert_ne!(profile_digests[0], profile_digests[1]);
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert!(profile_digests.is_empty());
+	} else {
+		assert_eq!(profile_digests.len(), 2);
+		assert_ne!(profile_digests[0], profile_digests[1]);
+	}
 }
 
 #[test]
@@ -2790,7 +2480,15 @@ fn hosted_scalar_proof_profile_is_closed_and_requires_its_hosted_target() {
 		.hosted_scalar_object_proof_profile = Some(proof);
 	assert!(unselected.validate().is_err());
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
-		hosted_scalar_proof_config(target).validate().unwrap();
+		if hia_contract::C703_CONTRACT_SELECTED {
+			assert_c703_operator_profile_denied(
+				&hosted_scalar_proof_config(target),
+				"hia_describe",
+				c703_scenario_arguments("hia_describe"),
+			);
+		} else {
+			hosted_scalar_proof_config(target).validate().unwrap();
+		}
 		for mut selected in [native_config(), selfhost_config(), shared_selfhost_config()] {
 			let profile = selected.hia_worker.as_mut().unwrap();
 			profile.hosted_scalar_object_profile = Some(target);
@@ -2808,6 +2506,16 @@ fn hosted_scalar_proof_selection_binds_both_request_paths_without_changing_autho
 	let proof = HostedScalarObjectProofProfile::SuppliedObjectSemanticsV1;
 	let mut profiles = Vec::new();
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			for selected in [
+				hosted_scalar_config(target),
+				hosted_scalar_proof_config(target),
+			] {
+				assert_c703_operator_scenarios(&selected, &["hia_artifact", "hia_describe"]);
+			}
+			assert_c703_refuses_arm_result_fields(target, None);
+			continue;
+		}
 		let old_config = hosted_scalar_config(target);
 		let selected_config = hosted_scalar_proof_config(target);
 		let old = prepare(&old_config, "hia_artifact", artifact_request("same bytes"));
@@ -2893,7 +2601,12 @@ fn hosted_scalar_proof_selection_binds_both_request_paths_without_changing_autho
 		.is_err());
 		profiles.push(selected.worker.profile_sha256);
 	}
-	assert_ne!(profiles[0], profiles[1]);
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert!(profiles.is_empty());
+	} else {
+		assert_eq!(profiles.len(), 2);
+		assert_ne!(profiles[0], profiles[1]);
+	}
 }
 
 #[test]
@@ -2901,6 +2614,19 @@ fn hosted_scalar_proof_emission_retains_its_selection_without_execution_authorit
 	let canonical = json!({"kind":"canonical",
 		"lowering_profile":{"id":"lowering", "sha256":"e".repeat(64)}});
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			for selected in [
+				hosted_scalar_proof_config(target),
+				hosted_scalar_config(target),
+			] {
+				assert_c703_operator_scenarios(
+					&selected,
+					&["hia_emit", "hia_evaluate", "hia_adopt", "hia_rollback"],
+				);
+			}
+			assert_c703_refuses_arm_result_fields(target, None);
+			continue;
+		}
 		let config = hosted_scalar_proof_config(target);
 		let (request, report) = emission_report(&config, "object", canonical.clone());
 		validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
@@ -2949,6 +2675,11 @@ fn completed_hosted_objects_bind_the_exact_target_format_and_no_execution_scope(
 	let canonical =
 		json!({"kind":"canonical", "lowering_profile":{"id":"lowering", "sha256":"e".repeat(64)}});
 	for (selection, name, target, format) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			assert_c703_operator_scenarios(&hosted_scalar_config(selection), &["hia_emit"]);
+			assert_c703_refuses_arm_result_fields(selection, None);
+			continue;
+		}
 		let config = hosted_scalar_config(selection);
 		let (request, report) = emission_report(&config, "object", canonical.clone());
 		assert_eq!(
@@ -3069,6 +2800,14 @@ fn hosted_scalar_profiles_refuse_completed_execution_and_slot_changes() {
 				native_json_packet_arm_owner_config(target, false),
 				native_json_packet_arm_owner_config(target, true),
 			] {
+				if hia_contract::C703_CONTRACT_SELECTED {
+					assert_c703_operator_profile_denied(
+						&selected,
+						tool,
+						legacy.worker.arguments.clone(),
+					);
+					continue;
+				}
 				let request = prepare_request(
 					&selected,
 					tool,
@@ -3146,6 +2885,11 @@ fn hosted_scalar_proof_report(
 #[test]
 fn hosted_scalar_proof_results_bind_both_core_and_native_target_selections() {
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			assert_c703_operator_scenarios(&hosted_scalar_proof_config(target), &["hia_verify"]);
+			assert_c703_refuses_arm_result_fields(target, None);
+			continue;
+		}
 		for native in [false, true] {
 			let (request, report) = hosted_scalar_proof_report(target, native);
 			validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
@@ -3199,6 +2943,11 @@ fn hosted_scalar_proof_results_bind_both_core_and_native_target_selections() {
 #[test]
 fn hosted_scalar_proof_method_and_solver_identity_cannot_upgrade_unknown_results() {
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			assert_c703_operator_scenarios(&hosted_scalar_proof_config(target), &["hia_verify"]);
+			assert_c703_refuses_arm_result_fields(target, None);
+			continue;
+		}
 		let (request, report) = hosted_scalar_proof_report(target, true);
 		for status in ["proved", "refuted"] {
 			let mut terminal = report.clone();
@@ -3263,6 +3012,16 @@ fn hosted_scalar_proof_method_and_solver_identity_cannot_upgrade_unknown_results
 #[test]
 fn hosted_scalar_proof_scope_refuses_other_claims_and_unselected_methods() {
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			for selected in [
+				hosted_scalar_proof_config(target),
+				hosted_scalar_config(target),
+			] {
+				assert_c703_operator_scenarios(&selected, &["hia_verify"]);
+			}
+			assert_c703_refuses_arm_result_fields(target, None);
+			continue;
+		}
 		let (request, report) = hosted_scalar_proof_report(target, true);
 		for claim in ["core_admission", "encoding_check", "behavior_equivalence"] {
 			let mut arguments = request.worker.arguments.clone();
@@ -3338,6 +3097,11 @@ fn hosted_scalar_proof_scope_refuses_other_claims_and_unselected_methods() {
 fn hosted_scalar_verification_only_accepts_completed_core_subject_admission() {
 	let (original, core_report) = scoped_verification_report();
 	for (selection, _, _, _) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			assert_c703_operator_scenarios(&hosted_scalar_config(selection), &["hia_verify"]);
+			assert_c703_refuses_arm_result_fields(selection, None);
+			continue;
+		}
 		let config = hosted_scalar_config(selection);
 		let request = prepare_request(
 			&config,
@@ -3408,6 +3172,10 @@ fn unselected_execution_markers_cannot_enable_default_or_arm_execution() {
 		assert!(validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).is_err());
 		for (target, _, _, _) in HOSTED_SCALAR_CASES {
 			let config = hosted_scalar_config(target);
+			if hia_contract::C703_CONTRACT_SELECTED {
+				assert_c703_operator_profile_denied(&config, tool, c703_scenario_arguments(tool));
+				continue;
+			}
 			let (request, mut report) = execution_scope_report(&config, tool);
 			report["response"]["result"]["selfhost_execution_profile"] =
 				json!("selfhost-scalar-shared-execution-v1");
@@ -3468,7 +3236,15 @@ fn native_arm_owner_verification_report(
 fn native_arm_owner_configuration_requires_a_complete_closed_selection() {
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
 		let selected = native_arm_owner_config(target, false);
-		selected.validate().unwrap();
+		if hia_contract::C703_CONTRACT_SELECTED {
+			assert_c703_operator_profile_denied(
+				&selected,
+				"hia_describe",
+				c703_scenario_arguments("hia_describe"),
+			);
+		} else {
+			selected.validate().unwrap();
+		}
 		let original = serde_json::to_value(&selected).unwrap();
 		for mask in 0_u8..32 {
 			let mut changed = original.clone();
@@ -3483,7 +3259,7 @@ fn native_arm_owner_configuration_requires_a_complete_closed_selection() {
 			let parsed: RuntimeConfig = serde_json::from_value(changed).unwrap();
 			assert_eq!(
 				parsed.validate().is_ok(),
-				mask == 0 || mask == 31,
+				!hia_contract::C703_CONTRACT_SELECTED && (mask == 0 || mask == 31),
 				"mask {mask}"
 			);
 		}
@@ -3580,6 +3356,19 @@ fn native_arm_owner_pins_bind_query_and_mutation_without_new_caller_authority() 
 		prepare_request(config, tool, arguments, Path::new("/controller")).unwrap()
 	};
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			for selected in [
+				hosted_scalar_config(target),
+				native_arm_owner_config(target, false),
+			] {
+				assert_c703_operator_scenarios(&selected, &["hia_artifact", "hia_describe"]);
+			}
+			assert_c703_refuses_arm_result_fields(
+				target,
+				Some(HostedScalarObjectOwnerProfile::NativeLoweringV1),
+			);
+			continue;
+		}
 		let legacy = hosted_scalar_config(target);
 		let selected = native_arm_owner_config(target, false);
 		let original = prepare(&legacy, "hia_artifact", artifact_request("same Core bytes"));
@@ -3733,6 +3522,21 @@ fn native_arm_owner_emission_binds_its_exact_backend_marker_target_and_scope() {
 	let canonical = json!({"kind":"canonical",
 		"lowering_profile":{"id":"lowering", "sha256":"e".repeat(64)}});
 	for (target, _, triple, format) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			for selected in [
+				native_arm_owner_config(target, false),
+				native_arm_owner_config(target, true),
+				hosted_scalar_config(target),
+				hosted_scalar_proof_config(target),
+			] {
+				assert_c703_operator_scenarios(&selected, &["hia_emit"]);
+			}
+			assert_c703_refuses_arm_result_fields(
+				target,
+				Some(HostedScalarObjectOwnerProfile::NativeLoweringV1),
+			);
+			continue;
+		}
 		for proof in [false, true] {
 			let selected = native_arm_owner_config(target, proof);
 			let (request, report) = emission_report(&selected, "object", canonical.clone());
@@ -3848,6 +3652,14 @@ fn native_arm_owner_emission_binds_its_exact_backend_marker_target_and_scope() {
 #[test]
 fn native_arm_owner_core_and_supplied_object_results_bind_selection_independently() {
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			assert_c703_operator_scenarios(&native_arm_owner_config(target, true), &["hia_verify"]);
+			assert_c703_refuses_arm_result_fields(
+				target,
+				Some(HostedScalarObjectOwnerProfile::NativeLoweringV1),
+			);
+			continue;
+		}
 		for (proof, native) in [(false, false), (true, false), (true, true)] {
 			let (request, report) = native_arm_owner_verification_report(target, proof, native);
 			validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
@@ -3947,6 +3759,28 @@ fn native_arm_owner_core_and_supplied_object_results_bind_selection_independentl
 #[test]
 fn native_arm_owner_markers_do_not_grant_proof_or_execution_authority() {
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			for selected in [
+				native_arm_owner_config(target, false),
+				native_arm_owner_config(target, true),
+			] {
+				assert_c703_operator_scenarios(
+					&selected,
+					&[
+						"hia_verify",
+						"hia_evaluate",
+						"hia_adopt",
+						"hia_rollback",
+						"hia_describe",
+					],
+				);
+			}
+			assert_c703_refuses_arm_result_fields(
+				target,
+				Some(HostedScalarObjectOwnerProfile::NativeLoweringV1),
+			);
+			continue;
+		}
 		let (request, report) = native_arm_owner_verification_report(target, true, true);
 		for claim in ["core_admission", "encoding_check", "behavior_equivalence"] {
 			let mut arguments = request.worker.arguments.clone();
@@ -4051,7 +3885,15 @@ fn native_core_arm_owner_versions_require_their_exact_complete_selection() {
 		.collect();
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
 		let selected = native_core_arm_owner_config(target, false);
-		selected.validate().unwrap();
+		if hia_contract::C703_CONTRACT_SELECTED {
+			assert_c703_operator_profile_denied(
+				&selected,
+				"hia_describe",
+				c703_scenario_arguments("hia_describe"),
+			);
+		} else {
+			selected.validate().unwrap();
+		}
 		let original = serde_json::to_value(&selected).unwrap();
 		for mask in 0_u8..128 {
 			let mut changed = original.clone();
@@ -4066,7 +3908,7 @@ fn native_core_arm_owner_versions_require_their_exact_complete_selection() {
 			let parsed: RuntimeConfig = serde_json::from_value(changed).unwrap();
 			assert_eq!(
 				parsed.validate().is_ok(),
-				mask == 0 || mask == 127,
+				!hia_contract::C703_CONTRACT_SELECTED && (mask == 0 || mask == 127),
 				"v2 mask {mask}"
 			);
 		}
@@ -4163,6 +4005,19 @@ fn native_core_arm_owner_pins_bind_fixed_argv_and_request_identity_without_calle
 		prepare_request(selected, tool, arguments, Path::new("/controller")).unwrap()
 	};
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			for selected in [
+				native_arm_owner_config(target, false),
+				native_core_arm_owner_config(target, false),
+			] {
+				assert_c703_operator_scenarios(&selected, &["hia_artifact", "hia_describe"]);
+			}
+			assert_c703_refuses_arm_result_fields(
+				target,
+				Some(HostedScalarObjectOwnerProfile::NativeCoreLoweringV2),
+			);
+			continue;
+		}
 		let v1_config = native_arm_owner_config(target, false);
 		let selected = native_core_arm_owner_config(target, false);
 		let original = prepare(&v1_config, "hia_artifact", artifact_request("same Core"));
@@ -4286,6 +4141,22 @@ fn native_core_arm_owner_results_bind_the_selected_version_beyond_the_schema_enu
 	let canonical = json!({"kind":"canonical",
 		"lowering_profile":{"id":"lowering", "sha256":"e".repeat(64)}});
 	for (target, _, triple, format) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			for selected in [
+				native_arm_owner_config(target, false),
+				native_arm_owner_config(target, true),
+				native_core_arm_owner_config(target, false),
+				native_core_arm_owner_config(target, true),
+				hosted_scalar_config(target),
+			] {
+				assert_c703_operator_scenarios(&selected, &["hia_emit", "hia_verify"]);
+			}
+			assert_c703_refuses_arm_result_fields(
+				target,
+				Some(HostedScalarObjectOwnerProfile::NativeCoreLoweringV2),
+			);
+			continue;
+		}
 		for proof in [false, true] {
 			for (selected, other) in [
 				(
@@ -4362,6 +4233,22 @@ fn native_core_arm_owner_results_bind_the_selected_version_beyond_the_schema_enu
 #[test]
 fn native_core_arm_owner_admission_does_not_grant_machine_proof_or_execution_authority() {
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			for selected in [
+				native_core_arm_owner_config(target, false),
+				native_core_arm_owner_config(target, true),
+			] {
+				assert_c703_operator_scenarios(
+					&selected,
+					&["hia_verify", "hia_evaluate", "hia_adopt", "hia_rollback"],
+				);
+			}
+			assert_c703_refuses_arm_result_fields(
+				target,
+				Some(HostedScalarObjectOwnerProfile::NativeCoreLoweringV2),
+			);
+			continue;
+		}
 		for proof in [false, true] {
 			let (core_request, core) =
 				native_core_arm_owner_verification_report(target, proof, false);
@@ -4486,7 +4373,15 @@ fn native_json_packet_arm_owner_selection_is_complete_closed_and_version_specifi
 	assert_eq!(all_fields.len(), 13);
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
 		let selected = native_json_packet_arm_owner_config(target, false);
-		selected.validate().unwrap();
+		if hia_contract::C703_CONTRACT_SELECTED {
+			assert_c703_operator_profile_denied(
+				&selected,
+				"hia_describe",
+				c703_scenario_arguments("hia_describe"),
+			);
+		} else {
+			selected.validate().unwrap();
+		}
 		let original = serde_json::to_value(&selected).unwrap();
 		// Exhaust the new three pairs while keeping the original seven fields.
 		for mask in 0_u8..64 {
@@ -4502,7 +4397,7 @@ fn native_json_packet_arm_owner_selection_is_complete_closed_and_version_specifi
 			let parsed: RuntimeConfig = serde_json::from_value(changed).unwrap();
 			assert_eq!(
 				parsed.validate().is_ok(),
-				mask == 63,
+				!hia_contract::C703_CONTRACT_SELECTED && (mask == 63),
 				"v3 extra mask {mask}"
 			);
 		}
@@ -4543,10 +4438,16 @@ fn native_json_packet_arm_owner_selection_is_complete_closed_and_version_specifi
 				})
 				.unwrap()
 		);
-		serde_json::from_value::<RuntimeConfig>(removed)
-			.unwrap()
-			.validate()
-			.unwrap();
+		let removed: RuntimeConfig = serde_json::from_value(removed).unwrap();
+		if hia_contract::C703_CONTRACT_SELECTED {
+			assert_c703_operator_profile_denied(
+				&removed,
+				"hia_describe",
+				c703_scenario_arguments("hia_describe"),
+			);
+		} else {
+			removed.validate().unwrap();
+		}
 		for legacy in [
 			config(),
 			hosted_scalar_config(target),
@@ -4668,6 +4569,33 @@ fn native_json_packet_arm_owner_absence_preserves_default_v1_v2_and_fixed_argv()
 			native_core_arm_owner_config(target, false),
 		] {
 			let serialized = serde_json::to_value(legacy.hia_worker.as_ref().unwrap()).unwrap();
+			if hia_contract::C703_CONTRACT_SELECTED
+				&& legacy
+					.hia_worker
+					.as_ref()
+					.unwrap()
+					.hosted_scalar_object_profile
+					.is_some()
+			{
+				let mut explicit_nulls = serde_json::to_value(&legacy).unwrap();
+				for field in NATIVE_JSON_PACKET_ARM_OWNER_FIELDS {
+					assert!(serialized.get(field).is_none(), "{field}");
+					explicit_nulls["hia_worker"][field] = Value::Null;
+				}
+				let explicit_nulls: RuntimeConfig = serde_json::from_value(explicit_nulls).unwrap();
+				assert_eq!(
+					serde_json::to_value(explicit_nulls.hia_worker.as_ref().unwrap()).unwrap(),
+					serialized
+				);
+				for selected in [&legacy, &explicit_nulls] {
+					assert_c703_operator_profile_denied(
+						selected,
+						"hia_artifact",
+						artifact_request("same raw Core"),
+					);
+				}
+				continue;
+			}
 			let request = prepare(&legacy, "hia_artifact", artifact_request("same raw Core"));
 			let mut explicit_nulls = serde_json::to_value(&legacy).unwrap();
 			for field in NATIVE_JSON_PACKET_ARM_OWNER_FIELDS {
@@ -4693,6 +4621,12 @@ fn native_json_packet_arm_owner_absence_preserves_default_v1_v2_and_fixed_argv()
 			}
 		}
 		let selected = native_json_packet_arm_owner_config(target, false);
+		if hia_contract::C703_CONTRACT_SELECTED {
+			for tool in ["hia_artifact", "hia_describe"] {
+				assert_c703_operator_profile_denied(&selected, tool, c703_scenario_arguments(tool));
+			}
+			continue;
+		}
 		let request = prepare(&selected, "hia_artifact", artifact_request("same raw Core"));
 		let again = prepare(&selected, "hia_artifact", artifact_request("same raw Core"));
 		let query = prepare(&selected, "hia_describe", json!({"section":"manifest"}));
@@ -4754,6 +4688,20 @@ fn native_json_packet_arm_owner_pins_change_request_identity_but_keep_mutation_o
 		prepare_request(selected, tool, arguments, Path::new("/controller")).unwrap()
 	};
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			for selected in [
+				native_json_packet_arm_owner_config(target, false),
+				native_arm_owner_config(target, false),
+				native_core_arm_owner_config(target, false),
+			] {
+				assert_c703_operator_scenarios(&selected, &["hia_artifact", "hia_describe"]);
+			}
+			assert_c703_refuses_arm_result_fields(
+				target,
+				Some(HostedScalarObjectOwnerProfile::NativeJsonCorePacketLoweringV3),
+			);
+			continue;
+		}
 		let selected = native_json_packet_arm_owner_config(target, false);
 		let request = prepare(&selected, "hia_artifact", artifact_request("same raw Core"));
 		let query = prepare(&selected, "hia_describe", json!({"section":"manifest"}));
@@ -4828,6 +4776,25 @@ fn native_json_packet_arm_owner_results_bind_v3_beyond_schema_valid_versions() {
 		HostedScalarObjectOwnerProfile::NativeJsonCorePacketLoweringV3,
 	];
 	for (target, _, triple, format) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			for selected in [
+				native_arm_owner_config(target, false),
+				native_arm_owner_config(target, true),
+				native_core_arm_owner_config(target, false),
+				native_core_arm_owner_config(target, true),
+				native_json_packet_arm_owner_config(target, false),
+				native_json_packet_arm_owner_config(target, true),
+				hosted_scalar_config(target),
+				hosted_scalar_proof_config(target),
+			] {
+				assert_c703_operator_scenarios(&selected, &["hia_emit", "hia_verify"]);
+			}
+			assert_c703_refuses_arm_result_fields(
+				target,
+				Some(HostedScalarObjectOwnerProfile::NativeJsonCorePacketLoweringV3),
+			);
+			continue;
+		}
 		for proof in [false, true] {
 			for selected in [
 				native_arm_owner_config(target, proof),
@@ -4898,6 +4865,22 @@ fn native_json_packet_arm_owner_selection_retains_core_proof_and_execution_bound
 	let canonical = json!({"kind":"canonical",
 		"lowering_profile":{"id":"lowering", "sha256":"e".repeat(64)}});
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			for selected in [
+				native_json_packet_arm_owner_config(target, false),
+				native_json_packet_arm_owner_config(target, true),
+			] {
+				assert_c703_operator_scenarios(
+					&selected,
+					&["hia_verify", "hia_evaluate", "hia_adopt", "hia_rollback"],
+				);
+			}
+			assert_c703_refuses_arm_result_fields(
+				target,
+				Some(HostedScalarObjectOwnerProfile::NativeJsonCorePacketLoweringV3),
+			);
+			continue;
+		}
 		for proof in [false, true] {
 			let selected = native_json_packet_arm_owner_config(target, proof);
 			let (core_request, core) =
@@ -5003,7 +4986,20 @@ fn native_arm_and_leaf_selections_remain_disjoint() {
 				native_core_arm_owner_config(target, true),
 				native_json_packet_arm_owner_config(target, true),
 			] {
-				selected.validate().unwrap();
+				if hia_contract::C703_CONTRACT_SELECTED {
+					assert_c703_operator_profile_denied(
+						&selected,
+						"hia_artifact",
+						artifact_request("mixed-profile-control"),
+					);
+					assert_c703_operator_profile_denied(
+						&leaf_selfhost_config(execution),
+						"hia_artifact",
+						artifact_request("mixed-profile-control"),
+					);
+				} else {
+					selected.validate().unwrap();
+				}
 				let mut mixed = selected;
 				let leaf = leaf_selfhost_config(execution).hia_worker.unwrap();
 				let profile = mixed.hia_worker.as_mut().unwrap();
@@ -5019,6 +5015,31 @@ fn native_arm_and_leaf_selections_remain_disjoint() {
 
 #[test]
 fn switching_leaf_to_arm_changes_the_request_but_retains_the_original_mutation_owner() {
+	if hia_contract::C703_CONTRACT_SELECTED {
+		let arguments = artifact_request("retained-input");
+		let ordinary = assert_c703_operator_profile_denied(
+			&leaf_selfhost_config(true),
+			"hia_artifact",
+			arguments.clone(),
+		);
+		for (target, _, _, _) in HOSTED_SCALAR_CASES {
+			let unchanged = assert_c703_operator_profile_denied(
+				&native_json_packet_arm_owner_config(target, true),
+				"hia_artifact",
+				arguments.clone(),
+			);
+			assert_eq!(
+				ordinary.params.idempotency_key,
+				unchanged.params.idempotency_key
+			);
+			assert_eq!(ordinary.params.stdin, unchanged.params.stdin);
+			assert_eq!(
+				ordinary.worker.request_sha256,
+				unchanged.worker.request_sha256
+			);
+		}
+		return;
+	}
 	let leaf = prepare_request(
 		&leaf_selfhost_config(true),
 		"hia_artifact",
@@ -5049,6 +5070,1180 @@ fn switching_leaf_to_arm_changes_the_request_but_retains_the_original_mutation_o
 }
 
 #[test]
+fn hia_build_contract_profile_refuses_other_catalog_before_request_admission() {
+	let good = config();
+	validate_profile(&good).unwrap();
+	let mut wrong = good.clone();
+	wrong.hia_worker.as_mut().unwrap().catalog_sha256 = if hia_contract::C703_CONTRACT_SELECTED {
+		"ef8811bbcdc763c7cd8729a4429c624db92b1c04c045281fbd7955e35f76c55c"
+	} else {
+		"5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68"
+	}
+	.into();
+	assert!(validate_profile(&wrong)
+		.unwrap_err()
+		.to_string()
+		.contains("catalog differs"));
+	assert!(prepare_request(
+		&wrong,
+		"hia_describe",
+		json!({"section":"manifest"}),
+		Path::new("/controller")
+	)
+	.is_err());
+	let request = prepare_request(
+		&good,
+		"hia_artifact",
+		artifact_request("bounded"),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	assert!(request
+		.params
+		.args
+		.windows(2)
+		.any(|pair| pair[0] == "--expected-catalog-sha256"
+			&& pair[1] == hia_contract::catalog_sha256()));
+	let mut changed = artifact_request("bounded");
+	changed["catalog_sha256"] = json!(wrong.hia_worker.unwrap().catalog_sha256);
+	assert!(prepare_request(&good, "hia_artifact", changed, Path::new("/controller")).is_err());
+}
+
+#[test]
+fn hia_build_contract_report_keeps_all_original_installation_and_owner_bindings() {
+	let request = prepared();
+	let valid = rejected_report(&request);
+	validate_report(&request, &serde_json::to_vec(&valid).unwrap(), 0).unwrap();
+	for field in [
+		"catalog_sha256",
+		"request_sha256",
+		"profile_sha256",
+		"worker_sha256",
+		"backend_sha256",
+	] {
+		let mut changed = valid.clone();
+		changed[field] = json!("f".repeat(64));
+		assert!(
+			validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err(),
+			"{field}"
+		);
+	}
+	assert!(validate_report(&request, &serde_json::to_vec(&valid).unwrap(), 1).is_err());
+	let mut changed = valid;
+	changed["complete"] = json!(false);
+	assert!(validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
+}
+
+#[test]
+fn hia_build_contract_does_not_promote_leaf_or_arm_operator_selection() {
+	let mut leaf = selfhost_config();
+	let p = leaf.hia_worker.as_mut().unwrap();
+	p.selfhost_delivery_profile = Some(SELFHOST_SCALAR_LEAF_DELIVERY.into());
+	p.selfhost_execution_profile = Some(SELFHOST_SCALAR_LEAF_EXECUTION.into());
+	assert_eq!(
+		validate_profile(&leaf).is_ok(),
+		!hia_contract::C703_CONTRACT_SELECTED
+	);
+	for target in [
+		HostedScalarObjectProfile::MacosArm64ScalarV1,
+		HostedScalarObjectProfile::AndroidArm64ScalarV1,
+	] {
+		let mut arm = config();
+		arm.hia_worker
+			.as_mut()
+			.unwrap()
+			.hosted_scalar_object_profile = Some(target);
+		assert_eq!(
+			validate_profile(&arm).is_ok(),
+			!hia_contract::C703_CONTRACT_SELECTED
+		);
+	}
+}
+
+// Typed workspace transport controls only. They do not map HIA images, build
+// modules, execute ELF, or substitute for the real installed-worker qualification.
+const TYPED_WORKSPACE_FIELDS: [&str; 7] = [
+	"typed_scalar_workspace_profile",
+	"typed_scalar_workspace_graph_manifest",
+	"typed_scalar_workspace_graph_manifest_sha256",
+	"typed_scalar_workspace_object_manifest",
+	"typed_scalar_workspace_object_manifest_sha256",
+	"typed_scalar_workspace_linker_manifest",
+	"typed_scalar_workspace_linker_manifest_sha256",
+];
+
+fn typed_workspace_config() -> RuntimeConfig {
+	let mut selected = config();
+	let profile = selected.hia_worker.as_mut().unwrap();
+	profile.typed_scalar_workspace_profile = Some(TypedScalarWorkspaceProfile::ThreeOwnerElfV1);
+	profile.typed_scalar_workspace_graph_manifest =
+		Some("/srv/hia-install/typed-graph.json".into());
+	profile.typed_scalar_workspace_graph_manifest_sha256 = Some("3".repeat(64));
+	profile.typed_scalar_workspace_object_manifest =
+		Some("/srv/hia-install/typed-object.json".into());
+	profile.typed_scalar_workspace_object_manifest_sha256 = Some("4".repeat(64));
+	profile.typed_scalar_workspace_linker_manifest =
+		Some("/srv/hia-install/typed-linker.json".into());
+	profile.typed_scalar_workspace_linker_manifest_sha256 = Some("5".repeat(64));
+	selected
+}
+
+fn assert_typed_workspace_c703_denied(tool: &str, arguments: Value) -> PreparedRequest {
+	assert_c703_build_contract_selected();
+	let baseline = config();
+	baseline.validate().unwrap();
+	hia_contract::validate_input(tool, &arguments).unwrap();
+	let admitted =
+		prepare_request(&baseline, tool, arguments.clone(), Path::new("/controller")).unwrap();
+	validate_report(
+		&admitted,
+		&serde_json::to_vec(&rejected_report(&admitted)).unwrap(),
+		0,
+	)
+	.unwrap();
+	let selected = typed_workspace_config();
+	let encoded = serde_json::to_value(&selected).unwrap();
+	let decoded: RuntimeConfig = serde_json::from_value(encoded.clone()).unwrap();
+	assert_eq!(serde_json::to_value(&decoded).unwrap(), encoded);
+	assert_eq!(
+		decoded.hia_worker.as_ref().unwrap().catalog_sha256,
+		hia_contract::catalog_sha256()
+	);
+	let expected =
+		"the c703-native-v1 build contract does not admit Typed workspace operator profiles";
+	assert_eq!(
+		decoded.validate().unwrap_err().root_cause().to_string(),
+		expected
+	);
+	assert_eq!(
+		prepare_request(&decoded, tool, arguments.clone(), Path::new("/controller"))
+			.unwrap_err()
+			.root_cause()
+			.to_string(),
+		expected
+	);
+	let repeated = prepare_request(&baseline, tool, arguments, Path::new("/controller")).unwrap();
+	assert_eq!(admitted.params.stdin, repeated.params.stdin);
+	assert_eq!(admitted.params.args, repeated.params.args);
+	assert_eq!(
+		admitted.params.idempotency_key,
+		repeated.params.idempotency_key
+	);
+	assert_eq!(
+		admitted.worker.profile_sha256,
+		repeated.worker.profile_sha256
+	);
+	assert_eq!(
+		admitted.worker.request_sha256,
+		repeated.worker.request_sha256
+	);
+	admitted
+}
+
+fn with_typed_workspace_selection(original: &RuntimeConfig) -> RuntimeConfig {
+	let full = serde_json::to_value(typed_workspace_config()).unwrap();
+	let mut raw = serde_json::to_value(original).unwrap();
+	for field in TYPED_WORKSPACE_FIELDS {
+		raw["hia_worker"][field] = full["hia_worker"][field].clone();
+	}
+	serde_json::from_value(raw).unwrap()
+}
+
+fn typed_workspace_emission_report(output_kind: &str) -> (PreparedRequest, Value) {
+	let codegen = json!({"kind":"canonical",
+		"lowering_profile":{"id":"lowering","sha256":"e".repeat(64)}});
+	let (template, original) = emission_report(&config(), "object", codegen);
+	let mut arguments = template.worker.arguments.clone();
+	arguments["output_kind"] = json!(output_kind);
+	arguments["verification_receipts"] = json!([{
+		"id":"core-receipt", "sha256":"9".repeat(64), "uri":"hia://artifacts/core-receipt"
+	}]);
+	let request = prepare_request(
+		&typed_workspace_config(),
+		"hia_emit",
+		arguments,
+		Path::new("/controller"),
+	)
+	.unwrap();
+	let mut report = rejected_report(&request);
+	report["response"] = original["response"].clone();
+	let result = &mut report["response"]["result"];
+	result["typed_scalar_workspace_profile"] =
+		json!(TypedScalarWorkspaceProfile::ThreeOwnerElfV1.as_str());
+	result["target_triple"] = json!("x86_64-unknown-linux-gnu");
+	result["object_format"] = json!("elf");
+	result["codegen_backend"] = json!("hia-native-typed-modules");
+	result["linker_used"] = json!(true);
+	(request, report)
+}
+
+fn typed_workspace_verification_report() -> (PreparedRequest, Value) {
+	let (template, original) = scoped_verification_report();
+	let request = prepare_request(
+		&typed_workspace_config(),
+		"hia_verify",
+		template.worker.arguments.clone(),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	let mut report = rejected_report(&request);
+	report["response"] = original["response"].clone();
+	let result = &mut report["response"]["result"];
+	result["typed_scalar_workspace_profile"] =
+		json!(TypedScalarWorkspaceProfile::ThreeOwnerElfV1.as_str());
+	result["target_triple"] = json!("x86_64-unknown-linux-gnu");
+	result["object_format"] = json!("elf");
+	(request, report)
+}
+
+#[test]
+fn typed_workspace_configuration_requires_exactly_seven_closed_admin_fields() {
+	let full = serde_json::to_value(typed_workspace_config()).unwrap();
+	for mask in 0_u16..128 {
+		let mut raw = serde_json::to_value(config()).unwrap();
+		for (index, field) in TYPED_WORKSPACE_FIELDS.iter().enumerate() {
+			if mask & (1 << index) != 0 {
+				raw["hia_worker"][*field] = full["hia_worker"][*field].clone();
+			}
+		}
+		let parsed: RuntimeConfig = serde_json::from_value(raw).unwrap();
+		assert_eq!(
+			parsed.validate().is_ok(),
+			mask == 0 || (mask == 127 && !hia_contract::C703_CONTRACT_SELECTED),
+			"{mask}"
+		);
+	}
+	let mut unknown = full.clone();
+	unknown["hia_worker"]["typed_scalar_workspace_profile"] =
+		json!("hepta.hia.agent.typed-scalar-workspace-elf.v999");
+	assert!(serde_json::from_value::<RuntimeConfig>(unknown).is_err());
+	for field in TYPED_WORKSPACE_FIELDS {
+		for wrong in [json!(true), json!(7), json!({}), json!([])] {
+			let mut raw = full.clone();
+			raw["hia_worker"][field] = wrong;
+			assert!(
+				serde_json::from_value::<RuntimeConfig>(raw).is_err(),
+				"{field}"
+			);
+		}
+	}
+	// ARM selectors remain registered in this union. Explicit null is absence,
+	// and must not alter the serialized Typed selection.
+	for field in [
+		"hosted_scalar_object_profile",
+		"hosted_scalar_object_owner_profile",
+		"hosted_scalar_object_lowering_manifest",
+		"hosted_scalar_object_lowering_manifest_sha256",
+		"hosted_scalar_object_container_manifest",
+		"hosted_scalar_object_container_manifest_sha256",
+		"hosted_scalar_object_core_admission_manifest",
+		"hosted_scalar_object_core_admission_manifest_sha256",
+		"hosted_scalar_object_json_decode_manifest",
+		"hosted_scalar_object_json_decode_manifest_sha256",
+		"hosted_scalar_object_json_canonical_manifest",
+		"hosted_scalar_object_json_canonical_manifest_sha256",
+		"hosted_scalar_object_packet_manifest",
+		"hosted_scalar_object_packet_manifest_sha256",
+		"hosted_scalar_object_proof_profile",
+	] {
+		let mut raw = full.clone();
+		raw["hia_worker"][field] = Value::Null;
+		let parsed: RuntimeConfig = serde_json::from_value(raw).unwrap();
+		assert_eq!(
+			parsed.validate().is_ok(),
+			!hia_contract::C703_CONTRACT_SELECTED,
+			"{field}"
+		);
+		assert_eq!(serde_json::to_value(parsed).unwrap(), full, "{field}");
+	}
+	for legacy in [
+		native_config(),
+		selfhost_config(),
+		shared_selfhost_config(),
+		executing_shared_selfhost_config(),
+		leaf_selfhost_config(false),
+		leaf_selfhost_config(true),
+	] {
+		let mut raw = serde_json::to_value(legacy).unwrap();
+		for field in TYPED_WORKSPACE_FIELDS {
+			raw["hia_worker"][field] = full["hia_worker"][field].clone();
+		}
+		assert!(serde_json::from_value::<RuntimeConfig>(raw)
+			.unwrap()
+			.validate()
+			.is_err());
+	}
+}
+
+#[test]
+fn typed_workspace_manifest_paths_and_digests_keep_the_existing_installation_policy() {
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert_typed_workspace_c703_denied("hia_artifact", artifact_request("valid Typed pins"));
+		return;
+	}
+	let full = serde_json::to_value(typed_workspace_config()).unwrap();
+	for field in TYPED_WORKSPACE_FIELDS.into_iter().skip(1) {
+		for wrong in if field.ends_with("_sha256") {
+			vec!["".into(), "a".repeat(63), "A".repeat(64), "g".repeat(64)]
+		} else {
+			vec![
+				"".into(),
+				"relative/owner.json".into(),
+				"/outside/owner.json".into(),
+				"/srv/hia-state/owner.json".into(),
+				"/srv/blocked/owner.json".into(),
+				"/srv/install/../owner.json".into(),
+			]
+		} {
+			let mut raw = full.clone();
+			raw["hosts"]["worker"]["protected_path_prefixes"] = json!(["/srv/blocked"]);
+			raw["hia_worker"][field] = json!(wrong);
+			assert!(
+				serde_json::from_value::<RuntimeConfig>(raw)
+					.unwrap()
+					.validate()
+					.is_err(),
+				"{field}"
+			);
+		}
+	}
+	for field in [
+		"typed_scalar_workspace_object_manifest",
+		"typed_scalar_workspace_linker_manifest",
+	] {
+		let mut raw = full.clone();
+		raw["hia_worker"][field] =
+			full["hia_worker"]["typed_scalar_workspace_graph_manifest"].clone();
+		assert!(serde_json::from_value::<RuntimeConfig>(raw)
+			.unwrap()
+			.validate()
+			.is_err());
+	}
+}
+
+#[test]
+fn typed_workspace_absence_preserves_legacy_serialization_and_request_bytes() {
+	for original in [
+		config(),
+		native_config(),
+		selfhost_config(),
+		shared_selfhost_config(),
+		executing_shared_selfhost_config(),
+		leaf_selfhost_config(false),
+		leaf_selfhost_config(true),
+	] {
+		let serialized = serde_json::to_value(&original).unwrap();
+		assert!(TYPED_WORKSPACE_FIELDS
+			.iter()
+			.all(|field| serialized["hia_worker"].get(*field).is_none()));
+		let mut raw = serialized.clone();
+		for field in TYPED_WORKSPACE_FIELDS {
+			raw["hia_worker"][field] = Value::Null;
+		}
+		let explicit_none: RuntimeConfig = serde_json::from_value(raw).unwrap();
+		assert_eq!(serde_json::to_value(&explicit_none).unwrap(), serialized);
+		if hia_contract::C703_CONTRACT_SELECTED
+			&& original
+				.hia_worker
+				.as_ref()
+				.unwrap()
+				.selfhost_delivery_profile
+				.as_deref() == Some(SELFHOST_SCALAR_LEAF_DELIVERY)
+		{
+			let a = assert_c703_operator_profile_denied(
+				&original,
+				"hia_artifact",
+				artifact_request("same input"),
+			);
+			let b = assert_c703_operator_profile_denied(
+				&explicit_none,
+				"hia_artifact",
+				artifact_request("same input"),
+			);
+			assert_eq!(a.params.stdin, b.params.stdin);
+			assert_eq!(a.params.args, b.params.args);
+			continue;
+		}
+		let a = prepare_request(
+			&original,
+			"hia_artifact",
+			artifact_request("same input"),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		let b = prepare_request(
+			&explicit_none,
+			"hia_artifact",
+			artifact_request("same input"),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		assert_eq!(a.params.args, b.params.args);
+		assert_eq!(a.params.stdin, b.params.stdin);
+		assert_eq!(a.worker.request_sha256, b.worker.request_sha256);
+		assert_eq!(a.worker.profile_sha256, b.worker.profile_sha256);
+		assert!(!a
+			.params
+			.args
+			.iter()
+			.any(|arg| arg.starts_with("--typed-scalar-workspace-")));
+	}
+}
+
+#[test]
+fn typed_workspace_fixed_argv_and_pins_bind_requests_without_new_owner_authority() {
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert_typed_workspace_c703_denied("hia_artifact", artifact_request("workspace"));
+		assert_typed_workspace_c703_denied("hia_describe", json!({"section":"manifest"}));
+		return;
+	}
+	let selected = typed_workspace_config();
+	selected.validate().unwrap();
+	let prepare = |config: &RuntimeConfig, tool: &str, args: Value| {
+		prepare_request(config, tool, args, Path::new("/controller")).unwrap()
+	};
+	let request = prepare(&selected, "hia_artifact", artifact_request("workspace"));
+	let query = prepare(&selected, "hia_describe", json!({"section":"manifest"}));
+	let profile = serde_json::to_value(selected.hia_worker.as_ref().unwrap()).unwrap();
+	for field in TYPED_WORKSPACE_FIELDS {
+		let flag = format!("--{}", field.replace('_', "-"));
+		let value = profile[field].as_str().unwrap();
+		for prepared in [&request, &query] {
+			assert_eq!(
+				prepared
+					.params
+					.args
+					.windows(2)
+					.filter(|row| row[0] == flag && row[1] == value)
+					.count(),
+				1,
+				"{field}"
+			);
+		}
+	}
+	let legacy = prepare(&config(), "hia_artifact", artifact_request("workspace"));
+	assert_eq!(
+		request.params.idempotency_key,
+		legacy.params.idempotency_key
+	);
+	assert_ne!(request.worker.profile_sha256, legacy.worker.profile_sha256);
+	assert_ne!(request.worker.request_sha256, legacy.worker.request_sha256);
+	for field in TYPED_WORKSPACE_FIELDS.into_iter().skip(1) {
+		let mut raw = serde_json::to_value(&selected).unwrap();
+		raw["hia_worker"][field] = if field.ends_with("_sha256") {
+			json!("6".repeat(64))
+		} else {
+			json!(format!("/srv/hia-install/next-{field}.json"))
+		};
+		let changed: RuntimeConfig = serde_json::from_value(raw).unwrap();
+		let mutation = prepare(&changed, "hia_artifact", artifact_request("workspace"));
+		let readonly = prepare(&changed, "hia_describe", json!({"section":"manifest"}));
+		assert_eq!(
+			mutation.params.idempotency_key,
+			request.params.idempotency_key
+		);
+		assert_ne!(
+			readonly.params.idempotency_key,
+			query.params.idempotency_key
+		);
+		for (before, after) in [(&request, &mutation), (&query, &readonly)] {
+			assert_ne!(before.worker.profile_sha256, after.worker.profile_sha256);
+			assert_ne!(before.worker.request_sha256, after.worker.request_sha256);
+			assert_ne!(
+				super::super::runtime::jobs::request_digest(&before.params).unwrap(),
+				super::super::runtime::jobs::request_digest(&after.params).unwrap()
+			);
+			assert_eq!(before.params.host, after.params.host);
+			assert_eq!(before.params.executable, after.params.executable);
+			assert_eq!(before.params.cwd, after.params.cwd);
+			assert_eq!(before.params.env, after.params.env);
+			assert_eq!(before.params.timeout_seconds, after.params.timeout_seconds);
+			assert_eq!(
+				before.params.memory_max_bytes,
+				after.params.memory_max_bytes
+			);
+			assert_eq!(
+				before.params.cpu_quota_percent,
+				after.params.cpu_quota_percent
+			);
+			assert_eq!(before.params.nice, after.params.nice);
+		}
+		assert!(validate_report(
+			&mutation,
+			&serde_json::to_vec(&rejected_report(&request)).unwrap(),
+			0
+		)
+		.is_err());
+	}
+}
+
+#[test]
+fn typed_workspace_emission_binds_the_selected_unexecuted_elf_scope() {
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert_typed_workspace_c703_denied("hia_emit", c703_scenario_arguments("hia_emit"));
+		return;
+	}
+	let (request, report) = typed_workspace_emission_report("executable");
+	hia_contract::validate_output("hia_emit", &report["response"]).unwrap();
+	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	for (field, value) in [
+		("typed_scalar_workspace_profile", Value::Null),
+		("target_triple", json!("aarch64-linux-android")),
+		("object_format", json!("ELF64")),
+		("codegen_backend", json!("hia-direct")),
+		("linker_used", json!(false)),
+		("native_execution_observed", json!(true)),
+		("adopted", json!(true)),
+		("llvm_codegen_used", json!(true)),
+		("external_assembler_used", json!(true)),
+		(
+			"hosted_scalar_object_owner_profile",
+			json!("hepta.hia.program.arm64-scalar-hia-lowering-object.v3"),
+		),
+	] {
+		let mut changed = report.clone();
+		changed["response"]["result"][field] = value;
+		assert!(
+			validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err(),
+			"{field}"
+		);
+	}
+	for kind in ["object", "shared"] {
+		let mut arguments = request.worker.arguments.clone();
+		arguments["output_kind"] = json!(kind);
+		hia_contract::validate_input("hia_emit", &arguments).unwrap();
+		assert_eq!(
+			prepare_request(&typed_workspace_config(), "hia_emit", arguments.clone(), Path::new("/controller"))
+				.unwrap_err().root_cause().to_string(),
+			"HIA Typed workspace request requires canonical executable emission with verification receipts"
+		);
+		assert!(
+			validate_result_bindings(
+				"hia_emit",
+				&arguments,
+				&report["response"],
+				&request.profile
+			)
+			.is_err(),
+			"{kind}"
+		);
+	}
+	let mut args = request.worker.arguments.clone();
+	args["verification_receipts"] = json!([]);
+	assert!(
+		validate_result_bindings("hia_emit", &args, &report["response"], &request.profile).is_err()
+	);
+	let mut args = request.worker.arguments.clone();
+	args["codegen"]["kind"] = json!("machine_plan");
+	assert!(
+		validate_result_bindings("hia_emit", &args, &report["response"], &request.profile).is_err()
+	);
+}
+
+#[test]
+fn typed_workspace_schema_valid_reports_cannot_switch_operator_selection() {
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert_typed_workspace_c703_denied("hia_emit", c703_scenario_arguments("hia_emit"));
+		assert_typed_workspace_c703_denied("hia_verify", c703_scenario_arguments("hia_verify"));
+		return;
+	}
+	let (selected, typed) = typed_workspace_emission_report("executable");
+	let canonical = json!({"kind":"canonical",
+		"lowering_profile":{"id":"lowering","sha256":"e".repeat(64)}});
+	let (default, direct) = emission_report(&config(), "object", canonical);
+	for response in [&typed["response"], &direct["response"]] {
+		hia_contract::validate_output("hia_emit", response).unwrap();
+	}
+	let mut changed = rejected_report(&selected);
+	changed["response"] = direct["response"].clone();
+	assert!(validate_report(&selected, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
+	let mut changed = rejected_report(&default);
+	changed["response"] = typed["response"].clone();
+	assert!(validate_report(&default, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
+	for (field, value) in [
+		(
+			"hosted_scalar_object_profile",
+			json!("hepta.hia.program.macos-arm64-scalar-object.v1"),
+		),
+		(
+			"hosted_scalar_object_owner_profile",
+			json!("hepta.hia.program.arm64-scalar-hia-lowering-object.v3"),
+		),
+		(
+			"hosted_scalar_object_proof_profile",
+			json!("hepta.hia.arm64-scalar-supplied-object-semantics.v1"),
+		),
+		("target_triple", json!("x86_64-unknown-linux-gnu")),
+		("object_format", json!("elf")),
+	] {
+		let mut changed = direct.clone();
+		changed["response"]["result"][field] = value.clone();
+		assert!(
+			validate_report(&default, &serde_json::to_vec(&changed).unwrap(), 0).is_err(),
+			"{field}"
+		);
+		let (core, mut changed) = scoped_verification_report();
+		validate_report(&core, &serde_json::to_vec(&changed).unwrap(), 0).unwrap();
+		changed["response"]["result"][field] = value;
+		assert!(
+			validate_report(&core, &serde_json::to_vec(&changed).unwrap(), 0).is_err(),
+			"{field}"
+		);
+	}
+	let mut executable_arguments = default.worker.arguments.clone();
+	executable_arguments["output_kind"] = json!("executable");
+	assert!(validate_result_bindings(
+		"hia_emit",
+		&executable_arguments,
+		&direct["response"],
+		&default.profile
+	)
+	.is_err());
+	let mut without_marker = direct.clone();
+	without_marker["response"]["result"]["codegen_backend"] = json!("hia-native-typed-modules");
+	assert!(validate_report(&default, &serde_json::to_vec(&without_marker).unwrap(), 0).is_err());
+}
+
+#[test]
+fn typed_workspace_verification_keeps_exact_core_only_claims_and_installation() {
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert_typed_workspace_c703_denied("hia_verify", c703_scenario_arguments("hia_verify"));
+		assert_typed_workspace_c703_denied("hia_verify", c703_supplied_object_arguments(true));
+		return;
+	}
+	let (request, report) = typed_workspace_verification_report();
+	hia_contract::validate_output("hia_verify", &report["response"]).unwrap();
+	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	for claim in [
+		"encoding_check",
+		"behavior_equivalence",
+		"lowering_refinement",
+	] {
+		let mut args = request.worker.arguments.clone();
+		args["claims"] = json!([claim]);
+		assert!(
+			validate_result_bindings("hia_verify", &args, &report["response"], &request.profile)
+				.is_err(),
+			"{claim}"
+		);
+	}
+	let mut args = request.worker.arguments.clone();
+	args["base_program"] = request.worker.arguments["candidate"].clone();
+	assert!(
+		validate_result_bindings("hia_verify", &args, &report["response"], &request.profile)
+			.is_err()
+	);
+	let mut args = request.worker.arguments.clone();
+	args["subject"] = json!({"kind":"native_artifact"});
+	assert!(
+		validate_result_bindings("hia_verify", &args, &report["response"], &request.profile)
+			.is_err()
+	);
+	for field in ["worker_sha256", "backend_sha256", "catalog_sha256"] {
+		let mut changed = report.clone();
+		changed["response"]["result"]["checks"][0]["checker"]["installation"][field] =
+			json!("f".repeat(64));
+		assert!(validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
+	}
+	let mut changed = report.clone();
+	changed["response"]["result"]["checks"][0]["checker"]["method"] =
+		json!("independent_selfhost_scalar_shared_validation");
+	assert!(validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
+	let (unselected, mut old) = scoped_verification_report();
+	old["response"] = report["response"].clone();
+	assert!(validate_report(&unselected, &serde_json::to_vec(&old).unwrap(), 0).is_err());
+}
+
+#[test]
+fn typed_workspace_marker_never_grants_execution_activation_or_other_tool_scope() {
+	let profile = typed_workspace_config().hia_worker.unwrap();
+	for tool in ["hia_evaluate", "hia_adopt", "hia_rollback"] {
+		let (ordinary, report) = if tool == "hia_rollback" {
+			version_transition_report(tool, "7", "11", "3", "12")
+		} else {
+			execution_scope_report(&config(), tool)
+		};
+		hia_contract::validate_input(tool, &ordinary.worker.arguments).unwrap();
+		hia_contract::validate_output(tool, &report["response"]).unwrap();
+		validate_report(&ordinary, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+		if hia_contract::C703_CONTRACT_SELECTED {
+			assert_typed_workspace_c703_denied(tool, ordinary.worker.arguments);
+		} else {
+			assert_eq!(
+				prepare_request(
+					&typed_workspace_config(),
+					tool,
+					ordinary.worker.arguments.clone(),
+					Path::new("/controller")
+				)
+				.unwrap_err()
+				.root_cause()
+				.to_string(),
+				"HIA Typed workspace request does not admit execution or activation"
+			);
+			assert_eq!(
+				validate_result_bindings(
+					tool,
+					&ordinary.worker.arguments,
+					&report["response"],
+					&profile
+				)
+				.unwrap_err()
+				.root_cause()
+				.to_string(),
+				"HIA Typed workspace delivery does not admit completed execution or activation"
+			);
+			validate_result_bindings(
+				tool,
+				&ordinary.worker.arguments,
+				&rejected_report(&ordinary)["response"],
+				&profile,
+			)
+			.unwrap();
+		}
+	}
+	// The existing finite shared execution profile remains admitted under both
+	// build contracts. Its completed result cannot grant Typed execution.
+	for tool in ["hia_evaluate", "hia_adopt"] {
+		let (scalar, report) = execution_scope_report(&executing_shared_selfhost_config(), tool);
+		validate_report(&scalar, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+		if !hia_contract::C703_CONTRACT_SELECTED {
+			assert_eq!(
+				validate_result_bindings(
+					tool,
+					&scalar.worker.arguments,
+					&report["response"],
+					&profile
+				)
+				.unwrap_err()
+				.root_cause()
+				.to_string(),
+				"HIA Typed workspace delivery does not admit completed execution or activation"
+			);
+		}
+	}
+	for tool in [
+		"hia_describe",
+		"hia_read",
+		"hia_resource_read",
+		"hia_artifact",
+		"hia_context",
+		"hia_inspect",
+		"hia_candidate",
+	] {
+		assert_eq!(
+			validate_result_bindings(
+				tool,
+				&json!({}),
+				&json!({
+				"status":"completed", "result":{
+					"typed_scalar_workspace_profile":TypedScalarWorkspaceProfile::ThreeOwnerElfV1.as_str()
+				}}),
+				&config().hia_worker.unwrap()
+			)
+			.unwrap_err()
+			.root_cause()
+			.to_string(),
+			"HIA result introduced a Typed workspace marker outside emission or verification",
+			"{tool}"
+		);
+	}
+}
+
+#[test]
+fn typed_workspace_admin_fields_remain_unavailable_to_tool_callers() {
+	let raw = serde_json::to_value(typed_workspace_config()).unwrap();
+	let arguments = artifact_request("workspace");
+	let baseline = prepare_request(
+		&config(),
+		"hia_artifact",
+		arguments.clone(),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	validate_report(
+		&baseline,
+		&serde_json::to_vec(&rejected_report(&baseline)).unwrap(),
+		0,
+	)
+	.unwrap();
+	for field in TYPED_WORKSPACE_FIELDS {
+		let mut injected = arguments.clone();
+		injected[field] = raw["hia_worker"][field].clone();
+		assert!(
+			hia_contract::validate_input("hia_artifact", &injected).is_err(),
+			"{field}"
+		);
+		assert!(
+			prepare_request(
+				&config(),
+				"hia_artifact",
+				injected,
+				Path::new("/controller")
+			)
+			.is_err(),
+			"{field}"
+		);
+	}
+	assert_eq!(hia_contract::TOOLS.len(), 11);
+}
+
+#[test]
+fn typed_workspace_candidate_success_requires_the_selected_workspace_import() {
+	if hia_contract::C703_CONTRACT_SELECTED {
+		let artifact = json!({"id":"workspace", "sha256":"c".repeat(64),
+			"uri":"hia://artifacts/workspace"});
+		let arguments = json!({"catalog_sha256":hia_contract::catalog_sha256(),
+			"context":{"id":"compile-only","sha256":"d".repeat(64)}, "request_key":"typed-workspace",
+			"change":{"kind":"import","format":"core-json","source":artifact}});
+		assert_typed_workspace_c703_denied("hia_candidate", arguments.clone());
+		let mut workspace = arguments;
+		workspace["change"]["format"] = json!("core-workspace-json.v1");
+		assert!(hia_contract::validate_input("hia_candidate", &workspace).is_err());
+		return;
+	}
+	let artifact = json!({"id":"workspace", "sha256":"c".repeat(64),
+		"uri":"hia://artifacts/workspace"});
+	let candidate_report = |config: &RuntimeConfig, change: Value| {
+		let request = prepare_request(
+			config,
+			"hia_candidate",
+			json!({
+				"catalog_sha256":hia_contract::catalog_sha256(),
+				"context":{"id":"compile-only", "sha256":"d".repeat(64)},
+				"request_key":"typed-workspace", "change":change
+			}),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		let mut report = rejected_report(&request);
+		report["response"] = json!({
+			"contract_version":hia_contract::CONTRACT_VERSION,
+			"request_id":"workspace-candidate", "status":"completed",
+			"result":{
+				"candidate":artifact, "base_program":null, "diagnostics":artifact,
+				"core_admitted":true, "behavior_equivalence_proved":false, "adopted":false
+			}
+		});
+		(request, report)
+	};
+	let workspace = json!({"kind":"import","format":"core-workspace-json.v1","source":artifact});
+	let (selected, admitted) = candidate_report(&typed_workspace_config(), workspace.clone());
+	hia_contract::validate_output("hia_candidate", &admitted["response"]).unwrap();
+	validate_report(&selected, &serde_json::to_vec(&admitted).unwrap(), 0).unwrap();
+	let (unselected, transferred) = candidate_report(&config(), workspace);
+	assert!(validate_report(&unselected, &serde_json::to_vec(&transferred).unwrap(), 0).is_err());
+	for format in ["core-json", "hia-asm.v1"] {
+		let change = json!({"kind":"import","format":format,"source":artifact});
+		let (legacy, original) = candidate_report(&config(), change.clone());
+		validate_report(&legacy, &serde_json::to_vec(&original).unwrap(), 0).unwrap();
+		assert_eq!(
+			prepare_request(
+				&typed_workspace_config(),
+				"hia_candidate",
+				legacy.worker.arguments.clone(),
+				Path::new("/controller")
+			)
+			.unwrap_err()
+			.root_cause()
+			.to_string(),
+			"HIA Typed workspace request requires a canonical workspace import"
+		);
+		assert!(validate_result_bindings(
+			"hia_candidate",
+			&legacy.worker.arguments,
+			&original["response"],
+			&selected.profile
+		)
+		.is_err());
+	}
+	let mut patch_arguments = selected.worker.arguments.clone();
+	patch_arguments["change"] = json!({"kind":"patch", "base_program":artifact,
+		"patch_schema":"hepta.hia.patch.v1", "patch":artifact});
+	hia_contract::validate_input("hia_candidate", &patch_arguments).unwrap();
+	prepare_request(
+		&config(),
+		"hia_candidate",
+		patch_arguments.clone(),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	assert_eq!(
+		prepare_request(
+			&typed_workspace_config(),
+			"hia_candidate",
+			patch_arguments.clone(),
+			Path::new("/controller")
+		)
+		.unwrap_err()
+		.root_cause()
+		.to_string(),
+		"HIA Typed workspace request requires a canonical workspace import"
+	);
+	assert!(validate_result_bindings(
+		"hia_candidate",
+		&patch_arguments,
+		&admitted["response"],
+		&selected.profile
+	)
+	.is_err());
+}
+
+#[test]
+fn typed_workspace_selection_excludes_each_admitted_arm_owner_and_worker_release() {
+	for target in [
+		HostedScalarObjectProfile::MacosArm64ScalarV1,
+		HostedScalarObjectProfile::AndroidArm64ScalarV1,
+	] {
+		for ordinary in [
+			hosted_scalar_config(target),
+			hosted_scalar_proof_config(target),
+			native_arm_owner_config(target, false),
+			native_arm_owner_config(target, true),
+			native_core_arm_owner_config(target, false),
+			native_core_arm_owner_config(target, true),
+			native_json_packet_arm_owner_config(target, false),
+			native_json_packet_arm_owner_config(target, true),
+		] {
+			if hia_contract::C703_CONTRACT_SELECTED {
+				assert_c703_operator_profile_denied(
+					&ordinary,
+					"hia_artifact",
+					artifact_request("arm selection"),
+				);
+				let mixed = with_typed_workspace_selection(&ordinary);
+				assert_c703_operator_profile_denied(
+					&mixed,
+					"hia_artifact",
+					artifact_request("mixed arm selection"),
+				);
+			} else {
+				ordinary.validate().unwrap();
+				let admitted = prepare_request(
+					&ordinary,
+					"hia_artifact",
+					artifact_request("arm selection"),
+					Path::new("/controller"),
+				)
+				.unwrap();
+				validate_report(
+					&admitted,
+					&serde_json::to_vec(&rejected_report(&admitted)).unwrap(),
+					0,
+				)
+				.unwrap();
+				let mixed = with_typed_workspace_selection(&ordinary);
+				let expected = "HIA Typed workspace delivery excludes other helpers, producers, execution profiles and Worker releases";
+				assert_eq!(
+					mixed.validate().unwrap_err().root_cause().to_string(),
+					expected
+				);
+				assert_eq!(
+					prepare_request(
+						&mixed,
+						"hia_artifact",
+						artifact_request("arm selection"),
+						Path::new("/controller")
+					)
+					.unwrap_err()
+					.root_cause()
+					.to_string(),
+					expected
+				);
+			}
+		}
+	}
+	// Static profile validation only: no manifest is opened and no image or
+	// process is launched by this fixture.
+	let mut raw = serde_json::to_value(config()).unwrap();
+	raw["hosts"]["worker"]["execution_mode"] = json!("operator");
+	raw["hosts"]["worker"]["allow_job_network"] = json!(true);
+	raw["hosts"]["worker"]["allowed_cwd_prefixes"] = json!([]);
+	raw["hia_worker"]["worker_release_manifest"] = json!("/srv/hia-install/release.json");
+	raw["hia_worker"]["worker_release_sha256"] = json!("6".repeat(64));
+	raw["hia_worker"]["worker_release_ledger_config"] = json!("/srv/hia-install/ledger.json");
+	raw["hia_worker"]["worker_release_ledger_sha256"] = json!("7".repeat(64));
+	let release: RuntimeConfig = serde_json::from_value(raw).unwrap();
+	release.validate().unwrap();
+	let mixed = with_typed_workspace_selection(&release);
+	assert_eq!(
+		mixed.validate().unwrap_err().root_cause().to_string(),
+		"native Worker release selection does not admit Typed workspace component overrides"
+	);
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert_typed_workspace_c703_denied("hia_artifact", artifact_request("typed selection"));
+	}
+}
+
+#[test]
+fn typed_workspace_preflight_reports_specific_errors_without_creating_an_operation() {
+	let selected = typed_workspace_config();
+	let artifact = json!({"id":"workspace", "sha256":"c".repeat(64),
+		"uri":"hia://artifacts/workspace"});
+	let candidate = json!({"catalog_sha256":hia_contract::catalog_sha256(),
+		"context":{"id":"compile-only","sha256":"d".repeat(64)}, "request_key":"typed-scope-code",
+		"change":{"kind":"import","format":"core-json","source":artifact}});
+	let cases = [
+		("hia_candidate", candidate),
+		("hia_verify", c703_supplied_object_arguments(true)),
+		("hia_emit", c703_scenario_arguments("hia_emit")),
+		("hia_evaluate", c703_scenario_arguments("hia_evaluate")),
+		("hia_adopt", c703_scenario_arguments("hia_adopt")),
+		("hia_rollback", c703_scenario_arguments("hia_rollback")),
+	];
+	for (tool, arguments) in cases {
+		hia_contract::validate_input(tool, &arguments).unwrap();
+		prepare_request(&config(), tool, arguments.clone(), Path::new("/controller")).unwrap();
+		let error = prepare_request(&selected, tool, arguments.clone(), Path::new("/controller"))
+			.unwrap_err();
+		let expected = if hia_contract::C703_CONTRACT_SELECTED {
+			// This build rejects the administrator profile before request scope.
+			"HIA_ADMISSION_REFUSED"
+		} else {
+			"E_HIA_TYPED_WORKSPACE_PROFILE"
+		};
+		let response = admission_failure(tool, &arguments, &selected, &error).unwrap();
+		assert_eq!(response["status"], "rejected", "{tool}");
+		assert_eq!(response["error"]["code"], expected, "{tool}");
+		assert_eq!(response["error"]["phase"], "runtime_admission", "{tool}");
+		assert_eq!(response["error"]["retry_action"], "correct_input", "{tool}");
+		assert!(response.get("operation").is_none(), "{tool}");
+		assert!(response.get("result").is_none(), "{tool}");
+
+		// Equal text cannot forge the typed classification.
+		let generic = anyhow::Error::msg(error.to_string());
+		let response = admission_failure(tool, &arguments, &selected, &generic).unwrap();
+		assert_eq!(response["error"]["code"], "HIA_ADMISSION_REFUSED", "{tool}");
+		// Additional diagnostic context preserves the underlying error type.
+		let contextual = error.context("HIA request admission failed");
+		let response = admission_failure(tool, &arguments, &selected, &contextual).unwrap();
+		assert_eq!(response["error"]["code"], expected, "{tool}");
+
+		let mut stale = arguments;
+		stale["catalog_sha256"] = json!("f".repeat(64));
+		let stale_error =
+			prepare_request(&selected, tool, stale.clone(), Path::new("/controller")).unwrap_err();
+		let response = admission_failure(tool, &stale, &selected, &stale_error).unwrap();
+		assert_eq!(response["error"]["code"], "HIA_CATALOG_CHANGED", "{tool}");
+		assert_eq!(
+			response["error"]["retry_action"], "refresh_context",
+			"{tool}"
+		);
+	}
+}
+
+#[test]
+fn typed_workspace_preflight_checks_scope_before_constructing_worker_requests() {
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert_typed_workspace_c703_denied("hia_verify", c703_scenario_arguments("hia_verify"));
+		assert_typed_workspace_c703_denied("hia_emit", c703_scenario_arguments("hia_emit"));
+		return;
+	}
+	let selected = typed_workspace_config();
+	let (core, core_report) = typed_workspace_verification_report();
+	validate_report(&core, &serde_json::to_vec(&core_report).unwrap(), 0).unwrap();
+	let mut verify_cases = Vec::new();
+	let native = c703_supplied_object_arguments(true);
+	// Each claim must satisfy the ordinary schema before the narrower
+	// Typed scope can be tested. Keep the original incomplete cases as refusals.
+	for (claim, subject, base_program) in [
+		("encoding_check", native["subject"].clone(), Value::Null),
+		(
+			"behavior_equivalence",
+			core.worker.arguments["subject"].clone(),
+			core.worker.arguments["candidate"].clone(),
+		),
+		(
+			"lowering_refinement",
+			json!({"kind":"canonical_lowering",
+				"backend_profile":{"id":"backend", "sha256":"2".repeat(64)},
+				"lowering_profile":{"id":"lowering", "sha256":"3".repeat(64)}}),
+			Value::Null,
+		),
+	] {
+		let mut args = core.worker.arguments.clone();
+		args["claims"] = json!([claim]);
+		assert!(
+			hia_contract::validate_input("hia_verify", &args).is_err(),
+			"the incomplete {claim} request must remain schema-invalid"
+		);
+		args["subject"] = subject;
+		args["base_program"] = base_program;
+		verify_cases.push(args);
+	}
+	let mut base = core.worker.arguments.clone();
+	base["base_program"] = core.worker.arguments["candidate"].clone();
+	verify_cases.push(base);
+	verify_cases.push(native);
+	for arguments in verify_cases {
+		hia_contract::validate_input("hia_verify", &arguments).unwrap();
+		prepare_request(
+			&config(),
+			"hia_verify",
+			arguments.clone(),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		assert_eq!(
+			prepare_request(
+				&selected,
+				"hia_verify",
+				arguments.clone(),
+				Path::new("/controller")
+			)
+			.unwrap_err()
+			.root_cause()
+			.to_string(),
+			"HIA Typed workspace request admits only Core admission without base or machine claims"
+		);
+		assert!(validate_result_bindings(
+			"hia_verify",
+			&arguments,
+			&core_report["response"],
+			&core.profile
+		)
+		.is_err());
+	}
+	let (emit, emit_report) = typed_workspace_emission_report("executable");
+	validate_report(&emit, &serde_json::to_vec(&emit_report).unwrap(), 0).unwrap();
+	let mut no_receipt = emit.worker.arguments.clone();
+	no_receipt["verification_receipts"] = json!([]);
+	let artifact = emit.worker.arguments["candidate"].clone();
+	let mut agent_plan = emit.worker.arguments.clone();
+	agent_plan["codegen"] = json!({"kind":"agent_plan",
+		"plan_profile":{"id":"plan", "sha256":"e".repeat(64)},
+		"plan":artifact, "verification_receipt":artifact});
+	let mut leaf_plan = agent_plan.clone();
+	leaf_plan["codegen"]["kind"] = json!("explicit_scalar_leaf");
+	leaf_plan["codegen"]
+		.as_object_mut()
+		.unwrap()
+		.remove("verification_receipt");
+	for arguments in [no_receipt, agent_plan, leaf_plan] {
+		hia_contract::validate_input("hia_emit", &arguments).unwrap();
+		prepare_request(
+			&config(),
+			"hia_emit",
+			arguments.clone(),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		assert_eq!(
+			prepare_request(&selected, "hia_emit", arguments.clone(), Path::new("/controller"))
+				.unwrap_err().root_cause().to_string(),
+			"HIA Typed workspace request requires canonical executable emission with verification receipts"
+		);
+		assert!(validate_result_bindings(
+			"hia_emit",
+			&arguments,
+			&emit_report["response"],
+			&emit.profile
+		)
+		.is_err());
+	}
+}
+
+#[test]
 fn typed_and_arm_producers_require_separate_administrator_profiles() {
 	let typed = serde_json::to_value(typed_workspace_config()).unwrap();
 	for (target, _, _, _) in HOSTED_SCALAR_CASES {
@@ -5062,7 +6257,15 @@ fn typed_and_arm_producers_require_separate_administrator_profiles() {
 			selections.push(native_json_packet_arm_owner_config(target, proof));
 		}
 		for selected in selections {
-			selected.validate().unwrap();
+			if hia_contract::C703_CONTRACT_SELECTED {
+				assert_c703_operator_profile_denied(
+					&selected,
+					"hia_artifact",
+					artifact_request("separate-producer"),
+				);
+			} else {
+				selected.validate().unwrap();
+			}
 			let mut mixed = serde_json::to_value(selected).unwrap();
 			for field in TYPED_WORKSPACE_FIELDS {
 				mixed["hia_worker"][field] = typed["hia_worker"][field].clone();

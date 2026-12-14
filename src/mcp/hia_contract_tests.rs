@@ -342,13 +342,488 @@ fn conditional_delivery_validates_only_the_selected_then_or_else_branch() {
 }
 
 #[test]
+fn versioned_arm_owner_catalog_retains_eleven_closed_caller_schemas() {
+	let catalog: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	let tools = catalog["tools"].as_array().unwrap();
+	assert_eq!(tools.len(), 11);
+	let admin_fields = [
+		"hosted_scalar_object_profile",
+		"hosted_scalar_object_proof_profile",
+		"hosted_scalar_object_owner_profile",
+		"hosted_scalar_object_lowering_manifest",
+		"hosted_scalar_object_lowering_manifest_sha256",
+		"hosted_scalar_object_container_manifest",
+		"hosted_scalar_object_container_manifest_sha256",
+		"hosted_scalar_object_core_admission_manifest",
+		"hosted_scalar_object_core_admission_manifest_sha256",
+		"hosted_scalar_object_json_decode_manifest",
+		"hosted_scalar_object_json_decode_manifest_sha256",
+		"hosted_scalar_object_json_canonical_manifest",
+		"hosted_scalar_object_json_canonical_manifest_sha256",
+		"hosted_scalar_object_packet_manifest",
+		"hosted_scalar_object_packet_manifest_sha256",
+	];
+	assert_eq!(admin_fields.len(), 15);
+	for tool in tools {
+		let input = &tool["inputSchema"];
+		assert_eq!(input["additionalProperties"], false);
+		for field in admin_fields {
+			assert!(
+				input["properties"].get(field).is_none(),
+				"{}: {field}",
+				tool["name"]
+			);
+		}
+		let result = &tool["outputSchema"]["properties"]["result"]["properties"];
+		if !C703_CONTRACT_SELECTED
+			&& matches!(tool["name"].as_str(), Some("hia_emit" | "hia_verify"))
+		{
+			assert_eq!(
+				result["hosted_scalar_object_owner_profile"]["enum"],
+				json!([
+					"hepta.hia.program.arm64-scalar-hia-lowering-object.v1",
+					"hepta.hia.program.arm64-scalar-hia-lowering-object.v2",
+					"hepta.hia.program.arm64-scalar-hia-lowering-object.v3",
+				])
+			);
+		} else {
+			assert!(result.get("hosted_scalar_object_owner_profile").is_none());
+		}
+	}
+	// These are ordinary schema fixtures, not entries into any HIA image.
+	for (hosted, triple, format) in [
+		(
+			"hepta.hia.program.macos-arm64-scalar-object-hosted.v1",
+			"arm64-apple-macos13",
+			"MACHO64",
+		),
+		(
+			"hepta.hia.program.android-arm64-scalar-object-hosted.v1",
+			"aarch64-linux-android",
+			"ELF64",
+		),
+	] {
+		for version in [1, 2, 3] {
+			let response = json!({
+				"contract_version":CONTRACT_VERSION, "request_id":"versioned-object", "status":"completed",
+				"result":{
+					"candidate":reference(), "native_artifact":reference(), "build_receipt":reference(),
+					"backend_profile":profile(), "target_profile":profile(),
+					"codegen_backend":"hia-native-arm64", "llvm_codegen_used":false,
+					"external_assembler_used":false, "linker_used":false,
+					"native_execution_observed":false, "adopted":false,
+					"hosted_scalar_object_profile":hosted, "target_triple":triple, "object_format":format,
+					"hosted_scalar_object_owner_profile":format!("hepta.hia.program.arm64-scalar-hia-lowering-object.v{version}")
+				}
+			});
+			if C703_CONTRACT_SELECTED {
+				// Validate an ordinary result before each unsupported ARM marker.
+				let mut ordinary = response.clone();
+				for field in [
+					"hosted_scalar_object_profile",
+					"hosted_scalar_object_owner_profile",
+					"target_triple",
+					"object_format",
+				] {
+					ordinary["result"].as_object_mut().unwrap().remove(field);
+				}
+				ordinary["result"]["codegen_backend"] = json!("hia-direct");
+				validate_output("hia_emit", &ordinary).unwrap();
+				assert!(validate_output("hia_emit", &response).is_err());
+				for field in [
+					"hosted_scalar_object_profile",
+					"hosted_scalar_object_owner_profile",
+					"target_triple",
+					"object_format",
+					"codegen_backend",
+				] {
+					let mut changed = ordinary.clone();
+					changed["result"][field] = response["result"][field].clone();
+					assert!(
+						validate_output("hia_emit", &changed).is_err(),
+						"{triple}/v{version}/{field}"
+					);
+				}
+				// Ordinary c703 shared delivery may link. ARM markers still cannot
+				// introduce the separate supplied-object profile into this catalog.
+				let mut linked = ordinary.clone();
+				linked["result"]["linker_used"] = json!(true);
+				validate_output("hia_emit", &linked).unwrap();
+				linked["result"]["hosted_scalar_object_owner_profile"] =
+					response["result"]["hosted_scalar_object_owner_profile"].clone();
+				assert!(validate_output("hia_emit", &linked).is_err());
+				for (field, value) in [
+					("native_execution_observed", json!(true)),
+					("adopted", json!(true)),
+					("packet_sha256", json!("a".repeat(64))),
+				] {
+					let mut changed = ordinary.clone();
+					changed["result"][field] = value;
+					assert!(validate_output("hia_emit", &changed).is_err(), "{field}");
+				}
+			} else {
+				validate_output("hia_emit", &response).unwrap();
+				for (field, value) in [
+					(
+						"hosted_scalar_object_owner_profile",
+						json!("hepta.hia.program.arm64-scalar-hia-lowering-object.v4"),
+					),
+					(
+						"object_format",
+						json!(if format == "ELF64" {
+							"MACHO64"
+						} else {
+							"ELF64"
+						}),
+					),
+					("linker_used", json!(true)),
+					("native_execution_observed", json!(true)),
+					("adopted", json!(true)),
+					("packet_sha256", json!("a".repeat(64))),
+				] {
+					let mut changed = response.clone();
+					changed["result"][field] = value;
+					assert!(validate_output("hia_emit", &changed).is_err(), "{field}");
+				}
+				let mut missing_owner = response.clone();
+				missing_owner["result"]
+					.as_object_mut()
+					.unwrap()
+					.remove("hosted_scalar_object_owner_profile");
+				assert!(validate_output("hia_emit", &missing_owner).is_err());
+			}
+		}
+	}
+}
+
+#[test]
+fn six_owner_core_metadata_does_not_create_raw_intake_or_machine_proof_claims() {
+	for (triple, format) in [
+		("arm64-apple-macos13", "MACHO64"),
+		("aarch64-linux-android", "ELF64"),
+	] {
+		let mut response = scoped_verification_response();
+		response["result"]["hosted_scalar_object_owner_profile"] =
+			json!("hepta.hia.program.arm64-scalar-hia-lowering-object.v3");
+		response["result"]["target_triple"] = json!(triple);
+		response["result"]["object_format"] = json!(format);
+		if C703_CONTRACT_SELECTED {
+			let ordinary = scoped_verification_response();
+			validate_output("hia_verify", &ordinary).unwrap();
+			assert!(validate_output("hia_verify", &response).is_err());
+			for field in [
+				"hosted_scalar_object_owner_profile",
+				"target_triple",
+				"object_format",
+			] {
+				let mut changed = ordinary.clone();
+				changed["result"][field] = response["result"][field].clone();
+				assert!(
+					validate_output("hia_verify", &changed).is_err(),
+					"{triple}/{field}"
+				);
+			}
+			for status in ["proved", "refuted", "unknown", "unsupported", "not_run"] {
+				let mut admitted = ordinary.clone();
+				admitted["result"]["checks"][0]["status"] = json!(status);
+				validate_output("hia_verify", &admitted).unwrap();
+				let mut unsupported = response.clone();
+				unsupported["result"]["checks"][0]["status"] = json!(status);
+				assert!(
+					validate_output("hia_verify", &unsupported).is_err(),
+					"{triple}/{status}"
+				);
+			}
+			for claim in [
+				"lowering_refinement",
+				"encoding_check",
+				"behavior_equivalence",
+			] {
+				let mut unsupported = response.clone();
+				unsupported["result"]["checks"][0]["claim"] = json!(claim);
+				unsupported["result"]["checks"][0]["property"]["id"] = json!(claim);
+				assert!(
+					validate_output("hia_verify", &unsupported).is_err(),
+					"{triple}/{claim}"
+				);
+			}
+			for field in ["global_safety_proved", "execution_authority_granted"] {
+				let mut changed = ordinary.clone();
+				changed["result"]["checks"][0][field] = json!(true);
+				assert!(validate_output("hia_verify", &changed).is_err(), "{field}");
+			}
+			for field in ["raw_intake_observed", "packet_sha256", "owner_entry_count"] {
+				let mut changed = ordinary.clone();
+				changed["result"][field] = json!(true);
+				assert!(validate_output("hia_verify", &changed).is_err(), "{field}");
+			}
+			let mut missing_evidence = ordinary.clone();
+			missing_evidence["result"]["checks"][0]
+				.as_object_mut()
+				.unwrap()
+				.remove("evidence_artifact");
+			assert!(validate_output("hia_verify", &missing_evidence).is_err());
+		} else {
+			validate_output("hia_verify", &response).unwrap();
+			for status in ["proved", "refuted", "unknown", "unsupported", "not_run"] {
+				let mut changed = response.clone();
+				changed["result"]["checks"][0]["status"] = json!(status);
+				validate_output("hia_verify", &changed).unwrap();
+				assert_eq!(changed["result"]["checks"][0]["status"], status);
+			}
+			for claim in [
+				"lowering_refinement",
+				"encoding_check",
+				"behavior_equivalence",
+			] {
+				let mut changed = response.clone();
+				changed["result"]["checks"][0]["claim"] = json!(claim);
+				changed["result"]["checks"][0]["property"]["id"] = json!(claim);
+				assert!(validate_output("hia_verify", &changed).is_err(), "{claim}");
+			}
+			for field in ["global_safety_proved", "execution_authority_granted"] {
+				let mut changed = response.clone();
+				changed["result"]["checks"][0][field] = json!(true);
+				assert!(validate_output("hia_verify", &changed).is_err());
+			}
+			for field in ["raw_intake_observed", "packet_sha256", "owner_entry_count"] {
+				let mut changed = response.clone();
+				changed["result"][field] = json!(true);
+				assert!(validate_output("hia_verify", &changed).is_err());
+			}
+			let mut missing_evidence = response.clone();
+			missing_evidence["result"]["checks"][0]
+				.as_object_mut()
+				.unwrap()
+				.remove("evidence_artifact");
+			assert!(validate_output("hia_verify", &missing_evidence).is_err());
+		}
+	}
+}
+
+#[test]
+fn combined_catalog_preserves_leaf_and_arm_proof_routes_without_merging_authority() {
+	if C703_CONTRACT_SELECTED {
+		let verify = output_schema("hia_verify");
+		let branches = verify["properties"]["result"]["properties"]["checks"]["items"]
+			["properties"]["checker"]["oneOf"]
+			.as_array()
+			.unwrap();
+		assert_eq!(branches.len(), 2);
+		for (index, branch) in branches.iter().enumerate() {
+			let methods = branch["properties"]["method"]["enum"].as_array().unwrap();
+			assert_eq!(
+				methods
+					.iter()
+					.filter(|method| method.as_str()
+						== Some("independent_selfhost_scalar_shared_validation"))
+					.count(),
+				1
+			);
+			let mut response = scoped_verification_response();
+			let checker = &mut response["result"]["checks"][0]["checker"];
+			if index == 1 {
+				checker.as_object_mut().unwrap().remove("python");
+				checker["native"] =
+					json!({"profile":"native-scalar", "image_sha256":"c".repeat(64)});
+			}
+			checker["method"] = json!("independent_selfhost_scalar_shared_validation");
+			validate_output("hia_verify", &response).unwrap();
+			for unsupported in [
+				"independent_selfhost_scalar_leaf_validation",
+				"arm64-scalar-supplied-object-smt-v1",
+			] {
+				assert!(!methods
+					.iter()
+					.any(|method| method.as_str() == Some(unsupported)));
+				let mut changed = response.clone();
+				changed["result"]["checks"][0]["checker"]["method"] = json!(unsupported);
+				assert!(
+					validate_output("hia_verify", &changed).is_err(),
+					"{index}/{unsupported}"
+				);
+			}
+		}
+		let emit = input_schema("hia_emit");
+		let choices = emit["properties"]["codegen"]["oneOf"].as_array().unwrap();
+		let kinds: Vec<_> = choices
+			.iter()
+			.map(|choice| choice["properties"]["kind"]["const"].as_str().unwrap())
+			.collect();
+		assert_eq!(kinds, ["canonical", "agent_plan"]);
+		assert_eq!(
+			choices[1]["required"],
+			json!(["kind", "plan_profile", "plan", "verification_receipt"])
+		);
+		assert!(choices
+			.iter()
+			.all(|choice| choice["additionalProperties"] == false));
+		let mut request = json!({
+			"catalog_sha256":catalog_sha256(), "context":profile(),
+			"request_key":"selected-codegen", "candidate":reference(),
+			"backend_profile":profile(), "output_kind":"object", "verification_receipts":[],
+			"codegen":{"kind":"canonical", "lowering_profile":profile()}
+		});
+		validate_input("hia_emit", &request).unwrap();
+		request["codegen"] = json!({
+			"kind":"agent_plan", "plan_profile":profile(), "plan":reference(),
+			"verification_receipt":reference()
+		});
+		validate_input("hia_emit", &request).unwrap();
+		request["codegen"]
+			.as_object_mut()
+			.unwrap()
+			.remove("verification_receipt");
+		assert!(validate_input("hia_emit", &request).is_err());
+		request["codegen"] = json!({
+			"kind":"explicit_scalar_leaf", "plan_profile":profile(), "plan":reference()
+		});
+		assert!(validate_input("hia_emit", &request).is_err());
+	} else {
+		let verify = output_schema("hia_verify");
+		let methods = verify["properties"]["result"]["properties"]["checks"]["items"]["properties"]
+			["checker"]["properties"]["method"]["enum"]
+			.as_array()
+			.unwrap();
+		for expected in [
+			"independent_selfhost_scalar_shared_validation",
+			"independent_selfhost_scalar_leaf_validation",
+			"arm64-scalar-supplied-object-smt-v1",
+		] {
+			assert_eq!(
+				methods
+					.iter()
+					.filter(|method| method.as_str() == Some(expected))
+					.count(),
+				1
+			);
+		}
+		let emit = input_schema("hia_emit");
+		let choices = emit["properties"]["codegen"]["oneOf"].as_array().unwrap();
+		let kinds: Vec<_> = choices
+			.iter()
+			.map(|choice| choice["properties"]["kind"]["const"].as_str().unwrap())
+			.collect();
+		assert_eq!(kinds, ["canonical", "agent_plan", "explicit_scalar_leaf"]);
+		let leaf = &choices[2];
+		assert_eq!(leaf["required"], json!(["kind", "plan_profile", "plan"]));
+		assert_eq!(leaf["additionalProperties"], false);
+		assert!(leaf["properties"].get("verification_receipt").is_none());
+	}
+}
+
+#[test]
+fn hia_build_contract_exact_catalog_and_descriptions_are_fixed_at_build_time() {
+	let default = include_bytes!("hia_tool_catalog.json");
+	let c703 = include_bytes!("hia_tool_catalog_c703_native_v1.json");
+	assert_eq!(
+		sha256(default),
+		"ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29"
+	);
+	assert_eq!(
+		sha256(c703),
+		"5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68"
+	);
+	let selected: &[u8] = if C703_CONTRACT_SELECTED {
+		c703
+	} else {
+		default
+	};
+	assert_eq!(CATALOG_BYTES, selected);
+	let catalog: Value = serde_json::from_slice(selected).unwrap();
+	for tool in catalog["tools"].as_array().unwrap() {
+		let name = tool["name"].as_str().unwrap();
+		assert_eq!(description(name), tool["description"].as_str().unwrap());
+		assert_eq!(
+			&*input_schema(name),
+			tool["inputSchema"].as_object().unwrap()
+		);
+		assert_eq!(
+			&*output_schema(name),
+			tool["outputSchema"].as_object().unwrap()
+		);
+	}
+	assert_eq!(catalog["tools"].as_array().unwrap().len(), 11);
+}
+
+#[test]
+fn hia_build_contract_workspace_formats_are_closed_to_the_selected_catalog() {
+	for format in [
+		"hia-asm.v1",
+		"core-json",
+		"typed-workspace-json.v3",
+		"typed-workspace-json.v6",
+		"typed-workspace-json.v7",
+		"core-workspace-json.v1",
+	] {
+		let request = json!({"catalog_sha256":catalog_sha256(),"context":profile(),"request_key":"workspace",
+			"change":{"kind":"import","format":format,"source":reference()}});
+		let admitted = matches!(format, "hia-asm.v1" | "core-json")
+			|| (!C703_CONTRACT_SELECTED && format == "core-workspace-json.v1")
+			|| (C703_CONTRACT_SELECTED
+				&& matches!(
+					format,
+					"typed-workspace-json.v3" | "typed-workspace-json.v6"
+				));
+		assert_eq!(
+			validate_input("hia_candidate", &request).is_ok(),
+			admitted,
+			"{format}"
+		);
+	}
+	for field in ["contract_profile", "build_contract_profile", "catalog_path"] {
+		let mut request = json!({"section":"manifest"});
+		request[field] = json!("c703-native-v1");
+		assert!(validate_input("hia_describe", &request).is_err(), "{field}");
+	}
+}
+
+#[test]
+fn hia_build_contract_native_checker_is_distinct_from_python_or_unscoped_claims() {
+	let mut response = scoped_verification_response();
+	validate_output("hia_verify", &response).unwrap();
+	let checker = &mut response["result"]["checks"][0]["checker"];
+	checker.as_object_mut().unwrap().remove("python");
+	checker["native"] = json!({"profile":"hia.native.worker.v1","image_sha256":"d".repeat(64)});
+	assert_eq!(
+		validate_output("hia_verify", &response).is_ok(),
+		C703_CONTRACT_SELECTED
+	);
+	response["result"]["checks"][0]["global_safety_proved"] = json!(true);
+	assert!(validate_output("hia_verify", &response).is_err());
+}
+
+#[test]
+fn hia_build_contract_leaf_plan_is_not_inferred_by_the_c703_catalog() {
+	let request = json!({"catalog_sha256":catalog_sha256(),"context":profile(),"request_key":"leaf",
+		"candidate":reference(),"backend_profile":profile(),"output_kind":"shared",
+		"codegen":{"kind":"explicit_scalar_leaf","plan_profile":profile(),"plan":reference()},
+		"verification_receipts":[]});
+	assert_eq!(
+		validate_input("hia_emit", &request).is_ok(),
+		!C703_CONTRACT_SELECTED
+	);
+}
+
+#[test]
 fn typed_workspace_formats_keep_owner_selection_out_of_the_caller_schema() {
 	let candidate = json!({
 		"catalog_sha256":"a".repeat(64), "request_key":"workspace-candidate",
 		"context":profile(),
 		"change":{"kind":"import", "format":"core-workspace-json.v1", "source":reference()}
 	});
-	validate_input("hia_candidate", &candidate).unwrap();
+	let mut ordinary = candidate.clone();
+	ordinary["change"]["format"] = json!("core-json");
+	validate_input("hia_candidate", &ordinary).unwrap();
+	assert_eq!(
+		validate_input("hia_candidate", &candidate).is_ok(),
+		!C703_CONTRACT_SELECTED
+	);
+	let caller_baseline = if C703_CONTRACT_SELECTED {
+		&ordinary
+	} else {
+		&candidate
+	};
 	for field in [
 		"typed_scalar_workspace_profile",
 		"typed_scalar_workspace_graph_manifest",
@@ -358,10 +833,10 @@ fn typed_workspace_formats_keep_owner_selection_out_of_the_caller_schema() {
 		"typed_scalar_workspace_linker_manifest",
 		"typed_scalar_workspace_linker_manifest_sha256",
 	] {
-		let mut outer = candidate.clone();
+		let mut outer = caller_baseline.clone();
 		outer[field] = json!("/caller/cannot/select");
 		assert!(validate_input("hia_candidate", &outer).is_err(), "{field}");
-		let mut nested = candidate.clone();
+		let mut nested = caller_baseline.clone();
 		nested["change"][field] = json!("/caller/cannot/select");
 		assert!(validate_input("hia_candidate", &nested).is_err(), "{field}");
 	}
@@ -380,9 +855,20 @@ fn typed_workspace_formats_keep_owner_selection_out_of_the_caller_schema() {
 		"codegen":{"kind":"canonical", "lowering_profile":profile()},
 		"verification_receipts":[reference()]
 	});
-	validate_input("hia_emit", &emit).unwrap();
+	let mut ordinary_emit = emit.clone();
+	ordinary_emit["output_kind"] = json!("object");
+	validate_input("hia_emit", &ordinary_emit).unwrap();
+	assert_eq!(
+		validate_input("hia_emit", &emit).is_ok(),
+		!C703_CONTRACT_SELECTED
+	);
+	let emit_baseline = if C703_CONTRACT_SELECTED {
+		&ordinary_emit
+	} else {
+		&emit
+	};
 	for field in ["objects", "linker", "compiler_sha256", "executable"] {
-		let mut arbitrary = emit.clone();
+		let mut arbitrary = emit_baseline.clone();
 		arbitrary[field] = json!("/caller/cannot/supply");
 		assert!(validate_input("hia_emit", &arbitrary).is_err(), "{field}");
 	}
@@ -404,12 +890,39 @@ fn typed_workspace_result_contract_is_unexecuted_elf_or_core_admission_only() {
 			"native_execution_observed":false, "adopted":false
 		}
 	});
-	validate_output("hia_emit", &emit).unwrap();
-	let mut core = scoped_verification_response();
+	let mut ordinary_emit = emit.clone();
+	for field in [
+		"typed_scalar_workspace_profile",
+		"target_triple",
+		"object_format",
+	] {
+		ordinary_emit["result"]
+			.as_object_mut()
+			.unwrap()
+			.remove(field);
+	}
+	ordinary_emit["result"]["codegen_backend"] = json!("hia-direct");
+	ordinary_emit["result"]["linker_used"] = json!(false);
+	validate_output("hia_emit", &ordinary_emit).unwrap();
+	let ordinary_core = scoped_verification_response();
+	validate_output("hia_verify", &ordinary_core).unwrap();
+	let mut core = ordinary_core.clone();
 	core["result"]["typed_scalar_workspace_profile"] =
 		json!("hepta.hia.agent.typed-scalar-workspace-elf.v1");
 	core["result"]["target_triple"] = json!("x86_64-unknown-linux-gnu");
 	core["result"]["object_format"] = json!("elf");
+	if C703_CONTRACT_SELECTED {
+		assert!(validate_output("hia_emit", &emit).is_err());
+		assert!(validate_output("hia_verify", &core).is_err());
+		for (tool, original) in [("hia_emit", ordinary_emit), ("hia_verify", ordinary_core)] {
+			let mut injected = original;
+			injected["result"]["typed_scalar_workspace_profile"] =
+				json!("hepta.hia.agent.typed-scalar-workspace-elf.v1");
+			assert!(validate_output(tool, &injected).is_err(), "{tool}");
+		}
+		return;
+	}
+	validate_output("hia_emit", &emit).unwrap();
 	validate_output("hia_verify", &core).unwrap();
 	for (tool, original) in [("hia_emit", &emit), ("hia_verify", &core)] {
 		for field in [
@@ -471,190 +984,4 @@ fn typed_workspace_result_contract_is_unexecuted_elf_or_core_admission_only() {
 		.unwrap()
 		.push(second);
 	assert!(validate_output("hia_verify", &extra).is_err());
-}
-
-#[test]
-fn versioned_arm_owner_catalog_retains_eleven_closed_caller_schemas() {
-	let catalog: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
-	let tools = catalog["tools"].as_array().unwrap();
-	assert_eq!(tools.len(), 11);
-	let admin_fields = [
-		"hosted_scalar_object_profile",
-		"hosted_scalar_object_proof_profile",
-		"hosted_scalar_object_owner_profile",
-		"hosted_scalar_object_lowering_manifest",
-		"hosted_scalar_object_lowering_manifest_sha256",
-		"hosted_scalar_object_container_manifest",
-		"hosted_scalar_object_container_manifest_sha256",
-		"hosted_scalar_object_core_admission_manifest",
-		"hosted_scalar_object_core_admission_manifest_sha256",
-		"hosted_scalar_object_json_decode_manifest",
-		"hosted_scalar_object_json_decode_manifest_sha256",
-		"hosted_scalar_object_json_canonical_manifest",
-		"hosted_scalar_object_json_canonical_manifest_sha256",
-		"hosted_scalar_object_packet_manifest",
-		"hosted_scalar_object_packet_manifest_sha256",
-	];
-	assert_eq!(admin_fields.len(), 15);
-	for tool in tools {
-		let input = &tool["inputSchema"];
-		assert_eq!(input["additionalProperties"], false);
-		for field in admin_fields {
-			assert!(
-				input["properties"].get(field).is_none(),
-				"{}: {field}",
-				tool["name"]
-			);
-		}
-		let result = &tool["outputSchema"]["properties"]["result"]["properties"];
-		if matches!(tool["name"].as_str(), Some("hia_emit" | "hia_verify")) {
-			assert_eq!(
-				result["hosted_scalar_object_owner_profile"]["enum"],
-				json!([
-					"hepta.hia.program.arm64-scalar-hia-lowering-object.v1",
-					"hepta.hia.program.arm64-scalar-hia-lowering-object.v2",
-					"hepta.hia.program.arm64-scalar-hia-lowering-object.v3",
-				])
-			);
-		} else {
-			assert!(result.get("hosted_scalar_object_owner_profile").is_none());
-		}
-	}
-	// These are ordinary schema fixtures, not entries into any HIA image.
-	for (hosted, triple, format) in [
-		(
-			"hepta.hia.program.macos-arm64-scalar-object-hosted.v1",
-			"arm64-apple-macos13",
-			"MACHO64",
-		),
-		(
-			"hepta.hia.program.android-arm64-scalar-object-hosted.v1",
-			"aarch64-linux-android",
-			"ELF64",
-		),
-	] {
-		for version in [1, 2, 3] {
-			let response = json!({
-				"contract_version":CONTRACT_VERSION, "request_id":"versioned-object", "status":"completed",
-				"result":{
-					"candidate":reference(), "native_artifact":reference(), "build_receipt":reference(),
-					"backend_profile":profile(), "target_profile":profile(),
-					"codegen_backend":"hia-native-arm64", "llvm_codegen_used":false,
-					"external_assembler_used":false, "linker_used":false,
-					"native_execution_observed":false, "adopted":false,
-					"hosted_scalar_object_profile":hosted, "target_triple":triple, "object_format":format,
-					"hosted_scalar_object_owner_profile":format!("hepta.hia.program.arm64-scalar-hia-lowering-object.v{version}")
-				}
-			});
-			validate_output("hia_emit", &response).unwrap();
-			for (field, value) in [
-				(
-					"hosted_scalar_object_owner_profile",
-					json!("hepta.hia.program.arm64-scalar-hia-lowering-object.v4"),
-				),
-				(
-					"object_format",
-					json!(if format == "ELF64" {
-						"MACHO64"
-					} else {
-						"ELF64"
-					}),
-				),
-				("linker_used", json!(true)),
-				("native_execution_observed", json!(true)),
-				("adopted", json!(true)),
-				("packet_sha256", json!("a".repeat(64))),
-			] {
-				let mut changed = response.clone();
-				changed["result"][field] = value;
-				assert!(validate_output("hia_emit", &changed).is_err(), "{field}");
-			}
-			let mut missing_owner = response.clone();
-			missing_owner["result"]
-				.as_object_mut()
-				.unwrap()
-				.remove("hosted_scalar_object_owner_profile");
-			assert!(validate_output("hia_emit", &missing_owner).is_err());
-		}
-	}
-}
-
-#[test]
-fn six_owner_core_metadata_does_not_create_raw_intake_or_machine_proof_claims() {
-	for (triple, format) in [
-		("arm64-apple-macos13", "MACHO64"),
-		("aarch64-linux-android", "ELF64"),
-	] {
-		let mut response = scoped_verification_response();
-		response["result"]["hosted_scalar_object_owner_profile"] =
-			json!("hepta.hia.program.arm64-scalar-hia-lowering-object.v3");
-		response["result"]["target_triple"] = json!(triple);
-		response["result"]["object_format"] = json!(format);
-		validate_output("hia_verify", &response).unwrap();
-		for status in ["proved", "refuted", "unknown", "unsupported", "not_run"] {
-			let mut changed = response.clone();
-			changed["result"]["checks"][0]["status"] = json!(status);
-			validate_output("hia_verify", &changed).unwrap();
-			assert_eq!(changed["result"]["checks"][0]["status"], status);
-		}
-		for claim in [
-			"lowering_refinement",
-			"encoding_check",
-			"behavior_equivalence",
-		] {
-			let mut changed = response.clone();
-			changed["result"]["checks"][0]["claim"] = json!(claim);
-			changed["result"]["checks"][0]["property"]["id"] = json!(claim);
-			assert!(validate_output("hia_verify", &changed).is_err(), "{claim}");
-		}
-		for field in ["global_safety_proved", "execution_authority_granted"] {
-			let mut changed = response.clone();
-			changed["result"]["checks"][0][field] = json!(true);
-			assert!(validate_output("hia_verify", &changed).is_err());
-		}
-		for field in ["raw_intake_observed", "packet_sha256", "owner_entry_count"] {
-			let mut changed = response.clone();
-			changed["result"][field] = json!(true);
-			assert!(validate_output("hia_verify", &changed).is_err());
-		}
-		let mut missing_evidence = response.clone();
-		missing_evidence["result"]["checks"][0]
-			.as_object_mut()
-			.unwrap()
-			.remove("evidence_artifact");
-		assert!(validate_output("hia_verify", &missing_evidence).is_err());
-	}
-}
-
-#[test]
-fn combined_catalog_preserves_leaf_and_arm_proof_routes_without_merging_authority() {
-	let verify = output_schema("hia_verify");
-	let methods = verify["properties"]["result"]["properties"]["checks"]["items"]["properties"]
-		["checker"]["properties"]["method"]["enum"]
-		.as_array()
-		.unwrap();
-	for expected in [
-		"independent_selfhost_scalar_shared_validation",
-		"independent_selfhost_scalar_leaf_validation",
-		"arm64-scalar-supplied-object-smt-v1",
-	] {
-		assert_eq!(
-			methods
-				.iter()
-				.filter(|method| method.as_str() == Some(expected))
-				.count(),
-			1
-		);
-	}
-	let emit = input_schema("hia_emit");
-	let choices = emit["properties"]["codegen"]["oneOf"].as_array().unwrap();
-	let kinds: Vec<_> = choices
-		.iter()
-		.map(|choice| choice["properties"]["kind"]["const"].as_str().unwrap())
-		.collect();
-	assert_eq!(kinds, ["canonical", "agent_plan", "explicit_scalar_leaf"]);
-	let leaf = &choices[2];
-	assert_eq!(leaf["required"], json!(["kind", "plan_profile", "plan"]));
-	assert_eq!(leaf["additionalProperties"], false);
-	assert!(leaf["properties"].get("verification_receipt").is_none());
 }

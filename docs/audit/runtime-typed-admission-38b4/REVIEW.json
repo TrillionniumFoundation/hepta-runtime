@@ -1,0 +1,98 @@
+{
+  "schema": "hepta.audit.runtime-typed-admission-fix.v1",
+  "observed_at": "2026-12-14T21:13:50Z",
+  "parent_commit": "6998ae7f08e67013ba1997ee47566cd8a6a0871b",
+  "parent_tree": "119379e432c7c39e3d74f1b4bf16eb1d66d35a35",
+  "status": "SOURCE_FIX_FORMATTED_AWAITING_NEW_COMMIT_CI",
+  "motivation": {
+    "real_mcp": "Original common native integration rejected an out-of-scope Typed hia_verify before Worker construction but returned HIA_ADMISSION_REFUSED instead of the existing E_HIA_TYPED_WORKSPACE_PROFILE contract.",
+    "clippy": "Original exact-head and prospective-merge Rust 1.95 jobs each failed six diagnostics."
+  },
+  "changes": {
+    "scope_predicates": "unchanged; three if-inside-match blocks become guarded arms",
+    "error_class": "Private TypedWorkspaceScopeError at the four scope refusal branches; anyhow cause retained at all five production admission_failure call sites.",
+    "precedence": "HIA_CATALOG_CHANGED remains first; only typed cause maps to E_HIA_TYPED_WORKSPACE_PROFILE; other errors remain HIA_ADMISSION_REFUSED.",
+    "authority": "No change to profile selection, permissions, owner, execution, tool schema or effect policy.",
+    "receipt_arithmetic": "Two remainder comparisons use is_multiple_of(144), preserving preceding lower and upper bounds.",
+    "worker_serialization": "Remove a redundant borrow; worker is already borrowed.",
+    "regression": "One new Rust test covers six schema-valid requests across default and C703 contracts, ordinary admission, typed refusal code/phase/retry, no operation/result, equal-text generic cause, contextual cause, stale catalog."
+  },
+  "validation": {
+    "rustfmt": {
+      "version": "1.95.0",
+      "sha256": "56b31ad3ec8fe0277a2884a189e243b8f04e9b48e5fd22e547c1516c5f8fd34c",
+      "job": "1a27665d315-10ced-1b03f",
+      "state": "succeeded",
+      "exit_code": 0,
+      "output_complete": true,
+      "new_provider_and_test_bytes_reconstructed_and_sha256_checked": true,
+      "ledger_and_terminal_original_format_job": "1a276527ca7-10ced-1af4e"
+    },
+    "new_rust_tests_executed": false,
+    "new_clippy_executed": false,
+    "new_mcp_executed": false,
+    "integration_assertions_weakened": false,
+    "budgets_changed": false,
+    "workflows_changed": false
+  },
+  "files": [
+    {
+      "path": "src/mcp/hia_provider.rs",
+      "before_git_blob": "db7c87edc8a9fffb8dd068815985f3aa0785b93f",
+      "before_sha256": "4056819e462603d7ac4b545f9216a47544984ad44977a15e944167cf7adaa0c8",
+      "after_git_blob": "f76d2d77808bb67a6322a89628a0f540f58f0f41",
+      "after_sha256": "27b9f645b0985ae97e64e26bd2e488bd8055d6b5e6b0d62ad453553b1c2e319f",
+      "after_bytes": 70788
+    },
+    {
+      "path": "src/mcp/runtime/hia_release_ledger.rs",
+      "before_git_blob": "3ff24c1dc03cbb9c2ab8c3783acc279caa3b164b",
+      "before_sha256": "aa7c9155f980952151c29918d3f799668aec0131c229bc157b4ceee45cdb0cb1",
+      "after_git_blob": "09ebf6c788b2b697973d7f64b740c8f6339faf71",
+      "after_sha256": "d2e7992799854ea0181356f3cfdc01c14b85daab9d6f664610a1e2898f6d71f3",
+      "after_bytes": 14475
+    },
+    {
+      "path": "src/mcp/runtime/hia_release_terminal.rs",
+      "before_git_blob": "3f0ad59e7a042cddc7e84ad4771f02db762a2c31",
+      "before_sha256": "ec538b6ce9ae23ed2a81e0b5a0c2f2e12e9df81723f62febcdc7aa7104d0cb10",
+      "after_git_blob": "2db19730c1bbe21cb68fedf2808ea975f27843be",
+      "after_sha256": "20301f59772ef2d7d759b0fcbb46be4f1d3ed525ed50e9134eec0875131d3347",
+      "after_bytes": 10900
+    },
+    {
+      "path": "src/mcp/hia_provider_tests.rs",
+      "before_git_blob": "f5d9fdc02364d4be28b8d462774db6a98922d768",
+      "before_sha256": "943e5675e0cff974b420600a591be3005ca2bd612f394d2c1c01db1b2c3733d6",
+      "after_git_blob": "f82d680c338845beb27fb803134e6095a1feae7c",
+      "after_sha256": "da8f17ec1aec2b326d23226aa16198e45f031f6008c61c87b65697414c791c85",
+      "after_bytes": 215417
+    }
+  ],
+  "environment": {
+    "format_rog_v1": {
+      "job": "1a2765d50a1-10ced-1afdc",
+      "history": "launch_unknown",
+      "fence": "retirement_unknown",
+      "later_rog_evidence": "ENOSPC; no success claimed"
+    },
+    "format_ai395_v2": {
+      "job": "1a276646494-10ced-1b02f",
+      "state": "failed",
+      "exit_code": 1,
+      "reason": "EDQUOT writing rustfmt.toml; rustfmt was not started"
+    },
+    "format_ai395_v3": {
+      "job": "1a27665d315-10ced-1b03f",
+      "mode": "Pinned formatter over stdin/stdout, without temporary file writes",
+      "state": "succeeded"
+    },
+    "reclaimed_source_files": 0
+  },
+  "independent_review": {
+    "git_blob": "093a7ae4ca66f03d56108a018d55bb7a55e15322",
+    "bytes": 3454,
+    "sha256": "708c52e537ec042e2f7dcd089dfa0e45010d458f58b97063a5d790376af3ed1f",
+    "scope": "Static source review; no compilation qualification"
+  }
+}

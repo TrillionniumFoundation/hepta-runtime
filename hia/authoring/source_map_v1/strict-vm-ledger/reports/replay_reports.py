@@ -10,8 +10,8 @@ def main():
     need(__debug__ and sys.flags.isolated and sys.dont_write_bytecode,"run -I -B")
     here=Path(__file__).resolve().parent
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--regular-package",type=Path,default=here.parent/"report")
-    p.add_argument("--indexed-package",type=Path,default=here.parent/"report_indexed")
+    p.add_argument("--regular-package",type=Path,default=here.parents[1]/"report")
+    p.add_argument("--indexed-package",type=Path,default=here.parents[1]/"report_indexed")
     for n in ("hepta","output"):p.add_argument("--"+n,type=Path,required=True)
     a=p.parse_args()
     for n in ("regular_package","indexed_package","hepta"):setattr(a,n,getattr(a,n).resolve(strict=True))

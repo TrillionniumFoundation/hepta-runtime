@@ -1,0 +1,41 @@
+{
+  "source_report": {
+    "bytes": 15102951,
+    "sha256": "0530ba5ff8b5d0e20c10952dbf4e39af9947257d089f2a3689892b97be55fd52",
+    "artifact_id": 16805934660,
+    "artifact_sha256": "6f13a332cce73fc826a46329589f9e282ca8b5363116a445a079584b6a7dd947",
+    "workflow_run": 49384227832,
+    "job": 151990814162
+  },
+  "scope": "Selected original report fields; not the complete report",
+  "status": "HOLD",
+  "error": {
+    "message": "Typed profile refusal differs: {\"actual_code\": \"HIA_ADMISSION_REFUSED\", \"actual_status\": \"rejected\", \"expected_code\": \"E_HIA_TYPED_WORKSPACE_PROFILE\", \"expected_status\": \"rejected\", \"result_present\": false, \"tool\": \"hia_verify\"}",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/tests/hia_native_helper_mcp_integration.py\", line 6316, in main\n    observed = typed_workspace_mcp_scene(typed_session, selection=typed_selection,\n        snapshots=typed_before, pins=typed_pins,\n        compiler_sha256=report[\"cold_source_binding\"][\"compiler_sha256\"], directory=typed_output,\n        target_slot=campaign[\"target_slot\"] + \"-typed-disabled\")\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/tests/hia_native_helper_mcp_integration.py\", line 3666, in typed_workspace_mcp_scene\n    require(response.get(\"error\", {}).get(\"code\") == \"E_HIA_TYPED_WORKSPACE_PROFILE\"\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n            and \"result\" not in response,\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ...<3 lines>...\n                \"actual_code\": response.get(\"error\", {}).get(\"code\"),\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n                \"result_present\": \"result\" in response}, sort_keys=True))\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/tests/hia_native_helper_mcp_integration.py\", line 49, in require\n    raise RuntimeError(message)\nRuntimeError: Typed profile refusal differs: {\"actual_code\": \"HIA_ADMISSION_REFUSED\", \"actual_status\": \"rejected\", \"expected_code\": \"E_HIA_TYPED_WORKSPACE_PROFILE\", \"expected_status\": \"rejected\", \"result_present\": false, \"tool\": \"hia_verify\"}\n",
+    "type": "RuntimeError"
+  },
+  "completed_checks": {
+    "actual_identity_image_accept_and_reject": true,
+    "actual_request_profile_and_helper_bound_report_retained": true,
+    "actual_tools_list_and_frozen_family_contract_match": true,
+    "common_catalog_and_native_installation": true,
+    "eleven_tool_scripted_loop": true,
+    "native_lease_survives_rollback_and_release_refuses": true,
+    "old_operation_observed_through_native_owner": true,
+    "restart_exact_replay_without_new_job": true,
+    "reviewed_and_current_runtime_catalog_original_controls": true,
+    "wrong_pin_unknown_keeps_original_job_across_restart": true
+  },
+  "typed_workspace_status": "STARTED",
+  "cleanup_errors": [],
+  "sources": {
+    "hepta": {
+      "commit": "208aaa493ddcb8f29aa8d2e64afe989eec9fd631",
+      "tree": "15b647f548d944d1bbad03a3a0cfd61b76ffec28"
+    },
+    "runtime": {
+      "commit": "6998ae7f08e67013ba1997ee47566cd8a6a0871b",
+      "tree": "119379e432c7c39e3d74f1b4bf16eb1d66d35a35"
+    }
+  }
+}

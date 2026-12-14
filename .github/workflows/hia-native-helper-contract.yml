@@ -8,6 +8,10 @@ on:
   pull_request:
     paths:
       - 'src/mcp/hia_*'
+      - 'src/config.rs'
+      - 'build.rs'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
       - 'src/mcp/server.rs'
       - 'src/mcp/server_tests.rs'
       - '.github/workflows/hia-native-helper-contract.yml'
@@ -17,15 +21,23 @@ permissions:
   contents: read
 
 env:
+  CARGO_BUILD_JOBS: '1'
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
 
 jobs:
   hia-helper-contract:
-    name: Exact-source HIA provider and catalog controls
+    name: HIA ${{ matrix.contract_profile }} / ${{ matrix.features }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        contract_profile: [default, c703-native-v1]
+        features: [all, no-default]
+    env:
+      HEPTA_HIA_BUILD_CONTRACT_PROFILE: ${{ matrix.contract_profile }}
     steps:
       - name: Checkout exact candidate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -58,15 +70,31 @@ jobs:
           set -euo pipefail
           cargo fmt --all -- --check 2>&1 | tee "$RUNNER_TEMP/hia-helper-contract/format.log"
 
-      - name: HIA provider and schema controls with all features
+      - name: Install pinned nextest runner
         run: |
           set -euo pipefail
-          cargo test --locked --all-features hia_ -- --nocapture 2>&1 | tee "$RUNNER_TEMP/hia-helper-contract/all-features.log"
+          cargo install cargo-nextest --version 0.9.137 --locked
 
-      - name: HIA provider and schema controls without remote filesystem
+      - name: HIA provider, catalog and native job controls for selected mode
+        env:
+          TEST_FEATURE_MODE: ${{ matrix.features }}
         run: |
           set -euo pipefail
-          cargo test --locked --no-default-features hia_ -- --nocapture 2>&1 | tee "$RUNNER_TEMP/hia-helper-contract/no-default-features.log"
+          case "$HEPTA_HIA_BUILD_CONTRACT_PROFILE" in
+            default|c703-native-v1) ;;
+            *) printf '%s\n' 'unsupported HIA contract profile' >&2; exit 2 ;;
+          esac
+          case "$TEST_FEATURE_MODE" in
+            all) feature_args=(--all-features) ;;
+            no-default) feature_args=(--no-default-features) ;;
+            *) printf '%s\n' 'unsupported feature mode' >&2; exit 2 ;;
+          esac
+          printf '%s\n' "$HEPTA_HIA_BUILD_CONTRACT_PROFILE" > "$RUNNER_TEMP/hia-helper-contract/contract-profile.txt"
+          printf '%s\n' "$TEST_FEATURE_MODE" > "$RUNNER_TEMP/hia-helper-contract/feature-mode.txt"
+          cargo nextest run --locked --all-targets "${feature_args[@]}" \
+            --test-threads 1 --retries 0 --no-fail-fast \
+            -E 'test(hia_) | test(native_jobs) | test(native_job_)' \
+            2>&1 | tee "$RUNNER_TEMP/hia-helper-contract/selected-mode.log"
 
       - name: Confirm tested source remains unchanged
         run: |
@@ -79,7 +107,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: hia-helper-contract-${{ github.sha }}-${{ github.run_attempt }}
+          name: hia-helper-contract-${{ github.event.pull_request.head.sha || github.sha }}-${{ matrix.contract_profile }}-${{ matrix.features }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/hia-helper-contract/
           if-no-files-found: error
           retention-days: 14

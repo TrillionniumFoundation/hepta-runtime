@@ -1,0 +1,152 @@
+{
+  "schema": "hepta.audit.runtime-contract-profile-ci.v1",
+  "parent_source": "9eec79c9c10f901fac0d67604ba4f536d49e4c37",
+  "original_hosted_failure": {
+    "run_id": 49378123167,
+    "job_id": 151969023636,
+    "attempt": 1,
+    "status": "failure",
+    "url": "https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/49378123167/job/151969023636",
+    "step": "Current typed MCP contract and active consumers",
+    "assertion": "Current default catalog literal SHA256 is stale",
+    "tests": 14,
+    "failures": 1,
+    "full_original_log": {
+      "bytes": 416876,
+      "sha256": "c016697a256286c11c0d704ce9ea1fe911726fb427b24739b6490d82858fe3d1"
+    }
+  },
+  "catalog_review": {
+    "original_profile_commit": "45cebfd39d0827ebcff129b039dd5678694bb39c",
+    "original_default_sha256": "ef8811bbcdc763c7cd8729a4429c624db92b1c04c045281fbd7955e35f76c55c",
+    "current_default_origin": "4bc0f4e2e06e4372abb40f26530fe15b20509ee7",
+    "current_default_git_blob": "3a3d4f3100a3a4d1091f7af806da1049e5ccb18a",
+    "current_default_sha256": "ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29",
+    "c703_unchanged_sha256": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
+    "changed_paths": [
+      "/tools/5/description",
+      "/tools/5/inputSchema/properties/change/oneOf/0/properties/format/enum/2",
+      "/tools/6/description",
+      "/tools/6/outputSchema/properties/result/properties/target_triple/enum/2",
+      "/tools/6/outputSchema/properties/result/properties/object_format/enum/2",
+      "/tools/6/outputSchema/properties/result/properties/typed_scalar_workspace_profile",
+      "/tools/6/outputSchema/properties/result/allOf/0/if/anyOf",
+      "/tools/6/outputSchema/properties/result/allOf/0/if/required",
+      "/tools/6/outputSchema/properties/result/allOf/0/then/required/0",
+      "/tools/6/outputSchema/properties/result/allOf/0/then/required/1",
+      "/tools/6/outputSchema/properties/result/allOf/0/then/required/2",
+      "/tools/6/outputSchema/properties/result/allOf/0/then/anyOf",
+      "/tools/6/outputSchema/properties/result/allOf/0/then/properties",
+      "/tools/6/outputSchema/properties/result/allOf/0/then/not",
+      "/tools/6/outputSchema/properties/result/allOf/0/else",
+      "/tools/6/outputSchema/properties/result/allOf/1",
+      "/tools/6/outputSchema/properties/result/allOf/2",
+      "/tools/6/outputSchema/properties/result/allOf/3",
+      "/tools/6/outputSchema/properties/result/allOf/4",
+      "/tools/6/outputSchema/properties/result/allOf/5",
+      "/tools/6/outputSchema/properties/result/allOf/6",
+      "/tools/7/description",
+      "/tools/7/inputSchema/properties/output_kind/enum/2",
+      "/tools/7/outputSchema/properties/result/properties/codegen_backend/enum/3",
+      "/tools/7/outputSchema/properties/result/properties/target_triple/enum/2",
+      "/tools/7/outputSchema/properties/result/properties/object_format/enum/2",
+      "/tools/7/outputSchema/properties/result/properties/typed_scalar_workspace_profile",
+      "/tools/7/outputSchema/properties/result/allOf/0/if/properties",
+      "/tools/7/outputSchema/properties/result/allOf/0/if/required",
+      "/tools/7/outputSchema/properties/result/allOf/0/then/if",
+      "/tools/7/outputSchema/properties/result/allOf/0/then/then",
+      "/tools/7/outputSchema/properties/result/allOf/0/then/else",
+      "/tools/7/outputSchema/properties/result/allOf/0/then/required",
+      "/tools/7/outputSchema/properties/result/allOf/0/then/properties",
+      "/tools/7/outputSchema/properties/result/allOf/0/then/not",
+      "/tools/7/outputSchema/properties/result/allOf/0/else",
+      "/tools/7/outputSchema/properties/result/allOf/1",
+      "/tools/7/outputSchema/properties/result/allOf/2",
+      "/tools/7/outputSchema/properties/result/allOf/3",
+      "/tools/7/outputSchema/properties/result/allOf/4",
+      "/tools/7/outputSchema/properties/result/allOf/5",
+      "/tools/7/outputSchema/properties/result/allOf/6"
+    ],
+    "old_complete_result_schemas_retained_in_current_typed_else": {
+      "hia_verify": {
+        "canonical_bytes": 20172,
+        "sha256": "e6d8a3fcf3e9e21e887e4019890abf8a0929de6a3425a7ee144e1e552be63658"
+      },
+      "hia_emit": {
+        "canonical_bytes": 4442,
+        "sha256": "22fa30bf969dcb47962a8b9fa96697d4c593cf3392ab482ed6edfb84f38d2696"
+      }
+    },
+    "catalogs_helpers_and_frozen_contract_changed_by_this_commit": false
+  },
+  "local_controls": {
+    "scope": "six-file offline catalog source controls; no compiled Rust registration or native service execution",
+    "before": {
+      "returncode": 1,
+      "tests": 14,
+      "failures": 1
+    },
+    "after": {
+      "returncode": 0,
+      "tests": 15,
+      "failures": 0
+    },
+    "original_test_methods": 14,
+    "unchanged_original_method_asts": 13,
+    "changed_original_method": "current default catalog literal pin only; assertions preserved",
+    "added_method": "retained leaf/ARM complete result schema compatibility",
+    "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+    "files": {
+      "tests/hia_mcp_catalog_tests.py": {
+        "bytes": 9316,
+        "sha256": "1320845fb540cc2453506deabdf6357f165d0524b00ed4989a992905f5f82e4d"
+      },
+      "deploy/hia_mcp_catalog.py": {
+        "bytes": 5677,
+        "sha256": "687282c53246b69854daaef2fc876e5ff531f73988b9aa12a05eb872926e0afc"
+      },
+      "deploy/mcp_tool_contract.py": {
+        "bytes": 4903,
+        "sha256": "b94224b8f5d0b922a534a98d9234c6ba5ba7cc030b01a284813f468f512fa560"
+      },
+      "src/mcp/hia_tool_catalog.json": {
+        "bytes": 330970,
+        "sha256": "ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29"
+      },
+      "src/mcp/hia_tool_catalog_c703_native_v1.json": {
+        "bytes": 237692,
+        "sha256": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68"
+      },
+      "deploy/contracts/hepta-hia-agent-native-v1.json": {
+        "bytes": 330064,
+        "sha256": "b970b744726afd0f5898f8429f68834f0afd23d49808ad4b0b92c52c14a75e40"
+      }
+    }
+  },
+  "workflow": {
+    "profiles": [
+      "default",
+      "c703-native-v1"
+    ],
+    "feature_selections": [
+      "--all-features",
+      "--no-default-features"
+    ],
+    "jobs": 4,
+    "rust": "1.95.0",
+    "nextest": "0.9.137",
+    "per_job_timeout_minutes": 45,
+    "test_threads": 1,
+    "retries": 0,
+    "fail_fast": false,
+    "filter": "test(hia_) | test(native_jobs) | test(native_job_)",
+    "yaml_and_six_shell_run_steps_checked": true,
+    "hosted_pass_claimed": false
+  },
+  "remaining": [
+    "Exact successor hosted four-mode execution",
+    "General Runtime exact-source and prospective-merge CI",
+    "Current native MCP/worker business lifecycle",
+    "Current Hepta constructor/cold closure"
+  ]
+}

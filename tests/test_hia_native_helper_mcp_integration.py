@@ -4,6 +4,7 @@
 """Source-custody controls for joint qualification; no process or native execution."""
 from __future__ import annotations
 
+import ast
 import copy
 from hashlib import sha256
 import importlib.util
@@ -1274,422 +1275,6 @@ class ContextBudgetObservationTests(unittest.TestCase):
             self.observe()
 
 
-
-class TypedWorkspaceMcpSourceControls(unittest.TestCase):
-    """Pure data/binding controls; synthetic bytes do not qualify any native image."""
-
-    def setUp(self):
-        self.root = Path(__file__).resolve().parent / "typed-source-only"
-        self.values = {"typed_scalar_workspace_profile": integration.TYPED_WORKSPACE_PROFILE}
-        self.snapshots, images = {}, []
-        for index, (role, schema) in enumerate(zip(
-                integration.TYPED_WORKSPACE_ROLES, integration.TYPED_WORKSPACE_IMAGE_SCHEMAS)):
-            path = (self.root / (role + ".json")).as_posix()
-            pin = str(index + 1) * 64
-            self.values["typed_scalar_workspace_" + role + "_manifest"] = path
-            self.values["typed_scalar_workspace_" + role + "_manifest_sha256"] = pin
-            manifest = {"schema": schema, "source_sha256": "a" * 64,
-                "image_path": role + ".bin", "image_sha256": str(index + 4) * 64,
-                "compiler_sha256": "b" * 64}
-            self.snapshots[role] = {"path": path, "manifest": manifest}
-            images.append({"role": role, "schema": schema, "host": "linux-x86_64-lp64",
-                "manifest_path": path, "manifest_sha256": pin,
-                "image_path": str(self.root / (role + ".bin")),
-                **{key: manifest[key] for key in ("source_sha256", "image_sha256", "compiler_sha256")}})
-        producer = {"schema": "hepta.hia.agent.typed-scalar-workspace-producer.v1",
-            "profile": integration.TYPED_WORKSPACE_PROFILE, "kind": "typed-scalar-workspace-elf",
-            "codegen_backend": "hia-native-typed-modules",
-            "source_scope": "installed-worker-and-three-typed-module-owners.v1",
-            "module_object_profile": "hia.scalar-module-slots.v1-linux-x86_64",
-            "compiler_sha256": "b" * 64, "verification_claims": ["core_admission"],
-            "native_images": images}
-        for field in ("encoding_check_supported", "behavior_equivalence_supported",
-                "lowering_refinement_supported", "evaluate_supported", "adopt_supported",
-                "rollback_supported", "slot_invocation_supported", "generated_program_executed",
-                "whole_worker_native", "selection_implies_native_entry", "selection_is_correctness_proof"):
-            producer[field] = False
-        self.backend = {"profile": integration.TYPED_WORKSPACE_PROFILE,
-            "candidate_import_format": "core-workspace-json.v1", "workspace_schema": "hepta.hia.core-workspace.v1",
-            "workload_schema": "hepta.hia.agent.compile-only-workload.v1",
-            "target": "x86_64-unknown-linux-gnu", "object_format": "elf",
-            "output_kinds": ["executable"], "codegen_kinds": ["canonical"], "runtime_imports": [],
-            "producer": producer, "compiler_sha256": "b" * 64, "native_images": images}
-        for field in ("foreign_buffer_exports", "machine_plans", "external_assembler_used",
-                "evaluate_supported", "adopt_supported", "rollback_supported",
-                "slot_invocation_supported", "selection_implies_native_entry",
-                "whole_worker_self_hosted", "whole_native_delivery_qualified",
-                "universal_backend_refinement_proved"):
-            self.backend[field] = False
-        self.pins = {"worker_sha256": "c" * 64, "catalog_sha256": "d" * 64}
-        self.repin_backend()
-
-    def repin_backend(self):
-        self.pins["backend_sha256"] = sha256(integration.encoded({
-            "producer": self.backend["producer"],
-            "worker_source_sha256": self.pins["worker_sha256"]})).hexdigest()
-
-    def discover(self):
-        return integration.validate_typed_workspace_discovery(self.backend,
-            selection=self.values, snapshots=self.snapshots, pins=self.pins, compiler_sha256="b" * 64)
-
-    def test_absent_selection_preserves_default_and_full_selection_keeps_exact_values(self):
-        self.assertIsNone(integration.typed_workspace_selection(SimpleNamespace()))
-        self.assertEqual(integration.typed_workspace_selection(SimpleNamespace(**self.values)), self.values)
-        self.assertEqual(tuple(self.values), integration.TYPED_WORKSPACE_FIELDS)
-        self.assertEqual(self.discover()["native_images"], self.backend["native_images"])
-
-    def test_all_partial_selections_are_refused_without_opening_files_or_processes(self):
-        with mock.patch.object(integration.os, "open", side_effect=AssertionError("file opened")) as opened, \
-                mock.patch.object(integration.subprocess, "Popen", side_effect=AssertionError("process started")) as started:
-            fields = integration.TYPED_WORKSPACE_FIELDS
-            for mask in range(1, 127):
-                args = SimpleNamespace(**{field: self.values[field] if mask & (1 << index) else None
-                                          for index, field in enumerate(fields)})
-                with self.subTest(mask=mask), self.assertRaisesRegex(RuntimeError, "all seven"):
-                    integration.typed_workspace_selection(args)
-            opened.assert_not_called()
-            started.assert_not_called()
-
-    def test_paths_pins_and_borrowed_profile_cannot_be_coerced_into_typed_selection(self):
-        field = "typed_scalar_workspace_graph_manifest"
-        path = self.values[field]
-        samples = (Path(path), path.encode(), "relative.json", path + "\0", path + "\n",
-                   (self.root / ".." / "manifest.json").as_posix())
-        for value in samples:
-            with self.subTest(path=repr(value)), self.assertRaises(RuntimeError):
-                integration.typed_workspace_selection(SimpleNamespace(**{**self.values, field: value}))
-        for value in ("A" * 64, "a" * 63, b"a" * 64):
-            with self.subTest(pin=repr(value)), self.assertRaises(RuntimeError):
-                integration.typed_workspace_selection(SimpleNamespace(**{
-                    **self.values, field + "_sha256": value}))
-        with self.assertRaisesRegex(RuntimeError, "exact three-owner"):
-            integration.typed_workspace_selection(SimpleNamespace(**{
-                **self.values, "typed_scalar_workspace_profile": "hia.borrowed-resource-module.v1"}))
-
-    def test_optional_cli_still_requires_the_original_real_hosted_guard(self):
-        arguments = ["--runtime", "unused", "--runtime-source", "unused", "--hepta", "unused",
-            "--expected-runtime-source", "a" * 40, "--expected-hepta-source", "b" * 40,
-            "--cold-report", "unused", "--output", "unused", "--allow-disposable-sshd"]
-        for field in integration.TYPED_WORKSPACE_FIELDS:
-            arguments.extend(["--" + field.replace("_", "-"), self.values[field]])
-        real_flags = integration.sys.flags
-
-        class IsolatedFlags:
-            isolated = 1
-
-            def __getattr__(self, name):
-                return getattr(real_flags, name)
-
-        with mock.patch.object(integration.sys, "flags", IsolatedFlags()), \
-                mock.patch.object(integration.sys, "dont_write_bytecode", True), \
-                mock.patch.dict(integration.os.environ,
-                    {"GITHUB_ACTIONS": "false", "RUNNER_ENVIRONMENT": "self-hosted"}, clear=True), \
-                mock.patch.object(integration.subprocess, "Popen", side_effect=AssertionError("process started")) as started:
-            for flags in ([], ["--selfhost-object-producer", "--selfhost-scalar-shared-producer",
-                               "--selfhost-scalar-shared-execution", "--selfhost-scalar-leaf-execution"]):
-                with self.subTest(flags=flags), self.assertRaisesRegex(
-                        RuntimeError, "explicitly authorized disposable GitHub-hosted"):
-                    integration.main(arguments + flags)
-            started.assert_not_called()
-
-    def test_discovery_cannot_rebind_roles_cold_source_installation_or_execution(self):
-        for mutation in ("role", "pin", "compiler", "image", "extra_owner", "shared", "execute", "proof"):
-            with self.subTest(mutation=mutation):
-                self.setUp()
-                if mutation == "role":
-                    self.backend["native_images"][0]["role"] = "helper-object"
-                elif mutation == "pin":
-                    self.backend["native_images"][1]["manifest_sha256"] = "e" * 64
-                elif mutation == "compiler":
-                    self.backend["producer"]["compiler_sha256"] = "e" * 64
-                    self.backend["compiler_sha256"] = "e" * 64
-                elif mutation == "image":
-                    self.backend["native_images"][2]["image_path"] = str(self.root / "other.bin")
-                elif mutation == "extra_owner":
-                    self.backend["native_images"].append(copy.deepcopy(self.backend["native_images"][0]))
-                elif mutation == "shared":
-                    self.backend["output_kinds"] = ["shared"]
-                elif mutation == "execute":
-                    self.backend["evaluate_supported"] = True
-                else:
-                    self.backend["producer"]["lowering_refinement_supported"] = True
-                self.repin_backend()
-                with self.assertRaises(RuntimeError):
-                    self.discover()
-
-    def capture_fixture(self):
-        def ref(name, raw):
-            return {"id": name, "sha256": sha256(raw).hexdigest(), "uri": "hia://artifacts/" + name}
-        workspace_bytes, canonical = b'{"synthetic":"workspace"}', b'{"synthetic":"core"}'
-        workspace, candidate = ref("workspace", workspace_bytes), ref("candidate", canonical)
-        context, verification, workspace_binding = ({"id": key, "sha256": "f" * 64}
-            for key in ("context", "verification", "workspace-binding"))
-        modules = [{"core": {"module": "app"}}, {"core": {"module": "lib"}}]
-        graph = {"schema": "synthetic-only", "workspace_sha256": workspace["sha256"]}
-        binding = self.discover()
-        files = {"workspace.json": workspace_bytes, "linked-core.json": canonical,
-                 "linked.elf": b"\x7fELFsynthetic-not-executable"}
-        rows = []
-        for index, module in enumerate(modules):
-            prefix = "module-" + str(index)
-            for suffix in (".hepta", ".packet.bin", ".o"):
-                files[prefix + suffix] = (prefix + suffix).encode()
-            rows.append({"module_index": index, "module": module["core"]["module"],
-                "object_path": prefix + ".o", "object_bytes": len(files[prefix + ".o"]),
-                **{field: sha256(files[prefix + suffix]).hexdigest()
-                   for suffix, field in ((".hepta", "source_sha256"), (".packet.bin", "packet_sha256"),
-                                         (".o", "object_sha256"))}})
-        actual = {"schema": "hepta.hia.typed-scalar-module-installed-build.v1",
-            "status": "NATIVE_MODULE_OBJECTS_LINKED_UNEXECUTED",
-            "profile": "hia.scalar-module-slots.v1-linux-x86_64",
-            "producer_profile": integration.TYPED_WORKSPACE_PROFILE, "installed_binding": binding,
-            "native_images": binding["native_images"], "compiler_sha256": binding["compiler_sha256"],
-            "workspace_sha256": workspace["sha256"], "core_sha256": candidate["sha256"],
-            "executable_sha256": sha256(files["linked.elf"]).hexdigest(), "entry": "entry",
-            "ordinary_mcp_producer_selected": True, "native_graph_receipt": graph,
-            "native_entries": {"graph": 1, "module_object": 2, "linker": 1}, "modules": rows}
-        for field in ("target_executed", "all_input_refinement_proved", "general_module_ABI",
-                "fake_import_bodies", "host_instruction_or_relocation_emission",
-                "default_MCP_or_compiler_activated"):
-            actual[field] = False
-        files["build.json"] = integration.encoded(actual)
-        inventory = {"schema": "hepta.hia.agent.typed-workspace-build-files.v1",
-            "installation": self.pins, "files": {name: {
-                "artifact": ref(name, raw), "byte_length": str(len(raw)),
-                "sha256": sha256(raw).hexdigest()} for name, raw in files.items()}}
-        build = {"candidate": candidate, "native_artifact": ref("native", files["linked.elf"]),
-            "backend_profile": {"id": "backend", "sha256": "e" * 64},
-            "codegen_backend": "hia-native-typed-modules",
-            "typed_scalar_workspace_profile": integration.TYPED_WORKSPACE_PROFILE,
-            "target_triple": "x86_64-unknown-linux-gnu", "object_format": "elf", "linker_used": True}
-        for field in ("llvm_codegen_used", "external_assembler_used", "native_execution_observed", "adopted"):
-            build[field] = False
-        receipt = {**build, "schema": "hepta.hia.agent.build.typed-workspace-elf.v1",
-            "installation": self.pins, "context": context, "workspace": workspace,
-            "entry": "entry", "workspace_binding": workspace_binding, "core_sha256": candidate["sha256"],
-            "output_kind": "executable", "codegen": {"kind": "canonical"},
-            "verification_receipts": [verification], "producer_receipt": actual,
-            "producer_receipt_artifact": inventory["files"]["build.json"]["artifact"],
-            "machine_refinement_proved": False}
-        keywords = dict(pins=self.pins, binding=binding, context=context, candidate=candidate,
-            workspace=workspace, workspace_bytes=workspace_bytes, canonical=canonical,
-            verification=verification, entry="entry", modules=modules, graph=graph,
-            workspace_binding=workspace_binding)
-        return build, receipt, inventory, files, keywords
-
-    def test_capture_binds_every_raw_member_and_rejects_execution_or_proof_upgrades(self):
-        data = self.capture_fixture()
-        integration.validate_typed_workspace_capture(*data[:4], **data[4])
-        for mutation in ("workspace", "core", "object", "ELF", "missing", "extra", "executed", "proof", "pin", "graph", "bool_count"):
-            with self.subTest(mutation=mutation):
-                build, receipt, inventory, files, keywords = self.capture_fixture()
-                if mutation in {"workspace", "core", "object", "ELF"}:
-                    name = {"workspace": "workspace.json", "core": "linked-core.json",
-                            "object": "module-0.o", "ELF": "linked.elf"}[mutation]
-                    files[name] += b"changed"
-                elif mutation == "missing":
-                    files.pop("module-1.packet.bin")
-                elif mutation == "extra":
-                    files["other.o"] = b"extra"
-                elif mutation == "executed":
-                    build["native_execution_observed"] = True
-                elif mutation == "proof":
-                    receipt["machine_refinement_proved"] = True
-                elif mutation == "pin":
-                    keywords["binding"] = copy.deepcopy(keywords["binding"])
-                    keywords["binding"]["installation"]["backend_sha256"] = "0" * 64
-                elif mutation == "graph":
-                    keywords["graph"] = {"schema": "other"}
-                else:
-                    raw = copy.deepcopy(receipt["producer_receipt"])
-                    raw["native_entries"]["graph"] = True
-                    files["build.json"] = integration.encoded(raw)
-                    receipt["producer_receipt"] = raw
-                    row = inventory["files"]["build.json"]
-                    row["sha256"] = row["artifact"]["sha256"] = sha256(files["build.json"]).hexdigest()
-                    row["byte_length"] = str(len(files["build.json"]))
-                with self.assertRaises(RuntimeError):
-                    integration.validate_typed_workspace_capture(build, receipt, inventory, files, **keywords)
-
-    def test_worker_report_is_bound_to_all_seven_values_original_request_and_response(self):
-        profile = {**self.values, **self.pins}
-        args = {"catalog_sha256": self.pins["catalog_sha256"], "request_key": "original"}
-        response = {"status": "completed", "result": {"native_execution_observed": False}}
-        profile_sha = sha256(integration.encoded(profile)).hexdigest()
-        body = {"schema": "hia-agent-worker-request-v1", "tool": "hia_emit", "arguments": args,
-            "profile_sha256": profile_sha, "catalog_sha256": self.pins["catalog_sha256"]}
-        original = {"schema": "hia-agent-worker-report-v1", "complete": True, "tool": "hia_emit",
-            "profile_sha256": profile_sha, "request_sha256": sha256(integration.encoded(body)).hexdigest(),
-            "response": response, **self.pins}
-        integration.validate_typed_worker_report(original, profile=profile, tool="hia_emit",
-            arguments=args, response=response, pins=self.pins)
-        for field in integration.TYPED_WORKSPACE_FIELDS:
-            changed = dict(profile)
-            changed[field] += "changed"
-            with self.subTest(field=field), self.assertRaises(RuntimeError):
-                integration.validate_typed_worker_report(original, profile=changed, tool="hia_emit",
-                    arguments=args, response=response, pins=self.pins)
-        for mutation in ("complete", "request_sha256", "backend_sha256", "response"):
-            changed = copy.deepcopy(original)
-            changed[mutation] = False if mutation == "complete" else "different"
-            with self.subTest(mutation=mutation), self.assertRaises(RuntimeError):
-                integration.validate_typed_worker_report(changed, profile=profile, tool="hia_emit",
-                    arguments=args, response=response, pins=self.pins)
-
-    def _typed_refusal_schedule_probe(self, *, rejection_code="E_HIA_TYPED_WORKSPACE_PROFILE",
-                                     rejection_result=False):
-        """Synthetic protocol data only; stop before reading any emitted build body."""
-        artifacts, events, frozen_budgets = {}, [], []
-
-        class OriginalReadbackReached(Exception):
-            pass
-
-        def add(name, value):
-            raw = value if isinstance(value, bytes) else integration.encoded(value)
-            artifacts[name] = raw
-            return {"id": name, "sha256": sha256(raw).hexdigest(), "uri": "hia://artifacts/" + name}
-
-        catalog = add("catalog", {"tools": [{} for _ in range(11)]})
-        self.pins["catalog_sha256"] = catalog["sha256"]
-        binding = self.discover()
-        backend = add("backend", self.backend)
-        guide = add("guide", b"core-workspace-json.v1 synthetic source control")
-        workspace_document = {"schema": "hepta.hia.core-workspace.v1",
-                              "modules": [{"core": {"module": "app"}}, {"core": {"module": "lib"}}]}
-        workspace = add("workspace", workspace_document)
-        candidate = add("candidate", {"schema": "hepta.hia.program.v8", "synthetic_source_control": True})
-        context = {"id": "synthetic-context", "sha256": "e" * 64}
-        graph_value = {"schema": "hepta.hia.core-workspace-link.v1", "status": "VERIFIED_UNPUBLISHED",
-            "workspace_sha256": workspace["sha256"], "linked_core_sha256": candidate["sha256"],
-            "native_image_sha256": binding["native_images"][0]["image_sha256"]}
-        graph = add("graph", graph_value)
-        issued = add("binding", {"schema": "hepta.hia.agent.typed-workspace-binding.v1",
-            "context": context, "entry": "entry", "installation": self.pins,
-            "producer_profile": integration.TYPED_WORKSPACE_PROFILE, "workspace": workspace,
-            "workspace_sha256": workspace["sha256"], "canonical_core_sha256": candidate["sha256"],
-            "installed_binding": binding, "target_executed": False,
-            "independent_refinement_proved": False, "graph_receipt": graph})
-        diagnostic = add("diagnostic", {"object_or_linker_called": False, "typed_workspace_binding": issued})
-        costs = add("cost-policy", {"external_costs_complete": False, "expected_invocations": "0",
-            "external_costs": {"model_tokens": None, "model_wall_ns": None, "discovery_wall_ns": None}})
-        context_manifest = add("context-manifest", {"installation": self.pins,
-            "typed_scalar_workspace_profile": integration.TYPED_WORKSPACE_PROFILE,
-            "typed_workspace_entry": "entry", "compile_only": True, "execution_workload": False,
-            "baseline_program": None, "foreign_buffer_exports": [], "budget": {"cost_policy": costs}})
-        examples = add("examples", {"schema": "hepta.hia.agent.typed-workspace-examples.v1",
-            "workload": {"schema": "hepta.hia.agent.compile-only-workload.v1", "entry": "entry"},
-            "change_format": "core-workspace-json.v1", "output_kind": "executable",
-            "codegen_kind": "canonical", "examples_admitted_or_executed": False,
-            "workspace": workspace_document,
-            "objective": {"required_claims": ["core_admission"], "require_net_benefit": False}})
-        manifest_value = {"installation": self.pins, "profile_manifests": {"backend": backend},
-            "resources": {"tool_catalog": catalog, "typed_workspace_elf_guide": guide, "examples": examples}}
-        manifest = add("manifest", manifest_value)
-        evidence = add("evidence", {"typed_workspace_admission": {"workspace": workspace,
-            "installed_binding": binding, "original_graph_receipt": graph, "completed_graph_receipt": graph_value}})
-        checks = [{"claim": "core_admission", "status": "proved", "subject": {"kind": "core"},
-            "checker": {"method": "core_admission", "installation": self.pins}, "evidence_artifact": evidence}]
-        verification = add("verification", {"schema": "hepta.hia.agent.verification.v1",
-            "installation": self.pins, "candidate": candidate, "context": context,
-            "subject": {"kind": "core"}, "checks": checks,
-            "candidate_core_sha256": candidate["sha256"], "base_program": None})
-        build_receipt = {"id": "unread-build-receipt", "sha256": "0" * 64, "uri": "hia://artifacts/unread-build"}
-        native_artifact = {"id": "unread-native", "sha256": "1" * 64, "uri": "hia://artifacts/unread-native"}
-        session = SimpleNamespace(context=context, manifest=manifest_value,
-            discovery={"manifest": manifest}, backend={"id": "backend", "sha256": "2" * 64},
-            profiles={name: {"id": name, "sha256": "3" * 64} for name in ("validation", "lowering")})
-        counter = [0]
-
-        def arguments(**fields):
-            counter[0] += 1
-            return {"context": context, "catalog_sha256": self.pins["catalog_sha256"],
-                    "request_key": "synthetic/" + str(counter[0]), **fields}
-
-        def read(ref, *, max_bytes):
-            self.assertEqual(max_bytes, 16384)
-            if ref == build_receipt:
-                events.append("original-build-readback")
-                raise OriginalReadbackReached()
-            raw = artifacts[ref["id"]]
-            self.assertEqual(sha256(raw).hexdigest(), ref["sha256"])
-            return raw
-
-        def freeze(workload, *, objective, budget):
-            frozen_budgets.append(copy.deepcopy(budget))
-            self.assertEqual(workload, {"schema": "hepta.hia.agent.compile-only-workload.v1", "entry": "entry"})
-            return {"context": context, "manifest": context_manifest, "context_is_execution_authority": False}
-
-        def artifact(content):
-            self.assertEqual(content.encode("utf-8"), artifacts["workspace"])
-            return workspace
-
-        def result(tool, args):
-            self.assertEqual(tool, "hia_candidate")
-            self.assertEqual(args["change"], {"kind": "import", "format": "core-workspace-json.v1",
-                                              "source": workspace})
-            return {"core_admitted": True, "behavior_equivalence_proved": False, "adopted": False,
-                    "candidate": candidate, "diagnostics": diagnostic}
-
-        def verify(actual, *, subject, claims):
-            self.assertEqual((actual, subject, claims), (candidate, {"kind": "core"}, ["core_admission"]))
-            return {"checks": checks, "verification_receipt": verification,
-                    "typed_scalar_workspace_profile": integration.TYPED_WORKSPACE_PROFILE}
-
-        def call(tool, args, *, expected_status="completed"):
-            self.assertEqual(args["context"], context)
-            if tool == "hia_emit":
-                self.assertEqual(expected_status, "completed")
-                self.assertEqual(args["output_kind"], "executable")
-                self.assertEqual(args["verification_receipts"], [verification])
-                events.append("emit-completed")
-                return {"status": "completed", "result": {"build_receipt": build_receipt,
-                                                          "native_artifact": native_artifact}}
-            self.assertIn(tool, ("hia_verify", "hia_evaluate", "hia_adopt", "hia_rollback"))
-            self.assertEqual(expected_status, "rejected")
-            events.append(tool)
-            response = {"status": "rejected", "error": {"code": rejection_code}}
-            if rejection_result:
-                response["result"] = {}
-            return response
-
-        session.arguments, session.read, session.freeze = arguments, read, freeze
-        session.artifact, session.verify = artifact, verify
-        session.client = SimpleNamespace(result=result, call=call)
-        return session, events, frozen_budgets, OriginalReadbackReached
-
-    def test_context_refusals_precede_immutable_build_readback_with_original_budget(self):
-        session, events, budgets, reached = self._typed_refusal_schedule_probe()
-        with tempfile.TemporaryDirectory() as temporary, \
-                mock.patch.object(integration.subprocess, "Popen", side_effect=AssertionError("process started")) as started:
-            with self.assertRaises(reached):
-                integration.typed_workspace_mcp_scene(session, selection=self.values, snapshots=self.snapshots,
-                    pins=self.pins, compiler_sha256="b" * 64, directory=Path(temporary),
-                    target_slot="synthetic-typed-disabled")
-            started.assert_not_called()
-        self.assertEqual(events, ["emit-completed", "hia_verify", "hia_evaluate", "hia_adopt", "hia_rollback",
-                                  "original-build-readback"])
-        self.assertEqual(budgets, [{"max_candidates": 16, "max_model_tokens": 0,
-            "max_total_wall_ms": 60000, "max_native_wall_ms": 10000, "max_memory_bytes": str(256 << 20)}])
-
-    def test_context_budget_or_result_cannot_substitute_for_exact_profile_refusal(self):
-        for code, result_present in (("E_HIA_BUDGET", False), ("E_HIA_TYPED_WORKSPACE_PROFILE", True)):
-            with self.subTest(code=code, result_present=result_present):
-                session, events, budgets, _ = self._typed_refusal_schedule_probe(
-                    rejection_code=code, rejection_result=result_present)
-                with tempfile.TemporaryDirectory() as temporary, \
-                        mock.patch.object(integration.subprocess, "Popen", side_effect=AssertionError("process started")) as started:
-                    with self.assertRaisesRegex(RuntimeError, "Typed profile refusal differs") as caught:
-                        integration.typed_workspace_mcp_scene(session, selection=self.values, snapshots=self.snapshots,
-                            pins=self.pins, compiler_sha256="b" * 64, directory=Path(temporary),
-                            target_slot="synthetic-typed-disabled")
-                    started.assert_not_called()
-                diagnostic = str(caught.exception)
-                self.assertIn('"actual_status": "rejected"', diagnostic)
-                self.assertIn('"actual_code": "' + code + '"', diagnostic)
-                self.assertIn('"expected_code": "E_HIA_TYPED_WORKSPACE_PROFILE"', diagnostic)
-                self.assertIn('"result_present": ' + str(result_present).lower(), diagnostic)
-                self.assertEqual(events, ["emit-completed", "hia_verify"])
-                self.assertEqual(budgets[0]["max_total_wall_ms"], 60000)
 class HostedARM64ObjectEvidenceControls(unittest.TestCase):
     """Synthetic capture checks only: no target emitter, compiler, solver or image runs."""
 
@@ -3373,6 +2958,586 @@ class NativeJsonCoreARM64SceneSelectionControls(unittest.TestCase):
         self.assertNotIn('["resources"]["native_core_arm64_owner_guide"]', source)
         self.assertIn('["resources"]["native_arm64_owner_guide"]', source)
 
+
+
+class NativeJsonCoreARM64BudgetOrderControls(unittest.TestCase):
+    """Execute the real scene's request prefix with recording protocol doubles."""
+
+    class ObservationReached(Exception):
+        pass
+
+    def scene_body(self):
+        tree = ast.parse(Path(integration.__file__).read_text())
+        bodies = [node.body for node in ast.walk(tree) if isinstance(node, ast.For)
+                  and any(isinstance(statement, ast.Assign)
+                          and isinstance(statement.value, ast.Call)
+                          and isinstance(statement.value.func, ast.Name)
+                          and statement.value.func.id == "validate_native_json_core_import_capture"
+                          for statement in node.body)]
+        self.assertEqual(len(bodies), 1)
+        body = bodies[0]
+        start = next(i for i, statement in enumerate(body)
+                     if isinstance(statement, ast.Assign)
+                     and isinstance(statement.value, ast.Call)
+                     and ((isinstance(statement.value.func, ast.Name)
+                           and statement.value.func.id == "freeze_observed_context")
+                          or (isinstance(statement.value.func, ast.Attribute)
+                              and statement.value.func.attr == "freeze")))
+        stop = next(i for i, statement in enumerate(body[start:], start)
+                    if isinstance(statement, ast.Expr)
+                    and isinstance(statement.value, ast.Call)
+                    and isinstance(statement.value.func, ast.Name)
+                    and statement.value.func.id == "check_import_sources")
+        return ast.Module(body=body[start:stop], type_ignores=[])
+
+    def run_requests(self, *, proof, selection, refusal_code="E_HIA_HOSTED_SCALAR_PROFILE"):
+        events, workers, responses, records = [], set(), {}, []
+        context = {"id": "ctx-one", "sha256": "1" * 64}
+        candidate = {"id": "candidate", "sha256": "2" * 64}
+        profile = integration.HOSTED_ARM64_OBJECT_PROOF_PROFILE if proof else None
+        sequence = 0
+
+        def observe(*args, **kwargs):
+            events.append("observe")
+            raise self.ObservationReached()
+
+        def request(tool, arguments, response=None, *, expected_status="completed"):
+            key = arguments["request_key"]
+            if key in responses:
+                self.assertIsNone(response)
+                response = responses[key]
+                events.append(tool + ":replay")
+            else:
+                if response is None:
+                    claim = arguments["claims"][0]
+                    if claim == "encoding_check" or not proof:
+                        response = {"status": "rejected", "error": {
+                            "code": refusal_code, "phase": "verification"}}
+                    else:
+                        response = {"status": "completed", "result": {
+                            "checks": [{"claim": claim, "status": "proved"}],
+                            "verification_receipt": {"id": "proof-receipt"}}}
+                    events.append("hia_verify:" + claim)
+                else:
+                    events.append(tool)
+                responses[key] = copy.deepcopy(response)
+                workers.add("worker-" + key)
+            if expected_status is not None:
+                self.assertEqual(response["status"], expected_status)
+            records.append({"tool": tool, "arguments": copy.deepcopy(arguments),
+                            "response": copy.deepcopy(response)})
+            return copy.deepcopy(response)
+
+        def arguments(**fields):
+            nonlocal sequence
+            sequence += 1
+            return {"request_key": "fixture/" + str(sequence),
+                    "context": context, **fields}
+
+        def freeze(workload, **fields):
+            events.append("freeze")
+            self.assertEqual(fields["budget"], {"max_total_wall_ms": 60000})
+            self.assertEqual(fields["objective"], {"required_claims": ["core_admission"]})
+            return {"context": context}
+
+        def freeze_observed(session, workload, *, state_root, label, **fields):
+            return session.freeze(workload, **fields), {
+                "context_created_unix_ns": "1", "budget_ms": fields["budget"]["max_total_wall_ms"]}
+
+        def import_program(core):
+            request("hia_candidate", arguments(change={"source": {"id": "raw"}}),
+                    {"status": "completed", "result": {"candidate": candidate}})
+            return candidate
+
+        def verify(selected):
+            self.assertEqual(selected, candidate)
+            result = {"hosted_scalar_object_owner_profile":
+                          integration.NATIVE_JSON_CORE_ARM64_OBJECT_OWNER_PROFILE,
+                      "target_triple": selection["target"], "object_format": selection["format"],
+                      "checks": [{"claim": "core_admission", "status": "proved"}],
+                      "verification_receipt": {"id": "core-" + str(sequence)}}
+            if proof:
+                result["hosted_scalar_object_proof_profile"] = profile
+            request("hia_verify", arguments(subject={"kind": "core"}, claims=["core_admission"]),
+                    {"status": "completed", "result": result})
+            return result
+
+        def emit(selected, *, receipts, kind):
+            self.assertEqual(selected, candidate)
+            self.assertEqual(kind, "object")
+            self.assertEqual(receipts, [records[2]["response"]["result"]["verification_receipt"]])
+            result = {"native_artifact": {"id": "object"}, "build_receipt": {"id": "build"}}
+            request("hia_emit", arguments(receipts=receipts, kind=kind),
+                    {"status": "completed", "result": result})
+            return result
+
+        session = SimpleNamespace(freeze=freeze, import_program=import_program,
+            verify=verify, emit=emit, arguments=arguments, read=observe, read_json=observe,
+            profiles={"validation": {"id": "validation"}}, backend={"id": "backend"})
+        client = SimpleNamespace(records=records, call=request)
+        namespace = dict(integration.__dict__)
+        namespace.update(owner_session=session, owner_client=client,
+            owner_config={"hia_worker": {"state_root": "/fixture/state"}},
+            owner_pins={}, scene={}, example={"core": {}, "workload": {},
+                "objective": {"required_claims": ["core_admission"]}},
+            label="recording-six-owner", selection=selection, proof_profile=profile,
+            transport=None, journal=None, output=None, directory=None,
+            job_ids=lambda *unused: sorted(workers), freeze_observed_context=freeze_observed,
+            retain_selected_worker_report=observe, save=observe)
+        code = compile(self.scene_body(), integration.__file__, "exec")
+        try:
+            exec(code, namespace)
+        except self.ObservationReached:
+            return events, namespace
+        except RuntimeError:
+            if refusal_code == "E_HIA_HOSTED_SCALAR_PROFILE":
+                raise
+            return events, namespace
+        self.fail("scene performed neither complete observation nor exact failure refusal")
+
+    def test_original_requests_and_replays_finish_before_client_evidence_exports(self):
+        for selection in integration.HOSTED_ARM64_OBJECTS:
+            for proof in (False, True):
+                with self.subTest(target=selection["target"], proof=proof):
+                    events, values = self.run_requests(proof=proof, selection=selection)
+                    expected = ["freeze", "hia_candidate", "hia_candidate:replay",
+                                "hia_verify", "hia_verify:replay", "hia_verify",
+                                "hia_emit", "hia_emit:replay", "hia_verify:encoding_check",
+                                "hia_verify:lowering_refinement"]
+                    if proof:
+                        expected.append("hia_verify:replay")
+                    self.assertEqual(events, expected + ["observe"])
+                    self.assertEqual(len(values["core_stage_calls"]), 3)
+                    self.assertEqual(values["budget_observation"]["budget_ms"], 60000)
+                    self.assertIn("requests_complete_unix_ns", values["budget_observation"])
+                    self.assertEqual(values["core_jobs_before"], values["core_jobs_after"])
+                    self.assertEqual(values["emission_jobs_before"], values["emission_jobs_after"])
+
+    def test_wrong_budget_refusal_still_stops_the_original_context_without_replacement(self):
+        events, values = self.run_requests(proof=False, selection=integration.HOSTED_ARM64_OBJECTS[0],
+                                          refusal_code="E_HIA_BUDGET")
+        self.assertEqual(events[-1], "hia_verify:encoding_check")
+        self.assertEqual(events.count("freeze"), 1)
+        self.assertNotIn("hia_verify:lowering_refinement", events)
+        self.assertNotIn("requests_complete_unix_ns", values["budget_observation"])
+
+
+
+class TypedWorkspaceMcpSourceControls(unittest.TestCase):
+    """Pure data/binding controls; synthetic bytes do not qualify any native image."""
+
+    def setUp(self):
+        self.root = Path(__file__).resolve().parent / "typed-source-only"
+        self.values = {"typed_scalar_workspace_profile": integration.TYPED_WORKSPACE_PROFILE}
+        self.snapshots, images = {}, []
+        for index, (role, schema) in enumerate(zip(
+                integration.TYPED_WORKSPACE_ROLES, integration.TYPED_WORKSPACE_IMAGE_SCHEMAS)):
+            path = (self.root / (role + ".json")).as_posix()
+            pin = str(index + 1) * 64
+            self.values["typed_scalar_workspace_" + role + "_manifest"] = path
+            self.values["typed_scalar_workspace_" + role + "_manifest_sha256"] = pin
+            manifest = {"schema": schema, "source_sha256": "a" * 64,
+                "image_path": role + ".bin", "image_sha256": str(index + 4) * 64,
+                "compiler_sha256": "b" * 64}
+            self.snapshots[role] = {"path": path, "manifest": manifest}
+            images.append({"role": role, "schema": schema, "host": "linux-x86_64-lp64",
+                "manifest_path": path, "manifest_sha256": pin,
+                "image_path": str(self.root / (role + ".bin")),
+                **{key: manifest[key] for key in ("source_sha256", "image_sha256", "compiler_sha256")}})
+        producer = {"schema": "hepta.hia.agent.typed-scalar-workspace-producer.v1",
+            "profile": integration.TYPED_WORKSPACE_PROFILE, "kind": "typed-scalar-workspace-elf",
+            "codegen_backend": "hia-native-typed-modules",
+            "source_scope": "installed-worker-and-three-typed-module-owners.v1",
+            "module_object_profile": "hia.scalar-module-slots.v1-linux-x86_64",
+            "compiler_sha256": "b" * 64, "verification_claims": ["core_admission"],
+            "native_images": images}
+        for field in ("encoding_check_supported", "behavior_equivalence_supported",
+                "lowering_refinement_supported", "evaluate_supported", "adopt_supported",
+                "rollback_supported", "slot_invocation_supported", "generated_program_executed",
+                "whole_worker_native", "selection_implies_native_entry", "selection_is_correctness_proof"):
+            producer[field] = False
+        self.backend = {"profile": integration.TYPED_WORKSPACE_PROFILE,
+            "candidate_import_format": "core-workspace-json.v1", "workspace_schema": "hepta.hia.core-workspace.v1",
+            "workload_schema": "hepta.hia.agent.compile-only-workload.v1",
+            "target": "x86_64-unknown-linux-gnu", "object_format": "elf",
+            "output_kinds": ["executable"], "codegen_kinds": ["canonical"], "runtime_imports": [],
+            "producer": producer, "compiler_sha256": "b" * 64, "native_images": images}
+        for field in ("foreign_buffer_exports", "machine_plans", "external_assembler_used",
+                "evaluate_supported", "adopt_supported", "rollback_supported",
+                "slot_invocation_supported", "selection_implies_native_entry",
+                "whole_worker_self_hosted", "whole_native_delivery_qualified",
+                "universal_backend_refinement_proved"):
+            self.backend[field] = False
+        self.pins = {"worker_sha256": "c" * 64, "catalog_sha256": "d" * 64}
+        self.repin_backend()
+
+    def repin_backend(self):
+        self.pins["backend_sha256"] = sha256(integration.encoded({
+            "producer": self.backend["producer"],
+            "worker_source_sha256": self.pins["worker_sha256"]})).hexdigest()
+
+    def discover(self):
+        return integration.validate_typed_workspace_discovery(self.backend,
+            selection=self.values, snapshots=self.snapshots, pins=self.pins, compiler_sha256="b" * 64)
+
+    def test_absent_selection_preserves_default_and_full_selection_keeps_exact_values(self):
+        self.assertIsNone(integration.typed_workspace_selection(SimpleNamespace()))
+        self.assertEqual(integration.typed_workspace_selection(SimpleNamespace(**self.values)), self.values)
+        self.assertEqual(tuple(self.values), integration.TYPED_WORKSPACE_FIELDS)
+        self.assertEqual(self.discover()["native_images"], self.backend["native_images"])
+
+    def test_all_partial_selections_are_refused_without_opening_files_or_processes(self):
+        with mock.patch.object(integration.os, "open", side_effect=AssertionError("file opened")) as opened, \
+                mock.patch.object(integration.subprocess, "Popen", side_effect=AssertionError("process started")) as started:
+            fields = integration.TYPED_WORKSPACE_FIELDS
+            for mask in range(1, 127):
+                args = SimpleNamespace(**{field: self.values[field] if mask & (1 << index) else None
+                                          for index, field in enumerate(fields)})
+                with self.subTest(mask=mask), self.assertRaisesRegex(RuntimeError, "all seven"):
+                    integration.typed_workspace_selection(args)
+            opened.assert_not_called()
+            started.assert_not_called()
+
+    def test_paths_pins_and_borrowed_profile_cannot_be_coerced_into_typed_selection(self):
+        field = "typed_scalar_workspace_graph_manifest"
+        path = self.values[field]
+        samples = (Path(path), path.encode(), "relative.json", path + "\0", path + "\n",
+                   (self.root / ".." / "manifest.json").as_posix())
+        for value in samples:
+            with self.subTest(path=repr(value)), self.assertRaises(RuntimeError):
+                integration.typed_workspace_selection(SimpleNamespace(**{**self.values, field: value}))
+        for value in ("A" * 64, "a" * 63, b"a" * 64):
+            with self.subTest(pin=repr(value)), self.assertRaises(RuntimeError):
+                integration.typed_workspace_selection(SimpleNamespace(**{
+                    **self.values, field + "_sha256": value}))
+        with self.assertRaisesRegex(RuntimeError, "exact three-owner"):
+            integration.typed_workspace_selection(SimpleNamespace(**{
+                **self.values, "typed_scalar_workspace_profile": "hia.borrowed-resource-module.v1"}))
+
+    def test_optional_cli_still_requires_the_original_real_hosted_guard(self):
+        arguments = ["--runtime", "unused", "--runtime-source", "unused", "--hepta", "unused",
+            "--expected-runtime-source", "a" * 40, "--expected-hepta-source", "b" * 40,
+            "--cold-report", "unused", "--output", "unused", "--allow-disposable-sshd"]
+        for field in integration.TYPED_WORKSPACE_FIELDS:
+            arguments.extend(["--" + field.replace("_", "-"), self.values[field]])
+        real_flags = integration.sys.flags
+
+        class IsolatedFlags:
+            isolated = 1
+
+            def __getattr__(self, name):
+                return getattr(real_flags, name)
+
+        with mock.patch.object(integration.sys, "flags", IsolatedFlags()), \
+                mock.patch.object(integration.sys, "dont_write_bytecode", True), \
+                mock.patch.dict(integration.os.environ,
+                    {"GITHUB_ACTIONS": "false", "RUNNER_ENVIRONMENT": "self-hosted"}, clear=True), \
+                mock.patch.object(integration.subprocess, "Popen", side_effect=AssertionError("process started")) as started:
+            for flags in ([], ["--selfhost-object-producer", "--selfhost-scalar-shared-producer",
+                               "--selfhost-scalar-shared-execution", "--selfhost-scalar-leaf-execution"]):
+                with self.subTest(flags=flags), self.assertRaisesRegex(
+                        RuntimeError, "explicitly authorized disposable GitHub-hosted"):
+                    integration.main(arguments + flags)
+            started.assert_not_called()
+
+    def test_discovery_cannot_rebind_roles_cold_source_installation_or_execution(self):
+        for mutation in ("role", "pin", "compiler", "image", "extra_owner", "shared", "execute", "proof"):
+            with self.subTest(mutation=mutation):
+                self.setUp()
+                if mutation == "role":
+                    self.backend["native_images"][0]["role"] = "helper-object"
+                elif mutation == "pin":
+                    self.backend["native_images"][1]["manifest_sha256"] = "e" * 64
+                elif mutation == "compiler":
+                    self.backend["producer"]["compiler_sha256"] = "e" * 64
+                    self.backend["compiler_sha256"] = "e" * 64
+                elif mutation == "image":
+                    self.backend["native_images"][2]["image_path"] = str(self.root / "other.bin")
+                elif mutation == "extra_owner":
+                    self.backend["native_images"].append(copy.deepcopy(self.backend["native_images"][0]))
+                elif mutation == "shared":
+                    self.backend["output_kinds"] = ["shared"]
+                elif mutation == "execute":
+                    self.backend["evaluate_supported"] = True
+                else:
+                    self.backend["producer"]["lowering_refinement_supported"] = True
+                self.repin_backend()
+                with self.assertRaises(RuntimeError):
+                    self.discover()
+
+    def capture_fixture(self):
+        def ref(name, raw):
+            return {"id": name, "sha256": sha256(raw).hexdigest(), "uri": "hia://artifacts/" + name}
+        workspace_bytes, canonical = b'{"synthetic":"workspace"}', b'{"synthetic":"core"}'
+        workspace, candidate = ref("workspace", workspace_bytes), ref("candidate", canonical)
+        context, verification, workspace_binding = ({"id": key, "sha256": "f" * 64}
+            for key in ("context", "verification", "workspace-binding"))
+        modules = [{"core": {"module": "app"}}, {"core": {"module": "lib"}}]
+        graph = {"schema": "synthetic-only", "workspace_sha256": workspace["sha256"]}
+        binding = self.discover()
+        files = {"workspace.json": workspace_bytes, "linked-core.json": canonical,
+                 "linked.elf": b"\x7fELFsynthetic-not-executable"}
+        rows = []
+        for index, module in enumerate(modules):
+            prefix = "module-" + str(index)
+            for suffix in (".hepta", ".packet.bin", ".o"):
+                files[prefix + suffix] = (prefix + suffix).encode()
+            rows.append({"module_index": index, "module": module["core"]["module"],
+                "object_path": prefix + ".o", "object_bytes": len(files[prefix + ".o"]),
+                **{field: sha256(files[prefix + suffix]).hexdigest()
+                   for suffix, field in ((".hepta", "source_sha256"), (".packet.bin", "packet_sha256"),
+                                         (".o", "object_sha256"))}})
+        actual = {"schema": "hepta.hia.typed-scalar-module-installed-build.v1",
+            "status": "NATIVE_MODULE_OBJECTS_LINKED_UNEXECUTED",
+            "profile": "hia.scalar-module-slots.v1-linux-x86_64",
+            "producer_profile": integration.TYPED_WORKSPACE_PROFILE, "installed_binding": binding,
+            "native_images": binding["native_images"], "compiler_sha256": binding["compiler_sha256"],
+            "workspace_sha256": workspace["sha256"], "core_sha256": candidate["sha256"],
+            "executable_sha256": sha256(files["linked.elf"]).hexdigest(), "entry": "entry",
+            "ordinary_mcp_producer_selected": True, "native_graph_receipt": graph,
+            "native_entries": {"graph": 1, "module_object": 2, "linker": 1}, "modules": rows}
+        for field in ("target_executed", "all_input_refinement_proved", "general_module_ABI",
+                "fake_import_bodies", "host_instruction_or_relocation_emission",
+                "default_MCP_or_compiler_activated"):
+            actual[field] = False
+        files["build.json"] = integration.encoded(actual)
+        inventory = {"schema": "hepta.hia.agent.typed-workspace-build-files.v1",
+            "installation": self.pins, "files": {name: {
+                "artifact": ref(name, raw), "byte_length": str(len(raw)),
+                "sha256": sha256(raw).hexdigest()} for name, raw in files.items()}}
+        build = {"candidate": candidate, "native_artifact": ref("native", files["linked.elf"]),
+            "backend_profile": {"id": "backend", "sha256": "e" * 64},
+            "codegen_backend": "hia-native-typed-modules",
+            "typed_scalar_workspace_profile": integration.TYPED_WORKSPACE_PROFILE,
+            "target_triple": "x86_64-unknown-linux-gnu", "object_format": "elf", "linker_used": True}
+        for field in ("llvm_codegen_used", "external_assembler_used", "native_execution_observed", "adopted"):
+            build[field] = False
+        receipt = {**build, "schema": "hepta.hia.agent.build.typed-workspace-elf.v1",
+            "installation": self.pins, "context": context, "workspace": workspace,
+            "entry": "entry", "workspace_binding": workspace_binding, "core_sha256": candidate["sha256"],
+            "output_kind": "executable", "codegen": {"kind": "canonical"},
+            "verification_receipts": [verification], "producer_receipt": actual,
+            "producer_receipt_artifact": inventory["files"]["build.json"]["artifact"],
+            "machine_refinement_proved": False}
+        keywords = dict(pins=self.pins, binding=binding, context=context, candidate=candidate,
+            workspace=workspace, workspace_bytes=workspace_bytes, canonical=canonical,
+            verification=verification, entry="entry", modules=modules, graph=graph,
+            workspace_binding=workspace_binding)
+        return build, receipt, inventory, files, keywords
+
+    def test_capture_binds_every_raw_member_and_rejects_execution_or_proof_upgrades(self):
+        data = self.capture_fixture()
+        integration.validate_typed_workspace_capture(*data[:4], **data[4])
+        for mutation in ("workspace", "core", "object", "ELF", "missing", "extra", "executed", "proof", "pin", "graph", "bool_count"):
+            with self.subTest(mutation=mutation):
+                build, receipt, inventory, files, keywords = self.capture_fixture()
+                if mutation in {"workspace", "core", "object", "ELF"}:
+                    name = {"workspace": "workspace.json", "core": "linked-core.json",
+                            "object": "module-0.o", "ELF": "linked.elf"}[mutation]
+                    files[name] += b"changed"
+                elif mutation == "missing":
+                    files.pop("module-1.packet.bin")
+                elif mutation == "extra":
+                    files["other.o"] = b"extra"
+                elif mutation == "executed":
+                    build["native_execution_observed"] = True
+                elif mutation == "proof":
+                    receipt["machine_refinement_proved"] = True
+                elif mutation == "pin":
+                    keywords["binding"] = copy.deepcopy(keywords["binding"])
+                    keywords["binding"]["installation"]["backend_sha256"] = "0" * 64
+                elif mutation == "graph":
+                    keywords["graph"] = {"schema": "other"}
+                else:
+                    raw = copy.deepcopy(receipt["producer_receipt"])
+                    raw["native_entries"]["graph"] = True
+                    files["build.json"] = integration.encoded(raw)
+                    receipt["producer_receipt"] = raw
+                    row = inventory["files"]["build.json"]
+                    row["sha256"] = row["artifact"]["sha256"] = sha256(files["build.json"]).hexdigest()
+                    row["byte_length"] = str(len(files["build.json"]))
+                with self.assertRaises(RuntimeError):
+                    integration.validate_typed_workspace_capture(build, receipt, inventory, files, **keywords)
+
+    def test_worker_report_is_bound_to_all_seven_values_original_request_and_response(self):
+        profile = {**self.values, **self.pins}
+        args = {"catalog_sha256": self.pins["catalog_sha256"], "request_key": "original"}
+        response = {"status": "completed", "result": {"native_execution_observed": False}}
+        profile_sha = sha256(integration.encoded(profile)).hexdigest()
+        body = {"schema": "hia-agent-worker-request-v1", "tool": "hia_emit", "arguments": args,
+            "profile_sha256": profile_sha, "catalog_sha256": self.pins["catalog_sha256"]}
+        original = {"schema": "hia-agent-worker-report-v1", "complete": True, "tool": "hia_emit",
+            "profile_sha256": profile_sha, "request_sha256": sha256(integration.encoded(body)).hexdigest(),
+            "response": response, **self.pins}
+        integration.validate_typed_worker_report(original, profile=profile, tool="hia_emit",
+            arguments=args, response=response, pins=self.pins)
+        for field in integration.TYPED_WORKSPACE_FIELDS:
+            changed = dict(profile)
+            changed[field] += "changed"
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                integration.validate_typed_worker_report(original, profile=changed, tool="hia_emit",
+                    arguments=args, response=response, pins=self.pins)
+        for mutation in ("complete", "request_sha256", "backend_sha256", "response"):
+            changed = copy.deepcopy(original)
+            changed[mutation] = False if mutation == "complete" else "different"
+            with self.subTest(mutation=mutation), self.assertRaises(RuntimeError):
+                integration.validate_typed_worker_report(changed, profile=profile, tool="hia_emit",
+                    arguments=args, response=response, pins=self.pins)
+
+    def _typed_refusal_schedule_probe(self, *, rejection_code="E_HIA_TYPED_WORKSPACE_PROFILE",
+                                     rejection_result=False):
+        """Synthetic protocol data only; stop before reading any emitted build body."""
+        artifacts, events, frozen_budgets = {}, [], []
+
+        class OriginalReadbackReached(Exception):
+            pass
+
+        def add(name, value):
+            raw = value if isinstance(value, bytes) else integration.encoded(value)
+            artifacts[name] = raw
+            return {"id": name, "sha256": sha256(raw).hexdigest(), "uri": "hia://artifacts/" + name}
+
+        catalog = add("catalog", {"tools": [{} for _ in range(11)]})
+        self.pins["catalog_sha256"] = catalog["sha256"]
+        binding = self.discover()
+        backend = add("backend", self.backend)
+        guide = add("guide", b"core-workspace-json.v1 synthetic source control")
+        workspace_document = {"schema": "hepta.hia.core-workspace.v1",
+                              "modules": [{"core": {"module": "app"}}, {"core": {"module": "lib"}}]}
+        workspace = add("workspace", workspace_document)
+        candidate = add("candidate", {"schema": "hepta.hia.program.v8", "synthetic_source_control": True})
+        context = {"id": "synthetic-context", "sha256": "e" * 64}
+        graph_value = {"schema": "hepta.hia.core-workspace-link.v1", "status": "VERIFIED_UNPUBLISHED",
+            "workspace_sha256": workspace["sha256"], "linked_core_sha256": candidate["sha256"],
+            "native_image_sha256": binding["native_images"][0]["image_sha256"]}
+        graph = add("graph", graph_value)
+        issued = add("binding", {"schema": "hepta.hia.agent.typed-workspace-binding.v1",
+            "context": context, "entry": "entry", "installation": self.pins,
+            "producer_profile": integration.TYPED_WORKSPACE_PROFILE, "workspace": workspace,
+            "workspace_sha256": workspace["sha256"], "canonical_core_sha256": candidate["sha256"],
+            "installed_binding": binding, "target_executed": False,
+            "independent_refinement_proved": False, "graph_receipt": graph})
+        diagnostic = add("diagnostic", {"object_or_linker_called": False, "typed_workspace_binding": issued})
+        costs = add("cost-policy", {"external_costs_complete": False, "expected_invocations": "0",
+            "external_costs": {"model_tokens": None, "model_wall_ns": None, "discovery_wall_ns": None}})
+        context_manifest = add("context-manifest", {"installation": self.pins,
+            "typed_scalar_workspace_profile": integration.TYPED_WORKSPACE_PROFILE,
+            "typed_workspace_entry": "entry", "compile_only": True, "execution_workload": False,
+            "baseline_program": None, "foreign_buffer_exports": [], "budget": {"cost_policy": costs}})
+        examples = add("examples", {"schema": "hepta.hia.agent.typed-workspace-examples.v1",
+            "workload": {"schema": "hepta.hia.agent.compile-only-workload.v1", "entry": "entry"},
+            "change_format": "core-workspace-json.v1", "output_kind": "executable",
+            "codegen_kind": "canonical", "examples_admitted_or_executed": False,
+            "workspace": workspace_document,
+            "objective": {"required_claims": ["core_admission"], "require_net_benefit": False}})
+        manifest_value = {"installation": self.pins, "profile_manifests": {"backend": backend},
+            "resources": {"tool_catalog": catalog, "typed_workspace_elf_guide": guide, "examples": examples}}
+        manifest = add("manifest", manifest_value)
+        evidence = add("evidence", {"typed_workspace_admission": {"workspace": workspace,
+            "installed_binding": binding, "original_graph_receipt": graph, "completed_graph_receipt": graph_value}})
+        checks = [{"claim": "core_admission", "status": "proved", "subject": {"kind": "core"},
+            "checker": {"method": "core_admission", "installation": self.pins}, "evidence_artifact": evidence}]
+        verification = add("verification", {"schema": "hepta.hia.agent.verification.v1",
+            "installation": self.pins, "candidate": candidate, "context": context,
+            "subject": {"kind": "core"}, "checks": checks,
+            "candidate_core_sha256": candidate["sha256"], "base_program": None})
+        build_receipt = {"id": "unread-build-receipt", "sha256": "0" * 64, "uri": "hia://artifacts/unread-build"}
+        native_artifact = {"id": "unread-native", "sha256": "1" * 64, "uri": "hia://artifacts/unread-native"}
+        session = SimpleNamespace(context=context, manifest=manifest_value,
+            discovery={"manifest": manifest}, backend={"id": "backend", "sha256": "2" * 64},
+            profiles={name: {"id": name, "sha256": "3" * 64} for name in ("validation", "lowering")})
+        counter = [0]
+
+        def arguments(**fields):
+            counter[0] += 1
+            return {"context": context, "catalog_sha256": self.pins["catalog_sha256"],
+                    "request_key": "synthetic/" + str(counter[0]), **fields}
+
+        def read(ref, *, max_bytes):
+            self.assertEqual(max_bytes, 16384)
+            if ref == build_receipt:
+                events.append("original-build-readback")
+                raise OriginalReadbackReached()
+            raw = artifacts[ref["id"]]
+            self.assertEqual(sha256(raw).hexdigest(), ref["sha256"])
+            return raw
+
+        def freeze(workload, *, objective, budget):
+            frozen_budgets.append(copy.deepcopy(budget))
+            self.assertEqual(workload, {"schema": "hepta.hia.agent.compile-only-workload.v1", "entry": "entry"})
+            return {"context": context, "manifest": context_manifest, "context_is_execution_authority": False}
+
+        def artifact(content):
+            self.assertEqual(content.encode("utf-8"), artifacts["workspace"])
+            return workspace
+
+        def result(tool, args):
+            self.assertEqual(tool, "hia_candidate")
+            self.assertEqual(args["change"], {"kind": "import", "format": "core-workspace-json.v1",
+                                              "source": workspace})
+            return {"core_admitted": True, "behavior_equivalence_proved": False, "adopted": False,
+                    "candidate": candidate, "diagnostics": diagnostic}
+
+        def verify(actual, *, subject, claims):
+            self.assertEqual((actual, subject, claims), (candidate, {"kind": "core"}, ["core_admission"]))
+            return {"checks": checks, "verification_receipt": verification,
+                    "typed_scalar_workspace_profile": integration.TYPED_WORKSPACE_PROFILE}
+
+        def call(tool, args, *, expected_status="completed"):
+            self.assertEqual(args["context"], context)
+            if tool == "hia_emit":
+                self.assertEqual(expected_status, "completed")
+                self.assertEqual(args["output_kind"], "executable")
+                self.assertEqual(args["verification_receipts"], [verification])
+                events.append("emit-completed")
+                return {"status": "completed", "result": {"build_receipt": build_receipt,
+                                                          "native_artifact": native_artifact}}
+            self.assertIn(tool, ("hia_verify", "hia_evaluate", "hia_adopt", "hia_rollback"))
+            self.assertEqual(expected_status, "rejected")
+            events.append(tool)
+            response = {"status": "rejected", "error": {"code": rejection_code}}
+            if rejection_result:
+                response["result"] = {}
+            return response
+
+        session.arguments, session.read, session.freeze = arguments, read, freeze
+        session.artifact, session.verify = artifact, verify
+        session.client = SimpleNamespace(result=result, call=call)
+        return session, events, frozen_budgets, OriginalReadbackReached
+
+    def test_context_refusals_precede_immutable_build_readback_with_original_budget(self):
+        session, events, budgets, reached = self._typed_refusal_schedule_probe()
+        with tempfile.TemporaryDirectory() as temporary, \
+                mock.patch.object(integration.subprocess, "Popen", side_effect=AssertionError("process started")) as started:
+            with self.assertRaises(reached):
+                integration.typed_workspace_mcp_scene(session, selection=self.values, snapshots=self.snapshots,
+                    pins=self.pins, compiler_sha256="b" * 64, directory=Path(temporary),
+                    target_slot="synthetic-typed-disabled")
+            started.assert_not_called()
+        self.assertEqual(events, ["emit-completed", "hia_verify", "hia_evaluate", "hia_adopt", "hia_rollback",
+                                  "original-build-readback"])
+        self.assertEqual(budgets, [{"max_candidates": 16, "max_model_tokens": 0,
+            "max_total_wall_ms": 60000, "max_native_wall_ms": 10000, "max_memory_bytes": str(256 << 20)}])
+
+    def test_context_budget_or_result_cannot_substitute_for_exact_profile_refusal(self):
+        for code, result_present in (("E_HIA_BUDGET", False), ("E_HIA_TYPED_WORKSPACE_PROFILE", True)):
+            with self.subTest(code=code, result_present=result_present):
+                session, events, budgets, _ = self._typed_refusal_schedule_probe(
+                    rejection_code=code, rejection_result=result_present)
+                with tempfile.TemporaryDirectory() as temporary, \
+                        mock.patch.object(integration.subprocess, "Popen", side_effect=AssertionError("process started")) as started:
+                    with self.assertRaisesRegex(RuntimeError, "Typed profile refusal differs") as caught:
+                        integration.typed_workspace_mcp_scene(session, selection=self.values, snapshots=self.snapshots,
+                            pins=self.pins, compiler_sha256="b" * 64, directory=Path(temporary),
+                            target_slot="synthetic-typed-disabled")
+                    started.assert_not_called()
+                diagnostic = str(caught.exception)
+                self.assertIn('"actual_status": "rejected"', diagnostic)
+                self.assertIn('"actual_code": "' + code + '"', diagnostic)
+                self.assertIn('"expected_code": "E_HIA_TYPED_WORKSPACE_PROFILE"', diagnostic)
+                self.assertIn('"result_present": ' + str(result_present).lower(), diagnostic)
+                self.assertEqual(events, ["emit-completed", "hia_verify"])
+                self.assertEqual(budgets[0]["max_total_wall_ms"], 60000)
 
 
 if __name__ == "__main__":

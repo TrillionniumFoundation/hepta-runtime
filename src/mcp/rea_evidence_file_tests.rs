@@ -30,11 +30,18 @@ fn runtime() -> tokio::runtime::Runtime {
 		.unwrap()
 }
 fn temporary() -> tempfile::TempDir {
-	// Socket qualification uses an owned short pathname within the actual
-	// AF_UNIX limit, independent of a CI runner's potentially long TMPDIR.
+	// Keep room for the fixture prefix, random suffix and socket filename.
+	// A short configured directory also supports the original large-file corpus
+	// on hosts whose /tmp has a separate user quota.
+	let configured = std::env::temp_dir();
+	let base = if configured.as_os_str().as_encoded_bytes().len() <= 64 {
+		configured.as_path()
+	} else {
+		Path::new("/tmp")
+	};
 	tempfile::Builder::new()
 		.prefix("rea-json-")
-		.tempdir_in("/tmp")
+		.tempdir_in(base)
 		.unwrap()
 }
 fn reference() -> Value {

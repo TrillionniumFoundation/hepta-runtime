@@ -88,3 +88,13 @@ pub use observation::{
 	cancel_request, observe_terminal_output, NativeJobOutcome, NativeOutputObservationTiming,
 	NativeTerminalOutput,
 };
+
+/// Internal HIA entry with its complete private immutable release binding.
+/// The public ProcessStart schema cannot supply this selected-image capability.
+pub(crate) async fn execute_hia_release(
+	params: ProcessStartParams,
+	admission: std::sync::Arc<crate::mcp::runtime::hia_release_owner::Admission>,
+) -> Result<String> {
+	require_key(&params)?;
+	jobs::start_hia_release(params, admission).await
+}

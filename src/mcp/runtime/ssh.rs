@@ -511,6 +511,27 @@ where
 	direct::capture_with_entry(target, command, stdin_data, deadline, enter).await
 }
 
+/// Fixed private operator machinery uses an isolated interpreter. This does not
+/// allocate a process job or a replacement business owner.
+pub(crate) async fn run_isolated_python_json<I, O>(
+	host: &HostConfig,
+	code: &str,
+	input: &I,
+	timeout: Duration,
+) -> Result<O>
+where
+	I: Serialize + ?Sized,
+	O: DeserializeOwned,
+{
+	let deadline = tokio::time::Instant::now()
+		.checked_add(timeout)
+		.context("private helper deadline exceeds the monotonic clock range")?;
+	let command = format!("/usr/bin/python3 -I -S -B -c {}", shell_quote(code));
+	let payload = serde_json::to_vec(input)?;
+	let output = run_capture_until(host, &command, &payload, deadline).await?;
+	decode_python_json(host, output)
+}
+
 pub async fn run_python_json<I, O>(
 	host: &HostConfig,
 	code: &str,

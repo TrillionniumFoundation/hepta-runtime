@@ -1457,67 +1457,6 @@ async fn runtime_weight_semantic_replay_and_rejections_over_real_mcp() {
 	assert!(!failed, "{text}");
 }
 
-/// The actual generated Router exposes data formats, never operator image selection.
-#[test]
-fn hia_registered_typed_workspace_routes_keep_the_seven_owner_fields_private() {
-	let registered: Vec<_> = OctofsServer::tool_router()
-		.list_all()
-		.into_iter()
-		.filter(|tool| tool.name.starts_with("hia_"))
-		.map(|tool| serde_json::to_value(tool).unwrap())
-		.collect();
-	let names: std::collections::BTreeSet<_> = registered
-		.iter()
-		.map(|tool| tool["name"].as_str().unwrap())
-		.collect();
-	let expected: std::collections::BTreeSet<_> =
-		super::hia_contract::TOOLS.iter().copied().collect();
-	assert_eq!(registered.len(), 11);
-	assert_eq!(names, expected);
-	let private_fields = [
-		"typed_scalar_workspace_profile",
-		"typed_scalar_workspace_graph_manifest",
-		"typed_scalar_workspace_graph_manifest_sha256",
-		"typed_scalar_workspace_object_manifest",
-		"typed_scalar_workspace_object_manifest_sha256",
-		"typed_scalar_workspace_linker_manifest",
-		"typed_scalar_workspace_linker_manifest_sha256",
-	];
-	for tool in &registered {
-		assert_eq!(tool["inputSchema"]["additionalProperties"], false);
-		let input = tool["inputSchema"].to_string();
-		for field in private_fields {
-			assert!(!input.contains(field), "{} exposed {field}", tool["name"]);
-		}
-		let output = &tool["outputSchema"]["properties"]["result"]["properties"];
-		if matches!(tool["name"].as_str(), Some("hia_emit" | "hia_verify")) {
-			assert_eq!(
-				output["typed_scalar_workspace_profile"]["const"],
-				"hepta.hia.agent.typed-scalar-workspace-elf.v1"
-			);
-		} else {
-			assert!(output.get("typed_scalar_workspace_profile").is_none());
-		}
-	}
-	let candidate = registered
-		.iter()
-		.find(|tool| tool["name"] == "hia_candidate")
-		.unwrap();
-	assert_eq!(
-		candidate["inputSchema"]["properties"]["change"]["oneOf"][0]["properties"]["format"]
-			["enum"],
-		json!(["hia-asm.v1", "core-json", "core-workspace-json.v1"])
-	);
-	let emit = registered
-		.iter()
-		.find(|tool| tool["name"] == "hia_emit")
-		.unwrap();
-	assert_eq!(
-		emit["inputSchema"]["properties"]["output_kind"]["enum"],
-		json!(["object", "shared", "executable"])
-	);
-}
-
 #[test]
 fn hia_registered_native_arm_owner_routes_keep_selection_out_of_caller_arguments() {
 	let registered: Vec<_> = OctofsServer::tool_router()
@@ -1555,7 +1494,9 @@ fn hia_registered_native_arm_owner_routes_keep_selection_out_of_caller_arguments
 			);
 		}
 		let outputs = &tool["outputSchema"]["properties"]["result"]["properties"];
-		if matches!(tool["name"].as_str(), Some("hia_emit" | "hia_verify")) {
+		if !super::hia_contract::C703_CONTRACT_SELECTED
+			&& matches!(tool["name"].as_str(), Some("hia_emit" | "hia_verify"))
+		{
 			assert_eq!(
 				outputs["hosted_scalar_object_owner_profile"]["enum"],
 				serde_json::json!([
@@ -1574,6 +1515,25 @@ fn hia_registered_native_arm_owner_routes_keep_selection_out_of_caller_arguments
 			);
 		}
 	}
+	if super::hia_contract::C703_CONTRACT_SELECTED {
+		for tool in &registered {
+			if matches!(tool["name"].as_str(), Some("hia_emit" | "hia_verify")) {
+				let outputs = &tool["outputSchema"]["properties"]["result"]["properties"];
+				for field in [
+					"hosted_scalar_object_profile",
+					"hosted_scalar_object_owner_profile",
+					"target_triple",
+					"object_format",
+				] {
+					assert!(
+						outputs.get(field).is_none(),
+						"{} advertised {field}",
+						tool["name"]
+					);
+				}
+			}
+		}
+	}
 	let emit = registered
 		.iter()
 		.find(|tool| tool["name"] == "hia_emit")
@@ -1584,5 +1544,85 @@ fn hia_registered_native_arm_owner_routes_keep_selection_out_of_caller_arguments
 		.unwrap();
 	assert!(backends.iter().any(|backend| backend == "hia-direct"));
 	assert!(backends.iter().any(|backend| backend == "hia-selfhost"));
-	assert!(backends.iter().any(|backend| backend == "hia-native-arm64"));
+	if super::hia_contract::C703_CONTRACT_SELECTED {
+		assert!(!backends.iter().any(|backend| backend == "hia-native-arm64"));
+	} else {
+		assert!(backends.iter().any(|backend| backend == "hia-native-arm64"));
+	}
+}
+
+/// The actual generated Router exposes data formats, never operator image selection.
+#[test]
+fn hia_registered_typed_workspace_routes_keep_the_seven_owner_fields_private() {
+	let registered: Vec<_> = OctofsServer::tool_router()
+		.list_all()
+		.into_iter()
+		.filter(|tool| tool.name.starts_with("hia_"))
+		.map(|tool| serde_json::to_value(tool).unwrap())
+		.collect();
+	let names: std::collections::BTreeSet<_> = registered
+		.iter()
+		.map(|tool| tool["name"].as_str().unwrap())
+		.collect();
+	let expected: std::collections::BTreeSet<_> =
+		super::hia_contract::TOOLS.iter().copied().collect();
+	assert_eq!(registered.len(), 11);
+	assert_eq!(names, expected);
+	let private_fields = [
+		"typed_scalar_workspace_profile",
+		"typed_scalar_workspace_graph_manifest",
+		"typed_scalar_workspace_graph_manifest_sha256",
+		"typed_scalar_workspace_object_manifest",
+		"typed_scalar_workspace_object_manifest_sha256",
+		"typed_scalar_workspace_linker_manifest",
+		"typed_scalar_workspace_linker_manifest_sha256",
+	];
+	for tool in &registered {
+		assert_eq!(tool["inputSchema"]["additionalProperties"], false);
+		let input = tool["inputSchema"].to_string();
+		for field in private_fields {
+			assert!(!input.contains(field), "{} exposed {field}", tool["name"]);
+		}
+		let output = &tool["outputSchema"]["properties"]["result"]["properties"];
+		if !super::hia_contract::C703_CONTRACT_SELECTED
+			&& matches!(tool["name"].as_str(), Some("hia_emit" | "hia_verify"))
+		{
+			assert_eq!(
+				output["typed_scalar_workspace_profile"]["const"],
+				"hepta.hia.agent.typed-scalar-workspace-elf.v1"
+			);
+		} else {
+			assert!(output.get("typed_scalar_workspace_profile").is_none());
+		}
+	}
+	let candidate = registered
+		.iter()
+		.find(|tool| tool["name"] == "hia_candidate")
+		.unwrap();
+	assert_eq!(
+		candidate["inputSchema"]["properties"]["change"]["oneOf"][0]["properties"]["format"]
+			["enum"],
+		if super::hia_contract::C703_CONTRACT_SELECTED {
+			json!([
+				"hia-asm.v1",
+				"core-json",
+				"typed-workspace-json.v3",
+				"typed-workspace-json.v6"
+			])
+		} else {
+			json!(["hia-asm.v1", "core-json", "core-workspace-json.v1"])
+		}
+	);
+	let emit = registered
+		.iter()
+		.find(|tool| tool["name"] == "hia_emit")
+		.unwrap();
+	assert_eq!(
+		emit["inputSchema"]["properties"]["output_kind"]["enum"],
+		if super::hia_contract::C703_CONTRACT_SELECTED {
+			json!(["object", "shared"])
+		} else {
+			json!(["object", "shared", "executable"])
+		}
+	);
 }
