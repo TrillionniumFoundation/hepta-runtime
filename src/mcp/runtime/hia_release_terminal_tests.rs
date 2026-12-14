@@ -114,7 +114,6 @@ fn hia_release_terminal_python_checks_the_compiled_original_request() {
 	);
 }
 
-
 // These are original component receipts from a real kernel-cgroup and native
 // ledger check. Its controller owner and domain terminal were synthetic.
 // Do not manufacture a FrozenOwner or treat these checks as caller admission.

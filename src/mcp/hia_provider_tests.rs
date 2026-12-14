@@ -5175,28 +5175,50 @@ fn assert_typed_workspace_c703_denied(tool: &str, arguments: Value) -> PreparedR
 	let baseline = config();
 	baseline.validate().unwrap();
 	hia_contract::validate_input(tool, &arguments).unwrap();
-	let admitted = prepare_request(&baseline, tool, arguments.clone(), Path::new("/controller"))
-		.unwrap();
-	validate_report(&admitted, &serde_json::to_vec(&rejected_report(&admitted)).unwrap(), 0)
-		.unwrap();
+	let admitted =
+		prepare_request(&baseline, tool, arguments.clone(), Path::new("/controller")).unwrap();
+	validate_report(
+		&admitted,
+		&serde_json::to_vec(&rejected_report(&admitted)).unwrap(),
+		0,
+	)
+	.unwrap();
 	let selected = typed_workspace_config();
 	let encoded = serde_json::to_value(&selected).unwrap();
 	let decoded: RuntimeConfig = serde_json::from_value(encoded.clone()).unwrap();
 	assert_eq!(serde_json::to_value(&decoded).unwrap(), encoded);
-	assert_eq!(decoded.hia_worker.as_ref().unwrap().catalog_sha256, hia_contract::catalog_sha256());
-	let expected = "the c703-native-v1 build contract does not admit Typed workspace operator profiles";
-	assert_eq!(decoded.validate().unwrap_err().root_cause().to_string(), expected);
+	assert_eq!(
+		decoded.hia_worker.as_ref().unwrap().catalog_sha256,
+		hia_contract::catalog_sha256()
+	);
+	let expected =
+		"the c703-native-v1 build contract does not admit Typed workspace operator profiles";
+	assert_eq!(
+		decoded.validate().unwrap_err().root_cause().to_string(),
+		expected
+	);
 	assert_eq!(
 		prepare_request(&decoded, tool, arguments.clone(), Path::new("/controller"))
-			.unwrap_err().root_cause().to_string(),
+			.unwrap_err()
+			.root_cause()
+			.to_string(),
 		expected
 	);
 	let repeated = prepare_request(&baseline, tool, arguments, Path::new("/controller")).unwrap();
 	assert_eq!(admitted.params.stdin, repeated.params.stdin);
 	assert_eq!(admitted.params.args, repeated.params.args);
-	assert_eq!(admitted.params.idempotency_key, repeated.params.idempotency_key);
-	assert_eq!(admitted.worker.profile_sha256, repeated.worker.profile_sha256);
-	assert_eq!(admitted.worker.request_sha256, repeated.worker.request_sha256);
+	assert_eq!(
+		admitted.params.idempotency_key,
+		repeated.params.idempotency_key
+	);
+	assert_eq!(
+		admitted.worker.profile_sha256,
+		repeated.worker.profile_sha256
+	);
+	assert_eq!(
+		admitted.worker.request_sha256,
+		repeated.worker.request_sha256
+	);
 	admitted
 }
 
@@ -5398,13 +5420,23 @@ fn typed_workspace_absence_preserves_legacy_serialization_and_request_bytes() {
 		let explicit_none: RuntimeConfig = serde_json::from_value(raw).unwrap();
 		assert_eq!(serde_json::to_value(&explicit_none).unwrap(), serialized);
 		if hia_contract::C703_CONTRACT_SELECTED
-			&& original.hia_worker.as_ref().unwrap().selfhost_delivery_profile.as_deref()
-				== Some(SELFHOST_SCALAR_LEAF_DELIVERY)
+			&& original
+				.hia_worker
+				.as_ref()
+				.unwrap()
+				.selfhost_delivery_profile
+				.as_deref() == Some(SELFHOST_SCALAR_LEAF_DELIVERY)
 		{
 			let a = assert_c703_operator_profile_denied(
-				&original, "hia_artifact", artifact_request("same input"));
+				&original,
+				"hia_artifact",
+				artifact_request("same input"),
+			);
 			let b = assert_c703_operator_profile_denied(
-				&explicit_none, "hia_artifact", artifact_request("same input"));
+				&explicit_none,
+				"hia_artifact",
+				artifact_request("same input"),
+			);
 			assert_eq!(a.params.stdin, b.params.stdin);
 			assert_eq!(a.params.args, b.params.args);
 			continue;
@@ -5562,8 +5594,16 @@ fn typed_workspace_emission_binds_the_selected_unexecuted_elf_scope() {
 				.unwrap_err().root_cause().to_string(),
 			"HIA Typed workspace request requires canonical executable emission with verification receipts"
 		);
-		assert!(validate_result_bindings(
-			"hia_emit", &arguments, &report["response"], &request.profile).is_err(), "{kind}");
+		assert!(
+			validate_result_bindings(
+				"hia_emit",
+				&arguments,
+				&report["response"],
+				&request.profile
+			)
+			.is_err(),
+			"{kind}"
+		);
 	}
 	let mut args = request.worker.arguments.clone();
 	args["verification_receipts"] = json!([]);
@@ -5707,18 +5747,36 @@ fn typed_workspace_marker_never_grants_execution_activation_or_other_tool_scope(
 			assert_typed_workspace_c703_denied(tool, ordinary.worker.arguments);
 		} else {
 			assert_eq!(
-				prepare_request(&typed_workspace_config(), tool,
-					ordinary.worker.arguments.clone(), Path::new("/controller"))
-					.unwrap_err().root_cause().to_string(),
+				prepare_request(
+					&typed_workspace_config(),
+					tool,
+					ordinary.worker.arguments.clone(),
+					Path::new("/controller")
+				)
+				.unwrap_err()
+				.root_cause()
+				.to_string(),
 				"HIA Typed workspace request does not admit execution or activation"
 			);
 			assert_eq!(
-				validate_result_bindings(tool, &ordinary.worker.arguments, &report["response"], &profile)
-					.unwrap_err().root_cause().to_string(),
+				validate_result_bindings(
+					tool,
+					&ordinary.worker.arguments,
+					&report["response"],
+					&profile
+				)
+				.unwrap_err()
+				.root_cause()
+				.to_string(),
 				"HIA Typed workspace delivery does not admit completed execution or activation"
 			);
-			validate_result_bindings(tool, &ordinary.worker.arguments,
-				&rejected_report(&ordinary)["response"], &profile).unwrap();
+			validate_result_bindings(
+				tool,
+				&ordinary.worker.arguments,
+				&rejected_report(&ordinary)["response"],
+				&profile,
+			)
+			.unwrap();
 		}
 	}
 	// The existing finite shared execution profile remains admitted under both
@@ -5728,22 +5786,41 @@ fn typed_workspace_marker_never_grants_execution_activation_or_other_tool_scope(
 		validate_report(&scalar, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
 		if !hia_contract::C703_CONTRACT_SELECTED {
 			assert_eq!(
-				validate_result_bindings(tool, &scalar.worker.arguments, &report["response"], &profile)
-					.unwrap_err().root_cause().to_string(),
+				validate_result_bindings(
+					tool,
+					&scalar.worker.arguments,
+					&report["response"],
+					&profile
+				)
+				.unwrap_err()
+				.root_cause()
+				.to_string(),
 				"HIA Typed workspace delivery does not admit completed execution or activation"
 			);
 		}
 	}
 	for tool in [
-		"hia_describe", "hia_read", "hia_resource_read", "hia_artifact",
-		"hia_context", "hia_inspect", "hia_candidate",
+		"hia_describe",
+		"hia_read",
+		"hia_resource_read",
+		"hia_artifact",
+		"hia_context",
+		"hia_inspect",
+		"hia_candidate",
 	] {
 		assert_eq!(
-			validate_result_bindings(tool, &json!({}), &json!({
+			validate_result_bindings(
+				tool,
+				&json!({}),
+				&json!({
 				"status":"completed", "result":{
 					"typed_scalar_workspace_profile":TypedScalarWorkspaceProfile::ThreeOwnerElfV1.as_str()
-				}}), &config().hia_worker.unwrap())
-				.unwrap_err().root_cause().to_string(),
+				}}),
+				&config().hia_worker.unwrap()
+			)
+			.unwrap_err()
+			.root_cause()
+			.to_string(),
 			"HIA result introduced a Typed workspace marker outside emission or verification",
 			"{tool}"
 		);
@@ -5754,15 +5831,34 @@ fn typed_workspace_marker_never_grants_execution_activation_or_other_tool_scope(
 fn typed_workspace_admin_fields_remain_unavailable_to_tool_callers() {
 	let raw = serde_json::to_value(typed_workspace_config()).unwrap();
 	let arguments = artifact_request("workspace");
-	let baseline = prepare_request(&config(), "hia_artifact", arguments.clone(), Path::new("/controller"))
-		.unwrap();
-	validate_report(&baseline, &serde_json::to_vec(&rejected_report(&baseline)).unwrap(), 0).unwrap();
+	let baseline = prepare_request(
+		&config(),
+		"hia_artifact",
+		arguments.clone(),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	validate_report(
+		&baseline,
+		&serde_json::to_vec(&rejected_report(&baseline)).unwrap(),
+		0,
+	)
+	.unwrap();
 	for field in TYPED_WORKSPACE_FIELDS {
 		let mut injected = arguments.clone();
 		injected[field] = raw["hia_worker"][field].clone();
-		assert!(hia_contract::validate_input("hia_artifact", &injected).is_err(), "{field}");
 		assert!(
-			prepare_request(&config(), "hia_artifact", injected, Path::new("/controller")).is_err(),
+			hia_contract::validate_input("hia_artifact", &injected).is_err(),
+			"{field}"
+		);
+		assert!(
+			prepare_request(
+				&config(),
+				"hia_artifact",
+				injected,
+				Path::new("/controller")
+			)
+			.is_err(),
 			"{field}"
 		);
 	}
@@ -5819,23 +5915,46 @@ fn typed_workspace_candidate_success_requires_the_selected_workspace_import() {
 		let (legacy, original) = candidate_report(&config(), change.clone());
 		validate_report(&legacy, &serde_json::to_vec(&original).unwrap(), 0).unwrap();
 		assert_eq!(
-			prepare_request(&typed_workspace_config(), "hia_candidate",
-				legacy.worker.arguments.clone(), Path::new("/controller"))
-				.unwrap_err().root_cause().to_string(),
+			prepare_request(
+				&typed_workspace_config(),
+				"hia_candidate",
+				legacy.worker.arguments.clone(),
+				Path::new("/controller")
+			)
+			.unwrap_err()
+			.root_cause()
+			.to_string(),
 			"HIA Typed workspace request requires a canonical workspace import"
 		);
-		assert!(validate_result_bindings("hia_candidate", &legacy.worker.arguments,
-			&original["response"], &selected.profile).is_err());
+		assert!(validate_result_bindings(
+			"hia_candidate",
+			&legacy.worker.arguments,
+			&original["response"],
+			&selected.profile
+		)
+		.is_err());
 	}
 	let mut patch_arguments = selected.worker.arguments.clone();
 	patch_arguments["change"] = json!({"kind":"patch", "base_program":artifact,
 		"patch_schema":"hepta.hia.patch.v1", "patch":artifact});
 	hia_contract::validate_input("hia_candidate", &patch_arguments).unwrap();
-	prepare_request(&config(), "hia_candidate", patch_arguments.clone(), Path::new("/controller")).unwrap();
+	prepare_request(
+		&config(),
+		"hia_candidate",
+		patch_arguments.clone(),
+		Path::new("/controller"),
+	)
+	.unwrap();
 	assert_eq!(
-		prepare_request(&typed_workspace_config(), "hia_candidate",
-			patch_arguments.clone(), Path::new("/controller"))
-			.unwrap_err().root_cause().to_string(),
+		prepare_request(
+			&typed_workspace_config(),
+			"hia_candidate",
+			patch_arguments.clone(),
+			Path::new("/controller")
+		)
+		.unwrap_err()
+		.root_cause()
+		.to_string(),
 		"HIA Typed workspace request requires a canonical workspace import"
 	);
 	assert!(validate_result_bindings(
@@ -5865,22 +5984,47 @@ fn typed_workspace_selection_excludes_each_admitted_arm_owner_and_worker_release
 		] {
 			if hia_contract::C703_CONTRACT_SELECTED {
 				assert_c703_operator_profile_denied(
-					&ordinary, "hia_artifact", artifact_request("arm selection"));
+					&ordinary,
+					"hia_artifact",
+					artifact_request("arm selection"),
+				);
 				let mixed = with_typed_workspace_selection(&ordinary);
 				assert_c703_operator_profile_denied(
-					&mixed, "hia_artifact", artifact_request("mixed arm selection"));
+					&mixed,
+					"hia_artifact",
+					artifact_request("mixed arm selection"),
+				);
 			} else {
 				ordinary.validate().unwrap();
-				let admitted = prepare_request(&ordinary, "hia_artifact",
-					artifact_request("arm selection"), Path::new("/controller")).unwrap();
-				validate_report(&admitted, &serde_json::to_vec(&rejected_report(&admitted)).unwrap(), 0)
-					.unwrap();
+				let admitted = prepare_request(
+					&ordinary,
+					"hia_artifact",
+					artifact_request("arm selection"),
+					Path::new("/controller"),
+				)
+				.unwrap();
+				validate_report(
+					&admitted,
+					&serde_json::to_vec(&rejected_report(&admitted)).unwrap(),
+					0,
+				)
+				.unwrap();
 				let mixed = with_typed_workspace_selection(&ordinary);
 				let expected = "HIA Typed workspace delivery excludes other helpers, producers, execution profiles and Worker releases";
-				assert_eq!(mixed.validate().unwrap_err().root_cause().to_string(), expected);
 				assert_eq!(
-					prepare_request(&mixed, "hia_artifact", artifact_request("arm selection"),
-						Path::new("/controller")).unwrap_err().root_cause().to_string(),
+					mixed.validate().unwrap_err().root_cause().to_string(),
+					expected
+				);
+				assert_eq!(
+					prepare_request(
+						&mixed,
+						"hia_artifact",
+						artifact_request("arm selection"),
+						Path::new("/controller")
+					)
+					.unwrap_err()
+					.root_cause()
+					.to_string(),
 					expected
 				);
 			}
@@ -5919,7 +6063,11 @@ fn typed_workspace_preflight_checks_scope_before_constructing_worker_requests() 
 	let (core, core_report) = typed_workspace_verification_report();
 	validate_report(&core, &serde_json::to_vec(&core_report).unwrap(), 0).unwrap();
 	let mut verify_cases = Vec::new();
-	for claim in ["encoding_check", "behavior_equivalence", "lowering_refinement"] {
+	for claim in [
+		"encoding_check",
+		"behavior_equivalence",
+		"lowering_refinement",
+	] {
 		let mut args = core.worker.arguments.clone();
 		args["claims"] = json!([claim]);
 		verify_cases.push(args);
@@ -5930,14 +6078,32 @@ fn typed_workspace_preflight_checks_scope_before_constructing_worker_requests() 
 	verify_cases.push(c703_supplied_object_arguments(true));
 	for arguments in verify_cases {
 		hia_contract::validate_input("hia_verify", &arguments).unwrap();
-		prepare_request(&config(), "hia_verify", arguments.clone(), Path::new("/controller")).unwrap();
+		prepare_request(
+			&config(),
+			"hia_verify",
+			arguments.clone(),
+			Path::new("/controller"),
+		)
+		.unwrap();
 		assert_eq!(
-			prepare_request(&selected, "hia_verify", arguments.clone(), Path::new("/controller"))
-				.unwrap_err().root_cause().to_string(),
+			prepare_request(
+				&selected,
+				"hia_verify",
+				arguments.clone(),
+				Path::new("/controller")
+			)
+			.unwrap_err()
+			.root_cause()
+			.to_string(),
 			"HIA Typed workspace request admits only Core admission without base or machine claims"
 		);
-		assert!(validate_result_bindings("hia_verify", &arguments,
-			&core_report["response"], &core.profile).is_err());
+		assert!(validate_result_bindings(
+			"hia_verify",
+			&arguments,
+			&core_report["response"],
+			&core.profile
+		)
+		.is_err());
 	}
 	let (emit, emit_report) = typed_workspace_emission_report("executable");
 	validate_report(&emit, &serde_json::to_vec(&emit_report).unwrap(), 0).unwrap();
@@ -5950,16 +6116,30 @@ fn typed_workspace_preflight_checks_scope_before_constructing_worker_requests() 
 		"plan":artifact, "verification_receipt":artifact});
 	let mut leaf_plan = agent_plan.clone();
 	leaf_plan["codegen"]["kind"] = json!("explicit_scalar_leaf");
-	leaf_plan["codegen"].as_object_mut().unwrap().remove("verification_receipt");
+	leaf_plan["codegen"]
+		.as_object_mut()
+		.unwrap()
+		.remove("verification_receipt");
 	for arguments in [no_receipt, agent_plan, leaf_plan] {
 		hia_contract::validate_input("hia_emit", &arguments).unwrap();
-		prepare_request(&config(), "hia_emit", arguments.clone(), Path::new("/controller")).unwrap();
+		prepare_request(
+			&config(),
+			"hia_emit",
+			arguments.clone(),
+			Path::new("/controller"),
+		)
+		.unwrap();
 		assert_eq!(
 			prepare_request(&selected, "hia_emit", arguments.clone(), Path::new("/controller"))
 				.unwrap_err().root_cause().to_string(),
 			"HIA Typed workspace request requires canonical executable emission with verification receipts"
 		);
-		assert!(validate_result_bindings("hia_emit", &arguments,
-			&emit_report["response"], &emit.profile).is_err());
+		assert!(validate_result_bindings(
+			"hia_emit",
+			&arguments,
+			&emit_report["response"],
+			&emit.profile
+		)
+		.is_err());
 	}
 }

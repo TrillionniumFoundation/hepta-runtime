@@ -815,8 +815,15 @@ fn typed_workspace_formats_keep_owner_selection_out_of_the_caller_schema() {
 	let mut ordinary = candidate.clone();
 	ordinary["change"]["format"] = json!("core-json");
 	validate_input("hia_candidate", &ordinary).unwrap();
-	assert_eq!(validate_input("hia_candidate", &candidate).is_ok(), !C703_CONTRACT_SELECTED);
-	let caller_baseline = if C703_CONTRACT_SELECTED { &ordinary } else { &candidate };
+	assert_eq!(
+		validate_input("hia_candidate", &candidate).is_ok(),
+		!C703_CONTRACT_SELECTED
+	);
+	let caller_baseline = if C703_CONTRACT_SELECTED {
+		&ordinary
+	} else {
+		&candidate
+	};
 	for field in [
 		"typed_scalar_workspace_profile",
 		"typed_scalar_workspace_graph_manifest",
@@ -851,8 +858,15 @@ fn typed_workspace_formats_keep_owner_selection_out_of_the_caller_schema() {
 	let mut ordinary_emit = emit.clone();
 	ordinary_emit["output_kind"] = json!("object");
 	validate_input("hia_emit", &ordinary_emit).unwrap();
-	assert_eq!(validate_input("hia_emit", &emit).is_ok(), !C703_CONTRACT_SELECTED);
-	let emit_baseline = if C703_CONTRACT_SELECTED { &ordinary_emit } else { &emit };
+	assert_eq!(
+		validate_input("hia_emit", &emit).is_ok(),
+		!C703_CONTRACT_SELECTED
+	);
+	let emit_baseline = if C703_CONTRACT_SELECTED {
+		&ordinary_emit
+	} else {
+		&emit
+	};
 	for field in ["objects", "linker", "compiler_sha256", "executable"] {
 		let mut arbitrary = emit_baseline.clone();
 		arbitrary[field] = json!("/caller/cannot/supply");
@@ -877,8 +891,15 @@ fn typed_workspace_result_contract_is_unexecuted_elf_or_core_admission_only() {
 		}
 	});
 	let mut ordinary_emit = emit.clone();
-	for field in ["typed_scalar_workspace_profile", "target_triple", "object_format"] {
-		ordinary_emit["result"].as_object_mut().unwrap().remove(field);
+	for field in [
+		"typed_scalar_workspace_profile",
+		"target_triple",
+		"object_format",
+	] {
+		ordinary_emit["result"]
+			.as_object_mut()
+			.unwrap()
+			.remove(field);
 	}
 	ordinary_emit["result"]["codegen_backend"] = json!("hia-direct");
 	ordinary_emit["result"]["linker_used"] = json!(false);
