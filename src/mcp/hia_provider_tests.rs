@@ -377,6 +377,20 @@ fn selfhost_profiles_require_paired_pins_and_disjoint_admitted_paths() {
 	}
 }
 
+// Keep the guard observable in both compiled contracts.
+fn assert_c703_build_contract_selected() {
+	assert_eq!(
+		(
+			hia_contract::C703_CONTRACT_SELECTED,
+			hia_contract::catalog_sha256()
+		),
+		(
+			true,
+			"5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68".to_owned()
+		)
+	);
+}
+
 // The c703 supplier has a different frozen catalog. These controls exercise its
 // real admission boundary with the same well-formed caller input first accepted
 // by an ordinary profile. They never construct an admitted unsupported request.
@@ -385,7 +399,7 @@ fn assert_c703_operator_profile_denied(
 	tool: &str,
 	arguments: Value,
 ) -> PreparedRequest {
-	assert!(hia_contract::C703_CONTRACT_SELECTED);
+	assert_c703_build_contract_selected();
 	let baseline = config();
 	baseline.validate().unwrap();
 	hia_contract::validate_input(tool, &arguments).unwrap();
@@ -493,7 +507,7 @@ fn assert_c703_refuses_arm_result_fields(
 	target: HostedScalarObjectProfile,
 	owner: Option<HostedScalarObjectOwnerProfile>,
 ) {
-	assert!(hia_contract::C703_CONTRACT_SELECTED);
+	assert_c703_build_contract_selected();
 	let (request, report) = scoped_verification_report();
 	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
 	for (field, value) in [
@@ -5175,7 +5189,7 @@ fn typed_workspace_config() -> RuntimeConfig {
 }
 
 fn assert_typed_workspace_c703_denied(tool: &str, arguments: Value) -> PreparedRequest {
-	assert!(hia_contract::C703_CONTRACT_SELECTED);
+	assert_c703_build_contract_selected();
 	let baseline = config();
 	baseline.validate().unwrap();
 	hia_contract::validate_input(tool, &arguments).unwrap();
