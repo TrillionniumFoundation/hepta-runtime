@@ -1,4 +1,4 @@
-name: HIA resource v2 environment observation A6095
+name: HIA resource v2 Python staging inspection A6095
 
 on:
   push:
@@ -7,6 +7,7 @@ on:
     paths:
       - .github/workflows/hia-resource-v2-environment-a6095.yml
       - .github/scripts/hia_resource_v2_environment_a6095.py
+      - .github/scripts/hia_stage_private_python_a6095.py
 
 permissions:
   contents: read
@@ -25,7 +26,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
-      HIA_ENV_OBSERVER_SHA256: c65d0045f05f82c187eaf3bf75ab931c4cd16fe86a6a52bb15b50939e42ab07c
+      HIA_ENV_OBSERVER_SHA256: e38ff8817bc66f6ea4c6d9a409fc46d13593ad728896f67dee755aadafb65ac8
+      HIA_PYTHON_STAGE_SHA256: 6bed91a6053b0472552c03cb68cdfba72706276306cabe3752889be2eaabf39b
     steps:
       - name: Checkout the actual environment controller
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -53,7 +55,7 @@ jobs:
           architecture: x64
           check-latest: false
 
-      - name: Create private evidence directories and verify observer source
+      - name: Create private evidence directories and verify both method sources
         shell: bash
         run: |
           set -euo pipefail
@@ -67,8 +69,11 @@ jobs:
           printf '%s  %s\n' "$HIA_ENV_OBSERVER_SHA256" \
             "${{ github.workspace }}/controller/.github/scripts/hia_resource_v2_environment_a6095.py" \
             | sha256sum --check --strict
+          printf '%s  %s\n' "$HIA_PYTHON_STAGE_SHA256" \
+            "${{ github.workspace }}/controller/.github/scripts/hia_stage_private_python_a6095.py" \
+            | sha256sum --check --strict
 
-      - name: Run the observer's ten offline Source controls
+      - name: Run the observer's fourteen offline Source controls
         timeout-minutes: 1
         shell: bash
         run: |
@@ -83,41 +88,42 @@ jobs:
               LANG=C.UTF-8 \
               LC_ALL=C.UTF-8 \
               PYTHONDONTWRITEBYTECODE=1 \
-              "${{ steps.python.outputs.python-path }}" -I -B \
+              /usr/bin/python3 -I -B \
               "${{ github.workspace }}/controller/.github/scripts/hia_resource_v2_environment_a6095.py" \
                 --source-controls \
             > "$HIA_ENV_TASK_ROOT/evidence/source-controls.stdout" \
             2> "$HIA_ENV_TASK_ROOT/evidence/source-controls.stderr"
 
-      - name: Provision jsonschema only in a new task-private virtual environment
-        timeout-minutes: 5
+      - name: Run fourteen private-copy and ELF Source controls
+        timeout-minutes: 1
         shell: bash
         run: |
           set -euo pipefail
           umask 077
-          "${{ steps.python.outputs.python-path }}" -I -B -m venv "$HIA_ENV_TASK_ROOT/venv"
-          /usr/bin/env -i \
-            PATH=/usr/bin:/bin \
-            HOME="$HIA_ENV_TASK_ROOT/home" \
-            TMPDIR="$HIA_ENV_TASK_ROOT/tmp" \
-            LANG=C.UTF-8 \
-            LC_ALL=C.UTF-8 \
-            PYTHONDONTWRITEBYTECODE=1 \
-            "$HIA_ENV_TASK_ROOT/venv/bin/python" -I -B -m pip \
-              --isolated --no-input --disable-pip-version-check --no-cache-dir \
-              install --no-compile --only-binary=:all: --quiet \
-              --index-url https://pypi.org/simple 'jsonschema==4.26.0'
+          ulimit -f 128
+          /usr/bin/timeout --signal=TERM --kill-after=3s 30s \
+            /usr/bin/env -i \
+              PATH=/usr/bin:/bin \
+              HOME="$HIA_ENV_TASK_ROOT/home" \
+              TMPDIR="$HIA_ENV_TASK_ROOT/tmp" \
+              LANG=C.UTF-8 \
+              LC_ALL=C.UTF-8 \
+              PYTHONDONTWRITEBYTECODE=1 \
+              /usr/bin/python3 -I -B \
+              "$GITHUB_WORKSPACE/controller/.github/scripts/hia_stage_private_python_a6095.py" \
+                --source-controls \
+            > "$HIA_ENV_TASK_ROOT/evidence/stage-source-controls.stdout" \
+            2> "$HIA_ENV_TASK_ROOT/evidence/stage-source-controls.stderr"
 
-      - name: Observe fixed environment identities
+      - name: Copy the complete prefix and retain actual ELF evidence
         timeout-minutes: 3
         shell: bash
         run: |
           set -euo pipefail
           umask 077
-          ulimit -f 256
-          product_root="$(/usr/bin/realpath -- "${{ github.workspace }}/hepta-source")"
-          # The method's 120-second observation budget is unchanged.
-          # The outer timer bounds setup/failure retention and final cleanup only.
+          # The data-copy file bound is separate from the unchanged observer.
+          # No copied Python, loader, compiler, target, or qualification runs.
+          ulimit -f 131072
           /usr/bin/timeout --signal=TERM --kill-after=3s 125s \
             /usr/bin/env -i \
               PATH=/usr/bin:/bin \
@@ -126,21 +132,19 @@ jobs:
               LANG=C.UTF-8 \
               LC_ALL=C.UTF-8 \
               PYTHONDONTWRITEBYTECODE=1 \
-              "$HIA_ENV_TASK_ROOT/venv/bin/python" -I -B \
-              "${{ github.workspace }}/controller/.github/scripts/hia_resource_v2_environment_a6095.py" \
-                --observer-sha256 "$HIA_ENV_OBSERVER_SHA256" \
+              /usr/bin/python3 -I -B \
+              "$GITHUB_WORKSPACE/controller/.github/scripts/hia_stage_private_python_a6095.py" \
+                --method-sha256 "$HIA_PYTHON_STAGE_SHA256" \
                 --evidence "$HIA_ENV_TASK_ROOT/evidence" \
-                --home "$HIA_ENV_TASK_ROOT/home" \
-                --temporary "$HIA_ENV_TASK_ROOT/tmp" \
-                --product-source "$product_root" \
                 --controller-commit "$GITHUB_SHA" \
                 --run-id "$GITHUB_RUN_ID" \
                 --run-attempt "$GITHUB_RUN_ATTEMPT" \
                 --ref "$GITHUB_REF" \
-            > "$HIA_ENV_TASK_ROOT/evidence/observer.stdout" \
-            2> "$HIA_ENV_TASK_ROOT/evidence/observer.stderr"
+            > "$HIA_ENV_TASK_ROOT/evidence/stage.stdout" \
+            2> "$HIA_ENV_TASK_ROOT/evidence/stage.stderr"
+          # The method deliberately exits nonzero pending review. Never mask it.
 
-      - name: Retain original environment-only records
+      - name: Retain original inspection records even when review is required
         if: ${{ always() && env.HIA_ENV_TASK_ROOT != '' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

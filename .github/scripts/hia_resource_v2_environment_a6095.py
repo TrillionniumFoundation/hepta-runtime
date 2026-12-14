@@ -20,7 +20,7 @@ SCHEMA = "hepta.audit.resource-v2-gha-environment-policy.v1"
 SOURCE_COMMIT = "96c2c0279c2390e3c3d67d52ac36b7d648a289d6"
 SOURCE_TREE = "839cfc87b7d5bbc8f28bfb975df7167ac28e6626"
 BRANCH = "refs/heads/qualification/hia-resource-v2-a6095"
-RUNTIME_PARENT = "5ea30bebfed30c1f6c59813ea67bae03a77eb837"
+RUNTIME_PARENT = "a79dc48109635937960245ea94a4e00dd1bc9b57"
 LIMITS = {"observation_seconds": 120, "probe_seconds": 5, "cleanup_seconds": 3,
           "stream_bytes": 65536, "file_bytes": 67108864, "aggregate_file_bytes": 268435456,
           "package_metadata_bytes": 1048576, "result_bytes": 262144}
@@ -44,7 +44,7 @@ PROBES = {
 }
 PACKAGES = ("jsonschema", "attrs", "jsonschema-specifications", "referencing", "rpds-py")
 HEADERS = ("/usr/include/stdio.h", "/usr/include/stdlib.h")
-POLICY = {"schema": SCHEMA, "enabled": True, "qualification_enabled": False,
+POLICY = {"schema": SCHEMA, "enabled": False, "qualification_enabled": False,
           "source_commit": SOURCE_COMMIT, "source_tree": SOURCE_TREE, "branch": BRANCH,
           "python_version": "3.14.10", "jsonschema_version": "4.26.0",
           "limits": LIMITS, "approved_environment": None}
@@ -193,24 +193,53 @@ def group_absent(pgid):
         return True
     return False
 
-def stop_group(process):
-    deadline = time.monotonic() + LIMITS["cleanup_seconds"]
-    for sig in (signal.SIGTERM, signal.SIGKILL):
-        phase_deadline = min(deadline, time.monotonic() + (0.3 if sig == signal.SIGTERM else LIMITS["cleanup_seconds"]))
-        if not group_absent(process.pid):
-            try:
-                os.killpg(process.pid, sig)
-            except ProcessLookupError:
-                pass
-        try:
-            process.wait(timeout=max(0.001, min(0.2, phase_deadline - time.monotonic())))
-        except subprocess.TimeoutExpired:
-            pass
-        while time.monotonic() < phase_deadline and not group_absent(process.pid):
-            time.sleep(0.02)
-        if group_absent(process.pid):
+def leader_terminal_without_reap(process):
+    if process.returncode is not None:
+        raise Hold("query leader was already reaped; group identity is no longer held")
+    try:
+        observed = os.waitid(os.P_PID, process.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT)
+    except ChildProcessError as exc:
+        raise Hold("query leader is no longer an owned unreaped child") from exc
+    if observed is not None and observed.si_pid != process.pid:
+        raise Hold("query wait observation belongs to another child")
+    return observed is not None
+
+def query_finished_on_time(process, deadline):
+    while True:
+        terminal = leader_terminal_without_reap(process)
+        now = time.monotonic()
+        if now >= deadline:
+            return False
+        if terminal:
             return True
-    return group_absent(process.pid)
+        time.sleep(min(0.02, deadline - now))
+
+def stop_group(process):
+    # This single-threaded owner keeps the leader unreaped until its last signal.
+    # No real signal is sent using the numeric PGID after process.wait() reaps it.
+    deadline = time.monotonic() + LIMITS["cleanup_seconds"]
+    if process.returncode is not None:
+        return False
+    for sig in (signal.SIGTERM, signal.SIGKILL):
+        if time.monotonic() >= deadline:
+            return False
+        leader_terminal_without_reap(process)
+        try:
+            if os.getpgid(process.pid) != process.pid:
+                return False
+            os.killpg(process.pid, sig)
+        except ProcessLookupError:
+            return False
+        if sig == signal.SIGTERM:
+            grace = min(deadline, time.monotonic() + 0.3)
+            while time.monotonic() < grace:
+                time.sleep(min(0.02, max(0, grace - time.monotonic())))
+    try:
+        process.wait(timeout=max(0, deadline - time.monotonic()))
+    except subprocess.TimeoutExpired:
+        return False
+    # Signal zero only observes absence. A reused group causes conservative HOLD.
+    return time.monotonic() <= deadline and group_absent(process.pid)
 
 def probe_limits():
     resource.setrlimit(resource.RLIMIT_FSIZE, (LIMITS["stream_bytes"], LIMITS["stream_bytes"]))
@@ -229,11 +258,11 @@ def run_probe(label, tools, folder, environment, deadline, controller, product):
             stdin=subprocess.DEVNULL, stdout=out, stderr=err, close_fds=True,
             start_new_session=True, preexec_fn=probe_limits)
         try:
-            returncode = process.wait(timeout=min(LIMITS["probe_seconds"], max(0.001, deadline-started)))
-        except subprocess.TimeoutExpired:
-            timed_out = True
+            observation_end = min(deadline, started + LIMITS["probe_seconds"])
+            timed_out = not query_finished_on_time(process, observation_end)
         finally:
             cleanup = stop_group(process)
+            returncode = process.returncode
     stdout_info, stdout = observe_file(stdout_path, LIMITS["stream_bytes"], capture=True)
     stderr_info, stderr = observe_file(stderr_path, LIMITS["stream_bytes"], capture=True)
     record = {"label": label, "command": command, "returncode": returncode, "timed_out": timed_out,
@@ -579,6 +608,54 @@ def source_controls():
                     write_new(Path("/unused"), b"x"*(LIMITS["result_bytes"]+1))
                 opened.assert_not_called()
 
+
+        def test_terminal_query_observation_keeps_leader_unreaped(self):
+            from types import SimpleNamespace
+            process = SimpleNamespace(pid=123, returncode=None)
+            with patch.object(os, "waitid", return_value=SimpleNamespace(si_pid=123)) as observed:
+                self.assertTrue(leader_terminal_without_reap(process))
+            self.assertEqual(observed.call_args.args, (os.P_PID, 123, os.WEXITED | os.WNOHANG | os.WNOWAIT))
+            self.assertIsNone(process.returncode)
+
+        def test_group_cleanup_signals_only_before_reaping_leader(self):
+            from types import SimpleNamespace
+            events, clock = [], [0.0]
+            process = SimpleNamespace(pid=123, returncode=None)
+            def reap(timeout):
+                events.append(("reap", timeout))
+                process.returncode = 0
+                return 0
+            process.wait = reap
+            def send(pgid, sig):
+                if sig:
+                    self.assertIsNone(process.returncode)
+                    events.append(("signal", sig))
+                else:
+                    events.append(("absence", sig))
+                    raise ProcessLookupError()
+            with patch.object(os, "waitid", return_value=SimpleNamespace(si_pid=123)), \
+                    patch.object(os, "getpgid", return_value=123), patch.object(os, "killpg", side_effect=send), \
+                    patch.object(time, "monotonic", side_effect=lambda: clock[0]), \
+                    patch.object(time, "sleep", side_effect=lambda seconds: clock.__setitem__(0, clock[0]+seconds)):
+                self.assertTrue(stop_group(process))
+            self.assertEqual([kind for kind, _value in events], ["signal", "signal", "reap", "absence"])
+            self.assertEqual([value for kind, value in events if kind == "signal"], [signal.SIGTERM, signal.SIGKILL])
+
+        def test_terminal_query_at_its_deadline_is_not_an_on_time_result(self):
+            from types import SimpleNamespace
+            process = SimpleNamespace(pid=123, returncode=None)
+            with patch.object(os, "waitid", return_value=SimpleNamespace(si_pid=123)), \
+                    patch.object(time, "monotonic", return_value=5.0):
+                self.assertFalse(query_finished_on_time(process, 5.0))
+                self.assertTrue(query_finished_on_time(process, 5.1))
+            self.assertIsNone(process.returncode)
+
+        def test_reaped_leader_never_receives_another_group_signal(self):
+            from types import SimpleNamespace
+            with patch.object(os, "killpg", side_effect=AssertionError("must not signal")) as sent:
+                self.assertFalse(stop_group(SimpleNamespace(pid=123, returncode=0)))
+            sent.assert_not_called()
+
     expected = {
         "test_disabled_policy_stops_before_file_or_tool_observation",
         "test_fixed_source_version_bounds_and_no_approval_policy",
@@ -590,6 +667,10 @@ def source_controls():
         "test_git_context_refuses_stale_source_dirty_state_and_other_parent",
         "test_final_flush_lateness_refuses_but_preserves_observation",
         "test_oversize_result_stops_before_new_file",
+        "test_terminal_query_observation_keeps_leader_unreaped",
+        "test_group_cleanup_signals_only_before_reaping_leader",
+        "test_reaped_leader_never_receives_another_group_signal",
+        "test_terminal_query_at_its_deadline_is_not_an_on_time_result",
     }
     if set(unittest.defaultTestLoader.getTestCaseNames(EnvironmentSourceTests)) != expected:
         raise ValueError("exact environment Source controls changed")
@@ -611,7 +692,7 @@ def source_controls():
                "elapsed_seconds": elapsed, "audit": counts, "environment_probe_executed": False,
                "hia_qualification": False, "runtime": sys.version}
     print(json.dumps(summary, indent=2, sort_keys=True), flush=True)
-    passed = (result.wasSuccessful() and result.testsRun == 10 and len(set(result.seen)) == 10
+    passed = (result.wasSuccessful() and result.testsRun == 14 and len(set(result.seen)) == 14
               and set(result.seen) == set(result.passed) and not result.skipped
               and not result.expectedFailures and not result.unexpectedSuccesses
               and not any(counts.values()) and elapsed < 30)
