@@ -1,0 +1,414 @@
+def prepare(s:readbuf,o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    if phase<1 or phase>3:
+        return INVALID
+    put(w,8,100+phase)
+    if reserve(w,1,128)==0:
+        return pending_grow(o,w)
+    if phase==1:
+        size=get(w,72)
+        metadata=get(w,88)
+        if size>8388608 or metadata>8388608-size:
+            return unavailable(o,w,1)
+        kind=request_kind(get(w,224))
+        if kind==0:
+            return INVALID
+        width=literal_size(1)+literal_size(kind+10)+literal_size(2)+size+3
+        if get(w,80)!=0:
+            width=width+literal_size(3)+metadata
+        if width>8388608:
+            return unavailable(o,w,1)
+        total=width+literal_size(6)
+        if reserve(w,0,64+total)==0:
+            return pending_grow(o,w)
+        at=region(w,0)
+        clear_words(w,at,64)
+        put(w,at,PROCESS_REQUEST)
+        put(w,at+8,1)
+        put(w,at+16,total)
+        put(w,at+24,INITIALIZATION_BYTES)
+        put(w,at+32,width)
+        put(w,at+40,literal_size(6))
+        cursor=literal(w,at+64,1)
+        cursor=literal(w,cursor,kind+10)
+        cursor=literal(w,cursor,2)
+        copy_range(w,s,cursor,48,size)
+        cursor=cursor+size
+        if get(w,80)!=0:
+            cursor=literal(w,cursor,3)
+            copy_range(w,s,cursor,48+size,metadata)
+            cursor=cursor+metadata
+        store(w,cursor,125)
+        store(w,cursor+1,125)
+        store(w,cursor+2,10)
+        if cursor+3!=at+64+width:
+            return INVALID
+        end=literal(w,cursor+3,6)
+        if end!=at+64+total:
+            return INVALID
+        return child(w,0,64+total,phase)
+    start=0
+    width=get(w,200)
+    if phase==3:
+        start=get(w,208)
+        width=get(w,216)
+    if reserve(w,0,width)==0:
+        return pending_grow(o,w)
+    copy_range(w,w,region(w,0),region(w,2)+128+start,width)
+    return child(w,1,width,phase)
+
+def after_params(s:readbuf,o:mutbuf,w:mutbuf,code:u64,size:u64) -> u32:
+    if code==4294967287 and size==0:
+        return finish(o,w,3,0,0)
+    at=region(w,1)
+    if code!=128 or size<128 or get(w,at)!=CAPTURE_RESULT:
+        return INVALID
+    if get(w,at+8)>1:
+        return INVALID
+    frames=get(w,at+56)
+    if frames<1 or frames>2:
+        return INVALID
+    i=64
+    while i<128:
+        if get(w,at+i)!=0:
+            return INVALID
+        i=i+8
+    stdout=get(w,at+40)
+    stderr=get(w,at+48)
+    if stdout>8388608 or stderr>8192 or stdout>size-128 or stderr!=size-128-stdout:
+        return INVALID
+    if get(w,at+8)==1:
+        if stdout!=0 or stderr!=0 or get(w,at+32)!=0:
+            return INVALID
+        if get(w,at+16)==10 and get(w,at+24)==0:
+            return cancelled(o,w)
+        return unavailable(o,w,2)
+    if get(w,at+16)!=0 or get(w,at+24)!=0:
+        return INVALID
+    if get(w,at+32)!=0 or stderr!=0:
+        return unavailable(o,w,3)
+    lines=0
+    first=0
+    second=0
+    i=0
+    while i<stdout:
+        point=byte(w,at+128+i)
+        if point==13:
+            return unavailable(o,w,4)
+        if point==10:
+            lines=lines+1
+            if lines==1:
+                first=i
+            elif lines==2:
+                second=i
+            else:
+                return unavailable(o,w,4)
+        i=i+1
+    if frames==2:
+        if lines!=2 or first<2 or second<=first+2 or second+1!=stdout:
+            return unavailable(o,w,4)
+    else:
+        if lines!=1 or first<2 or first+1!=stdout:
+            return unavailable(o,w,4)
+    if reserve(w,2,size)==0:
+        return pending_grow(o,w)
+    copy_range(w,w,region(w,2),region(w,1),size)
+    put(w,200,first)
+    put(w,208,first+1)
+    put(w,216,second-first-1)
+    if frames==1:
+        put(w,208,0)
+        put(w,216,first)
+        return prepare(s,o,w,3)
+    return prepare(s,o,w,2)
+
+def after_fence(s:readbuf,o:mutbuf,w:mutbuf,code:u64,size:u64,ending:bool) -> u32:
+    if ending:
+        return INVALID
+    at=region(w,1)
+    if code!=32 or size<32 or get(w,at)!=RESPONSE or get(w,at+8)!=1:
+        return INVALID
+    if get(w,at+16)!=size-32 or get(w,at+24)>1:
+        return INVALID
+    if get(w,at+24)!=0:
+        return finish(o,w,0,at+32,size-32)
+    return prepare(s,o,w,3)
+
+def after_context(s:readbuf,o:mutbuf,w:mutbuf,code:u64,size:u64) -> u32:
+    at=region(w,1)
+    if code!=32 or size<32 or get(w,at)!=RESPONSE or get(w,at+8)!=2:
+        return INVALID
+    if get(w,at+16)!=size-32 or get(w,at+24)>1:
+        return INVALID
+    return finish(o,w,0,at+32,size-32)
+
+def finish(o:mutbuf,w:mutbuf,status:u64,start:u64,size:u64) -> u32:
+    if get(w,120)!=0:
+        return INVALID
+    if status==3:
+        if size!=0:
+            return INVALID
+        put(w,8,0)
+        return 4294967287
+    if status!=0:
+        return INVALID
+    put(w,8,99)
+    put(w,176,status)
+    put(w,184,start)
+    put(w,192,size)
+    if size>MAXIMUM-32:
+        return request_grow(o,w,3,0)
+    if size>length(o)-32:
+        return request_grow(o,w,2,32+size)
+    put(o,0,CATALOG_RESULT)
+    put(o,8,0)
+    put(o,16,size)
+    put(o,24,0)
+    copy_range(o,w,32,start,size)
+    put(w,8,0)
+    return 32
+
+def unavailable(o:mutbuf,w:mutbuf,reason:u64) -> u32:
+    width=literal_size(4)
+    if reserve(w,3,width)==0:
+        return pending_grow(o,w)
+    literal(w,region(w,3),4)
+    return finish(o,w,0,region(w,3),width)
+
+def cancelled(o:mutbuf,w:mutbuf) -> u32:
+    width=literal_size(5)
+    if reserve(w,3,width)==0:
+        return pending_grow(o,w)
+    literal(w,region(w,3),5)
+    return finish(o,w,0,region(w,3),width)
+
+def clear_words(w:mutbuf,at:u64,size:u64) -> u64:
+    i=0
+    while i<size:
+        put(w,at+i,0)
+        i=i+8
+    return 0
+
+def literal_size(ident:u64) -> u64:
+    if ident==1:
+        return 289
+    if ident==2:
+        return 14
+    if ident==3:
+        return 9
+    if ident==4:
+        return 81
+    if ident==5:
+        return 55
+    if ident==6:
+        return 106
+    if ident==11:
+        return 12
+    if ident==12:
+        return 12
+    if ident==13:
+        return 8
+    if ident==14:
+        return 11
+    if ident==15:
+        return 11
+    if ident==16:
+        return 13
+    if ident==17:
+        return 10
+    if ident==18:
+        return 8
+    if ident==19:
+        return 12
+    if ident==20:
+        return 9
+    if ident==21:
+        return 12
+    return 0
+
+def literal(w:mutbuf,at:u64,ident:u64) -> u64:
+    if ident==1:
+        put(w,at+0,8102660104549704315)
+        put(w,at+8,2463519789029139043)
+        put(w,at+16,3184390330915562028)
+        put(w,at+24,2478228189380701474)
+        put(w,at+32,7019269490406400570)
+        put(w,at+40,8080069207699122540)
+        put(w,at+48,8879447494466040417)
+        put(w,at+56,8026381506781016098)
+        put(w,at+64,7957695011148355180)
+        put(w,at+72,3257565088053344802)
+        put(w,at+80,2462380708135252273)
+        put(w,at+88,7596562542729650531)
+        put(w,at+96,9041884596515727732)
+        put(w,at+104,8389754659302220332)
+        put(w,at+112,2484643538997243465)
+        put(w,at+120,7503623848557633902)
+        put(w,at+128,7959393455681335397)
+        put(w,at+136,7019256038418114932)
+        put(w,at+144,2478517365233511981)
+        put(w,at+152,8028074745930326572)
+        put(w,at+160,9042421221252801134)
+        put(w,at+168,7957705966269172349)
+        put(w,at+176,3328760707660607602)
+        put(w,at+184,7526752396642099760)
+        put(w,at+192,8390045724097799279)
+        put(w,at+200,8028075772393121385)
+        put(w,at+208,7598814394212905838)
+        put(w,at+216,9016879790957358177)
+        put(w,at+224,8245650509254523658)
+        put(w,at+232,3471767485334840176)
+        put(w,at+240,3619243065201536034)
+        put(w,at+248,7237117975334822444)
+        put(w,at+256,8317145136326916642)
+        put(w,at+264,2462380945334952751)
+        put(w,at+272,4189037517031498096)
+        put(w,at+280,4189022123868430971)
+        store(w,at+288,34)
+        return at+289
+    if ident==2:
+        put(w,at+0,7887324063362853922)
+        store(w,at+8,101)
+        store(w,at+9,110)
+        store(w,at+10,116)
+        store(w,at+11,115)
+        store(w,at+12,34)
+        store(w,at+13,58)
+        return at+14
+    if ident==3:
+        put(w,at+0,2477389249005953580)
+        store(w,at+8,58)
+        return at+9
+    if ident==4:
+        put(w,at+0,2482168881970749996)
+        put(w,at+8,2478497599504677690)
+        put(w,at+16,3184942370809654586)
+        put(w,at+24,7306916068917079330)
+        put(w,at+32,8532478930301631010)
+        put(w,at+40,8022916725958254693)
+        put(w,at+48,8243121276166957938)
+        put(w,at+56,7021802451512813942)
+        put(w,at+64,8223700954423260014)
+        put(w,at+72,9016879790840702565)
+        store(w,at+80,125)
+        return at+81
+    if ident==5:
+        put(w,at+0,2482168881970749996)
+        put(w,at+8,2478497599504677690)
+        put(w,at+16,3184097954469457210)
+        put(w,at+24,7306916068917079330)
+        put(w,at+32,7310874250089478690)
+        put(w,at+40,7305804385079030899)
+        store(w,at+48,108)
+        store(w,at+49,108)
+        store(w,at+50,101)
+        store(w,at+51,100)
+        store(w,at+52,34)
+        store(w,at+53,125)
+        store(w,at+54,125)
+        return at+55
+    if ident==6:
+        put(w,at+0,8102660104549704315)
+        put(w,at+8,2463519789029139043)
+        put(w,at+16,7237117975334822444)
+        put(w,at+24,7379557486361197090)
+        put(w,at+32,8317708060514673513)
+        put(w,at+40,7812730931309011759)
+        put(w,at+48,8241992085136368741)
+        put(w,at+56,8224271359148256609)
+        put(w,at+64,7226435116064928101)
+        put(w,at+72,7018141085422729762)
+        put(w,at+80,7008483078199734131)
+        put(w,at+88,7953747407922359404)
+        put(w,at+96,9016879790722671971)
+        store(w,at+104,125)
+        store(w,at+105,10)
+        return at+106
+    if ident==11:
+        put(w,at+0,7166182913847945576)
+        store(w,at+8,114)
+        store(w,at+9,105)
+        store(w,at+10,98)
+        store(w,at+11,101)
+        return at+12
+    if ident==12:
+        put(w,at+0,7598824233818483048)
+        store(w,at+8,102)
+        store(w,at+9,97)
+        store(w,at+10,99)
+        store(w,at+11,116)
+        return at+12
+    if ident==13:
+        put(w,at+0,7233174018434623848)
+        return at+8
+    if ident==14:
+        put(w,at+0,8389765628430477672)
+        store(w,at+8,101)
+        store(w,at+9,120)
+        store(w,at+10,116)
+        return at+11
+    if ident==15:
+        put(w,at+0,8102941553420495208)
+        store(w,at+8,101)
+        store(w,at+9,99)
+        store(w,at+10,116)
+        return at+11
+    if ident==16:
+        put(w,at+0,7236828730660841832)
+        store(w,at+8,105)
+        store(w,at+9,100)
+        store(w,at+10,97)
+        store(w,at+11,116)
+        store(w,at+12,101)
+        return at+13
+    if ident==17:
+        put(w,at+0,7598247080408213864)
+        store(w,at+8,102)
+        store(w,at+9,121)
+        return at+10
+    if ident==18:
+        put(w,at+0,8388356063113603432)
+        return at+8
+    if ident==19:
+        put(w,at+0,7809653406601144680)
+        store(w,at+8,117)
+        store(w,at+9,97)
+        store(w,at+10,116)
+        store(w,at+11,101)
+        return at+12
+    if ident==20:
+        put(w,at+0,8101804624037636456)
+        store(w,at+8,116)
+        return at+9
+    if ident==21:
+        put(w,at+0,7812741990598142312)
+        store(w,at+8,98)
+        store(w,at+9,97)
+        store(w,at+10,99)
+        store(w,at+11,107)
+        return at+12
+    return at
+
+def request_kind(magic:u64) -> u64:
+    if magic==3544385890820900936:
+        return 1
+    if magic==3616443484858828872:
+        return 2
+    if magic==3688501078896756808:
+        return 3
+    if magic==3760558672934684744:
+        return 4
+    if magic==3832616266972612680:
+        return 5
+    if magic==3904673861010540616:
+        return 6
+    if magic==3976731455048468552:
+        return 7
+    if magic==4048789049086396488:
+        return 8
+    if magic==4120846643124324424:
+        return 9
+    if magic==3472609771759683656:
+        return 10
+    if magic==3544667365797611592:
+        return 11
+    return 0

@@ -1,0 +1,92 @@
+def validate_host_header(i:readbuf,w:mutbuf,host:u64) -> u64:
+    native=field(i,host,20)
+    if present(i,native):
+        if number(i,field(i,host,5))!=0:
+            return 70
+        role=0
+        while role<5:
+            pin=field(i,native,role+1)
+            if native_role_valid(i,w,pin,role)==False:
+                return 71+role
+            role=role+1
+    return retained_validate_host_header(i,w,host)
+
+def native_role_valid(i:readbuf,w:mutbuf,pin:u64,role:u64) -> bool:
+    path=field(i,pin,1)
+    size=slen(i,path)
+    at=data(i,path)
+    if size<2 or size>4096:
+        return False
+    if byte(i,at)!=47:
+        return False
+    cursor=1
+    component=1
+    while cursor<=size:
+        separator=cursor==size
+        if cursor<size:
+            byte=byte(i,at+cursor)
+            if byte<32 or byte==127:
+                return False
+            if byte==194 and cursor+1<size:
+                following=byte(i,at+cursor+1)
+                if following>=128 and following<=159:
+                    return False
+            separator=byte==47
+        if separator:
+            length=cursor-component
+            if length==0:
+                return False
+            if length==1 and byte(i,at+component)==46:
+                return False
+            if length==2 and byte(i,at+component)==46 and byte(i,at+component+1)==46:
+                return False
+            if cursor<size:
+                component=cursor+1
+        cursor=cursor+1
+    expected=get(w,20480+role*16)
+    length=get(w,20488+role*16)
+    if size-component!=length:
+        return False
+    cursor=0
+    while cursor<length:
+        if byte(i,at+component+cursor)!=byte(w,expected+cursor):
+            return False
+        cursor=cursor+1
+    return valid_sha(i,field(i,pin,2))
+
+def render_error(i:readbuf,w:mutbuf,o:mutbuf,code:u64) -> u64:
+    if code<70 or code>75:
+        return retained_render_error(i,w,o,code)
+    put(w,120,32)
+    if code==70:
+        native_literal(w,o,0)
+    else:
+        native_literal(w,o,1)
+    cursor=0
+    host=get(w,0)
+    length=get(w,8)
+    while cursor<length:
+        emit(w,o,byte(i,host+cursor))
+        cursor=cursor+1
+    if code==70:
+        emit(w,o,96)
+    else:
+        native_literal(w,o,2)
+        role=code-71
+        at=get(w,20480+role*16)
+        length=get(w,20488+role*16)
+        cursor=0
+        while cursor<length:
+            emit(w,o,byte(w,at+cursor))
+            cursor=cursor+1
+        native_literal(w,o,3)
+    return get(w,120)
+
+def native_literal(w:mutbuf,o:mutbuf,which:u64) -> u64:
+    at=get(w,20560+which*16)
+    length=get(w,20568+which*16)
+    cursor=0
+    while cursor<length:
+        emit(w,o,byte(w,at+cursor))
+        cursor=cursor+1
+    return 0

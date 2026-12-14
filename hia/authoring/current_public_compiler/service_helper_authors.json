@@ -1,0 +1,98 @@
+{
+  "all_original_qualification_cases_retained": true,
+  "derivations": {
+    "authoring/service_status/build_actor.py": {
+      "all_original_assert_nodes_exact": true,
+      "all_original_raise_nodes_exact": true,
+      "changes": [
+        {
+          "after": "PIN = lambda path: {\"bytes\": path.stat().st_size, \"sha256\": SHA(path.read_bytes())}\n\n\ndef construct(args, builder):\n    runtime = args.runtime.resolve(strict=True)\n    output = args.output.absolute()\n    output.mkdir(parents=True, exist_ok=False)\n    layout = ((\"child\", \"host_health_probe_child\"), (\"admission\", \"ssh_request_admission\"),\n              (\"core\", \"ssh_shared_owner\"), (\"io\", \"service_status_capture_io\"), (\"future\", \"ssh_capture_future\"))\n    members = {}\n    for label, name in layout:\n        source = runtime / \"native\" / (name + \".hepta\")\n        manifest = builder.compile(\"service-probe-\" + label, source,\n                                   standalone=None, buffer_profile=\"history.v1\")\n        meta = json.loads(manifest.read_bytes())\n",
+          "before": "PIN = lambda path: {\"bytes\": path.stat().st_size, \"sha256\": SHA(path.read_bytes())}\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    for name in (\"runtime\", \"hepta\", \"bootstrap\", \"output\", \"inputs\"):\n        parser.add_argument(\"--\" + name, type=Path, required=True)\n    args = parser.parse_args()\n    runtime = args.runtime.resolve(strict=True)\n    output = args.output.absolute()\n    output.mkdir(parents=True, exist_ok=False)\n    bootstrap = output / \"build/bootstrap\"\n    bootstrap.mkdir(parents=True)\n    for name in (\"B1.image.bin\", \"B2.image.bin\", \"B3.image.bin\", \"bootstrap.json\"):\n        shutil.copyfile(args.bootstrap / name, bootstrap / name)\n    sys.path.insert(0, str(runtime / \"scripts\"))\n    from hia_native_build import NativeBuild\n    builder = NativeBuild(args.hepta, output / \"build\")\n    layout = ((\"child\", \"host_health_probe_child\"), (\"admission\", \"ssh_request_admission\"),\n              (\"core\", \"ssh_shared_owner\"), (\"io\", \"service_status_capture_io\"), (\"future\", \"ssh_capture_future\"))\n    members = {}\n    for label, name in layout:\n        source = (args.inputs if label == \"io\" else runtime / \"native\") / (name + \".hepta\")\n        manifest = builder.compile(\"service-probe-\" + label, source,\n                                   standalone=None, buffer_profile=\"history.v1\")\n        meta = json.loads(manifest.read_bytes())\n",
+          "count": 1
+        }
+      ],
+      "derived": {
+        "bytes": 8175,
+        "sha256": "ff2cd1f110f83e3898cc632a6d8ecdc202b0cf8371429de12b546dba748564f7"
+      },
+      "original": {
+        "bytes": 8796,
+        "sha256": "133e2507d7b0156ab295887520b31d8f23c1dc7638c47a1bfe19c01d4643feae"
+      },
+      "whole_original_source_inverse_exact": true
+    },
+    "authoring/service_status/build_helper.py": {
+      "all_original_assert_nodes_exact": true,
+      "all_original_raise_nodes_exact": true,
+      "changes": [
+        {
+          "after": "PIN=lambda path:dict(bytes=path.stat().st_size,sha256=SHA(path.read_bytes()))\n\n\ndef construct(args, builder, qualify_policy, qualify_observation):\n    args.output=args.output.absolute()\n    args.inputs=args.inputs.resolve(strict=True)\n    args.actor=args.actor.resolve(strict=True)\n",
+          "before": "PIN=lambda path:dict(bytes=path.stat().st_size,sha256=SHA(path.read_bytes()))\n\n\ndef main():\n    parser=argparse.ArgumentParser(description=__doc__)\n    for name in (\"runtime\",\"compiler\",\"bootstrap\",\"inputs\",\"actor\",\"output\"):\n        parser.add_argument(\"--\"+name,type=Path,required=True)\n    args=parser.parse_args()\n    args.output=args.output.absolute()\n    args.inputs=args.inputs.resolve(strict=True)\n    args.actor=args.actor.resolve(strict=True)\n",
+          "count": 1
+        },
+        {
+          "after": "    baseline={name:PIN(args.actor/name) for name in (\"owner.S\",\"images.S\",\"owner.o\",\"images.o\",\"BUILD.json\")}\n    actor=json.loads((args.actor/\"BUILD.json\").read_bytes())\n    assert actor[\"whole_original_inverse_exact\"] and not actor[\"runtime_dependencies\"]\n    manifests={}\n    sources=[\".intel_syntax noprefix\",\".section .text\"]\n    members={}\n    for name in (\"command\",\"controller\",\"observation\"):\n        manifest=builder.compile(\"service-status-\"+name,args.runtime/\"native\"/(\"service_status_\"+name+\".hepta\"),\n                                 standalone=None,buffer_profile=\"history.v1\")\n        manifests[name]=manifest\n        meta=json.loads(manifest.read_bytes())\n",
+          "before": "    baseline={name:PIN(args.actor/name) for name in (\"owner.S\",\"images.S\",\"owner.o\",\"images.o\",\"BUILD.json\")}\n    actor=json.loads((args.actor/\"BUILD.json\").read_bytes())\n    assert actor[\"whole_original_inverse_exact\"] and not actor[\"runtime_dependencies\"]\n    bootstrap=args.output/\"build/bootstrap\"\n    bootstrap.mkdir(parents=True)\n    for name in (\"B1.image.bin\",\"B2.image.bin\",\"B3.image.bin\",\"bootstrap.json\"):\n        shutil.copyfile(args.bootstrap/name,bootstrap/name)\n    sys.path.insert(0,str(args.runtime/\"scripts\"))\n    from hia_native_build import NativeBuild\n    builder=NativeBuild(args.compiler,args.output/\"build\")\n    manifests={}\n    sources=[\".intel_syntax noprefix\",\".section .text\"]\n    members={}\n    for name in (\"command\",\"controller\",\"observation\"):\n        manifest=builder.compile(\"service-status-\"+name,args.inputs/(\"service_status_\"+name+\".hepta\"),\n                                 standalone=None,buffer_profile=\"history.v1\")\n        manifests[name]=manifest\n        meta=json.loads(manifest.read_bytes())\n",
+          "count": 1
+        },
+        {
+          "after": "                actor_inputs=baseline,runtime_dependencies=[],semantic_python_fallback=False,\n                public_route_qualified=False,actual_execution_qualified=False)\n    (args.output/\"BUILD.json\").write_text(json.dumps(report,sort_keys=True,indent=2)+\"\\n\")\n    qualify_policy([\"--runtime\",str(args.runtime),\"--command\",str(manifests[\"command\"]),\n                    \"--controller\",str(manifests[\"controller\"]),\"--output\",str(args.output/\"policy\")],builder)\n    qualify_observation([\"--runtime\",str(args.runtime),\"--manifest\",str(manifests[\"observation\"]),\n                    \"--original\",str(args.inputs/\"reference_service_inspect.py\"),\n                    \"--output\",str(args.output/\"observation\")],builder)\n    subprocess.run([sys.executable,\"-I\",\"-S\",\"-B\",str(args.inputs/\"qualify_helper.py\"),\n                    \"--helper\",str(args.output/\"service-status-helper\"),\n                    \"--original\",str(args.inputs/\"reference_service_inspect.py\"),\n                    \"--output\",str(args.output/\"actual\")],check=True)\n    print(json.dumps(report,sort_keys=True),flush=True)\n\n",
+          "before": "                actor_inputs=baseline,runtime_dependencies=[],semantic_python_fallback=False,\n                public_route_qualified=False,actual_execution_qualified=False)\n    (args.output/\"BUILD.json\").write_text(json.dumps(report,sort_keys=True,indent=2)+\"\\n\")\n    subprocess.run([sys.executable,\"-I\",\"-S\",\"-B\",str(args.inputs/\"qualify_policy.py\"),\n                    \"--runtime\",str(args.runtime),\"--command\",str(manifests[\"command\"]),\n                    \"--controller\",str(manifests[\"controller\"]),\"--output\",str(args.output/\"policy\")],check=True)\n    subprocess.run([sys.executable,\"-I\",\"-S\",\"-B\",str(args.inputs/\"qualify_observation.py\"),\n                    \"--runtime\",str(args.runtime),\"--manifest\",str(manifests[\"observation\"]),\n                    \"--original\",str(args.runtime/\"src/mcp/runtime/service_inspect.py\"),\n                    \"--output\",str(args.output/\"observation\")],check=True)\n    subprocess.run([sys.executable,\"-I\",\"-S\",\"-B\",str(args.inputs/\"qualify_helper.py\"),\n                    \"--helper\",str(args.output/\"service-status-helper\"),\n                    \"--original\",str(args.runtime/\"src/mcp/runtime/service_inspect.py\"),\n                    \"--output\",str(args.output/\"actual\")],check=True)\n    print(json.dumps(report,sort_keys=True),flush=True)\n\n",
+          "count": 1
+        }
+      ],
+      "derived": {
+        "bytes": 4348,
+        "sha256": "69380bbff76bc4cf58cb7273f988090789823c6cd01a29aca36eb6f00214d1f3"
+      },
+      "original": {
+        "bytes": 5079,
+        "sha256": "9a69d32831fbcf373cf314aae5456827b67c5859f59aa13584235b0366fd16c9"
+      },
+      "whole_original_source_inverse_exact": true
+    },
+    "authoring/service_status/qualify_policy.py": {
+      "all_original_assert_nodes_exact": true,
+      "all_original_raise_nodes_exact": true,
+      "changes": [
+        {
+          "after": "PROPERTIES = b\"--property=LoadState,ActiveState,SubState,UnitFileState,Result,MainPID,ExecMainStatus,Description,InvocationID\"\n\n\ndef main(argv, compiler):\n    parser = argparse.ArgumentParser(description=__doc__)\n    for name in (\"runtime\", \"command\", \"controller\", \"output\"):\n        parser.add_argument(\"--\" + name, type=Path, required=True)\n    args = parser.parse_args(argv)\n    sys.path.insert(0, str(args.runtime / \"scripts\"))\n    from hia_native_loader import NativeModule\n    command = compiler.open_module(args.command)\n    controller = compiler.open_module(args.controller)\n    args.output.mkdir(parents=True, exist_ok=False)\n    rows = []\n\n",
+          "before": "PROPERTIES = b\"--property=LoadState,ActiveState,SubState,UnitFileState,Result,MainPID,ExecMainStatus,Description,InvocationID\"\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    for name in (\"runtime\", \"command\", \"controller\", \"output\"):\n        parser.add_argument(\"--\" + name, type=Path, required=True)\n    args = parser.parse_args()\n    sys.path.insert(0, str(args.runtime / \"scripts\"))\n    from hia_native_loader import NativeModule\n    command = NativeModule(args.command, manifest_sha256=SHA(args.command.read_bytes()))\n    controller = NativeModule(args.controller, manifest_sha256=SHA(args.controller.read_bytes()))\n    args.output.mkdir(parents=True, exist_ok=False)\n    rows = []\n\n",
+          "count": 1
+        }
+      ],
+      "derived": {
+        "bytes": 9795,
+        "sha256": "93d20a8a92e8e075eebee94efb502c0902417ed1f5e3bf32d47e37eb4219379a"
+      },
+      "original": {
+        "bytes": 9860,
+        "sha256": "45f46c1f78ff48b18cd4c1cc9569195c341aaa42ee5392063c55ee1f02dda41b"
+      },
+      "whole_original_source_inverse_exact": true
+    },
+    "scripts/hia_native_service_status_qualification.py": {
+      "all_original_assert_nodes_exact": true,
+      "all_original_raise_nodes_exact": true,
+      "changes": [
+        {
+          "after": "    yield \"exception-with-payload\", bytes(altered)\n\n\ndef main(argv, compiler):\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--runtime\", type=Path, required=True)\n    parser.add_argument(\"--manifest\", type=Path, required=True)\n    parser.add_argument(\"--original\", type=Path, required=True)\n    parser.add_argument(\"--output\", type=Path, required=True)\n    args = parser.parse_args(argv)\n    sys.path.insert(0, str(args.runtime / \"scripts\"))\n    from hia_native_loader import NativeModule\n    original = args.original.read_bytes()\n    helper = load(args.original, \"service_status_original\")\n    args.output.mkdir(parents=True, exist_ok=False)\n    module = compiler.open_module(args.manifest)\n    count = 0\n    fixture = None\n    with (args.output / \"observations.jsonl\").open(\"xb\") as handle:\n",
+          "before": "    yield \"exception-with-payload\", bytes(altered)\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--runtime\", type=Path, required=True)\n    parser.add_argument(\"--manifest\", type=Path, required=True)\n    parser.add_argument(\"--original\", type=Path, required=True)\n    parser.add_argument(\"--output\", type=Path, required=True)\n    args = parser.parse_args()\n    sys.path.insert(0, str(args.runtime / \"scripts\"))\n    from hia_native_loader import NativeModule\n    original = args.original.read_bytes()\n    helper = load(args.original, \"service_status_original\")\n    args.output.mkdir(parents=True, exist_ok=False)\n    module = NativeModule(args.manifest, manifest_sha256=SHA(args.manifest.read_bytes()))\n    count = 0\n    fixture = None\n    with (args.output / \"observations.jsonl\").open(\"xb\") as handle:\n",
+          "count": 1
+        }
+      ],
+      "derived": {
+        "bytes": 10468,
+        "sha256": "ed642686133b5ea2803d87336879ff3092d0ee58d8c45e53e1413343c62e5d03"
+      },
+      "original": {
+        "bytes": 10491,
+        "sha256": "76911b135f9719d884c65386d8acc1dd4023aba5272a9584059664b2158d1b54"
+      },
+      "whole_original_source_inverse_exact": true
+    }
+  },
+  "fixed_compiler_tuple_or_native_qualification_granted": false,
+  "original_600_second_stage_limits_retained": true,
+  "schema": "hepta.runtime.current-service-helper-author-relations.v1"
+}

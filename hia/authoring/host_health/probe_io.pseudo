@@ -1,0 +1,188 @@
+def io(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)>=64 and read64(s,0)==COMMAND:
+        if read64(s,32)!=42:
+            return INVALID
+        return command(s,o)
+    if length(s)!=128 or read64(s,0)!=REQUEST:
+        return INVALID
+    op=read64(s,8)
+    identity=read64(s,16)
+    generation=read64(s,24)
+    a=read64(s,32)
+    b=read64(s,40)
+    c=read64(s,48)
+    low=read64(s,56)
+    high=read64(s,64)
+    sequence=read64(s,72)
+    at=80
+    while at<128:
+        if read64(s,at)!=0:
+            return INVALID
+        at=at+8
+    if op>3 or identity==0 or generation==0:
+        return INVALID
+    if length(o)<320 or length(w)<256:
+        return SHORT
+    if op==0:
+        if a!=0 or b!=2 or c!=0 or sequence!=0:
+            return INVALID
+        at=0
+        while at<256:
+            if get(w,at)!=0:
+                return INVALID
+            at=at+8
+        put(w,0,WORK)
+        put(w,8,identity)
+        put(w,16,generation)
+        put(w,56,1)
+        put(w,120,low)
+        put(w,128,high)
+        put(w,224,2)
+        return reply(o,w,op,0)
+    if valid(w)==False or get(w,8)!=identity or get(w,16)!=generation:
+        return INVALID
+    if op==2:
+        if low!=0 or high!=0 or sequence==0 or sequence!=get(w,176) or get(w,168)==0:
+            return INVALID
+        return ack(o,w,a,b,c)
+    if sequence!=0:
+        return INVALID
+    if op==3:
+        if a!=0 or b!=0 or c!=0 or low!=0 or high!=0:
+            return INVALID
+        return reply(o,w,op,0)
+    if a>1 or b>1 or c>15 or get(w,168)!=0:
+        return INVALID
+    if get(w,152)==1 and before(low,high,get(w,136),get(w,144)):
+        return INVALID
+    put(w,136,low)
+    put(w,144,high)
+    put(w,152,1)
+    clear_append(w)
+    if get(w,24)==0 and get(w,56)==0 and get(w,72)==1:
+        put(w,24,1)
+    if get(w,24)==0:
+        if a==1:
+            fail(w,1,0)
+        elif b==1:
+            fail(w,2,0)
+        elif before(low,high,get(w,120),get(w,128))==False:
+            fail(w,3,0)
+    if get(w,24)==2:
+        if get(w,56)!=0:
+            return issue(o,w,6,0,0)
+        return reply(o,w,op,3)
+    if get(w,24)==1:
+        return reply(o,w,op,2)
+    if get(w,56)==2 or (get(w,56)==1 and get(w,88)==257):
+        return issue(o,w,6,0,0)
+    if get(w,72)==0 and get(w,160)==0 and (c&8)!=0:
+        put(w,160,1)
+        return issue(o,w,4,0,0)
+    if get(w,56)==1 and (c&2)!=0:
+        put(w,160,0)
+        return issue(o,w,2,get(w,88),257-get(w,88))
+    if get(w,72)==0 and (c&8)!=0:
+        put(w,160,1)
+        return issue(o,w,4,0,0)
+    return reply(o,w,op,0)
+
+def ack(o:mutbuf,w:mutbuf,a:u64,b:u64,c:u64) -> u32:
+    action=get(w,168)
+    negative=a>=ERRBASE
+    if action==2:
+        if c!=0:
+            return INVALID
+        if negative:
+            if b!=0:
+                return INVALID
+        elif a>get(w,184) or b!=a:
+            return INVALID
+    elif action==4:
+        if c==0 or c>2147483647:
+            return INVALID
+        if negative==False and a!=0:
+            if a!=c or b>4294967295:
+                return INVALID
+    elif action==6:
+        if b!=0 or c!=0 or (negative==False and a!=0):
+            return INVALID
+    else:
+        return INVALID
+    clear_append(w)
+    put(w,168,0)
+    put(w,184,0)
+    put(w,192,0)
+    if action==6:
+        put(w,56,0)
+        put(w,240,1)
+        return reply(o,w,2,0)
+    if negative:
+        error=0-a
+        if error==4 or error==11:
+            return reply(o,w,2,0)
+        if action==2:
+            fail(w,10,error)
+        else:
+            fail(w,9,error)
+        return reply(o,w,2,0)
+    if action==4:
+        if a!=0:
+            put(w,72,1)
+            put(w,80,b)
+        return reply(o,w,2,0)
+    if a==0:
+        put(w,56,2)
+    else:
+        previous=get(w,88)
+        put(w,88,previous+a)
+        put(w,200,1)
+        put(w,208,previous)
+        put(w,216,a)
+    return reply(o,w,2,0)
+
+def valid(w:mutbuf) -> bool:
+    if get(w,0)!=WORK or get(w,8)==0 or get(w,16)==0:
+        return False
+    if get(w,24)>2 or get(w,32)!=0 or get(w,40)!=0 or get(w,48)!=0:
+        return False
+    if get(w,56)>2 or get(w,64)!=0 or get(w,72)>1 or get(w,80)>4294967295:
+        return False
+    if get(w,88)>257 or get(w,96)!=0 or get(w,104)>13 or get(w,112)>4095:
+        return False
+    if get(w,152)>1 or get(w,160)>1 or get(w,224)!=2 or get(w,232)!=0 or get(w,248)!=0:
+        return False
+    if get(w,56)==0:
+        if get(w,240)!=1:
+            return False
+    elif get(w,240)!=0:
+        return False
+    if get(w,24)==2:
+        if get(w,104)==0:
+            return False
+    elif get(w,104)!=0 or get(w,112)!=0:
+        return False
+    if get(w,24)==1 and (get(w,56)!=0 or get(w,72)!=1):
+        return False
+    action=get(w,168)
+    if action!=0 and action!=2 and action!=4 and action!=6:
+        return False
+    if action!=0 and get(w,176)==0:
+        return False
+    if action==2:
+        if get(w,24)!=0 or get(w,56)!=1 or get(w,88)==257 or get(w,184)!=257-get(w,88) or get(w,192)!=get(w,88):
+            return False
+    elif get(w,184)!=0 or get(w,192)!=0:
+        return False
+    if action==4 and (get(w,24)!=0 or get(w,72)!=0):
+        return False
+    if action==6 and get(w,56)==0:
+        return False
+    if get(w,200)==0:
+        if get(w,208)!=0 or get(w,216)!=0:
+            return False
+    elif get(w,200)!=1 or get(w,216)==0 or get(w,216)>257 or get(w,208)>257-get(w,216) or get(w,208)+get(w,216)!=get(w,88):
+        return False
+    if get(w,152)==0 and (get(w,136)!=0 or get(w,144)!=0):
+        return False
+    return True

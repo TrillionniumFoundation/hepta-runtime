@@ -1,0 +1,157 @@
+{
+  "actual_native_qualified": false,
+  "aliases": {
+    "cancel": "f7",
+    "clear": "f13",
+    "earlier": "f12",
+    "effect": "f10",
+    "entry": "f0",
+    "finish": "f11",
+    "get": "f15",
+    "initialize": "f1",
+    "master": "f8",
+    "master_result_valid": "f5",
+    "poll": "f6",
+    "put": "f16",
+    "read64": "f14",
+    "receipt_valid": "f4",
+    "release_request": "f9",
+    "resume": "f3",
+    "state_valid": "f2"
+  },
+  "author": {
+    "bytes": 4040,
+    "sha256": "07be696405647930a6ff605ddfe84e7e2ea6295cf6507c2f12aa5c4fd44f1b64"
+  },
+  "blocks": 452,
+  "children": {
+    "native/ssh_capture_future.hepta": {
+      "bytes": 25375,
+      "sha256": "1b4d6de0115336311904226c2ed77f8579aaa1bb5515fa904050d42988a8d912"
+    },
+    "native/ssh_master_owner.hepta": {
+      "bytes": 141751,
+      "sha256": "45b8078f151cb007354f5a8fc9f9fbb472196d93059cdfa61eb2aa4f3a4b713c"
+    },
+    "native/ssh_passenger_child.hepta": {
+      "bytes": 84187,
+      "sha256": "41753256d3c0cebabff1e4acb7fbed306f03be5085f20f1aa6815fee350a3bac"
+    }
+  },
+  "complete_master_passenger_composition": false,
+  "constants": {
+    "ACK": 3544385963768697672,
+    "EFFECT": 3544385980948566856,
+    "INVALID": 4294967295,
+    "MASTER_ACK": 3544385963802055496,
+    "MASTER_EFFECT": 3544385980981924680,
+    "MASTER_REQUEST": 3544386032521532232,
+    "MASTER_RESULT": 3544386036816499528,
+    "MAXIMUM": 18446744073709551615,
+    "PASS_RESULT": 3544424463939621704,
+    "P_CANCEL": 2,
+    "P_COMPLETE": 8,
+    "P_DELAY": 3,
+    "P_FREEZE": 6,
+    "P_MASTER_CALL": 4,
+    "P_MASTER_EFFECT": 5,
+    "P_POLL": 1,
+    "P_RELEASE": 7,
+    "P_RELEASED": 9,
+    "REQUEST": 3544386032488174408,
+    "RESULT": 3544386036783141704,
+    "SHORT": 4294967294,
+    "STATE": 3544386058257978184,
+    "WAIT": 4294967263,
+    "W_CANCEL_SENT": 136,
+    "W_CONTEXT": 16,
+    "W_DEADLINE_NS": 56,
+    "W_DEADLINE_SEC": 48,
+    "W_EFFECT": 96,
+    "W_FLAGS": 104,
+    "W_GEN": 8,
+    "W_MAGIC": 0,
+    "W_MASTER": 1024,
+    "W_MASTER_CHILD": 184,
+    "W_MASTER_EFFECT": 168,
+    "W_MASTER_MODE": 144,
+    "W_MASTER_PID": 176,
+    "W_MASTER_SEQ": 160,
+    "W_MASTER_SIZE": 152,
+    "W_NOW_NS": 72,
+    "W_NOW_SEC": 64,
+    "W_OWNER": 24,
+    "W_PASSENGER": 112,
+    "W_PASSENGER_GEN": 120,
+    "W_PASS_DONE": 128,
+    "W_PASS_RESULT": 512,
+    "W_PHASE": 80,
+    "W_READY": 1536,
+    "W_ROOT": 32,
+    "W_ROOT_DEVICE": 192,
+    "W_ROOT_INODE": 200,
+    "W_ROOT_SIZE": 208,
+    "W_SEQ": 88,
+    "W_SOCKET_SIZE": 216,
+    "W_UID": 40
+  },
+  "current_unix_master_transport_qualified": false,
+  "entry_requires_authenticated_master_and_original_passenger": true,
+  "functions": 17,
+  "import_aliases": {
+    "get": "f5",
+    "put": "f6",
+    "read64": "f4"
+  },
+  "imports_inverse_ast_exact": {
+    "f4": {
+      "ast_sha256": "bece74f22fdd386b38d81c555562d9c5f23b6e72d02ec4be8684c8aedd1f11b1",
+      "destination": "f14"
+    },
+    "f5": {
+      "ast_sha256": "797ea6e611017841a1ca0abfb6b8e754d1979f76f0619ec035bbe4c8600381c2",
+      "destination": "f15"
+    },
+    "f6": {
+      "ast_sha256": "1eeaef6bfd4c95e343ebbf9e60f0ed46ca2b95971fb5541feb3ea6260ac28c35",
+      "destination": "f16"
+    }
+  },
+  "operations": 1514,
+  "original_cancel_before_queue_bound": false,
+  "original_passenger_raw_owner_result_required_before_master_retire": true,
+  "original_sources": {
+    "src/mcp/runtime/ssh_direct.rs": {
+      "bytes": 27080,
+      "sha256": "04b7c4285eec936e854550b018947e39bc9a13a793d3114249ee2a6c10efb539"
+    },
+    "src/mcp/runtime/ssh_direct_master.rs": {
+      "bytes": 13029,
+      "sha256": "44c1a3a06d75b9eb2382d0f324691eb29f1c94f2f5f2767430ef1ca3948d4652"
+    }
+  },
+  "production_activated": false,
+  "pseudo": {
+    "bytes": 12968,
+    "sha256": "e244a264959a4474b8fc34801f5233cda70d2847b1cef65c84a347ee7c90e533"
+  },
+  "public_async_integrated": false,
+  "public_route_qualified": false,
+  "result_borrows_original_passenger_until_explicit_release": true,
+  "runtime_python_required": false,
+  "runtime_rust_required": false,
+  "schema": "hepta.runtime.ssh-mux-capture.owner.author.v1",
+  "setup_and_passenger_submission_integrated": false,
+  "source": {
+    "bytes": 98008,
+    "sha256": "1921918bcc15b19cb6d89c71e3b028dba5f3c05592c528cab6200c5216684b23"
+  },
+  "source_import": {
+    "bytes": 25375,
+    "sha256": "1b4d6de0115336311904226c2ed77f8579aaa1bb5515fa904050d42988a8d912"
+  },
+  "source_support": {
+    "bytes": 10613,
+    "sha256": "2587e4a96e56ca33fb92c719fbb11a9a294e3f10c69dea24c679615fb66deda8"
+  }
+}

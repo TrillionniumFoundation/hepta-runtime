@@ -1,0 +1,346 @@
+{
+  "schema": "hepta.runtime.upload-public.portable-authoring-plan.v1",
+  "steps": [
+    {
+      "arguments": [
+        "--runtime",
+        "{runtime}",
+        "--hepta",
+        "{hepta}",
+        "--output",
+        "{out}/body"
+      ],
+      "author": "author_body.py",
+      "name": "body",
+      "products": [
+        {
+          "path": "binary_upload_body.hepta",
+          "pin": {
+            "bytes": 346149,
+            "sha256": "b60b3e204f9c15dde6a2fde06f5b7e9996037bb7a9743b38e0a0e4337010b7d7"
+          }
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "--runtime",
+        "{runtime}",
+        "--hepta",
+        "{hepta}",
+        "--source",
+        "{out}/body",
+        "--output",
+        "{out}/profile"
+      ],
+      "author": "author_body_profile_314.py",
+      "name": "profile",
+      "products": [
+        {
+          "path": "binary_upload_body.hepta",
+          "pin": {
+            "bytes": 357220,
+            "sha256": "ec03a41fa2b7f3a99ec410db9409fdffb493d8535ed06e5a8efe75d7d11f4d28"
+          }
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "--runtime",
+        "{runtime}",
+        "--output",
+        "{out}/body-pump"
+      ],
+      "author": "author_body_pump.py",
+      "name": "body-pump",
+      "products": [
+        {
+          "path": "binary_upload_body_callable.S",
+          "pin": {
+            "bytes": 34116,
+            "sha256": "962a4d053ccc1248acc6fab0a788398284666f81821b884b95f2ce0a9ae48cb2"
+          }
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "--source",
+        "{out}/body-pump/binary_upload_body_callable.S",
+        "--output",
+        "{out}/body-carrier-314"
+      ],
+      "author": "author_body_carrier_314.py",
+      "name": "body-carrier-314",
+      "products": [
+        {
+          "path": "binary_upload_body_callable.S",
+          "pin": {
+            "bytes": 35786,
+            "sha256": "55aef43de3953cf2a184afcd0044f3ea592f6cb3c8706861977b68f792133589"
+          }
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "--runtime",
+        "{runtime}",
+        "--hepta",
+        "{hepta}",
+        "--source",
+        "{out}/profile",
+        "--assembly",
+        "{out}/body-carrier-314/binary_upload_body_callable.S",
+        "--output",
+        "{out}/hash"
+      ],
+      "author": "author_body_hash.py",
+      "name": "hash",
+      "products": [
+        {
+          "installed": "runtime_support/binary_upload/native/body.hepta",
+          "path": "binary_upload_body.hepta",
+          "pin": {
+            "bytes": 374232,
+            "sha256": "c2286f111837abdb6996f0a7a22b33d18760428ec3bd373dee692ced8a724879"
+          }
+        },
+        {
+          "path": "binary_upload_body_callable.S",
+          "pin": {
+            "bytes": 36485,
+            "sha256": "5b86e61bd457d9d9cb8bc95759606af1ff368564840bdf2918a81ac4da7c1493"
+          }
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "--runtime",
+        "{runtime}",
+        "--output",
+        "{out}/metadata-pump"
+      ],
+      "author": "author_metadata_pump.py",
+      "name": "metadata-pump",
+      "products": [
+        {
+          "path": "binary_upload_meta_callable.S",
+          "pin": {
+            "bytes": 30987,
+            "sha256": "7a0d51cf2bc47a29abf4588f8ba45845ed07acc44f0fa4b41dccaff4cb3cae3b"
+          }
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "--source",
+        "{out}/metadata-pump/binary_upload_meta_callable.S",
+        "--output",
+        "{out}/metadata-314"
+      ],
+      "author": "author_metadata_profile_314.py",
+      "name": "metadata-314",
+      "products": [
+        {
+          "path": "binary_upload_meta_callable.S",
+          "pin": {
+            "bytes": 30988,
+            "sha256": "ea47beee81be80fcb7466fa826fd6de55862d5b9f570314f182242393426cab9"
+          }
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "--body",
+        "{out}/hash/binary_upload_body_callable.S",
+        "--body-proof",
+        "{out}/hash/binary_upload_body_composition.json",
+        "--metadata",
+        "{out}/metadata-314/binary_upload_meta_callable.S",
+        "--output",
+        "{out}/target-isatty"
+      ],
+      "author": "author_target_isatty.py",
+      "name": "target-isatty",
+      "products": [
+        {
+          "installed": "runtime_support/binary_upload/asm/body.S",
+          "path": "binary_upload_body_callable.S",
+          "pin": {
+            "bytes": 36489,
+            "sha256": "59224589ac54aaf03b5a1728fe1ad0158c329a5858a83b87bfb73e06fbe9ab47"
+          }
+        },
+        {
+          "installed": "runtime_support/binary_upload/asm/metadata.S",
+          "path": "binary_upload_meta_callable.S",
+          "pin": {
+            "bytes": 30992,
+            "sha256": "dfc09137c07338ef37aa9358dcdcc3a719e509b0246a1df6b402d73d469c3fb5"
+          }
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "--runtime",
+        "{runtime}",
+        "--output",
+        "{out}/graph"
+      ],
+      "author": "author_graph_pump.py",
+      "name": "graph",
+      "products": [
+        {
+          "installed": "runtime_support/binary_upload/asm/graph.S",
+          "path": "binary_upload_graph_callable.S",
+          "pin": {
+            "bytes": 16624,
+            "sha256": "13ec3d303f8a03e0ea16625855c70b6e9e28170bbbc0d92f6666b6e51dd335cf"
+          }
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "--runtime",
+        "{runtime}",
+        "--hepta",
+        "{hepta}",
+        "--output",
+        "{out}/parent"
+      ],
+      "author": "author_parent.py",
+      "name": "parent",
+      "products": [
+        {
+          "installed": "runtime_support/binary_upload/native/parent.hepta",
+          "path": "binary_upload_parent_owner.hepta",
+          "pin": {
+            "bytes": 148227,
+            "sha256": "ed0ef8eee35c7f2824a112b8161f96efcdcea67f0be74de5759df84fc8188f71"
+          }
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "--runtime",
+        "{runtime}",
+        "--output",
+        "{out}/parent-pump"
+      ],
+      "author": "author_parent_pump.py",
+      "name": "parent-pump",
+      "products": [
+        {
+          "installed": "runtime_support/binary_upload/asm/parent.S",
+          "path": "binary_upload_parent_callable.S",
+          "pin": {
+            "bytes": 20255,
+            "sha256": "95b3b0d4248428c3d7da78bacadf26fe85834e6bfecc7e20f07f95268702e12d"
+          }
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "--runtime",
+        "{runtime}",
+        "--output",
+        "{out}/stdio"
+      ],
+      "author": "author_stdio.py",
+      "name": "stdio",
+      "products": [
+        {
+          "installed": "runtime_support/binary_upload/asm/stdio.S",
+          "path": "binary_upload_stdio.S",
+          "pin": {
+            "bytes": 7322,
+            "sha256": "ba024890834a0ead3c2cb3f8027c2934d6255aa0f829ec2b604a7847e5eb912e"
+          }
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "--runtime",
+        "{runtime}",
+        "--hepta",
+        "{hepta}",
+        "--output",
+        "{out}/wire"
+      ],
+      "author": "author_public_wire.py",
+      "name": "wire",
+      "products": [
+        {
+          "installed": "native/public_upload_wire.hepta",
+          "path": "public_upload_wire.hepta",
+          "pin": {
+            "bytes": 100937,
+            "sha256": "fd7afaa324355ee4b2017d57f08ed0c8cc7601a22e731a97970c65299cfe813b"
+          }
+        },
+        {
+          "installed": "asm/public_upload_ssh.S",
+          "path": "public_upload_ssh.S",
+          "pin": {
+            "bytes": 14829,
+            "sha256": "b8a8fd6e13654622a46ac8cf3c84c609407037f0137f06de9a7bb2040a6107b2"
+          }
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "--runtime",
+        "{runtime}",
+        "--hepta",
+        "{hepta}",
+        "--output",
+        "{out}/gateway"
+      ],
+      "author": "author_public_gateway.py",
+      "name": "gateway",
+      "products": [
+        {
+          "installed": "native/public_upload_io_gateway.hepta",
+          "path": "public_upload_io_gateway.hepta",
+          "pin": {
+            "bytes": 444455,
+            "sha256": "0e720bca0f73b8f45af21d8a3566463d5c9b530fe1368142082f14859de6e247"
+          }
+        }
+      ]
+    },
+    {
+      "arguments": [
+        "--runtime",
+        "{runtime}",
+        "--hepta",
+        "{hepta}",
+        "--output",
+        "{out}/frontend"
+      ],
+      "author": "author_public_frontend.py",
+      "name": "frontend",
+      "products": [
+        {
+          "installed": "native/public_upload_frontend.hepta",
+          "path": "public_upload_frontend.hepta",
+          "pin": {
+            "bytes": 410808,
+            "sha256": "9549c8370d79ffe28dc53696c915e39c0a9065aa050911403b5231b4c4bb9fcb"
+          }
+        }
+      ]
+    }
+  ]
+}

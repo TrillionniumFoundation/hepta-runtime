@@ -1,0 +1,146 @@
+{
+  "actual_platform_detection_implemented": false,
+  "aliases": {
+    "catalog_count": "f2",
+    "catalog_size": "f1",
+    "emit_catalog": "f3",
+    "entry": "f0",
+    "load": "f4",
+    "put": "f5"
+  },
+  "author": {
+    "bytes": 7304,
+    "sha256": "8d6252669551f3a93e93612bf5fc7f773e5ae8a7f258036b250cebfa1b4ab9ee"
+  },
+  "blocks": 66,
+  "body_records": "original output field name followed by fixed argv",
+  "catalog": {
+    "1": [
+      {
+        "argv": [
+          "ip",
+          "-j",
+          "link"
+        ],
+        "key": "links",
+        "timeout_seconds": 10
+      },
+      {
+        "argv": [
+          "ip",
+          "-j",
+          "address"
+        ],
+        "key": "addresses",
+        "timeout_seconds": 10
+      },
+      {
+        "argv": [
+          "ip",
+          "-j",
+          "route",
+          "show",
+          "table",
+          "all"
+        ],
+        "key": "routes",
+        "timeout_seconds": 10
+      },
+      {
+        "argv": [
+          "ss",
+          "-H",
+          "-lntup"
+        ],
+        "key": "listeners",
+        "timeout_seconds": 10
+      }
+    ],
+    "2": [
+      {
+        "argv": [
+          "ifconfig",
+          "-a"
+        ],
+        "key": "interfaces",
+        "timeout_seconds": 10
+      },
+      {
+        "argv": [
+          "netstat",
+          "-rn"
+        ],
+        "key": "routes",
+        "timeout_seconds": 10
+      },
+      {
+        "argv": [
+          "lsof",
+          "-nP",
+          "-iTCP",
+          "-sTCP:LISTEN"
+        ],
+        "key": "listeners",
+        "timeout_seconds": 10
+      }
+    ]
+  },
+  "command_execution_implemented": false,
+  "command_timeout_seconds": 10,
+  "compiler_development_only": true,
+  "constants": {
+    "GROW": 3616443635283937096,
+    "INVALID": 4294967295,
+    "MAXIMUM": 4294901760,
+    "REQUEST": 3544422311909017934,
+    "RESULT": 3544423411420645710,
+    "SHORT": 4294967294
+  },
+  "functions": 6,
+  "import_aliases": {
+    "load": "f15",
+    "put": "f17"
+  },
+  "imports_inverse_ast_exact": {
+    "f15": {
+      "ast_sha256": "a854ec1bba92a1f2290050523088305db7dfc23df55c7ebe62319cd7632110bc",
+      "destination": "f4"
+    },
+    "f17": {
+      "ast_sha256": "1899773a315cd73af98583f861e9033c1f1b4889dd188ac140e7a9f446ea73e2",
+      "destination": "f5"
+    }
+  },
+  "native_executed": false,
+  "network_code": {
+    "bytes": 1428,
+    "sha256": "42823baa447bae2db9d8b5dfcc14de50e33d3dc2b7dac6d0e1e2689d516a8c64"
+  },
+  "old_stack_removal_qualified": false,
+  "operations": 1001,
+  "original": {
+    "bytes": 21176,
+    "sha256": "be9416a05d0a48ae63665ff3d2cca6f84bb4fb7231e8159754dba0d66b396aa2"
+  },
+  "production_activated": false,
+  "pseudo": {
+    "bytes": 7051,
+    "sha256": "f0fd8807178664cdb5195a80056e34bbac8db35871b4b579bee693f1b480bdcb"
+  },
+  "public_route_registered": false,
+  "reference_module": {
+    "bytes": 3475,
+    "sha256": "e3e6f8cef487dc8eee789dfc4615cb84e988e29d8c15633b839743365c139a79"
+  },
+  "remote_collection_qualified": false,
+  "schema": "hepta.runtime.network-collector.catalog.author.v1",
+  "source": {
+    "bytes": 42117,
+    "sha256": "c9bdcd5f90778b8a10d97bfd4d3369ccdc1c2596f67529f66aedf6d8086a3a9a"
+  },
+  "source_import": {
+    "bytes": 344952,
+    "sha256": "32f122de6260800de48710d3e25951ce5f92a6b868a5e2723b6d89614ba9f69f"
+  },
+  "whole_runtime_replaced": false
+}

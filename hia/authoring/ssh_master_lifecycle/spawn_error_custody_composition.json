@@ -1,0 +1,145 @@
+{
+  "accepted_continuation_witness_bytes": 384,
+  "actual_native_qualified": false,
+  "aliases": {
+    "accept": "f3",
+    "accepted_spawn_failure_proof": "f9",
+    "clear": "f6",
+    "entry": "f0",
+    "get": "f11",
+    "header": "f1",
+    "origin": "f2",
+    "prequeue_custody_physical": "f7",
+    "prequeue_unspawned_proof": "f8",
+    "put": "f12",
+    "read64": "f10",
+    "receipt": "f5",
+    "verify": "f4"
+  },
+  "all_prior_postspawn_and_unadmitted_cancellation_proof_domains_preserved": true,
+  "author": {
+    "bytes": 5160,
+    "sha256": "f07f9d58e04e2ac586bbe627c4faa66a08f739ba746d7630159e85b29dc2b10b"
+  },
+  "blocks": 759,
+  "complete_actual_parent_ack_bytes": 192,
+  "constants": {
+    "INVALID": 4294967295,
+    "MASTER_ACK": 3544385963802055496,
+    "MASTER_EFFECT": 3544385980981924680,
+    "MAXIMUM": 18446744073709551615,
+    "PARENT_RESULT": 3544386036816499528,
+    "REQUEST": 3544386032621539912,
+    "RESULT": 3544386036916507208,
+    "ROOT_NATIVE": 3544385890553058120,
+    "ROOT_RESULT": 3544386036866831176,
+    "ROOT_STATE": 3544385890837943112,
+    "ROOT_TRANSFERRED": 3544386045204320840,
+    "SHORT": 4294967294,
+    "SPAWN_ACCEPTANCE": 3544385963651257160,
+    "SPAWN_RESULT": 3544386041128244040,
+    "STATE": 3544385890887619144,
+    "WAIT": 4294967263
+  },
+  "failed_exec_after_fork_not_qualified": true,
+  "functions": 13,
+  "import_aliases": {
+    "get": "f5",
+    "put": "f6",
+    "read64": "f4"
+  },
+  "imports_inverse_ast_exact": {
+    "f4": {
+      "ast_sha256": "bece74f22fdd386b38d81c555562d9c5f23b6e72d02ec4be8684c8aedd1f11b1",
+      "destination": "f10"
+    },
+    "f5": {
+      "ast_sha256": "797ea6e611017841a1ca0abfb6b8e754d1979f76f0619ec035bbe4c8600381c2",
+      "destination": "f11"
+    },
+    "f6": {
+      "ast_sha256": "1eeaef6bfd4c95e343ebbf9e60f0ed46ca2b95971fb5541feb3ea6260ac28c35",
+      "destination": "f12"
+    }
+  },
+  "input_bytes": 143104,
+  "no_new_child_or_receipt_fabricated": true,
+  "old_root_work_result_cleanup_attempt_unchanged": true,
+  "operations": 2329,
+  "output_bytes": 256,
+  "production_activated": false,
+  "pseudo": {
+    "bytes": 16640,
+    "sha256": "54f32b98b35f53a0c460ef3dd54df2e0b5d84aae49e1b0e42e69d281b2799728"
+  },
+  "public_hub_integrated": false,
+  "runtime_c_required": false,
+  "runtime_python_required": false,
+  "runtime_rust_required": false,
+  "schema": "hepta.runtime.accepted-spawn-error-custody-author.v1",
+  "source": {
+    "bytes": 183677,
+    "sha256": "cfb0a47f4c267eb9c3101a000c259c1dc7ead43aa77bc0ce5a250d3e4605462f"
+  },
+  "source_import": {
+    "bytes": 25375,
+    "sha256": "1b4d6de0115336311904226c2ed77f8579aaa1bb5515fa904050d42988a8d912"
+  },
+  "source_relation": {
+    "changes": [
+      {
+        "after": "    if length(s)!=143104 or read64(s,0)!=REQUEST:\n",
+        "before": "    if length(s)!=142720 or read64(s,0)!=REQUEST:\n",
+        "count": 1
+      },
+      {
+        "after": "    copy_range(w,s,128,0,143104)\n",
+        "before": "    copy_range(w,s,128,0,142720)\n",
+        "count": 1
+      },
+      {
+        "after": "    put(w,48,143104)\n",
+        "before": "    put(w,48,142720)\n",
+        "count": 1
+      },
+      {
+        "after": "get(w,48)!=143104",
+        "before": "get(w,48)!=142720",
+        "count": 1
+      },
+      {
+        "after": "    i=0\n    while i<143104:\n",
+        "before": "    i=0\n    while i<142720:\n",
+        "count": 1
+      },
+      {
+        "after": "    put(o,224,143104)\n",
+        "before": "    put(o,224,142720)\n",
+        "count": 1
+      },
+      {
+        "after": "    if read64(s,m+184)!=0 or read64(s,e+376)==0:\n        i=142720\n        while i<143104:\n            if byte(s,i)!=0:\n                return 0\n            i=i+1\n    if read64(s,57536)==0:\n        if read64(s,e+376)!=0:\n            return accepted_spawn_failure_proof(s)\n        return prequeue_unspawned_proof(s)\n",
+        "before": "    if read64(s,57536)==0:\n        return prequeue_unspawned_proof(s)\n",
+        "count": 1
+      }
+    ],
+    "complete_prior_inverse_exact": true,
+    "derived": {
+      "bytes": 16640,
+      "sha256": "54f32b98b35f53a0c460ef3dd54df2e0b5d84aae49e1b0e42e69d281b2799728"
+    },
+    "helper": {
+      "bytes": 3194,
+      "sha256": "89b07431d1b4e06e49dd1fa58cba0395d6f37df13b342552a7615e296aeba662"
+    },
+    "original": {
+      "bytes": 13202,
+      "sha256": "51233237f2923b7bf99e1685118452d0836503164d5bceacf7bb57c0a46bb606"
+    }
+  },
+  "source_support": {
+    "bytes": 10613,
+    "sha256": "2587e4a96e56ca33fb92c719fbb11a9a294e3f10c69dea24c679615fb66deda8"
+  },
+  "workspace_bytes": 147456
+}

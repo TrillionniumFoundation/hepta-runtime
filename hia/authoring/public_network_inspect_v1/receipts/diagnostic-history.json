@@ -1,0 +1,56 @@
+{
+  "failed_diagnostics": [
+    {
+      "identity": {
+        "bytes": 796,
+        "sha256": "6fd972d9957e8dbdf6631a9d3d18b0df4bdfadea1614cf22f7a255c58c5dbe96"
+      },
+      "interpretation": "Failed diagnostic: requested shared-object instead of original seed-shared B0 loader format; corrected only in a fresh development run.",
+      "path": "/home/qq/hia-runtime-network-8a2b/native-compiler-v1/B1.receipt.json",
+      "qualification_granted": false,
+      "receipt": {
+        "artifact_sha256": "ef81dcca43661d7edd9ab88516811b19d02972e343231de82e8286eac6e12b1a",
+        "case": "B1",
+        "format": "shared-object",
+        "input_bytes": 475486,
+        "input_sha256": "0970f0d5fecf96f0e8fd206ff269202705760fcd8a484cde2776527b19435df2",
+        "returncode": 1,
+        "runner_sha256": "da86d7cb653761cc308feee8581e9e9536db8beb990bab32ecf3e51ce92f3b10",
+        "status": "child_failed",
+        "stderr": "Traceback (most recent call last):\n  File \"/home/qq/hia-closure-8a2b-source-v2/tools/hia_selfhost_child.py\", line 138, in <module>\n    main()\n    ~~~~^^\n  File \"/home/qq/hia-closure-8a2b-source-v2/tools/hia_selfhost_child.py\", line 71, in main\n    assert request[\"format\"] == \"flat-x86-64\"\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n",
+        "wall_elapsed_ns": 29565266
+      }
+    },
+    {
+      "identity": {
+        "bytes": 841,
+        "sha256": "86aaa9a60d6f71cf4219092768398f18e8f06809d6e286957789bf76a0ef4f13"
+      },
+      "interpretation": "Failed diagnostic: compiler observer refused a 4.7 MiB application input under its unchanged 1 MiB compiler-input ceiling. A separate bounded application observer was used in a full fresh replay.",
+      "path": "/home/qq/hia-runtime-network-8a2b/native-result-v1/complete-oversized-value-refused/native.receipt.json",
+      "qualification_granted": false,
+      "receipt": {
+        "artifact_sha256": "c936c3ef04f02db63b323468e9b471e5e41ec287bc2ae82396d318ad85a3ec9f",
+        "case": "native",
+        "format": "flat-x86-64",
+        "input_bytes": 4718640,
+        "input_sha256": "f4fc1ebafed1b83eade1999d7c7279e2f986e2b95379147f31c63b5c45c7c128",
+        "returncode": 1,
+        "runner_sha256": "da86d7cb653761cc308feee8581e9e9536db8beb990bab32ecf3e51ce92f3b10",
+        "status": "child_failed",
+        "stderr": "Traceback (most recent call last):\n  File \"/home/qq/hia-closure-8a2b-source-v2/tools/hia_selfhost_child.py\", line 138, in <module>\n    main()\n    ~~~~^^\n  File \"/home/qq/hia-closure-8a2b-source-v2/tools/hia_selfhost_child.py\", line 49, in main\n    assert 0 < len(image) <= 4 * MAX_BYTES and len(source) <= extent\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n",
+        "wall_elapsed_ns": 35333177
+      }
+    }
+  ],
+  "prior_evidence_unchanged": true,
+  "prior_successful_component_evidence": {
+    "directory": "/home/qq/hia-runtime-network-8a2b/native-result-v2",
+    "native_calls": 244,
+    "result": {
+      "bytes": 143362,
+      "sha256": "b6e38c845a2be15d9ddc44483db7d00af182a5567bc0e89b9fe78d168c637f62"
+    }
+  },
+  "schema": "hepta.runtime.network-result.diagnostic-history.v1"
+}

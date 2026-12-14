@@ -1,0 +1,315 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<64:
+        return SHORT
+    if length(s)<40 or length(s)>=MAXIMUM or load(s,0)!=REQUEST or load(s,8)!=1 or load(s,32)!=length(s)-40:
+        return INVALID
+    integer_limit=load(s,16)
+    depth_limit=load(s,24)
+    if (integer_limit!=0 and integer_limit<640) or integer_limit>=MAXIMUM or depth_limit==0 or depth_limit>=MAXIMUM:
+        return INVALID
+    begin=length(s)
+    ending=length(s)
+    at=40
+    while at<length(s):
+        width=utf8_width(s,at)
+        if width==0:
+            return INVALID
+        if python_space(s,at,width)==0:
+            if begin==length(s):
+                begin=at
+            ending=at+width
+        at=at+width
+    required_work=64+depth_limit*8
+    if length(w)<required_work:
+        return grow(o,1,required_work)
+    at=0
+    while at<64:
+        put(w,at,0)
+        at=at+8
+    put(w,0,begin)
+    accepted=parse(s,w,ending,integer_limit,depth_limit)
+    zeros=choose(accepted!=0,get(w,24),0)
+    size=ending-begin-zeros
+    if size>=MAXIMUM-64:
+        return grow(o,3,0)
+    required=64+size
+    if length(o)<required:
+        return grow(o,2,required)
+    put(o,0,RESULT)
+    put(o,8,1)
+    put(o,16,choose(accepted!=0,0,choose(get(w,40)==3,2,1)))
+    put(o,24,size)
+    put(o,32,get(w,16))
+    put(o,40,zeros)
+    put(o,48,choose(accepted!=0,get(w,32),0))
+    reason=choose(accepted!=0,0,choose(get(w,40)==0,1,get(w,40)))
+    put(o,56,reason)
+    if accepted==0:
+        copy_range(o,s,64,begin,size)
+    else:
+        return render(s,o,begin,ending)
+    return required
+
+def parse(s:readbuf,w:mutbuf,ending:u64,integer_limit:u64,depth_limit:u64) -> u64:
+    root_done=0
+    while root_done==0 or get(w,8)!=0:
+        at=skip_space(s,get(w,0),ending)
+        put(w,0,at)
+        depth=get(w,8)
+        if depth==0:
+            root_done=1
+            if value(s,w,ending,integer_limit,depth_limit)==0:
+                return 0
+        else:
+            slot=64+(depth-1)*8
+            state=get(w,slot)
+            if at>=ending:
+                return 0
+            current=byte(s,at)
+            if state==1 or state==2:
+                if state==1 and current==93:
+                    put(w,8,depth-1)
+                    put(w,0,at+1)
+                else:
+                    put(w,slot,3)
+                    if value(s,w,ending,integer_limit,depth_limit)==0:
+                        return 0
+            elif state==3:
+                if current==44:
+                    put(w,slot,2)
+                    put(w,0,at+1)
+                elif current==93:
+                    put(w,8,depth-1)
+                    put(w,0,at+1)
+                else:
+                    return 0
+            elif state==4 or state==5:
+                if state==4 and current==125:
+                    put(w,8,depth-1)
+                    put(w,0,at+1)
+                else:
+                    after=string_end(s,at,ending)
+                    if after==0:
+                        return 0
+                    put(w,slot,6)
+                    put(w,0,after)
+            elif state==6:
+                if current!=58:
+                    return 0
+                put(w,slot,7)
+                put(w,0,at+1)
+            elif state==7:
+                put(w,slot,8)
+                if value(s,w,ending,integer_limit,depth_limit)==0:
+                    return 0
+            elif state==8:
+                if current==44:
+                    put(w,slot,5)
+                    put(w,0,at+1)
+                elif current==125:
+                    put(w,8,depth-1)
+                    put(w,0,at+1)
+                else:
+                    return 0
+            else:
+                return 0
+    return choose(skip_space(s,get(w,0),ending)==ending,1,0)
+
+def value(s:readbuf,w:mutbuf,ending:u64,integer_limit:u64,depth_limit:u64) -> u64:
+    at=get(w,0)
+    if at>=ending:
+        return 0
+    current=byte(s,at)
+    if current==91 or current==123:
+        depth=get(w,8)
+        if depth>=depth_limit:
+            put(w,40,3)
+            return 0
+        put(w,64+depth*8,choose(current==91,1,4))
+        put(w,8,depth+1)
+        if depth+1>get(w,16):
+            put(w,16,depth+1)
+        put(w,0,at+1)
+        return 1
+    if current==34:
+        after=string_end(s,at,ending)
+        if after==0:
+            return 0
+        put(w,0,after)
+        return 1
+    remaining=ending-at
+    if current==116 and remaining>=4:
+        if byte(s,at+1)==114 and byte(s,at+2)==117 and byte(s,at+3)==101:
+            put(w,0,at+4)
+            return 1
+    if current==102 and remaining>=5:
+        if byte(s,at+1)==97 and byte(s,at+2)==108 and byte(s,at+3)==115 and byte(s,at+4)==101:
+            put(w,0,at+5)
+            return 1
+    if current==110 and remaining>=4:
+        if byte(s,at+1)==117 and byte(s,at+2)==108 and byte(s,at+3)==108:
+            put(w,0,at+4)
+            return 1
+    if current==78 and remaining>=3:
+        if byte(s,at+1)==97 and byte(s,at+2)==78:
+            put(w,0,at+3)
+            put(w,32,1)
+            return 1
+    if current==73 and remaining>=8:
+        if load(s,at)==INFINITY:
+            put(w,0,at+8)
+            put(w,32,1)
+            return 1
+    if current==45 and remaining>=9:
+        if load(s,at+1)==INFINITY:
+            put(w,0,at+9)
+            put(w,32,1)
+            return 1
+    return number(s,w,ending,integer_limit)
+
+def number(s:readbuf,w:mutbuf,ending:u64,integer_limit:u64) -> u64:
+    begin=get(w,0)
+    at=begin
+    negative=0
+    if at<ending and byte(s,at)==45:
+        negative=1
+        at=at+1
+    if at>=ending:
+        return 0
+    digits_begin=at
+    first=byte(s,at)
+    if first==48:
+        at=at+1
+    elif first>=49 and first<=57:
+        while at<ending and digit(byte(s,at))!=0:
+            at=at+1
+    else:
+        return 0
+    digits=at-digits_begin
+    floating=0
+    if at<ending and byte(s,at)==46:
+        floating=1
+        at=at+1
+        after_dot=at
+        while at<ending and digit(byte(s,at))!=0:
+            at=at+1
+        if at==after_dot:
+            return 0
+    if at<ending and (byte(s,at)==101 or byte(s,at)==69):
+        floating=1
+        at=at+1
+        if at<ending and (byte(s,at)==43 or byte(s,at)==45):
+            at=at+1
+        after_exponent=at
+        while at<ending and digit(byte(s,at))!=0:
+            at=at+1
+        if at==after_exponent:
+            return 0
+    if floating==0 and integer_limit!=0 and digits>integer_limit:
+        put(w,40,2)
+        return 0
+    if floating==0 and negative!=0 and first==48 and digits==1:
+        put(w,24,get(w,24)+1)
+    put(w,0,at)
+    return 1
+
+def string_end(s:readbuf,at:u64,ending:u64) -> u64:
+    if at>=ending or byte(s,at)!=34:
+        return 0
+    at=at+1
+    while at<ending:
+        current=byte(s,at)
+        if current==34:
+            return at+1
+        if current<32:
+            return 0
+        if current==92:
+            if ending-at<2:
+                return 0
+            escaped=byte(s,at+1)
+            if escaped==117:
+                if ending-at<6:
+                    return 0
+                offset=2
+                while offset<6:
+                    if hex_digit(byte(s,at+offset))==0:
+                        return 0
+                    offset=offset+1
+                at=at+6
+            elif escaped==34 or escaped==92 or escaped==47 or escaped==98 or escaped==102 or escaped==110 or escaped==114 or escaped==116:
+                at=at+2
+            else:
+                return 0
+        else:
+            at=at+1
+    return 0
+
+def digit(value:u64) -> u64:
+    return choose(value>=48 and value<=57,1,0)
+
+def hex_digit(value:u64) -> u64:
+    return choose((value>=48 and value<=57) or (value>=65 and value<=70) or (value>=97 and value<=102),1,0)
+
+def skip_space(s:readbuf,at:u64,ending:u64) -> u64:
+    active=1
+    while at<ending and active!=0:
+        current=byte(s,at)
+        if json_space(current)!=0:
+            at=at+1
+        else:
+            active=0
+    return at
+
+def json_space(current:u64) -> u64:
+    return choose(current==9 or current==10 or current==13 or current==32,1,0)
+
+def render(s:readbuf,o:mutbuf,at:u64,ending:u64) -> u64:
+    out=64
+    begin=at
+    quoted=0
+    escaped=0
+    while at<ending:
+        current=byte(s,at)
+        if quoted!=0:
+            if escaped!=0:
+                escaped=0
+            elif current==92:
+                escaped=1
+            elif current==34:
+                quoted=0
+        elif current==34:
+            quoted=1
+        elif current==45 and ending-at>=2 and byte(s,at+1)==48 and (at==begin or value_start(byte(s,at-1))!=0):
+            after=at+2
+            strip=choose(after==ending,1,0)
+            if after<ending:
+                next=byte(s,after)
+                strip=choose(json_space(next)!=0 or next==44 or next==93 or next==125,1,0)
+            if strip!=0:
+                at=at+1
+                current=48
+        store(o,out,current)
+        out=out+1
+        at=at+1
+    return out
+
+def value_start(previous:u64) -> u64:
+    return choose(json_space(previous)!=0 or previous==91 or previous==44 or previous==58,1,0)
+
+def grow(o:mutbuf,kind:u64,size:u64) -> u32:
+    put(o,0,GROW)
+    put(o,8,kind)
+    put(o,16,size)
+    put(o,24,0)
+    return 4294967248
+
+def get(w:mutbuf,at:u64) -> u64:
+    result=byte(w,at)
+    factor=256
+    i=1
+    while i<8:
+        result=result+byte(w,at+i)*factor
+        if i<7:
+            factor=factor*256
+        i=i+1
+    return result
