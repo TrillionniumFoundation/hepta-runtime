@@ -338,6 +338,61 @@ frontend, syscall bridge, physical result storage and public route registration
 have not yet been connected by this attachment. Original complete cold,
 installed and whole-runtime qualifications remain false.
 
+## Unified native ordinary and metadata transport
+
+`author_root_transport.py` now composes ordinary begin, ordinary finish, history,
+archive and usage over the complete original HIA transport. The private root
+protocol is `HRATRQ01`, version 2, with completed-action continuations
+`HRATRS01` and cancellation `HRATRC01`. The root supplies the trusted channel,
+audit descriptor and lifetime context; public JSON cannot select them.
+
+The separate growing profile replaces exactly two original stale-slot
+comparisons in `received` and `history_received`. Their mathematical address
+limit matches the growing owner's table domain. All other original transport
+functions, including framing, reply identity, locks, private descriptor custody,
+polling and three-second metadata deadlines, remain complete. Every imported
+function and both changed comparisons have a checked whole-source inverse to
+the unchanged original transport. Ordinary refusals preserve the entire actual
+512-byte daemon reply. Cancellation exposes no success body.
+
+`diagnose_root_transport_native.py` retains the entire lifecycle campaign through
+a checked source inverse, freshly compiles the lifecycle, new facade, growing
+reference and original legacy reference, and executes the complete growing
+daemon. Begin, finish and all metadata exchanges now use actual HIA syscall and
+relocation plans. Python performs the bounded mechanical actions and records
+the results. The campaign executes 3879 native calls, 1429 actual mechanical
+actions and 1425 complete reference action/state comparisons. It executes 122
+ordinary admissions and 116 explicit completions, with 67 simultaneously active
+requests. Final durable counts are 74 completed, 12 failed and 36 unknown, with
+zero active requests.
+
+Two actual cancellation cases leave prior replies on the shared channel. A
+512-byte ordinary reply for slot 65 and a 6100-byte history reply for slot 66
+are subsequently drained before the current caller receives its own response.
+The independently compiled legacy reference refuses each high-slot stale reply
+at its original failure continuation; the growing reference and facade both
+continue the receive. The original expired-deadline refusal and exact message
+are also executed. Invalid private packets and wrong buffer capacities refuse
+without writing caller output or emitting a syscall plan.
+
+The new source is 181991 bytes with SHA-256
+`c9451b6111ab7b862cb235d447f48f5c04ef77f5c933acb84843fc4ff27a3d39`.
+Its actual native image is 233227 bytes with SHA-256
+`aeaf330310448d9e9b30b72fb8f08151a0c92aca55690ffb90f9af824986ab77`.
+`DEVELOPMENT_ROOT_TRANSPORT_NATIVE_SUMMARY.json` records the material results.
+The full 3814693-byte report and all 8796 original execution files are retained
+in `root-transport-native-evidence/INDEX.json` and its CAS shards; the complete
+report key is `pass/REPORT.json`. Every artifact is independently decoded and
+compared with its full actual execution bytes before checkpointing. The
+source observer derivation and its original complete lifecycle inverse are in
+`ROOT_TRANSPORT_OBSERVER_DERIVATION.json`.
+
+This executes unified transport as a component pipeline. The root process still
+must establish and own its actual audit channel, serialize ordinary/history
+exchanges within that process, retain each real task's context and call the
+pipeline from every public dispatch. Physical result storage, public query
+registration, original complete cold and installed qualification remain pending.
+
 ## Remaining production work
 
 The root transport must provide the trusted owner and lifetime context, enforce

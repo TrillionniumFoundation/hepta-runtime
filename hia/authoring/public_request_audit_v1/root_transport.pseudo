@@ -1,0 +1,246 @@
+# One private transport for ordinary begin, finish and the three metadata
+# operations. The root supplies the trusted channel and serialized exchange.
+def root_transport(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)!=256 or length(w)!=STATE_BYTES:
+        return SHORT
+    if length(s)>=64 and transport_uint(s,0)==REQUEST:
+        if get(w,STAMP)!=0 or transport_input(s)==False:
+            return INVALID
+        zero_frame(w,0,STATE_BYTES)
+        put(w,STAMP,REQUEST)
+        put(w,1920,transport_uint(s,16))
+        put(w,1864,transport_uint(s,24))
+        put(w,1904,transport_uint(s,32))
+        put(w,416,transport_uint(s,48))
+        put(w,1936,transport_uint(s,40))
+        put(w,2016,1)
+        put(w,2184,1)
+        put(w,2240,MAXIMUM)
+        put(w,2248,MAXIMUM)
+        copy_input(s,w,64,WIRE,transport_uint(s,40))
+        if transport_uint(s,16)==2:
+            put(w,432,transport_uint(s,104))
+            put(w,448,transport_uint(s,112))
+            put(w,32,transport_uint(s,120))
+            put(w,456,1)
+            bind(w,AUDIT_ID,WIRE+64,64)
+        else:
+            put(w,384,transport_uint(s,96))
+            put(w,432,transport_uint(s,112))
+            put(w,32,transport_uint(s,120))
+            put(w,448,transport_uint(s,128))
+            put(w,424,transport_uint(s,136))
+        if transport_uint(s,16)<4:
+            return transport_finish(o,w,acquire_channel(o,w))
+        put(w,2208,transport_uint(s,320))
+        put(w,2216,transport_uint(s,328))
+        return transport_finish(o,w,metadata_start(o,w))
+    if get(w,STAMP)!=REQUEST or get(w,STAMP+8)!=0:
+        return INVALID
+    if length(s)==16 and transport_uint(s,0)==CANCEL and transport_phase(get(w,0)):
+        put(w,STAMP+16,1)
+    elif length(s)!=16 or transport_uint(s,0)!=RESUME or transport_phase(get(w,0))==False:
+        return INVALID
+    put(w,8,transport_uint(s,8))
+    action=transport_widen(advance(s,o,w))
+    if get(w,STAMP+16)!=0:
+        if get(w,1920)>=4:
+            if action!=1 or get(o,0)!=3:
+                action=transport_widen(metadata_fail(o,w))
+        else:
+            action=transport_widen(audit_fail(o,w))
+    return transport_finish(o,w,action)
+
+def transport_input(s:readbuf) -> bool:
+    if transport_uint(s,8)!=2 or transport_uint(s,16)<1 or transport_uint(s,16)>5:
+        return False
+    if transport_uint(s,24)<3 or transport_uint(s,24)>2147483647 or transport_uint(s,32)<2 or transport_uint(s,32)>2147483647:
+        return False
+    if transport_uint(s,48)<3 or transport_uint(s,48)>2147483647 or transport_uint(s,48)==transport_uint(s,24) or transport_uint(s,56)!=0:
+        return False
+    size=transport_uint(s,40)
+    if size>4608 or size!=length(s)-64:
+        return False
+    if transport_uint(s,16)==2:
+        return transport_finish_input(s)
+    if size<513 or transport_common_input(s)==False:
+        return False
+    if transport_uint(s,16)==1:
+        return transport_begin_input(s)
+    return transport_query_input(s)
+
+def transport_common_input(s:readbuf) -> bool:
+    if transport_uint(s,80)!=transport_uint(s,16) or transport_uint(s,88)!=transport_uint(s,40):
+        return False
+    if transport_uint(s,96)<3 or transport_uint(s,96)>2147483647 or transport_uint(s,104)!=transport_uint(s,48) or transport_uint(s,96)==transport_uint(s,104):
+        return False
+    if transport_uint(s,112)>=MAX_SLOTS or transport_uint(s,120)<2 or transport_uint(s,120)>2147483647 or transport_uint(s,128)==0:
+        return False
+    if transport_uint(s,136)<2 or transport_uint(s,136)>2147483647:
+        return False
+    root=transport_uint(s,144)
+    if root==0 or root>4096 or root+512!=transport_uint(s,40) or byte(s,576)!=47:
+        return False
+    if transport_nonzero(s,576,root)==False or transport_zero(s,168,24)==False:
+        return False
+    return transport_hex(s,192,64)
+
+def transport_begin_input(s:readbuf) -> bool:
+    if transport_uint(s,64)!=BEGIN_IN or transport_uint(s,72)!=1:
+        return False
+    size=transport_uint(s,152)
+    target=transport_uint(s,160)
+    if size<1 or size>64 or (target!=0 and target!=64):
+        return False
+    if transport_nonzero(s,256,size)==False or transport_zero(s,256+size,64-size)==False:
+        return False
+    if target==0:
+        if transport_zero(s,320,64)==False:
+            return False
+    elif transport_hex(s,320,64)==False:
+        return False
+    return transport_zero(s,384,192)
+
+def transport_finish_input(s:readbuf) -> bool:
+    if transport_uint(s,40)!=128 or transport_uint(s,64)!=FINISH_IN or transport_uint(s,72)!=1 or transport_uint(s,80)!=2 or transport_uint(s,88)!=128:
+        return False
+    if transport_uint(s,96)>2 or transport_uint(s,104)>=MAX_SLOTS or transport_uint(s,112)==0:
+        return False
+    if transport_uint(s,120)<2 or transport_uint(s,120)>2147483647:
+        return False
+    return transport_hex(s,128,64)
+
+def transport_query_input(s:readbuf) -> bool:
+    kind=transport_uint(s,16)
+    magic=HISTORY_IN
+    version=1
+    if kind>=4:
+        magic=choose(kind==4,ARCHIVE_IN,USAGE_IN)
+        version=2
+    if transport_uint(s,64)!=magic or transport_uint(s,72)!=version:
+        return False
+    cursor=transport_uint(s,160)
+    if cursor!=0 and cursor!=64:
+        return False
+    if cursor==0:
+        if transport_zero(s,256,64)==False:
+            return False
+    elif transport_hex(s,256,64)==False:
+        return False
+    if kind==5:
+        if transport_uint(s,152)!=0 or cursor!=0:
+            return False
+    elif transport_uint(s,152)<1 or transport_uint(s,152)>32:
+        return False
+    if kind==3:
+        return transport_zero(s,320,256)
+    seconds=transport_uint(s,336)
+    nanos=transport_uint(s,344)
+    deadline=transport_uint(s,320)
+    fraction=transport_uint(s,328)
+    if seconds>9223372036854775804 or nanos>=1000000000 or fraction>=1000000000:
+        return False
+    if deadline<seconds or deadline>seconds+3:
+        return False
+    if (deadline==seconds and fraction<=nanos) or (deadline==seconds+3 and fraction>nanos):
+        return False
+    return transport_zero(s,352,224)
+
+def transport_zero(s:readbuf,at:u64,size:u64) -> bool:
+    index=0
+    while index<size:
+        if byte(s,at+index)!=0:
+            return False
+        index=index+1
+    return True
+
+def transport_nonzero(s:readbuf,at:u64,size:u64) -> bool:
+    index=0
+    while index<size:
+        if byte(s,at+index)==0:
+            return False
+        index=index+1
+    return True
+
+def transport_hex(s:readbuf,at:u64,size:u64) -> bool:
+    index=0
+    while index<size:
+        value=byte(s,at+index)
+        if (value<48 or value>57) and (value<97 or value>102):
+            return False
+        index=index+1
+    return True
+
+def transport_uint(s:readbuf,at:u64) -> u64:
+    value=0
+    index=0
+    while index<8:
+        value=value|(byte(s,at+index)<<(index*8))
+        index=index+1
+    return value
+
+def copy_input(s:readbuf,w:mutbuf,source:u64,target:u64,size:u64) -> u64:
+    index=0
+    while index<size:
+        store(w,target+index,byte(s,source+index))
+        index=index+1
+    return target+size
+
+def transport_phase(phase:u64) -> bool:
+    return phase==25 or phase==26 or phase==27 or phase==40 or phase==41 or phase==50 or phase==80 or phase==91 or phase==92 or phase==200 or phase==201 or phase==202 or phase==203 or phase==204 or phase==205 or phase==206 or phase==207 or phase==208 or phase==210 or phase==220
+
+def transport_widen(action:u32) -> u64:
+    return action
+
+def transport_finish(o:mutbuf,w:mutbuf,action:u64) -> u32:
+    if action==1 or action==2:
+        return action
+    if action!=6 or get(w,16)!=0 or get(w,0)!=0 or get(w,2024)!=0 or get(w,2256)!=0:
+        return INVALID
+    status=0
+    size=get(w,2200)
+    reason=get(w,2192)
+    reply=REPLY
+    if get(w,STAMP+16)!=0:
+        status=3
+        size=0
+        reason=0
+    elif get(w,1920)<3:
+        reply=AUDIT_REPLY
+        status=choose(get(w,2016)==0,0,1)
+        size=0
+        reason=0
+        if response_shape(w) and get(w,AUDIT_REPLY+16)==get(w,1920) and get(w,AUDIT_REPLY+88)==get(w,432) and get(w,AUDIT_REPLY+96)==get(w,448):
+            size=512
+            reason=get(w,AUDIT_REPLY+32)
+        elif status==0:
+            return INVALID
+    elif get(w,2016)!=0:
+        status=1
+        size=0
+        reason=0
+    else:
+        if get(w,2184)!=0:
+            status=2
+        if size<=64 or size>65600:
+            return INVALID
+        if get(w,1920)>=4 and reason==37:
+            put(w,REPLY,choose(get(w,1920)==4,ARCHIVE_OUT,USAGE_OUT))
+            put(w,REPLY+8,2)
+            put(w,REPLY+16,size)
+            put(w,REPLY+24,1)
+            put(w,REPLY+32,37)
+            put(w,REPLY+40,get(w,432))
+            put(w,REPLY+48,get(w,448))
+            put(w,REPLY+56,0)
+    zero_frame(o,0,256)
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,get(w,1920))
+    put(o,24,size)
+    put(o,32,reason)
+    put(o,40,get(w,432))
+    put(o,48,get(w,448))
+    put(o,56,reply)
+    put(w,STAMP+8,1)
+    return 0
