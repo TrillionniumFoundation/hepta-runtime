@@ -507,13 +507,15 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 		.expect("the native observation must retain the exact original job");
 	let original_prepared = frozen
 		.find("observe_prepared_with_contract(contract,owner.prepared.clone(),raw).await?")
+		.or_else(|| frozen.find("observe_prepared_with_contract(contract,owner.prepared.clone(),raw,).await?"))
 		.expect("the entire original PreparedRequest and contract must reach report validation");
 	assert!(original_body < original_request && original_request < original_job);
 	assert!(original_job < original_prepared);
 	assert!(frozen.contains("pending_with_contract(contract,&owner.prepared,operation,"));
-	assert!(frozen.contains(
-		"observation_unavailable_with_contract(contract,&owner.prepared,operation,&error)"
-	));
+	assert!(
+		frozen.contains("observation_unavailable_with_contract(contract,&owner.prepared,operation,&error)")
+			|| frozen.contains("observation_unavailable_with_contract(contract,&owner.prepared,operation,&error,)")
+	);
 	assert!(!frozen.contains("prepare_request("));
 	assert!(!frozen.contains("hia_worker_release::select("));
 	assert!(!frozen.contains("Admission"));
@@ -543,9 +545,10 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 	assert!(observation.contains("output.matches_request(&prepared.params)?"));
 	assert!(observation.contains("output.job_id()!=original_operation[\"job_id\"]"));
 	assert!(observation.contains("pending_with_contract(contract,&prepared,original_operation,"));
-	assert!(observation.contains(
-		"observation_unavailable_with_contract(contract,&prepared,original_operation,&error)"
-	));
+	assert!(
+		observation.contains("observation_unavailable_with_contract(contract,&prepared,original_operation,&error)")
+			|| observation.contains("observation_unavailable_with_contract(contract,&prepared,original_operation,&error,)")
+	);
 	let selected = compact_owner_body(provider_source, "execute_selected(");
 	let any_original = selected
 		.find("jobs::hia_owner_present_any_host(&key).await?")
