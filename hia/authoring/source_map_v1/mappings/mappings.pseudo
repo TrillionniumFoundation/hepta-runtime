@@ -1,0 +1,290 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<32:
+        return SHORT
+    if length(s)<96 or load(s,0)!=REQUEST or load(s,8)!=1 or load(s,16)>2:
+        return INVALID
+    if load(s,80)!=length(s)-96 or load(s,88)!=0 or length(s)-96>8388608:
+        return INVALID
+    if load(s,24)>16384 or load(s,32)>16384 or load(s,40)>16384 or load(s,48)>16384:
+        return INVALID
+    if load(s,24)+load(s,40)>16384 or load(s,32)+load(s,48)>16384:
+        return INVALID
+    if load(s,56)>MAX_U32 or load(s,64)>MAX_U32 or load(s,72)>200000:
+        return INVALID
+    if length(w)<256:
+        return grow(o,1,256)
+    status=parse(s,o,w,0)
+    if status!=0:
+        header(o,status,0,get(w,56))
+        return 32
+    count=get(w,40)
+    mode=load(s,16)
+    needed=32
+    if mode!=0:
+        needed=32+count*48
+    if length(o)<needed:
+        return grow(o,2,needed)
+    if mode==2 and length(w)<256+count*48:
+        return grow(o,1,256+count*48)
+    if mode!=0:
+        status=parse(s,o,w,1)
+        if status!=0 or get(w,40)!=count:
+            return INVALID
+    if mode==2:
+        stable_sort(o,w,count)
+    header(o,0,count,0)
+    return needed
+
+def parse(s:readbuf,o:mutbuf,w:mutbuf,write:u64) -> u64:
+    fill_range(w,0,256,0)
+    put(w,128,load(s,24))
+    put(w,136,load(s,32))
+    put(w,144,load(s,40))
+    put(w,152,load(s,48))
+    put(w,160,load(s,56))
+    put(w,168,load(s,64))
+    put(w,176,load(s,72))
+    line=0
+    begin=96
+    while begin<=length(s):
+        if line>=1000000:
+            return failure(w,18,begin)
+        put(w,48,line)
+        put(w,32,0)
+        end=separator(s,begin,length(s),59)
+        if end>begin:
+            status=parse_line(s,o,w,begin,end,write)
+            if status!=0:
+                return status
+        if end==length(s):
+            return 0
+        begin=end+1
+        line=line+1
+    return 0
+
+def parse_line(s:readbuf,o:mutbuf,w:mutbuf,begin:u64,end:u64,write:u64) -> u64:
+    at=begin
+    while at<=end:
+        if get(w,176)+get(w,40)>=200000:
+            return failure(w,17,at)
+        stop=separator(s,at,end,44)
+        status=segment(s,o,w,at,stop,write)
+        if status!=0:
+            return status
+        at=stop+1
+    return 0
+
+def segment(s:readbuf,o:mutbuf,w:mutbuf,begin:u64,end:u64,write:u64) -> u64:
+    at=begin
+    count=0
+    while at<end:
+        if count==5:
+            return failure(w,5,at)
+        status=vlq(s,w,at,end)
+        if status!=0:
+            return status
+        put(w,64+count*8,get(w,112))
+        at=get(w,120)
+        count=count+1
+    if count!=1 and count!=4 and count!=5:
+        return failure(w,6,begin)
+    status=apply_field(w,32,get(w,64),7)
+    if status!=0:
+        return failure(w,status,begin)
+    global_line=get(w,48)+get(w,160)
+    if global_line>MAX_U32:
+        return failure(w,8,begin)
+    if global_line==MAX_U32:
+        return failure(w,9,begin)
+    global_column=get(w,32)
+    if get(w,48)==0:
+        global_column=global_column+get(w,168)
+        if global_column>MAX_U32:
+            return failure(w,10,begin)
+    if count>=4:
+        status=apply_field(w,0,get(w,72),11)
+        if status!=0:
+            return failure(w,status,begin)
+        status=apply_field(w,8,get(w,80),12)
+        if status!=0:
+            return failure(w,status,begin)
+        status=apply_field(w,16,get(w,88),13)
+        if status!=0:
+            return failure(w,status,begin)
+        if get(w,0)>=get(w,128):
+            return failure(w,14,begin)
+    if count==5:
+        status=apply_field(w,24,get(w,96),15)
+        if status!=0:
+            return failure(w,status,begin)
+        if get(w,24)>=get(w,136):
+            return failure(w,16,begin)
+    if write!=0:
+        emit_row(o,w,count,global_line,global_column)
+    put(w,40,get(w,40)+1)
+    return 0
+
+def vlq(s:readbuf,w:mutbuf,begin:u64,end:u64) -> u64:
+    at=begin
+    digit=0
+    value=0
+    while digit<7:
+        if at>=end:
+            return failure(w,2,at)
+        part=base64(byte(s,at))
+        at=at+1
+        if part==NONE:
+            return failure(w,1,at-1)
+        value=value|((part&31)<<(digit*5))
+        if value>MAX_U32:
+            return failure(w,3,at-1)
+        if part&32==0:
+            put(w,112,value)
+            put(w,120,at)
+            return 0
+        digit=digit+1
+    return failure(w,4,at)
+
+def base64(value:u64) -> u64:
+    if value>=65 and value<=90:
+        return value-65
+    if value>=97 and value<=122:
+        return value-97+26
+    if value>=48 and value<=57:
+        return value-48+52
+    if value==43:
+        return 62
+    if value==47:
+        return 63
+    return NONE
+
+def apply_field(w:mutbuf,at:u64,encoded:u64,error:u64) -> u64:
+    previous=get(w,at)
+    magnitude=encoded>>1
+    if encoded==1:
+        magnitude=2147483648
+    result=0
+    if encoded&1!=0:
+        if previous<magnitude:
+            return error
+        result=previous-magnitude
+    else:
+        result=previous+magnitude
+        if result>=MAX_U32:
+            return error
+    put(w,at,result)
+    return 0
+
+def separator(s:readbuf,at:u64,end:u64,separator:u64) -> u64:
+    while at<end:
+        if byte(s,at)==separator:
+            return at
+        at=at+1
+    return end
+
+def emit_row(o:mutbuf,w:mutbuf,fields:u64,line:u64,column:u64) -> u64:
+    at=32+get(w,40)*48
+    put(o,at,line)
+    put(o,at+8,column)
+    source=NONE
+    original_line=NONE
+    original_column=NONE
+    name=NONE
+    if fields>=4:
+        source=get(w,144)+get(w,0)
+        original_line=get(w,8)
+        original_column=get(w,16)
+    if fields==5:
+        name=get(w,152)+get(w,24)
+    put(o,at+16,source)
+    put(o,at+24,original_line)
+    put(o,at+32,original_column)
+    put(o,at+40,name)
+    return 0
+
+def stable_sort(o:mutbuf,w:mutbuf,count:u64) -> u64:
+    width=1
+    while width<count:
+        begin=0
+        while begin<count:
+            middle=choose(begin+width<count,begin+width,count)
+            end=choose(begin+width*2<count,begin+width*2,count)
+            merge(o,w,begin,middle,end)
+            begin=end
+        index=0
+        while index<count:
+            copy_row(o,w,32+index*48,256+index*48)
+            index=index+1
+        width=width*2
+    return 0
+
+def merge(o:mutbuf,w:mutbuf,begin:u64,middle:u64,end:u64) -> u64:
+    left=begin
+    right=middle
+    at=begin
+    while at<end:
+        selected=right
+        if right>=end or (left<middle and row_le(o,left,right)!=0):
+            selected=left
+            left=left+1
+        else:
+            right=right+1
+        copy_row(w,o,256+at*48,32+selected*48)
+        at=at+1
+    return 0
+
+def row_le(o:mutbuf,left:u64,right:u64) -> u64:
+    a=32+left*48
+    b=32+right*48
+    al=get(o,a)
+    bl=get(o,b)
+    if al<bl:
+        return 1
+    if al>bl:
+        return 0
+    return choose(get(o,a+8)<=get(o,b+8),1,0)
+
+def copy_row(destination:mutbuf,source:mutbuf,at:u64,from_at:u64) -> u64:
+    put(destination,at,get(source,from_at))
+    put(destination,at+8,get(source,from_at+8))
+    put(destination,at+16,get(source,from_at+16))
+    put(destination,at+24,get(source,from_at+24))
+    put(destination,at+32,get(source,from_at+32))
+    put(destination,at+40,get(source,from_at+40))
+    return 0
+
+def failure(w:mutbuf,status:u64,at:u64) -> u64:
+    put(w,56,at-96)
+    return status
+
+def header(o:mutbuf,status:u64,count:u64,at:u64) -> u64:
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,count)
+    put(o,24,at)
+    return 0
+
+def grow(o:mutbuf,kind:u64,size:u64) -> u32:
+    put(o,0,GROW)
+    put(o,8,kind)
+    put(o,16,size)
+    put(o,24,0)
+    return 4294967248
+
+
+def load(s:readbuf,at:u64) -> u64:
+    return (byte(s,at+0)<<0)|(byte(s,at+1)<<8)|(byte(s,at+2)<<16)|(byte(s,at+3)<<24)|(byte(s,at+4)<<32)|(byte(s,at+5)<<40)|(byte(s,at+6)<<48)|(byte(s,at+7)<<56)
+
+def get(w:mutbuf,at:u64) -> u64:
+    return (byte(w,at+0)<<0)|(byte(w,at+1)<<8)|(byte(w,at+2)<<16)|(byte(w,at+3)<<24)|(byte(w,at+4)<<32)|(byte(w,at+5)<<40)|(byte(w,at+6)<<48)|(byte(w,at+7)<<56)
+
+def put(w:mutbuf,at:u64,value:u64) -> u64:
+    store(w,at+0,value>>0)
+    store(w,at+1,value>>8)
+    store(w,at+2,value>>16)
+    store(w,at+3,value>>24)
+    store(w,at+4,value>>32)
+    store(w,at+5,value>>40)
+    store(w,at+6,value>>48)
+    store(w,at+7,value>>56)
+    return 0
