@@ -1,0 +1,146 @@
+--- a/release_dispatcher.py
++++ b/release_dispatcher.py
+@@ -57,6 +57,41 @@
+ 
+ class DispatchError(Exception):
+     """A fixed, public error code; never include config or SQLite contents."""
++
++
++class LedgerReadError(DispatchError):
++    """A blocked read with fixed, non-sensitive diagnostic fields."""
++
++    STAGES = frozenset({"open", "file_guards", "connect", "transaction",
++        "schema", "quick_check", "unique_indices", "row_invariants",
++        "identity_lookup", "inode_check", "identity_validation"})
++
++    def __init__(self, code, stage, sqlite_errorcode=None, sqlite_errorname=None):
++        super().__init__(code)
++        self.diagnostics = {"stage": stage if stage in self.STAGES else "open"}
++        if type(sqlite_errorcode) is int and 0 <= sqlite_errorcode <= 0x7fffffff:
++            self.diagnostics["sqlite_errorcode"] = sqlite_errorcode
++            if (isinstance(sqlite_errorname, str)
++                    and re.fullmatch(r"SQLITE_[A-Z0-9_]{1,64}", sqlite_errorname)
++                    and getattr(sqlite3, sqlite_errorname, None) == sqlite_errorcode):
++                self.diagnostics["sqlite_errorname"] = sqlite_errorname
++
++
++def _ledger_sqlite_failure(exc, stage):
++    """Classify a failed read without revealing SQL, paths or exception text."""
++    number = getattr(exc, "sqlite_errorcode", None)
++    primary = number & 0xff if type(number) is int else None
++    if primary in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
++        code = "DISPATCH_LEDGER_BUSY"
++    elif primary == sqlite3.SQLITE_INTERRUPT:
++        code = "DISPATCH_LEDGER_READ_INTERRUPTED"
++    elif primary in (sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB):
++        code = "DISPATCH_LEDGER_INVALID"
++    elif primary == sqlite3.SQLITE_ERROR and stage == "schema":
++        code = "DISPATCH_LEDGER_INVALID"
++    else:
++        code = "DISPATCH_LEDGER_UNREADABLE"
++    return LedgerReadError(code, stage, number, getattr(exc, "sqlite_errorname", None))
+ 
+ 
+ class _Parser(argparse.ArgumentParser):
+@@ -231,29 +266,36 @@
+ def _ledger_runner(state, field, identity):
+     """Read only routing metadata, never historical code or job arguments."""
+     path = state / "jobs.sqlite3"
++    stage = "open"
+     try:
+         with _parent(path, private=True) as (parent, name):
+             source = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=parent)
+             try:
++                stage = "file_guards"
+                 info = os.fstat(source)
+                 _regular(info, private=True)
+                 _auxiliaries(parent, name)
++                stage = "connect"
+                 db = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True,
+                                      isolation_level=None, timeout=2)
+                 try:
++                    stage = "transaction"
+                     deadline = time.monotonic() + 3
+                     db.set_progress_handler(lambda: int(time.monotonic() >= deadline), 1000)
+                     db.execute("PRAGMA query_only=ON")
+                     db.execute("PRAGMA trusted_schema=OFF")
+                     db.execute("BEGIN")
++                    stage = "schema"
+                     tables = dict(db.execute("SELECT name,type FROM sqlite_master WHERE name IN ('jobs','events')"))
+                     if tables != {"jobs": "table", "events": "table"}:
+                         raise DispatchError("DISPATCH_LEDGER_INVALID")
+                     db.execute("SELECT job_id,idempotency_key,runner_sha256,profile_hash,submit_attempts,state,endpoint,dispatched_at,worker_pid,worker_start_ticks,receipt_json,manifest_json FROM jobs LIMIT 0")
+                     db.execute("SELECT job_id,event FROM events LIMIT 0")
++                    stage = "quick_check"
+                     if db.execute("PRAGMA quick_check(1)").fetchall() != [("ok",)]:
+                         raise DispatchError("DISPATCH_LEDGER_INVALID")
+                     # Both identities must still have their original uniqueness guarantees.
++                    stage = "unique_indices"
+                     unique = set()
+                     for index in db.execute("PRAGMA index_list(jobs)"):
+                         if index[2] and not index[4]:
+@@ -263,6 +305,7 @@
+                         raise DispatchError("DISPATCH_LEDGER_AMBIGUOUS")
+                     # A malformed key in another row must not turn an old key
+                     # into apparent absence (SQLite TEXT columns can hold BLOBs).
++                    stage = "row_invariants"
+                     invalid = db.execute("""SELECT 1 FROM jobs WHERE
+                         typeof(job_id)!='text' OR typeof(idempotency_key)!='text'
+                         OR length(CAST(job_id AS BLOB)) NOT BETWEEN 1 AND 128
+@@ -277,16 +320,19 @@
+                     # field is chosen internally by _parse, never taken from a CLI SQL expression.
+                     if field not in ("job_id", "idempotency_key"):
+                         raise DispatchError("DISPATCH_IDENTITY_INVALID")
++                    stage = "identity_lookup"
+                     rows = db.execute("SELECT job_id,idempotency_key,runner_sha256,profile_hash FROM jobs WHERE "
+                                       + field + "=? LIMIT 2", (identity,)).fetchall()
+                     if len(rows) > 1:
+                         raise DispatchError("DISPATCH_LEDGER_AMBIGUOUS")
++                    stage = "inode_check"
+                     current = os.stat(name, dir_fd=parent, follow_symlinks=False)
+                     if (current.st_dev, current.st_ino) != (info.st_dev, info.st_ino):
+                         raise DispatchError("DISPATCH_LEDGER_CHANGED")
+                     _auxiliaries(parent, name)
+                     if not rows:
+                         return None
++                    stage = "identity_validation"
+                     job, key, runner, profile = rows[0]
+                     if (job if field == "job_id" else key) != identity:
+                         raise DispatchError("DISPATCH_IDENTITY_AMBIGUOUS")
+@@ -301,9 +347,11 @@
+             finally:
+                 os.close(source)
+     except FileNotFoundError:
+-        raise DispatchError("DISPATCH_LEDGER_MISSING") from None
+-    except sqlite3.Error:
+-        raise DispatchError("DISPATCH_LEDGER_INVALID") from None
++        raise LedgerReadError("DISPATCH_LEDGER_MISSING", stage) from None
++    except sqlite3.Error as exc:
++        raise _ledger_sqlite_failure(exc, stage) from None
++    except DispatchError as exc:
++        raise LedgerReadError(str(exc), stage) from None
+ 
+ 
+ def _release_map(config):
+@@ -507,14 +555,20 @@
+ 
+ def main(argv=None):
+     os.umask(0o077)
++    diagnostics = None
+     try:
+         plan = make_plan(sys.argv[1:] if argv is None else argv)
+         os.execve(plan.command[0], plan.command, plan.environment())
+     except DispatchError as exc:
+         code = str(exc)
++        if isinstance(exc, LedgerReadError):
++            diagnostics = exc.diagnostics
+     except (OSError, ValueError, TypeError, KeyError):
+         code = "DISPATCH_LOCAL_EVIDENCE_UNAVAILABLE"
+-    print(json.dumps({"status": "blocked", "error_code": code}))
++    result = {"status": "blocked", "error_code": code}
++    if diagnostics is not None:
++        result["diagnostics"] = diagnostics
++    print(json.dumps(result))
+     return 2
+ 
+ 
