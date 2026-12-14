@@ -1,0 +1,27 @@
+
+
+// Typed-admission observation only. The complete original parser above is unchanged.
+fn rawmap_typed_snapshot(map: RawMap) -> Value {
+    let sections = map.sections.map(|rows| rows.into_iter().map(|section| {
+        json!({
+            "offset": {"line": section.offset.line, "column": section.offset.column},
+            "map": section.map.map(|child| rawmap_typed_snapshot(*child)),
+            "url": section.url
+        })
+    }).collect::<Vec<Value>>());
+    json!({
+        "version": map.version, "file": map.file, "sourceRoot": map.source_root,
+        "sources": map.sources, "names": map.names, "mappings": map.mappings,
+        "sourcesContent": map.sources_content, "ignoreList": map.ignore_list,
+        "x_google_ignoreList": map.google_ignore_list, "sections": sections
+    })
+}
+pub(super) fn oracle_entry(input: &Value) -> Result<Value> {
+    let text = input.get("text").and_then(Value::as_str).context("text must be a UTF-8 string")?;
+    Ok(match serde_json::from_str::<RawMap>(text) {
+        Ok(map) => json!({"ok":true,"value":rawmap_typed_snapshot(map)}),
+        Err(error) => json!({"ok":false,"error":error.to_string(),
+            "error_category":format!("{:?}",error.classify()),
+            "line":error.line(),"column":error.column()}),
+    })
+}

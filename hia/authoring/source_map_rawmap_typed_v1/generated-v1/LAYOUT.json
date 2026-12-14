@@ -1,0 +1,333 @@
+{
+  "arena_base_formula": "align8(10240+2*N)",
+  "field_name_bytes_used": 114,
+  "fixed_end": 10240,
+  "fixed_regions": [
+    {
+      "end": 256,
+      "name": "registers",
+      "start": 0
+    },
+    {
+      "end": 8448,
+      "name": "typed_stack",
+      "start": 256
+    },
+    {
+      "end": 8512,
+      "name": "decoded_key",
+      "start": 8448
+    },
+    {
+      "end": 8704,
+      "name": "schemas",
+      "start": 8512
+    },
+    {
+      "end": 9248,
+      "name": "field_rows",
+      "start": 8768
+    },
+    {
+      "end": 9984,
+      "name": "field_names",
+      "start": 9472
+    }
+  ],
+  "ignored_stack_bytes_formula": "2*N",
+  "ignored_stack_start": 10240,
+  "initializer_word_writes": [
+    [
+      8512,
+      10
+    ],
+    [
+      8520,
+      1
+    ],
+    [
+      8528,
+      8768
+    ],
+    [
+      8768,
+      9472
+    ],
+    [
+      8776,
+      7
+    ],
+    [
+      8784,
+      5
+    ],
+    [
+      8800,
+      9479
+    ],
+    [
+      8808,
+      4
+    ],
+    [
+      8816,
+      1001
+    ],
+    [
+      8832,
+      9483
+    ],
+    [
+      8840,
+      10
+    ],
+    [
+      8848,
+      1001
+    ],
+    [
+      8864,
+      9493
+    ],
+    [
+      8872,
+      7
+    ],
+    [
+      8880,
+      1201
+    ],
+    [
+      8896,
+      9500
+    ],
+    [
+      8904,
+      5
+    ],
+    [
+      8912,
+      1202
+    ],
+    [
+      8928,
+      9505
+    ],
+    [
+      8936,
+      8
+    ],
+    [
+      8944,
+      1001
+    ],
+    [
+      8960,
+      9513
+    ],
+    [
+      8968,
+      14
+    ],
+    [
+      8976,
+      1201
+    ],
+    [
+      8992,
+      9527
+    ],
+    [
+      9000,
+      10
+    ],
+    [
+      9008,
+      1203
+    ],
+    [
+      9024,
+      9537
+    ],
+    [
+      9032,
+      19
+    ],
+    [
+      9040,
+      1203
+    ],
+    [
+      9056,
+      9556
+    ],
+    [
+      9064,
+      8
+    ],
+    [
+      9072,
+      1204
+    ],
+    [
+      8576,
+      3
+    ],
+    [
+      8584,
+      1
+    ],
+    [
+      8592,
+      9088
+    ],
+    [
+      9088,
+      9564
+    ],
+    [
+      9096,
+      6
+    ],
+    [
+      9104,
+      102
+    ],
+    [
+      9120,
+      9570
+    ],
+    [
+      9128,
+      3
+    ],
+    [
+      9136,
+      1100
+    ],
+    [
+      9152,
+      9573
+    ],
+    [
+      9160,
+      3
+    ],
+    [
+      9168,
+      1001
+    ],
+    [
+      8640,
+      2
+    ],
+    [
+      8648,
+      3
+    ],
+    [
+      8656,
+      9184
+    ],
+    [
+      9184,
+      9576
+    ],
+    [
+      9192,
+      4
+    ],
+    [
+      9200,
+      5
+    ],
+    [
+      9216,
+      9580
+    ],
+    [
+      9224,
+      6
+    ],
+    [
+      9232,
+      5
+    ],
+    [
+      9472,
+      7380959338005947766
+    ],
+    [
+      9480,
+      7165919078637726825
+    ],
+    [
+      9488,
+      8462109168775418469
+    ],
+    [
+      9496,
+      7308604897302504306
+    ],
+    [
+      9504,
+      7453010364987436403
+    ],
+    [
+      9512,
+      8315161630257148787
+    ],
+    [
+      9520,
+      7598819853305016131
+    ],
+    [
+      9528,
+      8316262185511644775
+    ],
+    [
+      9536,
+      7811334602963777652
+    ],
+    [
+      9544,
+      7310027665147780965
+    ],
+    [
+      9552,
+      8386658477643360588
+    ],
+    [
+      9560,
+      8315446390850219881
+    ],
+    [
+      9568,
+      7814437428972581989
+    ],
+    [
+      9576,
+      8461260272616499564
+    ],
+    [
+      9584,
+      28269
+    ]
+  ],
+  "input_json_max_bytes": 8388608,
+  "maximum_admitted_typed_container_depth": 127,
+  "node_bytes": 64,
+  "node_region_formula": "[A,A+64*M)",
+  "output_header_bytes": 96,
+  "output_required_formula": "96+64*M+L",
+  "proof": "Fixed regions are disjoint. Ignored lexical depth consumes input bytes, so 2*N bounds two bytes/frame. Pass 0 touches no arena. Pass 1 follows exact measured M,L after capacity checks. Existing string-copy is called only after typed string validation and measured capacity. All dynamic arithmetic fits u64 under N<=8MiB.",
+  "serde_remaining_depth_initial": 128,
+  "string_region_formula": "[A+64*M,A+64*M+L)",
+  "tested": false,
+  "typed_stack_physical_slots": 128,
+  "valid_input_bounds": {
+    "decoded_string_bytes": "L<=N",
+    "nodes": "M<=N"
+  },
+  "workspace_required_formula": "A+64*M+L"
+}

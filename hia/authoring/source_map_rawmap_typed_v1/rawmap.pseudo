@@ -1,0 +1,366 @@
+def entry(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(o) < 96:
+        return 3
+    if length(s) < 32:
+        return publish(o, 4, 1, 0, 0, NONE, 0, 0, 96, 0)
+    if read_word(s, 0) != REQUEST_MAGIC or read_word(s, 8) != 1 or read_word(s, 24) != 0:
+        return publish(o, 4, 1, 0, 0, NONE, 0, 0, 96, 0)
+    size = read_word(s, 16)
+    if size > 8388608 or size != length(s) - 32:
+        return publish(o, 4, 1, 0, 0, NONE, 0, 0, 96, 0)
+    base = (FIXED_END + size * 2 + 7) & ALIGN_MASK
+    if length(w) < base:
+        return publish(o, 2, 0, 0, 0, NONE, 0, 0, 96, base)
+    put(w, 32, FIXED_END)
+    if utf8_input(s, w) == 0:
+        return publish(o, 4, 11, 0, 0, NONE, 0, 0, 96, base)
+    schema_init(w)
+    put(w, 88, base)
+    put(w, 96, base)
+    result = parse(s, w, 0)
+    if result != 0:
+        return failure(o, w, base)
+    nodes = get(w, 72)
+    strings = get(w, 80)
+    arena = nodes * 64 + strings
+    required_work = base + arena
+    required_output = 96 + arena
+    if length(w) < required_work:
+        return publish(o, 2, 0, 0, 0, NONE, nodes, arena, required_output, required_work)
+    if length(o) < required_output:
+        return publish(o, 3, 0, 0, 0, NONE, nodes, arena, required_output, required_work)
+    put(w, 96, base + nodes * 64)
+    result = parse(s, w, 1)
+    if result != 0 or get(w, 72) != nodes or get(w, 80) != strings:
+        return publish(o, 5, 128, 0, 0, NONE, 0, 0, 96, required_work)
+    copy_range(o, w, 96, base, arena)
+    return publish(o, 0, 0, 0, 100, NONE, nodes, arena, required_output, required_work)
+
+def publish(o:mutbuf, status:u64, code:u64, pos:u64, typ:u64, slot:u64, nodes:u64, arena:u64, output:u64, work:u64) -> u32:
+    put(o, 0, RESULT_MAGIC)
+    put(o, 8, 1)
+    put(o, 16, status)
+    put(o, 24, code)
+    put(o, 32, pos)
+    put(o, 40, typ)
+    put(o, 48, slot)
+    put(o, 56, nodes)
+    put(o, 64, arena)
+    put(o, 72, output)
+    put(o, 80, work)
+    put(o, 88, 0)
+    return status
+
+def failure(o:mutbuf, w:mutbuf, work:u64) -> u32:
+    status = 1
+    if get(w, 104) >= 128:
+        status = 5
+    return publish(o, status, get(w, 104), get(w, 112), get(w, 120), get(w, 128), 0, 0, 96, work)
+
+def fail(w:mutbuf, code:u64, pos:u64, typ:u64, slot:u64) -> u64:
+    put(w, 104, code)
+    at = 0
+    if pos >= 32:
+        at = pos - 32
+    put(w, 112, at)
+    put(w, 120, typ)
+    put(w, 128, slot)
+    return ERROR
+
+def utf8_input(s:readbuf, w:mutbuf) -> u64:
+    at = 32
+    while at < length(s):
+        lead = byte(s, at)
+        if lead < 128:
+            at = at + 1
+        else:
+            width = 0
+            value = 0
+            minimum = 0
+            if lead >= 194 and lead <= 223:
+                width = 2
+                value = lead & 31
+                minimum = 128
+            if lead >= 224 and lead <= 239:
+                width = 3
+                value = lead & 15
+                minimum = 2048
+            if lead >= 240 and lead <= 244:
+                width = 4
+                value = lead & 7
+                minimum = 65536
+            if width == 0 or width > length(s) - at:
+                return 0
+            index = 1
+            while index < width:
+                tail = byte(s, at + index)
+                if tail < 128 or tail > 191:
+                    return 0
+                value = (value << 6) | (tail & 63)
+                index = index + 1
+            if value < minimum or value > 1114111 or (value >= 55296 and value <= 57343):
+                return 0
+            at = at + width
+    return 1
+
+def schema(w:mutbuf, typ:u64) -> u64:
+    return SCHEMA_BASE + (typ - 100) * 64
+
+def field_type(w:mutbuf, typ:u64, index:u64) -> u64:
+    record = schema(w, typ)
+    fields = get(w, record + 16)
+    return get(w, fields + index * 32 + 16)
+
+def child_type(typ:u64) -> u64:
+    if typ == 201:
+        return 1001
+    if typ == 202:
+        return 1
+    if typ == 203:
+        return 3
+    return 101
+
+def key_field(w:mutbuf, typ:u64, size:u64) -> u64:
+    record = schema(w, typ)
+    count = get(w, record)
+    fields = get(w, record + 16)
+    index = 0
+    while index < count:
+        field = fields + index * 32
+        if get(w, field + 8) == size:
+            start = get(w, field)
+            equal = 1
+            at = 0
+            while at < size:
+                if byte(w, KEY_BUFFER + at) != byte(w, start + at):
+                    equal = 0
+                at = at + 1
+            if equal == 1:
+                return index + 1
+        index = index + 1
+    return 0
+
+def node(w:mutbuf, typ:u64, parent:u64, slot:u64) -> u64:
+    number = get(w, 72)
+    put(w, 72, number + 1)
+    if get(w, 64) == 1:
+        base = get(w, 88)
+        at = base + number * 64
+        put(w, at, typ)
+        put(w, at + 8, parent)
+        put(w, at + 16, slot)
+        put(w, at + 24, NONE)
+        put(w, at + 32, 0)
+        put(w, at + 40, NONE)
+        put(w, at + 48, NONE)
+        put(w, at + 56, 0)
+        if parent != NONE:
+            frame = STACK_BASE + (get(w, 136) - 1) * 64
+            prior = get(w, frame + 48)
+            if prior == NONE:
+                put(w, base + parent * 64 + 40, number)
+            else:
+                put(w, base + prior * 64 + 24, number)
+            count = get(w, base + parent * 64 + 32)
+            put(w, base + parent * 64 + 32, count + 1)
+            put(w, frame + 48, number)
+    return number
+
+def push(w:mutbuf, typ:u64, mode:u64, number:u64, pos:u64) -> u64:
+    depth = get(w, 136)
+    if depth >= 127:
+        return fail(w, 8, pos, typ, NONE)
+    at = STACK_BASE + depth * 64
+    put(w, at, typ)
+    put(w, at + 8, mode)
+    put(w, at + 16, 0)
+    put(w, at + 24, 0)
+    put(w, at + 32, 0)
+    put(w, at + 40, number)
+    put(w, at + 48, NONE)
+    put(w, at + 56, 0)
+    put(w, 136, depth + 1)
+    if depth + 1 > get(w, 192):
+        put(w, 192, depth + 1)
+    return pos + 1
+
+def value(s:readbuf, w:mutbuf, pos:u64, typ:u64, parent:u64, slot:u64) -> u64:
+    if pos >= length(s):
+        return fail(w, 9, pos, typ, slot)
+    token = byte(s, pos)
+    if typ >= 1000:
+        if token == 110:
+            end = literal(s, pos)
+            if end == NONE:
+                return fail(w, 1, pos, typ, slot)
+            unused = node(w, 0, parent, slot)
+            return end
+        typ = typ - 1000
+    if typ == 1:
+        if token != 34:
+            return fail(w, 2, pos, typ, slot)
+        end = string_end(s, w, pos)
+        if end >= LOW_ERROR:
+            return fail(w, 3, pos, typ, slot)
+        size = get(w, 24)
+        offset = get(w, 80)
+        put(w, 80, offset + size)
+        number = node(w, typ, parent, slot)
+        if get(w, 64) == 1:
+            start = get(w, 96) + offset
+            copied_end = string_copy(s, w, pos + 1, start)
+            if copied_end != start + size:
+                return fail(w, 128, pos, typ, slot)
+            at = get(w, 88) + number * 64
+            put(w, at + 48, start - get(w, 88))
+            put(w, at + 56, size)
+        return end
+    if typ == 3 or typ == 5:
+        end = integer(s, w, pos)
+        if end >= LOW_ERROR:
+            return fail(w, 4, pos, typ, slot)
+        scalar = get(w, 8)
+        if typ == 5 and scalar > 4294967295:
+            return fail(w, 4, pos, typ, slot)
+        number = node(w, typ, parent, slot)
+        if get(w, 64) == 1:
+            put(w, get(w, 88) + number * 64 + 32, scalar)
+        return end
+    mode = 2
+    if typ >= 100 and typ <= 102:
+        mode = 0
+        if token == 91:
+            mode = 1
+        else:
+            if token != 123:
+                return fail(w, 2, pos, typ, slot)
+    else:
+        if typ < 201 or typ > 204:
+            return fail(w, 128, pos, typ, slot)
+        if token != 91:
+            return fail(w, 2, pos, typ, slot)
+    number = node(w, typ, parent, slot)
+    return push(w, typ, mode, number, pos)
+
+def close(w:mutbuf, frame:u64, pos:u64) -> u64:
+    typ = get(w, frame)
+    mode = get(w, frame + 8)
+    if mode == 0:
+        required = get(w, schema(w, typ) + 8)
+        seen = get(w, frame + 24)
+        if (seen & required) != required:
+            index = 0
+            while index < get(w, schema(w, typ)):
+                bit = 1 << index
+                if (required & bit) != 0 and (seen & bit) == 0:
+                    return fail(w, 6, pos, typ, index)
+                index = index + 1
+            return fail(w, 128, pos, typ, NONE)
+    if mode == 1:
+        if get(w, frame + 32) != get(w, schema(w, typ)):
+            return fail(w, 7, pos, typ, get(w, frame + 32))
+    put(w, 136, get(w, 136) - 1)
+    return pos + 1
+
+def object_item(s:readbuf, w:mutbuf, frame:u64, pos:u64) -> u64:
+    typ = get(w, frame)
+    if byte(s, pos) != 34:
+        return fail(w, 1, pos, typ, NONE)
+    end = string_end(s, w, pos)
+    if end >= LOW_ERROR:
+        return fail(w, 3, pos, typ, NONE)
+    size = get(w, 24)
+    field = 0
+    if size <= 19:
+        copied_end = string_copy(s, w, pos + 1, KEY_BUFFER)
+        if copied_end != KEY_BUFFER + size:
+            return fail(w, 128, pos, typ, NONE)
+        field = key_field(w, typ, size)
+    if field != 0:
+        bit = 1 << (field - 1)
+        seen = get(w, frame + 24)
+        if (seen & bit) != 0:
+            return fail(w, 5, end, typ, field - 1)
+        put(w, frame + 24, seen | bit)
+    at = whitespace(s, end)
+    if at >= length(s):
+        return fail(w, 9, at, typ, NONE)
+    if byte(s, at) != 58:
+        return fail(w, 1, at, typ, NONE)
+    at = whitespace(s, at + 1)
+    put(w, frame + 16, 1)
+    if field == 0:
+        end = ignored(s, w, at)
+        if end == 4294967294:
+            return fail(w, 128, at, typ, NONE)
+        if end >= LOW_ERROR:
+            return fail(w, 1, at, typ, NONE)
+        return end
+    put(w, frame + 32, get(w, frame + 32) + 1)
+    return value(s, w, at, field_type(w, typ, field - 1), get(w, frame + 40), field - 1)
+
+def sequence_item(s:readbuf, w:mutbuf, frame:u64, pos:u64) -> u64:
+    typ = get(w, frame)
+    index = get(w, frame + 32)
+    expected = child_type(typ)
+    if get(w, frame + 8) == 1:
+        if index >= get(w, schema(w, typ)):
+            return fail(w, 7, pos, typ, index)
+        expected = field_type(w, typ, index)
+    put(w, frame + 32, index + 1)
+    put(w, frame + 16, 1)
+    return value(s, w, pos, expected, get(w, frame + 40), index)
+
+def step(s:readbuf, w:mutbuf, pos:u64) -> u64:
+    frame = STACK_BASE + (get(w, 136) - 1) * 64
+    typ = get(w, frame)
+    mode = get(w, frame + 8)
+    state = get(w, frame + 16)
+    delimiter = 93
+    if mode == 0:
+        delimiter = 125
+    at = whitespace(s, pos)
+    if at >= length(s):
+        return fail(w, 9, at, typ, NONE)
+    token = byte(s, at)
+    if state == 1:
+        if token == delimiter:
+            return close(w, frame, at)
+        if token != 44:
+            return fail(w, 1, at, typ, NONE)
+        at = whitespace(s, at + 1)
+        if at >= length(s):
+            return fail(w, 9, at, typ, NONE)
+        token = byte(s, at)
+        state = 2
+        put(w, frame + 16, 2)
+    if token == delimiter:
+        if state == 2:
+            return fail(w, 1, at, typ, NONE)
+        return close(w, frame, at)
+    if mode == 0:
+        return object_item(s, w, frame, at)
+    return sequence_item(s, w, frame, at)
+
+def parse(s:readbuf, w:mutbuf, materialize:u64) -> u64:
+    put(w, 64, materialize)
+    put(w, 72, 0)
+    put(w, 80, 0)
+    put(w, 104, 0)
+    put(w, 112, 0)
+    put(w, 120, 0)
+    put(w, 128, NONE)
+    put(w, 136, 0)
+    put(w, 192, 0)
+    pos = whitespace(s, 32)
+    pos = value(s, w, pos, 100, NONE, NONE)
+    if pos >= LOW_ERROR:
+        return ERROR
+    while get(w, 136) != 0:
+        pos = step(s, w, pos)
+        if pos >= LOW_ERROR:
+            return ERROR
+    pos = whitespace(s, pos)
+    if pos != length(s):
+        return fail(w, 10, pos, 100, NONE)
+    return 0

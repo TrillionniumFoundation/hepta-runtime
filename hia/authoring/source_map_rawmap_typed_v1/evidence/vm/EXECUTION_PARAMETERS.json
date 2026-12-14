@@ -1,0 +1,26 @@
+{
+  "schema": "hepta.runtime.source-map-rawmap-typed.actual-vm-parameters.v1",
+  "job_id": "1a274d576b7-10ced-19613",
+  "driver_git_blob_sha1": "0dcecc641f58624385d277e2bcc65f4856d64d58",
+  "parameters": {
+    "per_invocation_step_limit": 50000000,
+    "max_call_depth": 128,
+    "owned_heap_limit_bytes": 0,
+    "allocation_fail_at": null,
+    "input_output_workspace_buffers": "Three caller-provided distinct external owners; not charged as owned heap.",
+    "process_cpu_quota_percent": 100,
+    "process_memory_max_bytes": 536870912,
+    "process_timeout_seconds": 600,
+    "nice": 8
+  },
+  "evidence": {
+    "step_limit": "Exact driver argparse default; recorded process argv omits --max-steps.",
+    "call_depth_and_owned_heap": "Exact driver constructs _Machine(program, a.max_steps, 0, None, 128).",
+    "process_limits": "Captured original h_process_start request for this job."
+  },
+  "maximum_observed_steps": 5557485,
+  "compilation_or_native_execution": false,
+  "qualification_with_step_limit_8000000": false,
+  "metadata_only_supplement": true,
+  "run_repeated_to_add_metadata": false
+}

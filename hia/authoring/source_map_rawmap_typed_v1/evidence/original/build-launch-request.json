@@ -1,0 +1,16 @@
+{
+  "host": "ai395",
+  "executable": "/home/qq/hia-python-3.14.10-d161-20261213/venv/bin/python",
+  "args": [
+    "-I",
+    "-B",
+    "-c",
+    "import hashlib,json,subprocess,sys\nfrom pathlib import Path\npins=json.loads(\"[{\\\"path\\\":\\\"/home/qq/hia-source-map-rawmap-typed-8a2b-v1/oracle/parser-typed.rs.append\\\",\\\"bytes\\\":1282,\\\"sha256\\\":\\\"b1deaf5da1530f65c3eed1badc85cde55e493fe4436967072e102aabea047bed\\\"},{\\\"path\\\":\\\"/home/qq/hia-source-map-rawmap-typed-8a2b-v1/oracle/build_typed_reference.py\\\",\\\"bytes\\\":5605,\\\"sha256\\\":\\\"182551c52533f1052581fedfae022d3826ca5a418071fc1a0352bd304cf4f070\\\"},{\\\"path\\\":\\\"/home/qq/hia-source-map-rawmap-typed-8a2b-v1/oracle/Cargo.toml\\\",\\\"bytes\\\":685,\\\"sha256\\\":\\\"a098cf0c64b1c298cc0f05c1961e8b4a7caf6707515ac0b6cae9d9745ca70aa4\\\"},{\\\"path\\\":\\\"/home/qq/hia-source-map-rawmap-typed-8a2b-v1/oracle/Cargo.lock\\\",\\\"bytes\\\":26591,\\\"sha256\\\":\\\"2410fc6a0353288a81a914e8b54e0e13cdbaddd9cd505a4c8725b8c142a3b297\\\"},{\\\"path\\\":\\\"/home/qq/hia-source-map-rawmap-typed-8a2b-v1/oracle/main.rs\\\",\\\"bytes\\\":699,\\\"sha256\\\":\\\"6026fc6a02018e2301ed618e650a80d879c21309c1168f746111f46fad563405\\\"},{\\\"path\\\":\\\"/home/qq/hia-source-map-rawmap-typed-8a2b-v1/oracle/mcp-mod.rs\\\",\\\"bytes\\\":541,\\\"sha256\\\":\\\"2750d41214c87dbc566d245188805b83ae91a55d07722fb269ddc0c1ac4858f0\\\"},{\\\"path\\\":\\\"/home/qq/hia-source-map-rawmap-typed-8a2b-v1/oracle/parent-visibility.rs.append\\\",\\\"bytes\\\":315,\\\"sha256\\\":\\\"0dc8054ca0b6f6d4a520af4a740a577a78ae41c8c123318b44ecce675bfae8fa\\\"},{\\\"path\\\":\\\"/home/qq/hia-source-map-rawmap-typed-8a2b-v1/oracle/original-source-pins.json\\\",\\\"bytes\\\":2110,\\\"sha256\\\":\\\"19558fcde1d486cf09703792138be48062571fcb74619526fa62040f4e518d72\\\"}]\")\nfor pin in pins:\n raw=Path(pin[\"path\"]).read_bytes()\n if len(raw)!=pin[\"bytes\"] or hashlib.sha256(raw).hexdigest()!=pin[\"sha256\"]: raise RuntimeError(\"reviewed input differs: \"+pin[\"path\"])\nargv=json.loads(\"[\\\"/home/qq/hia-python-3.14.10-d161-20261213/venv/bin/python\\\",\\\"-I\\\",\\\"-B\\\",\\\"/home/qq/hia-source-map-rawmap-typed-8a2b-v1/oracle/build_typed_reference.py\\\",\\\"--runtime\\\",\\\"/home/qq/hia-source-map-cf09-oracle/original\\\",\\\"--cargo\\\",\\\"/home/qq/.cargo/bin/cargo\\\",\\\"--cargo-home\\\",\\\"/home/qq/.cargo\\\",\\\"--output\\\",\\\"/home/qq/hia-source-map-rawmap-typed-8a2b-v1/original-build-v3\\\"]\")\nprint(json.dumps({\"reviewed_inputs_verified\":len(pins),\"prior_attempt\":\"1a274c9f460-10ced-194d8\",\"prior_outcome\":\"unknown; separately observed no service/process/job/output\",\"new_output\":argv[-1]}),flush=True)\nraise SystemExit(subprocess.run(argv).returncode)\n"
+  ],
+  "cwd": "/home/qq",
+  "timeout_seconds": 900,
+  "cpu_quota_percent": 200,
+  "memory_max_bytes": 3221225472,
+  "nice": 8,
+  "idempotency_key": "rawmap-typed-reference-original8da8-build-outside-input-manifest-v3-8a2b-20261214"
+}
