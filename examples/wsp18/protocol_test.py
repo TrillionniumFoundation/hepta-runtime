@@ -62,7 +62,7 @@ try:
  (root/'mcp-success.json').write_text(json.dumps(result,separators=(',',':')))
  receipts.append(dict(case='frozen-bundle',accepted=True,seconds=time.perf_counter()-start,receipt=result['result']['receipt_sha256'],source_modified=False))
  cases=[]
- wrong=copy.deepcopy(params);wrong['base']['expected_sha256']='0'*64;cases.append(('source-hash',wrong,'hash'))
+ wrong=copy.deepcopy(params);wrong['base']['expected_sha256']='0'*64;cases.append(('source-hash',wrong,'source'))
  wrong=copy.deepcopy(params);wrong['panel']=future_source;cases.append(('future-clock',wrong,'quote'))
  wrong=copy.deepcopy(params);wrong['adapter']=dict(kind='path',path=str(work/'bad-abi.safetensors'),expected_sha256=sha(bad));cases.append(('adapter-abi',wrong,'adapter'))
  wrong=copy.deepcopy(params);wrong['panel']=late_error;cases.append(('failure-after-candidate-previews',wrong,'available B origin'))

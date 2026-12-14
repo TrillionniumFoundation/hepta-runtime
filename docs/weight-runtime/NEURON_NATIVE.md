@@ -217,7 +217,12 @@ does not publish releases or access a private checkpoint. The separate private
 protocol driver exercises the real frozen source bundle, incorrect source
 identity, future clock, invalid adapter ABI and a failure after candidate
 previews, then rechecks source hashes. Passing the synthetic fixture cannot
-substitute for the private checkpoint RPC result.
+substitute for the private checkpoint RPC result. The real frozen bundle passed its
+actual stdio invocation in 2.675 seconds, followed by all four expected refusal
+cases and unchanged complete source hashes; its temporary server closed.
+`examples/wsp18/evidence/mcp_protocol.json` binds the tested binary and receipt;
+`examples/wsp18/evidence/mcp_plan_binding.json` independently matches the published
+manifest, lock and route bytes. The default real response measured 108,246 bytes.
 
 Adding the path dependency changes the root Cargo manifest, which participates
 in existing weight-guard journal identity. This research change does not migrate
