@@ -14,6 +14,11 @@
 | Gate 策略能否成为实际权重？ | 147Q 允许支持内的 98-word 候选、1,004 状态实际前向、失败 LP 保留 | [权重编译报告](neuron/guard_weight_compile/README.zh-CN.md)、[结果](neuron/guard_weight_compile/RESULTS.json) |
 | 数值计算是否真的进入 HIA？ | 7×7 软件 binary64 LDLᵀ 原生内核、Rust/NumPy 独立对照 | [原生 solver](../wsp18_native_ldlt/README.md)、[资格验证](../wsp18_native_ldlt/evidence/qualification.json) |
 | 参数修改与恢复是否真的进入 HIA？ | 全量预检、逐 bit 旧值匹配、原生 word-patch 与 inverse | [原生 patch](../wsp18_native_word_patch/README.md)、[资格验证](../wsp18_native_word_patch/evidence/qualification.json) |
+| 新场景是否保留收益？ | 实际 Kaggle 五臂×两 law×32 world，15,548 状态；QP 平均改善但仍有退化 | [云端完整结果](neuron/fresh_compile_holdout_v3_results/README.zh-CN.md) |
+| Q-only 和终端结构能表达什么？ | 7,773 状态 exact 上界与 source-bound STOP 不可严格支配证明 | [Q-only 诊断](neuron/representation_reachability/README.zh-CN.md)、[控制合同](reference/STRUCTURAL_CONTROL_LIMITS.md) |
+| First-Passage 是否等于 endpoint？ | 真实 CTMC 的 15 条件、路径事件/Reset 语义验证 | [事件报告](neuron/first_passage_semantics/README.zh-CN.md) |
+| 真实 FP32 tensor 能否原生恢复？ | 768 words 中 669 changes，完整 3,072 bytes apply/inverse | [wsp20](../wsp20_native_f32_word_patch/README.zh-CN.md) |
+| 验收拒绝是否触发自动恢复？ | 3 个预声明隔离事务，2 次失败后自动 native inverse | [wsp22](../wsp22_offline_weight_transaction/README.zh-CN.md) |
 | 最新文献支持哪些方向？ | primary-source 笔记及补充核验，保留反例与复现边界 | [文献笔记](scan/literature.md)、[研究补充](RESEARCH_ADDENDUM.md) |
 
 这里区分四种证据：论文作者报告、重放作者程序、本轮新增固定实验、后续设计。重放成功不等于本轮 GPT 自主发现了同一程序；有条件的数学保证也不等于真实环境满足条件。文中没有结果文件支撑的编译或部署步骤，都不登记为通过。
@@ -219,7 +224,18 @@ HeptaRuntime 已实际执行两次 Kaggle CPU 的 plan → execute → inspect �
 
 [v3 冻结协议](neuron/fresh_compile_holdout_v3/README.zh-CN.md)使用公开历史 fit53 的预期旧值/新值稀疏程序，传输**同一组精确候选 bits**，不在云端重求解。原 A / direct / GD20,000 / QP 四臂保持，新增的第五臂为预先封存的 positive-margin QP。先核验完整 checkpoint hash、旧 1,004 状态动作、norm cap 和正 margin，再允许生成固定 seed 的 16 IID + 16 OOD。原 QP 若未通过当前数值 profile，会保留为诊断臂，不删除或假称批准。原 v1/v2 的失败状态不变。
 
-发布本节时，新 32 个 schedule 尚未评分；只完成了 prepare-only 的精确 patch roundtrip 和旧状态资格。最终云端结果将另加可追溯报告。该实验只针对单个 fit 的已知合成 law，不是未知市场环境或跨独立模型 fit 的收益验证。
+**实际 Kaggle 新场景实验已经完成。** 固定 16 IID + 16 OOD 共 15,548 状态、五臂、两种 law，全部 32 个 world 均保留。云端先通过旧状态资格：原 QP 的最小实际 editable margin 变为 0，但 tie 仍正确；positive-margin 候选保持 `5.960464422e−8`。本次两个 QP 都通过资格，协议的失败诊断臂分支未触发。科学评价 CPU 29.01 秒、wall 30.00 秒；含固定 Python 与依赖安装的 payload 46.35 秒，没有在云端重新训练。[完整结果与执行收据](neuron/fresh_compile_holdout_v3_results/README.zh-CN.md)
+
+| Independent law，relative to A | IID mean root Δ | OOD mean root Δ | IID / OOD negative states |
+|---|---:|---:|---:|
+| Direct ridge | −.0539797288 | −.0229427010 | 718 / 227 |
+| GD20,000 | −.0539797288 | −.0229427010 | 718 / 227 |
+| 原 compiled QP | +.0293686272 | +.0170005815 | 229 / 61 |
+| Positive-margin QP | +.0293686272 | +.0170005815 | 229 / 61 |
+
+两 QP 在两种 law 下均有 **6/16 IID、2/16 OOD root 退化**。Independent 最坏全状态 Δ 仍为 `−.489795 / −.246039`。平均提升没有闭合新状态保持性，当前候选不能因此被当作全状态安全采用。Direct 与 GD 的 32 个动作 hash、64 个 value hash 全相同；两 QP 也如此。Positive margin 改善数值间隔，本轮没有额外质量收益。Learned law 的全部正负结果同样公开，没有仅报告 independent 的较好项。[聚合 CSV](neuron/fresh_compile_holdout_v3_results/AGGREGATE.csv)、[逐 world CSV](neuron/fresh_compile_holdout_v3_results/PER_WORLD.csv)
+
+这里的新颖性只限于单个 fit 在已知合成 law 下的新 schedule；不是未知市场环境或跨独立模型 fit 的收益验证。最新主线已有 source-bound affine 编译器、精确 DAG guard、解析 Belief 和不同 HCSN inference profiles；这些代码进展不代表本历史 fit53 就是最新实时权重。本轮没有确证更晚且完整匹配训练/评价契约的 Neuron snapshot，也不声称其不存在。[近期研究与历史权重边界](neuron/fresh_compile_holdout_v3_results/LATEST_RESEARCH_BOUNDARY.md)
 
 ### 6.4 First-Passage、Reset 与双通道的语义诊断
 
@@ -261,6 +277,14 @@ HeptaRuntime 已实际执行两次 Kaggle CPU 的 plan → execute → inspect �
 
 这验证的是单 tensor 原生传输与恢复；其他 scorer、B、ACT tensor 没有因此被完整重构，原生完整网络 forward、模型采用和生产 rollback 也未由此完成。私有权重 bits 与 packet 不进入公共目录。
 
+### 7.4 已实际连通离线验收与自动恢复
+
+[离线参数事务](../wsp22_offline_weight_transaction/README.zh-CN.md)在 HIA 写入候选之后，重新执行原始完整网络 forward 和旧 1,004 状态的两种 known-law exact value gate。三个案例均在执行前冻结：direct147 因范数与价值双重失败被拒绝；positive98 通过当前隔离验收；另外显式注入的 validator exception 验证异常恢复路径。
+
+共 5 次 HIA 调用，两个拒绝路径都自动 inverse，并从恢复 buffer 重建返回模型；完整 196 words / 1,568 bytes 和整个 canonical JSON 都回到原 A。Direct 的实际 ΔF 为 `1.0066041150008846`，略超严格 cap `1.006604115`，同时有 28 个 state×law 价值下降对。原始结果状态名保留，并单独注释双重拒绝，未把它写成仅质量失败。[结果](../wsp22_offline_weight_transaction/RESULTS.json)、[解释注释](../wsp22_offline_weight_transaction/RESULT_ANNOTATION.json)
+
+这是正常进程内的隔离流程验证。宿主负责 schema、完整 forward、exact value 与文件；HIA 负责参数写入和 inverse。接受的候选只保留为 task-owned artifact；没有 live pointer、生产采用或 crash-atomic 生产恢复证据。它也没有把旧状态资格外推到上节的新 32 个场景。
+
 ## 8. 原生子系统还缺哪些连接
 
 现有 Runtime 已有 Rust 的模型检查、不可变参数 artifact、逆向恢复、ridge/QR、trust-region、Bellman/语义证书及 guard journal；这些是既有能力。本轮新增的是已实际执行的 HIA 数值求解与参数写入组件，不应将旧 Rust 能力算作新完成，也不应把 HIA 内存测试称作全 Runtime 重写。当前会话只广告了其中部分模型/权重接口，源码存在不等于全部已启用。[既有能力与 HIA 边界](reference/EXISTING_RUNTIME.md)
@@ -276,14 +300,16 @@ HeptaRuntime 已实际执行两次 Kaggle CPU 的 plan → execute → inspect �
 
 REA 风格的 Agent 应输出可检查的假设与候选：绑定原始模型、输入证据和数值 profile，说明拟修改的模块与支持集合，再交给确定性编译器、实际前向和完整价值 gate。局部拟合失败、策略不可达、环境不在区间内或实际 forward 不符合预期，应成为明确拒绝原因，而非继续无区别地训练同一个头。
 
+还核对了一个完整参数族的结构边界：当前 `fit53` 的 terminal scores 固定为 `0, 1−2p, 2p−1`，两种 submit 始终合法，因此即使编辑全部网络权重，STOP 也不能对两者获得严格正 margin，只能在 `p=.5` 时靠 tie rule 胜出。这符合原零新增提交费用的合成任务；若要加入正费用或风险形成稳定 abstention 区间，则需要修改 terminal payoff/schema，而不只是调整旧权重。[源码证明与 NDU 语义合同](reference/STRUCTURAL_CONTROL_LIMITS.md)
+
 还要区分最新补丁撤销与历史程序移除。[NeuralOS](https://arxiv.org/abs/2612.11933)指出，后续程序可能读取先前改过的参数，即使二者写位置不重叠，移除早期程序后仍可能留下过时后继。未来宿主需恢复可信前缀，用原代码、证据、种子及数值 profile 重算仍保留的请求，重新验收；简单减去 delta 或只恢复早期修改位置不足以证明得到“从未安装该程序”的状态。本轮原生 inverse 没有实现这一多程序生命周期。
 
 ## 9. 重放、审计与后续完成标准
 
 SCAN 的[包说明](scan/README.md)提供锁定 commit、官方 artifact、逐命令结果和重放入口。核心实验命令已实际成功；打包的 bootstrap launcher 只做过语法检查，没有从全新目录额外再运行一整轮。不要将两者混写。复查输入暴露时应同时阅读探针审计、训练 manifest、字符串审计和 [RESEARCH_ADDENDUM](RESEARCH_ADDENDUM.md)。
 
-fit53 重放依赖固定的历史 Git 对象和 checkpoint 输入；[materialize_sources.py](neuron/fresh_law_audit/materialize_sources.py)核对原身份，运行需复制到新的同级目录以保留 create-only 证据。区间后续还依赖首轮固定候选。公开包提供代码、协议、汇总、证书与 hash，不重复收录原始公开 checkpoint 的完整权重数组。原生两模块各有独立构建说明、源码 manifest 和实际执行回执；Python 生成源、HIA 执行内核、宿主 forward 和持久化的边界均应保留。
+fit53 重放依赖固定的历史 Git 对象和 checkpoint 输入；[materialize_sources.py](neuron/fresh_law_audit/materialize_sources.py)核对原身份，运行需复制到新的同级目录以保留 create-only 证据。区间后续还依赖首轮固定候选。公开包提供代码、协议、汇总、证书与 hash，不重复收录原始公开 checkpoint 的完整权重数组。各原生模块有独立构建说明、源码 manifest 和实际执行回执；Python 生成源、HIA 执行内核、宿主 forward 和持久化的边界均应保留。
 
-下一阶段的完成标准应按独立义务推进：冻结已通过 development 回编的 98Q 候选，验证新 schedule 上的保持性与效果，再决定是否需要联合表示与 Belief 修改；用真正的 First-Passage/Reset 路径任务检验事件状态；为未知 law 建立可审计覆盖证据；将实际 NDU 目标、费用与风险状态写成适用的控制问题；最后把原生数值与参数编辑接入持久化采用流程。每一步都需要固定 baseline、输入与预算，并保留拒绝和失败结果。
+新的 32 个 schedule 已完成，平均价值提升与全状态退化同时保留；更强泛化保持性仍未闭合。下一步的独立义务是绑定更晚且契约完整的 Neuron checkpoint、在新冻结数据上研究联合表示与 Belief 修改、把路径事件状态和实际 NDU 费用/风险语义接入目标、为未知 law 建立覆盖证据，以及迁移完整 forward 与持久化采用职责。已有的 First-Passage 语义诊断、Q-only 上界和 STOP 结构证明已缩小可行修复范围，不能用重复训练代替这些合同。每一步都需要固定 baseline、输入与预算，并保留拒绝和失败结果。
 
 本目录已经提供能缩小这些问题范围的可执行证据；未声称所有 blocker 闭合，未声称生产部署、自动盈利或无条件优于训练。

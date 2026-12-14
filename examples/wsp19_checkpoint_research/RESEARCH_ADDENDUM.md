@@ -46,3 +46,11 @@ A later search in this session checked the following additional primary abstract
 | [WSP-Scope, 2026-11-06](https://arxiv.org/abs/2611.09382) | Sixteen trajectories on seven benchmarks; six retain original weights when improvements cannot be reliably validated | An unchanged model after rejection is a legitimate outcome. Reports should retain unsuccessful trajectories and cross-task regressions instead of counting only accepted edits. |
 
 For Hepta, the resulting research direction is to make the edit support explicit: probability generators, event-state flags, calibrated terminal scores, continuation margins and objective units. A representation compiler may add a needed feature; a parameter editor may then solve for its readout. These are separate operations with separate invariants. Neither an exact local quadratic optimum nor an interpretable feature name establishes global NDU optimality or containment of the actual environment.
+
+## Additional primary-source checks on 2026-12-13
+
+The following are literature/source audits, not additional reproduced model-quality results.
+
+- [Can Weight-Space Programming Misalign LLMs?](https://arxiv.org/abs/2612.15908): the primary arXiv record says submitted 9 December, despite an index listing it under 11 December. Its twelve searches demonstrate behavior changes but all also degrade a control condition. This supports measuring retained behavior and the intended objective separately; it does not show a trading improvement or a universal circuit understanding algorithm.
+- [Edits Without Abilities](https://huggingface.co/blog/Misraj/edits-without-abilities), authors’ 2 December report: a separate-machine private evaluation distinguishes output/format changes from perception and documents proxy-metric optimization. This is relevant to interpreting Brier, classifier accuracy and policy return as different outcomes. No VLM checkpoint from that work was rerun here.
+- [WSPBench](https://wspbench.com/), official benchmark source as retrieved: matched weights-plus-probes versus probes-only conditions are useful, but each selective-repair case offers 14 choices, including a no-op. Its small-controller multiple-choice repair rate cannot be treated as unrestricted discovery of arbitrary neural circuits. The reported GPT sessions and their API costs were not rerun here.

@@ -1,0 +1,59 @@
+{
+  "all_head_words": 196,
+  "allowed_head_words": 147,
+  "audit_source_sha256": {
+    "fresh_law_audit/FRESH_SCHEDULES.json": "693884325fe31018df8b78816dbecb757a0bd3ab20481ccb646b5d87f991e5de",
+    "guard_weight_compile/run_compile.py": "4ea9947c64cb7d395fa712d998c9294a4dddc3764524e6627a76a2949d215082",
+    "robust_law_followup/RESULTS.json": "befe2f16f41287bacd70212a4fda62e6d523a9581d23d7bd7417f2495c07492a",
+    "robust_law_followup/run_followup.py": "538761da3062c86e6123d3a4243ccc0a2b570dcf9f68dc56bb68891091f9ecc6"
+  },
+  "boundary": {
+    "crash_atomic": false,
+    "hia_full_model_forward": false,
+    "host_validation": true,
+    "no_training_or_candidate_changes": true,
+    "production_adoption": false,
+    "production_rollback": false
+  },
+  "cap": "1.006604115",
+  "cases": [
+    {
+      "expected": "rolled_back_quality_rejection",
+      "inject_validator_error": false,
+      "name": "direct_ridge",
+      "program": "direct_ridge"
+    },
+    {
+      "expected": "accepted_isolated_artifact",
+      "inject_validator_error": false,
+      "name": "positive_margin_qp",
+      "program": "positive_margin_qp"
+    },
+    {
+      "expected": "rolled_back_validation_exception",
+      "inject_validator_error": true,
+      "name": "validator_exception",
+      "program": "positive_margin_qp"
+    }
+  ],
+  "data_role": "already exposed old1004 workflow validation, no new quality experiment",
+  "frozen_utc": "2026-12-14T03:17:52.068519+00:00",
+  "gate": {
+    "all_state_exact_nonregression": true,
+    "finite_original_forward": true,
+    "laws": [
+      "learned",
+      "independent"
+    ],
+    "states": 1004,
+    "whole_checkpoint_identity": true,
+    "worlds": 2
+  },
+  "schema": "wsp22-offline-native-transaction-v1",
+  "source": {
+    "canonical_A_sha256": "a8ee86a325ff01069177f33b3c7f617d5d2fa7135336779d99a261e43a1a3ea2",
+    "native_image_sha256": "a84a6279b54d13f8f1248710d105f5a113e282278f6f90e8904b86b0bb295225",
+    "patch_programs_sha256": "1051593551f0aa0b26a09eb706d74b66f22d36f5c85aaf2d74506e8f4050b41b",
+    "raw_A_sha256": "608e4f54ebf89d85f9778a26034144c6c7cc3f5f8e0b988cbcd9a5ac57dcb937"
+  }
+}
