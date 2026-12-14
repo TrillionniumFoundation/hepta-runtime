@@ -8,7 +8,7 @@
 
 [WSP33](../wsp33_cross_law_terminal_obstruction/README.md) 的同输入、不同 law 冲突已获精确证书；[WSP34](../wsp34_terminal_contract_validation/README.md) 已实际完成：28/28终端合法集、56/56零STOP、56/56反对称收益及三类28份证书全部通过。root又从完整私有归档独立重算全部28份原始解/对偶证书，未重新扫描状态。点态结论不能混称为NDU全局最优。
 
-WSP31 已由同一 Kaggle 请求报告计算完成，原请求的产物正在下载核验；平台 COMPLETE 不等于科学修复接受。最新 pocket4 只读状态仍为 24/24 行情输入不可用，不能据此进行新的实时收益验收。完整结果将以实际证据回执更新，未用重复提交补足失败下载。
+[WSP31 实际结果与独立复算](../wsp31_qvi_constrained_repair/actual_v1/ACTUAL_REVIEW_INDEX.zh-CN.md)已收齐并审阅：236 个完整基线 batch、14,988 例、2 次 LP；两个90词、半径1、原正确样本所有pairwise margin不下降的域均获精确不可达证书。没有QP、候选forward或接受。root从完整私有NPZ和原head独立重建上界，随后又由独立reviewer审读；旧证书对较弱的标签保持域不能下不可达结论。最新 pocket4 只读记录仍为24/24行情输入不可用，本次未获得新的实时收益验收。
 
 研究始于 **2026-12-13（America/New_York）**，本版更新至 **2026-12-14**；各冻结协议和运行收据保留各自原始时间。本目录把文献、官方程序重放、历史训练 checkpoint 实验、条件性策略保证及实际执行的 HIA 内核连接起来。所有模型质量数字都限定到对应数据、law、参数支持和评估器；本公共研究包不包含在线服务的私有状态、市场数据或生产参数。
 
@@ -373,15 +373,21 @@ WSP26实际候选的1,500行集成另行冻结，逐条使用两个实际存储�
 
 [2026-12-14 文献核查](reference/LITERATURE_INCREMENT_20261214.md)补充 Bench the Weights 的多缺陷修复任务、预算与公开资源缺口。官方代码快照未包含已承诺的 42 题完整权重/数据，不能宣称全量复现。组合编辑可能需要保留无即时收益的中间状态，但最终候选仍须通过完整既定验收；程序重放成本与 GPT 自主发现成本分列。
 
+新增[WSP-Harness固定源码审查](reference/WSP_HARNESS_REVIEW_20261214.zh-CN.md)：阅读作者五个诊断工具，区分残差归因、干预重放、teacher-forced副作用与统计detector。一次纯代数资格给出RMSNorm探针缩放与AUC ties的边界；没有运行其80GB模型/Agent session，作者分数不是本轮复现结果。
+
 ### 7.12 新冻结的实际检查与仓库增量
 
-[WSP31](../wsp31_qvi_constrained_repair/README.zh-CN.md)针对两个真实 QVI 母本冻结了新完整前向、固定保护集合/错例、signed-margin LP、条件最小范数 QP，以及存储词和实际 CE/标签门禁。原 45 文件资格包、15 源与 17 资格 hash 全部核对；实际科学执行尚未发生，不能预先称为质量改进。原十臂负结果保持原样。
+[WSP31](../wsp31_qvi_constrained_repair/actual_v1/ACTUAL_REVIEW_INDEX.zh-CN.md)已完成两个真实QVI母本的固定错误修复诊断。精确上界raw −0.8546720298683418、anchored −0.1032944022994836，都低于τ=2^-20；实际accepted=0。结论受“所有正确pairwise margin不下降”限制，不能当作全标签保持域不可达。root还从同一dual推出必要半径和统一margin松弛比例，0新增求解或forward。原十臂负结果保持原样。
 
-[WSP32](../wsp32_snapshot_margin_validation/README.md)对原 WSP26 候选单独绑定 WSP30 当前平台 snapshot，覆盖 1,500 个 Q 比较、1,284 个固定 terminal 比较、至多 2,784 次原 HIA 内核调用，以及 1,004 次原完整 predict 和 1,004 次单独 hidden audit。源码、实际输入指纹、数值门、唯一 launcher 和两份独立审阅已封存。本次提交只完成准备，实际仍为 0；这与旧 WSP28 失败是不同协议，不修改旧期望值。
+[WSP32](../wsp32_snapshot_margin_validation/README.md)已对原WSP26候选完成当前WSP30平台的唯一验证：1,500个Q比较、1,284个固定terminal比较全部通过原HIA内核；1,004次原完整predict与1,004次独立hidden核对通过，0LP/0新编辑。它是不同于旧WSP28的单独冻结协议；旧H身份失败仍保留，不能据此给出跨平台误差界。
 
 [private-ci 新增合同审阅](reference/HEPTA_CI_INCREMENT_20261214_03ee8cbc.md)固定到 03ee8cbc：新增有验证的 TaskFlow 历史分页、typed memory 值/有限解释器、V14 SourceEvidence 回退与恢复 frontier 身份字段。它们提供证据和执行接点，尚不是权重优化器或 HIA 全栈。测试源码的覆盖意图与本轮运行结果分开；本轮这些 Rust 单测没有执行。
 
-[WSP33 的 STOP 后续推导](../wsp33_cross_law_terminal_obstruction/ALL_TERMINAL_CONDITIONAL_REGRET.md)说明：已有聚合计数足以推出 28 个无 continuation 冲突状态的合法动作恰为 {0,4,5}；要把双 submit regret 定理推广为全部合法终端动作，还需逐词检查 STOP=0、两个 submit 奖励反对称。此项尚未验证，不把条件定理写作已完成的全策略或全局 NDU 下界。
+[WSP33 的 STOP 后续推导](../wsp33_cross_law_terminal_obstruction/ALL_TERMINAL_CONDITIONAL_REGRET.md)的逐词义务已由[WSP34实际证据](../wsp34_terminal_contract_validation/README.md)完成：28个无continuation冲突状态的合法集、STOP=0及submit反对称全部通过，root独立重算全部28份随机regret、确定性regret与maximin-payoff证书。它们仍是点态、固定存储law结论，不是共享NDU全局最优性。
+
+### 7.13 当前H上的单law Belief容量
+
+[WSP35](../wsp35_snapshot_belief_capacity/README.md)源码、21项累计纯资格和两份静审已发布：两law报告原B的精确margin，只有independent law允许一次1004×49共享head容量LP。正证书要求所有存储词margin严格为正，负证书要求非负规范化乘子的每个stationarity坐标精确为零。原运输请求随后遭遇连接中断，返回launch_unknown；[正式fence回执](../wsp35_snapshot_belief_capacity/TRANSPORT_UNKNOWN_RETIREMENT.json)只阻止旧请求晚到执行，历史仍未知。本次没有据此发布容量结论或新权重。
 
 ## 8. 原生子系统还缺哪些连接
 
@@ -410,6 +416,6 @@ fit53 重放依赖固定的历史 Git 对象和 checkpoint 输入；[materialize
 
 新的32个schedule已完成，平均价值提升与全状态退化同时保留；更强泛化保持性仍未闭合。更晚的QVI完整模型已完成十臂实际质量实验和原生head接线，PEN完整导出已完成参数与已有归档核验；不同任务不能拼接优点。QVI的负结果要求重新选择与分类质量一致的编辑目标。WSP25无候选后，WSP26已解决同参数盒中固定guard的margin可行性问题；联合价值搜索和全局最优性仍需独立证据，不能继续重复原目标并预设成功。独立义务仍包括在新冻结数据上研究联合表示与Belief修改，把路径事件状态和实际NDU费用/风险语义接入目标，为未知law建立覆盖证据，以及迁移完整forward与持久化采用职责。已有First-Passage语义诊断、Q-only上界和STOP结构证明缩小了可行修复范围；每一步需固定baseline、输入与预算，并保留拒绝和失败结果。
 
-最后一次主线复核已覆盖 `hepta-private-ci` 在UTC 2026-12-14 05:56:47合入的 `7c2c37af4de526e2e8372eb06b54ccb6bb0fafb6`。相对先前审计的`b49ecb2…`，该次合并只改变shared encoder的Cell成员索引及其测试：保留同一共享feature allocation和公开Cell输入顺序，采用排序索引与二分查找。完整差异没有新增checkpoint、物理事件算子、训练器或学习权重。这里记录的是源码复核，没有把新增Rust测试视为本轮重新执行的验收，也没有改变此前冻结的实验输入。[主线身份与差异范围](reference/LATEST_MAIN_OBSERVATION_20261214.json)
+主线增量静审现已追到[private-ci fcc0dc08](reference/HEPTA_CI_INCREMENT_20261214_fcc0dc08.md)。相对03ee8cbc的21个提交历史合计只改变4文件：Planner日志句柄生命周期、Engram索引和流式摘要及其测试；没有新增Neuron checkpoint、训练或采用权限。本轮审源码，未运行该次Rust测试或性能probe。此前7c2c37af和03ee8cbc的独立记录继续保留；不把基础设施优化算成权重质量修复。
 
 本目录已经提供能缩小这些问题范围的可执行证据；未声称所有 blocker 闭合，未声称生产部署、自动盈利或无条件优于训练。

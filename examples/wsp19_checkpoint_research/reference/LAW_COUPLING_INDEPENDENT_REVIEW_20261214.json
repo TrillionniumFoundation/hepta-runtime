@@ -1,0 +1,88 @@
+{
+  "schema": "wsp-law-coupling-independent-static-review-v2",
+  "reviewer": "research_review",
+  "date": "2026-12-14",
+  "repository": "TrillionniumFoundation/hepta-runtime",
+  "original_commit": "caf6c67fd2c8ff2af321dec75d59993852df35cd",
+  "revised_commit": "f27041eb8c90284553b99d183af0829055fee94d",
+  "reviewed_v2_files": [
+    {
+      "path": "examples/wsp19_checkpoint_research/reference/robust_law_counterexamples.mjs",
+      "git_blob_sha1": "9f2b7e79a0157c6680b59565964ebcb5712b8119",
+      "bytes": 5047,
+      "sha256": "dd23bc6c89bbd6942f01284e4a62de613245562af70cfe89d717ddd080d15e89"
+    },
+    {
+      "path": "examples/wsp19_checkpoint_research/reference/ROBUST_NDU_LAW_COUPLING.zh-CN.md",
+      "git_blob_sha1": "55f674877ba6f338473d6bdea2224fafde1f6c4b",
+      "bytes": 3604,
+      "sha256": "44ccf874777122889e7958ba76e3d2fdf2072a4a3cbd5696619fd18285f22fe4"
+    },
+    {
+      "path": "examples/wsp19_checkpoint_research/reference/ROBUST_LAW_COUNTEREXAMPLES.json",
+      "git_blob_sha1": "f18be99c9f312f471a0373d0f012379cc0a8e7e5",
+      "bytes": 2923,
+      "sha256": "d2244661a1e5a6f38ed7da2071292b326980bf7c02a37cdb1936913bc33d9000"
+    }
+  ],
+  "mathematics": "PASS by independent static reasoning under the documented fixed-law, common law-blind policy, uniform state-mass and initial-only action contracts.",
+  "terminal_values": {
+    "pointwise_submit1_probability": "10/11",
+    "pointwise_regret_per_law": "1/11",
+    "pointwise_payoff_per_law": "81/440",
+    "coupled_regret_per_law": "1/20",
+    "coupled_payoff_per_law": "9/40",
+    "oracle_per_law": "11/40",
+    "dual_action_row_per_state": [
+      "11/40",
+      "1/2",
+      "1/20"
+    ],
+    "improvement": "9/220",
+    "dual_covers_all_state_dependent_randomized_policies": true
+  },
+  "temporal_values": {
+    "initial_only_SAFE_or_committed_two_step_CONTINUE": true,
+    "switching_path_totals": [
+      "0",
+      "2",
+      "-2",
+      "0"
+    ],
+    "fixed_continue": "0",
+    "rectangular_continue": "-2",
+    "safe": "-1",
+    "fixed_optimal": "CONTINUE",
+    "rectangular_optimal": "SAFE",
+    "loss_under_fixed_law": "1"
+  },
+  "findings": [
+    {
+      "id": "v1_time_coverage",
+      "original": "The v1 time example asserted fixed-law zero sums but returned switching value, policy choices and loss as literals; the document overstated programmatic verification.",
+      "status": "closed_in_v2",
+      "evidence": "v2 constructs all four path sums with Q arithmetic, computes minima, compares initial actions and asserts the derived fixed-law loss; output fields are generated from those values. Published v2 execution record reports one run. The reviewer did not repeat it."
+    },
+    {
+      "id": "dual_lower_bound_comment",
+      "original": "The v1 comment could read as every policy having exact regret 1/20.",
+      "status": "closed_in_v2",
+      "evidence": "The revised comment explicitly states a lower bound; document and inequality were already correct."
+    }
+  ],
+  "boundaries": [
+    "The two examples are synthetic structural counterexamples, not Hepta checkpoint quality measurements.",
+    "A fixed global law cannot be replaced silently by a statewise or stagewise switching adversary.",
+    "The terminal lower certificate covers arbitrary state-dependent mixed actions under the fixed state mass.",
+    "The temporal example has only the initial choice and no later exit; it does not establish a result for a richer action set."
+  ],
+  "review_execution": {
+    "original_module_runs": 0,
+    "model_calls": 0,
+    "solver_calls": 0,
+    "native_calls": 0,
+    "checkpoint_loads": 0,
+    "parameter_writes": 0
+  },
+  "status": "PASS_STATIC_V2_PRIOR_FINDINGS_CLOSED"
+}
