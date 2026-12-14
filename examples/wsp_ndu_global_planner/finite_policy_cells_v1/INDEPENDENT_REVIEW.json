@@ -1,0 +1,114 @@
+{
+  "schema": "finite-NDU-global-planning-v5-symbolic-review-v1",
+  "reviewer": "/root/native_snapshot",
+  "status": "PASS_SYMBOLIC_STATED_SCOPE",
+  "blocking_findings": [],
+  "source": {
+    "git_blob": "a0c270fa0e98963ad43278092b29308e0d282ed6",
+    "bytes": 14010,
+    "sha256": "9f71c892a23efd490594a462bcff9d210901344d7209bd7d0d5fcbbbc94fdf4d"
+  },
+  "previous_reviewed_source": {
+    "git_blob": "f798d70164afa0fda0ed53f12eced3738e082222",
+    "bytes": 12481,
+    "sha256": "ced94db6c7d32c74ca294a633de46875672b4d949fd4dbed75d07529de2ed37a"
+  },
+  "scope": "Independent symbolic proof review and exact v3-to-v5 text comparison. No scientific data or numerical work.",
+  "validated": [
+    {
+      "section": 1,
+      "claim": "Frozen finite problem",
+      "finding": "The global statements are conditional on a finite time-augmented sufficient state, finite actions and whole-rollout fixed laws with weight-independent rewards and probability kernels. Monotone nonnegative weighted initial-value or fixed-law minimum objectives are covered; arbitrary risk/variance objectives are not silently substituted."
+    },
+    {
+      "section": 2,
+      "claim": "First-index cells and strict linear feasibility",
+      "finding": "Strict margins against earlier actions and weak margins against later actions partition parameter space without tie overlap. Finite strict rows inside a compact rational box admit a common positive slack exactly when feasible. This certifies only those linear constraints, not nonlinear quality membership in D."
+    },
+    {
+      "section": 3,
+      "claim": "Per-law node bounds",
+      "finding": "Backward induction uses nonnegative transition probabilities and a maximization including each represented policy action. Allowing each law's relaxed optimizer a different policy only enlarges the upper bound. Nonnegative sums and min across whole-rollout laws are monotone, so their stated scalar bounds are valid without rectangular adversary substitution."
+    },
+    {
+      "section": 3,
+      "claim": "Protected-state exclusion",
+      "finding": "A certified statewise optimistic value below a required floor excludes every represented policy from that protected-state domain. The comparison remains conditional on the same frozen states, laws and arithmetic scope."
+    },
+    {
+      "section": 4,
+      "claim": "Incumbent and node coverage",
+      "finding": "A parent failing the declared target-repair condition is not a feasible incumbent. A candidate found inside a partial node does not close that node. Optimization pruning uses certified emptiness or a node upper bound no greater than a verified incumbent lower bound; the best feasible incumbent lower bound is maintained without discarding prior valid coverage."
+    },
+    {
+      "section": 4,
+      "claim": "Threshold versus optimization",
+      "finding": "v5 explicitly separates threshold rejection from optimization pruning, retains threshold-rejected upper bounds in the optimization record, and does not infer global optimality merely from an empty threshold-search queue."
+    },
+    {
+      "section": 4,
+      "claim": "Upper/lower gap",
+      "finding": "The absolute global upper includes the incumbent's own upper plus all unresolved or threshold-rejected node uppers. max(0,U-L_inc) is an upper bound on J_star-J(incumbent), not an exact gap. Without a feasible incumbent no finite incumbent-relative gap is invented. The stated zero-gap optimum criterion is sound and conservative."
+    },
+    {
+      "section": 5,
+      "claim": "Belief ray scope",
+      "finding": "v5 correctly calls the earlier tanh/logarithmic ray a policy-partition illustration, not the rational-affine LP subcase. Certified log enclosures or a new derivation are required for the transformed guards or joint Q/Belief changes."
+    },
+    {
+      "section": 6,
+      "claim": "Arithmetic and machine boundary",
+      "finding": "The text explicitly does not reuse a single clipped-path Q32 error bound for branching stochastic Bellman sums or maxima. A branching native implementation requires its own normalization, sum/product, overflow, projection and max proofs. Full machine policy coverage and statistical rollout bounds are separate and remain unproved here."
+    },
+    {
+      "section": 8,
+      "claim": "Reachable same-action lemma",
+      "finding": "With fixed initial supports and kernels, induction shows that a candidate agreeing with the parent on the union of parent-reachable states has the same trajectory law under every fixed law. A first visit outside that union is impossible under those premises. All fixed trajectory utilities therefore agree."
+    },
+    {
+      "section": 8,
+      "claim": "Zero-gain box",
+      "finding": "For affine scores and coordinate radius rho, Holder's inequality gives changed margin at least m-rho*L1(d). Strict positivity is sufficient for stable chosen action. Identically zero coefficient differences preserve their exact margin or tie, which must follow the original first-index rule. The certificate may be conservative or have radius zero; it does not imply every profitable edit has large norm."
+    },
+    {
+      "section": 8,
+      "claim": "Localization heuristic",
+      "finding": "Occupancy and advantage may order candidate boundaries, but the text correctly does not use those rankings as pruning certificates. A calibration change inside a stable-policy region is not a control-return gain when rewards and dynamics are fixed."
+    }
+  ],
+  "preserved_v3_counterexample": {
+    "issue": "NDU_STOP_1",
+    "old_claim": "A queue emptied by either incumbent-dominance pruning or a higher required-threshold rejection was described as proving incumbent global optimality.",
+    "construction": {
+      "horizon": 1,
+      "laws": 1,
+      "initial_states": 1,
+      "weight_domain": "theta in[0,1]",
+      "scores": "action0=0; action1=theta; ties choose first action0",
+      "rewards": "action0=0; action1=1/2; terminal utility0",
+      "incumbent": "theta=0, value0",
+      "target_threshold": "1, used as a decision threshold",
+      "node_upper": "1/2"
+    },
+    "consequence": "The node cannot meet threshold1 and can leave the threshold queue, yet theta=1 is feasible with value1/2, so the value0 incumbent is not globally optimal over the original domain.",
+    "resolution_in_v5": "Separate modes, retained threshold-rejected uppers, explicit gap accounting, and no optimum inference from queue emptiness."
+  },
+  "implementation_conditions": [
+    "Every necessary CE/Brier outer cut must be necessary on the declared original D. A secondary pointwise Brier/correct-cone restriction cannot be silently added to a primary CE-only problem.",
+    "The incumbent policy/value compared with ideal-cell bounds must use the same ideal semantics, or have a per-artifact bridge proving the required policy equality. Actual machine measurements alone do not supply global machine-domain coverage.",
+    "An explicit finite node/DP/LP/candidate/time budget and retained unresolved frontier are still implementation work. Finite policy count does not supply a nonlinear exact-feasibility oracle or practical runtime guarantee.",
+    "The text is mathematical design, not evidence that the HIA runtime already implements full search or a branching NDU verifier. No new native qualification occurred in this review."
+  ],
+  "executed": {
+    "checkpoint_reads": 0,
+    "dataset_reads": 0,
+    "retained_array_reads": 0,
+    "model_forwards": 0,
+    "LP_calls": 0,
+    "DP_calls": 0,
+    "rollouts": 0,
+    "native_calls": 0,
+    "weight_edits": 0
+  },
+  "novelty_claim": false
+}
