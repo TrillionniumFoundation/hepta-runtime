@@ -1,0 +1,77 @@
+{
+  "schema": "hepta.wsp.neuron.protocol.v2",
+  "source_commit": "8da8ca25a59c186c155d9456ae17bd3836e53dd5",
+  "reference_compiler": "4eb5d1242f49745f5bceb2134e2db5f189952478",
+  "split": {
+    "fit": "B",
+    "select": "C",
+    "evaluate": [
+      "F",
+      "F_later"
+    ],
+    "F_later": "date strictly after last C date"
+  },
+  "objective": [
+    "preclipped_cash_instant",
+    "raw_cash_before_outer_clip"
+  ],
+  "raw_objective_scope": "historical research extension; no claim native recursive.rs accepts unbounded instant",
+  "contract": {
+    "rights": 2,
+    "slots": 4,
+    "clip": 4,
+    "gamma": "15/16",
+    "nominal_lag_ms": 250,
+    "nominal_fee_bp": 0.1
+  },
+  "state": [
+    "original_scorer_price_expectation_B_median_x_spread_B_median",
+    "direct_edited_scorer_price_expectation_B_median_x_spread_B_median",
+    "PGD_edited_scorer_price_expectation_B_median_x_spread_B_median",
+    "fixed_tau600_past_drift_sign_x_spread_B_median",
+    "unconditional"
+  ],
+  "law": "B joint (gross,cost,real_quote_gap,next_cell) atoms with eight pseudo-counts from origins sharing input availability; genuine quote gaps retained; next missing state retained",
+  "parameter_menu": {
+    "alpha": [
+      0.5,
+      2,
+      8
+    ],
+    "radius": [
+      0.00258,
+      0.0258,
+      0.129,
+      0.4128,
+      2
+    ],
+    "direct": "seven-dimensional mean-contrast dual solve",
+    "gradient": "4096 projected steps on same bounded mean-contrast objective"
+  },
+  "selection": "maximize minimum cash/utility after worst deletion of at most two dates over three latency times four fee stress scenarios; cash requires all executed quotes",
+  "stress": {
+    "lag_ms": [
+      1,
+      250,
+      1000
+    ],
+    "fee_bp": [
+      0,
+      0.1,
+      0.25,
+      0.5
+    ]
+  },
+  "controls": [
+    "original_v8",
+    "always_wait",
+    "first_two_call",
+    "first_two_put",
+    "selected_without_credit",
+    "selected_greedy"
+  ],
+  "provenance": "post-LayerNorm encoder inputs remain external source-bound packet; entire scorer runs native",
+  "source_mutation": false,
+  "deployment": false,
+  "supersedes": "v1 mixed structurally unavailable origins into actionable priors; retained results are estimator design diagnostics"
+}

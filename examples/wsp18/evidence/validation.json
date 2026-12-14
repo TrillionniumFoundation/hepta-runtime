@@ -1,0 +1,59 @@
+{
+  "schema": "hepta.wsp.native-validation.v1",
+  "runtime_base_commit": "8da8ca25a59c186c155d9456ae17bd3836e53dd5",
+  "toolchain": "Rust 1.95.0",
+  "completed": [
+    {
+      "check": "actual main cargo check --lib --all-features --offline",
+      "result": "passed",
+      "scope": "first integration revision"
+    },
+    {
+      "check": "actual main debug binary build --offline",
+      "result": "passed",
+      "seconds": 763,
+      "scope": "first integration revision"
+    },
+    {
+      "check": "reusable core clippy --locked --all-targets -- -D warnings",
+      "result": "passed",
+      "scope": "final code, before docs and CI wiring"
+    },
+    {
+      "check": "reusable core release tests",
+      "result": "passed",
+      "tests": 5,
+      "scope": "final code, including fresh-Z CLI"
+    },
+    {
+      "check": "three HIA ELF exact reconstruction",
+      "result": "passed",
+      "compiler_input_blobs": 65
+    },
+    {
+      "check": "31 candidates by 935-row real scorer independent PyTorch",
+      "result": "passed within declared tolerance",
+      "max_abs": 7.62939453125e-05,
+      "class_argmax_disagreements": 1,
+      "state_partition_disagreements": 0
+    },
+    {
+      "check": "full corrected experiment export SHA256",
+      "result": "passed",
+      "bytes": 4110673,
+      "sha256": "5d87ab156078d52029b9977bca720cd04243a2dbaec222d6ba4c176c5c32e819"
+    }
+  ],
+  "not_yet_claimed": [
+    "final main private-checkpoint JSON-RPC job still running at initial research push",
+    "root both-feature all-target check/clippy/isolated nextest await research CI",
+    "cross-platform compiler run",
+    "release binary/package qualification",
+    "production deployment"
+  ],
+  "local_nextest_attempt": {
+    "result": "blocked before tests",
+    "reason": "cargo-nextest not installed on archive host; dedicated research CI installs pinned 0.9.137"
+  },
+  "research_only": true
+}

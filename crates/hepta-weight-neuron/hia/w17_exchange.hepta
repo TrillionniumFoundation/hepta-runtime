@@ -1,0 +1,217 @@
+hia-asm.v1 hepta.hia.program.v8 wsp_exchange17
+fn get32(buf1:readbuf,index2:i64) -> (i64) effects(read,trap) entry(entry)
+block entry(buf1:readbuf,index2:i64)
+  t3:i64 = const() {"value":4}
+  t4:i64 = int.mul.wrap(index2,t3)
+  t5:i64 = const() {"value":3}
+  t6:i64 = int.add.wrap(t4,t5)
+  t7:usize = int.cast(t6) {"mode":"wrap"}
+  t8:u8 = buffer.load(buf1,t7)
+  t9:i64 = const() {"value":0}
+  t10:i64 = const() {"value":256}
+  t11:i64 = int.mul.wrap(t9,t10)
+  t12:i64 = int.cast(t8) {"mode":"wrap"}
+  t13:i64 = int.add.wrap(t11,t12)
+  t14:i64 = const() {"value":2}
+  t15:i64 = int.add.wrap(t4,t14)
+  t16:usize = int.cast(t15) {"mode":"wrap"}
+  t17:u8 = buffer.load(buf1,t16)
+  t18:i64 = const() {"value":256}
+  t19:i64 = int.mul.wrap(t13,t18)
+  t20:i64 = int.cast(t17) {"mode":"wrap"}
+  t21:i64 = int.add.wrap(t19,t20)
+  t22:i64 = const() {"value":1}
+  t23:i64 = int.add.wrap(t4,t22)
+  t24:usize = int.cast(t23) {"mode":"wrap"}
+  t25:u8 = buffer.load(buf1,t24)
+  t26:i64 = const() {"value":256}
+  t27:i64 = int.mul.wrap(t21,t26)
+  t28:i64 = int.cast(t25) {"mode":"wrap"}
+  t29:i64 = int.add.wrap(t27,t28)
+  t30:i64 = const() {"value":0}
+  t31:i64 = int.add.wrap(t4,t30)
+  t32:usize = int.cast(t31) {"mode":"wrap"}
+  t33:u8 = buffer.load(buf1,t32)
+  t34:i64 = const() {"value":256}
+  t35:i64 = int.mul.wrap(t29,t34)
+  t36:i64 = int.cast(t33) {"mode":"wrap"}
+  t37:i64 = int.add.wrap(t35,t36)
+  ret(t37)
+end
+fn load32(buf1:mutbuf,index2:i64) -> (i64) effects(read,trap) entry(entry)
+block entry(buf1:mutbuf,index2:i64)
+  t3:i64 = const() {"value":4}
+  t4:i64 = int.mul.wrap(index2,t3)
+  t5:i64 = const() {"value":3}
+  t6:i64 = int.add.wrap(t4,t5)
+  t7:usize = int.cast(t6) {"mode":"wrap"}
+  t8:u8 = buffer.load(buf1,t7)
+  t9:i64 = const() {"value":0}
+  t10:i64 = const() {"value":256}
+  t11:i64 = int.mul.wrap(t9,t10)
+  t12:i64 = int.cast(t8) {"mode":"wrap"}
+  t13:i64 = int.add.wrap(t11,t12)
+  t14:i64 = const() {"value":2}
+  t15:i64 = int.add.wrap(t4,t14)
+  t16:usize = int.cast(t15) {"mode":"wrap"}
+  t17:u8 = buffer.load(buf1,t16)
+  t18:i64 = const() {"value":256}
+  t19:i64 = int.mul.wrap(t13,t18)
+  t20:i64 = int.cast(t17) {"mode":"wrap"}
+  t21:i64 = int.add.wrap(t19,t20)
+  t22:i64 = const() {"value":1}
+  t23:i64 = int.add.wrap(t4,t22)
+  t24:usize = int.cast(t23) {"mode":"wrap"}
+  t25:u8 = buffer.load(buf1,t24)
+  t26:i64 = const() {"value":256}
+  t27:i64 = int.mul.wrap(t21,t26)
+  t28:i64 = int.cast(t25) {"mode":"wrap"}
+  t29:i64 = int.add.wrap(t27,t28)
+  t30:i64 = const() {"value":0}
+  t31:i64 = int.add.wrap(t4,t30)
+  t32:usize = int.cast(t31) {"mode":"wrap"}
+  t33:u8 = buffer.load(buf1,t32)
+  t34:i64 = const() {"value":256}
+  t35:i64 = int.mul.wrap(t29,t34)
+  t36:i64 = int.cast(t33) {"mode":"wrap"}
+  t37:i64 = int.add.wrap(t35,t36)
+  ret(t37)
+end
+fn put32(buf1:mutbuf,index2:i64,value3:i64) -> () effects(write,trap) entry(entry)
+block entry(buf1:mutbuf,index2:i64,value3:i64)
+  t4:i64 = const() {"value":4}
+  t5:i64 = int.mul.wrap(index2,t4)
+  t6:i64 = const() {"value":0}
+  t7:i64 = int.add.wrap(t5,t6)
+  t8:usize = int.cast(t7) {"mode":"wrap"}
+  t9:u8 = int.cast(value3) {"mode":"wrap"}
+  _ = buffer.store(buf1,t8,t9)
+  t10:i64 = const() {"value":8}
+  t11:i64 = int.shr.checked(value3,t10)
+  t12:i64 = const() {"value":1}
+  t13:i64 = int.add.wrap(t5,t12)
+  t14:usize = int.cast(t13) {"mode":"wrap"}
+  t15:u8 = int.cast(t11) {"mode":"wrap"}
+  _ = buffer.store(buf1,t14,t15)
+  t16:i64 = const() {"value":16}
+  t17:i64 = int.shr.checked(value3,t16)
+  t18:i64 = const() {"value":2}
+  t19:i64 = int.add.wrap(t5,t18)
+  t20:usize = int.cast(t19) {"mode":"wrap"}
+  t21:u8 = int.cast(t17) {"mode":"wrap"}
+  _ = buffer.store(buf1,t20,t21)
+  t22:i64 = const() {"value":24}
+  t23:i64 = int.shr.checked(value3,t22)
+  t24:i64 = const() {"value":3}
+  t25:i64 = int.add.wrap(t5,t24)
+  t26:usize = int.cast(t25) {"mode":"wrap"}
+  t27:u8 = int.cast(t23) {"mode":"wrap"}
+  _ = buffer.store(buf1,t26,t27)
+  ret()
+end
+fn w17_exchange(image1:mutbuf,tape2:readbuf,undo3:i64) -> (u32) effects(read,write,trap) entry(entry)
+block entry(image1:mutbuf,tape2:readbuf,undo3:i64)
+  t4:usize = buffer.len(tape2)
+  t5:i64 = int.cast(t4) {"mode":"wrap"}
+  t6:usize = buffer.len(image1)
+  t7:i64 = int.cast(t6) {"mode":"wrap"}
+  t8:i64 = const() {"value":9516}
+  t9:bool = compare.ne(t7,t8)
+  t10:i64 = const() {"value":12}
+  t11:bool = compare.lt(t5,t10)
+  t12:i64 = const() {"value":28548}
+  t13:bool = compare.gt(t5,t12)
+  t14:bool = bool.or(t11,t13)
+  t15:i64 = const() {"value":12}
+  t16:i64 = int.rem.checked(t5,t15)
+  t17:i64 = const() {"value":0}
+  t18:bool = compare.ne(t16,t17)
+  t19:i64 = const() {"value":0}
+  t20:bool = compare.lt(undo3,t19)
+  t21:i64 = const() {"value":1}
+  t22:bool = compare.gt(undo3,t21)
+  t23:bool = bool.or(t20,t22)
+  t24:bool = bool.or(t9,t14)
+  t25:bool = bool.or(t24,t18)
+  t26:bool = bool.or(t25,t23)
+  t27:i64 = const() {"value":0}
+  branch t26 bad() scan(image1,tape2,undo3,t27)
+block scan(image28:mutbuf,tape29:readbuf,undo30:i64,j31:i64)
+  r32:i64 = call(image28,j31) {"function":"load32"}
+  t33:i64 = const() {"value":2139095040}
+  t34:i64 = bit.and(r32,t33)
+  t35:i64 = const() {"value":2139095040}
+  t36:bool = compare.eq(t34,t35)
+  t37:i64 = const() {"value":1}
+  t38:i64 = int.add.wrap(j31,t37)
+  branch t36 bad() continue(image28,tape29,undo30,t38)
+block continue(image39:mutbuf,tape40:readbuf,undo41:i64,j42:i64)
+  t43:i64 = const() {"value":2379}
+  t44:bool = compare.lt(j42,t43)
+  t45:i64 = const() {"value":0}
+  t46:i64 = const() {"value":-1}
+  branch t44 scan(image39,tape40,undo41,j42) verify(image39,tape40,undo41,t45,t46)
+block verify(image47:mutbuf,tape48:readbuf,undo49:i64,i50:i64,last51:i64)
+  r52:i64 = call(tape48,i50) {"function":"get32"}
+  t53:i64 = const() {"value":2378}
+  t54:bool = compare.gt(r52,t53)
+  t55:bool = compare.le(r52,last51)
+  t56:bool = bool.or(t54,t55)
+  branch t56 bad() expect(image47,tape48,undo49,i50,r52)
+block expect(image57:mutbuf,tape58:readbuf,undo59:i64,i60:i64,k61:i64)
+  t62:i64 = const() {"value":1}
+  t63:i64 = int.add.wrap(i60,t62)
+  r64:i64 = call(tape58,t63) {"function":"get32"}
+  t65:i64 = const() {"value":2}
+  t66:i64 = int.add.wrap(i60,t65)
+  r67:i64 = call(tape58,t66) {"function":"get32"}
+  t68:i64 = const() {"value":2139095040}
+  t69:i64 = bit.and(r64,t68)
+  t70:i64 = const() {"value":2139095040}
+  t71:bool = compare.eq(t69,t70)
+  t72:i64 = const() {"value":2139095040}
+  t73:i64 = bit.and(r67,t72)
+  t74:i64 = const() {"value":2139095040}
+  t75:bool = compare.eq(t73,t74)
+  t76:bool = compare.eq(r64,r67)
+  r77:i64 = call(image57,k61) {"function":"load32"}
+  t78:i64 = const() {"value":0}
+  t79:bool = compare.eq(undo59,t78)
+  t80:i64 = select(t79,r64,r67)
+  t81:bool = compare.ne(r77,t80)
+  t82:bool = bool.or(t71,t75)
+  t83:bool = bool.or(t82,t76)
+  t84:bool = bool.or(t83,t81)
+  t85:i64 = const() {"value":3}
+  t86:i64 = int.add.wrap(i60,t85)
+  branch t84 bad() ok(image57,tape58,undo59,t86,k61)
+block ok(image87:mutbuf,tape88:readbuf,undo89:i64,i90:i64,k91:i64)
+  t92:usize = buffer.len(tape88)
+  t93:i64 = int.cast(t92) {"mode":"wrap"}
+  t94:i64 = const() {"value":4}
+  t95:i64 = int.div.checked(t93,t94)
+  t96:bool = compare.lt(i90,t95)
+  t97:i64 = const() {"value":0}
+  branch t96 verify(image87,tape88,undo89,i90,k91) store(image87,tape88,undo89,t97)
+block store(image98:mutbuf,tape99:readbuf,undo100:i64,i101:i64)
+  r102:i64 = call(tape99,i101) {"function":"get32"}
+  t103:i64 = const() {"value":2}
+  t104:i64 = int.sub.wrap(t103,undo100)
+  t105:i64 = int.add.wrap(i101,t104)
+  r106:i64 = call(tape99,t105) {"function":"get32"}
+  _ = call(image98,r102,r106) {"function":"put32"}
+  t107:i64 = const() {"value":3}
+  t108:i64 = int.add.wrap(i101,t107)
+  t109:usize = buffer.len(tape99)
+  t110:i64 = int.cast(t109) {"mode":"wrap"}
+  t111:i64 = const() {"value":4}
+  t112:i64 = int.div.checked(t110,t111)
+  t113:bool = compare.lt(t108,t112)
+  branch t113 store(image98,tape99,undo100,t108) done()
+block bad()
+  t114:u32 = const() {"value":1}
+  ret(t114)
+block done()
+  t115:u32 = const() {"value":0}
+  ret(t115)
+end

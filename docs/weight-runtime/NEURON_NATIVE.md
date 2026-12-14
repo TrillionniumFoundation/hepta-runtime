@@ -1,0 +1,230 @@
+# Native neuron weight planning
+
+This research implementation connects a real model reader, a bounded direct
+parameter editor, a finite-law NDU compiler and causal settlement replay to the
+existing HeptaRuntime Weight Workbench. The runtime route is
+`weight_neuron_plan`; its reusable core is `crates/hepta-weight-neuron`.
+
+The measured result is negative on the economic target. After correcting an
+availability-conditioning defect in the new empirical estimator, all 33 frozen
+controller arms still choose waiting on C, F and F_later. C selection retains
+the original adapter, changes zero words and fails the strictly positive cash
+and utility gate. Improved price-label calibration is not a trading improvement.
+The aggregate observations are in `examples/wsp18/evidence/research_summary.json`.
+
+## Executed circuit and edit scope
+
+The input reader streams and hashes every byte of the 643,835,514-byte base
+checkpoint, captures its four scorer tensors, checks the complete 9,988-byte
+adapter ABI, and binds both to a separately hashed activation/settlement packet.
+The native scorer recomputes the 768-by-768 linear layer, its original rank-two
+LoRA on the first four outputs, exact-GELU form and final rank-one readout in
+F32. Eight independent reduction lanes specify the native dot-product order.
+It does not accept caller-supplied candidate logits or analytic logit deltas as
+evidence of a successful forward pass.
+
+The main 935-row experiment starts from cached post-LayerNorm Z. The text
+encoder, tokenization and LayerNorm remain externally source-bound inputs.
+An independent 32-row check recomputed raw quotes through the real tokenizer,
+encoder, head and LayerNorm, then called the native scorer on the fresh Z.
+That check found exact cache reproduction for its sampled frontend outputs,
+and native maximum score errors of 1.43e-6 for the original adapter and 3.05e-5
+for a predeclared nonzero edit, with no argmax differences. It does not constitute
+a native encoder implementation or full-population frontend validation.
+
+The full 935-row independent PyTorch scorer check covers all 31 emitted
+adapter images. Maximum logit error is 7.6294e-5; all empirical state partitions
+match. One near-tie class argmax differs in one gradient candidate. The score
+arithmetic is not claimed to be bitwise identical across reduction kernels.
+See `examples/wsp18/evidence/pytorch_scorer.json` and the separately pinned frontend result:
+
+https://github.com/TrillionniumFoundation/hepta-private-ci/blob/d5ce863c3b092bbc9b6be8c39db3f44c5be78426/qualification/wsp_semantic_20261214/signals/checkpoint_chain/result.json
+
+## Direct edit and its gradient comparison
+
+The implemented optimizer performs seven-class **mean prior calibration**.
+For labelled training rows only, it averages the seven hidden marker vectors,
+centers their class means to form M, and centers the original mean scores m.
+For fixed smoothing alpha it targets centered log class counts:
+
+```
+d = center(log(count_B + alpha)) - center(m)
+minimize 0.5 * ||M delta - d||^2, subject to ||delta||_2 <= radius
+delta(rho) = M^T (M M^T + rho I)^(-1) d
+```
+
+A seven-dimensional Cholesky solve and a deterministic scalar search enforce
+the norm budget. A small positive ridge resolves the centered null direction.
+The actual quantized F32 adapter is checked against the budget after converting
+the effective readout delta into its A factor. Fifteen fixed smoothing/radius
+combinations are compared with 4,096 projected-gradient steps on exactly the
+same objective and budgets. No individual state-label association enters this
+mean objective. These results do not establish general state repair, arbitrary
+weight interpretation, or a full-model optimum.
+
+The C-selected classification candidates give F NLL 1.80959 (direct) and
+1.80966 (gradient), versus 2.28944 for the original scorer. The fixed B histogram
+baseline is better at 1.30433. Economic selection is separate and chooses the
+original adapter. Solver timings are only components of the combined workflow;
+they are not paired end-to-end training/edit speedups.
+
+## Conditional law, credit and compiled continuation
+
+The finite model uses four actionable cells per quarter: score expectation
+relative to its B median crossed with spread relative to its B median. Cell 4
+means no current input and forces waiting. Two additional frozen arms use a
+past-only tau=600 drift coordinate or an unconditional cell. All law fitting
+uses B; C selects from the declared menu; F and F_later are evaluations only.
+
+Every atom retains the joint `(gross, cost, genuine quote gap, next cell)`.
+An eight-pseudocount prior pools origins with matching input availability.
+This matters: the earlier implementation incorrectly mixed structural
+no-input origins into available-cell priors. The corrected version excludes
+those origins while retaining genuine missing settlement quotes and transitions
+into a missing next observation. The regression test distinguishes all three.
+The earlier all-wait result is an estimator-design diagnostic, not evidence of
+a defect in the production model.
+
+There are four decision slots and two exercise rights, K=4 and gamma=15/16.
+After the first settled instant a at slot s, continuation retains a explicitly.
+For a current slot t and cell c:
+
+```
+Q_wait(a) = E[W(s,t+1,next_cell,a)]
+Q_side(a) = E[clip(a + gamma^(t-s) * clip(side*gross-cost-fee))]
+W(s,t,c,a) = max(Q_wait(a), Q_call(a), Q_put(a))
+```
+
+The first exercise integrates its payment and next observation jointly.
+Waiting before the first exercise discounts the next first-right value.
+All expectations use the frozen conditional law, rather than the realized
+future path. The finite continuous piecewise-linear functions are compiled to
+`bias + slope*a + sum(weight*ReLU(a-knot))`; the action evaluator executes the
+exported coefficients with actual F32 subtraction, multiplication and addition.
+Independent Fraction arithmetic checks every exported segment and relevant
+intersection, not just a chosen grid. A coefficient-rounding estimate exposed
+by the Rust core is not the complete forward-error bound; the independent
+verification includes input and arithmetic rounding as well.
+
+The objective enum makes the cash interface explicit:
+
+| Contract | Meaning |
+| --- | --- |
+| `preclipped_cash_instant` | Explicitly clip cash to [-4,4] before the bounded-instant recursion. Default. |
+| `bounded_instant` | Reject any out-of-range instant. No implicit conversion. |
+| `raw_cash_before_outer_clip` | Preserve an unbounded first cash value until the outer clip. Historical research extension. |
+
+The existing hepta-ndu recursion requires bounded instants. The raw research
+extension is not presented as that implementation's native input contract.
+The replay also checks ties-to-even Q32 settlement for eligible bounded paths.
+
+First exercise and second exercise use distinct Call/Put cash semantics.
+The unrelated ACT/ESCALATE adapter is not relabelled as a trading head.
+The compiled continuation can change its optimal action with settled credit;
+the corrected raw model has this dependence in 24 of its 30 continuation panels.
+Its initial policy nevertheless never enters those states.
+
+## Module-level coverage
+
+| Requested component | Implemented boundary and remaining limitation |
+| --- | --- |
+| State representation | Recompute the real scorer and its fixed cell readout; compare fixed past-drift and unconditional states. Upstream encoder weights are frozen. |
+| First-Passage / Reset | Preserve chronological observations, missing-input state and completed first exercise. No arbitrary internal First-Passage/Reset weight repair is claimed. |
+| Call / Put | Use signed gross cash with common nonnegative costs and joint next-state atoms; retain separate actions throughout replay. |
+| Belief | Use a B-only finite conditional law plus a fixed past-drift comparison. This is not a complete learned latent belief-state model. |
+| Continuation Q | Compile the full settled-credit function into hinge weights and independently verify its continuous domain. |
+| NDU control | Evaluate the declared two-right finite objective, causal execution and cash/utility stress gate. No held-out positive-return policy was found. |
+
+## Workbench ownership and reversible execution
+
+`src/mcp/weight_neuron.rs` uses the existing descriptor-confined workspace reader
+or verified weight artifact registry. Raw paths into runtime state are refused;
+an artifact ID must use the existing artifact reader. Complete hashes, file
+identity before and after capture, explicit clocks and the adapter ABI bind the
+input. Async I/O stays in Tokio, while the pure numerical operation runs in
+`spawn_blocking` under a single-operation semaphore.
+
+Each proposed A-factor change becomes a compare-before-write tape. The native
+HIA exchange kernel applies it to an owned copy. The complete scorer recomputes
+the edited image, and the inverse tape must restore every byte after either
+success, a returned evaluation error or an unwinding evaluator. Source files
+are not opened for writing. The selected proposal returns the existing
+`ExactElementEdit` representation and complete source/candidate hashes.
+
+The result receipt binds core source text, full base and adapter identities,
+activation payload, finite law, compiled hinge weights, candidate tape, C choice,
+action and settlement roots, and all three HIA source/object identities. The
+MCP wrapper adds its own route source, root Cargo manifest and lock digests.
+It returns `production_eligible: false`; planning is not deployment approval.
+The default response contains bounded summaries. Full selected audit inclusion
+is optional and still subject to the runtime transport cap.
+
+Example model-facing request, with real complete hashes supplied by the caller:
+
+```json
+{
+  "base": {"kind":"path","path":"/controlled/base.safetensors","expected_sha256":"<64 lowercase hex>"},
+  "adapter": {"kind":"path","path":"/controlled/adapter.safetensors","expected_sha256":"<64 lowercase hex>"},
+  "panel": {"kind":"path","path":"/controlled/panel.bin","expected_sha256":"<64 lowercase hex>"},
+  "objective":"preclipped_cash_instant",
+  "include_audit":false
+}
+```
+
+## Acceptance, gaps and diagnostics
+
+The C selection uses the worst of three delays and four fees, followed by the
+worst deletion of at most two dates, requiring both positive cash and positive
+nested utility. Unknown executed cash makes that candidate ineligible; it is
+never replaced by -4 basis points. Missing-price utility remains an interval.
+Separate HIA kernels check stable candidate choice and exact integer deletion
+witnesses for the fee endpoints; the Rust replay checks the complete declared
+12-scenario menu.
+
+The on-policy ledger telescopes compiler gap plus model residual to initial
+model value minus realized utility. A waiting policy can make that ledger
+identically zero while its trade-value model is wrong. Therefore the report
+also records frozen first-action Call/Put residuals on held-out observations,
+with intervals for missing settlements. Those are retrospective diagnostics
+under a passive-price/no-market-impact assumption and never select weights.
+
+## Build, reproducibility and validation scope
+
+The main integration starts at runtime commit
+`8da8ca25a59c186c155d9456ae17bd3836e53dd5`, with Rust 1.95.0 and nextest 0.9.137.
+The new path dependency is selected only for Linux x86_64 GNU. Other targets
+retain a buildable route that returns an explicit unsupported result; actual
+cross-platform compilation is not claimed without a separate gate.
+
+Normal Cargo builds hash-check and decode the small ELF hex files, then form a
+static archive. Their complete HIA sources, compiler commit, target ISA and 65
+compiler input Git blobs are included. `compile.py PINNED_HEPTA_CHECKOUT`
+rebuilds all three objects and requires byte identity and direct-machine-code
+claims without fallback. This reconstruction was executed locally; the receipt
+is in `examples/wsp18/evidence/hia_rebuild.json`.
+
+```sh
+cargo +1.95.0 check --locked --all-targets --all-features
+cargo +1.95.0 check --locked --all-targets --no-default-features
+cargo +1.95.0 clippy --locked --all-targets --all-features -- -D warnings
+cargo +1.95.0 nextest run --locked --all-targets --all-features --test-threads 1 --retries 0 --no-fail-fast
+python3 -B examples/wsp18/synthetic_mcp.py --binary target/debug/hepta-runtime --work /tmp/wsp18-owned-fixture
+```
+
+The branch-only `wsp18-native.yml` adds both feature configurations, reusable
+core tests, the actual stdio JSON-RPC fixture and exact HIA reconstruction. It
+does not publish releases or access a private checkpoint. The separate private
+protocol driver exercises the real frozen source bundle, incorrect source
+identity, future clock, invalid adapter ABI and a failure after candidate
+previews, then rechecks source hashes. Passing the synthetic fixture cannot
+substitute for the private checkpoint RPC result.
+
+Adding the path dependency changes the root Cargo manifest, which participates
+in existing weight-guard journal identity. This research change does not migrate
+or requalify historical journals and is not a production rollout. Exact gate
+outcomes belong to the corresponding CI commit and generated evidence, rather
+than to this list of commands.
+
+Private quotes, activations, model tensors, per-state empirical atoms and
+per-date traces are excluded from the public research package. Only code,
+rebuild inputs, aggregate observations and object identities are published.

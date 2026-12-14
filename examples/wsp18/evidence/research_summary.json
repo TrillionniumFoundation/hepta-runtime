@@ -1,0 +1,270 @@
+{
+  "schema": "hepta.wsp.native-research-summary.v1",
+  "runtime_base_commit": "8da8ca25a59c186c155d9456ae17bd3836e53dd5",
+  "panel_sha256": "2e40aa4c76424b1ba1baa18b4d71ad84e18413f6e3f97a6d6c5b3d27ac06aab5",
+  "base_sha256": "9d628fd971b700382ac6f65920a86f149777b2e748e0c955fb3b19695aa8f204",
+  "source_adapter_sha256": "94a8a2275e92fa6343b5c2b662c3a440c3cc870f067d73e86bb1c0069b880ee0",
+  "post_layernorm_sha256": "d122b73b1ec8c4658400abffed9ee5223e534b41cbb1a0fb7b8f335b74f8bc75",
+  "rows": 935,
+  "hours": 312,
+  "trained_or_modified_production": false,
+  "promoted": false,
+  "optimizer_scope": "seven-class mean-prior calibration of the final scorer readout; not sample-conditioned state learning",
+  "candidate_menu": {
+    "original": 1,
+    "direct": 15,
+    "PGD4096": 15,
+    "additional_controller_states": 2
+  },
+  "corrected_raw_contract": {
+    "receipt_sha256": "96db5bca872943958129a158df185f657b95f97c73e75db23aa1beae9fd2b97d",
+    "audit_sha256": "79735308073491695715ddaba0ef0422f072c365baad4d959dfba1324c995d5a",
+    "selection": "original_neuron_joint",
+    "selected_index": 0,
+    "selected_adapter_changed_words": 0,
+    "all_33_arms_wait_in_C_F_and_Flater": true,
+    "strict_positive_gate_passed": false,
+    "scope": "raw_cash_before_outer_clip is an explicit research extension",
+    "estimator": {
+      "prior": "same origin availability",
+      "pseudo_count": 8,
+      "unseen_missing_cell": "slot-global transition only, forced wait"
+    }
+  },
+  "classification": {
+    "source_run": "native02, corrected available-origin estimator",
+    "candidate_SHA_lists_match_corrected_raw03": true,
+    "menu_selection": "Direct and PGD family picks use C NLL; economic selector is separate and retained index 0",
+    "rows": [
+      {
+        "method": "original",
+        "candidate": 0,
+        "adapter_sha256": "94a8a2275e92fa6343b5c2b662c3a440c3cc870f067d73e86bb1c0069b880ee0",
+        "C": {
+          "brier": 0.9816515050214453,
+          "day_nll": 2.3055898709310543,
+          "hits": 5,
+          "n": 208,
+          "nll": 2.3044372045842696
+        },
+        "F": {
+          "brier": 0.9783610619493328,
+          "day_nll": 2.2848181042278966,
+          "hits": 17,
+          "n": 426,
+          "nll": 2.289440024902525
+        },
+        "F_later": {
+          "brier": 0.9782657888306814,
+          "day_nll": 2.2682758038179376,
+          "hits": 17,
+          "n": 424,
+          "nll": 2.288291380631417
+        }
+      },
+      {
+        "method": "direct_C_NLL",
+        "candidate": 10,
+        "adapter_sha256": "7c0c93b7440495e029d3c1e023dd4b5667298e104090aac4171db344f027ab0c",
+        "C": {
+          "brier": 0.8198839063147865,
+          "day_nll": 1.7893115251854295,
+          "hits": 63,
+          "n": 208,
+          "nll": 1.7977851691717577
+        },
+        "F": {
+          "brier": 0.8141472434003397,
+          "day_nll": 1.8380133353136354,
+          "hits": 148,
+          "n": 426,
+          "nll": 1.8095944198704281
+        },
+        "F_later": {
+          "brier": 0.8138153591457986,
+          "day_nll": 1.8286669337556511,
+          "hits": 148,
+          "n": 424,
+          "nll": 1.8087990663854612
+        }
+      },
+      {
+        "method": "PGD4096_C_NLL",
+        "candidate": 25,
+        "adapter_sha256": "f25ef7db65697a48eed82f7683f88368d512ecc48baeeb1ec2d9113f1e61b848",
+        "C": {
+          "brier": 0.8198952058501617,
+          "day_nll": 1.789331558267091,
+          "hits": 63,
+          "n": 208,
+          "nll": 1.7978082820450665
+        },
+        "F": {
+          "brier": 0.8141629791352067,
+          "day_nll": 1.8381109223330676,
+          "hits": 148,
+          "n": 426,
+          "nll": 1.8096635594305956
+        },
+        "F_later": {
+          "brier": 0.8138307215225721,
+          "day_nll": 1.8287459244289224,
+          "hits": 148,
+          "n": 424,
+          "nll": 1.8088667559802905
+        }
+      },
+      {
+        "method": "B_histogram_constant",
+        "alpha": 2,
+        "C": {
+          "brier": 0.7198382290693837,
+          "day_nll": 1.4352642255014278,
+          "hits": 88,
+          "n": 208,
+          "nll": 1.4486390133061877
+        },
+        "F": {
+          "brier": 0.6594907319129495,
+          "day_nll": 1.3367152993569908,
+          "hits": 228,
+          "n": 426,
+          "nll": 1.304334046557925
+        },
+        "F_later": {
+          "brier": 0.6583012935133165,
+          "day_nll": 1.2992120191703576,
+          "hits": 228,
+          "n": 424,
+          "nll": 1.3015277708239694
+        }
+      }
+    ]
+  },
+  "end_to_end_native_scope": "cached post-LayerNorm Z through scorer, edit, finite-law compiler, causal action and settlement",
+  "source_epoch": "Native report core-source digest binds its original build. Later transport-summary and bounds-check edits require a new gate receipt.",
+  "all_wait_ledger_scope": "Zero on-policy residual is a waiting-policy identity, not all-action law calibration. Frozen first-action counterfactual diagnostics are separate.",
+  "audit_transport": "Complete export recovered; entire 4110673-byte JSON SHA256 verified against exporter receipt",
+  "fresh_frontend_evidence": {
+    "source": "https://github.com/TrillionniumFoundation/hepta-private-ci/blob/d5ce863c3b092bbc9b6be8c39db3f44c5be78426/qualification/wsp_semantic_20261214/signals/checkpoint_chain/result.json",
+    "summary_sha256": "d4635d3e7e5b1b23268c4ea115a48facfd9cd54a93af9142e08f1b072674fad8",
+    "rows": 32,
+    "native_frontend_implemented": false
+  },
+  "raw_export_sha256": "5d87ab156078d52029b9977bca720cd04243a2dbaec222d6ba4c176c5c32e819",
+  "full_export_verified": true,
+  "corrected_preclipped_contract": {
+    "receipt_sha256": "b53e15e100735f4ab0295b20fd0fc945c4ae2a52ce1e9cb907d97fdb81abd96d",
+    "audit_sha256": "b873a4bc8e907fe3c7bfd93375a5ff6e39d835b58512f186885f93876a100f5e",
+    "selected_index": 0,
+    "selected_adapter_changed_words": 0,
+    "strict_C_F_Flater": [
+      false,
+      false,
+      false
+    ],
+    "promotable": false,
+    "all_33_arms_wait_in_C_F_and_Flater": true
+  },
+  "timing_seconds": {
+    "native02_preclipped": {
+      "analytic_planning": 0.002845709,
+      "projected_gradient_4096": 0.39929633200000003,
+      "scorer": 0.97850718,
+      "total": 2.14431153
+    },
+    "raw03_extension": {
+      "analytic_planning": 0.002052956,
+      "projected_gradient_4096": 0.39446669500000003,
+      "scorer": 0.918181086,
+      "total": 3.283017661
+    },
+    "interpretation": "Solver timings are components of the combined workflow, not independent paired end-to-end method runtimes or a full-task speedup."
+  },
+  "frozen_first_action_residuals": [
+    {
+      "phase": "C",
+      "scope": "retrospective first-action Q residual, nominal 250ms/0.1bp, passive-price/no-market-impact assumption; no policy selection from these residuals",
+      "unknown_outcome": "interval [-4,4] at first gap; never imputed cash",
+      "on_policy_zero_does_not_validate_other_actions": true,
+      "actions": [
+        {
+          "action": -1,
+          "n": 229,
+          "known": 192,
+          "residual_low_sum": -287.629277782717,
+          "residual_high_sum": -16.67419965771706,
+          "known_residual_sum": -123.1803853864793,
+          "known_predicted_sum": -140.53491879360996,
+          "known_observed_target_sum": -17.354533407130706
+        },
+        {
+          "action": 1,
+          "n": 229,
+          "known": 192,
+          "residual_low_sum": -269.4332159190063,
+          "residual_high_sum": 1.521862205993819,
+          "known_residual_sum": -99.36081592325604,
+          "known_predicted_sum": -175.53934604694413,
+          "known_observed_target_sum": -76.17853012368805
+        }
+      ]
+    },
+    {
+      "phase": "F",
+      "scope": "retrospective first-action Q residual, nominal 250ms/0.1bp, passive-price/no-market-impact assumption; no policy selection from these residuals",
+      "unknown_outcome": "interval [-4,4] at first gap; never imputed cash",
+      "on_policy_zero_does_not_validate_other_actions": true,
+      "actions": [
+        {
+          "action": -1,
+          "n": 482,
+          "known": 386,
+          "residual_low_sum": -613.1764903990538,
+          "residual_high_sum": 81.8703846009462,
+          "known_residual_sum": -191.77985917357282,
+          "known_predicted_sum": -280.39054704910814,
+          "known_observed_target_sum": -88.6106878755356
+        },
+        {
+          "action": 1,
+          "n": 482,
+          "known": 386,
+          "residual_low_sum": -668.6631492074562,
+          "residual_high_sum": 26.383725792544162,
+          "known_residual_sum": -227.52687823691826,
+          "known_predicted_sum": -375.68244361716694,
+          "known_observed_target_sum": -148.1555653802487
+        }
+      ]
+    },
+    {
+      "phase": "F_later",
+      "scope": "retrospective first-action Q residual, nominal 250ms/0.1bp, passive-price/no-market-impact assumption; no policy selection from these residuals",
+      "unknown_outcome": "interval [-4,4] at first gap; never imputed cash",
+      "on_policy_zero_does_not_validate_other_actions": true,
+      "actions": [
+        {
+          "action": -1,
+          "n": 476,
+          "known": 385,
+          "residual_low_sum": -587.3502660234763,
+          "residual_high_sum": 71.5423121015237,
+          "known_residual_sum": -188.0425940630133,
+          "known_predicted_sum": -279.0495231632663,
+          "known_observed_target_sum": -91.00692910025336
+        },
+        {
+          "action": 1,
+          "n": 476,
+          "known": 385,
+          "residual_low_sum": -649.3439480478706,
+          "residual_high_sum": 9.548630077129626,
+          "known_residual_sum": -229.86736871782256,
+          "known_predicted_sum": -374.86101584586515,
+          "known_observed_target_sum": -144.99364712804257
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "corrected_native_checks": [
+    {
+      "source_sha256": "79735308073491695715ddaba0ef0422f072c365baad4d959dfba1324c995d5a",
+      "estimator_status": "origin_availability_stratified_with_empirical_B_initial_distribution",
+      "source_object_complete_json": true,
+      "full_transport_package_hash_verified": false,
+      "source_authentication_scope": "complete parsed audit object SHA computed; no independent source-audit SHA comparison asserted",
+      "models": [
+        {
+          "name": "selected",
+          "objective": "raw_cash_before_outer_clip",
+          "atoms": 952,
+          "panels": 30,
+          "full_domain_points": 21936,
+          "initial_value": "0",
+          "max_coefficient_score_error": 5.058434552701e-15,
+          "max_first_score_error": 1.3e-15,
+          "max_value_error": 0.0,
+          "max_full_fp32_score_bound": 0.00017383917472659456,
+          "max_observed_fp32_score_error": 3.396360071801069e-06,
+          "max_observed_fp32_policy_regret": 5.6925e-14,
+          "credit_dependent_panels": 24,
+          "history_states": 49229,
+          "history_root_exact": "0",
+          "zero_credit_model_regret": "0",
+          "maximum_exact_hinges_per_q": 133,
+          "total_exact_q_hinges": 5409,
+          "maximum_native_hinges_per_q": 144
+        },
+        {
+          "name": "original",
+          "objective": "raw_cash_before_outer_clip",
+          "atoms": 952,
+          "panels": 30,
+          "full_domain_points": 21936,
+          "initial_value": "0",
+          "max_coefficient_score_error": 5.058434552701e-15,
+          "max_first_score_error": 1.3e-15,
+          "max_value_error": 0.0,
+          "max_full_fp32_score_bound": 0.00017383917472659456,
+          "max_observed_fp32_score_error": 3.396360071801069e-06,
+          "max_observed_fp32_policy_regret": 5.6925e-14,
+          "credit_dependent_panels": 24,
+          "history_states": 49229,
+          "history_root_exact": "0",
+          "zero_credit_model_regret": "0",
+          "maximum_exact_hinges_per_q": 133,
+          "total_exact_q_hinges": 5409,
+          "maximum_native_hinges_per_q": 144
+        },
+        {
+          "name": "drift",
+          "objective": "raw_cash_before_outer_clip",
+          "atoms": 952,
+          "panels": 30,
+          "full_domain_points": 21488,
+          "initial_value": "0",
+          "max_coefficient_score_error": 5.322268566709444e-15,
+          "max_first_score_error": 1.3e-15,
+          "max_value_error": 0.0,
+          "max_full_fp32_score_bound": 0.00016679583766551087,
+          "max_observed_fp32_score_error": 3.470909949640068e-06,
+          "max_observed_fp32_policy_regret": 3.4e-14,
+          "credit_dependent_panels": 24,
+          "history_states": 49229,
+          "history_root_exact": "0",
+          "zero_credit_model_regret": "0",
+          "maximum_exact_hinges_per_q": 125,
+          "total_exact_q_hinges": 5289,
+          "maximum_native_hinges_per_q": 138
+        }
+      ]
+    }
+  ],
+  "corrected_missing_price_identification": {
+    "source_sha256": "79735308073491695715ddaba0ef0422f072c365baad4d959dfba1324c995d5a",
+    "objective": "raw_cash_before_outer_clip",
+    "full_transport_package_hash_verified": false,
+    "scope": "fixed fitted-law NDU completion bounds; unknown cash remains unidentified; upper endpoint uses an explicitly labelled relaxation",
+    "models": [
+      {
+        "name": "selected",
+        "objective": "raw_cash_before_outer_clip",
+        "minimum_decimal": 0.0,
+        "feasible_completion_maximum_lower_bound_decimal": 1.0596265300349763,
+        "coupled_sensitivity_upper_decimal": 2.8530718418161283,
+        "uncoupled_rectangular_upper_decimal": 1.1450536291404791,
+        "best_proved_supremum_upper_decimal": 1.1450536291404791
+      },
+      {
+        "name": "original",
+        "objective": "raw_cash_before_outer_clip",
+        "minimum_decimal": 0.0,
+        "feasible_completion_maximum_lower_bound_decimal": 1.0596265300349763,
+        "coupled_sensitivity_upper_decimal": 2.8530718418161283,
+        "uncoupled_rectangular_upper_decimal": 1.1450536291404791,
+        "best_proved_supremum_upper_decimal": 1.1450536291404791
+      },
+      {
+        "name": "drift",
+        "objective": "raw_cash_before_outer_clip",
+        "minimum_decimal": 0.0,
+        "feasible_completion_maximum_lower_bound_decimal": 1.032311836812557,
+        "coupled_sensitivity_upper_decimal": 2.796066018655502,
+        "uncoupled_rectangular_upper_decimal": 1.1607502551220459,
+        "best_proved_supremum_upper_decimal": 1.1607502551220459
+      }
+    ]
+  },
+  "schema": "hepta.wsp.native-independent-fraction.v1",
+  "scope": "Aggregates only; private finite-law atoms and per-panel values excluded"
+}

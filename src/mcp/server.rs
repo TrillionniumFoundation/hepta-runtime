@@ -43,6 +43,7 @@ use super::request_ctx;
 use super::runtime;
 use super::weight_bellman;
 use super::weight_certificate;
+use super::weight_neuron;
 use super::weight_semantic;
 use super::weight_semantic_certificate;
 use super::McpToolCall;
@@ -308,6 +309,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"weight_guarded_linear_patch",
 	"weight_linear_ridge_plan",
 	"weight_bellman_plan",
+	"weight_neuron_plan",
 	"weight_continuation_certificate",
 	"weight_semantic_replay",
 	"weight_semantic_certificate",
@@ -2885,6 +2887,25 @@ impl OctofsServer {
 		Parameters(params): Parameters<weight_ridge::RidgePlanParams>,
 	) -> Result<String, String> {
 		weight_ridge::plan(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Plan and Replay a Native Neuron Weight Edit",
+		annotations(
+			read_only_hint = true,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Analyze one fixed HeptaTrader scorer ABI from complete-SHA-pinned base, adapter and W18NDU01 panel files within controller workspace roots or verified weight artifacts. Recompute the 768-wide scorer and F32 LoRA from frozen post-LayerNorm encoder inputs, fit a bounded B-only readout menu, compile a joint payoff/next-cell two-right controller into ReLU weights, choose once on C, and replay F and F_later with explicit cash-to-instant semantics. HIA applies and reverses candidate bytes, chooses the declared validation score and checks exact daily omission arithmetic. Returns source-bound element-edit proposals and trajectory diagnostics. Native execution is Linux x86_64 GNU only. The upstream text encoder and true market law remain external provenance obligations. Outputs are offline research candidates; source files and production authority remain unchanged."
+	)]
+	async fn weight_neuron_plan(
+		&self,
+		Parameters(params): Parameters<weight_neuron::NeuronPlanParams>,
+	) -> Result<String, String> {
+		weight_neuron::plan(params)
 			.await
 			.map_err(|error| error.to_string())
 	}

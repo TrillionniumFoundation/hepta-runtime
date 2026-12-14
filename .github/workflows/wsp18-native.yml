@@ -1,0 +1,89 @@
+name: WSP18 native research validation
+
+on:
+  push:
+    branches: ['research/wsp-20261214-r18']
+    paths:
+      - '.github/workflows/wsp18-native.yml'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'crates/hepta-weight-neuron/**'
+      - 'src/mcp/**'
+      - 'examples/wsp18/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wsp18-native-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_BUILD_JOBS: '1'
+
+jobs:
+  native:
+    name: Native source, arithmetic and actual MCP entry
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - name: Checkout exact research commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Install pinned Rust and nextest
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup component add rustfmt clippy --toolchain 1.95.0
+          rustup default 1.95.0
+          cargo install --locked --version '=0.9.137' cargo-nextest
+      - name: Install integration test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y ripgrep python3-jsonschema
+      - name: Confirm source and format
+        run: |
+          test "$(git rev-parse HEAD)" = '${{ github.sha }}'
+          cargo fmt --all -- --check
+          cargo fmt --manifest-path crates/hepta-weight-neuron/Cargo.toml --all -- --check
+      - name: Check root in both feature configurations
+        run: |
+          cargo check --locked --all-targets --all-features
+          cargo check --locked --all-targets --no-default-features
+      - name: Lint root and reusable core
+        run: |
+          cargo clippy --locked --all-targets --all-features -- -D warnings
+          cargo clippy --locked --all-targets --no-default-features -- -D warnings
+          cargo clippy --manifest-path crates/hepta-weight-neuron/Cargo.toml --locked --all-targets -- -D warnings
+      - name: Isolated runtime tests in both configurations
+        run: |
+          umask 022
+          cargo nextest run --locked --all-targets --all-features --test-threads 1 --retries 0 --no-fail-fast
+          cargo nextest run --locked --all-targets --no-default-features --test-threads 1 --retries 0 --no-fail-fast
+          cargo test --manifest-path crates/hepta-weight-neuron/Cargo.toml --locked --release
+      - name: Build runtime and exercise actual stdio MCP delivery
+        run: |
+          cargo build --locked --all-features --bin hepta-runtime
+          python3 -B examples/wsp18/synthetic_mcp.py --binary target/debug/hepta-runtime --work "$RUNNER_TEMP/wsp18-native"
+      - name: Retain synthetic MCP receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: wsp18-native-mcp-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/wsp18-native/mcp-protocol-result.json
+            ${{ runner.temp }}/wsp18-native/mcp-success.json
+            ${{ runner.temp }}/wsp18-native/mcp-stderr.log
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Checkout pinned HIA compiler
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 4eb5d1242f49745f5bceb2134e2db5f189952478
+          path: hia-compiler
+          persist-credentials: false
+      - name: Rebuild every embedded HIA object exactly
+        run: python3 -B crates/hepta-weight-neuron/compile.py hia-compiler
