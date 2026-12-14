@@ -1,0 +1,128 @@
+
+// Indexed visibility and observation bridge only. Original definitions and assertions above are unchanged.
+fn indexed_observe_tree(
+    raw: &RawMap, parent: Option<usize>, maps: &mut Vec<Value>, sections: &mut Vec<Value>,
+    map_count: &mut usize, section_count: &mut usize, contents: &mut Vec<Option<String>>,
+    retain_content: bool,
+) -> usize {
+    let id = *map_count;
+    *map_count += 1;
+    let mask = (u64::from(raw.file.is_some()) << 1)
+        | (u64::from(raw.source_root.is_some()) << 2)
+        | (u64::from(raw.sources.is_some()) << 3)
+        | (u64::from(raw.names.is_some()) << 4)
+        | (u64::from(raw.mappings.is_some()) << 5)
+        | (u64::from(raw.sources_content.is_some()) << 6)
+        | (u64::from(raw.ignore_list.is_some()) << 7)
+        | (u64::from(raw.google_ignore_list.is_some()) << 8)
+        | (u64::from(raw.sections.is_some()) << 9);
+    if id < 257 {
+        maps.push(json!({"id":id,"version":raw.version,"present_mask":mask,
+            "sections":raw.sections.as_ref().map_or(0,Vec::len),
+            "file_bytes":raw.file.as_ref().map_or(0,String::len),
+            "file_present":raw.file.is_some(),"root_bytes":raw.source_root.as_ref().map_or(0,String::len),
+            "parent_section":parent,"first_section":null,"last_section":null}));
+    }
+    if let Some(children) = raw.sections.as_ref() {
+        let mut last: Option<usize> = None;
+        for (local, child) in children.iter().enumerate() {
+            let sid = *section_count;
+            *section_count += 1;
+            if sid < 256 {
+                sections.push(json!({"id":sid,"line":child.offset.line,"column":child.offset.column,
+                    "child_map":null,"url_present":child.url.is_some(),"url_bytes":child.url.as_ref().map_or(0,String::len),
+                    "parent_map":id,"local_index":local,"next_section":null}));
+                if id < 257 {
+                    if let Some(old) = last {
+                        sections[old]["next_section"] = json!(sid);
+                    } else {
+                        maps[id]["first_section"] = json!(sid);
+                    }
+                    maps[id]["last_section"] = json!(sid);
+                    last = Some(sid);
+                }
+            }
+            if let Some(map) = child.map.as_ref() {
+                let mid = indexed_observe_tree(map, Some(sid), maps, sections, map_count, section_count, contents, retain_content);
+                if sid < 256 && mid < 257 {
+                    sections[sid]["child_map"] = json!(mid);
+                }
+            }
+        }
+    } else if retain_content {
+        if let Some(sources) = raw.sources.as_ref() {
+            for i in 0..sources.len() {
+                contents.push(raw.sources_content.as_ref().and_then(|v|v.get(i)).cloned().flatten());
+            }
+        }
+    }
+    id
+}
+
+pub(super) fn oracle_indexed_entry(input: &Value) -> Result<Value> {
+    let text = input.get("text").and_then(Value::as_str).context("text is required")?;
+    let include_rows = input.get("include_rows").and_then(Value::as_bool).unwrap_or(true);
+    let tree_only = input.get("tree_only").and_then(Value::as_bool).unwrap_or(false);
+    let request = WorkerRequest {
+        text:text.to_owned(),expected_analysis_sha256:None,collection:SourceMapCollection::Summary,
+        offset:0,limit:1,generated_position:None,
+    };
+    if let Err(error) = validate_request(&request) {
+        return Ok(json!({"ok":false,"stage":"domain","error":format!("{error:#}")}));
+    }
+    let raw: RawMap = match serde_json::from_str(text) {
+        Ok(raw) => raw,
+        Err(error) => return Ok(json!({"ok":false,"stage":"json","serde_error":error.to_string(),
+            "error":format!("invalid source-map JSON or duplicate contract member: {error}"),
+            "line":error.line(),"column":error.column(),"category":format!("{:?}",error.classify())})),
+    };
+    let file = raw.file.clone();
+    let indexed = raw.sections.is_some();
+    let mut maps = Vec::new();
+    let mut sections = Vec::new();
+    let mut map_count = 0;
+    let mut section_count = 0;
+    let mut contents = Vec::new();
+    indexed_observe_tree(&raw,None,&mut maps,&mut sections,&mut map_count,&mut section_count,&mut contents,include_rows && !tree_only);
+    let tree = json!({"map_count":map_count,"section_count":section_count,"maps":maps,"sections":sections});
+    if tree_only {
+        return Ok(json!({"ok":true,"stage":"typed-tree","tree":tree,"original_serde_executed":true}));
+    }
+    let mut decoded = Decoded::default();
+    if let Err(error) = decode_map(raw,Offset{line:0,column:0},"",0,&mut decoded) {
+        return Ok(json!({"ok":false,"stage":"domain","error":format!("{error:#}"),
+            "tree":tree,"original_decode_map_executed":true}));
+    }
+    let counts = json!({"sources":decoded.sources.len(),"names":decoded.names.len(),
+        "mappings":decoded.mappings.len(),"sections":decoded.sections,"leaf_maps":decoded.leaf_maps,
+        "embedded_lines":decoded.embedded_lines,
+        "explicitly_unmapped":decoded.mappings.iter().filter(|m|m.source.is_none()).count()});
+    let mut output = json!({"ok":true,"stage":"decoded","file":file,"indexed":indexed,"counts":counts,
+        "tree":tree,"original_decode_map_executed":true,"original_serde_executed":true,
+        "network_requests":0,"javascript_executed":false});
+    if include_rows {
+        let sources: Vec<_> = decoded.sources.iter().enumerate().map(|(index,s)| {
+            json!({"index":index,"local_index":s.local_index,"section_pointer":s.section,
+                "name":s.name,"root":s.root,"content":contents.get(index).and_then(Option::as_deref),
+                "content_bytes":s.content_bytes,"content_sha256":s.content_sha256,
+                "content_lines":s.content_index.as_ref().map(content::LineIndex::line_count),
+                "content_utf16_units":s.content_index.as_ref().map(content::LineIndex::utf16_units),"ignored":s.ignored})
+        }).collect();
+        let names: Vec<_> = decoded.names.iter().enumerate().map(|(index,n)|
+            json!({"index":index,"local_index":n.local_index,"section_pointer":n.section,"value":n.value})).collect();
+        let rows: Vec<_> = decoded.mappings.iter().map(|m|
+            json!([m.line,m.column,m.source,m.original_line,m.original_column,m.name])).collect();
+        let row_sections: Vec<_> = decoded.mappings.iter().map(|m|json!(m.section)).collect();
+        decoded.mappings.sort_by_key(|m|(m.line,m.column));
+        let sorted_rows: Vec<_> = decoded.mappings.iter().map(|m|
+            json!([m.line,m.column,m.source,m.original_line,m.original_column,m.name])).collect();
+        let sorted_sections: Vec<_> = decoded.mappings.iter().map(|m|json!(m.section)).collect();
+        output["sources"] = json!(sources);
+        output["names"] = json!(names);
+        output["rows"] = json!(rows);
+        output["row_sections"] = json!(row_sections);
+        output["sorted_rows"] = json!(sorted_rows);
+        output["sorted_sections"] = json!(sorted_sections);
+    }
+    Ok(output)
+}
