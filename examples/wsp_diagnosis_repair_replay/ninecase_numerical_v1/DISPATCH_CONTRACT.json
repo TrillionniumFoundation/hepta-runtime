@@ -1,0 +1,45 @@
+{
+  "schema": "wsp-ninecase-single-colab-dispatch-contract-v1",
+  "status": "SOURCE_QUALIFIED_FOR_ONE_PLAN_THEN_EXACT_INTENT_CHECK",
+  "source": {
+    "host": "rog",
+    "path": "/home/qian-qi/wsp_diagnosis_ninecase_20261214_5177_v4.py",
+    "bytes": 111627,
+    "sha256": "49c0887259ed14e4156144bbdb7cc2c1f462c7b4f78a1c19d7eb780be938103f"
+  },
+  "protocol_sha256": "fd4baf7fd0dbff122655616abcf9b3076d457a7a4c0bfb115281775ba177ea46",
+  "compute_request_id": "wsp-diagnosis-ninecase-science-20261214-5177-v1",
+  "provider": "colab",
+  "accelerator": "cpu",
+  "provider_timeout_seconds": 600,
+  "artifacts": [
+    "diagnosis_meta.zip",
+    "diagnosis_cases_0.zip",
+    "diagnosis_cases_1.zip",
+    "diagnosis_cases_2.zip"
+  ],
+  "collections_max_bytes": 67108864,
+  "plan_request": {
+    "host": "mac",
+    "executable": "/usr/bin/python3",
+    "args": [
+      "-c",
+      "import json,subprocess,sys\nr=subprocess.run([\"ssh\",\"-o\",\"BatchMode=yes\",\"-o\",\"ConnectTimeout=10\",\"-o\",\"ConnectionAttempts=1\",\"-o\",\"LogLevel=ERROR\",\"rog-ts\",\"/home/qian-qi/.local/bin/hepta-compute\",\"plan\",\"--request-id\",\"wsp-diagnosis-ninecase-science-20261214-5177-v1\",\"--source\",\"/home/qian-qi/wsp_diagnosis_ninecase_20261214_5177_v4.py\",\"--provider\",\"colab\",\"--accelerator\",\"cpu\",\"--timeout\",\"600\",\"--artifact\",\"diagnosis_meta.zip\",\"--artifact\",\"diagnosis_cases_0.zip\",\"--artifact\",\"diagnosis_cases_1.zip\",\"--artifact\",\"diagnosis_cases_2.zip\"],stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,timeout=120)\nprint(json.dumps({\"phase\":\"plan_only_no_science\",\"returncode\":r.returncode,\"stdout\":r.stdout,\"stderr\":r.stderr[-4000:]},sort_keys=True),flush=True)\nraise SystemExit(r.returncode)\n"
+    ],
+    "idempotency_key": "wsp-diagnosis-ninecase-science-plan-mac-20261214-5177-v1",
+    "timeout_seconds": 150
+  },
+  "execute_rule": "Only exact published sources with completed source/AST review; read returned PLANNED intent and source SHA before execute. One stable compute key; any unknown response is observation-only, not a new science request.",
+  "automatic_retry": false,
+  "existing_preflight_repeated": false,
+  "other_historical_science_repeated": false,
+  "independent_review": {
+    "blob": "08a7a6307fedc89d388aacf2903a05369428d7f1",
+    "sha256": "3d23efe4c32b821e69f7e1ef15a0eb771c6493d08b071d86aaea8bd5a2de861b"
+  },
+  "AST": {
+    "job_id": "1a276c8f85f-10ced-1b542",
+    "result_sha256": "8c459a988a88358fc1e71ad726caf42c9e22cfe5d8ab7fed072ddea96ad1eba3",
+    "numerical_calls": 0
+  }
+}

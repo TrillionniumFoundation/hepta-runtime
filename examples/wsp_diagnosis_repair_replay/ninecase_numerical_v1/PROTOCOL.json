@@ -1,0 +1,317 @@
+{
+  "schema": "diagnosis-numerical-method-replay-v1",
+  "status": "FROZEN_FOR_ONE_NUMERICAL_REPLAY",
+  "repository": "FabSchmeiss/FromDiagnosisToRepair",
+  "commit": "76a4b00513e4d1abb55794efd6617ce3dbd22168",
+  "paper": "https://arxiv.org/abs/2612.14947",
+  "source_files": {
+    "review_followup/methods.py": {
+      "bytes": 7732,
+      "sha256": "4eb64ef631042ec4c9ab6a6c2401a1dbba57d2774272fc1aadd55f1d555450d2",
+      "git_blob": "85c801d49fd163d897b760eb4ae174754a8432a2"
+    },
+    "review_followup/manifest.json": {
+      "bytes": 8062,
+      "sha256": "9f6851419b5f1c27a8d1dce061a9872090734766f74decef108b574adcf21739",
+      "git_blob": "a6341b047a05b0aca8cd7b1c8905d475f115ef28"
+    },
+    "confirmatory/baselines.py": {
+      "bytes": 5055,
+      "sha256": "62863d8e9f52fc617e459703175465504fd69b119bff2da5a622b5dad0da7866",
+      "git_blob": "9c42a7058abaeb55339fb737561eadd7c1af5eee"
+    },
+    "train_small_models.py": {
+      "bytes": 13207,
+      "sha256": "2d8c4e54fe67e77002cf320ede173a50178c9cfdd609b2cdd40b2801bfc500bb",
+      "git_blob": "9940e1f03d41703cadfb9f7af0782439cd683ee4"
+    },
+    "harness_private/manifest.json": {
+      "bytes": 650098,
+      "sha256": "8ff293fd25a220c2a86378d61dcd0622b7ed264bc99a6358efe319ab032785bd",
+      "git_blob": "ad5059c35874e2a5e76bb89e8b8a02e369b9c056"
+    },
+    "fashion_panel/private/manifest.json": {
+      "bytes": 1892748,
+      "sha256": "f91dab47e76544f8e7b059b9b6a1bc205c7c1635cb5b9e1849eff4195b7986ef",
+      "git_blob": "82a65ff370bdbd48fb276b2bdf17c0ce1de700b3"
+    }
+  },
+  "cases": [
+    {
+      "id": "MNIST_7_1001",
+      "dataset": "MNIST",
+      "seed": 1001,
+      "target": 7,
+      "source": "confirmatory/checkpoints/1001/US1/model.pt",
+      "source_sha256": "b67a5a9c612f0b052c403eed7603f1ff67f1491488531e66ee2b9fc80f047b11",
+      "historical_case": "s1001_A"
+    },
+    {
+      "id": "MNIST_7_2002",
+      "dataset": "MNIST",
+      "seed": 2002,
+      "target": 7,
+      "source": "confirmatory/checkpoints/2002/US1/model.pt",
+      "source_sha256": "f28ef14fd9193f98105d89094109806552e795005837672c96272db40044883d",
+      "historical_case": "s2002_A"
+    },
+    {
+      "id": "MNIST_7_3003",
+      "dataset": "MNIST",
+      "seed": 3003,
+      "target": 7,
+      "source": "confirmatory/checkpoints/3003/US1/model.pt",
+      "source_sha256": "d830c70de37c5ba3bbe5e23e5fbf23b9f032b5ae70963ed23de2e5cf50ca1098",
+      "historical_case": "s3003_A"
+    },
+    {
+      "id": "FashionMNIST_9_1001",
+      "dataset": "Fashion-MNIST",
+      "seed": 1001,
+      "target": 9,
+      "source": "fashion_panel/checkpoints/1001/US1_9/model.pt",
+      "source_sha256": "1c8c470cf25ed38c3597c67633bc7f2ce866149b43a0e4f1c1065582a3d84cdc",
+      "historical_case": "s1001_A9"
+    },
+    {
+      "id": "FashionMNIST_9_2002",
+      "dataset": "Fashion-MNIST",
+      "seed": 2002,
+      "target": 9,
+      "source": "fashion_panel/checkpoints/2002/US1_9/model.pt",
+      "source_sha256": "84b38bc9b5f34ea605715a81eeef526ac16bfeb837f4cf0b308f4de8af4885ea",
+      "historical_case": "s2002_A9"
+    },
+    {
+      "id": "FashionMNIST_9_3003",
+      "dataset": "Fashion-MNIST",
+      "seed": 3003,
+      "target": 9,
+      "source": "fashion_panel/checkpoints/3003/US1_9/model.pt",
+      "source_sha256": "94de707094e277587cf8ec514a5868861355f98c6bc0c27716275659846cc1b2",
+      "historical_case": "s3003_A9"
+    },
+    {
+      "id": "FashionMNIST_2_1001",
+      "dataset": "Fashion-MNIST",
+      "seed": 1001,
+      "target": 2,
+      "source": "fashion_panel/checkpoints/1001/US1_2/model.pt",
+      "source_sha256": "3b38138fbcc7c7909e090dc525ea426d5e919f2a486979bb7dd2fa639270d433",
+      "historical_case": "s1001_A2"
+    },
+    {
+      "id": "FashionMNIST_2_2002",
+      "dataset": "Fashion-MNIST",
+      "seed": 2002,
+      "target": 2,
+      "source": "fashion_panel/checkpoints/2002/US1_2/model.pt",
+      "source_sha256": "8c40fd4a4784cfe5cb7b51ef74f7a38dd8e91fe2ad01e6d8be32de452b509059",
+      "historical_case": "s2002_A2"
+    },
+    {
+      "id": "FashionMNIST_2_3003",
+      "dataset": "Fashion-MNIST",
+      "seed": 3003,
+      "target": 2,
+      "source": "fashion_panel/checkpoints/3003/US1_2/model.pt",
+      "source_sha256": "51e5f708195c5f5cf42a22c4dc7e40b4efeb2c5d6c75430d71e715b88ed9cc88",
+      "historical_case": "s3003_A2"
+    }
+  ],
+  "settings": {
+    "adam": {
+      "epochs": 1000,
+      "candidate_epochs": [
+        1,
+        2,
+        5,
+        10,
+        20,
+        50,
+        100,
+        300,
+        1000
+      ],
+      "early_stopping": false,
+      "optimizer": "torch.optim.Adam defaults",
+      "loss": "cross_entropy over all 200 repair examples",
+      "batch_size": 50,
+      "learning_rate": 0.001,
+      "batch_seed": 20261118,
+      "seed": 42,
+      "cpu_threads": 2
+    },
+    "strengths": [
+      0.25,
+      0.5,
+      0.75,
+      1
+    ],
+    "direction_order": [
+      "ridge",
+      "pinv"
+    ],
+    "retention_tolerance": 0.02,
+    "validation_budget": 10,
+    "constraint": {
+      "solver": "scipy.optimize.minimize SLSQP",
+      "ftol": 1e-10,
+      "maxiter": 750,
+      "lambda_floor": 1e-8,
+      "lambda_scale": 0.01,
+      "epsilon_max": 0.0001,
+      "solver_violation_tolerance": 1e-8,
+      "serialized_violation_tolerance": 0.00001
+    },
+    "diagnosis": "lowest source recall on labeled repair examples, tie by lowest class index",
+    "selection": "maximum admissible balanced accuracy, then minimum update L2 norm, then earlier evaluation order",
+    "fallback": "unchanged source",
+    "analytical_math": "copied factorization from confirmatory.baselines and verified against its implementation"
+  },
+  "analytical": {
+    "margin": 3,
+    "pinv_rtol": 0.00001,
+    "precision": "float32",
+    "ridge_factor": 1,
+    "source_action_indices": [
+      5,
+      7,
+      8
+    ],
+    "source_trace": "astra_results/runs/novalidation__mlp32__7_1pct_no_bias__dataset_known/record.json"
+  },
+  "methods": [
+    "analytical_all_full",
+    "analytical_row_full",
+    "analytical_row_damped",
+    "adam_all_weights",
+    "adam_row",
+    "qp_full",
+    "qp_damped"
+  ],
+  "comparison_scope": "Numerical methods on all nine original public US1 checkpoints with frozen biases. No editor/LLM replay, no retraining original source networks, no claim of unpublished or fresh holdout.",
+  "admission": "Freeze sources/protocol, one isolated science attempt. Select all methods for all nine cases from only repair/validation before any test inference. Seal candidate artifacts and choices before official test scoring.",
+  "primary_gate": {
+    "metric": "balanced_accuracy",
+    "gain": "strictly positive",
+    "maximum_per_class_recall_loss": 0.02,
+    "validation_only": true
+  },
+  "selection_rule": "maximum admissible balanced accuracy, then minimum changed classifier-weight L2 norm, then earlier fixed menu order; fallback is unchanged source",
+  "parameter_permissions": "Analytical-all and Adam-all edit only classifier.weight (320 F32 words); row methods edit exactly the diagnosed one-row support (32 F32 words). All biases and encoder words remain byte-identical.",
+  "diagnosis": "lowest repair recall, first-index tie; source case target metadata is never used to choose a row",
+  "cache_and_actual_artifacts": "Common frozen features for repair/validation; changed selections are saved as complete source+edited-head checkpoints, reloaded, prefix identity checked, and tested with full model forward. Head-cache/logit equality uses the same batch shapes.",
+  "datasets": {
+    "MNIST": {
+      "manifest": "harness_private/manifest.json",
+      "mirror": "https://ossci-datasets.s3.amazonaws.com/mnist/",
+      "expected_train": 60000,
+      "expected_validation": 5979,
+      "expected_repair": 200,
+      "expected_test": 10000
+    },
+    "Fashion-MNIST": {
+      "manifest": "fashion_panel/private/manifest.json",
+      "mirror": "https://raw.githubusercontent.com/zalandoresearch/fashion-mnist/master/data/fashion/",
+      "expected_train": 60000,
+      "expected_validation": 5980,
+      "expected_repair": 200,
+      "expected_test": 10000
+    }
+  },
+  "numerical_environment": {
+    "python": [
+      3,
+      13
+    ],
+    "numpy": "2.4.6",
+    "scipy": "1.16.3",
+    "torch": "2.14.1+cpu",
+    "threads": 2,
+    "device": "cpu",
+    "autocast": false,
+    "tf32": false,
+    "interop_threads": 1,
+    "cpu_affinity_count": 1,
+    "status": "PINNED_FROM_COMPLETED_METADATA_ONLY_COLAB_PREFLIGHT",
+    "python_full_version": "3.13.18",
+    "preflight_environment_sha256": "935f6e7abcbe59dd4f4d38bea3f98cd0038abd8a8366cd0dcfffb2c626b3c149",
+    "preflight_compute_request_id": "wsp-diagnosis-ninecase-env-20261214-5177-v1",
+    "preflight_provider_released": true
+  },
+  "budgets": {
+    "cases": 9,
+    "source_training_runs": 0,
+    "maximum_adam_optimizer_steps": 72000,
+    "maximum_adam_epochs": 18000,
+    "maximum_ridge_solves": 18,
+    "maximum_pseudoinverses": 18,
+    "maximum_QP_solves": 9,
+    "maximum_QP_iterations_each": 750,
+    "maximum_validation_candidates_per_method": 9,
+    "maximum_test_model_artifacts": 72,
+    "maximum_test_rows_per_artifact": 10000,
+    "maximum_test_inference_batches": 720,
+    "bootstrap_replicates": 4000,
+    "bootstrap_seed": 20261214,
+    "science_wall_seconds": 360,
+    "environment_setup_seconds": 180,
+    "total_cloud_timeout_seconds": 600,
+    "maximum_output_bytes": 67108864,
+    "automatic_retry": 0,
+    "package_installations": 0,
+    "maximum_compressed_data_file_bytes": 33554432,
+    "maximum_single_artifact_bytes": 16777216,
+    "maximum_encoder_rows": 1000000,
+    "maximum_head_rows": 8000000
+  },
+  "uncertainty": "Paired class-stratified resampling, common image resamples across seeds/methods within each dataset, conditional on these fixed nine historical source networks. It is not uncertainty over fresh tasks or agents.",
+  "comparisons": [
+    [
+      "analytical_row_damped",
+      "adam_row"
+    ],
+    [
+      "qp_damped",
+      "adam_row"
+    ],
+    [
+      "analytical_all_full",
+      "adam_all_weights"
+    ]
+  ],
+  "method_provenance": "Use the exact reviewed original methods/baselines modules. Extract only the reviewed original MLP32 AST class to avoid importing unrelated training/editor entry points; record this loader adaptation.",
+  "all_results_not_yet_executed": true,
+  "author_reported_adam_cpu_threads": 4,
+  "execution_adaptations": [
+    "Use two intra-op Torch threads consistently before every operation, matching the unmodified baselines.candidates internal setting; one allowed CPU affinity and one inter-op thread. The historical Adam configuration reported four threads, so this is a numerical replay with explicit environment adaptation, not a timing reproduction.",
+    "Extract only original MLP32 AST; manually decode hash-pinned IDX with float32 division by 255 matching ToTensor. No torchvision training or editor entry points import.",
+    "Original released portable baselines.py SHA differs from historical manifest but its direction byte equality is checked by the unmodified methods.py; report both identities.",
+    "Historical review_followup/panel.py is not present in the released commit (404 observed); this new controller follows the released configuration and unmodified proposal methods. It does not reproduce the later submission_analysis rounded-to-14-decimals ranking, fresh networks or random control panels.",
+    "Use the existing supported legacy Colab profile: 600 seconds, 32-MiB file limit. Pin observed preinstalled packages, save only original compressed IDX files below the cap, decompress bounded raw bytes in memory, and publish four <=16-MiB evidence archives, total <=64 MiB. Do not change any profile limits.",
+    "During every actual selected full model test forward, a temporary features hook compares its actual hidden bytes to the same-batch frozen source H. It adds no encoder/model calls. Logits are compared separately."
+  ],
+  "draft_revision": 4,
+  "selection_L2": "float64 norm of difference between decoded F32 parameters, after promotion; no rounded gate or metric",
+  "historical_unused_config_fields": {
+    "raw_if_no_admissible": "highest scoring valid changed candidate under the same tie-breaks, marked diagnostic",
+    "repair_only_abstain": "candidate repair balanced accuracy must strictly improve and no originally correct repair example may become wrong",
+    "validation_assisted_candidates": [
+      "source",
+      "ridge",
+      "pinv"
+    ],
+    "validation_calls": 3,
+    "validation_selection": "highest balanced validation accuracy among candidates with no per-class recall loss greater than 0.02, ties prefer source then ridge then pinv; accept only strictly positive gain"
+  },
+  "output_artifacts": [
+    "diagnosis_meta.zip",
+    "diagnosis_cases_0.zip",
+    "diagnosis_cases_1.zip",
+    "diagnosis_cases_2.zip"
+  ],
+  "environment_freeze_rule": "Replace draft package versions only from the separate completed metadata-only Colab preflight, before science is frozen or dispatched; no installs.",
+  "process_group_rule": "The single science child inherits the provider-owned process group; provider cancellation includes it. Local timeouts kill only the one owned child. No descendant subprocesses are used by the numerical code.",
+  "source_qualification": "Final source review and zero-numeric AST qualification must precede the single compute execute; FROZEN means the numerical specification is immutable, not that science has run."
+}

@@ -1,0 +1,218 @@
+{
+  "schema": "nine-checkpoint-numerical-replay-v4-narrow-independent-review-v1",
+  "reviewer": "/root/native_snapshot",
+  "status": "PASS_STATIC_AND_STDLIB_AST_SCIENCE_PENDING",
+  "blocking_findings": [],
+  "prior_algorithm_review_blob": "b5b052bfc619ddd5c5759eba13299ad58f38a0e4",
+  "reviewed_bundle": {
+    "git_blob": "e2785b70c8cb3820bcdeb330171a28256d801dc1",
+    "bytes": 194223,
+    "sha256": "09c32b4c5d3059b1ad363f55bb3fb56c81c92cff6f4f6917b6111fc3b0048b24"
+  },
+  "files": [
+    {
+      "path": "io_support.py",
+      "bytes": 8799,
+      "sha256": "8a8412b42285d446c58e2427e472845dd64e487df587f82e143a2441f7837fc0"
+    },
+    {
+      "path": "analysis_tools.py",
+      "bytes": 3309,
+      "sha256": "de972266649547d5adf7cb0259b5d6fb048bf281b875bfcc87e0d970d3dffccf"
+    },
+    {
+      "path": "replay.py",
+      "bytes": 21471,
+      "sha256": "75f1390156cfa525241bad2e91834e27462936cf7df3f3e3efc8cc4423c4b504"
+    },
+    {
+      "path": "bootstrap.py",
+      "bytes": 8191,
+      "sha256": "3bd4712849132e008c2e14cedf6e9926c2d6967ed5d16a0a2a284ba861e40aeb"
+    },
+    {
+      "path": "PROTOCOL.json",
+      "bytes": 13469,
+      "sha256": "fd4baf7fd0dbff122655616abcf9b3076d457a7a4c0bfb115281775ba177ea46"
+    },
+    {
+      "path": "README.md",
+      "bytes": 5702,
+      "sha256": "045f83349f27d36b304046cffdaa91952580db23ce7c9d8e1beed1a75a60c960"
+    },
+    {
+      "path": "UPSTREAM_LICENSE.txt",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "path": "PREFLIGHT_ENVIRONMENT.json",
+      "bytes": 3155,
+      "sha256": "935f6e7abcbe59dd4f4d38bea3f98cd0038abd8a8366cd0dcfffb2c626b3c149"
+    },
+    {
+      "path": "SOURCE_SEAL.json",
+      "bytes": 1161,
+      "sha256": "d22b2fcfd1cd03b683fccc0edc012a9d5b92765e59db1b38f3ca0fb56ab7e1ee"
+    },
+    {
+      "path": "cloud_entry.py",
+      "bytes": 111627,
+      "sha256": "49c0887259ed14e4156144bbdb7cc2c1f462c7b4f78a1c19d7eb780be938103f"
+    }
+  ],
+  "resolved": [
+    {
+      "id": "H1",
+      "status": "resolved",
+      "finding": "Each actual full test forward installs one temporary model.features hook, captures that call's output, removes the hook in finally, requires exactly one captured output, and compares its bytes to the original model's corresponding same-size batch H. Cached-head logits are compared separately. No extra encoder or model call is introduced."
+    },
+    {
+      "id": "M1",
+      "status": "resolved",
+      "finding": "verified becomes true only after child exit0/no timeout plus RESULTS/COMPLETE status, exact-count flag, and results byte/SHA linkage. BOOTSTRAP_RECEIPT uses verified. The manifest distinguishes complete_marker_present from verified_complete_science and receives that verified flag."
+    },
+    {
+      "id": "E1",
+      "status": "resolved",
+      "finding": "No pip or dependency installation remains. Exact preflight-qualified Python patch and numpy/scipy/torch versions are frozen. IDX transport stays compressed on disk with a 32MiB cap; bounded in-memory decompression is verified against original raw hashes at download and against retained identities at actual use. Data and dependency directories are excluded from output archives."
+    }
+  ],
+  "additional_checks": [
+    {
+      "name": "scientific core delta",
+      "finding": "The fixed 9 cases, seven methods, all-choice-before-test ordering, support restrictions, optimization menus, counter caps, selection criteria, metrics and paired uncertainty are unchanged. analysis_tools.py is byte-identical. replay.py changes only frozen interpreter checking and the actual-H observation hook."
+    },
+    {
+      "name": "old descriptive settings",
+      "finding": "Unused author raw/repair-only/old validation-choice fields are explicitly moved to historical_unused_config_fields; they do not silently promise additional unbudgeted arms."
+    },
+    {
+      "name": "source payload",
+      "finding": "The actual outer source binds 81459 raw payload bytes/SHA73277969..., exactly 9 flat unique source names, each content size/SHA, and an 8-entry seal. Protocol fd4baf7f... and metadata preflight935f6e7a... are correctly bound. Outer source creates its task root and each source/output only once; existing output is rejected before source materialization."
+    },
+    {
+      "name": "process-group retention",
+      "finding": "Outer uses execv without setsid. The one science Popen has start_new_session=False, retaining the provider's process group. The reviewed numerical controller contains no subprocess-creation path. Local timeout kills/waits its owned numerical child, while the provider group continues to contain bootstrap and child. This is a source-level containment finding, not an observed provider-cancellation experiment."
+    },
+    {
+      "name": "work and time bounds",
+      "finding": "Input setup has one 180s alarm and the sole numerical child has 360s wall/CPU and one CPU affinity. There is no retry or fallback environment. 72000 Adam,18 ridge,18 pinv,9QP and 72 artifacts/720 full batches remain. Existing static row-count bounds remain 871017 encoder rows and6828561 head rows, below the unchanged guards."
+    },
+    {
+      "name": "evidence shards",
+      "finding": "Every member is assigned once to metadata or one of three declared three-case shards. Raw evidence total is capped at60MiB; each shard payload including metadata manifest is capped at15MiB before creation; each of four ZIP files has a final16MiB guard. ZIPs are create-only and fsynced; private raw image files are not exported. The total maximum final artifact size is64MiB."
+    },
+    {
+      "name": "upstream compatibility source inspection",
+      "finding": "The exact NumPy v2.4.6 numpy/lib/_shape_base_impl.py source still defines row_stack as a deprecated vstack wrapper (Git blob c9e0fd316e04adbb222949053ceebac0a7520f88). No numerical-module import or compatibility patch was performed by this reviewer."
+    }
+  ],
+  "ast_qualification": {
+    "host": "rog",
+    "job_id": "1a276c8f85f-10ced-1b542",
+    "idempotency_key": "wsp-diagnosis-ninecase-v4-ast-only-20261214-5177-v1",
+    "request_digest": "70ef274278a2e5f4c6fc3f66a1beaeb5019c9b3b67b56176685a26918f51ee7d",
+    "request_blob": "ae1792e5399a702fdcc3fb789404932230aa68bd",
+    "status": "succeeded",
+    "exit_code": 0,
+    "output_complete": true,
+    "output_durable": true,
+    "source_read": "/home/qian-qi/wsp_diagnosis_ninecase_20261214_5177_v4.py",
+    "result_bytes": 2272,
+    "result_sha256": "8c459a988a88358fc1e71ad726caf42c9e22cfe5d8ab7fed072ddea96ad1eba3",
+    "result": {
+      "ast_count": 5,
+      "ast_files": [
+        "/home/qian-qi/wsp_diagnosis_ninecase_20261214_5177_v4.py",
+        "io_support.py",
+        "analysis_tools.py",
+        "replay.py",
+        "bootstrap.py"
+      ],
+      "checkpoint_reads": 0,
+      "dataset_reads": 0,
+      "entry_bytes": 111627,
+      "entry_device": 66306,
+      "entry_inode": 27080462,
+      "entry_path": "/home/qian-qi/wsp_diagnosis_ninecase_20261214_5177_v4.py",
+      "entry_sha256": "49c0887259ed14e4156144bbdb7cc2c1f462c7b4f78a1c19d7eb780be938103f",
+      "executed_entry": false,
+      "gradient_updates": 0,
+      "model_calls": 0,
+      "mutated_target_files": 0,
+      "new_scientific_attempts": 0,
+      "numerical_modules_imported": [],
+      "package_installations": 0,
+      "parser_python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+      "payload_bytes": 81459,
+      "payload_sha256": "7327796919f62108f1cf545b293c3106466ffb73f1121b0743d7b37df17e1538",
+      "preflight_sha256": "935f6e7abcbe59dd4f4d38bea3f98cd0038abd8a8366cd0dcfffb2c626b3c149",
+      "protocol_sha256": "fd4baf7fd0dbff122655616abcf9b3076d457a7a4c0bfb115281775ba177ea46",
+      "retained_array_reads": 0,
+      "schema": "paper-v4-actual-entry-stdlib-AST-qualification-v1",
+      "scientific_source_imports": 0,
+      "solver_calls": 0,
+      "source_members": {
+        "PREFLIGHT_ENVIRONMENT.json": {
+          "bytes": 3155,
+          "sha256": "935f6e7abcbe59dd4f4d38bea3f98cd0038abd8a8366cd0dcfffb2c626b3c149"
+        },
+        "PROTOCOL.json": {
+          "bytes": 13469,
+          "sha256": "fd4baf7fd0dbff122655616abcf9b3076d457a7a4c0bfb115281775ba177ea46"
+        },
+        "README.md": {
+          "bytes": 5702,
+          "sha256": "045f83349f27d36b304046cffdaa91952580db23ce7c9d8e1beed1a75a60c960"
+        },
+        "SOURCE_SEAL.json": {
+          "bytes": 1161,
+          "sha256": "d22b2fcfd1cd03b683fccc0edc012a9d5b92765e59db1b38f3ca0fb56ab7e1ee"
+        },
+        "UPSTREAM_LICENSE.txt": {
+          "bytes": 11357,
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        },
+        "analysis_tools.py": {
+          "bytes": 3309,
+          "sha256": "de972266649547d5adf7cb0259b5d6fb048bf281b875bfcc87e0d970d3dffccf"
+        },
+        "bootstrap.py": {
+          "bytes": 8191,
+          "sha256": "3bd4712849132e008c2e14cedf6e9926c2d6967ed5d16a0a2a284ba861e40aeb"
+        },
+        "io_support.py": {
+          "bytes": 8799,
+          "sha256": "8a8412b42285d446c58e2427e472845dd64e487df587f82e143a2441f7837fc0"
+        },
+        "replay.py": {
+          "bytes": 21471,
+          "sha256": "75f1390156cfa525241bad2e91834e27462936cf7df3f3e3efc8cc4423c4b504"
+        }
+      },
+      "source_seal_entries": 8,
+      "status": "passed",
+      "tensor_constructions": 0,
+      "wall_seconds": 0.005952407023869455
+    },
+    "scope": "AST syntax and source identity only. Parser is the reported ROG CPython3.14.4; this is not a scientific run or a claim that a target Colab model forward has occurred. The entry itself also parses the four sources under the frozen target interpreter before downloads."
+  },
+  "limits": [
+    "Static/AST PASS does not establish actual model accuracy, timing completion, QP convergence or cloud provider delivery.",
+    "The nine public historical cases and current environment remain distinct from historical GPT/editor sessions, a fresh holdout, or a general backprop replacement claim.",
+    "All actual science must remain a separate single dispatch after root publication/readback/GO. This review executes no scientific entry."
+  ],
+  "reviewer_executed": {
+    "actual_stdlib_AST_attempts": 1,
+    "AST_files": 5,
+    "scientific_entry_executions": 0,
+    "numerical_module_imports": 0,
+    "dataset_or_checkpoint_or_retained_array_reads": 0,
+    "tensor_constructions": 0,
+    "model_forwards": 0,
+    "solvers": 0,
+    "gradient_updates": 0,
+    "package_installations": 0
+  }
+}
