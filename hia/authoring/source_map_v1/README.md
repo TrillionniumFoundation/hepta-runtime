@@ -127,8 +127,8 @@ belongs to the separate HIA identity component.
 
 The indexed image implements parsing, DFS, VLQ decoding and stable sorting.
 The separately qualified indexed-report component below emits JSON using actual
-native SMIX, query, content and identity outputs. Complete HIA orchestration and
-public runtime routing remain separate integration work. No source URL or source program is executed.
+native SMIX, query, content and identity outputs. Owned two-image and raw-request compositions are qualified below;
+public runtime routing remains separate integration work. No source URL or source program is executed.
 
 ## Request admission and analysis identity
 
@@ -324,6 +324,33 @@ phase diagnostics preserve the original codes and byte offsets; public serde
 error text and public runtime routing remain open. The separate WorkerRequest
 JSON component implements typed framing.
 
+## Indexed admission HIA orchestration
+
+[The owned first stage](stage1_indexed/README.md) composes the unchanged request
+and indexed decoder functions, owns their temporary buffers and emits complete
+HSIX packets for the second stage. Regular and indexed roots use the same path.
+All 94 imported functions survive complete reverse-name checks. The source has
+106 functions, 1,345 blocks and 7,189 operations within the original guards.
+
+Its original gate contains **604 native calls**: 534 first-stage calls and
+70 second-stage calls. There are **451 complete paired VM comparisons**,
+seven additional complete resource VM cases and **462 original ledgers**.
+Four step-budget stops remain excluded from complete comparisons. Three indexed
+stops retain their original ledgers; the regular stop also retains partial
+buffers. Six VM allocation-failure cases preserve output and release all owners.
+
+The public recipe was executed from fresh authoring and compilation, producing
+identical source, object and image bytes. It repeated the complete gate using
+retained Rust references and zero fresh Rust calls. Complete fresh buffers,
+compiler buffers and archived observations were independently checked. The large
+chain transports a 19,492,292-byte HSIX packet derived from 200,000 mappings and
+6 MiB of embedded content. Historical extended-budget VM claims are not inherited.
+
+The first stage's private input profile is 16 MiB. Its original 8 MiB map-text
+semantic bound and error priorities remain unchanged. The raw-request chain
+below records a real mismatch at this private frame boundary; this package does
+not qualify all possible WorkerRequest inputs.
+
 ## Indexed report HIA orchestration
 
 [The owned second stage](stage2_indexed/README.md) consumes an actual HSIX
@@ -355,11 +382,44 @@ and raw WorkerRequest admission have separate pipeline qualifications. The
 observer admits input up to 64 MiB; HIA checks a narrower 32 MiB HSIX limit and
 bounds its internal report packet at 64 MiB. Compiler and VM guards are unchanged.
 
+## Raw JSON through all three native images
+
+[The three-stage package](three_stage/README.md) feeds actual raw WorkerRequest
+JSON to the HIA framer, passes its actual HSRQ bytes into the owned first stage,
+and passes the resulting HSIX bytes into the owned report stage. The host copies
+opaque emitted bytes; it does not generate mappings, identities, query results
+or successful report JSON.
+
+The original corpus contains **70 requests, 210 native calls and 70 fresh
+original Rust calls**. All **59 successful reports match Rust byte for byte**;
+11 refusals preserve the original report category and priority as structured
+private errors. Complete original Rust diagnostic prose remains open.
+
+The original gate records **162 complete native/VM comparisons out of
+169 original-ledger observations**, with seven step-budget stops preserved.
+All three VMs complete on 50 requests. Every request still runs all three native
+images. The portable recipe independently repeated the same 210 calls, compared
+all complete output/workspace buffers, and reproduced all 169 ledger files and
+the seven budget partial buffers. It reused the 70 actual Rust responses and
+made no new Rust calls. Reproduction is not counted as additional semantic cases.
+
+A separate four-request audit demonstrates the entry-domain gap: HSRQ lengths
+above 16 MiB can be refused by the observer or private first-stage extent guard
+before the original invalid-identity, pagination or 8 MiB text refusal. That
+audit adds eight actual native calls, four actual Rust calls and three observer
+refusals before entry. Its status remains OBSERVED_COVERAGE_GAP. The original
+images, failed boundaries and all successful corpus evidence are preserved.
+
+These pipeline counts remain separate from the individual component totals.
+The package pins all three source/image/observer identities and official Hepta
+inputs. It does not register a public route or claim installed worker,
+production, cancellation or whole-runtime replacement.
+
 ## Integration scope
 
-Public routing for WorkerRequest JSON, full serde diagnostic text, complete indexed
-orchestration, cancellation and MCP routing remain separate
-work. These component gates bind the fixed Hepta dependency below; they do not
+Public routing for WorkerRequest JSON, full serde diagnostic text, complete entry-domain
+compatibility, cancellation and MCP routing remain separate work. Owned indexed
+orchestration and the fixed raw-request corpus are qualified above. These component gates bind the fixed Hepta dependency below; they do not
 assert compatibility or qualification for a different current compiler.
 
 This increment does not change public tool registration or the default runtime.
