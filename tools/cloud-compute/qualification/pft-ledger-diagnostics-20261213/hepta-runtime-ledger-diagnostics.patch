@@ -1,0 +1,309 @@
+--- a/tools/cloud-compute/colab/release_dispatcher.py
++++ b/tools/cloud-compute/colab/release_dispatcher.py
+@@ -51,6 +51,41 @@
+ 
+ class DispatchError(Exception):
+     """A fixed, public error code; never include config or SQLite contents."""
++
++
++class LedgerReadError(DispatchError):
++    """A blocked read with fixed, non-sensitive diagnostic fields."""
++
++    STAGES = frozenset({"open", "file_guards", "connect", "transaction",
++        "schema", "quick_check", "unique_indices", "row_invariants",
++        "identity_lookup", "inode_check", "identity_validation"})
++
++    def __init__(self, code, stage, sqlite_errorcode=None, sqlite_errorname=None):
++        super().__init__(code)
++        self.diagnostics = {"stage": stage if stage in self.STAGES else "open"}
++        if type(sqlite_errorcode) is int and 0 <= sqlite_errorcode <= 0x7fffffff:
++            self.diagnostics["sqlite_errorcode"] = sqlite_errorcode
++            if (isinstance(sqlite_errorname, str)
++                    and re.fullmatch(r"SQLITE_[A-Z0-9_]{1,64}", sqlite_errorname)
++                    and getattr(sqlite3, sqlite_errorname, None) == sqlite_errorcode):
++                self.diagnostics["sqlite_errorname"] = sqlite_errorname
++
++
++def _ledger_sqlite_failure(exc, stage):
++    """Classify a failed read without revealing SQL, paths or exception text."""
++    number = getattr(exc, "sqlite_errorcode", None)
++    primary = number & 0xff if type(number) is int else None
++    if primary in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
++        code = "DISPATCH_LEDGER_BUSY"
++    elif primary == sqlite3.SQLITE_INTERRUPT:
++        code = "DISPATCH_LEDGER_READ_INTERRUPTED"
++    elif primary in (sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB):
++        code = "DISPATCH_LEDGER_INVALID"
++    elif primary == sqlite3.SQLITE_ERROR and stage == "schema":
++        code = "DISPATCH_LEDGER_INVALID"
++    else:
++        code = "DISPATCH_LEDGER_UNREADABLE"
++    return LedgerReadError(code, stage, number, getattr(exc, "sqlite_errorname", None))
+ 
+ 
+ class _Parser(argparse.ArgumentParser):
+@@ -225,29 +260,36 @@
+ def _ledger_runner(state, field, identity):
+     """Read only routing metadata, never historical code or job arguments."""
+     path = state / "jobs.sqlite3"
++    stage = "open"
+     try:
+         with _parent(path, private=True) as (parent, name):
+             source = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=parent)
+             try:
++                stage = "file_guards"
+                 info = os.fstat(source)
+                 _regular(info, private=True)
+                 _auxiliaries(parent, name)
++                stage = "connect"
+                 db = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True,
+                                      isolation_level=None, timeout=2)
+                 try:
++                    stage = "transaction"
+                     deadline = time.monotonic() + 3
+                     db.set_progress_handler(lambda: int(time.monotonic() >= deadline), 1000)
+                     db.execute("PRAGMA query_only=ON")
+                     db.execute("PRAGMA trusted_schema=OFF")
+                     db.execute("BEGIN")
++                    stage = "schema"
+                     tables = dict(db.execute("SELECT name,type FROM sqlite_master WHERE name IN ('jobs','events')"))
+                     if tables != {"jobs": "table", "events": "table"}:
+                         raise DispatchError("DISPATCH_LEDGER_INVALID")
+                     db.execute("SELECT job_id,idempotency_key,runner_sha256,profile_hash,submit_attempts,state,endpoint,dispatched_at,worker_pid,worker_start_ticks,receipt_json,manifest_json FROM jobs LIMIT 0")
+                     db.execute("SELECT job_id,event FROM events LIMIT 0")
++                    stage = "quick_check"
+                     if db.execute("PRAGMA quick_check(1)").fetchall() != [("ok",)]:
+                         raise DispatchError("DISPATCH_LEDGER_INVALID")
+                     # Both identities must still have their original uniqueness guarantees.
++                    stage = "unique_indices"
+                     unique = set()
+                     for index in db.execute("PRAGMA index_list(jobs)"):
+                         if index[2] and not index[4]:
+@@ -257,6 +299,7 @@
+                         raise DispatchError("DISPATCH_LEDGER_AMBIGUOUS")
+                     # A malformed key in another row must not turn an old key
+                     # into apparent absence (SQLite TEXT columns can hold BLOBs).
++                    stage = "row_invariants"
+                     invalid = db.execute("""SELECT 1 FROM jobs WHERE
+                         typeof(job_id)!='text' OR typeof(idempotency_key)!='text'
+                         OR length(CAST(job_id AS BLOB)) NOT BETWEEN 1 AND 128
+@@ -271,16 +314,19 @@
+                     # field is chosen internally by _parse, never taken from a CLI SQL expression.
+                     if field not in ("job_id", "idempotency_key"):
+                         raise DispatchError("DISPATCH_IDENTITY_INVALID")
++                    stage = "identity_lookup"
+                     rows = db.execute("SELECT job_id,idempotency_key,runner_sha256,profile_hash FROM jobs WHERE "
+                                       + field + "=? LIMIT 2", (identity,)).fetchall()
+                     if len(rows) > 1:
+                         raise DispatchError("DISPATCH_LEDGER_AMBIGUOUS")
++                    stage = "inode_check"
+                     current = os.stat(name, dir_fd=parent, follow_symlinks=False)
+                     if (current.st_dev, current.st_ino) != (info.st_dev, info.st_ino):
+                         raise DispatchError("DISPATCH_LEDGER_CHANGED")
+                     _auxiliaries(parent, name)
+                     if not rows:
+                         return None
++                    stage = "identity_validation"
+                     job, key, runner, profile = rows[0]
+                     if (job if field == "job_id" else key) != identity:
+                         raise DispatchError("DISPATCH_IDENTITY_AMBIGUOUS")
+@@ -295,9 +341,11 @@
+             finally:
+                 os.close(source)
+     except FileNotFoundError:
+-        raise DispatchError("DISPATCH_LEDGER_MISSING") from None
+-    except sqlite3.Error:
+-        raise DispatchError("DISPATCH_LEDGER_INVALID") from None
++        raise LedgerReadError("DISPATCH_LEDGER_MISSING", stage) from None
++    except sqlite3.Error as exc:
++        raise _ledger_sqlite_failure(exc, stage) from None
++    except DispatchError as exc:
++        raise LedgerReadError(str(exc), stage) from None
+ 
+ 
+ def _release_map(config):
+@@ -434,14 +482,20 @@
+ 
+ def main(argv=None):
+     os.umask(0o077)
++    diagnostics = None
+     try:
+         plan = make_plan(sys.argv[1:] if argv is None else argv)
+         os.execve(plan.command[0], plan.command, plan.environment())
+     except DispatchError as exc:
+         code = str(exc)
++        if isinstance(exc, LedgerReadError):
++            diagnostics = exc.diagnostics
+     except (OSError, ValueError, TypeError, KeyError):
+         code = "DISPATCH_LOCAL_EVIDENCE_UNAVAILABLE"
+-    print(json.dumps({"status": "blocked", "error_code": code}))
++    result = {"status": "blocked", "error_code": code}
++    if diagnostics is not None:
++        result["diagnostics"] = diagnostics
++    print(json.dumps(result))
+     return 2
+ 
+ 
+--- a/tools/cloud-compute/colab/test_release_dispatcher.py
++++ b/tools/cloud-compute/colab/test_release_dispatcher.py
+@@ -455,5 +455,75 @@
+         self.assertEqual(plan.command[6:], tuple(argv))
+ 
+ 
++    def test_sqlite_exclusive_lock_reports_busy_without_mutating_ledger(self):
++        locker = sqlite3.connect(self.ledger.path, isolation_level=None)
++        try:
++            locker.execute("PRAGMA journal_mode=DELETE")
++            before = self.ledger.path.read_bytes()
++            locker.execute("BEGIN EXCLUSIVE")
++            with self.assertRaises(dispatch.LedgerReadError) as caught:
++                self.plan(self.args_submit("busy-original-key"))
++            self.assertEqual(str(caught.exception), "DISPATCH_LEDGER_BUSY")
++            self.assertEqual(caught.exception.diagnostics["sqlite_errorcode"] & 0xff,
++                             sqlite3.SQLITE_BUSY)
++        finally:
++            locker.rollback()
++            locker.close()
++        self.assertEqual(self.ledger.path.read_bytes(), before)
++
++    def test_original_read_deadline_reports_interrupted_and_keeps_all_rows(self):
++        self.submit()
++        with self.ledger.connection() as db:
++            columns = [row[1] for row in db.execute("PRAGMA table_info(jobs)")]
++            template = list(db.execute("SELECT * FROM jobs LIMIT 1").fetchone())
++            job_column = columns.index("job_id")
++            key_column = columns.index("idempotency_key")
++            rows = []
++            for i in range(1000):
++                row = template.copy()
++                row[job_column] = "fixture-job-" + str(i)
++                row[key_column] = "fixture-key-" + str(i)
++                rows.append(row)
++            db.executemany("INSERT INTO jobs VALUES(" + ",".join("?" for _ in columns) + ")", rows)
++        before = self.snapshot()
++        clock = iter([0.0] + [4.0] * 100000)
++        with mock.patch.object(dispatch.time, "monotonic", side_effect=lambda: next(clock)):
++            with self.assertRaises(dispatch.LedgerReadError) as caught:
++                self.plan(self.args_submit("deadline-original-key"))
++        self.assertEqual(str(caught.exception), "DISPATCH_LEDGER_READ_INTERRUPTED")
++        self.assertEqual(caught.exception.diagnostics["sqlite_errorcode"], sqlite3.SQLITE_INTERRUPT)
++        self.assertEqual(self.snapshot(), before)
++
++    def test_sqlite_error_diagnostics_never_publish_exception_body(self):
++        private = "fixture-only-sensitive-sql-path-and-account"
++        cases = [
++            (sqlite3.SQLITE_LOCKED, "SQLITE_LOCKED", "DISPATCH_LEDGER_BUSY"),
++            (sqlite3.SQLITE_IOERR_READ, "SQLITE_IOERR_READ", "DISPATCH_LEDGER_UNREADABLE"),
++            (sqlite3.SQLITE_NOTADB, "SQLITE_NOTADB", "DISPATCH_LEDGER_INVALID"),
++        ]
++        for number, name, expected in cases:
++            with self.subTest(sqlite_error=name):
++                upstream = sqlite3.OperationalError(private)
++                upstream.sqlite_errorcode = number
++                upstream.sqlite_errorname = name
++                failure = dispatch._ledger_sqlite_failure(upstream, "connect")
++                output = io.StringIO()
++                with mock.patch.object(dispatch, "make_plan", side_effect=failure), \
++                     mock.patch.object(dispatch.os, "execve") as execute, \
++                     redirect_stdout(output):
++                    self.assertEqual(dispatch.main([]), 2)
++                execute.assert_not_called()
++                public = json.loads(output.getvalue())
++                self.assertEqual(public["error_code"], expected)
++                self.assertEqual(public["diagnostics"],
++                    {"stage": "connect", "sqlite_errorcode": number, "sqlite_errorname": name})
++                self.assertNotIn(private, output.getvalue())
++        unsafe_name = sqlite3.OperationalError(private)
++        unsafe_name.sqlite_errorcode = sqlite3.SQLITE_IOERR
++        unsafe_name.sqlite_errorname = private
++        self.assertNotIn("sqlite_errorname",
++            dispatch._ledger_sqlite_failure(unsafe_name, "connect").diagnostics)
++
++
+ if __name__ == "__main__":
+     unittest.main()
+--- a/tools/cloud-compute/colab/README.md
++++ b/tools/cloud-compute/colab/README.md
+@@ -299,3 +299,17 @@
+ ### 最终输出限额
+ 
+ Runner 在子进程及其进程组停止后重新检查 stdout/stderr 的最终字节数。即使子进程在两次轮询之间以退出码 0 结束，任何一个输出流超过 `max_output_bytes` 也会报告 `failed` 和 `output_size_limit`。等于限额仍可成功。历史任务继续绑定原 runner 哈希；升级部署必须保留对应旧版本。
++
++
++### 账本读取诊断
++
++Dispatcher 在只读 SQLite 查询期间发生错误时仍拒绝启动所选 launcher。错误分类区分读取条件与格式检查；它们都不构成原 key 的 absence，也不授权重投：
++
++| 错误码 | 含义 |
++| --- | --- |
++| DISPATCH_LEDGER_BUSY | SQLite 报告 BUSY 或 LOCKED，包括扩展错误码。 |
++| DISPATCH_LEDGER_READ_INTERRUPTED | SQLite 读取被中断；不单凭该码推断中断原因。 |
++| DISPATCH_LEDGER_INVALID | 检测到无效结构/历史行，或 SQLite 报告 CORRUPT、NOTADB、必需 schema 查询错误。 |
++| DISPATCH_LEDGER_UNREADABLE | 其他 SQLite 读取故障，例如 I/O 或无法打开。 |
++
++公开 diagnostics 只含固定阶段，以及可用时的数值 sqlite_errorcode 和本机 SQLite 模块实际定义的常量名 sqlite_errorname；不输出异常正文、SQL、文件路径或账户内容。原 2 秒 SQLite 等待、3 秒 progress handler、完整性/唯一性/全部历史行格式/权限/inode 检查保持不变。新分类不改变旧任务的身份、runner 选择或原 unknown 状态，也不会自动重发提交。
+--- a/tools/cloud-compute/SOURCE-MANIFEST.json
++++ b/tools/cloud-compute/SOURCE-MANIFEST.json
+@@ -119,14 +119,15 @@
+         "sha256": "a2d9903f3658fec0dfa8c54a75d361f3e291f9a5337cc04de4041245c8723f47"
+       },
+       "published": {
+-        "bytes": 23617,
+-        "sha256": "52c6fd6e626f1f918c26a25fee9a9a9ce8c900f3edc8bd33913eab00a86372af"
++        "bytes": 24731,
++        "sha256": "cdbce171507140604ca67e11d1f563c90cd751a1f630955baed5b1d5f45c9b52"
+       },
+       "unchanged": false,
+       "changed_since_initial_publication": true,
+       "changes": [
+         "Initial portability, example or privacy packaging, retained from the baseline publication.",
+-        "Document final output budgets and preserved-release dispatch for existing immutable runner hashes."
++        "Document final output budgets and preserved-release dispatch for existing immutable runner hashes.",
++        "Document fail-closed SQLite read categories without authorizing unknown-effect retries."
+       ]
+     },
+     {
+@@ -635,13 +636,14 @@
+       "accepted_release": null,
+       "initial_publication": null,
+       "published": {
+-        "bytes": 21033,
+-        "sha256": "0eeba60aa2e67edda47cf6cf1f6645848b0d399acb70cb3b1264ab4aeb0ceb99"
+-      },
+-      "unchanged": false,
+-      "changed_since_initial_publication": true,
+-      "changes": [
+-        "Select a trusted retained release from the original ledger runner hash without changing job intent."
++        "bytes": 23525,
++        "sha256": "cf01d5355e1d4f4a97dde9210dde1e4f667b7915e2a0532dfa4ff0955d93aeec"
++      },
++      "unchanged": false,
++      "changed_since_initial_publication": true,
++      "changes": [
++        "Select a trusted retained release from the original ledger runner hash without changing job intent.",
++        "Classify SQLite read failures with fixed safe diagnostics while preserving all routing guards and unknown effects."
+       ]
+     },
+     {
+@@ -649,13 +651,14 @@
+       "accepted_release": null,
+       "initial_publication": null,
+       "published": {
+-        "bytes": 22868,
+-        "sha256": "9edbd6bbe8468f0eec0b0c4de5157579304be3f5ee5026e83393593506658afa"
+-      },
+-      "unchanged": false,
+-      "changed_since_initial_publication": true,
+-      "changes": [
+-        "Regression tests for immutable runner release selection and fail-closed identity checks."
++        "bytes": 26709,
++        "sha256": "ce0a8a5134adf631465a62f52e9e3bead2e79d694792cc8082a5c33f6a3e8d6e"
++      },
++      "unchanged": false,
++      "changed_since_initial_publication": true,
++      "changes": [
++        "Regression tests for immutable runner release selection and fail-closed identity checks.",
++        "Exercise genuine lock contention, read interruption and allowlisted diagnostics without provider calls."
+       ]
+     },
+     {
