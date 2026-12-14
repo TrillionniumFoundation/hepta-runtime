@@ -345,13 +345,23 @@ HIA 在单独对齐的参数 buffer 中预检并写入 166 words，宿主保留�
 
 [WSP28](../wsp28_native_affine_margin/README.zh-CN.md)将至多147项的 b−Aδ 区间计算与margin接受比较放进HIA整数内核。Q29系数/参数增量端点相乘直接产生Q58；有界性推导保证signed64不溢出，整个输入完成检查后才写输出。首次资格61个合法原生行、90个全局顶点对照、35个原生拒绝、7个宿主范围拒绝，错误接受和Fraction差异均为0；12次保守拒绝单列，不当成格式失败。
 
-WSP26实际候选的1,500行集成另行冻结，逐条使用两个实际存储词各自的Fraction之差和exact RHS，随后核对原完整模型1,004状态及两已知law。首次ROG执行已在基线准备阶段被固定动作/特征身份门拒绝，native0、LP0、改参0；140.706秒为包含解释器和依赖安装的运输总时间，不是native耗时。原候选字节未变，8,023-byte完整归档与11个成员已核对。[原始失败与归档证据](../wsp28_native_affine_margin/evidence/host_v1/ARTIFACT_VERIFICATION.json)。尚不能区分target还是H不同，更不能先认定具体浮点库或权重错误；原协议未放宽，也未重试。
+WSP26实际候选的1,500行集成另行冻结，逐条使用两个实际存储词各自的Fraction之差和exact RHS，随后核对原完整模型1,004状态及两已知law。首次ROG执行已在基线准备阶段被固定动作/特征身份门拒绝，native0、LP0、改参0；140.706秒为包含解释器和依赖安装的运输总时间，不是native耗时。原候选字节未变，8,023-byte完整归档与11个成员已核对。[原始失败与归档证据](../wsp28_native_affine_margin/evidence/host_v1/ARTIFACT_VERIFICATION.json)。随后 WSP30 已单独确认只有 H 身份不同，target 与其余身份匹配；尚不能认定具体浮点库或权重错误。原 WSP28 协议未放宽，也未重试。
 
 ### 7.9 分离平台漂移与 Belief 表达能力
 
-[WSP30](../wsp30_platform_identity_diagnostic/README.zh-CN.md)单独冻结两 world 的原始 prepare_world 观察，分别核对 target、H、state/root/order、action/mask 和两套 graph；源码、数值 profile 及隔离宿主运输均已静态独立审阅。本快照尚未执行该诊断。没有旧平台参考数组时，hash 差异不能转成绝对、相对或 ULP 误差，也不能据此认定具体库是原因。[迁移证明义务](../wsp30_platform_identity_diagnostic/PORTABILITY_OBLIGATIONS.md)给出 A、b 区间和机器 score 误差的保守传播，并明确同一 H 的相关性、1,284 条固定 terminal 比较和原 tie 顺序均须覆盖；已有内核不等于已有全网络区间 forward。
+[WSP30](../wsp30_platform_identity_diagnostic/README.zh-CN.md)单独冻结两 world 的原始 prepare_world 观察，分别核对 target、H、state/root/order、action/mask 和两套 graph；源码、数值 profile 及隔离宿主运输均已静态独立审阅。首次实际诊断已完成 1,004 状态，每个 world 的九项非 H 身份均匹配、H 身份不匹配；母本未改变，native/LP/改参均为 0。科学耗时 0.992786 秒；完整归档的 19 个成员及两份内部 manifest 已核对，13 个公开成员见 [执行证据](../wsp30_platform_identity_diagnostic/evidence/host_v1/ARTIFACT_VERIFICATION.json)。没有旧平台参考数组时，hash 差异不能转成绝对、相对或 ULP 误差，也不能据此认定具体库是原因。[迁移证明义务](../wsp30_platform_identity_diagnostic/PORTABILITY_OBLIGATIONS.md)给出 A、b 区间和机器 score 误差的保守传播，并明确同一 H 的相关性、1,284 条固定 terminal 比较和原 tie 顺序均须覆盖；已有内核不等于已有全网络区间 forward。
 
-[WSP29](../wsp29_belief_separability/README.zh-CN.md)把 Belief 头缺陷拆成可证明的线性分离问题：共享 B 的正 margin 见证，或精确非负凸组合 Gᵀλ=0 的不可分见证。27 项资格通过，只有一个四行 XOR 合成 LP；实际 checkpoint 诊断尚未运行。当前三条 Colab CPU 身份在 07:50 UTC 均报告 AUTH_KEYRING_LOCKED；独立 ROG 执行还需先解明 WSP28 的共享 H 身份失败。冻结期望值不因资源或平台改变而被替换。
+[WSP29](../wsp29_belief_separability/README.zh-CN.md)把 Belief 头缺陷拆成可证明的线性分离问题：共享 B 的正 margin 见证，或精确非负凸组合 Gᵀλ=0 的不可分见证。27 项资格通过，只有一个四行 XOR 合成 LP；实际 checkpoint 诊断尚未运行。07:50 UTC 的三条 Colab CPU 身份曾报告 AUTH_KEYRING_LOCKED；12:49 UTC 的新只读观察已均为 ready（不保证分配）。WSP30 已定位共享 H 身份失败，但没有旧参考数组，仍不能把新 H 当作原冻结 H。冻结期望值不因资源或平台改变而被替换。
+
+### 7.10 与 H 无关的终端目标冲突：先冻结、再观察
+
+[WSP33](../wsp33_cross_law_terminal_obstruction/PROTOCOL.md)已封存一次只读扫描：使用 WSP30 完整归档中两个 mask 和四个 terminal reward 数组，按固定原顺序检查两已知 law 对相同可观测输入的 submit0/submit1 方向是否相反；只保留首个严格冲突见证。预算为 1,004 状态、60 秒、1 CPU，模型前向、H 数组 materialization、LP/QP、native 与改参均为 0。**本次提交时尚未执行**。
+
+如果确有相反标签，共享 law-blind 表示下两行 h 与 −h 的等权凸组合严格消去；joint 正间隔分离不可能。该有限反例不否定单 law Belief 修复、continuation 获取信息、共享 NDU 折中或优于弱母本。两 submit 的条件 minimax regret 推导见 [独立数学说明](../wsp33_cross_law_terminal_obstruction/CONDITIONAL_REGRET.md)，不把条件 regret 外推为完整策略的下界。
+
+### 7.11 最新文献资源增量
+
+[2026-12-14 文献核查](reference/LITERATURE_INCREMENT_20261214.md)补充 Bench the Weights 的多缺陷修复任务、预算与公开资源缺口。官方代码快照未包含已承诺的 42 题完整权重/数据，不能宣称全量复现。组合编辑可能需要保留无即时收益的中间状态，但最终候选仍须通过完整既定验收；程序重放成本与 GPT 自主发现成本分列。
 
 ## 8. 原生子系统还缺哪些连接
 

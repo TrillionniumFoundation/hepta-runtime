@@ -2,7 +2,33 @@
 
 这是与 WSP28/WSP29 分开的观察协议。触发条件是主代理报告：WSP28 在 ROG 的首次实际集成停于 prepare_only_frozen_old1004，错误为 “fixed action/feature identity differs”，尚未发生 native 调用或 LP。本包没有重新执行该失败实验，也不修改其证据。
 
-**当前交付只完成源码、语法检查和协议封存。实际模型重构调用为 0。** 是否在 ROG、Kaggle 或其它获准环境运行，由主代理在审阅后决定；每个执行目录只允许一次完整诊断。
+**封存时**只完成源码、语法检查和协议审阅，实际模型重构调用为 0；随后已按原协议完成首次 ROG 诊断。下节给出实际观察，不覆盖封存记录，也不重跑 WSP28。每个执行目录仍只允许一次完整诊断。
+
+## 首次实际诊断：只发现 H 身份不一致
+
+首次执行于 UTC 2026-12-14 08:27:03—08:27:04 完成。原始 `prepare_world` 两次均完成，共 1,004 个已暴露状态；科学程序耗时 **0.992786 秒**，宿主包装耗时 **1.151007 秒**。LP、native、参数编辑均为 0。这里的“两次 prepare”不等于“两次网络前向”，程序没有逐一计数原 prepare 内部的前向。
+
+| 身份或行为 | IID：459 状态 | OOD：545 状态 |
+|---|---|---|
+| world、state count、root、state order | 全部匹配 | 全部匹配 |
+| action map、mask 解码、target | 全部匹配 | 全部匹配 |
+| learned 与 independent graph | 全部匹配 | 全部匹配 |
+| H 存储字节 SHA-256 | **不匹配** | **不匹配** |
+| 同平台 actual/checked 动作差 | 0 | 0 |
+| 同平台 actual/checked score 最大绝对差 | 4.440892098500626e-16 | 4.440892098500626e-16 |
+
+实际 H 分别为：
+
+- IID：`600db1833111afe8b4fbc4bf0e4b69eed2f5c06acce7d453fde165c6c1543b2e`
+- OOD：`e79a9bd37b4a05283f83d0d696d593bbf1636f4c1dc2b0cb6e823ef5a4c83dbe`
+
+这关闭了“原报错究竟是 target 还是 H 不同”的诊断分支。它没有给出具体数值库根因。旧平台参考 H 数组未取得，因此跨平台绝对、相对与 ULP 误差仍不可计算；表中同平台 score 差不能代替这个缺失的误差界。观察到的 glibc / CPU / 数值库身份只作为记录，不能单凭版本不同认定因果。
+
+完整私有归档为 **440,923 bytes**，SHA-256 `3e1e137a721d33c6344adcfc4c0332413573eb8d8e7b7647983d771d399e193f`；19 个唯一成员及两份内部 manifest 已核对。本目录只发布 13 个公开成员及 [恢复校验回执](evidence/host_v1/ARTIFACT_VERIFICATION.json)，6 个原始数组/图/profile 成员保留在私有证据中。[完整公开结果](evidence/host_v1/run/RESULTS.json)给出逐项身份与执行计数。
+
+原 WSP28 继续保持失败，WSP29 仍为实际诊断未执行。新 snapshot 是本次平台观察，不能替换它们原来的 expected hash。任何当前平台候选验收须使用单独协议，不能把本次诊断记作 1,500 行 HIA 集成已经通过。
+
+`SCIENCE_MANIFEST.json` 记录原封存快照（commit `5ff0478a35a9ad6f6658e085e28d93010d5fc2f3`），其中 README 的 hash 是封存时版本；该文件保持原字节。本次扩展后的文件以 `DELIVERY_MANIFEST.json` 为准。科学脚本、冻结协议与宿主运输协议均未改变。
 
 ## 能从源码确定什么
 

@@ -133,3 +133,9 @@ UTC 2026-12-14 07:48:47 至 07:51:07，ROG 使用已公开 commit `bf2e5766ba545
 
 既有 Runtime Rust artifact patch/restore 仍负责其自己的持久化路径；本目录新增的是一个实际 HIA 整数检查内核。原生 LP、完整 HIA forward、整个 NDU 全局 gate 和 crash-atomic 模型事务均不在本组件的完成声明内。
 
+
+## 后续独立诊断：原失败保持失败
+
+[WSP30 首次诊断](../wsp30_platform_identity_diagnostic/README.zh-CN.md)完成了同两 world、1,004 状态的分项核查：每个 world 的九项非 H 身份匹配，只有 H 的存储字节 hash 不同。目标动作、状态顺序、动作映射与两套环境图均匹配。因旧参考 H 数组缺失，差异幅度、ULP 与具体库根因未确定；同平台 actual/checked score 差不构成跨平台误差界。
+
+WSP30 没有调用 native、求解或改参。原 WSP28 的首次身份拒绝及全部失败证据保持原样；本段不将失败改写为通过，不替换冻结期望值。当前平台重新核验原候选需另行冻结完整数值身份、1,500 个 Q 比较与 1,284 个固定 terminal 比较。
