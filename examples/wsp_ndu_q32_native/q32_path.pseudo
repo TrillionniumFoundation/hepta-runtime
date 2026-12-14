@@ -1,0 +1,104 @@
+def signed_less(a:u64,b:u64)->bool:
+    sign_a=a>>63
+    sign_b=b>>63
+    if sign_a!=sign_b:
+        return sign_a>sign_b
+    return a<b
+
+def q32_product(discount:u64,value:u64)->u64:
+    negative=value>>63
+    magnitude=value
+    if negative!=0:
+        magnitude=0-value
+    high=magnitude>>32
+    low=magnitude&LOW_MASK
+    part=low*discount
+    quotient=high*discount+(part>>32)
+    remainder=part&LOW_MASK
+    if remainder>Q32_HALF or (remainder==Q32_HALF and (quotient&1)!=0):
+        quotient=quotient+1
+    if negative!=0:
+        quotient=0-quotient
+    return quotient
+
+def overflow_kind(a:u64,b:u64)->u64:
+    sign_a=a>>63
+    sign_b=b>>63
+    sign_sum=(a+b)>>63
+    if sign_a==sign_b and sign_a!=sign_sum:
+        if sign_a==0:
+            return 1
+        return 2
+    return 0
+
+def clipped_sum(a:u64,b:u64,lower:u64,upper:u64)->u64:
+    kind=overflow_kind(a,b)
+    if kind==1:
+        return upper
+    if kind==2:
+        return lower
+    value=a+b
+    if signed_less(value,lower):
+        return lower
+    if signed_less(upper,value):
+        return upper
+    return value
+
+def validate(data:readbuf)->u64:
+    if length(data)<48 or length(data)>MAX_INPUT:
+        return INVALID_INPUT_EXTENT
+    if load(data,0)!=MAGIC:
+        return INVALID_MAGIC
+    n=load(data,8)
+    if n<1 or n>MAX_EVENTS:
+        return INVALID_COUNT
+    if length(data)!=48+16*n:
+        return INVALID_INPUT_EXTENT
+    if load(data,40)!=0:
+        return INVALID_RESERVED
+    lower=load(data,24)
+    upper=load(data,32)
+    if signed_less(lower,upper)==False:
+        return INVALID_BOUNDS
+    terminal=load(data,16)
+    if signed_less(terminal,lower) or signed_less(upper,terminal):
+        return INVALID_TERMINAL
+    i=0
+    while i<n:
+        at=48+16*i
+        instant=load(data,at)
+        if signed_less(instant,lower) or signed_less(upper,instant):
+            return INVALID_INSTANT
+        if load(data,at+8)>Q32_SCALE:
+            return INVALID_DISCOUNT
+        i=i+1
+    return 0
+
+def entry(data:readbuf,output:mutbuf)->u32:
+    if length(output)<MIN_OUTPUT or length(output)>MAX_OUTPUT:
+        return INVALID_OUTPUT
+    status=validate(data)
+    if status!=0:
+        return status
+    n=load(data,8)
+    if length(output)!=24+8*n:
+        return INVALID_OUTPUT
+    lower=load(data,24)
+    upper=load(data,32)
+    current=load(data,16)
+    put(output,16+8*n,current)
+    i=n
+    projections=0
+    while i>0:
+        i=i-1
+        at=48+16*i
+        instant=load(data,at)
+        continuation=q32_product(load(data,at+8),current)
+        result=clipped_sum(instant,continuation,lower,upper)
+        if overflow_kind(instant,continuation)!=0 or result!=instant+continuation:
+            projections=projections+1
+        put(output,16+8*i,result)
+        current=result
+    put(output,0,n)
+    put(output,8,projections)
+    return 24+8*n

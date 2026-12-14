@@ -1,0 +1,160 @@
+{
+  "build_budget": {
+    "address_space_limit_bytes": 1073741824,
+    "attempts": 1,
+    "cooperative_result_deadline_seconds": 120,
+    "cpu_affinity_count": 1,
+    "cpu_limit_seconds": 120,
+    "external_operator_wall_limit_required": true,
+    "kernel_invocations": 0,
+    "object_emissions": 0,
+    "shared_image_emissions": 1
+  },
+  "compiler_commit": "4eb5d1242f49745f5bceb2134e2db5f189952478",
+  "counters_at_source_freeze": {
+    "builds": 0,
+    "checkpoint_reads": 0,
+    "model_calls": 0,
+    "native_calls": 0,
+    "parameter_writes": 0,
+    "reference_cases_executed": 0,
+    "solver_calls": 0
+  },
+  "evidence": {
+    "alias": "fixed ABI error plus unchanged entire live allocation",
+    "failure": "create-only attempt plus append/fsync call intents, partial files, failure receipt",
+    "invalid": "fixed expected error plus unchanged entire output sentinel",
+    "unknown_dispatch": "read original identity only; no automatic resubmission",
+    "valid": "input/output bytes plus Fraction equality and each-index error bounds"
+  },
+  "foreign_buffer_max_extent": 8240,
+  "input_contract": {
+    "bounds_strictly_ordered": true,
+    "discount_max": 4294967296,
+    "discount_min": 0,
+    "endian": "little",
+    "event_bytes": 16,
+    "events_max": 512,
+    "events_min": 1,
+    "foreign_alias_error": 17179869184,
+    "foreign_extent_error": 4294967296,
+    "fraction_bits": 32,
+    "input_exact_bytes": "48+16*n",
+    "input_header_bytes": 48,
+    "kernel_error_words": {
+      "INVALID_BOUNDS": 4294967290,
+      "INVALID_COUNT": 4294967292,
+      "INVALID_DISCOUNT": 4294967287,
+      "INVALID_INPUT_EXTENT": 4294967294,
+      "INVALID_INSTANT": 4294967288,
+      "INVALID_MAGIC": 4294967293,
+      "INVALID_OUTPUT": 4294967295,
+      "INVALID_RESERVED": 4294967291,
+      "INVALID_TERMINAL": 4294967289
+    },
+    "output_exact_bytes": "24+8*n",
+    "output_words": "n,projection_count,U[0],...,U[n]",
+    "reserved_word": 0,
+    "signed_raw_width_bits": 64,
+    "success_return": "24+8*n",
+    "terminal_and_every_instant_within_bounds": true,
+    "validation_before_any_output_write": true
+  },
+  "integer_contract": {
+    "INVALID_BOUNDS": 4294967290,
+    "INVALID_COUNT": 4294967292,
+    "INVALID_DISCOUNT": 4294967287,
+    "INVALID_INPUT_EXTENT": 4294967294,
+    "INVALID_INSTANT": 4294967288,
+    "INVALID_MAGIC": 4294967293,
+    "INVALID_OUTPUT": 4294967295,
+    "INVALID_RESERVED": 4294967291,
+    "INVALID_TERMINAL": 4294967289,
+    "LOW_MASK": 4294967295,
+    "MAGIC": 13887047468139598,
+    "MAX_EVENTS": 512,
+    "MAX_INPUT": 8240,
+    "MAX_OUTPUT": 4120,
+    "MIN_OUTPUT": 32,
+    "Q32_HALF": 2147483648,
+    "Q32_SCALE": 4294967296
+  },
+  "not_implemented": [
+    "objective authentication",
+    "event digest or sequence validation",
+    "stochastic expectation",
+    "Bellman optimizer",
+    "fixed-law robust policy evaluation",
+    "general NDU/FBSDE solver",
+    "weight editor",
+    "production integration"
+  ],
+  "numeric_contract": {
+    "error_bound_physical_units": "at index k: (n-k)*2^-33; n<=512 gives <=2^-24",
+    "product": "nearest ties-to-even of discount_raw*value_raw/2^32",
+    "projection": "min(upper,max(lower,mathematical_sum))",
+    "projection_count": "number of events whose mathematical sum changes under clipping",
+    "reference": "Fraction floor/remainder oracle, independent of native limbs/wrap",
+    "rounding_error_reference": "same stored inputs, same clipping, exact real product",
+    "sum": "mathematical signed integer sum before clipping"
+  },
+  "ordering": [
+    "review and publish source protocol before build",
+    "one build produces create-only BUILD_BINDING before any native qualification",
+    "review/bind exact BUILD_BINDING SHA before qualification",
+    "one qualification attempt; preserve all partial outputs and failures; no automatic retry"
+  ],
+  "qualification_budget": {
+    "address_space_limit_bytes": 268435456,
+    "attempts": 1,
+    "compiler_calls": 0,
+    "cooperative_result_deadline_seconds": 30,
+    "cpu_affinity_count": 1,
+    "cpu_limit_seconds": 30,
+    "external_operator_wall_limit_required": true,
+    "host_refusals": 8,
+    "native_call_intents": 86
+  },
+  "qualification_cases": {
+    "alias_native": 2,
+    "host_refusals": 8,
+    "invalid_native": 22,
+    "maximum_native_calls": 86,
+    "valid_native": 62
+  },
+  "schema": "wsp-ndu-q32-source-protocol-v1",
+  "scope": "Q32 clipped deterministic path numeric kernel",
+  "source_bytes": {
+    "MATH_NOTES.md": 5614,
+    "README.md": 7055,
+    "api.py": 5315,
+    "build.py": 8826,
+    "cases.py": 5195,
+    "contract.py": 1949,
+    "freeze_protocol.py": 5854,
+    "integrity.py": 3463,
+    "q32_path.pseudo": 2843,
+    "qualify.py": 10921,
+    "reference.py": 2232
+  },
+  "source_sha256": {
+    "MATH_NOTES.md": "1357255b64fca6d68050f152d79f5fe7cb451de3977aa83f8112f9d49b9e91b7",
+    "README.md": "65f476761e2f77def73c053de28a870c72b1ad88d7bddb5b5923aa6821fa88d9",
+    "api.py": "f8827365e192d512bd05afddfc2f276055e2f62f1c7c719a0992aa31827f911e",
+    "build.py": "96cc5129fb96831c492c19b925b925e8704e03c118f4454346770cd241777fbb",
+    "cases.py": "b2115a677714effc83a97c27b55f5ce26b3571e0c7cc1dd87d5fb9cc9f8d7746",
+    "contract.py": "e02322a7c74d2a19f3c02d8d0ebb94237bcad178a8b7a0bbfa2c056dd612e667",
+    "freeze_protocol.py": "76e58b9fd440c2f35213439bd87b5f23aa2c136c6b2d3e803d14c5e8d468a11b",
+    "integrity.py": "b09872c4be81fadbd7307bd51a36d9f5159a3903a554c7e516bee2d062dcc9c2",
+    "q32_path.pseudo": "1fe924468357a514949395b25ebb06a2cea6bc0c2fd914786227f4176a7b6041",
+    "qualify.py": "369301d579a48564adb1f6c86dc24dce05720cb1563533d56f206954aa1bccb3",
+    "reference.py": "775b8e81e048e071c6d5cc6d404dbc55ea3638ad8a95b54b0192561eae81c46d"
+  },
+  "support_sha256": {
+    "wsp18_native_ldlt/author_support.py": "2587e4a96e56ca33fb92c719fbb11a9a294e3f10c69dea24c679615fb66deda8",
+    "wsp18_native_ldlt/upstream/finite_binary64.hepta": "9c79fd920948720c56b1f4713c17c9eb6a23ab17338ffd6394a3795ef717313b",
+    "wsp18_native_ldlt/upstream/provenance.json": "9afb573894049f4916f3df450bb7da36446dc2639cb88ec68a45014ba0535603",
+    "wsp28_native_affine_margin/affine_margin.pseudo": "412fb79d9547bc273a96bd08ee1a6cf94bce04bc0b8ee493f0637c11c2892aa5"
+  },
+  "synthetic_seed": 20261214
+}

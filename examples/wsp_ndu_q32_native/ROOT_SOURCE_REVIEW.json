@@ -1,0 +1,35 @@
+{
+  "schema": "wsp-ndu-q32-root-source-review-v1",
+  "status": "PASS_FOR_SINGLE_BOUNDED_BUILD_NOT_YET_NATIVE_QUALIFIED",
+  "source_protocol_sha256": "368de19ce9f913fde9bb67cab8ddf3ec98525a6e0de0e557487ae3972952df74",
+  "source_files_read_and_hashed": 13,
+  "reviewer": "root",
+  "findings": [
+    "The magnitude split computes floor(|x|*g/2^32) without unsigned multiplication overflow for signed-i64 x and 0<=g<=2^32; the remainder implements ties-to-even including INT64_MIN.",
+    "Signed addition overflow direction is detected before projection, so wrapped sums cannot select the wrong bound. Projection count excludes exact equality with a bound.",
+    "Input extent, magic, count, reserved word, ordered bounds, terminal and every event are checked before any output write. Exact output size is checked before emitting U[n].",
+    "The input maximum 48+16*512=8240 and output maximum 24+8*512=4120 match all offsets. The foreign wrapper handles buffer overlap and extent before entry; qualification uses only pointers into real live allocations.",
+    "The reference uses arbitrary-precision Fraction and floor/remainder rather than reusing the native sign/magnitude algorithm.",
+    "With the same stored inputs and clipping, gamma in [0,1] and 1-Lipschitz projection yield E[k] <= gamma[k]*E[k+1]+2^-33, hence E[k] <= (n-k)*2^-33 <=2^-24. This is not an error bound for arbitrary NDU, unprojected wealth, or unknown input quantization.",
+    "Namespace restoration is checked against the pre-namespace AST; compiler and support identities are pinned. Build emits one shared image and does not call the kernel.",
+    "Qualification is separately bound to BUILD_BINDING and uses 62 valid, 22 invalid, 2 alias native calls plus 8 host rejections. Each intended native call is recorded before dispatch; refusal output and read-only input are checked for mutation."
+  ],
+  "review_limitations": [
+    "This is a static source review; zero compilation, native calls, model calls or solver calls have occurred in this review.",
+    "Finite qualification cannot prove the compiler semantics or all ABI/platform behavior.",
+    "The numeric ABI intentionally does not authenticate goal/objective, events, law, model parameters, graph transitions or transaction costs. Those remain external obligations.",
+    "The implementation is a deterministic clipped-path recurrence. Stochastic Bellman evaluation, nonlinear NDU/FBSDE and production policy acceptance are not completed by this kernel."
+  ],
+  "next_steps": {
+    "build": {
+      "maximum_attempts": 1,
+      "shared_emissions": 1,
+      "kernel_invocations": 0,
+      "cpu_seconds": 120,
+      "address_space_bytes": 1073741824,
+      "operator_wall_seconds": 180
+    },
+    "qualification": "Root must independently read and bind exact BUILD_BINDING plus emitted HIA/build metadata before authorizing the one frozen qualification. No new or repeated cases are authorized here.",
+    "failure_policy": "Preserve the original attempt and diagnostics. Unknown remote effect is reconciled under the same identity; do not automatically resubmit."
+  }
+}
