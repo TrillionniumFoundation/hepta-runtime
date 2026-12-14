@@ -147,6 +147,27 @@ def derive(runtime, hepta):
         complete_cold_qualified=False, installed_qualified=False)
     outputs.update({'public_request_audit_query_packet_v1.hepta': raw,
                     'public_request_audit_query_packet_v1_composition.json': encode(proof)})
+
+    pseudo = read(HERE + 'query_response.pseudo').decode()
+    constants = {'INVALID': 0xffffffff, 'SHORT': 0xfffffffe,
+        **{name: support.WORD(value) for name, value in {
+            'REQUEST': 'PRARES01', 'RESPONSE': 'RQAQR001', 'CONTROL': 'HIAAUO01',
+            'HISTORY': 'HIAAHO01', 'ARCHIVE_OLD': 'HIARQO01', 'USAGE_OLD': 'HIAUSO01',
+            'ARCHIVE': 'HIARQO02', 'USAGE': 'HIAUSO02'}.items()}}
+    raw, names, proof = support.compile_new(api, source,
+        {name: aliases[name] for name in ('load', 'put')}, pseudo, constants,
+        'runtime_public_request_audit_query_response_v1')
+    proof.update(schema='hepta.runtime.public-request-audit-query-response.v1', aliases=names,
+        baseline=BASE_PIN, pseudo=pin(read(HERE + 'query_response.pseudo')), constants=constants,
+        original_daemon_reply_maximum=65600, exact_body_preserved=True,
+        history_valid_predecessor_disposition='drain under the same original channel lease',
+        private_metadata_wrong_generation_disposition='refuse; never consume as current reply',
+        query_deadline_renewed=False, native_executed=False,
+        root_transport_integrated=False, root_audit_lifecycle_integrated=False,
+        scope_annotation_integrated=False, public_route_registered=False,
+        public_route_qualified=False, complete_cold_qualified=False, installed_qualified=False)
+    outputs.update({'public_request_audit_query_response_v1.hepta': raw,
+                    'public_request_audit_query_response_v1_composition.json': encode(proof)})
     author = read(HERE + 'author.py')
     for name, raw in captured.items():
         require(ordinary(runtime / name) == raw, 'source changed at terminal readback: ' + name)

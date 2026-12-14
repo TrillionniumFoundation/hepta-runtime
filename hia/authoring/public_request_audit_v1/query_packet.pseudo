@@ -32,7 +32,9 @@ def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
     controller=load(s,cp+56)
     if state<3 or state>2147483647 or audit<3 or audit>2147483647 or state==audit:
         return INVALID
-    if slot>=32 or worker<=1 or worker>2147483647 or generation==0 or controller<=1 or controller>2147483647 or worker==controller:
+    # The original daemon permits the controller to hold a real worker lease.
+    # Kernel F_GETLK ownership, not a synthetic PID inequality, authenticates it.
+    if slot>=32 or worker<=1 or worker>2147483647 or generation==0 or controller<=1 or controller>2147483647:
         return INVALID
     if load(s,op)!=OWNER or load(s,op+8)!=0 or lowerhex(s,op+16,64)==False:
         return INVALID

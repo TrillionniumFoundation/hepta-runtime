@@ -29,11 +29,23 @@ three-second archive/usage deadline. Encoding preserves the supplied original
 deadline. It emits `HIAAHQ01`, `HIARQY02` or `HIAUSQ02`, including every reserved
 zero byte and the exact root-path, owner, lease and clock fields.
 
+The original protocol permits the controller process to hold a real worker
+lease. Packet construction preserves that case. The daemon authenticates the
+actual lock owner through `F_GETLK`; PID inequality is not a substitute.
+
 The public map cannot provide owner, path, file descriptor or worker identity.
 The private context is a composition capability; the packet component does not
 establish or authenticate a kernel lease by itself. The original daemon still
 checks the actual worker lock, shared state, private directory and record modes,
 inode/root/anchor binding, ticket ownership and query deadline.
+
+`public_request_audit_query_response_v1.hepta` owns complete private response
+framing and slot/generation checks. It preserves the entire success or error
+body. On the serialized history channel it can identify and drain a valid
+predecessor response. On an archive/usage private capability, a mismatched
+generation is refused. Empty peer closure, malformed control frames, reserved
+bytes, invalid status/reason combinations and truncated buffers are refused.
+It never converts a closed peer to success or refreshes a query deadline.
 
 ## Current native evidence
 
@@ -54,15 +66,52 @@ The first run detected incorrectly encoded path words in the **private test
 entry**; the real retained daemon rejected those packets. The corrected entry
 uses the exact `/private/state` bytes. That failed attempt is not a pass.
 
+## Complete native owner execution
+
+`build_daemon_native.py` freshly compiles the existing 21 audit roles and the
+original HIA ELF packer with the explicitly identified current development B3.
+It executes the HIA packer and independently reconstructs the entire result
+from the complete original mechanical template, relocations and all fresh
+role bytes. The original 20-second/1-MiB compiler-call bounds and 16-MiB packer
+product bound remain unchanged. A disconnected partial build is recorded as
+interrupted and contributes no successful result.
+
+`diagnose_daemon_native.py` freshly compiles the three query components and
+runs the complete real native daemon with original unmodified external socket
+observers. It uses real private directories, sealed memfds, `SOCK_SEQPACKET`,
+`SCM_RIGHTS`, actual controller and independent-process worker leases. It
+checks durable Unknown admission before completion, active/completed/failed/
+unknown observations, owner-isolated cursors, stale completion refusal,
+worker cancellation, original deadline refusal and byte-exact response bodies.
+The retention campaign admits 129 records for one owner and one for another:
+128 remain in that owner's hot history, all 129 remain in its archive, usage
+totals include them, and the metadata queries do not audit themselves.
+
+The first live campaign exposed a wrong **new test expectation**: the frozen
+Rust `metadata_query_public_error` deliberately maps non-deadline archive
+errors to its exact generic unavailable text (native reason 38), while history
+retains its cursor-specific error (reason 33). Both are now checked exactly.
+The second campaign incorrectly used the original successful-reply observer
+for a deliberately invalid private worker capability. The original private
+protocol closes that peer without a reply; the current test requires exact EOF
+and verifies HIA refuses it as a result. Both failed campaigns remain failed.
+
+These executions do not claim a Rust executable differential, root lifecycle
+integration, scope annotation, route registration, original cold admission or
+installed qualification. They establish actual component and daemon behavior
+needed by that integration.
+
 ## Remaining production work
 
 The root transport must provide the trusted owner and lifetime context, enforce
 actual independent worker leases, and share one audit owner across admission,
 completion and metadata observation. Its admission/completion path must cover
 all existing root routes. The three metadata queries must remain exempt from
-self-auditing. Result framing, scope annotations, cancellation, stale-generation
-handling, shared-state growth and native query/retention behavior still need
-complete integration and execution before route registration.
+self-auditing. Root scope annotations, cancellation/response ownership,
+shared-state growth and complete root integration still need execution before
+route registration. The retained daemon's 32-worker transport must not silently
+become a new bound on the target's independent root admissions or metadata
+queries; the target's queue time consumes the original query deadline.
 
 The embedded HIA worker service's own audit records do not establish those root
 properties. No registry count, old pin, complete cold, installed, production,

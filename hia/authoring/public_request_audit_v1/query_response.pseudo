@@ -1,0 +1,102 @@
+# The transport owns the selected query and live slot generation. This module
+# never accepts a public owner and never renews an original query deadline.
+# History uses the serialized legacy channel and may drain a valid predecessor.
+# Archive/usage own private reply capabilities; a mismatched identity is fatal.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<128 or load(s,0)!=REQUEST or zeroes(s,40,24)==False:
+        return INVALID
+    kind=load(s,8)
+    slot=load(s,16)
+    generation=load(s,24)
+    size=load(s,32)
+    if kind<3 or kind>5 or slot>=32 or generation==0:
+        return INVALID
+    if size<64 or size>65600 or size!=length(s)-64:
+        return INVALID
+    magic=load(s,64)
+    if magic==CONTROL:
+        if kind!=3 or size!=512 or control_shape(s)==False:
+            return INVALID
+        actual_slot=load(s,152)
+        actual_generation=load(s,160)
+        if load(s,80)==0 or actual_slot>=32 or actual_generation==0:
+            return INVALID
+        if actual_slot==slot and actual_generation==generation:
+            return INVALID
+        return emit(s,o,kind,2,0,actual_slot,actual_generation,0)
+    legacy=magic==HISTORY or magic==ARCHIVE_OLD or magic==USAGE_OLD
+    private=magic==ARCHIVE or magic==USAGE
+    if legacy==False and private==False:
+        return INVALID
+    if size==64 or load(s,72)!=choose(legacy,1,2) or load(s,80)!=size or load(s,120)!=0:
+        return INVALID
+    status=load(s,88)
+    reason=load(s,96)
+    actual_slot=load(s,104)
+    actual_generation=load(s,112)
+    if status>1 or (status==0 and reason!=0) or (status==1 and (reason==0 or reason>choose(magic==HISTORY,36,38))):
+        return INVALID
+    if actual_slot>=32 or actual_generation==0:
+        return INVALID
+    if kind==3:
+        if legacy==False:
+            return INVALID
+        if actual_slot!=slot or actual_generation!=generation:
+            return emit(s,o,kind,2,0,actual_slot,actual_generation,0)
+        if magic!=HISTORY:
+            return INVALID
+    else:
+        if magic!=choose(kind==4,ARCHIVE,USAGE) or actual_slot!=slot or actual_generation!=generation:
+            return INVALID
+    return emit(s,o,kind,status,reason,actual_slot,actual_generation,size-64)
+
+def control_shape(s:readbuf) -> bool:
+    if load(s,72)!=1 or load(s,80)>2 or load(s,88)>2:
+        return False
+    identity=load(s,104)
+    if (identity!=0 and identity!=64) or load(s,112)>1 or load(s,136)>1:
+        return False
+    error=load(s,168)
+    if error>256 or load(s,176)!=0 or load(s,184)!=0:
+        return False
+    if identity==64:
+        if lowerhex(s,192,64)==False:
+            return False
+    elif zeroes(s,192,64)==False:
+        return False
+    return zeroes(s,256+error,320-error)
+
+def emit(s:readbuf,o:mutbuf,kind:u64,status:u64,reason:u64,slot:u64,generation:u64,size:u64) -> u32:
+    if length(o)<256+size:
+        return SHORT
+    fill_range(o,0,256,0)
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,kind)
+    put(o,24,size)
+    put(o,32,reason)
+    put(o,40,slot)
+    put(o,48,generation)
+    if size!=0:
+        copy_range(o,s,256,128,size)
+    return int_cast_size(256+size)
+
+def zeroes(s:readbuf,at:u64,size:u64) -> bool:
+    index=0
+    while index<size:
+        if byte(s,at+index)!=0:
+            return False
+        index=index+1
+    return True
+
+def lowerhex(s:readbuf,at:u64,size:u64) -> bool:
+    index=0
+    while index<size:
+        value=byte(s,at+index)
+        if (value<48 or value>57) and (value<97 or value>102):
+            return False
+        index=index+1
+    return True
+
+def int_cast_size(size:u64) -> u32:
+    return size

@@ -277,6 +277,25 @@ print(json.dumps({'source':{'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdig
             cases.append({'kind': kind, 'arguments': value, 'packet': pin(output[:code]),
                           'original_protocol': list(struct.unpack('<5Q', observation))})
 
+        # Complete original Audit fixture permits its controller process to
+        # hold a real slot lock. The packet owner must preserve that contract;
+        # only the actual daemon can authenticate F_GETLK ownership.
+        for kind in (3, 4, 5):
+            code, typed, _ = params(kind, {})
+            need(code == 256 and word(typed, 8) == 0, 'controller-owner typed map refused')
+            raw = packet_input(kind, typed)
+            raw = changed(raw, 64 + len(typed) + 40, 42)
+            code, output = call('packet', raw)
+            expected = changed(expected_packet(kind), 56, 42)
+            need(code == len(expected) and output[:code] == expected,
+                 'original controller-owned lease packet refused or changed')
+            result, observation = call('protocol', output[:code], 40, 270000)
+            need(result == 40 and observation == words(1, kind, 31, 7, 42),
+                 'complete original protocol differs for controller-owned lease')
+            cases.append({'kind': kind, 'arguments': {}, 'controller_owns_worker_lease': True,
+                          'packet': pin(output[:code]),
+                          'original_protocol': list(struct.unpack('<5Q', observation))})
+
         for kind in (3, 4):
             for value in (0, 33, 255, 256, 65535):
                 code, typed, _ = params(kind, {'limit': value})
@@ -321,7 +340,7 @@ print(json.dumps({'source':{'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdig
         mutations = {0: 0, 8: 6, 16: 255, 24: 128, 32: 79, 40: 1,
                      64: 0, 72: 1, 80: 3, 88: 33, 104: 2, 112: 1, 120: 1, 128: 1,
                      cp: 0, cp + 8: 2, cp + 16: 2, cp + 24: 101, cp + 32: 32,
-                     cp + 40: 42, cp + 48: 0, cp + 56: 1, cp + 64: 0,
+                     cp + 40: 1, cp + 48: 0, cp + 56: 1, cp + 64: 0,
                      cp + 72: 104, cp + 80: 1000000000, cp + 88: 104,
                      cp + 96: 1000000000, cp + 104: 2, cp + 112: 1, op: 0, op + 8: 1}
         for at, value in mutations.items():
