@@ -6063,19 +6063,38 @@ fn typed_workspace_preflight_checks_scope_before_constructing_worker_requests() 
 	let (core, core_report) = typed_workspace_verification_report();
 	validate_report(&core, &serde_json::to_vec(&core_report).unwrap(), 0).unwrap();
 	let mut verify_cases = Vec::new();
-	for claim in [
-		"encoding_check",
-		"behavior_equivalence",
-		"lowering_refinement",
+	let native = c703_supplied_object_arguments(true);
+	// Each claim must satisfy the ordinary schema before the narrower
+	// Typed scope can be tested. Keep the original incomplete cases as refusals.
+	for (claim, subject, base_program) in [
+		("encoding_check", native["subject"].clone(), Value::Null),
+		(
+			"behavior_equivalence",
+			core.worker.arguments["subject"].clone(),
+			core.worker.arguments["candidate"].clone(),
+		),
+		(
+			"lowering_refinement",
+			json!({"kind":"canonical_lowering",
+				"backend_profile":{"id":"backend", "sha256":"2".repeat(64)},
+				"lowering_profile":{"id":"lowering", "sha256":"3".repeat(64)}}),
+			Value::Null,
+		),
 	] {
 		let mut args = core.worker.arguments.clone();
 		args["claims"] = json!([claim]);
+		assert!(
+			hia_contract::validate_input("hia_verify", &args).is_err(),
+			"the incomplete {claim} request must remain schema-invalid"
+		);
+		args["subject"] = subject;
+		args["base_program"] = base_program;
 		verify_cases.push(args);
 	}
 	let mut base = core.worker.arguments.clone();
 	base["base_program"] = core.worker.arguments["candidate"].clone();
 	verify_cases.push(base);
-	verify_cases.push(c703_supplied_object_arguments(true));
+	verify_cases.push(native);
 	for arguments in verify_cases {
 		hia_contract::validate_input("hia_verify", &arguments).unwrap();
 		prepare_request(
