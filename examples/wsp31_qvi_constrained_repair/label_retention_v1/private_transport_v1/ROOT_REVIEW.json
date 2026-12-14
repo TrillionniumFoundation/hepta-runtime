@@ -1,0 +1,45 @@
+{
+  "schema": "wsp31-label-private-transport-root-review-v1",
+  "status": "PASS_FOR_ONE_FROZEN_PLAN_AND_CONDITIONAL_SINGLE_EXECUTION",
+  "reviewer": "root",
+  "review_scope": "All 14 immutable public files were read and independently checked for byte count and SHA256. The complete payload, extraction, synthetic guard and fixed request were inspected; embedded CONFIG equals the separate pins JSON.",
+  "manifest_sha256": "f5cdcdbef3d2a3506ad7f2989e0b1aa66369185e9dcc5bdee021a2d505cd7ce3",
+  "payload_sha256": "a19833a20da9866d16253677afe1c5e1ba2911fe7970d2c02f1c759db3cc1a02",
+  "scientific_commit": "dde2f21f7cc772794269d1d7e84b9b772e0568b3",
+  "scientific_protocol_sha256": "a6226b3b8fa3036094586efbe627f1c886d27b6dc2ae1c3cd2391aba0cf9716d",
+  "source_counts": {
+    "published_source_files": 67,
+    "public_original_inputs": 14,
+    "retained_private_files": 4,
+    "private_input_bytes": 2604915
+  },
+  "preserved_scientific_limits": {
+    "baseline_forward_calls": 0,
+    "candidate_forward_calls_maximum": 2,
+    "oracle_batch_calls_maximum": 236,
+    "highs_run_calls_maximum": 4,
+    "backpropagation_calls": 0,
+    "test_examples": 0
+  },
+  "findings": [
+    "Transport fetches immutable public source and original inputs with exact byte and SHA256 checks, rechecks old/new science protocols and qualification evidence, and does not re-run qualification.",
+    "Exactly four pre-existing private files are mounted through the installed formal private-input route. The full original ZIP and held-out test arrays are not uploaded.",
+    "The mounted-input guard binds the request and manifest, checks exactly four regular immutable input files, rejects extra/missing/changed/symlink/ambiguous inputs, and records the router intent for subsequent exact plan comparison.",
+    "The payload intentionally checks the intent digest syntax only; acceptance of the full experiment additionally requires exact root comparison with the original router plan, dataset receipt and collected attestation. The attestation alone is not an independent authorization proof.",
+    "The setup and scientific child have bounded wall time and CPU/address space. The unique create-only attempt retains early placeholders and failure receipts. Successful controller completion is explicitly distinct from candidate acceptance.",
+    "The 10 synthetic transport checks and extraction are completed; science remains unexecuted at this review. They are not checkpoint experiments."
+  ],
+  "admission_gates": [
+    "Publish this source and review on the research branch and read back payload and request exactly.",
+    "Use only request wsp31-label-repair-kaggle-20261214-5177-v1, qiqian Kaggle CPU, 2400 s, source a19833a20da9866d16253677afe1c5e1ba2911fe7970d2c02f1c759db3cc1a02 and manifest 0c71649411dfc5dd559c49909e9bf6f1bc64860f05826796fe982b20674105f3.",
+    "Read the authoritative plan and require exact source, manifest, provider, account, resource, request, timeout and four-artifact identities. The router adds hepta-input-attestation.json; it must not be manually added as a reserved artifact.",
+    "Execute only once after valid plan. If any remote effect is unknown, inspect only the same request and durable input owner. Do not automatically execute again, upload again, submit again, rotate identity or use a different provider.",
+    "Before reporting scientific results, collect all four artifacts, match the attested intent/manifest/dataset/file identities to the original plan and authoritative input receipt, then verify archive/COMPLETE/result identities and the actual numerical outcome."
+  ],
+  "limitations": [
+    "Installed API was statically checked by the preparing agent; this is not evidence that the current cloud route is available or that a notebook has started.",
+    "No new model or solver calls were made by this root review.",
+    "No private array bytes are included in the public package.",
+    "This review is a bounded reproducibility and effect-accounting gate, not a guarantee that the proposed QVI repair will improve quality."
+  ]
+}

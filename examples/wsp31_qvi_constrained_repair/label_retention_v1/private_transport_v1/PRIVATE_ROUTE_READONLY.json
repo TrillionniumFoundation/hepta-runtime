@@ -1,0 +1,126 @@
+{
+  "schema": "wsp31-label-formal-private-input-route-readonly-v1",
+  "status": "INSTALLED_API_STATICALLY_MATCHED_NO_CLOUD_ROUTE_EVALUATION",
+  "selected_route": {
+    "provider": "kaggle",
+    "account": "qiqian",
+    "accelerator": "cpu",
+    "wall_seconds": 2400
+  },
+  "actual_dispatch_chain": [
+    {
+      "path": "/home/qian-qi/.local/bin/hepta-compute",
+      "dispatch": "v12-colab-live-capacity-6660/bootstrap_fixed.py; compute mode"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-kaggle-adoption-releases/v12-colab-live-capacity-6660/bootstrap_fixed.py",
+      "sha256": "ae5ea9b7292b89d06993d4e3d587d276255a3feb308b41be4b37bd88355a5aff"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-kaggle-adoption-releases/v12-colab-live-capacity-6660/hepta_compute_base.py",
+      "sha256": "c718f2d067d634e6aa930d93ecf136fe3c93c601945487aae9eaaf134e559b2b"
+    },
+    {
+      "path": "/home/qian-qi/.local/bin/hepta-kaggle-account",
+      "bytes": 1076,
+      "sha256": "38019d7c7fbdf23d07c22e81e40a8e5ea5a15c7cf90e919888e172ae2410d59b",
+      "dispatch": "qiqian batch -> ordinary-account-private-inputs-196d-20261203-v3/account_launcher.py"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-kaggle-adoption-releases/ordinary-account-private-inputs-196d-20261203-v3/account_launcher.py",
+      "bytes": 6490,
+      "sha256": "ddcaeaea5f7d52c029962b0824ce6f8a29421af6d0a934964d3e40c620752bf2",
+      "dispatch": "batch-private-inputs-196d-20261203-v3"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-kaggle-adoption-releases/batch-private-inputs-196d-20261203-v3/hepta_kaggle.py",
+      "bytes": 10637,
+      "sha256": "a7c0f17d16f1f7cde6a8687998f1d471f1b5f20db35a5bb2905ef862e0efc3de",
+      "commands": [
+        "input-prepare",
+        "input-advance",
+        "input-observe"
+      ]
+    },
+    {
+      "path": "/home/qian-qi/.hepta-kaggle-adoption-releases/batch-private-inputs-196d-20261203-v3/private_dataset.py",
+      "bytes": 29800,
+      "sha256": "2ec72cd41e5848d7b90f6ab9227cc7736e6d4d3a8ad1681f029a12808681fea1"
+    }
+  ],
+  "source_to_route_api_mismatch": false,
+  "old_fallback_batch_0_1_8_not_actual_qiqian_dispatch": true,
+  "manifest_contract": {
+    "schema": "hepta-private-input-manifest-v1",
+    "exact_top_level_keys": [
+      "schema",
+      "owning_task",
+      "is_private",
+      "license_name",
+      "total_bytes",
+      "files"
+    ],
+    "exact_file_keys": [
+      "name",
+      "path",
+      "bytes",
+      "sha256"
+    ],
+    "absolute_canonical_owner_private_manifest": true,
+    "manifest_sha256": "0c71649411dfc5dd559c49909e9bf6f1bc64860f05826796fe982b20674105f3",
+    "file_count": 4,
+    "total_bytes": 2604915,
+    "maximum_supported_bytes": 67108864
+  },
+  "licensing": {
+    "selected": "copyright-authors",
+    "meaning": "Existing author rights retained; no additional license granted. Dataset stays private.",
+    "official_reference": "https://github.com/Kaggle/kaggle-cli/blob/main/docs/datasets_metadata.md",
+    "supported_primary_documentation": true,
+    "license_field_passed_unmodified_by_adapter": true
+  },
+  "cloud_guard": {
+    "environment_root": "HEPTA_PRIVATE_INPUT_ROOT",
+    "environment_attestation": "HEPTA_PRIVATE_INPUT_ATTESTATION",
+    "artifact": "hepta-input-attestation.json",
+    "automatic_artifact_registration": true,
+    "explicit_registration_rejected_as_reserved": true,
+    "expected_total_plan_artifacts": 4,
+    "prior_to_task_execution": true,
+    "no_follow_directory_walk": true,
+    "complete_file_hash_check": true,
+    "statement_bound_to_request_intent_manifest_dataset_and_four_files": true
+  },
+  "dataset_gate": {
+    "schema": "hepta-private-input-receipt-v1",
+    "state": "READY_FOR_MOUNT",
+    "version": 1,
+    "is_private": true,
+    "remote_effect_unknown": false,
+    "mount_verification_required": true,
+    "exact_file_identities_required": true
+  },
+  "stages": {
+    "local_input_prepare_timeout_seconds": 180,
+    "durable_input_advance_timeout_seconds": 600,
+    "notebook_submit_only_after_ready": true,
+    "one_execute_may_stop_before_notebook_submit": true,
+    "unresolved_input_effect_requires_original_owner_observation": true,
+    "raw_creation_retry_allowed": false,
+    "notebook_resubmission_allowed": false
+  },
+  "static_read_is_live_route_acceptance": false,
+  "current_cloud_availability_not_tested": true,
+  "scope_counts": {
+    "cloud_evaluations": 0,
+    "plans": 0,
+    "private_uploads": 0,
+    "cloud_science_executions": 0,
+    "science_qualification_repeated": 0
+  },
+  "original_wsp27_unknown_request_touched": false,
+  "old_private_archive_is_input": false,
+  "full_original_wsp31_private_zip_uploaded": false,
+  "minimum_input_bytes": 2604915,
+  "only_four_selected_members_uploaded_after_root_authorization": true
+}
