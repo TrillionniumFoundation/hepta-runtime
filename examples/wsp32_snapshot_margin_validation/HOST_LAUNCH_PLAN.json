@@ -1,0 +1,68 @@
+{
+  "schema": "wsp32-prepared-single-host-launch-v1",
+  "execution_authorized_by_this_file": false,
+  "actual_scientific_execution_started": false,
+  "publication_required_before_execution": true,
+  "publication_commit_must_be_full_40hex": true,
+  "host_launcher_sha256": "19615c19d5356a5c1dcbf1ca84e7f587ec0ccc8ec9e923023e177ee4c5d59b32",
+  "protocol_sha256": "c543b3ae8c9662d909f975e430c00f3c4eb69f75fb6a85e67d3e8d7b167c9fe8",
+  "operator_host": "rog",
+  "operator_idempotency_key": "wsp32-fixed-snapshot-c543b3ae-20261214-5177-v1",
+  "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+  "arguments": [
+    "-B",
+    "<published-source-root>/host_launcher.py",
+    "--publication-commit",
+    "<reviewed-published-full-40hex-commit>"
+  ],
+  "required_dispatch_check": "verify host_launcher.py exact SHA and all published source bytes before starting; launcher first pins final scientific protocol",
+  "create_only_attempt_directory": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/wsp32_c543b3ae_science_attempt_v1",
+  "fixed_source_of_runtime_settings": "original WSP30 host_runner.py SHA fe66db596ba3a3755813a19c7cccb332f4ec037c92b4c27a8b4f73735b2d2a73",
+  "scientific_cpu_affinity": [
+    0
+  ],
+  "scientific_thread_variables": {
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  },
+  "remove_pythonhome_for_child": true,
+  "pythonpath_for_child": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/deps",
+  "scientific_child_timeout_seconds": 600,
+  "recommended_operator_timeout_seconds": 900,
+  "recommended_operator_cpu_quota_percent": 100,
+  "recommended_operator_memory_max_bytes": 1073741824,
+  "budgets": {
+    "Q_rows": 1500,
+    "additional_represent_calls": 0,
+    "candidate_predict_calls": 1004,
+    "fixed_terminal_rows": 1284,
+    "hidden_audit_calls": 1004,
+    "native_calls_max": 2784,
+    "new_candidates": 0,
+    "optimizer_calls": 0,
+    "original_prepare_world_calls": 0,
+    "parameter_edits": 0,
+    "whole_attempts": 1
+  },
+  "reference_profiles_checked_by_hash_and_archive_membership": true,
+  "live_profile_checked_inside_bound_scientific_runner_before_and_after": true,
+  "qualification_reruns": 0,
+  "dependency_installations": 0,
+  "native_rebuilds": 0,
+  "model_preparation_calls": 0,
+  "automatic_retry": false,
+  "unknown_launch_rule": "reconcile the same durable job identity only; never submit a new key; the fixed exclusive attempt directory remains a second fence",
+  "failure_rule": "retain attempt claim, decision, child logs, partial public/private output, receipt and a private archive; missing exact progress after interruption stays unknown",
+  "output_archive_is_private": true,
+  "public_publication_requires_review": true,
+  "original_wsp28_failure_unchanged": true,
+  "old_expected_hashes_replaced": false,
+  "independent_launcher_source_review": {
+    "record": "HOST_LAUNCHER_STATIC_REVIEW.md",
+    "sha256": "02549737f6059bbbcc952dbd45c48cf52362a0a5ea976d123c4743a111b76183",
+    "provenance": "producer-preserved research_review collaboration-message text",
+    "status": "no_blocking_static_defect_reported_actual_execution_pending",
+    "root_must_bind_published_source_commit": true
+  }
+}

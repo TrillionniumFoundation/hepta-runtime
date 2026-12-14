@@ -17,7 +17,7 @@ PEN 完整导出的 610 个可训练 FP32 参数全部等于 Adam64 最终 state
 
 随后 [WSP26](../wsp26_fixed_policy_margin/RESULTS_REPORT.zh-CN.md)固定同一个oldguard策略，在原参数盒中实际求解最大间隔：约0.00446473874，精确上下界差约9.60e-12，为原要求的292.6倍；147个实际Q参数修改通过全部1,004状态的原完整forward与两law全状态保留。这个结果闭合了该固定策略的可实现性疑问；已有策略价值不变，联合规划的全局最优性仍未得到证明。
 
-[WSP27](../wsp27_incumbent_value_planning/README.zh-CN.md)已冻结同一原矩阵的完整incumbent输入、编码预检和一次联合搜索协议。原private-dataset请求因datasets.get 403停在compute提交前；显式复用已有kernel输出的新请求随后实际submit返回429 RESOURCE_EXHAUSTED，原目标核对又返回kernels.get 403。原提交保留UNKNOWN，不能断言远端科学调用为0，也没有新的求解或质量结果。原请求不重复提交，WSP27 host后备未启动。最新Colab CPU可用，但当前路由不支持该完整私有输入。[原路由诊断](../wsp27_incumbent_value_planning/evidence/RESOURCE_ROUTE_REVIEW.json)、[实际提交及核对证据](../wsp27_incumbent_value_planning/evidence/KERNEL_SUBMISSION_RECONCILIATION.json)
+[WSP27](../wsp27_incumbent_value_planning/README.zh-CN.md)已冻结同一原矩阵的完整incumbent输入、编码预检和一次联合搜索协议。原private-dataset请求因datasets.get 403停在compute提交前；显式复用已有kernel输出的新请求随后实际submit返回429 RESOURCE_EXHAUSTED，原目标核对又返回kernels.get 403。原提交保留UNKNOWN，不能断言远端科学调用为0，也没有新的求解或质量结果。原请求不重复提交，WSP27 host后备未启动。UTC 14:07 对原绑定的又一次只读观察仍为 RECONCILIATION_REQUIRED、submit effect unknown，[新观察](reference/WSP27_ORIGINAL_REQUEST_OBSERVATION_20261214_1407.json)未产生结果或新科学提交。最新Colab CPU可用，但当前路由不支持该完整私有输入。[原路由诊断](../wsp27_incumbent_value_planning/evidence/RESOURCE_ROUTE_REVIEW.json)、[实际提交及核对证据](../wsp27_incumbent_value_planning/evidence/KERNEL_SUBMISSION_RECONCILIATION.json)
 
 ## 1. 证据地图与阅读顺序
 
@@ -355,13 +355,23 @@ WSP26实际候选的1,500行集成另行冻结，逐条使用两个实际存储�
 
 ### 7.10 与 H 无关的终端目标冲突：先冻结、再观察
 
-[WSP33](../wsp33_cross_law_terminal_obstruction/PROTOCOL.md)已封存一次只读扫描：使用 WSP30 完整归档中两个 mask 和四个 terminal reward 数组，按固定原顺序检查两已知 law 对相同可观测输入的 submit0/submit1 方向是否相反；只保留首个严格冲突见证。预算为 1,004 状态、60 秒、1 CPU，模型前向、H 数组 materialization、LP/QP、native 与改参均为 0。**本次提交时尚未执行**。
+[WSP33](../wsp33_cross_law_terminal_obstruction/PROTOCOL.md)已封存一次只读扫描：使用 WSP30 完整归档中两个 mask 和四个 terminal reward 数组，按固定原顺序检查两已知 law 对相同可观测输入的 submit0/submit1 方向是否相反；只保留首个严格冲突见证。预算为 1,004 状态、60 秒、1 CPU，模型前向、H 数组 materialization、LP/QP、native 与改参均为 0。**唯一实际扫描现已完成**：73 个相反严格标签（IID 26、OOD 47），其中 45 个可 continuation、28 个不可 continuation；6,024 次存储奖励与图的 exact Fraction 一致性检查通过。执行子进程 wall 0.217577 秒，诊断内计时 0.046545 秒。[实际观察与证据](../wsp33_cross_law_terminal_obstruction/OBSERVATION.md)。
 
-如果确有相反标签，共享 law-blind 表示下两行 h 与 −h 的等权凸组合严格消去；joint 正间隔分离不可能。该有限反例不否定单 law Belief 修复、continuation 获取信息、共享 NDU 折中或优于弱母本。两 submit 的条件 minimax regret 推导见 [独立数学说明](../wsp33_cross_law_terminal_obstruction/CONDITIONAL_REGRET.md)，不把条件 regret 外推为完整策略的下界。
+已经取得的首个冲突为 world 0 / state 20。共享 law-blind 表示下两行 h 与 −h 的等权凸组合严格消去，因此该 joint 规范化最优间隔精确为 0；即使不限制参数大小也没有正间隔。该有限反例不否定单 law Belief 修复、continuation 获取信息、共享 NDU 折中或优于弱母本。两 submit 的条件 minimax regret 推导见 [独立数学说明](../wsp33_cross_law_terminal_obstruction/CONDITIONAL_REGRET.md)，不把条件 regret 外推为完整策略的下界。
 
 ### 7.11 最新文献资源增量
 
 [2026-12-14 文献核查](reference/LITERATURE_INCREMENT_20261214.md)补充 Bench the Weights 的多缺陷修复任务、预算与公开资源缺口。官方代码快照未包含已承诺的 42 题完整权重/数据，不能宣称全量复现。组合编辑可能需要保留无即时收益的中间状态，但最终候选仍须通过完整既定验收；程序重放成本与 GPT 自主发现成本分列。
+
+### 7.12 新冻结的实际检查与仓库增量
+
+[WSP31](../wsp31_qvi_constrained_repair/README.zh-CN.md)针对两个真实 QVI 母本冻结了新完整前向、固定保护集合/错例、signed-margin LP、条件最小范数 QP，以及存储词和实际 CE/标签门禁。原 45 文件资格包、15 源与 17 资格 hash 全部核对；实际科学执行尚未发生，不能预先称为质量改进。原十臂负结果保持原样。
+
+[WSP32](../wsp32_snapshot_margin_validation/README.md)对原 WSP26 候选单独绑定 WSP30 当前平台 snapshot，覆盖 1,500 个 Q 比较、1,284 个固定 terminal 比较、至多 2,784 次原 HIA 内核调用，以及 1,004 次原完整 predict 和 1,004 次单独 hidden audit。源码、实际输入指纹、数值门、唯一 launcher 和两份独立审阅已封存。本次提交只完成准备，实际仍为 0；这与旧 WSP28 失败是不同协议，不修改旧期望值。
+
+[private-ci 新增合同审阅](reference/HEPTA_CI_INCREMENT_20261214_03ee8cbc.md)固定到 03ee8cbc：新增有验证的 TaskFlow 历史分页、typed memory 值/有限解释器、V14 SourceEvidence 回退与恢复 frontier 身份字段。它们提供证据和执行接点，尚不是权重优化器或 HIA 全栈。测试源码的覆盖意图与本轮运行结果分开；本轮这些 Rust 单测没有执行。
+
+[WSP33 的 STOP 后续推导](../wsp33_cross_law_terminal_obstruction/ALL_TERMINAL_CONDITIONAL_REGRET.md)说明：已有聚合计数足以推出 28 个无 continuation 冲突状态的合法动作恰为 {0,4,5}；要把双 submit regret 定理推广为全部合法终端动作，还需逐词检查 STOP=0、两个 submit 奖励反对称。此项尚未验证，不把条件定理写作已完成的全策略或全局 NDU 下界。
 
 ## 8. 原生子系统还缺哪些连接
 

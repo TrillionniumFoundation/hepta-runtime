@@ -14,4 +14,4 @@ UTC 2026-12-14 07:50:09，针对600秒CPU任务的新Colab评价返回三个账�
 
 [WSP30](../wsp30_platform_identity_diagnostic/evidence/host_v1/run/RESULTS.json)已经单独完成两次原 prepare、1,004 状态的分项诊断：只有 H hash 不一致，target 与其余八项身份均匹配。原因幅度尚不能确定，没有用新 H 覆盖 WSP29 冻结输入。
 
-**WSP29 本身仍为实际诊断 0 次，三个实际 LP 未执行。** 新的 [WSP33](../wsp33_cross_law_terminal_obstruction/PROTOCOL.md)将直接检查同观测输入的两已知 law 是否给出相反严格终端标签；若有，它可以给出独立于 H 的有限反例。WSP33 的结果不能冒充 WSP29 的三个分离实验已经执行，也不能推成单 law Belief 不可修复。本次提交仅封存 WSP33，尚无其扫描结果。
+**WSP29 本身仍为实际诊断 0 次，三个实际 LP 未执行。** 新的 [WSP33](../wsp33_cross_law_terminal_obstruction/PROTOCOL.md)将直接检查同观测输入的两已知 law 是否给出相反严格终端标签；若有，它可以给出独立于 H 的有限反例。WSP33 的结果不能冒充 WSP29 的三个分离实验已经执行，也不能推成单 law Belief 不可修复。WSP33 随后已按独立协议完成唯一扫描：73 个相反严格终端方向、28 个无 continuation，首个冲突在 world 0 / state 20；等权对偶消去给出共享 law-blind strict separation 的精确有限反例。[执行结果](../wsp33_cross_law_terminal_obstruction/OBSERVATION.md)。WSP29 自身仍未执行三个 LP，不将该不同诊断计成原实验通过。
