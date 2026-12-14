@@ -157,5 +157,17 @@ def fixtures():
         ("unknown-raw-tab",'{"version":3,"x":"a\tb","mappings":""}'),
         ("unknown-raw-null",'{"version":3,"x":"a\0b","mappings":""}')]:
         add("position-"+label,text)
+    # Original Rust classifies typed-array and incomplete-struct trailing commas
+    # independently of an ignored extension array; retain all previous cases.
+    for label,text in [
+        ("typed-sources-trailing-comma", '{"version":3,"mappings":"","sources":["x",]}'),
+        ("typed-names-trailing-comma", '{"version":3,"mappings":"","names":["n",]}'),
+        ("typed-content-trailing-comma", '{"version":3,"mappings":"","sourcesContent":[null,]}'),
+        ("typed-ignore-trailing-comma", '{"version":3,"mappings":"","ignoreList":[0,]}'),
+        ("typed-google-ignore-trailing-comma", '{"version":3,"mappings":"","x_google_ignoreList":[0,]}'),
+        ("short-struct-trailing-comma", '[3,]')]:
+        add("v4-"+label,text,code=7)
+    add("v4-ignored-extension-array-trailing-comma",
+        '{"version":3,"mappings":"","x":[0,]}')
     assert len({c["label"] for c in cases})==len(cases)
     return cases

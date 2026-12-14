@@ -51,7 +51,11 @@ jobs:
   common-native:
     name: Audited candidate cold, language, MCP and native lease integration
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # Includes cold/Typed setup and all sequential ARM owner scenes. The retained
+    # 0d39 run reached 772 completed MCP calls before the former outer 45-minute
+    # deadline, with the JSON Core scenes still pending. Individual compiler,
+    # cold replay, worker, proof and fixture-context limits remain unchanged.
+    timeout-minutes: 60
     steps:
       - name: Checkout exact Runtime candidate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
