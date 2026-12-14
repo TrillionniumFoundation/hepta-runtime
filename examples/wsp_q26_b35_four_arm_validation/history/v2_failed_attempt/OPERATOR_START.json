@@ -1,0 +1,37 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "from pathlib import Path\nimport hashlib,json,os,re,sys\ncommit=sys.argv[1]\nif not re.fullmatch(\"[0-9a-f]{40}\",commit):raise ValueError(\"root-verified publication commit required\")\nsource=Path(\"/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/four_arm_source_v2\")\npython=Path(\"/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12\")\nprotocol=source/\"PROTOCOL_FROZEN.json\"\ndef bound(path,expected):\n    if not path.is_absolute() or path.is_symlink() or not path.is_file():raise ValueError(\"absolute regular input\")\n    data=path.read_bytes()\n    if hashlib.sha256(data).hexdigest()!=expected:raise ValueError(\"sealed preflight identity\")\n    return data\np=json.loads(bound(protocol,\"fc6eb0662a994f41d43737b335530b6bb856156361169efb35e92185c8f5902b\"))\nbound(python,\"869ff4b1d2d51e48d4b8cbba2decabccf5a4dc1c57c3890079dd486070eb6dff\")\nfor name,expected in p[\"source_sha256\"].items():bound(source/name,expected)\nbound(source/\"QUALIFICATION.json\",p[\"qualification_sha256\"])\nos.execv(str(python),[str(python),\"-I\",\"-S\",\"-B\",str(source/\"host_launcher.py\"),\n    \"--protocol\",str(protocol),\"--protocol-sha256\",\"fc6eb0662a994f41d43737b335530b6bb856156361169efb35e92185c8f5902b\",\n    \"--attempt-key\",\"wsp-q26-b35-four-arm-20261214-5177-v1\",\"--publication-commit\",commit])\n",
+      "c199542b06a1f42f77947025592e186403ebe5fc"
+    ],
+    "created_unix_ms": 1797271310768,
+    "cwd": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/four_arm_source_v2",
+    "env_keys": [],
+    "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "rog",
+    "id": "1a275b7d1b0-10ced-1a84b",
+    "idempotency_key": "wsp-q26-b35-four-arm-20261214-5177-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a275b7d1b0-10ced-1a84b",
+    "request_digest": "8c0987d288a85a4aacd34f74b2d26fd68770eef7a3df184ad96e0dc9a80ecda2",
+    "request_fingerprint": 10090745778405923402,
+    "ssh_target": "rog-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a275b7d1b0-10ced-1a84b"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a275b7d1b0-10ced-1a84b"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

@@ -1,4 +1,4 @@
-# Fixed Q26 and B35 four-arm validation — v2 metric amendment
+# Fixed Q26 and B35 four-arm validation — v3 archive contract correction
 
 This package is frozen for review and has not executed actual checkpoint forwards, LPs or native calls. Pure qualification passed 23 checks using a three-state graph, a synthetic 49-word serialization and 11 mock-policy calls. No actual checkpoint or snapshot was read during qualification.
 
@@ -28,9 +28,9 @@ A completed measurement concerns these two exposed schedules and the bound numer
 
 Root must review the source and qualification, publish and read back an exact commit, then issue a separate GO before the request in UNEXECUTED_REQUEST_TEMPLATE.json may run.
 
-Protocol SHA-256: fc6eb0662a994f41d43737b335530b6bb856156361169efb35e92185c8f5902b
+Protocol SHA-256: 3a73d25bcdbdeed40ff6ddfc8580817a6465292746b0eada48f5e0f0e4e697df
 Qualification SHA-256: 0ee8bdbf432213f220e9cabaf4b30eb8e0ccf159fe4d4022fe9d8e40d5bca828
-Launcher SHA-256: d8f94e900304aefb3cd18d2e69410bb144247e41ed5822e6f5fb7881b00312ee
+Launcher SHA-256: 382418020ddd84bcff7fece265785089d86d9119bf6b2204be1a0b5b780383ba
 
 ## Retained preparation history and planned counters
 
@@ -38,4 +38,10 @@ The unexecuted v1 protocol and its 23-check pure qualification are retained unch
 
 Amendment qualification SHA-256: 1c5262b8616bc3afc79168c92eb20cba309ece220f58eaf38d13e4f1c716070c
 
-All counters in the pre-execution protocol and publication manifest are planned counters expected for one completed future measurement. They are not observed completed work. Actual four-arm scientific execution remains zero. v1 must not execute; only this v2 request can be authorized after publication and review.
+All counters in the pre-execution protocol and publication manifest are planned counters expected for one completed future measurement. They are not observed completed work. Actual four-arm scientific execution remains zero. v1 is unexecuted history and v2 is a retained input-contract failure; only this v3 request can receive a new authorization after publication and review.
+
+## Retained failed v2 attempt and exact path correction
+
+The v2 child for c199542b06a1f42f77947025592e186403ebe5fc executed once and failed at archive-member validation before arrays, candidate construction or forwards. It has confirmed zero model, hidden, LP and native calls; its original claim, protocol, receipts and private failure archive remain unchanged. This v3 package corrects fourteen WSP32 public ZIP member names and three consumer dictionary keys. Every archive and member byte identity remains unchanged, and exact set equality stays mandatory. The launcher changes only its unique new key and exclusive new directory. See ARCHIVE_CONTRACT_FIX.md and the bound read-only metadata diagnosis/receipt.
+
+This prospective v3 attempt remains unexecuted. If authorized, it is a separately recorded second campaign dispatch with the original scientific budget. The earlier 39 pure checks are not rerun. New source is under four_arm_source_v3; the fixed key is wsp-q26-b35-four-arm-archive-fix-20261214-5177-v1.

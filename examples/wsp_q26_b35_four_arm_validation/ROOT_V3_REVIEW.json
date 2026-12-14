@@ -1,0 +1,58 @@
+{
+  "schema": "four-arm-v3-root-static-review-v1",
+  "status": "PASS_FOR_SINGLE_CORRECTED_ARCHIVE_CONTRACT_ATTEMPT",
+  "protocol_sha256": "3a73d25bcdbdeed40ff6ddfc8580817a6465292746b0eada48f5e0f0e4e697df",
+  "reviewer": "root",
+  "checks": {
+    "exact_loader_3_literal_edits": true,
+    "exact_launcher_2_literal_edits": true,
+    "renamed_archive_members": 14,
+    "unmodified_archive_and_member_bytes": true,
+    "all_non_annotation_protocol_fields_unchanged": true,
+    "all_original_numerical_sources_unchanged": true,
+    "archive_full_and_all_member_identities_unchanged": true,
+    "files_verified": 39,
+    "retained_failure_public_files": 14
+  },
+  "prior_attempt": {
+    "job_id": "1a275b7d1b0-10ced-1a84b",
+    "terminal_state": "failed",
+    "exit_code": 1,
+    "input_checkpoints_loaded": 2,
+    "cached_arrays_materialized": 0,
+    "model_calls_started": 0,
+    "model_calls_completed": 0,
+    "hidden_audits": 0,
+    "candidate_writes": 0,
+    "LP_calls": 0,
+    "native_calls": 0,
+    "failure_archive_sha256": "b8e1ed411501675aeffb36b4a6eeb82653f8f947ba5b7b15bf263afaf2df2831"
+  },
+  "review_scope": [
+    "Read all changed/new source and retained failure evidence, verified all 39 v3 files and all 14 failure files against their byte counts/SHA256, reused only byte-identical v2 source already reviewed.",
+    "Reconstructed the loader from v2 by exactly three c32 key literal replacements and the launcher by exactly two new-attempt identity replacements, then required byte equality to the submitted v3.",
+    "Independently compared all non-annotation protocol fields. Only the fourteen erroneous ZIP member names change; whole archive size/SHA256 and every member size/SHA256 are identical.",
+    "Strict member-set equality, duplicate refusal and every member digest gate remain unchanged. No scientific parameters, candidate words, calibration metrics, states, graph laws or budgets change.",
+    "The original input-only failure and its published protocol are retained. The prior 39 pure checks were not rerun.",
+    "ROG source materialization receipt independently fetched with full EOF and SHA d3d826b3a77f021aeffa0ea5ba24a2ddf656598a39e4bea4e51bc5326f7a33ce."
+  ],
+  "admission": {
+    "key": "wsp-q26-b35-four-arm-archive-fix-20261214-5177-v1",
+    "attempt_directory": "q26_b35_four_arm_science_attempt_v2",
+    "candidate_predict_calls_maximum": 2008,
+    "hidden_audit_calls_maximum": 2008,
+    "candidate_artifacts": 2,
+    "LP_calls": 0,
+    "native_calls": 0,
+    "gradient_updates": 0,
+    "wall_seconds": 240,
+    "cpu_count": 1,
+    "memory_bytes": 1073741824,
+    "requires_exact_publication_commit_readback": true
+  },
+  "limits": [
+    "This review does not report new four-arm scientific results.",
+    "The failed attempt remains failed; a new bounded attempt is separately identified.",
+    "The same private data and trained parent are retained. No live model adoption or trade is authorized by this experiment."
+  ]
+}

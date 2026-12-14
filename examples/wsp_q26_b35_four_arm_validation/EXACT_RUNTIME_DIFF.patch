@@ -1,0 +1,29 @@
+--- v2/fourarm_inputs.py
++++ v3/fourarm_inputs.py
+@@ -26,9 +26,9 @@
+     c30,observation,transport=snapshot_io.archive(args.snapshot,protocol)
+     c32=sealed_archive(args.Q26_forward_archive,protocol["Q26_forward_archive"])
+     c35=sealed_archive(args.B35_archive,protocol["B35_archive"])
+-    r32=parse(c32["evidence/run/RESULTS.json"])
+-    t32=parse(c32["evidence/HOST_TRANSPORT_RECEIPT.json"])
+-    f32=parse(c32["evidence/run/COMPLETE_FORWARD.json"])
++    r32=parse(c32["run/RESULTS.json"])
++    t32=parse(c32["HOST_TRANSPORT_RECEIPT.json"])
++    f32=parse(c32["run/COMPLETE_FORWARD.json"])
+     if (r32["protocol_sha256"]!=protocol["Q26"]["protocol_sha256"]
+             or not r32["all_declared_gates_pass"]
+             or r32["snapshot_archive_sha256"]!=protocol["snapshot"]["archive_sha256"]
+--- v2/host_launcher.py
++++ v3/host_launcher.py
+@@ -2,9 +2,9 @@
+ from pathlib import Path
+ import argparse,datetime,hashlib,json,os,re,signal,subprocess,sys,time,zipfile
+ 
+-KEY="wsp-q26-b35-four-arm-20261214-5177-v1"
++KEY="wsp-q26-b35-four-arm-archive-fix-20261214-5177-v1"
+ PARENT=Path("/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery")
+-ATTEMPT=PARENT/"q26_b35_four_arm_science_attempt_v1"
++ATTEMPT=PARENT/"q26_b35_four_arm_science_attempt_v2"
+ ENV=Path("/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1")
+ RESEARCH=ENV/"research"
+ PATHS={

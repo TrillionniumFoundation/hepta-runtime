@@ -26,9 +26,9 @@ def load(args,protocol,follow,ctx,progress):
     c30,observation,transport=snapshot_io.archive(args.snapshot,protocol)
     c32=sealed_archive(args.Q26_forward_archive,protocol["Q26_forward_archive"])
     c35=sealed_archive(args.B35_archive,protocol["B35_archive"])
-    r32=parse(c32["evidence/run/RESULTS.json"])
-    t32=parse(c32["evidence/HOST_TRANSPORT_RECEIPT.json"])
-    f32=parse(c32["evidence/run/COMPLETE_FORWARD.json"])
+    r32=parse(c32["run/RESULTS.json"])
+    t32=parse(c32["HOST_TRANSPORT_RECEIPT.json"])
+    f32=parse(c32["run/COMPLETE_FORWARD.json"])
     if (r32["protocol_sha256"]!=protocol["Q26"]["protocol_sha256"]
             or not r32["all_declared_gates_pass"]
             or r32["snapshot_archive_sha256"]!=protocol["snapshot"]["archive_sha256"]
