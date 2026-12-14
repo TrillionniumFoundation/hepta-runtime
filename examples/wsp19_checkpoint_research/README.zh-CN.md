@@ -192,7 +192,44 @@ LQ^\pi(s,a)-U^\pi(s)\ge m\ge0
 
 候选序列化重载后执行原始完整 `NumpyPolicy.predict`，包括 represent、tanh、head、sigmoid、mask 与 argmax；没有使用此前 checked-matmul 的 AST 重写。它复现 IID/0 的 13 个 READ 修改，并保留其余 **991 个未接受状态的原动作**。两种 law 下四组完整价值 hash 与上一阶段 gate 相同：IID/0 learned / independent root Δ 分别为 **+.2478874281 / +.2555097609**，OOD/0 为 **0 / 0**，全部状态无退化。
 
-这关闭了一个具体的 weight-only 环节：固定 gate 的有限动作表在当前冻结表示中可由小范围 Q 参数实现，并保留原证书行为。它仍是两个已暴露 development schedules 上的条件结果，没有把其余首轮 schedule 的失败消除，也没有得到新的泛化收益。QP、约束构造和实际 forward 均在宿主完成；该 98-word 候选尚未通过 HIA 完整算术 profile 的动作验收。新的 32-schedule 验证协议与 Kaggle CPU runner 已冻结并发布，四臂为 A / direct ridge / GD20,000 / compiled QP；先要求原候选逐字节重建及旧 1,004 状态验收，再生成新场景。此处尚不提前登记云端结果。[冻结执行包](neuron/fresh_compile_holdout/README.zh-CN.md)
+这关闭了一个具体的 weight-only 环节：固定 gate 的有限动作表在当前冻结表示中可由小范围 Q 参数实现，并保留原证书行为。它仍是两个已暴露 development schedules 上的条件结果，没有把其余首轮 schedule 的失败消除，也没有得到新的泛化收益。QP、约束构造和实际 forward 均在宿主完成；该 98-word 候选尚未通过 HIA 完整算术 profile 的动作验收。原四臂新 schedule 协议及其两次实际 Kaggle 资格失败均保留，后续 v3 精确传输协议另行冻结，见第 6.3 节；未把修改后的运行写成原协议成功。[原冻结执行包](neuron/fresh_compile_holdout/README.zh-CN.md)
+
+### 6.2 固定 Belief 下，Q-only 修改存在可证明的收益上限
+
+对全部已暴露的 16 个 schedule、7,773 状态做了独立的策略可达性诊断。此模型三个 terminal score 为 `0, 1−2p, 2p−1`，其中 `p` 来自固定 Belief；Q 行只能控制 continuation。放宽到每个状态都可任意选择 continuation、完全不受 147 参数或 norm cap 约束，仍只能在 terminal 动作中选择固定赢家。因此该放宽策略集合的最优值是任何 Q-only 权重编辑或训练的上界。[证明与代码](neuron/representation_reachability/README.zh-CN.md)、[独立审阅](neuron/representation_reachability/INDEPENDENT_REVIEW.md)
+
+| Law / split | 最优值与 Q-only 上界差大于 1e−8 的状态 | 严格 terminal 障碍 | Mean root gap | Worst all-state gap |
+|---|---:|---:|---:|---:|
+| Learned / IID | 302 | 166 | .00114896818 | .1937306713 |
+| Independent / IID | 241 | 146 | .000933582414 | .1401625349 |
+| Learned / OOD | 383 | 341 | .031985257676 | .5538589667 |
+| Independent / OOD | 350 | 315 | .030666380328 | .628366651449 |
+
+这里的 `.62837` 是最坏**状态**差，不是 root gap。结论在逐行归一化的 exact rational 已知有限图成立；与原浮点最优值最大差为 `7.69e−14`。它证明部分收益缺口不能通过继续训练 Q 消除，不证明所有误差均由 Belief 导致。
+
+相同 legal mask 下，raw85 与 hidden48 的精确重复组分别有 862 / 906 组；检查两种 law 的 `1e−8` 最优动作集合交集，未发现互不兼容组。这个结果不支持本批数据存在精确表示别名冲突，也不证明表示充分、线性可分或不存在近似别名。
+
+### 6.3 正 margin 编译与真实 Kaggle 执行
+
+原 LP 的近乎等分动作失败和原 QP 极小间隔提示一个明确的数值风险。另行冻结的 positive-margin 编译只使用旧 1,004 状态，保持原 147Q 支持、norm cap 与目标策略；将 777 条弱比较也设为 `2^-24`，并保留原 723 条严格比较。预声明的 minimum-Frobenius QP 修改 98 words，ΔF 为 `.0788101582620`，完整原始 forward 动作错误为 0，最小实际可编辑 margin 为 `5.960464422e−8`，超过预设验收阈值 `2^-25`。[协议、失败与通过结果](neuron/positive_margin_compile/README.zh-CN.md)
+
+其 complete canonical checkpoint hash 为 `56ce773e13bfa97e8a35266dacb1b222b24380195967adaa8b89e839274f4ad2`。同一 HIA binary64 patch primitive 实际写入 98 words，重构的完整 JSON 与该候选相同；inverse 恢复全部 196-word head。它复现原 gate 策略和四组价值 hash，是数值间隔改进，没有新增 development 质量收益，也未替换原候选。[原生联通回执](neuron/positive_margin_compile/NATIVE_CHECK.json)
+
+HeptaRuntime 已实际执行两次 Kaggle CPU 的 plan → execute → inspect → collect。v1 在默认 Python 3.13.18 与冻结 3.12 不符时退出；v2 安装固定 Python 3.12.16 后通过版本检查，但重建 ridge checkpoint hash 与封存值不符，按协议在新 schedule 生成前退出。TRAIN hidden design 和样本权重摘要相同、target 摘要不同；现有证据不能唯一归因于某个 BLAS 或 CPU 指令。[实际执行摘要](neuron/kaggle_execution/PUBLIC_EXECUTION_SUMMARY.json)
+
+[v3 冻结协议](neuron/fresh_compile_holdout_v3/README.zh-CN.md)使用公开历史 fit53 的预期旧值/新值稀疏程序，传输**同一组精确候选 bits**，不在云端重求解。原 A / direct / GD20,000 / QP 四臂保持，新增的第五臂为预先封存的 positive-margin QP。先核验完整 checkpoint hash、旧 1,004 状态动作、norm cap 和正 margin，再允许生成固定 seed 的 16 IID + 16 OOD。原 QP 若未通过当前数值 profile，会保留为诊断臂，不删除或假称批准。原 v1/v2 的失败状态不变。
+
+发布本节时，新 32 个 schedule 尚未评分；只完成了 prepare-only 的精确 patch roundtrip 和旧状态资格。最终云端结果将另加可追溯报告。该实验只针对单个 fit 的已知合成 law，不是未知市场环境或跨独立模型 fit 的收益验证。
+
+### 6.4 First-Passage、Reset 与双通道的语义诊断
+
+实际 A 的三个 33-state CTMC generator，分别在五个冻结 horizon 上做了 endpoint、ever-hit、first-side 与 reset 诊断。实际 storage 中 index31 是下参考节点，index16 的坐标为 `+.0625`，不是零；分类按坐标完成，保留原 off-diagonal rates 的精确 bits。[完整报告](neuron/first_passage_semantics/README.zh-CN.md)、[数学推导](neuron/first_passage_semantics/MATH_NOTES.md)
+
+在原 drive=0、t=1 条件下：endpoint 下/上质量约 `.182320/.189800`；ever-hit 下/上约 `.357835/.374887`；first-side 下/上约 `.349942/.367617`，survival 约 `.282441`。曾经上穿但终点不在上区的质量约 `.185087`。这些是不同随机事件，不能互换标签。
+
+另外明确引入的“阈值命中后立即 reset 到 index16”只是诊断模型。在 t=1.5，两个 ever-hit 通道之和约 `1.185–1.193`：这可以来自先后命中两个边界，不是概率错误。若任务需要区分命中历史，而状态只保留相同物理 index，则同一 index16 可对应五类正概率历史，单纯修改该投影上的权重不能恢复被丢弃的信息。这是条件性表示障碍，没有假定当前 Hepta hidden 一定丢失该历史。
+
+75 次 expm/uniformization 和 105 个后向 ODE 标量对照最大误差分别 `1.565e−14` 与 `1.077e−14`。这些检查确认声明的有限 CTMC 运算和事件区分，不是连续扩散的无离散化误差证明，也没有单独证明 NDU 端到端收益。
 
 ## 7. 已实际运行的 HIA 原生部分
 
@@ -216,7 +253,17 @@ LQ^\pi(s,a)-U^\pi(s)\ge m\ge0
 
 这里已经有真正原生的参数 buffer 写入和逆向恢复。它仍是同步、稳定、互不重叠 buffer 上的保证；不是文件系统 crash-atomic 事务，也没有自动修改线上模型指针。
 
+### 7.3 实际 resident FP32 参数的独立原生资格
+
+[独立 wsp20 FP32 内核](../wsp20_native_f32_word_patch/README.zh-CN.md)采用 4-byte base words 和 24-byte records；旧值与新值的高 32 bits 非零直接拒绝，严格检查索引、finite、旧 bits 和全部记录后才写输出。它不借用 binary64 的资格来声称 FP32 已通过。
+
+实际 resident 模型一个 `scorer.3.A` tensor 为 768 FP32 words、3,072 bytes。HIA apply 修改其中 669 words、保持 99 words，得到与记录 target 完全相同的全 tensor 字节；inverse 恢复所有原字节。合同验证为 6 次成功、39 次拒绝；实际包验证另有 2 次成功、7 次拒绝，合计 **8 / 46**，所有拒绝保持输出原样。[实际 packet 回执](../wsp20_native_f32_word_patch/evidence/checkpoint_packet_integration.json)
+
+这验证的是单 tensor 原生传输与恢复；其他 scorer、B、ACT tensor 没有因此被完整重构，原生完整网络 forward、模型采用和生产 rollback 也未由此完成。私有权重 bits 与 packet 不进入公共目录。
+
 ## 8. 原生子系统还缺哪些连接
+
+现有 Runtime 已有 Rust 的模型检查、不可变参数 artifact、逆向恢复、ridge/QR、trust-region、Bellman/语义证书及 guard journal；这些是既有能力。本轮新增的是已实际执行的 HIA 数值求解与参数写入组件，不应将旧 Rust 能力算作新完成，也不应把 HIA 内存测试称作全 Runtime 重写。当前会话只广告了其中部分模型/权重接口，源码存在不等于全部已启用。[既有能力与 HIA 边界](reference/EXISTING_RUNTIME.md)
 
 | 职责 | 当前实现边界 |
 |---|---|
@@ -224,7 +271,7 @@ LQ^\pi(s,a)-U^\pi(s)\ge m\ge0
 | 特征、目标、Gram、49 维更新重构、完整 forward | 本轮仍在宿主；原生 solver 只承担声明的七维数值内核 |
 | 参数 word 校验与修改、最新补丁 inverse | 已实际由 HIA 执行 |
 | 区间 law gate 与条件证书 | Python Fraction 研究参考，不是 HIA 原生 gate |
-| 状态信息诊断、策略可达性、联合 hidden/B/Q 规划 | 已完成上述 1,004 状态策略的 98Q 回编；通用状态诊断与联合 hidden/B/Q 规划仍未完成 |
+| 状态信息诊断、策略可达性、联合 hidden/B/Q 规划 | 已完成 7,773 状态的 Q-only 上界、First-Passage 语义诊断和 1,004 状态的 98Q 回编；通用联合 hidden/B/Q 规划仍未完成 |
 | 持久化 journal、采用权限、发布指针、失败后的生产恢复 | 不能由本轮内存测试声明完成 |
 
 REA 风格的 Agent 应输出可检查的假设与候选：绑定原始模型、输入证据和数值 profile，说明拟修改的模块与支持集合，再交给确定性编译器、实际前向和完整价值 gate。局部拟合失败、策略不可达、环境不在区间内或实际 forward 不符合预期，应成为明确拒绝原因，而非继续无区别地训练同一个头。

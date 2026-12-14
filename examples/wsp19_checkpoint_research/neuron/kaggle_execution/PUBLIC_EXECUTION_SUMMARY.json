@@ -1,0 +1,95 @@
+{
+  "all_raw_plan_execute_inspect_collect_receipts_retained_locally": true,
+  "full_checkpoint_or_private_dataset_upload": false,
+  "model_quality_comparison_on_new32": "not_performed",
+  "old_train_reconstruction_comparison": {
+    "H_sha256": {
+      "exactly_equal": true,
+      "kaggle_v2": "b236553a817b34e98404bfa61082f291221a4f730425a33e485c6f730ca209ca",
+      "original": "b236553a817b34e98404bfa61082f291221a4f730425a33e485c6f730ca209ca"
+    },
+    "rows": {
+      "exactly_equal": true,
+      "kaggle_v2": 3632,
+      "original": 3632
+    },
+    "targets_sha256": {
+      "exactly_equal": false,
+      "kaggle_v2": "547260f2ba6d109b21c7f59432c388ed95471a54ee5b9dc2870bb184c2375a3b",
+      "original": "bb37870dc904f44a9f939b2e9824dd8c5e949a5cf3d40a54d150478da0818c63"
+    },
+    "weights_sha256": {
+      "exactly_equal": true,
+      "kaggle_v2": "4bf83db36448c380c4c539c00e1d3fec6c58a77efe3dae54095ff0ea41493a6d",
+      "original": "4bf83db36448c380c4c539c00e1d3fec6c58a77efe3dae54095ff0ea41493a6d"
+    }
+  },
+  "original_protocol_status": "incomplete_failed_qualification",
+  "preparation_incident": {
+    "effects_reverted": false,
+    "fence_sha256": "2cbcec5864b83f33271eb1419324b158244e67d2a5a3e34c4c5744bb8b1e7b1a",
+    "future_original_launch_fenced": true,
+    "historical_outcome": "unknown",
+    "note": "Create-only replacement preparation used a separate task-owned path after the original identity was fenced; no original-request replay.",
+    "original_job": "1a2725ec77d-10ced-15c83",
+    "retirement_state": "retired_unobserved"
+  },
+  "runs": [
+    {
+      "accelerator": "cpu",
+      "artifact_bytes": 2450,
+      "artifact_sha256": "968e7e45e10c1e9c00376ef98f18d3b156de7f11efb14af40d771ff7e97985b1",
+      "new_holdout_generated_or_scored": false,
+      "notebook_visibility": "private",
+      "payload_wall_seconds": 0.6629555820000235,
+      "protocol_sha256": "509148b4455b71b0178119812a3087121ac975fe0a02013fed06d9794c662d3d",
+      "provider": "kaggle",
+      "provider_terminal_state": "COMPLETE",
+      "python": "3.13.18 (main, Oct 26 2026, 15:28:15) [GCC 13.3.0]",
+      "request_id": "fit53-q98-holdout-20261214-5177-v1",
+      "research_source_commit": "01487bc6076a23e72d5a447d37a15752ef4efe8b",
+      "runner_commit": "deea1b45c3930ed3193e161ccb83dbfdaf64ed74",
+      "scientific_failure_message": "frozen runner requires Python3.12; no schedule generated and no protocol amendment",
+      "scientific_failure_stage": "input_and_python_version_check",
+      "scientific_status": "incomplete_fail_closed",
+      "source_sha256": "be8fff3acebf712800d8725dc1c0828256e427316b961770ec2bd5cea269df3c",
+      "transport_state": "COLLECTED",
+      "utc_completed": "2026-12-14T02:30:12.092656+00:00",
+      "utc_started": "2026-12-14T02:30:11.430167+00:00"
+    },
+    {
+      "accelerator": "cpu",
+      "artifact_bytes": 10464,
+      "artifact_sha256": "840438205add315721005c4a277f224561ee54932325d9c5e2a66a0cc75b32bb",
+      "new_holdout_generated_or_scored": false,
+      "notebook_visibility": "private",
+      "payload_wall_seconds": 20.706634054000006,
+      "protocol_sha256": "509148b4455b71b0178119812a3087121ac975fe0a02013fed06d9794c662d3d",
+      "provider": "kaggle",
+      "provider_terminal_state": "COMPLETE",
+      "python": "3.12.16 (main, Dec 11 2026, 14:14:00) [Clang 23.1.3 ]",
+      "request_id": "fit53-q98-holdout-20261214-5177-v2-py312",
+      "research_source_commit": "01487bc6076a23e72d5a447d37a15752ef4efe8b",
+      "runner_commit": "deea1b45c3930ed3193e161ccb83dbfdaf64ed74",
+      "scientific_failure_message": "rebuilt direct_ridge coefficient identity differs; no new schedules generated",
+      "scientific_failure_stage": "old_candidate_reconstruction_and_qualification",
+      "scientific_status": "incomplete_fail_closed",
+      "source_sha256": "314dc505dd2d104117775e3063e10d90d7c4cc880eff2f3d61d809db6e238c0d",
+      "transport_state": "COLLECTED",
+      "utc_completed": "2026-12-14T02:38:37.217918+00:00",
+      "utc_started": "2026-12-14T02:38:16.511732+00:00"
+    }
+  ],
+  "schema": "fit53-real-kaggle-execution-public-summary-v1",
+  "specific_lower_level_cause_proven": false,
+  "v2_identity_failure": {
+    "A": {
+      "raw_sha256": "608e4f54ebf89d85f9778a26034144c6c7cc3f5f8e0b988cbcd9a5ac57dcb937"
+    },
+    "direct_ridge": {
+      "exact_match": false,
+      "expected_sha256": "624046187a4d2144dabd92dec970ccb71b47abbd610f6dab2e51c330010c6a4e",
+      "serialized_sha256": "842f06aac7d5e30930c56f97f0855d152d383b9413b5726d2f86c773e7964e70"
+    }
+  }
+}

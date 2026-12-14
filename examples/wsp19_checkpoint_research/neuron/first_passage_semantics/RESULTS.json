@@ -1,0 +1,2205 @@
+{
+  "cases": [
+    {
+      "checks": {
+        "backward_ode_abs_difference": {
+          "ever_lower": 1.6653345369377348e-15,
+          "ever_upper": 9.575673587391975e-16,
+          "first_lower": 1.7486012637846216e-15,
+          "first_upper": 9.645062526431047e-16,
+          "reset_ever_lower": 1.8041124150158794e-15,
+          "reset_ever_upper": 1.0685896612017132e-15,
+          "survival": 1.3322676295501878e-15
+        },
+        "backward_ode_function_evaluations": {
+          "ever_lower": 518,
+          "ever_upper": 518,
+          "first_and_survival": 518,
+          "reset_ever_lower": 530,
+          "reset_ever_upper": 530
+        },
+        "raw_vs_closed_max_abs": 0.0,
+        "semantic_identities": {
+          "endpoint_partition": 1.7763568394002505e-15,
+          "first_lower_vs_absorption": 1.6653345369377348e-16,
+          "first_side_partition": 8.881784197001252e-16,
+          "first_upper_vs_absorption": 3.469446951953614e-17,
+          "impossible_history_mass": 0.0,
+          "lower_return_identity": 5.551115123125783e-17,
+          "original_history_physical_marginal": 1.3183898417423734e-16,
+          "original_inclusion_exclusion": 9.43689570931383e-16,
+          "reset_first_lower_invariance": 1.942890293094024e-16,
+          "reset_first_upper_invariance": 2.0816681711721685e-17,
+          "reset_history_physical_marginal": 6.938893903907228e-16,
+          "reset_inclusion_exclusion": 3.3861802251067274e-15,
+          "reset_survival_invariance": 2.220446049250313e-15,
+          "survival_vs_absorption": 1.5543122344752192e-15,
+          "upper_return_identity": 8.673617379884035e-17
+        },
+        "stored_table_start_row_max_abs": 8.326672684688674e-17,
+        "uniformization": {
+          "first_absorption": {
+            "coefficient_sum": 0.9999999999999897,
+            "expm_conservation_abs": 2.6645352591003757e-15,
+            "expm_min_probability": 0.01055398807120532,
+            "max_abs_difference": 3.760880495917718e-15,
+            "omitted_poisson_tail": 7.89598990064885e-15,
+            "terms": 63,
+            "uniformization_conservation_abs": 1.099120794378905e-14
+          },
+          "history": {
+            "coefficient_sum": 0.9999999999999897,
+            "expm_conservation_abs": 8.881784197001252e-16,
+            "expm_min_probability": 0.0,
+            "max_abs_difference": 8.049116928532385e-16,
+            "omitted_poisson_tail": 7.89598990064885e-15,
+            "terms": 63,
+            "uniformization_conservation_abs": 1.1102230246251565e-14
+          },
+          "original": {
+            "coefficient_sum": 0.9999999999999897,
+            "expm_conservation_abs": 1.9984014443252818e-15,
+            "expm_min_probability": 0.00023010437130568712,
+            "max_abs_difference": 9.575673587391975e-16,
+            "omitted_poisson_tail": 7.89598990064885e-15,
+            "terms": 63,
+            "uniformization_conservation_abs": 1.1213252548714081e-14
+          },
+          "reset_history": {
+            "coefficient_sum": 0.9999999999999897,
+            "expm_conservation_abs": 3.3306690738754696e-15,
+            "expm_min_probability": 1.9645730727634582e-07,
+            "max_abs_difference": 1.0269562977782698e-15,
+            "omitted_poisson_tail": 7.89598990064885e-15,
+            "terms": 63,
+            "uniformization_conservation_abs": 1.1213252548714081e-14
+          },
+          "reset_physical": {
+            "coefficient_sum": 0.9999999999999897,
+            "expm_conservation_abs": 1.3322676295501878e-15,
+            "expm_min_probability": 0.010950467789012161,
+            "max_abs_difference": 1.3322676295501878e-15,
+            "omitted_poisson_tail": 7.89598990064885e-15,
+            "terms": 63,
+            "uniformization_conservation_abs": 1.1213252548714081e-14
+          }
+        }
+      },
+      "drive": -1,
+      "horizon": 0.25,
+      "instant_reset_diagnostic": {
+        "current_initial_index_history_mass": {
+          "both_first_lower": 0.00015230083503942136,
+          "both_first_upper": 0.00015223185741116929,
+          "lower_only_first_lower": 0.023782162587227613,
+          "none": 0.08915013670574577,
+          "upper_only_first_upper": 0.012457253460276256
+        },
+        "endpoint_interior": 1.0000000000000033,
+        "endpoint_lower": 0.0,
+        "endpoint_upper": 0.0,
+        "ever_both": 0.0007942845709990108,
+        "ever_lower": 0.09799913102667082,
+        "ever_lower_plus_upper": 0.1498164110775676,
+        "ever_union": 0.1490221265065686,
+        "ever_upper": 0.051817280050896794,
+        "first_lower": 0.09760205886235493,
+        "first_upper": 0.05142006764421368,
+        "note": "Instant threshold reset is an added diagnostic event graph. Zero target endpoint occupancy does not mean zero historical hits.",
+        "physical_marginal_sha256": "7a4ab750e873d745f3d0139c4d25ec32bf8dd39689575455b51ea46e3617e67f",
+        "survival": 0.8509778734934348
+      },
+      "original": {
+        "any_hit_then_finish_interior": 0.055007682475221586,
+        "current_initial_index_history_mass": {
+          "both_first_lower": 9.38263249893634e-12,
+          "both_first_upper": 9.960543247116478e-12,
+          "lower_only_first_lower": 0.0001526904727830002,
+          "none": 0.08915013670574562,
+          "upper_only_first_upper": 0.00015444867663334344
+        },
+        "endpoint_interior": 0.9059855559686549,
+        "endpoint_lower": 0.06390462222031851,
+        "endpoint_upper": 0.03010982181102845,
+        "ever_both": 4.682596806290115e-07,
+        "ever_lower": 0.09760237037116157,
+        "ever_lower_plus_upper": 0.14902259476624902,
+        "ever_union": 0.1490221265065684,
+        "ever_upper": 0.051420224395087456,
+        "first_lower": 0.09760205886235473,
+        "first_upper": 0.05142006764421366,
+        "lower_hit_then_finish_outside_lower": 0.033697748150843115,
+        "survival": 0.8509778734934326,
+        "upper_hit_then_finish_outside_upper": 0.021310402584059092
+      },
+      "status": "pass"
+    },
+    {
+      "checks": {
+        "backward_ode_abs_difference": {
+          "ever_lower": 2.220446049250313e-16,
+          "ever_upper": 1.1102230246251565e-16,
+          "first_lower": 4.996003610813204e-16,
+          "first_upper": 4.163336342344337e-16,
+          "reset_ever_lower": 7.771561172376096e-16,
+          "reset_ever_upper": 5.273559366969494e-16,
+          "survival": 5.551115123125783e-16
+        },
+        "backward_ode_function_evaluations": {
+          "ever_lower": 818,
+          "ever_upper": 818,
+          "first_and_survival": 818,
+          "reset_ever_lower": 830,
+          "reset_ever_upper": 830
+        },
+        "raw_vs_closed_max_abs": 0.0,
+        "semantic_identities": {
+          "endpoint_partition": 3.552713678800501e-15,
+          "first_lower_vs_absorption": 5.551115123125783e-16,
+          "first_side_partition": 1.3322676295501878e-15,
+          "first_upper_vs_absorption": 1.3877787807814457e-16,
+          "impossible_history_mass": 0.0,
+          "lower_return_identity": 3.7470027081099033e-16,
+          "original_history_physical_marginal": 1.5959455978986625e-16,
+          "original_inclusion_exclusion": 1.27675647831893e-15,
+          "reset_first_lower_invariance": 8.326672684688674e-16,
+          "reset_first_upper_invariance": 5.551115123125783e-17,
+          "reset_history_physical_marginal": 1.0130785099704553e-15,
+          "reset_inclusion_exclusion": 5.773159728050814e-15,
+          "reset_survival_invariance": 3.6637359812630166e-15,
+          "survival_vs_absorption": 2.6645352591003757e-15,
+          "upper_return_identity": 2.220446049250313e-16
+        },
+        "stored_table_start_row_max_abs": 1.457167719820518e-16,
+        "uniformization": {
+          "first_absorption": {
+            "coefficient_sum": 0.9999999999999972,
+            "expm_conservation_abs": 4.440892098500626e-15,
+            "expm_min_probability": 0.008359205337150842,
+            "max_abs_difference": 4.385380947269368e-15,
+            "omitted_poisson_tail": 8.789664685051698e-15,
+            "terms": 97,
+            "uniformization_conservation_abs": 4.551914400963142e-15
+          },
+          "history": {
+            "coefficient_sum": 0.9999999999999972,
+            "expm_conservation_abs": 1.3322676295501878e-15,
+            "expm_min_probability": 0.0,
+            "max_abs_difference": 9.922618282587337e-16,
+            "omitted_poisson_tail": 8.789664685051698e-15,
+            "terms": 97,
+            "uniformization_conservation_abs": 4.9960036108132044e-15
+          },
+          "original": {
+            "coefficient_sum": 0.9999999999999972,
+            "expm_conservation_abs": 3.552713678800501e-15,
+            "expm_min_probability": 0.0015251625888242511,
+            "max_abs_difference": 1.0356299151581538e-15,
+            "omitted_poisson_tail": 8.789664685051698e-15,
+            "terms": 97,
+            "uniformization_conservation_abs": 5.10702591327572e-15
+          },
+          "reset_history": {
+            "coefficient_sum": 0.9999999999999972,
+            "expm_conservation_abs": 5.773159728050814e-15,
+            "expm_min_probability": 4.18252622790226e-05,
+            "max_abs_difference": 5.48172618408671e-16,
+            "omitted_poisson_tail": 8.789664685051698e-15,
+            "terms": 97,
+            "uniformization_conservation_abs": 4.9960036108132044e-15
+          },
+          "reset_physical": {
+            "coefficient_sum": 0.9999999999999972,
+            "expm_conservation_abs": 2.6645352591003757e-15,
+            "expm_min_probability": 0.011604283707511867,
+            "max_abs_difference": 5.412337245047638e-16,
+            "omitted_poisson_tail": 8.789664685051698e-15,
+            "terms": 97,
+            "uniformization_conservation_abs": 5.10702591327572e-15
+          }
+        }
+      },
+      "drive": -1,
+      "horizon": 0.5,
+      "instant_reset_diagnostic": {
+        "current_initial_index_history_mass": {
+          "both_first_lower": 0.0025070244719589616,
+          "both_first_upper": 0.002477596903659677,
+          "lower_only_first_lower": 0.04179470700306929,
+          "none": 0.057359808950019055,
+          "upper_only_first_upper": 0.020862054490521764
+        },
+        "endpoint_interior": 1.0000000000000058,
+        "endpoint_lower": 0.0,
+        "endpoint_upper": 0.0,
+        "ever_both": 0.021604259747336187,
+        "ever_lower": 0.28210436038421327,
+        "ever_lower_plus_upper": 0.435911744144501,
+        "ever_union": 0.41430748439716486,
+        "ever_upper": 0.15380738376028777,
+        "first_lower": 0.27135073446602503,
+        "first_upper": 0.14295674993113983,
+        "note": "Instant threshold reset is an added diagnostic event graph. Zero target endpoint occupancy does not mean zero historical hits.",
+        "physical_marginal_sha256": "9517a11850360f60537110ebf7285c77077fdafdeac3c6dec36d1fad64a7d4c9",
+        "survival": 0.585692515602841
+      },
+      "original": {
+        "any_hit_then_finish_interior": 0.17260969404000073,
+        "current_initial_index_history_mass": {
+          "both_first_lower": 2.1081802592460172e-07,
+          "both_first_upper": 2.1589269758955465e-07,
+          "lower_only_first_lower": 0.002435344484773372,
+          "none": 0.05735980895001875,
+          "upper_only_first_upper": 0.002464843380632241
+        },
+        "endpoint_interior": 0.7583022096428397,
+        "endpoint_lower": 0.16942903554582114,
+        "endpoint_upper": 0.07226875481134273,
+        "ever_both": 0.0003226080513456819,
+        "ever_lower": 0.27156446225939423,
+        "ever_lower_plus_upper": 0.4146300924485097,
+        "ever_union": 0.41430748439716397,
+        "ever_upper": 0.14306563018911542,
+        "first_lower": 0.2713507344660242,
+        "first_upper": 0.14295674993113977,
+        "lower_hit_then_finish_outside_lower": 0.10213542671357347,
+        "survival": 0.5856925156028373,
+        "upper_hit_then_finish_outside_upper": 0.0707968753777729
+      },
+      "status": "pass"
+    },
+    {
+      "checks": {
+        "backward_ode_abs_difference": {
+          "ever_lower": 2.220446049250313e-15,
+          "ever_upper": 2.220446049250313e-15,
+          "first_lower": 2.3314683517128287e-15,
+          "first_upper": 2.3037127760972e-15,
+          "reset_ever_lower": 4.052314039881821e-15,
+          "reset_ever_upper": 2.248201624865942e-15,
+          "survival": 4.884981308350689e-15
+        },
+        "backward_ode_function_evaluations": {
+          "ever_lower": 1118,
+          "ever_upper": 1118,
+          "first_and_survival": 1118,
+          "reset_ever_lower": 1130,
+          "reset_ever_upper": 1130
+        },
+        "raw_vs_closed_max_abs": 0.0,
+        "semantic_identities": {
+          "endpoint_partition": 1.1324274851176597e-14,
+          "first_lower_vs_absorption": 8.326672684688674e-16,
+          "first_side_partition": 9.547918011776346e-15,
+          "first_upper_vs_absorption": 8.326672684688674e-17,
+          "impossible_history_mass": 0.0,
+          "lower_return_identity": 5.828670879282072e-16,
+          "original_history_physical_marginal": 2.914335439641036e-16,
+          "original_inclusion_exclusion": 9.43689570931383e-15,
+          "reset_first_lower_invariance": 8.326672684688674e-16,
+          "reset_first_upper_invariance": 1.6653345369377348e-16,
+          "reset_history_physical_marginal": 1.0824674490095276e-15,
+          "reset_inclusion_exclusion": 1.1324274851176597e-14,
+          "reset_survival_invariance": 1.1657341758564144e-15,
+          "survival_vs_absorption": 2.3869795029440866e-15,
+          "upper_return_identity": 4.996003610813204e-16
+        },
+        "stored_table_start_row_max_abs": 1.7832957333041577e-15,
+        "uniformization": {
+          "first_absorption": {
+            "coefficient_sum": 0.9999999999999878,
+            "expm_conservation_abs": 1.2656542480726785e-14,
+            "expm_min_probability": 0.005699303576550369,
+            "max_abs_difference": 4.9960036108132044e-15,
+            "omitted_poisson_tail": 1.4993081901854636e-14,
+            "terms": 127,
+            "uniformization_conservation_abs": 1.4765966227514582e-14
+          },
+          "history": {
+            "coefficient_sum": 0.9999999999999878,
+            "expm_conservation_abs": 9.547918011776346e-15,
+            "expm_min_probability": 0.0,
+            "max_abs_difference": 1.949829186997931e-15,
+            "omitted_poisson_tail": 1.4993081901854636e-14,
+            "terms": 127,
+            "uniformization_conservation_abs": 1.587618925213974e-14
+          },
+          "original": {
+            "coefficient_sum": 0.9999999999999878,
+            "expm_conservation_abs": 1.1324274851176597e-14,
+            "expm_min_probability": 0.002124823437966386,
+            "max_abs_difference": 2.1996293675385914e-15,
+            "omitted_poisson_tail": 1.4993081901854636e-14,
+            "terms": 127,
+            "uniformization_conservation_abs": 1.5765166949677223e-14
+          },
+          "reset_history": {
+            "coefficient_sum": 0.9999999999999878,
+            "expm_conservation_abs": 1.1324274851176597e-14,
+            "expm_min_probability": 0.0002537817207616709,
+            "max_abs_difference": 4.440892098500626e-16,
+            "omitted_poisson_tail": 1.4993081901854636e-14,
+            "terms": 127,
+            "uniformization_conservation_abs": 1.5765166949677223e-14
+          },
+          "reset_physical": {
+            "coefficient_sum": 0.9999999999999878,
+            "expm_conservation_abs": 2.220446049250313e-15,
+            "expm_min_probability": 0.011608095948294228,
+            "max_abs_difference": 1.609823385706477e-15,
+            "omitted_poisson_tail": 1.4993081901854636e-14,
+            "terms": 127,
+            "uniformization_conservation_abs": 1.5765166949677223e-14
+          }
+        }
+      },
+      "drive": -1,
+      "horizon": 0.75,
+      "instant_reset_diagnostic": {
+        "current_initial_index_history_mass": {
+          "both_first_lower": 0.006933143254897356,
+          "both_first_upper": 0.006663170327358493,
+          "lower_only_first_lower": 0.04959441783164861,
+          "none": 0.038691805961657784,
+          "upper_only_first_upper": 0.023117461851023823
+        },
+        "endpoint_interior": 0.9999999999999887,
+        "endpoint_lower": 0.0,
+        "endpoint_upper": 0.0,
+        "ever_both": 0.0751527505884197,
+        "ever_lower": 0.432214879904294,
+        "ever_lower_plus_upper": 0.6786113682237382,
+        "ever_union": 0.6034586176353186,
+        "ever_upper": 0.2463964883194442,
+        "first_lower": 0.3952352908938094,
+        "first_upper": 0.20822332674150915,
+        "note": "Instant threshold reset is an added diagnostic event graph. Zero target endpoint occupancy does not mean zero historical hits.",
+        "physical_marginal_sha256": "f045690ebf4350fdc29ad3b73bbfa8c54211cbd6d8a7e3b89a1dc8edb215b2b6",
+        "survival": 0.3965413823646702
+      },
+      "original": {
+        "any_hit_then_finish_interior": 0.26422250055640567,
+        "current_initial_index_history_mass": {
+          "both_first_lower": 9.687909475750262e-06,
+          "both_first_upper": 9.873645693641834e-06,
+          "lower_only_first_lower": 0.006111642105323816,
+          "none": 0.038691805961657874,
+          "upper_only_first_upper": 0.006050651902173118
+        },
+        "endpoint_interior": 0.6607638829210751,
+        "endpoint_lower": 0.24351065641909525,
+        "endpoint_upper": 0.09572546065981836,
+        "ever_both": 0.003926945345866472,
+        "ever_lower": 0.3978323697991967,
+        "ever_lower_plus_upper": 0.6073855629811857,
+        "ever_union": 0.6034586176353192,
+        "ever_upper": 0.20955319318198895,
+        "first_lower": 0.3952352908938102,
+        "first_upper": 0.20822332674150898,
+        "lower_hit_then_finish_outside_lower": 0.154321713380102,
+        "survival": 0.39654138236467135,
+        "upper_hit_then_finish_outside_upper": 0.11382773252217009
+      },
+      "status": "pass"
+    },
+    {
+      "checks": {
+        "backward_ode_abs_difference": {
+          "ever_lower": 1.3322676295501878e-15,
+          "ever_upper": 1.7208456881689926e-15,
+          "first_lower": 1.3877787807814457e-15,
+          "first_upper": 1.3322676295501878e-15,
+          "reset_ever_lower": 4.107825191113079e-15,
+          "reset_ever_upper": 1.3322676295501878e-15,
+          "survival": 2.7755575615628914e-16
+        },
+        "backward_ode_function_evaluations": {
+          "ever_lower": 1418,
+          "ever_upper": 1418,
+          "first_and_survival": 1418,
+          "reset_ever_lower": 1430,
+          "reset_ever_upper": 1430
+        },
+        "raw_vs_closed_max_abs": 0.0,
+        "semantic_identities": {
+          "endpoint_partition": 7.327471962526033e-15,
+          "first_lower_vs_absorption": 1.1657341758564144e-15,
+          "first_side_partition": 3.1086244689504383e-15,
+          "first_upper_vs_absorption": 4.440892098500626e-16,
+          "impossible_history_mass": 0.0,
+          "lower_return_identity": 1.1657341758564144e-15,
+          "original_history_physical_marginal": 2.2898349882893854e-16,
+          "original_inclusion_exclusion": 2.9976021664879227e-15,
+          "reset_first_lower_invariance": 2.0539125955565396e-15,
+          "reset_first_upper_invariance": 2.7755575615628914e-16,
+          "reset_history_physical_marginal": 1.6237011735142914e-15,
+          "reset_inclusion_exclusion": 8.770761894538737e-15,
+          "reset_survival_invariance": 3.497202527569243e-15,
+          "survival_vs_absorption": 2.886579864025407e-15,
+          "upper_return_identity": 4.718447854656915e-16
+        },
+        "stored_table_start_row_max_abs": null,
+        "uniformization": {
+          "first_absorption": {
+            "coefficient_sum": 0.9999999999999951,
+            "expm_conservation_abs": 6.661338147750939e-15,
+            "expm_min_probability": 0.003856743861694708,
+            "max_abs_difference": 7.549516567451064e-15,
+            "omitted_poisson_tail": 1.3628365345654423e-14,
+            "terms": 156,
+            "uniformization_conservation_abs": 7.549516567451064e-15
+          },
+          "history": {
+            "coefficient_sum": 0.9999999999999951,
+            "expm_conservation_abs": 3.1086244689504383e-15,
+            "expm_min_probability": 0.0,
+            "max_abs_difference": 2.095545958979983e-15,
+            "omitted_poisson_tail": 1.3628365345654423e-14,
+            "terms": 156,
+            "uniformization_conservation_abs": 9.103828801926284e-15
+          },
+          "original": {
+            "coefficient_sum": 0.9999999999999951,
+            "expm_conservation_abs": 7.327471962526033e-15,
+            "expm_min_probability": 0.0022075873191813164,
+            "max_abs_difference": 2.4841240175987878e-15,
+            "omitted_poisson_tail": 1.3628365345654423e-14,
+            "terms": 156,
+            "uniformization_conservation_abs": 9.2148511043888e-15
+          },
+          "reset_history": {
+            "coefficient_sum": 0.9999999999999951,
+            "expm_conservation_abs": 8.659739592076221e-15,
+            "expm_min_probability": 0.0006125493588231222,
+            "max_abs_difference": 8.187894806610529e-16,
+            "omitted_poisson_tail": 1.3628365345654423e-14,
+            "terms": 156,
+            "uniformization_conservation_abs": 9.2148511043888e-15
+          },
+          "reset_physical": {
+            "coefficient_sum": 0.9999999999999951,
+            "expm_conservation_abs": 4.6629367034256575e-15,
+            "expm_min_probability": 0.011608110154073203,
+            "max_abs_difference": 6.38378239159465e-16,
+            "omitted_poisson_tail": 1.3628365345654423e-14,
+            "terms": 156,
+            "uniformization_conservation_abs": 9.325873406851315e-15
+          }
+        }
+      },
+      "drive": -1,
+      "horizon": 1.0,
+      "instant_reset_diagnostic": {
+        "current_initial_index_history_mass": {
+          "both_first_lower": 0.012274444988337326,
+          "both_first_upper": 0.011394512955671503,
+          "lower_only_first_lower": 0.05245571635712221,
+          "none": 0.0261677990515016,
+          "upper_only_first_upper": 0.02270752663038243
+        },
+        "endpoint_interior": 1.0000000000000087,
+        "endpoint_lower": 0.0,
+        "endpoint_upper": 0.0,
+        "ever_both": 0.14813059698184736,
+        "ever_lower": 0.5510158617562498,
+        "ever_lower_plus_upper": 0.8798904243358079,
+        "ever_union": 0.7317598273539605,
+        "ever_upper": 0.3288745625795581,
+        "first_lower": 0.4792661829272704,
+        "first_upper": 0.25249364442669014,
+        "note": "Instant threshold reset is an added diagnostic event graph. Zero target endpoint occupancy does not mean zero historical hits.",
+        "physical_marginal_sha256": "71bab0968bd294b0df3da98e4127348b9d31bd292fb82bb7c06d0bac7c320e8e",
+        "survival": 0.26824017264604827
+      },
+      "original": {
+        "any_hit_then_finish_interior": 0.33110599663034956,
+        "current_initial_index_history_mass": {
+          "both_first_lower": 7.043645321099903e-05,
+          "both_first_upper": 7.167200659820291e-05,
+          "lower_only_first_lower": 0.0096011999157243,
+          "none": 0.026167799051501288,
+          "upper_only_first_upper": 0.009102552830293478
+        },
+        "endpoint_interior": 0.5993461692763971,
+        "endpoint_lower": 0.29289492263101685,
+        "endpoint_upper": 0.10775890809259339,
+        "ever_both": 0.014816910416097975,
+        "ever_lower": 0.4890208847106306,
+        "ever_lower_plus_upper": 0.7465767377700562,
+        "ever_union": 0.7317598273539583,
+        "ever_upper": 0.2575558530594256,
+        "first_lower": 0.47926618292726836,
+        "first_upper": 0.25249364442668987,
+        "lower_hit_then_finish_outside_lower": 0.1961259620796149,
+        "survival": 0.26824017264604477,
+        "upper_hit_then_finish_outside_upper": 0.14979694496683266
+      },
+      "status": "pass"
+    },
+    {
+      "checks": {
+        "backward_ode_abs_difference": {
+          "ever_lower": 5.88418203051333e-15,
+          "ever_upper": 6.716849298982197e-15,
+          "first_lower": 6.217248937900877e-15,
+          "first_upper": 6.6058269965196814e-15,
+          "reset_ever_lower": 8.43769498715119e-15,
+          "reset_ever_upper": 7.105427357601002e-15,
+          "survival": 3.0531133177191805e-15
+        },
+        "backward_ode_function_evaluations": {
+          "ever_lower": 2018,
+          "ever_upper": 2018,
+          "first_and_survival": 2018,
+          "reset_ever_lower": 2030,
+          "reset_ever_upper": 2030
+        },
+        "raw_vs_closed_max_abs": 0.0,
+        "semantic_identities": {
+          "endpoint_partition": 1.7541523789077473e-14,
+          "first_lower_vs_absorption": 1.5543122344752192e-15,
+          "first_side_partition": 1.5654144647214707e-14,
+          "first_upper_vs_absorption": 1.6653345369377348e-15,
+          "impossible_history_mass": 0.0,
+          "lower_return_identity": 8.881784197001252e-16,
+          "original_history_physical_marginal": 4.440892098500626e-16,
+          "original_inclusion_exclusion": 1.5654144647214707e-14,
+          "reset_first_lower_invariance": 1.887379141862766e-15,
+          "reset_first_upper_invariance": 1.5543122344752192e-15,
+          "reset_history_physical_marginal": 1.4849232954361469e-15,
+          "reset_inclusion_exclusion": 1.687538997430238e-14,
+          "reset_survival_invariance": 8.465450562766819e-16,
+          "survival_vs_absorption": 1.5126788710517758e-15,
+          "upper_return_identity": 6.938893903907228e-16
+        },
+        "stored_table_start_row_max_abs": 8.826273045769994e-15,
+        "uniformization": {
+          "first_absorption": {
+            "coefficient_sum": 1.0000000000000198,
+            "expm_conservation_abs": 1.709743457922741e-14,
+            "expm_min_probability": 0.001764648109104797,
+            "max_abs_difference": 1.5654144647214707e-14,
+            "omitted_poisson_tail": 2.1420994909377015e-14,
+            "terms": 210,
+            "uniformization_conservation_abs": 1.6431300764452317e-14
+          },
+          "history": {
+            "coefficient_sum": 1.0000000000000198,
+            "expm_conservation_abs": 1.532107773982716e-14,
+            "expm_min_probability": 0.0,
+            "max_abs_difference": 2.4147350785597155e-15,
+            "omitted_poisson_tail": 2.1420994909377015e-14,
+            "terms": 210,
+            "uniformization_conservation_abs": 1.354472090042691e-14
+          },
+          "original": {
+            "coefficient_sum": 1.0000000000000198,
+            "expm_conservation_abs": 1.7541523789077473e-14,
+            "expm_min_probability": 0.0019569997442762284,
+            "max_abs_difference": 1.609823385706477e-15,
+            "omitted_poisson_tail": 2.1420994909377015e-14,
+            "terms": 210,
+            "uniformization_conservation_abs": 1.2878587085651816e-14
+          },
+          "reset_history": {
+            "coefficient_sum": 1.0000000000000198,
+            "expm_conservation_abs": 1.6764367671839864e-14,
+            "expm_min_probability": 0.0014600870811398545,
+            "max_abs_difference": 1.6653345369377348e-15,
+            "omitted_poisson_tail": 2.1420994909377015e-14,
+            "terms": 210,
+            "uniformization_conservation_abs": 1.3100631690576847e-14
+          },
+          "reset_physical": {
+            "coefficient_sum": 1.0000000000000198,
+            "expm_conservation_abs": 4.6629367034256575e-15,
+            "expm_min_probability": 0.01160811019241867,
+            "max_abs_difference": 2.192690473634684e-15,
+            "omitted_poisson_tail": 2.1420994909377015e-14,
+            "terms": 210,
+            "uniformization_conservation_abs": 1.2878587085651816e-14
+          }
+        }
+      },
+      "drive": -1,
+      "horizon": 1.5,
+      "instant_reset_diagnostic": {
+        "current_initial_index_history_mass": {
+          "both_first_lower": 0.023644584154003764,
+          "both_first_upper": 0.020410909390237854,
+          "lower_only_first_lower": 0.050382693211585436,
+          "none": 0.011972647697221676,
+          "upper_only_first_upper": 0.018589165546948932
+        },
+        "endpoint_interior": 0.9999999999999832,
+        "endpoint_lower": 0.0,
+        "endpoint_upper": 0.0,
+        "ever_both": 0.30971832395986304,
+        "ever_lower": 0.719249356467003,
+        "ever_lower_plus_upper": 1.18698802321549,
+        "ever_union": 0.877269699255627,
+        "ever_upper": 0.467738666748487,
+        "first_lower": 0.5745678902329585,
+        "first_upper": 0.3027018090226685,
+        "note": "Instant threshold reset is an added diagnostic event graph. Zero target endpoint occupancy does not mean zero historical hits.",
+        "physical_marginal_sha256": "40660a4bcdf58ce0dcdf4b1e762525da40a92a2149b27ad14e59504a71185985",
+        "survival": 0.12273030074435616
+      },
+      "original": {
+        "any_hit_then_finish_interior": 0.4136469912157185,
+        "current_initial_index_history_mass": {
+          "both_first_lower": 0.0005322997774138964,
+          "both_first_upper": 0.0005409536380397704,
+          "lower_only_first_lower": 0.014650514518264813,
+          "none": 0.011972647697221749,
+          "upper_only_first_upper": 0.012291179166052105
+        },
+        "endpoint_interior": 0.5363772919600734,
+        "endpoint_lower": 0.3480639943265757,
+        "endpoint_upper": 0.11555871371333326,
+        "ever_both": 0.06022572111515598,
+        "ever_lower": 0.6135293892267406,
+        "ever_lower_plus_upper": 0.9374954203707834,
+        "ever_union": 0.8772696992556275,
+        "ever_upper": 0.32396603114404277,
+        "first_lower": 0.5745678902329604,
+        "first_upper": 0.30270180902266697,
+        "lower_hit_then_finish_outside_lower": 0.2654653949001658,
+        "survival": 0.12273030074435701,
+        "upper_hit_then_finish_outside_upper": 0.2084073174307088
+      },
+      "status": "pass"
+    },
+    {
+      "checks": {
+        "backward_ode_abs_difference": {
+          "ever_lower": 1.1796119636642288e-15,
+          "ever_upper": 1.4710455076283324e-15,
+          "first_lower": 1.2490009027033011e-15,
+          "first_upper": 1.4155343563970746e-15,
+          "reset_ever_lower": 1.3183898417423734e-15,
+          "reset_ever_upper": 1.5681900222830336e-15,
+          "survival": 2.7755575615628914e-15
+        },
+        "backward_ode_function_evaluations": {
+          "ever_lower": 518,
+          "ever_upper": 518,
+          "first_and_survival": 518,
+          "reset_ever_lower": 530,
+          "reset_ever_upper": 530
+        },
+        "raw_vs_closed_max_abs": 0.0,
+        "semantic_identities": {
+          "endpoint_partition": 1.9984014443252818e-15,
+          "first_lower_vs_absorption": 8.326672684688674e-17,
+          "first_side_partition": 5.551115123125783e-16,
+          "first_upper_vs_absorption": 0.0,
+          "impossible_history_mass": 0.0,
+          "lower_return_identity": 5.551115123125783e-17,
+          "original_history_physical_marginal": 3.608224830031759e-16,
+          "original_inclusion_exclusion": 5.828670879282072e-16,
+          "reset_first_lower_invariance": 6.938893903907228e-17,
+          "reset_first_upper_invariance": 9.71445146547012e-17,
+          "reset_history_physical_marginal": 2.914335439641036e-16,
+          "reset_inclusion_exclusion": 4.440892098500626e-16,
+          "reset_survival_invariance": 1.1102230246251565e-16,
+          "survival_vs_absorption": 2.220446049250313e-16,
+          "upper_return_identity": 6.938893903907228e-17
+        },
+        "stored_table_start_row_max_abs": 4.85722573273506e-16,
+        "uniformization": {
+          "first_absorption": {
+            "coefficient_sum": 0.9999999999999897,
+            "expm_conservation_abs": 7.771561172376096e-16,
+            "expm_min_probability": 0.013887925862192188,
+            "max_abs_difference": 2.8033131371785203e-15,
+            "omitted_poisson_tail": 7.89598990064885e-15,
+            "terms": 63,
+            "uniformization_conservation_abs": 1.021405182655144e-14
+          },
+          "history": {
+            "coefficient_sum": 0.9999999999999897,
+            "expm_conservation_abs": 5.551115123125783e-16,
+            "expm_min_probability": 0.0,
+            "max_abs_difference": 4.718447854656915e-16,
+            "omitted_poisson_tail": 7.89598990064885e-15,
+            "terms": 63,
+            "uniformization_conservation_abs": 1.021405182655144e-14
+          },
+          "original": {
+            "coefficient_sum": 0.9999999999999897,
+            "expm_conservation_abs": 2.220446049250313e-15,
+            "expm_min_probability": 0.00011768558998927709,
+            "max_abs_difference": 8.881784197001252e-16,
+            "omitted_poisson_tail": 7.89598990064885e-15,
+            "terms": 63,
+            "uniformization_conservation_abs": 1.021405182655144e-14
+          },
+          "reset_history": {
+            "coefficient_sum": 0.9999999999999897,
+            "expm_conservation_abs": 3.3306690738754696e-16,
+            "expm_min_probability": 2.6060527415793e-07,
+            "max_abs_difference": 5.551115123125783e-16,
+            "omitted_poisson_tail": 7.89598990064885e-15,
+            "terms": 63,
+            "uniformization_conservation_abs": 9.992007221626409e-15
+          },
+          "reset_physical": {
+            "coefficient_sum": 0.9999999999999897,
+            "expm_conservation_abs": 8.881784197001252e-16,
+            "expm_min_probability": 0.014385761654041495,
+            "max_abs_difference": 1.3322676295501878e-15,
+            "omitted_poisson_tail": 7.89598990064885e-15,
+            "terms": 63,
+            "uniformization_conservation_abs": 1.021405182655144e-14
+          }
+        }
+      },
+      "drive": 0,
+      "horizon": 0.25,
+      "instant_reset_diagnostic": {
+        "current_initial_index_history_mass": {
+          "both_first_lower": 0.00015530845538482983,
+          "both_first_upper": 0.00015531379876411547,
+          "lower_only_first_lower": 0.017061636118819095,
+          "none": 0.09051162627805573,
+          "upper_only_first_upper": 0.01793119149989235
+        },
+        "endpoint_interior": 0.9999999999999997,
+        "endpoint_lower": 0.0,
+        "endpoint_upper": 0.0,
+        "ever_both": 0.0008090472184449794,
+        "ever_lower": 0.07039493966123384,
+        "ever_lower_plus_upper": 0.1443248111443255,
+        "ever_union": 0.14351576392588053,
+        "ever_upper": 0.07392987148309166,
+        "first_lower": 0.06999041062374849,
+        "first_upper": 0.07352535330213203,
+        "note": "Instant threshold reset is an added diagnostic event graph. Zero target endpoint occupancy does not mean zero historical hits.",
+        "physical_marginal_sha256": "9ba16bc32736b75d7e39d73cb4d5486bd30370f9a3f42f0a3b57ab3df7bc8cca",
+        "survival": 0.856484236074119
+      },
+      "original": {
+        "any_hit_then_finish_interior": 0.05444202196674986,
+        "current_initial_index_history_mass": {
+          "both_first_lower": 9.714365015713897e-12,
+          "both_first_upper": 1.1048939952311962e-11,
+          "lower_only_first_lower": 0.00015537155976300167,
+          "none": 0.09051162627805569,
+          "upper_only_first_upper": 0.00015980350512558695
+        },
+        "endpoint_interior": 0.9109262580408714,
+        "endpoint_lower": 0.043261947140977856,
+        "endpoint_upper": 0.04581179481815289,
+        "ever_both": 4.6414745610941635e-07,
+        "ever_lower": 0.06999064857699955,
+        "ever_lower_plus_upper": 0.14351622807333658,
+        "ever_union": 0.14351576392588047,
+        "ever_upper": 0.07352557949633705,
+        "first_lower": 0.06999041062374856,
+        "first_upper": 0.07352535330213193,
+        "lower_hit_then_finish_outside_lower": 0.026728701436021747,
+        "survival": 0.8564842360741189,
+        "upper_hit_then_finish_outside_upper": 0.02771378467818423
+      },
+      "status": "pass"
+    },
+    {
+      "checks": {
+        "backward_ode_abs_difference": {
+          "ever_lower": 1.942890293094024e-16,
+          "ever_upper": 5.551115123125783e-17,
+          "first_lower": 5.551115123125783e-17,
+          "first_upper": 5.551115123125783e-16,
+          "reset_ever_lower": 0.0,
+          "reset_ever_upper": 1.1379786002407855e-15,
+          "survival": 6.661338147750939e-16
+        },
+        "backward_ode_function_evaluations": {
+          "ever_lower": 818,
+          "ever_upper": 818,
+          "first_and_survival": 818,
+          "reset_ever_lower": 830,
+          "reset_ever_upper": 830
+        },
+        "raw_vs_closed_max_abs": 0.0,
+        "semantic_identities": {
+          "endpoint_partition": 4.218847493575595e-15,
+          "first_lower_vs_absorption": 3.885780586188048e-16,
+          "first_side_partition": 2.220446049250313e-16,
+          "first_upper_vs_absorption": 1.3877787807814457e-16,
+          "impossible_history_mass": 0.0,
+          "lower_return_identity": 3.3306690738754696e-16,
+          "original_history_physical_marginal": 3.7470027081099033e-16,
+          "original_inclusion_exclusion": 2.7755575615628914e-16,
+          "reset_first_lower_invariance": 1.6653345369377348e-16,
+          "reset_first_upper_invariance": 4.163336342344337e-16,
+          "reset_history_physical_marginal": 2.914335439641036e-16,
+          "reset_inclusion_exclusion": 3.3306690738754696e-16,
+          "reset_survival_invariance": 3.3306690738754696e-16,
+          "survival_vs_absorption": 0.0,
+          "upper_return_identity": 3.3306690738754696e-16
+        },
+        "stored_table_start_row_max_abs": 7.077671781985373e-16,
+        "uniformization": {
+          "first_absorption": {
+            "coefficient_sum": 0.9999999999999972,
+            "expm_conservation_abs": 8.881784197001252e-16,
+            "expm_min_probability": 0.011164968818137609,
+            "max_abs_difference": 3.0253577421035516e-15,
+            "omitted_poisson_tail": 8.789664685051698e-15,
+            "terms": 97,
+            "uniformization_conservation_abs": 2.9976021664879227e-15
+          },
+          "history": {
+            "coefficient_sum": 0.9999999999999972,
+            "expm_conservation_abs": 2.220446049250313e-16,
+            "expm_min_probability": 0.0,
+            "max_abs_difference": 7.598088824778415e-16,
+            "omitted_poisson_tail": 8.789664685051698e-15,
+            "terms": 97,
+            "uniformization_conservation_abs": 2.886579864025407e-15
+          },
+          "original": {
+            "coefficient_sum": 0.9999999999999972,
+            "expm_conservation_abs": 4.218847493575595e-15,
+            "expm_min_probability": 0.001329214649589915,
+            "max_abs_difference": 8.049116928532385e-16,
+            "omitted_poisson_tail": 8.789664685051698e-15,
+            "terms": 97,
+            "uniformization_conservation_abs": 2.886579864025407e-15
+          },
+          "reset_history": {
+            "coefficient_sum": 0.9999999999999972,
+            "expm_conservation_abs": 4.440892098500626e-16,
+            "expm_min_probability": 5.6191293131983135e-05,
+            "max_abs_difference": 4.649058915617843e-16,
+            "omitted_poisson_tail": 8.789664685051698e-15,
+            "terms": 97,
+            "uniformization_conservation_abs": 2.7755575615628914e-15
+          },
+          "reset_physical": {
+            "coefficient_sum": 0.9999999999999972,
+            "expm_conservation_abs": 1.9984014443252818e-15,
+            "expm_min_probability": 0.015284133043820501,
+            "max_abs_difference": 7.355227538141662e-16,
+            "omitted_poisson_tail": 8.789664685051698e-15,
+            "terms": 97,
+            "uniformization_conservation_abs": 2.7755575615628914e-15
+          }
+        }
+      },
+      "drive": 0,
+      "horizon": 0.5,
+      "instant_reset_diagnostic": {
+        "current_initial_index_history_mass": {
+          "both_first_lower": 0.002568765745810457,
+          "both_first_upper": 0.0025710703396031667,
+          "lower_only_first_lower": 0.029552081658928007,
+          "none": 0.059138659030505074,
+          "upper_only_first_upper": 0.031172075796418
+        },
+        "endpoint_interior": 1.0000000000000004,
+        "endpoint_lower": 0.0,
+        "endpoint_upper": 0.0,
+        "ever_both": 0.022201684272893613,
+        "ever_lower": 0.20707326501008866,
+        "ever_lower_plus_upper": 0.4240365621768476,
+        "ever_union": 0.40183487790395406,
+        "ever_upper": 0.21696329716675894,
+        "first_lower": 0.19596863325736563,
+        "first_upper": 0.20586624464658837,
+        "note": "Instant threshold reset is an added diagnostic event graph. Zero target endpoint occupancy does not mean zero historical hits.",
+        "physical_marginal_sha256": "b61c98966d1d82782fb31d0f642d0b267d93f613cf3c72fdcd69feb585b2c3f3",
+        "survival": 0.5981651220960463
+      },
+      "original": {
+        "any_hit_then_finish_interior": 0.17465537014118848,
+        "current_initial_index_history_mass": {
+          "both_first_lower": 2.2171704234381125e-07,
+          "both_first_upper": 2.3401708228224912e-07,
+          "lower_only_first_lower": 0.0024752604498242793,
+          "none": 0.05913865903050501,
+          "upper_only_first_upper": 0.002649232096064597
+        },
+        "endpoint_interior": 0.7728204922372383,
+        "endpoint_lower": 0.1103482740677299,
+        "endpoint_upper": 0.11683123369503604,
+        "ever_both": 0.0003215894591511044,
+        "ever_lower": 0.19613253437814257,
+        "ever_lower_plus_upper": 0.40215646736310484,
+        "ever_union": 0.4018348779039538,
+        "ever_upper": 0.20602393298496227,
+        "first_lower": 0.1959686332573658,
+        "first_upper": 0.20586624464658795,
+        "lower_hit_then_finish_outside_lower": 0.085784260310413,
+        "survival": 0.598165122096046,
+        "upper_hit_then_finish_outside_upper": 0.08919269928992657
+      },
+      "status": "pass"
+    },
+    {
+      "checks": {
+        "backward_ode_abs_difference": {
+          "ever_lower": 5.551115123125783e-17,
+          "ever_upper": 1.1102230246251565e-16,
+          "first_lower": 3.3306690738754696e-16,
+          "first_upper": 4.996003610813204e-16,
+          "reset_ever_lower": 2.55351295663786e-15,
+          "reset_ever_upper": 1.7763568394002505e-15,
+          "survival": 4.996003610813204e-16
+        },
+        "backward_ode_function_evaluations": {
+          "ever_lower": 1118,
+          "ever_upper": 1118,
+          "first_and_survival": 1118,
+          "reset_ever_lower": 1130,
+          "reset_ever_upper": 1130
+        },
+        "raw_vs_closed_max_abs": 0.0,
+        "semantic_identities": {
+          "endpoint_partition": 7.549516567451064e-15,
+          "first_lower_vs_absorption": 1.6653345369377348e-15,
+          "first_side_partition": 1.3322676295501878e-15,
+          "first_upper_vs_absorption": 8.326672684688674e-16,
+          "impossible_history_mass": 0.0,
+          "lower_return_identity": 1.1102230246251565e-15,
+          "original_history_physical_marginal": 6.453171330633722e-16,
+          "original_inclusion_exclusion": 1.3322676295501878e-15,
+          "reset_first_lower_invariance": 3.0531133177191805e-15,
+          "reset_first_upper_invariance": 1.609823385706477e-15,
+          "reset_history_physical_marginal": 6.938893903907228e-16,
+          "reset_inclusion_exclusion": 6.328271240363392e-15,
+          "reset_survival_invariance": 2.942091015256665e-15,
+          "survival_vs_absorption": 3.164135620181696e-15,
+          "upper_return_identity": 2.498001805406602e-16
+        },
+        "stored_table_start_row_max_abs": 2.983724378680108e-16,
+        "uniformization": {
+          "first_absorption": {
+            "coefficient_sum": 0.9999999999999878,
+            "expm_conservation_abs": 4.3298697960381105e-15,
+            "expm_min_probability": 0.007729182267237174,
+            "max_abs_difference": 5.440092820663267e-15,
+            "omitted_poisson_tail": 1.4993081901854636e-14,
+            "terms": 127,
+            "uniformization_conservation_abs": 1.2434497875801753e-14
+          },
+          "history": {
+            "coefficient_sum": 0.9999999999999878,
+            "expm_conservation_abs": 1.3322676295501878e-15,
+            "expm_min_probability": 0.0,
+            "max_abs_difference": 1.6930901125533637e-15,
+            "omitted_poisson_tail": 1.4993081901854636e-14,
+            "terms": 127,
+            "uniformization_conservation_abs": 1.2434497875801753e-14
+          },
+          "original": {
+            "coefficient_sum": 0.9999999999999878,
+            "expm_conservation_abs": 7.327471962526033e-15,
+            "expm_min_probability": 0.0024443488268424724,
+            "max_abs_difference": 1.790234627208065e-15,
+            "omitted_poisson_tail": 1.4993081901854636e-14,
+            "terms": 127,
+            "uniformization_conservation_abs": 1.2656542480726785e-14
+          },
+          "reset_history": {
+            "coefficient_sum": 0.9999999999999878,
+            "expm_conservation_abs": 6.106226635438361e-15,
+            "expm_min_probability": 0.00034702864441784616,
+            "max_abs_difference": 3.148523108897905e-16,
+            "omitted_poisson_tail": 1.4993081901854636e-14,
+            "terms": 127,
+            "uniformization_conservation_abs": 1.2323475573339238e-14
+          },
+          "reset_physical": {
+            "coefficient_sum": 0.9999999999999878,
+            "expm_conservation_abs": 1.1657341758564144e-14,
+            "expm_min_probability": 0.015290230853348618,
+            "max_abs_difference": 1.942890293094024e-16,
+            "omitted_poisson_tail": 1.4993081901854636e-14,
+            "terms": 127,
+            "uniformization_conservation_abs": 1.2434497875801753e-14
+          }
+        }
+      },
+      "drive": 0,
+      "horizon": 0.75,
+      "instant_reset_diagnostic": {
+        "current_initial_index_history_mass": {
+          "both_first_lower": 0.0070557587410837504,
+          "both_first_upper": 0.007077118117911038,
+          "lower_only_first_lower": 0.03415049123260276,
+          "none": 0.04050634168735924,
+          "upper_only_first_upper": 0.03621029883779497
+        },
+        "endpoint_interior": 0.9999999999999939,
+        "endpoint_lower": 0.0,
+        "endpoint_upper": 0.0,
+        "ever_both": 0.07782576293980283,
+        "ever_lower": 0.32610598491501297,
+        "ever_lower_plus_upper": 0.6666204882991322,
+        "ever_union": 0.5887947253593294,
+        "ever_upper": 0.34051450338411926,
+        "first_lower": 0.2871460491425859,
+        "first_upper": 0.3016486762167435,
+        "note": "Instant threshold reset is an added diagnostic event graph. Zero target endpoint occupancy does not mean zero historical hits.",
+        "physical_marginal_sha256": "bf374e82ecb2c688d0352c474a258659bf5c4c9b86570feeb633873d48cbc98e",
+        "survival": 0.4112052746406643
+      },
+      "original": {
+        "any_hit_then_finish_interior": 0.27209601423665136,
+        "current_initial_index_history_mass": {
+          "both_first_lower": 1.0372161313608225e-05,
+          "both_first_upper": 1.0856709681680036e-05,
+          "lower_only_first_lower": 0.006130231589080109,
+          "none": 0.04050634168735955,
+          "upper_only_first_upper": 0.00680032947171671
+        },
+        "endpoint_interior": 0.6833012888773236,
+        "endpoint_lower": 0.1544018549402369,
+        "endpoint_upper": 0.16229685618244713,
+        "ever_both": 0.0039654827010475475,
+        "ever_lower": 0.2891884578141883,
+        "ever_lower_plus_upper": 0.5927602080603817,
+        "ever_union": 0.5887947253593341,
+        "ever_upper": 0.3035717502461934,
+        "first_lower": 0.28714604914258895,
+        "first_upper": 0.3016486762167451,
+        "lower_hit_then_finish_outside_lower": 0.1347866028739525,
+        "survival": 0.41120527464066725,
+        "upper_hit_then_finish_outside_upper": 0.1412748940637465
+      },
+      "status": "pass"
+    },
+    {
+      "checks": {
+        "backward_ode_abs_difference": {
+          "ever_lower": 1.1102230246251565e-16,
+          "ever_upper": 1.8318679906315083e-15,
+          "first_lower": 2.220446049250313e-16,
+          "first_upper": 1.942890293094024e-15,
+          "reset_ever_lower": 8.881784197001252e-16,
+          "reset_ever_upper": 3.219646771412954e-15,
+          "survival": 5.551115123125783e-16
+        },
+        "backward_ode_function_evaluations": {
+          "ever_lower": 1418,
+          "ever_upper": 1418,
+          "first_and_survival": 1418,
+          "reset_ever_lower": 1430,
+          "reset_ever_upper": 1430
+        },
+        "raw_vs_closed_max_abs": 0.0,
+        "semantic_identities": {
+          "endpoint_partition": 7.993605777301127e-15,
+          "first_lower_vs_absorption": 1.27675647831893e-15,
+          "first_side_partition": 1.9984014443252818e-15,
+          "first_upper_vs_absorption": 1.27675647831893e-15,
+          "impossible_history_mass": 0.0,
+          "lower_return_identity": 8.326672684688674e-16,
+          "original_history_physical_marginal": 3.95516952522712e-16,
+          "original_inclusion_exclusion": 1.9984014443252818e-15,
+          "reset_first_lower_invariance": 4.996003610813204e-16,
+          "reset_first_upper_invariance": 8.326672684688674e-16,
+          "reset_history_physical_marginal": 2.0816681711721685e-16,
+          "reset_inclusion_exclusion": 2.55351295663786e-15,
+          "reset_survival_invariance": 2.7755575615628914e-16,
+          "survival_vs_absorption": 0.0,
+          "upper_return_identity": 8.604228440844963e-16
+        },
+        "stored_table_start_row_max_abs": null,
+        "uniformization": {
+          "first_absorption": {
+            "coefficient_sum": 0.9999999999999951,
+            "expm_conservation_abs": 6.661338147750939e-16,
+            "expm_min_probability": 0.005310875515936044,
+            "max_abs_difference": 4.052314039881821e-15,
+            "omitted_poisson_tail": 1.3628365345654423e-14,
+            "terms": 156,
+            "uniformization_conservation_abs": 4.884981308350689e-15
+          },
+          "history": {
+            "coefficient_sum": 0.9999999999999951,
+            "expm_conservation_abs": 1.9984014443252818e-15,
+            "expm_min_probability": 0.0,
+            "max_abs_difference": 1.124100812432971e-15,
+            "omitted_poisson_tail": 1.3628365345654423e-14,
+            "terms": 156,
+            "uniformization_conservation_abs": 4.884981308350689e-15
+          },
+          "original": {
+            "coefficient_sum": 0.9999999999999951,
+            "expm_conservation_abs": 7.993605777301127e-15,
+            "expm_min_probability": 0.0029499634325995715,
+            "max_abs_difference": 1.5265566588595902e-15,
+            "omitted_poisson_tail": 1.3628365345654423e-14,
+            "terms": 156,
+            "uniformization_conservation_abs": 5.329070518200751e-15
+          },
+          "reset_history": {
+            "coefficient_sum": 0.9999999999999951,
+            "expm_conservation_abs": 2.6645352591003757e-15,
+            "expm_min_probability": 0.0008551228097891672,
+            "max_abs_difference": 4.180683577104105e-16,
+            "omitted_poisson_tail": 1.3628365345654423e-14,
+            "terms": 156,
+            "uniformization_conservation_abs": 4.773959005888173e-15
+          },
+          "reset_physical": {
+            "coefficient_sum": 0.9999999999999951,
+            "expm_conservation_abs": 3.774758283725532e-15,
+            "expm_min_probability": 0.015290261048145314,
+            "max_abs_difference": 1.1657341758564144e-15,
+            "omitted_poisson_tail": 1.3628365345654423e-14,
+            "terms": 156,
+            "uniformization_conservation_abs": 4.773959005888173e-15
+          }
+        }
+      },
+      "drive": 0,
+      "horizon": 1.0,
+      "instant_reset_diagnostic": {
+        "current_initial_index_history_mass": {
+          "both_first_lower": 0.012340492273225465,
+          "both_first_upper": 0.012410683343666464,
+          "lower_only_first_lower": 0.035054267081028996,
+          "none": 0.027816756863751835,
+          "upper_only_first_upper": 0.03737780046626715
+        },
+        "endpoint_interior": 1.0000000000000027,
+        "endpoint_lower": 0.0,
+        "endpoint_upper": 0.0,
+        "ever_both": 0.15437256188459508,
+        "ever_lower": 0.42731265398962753,
+        "ever_lower_plus_upper": 0.8719314614530081,
+        "ever_union": 0.717558899568413,
+        "ever_upper": 0.44461880746338067,
+        "first_lower": 0.3499423384141671,
+        "first_upper": 0.367616561154246,
+        "note": "Instant threshold reset is an added diagnostic event graph. Zero target endpoint occupancy does not mean zero historical hits.",
+        "physical_marginal_sha256": "ec136542451b778bd86651f137169f4b3984ade41398e286a579972070e6ea2e",
+        "survival": 0.28244110043158943
+      },
+      "original": {
+        "any_hit_then_finish_interior": 0.34543868898214264,
+        "current_initial_index_history_mass": {
+          "both_first_lower": 7.669305450530394e-05,
+          "both_first_upper": 8.01228642781297e-05,
+          "lower_only_first_lower": 0.009430639193141861,
+          "none": 0.027816756863751787,
+          "upper_only_first_upper": 0.010709640868261483
+        },
+        "endpoint_interior": 0.6278797894137361,
+        "endpoint_lower": 0.18231986568442346,
+        "endpoint_upper": 0.18980034490184838,
+        "ever_both": 0.015163063304679123,
+        "ever_lower": 0.357834538486604,
+        "ever_lower_plus_upper": 0.7327219628730919,
+        "ever_union": 0.7175588995684128,
+        "ever_upper": 0.37488742438648787,
+        "first_lower": 0.3499423384141676,
+        "first_upper": 0.3676165611542452,
+        "lower_hit_then_finish_outside_lower": 0.1755146728021814,
+        "survival": 0.28244110043158915,
+        "upper_hit_then_finish_outside_upper": 0.18508707948464034
+      },
+      "status": "pass"
+    },
+    {
+      "checks": {
+        "backward_ode_abs_difference": {
+          "ever_lower": 1.6653345369377348e-15,
+          "ever_upper": 1.5543122344752192e-15,
+          "first_lower": 1.942890293094024e-15,
+          "first_upper": 1.1102230246251565e-15,
+          "reset_ever_lower": 1.0769163338864018e-14,
+          "reset_ever_upper": 8.659739592076221e-15,
+          "survival": 2.220446049250313e-16
+        },
+        "backward_ode_function_evaluations": {
+          "ever_lower": 2018,
+          "ever_upper": 2018,
+          "first_and_survival": 2018,
+          "reset_ever_lower": 2030,
+          "reset_ever_upper": 2030
+        },
+        "raw_vs_closed_max_abs": 0.0,
+        "semantic_identities": {
+          "endpoint_partition": 1.3100631690576847e-14,
+          "first_lower_vs_absorption": 4.773959005888173e-15,
+          "first_side_partition": 3.3306690738754696e-15,
+          "first_upper_vs_absorption": 2.55351295663786e-15,
+          "impossible_history_mass": 0.0,
+          "lower_return_identity": 2.1371793224034263e-15,
+          "original_history_physical_marginal": 6.175615574477433e-16,
+          "original_inclusion_exclusion": 3.3306690738754696e-15,
+          "reset_first_lower_invariance": 1.0380585280245214e-14,
+          "reset_first_upper_invariance": 6.328271240363392e-15,
+          "reset_history_physical_marginal": 1.0269562977782698e-15,
+          "reset_inclusion_exclusion": 1.532107773982716e-14,
+          "reset_survival_invariance": 1.942890293094024e-15,
+          "survival_vs_absorption": 2.0539125955565396e-15,
+          "upper_return_identity": 1.1657341758564144e-15
+        },
+        "stored_table_start_row_max_abs": 5.551115123125783e-16,
+        "uniformization": {
+          "first_absorption": {
+            "coefficient_sum": 1.0000000000000198,
+            "expm_conservation_abs": 5.995204332975845e-15,
+            "expm_min_probability": 0.0025053765523701524,
+            "max_abs_difference": 9.492406860545088e-15,
+            "omitted_poisson_tail": 2.1420994909377015e-14,
+            "terms": 210,
+            "uniformization_conservation_abs": 1.9539925233402755e-14
+          },
+          "history": {
+            "coefficient_sum": 1.0000000000000198,
+            "expm_conservation_abs": 3.3306690738754696e-15,
+            "expm_min_probability": 0.0,
+            "max_abs_difference": 1.2212453270876722e-15,
+            "omitted_poisson_tail": 2.1420994909377015e-14,
+            "terms": 210,
+            "uniformization_conservation_abs": 1.9317880628477724e-14
+          },
+          "original": {
+            "coefficient_sum": 1.0000000000000198,
+            "expm_conservation_abs": 1.3100631690576847e-14,
+            "expm_min_probability": 0.0030907523094130577,
+            "max_abs_difference": 4.3021142204224816e-16,
+            "omitted_poisson_tail": 2.1420994909377015e-14,
+            "terms": 210,
+            "uniformization_conservation_abs": 1.887379141862766e-14
+          },
+          "reset_history": {
+            "coefficient_sum": 1.0000000000000198,
+            "expm_conservation_abs": 1.532107773982716e-14,
+            "expm_min_probability": 0.0021287890878949668,
+            "max_abs_difference": 1.457167719820518e-15,
+            "omitted_poisson_tail": 2.1420994909377015e-14,
+            "terms": 210,
+            "uniformization_conservation_abs": 1.9539925233402755e-14
+          },
+          "reset_physical": {
+            "coefficient_sum": 1.0000000000000198,
+            "expm_conservation_abs": 2.3647750424515834e-14,
+            "expm_min_probability": 0.01529026118063744,
+            "max_abs_difference": 5.259681579161679e-15,
+            "omitted_poisson_tail": 2.1420994909377015e-14,
+            "terms": 210,
+            "uniformization_conservation_abs": 1.9761969838327786e-14
+          }
+        }
+      },
+      "drive": 0,
+      "horizon": 1.5,
+      "instant_reset_diagnostic": {
+        "current_initial_index_history_mass": {
+          "both_first_lower": 0.02309487761976622,
+          "both_first_upper": 0.02335606560232005,
+          "lower_only_first_lower": 0.03146629881476055,
+          "none": 0.013121974897528971,
+          "upper_only_first_upper": 0.033960783065622606
+        },
+        "endpoint_interior": 0.9999999999999847,
+        "endpoint_lower": 0.0,
+        "endpoint_upper": 0.0,
+        "ever_both": 0.32577120402297144,
+        "ever_lower": 0.5864117154746943,
+        "ever_lower_plus_upper": 1.1925340079605709,
+        "ever_union": 0.8667628039375994,
+        "ever_upper": 0.6061222924858765,
+        "first_lower": 0.4227067668490749,
+        "first_upper": 0.4440560370885245,
+        "note": "Instant threshold reset is an added diagnostic event graph. Zero target endpoint occupancy does not mean zero historical hits.",
+        "physical_marginal_sha256": "3d8509ddca1ec86db2802084c1825f4deb9182bfc9ff6fda64255566303ee11f",
+        "survival": 0.13323719606238532
+      },
+      "original": {
+        "any_hit_then_finish_interior": 0.4390542910357594,
+        "current_initial_index_history_mass": {
+          "both_first_lower": 0.000595462093003267,
+          "both_first_upper": 0.0006214715203170048,
+          "lower_only_first_lower": 0.013686216054032927,
+          "none": 0.01312197489752917,
+          "upper_only_first_upper": 0.015817598064919856
+        },
+        "endpoint_interior": 0.5722914870981531,
+        "endpoint_lower": 0.2120815322926316,
+        "endpoint_upper": 0.21562698060922839,
+        "ever_both": 0.0631892598317779,
+        "ever_lower": 0.4560534598113722,
+        "ever_lower_plus_upper": 0.929952063769394,
+        "ever_union": 0.8667628039376161,
+        "ever_upper": 0.4738986039580218,
+        "first_lower": 0.42270676684908526,
+        "first_upper": 0.4440560370885308,
+        "lower_hit_then_finish_outside_lower": 0.24397192751874272,
+        "survival": 0.13323719606238726,
+        "upper_hit_then_finish_outside_upper": 0.25827162334879455
+      },
+      "status": "pass"
+    },
+    {
+      "checks": {
+        "backward_ode_abs_difference": {
+          "ever_lower": 7.494005416219807e-16,
+          "ever_upper": 1.7208456881689926e-15,
+          "first_lower": 7.7021722333370235e-16,
+          "first_upper": 1.6653345369377348e-15,
+          "reset_ever_lower": 9.506284648352903e-16,
+          "reset_ever_upper": 1.7069679003611782e-15,
+          "survival": 3.3306690738754696e-15
+        },
+        "backward_ode_function_evaluations": {
+          "ever_lower": 518,
+          "ever_upper": 518,
+          "first_and_survival": 518,
+          "reset_ever_lower": 518,
+          "reset_ever_upper": 530
+        },
+        "raw_vs_closed_max_abs": 0.0,
+        "semantic_identities": {
+          "endpoint_partition": 2.3314683517128287e-15,
+          "first_lower_vs_absorption": 9.71445146547012e-17,
+          "first_side_partition": 1.3322676295501878e-15,
+          "first_upper_vs_absorption": 4.163336342344337e-17,
+          "impossible_history_mass": 0.0,
+          "lower_return_identity": 9.71445146547012e-17,
+          "original_history_physical_marginal": 1.3877787807814457e-16,
+          "original_inclusion_exclusion": 1.27675647831893e-15,
+          "reset_first_lower_invariance": 7.632783294297951e-17,
+          "reset_first_upper_invariance": 0.0,
+          "reset_history_physical_marginal": 2.914335439641036e-16,
+          "reset_inclusion_exclusion": 7.494005416219807e-16,
+          "reset_survival_invariance": 4.440892098500626e-16,
+          "survival_vs_absorption": 3.3306690738754696e-16,
+          "upper_return_identity": 9.71445146547012e-17
+        },
+        "stored_table_start_row_max_abs": 1.887379141862766e-15,
+        "uniformization": {
+          "first_absorption": {
+            "coefficient_sum": 0.9999999999999897,
+            "expm_conservation_abs": 8.881784197001252e-16,
+            "expm_min_probability": 0.01005506776667977,
+            "max_abs_difference": 3.608224830031759e-15,
+            "omitted_poisson_tail": 7.89598990064885e-15,
+            "terms": 63,
+            "uniformization_conservation_abs": 1.0103029524088925e-14
+          },
+          "history": {
+            "coefficient_sum": 0.9999999999999897,
+            "expm_conservation_abs": 1.1102230246251565e-15,
+            "expm_min_probability": 0.0,
+            "max_abs_difference": 7.229460086133344e-16,
+            "omitted_poisson_tail": 7.89598990064885e-15,
+            "terms": 63,
+            "uniformization_conservation_abs": 1.0103029524088925e-14
+          },
+          "original": {
+            "coefficient_sum": 0.9999999999999897,
+            "expm_conservation_abs": 2.3314683517128287e-15,
+            "expm_min_probability": 5.7484668265152695e-05,
+            "max_abs_difference": 7.222954873098431e-16,
+            "omitted_poisson_tail": 7.89598990064885e-15,
+            "terms": 63,
+            "uniformization_conservation_abs": 9.992007221626409e-15
+          },
+          "reset_history": {
+            "coefficient_sum": 0.9999999999999897,
+            "expm_conservation_abs": 7.771561172376096e-16,
+            "expm_min_probability": 1.8666922771134324e-07,
+            "max_abs_difference": 4.996003610813204e-16,
+            "omitted_poisson_tail": 7.89598990064885e-15,
+            "terms": 63,
+            "uniformization_conservation_abs": 1.0103029524088925e-14
+          },
+          "reset_physical": {
+            "coefficient_sum": 0.9999999999999897,
+            "expm_conservation_abs": 2.3314683517128287e-15,
+            "expm_min_probability": 0.010438621905927089,
+            "max_abs_difference": 1.0269562977782698e-15,
+            "omitted_poisson_tail": 7.89598990064885e-15,
+            "terms": 63,
+            "uniformization_conservation_abs": 1.0436096431476471e-14
+          }
+        }
+      },
+      "drive": 1,
+      "horizon": 0.25,
+      "instant_reset_diagnostic": {
+        "current_initial_index_history_mass": {
+          "both_first_lower": 0.0001512243163326202,
+          "both_first_upper": 0.00015130371822577026,
+          "lower_only_first_lower": 0.011788479236273217,
+          "none": 0.08870063493249514,
+          "upper_only_first_upper": 0.024863478848698065
+        },
+        "endpoint_interior": 0.9999999999999992,
+        "endpoint_lower": 0.0,
+        "endpoint_upper": 0.0,
+        "ever_both": 0.0007894202013658822,
+        "ever_lower": 0.0491341219055088,
+        "ever_lower_plus_upper": 0.15164215498655415,
+        "ever_union": 0.15085273478518826,
+        "ever_upper": 0.10250803308104534,
+        "first_lower": 0.04873933106820162,
+        "first_upper": 0.10211340371698664,
+        "note": "Instant threshold reset is an added diagnostic event graph. Zero target endpoint occupancy does not mean zero historical hits.",
+        "physical_marginal_sha256": "cbb3dec399c1792ac7cfbfc53e336324685523cd907bb2ae4546c02b60676d69",
+        "survival": 0.849147265214811
+      },
+      "original": {
+        "any_hit_then_finish_interior": 0.05522998458225621,
+        "current_initial_index_history_mass": {
+          "both_first_lower": 9.446138004377461e-12,
+          "both_first_upper": 1.2292188711677506e-11,
+          "lower_only_first_lower": 0.00015111533587796846,
+          "none": 0.08870063493249512,
+          "upper_only_first_upper": 0.000159782992118281
+        },
+        "endpoint_interior": 0.9043772497970659,
+        "endpoint_lower": 0.028286749018151803,
+        "endpoint_upper": 0.06733600118477999,
+        "ever_both": 4.900665055654191e-07,
+        "ever_lower": 0.04873951199503077,
+        "ever_lower_plus_upper": 0.15085322485169375,
+        "ever_union": 0.15085273478518815,
+        "ever_upper": 0.10211371285666299,
+        "first_lower": 0.048739331068201545,
+        "first_upper": 0.10211340371698664,
+        "lower_hit_then_finish_outside_lower": 0.020452762976878872,
+        "survival": 0.8491472652148105,
+        "upper_hit_then_finish_outside_upper": 0.0347777116718829
+      },
+      "status": "pass"
+    },
+    {
+      "checks": {
+        "backward_ode_abs_difference": {
+          "ever_lower": 5.828670879282072e-16,
+          "ever_upper": 3.885780586188048e-16,
+          "first_lower": 5.273559366969494e-16,
+          "first_upper": 3.885780586188048e-16,
+          "reset_ever_lower": 8.326672684688674e-17,
+          "reset_ever_upper": 3.885780586188048e-16,
+          "survival": 7.771561172376096e-16
+        },
+        "backward_ode_function_evaluations": {
+          "ever_lower": 818,
+          "ever_upper": 818,
+          "first_and_survival": 818,
+          "reset_ever_lower": 818,
+          "reset_ever_upper": 830
+        },
+        "raw_vs_closed_max_abs": 0.0,
+        "semantic_identities": {
+          "endpoint_partition": 4.884981308350689e-15,
+          "first_lower_vs_absorption": 5.273559366969494e-16,
+          "first_side_partition": 1.9984014443252818e-15,
+          "first_upper_vs_absorption": 2.220446049250313e-16,
+          "impossible_history_mass": 0.0,
+          "lower_return_identity": 3.608224830031759e-16,
+          "original_history_physical_marginal": 2.1510571102112408e-16,
+          "original_inclusion_exclusion": 1.9984014443252818e-15,
+          "reset_first_lower_invariance": 4.440892098500626e-16,
+          "reset_first_upper_invariance": 0.0,
+          "reset_history_physical_marginal": 4.718447854656915e-16,
+          "reset_inclusion_exclusion": 1.0547118733938987e-15,
+          "reset_survival_invariance": 4.440892098500626e-16,
+          "survival_vs_absorption": 3.3306690738754696e-16,
+          "upper_return_identity": 3.608224830031759e-16
+        },
+        "stored_table_start_row_max_abs": 2.6506574712925612e-15,
+        "uniformization": {
+          "first_absorption": {
+            "coefficient_sum": 0.9999999999999972,
+            "expm_conservation_abs": 1.1102230246251565e-15,
+            "expm_min_probability": 0.007924558368854341,
+            "max_abs_difference": 3.219646771412954e-15,
+            "omitted_poisson_tail": 8.789664685051698e-15,
+            "terms": 97,
+            "uniformization_conservation_abs": 2.886579864025407e-15
+          },
+          "history": {
+            "coefficient_sum": 0.9999999999999972,
+            "expm_conservation_abs": 1.9984014443252818e-15,
+            "expm_min_probability": 0.0,
+            "max_abs_difference": 1.2524703496552547e-15,
+            "omitted_poisson_tail": 8.789664685051698e-15,
+            "terms": 97,
+            "uniformization_conservation_abs": 2.6645352591003757e-15
+          },
+          "original": {
+            "coefficient_sum": 0.9999999999999972,
+            "expm_conservation_abs": 4.773959005888173e-15,
+            "expm_min_probability": 0.000637923636819459,
+            "max_abs_difference": 1.2212453270876722e-15,
+            "omitted_poisson_tail": 8.789664685051698e-15,
+            "terms": 97,
+            "uniformization_conservation_abs": 2.6645352591003757e-15
+          },
+          "reset_history": {
+            "coefficient_sum": 0.9999999999999972,
+            "expm_conservation_abs": 1.2212453270876722e-15,
+            "expm_min_probability": 3.958507942131892e-05,
+            "max_abs_difference": 3.95516952522712e-16,
+            "omitted_poisson_tail": 8.789664685051698e-15,
+            "terms": 97,
+            "uniformization_conservation_abs": 2.886579864025407e-15
+          },
+          "reset_physical": {
+            "coefficient_sum": 0.9999999999999972,
+            "expm_conservation_abs": 4.551914400963142e-15,
+            "expm_min_probability": 0.011052511864698212,
+            "max_abs_difference": 4.579669976578771e-16,
+            "omitted_poisson_tail": 8.789664685051698e-15,
+            "terms": 97,
+            "uniformization_conservation_abs": 2.9976021664879227e-15
+          }
+        }
+      },
+      "drive": 1,
+      "horizon": 0.5,
+      "instant_reset_diagnostic": {
+        "current_initial_index_history_mass": {
+          "both_first_lower": 0.00245009127463047,
+          "both_first_upper": 0.0024838433143437913,
+          "lower_only_first_lower": 0.019591982253655577,
+          "none": 0.05677851626427043,
+          "upper_only_first_upper": 0.04369633814534453
+        },
+        "endpoint_interior": 0.9999999999999988,
+        "endpoint_lower": 0.0,
+        "endpoint_upper": 0.0,
+        "ever_both": 0.021408683438129263,
+        "ever_lower": 0.14594524657617777,
+        "ever_lower_plus_upper": 0.43981946416003603,
+        "ever_union": 0.41841078072190674,
+        "ever_upper": 0.29387421758385823,
+        "first_lower": 0.13518522944346417,
+        "first_upper": 0.28322555127844257,
+        "note": "Instant threshold reset is an added diagnostic event graph. Zero target endpoint occupancy does not mean zero historical hits.",
+        "physical_marginal_sha256": "36ec2f16d63355b1d5545d49e6b7bffa268e575ca45f8d1a12b6d6aebae0e048",
+        "survival": 0.5815892192780922
+      },
+      "original": {
+        "any_hit_then_finish_interior": 0.1733209828813013,
+        "current_initial_index_history_mass": {
+          "both_first_lower": 2.157672161621782e-07,
+          "both_first_upper": 2.4108014113507785e-07,
+          "lower_only_first_lower": 0.0023471511910121506,
+          "none": 0.056778516264270405,
+          "upper_only_first_upper": 0.002718349866720297
+        },
+        "endpoint_interior": 0.7549102021593909,
+        "endpoint_lower": 0.0675434187098241,
+        "endpoint_upper": 0.1775463791307802,
+        "ever_both": 0.00033336875850925043,
+        "ever_lower": 0.1353064455497417,
+        "ever_lower_plus_upper": 0.41874414948041555,
+        "ever_union": 0.4184107807219063,
+        "ever_upper": 0.28343770393067386,
+        "first_lower": 0.13518522944346373,
+        "first_upper": 0.28322555127844257,
+        "lower_hit_then_finish_outside_lower": 0.06776302683991724,
+        "survival": 0.5815892192780917,
+        "upper_hit_then_finish_outside_upper": 0.1058913247998933
+      },
+      "status": "pass"
+    },
+    {
+      "checks": {
+        "backward_ode_abs_difference": {
+          "ever_lower": 1.304512053934559e-15,
+          "ever_upper": 1.4988010832439613e-15,
+          "first_lower": 1.4988010832439613e-15,
+          "first_upper": 9.43689570931383e-16,
+          "reset_ever_lower": 1.0824674490095276e-15,
+          "reset_ever_upper": 2.7755575615628914e-16,
+          "survival": 1.4988010832439613e-15
+        },
+        "backward_ode_function_evaluations": {
+          "ever_lower": 1118,
+          "ever_upper": 1118,
+          "first_and_survival": 1118,
+          "reset_ever_lower": 1118,
+          "reset_ever_upper": 1130
+        },
+        "raw_vs_closed_max_abs": 0.0,
+        "semantic_identities": {
+          "endpoint_partition": 1.509903313490213e-14,
+          "first_lower_vs_absorption": 1.0547118733938987e-15,
+          "first_side_partition": 4.3298697960381105e-15,
+          "first_upper_vs_absorption": 4.996003610813204e-16,
+          "impossible_history_mass": 0.0,
+          "lower_return_identity": 9.159339953157541e-16,
+          "original_history_physical_marginal": 7.147060721024445e-16,
+          "original_inclusion_exclusion": 4.3298697960381105e-15,
+          "reset_first_lower_invariance": 4.163336342344337e-16,
+          "reset_first_upper_invariance": 2.7755575615628914e-16,
+          "reset_history_physical_marginal": 5.134781488891349e-16,
+          "reset_inclusion_exclusion": 4.551914400963142e-15,
+          "reset_survival_invariance": 8.881784197001252e-16,
+          "survival_vs_absorption": 4.996003610813204e-16,
+          "upper_return_identity": 1.8596235662471372e-15
+        },
+        "stored_table_start_row_max_abs": 8.326672684688674e-16,
+        "uniformization": {
+          "first_absorption": {
+            "coefficient_sum": 0.9999999999999878,
+            "expm_conservation_abs": 4.218847493575595e-15,
+            "expm_min_probability": 0.005375566875096452,
+            "max_abs_difference": 6.5503158452884236e-15,
+            "omitted_poisson_tail": 1.4993081901854636e-14,
+            "terms": 127,
+            "uniformization_conservation_abs": 1.2656542480726785e-14
+          },
+          "history": {
+            "coefficient_sum": 0.9999999999999878,
+            "expm_conservation_abs": 4.218847493575595e-15,
+            "expm_min_probability": 0.0,
+            "max_abs_difference": 2.6367796834847468e-15,
+            "omitted_poisson_tail": 1.4993081901854636e-14,
+            "terms": 127,
+            "uniformization_conservation_abs": 1.2656542480726785e-14
+          },
+          "original": {
+            "coefficient_sum": 0.9999999999999878,
+            "expm_conservation_abs": 1.4988010832439613e-14,
+            "expm_min_probability": 0.0011503965553041132,
+            "max_abs_difference": 2.4424906541753444e-15,
+            "omitted_poisson_tail": 1.4993081901854636e-14,
+            "terms": 127,
+            "uniformization_conservation_abs": 1.2212453270876722e-14
+          },
+          "reset_history": {
+            "coefficient_sum": 0.9999999999999878,
+            "expm_conservation_abs": 4.218847493575595e-15,
+            "expm_min_probability": 0.00023906842188397144,
+            "max_abs_difference": 5.342948306008566e-16,
+            "omitted_poisson_tail": 1.4993081901854636e-14,
+            "terms": 127,
+            "uniformization_conservation_abs": 1.2434497875801753e-14
+          },
+          "reset_physical": {
+            "coefficient_sum": 0.9999999999999878,
+            "expm_conservation_abs": 8.104628079763643e-15,
+            "expm_min_probability": 0.01105590230635071,
+            "max_abs_difference": 5.412337245047638e-16,
+            "omitted_poisson_tail": 1.4993081901854636e-14,
+            "terms": 127,
+            "uniformization_conservation_abs": 1.2656542480726785e-14
+          }
+        }
+      },
+      "drive": 1,
+      "horizon": 0.75,
+      "instant_reset_diagnostic": {
+        "current_initial_index_history_mass": {
+          "both_first_lower": 0.006556819238112249,
+          "both_first_upper": 0.006865417372535136,
+          "lower_only_first_lower": 0.02151830555953544,
+          "none": 0.03810489074534451,
+          "upper_only_first_upper": 0.051954564150300565
+        },
+        "endpoint_interior": 0.9999999999999958,
+        "endpoint_lower": 0.0,
+        "endpoint_upper": 0.0,
+        "ever_both": 0.07428293053363727,
+        "ever_lower": 0.23433973655135457,
+        "ever_lower_plus_upper": 0.682516025124489,
+        "ever_union": 0.6082330945908517,
+        "ever_upper": 0.4481762885731344,
+        "first_lower": 0.19651532473782488,
+        "first_upper": 0.4117177698530268,
+        "note": "Instant threshold reset is an added diagnostic event graph. Zero target endpoint occupancy does not mean zero historical hits.",
+        "physical_marginal_sha256": "d6905a151ced523ebd9c97777b266aadb9ec8fd2d2f4c701ce67606979d2218a",
+        "survival": 0.39176690540914383
+      },
+      "original": {
+        "any_hit_then_finish_interior": 0.2668994168382702,
+        "current_initial_index_history_mass": {
+          "both_first_lower": 1.0112198724115387e-05,
+          "both_first_upper": 1.1096690527406504e-05,
+          "lower_only_first_lower": 0.005616448202562659,
+          "none": 0.03810489074534455,
+          "upper_only_first_upper": 0.007197492924848067
+        },
+        "endpoint_interior": 0.6586663222474068,
+        "endpoint_lower": 0.08954869811904949,
+        "endpoint_upper": 0.2517849796335286,
+        "ever_both": 0.004060374709770531,
+        "ever_lower": 0.1980403880345217,
+        "ever_lower_plus_upper": 0.6122934693006215,
+        "ever_union": 0.608233094590851,
+        "ever_upper": 0.41425308126609983,
+        "first_lower": 0.19651532473782446,
+        "first_upper": 0.41171776985302655,
+        "lower_hit_then_finish_outside_lower": 0.1084916899154713,
+        "survival": 0.3917669054091447,
+        "upper_hit_then_finish_outside_upper": 0.1624681016325694
+      },
+      "status": "pass"
+    },
+    {
+      "checks": {
+        "backward_ode_abs_difference": {
+          "ever_lower": 2.3592239273284576e-15,
+          "ever_upper": 2.3314683517128287e-15,
+          "first_lower": 2.1649348980190553e-15,
+          "first_upper": 1.5543122344752192e-15,
+          "reset_ever_lower": 7.216449660063518e-16,
+          "reset_ever_upper": 1.3322676295501878e-15,
+          "survival": 4.440892098500626e-16
+        },
+        "backward_ode_function_evaluations": {
+          "ever_lower": 1418,
+          "ever_upper": 1418,
+          "first_and_survival": 1418,
+          "reset_ever_lower": 1418,
+          "reset_ever_upper": 1430
+        },
+        "raw_vs_closed_max_abs": 0.0,
+        "semantic_identities": {
+          "endpoint_partition": 9.103828801926284e-15,
+          "first_lower_vs_absorption": 2.0539125955565396e-15,
+          "first_side_partition": 4.3298697960381105e-15,
+          "first_upper_vs_absorption": 9.992007221626409e-16,
+          "impossible_history_mass": 0.0,
+          "lower_return_identity": 7.216449660063518e-16,
+          "original_history_physical_marginal": 2.636779683484747e-16,
+          "original_inclusion_exclusion": 4.440892098500626e-15,
+          "reset_first_lower_invariance": 1.7486012637846216e-15,
+          "reset_first_upper_invariance": 1.1102230246251565e-16,
+          "reset_history_physical_marginal": 8.465450562766819e-16,
+          "reset_inclusion_exclusion": 2.220446049250313e-15,
+          "reset_survival_invariance": 2.220446049250313e-16,
+          "survival_vs_absorption": 1.6653345369377348e-16,
+          "upper_return_identity": 8.604228440844963e-16
+        },
+        "stored_table_start_row_max_abs": null,
+        "uniformization": {
+          "first_absorption": {
+            "coefficient_sum": 0.9999999999999951,
+            "expm_conservation_abs": 1.1102230246251565e-15,
+            "expm_min_probability": 0.0036191858583262755,
+            "max_abs_difference": 3.83026943495679e-15,
+            "omitted_poisson_tail": 1.3628365345654423e-14,
+            "terms": 156,
+            "uniformization_conservation_abs": 4.9960036108132044e-15
+          },
+          "history": {
+            "coefficient_sum": 0.9999999999999951,
+            "expm_conservation_abs": 4.440892098500626e-15,
+            "expm_min_probability": 0.0,
+            "max_abs_difference": 1.4155343563970746e-15,
+            "omitted_poisson_tail": 1.3628365345654423e-14,
+            "terms": 156,
+            "uniformization_conservation_abs": 5.10702591327572e-15
+          },
+          "original": {
+            "coefficient_sum": 0.9999999999999951,
+            "expm_conservation_abs": 8.992806499463768e-15,
+            "expm_min_probability": 0.0013610014479415724,
+            "max_abs_difference": 1.27675647831893e-15,
+            "omitted_poisson_tail": 1.3628365345654423e-14,
+            "terms": 156,
+            "uniformization_conservation_abs": 4.884981308350689e-15
+          },
+          "reset_history": {
+            "coefficient_sum": 0.9999999999999951,
+            "expm_conservation_abs": 2.220446049250313e-15,
+            "expm_min_probability": 0.0005742387264046135,
+            "max_abs_difference": 3.2959746043559335e-16,
+            "omitted_poisson_tail": 1.3628365345654423e-14,
+            "terms": 156,
+            "uniformization_conservation_abs": 4.884981308350689e-15
+          },
+          "reset_physical": {
+            "coefficient_sum": 0.9999999999999951,
+            "expm_conservation_abs": 9.103828801926284e-15,
+            "expm_min_probability": 0.01105591353832869,
+            "max_abs_difference": 6.661338147750939e-16,
+            "omitted_poisson_tail": 1.3628365345654423e-14,
+            "terms": 156,
+            "uniformization_conservation_abs": 4.773959005888173e-15
+          }
+        }
+      },
+      "drive": 1,
+      "horizon": 1.0,
+      "instant_reset_diagnostic": {
+        "current_initial_index_history_mass": {
+          "both_first_lower": 0.011158300753057761,
+          "both_first_upper": 0.012161391671997307,
+          "lower_only_first_lower": 0.020944172499491626,
+          "none": 0.025639877927566862,
+          "upper_only_first_upper": 0.0550962571242953
+        },
+        "endpoint_interior": 0.9999999999999978,
+        "endpoint_lower": 0.0,
+        "endpoint_upper": 0.0,
+        "ever_both": 0.14611014156612961,
+        "ever_lower": 0.31360244398184495,
+        "ever_lower_plus_upper": 0.8824463191628797,
+        "ever_union": 0.7363361775967501,
+        "ever_upper": 0.5688438751810347,
+        "first_lower": 0.23790442240564466,
+        "first_upper": 0.49843175519110544,
+        "note": "Instant threshold reset is an added diagnostic event graph. Zero target endpoint occupancy does not mean zero historical hits.",
+        "physical_marginal_sha256": "a6f9bb57bf5c49ff4d58c1ac3e511fc5077db78ab1ed4f216055eec38c270870",
+        "survival": 0.2636638224032476
+      },
+      "original": {
+        "any_hit_then_finish_interior": 0.33681209834734155,
+        "current_initial_index_history_mass": {
+          "both_first_lower": 7.491382336286373e-05,
+          "both_first_upper": 8.179551941956111e-05,
+          "lower_only_first_lower": 0.008302941433294334,
+          "none": 0.025639877927566834,
+          "upper_only_first_upper": 0.011674806942216964
+        },
+        "endpoint_interior": 0.6004759207505859,
+        "endpoint_lower": 0.10121736590144453,
+        "endpoint_upper": 0.29830671334796055,
+        "ever_both": 0.015347318613947069,
+        "ever_lower": 0.2438850443703544,
+        "ever_lower_plus_upper": 0.7516834962106953,
+        "ever_union": 0.7363361775967482,
+        "ever_upper": 0.5077984518403409,
+        "first_lower": 0.2379044224056429,
+        "first_upper": 0.49843175519110533,
+        "lower_hit_then_finish_outside_lower": 0.14266767846890915,
+        "survival": 0.26366382240324737,
+        "upper_hit_then_finish_outside_upper": 0.20949173849237948
+      },
+      "status": "pass"
+    },
+    {
+      "checks": {
+        "backward_ode_abs_difference": {
+          "ever_lower": 4.385380947269368e-15,
+          "ever_upper": 3.774758283725532e-15,
+          "first_lower": 4.107825191113079e-15,
+          "first_upper": 3.3306690738754696e-15,
+          "reset_ever_lower": 1.7763568394002505e-15,
+          "reset_ever_upper": 0.0,
+          "survival": 9.71445146547012e-16
+        },
+        "backward_ode_function_evaluations": {
+          "ever_lower": 2018,
+          "ever_upper": 2018,
+          "first_and_survival": 2018,
+          "reset_ever_lower": 2018,
+          "reset_ever_upper": 2030
+        },
+        "raw_vs_closed_max_abs": 0.0,
+        "semantic_identities": {
+          "endpoint_partition": 2.4868995751603507e-14,
+          "first_lower_vs_absorption": 3.164135620181696e-15,
+          "first_side_partition": 7.993605777301127e-15,
+          "first_upper_vs_absorption": 1.1102230246251565e-16,
+          "impossible_history_mass": 0.0,
+          "lower_return_identity": 1.970645868709653e-15,
+          "original_history_physical_marginal": 1.942890293094024e-15,
+          "original_inclusion_exclusion": 8.104628079763643e-15,
+          "reset_first_lower_invariance": 1.609823385706477e-15,
+          "reset_first_upper_invariance": 2.6645352591003757e-15,
+          "reset_history_physical_marginal": 1.4016565685892601e-15,
+          "reset_inclusion_exclusion": 4.440892098500626e-15,
+          "reset_survival_invariance": 5.551115123125783e-16,
+          "survival_vs_absorption": 3.0531133177191805e-16,
+          "upper_return_identity": 4.163336342344337e-15
+        },
+        "stored_table_start_row_max_abs": 1.609823385706477e-15,
+        "uniformization": {
+          "first_absorption": {
+            "coefficient_sum": 1.0000000000000198,
+            "expm_conservation_abs": 5.329070518200751e-15,
+            "expm_min_probability": 0.0016391647649143563,
+            "max_abs_difference": 1.2989609388114332e-14,
+            "omitted_poisson_tail": 2.1420994909377015e-14,
+            "terms": 210,
+            "uniformization_conservation_abs": 1.9539925233402755e-14
+          },
+          "history": {
+            "coefficient_sum": 1.0000000000000198,
+            "expm_conservation_abs": 7.993605777301127e-15,
+            "expm_min_probability": 0.0,
+            "max_abs_difference": 3.3306690738754696e-15,
+            "omitted_poisson_tail": 2.1420994909377015e-14,
+            "terms": 210,
+            "uniformization_conservation_abs": 1.9095836023552692e-14
+          },
+          "original": {
+            "coefficient_sum": 1.0000000000000198,
+            "expm_conservation_abs": 2.4868995751603507e-14,
+            "expm_min_probability": 0.0013746793825817087,
+            "max_abs_difference": 4.85722573273506e-15,
+            "omitted_poisson_tail": 2.1420994909377015e-14,
+            "terms": 210,
+            "uniformization_conservation_abs": 1.9317880628477724e-14
+          },
+          "reset_history": {
+            "coefficient_sum": 1.0000000000000198,
+            "expm_conservation_abs": 4.440892098500626e-15,
+            "expm_min_probability": 0.0013559856201270568,
+            "max_abs_difference": 1.4849232954361469e-15,
+            "omitted_poisson_tail": 2.1420994909377015e-14,
+            "terms": 210,
+            "uniformization_conservation_abs": 1.9761969838327786e-14
+          },
+          "reset_physical": {
+            "coefficient_sum": 1.0000000000000198,
+            "expm_conservation_abs": 1.5432100042289676e-14,
+            "expm_min_probability": 0.011055913561090428,
+            "max_abs_difference": 4.246603069191224e-15,
+            "omitted_poisson_tail": 2.1420994909377015e-14,
+            "terms": 210,
+            "uniformization_conservation_abs": 1.9761969838327786e-14
+          }
+        }
+      },
+      "drive": 1,
+      "horizon": 1.5,
+      "instant_reset_diagnostic": {
+        "current_initial_index_history_mass": {
+          "both_first_lower": 0.01980879333866201,
+          "both_first_upper": 0.023479895515310063,
+          "lower_only_first_lower": 0.01682592247376525,
+          "none": 0.011612168298952133,
+          "upper_only_first_upper": 0.053273220373309824
+        },
+        "endpoint_interior": 0.9999999999999956,
+        "endpoint_lower": 0.0,
+        "endpoint_upper": 0.0,
+        "ever_both": 0.30456729035892705,
+        "ever_lower": 0.44836133846297366,
+        "ever_lower_plus_upper": 1.185153931679539,
+        "ever_union": 0.880586641320612,
+        "ever_upper": 0.7367925932165654,
+        "first_lower": 0.28451061166824065,
+        "first_upper": 0.5960760296523714,
+        "note": "Instant threshold reset is an added diagnostic event graph. Zero target endpoint occupancy does not mean zero historical hits.",
+        "physical_marginal_sha256": "64d940ef7d047ba6553ffcaeaf8a442061c941e5a86af03e98fb55da94803191",
+        "survival": 0.11941335867938357
+      },
+      "original": {
+        "any_hit_then_finish_interior": 0.4256985569041261,
+        "current_initial_index_history_mass": {
+          "both_first_lower": 0.0005813790731555862,
+          "both_first_upper": 0.0006319281541861962,
+          "lower_only_first_lower": 0.011044566882004413,
+          "none": 0.01161216829895218,
+          "upper_only_first_upper": 0.01814379267928584
+        },
+        "endpoint_interior": 0.5451119155834996,
+        "endpoint_lower": 0.11061412596258548,
+        "endpoint_upper": 0.3442739584538901,
+        "ever_both": 0.06259612228698674,
+        "ever_lower": 0.31054490114267214,
+        "ever_lower_plus_upper": 0.9431827636075945,
+        "ever_union": 0.8805866413206077,
+        "ever_upper": 0.6326378624649224,
+        "first_lower": 0.28451061166823904,
+        "first_upper": 0.5960760296523687,
+        "lower_hit_then_finish_outside_lower": 0.1999307751800847,
+        "survival": 0.11941335867938413,
+        "upper_hit_then_finish_outside_upper": 0.2883639040110281
+      },
+      "status": "pass"
+    }
+  ],
+  "exclusions": [
+    "No new learned weights",
+    "No interpretation as real Brownian paths or unknown environment validation",
+    "No assertion that existing Hepta physical Reset implementation equals the added instant-reset graph",
+    "No general claim that every Hepta representation omits event information",
+    "No proof of new model ability, NDU optimization, production deployment or trading utility"
+  ],
+  "generator_bindings": {
+    "-1": {
+      "derived": {
+        "first_absorption": {
+          "dimension": 17,
+          "row_sum_max_abs": 0.0,
+          "sha256": "43465e9dd2f05db29b62d3a6bd535525d5c20916521da8c933b7438c60eb06e7"
+        },
+        "original_history": {
+          "dimension": 165,
+          "row_sum_max_abs": 1.3446194577250216e-16,
+          "sha256": "db80656aa8eb78c9430264997ea95bb8fe019aae7ac6deccbcd851090d50771e"
+        },
+        "reset_history": {
+          "dimension": 75,
+          "row_sum_max_abs": 0.0,
+          "sha256": "da1a47b13fe3d43b1c23288d8fd393015c19ed869c59b338b727a09748ae0a65"
+        },
+        "reset_physical": {
+          "dimension": 15,
+          "row_sum_max_abs": 0.0,
+          "sha256": "aa624b4067d4b236e25d7f00f0aedd3c4a14d0a6c71d2ab3a18ebe47a62225c9"
+        }
+      },
+      "diagonal_correction_max_abs": 1.1102230246251565e-16,
+      "dimension": 33,
+      "off_diagonal_rates_bitwise_unchanged": true,
+      "raw_row_sum_max_abs": 1.1102230246251565e-16,
+      "raw_sha256": "5653c87f5b89c82e91e7b62e88ad8deed7a282790daad171ce814ad89039b1ba",
+      "row_sum_max_abs": 1.1102230246251565e-16,
+      "sha256": "8a42b0364f2f950957f21e0728763a6c0c5f522c54eea712ee468b93df4de652"
+    },
+    "0": {
+      "derived": {
+        "first_absorption": {
+          "dimension": 17,
+          "row_sum_max_abs": 0.0,
+          "sha256": "95655ad2fff0ee317f1b2fb97d34701108aceaee572a465294262bbdb3a2cf46"
+        },
+        "original_history": {
+          "dimension": 165,
+          "row_sum_max_abs": 1.3446194577250216e-16,
+          "sha256": "d936304f4cf2e9168793f815aea2f60a40a12a01c1aa88eb8a5aa18be3463e69"
+        },
+        "reset_history": {
+          "dimension": 75,
+          "row_sum_max_abs": 0.0,
+          "sha256": "ebd62b4a883db0435c9f6d17ddd9ec408d98600a90e1ab603bc056c2507cd47e"
+        },
+        "reset_physical": {
+          "dimension": 15,
+          "row_sum_max_abs": 0.0,
+          "sha256": "47b6f70d7e4a1e988de07fbe8330a2ad99f0a3d90906a16a0e94cd4febf706db"
+        }
+      },
+      "diagonal_correction_max_abs": 1.1102230246251565e-16,
+      "dimension": 33,
+      "off_diagonal_rates_bitwise_unchanged": true,
+      "raw_row_sum_max_abs": 1.1102230246251565e-16,
+      "raw_sha256": "5ab6ef81393b1cf7effa8e60d39d46b39ff74b18ea42177b85fb3c5d658834e5",
+      "row_sum_max_abs": 1.1102230246251565e-16,
+      "sha256": "c6e7ad33a1ffd22fef0f40638b9a1e3e15939010e76b521d69717165ec8a9a31"
+    },
+    "1": {
+      "derived": {
+        "first_absorption": {
+          "dimension": 17,
+          "row_sum_max_abs": 0.0,
+          "sha256": "dd826ed35bd5c6be493e553603607c2104ffc683538b228a71dc705f9cfce943"
+        },
+        "original_history": {
+          "dimension": 165,
+          "row_sum_max_abs": 1.3446194577250216e-16,
+          "sha256": "cebb380051c56f1c8b0187ada34271d2e8de3fa2bb48e8bf1b33796c46dc7e4f"
+        },
+        "reset_history": {
+          "dimension": 75,
+          "row_sum_max_abs": 0.0,
+          "sha256": "7e5a8b627e060c689cdb480a85c7214b9779cfc4017bdda8ee102b02dc62150c"
+        },
+        "reset_physical": {
+          "dimension": 15,
+          "row_sum_max_abs": 0.0,
+          "sha256": "51a82182e44472147118c1e13d633213a1e4a52b7673c633a0d51d50e65dab37"
+        }
+      },
+      "diagonal_correction_max_abs": 1.1102230246251565e-16,
+      "dimension": 33,
+      "off_diagonal_rates_bitwise_unchanged": true,
+      "raw_row_sum_max_abs": 1.1102230246251565e-16,
+      "raw_sha256": "da616e5fe32e55357d7ac713cfbc06601e872c570cf9b0638dfdcc183adaf4c3",
+      "row_sum_max_abs": 1.1102230246251565e-16,
+      "sha256": "7b14d9fa2f40caaabe2b39e6532fd17aaa5f87e2e978dc805bffe17ffd78efb1"
+    }
+  },
+  "input": {
+    "checkpoint_bytes": 384440,
+    "checkpoint_decompressed_sha256": "608e4f54ebf89d85f9778a26034144c6c7cc3f5f8e0b988cbcd9a5ac57dcb937",
+    "checkpoint_gzip_sha256": "f08c9cf21a819ab3b666447533caa3cfbc022a3da2da4ea11df07d8268513edd",
+    "coordinates_sha256": "b8eaf9389cc5e1fe50c4f5f69225809b53c4cf07325a6cec353c3659b9fd334d",
+    "core_sha256": "575deb167cc23c825f90e0b73d9d7de86166def750bca5a513701745c7eacb37",
+    "family": "renewal",
+    "fit": 53,
+    "raw_generator_sha256": {
+      "-1": "5653c87f5b89c82e91e7b62e88ad8deed7a282790daad171ce814ad89039b1ba",
+      "0": "5ab6ef81393b1cf7effa8e60d39d46b39ff74b18ea42177b85fb3c5d658834e5",
+      "1": "da616e5fe32e55357d7ac713cfbc06601e872c570cf9b0638dfdcc183adaf4c3"
+    },
+    "schema": "joint-policy-v1",
+    "stored_tables_sha256": "e92e70d10ce6eee9c178321ba86bd11a3c7fa28e4151a270856af41e856a5e11"
+  },
+  "private_archive_sha256": "2297baf11687c0382ad82aa0c9f58053ce5a9898f072ce8d60c8352d56394955",
+  "protocol_sha256": "7fb42a5220cd89c0494a2ace97345e750e09b163e35cb5d616f8606a65b9d1ae",
+  "schema": "fit53-first-passage-reset-semantics-result-v1",
+  "scope": "Actual stored fit53 A finite CTMC rates, fixed semantic diagnostics, no model repair or live service claim",
+  "source_sha256": {
+    "freeze_protocol.py": "dcd3612879ce72135f85f2ccbfecd84deff2e6747ef3c5d77bc59ae8b12a39b2",
+    "run_semantics.py": "500566c6c79a52dfa8ec2bdd2821d09f638d9a8ff92d966949967cc210b06b81"
+  },
+  "state_semantics": {
+    "initial_coordinate": 0.0625,
+    "initial_index": 16,
+    "initial_rule": "Use the requested index16 unchanged; it is the midpoint of these diagnostic thresholds, not coordinate zero.",
+    "interior_set": [
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23
+    ],
+    "lower_set": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      31
+    ],
+    "lower_threshold_coordinate": -0.4375,
+    "lower_threshold_index": 8,
+    "reset_index": 16,
+    "states": 33,
+    "storage_order": "31 internal ascending nodes, then lower_ref at 31 and upper_ref at 32",
+    "threshold_rule": "Inclusive coordinate sets. Never classify upper by raw array index >=24.",
+    "upper_set": [
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      32
+    ],
+    "upper_threshold_coordinate": 0.5625,
+    "upper_threshold_index": 24
+  },
+  "status": "pass",
+  "summary": {
+    "backward_ode_scalar_comparisons": 105,
+    "case_count": 15,
+    "expm_uniformization_comparisons": 75,
+    "max_backward_ode_abs_error": 1.0769163338864018e-14,
+    "max_semantic_identity_abs_error": 2.4868995751603507e-14,
+    "max_uniformization_abs_error": 1.5654144647214707e-14,
+    "no_weights_edited": true,
+    "source_checkpoint_unchanged": true
+  },
+  "total_cpu_seconds": 2.1957254760000002,
+  "total_wall_seconds": 2.1958767850001095
+}

@@ -1,0 +1,117 @@
+{
+  "build_receipt_sha256": "9daa470a2d50f685724cc20e770bec57fc346ae8ee645eca0a26738e3f4612a7",
+  "claims": {
+    "actual_fp32_tensor_transport": true,
+    "actual_native_execution": true,
+    "crash_atomic": false,
+    "full_child_artifact_reconstructed": false,
+    "inverse_through_same_hia_primitive": true,
+    "native_forward_inference": false,
+    "native_full_model_parsing": false,
+    "new_model_quality_test": false,
+    "private_parameter_values_published": false,
+    "production_artifact_written": false,
+    "production_rollback": false,
+    "quality_improvement": false,
+    "whole_checkpoint_adaptation": false
+  },
+  "elapsed_seconds": 0.011712585000168474,
+  "environment": {
+    "machine": "x86_64",
+    "python": "3.12.16"
+  },
+  "input_identities": {
+    "child_adapter_sha256": "94a8a2275e92fa6343b5c2b662c3a440c3cc870f067d73e86bb1c0069b880ee0",
+    "expected_child_tensor_sha256": "0fd9497da3a574aad9b97d5527487f9d9a07f4339433961c24cff033657bd595",
+    "extraction_protocol_sha256": "a22e5d1f51541671c3459afb1e995b46a3d08f80ea8e554c4bf0f9cd8b35415f",
+    "extraction_report_sha256": "10beedfaae96ea62120a652b25f21cf943aa4d1812b3a9ff5d61f64872b1cef1",
+    "full_packet_sha256": "1255496efd242ee433723b1e25f5af20661567a42d3c67ed0723e65ccb04a3d8",
+    "parent_adapter_sha256": "52adec4b889f2898d554877e3534f3121503f88850920868e9adc5b6547a7a73",
+    "parent_tensor_sha256": "d5a373621c69d9c9b67cf52507fa77889c57041da9749289f8ac6a26dd1158ee",
+    "private_manifest_sha256": "5b0f88e77831e4bbc21932a923ca1bb13cccce15dea496d9191bcde9d0155959"
+  },
+  "native_calls": {
+    "refused": 7,
+    "successful": 2
+  },
+  "native_image_sha256": "5b470d9ea209be06e2e69be7dc4ced55c0f438357b66595737f85a31bf4dc725",
+  "output_identities": {
+    "forward_patch_sha256": "47abf1e1d67854478080a1c10beba31b02304400f705fc5eee28d36e63e87541",
+    "inverse_patch_sha256": "be820dd9449ad59f53e88dac070ed1390e3c36ccbd485719114aa05cf9b776f3",
+    "native_candidate_sha256": "0fd9497da3a574aad9b97d5527487f9d9a07f4339433961c24cff033657bd595",
+    "native_restored_sha256": "d5a373621c69d9c9b67cf52507fa77889c57041da9749289f8ac6a26dd1158ee"
+  },
+  "provenance": {
+    "extraction_full_forward_and_serialized_packet_parity_passed": true,
+    "local_packet_and_receipt_sources_unchanged": true,
+    "original_extraction_quality_holdout_count": 0,
+    "producer_source_packet_bits_identical": true,
+    "remote_checkpoint_read_or_write_by_this_script": false,
+    "source_checkpoints_verified_by_extraction_producer": true
+  },
+  "refusals": [
+    {
+      "case": "actual_late_stale",
+      "inputs_unchanged": true,
+      "output_unchanged": true,
+      "status": 4294967292
+    },
+    {
+      "case": "actual_late_high32",
+      "inputs_unchanged": true,
+      "output_unchanged": true,
+      "status": 4294967290
+    },
+    {
+      "case": "actual_late_nan",
+      "inputs_unchanged": true,
+      "output_unchanged": true,
+      "status": 4294967291
+    },
+    {
+      "case": "actual_late_out_of_range",
+      "inputs_unchanged": true,
+      "output_unchanged": true,
+      "status": 4294967293
+    },
+    {
+      "case": "actual_late_duplicate",
+      "inputs_unchanged": true,
+      "output_unchanged": true,
+      "status": 4294967294
+    },
+    {
+      "case": "forward_replay_on_candidate",
+      "inputs_unchanged": true,
+      "output_unchanged": true,
+      "status": 4294967292
+    },
+    {
+      "case": "inverse_on_wrong_parent",
+      "inputs_unchanged": true,
+      "output_unchanged": true,
+      "status": 4294967292
+    }
+  ],
+  "schema": "wsp20-native-f32-actual-tensor-integration-v1",
+  "scope": "One actual trained checkpoint tensor pair; source-bound native byte transport and inverse proof only; not full child artifact reconstruction",
+  "source_sha256": {
+    "api.py": "94046811d6e1085bb2f60d46e185b8a713acfbe94db0f0a0908680bfa7f1a1ca",
+    "checkpoint_packet_integration.py": "18eb66d65106bf27c36fca90310aa47a78fff2f306676fadd18b8a0780aae076",
+    "word_patch_f32.hepta": "3d71648284249dd609b0e020fd1033d8f45355003d5e9de1f2c2e6bf14faef09",
+    "word_patch_f32.pseudo": "141fb6485c2dd2a79483500eb38dd43b9970b6cf7f390ec2b1ccf5b0d9db26d1"
+  },
+  "status": "pass",
+  "tensor": {
+    "byte_identical_to_recorded_child_tensor": true,
+    "byte_order": "little",
+    "changed_words": 669,
+    "dtype": "F32",
+    "inverse_restores_all_original_bytes": true,
+    "patch_bytes": 16056,
+    "tensor_bytes": 3072,
+    "unchanged_words": 99,
+    "untouched_words_preserved": true,
+    "words": 768
+  }
+}

@@ -1,0 +1,52 @@
+def load32(source:readbuf,at:u64)->u64:
+    value=0
+    j=0
+    while j<4:
+        value=value|(byte(source,at+j)<<(j*8))
+        j=j+1
+    return value
+
+def put32(output:mutbuf,at:u64,value:u64)->u64:
+    j=0
+    while j<4:
+        store(output,at+j,value&255)
+        value=value>>8
+        j=j+1
+    return 0
+
+def finite32(value:u64)->bool:
+    return ((value>>23)&255)!=255
+
+def entry(base:readbuf,patch:readbuf,output:mutbuf)->u32:
+    if length(base)>MAX_BASE or length(base)%4!=0:
+        return INVALID_EXTENT
+    if length(output)!=length(base):
+        return INVALID_EXTENT
+    if length(patch)>MAX_PATCH or length(patch)%24!=0:
+        return INVALID_EXTENT
+    count=length(patch)//24
+    words=length(base)//4
+    k=0
+    previous=0
+    while k<count:
+        index=load64(patch,24*k)
+        if index>=words:
+            return INVALID_INDEX
+        if k>0 and index<=previous:
+            return INVALID_ORDER
+        old=load64(patch,24*k+8)
+        new=load64(patch,24*k+16)
+        if old>>32!=0 or new>>32!=0:
+            return INVALID_WORD_WIDTH
+        if load32(base,4*index)!=old:
+            return STALE_WORD
+        if finite32(old)==False or finite32(new)==False:
+            return NONFINITE_WORD
+        previous=index
+        k=k+1
+    copy_range(output,base,0,0,length(base))
+    k=0
+    while k<count:
+        put32(output,4*load64(patch,24*k),load64(patch,24*k+16))
+        k=k+1
+    return length(base)

@@ -1,0 +1,159 @@
+{
+  "acceptance": {
+    "assertion_policy": "Abort and retain failure evidence when a bound fails. Do not alter horizons, rates, thresholds or numerical tolerances after results.",
+    "diagonal_closure_max": 1e-10,
+    "distribution_conservation_abs": 2e-11,
+    "distribution_probability_abs": 2e-11,
+    "generator_off_diagonal_min": 0.0,
+    "generator_row_sum_max": 2e-11,
+    "method_max_abs_difference": 2e-10,
+    "raw_generator_row_sum_max": 1e-11,
+    "raw_vs_closed_max_abs": 2e-11,
+    "semantic_identity_max_abs": 2e-11,
+    "stored_table_max_abs": 2e-10
+  },
+  "base_generator": {
+    "closure": "Keep every stored off-diagonal rate bitwise. Set each diagonal to minus the binary64 sum of off-diagonal rates. Report the change and raw-vs-closed propagation error.",
+    "no_clipping": true,
+    "original_renewal_reset": "Original lower_ref/upper_ref recovery rows remain in the base diagnostic.",
+    "source": "Read core.generators directly; do not invent or refit off-diagonal rates"
+  },
+  "cases": {
+    "case_count": 15,
+    "drives": [
+      -1,
+      0,
+      1
+    ],
+    "horizon_origin": "Original stored dt values plus fixed horizon1; all cases retained, no output-based selection",
+    "horizons": [
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.5
+    ]
+  },
+  "created_at_utc": "2026-12-14T02:28:05.430491+00:00",
+  "exclusions": [
+    "No new learned weights",
+    "No interpretation as real Brownian paths or unknown environment validation",
+    "No assertion that existing Hepta physical Reset implementation equals the added instant-reset graph",
+    "No general claim that every Hepta representation omits event information",
+    "No proof of new model ability, NDU optimization, production deployment or trading utility"
+  ],
+  "history_modes": [
+    "none",
+    "lower_only_first_lower",
+    "upper_only_first_upper",
+    "both_first_lower",
+    "both_first_upper"
+  ],
+  "independent_checks": {
+    "backward_ode": "DOP853 for killed-chain ever-hit, first-hit and survival equations; reset ever-hit uses opposite-side reinjection",
+    "first_reset_invariance": "Before the first event, the reset and original diagnostics share the same first-side/survival law",
+    "maximum_poisson_terms": 50000,
+    "ode_atol": 1e-13,
+    "ode_max_step": 0.01,
+    "ode_rtol": 1e-11,
+    "poisson_tail": 1e-13,
+    "primary": "scipy.linalg.expm of base, first-absorption, history-augmented, reset-history and reset-physical generators",
+    "reset_marginal": "Compare retained-history physical marginal to Q_II+(q_L+q_U)e_center^T",
+    "uniformization": "Independent Poisson-weighted discrete Markov powers with lambda=1.01*max_exit_rate, sparse multiplication"
+  },
+  "input": {
+    "checkpoint_bytes": 384440,
+    "checkpoint_decompressed_sha256": "608e4f54ebf89d85f9778a26034144c6c7cc3f5f8e0b988cbcd9a5ac57dcb937",
+    "checkpoint_gzip_sha256": "f08c9cf21a819ab3b666447533caa3cfbc022a3da2da4ea11df07d8268513edd",
+    "coordinates_sha256": "b8eaf9389cc5e1fe50c4f5f69225809b53c4cf07325a6cec353c3659b9fd334d",
+    "core_sha256": "575deb167cc23c825f90e0b73d9d7de86166def750bca5a513701745c7eacb37",
+    "family": "renewal",
+    "fit": 53,
+    "raw_generator_sha256": {
+      "-1": "5653c87f5b89c82e91e7b62e88ad8deed7a282790daad171ce814ad89039b1ba",
+      "0": "5ab6ef81393b1cf7effa8e60d39d46b39ff74b18ea42177b85fb3c5d658834e5",
+      "1": "da616e5fe32e55357d7ac713cfbc06601e872c570cf9b0638dfdcc183adaf4c3"
+    },
+    "schema": "joint-policy-v1",
+    "stored_tables_sha256": "e92e70d10ce6eee9c178321ba86bd11a3c7fa28e4151a270856af41e856a5e11"
+  },
+  "original_queries": [
+    "endpoint lower/upper/interior",
+    "ever lower/upper and overlap",
+    "first lower/upper and survival",
+    "upper hit then finish outside upper",
+    "lower hit then finish outside lower",
+    "any hit then finish interior",
+    "same initial/current-index witnesses with different event history"
+  ],
+  "publication": "Public aggregate probabilities, code, proof notes, identities and receipts only. Matrices and full state distributions remain private.",
+  "registration": "Local create-only protocol before any diagnostic propagation; not an external preregistration",
+  "reset_diagnostic": {
+    "first_history": "Preserve the first side and the ever-hit flags across every reset",
+    "forgotten_state": "15 physical states only, with history marginalized; this does not define an identified past-event label",
+    "original_model_modified": false,
+    "original_physical_claim": false,
+    "policy": "On entry into either diagnostic target set, instantaneously reset physical state to index16",
+    "rates": "Aggregate the actual base rates from each interior state into each target set; retain actual interior transition rates",
+    "retained_state": "15 interior physical states times five event-history modes",
+    "self_event_rule": "An event returning to the same physical/history state is not counted as an off-diagonal state transition"
+  },
+  "schema": "fit53-first-passage-reset-semantics-v1",
+  "scope": "Actual stored fit53 A finite CTMC rates, fixed semantic diagnostics, no model repair or live service claim",
+  "source_sha256": {
+    "freeze_protocol.py": "dcd3612879ce72135f85f2ccbfecd84deff2e6747ef3c5d77bc59ae8b12a39b2",
+    "run_semantics.py": "500566c6c79a52dfa8ec2bdd2821d09f638d9a8ff92d966949967cc210b06b81"
+  },
+  "state_semantics": {
+    "initial_coordinate": 0.0625,
+    "initial_index": 16,
+    "initial_rule": "Use the requested index16 unchanged; it is the midpoint of these diagnostic thresholds, not coordinate zero.",
+    "interior_set": [
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23
+    ],
+    "lower_set": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      31
+    ],
+    "lower_threshold_coordinate": -0.4375,
+    "lower_threshold_index": 8,
+    "reset_index": 16,
+    "states": 33,
+    "storage_order": "31 internal ascending nodes, then lower_ref at 31 and upper_ref at 32",
+    "threshold_rule": "Inclusive coordinate sets. Never classify upper by raw array index >=24.",
+    "upper_set": [
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      32
+    ],
+    "upper_threshold_coordinate": 0.5625,
+    "upper_threshold_index": 24
+  }
+}
