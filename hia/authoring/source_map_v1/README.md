@@ -9,12 +9,12 @@ from commit `8da8ca25a59c186c155d9456ae17bd3836e53dd5`.
 | mappings: VLQ, coordinate state and stable sorting | 653 | 646 | 214 |
 | query: sorted-row position lookup | 285 queries + 12 stable-sort calls | 289 | 266 |
 | request: typed validation and map/profile SHA-256 identity | 310 | 306 | 273 |
-| admission: regular-map JSON, declarations and embedded metrics | 298 admissions + 36 downstream calls | 300 | 312 |
+| admission v4: regular-map JSON, declarations and embedded metrics | 305 admissions + 36 downstream calls | 307 | 319 |
 | report: canonical regular-map JSON, pagination and response quota | 175 reports + 175 upstream calls | 169 | 29 references + 1 quota calibration |
 | indexed: complete JSON, section DFS, VLQ flattening and stable mappings | 460 | 398 | 439 |
 
 The query gate includes 48 native sort-to-query byte transfers and eight complete
-199,999/200,000-row input tables. The seven component gates total 2,692 native calls and 2,395 complete
+199,999/200,000-row input tables. The seven current component gates total 2,699 native calls and 2,402 complete
 native/VM buffer comparisons. The first five gates include 54 large controls
 without VM comparisons; the report gate adds six large controls and 175
 upstream native observations. The indexed gate adds 62 large/deep cases without
@@ -32,7 +32,7 @@ archives. Oracle binaries and Cargo caches are regenerated.
 including recognized duplicate fields, nullable declarations, Unicode escapes,
 ignored extension values, ignore-list precedence and embedded UTF-16 metrics.
 The native corpus covers actual 8 MiB and one-million-line boundaries, 16,384
-source/name declarations and their refusals. All 142 JSON refusal cases match
+source/name declarations and their refusals. All 149 JSON refusal cases match
 the original diagnostic family and source position; the seven declaration
 error classes are also checked. Six qualification maps feed actual native
 admission bytes into the original native mappings/content/query components.
@@ -41,7 +41,9 @@ This is the regular-map component. A non-null sections array explicitly returns
 an indexed handoff before validating that array or later fields. Complete serde
 error prose remains separate work. Complete indexed admission is implemented by
 the distinct indexed component below. No public tool route
-uses this private component ABI yet.
+uses this private component ABI yet. Revision v4 corrects only two parser
+functions and reruns the complete original corpus plus seven new cases; the
+previous v3 source and evidence remain in Git history with their original scope.
 
 ## Indexed-map JSON and flattened mappings
 
@@ -55,10 +57,11 @@ positions, and 81 domain refusals covering all 34 semantic error codes.
 
 All 32,920 source rows, 32,897 name rows and 200,626 mapping rows are compared.
 The v2 image also corrects typed-array and short-struct-sequence trailing-comma
-classification. Those new cases identify a gap in the separate regular v3
-admission corpus; that historical package and its original scope are retained.
-A regular-component successor is required before the new HIA orchestration
-inherits the correction. Content digests in this indexed gate are calculated
+classification. The separately published regular admission v4 now incorporates
+the same correction, retaining all 269 previous fixtures and adding seven Rust
+counterexample/control cases. Its full new gate replaces the earlier regular v3
+gate in the current totals; historical v3 receipts remain at commit 45df9cc.
+The new HIA orchestration uses the separately qualified v4 source. Content digests in this indexed gate are calculated
 by the Python observer over actual native-decoded bytes; pipeline SHA-256
 belongs to the separate HIA identity component.
 
@@ -87,7 +90,7 @@ retained by the mappings package. This supplement replays those recorded Rust
 results and makes zero new Rust calls. The six calls materialize 808,190 rows in
 aggregate; the largest result is 9,600,032 bytes before an optional untouched tail.
 
-Including this supplement, there are 2,698 native calls and 2,395 complete
+Including this supplement, there are 2,705 native calls and 2,402 complete
 native/VM buffer comparisons. A separate component observer permits the larger
 result buffers while retaining the 10-second CPU limit, 256 MiB address limit,
 read-only input, sealed executable image and guard pages. Compiler guards and
@@ -105,8 +108,8 @@ streams are losslessly compressed and verified before sealing.
 
 This portable gate makes one new native call and one new Rust request, with
 zero VM observations. Including both materialization supplements, the retained
-authoritative gates total **2,699 native calls, 2,395 complete native/VM buffer
-comparisons and 1,796 original Rust requests**. The initial fixed-oracle run
+authoritative gates total **2,706 native calls, 2,402 complete native/VM buffer
+comparisons and 1,803 original Rust requests**. The initial fixed-oracle run
 is retained as provenance in JOBS.json and is not counted again here. Original
 compiler guards, the component CPU limit and the production boundary are
 unchanged.

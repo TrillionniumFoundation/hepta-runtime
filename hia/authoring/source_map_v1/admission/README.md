@@ -1,4 +1,4 @@
-# Native HIA regular source-map admission
+# Native HIA regular source-map admission, corrected revision v4
 
 This component parses raw UTF-8 JSON and emits regular source-map declarations through a private binary ABI. JSON scanning, Unicode decoding, typed fields, recognized duplicates, ignored extension values, declaration quotas, ignore-list selection and embedded-content metrics execute in HIA. Python authors checked assembly and observes executions; Rust is an independent original-code oracle.
 
@@ -6,18 +6,41 @@ The fixed dependency is **Hepta 09b54a915d22d268cb8912600b91783923da9c87** and t
 
 ## Frozen implementation and evidence
 
-The final HIA contains 38 functions, 716 blocks and 3,350 operations.
+The final HIA contains 38 functions, 718 blocks and 3,359 operations.
 
 | Artifact | Bytes | SHA-256 |
 | --- | ---: | --- |
-| generated-v3/source_map_admission_v1.hepta | 184303 | 7fb0b534467a5ab80d51c2e985c9bf1654b6d8cdd91f81ade7e1adc27038ee0e |
-| native-v3/source-map-admission.image.bin | 210410 | 10b429ecf8c695d0d2b2959fc6c1ee456f4f15af90e51604061ac4932bd3fb0e |
+| generated-v4/source_map_admission_v1.hepta | 184787 | c5d713396ca7f1bdeccbe23589e102a20a89d014e7a0aca6a35f85f8164553e9 |
+| native-v4/source-map-admission.image.bin | 210941 | b4c8f9d227948d6e80c5a06f41ce7fd1decdf61a71f4761c9c0b38f52ca39689 |
 
-The complete gate records **298 native admission calls plus 36 native downstream calls**, **300 complete native/Core VM buffer comparisons**, and **312 original Rust requests**. It compares 16,524 source rows and 16,448 names. There are 269 primary fixtures, 22 private ABI controls, and six maps connecting native admission to native mappings, content and query. All 142 JSON refusal cases match Rust's diagnostic family and source position in this corpus. All seven declaration error texts are exercised.
+The complete gate records **305 native admission calls plus 36 native downstream calls**, **307 complete native/Core VM buffer comparisons**, and **319 original Rust requests**. It compares 16,524 source rows and 16,448 names. There are 276 primary fixtures, 22 private ABI controls, and six maps connecting native admission to native mappings, content and query. All 149 JSON refusal cases match Rust's diagnostic family and source position in this corpus. All seven declaration error texts are exercised.
 
 The 34 calls without Core VM replay are explicitly marked large native/original comparisons: actual 8 MiB input and one-byte overflow, actual one-million embedded lines and one-line overflow, 16,384/16,385 declaration arrays, long text, an ignored Google list and deep ignored data. No VM result is claimed for these calls.
 
 The cases archive preserves every native input, output, workspace, invocation request and stdout/stderr receipt. The original-rust JSONL archive preserves every complete original request and response. The qualification report, independent artifact recheck and publication manifest bind the packaged evidence.
+
+## Correction from revision v3
+
+The previous revision misclassified trailing commas in typed arrays and incomplete
+struct sequences. The correction changes only `typed_array` and `parse_sequence`:
+they now return the original trailing-comma family in those positions. Empty
+sequences and the existing incomplete-sequence checks retain their prior order;
+ignored extension arrays keep their distinct original behavior.
+
+All 269 previous fixture dictionaries remain equivalent as data, in their
+original order. Seven cases were added: five typed arrays, a short struct
+sequence and an ignored-array control. Every old and new case was rerun against
+the unchanged original Rust implementation, with complete official VM comparisons
+for the original VM-enabled subset and all seven new cases. The qualifier differs
+only in the generated/native directory version. Local and remote authoring/builds
+produced identical new HIA source and machine images. `SOURCE_REVIEW.json` and
+the preserved original test inputs document the exact source relation;
+`evidence/qualification.json` records the completed new gate.
+
+The previous v3 package remains available at [commit 45df9cc](https://github.com/TrillionniumFoundation/hepta-runtime/tree/45df9cc15266300c2310e98755a31cd46d02b135/hia/authoring/source_map_v1/admission).
+Its earlier 142-case JSON refusal corpus did not cover the new counterexamples.
+This current package replaces that active component with v4 and does not rewrite
+or relabel its historical execution evidence.
 
 ## Semantic scope
 
@@ -81,12 +104,12 @@ Output smaller than 192 bytes returns 4294967294 unchanged. Invalid frames/UTF-8
 
 ## Reproduction
 
-Use the fixed Hepta commit and Runtime source files matching the pins. The common sibling oracle package has publication manifest SHA-256 8a0b362c54f188e815ed3e352cc5ae24899da5ebd86e7f1d6fa8188a8a2c08f0. Supply B3 explicitly. To rebuild, copy the package's authoring/observer/bridge files to a fresh directory, leaving generated-v3 and native-v3 absent there.
+Use the fixed Hepta commit and Runtime source files matching the pins. The common sibling oracle package has publication manifest SHA-256 8a0b362c54f188e815ed3e352cc5ae24899da5ebd86e7f1d6fa8188a8a2c08f0. Supply B3 explicitly. To rebuild, copy the package's authoring/observer/bridge files to a fresh directory, leaving generated-v4 and native-v4 absent there.
 
 ~~~sh
-python3 -I -B author_admission.py --hepta "$HEPTA09" --output generated-v3
+python3 -I -B author_admission.py --hepta "$HEPTA09" --output generated-v4
 python3 -I -B build_admission.py --hepta "$HEPTA09" --compiler "$B3" \
-  --source generated-v3/source_map_admission_v1.hepta --output native-v3
+  --source generated-v4/source_map_admission_v1.hepta --output native-v4
 python3 -I -B build_admission_oracle.py --recipe "$BASE_ORACLE_RECIPE" \
   --runtime "$RUNTIME" --cargo "$CARGO" --output oracle-fresh
 python3 -I -B qualify_admission.py --hepta "$HEPTA09" \

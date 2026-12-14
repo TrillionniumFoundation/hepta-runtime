@@ -172,6 +172,8 @@ def parse_sequence(s:readbuf, w:mutbuf) -> u64:
         ch = current(s, w)
         put(w, CURRENT_FIELD, field)
         if ch == 93:
+            if field > 1:
+                return fail(w, 7, word_load(w, CURSOR) + 1)
             put(w, ERROR_ITEM, field - 1)
             put(w, CURSOR, word_load(w, CURSOR) + 1)
             return fail(w, 21, word_load(w, CURSOR))
@@ -277,7 +279,7 @@ def typed_array(s:readbuf, w:mutbuf, field:u64) -> u64:
         put(w, ERROR_ITEM, count)
         if ch == 93:
             if initial == 0:
-                return fail(w, 2, word_load(w, CURSOR) + 1)
+                return fail(w, 7, word_load(w, CURSOR) + 1)
             put(w, CURSOR, word_load(w, CURSOR) + 1)
             put(w, array_counter(field), count)
             return 0

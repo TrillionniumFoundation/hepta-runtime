@@ -14,14 +14,14 @@ def main():
     a=p.parse_args();root=a.root.resolve(strict=True);gate=a.qualification.resolve(strict=True)
     report_raw=(gate/"RESULT.json").read_bytes();report=json.loads(report_raw)
     require(report["status"]=="PASS","qualification is not complete")
-    require(report["counts"]["native_admission_calls"]==298 and report["counts"]["native_downstream_calls"]==36
-            and report["counts"]["original_requests"]==312 and report["counts"]["vm_complete_buffer_comparisons"]==300,
+    require(report["counts"]["native_admission_calls"]==305 and report["counts"]["native_downstream_calls"]==36
+            and report["counts"]["original_requests"]==319 and report["counts"]["vm_complete_buffer_comparisons"]==307,
             "publication scope differs from the completed gate")
-    require(report["json_diagnostic_family_matches"]==142 and report["json_diagnostic_positions_equal"]==142,"JSON gate incomplete")
+    require(report["json_diagnostic_family_matches"]==149 and report["json_diagnostic_positions_equal"]==149,"JSON gate incomplete")
     for name,identity in report["inputs"].items():
         require(pin(Path(name).read_bytes())==identity,"qualification input drift: "+name)
     expected_files=[];observations=report["observations"]
-    require(len(observations)==334,"native observations missing")
+    require(len(observations)==341,"native observations missing")
     for entry in observations:
         directory=gate/entry["case"];require(directory.parent==gate,"case path escapes qualification")
         for name,key in [("input.bin","input"),("output.bin","output"),("workspace.bin","workspace"),("native.stdout","native_receipt")]:
@@ -42,8 +42,8 @@ def main():
         for line in handle:
             record=json.loads(line);require(record["index"]==len(records),"original trace discontinuous")
             json.loads(record["request"]);json.loads(record["response"]);records.append(record)
-    require(len(records)==312,"original trace count differs")
-    require(sum(x["vm_complete_buffers_compared"] for x in observations)==300,"VM count differs")
+    require(len(records)==319,"original trace count differs")
+    require(sum(x["vm_complete_buffers_compared"] for x in observations)==307,"VM count differs")
     for entry in observations:
         if "original_request" in entry:require(0<=entry["original_request"]<len(records),"oracle trace link outside corpus")
     a.output.mkdir(parents=True,exist_ok=False)
@@ -52,11 +52,16 @@ def main():
     root_files=["README.md","admission.pseudo","author_admission.py","build_admission.py","application_probe.py",
                 "admission_vectors.py","qualify_admission.py","verify_admission_oracle.py","build_admission_oracle.py",
                 "oracle-admission-parser.rs.append","oracle-admission-parent.rs.append","freeze_admission.py",
-                "generated-v3/source_map_admission_v1.hepta","generated-v3/source_map_admission_v1_composition.json",
-                "native-v3/source-map-admission.image.bin","native-v3/BUILD.json",
-                "native-v3/source-map-admission.receipt.json","native-v3/source-map-admission.stdout.log",
-                "native-v3/source-map-admission.stderr.log","native-v3/source-map-admission.request.json"]
+                "generated-v4/source_map_admission_v1.hepta","generated-v4/source_map_admission_v1_composition.json",
+                "native-v4/source-map-admission.image.bin","native-v4/BUILD.json",
+                "native-v4/source-map-admission.receipt.json","native-v4/source-map-admission.stdout.log",
+                "native-v4/source-map-admission.stderr.log","native-v4/source-map-admission.request.json"]
+    root_files += ["SOURCE_REVIEW.json","review_sources.py","reference/admission-v3.pseudo",
+                   "reference/admission_vectors_v3.py","reference/qualify_admission_v3.py"]
     for name in root_files:copy(root/name,name)
+    copy(root/"RUN.json","evidence/driver-run.json")
+    copy(root/"run_v4.py","evidence/run_v4.py")
+    copy(root/"JOBS.json","evidence/JOBS.json")
     copy(gate/"RESULT.json","evidence/qualification.json");copy(trace,"evidence/original-rust.jsonl.gz")
     for stream in ("stdout","stderr"):copy(root/(gate.name+"."+stream),"evidence/qualification."+stream)
     copy(root/(gate.name+".command.json"),"evidence/qualification-command.json")
@@ -78,15 +83,16 @@ def main():
     recheck={"schema":"hepta.runtime.source-map-admission.evidence-recheck.v1","status":"PASS",
              "qualification":pin(report_raw),"native_observations_rechecked":len(observations),
              "complete_native_files_archived":len(expected_files),"original_requests_rechecked":len(records),
-             "all_original_responses_retained":True,"vm_complete_buffer_claims_rechecked":300,
+             "all_original_responses_retained":True,"vm_complete_buffer_claims_rechecked":307,
              "cases_archive":pin(archive.read_bytes()),"source":report["source"],"image":report["image"],
              "original_source_tests_preserved":23,"old_stack_removal_qualified":False}
     (a.output/"evidence/recheck.json").write_text(json.dumps(recheck,sort_keys=True,indent=2)+"\n")
     files={str(path.relative_to(a.output)):pin(path.read_bytes()) for path in sorted(a.output.rglob("*")) if path.is_file()}
     manifest={"schema":"hepta.runtime.source-map-admission.publication.v1","files":files,
-              "scope":"regular-map raw JSON and declaration admission; indexed arrays handed off",
+              "scope":"regular-map raw JSON and declaration admission, corrected v4; indexed arrays handed off",
+              "revision":"v4", "supersedes_package_tree":"d1571d04f77f9221496c5b44be3fc2d0f4292e93",
               "official_hepta_commit":report["official_hepta_commit"],"native_source":report["source"],"native_image":report["image"],
-              "qualification":pin(report_raw),"complete_native_observations":334,"full_original_requests":312,
+              "qualification":pin(report_raw),"complete_native_observations":341,"full_original_requests":319,
               "serde_full_text_renderer":False,"public_route_registered":False,"production_activated":False,
               "whole_runtime_replaced":False,"old_stack_removal_qualified":False}
     out=a.output/"publication-manifest.json";out.write_text(json.dumps(manifest,sort_keys=True,indent=2)+"\n")

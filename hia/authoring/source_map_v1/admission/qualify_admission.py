@@ -53,7 +53,7 @@ def main():
     from hepta.hia_program_runtime import _Machine,_Owner,_View
     sources={};images={};programs={};builds={}
     component_specs={
-        "admission":(HERE/"generated-v3/source_map_admission_v1.hepta",HERE/"native-v3/source-map-admission.image.bin",HERE/"native-v3/BUILD.json"),
+        "admission":(HERE/"generated-v4/source_map_admission_v1.hepta",HERE/"native-v4/source-map-admission.image.bin",HERE/"native-v4/BUILD.json"),
         "mappings":(a.mappings_root/"generated-v1/source_map_mappings_v1.hepta",a.mappings_root/"native-v1/source-map-mappings.image.bin",a.mappings_root/"native-v1/RESULT.json"),
         "content":(a.content_root/"generated-v1/source_map_content_v1.hepta",a.content_root/"native-v1/source-map-content.image.bin",a.content_root/"native-v1/BUILD.json"),
         "query":(a.query_root/"generated-v1/source_map_query_v1.hepta",a.query_root/"native-v1/source-map-query.image.bin",a.query_root/"native-v1/BUILD.json")}
@@ -68,7 +68,7 @@ def main():
     build=builds["admission"]
     require(build["status"]=="PASS" and build["source"]==PIN(sources["admission"]) and build["image"]==PIN(images["admission"][1]),"admission build pins differ")
     require(build["compiler"]["sha256"]=="6a36d0579215aa5be10caa52c1de632589e5a25003d7ac58dea6936b60d8c2d3","development compiler differs")
-    composition=json.loads(read(HERE/"generated-v3/source_map_admission_v1_composition.json"))
+    composition=json.loads(read(HERE/"generated-v4/source_map_admission_v1_composition.json"))
     require(composition["pseudo"]==PIN(read(HERE/"admission.pseudo")) and composition["author"]==PIN(read(HERE/"author_admission.py")),"author inputs drift")
     for name,identity in {**composition["hepta_inputs"],**build["hepta_loaded_inputs"]}.items():
         require(name in manifest["files"] and identity==manifest["files"][name]["identity"]==PIN(read(hepta/name)),"author/build used an unofficial Hepta input: "+name)
@@ -360,8 +360,8 @@ def main():
         for path,raw in pins.items():require(path.read_bytes()==raw,"qualification input drift at completion: "+str(path))
         report={"schema":"hepta.runtime.source-map-admission.qualification.v1","status":"PASS",
                 "counts":counts,"source":PIN(sources["admission"]),"image":PIN(images["admission"][1]),
-                "native_build":PIN(read(HERE/"native-v3/BUILD.json")),
-                "author_composition":PIN(read(HERE/"generated-v3/source_map_admission_v1_composition.json")),
+                "native_build":PIN(read(HERE/"native-v4/BUILD.json")),
+                "author_composition":PIN(read(HERE/"generated-v4/source_map_admission_v1_composition.json")),
                 "official_hepta_commit":manifest["commit"],"official_hepta_inputs_manifest":PIN(read(a.official_inputs)),
                 "official_vm_inputs":vm_inputs,"oracle":oracle_proof,
                 "original_rust_trace":PIN(trace_path.read_bytes()),
