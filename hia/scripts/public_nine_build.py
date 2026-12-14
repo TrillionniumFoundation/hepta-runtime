@@ -35,7 +35,7 @@ from public_hia_service_build import (extend_adapter, build_dependencies as buil
 from public_process_list_build import extend_adapter as extend_process_list_adapter
 from public_host_processes_build import (extend_adapter as extend_host_processes_adapter,
     build_dependencies as build_host_processes_dependencies)
-from public_process_wait_build import (extend_adapter as extend_observation_adapter,
+from public_compact_dispatch_build import (extend_adapter as extend_observation_adapter,
     build_dependencies as build_observation_dependencies, extend_physical as extend_observation_physical,
     recheck_dependencies as recheck_observation_dependencies, pack as pack_observation)
 
@@ -143,7 +143,7 @@ MEMBERS = [
     ('workdir_io', 'workdir_io', 'history.v1'),
     ('workdir_render', 'workdir_render', 'history.v1'),
     ('view_error', 'view_error', 'history.v1'),
-    ('mcp', 'public_process_wait_frontend_v1', 'history.v1'),
+    ('mcp', 'public_dispatch_compact_frontend_v1', 'history.v1'),
     ('protocol', 'sdk_public_protocol', 'sdk-message-target.v1'),
     ('view', 'view_call', 'history.v1'),
     ('endpoint', 'line_endpoint', 'history.v1'),

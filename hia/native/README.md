@@ -90,7 +90,7 @@ continuation target table and direct/packed build members:
 - 39 source-registered routes; 97 unregistered declarations out of 136.
 - 166 direct HIA members, 144 descriptor slots, 8 separately packed HIA members.
 - The entrypoint expects 220 physical images and 388 runtime HIA images.
-- The complete current source binding contains 2698 inputs.
+- The complete current source binding contains 2721 inputs.
 
 | Owner slot | Selected HIA owner | Registered public names |
 |---:|---|---|
@@ -117,7 +117,7 @@ continuation target table and direct/packed build members:
 Run the source consistency gate with:
 
 ```sh
-python3 -I -B scripts/hia_native_process_wait_registry.py --source .
+python3 -I -B scripts/hia_native_compact_dispatch_registry.py --source .
 ```
 
 Source registration does not qualify native execution, public tool semantics,
