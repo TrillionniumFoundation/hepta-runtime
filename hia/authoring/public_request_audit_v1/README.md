@@ -155,6 +155,59 @@ The actual native image is 340666 bytes with SHA-256
 Root scope integration, unified request admission/completion, public route
 registration, original complete cold and installed admission remain unqualified.
 
+## Native query transport and concurrent private capabilities
+
+`author_transport.py` now derives a query-only root composition facade over the
+complete retained HIA audit transport. All 47 original policy/helper functions
+remain present. Two scratch-address regions relocate into a 262144-byte private
+workspace; a checked whole-source inverse restores the complete original HIA.
+The complete original author and transitive source closure are replayed against
+the runtime binding. The new entry accepts already constructed private query
+packets, completed mechanical syscall results and explicit cancellation.
+
+The facade retains the original channel lock, `socketpair`, `sendmsg`,
+`SCM_RIGHTS`, `poll`, receive, close and reply-identity state machines. Archive
+and usage use the original caller-established three-second total deadline. The
+entry does not renew it. Cancellation consumes the completed mechanical action
+before cleanup, preserves every already emitted close operation, and releases
+the legacy channel lock where required. A cancelled or failed query exposes no
+success body. The private facade does not establish a kernel lease or choose a
+public authority.
+
+`diagnose_transport_native.py` freshly compiles six complete components:
+the facade, its complete relocated original reference, parameters, packets,
+response projection and stdio scope. It executes the complete previously built
+21-role native audit daemon after independently reconstructing its entire ELF.
+The current native run has 2048 actual calls, 834 real mechanical actions,
+827 complete original-state/action comparisons, 76 cases and 16 boundary
+controls. Every normal resumed transport action and private state is compared
+with the independently compiled complete original transport. Terminal framing
+and an explicit completion marker are the declared facade differences.
+
+The real concurrency campaign sends 65 private usage queries before observing
+the first reply. Every query shares slot zero's actual controller-owned kernel
+lease and has a distinct generation and private reply capability. All succeed;
+the complete send/receive interval is 850814768 nanoseconds, inside the unchanged
+three-second deadline. Expired original deadlines, wrong worker identity,
+missing leases and cancellation at three different descriptor-lifetime points
+are exercised. Every created private descriptor is closed. Two original
+admissions remain exactly two durable records after the metadata campaign.
+
+The complete report is `DEVELOPMENT_QUERY_TRANSPORT_NATIVE_REPORT.json`.
+`transport-native-evidence/INDEX.json` and its content-addressed JSON shards
+retain every original file from this execution, including fresh compile
+inputs/outputs/receipts, the native images, all component calls, actual daemon
+wire observations and complete report. Every decoded artifact is checked
+against the actual execution bytes before checkpointing.
+
+This closes the mistaken assumption that metadata queries must occupy one of
+32 active ticket entries. It does **not** change the retained daemon's actual
+32-active-ticket admission implementation. Root admissions still need capacity
+parity. The legacy history channel also requires explicit root serialization
+when callers share a process: POSIX record locks belong to that process, so
+they do not serialize independent tasks within it. The new facade and complete
+component pipeline are executed; public root registration remains pending.
+
 ## Remaining production work
 
 The root transport must provide the trusted owner and lifetime context, enforce
@@ -163,9 +216,11 @@ completion and metadata observation. Its admission/completion path must cover
 all existing root routes. The three metadata queries must remain exempt from
 self-auditing. Root scope annotations, cancellation/response ownership,
 shared-state growth and complete root integration still need execution before
-route registration. The retained daemon's 32-worker transport must not silently
-become a new bound on the target's independent root admissions or metadata
-queries; the target's queue time consumes the original query deadline.
+route registration. The retained daemon's 32 active-ticket table must not
+silently become a new bound on the target's independent root admissions.
+Metadata private capability capacity has been executed beyond 32; root history
+serialization and unified admission/completion are still required. The target's
+queue time consumes the original query deadline.
 
 The embedded HIA worker service's own audit records do not establish those root
 properties. No registry count, old pin, complete cold, installed, production,
