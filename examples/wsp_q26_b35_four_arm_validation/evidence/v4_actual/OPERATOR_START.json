@@ -1,0 +1,37 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "from pathlib import Path\nimport hashlib,json,os,re,stat,sys\ncommit=sys.argv[1]\nif not re.fullmatch(\"[0-9a-f]{40}\",commit):raise ValueError(\"root-verified publication commit required\")\nsource=Path(\"/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/four_arm_source_v4\")\npython=Path(\"/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12\")\nprotocol=source/\"PROTOCOL_FROZEN.json\"\ndef bound(path,expected):\n    if not path.is_absolute() or path.is_symlink() or not path.is_file():raise ValueError(\"absolute regular input\")\n    data=path.read_bytes()\n    if hashlib.sha256(data).hexdigest()!=expected:raise ValueError(\"sealed preflight identity\")\n    return data\np=json.loads(bound(protocol,\"9860b06320f868b70e1aa42060e3b48c89c0a81b8de0bb682f1ff0e8d43cfa64\"))\nbound(python,\"869ff4b1d2d51e48d4b8cbba2decabccf5a4dc1c57c3890079dd486070eb6dff\")\nfor name,expected in p[\"source_sha256\"].items():bound(source/name,expected)\nbound(source/\"QUALIFICATION.json\",p[\"qualification_sha256\"])\nt=p[\"transport_recovery\"]\nfraw=bound(Path(t[\"fence_receipt\"][\"path\"]),t[\"fence_receipt\"][\"sha256\"])\nrraw=bound(Path(t[\"fence_result\"][\"path\"]),t[\"fence_result\"][\"sha256\"])\nif len(fraw)!=t[\"fence_receipt\"][\"bytes\"] or len(rraw)!=t[\"fence_result\"][\"bytes\"]:raise ValueError(\"fence byte count\")\nfence,result=json.loads(fraw),json.loads(rraw)\ndirectory=Path(t[\"fenced_directory\"][\"path\"])\nobserved=directory.lstat()\nif not stat.S_ISDIR(observed.st_mode) or (observed.st_dev,observed.st_ino)!=(t[\"fenced_directory\"][\"device\"],t[\"fenced_directory\"][\"inode\"]):\n    raise ValueError(\"original fenced directory identity\")\nif (result[\"status\"]!=\"scientific_gate_fenced\" or result[\"exclusive_mkdir_succeeded\"] is not True\n        or result[\"failure\"] is not None or result[\"parent_identity_stable\"] is not True\n        or result[\"original_request_digest\"]!=t[\"original_request_digest\"]\n        or result[\"historical_operator_execution_outcome\"]!=\"unknown\"\n        or result[\"source_protocol_sha256\"]!=t[\"predecessor_protocol_sha256\"]\n        or result[\"target\"]!=str(directory)\n        or fence[\"original_request_digest\"]!=t[\"original_request_digest\"]\n        or fence[\"original_protocol_sha256\"]!=t[\"predecessor_protocol_sha256\"]\n        or fence[\"directory_created_exclusively_by_fence\"] is not True\n        or fence[\"original_launcher_must_fail_at_pre_scientific_mkdir\"] is not True\n        or (fence[\"target_metadata\"][\"device\"],fence[\"target_metadata\"][\"inode\"])!=(observed.st_dev,observed.st_ino)):\n    raise ValueError(\"successful predecessor scientific-gate fence required\")\nos.execv(str(python),[str(python),\"-I\",\"-S\",\"-B\",str(source/\"host_launcher.py\"),\n    \"--protocol\",str(protocol),\"--protocol-sha256\",\"9860b06320f868b70e1aa42060e3b48c89c0a81b8de0bb682f1ff0e8d43cfa64\",\n    \"--attempt-key\",\"wsp-q26-b35-four-arm-post-fence-20261214-5177-v1\",\"--publication-commit\",commit])\n",
+      "c29d01e247cd0574f51d4f37eb75700bc816420a"
+    ],
+    "created_unix_ms": 1797276638931,
+    "cwd": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/four_arm_source_v4",
+    "env_keys": [],
+    "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "rog",
+    "id": "1a276091ed3-10ced-1ac17",
+    "idempotency_key": "wsp-q26-b35-four-arm-post-fence-20261214-5177-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a276091ed3-10ced-1ac17",
+    "request_digest": "29ae2e152c52eebc0485de8b059ea007cf5381530fc1009e31a58eca84039aae",
+    "request_fingerprint": 3003388669975523004,
+    "ssh_target": "rog-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a276091ed3-10ced-1ac17"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a276091ed3-10ced-1ac17"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

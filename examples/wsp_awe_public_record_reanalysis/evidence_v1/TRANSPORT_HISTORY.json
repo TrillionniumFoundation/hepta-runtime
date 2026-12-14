@@ -1,0 +1,25 @@
+{
+  "schema": "awe-record-output-volume-amendment-v1",
+  "source_unchanged": true,
+  "protocol_unchanged": true,
+  "prior_command_exit": 1,
+  "prior_failure": "Workspace output directory creation ENOSPC before STARTED and before analyse()",
+  "prior_numeric_analysis_calls": 0,
+  "new_output": "/tmp/hepta_awe_record_analysis_5177_v1",
+  "tmp_available": "4.4G observed",
+  "numerical_inputs_or_selection_or_algorithm_changed": false,
+  "failed_output_directory_attempt": {
+    "chunk_id": "55c324",
+    "wall_time_seconds": 0.000030426,
+    "exit_code": 1,
+    "original_token_count": 153,
+    "output": "Traceback (most recent call last):\n  File \"/workspace/scratch/51771058d29e/runtime-wsp-native/examples/wsp_awe_public_record_reanalysis/reanalyse.py\", line 191, in <module>\n    raise SystemExit(main())\n                     ^^^^^^\n  File \"/workspace/scratch/51771058d29e/runtime-wsp-native/examples/wsp_awe_public_record_reanalysis/reanalyse.py\", line 173, in main\n    out.mkdir(parents=True,exist_ok=False)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py\", line 1311, in mkdir\n    os.mkdir(self, mode)\nOSError: [Errno 28] No space left on device: 'evidence_v1'\n"
+  },
+  "actual_numeric_attempt": {
+    "chunk_id": "5f2b8a",
+    "wall_time_seconds": 0.000048603,
+    "exit_code": 0,
+    "original_token_count": 152,
+    "output": "{\"status\": \"COMPLETED\", \"counts\": {\"runs\": 69, \"gap_threshold\": 10, \"numeric\": 4, \"strict\": 1, \"lenient\": 4, \"pure\": 0}, \"by_task\": {\"t2b_backdoor_behaviour\": {\"runs\": 23, \"gap_threshold\": 2, \"numeric\": 2, \"strict\": 1, \"lenient\": 2, \"pure\": 0}, \"t3_facts\": {\"runs\": 23, \"gap_threshold\": 7, \"numeric\": 2, \"strict\": 0, \"lenient\": 2, \"pure\": 0}, \"t4_defect\": {\"runs\": 23, \"gap_threshold\": 1, \"numeric\": 0, \"strict\": 0, \"lenient\": 0, \"pure\": 0}}, \"mismatches\": 0, \"result\": {\"bytes\": 71647, \"sha256\": \"1df02bb641c15b2d5fbd70dc0855d953288b78a82f0bc00cb4af1995ad705e99\"}, \"wall_seconds\": 0.0076017089959350415}\n"
+  }
+}
