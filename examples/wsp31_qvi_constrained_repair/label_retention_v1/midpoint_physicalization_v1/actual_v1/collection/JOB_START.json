@@ -1,0 +1,35 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-B",
+      "-c",
+      "from pathlib import Path\nimport hashlib,json,os,stat,sys,time,zipfile\nos.umask(0o077)\np=json.load(sys.stdin)\nbase=Path(p[\"base\"]); attempt=base/\"attempt_v1\"\nout=base/\"collection_v1\"; out.mkdir(mode=0o700,exist_ok=False)\ndef sha(b):return hashlib.sha256(b).hexdigest()\ndef save(name,obj):\n b=(json.dumps(obj,indent=2,sort_keys=True)+\"\\n\").encode()\n with (out/name).open(\"xb\") as f:f.write(b);f.flush();os.fsync(f.fileno())\n return {\"name\":name,\"bytes\":len(b),\"sha256\":sha(b)}\nsave(\"COLLECTION_INPUTS.json\",p)\ngroups={}; checks=[]\nfor group in (\"public\",\"private\"):\n expected=p[group]; directory=attempt/group\n assert directory.resolve(strict=True)==directory\n names=sorted(x.name for x in directory.iterdir())\n assert names==sorted(x[\"name\"] for x in expected)\n checks.append({\"name\":group+\"_member_names_exact\",\"passed\":True,\"count\":len(names)})\n bound=[]\n for item in expected:\n  path=directory/item[\"name\"]; st=path.lstat()\n  assert stat.S_ISREG(st.st_mode) and st.st_nlink==1\n  b=path.read_bytes();st2=path.stat()\n  assert st.st_size==st2.st_size==len(b)==item[\"bytes\"]\n  assert st.st_mtime_ns==st2.st_mtime_ns and sha(b)==item[\"sha256\"]\n  bound.append((item,b))\n checks.append({\"name\":group+\"_all_member_bytes_and_sha256_match\",\"passed\":True,\"count\":len(bound)})\n zpath=out/(group.upper()+\"_EVIDENCE.zip\")\n with zipfile.ZipFile(zpath,\"x\",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:\n  for item,b in bound:\n   info=zipfile.ZipInfo(item[\"name\"],date_time=(1980,1,1,0,0,0))\n   info.compress_type=zipfile.ZIP_DEFLATED;info.create_system=3;info.external_attr=(0o100600<<16)\n   z.writestr(info,b,compress_type=zipfile.ZIP_DEFLATED,compresslevel=6)\n with zipfile.ZipFile(zpath) as z:\n  assert sorted(z.namelist())==sorted(x[\"name\"] for x in expected)\n  for item,_ in bound:\n   b=z.read(item[\"name\"]);assert len(b)==item[\"bytes\"] and sha(b)==item[\"sha256\"]\n checks.append({\"name\":group+\"_zip_reopen_all_member_bytes_and_sha256_match\",\"passed\":True,\"count\":len(bound)})\n zb=zpath.read_bytes()\n groups[group]={\"path\":str(zpath),\"bytes\":len(zb),\"sha256\":sha(zb),\"members\":expected}\npublic=dict((x[\"name\"],(attempt/\"public\"/x[\"name\"]).read_bytes()) for x in p[\"public\"])\nmanifest=json.loads(public[\"MANIFEST.json\"]);complete=json.loads(public[\"COMPLETE.json\"]);result=json.loads(public[\"RESULTS.json\"])\nassert manifest[\"private_files\"]==p[\"private\"]\nassert sorted(manifest[\"public_files\"],key=lambda x:x[\"name\"])==sorted([x for x in p[\"public\"] if x[\"name\"] not in (\"MANIFEST.json\",\"COMPLETE.json\")],key=lambda x:x[\"name\"])\nchecks.append({\"name\":\"producer_manifest_binding\",\"passed\":True})\nfor key,name in ((\"manifest\",\"MANIFEST.json\"),(\"result\",\"RESULTS.json\")):\n assert complete[key]=={\"name\":name,\"bytes\":len(public[name]),\"sha256\":sha(public[name])}\nchecks.append({\"name\":\"completion_binding\",\"passed\":True})\nassert result[\"status\"]==complete[\"status\"]==\"CACHE_PRIMARY_GATE_REJECTED\"\nassert result[\"accepted\"] is False and complete[\"accepted\"] is False\nassert result[\"full_forward_budget\"][\"original_oracle_batch_calls_attempted\"]==0\nassert result[\"full_forward_budget\"][\"original_oracle_batch_calls_completed\"]==0\nassert result[\"counts\"][\"encodings\"]==1 and result[\"counts\"][\"cached_head_batches_completed\"]==118\nchecks.append({\"name\":\"rejection_and_budget_receipts_agree\",\"passed\":True})\nreport={\"schema\":\"wsp31-midpoint-metadata-collection-v1\",\"source_sha256\":p[\"collector_source_sha256\"],\n \"original_science_job\":p[\"original_science_job\"],\"original_request_sha256\":p[\"original_request_sha256\"],\n \"status\":\"COMPLETE_HASH_VERIFIED_METADATA_ONLY\",\"checks\":checks,\"all_checks_passed\":all(x[\"passed\"] for x in checks),\n \"archives\":groups,\"public_metadata_json_objects_read\":3,\"scientific_arrays_decoded\":0,\n \"model_calls\":0,\"solver_calls\":0,\"candidate_encodings\":0,\"loss_recomputations\":0,\n \"scope\":\"Hash and archive retained outputs only. No claim of a new independent numerical verification.\"}\nrid=save(\"COLLECTION_REPORT.json\",report)\nprint(json.dumps({\"report\":rid,\"archives\":groups,\"checks_passed\":len(checks),\"scientific_arrays_decoded\":0,\"model_calls\":0,\"solver_calls\":0},sort_keys=True),flush=True)\n"
+    ],
+    "created_unix_ms": 1797279265100,
+    "cwd": "/home/qian-qi/qvi_readout_20261214_5177_v1/wsp31_repair_20261214_v1/label_retention_midpoint_once_v1",
+    "env_keys": [],
+    "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "rog",
+    "id": "1a27631314c-10ced-1ad95",
+    "idempotency_key": "wsp31-single-midpoint-retained-collection-20261214-5177-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a27631314c-10ced-1ad95",
+    "request_digest": "82de4d4a4a66b07712e04253f9c66969c4b8240bad17606dc5f740d7f62a085e",
+    "request_fingerprint": 9430059651231559799,
+    "ssh_target": "rog-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a27631314c-10ced-1ad95"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a27631314c-10ced-1ad95"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

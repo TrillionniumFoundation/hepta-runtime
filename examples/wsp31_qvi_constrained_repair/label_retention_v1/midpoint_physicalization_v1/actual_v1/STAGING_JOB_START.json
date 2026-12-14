@@ -1,0 +1,35 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-B",
+      "-c",
+      "from pathlib import Path,PurePosixPath\nimport hashlib,json,os,sys\nos.umask(0o077)\np=json.load(sys.stdin);base=Path(p[\"base\"])\nbase.mkdir(mode=0o700,parents=True,exist_ok=True)\nassert base.resolve(strict=True)==base\nrows=[]\nfor x in p[\"files\"]:\n r=PurePosixPath(x[\"path\"]);assert not r.is_absolute() and \"..\" not in r.parts\n b=x[\"content\"].encode();assert len(b)==x[\"bytes\"] and hashlib.sha256(b).hexdigest()==x[\"sha256\"]\n path=base/Path(*r.parts)\n if path.exists() or path.is_symlink():\n  assert path.is_file() and not path.is_symlink() and path.read_bytes()==b\n else:\n  with path.open(\"xb\") as f:f.write(b);f.flush();os.fsync(f.fileno())\n assert path.read_bytes()==b\n rows.append({k:x[k] for k in (\"path\",\"bytes\",\"sha256\")})\nreceipt={\"schema\":\"wsp31-midpoint-source-stage-v1\",\"files\":rows,\"candidate_executions\":0,\"model_calls\":0,\"solver_calls\":0}\nwith (base/\"STAGING_V1.json\").open(\"x\") as f:json.dump(receipt,f,indent=2,sort_keys=True);f.write(\"\\n\")\nprint(json.dumps(receipt,sort_keys=True),flush=True)\n"
+    ],
+    "created_unix_ms": 1797278471677,
+    "cwd": "/home/qian-qi",
+    "env_keys": [],
+    "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "rog",
+    "id": "1a2762515fd-10ced-1acf7",
+    "idempotency_key": "wsp31-single-midpoint-source-stage-20261214-5177-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2762515fd-10ced-1acf7",
+    "request_digest": "d47831caf36ee0358f11f298a729821fc2331e3680dd7e4e8e056037adc4d950",
+    "request_fingerprint": 15310041680983285813,
+    "ssh_target": "rog-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2762515fd-10ced-1acf7"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2762515fd-10ced-1acf7"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
