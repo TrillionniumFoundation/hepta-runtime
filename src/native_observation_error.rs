@@ -102,6 +102,57 @@ pub(super) struct PageFailure {
 	pub elapsed: Duration,
 }
 
+/// Only a bounded report from the already observed original owner. This is
+/// diagnostic context, never a terminal-output witness or a new launch permit.
+struct OwnerFailureReport {
+	exit_code: i32,
+	at_unix_ms: Option<u64>,
+	launch_error_recorded: bool,
+	protocol_v1: bool,
+	publication_confirmed: Option<bool>,
+	output_complete: Option<bool>,
+	output_durable: Option<bool>,
+}
+
+impl OwnerFailureReport {
+	fn from_status(status: &serde_json::Value, job_id: &str) -> Option<Self> {
+		if status["job_id"].as_str() != Some(job_id) || status["state"] != "failed" {
+			return None;
+		}
+		Some(Self {
+			exit_code: i32::try_from(status["exit_code"].as_i64()?).ok()?,
+			at_unix_ms: status["at_unix_ms"].as_u64(),
+			launch_error_recorded: status["launch_error"]
+				.as_str()
+				.is_some_and(|error| !error.is_empty()),
+			protocol_v1: status["terminal_publication_protocol"] == 1,
+			publication_confirmed: status["terminal_publication_confirmed"].as_bool(),
+			output_complete: status["output_complete"].as_bool(),
+			output_durable: status["output_durable"].as_bool(),
+		})
+	}
+}
+
+/// Do not retain raw errors, paths, nonces, job identifiers or arbitrary JSON.
+/// The caller has already checked the original envelope and job binding; the
+/// status job ID is checked again before attaching any reported failure.
+pub(super) fn retain_owner_report(
+	mut error: anyhow::Error,
+	status: &serde_json::Value,
+	job_id: &str,
+) -> anyhow::Error {
+	if let Some(failure) = error.downcast_mut::<Failure>() {
+		if matches!(
+			failure.stage,
+			Stage::InitialPublication | Stage::FinalPublication
+		) && failure.cause == Cause::PublicationInvalid
+		{
+			failure.owner_report = OwnerFailureReport::from_status(status, job_id);
+		}
+	}
+	error
+}
+
 pub(super) struct Failure {
 	pub stage: Stage,
 	pub cause: Cause,
@@ -118,6 +169,7 @@ pub(super) struct Failure {
 	pub retained_stderr_bytes: usize,
 	// At most one fixed-size collector window, not an unbounded history.
 	pub pages: Vec<PageFailure>,
+	owner_report: Option<OwnerFailureReport>,
 	source: anyhow::Error,
 }
 
@@ -136,6 +188,7 @@ impl Failure {
 			retained_stdout_bytes: 0,
 			retained_stderr_bytes: 0,
 			pages: Vec::new(),
+			owner_report: None,
 			source,
 		}
 	}
@@ -155,6 +208,13 @@ impl fmt::Display for Failure {
 				" [stage={} cause={} window={} page={} stdout_offset={} stderr_offset={} limit={} elapsed_us={}]",
 				page.stage.label(), page.cause.label(), page.window, page.index,
 				page.stdout_offset, page.stderr_offset, page.limit, page.elapsed.as_micros())?;
+		}
+		if let Some(report) = &self.owner_report {
+			write!(out,
+				" [owner_reported_failure exit_code={} at_unix_ms={:?} launch_error_recorded={} protocol_v1={} publication_confirmed={:?} output_complete={:?} output_durable={:?}]",
+				report.exit_code, report.at_unix_ms, report.launch_error_recorded,
+				report.protocol_v1, report.publication_confirmed, report.output_complete,
+				report.output_durable)?;
 		}
 		Ok(())
 	}

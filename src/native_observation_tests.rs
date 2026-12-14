@@ -15,6 +15,10 @@ const PRIVATE_ERROR: &str = "fixture-private-token-and-SSH-stderr";
 #[derive(Clone, Copy)]
 enum Case {
 	Complete,
+	CompleteFailure,
+	InitialFailedPublication,
+	InitialFailedWrongJob,
+	FinalFailedPublication,
 	PageTimeout,
 	PageCorruption,
 	MultiplePageFailures,
@@ -90,6 +94,23 @@ async fn fixture(
 		let index = calls.lookups.fetch_add(1, Ordering::SeqCst);
 		assert!(index < 2, "original lookup was retried");
 		let mut envelope = envelope.clone();
+		if matches!(case, Case::CompleteFailure)
+			|| (index == 0
+				&& matches!(
+					case,
+					Case::InitialFailedPublication | Case::InitialFailedWrongJob
+				)) || (index == 1 && matches!(case, Case::FinalFailedPublication))
+		{
+			envelope["status"]["state"] = json!("failed");
+			envelope["status"]["exit_code"] = json!(127);
+			envelope["status"]["launch_error"] = json!(PRIVATE_ERROR);
+			if !matches!(case, Case::CompleteFailure) {
+				envelope["status"]["output_durable"] = Value::Null;
+			}
+			if matches!(case, Case::InitialFailedWrongJob) {
+				envelope["status"]["job_id"] = json!("different-original-job");
+			}
+		}
 		async move {
 			if index == 1 {
 				match case {
@@ -333,7 +354,7 @@ async fn final_publication_and_job_changes_are_distinguished_and_still_rejected(
 fn diagnostic_is_bounded_even_for_four_failures_and_never_formats_the_source() {
 	let mut failure = Failure::new(
 		Stage::InitialPublication,
-		Cause::PublicationChanged,
+		Cause::PublicationInvalid,
 		anyhow!(PRIVATE_ERROR),
 	);
 	failure.elapsed = Duration::MAX;
@@ -357,13 +378,119 @@ fn diagnostic_is_bounded_even_for_four_failures_and_never_formats_the_source() {
 			elapsed: Duration::MAX,
 		})
 		.collect();
-	assert!(!format!("{failure:?}").contains(PRIVATE_ERROR));
-	let public = observation_failure_diagnostic(&failure.into());
+	let status = json!({"job_id":JOB,"state":"failed","exit_code":i32::MIN,
+		"at_unix_ms":u64::MAX,"launch_error":PRIVATE_ERROR,
+		"terminal_publication_protocol":1,"terminal_publication_confirmed":true,
+		"output_complete":false,"output_durable":false});
+	let error = diagnostic::retain_owner_report(failure.into(), &status, JOB);
+	assert!(!format!("{:?}", error.downcast_ref::<Failure>().unwrap()).contains(PRIVATE_ERROR));
+	let public = observation_failure_diagnostic(&error);
+	assert!(public.contains("owner_reported_failure"));
 	assert!(public.is_ascii());
-	// Leaves room for the unchanged HIA guidance inside its 2048-character
-	// message limit, without truncating any failure in the four-page window.
+	// Leaves room for HIA guidance in a conservative 2048-character message,
+	// without truncating any failure in the four-page window.
 	assert!(public.len() <= 1800, "{}", public.len());
 	assert!(!public.contains(PRIVATE_ERROR));
 	let forged_text = anyhow!("deadline timeout expired {PRIVATE_ERROR}");
 	assert_eq!(Cause::transport(&forged_text), Cause::Unavailable);
+}
+
+#[tokio::test]
+async fn reported_launch_failure_keeps_authentication_refusal_without_extra_reads() {
+	let (result, calls, _) = fixture(Case::InitialFailedPublication).await;
+	let error = result.err().unwrap();
+	let failure = error.downcast_ref::<Failure>().unwrap();
+	assert_eq!(
+		(failure.stage, failure.cause),
+		(Stage::InitialPublication, Cause::PublicationInvalid)
+	);
+	let public = observation_failure_diagnostic(&error);
+	assert!(public.contains("owner_reported_failure exit_code=127"));
+	assert!(public.contains("launch_error_recorded=true"));
+	assert!(public.contains("publication_confirmed=Some(true)"));
+	assert!(public.contains("output_durable=None"));
+	assert!(!public.contains(PRIVATE_ERROR));
+	assert!(!public.contains(JOB));
+	assert_eq!(calls.lookups.load(Ordering::SeqCst), 1);
+	assert!(calls.pages.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn mismatched_status_cannot_supply_owner_failure_diagnostics() {
+	let (result, calls, _) = fixture(Case::InitialFailedWrongJob).await;
+	let error = result.err().unwrap();
+	let failure = error.downcast_ref::<Failure>().unwrap();
+	assert_eq!(
+		(failure.stage, failure.cause),
+		(Stage::InitialPublication, Cause::PublicationInvalid)
+	);
+	assert!(!observation_failure_diagnostic(&error).contains("owner_reported_failure"));
+	assert_eq!(calls.lookups.load(Ordering::SeqCst), 1);
+	assert!(calls.pages.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn final_failure_report_comes_from_the_refused_final_observation() {
+	let (result, calls, _) = fixture(Case::FinalFailedPublication).await;
+	let error = result.err().unwrap();
+	let failure = error.downcast_ref::<Failure>().unwrap();
+	assert_eq!(
+		(failure.stage, failure.cause),
+		(Stage::FinalPublication, Cause::PublicationInvalid)
+	);
+	assert!(observation_failure_diagnostic(&error).contains("owner_reported_failure exit_code=127"));
+	assert_eq!(failure.retained_stdout_bytes, ORIGINAL_BYTES);
+	assert_eq!(calls.lookups.load(Ordering::SeqCst), 2);
+	assert_eq!(calls.pages.lock().unwrap().len(), 5);
+}
+
+#[tokio::test]
+async fn authenticated_failure_remains_failed_and_preserves_the_original_read_count() {
+	let (result, calls, original) = fixture(Case::CompleteFailure).await;
+	let output = result.unwrap().unwrap();
+	assert!(output.matches_request(&original).unwrap());
+	assert_eq!(output.outcome(), NativeJobOutcome::Failed);
+	assert_eq!(output.exit_code(), 127);
+	assert_eq!(calls.lookups.load(Ordering::SeqCst), 2);
+	assert_eq!(calls.pages.lock().unwrap().len(), 5);
+}
+
+#[test]
+fn owner_failure_diagnostics_retain_only_closed_typed_fields() {
+	let status = json!({"job_id":JOB,"state":"failed","exit_code":127,
+		"at_unix_ms":123_u64,"launch_error":PRIVATE_ERROR,
+		"terminal_publication_protocol":1,"terminal_publication_confirmed":true,
+		"output_complete":true,"output_durable":false});
+	let render = |status: &Value| {
+		let error = Failure::new(
+			Stage::InitialPublication,
+			Cause::PublicationInvalid,
+			anyhow!(PRIVATE_ERROR),
+		);
+		let error = diagnostic::retain_owner_report(error.into(), status, JOB);
+		let public = observation_failure_diagnostic(&error);
+		assert!(!format!("{:?}", error.downcast_ref::<Failure>().unwrap()).contains(PRIVATE_ERROR));
+		assert!(!public.contains(PRIVATE_ERROR));
+		assert!(!public.contains(JOB));
+		public
+	};
+	assert!(render(&status).contains("at_unix_ms=Some(123)"));
+	for (field, value) in [
+		("job_id", json!("other-original")),
+		("state", json!("succeeded")),
+		("exit_code", json!(i64::MAX)),
+		("exit_code", json!("127")),
+	] {
+		let mut changed = status.clone();
+		changed[field] = value;
+		assert!(!render(&changed).contains("owner_reported_failure"));
+	}
+	let mut changed = status.clone();
+	changed["launch_error"] = json!({"private":PRIVATE_ERROR});
+	changed["at_unix_ms"] = json!(PRIVATE_ERROR);
+	changed["output_complete"] = json!(PRIVATE_ERROR);
+	let public = render(&changed);
+	assert!(public.contains("launch_error_recorded=false"));
+	assert!(public.contains("at_unix_ms=None"));
+	assert!(public.contains("output_complete=None"));
 }
