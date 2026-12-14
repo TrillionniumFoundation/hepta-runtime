@@ -1,0 +1,216 @@
+{
+  "$defs": {
+    "cohortIdentityVocabulary": {
+      "additionalProperties": false,
+      "properties": {
+        "code_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "data_manifest_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "dependency_manifest_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "objective_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "tensor_map_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      },
+      "required": [
+        "code_sha256",
+        "tensor_map_sha256",
+        "data_manifest_sha256",
+        "objective_sha256",
+        "dependency_manifest_sha256"
+      ],
+      "type": "object"
+    },
+    "inferenceOnly": {
+      "additionalProperties": false,
+      "properties": {
+        "policy": {
+          "const": "inference_only"
+        }
+      },
+      "required": [
+        "policy"
+      ],
+      "type": "object"
+    },
+    "patchParams": {
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "recipe_id": {
+                "const": "q26_wsp32_current_profile"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "expected_goal_sha256": {
+                "const": "2245dee79d88530803e255c651f8e645a25eba5e2c0d06f22a31153f51131941"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "recipe_id": {
+                "const": "b35_fourarm_v4_allstate_non_drop"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "expected_goal_sha256": {
+                "const": "9e20fbec1c99ffa9e0b5bdbd13345d309733527a67e0bde63379c15b1da07e57"
+              }
+            }
+          }
+        }
+      ],
+      "properties": {
+        "expected_goal_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "feature_pipeline_manifest_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "identity": {
+          "$ref": "#/$defs/cohortIdentityVocabulary"
+        },
+        "input_binding_sha256": {
+          "const": "8b543328a1aba47c4be2b470014fd5d1dc2bff687fc9d53630f09d64518aa881"
+        },
+        "parent_artifact_sha256": {
+          "const": "f08c9cf21a819ab3b666447533caa3cfbc022a3da2da4ea11df07d8268513edd"
+        },
+        "profile_id": {
+          "const": "fit53-retained-f64-local-v1"
+        },
+        "recipe_id": {
+          "enum": [
+            "q26_wsp32_current_profile",
+            "b35_fourarm_v4_allstate_non_drop"
+          ]
+        },
+        "registry_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "schema": {
+          "const": "hepta.weight.local-hia-retained-request.v1"
+        },
+        "training": {
+          "$ref": "#/$defs/inferenceOnly"
+        }
+      },
+      "required": [
+        "schema",
+        "profile_id",
+        "registry_sha256",
+        "recipe_id",
+        "input_binding_sha256",
+        "parent_artifact_sha256",
+        "expected_goal_sha256",
+        "identity",
+        "feature_pipeline_manifest_sha256",
+        "training"
+      ],
+      "type": "object"
+    },
+    "queryParams": {
+      "additionalProperties": false,
+      "properties": {
+        "expected_request_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "profile_id": {
+          "const": "fit53-retained-f64-local-v1"
+        },
+        "registry_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "schema": {
+          "const": "hepta.weight.local-hia-retained-request.v1"
+        },
+        "target_request_id": {
+          "$ref": "#/$defs/sha256"
+        }
+      },
+      "required": [
+        "schema",
+        "profile_id",
+        "registry_sha256",
+        "target_request_id",
+        "expected_request_sha256"
+      ],
+      "type": "object"
+    },
+    "sha256": {
+      "not": {
+        "const": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Not a deployed MCP endpoint or execution authorization. Exact WeightCallParams outer keys; fixed local profile accepts only patch/query. Host registry validation is mandatory beyond this schema.",
+  "oneOf": [
+    {
+      "properties": {
+        "op": {
+          "const": "patch"
+        },
+        "params": {
+          "$ref": "#/$defs/patchParams"
+        }
+      }
+    },
+    {
+      "properties": {
+        "op": {
+          "const": "query"
+        },
+        "params": {
+          "$ref": "#/$defs/queryParams"
+        }
+      }
+    }
+  ],
+  "properties": {
+    "op": {
+      "enum": [
+        "patch",
+        "query"
+      ]
+    },
+    "params": {
+      "type": "object"
+    },
+    "request_id": {
+      "$ref": "#/$defs/sha256"
+    },
+    "session_id": {
+      "description": "Matches weight.rs spelling only; this local namespace does not authenticate an existing MCP session.",
+      "pattern": "^ws_[0-9a-f]{24}$",
+      "type": "string"
+    }
+  },
+  "required": [
+    "session_id",
+    "request_id",
+    "op",
+    "params"
+  ],
+  "title": "PROPOSED local-only HIA retained transaction envelope",
+  "type": "object"
+}

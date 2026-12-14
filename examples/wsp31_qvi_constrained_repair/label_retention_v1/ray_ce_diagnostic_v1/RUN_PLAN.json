@@ -1,0 +1,135 @@
+{
+  "schema": "wsp31-retained-ray-ce-derivative-run-plan-v1",
+  "status": "FROZEN_IMPLEMENTATION_PENDING_ROOT_REVIEW_PUBLICATION_AND_GO",
+  "own_directory": "/home/qian-qi/qvi_readout_20261214_5177_v1/wsp31_repair_20261214_v1/label_retention_ray_ce_diagnostic_v1",
+  "proposal": {
+    "file": "PROTOCOL_PROPOSAL.json",
+    "bytes": 7428,
+    "sha256": "ec9fe33725676af1fa968d0350926092febdd76adea2795bbaa6fd08bdfcea6c"
+  },
+  "derivation": {
+    "file": "DERIVATION.md",
+    "bytes": 9960,
+    "sha256": "17915f8e7f5870784dd878d2d2a96ca6fb6ad7ac8498677d5446beaa05de07ca"
+  },
+  "runtime": {
+    "interpreter": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "python_version": [
+      3,
+      12,
+      16
+    ],
+    "python_executable_sha256": "869ff4b1d2d51e48d4b8cbba2decabccf5a4dc1c57c3890079dd486070eb6dff",
+    "libpython": {
+      "bytes": 22984464,
+      "path": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/lib/libpython3.12.so.1.0",
+      "sha256": "6b550ef114fe0c5ee457943b834a5bbb5d7c91917985d147b8e41be8ac8d297e"
+    },
+    "external_packages_imported": [],
+    "dependency_installations": 0
+  },
+  "inputs_source": "proposal.inputs, exact nine existing files; no additional datasets or checkpoint input",
+  "witness_selection": "Sort existing fit protected_ce_increases original row IDs ascending; use exactly first 16; never replace on any derivative result",
+  "intercept_families": [
+    "exact_rational_parent_head_product",
+    "exact_dyadic_retained_machine_logits"
+  ],
+  "budgets": {
+    "exact_parent_logit_rows": 16,
+    "exact_direction_logit_rows": 16,
+    "derivative_rows": 32,
+    "exponential_enclosure_calls_max": 320,
+    "taylor_terms_per_call_max": 65,
+    "tail_bound_terms_per_call": 1,
+    "checkpoints_read": 1,
+    "candidate_serializations": 0,
+    "baseline_forwards": 0,
+    "cached_numpy_head_batches": 0,
+    "original_oracle_batches": 0,
+    "model_calls": 0,
+    "lp_calls": 0,
+    "qp_calls": 0,
+    "gradient_calls": 0,
+    "test_examples": 0,
+    "new_scales": 0,
+    "new_targets": 0,
+    "new_directions": 0,
+    "attempts": 1,
+    "cpu_count": 1,
+    "memory_max_bytes": 536870912,
+    "inner_seconds": 120,
+    "outer_seconds": 180
+  },
+  "arrays": {
+    "npz_files": 1,
+    "inventory_members": 16,
+    "member_payloads_read": [
+      "fit__features.npy",
+      "fit__logits.npy",
+      "fit__labels.npy",
+      "fit__row_ids.npy",
+      "fit__prediction.npy",
+      "fit__correct.npy"
+    ],
+    "npz_total_expansion_byte_cap": 16777216,
+    "numeric_rows_decoded_per_member_max": 16,
+    "fit_rows": 5999,
+    "feature_shape": [
+      5999,
+      8
+    ],
+    "logit_shape": [
+      5999,
+      10
+    ]
+  },
+  "interval_arithmetic": {
+    "implementation": "stdlib Fraction plus outward integer dyadic floor/ceiling",
+    "taylor_degree": 64,
+    "dyadic_precision_bits": 256,
+    "range_reduction_squarings_max": 16,
+    "exp_argument_domain": "x<=0; use exact max logit shift",
+    "maximum_rational_numerator_or_denominator_bits": 131072,
+    "platform_exp_calls": 0,
+    "platform_log_calls": 0,
+    "adaptive_precision": false,
+    "strict_certificate": "numerator_lower > 0",
+    "denominator_lower_bound": "1",
+    "derivative_lower_bound": "numerator_lower / sum(exp_upper)",
+    "unresolved_interval_policy": "Record inconclusive; do not increase precision, add rows, or change direction"
+  },
+  "error_policy": {
+    "before_attempt": "Verify the fixed entry path/source; a pre-existing attempt exits without new scientific work or overwriting its files",
+    "input_identity_or_schema_failure": "Record failure before derivatives; never substitute inputs",
+    "row_range_or_rational_bit_limit": "Preserve an unresolved record for that fixed row/family and continue only the remaining preselected rows at unchanged precision",
+    "unexpected_error_or_deadline": "Preserve completed witness files and all counters; mark the controller incomplete, suppress new aggregate ray-exclusion claims, do not retry",
+    "output_error": "Keep existing partial files and logs; no cleanup, new attempt, or alternate output directory",
+    "unknown_host_state": "Observe only the original request/job; never resubmit"
+  },
+  "outputs": {
+    "public": [
+      "STARTED.json",
+      "INPUT_BINDING.json",
+      "RESULTS.json",
+      "MANIFEST.json",
+      "COMPLETE.json"
+    ],
+    "private": [
+      "SELECTION.json",
+      "INPUT_AUDIT.json",
+      "up to 32 witness JSON files; exact selected rows and both intercept conventions"
+    ],
+    "no_private_row_vectors_or_parameter_values_in_public_results": true,
+    "allowed_public_numeric_summaries": "Positive rational derivative lower bounds only, bound to a private witness file identity; no row IDs, logits, features or head words"
+  },
+  "candidate_policy": {
+    "original_midpoint_status": "CACHE_PRIMARY_GATE_REJECTED",
+    "original_lp_status": "REACHABILITY_UNRESOLVED",
+    "accepted_candidate": false,
+    "parameter_writes": 0,
+    "primary_gate_amended": false,
+    "full_forward_calls": 0
+  },
+  "qualification_policy": "Static source parsing and review only; no derivative/exp qualification or retained-data numerical execution before a separate GO",
+  "source_frozen_at_numeric_work": 0
+}
