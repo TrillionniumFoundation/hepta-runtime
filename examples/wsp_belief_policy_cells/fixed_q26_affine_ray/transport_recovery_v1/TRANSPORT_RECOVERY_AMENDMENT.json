@@ -1,0 +1,77 @@
+{
+  "schema": "fixed-ray-transport-recovery-amendment-v1",
+  "original_scientific_publication": "a582e14c19c6e4def93d2705e9318ed5d5b7fdad",
+  "scientific_protocol_sha256": "e37de9d4232688d4940a132e2b846c29f459addd18c2f5b6b8b12fb7137babd0",
+  "original_outer_sha256": "a42df00613be086f82c827bf07ed60414bc6afc0cc96d5e623248b9246324f54",
+  "original_request_template_sha256": "6ccbf87a87990f120e6f1b8ddd2aef5f9b98f94bd5b2593c6c13bbd3cf1fb15a",
+  "recovery_request_template": {
+    "bytes": 57592,
+    "sha256": "ce9ef1ac3e894365127eb23f942b04ab700ff5a4dd1366e82ae1de548bbacc69"
+  },
+  "original_operator": {
+    "job_id": "1a27669a440-10ced-1b062",
+    "key": "wsp-q26-fixed-belief-ray-cells-20261214-5177-v1",
+    "request_digest": "edaafeb63dcea182f709d2fe0e0edec8f32915f4e926cac7849a303c9e1757a8",
+    "historical_execution_outcome": "unknown",
+    "must_not_replay": true
+  },
+  "future_original_launch_fence": {
+    "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a27669a440-10ced-1b062/launch.json",
+    "bytes": 824,
+    "sha256": "f7faf007d1f07bb6dda38a823950edaeea4ed6f983ad3221f91d69ee974d2dc1",
+    "status_authoritative": true,
+    "future_original_launch_fenced": true,
+    "current_process_quiescence_verified": false,
+    "business_effects_reverted": false
+  },
+  "new_operator_key": "wsp-q26-fixed-belief-ray-cells-transport-recovery-01-20261214-5177",
+  "changed_request_fields_before_final_publication_commit": [
+    "idempotency_key"
+  ],
+  "final_publication_commit_rule": "replace the one final __PUBLICATION_COMMIT__ argument only after root exact publication/readback",
+  "scientific_key_unchanged": "wsp-q26-fixed-belief-ray-cells-20261214-5177-v1",
+  "shared_exclusive_science_gate": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/belief_policy_cells_science_attempt_v1",
+  "source_path_unchanged": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/belief_policy_cells_source_v1",
+  "all_14_scientific_and_reference_source_bytes_unchanged": true,
+  "protocol_outer_stdin_five_inputs_and_numerical_budget_unchanged": true,
+  "qualification_repeated": false,
+  "science_started_during_recovery_preparation": false,
+  "confirmed_original_scientific_child_starts": 0,
+  "original_historical_unknown_cost_not_cleared": true,
+  "total_scientific_children_upper_bound_under_shared_gate_invariant": 1,
+  "shared_gate_invariant": [
+    "same stable parent namespace throughout both operator attempts",
+    "no external removal or replacement of the claim path",
+    "each retained launcher must successfully create that exact directory exclusively before starting its only numerical child",
+    "all relevant retained source paths remain as sealed"
+  ],
+  "parent_identity_observation": {
+    "device": 66306,
+    "exists": true,
+    "inode": 27197702,
+    "links": 19,
+    "mode": 16384
+  },
+  "parent_identity_before_after_does_not_prove_no_ABA": true,
+  "past_missing_path_observation_is_not_future_exclusion": true,
+  "conditional_mutual_exclusion_proof": "If either launcher already created the shared claim, the other mkdir must fail. If a late original overlaps recovery, at most one exclusive mkdir wins. No retained source removes the claim. This proves at most one numerical child only under the stated namespace/no-removal invariants; it does not rewrite original UNKNOWN.",
+  "new_operation_must_not_be_retried_if_unknown": true,
+  "raw_metadata_precheck_job": "mac:1a276879fa7-10ced-1b1a4",
+  "precheck_arrays_decoded": 0,
+  "precheck_models_or_LP_or_DP": 0,
+  "current_capacity_scope": "Earlier ENOSPC was observed by root. One later read-only snapshot reports 6,162,714,624 available bytes and 43,374,767 free inodes on ext4. This does not identify the historical failure mechanism.",
+  "budgets": {
+    "operator_seconds": 360,
+    "child_seconds": 300,
+    "cpu_quota_percent": 100,
+    "memory_max_bytes": 1073741824,
+    "events_max": 134,
+    "regions_max": 271,
+    "world_law_DP_max": 1084,
+    "new_model_forward": 0,
+    "LP": 0,
+    "native": 0,
+    "new_checkpoint": 0
+  },
+  "publication_and_root_go_required": true
+}

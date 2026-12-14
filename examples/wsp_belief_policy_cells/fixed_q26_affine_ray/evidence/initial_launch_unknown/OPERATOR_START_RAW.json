@@ -1,0 +1,37 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-B",
+      "-c",
+      "\"\"\"Only materialize exact published source, then enter its exclusive claim.\"\"\"\nimport base64,gzip,hashlib,json,os,re,sys\nfrom pathlib import Path\nP=Path('/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12')\nS=Path('/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/belief_policy_cells_source_v1')\nPS='e37de9d4232688d4940a132e2b846c29f459addd18c2f5b6b8b12fb7137babd0'\nLS='2c7651899c64ed808b7dc604b535756e4344a560d1e5fc6e43f61ee82fef24b3'\ndef sha(b):return hashlib.sha256(b).hexdigest()\ndef syncdir(p):\n    fd=os.open(p,os.O_RDONLY|os.O_DIRECTORY)\n    try:os.fsync(fd)\n    finally:os.close(fd)\nif len(sys.argv)!=2 or not re.fullmatch('[0-9a-f]{40}',sys.argv[1]):raise ValueError('exact published commit')\nif sha(P.read_bytes())!='869ff4b1d2d51e48d4b8cbba2decabccf5a4dc1c57c3890079dd486070eb6dff':raise ValueError('Python identity')\nencoded=sys.stdin.buffer.read(100000)\nif sha(encoded)!='adb4a4b60e4d09d97cb89f1733bdbfc9f4b0b0242ec1b130895af5989b7d4c3d':raise ValueError('transport payload identity')\ncompressed=base64.b85decode(encoded.strip())\nif len(compressed)!=43428 or sha(compressed)!='619443d157fdbd07642ed213a3242615ffe27c57f05430a4cfb4e6e68598c1cb':raise ValueError('compressed source identity')\nraw=gzip.decompress(compressed)\nif len(raw)!=126465 or sha(raw)!='85080847216d6c18cbfd42a0fc0ca992a5f92765deb92b70a39cc6aa101dcd5a':raise ValueError('source payload identity')\ntexts=json.loads(raw);protocol=json.loads(texts['PROTOCOL_FROZEN.json'])\nif sha(texts['PROTOCOL_FROZEN.json'].encode())!=PS or sha(texts['host_launcher.py'].encode())!=LS:raise ValueError('published entry identity')\nspecs=dict(protocol['source_files']);specs['PROTOCOL_FROZEN.json']=dict(bytes=15762,sha256=PS)\nspecs['TOY_QUALIFICATION.json']={k:protocol['qualification'][k] for k in ('bytes','sha256')}\nif set(texts)!=set(specs):raise ValueError('exact source set')\nfor name,text in texts.items():\n    b=text.encode()\n    if Path(name).name!=name or dict(bytes=len(b),sha256=sha(b))!=specs[name]:raise ValueError('sealed source member')\nif not S.exists():\n    S.mkdir(exist_ok=False);syncdir(S.parent)\n    for name,text in texts.items():\n        with (S/name).open('xb') as f:f.write(text.encode());f.flush();os.fsync(f.fileno())\n    syncdir(S)\nif S.is_symlink() or {p.name for p in S.iterdir()}!=set(specs):raise ValueError('source directory identity')\nfor name,wanted in specs.items():\n    p=S/name\n    if p.is_symlink() or not p.is_file():raise ValueError('regular source file')\n    b=p.read_bytes()\n    if dict(bytes=len(b),sha256=sha(b))!=wanted:raise ValueError('materialized source identity')\nenv=os.environ.copy();env.pop('PYTHONPATH',None);env.pop('PYTHONHOME',None)\nos.execve(P,[str(P),'-B',str(S/'host_launcher.py'),'--publication-commit',sys.argv[1],'--protocol-sha256',PS],env)\n",
+      "a582e14c19c6e4def93d2705e9318ed5d5b7fdad"
+    ],
+    "created_unix_ms": 1797282964544,
+    "cwd": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery",
+    "env_keys": [],
+    "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "rog",
+    "id": "1a27669a440-10ced-1b062",
+    "idempotency_key": "wsp-q26-fixed-belief-ray-cells-20261214-5177-v1",
+    "launch_error": "Remote launch outcome unavailable",
+    "launch_state": "launch_unknown",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a27669a440-10ced-1b062",
+    "request_digest": "edaafeb63dcea182f709d2fe0e0edec8f32915f4e926cac7849a303c9e1757a8",
+    "request_fingerprint": 17125780591704187266,
+    "ssh_target": "rog-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a27669a440-10ced-1b062"
+  },
+  "launch": {
+    "automatic_retry": false,
+    "job_id": "1a27669a440-10ced-1b062",
+    "outcome": "unknown",
+    "reconcile_via": "process_status",
+    "state": "launch_unknown",
+    "status_authoritative": false
+  },
+  "local_record_pending": false,
+  "reused": false
+}

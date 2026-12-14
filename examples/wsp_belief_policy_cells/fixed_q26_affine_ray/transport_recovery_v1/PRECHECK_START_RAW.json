@@ -1,0 +1,34 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-c",
+      "import json,subprocess,sys\nsource=\"import hashlib,json,os,stat\\nfrom pathlib import Path\\nspecs=[[\\\"mother\\\",\\\"/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/research/fit53_historical/value_edit/inputs/fit_53_A.json.gz\\\",162370,\\\"f08c9cf21a819ab3b666447533caa3cfbc022a3da2da4ea11df07d8268513edd\\\"],[\\\"Q26\\\",\\\"/home/qian-qi/wsp27_warmstart_20261214_5177_v1/CANDIDATE.json.gz\\\",162369,\\\"ebbf0dab626ac7d44b75618e49f6df297dc3327fd9ac32286a9c9bd59e527385\\\"],[\\\"snapshot\\\",\\\"/home/qian-qi/wsp30_platform_identity_20261214_5177_v1/run_v1/wsp30_platform_identity_evidence.zip\\\",440923,\\\"3e1e137a721d33c6344adcfc4c0332413573eb8d8e7b7647983d771d399e193f\\\"],[\\\"Q26_cache\\\",\\\"/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/wsp32_c543b3ae_science_attempt_v1/wsp32_snapshot_margin_evidence_private.zip\\\",606632,\\\"7d9aae3a76dea737754afde821223a12139b55b71aa7da8bbbee1f42ba63464a\\\"],[\\\"four_arm\\\",\\\"/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/q26_b35_four_arm_science_attempt_v3/four_arm_evidence_private.zip\\\",1188391,\\\"0f4689f1439092e2f9da1ee3f83f044c9b7488e41998c221bc57879cd47f87e2\\\"]]\\nbase=Path('/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery')\\ndef identity(p):\\n try:\\n  s=p.lstat();return dict(exists=True,device=s.st_dev,inode=s.st_ino,mode=stat.S_IFMT(s.st_mode),links=s.st_nlink)\\n except FileNotFoundError:return dict(exists=False)\\nreport=dict(schema='pre-recovery-retained-inputs-and-shared-gate-v1',parent_before=identity(base),paths={n:identity(base/n) for n in ('belief_policy_cells_science_attempt_v1','belief_policy_cells_source_v1')},inputs={})\\nfor name,path,size,wanted in specs:\\n fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)\\n try:\\n  before=os.fstat(fd);h=hashlib.sha256();count=0\\n  if not stat.S_ISREG(before.st_mode):raise ValueError('regular input')\\n  while True:\\n   b=os.read(fd,65536)\\n   if not b:break\\n   h.update(b);count+=len(b)\\n  after=os.fstat(fd)\\n  if (before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns)!=(after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns):raise ValueError('input changed while read')\\n  report['inputs'][name]=dict(path=path,bytes=count,sha256=h.hexdigest(),expected_identity_matches=(count==size and h.hexdigest()==wanted),device=before.st_dev,inode=before.st_ino)\\n finally:os.close(fd)\\nreport.update(parent_after=identity(base),arrays_decoded=0,model_or_LP_or_DP_calls=0,mutation_calls=0,claim_created=False,stable_parent_no_external_deletion_is_assumption_not_proved_by_two_stats=True)\\nprint(json.dumps(report,sort_keys=True),flush=True)\\n\"\nr=subprocess.run(['ssh','-o','BatchMode=yes','-o','ConnectTimeout=10','-o','ConnectionAttempts=1','-o','LogLevel=ERROR','rog-ts','python3','-'],input=source,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=35)\nprint(json.dumps({'alias':'rog-ts','existing_alias_previously_verified':True,'returncode':r.returncode,'stdout':r.stdout,'stderr':r.stderr[-4000:]},sort_keys=True),flush=True)\nsys.exit(r.returncode)\n"
+    ],
+    "created_unix_ms": 1797284929447,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "mac",
+    "id": "1a276879fa7-10ced-1b1a4",
+    "idempotency_key": "wsp-ray-recovery-readonly-input-gate-20261214-5177-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/Users/qianqi/.local/state/hepta-runtime-mac-worker/jobs/1a276879fa7-10ced-1b1a4",
+    "request_digest": "0b51220e549d538b83ade7c5c86b6821dd5c1fd1e802a6524abebbd7cdd6d774",
+    "request_fingerprint": 815470452475253643,
+    "ssh_target": "hepta-mac-local",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a276879fa7-10ced-1b1a4"
+  },
+  "launch": {
+    "backend": "detached",
+    "launcher_pid": 36108,
+    "ok": true,
+    "systemd_error": "systemd user units unavailable on this platform",
+    "unit": "hepta-runtime-job-1a276879fa7-10ced-1b1a4"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
