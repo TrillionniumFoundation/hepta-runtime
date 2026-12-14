@@ -1,0 +1,67 @@
+{
+  "schema": "hepta.hia.recorded-terminal-component-fixtures.v1",
+  "base_source": {
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "commit": "b1107e3427144a38c5a1904c3306fe66c1d1e03e",
+    "tree": "2ab25f8cf1845d6239ce9e136e8f2c47ffea3762"
+  },
+  "original_component": {
+    "result": {
+      "path": "docs/audit/evidence/private-terminal-rust-20261214-38b4/COMPONENT_RESULT.json",
+      "git_blob": "bea4e867b90fad88b8f226e2c97bdf91dc7d85da",
+      "bytes": 24823,
+      "sha256": "467b1a3ee902b1a9522a2c5f536aefbdca50fc87cf3c14c9d6a63371d8819425"
+    },
+    "manifest": {
+      "path": "docs/audit/evidence/private-terminal-rust-20261214-38b4/COMPONENT_MANIFEST.json",
+      "git_blob": "4c56348ed0220b19bc1f65cc013c07d7683623ca",
+      "bytes": 11982,
+      "sha256": "956526f2fca9d6f279a4aeb0653f5534604c7311b7a258e642b126e579c14058"
+    },
+    "status": "PASS",
+    "checks": 26,
+    "scope": {
+      "actual_kernel_cgroup": true,
+      "actual_native_ledger": true,
+      "actual_native_worker": false,
+      "compiled_runtime_caller": false,
+      "no_old_bound_lease_mutation": true,
+      "production_qualified": false,
+      "synthetic_controller_owner": true,
+      "synthetic_domain_terminal": true
+    }
+  },
+  "fixtures": [
+    {
+      "path": "tests/fixtures/hia_release_terminal_component/receipt.original.json",
+      "bytes": 7041,
+      "sha256": "bd7061a212e7bd4c4780bd84069d38f632e4810117309a29fbc3e7e315ea2fa3",
+      "extraction": "COMPONENT_RESULT.consumer_calls[label=empty-original-release].envelope.result_json"
+    },
+    {
+      "path": "tests/fixtures/hia_release_terminal_component/replay-receipt.original.json",
+      "bytes": 7042,
+      "sha256": "ab5919d831582e3a4b4840aea4b804f7c437b5cb1f63f736e7581e7f935c08e6",
+      "extraction": "COMPONENT_RESULT.consumer_calls[label=same-proof-idempotent-observation].envelope.result_json"
+    },
+    {
+      "path": "tests/fixtures/hia_release_terminal_component/proof.original.json",
+      "bytes": 3672,
+      "sha256": "eedf8f915307eaec32e64e715cb34f578fb6b24d46b24e91f2fc6157a8fc637f",
+      "extraction": "decoded receipt.proof_json; identical in both receipts and in COMPONENT_MANIFEST original/proof.json"
+    }
+  ],
+  "source_controls": {
+    "added_rust_tests": 4,
+    "previous_test_file_prefix_bytes": 3875,
+    "previous_test_file_prefix_unchanged": true,
+    "production_source_changed": false,
+    "creates_frozen_owner": false,
+    "invokes_receipt_owner_validation": false,
+    "starts_process": false,
+    "performed_rustfmt": false,
+    "performed_rea_regeneration": false,
+    "executed_new_rust_tests": false
+  },
+  "scope": "Recorded-wire and Rust evidence-projection controls only. The component uses real kernel cgroup observations and native ledger transitions with a synthetic controller owner and domain terminal; these fixtures do not qualify the compiled Runtime caller, a real Worker, or a production release."
+}
