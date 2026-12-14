@@ -63,8 +63,14 @@ All 375 per-case ledgers are retained. The indexed stop at step 10,000,001 is
 excluded from completed comparisons; its partial buffers remain available. A
 fresh replay from the published native archives reproduced every case ledger.
 This supplement makes zero native or Rust calls, changes no HIA source/image,
-and does not add new semantic cases to the historical counts. Strict replay of
-the other six component gates is still separate work.
+and does not add new semantic cases to the historical counts. The other five foundational component gates are covered by the separate
+[core ledger supplement](strict-vm-ledger/core/README.md): content 287/287,
+mappings 646/646, query 289/289, request 306/306 and admission v4 307/307.
+All **1,835** candidates complete within the original limits, and a fresh
+portable replay reproduces every per-case ledger. The two supplements together
+cover 2,210 historical comparisons with **2,209 complete strict-ledger cases**
+and the one indexed-report budget stop. Strict replay of the indexed decoder
+remains separate work. These replay counts add zero native or Rust calls.
 
 The algorithms execute in HIA machine images. Python is used for authoring and
 qualification; the original Rust oracle is only a test reference. The packages
