@@ -1,0 +1,228 @@
+{
+  "schema": "hepta.audit.runtime-source-composition-qualification.v1",
+  "status": "PASS",
+  "source": {
+    "commit": "8b6b970a2d380c839933a4be2265baa4d6c6b6e8",
+    "tree": "92c33efa6379489b38922bd602522f70bfa83893",
+    "parents": [
+      "92241bbc2b2f18a6c246d4c80fc85857d7fa16cc",
+      "8da8ca25a59c186c155d9456ae17bd3836e53dd5"
+    ],
+    "changed_paths": [
+      ".github/workflows/hia-audited-candidate-integration.yml",
+      ".github/workflows/hia-common-native-integration.yml",
+      "docs/HIA_TYPED_WORKSPACE_PROVIDER_V1.md",
+      "tests/hia_native_helper_mcp_integration.py",
+      "tests/test_hia_native_helper_mcp_integration.py"
+    ],
+    "unchanged_rust_input_objects": {
+      "Cargo.lock": "23768e4ae7b4ba44d568134e91476b1c82069887",
+      "Cargo.toml": "af0960b6ad360f26589de66e26cdcabe2fb3266f",
+      "build.rs": "b4cbfdca6f5683c95351a234db83ecdc5b6dd731",
+      "src": "c98492fd9cab33224d3f4fbf003a47221b183d01",
+      "vendor": "90bbc8b78292e310d2eeccd74e24a417a698e990"
+    }
+  },
+  "original_job": {
+    "id": "1a27394d664-10ced-175a1",
+    "key": "hia-runtime-source-controls-8b6b-38b4-root-v1",
+    "authoritative_state": "succeeded",
+    "exit_code": 0,
+    "timed_out": false,
+    "output_complete": true,
+    "output_durable": true,
+    "stdout_bytes": 5668,
+    "stderr_bytes": 0
+  },
+  "source_before": {
+    "bytes": 1476804,
+    "clean": true,
+    "files": 5439,
+    "path": "/home/qian-qi/hia-audit-38b4-20261211/runtime-composition-source-controls-8b6b-38b4-v1/evidence/SOURCE-BEFORE.json",
+    "sha256": "1409d49c10c8f0626d9e25d838aad8b95e3568eff2b473dd0db389df09be41e2"
+  },
+  "source_after": {
+    "bytes": 1476804,
+    "clean": true,
+    "files": 5439,
+    "path": "/home/qian-qi/hia-audit-38b4-20261211/runtime-composition-source-controls-8b6b-38b4-v1/evidence/SOURCE-AFTER.json",
+    "sha256": "1409d49c10c8f0626d9e25d838aad8b95e3568eff2b473dd0db389df09be41e2"
+  },
+  "source_unchanged": true,
+  "controls": {
+    "format": {
+      "command": [
+        "/home/qian-qi/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "returncode": 0
+    },
+    "rea_tests": {
+      "errors": 0,
+      "failures": 0,
+      "raw_log_sha256": "2ec65091de633db29ccc565f164ebd83eab684dba0d611d936de301b2af5e318",
+      "runner_seconds": "0.107",
+      "skips": 0,
+      "tests_run": 29
+    },
+    "mapping": {
+      "by_family": {
+        "adb": {
+          "qualified_tools": 0,
+          "upstream_tools": 24
+        },
+        "android": {
+          "qualified_tools": 0,
+          "upstream_tools": 5
+        },
+        "apktool": {
+          "qualified_tools": 0,
+          "upstream_tools": 2
+        },
+        "application": {
+          "qualified_tools": 0,
+          "upstream_tools": 18
+        },
+        "artifact": {
+          "qualified_tools": 0,
+          "upstream_tools": 23
+        },
+        "browser": {
+          "qualified_tools": 0,
+          "upstream_tools": 12
+        },
+        "direct": {
+          "qualified_tools": 0,
+          "upstream_tools": 41
+        },
+        "electron": {
+          "qualified_tools": 0,
+          "upstream_tools": 6
+        },
+        "enhanced": {
+          "qualified_tools": 0,
+          "upstream_tools": 15
+        },
+        "firmware": {
+          "qualified_tools": 0,
+          "upstream_tools": 2
+        },
+        "flutter": {
+          "qualified_tools": 0,
+          "upstream_tools": 2
+        },
+        "frida": {
+          "qualified_tools": 0,
+          "upstream_tools": 9
+        },
+        "javascript-runtime": {
+          "qualified_tools": 0,
+          "upstream_tools": 2
+        },
+        "jeb": {
+          "qualified_tools": 0,
+          "upstream_tools": 4
+        },
+        "managed": {
+          "qualified_tools": 0,
+          "upstream_tools": 7
+        },
+        "native": {
+          "qualified_tools": 0,
+          "upstream_tools": 32
+        },
+        "pcap": {
+          "qualified_tools": 0,
+          "upstream_tools": 2
+        },
+        "session": {
+          "qualified_tools": 0,
+          "upstream_tools": 23
+        }
+      },
+      "families": 18,
+      "implementation_counts": {
+        "absent": 187,
+        "partial_operation": 23,
+        "related_facility": 19
+      },
+      "mapping_check": "PASS",
+      "native_interfaces": 37,
+      "open_tools": 229,
+      "parity_gate": "OPEN",
+      "published_tools": 229,
+      "qualified_tools": 0,
+      "raw_reference_authenticity": "NOT_REVERIFIED"
+    },
+    "integration_unit_tests": {
+      "errors": 0,
+      "failures": 0,
+      "raw_log_sha256": "8629e5252c060a511b44c364adbbd16001c46114a9fea61799552feb62148508",
+      "runner_seconds": "1.152",
+      "skips": 0,
+      "tests_run": 104
+    }
+  },
+  "driver_wall_seconds": 24.414274075999856,
+  "budgets": {
+    "budget_provenance": "independent source-only supervisor; original workflows have job limits but no per-command timeout",
+    "business_budgets_modified": false,
+    "child_cleanup_seconds": 3,
+    "durable_outer_wall_seconds": 900,
+    "git_fetch_wall_seconds": 180,
+    "inner_supervisor_wall_seconds": 840,
+    "ordinary_command_wall_seconds": 120,
+    "retries": 0
+  },
+  "scope": {
+    "local_source_and_mock_unit_only": true,
+    "unit_declared_methods": 101,
+    "unit_actual_cases": 104,
+    "unit_inherited_extra": 3,
+    "real_worker": false,
+    "ssh_campaign": false,
+    "native_or_solver_execution": false,
+    "permission_or_cgroup_experiments": false,
+    "rust_compilation": false,
+    "old_9224_four_mode_results_transferred": false,
+    "official_ci_qualification": false
+  },
+  "archive": {
+    "bytes": 1201276,
+    "path": "ORIGINALS.tar.xz",
+    "sha256": "bf9256377f8d0730d6d987a5b74015ef4a5f3a591b4b92fc57ead47293342d1e",
+    "members": 73,
+    "expanded_bytes": 4609838,
+    "manifest": "MEMBERS.json",
+    "original_member_hashes_rechecked": true,
+    "roundtrip_members_verified": true,
+    "archival_job": "1a2739f7bff-10ced-17672",
+    "archival_only": true
+  },
+  "tools": {
+    "cargo": {
+      "bytes": 42185192,
+      "path": "/home/qian-qi/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo",
+      "sha256": "841072d1d92f9e841d9ba5b0814182a0adf064acf4527cd120967b7bc49dcb66"
+    },
+    "python": {
+      "bytes": 7477160,
+      "path": "/usr/bin/python3.14",
+      "sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41"
+    },
+    "rustc": {
+      "bytes": 644784,
+      "path": "/home/qian-qi/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "sha256": "bff349e72704ff70bc08a234a3847338e797065bbedde5e556808bc87b7bf7c6"
+    },
+    "rustfmt": {
+      "bytes": 5295560,
+      "path": "/home/qian-qi/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+      "sha256": "56b31ad3ec8fe0277a2884a189e243b8f04e9b48e5fd22e547c1516c5f8fd34c"
+    }
+  },
+  "note": "9224's four Rust modes remain attributable to 9224. Exact 8b6b Rust/Cargo/vendor/build-script/catalog objects are unchanged; this run checks formatting and Python controls without recompiling Rust. The mapping gate does not qualify any of the 229 upstream tools."
+}
