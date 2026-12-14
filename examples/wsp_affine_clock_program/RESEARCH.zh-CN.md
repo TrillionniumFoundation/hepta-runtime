@@ -100,11 +100,11 @@ dX_t=\mu\,dt+\sigma\,dW_t,
 \[
 dY_s=\frac{\mu}{a}\,ds+\frac{\sigma}{\sqrt a}\,dB_s.
 \]
-连续时间生成元需 \(Q'=Q/a\)，于是同一物理时刻
+对时间齐次的连续时间生成元，需 \(Q'=Q/a\)，于是同一物理时刻
 \[
 e^{Q's}=e^{Qt}.
 \]
-reset hazard 需 \(\lambda'=\lambda/a\)。首次到达、reset 时刻和事件顺序整体按 a 变换；代价率、连续折扣率除以 a，剩余期限和观测间隔乘 a。
+对时变生成元，正确关系是 \(Q'(s)=Q(s/a)/a\)，不能一般写成常系数的 \(e^{Qt}\)。reset hazard 需 \(\lambda'=\lambda/a\)。首次到达、reset 时刻和事件顺序整体按 a 变换；代价率、连续折扣率除以 a，剩余期限和观测间隔乘 a。
 
 只改变 drift 而保留 diffusion/reset/期限，会定义不同过程。读出 bias 可能遮住一些误差，却不能恢复 First-Passage/Reset 语义。
 

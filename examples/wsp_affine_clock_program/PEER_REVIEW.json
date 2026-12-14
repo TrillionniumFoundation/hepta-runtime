@@ -1,0 +1,19 @@
+{
+  "schema": "wsp-affine-clock-independent-static-review-v1",
+  "reviewer": "research_review",
+  "reviewed_commit": "8df42761de8904b6261dde4774263268606f9bd1",
+  "source_sha256": "906c8d8ff57245c300309b766b7073928cf09523d0bfae0964bca58c1224cb9a",
+  "original_report_sha256": "218f327b637f759dcbb64297fa7f15dd9fe975cf17c5392292612813f123593a",
+  "status": "PASS_WITH_EXPLICIT_TIME_HOMOGENEOUS_QUALIFICATION",
+  "findings": [
+    "Feedback input column division and bias adjustment exactly complement output scaling and shift.",
+    "Clipping identity requires positive scale and correspondingly transformed endpoints.",
+    "Clock scaling requires drift/a, diffusion/sqrt(a), reset/rates divided by a, Z/sqrt(a), and transformed driver f(s/a,u,sqrt(a)z)/a; the quadratic-z coefficient remains unchanged.",
+    "Fixed-observation induction is correctly distinguished from real-environment closed-loop equivalence.",
+    "The matrix exponential identity e^(Q's)=e^(Qt) assumes time-homogeneous Q; general Q uses Q'(s)=Q(s/a)/a. The report now says this explicitly."
+  ],
+  "new_executions": 0,
+  "new_model_calls": 0,
+  "new_solver_calls": 0,
+  "source_code_changed": false
+}
