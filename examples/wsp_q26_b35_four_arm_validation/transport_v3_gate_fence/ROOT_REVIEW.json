@@ -1,0 +1,26 @@
+{
+  "schema": "four-arm-v3-gate-fence-root-review-v1",
+  "status": "PASS_FOR_ONE_CREATE_ONLY_FENCE_WITH_EXPLICIT_INVARIANTS",
+  "original_job": "1a275cf71b8-10ced-1a9dd",
+  "original_request_digest": "6be81ee28f8ffea683dfb23a18a2890a7931c814287e0efca5598ae9174945e8",
+  "original_science_protocol_sha256": "3a73d25bcdbdeed40ff6ddfc8580817a6465292746b0eada48f5e0f0e4e697df",
+  "fence_source_sha256": "864300f1ce5ba205b8e81adc7288d67495a43991b7f96618edfdf7cf6cacd80d",
+  "fence_protocol_sha256": "4b9d6f1e482a129c42306d82f261c168f4117cd283f971de1199de4b7ad0afff",
+  "findings": [
+    "Independently read and hashed all eleven source/unknown-state evidence members.",
+    "The immutable original launcher requires a successful exclusive ATTEMPT.mkdir before its only scientific subprocess. An existing-path exception occurs before the scientific try block.",
+    "The proposed fence does not replay the launcher. It performs one exclusive mkdir on the same gate, writes a distinct receipt only if it created that directory, and keeps both the directory and original unknown history.",
+    "On EEXIST it observes metadata only; no original data is overwritten and no historical possible-call bound is reduced.",
+    "It sends no signal, deletes or renames no path, calls no neural model or solver, and invokes only bounded systemctl observations besides its local filesystem operations."
+  ],
+  "required_invariants": [
+    "Original bound source is unchanged.",
+    "The task parent path binding is stable and no unrelated process has removed or will remove/replace the original gate directory.",
+    "Before/after inode equality alone does not prove absence of ABA replacement; that remains an explicit directory-persistence assumption."
+  ],
+  "conclusion_rule": "Only a complete successful exclusive-mkdir receipt establishes that the original scientific gate was not previously crossed and prevents its future crossing under the stated invariants. The historical operator launch remains unknown. Missing unit or job directory alone is not this proof.",
+  "new_scientific_calls": 0,
+  "replacement_scientific_attempt_authorized": false,
+  "one_fence_key": "wsp-q26-b35-v3-science-gate-fence-20261214-5177-v1",
+  "preserve_unknown_possible_bounds_until_complete_receipt": true
+}

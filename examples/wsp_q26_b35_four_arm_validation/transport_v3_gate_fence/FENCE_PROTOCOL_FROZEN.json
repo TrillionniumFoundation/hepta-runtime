@@ -1,0 +1,58 @@
+{
+  "schema": "four-arm-v3-create-only-scientific-gate-fence-plan-v1",
+  "stage": "frozen_unexecuted_root_GO_required",
+  "original_job": "1a275cf71b8-10ced-1a9dd",
+  "original_request_digest": "6be81ee28f8ffea683dfb23a18a2890a7931c814287e0efca5598ae9174945e8",
+  "original_request_must_not_be_replayed": true,
+  "fence_source_sha256": "864300f1ce5ba205b8e81adc7288d67495a43991b7f96618edfdf7cf6cacd80d",
+  "outer_sha256": "4335777c1dac3954b62474fd74e5b10c6d47d2fd190f89d514f27deff25e9bc0",
+  "source_files": {
+    "science_gate_fence.py": {
+      "bytes": 7392,
+      "sha256": "864300f1ce5ba205b8e81adc7288d67495a43991b7f96618edfdf7cf6cacd80d"
+    },
+    "ATOMIC_GATE_PROOF.md": {
+      "bytes": 5670,
+      "sha256": "f151b2173ea07142f1e0543ed1dc41f1971f3d6433280c9a598cea2cdfa046c2"
+    },
+    "STATIC_SOURCE_PROOF.json": {
+      "bytes": 2361,
+      "sha256": "2d1952f542557aaedbd772632660a4cbec1f662c9e046eb3d549ef46b33be617"
+    },
+    "OUTER_PREFLIGHT.py": {
+      "bytes": 672,
+      "sha256": "4335777c1dac3954b62474fd74e5b10c6d47d2fd190f89d514f27deff25e9bc0"
+    }
+  },
+  "fence_request": {
+    "host": "rog",
+    "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "from pathlib import Path\nimport hashlib,os\nsource=Path(\"/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/four_arm_v3_science_gate_fence_20261214.py\")\npython=Path(\"/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12\")\nfor path,wanted in ((source,\"864300f1ce5ba205b8e81adc7288d67495a43991b7f96618edfdf7cf6cacd80d\"),(python,\"869ff4b1d2d51e48d4b8cbba2decabccf5a4dc1c57c3890079dd486070eb6dff\")):\n if path.is_symlink() or not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest()!=wanted:raise ValueError(\"frozen fence source or Python identity\")\nos.execv(str(python),[str(python),\"-I\",\"-S\",\"-B\",str(source)])\n"
+    ],
+    "cwd": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery",
+    "idempotency_key": "wsp-q26-b35-v3-science-gate-fence-20261214-5177-v1",
+    "cpu_quota_percent": 100,
+    "memory_max_bytes": 268435456,
+    "nice": 10,
+    "timeout_seconds": 90
+  },
+  "actual_fence_calls": 0,
+  "new_scientific_calls": 0,
+  "source_validation": "exact original protocol/launcher/outer and every protocol-bound source",
+  "mutation_scope": [
+    "create unique sibling metadata context",
+    "one exclusive mkdir of exact original attempt_v2",
+    "on success only, exclusive fence receipt inside created directory",
+    "create external result receipts"
+  ],
+  "on_existing_path": "metadata observation only; no overwrite/remove",
+  "no_signals_or_scientific_subprocesses": true,
+  "original_operator_outcome_remains_unknown": true,
+  "requires_stable_parent_and_persistent_directory_invariant": true,
+  "no_replacement_science_authorized": true
+}

@@ -1,0 +1,22 @@
+{
+  "schema": "one-unexecuted-four-arm-v3-gate-fence-request-v1",
+  "executed": false,
+  "protocol_sha256": "4b9d6f1e482a129c42306d82f261c168f4117cd283f971de1199de4b7ad0afff",
+  "request": {
+    "host": "rog",
+    "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "from pathlib import Path\nimport hashlib,os\nsource=Path(\"/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/four_arm_v3_science_gate_fence_20261214.py\")\npython=Path(\"/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12\")\nfor path,wanted in ((source,\"864300f1ce5ba205b8e81adc7288d67495a43991b7f96618edfdf7cf6cacd80d\"),(python,\"869ff4b1d2d51e48d4b8cbba2decabccf5a4dc1c57c3890079dd486070eb6dff\")):\n if path.is_symlink() or not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest()!=wanted:raise ValueError(\"frozen fence source or Python identity\")\nos.execv(str(python),[str(python),\"-I\",\"-S\",\"-B\",str(source)])\n"
+    ],
+    "cwd": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery",
+    "idempotency_key": "wsp-q26-b35-v3-science-gate-fence-20261214-5177-v1",
+    "cpu_quota_percent": 100,
+    "memory_max_bytes": 268435456,
+    "nice": 10,
+    "timeout_seconds": 90
+  }
+}

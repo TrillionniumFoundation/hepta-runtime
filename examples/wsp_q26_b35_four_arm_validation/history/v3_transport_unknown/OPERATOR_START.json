@@ -1,0 +1,39 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "from pathlib import Path\nimport hashlib,json,os,re,sys\ncommit=sys.argv[1]\nif not re.fullmatch(\"[0-9a-f]{40}\",commit):raise ValueError(\"root-verified publication commit required\")\nsource=Path(\"/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/four_arm_source_v3\")\npython=Path(\"/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12\")\nprotocol=source/\"PROTOCOL_FROZEN.json\"\ndef bound(path,expected):\n    if not path.is_absolute() or path.is_symlink() or not path.is_file():raise ValueError(\"absolute regular input\")\n    data=path.read_bytes()\n    if hashlib.sha256(data).hexdigest()!=expected:raise ValueError(\"sealed preflight identity\")\n    return data\np=json.loads(bound(protocol,\"3a73d25bcdbdeed40ff6ddfc8580817a6465292746b0eada48f5e0f0e4e697df\"))\nbound(python,\"869ff4b1d2d51e48d4b8cbba2decabccf5a4dc1c57c3890079dd486070eb6dff\")\nfor name,expected in p[\"source_sha256\"].items():bound(source/name,expected)\nbound(source/\"QUALIFICATION.json\",p[\"qualification_sha256\"])\nos.execv(str(python),[str(python),\"-I\",\"-S\",\"-B\",str(source/\"host_launcher.py\"),\n    \"--protocol\",str(protocol),\"--protocol-sha256\",\"3a73d25bcdbdeed40ff6ddfc8580817a6465292746b0eada48f5e0f0e4e697df\",\n    \"--attempt-key\",\"wsp-q26-b35-four-arm-archive-fix-20261214-5177-v1\",\"--publication-commit\",commit])\n",
+      "8da02f320c25695967ac3324997d1f1353ad6907"
+    ],
+    "created_unix_ms": 1797272859064,
+    "cwd": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/four_arm_source_v3",
+    "env_keys": [],
+    "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "rog",
+    "id": "1a275cf71b8-10ced-1a9dd",
+    "idempotency_key": "wsp-q26-b35-four-arm-archive-fix-20261214-5177-v1",
+    "launch_error": "Remote launch outcome unavailable",
+    "launch_state": "launch_unknown",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a275cf71b8-10ced-1a9dd",
+    "request_digest": "6be81ee28f8ffea683dfb23a18a2890a7931c814287e0efca5598ae9174945e8",
+    "request_fingerprint": 7775498715075182246,
+    "ssh_target": "rog-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a275cf71b8-10ced-1a9dd"
+  },
+  "launch": {
+    "automatic_retry": false,
+    "job_id": "1a275cf71b8-10ced-1a9dd",
+    "outcome": "unknown",
+    "reconcile_via": "process_status",
+    "state": "launch_unknown",
+    "status_authoritative": false
+  },
+  "local_record_pending": false,
+  "reused": false
+}
