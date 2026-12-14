@@ -1,0 +1,151 @@
+name: HIA resource v2 environment observation A6095
+
+on:
+  push:
+    branches:
+      - qualification/hia-resource-v2-a6095
+    paths:
+      - .github/workflows/hia-resource-v2-environment-a6095.yml
+      - .github/scripts/hia_resource_v2_environment_a6095.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-resource-v2-environment-a6095-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  observe-environment:
+    if: >-
+      github.repository == 'TrillionniumFoundation/hepta-runtime' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/qualification/hia-resource-v2-a6095' &&
+      github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      HIA_ENV_OBSERVER_SHA256: c65d0045f05f82c187eaf3bf75ab931c4cd16fe86a6a52bb15b50939e42ab07c
+    steps:
+      - name: Checkout the actual environment controller
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: TrillionniumFoundation/hepta-runtime
+          ref: ${{ github.sha }}
+          path: controller
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Checkout the fixed Hepta source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 96c2c0279c2390e3c3d67d52ac36b7d648a289d6
+          path: hepta-source
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Select Python 3.14.10
+        id: python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14.10'
+          architecture: x64
+          check-latest: false
+
+      - name: Create private evidence directories and verify observer source
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          task_root="$(/usr/bin/realpath -m -- "$RUNNER_TEMP/hia-resource-v2-environment-a6095-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT")"
+          test ! -e "$task_root"
+          test ! -L "$task_root"
+          mkdir --mode=0700 "$task_root"
+          mkdir --mode=0700 "$task_root/home" "$task_root/tmp" "$task_root/evidence"
+          printf 'HIA_ENV_TASK_ROOT=%s\n' "$task_root" >> "$GITHUB_ENV"
+          printf '%s  %s\n' "$HIA_ENV_OBSERVER_SHA256" \
+            "${{ github.workspace }}/controller/.github/scripts/hia_resource_v2_environment_a6095.py" \
+            | sha256sum --check --strict
+
+      - name: Run the observer's ten offline Source controls
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          ulimit -f 128
+          /usr/bin/timeout --signal=TERM --kill-after=3s 30s \
+            /usr/bin/env -i \
+              PATH=/usr/bin:/bin \
+              HOME="$HIA_ENV_TASK_ROOT/home" \
+              TMPDIR="$HIA_ENV_TASK_ROOT/tmp" \
+              LANG=C.UTF-8 \
+              LC_ALL=C.UTF-8 \
+              PYTHONDONTWRITEBYTECODE=1 \
+              "${{ steps.python.outputs.python-path }}" -I -B \
+              "${{ github.workspace }}/controller/.github/scripts/hia_resource_v2_environment_a6095.py" \
+                --source-controls \
+            > "$HIA_ENV_TASK_ROOT/evidence/source-controls.stdout" \
+            2> "$HIA_ENV_TASK_ROOT/evidence/source-controls.stderr"
+
+      - name: Provision jsonschema only in a new task-private virtual environment
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          "${{ steps.python.outputs.python-path }}" -I -B -m venv "$HIA_ENV_TASK_ROOT/venv"
+          /usr/bin/env -i \
+            PATH=/usr/bin:/bin \
+            HOME="$HIA_ENV_TASK_ROOT/home" \
+            TMPDIR="$HIA_ENV_TASK_ROOT/tmp" \
+            LANG=C.UTF-8 \
+            LC_ALL=C.UTF-8 \
+            PYTHONDONTWRITEBYTECODE=1 \
+            "$HIA_ENV_TASK_ROOT/venv/bin/python" -I -B -m pip \
+              --isolated --no-input --disable-pip-version-check --no-cache-dir \
+              install --no-compile --only-binary=:all: --quiet \
+              --index-url https://pypi.org/simple 'jsonschema==4.26.0'
+
+      - name: Observe fixed environment identities
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          ulimit -f 256
+          product_root="$(/usr/bin/realpath -- "${{ github.workspace }}/hepta-source")"
+          # The method's 120-second observation budget is unchanged.
+          # The outer timer bounds setup/failure retention and final cleanup only.
+          /usr/bin/timeout --signal=TERM --kill-after=3s 125s \
+            /usr/bin/env -i \
+              PATH=/usr/bin:/bin \
+              HOME="$HIA_ENV_TASK_ROOT/home" \
+              TMPDIR="$HIA_ENV_TASK_ROOT/tmp" \
+              LANG=C.UTF-8 \
+              LC_ALL=C.UTF-8 \
+              PYTHONDONTWRITEBYTECODE=1 \
+              "$HIA_ENV_TASK_ROOT/venv/bin/python" -I -B \
+              "${{ github.workspace }}/controller/.github/scripts/hia_resource_v2_environment_a6095.py" \
+                --observer-sha256 "$HIA_ENV_OBSERVER_SHA256" \
+                --evidence "$HIA_ENV_TASK_ROOT/evidence" \
+                --home "$HIA_ENV_TASK_ROOT/home" \
+                --temporary "$HIA_ENV_TASK_ROOT/tmp" \
+                --product-source "$product_root" \
+                --controller-commit "$GITHUB_SHA" \
+                --run-id "$GITHUB_RUN_ID" \
+                --run-attempt "$GITHUB_RUN_ATTEMPT" \
+                --ref "$GITHUB_REF" \
+            > "$HIA_ENV_TASK_ROOT/evidence/observer.stdout" \
+            2> "$HIA_ENV_TASK_ROOT/evidence/observer.stderr"
+
+      - name: Retain original environment-only records
+        if: ${{ always() && env.HIA_ENV_TASK_ROOT != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-resource-v2-environment-a6095-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.HIA_ENV_TASK_ROOT }}/evidence/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
