@@ -1,0 +1,107 @@
+name: Strict effective-weight radius gate
+
+on:
+  push:
+    branches: ['qualification/strict-effective-weight-gate-20261130']
+    paths:
+      - 'qualification/strict_effective_weight_gate_20261130/**'
+      - '.github/workflows/strict-effective-weight-gate.yml'
+  pull_request:
+    paths:
+      - 'qualification/strict_effective_weight_gate_20261130/**'
+      - '.github/workflows/strict-effective-weight-gate.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: strict-effective-weight-gate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  numeric-gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: qualification/strict_effective_weight_gate_20261130
+    env:
+      CARGO_INCREMENTAL: '0'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Checkout exact isolated source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+          sparse-checkout: |
+            qualification/strict_effective_weight_gate_20261130
+            .github/workflows/strict-effective-weight-gate.yml
+          sparse-checkout-cone-mode: false
+      - name: Bind source and numeric domain
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          mkdir evidence
+          git rev-parse HEAD > evidence/SOURCE_HEAD.txt
+          python3 -B - <<'PY'
+          import hashlib,json,pathlib
+          spec=json.loads(pathlib.Path('SOURCE_MANIFEST.json').read_text())
+          for name,expected in spec['files'].items():
+              if hashlib.sha256(pathlib.Path(name).read_bytes()).hexdigest()!=expected:
+                  raise ValueError('source changed: '+name)
+          print(json.dumps({'source_files_verified':len(spec['files'])}))
+          PY
+      - name: Install Rust 1.95
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup component add rustfmt clippy --toolchain 1.95.0
+          rustc +1.95.0 --version | tee evidence/RUST_VERSION.txt
+      - name: Format
+        run: cargo +1.95.0 fmt --all -- --check
+      - name: Check and clippy
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          cargo +1.95.0 check --locked --all-targets
+          cargo +1.95.0 clippy --locked --all-targets -- -D warnings
+      - name: Directed interval and counterexample controls
+        if: ${{ !cancelled() }}
+        run: cargo +1.95.0 test --locked
+      - name: Build immutable native qualification executable
+        id: build
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          cargo +1.95.0 build --locked --release --bin hepta-strict-weight-gate
+          cp target/release/hepta-strict-weight-gate evidence/hepta-strict-weight-gate
+          python3 -B - <<'PY'
+          import hashlib,json,pathlib
+          root=pathlib.Path('.')
+          files=[root/'Cargo.toml',root/'Cargo.lock',*sorted(root.glob('src/*.rs')),*sorted(root.glob('tests/*.rs'))]
+          binary=pathlib.Path('evidence/hepta-strict-weight-gate').read_bytes()
+          result={'source_sha256':{str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in files},
+                  'elf_bytes':len(binary),'elf_sha256':hashlib.sha256(binary).hexdigest(),
+                  'private_checkpoint_inputs_in_ci':False,'model_forwards':0,'weight_edits':0}
+          pathlib.Path('evidence/BUILD.json').write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
+          print(json.dumps(result,sort_keys=True))
+          PY
+      - name: Run the public F32 boundary counterexamples
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          evidence/hepta-strict-weight-gate self-test > evidence/PUBLIC_RESULT.json
+          cat evidence/PUBLIC_RESULT.json
+      - name: Keep complete build and control evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: strict-effective-weight-gate-${{ github.run_id }}
+          path: qualification/strict_effective_weight_gate_20261130/evidence
+          if-no-files-found: error
+          retention-days: 30
