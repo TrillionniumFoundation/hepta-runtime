@@ -1,0 +1,173 @@
+{
+  "schema": "wsp31-label-retention-static-proposal-v1",
+  "status": "STATIC_PROPOSAL_FOR_ROOT_REVIEW_NOT_EXECUTED",
+  "repository_base": "e96f0cd880bf7167ce640ade578d157117b53198",
+  "prior_science_commit": "798e28c5a0717a40a89762629edbf7be85417296",
+  "prior_protocol_sha256": "f448b7a342e79096c83fbb28fcc0d8c310a2cf7860733487a3e9212d7cc6ee57",
+  "prior_request_id": "wsp31-qvi-repair-kaggle-20261214-5177-v1",
+  "prior_provider": {
+    "request_id": "hc-95866511ee48fc42e03aa05595d087d2b24fce9a",
+    "kernel_id": 152127163,
+    "version": 1,
+    "account": "qiqian"
+  },
+  "execution_authorized": false,
+  "source_implemented": false,
+  "new_science_calls": 0,
+  "parents": [
+    {
+      "name": "trained_raw",
+      "bytes": 1526,
+      "sha256": "143327a76405958b17ccf3ea6f7c3db50b5f4f9efca4c7f339104562a7b39299",
+      "retained_rows": 5629,
+      "target_original_row_id": 0,
+      "baseline_bytes": 1181417,
+      "baseline_sha256": "3fd868a5c6cb366759f2f0dc1e64279f508585ad0a5f59b26c36958fc4f11a7b",
+      "selection_bytes": 111561,
+      "selection_sha256": "c9b3c7335740bd0ebb04225ceaa2a95ef25c342daf875c2aa5746f951bb7dbc9"
+    },
+    {
+      "name": "trained_anchored_folded",
+      "bytes": 1526,
+      "sha256": "0ceae27ca0dab28d059612fc88d395475e543f349c71c4122eafb3f1204e3f26",
+      "retained_rows": 6792,
+      "target_original_row_id": 0,
+      "baseline_bytes": 1177444,
+      "baseline_sha256": "99242d1911394e0116d07b5f091c4787b6eaf382fe2ee17b057a67b66ca3ce4c",
+      "selection_bytes": 134493,
+      "selection_sha256": "986a00a3e230e8786ee87ba7d6036a6b3e364468527d8e22960e6820a4bff59c"
+    }
+  ],
+  "split_sizes": {
+    "fit": 5999,
+    "development": 1495
+  },
+  "development_is_optimization_data": true,
+  "coordinates": {
+    "head_words": 90,
+    "head_shape": [
+      9,
+      10
+    ],
+    "immutable_prefix_bytes": 806,
+    "radius_exact": "1",
+    "tau_exact": "1/1048576",
+    "delta_definition": "Fraction(encoded_new_F64)-Fraction(parent_F64)",
+    "gauge_or_normalization": false
+  },
+  "baseline_reuse": {
+    "required": true,
+    "new_baseline_forward_calls": 0,
+    "protected_set": "Original WSP31 actual-correct rows separately per parent",
+    "target_reselection": false,
+    "all_rows_exact_affine_argmax_qualification": "Reuse hash-verified original qualification",
+    "historical_archive_input": false
+  },
+  "domain": {
+    "protection": "C delta >= -C theta",
+    "target": "A delta >= tau 1 - A theta",
+    "box": "-1 <= delta_i <= 1",
+    "signed_lp": true,
+    "lp_t_lower_bound": null,
+    "negative_claim_scope": "Closed exact-affine label domain only",
+    "machine_outer_certificate_activated": false
+  },
+  "rounding": {
+    "lp": "Original exact RHS retained; optional downward F64 outer relaxation",
+    "qp": "Original exact RHS retained; optional upward F64 proposal",
+    "all_acceptance": "Original exact RHS; no epsilon",
+    "numerical_infeasible_is_exact_proof": false
+  },
+  "qp": {
+    "objective": "1/2 ||delta||_2^2",
+    "requires_exact_lp_tau_witness": true,
+    "conditional_gap_max_exact": "1/1073741824",
+    "certificate_primal": "serialized actual delta",
+    "dual_rhs": "original exact RHS",
+    "nonzero_gap_claim": "Conditional suboptimality bound",
+    "distance_squared_bound": "2*gap only with feasible actual delta and valid nonnegative gap"
+  },
+  "mixture": {
+    "activated": false,
+    "reason": "Target tau may be active at min-norm optimum; positive mixing need not retain tau",
+    "epsilon_search": false
+  },
+  "scientific_maxima": {
+    "lp_calls": 2,
+    "qp_calls": 2,
+    "highs_run_calls": 4,
+    "candidate_encodings": 2,
+    "candidate_full_forwards": 2,
+    "oracle_batch_calls": 236,
+    "oracle_examples": 14988,
+    "batch_size": 64,
+    "baseline_full_forwards": 0,
+    "gradient_calls": 0,
+    "test_rows": 0,
+    "holdout_queries": 0,
+    "live_model_writes": 0,
+    "inner_wall_seconds": 1800
+  },
+  "gates": {
+    "machine_epsilon": 0,
+    "immutable_prefix": true,
+    "physical_feature_word_identity": true,
+    "original_R_first_argmax_labels": true,
+    "fixed_E_correct": true,
+    "fit_correct_at_least_baseline_plus": 1,
+    "development_correct_at_least_baseline": true,
+    "original_R_per_row_CE_nonincrease": true,
+    "proposed_new_original_R_per_row_Brier_nonincrease": true,
+    "proposed_new_fit_mean_CE_Brier_nonincrease": true,
+    "proposed_new_development_mean_CE_Brier_nonincrease": true,
+    "encoded_original_primal": true,
+    "original_qp_conditional_gap": true
+  },
+  "failure": {
+    "parent_retained": true,
+    "retry_candidate": false,
+    "reselect_target": false,
+    "change_radius_or_tau": false,
+    "conditional_qp_rejection_not_domain_impossibility": true,
+    "controller_success_not_scientific_acceptance": true
+  },
+  "optional_hia": {
+    "activated": false,
+    "placement": "Separate fixed post-candidate validation only",
+    "in_science_selection_or_gates": false,
+    "kernel_expression": "rhs - sum(a_i*d_i)",
+    "scale": "s >= max(1,max_i |c_i|,|m-tau|/256)",
+    "mapping": {
+      "rhs": "(m-tau)/(16s)",
+      "a_i": "-c_i/s",
+      "d_i": "delta_i/16"
+    },
+    "encoding": "Outward Fraction-based conversion and all required rounding bounds",
+    "conservative_rejection_is_mathematical_failure": false,
+    "separate_source_and_budget_freeze_required": true
+  },
+  "transport": {
+    "route_selected": false,
+    "preferred_providers": [
+      "colab",
+      "kaggle"
+    ],
+    "protected_input_required": true,
+    "minimal_private_members": [
+      "trained_raw__baseline.npz",
+      "trained_raw__selection.json",
+      "trained_anchored_folded__baseline.npz",
+      "trained_anchored_folded__selection.json"
+    ],
+    "source_artifact_sha256": "041d314ad555801ad300ea65815b9112cff8957d64f4b1bcb105a6ef12af0fbe",
+    "embed_private_data_in_public_source": false,
+    "outer_timeout_frozen": false,
+    "touch_unknown_WSP27": false
+  },
+  "old_comparison": {
+    "purpose": "Post-execution descriptive identity comparison only",
+    "affects_protocol_or_selection": false,
+    "deserialize_test": false,
+    "status": "Separate incomplete fresh comparison; not required scientific input"
+  }
+}

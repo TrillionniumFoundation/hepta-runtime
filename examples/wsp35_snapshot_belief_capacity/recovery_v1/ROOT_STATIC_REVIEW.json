@@ -1,0 +1,38 @@
+{
+  "schema": "wsp35-recovery-root-static-review-v1",
+  "reviewer": "root",
+  "gate_sha256": "91cf26010f84827836c1902544ab37306e423a15b822b8683f0ccfa8ec886cc7",
+  "protocol_sha256": "50bfdd80df00b7ee8699ac31b2adb716a7dcf5c31fcccfa360c7b35f5b36cc1b",
+  "complete_files_reviewed": 13,
+  "first_fixture_only_PIPE_fix_verified": true,
+  "qualification": {
+    "checks": 8,
+    "invocations": 2,
+    "actual_science": 0,
+    "scope": "mocked rejection paths; no full host preflight"
+  },
+  "checks": [
+    "original fence identity exact and unchanged",
+    "system/user original unit absent checks before and after",
+    "existing shared science claim refuses",
+    "unknown matching PID refuses",
+    "all original scientific source/protocol/checkpoint/snapshot hashes rechecked",
+    "same atomic science claim and different transport key",
+    "old historical unknown retains possible one LP and new possible one yields total two",
+    "no original-request replay or automatic recovery retry",
+    "25s preflight and original child/operator limits unchanged",
+    "publication verified externally, not by gate syntax"
+  ],
+  "decision": "approved_for_publication; separate GO only after exact commit readback",
+  "limitations": [
+    "observations are non-atomic",
+    "no global process quiescence proof",
+    "no recovered result from original request",
+    "a new result will not make original request successful"
+  ],
+  "additional_model_calls": 0,
+  "additional_optimizer_calls": 0,
+  "additional_native_calls": 0,
+  "outer_preflight_sha256": "717a7b0892685ae28c210b5003c0621d74d2e0611314567050e3a3fcbea080fb",
+  "outer_request_template_source_exact": true
+}

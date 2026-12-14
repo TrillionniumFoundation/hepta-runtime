@@ -1,0 +1,29 @@
+{
+  "schema": "wsp35-unexecuted-recovery-launch-plan-v1",
+  "executed": false,
+  "root_review_publication_and_separate_go_required": true,
+  "recovery_publication_commit": "ROOT_MUST_BIND_NEW_EXACT_PUBLISHED_40_HEX_COMMIT",
+  "runtime_key": "wsp35-current-snapshot-recovery-01-20261214-5177",
+  "original_job_never_replayed": "1a2754d27cd-10ced-19f54",
+  "host": "rog",
+  "operator": {
+    "host": "rog",
+    "cpu_quota_percent": 100,
+    "memory_max_bytes": 1073741824,
+    "nice": 10,
+    "timeout_seconds": 240
+  },
+  "gate_path": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/wsp35_recovery_gate_v1_20261214.py",
+  "gate_sha256": "91cf26010f84827836c1902544ab37306e423a15b822b8683f0ccfa8ec886cc7",
+  "recovery_protocol_path": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/wsp35_recovery_protocol_v1_20261214.json",
+  "recovery_protocol_sha256": "50bfdd80df00b7ee8699ac31b2adb716a7dcf5c31fcccfa360c7b35f5b36cc1b",
+  "shared_scientific_claim_dir": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/wsp35_current_snapshot_science_attempt_v1",
+  "recovery_context": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/wsp35_recovery_transport_context_01",
+  "historical_possible_lp_calls_max": 1,
+  "recovery_possible_lp_calls_max": 1,
+  "campaign_possible_lp_calls_max": 2,
+  "python": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+  "python_sha256": "869ff4b1d2d51e48d4b8cbba2decabccf5a4dc1c57c3890079dd486070eb6dff",
+  "outer_preflight": "hash existing Python, gate and amendment; then exec existing Python -I -S -B gate with --recovery-protocol, --recovery-protocol-sha256 and new --publication-commit; no shell or source import before the identity checks",
+  "evidence_collection": "read same new job only; preserve recovery context and scientific archive; no duplicate on unknown"
+}

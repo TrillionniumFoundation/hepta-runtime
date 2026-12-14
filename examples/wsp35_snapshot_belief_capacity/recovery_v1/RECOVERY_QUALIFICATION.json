@@ -1,0 +1,82 @@
+{
+  "actual_context_or_claim_created": false,
+  "actual_lp_calls": 0,
+  "actual_model_calls": 0,
+  "actual_native_calls": 0,
+  "actual_proc_reads": 0,
+  "actual_snapshot_reads": 0,
+  "actual_subprocesses": 0,
+  "check_count": 8,
+  "checks": [
+    {
+      "name": "AST_stdlib_only_gate_identity_bound",
+      "passed": true
+    },
+    {
+      "name": "bad_fence_sha_rejected_before_exec",
+      "passed": true
+    },
+    {
+      "name": "original_unit_live_rejected_before_exec",
+      "passed": true
+    },
+    {
+      "name": "unknown_known_PID_rejected_before_exec",
+      "passed": true
+    },
+    {
+      "name": "shared_claim_exists_rejected_before_exec",
+      "passed": true
+    },
+    {
+      "name": "changed_fence_directory_identity_rejected_before_exec",
+      "passed": true
+    },
+    {
+      "name": "two_absent_scopes_accepted_using_mock_queries",
+      "passed": true
+    },
+    {
+      "name": "distinct_runtime_key_and_retained_cumulative_upper_two",
+      "passed": true
+    }
+  ],
+  "coverage_limit": "AST and five mocked main rejection paths plus mocked unit acceptance; no actual host gate execution",
+  "gate_sha256": "91cf26010f84827836c1902544ab37306e423a15b822b8683f0ccfa8ec886cc7",
+  "mock_main_failure_cases": [
+    {
+      "failure": "mock sealed input SHA mismatch",
+      "mock_exec_calls": 0,
+      "mock_unit_queries": 0,
+      "scenario": "bad_fence_sha"
+    },
+    {
+      "failure": "original unit not demonstrably absent: system",
+      "mock_exec_calls": 0,
+      "mock_unit_queries": 1,
+      "scenario": "original_unit_live"
+    },
+    {
+      "failure": "known current candidate not established as unrelated metadata",
+      "mock_exec_calls": 0,
+      "mock_unit_queries": 2,
+      "scenario": "unknown_known_PID"
+    },
+    {
+      "failure": "exclusive scientific claim already exists",
+      "mock_exec_calls": 0,
+      "mock_unit_queries": 0,
+      "scenario": "shared_claim_exists"
+    },
+    {
+      "failure": "original job directory identity",
+      "mock_exec_calls": 0,
+      "mock_unit_queries": 0,
+      "scenario": "changed_fence_directory_identity"
+    }
+  ],
+  "protocol_sha256": "50bfdd80df00b7ee8699ac31b2adb716a7dcf5c31fcccfa360c7b35f5b36cc1b",
+  "schema": "wsp35-recovery-pure-control-qualification-v1",
+  "status": "passed",
+  "utc": "2026-12-14T16:48:54.119311+00:00"
+}

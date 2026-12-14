@@ -1,0 +1,27 @@
+{
+  "schema": "wsp35-recovery-unexecuted-request-v1",
+  "executed": false,
+  "outer_source_sha256": "717a7b0892685ae28c210b5003c0621d74d2e0611314567050e3a3fcbea080fb",
+  "original_request_must_not_be_replayed": true,
+  "original_possible_lp_calls_max": 1,
+  "recovery_possible_lp_calls_max": 1,
+  "campaign_possible_lp_calls_max": 2,
+  "request": {
+    "host": "rog",
+    "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "\"\"\"Verify the separately published recovery artifacts, then enter its gate.\"\"\"\nfrom pathlib import Path\nimport hashlib, os, re, sys\ncommit = sys.argv[1]\nif not re.fullmatch(\"[0-9a-f]{40}\", commit):\n    raise ValueError(\"root-verified recovery publication commit required\")\npython = Path(\"/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12\")\ngate = Path(\"/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/wsp35_recovery_gate_v1_20261214.py\")\nprotocol = Path(\"/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/wsp35_recovery_protocol_v1_20261214.json\")\nfor path, expected in (\n    (python, \"869ff4b1d2d51e48d4b8cbba2decabccf5a4dc1c57c3890079dd486070eb6dff\"),\n    (gate, \"91cf26010f84827836c1902544ab37306e423a15b822b8683f0ccfa8ec886cc7\"),\n    (protocol, \"50bfdd80df00b7ee8699ac31b2adb716a7dcf5c31fcccfa360c7b35f5b36cc1b\"),\n):\n    if not path.is_absolute() or not path.is_file() or path.is_symlink():\n        raise ValueError(\"regular absolute recovery input\")\n    if hashlib.sha256(path.read_bytes()).hexdigest() != expected:\n        raise ValueError(\"recovery input SHA mismatch: \" + path.name)\nos.execv(str(python), [\n    str(python), \"-I\", \"-S\", \"-B\", str(gate),\n    \"--recovery-protocol\", str(protocol),\n    \"--recovery-protocol-sha256\", \"50bfdd80df00b7ee8699ac31b2adb716a7dcf5c31fcccfa360c7b35f5b36cc1b\",\n    \"--publication-commit\", commit,\n])\n",
+      "ROOT_MUST_BIND_NEW_EXACT_PUBLISHED_40_HEX_COMMIT"
+    ],
+    "cwd": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/wsp35_source_v2",
+    "idempotency_key": "wsp35-current-snapshot-recovery-01-20261214-5177",
+    "cpu_quota_percent": 100,
+    "memory_max_bytes": 1073741824,
+    "nice": 10,
+    "timeout_seconds": 240
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "schema": "wsp-qvi-label-native-bridge-qualification-protocol-v1",
+  "status": "FROZEN_BEFORE_QUALIFICATION",
+  "base_commit": "e96f0cd880bf7167ce640ade578d157117b53198",
+  "source_files": [
+    {
+      "path": "examples/wsp_qvi_label_native_bridge/bridge.py",
+      "bytes": 3573,
+      "sha256": "769684deecbc1ef25b44337df3eda59dc0ec7a6080a084a0cd426018d799ff54"
+    },
+    {
+      "path": "examples/wsp_qvi_label_native_bridge/qualify.py",
+      "bytes": 4498,
+      "sha256": "8a42faab35484c40b208c97fc638c63c8b89cb85785caf29cda5010a26d3b850"
+    }
+  ],
+  "kernel": {
+    "image_sha256": "dbc512b30fcf613f40ee332bb1f45503f3ed3ffef5c9342ecf3c86aab98649a2",
+    "image_bytes": 31848,
+    "source_sha256": "36dae2efef70b4668ffc7b446314569c770b6b8b9ee2531d411656562f1d50b2",
+    "build_receipt_sha256": "0a1e074d4093fa82977e0c353933e8b51e6f05203a439a3561afbd4816379252",
+    "unchanged": true
+  },
+  "domain": {
+    "coordinate_max": 90,
+    "radius": "1",
+    "fraction_bit_max": 4096,
+    "scale": "least power of two >= max(1,max|c|,|m-tau|/256)",
+    "rhs": "(m-tau)/(16s)",
+    "coefficient": "-c/s",
+    "delta": "delta/16",
+    "strict_threshold": "2^-58",
+    "weak_threshold": "0"
+  },
+  "budget": {
+    "attempts": 1,
+    "native_calls": 11,
+    "host_invalid_cases": 7,
+    "models": 0,
+    "solvers": 0,
+    "private_data": 0,
+    "edits": 0,
+    "rebuilds": 0,
+    "wall_seconds": 30
+  },
+  "route": {
+    "host": "rog",
+    "reason": "bounded synthetic ABI adapter qualification reuses pinned existing CPU library; no substantial model computation",
+    "scientific_preference": [
+      "colab",
+      "kaggle"
+    ]
+  },
+  "scope": "synthetic adapter only; no full QVI forward, CE, Brier, model provenance or NDU proof",
+  "publication_readback_before_execution": true
+}
