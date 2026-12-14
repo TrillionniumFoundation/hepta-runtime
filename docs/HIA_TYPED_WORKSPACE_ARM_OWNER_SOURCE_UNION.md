@@ -4,7 +4,7 @@
 
 This is a source-only integration candidate. It has not been compiled or run. No new host process, Worker, permission probe, native producer or protocol campaign was started while preparing it. Formatting and the normal REA mapping refresh remain required before build qualification. Existing qualified or failed runs retain their original source identities.
 
-The source foundation is Runtime `b1107e3427144a38c5a1904c3306fe66c1d1e03e` (tree `2ab25f8cf1845d6239ce9e136e8f2c47ffea3762`). The immediate parent is its separate two-test-file repair `bc6b69cf5cfce9f58ba4b332661d587c0d9acc3c`; that repair is also untested. It preserves the original 9b5 failure and corrects only the two c703 empty-vector assertions and ordinary c703 linked-result expectation. The Typed contract and reviewed transport behavior come from Runtime main `71cd458a91e8e963c616c0cbe1512ca48743e53d`. This candidate combines their source interfaces without assigning either parent's qualification to the result.
+The source foundation is Runtime `b1107e3427144a38c5a1904c3306fe66c1d1e03e` (tree `2ab25f8cf1845d6239ce9e136e8f2c47ffea3762`). The initial union was built on its separate two-test-file repair `bc6b69cf5cfce9f58ba4b332661d587c0d9acc3c`; that repair is also untested. It preserves the original 9b5 failure and corrects only the two c703 empty-vector assertions and ordinary c703 linked-result expectation. The Typed contract and reviewed transport behavior come from Runtime main `71cd458a91e8e963c616c0cbe1512ca48743e53d`. This candidate combines their source interfaces without assigning either parent's qualification to the result.
 
 The two joint-workflow Hepta pins and the integration harness are intentionally unchanged from the parent. Their pinned installation does not yet establish this candidate's expanded default catalog. A matching Hepta source, installed inventory and producer manifest, the combined business harness, and new joint evidence are still required. This branch is not ready for a production profile change or a joint-success claim.
 
@@ -13,6 +13,8 @@ The two joint-workflow Hepta pins and the integration harness are intentionally 
 The default build catalog includes the seven optional `typed_scalar_workspace_*` administrator fields: one profile plus exact graph, object and linker manifest path/SHA pairs. All seven must be present together. Manifests must have distinct admitted absolute paths outside mutable state. None-valued fields are omitted from serialization.
 
 The sole Typed profile is `hepta.hia.agent.typed-scalar-workspace-elf.v1`. It admits `core-workspace-json.v1` imports, Core admission and canonical unexecuted ELF delivery. The result binds the selected profile, `x86_64-unknown-linux-gnu`, format `elf`, backend `hia-native-typed-modules`, the verification receipts, and the declared execution and adoption restrictions. It does not grant machine semantics, generated-code execution or slot activation.
+
+Known out-of-scope Typed requests are rejected after schema/catalog admission and before the worker request, owner key and process parameters are constructed. This includes evaluate/adopt/rollback, non-workspace imports or patches, non-Core or non-single-admission verification, a supplied base program, and emission without canonical executable scope and verification receipts. The existing result checks remain byte-identical as a separate defense. Profiles without a Typed selection bypass only this added check and retain their existing admission.
 
 A Typed selection cannot coexist with native helpers, selfhost compiler/delivery/execution, any ARM owner/proof/component selector, or a retained native Worker release. Existing ARM, leaf and shared selections continue through their original branches. No public tool parameter can set an operator manifest, producer, host or authority.
 
@@ -62,3 +64,5 @@ HEPTA_HIA_BUILD_CONTRACT_PROFILE=c703-native-v1 cargo +1.95.0 nextest run --lock
 ```
 
 The full repository workflow still requires both unfiltered `cargo nextest run --locked --all-targets` feature configurations, with one test thread, zero retries and `--no-fail-fast`, plus its existing source, release and integration gates. This document does not authorize a different permission setup or a new Worker attempt, and does not mark those gates complete.
+
+The submission-admission successor is based on the source-only union `05dd2b9990d79f446438689b5b540d6f8ab6392f`. Its new controls use schema-valid ordinary requests before requiring the exact Typed pre-submission refusal; they do not manufacture an admitted Typed request for a denied operation. No test or Worker was run for this successor.

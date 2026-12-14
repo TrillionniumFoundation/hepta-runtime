@@ -744,6 +744,50 @@ fn normalize_capture_path(
 	Ok(())
 }
 
+/// Reject known out-of-scope Typed operations before constructing a worker
+/// request or durable owner. The other build/profile paths retain their admission.
+fn validate_typed_request_scope(
+	tool: &str,
+	arguments: &Value,
+	profile: &HiaWorkerProfile,
+) -> Result<()> {
+	if profile.typed_scalar_workspace_profile.is_none() {
+		return Ok(());
+	}
+	match tool {
+		"hia_evaluate" | "hia_adopt" | "hia_rollback" => {
+			bail!("HIA Typed workspace request does not admit execution or activation");
+		}
+		"hia_candidate" => {
+			if arguments["change"]["kind"] != "import"
+				|| arguments["change"]["format"] != "core-workspace-json.v1"
+			{
+				bail!("HIA Typed workspace request requires a canonical workspace import");
+			}
+		}
+		"hia_verify" => {
+			if arguments["subject"] != json!({"kind":"core"})
+				|| arguments["claims"] != json!(["core_admission"])
+				|| !arguments["base_program"].is_null()
+			{
+				bail!("HIA Typed workspace request admits only Core admission without base or machine claims");
+			}
+		}
+		"hia_emit" => {
+			if arguments["output_kind"] != "executable"
+				|| arguments["codegen"]["kind"] != "canonical"
+				|| arguments["verification_receipts"]
+					.as_array()
+					.is_none_or(|receipts| receipts.is_empty())
+			{
+				bail!("HIA Typed workspace request requires canonical executable emission with verification receipts");
+			}
+		}
+		_ => {}
+	}
+	Ok(())
+}
+
 pub(super) fn prepare_request(
 	config: &RuntimeConfig,
 	tool: &str,
@@ -770,6 +814,7 @@ pub(super) fn prepare_request(
 	{
 		bail!("HIA catalog changed; discover the current contract before creating a request");
 	}
+	validate_typed_request_scope(tool, &arguments, &profile)?;
 	if tool == "hia_artifact" {
 		normalize_capture_path(&mut arguments, workdir, &profile, config)?;
 	}
