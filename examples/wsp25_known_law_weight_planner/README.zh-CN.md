@@ -34,3 +34,5 @@ Provider COMPLETE只表示远端结束；科学结果以收集的artifact为准�
 这个结果仅说明固定预算内未找到可行解；它不证明该参数族不可行，也不证明 old-guard 策略在新的统一 margin 条件下可行。原 98-word guard 的较小正 margin 不能直接充当本次 `2^-16` 搜索类的 incumbent。后续应独立检查固定 guard 策略的最大可实现 margin，保留本次无候选结果，不能改变本协议后再称为一次搜索成功。
 
 原远端 evidence ZIP 共 9,346 bytes，SHA `48b36135984b6f6d48e5eb310375bdf302c64c150b0fa92279e000c6bf4d299a`；本目录保留其全部 10 个文件的原 bytes。[公开执行摘要](PUBLIC_EXECUTION_SUMMARY.json)绑定原协议、payload、源包与结果。没有将旧 guard 的已有收益计入本次搜索收益。
+
+其后的独立 [WSP26固定策略诊断](../wsp26_fixed_policy_margin/RESULTS_REPORT.zh-CN.md)已得到约0.00446473874的可实现间隔，并通过原完整forward与两law全状态保留。它提供原范围内的构造性策略证据，进一步排除将本次超时解释成整个参数族不可行；本目录原始一次MILP无候选结果保持不变。

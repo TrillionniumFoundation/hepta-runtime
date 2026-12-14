@@ -1,0 +1,99 @@
+{
+  "exact_domain_refusals": [
+    "negative_y",
+    "unnormalized_y",
+    "nonfinite_coefficient"
+  ],
+  "hand_oracle_checks": [
+    {
+      "exact_primal_dual_gap": "0",
+      "name": "two_rows_optimum_half",
+      "primal_valid": true,
+      "signed_margin_exact": "1/2",
+      "upper_exact": "1/2"
+    },
+    {
+      "exact_primal_dual_gap": "0",
+      "name": "one_row_box_residual_correction",
+      "primal_valid": true,
+      "signed_margin_exact": "3/8",
+      "upper_exact": "3/8"
+    },
+    {
+      "exact_primal_dual_gap": "0",
+      "name": "t_cap_is_not_uncapped_margin",
+      "primal_valid": true,
+      "signed_margin_exact": "1",
+      "upper_exact": "1"
+    },
+    {
+      "exact_primal_dual_gap": "0",
+      "name": "positive_but_below_required_margin",
+      "primal_valid": true,
+      "signed_margin_exact": "1/131072",
+      "upper_exact": "1/131072"
+    },
+    {
+      "exact_primal_dual_gap": null,
+      "name": "negative_maxmin_is_not_primal_feasible",
+      "primal_valid": false,
+      "signed_margin_exact": "-1/8",
+      "upper_exact": "-1/8"
+    },
+    {
+      "exact_primal_dual_gap": null,
+      "name": "upper_equals_m_does_not_exclude",
+      "primal_valid": false,
+      "signed_margin_exact": null,
+      "upper_exact": "1/65536"
+    },
+    {
+      "exact_primal_dual_gap": null,
+      "name": "out_of_box_candidate_has_no_lower",
+      "primal_valid": false,
+      "signed_margin_exact": null,
+      "upper_exact": "1/2"
+    },
+    {
+      "exact_primal_dual_gap": null,
+      "name": "no_marginals_only_trivial_cap",
+      "primal_valid": false,
+      "signed_margin_exact": null,
+      "upper_exact": "1"
+    },
+    {
+      "exact_primal_dual_gap": "0",
+      "name": "vacuous_editable_constraints",
+      "primal_valid": true,
+      "signed_margin_exact": "1",
+      "upper_exact": "1"
+    },
+    {
+      "name": "marginal_sign_clip_normalize_and_fallbacks",
+      "pass_exact": true
+    },
+    {
+      "name": "original_lowest_index_terminal_ties",
+      "pass_exact": true
+    },
+    {
+      "name": "serialized_delta_and_negative_zero_preservation",
+      "represented_second_delta": "1/8",
+      "rounded_away_increment": true
+    }
+  ],
+  "lp_solver_calls": 0,
+  "model_forward_calls": 0,
+  "real_checkpoint_reads": 0,
+  "schema": "wsp26-hand-oracle-qualification-v1",
+  "scope": "tiny rational bounds, tie semantics and a synthetic serialization fixture only",
+  "source_sha256": {
+    "certificate.py": "2f51dae8d9b22b54aece00a5fdeff9f99961a8f457aac447f36a5ccb383af036",
+    "fetch_source_bundle.py": "fe700d2a7ff713123c216dd9a125deb33105e58709807d0a03318eccf550e1e6",
+    "freeze_protocol.py": "b91508118286967e8283aa732d52fb1cf6a9578e873f7fb72619cea408820806",
+    "run_margin.py": "faf59d1fb82c98d013ef3af0f89edb3196d48d9ca31b2c82a7ff0adcd88c5e4c",
+    "test_certificate.py": "62be024230f91047eac653e5a204c79874314669706b5ca58a779337f462f320"
+  },
+  "status": "pass",
+  "utc": "2026-12-14T05:27:32.760604+00:00"
+}
