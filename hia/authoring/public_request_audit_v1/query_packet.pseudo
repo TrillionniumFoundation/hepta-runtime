@@ -1,0 +1,138 @@
+# This is a private composition boundary. The transport supplies its sealed
+# worker context and the frontend's slot-56 owner projection independently of
+# the closed public parameter map. The existing daemon remains the authority
+# for kernel leases, directory/inode custody, root binding and live tickets.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or load(s,0)!=REQUEST:
+        return INVALID
+    kind=load(s,8)
+    params=load(s,16)
+    context=load(s,24)
+    owner=load(s,32)
+    if kind<3 or kind>5 or params<256 or params>length(s)-64:
+        return INVALID
+    if context<129 or context>length(s)-64-params or owner!=80 or owner!=length(s)-64-params-context:
+        return INVALID
+    if zeroes(s,40,24)==False:
+        return INVALID
+    cp=64+params
+    op=cp+context
+    if load(s,cp)!=CONTEXT or load(s,cp+8)!=1 or load(s,cp+104)!=1 or zeroes(s,cp+112,16)==False:
+        return INVALID
+    root=load(s,cp+64)
+    if root==0 or root>4096 or root!=context-128:
+        return INVALID
+    if byte(s,cp+128)!=47 or no_nul(s,cp+128,root)==False:
+        return INVALID
+    state=load(s,cp+16)
+    audit=load(s,cp+24)
+    slot=load(s,cp+32)
+    worker=load(s,cp+40)
+    generation=load(s,cp+48)
+    controller=load(s,cp+56)
+    if state<3 or state>2147483647 or audit<3 or audit>2147483647 or state==audit:
+        return INVALID
+    if slot>=32 or worker<=1 or worker>2147483647 or generation==0 or controller<=1 or controller>2147483647 or worker==controller:
+        return INVALID
+    if load(s,op)!=OWNER or load(s,op+8)!=0 or lowerhex(s,op+16,64)==False:
+        return INVALID
+    if valid_params(s,kind,params)==False:
+        return INVALID
+    if kind==3:
+        if zeroes(s,cp+72,32)==False:
+            return INVALID
+    elif valid_deadline(s,cp)==False:
+        return INVALID
+    if length(o)<512+root:
+        return SHORT
+    fill_range(o,0,512,0)
+    put(o,0,choose(kind==3,HISTORY,choose(kind==4,ARCHIVE,USAGE)))
+    put(o,8,choose(kind==3,1,2))
+    put(o,16,kind)
+    put(o,24,512+root)
+    put(o,32,state)
+    put(o,40,audit)
+    put(o,48,slot)
+    put(o,56,worker)
+    put(o,64,generation)
+    put(o,72,controller)
+    put(o,80,root)
+    put(o,88,load(s,88))
+    cursor=load(s,96)
+    put(o,96,cursor)
+    copy_range(o,s,128,op+16,64)
+    if cursor!=0:
+        copy_range(o,s,192,320,cursor)
+    if kind!=3:
+        put(o,256,load(s,cp+88))
+        put(o,264,load(s,cp+96))
+        put(o,272,load(s,cp+72))
+        put(o,280,load(s,cp+80))
+    copy_range(o,s,512,cp+128,root)
+    return int_cast_size(512+root)
+
+def valid_params(s:readbuf,kind:u64,size:u64) -> bool:
+    if load(s,64)!=PARAMS or load(s,72)!=0 or load(s,80)!=kind or zeroes(s,128,192)==False:
+        return False
+    cursor=load(s,96)
+    number_present=load(s,104)
+    raw=load(s,112)
+    cursor_present=load(s,120)
+    if cursor!=size-256 or number_present>1 or cursor_present>1 or raw>65535:
+        return False
+    if number_present==0 and raw!=0:
+        return False
+    if cursor_present==0:
+        if cursor!=0:
+            return False
+    elif cursor!=64 or lowerhex(s,320,64)==False:
+        return False
+    limit=load(s,88)
+    if kind==5:
+        return limit==0 and cursor_present==0 and number_present==0
+    if limit==0 or limit>32:
+        return False
+    return limit==choose(number_present==0,32,raw)
+
+def valid_deadline(s:readbuf,at:u64) -> bool:
+    seconds=load(s,at+72)
+    nanos=load(s,at+80)
+    deadline=load(s,at+88)
+    fraction=load(s,at+96)
+    if seconds>9223372036854775804 or nanos>=1000000000 or deadline>9223372036854775804 or fraction>=1000000000:
+        return False
+    # The supplied interval is a captured original deadline, never renewed by
+    # encoding or retransmission. The daemon independently checks current time.
+    if deadline<seconds or (deadline==seconds and fraction<=nanos):
+        return False
+    if deadline>seconds+3 or (deadline==seconds+3 and fraction>nanos):
+        return False
+    return True
+
+def zeroes(s:readbuf,at:u64,size:u64) -> bool:
+    index=0
+    while index<size:
+        if byte(s,at+index)!=0:
+            return False
+        index=index+1
+    return True
+
+def no_nul(s:readbuf,at:u64,size:u64) -> bool:
+    index=0
+    while index<size:
+        if byte(s,at+index)==0:
+            return False
+        index=index+1
+    return True
+
+def lowerhex(s:readbuf,at:u64,size:u64) -> bool:
+    index=0
+    while index<size:
+        value=byte(s,at+index)
+        if (value<48 or value>57) and (value<97 or value>102):
+            return False
+        index=index+1
+    return True
+
+def int_cast_size(size:u64) -> u32:
+    return size
