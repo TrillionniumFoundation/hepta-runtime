@@ -1,0 +1,1100 @@
+def entry(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(o) < 192:
+        return SHORT
+    if length(s) < 64 or word_load(s, 0) != REQUEST or word_load(s, 8) != 1:
+        return INVALID
+    if word_load(s, 16) != length(s) - 64 or word_load(s, 48) != 0 or word_load(s, 56) != 0:
+        return INVALID
+    if word_load(s, 24) > 16384 or word_load(s, 32) > 16384 or word_load(s, 40) > 1000000:
+        return INVALID
+    if length(s) - 64 > 8388608:
+        fill_range(o, 0, 192, 0)
+        put(o, 0, RESPONSE)
+        put(o, 8, 2)
+        put(o, 16, 70)
+        return 192
+    need_work = POOL_BASE + 2 * (length(s) - 64)
+    if length(w) < need_work:
+        return growth(o, 1, need_work)
+    if valid_utf8(s) == 0:
+        return INVALID
+    fill_range(w, 0, 512, 0)
+    put(w, CURSOR, 64)
+    put(w, ERROR_ITEM, NONE)
+    put(w, POOL_CURSOR, POOL_BASE)
+    put(w, FILE_OFFSET, NONE)
+    put(w, ROOT_OFFSET, NONE)
+    put(w, MAPPINGS_OFFSET, NONE)
+    put(w, SOURCE_START, word_load(s, 24))
+    put(w, NAME_START, word_load(s, 32))
+    put(w, PRIOR_LINES, word_load(s, 40))
+    result = parse_root(s, w)
+    if result == 0:
+        result = declarations(w)
+    if result != 0:
+        return emit_error(o, w)
+    pool_bytes = word_load(w, POOL_CURSOR) - POOL_BASE
+    needed = 192 + word_load(w, SOURCE_COUNT) * 64 + word_load(w, NAME_COUNT) * 24 + pool_bytes
+    if length(o) < needed:
+        return growth(o, 2, needed)
+    emit_declarations(o, w)
+    return needed
+
+def fail(w:mutbuf, code:u64, position:u64) -> u64:
+    put(w, ERROR_STAGE, 1)
+    put(w, ERROR_CODE, code)
+    put(w, ERROR_POSITION, position)
+    return code
+
+def domain_fail(w:mutbuf, code:u64, field:u64, item:u64) -> u64:
+    put(w, ERROR_STAGE, 2)
+    put(w, ERROR_CODE, code)
+    put(w, ERROR_POSITION, 0)
+    put(w, CURRENT_FIELD, field)
+    put(w, ERROR_ITEM, item)
+    return code
+
+def growth(o:mutbuf, kind:u64, needed:u64) -> u32:
+    put(o, 0, GROW)
+    put(o, 8, kind)
+    put(o, 16, needed)
+    put(o, 24, 0)
+    return 4294967248
+
+def emit_error(o:mutbuf, w:mutbuf) -> u32:
+    fill_range(o, 0, 192, 0)
+    put(o, 0, RESPONSE)
+    put(o, 8, word_load(w, ERROR_STAGE))
+    put(o, 16, word_load(w, ERROR_CODE))
+    position = word_load(w, ERROR_POSITION)
+    if position >= 64:
+        position = position - 64
+    put(o, 24, position)
+    put(o, 32, word_load(w, CURRENT_FIELD))
+    put(o, 40, word_load(w, ERROR_ITEM))
+    put(o, 48, word_load(w, EXPECTED_KIND))
+    put(o, 56, word_load(w, FOUND_KIND))
+    put(o, 64, word_load(w, VALUE_START))
+    put(o, 72, word_load(w, CURSOR))
+    return 192
+
+def whitespace(s:readbuf, at:u64) -> u64:
+    while at < length(s):
+        ch = byte(s, at)
+        if ch != 32 and ch != 9 and ch != 10 and ch != 13:
+            return at
+        at = at + 1
+    return at
+
+def current(s:readbuf, w:mutbuf) -> u64:
+    at = whitespace(s, word_load(w, CURSOR))
+    put(w, CURSOR, at)
+    if at == length(s):
+        return 256
+    return byte(s, at)
+
+def parse_root(s:readbuf, w:mutbuf) -> u64:
+    ch = current(s, w)
+    result = 0
+    put(w, EXPECTED_KIND, 1)
+    if ch == 123:
+        result = parse_object(s, w)
+    else:
+        if ch == 91:
+            result = parse_sequence(s, w)
+        else:
+            return wrong_type(s, w, 1)
+    if result != 0:
+        return result
+    if (word_load(w, SEEN_FIELDS) & 1) == 0:
+        put(w, CURRENT_FIELD, 1)
+        return fail(w, 20, word_load(w, CURSOR))
+    ch = current(s, w)
+    if ch != 256:
+        return fail(w, 8, word_load(w, CURSOR) + 1)
+    return 0
+
+def parse_object(s:readbuf, w:mutbuf) -> u64:
+    put(w, CURSOR, word_load(w, CURSOR) + 1)
+    initial = 1
+    while True:
+        ch = current(s, w)
+        if ch == 125:
+            put(w, CURSOR, word_load(w, CURSOR) + 1)
+            if initial == 0:
+                return fail(w, 7, word_load(w, CURSOR))
+            return 0
+        if ch == 256:
+            return fail(w, 1, word_load(w, CURSOR))
+        if ch != 34:
+            return fail(w, 3, word_load(w, CURSOR) + 1)
+        put(w, CURRENT_FIELD, 0)
+        put(w, ERROR_ITEM, NONE)
+        result = string_value(s, w, 1)
+        if result != 0:
+            return result
+        field = key_field(w)
+        put(w, CURRENT_FIELD, field)
+        if field != 0:
+            bit = 1 << (field - 1)
+            if (word_load(w, SEEN_FIELDS) & bit) != 0:
+                at = whitespace(s, word_load(w, CURSOR))
+                if at < length(s) and byte(s, at) == 125:
+                    at = at + 1
+                put(w, CURSOR, at)
+                return fail(w, 19, at)
+            put(w, SEEN_FIELDS, word_load(w, SEEN_FIELDS) | bit)
+        ch = current(s, w)
+        if ch != 58:
+            if ch == 256:
+                return fail(w, 1, word_load(w, CURSOR))
+            return fail(w, 4, word_load(w, CURSOR) + 1)
+        put(w, CURSOR, word_load(w, CURSOR) + 1)
+        result = field_value(s, w, field)
+        if result != 0:
+            return result
+        ch = current(s, w)
+        if ch == 125:
+            put(w, CURSOR, word_load(w, CURSOR) + 1)
+            return 0
+        if ch != 44:
+            if ch == 256:
+                return fail(w, 1, word_load(w, CURSOR))
+            return fail(w, 5, word_load(w, CURSOR) + 1)
+        put(w, CURSOR, word_load(w, CURSOR) + 1)
+        initial = 0
+    return 0
+
+def parse_sequence(s:readbuf, w:mutbuf) -> u64:
+    put(w, CURSOR, word_load(w, CURSOR) + 1)
+    field = 1
+    while field <= 10:
+        ch = current(s, w)
+        put(w, CURRENT_FIELD, field)
+        if ch == 93:
+            if field > 1:
+                return fail(w, 7, word_load(w, CURSOR) + 1)
+            put(w, ERROR_ITEM, field - 1)
+            put(w, CURSOR, word_load(w, CURSOR) + 1)
+            return fail(w, 21, word_load(w, CURSOR))
+        if ch == 256:
+            return fail(w, 1, word_load(w, CURSOR))
+        put(w, ERROR_ITEM, field - 1)
+        result = field_value(s, w, field)
+        if result != 0:
+            return result
+        put(w, SEEN_FIELDS, word_load(w, SEEN_FIELDS) | (1 << (field - 1)))
+        field = field + 1
+        ch = current(s, w)
+        if field <= 10:
+            if ch == 93:
+                put(w, ERROR_ITEM, field - 1)
+                put(w, CURSOR, word_load(w, CURSOR) + 1)
+                return fail(w, 21, word_load(w, CURSOR))
+            if ch != 44:
+                if ch == 256:
+                    return fail(w, 1, word_load(w, CURSOR))
+                return fail(w, 6, word_load(w, CURSOR) + 1)
+            put(w, CURSOR, word_load(w, CURSOR) + 1)
+    ch = current(s, w)
+    if ch == 44:
+        put(w, CURSOR, word_load(w, CURSOR) + 1)
+        ch = current(s, w)
+        if ch == 93:
+            return fail(w, 7, word_load(w, CURSOR) + 1)
+        return fail(w, 8, word_load(w, CURSOR) + choose(ch == 256, 0, 1))
+    if ch != 93:
+        if ch == 256:
+            return fail(w, 1, word_load(w, CURSOR))
+        return fail(w, 8, word_load(w, CURSOR) + 1)
+    put(w, CURSOR, word_load(w, CURSOR) + 1)
+    return 0
+
+def field_value(s:readbuf, w:mutbuf, field:u64) -> u64:
+    ch = current(s, w)
+    if field == 0:
+        return skip_value(s, w)
+    if field == 1:
+        put(w, EXPECTED_KIND, 2)
+        result = unsigned_value(s, w, 4294967295)
+        if result == 0:
+            put(w, VERSION, word_load(w, NUMBER_VALUE))
+        return result
+    if ch == 110:
+        return literal(s, w, 0)
+    if field == 2 or field == 3 or field == 6:
+        put(w, EXPECTED_KIND, 3)
+        if ch != 34:
+            return wrong_type(s, w, 3)
+        result = string_value(s, w, 0)
+        if result != 0:
+            return result
+        target = FILE_OFFSET
+        if field == 3:
+            target = ROOT_OFFSET
+        if field == 6:
+            target = MAPPINGS_OFFSET
+        put(w, target, word_load(w, STRING_OFFSET))
+        put(w, target + 8, word_load(w, STRING_LENGTH))
+        return 0
+    put(w, EXPECTED_KIND, 4)
+    if ch != 91:
+        return wrong_type(s, w, 4)
+    if field == 10:
+        put(w, ERROR_STAGE, 3)
+        put(w, ERROR_CODE, 22)
+        put(w, ERROR_POSITION, word_load(w, CURSOR))
+        return 22
+    put(w, PRESENT_FIELDS, word_load(w, PRESENT_FIELDS) | (1 << (field - 1)))
+    return typed_array(s, w, field)
+
+def array_target(field:u64) -> u64:
+    if field == 4:
+        return SOURCE_BASE
+    if field == 5:
+        return NAME_BASE
+    if field == 7:
+        return CONTENT_BASE
+    if field == 8:
+        return PRIMARY_BASE
+    return GOOGLE_BASE
+
+def array_counter(field:u64) -> u64:
+    if field == 4:
+        return SOURCE_COUNT
+    if field == 5:
+        return NAME_COUNT
+    if field == 7:
+        return CONTENT_COUNT
+    if field == 8:
+        return PRIMARY_COUNT
+    return GOOGLE_COUNT
+
+def typed_array(s:readbuf, w:mutbuf, field:u64) -> u64:
+    put(w, CURSOR, word_load(w, CURSOR) + 1)
+    count = 0
+    initial = 1
+    while True:
+        ch = current(s, w)
+        put(w, ERROR_ITEM, count)
+        if ch == 93:
+            if initial == 0:
+                return fail(w, 7, word_load(w, CURSOR) + 1)
+            put(w, CURSOR, word_load(w, CURSOR) + 1)
+            put(w, array_counter(field), count)
+            return 0
+        if ch == 256:
+            return fail(w, 1, word_load(w, CURSOR))
+        result = array_item(s, w, field, count)
+        if result != 0:
+            return result
+        count = count + 1
+        ch = current(s, w)
+        if ch == 93:
+            put(w, CURSOR, word_load(w, CURSOR) + 1)
+            put(w, array_counter(field), count)
+            return 0
+        if ch != 44:
+            if ch == 256:
+                return fail(w, 1, word_load(w, CURSOR))
+            return fail(w, 6, word_load(w, CURSOR) + 1)
+        put(w, CURSOR, word_load(w, CURSOR) + 1)
+        initial = 0
+    return 0
+
+def array_item(s:readbuf, w:mutbuf, field:u64, index:u64) -> u64:
+    if field == 8 or field == 9:
+        put(w, EXPECTED_KIND, 5)
+        result = unsigned_value(s, w, NONE)
+        if result == 0 and index < 16385:
+            put(w, array_target(field) + index * 8, word_load(w, NUMBER_VALUE))
+        return result
+    ch = current(s, w)
+    put(w, EXPECTED_KIND, 3)
+    if ch == 110 and field != 5:
+        result = literal(s, w, 0)
+        if result != 0:
+            return result
+        put(w, STRING_OFFSET, NONE)
+        put(w, STRING_LENGTH, 0)
+        put(w, STRING_LINES, 0)
+        put(w, STRING_UNITS, 0)
+    else:
+        if ch != 34:
+            return wrong_type(s, w, 3)
+        result = string_value(s, w, 0)
+        if result != 0:
+            return result
+    if index < 16385:
+        width = choose(field == 7, 32, 16)
+        target = array_target(field) + index * width
+        put(w, target, word_load(w, STRING_OFFSET))
+        put(w, target + 8, word_load(w, STRING_LENGTH))
+        if field == 7:
+            put(w, target + 16, word_load(w, STRING_LINES))
+            put(w, target + 24, word_load(w, STRING_UNITS))
+    return 0
+
+def utf8_at(s:readbuf, at:u64) -> u64:
+    if at >= length(s):
+        return NONE
+    ch = byte(s, at)
+    if ch < 128:
+        return ((at + 1) << 32) | ch
+    needed = 0
+    minimum = 0
+    value = 0
+    if ch >= 194 and ch <= 223:
+        needed = 1
+        minimum = 128
+        value = ch & 31
+    if ch >= 224 and ch <= 239:
+        needed = 2
+        minimum = 2048
+        value = ch & 15
+    if ch >= 240 and ch <= 244:
+        needed = 3
+        minimum = 65536
+        value = ch & 7
+    at = at + 1
+    if needed == 0 or needed > length(s) - at:
+        return NONE
+    i = 0
+    while i < needed:
+        tail = byte(s, at + i)
+        if tail < 128 or tail > 191:
+            return NONE
+        value = (value << 6) | (tail & 63)
+        i = i + 1
+    if value < minimum or value > 1114111 or (value >= 55296 and value <= 57343):
+        return NONE
+    return ((at + needed) << 32) | value
+
+def valid_utf8(s:readbuf) -> u64:
+    at = 64
+    while at < length(s):
+        value = utf8_at(s, at)
+        if value == NONE:
+            return 0
+        at = value >> 32
+    return 1
+
+def hex_read(s:readbuf, w:mutbuf) -> u64:
+    count = 0
+    result = 0
+    invalid = 0
+    while count < 4:
+        at = word_load(w, CURSOR)
+        if at >= length(s):
+            fail(w, 15, at)
+            return NONE
+        ch = byte(s, at)
+        put(w, CURSOR, at + 1)
+        digit = 16
+        if ch >= 48 and ch <= 57:
+            digit = ch - 48
+        if ch >= 65 and ch <= 70:
+            digit = ch - 55
+        if ch >= 97 and ch <= 102:
+            digit = ch - 87
+        if digit == 16:
+            invalid = 1
+        result = (result << 4) | digit
+        count = count + 1
+    if invalid != 0:
+        fail(w, 12, word_load(w, CURSOR))
+        return NONE
+    return result
+
+def string_point(s:readbuf, w:mutbuf) -> u64:
+    at = word_load(w, CURSOR)
+    if at >= length(s):
+        fail(w, 15, at)
+        return NONE
+    ch = byte(s, at)
+    put(w, CURSOR, at + 1)
+    if ch == 34:
+        return CLOSE_STRING
+    if ch < 32:
+        fail(w, 11, at + 1)
+        return NONE
+    if ch != 92:
+        value = utf8_at(s, at)
+        put(w, CURSOR, value >> 32)
+        return value & 4294967295
+    at = word_load(w, CURSOR)
+    if at >= length(s):
+        fail(w, 15, at)
+        return NONE
+    ch = byte(s, at)
+    put(w, CURSOR, at + 1)
+    if ch == 34 or ch == 92 or ch == 47:
+        return ch
+    if ch == 98:
+        return 8
+    if ch == 102:
+        return 12
+    if ch == 110:
+        return 10
+    if ch == 114:
+        return 13
+    if ch == 116:
+        return 9
+    if ch != 117:
+        fail(w, 12, at + 1)
+        return NONE
+    value = hex_read(s, w)
+    if value == NONE:
+        return NONE
+    if value >= 56320 and value <= 57343:
+        fail(w, 16, word_load(w, CURSOR))
+        return NONE
+    if value >= 55296 and value <= 56319:
+        at = word_load(w, CURSOR)
+        if at >= length(s):
+            fail(w, 15, at)
+            return NONE
+        put(w, CURSOR, at + 1)
+        if byte(s, at) != 92:
+            fail(w, 14, at + 1)
+            return NONE
+        at = word_load(w, CURSOR)
+        if at >= length(s):
+            fail(w, 15, at)
+            return NONE
+        put(w, CURSOR, at + 1)
+        if byte(s, at) != 117:
+            fail(w, 14, at + 1)
+            return NONE
+        low = hex_read(s, w)
+        if low == NONE:
+            return NONE
+        if low < 56320 or low > 57343:
+            fail(w, 16, word_load(w, CURSOR))
+            return NONE
+        value = 65536 + ((value - 55296) << 10) + low - 56320
+    return value
+
+def utf8_width(value:u64) -> u64:
+    if value < 128:
+        return 1
+    if value < 2048:
+        return 2
+    if value < 65536:
+        return 3
+    return 4
+
+def utf8_write(w:mutbuf, at:u64, value:u64) -> u64:
+    if value < 128:
+        store(w, at, value)
+        return at + 1
+    if value < 2048:
+        store(w, at, 192 | (value >> 6))
+        store(w, at + 1, 128 | (value & 63))
+        return at + 2
+    if value < 65536:
+        store(w, at, 224 | (value >> 12))
+        store(w, at + 1, 128 | ((value >> 6) & 63))
+        store(w, at + 2, 128 | (value & 63))
+        return at + 3
+    store(w, at, 240 | (value >> 18))
+    store(w, at + 1, 128 | ((value >> 12) & 63))
+    store(w, at + 2, 128 | ((value >> 6) & 63))
+    store(w, at + 3, 128 | (value & 63))
+    return at + 4
+
+def string_value(s:readbuf, w:mutbuf, key:u64) -> u64:
+    start = word_load(w, POOL_CURSOR)
+    if key == 1:
+        start = KEY_BASE
+        fill_range(w, KEY_BASE, 32, 0)
+    size = 0
+    lines = 1
+    units = 0
+    previous_cr = 0
+    put(w, CURSOR, word_load(w, CURSOR) + 1)
+    while True:
+        value = string_point(s, w)
+        if value == NONE:
+            return word_load(w, ERROR_CODE)
+        if value == CLOSE_STRING:
+            put(w, STRING_OFFSET, start)
+            put(w, STRING_LENGTH, size)
+            put(w, STRING_LINES, lines)
+            put(w, STRING_UNITS, units)
+            if key == 0:
+                put(w, POOL_CURSOR, start + size)
+            return 0
+        if key == 0 or size < 24:
+            utf8_write(w, start + size, value)
+        size = size + utf8_width(value)
+        units = units + choose(value > 65535, 2, 1)
+        if value == 13 or value == 10 or value == 8232 or value == 8233:
+            if value != 10 or previous_cr == 0:
+                lines = lines + 1
+        previous_cr = choose(value == 13, 1, 0)
+    return 0
+
+def ignored_string(s:readbuf, w:mutbuf) -> u64:
+    put(w, CURSOR, word_load(w, CURSOR) + 1)
+    while True:
+        at = word_load(w, CURSOR)
+        if at >= length(s):
+            return fail(w, 15, at)
+        ch = byte(s, at)
+        put(w, CURSOR, at + 1)
+        if ch == 34:
+            return 0
+        if ch < 32:
+            put(w, CURSOR, at)
+            return fail(w, 11, at)
+        if ch == 92:
+            at = word_load(w, CURSOR)
+            if at >= length(s):
+                return fail(w, 15, at)
+            ch = byte(s, at)
+            put(w, CURSOR, at + 1)
+            if ch == 117:
+                if hex_read(s, w) == NONE:
+                    return word_load(w, ERROR_CODE)
+            else:
+                if ch != 34 and ch != 92 and ch != 47 and ch != 98 and ch != 102 and ch != 110 and ch != 114 and ch != 116:
+                    return fail(w, 12, at + 1)
+    return 0
+
+def literal(s:readbuf, w:mutbuf, kind:u64) -> u64:
+    value = LITERAL_NULL
+    size = 4
+    if kind == 1:
+        value = LITERAL_TRUE
+    if kind == 2:
+        value = LITERAL_FALSE
+        size = 5
+    count = 0
+    while count < size:
+        at = word_load(w, CURSOR)
+        if at >= length(s):
+            return fail(w, 1, at)
+        ch = byte(s, at)
+        put(w, CURSOR, at + 1)
+        if ch != ((value >> (count * 8)) & 255):
+            return fail(w, 9, at + 1)
+        count = count + 1
+    return 0
+
+def number_token(s:readbuf, w:mutbuf) -> u64:
+    at = word_load(w, CURSOR)
+    put(w, VALUE_START, at)
+    put(w, NUMBER_NEGATIVE, 0)
+    put(w, NUMBER_FLOAT, 0)
+    put(w, NUMBER_OVERFLOW, 0)
+    value = 0
+    if at < length(s) and byte(s, at) == 45:
+        put(w, NUMBER_NEGATIVE, 1)
+        at = at + 1
+    if at >= length(s):
+        put(w, CURSOR, at)
+        return fail(w, 1, at)
+    ch = byte(s, at)
+    if ch < 48 or ch > 57:
+        put(w, CURSOR, at)
+        return fail(w, 10, at + 1)
+    if ch == 48:
+        at = at + 1
+        if at < length(s) and byte(s, at) >= 48 and byte(s, at) <= 57:
+            put(w, CURSOR, at)
+            return fail(w, 10, at + 1)
+    else:
+        going = 1
+        while at < length(s) and going == 1:
+            ch = byte(s, at)
+            if ch < 48 or ch > 57:
+                going = 0
+            else:
+                digit = ch - 48
+                if word_load(w, NUMBER_OVERFLOW) == 0:
+                    if value > 1844674407370955161 or (value == 1844674407370955161 and digit > 5):
+                        put(w, NUMBER_OVERFLOW, 1)
+                    else:
+                        value = value * 10 + digit
+                at = at + 1
+    put(w, NUMBER_VALUE, value)
+    if at < length(s) and byte(s, at) == 46:
+        put(w, NUMBER_FLOAT, 1)
+        at = at + 1
+        put(w, CURSOR, at)
+        result = digit_tail(s, w)
+        if result != 0:
+            return result
+        at = word_load(w, CURSOR)
+    if at < length(s) and (byte(s, at) == 101 or byte(s, at) == 69):
+        put(w, NUMBER_FLOAT, 1)
+        at = at + 1
+        if at < length(s) and (byte(s, at) == 43 or byte(s, at) == 45):
+            at = at + 1
+        put(w, CURSOR, at)
+        result = digit_tail(s, w)
+        if result != 0:
+            return result
+        at = word_load(w, CURSOR)
+    put(w, CURSOR, at)
+    return 0
+
+def digit_tail(s:readbuf, w:mutbuf) -> u64:
+    at = word_load(w, CURSOR)
+    if at >= length(s):
+        return fail(w, 1, at)
+    if byte(s, at) < 48 or byte(s, at) > 57:
+        return fail(w, 10, at + 1)
+    while at < length(s):
+        ch = byte(s, at)
+        if ch < 48 or ch > 57:
+            put(w, CURSOR, at)
+            return 0
+        at = at + 1
+    put(w, CURSOR, at)
+    return 0
+
+def unsigned_value(s:readbuf, w:mutbuf, maximum:u64) -> u64:
+    ch = current(s, w)
+    if ch != 45 and (ch < 48 or ch > 57):
+        return wrong_type(s, w, word_load(w, EXPECTED_KIND))
+    result = number_token(s, w)
+    if result != 0:
+        return result
+    result = typed_number_range(s, w)
+    if result != 0:
+        return result
+    put(w, FOUND_KIND, 4)
+    if word_load(w, NUMBER_FLOAT) != 0 or word_load(w, NUMBER_OVERFLOW) != 0 or (word_load(w, NUMBER_NEGATIVE) != 0 and (word_load(w, NUMBER_VALUE) == 0 or word_load(w, NUMBER_VALUE) > 9223372036854775808)):
+        put(w, FOUND_KIND, 5)
+        return fail(w, 23, word_load(w, CURSOR))
+    if word_load(w, NUMBER_NEGATIVE) != 0 or word_load(w, NUMBER_VALUE) > maximum:
+        return fail(w, 18, word_load(w, CURSOR))
+    return 0
+
+def wrong_type(s:readbuf, w:mutbuf, expected:u64) -> u64:
+    put(w, EXPECTED_KIND, expected)
+    ch = current(s, w)
+    put(w, VALUE_START, word_load(w, CURSOR))
+    result = 0
+    kind = 0
+    if ch == 256:
+        return fail(w, 1, word_load(w, CURSOR))
+    if ch == 34:
+        kind = 3
+        result = string_value(s, w, 0)
+    else:
+        if ch == 91 or ch == 123:
+            kind = choose(ch == 91, 6, 7)
+        else:
+            if ch == 110:
+                kind = 1
+                result = literal(s, w, 0)
+            else:
+                if ch == 116 or ch == 102:
+                    kind = 2
+                    result = literal(s, w, choose(ch == 116, 1, 2))
+                else:
+                    if ch == 45 or (ch >= 48 and ch <= 57):
+                        kind = 4
+                        result = number_token(s, w)
+                        if result == 0:
+                            result = typed_number_range(s, w)
+                        if word_load(w, NUMBER_FLOAT) != 0 or word_load(w, NUMBER_OVERFLOW) != 0 or (word_load(w, NUMBER_NEGATIVE) != 0 and (word_load(w, NUMBER_VALUE) == 0 or word_load(w, NUMBER_VALUE) > 9223372036854775808)):
+                            kind = 5
+                    else:
+                        return fail(w, 2, word_load(w, CURSOR) + 1)
+    if result != 0:
+        return result
+    put(w, FOUND_KIND, kind)
+    return fail(w, 17, word_load(w, CURSOR))
+
+def ignored_atom(s:readbuf, w:mutbuf, ch:u64) -> u64:
+    if ch == 34:
+        return ignored_string(s, w)
+    if ch == 110:
+        return literal(s, w, 0)
+    if ch == 116:
+        return literal(s, w, 1)
+    if ch == 102:
+        return literal(s, w, 2)
+    if ch == 45 or (ch >= 48 and ch <= 57):
+        return number_token(s, w)
+    if ch == 256:
+        return fail(w, 1, word_load(w, CURSOR))
+    return fail(w, 2, word_load(w, CURSOR) + 1)
+
+def skip_value(s:readbuf, w:mutbuf) -> u64:
+    base = POOL_BASE + length(s) - 64
+    depth = 0
+    want = 1
+    while True:
+        ch = current(s, w)
+        closing = 0
+        if want == 1:
+            if ch == 91 or ch == 123:
+                store(w, base + depth, choose(ch == 91, 0, 3))
+                depth = depth + 1
+                put(w, CURSOR, word_load(w, CURSOR) + 1)
+            else:
+                result = ignored_atom(s, w, ch)
+                if result != 0:
+                    return result
+                if depth == 0:
+                    return 0
+                old = byte(w, base + depth - 1)
+                store(w, base + depth - 1, choose(old <= 2, 2, 7))
+            want = 0
+        else:
+            if depth == 0:
+                return 0
+            frame = base + depth - 1
+            state = byte(w, frame)
+            if state <= 2:
+                if state == 0 or state == 1:
+                    if state == 0 and ch == 93:
+                        closing = 1
+                    else:
+                        want = 1
+                else:
+                    if ch == 44:
+                        put(w, CURSOR, word_load(w, CURSOR) + 1)
+                        store(w, frame, 1)
+                    else:
+                        if ch == 93:
+                            closing = 1
+                        else:
+                            if ch == 256:
+                                return fail(w, 1, word_load(w, CURSOR))
+                            return fail(w, 6, word_load(w, CURSOR) + 1)
+            else:
+                if state == 3 or state == 4:
+                    if state == 3 and ch == 125:
+                        closing = 1
+                    else:
+                        if ch != 34:
+                            if ch == 256:
+                                return fail(w, 1, word_load(w, CURSOR))
+                            return fail(w, 3, word_load(w, CURSOR) + 1)
+                        result = ignored_string(s, w)
+                        if result != 0:
+                            return result
+                        store(w, frame, 5)
+                else:
+                    if state == 5:
+                        if ch != 58:
+                            if ch == 256:
+                                return fail(w, 1, word_load(w, CURSOR))
+                            return fail(w, 4, word_load(w, CURSOR) + 1)
+                        put(w, CURSOR, word_load(w, CURSOR) + 1)
+                        store(w, frame, 6)
+                    else:
+                        if state == 6:
+                            want = 1
+                        else:
+                            if ch == 44:
+                                put(w, CURSOR, word_load(w, CURSOR) + 1)
+                                store(w, frame, 4)
+                            else:
+                                if ch == 125:
+                                    closing = 1
+                                else:
+                                    if ch == 256:
+                                        return fail(w, 1, word_load(w, CURSOR))
+                                    return fail(w, 5, word_load(w, CURSOR) + 1)
+        if closing == 1:
+            put(w, CURSOR, word_load(w, CURSOR) + 1)
+            depth = depth - 1
+            if depth == 0:
+                return 0
+            old = byte(w, base + depth - 1)
+            store(w, base + depth - 1, choose(old <= 2, 2, 7))
+    return 0
+
+def declarations(w:mutbuf) -> u64:
+    if word_load(w, VERSION) != 3:
+        return domain_fail(w, 64, 1, NONE)
+    if word_load(w, FILE_OFFSET + 8) > 16384:
+        return domain_fail(w, 65, 2, NONE)
+    if word_load(w, ROOT_OFFSET + 8) > 16384:
+        return domain_fail(w, 65, 3, NONE)
+    origin = 0
+    chosen = 0
+    ignored = PRIMARY_BASE
+    if (word_load(w, PRESENT_FIELDS) & 128) != 0:
+        origin = 1
+        chosen = word_load(w, PRIMARY_COUNT)
+    else:
+        if (word_load(w, PRESENT_FIELDS) & 256) != 0:
+            origin = 2
+            chosen = word_load(w, GOOGLE_COUNT)
+            ignored = GOOGLE_BASE
+    put(w, IGNORE_ORIGIN, origin)
+    put(w, IGNORE_CHOSEN_COUNT, chosen)
+    put(w, IGNORE_CHOSEN_BASE, ignored)
+    if word_load(w, SOURCE_COUNT) > 16384 - word_load(w, SOURCE_START):
+        return domain_fail(w, 66, 4, NONE)
+    if word_load(w, NAME_COUNT) > 16384 - word_load(w, NAME_START):
+        return domain_fail(w, 66, 5, NONE)
+    if word_load(w, CONTENT_COUNT) > 16384:
+        return domain_fail(w, 66, 7, NONE)
+    if chosen > 16384:
+        return domain_fail(w, 66, 7 + origin, NONE)
+    fill_range(w, FLAGS_BASE, word_load(w, SOURCE_COUNT), 0)
+    i = 0
+    while i < chosen:
+        index = word_load(w, ignored + i * 8)
+        if index >= word_load(w, SOURCE_COUNT):
+            return domain_fail(w, 67, 7 + origin, i)
+        store(w, FLAGS_BASE + index, 1)
+        i = i + 1
+    used = word_load(w, PRIOR_LINES)
+    i = 0
+    while i < word_load(w, SOURCE_COUNT):
+        if word_load(w, SOURCE_BASE + i * 16 + 8) > 16384:
+            return domain_fail(w, 65, 4, i)
+        if i < word_load(w, CONTENT_COUNT):
+            at = CONTENT_BASE + i * 32
+            if word_load(w, at) != NONE:
+                lines = word_load(w, at + 16)
+                if lines > 1000000 - used:
+                    return domain_fail(w, 68, 7, i)
+                used = used + lines
+        i = i + 1
+    put(w, EMBEDDED_TOTAL, used)
+    i = 0
+    while i < word_load(w, NAME_COUNT):
+        if word_load(w, NAME_BASE + i * 16 + 8) > 16384:
+            return domain_fail(w, 65, 5, i)
+        i = i + 1
+    if word_load(w, MAPPINGS_OFFSET) == NONE:
+        return domain_fail(w, 69, 6, NONE)
+    return 0
+
+def output_pointer(pointer:u64, pool:u64) -> u64:
+    if pointer == NONE:
+        return NONE
+    return pool + pointer - POOL_BASE
+
+def emit_declarations(o:mutbuf, w:mutbuf) -> u64:
+    source_count = word_load(w, SOURCE_COUNT)
+    name_count = word_load(w, NAME_COUNT)
+    names = 192 + source_count * 64
+    pool = names + name_count * 24
+    pool_bytes = word_load(w, POOL_CURSOR) - POOL_BASE
+    fill_range(o, 0, 192, 0)
+    put(o, 0, RESPONSE)
+    put(o, 48, source_count)
+    put(o, 56, name_count)
+    put(o, 64, word_load(w, CONTENT_COUNT))
+    put(o, 72, word_load(w, EMBEDDED_TOTAL) - word_load(w, PRIOR_LINES))
+    put(o, 80, 192)
+    put(o, 88, names)
+    put(o, 96, pool)
+    put(o, 104, pool_bytes)
+    put(o, 112, output_pointer(word_load(w, MAPPINGS_OFFSET), pool))
+    put(o, 120, word_load(w, MAPPINGS_OFFSET + 8))
+    put(o, 128, output_pointer(word_load(w, FILE_OFFSET), pool))
+    put(o, 136, word_load(w, FILE_OFFSET + 8))
+    put(o, 144, output_pointer(word_load(w, ROOT_OFFSET), pool))
+    put(o, 152, word_load(w, ROOT_OFFSET + 8))
+    put(o, 160, word_load(w, SOURCE_START))
+    put(o, 168, word_load(w, NAME_START))
+    put(o, 176, word_load(w, IGNORE_ORIGIN))
+    put(o, 184, word_load(w, IGNORE_CHOSEN_COUNT))
+    i = 0
+    while i < source_count:
+        emit_source(o, w, i, pool)
+        i = i + 1
+    i = 0
+    while i < name_count:
+        at = names + i * 24
+        descriptor = NAME_BASE + i * 16
+        put(o, at, output_pointer(word_load(w, descriptor), pool))
+        put(o, at + 8, word_load(w, descriptor + 8))
+        put(o, at + 16, word_load(w, NAME_START) + i)
+        i = i + 1
+    i = 0
+    while i < pool_bytes:
+        store(o, pool + i, byte(w, POOL_BASE + i))
+        i = i + 1
+    return 0
+
+def emit_source(o:mutbuf, w:mutbuf, index:u64, pool:u64) -> u64:
+    at = 192 + index * 64
+    descriptor = SOURCE_BASE + index * 16
+    put(o, at, output_pointer(word_load(w, descriptor), pool))
+    put(o, at + 8, word_load(w, descriptor + 8))
+    put(o, at + 16, NONE)
+    put(o, at + 24, 0)
+    put(o, at + 32, 0)
+    put(o, at + 40, 0)
+    if index < word_load(w, CONTENT_COUNT):
+        descriptor = CONTENT_BASE + index * 32
+        put(o, at + 16, output_pointer(word_load(w, descriptor), pool))
+        put(o, at + 24, word_load(w, descriptor + 8))
+        put(o, at + 32, word_load(w, descriptor + 16))
+        put(o, at + 40, word_load(w, descriptor + 24))
+    put(o, at + 48, byte(w, FLAGS_BASE + index))
+    put(o, at + 56, word_load(w, SOURCE_START) + index)
+    return 0
+
+def put(w:mutbuf, index:u64, value:u64) -> u64:
+    store(w, index, value)
+    store(w, index + 1, value >> 8)
+    store(w, index + 2, value >> 16)
+    store(w, index + 3, value >> 24)
+    store(w, index + 4, value >> 32)
+    store(w, index + 5, value >> 40)
+    store(w, index + 6, value >> 48)
+    store(w, index + 7, value >> 56)
+    return 0
+
+def typed_number_range(s:readbuf, w:mutbuf) -> u64:
+    at = word_load(w, VALUE_START)
+    end = word_load(w, CURSOR)
+    if at < end and byte(s, at) == 45:
+        at = at + 1
+    first = NONE
+    significant_digits = 0
+    fraction_digits = 0
+    fraction = 0
+    while at < end and byte(s, at) != 101 and byte(s, at) != 69:
+        ch = byte(s, at)
+        if ch == 46:
+            fraction = 1
+        else:
+            if first == NONE and ch != 48:
+                first = at
+            if first != NONE:
+                significant_digits = significant_digits + 1
+            fraction_digits = fraction_digits + fraction
+        at = at + 1
+    positive_exp = 0
+    negative_exp = 0
+    if at < end:
+        at = at + 1
+        exp_negative = 0
+        if at < end and (byte(s, at) == 43 or byte(s, at) == 45):
+            exp_negative = choose(byte(s, at) == 45, 1, 0)
+            at = at + 1
+        exponent = 0
+        while at < end:
+            digit = byte(s, at) - 48
+            if exponent > 214748364 or (exponent == 214748364 and digit > 7):
+                if first != NONE and exp_negative == 0:
+                    return fail(w, 24, at + 1)
+                return 0
+            exponent = exponent * 10 + digit
+            at = at + 1
+        if exp_negative == 0:
+            positive_exp = exponent
+        else:
+            negative_exp = exponent
+    if first == NONE:
+        return 0
+    left = significant_digits + positive_exp
+    right = fraction_digits + negative_exp + 309
+    if left > right:
+        return fail(w, 24, end)
+    if left < right:
+        return 0
+    at = first
+    index = 0
+    while index < 309:
+        ch = 48
+        if at < end and byte(s, at) != 101 and byte(s, at) != 69:
+            if byte(s, at) == 46:
+                at = at + 1
+            if at < end and byte(s, at) != 101 and byte(s, at) != 69:
+                ch = byte(s, at)
+                at = at + 1
+        boundary = float_boundary_digit(index)
+        if ch > boundary:
+            return fail(w, 24, end)
+        if ch < boundary:
+            return 0
+        index = index + 1
+    return fail(w, 24, end)
+
+def float_boundary_digit(index:u64) -> u64:
+    if index < 8:
+        return (3545240236688226097 >> ((index - 0) * 8)) & 255
+    if index < 16:
+        return (3832901048620037171 >> ((index - 8) * 8)) & 255
+    if index < 24:
+        return (4049359708102275128 >> ((index - 16) * 8)) & 255
+    if index < 32:
+        return (3473178218783127353 >> ((index - 24) * 8)) & 255
+    if index < 40:
+        return (4123387614024774707 >> ((index - 32) * 8)) & 255
+    if index < 48:
+        return (3472617476426118195 >> ((index - 40) * 8)) & 255
+    if index < 56:
+        return (3691040958926238512 >> ((index - 48) * 8)) & 255
+    if index < 64:
+        return (4123106169079673142 >> ((index - 56) * 8)) & 255
+    if index < 72:
+        return (4050487811243257912 >> ((index - 64) * 8)) & 255
+    if index < 80:
+        return (3834591015188183346 >> ((index - 72) * 8)) & 255
+    if index < 88:
+        return (3474865994935318832 >> ((index - 80) * 8)) & 255
+    if index < 96:
+        return (3978988782047803185 >> ((index - 88) * 8)) & 255
+    if index < 104:
+        return (3689352138996527154 >> ((index - 96) * 8)) & 255
+    if index < 112:
+        return (3906363827108196912 >> ((index - 104) * 8)) & 255
+    if index < 120:
+        return (3472619697008554553 >> ((index - 112) * 8)) & 255
+    if index < 128:
+        return (3761971566380201017 >> ((index - 120) * 8)) & 255
+    if index < 136:
+        return (3760563109097715767 >> ((index - 128) * 8)) & 255
+    if index < 144:
+        return (3978145426497221168 >> ((index - 136) * 8)) & 255
+    if index < 152:
+        return (3473736800788822068 >> ((index - 144) * 8)) & 255
+    if index < 160:
+        return (4121136939408701493 >> ((index - 152) * 8)) & 255
+    if index < 168:
+        return (3472328304818206768 >> ((index - 160) * 8)) & 255
+    if index < 176:
+        return (3978423637298917431 >> ((index - 168) * 8)) & 255
+    if index < 184:
+        return (4049920480406614582 >> ((index - 176) * 8)) & 255
+    if index < 192:
+        return (3544675091905787188 >> ((index - 184) * 8)) & 255
+    if index < 200:
+        return (3977861778333840181 >> ((index - 192) * 8)) & 255
+    if index < 208:
+        return (3472336001399207733 >> ((index - 200) * 8)) & 255
+    if index < 216:
+        return (3546361734219970870 >> ((index - 208) * 8)) & 255
+    if index < 224:
+        return (3618142251394676275 >> ((index - 216) * 8)) & 255
+    if index < 232:
+        return (4049916086638098482 >> ((index - 224) * 8)) & 255
+    if index < 240:
+        return (3761411893503736113 >> ((index - 232) * 8)) & 255
+    if index < 248:
+        return (4121415120212865849 >> ((index - 240) * 8)) & 255
+    if index < 256:
+        return (3545519486904907570 >> ((index - 248) * 8)) & 255
+    if index < 264:
+        return (3834308432059709494 >> ((index - 256) * 8)) & 255
+    if index < 272:
+        return (3761407495473475893 >> ((index - 264) * 8)) & 255
+    if index < 280:
+        return (3907212654295463730 >> ((index - 272) * 8)) & 255
+    if index < 288:
+        return (3691034387491928377 >> ((index - 280) * 8)) & 255
+    if index < 296:
+        return (3977012963963974704 >> ((index - 288) * 8)) & 255
+    if index < 304:
+        return (3761692273229707575 >> ((index - 296) * 8)) & 255
+    if index < 309:
+        return (215708284729 >> ((index - 304) * 8)) & 255
+    return 48

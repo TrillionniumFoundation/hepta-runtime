@@ -1,0 +1,115 @@
+{
+  "calls": [
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "/home/qq/hia-source-map-cf09-admission-v4/review_sources.py"
+      ],
+      "elapsed_ns": 97491322,
+      "label": "source-review",
+      "returncode": 0,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 474,
+        "sha256": "ecb07ce32c24eed84557be8913a913a6cc4cb38f6016afd198bd51dc6ed53541"
+      }
+    },
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "/home/qq/hia-source-map-cf09-admission-v4/author_admission.py",
+        "--hepta",
+        "/home/qq/hia-source-map-cf09-core/official09-rebuild-v3/Hepta",
+        "--output",
+        "/home/qq/hia-source-map-cf09-admission-v4/generated-v4"
+      ],
+      "elapsed_ns": 531773224,
+      "label": "author",
+      "returncode": 0,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 182,
+        "sha256": "1bd642e5a229f54da3e12f2b108b7977b81f2c3ce5cb5554a9e5b2aa0e5013cb"
+      }
+    },
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "/home/qq/hia-source-map-cf09-admission-v4/build_admission.py",
+        "--hepta",
+        "/home/qq/hia-source-map-cf09-core/official09-rebuild-v3/Hepta",
+        "--compiler",
+        "/home/qq/hia-runtime-network-8a2b/native-compiler-v2/B3.image.bin",
+        "--source",
+        "/home/qq/hia-source-map-cf09-admission-v4/generated-v4/source_map_admission_v1.hepta",
+        "--output",
+        "/home/qq/hia-source-map-cf09-admission-v4/native-v4"
+      ],
+      "elapsed_ns": 206297080,
+      "label": "build",
+      "returncode": 0,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 332,
+        "sha256": "011ba1dab40be515b43fb1766f1c244ba3fb1f0b7ee2170463d055f05082e3a5"
+      }
+    },
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "/home/qq/hia-source-map-cf09-admission-v4/qualify_admission.py",
+        "--hepta",
+        "/home/qq/hia-source-map-cf09-core/official09-rebuild-v3/Hepta",
+        "--official-inputs",
+        "/home/qq/hia-source-map-cf09-admission-v4/evidence/official09-inputs.json",
+        "--oracle-build-manifest",
+        "/home/qq/hia-source-map-cf09-admission/oracle-v1/build/BUILD.json",
+        "--base-oracle-recipe",
+        "/home/qq/hia-source-map-cf09-oracle/publication",
+        "--mappings-root",
+        "/home/qq/hia-source-map-cf09-core",
+        "--content-root",
+        "/home/qq/hia-source-map-cf09-content",
+        "--query-root",
+        "/home/qq/hia-source-map-cf09-query",
+        "--output",
+        "/home/qq/hia-source-map-cf09-admission-v4/qualification-v4"
+      ],
+      "elapsed_ns": 18969879181,
+      "label": "qualification",
+      "returncode": 0,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 5304,
+        "sha256": "ba3d66601d98130d372bdf3b123ba78a9ad4b8d8ee3661187adc654940790fcb"
+      }
+    }
+  ],
+  "compiler_guards_unchanged": true,
+  "complete": true,
+  "production_activated": false,
+  "result": {
+    "bytes": 459628,
+    "sha256": "545636d6056e094c1edf5ae76d4697ae47b23fdd553c5401fe18d544c33f2e0a"
+  }
+}
