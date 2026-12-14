@@ -1,0 +1,8 @@
+
+// Visibility bridge for observing the original query_position function.
+pub fn oracle_query_entry(input: &serde_json::Value) -> serde_json::Value {
+    match parser::oracle_query_entry(input) {
+        Ok(value) => value,
+        Err(error) => serde_json::json!({"ok":false,"error":format!("{error:#}")}),
+    }
+}

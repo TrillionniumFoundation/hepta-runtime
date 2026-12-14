@@ -1,0 +1,25 @@
+def prepare(s:readbuf,o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    if phase!=1:
+        return INVALID
+    put(w,8,101)
+    kind=choose(get(w,224)==READ_REQUEST,1,choose(get(w,224)==STATUS_REQUEST,2,choose(get(w,224)==WAIT_REQUEST,4,0)))
+    if kind==0:
+        return INVALID
+    size=get(w,72)
+    if size>MAXIMUM-32:
+        return request_grow(o,w,3,0)
+    if reserve(w,1,32)==0:
+        return pending_grow(o,w)
+    if reserve(w,0,32+size)==0:
+        return pending_grow(o,w)
+    at=region(w,0)
+    put(w,at,BODY_REQUEST)
+    put(w,at+8,kind)
+    put(w,at+16,size)
+    put(w,at+24,0)
+    copy_range(w,s,at+32,48,size)
+    return child(w,0,32+size,1)
+
+
+def not_status_or_wait(magic:u64) -> bool:
+    return magic!=STATUS_REQUEST and magic!=WAIT_REQUEST

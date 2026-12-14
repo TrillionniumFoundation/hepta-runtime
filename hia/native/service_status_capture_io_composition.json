@@ -1,0 +1,85 @@
+{
+  "allocation_boundary": "grow before copying every accepted read; allocation failure is a resource failure",
+  "author": {
+    "bytes": 3962,
+    "sha256": "baa8b361c46396f8231444efd7e197aabed46f118caf4cb4468c6144ab59bd3a"
+  },
+  "blocks": 374,
+  "capture_limit_kind": "Py_ssize_t address domain only; no application byte cap",
+  "functions": 12,
+  "generated_functions": [
+    "f0",
+    "f1",
+    "f7"
+  ],
+  "generated_pseudo": {
+    "bytes": 8215,
+    "sha256": "5002c08389829c3d8a8f40ece9365f52ce3e97ffa3a6e4efce529d9f8ecd844d"
+  },
+  "names": {
+    "ack": "f1",
+    "before": "f6",
+    "clear_append": "f4",
+    "command": "f8",
+    "fail": "f3",
+    "get": "f10",
+    "io": "f0",
+    "issue": "f2",
+    "put": "f11",
+    "read64": "f9",
+    "reply": "f5",
+    "valid": "f7"
+  },
+  "operations": 1183,
+  "original_source": {
+    "bytes": 88073,
+    "sha256": "d703b52577d4e6bc16a4c5a4ae68d72576fbb4b185a0775af6dcaa240e79299d"
+  },
+  "public_route_qualified": false,
+  "retained_exact_functions": {
+    "f10": "160ec5722632b2e234e269874c4af04ed7e32cfc6ca184a968f50707a688e1b5",
+    "f11": "c30a2ddeb9e02f14d7c104196b9f24ecc5083f5e4725a1dd4bc0fbac1e138fc5",
+    "f2": "ec21320daf26973eb18da6712ec16712c8ef8af86b46b51f07333a9c030cdb65",
+    "f3": "ff9183d7f81da932f417a1acbe25e0b6502daeee63ac93dd17a5e3599ef26138",
+    "f4": "bfb66481fc7e434f6de050b8f11c1b24e2ef0024f6bb8365cf1ed1799af0d1c0",
+    "f5": "7e18ca4945bfd2c238bec8a28ae81b4a90b1ed7dca319aef0728e4112e99e4b3",
+    "f6": "cb705b1605d56a832322d3f892febdbb068a130ea25b8ded2006c48d0d011306",
+    "f8": "3987e407e9ea28c3aebe2850d1bfbe28865a3041e1bfdf72c6aada034c7673d3",
+    "f9": "efc54c2f28e17d8c88e0754f67fd623c7e34b9ac513c9d29209df1252d119a30"
+  },
+  "retained_pseudo": {
+    "bytes": 10954,
+    "sha256": "2e3737d0e0951bb624697739e74a96e880712a6a2918e1f7dd921188be3b7aaf"
+  },
+  "schema": "hepta.runtime.service-status-capture.author.v1",
+  "source": {
+    "bytes": 87062,
+    "sha256": "c011b76de655f8a0f8a391e7902c98dc8a05348e9ae43b59d979798f9465a049"
+  },
+  "source_edits": [
+    {
+      "after": "        if read64(s, 32) != 6:\n            return 4294967295\n        return command(s, o)\n",
+      "before": "        return command(s, o)\n",
+      "count": 1
+    },
+    {
+      "after": "        if a != 0 or b != 6 or c != 0 or seq != 0:\n",
+      "before": "        if b > 7 or c != 0 or seq != 0:\n",
+      "count": 1
+    },
+    {
+      "after": "",
+      "before": "        if (b & 1) == 0:\n            fail(w, 4, 0)\n        elif (b & 2) == 0:\n            fail(w, 5, 0)\n        elif (b & 4) == 0:\n            fail(w, 6, 0)\n",
+      "count": 1
+    },
+    {
+      "after": "9223372036854775807",
+      "before": "8388608",
+      "count": 3
+    }
+  ],
+  "stderr": "pipe",
+  "stdin": "inherited",
+  "stdout": "pipe",
+  "whole_author_input_inverse_exact": true
+}

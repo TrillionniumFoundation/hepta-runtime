@@ -1,0 +1,368 @@
+def observe(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<80:
+        return INVALID
+    if read64(s,0)!=REQUEST:
+        return INVALID
+    names=read64(s,8)
+    if names==0 or names>128 or names>length(s)-80:
+        return INVALID
+    at=80
+    while at<80+names:
+        ch=byte(s,at)
+        if (ch<65 or ch>90) and (ch<97 or ch>122) and (ch<48 or ch>57) and ch!=46 and ch!=95 and ch!=45 and ch!=64:
+            return INVALID
+        at=at+1
+    if length(w)<1024:
+        return SHORT
+    fill_range(w,0,1024,0)
+    put(w,16,80)
+    put(w,24,names)
+    at=80+names
+    i=0
+    while i<2:
+        h=16+i*32
+        b=64+i*256
+        kind=read64(s,h)
+        code=read64(s,h+8)
+        outlen=read64(s,h+16)
+        errlen=read64(s,h+24)
+        if kind>3 or outlen>length(s)-at:
+            return INVALID
+        if errlen>length(s)-at-outlen:
+            return INVALID
+        if kind!=0 and (code!=0 or outlen!=0 or errlen!=0):
+            return INVALID
+        if utf8(s,at,outlen)==0 or utf8(s,at+outlen,errlen)==0:
+            return INVALID
+        put(w,b,kind)
+        put(w,b+8,code)
+        put(w,b+16,at)
+        put(w,b+24,outlen)
+        put(w,b+176,at+outlen)
+        put(w,b+184,errlen)
+        if kind==0:
+            parse(s,w,b)
+        at=at+outlen+errlen
+        i=i+1
+    if at!=length(s):
+        return INVALID
+    render(s,o,w)
+    if get(w,8)!=0:
+        return SHORT
+    return get(w,0)
+
+def parse(s:readbuf,w:mutbuf,b:u64) -> u64:
+    at=get(w,b+16)
+    end=at+get(w,b+24)
+    while at<end:
+        stop=line_end(s,at,end)
+        equal=at
+        while equal<stop and byte(s,equal)!=61:
+            equal=equal+1
+        if equal<stop:
+            prop=property_id(s,at,equal-at)
+            if prop<9:
+                start=equal+1
+                limit=128
+                if prop==7:
+                    limit=512
+                size=prefix(s,start,stop-start,limit)
+                put(w,b+32+prop*16,start)
+                put(w,b+40+prop*16,size)
+        at=stop+newline_size(s,stop,end)
+    state=load_state(s,get(w,b+32),get(w,b+40))
+    put(w,b+192,state)
+    if get(w,b+8)==0 and state!=0:
+        put(w,b+200,1)
+    return 0
+
+def line_end(s:readbuf,at:u64,end:u64) -> u64:
+    while at<end and newline_size(s,at,end)==0:
+        at=at+1
+    return at
+
+def newline_size(s:readbuf,at:u64,end:u64) -> u64:
+    if at==end:
+        return 0
+    ch=byte(s,at)
+    if ch==13:
+        if end-at>=2 and byte(s,at+1)==10:
+            return 2
+        return 1
+    if ch==10 or ch==11 or ch==12 or ch==28 or ch==29 or ch==30:
+        return 1
+    if end-at>=2 and ch==194 and byte(s,at+1)==133:
+        return 2
+    if end-at>=3 and ch==226 and byte(s,at+1)==128 and (byte(s,at+2)==168 or byte(s,at+2)==169):
+        return 3
+    return 0
+
+def prefix(s:readbuf,at:u64,size:u64,limit:u64) -> u64:
+    if size<=limit:
+        return size
+    count=limit
+    while count!=0 and byte(s,at+count)>=128 and byte(s,at+count)<192:
+        count=count-1
+    return count
+
+def space_size(s:readbuf,at:u64,end:u64) -> u64:
+    if at>=end:
+        return 0
+    ch=byte(s,at)
+    if (ch>=9 and ch<=13) or (ch>=28 and ch<=32):
+        return 1
+    if end-at>=2 and ch==194 and (byte(s,at+1)==133 or byte(s,at+1)==160):
+        return 2
+    if end-at>=3:
+        two=byte(s,at+1)
+        three=byte(s,at+2)
+        if ch==225 and two==154 and three==128:
+            return 3
+        if ch==226 and two==128 and ((three>=128 and three<=138) or three==168 or three==169 or three==175):
+            return 3
+        if ch==226 and two==129 and three==159:
+            return 3
+        if ch==227 and two==128 and three==128:
+            return 3
+    return 0
+
+def stderr_span(s:readbuf,w:mutbuf,b:u64) -> u64:
+    start=get(w,b+176)
+    size=prefix(s,start,get(w,b+184),512)
+    end=start+size
+    step=space_size(s,start,end)
+    while step!=0:
+        start=start+step
+        step=space_size(s,start,end)
+    at=start
+    last=start
+    while at<end:
+        step=space_size(s,at,end)
+        if step==0:
+            at=at+1
+            last=at
+        else:
+            at=at+step
+    put(w,b+208,start)
+    put(w,b+216,last-start)
+    return 0
+
+def render(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    a=get(w,264)
+    b=get(w,520)
+    first=a==1 and get(w,256)!=3
+    second=b==1 and get(w,512)!=3
+    selected=0
+    if first and second==False:
+        selected=64
+    elif second and first==False:
+        selected=320
+    literal(o,w,EXIT_PREFIX)
+    if selected!=0:
+        number(o,w,get(w,selected+8))
+    elif a==1 and b==1 and first==False and second==False:
+        number(o,w,0)
+    else:
+        literal(o,w,NULL)
+    literal(o,w,NAME_FIELD)
+    quoted(s,o,w,80,get(w,24))
+    literal(o,w,OBSERVATIONS_FIELD)
+    observation(s,o,w,64,0)
+    emit(o,w,44)
+    observation(s,o,w,320,1)
+    literal(o,w,PROPERTIES_FIELD)
+    if selected!=0:
+        properties(s,o,w,selected)
+    elif a==1 and b==1 and first==False and second==False:
+        literal(o,w,NOT_FOUND_PROPERTIES)
+    else:
+        literal(o,w,EMPTY_OBJECT)
+    if selected!=0:
+        literal(o,w,TRUNCATED_FIELD)
+        truncated(s,o,w,selected)
+    literal(o,w,RESOLUTION_FIELD)
+    if selected!=0:
+        if a==1 and b==1:
+            literal(o,w,UNIQUE)
+        else:
+            literal(o,w,PRESENT_UNKNOWN)
+    elif first and second:
+        literal(o,w,AMBIGUOUS)
+    elif a==1 and b==1:
+        literal(o,w,NOT_FOUND)
+    else:
+        literal(o,w,UNKNOWN)
+    literal(o,w,RESOLUTION_COMPLETE_FIELD)
+    truth(o,w,a==1 and b==1)
+    literal(o,w,SCOPE_FIELD)
+    if selected==64:
+        literal(o,w,SYSTEM)
+    elif selected==320:
+        literal(o,w,USER)
+    else:
+        literal(o,w,NULL)
+    literal(o,w,STDERR_FIELD)
+    if selected!=0:
+        stderr_span(s,w,selected)
+        quoted(s,o,w,get(w,selected+208),get(w,selected+216))
+        literal(o,w,STDERR_TRUNCATED_FIELD)
+        truth(o,w,get(w,selected+184)>512)
+    else:
+        literal(o,w,EMPTY_STRING)
+    emit(o,w,125)
+    return 0
+
+def observation(s:readbuf,o:mutbuf,w:mutbuf,b:u64,scope:u64) -> u64:
+    kind=get(w,b)
+    complete=get(w,b+200)
+    emit(o,w,123)
+    if complete==0:
+        literal(o,w,ERROR_FIELD)
+        if kind==1:
+            literal(o,w,BUDGET_EXHAUSTED)
+        elif kind==2:
+            literal(o,w,QUERY_TIMEOUT)
+        elif kind==3:
+            literal(o,w,MANAGER_UNAVAILABLE)
+        else:
+            literal(o,w,QUERY_INCOMPLETE)
+        emit(o,w,44)
+    literal(o,w,EXIT_FIELD)
+    if kind==0:
+        number(o,w,get(w,b+8))
+    else:
+        literal(o,w,NULL)
+    literal(o,w,OBSERVATION_COMPLETE_FIELD)
+    truth(o,w,complete==1)
+    literal(o,w,PROBE_PROPERTIES_FIELD)
+    properties(s,o,w,b)
+    literal(o,w,TRUNCATED_FIELD)
+    truncated(s,o,w,b)
+    literal(o,w,SCOPE_FIELD)
+    if scope==0:
+        literal(o,w,SYSTEM)
+    else:
+        literal(o,w,USER)
+    literal(o,w,STDERR_FIELD)
+    stderr_span(s,w,b)
+    quoted(s,o,w,get(w,b+208),get(w,b+216))
+    literal(o,w,STDERR_TRUNCATED_FIELD)
+    truth(o,w,get(w,b+184)>512)
+    emit(o,w,125)
+    return 0
+
+def properties(s:readbuf,o:mutbuf,w:mutbuf,b:u64) -> u64:
+    emit(o,w,123)
+    i=0
+    emitted=0
+    while i<9:
+        prop=sorted_property(i)
+        start=get(w,b+32+prop*16)
+        size=get(w,b+40+prop*16)
+        if start!=0:
+            if emitted!=0:
+                emit(o,w,44)
+            property_name(o,w,prop)
+            emit(o,w,58)
+            quoted(s,o,w,start,size)
+            emitted=1
+        i=i+1
+    emit(o,w,125)
+    return 0
+
+def truncated(s:readbuf,o:mutbuf,w:mutbuf,b:u64) -> u64:
+    emit(o,w,91)
+    at=get(w,b+16)
+    end=at+get(w,b+24)
+    emitted=0
+    while at<end:
+        stop=line_end(s,at,end)
+        equal=at
+        while equal<stop and byte(s,equal)!=61:
+            equal=equal+1
+        if equal<stop:
+            prop=property_id(s,at,equal-at)
+            limit=128
+            if prop==7:
+                limit=512
+            if prop<9 and stop-equal-1>limit:
+                if emitted!=0:
+                    emit(o,w,44)
+                property_name(o,w,prop)
+                emitted=1
+        at=stop+newline_size(s,stop,end)
+    emit(o,w,93)
+    return 0
+
+def quoted(s:readbuf,o:mutbuf,w:mutbuf,start:u64,size:u64) -> u64:
+    emit(o,w,34)
+    at=start
+    while at<start+size:
+        ch=byte(s,at)
+        if ch==34 or ch==92:
+            emit(o,w,92)
+            emit(o,w,ch)
+        elif ch<32:
+            emit(o,w,92)
+            if ch==8:
+                emit(o,w,98)
+            elif ch==9:
+                emit(o,w,116)
+            elif ch==10:
+                emit(o,w,110)
+            elif ch==12:
+                emit(o,w,102)
+            elif ch==13:
+                emit(o,w,114)
+            else:
+                emit(o,w,117)
+                emit(o,w,48)
+                emit(o,w,48)
+                hex_digit(o,w,ch>>4)
+                hex_digit(o,w,ch&15)
+        else:
+            emit(o,w,ch)
+        at=at+1
+    emit(o,w,34)
+    return 0
+
+def hex_digit(o:mutbuf,w:mutbuf,digit:u64) -> u64:
+    if digit<10:
+        emit(o,w,48+digit)
+    else:
+        emit(o,w,87+digit)
+    return 0
+
+def truth(o:mutbuf,w:mutbuf,value:bool) -> u64:
+    if value:
+        literal(o,w,TRUE)
+    else:
+        literal(o,w,FALSE)
+    return 0
+
+def number(o:mutbuf,w:mutbuf,value:u64) -> u64:
+    if value>=9223372036854775808:
+        emit(o,w,45)
+        value=0-value
+    at=768
+    while value>=10:
+        store(w,at,48+value%10)
+        value=value//10
+        at=at+1
+    store(w,at,48+value)
+    while at>=768:
+        emit(o,w,byte(w,at))
+        at=at-1
+    return 0
+
+def emit(o:mutbuf,w:mutbuf,ch:u64) -> u64:
+    at=get(w,0)
+    if at>=length(o):
+        put(w,8,1)
+    else:
+        store(o,at,ch)
+    put(w,0,at+1)
+    return 0
+
+def get(s:readbuf,at:u64) -> u64:
+    return read64(s,at)

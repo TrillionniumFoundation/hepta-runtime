@@ -1,0 +1,41 @@
+def retained_read_prepare(s:readbuf,o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    if phase==6 and get(w,112)==13:
+        put(w,8,106)
+        if reserve(w,1,192)==0:
+            return pending_grow(o,w)
+        return prepare_publication(s,o,w)
+    if phase==4:
+        operation=get(w,120)
+        if operation==7 or operation==8 or (operation>=256 and operation<=271):
+            if get(w,144)!=0:
+                return INVALID
+            put(w,8,104)
+            if reserve(w,0,40)==0:
+                return pending_grow(o,w)
+            if reserve(w,1,32)==0:
+                return pending_grow(o,w)
+            flags=operation-7
+            profile=11
+            if operation>=256:
+                flags=operation-256
+                profile=136
+            at=region(w,0)
+            put(w,at,CATALOG_QUERY)
+            put(w,at+8,7)
+            put(w,at+16,get(w,128))
+            put(w,at+24,flags)
+            put(w,at+32,profile)
+            return child(w,2,40,4)
+    return retained_publication_prepare(s,o,w,phase)
+
+def after_catalog_presence(s:readbuf,o:mutbuf,w:mutbuf,code:u64,size:u64) -> u32:
+    if code!=40 or size!=40:
+        return INVALID
+    at=region(w,1)
+    if get(w,at)!=CONFIG_RESULT or get(w,at+8)!=0 or get(w,at+16)!=0 or get(w,at+24)!=8:
+        return INVALID
+    flags=get(w,at+32)
+    if flags>15 or (flags!=0 and (flags&1)==0):
+        return INVALID
+    put(w,120,256+flags)
+    return prepare(s,o,w,4)

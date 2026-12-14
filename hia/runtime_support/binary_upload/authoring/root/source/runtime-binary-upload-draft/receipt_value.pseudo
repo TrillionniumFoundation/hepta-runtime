@@ -1,0 +1,306 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or load(s,0)!=POLICY_REQUEST:
+        return INVALID
+    operation=load(s,8)
+    count=load(s,16)
+    extra=load(s,24)
+    if operation<1 or operation>10 or count>8388608 or extra>8388608 or count+extra>8388608:
+        return INVALID
+    if load(s,32)==0 or load(s,32)>20000 or load(s,40)==0 or load(s,40)>20000:
+        return INVALID
+    if load(s,48)==0 or load(s,48)>20000:
+        return INVALID
+    if load(s,56)!=(count+extra)*4 or length(s)!=64+(count+extra)*4:
+        return INVALID
+    i=0
+    while i<count+extra:
+        if character(s,i)>1114111:
+            return INVALID
+        i=i+1
+    if length(w)<16480+72*(count+extra):
+        return WORKSPACE
+    put(w,NEXT_NODE,16384)
+    put(w,HEAP,length(w)&18446744073709551608)
+    put(w,ERR,0)
+    put(w,DUMP_BUDGET,load(s,40))
+    put(w,EQ_BUDGET,load(s,48))
+    root=parse(s,w,0,count,load(s,32))
+    if root==0:
+        return policy_error(s,o,w)
+    context=parse(s,w,count,extra,20000)
+    if context==0 or get(w,context)!=7:
+        return INVALID
+    put(w,CONTEXT,context)
+    if context_valid(s,w,context,operation)==0:
+        return INVALID
+    if operation==1:
+        return prelude(s,o,w,root)
+    if operation==2 or operation==10:
+        return chunk(s,o,w,root,operation==2)
+    if operation==3:
+        return commit(s,o,w,root)
+    if operation==4:
+        item=access(w,root,3,False)
+        if get(w,ERR)!=0:
+            return policy_error(s,o,w)
+        return prior_result(s,o,w,item)
+    if operation==5 or operation==6:
+        return fingerprint(s,o,w,root,operation==6)
+    update=context_field(w,11)
+    if operation==7 or operation==8:
+        if get(w,root)!=7:
+            put(w,ERR,15)
+            put(w,DETAIL,get(w,root))
+            return policy_error(s,o,w)
+        merge_update(w,root,update)
+        return dump_result(s,o,w,root,9)
+    return dump_result(s,o,w,update,9)
+
+def constant_match(w:mutbuf,at:u64,size:u64,key:u64) -> u64:
+    if size!=constant_size(key):
+        return 0
+    i=0
+    while i<size:
+        if get32(w,at+4*i)!=constant_byte(key,i):
+            return 0
+        i=i+1
+    return 1
+
+def access(w:mutbuf,node:u64,key:u64,optional:bool) -> u64:
+    tag=0
+    if node!=0:
+        tag=get(w,node)
+    if tag!=7:
+        put(w,DETAIL,tag)
+        put(w,ERR,choose(optional,18,14))
+        return 0
+    item=get(w,node+24)
+    while item!=0:
+        name=get(w,item+32)
+        if constant_match(w,get(w,name+40),get(w,name+48),key)!=0:
+            return item
+        item=get(w,item+16)
+    if optional==False:
+        put(w,ERR,13)
+        put(w,ERROR_KEY,key)
+    return 0
+
+def context_field(w:mutbuf,key:u64) -> u64:
+    return access(w,get(w,CONTEXT),key,False)
+
+def context_valid(s:readbuf,w:mutbuf,context:u64,operation:u64) -> u64:
+    if get(w,context+48)!=7:
+        return 0
+    name=context_field(w,1)
+    prior=context_field(w,9)
+    sha=context_field(w,5)
+    size=context_field(w,4)
+    fp=context_field(w,10)
+    action=context_field(w,8)
+    update=context_field(w,11)
+    if get(w,ERR)!=0 or name==0 or prior==0 or sha==0 or size==0 or fp==0 or action==0 or update==0:
+        return 0
+    if (get(w,name)!=5 and (operation!=1 or get(w,name)!=0)) or (get(w,prior)!=0 and get(w,prior)!=5) or get(w,sha)!=5:
+        return 0
+    if get(w,size)!=3 or integer_negative(s,w,size) or get(w,action)!=3 or integer_negative(s,w,action) or get(w,action+48)!=1:
+        return 0
+    code=character(s,get(w,action+40))
+    if code<49 or code>51:
+        return 0
+    put(w,ACTION,code-48)
+    if (operation==2 or operation==10) and code!=49:
+        return 0
+    if operation>=3 and operation<=8 and code!=50:
+        return 0
+    if operation==9 and code!=51:
+        return 0
+    if operation==5 or operation==6 or operation==8:
+        if get(w,fp)!=7:
+            return 0
+    if operation==2 or operation>=7:
+        if get(w,update)!=7:
+            return 0
+    return 1
+
+def text_is(w:mutbuf,node:u64,which:u64) -> u64:
+    if node==0 or get(w,node)!=5:
+        return 0
+    return constant_match(w,get(w,node+40),get(w,node+48),which)
+
+def prelude(s:readbuf,o:mutbuf,w:mutbuf,root:u64) -> u32:
+    if scalar_truth(s,w,root)==0:
+        return empty_result(o,0)
+    name=access(w,root,1,False)
+    if get(w,ERR)!=0:
+        return policy_error(s,o,w)
+    requested=context_field(w,1)
+    same=False
+    if get(w,requested)==5:
+        same=equal_values(s,w,name,requested)
+    if get(w,ERR)!=0:
+        return policy_error(s,o,w)
+    if same==False:
+        return literal_error(o,1)
+    state=access(w,root,2,False)
+    if get(w,ERR)!=0:
+        return policy_error(s,o,w)
+    if get(w,ACTION)==3:
+        if text_is(w,state,14)!=0:
+            return empty_result(o,2)
+        if text_is(w,state,13)!=0:
+            return literal_error(o,2)
+    else:
+        if text_is(w,state,15)!=0:
+            return literal_error(o,3)
+    return empty_result(o,0)
+
+def chunk(s:readbuf,o:mutbuf,w:mutbuf,root:u64,encode:bool) -> u32:
+    if get(w,root)==0:
+        if encode==False:
+            return empty_result(o,3)
+        return dump_result(s,o,w,context_field(w,11),3)
+    prior=access(w,root,3,True)
+    if get(w,ERR)!=0:
+        return policy_error(s,o,w)
+    same=False
+    if prior==0:
+        same=get(w,context_field(w,9))==0
+    else:
+        same=equal_values(s,w,prior,context_field(w,9))
+    if get(w,ERR)!=0:
+        return policy_error(s,o,w)
+    if same==False:
+        return literal_error(o,4)
+    state=access(w,root,2,False)
+    if get(w,ERR)!=0:
+        return policy_error(s,o,w)
+    if text_is(w,state,12)==0:
+        return literal_error(o,4)
+    return empty_result(o,4)
+
+def commit(s:readbuf,o:mutbuf,w:mutbuf,root:u64) -> u32:
+    if get(w,root)==0:
+        return literal_error(o,5)
+    state=access(w,root,2,False)
+    if get(w,ERR)!=0:
+        return policy_error(s,o,w)
+    publishing=text_is(w,state,13)
+    committed=text_is(w,state,14)
+    if publishing==0 and committed==0:
+        return empty_result(o,5)
+    size=access(w,root,4,False)
+    if get(w,ERR)!=0:
+        return policy_error(s,o,w)
+    same=equal_values(s,w,size,context_field(w,4))
+    if get(w,ERR)!=0:
+        return policy_error(s,o,w)
+    if same==False:
+        return literal_error(o,6)
+    sha=access(w,root,5,False)
+    if get(w,ERR)!=0:
+        return policy_error(s,o,w)
+    same=equal_values(s,w,sha,context_field(w,5))
+    if get(w,ERR)!=0:
+        return policy_error(s,o,w)
+    if same==False:
+        return literal_error(o,6)
+    return empty_result(o,choose(committed!=0,7,6))
+
+def fingerprint(s:readbuf,o:mutbuf,w:mutbuf,root:u64,replay:bool) -> u32:
+    fp=context_field(w,10)
+    size=access(w,fp,4,False)
+    if get(w,ERR)!=0:
+        return INVALID
+    same=equal_values(s,w,size,context_field(w,4))
+    if get(w,ERR)!=0:
+        return policy_error(s,o,w)
+    if same:
+        sha=access(w,fp,5,False)
+        if get(w,ERR)!=0:
+            return INVALID
+        same=equal_values(s,w,sha,context_field(w,5))
+        if get(w,ERR)!=0:
+            return policy_error(s,o,w)
+    if same==False:
+        return literal_error(o,choose(replay,7,8))
+    if replay==False:
+        return empty_result(o,0)
+    state=access(w,root,2,False)
+    if get(w,ERR)!=0:
+        return policy_error(s,o,w)
+    if text_is(w,state,14)==0:
+        return empty_result(o,6)
+    result=access(w,root,6,False)
+    if get(w,ERR)!=0:
+        return policy_error(s,o,w)
+    version=access(w,result,7,False)
+    if get(w,ERR)!=0:
+        return policy_error(s,o,w)
+    actual=access(w,fp,7,False)
+    if get(w,ERR)!=0:
+        return INVALID
+    same=equal_values(s,w,actual,version)
+    if get(w,ERR)!=0:
+        return policy_error(s,o,w)
+    if same==False:
+        return literal_error(o,9)
+    return empty_result(o,7)
+
+def result_header(o:mutbuf,status:u64,decision:u64,kind:u64,size:u64) -> u64:
+    fill_range(o,0,64,0)
+    put(o,0,POLICY_RESPONSE)
+    put(o,8,status)
+    put(o,16,decision)
+    put(o,24,kind)
+    put(o,56,size)
+    return 0
+
+def empty_result(o:mutbuf,decision:u64) -> u32:
+    if length(o)<64:
+        return CAPACITY
+    result_header(o,0,decision,0,0)
+    return 64
+
+def policy_error(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if get(w,ERR)==13:
+        return literal_error(o,100+get(w,ERROR_KEY))
+    code=widen(report_error(s,o,w))
+    if code>=REFUSAL:
+        return code
+    if code<64 or get(o,56)!=code-64 or get(o,8)!=3:
+        return INVALID
+    result_header(o,1,0,1,code-64)
+    return code
+
+def dump_result(s:readbuf,o:mutbuf,w:mutbuf,node:u64,decision:u64) -> u32:
+    amount=serialize(s,o,w,node,False)
+    if get(w,ERR)!=0:
+        return policy_error(s,o,w)
+    if length(o)<64+amount:
+        return CAPACITY
+    result_header(o,0,decision,2,amount)
+    if serialize(s,o,w,node,True)!=amount:
+        return INVALID
+    return 64+amount
+
+def prior_result(s:readbuf,o:mutbuf,w:mutbuf,node:u64) -> u32:
+    tag=get(w,node)
+    size=0
+    if tag==3:
+        size=integer_size(w,node)+choose(integer_negative(s,w,node),1,0)
+    elif tag==5:
+        size=get(w,node+48)*4
+    elif tag>=6:
+        span=get(w,node+56)
+        size=((span>>32)-(span&4294967295))*4
+    if length(o)<128+size:
+        return CAPACITY
+    code=widen(value_result(s,o,w,node))
+    if code!=64+size:
+        return INVALID
+    copy_range(o,o,64,0,code)
+    result_header(o,0,8,3,code)
+    return 64+code
+
+def widen(value:u64) -> u64:
+    return value

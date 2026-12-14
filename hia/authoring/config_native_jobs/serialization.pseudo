@@ -1,0 +1,15 @@
+def serialized_first(w:mutbuf,node:u64) -> u64:
+    first=arena_get(w,node+16)
+    if arena_get(w,node)==101:
+        return first+1216
+    return first
+
+def serialized_next(w:mutbuf,frame:u64,node:u64) -> u64:
+    parent=get(w,frame)
+    if arena_get(w,parent)==101:
+        first=arena_get(w,parent+16)
+        if node==first+1216:
+            return first
+        if node==first+1152:
+            return 0
+    return arena_get(w,node+8)

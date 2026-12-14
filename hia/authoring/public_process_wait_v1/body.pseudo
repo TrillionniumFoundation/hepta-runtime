@@ -1,0 +1,28 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<32 or load(s,0)!=REQUEST or (load(s,8)!=1 and load(s,8)!=2 and load(s,8)!=4):
+        return INVALID
+    if load(s,16)!=length(s)-32 or load(s,24)!=0:
+        return INVALID
+    if length(o)<32:
+        return SHORT
+    if length(w)<4096:
+        return request_grow(o,w,1,4096)
+    if get(w,0)==0:
+        fill_range(w,0,1024,0)
+        put(w,0,STATE)
+        put(w,24,length(s))
+        put(w,32,length(o))
+        put(w,40,length(w))
+        put(w,80,load(s,8))
+        put(w,384,4096)
+        return prepare(s,o,w,1)
+    if get(w,0)!=STATE or get(w,24)!=length(s) or get(w,80)!=load(s,8):
+        return INVALID
+    if admit_growth(o,w)==False:
+        return INVALID
+    phase=get(w,8)
+    if phase>=101 and phase<=104:
+        return prepare(s,o,w,phase-100)
+    if phase<1 or phase>4:
+        return INVALID
+    return resume(s,o,w,phase)

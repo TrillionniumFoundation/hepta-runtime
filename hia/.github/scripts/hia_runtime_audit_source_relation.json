@@ -1,0 +1,115 @@
+{
+  "current_product_qualified": false,
+  "current_product_source_commit": "75564edd0b690242cc4cf821e8f8eef2526b9155",
+  "current_workflow_qualified": false,
+  "files": {
+    "src/mcp/mod.rs": {
+      "current": {
+        "bytes": 3957,
+        "git_blob": "f0f1d8924e6d39c0ac070c2c795aaea00bdf2c4e",
+        "mode": 420,
+        "sha256": "ef1be53e0efa529340bbb6d468c2eb0faf224e7ff44a579b8c330ecc494c02f8"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "pub mod fs;\nmod hia_contract;\n#[cfg(target_os = \"linux\")]\nmod hia_helper_process;\npub mod hia_provider;\n",
+          "historical": "pub mod fs;\nmod hia_contract;\npub mod hia_provider;\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 3905,
+        "git_blob": "86e8afebcf7f2ba33702271349127ddd6948253f",
+        "mode": 420,
+        "sha256": "f01f003d449af5d92e9e75dcd550a24bb0bbe6774ddd916662af3907ee7d0da5"
+      }
+    },
+    "src/mcp/runtime/jobs.rs": {
+      "current": {
+        "bytes": 264389,
+        "git_blob": "11ead7a213940965fc77b582e77be39b54f254f7",
+        "mode": 420,
+        "sha256": "821a8be6322d641021955f6bf12511c53f7c3a9bd2941012a9e3dd36a5a43204"
+      },
+      "edits": [
+        {
+          "count": 2,
+          "current": "\t]))?;\n\tif wire.len() > MAX_INVENTORY_WIRE_BYTES {\n\t\tbail!(\n\t\t\t\"Durable job inventory exceeds the 1 MiB response budget; use process_list_page and continue next_cursor until null (including pending pages), or narrow using the configured host filter. No partial inventory returned.\"\n\t\t);\n\t}\n\tOk(text)\n",
+          "historical": "\t]))?;\n\tif wire.len() > MAX_INVENTORY_WIRE_BYTES {\n\t\tbail!(\n\t\t\t\"Durable job inventory exceeds the 1 MiB response budget; narrow using the configured host filter. No partial inventory returned.\"\n\t\t);\n\t}\n\tOk(text)\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\tOk(binding)\n\t}\n\n\tfn require_appendable_tail(&self) -> Result<()> {\n\t\tuse std::os::fd::AsRawFd;\n\t\tuse std::os::unix::fs::FileExt;\n\n\t\t// Inspect the fixed marker through the held audit directory, not a\n\t\t// mutable pathname. Even a dangling symlink must block an append.\n\t\tloop {\n\t\t\tlet mut marker = std::mem::MaybeUninit::<libc::stat>::uninit();\n\t\t\tlet result = unsafe {\n\t\t\t\tlibc::fstatat(\n\t\t\t\t\tself.audit_directory.as_raw_fd(),\n\t\t\t\t\tc\".hia-intent.active\".as_ptr(),\n\t\t\t\t\tmarker.as_mut_ptr(),\n\t\t\t\t\tlibc::AT_SYMLINK_NOFOLLOW,\n\t\t\t\t)\n\t\t\t};\n\t\t\tif result == 0 {\n\t\t\t\tbail!(\"audit sink has a pending native intent; retry its owning request\");\n\t\t\t}\n\t\t\tlet error = std::io::Error::last_os_error();\n\t\t\tmatch error.kind() {\n\t\t\t\tstd::io::ErrorKind::Interrupted => continue,\n\t\t\t\tstd::io::ErrorKind::NotFound => break,\n\t\t\t\t_ => return Err(error).context(\"inspect pending native audit intent\"),\n\t\t\t}\n\t\t}\n\n\t\tif let Some(last) = self.file.metadata()?.len().checked_sub(1) {\n\t\t\tlet mut byte = [0];\n\t\t\tself.file.read_exact_at(&mut byte, last)?;\n\t\t\tif byte != [b'\\n'] {\n\t\t\t\tbail!(\"audit sink has an incomplete record; preserved for recovery\");\n\t\t\t}\n\t\t}\n\t\tOk(())\n\t}\n\n\tfn validate(&self) -> Result<()> {\n\t\tlet file_identity = audit_inode(&self.file.metadata()?);\n\t\tif audit_inode(&std::fs::metadata(&self.path)?) != file_identity\n",
+          "historical": "\t\tOk(binding)\n\t}\n\n\tfn validate(&self) -> Result<()> {\n\t\tlet file_identity = audit_inode(&self.file.metadata()?);\n\t\tif audit_inode(&std::fs::metadata(&self.path)?) != file_identity\n"
+        },
+        {
+          "count": 1,
+          "current": "\t{\n\t\tuse std::os::unix::fs::OpenOptionsExt;\n\t\toptions\n\t\t\t.read(true)\n\t\t\t.mode(0o600)\n\t\t\t.custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC | libc::O_NONBLOCK);\n\t}\n",
+          "historical": "\t{\n\t\tuse std::os::unix::fs::OpenOptionsExt;\n\t\toptions\n\t\t\t.mode(0o600)\n\t\t\t.custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC | libc::O_NONBLOCK);\n\t}\n"
+        },
+        {
+          "count": 1,
+          "current": "\t#[cfg(unix)]\n\t{\n\t\tuse std::os::unix::fs::{MetadataExt, PermissionsExt};\n\t\t// Match the HIA writers' inode flock. The legacy caller has no\n\t\t// interruptible audit continuation; refuse contention rather than\n\t\t// retaining a blocked request or appending outside the protocol.\n\t\tfile.try_lock()\n\t\t\t.context(\"audit sink ownership unavailable\")?;\n\t\tlet metadata = file.metadata()?;\n\t\tif metadata.nlink() != 1 || metadata.uid() != unsafe { libc::geteuid() } {\n\t\t\tbail!(\"audit sink must not be hard-linked: {}\", path.display());\n\t\t}\n",
+          "historical": "\t#[cfg(unix)]\n\t{\n\t\tuse std::os::unix::fs::{MetadataExt, PermissionsExt};\n\t\tif metadata.nlink() != 1 || metadata.uid() != unsafe { libc::geteuid() } {\n\t\t\tbail!(\"audit sink must not be hard-linked: {}\", path.display());\n\t\t}\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\t// freshly opened matching binding cannot restore warm authorization.\n\t\tAuditBinding::open(prepared.path, file)?\n\t};\n\tbinding.require_appendable_tail()?;\n\tbinding.file.write_all(&prepared.line)?;\n\t// The existing per-event fdatasync remains mandatory on both paths.\n\tsynchronize_file(&binding.file)?;\n",
+          "historical": "\t\t// freshly opened matching binding cannot restore warm authorization.\n\t\tAuditBinding::open(prepared.path, file)?\n\t};\n\tbinding.file.write_all(&prepared.line)?;\n\t// The existing per-event fdatasync remains mandatory on both paths.\n\tsynchronize_file(&binding.file)?;\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\tbinding.synchronize_directories(&mut synchronize_directory)?;\n\t}\n\tbinding.validate()?;\n\t// Retained descriptors keep publication identities, not write ownership.\n\t// Before successful unlock, every error drops the locked file instead.\n\tbinding\n\t\t.file\n\t\t.unlock()\n\t\t.context(\"release audit sink ownership\")?;\n\t*readiness = Some(AuditReadiness { binding });\n\tOk(())\n}\n",
+          "historical": "\t\tbinding.synchronize_directories(&mut synchronize_directory)?;\n\t}\n\tbinding.validate()?;\n\t*readiness = Some(AuditReadiness { binding });\n\tOk(())\n}\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 262505,
+        "git_blob": "daeb9065454fffe1e1007032fed59f9ede6a80fa",
+        "mode": 420,
+        "sha256": "9641fea246692b7c535816630f40df78c2f240d9093226b02ff5a12b25d57220"
+      }
+    },
+    "src/mcp/server.rs": {
+      "current": {
+        "bytes": 198005,
+        "git_blob": "bff55282a0fe51b3aa5456fc846f0b8b0511c7dc",
+        "mode": 420,
+        "sha256": "109cf2117aae4738752cf746197542ac604e29caad84268fd6e8cfa488c0b0cd"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "\t\t\tidempotent_hint = true,\n\t\t\topen_world_hint = false\n\t\t),\n\t\tdescription = \"List locally persisted durable job identities, optionally restricted to one configured host. Legacy complete-inventory response, bounded to 1 MiB; over-budget inventories fail without returning partial identities. Prefer process_list_page for bounded discovery and continue its next_cursor until null, including pending pages. Use process_status for live state.\"\n\t)]\n\tasync fn process_list(\n\t\t&self,\n\t\tParameters(params): Parameters<runtime::jobs::ProcessListParams>,\n\t) -> Result<String, String> {\n\t\ttokio::task::spawn_blocking(move || runtime::jobs::list_jobs(params))\n\t\t\t.await\n\t\t\t.map_err(|_| \"Durable job inventory worker unavailable\".to_string())?\n\t\t\t.map_err(|error| error.to_string())\n\t}\n\n\t#[tool(\n",
+          "historical": "\t\t\tidempotent_hint = true,\n\t\t\topen_world_hint = false\n\t\t),\n\t\tdescription = \"List locally persisted durable job identities, optionally restricted to one configured host. Use process_status for live state.\"\n\t)]\n\tasync fn process_list(\n\t\t&self,\n\t\tParameters(params): Parameters<runtime::jobs::ProcessListParams>,\n\t) -> Result<String, String> {\n\t\truntime::jobs::list_jobs(params).map_err(|error| error.to_string())\n\t}\n\n\t#[tool(\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\t\tidempotent_hint = false,\n\t\t\topen_world_hint = true\n\t\t),\n\t\tdescription = \"Start a real terminal on a configured host. Operator terminals are owned by a target-account daemon, retain a full disk archive and survive controller restarts. Use an idempotency_key to reconcile uncertain launches. Optional source_identity is caller-supplied, unverified provenance bound to that key; pty_list reveals it only with include_launch_metadata=true. Target reboot does not resume a running program. Isolated-host terminals remain controller-scoped.\"\n\t)]\n\tasync fn pty_start(\n\t\t&self,\n",
+          "historical": "\t\t\tidempotent_hint = false,\n\t\t\topen_world_hint = true\n\t\t),\n\t\tdescription = \"Start a real terminal on a configured host. Operator terminals are owned by a target-account daemon, retain a full disk archive and survive controller restarts. Use an idempotency_key to reconcile uncertain launches. Target reboot does not resume a running program. Isolated-host terminals remain controller-scoped.\"\n\t)]\n\tasync fn pty_start(\n\t\t&self,\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\t\tidempotent_hint = true,\n\t\t\topen_world_hint = false\n\t\t),\n\t\tdescription = \"Page persistent operator terminals and controller-owned PTYs using only local metadata, optionally restricted to one configured host. limit defaults to 128 and is clamped to 1..128; every MCP result is bounded to 64 KiB. Continue next_after_session_id until null with the same host filter; the cursor covers both kinds of session. This is a non-atomic inventory: new IDs before a cursor require a fresh first page. Use pty_read for live status. created_unix_ms records controller launch intent, not confirmed process start or elapsed running time; old receipts return null. Command, cwd and source claims are hidden unless include_launch_metadata=true, which may reveal sensitive command text. Environment values and keys are never returned. source_identity is explicitly caller-supplied and unverified, never a measured source hash.\"\n\t)]\n\tasync fn pty_list(\n\t\t&self,\n",
+          "historical": "\t\t\tidempotent_hint = true,\n\t\t\topen_world_hint = false\n\t\t),\n\t\tdescription = \"List interactive PTY sessions owned by this runtime process, optionally restricted to one configured host.\"\n\t)]\n\tasync fn pty_list(\n\t\t&self,\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\t\t// RMCP signals request cancellation through the context token; it\n\t\t\t// does not drop the handler. Dropping this catalog future cancels\n\t\t\t// the retained helper owner without blocking this executor.\n\t\t\ttokio::select! {\n\t\t\t\tbiased;\n\t\t\t\t_ = context.ct.cancelled() => {\n\t\t\t\t\treturn Err(ErrorData::internal_error(\"HIA tool catalog request cancelled\", None));\n\t\t\t\t}\n\t\t\t\tresult = super::hia_wire_candidate::catalog() => result.map_err(|_| {\n\t\t\t\t\tErrorData::internal_error(\"Installed HIA tool catalog unavailable\", None)\n\t\t\t\t})?,\n\t\t\t}\n",
+          "historical": "\t\t\tsuper::hia_wire_candidate::catalog().map_err(|_| {\n\t\t\t\tErrorData::internal_error(\"Installed HIA tool catalog unavailable\", None)\n\t\t\t})?\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 196380,
+        "git_blob": "fb1f02b30ec47de34f98bb3fdb387a7b21f85c4d",
+        "mode": 420,
+        "sha256": "a6baf9c8e41ad37da7d5e046674b34c8389c45a9d9de0b56db8278aa896005bd"
+      }
+    }
+  },
+  "historical_admission_only": true,
+  "historical_input_commit": "6a4b29ab7cf21111b4dcf5769bdb73ace07c6e62",
+  "historical_pass_relabelled": false,
+  "production_activated": false,
+  "schema": "hepta.runtime.production-historical-input-relation.v1"
+}

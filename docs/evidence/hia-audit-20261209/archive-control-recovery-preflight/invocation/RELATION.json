@@ -1,0 +1,44 @@
+{
+  "all_16_original_test_methods_exact_bytes": true,
+  "changed_file_in_public_compilation_source_binding": false,
+  "changes": [
+    {
+      "after": "        # The protocol fixture uses the original complete production tuple.\n        # Its existing reader verifies the current main relation, complete\n        # inverse, retained bytes and terminal observations before selecting it.\n        products = {\"src/mcp/mod.rs\", \"src/mcp/runtime/jobs.rs\", \"src/mcp/server.rs\"}\n        product_root = self.reader.main_runtime_fixture_root(ROOT, \"production\")\n        for name in names:\n            target = self.source / name\n            target.parent.mkdir(parents=True, exist_ok=True)\n            fixture_root = product_root if name in products else ROOT\n            shutil.copy2(fixture_root / name, target)\n",
+      "before": "        for name in names:\n            target = self.source / name\n            target.parent.mkdir(parents=True, exist_ok=True)\n            shutil.copy2(ROOT / name, target)\n"
+    }
+  ],
+  "current": {
+    "bytes": 17743,
+    "git_blob": "050193b64c329fcfd6280faebce9763aa980ef90",
+    "sha256": "2a5c93e21883d815f76334053e1053f392202cd707df465d190939c4027f5923"
+  },
+  "current_product_qualified": false,
+  "gate": {
+    "command": [
+      "python3",
+      "-I",
+      "-B",
+      "hia/.github/scripts/test_hia_native_prepare_transport.py",
+      "-v"
+    ],
+    "log": "actual-source-assertions.log",
+    "log_bytes": 2849,
+    "log_sha256": "5ef3b9e0df754fa7e36efef66f5ad686f4bb33ccf4af30bffc4f367bea8b65cf",
+    "returncode": 0,
+    "terminal_result": "OK",
+    "test_count": 16,
+    "unittest_seconds": 3.215
+  },
+  "original_16_test_bodies_unchanged": true,
+  "path": ".github/scripts/test_hia_native_prepare_transport.py",
+  "prior": {
+    "bytes": 17266,
+    "git_blob": "bb37d8b10fe17d6f7fc85beaf94d0d969e832bc5",
+    "sha256": "71812acb6b7b4acdafa5406be8cd2769d202063453cdbeab824a0299da09cb49"
+  },
+  "prior_commit": "fcbcd3d1e19261b029089f9921aa23740604a222",
+  "production_reader_or_pins_changed": false,
+  "qualifications_transferred": false,
+  "schema": "hepta.runtime.transport-invocation-fixture-correction.v1",
+  "source_capture_7_files_unchanged": true
+}

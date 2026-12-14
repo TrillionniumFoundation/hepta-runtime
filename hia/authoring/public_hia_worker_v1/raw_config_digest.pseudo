@@ -1,0 +1,9 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<1 or length(s)>8388608:
+        return 4294967295
+    if length(o)<64 or length(w)<1184:
+        return 4294967294
+    sha_init(w)
+    sha_feed(s,w,0,length(s))
+    sha_final(w)
+    return sha_render(w,o,64)

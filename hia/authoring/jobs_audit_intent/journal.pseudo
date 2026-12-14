@@ -1,0 +1,280 @@
+# Durable reservation for a controller process_start intent. The audit inode
+# stays exclusively locked while publishing and resuming the reservation.
+def journal_guard(o:mutbuf, w:mutbuf, size:u64) -> u32:
+    put(w, J_SIZE, size)
+    put(w, J_ACTIVE, 0)
+    at = text_journal_active(w, J_ACTIVE_PATH)
+    store(w, at, 0)
+    return journal_active_stat(o, w, 53)
+
+def journal_active_stat(o:mutbuf, w:mutbuf, phase:u64) -> u32:
+    return call(o, w, phase, 262, get(w, 1624), J_ACTIVE_PATH, J_ACTIVE_STAT, 256, 0, 0, 60)
+
+def journal_open(o:mutbuf, w:mutbuf) -> u32:
+    at = text_journal_prefix(w, J_PATH)
+    at = cp(w, S_HOST, at)
+    store(w, at, 46)
+    at = cp(w, S_JOB_KEY, at + 1)
+    if at >= J_PATH + 216:
+        return audit_failure(o, w)
+    store(w, at, 0)
+    return call(o, w, 31, 257, get(w, 1624), J_PATH, 657408, 0, 0, 0, 12)
+
+def journal_step(o:mutbuf, w:mutbuf, phase:u64, result:u64) -> u32:
+    if phase == 31:
+        if result == NEG2:
+            if get(w, J_ACTIVE) != 0:
+                return audit_failure(o, w)
+            put(w, J_OFFSET, get(w, J_SIZE))
+            if get(w, J_OFFSET) == 0:
+                return journal_create(o, w)
+            return journal_prior(o, w, 32)
+        if failed(result) or result < 3:
+            return audit_failure(o, w)
+        put(w, J_FD, result)
+        return call(o, w, 40, 5, result, J_STAT, 0, 0, 0, 0, 12)
+    if phase == 32:
+        if result == NEG4:
+            return journal_prior(o, w, 32)
+        if result != 1 or byte(w, J_READ) != 10:
+            return audit_failure(o, w)
+        return journal_create(o, w)
+    if phase == 33:
+        if failed(result) or result < 3:
+            return audit_failure(o, w)
+        put(w, J_FD, result)
+        put(w, J_DONE, 0)
+        return journal_header_io(o, w, 34, 1)
+    if phase == 34:
+        if result != NEG4:
+            if failed(result) or result == 0 or result > J_BYTES - get(w, J_DONE):
+                return audit_failure(o, w)
+            put(w, J_DONE, get(w, J_DONE) + result)
+        if get(w, J_DONE) < J_BYTES:
+            return journal_header_io(o, w, 34, 1)
+        return call(o, w, 35, 74, get(w, J_FD), 0, 0, 0, 0, 0, 0)
+    if phase == 35:
+        if failed(result):
+            return audit_failure(o, w)
+        return call(o, w, 51, 5, get(w, J_FD), J_STAT, 0, 0, 0, 0, 12)
+    if phase == 36:
+        if failed(result):
+            return audit_failure(o, w)
+        fd = get(w, 1624)
+        return call(o, w, 37, 316, fd, J_TEMP, fd, J_PATH, 1, 0, 204)
+    if phase == 37:
+        if failed(result):
+            return audit_failure(o, w)
+        return call(o, w, 38, 74, get(w, 1624), 0, 0, 0, 0, 0, 0)
+    if phase == 38:
+        if failed(result):
+            return audit_failure(o, w)
+        return call(o, w, 52, 262, get(w, 1624), J_PATH, J_READ, 256, 0, 0, 60)
+    if phase == 40:
+        if failed(result) or journal_file(w, J_STAT, 1 + get(w, J_ACTIVE)) == False:
+            return audit_failure(o, w)
+        if get(w, J_ACTIVE) != 0 and equal(w, J_STAT, J_ACTIVE_STAT, 16) == False:
+            return audit_failure(o, w)
+        put(w, J_DONE, 0)
+        return journal_header_io(o, w, 41, 17)
+    if phase == 41:
+        if result != NEG4:
+            if failed(result) or result == 0 or result > J_BYTES - get(w, J_DONE):
+                return audit_failure(o, w)
+            put(w, J_DONE, get(w, J_DONE) + result)
+        if get(w, J_DONE) < J_BYTES:
+            return journal_header_io(o, w, 41, 17)
+        return call(o, w, 42, 262, get(w, 1624), J_PATH, J_READ, 256, 0, 0, 60)
+    if phase == 42:
+        if failed(result) or journal_file(w, J_READ, 1 + get(w, J_ACTIVE)) == False or same_stamp(w, J_STAT, J_READ) == False:
+            return audit_failure(o, w)
+        if journal_valid(w) == False:
+            return audit_failure(o, w)
+        return journal_close(o, w, 43)
+    if phase == 43:
+        if failed(result):
+            return audit_failure(o, w)
+        return enter(w, 2, 73)
+    if phase == 44:
+        if line(w) != get(w, J_LENGTH):
+            return audit_failure(o, w)
+        put(w, 1648, get(w, J_LENGTH))
+        put(w, J_SCAN, get(w, J_OFFSET))
+        put(w, J_LINE, 0)
+        put(w, J_MATCH, 1)
+        put(w, J_FOUND, 0)
+        if get(w, J_OFFSET) != 0:
+            return journal_prior(o, w, 45)
+        return journal_read_row(o, w)
+    if phase == 45:
+        if result == NEG4:
+            return journal_prior(o, w, 45)
+        if result != 1 or byte(w, J_READ) != 10:
+            return audit_failure(o, w)
+        return journal_read_row(o, w)
+    if phase == 46:
+        if result == NEG4:
+            return journal_read_row(o, w)
+        if failed(result) or result == 0 or result > 4096 or result > get(w, J_SIZE) - get(w, J_SCAN):
+            return audit_failure(o, w)
+        if journal_scan(w, result) == False:
+            return audit_failure(o, w)
+        put(w, J_SCAN, get(w, J_SCAN) + result)
+        return audit_clock(o, w, 47)
+    if phase == 47:
+        if audit_has_time(w, result) == False:
+            return audit_failure(o, w)
+        return journal_read_row(o, w)
+    if phase == 48:
+        # Our own link publication changes the directory timestamps. Rebase
+        # the stamp only after proving the original ordinary directory identity.
+        if failed(result) or equal(w, 9216, 18144, 40) == False:
+            return audit_failure(o, w)
+        copy_state(w, 9216, 18144, 144)
+        put(w, 1640, 0)
+        return audit_clock(o, w, 49)
+    if phase == 49:
+        if audit_has_time(w, result) == False:
+            return audit_failure(o, w)
+        if get(w, 1640) == get(w, 1648):
+            return call(o, w, 11, 75, get(w, 1632), 0, 0, 0, 0, 0, 0)
+        if get(w, J_ACTIVE) != 0:
+            return audit_write(o, w)
+        fd = get(w, 1624)
+        return call(o, w, 54, 265, fd, J_PATH, fd, J_ACTIVE_PATH, 0, 0, 204)
+    if phase == 50:
+        return audit_failure(o, w)
+    if phase == 51:
+        if failed(result) or safe_regular(w, J_STAT, 1) == False or get(w, J_STAT + 48) != J_BYTES:
+            return audit_failure(o, w)
+        return journal_close(o, w, 36)
+    if phase == 52:
+        # rename may change ctime; the named file must have the same inode,
+        # type, owner, link count and byte size as the synced anonymous role.
+        if failed(result) or safe_regular(w, J_READ, 1) == False:
+            return audit_failure(o, w)
+        if equal(w, J_STAT, J_READ, 64) == False:
+            return audit_failure(o, w)
+        return call(o, w, 48, 5, get(w, 1624), 9216, 0, 0, 0, 0, 12)
+    if phase == 53:
+        if result != NEG2:
+            if failed(result) or journal_file(w, J_ACTIVE_STAT, 2) == False:
+                return audit_failure(o, w)
+            if get(w, 1616) != 0:
+                return audit_failure(o, w)
+            put(w, J_ACTIVE, 1)
+        if get(w, 1616) == 0:
+            return journal_open(o, w)
+        if get(w, J_SIZE) == 0:
+            return first_audit_write(o, w)
+        put(w, 1640, get(w, J_SIZE) - 1)
+        return read_audit_tail(o, w)
+    if phase == 54:
+        if failed(result):
+            return audit_failure(o, w)
+        return journal_active_stat(o, w, 55)
+    if phase == 55:
+        if journal_active_bound(w, result) == False:
+            return audit_failure(o, w)
+        put(w, J_ACTIVE, 1)
+        return call(o, w, 56, 74, get(w, 1624), 0, 0, 0, 0, 0, 0)
+    if phase == 56:
+        if failed(result):
+            return audit_failure(o, w)
+        return audit_clock(o, w, 49)
+    if phase == 57:
+        if journal_active_bound(w, result) == False:
+            return audit_failure(o, w)
+        return call(o, w, 58, 263, get(w, 1624), J_ACTIVE_PATH, 0, 0, 0, 0, 12)
+    if phase == 58:
+        if failed(result):
+            return audit_failure(o, w)
+        return call(o, w, 59, 5, get(w, 1624), 9216, 0, 0, 0, 0, 12)
+    if phase == 59:
+        if failed(result) or equal(w, 9216, 18144, 40) == False:
+            return audit_failure(o, w)
+        copy_state(w, 9216, 18144, 144)
+        return call(o, w, 12, 74, get(w, 1624), 0, 0, 0, 0, 0, 0)
+    if phase == 60:
+        if audit_has_time(w, result) == False:
+            return audit_failure(o, w)
+        return enter(w, get(w, 1600), get(w, 1608))
+    return audit_failure(o, w)
+
+def journal_file(w:mutbuf, at:u64, links:u64) -> bool:
+    return getn(w, at + 24, 4) & 61951 == 33152 and get(w, at + 16) == links and getn(w, at + 28, 4) == get(w, 24) and get(w, at + 48) == J_BYTES
+
+def journal_active_bound(w:mutbuf, result:u64) -> bool:
+    return failed(result) == False and journal_file(w, J_ACTIVE_STAT, 2) and equal(w, J_STAT, J_ACTIVE_STAT, 16)
+
+def journal_create(o:mutbuf, w:mutbuf) -> u32:
+    put(w, J_MAGIC, J_VERSION)
+    put(w, J_DEV, get(w, 18000))
+    put(w, J_INO, get(w, 18008))
+    put(w, J_CREATED, get(w, 1512))
+    put(w, J_PID, get(w, 32))
+    put(w, J_LENGTH, get(w, 1648))
+    copy_state(w, get(w, S_JOB_DIGEST), J_DIGEST, 64)
+    at = text_journal_temp(w, J_TEMP)
+    at = decimal(w, at, get(w, 32))
+    store(w, at, 45)
+    at = decimal(w, at + 1, get(w, 48))
+    store(w, at, 0)
+    return call(o, w, 33, 257, get(w, 1624), J_TEMP, 655553, 384, 0, 0, 12)
+
+def journal_valid(w:mutbuf) -> bool:
+    return get(w, J_MAGIC) == J_VERSION and get(w, J_DEV) == get(w, 18000) and get(w, J_INO) == get(w, 18008) and get(w, J_OFFSET) <= get(w, J_SIZE) and get(w, J_LENGTH) > 0 and get(w, J_LENGTH) <= 512 and get(w, J_PID) > 0 and get(w, J_PID) <= 2147483647 and get(w, J_CREATED) > 0 and get(w, J_TIME) > 0 and get(w, S_JOB_DIGEST + 8) == 64 and equal(w, J_DIGEST, get(w, S_JOB_DIGEST), 64)
+
+def journal_header_io(o:mutbuf, w:mutbuf, phase:u64, syscall:u64) -> u32:
+    done = get(w, J_DONE)
+    return call(o, w, phase, syscall, get(w, J_FD), J_MAGIC + done, J_BYTES - done, done, 0, 0, 12)
+
+def journal_close(o:mutbuf, w:mutbuf, phase:u64) -> u32:
+    fd = get(w, J_FD)
+    put(w, J_FD, 0)
+    return call(o, w, phase, 3, fd, 0, 0, 0, 0, 0, 0)
+
+def journal_prior(o:mutbuf, w:mutbuf, phase:u64) -> u32:
+    return call(o, w, phase, 17, get(w, 1632), J_READ, 1, get(w, J_OFFSET) - 1, 0, 0, 12)
+
+# The reservation can have been published before any audit bytes were written.
+# Other keys may then have written complete rows. Only append after a complete
+# line, or resume the exact known prefix at EOF; never truncate the stream.
+def journal_read_row(o:mutbuf, w:mutbuf) -> u32:
+    left = get(w, J_SIZE) - get(w, J_SCAN)
+    if left != 0:
+        if left > 4096:
+            left = 4096
+        return call(o, w, 46, 17, get(w, 1632), J_READ, left, get(w, J_SCAN), 0, 0, 12)
+    prefix = get(w, J_LINE)
+    if prefix != 0 and (get(w, J_ACTIVE) == 0 or get(w, J_FOUND) != 0 or get(w, J_MATCH) == 0 or prefix >= get(w, J_LENGTH)):
+        return audit_failure(o, w)
+    if get(w, J_FOUND) != 0:
+        prefix = get(w, J_LENGTH)
+    put(w, 1640, prefix)
+    # Close the crash window after the earlier rename but before its directory sync.
+    return call(o, w, 39, 74, get(w, 1624), 0, 0, 0, 0, 0, 0)
+
+def journal_scan(w:mutbuf, size:u64) -> bool:
+    pos = 0
+    seen = get(w, J_LINE)
+    match = get(w, J_MATCH)
+    found = get(w, J_FOUND)
+    expected = get(w, J_LENGTH)
+    while pos < size:
+        value = byte(w, J_READ + pos)
+        if seen >= expected or value != byte(w, JSON + seen):
+            match = 0
+        seen = seen + 1
+        if value == 10:
+            if match != 0 and seen == expected:
+                if found != 0:
+                    return False
+                found = 1
+            seen = 0
+            match = 1
+        pos = pos + 1
+    put(w, J_LINE, seen)
+    put(w, J_MATCH, match)
+    put(w, J_FOUND, found)
+    return True

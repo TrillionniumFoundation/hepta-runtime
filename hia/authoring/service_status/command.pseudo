@@ -1,0 +1,161 @@
+def command(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<80 or read64(s,0)!=REQUEST:
+        return INVALID
+    size=read64(s,8)
+    scope=read64(s,16)
+    uid=read64(s,24)
+    envbytes=read64(s,32)
+    count=read64(s,40)
+    ready=read64(s,72)
+    if size==0 or size>128 or scope>1 or uid>4294967295 or ready>1:
+        return INVALID
+    if size>length(s)-80 or envbytes!=length(s)-80-size or count>envbytes//9:
+        return INVALID
+    if valid_name(s,80,size)==0 or valid_environment(s,80+size,count)==0:
+        return INVALID
+    if length(o)<1024+envbytes or length(w)<1024:
+        return SHORT
+    fill_range(o,0,64,0)
+    fill_range(w,0,1024,0)
+    root(w,uid)
+    put(o,0,RESPONSE)
+    if scope==1 and ready==0:
+        put(o,8,4)
+        length_root=get(w,0)
+        put(o,16,length_root)
+        copy_range(o,w,64,128,length_root)
+        store(o,64+length_root,0)
+        return 64
+    if scope==1:
+        if read64(s,48)!=0 or (read64(s,56)&61440)!=16384 or read64(s,64)!=uid:
+            put(o,8,3)
+            return 64
+    else:
+        if read64(s,48)!=0 or read64(s,56)!=0 or read64(s,64)!=0 or ready!=0:
+            return INVALID
+    put(o,64,COMMAND)
+    put(o,72,9)
+    put(o,80,6+scope)
+    put(o,96,6)
+    put(o,104,0)
+    put(o,112,0)
+    put(o,120,0)
+    copy_literal(o,128,EXECUTABLE)
+    store(o,137,0)
+    at=record(o,138,EXECUTABLE)
+    if scope==1:
+        at=record(o,at,USER_FLAG)
+    at=record(o,at,SHOW)
+    at=record(o,at,NO_PAGER)
+    at=record(o,at,PROPERTIES)
+    at=record(o,at,SEPARATOR)
+    put(o,at,size)
+    copy_range(o,s,at+8,80,size)
+    store(o,at+8+size,0)
+    at=at+9+size
+    n=0
+    src=80+size
+    i=0
+    while i<count:
+        length_env=read64(s,src)
+        keep=True
+        if scope==1:
+            key=key_size(s,src+8,length_env)
+            if key==0 or key==length_env or key_is_reserved(s,src+8,key)!=0:
+                keep=False
+            elif key_exists(s,80+size,src,src+8,key)!=0:
+                keep=False
+        if keep:
+            copy_range(o,s,at,src,length_env+9)
+            at=at+length_env+9
+            n=n+1
+        src=src+length_env+9
+        i=i+1
+    if scope==1:
+        root_size=get(w,0)
+        put(o,at,16+root_size)
+        copy_literal(o,at+8,RUNTIME_PREFIX)
+        copy_range(o,w,at+24,128,root_size)
+        store(o,at+24+root_size,0)
+        at=at+25+root_size
+        put(o,at,39+root_size)
+        copy_literal(o,at+8,BUS_PREFIX)
+        copy_range(o,w,at+43,128,root_size)
+        copy_literal(o,at+43+root_size,BUS_SUFFIX)
+        store(o,at+47+root_size,0)
+        at=at+48+root_size
+        n=n+2
+    put(o,88,n)
+    put(o,104,at-64)
+    put(o,16,at-64)
+    return 64
+
+def valid_name(s:readbuf,at:u64,size:u64) -> u64:
+    i=0
+    while i<size:
+        ch=byte(s,at+i)
+        if (ch<65 or ch>90) and (ch<97 or ch>122) and (ch<48 or ch>57) and ch!=46 and ch!=95 and ch!=45 and ch!=64:
+            return 0
+        i=i+1
+    return 1
+
+def valid_environment(s:readbuf,at:u64,count:u64) -> u64:
+    i=0
+    while i<count:
+        if length(s)-at<9:
+            return 0
+        size=read64(s,at)
+        if size>length(s)-at-9 or byte(s,at+8+size)!=0:
+            return 0
+        j=0
+        while j<size:
+            if byte(s,at+8+j)==0:
+                return 0
+            j=j+1
+        at=at+9+size
+        i=i+1
+    return choose(at==length(s),1,0)
+
+def key_size(s:readbuf,at:u64,size:u64) -> u64:
+    i=0
+    while i<size and byte(s,at+i)!=61:
+        i=i+1
+    return i
+
+def key_exists(s:readbuf,at:u64,end:u64,key:u64,size:u64) -> u64:
+    while at<end:
+        length_env=read64(s,at)
+        if key_size(s,at+8,length_env)==size:
+            i=0
+            while i<size and byte(s,at+8+i)==byte(s,key+i):
+                i=i+1
+            if i==size:
+                return 1
+        at=at+9+length_env
+    return 0
+
+def root(w:mutbuf,uid:u64) -> u64:
+    copy_literal(w,128,ROOT_PREFIX)
+    at=512
+    while uid>=10:
+        store(w,at,48+uid%10)
+        uid=uid//10
+        at=at+1
+    store(w,at,48+uid)
+    size=10
+    while at>=512:
+        store(w,128+size,byte(w,at))
+        size=size+1
+        at=at-1
+    put(w,0,size)
+    return 0
+
+def record(o:mutbuf,at:u64,which:u64) -> u64:
+    size=literal_size(which)
+    put(o,at,size)
+    copy_literal(o,at+8,which)
+    store(o,at+8+size,0)
+    return at+9+size
+
+def get(s:readbuf,at:u64) -> u64:
+    return read64(s,at)

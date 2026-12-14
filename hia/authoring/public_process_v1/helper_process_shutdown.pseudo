@@ -1,0 +1,66 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)!=64 or load(s,0)!=SHUTDOWN_REQUEST:
+        return INVALID
+    at=8
+    while at<64:
+        if load(s,at)!=0:
+            return INVALID
+        at=at+8
+    if length(o)<128 or length(w)<12288:
+        return SHORT
+    if get(w,0)==0:
+        fill_range(w,0,12288,0)
+        put(w,0,SHUTDOWN_STATE)
+        return effect(o,w,601,REGFREEZE,0,0,0,0,0,0)
+    if get(w,0)!=SHUTDOWN_STATE:
+        return INVALID
+    if get(w,8)==999:
+        return done(o,w)
+    if get(w,ACK_AT)!=ACK or get(w,ACK_AT+8)!=get(w,16) or get(w,ACK_AT+16)!=get(w,368):
+        return INVALID
+    if get(w,ACK_AT+24)>4095 or get(w,ACK_AT+56)!=0:
+        return INVALID
+    phase=get(w,8)
+    error=get(w,ACK_AT+24)
+    value=get(w,ACK_AT+32)
+    other=get(w,ACK_AT+40)
+    if phase==601:
+        if error!=0:
+            return INVALID
+        return effect(o,w,602,CLOCK,0,0,0,0,0,0)
+    if phase==602:
+        if error!=0 or value>9223372036854775804 or other>=1000000000:
+            return INVALID
+        put(w,112,value+3)
+        put(w,120,other)
+        return effect(o,w,603,REGSNAPSHOT,0,0,0,0,0,0)
+    if phase==603:
+        if error!=0 or other>1:
+            return INVALID
+        if value==0:
+            if other==1:
+                return begin_result(o,w,608,609,2,0,14,0,1)
+            else:
+                return begin_result(o,w,608,609,0,0,0,0,1)
+        return effect(o,w,604,CLOCK,0,0,0,0,0,0)
+    if phase==604:
+        if error!=0 or other>=1000000000:
+            return INVALID
+        if expired(w,value,other,112):
+            return begin_result(o,w,608,609,2,0,15,0,1)
+        return sleep_tick(o,w,605)
+    if phase==605:
+        if error==4:
+            return effect(o,w,605,SLEEP,value,other,0,0,0,0)
+        if error!=0:
+            return INVALID
+        return effect(o,w,603,REGSNAPSHOT,0,0,0,0,0,0)
+    if phase==608:
+        if error!=0:
+            return INVALID
+        put(w,8,999)
+        return done(o,w)
+    if phase==609:
+        return after_result(o,w,error,value)
+    return INVALID
+

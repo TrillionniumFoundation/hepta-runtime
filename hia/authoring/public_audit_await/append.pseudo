@@ -1,0 +1,258 @@
+def mkdir_advance(w:mutbuf) -> u64:
+    at=read64(w,624)
+    end=read64(w,80)
+    if at==end:
+        return effect(w,20,4,path_region(w,0),read64(w,72),658498,384,0)
+    base=path_region(w,1)
+    while at<end and byte(w,base+at)==47:
+        at=at+1
+    while at<end and byte(w,base+at)!=47:
+        at=at+1
+    put(w,624,at)
+    copy_range(w,w,path_region(w,7),base,at)
+    store(w,path_region(w,7)+at,0)
+    return effect(w,10,2,path_region(w,7),at,511,0,0)
+
+def validate_step(s:readbuf,o:mutbuf,w:mutbuf,phase:u64) -> u64:
+    if phase==50:
+        if io_error(w)!=0:
+            return fail_or_cold(w,0,io_error(w))
+        if read64(w,STAT)!=read64(w,560) or read64(w,STAT+8)!=read64(w,568):
+            return fail_or_cold(w,6,0)
+        return effect(w,51,3,path_region(w,0),read64(w,72),STAT,0,0)
+    if phase==51:
+        if io_error(w)!=0:
+            return fail_or_cold(w,0,io_error(w))
+        if read64(w,STAT)!=read64(w,560) or read64(w,STAT+8)!=read64(w,568):
+            return fail_or_cold(w,6,0)
+        put(w,1000,read64(w,96))
+        return canonical_effect(w,52,path_region(w,0),read64(w,72))
+    if phase==52:
+        result=canonical_result(w)
+        if result!=AGAIN:
+            return result
+        n=read64(w,96)
+        if n!=read64(w,1000) or same_bytes(w,path_region(w,3),w,path_region(w,6)+32,n)==0:
+            return fail_or_cold(w,6,0)
+        return effect(w,53,3,path_region(w,3),n,STAT,0,0)
+    if phase==53:
+        if io_error(w)!=0:
+            return fail_or_cold(w,0,io_error(w))
+        if read64(w,STAT)!=read64(w,560) or read64(w,STAT+8)!=read64(w,568):
+            return fail_or_cold(w,6,0)
+        put(w,608,0)
+        return validate_named_directory(w)
+    if phase==54:
+        if io_error(w)!=0:
+            return fail_or_cold(w,0,io_error(w))
+        at=STAMP+read64(w,608)*96
+        if read64(w,STAT)!=read64(w,at) or read64(w,STAT+8)!=read64(w,at+8):
+            return fail_or_cold(w,7,0)
+        return effect(w,55,5,read64(w,144+read64(w,608)*8),STAT,0,0,0)
+    if phase==55:
+        if io_error(w)!=0:
+            return fail_or_cold(w,0,io_error(w))
+        if (read64(w,STAT+24)&61440)!=16384:
+            return fail_or_cold(w,5,0)
+        stamp_metadata(w,TEMP_STAMP)
+        if same_bytes(w,TEMP_STAMP,w,STAMP+read64(w,608)*96,48)==0:
+            return fail_or_cold(w,7,0)
+        return namespace_begin(w,read64(w,144+read64(w,608)*8),56)
+    if phase==56:
+        i=read64(w,608)
+        if same_bytes(w,TOKEN,w,STAMP+i*96+48,48)==0:
+            return fail_or_cold(w,7,0)
+        i=i+1
+        put(w,608,i)
+        if i<3:
+            return validate_named_directory(w)
+        mode=read64(w,192)
+        if mode==2:
+            return effect(w,79,23,read64(w,136),8,0,0,0)
+        if mode==3:
+            return effect(w,77,5,read64(w,136),STAT,0,0,0)
+        if mode==1:
+            return effect(w,70,11,read64(w,136),0,0,0,0)
+        put(w,8,75)
+        return AGAIN
+    return FAULT
+
+def append_step(s:readbuf,o:mutbuf,w:mutbuf,phase:u64) -> u64:
+    if phase==70:
+        put(w,136,read64(w,184))
+        put(w,184,0)
+        put(w,8,75)
+        return AGAIN
+    if phase==71:
+        return effect(w,72,8,read64(w,136),read64(w,120)+read64(w,600),read64(w,112)-read64(w,600),0,0)
+    if phase==72:
+        err=io_error(w)
+        if err==4:
+            put(w,8,71)
+            return AGAIN
+        if err!=0:
+            return fail(w,0,err)
+        n=io_result(w)
+        remain=read64(w,112)-read64(w,600)
+        if n>remain:
+            return FAULT
+        if n==0:
+            return fail(w,8,0)
+        put(w,600,read64(w,600)+n)
+        if n<remain:
+            put(w,8,71)
+            return AGAIN
+        return effect(w,73,9,read64(w,136),0,0,0,0)
+    if phase==73:
+        if io_error(w)!=0:
+            return fail(w,0,io_error(w))
+        if read64(w,616)==1:
+            put(w,192,2)
+            return effect(w,50,5,read64(w,136),STAT,0,0,0)
+        put(w,608,0)
+        return synchronize_next(w)
+    if phase==74:
+        if io_error(w)!=0:
+            return fail(w,0,io_error(w))
+        return synchronize_next(w)
+    if phase==75:
+        return effect(w,76,23,read64(w,136),6,0,0,0)
+    if phase==76:
+        if io_error(w)==4 or io_error(w)==11:
+            return effect(w,80,25,0,0,0,0,0)
+        if io_error(w)!=0:
+            return fail(w,0,io_error(w))
+        return effect(w,81,25,0,0,0,0,0)
+    if phase==77:
+        if io_error(w)!=0:
+            return fail(w,0,io_error(w))
+        mode=read64(w,STAT+24)&4294967295
+        if mode&61440!=32768:
+            return fail(w,1,0)
+        if read64(w,STAT+16)!=1 or read64(w,STAT+24)>>32!=read64(w,592):
+            return fail(w,2,0)
+        if mode&63!=0:
+            return fail(w,3,0)
+        end=read64(w,STAT+48)
+        if end==0:
+            put(w,8,71)
+            return AGAIN
+        if end>=9223372036854775808:
+            return FAULT
+        put(w,632,end-1)
+        return effect(w,78,24,read64(w,136),TIME,1,end-1,0)
+    if phase==78:
+        err=io_error(w)
+        if err==4:
+            return effect(w,78,24,read64(w,136),TIME,1,read64(w,632),0)
+        if err!=0:
+            return fail(w,0,err)
+        if io_result(w)!=1 or byte(w,TIME)!=10:
+            return fail(w,9,0)
+        put(w,8,71)
+        return AGAIN
+    if phase==79:
+        if io_error(w)==4:
+            return effect(w,79,23,read64(w,136),8,0,0,0)
+        if io_error(w)!=0:
+            return fail(w,0,io_error(w))
+        return effect(w,82,25,0,0,0,0,0)
+    if phase==80:
+        if io_error(w)!=0:
+            return fail(w,0,io_error(w))
+        put(w,8,75)
+        return AGAIN
+    if phase==81:
+        if io_error(w)!=0:
+            return fail(w,0,io_error(w))
+        put(w,616,read64(w,192))
+        put(w,192,3)
+        return effect(w,50,5,read64(w,136),STAT,0,0,0)
+    if phase==82:
+        if io_error(w)!=0:
+            return fail(w,0,io_error(w))
+        put(w,128,1)
+        return result_success(o,w)
+    return FAULT
+
+def audit_error_literal(o:mutbuf,at:u64,kind:u64) -> u64:
+    if kind==1:
+        return error_literal_1(o,at)
+    if kind==2:
+        return error_literal_2(o,at)
+    if kind==3:
+        return error_literal_3(o,at)
+    if kind==4:
+        return error_literal_4(o,at)
+    if kind==5:
+        return error_literal_5(o,at)
+    if kind==6:
+        return error_literal_6(o,at)
+    if kind==7:
+        return error_literal_7(o,at)
+    if kind==8:
+        return error_literal_8(o,at)
+    if kind==9:
+        return error_literal_9(o,at)
+    return at
+def error_literal_9(o:mutbuf,at:u64) -> u64:
+    store(o,at+0,97)
+    store(o,at+1,117)
+    store(o,at+2,100)
+    store(o,at+3,105)
+    store(o,at+4,116)
+    store(o,at+5,32)
+    store(o,at+6,115)
+    store(o,at+7,105)
+    store(o,at+8,110)
+    store(o,at+9,107)
+    store(o,at+10,32)
+    store(o,at+11,104)
+    store(o,at+12,97)
+    store(o,at+13,115)
+    store(o,at+14,32)
+    store(o,at+15,97)
+    store(o,at+16,110)
+    store(o,at+17,32)
+    store(o,at+18,105)
+    store(o,at+19,110)
+    store(o,at+20,99)
+    store(o,at+21,111)
+    store(o,at+22,109)
+    store(o,at+23,112)
+    store(o,at+24,108)
+    store(o,at+25,101)
+    store(o,at+26,116)
+    store(o,at+27,101)
+    store(o,at+28,32)
+    store(o,at+29,114)
+    store(o,at+30,101)
+    store(o,at+31,99)
+    store(o,at+32,111)
+    store(o,at+33,114)
+    store(o,at+34,100)
+    store(o,at+35,59)
+    store(o,at+36,32)
+    store(o,at+37,112)
+    store(o,at+38,114)
+    store(o,at+39,101)
+    store(o,at+40,115)
+    store(o,at+41,101)
+    store(o,at+42,114)
+    store(o,at+43,118)
+    store(o,at+44,101)
+    store(o,at+45,100)
+    store(o,at+46,32)
+    store(o,at+47,102)
+    store(o,at+48,111)
+    store(o,at+49,114)
+    store(o,at+50,32)
+    store(o,at+51,114)
+    store(o,at+52,101)
+    store(o,at+53,99)
+    store(o,at+54,111)
+    store(o,at+55,118)
+    store(o,at+56,101)
+    store(o,at+57,114)
+    store(o,at+58,121)
+    return at+59

@@ -1,0 +1,179 @@
+def value(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<32 or read64(s,0)!=PROFILES or read64(s,16)!=0 or read64(s,24)!=0:
+        return INVALID
+    count=read64(s,8)
+    if count>(length(s)-32)//112:
+        return INVALID
+    record=32
+    i=0
+    while i<count:
+        record=validate_record(s,record)
+        if record==MAXIMUM:
+            return INVALID
+        i=i+1
+    if record!=length(s):
+        return INVALID
+    needed=render(s,o,0)
+    if needed>=MAX_OUTPUT:
+        if length(o)<32:
+            return CAPACITY
+        return growth(o,3,0)
+    if length(o)<needed:
+        if length(o)<32:
+            return CAPACITY
+        return growth(o,2,needed)
+    put(o,0,RESPONSE)
+    put(o,8,0)
+    put(o,16,0)
+    put(o,24,needed-32)
+    if render(s,o,1)!=needed:
+        return FAULT
+    return needed
+
+def validate_record(s:readbuf,record:u64) -> u64:
+    if record>length(s) or length(s)-record<112:
+        return MAXIMUM
+    size=read64(s,record)
+    if size<112 or size>length(s)-record or read64(s,record+104)!=0 or read64(s,record+64)>255:
+        return MAXIMUM
+    end=record+size
+    at=record+112
+    field=0
+    while field<5:
+        n=read64(s,record+8+field*8)
+        if n==MAXIMUM:
+            if field<3:
+                return MAXIMUM
+        else:
+            if n>end-at or utf8(s,at,n)==0:
+                return MAXIMUM
+            at=at+n
+        field=field+1
+    providers=read64(s,record+48)
+    if providers>(end-at)//8:
+        return MAXIMUM
+    i=0
+    while i<providers:
+        if end-at<8:
+            return MAXIMUM
+        n=read64(s,at)
+        at=at+8
+        if n>end-at or utf8(s,at,n)==0:
+            return MAXIMUM
+        at=at+n
+        i=i+1
+    if at!=end:
+        return MAXIMUM
+    return end
+
+def render(s:readbuf,o:mutbuf,write:u64) -> u64:
+    at=literal(o,32,0,write)
+    record=32
+    i=0
+    count=read64(s,8)
+    while i<count:
+        if i!=0:
+            at=literal(o,at,1,write)
+        at=render_record(s,o,record,at,write)
+        if at>=MAX_OUTPUT:
+            return MAX_OUTPUT
+        record=record+read64(s,record)
+        i=i+1
+    return literal(o,at,2,write)
+
+def render_record(s:readbuf,o:mutbuf,record:u64,at:u64,write:u64) -> u64:
+    at=literal(o,at,3,write)
+    transport=choose(read64(s,record+40)==MAXIMUM,4,5)
+    at=literal(o,at,transport,write)
+    at=literal(o,at,6,write)
+    at=string_field(s,o,record,1,at,write)
+    at=literal(o,at,7,write)
+    at=decimal(o,at,read64(s,record+88),write)
+    at=literal(o,at,8,write)
+    at=decimal(o,at,read64(s,record+64),write)
+    at=literal(o,at,9,write)
+    at=decimal(o,at,read64(s,record+72),write)
+    at=literal(o,at,10,write)
+    at=decimal(o,at,read64(s,record+56),write)
+    at=literal(o,at,11,write)
+    at=decimal(o,at,read64(s,record+80),write)
+    at=literal(o,at,12,write)
+    at=decimal(o,at,read64(s,record+96),write)
+    at=literal(o,at,13,write)
+    at=string_field(s,o,record,4,at,write)
+    at=literal(o,at,14,write)
+    at=string_field(s,o,record,0,at,write)
+    at=literal(o,at,15,write)
+    pos=field_at(s,record,5)
+    providers=read64(s,record+48)
+    i=0
+    while i<providers:
+        if i!=0:
+            at=literal(o,at,1,write)
+        n=read64(s,pos)
+        at=string_bytes(s,o,pos+8,n,at,write)
+        pos=pos+8+n
+        i=i+1
+    at=literal(o,at,16,write)
+    at=string_field(s,o,record,3,at,write)
+    at=literal(o,at,17,write)
+    at=string_field(s,o,record,2,at,write)
+    return literal(o,at,18,write)
+
+def field_at(s:readbuf,record:u64,field:u64) -> u64:
+    at=record+112
+    i=0
+    while i<field:
+        n=read64(s,record+8+i*8)
+        if n!=MAXIMUM:
+            at=at+n
+        i=i+1
+    return at
+
+def string_field(s:readbuf,o:mutbuf,record:u64,field:u64,at:u64,write:u64) -> u64:
+    n=read64(s,record+8+field*8)
+    if n==MAXIMUM:
+        return literal(o,at,19,write)
+    return string_bytes(s,o,field_at(s,record,field),n,at,write)
+
+def string_bytes(s:readbuf,o:mutbuf,pos:u64,n:u64,at:u64,write:u64) -> u64:
+    if write==0:
+        return at+2+escape_size(s,pos,n)
+    store(o,at,34)
+    at=escaped(s,o,pos,n,at+1)
+    store(o,at,34)
+    return at+1
+
+def decimal(o:mutbuf,at:u64,value:u64,write:u64) -> u64:
+    power=1
+    while value//power>=10:
+        power=power*10
+    while power!=0:
+        if write!=0:
+            store(o,at,48+value//power)
+        at=at+1
+        value=value%power
+        power=power//10
+    return at
+
+def read64(s:readbuf,at:u64) -> u64:
+    value=0
+    i=0
+    while i<8:
+        value=value|(byte(s,at+i)<<(i*8))
+        i=i+1
+    return value
+
+def put(o:mutbuf,at:u64,value:u64) -> u64:
+    i=0
+    while i<8:
+        store(o,at+i,(value>>(i*8))&255)
+        i=i+1
+    return 0
+
+def growth(o:mutbuf,kind:u64,needed:u64) -> u32:
+    put(o,0,GROW)
+    put(o,8,kind)
+    put(o,16,needed)
+    put(o,24,0)
+    return NEED_GROW

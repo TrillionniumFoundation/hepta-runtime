@@ -1,0 +1,640 @@
+def os_fail(w: mutbuf, number: u64, named: u64) -> u64:
+    put(w, FP_RAWERR, 0)
+    put(w, 216, 0)
+    put(w, 224, number)
+    put(w, 264, named)
+    size = 0
+    if named != 0:
+        size = get(w, 296)
+        copy_within(w, get(w, 368), get(w, 336), size)
+    put(w, 280, size)
+    put(w, 8, 90)
+    return NEXT
+
+def open_source(o: mutbuf, w: mutbuf) -> u64:
+    phase = get(w, 8)
+    result = get(w, 40)
+    if phase == 20:
+        if c_component(w, get(w, 136), get(w, 144)) == 0:
+            return fail(w, 4)
+        put(w, 8, 22)
+        return NEXT
+    if phase == 22:
+        return request(w, o, 23, 1, 3, get(w, 88), 0, 0, get(w, 336), get(w, 296) + 1)
+    if phase == 23:
+        if result == MAXIMUM - 3:
+            put(w, 8, 22)
+            return NEXT
+        if negative(result) != 0:
+            return os_fail(w, 0 - result, 1)
+        if get(w, 48) != 0:
+            return INVALID
+        put(w, 96, result)
+        put(w, 8, 24)
+        return NEXT
+    if phase == 24:
+        return request(w, o, 25, 1, 6, get(w, 96), 0, 0, 0, 0)
+    if phase == 25:
+        if result == MAXIMUM - 3:
+            put(w, 8, 24)
+            return NEXT
+        if negative(result) != 0:
+            os_fail(w, 0 - result, 0)
+            put(w, 8, 34)
+            return NEXT
+        if result != 0 or get(w, 48) != 144:
+            return INVALID
+        copy_within(w, LAST_STAT, get(w, 392), 144)
+        if u32_at(w, LAST_STAT + 24) & 61440 != 32768:
+            return fail(w, 5)
+        if get(w, 56) == 3:
+            put(w, 8, 26)
+        else:
+            put(w, 8, 28)
+        return NEXT
+    if phase == 26:
+        return request(w, o, 27, 1, 9, 0, 0, 0, 0, 0)
+    if phase == 27:
+        if get(w, 48) != 0 or negative(result) != 0:
+            return INVALID
+        if u32_at(w, LAST_STAT + 28) != result or get(w, LAST_STAT + 16) != 1 or u32_at(w, LAST_STAT + 24) & 63 != 0:
+            return fail(w, 5)
+        put(w, 8, 28)
+        return NEXT
+    if phase == 28:
+        if get(w, 56) == 2 and get(w, FP_INIT) == 0:
+            put(w, 8, 100)
+            return NEXT
+        return request(w, o, 29, 1, 6, get(w, 96), 0, 0, 0, 0)
+    if phase == 29:
+        if result == MAXIMUM - 3:
+            put(w, 8, 28)
+            return NEXT
+        if negative(result) != 0:
+            return os_fail(w, 0 - result, 0)
+        if result != 0 or get(w, 48) != 144:
+            return INVALID
+        copy_within(w, OLD_STAT, get(w, 392), 144)
+        if get(w, 56) == 3:
+            put(w, 184, 4097)
+            put(w, 8, 36)
+        else:
+            put(w, 8, 30)
+        return NEXT
+    if phase == 30:
+        put(w, get(w, 376), STAT_TAG)
+        put(w, get(w, 376) + 8, 1)
+        put(w, get(w, 376) + 16, get(w, OLD_STAT))
+        put(w, get(w, 376) + 24, get(w, OLD_STAT + 8))
+        put(w, get(w, 376) + 32, get(w, OLD_STAT + 48))
+        put(w, get(w, 376) + 40, get(w, OLD_STAT + 88))
+        put(w, get(w, 376) + 48, get(w, OLD_STAT + 96))
+        put(w, get(w, 376) + 56, get(w, OLD_STAT + 104))
+        put(w, get(w, 376) + 64, get(w, OLD_STAT + 112))
+        return request(w, o, 31, 2, 2, 0, 0, 0, get(w, 376), 72)
+    if phase == 31:
+        if result == 0 or result > 122 or result != get(w, 48):
+            return INVALID
+        copy_within(w, VERSION, get(w, 392), result)
+        put(w, 248, result)
+        if get(w, 56) == 2:
+            put(w, 8, 40)
+            return NEXT
+        if get(w, 176) != 0:
+            if get(w, 80) != result or equal(w, get(w, 312), VERSION, result) == 0:
+                return fail(w, 6)
+        offset = get(w, 160)
+        size = get(w, OLD_STAT + 48)
+        if offset > size:
+            return fail(w, 7)
+        limit = get(w, 168)
+        if limit == 0:
+            limit = 32768
+        if limit > 1048576:
+            limit = 1048576
+        if limit > size - offset:
+            limit = size - offset
+        put(w, 184, limit)
+        put(w, 8, 32)
+        return NEXT
+    if phase == 32:
+        return request(w, o, 33, 1, 19, get(w, 96), get(w, 160), 0, 0, 0)
+    if phase == 33:
+        if result == MAXIMUM - 3:
+            put(w, 8, 32)
+            return NEXT
+        if negative(result) != 0:
+            return os_fail(w, 0 - result, 0)
+        if get(w, 48) != 0:
+            return INVALID
+        put(w, 8, 36)
+        return NEXT
+    if phase == 34:
+        return request(w, o, 35, 1, 4, get(w, 96), 0, 0, 0, 0)
+    if phase == 35:
+        if result != 0 or get(w, 48) != 0:
+            return INVALID
+        put(w, 96, MAXIMUM)
+        put(w, 8, 90)
+        return NEXT
+    return INVALID
+
+def read_source(o: mutbuf, w: mutbuf) -> u64:
+    phase = get(w, 8)
+    result = get(w, 40)
+    if phase == 36:
+        size = get(w, 184) - get(w, 192)
+        if size == 0:
+            put(w, 8, 38)
+            return NEXT
+        return request(w, o, 37, 1, 11, get(w, 96), size, 0, 0, 0)
+    if phase == 37:
+        if result == MAXIMUM - 3:
+            put(w, 8, 36)
+            return NEXT
+        if negative(result) != 0:
+            return os_fail(w, 0 - result, 0)
+        if result != get(w, 48) or result > get(w, 184) - get(w, 192):
+            return INVALID
+        copy_within(w, get(w, 344) + get(w, 192), get(w, 392), result)
+        put(w, 192, get(w, 192) + result)
+        if result == 0:
+            put(w, 8, 38)
+        else:
+            put(w, 8, 36)
+        return NEXT
+    if phase == 38:
+        if get(w, 56) == 3 and get(w, 192) > 4096:
+            return fail(w, 10)
+        return request(w, o, 39, 1, 6, get(w, 96), 0, 0, 0, 0)
+    if phase == 39:
+        if result == MAXIMUM - 3:
+            put(w, 8, 38)
+            return NEXT
+        if negative(result) != 0:
+            return os_fail(w, 0 - result, 0)
+        if result != 0 or get(w, 48) != 144:
+            return INVALID
+        copy_within(w, LAST_STAT, get(w, 392), 144)
+        if same_identity(w, OLD_STAT, LAST_STAT) == 0:
+            if get(w, 56) == 3:
+                return fail(w, 10)
+            return fail(w, 8)
+        put(w, 8, 70)
+        return NEXT
+    if phase == 40:
+        codec(w, 3)
+        return request(w, o, 41, 2, 1, 0, 0, 0, get(w, 376), 24)
+    if phase == 41:
+        if result != 128 or get(w, 48) != 128:
+            return INVALID
+        copy_within(w, HASH_STATE, get(w, 392), 128)
+        put(w, 8, 42)
+        return NEXT
+    if phase == 42:
+        return fp_read_start(o, w)
+    if phase == 43:
+        if result == MAXIMUM - 3:
+            put(w, 8, 42)
+            return NEXT
+        if negative(result) != 0:
+            return os_fail(w, 0 - result, 0)
+        if result != get(w, 48) or result > 1048576 - get(w, 192):
+            return INVALID
+        copy_within(w, get(w, 344) + get(w, 192), get(w, 392), result)
+        put(w, 192, get(w, 192) + result)
+        if result == 0:
+            put(w, 200, 1)
+        if get(w, 192) == 1048576 or result == 0:
+            if get(w, 192) == 0:
+                put(w, 8, 48)
+            else:
+                put(w, 8, 44)
+        else:
+            put(w, 8, 42)
+        return NEXT
+    if phase == 44:
+        codec(w, 4)
+        copy_within(w, get(w, 376) + 24, HASH_STATE, 128)
+        copy_within(w, get(w, 376) + 152, get(w, 344), get(w, 192))
+        return request(w, o, 45, 2, 1, 0, 0, 0, get(w, 376), 152 + get(w, 192))
+    if phase == 45:
+        if result != 128 or get(w, 48) != 128:
+            return INVALID
+        copy_within(w, HASH_STATE, get(w, 392), 128)
+        put(w, 192, 0)
+        if get(w, 200) != 0:
+            put(w, 8, 48)
+        else:
+            put(w, 8, 42)
+        return NEXT
+    if phase == 48:
+        return request(w, o, 49, 1, 6, get(w, 96), 0, 0, 0, 0)
+    if phase == 49:
+        if result == MAXIMUM - 3:
+            put(w, 8, 48)
+            return NEXT
+        if negative(result) != 0:
+            return os_fail(w, 0 - result, 0)
+        if result != 0 or get(w, 48) != 144:
+            return INVALID
+        copy_within(w, LAST_STAT, get(w, 392), 144)
+        if same_identity(w, OLD_STAT, LAST_STAT) == 0:
+            return fail(w, 9)
+        put(w, 8, 70)
+        return NEXT
+    return INVALID
+
+def encode_result(o: mutbuf, w: mutbuf) -> u64:
+    phase = get(w, 8)
+    result = get(w, 40)
+    if phase == 50:
+        codec(w, 6)
+        copy_within(w, get(w, 376) + 24, HASH_STATE, 128)
+        return request(w, o, 51, 2, 1, 0, 0, 0, get(w, 376), 152)
+    if phase == 51:
+        if result != 64 or get(w, 48) != 64:
+            return INVALID
+        copy_within(w, DIGEST, get(w, 392), 64)
+        put(w, 8, 84)
+        return NEXT
+    if phase == 60:
+        codec(w, 7)
+        copy_within(w, get(w, 376) + 24, get(w, 344), get(w, 192))
+        return request(w, o, 61, 2, 1, 0, 0, 0, get(w, 376), 24 + get(w, 192))
+    if phase == 61:
+        if result != get(w, 48) or result > 1398104:
+            return INVALID
+        copy_within(w, get(w, 352), get(w, 392), result)
+        put(w, 256, result)
+        if get(w, 56) == 3:
+            put(w, 8, 84)
+        else:
+            put(w, 8, 62)
+        return NEXT
+    if phase == 62:
+        codec(w, 2)
+        copy_within(w, get(w, 376) + 24, get(w, 344), get(w, 192))
+        return request(w, o, 63, 2, 1, 0, 0, 0, get(w, 376), 24 + get(w, 192))
+    if phase == 63:
+        if result != 64 or get(w, 48) != 64:
+            return INVALID
+        copy_within(w, DIGEST, get(w, 392), 64)
+        put(w, 8, 84)
+        return NEXT
+    if phase == 70:
+        return request(w, o, 71, 1, 5, get(w, 96), 0, 0, 0, 0)
+    if phase == 71:
+        if get(w, 48) != 0:
+            return INVALID
+        put(w, 96, MAXIMUM)
+        if negative(result) != 0:
+            return os_fail(w, 0 - result, 0)
+        if get(w, 56) == 2:
+            if get(w, FP_SCRATCH) != 1:
+                return INVALID
+            return request(w, o, 130, 1, 23, get(w, FP_FD), 0, 0, 0, 0)
+        else:
+            put(w, 8, 60)
+        return NEXT
+    if phase == 84:
+        put(w, 232, render_result(w))
+        put(w, 8, 90)
+        return NEXT
+    return INVALID
+
+def finish(o: mutbuf, w: mutbuf) -> u64:
+    phase = get(w, 8)
+    result = get(w, 40)
+    if phase >= 100:
+        return fp_flow(o, w)
+    if phase == 90:
+        if get(w, 96) != MAXIMUM:
+            return request(w, o, 91, 1, 5, get(w, 96), 0, 0, 0, 0)
+        if get(w, FP_SCRATCH) != 0:
+            return request(w, o, 131, 1, 23, get(w, FP_FD), 0, 0, 0, 0)
+        if get(w, 112) != MAXIMUM:
+            return request(w, o, 92, 1, 5, get(w, 112), 0, 0, 0, 0)
+        if get(w, 88) != MAXIMUM:
+            return request(w, o, 93, 1, 5, get(w, 88), 0, 0, 0, 0)
+        put(w, 8, 97)
+        return NEXT
+    if phase == 91 or phase == 92 or phase == 93:
+        if get(w, 48) != 0:
+            return INVALID
+        if phase == 91:
+            put(w, 96, MAXIMUM)
+        if phase == 92:
+            put(w, 112, MAXIMUM)
+        if phase == 93:
+            put(w, 88, MAXIMUM)
+        if negative(result) != 0:
+            return os_fail(w, 0 - result, 0)
+        put(w, 8, 90)
+        return NEXT
+    if phase == 97:
+        if get(w, FP_RAWERR) != 0:
+            put(w, 232, fp_error_message(w, get(w, 360), get(w, FP_RAWERR)) - get(w, 360))
+            put(w, 8, 99)
+            return NEXT
+        if get(w, 216) != 0:
+            count = error_literal(w, get(w, 360), get(w, 216)) - get(w, 360)
+            put(w, 232, count)
+            put(w, 288, count)
+        if get(w, 224) != 0:
+            copy_within(w, get(w, 360), get(w, 368), get(w, 280))
+            put(w, 232, get(w, 280))
+            put(w, 288, 0)
+        put(w, 8, 99)
+        return NEXT
+    if phase == 99:
+        size = get(w, 232)
+        if length(o) < 64 + size:
+            return short_header(o, 5, 64 + size)
+        fill_range(o, 0, 64, 0)
+        if get(w, FP_RAWERR) != 0:
+            put(o, 0, RAW_ERROR)
+            put(o, 8, 1)
+            put(o, 24, 1)
+            put(o, 56, size)
+            copy_out(w, o, get(w, 360), 64, size)
+            return 64
+        put(o, 0, RESPONSE)
+        if get(w, 216) != 0 or get(w, 224) != 0:
+            put(o, 8, 3)
+            put(o, 24, exception_class(w))
+            put(o, 32, get(w, 224))
+            put(o, 40, get(w, 288))
+            put(o, 48, get(w, 264))
+        put(o, 16, get(w, 16))
+        put(o, 56, size)
+        copy_out(w, o, get(w, 360), 64, size)
+        return 64
+    return INVALID
+
+def error_4(w: mutbuf, at: u64) -> u64:
+    put(w, at + 0, 7882742158114254959)
+    put(w, at + 8, 7935452930065589602)
+    put(w, at + 16, 8241983568019745909)
+    put(w, at + 24, 7955925892427178849)
+    store(w, at + 32, 32)
+    store(w, at + 33, 112)
+    store(w, at + 34, 97)
+    store(w, at + 35, 116)
+    store(w, at + 36, 104)
+    return at + 37
+
+def fp_raw_failure(w: mutbuf, code: u64) -> u64:
+    put(w, FP_RAWERR, code)
+    put(w, 216, 0)
+    put(w, 224, 0)
+    put(w, 264, 0)
+    put(w, 280, 0)
+    put(w, 8, 90)
+    return NEXT
+
+def fp_orphan_failure(w: mutbuf, number: u64, raw: u64) -> u64:
+    put(w, FP_ORPHANERR, number)
+    put(w, FP_RAWERR, raw)
+    put(w, FP_FD, get(w, 96))
+    put(w, 8, 110)
+    return NEXT
+
+def fp_initialize(o: mutbuf, w: mutbuf) -> u64:
+    phase = get(w, 8)
+    result = get(w, 40)
+    if phase == 100:
+        put(w, FP_FD, get(w, 96))
+        return request(w, o, 101, 1, 6, get(w, 96), 0, 0, 0, 0)
+    if phase == 101:
+        put(w, FP_BLOCK, 131072)
+        put(w, FP_ISATTY, 1)
+        if negative(result) != 0:
+            if get(w, 48) != 0:
+                return INVALID
+            if result == MAXIMUM - 8:
+                return fp_orphan_failure(w, 9, 0)
+        else:
+            if result != 0 or get(w, 48) != 144:
+                return INVALID
+            mode = u32_at(w, get(w, 392) + 24) & 61440
+            if mode == 16384:
+                return fp_orphan_failure(w, 21, 3)
+            if mode != 8192:
+                put(w, FP_ISATTY, 0)
+            block = get(w, get(w, 392) + 56)
+            if negative(block) == 0 and block > 131072:
+                if block > 8388608:
+                    block = 8388608
+                put(w, FP_BLOCK, block)
+        put(w, 8, 102)
+        return NEXT
+    if phase == 102:
+        if get(w, FP_ISATTY) == 0:
+            put(w, 8, 104)
+            return NEXT
+        return request(w, o, 103, 1, 12, get(w, 96), 0, 0, 0, 0)
+    if phase == 103:
+        if get(w, 48) != 0:
+            return INVALID
+        put(w, 8, 104)
+        return NEXT
+    if phase == 104:
+        return request(w, o, 105, 1, 20, get(w, 96), get(w, FP_BLOCK), 0, 0, 0)
+    if phase == 105:
+        if get(w, 48) != 0:
+            return INVALID
+        if negative(result) != 0:
+            return fp_raw_failure(w, 1)
+        if result != 0:
+            return INVALID
+        put(w, FP_SCRATCH, 1)
+        put(w, 8, 106)
+        return NEXT
+    if phase == 106:
+        return request(w, o, 107, 1, 13, get(w, 96), 0, 0, 0, 0)
+    if phase == 107:
+        if get(w, 48) != 0:
+            return INVALID
+        put(w, FP_INIT, 1)
+        put(w, 8, 28)
+        return NEXT
+    if phase == 110:
+        return request(w, o, 111, 1, 4, get(w, 96), 0, 0, 0, 0)
+    if phase == 111:
+        if result != 0 or get(w, 48) != 0:
+            return INVALID
+        put(w, 96, MAXIMUM)
+        if get(w, FP_RAWERR) != 0:
+            return fp_raw_failure(w, get(w, FP_RAWERR))
+        return os_fail(w, get(w, FP_ORPHANERR), 0)
+    return INVALID
+
+def fp_read_start(o: mutbuf, w: mutbuf) -> u64:
+    if get(w, 192) != 0 or get(w, FP_SCRATCH) != 1:
+        return INVALID
+    if get(w, FP_POS) > get(w, FP_END) or get(w, FP_END) > get(w, FP_BLOCK):
+        return INVALID
+    available = get(w, FP_END) - get(w, FP_POS)
+    if available != 0:
+        count = available
+        if count > 1048576:
+            count = 1048576
+        put(w, FP_REQUEST, count)
+        return request(w, o, 120, 1, 22, get(w, 96), get(w, FP_POS), count, 0, 0)
+    put(w, FP_POS, 0)
+    put(w, FP_END, 0)
+    put(w, 8, 122)
+    return NEXT
+
+def fp_read_end(w: mutbuf, result: u64) -> u64:
+    if get(w, 48) != 0:
+        return INVALID
+    if result == MAXIMUM - 10:
+        if get(w, 192) == 0:
+            return fp_raw_failure(w, 2)
+    elif negative(result) != 0:
+        return os_fail(w, 0 - result, 0)
+    elif result != 0:
+        return INVALID
+    if get(w, 192) == 0:
+        put(w, 8, 48)
+    else:
+        put(w, 8, 44)
+    return NEXT
+
+def fp_read(o: mutbuf, w: mutbuf) -> u64:
+    phase = get(w, 8)
+    result = get(w, 40)
+    if phase == 120:
+        if result != get(w, FP_REQUEST) or get(w, 48) != result:
+            return INVALID
+        copy_within(w, get(w, 344), get(w, 392), result)
+        put(w, 192, result)
+        put(w, FP_POS, get(w, FP_POS) + result)
+        if result == 1048576:
+            put(w, 8, 44)
+        else:
+            put(w, FP_POS, 0)
+            put(w, FP_END, 0)
+            put(w, 8, 122)
+        return NEXT
+    if phase == 122:
+        remaining = 1048576 - get(w, 192)
+        count = remaining // get(w, FP_BLOCK) * get(w, FP_BLOCK)
+        if count == 0:
+            put(w, FP_POS, 0)
+            put(w, FP_END, 0)
+            put(w, 8, 124)
+            return NEXT
+        put(w, FP_REQUEST, count)
+        return request(w, o, 123, 1, 11, get(w, 96), count, 0, 0, 0)
+    if phase == 123:
+        if result == MAXIMUM - 3:
+            if get(w, 48) != 0:
+                return INVALID
+            put(w, 8, 122)
+            return NEXT
+        if negative(result) != 0 or result == 0:
+            return fp_read_end(w, result)
+        if result > get(w, FP_REQUEST) or get(w, 48) != result:
+            return INVALID
+        copy_within(w, get(w, 344) + get(w, 192), get(w, 392), result)
+        put(w, 192, get(w, 192) + result)
+        if get(w, 192) == 1048576:
+            put(w, 8, 44)
+        else:
+            put(w, 8, 122)
+        return NEXT
+    if phase == 124:
+        if get(w, FP_END) >= get(w, FP_BLOCK):
+            return INVALID
+        return request(w, o, 125, 1, 21, get(w, 96), get(w, FP_END), 1048576 - get(w, 192), 0, 0)
+    if phase == 125:
+        if result == MAXIMUM - 3:
+            if get(w, 48) != 0:
+                return INVALID
+            put(w, 8, 124)
+            return NEXT
+        if negative(result) != 0 or result == 0:
+            return fp_read_end(w, result)
+        if result > get(w, FP_BLOCK) - get(w, FP_END):
+            return INVALID
+        copied = result
+        if copied > 1048576 - get(w, 192):
+            copied = 1048576 - get(w, 192)
+        if get(w, 48) != copied:
+            return INVALID
+        copy_within(w, get(w, 344) + get(w, 192), get(w, 392), copied)
+        put(w, FP_POS, get(w, FP_END) + copied)
+        put(w, FP_END, get(w, FP_END) + result)
+        put(w, 192, get(w, 192) + copied)
+        if get(w, 192) == 1048576:
+            put(w, 8, 44)
+        else:
+            put(w, 8, 124)
+        return NEXT
+    return INVALID
+
+def fp_flow(o: mutbuf, w: mutbuf) -> u64:
+    phase = get(w, 8)
+    if get(w, 56) != 2:
+        return INVALID
+    if phase < 120:
+        return fp_initialize(o, w)
+    if phase < 130:
+        return fp_read(o, w)
+    if phase == 130 or phase == 131:
+        if get(w, 40) != 0 or get(w, 48) != 0 or get(w, FP_SCRATCH) != 1:
+            return INVALID
+        put(w, FP_SCRATCH, 0)
+        if phase == 130:
+            put(w, 8, 50)
+        else:
+            put(w, 8, 90)
+        return NEXT
+    return INVALID
+
+def fp_error_message(w: mutbuf, at: u64, code: u64) -> u64:
+    if code == 1:
+        return fp_memory_literal(w, at)
+    if code == 2:
+        return fp_type_literal(w, at)
+    at = fp_directory_literal(w, at)
+    return decimal(w, at, get(w, FP_FD))
+
+def fp_memory_literal(w: mutbuf, at: u64) -> u64:
+    put(w, at + 0, 8234121026119492941)
+    store(w, at + 8, 114)
+    store(w, at + 9, 111)
+    store(w, at + 10, 114)
+    store(w, at + 11, 58)
+    store(w, at + 12, 32)
+    return at + 13
+
+def fp_type_literal(w: mutbuf, at: u64) -> u64:
+    put(w, at + 0, 8030606727935195476)
+    put(w, at + 8, 7162247753406364274)
+    put(w, at + 16, 8245933071047794804)
+    put(w, at + 24, 7307218077931694452)
+    put(w, at + 32, 2338042647038747168)
+    put(w, at + 40, 8462656715648225345)
+    store(w, at + 48, 105)
+    store(w, at + 49, 114)
+    store(w, at + 50, 101)
+    store(w, at + 51, 100)
+    return at + 52
+
+def fp_directory_literal(w: mutbuf, at: u64) -> u64:
+    put(w, at + 0, 7162256578844914505)
+    put(w, at + 8, 8030606728270868340)
+    put(w, at + 16, 7958549133724236402)
+    put(w, at + 24, 8307206572291006575)
+    put(w, at + 32, 7162256579379618080)
+    store(w, at + 40, 116)
+    store(w, at + 41, 111)
+    store(w, at + 42, 114)
+    store(w, at + 43, 121)
+    store(w, at + 44, 58)
+    store(w, at + 45, 32)
+    return at + 46
