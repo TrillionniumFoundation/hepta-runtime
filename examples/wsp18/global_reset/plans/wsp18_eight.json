@@ -1,0 +1,5034 @@
+{
+  "schema": "hepta.wsp.integer-relu-dag.v1",
+  "input_scale": 15,
+  "domain": "9",
+  "network_sha256": "a8f87a010ec6aa95f9bd7e08e6742430de743117f6bdf829cd18a95843af7d64",
+  "nodes": [
+    {
+      "kind": "input",
+      "input": 0,
+      "scale": 15,
+      "lower": "-9",
+      "upper": "9",
+      "maximum_intermediate": "135"
+    },
+    {
+      "kind": "input",
+      "input": 1,
+      "scale": 15,
+      "lower": "-9",
+      "upper": "9",
+      "maximum_intermediate": "135"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          0,
+          4096
+        ]
+      ],
+      "scale": 50625,
+      "lower": "-4096/375",
+      "upper": "4096/375",
+      "maximum_intermediate": "552960"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          1,
+          4096
+        ]
+      ],
+      "scale": 50625,
+      "lower": "-4096/375",
+      "upper": "4096/375",
+      "maximum_intermediate": "552960"
+    },
+    {
+      "kind": "constant",
+      "bias": -4,
+      "scale": 1,
+      "lower": "-4",
+      "upper": "-4",
+      "maximum_intermediate": "4"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          3,
+          1
+        ],
+        [
+          4,
+          -50625
+        ]
+      ],
+      "scale": 50625,
+      "lower": "-2596/375",
+      "upper": "5596/375",
+      "maximum_intermediate": "755460"
+    },
+    {
+      "kind": "relu",
+      "parent": 5,
+      "scale": 50625,
+      "lower": "0",
+      "upper": "5596/375",
+      "maximum_intermediate": "755460"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          3,
+          1
+        ],
+        [
+          6,
+          -1
+        ]
+      ],
+      "scale": 50625,
+      "lower": "-9692/375",
+      "upper": "4096/375",
+      "maximum_intermediate": "1308420"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          2,
+          1
+        ],
+        [
+          7,
+          -1
+        ]
+      ],
+      "scale": 50625,
+      "lower": "-8192/375",
+      "upper": "4596/125",
+      "maximum_intermediate": "1861380"
+    },
+    {
+      "kind": "relu",
+      "parent": 8,
+      "scale": 50625,
+      "lower": "0",
+      "upper": "4596/125",
+      "maximum_intermediate": "1861380"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          7,
+          1
+        ],
+        [
+          9,
+          1
+        ]
+      ],
+      "scale": 50625,
+      "lower": "-9692/375",
+      "upper": "17884/375",
+      "maximum_intermediate": "2414340"
+    },
+    {
+      "kind": "constant",
+      "bias": 4,
+      "scale": 1,
+      "lower": "4",
+      "upper": "4",
+      "maximum_intermediate": "4"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          3,
+          1
+        ],
+        [
+          11,
+          -50625
+        ]
+      ],
+      "scale": 50625,
+      "lower": "-5596/375",
+      "upper": "2596/375",
+      "maximum_intermediate": "755460"
+    },
+    {
+      "kind": "relu",
+      "parent": 12,
+      "scale": 50625,
+      "lower": "0",
+      "upper": "2596/375",
+      "maximum_intermediate": "350460"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          3,
+          1
+        ],
+        [
+          13,
+          -1
+        ]
+      ],
+      "scale": 50625,
+      "lower": "-6692/375",
+      "upper": "4096/375",
+      "maximum_intermediate": "903420"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          2,
+          1
+        ],
+        [
+          14,
+          -1
+        ]
+      ],
+      "scale": 50625,
+      "lower": "-8192/375",
+      "upper": "3596/125",
+      "maximum_intermediate": "1456380"
+    },
+    {
+      "kind": "relu",
+      "parent": 15,
+      "scale": 50625,
+      "lower": "0",
+      "upper": "3596/125",
+      "maximum_intermediate": "1456380"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          14,
+          1
+        ],
+        [
+          16,
+          1
+        ]
+      ],
+      "scale": 50625,
+      "lower": "-6692/375",
+      "upper": "14884/375",
+      "maximum_intermediate": "2009340"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          10,
+          16
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-155072/5625",
+      "upper": "286144/5625",
+      "maximum_intermediate": "38629440"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          17,
+          16
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-107072/5625",
+      "upper": "238144/5625",
+      "maximum_intermediate": "32149440"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          4,
+          -759375
+        ],
+        [
+          19,
+          1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-84572/5625",
+      "upper": "260644/5625",
+      "maximum_intermediate": "35186940"
+    },
+    {
+      "kind": "relu",
+      "parent": 20,
+      "scale": 759375,
+      "lower": "0",
+      "upper": "260644/5625",
+      "maximum_intermediate": "35186940"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          19,
+          1
+        ],
+        [
+          21,
+          -1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-122572/1875",
+      "upper": "238144/5625",
+      "maximum_intermediate": "49641660"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          18,
+          1
+        ],
+        [
+          22,
+          -1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-131072/1875",
+      "upper": "130772/1125",
+      "maximum_intermediate": "88271100"
+    },
+    {
+      "kind": "relu",
+      "parent": 23,
+      "scale": 759375,
+      "lower": "0",
+      "upper": "130772/1125",
+      "maximum_intermediate": "88271100"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          22,
+          1
+        ],
+        [
+          24,
+          1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-122572/1875",
+      "upper": "892004/5625",
+      "maximum_intermediate": "120420540"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          11,
+          -759375
+        ],
+        [
+          19,
+          1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-129572/5625",
+      "upper": "215644/5625",
+      "maximum_intermediate": "32149440"
+    },
+    {
+      "kind": "relu",
+      "parent": 26,
+      "scale": 759375,
+      "lower": "0",
+      "upper": "215644/5625",
+      "maximum_intermediate": "29111940"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          19,
+          1
+        ],
+        [
+          27,
+          -1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-107572/1875",
+      "upper": "238144/5625",
+      "maximum_intermediate": "43566660"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          18,
+          1
+        ],
+        [
+          28,
+          -1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-131072/1875",
+      "upper": "121772/1125",
+      "maximum_intermediate": "82196100"
+    },
+    {
+      "kind": "relu",
+      "parent": 29,
+      "scale": 759375,
+      "lower": "0",
+      "upper": "121772/1125",
+      "maximum_intermediate": "82196100"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          28,
+          1
+        ],
+        [
+          30,
+          1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-107572/1875",
+      "upper": "847004/5625",
+      "maximum_intermediate": "114345540"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          25,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1961152/28125",
+      "upper": "14272064/84375",
+      "maximum_intermediate": "1926728640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          31,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1721152/28125",
+      "upper": "13552064/84375",
+      "maximum_intermediate": "1829528640"
+    },
+    {
+      "kind": "constant",
+      "bias": 0,
+      "scale": 1,
+      "lower": "0",
+      "upper": "0",
+      "maximum_intermediate": "0"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          33,
+          1
+        ],
+        [
+          34,
+          -11390625
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1721152/28125",
+      "upper": "13552064/84375",
+      "maximum_intermediate": "1829528640"
+    },
+    {
+      "kind": "relu",
+      "parent": 35,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "13552064/84375",
+      "maximum_intermediate": "1829528640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          33,
+          1
+        ],
+        [
+          36,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3743104/16875",
+      "upper": "13552064/84375",
+      "maximum_intermediate": "2526595200"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          32,
+          1
+        ],
+        [
+          37,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3887104/16875",
+      "upper": "32987584/84375",
+      "maximum_intermediate": "4453323840"
+    },
+    {
+      "kind": "relu",
+      "parent": 38,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "32987584/84375",
+      "maximum_intermediate": "4453323840"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          37,
+          1
+        ],
+        [
+          39,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3743104/16875",
+      "upper": "5171072/9375",
+      "maximum_intermediate": "6282852480"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          40,
+          1
+        ]
+      ],
+      "scale": 12150000,
+      "lower": "-233944/1125",
+      "upper": "323192/625",
+      "maximum_intermediate": "6282852480"
+    },
+    {
+      "kind": "affine",
+      "bias": -48357000,
+      "terms": [
+        [
+          25,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-2080552/28125",
+      "upper": "13913864/84375",
+      "maximum_intermediate": "1926728640"
+    },
+    {
+      "kind": "affine",
+      "bias": -48357000,
+      "terms": [
+        [
+          31,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1840552/28125",
+      "upper": "13193864/84375",
+      "maximum_intermediate": "1829528640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          34,
+          -11390625
+        ],
+        [
+          43,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1840552/28125",
+      "upper": "13193864/84375",
+      "maximum_intermediate": "1781171640"
+    },
+    {
+      "kind": "relu",
+      "parent": 44,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "13193864/84375",
+      "maximum_intermediate": "1781171640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          43,
+          1
+        ],
+        [
+          45,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3743104/16875",
+      "upper": "13193864/84375",
+      "maximum_intermediate": "2526595200"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          42,
+          1
+        ],
+        [
+          46,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3887104/16875",
+      "upper": "32629384/84375",
+      "maximum_intermediate": "4404966840"
+    },
+    {
+      "kind": "relu",
+      "parent": 47,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "32629384/84375",
+      "maximum_intermediate": "4404966840"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          46,
+          1
+        ],
+        [
+          48,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3743104/16875",
+      "upper": "5091472/9375",
+      "maximum_intermediate": "6186138480"
+    },
+    {
+      "kind": "affine",
+      "bias": 3766500,
+      "terms": [
+        [
+          25,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1951852/28125",
+      "upper": "14299964/84375",
+      "maximum_intermediate": "1930495140"
+    },
+    {
+      "kind": "affine",
+      "bias": 3766500,
+      "terms": [
+        [
+          31,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1711852/28125",
+      "upper": "13579964/84375",
+      "maximum_intermediate": "1833295140"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          34,
+          -11390625
+        ],
+        [
+          51,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1711852/28125",
+      "upper": "13579964/84375",
+      "maximum_intermediate": "1833295140"
+    },
+    {
+      "kind": "relu",
+      "parent": 52,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "13579964/84375",
+      "maximum_intermediate": "1833295140"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          51,
+          1
+        ],
+        [
+          53,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3743104/16875",
+      "upper": "13579964/84375",
+      "maximum_intermediate": "2526595200"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          50,
+          1
+        ],
+        [
+          54,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3887104/16875",
+      "upper": "33015484/84375",
+      "maximum_intermediate": "4457090340"
+    },
+    {
+      "kind": "relu",
+      "parent": 55,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "33015484/84375",
+      "maximum_intermediate": "4457090340"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          54,
+          1
+        ],
+        [
+          56,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3743104/16875",
+      "upper": "5177272/9375",
+      "maximum_intermediate": "6290385480"
+    },
+    {
+      "kind": "affine",
+      "bias": 10084500,
+      "terms": [
+        [
+          49,
+          2
+        ],
+        [
+          57,
+          23
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-4678133/22500",
+      "upper": "258537/500",
+      "maximum_intermediate": "157061227500"
+    },
+    {
+      "kind": "affine",
+      "bias": 48600000,
+      "terms": [
+        [
+          25,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1841152/28125",
+      "upper": "14632064/84375",
+      "maximum_intermediate": "1975328640"
+    },
+    {
+      "kind": "affine",
+      "bias": 48600000,
+      "terms": [
+        [
+          31,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1601152/28125",
+      "upper": "13912064/84375",
+      "maximum_intermediate": "1878128640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          34,
+          -11390625
+        ],
+        [
+          60,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1601152/28125",
+      "upper": "13912064/84375",
+      "maximum_intermediate": "1878128640"
+    },
+    {
+      "kind": "relu",
+      "parent": 61,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "13912064/84375",
+      "maximum_intermediate": "1878128640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          60,
+          1
+        ],
+        [
+          62,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3743104/16875",
+      "upper": "13912064/84375",
+      "maximum_intermediate": "2526595200"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          59,
+          1
+        ],
+        [
+          63,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3887104/16875",
+      "upper": "33347584/84375",
+      "maximum_intermediate": "4501923840"
+    },
+    {
+      "kind": "relu",
+      "parent": 64,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "33347584/84375",
+      "maximum_intermediate": "4501923840"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          63,
+          1
+        ],
+        [
+          65,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3743104/16875",
+      "upper": "5251072/9375",
+      "maximum_intermediate": "6380052480"
+    },
+    {
+      "kind": "affine",
+      "bias": -3523500,
+      "terms": [
+        [
+          25,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1969852/28125",
+      "upper": "14245964/84375",
+      "maximum_intermediate": "1926728640"
+    },
+    {
+      "kind": "affine",
+      "bias": -3523500,
+      "terms": [
+        [
+          31,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1729852/28125",
+      "upper": "13525964/84375",
+      "maximum_intermediate": "1829528640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          34,
+          -11390625
+        ],
+        [
+          68,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1729852/28125",
+      "upper": "13525964/84375",
+      "maximum_intermediate": "1826005140"
+    },
+    {
+      "kind": "relu",
+      "parent": 69,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "13525964/84375",
+      "maximum_intermediate": "1826005140"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          68,
+          1
+        ],
+        [
+          70,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3743104/16875",
+      "upper": "13525964/84375",
+      "maximum_intermediate": "2526595200"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          67,
+          1
+        ],
+        [
+          71,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3887104/16875",
+      "upper": "32961484/84375",
+      "maximum_intermediate": "4449800340"
+    },
+    {
+      "kind": "relu",
+      "parent": 72,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "32961484/84375",
+      "maximum_intermediate": "4449800340"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          71,
+          1
+        ],
+        [
+          73,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3743104/16875",
+      "upper": "5165272/9375",
+      "maximum_intermediate": "6275805480"
+    },
+    {
+      "kind": "affine",
+      "bias": -16159500,
+      "terms": [
+        [
+          66,
+          2
+        ],
+        [
+          74,
+          23
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-4680077/22500",
+      "upper": "1292901/2500",
+      "maximum_intermediate": "157087471500"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          41,
+          25
+        ],
+        [
+          58,
+          -1
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-3262609/4500",
+      "upper": "3262609/4500",
+      "maximum_intermediate": "220226107500"
+    },
+    {
+      "kind": "relu",
+      "parent": 76,
+      "scale": 303750000,
+      "lower": "0",
+      "upper": "3262609/4500",
+      "maximum_intermediate": "220226107500"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          58,
+          1
+        ],
+        [
+          77,
+          1
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-4678133/22500",
+      "upper": "2794721/2250",
+      "maximum_intermediate": "377287335000"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          75,
+          -1
+        ],
+        [
+          78,
+          1
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-8157121/11250",
+      "upper": "32627287/22500",
+      "maximum_intermediate": "440468374500"
+    },
+    {
+      "kind": "relu",
+      "parent": 79,
+      "scale": 303750000,
+      "lower": "0",
+      "upper": "32627287/22500",
+      "maximum_intermediate": "440468374500"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          75,
+          1
+        ],
+        [
+          80,
+          1
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-4680077/22500",
+      "upper": "11065849/5625",
+      "maximum_intermediate": "597555846000"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          81,
+          1
+        ]
+      ],
+      "scale": 324000000,
+      "lower": "-4680077/24000",
+      "upper": "11065849/6000",
+      "maximum_intermediate": "597555846000"
+    },
+    {
+      "kind": "affine",
+      "bias": 1620000,
+      "terms": [
+        [
+          10,
+          16
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-143072/5625",
+      "upper": "298144/5625",
+      "maximum_intermediate": "40249440"
+    },
+    {
+      "kind": "affine",
+      "bias": 1620000,
+      "terms": [
+        [
+          17,
+          16
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-95072/5625",
+      "upper": "250144/5625",
+      "maximum_intermediate": "33769440"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          4,
+          -759375
+        ],
+        [
+          84,
+          1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-72572/5625",
+      "upper": "272644/5625",
+      "maximum_intermediate": "36806940"
+    },
+    {
+      "kind": "relu",
+      "parent": 85,
+      "scale": 759375,
+      "lower": "0",
+      "upper": "272644/5625",
+      "maximum_intermediate": "36806940"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          84,
+          1
+        ],
+        [
+          86,
+          -1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-122572/1875",
+      "upper": "250144/5625",
+      "maximum_intermediate": "49641660"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          83,
+          1
+        ],
+        [
+          87,
+          -1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-131072/1875",
+      "upper": "133172/1125",
+      "maximum_intermediate": "89891100"
+    },
+    {
+      "kind": "relu",
+      "parent": 88,
+      "scale": 759375,
+      "lower": "0",
+      "upper": "133172/1125",
+      "maximum_intermediate": "89891100"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          87,
+          1
+        ],
+        [
+          89,
+          1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-122572/1875",
+      "upper": "916004/5625",
+      "maximum_intermediate": "123660540"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          11,
+          -759375
+        ],
+        [
+          84,
+          1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-117572/5625",
+      "upper": "227644/5625",
+      "maximum_intermediate": "33769440"
+    },
+    {
+      "kind": "relu",
+      "parent": 91,
+      "scale": 759375,
+      "lower": "0",
+      "upper": "227644/5625",
+      "maximum_intermediate": "30731940"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          84,
+          1
+        ],
+        [
+          92,
+          -1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-107572/1875",
+      "upper": "250144/5625",
+      "maximum_intermediate": "43566660"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          83,
+          1
+        ],
+        [
+          93,
+          -1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-131072/1875",
+      "upper": "124172/1125",
+      "maximum_intermediate": "83816100"
+    },
+    {
+      "kind": "relu",
+      "parent": 94,
+      "scale": 759375,
+      "lower": "0",
+      "upper": "124172/1125",
+      "maximum_intermediate": "83816100"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          93,
+          1
+        ],
+        [
+          95,
+          1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-107572/1875",
+      "upper": "871004/5625",
+      "maximum_intermediate": "117585540"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          90,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1961152/28125",
+      "upper": "14656064/84375",
+      "maximum_intermediate": "1978568640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          96,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1721152/28125",
+      "upper": "13936064/84375",
+      "maximum_intermediate": "1881368640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          34,
+          -11390625
+        ],
+        [
+          98,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1721152/28125",
+      "upper": "13936064/84375",
+      "maximum_intermediate": "1881368640"
+    },
+    {
+      "kind": "relu",
+      "parent": 99,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "13936064/84375",
+      "maximum_intermediate": "1881368640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          98,
+          1
+        ],
+        [
+          100,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3819904/16875",
+      "upper": "13936064/84375",
+      "maximum_intermediate": "2578435200"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          97,
+          1
+        ],
+        [
+          101,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3963904/16875",
+      "upper": "33755584/84375",
+      "maximum_intermediate": "4557003840"
+    },
+    {
+      "kind": "relu",
+      "parent": 102,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "33755584/84375",
+      "maximum_intermediate": "4557003840"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          101,
+          1
+        ],
+        [
+          103,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3819904/16875",
+      "upper": "5299072/9375",
+      "maximum_intermediate": "6438372480"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          104,
+          1
+        ]
+      ],
+      "scale": 12150000,
+      "lower": "-238744/1125",
+      "upper": "331192/625",
+      "maximum_intermediate": "6438372480"
+    },
+    {
+      "kind": "affine",
+      "bias": -48357000,
+      "terms": [
+        [
+          90,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-2080552/28125",
+      "upper": "14297864/84375",
+      "maximum_intermediate": "1978568640"
+    },
+    {
+      "kind": "affine",
+      "bias": -48357000,
+      "terms": [
+        [
+          96,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1840552/28125",
+      "upper": "13577864/84375",
+      "maximum_intermediate": "1881368640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          34,
+          -11390625
+        ],
+        [
+          107,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1840552/28125",
+      "upper": "13577864/84375",
+      "maximum_intermediate": "1833011640"
+    },
+    {
+      "kind": "relu",
+      "parent": 108,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "13577864/84375",
+      "maximum_intermediate": "1833011640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          107,
+          1
+        ],
+        [
+          109,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3819904/16875",
+      "upper": "13577864/84375",
+      "maximum_intermediate": "2578435200"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          106,
+          1
+        ],
+        [
+          110,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3963904/16875",
+      "upper": "33397384/84375",
+      "maximum_intermediate": "4508646840"
+    },
+    {
+      "kind": "relu",
+      "parent": 111,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "33397384/84375",
+      "maximum_intermediate": "4508646840"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          110,
+          1
+        ],
+        [
+          112,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3819904/16875",
+      "upper": "1739824/3125",
+      "maximum_intermediate": "6341658480"
+    },
+    {
+      "kind": "affine",
+      "bias": 3766500,
+      "terms": [
+        [
+          90,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1951852/28125",
+      "upper": "14683964/84375",
+      "maximum_intermediate": "1982335140"
+    },
+    {
+      "kind": "affine",
+      "bias": 3766500,
+      "terms": [
+        [
+          96,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1711852/28125",
+      "upper": "13963964/84375",
+      "maximum_intermediate": "1885135140"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          34,
+          -11390625
+        ],
+        [
+          115,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1711852/28125",
+      "upper": "13963964/84375",
+      "maximum_intermediate": "1885135140"
+    },
+    {
+      "kind": "relu",
+      "parent": 116,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "13963964/84375",
+      "maximum_intermediate": "1885135140"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          115,
+          1
+        ],
+        [
+          117,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3819904/16875",
+      "upper": "13963964/84375",
+      "maximum_intermediate": "2578435200"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          114,
+          1
+        ],
+        [
+          118,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3963904/16875",
+      "upper": "33783484/84375",
+      "maximum_intermediate": "4560770340"
+    },
+    {
+      "kind": "relu",
+      "parent": 119,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "33783484/84375",
+      "maximum_intermediate": "4560770340"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          118,
+          1
+        ],
+        [
+          120,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3819904/16875",
+      "upper": "1768424/3125",
+      "maximum_intermediate": "6445905480"
+    },
+    {
+      "kind": "affine",
+      "bias": 10084500,
+      "terms": [
+        [
+          113,
+          2
+        ],
+        [
+          121,
+          23
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-4774133/22500",
+      "upper": "264937/500",
+      "maximum_intermediate": "160949227500"
+    },
+    {
+      "kind": "affine",
+      "bias": 48600000,
+      "terms": [
+        [
+          90,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1841152/28125",
+      "upper": "15016064/84375",
+      "maximum_intermediate": "2027168640"
+    },
+    {
+      "kind": "affine",
+      "bias": 48600000,
+      "terms": [
+        [
+          96,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1601152/28125",
+      "upper": "14296064/84375",
+      "maximum_intermediate": "1929968640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          34,
+          -11390625
+        ],
+        [
+          124,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1601152/28125",
+      "upper": "14296064/84375",
+      "maximum_intermediate": "1929968640"
+    },
+    {
+      "kind": "relu",
+      "parent": 125,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "14296064/84375",
+      "maximum_intermediate": "1929968640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          124,
+          1
+        ],
+        [
+          126,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3819904/16875",
+      "upper": "14296064/84375",
+      "maximum_intermediate": "2578435200"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          123,
+          1
+        ],
+        [
+          127,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3963904/16875",
+      "upper": "34115584/84375",
+      "maximum_intermediate": "4605603840"
+    },
+    {
+      "kind": "relu",
+      "parent": 128,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "34115584/84375",
+      "maximum_intermediate": "4605603840"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          127,
+          1
+        ],
+        [
+          129,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3819904/16875",
+      "upper": "1793024/3125",
+      "maximum_intermediate": "6535572480"
+    },
+    {
+      "kind": "affine",
+      "bias": -3523500,
+      "terms": [
+        [
+          90,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1969852/28125",
+      "upper": "14629964/84375",
+      "maximum_intermediate": "1978568640"
+    },
+    {
+      "kind": "affine",
+      "bias": -3523500,
+      "terms": [
+        [
+          96,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1729852/28125",
+      "upper": "13909964/84375",
+      "maximum_intermediate": "1881368640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          34,
+          -11390625
+        ],
+        [
+          132,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1729852/28125",
+      "upper": "13909964/84375",
+      "maximum_intermediate": "1877845140"
+    },
+    {
+      "kind": "relu",
+      "parent": 133,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "13909964/84375",
+      "maximum_intermediate": "1877845140"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          132,
+          1
+        ],
+        [
+          134,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3819904/16875",
+      "upper": "13909964/84375",
+      "maximum_intermediate": "2578435200"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          131,
+          1
+        ],
+        [
+          135,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3963904/16875",
+      "upper": "33729484/84375",
+      "maximum_intermediate": "4553480340"
+    },
+    {
+      "kind": "relu",
+      "parent": 136,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "33729484/84375",
+      "maximum_intermediate": "4553480340"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          135,
+          1
+        ],
+        [
+          137,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3819904/16875",
+      "upper": "1764424/3125",
+      "maximum_intermediate": "6431325480"
+    },
+    {
+      "kind": "affine",
+      "bias": -16159500,
+      "terms": [
+        [
+          130,
+          2
+        ],
+        [
+          138,
+          23
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-4776077/22500",
+      "upper": "1324901/2500",
+      "maximum_intermediate": "160975471500"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          105,
+          25
+        ],
+        [
+          122,
+          -1
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-3339409/4500",
+      "upper": "3339409/4500",
+      "maximum_intermediate": "225410107500"
+    },
+    {
+      "kind": "relu",
+      "parent": 140,
+      "scale": 303750000,
+      "lower": "0",
+      "upper": "3339409/4500",
+      "maximum_intermediate": "225410107500"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          122,
+          1
+        ],
+        [
+          141,
+          1
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-4774133/22500",
+      "upper": "2861921/2250",
+      "maximum_intermediate": "386359335000"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          139,
+          -1
+        ],
+        [
+          142,
+          1
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-8349121/11250",
+      "upper": "33395287/22500",
+      "maximum_intermediate": "450836374500"
+    },
+    {
+      "kind": "relu",
+      "parent": 143,
+      "scale": 303750000,
+      "lower": "0",
+      "upper": "33395287/22500",
+      "maximum_intermediate": "450836374500"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          139,
+          1
+        ],
+        [
+          144,
+          1
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-4776077/22500",
+      "upper": "11329849/5625",
+      "maximum_intermediate": "611811846000"
+    },
+    {
+      "kind": "affine",
+      "bias": -3240000,
+      "terms": [
+        [
+          10,
+          16
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-179072/5625",
+      "upper": "262144/5625",
+      "maximum_intermediate": "38629440"
+    },
+    {
+      "kind": "affine",
+      "bias": -3240000,
+      "terms": [
+        [
+          17,
+          16
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-131072/5625",
+      "upper": "214144/5625",
+      "maximum_intermediate": "32149440"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          4,
+          -759375
+        ],
+        [
+          147,
+          1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-108572/5625",
+      "upper": "236644/5625",
+      "maximum_intermediate": "31946940"
+    },
+    {
+      "kind": "relu",
+      "parent": 148,
+      "scale": 759375,
+      "lower": "0",
+      "upper": "236644/5625",
+      "maximum_intermediate": "31946940"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          147,
+          1
+        ],
+        [
+          149,
+          -1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-122572/1875",
+      "upper": "214144/5625",
+      "maximum_intermediate": "49641660"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          146,
+          1
+        ],
+        [
+          150,
+          -1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-131072/1875",
+      "upper": "125972/1125",
+      "maximum_intermediate": "85031100"
+    },
+    {
+      "kind": "relu",
+      "parent": 151,
+      "scale": 759375,
+      "lower": "0",
+      "upper": "125972/1125",
+      "maximum_intermediate": "85031100"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          150,
+          1
+        ],
+        [
+          152,
+          1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-122572/1875",
+      "upper": "844004/5625",
+      "maximum_intermediate": "113940540"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          11,
+          -759375
+        ],
+        [
+          147,
+          1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-153572/5625",
+      "upper": "191644/5625",
+      "maximum_intermediate": "28909440"
+    },
+    {
+      "kind": "relu",
+      "parent": 154,
+      "scale": 759375,
+      "lower": "0",
+      "upper": "191644/5625",
+      "maximum_intermediate": "25871940"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          147,
+          1
+        ],
+        [
+          155,
+          -1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-107572/1875",
+      "upper": "214144/5625",
+      "maximum_intermediate": "43566660"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          146,
+          1
+        ],
+        [
+          156,
+          -1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-131072/1875",
+      "upper": "116972/1125",
+      "maximum_intermediate": "78956100"
+    },
+    {
+      "kind": "relu",
+      "parent": 157,
+      "scale": 759375,
+      "lower": "0",
+      "upper": "116972/1125",
+      "maximum_intermediate": "78956100"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          156,
+          1
+        ],
+        [
+          158,
+          1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-107572/1875",
+      "upper": "799004/5625",
+      "maximum_intermediate": "107865540"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          153,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1961152/28125",
+      "upper": "13504064/84375",
+      "maximum_intermediate": "1823048640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          159,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1721152/28125",
+      "upper": "12784064/84375",
+      "maximum_intermediate": "1725848640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          34,
+          -11390625
+        ],
+        [
+          161,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1721152/28125",
+      "upper": "12784064/84375",
+      "maximum_intermediate": "1725848640"
+    },
+    {
+      "kind": "relu",
+      "parent": 162,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "12784064/84375",
+      "maximum_intermediate": "1725848640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          161,
+          1
+        ],
+        [
+          163,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3589504/16875",
+      "upper": "12784064/84375",
+      "maximum_intermediate": "2422915200"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          160,
+          1
+        ],
+        [
+          164,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3733504/16875",
+      "upper": "31451584/84375",
+      "maximum_intermediate": "4245963840"
+    },
+    {
+      "kind": "relu",
+      "parent": 165,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "31451584/84375",
+      "maximum_intermediate": "4245963840"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          164,
+          1
+        ],
+        [
+          166,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3589504/16875",
+      "upper": "4915072/9375",
+      "maximum_intermediate": "5971812480"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          167,
+          1
+        ]
+      ],
+      "scale": 12150000,
+      "lower": "-224344/1125",
+      "upper": "307192/625",
+      "maximum_intermediate": "5971812480"
+    },
+    {
+      "kind": "affine",
+      "bias": -48357000,
+      "terms": [
+        [
+          153,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-2080552/28125",
+      "upper": "13145864/84375",
+      "maximum_intermediate": "1823048640"
+    },
+    {
+      "kind": "affine",
+      "bias": -48357000,
+      "terms": [
+        [
+          159,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1840552/28125",
+      "upper": "12425864/84375",
+      "maximum_intermediate": "1725848640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          34,
+          -11390625
+        ],
+        [
+          170,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1840552/28125",
+      "upper": "12425864/84375",
+      "maximum_intermediate": "1677491640"
+    },
+    {
+      "kind": "relu",
+      "parent": 171,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "12425864/84375",
+      "maximum_intermediate": "1677491640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          170,
+          1
+        ],
+        [
+          172,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3589504/16875",
+      "upper": "12425864/84375",
+      "maximum_intermediate": "2422915200"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          169,
+          1
+        ],
+        [
+          173,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3733504/16875",
+      "upper": "31093384/84375",
+      "maximum_intermediate": "4197606840"
+    },
+    {
+      "kind": "relu",
+      "parent": 174,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "31093384/84375",
+      "maximum_intermediate": "4197606840"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          173,
+          1
+        ],
+        [
+          175,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3589504/16875",
+      "upper": "1611824/3125",
+      "maximum_intermediate": "5875098480"
+    },
+    {
+      "kind": "affine",
+      "bias": 3766500,
+      "terms": [
+        [
+          153,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1951852/28125",
+      "upper": "13531964/84375",
+      "maximum_intermediate": "1826815140"
+    },
+    {
+      "kind": "affine",
+      "bias": 3766500,
+      "terms": [
+        [
+          159,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1711852/28125",
+      "upper": "12811964/84375",
+      "maximum_intermediate": "1729615140"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          34,
+          -11390625
+        ],
+        [
+          178,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1711852/28125",
+      "upper": "12811964/84375",
+      "maximum_intermediate": "1729615140"
+    },
+    {
+      "kind": "relu",
+      "parent": 179,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "12811964/84375",
+      "maximum_intermediate": "1729615140"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          178,
+          1
+        ],
+        [
+          180,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3589504/16875",
+      "upper": "12811964/84375",
+      "maximum_intermediate": "2422915200"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          177,
+          1
+        ],
+        [
+          181,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3733504/16875",
+      "upper": "31479484/84375",
+      "maximum_intermediate": "4249730340"
+    },
+    {
+      "kind": "relu",
+      "parent": 182,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "31479484/84375",
+      "maximum_intermediate": "4249730340"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          181,
+          1
+        ],
+        [
+          183,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3589504/16875",
+      "upper": "1640424/3125",
+      "maximum_intermediate": "5979345480"
+    },
+    {
+      "kind": "affine",
+      "bias": 10084500,
+      "terms": [
+        [
+          176,
+          2
+        ],
+        [
+          184,
+          23
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-4486133/22500",
+      "upper": "245737/500",
+      "maximum_intermediate": "149285227500"
+    },
+    {
+      "kind": "affine",
+      "bias": 48600000,
+      "terms": [
+        [
+          153,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1841152/28125",
+      "upper": "13864064/84375",
+      "maximum_intermediate": "1871648640"
+    },
+    {
+      "kind": "affine",
+      "bias": 48600000,
+      "terms": [
+        [
+          159,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1601152/28125",
+      "upper": "13144064/84375",
+      "maximum_intermediate": "1774448640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          34,
+          -11390625
+        ],
+        [
+          187,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1601152/28125",
+      "upper": "13144064/84375",
+      "maximum_intermediate": "1774448640"
+    },
+    {
+      "kind": "relu",
+      "parent": 188,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "13144064/84375",
+      "maximum_intermediate": "1774448640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          187,
+          1
+        ],
+        [
+          189,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3589504/16875",
+      "upper": "13144064/84375",
+      "maximum_intermediate": "2422915200"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          186,
+          1
+        ],
+        [
+          190,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3733504/16875",
+      "upper": "31811584/84375",
+      "maximum_intermediate": "4294563840"
+    },
+    {
+      "kind": "relu",
+      "parent": 191,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "31811584/84375",
+      "maximum_intermediate": "4294563840"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          190,
+          1
+        ],
+        [
+          192,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3589504/16875",
+      "upper": "1665024/3125",
+      "maximum_intermediate": "6069012480"
+    },
+    {
+      "kind": "affine",
+      "bias": -3523500,
+      "terms": [
+        [
+          153,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1969852/28125",
+      "upper": "13477964/84375",
+      "maximum_intermediate": "1823048640"
+    },
+    {
+      "kind": "affine",
+      "bias": -3523500,
+      "terms": [
+        [
+          159,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1729852/28125",
+      "upper": "12757964/84375",
+      "maximum_intermediate": "1725848640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          34,
+          -11390625
+        ],
+        [
+          195,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1729852/28125",
+      "upper": "12757964/84375",
+      "maximum_intermediate": "1722325140"
+    },
+    {
+      "kind": "relu",
+      "parent": 196,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "12757964/84375",
+      "maximum_intermediate": "1722325140"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          195,
+          1
+        ],
+        [
+          197,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3589504/16875",
+      "upper": "12757964/84375",
+      "maximum_intermediate": "2422915200"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          194,
+          1
+        ],
+        [
+          198,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3733504/16875",
+      "upper": "31425484/84375",
+      "maximum_intermediate": "4242440340"
+    },
+    {
+      "kind": "relu",
+      "parent": 199,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "31425484/84375",
+      "maximum_intermediate": "4242440340"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          198,
+          1
+        ],
+        [
+          200,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3589504/16875",
+      "upper": "1636424/3125",
+      "maximum_intermediate": "5964765480"
+    },
+    {
+      "kind": "affine",
+      "bias": -16159500,
+      "terms": [
+        [
+          193,
+          2
+        ],
+        [
+          201,
+          23
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-4488077/22500",
+      "upper": "1228901/2500",
+      "maximum_intermediate": "149311471500"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          168,
+          25
+        ],
+        [
+          185,
+          -1
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-3109009/4500",
+      "upper": "3109009/4500",
+      "maximum_intermediate": "209858107500"
+    },
+    {
+      "kind": "relu",
+      "parent": 203,
+      "scale": 303750000,
+      "lower": "0",
+      "upper": "3109009/4500",
+      "maximum_intermediate": "209858107500"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          185,
+          1
+        ],
+        [
+          204,
+          1
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-4486133/22500",
+      "upper": "2660321/2250",
+      "maximum_intermediate": "359143335000"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          202,
+          -1
+        ],
+        [
+          205,
+          1
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-7773121/11250",
+      "upper": "31091287/22500",
+      "maximum_intermediate": "419732374500"
+    },
+    {
+      "kind": "relu",
+      "parent": 206,
+      "scale": 303750000,
+      "lower": "0",
+      "upper": "31091287/22500",
+      "maximum_intermediate": "419732374500"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          202,
+          1
+        ],
+        [
+          207,
+          1
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-4488077/22500",
+      "upper": "10537849/5625",
+      "maximum_intermediate": "569043846000"
+    },
+    {
+      "kind": "affine",
+      "bias": 648000000,
+      "terms": [
+        [
+          81,
+          1
+        ],
+        [
+          145,
+          1
+        ],
+        [
+          208,
+          1
+        ]
+      ],
+      "scale": 972000000,
+      "lower": "-4632077/24000",
+      "upper": "10981849/6000",
+      "maximum_intermediate": "1779059538000"
+    },
+    {
+      "kind": "affine",
+      "bias": -1620000,
+      "terms": [
+        [
+          10,
+          16
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-167072/5625",
+      "upper": "274144/5625",
+      "maximum_intermediate": "38629440"
+    },
+    {
+      "kind": "affine",
+      "bias": -1620000,
+      "terms": [
+        [
+          17,
+          16
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-119072/5625",
+      "upper": "226144/5625",
+      "maximum_intermediate": "32149440"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          4,
+          -759375
+        ],
+        [
+          211,
+          1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-96572/5625",
+      "upper": "248644/5625",
+      "maximum_intermediate": "33566940"
+    },
+    {
+      "kind": "relu",
+      "parent": 212,
+      "scale": 759375,
+      "lower": "0",
+      "upper": "248644/5625",
+      "maximum_intermediate": "33566940"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          211,
+          1
+        ],
+        [
+          213,
+          -1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-122572/1875",
+      "upper": "226144/5625",
+      "maximum_intermediate": "49641660"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          210,
+          1
+        ],
+        [
+          214,
+          -1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-131072/1875",
+      "upper": "128372/1125",
+      "maximum_intermediate": "86651100"
+    },
+    {
+      "kind": "relu",
+      "parent": 215,
+      "scale": 759375,
+      "lower": "0",
+      "upper": "128372/1125",
+      "maximum_intermediate": "86651100"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          214,
+          1
+        ],
+        [
+          216,
+          1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-122572/1875",
+      "upper": "868004/5625",
+      "maximum_intermediate": "117180540"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          11,
+          -759375
+        ],
+        [
+          211,
+          1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-141572/5625",
+      "upper": "203644/5625",
+      "maximum_intermediate": "30529440"
+    },
+    {
+      "kind": "relu",
+      "parent": 218,
+      "scale": 759375,
+      "lower": "0",
+      "upper": "203644/5625",
+      "maximum_intermediate": "27491940"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          211,
+          1
+        ],
+        [
+          219,
+          -1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-107572/1875",
+      "upper": "226144/5625",
+      "maximum_intermediate": "43566660"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          210,
+          1
+        ],
+        [
+          220,
+          -1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-131072/1875",
+      "upper": "119372/1125",
+      "maximum_intermediate": "80576100"
+    },
+    {
+      "kind": "relu",
+      "parent": 221,
+      "scale": 759375,
+      "lower": "0",
+      "upper": "119372/1125",
+      "maximum_intermediate": "80576100"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          220,
+          1
+        ],
+        [
+          222,
+          1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-107572/1875",
+      "upper": "823004/5625",
+      "maximum_intermediate": "111105540"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          217,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1961152/28125",
+      "upper": "13888064/84375",
+      "maximum_intermediate": "1874888640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          223,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1721152/28125",
+      "upper": "13168064/84375",
+      "maximum_intermediate": "1777688640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          34,
+          -11390625
+        ],
+        [
+          225,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1721152/28125",
+      "upper": "13168064/84375",
+      "maximum_intermediate": "1777688640"
+    },
+    {
+      "kind": "relu",
+      "parent": 226,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "13168064/84375",
+      "maximum_intermediate": "1777688640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          225,
+          1
+        ],
+        [
+          227,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3666304/16875",
+      "upper": "13168064/84375",
+      "maximum_intermediate": "2474755200"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          224,
+          1
+        ],
+        [
+          228,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3810304/16875",
+      "upper": "32219584/84375",
+      "maximum_intermediate": "4349643840"
+    },
+    {
+      "kind": "relu",
+      "parent": 229,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "32219584/84375",
+      "maximum_intermediate": "4349643840"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          228,
+          1
+        ],
+        [
+          230,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3666304/16875",
+      "upper": "1681024/3125",
+      "maximum_intermediate": "6127332480"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          231,
+          1
+        ]
+      ],
+      "scale": 12150000,
+      "lower": "-229144/1125",
+      "upper": "315192/625",
+      "maximum_intermediate": "6127332480"
+    },
+    {
+      "kind": "affine",
+      "bias": -48357000,
+      "terms": [
+        [
+          217,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-2080552/28125",
+      "upper": "13529864/84375",
+      "maximum_intermediate": "1874888640"
+    },
+    {
+      "kind": "affine",
+      "bias": -48357000,
+      "terms": [
+        [
+          223,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1840552/28125",
+      "upper": "12809864/84375",
+      "maximum_intermediate": "1777688640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          34,
+          -11390625
+        ],
+        [
+          234,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1840552/28125",
+      "upper": "12809864/84375",
+      "maximum_intermediate": "1729331640"
+    },
+    {
+      "kind": "relu",
+      "parent": 235,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "12809864/84375",
+      "maximum_intermediate": "1729331640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          234,
+          1
+        ],
+        [
+          236,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3666304/16875",
+      "upper": "12809864/84375",
+      "maximum_intermediate": "2474755200"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          233,
+          1
+        ],
+        [
+          237,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3810304/16875",
+      "upper": "31861384/84375",
+      "maximum_intermediate": "4301286840"
+    },
+    {
+      "kind": "relu",
+      "parent": 238,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "31861384/84375",
+      "maximum_intermediate": "4301286840"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          237,
+          1
+        ],
+        [
+          239,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3666304/16875",
+      "upper": "4963472/9375",
+      "maximum_intermediate": "6030618480"
+    },
+    {
+      "kind": "affine",
+      "bias": 3766500,
+      "terms": [
+        [
+          217,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1951852/28125",
+      "upper": "13915964/84375",
+      "maximum_intermediate": "1878655140"
+    },
+    {
+      "kind": "affine",
+      "bias": 3766500,
+      "terms": [
+        [
+          223,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1711852/28125",
+      "upper": "13195964/84375",
+      "maximum_intermediate": "1781455140"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          34,
+          -11390625
+        ],
+        [
+          242,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1711852/28125",
+      "upper": "13195964/84375",
+      "maximum_intermediate": "1781455140"
+    },
+    {
+      "kind": "relu",
+      "parent": 243,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "13195964/84375",
+      "maximum_intermediate": "1781455140"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          242,
+          1
+        ],
+        [
+          244,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3666304/16875",
+      "upper": "13195964/84375",
+      "maximum_intermediate": "2474755200"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          241,
+          1
+        ],
+        [
+          245,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3810304/16875",
+      "upper": "32247484/84375",
+      "maximum_intermediate": "4353410340"
+    },
+    {
+      "kind": "relu",
+      "parent": 246,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "32247484/84375",
+      "maximum_intermediate": "4353410340"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          245,
+          1
+        ],
+        [
+          247,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3666304/16875",
+      "upper": "5049272/9375",
+      "maximum_intermediate": "6134865480"
+    },
+    {
+      "kind": "affine",
+      "bias": 10084500,
+      "terms": [
+        [
+          240,
+          2
+        ],
+        [
+          248,
+          23
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-4582133/22500",
+      "upper": "252137/500",
+      "maximum_intermediate": "153173227500"
+    },
+    {
+      "kind": "affine",
+      "bias": 48600000,
+      "terms": [
+        [
+          217,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1841152/28125",
+      "upper": "14248064/84375",
+      "maximum_intermediate": "1923488640"
+    },
+    {
+      "kind": "affine",
+      "bias": 48600000,
+      "terms": [
+        [
+          223,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1601152/28125",
+      "upper": "13528064/84375",
+      "maximum_intermediate": "1826288640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          34,
+          -11390625
+        ],
+        [
+          251,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1601152/28125",
+      "upper": "13528064/84375",
+      "maximum_intermediate": "1826288640"
+    },
+    {
+      "kind": "relu",
+      "parent": 252,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "13528064/84375",
+      "maximum_intermediate": "1826288640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          251,
+          1
+        ],
+        [
+          253,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3666304/16875",
+      "upper": "13528064/84375",
+      "maximum_intermediate": "2474755200"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          250,
+          1
+        ],
+        [
+          254,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3810304/16875",
+      "upper": "32579584/84375",
+      "maximum_intermediate": "4398243840"
+    },
+    {
+      "kind": "relu",
+      "parent": 255,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "32579584/84375",
+      "maximum_intermediate": "4398243840"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          254,
+          1
+        ],
+        [
+          256,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3666304/16875",
+      "upper": "5123072/9375",
+      "maximum_intermediate": "6224532480"
+    },
+    {
+      "kind": "affine",
+      "bias": -3523500,
+      "terms": [
+        [
+          217,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1969852/28125",
+      "upper": "13861964/84375",
+      "maximum_intermediate": "1874888640"
+    },
+    {
+      "kind": "affine",
+      "bias": -3523500,
+      "terms": [
+        [
+          223,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1729852/28125",
+      "upper": "13141964/84375",
+      "maximum_intermediate": "1777688640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          34,
+          -11390625
+        ],
+        [
+          259,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1729852/28125",
+      "upper": "13141964/84375",
+      "maximum_intermediate": "1774165140"
+    },
+    {
+      "kind": "relu",
+      "parent": 260,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "13141964/84375",
+      "maximum_intermediate": "1774165140"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          259,
+          1
+        ],
+        [
+          261,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3666304/16875",
+      "upper": "13141964/84375",
+      "maximum_intermediate": "2474755200"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          258,
+          1
+        ],
+        [
+          262,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3810304/16875",
+      "upper": "32193484/84375",
+      "maximum_intermediate": "4346120340"
+    },
+    {
+      "kind": "relu",
+      "parent": 263,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "32193484/84375",
+      "maximum_intermediate": "4346120340"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          262,
+          1
+        ],
+        [
+          264,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3666304/16875",
+      "upper": "5037272/9375",
+      "maximum_intermediate": "6120285480"
+    },
+    {
+      "kind": "affine",
+      "bias": -16159500,
+      "terms": [
+        [
+          257,
+          2
+        ],
+        [
+          265,
+          23
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-4584077/22500",
+      "upper": "1260901/2500",
+      "maximum_intermediate": "153199471500"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          232,
+          25
+        ],
+        [
+          249,
+          -1
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-3185809/4500",
+      "upper": "3185809/4500",
+      "maximum_intermediate": "215042107500"
+    },
+    {
+      "kind": "relu",
+      "parent": 267,
+      "scale": 303750000,
+      "lower": "0",
+      "upper": "3185809/4500",
+      "maximum_intermediate": "215042107500"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          249,
+          1
+        ],
+        [
+          268,
+          1
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-4582133/22500",
+      "upper": "2727521/2250",
+      "maximum_intermediate": "368215335000"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          266,
+          -1
+        ],
+        [
+          269,
+          1
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-7965121/11250",
+      "upper": "31859287/22500",
+      "maximum_intermediate": "430100374500"
+    },
+    {
+      "kind": "relu",
+      "parent": 270,
+      "scale": 303750000,
+      "lower": "0",
+      "upper": "31859287/22500",
+      "maximum_intermediate": "430100374500"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          266,
+          1
+        ],
+        [
+          271,
+          1
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-4584077/22500",
+      "upper": "10801849/5625",
+      "maximum_intermediate": "583299846000"
+    },
+    {
+      "kind": "affine",
+      "bias": 3240000,
+      "terms": [
+        [
+          10,
+          16
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-131072/5625",
+      "upper": "310144/5625",
+      "maximum_intermediate": "41869440"
+    },
+    {
+      "kind": "affine",
+      "bias": 3240000,
+      "terms": [
+        [
+          17,
+          16
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-83072/5625",
+      "upper": "262144/5625",
+      "maximum_intermediate": "35389440"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          4,
+          -759375
+        ],
+        [
+          274,
+          1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-60572/5625",
+      "upper": "284644/5625",
+      "maximum_intermediate": "38426940"
+    },
+    {
+      "kind": "relu",
+      "parent": 275,
+      "scale": 759375,
+      "lower": "0",
+      "upper": "284644/5625",
+      "maximum_intermediate": "38426940"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          274,
+          1
+        ],
+        [
+          276,
+          -1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-122572/1875",
+      "upper": "262144/5625",
+      "maximum_intermediate": "49641660"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          273,
+          1
+        ],
+        [
+          277,
+          -1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-131072/1875",
+      "upper": "135572/1125",
+      "maximum_intermediate": "91511100"
+    },
+    {
+      "kind": "relu",
+      "parent": 278,
+      "scale": 759375,
+      "lower": "0",
+      "upper": "135572/1125",
+      "maximum_intermediate": "91511100"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          277,
+          1
+        ],
+        [
+          279,
+          1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-122572/1875",
+      "upper": "940004/5625",
+      "maximum_intermediate": "126900540"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          11,
+          -759375
+        ],
+        [
+          274,
+          1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-105572/5625",
+      "upper": "239644/5625",
+      "maximum_intermediate": "35389440"
+    },
+    {
+      "kind": "relu",
+      "parent": 281,
+      "scale": 759375,
+      "lower": "0",
+      "upper": "239644/5625",
+      "maximum_intermediate": "32351940"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          274,
+          1
+        ],
+        [
+          282,
+          -1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-107572/1875",
+      "upper": "262144/5625",
+      "maximum_intermediate": "43566660"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          273,
+          1
+        ],
+        [
+          283,
+          -1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-131072/1875",
+      "upper": "126572/1125",
+      "maximum_intermediate": "85436100"
+    },
+    {
+      "kind": "relu",
+      "parent": 284,
+      "scale": 759375,
+      "lower": "0",
+      "upper": "126572/1125",
+      "maximum_intermediate": "85436100"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          283,
+          1
+        ],
+        [
+          285,
+          1
+        ]
+      ],
+      "scale": 759375,
+      "lower": "-107572/1875",
+      "upper": "895004/5625",
+      "maximum_intermediate": "120825540"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          280,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1961152/28125",
+      "upper": "15040064/84375",
+      "maximum_intermediate": "2030408640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          286,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1721152/28125",
+      "upper": "14320064/84375",
+      "maximum_intermediate": "1933208640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          34,
+          -11390625
+        ],
+        [
+          288,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1721152/28125",
+      "upper": "14320064/84375",
+      "maximum_intermediate": "1933208640"
+    },
+    {
+      "kind": "relu",
+      "parent": 289,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "14320064/84375",
+      "maximum_intermediate": "1933208640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          288,
+          1
+        ],
+        [
+          290,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3896704/16875",
+      "upper": "14320064/84375",
+      "maximum_intermediate": "2630275200"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          287,
+          1
+        ],
+        [
+          291,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-4040704/16875",
+      "upper": "34523584/84375",
+      "maximum_intermediate": "4660683840"
+    },
+    {
+      "kind": "relu",
+      "parent": 292,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "34523584/84375",
+      "maximum_intermediate": "4660683840"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          291,
+          1
+        ],
+        [
+          293,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3896704/16875",
+      "upper": "1809024/3125",
+      "maximum_intermediate": "6593892480"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          294,
+          1
+        ]
+      ],
+      "scale": 12150000,
+      "lower": "-243544/1125",
+      "upper": "339192/625",
+      "maximum_intermediate": "6593892480"
+    },
+    {
+      "kind": "affine",
+      "bias": -48357000,
+      "terms": [
+        [
+          280,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-2080552/28125",
+      "upper": "14681864/84375",
+      "maximum_intermediate": "2030408640"
+    },
+    {
+      "kind": "affine",
+      "bias": -48357000,
+      "terms": [
+        [
+          286,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1840552/28125",
+      "upper": "13961864/84375",
+      "maximum_intermediate": "1933208640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          34,
+          -11390625
+        ],
+        [
+          297,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1840552/28125",
+      "upper": "13961864/84375",
+      "maximum_intermediate": "1884851640"
+    },
+    {
+      "kind": "relu",
+      "parent": 298,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "13961864/84375",
+      "maximum_intermediate": "1884851640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          297,
+          1
+        ],
+        [
+          299,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3896704/16875",
+      "upper": "13961864/84375",
+      "maximum_intermediate": "2630275200"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          296,
+          1
+        ],
+        [
+          300,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-4040704/16875",
+      "upper": "34165384/84375",
+      "maximum_intermediate": "4612326840"
+    },
+    {
+      "kind": "relu",
+      "parent": 301,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "34165384/84375",
+      "maximum_intermediate": "4612326840"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          300,
+          1
+        ],
+        [
+          302,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3896704/16875",
+      "upper": "5347472/9375",
+      "maximum_intermediate": "6497178480"
+    },
+    {
+      "kind": "affine",
+      "bias": 3766500,
+      "terms": [
+        [
+          280,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1951852/28125",
+      "upper": "15067964/84375",
+      "maximum_intermediate": "2034175140"
+    },
+    {
+      "kind": "affine",
+      "bias": 3766500,
+      "terms": [
+        [
+          286,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1711852/28125",
+      "upper": "14347964/84375",
+      "maximum_intermediate": "1936975140"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          34,
+          -11390625
+        ],
+        [
+          305,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1711852/28125",
+      "upper": "14347964/84375",
+      "maximum_intermediate": "1936975140"
+    },
+    {
+      "kind": "relu",
+      "parent": 306,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "14347964/84375",
+      "maximum_intermediate": "1936975140"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          305,
+          1
+        ],
+        [
+          307,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3896704/16875",
+      "upper": "14347964/84375",
+      "maximum_intermediate": "2630275200"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          304,
+          1
+        ],
+        [
+          308,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-4040704/16875",
+      "upper": "34551484/84375",
+      "maximum_intermediate": "4664450340"
+    },
+    {
+      "kind": "relu",
+      "parent": 309,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "34551484/84375",
+      "maximum_intermediate": "4664450340"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          308,
+          1
+        ],
+        [
+          310,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3896704/16875",
+      "upper": "5433272/9375",
+      "maximum_intermediate": "6601425480"
+    },
+    {
+      "kind": "affine",
+      "bias": 10084500,
+      "terms": [
+        [
+          303,
+          2
+        ],
+        [
+          311,
+          23
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-4870133/22500",
+      "upper": "271337/500",
+      "maximum_intermediate": "164837227500"
+    },
+    {
+      "kind": "affine",
+      "bias": 48600000,
+      "terms": [
+        [
+          280,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1841152/28125",
+      "upper": "15400064/84375",
+      "maximum_intermediate": "2079008640"
+    },
+    {
+      "kind": "affine",
+      "bias": 48600000,
+      "terms": [
+        [
+          286,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1601152/28125",
+      "upper": "14680064/84375",
+      "maximum_intermediate": "1981808640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          34,
+          -11390625
+        ],
+        [
+          314,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1601152/28125",
+      "upper": "14680064/84375",
+      "maximum_intermediate": "1981808640"
+    },
+    {
+      "kind": "relu",
+      "parent": 315,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "14680064/84375",
+      "maximum_intermediate": "1981808640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          314,
+          1
+        ],
+        [
+          316,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3896704/16875",
+      "upper": "14680064/84375",
+      "maximum_intermediate": "2630275200"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          313,
+          1
+        ],
+        [
+          317,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-4040704/16875",
+      "upper": "34883584/84375",
+      "maximum_intermediate": "4709283840"
+    },
+    {
+      "kind": "relu",
+      "parent": 318,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "34883584/84375",
+      "maximum_intermediate": "4709283840"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          317,
+          1
+        ],
+        [
+          319,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3896704/16875",
+      "upper": "5507072/9375",
+      "maximum_intermediate": "6691092480"
+    },
+    {
+      "kind": "affine",
+      "bias": -3523500,
+      "terms": [
+        [
+          280,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1969852/28125",
+      "upper": "15013964/84375",
+      "maximum_intermediate": "2030408640"
+    },
+    {
+      "kind": "affine",
+      "bias": -3523500,
+      "terms": [
+        [
+          286,
+          16
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1729852/28125",
+      "upper": "14293964/84375",
+      "maximum_intermediate": "1933208640"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          34,
+          -11390625
+        ],
+        [
+          322,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-1729852/28125",
+      "upper": "14293964/84375",
+      "maximum_intermediate": "1929685140"
+    },
+    {
+      "kind": "relu",
+      "parent": 323,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "14293964/84375",
+      "maximum_intermediate": "1929685140"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          322,
+          1
+        ],
+        [
+          324,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3896704/16875",
+      "upper": "14293964/84375",
+      "maximum_intermediate": "2630275200"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          321,
+          1
+        ],
+        [
+          325,
+          -1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-4040704/16875",
+      "upper": "34497484/84375",
+      "maximum_intermediate": "4657160340"
+    },
+    {
+      "kind": "relu",
+      "parent": 326,
+      "scale": 11390625,
+      "lower": "0",
+      "upper": "34497484/84375",
+      "maximum_intermediate": "4657160340"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          325,
+          1
+        ],
+        [
+          327,
+          1
+        ]
+      ],
+      "scale": 11390625,
+      "lower": "-3896704/16875",
+      "upper": "5421272/9375",
+      "maximum_intermediate": "6586845480"
+    },
+    {
+      "kind": "affine",
+      "bias": -16159500,
+      "terms": [
+        [
+          320,
+          2
+        ],
+        [
+          328,
+          23
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-4872077/22500",
+      "upper": "1356901/2500",
+      "maximum_intermediate": "164863471500"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          295,
+          25
+        ],
+        [
+          312,
+          -1
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-3416209/4500",
+      "upper": "3416209/4500",
+      "maximum_intermediate": "230594107500"
+    },
+    {
+      "kind": "relu",
+      "parent": 330,
+      "scale": 303750000,
+      "lower": "0",
+      "upper": "3416209/4500",
+      "maximum_intermediate": "230594107500"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          312,
+          1
+        ],
+        [
+          331,
+          1
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-4870133/22500",
+      "upper": "2929121/2250",
+      "maximum_intermediate": "395431335000"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          329,
+          -1
+        ],
+        [
+          332,
+          1
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-8541121/11250",
+      "upper": "34163287/22500",
+      "maximum_intermediate": "461204374500"
+    },
+    {
+      "kind": "relu",
+      "parent": 333,
+      "scale": 303750000,
+      "lower": "0",
+      "upper": "34163287/22500",
+      "maximum_intermediate": "461204374500"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          329,
+          1
+        ],
+        [
+          334,
+          1
+        ]
+      ],
+      "scale": 303750000,
+      "lower": "-4872077/22500",
+      "upper": "11593849/5625",
+      "maximum_intermediate": "626067846000"
+    },
+    {
+      "kind": "affine",
+      "bias": -648000000,
+      "terms": [
+        [
+          81,
+          1
+        ],
+        [
+          272,
+          1
+        ],
+        [
+          335,
+          1
+        ]
+      ],
+      "scale": 972000000,
+      "lower": "-4728077/24000",
+      "upper": "11149849/6000",
+      "maximum_intermediate": "1806275538000"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          82,
+          3
+        ],
+        [
+          209,
+          -1
+        ]
+      ],
+      "scale": 972000000,
+      "lower": "-16202491/8000",
+      "upper": "16298491/8000",
+      "maximum_intermediate": "1980266656500"
+    },
+    {
+      "kind": "relu",
+      "parent": 337,
+      "scale": 972000000,
+      "lower": "0",
+      "upper": "16298491/8000",
+      "maximum_intermediate": "1980266656500"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          209,
+          1
+        ],
+        [
+          338,
+          1
+        ]
+      ],
+      "scale": 972000000,
+      "lower": "-4632077/24000",
+      "upper": "92822869/24000",
+      "maximum_intermediate": "3759326194500"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          336,
+          -1
+        ],
+        [
+          339,
+          1
+        ]
+      ],
+      "scale": 972000000,
+      "lower": "-16410491/8000",
+      "upper": "16258491/4000",
+      "maximum_intermediate": "3950813313000"
+    },
+    {
+      "kind": "relu",
+      "parent": 340,
+      "scale": 972000000,
+      "lower": "0",
+      "upper": "16258491/4000",
+      "maximum_intermediate": "3950813313000"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          336,
+          1
+        ],
+        [
+          341,
+          1
+        ]
+      ],
+      "scale": 972000000,
+      "lower": "-4728077/24000",
+      "upper": "71075171/12000",
+      "maximum_intermediate": "5757088851000"
+    },
+    {
+      "kind": "affine",
+      "bias": 0,
+      "terms": [
+        [
+          342,
+          1
+        ]
+      ],
+      "scale": 1179648000,
+      "lower": "-42552693/262144",
+      "upper": "639676539/131072",
+      "maximum_intermediate": "5757088851000"
+    }
+  ],
+  "outputs": {
+    "value": 343,
+    "scores": [
+      [
+        0,
+        343
+      ]
+    ]
+  },
+  "action_common_scale": 1179648000,
+  "all_intermediates_absolute_bound": "5757088851000",
+  "exactness": "Exact rational DAG on the declared input lattice; no fixed-point rounding."
+}

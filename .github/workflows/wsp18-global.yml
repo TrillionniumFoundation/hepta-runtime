@@ -1,0 +1,55 @@
+name: WSP18 global NDU synthetic HIA
+
+on:
+  push:
+    branches: ['research/wsp-20261214-r18']
+    paths:
+      - '.github/workflows/wsp18-global.yml'
+      - 'examples/wsp18/global_reset/**'
+      - 'crates/hepta-weight-neuron/hia/compiler_inputs.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wsp18-global-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  synthetic:
+    name: Continuous-domain proof and direct HIA machine replay
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact fixture source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Checkout pinned HIA compiler
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 4eb5d1242f49745f5bceb2134e2db5f189952478
+          path: hia-compiler
+          persist-credentials: false
+      - name: Rebuild every graph and compare both domains
+        run: |
+          test "$(git rev-parse HEAD)" = '${{ github.sha }}'
+          python3 -B examples/wsp18/global_reset/reproduce.py \
+            --compiler hia-compiler \
+            --pins crates/hepta-weight-neuron/hia/compiler_inputs.json \
+            --output "$RUNNER_TEMP/wsp18-global"
+          python3 -B examples/wsp18/global_reset/scale_planning.py \
+            --output "$RUNNER_TEMP/wsp18-global/query-scale.json"
+          cmp "$RUNNER_TEMP/wsp18-global/query-scale.json" examples/wsp18/global_reset/query_scale_planning.json
+      - name: Retain generated mathematical and machine evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: wsp18-global-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/wsp18-global/*.json
+            ${{ runner.temp }}/wsp18-global/*.hepta
+          if-no-files-found: warn
+          retention-days: 7

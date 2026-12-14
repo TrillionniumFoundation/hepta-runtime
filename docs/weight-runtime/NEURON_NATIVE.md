@@ -9,7 +9,8 @@ The measured result is negative on the economic target. After correcting an
 availability-conditioning defect in the new empirical estimator, all 33 frozen
 controller arms still choose waiting on C, F and F_later. C selection retains
 the original adapter, changes zero words and fails the strictly positive cash
-and utility gate. Improved price-label calibration is not a trading improvement.
+and utility gate. Reduced raw-head label loss is not an improvement of the
+complete deployed predictor or a trading improvement.
 The aggregate observations are in `examples/wsp18/evidence/research_summary.json`.
 
 ## Executed circuit and edit scope
@@ -25,6 +26,28 @@ evidence of a successful forward pass.
 
 The main 935-row experiment starts from cached post-LayerNorm Z. The text
 encoder, tokenization and LayerNorm remain externally source-bound inputs.
+These are raw price-scorer logits and probabilities. The deployed v8 artifact
+also declares a `FROZEN_SAME_PRICE_TRAIN_ROWS_CENTERED_BRIER_V3` post-scorer
+calibrator. The raw planning route does not apply or refit that profile.
+Raw-scorer parity and the reported raw classification metrics must
+therefore not be described as complete deployed-forecast parity or quality.
+The independent full source-artifact audit gives F NLL 1.51342 and 228/426 hits
+for the original v8 after calibration, with every valid F prediction in class 3;
+the original raw head has NLL 2.28944 and 17/426 hits. Its frozen profile uses
+32 original training rows and model weight 0.0397510467570488. This is a
+source-artifact baseline, not a newly fitted B profile:
+
+https://github.com/TrillionniumFoundation/hepta-private-ci/blob/8a797d3fefd39bcc66c867fb4bd6bad4ac86c841/qualification/wsp_semantic_20261214/contract_audit/result.json
+
+The positive affine calibration and a simultaneously transformed B median leave
+the frozen research direction partition unchanged in exact real arithmetic.
+The actual floating check in `examples/wsp18/evidence/calibration_partition.json`
+verifies all 31 by 935 observed rows, with zero flips or threshold ties and a
+per-row exact residual/margin certificate. The original adapter also has zero
+flips across the actual Torch-F32-softmax/production-apply chain. This preserves
+the stated empirical partition on these rows; it does not make the 30 edited
+adapters legal owners of the old profile or prove equivalence of deployment
+decisions. The audit source is `examples/wsp18/audits/calibration_partition.py`.
 An independent 32-row check recomputed raw quotes through the real tokenizer,
 encoder, head and LayerNorm, then called the native scorer on the fresh Z.
 That check found exact cache reproduction for its sampled frontend outputs,
@@ -39,6 +62,18 @@ arithmetic is not claimed to be bitwise identical across reduction kernels.
 See `examples/wsp18/evidence/pytorch_scorer.json` and the separately pinned frontend result:
 
 https://github.com/TrillionniumFoundation/hepta-private-ci/blob/d5ce863c3b092bbc9b6be8c39db3f44c5be78426/qualification/wsp_semantic_20261214/signals/checkpoint_chain/result.json
+
+A later independent 32-row physical check used a separately C-selected full
+Price-LoRA candidate, including the first layer's A/B factors and final B.
+The frozen native scorer agreed with the actual PyTorch RowLoRALinear model to
+1.3733e-4 maximum raw-logit error, with no class argmax differences. The four
+intended first-GELU channels changed, while the other 764 were exactly unchanged;
+restoring only the final B changed all 32 candidate class choices. This check
+starts from the previously recomputed fresh Z and retains the original guard.
+It does not extend the frozen planner menu, rerun the encoder, or establish
+post-calibrator forecast parity:
+
+https://github.com/TrillionniumFoundation/hepta-private-ci/blob/715ee958da2c50e6646cd1942d6ef3d372354862/qualification/wsp_semantic_20261214/fullridge/price_lora_physical_result.json
 
 ## Direct edit and its gradient comparison
 
@@ -62,7 +97,7 @@ same objective and budgets. No individual state-label association enters this
 mean objective. These results do not establish general state repair, arbitrary
 weight interpretation, or a full-model optimum.
 
-The C-selected classification candidates give F NLL 1.80959 (direct) and
+The C-selected raw-head classification candidates give F NLL 1.80959 (direct) and
 1.80966 (gradient), versus 2.28944 for the original scorer. The fixed B histogram
 baseline is better at 1.30433. Economic selection is separate and chooses the
 original adapter. Solver timings are only components of the combined workflow;
@@ -200,6 +235,26 @@ identically zero while its trade-value model is wrong. Therefore the report
 also records frozen first-action Call/Put residuals on held-out observations,
 with intervals for missing settlements. Those are retrospective diagnostics
 under a passive-price/no-market-impact assumption and never select weights.
+
+## Separate global NDU fixture across resets
+
+`examples/wsp18/global_reset` compiles a synthetic controller whose NDU history
+continues across budget resets. It uses a two-threshold sufficient preference
+state and exact per-node integer scales. Three direct HIA machine functions
+match every node on all 36,856 supported preference pairs, while an independent
+rational polygon comparison proves the corresponding continuous functions on
+902 regions. The complete source-to-oracle reproduction and its limitations
+are in that fixture's README and evidence directory.
+
+In its legal bounded-instant counterexample, preserving settled preference
+changes the post-reset action between Put, Call and waiting. Global NDU improves
+by exactly 2611/24000 over independently optimizing the episodes, while expected
+cash is lower. This is a synthetic control-correctness result. It does not alter
+the real 33-arm selector, implement a native upstream encoder, or identify a
+profitable real cross-hour joint law. The separate B adjacency audit found 68
+genuinely adjacent hourly boundaries, only 37 with both input and settlement at
+the nominal delay, and one 50-hour gap; those counts are not a fitted transition
+model.
 
 ## Build, reproducibility and validation scope
 
