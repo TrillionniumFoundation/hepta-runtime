@@ -14,15 +14,16 @@ pub(crate) fn fixture(root: &Path, text: &str) -> (RuntimeConfig, FrozenOwner) {
 	let historical = hia_contract::RETAINED_EF881_SHA256.to_owned();
 	subject.identity.catalog_sha256 = historical.clone();
 	subject.profile_overrides.catalog_sha256 = historical.clone();
-	let subject_json = String::from_utf8(
-		canonical_lf(&serde_json::to_value(&subject).unwrap()).unwrap(),
-	).unwrap();
+	let subject_json =
+		String::from_utf8(canonical_lf(&serde_json::to_value(&subject).unwrap()).unwrap()).unwrap();
 	let subject_sha256 = sha256(subject_json.as_bytes());
 	let profile = config.hia_worker.as_mut().unwrap();
 	profile.catalog_sha256 = historical.clone();
 	profile.worker_release_sha256 = Some(subject_sha256.clone());
 	let ledger = crate::mcp::runtime::hia_release_ledger::tests::fixture_capture(
-		&mut config, &subject, &subject_sha256,
+		&mut config,
+		&subject,
+		&subject_sha256,
 	);
 	let profile = config.hia_worker.clone().unwrap();
 	let arguments = json!({
@@ -44,18 +45,29 @@ pub(crate) fn fixture(root: &Path, text: &str) -> (RuntimeConfig, FrozenOwner) {
 		profile_sha256,
 		catalog_sha256: historical,
 	};
-	let key = mutation_owner_key("hia_artifact", &arguments).unwrap().unwrap();
+	let key = mutation_owner_key("hia_artifact", &arguments)
+		.unwrap()
+		.unwrap();
 	let params = process_params(
-		&profile, &worker, &sha256(&canonical(&arguments).unwrap()), &key,
-	).unwrap();
-	let prepared = PreparedRequest { params, worker, profile };
+		&profile,
+		&worker,
+		&sha256(&canonical(&arguments).unwrap()),
+		&key,
+	)
+	.unwrap();
+	let prepared = PreparedRequest {
+		params,
+		worker,
+		profile,
+	};
 	let authority = Authority::capture(&config).unwrap();
 	let capture = WorkerEntryCapture {
 		subject_json,
 		subject_sha256: subject_sha256.clone(),
 		profile_json: String::from_utf8(
 			canonical(&serde_json::to_value(&prepared.profile).unwrap()).unwrap(),
-		).unwrap(),
+		)
+		.unwrap(),
 	};
 	let lease_subject = ReleaseLeaseSubject {
 		subject_sha256,
@@ -114,36 +126,61 @@ fn hia_retained_owner_cannot_admit_a_new_request_or_current_subject() {
 	validate_profile(&config).unwrap();
 	hia_contract::validate_input("hia_artifact", &owner.transport_arguments).unwrap();
 	let failure = prepare_request(
-		&config, "hia_artifact", owner.transport_arguments.clone(), Path::new("/controller"),
-	).unwrap_err();
+		&config,
+		"hia_artifact",
+		owner.transport_arguments.clone(),
+		Path::new("/controller"),
+	)
+	.unwrap_err();
 	assert!(failure.to_string().contains("catalog changed"));
 
 	let mut current_arguments = owner.transport_arguments.clone();
 	current_arguments["catalog_sha256"] = json!(hia_contract::catalog_sha256());
 	let current = prepare_request(
-		&config, "hia_artifact", current_arguments.clone(), Path::new("/controller"),
-	).unwrap();
-	assert_eq!(current.params.idempotency_key.as_deref(), Some(owner.owner_key.as_str()));
+		&config,
+		"hia_artifact",
+		current_arguments.clone(),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	assert_eq!(
+		current.params.idempotency_key.as_deref(),
+		Some(owner.owner_key.as_str())
+	);
 	assert_ne!(current.params.stdin, owner.prepared.params.stdin);
 	current_arguments["observation_catalog_sha256"] = json!(hia_contract::RETAINED_EF881_SHA256);
 	assert!(prepare_request(
-		&config, "hia_artifact", current_arguments, Path::new("/controller"),
-	).is_err());
+		&config,
+		"hia_artifact",
+		current_arguments,
+		Path::new("/controller"),
+	)
+	.is_err());
 	let mut stale_configuration = config.clone();
-	stale_configuration.hia_worker.as_mut().unwrap().catalog_sha256 =
-		hia_contract::RETAINED_EF881_SHA256.into();
+	stale_configuration
+		.hia_worker
+		.as_mut()
+		.unwrap()
+		.catalog_sha256 = hia_contract::RETAINED_EF881_SHA256.into();
 	assert!(validate_profile(&stale_configuration).is_err());
 
 	let contract = owner.validate_retained().unwrap();
 	let subject = WorkerReleaseSubject::parse_with_contract(
-		&owner.capture.subject_json, &owner.capture.subject_sha256, contract,
-	).unwrap();
+		&owner.capture.subject_json,
+		&owner.capture.subject_sha256,
+		contract,
+	)
+	.unwrap();
 	assert!(WorkerReleaseSubject::parse(
-		&owner.capture.subject_json, &owner.capture.subject_sha256,
-	).is_err());
+		&owner.capture.subject_json,
+		&owner.capture.subject_sha256,
+	)
+	.is_err());
 	assert!(subject.selected_profile(&owner.prepared.profile).is_err());
 	assert_eq!(
-		subject.selected_profile_with_contract(&owner.prepared.profile, contract).unwrap(),
+		subject
+			.selected_profile_with_contract(&owner.prepared.profile, contract)
+			.unwrap(),
 		owner.prepared.profile
 	);
 }
@@ -159,11 +196,15 @@ fn hia_retained_owner_keeps_complete_body_profile_subject_and_namespace() {
 	new.backend_sha256 = "8".repeat(64);
 	config.hosts.get_mut("worker").unwrap().allow_execute = false;
 	config.hosts.get_mut("worker").unwrap().allow_write = false;
-	assert!(!owner.observe_retained("hia_artifact", &owner.transport_arguments, &config)
-		.unwrap().is_current());
+	assert!(!owner
+		.observe_retained("hia_artifact", &owner.transport_arguments, &config)
+		.unwrap()
+		.is_current());
 	let mut changed_body = owner.transport_arguments.clone();
 	changed_body["source"]["text"] = json!("different body");
-	let failure = owner.observe_retained("hia_artifact", &changed_body, &config).unwrap_err();
+	let failure = owner
+		.observe_retained("hia_artifact", &changed_body, &config)
+		.unwrap_err();
 	assert!(failure.to_string().contains("different tool body"));
 
 	for variation in 0..5 {
@@ -175,7 +216,10 @@ fn hia_retained_owner_keeps_complete_body_profile_subject_and_namespace() {
 			3 => changed.prepared.profile.catalog_sha256 = "f".repeat(64),
 			_ => changed.lease_subject.authority_sha256 = "f".repeat(64),
 		}
-		assert!(changed.validate_retained().is_err(), "changed binding {variation}");
+		assert!(
+			changed.validate_retained().is_err(),
+			"changed binding {variation}"
+		);
 	}
 	for variation in 0..5 {
 		let mut moved = config.clone();
@@ -186,9 +230,14 @@ fn hia_retained_owner_keeps_complete_body_profile_subject_and_namespace() {
 			3 => moved.hosts.get_mut("worker").unwrap().remote_state_dir = "/new-jobs".into(),
 			_ => moved.hia_worker = None,
 		}
-		assert!(owner.observe_retained("hia_artifact", &owner.transport_arguments, &moved).is_err());
+		assert!(owner
+			.observe_retained("hia_artifact", &owner.transport_arguments, &moved)
+			.is_err());
 	}
-	assert_eq!(canonical(&serde_json::to_value(&owner).unwrap()).unwrap(), before);
+	assert_eq!(
+		canonical(&serde_json::to_value(&owner).unwrap()).unwrap(),
+		before
+	);
 }
 
 #[test]
@@ -205,31 +254,54 @@ fn hia_retained_terminal_report_keeps_all_original_identity_checks() {
 	assert!(validate_report(&owner.prepared, &bytes, 0).is_err());
 	assert!(validate_report_with_contract(contract, &owner.prepared, &bytes, 1).is_err());
 	for field in [
-		"request_sha256", "profile_sha256", "catalog_sha256",
-		"worker_sha256", "backend_sha256", "native_helpers_sha256",
+		"request_sha256",
+		"profile_sha256",
+		"catalog_sha256",
+		"worker_sha256",
+		"backend_sha256",
+		"native_helpers_sha256",
 	] {
 		let mut changed = valid.clone();
 		changed[field] = json!("f".repeat(64));
-		assert!(validate_report_with_contract(
-			contract, &owner.prepared, &canonical(&changed).unwrap(), 0,
-		).is_err(), "{field}");
+		assert!(
+			validate_report_with_contract(
+				contract,
+				&owner.prepared,
+				&canonical(&changed).unwrap(),
+				0,
+			)
+			.is_err(),
+			"{field}"
+		);
 	}
 	for (field, value) in [
-		("complete", json!(false)), ("schema", json!("unreviewed-report")),
+		("complete", json!(false)),
+		("schema", json!("unreviewed-report")),
 		("tool", json!("hia_candidate")),
 	] {
 		let mut changed = valid.clone();
 		changed[field] = value;
-		assert!(validate_report_with_contract(
-			contract, &owner.prepared, &canonical(&changed).unwrap(), 0,
-		).is_err(), "{field}");
+		assert!(
+			validate_report_with_contract(
+				contract,
+				&owner.prepared,
+				&canonical(&changed).unwrap(),
+				0,
+			)
+			.is_err(),
+			"{field}"
+		);
 	}
 	let mut new_scope = valid;
 	new_scope["response"]["result"]["typed_scalar_workspace_profile"] =
 		json!("hia.core.workspace.typed-scalar-v1");
 	assert!(validate_report_with_contract(
-		contract, &owner.prepared, &canonical(&new_scope).unwrap(), 0,
-	).is_err());
+		contract,
+		&owner.prepared,
+		&canonical(&new_scope).unwrap(),
+		0,
+	)
+	.is_err());
 }
 
 #[test]
@@ -238,29 +310,50 @@ fn hia_retained_unknown_response_keeps_the_original_operation_and_contract() {
 	let before = canonical(&serde_json::to_value(&owner).unwrap()).unwrap();
 	let contract = owner.validate_retained().unwrap();
 	let operation = retained_operation(&owner);
-	let accepted = pending_with_contract(contract, &owner.prepared, operation.clone(), None).unwrap();
+	let accepted =
+		pending_with_contract(contract, &owner.prepared, operation.clone(), None).unwrap();
 	assert_eq!(accepted["status"], "accepted");
 	assert_eq!(accepted["operation"], operation);
 	let unknown = pending_with_contract(
-		contract, &owner.prepared, operation.clone(),
-		Some(("HIA_ORIGINAL_JOB_UNAVAILABLE", "Retain the exact original owner.")),
-	).unwrap();
+		contract,
+		&owner.prepared,
+		operation.clone(),
+		Some((
+			"HIA_ORIGINAL_JOB_UNAVAILABLE",
+			"Retain the exact original owner.",
+		)),
+	)
+	.unwrap();
 	assert_eq!(unknown["status"], "unknown");
 	assert_eq!(unknown["operation"], operation);
-	assert_eq!(unknown["request_id"], format!("hia_{}", owner.prepared.worker.request_sha256));
+	assert_eq!(
+		unknown["request_id"],
+		format!("hia_{}", owner.prepared.worker.request_sha256)
+	);
 	assert_eq!(unknown["error"]["retry_action"], "observe_original");
 	contract.validate_output("hia_artifact", &unknown).unwrap();
 	assert!(pending_with_contract(
-		ContractView::current(), &owner.prepared, operation.clone(), None,
-	).is_err());
+		ContractView::current(),
+		&owner.prepared,
+		operation.clone(),
+		None,
+	)
+	.is_err());
 	let unavailable = observation_unavailable_with_contract(
-		contract, &owner.prepared, operation.clone(), &anyhow::anyhow!("synthetic read unavailable"),
-	).unwrap();
+		contract,
+		&owner.prepared,
+		operation.clone(),
+		&anyhow::anyhow!("synthetic read unavailable"),
+	)
+	.unwrap();
 	assert_eq!(unavailable["status"], "unknown");
 	assert_eq!(unavailable["operation"], operation);
 	assert_eq!(unavailable["request_id"], unknown["request_id"]);
 	assert_eq!(unavailable["error"]["retry_action"], "observe_original");
-	assert_eq!(canonical(&serde_json::to_value(&owner).unwrap()).unwrap(), before);
+	assert_eq!(
+		canonical(&serde_json::to_value(&owner).unwrap()).unwrap(),
+		before
+	);
 }
 
 #[test]
@@ -272,7 +365,9 @@ fn hia_retained_completed_observation_confers_no_lease_authority() {
 		contract, &owner.prepared, &canonical(&complete).unwrap(), 0,
 	).unwrap()["status"], "completed");
 	assert!(!contract.is_current());
-	assert!(owner.observe("hia_artifact", &owner.transport_arguments, &config).is_err());
+	assert!(owner
+		.observe("hia_artifact", &owner.transport_arguments, &config)
+		.is_err());
 	assert!(owner.validate().is_err());
 	assert!(crate::mcp::runtime::hia_release_ledger::request(&owner).is_err());
 }

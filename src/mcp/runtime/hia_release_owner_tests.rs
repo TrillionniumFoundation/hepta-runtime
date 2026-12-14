@@ -373,16 +373,18 @@ fn hia_release_terminal_binds_complete_owner_bytes_under_the_original_lock() {
 	assert_ne!(sha256(&original), sha256(&reformatted));
 }
 
-
 // These fixtures restore a complete synthetic predecessor owner directly. The
 // current publisher must reject them; no Worker, helper or terminal consumer runs.
 #[cfg(all(unix, not(hia_c703_native_contract)))]
 fn write_retained_fixture(lock: &OwnerLock, owner: &FrozenOwner) -> Vec<u8> {
 	let raw = serde_json::to_vec(owner).unwrap();
 	let mut file = open_at(
-		&lock.directory, &format!("{}.json", owner.owner_key),
-		libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL, 0o600,
-	).unwrap();
+		&lock.directory,
+		&format!("{}.json", owner.owner_key),
+		libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL,
+		0o600,
+	)
+	.unwrap();
 	file.write_all(&raw).unwrap();
 	file.sync_all().unwrap();
 	lock.directory.sync_all().unwrap();
@@ -409,7 +411,10 @@ fn hia_retained_owner_reader_preserves_exact_predecessor_bytes_and_original_job(
 		serde_json::to_value(&observed.prepared).unwrap(),
 		serde_json::to_value(&predecessor.prepared).unwrap()
 	);
-	assert_eq!(current.lock.retained_sha256(&observed).unwrap(), sha256(&raw));
+	assert_eq!(
+		current.lock.retained_sha256(&observed).unwrap(),
+		sha256(&raw)
+	);
 
 	let next = config.hia_worker.as_mut().unwrap();
 	next.worker_release_manifest = Some("/removed/next-manifest".into());
@@ -417,22 +422,32 @@ fn hia_retained_owner_reader_preserves_exact_predecessor_bytes_and_original_job(
 	next.python_executable = "/removed/next-entry".into();
 	config.hosts.get_mut("worker").unwrap().allow_execute = false;
 	config.hosts.get_mut("worker").unwrap().allow_write = false;
-	assert!(!observed.observe_retained(
-		"hia_artifact", &predecessor.transport_arguments, &config,
-	).unwrap().is_current());
-	assert!(observed.observe(
-		"hia_artifact", &predecessor.transport_arguments, &config,
-	).is_err());
-	assert!(current.persist_first_owner("replacement-current-job").is_err());
+	assert!(!observed
+		.observe_retained("hia_artifact", &predecessor.transport_arguments, &config,)
+		.unwrap()
+		.is_current());
+	assert!(observed
+		.observe("hia_artifact", &predecessor.transport_arguments, &config,)
+		.is_err());
+	assert!(current
+		.persist_first_owner("replacement-current-job")
+		.is_err());
 	assert!(super::super::hia_release_ledger::request(&observed).is_err());
 	assert!(super::super::hia_release_terminal::bindings(
-		&observed, sha256(&raw), "/srv/jobs/original".into(),
+		&observed,
+		sha256(&raw),
+		"/srv/jobs/original".into(),
 		"hepta-runtime-job-synthetic-ef881-original-job".into(),
-	).is_err());
+	)
+	.is_err());
 	assert!(!root.path().join("jobs").exists());
 	assert_eq!(
-		std::fs::read(root.path().join(OWNER_DIRECTORY)
-			.join(format!("{}.json", predecessor.owner_key))).unwrap(),
+		std::fs::read(
+			root.path()
+				.join(OWNER_DIRECTORY)
+				.join(format!("{}.json", predecessor.owner_key))
+		)
+		.unwrap(),
 		raw
 	);
 }
@@ -448,17 +463,28 @@ fn hia_retained_owner_reader_rejects_unknown_catalogue_and_changed_original_body
 	let observed = current.lock.read_inner().unwrap().unwrap();
 	let mut changed_body = predecessor.transport_arguments.clone();
 	changed_body["source"]["text"] = json!("changed body");
-	assert!(observed.observe_retained("hia_artifact", &changed_body, &config)
-		.unwrap_err().to_string().contains("different tool body"));
+	assert!(observed
+		.observe_retained("hia_artifact", &changed_body, &config)
+		.unwrap_err()
+		.to_string()
+		.contains("different tool body"));
 	predecessor.prepared.profile.catalog_sha256 = "f".repeat(64);
 	let changed = serde_json::to_vec(&predecessor).unwrap();
 	assert_ne!(changed, original);
-	let path = root.path().join(OWNER_DIRECTORY)
+	let path = root
+		.path()
+		.join(OWNER_DIRECTORY)
 		.join(format!("{}.json", predecessor.owner_key));
 	std::fs::write(&path, &changed).unwrap();
-	assert!(current.lock.read_inner().unwrap_err().to_string()
+	assert!(current
+		.lock
+		.read_inner()
+		.unwrap_err()
+		.to_string()
 		.contains("not a reviewed observation contract"));
-	assert!(current.persist_first_owner("replacement-current-job").is_err());
+	assert!(current
+		.persist_first_owner("replacement-current-job")
+		.is_err());
 	assert!(!root.path().join("jobs").exists());
 	assert_eq!(std::fs::read(path).unwrap(), changed);
 }
@@ -486,8 +512,12 @@ fn hia_retained_old_and_current_observers_share_the_original_physical_lock() {
 		result_send.send((owner.owner_key, owner.job_id)).unwrap();
 	});
 	ready_receive.recv_timeout(Duration::from_secs(5)).unwrap();
-	assert!(result_receive.recv_timeout(Duration::from_millis(50)).is_err());
-	assert!(current.persist_first_owner("replacement-current-job").is_err());
+	assert!(result_receive
+		.recv_timeout(Duration::from_millis(50))
+		.is_err());
+	assert!(current
+		.persist_first_owner("replacement-current-job")
+		.is_err());
 	drop(current);
 	assert_eq!(
 		result_receive.recv_timeout(Duration::from_secs(5)).unwrap(),

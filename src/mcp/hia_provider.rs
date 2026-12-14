@@ -1124,7 +1124,6 @@ impl PreparedRequest {
 		}
 		Ok(())
 	}
-
 }
 
 fn validate_result_bindings(
@@ -1535,7 +1534,12 @@ fn validate_report(prepared: &PreparedRequest, stdout: &[u8], exit_code: i32) ->
 	validate_report_with_contract(ContractView::current(), prepared, stdout, exit_code)
 }
 
-fn validate_report_with_contract(contract: ContractView, prepared: &PreparedRequest, stdout: &[u8], exit_code: i32) -> Result<Value> {
+fn validate_report_with_contract(
+	contract: ContractView,
+	prepared: &PreparedRequest,
+	stdout: &[u8],
+	exit_code: i32,
+) -> Result<Value> {
 	prepared.require_observation_contract(contract)?;
 	if stdout.len() > MAX_WORKER_BYTES {
 		bail!("HIA worker report exceeds its retention bound");
@@ -1701,7 +1705,11 @@ async fn observe_prepared(prepared: PreparedRequest, raw: Value) -> Result<Value
 	observe_prepared_with_contract(ContractView::current(), prepared, raw).await
 }
 
-async fn observe_prepared_with_contract(contract: ContractView, prepared: PreparedRequest, raw: Value) -> Result<Value> {
+async fn observe_prepared_with_contract(
+	contract: ContractView,
+	prepared: PreparedRequest,
+	raw: Value,
+) -> Result<Value> {
 	prepared.require_observation_contract(contract)?;
 	let original_operation = operation(&prepared, &raw)?;
 	match crate::native::observe_terminal_output(&prepared.params, MAX_WORKER_BYTES).await {
@@ -1732,7 +1740,9 @@ async fn observe_prepared_with_contract(contract: ContractView, prepared: Prepar
 				|| raw["job"]["launch_state"] == "unknown";
 			pending_with_contract(contract, &prepared, original_operation, uncertain.then_some(("HIA_OPERATION_UNKNOWN", "The original job has no confirmed terminal outcome. Observe this same tool and request key; do not allocate a replacement.")))
 		}
-		Err(error) => observation_unavailable_with_contract(contract, &prepared, original_operation, &error),
+		Err(error) => {
+			observation_unavailable_with_contract(contract, &prepared, original_operation, &error)
+		}
 	}
 }
 

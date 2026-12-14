@@ -65,10 +65,16 @@ fn parse_catalog(bytes: &[u8]) -> Catalog {
 				.expect("HIA tool description")
 				.to_owned(),
 			input: Arc::new(
-				tool["inputSchema"].as_object().expect("HIA input object").clone(),
+				tool["inputSchema"]
+					.as_object()
+					.expect("HIA input object")
+					.clone(),
 			),
 			output: Arc::new(
-				tool["outputSchema"].as_object().expect("HIA output object").clone(),
+				tool["outputSchema"]
+					.as_object()
+					.expect("HIA output object")
+					.clone(),
 			),
 		};
 		assert!(
@@ -107,7 +113,9 @@ pub(crate) struct ContractView {
 
 impl ContractView {
 	pub(crate) fn current() -> Self {
-		Self { kind: ContractKind::Current }
+		Self {
+			kind: ContractKind::Current,
+		}
 	}
 
 	pub(crate) fn for_retained_owner(digest: &str) -> Result<Self> {
@@ -116,7 +124,9 @@ impl ContractView {
 		}
 		#[cfg(not(hia_c703_native_contract))]
 		if digest == RETAINED_EF881_SHA256 {
-			return Ok(Self { kind: ContractKind::RetainedEf881 });
+			return Ok(Self {
+				kind: ContractKind::RetainedEf881,
+			});
 		}
 		bail!("original HIA owner catalogue is not a reviewed observation contract");
 	}
@@ -258,7 +268,13 @@ fn check(schema: &Value, value: &Value, path: &str, depth: usize) -> Result<()> 
 	check_with_catalog(catalog(), schema, value, path, depth)
 }
 
-fn check_with_catalog(catalog: &Catalog, schema: &Value, value: &Value, path: &str, depth: usize) -> Result<()> {
+fn check_with_catalog(
+	catalog: &Catalog,
+	schema: &Value,
+	value: &Value,
+	path: &str,
+	depth: usize,
+) -> Result<()> {
 	if depth > 64 {
 		bail!("HIA schema validation depth exceeded");
 	}
@@ -292,7 +308,9 @@ fn check_with_catalog(catalog: &Catalog, schema: &Value, value: &Value, path: &s
 		if let Some(choices) = rule.get(kind).and_then(Value::as_array) {
 			let matched = choices
 				.iter()
-				.filter(|choice| check_with_catalog(catalog, choice, value, path, depth + 1).is_ok())
+				.filter(|choice| {
+					check_with_catalog(catalog, choice, value, path, depth + 1).is_ok()
+				})
 				.count();
 			if (kind == "oneOf" && matched != 1)
 				|| (kind == "anyOf" && matched == 0)
@@ -329,7 +347,13 @@ fn check_with_catalog(catalog: &Catalog, schema: &Value, value: &Value, path: &s
 		let properties = rule.get("properties").and_then(Value::as_object);
 		for (key, item) in object {
 			if let Some(subschema) = properties.and_then(|props| props.get(key)) {
-				check_with_catalog(catalog, subschema, item, &format!("{path}.{key}"), depth + 1)?;
+				check_with_catalog(
+					catalog,
+					subschema,
+					item,
+					&format!("{path}.{key}"),
+					depth + 1,
+				)?;
 			} else if let Some(other) = rule.get("additionalProperties") {
 				check_with_catalog(catalog, other, item, &format!("{path}.{key}"), depth + 1)?;
 			}
@@ -354,7 +378,13 @@ fn check_with_catalog(catalog: &Catalog, schema: &Value, value: &Value, path: &s
 		}
 		if let Some(item_schema) = rule.get("items") {
 			for (index, item) in items.iter().enumerate() {
-				check_with_catalog(catalog, item_schema, item, &format!("{path}[{index}]"), depth + 1)?;
+				check_with_catalog(
+					catalog,
+					item_schema,
+					item,
+					&format!("{path}[{index}]"),
+					depth + 1,
+				)?;
 			}
 		}
 		if let Some(contains) = rule.get("contains") {
@@ -463,10 +493,7 @@ fn validate_output_with_catalog(catalog: &Catalog, tool: &str, result: &Value) -
 	} else {
 		tool
 	};
-	let schema = catalog
-		.tools
-		.get(name)
-		.context("unregistered HIA result")?;
+	let schema = catalog.tools.get(name).context("unregistered HIA result")?;
 	check_with_catalog(
 		catalog,
 		&Value::Object(schema.output.as_ref().clone()),

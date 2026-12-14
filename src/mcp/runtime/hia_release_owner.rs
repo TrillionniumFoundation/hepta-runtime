@@ -112,10 +112,13 @@ impl FrozenOwner {
 			bail!("private original HIA owner identity differs");
 		}
 		if contract.is_current() {
-			self.prepared.validate_frozen(&self.tool, &self.transport_arguments)?;
+			self.prepared
+				.validate_frozen(&self.tool, &self.transport_arguments)?;
 		} else {
 			self.prepared.validate_frozen_with_contract(
-				&self.tool, &self.transport_arguments, contract,
+				&self.tool,
+				&self.transport_arguments,
+				contract,
 			)?;
 		}
 		let subject = WorkerReleaseSubject::parse_with_contract(
@@ -127,7 +130,8 @@ impl FrozenOwner {
 			!= Some(self.capture.subject_sha256.as_str())
 			|| self.capture.profile_json.as_bytes()
 				!= canonical(&serde_json::to_value(&self.prepared.profile)?)?
-			|| subject.selected_profile_with_contract(&self.prepared.profile, contract)? != self.prepared.profile
+			|| subject.selected_profile_with_contract(&self.prepared.profile, contract)?
+				!= self.prepared.profile
 			|| self.lease_subject != Self::lease_binding(&subject, &self.capture, &self.authority)?
 		{
 			bail!("private original HIA owner does not bind its complete selected subject");

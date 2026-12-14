@@ -193,7 +193,10 @@ impl WorkerReleaseSubject {
 		self.validate_with_contract(hia_contract::ContractView::current())
 	}
 
-	pub(crate) fn validate_with_contract(&self, contract: hia_contract::ContractView) -> Result<()> {
+	pub(crate) fn validate_with_contract(
+		&self,
+		contract: hia_contract::ContractView,
+	) -> Result<()> {
 		if self.schema != SUBJECT_SCHEMA
 			|| self.profile != SUBJECT_PROFILE
 			|| self.selection_kind != "operator-pinned-manifest-v1"
@@ -303,9 +306,7 @@ impl WorkerReleaseSubject {
 		] {
 			pin(value)?;
 		}
-		if id.catalog_sha256 != contract.sha256()
-			|| id.native_helpers_sha256 != w.profile.sha256
-		{
+		if id.catalog_sha256 != contract.sha256() || id.native_helpers_sha256 != w.profile.sha256 {
 			bail!("Worker release does not bind this compiled catalog and helper inventory");
 		}
 		let overrides = &self.profile_overrides;
