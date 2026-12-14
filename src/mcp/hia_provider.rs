@@ -744,6 +744,18 @@ fn normalize_capture_path(
 	Ok(())
 }
 
+/// A request outside the selected Typed workspace's finite scope.
+#[derive(Debug)]
+struct TypedWorkspaceScopeError(&'static str);
+
+impl std::fmt::Display for TypedWorkspaceScopeError {
+	fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+		formatter.write_str(self.0)
+	}
+}
+
+impl std::error::Error for TypedWorkspaceScopeError {}
+
 /// Reject known out-of-scope Typed operations before constructing a worker
 /// request or durable owner. The other build/profile paths retain their admission.
 fn validate_typed_request_scope(
@@ -756,32 +768,33 @@ fn validate_typed_request_scope(
 	}
 	match tool {
 		"hia_evaluate" | "hia_adopt" | "hia_rollback" => {
-			bail!("HIA Typed workspace request does not admit execution or activation");
+			bail!(TypedWorkspaceScopeError(
+				"HIA Typed workspace request does not admit execution or activation"
+			));
 		}
-		"hia_candidate" => {
+		"hia_candidate"
 			if arguments["change"]["kind"] != "import"
-				|| arguments["change"]["format"] != "core-workspace-json.v1"
-			{
-				bail!("HIA Typed workspace request requires a canonical workspace import");
-			}
+				|| arguments["change"]["format"] != "core-workspace-json.v1" =>
+		{
+			bail!(TypedWorkspaceScopeError(
+				"HIA Typed workspace request requires a canonical workspace import"
+			));
 		}
-		"hia_verify" => {
+		"hia_verify"
 			if arguments["subject"] != json!({"kind":"core"})
 				|| arguments["claims"] != json!(["core_admission"])
-				|| !arguments["base_program"].is_null()
-			{
-				bail!("HIA Typed workspace request admits only Core admission without base or machine claims");
-			}
+				|| !arguments["base_program"].is_null() =>
+		{
+			bail!(TypedWorkspaceScopeError("HIA Typed workspace request admits only Core admission without base or machine claims"));
 		}
-		"hia_emit" => {
+		"hia_emit"
 			if arguments["output_kind"] != "executable"
 				|| arguments["codegen"]["kind"] != "canonical"
 				|| arguments["verification_receipts"]
 					.as_array()
-					.is_none_or(|receipts| receipts.is_empty())
-			{
-				bail!("HIA Typed workspace request requires canonical executable emission with verification receipts");
-			}
+					.is_none_or(|receipts| receipts.is_empty()) =>
+		{
+			bail!(TypedWorkspaceScopeError("HIA Typed workspace request requires canonical executable emission with verification receipts"));
 		}
 		_ => {}
 	}
@@ -1001,7 +1014,7 @@ fn process_params(
 		}
 	}
 	args.push("--request-json-stdin".into());
-	let mut stdin = String::from_utf8(canonical(&serde_json::to_value(&worker)?)?)?;
+	let mut stdin = String::from_utf8(canonical(&serde_json::to_value(worker)?)?)?;
 	stdin.push('\n');
 	if stdin.len() > MAX_WORKER_BYTES {
 		bail!("HIA worker request exceeds 512 KiB");
@@ -1666,7 +1679,7 @@ fn admission_failure(
 	tool: &str,
 	arguments: &Value,
 	config: &RuntimeConfig,
-	error: &str,
+	error: &anyhow::Error,
 ) -> Result<Value> {
 	let catalog_changed = !matches!(tool, "hia_describe" | "hia_resource_read")
 		&& config
@@ -1674,10 +1687,12 @@ fn admission_failure(
 			.as_ref()
 			.is_some_and(|profile| arguments["catalog_sha256"] != profile.catalog_sha256);
 	let digest = sha256(&canonical(&json!({"tool":tool,"arguments":arguments}))?);
-	let message: String = error.chars().take(2048).collect();
+	let message: String = error.to_string().chars().take(2048).collect();
 	let response = json!({"contract_version":hia_contract::CONTRACT_VERSION,
 		"request_id":format!("hia_{digest}"),"status":"rejected",
-		"error":{"code":if catalog_changed { "HIA_CATALOG_CHANGED" } else { "HIA_ADMISSION_REFUSED" },
+		"error":{"code":if catalog_changed { "HIA_CATALOG_CHANGED" }
+			else if error.downcast_ref::<TypedWorkspaceScopeError>().is_some() { "E_HIA_TYPED_WORKSPACE_PROFILE" }
+			else { "HIA_ADMISSION_REFUSED" },
 			"phase":"runtime_admission","message":message,
 			"retry_action":if catalog_changed { "refresh_context" } else { "correct_input" },"details_artifact":null}});
 	hia_contract::validate_output(tool, &response)?;
@@ -1689,7 +1704,7 @@ async fn execute_legacy(tool: &str, arguments: Value, workdir: &Path) -> Result<
 	let config = runtime_config()?;
 	let prepared = match prepare_request(config, tool, arguments.clone(), workdir) {
 		Ok(prepared) => prepared,
-		Err(error) => return admission_failure(tool, &arguments, config, &error.to_string()),
+		Err(error) => return admission_failure(tool, &arguments, config, &error),
 	};
 	let original = crate::native::observe_request(prepared.params.clone()).await?;
 	let raw = match original {
@@ -1807,13 +1822,13 @@ async fn execute_selected(
 	}
 	let selected = match super::hia_worker_release::select(config).await {
 		Ok(selected) => selected,
-		Err(error) => return admission_failure(tool, &arguments, config, &error.to_string()),
+		Err(error) => return admission_failure(tool, &arguments, config, &error),
 	};
 	let mut selected_config = config.clone();
 	selected_config.hia_worker = Some(selected.profile);
 	let prepared = match prepare_request(&selected_config, tool, arguments.clone(), workdir) {
 		Ok(prepared) => prepared,
-		Err(error) => return admission_failure(tool, &arguments, config, &error.to_string()),
+		Err(error) => return admission_failure(tool, &arguments, config, &error),
 	};
 	let key = prepared
 		.params
@@ -1847,7 +1862,7 @@ async fn execute_selected(
 		(Ok(_), None) => bail!(
 			"native job publication lost its complete original HIA owner; no replacement execution"
 		),
-		(Err(error), None) => admission_failure(tool, &arguments, config, &error.to_string()),
+		(Err(error), None) => admission_failure(tool, &arguments, config, &error),
 	}
 }
 
@@ -1872,7 +1887,7 @@ pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Res
 		return execute_legacy(tool, arguments, workdir).await;
 	}
 	if let Err(error) = hia_contract::validate_input(tool, &arguments) {
-		return admission_failure(tool, &arguments, config, &error.to_string());
+		return admission_failure(tool, &arguments, config, &error);
 	}
 	execute_selected(tool, arguments, workdir, config, held).await
 }

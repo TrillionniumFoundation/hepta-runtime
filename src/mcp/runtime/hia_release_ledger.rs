@@ -348,7 +348,7 @@ impl HelperResult {
 			|| self.sequence < 2
 			|| self.state_bytes < 464
 			|| self.state_bytes > 320 + 144 * 4096
-			|| (self.state_bytes - 320) % 144 != 0
+			|| !(self.state_bytes - 320).is_multiple_of(144)
 			|| self.pending_intent
 			|| self.recovered_original_update
 			|| self.process_launch_authorized

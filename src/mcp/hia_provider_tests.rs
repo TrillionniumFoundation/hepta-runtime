@@ -1012,14 +1012,18 @@ fn pre_execution_admission_errors_offer_correction_without_an_operation_claim() 
 	)
 	.err()
 	.unwrap();
-	let response =
-		admission_failure("hia_artifact", &arguments, &config, &error.to_string()).unwrap();
+	let response = admission_failure("hia_artifact", &arguments, &config, &error).unwrap();
 	assert_eq!(response["status"], "rejected");
 	assert_eq!(response["error"]["retry_action"], "refresh_context");
 	assert!(response.get("operation").is_none());
 	arguments["catalog_sha256"] = json!(hia_contract::catalog_sha256());
-	let response =
-		admission_failure("hia_artifact", &arguments, &config, "Capture root refused").unwrap();
+	let response = admission_failure(
+		"hia_artifact",
+		&arguments,
+		&config,
+		&anyhow::anyhow!("Capture root refused"),
+	)
+	.unwrap();
 	assert_eq!(response["error"]["retry_action"], "correct_input");
 }
 
@@ -6054,6 +6058,63 @@ fn typed_workspace_selection_excludes_each_admitted_arm_owner_and_worker_release
 	);
 	if hia_contract::C703_CONTRACT_SELECTED {
 		assert_typed_workspace_c703_denied("hia_artifact", artifact_request("typed selection"));
+	}
+}
+
+#[test]
+fn typed_workspace_preflight_reports_specific_errors_without_creating_an_operation() {
+	let selected = typed_workspace_config();
+	let artifact = json!({"id":"workspace", "sha256":"c".repeat(64),
+		"uri":"hia://artifacts/workspace"});
+	let candidate = json!({"catalog_sha256":hia_contract::catalog_sha256(),
+		"context":{"id":"compile-only","sha256":"d".repeat(64)}, "request_key":"typed-scope-code",
+		"change":{"kind":"import","format":"core-json","source":artifact}});
+	let cases = [
+		("hia_candidate", candidate),
+		("hia_verify", c703_supplied_object_arguments(true)),
+		("hia_emit", c703_scenario_arguments("hia_emit")),
+		("hia_evaluate", c703_scenario_arguments("hia_evaluate")),
+		("hia_adopt", c703_scenario_arguments("hia_adopt")),
+		("hia_rollback", c703_scenario_arguments("hia_rollback")),
+	];
+	for (tool, arguments) in cases {
+		hia_contract::validate_input(tool, &arguments).unwrap();
+		prepare_request(&config(), tool, arguments.clone(), Path::new("/controller")).unwrap();
+		let error = prepare_request(&selected, tool, arguments.clone(), Path::new("/controller"))
+			.unwrap_err();
+		let expected = if hia_contract::C703_CONTRACT_SELECTED {
+			// This build rejects the administrator profile before request scope.
+			"HIA_ADMISSION_REFUSED"
+		} else {
+			"E_HIA_TYPED_WORKSPACE_PROFILE"
+		};
+		let response = admission_failure(tool, &arguments, &selected, &error).unwrap();
+		assert_eq!(response["status"], "rejected", "{tool}");
+		assert_eq!(response["error"]["code"], expected, "{tool}");
+		assert_eq!(response["error"]["phase"], "runtime_admission", "{tool}");
+		assert_eq!(response["error"]["retry_action"], "correct_input", "{tool}");
+		assert!(response.get("operation").is_none(), "{tool}");
+		assert!(response.get("result").is_none(), "{tool}");
+
+		// Equal text cannot forge the typed classification.
+		let generic = anyhow::Error::msg(error.to_string());
+		let response = admission_failure(tool, &arguments, &selected, &generic).unwrap();
+		assert_eq!(response["error"]["code"], "HIA_ADMISSION_REFUSED", "{tool}");
+		// Additional diagnostic context preserves the underlying error type.
+		let contextual = error.context("HIA request admission failed");
+		let response = admission_failure(tool, &arguments, &selected, &contextual).unwrap();
+		assert_eq!(response["error"]["code"], expected, "{tool}");
+
+		let mut stale = arguments;
+		stale["catalog_sha256"] = json!("f".repeat(64));
+		let stale_error =
+			prepare_request(&selected, tool, stale.clone(), Path::new("/controller")).unwrap_err();
+		let response = admission_failure(tool, &stale, &selected, &stale_error).unwrap();
+		assert_eq!(response["error"]["code"], "HIA_CATALOG_CHANGED", "{tool}");
+		assert_eq!(
+			response["error"]["retry_action"], "refresh_context",
+			"{tool}"
+		);
 	}
 }
 

@@ -1,0 +1,85 @@
+{
+  "mode": "memory_only",
+  "rustfmt_sha256": "56b31ad3ec8fe0277a2884a189e243b8f04e9b48e5fd22e547c1516c5f8fd34c",
+  "config": "hard_tabs=true",
+  "rows": [
+    {
+      "line_edits": [
+        {
+          "start": 770,
+          "end": 771,
+          "lines": [
+            "\t\t\tbail!(TypedWorkspaceScopeError(\n",
+            "\t\t\t\t\"HIA Typed workspace request does not admit execution or activation\"\n",
+            "\t\t\t));\n"
+          ]
+        },
+        {
+          "start": 776,
+          "end": 777,
+          "lines": [
+            "\t\t\tbail!(TypedWorkspaceScopeError(\n",
+            "\t\t\t\t\"HIA Typed workspace request requires a canonical workspace import\"\n",
+            "\t\t\t));\n"
+          ]
+        }
+      ],
+      "source_sha256": "6b85d7d95a706f15a2bc7aea80c066968f4b2ff226b99b1db938ccc29cffead7",
+      "path": "src/mcp/hia_provider.rs",
+      "returncode": 0,
+      "bytes": 70788,
+      "sha256": "27b9f645b0985ae97e64e26bd2e488bd8055d6b5e6b0d62ad453553b1c2e319f",
+      "identical": false,
+      "stderr": ""
+    },
+    {
+      "line_edits": [
+        {
+          "start": 1014,
+          "end": 1016,
+          "lines": [
+            "\tlet response = admission_failure(\"hia_artifact\", &arguments, &config, &error).unwrap();\n"
+          ]
+        },
+        {
+          "start": 1020,
+          "end": 1022,
+          "lines": [
+            "\tlet response = admission_failure(\n",
+            "\t\t\"hia_artifact\",\n",
+            "\t\t&arguments,\n",
+            "\t\t&config,\n",
+            "\t\t&anyhow::anyhow!(\"Capture root refused\"),\n",
+            "\t)\n",
+            "\t.unwrap();\n"
+          ]
+        },
+        {
+          "start": 6105,
+          "end": 6107,
+          "lines": [
+            "\t\tlet stale_error =\n",
+            "\t\t\tprepare_request(&selected, tool, stale.clone(), Path::new(\"/controller\")).unwrap_err();\n"
+          ]
+        },
+        {
+          "start": 6109,
+          "end": 6110,
+          "lines": [
+            "\t\tassert_eq!(\n",
+            "\t\t\tresponse[\"error\"][\"retry_action\"], \"refresh_context\",\n",
+            "\t\t\t\"{tool}\"\n",
+            "\t\t);\n"
+          ]
+        }
+      ],
+      "source_sha256": "78c75ef5e3a04ba9e3aa52067d128a661a32215d502bf5454ee458b9f4459655",
+      "path": "src/mcp/hia_provider_tests.rs",
+      "returncode": 0,
+      "bytes": 215417,
+      "sha256": "da8f17ec1aec2b326d23226aa16198e45f031f6008c61c87b65697414c791c85",
+      "identical": false,
+      "stderr": ""
+    }
+  ]
+}
