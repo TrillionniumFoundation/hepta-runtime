@@ -465,6 +465,10 @@ async fn observation_failure_keeps_original_operation_and_schema_without_transpo
 	assert!(response["error"]["message"]
 		.as_str()
 		.unwrap()
+		.contains("not the current installation"));
+	assert!(response["error"]["message"]
+		.as_str()
+		.unwrap()
 		.contains("stage=admission cause=invalid_request"));
 	hia_contract::validate_output(&prepared.worker.tool, &response).unwrap();
 	let secret = anyhow::anyhow!("SSH stderr contains fixture-private-token");
@@ -476,6 +480,25 @@ async fn observation_failure_keeps_original_operation_and_schema_without_transpo
 		.contains("stage=unclassified cause=unavailable"));
 	assert!(!response.to_string().contains("fixture-private-token"));
 	hia_contract::validate_output(&prepared.worker.tool, &response).unwrap();
+}
+
+#[test]
+fn failed_worker_diagnostic_preserves_unknown_and_original_operation() {
+	let prepared = prepared();
+	let operation = json!({"host":prepared.params.host,"job_id":"original-job",
+		"request_sha256":prepared.worker.request_sha256,"report_artifact":null});
+	for exit_code in [127, -9, 0] {
+		let response = worker_terminated(&prepared, operation.clone(), exit_code).unwrap();
+		assert_eq!(response["status"], "unknown");
+		assert_eq!(response["operation"], operation);
+		assert_eq!(response["error"]["code"], "HIA_WORKER_TERMINATED");
+		assert_eq!(response["error"]["retry_action"], "observe_original");
+		assert!(response.get("result").is_none());
+		let message = response["error"]["message"].as_str().unwrap();
+		assert!(message.contains(&format!("exit code {exit_code}")));
+		assert!(message.contains("retained original job, not the current installation"));
+		hia_contract::validate_output(&prepared.worker.tool, &response).unwrap();
+	}
 }
 
 #[test]

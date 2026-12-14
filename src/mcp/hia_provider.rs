@@ -1130,6 +1130,13 @@ fn pending(
 	Ok(response)
 }
 
+fn worker_terminated(prepared: &PreparedRequest, operation: Value, exit_code: i32) -> Result<Value> {
+	let message = format!(
+		"Original worker terminated with exit code {exit_code} without a successful bound domain report. This describes the retained original job, not the current installation. Its operation remains available through process_status/read; do not relaunch it."
+	);
+	pending(prepared, operation, Some(("HIA_WORKER_TERMINATED", &message)))
+}
+
 fn observation_unavailable(
 	prepared: &PreparedRequest,
 	operation: Value,
@@ -1146,7 +1153,7 @@ fn observation_unavailable(
 		"Original HIA output observation failed"
 	);
 	let message = format!(
-		"Complete terminal output could not be authenticated. {diagnostic}. Observe this exact original request; a disconnected observation does not establish termination."
+		"Complete terminal output could not be authenticated. {diagnostic}. Any owner-reported failure describes the retained original job, not the current installation. Observe this original operation; no retry was submitted."
 	);
 	pending(
 		prepared,
@@ -1208,7 +1215,7 @@ pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Res
 			let succeeded = output.outcome() == crate::native::NativeJobOutcome::Succeeded;
 			let (stdout, _stderr) = output.into_streams();
 			if !succeeded {
-				return pending(&prepared, original_operation, Some(("HIA_WORKER_TERMINATED", "Original worker terminated without a successful bound domain report. Its operation remains available through process_status/read; do not relaunch it.")));
+				return worker_terminated(&prepared, original_operation, exit_code);
 			}
 			match validate_report(&prepared, &stdout, exit_code) {
 				Ok(response) if response["status"] == "rejected"
