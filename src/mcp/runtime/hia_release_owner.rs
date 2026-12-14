@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use super::config::{ExecutionMode, RuntimeConfig};
-use crate::mcp::hia_contract::sha256;
+use crate::mcp::hia_contract::{sha256, ContractView};
 use crate::mcp::hia_provider::{canonical, PreparedRequest};
 use crate::mcp::hia_worker_release::{WorkerEntryCapture, WorkerReleaseSubject};
 
@@ -84,7 +84,19 @@ pub(crate) struct FrozenOwner {
 }
 
 impl FrozenOwner {
+	/// New publication and every lease operation remain current-contract only.
 	pub(crate) fn validate(&self) -> Result<()> {
+		self.validate_with_contract(ContractView::current())
+	}
+
+	/// Only an already persisted, complete original owner may choose this view.
+	pub(crate) fn validate_retained(&self) -> Result<ContractView> {
+		let contract = ContractView::for_retained_owner(&self.prepared.profile.catalog_sha256)?;
+		self.validate_with_contract(contract)?;
+		Ok(contract)
+	}
+
+	fn validate_with_contract(&self, contract: ContractView) -> Result<()> {
 		if self.schema != OWNER_SCHEMA
 			|| !super::config::valid_name(&self.job_id)
 			|| self.owner_key
@@ -99,15 +111,23 @@ impl FrozenOwner {
 		{
 			bail!("private original HIA owner identity differs");
 		}
-		self.prepared
-			.validate_frozen(&self.tool, &self.transport_arguments)?;
-		let subject =
-			WorkerReleaseSubject::parse(&self.capture.subject_json, &self.capture.subject_sha256)?;
+		if contract.is_current() {
+			self.prepared.validate_frozen(&self.tool, &self.transport_arguments)?;
+		} else {
+			self.prepared.validate_frozen_with_contract(
+				&self.tool, &self.transport_arguments, contract,
+			)?;
+		}
+		let subject = WorkerReleaseSubject::parse_with_contract(
+			&self.capture.subject_json,
+			&self.capture.subject_sha256,
+			contract,
+		)?;
 		if self.prepared.profile.worker_release_sha256.as_deref()
 			!= Some(self.capture.subject_sha256.as_str())
 			|| self.capture.profile_json.as_bytes()
 				!= canonical(&serde_json::to_value(&self.prepared.profile)?)?
-			|| subject.selected_profile(&self.prepared.profile)? != self.prepared.profile
+			|| subject.selected_profile_with_contract(&self.prepared.profile, contract)? != self.prepared.profile
 			|| self.lease_subject != Self::lease_binding(&subject, &self.capture, &self.authority)?
 		{
 			bail!("private original HIA owner does not bind its complete selected subject");
@@ -141,6 +161,20 @@ impl FrozenOwner {
 			bail!("original HIA mutation key is bound to a different tool body; retain its original owner");
 		}
 		self.authority.check_observation(config)
+	}
+
+	pub(crate) fn observe_retained(
+		&self,
+		tool: &str,
+		arguments: &Value,
+		config: &RuntimeConfig,
+	) -> Result<ContractView> {
+		let contract = self.validate_retained()?;
+		if self.tool != tool || canonical(&self.transport_arguments)? != canonical(arguments)? {
+			bail!("original HIA mutation key is bound to a different tool body; retain its original owner");
+		}
+		self.authority.check_observation(config)?;
+		Ok(contract)
 	}
 }
 
@@ -357,7 +391,7 @@ impl OwnerLock {
 		if value.owner_key != self.key {
 			bail!("private HIA owner key differs");
 		}
-		value.validate()?;
+		value.validate_retained()?;
 		self.verify()?;
 		Ok(Some((value, sha256(&bytes))))
 	}

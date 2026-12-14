@@ -1,0 +1,213 @@
+{
+  "schema": "hepta.audit.runtime-retained-catalog-source-review.v1",
+  "verdict": "SOURCE_REVIEW_GO",
+  "reviewer": "native_backend",
+  "base_commit": "64461e4619ba7baa4db130650ad1d9029bedd813",
+  "candidate_is_four_uncommitted_production_blobs": true,
+  "reviewed_files": [
+    {
+      "path": "src/mcp/hia_contract.rs",
+      "kind": "candidate",
+      "bytes": 15393,
+      "sha256": "e3712df803036db378545c816cf618ee21b6bd65950214d952c050749c094b8e",
+      "git_blob": "c5b138727125bbdda08a3abcae438ce0029c64df"
+    },
+    {
+      "path": "src/mcp/hia_contract.rs",
+      "kind": "base",
+      "bytes": 12404,
+      "sha256": "7cf80a62d43b45e43f8c316b3f706afa406be40cd3bcdeeb9946a1db98ea8ee7",
+      "git_blob": "80d5804ed639b20276953d28b88dc6d4e7de3831"
+    },
+    {
+      "path": "src/mcp/hia_worker_release.rs",
+      "kind": "candidate",
+      "bytes": 16836,
+      "sha256": "3d3f16a0d03b0137e33b707dc5bc54add1c736e7eb1db84877fee914709025c6",
+      "git_blob": "31203f113a54933f8a1dcebc210fa89637350a79"
+    },
+    {
+      "path": "src/mcp/hia_worker_release.rs",
+      "kind": "base",
+      "bytes": 16035,
+      "sha256": "3303f65044028bf9bb943b9d72662c350a72a20e667148adb87c9e33d08064a0",
+      "git_blob": "f0d79c8590abf5b89b92be9615a0a71820626d26"
+    },
+    {
+      "path": "src/mcp/runtime/hia_release_owner.rs",
+      "kind": "candidate",
+      "bytes": 18456,
+      "sha256": "1c663184aeff77d564e8c40453b0017452d6cfe82b0e0e2423b9712ede9b142a",
+      "git_blob": "3b44c4defb66add2696348f24c933e1c9099cc21"
+    },
+    {
+      "path": "src/mcp/runtime/hia_release_owner.rs",
+      "kind": "base",
+      "bytes": 17282,
+      "sha256": "f7328e398738d4d6d5b05b9c8479a7dacb6035b1f7061481c3c6a5af37dbac0e",
+      "git_blob": "b64237a2578216feef0d9041bf08fe4c533c02ab"
+    },
+    {
+      "path": "src/mcp/hia_provider.rs",
+      "kind": "candidate",
+      "bytes": 69885,
+      "sha256": "9335c5eed6f97d78c879fd366ac41ed11bb7253a547ef51888d6649b9a9223aa",
+      "git_blob": "e9aaa8760d71cb03f07dd37147b89842461b84ea"
+    },
+    {
+      "path": "src/mcp/hia_provider.rs",
+      "kind": "base",
+      "bytes": 67468,
+      "sha256": "617921f046fe77b9590f2bbf6c831a2d9ec979a3b9bdb49164dc62ddb80c8463",
+      "git_blob": "8f54babd09bb671870a0a54d669a1042e1170b85"
+    }
+  ],
+  "qualification": {
+    "source_read_only": true,
+    "native_executed": false,
+    "rust_compiled": false,
+    "tests_run": false,
+    "worker_executed": false,
+    "refs_modified": false,
+    "production_modified": false,
+    "whole_runtime_qualified": false
+  },
+  "scope": {
+    "complete_candidate_bytes_verified": true,
+    "complete_base_bytes_verified": true,
+    "all_four_production_deltas_read": true,
+    "additional_existing_modules": [
+      "src/mcp/runtime/hia_release_ledger.rs",
+      "src/mcp/runtime/jobs.rs",
+      "src/mcp/server.rs"
+    ],
+    "additional_review_scope": "Complete ledger file and directly relevant server dispatch / terminal consumer code; no claim that all unrelated code in the large jobs/server files was semantically reviewed.",
+    "synthetic_tests_reviewed": false,
+    "retained_catalog_asset_candidate_file_not_yet_supplied": true,
+    "retained_catalog_original_bytes_verified_from": "TrillionniumFoundation/Hepta@7e9761f656f1ebb271f60927faa6514afbc70fcd:docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json"
+  },
+  "findings": [
+    {
+      "id": "closed_contract",
+      "decision": "PASS_SOURCE",
+      "source": "src/mcp/hia_contract.rs",
+      "symbols": [
+        "ContractKind",
+        "ContractView::for_retained_owner",
+        "ContractView::catalog"
+      ],
+      "reason": "Private non-serde view selects current digest or exactly ef8811bbcdc763c7cd8729a4429c624db92b1c04c045281fbd7955e35f76c55c. Retained asset requires 254082 complete bytes and exact SHA. The retained branch is unavailable under hia_c703_native_contract. Unknown digests refuse."
+    },
+    {
+      "id": "one_validation_view",
+      "decision": "PASS_SOURCE",
+      "source": "src/mcp/hia_contract.rs",
+      "symbols": [
+        "check_with_catalog",
+        "validate_input_with_catalog",
+        "validate_output_with_catalog"
+      ],
+      "reason": "Recursive allOf/oneOf/anyOf/not/if/then/else/properties/items/contains and regex lookup use the same catalog parameter. Existing vocabulary, numeric, depth and size checks remain."
+    },
+    {
+      "id": "subject_and_request_identity",
+      "decision": "PASS_SOURCE",
+      "sources": [
+        "src/mcp/hia_worker_release.rs",
+        "src/mcp/hia_provider.rs",
+        "src/mcp/runtime/hia_release_owner.rs"
+      ],
+      "symbols": [
+        "WorkerReleaseSubject::parse_with_contract",
+        "validate_with_contract",
+        "selected_profile_with_contract",
+        "PreparedRequest::validate_frozen_with_contract",
+        "FrozenOwner::validate_retained"
+      ],
+      "reason": "Full canonical subject, selected profile, request/body/process identity and original authority remain bound. Historical views reject newly introduced typed_scalar_workspace fields; all optional absent fields keep their prior omission semantics."
+    },
+    {
+      "id": "owner_first",
+      "decision": "PASS_SOURCE",
+      "source": "src/mcp/hia_provider.rs",
+      "symbols": [
+        "execute",
+        "observe_frozen",
+        "execute_selected"
+      ],
+      "reason": "Existing mutation owner is read under the original lock before any new selected manifest resolution. Exact tool and transport-body equality is required. Historical observation only uses the retained PreparedRequest and original job id; unavailable/unknown/report-error cases remain observations, without executing a replacement."
+    },
+    {
+      "id": "current_only_mutations",
+      "decision": "PASS_SOURCE",
+      "sources": [
+        "src/mcp/runtime/hia_release_owner.rs",
+        "src/mcp/runtime/hia_release_ledger.rs",
+        "src/mcp/runtime/jobs.rs"
+      ],
+      "symbols": [
+        "OwnerLock::publish",
+        "Admission::frozen",
+        "hia_release_ledger::request",
+        "consume_hia_release_terminal"
+      ],
+      "reason": "New publication/admission/helper-request still call current-only validation. Provider skips terminal consumer for historical completed results; jobs consumer also invokes current-only owner.observe as a second boundary. No historical RELEASE/GC/ledger authority is added."
+    },
+    {
+      "id": "historical_report_view",
+      "decision": "PASS_SOURCE",
+      "source": "src/mcp/hia_provider.rs",
+      "symbols": [
+        "validate_report_with_contract",
+        "pending_with_contract",
+        "observation_unavailable_with_contract",
+        "observe_prepared_with_contract"
+      ],
+      "reason": "All production response branches use the passed view, while exact report request/profile/catalog/worker/backend/helper and semantic result bindings remain. Legacy wrappers retained only for cfg(test)."
+    },
+    {
+      "id": "server_prevalidation_compatibility",
+      "decision": "PASS_FOR_EXACT_TWO_CATALOGS",
+      "source": "src/mcp/server.rs",
+      "symbols": [
+        "dispatch_hia"
+      ],
+      "reason": "Server still performs current input validation before provider. Full old/new catalog comparison shows nine input schemas unchanged and only two enum additions in the other two; all previously valid inputs remain admitted by that first check. The historical owner then revalidates using retained schemas, rejecting new-only values. This is an exact catalog comparison, not a promise for future arbitrary catalog changes."
+    }
+  ],
+  "remaining_acceptance": [
+    "Compile both default and c703 contract configurations using the actual final asset and test files.",
+    "Exercise synthetic retained complete owners for completed/pending/unknown/missing native record and body/catalog/profile mismatch; verify zero new job / zero terminal consumer on historical branch.",
+    "Keep existing current admission, execution, ledger and terminal-consumer controls in the actual final source gate.",
+    "Do not claim real old-owner recovery, worker execution, or release qualification from this source review."
+  ],
+  "limitations": [
+    "No new runtime build or business attempt was run.",
+    "Only the four identified immutable production blobs are approved by this review; subsequent changes need their own delta review.",
+    "The final retained catalog asset must equal the independently read original whole bytes; candidate asset was not separately supplied at review time."
+  ],
+  "catalogs": [
+    {
+      "name": "current",
+      "bytes": 330970,
+      "sha256": "ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29",
+      "git_blob": "3a3d4f3100a3a4d1091f7af806da1049e5ccb18a"
+    },
+    {
+      "name": "ef881",
+      "bytes": 254082,
+      "sha256": "ef8811bbcdc763c7cd8729a4429c624db92b1c04c045281fbd7955e35f76c55c",
+      "git_blob": "0d0f7746fc5ed99b4f07b634395c9755a0eb9a2d"
+    }
+  ],
+  "input_schema_changes": [
+    {
+      "path": "/tools/5/inputSchema/properties/change/oneOf/0/properties/format/enum/2",
+      "after": "core-workspace-json.v1"
+    },
+    {
+      "path": "/tools/7/inputSchema/properties/output_kind/enum/2",
+      "after": "executable"
+    }
+  ]
+}

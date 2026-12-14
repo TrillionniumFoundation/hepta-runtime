@@ -471,7 +471,7 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 		.find("hia_release_owner::acquire(&key,selected).await?")
 		.expect("complete original owner lookup missing");
 	let frozen_observation = dispatcher
-		.find("returnobserve_frozen(owner,tool,&arguments,config).await;")
+		.find("returnobserve_frozen(owner,lock.clone(),tool,&arguments,config).await;")
 		.expect("existing immutable owner must return through observation");
 	let legacy_dispatch = dispatcher
 		.find("returnexecute_legacy(tool,arguments,workdir).await;")
@@ -479,11 +479,16 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 	let selected_dispatch = dispatcher
 		.find("execute_selected(tool,arguments,workdir,config,held).await")
 		.expect("selected route must retain the original owner lock");
+	let original_read = dispatcher
+		.find("ifletSome(lock)=&held{ifletSome(owner)=lock.read().await?{")
+		.expect("existing owner must be read under the retained physical lock");
+	assert!(owner_lookup < original_read && original_read < frozen_observation);
 	assert!(owner_lookup < frozen_observation && frozen_observation < legacy_dispatch);
 	assert!(legacy_dispatch < selected_dispatch);
 	for body in [
 		&dispatcher,
 		&compact_owner_body(provider_source, "observe_frozen("),
+		&compact_owner_body(provider_source, "observe_prepared_with_contract("),
 	] {
 		assert!(!body.contains("execute_or_observe"));
 		assert!(!body.contains("execute_hia_release("));
@@ -492,13 +497,55 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 	}
 	let frozen = compact_owner_body(provider_source, "observe_frozen(");
 	let original_body = frozen
-		.find("owner.observe(tool,arguments,config)?;")
+		.find("letcontract=owner.observe_retained(tool,arguments,config)?;")
 		.expect("old owner must validate the original body and authority");
 	let original_request = frozen
 		.find("crate::native::observe_request(owner.prepared.params.clone()).await")
 		.expect("frozen observation must use the complete original process request");
-	assert!(original_body < original_request);
-	assert!(frozen.contains("observe_prepared(owner.prepared,raw).await"));
+	let original_job = frozen
+		.find("ifraw[\"job\"][\"id\"]!=owner.job_id{")
+		.expect("the native observation must retain the exact original job");
+	let original_prepared = frozen
+		.find("observe_prepared_with_contract(contract,owner.prepared.clone(),raw).await?")
+		.expect("the entire original PreparedRequest and contract must reach report validation");
+	assert!(original_body < original_request && original_request < original_job);
+	assert!(original_job < original_prepared);
+	assert!(frozen.contains("pending_with_contract(contract,&owner.prepared,operation,"));
+	assert!(frozen.contains(
+		"observation_unavailable_with_contract(contract,&owner.prepared,operation,&error)"
+	));
+	assert!(!frozen.contains("prepare_request("));
+	assert!(!frozen.contains("hia_worker_release::select("));
+	assert!(!frozen.contains("Admission"));
+	assert!(!frozen.contains("bind_and_persist_native_lease("));
+	let current_guard = frozen
+		.find("ifresponse[\"status\"]==\"completed\"&&contract.is_current(){")
+		.expect("historical domain completion must not enter terminal consumption");
+	let consumer = "super::runtime::jobs::consume_hia_release_terminal(owner,lock).await";
+	assert!(original_prepared < current_guard);
+	assert_eq!(frozen.matches(consumer).count(), 1);
+	let raw_frozen = owner_fence_named_body(provider_source, "observe_frozen(");
+	let predicate = raw_frozen.find("contract.is_current()").unwrap();
+	let gate_open = raw_frozen[predicate..].find('{').unwrap() + predicate;
+	let guarded: String = owner_fence_tool_body(raw_frozen, gate_open).chars()
+		.filter(|value| !value.is_ascii_whitespace()).collect();
+	assert!(guarded.contains(consumer), "the sole consumer must be inside the current-only gate");
+
+	let observation = compact_owner_body(provider_source, "observe_prepared_with_contract(");
+	let retained_contract = observation.find("prepared.require_observation_contract(contract)?;").unwrap();
+	let retained_output = observation
+		.find("crate::native::observe_terminal_output(&prepared.params,MAX_WORKER_BYTES).await")
+		.expect("observation must retain the exact original process request");
+	let retained_report = observation
+		.find("validate_report_with_contract(contract,&prepared,&stdout,exit_code)")
+		.expect("terminal report must use the same closed observation contract");
+	assert!(retained_contract < retained_output && retained_output < retained_report);
+	assert!(observation.contains("output.matches_request(&prepared.params)?"));
+	assert!(observation.contains("output.job_id()!=original_operation[\"job_id\"]"));
+	assert!(observation.contains("pending_with_contract(contract,&prepared,original_operation,"));
+	assert!(observation.contains(
+		"observation_unavailable_with_contract(contract,&prepared,original_operation,&error)"
+	));
 	let selected = compact_owner_body(provider_source, "execute_selected(");
 	let any_original = selected
 		.find("jobs::hia_owner_present_any_host(&key).await?")
@@ -507,11 +554,16 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 		.find("super::hia_worker_release::select(config).await")
 		.expect("fixed operator selection missing");
 	let recheck = selected
-		.find("returnobserve_frozen(owner,tool,&arguments,config).await;")
+		.find("returnobserve_frozen(owner,lock.clone(),tool,&arguments,config).await;")
 		.expect("concurrent first owners must recheck the retained original lock");
 	let selected_native = selected
 		.find("crate::native::execute_hia_release(prepared.params.clone(),admission).await")
 		.expect("selected entry must use the guarded original process owner");
+	let same_lock = selected.find("letlock=matchmutation_lock{Some(lock)=>lock,")
+		.expect("selected admission must preserve an existing physical lock");
+	let same_lock_read = selected.find("ifletSome(owner)=lock.read().await?{")
+		.expect("selected admission must recheck that same lock");
+	assert!(select < same_lock && same_lock < same_lock_read && same_lock_read < recheck);
 	assert!(any_original < select && select < recheck && recheck < selected_native);
 	assert_eq!(
 		selected
@@ -548,6 +600,16 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 	);
 	assert!(native.contains("require_key(&params)?;jobs::start_job_with_entry(params,enter).await"));
 	let jobs = include_str!("jobs.rs");
+	let terminal = compact_owner_body(jobs, "consume_hia_release_terminal(");
+	let current_owner = terminal
+		.find("owner.observe(&owner.tool,&owner.transport_arguments,config)?;")
+		.expect("terminal consumption independently requires current-contract owner validation");
+	let terminal_invocation = terminal.find("super::hia_release_terminal::invoke(").unwrap();
+	assert!(current_owner < terminal_invocation);
+	assert!(!terminal.contains("observe_retained("));
+	let lease = compact_owner_body(include_str!("hia_release_ledger.rs"), "request(");
+	assert!(lease.starts_with("{owner.validate()?;"));
+	assert!(!lease.contains("validate_retained("));
 	let entry = compact_owner_body(jobs, "start_job_with_entry<");
 	assert_eq!(
 		entry,

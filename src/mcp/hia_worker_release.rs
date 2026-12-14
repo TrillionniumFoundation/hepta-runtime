@@ -190,6 +190,10 @@ pub(crate) fn canonical_lf(value: &Value) -> Result<Vec<u8>> {
 
 impl WorkerReleaseSubject {
 	pub(crate) fn validate(&self) -> Result<()> {
+		self.validate_with_contract(hia_contract::ContractView::current())
+	}
+
+	pub(crate) fn validate_with_contract(&self, contract: hia_contract::ContractView) -> Result<()> {
 		if self.schema != SUBJECT_SCHEMA
 			|| self.profile != SUBJECT_PROFILE
 			|| self.selection_kind != "operator-pinned-manifest-v1"
@@ -299,7 +303,7 @@ impl WorkerReleaseSubject {
 		] {
 			pin(value)?;
 		}
-		if id.catalog_sha256 != hia_contract::catalog_sha256()
+		if id.catalog_sha256 != contract.sha256()
 			|| id.native_helpers_sha256 != w.profile.sha256
 		{
 			bail!("Worker release does not bind this compiled catalog and helper inventory");
@@ -351,6 +355,14 @@ impl WorkerReleaseSubject {
 	}
 
 	pub(crate) fn parse(raw: &str, expected: &str) -> Result<Self> {
+		Self::parse_with_contract(raw, expected, hia_contract::ContractView::current())
+	}
+
+	pub(crate) fn parse_with_contract(
+		raw: &str,
+		expected: &str,
+		contract: hia_contract::ContractView,
+	) -> Result<Self> {
 		pin(expected)?;
 		if raw.is_empty()
 			|| raw.len() > MAX_SUBJECT_BYTES
@@ -364,12 +376,28 @@ impl WorkerReleaseSubject {
 		if canonical_lf(&serde_json::to_value(&value)?)? != raw.as_bytes() {
 			bail!("Worker release manifest is not its exact canonical UTF-8 representation");
 		}
-		value.validate()?;
+		if contract.is_current() {
+			value.validate()?;
+		} else {
+			value.validate_with_contract(contract)?;
+		}
 		Ok(value)
 	}
 
 	pub(crate) fn selected_profile(&self, original: &HiaWorkerProfile) -> Result<HiaWorkerProfile> {
-		self.validate()?;
+		self.selected_profile_with_contract(original, hia_contract::ContractView::current())
+	}
+
+	pub(crate) fn selected_profile_with_contract(
+		&self,
+		original: &HiaWorkerProfile,
+		contract: hia_contract::ContractView,
+	) -> Result<HiaWorkerProfile> {
+		if contract.is_current() {
+			self.validate()?;
+		} else {
+			self.validate_with_contract(contract)?;
+		}
 		if self.artifact_roots != original.artifact_roots
 			|| self.identity.catalog_sha256 != original.catalog_sha256
 		{
