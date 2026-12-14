@@ -3,7 +3,7 @@
 Eight native HIA components implement the original Runtime source-map algorithms
 from commit `8da8ca25a59c186c155d9456ae17bd3836e53dd5`.
 
-| Component | Native calls | Complete native/VM buffer comparisons | Original Rust requests |
+| Component | Native calls | Retained complete native/VM buffer comparisons | Original Rust requests |
 | --- | ---: | ---: | ---: |
 | content: UTF-16 line index and offsets | 288 | 287 | 261 |
 | mappings: VLQ, coordinate state and stable sorting | 653 | 646 | 214 |
@@ -21,6 +21,32 @@ without VM comparisons; the report gate adds six large controls and 175
 upstream native observations. The indexed gate adds 62 large/deep cases without
 VM comparisons; the indexed-report gate adds eight native-only report cases. Counts distinguish fresh Rust calls from reused
 original reference bytes.
+
+## VM budget scope
+
+The comparison counts above record completed buffer comparisons under each
+retained harness. They are not a uniform claim of admission through the official
+10,000,000-step execution ledger. A subsequent harness audit identified these
+historical settings across all eight component harnesses:
+
+| Retained harness | Complete comparisons | Step ceiling | VM memory ceiling | Original ledger report |
+| --- | ---: | ---: | ---: | --- |
+| content | 287 | 12,000,000 | 24 MiB | not called |
+| mappings | 646 | 20,000,000 | 64 MiB | not called |
+| query | 289 | 20,000,000 | 64 MiB | not called |
+| request | 306 | 12,000,000 | 24 MiB | not called |
+| admission v4 | 307 | 30,000,000 | 96 MiB | not called |
+| regular report | 169 | 12,000,000 | 96 MiB | not called |
+| indexed decoder | 398 | 60,000,000 | 160 MiB | not called |
+| indexed report | 206 | 12,000,000 | 96 MiB | not called |
+
+The original harness sources and observations remain unchanged. Strict-budget
+requalification is separate work and must record completed cases, budget stops,
+and original-ledger results separately. Native execution and actual Rust
+reference observations are unaffected by this distinction. The new regular
+orchestration gate below already uses the official 10,000,000-step,
+128-MiB limits and unchanged ledger validator; its budget stop is explicitly
+excluded from completed comparisons.
 
 The algorithms execute in HIA machine images. Python is used for authoring and
 qualification; the original Rust oracle is only a test reference. The packages
@@ -210,9 +236,43 @@ production/whole-runtime qualification remain unchanged. These allocator/ABI
 controls are separate from the source-map algorithm counts above. Unknown prior
 launches and incomplete attempts are preserved and contribute no passing counts.
 
+## Regular source-map HIA orchestration
+
+[The regular orchestration package](stage1/README.md) composes the preserved
+request, admission v4, mappings, content and query functions into one owned HIA
+application. HIA creates the component frames, manages temporary owners and
+loans, computes content identities and emits the report carrier. Passing that
+exact carrier to the regular HIA report image reproduces the retained original
+JSON or report-refusal family.
+
+The composed source has 108 functions, 1,414 blocks and 7,452 operations within
+the unchanged compiler guards. All 82 imported component functions are checked
+by a complete reverse-name transformation. The source, ELF object, linked image,
+recipes and execution archives are retained in the package.
+
+Its original gate contains **121 native calls, 83 complete native/VM buffer
+comparisons and 21 additional complete resource VM cases**. The unchanged
+official ledger validates 105 observations: 104 completed invocations and one
+recorded stop at the original 10,000,000-step ceiling. The stop is not a completed
+VM comparison or a successful cleanup observation. Eight large cases are
+native-only. Twenty original-VM allocation-failure injections cover every
+nonempty allocation in the query-and-content fixture; native allocator fault
+injection was not performed.
+
+These composed-pipeline counts are separate from the component totals. They
+reuse 78 retained original Rust references and make zero fresh Rust or standalone
+upstream calls. The sealed public recipe was also executed successfully with
+byte-identical source, object and image, repeating the same 121/83/21
+observations in a fresh directory. That reproduction is recorded separately,
+not added to the original gate counts.
+
+The regular orchestrator explicitly hands indexed inputs off. Its private
+phase diagnostics preserve the original codes and byte offsets; public serde
+error text, WorkerRequest JSON admission and public runtime routing remain open.
+
 ## Integration scope
 
-Public WorkerRequest JSON framing, full serde diagnostic text, complete HIA
+Public WorkerRequest JSON framing, full serde diagnostic text, complete indexed
 orchestration, cancellation and MCP routing remain separate
 work. These component gates bind the fixed Hepta dependency below; they do not
 assert compatibility or qualification for a different current compiler.
