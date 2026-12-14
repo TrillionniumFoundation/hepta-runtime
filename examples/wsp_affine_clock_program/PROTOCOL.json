@@ -1,0 +1,35 @@
+{
+  "schema": "wsp-affine-clock-mechanism-protocol-v1",
+  "status": "SOURCE_FROZEN_UNEXECUTED",
+  "source": {
+    "bytes": 7847,
+    "sha256": "906c8d8ff57245c300309b766b7073928cf09523d0bfae0964bca58c1224cb9a"
+  },
+  "attempts": 1,
+  "group_count": 6,
+  "groups": [
+    "9 exact affine preactivation/output pairs",
+    "output-only feedback counterexample 9/16 versus 3/4",
+    "5 fixed closed-loop conjugacy steps",
+    "7 transformed-bound clipping identities",
+    "componentwise clipping direction counterexample",
+    "fixed rational generator/drift/variance/reset/cost/velocity/BSDE clock contract"
+  ],
+  "parent": "Two exact rational ReLU units, 2 inputs, 1 scalar output; synthetic, never trained",
+  "coordinate_contract": {
+    "input": "x'=diag(d)*x+e, every d nonzero",
+    "output": "y'=s*y+k, s>0",
+    "clock_scale": "a=4"
+  },
+  "resources": {
+    "cpu_seconds": 3,
+    "wall_seconds": 10,
+    "memory_bytes": 134217728
+  },
+  "checkpoint_reads": 0,
+  "environment_rollouts": 0,
+  "solver_calls": 0,
+  "backpropagation_calls": 0,
+  "llm_calls": 0,
+  "scope": "Reproduce the algebraic mechanism of declared coordinate edits; the latest paper's checkpoints and code are not supplied. No benchmark or Hepta quality claim."
+}
