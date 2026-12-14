@@ -8,6 +8,8 @@ from __future__ import annotations
 import argparse
 import ast
 import copy
+from contextlib import nullcontext, redirect_stdout
+import io
 from hashlib import sha256
 import importlib.util
 import json
@@ -16,9 +18,9 @@ from pathlib import Path
 import stat
 import sys
 import tempfile
-from types import SimpleNamespace
+from types import SimpleNamespace, ModuleType
 import unittest
-from unittest.mock import patch
+from unittest.mock import patch, Mock
 
 HERE = Path(__file__).resolve().parent
 
@@ -49,14 +51,14 @@ class CompilerOwnedGhaSourceTests(unittest.TestCase):
         with patch.object(CONTROL, "EXECUTION_ENABLED", False):
             with self.assertRaises(CONTROL.Hold):
                 CONTROL.require_plan(disabled)
-        self.assertEqual(PLAN["product_commit"], "b5bf60f7b7e693f66871ab79d481cb07221db2b9")
-        self.assertEqual(PLAN["product_tree"], "f23b8df1d0627007f665684403fa0dbf714c7f3d")
+        self.assertEqual(PLAN["product_commit"], "f633278170d7c82d09fd13548fdad017cc6827f7")
+        self.assertEqual(PLAN["product_tree"], "6e6ceeb64e309d2e4ae781abee7db44a5102e00e")
         self.assertEqual((METHOD.COLD_SECONDS, METHOD.BUILD_SECONDS, METHOD.TARGET_SECONDS,
                           METHOD.CLEANUP_SECONDS, METHOD.COMPILE_ACCEPTANCE_SECONDS,
                           METHOD.POST_SECONDS, METHOD.PER_REGION, METHOD.AGGREGATE),
                          (180, 180, 2, 3, 420, 30, 1048576, 3145728))
         self.assertEqual(CONTROL.PHASE_SECONDS, {"compile": 480, "owned": 120})
-        self.assertEqual(CONTROL.BRANCH, "refs/heads/fix/hia-compiler-owned-gha-a6095")
+        self.assertEqual(CONTROL.BRANCH, "refs/heads/fix/hia-compiler-owned-historical-gha-a6095")
         self.assertEqual(PLAN["activation"]["controller_ref"], CONTROL.BRANCH)
         self.assertEqual(METHOD.ARGUMENT_ROLES,
                          ("compiler_input", "compiler_output", "compiler_workspace"))
@@ -66,14 +68,18 @@ class CompilerOwnedGhaSourceTests(unittest.TestCase):
         self.assertEqual(METHOD.pin(raw), PLAN["source_map"])
         inventory = json.loads(raw)
         self.assertEqual((inventory["file_count"], inventory["total_bytes"]),
-                         (3390, 91781919))
+                         (3394, 92314097))
         rows = {row["path"]: {key: row[key] for key in ("bytes", "sha256", "git_blob")}
                 for row in inventory["files"]}
-        self.assertEqual(len(rows), 3390)
+        self.assertEqual(len(rows), 3394)
         for path, expected in PLAN["required_sources"].items():
             self.assertEqual(rows[path], expected)
-        self.assertEqual(rows[METHOD.SELFHOST]["bytes"], 466227)
-        self.assertEqual(rows[METHOD.SELFHOST]["sha256"], METHOD.SELFHOST_SHA)
+        self.assertEqual(rows[METHOD.HISTORICAL_SELFHOST]["bytes"], 466227)
+        self.assertEqual(rows[METHOD.HISTORICAL_SELFHOST]["sha256"], METHOD.HISTORICAL_SELFHOST_SHA)
+        self.assertEqual(rows[METHOD.ACTIVE_SELFHOST]["bytes"], 469038)
+        self.assertEqual(rows[METHOD.ACTIVE_SELFHOST]["sha256"], METHOD.ACTIVE_SELFHOST_SHA)
+        self.assertNotEqual(METHOD.ACTIVE_SELFHOST, METHOD.HISTORICAL_SELFHOST)
+        self.assertNotEqual(METHOD.ACTIVE_SELFHOST_SHA, METHOD.HISTORICAL_SELFHOST_SHA)
         self.assertEqual(PLAN["entry"], "f0")
         self.assertIs(PLAN["caller_supplied_program"], False)
 
@@ -120,9 +126,9 @@ class CompilerOwnedGhaSourceTests(unittest.TestCase):
             plan = copy.deepcopy(PLAN)
             plan["execution_enabled"] = True
             CONTROL.require_plan(plan)
-            for key, value in (("source_file_count", 3390.0),
-                               ("source_bytes", 91781919.0),
-                               ("source_authority_files_including_contract", 1192.0),
+            for key, value in (("source_file_count", 3394.0),
+                               ("source_bytes", 92314097.0),
+                               ("source_authority_files_including_contract", 1196.0),
                                ("caller_supplied_program", 0), ("entry", "f1")):
                 bad = copy.deepcopy(plan)
                 bad[key] = value
@@ -231,6 +237,219 @@ class CompilerOwnedGhaSourceTests(unittest.TestCase):
             METHOD.classify_result(False, output, reference, capacity)
 
 
+    @staticmethod
+    def _plain_compilation(directory, label, compiler, source):
+        """Write synthetic parser inputs, never a native executable or receipt."""
+        produced = b"plain-source-control-output:" + label.encode()
+        output = produced + bytes(METHOD.PER_REGION - len(produced))
+        image_path = directory / (label + ".image.bin")
+        request = {"format": "flat-x86-64", "image": str(compiler),
+                   "image_sha256": sha256(compiler.read_bytes()).hexdigest(),
+                   "source": str(directory / (label + ".input.bin")),
+                   "source_sha256": sha256(source).hexdigest(),
+                   "output": str(directory / (label + ".output.bin")),
+                   "capacity": METHOD.PER_REGION, "workspace_size": METHOD.PER_REGION,
+                   "workspace_fill": 0}
+        receipt = {"status": "returned", "abi_status": 0, "core_u32": len(produced),
+                   "case": label, "source_unchanged": True,
+                   "forbidden_compiler_modules_loaded": [],
+                   "input_sha256": sha256(source).hexdigest(), "input_bytes": len(source),
+                   "artifact_sha256": sha256(compiler.read_bytes()).hexdigest(),
+                   "produced_sha256": sha256(produced).hexdigest(),
+                   "produced_bytes": len(produced), "produced_image": str(image_path),
+                   "format": "flat-x86-64", "output_sha256": sha256(output).hexdigest()}
+        originals = {
+            label + ".input.bin": source,
+            label + ".output.bin": output,
+            label + ".image.bin": produced,
+            label + ".request.json": METHOD.wire(request),
+            label + ".receipt.json": METHOD.wire(receipt),
+            label + ".stdout.log": METHOD.wire(receipt),
+            label + ".stderr.log": b"",
+        }
+        for name, raw in originals.items():
+            (directory / name).write_bytes(raw)
+        return image_path, receipt, originals
+
+    def test_active_cold_receipts_do_not_accept_the_historical_fixture_identity(self):
+        task = Path("/ordinary/source-control-cold-task")
+        nested_path = task / "cold.cold" / "qualification.json"
+        sources = {"tools/hia_selfhost_process_owner.py": "a" * 64}
+        images = {label: ("plain-" + label).encode() for label in ("B1", "B2", "B3")}
+        nested = {"status": "SELF_HOSTED_FIXED_CORE_PASS", "source_manifest": sources,
+                  "source_sha256": METHOD.ACTIVE_SELFHOST_SHA,
+                  "source_bytes": METHOD.ACTIVE_SELFHOST_BYTES, "generations": []}
+        for label, raw in images.items():
+            path = nested_path.with_suffix(".evidence") / (label + ".image.bin")
+            nested["generations"].append({
+                "case": label, "produced_image": str(path), "status": "returned",
+                "abi_status": 0, "input_sha256": METHOD.ACTIVE_SELFHOST_SHA,
+                "input_bytes": METHOD.ACTIVE_SELFHOST_BYTES, "source_unchanged": True,
+                "core_u32": len(raw), "produced_bytes": len(raw),
+                "produced_sha256": sha256(raw).hexdigest()})
+        module = ModuleType("tools.build_hia_json_preflight")
+        module.admit_cold_build = Mock(return_value=sources)
+        module.current_sources = Mock(return_value=sources)
+        package = ModuleType("tools")
+        package.__path__ = []
+
+        def invoke(value):
+            body = METHOD.wire(value)
+            cold = METHOD.wire({"process_owner": {"synthetic": True},
+                                "nested_report": str(nested_path),
+                                "nested_report_sha256": sha256(body).hexdigest()})
+            table = {str(task / "cold.json"): cold, str(nested_path): body}
+            table.update({str(nested_path.with_suffix(".evidence") /
+                              (label + ".image.bin")): raw
+                          for label, raw in images.items()})
+            def read(path, maximum, expected=None, **_kwargs):
+                raw = table[str(path)]
+                self.assertLessEqual(len(raw), maximum)
+                return raw, {}
+            module.admit_cold_build.reset_mock()
+            with patch.dict(sys.modules, {"tools": package,
+                            "tools.build_hia_json_preflight": module}), \
+                    patch.object(METHOD, "read_file", side_effect=read), \
+                    patch.object(METHOD, "require_owner"), \
+                    patch.object(METHOD, "owner_evidence"):
+                return METHOD.load_cold(Path("/ordinary/source"), task, sources)
+
+        result = invoke(nested)
+        self.assertEqual(result[1], images["B3"])
+        module.admit_cold_build.assert_called_once_with(images["B3"], result[2])
+        for change in ("nested-hash", "nested-size", "generation-hash", "generation-size"):
+            bad = copy.deepcopy(nested)
+            if change == "nested-hash":
+                bad["source_sha256"] = METHOD.HISTORICAL_SELFHOST_SHA
+            elif change == "nested-size":
+                bad["source_bytes"] = METHOD.HISTORICAL_SELFHOST_BYTES
+            elif change == "generation-hash":
+                bad["generations"][1]["input_sha256"] = METHOD.HISTORICAL_SELFHOST_SHA
+            else:
+                bad["generations"][1]["input_bytes"] = METHOD.HISTORICAL_SELFHOST_BYTES
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                invoke(bad)
+            module.admit_cold_build.assert_not_called()
+
+    def test_full_oracle_requires_complete_input_output_and_compiler_receipts(self):
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name).resolve()
+            compiler = folder / "current-compiler-plain-control"
+            compiler.write_bytes(b"ordinary non-executable compiler identity\n")
+            original = b"ordinary historical input control\n"
+            label = "full-selfhost"
+            image, receipt, originals = self._plain_compilation(folder, label, compiler, original)
+            accepted = METHOD.read_compilation(folder, label, compiler, original)
+            self.assertEqual(accepted["image"], METHOD.pin(image.read_bytes()))
+            mutations = {
+                "missing-receipt": (label + ".receipt.json", None),
+                "truncated-unused-tail": (label + ".output.bin", image.read_bytes()),
+                "changed-unused-tail": (label + ".output.bin",
+                                       originals[label + ".output.bin"][:-1] + b"!"),
+                "wrong-input": (label + ".input.bin", b"active source substituted"),
+                "wrong-compiler": (label + ".receipt.json",
+                                  METHOD.wire(dict(receipt, artifact_sha256="0" * 64))),
+                "stdout-receipt-disagreement": (label + ".stdout.log",
+                                               METHOD.wire(dict(receipt, output_sha256="0" * 64))),
+            }
+            for kind, (path, changed) in mutations.items():
+                for filename, raw in originals.items():
+                    (folder / filename).write_bytes(raw)
+                if changed is None:
+                    (folder / path).unlink()
+                else:
+                    (folder / path).write_bytes(changed)
+                with self.subTest(kind=kind), self.assertRaises((ValueError, OSError)):
+                    METHOD.read_compilation(folder, label, compiler, original)
+
+    def test_build_child_compiles_both_fixed_oracles_and_full_failure_has_no_success_result(self):
+        for fail_full in (False, True):
+            with self.subTest(fail_full=fail_full), tempfile.TemporaryDirectory() as name:
+                base = Path(name).resolve()
+                root, task = base / "source", base / "task"
+                root.mkdir()
+                task.mkdir()
+                compiler = task / "plain-current-B3-control"
+                compiler_raw = b"plain non-executable active B3 identity\n"
+                compiler.write_bytes(compiler_raw)
+                small = b"plain fixed small input\n"
+                historical = b"plain fixed historical input\n"
+                active = b"plain distinct active source\n"
+                plan = copy.deepcopy(PLAN)
+                for path, raw in ((METHOD.SMALL, small),
+                                  (METHOD.HISTORICAL_SELFHOST, historical),
+                                  (METHOD.ACTIVE_SELFHOST, active)):
+                    target = root / path
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(raw)
+                    plan["required_sources"][path] = METHOD.pin(raw)
+                sources = {"source": "synthetic"}
+                runtime = {"source_control": True}
+                request = {"source_root": str(root), "task": str(task),
+                           "plan_path": str(task / "plan.json"),
+                           "plan_sha256": "a" * 64, "map_path": str(task / "map.json"),
+                           "source_manifest": sources, "runtime_identity": runtime}
+                request_path = task / "build-request.json"
+                request_raw = METHOD.wire(request)
+                request_path.write_bytes(request_raw)
+                package_tools, package_hepta = ModuleType("tools"), ModuleType("hepta")
+                package_tools.__path__, package_hepta.__path__ = [], []
+                workspace_module = ModuleType("tools.hia_compiler_resource_workspace_v2")
+                workspace_module.compiler_resource_workspace = Mock(return_value=({"synthetic": True}, {"synthetic": True}))
+                compile_module = ModuleType("tools.qualify_hia_selfhost")
+                compile_calls = []
+                def compile_stage(directory, label, image, source):
+                    compile_calls.append((label, image, source))
+                    if fail_full and label == "full-selfhost":
+                        (directory / (label + ".stderr.log")).write_bytes(b"controlled full oracle failure\n")
+                        raise ValueError("controlled full oracle failure")
+                    path, receipt, _ = self._plain_compilation(directory, label, image, source)
+                    return path, receipt
+                compile_module.compile_stage = compile_stage
+                builder_module = ModuleType("hepta.hia_compiler_owned_modules")
+                builder_module.build_compiler_workspace = Mock(
+                    side_effect=lambda output, **_kwargs: output / "linked.elf")
+                modules = {"tools": package_tools, "hepta": package_hepta,
+                           "tools.hia_compiler_resource_workspace_v2": workspace_module,
+                           "tools.qualify_hia_selfhost": compile_module,
+                           "hepta.hia_compiler_owned_modules": builder_module}
+                owner_records = {"synthetic_owner": True}
+                emitted = {"image": METHOD.pin(b"plain linked-image identity only")}
+                with patch.dict(sys.modules, modules), \
+                        patch.object(METHOD, "load_method_plan", return_value=(plan, b"synthetic-plan")), \
+                        patch.object(METHOD, "runtime_identity", return_value=runtime), \
+                        patch.object(METHOD, "source_binding", return_value={"synthetic": True}), \
+                        patch.object(METHOD, "attach_source", return_value=lambda: sources), \
+                        patch.object(METHOD, "load_cold", return_value=(compiler, compiler_raw, b"cold", b"nested")), \
+                        patch.object(METHOD, "four_owner_options", return_value=({}, owner_records)), \
+                        patch.object(METHOD, "read_owner_bundles", return_value=({}, owner_records)), \
+                        patch.object(METHOD, "observe_public_entries",
+                                     return_value=(nullcontext(), dict(METHOD.COUNTS))), \
+                        patch.object(METHOD, "read_public_build", return_value=emitted), \
+                        redirect_stdout(io.StringIO()):
+                    if fail_full:
+                        with self.assertRaisesRegex(ValueError, "controlled full oracle failure"):
+                            METHOD.build_child(request_path, sha256(request_raw).hexdigest())
+                    else:
+                        METHOD.build_child(request_path, sha256(request_raw).hexdigest())
+                self.assertEqual(compile_calls, [
+                    ("small-bytesum", compiler, small), ("full-selfhost", compiler, historical)])
+                builder_module.build_compiler_workspace.assert_called_once_with(
+                    task / "public-f0", memory_authority=METHOD.AUTHORITY)
+                self.assertTrue((task / "oracles" / "small-bytesum.receipt.json").is_file())
+                if fail_full:
+                    self.assertFalse((task / "build-child-result.json").exists())
+                else:
+                    report = json.loads((task / "build-child-result.json").read_bytes())
+                    self.assertEqual(report["oracles"]["full-selfhost"]["input"], METHOD.pin(historical))
+                    self.assertEqual(report["oracles"]["full-selfhost"]["compiler"], METHOD.pin(compiler_raw))
+                    self.assertEqual(report["full_oracle_compilation"]["image"],
+                                     report["oracles"]["full-selfhost"]["pin"])
+                    self.assertEqual(report["active_bootstrap_source"]["pin"], METHOD.pin(active))
+                    self.assertNotEqual(report["oracles"]["full-selfhost"]["pin"], METHOD.pin(compiler_raw))
+                    self.assertIs(report["target_executed"], False)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-controls", action="store_true", required=True)
@@ -245,10 +464,10 @@ def main():
     sys.addaudithook(audit)
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(CompilerOwnedGhaSourceTests)
     ids = [case.id() for case in suite]
-    if len(ids) != 9 or len(set(ids)) != 9:
-        raise RuntimeError("exact nine independent Source controls required")
+    if len(ids) != 12 or len(set(ids)) != 12:
+        raise RuntimeError("exact twelve independent Source controls required")
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    clean = (result.testsRun == 9 and result.wasSuccessful() and not result.skipped
+    clean = (result.testsRun == 12 and result.wasSuccessful() and not result.skipped
              and not result.expectedFailures and not result.unexpectedSuccesses
              and not any(forbidden.values()))
     print(json.dumps({"schema": "hepta.audit.compiler-owned-gha-source-controls.v1",

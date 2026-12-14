@@ -4,6 +4,11 @@ This independent method observes the supplied hosted Python before and after eac
 phase. It does not qualify a relocated/private runtime, auto-approve an executable
 hash, or change any product builder, file-custody, owner or capacity guard. The
 historical private-runtime method remains a separate immutable source.
+
+The fresh bootstrap compiler follows the active source. The qualified f0 and
+its full fixed input follow the separately pinned historical AFE fixture.
+Both references are actual compilations by that same fresh active B3; its own
+image is not substituted for the historical-input reference.
 """
 from __future__ import annotations
 import argparse
@@ -19,18 +24,21 @@ import stat
 import sys
 import time
 
-PRODUCT_COMMIT = "b5bf60f7b7e693f66871ab79d481cb07221db2b9"
-PRODUCT_TREE = "f23b8df1d0627007f665684403fa0dbf714c7f3d"
+PRODUCT_COMMIT = "f633278170d7c82d09fd13548fdad017cc6827f7"
+PRODUCT_TREE = "6e6ceeb64e309d2e4ae781abee7db44a5102e00e"
 PYTHON_POLICY = {
     "environment_policy": "ordinary-github-actions-job.v1",
     "version": "3.14.10", "jsonschema_version": "4.26.0",
     "executable_preapproved": False, "private_runtime_qualification": False,
 }
 EXECUTION_ENABLED = True
-SELFHOST = "examples/hia_bootstrap/selfhost.hepta"
+HISTORICAL_SELFHOST = "tests/fixtures/hia_selfhost_original_afe63724.hepta"
 SMALL = "examples/hia_bootstrap/bytesum.hepta"
-SELFHOST_SHA = "afe63724c1df9cd8aeccdac8909c345ce2fd589815a8aea563cec45e96773b76"
-SELFHOST_BYTES = 466227
+HISTORICAL_SELFHOST_SHA = "afe63724c1df9cd8aeccdac8909c345ce2fd589815a8aea563cec45e96773b76"
+HISTORICAL_SELFHOST_BYTES = 466227
+ACTIVE_SELFHOST = "examples/hia_bootstrap/selfhost.hepta"
+ACTIVE_SELFHOST_SHA = "510783fa234defb5ea27c19f48463ceee7c0664f04283ad12bfe6d61d56f8c8b"
+ACTIVE_SELFHOST_BYTES = 469038
 PER_REGION, AGGREGATE, IMAGE_LOAD_LIMIT = 1 << 20, 3 << 20, 1 << 20
 NO_SPACE, INVALID = 0xfffffffe, 0xffffffff
 COLD_SECONDS, BUILD_SECONDS, TARGET_SECONDS, CLEANUP_SECONDS = 180, 180, 2, 3
@@ -289,7 +297,7 @@ def source_binding(root, plan, map_path):
     raw, _ = read_file(map_path, 2 << 20, plan["source_map"], private=False)
     inventory = json.loads(raw)
     if (inventory.get("schema") != "hepta.audit.full-source-blob-map.v1"
-            or inventory["file_count"] != 3390 or inventory["total_bytes"] != 91781919):
+            or inventory["file_count"] != 3394 or inventory["total_bytes"] != 92314097):
         raise ValueError("fixed full source map differs")
     actual = {}
     for row in inventory["files"]:
@@ -302,7 +310,7 @@ def source_binding(root, plan, map_path):
         if info["mode"] & 0o111:
             raise ValueError("tracked source mode differs")
         actual[path] = pin(data)
-    if len(actual) != 3390:
+    if len(actual) != 3394:
         raise ValueError("source map paths are not unique")
     found = set()
     for directory, names, files in os.walk(root, followlinks=False):
@@ -358,8 +366,8 @@ def load_cold(root, task, bound_sources):
     nested = json.loads(nested_raw)
     if (nested.get("status") != "SELF_HOSTED_FIXED_CORE_PASS"
             or nested.get("source_manifest") != bound_sources
-            or nested.get("source_sha256") != SELFHOST_SHA or nested.get("source_bytes") != SELFHOST_BYTES):
-        raise ValueError("cold source/full compiler result differs")
+            or nested.get("source_sha256") != ACTIVE_SELFHOST_SHA or nested.get("source_bytes") != ACTIVE_SELFHOST_BYTES):
+        raise ValueError("cold active-source/full compiler result differs")
     generations = nested["generations"]
     if type(generations) is not list or len(generations) != 3:
         raise ValueError("three original generations required")
@@ -369,10 +377,10 @@ def load_cold(root, task, bound_sources):
         if (generation.get("case") != label or Path(generation["produced_image"]) != expected_path
                 or generation.get("status") != "returned"
                 or type(generation.get("abi_status")) is not int or generation["abi_status"] != 0
-                or generation.get("input_sha256") != SELFHOST_SHA
-                or generation.get("input_bytes") != SELFHOST_BYTES
+                or generation.get("input_sha256") != ACTIVE_SELFHOST_SHA
+                or generation.get("input_bytes") != ACTIVE_SELFHOST_BYTES
                 or generation.get("source_unchanged") is not True):
-            raise ValueError("cold generation does not bind the original full input")
+            raise ValueError("cold generation does not bind the fixed active input")
         image, _ = read_file(expected_path, IMAGE_LOAD_LIMIT)
         if (type(generation.get("core_u32")) is not int or generation["core_u32"] != len(image)
                 or generation.get("produced_bytes") != len(image)
@@ -689,7 +697,15 @@ def build_child(request_path, request_sha):
             or receipt["input_sha256"] != sha256(small).hexdigest()):
         raise ValueError("actual small-input compiler reference differs")
     small_chain = read_compilation(oracles, "small-bytesum", compiler, small)
-    full_pin = new_bytes(oracles / "full-selfhost.expected.bin", compiler_raw)
+    historical, _ = read_file(root / HISTORICAL_SELFHOST, PER_REGION,
+                              plan["required_sources"][HISTORICAL_SELFHOST], private=False)
+    full_path, full_receipt = compile_stage(oracles, "full-selfhost", compiler, historical)
+    full_raw, _ = read_file(full_path, IMAGE_LOAD_LIMIT)
+    if (full_receipt["produced_bytes"] != len(full_raw)
+            or full_receipt["produced_sha256"] != sha256(full_raw).hexdigest()
+            or full_receipt["input_sha256"] != sha256(historical).hexdigest()):
+        raise ValueError("actual historical-input compiler reference differs")
+    full_chain = read_compilation(oracles, "full-selfhost", compiler, historical)
     new_json(task / "actual-public-entries.json", counts)
     if current_sources() != sources or source_binding(root, plan, Path(request["map_path"])) != initial:
         raise ValueError("full source changed during compiler/object/link phase")
@@ -703,11 +719,18 @@ def build_child(request_path, request_sha):
         "actual_public_entries": counts, "target_executed": False,
         "oracles": {
             "small-bytesum": {"path": str(oracle_path), "pin": pin(oracle_raw),
-                             "input": plan["required_sources"][SMALL]},
-            "full-selfhost": {"path": str(oracles / "full-selfhost.expected.bin"),
-                              "pin": full_pin, "input": plan["required_sources"][SELFHOST]}},
+                             "input": plan["required_sources"][SMALL],
+                             "compiler": pin(compiler_raw)},
+            "full-selfhost": {"path": str(full_path), "pin": pin(full_raw),
+                              "input": plan["required_sources"][HISTORICAL_SELFHOST],
+                              "compiler": pin(compiler_raw)}},
+        "active_bootstrap_source": {"path": ACTIVE_SELFHOST,
+                                    "pin": plan["required_sources"][ACTIVE_SELFHOST]},
+        "qualified_historical_compiler_source": {"path": HISTORICAL_SELFHOST,
+                                                "pin": plan["required_sources"][HISTORICAL_SELFHOST]},
         "full_f0_native_execution_pass": False, "installed_pass": False, "mcp_pass": False}
     report["small_oracle_compilation"] = small_chain
+    report["full_oracle_compilation"] = full_chain
     if read_owner_bundles(root, owners, compiler, task / "cold.json", sources)[1] != manifests:
         raise ValueError("owner source/manifests/compile receipts changed during public build")
     if runtime_identity(plan) != runtime_before:
@@ -726,7 +749,7 @@ def compiler_phase(root, task, plan_path, plan_sha, map_path):
     runtime_before = runtime_identity(plan)
     current_sources = attach_source(root)
     sources = current_sources()
-    if len(sources) != 1192 or any(source_before.get(p, {}).get("sha256") != h for p, h in sources.items()):
+    if len(sources) != 1196 or any(source_before.get(p, {}).get("sha256") != h for p, h in sources.items()):
         raise ValueError("complete registered public source authority differs")
     task.mkdir(mode=0o700)
     os.umask(0o077)
@@ -772,6 +795,10 @@ def compiler_phase(root, task, plan_path, plan_sha, map_path):
                 or child.get("request_sha256") != request_pin["sha256"]
                 or child.get("source_manifest") != sources
                 or child.get("compiler") != pin(compiler_raw) or child.get("cold") != pin(cold_raw)
+                or child.get("active_bootstrap_source") != {
+                    "path": ACTIVE_SELFHOST, "pin": plan["required_sources"][ACTIVE_SELFHOST]}
+                or child.get("qualified_historical_compiler_source") != {
+                    "path": HISTORICAL_SELFHOST, "pin": plan["required_sources"][HISTORICAL_SELFHOST]}
                 or child.get("actual_public_entries") != COUNTS or child.get("target_executed") is not False):
             raise ValueError("public build child result differs from actual request")
         from tools.hia_compiler_resource_workspace_v2 import compiler_resource_workspace
@@ -780,9 +807,19 @@ def compiler_phase(root, task, plan_path, plan_sha, map_path):
         if (emitted != child["emitted"] or child["runtime_identity"] != runtime_before
                 or read_owner_bundles(root, task / "owners", compiler, task / "cold.json", sources)[1] != child["owners"]):
             raise ValueError("independent parent build/owner readback differs")
-        small, _ = read_file(root / SMALL, PER_REGION, plan["required_sources"][SMALL], private=False)
-        if read_compilation(task / "oracles", "small-bytesum", compiler, small) != child["small_oracle_compilation"]:
-            raise ValueError("independent small-input oracle compilation differs")
+        for label, source_name, chain_key in (
+                ("small-bytesum", SMALL, "small_oracle_compilation"),
+                ("full-selfhost", HISTORICAL_SELFHOST, "full_oracle_compilation")):
+            original, _ = read_file(root / source_name, PER_REGION,
+                                   plan["required_sources"][source_name], private=False)
+            chain = read_compilation(task / "oracles", label, compiler, original)
+            oracle = child["oracles"][label]
+            if (chain != child[chain_key]
+                    or oracle.get("path") != str(task / "oracles" / (label + ".image.bin"))
+                    or oracle.get("pin") != chain["image"]
+                    or oracle.get("input") != plan["required_sources"][source_name]
+                    or oracle.get("compiler") != pin(compiler_raw)):
+                raise ValueError("independent fixed-input oracle compilation differs")
         phase = "post-source-and-receipt-readback"
         if source_binding(root, plan, map_path) != source_before or current_sources() != sources:
             raise ValueError("source changed before compile-phase acceptance")
@@ -846,7 +883,7 @@ def read_owned_observation(folder, label, request_pin, request, initial, owned, 
             or report.get("profile") != PROFILE
             or report.get("policy_sha256") != request["policy_sha256"]
             or report.get("compiler_provenance_sha256") != emitted["compiler_provenance"]["sha256"]
-            or report.get("compiler_original_source_sha256") != SELFHOST_SHA
+            or report.get("compiler_original_source_sha256") != HISTORICAL_SELFHOST_SHA
             or type(report.get("original_function_count")) is not int
             or report["original_function_count"] != 125
             or report.get("ordered_argument_roles") != list(ARGUMENT_ROLES)
@@ -985,19 +1022,22 @@ def owned_phase(root, task, plan_path, plan_sha, map_path, compile_sha):
         if not emitted["owned_load_capacity_eligible"]:
             raise Hold("actual linked image exceeds the unchanged 1 MiB loader; target not started")
         source_pins = {name: plan["required_sources"][name]["sha256"] for name in ADAPTER_SOURCES}
-        for label, source_name in (("small-bytesum", SMALL), ("full-selfhost", SELFHOST)):
+        for label, source_name in (("small-bytesum", SMALL), ("full-selfhost", HISTORICAL_SELFHOST)):
             phase = label + ":before-owned-request"
             if source_binding(root, plan, map_path) != source_before or current_sources() != sources:
                 raise ValueError("source changed before the fixed owned case")
             source, _ = read_file(root / source_name, PER_REGION, plan["required_sources"][source_name], private=False)
             oracle = child["oracles"][label]
-            expected_path = task / "oracles" / ("small-bytesum.image.bin" if label == "small-bytesum"
-                                               else "full-selfhost.expected.bin")
-            if Path(oracle["path"]) != expected_path or oracle["input"] != plan["required_sources"][source_name]:
-                raise ValueError("actual reference does not belong to this input and fresh task")
+            expected_path = task / "oracles" / (label + ".image.bin")
+            if (Path(oracle["path"]) != expected_path
+                    or oracle["input"] != plan["required_sources"][source_name]
+                    or oracle.get("compiler") != pin(compiler_raw)):
+                raise ValueError("actual reference does not belong to this input, compiler and fresh task")
             reference, _ = read_file(expected_path, IMAGE_LOAD_LIMIT, oracle["pin"])
-            if label == "full-selfhost" and reference != compiler_raw:
-                raise ValueError("full compiler oracle is not the same fresh B3 produced from full original input")
+            chain_key = "small_oracle_compilation" if label == "small-bytesum" else "full_oracle_compilation"
+            reference_chain = read_compilation(task / "oracles", label, compiler, source)
+            if reference_chain != child[chain_key] or reference_chain["image"] != oracle["pin"]:
+                raise ValueError("fixed reference is not its complete same-B3 compilation chain")
             request_path, request_pin, request, initial = make_owned_request(
                 root, folder, label, source, reference, emitted["build"], emitted["compiler_policy"], source_pins)
             case_state = {"case": label, "request": request_pin, "oracle": oracle["pin"],
@@ -1028,8 +1068,9 @@ def owned_phase(root, task, plan_path, plan_sha, map_path, compile_sha):
                     raise ValueError("retained original argument bytes changed")
             if (read_public_build(root, folder, sources, sha256(compiler_raw).hexdigest(), workspace, provenance) != emitted
                     or source_binding(root, plan, map_path) != source_before or current_sources() != sources
-                    or load_cold(root, task, sources)[1:] != (compiler_raw, cold_raw, nested_raw)):
-                raise ValueError("source, public build or cold inputs changed after owned cleanup")
+                    or load_cold(root, task, sources)[1:] != (compiler_raw, cold_raw, nested_raw)
+                    or read_compilation(task / "oracles", label, compiler, source) != reference_chain):
+                raise ValueError("source, public build, oracle or cold inputs changed after owned cleanup")
             if runtime_identity(plan) != runtime_before:
                 raise ValueError("interpreter/dependency version changed after owned cleanup")
             check_time(deadline)

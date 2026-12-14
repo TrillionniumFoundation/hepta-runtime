@@ -21,12 +21,12 @@ EXECUTION_ENABLED = True
 PLAN_SCHEMA = "hepta.audit.compiler-owned-gha-public-plan.v1"
 RESULT_SCHEMA = "hepta.audit.compiler-owned-gha-transport-result.v1"
 OWNER_SCHEMA = "hepta.audit.compiler-owned-gha-transport-owner.v1"
-SOURCE_COMMIT = "b5bf60f7b7e693f66871ab79d481cb07221db2b9"
-SOURCE_TREE = "f23b8df1d0627007f665684403fa0dbf714c7f3d"
-SOURCE_MAP = {"bytes":936877,"sha256":"1d25be1770f602d4f0e8612f3d13b148500a6db131be27348d7c28f9ac68cd64","git_blob":"f6b94e46cf675e5477231fbe102bee044466f2a5"}
+SOURCE_COMMIT = "f633278170d7c82d09fd13548fdad017cc6827f7"
+SOURCE_TREE = "6e6ceeb64e309d2e4ae781abee7db44a5102e00e"
+SOURCE_MAP = {"bytes":937916,"sha256":"29dc27e39f5aef88e863a7f7d4b90c8b18f42022307b6f4ce87924babda20f8e","git_blob":"dc2746a97df796e5b4851bc5aaa81a1f9877c442"}
 PRODUCT_OWNER = {"bytes": 17601, "git_blob": "6f600ab75894859b9840c0311cc8891a67b6c53a",
                  "sha256": "36946082b3345f45ee2b28f1f810a22936d182a586cd0404154dfb01b3bd53a2"}
-BRANCH = "refs/heads/fix/hia-compiler-owned-gha-a6095"
+BRANCH = "refs/heads/fix/hia-compiler-owned-historical-gha-a6095"
 PHASE_SECONDS = {"compile": 480, "owned": 120}
 TRANSPORT_LIMITS = {"compile_seconds": 480, "owned_seconds": 120, "cleanup_seconds": 3,
                     "preflight_seconds": 60, "post_readback_seconds": 30,
@@ -319,10 +319,10 @@ def require_plan(plan):
             and plan.get("source_map") == SOURCE_MAP
             and type(plan.get("execution_enabled")) is bool
             and wire(plan.get("transport_limits")) == wire(TRANSPORT_LIMITS)
-            and type(plan.get("source_file_count")) is int and plan["source_file_count"] == 3390
-            and type(plan.get("source_bytes")) is int and plan["source_bytes"] == 91781919
+            and type(plan.get("source_file_count")) is int and plan["source_file_count"] == 3394
+            and type(plan.get("source_bytes")) is int and plan["source_bytes"] == 92314097
             and type(plan.get("source_authority_files_including_contract")) is int
-            and plan["source_authority_files_including_contract"] == 1192
+            and plan["source_authority_files_including_contract"] == 1196
             and plan.get("entry") == "f0"
             and plan.get("caller_supplied_program") is False
             and plan.get("runtime_claim") == "ordinary-hosted-job-observation-only",
@@ -410,7 +410,7 @@ def main(argv=None):
         source_before = method.source_binding(args.source, plan, args.source_map)
         current_sources = method.attach_source(args.source)
         sources = current_sources()
-        require(len(sources) == 1192
+        require(len(sources) == 1196
                 and all(source_before.get(path, {}).get("sha256") == digest for path, digest in sources.items()),
                 "registered authority differs from the fixed complete source map")
         runtime_before = method.runtime_identity(plan)
