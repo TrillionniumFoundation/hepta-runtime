@@ -444,8 +444,15 @@ fn versioned_arm_owner_catalog_retains_eleven_closed_caller_schemas() {
 						"{triple}/v{version}/{field}"
 					);
 				}
+				// Ordinary c703 shared delivery may link. ARM markers still cannot
+				// introduce the separate supplied-object profile into this catalog.
+				let mut linked = ordinary.clone();
+				linked["result"]["linker_used"] = json!(true);
+				validate_output("hia_emit", &linked).unwrap();
+				linked["result"]["hosted_scalar_object_owner_profile"] =
+					response["result"]["hosted_scalar_object_owner_profile"].clone();
+				assert!(validate_output("hia_emit", &linked).is_err());
 				for (field, value) in [
-					("linker_used", json!(true)),
 					("native_execution_observed", json!(true)),
 					("adopted", json!(true)),
 					("packet_sha256", json!("a".repeat(64))),

@@ -2404,7 +2404,12 @@ fn hosted_scalar_selection_binds_query_and_mutation_identity_without_new_authori
 		}
 		profile_digests.push(selected.worker.profile_sha256);
 	}
-	assert_ne!(profile_digests[0], profile_digests[1]);
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert!(profile_digests.is_empty());
+	} else {
+		assert_eq!(profile_digests.len(), 2);
+		assert_ne!(profile_digests[0], profile_digests[1]);
+	}
 }
 
 #[test]
@@ -2578,7 +2583,12 @@ fn hosted_scalar_proof_selection_binds_both_request_paths_without_changing_autho
 		.is_err());
 		profiles.push(selected.worker.profile_sha256);
 	}
-	assert_ne!(profiles[0], profiles[1]);
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert!(profiles.is_empty());
+	} else {
+		assert_eq!(profiles.len(), 2);
+		assert_ne!(profiles[0], profiles[1]);
+	}
 }
 
 #[test]
