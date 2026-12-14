@@ -1,0 +1,99 @@
+{
+  "launch": {
+    "audit_recorded": true,
+    "job": {
+      "args": [
+        "-I",
+        "-B",
+        "/home/qq/hia-runtime-network-8a2b/network-chain-v1/authoring/qualify_chain_v5.py",
+        "--hepta",
+        "/home/qq/hia-closure-8a2b-source-v2",
+        "--build",
+        "/home/qq/hia-runtime-network-8a2b/network-chain-v1/native-build-v1/RESULT.json",
+        "--oracle",
+        "/home/qq/hia-runtime-network-8a2b/rust-oracle-replay-v1/target/debug/hia-network-original-oracle",
+        "--output",
+        "/home/qq/hia-runtime-network-8a2b/network-chain-v1/native-vm-qualification-v5"
+      ],
+      "created_unix_ms": 1797231293406,
+      "cwd": "/home/qq/hia-runtime-network-8a2b",
+      "env_keys": [],
+      "executable": "/usr/bin/python3",
+      "execution_mode": "operator",
+      "host": "ai395",
+      "id": "1a2735533de-10ced-16f81",
+      "idempotency_key": "runtime-network-chain-raw-wait-status-v5-8a2b-af23a530d42d",
+      "launch_error": null,
+      "launch_state": "launched",
+      "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2735533de-10ced-16f81",
+      "request_digest": "243ad376c4acd1b19dd1a95f748a8aca142475a8b07133f6829a19dcafe5ce60",
+      "request_fingerprint": 2610631441073885700,
+      "ssh_target": "ai395-lan",
+      "system_jobctl": false,
+      "unit": "hepta-runtime-job-1a2735533de-10ced-16f81"
+    },
+    "launch": {
+      "backend": "systemd",
+      "launcher_pid": null,
+      "ok": true,
+      "unit": "hepta-runtime-job-1a2735533de-10ced-16f81"
+    },
+    "local_record_pending": false,
+    "reused": false
+  },
+  "status": {
+    "at_unix_ms": 1797231304525,
+    "audit_recorded": true,
+    "automatic_retry": false,
+    "cancelled": false,
+    "exit_code": 0,
+    "job_id": "1a2735533de-10ced-16f81",
+    "launch_nonce": "3b00e25a91800a0ba91e5955b53e31b6",
+    "log_bytes": {
+      "stderr": {
+        "seen": 0,
+        "stored": 0
+      },
+      "stdout": {
+        "seen": 2277,
+        "stored": 2277
+      }
+    },
+    "log_errors": {
+      "stderr": null,
+      "stdout": null
+    },
+    "log_synced": {
+      "stderr": true,
+      "stdout": true
+    },
+    "log_truncated": {
+      "stderr": false,
+      "stdout": false
+    },
+    "output_complete": true,
+    "output_durable": true,
+    "state": "succeeded",
+    "terminal_publication_confirmed": true,
+    "terminal_publication_protocol": 1,
+    "timed_out": false
+  },
+  "read": {
+    "audit_recorded": true,
+    "job_id": "1a2735533de-10ced-16f81",
+    "stderr": {
+      "eof": true,
+      "next_offset": 0,
+      "offset": 0,
+      "size": 0,
+      "text": ""
+    },
+    "stdout": {
+      "eof": true,
+      "next_offset": 2277,
+      "offset": 0,
+      "size": 2277,
+      "text": "{\"case\": \"complete-platform-1\", \"children\": [0, 1, 1, 2, 3, 4, 3, 6], \"config_operations\": [4, 13], \"mode\": \"success\", \"native_vm_all_continuation_buffers_exact\": true, \"redeliveries\": 1, \"terminal_code\": 32}\n{\"case\": \"complete-platform-2\", \"children\": [0, 1, 1, 2, 3, 4, 3, 6], \"config_operations\": [4, 13], \"mode\": \"success\", \"native_vm_all_continuation_buffers_exact\": true, \"redeliveries\": 1, \"terminal_code\": 32}\n{\"case\": \"typed-error\", \"children\": [0], \"config_operations\": [], \"mode\": \"success\", \"native_vm_all_continuation_buffers_exact\": true, \"redeliveries\": 1, \"terminal_code\": 32}\n{\"case\": \"unknown-host\", \"children\": [0, 1], \"config_operations\": [4], \"mode\": \"unknown-host\", \"native_vm_all_continuation_buffers_exact\": true, \"redeliveries\": 1, \"terminal_code\": 32}\n{\"case\": \"target-error\", \"children\": [0, 1, 1], \"config_operations\": [4, 13], \"mode\": \"target-error\", \"native_vm_all_continuation_buffers_exact\": true, \"redeliveries\": 1, \"terminal_code\": 32}\n{\"case\": \"bounded-error-propagation\", \"children\": [0, 1, 1, 2, 3, 4, 3, 6], \"config_operations\": [4, 13], \"mode\": \"bounded-error-propagation\", \"native_vm_all_continuation_buffers_exact\": true, \"redeliveries\": 1, \"terminal_code\": 32}\n{\"case\": \"host-name-mismatch\", \"children\": [0, 1], \"config_operations\": [4], \"mode\": \"host-name-mismatch\", \"native_vm_all_continuation_buffers_exact\": true, \"redeliveries\": 1, \"terminal_code\": 4294967295}\n{\"case\": \"invalid-platform\", \"children\": [0, 1, 1], \"config_operations\": [4, 13], \"mode\": \"invalid-platform\", \"native_vm_all_continuation_buffers_exact\": true, \"redeliveries\": 1, \"terminal_code\": 4294967295}\n{\"case\": \"cancel\", \"children\": [0, 1, 1, 2], \"config_operations\": [4, 13], \"mode\": \"cancel\", \"native_vm_all_continuation_buffers_exact\": true, \"redeliveries\": 1, \"terminal_code\": 4294967287}\n{\"case\": \"invalid-json\", \"children\": [0, 1, 1, 2, 3, 4, 5, 3], \"config_operations\": [4, 13], \"mode\": \"invalid-json\", \"native_vm_all_continuation_buffers_exact\": true, \"redeliveries\": 1, \"terminal_code\": 32}\n{\"case\": \"nonzero-exit\", \"children\": [0, 1, 1, 2, 3], \"config_operations\": [4, 13], \"mode\": \"nonzero-exit\", \"native_vm_all_continuation_buffers_exact\": true, \"redeliveries\": 1, \"terminal_code\": 32}\n{\"gateway_scenarios\": 11, \"native_calls\": 139, \"status\": \"PASS\"}\n"
+    }
+  }
+}
