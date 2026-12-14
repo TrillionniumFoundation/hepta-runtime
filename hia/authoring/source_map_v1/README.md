@@ -48,7 +48,7 @@ orchestration gate below already uses the official 10,000,000-step,
 128-MiB limits and unchanged ledger validator; its budget stop is explicitly
 excluded from completed comparisons.
 
-### Completed strict report requalification
+### Completed strict requalification
 
 [The separate report ledger supplement](strict-vm-ledger/reports/README.md)
 replays the retained native buffers with exactly 10,000,000 steps, 128 MiB and
@@ -67,10 +67,15 @@ and does not add new semantic cases to the historical counts. The other five fou
 [core ledger supplement](strict-vm-ledger/core/README.md): content 287/287,
 mappings 646/646, query 289/289, request 306/306 and admission v4 307/307.
 All **1,835** candidates complete within the original limits, and a fresh
-portable replay reproduces every per-case ledger. The two supplements together
-cover 2,210 historical comparisons with **2,209 complete strict-ledger cases**
-and the one indexed-report budget stop. Strict replay of the indexed decoder
-remains separate work. These replay counts add zero native or Rust calls.
+portable replay reproduces every per-case ledger. [The indexed decoder ledger supplement](strict-vm-ledger/indexed/README.md)
+also completes all **398/398** retained cases under the same original limits,
+with every complete input/output/workspace buffer and all 398 ledger files
+checked against the original observations. It scans the complete fixed native
+archive and changes no implementation or historical receipt.
+
+All three supplements cover the **2,608** historical candidates with
+**2,607 complete strict-ledger comparisons** and one indexed-report budget
+stop. These replay counts add zero native or Rust calls.
 
 The algorithms execute in HIA machine images. Python is used for authoring and
 qualification; the original Rust oracle is only a test reference. The packages
