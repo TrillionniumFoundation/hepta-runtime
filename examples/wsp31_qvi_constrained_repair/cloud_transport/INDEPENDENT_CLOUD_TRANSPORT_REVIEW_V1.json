@@ -1,0 +1,127 @@
+{
+  "schema": "wsp31-cloud-transport-independent-static-review-v1",
+  "reviewer": "research_review",
+  "review_date": "2026-12-14",
+  "status": "pass_static_transport_scope_pending_root_dispatch",
+  "payload": {
+    "bytes": 37694,
+    "sha256": "a704ed1c324623295844c904d23ef30d858d43429bfed42d4e5cea39fc4d138b"
+  },
+  "pins": {
+    "bytes": 19546,
+    "sha256": "3d3c51e601117bd14929eda9fe41b4d0db51302321fd2cd4f55e42e11791e192"
+  },
+  "scientific_protocol_sha256": "f448b7a342e79096c83fbb28fcc0d8c310a2cf7860733487a3e9212d7cc6ee57",
+  "scientific_source_commit": "798e28c5a0717a40a89762629edbf7be85417296",
+  "source_and_input_checks": {
+    "embedded_config_exactly_matches_pins": true,
+    "unique_pinned_source_files": 45,
+    "all_frozen_scientific_source_bindings_match": 15,
+    "all_frozen_qualification_evidence_bindings_match": 17,
+    "original_public_input_bindings_exactly_match_frozen_protocol": 14,
+    "source_file_allowlist_unchanged_from_reviewed_previous_transport": true,
+    "original_input_list_unchanged_from_reviewed_previous_transport": true,
+    "python_tarball_and_executable_sha256_pinned": true,
+    "numpy_and_scipy_wheel_bytes_and_sha256_pinned": true,
+    "installed_qualified_highs_extension_bytes_and_sha256_pinned": true,
+    "anonymous_public_downloads_hash_checked_before_use": true,
+    "reviewer_repeated_source_downloads": 0
+  },
+  "resource_and_execution_checks": {
+    "provider": "kaggle",
+    "account": "qiqian",
+    "accelerator": "cpu",
+    "single_fixed_request_id": "wsp31-qvi-repair-kaggle-20261214-5177-v1",
+    "setup_alarm_seconds": 400,
+    "science_child_hard_timeout_seconds": 1880,
+    "inner_science_deadline_seconds": 1800,
+    "work_deadline_seconds": 2280,
+    "router_wall_seconds": 2400,
+    "finalization_reserve_seconds": 120,
+    "scientific_cpu_affinity_count": 1,
+    "child_address_space_limit_bytes": 4294967296,
+    "guard_sets_limits_before_exec": true,
+    "three_numerical_thread_limits_set_before_import": true,
+    "hard_timeout_immediate_group_sigkill": true,
+    "child_reaped_after_kill": true,
+    "scientific_invocation_count_in_source": 1,
+    "no_provider_or_account_fallback": true,
+    "no_qualification_or_science_retry": true
+  },
+  "output_and_failure_checks": {
+    "names_match_frozen_runner_allowlists": true,
+    "output_root_symlink_rejected": true,
+    "fixed_create_only_cwd_attempt_directory": true,
+    "early_standalone_attempt_receipt": true,
+    "valid_nonfinal_placeholder_archives_created_before_science": true,
+    "raw_scientific_evidence_retained_outside_temporary_setup_directory": true,
+    "automatic_attempt_cleanup": false,
+    "separately_guarded_private_and_public_packaging": true,
+    "standalone_receipt_updated_after_packaging": true,
+    "configured_collect_artifact_count": 3,
+    "configured_artifacts": [
+      "wsp31_qvi_public_evidence.zip",
+      "wsp31_qvi_private_evidence.zip",
+      "wsp31_qvi_attempt_receipt.json"
+    ],
+    "private_archive_limit_bytes": 100663296,
+    "public_archive_limit_bytes": 16777216,
+    "collect_limit_bytes": 134217728,
+    "scientific_completion_distinguished_from_candidate_acceptance": true
+  },
+  "previous_material_findings": [
+    {
+      "id": "F1",
+      "issue": "Packaging exceptions could skip receipt and TemporaryDirectory cleanup could delete raw evidence.",
+      "resolution": "Resolved by persistent exclusive cwd attempt, early receipt/placeholders, guarded finalization and retained raw evidence."
+    },
+    {
+      "id": "F2",
+      "issue": "SIGTERM grace could extend scientific work beyond nominal hard timeout.",
+      "resolution": "Resolved: SIGKILL group immediately, then reap."
+    },
+    {
+      "id": "F3",
+      "issue": "Setup initially used only work deadline alarm.",
+      "resolution": "Resolved: setup400 alarm then remaining work alarm, explicit full1880 headroom check before science."
+    },
+    {
+      "id": "F4",
+      "issue": "Output collection did not explicitly reject a symlink root.",
+      "resolution": "Resolved in inspected retained_files root check."
+    }
+  ],
+  "producer_qualification_observed": {
+    "result_bytes": 2211,
+    "result_sha256": "e37e466ee2c7099b2ed4e8c825928e9290083273cb5fc487626bc3b8caf67766",
+    "referenced_seal_sha256": "3deb7a889454d95da230624e8b72ffd49fd8ac5f081de2e5cf0b0cee032a6495",
+    "result_payload_sha256_matches_reviewed_payload": true,
+    "declared_checks": 4,
+    "declared_passed": 4,
+    "declared_top_level_children": 2,
+    "declared_descendants": 1,
+    "declared_model_loads": 0,
+    "declared_original_forward_calls": 0,
+    "declared_solver_calls": 0,
+    "review_method": "Read producer RESULT.json and statically inspect matching payload; no qualification rerun."
+  },
+  "blocking_findings": [],
+  "dispatch_conditions": [
+    "Root must bind final payload/pins identities and all three artifact names in the single router plan; this static review performs no plan or execute.",
+    "Setup alarm is a cutoff for starting science. In-flight network cleanup can outlive the alarm and is not scientific execution.",
+    "Artifact existence or ARTIFACTS_CREATED is not scientific acceptance; nonfinal placeholders and packaging failures require inspection of standalone attempt receipt and actual case/results.",
+    "Persistent provider cwd retention is not a claim that artifacts have already been collected off-provider. Collect, hash and review actual artifacts after the unique job.",
+    "Private archive and per-sample/parameter files must not be published as public evidence.",
+    "No hard-crash/filesystem-failure durability guarantee, unseen-quality claim, global-NDU claim, native-HIA forward claim or live-model rollback claim is added."
+  ],
+  "reviewer_execution": {
+    "payload_imports": 0,
+    "payload_runs": 0,
+    "router_plans": 0,
+    "router_executions": 0,
+    "qualification_reruns": 0,
+    "model_calls": 0,
+    "solver_calls": 0,
+    "parameter_writes": 0
+  }
+}

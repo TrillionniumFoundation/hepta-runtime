@@ -65,3 +65,7 @@ Python 3.12、NumPy 2.3.5、SciPy 1.17.0、HiGHS 1.8.0 和 solver binary SHA 仍
 - [旧十臂负结果](../wsp19_checkpoint_research/neuron/qvi_readout_results/README.zh-CN.md)
 
 `FIXED_CASES_OBSERVED` 与退出码 0 只表示两个固定 case 有观察报告。是否接受，必须读取每个 case 的 `status` 与 `accepted`。
+
+## 已冻结的云端运行程序
+
+单次 Kaggle CPU 运行程序单独冻结在 [cloud_transport](cloud_transport/CLOUD_TRANSPORT_README.md)。准备阶段须在 400 秒内完成，科学子进程硬上限为 1880 秒，原科学协议仍为 1800 秒，路由总预算为 2400 秒。提交前须核对最终源文件和三件输出 artifact 的计划绑定。本次发布只记录准备、资格检查与静态复核，尚不构成实际科学调用完成或候选修复通过的证据。
