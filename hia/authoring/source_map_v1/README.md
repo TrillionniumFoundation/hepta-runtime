@@ -1,6 +1,6 @@
 # Native HIA source-map core
 
-Four native HIA components implement the original Runtime source-map algorithms
+Five native HIA components implement the original Runtime source-map algorithms
 from commit `8da8ca25a59c186c155d9456ae17bd3836e53dd5`.
 
 | Component | Native calls | Complete native/VM buffer comparisons | Original Rust requests |
@@ -9,16 +9,33 @@ from commit `8da8ca25a59c186c155d9456ae17bd3836e53dd5`.
 | mappings: VLQ, coordinate state and stable sorting | 653 | 646 | 214 |
 | query: sorted-row position lookup | 285 queries + 12 stable-sort calls | 289 | 266 |
 | request: typed validation and map/profile SHA-256 identity | 310 | 306 | 273 |
+| admission: regular-map JSON, declarations and embedded metrics | 298 admissions + 36 downstream calls | 300 | 312 |
 
 The query gate includes 48 native sort-to-query byte transfers and eight complete
-199,999/200,000-row input tables. Totals are 1,548 native calls and 1,528 complete
-native/VM buffer comparisons. The 20 large controls use actual native/original-Rust
+199,999/200,000-row input tables. Totals are 1,882 native calls and 1,828 complete
+native/VM buffer comparisons. The 54 large controls use actual native/original-Rust
 comparisons and are not counted as VM comparisons.
 
 The algorithms execute in HIA machine images. Python is used for authoring and
 qualification; the original Rust oracle is only a test reference. The packages
 include source, build recipes, complete original results and bounded native-case
 archives. Oracle binaries and Cargo caches are regenerated.
+
+## Regular-map JSON and declaration admission
+
+[The admission component](admission/README.md) parses raw UTF-8 JSON in HIA,
+including recognized duplicate fields, nullable declarations, Unicode escapes,
+ignored extension values, ignore-list precedence and embedded UTF-16 metrics.
+The native corpus covers actual 8 MiB and one-million-line boundaries, 16,384
+source/name declarations and their refusals. All 142 JSON refusal cases match
+the original diagnostic family and source position; the seven declaration
+error classes are also checked. Six qualification maps feed actual native
+admission bytes into the original native mappings/content/query components.
+
+This is the regular-map component. A non-null sections array explicitly returns
+an indexed handoff before validating that array or later fields. Complete serde
+error prose and indexed-map admission remain separate work. No public tool route
+uses this private component ABI yet.
 
 ## Request admission and analysis identity
 
@@ -41,7 +58,7 @@ retained by the mappings package. This supplement replays those recorded Rust
 results and makes zero new Rust calls. The six calls materialize 808,190 rows in
 aggregate; the largest result is 9,600,032 bytes before an optional untouched tail.
 
-Including this supplement, there are 1,554 native calls and the same 1,528 complete
+Including this supplement, there are 1,888 native calls and the same 1,828 complete
 native/VM buffer comparisons. A separate component observer permits the larger
 result buffers while retaining the 10-second CPU limit, 256 MiB address limit,
 read-only input, sealed executable image and guard pages. Compiler guards and
@@ -71,8 +88,8 @@ source, dependency, test and actual-binary manifests.
 
 ## Integration scope
 
-Public JSON admission, indexed sections, complete report construction, cancellation
-and MCP routing remain separate work. The fixed Hepta dependency has capabilities
+Public WorkerRequest JSON framing, indexed-section admission, full serde diagnostic
+text, complete report construction, cancellation and MCP routing remain separate work. The fixed Hepta dependency has capabilities
 not all present in the observed main `29ce89eda8ecfaf914f458db23f361bee2314cf7`.
 
 This increment does not change public tool registration or the default runtime.
