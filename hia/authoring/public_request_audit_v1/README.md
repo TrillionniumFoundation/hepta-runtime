@@ -200,13 +200,81 @@ inputs/outputs/receipts, the native images, all component calls, actual daemon
 wire observations and complete report. Every decoded artifact is checked
 against the actual execution bytes before checkpointing.
 
-This closes the mistaken assumption that metadata queries must occupy one of
-32 active ticket entries. It does **not** change the retained daemon's actual
-32-active-ticket admission implementation. Root admissions still need capacity
-parity. The legacy history channel also requires explicit root serialization
+This establishes that metadata queries can use independent capabilities without
+occupying active admission rows. The retained daemon's original 32-row profile
+is unchanged; the separate growing root profile is described below. The legacy
+history channel also requires explicit root serialization
 when callers share a process: POSIX record locks belong to that process, so
 they do not serialize independent tasks within it. The new facade and complete
 component pipeline are executed; public root registration remains pending.
+
+## Native growing ordinary-admission owner
+
+`author_capacity.py` now derives a separate root owner from the complete original
+21-role daemon. It replays the entire original author closure, verifies every
+original source against the source binding, and checks a complete source inverse.
+Six HIA roles change: session, leases, history, retention, archive query and batch.
+The other 15 complete role sources remain exact. The original worker-service
+profile and its fixed table remain unchanged.
+
+The root profile uses initialization magic `HRAAUD02` and shared profile marker
+`HRACTB01`. Its sealed two-MiB memfd still establishes the root identity and
+actual kernel leases. It explicitly advertises no legacy shared-ticket ABI.
+Ticket custody and the complete receipt mirror instead live in private root
+state, initially with 32 rows. An authenticated pre-admission continuation grows
+both tables by doubling, using a mechanical mmap/copy/rebind/unmap action. HIA
+owns the capacity decision, complete row relocation and new-row initialization.
+Allocation failure retains the old mapping and refuses the admission. The
+only arithmetic ceiling is the address-space overflow guard; no new request
+count policy replaces the frozen Rust target's dynamic `ACTIVE` HashMap.
+
+The complete mechanical source has a checked inverse to the original carrier.
+Growth preserves and rebinds the same sealed memfd before releasing the old
+mapping. Every active-ticket scan, read-pin scan, lease-loss transition and
+receipt write uses the current table base and capacity. The original 32-item
+metadata page limit, eight-item batch and 128-record hot retention stay intact.
+`CAPACITY_TARGET_RELATION.json` records the exact complete frozen Rust source
+and dynamic registry declaration; it does not claim a Rust executable run.
+
+`build_capacity_native.py` freshly compiles all 21 roles and the complete HIA
+packer with the actual current development B3. Its whole-source inverse to the
+retained original builder is recorded in `CAPACITY_BUILD_DERIVATION.json` and
+checked on each run. The original 20-second/one-MiB compile-call limits, complete
+loader guards and 16-MiB packer product bound remain unchanged. The actual HIA
+packer emits an independently reconstructed 2271933-byte root ELF with SHA-256
+`1f8e9a477ad2b9d3ae8ee28cf687262f32d347c1438336e37786860c09bdbab0`.
+
+`diagnose_capacity_native.py` executes that ELF and real ordinary admission
+packets. The current campaign admits 199 requests and explicitly completes 198,
+with a maximum of 67 simultaneously active requests. Capacity grows through
+32, 64, 128 and 256. Three actual mapping moves are observed read-only through
+the child process's memory; every previous complete ticket and receipt row is
+byte-equal across each move, including inactive rows and read-pin custody.
+
+A separate real process owns slot 65's kernel lease. Its exit makes the request
+Unknown, and a late finish is refused. Slots 66 and 67 pin the same earlier
+record through 129 further ordinary admissions. Releasing one pin still retains
+that record; after the second is released, a subsequent admission evicts it from
+the hot cache while its exact durable archive bytes remain. Duplicate live-slot
+admission, wrong-generation completion and a cross-owner retained-read target
+are refused. Final usage has 155 completed, 22 failed, 22 unknown and zero active
+requests, totaling all 199 admissions. Metadata requests are not substituted for
+ordinary admission evidence.
+
+The complete reports are `DEVELOPMENT_CAPACITY_BUILD_REPORT.json` and
+`DEVELOPMENT_CAPACITY_NATIVE_REPORT.json`. `capacity-native-evidence/INDEX.json`
+and its CAS shards retain all 1825 original files from the actual build, passing
+campaign and first failed observer attempt. Every decoded file is independently
+checked against its original execution bytes. The first observer incorrectly
+tried to reuse a process after an invalid initialization; the retained owner
+correctly replied with protocol reason 1 and exited 65. Its exact failed bytes
+and observer source remain in `CAPACITY_NATIVE_FAILURES.json`. The corrected
+observer separately requires that exit, without changing production behavior.
+
+This executes growing ordinary admission and retention custody in the root
+owner component. It does not establish unified root dispatch integration,
+trusted root initialization, root history serialization, public registration,
+original complete cold or installed admission.
 
 ## Remaining production work
 
@@ -214,11 +282,10 @@ The root transport must provide the trusted owner and lifetime context, enforce
 actual independent worker leases, and share one audit owner across admission,
 completion and metadata observation. Its admission/completion path must cover
 all existing root routes. The three metadata queries must remain exempt from
-self-auditing. Root scope annotations, cancellation/response ownership,
-shared-state growth and complete root integration still need execution before
-route registration. The retained daemon's 32 active-ticket table must not
-silently become a new bound on the target's independent root admissions.
-Metadata private capability capacity has been executed beyond 32; root history
+self-auditing. Root scope annotations, cancellation/response ownership and
+complete root integration still need execution before route registration.
+The separate root owner now executes growing ordinary admission beyond 32;
+metadata private capability capacity has also executed beyond 32. Root history
 serialization and unified admission/completion are still required. The target's
 queue time consumes the original query deadline.
 

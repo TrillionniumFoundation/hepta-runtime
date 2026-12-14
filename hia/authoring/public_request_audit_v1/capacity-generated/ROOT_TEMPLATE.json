@@ -1,0 +1,105 @@
+{
+  "adapter": {
+    "bytes": 8106,
+    "sha256": "e5713de3fbcf6191c0eac4b1f18f262ac11c11700d8c77118c561cc3c7533ac0"
+  },
+  "holes": {
+    "archive": 523,
+    "archive_query": 614,
+    "batch": 621,
+    "files": 509,
+    "history": 607,
+    "index": 628,
+    "index_tree": 1557,
+    "intent": 600,
+    "json": 1550,
+    "layout": 530,
+    "leases": 572,
+    "metadata": 593,
+    "open": 579,
+    "records": 516,
+    "recovery": 565,
+    "response": 586,
+    "retention": 537,
+    "root": 544,
+    "scan": 551,
+    "session": 502,
+    "write": 558
+  },
+  "mechanical_replacements": [
+    {
+      "after": "    sub rsp,160\n    mov QWORD PTR [rsp+144],STATE_BYTES\n",
+      "before": "    sub rsp,160\n",
+      "count": 1
+    },
+    {
+      "after": "    mov r9,[rsp+144]\n",
+      "before": "    mov r9d,STATE_BYTES\n",
+      "count": 1
+    },
+    {
+      "after": "    cmp rax,[rsp+144]\n",
+      "before": "    cmp rax,STATE_BYTES\n",
+      "count": 5
+    },
+    {
+      "after": "    cmp rbx,[rsp+144]\n",
+      "before": "    cmp rbx,STATE_BYTES\n",
+      "count": 1
+    },
+    {
+      "after": "    cmp rdx,[rsp+144]\n",
+      "before": "    cmp rdx,STATE_BYTES\n",
+      "count": 1
+    },
+    {
+      "after": "    mov rdx,[rsp+144]\n",
+      "before": "    mov rdx,STATE_BYTES\n",
+      "count": 1
+    },
+    {
+      "after": "    cmp eax,8\n    je index_tree_action\n    cmp eax,7\n    je root_grow_action\n",
+      "before": "    cmp eax,8\n    je index_tree_action\n",
+      "count": 1
+    },
+    {
+      "after": "/* Mechanical grow action. HIA selects the new extent and shared capability.\n * Relocation occurs only at the HIA session's quiescent pre-admission phase.\n * The prior mapping remains live on every allocation/remap failure.\n */\nroot_grow_action:\n    mov rax,[r14]\n    cmp rax,[rsp+144]\n    jbe invalid\n    test rax,4095\n    jnz invalid\n    mov rbx,0x7fffffffffffefff\n    cmp rax,rbx\n    ja invalid\n    mov [rsp+88],rax\n    mov rax,[r14+8]\n    test rax,4095\n    jnz invalid\n    cmp rax,[rsp+144]\n    jae invalid\n    mov [rsp+96],rax\n    mov rdx,[rsp+144]\n    sub rdx,rax\n    mov rax,[r14+16]\n    test rax,rax\n    jz invalid\n    test rax,4095\n    jnz invalid\n    cmp rax,rdx\n    ja invalid\n    mov [rsp+104],rax\n    mov rax,[r14+24]\n    cmp rax,3\n    jb invalid\n    cmp rax,0x7fffffff\n    ja invalid\n    mov [rsp+112],rax\n    mov eax,9\n    xor edi,edi\n    mov rsi,[rsp+88]\n    add rsi,4096\n    mov edx,3\n    mov r10d,0x22\n    mov r8,-1\n    xor r9d,r9d\n    syscall\n    cmp rax,-4095\n    jae root_grow_failed\n    mov [rsp+80],rax\n    mov rdi,rax\n    mov rsi,r15\n    mov rcx,[rsp+144]\n    cld\n    rep movsb\n    mov rdi,[rsp+80]\n    add rdi,[rsp+96]\n    mov rsi,[rsp+104]\n    mov edx,3\n    mov r10d,17\n    mov r8,[rsp+112]\n    xor r9d,r9d\n    mov eax,9\n    syscall\n    cmp rax,-4095\n    jae root_grow_shared_failed\n    mov rdx,[rsp+80]\n    add rdx,[rsp+96]\n    cmp rax,rdx\n    jne invalid\n    mov rdi,r15\n    mov rsi,[rsp+144]\n    add rsi,4096\n    mov eax,11\n    syscall\n    test rax,rax\n    jnz invalid\n    mov r15,[rsp+80]\n    mov rax,[rsp+88]\n    mov [rsp+144],rax\n    lea r14,[r15+rax]\n    lea r12,[r14+512]\n    xor r13d,r13d\n    mov QWORD PTR [r15+8],0\n    jmp advance\nroot_grow_shared_failed:\n    mov [rsp+120],rax\n    mov rdi,[rsp+80]\n    mov rsi,[rsp+88]\n    add rsi,4096\n    mov eax,11\n    syscall\n    mov rax,[rsp+120]\nroot_grow_failed:\n    mov [r15+8],rax\n    jmp advance\n\nsyscall_action:\n",
+      "before": "syscall_action:\n",
+      "count": 1
+    }
+  ],
+  "original_adapter": {
+    "bytes": 6169,
+    "sha256": "3f67e3da2fd32610990f07545e5b95a94c9d1e1277da49180905f660a09e6f8a"
+  },
+  "original_prefix": {
+    "bytes": 1115,
+    "sha256": "0272b8334dd5ec0cd5d68232a19f4742642bd5207c7bfa4373653e147bcc5d7e"
+  },
+  "pack_magic": "HIARAU05",
+  "prefix": "f0VMRgIBAQAAAAAAAAAAAAIAPgABAAAAsABAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAEAAOAACAAAAAAAAAAEAAAAFAAAAAAAAAAAAAAAAAEAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAUeV0ZAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAABIgeygAAAASMeEJJAAAAAAAAACuAkAAAAx/74AEAACugMAAABBuiIAAABJx8D/////RTHJDwVIPQHw//8PgzIFAABJicdMjbAAAAACTY2mAAIAAEUx7UyJ50yJ7kyJ8rmAAAAATYn4TIuMJJAAAABJg38QAA+EywAAAEmDfxABD4THAAAASYN/EAIPhMMAAABJg38QAw+EvwAAAEmDfxAED4S7AAAASYN/EAUPhLcAAABJg38QBg+EswAAAEmDfxAHD4SvAAAASYN/EAgPhKsAAABJg38QCQ+EpwAAAEmDfxAKD4SjAAAASYN/EAsPhJ8AAABJg38QDA+EmwAAAEmDfxAND4SXAAAASYN/EA4PhJMAAABJg38QDw+EjwAAAEmDfxAQD4SLAAAASYN/EBEPhIcAAABJg38QEg+EgwAAAOkvBAAA6AAAAADrfugAAAAA63foAAAAAOtw6AAAAADraegAAAAA62LoAAAAAOtb6AAAAADrVOgAAAAA603oAAAAAOtG6AAAAADrP+gAAAAA6zjoAAAAAOsx6AAAAADrKugAAAAA6yPoAAAAAOsc6AAAAADrFegAAAAA6w7oAAAAAOsH6AAAAADrAInAg/gGD4SB/v//g/gBD4TYAQAAg/gCD4RhAgAAg/gED4T2AgAAg/gID4T4AgAAg/gHdAXpcQMAAEmLBkg7hCSQAAAAD4ZgAwAASKn/DwAAD4VUAwAASLv/7///////f0g52A+HQQMAAEiJRCRYSYtGCEip/w8AAA+FLAMAAEg7hCSQAAAAD4MeAwAASIlEJGBIi5QkkAAAAEgpwkmLRhBIhcAPhAEDAABIqf8PAAAPhfUCAABIOdAPh+wCAABIiUQkaEmLRhhIg/gDD4LZAgAASD3///9/D4fNAgAASIlEJHC4CQAAADH/SIt0JFhIgcYAEAAAugMAAABBuiIAAABJx8D/////RTHJDwVIPQHw//8Pg8sAAABIiUQkUEiJx0yJ/kiLjCSQAAAA/POkSIt8JFBIA3wkYEiLdCRougMAAABBuhEAAABMi0QkcEUxybgJAAAADwVIPQHw//9zYkiLVCRQSANUJGBIOdAPhTgCAABMif9Ii7QkkAAAAEiBxgAQAAC4CwAAAA8FSIXAD4UWAgAATIt8JFBIi0QkWEiJhCSQAAAATY00B02NpgACAABFMe1Jx0cIAAAAAOnL/P//SIlEJHhIi3wkUEiLdCRYSIHGABAAALgLAAAADwVIi0QkeEmJRwjpoPz//zHbSYtuOEmLRN4ISInpg+EDSMHtAoXJdDqD+QF1Dkw56A+DlwEAAEwB4Osng/kCdRFIPYAAAAAPg4EBAABMAfDrEUg7hCSQAAAAD4NuAQAATAH4SIkE3P/Dg/sGcqhIhe0PhVcBAABJiwZIizwkSIt0JAhIi1QkEEyLVCQYTItEJCBMi0wkKA8FSYlHCOkO/P//SYseSYtuCEmLVhBIhe0PhBgBAABIgf0DEAAAD4cLAQAASDucJJAAAAAPg/0AAABIO5QkkAAAAA+D7wAAAEiNBOtIO4QkkAAAAA+H3QAAAEiNBOpIO4QkkAAAAA+HywAAAEmLBB9Ig/j/dBNIO4QkkAAAAA+DswAAAEwB+OsCMcBJiQQXSIPDCEiDwghI/8110EnHRwgAAAAA6XD7//9Ix0QkQAAAAADrCUjHRCRAAQAAADHbMe1JiwQeSYtMHghIO4QkkAAAAHdjSIuUJJAAAABIKcJIOdF3U0wB+EiJBCxIiUwsCIPDEIPFEIP9MHLGSIs8JEiLdCQISItUJBBIi0wkGEyLRCQgTItMJChIg3wkQAB1B+gAAAAA6wXoAAAAAInASYlHCOni+v//uDwAAAC/QQAAAA8FDws=",
+  "roles": [
+    "session",
+    "files",
+    "records",
+    "archive",
+    "layout",
+    "retention",
+    "root",
+    "scan",
+    "write",
+    "recovery",
+    "leases",
+    "open",
+    "response",
+    "metadata",
+    "intent",
+    "history",
+    "archive_query",
+    "batch",
+    "index",
+    "index_tree",
+    "json"
+  ],
+  "whole_original_adapter_inverse_exact": true
+}

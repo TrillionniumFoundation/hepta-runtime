@@ -1,0 +1,67 @@
+{
+  "changes": [
+    {
+      "after": "Freshly construct the separate dynamic-capacity HIA root request-audit daemon.",
+      "before": "Freshly construct the complete existing HIA request-audit daemon.",
+      "count": 1
+    },
+    {
+      "after": "import time\nimport tempfile\n",
+      "before": "import time\n",
+      "count": 1
+    },
+    {
+      "after": "    read(Path(__file__))\n    observer_derivation = json.loads(read(args.runtime / 'authoring/public_request_audit_v1/CAPACITY_BUILD_DERIVATION.json'))\n    original_builder = read(args.runtime / 'authoring/public_request_audit_v1/build_daemon_native.py')\n    current_builder = read(Path(__file__))\n    require(pin(original_builder) == {'bytes': 13807, 'sha256': '138d26291df0802bbaf2eb8d936f896f9c8cd1697f846b6a40fd024623c9b95a'} and pin(current_builder) == observer_derivation['current'],\n            'complete root build observer source differs')\n    restored_builder = current_builder.decode()\n    for change in reversed(observer_derivation['changes']):\n        require(restored_builder.count(change['after']) == change['count'], 'root observer inverse anchor differs')\n        restored_builder = restored_builder.replace(change['after'], change['before'])\n    require(restored_builder.encode() == original_builder, 'whole original build observer inverse differs')\n",
+      "before": "    read(Path(__file__))\n",
+      "count": 1
+    },
+    {
+      "after": "    binding = json.loads(read(args.runtime / 'native/runtime_mcp_sources.json'))\n    root_author_path = args.runtime / 'authoring/public_request_audit_v1/author_capacity.py'\n    root_author = module(root_author_path, read(root_author_path))\n    root_outputs = root_author.derive(args.runtime, args.hepta)\n    for name, raw in root_outputs.items():\n        require(read(args.runtime / 'authoring/public_request_audit_v1/capacity-generated' / name) == raw,\n                'complete current root capacity author replay differs: ' + name)\n    root_profile = json.loads(root_outputs['CAPACITY_COMPONENTS.json'])\n    require(root_profile['original_21_role_sources_unchanged'] is True\n            and root_profile['whole_original_source_inverse_exact'] is True\n            and root_profile['root_initialization_magic'] == 'HRAAUD02'\n            and root_profile['legacy_shared_ticket_rows'] == 0,\n            'explicit separate root profile differs')\n",
+      "before": "    binding = json.loads(read(args.runtime / 'native/runtime_mcp_sources.json'))\n",
+      "count": 1
+    },
+    {
+      "after": "        if name.startswith('authoring/public_request_audit_v1/capacity-generated/'):\n            relative = name[len('authoring/public_request_audit_v1/capacity-generated/'):]\n            require(relative in root_outputs and raw == root_outputs[relative], 'root generated source differs: ' + name)\n        else:\n            require(pin(raw) == binding['sources'][name], 'existing source binding differs: ' + name)",
+      "before": "        require(pin(raw) == binding['sources'][name], 'existing source binding differs: ' + name)",
+      "count": 1
+    },
+    {
+      "after": "    template = json.loads(run.stdout)\n    root_template = json.loads(root_outputs['ROOT_TEMPLATE.json'])\n    original_prefix = base64.b64decode(template['prefix'], validate=True)\n    require(pin(original_prefix) == root_template['original_prefix'], 'original mechanical prefix differs')\n    adapter_bytes = root_outputs['root_request_audit_syscalls_v1.S']\n    adapter_file = args.output / 'root_adapter.S'\n    adapter_file.write_bytes(adapter_bytes)\n    subprocess.run(['as', '--64', str(adapter_file), '-o', str(args.output / 'root_adapter.o')],\n                   check=True, capture_output=True)\n    subprocess.run(['objcopy', '-O', 'binary', '-j', '.text', str(args.output / 'root_adapter.o'),\n                    str(args.output / 'root_adapter.bin')], check=True, capture_output=True)\n    symbols = {name: int(address, 16) for address, _, name in\n               (line.split() for line in subprocess.check_output(['nm', '-n', str(args.output / 'root_adapter.o')], text=True).splitlines())}\n    require(symbols['_start'] == 0 and 'R_X86_64' not in subprocess.check_output(\n        ['objdump', '-r', str(args.output / 'root_adapter.o')], text=True), 'root mechanical adapter has unresolved relocations')\n    root_prefix = original_prefix[:176] + read(args.output / 'root_adapter.bin')\n    holes = {role: 176 + symbols['audit_' + role + '_hole'] for role in ROLES}\n    require(root_prefix == base64.b64decode(root_template['prefix'], validate=True)\n            and holes == root_template['holes'], 'independent complete root template differs')\n    template = dict(roles=list(ROLES), magic='HIARAU05', prefix=root_template['prefix'], holes=holes,\n        packer_source=pin(root_outputs['root_request_audit_packer_v1.hepta']), adapter=pin(adapter_bytes))\n    (args.output / 'root-template.json').write_bytes(encoded(template))\n",
+      "before": "    template = json.loads(run.stdout)\n",
+      "count": 1
+    },
+    {
+      "after": "pin(bound('authoring/public_request_audit_v1/capacity-generated/root_request_audit_syscalls_v1.S'))",
+      "before": "pin(bound(UPSTREAM + 'tools/hia_mcp_request_audit_syscalls.S'))",
+      "count": 1
+    },
+    {
+      "after": "        name = 'authoring/public_request_audit_v1/capacity-generated/root_request_audit_' + role + '_v1.hepta'",
+      "before": "        name = UPSTREAM + 'examples/hia_bootstrap/mcp_request_audit_' + role + '.hepta'",
+      "count": 1
+    },
+    {
+      "after": "'schema': 'hepta.runtime.current-root-growing-request-audit-development-build.v1'",
+      "before": "'schema': 'hepta.runtime.current-complete-request-audit-development-build.v1'",
+      "count": 1
+    },
+    {
+      "after": "            'kernel_lease_executed': False, 'public_route_registered': False,\n            'root_dynamic_capacity_source': pin(root_outputs['CAPACITY_COMPONENTS.json']),\n            'whole_original_source_inverse_exact': True, 'original_21_roles_modified': False,\n            'initial_root_capacity': 32, 'root_initialization_magic': 'HRAAUD02',\n            'ordinary_admission_capacity_executed': False,",
+      "before": "            'kernel_lease_executed': False, 'public_route_registered': False,",
+      "count": 1
+    }
+  ],
+  "complete_cold_qualified": false,
+  "current": {
+    "bytes": 18136,
+    "sha256": "6a6317b0ac7c7010d68beceb85c969d7763d9d3f7406d3edb4b2cb6657e33dec"
+  },
+  "installed_qualified": false,
+  "original": {
+    "bytes": 13807,
+    "sha256": "138d26291df0802bbaf2eb8d936f896f9c8cd1697f846b6a40fd024623c9b95a"
+  },
+  "original_observer_modified": false,
+  "schema": "hepta.runtime.root-capacity-build-observer-derivation.v1",
+  "whole_original_source_inverse_exact": true
+}

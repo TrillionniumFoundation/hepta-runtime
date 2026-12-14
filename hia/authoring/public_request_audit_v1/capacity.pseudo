@@ -1,0 +1,49 @@
+def root_ticket_base(w:mutbuf) -> u64:
+    return get(w,64008)
+
+def root_receipt_base(w:mutbuf) -> u64:
+    return get(w,64016)
+
+def root_grow(o:mutbuf,w:mutbuf) -> u32:
+    current = get(w,64000)
+    if current < 32 or (current & (current-1)) != 0:
+        return session_error(w,30,0)
+    if get(w,0) == 98:
+        slot = get(w,288)
+        if slot < current:
+            return enter(w,0,100)
+        capacity = current
+        while capacity <= slot:
+            if capacity > ROOT_MAX_SLOTS//2:
+                return session_error(w,31,12)
+            capacity = capacity*2
+        put(w,64024,capacity)
+        put(w,0,99)
+        put(o,0,33554432+capacity*1024)
+        put(o,8,31457280)
+        put(o,16,2097152)
+        put(o,24,get(w,256))
+        return 7
+    if get(w,0) != 99:
+        return session_error(w,1,0)
+    result = get(w,8)
+    if result != 0:
+        return session_error(w,31,result)
+    capacity = get(w,64024)
+    if capacity <= current or capacity > ROOT_MAX_SLOTS or (capacity & (capacity-1)) != 0:
+        return session_error(w,30,0)
+    if length(w) != 33554432+capacity*1024:
+        return session_error(w,30,0)
+    # The retained receipt mirror moves first. Clearing newly available ticket
+    # rows may overlap its old location on the second and subsequent growth.
+    receipt = 33554432+capacity*512
+    copy_state(w,root_receipt_base(w),receipt,current*512)
+    if root_ticket_base(w) != 33554432:
+        copy_state(w,root_ticket_base(w),33554432,current*512)
+    fill_range(w,33554432+current*512,(capacity-current)*512,0)
+    fill_range(w,receipt+current*512,(capacity-current)*512,0)
+    put(w,64008,33554432)
+    put(w,64016,receipt)
+    put(w,64000,capacity)
+    put(w,64024,0)
+    return enter(w,0,100)
