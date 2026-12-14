@@ -107,7 +107,7 @@ python -B run_incumbent.py \
   --private-output /path/outside/repository/new_private_run
 ```
 
-公开云 wrapper 只携带源与协议，候选通过 HeptaCompute 的受校验私有输入挂载提供。**本轮真实执行需要上传完整派生 fit53 checkpoint 作为私有输入；上传完成状态由独立 router 收据确认**；它不是只上传候选哈希，也不是 pocket4 resident Laya 的完整基础模型。协议中沿用的 source-fetch 说明仅描述历史公开源获取；WSP27 顶层 `private_complete_fit53_checkpoint_input=true` 明确记录新增的私有输入事实。
+公开云 wrapper 只携带源与协议；真实执行需要读取完整派生 fit53 checkpoint 作为私有输入，而非仅候选哈希，也不是 pocket4 resident Laya 的完整基础模型。最初的 private-dataset 上传路线在读取权限检查处受阻，不能声称上传成功；后续显式 kernel-source 路线拟复用已有私有输出，不需要新增模型上传。各路线的真实提交、挂载和执行状态以独立回执为准。协议中沿用的 source-fetch 说明仅描述历史公开源获取；WSP27 顶层 `private_complete_fit53_checkpoint_input=true` 记录完整私有输入的要求。
 
 完整初始/最终向量、语义向量、逐行编码细节、候选 checkpoint 与补丁只进入协议列出的私有输出。公开输出限定为开始记录、原问题摘要、预检、后端调用前记录、搜索摘要、后验验证、结果、manifest、完成或失败回执。候选的 SHA、变化词数、误差标量和价值摘要可以公开，权重数组和逐词位值不能公开。
 
@@ -143,3 +143,9 @@ python -B run_incumbent.py \
 新的`kernel_payload.py`仍只嵌入原12个公开source成员，不含模型字节或账号引用。它要求挂载目录恰好一个完整WSP26输出ZIP，核对178302bytes及完整SHA256，再检查唯一候选member的162369bytes与gzip SHA；科学代码随后独立复核canonical模型、支持、feature、原矩阵与全forward。参考Notebook引用保留在私有router intent中；实际数据身份由完整artifact哈希固定，不以“latest”引用本身代替版本证据。
 
 此段冻结时原dataset请求没有compute submit，ROG后备目录和scientific-owner文件均不存在；科学调用总预算仍为1。新的kernel-input计划、原阻塞计划与未执行host备用不能被计成多个模型实验；后续真实状态只按执行回执登记。
+
+### 实际提交仍待远端核对
+
+新 kernel-input 请求通过 plan 后，于 UTC 2026-12-14 07:36:59 创建 provider ledger，submit 返回 HTTP 429 `RESOURCE_EXHAUSTED`。原 ledger 保守保留 `UNKNOWN / MAY_HAVE_BEEN_SENT / remote_effect_unknown=true`。在原 request/account lock 下读取原状态没有新增 submit；进一步对原目标进行 resume 身份核验，返回 HTTP 403，明确缺少 `kernels.get`。两种响应都不能当作远端任务不存在的证据。[完整公开投影](evidence/KERNEL_SUBMISSION_RECONCILIATION.json)
+
+目前没有新的模型、MILP 或质量结果，也不能断言远端科学调用数为零。原请求不重复提交、不换账号，WSP27 host 备用也尚未启动，直至原提交结果能被可靠核对。此状态是具体资源/权限 blocker，不能记为数学不可行、模型失败、云端成功或已经闭合。与之不同，WSP28 是另一个已冻结的候选数值验证协议，不重复 WSP27 的优化问题。

@@ -113,5 +113,13 @@ python -B run_checkpoint.py \
 
 源获取器须显式传入 INTEGRATION_PROTOCOL_FROZEN.json；默认的 kernel PROTOCOL_FROZEN.json 没有 model source_binding。科学子进程固定一个 CPU，使用协议内的 Python/NumPy/SciPy 版本。target 同时核对 build receipt 与 image，不只核对两者内部自洽。
 
+### 云端准备与独立 host 验收路线
+
+[cloud_payload.py](cloud_payload.py) 将 13 个冻结科学源、两个协议、原资格回执、原 Python bootstrap 和三个已合格 native target 文件组成 20 成员的固定 bundle。公开 payload 只有代码与证据，不含模型数组；候选仍要求完整私有输入。Kaggle 版本拟通过显式 kernel-source 挂载原 WSP26 输出，核对整个 ZIP 与候选 gzip 双重身份。[云传输协议](CLOUD_TRANSPORT_PROTOCOL.json)、[独立静态审阅](evidence/CLOUD_TRANSPORT_REVIEW.json)
+
+同资源通道的 WSP27 提交已返回 429，并在原任务远端核对时遭遇 kernels.get 403；WSP28 没有发起云端提交。Colab 最新 CPU 评价存在 ready 账号，但当前 router 不支持该完整私有输入 manifest。为推进独立的原生验证，另冻结 [host_runner.py](host_runner.py) 和 [host 运输协议](HOST_TRANSPORT_PROTOCOL.json)，在 ROG 读取已有的同一私有候选。它使用同一 source bundle、同一合格 image、同一科学协议及原 hash-pinned Python3.12.16；固定 NumPy2.3.5、SciPy1.17.0 和一个 CPU。
+
+此处只准备一次 run_checkpoint 调用，不调用 WSP27、不求解 LP、不生成或安装参数；cloud payload 只作为已固定源与 native code 容器解析，不执行其 main。两个运输方案不能重复计为两轮科学实验。真实 host 验收结果将单独登记，准备与语法/身份核查不代表 1,500 行已执行，也不代表云端成功。
+
 既有 Runtime Rust artifact patch/restore 仍负责其自己的持久化路径；本目录新增的是一个实际 HIA 整数检查内核。原生 LP、完整 HIA forward、整个 NDU 全局 gate 和 crash-atomic 模型事务均不在本组件的完成声明内。
 

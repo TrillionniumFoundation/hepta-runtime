@@ -17,7 +17,7 @@ PEN 完整导出的 610 个可训练 FP32 参数全部等于 Adam64 最终 state
 
 随后 [WSP26](../wsp26_fixed_policy_margin/RESULTS_REPORT.zh-CN.md)固定同一个oldguard策略，在原参数盒中实际求解最大间隔：约0.00446473874，精确上下界差约9.60e-12，为原要求的292.6倍；147个实际Q参数修改通过全部1,004状态的原完整forward与两law全状态保留。这个结果闭合了该固定策略的可实现性疑问；已有策略价值不变，联合规划的全局最优性仍未得到证明。
 
-[WSP27](../wsp27_incumbent_value_planning/README.zh-CN.md)已冻结同一原矩阵的完整incumbent输入、编码预检和一次联合搜索协议；本次发布此段时真实科学调用仍为0。Kaggle原请求因私有dataset读取权限拒绝而停在计算提交前，最新Colab资源可用但当前路由不支持声明私有输入；因此准备单独记录的ROG隔离运输，科学代码、输入、数值后端和120秒预算不变。[实际路由诊断与边界](../wsp27_incumbent_value_planning/evidence/RESOURCE_ROUTE_REVIEW.json)
+[WSP27](../wsp27_incumbent_value_planning/README.zh-CN.md)已冻结同一原矩阵的完整incumbent输入、编码预检和一次联合搜索协议。原private-dataset请求因datasets.get 403停在compute提交前；显式复用已有kernel输出的新请求随后实际submit返回429 RESOURCE_EXHAUSTED，原目标核对又返回kernels.get 403。原提交保留UNKNOWN，不能断言远端科学调用为0，也没有新的求解或质量结果。原请求不重复提交，WSP27 host后备未启动。最新Colab CPU可用，但当前路由不支持该完整私有输入。[原路由诊断](../wsp27_incumbent_value_planning/evidence/RESOURCE_ROUTE_REVIEW.json)、[实际提交及核对证据](../wsp27_incumbent_value_planning/evidence/KERNEL_SUBMISSION_RECONCILIATION.json)
 
 ## 1. 证据地图与阅读顺序
 
@@ -338,6 +338,12 @@ HIA 在单独对齐的参数 buffer 中预检并写入 166 words，宿主保留�
 两个实际QVI母本分别运行一次native求解，共20个RHS。每个模型90个head words实际改变，前806bytes的metadata和76个物理/hidden参数原样保留；分别apply后inverse，全部1526bytes恢复。对真实系统，精确backward error约`4.32e−17 / 4.24e−17`，相对NumPy参数差约`2.78e−14 / 7.37e−15`。舍入顺序不同导致每个候选88个参数的位模式与NumPy不完全相同，但fit/dev/test的argmax分歧均为0。[实际接线回执](../wsp24_native_ldlt9/README.zh-CN.md)
 
 质量结论仍然为负：raw test正确数2522→2414，anchored 3071→2752，与云端direct和充分收敛GD相同。原生数值计算和参数运输正确，并没有修复平方误差编辑目标与分类质量之间的失配。此接线在云端效能实验完成后冻结，属于后续数值后端复核；它使用绑定的物理feature cache评分，不是HIA全物理网络forward，也不是新盲测效能臂。
+
+### 7.8 HIA 区间动作间隔验证
+
+[WSP28](../wsp28_native_affine_margin/README.zh-CN.md)将至多147项的 b−Aδ 区间计算与margin接受比较放进HIA整数内核。Q29系数/参数增量端点相乘直接产生Q58；有界性推导保证signed64不溢出，整个输入完成检查后才写输出。首次资格61个合法原生行、90个全局顶点对照、35个原生拒绝、7个宿主范围拒绝，错误接受和Fraction差异均为0；12次保守拒绝单列，不当成格式失败。
+
+WSP26实际候选的1,500行集成另行冻结，逐条使用两个实际存储词各自的Fraction之差和exact RHS，随后核对原完整模型1,004状态及两已知law。科学来源、合格native image与原候选身份均未改。云传输准备因当前资源/输入通道问题另备ROG隔离执行；此处发布的是源、数学、资格与运输审阅，尚无实际候选集成结果。它不重新优化权重，不重复WSP27，也不把资格通过记为全模型原生化。
 
 ## 8. 原生子系统还缺哪些连接
 

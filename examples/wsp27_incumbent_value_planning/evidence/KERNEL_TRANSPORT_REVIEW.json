@@ -1,0 +1,222 @@
+{
+  "budget": {
+    "across_transports_budget": 1,
+    "before_run_attempt_record_precedes_solver_invocation": true,
+    "bundle_dependencies_and_interpreter_setup_are_not_scientific_solver_calls": true,
+    "no_retry_or_alternate_solver_path_in_payload": true,
+    "one_solver_run_site_in_frozen_bridge": true,
+    "orchestration_boundary": "The payload constrains one invocation. Aggregate no-repeat policy across prior dataset, host and notebook attempts requires the private router request ledger and indeterminate-launch handling; it cannot be inferred from a constant in the payload alone.",
+    "per_payload_scientific_subprocess_calls": 1,
+    "root_supplied_prior_state_not_independently_observed_here": {
+      "earlier_private_dataset_request_compute_submit_present": false,
+      "earlier_private_dataset_scientific_calls": 0,
+      "new_kernel_input_route_scientific_calls_before_launch": 0,
+      "rog_fallback_started": false
+    },
+    "scientific_backend_calls_after_all_preflight_gates_at_most": 1,
+    "source_qualification_script_embedded_but_not_executed": true
+  },
+  "conclusion": "The new source-only payload preserves the exact scientific problem and performs closed content checks before the existing one-shot warm-start runner. No new model execution was performed by the reviewer. Provider privacy/authorization, actual mount success and cross-request budget accounting remain separate orchestration evidence.",
+  "decision": "no_blocking_defect_found_in_declared_transport_source_contract",
+  "external_state_responsibility": {
+    "existing_source_notebook_is_same_account_private": "Declared by root/private router intent; no provider account inspection was performed by this reviewer.",
+    "kernel_source_supported_by_existing_HeptaCompute": "Provided by root as the supported transport; this source review does not substitute for a provider mount/permission receipt.",
+    "no_new_user_permission_or_production_action_requested": true,
+    "observed_source_version": 1,
+    "original_dataset_access_403_not_claimed_fixed": true
+  },
+  "input_identity": {
+    "actual_private_archive_or_model_read_by_reviewer": false,
+    "archive_bytes": 178302,
+    "archive_name": "wsp26_fixed_policy_margin_evidence.zip",
+    "archive_sha256": "c8dc5c5c3951b2a3be3eb15b27ef69a2dfbf85e21c607c378973a4eef2e33884",
+    "buffer_scope": "The complete archive size is checked after read_bytes; this is a pinned small-artifact workflow, not a generic adversarial archive-reader resource proof.",
+    "checks_before_science": [
+      "mount must be a non-symlink directory",
+      "exactly one matching archive is allowed under the declared mount",
+      "archive must be a regular non-symlink file whose resolved location remains inside the mount",
+      "complete archive length and SHA256 must match before its member is used",
+      "candidate member name must occur exactly once in the ZIP directory",
+      "declared candidate uncompressed length and non-encrypted flag are checked",
+      "zipfile reads the named member and validates CRC; complete resulting gzip length and SHA256 are rechecked",
+      "candidate is written under a new task-owned private directory using a fixed filename and exclusive create",
+      "scientific child independently verifies gzip identity, complete canonical checkpoint, Q-only support, original problem, actual forward and retained values"
+    ],
+    "complete_incumbent_canonical_sha256": "3245dc1fd3de2606c222fdbb812d67409fcf8d368ce7f81dfe5a9bbb6664ab15",
+    "duplicate_scope": "The selected candidate member must be unique. Other members are not extracted; the complete pinned archive SHA identifies the entire ZIP.",
+    "extraction_semantics": "Reads one named member as bytes; does not call extract/extractall or construct output paths from ZIP member names.",
+    "identities_in_payload_match_frozen_scientific_input": true,
+    "member_bytes": 162369,
+    "member_name": "private_run/CANDIDATE.json.gz",
+    "member_sha256": "ebbf0dab626ac7d44b75618e49f6df297dc3327fd9ac32286a9c9bd59e527385",
+    "mount_assumption": "Provider-mounted inputs and task-owned temporary paths remain stable during each synchronous read; exact candidate hash independently binds the bytes passed to the scientific child.",
+    "mounted_root": "/kaggle/input",
+    "provider_reference_scope": "The declared kernel reference may resolve a newer version; observed version 1 is metadata, while exact archive and candidate hashes enforce content identity. Changed bytes fail before science."
+  },
+  "mechanical_checks": {
+    "bundle_contains_only_allowlisted_source": true,
+    "files": [
+      {
+        "bytes": 20783,
+        "matches_local": true,
+        "path": "PROTOCOL_FROZEN.json",
+        "sha256": "98b161072641fb0d6fd6a245a57f2f9ca971862a0a01fb67907ab5c89b1ef375"
+      },
+      {
+        "bytes": 5031,
+        "matches_local": true,
+        "path": "QUALIFICATION.json",
+        "sha256": "87e4b903e51db421f9f7e7a78969722afea68eaa69a01d8437554a009799cc1c"
+      },
+      {
+        "bytes": 17844,
+        "matches_local": true,
+        "matches_scientific_protocol": true,
+        "path": "bridge.py",
+        "sha256": "75882e1c2bc6865324bdfdeccf5ed6a586c2620713f70b9b298a049126b6b1f9"
+      },
+      {
+        "bytes": 4535,
+        "matches_local": true,
+        "matches_scientific_protocol": true,
+        "path": "fetch_source_bundle.py",
+        "sha256": "fe700d2a7ff713123c216dd9a125deb33105e58709807d0a03318eccf550e1e6"
+      },
+      {
+        "bytes": 8581,
+        "matches_local": true,
+        "matches_scientific_protocol": true,
+        "path": "freeze_protocol.py",
+        "sha256": "152013243a17ca8ba4c7c8ee7e411ed22460a976d7d5705d7df1b27e05af7850"
+      },
+      {
+        "bytes": 9238,
+        "matches_local": false,
+        "path": "python_bootstrap.py",
+        "sha256": "0e83b35f1664044c03997d59d5e8c0853cc7b42f56de2378fcbf69b3828b35df"
+      },
+      {
+        "bytes": 20923,
+        "matches_local": true,
+        "matches_scientific_protocol": true,
+        "path": "run_incumbent.py",
+        "sha256": "407321ee85bb94e71dfbb7b68724784886c6e9e11dda530d68335d17c00ac29a"
+      },
+      {
+        "bytes": 8006,
+        "matches_local": true,
+        "matches_scientific_protocol": true,
+        "path": "test_qualification.py",
+        "sha256": "4f742a99db3e7ec93333b4b77b41afccb6a36859c9bc66122edb193a23ded876"
+      },
+      {
+        "bytes": 10791,
+        "matches_local": true,
+        "matches_scientific_protocol": true,
+        "path": "vendor/wsp25/planner.py",
+        "sha256": "824125040fe7d36f7982dd4187019917ea99dba999dcfc9cd8cabc7c1ac889fc"
+      },
+      {
+        "bytes": 11623,
+        "matches_local": true,
+        "matches_scientific_protocol": true,
+        "path": "vendor/wsp25/run_planner.py",
+        "sha256": "97f5d8ef81ba01b1b8a5684f9dfda73e9b483abe6c0df68a62468e5833ecd63f"
+      },
+      {
+        "bytes": 7420,
+        "matches_local": true,
+        "matches_scientific_protocol": true,
+        "path": "vendor/wsp26/certificate.py",
+        "sha256": "2f51dae8d9b22b54aece00a5fdeff9f99961a8f457aac447f36a5ccb383af036"
+      },
+      {
+        "bytes": 22084,
+        "matches_local": true,
+        "matches_scientific_protocol": true,
+        "path": "vendor/wsp26/run_margin.py",
+        "sha256": "faf59d1fb82c98d013ef3af0f89edb3196d48d9ca31b2c82a7ff0adcd88c5e4c"
+      }
+    ],
+    "generated_equals_exact_template_substitution": true,
+    "kernel_bundle_expected_sha256": "ed23b5129d65f91e7723cff02c79791a25701f4b3341047a4fe4f95d59d821e9",
+    "kernel_bundle_sha256": "ed23b5129d65f91e7723cff02c79791a25701f4b3341047a4fe4f95d59d821e9",
+    "kernel_bundle_uncompressed_bytes": 197195,
+    "old_bundle_sha256": "ed23b5129d65f91e7723cff02c79791a25701f4b3341047a4fe4f95d59d821e9",
+    "payload_sha256": "206329ed0a06c9b64b9c6088bef4cbb840435f97d510f85aa62f646f9fab25da",
+    "private_output_allowlist_equals_scientific_protocol": true,
+    "same_old_and_new_bundle_base64": true,
+    "scientific_protocol_sha256": "98b161072641fb0d6fd6a245a57f2f9ca971862a0a01fb67907ab5c89b1ef375",
+    "template_sha256": "ad25cfadf2ac11a43e90b2a38c8f0fafbd5b19eb784af4abc3b68f730146d517"
+  },
+  "privacy_and_outputs": {
+    "complete_output_zip_contains_private_vectors_and_checkpoints": true,
+    "complete_output_zip_is_not_a_public_release_artifact": true,
+    "copied_input_and_source_archive_rehashed_after_task": true,
+    "input_private_directory_mode": "0700 with process umask 0077 and exclusive file create",
+    "no_write_to_mounted_input_source": true,
+    "output_filter_scope": "The transport rejects array/checkpoint suffixes in its public evidence subtree and uses pinned scientific code that separates private vectors/models. This is not a general semantic redaction proof for arbitrary JSON or logs.",
+    "private_notebook_reference_account_and_credentials_not_embedded": true,
+    "private_output_names_equal_scientific_protocol": true,
+    "private_output_symlinks_and_unexpected_names_refused": true,
+    "public_payload_contains_only_twelve_allowlisted_source_protocol_qualification_bootstrap_files": true,
+    "publication_boundary": "Provider run/output privacy and same-account kernel-source authorization are the private router's responsibility. Only separately reviewed public receipts may be published; a source-only notebook does not make its output ZIP public.",
+    "transport_success_not_scientific_acceptance": "The evidence ZIP can be created after a caught error. child_return_code, scientific_status, COMPLETE/FAILURE and postsearch gates must be read before making a science claim."
+  },
+  "publication": {
+    "file": "evidence/KERNEL_TRANSPORT_REVIEW.json",
+    "no_private_account_slug_or_parameter_values": true
+  },
+  "reviewer": "weight_space_literature",
+  "schema": "wsp27-kernel-input-transport-independent-readonly-review-v1",
+  "scientific_equivalence": {
+    "backend_options_unchanged": true,
+    "bootstrap_local_standalone_file_not_required": "python_bootstrap.py is carried and hashed in the unchanged bundle; the mechanical matches_local=false reflects no standalone file at that source-package path, not a bundle mismatch.",
+    "bootstrap_same_as_old_bundle": true,
+    "distinction": "The 900-second subprocess ceiling covers setup/forward/validation around the single solver call; it does not replace or extend the frozen 120-second HiGHS time limit.",
+    "full_vector_and_original_matrix_preflight_unchanged": true,
+    "generated_payload_equals_exact_template_substitution": true,
+    "nine_scientific_source_hashes_match_original_protocol": true,
+    "no_dataset_attestation_created": true,
+    "no_new_dataset_upload_in_payload": true,
+    "numeric_backend": "SciPy 1.17.0 bundled HiGHS 1.8.0 with the previously frozen exact core module identity",
+    "original_private_dataset_permission_blocker_remains_open": true,
+    "qualification_hash_unchanged": true,
+    "same_old_and_new_compressed_source_bundle": true,
+    "scientific_child_timeout_seconds": 900,
+    "time_limit_seconds": 120
+  },
+  "scope": {
+    "cloud_submits": 0,
+    "model_forwards": 0,
+    "model_reads": 0,
+    "not_an_execution_or_provider_permission_receipt": true,
+    "solver_calls": 0,
+    "source_edits": 0,
+    "static_source_and_data_only_checks": true
+  },
+  "subject": {
+    "input_protocol": {
+      "path": "KERNEL_INPUT_PROTOCOL.json",
+      "sha256": "d48833bd785cc2a3c7532d1bd631384e510777ecfab3bdbdd061bfdfeb668dd1"
+    },
+    "payload": {
+      "bytes": 99365,
+      "path": "kernel_payload.py",
+      "sha256": "206329ed0a06c9b64b9c6088bef4cbb840435f97d510f85aa62f646f9fab25da"
+    },
+    "scientific_protocol": {
+      "path": "PROTOCOL_FROZEN.json",
+      "sha256": "98b161072641fb0d6fd6a245a57f2f9ca971862a0a01fb67907ab5c89b1ef375"
+    },
+    "source_bundle": {
+      "files": 12,
+      "sha256": "ed23b5129d65f91e7723cff02c79791a25701f4b3341047a4fe4f95d59d821e9",
+      "uncompressed_bytes": 197195
+    },
+    "template": {
+      "path": "kernel_payload_template.py",
+      "sha256": "ad25cfadf2ac11a43e90b2a38c8f0fafbd5b19eb784af4abc3b68f730146d517"
+    }
+  }
+}

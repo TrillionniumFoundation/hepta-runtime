@@ -1,0 +1,60 @@
+{
+  "schema": "wsp27-cloud-submission-reconciliation-public-v1",
+  "request_id": "wsp27-kernelinput-20261214-5177-v1",
+  "protocol_sha256": "98b161072641fb0d6fd6a245a57f2f9ca971862a0a01fb67907ab5c89b1ef375",
+  "payload_sha256": "206329ed0a06c9b64b9c6088bef4cbb840435f97d510f85aa62f646f9fab25da",
+  "plan": {
+    "same_account_as_source_verified": true,
+    "original_dataset_request_no_compute_submit": true,
+    "host_fallback_not_started": true,
+    "ready": true,
+    "quota_not_allocation_guarantee": true
+  },
+  "submission": {
+    "created_at": "2026-12-14T07:36:59.797932+00:00",
+    "updated_at": "2026-12-14T07:37:04.832297+00:00",
+    "submission_state": "UNKNOWN",
+    "remote_submission_state": "MAY_HAVE_BEEN_SENT",
+    "remote_effect_unknown": true,
+    "remote_state": "UNKNOWN",
+    "identity_verified": false,
+    "observed_remote": false,
+    "creation_protocol": "SaveKernel.targetless-new-title.v1",
+    "error": {
+      "api_error_code": 429,
+      "api_error_status": "RESOURCE_EXHAUSTED",
+      "http_status": 429,
+      "remote_effect_unknown": true,
+      "rpc_action": "submit"
+    }
+  },
+  "original_request_observation": {
+    "original_request_and_account_locks_held": true,
+    "new_submit_calls": 0,
+    "scientific_host_calls": 0,
+    "reconciliation_error": {
+      "rpc_action": "get",
+      "api_error_code": 403,
+      "api_error_status": "PERMISSION_DENIED",
+      "denied_permission": "kernels.get",
+      "http_status": 403,
+      "remote_effect_unknown": false
+    }
+  },
+  "interpretation": {
+    "new_scientific_result_observed": false,
+    "scientific_run_count": "unknown remotely; no observed model or solver result",
+    "submission_429_is_not_absence_proof": true,
+    "get_403_is_not_absence_proof": true,
+    "original_submit_not_retried": true,
+    "no_account_switch": true,
+    "host_science_not_started": true,
+    "replacement_same_science_blocked_until_original_outcome_known": true,
+    "permission_blocker_closed": false,
+    "model_quality_or_solver_outcome_conclusion": false
+  },
+  "privacy": {
+    "account_names_and_notebook_refs_omitted": true,
+    "credentials_and_parameter_arrays_in_this_file": false
+  }
+}

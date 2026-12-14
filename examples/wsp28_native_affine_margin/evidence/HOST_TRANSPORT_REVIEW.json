@@ -1,0 +1,86 @@
+{
+  "schema": "wsp28-isolated-host-transport-independent-static-review-v1",
+  "reviewer": "weight_space_literature",
+  "status": "pass_static_host_transport_with_coordinator_budget_condition",
+  "blocking_source_defects_found": [],
+  "scope": {
+    "read_only_source_review": true,
+    "host_source_imported_or_executed": false,
+    "model_checkpoint_bytes_read": 0,
+    "model_forwards": 0,
+    "native_calls": 0,
+    "LP_or_MILP_calls": 0,
+    "training_calls": 0,
+    "host_scientific_launches": 0,
+    "cloud_submissions": 0
+  },
+  "host_identity": {
+    "path": "host_runner.py",
+    "bytes": 10113,
+    "sha256": "da8f140e8cfe8e3a0e55dd8cf307affb0624d34c045aea5b058eb29b79e11ce4"
+  },
+  "related_review": {
+    "path": "evidence/CLOUD_TRANSPORT_REVIEW.json",
+    "sha256": "d1bf9b3b81ef0cdd5c894766dabd4e0be717792f4561f466b9799cb096f9fe83"
+  },
+  "mechanical_receipt": {
+    "all_pass": true,
+    "checks": {
+      "host_pins_input": true,
+      "host_pins_integration_protocol": true,
+      "host_pins_reviewed_bundle": true,
+      "host_pins_reviewed_payload": true,
+      "host_source_allowlist_same_20": true
+    },
+    "host_runner_bytes": 10113,
+    "host_runner_sha256": "da8f140e8cfe8e3a0e55dd8cf307affb0624d34c045aea5b058eb29b79e11ce4",
+    "host_scientific_launches": 0,
+    "model_forwards": 0,
+    "model_reads": 0,
+    "native_calls": 0,
+    "solver_calls": 0
+  },
+  "findings": [
+    {
+      "id": "independent_scientific_identity",
+      "result": "pass",
+      "detail": "The sole scientific command launches the unchanged run_checkpoint.py from the WSP28 integration bundle. No WSP27 run_incumbent, bridge.run, optimizer, original cloud-payload main, or vendored WSP26 run/main is invoked. The previous WSP27 UNKNOWN submit status remains a separate unresolved execution identity; this host script does not resume or retry its MILP."
+    },
+    {
+      "id": "unchanged_bundle_protocol_and_native",
+      "result": "pass",
+      "detail": "The host requires the exact 127512-byte cloud payload SHA 8964e85fe7c2bfd89eca6dbf6e5a814466dc5cc3ca8699f973b8e08894e1e3ac. It only parses its AST literals, without importing/executing its main. It checks bundle SHA 0975ce5d8361a87568f0ec6bbd68c7ac50af7b05b31b525ede3b1f6d00bd4c2f, the same 20-member allowlist, each member hash, and integration protocol SHA 21035769491d0ef7ad8c9710abd98f1056c4a6c2f0c8752ab0af5dde66ecd80f. The prior cloud review checked every embedded scientific/qualification/native byte. The host neither rewrites frozen code/protocol nor rebuilds the qualified binary."
+    },
+    {
+      "id": "input_identity_and_ownership_boundary",
+      "result": "pass_with_external_path_ownership",
+      "detail": "The incumbent must be an absolute existing nonsymlink regular file with 162369 bytes and SHA ebbf0dab626ac7d44b75618e49f6df297dc3327fd9ac32286a9c9bd59e527385. This path is passed unchanged and read only by the frozen integration runner, which independently checks canonical checkpoint, declared Q147 support, exact norms and complete-forward identities. The host rehashes the input after the task. Local task ownership is supplied by the coordinator; the script's fixed hash binds bytes, not account/path authorization. No Kaggle mount, Dataset attestation, model upload or new private dataset is fabricated."
+    },
+    {
+      "id": "checks_and_one_call",
+      "result": "pass_per_invocation",
+      "detail": "Input/payload hashes and create-only absolute work-root checks precede any scientific child. Within the isolated 0700 work tree, source identity and explicit integration-protocol routing precede dependency setup and the single run_checkpoint invocation. Linux x86_64, the original pinned Python bootstrap, pinned NumPy/SciPy versions, one CPU affinity and single-thread BLAS settings are retained. The child timeout is 900 seconds. There is no retry loop, native qualification repetition, LP/MILP solve, parameter edit or new holdout."
+    },
+    {
+      "id": "protocol_default_avoidance",
+      "result": "pass",
+      "detail": "The host directly calls fetcher.materialize with the explicitly loaded INTEGRATION_PROTOCOL_FROZEN.json and frozen research commit. The fetcher's unrelated CLI default PROTOCOL_FROZEN.json is not used. The imported bootstrap is called only through pinned_python; its historical main is not invoked."
+    },
+    {
+      "id": "evidence_and_privacy",
+      "result": "pass_review_required",
+      "detail": "The output archive contains only the explicit 13-path evidence allowlist, which adds TRANSPORT_DECISION_FROZEN.json to the reviewed cloud route's 12 paths. Symlinks and unexpected files fail collection. Private incumbent, fetched historical model files, code and native target trees are outside the evidence tree. The frozen runner emits aggregate scalars/counts/hashes and bounded failure indices, not parameter arrays, feature/row arrays or per-row numeric margins. Logs/tracebacks still require publication review, as the script states; filename allowlisting is not universal content redaction."
+    },
+    {
+      "id": "execution_ledger_and_self_hash",
+      "result": "external_condition",
+      "detail": "Create-only work-root prevents a second invocation at that same path, not another launch at a different path. The coordinator must retain the WSP28 global budget of one independent integration, confirm no WSP28 cloud science has launched, bind this exact host_runner hash before remote launch, preserve durable launch identity, and not retry an ambiguous launch. The receipt's self-hash is an observation, not an independent authentication of the launch. Provider observations in the decision receipt are coordinator-supplied history and were not independently queried in this source review."
+    },
+    {
+      "id": "status_and_failure_boundary",
+      "result": "limitation",
+      "detail": "host_evidence_artifact_created or completed_check_result_receipt does not prove all scientific gates passed. The consumer must check run/COMPLETE status, run/RESULTS all_declared_gates_pass and the native/full-forward subgates. A final input reread or artifact collection error can prevent the final ZIP, leaving a partially populated evidence directory; such a failure is not permission for another scientific attempt. This static review does not certify that the remote host has executed, that the native rows pass, or that model quality improved."
+    }
+  ],
+  "conclusion": "No blocking source defect was found in this isolated transport of the unchanged WSP28 integration. It is a distinct existing-candidate verifier, not a repeated WSP27 optimizer. Actual acceptance and aggregate call-budget closure remain runtime/ledger evidence."
+}
