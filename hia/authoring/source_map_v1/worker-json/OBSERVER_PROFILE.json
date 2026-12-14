@@ -1,0 +1,49 @@
+{
+  "schema": "hepta.runtime.source-map-worker-json.observer-profile.v1",
+  "reference_sha256": "df241e58a04f2744c6e2addc39134e7173c151e1579095297c3a774425473744",
+  "changes": [
+    [
+      "assert 0 <= size <= 64 << 20",
+      "assert 0 <= size <= (64 << 20) + 512"
+    ],
+    [
+      "resource.RLIMIT_AS, (256 << 20, 256 << 20)",
+      "resource.RLIMIT_AS, (768 << 20, 768 << 20)"
+    ],
+    [
+      "'flat-x86-64-application-v1'",
+      "'flat-x86-64-worker-json-v1'"
+    ],
+    [
+      "assert 0 <= capacity <= (1 << 20) + 32 and 0 <= workspace_size <= 8192",
+      "assert 0 <= capacity <= (64 << 20) + 128 and 0 <= workspace_size <= (64 << 20) + 512"
+    ],
+    [
+      "'hia-source-map-report-development'",
+      "'hia-worker-request-json-development'"
+    ],
+    [
+      "'kind': 'application-component-diagnostic'",
+      "'kind': 'worker-request-json-diagnostic'"
+    ],
+    [
+      "'maximum_output_bytes': (1 << 20) + 32, 'maximum_workspace_bytes': 8192",
+      "'maximum_output_bytes': (64 << 20) + 128, 'maximum_workspace_bytes': (64 << 20) + 512"
+    ],
+    [
+      "'address_bytes': 256 << 20",
+      "'address_bytes': 768 << 20"
+    ]
+  ],
+  "format": "flat-x86-64-worker-json-v1",
+  "source_maximum": 67108864,
+  "output_maximum": 67108992,
+  "workspace_maximum": 67109376,
+  "address_bytes": 805306368,
+  "cpu_seconds": 10,
+  "stack_bytes": 8388608,
+  "compiler_guards_changed": false,
+  "development_only": true,
+  "public_route_registered": false,
+  "production_qualified": false
+}

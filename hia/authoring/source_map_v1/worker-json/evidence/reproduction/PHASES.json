@@ -1,0 +1,161 @@
+[
+  {
+    "command": [
+      "/usr/bin/python3",
+      "-I",
+      "-B",
+      "/home/qq/hia-source-map-cf09-worker-json/publication-v1/author_worker_json.py",
+      "--hepta",
+      "/home/qq/hia-source-map-cf09-stage1/Hepta",
+      "--output",
+      "/home/qq/hia-source-map-cf09-worker-json/reproduction-v1/authored"
+    ],
+    "name": "author",
+    "returncode": 0,
+    "stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout": {
+      "bytes": 182,
+      "sha256": "986b9a0b950c7cfb9a82e594d11cbbaac655fea73e26253db48a4c1dadf77a77"
+    }
+  },
+  {
+    "command": [
+      "/usr/bin/python3",
+      "-I",
+      "-B",
+      "/home/qq/hia-source-map-cf09-worker-json/publication-v1/build_worker_json.py",
+      "--hepta",
+      "/home/qq/hia-source-map-cf09-stage1/Hepta",
+      "--compiler",
+      "/home/qq/hia-runtime-network-8a2b/native-compiler-v2/B3.image.bin",
+      "--source",
+      "/home/qq/hia-source-map-cf09-worker-json/reproduction-v1/authored/source_map_worker_json_v1.hepta",
+      "--output",
+      "/home/qq/hia-source-map-cf09-worker-json/reproduction-v1/native"
+    ],
+    "name": "native-build",
+    "returncode": 0,
+    "stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout": {
+      "bytes": 346,
+      "sha256": "a9668723566397f0be5e8533d54c3b132ba4a7f59efd8e9aad187c39aa34deee"
+    }
+  },
+  {
+    "command": [
+      "/usr/bin/python3",
+      "-I",
+      "-B",
+      "/home/qq/hia-source-map-cf09-worker-json/publication-v1/build_worker_oracle.py",
+      "--base",
+      "/home/qq/hia-source-map-cf09-oracle/publication",
+      "--runtime",
+      "/home/qq/hia-source-map-cf09-oracle/original",
+      "--cargo",
+      "/home/qq/.cargo/bin/cargo",
+      "--output",
+      "/home/qq/hia-source-map-cf09-worker-json/reproduction-v1/oracle",
+      "/home/qq/.cargo"
+    ],
+    "name": "original-rust-build-and-tests",
+    "returncode": 0,
+    "stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout": {
+      "bytes": 1753,
+      "sha256": "798100ef72067066aae5a0f3218d6ea524bfdd13096a41d7ef4ac16d8cf16c06"
+    }
+  },
+  {
+    "command": [
+      "/usr/bin/python3",
+      "-I",
+      "-B",
+      "/home/qq/hia-source-map-cf09-worker-json/publication-v1/qualify_worker_json.py",
+      "--hepta",
+      "/home/qq/hia-source-map-cf09-stage1/Hepta",
+      "--source",
+      "/home/qq/hia-source-map-cf09-worker-json/reproduction-v1/authored/source_map_worker_json_v1.hepta",
+      "--build",
+      "/home/qq/hia-source-map-cf09-worker-json/reproduction-v1/native/BUILD.json",
+      "--oracle",
+      "/home/qq/hia-source-map-cf09-worker-json/reproduction-v1/oracle",
+      "--output",
+      "/home/qq/hia-source-map-cf09-worker-json/reproduction-v1/qualification"
+    ],
+    "name": "raw-worker-json",
+    "returncode": 0,
+    "stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout": {
+      "bytes": 469,
+      "sha256": "43bff10646252b2b352874411843adc3d02df0fdc2f47a249815a1220bd39105"
+    }
+  },
+  {
+    "command": [
+      "/usr/bin/python3",
+      "-I",
+      "-B",
+      "/home/qq/hia-source-map-cf09-worker-json/publication-v1/qualify_private.py",
+      "--hepta",
+      "/home/qq/hia-source-map-cf09-stage1/Hepta",
+      "--source",
+      "/home/qq/hia-source-map-cf09-worker-json/reproduction-v1/authored/source_map_worker_json_v1.hepta",
+      "--build",
+      "/home/qq/hia-source-map-cf09-worker-json/reproduction-v1/native/BUILD.json",
+      "--gate",
+      "/home/qq/hia-source-map-cf09-worker-json/reproduction-v1/qualification",
+      "--output",
+      "/home/qq/hia-source-map-cf09-worker-json/reproduction-v1/private"
+    ],
+    "name": "private-capacities",
+    "returncode": 0,
+    "stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout": {
+      "bytes": 128,
+      "sha256": "ad1dc1fef066db2d328547c8de4939e18f2fb89078ce23626fe7bd13657049b2"
+    }
+  },
+  {
+    "command": [
+      "/usr/bin/python3",
+      "-I",
+      "-B",
+      "/home/qq/hia-source-map-cf09-worker-json/publication-v1/qualify_position_duplicates.py",
+      "--hepta",
+      "/home/qq/hia-source-map-cf09-stage1/Hepta",
+      "--source",
+      "/home/qq/hia-source-map-cf09-worker-json/reproduction-v1/authored/source_map_worker_json_v1.hepta",
+      "--build",
+      "/home/qq/hia-source-map-cf09-worker-json/reproduction-v1/native/BUILD.json",
+      "--oracle",
+      "/home/qq/hia-source-map-cf09-worker-json/reproduction-v1/oracle",
+      "--output",
+      "/home/qq/hia-source-map-cf09-worker-json/reproduction-v1/position-duplicates"
+    ],
+    "name": "position-duplicates",
+    "returncode": 0,
+    "stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout": {
+      "bytes": 168,
+      "sha256": "1f49e589d129bf80f4c871466cc5e3fa48761df028a741a6ce8e1544ed10deef"
+    }
+  }
+]
