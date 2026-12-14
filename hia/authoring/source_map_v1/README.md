@@ -163,6 +163,22 @@ was used for final comparisons. The query package carries its explicit original
 query visibility adapter. Rebuilt debug ELF identities are validated through their
 source, dependency, test and actual-binary manifests.
 
+## Owned-buffer application observation
+
+[The owned application observer](owned-application-observer/README.md) supports
+the explicit development `selfhost_elf` profile used by HIA resource orchestration.
+Its portable recipe was executed against three unchanged official owned-buffer
+witnesses, with three complete original VM observations, three original native
+child calls and three new observer calls. All return values and complete mutable
+buffers agree; the original VM ledger report also runs unchanged.
+
+The sealed package contains all 85 execution files and the exact byte identities
+of the 56 original Hepta source inputs needed by this gate. It retains the closed `calloc`/`free`
+libc boundary and separate application buffer limits. Compiler guards and
+production/whole-runtime qualification remain unchanged. These allocator/ABI
+controls are separate from the source-map algorithm counts above. Unknown prior
+launches and incomplete attempts are preserved and contribute no passing counts.
+
 ## Integration scope
 
 Public WorkerRequest JSON framing, full serde diagnostic text, indexed report
