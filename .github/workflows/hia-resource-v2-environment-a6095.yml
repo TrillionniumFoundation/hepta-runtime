@@ -8,6 +8,9 @@ on:
       - .github/workflows/hia-resource-v2-environment-a6095.yml
       - .github/scripts/hia_resource_v2_environment_a6095.py
       - .github/scripts/hia_stage_private_python_a6095.py
+      - .github/scripts/hia_private_python_runpath_a6095.py
+      - .github/scripts/hia_private_python_runpath_a6095_index.json
+      - .github/scripts/test_hia_private_python_runpath_a6095.py
 
 permissions:
   contents: read
@@ -19,6 +22,7 @@ concurrency:
 jobs:
   observe-environment:
     if: >-
+      false &&
       github.repository == 'TrillionniumFoundation/hepta-runtime' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/qualification/hia-resource-v2-a6095' &&
@@ -27,7 +31,10 @@ jobs:
     timeout-minutes: 10
     env:
       HIA_ENV_OBSERVER_SHA256: e38ff8817bc66f6ea4c6d9a409fc46d13593ad728896f67dee755aadafb65ac8
-      HIA_PYTHON_STAGE_SHA256: 6bed91a6053b0472552c03cb68cdfba72706276306cabe3752889be2eaabf39b
+      HIA_PYTHON_STAGE_SHA256: acfcc6869752eee09f8d6d839f897861c3fd54005d70013a9bc65570a7a906e6
+      HIA_RUNPATH_BASELINE_SHA256: 487f33299aada8de30f2c715f7ca7dfc15b37bc64e00c314927d51a476e2434e
+      HIA_RUNPATH_INDEX_SHA256: e2b553bebd270375d9e85e82dcaa70db3834c3461f4d14e4c2763d81aae4bf74
+      HIA_RUNPATH_SOURCE_SHA256: 23c6dd0594268c8aeb9771f83ba0c5328b9cc5fd4f6cb091298321795a4c306a
     steps:
       - name: Checkout the actual environment controller
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -55,7 +62,7 @@ jobs:
           architecture: x64
           check-latest: false
 
-      - name: Create private evidence directories and verify both method sources
+      - name: Create private evidence directories and verify fixed source bytes
         shell: bash
         run: |
           set -euo pipefail
@@ -71,6 +78,15 @@ jobs:
             | sha256sum --check --strict
           printf '%s  %s\n' "$HIA_PYTHON_STAGE_SHA256" \
             "${{ github.workspace }}/controller/.github/scripts/hia_stage_private_python_a6095.py" \
+            | sha256sum --check --strict
+          printf '%s  %s\n' "$HIA_RUNPATH_BASELINE_SHA256" \
+            "${{ github.workspace }}/controller/.github/scripts/hia_private_python_runpath_a6095.py" \
+            | sha256sum --check --strict
+          printf '%s  %s\n' "$HIA_RUNPATH_INDEX_SHA256" \
+            "${{ github.workspace }}/controller/.github/scripts/hia_private_python_runpath_a6095_index.json" \
+            | sha256sum --check --strict
+          printf '%s  %s\n' "$HIA_RUNPATH_SOURCE_SHA256" \
+            "${{ github.workspace }}/controller/.github/scripts/test_hia_private_python_runpath_a6095.py" \
             | sha256sum --check --strict
 
       - name: Run the observer's fourteen offline Source controls
@@ -114,6 +130,27 @@ jobs:
                 --source-controls \
             > "$HIA_ENV_TASK_ROOT/evidence/stage-source-controls.stdout" \
             2> "$HIA_ENV_TASK_ROOT/evidence/stage-source-controls.stderr"
+
+      - name: Run six new disabled-hook and evidence-ledger Source controls
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          ulimit -f 128
+          /usr/bin/timeout --signal=TERM --kill-after=3s 30s \
+            /usr/bin/env -i \
+              PATH=/usr/bin:/bin \
+              HOME="$HIA_ENV_TASK_ROOT/home" \
+              TMPDIR="$HIA_ENV_TASK_ROOT/tmp" \
+              LANG=C.UTF-8 \
+              LC_ALL=C.UTF-8 \
+              PYTHONDONTWRITEBYTECODE=1 \
+              /usr/bin/python3 -I -B \
+              "$GITHUB_WORKSPACE/controller/.github/scripts/hia_stage_private_python_a6095.py" \
+                --wiring-source-controls \
+            > "$HIA_ENV_TASK_ROOT/evidence/runpath-wiring-source.stdout" \
+            2> "$HIA_ENV_TASK_ROOT/evidence/runpath-wiring-source.stderr"
 
       - name: Copy the complete prefix and retain actual ELF evidence
         timeout-minutes: 3

@@ -14,7 +14,7 @@ SOURCE = Path("/opt/hostedtoolcache/Python/3.14.10/x64")
 ROOT = Path("/tmp/hia-resource-v2-runtime-a6095-v1")
 PREFIX = ROOT / "python"
 BRANCH = "refs/heads/qualification/hia-resource-v2-a6095"
-PARENT = "a79dc48109635937960245ea94a4e00dd1bc9b57"
+PARENT = "5526e987d40b3f90dff4a1f3354596fc706b9ee2"
 LIMITS = {"seconds": 120, "entries": 32768, "file_bytes": 134217728,
           "total_bytes": 1073741824, "json_bytes": 16777216,
           "elf_files": 256, "elf_file_bytes": 67108864,
@@ -28,6 +28,19 @@ REQUIRED = ("bin/python3.14", "lib/python3.14/os.py",
 
 class Refusal(RuntimeError):
     pass
+
+# Future activation requires a separately reviewed method pin. Frozen c507 stays disabled.
+RUNPATH_HOOK = {
+    "enabled": False, "active_method": None,
+    "baseline_component_tree": "c50791d70e3ba8c7c5d1b9315d01a3d0012e1a6f",
+    "baseline_method": {"bytes": 30493,
+        "sha256": "487f33299aada8de30f2c715f7ca7dfc15b37bc64e00c314927d51a476e2434e",
+        "git_blob": "632c7e2ce6a1a6e5cf9318d2f468b6250529e207"},
+    "index": {"bytes": 114469,
+        "sha256": "e2b553bebd270375d9e85e82dcaa70db3834c3461f4d14e4c2763d81aae4bf74",
+        "git_blob": "1fb93a673ce5653d6f70f19b49181ad816606275"},
+    "qualification": False, "runtime_usable": False, "approved_environment": None,
+}
 
 
 def wire(value):
@@ -385,6 +398,282 @@ def inspect_originals(prefix, rows, folder, deadline, state):
     return entries
 
 
+
+def hook_require(condition, message):
+    if not condition:
+        raise Refusal("RUNPATH wiring: " + message)
+
+
+def hook_pin(value, maximum=1 << 20):
+    hook_require(type(value) is dict and set(value) == {"bytes", "sha256", "git_blob"},
+                 "explicit complete reviewed pin required")
+    hook_require(type(value["bytes"]) is int and 0 < value["bytes"] <= maximum,
+                 "reviewed extent refused")
+    for key, length in (("sha256", 64), ("git_blob", 40)):
+        item = value[key]
+        hook_require(type(item) is str and len(item) == length
+                     and all(c in "0123456789abcdef" for c in item), "reviewed digest refused")
+    return value
+
+
+def evidence_ledger(folder, deadline):
+    """Recount complete ordinary files through held FDs under the original deadline."""
+    check_time(deadline)
+    hook_require(folder.is_absolute() and folder.resolve(strict=True) == folder,
+                 "evidence root must not contain a symlink")
+    named = folder.stat(follow_symlinks=False)
+    hook_require(stat.S_ISDIR(named.st_mode) and named.st_uid == os.geteuid()
+                 and stat.S_IMODE(named.st_mode) == 0o700, "owned evidence root required")
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+    top = os.open(folder, flags)
+    files, totals = {}, {"entries": 0, "bytes": 0, "elf_files": 0, "elf_bytes": 0}
+
+    def names(fd, maximum, *, reserve=False):
+        found = []
+        with os.scandir(fd) as items:
+            for item in items:
+                check_time(deadline)
+                hook_require(len(found) < maximum, "evidence entry cap before allocation")
+                if reserve:
+                    totals["entries"] += 1
+                    hook_require(totals["entries"] <= LIMITS["entries"], "evidence entry cap")
+                found.append(item.name)
+        check_time(deadline)
+        found.sort()
+        check_time(deadline)
+        return found
+
+    def visit(fd, relative):
+        check_time(deadline)
+        before = os.fstat(fd)
+        hook_require(stat.S_ISDIR(before.st_mode) and before.st_uid == os.geteuid()
+                     and not before.st_mode & 0o7022, "evidence directory custody refused")
+        entries = names(fd, LIMITS["entries"] - totals["entries"], reserve=True)
+        for name in entries:
+            check_time(deadline)
+            rel = str(relative / name)
+            item = os.stat(name, dir_fd=fd, follow_symlinks=False)
+            if stat.S_ISDIR(item.st_mode):
+                child = os.open(name, flags, dir_fd=fd)
+                try:
+                    hook_require(attributes(os.fstat(child)) == attributes(item),
+                                 "evidence directory FD differs")
+                    visit(child, relative / name)
+                finally:
+                    os.close(child)
+            else:
+                plain(item, LIMITS["elf_file_bytes"], hardened=True)
+                hook_require(item.st_uid == os.geteuid(), "evidence file owner differs")
+                child = os.open(name, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW | os.O_CLOEXEC,
+                                dir_fd=fd)
+                try:
+                    hook_require(attributes(os.fstat(child)) == attributes(item),
+                                 "evidence file FD differs")
+                    is_elf = os.read(child, 4) == b"\x7fELF"
+                    os.lseek(child, 0, os.SEEK_SET)
+                    identity = read_fd(child, LIMITS["elf_file_bytes"], deadline)
+                    hook_require(attributes(os.fstat(child)) == attributes(item),
+                                 "evidence file changed")
+                finally:
+                    os.close(child)
+                totals["bytes"] += identity["bytes"]
+                hook_require(totals["bytes"] <= LIMITS["evidence_bytes"],
+                             "combined evidence byte cap")
+                if is_elf:
+                    totals["elf_files"] += 1
+                    totals["elf_bytes"] += identity["bytes"]
+                hook_require(totals["elf_files"] <= LIMITS["elf_files"]
+                             and totals["elf_bytes"] <= LIMITS["elf_retained_bytes"],
+                             "combined retained ELF cap")
+                files[rel] = {"pin": identity, "stat": attributes(item), "elf": is_elf}
+            hook_require(attributes(os.stat(name, dir_fd=fd, follow_symlinks=False)) == attributes(item),
+                         "named evidence changed")
+        hook_require(names(fd, len(entries)) == entries, "evidence membership changed")
+        hook_require(attributes(os.fstat(fd)) == attributes(before), "evidence directory changed")
+    try:
+        hook_require(attributes(os.fstat(top)) == attributes(named), "evidence root FD differs")
+        visit(top, Path("."))
+        hook_require(attributes(os.fstat(top)) == attributes(named)
+                     and attributes(folder.stat(follow_symlinks=False)) == attributes(named),
+                     "evidence root changed")
+        check_time(deadline)
+        return {"files": files, "totals": totals}
+    finally:
+        os.close(top)
+
+
+def recount_evidence(folder, state, deadline):
+    state["evidence_ledger_verified"] = False
+    result = evidence_ledger(folder, deadline)
+    state["evidence_bytes"] = result["totals"]["bytes"]
+    state["evidence_ledger_verified"] = True
+    state["evidence_ledger"] = {
+        **result["totals"],
+        "scope": "all complete ordinary evidence files at this snapshot",
+        "later_terminal_record_and_stream_bytes_not_in_snapshot": True,
+    }
+    return result
+
+
+def read_hook_file(path, expected, deadline, maximum=1 << 20):
+    """Read reviewed Python source or JSON bytes; never an executable image."""
+    hook_pin(expected, maximum)
+    check_time(deadline)
+    hook_require(path.is_absolute() and path.resolve(strict=True) == path,
+                 "reviewed component path contains a symlink")
+    named = path.stat(follow_symlinks=False)
+    plain(named, expected["bytes"], hardened=True)
+    fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW | os.O_CLOEXEC)
+    try:
+        hook_require(attributes(os.fstat(fd)) == attributes(named), "reviewed component FD differs")
+        data = bytearray()
+        while True:
+            check_time(deadline)
+            part = os.read(fd, min(65536, expected["bytes"] + 1 - len(data)))
+            if not part:
+                break
+            data.extend(part)
+            hook_require(len(data) <= expected["bytes"], "reviewed component exceeds pin")
+        raw = bytes(data)
+        hook_require(attributes(os.fstat(fd)) == attributes(named)
+                     and attributes(path.stat(follow_symlinks=False)) == attributes(named),
+                     "reviewed component changed")
+    finally:
+        os.close(fd)
+    hook_require(pin(raw) == expected, "reviewed component bytes differ")
+    check_time(deadline)
+    return raw
+
+
+def load_runpath_hook(deadline):
+    expected = hook_pin(RUNPATH_HOOK["active_method"])
+    hook_require(expected != RUNPATH_HOOK["baseline_method"],
+                 "disabled baseline cannot be an active method")
+    directory = Path(__file__).resolve(strict=True).parent
+    method = directory / "hia_private_python_runpath_a6095.py"
+    index_path = directory / "hia_private_python_runpath_a6095_index.json"
+    raw = read_hook_file(method, expected, deadline)
+    index_raw = read_hook_file(index_path, RUNPATH_HOOK["index"], deadline)
+    namespace = {"__name__": "_hia_reviewed_runpath_candidate", "__file__": str(method)}
+    # This imports literal-pinned, separately reviewed Python definitions only.
+    # It does not invoke any copied interpreter or ELF loader.
+    exec(compile(raw, str(method), "exec"), namespace)
+    expected_policy = {"enabled": True, "qualification": False, "runtime_usable": False,
+                       "approved_environment": None, "resolved_dependency_files": None}
+    hook_require(wire(namespace.get("POLICY")) == wire(expected_policy),
+                 "active data-only policy differs")
+    hook_require(namespace.get("PARSER_ORIGIN") == "940d45312822e34eb6c24648b922d599104fe951",
+                 "original parser source differs")
+    for key in ("seconds", "entries", "elf_file_bytes", "elf_files",
+                "elf_retained_bytes", "evidence_bytes", "json_bytes"):
+        hook_require(type(namespace["LIMITS"].get(key)) is int
+                     and namespace["LIMITS"][key] == LIMITS[key], "shared limit differs")
+    index = namespace["load_index"](index_raw)
+    return {"prepare": namespace["prepare_candidates"], "index": index,
+            "method_path": method, "index_path": index_path,
+            "method_raw": raw, "index_raw": index_raw}
+
+
+def validate_runpath_result(before, after, index, result, manifest):
+    hook_require(type(result) is dict and set(result) ==
+                 {"status", "manifest", "qualification", "runtime_usable", "approved_environment"},
+                 "candidate result fields differ")
+    hook_require(result["status"] == "REQUIRE_DEPENDENCY_AND_RUNTIME_REVIEW"
+                 and result["qualification"] is False and result["runtime_usable"] is False
+                 and result["approved_environment"] is None, "candidate result cannot approve a runtime")
+    rows = index["rows"]
+    expected = {"python-elf-runpath-candidates/" + row["path"] for row in rows}
+    hook_require(len(rows) == 81 and len(expected) == 81, "closed candidate member count differs")
+    for name, old in before["files"].items():
+        hook_require(after["files"].get(name) == old, "preexisting evidence file changed")
+    hook_require(set(after["files"]) - set(before["files"]) ==
+                 expected | {"runpath-candidate-manifest.json"}, "candidate output set differs")
+    hook_require(after["files"]["runpath-candidate-manifest.json"]["pin"] == result["manifest"],
+                 "candidate manifest differs from actual retained file")
+    for key in ("qualification", "runtime_usable", "copied_runtime_executed",
+                "originals_modified", "complete_runtime_prefix"):
+        hook_require(manifest.get(key) is False, "candidate set is not a complete approved prefix")
+    for key in ("approved_environment", "resolved_dependency_files"):
+        hook_require(manifest.get(key) is None and key in manifest, "candidate dependency approval refused")
+    hook_require(manifest.get("status") == result["status"]
+                 and manifest.get("original_before_after_equal") is True
+                 and manifest.get("complete_candidate_manifest") is True
+                 and manifest.get("dependency_review_required") is True
+                 and manifest.get("jsonschema_rpds_venv_review_required") is True,
+                 "candidate review state differs")
+    for key, value in (("candidate_members_completed", 81), ("transformed_members", 80),
+                       ("unchanged_ET_REL_members", 1), ("combined_retained_elf_count", 162),
+                       ("combined_retained_elf_bytes", 121377808)):
+        hook_require(type(manifest.get(key)) is int and manifest[key] == value,
+                     "closed candidate extent differs")
+    hook_require(after["totals"]["elf_files"] == 162
+                 and after["totals"]["elf_bytes"] == 121377808, "outer ELF ledger differs")
+
+
+def runpath_candidate_stage(folder, state, deadline, before):
+    check_time(deadline)
+    hook_require(type(RUNPATH_HOOK["enabled"]) is bool, "explicit hook boolean required")
+    hook_require(RUNPATH_HOOK["qualification"] is False and RUNPATH_HOOK["runtime_usable"] is False
+                 and RUNPATH_HOOK["approved_environment"] is None, "hook cannot issue runtime approval")
+    state["runpath_candidates"] = {
+        "status": "DISABLED", "baseline_component_tree": RUNPATH_HOOK["baseline_component_tree"],
+        "active_method": RUNPATH_HOOK["active_method"], "qualification": False,
+        "runtime_usable": False, "approved_environment": None, "complete_runtime_prefix": False,
+        "runtime_prefix_modified": False,
+    }
+    if RUNPATH_HOOK["enabled"] is False:
+        return
+    hook_pin(RUNPATH_HOOK["active_method"])  # Null refuses before source/file import.
+    hook = load_runpath_hook(deadline)
+    state["runpath_candidates"]["status"] = "STARTED"
+    state["evidence_ledger_verified"] = False
+    original, result, after = None, None, None
+    try:
+        result = hook["prepare"](folder, hook["index_path"], deadline)
+        check_time(deadline)
+    except BaseException as error:
+        original = error
+    try:
+        after = recount_evidence(folder, state, deadline)
+    except BaseException as error:
+        state["runpath_candidates"]["ledger_failure"] = type(error).__name__
+        if original is None or not isinstance(error, Exception):
+            original = error
+    if original is not None:
+        state["runpath_candidates"].update(status="FAILURE", partial_outputs_retained=True)
+        raise original
+    try:
+        manifest_raw = read_hook_file(folder / "runpath-candidate-manifest.json",
+                                      result["manifest"], deadline, LIMITS["json_bytes"])
+        manifest = json.loads(manifest_raw)
+        validate_runpath_result(before, after, hook["index"], result, manifest)
+        hook_require(read_hook_file(hook["method_path"], RUNPATH_HOOK["active_method"], deadline)
+                     == hook["method_raw"]
+                     and read_hook_file(hook["index_path"], RUNPATH_HOOK["index"], deadline)
+                     == hook["index_raw"], "component source changed during candidate preparation")
+        check_time(deadline)
+    except BaseException:
+        state["runpath_candidates"].update(status="FAILURE", partial_outputs_retained=True)
+        raise
+    state["runpath_candidates"].update(
+        status=result["status"], manifest=result["manifest"],
+        original_before_after_equal=True, combined_retained_elf_count=162,
+        combined_retained_elf_bytes=121377808,
+        dependency_review_required=True, jsonschema_rpds_venv_review_required=True,
+        copied_runtime_executed=False,
+    )
+
+
+def retain_stage_failure(folder, state, deadline):
+    """Retain only after the same-deadline ledger includes every partial output."""
+    check_time(deadline)
+    recount_evidence(folder, state, deadline)
+    check_time(deadline)
+    result = new_record(folder, "python-stage-failure.json", state, state, deadline)
+    check_time(deadline)
+    return result
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--method-sha256", required=True)
@@ -451,8 +740,20 @@ def main(argv=None):
         state["ELF_inspection"] = new_record(folder, "python-elf-inspection.json", entries, state, deadline)
         if tree_read(PREFIX, deadline, hardened=True, state=state) != copied_rows:
             raise Refusal("private runtime changed during read-only ELF inspection")
-        state.update(copy_after_equal=True, status=review_status(entries),
-                     reason="Static ELF evidence retained; executable and dependency identities remain unapproved.",
+        state["copy_after_equal"] = True
+        before_candidates = recount_evidence(folder, state, deadline)
+        runpath_candidate_stage(folder, state, deadline, before_candidates)
+        if state["runpath_candidates"]["status"] != "DISABLED":
+            if tree_read(PREFIX, deadline, hardened=True, state=state) != copied_rows:
+                raise Refusal("private prefix changed during candidate preparation")
+            state["runtime_prefix_after_candidates_equal"] = True
+        prefix_status = review_status(entries)
+        candidate_status = state["runpath_candidates"]["status"]
+        state.update(private_prefix_elf_status=prefix_status,
+                     status=(candidate_status if candidate_status ==
+                             "REQUIRE_DEPENDENCY_AND_RUNTIME_REVIEW" else prefix_status),
+                     reason="Static evidence only; candidates are not a complete runtime prefix, "
+                            "and dependency files, jsonschema/rpds/venv and runtime use remain unapproved.",
                      elapsed_seconds=time.monotonic() - started)
         check_time(deadline)
         terminal = new_record(folder, "python-stage-result.json", state, state, deadline)
@@ -465,8 +766,8 @@ def main(argv=None):
         state.update(status="FAILURE", exception_type=type(exc).__name__, message=str(exc),
                      elapsed_seconds=time.monotonic() - started)
         try:
-            # Failure retention has its own immediate I/O check; it never restarts work.
-            new_record(folder, "python-stage-failure.json", state, state, time.monotonic() + 1)
+            # Recount partial evidence and retain within the same original deadline.
+            retain_stage_failure(folder, state, deadline)
         except Exception as evidence_error:
             print(json.dumps({"status": "FAILURE", "original_exception_type": type(exc).__name__,
                               "original_message": str(exc), "failure_record_retained": False,
@@ -712,5 +1013,224 @@ def source_controls():
     return 0 if ok else 1
 
 
+
+def wiring_source_controls():
+    """Six new interface controls; inert bytes and simulated hook returns only."""
+    import copy
+    import tempfile
+    import unittest
+    from unittest.mock import patch
+    counts = {"child": 0, "library": 0, "mmap": 0}
+
+    def audit(event, args):
+        if event in ("subprocess.Popen", "os.system", "os.fork", "os.forkpty", "os.exec", "os.posix_spawn"):
+            counts["child"] += 1
+            raise AssertionError("wiring Source cannot launch a child")
+        if event == "ctypes.dlopen":
+            counts["library"] += 1
+            raise AssertionError("wiring Source cannot load a library")
+        if event == "mmap.__new__":
+            counts["mmap"] += 1
+            raise AssertionError("wiring Source cannot map a file")
+    sys.addaudithook(audit)
+
+    def fixture():
+        manifest = {
+            "status": "REQUIRE_DEPENDENCY_AND_RUNTIME_REVIEW",
+            "qualification": False, "runtime_usable": False, "copied_runtime_executed": False,
+            "originals_modified": False, "complete_runtime_prefix": False,
+            "approved_environment": None, "resolved_dependency_files": None,
+            "original_before_after_equal": True, "complete_candidate_manifest": True,
+            "dependency_review_required": True, "jsonschema_rpds_venv_review_required": True,
+            "candidate_members_completed": 81, "transformed_members": 80,
+            "unchanged_ET_REL_members": 1, "combined_retained_elf_count": 162,
+            "combined_retained_elf_bytes": 121377808,
+        }
+        raw = wire(manifest)
+        result = {"status": manifest["status"], "manifest": pin(raw),
+                  "qualification": False, "runtime_usable": False, "approved_environment": None}
+        index = {"rows": [{"path": "lib/member" + str(i).zfill(3)} for i in range(81)]}
+        before = {"files": {"prior.json": {"pin": pin(b"prior\n"), "stat": {}, "elf": False}},
+                  "totals": {"bytes": 6, "entries": 1, "elf_files": 0, "elf_bytes": 0}}
+        after = copy.deepcopy(before)
+        for row in index["rows"]:
+            after["files"]["python-elf-runpath-candidates/" + row["path"]] = {
+                "pin": pin(b"\x7fELF"), "stat": {}, "elf": True}
+        after["files"]["runpath-candidate-manifest.json"] = {
+            "pin": pin(raw), "stat": {}, "elf": False}
+        # This deliberately represents only an interface response, not 81 real ELF bodies.
+        after["totals"] = {"bytes": 121377808 + len(raw) + 6, "entries": 85,
+                           "elf_files": 162, "elf_bytes": 121377808}
+        return before, after, index, result, manifest, raw
+
+    class RunpathWiringSourceTests(unittest.TestCase):
+        def test_default_disabled_never_reads_or_imports_candidate(self):
+            self.assertIs(RUNPATH_HOOK["enabled"], False)
+            self.assertIsNone(RUNPATH_HOOK["active_method"])
+            state = {}
+            with patch(__name__ + ".load_runpath_hook", side_effect=AssertionError("import")), \
+                 patch(__name__ + ".read_hook_file", side_effect=AssertionError("read")), \
+                 patch(__name__ + ".evidence_ledger", side_effect=AssertionError("scan")):
+                runpath_candidate_stage(Path("/inert"), state, time.monotonic() + 1, None)
+            self.assertEqual(state["runpath_candidates"]["status"], "DISABLED")
+            self.assertIs(state["runpath_candidates"]["runtime_usable"], False)
+            self.assertIsNone(state["runpath_candidates"]["approved_environment"])
+
+        def test_activation_requires_an_explicit_separate_pin_before_io(self):
+            for bad in (None, {}, {"bytes": False, "sha256": "0" * 64, "git_blob": "0" * 40}):
+                with self.subTest(pin=bad), patch.dict(RUNPATH_HOOK, enabled=True, active_method=bad), \
+                     patch(__name__ + ".load_runpath_hook", side_effect=AssertionError("import")):
+                    with self.assertRaises(Refusal):
+                        runpath_candidate_stage(Path("/inert"), {}, time.monotonic() + 1, None)
+            with patch.dict(RUNPATH_HOOK, enabled=1):
+                with self.assertRaisesRegex(Refusal, "boolean"):
+                    runpath_candidate_stage(Path("/inert"), {}, time.monotonic() + 1, None)
+            with patch.dict(RUNPATH_HOOK, enabled=True, active_method=RUNPATH_HOOK["baseline_method"]), \
+                 patch(__name__ + ".read_hook_file", side_effect=AssertionError("read")):
+                with self.assertRaisesRegex(Refusal, "disabled baseline"):
+                    load_runpath_hook(time.monotonic() + 1)
+
+        def test_same_deadline_reaches_hook_and_late_return_is_refused(self):
+            for late in (False, True):
+                with self.subTest(late=late):
+                    before, after, index, result, manifest, raw = fixture()
+                    observed, clock = [], [100.0]
+                    def prepare(folder, index_path, deadline):
+                        observed.append(deadline)
+                        if late:
+                            clock[0] = 124.0
+                        return result
+                    hook = {"prepare": prepare, "index": index, "index_path": Path("/index"),
+                            "method_path": Path("/method"), "index_raw": b"index", "method_raw": b"method"}
+                    def loader(deadline):
+                        observed.append(deadline)
+                        return hook
+                    def scan(folder, deadline):
+                        observed.append(deadline)
+                        return after
+                    def read(path, expected, deadline, maximum=1 << 20):
+                        observed.append(deadline)
+                        return (b"method" if path == Path("/method") else
+                                b"index" if path == Path("/index") else raw)
+                    state = {}
+                    with patch.dict(RUNPATH_HOOK, enabled=True, active_method=pin(b"method")), \
+                         patch(__name__ + ".time.monotonic", side_effect=lambda: clock[0]), \
+                         patch(__name__ + ".load_runpath_hook", side_effect=loader), \
+                         patch(__name__ + ".evidence_ledger", side_effect=scan), \
+                         patch(__name__ + ".read_hook_file", side_effect=read):
+                        if late:
+                            with self.assertRaisesRegex(Refusal, "deadline"):
+                                runpath_candidate_stage(Path("/inert"), state, 123.0, before)
+                            self.assertEqual(state["runpath_candidates"]["status"], "FAILURE")
+                        else:
+                            runpath_candidate_stage(Path("/inert"), state, 123.0, before)
+                            self.assertEqual(state["evidence_bytes"], after["totals"]["bytes"])
+                            self.assertFalse(state["runpath_candidates"]["complete_runtime_prefix"])
+                    self.assertTrue(observed)
+                    self.assertEqual(set(observed), {123.0})
+            with patch(__name__ + ".time.monotonic", return_value=124.0), \
+                 patch(__name__ + ".new_record", side_effect=AssertionError("late write")):
+                with self.assertRaisesRegex(Refusal, "deadline"):
+                    retain_stage_failure(Path("/inert"), {}, 123.0)
+
+        def test_candidate_output_cannot_approve_prefix_or_mutate_old_evidence(self):
+            before, after, index, result, manifest, raw = fixture()
+            validate_runpath_result(before, after, index, result, manifest)
+            for key, value in (("runtime_usable", True), ("complete_runtime_prefix", True),
+                               ("approved_environment", {}), ("resolved_dependency_files", []),
+                               ("candidate_members_completed", 81.0),
+                               ("combined_retained_elf_count", 163)):
+                with self.subTest(field=key):
+                    changed = copy.deepcopy(manifest)
+                    changed[key] = value
+                    with self.assertRaises(Refusal):
+                        validate_runpath_result(before, after, index, result, changed)
+            for kind in ("old", "extra", "elf_total"):
+                with self.subTest(kind=kind):
+                    changed = copy.deepcopy(after)
+                    if kind == "old":
+                        changed["files"]["prior.json"]["pin"] = pin(b"tampered")
+                    elif kind == "extra":
+                        changed["files"]["complete-python-prefix/bin/python"] = {"pin": pin(b"inert")}
+                    else:
+                        changed["totals"]["elf_bytes"] += 1
+                    with self.assertRaises(Refusal):
+                        validate_runpath_result(before, changed, index, result, manifest)
+
+        def test_outer_ledger_counts_ordinary_bytes_and_refuses_total(self):
+            with tempfile.TemporaryDirectory() as temp:
+                folder = Path(temp)
+                (folder / "one").write_bytes(b"abc")
+                (folder / "two").write_bytes(b"\x7fELFx")
+                for path in folder.iterdir():
+                    path.chmod(0o600)
+                state = {"evidence_bytes": 999}
+                got = recount_evidence(folder, state, time.monotonic() + 10)
+                self.assertEqual(got["totals"], {"entries": 2, "bytes": 8,
+                                                "elf_files": 1, "elf_bytes": 5})
+                self.assertEqual(state["evidence_bytes"], 8)
+                for key, value in (("evidence_bytes", 7), ("elf_retained_bytes", 4),
+                                   ("elf_files", 0), ("entries", 1)):
+                    with self.subTest(cap=key), patch.dict(LIMITS, **{key: value}):
+                        with self.assertRaises(Refusal):
+                            recount_evidence(folder, state, time.monotonic() + 10)
+                        self.assertFalse(state["evidence_ledger_verified"])
+                (folder / "alias").symlink_to(folder / "one")
+                with self.assertRaises(Refusal):
+                    evidence_ledger(folder, time.monotonic() + 10)
+
+        def test_partial_failure_recounts_and_preserves_original_exception(self):
+            before, after, index, result, manifest, raw = fixture()
+            sentinel = RuntimeError("synthetic partial preparation failure")
+            for bad_ledger in (False, True):
+                with self.subTest(bad_ledger=bad_ledger):
+                    calls, deadlines = [], []
+                    def prepare(folder, index_path, deadline):
+                        calls.append("prepare")
+                        deadlines.append(deadline)
+                        raise sentinel
+                    def scan(folder, deadline):
+                        deadlines.append(deadline)
+                        if bad_ledger:
+                            raise Refusal("synthetic total cap")
+                        return after
+                    hook = {"prepare": prepare, "index": index, "index_path": Path("/index")}
+                    state = {}
+                    deadline = time.monotonic() + 10
+                    with patch.dict(RUNPATH_HOOK, enabled=True, active_method=pin(b"method")), \
+                         patch(__name__ + ".load_runpath_hook", return_value=hook), \
+                         patch(__name__ + ".evidence_ledger", side_effect=scan):
+                        with self.assertRaises(RuntimeError) as raised:
+                            runpath_candidate_stage(Path("/inert"), state, deadline, before)
+                    self.assertIs(raised.exception, sentinel)
+                    self.assertEqual(calls, ["prepare"])
+                    self.assertEqual(set(deadlines), {deadline})
+                    self.assertEqual(state["runpath_candidates"]["status"], "FAILURE")
+                    self.assertTrue(state["runpath_candidates"]["partial_outputs_retained"])
+                    self.assertEqual(state["evidence_ledger_verified"], not bad_ledger)
+                    if not bad_ledger:
+                        self.assertEqual(state["evidence_bytes"], after["totals"]["bytes"])
+
+    started = time.monotonic()
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(RunpathWiringSourceTests)
+    if suite.countTestCases() != 6:
+        raise Refusal("fixed RUNPATH wiring Source inventory differs")
+    result = unittest.TextTestRunner(verbosity=2).run(suite)
+    elapsed = time.monotonic() - started
+    summary = {"schema": "hepta.audit.runpath-stager-wiring-source.v1",
+               "tests_run": result.testsRun, "successful": result.wasSuccessful(),
+               "elapsed_seconds": elapsed, "audit": counts,
+               "synthetic_interface_and_ordinary_file_controls_only": True,
+               "actual_81_ELFs_read": 0, "copied_runtime_executed": False,
+               "runtime_usable": False, "qualification": False}
+    print(json.dumps(summary, sort_keys=True), flush=True)
+    return 0 if (result.wasSuccessful() and result.testsRun == 6
+                 and not result.skipped and not result.expectedFailures
+                 and not result.unexpectedSuccesses and not any(counts.values())
+                 and elapsed < 30) else 1
+
+
+
 if __name__ == "__main__":
-    raise SystemExit(source_controls() if sys.argv[1:] == ["--source-controls"] else main())
+    raise SystemExit(wiring_source_controls() if sys.argv[1:] == ["--wiring-source-controls"]
+                     else source_controls() if sys.argv[1:] == ["--source-controls"] else main())
