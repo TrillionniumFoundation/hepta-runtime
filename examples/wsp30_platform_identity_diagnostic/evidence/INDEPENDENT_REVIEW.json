@@ -1,0 +1,78 @@
+{
+  "schema": "wsp30-independent-static-science-and-host-review-v1",
+  "reviewer": "weight_space_literature",
+  "status": "pass_for_frozen_observation_only_scope",
+  "blocking_defects": [],
+  "mechanical_receipt": {
+    "all_pass": true,
+    "checks": {
+      "expected_world_fields_unchanged": true,
+      "host_protocol_match": true,
+      "private_six": true,
+      "public_fourteen": true,
+      "source_binding_unchanged": true,
+      "sources_match": true,
+      "wsp28_protocol_unchanged": true,
+      "wsp29_protocol_unchanged": true
+    },
+    "host_expected_python_sha256": "869ff4b1d2d51e48d4b8cbba2decabccf5a4dc1c57c3890079dd486070eb6dff",
+    "reviewer_forward_calls": 0,
+    "reviewer_model_reads": 0,
+    "reviewer_native_calls": 0,
+    "reviewer_solver_calls": 0,
+    "sources": {
+      "PROTOCOL_FROZEN.json": {
+        "bytes": 9860,
+        "sha256": "12aa39a621928438c40abeb2fc80698ce3d6dd5276572993baad063b5f22a231"
+      },
+      "fetch_source_bundle.py": {
+        "bytes": 4535,
+        "sha256": "fe700d2a7ff713123c216dd9a125deb33105e58709807d0a03318eccf550e1e6"
+      },
+      "freeze_protocol.py": {
+        "bytes": 5180,
+        "sha256": "0c5486c447a3280c3a7e2d371c8fe545765066d97b9146b190fbee6fe066bae7"
+      },
+      "host_runner.py": {
+        "bytes": 6120,
+        "sha256": "fe66db596ba3a3755813a19c7cccb332f4ec037c92b4c27a8b4f73735b2d2a73"
+      },
+      "profile_runtime.py": {
+        "bytes": 5052,
+        "sha256": "703e2d526d03b2a11aa8f941283285c12ef9b09349aeb99b7e7506447d9098e5"
+      },
+      "run_diagnostic.py": {
+        "bytes": 14396,
+        "sha256": "5a904293ad92ffa2b5599069e6dfb95d0e3581ce84da2b1c9076bd0825eb32d1"
+      }
+    }
+  },
+  "scope": {
+    "model_checkpoint_or_array_reads": 0,
+    "forward_calls": 0,
+    "native_calls": 0,
+    "solver_calls": 0,
+    "training_calls": 0,
+    "remote_launches": 0,
+    "settings_changed": false,
+    "producer_qualification_repeated": false
+  },
+  "findings": [
+    "Runner checks all four frozen source hashes, original source/data identities, numeric versions and one-CPU affinity. Host independently pins protocol 12aa39a6... and Python ELF 869ff4b1..., reuses existing deps/research and performs zero installation.",
+    "Each of the two fixed worlds has exactly one original prepare_world call. A BEFORE_PREPARE receipt precedes it. No retry, observer hook, monkeypatch, alternative arithmetic, added model forward, WSP28/WSP29 entry point, LP, native verifier, candidate optimization or checkpoint serialization is called.",
+    "The original prepare_world itself contains its usual per-state model computations. 'Two calls' does not mean only two neural forward evaluations; the guarantee is no extra forward outside that original implementation.",
+    "All observed keys used from raw law_graph were checked against its pinned source: posterior, terminal_rewards, edges and probability_sum_error_max exist. Identity observations separately report target, H, masks, state/root/order/action map and both graphs.",
+    "Expected WSP28/WSP29 protocol hashes, world identities and source bindings are unchanged. New private observations are explicitly not replacements for the original frozen inputs.",
+    "Profile uses verified public NumPy2.3.5/SciPy1.17 APIs and records unavailable interfaces without installing substitutes. Actual loaded file identities use basenames and hashes publicly. Config, complete dispatch text, paths and detailed pool records remain private; the node string is additionally redacted from NumPy runtime text.",
+    "Six private files are allowlisted; public/private directories are disjoint and outside the scientific source. Host packs private data only under private/ in a ZIP explicitly labelled private. Public publication requires selection and review of the fourteen allowed output names, not publication of the complete ZIP.",
+    "The host reasserts the previous declared one-thread/one-affinity execution profile. The diagnostic/profile code does not tune SIMD, swap BLAS or run alternative numeric settings.",
+    "observations_complete and host diagnostic_completed mean collection completed, not that all_frozen_identities_match is true. Neither status repairs WSP28, proves native correctness nor establishes WSP29 separability.",
+    "Same-platform actual-versus-checked score difference is correctly distinguished from unavailable cross-platform absolute/relative/ULP comparisons. Hash differences have no magnitude; no root cause is inferred from a version or fingerprint."
+  ],
+  "limitations": [
+    "Library-name filtering and currently loaded module inspection are a bounded fingerprint, not a complete provenance proof for every OS/library variant. Missing interfaces remain unavailable.",
+    "Per-invocation create-only directories do not enforce an across-launch budget. Root must bind this exact host runner and durable launch identity, preserve ambiguity and avoid retries.",
+    "Profile or collection failures may leave partial evidence; logs and exact failure status must be preserved rather than relabelled success.",
+    "No Kaggle reference H arrays were possessed or located by this reviewer. Only previously known source/results hashes and fixed candidate archive identities had been reviewed."
+  ]
+}

@@ -275,7 +275,9 @@ HeptaRuntime 已实际执行两次 Kaggle CPU 的 plan → execute → inspect �
 
 新的[纯理论诊断](neuron/belief_linear_diagnostic/THEORY.zh-CN.md)将固定 hidden48 的 Belief 行写成49维仿射分类问题。对严格 terminal 方向标签，存在正确读出等价于带符号特征行的凸包不包含原点；精确的非负、和为1且加权特征和为0的见证可以证明该固定仿射族不可分。有界参数盒另有支持函数上界，能将“给定预算不足”与“无界仿射读出也不足”分开。只有相同可用表示、mask和事件时间下的严格冲突，才排除该表示上的任意确定性读出。
 
-这仍是推导与实验合同，新增checkpoint读取、特征读取、求解和forward均为0，**实际fit53的B49可分性尚未判定**。两law标签冲突可能只是两个逐状态oracle要求不相容；它不证明原WSP25/WSP27的共同价值与retention目标无解。零gap应保留动作集合，deadline、first-passage、reset history也不能混作同一个目标。未来改变B后，须重算完整策略价值，不能直接把固定Q当作新策略的真值。
+实际诊断现已实现并封存为 [WSP29](../wsp29_belief_separability/README.zh-CN.md)：三组固定问题各最多一次30秒LP，随后用actual-binary64 beta的逐行Fraction正间隔或精确simplex λ的零stationarity给证书。固定支持只允许一次RREF，失败保持unresolved。首次27项合成资格通过，只运行一个小型XOR LP，未运行真实checkpoint诊断。[协议](../wsp29_belief_separability/PROTOCOL_FROZEN.json)、[独立审阅](../wsp29_belief_separability/evidence/INDEPENDENT_REVIEW.md)
+
+**实际fit53的B49可分性尚未判定**。两law标签冲突可能只是两个逐状态oracle要求不相容；它不证明原WSP25/WSP27的共同价值与retention目标无解。零gap应保留动作集合，deadline、first-passage、reset history也不能混作同一个目标。未来改变B后，须重算完整策略价值，不能直接把固定Q当作新策略的真值。WSP28的ROG特征/动作身份拒绝尚需独立拆分诊断；WSP29不在已知不匹配的平台上盲目重复同一资格门，也不会把旧expected H替换成新观察值。
 
 ## 7. 已实际运行的 HIA 原生部分
 
@@ -343,7 +345,13 @@ HIA 在单独对齐的参数 buffer 中预检并写入 166 words，宿主保留�
 
 [WSP28](../wsp28_native_affine_margin/README.zh-CN.md)将至多147项的 b−Aδ 区间计算与margin接受比较放进HIA整数内核。Q29系数/参数增量端点相乘直接产生Q58；有界性推导保证signed64不溢出，整个输入完成检查后才写输出。首次资格61个合法原生行、90个全局顶点对照、35个原生拒绝、7个宿主范围拒绝，错误接受和Fraction差异均为0；12次保守拒绝单列，不当成格式失败。
 
-WSP26实际候选的1,500行集成另行冻结，逐条使用两个实际存储词各自的Fraction之差和exact RHS，随后核对原完整模型1,004状态及两已知law。科学来源、合格native image与原候选身份均未改。云传输准备因当前资源/输入通道问题另备ROG隔离执行；此处发布的是源、数学、资格与运输审阅，尚无实际候选集成结果。它不重新优化权重，不重复WSP27，也不把资格通过记为全模型原生化。
+WSP26实际候选的1,500行集成另行冻结，逐条使用两个实际存储词各自的Fraction之差和exact RHS，随后核对原完整模型1,004状态及两已知law。首次ROG执行已在基线准备阶段被固定动作/特征身份门拒绝，native0、LP0、改参0；140.706秒为包含解释器和依赖安装的运输总时间，不是native耗时。原候选字节未变，8,023-byte完整归档与11个成员已核对。[原始失败与归档证据](../wsp28_native_affine_margin/evidence/host_v1/ARTIFACT_VERIFICATION.json)。尚不能区分target还是H不同，更不能先认定具体浮点库或权重错误；原协议未放宽，也未重试。
+
+### 7.9 分离平台漂移与 Belief 表达能力
+
+[WSP30](../wsp30_platform_identity_diagnostic/README.zh-CN.md)单独冻结两 world 的原始 prepare_world 观察，分别核对 target、H、state/root/order、action/mask 和两套 graph；源码、数值 profile 及隔离宿主运输均已静态独立审阅。本快照尚未执行该诊断。没有旧平台参考数组时，hash 差异不能转成绝对、相对或 ULP 误差，也不能据此认定具体库是原因。[迁移证明义务](../wsp30_platform_identity_diagnostic/PORTABILITY_OBLIGATIONS.md)给出 A、b 区间和机器 score 误差的保守传播，并明确同一 H 的相关性、1,284 条固定 terminal 比较和原 tie 顺序均须覆盖；已有内核不等于已有全网络区间 forward。
+
+[WSP29](../wsp29_belief_separability/README.zh-CN.md)把 Belief 头缺陷拆成可证明的线性分离问题：共享 B 的正 margin 见证，或精确非负凸组合 Gᵀλ=0 的不可分见证。27 项资格通过，只有一个四行 XOR 合成 LP；实际 checkpoint 诊断尚未运行。当前三条 Colab CPU 身份在 07:50 UTC 均报告 AUTH_KEYRING_LOCKED；独立 ROG 执行还需先解明 WSP28 的共享 H 身份失败。冻结期望值不因资源或平台改变而被替换。
 
 ## 8. 原生子系统还缺哪些连接
 

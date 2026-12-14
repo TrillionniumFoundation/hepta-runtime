@@ -1,7 +1,13 @@
 {
+  "actual_integration": {
+    "artifact_verification_sha256": "2ea3a406068b3c4c309ad9f80a9eb1c5610380141dfb51534c65991c7be48a49",
+    "failure_sha256": "0794cfc824b6417276ad80802c3bfca6c09e5695d2f9de84dd7df72a76a7221a",
+    "retried": false,
+    "status": "failed_frozen_action_or_feature_identity"
+  },
   "all_frozen_source_hashes_match": true,
   "build_receipt_sha256": "0a1e074d4093fa82977e0c353933e8b51e6f05203a439a3561afbd4816379252",
-  "file_count": 32,
+  "file_count": 44,
   "files": [
     {
       "bytes": 4388,
@@ -29,9 +35,9 @@
       "sha256": "fdfc59856750d36fbb13af423018bafb2767fcdba9304bfc6b1070fb1cab701d"
     },
     {
-      "bytes": 10453,
+      "bytes": 12017,
       "path": "README.zh-CN.md",
-      "sha256": "62e55a24bbd76e7afdca69828cdde56b4c3d5e222208e8ee5bdf6fca52a9a163"
+      "sha256": "fc59e96fbe2929620b7c9d107265d054194874521df55db6744083d2f95187fc"
     },
     {
       "bytes": 13124,
@@ -114,6 +120,66 @@
       "sha256": "0a1e074d4093fa82977e0c353933e8b51e6f05203a439a3561afbd4816379252"
     },
     {
+      "bytes": 2589,
+      "path": "evidence/host_v1/ARTIFACT_VERIFICATION.json",
+      "sha256": "2ea3a406068b3c4c309ad9f80a9eb1c5610380141dfb51534c65991c7be48a49"
+    },
+    {
+      "bytes": 14929,
+      "path": "evidence/host_v1/PUBLIC_SOURCE_BINDING.json",
+      "sha256": "b81e77447ff37c610723cbda6589f1c7ee185cfd5ce94c09947e45b28fa9cb72"
+    },
+    {
+      "bytes": 727,
+      "path": "evidence/host_v1/PYTHON312_RECEIPT.json",
+      "sha256": "5e818213b3921c249d2c56a406d8300ff5110b86548811ae2aeab871fe38b7b7"
+    },
+    {
+      "bytes": 1754,
+      "path": "evidence/host_v1/TRANSPORT_DECISION_FROZEN.json",
+      "sha256": "9db17dfba7202093b1d894ed5a6577d501aafb7f119506f091e9e97c9f373ed4"
+    },
+    {
+      "bytes": 2922,
+      "path": "evidence/host_v1/TRANSPORT_RECEIPT.json",
+      "sha256": "ceaf2d204654951ed7f74e63a2c7dc4a8dc48105d51f59288061aba21cb63682"
+    },
+    {
+      "bytes": 852,
+      "path": "evidence/host_v1/dependency_install.log",
+      "sha256": "2e015f13588cc032b009a87ae78d5e3f4313f8caf6758af60bf39142160333c0"
+    },
+    {
+      "bytes": 208,
+      "path": "evidence/host_v1/run/COMPLETE.json",
+      "sha256": "bc91500d2f7f469c9d30f7188a0079b5487d5cb1ac7186f6fe075f941463da69"
+    },
+    {
+      "bytes": 355,
+      "path": "evidence/host_v1/run/FAILURE.json",
+      "sha256": "0794cfc824b6417276ad80802c3bfca6c09e5695d2f9de84dd7df72a76a7221a"
+    },
+    {
+      "bytes": 450,
+      "path": "evidence/host_v1/run/MANIFEST.json",
+      "sha256": "7406044e680589dd05ef016879b543f5ef60f641bb5eaeb85984753dad3fdd36"
+    },
+    {
+      "bytes": 530,
+      "path": "evidence/host_v1/run/RUN_STARTED.json",
+      "sha256": "b6dfb9c0bcfe8932f129af2d5278e839e0100b85af421a92089832000b205b51"
+    },
+    {
+      "bytes": 0,
+      "path": "evidence/host_v1/science.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 66,
+      "path": "evidence/host_v1/science.stdout.log",
+      "sha256": "88dfb8f9863ebc02d19712038954b9629aa53f053c687d5713541d6d934b7a7b"
+    },
+    {
       "bytes": 35157,
       "path": "evidence/qualification.json",
       "sha256": "f8b18c0a9e9047fb4a4e710cf2b55902baa6fe95ec9d31cba51de150147b660d"
@@ -177,15 +243,19 @@
   },
   "qualification_sha256": "f8b18c0a9e9047fb4a4e710cf2b55902baa6fe95ec9d31cba51de150147b660d",
   "schema": "wsp28-public-native-row-research-manifest-v1",
-  "scope": "Frozen bounded integer kernel, first synthetic native qualification, frozen actual-candidate integration, static-reviewed cloud/isolated-host transports; no actual-candidate execution result at this snapshot.",
+  "scope": "Qualified bounded native integer kernel; first actual-candidate host integration failed during frozen baseline preparation; no actual native row or LP call. Full failure evidence preserved.",
   "scope_limits": {
+    "actual_integration_baseline_preparation_started": true,
+    "actual_integration_lp_calls": 0,
+    "actual_integration_native_calls": 0,
+    "actual_integration_parameter_edits": 0,
+    "actual_internal_forward_count_instrumented": false,
     "full_model_native": false,
     "global_optimality": false,
     "per_row_actual_numeric_margins_published": false,
     "private_parameter_arrays_in_public_files": false,
     "production_adoption": false,
-    "real_checkpoint_reads_for_this_delivery": 0,
-    "real_lp_calls_for_this_delivery": 0,
-    "real_model_forward_calls_for_this_delivery": 0
+    "qualification_real_checkpoint_reads": 0,
+    "qualification_real_model_forward_calls": 0
   }
 }

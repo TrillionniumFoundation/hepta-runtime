@@ -2,7 +2,7 @@
 
 WSP28 把单行 \(b-A\delta\) 的保守区间计算和 margin 判定放进实际执行的 HIA 整数内核。最多 147 项，A 与实际参数增量的端点使用 Q29，b 和 margin 使用 Q58。内核先检查整个输入，再计算每项四个端点乘积的极值，最后写出区间和判定。
 
-**内核已通过首次冻结资格；真实 WSP26 checkpoint 的 1,500 行集成代码另行冻结，留给云端执行。** 来源绑定、Fraction 向外编码、完整模型前向及已知 law 价值仍由宿主负责。这里是 primal margin 验证组件，不是新的候选优化器或完整 HIA 模型。
+**内核已通过首次冻结资格；真实 WSP26 checkpoint 的首次 ROG 集成在固定动作/特征身份门被拒绝，尚未进入 1,500 行原生验收。** 原失败与冻结协议保留。来源绑定、Fraction 向外编码、完整模型前向及已知 law 价值仍由宿主负责。这里是 primal margin 验证组件，不是新的候选优化器或完整 HIA 模型。
 
 ## 已执行证据
 
@@ -119,7 +119,17 @@ python -B run_checkpoint.py \
 
 同资源通道的 WSP27 提交已返回 429，并在原任务远端核对时遭遇 kernels.get 403；WSP28 没有发起云端提交。Colab 最新 CPU 评价存在 ready 账号，但当前 router 不支持该完整私有输入 manifest。为推进独立的原生验证，另冻结 [host_runner.py](host_runner.py) 和 [host 运输协议](HOST_TRANSPORT_PROTOCOL.json)，在 ROG 读取已有的同一私有候选。它使用同一 source bundle、同一合格 image、同一科学协议及原 hash-pinned Python3.12.16；固定 NumPy2.3.5、SciPy1.17.0 和一个 CPU。
 
-此处只准备一次 run_checkpoint 调用，不调用 WSP27、不求解 LP、不生成或安装参数；cloud payload 只作为已固定源与 native code 容器解析，不执行其 main。两个运输方案不能重复计为两轮科学实验。真实 host 验收结果将单独登记，准备与语法/身份核查不代表 1,500 行已执行，也不代表云端成功。
+此处只准备一次 run_checkpoint 调用，不调用 WSP27、不求解 LP、不生成或安装参数；cloud payload 只作为已固定源与 native code 容器解析，不执行其 main。两个运输方案不能重复计为两轮科学实验。准备与语法/身份核查不代表 1,500 行已执行，也不代表云端成功。
+
+### 首次真实 host 集成的拒绝结果
+
+UTC 2026-12-14 07:48:47 至 07:51:07，ROG 使用已公开 commit `bf2e5766ba545ae71fcbecf24ec17e4c78fe1a3b` 的固定运输代码执行一次。完整运输用时140.706秒，包含解释器下载、源获取及NumPy/SciPy安装；这不是原生验证耗时。[运输回执](evidence/host_v1/TRANSPORT_RECEIPT.json)
+
+子进程实际启动，Python3.12.16、NumPy2.3.5、SciPy1.17.0、科学源和原候选身份检查通过；随后在 `prepare_only_frozen_old1004` 抛出 `fixed action/feature identity differs`。原协议把 target 与 H 的两个哈希检查放在同一错误消息下，因此该回执不能区分是哪一个不同，也不能先认定CPU、libm、BLAS或模型权重是根因。[原始失败](evidence/host_v1/run/FAILURE.json)、[完成记录](evidence/host_v1/run/COMPLETE.json)
+
+**native calls=0，LP calls=0，参数修改=0，原候选字节不变。** 这是一轮进入实际基线准备后被身份门拒绝的联通，不是原生数学内核算错，也不是完整模型验收通过。宿主artifact创建和外层return0仅表示失败证据完成打包，不能替代科学pass。8,023-byte ZIP的完整SHA、11个成员、内部manifest和公私边界已经核对。[归档核验](evidence/host_v1/ARTIFACT_VERIFICATION.json)
+
+原冻结协议不修改、不覆盖、不重试。下一步单独诊断 target/H/graph 的身份差异，再决定是否需要独立的平台复现协议；不能把观察到的新哈希写回旧协议来制造通过。
 
 既有 Runtime Rust artifact patch/restore 仍负责其自己的持久化路径；本目录新增的是一个实际 HIA 整数检查内核。原生 LP、完整 HIA forward、整个 NDU 全局 gate 和 crash-atomic 模型事务均不在本组件的完成声明内。
 
