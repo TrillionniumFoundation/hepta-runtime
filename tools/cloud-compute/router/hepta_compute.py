@@ -26,7 +26,7 @@ import sys
 import time
 import uuid
 
-VERSION = "0.1.1"
+VERSION = "0.1.2"
 SAFE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}\Z")
 PROVIDERS = ("kaggle", "colab")
 TERMINAL = {"COLLECTED", "CLEANED_NOT_EXECUTED", "REJECTED", "EXPIRED"}
@@ -34,6 +34,10 @@ COLAB_TERMINAL = {"succeeded", "failed", "cancelled", "timed_out"}
 COLAB_READY_PHASES = {"runtime_ready", "kernel_ready", "bound"}
 KAGGLE_TERMINAL = {"COMPLETE", "ERROR", "CANCEL_ACKNOWLEDGED"}
 MAX_SOURCE = 2 * 1024 * 1024
+COLAB_LEGACY_RESOURCE = "legacy-600s-32m-v1"
+COLAB_RESEARCH_RESOURCE = "research-3600s-128m-v1"
+COLAB_RESOURCE_LIMITS = {COLAB_LEGACY_RESOURCE: (600, 32 << 20, 8 << 20),
+                         COLAB_RESEARCH_RESOURCE: (3600, 128 << 20, 8 << 20)}
 
 
 class RouterError(Exception):
@@ -143,6 +147,27 @@ def account_identity(provider, account):
     return digest((provider + ":" + identifier.strip().casefold()).encode())
 
 
+def colab_resource_contract(name=COLAB_LEGACY_RESOURCE):
+    if type(name) is not str or name not in COLAB_RESOURCE_LIMITS:
+        raise RouterError("COLAB_RESOURCE_PROFILE_NOT_SUPPORTED")
+    fields = ("max_wall_seconds", "max_artifact_bytes", "max_output_bytes")
+    value = {"schema": "hepta-colab-resource-v1", "name": name,
+             "limits": dict(zip(fields, COLAB_RESOURCE_LIMITS[name]))}
+    return value | {"sha256": digest(canonical(value))}
+
+
+def verify_colab_resources(record, receipt, *, bound=False):
+    expected = colab_resource_contract(record["intent"].get(
+        "colab_resource_profile", COLAB_LEGACY_RESOURCE))
+    observed = receipt.get("resource_contract")
+    if observed is None and expected["name"] == COLAB_LEGACY_RESOURCE:
+        return  # Original pre-selector receipts keep their original contract.
+    if canonical(observed) != canonical(expected):
+        raise RouterError("COLAB_RESOURCE_CONTRACT_MISMATCH")
+    if bound and receipt.get("bound_resource_contract_sha256") != expected["sha256"]:
+        raise RouterError("COLAB_BOUND_RESOURCE_CONTRACT_MISMATCH")
+
+
 def validate_provider_intent(provider, intent, payload):
     try:
         payload.decode("utf-8")
@@ -151,7 +176,8 @@ def validate_provider_intent(provider, intent, payload):
     if provider == "colab":
         if len(payload) > 262144:
             raise RouterError("COLAB_SOURCE_LIMIT_EXCEEDED")
-        if not 1 <= intent["timeout"] <= 600:
+        limits = colab_resource_contract(intent.get("colab_resource_profile", COLAB_LEGACY_RESOURCE))["limits"]
+        if type(intent["timeout"]) is not int or not 1 <= intent["timeout"] <= limits["max_wall_seconds"]:
             raise RouterError("COLAB_PROFILE_WALL_LIMIT_EXCEEDED")
         if len(intent["artifacts"]) > 32 or set(intent["artifacts"]) & {"stdout", "stderr"}:
             raise RouterError("COLAB_ARTIFACT_CONTRACT_INVALID")
@@ -166,7 +192,8 @@ def safe_receipt(data):
                "cloud_execution_stopped", "phase", "key", "owned_runtime", "owned_kernel", "profile_hash",
                "runtime_submit_attempts", "release_submit_attempts", "kernel_submit_attempts", "updated_at", "actual_spec",
                "refusal_http_status", "refusal_source", "remote_submission_replayed", "reconciled",
-               "local_only_cancel", "cleanup_reason", "never_dispatched", "cleanup_evidence"}
+               "local_only_cancel", "cleanup_reason", "never_dispatched", "cleanup_evidence",
+               "resource_contract", "bound_resource_contract_sha256"}
     out = {k: v for k, v in data.items() if k in allowed}
     if isinstance(out.get("last_error"), dict):
         out["last_error"] = {k: v for k, v in out["last_error"].items() if k in ("code", "type")}
@@ -380,6 +407,8 @@ class Router:
                         result["blockers"].append("EXISTING_RUNTIME_REQUIRES_EXPLICIT_BINDING")
                     readiness = self.launcher.call(provider, account, ["manage", "readiness"])
                     result["profile_binding_ready"] = readiness.get("job_profile_supported") is True
+                    supported = readiness.get("resource_profiles", [])
+                    result["resource_profiles"] = supported if type(supported) is list else []
                     result["allocation_blockers"] = [
                         {k: item.get(k) for k in ("key", "phase", "error_code") if item.get(k) is not None}
                         for item in readiness.get("allocation_blockers", [])]
@@ -435,7 +464,11 @@ class Router:
                 "elapsed_seconds": round(time.monotonic() - started, 3), "candidates": observations,
                 "quota_is_allocation_guarantee": False, "automatic_account_rotation": False}
 
-    def plan(self, request_id, source, *, provider=None, account=None, accelerator="T4", wall_seconds=120, artifacts=()):
+    def plan(self, request_id, source, *, provider=None, account=None, accelerator="T4", wall_seconds=120, artifacts=(),
+             colab_resource_profile=COLAB_LEGACY_RESOURCE):
+        colab_resource_contract(colab_resource_profile)
+        if colab_resource_profile != COLAB_LEGACY_RESOURCE and provider != "colab":
+            raise RouterError("COLAB_RESOURCE_PROFILE_REQUIRES_EXPLICIT_PROVIDER")
         if not SAFE_ID.fullmatch(request_id):
             raise RouterError("INVALID_REQUEST_ID")
         source = Path(source)
@@ -453,6 +486,8 @@ class Router:
         intent = {"source_sha256": digest(payload), "timeout": wall_seconds, "accelerator": accelerator,
                   "requested_provider": provider, "requested_account": account, "artifacts": names,
                   "kaggle_internet": False, "kaggle_private": True}
+        if colab_resource_profile != COLAB_LEGACY_RESOURCE:
+            intent["colab_resource_profile"] = colab_resource_profile
         validate_provider_intent(provider or "kaggle", intent, payload)
         fingerprint = digest(canonical(intent))
         with self.store.request_lock(request_id):
@@ -471,6 +506,9 @@ class Router:
             for candidate in evaluation["candidates"]:
                 try:
                     validate_provider_intent(candidate["provider"], intent, payload)
+                    if (colab_resource_profile != COLAB_LEGACY_RESOURCE
+                            and colab_resource_profile not in candidate.get("resource_profiles", [])):
+                        raise RouterError("COLAB_RESOURCE_PROFILE_UNAVAILABLE")
                 except RouterError as exc:
                     candidate["blockers"].append(exc.code)
                     candidate["ready"] = False
@@ -803,14 +841,19 @@ class Router:
                                     "--source", record["source"], "--timeout", str(intent["timeout"]), "--accelerator", model], timeout=180)
                     else:
                         model = "NONE" if intent["accelerator"] == "cpu" else intent["accelerator"]
-                        allocation = self.effect(record, "allocate", ["manage", "create", "--key", record["provision_key"],
-                            "--kind", "cpu" if model == "NONE" else "gpu", "--accelerator", model, "--shape", "standard"], timeout=150)
+                        create_args = ["manage", "create", "--key", record["provision_key"],
+                            "--kind", "cpu" if model == "NONE" else "gpu", "--accelerator", model, "--shape", "standard"]
+                        if "colab_resource_profile" in intent:
+                            create_args.extend(["--resource-profile", intent["colab_resource_profile"]])
+                        allocation = self.effect(record, "allocate", create_args, timeout=150)
+                        verify_colab_resources(record, allocation)
                         if allocation.get("phase") not in COLAB_READY_PHASES:
                             raise RouterError("ALLOCATION_NOT_CONFIRMED")
                         if not self.require_colab_ownership(record, allocation):
                             return record
                         bound = self.effect(record, "bind", ["--provision-key", record["provision_key"], "manage", "bind",
                                             "--key", record["provision_key"]], timeout=150)
+                        verify_colab_resources(record, bound, bound=True)
                         if bound.get("phase") != "bound":
                             raise RouterError("PROFILE_BINDING_NOT_CONFIRMED")
                         args = self.colab_args(record, "submit", "--key", record["provider_request_id"], "--code-file",
@@ -1073,6 +1116,8 @@ def parser():
             command.add_argument("--request-id", required=True)
             command.add_argument("--source", type=Path, required=True)
             command.add_argument("--artifact", action="append", default=[])
+            command.add_argument("--colab-resource-profile", choices=tuple(COLAB_RESOURCE_LIMITS),
+                                 default=COLAB_LEGACY_RESOURCE)
     for name in ("execute", "inspect", "collect"):
         command = commands.add_parser(name)
         command.add_argument("--request-id", required=True)
@@ -1090,7 +1135,8 @@ def main(argv=None):
             out = router.evaluate(provider=args.provider, account=args.account, accelerator=args.accelerator, wall_seconds=args.timeout)
         elif args.command == "plan":
             out = router.plan(args.request_id, args.source, provider=args.provider, account=args.account,
-                              accelerator=args.accelerator, wall_seconds=args.timeout, artifacts=args.artifact)
+                              accelerator=args.accelerator, wall_seconds=args.timeout, artifacts=args.artifact,
+                              colab_resource_profile=args.colab_resource_profile)
         elif args.command == "execute":
             out = router.execute(args.request_id)
         elif args.command == "inspect":

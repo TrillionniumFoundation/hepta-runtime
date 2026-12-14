@@ -299,3 +299,41 @@ python -m py_compile hepta_colab.py remote_runner.py
 ### 最终输出限额
 
 Runner 在子进程及其进程组停止后重新检查 stdout/stderr 的最终字节数。即使子进程在两次轮询之间以退出码 0 结束，任何一个输出流超过 `max_output_bytes` 也会报告 `failed` 和 `output_size_limit`。等于限额仍可成功。历史任务继续绑定原 runner 哈希；升级部署必须保留对应旧版本。
+
+## Closed resource profiles for new research requests
+
+The source now supports an explicit `research-3600s-128m-v1` resource contract
+for separately reviewed research jobs. This source addition is not evidence of
+an installed release, an available allocation, or a completed cloud experiment.
+The existing `legacy-600s-32m-v1` contract remains the default: 600 seconds,
+32 MiB per artifact/file, and 8 MiB captured output. Research requests allow
+3600 seconds, 128 MiB per artifact/file, and the same 8 MiB captured output.
+These values stay within the pre-existing Profile maximums.
+
+Use the router's `plan --provider colab --colab-resource-profile
+research-3600s-128m-v1`, or the provisioner's `manage create --resource-profile
+research-3600s-128m-v1`. The selector is accepted only at creation/planning.
+Its exact contract is durably recorded before allocation, bound into the new
+profile fingerprint, and checked again by scoped submit/run. Bind cannot choose
+new limits. Reusing a request key with a different resource contract is a
+conflict, and an unknown earlier effect is not replayed.
+
+Old records without the selector normalize to the legacy contract without
+changing their original intent or profile fields. A deployment must retain
+old release directories and their runner hashes in the existing release
+dispatcher; do not rewrite old job records or use the new runner for an old
+immutable job. The new runner has an actual pre-claim resource type/range
+check, so its distinct hash identifies a behavioral source change.
+
+The complete private UTF-8 code limit remains 262144 bytes; the 64 KiB control
+write limit is unchanged. Whole small private inputs may be constants in that
+authenticated complete code, subject to the whole-code hash and size gate.
+This does not authorize splitting a larger original file to evade a limit.
+Large public inputs need a separately reviewed bounded transfer protocol.
+
+Each job still declares at most 32 complete output artifacts. Router collection
+defaults to 64 MiB and permits an explicit total limit up to 1 GiB. Collection
+verifies complete file sizes and hashes into its private retained output
+directory before releasing that job's owned runtime. Multiple jobs require
+separate predeclared identities, aggregate study budgets and complete raw
+retention; collecting one job does not retain its runtime for another job.
