@@ -452,7 +452,13 @@ def main():
         raise PermissionError("private account-owned socket directory required")
     if socket_path.exists() or socket_path.is_symlink():
         socket_path.unlink()
-    server = UnixThreadingHTTPServer(str(socket_path), Handler)
+    # HTTP startup is still single-threaded here. Bind the inode with its final
+    # private mode so discovery cannot observe broader permissions before chmod.
+    previous_umask = os.umask(0o177)
+    try:
+        server = UnixThreadingHTTPServer(str(socket_path), Handler)
+    finally:
+        os.umask(previous_umask)
     server.upstream = args.upstream
     server.token = token
     os.chmod(socket_path, 0o600)

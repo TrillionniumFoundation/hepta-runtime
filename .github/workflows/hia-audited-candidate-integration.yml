@@ -41,7 +41,7 @@ permissions:
 env:
   # Freeze this feature pair; historical results retain their original source pins.
   # The exact producer must still pass all existing Runtime admission checks.
-  HEPTA_SOURCE_SHA: '208aaa493ddcb8f29aa8d2e64afe989eec9fd631'
+  HEPTA_SOURCE_SHA: 'dafd797f12c3175241d5977166a243db51b2cea7'
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
@@ -51,7 +51,11 @@ jobs:
   common-native:
     name: Audited candidate cold, language, MCP and native lease integration
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # Includes cold/Typed setup and all sequential ARM owner scenes. The retained
+    # 0d39 run reached 772 completed MCP calls before the former outer 45-minute
+    # deadline, with the JSON Core scenes still pending. Individual compiler,
+    # cold replay, worker, proof and fixture-context limits remain unchanged.
+    timeout-minutes: 60
     steps:
       - name: Checkout exact Runtime candidate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -268,12 +272,12 @@ jobs:
             --selfhost-scalar-shared-producer \
             --selfhost-scalar-shared-execution \
             --selfhost-scalar-leaf-execution \
+            "${typed_workspace_args[@]}" \
             --hosted-arm64-objects \
             --hosted-arm64-object-proofs \
             --hosted-arm64-native-owners \
             --hosted-arm64-native-core-owners \
             --hosted-arm64-native-json-core-owners \
-            "${typed_workspace_args[@]}" \
             --allow-disposable-sshd 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/integration.log"
 
       - name: Preserve original stage outcomes

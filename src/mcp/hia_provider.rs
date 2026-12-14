@@ -1146,6 +1146,11 @@ fn validate_result_bindings(
 		bail!("HIA Typed workspace delivery does not admit completed execution or activation");
 	}
 	let result = &response["result"];
+	// Verification has no emission-profile marker in the unchanged public schema.
+	// Keep the main-line refusal while adding separately selected ARM result fields.
+	if tool == "hia_verify" && result.get("hosted_scalar_object_profile").is_some() {
+		bail!("HIA verification introduced an unsupported emitted-target marker");
+	}
 	if matches!(tool, "hia_emit" | "hia_verify") {
 		match profile.typed_scalar_workspace_profile {
 			Some(typed)

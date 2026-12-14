@@ -1,0 +1,21 @@
+
+
+// Oracle-only entry; uses the unchanged original parser with a visibility bridge.
+pub fn oracle_entry(input: &serde_json::Value) -> serde_json::Value {
+    match parser::oracle_entry(input) {
+        Ok(value) => value,
+        Err(error) => serde_json::json!({"ok":false,"error":format!("{error:#}")}),
+    }
+}
+
+
+// Raw-byte test visibility only. The complete original WorkerRequest and all
+// original parser functions and tests above remain byte-for-byte unchanged.
+pub fn oracle_worker_request_bytes(bytes: &[u8]) -> serde_json::Value {
+    match serde_json::from_slice::<WorkerRequest>(bytes) {
+        Ok(request) => serde_json::json!({"ok": true, "request": request}),
+        Err(error) => serde_json::json!({"ok": false, "error": error.to_string(),
+            "line": error.line(), "column": error.column(),
+            "category": format!("{:?}", error.classify())}),
+    }
+}

@@ -5331,6 +5331,11 @@ fn typed_workspace_configuration_requires_exactly_seven_closed_admin_fields() {
 		let mut raw = full.clone();
 		raw["hia_worker"][field] = Value::Null;
 		let parsed: RuntimeConfig = serde_json::from_value(raw).unwrap();
+		assert_eq!(
+			parsed.validate().is_ok(),
+			!hia_contract::C703_CONTRACT_SELECTED,
+			"{field}"
+		);
 		assert_eq!(serde_json::to_value(parsed).unwrap(), full, "{field}");
 	}
 	for legacy in [
@@ -6160,5 +6165,45 @@ fn typed_workspace_preflight_checks_scope_before_constructing_worker_requests() 
 			&emit.profile
 		)
 		.is_err());
+	}
+}
+
+#[test]
+fn typed_and_arm_producers_require_separate_administrator_profiles() {
+	let typed = serde_json::to_value(typed_workspace_config()).unwrap();
+	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+		let mut selections = vec![
+			hosted_scalar_config(target),
+			hosted_scalar_proof_config(target),
+		];
+		for proof in [false, true] {
+			selections.push(native_arm_owner_config(target, proof));
+			selections.push(native_core_arm_owner_config(target, proof));
+			selections.push(native_json_packet_arm_owner_config(target, proof));
+		}
+		for selected in selections {
+			if hia_contract::C703_CONTRACT_SELECTED {
+				assert_c703_operator_profile_denied(
+					&selected,
+					"hia_artifact",
+					artifact_request("separate-producer"),
+				);
+			} else {
+				selected.validate().unwrap();
+			}
+			let mut mixed = serde_json::to_value(selected).unwrap();
+			for field in TYPED_WORKSPACE_FIELDS {
+				mixed["hia_worker"][field] = typed["hia_worker"][field].clone();
+			}
+			let mixed: RuntimeConfig = serde_json::from_value(mixed).unwrap();
+			assert!(mixed.validate().is_err());
+			assert!(prepare_request(
+				&mixed,
+				"hia_artifact",
+				artifact_request("mixed-producer"),
+				Path::new("/controller"),
+			)
+			.is_err());
+		}
 	}
 }

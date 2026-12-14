@@ -72,6 +72,41 @@ class ChatGPTBridge(unittest.TestCase):
             os.chmod(p,0o644)
             with self.assertRaises(PermissionError):B.private_file(p)
 
+    def test_http_socket_is_private_from_bind_and_restores_umask(self):
+        for fail_constructor in (False, True):
+            with self.subTest(fail_constructor=fail_constructor), tempfile.TemporaryDirectory() as d:
+                root = pathlib.Path(d)
+                token = root / "token"
+                token.write_bytes(b"fixture-secret")
+                token.chmod(0o600)
+                socket_path = root / "bridge.sock"
+                initial_modes = []
+
+                class StartupServer(B.UnixThreadingHTTPServer):
+                    def server_activate(self):
+                        # Observe the bound inode before main's later chmod.
+                        initial_modes.append(socket_path.stat().st_mode & 0o777)
+                        super().server_activate()
+                        if fail_constructor:
+                            raise OSError("fixture constructor failure")
+
+                    def serve_forever(self, poll_interval=0.5):
+                        pass
+
+                previous_umask = os.umask(0o022)
+                try:
+                    argv = ["bridge", "--socket", str(socket_path), "--token-file", str(token)]
+                    with mock.patch.object(B, "UnixThreadingHTTPServer", StartupServer), mock.patch.object(sys, "argv", argv):
+                        if fail_constructor:
+                            with self.assertRaisesRegex(OSError, "fixture constructor failure"):
+                                B.main()
+                        else:
+                            B.main()
+                    self.assertEqual(os.umask(0o022), 0o022)
+                    self.assertEqual(initial_modes, [0o600])
+                finally:
+                    os.umask(previous_umask)
+
     def test_batch_filter_maps_by_jsonrpc_id(self):
         req=[
             {"jsonrpc":"2.0","id":"a","method":"initialize","params":{}},
