@@ -1436,6 +1436,7 @@ fn retained_operation(owner: &super::runtime::hia_release_owner::FrozenOwner) ->
 
 async fn observe_frozen(
 	owner: super::runtime::hia_release_owner::FrozenOwner,
+	lock: std::sync::Arc<super::runtime::hia_release_owner::OwnerLock>,
 	tool: &str,
 	arguments: &Value,
 	config: &RuntimeConfig,
@@ -1449,7 +1450,16 @@ async fn observe_frozen(
                 return pending(&owner.prepared, operation, Some(("HIA_OWNER_BINDING_MISMATCH",
                     "The retained original owner has a different native job identity; do not execute or allocate another owner.")));
             }
-            observe_prepared(owner.prepared, raw).await
+            let response = observe_prepared(owner.prepared.clone(), raw).await?;
+            if response["status"] == "completed" {
+                // Domain success does not itself authorize lease release. The
+                // private consumer independently binds original owner bytes,
+                // native job identity, kernel quiescence and durable proof.
+                if super::runtime::jobs::consume_hia_release_terminal(owner, lock).await.is_err() {
+                    tracing::debug!("Original HIA terminal lease remains unconfirmed; retain its owner and evidence");
+                }
+            }
+            Ok(response)
         }
         Ok(None) => pending(&owner.prepared, operation, Some(("HIA_ORIGINAL_JOB_UNAVAILABLE",
             "The complete original binding remains reserved but its native job record is unavailable. Keep this owner and observe it; no replacement execution is permitted."))),
@@ -1494,7 +1504,7 @@ async fn execute_selected(
 			.context("selected HIA owner lock unavailable")?,
 	};
 	if let Some(owner) = lock.read().await? {
-		return observe_frozen(owner, tool, &arguments, config).await;
+		return observe_frozen(owner, lock.clone(), tool, &arguments, config).await;
 	}
 	let admission = std::sync::Arc::new(Admission {
 		lock: lock.clone(),
@@ -1510,7 +1520,7 @@ async fn execute_selected(
 	// reported as a clean pre-admission failure followed by another execution.
 	let owner = lock.read().await?;
 	match (started, owner) {
-		(_, Some(owner)) => observe_frozen(owner, tool, &arguments, config).await,
+		(_, Some(owner)) => observe_frozen(owner, lock.clone(), tool, &arguments, config).await,
 		(Ok(_), None) => bail!(
 			"native job publication lost its complete original HIA owner; no replacement execution"
 		),
@@ -1531,7 +1541,7 @@ pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Res
 		held = super::runtime::hia_release_owner::acquire(&key, selected).await?;
 		if let Some(lock) = &held {
 			if let Some(owner) = lock.read().await? {
-				return observe_frozen(owner, tool, &arguments, config).await;
+				return observe_frozen(owner, lock.clone(), tool, &arguments, config).await;
 			}
 		}
 	}

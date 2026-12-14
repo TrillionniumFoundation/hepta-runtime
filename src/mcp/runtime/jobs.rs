@@ -2332,7 +2332,7 @@ async fn observation_completion_audit(
 }
 
 // Shared by start and reconciliation: existing unsafe directories never become a new launch.
-const PRIVATE_DIRECTORY_CODE: &str = r#"
+pub(super) const PRIVATE_DIRECTORY_CODE: &str = r#"
 import os, pathlib, stat, sys
 _hepta_directory_pins = []
 def private_job_directory(raw, create=False):
@@ -4384,6 +4384,117 @@ pub async fn observe_request(params: ProcessStartParams) -> Result<Option<String
 		"job": existing,
 		"status": status,
 	}))?))
+}
+
+/// Consume terminal evidence only for the original authenticated selected owner.
+/// This is private bookkeeping, never a public process or HIA request entry.
+pub(crate) async fn consume_hia_release_terminal(
+	owner: super::hia_release_owner::FrozenOwner,
+	lock: Arc<super::hia_release_owner::OwnerLock>,
+) -> Result<()> {
+	let seconds = owner.prepared.profile.timeout_seconds.min(15);
+	if seconds == 0 {
+		bail!("original terminal budget must be finite");
+	}
+	let deadline = tokio::time::Instant::now() + Duration::from_secs(seconds);
+	let config = runtime_config()?;
+	owner.observe(&owner.tool, &owner.transport_arguments, config)?;
+	let host = config.host(&owner.authority.host)?.clone();
+	if host.platform != Platform::Linux || host.execution_mode != ExecutionMode::Operator {
+		bail!("private terminal consumption is unavailable for this original lane");
+	}
+	// Current path policy still applies. Do not select a new manifest or require
+	// new execution permission to finish bookkeeping for an existing owner.
+	let mut original_config = config.clone();
+	original_config.hia_worker = Some(owner.prepared.profile.clone());
+	owner.ledger.validate_admission_policy(&original_config)?;
+	let lane = start_lock(&owner.authority.host, Some(&owner.owner_key))?;
+	let guard = tokio::time::timeout_at(deadline, lane.lock_owned())
+		.await
+		.context("original terminal lane deadline expired")?;
+	let handle = tokio::runtime::Handle::current();
+	// Physical custody outlives cancellation of the MCP observer. The remote
+	// consumer additionally takes the original job lock and native journal lock.
+	let held = lock.clone();
+	let work = run_start_io((guard, lock), move || {
+		let check_deadline = || -> Result<()> {
+			if tokio::time::Instant::now() >= deadline {
+				bail!("original terminal deadline expired");
+			}
+			Ok(())
+		};
+		check_deadline()?;
+		let owner_sha256 = held.retained_sha256(&owner)?;
+		let record = find_idempotent(&owner.authority.host, &owner.owner_key)?
+			.context("original terminal native job record is unavailable")?;
+		let params = &owner.prepared.params;
+		let digest = request_digest(params)?;
+		check_binding(&record)?;
+		if record.id != owner.job_id
+			|| record.host != owner.authority.host
+			|| record.ssh_target != owner.authority.ssh_target
+			|| record.execution_mode != owner.authority.execution_mode
+			|| record.system_jobctl
+			|| record.unit != format!("hepta-runtime-job-{}", owner.job_id)
+			|| record.idempotency_key.as_deref() != Some(owner.owner_key.as_str())
+			|| !matches_request(&record, &digest)?
+			|| record.executable != params.executable
+			|| record.args != params.args
+			|| record.cwd != params.cwd
+			|| record.env_keys != params.env.keys().cloned().collect::<Vec<_>>()
+		{
+			bail!("private terminal consumer cannot replace the original native job binding");
+		}
+		let bindings = super::hia_release_terminal::bindings(
+			&owner,
+			owner_sha256.clone(),
+			record.remote_job_dir.clone(),
+			record.unit.clone(),
+		)?;
+		check_deadline()?;
+		require_operation_intent(audit(
+			"hia_release_terminal_intent",
+			&record.host,
+			&record.id,
+			&json!({"lease_sha256":bindings.lease_sha256,"owner_sha256":owner_sha256,
+                "process_launch_authorized":false,"installed_release_deletion_authorized":false}),
+		))?;
+		check_deadline()?;
+		let result = handle
+			.block_on(super::hia_release_terminal::invoke(
+				&owner, &bindings, &host, deadline,
+			))
+			.and_then(|receipt| {
+				if held.retained_sha256(&owner)? != owner_sha256
+					|| find_idempotent(&owner.authority.host, &owner.owner_key)?.as_ref()
+						!= Some(&record)
+				{
+					bail!("original controller binding changed after terminal consumption");
+				}
+				check_deadline()?;
+				Ok(receipt)
+			});
+		// An unavailable acknowledgement never becomes a new owner or proof.
+		// A later observation can consume only the original durable proof.
+		let outcome = match &result {
+			Ok(receipt) => json!({"status":"RELEASED","proof_sha256":receipt.proof_sha256,
+                "sequence":receipt.sequence,"changed":receipt.changed,
+                "installed_release_deletion_authorized":false}),
+			Err(_) => json!({"status":"HOLD","reconcile":"observe_original",
+                "installed_release_deletion_authorized":false}),
+		};
+		audit(
+			"hia_release_terminal_result",
+			&record.host,
+			&record.id,
+			&outcome,
+		)?;
+		result?;
+		check_deadline()
+	});
+	tokio::time::timeout_at(deadline, work)
+		.await
+		.context("original terminal consumer acknowledgement deadline expired")?
 }
 
 pub async fn start_job(params: ProcessStartParams) -> Result<String> {

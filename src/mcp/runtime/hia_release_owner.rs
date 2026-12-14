@@ -311,7 +311,7 @@ impl OwnerLock {
 	}
 
 	#[cfg(unix)]
-	fn read_inner(&self) -> Result<Option<FrozenOwner>> {
+	fn read_captured_inner(&self) -> Result<Option<(FrozenOwner, String)>> {
 		use std::os::unix::fs::MetadataExt;
 		self.verify()?;
 		let mut file = match open_at(
@@ -359,12 +359,30 @@ impl OwnerLock {
 		}
 		value.validate()?;
 		self.verify()?;
-		Ok(Some(value))
+		Ok(Some((value, sha256(&bytes))))
 	}
 
 	#[cfg(not(unix))]
-	fn read_inner(&self) -> Result<Option<FrozenOwner>> {
+	fn read_captured_inner(&self) -> Result<Option<(FrozenOwner, String)>> {
 		bail!("selected Worker ownership requires Unix descriptors");
+	}
+
+	fn read_inner(&self) -> Result<Option<FrozenOwner>> {
+		Ok(self.read_captured_inner()?.map(|(owner, _)| owner))
+	}
+
+	/// Authenticate the retained bytes under this already held original lock.
+	/// Never reacquire the same flock or accept a caller-selected owner digest.
+	pub(crate) fn retained_sha256(&self, expected: &FrozenOwner) -> Result<String> {
+		let (stored, digest) = self
+			.read_captured_inner()?
+			.context("original HIA owner disappeared before terminal consumption")?;
+		if canonical(&serde_json::to_value(&stored)?)?
+			!= canonical(&serde_json::to_value(expected)?)?
+		{
+			bail!("original HIA owner changed before terminal consumption");
+		}
+		Ok(digest)
 	}
 
 	pub(crate) async fn read(self: &Arc<Self>) -> Result<Option<FrozenOwner>> {

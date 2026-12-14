@@ -1,0 +1,135 @@
+{
+  "schema": "hepta.audit.private-terminal-rust-bridge-static-review.v1",
+  "base_commit": "2c93920165eedf4efb41f2637b3e7afbff3b5b5f",
+  "status": "NO_NEW_STATIC_AUTHORITY_BLOCKER_FOUND",
+  "scope": {
+    "read_only": true,
+    "source_diff_complete": true,
+    "compiled": false,
+    "executed_rust": false,
+    "executed_workers": false,
+    "formal_soundness_proof": false,
+    "component_python_gate_separate": true
+  },
+  "files": [
+    {
+      "path": "src/mcp/hia_provider.rs",
+      "blob": "99f2606fc82205d76cad343442a0b22c61a7b1d4",
+      "bytes": 58029,
+      "sha256": "a8eb99a5d452a63e68c4182a1de1105d335d062f6dc1ff0b53e4dcd338a69b04"
+    },
+    {
+      "path": "src/mcp/runtime/jobs.rs",
+      "blob": "02780198db63572417f75745de29d5828bb493a6",
+      "bytes": 193514,
+      "sha256": "3e3dc678d93d2a554364053f732411a2ae44a58225949830765b5000017c914d"
+    },
+    {
+      "path": "src/mcp/runtime/hia_release_owner.rs",
+      "blob": "a3d99c93273cff39ab8e3d81238483704131ae7e",
+      "bytes": 17351,
+      "sha256": "f0761af77d348c30557968b5914591dfdc77d27ea1cb604985b6c82c2984616b"
+    },
+    {
+      "path": "src/mcp/runtime/mod.rs",
+      "blob": "358aac17270f04092d089fc79a24957c432a4031",
+      "bytes": 2400,
+      "sha256": "1537d63d7f570081980793551e6e0967c6fed5af60d8954d0f32648a54d94217"
+    },
+    {
+      "path": "src/mcp/runtime/hia_release_terminal.rs",
+      "blob": "f71204e22039b53476e52b517d38b03c77aa09cd",
+      "bytes": 11636,
+      "sha256": "425a1d8be378f8bcd2b9bedef7e63af2d98e2726eadee06f30a7670a97312f22"
+    },
+    {
+      "path": "src/mcp/runtime/hia_release_owner_tests.rs",
+      "blob": "37202b800c47551853f198a0a41e2e36e8f5325b",
+      "bytes": 12349,
+      "sha256": "137ea0cb314ebe8c2f02f95aa993f45076a4ea27837e9933d51118ac4be27ef4"
+    },
+    {
+      "path": "src/mcp/runtime/hia_release_terminal_tests.rs",
+      "blob": "22423d6227ba169e1fc90774f88d3f4351dcbec7",
+      "bytes": 3938,
+      "sha256": "d992613e602f735afa71cd31ab0e0a1f7779d4e5928bdcabd80930462eb7f3b1"
+    }
+  ],
+  "observations": [
+    {
+      "path": "src/mcp/hia_provider.rs",
+      "lines": "1437-1467;1507;1523;1544",
+      "finding": "All existing frozen-owner observation paths pass the same held Arc<OwnerLock>. The private consumer is invoked only after original native output ownership, successful outcome, full domain schema and result bindings have produced completed. Rejected/pending/invalid reports do not call it. A private HOLD does not replace an already-admitted domain response, and grants no new public tool or reexecution."
+    },
+    {
+      "path": "src/mcp/runtime/hia_release_owner.rs",
+      "lines": "313-384",
+      "finding": "The former full descriptor-bound owner reader is retained. It still checks private mode/UID/link, extent, full read size+mtime+ctime stability, current pathname inode, key, complete FrozenOwner validation and owner-directory/lock identity. The only read return extension is SHA256 of these exact raw bytes. retained_sha256 compares complete canonical values to the already bound FrozenOwner without reacquiring flock or trusting a caller-selected digest. Equivalent reformatting yields a new raw proof identity, not an old proof match."
+    },
+    {
+      "path": "src/mcp/runtime/jobs.rs",
+      "lines": "4389-4472;1689-1704",
+      "finding": "The current host/SSH/execution mode/controller namespace must match frozen authority; old observation does not require a new execution grant or new subject selection. Current read/write/protected-path policy is rechecked against the frozen helper. Native exact-key lane acquisition is inside the deadline; guard and original lock are moved into existing spawn_blocking ownership before the operation's await, so cancellation of its MCP waiter does not itself drop custody while the submitted blocking operation continues."
+    },
+    {
+      "path": "src/mcp/runtime/jobs.rs",
+      "lines": "4423-4455",
+      "finding": "Before any helper invocation, full raw owner SHA, actual retained native JobRecord, exact host/key/job/unit/SSH/operator mode, full request digest, executable/argv/cwd/env key list and configured remote state binding are checked. Original input values and stdin remain covered by the full digest. A durable operation intent is required. After a complete helper response the raw owner hash and entire retained JobRecord are rechecked before success."
+    },
+    {
+      "path": "src/mcp/runtime/hia_release_terminal.rs",
+      "lines": "request/invoke",
+      "finding": "The helper embeds fixed Python source, directory/cgroup/capture code; request fields are derived exclusively from frozen owner and actual JobRecord. Isolated SSH transport uses the remaining controller budget and rejects incomplete/reaped=false/late/noncanonical result envelopes. There is no dynamic helper selector, new Worker spawn or new manifest admission."
+    },
+    {
+      "path": "src/mcp/runtime/hia_release_terminal.rs",
+      "lines": "Receipt::validate and validate_evidence",
+      "finding": "Closed serde receipt/proof bindings require original lease/body/job, native RELEASED row 3, full proof bytes/hash, expected helper/config/image/source/module pins, canonical complete proof, actual original cgroup evidence fields and false independent-authority flags. These are projections of the pinned Python/native policy result, not an independent Rust proof of the kernel or state transition."
+    },
+    {
+      "path": "src/mcp/runtime/jobs.rs",
+      "lines": "4457-4471",
+      "finding": "Helper errors/unavailable ACKs are audited as HOLD/observe_original. Neither branch allocates a replacement owner, changes selection, authorizes deletion, invokes retirement/GC or automatically recovers a pending journal intent."
+    }
+  ],
+  "remaining_scope": [
+    {
+      "kind": "deadline_precision",
+      "paths": [
+        "src/mcp/runtime/jobs.rs",
+        "src/mcp/runtime/hia_release_terminal.rs",
+        "src/mcp/runtime/ssh.rs",
+        "src/mcp/runtime/hia_release_terminal.py"
+      ],
+      "finding": "Controller admission/lane/transport/result checks share an original <=15-second acknowledgement deadline. The request still carries configured min(15) rather than elapsed remaining time; Python starts its own bounded <=15-second clock after remote arrival. Therefore do not describe a controller timeout or local SSH reap as proof that the remote helper terminated at the same controller instant. The current error path retains HOLD and does not grant a new owner or GC, so this is a stated distributed-lifetime boundary, not a demonstrated bad RELEASE.",
+      "acceptance": "Actual Rust cancellation/late-ACK evidence must retain UNKNOWN/HOLD and prove original local locks remain held through the submitted operation; remote physical termination cannot be inferred from SSH termination."
+    },
+    {
+      "kind": "missing_composition_qualification",
+      "finding": "New tests directly cover captured raw-owner pinning and private Python request admission. They do not yet execute the new Rust private seam under cancellation, lane contention, native JobRecord/owner mutation, or a full valid Rust receipt with individual binding/false-authority mutations.",
+      "acceptance": "Run the planned matching compiled Rust controls and real original Worker lifecycle. For refusal controls use a complete valid positive receipt first so an unrelated schema error cannot mask the selected binding under test."
+    },
+    {
+      "kind": "finite_component_vs_product",
+      "finding": "The separately completed component job 1a2722a75d5-10ced-15934 proves 26 finite checks with actual cgroup2 and native HIA policy but synthetic FrozenOwner/domain success. It must not be relabeled as this uncompiled Rust composition or a real HIA Worker lifecycle."
+    },
+    {
+      "kind": "trust_model",
+      "finding": "Trusted operator/OS, intact pinned source capture, successful retained Linux x86-64 systemd/cgroup2 units only. No same-UID hostile-actor containment, arbitrary termination profile, pending-intent recovery, absolute safety or general concurrency proof is claimed."
+    }
+  ],
+  "unchanged_surface": {
+    "provider_original_domain_validation": true,
+    "jobs_existing_start_and_observation_paths": true,
+    "owner_descriptor_guards": true,
+    "public_tools_and_catalog": true,
+    "python_consumer_bytes": true
+  },
+  "review_basis": {
+    "all_seven_new_blobs_git_hash_verified": true,
+    "five_existing_files_compared_to_complete_base": true,
+    "existing_run_start_io_and_direct_ssh_deadline_path_read": true,
+    "original_ledger_policy_admission_read": true,
+    "tests_not_executed_by_reviewer": true
+  }
+}

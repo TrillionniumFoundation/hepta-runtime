@@ -337,3 +337,38 @@ fn hia_release_selected_worker_transport_captures_and_executes_exact_sealed_imag
 		String::from_utf8_lossy(&output.stderr)
 	);
 }
+
+#[cfg(unix)]
+#[test]
+fn hia_release_terminal_binds_complete_owner_bytes_under_the_original_lock() {
+	let root = directory();
+	let (_, admission) = admission(root.path(), "terminal original");
+	admission
+		.persist_first_owner("terminal-original-job")
+		.unwrap();
+	let frozen = admission.frozen("terminal-original-job").unwrap();
+	let path = root
+		.path()
+		.join(OWNER_DIRECTORY)
+		.join(format!("{}.json", frozen.owner_key));
+	let original = std::fs::read(&path).unwrap();
+	assert_eq!(
+		admission.lock.retained_sha256(&frozen).unwrap(),
+		sha256(&original)
+	);
+	let mut wrong_job = frozen.clone();
+	wrong_job.job_id = "different-job".into();
+	assert!(admission.lock.retained_sha256(&wrong_job).is_err());
+	let mut wrong_key = frozen.clone();
+	wrong_key.owner_key = format!("hia-agent-{}", "f".repeat(64));
+	assert!(admission.lock.retained_sha256(&wrong_key).is_err());
+	// Equal JSON values still have distinct physical proof pins.
+	let reformatted = serde_json::to_vec_pretty(&frozen).unwrap();
+	assert_ne!(original, reformatted);
+	std::fs::write(&path, &reformatted).unwrap();
+	assert_eq!(
+		admission.lock.retained_sha256(&frozen).unwrap(),
+		sha256(&reformatted)
+	);
+	assert_ne!(sha256(&original), sha256(&reformatted));
+}
