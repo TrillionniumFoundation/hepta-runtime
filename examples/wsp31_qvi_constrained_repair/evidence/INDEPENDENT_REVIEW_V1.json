@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "scope": "Read-only static source and author's existing synthetic receipt review",
+  "verdict": "Core mathematical/interface mapping supported; actual QVI execution contract remains pending explicit readback and original-exact-RHS use",
+  "reviewer_executions": {
+    "solver": 0,
+    "model": 0,
+    "native": 0
+  },
+  "source_seal_sha256": "73935d3bee618713eeea9b7a1f612eddfa7f4e4ebe4f9bf83277c0209cf9d703",
+  "reviewed_sources": {
+    "highs_adapter.py": "f5ae30bf1605e0364bd452aa795bffe2a29e9ce3bed5abf082ac9b8b9e4d48d4",
+    "certificates.py": "f85f995dc8fb9f20f0af4658c8662416967c74348f26a2f65caab0cc0b2e9f98",
+    "repair_problem.py": "0b642b87e706c7d368594e2122a0045623a0e20446bbea019a38393689602885",
+    "qualify.py": "1f3ebd7f17f6bc27521e56688e550706c7592e5a55df0bd10080bcd1bfede1ef",
+    "QUALIFICATION_PROTOCOL.json": "384a226b4df84c21626954a7dfdeec51b5cb389aaaf0dc1248cefe0e775e5686"
+  },
+  "qualification": {
+    "sha256": "80f59487b7f0d7a2209d5a12b149cc4219abe3a07b7adaaac79711a98b1bb65d",
+    "bytes": 53407,
+    "source_seal_sha256": "73935d3bee618713eeea9b7a1f612eddfa7f4e4ebe4f9bf83277c0209cf9d703",
+    "calls": 8,
+    "non_solver": 3,
+    "actual_qvi_runs": 0,
+    "sources_match": true
+  },
+  "open_before_actual_run": [
+    "Use original exact_qp_lower for minnorm dual and exact original primal; do not certify the tighter upward-rounded search problem as if it were the original problem.",
+    "Verify actual loaded model and frozen options through readback before a scientific solve.",
+    "Interpret feasible candidate gap as an upper bound on suboptimality; only a zero/frozen-tolerance gap supports the corresponding optimality statement.",
+    "Review the actual runner's data/profile binding, stored candidate reload, full-batch forward, per-protected-row CE, and call budget when that runner exists."
+  ],
+  "nonblocking_general_api_hardening": [
+    "Reject every truncated RHS/box/multiplier vector before zip-based accumulation.",
+    "Reject invalid infinity orientation and malformed objective dimension."
+  ],
+  "historical_evidence_preservation": "The source seal and completed v1 qualification must be retained if implementation is revised before actual science.",
+  "primary_sources": [
+    {
+      "url": "https://github.com/scipy/HiGHS/blob/222cce79a2bca866dbfbcd91b55da11336ae88f4/src/highs_bindings.cpp",
+      "git_blob_sha1": "ff713743b29eee949835c449cae7d57a6e669ed3",
+      "utf8_char_count": 66331
+    },
+    {
+      "url": "https://github.com/scipy/HiGHS/blob/222cce79a2bca866dbfbcd91b55da11336ae88f4/src/model/HighsHessian.h",
+      "git_blob_sha1": "4899893b04ea6f7329d1d176dbe87c574b60bcad",
+      "utf8_char_count": 2091
+    },
+    {
+      "url": "https://github.com/scipy/HiGHS/blob/222cce79a2bca866dbfbcd91b55da11336ae88f4/src/model/HighsHessian.cpp",
+      "git_blob_sha1": "6e57a487df11dc2100c6a92ad75686a6c8910d66",
+      "utf8_char_count": 8751
+    },
+    {
+      "url": "https://github.com/scipy/HiGHS/blob/222cce79a2bca866dbfbcd91b55da11336ae88f4/src/Highs.h",
+      "git_blob_sha1": "34d1044f5f2da5c30e59dd57031a0f2feef7c6e7",
+      "utf8_char_count": 57173
+    },
+    {
+      "url": "https://github.com/scipy/HiGHS/blob/222cce79a2bca866dbfbcd91b55da11336ae88f4/src/lp_data/Highs.cpp",
+      "git_blob_sha1": "c1c32546a634d57dddaa7eb8ce60847d56bdf216",
+      "utf8_char_count": 193238
+    },
+    {
+      "url": "https://github.com/scipy/HiGHS/blob/222cce79a2bca866dbfbcd91b55da11336ae88f4/src/model/HighsModel.h",
+      "git_blob_sha1": "114889a6077a9165e29922db2a31750419879c7d",
+      "utf8_char_count": 2149
+    },
+    {
+      "url": "https://github.com/scipy/HiGHS/blob/222cce79a2bca866dbfbcd91b55da11336ae88f4/src/model/HighsModel.cpp",
+      "git_blob_sha1": "70bbf3cf287dc528e2a07c4a95aea8f212e21640",
+      "utf8_char_count": 3156
+    },
+    {
+      "url": "https://github.com/scipy/HiGHS/blob/222cce79a2bca866dbfbcd91b55da11336ae88f4/src/lp_data/HighsOptions.h",
+      "git_blob_sha1": "cfb395a3fcb42721a13f0e3695edbb87ae59f08f",
+      "utf8_char_count": 56613
+    }
+  ]
+}

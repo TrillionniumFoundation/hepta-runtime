@@ -1,0 +1,2309 @@
+{
+  "status": "PASS",
+  "scope": "synthetic API/certificate qualification only",
+  "actual_qvi_model_loads": 0,
+  "actual_qvi_forwards": 0,
+  "actual_qvi_optimizations": 0,
+  "qualification_solver_calls": 8,
+  "profile": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "highs": "1.8.0",
+    "highs_githash": "222cce7",
+    "core_sha256": "7661f5a0433c6ab11b6612393f2e8100c7e9e4a05baf724aa861ff051343eb5e",
+    "machine": "x86_64",
+    "system": "Linux"
+  },
+  "source_seal_sha256": "73935d3bee618713eeea9b7a1f612eddfa7f4e4ebe4f9bf83277c0209cf9d703",
+  "cases": [
+    {
+      "name": "unconstrained_factor_half",
+      "solver": {
+        "profile": {
+          "python": "3.12.16",
+          "numpy": "2.3.5",
+          "scipy": "1.17.0",
+          "highs": "1.8.0",
+          "highs_githash": "222cce7",
+          "core_sha256": "7661f5a0433c6ab11b6612393f2e8100c7e9e4a05baf724aa861ff051343eb5e",
+          "machine": "x86_64",
+          "system": "Linux"
+        },
+        "options": {
+          "output_flag": false,
+          "threads": 1,
+          "parallel": "off",
+          "random_seed": 0,
+          "presolve": "on",
+          "time_limit": 30.0,
+          "primal_feasibility_tolerance": 1e-09,
+          "dual_feasibility_tolerance": 1e-09,
+          "small_matrix_value": 1e-12,
+          "solver": "choose"
+        },
+        "run_calls": 1,
+        "run_status": "HighsStatus.kOk",
+        "model_status": "HighsModelStatus.kOptimal",
+        "optimal_status": true,
+        "value_valid": true,
+        "dual_valid": true,
+        "col_value": [
+          1.9999998000000199
+        ],
+        "row_dual": [],
+        "col_dual": [
+          0.0
+        ],
+        "objective": -1.99999999999998,
+        "primal_infeasibility": 0.0,
+        "dual_infeasibility": 0.0,
+        "simplex_iterations": 0,
+        "qp_iterations": 0,
+        "identity_hessian": true,
+        "exact_certificate": false,
+        "wall_seconds": 0.00043322199962858576,
+        "cpu_seconds": 0.00043001700000000476
+      },
+      "certificate": {
+        "lower_bound": {
+          "numerator": "-2",
+          "denominator": "1",
+          "approximate": -2.0
+        },
+        "valid_for_any_feasible_point": true,
+        "clipped_negative_row_duals": 0,
+        "row_multipliers": [],
+        "lower_multipliers": [
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          }
+        ],
+        "upper_multipliers": [
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          }
+        ],
+        "primal": {
+          "exact_feasible": true,
+          "minimum_slack": {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          "failed_rows": 0,
+          "failed_bounds": 0
+        },
+        "primal_objective": {
+          "numerator": "-5070602400912866899972877579823",
+          "denominator": "2535301200456458802993406410752",
+          "approximate": -1.99999999999998
+        },
+        "gap": {
+          "numerator": "50706013935241681",
+          "denominator": "2535301200456458802993406410752",
+          "approximate": 1.9999996026551995e-14
+        },
+        "gap_certifies_optimality": true
+      },
+      "passed": true
+    },
+    {
+      "name": "lower_row_dual_sign",
+      "solver": {
+        "profile": {
+          "python": "3.12.16",
+          "numpy": "2.3.5",
+          "scipy": "1.17.0",
+          "highs": "1.8.0",
+          "highs_githash": "222cce7",
+          "core_sha256": "7661f5a0433c6ab11b6612393f2e8100c7e9e4a05baf724aa861ff051343eb5e",
+          "machine": "x86_64",
+          "system": "Linux"
+        },
+        "options": {
+          "output_flag": false,
+          "threads": 1,
+          "parallel": "off",
+          "random_seed": 0,
+          "presolve": "on",
+          "time_limit": 30.0,
+          "primal_feasibility_tolerance": 1e-09,
+          "dual_feasibility_tolerance": 1e-09,
+          "small_matrix_value": 1e-12,
+          "solver": "choose"
+        },
+        "run_calls": 1,
+        "run_status": "HighsStatus.kOk",
+        "model_status": "HighsModelStatus.kOptimal",
+        "optimal_status": true,
+        "value_valid": true,
+        "dual_valid": true,
+        "col_value": [
+          2.0
+        ],
+        "row_dual": [
+          2.0000002
+        ],
+        "col_dual": [
+          0.0
+        ],
+        "objective": 2.0,
+        "primal_infeasibility": 0.0,
+        "dual_infeasibility": 0.0,
+        "simplex_iterations": 0,
+        "qp_iterations": 0,
+        "identity_hessian": true,
+        "exact_certificate": false,
+        "wall_seconds": 0.0031007480010885047,
+        "cpu_seconds": 0.0030686589999999736
+      },
+      "certificate": {
+        "lower_bound": {
+          "numerator": "20282409603651467599850977924647",
+          "denominator": "10141204801825835211973625643008",
+          "approximate": 1.99999999999998
+        },
+        "valid_for_any_feasible_point": true,
+        "clipped_negative_row_duals": 0,
+        "row_multipliers": [
+          {
+            "numerator": "4503600077730459",
+            "denominator": "2251799813685248",
+            "approximate": 2.0000002
+          }
+        ],
+        "lower_multipliers": [
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          }
+        ],
+        "upper_multipliers": [
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          }
+        ],
+        "primal": {
+          "exact_feasible": true,
+          "minimum_slack": {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          "failed_rows": 0,
+          "failed_bounds": 0
+        },
+        "primal_objective": {
+          "numerator": "2",
+          "denominator": "1",
+          "approximate": 2.0
+        },
+        "gap": {
+          "numerator": "202824096273361369",
+          "denominator": "10141204801825835211973625643008",
+          "approximate": 2.0000000023354688e-14
+        },
+        "gap_certifies_optimality": true
+      },
+      "passed": true
+    },
+    {
+      "name": "upper_column_dual_sign",
+      "solver": {
+        "profile": {
+          "python": "3.12.16",
+          "numpy": "2.3.5",
+          "scipy": "1.17.0",
+          "highs": "1.8.0",
+          "highs_githash": "222cce7",
+          "core_sha256": "7661f5a0433c6ab11b6612393f2e8100c7e9e4a05baf724aa861ff051343eb5e",
+          "machine": "x86_64",
+          "system": "Linux"
+        },
+        "options": {
+          "output_flag": false,
+          "threads": 1,
+          "parallel": "off",
+          "random_seed": 0,
+          "presolve": "on",
+          "time_limit": 30.0,
+          "primal_feasibility_tolerance": 1e-09,
+          "dual_feasibility_tolerance": 1e-09,
+          "small_matrix_value": 1e-12,
+          "solver": "choose"
+        },
+        "run_calls": 1,
+        "run_status": "HighsStatus.kOk",
+        "model_status": "HighsModelStatus.kOptimal",
+        "optimal_status": true,
+        "value_valid": true,
+        "dual_valid": true,
+        "col_value": [
+          -2.0
+        ],
+        "row_dual": [],
+        "col_dual": [
+          -2.0000002
+        ],
+        "objective": 2.0,
+        "primal_infeasibility": 0.0,
+        "dual_infeasibility": 0.0,
+        "simplex_iterations": 0,
+        "qp_iterations": 0,
+        "identity_hessian": true,
+        "exact_certificate": false,
+        "wall_seconds": 7.089999962772708e-05,
+        "cpu_seconds": 6.908500000002427e-05
+      },
+      "certificate": {
+        "lower_bound": {
+          "numerator": "20282409603651467599850977924647",
+          "denominator": "10141204801825835211973625643008",
+          "approximate": 1.99999999999998
+        },
+        "valid_for_any_feasible_point": true,
+        "clipped_negative_row_duals": 0,
+        "row_multipliers": [],
+        "lower_multipliers": [
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          }
+        ],
+        "upper_multipliers": [
+          {
+            "numerator": "4503600077730459",
+            "denominator": "2251799813685248",
+            "approximate": 2.0000002
+          }
+        ],
+        "primal": {
+          "exact_feasible": true,
+          "minimum_slack": {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          "failed_rows": 0,
+          "failed_bounds": 0
+        },
+        "primal_objective": {
+          "numerator": "2",
+          "denominator": "1",
+          "approximate": 2.0
+        },
+        "gap": {
+          "numerator": "202824096273361369",
+          "denominator": "10141204801825835211973625643008",
+          "approximate": 2.0000000023354688e-14
+        },
+        "gap_certifies_optimality": true
+      },
+      "passed": true
+    },
+    {
+      "name": "two_dimensional_minimum",
+      "solver": {
+        "profile": {
+          "python": "3.12.16",
+          "numpy": "2.3.5",
+          "scipy": "1.17.0",
+          "highs": "1.8.0",
+          "highs_githash": "222cce7",
+          "core_sha256": "7661f5a0433c6ab11b6612393f2e8100c7e9e4a05baf724aa861ff051343eb5e",
+          "machine": "x86_64",
+          "system": "Linux"
+        },
+        "options": {
+          "output_flag": false,
+          "threads": 1,
+          "parallel": "off",
+          "random_seed": 0,
+          "presolve": "on",
+          "time_limit": 30.0,
+          "primal_feasibility_tolerance": 1e-09,
+          "dual_feasibility_tolerance": 1e-09,
+          "small_matrix_value": 1e-12,
+          "solver": "choose"
+        },
+        "run_calls": 1,
+        "run_status": "HighsStatus.kOk",
+        "model_status": "HighsModelStatus.kOptimal",
+        "optimal_status": true,
+        "value_valid": true,
+        "dual_valid": true,
+        "col_value": [
+          0.5,
+          0.5
+        ],
+        "row_dual": [
+          0.50000005
+        ],
+        "col_dual": [
+          0.0,
+          0.0
+        ],
+        "objective": 0.25,
+        "primal_infeasibility": 0.0,
+        "dual_infeasibility": 0.0,
+        "simplex_iterations": 0,
+        "qp_iterations": 2,
+        "identity_hessian": true,
+        "exact_certificate": false,
+        "wall_seconds": 0.0005448419997264864,
+        "cpu_seconds": 0.0005435590000000268
+      },
+      "certificate": {
+        "lower_bound": {
+          "numerator": "20282409603651467599850977924647",
+          "denominator": "81129638414606681695789005144064",
+          "approximate": 0.2499999999999975
+        },
+        "valid_for_any_feasible_point": true,
+        "clipped_negative_row_duals": 0,
+        "row_multipliers": [
+          {
+            "numerator": "4503600077730459",
+            "denominator": "9007199254740992",
+            "approximate": 0.50000005
+          }
+        ],
+        "lower_multipliers": [
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          }
+        ],
+        "upper_multipliers": [
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          }
+        ],
+        "primal": {
+          "exact_feasible": true,
+          "minimum_slack": {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          "failed_rows": 0,
+          "failed_bounds": 0
+        },
+        "primal_objective": {
+          "numerator": "1",
+          "denominator": "4",
+          "approximate": 0.25
+        },
+        "gap": {
+          "numerator": "202824096273361369",
+          "denominator": "81129638414606681695789005144064",
+          "approximate": 2.500000002919336e-15
+        },
+        "gap_certifies_optimality": true
+      },
+      "passed": true
+    },
+    {
+      "name": "physical_90_word_identity",
+      "solver": {
+        "profile": {
+          "python": "3.12.16",
+          "numpy": "2.3.5",
+          "scipy": "1.17.0",
+          "highs": "1.8.0",
+          "highs_githash": "222cce7",
+          "core_sha256": "7661f5a0433c6ab11b6612393f2e8100c7e9e4a05baf724aa861ff051343eb5e",
+          "machine": "x86_64",
+          "system": "Linux"
+        },
+        "options": {
+          "output_flag": false,
+          "threads": 1,
+          "parallel": "off",
+          "random_seed": 0,
+          "presolve": "on",
+          "time_limit": 30.0,
+          "primal_feasibility_tolerance": 1e-09,
+          "dual_feasibility_tolerance": 1e-09,
+          "small_matrix_value": 1e-12,
+          "solver": "choose"
+        },
+        "run_calls": 1,
+        "run_status": "HighsStatus.kOk",
+        "model_status": "HighsModelStatus.kOptimal",
+        "optimal_status": true,
+        "value_valid": true,
+        "dual_valid": true,
+        "col_value": [
+          0.2500009536743164,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "row_dual": [
+          0.2500009786744118
+        ],
+        "col_dual": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "objective": 0.03125023841903385,
+        "primal_infeasibility": 0.0,
+        "dual_infeasibility": 0.0,
+        "simplex_iterations": 0,
+        "qp_iterations": 178,
+        "identity_hessian": true,
+        "exact_certificate": false,
+        "wall_seconds": 0.0018262849989696406,
+        "cpu_seconds": 0.0018264550000000046
+      },
+      "certificate": {
+        "lower_bound": {
+          "numerator": "20282564346451526176017253356639",
+          "denominator": "649037107316853453566312041152512",
+          "approximate": 0.03125023841903354
+        },
+        "valid_for_any_feasible_point": true,
+        "clipped_negative_row_duals": 0,
+        "row_multipliers": [
+          {
+            "numerator": "4503617257601361",
+            "denominator": "18014398509481984",
+            "approximate": 0.2500009786744118
+          }
+        ],
+        "lower_multipliers": [
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          }
+        ],
+        "upper_multipliers": [
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          }
+        ],
+        "primal": {
+          "exact_feasible": true,
+          "minimum_slack": {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          "failed_rows": 0,
+          "failed_bounds": 0
+        },
+        "primal_objective": {
+          "numerator": "68720001025",
+          "denominator": "2199023255552",
+          "approximate": 0.03125023841903385
+        },
+        "gap": {
+          "numerator": "202825643713145761",
+          "denominator": "649037107316853453566312041152512",
+          "approximate": 3.125023845734113e-16
+        },
+        "gap_certifies_optimality": true
+      },
+      "passed": true
+    },
+    {
+      "name": "negative_signed_t",
+      "solver": {
+        "profile": {
+          "python": "3.12.16",
+          "numpy": "2.3.5",
+          "scipy": "1.17.0",
+          "highs": "1.8.0",
+          "highs_githash": "222cce7",
+          "core_sha256": "7661f5a0433c6ab11b6612393f2e8100c7e9e4a05baf724aa861ff051343eb5e",
+          "machine": "x86_64",
+          "system": "Linux"
+        },
+        "options": {
+          "output_flag": false,
+          "threads": 1,
+          "parallel": "off",
+          "random_seed": 0,
+          "presolve": "on",
+          "time_limit": 30.0,
+          "primal_feasibility_tolerance": 1e-09,
+          "dual_feasibility_tolerance": 1e-09,
+          "small_matrix_value": 1e-12,
+          "solver": "simplex"
+        },
+        "run_calls": 1,
+        "run_status": "HighsStatus.kOk",
+        "model_status": "HighsModelStatus.kOptimal",
+        "optimal_status": true,
+        "value_valid": true,
+        "dual_valid": true,
+        "col_value": [
+          -0.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -0.5
+        ],
+        "row_dual": [
+          1.0,
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ],
+        "col_dual": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "objective": 0.5,
+        "primal_infeasibility": 0.0,
+        "dual_infeasibility": 0.0,
+        "simplex_iterations": 0,
+        "qp_iterations": 0,
+        "identity_hessian": false,
+        "exact_certificate": false,
+        "wall_seconds": 0.00040565199924458284,
+        "cpu_seconds": 0.0004040279999999452
+      },
+      "primal": {
+        "exact_feasible": true,
+        "minimum_slack": {
+          "numerator": "0",
+          "denominator": "1",
+          "approximate": 0.0
+        },
+        "failed_rows": 0,
+        "failed_bounds": 0
+      },
+      "certificate": {
+        "valid": true,
+        "upper_bound": {
+          "numerator": "-1",
+          "denominator": "2",
+          "approximate": -0.5
+        },
+        "lambda_sum": {
+          "numerator": "1",
+          "denominator": "1",
+          "approximate": 1.0
+        },
+        "target_multipliers": [
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "1",
+            "denominator": "1",
+            "approximate": 1.0
+          }
+        ],
+        "retention_multipliers": [
+          {
+            "numerator": "1",
+            "denominator": "1",
+            "approximate": 1.0
+          }
+        ],
+        "exact": true
+      },
+      "passed": true
+    },
+    {
+      "name": "positive_reachability",
+      "solver": {
+        "profile": {
+          "python": "3.12.16",
+          "numpy": "2.3.5",
+          "scipy": "1.17.0",
+          "highs": "1.8.0",
+          "highs_githash": "222cce7",
+          "core_sha256": "7661f5a0433c6ab11b6612393f2e8100c7e9e4a05baf724aa861ff051343eb5e",
+          "machine": "x86_64",
+          "system": "Linux"
+        },
+        "options": {
+          "output_flag": false,
+          "threads": 1,
+          "parallel": "off",
+          "random_seed": 0,
+          "presolve": "on",
+          "time_limit": 30.0,
+          "primal_feasibility_tolerance": 1e-09,
+          "dual_feasibility_tolerance": 1e-09,
+          "small_matrix_value": 1e-12,
+          "solver": "simplex"
+        },
+        "run_calls": 1,
+        "run_status": "HighsStatus.kOk",
+        "model_status": "HighsModelStatus.kOptimal",
+        "optimal_status": true,
+        "value_valid": true,
+        "dual_valid": true,
+        "col_value": [
+          1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          0.75
+        ],
+        "row_dual": [
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0,
+          1.0
+        ],
+        "col_dual": [
+          -1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "objective": -0.75,
+        "primal_infeasibility": 0.0,
+        "dual_infeasibility": 0.0,
+        "simplex_iterations": 0,
+        "qp_iterations": 0,
+        "identity_hessian": false,
+        "exact_certificate": false,
+        "wall_seconds": 0.00022911799896974117,
+        "cpu_seconds": 0.00022605800000008447
+      },
+      "primal": {
+        "exact_feasible": true,
+        "minimum_slack": {
+          "numerator": "0",
+          "denominator": "1",
+          "approximate": 0.0
+        },
+        "failed_rows": 0,
+        "failed_bounds": 0
+      },
+      "certificate": {
+        "valid": true,
+        "upper_bound": {
+          "numerator": "3",
+          "denominator": "4",
+          "approximate": 0.75
+        },
+        "lambda_sum": {
+          "numerator": "1",
+          "denominator": "1",
+          "approximate": 1.0
+        },
+        "target_multipliers": [
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          },
+          {
+            "numerator": "1",
+            "denominator": "1",
+            "approximate": 1.0
+          }
+        ],
+        "retention_multipliers": [
+          {
+            "numerator": "0",
+            "denominator": "1",
+            "approximate": 0.0
+          }
+        ],
+        "exact": true
+      },
+      "passed": true
+    },
+    {
+      "name": "numeric_infeasible_is_not_exact_certificate",
+      "solver": {
+        "profile": {
+          "python": "3.12.16",
+          "numpy": "2.3.5",
+          "scipy": "1.17.0",
+          "highs": "1.8.0",
+          "highs_githash": "222cce7",
+          "core_sha256": "7661f5a0433c6ab11b6612393f2e8100c7e9e4a05baf724aa861ff051343eb5e",
+          "machine": "x86_64",
+          "system": "Linux"
+        },
+        "options": {
+          "output_flag": false,
+          "threads": 1,
+          "parallel": "off",
+          "random_seed": 0,
+          "presolve": "on",
+          "time_limit": 30.0,
+          "primal_feasibility_tolerance": 1e-09,
+          "dual_feasibility_tolerance": 1e-09,
+          "small_matrix_value": 1e-12,
+          "solver": "choose"
+        },
+        "run_calls": 1,
+        "run_status": "HighsStatus.kOk",
+        "model_status": "HighsModelStatus.kInfeasible",
+        "optimal_status": false,
+        "value_valid": true,
+        "dual_valid": true,
+        "col_value": [
+          0.0
+        ],
+        "row_dual": [
+          0.0
+        ],
+        "col_dual": [
+          0.0
+        ],
+        "objective": 0.0,
+        "primal_infeasibility": 2.0,
+        "dual_infeasibility": 0.0,
+        "simplex_iterations": 0,
+        "qp_iterations": 0,
+        "identity_hessian": true,
+        "exact_certificate": false,
+        "wall_seconds": 0.00013863700041838456,
+        "cpu_seconds": 0.00013689800000005192
+      },
+      "exact_infeasibility_claim": false,
+      "passed": true
+    },
+    {
+      "name": "word_difference_before_rounding",
+      "passed": true,
+      "solver_calls": 0
+    },
+    {
+      "name": "physical_feature_major_class_order",
+      "passed": true,
+      "solver_calls": 0
+    },
+    {
+      "name": "zero_update_preserves_negative_zero_and_prefix",
+      "passed": true,
+      "solver_calls": 0
+    }
+  ],
+  "coordinate_tolerance": 2e-06,
+  "exact_gap_tolerance": "1/100000000000",
+  "timestamp_utc": "2026-12-14T08:23:37Z"
+}
