@@ -1,0 +1,10 @@
+{
+  "host": "mac",
+  "executable": "/usr/bin/python3",
+  "args": [
+    "-c",
+    "import json,subprocess,sys\nbase=[\"ssh\",\"-o\",\"BatchMode=yes\",\"-o\",\"ConnectTimeout=10\",\"-o\",\"ConnectionAttempts=1\",\"-o\",\"LogLevel=ERROR\",\"rog-ts\",\"/home/qian-qi/.local/bin/hepta-compute\"]\nrid=\"wsp-diagnosis-ninecase-science-20261214-5177-v1\"\nr=subprocess.run(base+[\"inspect\",\"--request-id\",rid],stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,timeout=60)\nprint(json.dumps({\"phase\":\"frozen_request_precheck\",\"returncode\":r.returncode,\"stdout\":r.stdout,\"stderr\":r.stderr[-4000:]},sort_keys=True),flush=True)\nif r.returncode:raise SystemExit(r.returncode)\nbody=json.loads(r.stdout);record=body[\"result\"]\nif (not body[\"ok\"] or record[\"request_id\"]!=rid or record[\"state\"]!=\"PLANNED\" or record[\"effects\"]!={}\n or record[\"digest\"]!=\"4b8a0674622551421f92958f0eb3aa4acbdc88db889cda6921bd6acfad92d342\" or record[\"intent\"][\"source_sha256\"]!=\"49c0887259ed14e4156144bbdb7cc2c1f462c7b4f78a1c19d7eb780be938103f\"\n or record[\"provider\"]!=\"colab\" or record[\"intent\"][\"timeout\"]!=600\n or sorted(record[\"intent\"][\"artifacts\"])!=[\"diagnosis_cases_0.zip\",\"diagnosis_cases_1.zip\",\"diagnosis_cases_2.zip\",\"diagnosis_meta.zip\"]):\n raise ValueError(\"frozen compute intent changed; no execution\")\nr=subprocess.run(base+[\"execute\",\"--request-id\",rid],stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,timeout=1100)\nprint(json.dumps({\"phase\":\"single_frozen_science_execution\",\"returncode\":r.returncode,\"stdout\":r.stdout,\"stderr\":r.stderr[-4000:],\"automatic_retry\":False},sort_keys=True),flush=True)\nraise SystemExit(r.returncode)\n"
+  ],
+  "idempotency_key": "wsp-diagnosis-ninecase-science-execute-mac-20261214-5177-v1",
+  "timeout_seconds": 1200
+}
