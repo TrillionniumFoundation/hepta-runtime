@@ -28,7 +28,6 @@ jobs:
       AUTHOR_PARENT: 'f633278170d7c82d09fd13548fdad017cc6827f7'
       CONTROLLER_COMMIT: ${{ github.sha }}
       CONTROLLER_WORKFLOW_COMMIT: ${{ github.workflow_sha }}
-      TASK_ROOT: ${{ runner.temp }}/hia-checked-data-source-${{ github.run_id }}-${{ github.run_attempt }}
       PYTHONDONTWRITEBYTECODE: '1'
       PYTHONHASHSEED: '0'
       LC_ALL: 'C.UTF-8'
@@ -43,6 +42,8 @@ jobs:
           test "$GITHUB_RUN_ATTEMPT" = 1
           test "$GITHUB_SHA" = "$CONTROLLER_COMMIT"
           test "$CONTROLLER_WORKFLOW_COMMIT" = "$CONTROLLER_COMMIT"
+          TASK_ROOT="$RUNNER_TEMP/hia-checked-data-source-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          printf 'TASK_ROOT=%s\n' "$TASK_ROOT" >> "$GITHUB_ENV"
           mkdir -m 700 "$TASK_ROOT"
           mkdir -m 700 "$TASK_ROOT/capture" "$TASK_ROOT/capture/control"
           printf '%s\n' "$GITHUB_SHA" > "$TASK_ROOT/capture/controller-commit.txt"
