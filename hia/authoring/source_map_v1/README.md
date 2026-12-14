@@ -1,6 +1,6 @@
 # Native HIA source-map core
 
-Seven native HIA components implement the original Runtime source-map algorithms
+Eight native HIA components implement the original Runtime source-map algorithms
 from commit `8da8ca25a59c186c155d9456ae17bd3836e53dd5`.
 
 | Component | Native calls | Complete native/VM buffer comparisons | Original Rust requests |
@@ -12,13 +12,14 @@ from commit `8da8ca25a59c186c155d9456ae17bd3836e53dd5`.
 | admission v4: regular-map JSON, declarations and embedded metrics | 305 admissions + 36 downstream calls | 307 | 319 |
 | report: canonical regular-map JSON, pagination and response quota | 175 reports + 175 upstream calls | 169 | 29 references + 1 quota calibration |
 | indexed: complete JSON, section DFS, VLQ flattening and stable mappings | 460 | 398 | 439 |
+| indexed report: kind-1 SMIX records, section-aware JSON and response quota | 214 reports + 109 upstream calls | 206 | 40 references + 1 quota calibration |
 
 The query gate includes 48 native sort-to-query byte transfers and eight complete
-199,999/200,000-row input tables. The seven current component gates total 2,699 native calls and 2,402 complete
+199,999/200,000-row input tables. The eight current component gates total 3,022 native calls and 2,608 complete
 native/VM buffer comparisons. The first five gates include 54 large controls
 without VM comparisons; the report gate adds six large controls and 175
 upstream native observations. The indexed gate adds 62 large/deep cases without
-VM comparisons. Counts distinguish fresh Rust calls from reused
+VM comparisons; the indexed-report gate adds eight native-only report cases. Counts distinguish fresh Rust calls from reused
 original reference bytes.
 
 The algorithms execute in HIA machine images. Python is used for authoring and
@@ -66,8 +67,9 @@ by the Python observer over actual native-decoded bytes; pipeline SHA-256
 belongs to the separate HIA identity component.
 
 The indexed image implements parsing, DFS, VLQ decoding and stable sorting.
-Indexed report JSON, requested-position selection and public runtime routing
-remain separate integration work. No source URL or source program is executed.
+The separately qualified indexed-report component below emits JSON using actual
+native SMIX, query, content and identity outputs. Complete HIA orchestration and
+public runtime routing remain separate integration work. No source URL or source program is executed.
 
 ## Request admission and analysis identity
 
@@ -90,7 +92,7 @@ retained by the mappings package. This supplement replays those recorded Rust
 results and makes zero new Rust calls. The six calls materialize 808,190 rows in
 aggregate; the largest result is 9,600,032 bytes before an optional untouched tail.
 
-Including this supplement, there are 2,705 native calls and 2,402 complete
+Including this supplement, there are 3,028 native calls and 2,608 complete
 native/VM buffer comparisons. A separate component observer permits the larger
 result buffers while retaining the 10-second CPU limit, 256 MiB address limit,
 read-only input, sealed executable image and guard pages. Compiler guards and
@@ -108,8 +110,8 @@ streams are losslessly compressed and verified before sealing.
 
 This portable gate makes one new native call and one new Rust request, with
 zero VM observations. Including both materialization supplements, the retained
-authoritative gates total **2,706 native calls, 2,402 complete native/VM buffer
-comparisons and 1,803 original Rust requests**. The initial fixed-oracle run
+authoritative gates total **3,029 native calls, 2,608 complete native/VM buffer
+comparisons and 1,844 original Rust requests**. The initial fixed-oracle run
 is retained as provenance in JOBS.json and is not counted again here. Original
 compiler guards, the component CPU limit and the production boundary are
 unchanged.
@@ -139,7 +141,36 @@ This is a regular-map component. Its private consistency checks do not
 authenticate arbitrary caller-supplied frames, reject every payload overlap
 or recompute the HSRO hashes. Provenance comes from the retained actual native
 upstream calls. The fixture carrier is qualification code; complete HIA
-orchestration, indexed reports and public runtime activation remain separate.
+orchestration and public runtime activation remain separate. Indexed reports
+use the distinct kind-1 component below.
+
+## Indexed and SMIX regular-map report JSON
+
+[The indexed-report encoder](report_indexed/README.md) accepts kind-1 carriers
+containing actual native SMIX, request, query and embedded-content outputs. It
+emits the original compact JSON, preserves each record's source root, local
+index and section pointer, and verifies that every copied mapping row equals
+its native SMIX row. Regular roots decoded by SMIX retain `indexed:false`.
+The existing kind-0 report component remains separate; this encoder rejects
+kind 0, and it does not establish compatibility by relabeling old carriers.
+
+Its authoritative gate adds 214 native report calls, 206 complete Core VM
+comparisons, 40 actual original Rust report requests and one actual Rust quota
+calibration. The fixture pipeline adds 109 native upstream calls. It covers
+all four collections, nested sections, regular roots, UTF-16 content positions,
+local/global indexes, 16,384 declarations, 200,000 rows, one million content
+lines, depth eight, 256 sections, the 256/257-coincidence boundary, and exact
+one-MiB-minus-one/equal/plus-one output sizes. The eight-MiB raw map is processed
+by native producers and original Rust; only its decoded small report carrier
+receives a VM comparison. No eight-MiB parser VM run is claimed.
+
+The sealed portable recipe was independently rerun: it authors and builds the
+same image, then executes 214 report cases and 206 complete VM comparisons using
+retained producer and Rust bytes. Those replay counts remain separate from the
+authoritative totals and make zero fresh Rust or upstream calls. The complete
+920-file fixture archive and 1,285-file native-case archive are retained in
+bounded, checksummed parts. The report remains a private component; producer
+provenance and full resource ownership must be established by HIA composition.
 
 ## Reproducible dependencies
 
@@ -181,8 +212,8 @@ launches and incomplete attempts are preserved and contribute no passing counts.
 
 ## Integration scope
 
-Public WorkerRequest JSON framing, full serde diagnostic text, indexed report
-construction, HIA orchestration, cancellation and MCP routing remain separate
+Public WorkerRequest JSON framing, full serde diagnostic text, complete HIA
+orchestration, cancellation and MCP routing remain separate
 work. These component gates bind the fixed Hepta dependency below; they do not
 assert compatibility or qualification for a different current compiler.
 
