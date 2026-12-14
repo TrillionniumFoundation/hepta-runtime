@@ -1,0 +1,194 @@
+{
+  "schema": "hepta.runtime.source-map-request.independent-review.v1",
+  "status": "PASS",
+  "reviewed_runtime_commit": "8da8ca25a59c186c155d9456ae17bd3836e53dd5",
+  "hepta_commit": "09b54a915d22d268cb8912600b91783923da9c87",
+  "source": {
+    "bytes": 65653,
+    "sha256": "1d956b17e0cfec4dd762e3e282c1f3be9d545a76947427a8aca8df569b9ad2b9"
+  },
+  "image": {
+    "bytes": 67296,
+    "sha256": "849528ea757d0b161d6776c48ba10d8adb0bec571ad11ffcef58928c3da56c01"
+  },
+  "author": {
+    "bytes": 8710,
+    "sha256": "3e0efe2583aa9accf831f0252d16ff90103ac22aa31ab5aa647c003af0b7f001"
+  },
+  "pseudo": {
+    "bytes": 4785,
+    "sha256": "2e94f99ae52288870effbdb188e7113da6f416ea2b22cee612a057cdce9f04eb"
+  },
+  "composition": {
+    "bytes": 8000,
+    "sha256": "c94809b5179d6424a8d64eb607b44ee7a94d683c1ba26218df046ee2c11dc5de"
+  },
+  "native_build": {
+    "bytes": 3491,
+    "sha256": "82fdb69dbfacce2bbaefe1a023deb1890fa10da11d17a96bbe831ea7823479de"
+  },
+  "source_and_image_actual_file_hashes_verified": true,
+  "stats": {
+    "functions": 13,
+    "blocks": 173,
+    "operations": 1286
+  },
+  "dependency_review": {
+    "hepta_commit": "09b54a915d22d268cb8912600b91783923da9c87",
+    "author_imported_files": 41,
+    "all_author_inputs_match_official49_plus_sha": true,
+    "build_imported_files": 4,
+    "all_build_inputs_match_official49": true,
+    "non_imported_child_matches_official": true,
+    "sha_owner": {
+      "bytes": 8998,
+      "sha256": "f35639e95c4aaeacb7f7bf9532c962eca9c90f957c763e4f8f5da2cca0463393",
+      "git_blob": "062f2f9dd75f8b549975e24116a54dc85b05f679"
+    },
+    "source_and_native_receipt_bind_same_input": true
+  },
+  "original_rust": {
+    "parent": {
+      "path": "src/mcp/rea_source_map.rs",
+      "git_blob": "eb164f28b20d1890ecfd6f880dfc58127da3a981",
+      "bytes": 7179,
+      "sha256": "5818f53fca5b4a8a85c844dea7377c26198a66b6e1809f26e88e8cc078f102e0"
+    },
+    "parser": {
+      "path": "src/mcp/rea_source_map_parser.rs",
+      "sha256": "201ac0637581eddad3a34af444279ce73febf5dad1d29cad28ae92d556cc8cef"
+    }
+  },
+  "validation_priority": [
+    {
+      "code": 16,
+      "original": "map text byte length >8 MiB"
+    },
+    {
+      "code": 17,
+      "original": "limit outside1..256 or offset>200000"
+    },
+    {
+      "code": 18,
+      "original": "nonzero offset without expected analysis identity"
+    },
+    {
+      "code": 19,
+      "original": "summary collection with nonzero offset"
+    },
+    {
+      "code": 20,
+      "original": "expected identity not exactly64 lowercase hex bytes"
+    },
+    {
+      "code": 21,
+      "original": "position present with line zero"
+    },
+    {
+      "code": 22,
+      "original": "mode1 report prelude identity comparison after validation and before JSON parsing"
+    }
+  ],
+  "private_modes": {
+    "0": "original validate_request scalar checks; no identity computation",
+    "1": "validation, SHA256(text bytes), SHA256(PROFILE || NUL || map digest lowercase hex), expected identity comparison"
+  },
+  "sha_ast_review": {
+    "official_original_authored": {
+      "bytes": 5768,
+      "sha256": "96f6d993dcd4dc8aaaf762d5e777ef218cd5bc07b201c3b7ddf247d3a7544820"
+    },
+    "complete_five_function_ast_equals_official_after_reversing_only_view_changes": true,
+    "exact_changes": {
+      "digest_destination": 1,
+      "message_byte": 1,
+      "message_length": 5,
+      "padding_call": 1,
+      "padding_signature": 1
+    },
+    "round_constants_schedule_compression_padding_and_endian_serialization_preserved": true,
+    "request_ast_only_fixed_constants_substituted": true,
+    "profile_prefix_exact_including_nul": true,
+    "profile_message_bytes": 97
+  },
+  "output_atomicity": {
+    "output_writes": 9,
+    "all_output_writes_in_entry_success_tail": true,
+    "no_output_writes_in_sha_or_other_helpers": true,
+    "no_error_return_after_first_output_write": true,
+    "mode0_success_bytes": 64,
+    "mode1_success_bytes": 192,
+    "capacity_and_framing_checks_precede_domain_validation": true,
+    "workspace_regions": {
+      "sha": [
+        0,
+        1088
+      ],
+      "raw_digest": [
+        1536,
+        1568
+      ],
+      "map_hex": [
+        1568,
+        1632
+      ],
+      "analysis_hex": [
+        1632,
+        1696
+      ],
+      "profile_message": [
+        1696,
+        1793
+      ],
+      "hash_mode": [
+        1840,
+        1848
+      ]
+    },
+    "workspace_bytes": 2048,
+    "regions_do_not_overlap": true
+  },
+  "qualification_evidence": {
+    "job_id": "1a274761c7c-10ced-18d9d",
+    "state": "succeeded",
+    "exit_code": 0,
+    "output_complete": true,
+    "output_durable": true,
+    "complete_stdout_independently_read": true,
+    "stdout_bytes": 763,
+    "native_calls": 310,
+    "full_native_vm_buffers": 306,
+    "original_rust_reference_cases": 273,
+    "private_boundary_controls": 37,
+    "all_original_error_codes_16_through_22_covered": true,
+    "qualification_result": {
+      "bytes": 253115,
+      "sha256": "2d5f55857928934b9aea6d3e057a4de9b7bdc0f7fa9f6f56bc30345e800541eb"
+    }
+  },
+  "portable_oracle": {
+    "new_recipe_files": 2,
+    "shared_base_recipe_files": 18,
+    "shared_base_manifest_sha256": "8a0b362c54f188e815ed3e352cc5ae24899da5ebd86e7f1d6fa8188a8a2c08f0",
+    "preparer_and_bridge_source_reviewed": true,
+    "bridge_calls_original_validation_and_hash_functions": true,
+    "report_prelude_identity_compare_preserved": true,
+    "unchanged_original_tests": 23,
+    "locked_dependencies": 110,
+    "reproduction_receipt": {
+      "bytes": 3231,
+      "sha256": "9ffa4dfefa46a098aa3fd0d5bfe68add06aa4e89aa114b35b5a6d925f0464180"
+    }
+  },
+  "review_execution": {
+    "pure_ast_comparisons_run": true,
+    "native_code_or_corpus_reexecuted": false,
+    "selected_production_compiler_modified": false,
+    "refs_modified": false
+  },
+  "public_route_registered": false,
+  "production_qualified": false,
+  "whole_runtime_replaced": false,
+  "old_stack_removal_qualified": false,
+  "findings": []
+}

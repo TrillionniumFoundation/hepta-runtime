@@ -1,6 +1,6 @@
 # Native HIA source-map core
 
-Three native HIA components implement the original Runtime source-map algorithms
+Six native HIA components implement the original Runtime source-map algorithms
 from commit `8da8ca25a59c186c155d9456ae17bd3836e53dd5`.
 
 | Component | Native calls | Complete native/VM buffer comparisons | Original Rust requests |
@@ -8,23 +8,109 @@ from commit `8da8ca25a59c186c155d9456ae17bd3836e53dd5`.
 | content: UTF-16 line index and offsets | 288 | 287 | 261 |
 | mappings: VLQ, coordinate state and stable sorting | 653 | 646 | 214 |
 | query: sorted-row position lookup | 285 queries + 12 stable-sort calls | 289 | 266 |
+| request: typed validation and map/profile SHA-256 identity | 310 | 306 | 273 |
+| admission: regular-map JSON, declarations and embedded metrics | 298 admissions + 36 downstream calls | 300 | 312 |
+| report: canonical regular-map JSON, pagination and response quota | 175 reports + 175 upstream calls | 169 | 29 references + 1 quota calibration |
 
 The query gate includes 48 native sort-to-query byte transfers and eight complete
-199,999/200,000-row input tables. Totals are 1,238 native calls and 1,222 complete
-native/VM buffer comparisons. The 16 large controls use actual native/original-Rust
-comparisons and are not counted as VM comparisons.
-
-These counts do not qualify every maximum-size output. A complete 1,000,000-line
-content table needs 16,000,064 output bytes; a complete 200,000-row mappings sort
-needs 9,600,032 output bytes and 9,600,256 workspace bytes. Those materializations
-exceed the retained observers' 1 MiB output/workspace limits and remain unverified.
-The eight complete large query inputs remain qualified as documented: query reads
-up to 9,600,064 input bytes and returns at most 256 selected rows.
+199,999/200,000-row input tables. The six component gates total 2,232 native calls and 1,997 complete
+native/VM buffer comparisons. The first five gates include 54 large controls
+without VM comparisons; the report gate adds six large controls and 175
+upstream native observations. Counts distinguish fresh Rust calls from reused
+original reference bytes.
 
 The algorithms execute in HIA machine images. Python is used for authoring and
 qualification; the original Rust oracle is only a test reference. The packages
 include source, build recipes, complete original results and bounded native-case
 archives. Oracle binaries and Cargo caches are regenerated.
+
+## Regular-map JSON and declaration admission
+
+[The admission component](admission/README.md) parses raw UTF-8 JSON in HIA,
+including recognized duplicate fields, nullable declarations, Unicode escapes,
+ignored extension values, ignore-list precedence and embedded UTF-16 metrics.
+The native corpus covers actual 8 MiB and one-million-line boundaries, 16,384
+source/name declarations and their refusals. All 142 JSON refusal cases match
+the original diagnostic family and source position; the seven declaration
+error classes are also checked. Six qualification maps feed actual native
+admission bytes into the original native mappings/content/query components.
+
+This is the regular-map component. A non-null sections array explicitly returns
+an indexed handoff before validating that array or later fields. Complete serde
+error prose and indexed-map admission remain separate work. No public tool route
+uses this private component ABI yet.
+
+## Request admission and analysis identity
+
+[The request component](request/README.md) preserves the original typed request
+validation order and seven error classes, then computes the map SHA-256 and the
+profile-bound analysis identity before JSON parsing. Its gate includes 273 actual
+original Rust requests, 310 guarded native calls, 306 complete official-VM buffer
+comparisons and the exact 8 MiB hashing boundary. The checked SHA implementation
+comes from the fixed Hepta owner; an independent source review reverses the small
+buffer-view adaptation and checks the original algorithm AST. All original
+source-map tests and locked dependencies are preserved in the oracle recipe.
+
+## Complete large-result materialization
+
+[The full-row supplement](large-materialization/README.md) adds six guarded native
+calls using the unchanged mappings image. It materializes all 199,999 and 200,000
+rows in both declaration and stable-sorted order, plus the 4,096-row descending
+fixture. Every output byte matches the complete original Rust trace already
+retained by the mappings package. This supplement replays those recorded Rust
+results and makes zero new Rust calls. The six calls materialize 808,190 rows in
+aggregate; the largest result is 9,600,032 bytes before an optional untouched tail.
+
+Including this supplement, there are 2,238 native calls and 1,997 complete
+native/VM buffer comparisons. A separate component observer permits the larger
+result buffers while retaining the 10-second CPU limit, 256 MiB address limit,
+read-only input, sealed executable image and guard pages. Compiler guards and
+production qualification are unchanged.
+
+## Complete one-million-line content materialization
+
+[The million-line supplement](million-line-materialization/README.md) adds one
+guarded call of the unchanged content image. It materializes all 1,000,000
+UTF-16 line-index rows and compares every row with two offsets per line from
+one actual source-rebuilt original Rust request: 2,000,000 offset queries in
+total. The complete 16,000,064-byte result, untouched output tail, workspace,
+native receipt and original request/response bytes are retained. The raw Rust
+streams are losslessly compressed and verified before sealing.
+
+This portable gate makes one new native call and one new Rust request, with
+zero VM observations. Including both materialization supplements, the retained
+authoritative gates total **2,239 native calls, 1,997 complete native/VM buffer
+comparisons and 1,357 original Rust requests**. The initial fixed-oracle run
+is retained as provenance in JOBS.json and is not counted again here. Original
+compiler guards, the component CPU limit and the production boundary are
+unchanged.
+
+## Regular-map report JSON
+
+[The report encoder](report/README.md) accepts actual native outputs from the
+five upstream components and emits the original compact JSON bytes in HIA.
+It owns pagination, query rendering, UTF-16 content-position checks, decimal
+formatting, canonical string escaping and two-pass output measurement. Original
+offset, query-coincidence and 1 MiB response refusals retain their order, and
+all refusals preserve the caller's complete output.
+
+The authoritative report gate contains 175 native calls, 169 complete VM
+comparisons and 29 original Rust report/error references. Its fixture pipeline
+adds 175 actual upstream native calls and one further Rust call to calibrate
+the exact response quota. Actual JSON lengths 1,048,575/1,048,576/1,048,577 and
+an exact 64 MiB packet are covered.
+
+The public reproduction command was also run successfully from its sealed
+package. It rebuilt the same source and image and made another 175 report
+calls with 169 complete VM comparisons, reusing retained Rust and upstream
+bytes. These reproduction calls are recorded separately and are not added to
+the authoritative totals above; they make zero fresh Rust or upstream calls.
+
+This is a regular-map component. Its private consistency checks do not
+authenticate arbitrary caller-supplied frames, reject every payload overlap
+or recompute the HSRO hashes. Provenance comes from the retained actual native
+upstream calls. The fixture carrier is qualification code; complete HIA
+orchestration, indexed reports and public runtime activation remain separate.
 
 ## Reproducible dependencies
 
@@ -50,8 +136,9 @@ source, dependency, test and actual-binary manifests.
 
 ## Integration scope
 
-Public JSON admission, indexed sections, complete report construction, cancellation
-and MCP routing remain separate work. The fixed Hepta dependency has capabilities
+Public WorkerRequest JSON framing, indexed-section admission, full serde diagnostic
+text, indexed report construction, HIA orchestration, cancellation and MCP routing
+remain separate work. The fixed Hepta dependency has capabilities
 not all present in the observed main `29ce89eda8ecfaf914f458db23f361bee2314cf7`.
 
 This increment does not change public tool registration or the default runtime.
