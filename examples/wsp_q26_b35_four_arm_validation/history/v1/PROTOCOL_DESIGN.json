@@ -1,0 +1,232 @@
+{
+  "schema": "wsp35-followup-four-arm-draft-v1",
+  "stage": "source_proved_design_only_no_scientific_execution",
+  "title": "Frozen Q26/B35 two-factor complete-forward and finite-graph value experiment",
+  "arms": [
+    {
+      "name": "A",
+      "Q": "original mother first three head rows",
+      "B": "original mother row3",
+      "score_source": "WSP30 cached original full predict",
+      "new_forward_calls": 0
+    },
+    {
+      "name": "Q26",
+      "Q": "unchanged serialized WSP26 candidate",
+      "B": "original mother row3",
+      "score_source": "WSP32 cached original full predict",
+      "new_forward_calls": 0
+    },
+    {
+      "name": "B35",
+      "Q": "original mother first three head rows",
+      "B": "WSP35 returned stored binary64 beta exactly",
+      "score_source": "new serialized artifact original full predict",
+      "new_forward_calls": 1004
+    },
+    {
+      "name": "Q26_B35",
+      "Q": "unchanged serialized WSP26 candidate",
+      "B": "same WSP35 beta without rescale",
+      "score_source": "new serialized artifact original full predict",
+      "new_forward_calls": 1004
+    }
+  ],
+  "word_mapping": {
+    "source_beta_sha256": "bd1171b76c0db73b530c0253f93ba0af4257f7ad8ba0cc95b48c6e3eb231faf9",
+    "beta_extent": 49,
+    "feature_extent": 49,
+    "w2": "network.w2[3][0:48] = beta[0:48]",
+    "b2": "network.b2[3] = beta[48]",
+    "identity_proof": "original head returns c_[w2,b2]; original hidden H is concat(tanh(W1@[pub,mass,bank]+b1),1)",
+    "no_scaling_or_normalization": true,
+    "roundtrip_word_identity_required": true,
+    "outside_B_canonical_content_must_equal_corresponding_A_or_Q26": true,
+    "physical_predict_source_sha256": "c91ef40c484000e2a2b923425467c03fbbfb4e15a1f54856f6c850f9242c8e26",
+    "source_mapping_mathematical_not_yet_machine_forward_verified": true
+  },
+  "population": {
+    "worlds": 2,
+    "states": 1004,
+    "world_counts": [
+      459,
+      545
+    ],
+    "world_ids": [
+      "fit53_prospective_law_audit_20261214_v1/iid/0",
+      "fit53_prospective_law_audit_20261214_v1/ood/0"
+    ],
+    "new_worlds": 0,
+    "new_holdout": 0,
+    "same_state_order_masks_public_graphs_required": true
+  },
+  "cache_binding": {
+    "snapshot_archive_sha256": "3e1e137a721d33c6344adcfc4c0332413573eb8d8e7b7647983d771d399e193f",
+    "snapshot_archive_bytes": 440923,
+    "Q26_forward_archive_sha256": "7d9aae3a76dea737754afde821223a12139b55b71aa7da8bbbee1f42ba63464a",
+    "Q26_forward_archive_bytes": 606632,
+    "Q26_forward_npz_sha256": "e9eb116c42f886a8364c3f6e3fcd1703ccb5903e2d6d6490d62235ccf7297492",
+    "Q26_canonical_sha256": "3245dc1fd3de2606c222fdbb812d67409fcf8d368ce7f81dfe5a9bbb6664ab15",
+    "Q26_gzip_sha256": "ebbf0dab626ac7d44b75618e49f6df297dc3327fd9ac32286a9c9bd59e527385",
+    "Q26_protocol_sha256": "c543b3ae8c9662d909f975e430c00f3c4eb69f75fb6a85e67d3e8d7b167c9fe8",
+    "Q26_transport_sha256": "0d5a4cb6573e80f719af69afbfff658c702f552b17da4acabc1735da9bccc3a1",
+    "B35_archive_sha256": "dea6ed7fdba3f8d6f9e03d6d8039686718c65f05408b382343524cc06ff88185",
+    "B35_archive_bytes": 1387641,
+    "B35_witness_sha256": "0369e78ec65495c5ebb6a196bec2b0ba58c75291b3297701f494dc2180c094e6",
+    "B35_results_sha256": "4419cb48e8b92e3cc862257319fb363977271474b8d573b0d46da83f9d051c57",
+    "B35_protocol_sha256": "b6bb07fa609e5317d9b03e98b0725b7182dd25a190fb99ca00f23b25998fd119",
+    "complete_member_manifest_checks": true,
+    "cached_coordinate_order_required": true,
+    "cached_score_word_hashes_required": true,
+    "current_profile_must_match_WSP30_reference_before_and_after": true,
+    "cache_identity_failure_does_not_allow_reforward_or_snapshot_replacement": true
+  },
+  "prospective_budget": {
+    "whole_attempts": 1,
+    "cpu": 1,
+    "memory_bytes": 1073741824,
+    "operator_seconds": 240,
+    "science_seconds": 180,
+    "new_serialized_candidate_checkpoints": 2,
+    "new_candidate_full_predict_calls": 2008,
+    "additional_single_layer_hidden_audits": 2008,
+    "additional_represent_calls": 0,
+    "baseline_or_Q26_forward_calls": 0,
+    "LP_calls": 0,
+    "gradient_updates": 0,
+    "native_calls": 0,
+    "weight_or_score_scale_searches": 0,
+    "world_generation_calls": 0,
+    "law_graph_generation_calls": 0,
+    "new_parameter_installations_into_existing_artifacts": 0,
+    "exact_normalized_value_world_passes": 16,
+    "exact_raw_weight_value_world_passes": 16,
+    "original_binary64_DP_world_passes": 16,
+    "exact_normalized_root_occupancy_world_passes": 16
+  },
+  "gates": {
+    "structural": [
+      "all immutable source/input/profile/cache identities",
+      "A_B and Q26_B serialize and reload exactly the same prescribed B words",
+      "every outside-B field and binary64 word unchanged from its designated parent",
+      "2008 original complete predicts, each linked to original public/state",
+      "2008 independent hidden audits reproduce fixed H words",
+      "new continuation score words exactly equal corresponding cached parent",
+      "new B35 and Q26_B35 belief/logit/terminal score words agree",
+      "zero STOP word unchanged; original masked argmax first-index tie order",
+      "new terminal-pair direction agrees with fixed independent strict label on all1004 states per new arm",
+      "before/after model inputs unchanged"
+    ],
+    "no_utility_improvement_required_to_finish_measurement": true,
+    "negative_value_results_preserved": true,
+    "no_performance_based_candidate_selection": true,
+    "no_promotion_or_production_adoption": true
+  },
+  "value": {
+    "primary": "exact Fraction Bellman of the previously frozen normalized finite point-law graph",
+    "separate_literal_raw": "exact Fraction Bellman of raw stored binary64 probability words; row weights need not sum to one",
+    "separate_machine_raw": "unchanged original float64 DAG Bellman over original raw graph",
+    "primary_root_and_all_states_for_both_laws_all_arms": true,
+    "fee_rule": "F(stored binary64 fee)=F(child charges)-F(parent charges)+eta; record eta exactly",
+    "candidate_occupancy": "exact normalized root reachability under each arm; terminal mass must equal one",
+    "performance_difference_identity": "delta root equals sum(candidate occupancy * baseline-relative Bellman advantage)",
+    "interaction": "V(Q26_B35)-V(Q26)-V(B35)+V(A), at root and every state",
+    "contrasts": [
+      "Q26-A",
+      "B35-A",
+      "Q26_B35-A",
+      "Q26_B35-Q26",
+      "Q26_B35-B35"
+    ],
+    "value_calculation_is_not_full_general_NDU_or_real_trading_proof": true
+  },
+  "belief_metrics": {
+    "baseline_direct_predict_belief_not_in_cached_scores": true,
+    "common_comparable_quantity": "score-implied probability (Fraction(stored q5)+1)/2 for every arm",
+    "exact_brier": "against each law's frozen posterior, all-state mean, fixed-baseline-occupancy-weighted and own-occupancy-weighted",
+    "new_arms_direct_returned_belief_reported_separately": true,
+    "report_score_implied_vs_returned_belief_difference": true,
+    "no_claim_of_exact_recovery_of_uncached_baseline_belief": true,
+    "fixed_bins": [
+      0,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      1
+    ],
+    "source_law_calibration_and_law_mismatch_separate": true
+  },
+  "action_metrics": {
+    "full_six_by_six_transition_counts": true,
+    "continuation_vs_submit_changes": true,
+    "per_action_root_occupancy_and_expected_terminal_reward_and_cost": true,
+    "zero_probability_states_retained_in_all_state_tables": true
+  },
+  "claims_excluded": [
+    "73 opposite-law labels jointly repaired",
+    "original WSP28 or WSP29 pass",
+    "new holdout generalization",
+    "trading profit",
+    "general NDU global optimum",
+    "physical reset theorem"
+  ],
+  "source_binding": {
+    "frozen_research_commit": "0bfce6fa40371d28adb6ab98288328a9e6ce95ff",
+    "historical_commit": "5669aa349fde9eb0b6692dbfaa55a1b9897f6e69",
+    "historical_files": {
+      "artifact_io.py": "cdf524ff7a3fe729a1b62136ab987156526ac4d1e3e73d061c76520df473770a",
+      "inputs/fit_53_A.json.gz": "f08c9cf21a819ab3b666447533caa3cfbc022a3da2da4ea11df07d8268513edd",
+      "inputs/fit_53_TRAIN_PUBLICS.json.gz": "5903b1ac76387ab25a6a24d996869c800b2752f0742e3f7e0c50f02caa3bc90b",
+      "inputs/history/fit_53_iid_WORLDS.json.gz": "887da9397609946e2a317a4d0fb5540a984c0a5fc1d6a46e310120437687489a",
+      "inputs/history/fit_53_ood_WORLDS.json.gz": "2ebd35f81856ee15d15dd98b963dbeb4d3e099e6d2720a637db248fa7f2e51fa",
+      "task_graph.py": "c76e7e477f2001455f7d21ba0e1de3d0364fe759cb7a15c75668834e204e10ac",
+      "vendor/frozen_joint/checked_replay.py": "d0922ab0c458d9d382e1f9c851c52731c4a71256870000862dbebf5d38366b24",
+      "vendor/frozen_joint/joint_deploy.py": "c91ef40c484000e2a2b923425467c03fbbfb4e15a1f54856f6c850f9242c8e26",
+      "vendor/frozen_joint/joint_law.py": "2e7f19a2534567e31370eea24dec096a309e4db4aa42770efbf544bed84bcf65",
+      "vendor/frozen_joint/joint_protocol.json": "1c6ffc51d8d9df8f57bb350dd9d80a264b889a14882da553c63e60c547a18606",
+      "vendor/frozen_joint/joint_task.py": "51139ba57004f2a5d69381af2f781b3717404318f122d8b6bec8416004efffa5",
+      "vendor/frozen_joint/legacy_task.py": "d8e88364932bb344e4df811f40163550e9c198b8e34778b5664c72367f4bde06",
+      "vendor/frozen_joint/run_head_edit.py": "fe0681ef732b660db0b195bda21cf9ab40b0d6cd8b7fe0c69ade7b9e67198b6f",
+      "vendor/frozen_joint/truth_transitions.npz": "3a62c48272d90b459622ed8818fddf36de983831fbc0c1306fc39b27345228f0",
+      "vendor/planning.py": "2fbd9b00861d3ff932c81b975b60e39dc9d4e9138e160a99222e6fdc6eb0a687"
+    },
+    "historical_prefix": "tools/hcsn/wsp_native_value_20261105/value_edit/",
+    "historical_repository": "TrillionniumFoundation/hepta-private-ci",
+    "legacy_holdout_source": {
+      "commit": "deea1b45c3930ed3193e161ccb83dbfdaf64ed74",
+      "path": "examples/wsp19_checkpoint_research/neuron/fresh_compile_holdout/run_kaggle_holdout.py",
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "sha256": "841aad7bf946dd5485760b1883df2ffb6d3a081e56dff9958584f4e23166c484"
+    },
+    "mode": "Anonymous public raw GitHub files, full40hex commits and per-file SHA256. Root supplies Runtime commit before execution; no credentials or private weight uploads.",
+    "no_source_fallback": "Missing source, baseline A or hash mismatch blocks the run. No substitute checkpoint or unpinned latest source.",
+    "research_files": {
+      "fresh_law_audit/FITTING.json": "acf43b7d189afab443d8ee413e511bfc2272344a11287a2ba788a636d6f0de06",
+      "fresh_law_audit/FRESH_SCHEDULES.json": "693884325fe31018df8b78816dbecb757a0bd3ab20481ccb646b5d87f991e5de",
+      "fresh_law_audit/PROTOCOL_FROZEN.json": "1e334647cc75cd88e9d59fe760c140dd006b4087149ffd16c0468b14df23469f",
+      "fresh_law_audit/run_audit.py": "a6f4fb24c706c989ae716a95a619b032b7bb3f08840dd41cea48492fe0012821",
+      "fresh_law_audit/worlds/iid_0.json": "0276c091f375cdb6bdde2df436bb61553c36720adf7ad7ca7f3f6fc2c01c92e1",
+      "fresh_law_audit/worlds/ood_0.json": "9ed3a7ba8c9e145aad7beffd9cac991a000cbe613ecf0aecb4d2f92034a6f1bc",
+      "guard_weight_compile/PROTOCOL_FROZEN.json": "31c60f7e6704601193e8ee8bdff2c409222c36fc5b98bfda3eadd831ad69d72f",
+      "guard_weight_compile/RESULTS.json": "97c411c1c0fefef5208ea116f1d6ac50c354cbc94d6bf2c2651bc2aee6f1bd74",
+      "guard_weight_compile/run_compile.py": "4ea9947c64cb7d395fa712d998c9294a4dddc3764524e6627a76a2949d215082",
+      "robust_law_followup/PROTOCOL_FROZEN.json": "6ece0e594fabd5f87e946723ee2247ea8a3eed0e4a58a7a4c1fa62734420f4ac",
+      "robust_law_followup/RESULTS.json": "befe2f16f41287bacd70212a4fda62e6d523a9581d23d7bd7417f2495c07492a",
+      "robust_law_followup/certificates/iid_fixed_learned_interval_direct_ridge_learned_head.json.gz": "657394a4f5a82f12a235284d59fe2306557d389ac492c91e2fb359523080765d",
+      "robust_law_followup/certificates/iid_fixed_learned_interval_own_law_exact_DP.json.gz": "a89272edaac70e0b1b2ea5338d5550df368619c6b2e039f8abfbfb5a129662e5",
+      "robust_law_followup/certificates/ood_fixed_learned_interval_direct_ridge_learned_head.json.gz": "822a2e7be94b2665a85f8c964ee056a7d1c31e63a1357324233cbe5cce2555a7",
+      "robust_law_followup/certificates/ood_fixed_learned_interval_own_law_exact_DP.json.gz": "38940e6ac6274c63652062e95f33298118582f040f1e82e83c3ccbcf20f15017",
+      "robust_law_followup/run_followup.py": "538761da3062c86e6123d3a4243ccc0a2b570dcf9f68dc56bb68891091f9ecc6",
+      "robust_law_followup/vendor/robust_policy_guard.py": "9f6877a1ae641a0a1d438e4abfb0ba998c5e51f7be1e722dadf6e9de8485f6e2"
+    },
+    "research_prefix": "examples/wsp19_checkpoint_research/neuron/",
+    "research_repository": "TrillionniumFoundation/hepta-runtime"
+  },
+  "next_gate": "final source/qualification/static review, root publication exact readback, then explicit root GO"
+}
