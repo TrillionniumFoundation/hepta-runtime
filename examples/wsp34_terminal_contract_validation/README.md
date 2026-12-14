@@ -1,5 +1,26 @@
 # WSP34: exact terminal-contract validation
 
+## Actual result
+
+The single frozen attempt completed successfully: all 28 selected states satisfy
+the complete three-action terminal contract, with 56/56 exact zero-STOP checks,
+56/56 antisymmetry checks and 28/28 exact certificates for each of the randomized
+regret, deterministic regret and maximin payoff objectives. The 1,004-state scan
+materialized six arrays; no checkpoint/model/native/optimizer/edit call ran.
+
+[Observed result](OBSERVATION.md) retains the source and execution identities.
+[Root independent exact audit](evidence/ROOT_EXACT_EVIDENCE_AUDIT.json) read all ten
+members of the 13,009-byte private archive and independently recomputed primal
+and dual checks from all 28 retained private records. It did not rescan original
+states. Private values remain private; the audit source is included.
+
+[Exact static-law counterexamples](../wsp19_checkpoint_research/reference/ROBUST_NDU_LAW_COUPLING.zh-CN.md)
+show why these pointwise optimal probabilities cannot be called a global NDU
+optimum or a realizable shared-weight edit. Whole-policy visitation, state
+information and parameter coupling require separate validation.
+
+## Original source-publication status
+
 This is a separately frozen follow-up to the completed WSP33 diagnostic. Its
 single allowed scan checks all 28 opposite-law states with no continuation action
 in the unchanged WSP30 1004-state snapshot. Source preparation and root static

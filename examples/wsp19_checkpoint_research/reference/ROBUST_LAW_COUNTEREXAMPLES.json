@@ -1,0 +1,88 @@
+{
+  "schema": "wsp-exact-static-law-coupling-counterexamples-v1",
+  "status": "PASS_EXACT_RATIONAL_CERTIFICATES",
+  "finite_terminal_example": {
+    "states": 2,
+    "laws": 2,
+    "actions": 3,
+    "state_mass": [
+      "1/2",
+      "1/2"
+    ],
+    "stop_rewards_zero": true,
+    "submit_rewards_antisymmetric": true,
+    "law_hidden_fixed_across_states": true,
+    "pointwise_submit1_probability": "10/11",
+    "pointwise_minimax_regret": [
+      "1/11",
+      "1/11"
+    ],
+    "coupled_policy": "submit1 at both states",
+    "coupled_minimax_regret": [
+      "1/20",
+      "1/20"
+    ],
+    "fixed_law_dual_weights": [
+      "1/2",
+      "1/2"
+    ],
+    "dual_weighted_action_regrets": [
+      [
+        "11/40",
+        "1/2",
+        "1/20"
+      ],
+      [
+        "11/40",
+        "1/2",
+        "1/20"
+      ]
+    ],
+    "pointwise_payoff": [
+      "81/440",
+      "81/440"
+    ],
+    "coupled_payoff": [
+      "9/40",
+      "9/40"
+    ],
+    "fully_observed_per_law_oracle_payoff": "11/40",
+    "exact_improvement_in_worst_law_regret": "9/220"
+  },
+  "time_coupling_example": {
+    "fixed_law_rewards": [
+      [
+        "1/1",
+        "-1/1"
+      ],
+      [
+        "-1/1",
+        "1/1"
+      ]
+    ],
+    "continue_fixed_law_value": "0/1",
+    "continue_stagewise_switching_value": "-2/1",
+    "immediate_safe_option": "-1/1",
+    "fixed_law_optimum_action": "CONTINUE",
+    "stagewise_rectangular_optimum_action": "SAFE",
+    "wrong_objective_policy_value_loss_under_fixed_law": "1/1"
+  },
+  "budget": {
+    "checkpoint_loads": 0,
+    "model_calls": 0,
+    "optimizer_calls": 0,
+    "native_calls": 0,
+    "parameter_writes": 0
+  },
+  "scope": "Synthetic structural counterexamples with exact rational certificates; no Hepta checkpoint, deployment, generalization or model-quality measurement.",
+  "source_module": {
+    "bytes": 3799,
+    "sha256": "69fd8fef399ea9ac246ff924d1f7a04779b6204cf7716a5ec14de35bdcf9a097"
+  },
+  "execution": {
+    "engine": "tool JavaScript V8",
+    "body_and_module_function_checks": 2,
+    "node_command_executed": false,
+    "source_sha256": "69fd8fef399ea9ac246ff924d1f7a04779b6204cf7716a5ec14de35bdcf9a097"
+  }
+}

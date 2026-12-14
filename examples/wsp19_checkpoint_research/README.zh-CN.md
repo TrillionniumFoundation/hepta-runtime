@@ -2,9 +2,11 @@
 
 ## 最新执行更新：2026-12-14
 
+新增[主线权重组件审查](reference/RUNTIME_WEIGHT_COMPONENTS_20261214.zh-CN.md)：逐项定位可复用事务、预算、语义重放和HIA缺口；当前adapter的REPAIR只修sensor，未实现latent Reset。另有[固定law全局耦合反例](reference/ROBUST_NDU_LAW_COUPLING.zh-CN.md)，用精确有理数证明逐态minimax可劣于全局minimax；该合成证明不冒充模型收益实验。
+
 [WSP32](../wsp32_snapshot_margin_validation/README.md) 已完成唯一冻结尝试：2,784 个 HIA 原生 margin 检查、1,004 次原始完整模型 predict、1,004 次独立隐藏层复核均通过。未新增求解或编辑；验证的是原 WSP26 候选在单独冻结的当前数值环境上的行为。每种已存 law 的 IID 状态为 31 个价值提高、428 个不变，545 个 OOD 状态全部不变。root 已独立读取并核对完整私有 ZIP 的 20 个成员及内部 manifest。旧 WSP28 失败和跨平台 H 差异仍保留。
 
-[WSP33](../wsp33_cross_law_terminal_obstruction/README.md) 的同输入、不同 law 冲突已获得精确证书；[WSP34](../wsp34_terminal_contract_validation/README.md) 在本次发布时完成源码冻结与复核，尚未执行。它将检查其中 28 个无 continuation 状态的实际三动作收益合同，再分别验证随机化后悔值、确定性后悔值和稳健期望收益的界，不能把三个目标混称为 NDU 全局最优。
+[WSP33](../wsp33_cross_law_terminal_obstruction/README.md) 的同输入、不同 law 冲突已获精确证书；[WSP34](../wsp34_terminal_contract_validation/README.md) 已实际完成：28/28终端合法集、56/56零STOP、56/56反对称收益及三类28份证书全部通过。root又从完整私有归档独立重算全部28份原始解/对偶证书，未重新扫描状态。点态结论不能混称为NDU全局最优。
 
 WSP31 已由同一 Kaggle 请求报告计算完成，原请求的产物正在下载核验；平台 COMPLETE 不等于科学修复接受。最新 pocket4 只读状态仍为 24/24 行情输入不可用，不能据此进行新的实时收益验收。完整结果将以实际证据回执更新，未用重复提交补足失败下载。
 
