@@ -1130,11 +1130,19 @@ fn pending(
 	Ok(response)
 }
 
-fn worker_terminated(prepared: &PreparedRequest, operation: Value, exit_code: i32) -> Result<Value> {
+fn worker_terminated(
+	prepared: &PreparedRequest,
+	operation: Value,
+	exit_code: i32,
+) -> Result<Value> {
 	let message = format!(
 		"Original worker terminated with exit code {exit_code} without a successful bound domain report. This describes the retained original job, not the current installation. Its operation remains available through process_status/read; do not relaunch it."
 	);
-	pending(prepared, operation, Some(("HIA_WORKER_TERMINATED", &message)))
+	pending(
+		prepared,
+		operation,
+		Some(("HIA_WORKER_TERMINATED", &message)),
+	)
 }
 
 fn observation_unavailable(

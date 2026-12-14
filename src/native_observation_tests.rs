@@ -99,8 +99,7 @@ async fn fixture(
 				&& matches!(
 					case,
 					Case::InitialFailedPublication | Case::InitialFailedWrongJob
-				))
-			|| (index == 1 && matches!(case, Case::FinalFailedPublication))
+				)) || (index == 1 && matches!(case, Case::FinalFailedPublication))
 		{
 			envelope["status"]["state"] = json!("failed");
 			envelope["status"]["exit_code"] = json!(127);
@@ -439,9 +438,7 @@ async fn final_failure_report_comes_from_the_refused_final_observation() {
 		(failure.stage, failure.cause),
 		(Stage::FinalPublication, Cause::PublicationInvalid)
 	);
-	assert!(
-		observation_failure_diagnostic(&error).contains("owner_reported_failure exit_code=127")
-	);
+	assert!(observation_failure_diagnostic(&error).contains("owner_reported_failure exit_code=127"));
 	assert_eq!(failure.retained_stdout_bytes, ORIGINAL_BYTES);
 	assert_eq!(calls.lookups.load(Ordering::SeqCst), 2);
 	assert_eq!(calls.pages.lock().unwrap().len(), 5);
