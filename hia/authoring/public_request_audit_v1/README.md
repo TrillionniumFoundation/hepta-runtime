@@ -101,6 +101,60 @@ integration, scope annotation, route registration, original cold admission or
 installed qualification. They establish actual component and daemon behavior
 needed by that integration.
 
+## Native stdio scope annotation
+
+`author_scope.py` derives the actual stdio metadata annotation from the complete
+retained HIA Value canonicalizer and the complete frozen
+`target/src/mcp/runtime/caller_scope.rs` owner. It changes only the canonical
+entry and one explicit serializer branch, retains every other original function
+exactly, and verifies the complete original source inverse. The entire original
+author and its transitive source closure are replayed and checked against the
+runtime source binding before generation.
+
+The new HIA component overwrites the five stdio scope fields and moves an
+existing root retention object's `per_session` value to `per_owner`, including
+null, false, zero, nested values and an existing destination. Duplicate decoded
+keys retain the original last-wins semantics. The original Unicode, integer,
+finite binary64 and shortest-number owners remain unchanged. An internal scalar
+tag emits inserted false values; the original decoder cannot produce that tag.
+The trusted root must select this stdio-only owner. The public JSON carries no
+scope or authenticated-authority selector.
+
+The private ABI accepts at most 65536 input bytes, exactly 524288 output scratch
+bytes and 2097152 workspace bytes. The output scratch includes the original
+preflight's worst-case hash table for a full-size input; it does not increase
+the business result limit. The component counts the complete escaped MCP
+CallToolResult, including `resultType: complete`, and rejects a wire result
+larger than 65536 bytes. Both exact-boundary acceptance and immediate overflow
+were executed with ordinary text and escaped quote data.
+
+`diagnose_scope_native.py` freshly compiles the component and an independently
+bounded complete original canonical reference with the actual current development
+B3. The original compile-call 20-second/1-MiB limits and complete original loader
+guards remain unchanged. Its campaign covers 197 actual calls, 58 complete
+comparisons and 17 boundary controls. It reexecutes annotation on all 31 successful
+bodies from the retained complete live-daemon report; those are explicitly frozen
+test inputs, not a claim that the daemon is rerun in this scope gate. Wrong
+capacities refuse before output writes; non-object values, malformed JSON,
+invalid UTF-8, excessive depth and nonfinite numbers refuse.
+
+The complete current native report is
+`DEVELOPMENT_STDIO_SCOPE_NATIVE_REPORT.json`. `scope-native-evidence/INDEX.json`
+and its content-addressed shards retain every original call input/result,
+both complete compile input/output/receipt streams, fresh images and the
+original-guard loader derivative. Every retained file is independently decoded
+and checked against its actual run bytes before checkpointing. This remains a
+development comparison with the original HIA Value owner and the frozen Rust
+field-transformation contract; the original Rust crate is not executed.
+
+The generated scope source has 61 functions, 958 blocks and 4102 operations.
+Its source SHA-256 is
+`695fc869a8a0bcae27009ea5801c1b933aa33d02554bf1b4e7015468f7b493c6`.
+The actual native image is 340666 bytes with SHA-256
+`dbfa988bfc0673c55d202dddd2dd03fe0ae0d2ccc21041b8ecdc619fa2cecb8a`.
+Root scope integration, unified request admission/completion, public route
+registration, original complete cold and installed admission remain unqualified.
+
 ## Remaining production work
 
 The root transport must provide the trusted owner and lifetime context, enforce

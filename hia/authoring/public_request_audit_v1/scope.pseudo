@@ -1,0 +1,133 @@
+# Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
+# The trusted stdio root selects this component. Public JSON cannot select an
+# authenticated scope. All JSON parsing, Value normalization and emission run
+# in the original HIA owners with the narrow, reversible changes below.
+
+def canonical(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)>65536:
+        return INVALID
+    if length(o)!=524288 or length(w)!=2097152:
+        return SHORT
+    put(o,48,32768)
+    put(o,56,127)
+    result=widen(decode_json(s,w,o))
+    if result>=4294967292:
+        return result
+    index=0
+    while index<get(w,8):
+        row=64+index*56
+        if get(w,row)==3:
+            if stored_integer(s,get(w,row+24),get(w,row+32))==0:
+                put(w,row,7)
+        if get(w,row)==7:
+            if widen(decimal_convert(s,w,get(w,row+24),get(w,row+32)))!=8:
+                return 4294967280
+        index=index+1
+    if get(w,64)!=6:
+        return NOT_OBJECT
+    if scope_apply(w)!=0:
+        return INVALID
+    size=serialize(s,o,w)
+    if size==4294967274:
+        return WIRE_OVERFLOW
+    if size>=4294967000:
+        return size
+    wire=WIRE_OVERHEAD
+    index=0
+    while index<size:
+        value=byte(o,index)
+        if value==34 or value==92:
+            wire=wire+2
+        elif value<32:
+            if value==8 or value==9 or value==10 or value==12 or value==13:
+                wire=wire+2
+            else:
+                wire=wire+6
+        else:
+            wire=wire+1
+        if wire>65536:
+            return WIRE_OVERFLOW
+        index=index+1
+    return size
+
+def scope_apply(w:mutbuf) -> u64:
+    count=get(w,8)
+    base=get(w,16)
+    end=get(w,24)
+    if count==0 or count>32768 or base!=64+count*56 or end<base or end-base>65536:
+        return INVALID
+    if end+280+512>length(w)-8192:
+        return INVALID
+    copy_range(w,w,base+280,base,end-base)
+    index=0
+    while index<count:
+        row=64+index*56
+        if get(w,row)==4:
+            put(w,row+24,get(w,row+24)+280)
+        if get(w,row+48)!=0:
+            put(w,row+40,get(w,row+40)+280)
+        index=index+1
+    pool=end+280
+    scope_literals(w,pool)
+    put(w,16,base+280)
+    put(w,24,pool+LITERAL_BYTES)
+    put(w,32,pool+LITERAL_BYTES)
+    sort_object_last_wins(w,0)
+    retention=scope_find(w,0,pool+RETENTION_AT,RETENTION_BYTES)
+    if retention!=MAXIMUM:
+        row=64+retention*56
+        if get(w,row)==6:
+            sort_object_last_wins(w,retention)
+            old=scope_find(w,retention,pool+PER_SESSION_AT,PER_SESSION_BYTES)
+            if old!=MAXIMUM:
+                put(w,64+old*56+40,pool+PER_OWNER_AT)
+                put(w,64+old*56+48,PER_OWNER_BYTES)
+    tail=get(w,88)
+    if tail==MAXIMUM:
+        put(w,88,count)
+    else:
+        while next_node(w,tail)!=MAXIMUM:
+            tail=next_node(w,tail)
+        put(w,64+tail*56+16,count)
+    index=0
+    while index<5:
+        row=base+index*56
+        put(w,row,8)
+        put(w,row+8,0)
+        put(w,row+16,choose(index==4,MAXIMUM,count+index+1))
+        put(w,row+24,0)
+        put(w,row+32,0)
+        put(w,row+40,pool+scope_key_at(index))
+        put(w,row+48,scope_key_bytes(index))
+        if index==0 or index==3:
+            put(w,row,4)
+            put(w,row+24,pool+SCOPE_AT)
+            put(w,row+32,SCOPE_BYTES)
+        index=index+1
+    put(w,8,count+5)
+    put(w,96,get(w,96)+5)
+    return 0
+
+def scope_find(w:mutbuf,node:u64,key:u64,size:u64) -> u64:
+    child=get(w,64+node*56+24)
+    while child!=MAXIMUM:
+        row=64+child*56
+        if get(w,row+48)==size:
+            at=get(w,row+40)
+            index=0
+            different=0
+            while index<size:
+                different=different | (byte(w,at+index)^byte(w,key+index))
+                index=index+1
+            if different==0:
+                return child
+        child=next_node(w,child)
+    return MAXIMUM
+
+def scope_false(o:mutbuf,w:mutbuf) -> u64:
+    append_byte(o,w,102)
+    append_byte(o,w,97)
+    append_byte(o,w,108)
+    append_byte(o,w,115)
+    append_byte(o,w,101)
+    return 0
