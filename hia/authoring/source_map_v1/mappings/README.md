@@ -86,8 +86,13 @@ and 16,384 cumulative source/name declarations. The supplied prior mapping
 count and source/name starts carry context from preceding sections.
 The private mappings byte input is bounded at 8 MiB. The actual native fixture
 runner retains its 1 MiB bound per buffer; all tested large controls fit this
-bound. An 8 MiB payload and a full 200,000-row sorted materialization are not
-claimed as native fixture acceptance results.
+bound. A complete 200,000-row sort needs 9,600,032 output bytes (32 header bytes
+plus 48 bytes per row) and 9,600,256 workspace bytes (256 control bytes plus 48
+bytes per row). That materialization remains unverified. The large mapping-count
+controls use count mode and do not establish
+full sorted output. An 8 MiB mappings payload is also outside the retained fixture
+acceptance results. The query component's separately qualified complete large
+input tables do not qualify these mappings output/workspace requirements.
 
 ## Private ABI
 

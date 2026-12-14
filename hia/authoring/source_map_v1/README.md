@@ -14,6 +14,13 @@ The query gate includes 48 native sort-to-query byte transfers and eight complet
 native/VM buffer comparisons. The 16 large controls use actual native/original-Rust
 comparisons and are not counted as VM comparisons.
 
+These counts do not qualify every maximum-size output. A complete 1,000,000-line
+content table needs 16,000,064 output bytes; a complete 200,000-row mappings sort
+needs 9,600,032 output bytes and 9,600,256 workspace bytes. Those materializations
+exceed the retained observers' 1 MiB output/workspace limits and remain unverified.
+The eight complete large query inputs remain qualified as documented: query reads
+up to 9,600,064 input bytes and returns at most 256 selected rows.
+
 The algorithms execute in HIA machine images. Python is used for authoring and
 qualification; the original Rust oracle is only a test reference. The packages
 include source, build recipes, complete original results and bounded native-case

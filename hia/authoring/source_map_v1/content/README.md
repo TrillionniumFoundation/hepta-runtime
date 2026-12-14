@@ -34,9 +34,10 @@ supplementary Unicode scalars, positions inside surrogate pairs, inclusive
 line-end positions, disabled queries, aggregate-budget boundaries, 80 seeded
 random strings, malformed UTF-8 and private ABI refusals.
 
-Aggregate budget boundaries are tested using a supplied prior count. A full
-one-million-row, 16 MiB native line-table materialization is outside the retained
-observer's output capacity and is not an acceptance result of this component.
+Aggregate budget boundaries are tested using a supplied prior count. A complete
+1,000,000-line table needs 16,000,064 output bytes (64 header bytes plus 16 bytes
+per line). The retained observer allows at most 1 MiB of output, so that complete
+materialization remains unverified; the budget controls do not establish it.
 
 | Artifact | Bytes | SHA-256 |
 | --- | ---: | --- |
@@ -114,8 +115,8 @@ Output needs `64 + 16 * line_count` bytes; workspace needs at least 64 bytes.
 | 225 | Invalid private request frame |
 
 The overflow guard is explicit, though an 8 MiB admitted text cannot reach
-u64 UTF-16 overflow. Invalid UTF-8 is a private byte-ABI control because the
-original Rust function receives an already valid string.
+32-bit UTF-16 offset overflow. Invalid UTF-8 is a private byte-ABI control because
+the original Rust function receives an already valid string.
 
 ## Reproduction
 
