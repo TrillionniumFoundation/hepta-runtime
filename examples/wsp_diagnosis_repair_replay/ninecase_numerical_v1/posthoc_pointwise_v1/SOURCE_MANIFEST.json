@@ -1,0 +1,97 @@
+{
+  "schema": "ninecase-posthoc-pointwise-source-manifest-v1",
+  "proposed_prefix": "examples/wsp_diagnosis_repair_replay/ninecase_numerical_v1/posthoc_pointwise_v1",
+  "status": "SOURCE_AND_BOUNDED_REQUEST_COMPLETE_PENDING_ROOT_REVIEW_NO_EXECUTION",
+  "request_id": "wsp-ninecase-posthoc-row-gates-20261215-5177-v1",
+  "files": [
+    {
+      "path": "posthoc_once.py",
+      "blob_sha": "d90026b2f499b91c3846ad24b578169b83cd7830",
+      "bytes": 26549,
+      "sha256": "5dc99b56cc60aec5c9af54ca26d63f5081879e1fdc32d04cc3c5754b0226bc3d",
+      "blob_readback_exact": true
+    },
+    {
+      "path": "POSTHOC_PLAN.json",
+      "blob_sha": "5dbf7354352dabe992e589f848096c3bbdae38ab",
+      "bytes": 72863,
+      "sha256": "cd8fbe210d7ffbf619176e4fdece3973b69285e1a29f492f2ac431144323f5a4",
+      "blob_readback_exact": true
+    },
+    {
+      "path": "bounded_bridge.py",
+      "blob_sha": "3cdd77e245b87d898ea6588416fa74a933a3157a",
+      "bytes": 11348,
+      "sha256": "a46f59bb5159991c85adf5e9dd1cd598cc77f1c0a90ad6f8b55b0b2fe9e69b92",
+      "blob_readback_exact": true
+    },
+    {
+      "path": "MATH_AND_SCOPE.md",
+      "blob_sha": "2b6976caca265903e1a09c978333e86dfe225711",
+      "bytes": 11087,
+      "sha256": "2fcc3f94db5ea6df04b36cdb2529092468e35efbd7aa32c5d574c475c21d1d9f",
+      "blob_readback_exact": true
+    },
+    {
+      "path": "EXECUTION_PAYLOAD.json",
+      "blob_sha": "a15b232a4a4d5011132d0c16d3e775d080a19fbe",
+      "bytes": 104945,
+      "sha256": "66d3b1ddff1d90cede76e4df0ef9fd40db3df80a1dd661f93bfbcf236bd7dba2",
+      "blob_readback_exact": true
+    },
+    {
+      "path": "RUN_REQUEST.json",
+      "blob_sha": "9b7a963d3903fd6def3b90561240dae1ececcc42",
+      "bytes": 131443,
+      "sha256": "3249b9fac5d4d7e812c7e7245c95dc2e7246b2f002a17374e44f876e3fc5ec69",
+      "blob_readback_exact": true
+    }
+  ],
+  "file_count": 6,
+  "total_file_bytes": 358235,
+  "preparation_verification": {
+    "all_six_Git_readbacks_exact": true,
+    "source_plan_SHA": true,
+    "payload_source_exact": true,
+    "payload_plan_exact": true,
+    "request_payload_exact": true,
+    "request_payload_SHA": true,
+    "request_bridge_exact": true,
+    "remote_plan_arg_exact": true,
+    "original_case_order": true,
+    "all_NPZ_source_identities": true,
+    "all_original_arm_digests": true,
+    "Mac_H_fields_valid": true,
+    "minimum_disk_preserved": true,
+    "outer_wall_at_most_60": true,
+    "combined_ROG_AS_at_most_512MiB": true,
+    "exact_brier_addendum_bound": true
+  },
+  "mathematical_review": "Single-column CE sign proof and full-axis Brier sign proof independently checked. Actual gates use exact finite F32 word order; floating exp/log/fsum estimates never authorize strict PASS.",
+  "frozen_work": {
+    "cases": 9,
+    "methods": 7,
+    "retained_unique_logit_arrays": 47,
+    "NPZ_members": 9,
+    "NPY_arrays": 56,
+    "stored_sample_arm_comparisons": 630000,
+    "model_forwards": 0,
+    "checkpoint_member_opens": 0,
+    "parameter_edits": 0,
+    "new_alpha_choices": 0,
+    "new_test": 0
+  },
+  "execution_preparation_counts": {
+    "H_jobs": 0,
+    "remote_staging_jobs": 0,
+    "NPZ_reads": 0,
+    "NPY_header_reads": 0,
+    "model_forwards": 0,
+    "optimizer_steps": 0,
+    "exp_calls": 0,
+    "log_calls": 0
+  },
+  "source_AST_or_module_execution_in_preparation": 0,
+  "scope": "Fixed old-test posthoc diagnosis only, no new model quality or fresh holdout claim; full90 is a separate root-owned request.",
+  "publication_instruction": "Reuse the listed exact Git blobs under proposed_prefix. No source changes or H request dispatch are implied by this manifest."
+}

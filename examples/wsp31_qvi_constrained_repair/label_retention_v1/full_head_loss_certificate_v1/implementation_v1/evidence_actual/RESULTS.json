@@ -1,0 +1,589 @@
+{
+  "QCQP_calls": 0,
+  "QP_calls": 0,
+  "accepted_candidate": false,
+  "adaptive_precision": false,
+  "analytic_derivative_based_planning": true,
+  "backpropagation_calls": 0,
+  "baseline_forwards": 0,
+  "cached_candidate_screens": 0,
+  "candidate_serializations": 0,
+  "checkpoint_writes": 0,
+  "conic_solver_calls": 0,
+  "controller_complete": true,
+  "counts": {
+    "Brier_cuts": 6792,
+    "Brier_omitted": 0,
+    "CE_cuts": 6792,
+    "E_comparisons": 9,
+    "R_comparisons": 61128,
+    "R_rows": 6792,
+    "exact_dual_coefficient_visits": 6606,
+    "exact_dual_reconstructions": 2,
+    "exp_calls": 67760,
+    "exp_completed": 67760,
+    "exp_zero": 6776,
+    "lp_dispatch_intents": 1,
+    "lp_run_calls": 1,
+    "new_parent_logit_rows": 6777,
+    "numeric_coefficient_visits": 2323035,
+    "numeric_coefficients_kept": 2208141,
+    "numeric_matrix_rows": 74721,
+    "numeric_nonzero_coefficients_dropped": 114894,
+    "outward_roundings": 589716,
+    "outward_squares": 233874,
+    "private_row_records": 6792,
+    "range_halvings": 233874,
+    "retained_rows": 6793,
+    "reused_parent_rows": 16,
+    "tail_bounds": 60984,
+    "taylor_terms": 3963960
+  },
+  "covariance_calculations": 0,
+  "cpu_seconds": 131.507610954,
+  "duals": {
+    "CE_only": {
+      "bound_type": "CE_ONLY_BRIER_MULTIPLIERS_ZERO",
+      "box_support": {
+        "denominator": "32592575621351777380295131014550050576823494298654980010178247189670100796213387298934358016",
+        "numerator": "142608548746420649087383908425768961868048818900932892892594206638656724583149461891129730483"
+      },
+      "exact_original_coefficients_and_RHS": true,
+      "full_model_or_NDU_claim": false,
+      "lambda_sum": {
+        "denominator": "1",
+        "numerator": "1"
+      },
+      "machine_F64_exclusion": false,
+      "nonzero_multipliers_by_role": {
+        "Brier": 0,
+        "CE": 3,
+        "E": 1,
+        "R": 0
+      },
+      "private_certificate": {
+        "bytes": 22859,
+        "name": "DUAL_CE_ONLY.json",
+        "sha256": "d44dfa927d14c94c3db4958b4f8a7c7d51d2e6c16bf1598d5930d1e741e73531"
+      },
+      "q_and_L1_reconstructed_from_zero": true,
+      "scope": "Ideal-real original labels and per-row CE; original split gates are additional constraints",
+      "strictly_below_tau": false,
+      "tau": {
+        "denominator": "1048576",
+        "numerator": "1"
+      },
+      "terms": {
+        "Brier_RHS": {
+          "denominator": "1",
+          "numerator": "0"
+        },
+        "CE_RHS": {
+          "denominator": "56539106072908298546665520023773392506479484700019806659891398441363832832",
+          "numerator": "48037436926658425"
+        },
+        "retention": {
+          "denominator": "1",
+          "numerator": "0"
+        },
+        "target": {
+          "denominator": "20282409603651670423947251286016",
+          "numerator": "-2278935716243325037820060201677"
+        }
+      },
+      "upper_bound": {
+        "approximate": 4.263131636413024,
+        "denominator": "32592575621351777380295131014550050576823494298654980010178247189670100796213387298934358016",
+        "numerator": "138946440243568639133960837373778236717644624774595846316327970132776085863338495142992209331"
+      },
+      "valid": true
+    },
+    "joint": {
+      "bound_type": "JOINT_CE_BRIER",
+      "box_support": {
+        "denominator": "2085924839766513752338888384931203236916703635113918720651407820138886450957656787131798913024",
+        "numerator": "36827457370847573376284745224884317964640339404368916338162366078757364911646547043249147775"
+      },
+      "exact_original_coefficients_and_RHS": true,
+      "full_model_or_NDU_claim": false,
+      "lambda_sum": {
+        "denominator": "1",
+        "numerator": "1"
+      },
+      "machine_F64_exclusion": false,
+      "nonzero_multipliers_by_role": {
+        "Brier": 67,
+        "CE": 3,
+        "E": 1,
+        "R": 0
+      },
+      "private_certificate": {
+        "bytes": 22463,
+        "name": "DUAL_JOINT.json",
+        "sha256": "83c92e2ac67649e7309d824d68f9dc9de1cea60e39f5096688a79ed0f399f648"
+      },
+      "q_and_L1_reconstructed_from_zero": true,
+      "scope": "Ideal-real original labels and per-row CE AND per-row Brier; stricter than the original primary gate",
+      "strictly_below_tau": true,
+      "tau": {
+        "denominator": "1048576",
+        "numerator": "1"
+      },
+      "terms": {
+        "Brier_RHS": {
+          "denominator": "3618502788666131106986593281521497120414687020801267626233049500247285301248",
+          "numerator": "91073494652351383401"
+        },
+        "CE_RHS": {
+          "denominator": "56539106072908298546665520023773392506479484700019806659891398441363832832",
+          "numerator": "48037436926658425"
+        },
+        "retention": {
+          "denominator": "1",
+          "numerator": "0"
+        },
+        "target": {
+          "denominator": "20282409603651670423947251286016",
+          "numerator": "-2278935716243325037820060201677"
+        }
+      },
+      "upper_bound": {
+        "approximate": -0.09470498794855589,
+        "denominator": "2085924839766513752338888384931203236916703635113918720651407820138886450957656787131798913024",
+        "numerator": "-197547486811681063642791802102522091661228084681202064490376475055407218700908743132395483265"
+      },
+      "valid": true
+    },
+    "joint_exclusion_is_not_a_primary_only_exclusion": true,
+    "multiplier_witness": {
+      "bytes": 13368,
+      "name": "MULTIPLIER_WITNESS.json",
+      "sha256": "4ac9be91957586fb5fe453e8e2f53f634fae65332733d18388eabbd28b48ef57"
+    },
+    "protected_Brier_was_secondary": true,
+    "same_single_LP_multipliers": true,
+    "second_solver_called": false,
+    "status": "CERTIFIED_IDEAL_JOINT_CE_BRIER_OUTER_EXCLUSION_ONLY",
+    "valid": true
+  },
+  "failure": null,
+  "fixed_inputs_assembled_successfully": true,
+  "full_model_or_oracle_calls": 0,
+  "fully_derivative_free": false,
+  "global_NDU_or_live_trading_claim": false,
+  "load_fixed_dispatch_started": true,
+  "machine_F64_exclusion_claim": false,
+  "new_scales": 0,
+  "new_targets": 0,
+  "numeric_rows_decoded_by_member": {
+    "development__correct": 1357,
+    "development__features": 1357,
+    "development__labels": 1357,
+    "development__prediction": 1357,
+    "development__row_ids": 1357,
+    "fit__correct": 5436,
+    "fit__features": 5436,
+    "fit__labels": 5436,
+    "fit__prediction": 5436,
+    "fit__row_ids": 5436
+  },
+  "old_root_audit_reexecuted": false,
+  "original_gate_relaxed": false,
+  "original_parent_retained": true,
+  "original_results_rewritten": false,
+  "output_bytes_charged_before_final_public": {
+    "private": 18722175,
+    "public": 26643
+  },
+  "plan_sha256": "0a13ca899d9a8ed4d2c5f60cff57cc407a1a2fa75c1f49be106bb1509098f7d4",
+  "platform_exp_calls": 0,
+  "platform_log_calls": 0,
+  "prior_primary_secondary_roles_preserved": true,
+  "private_artifacts": [
+    {
+      "bytes": 67089,
+      "name": "BRIER_QUALIFICATION.json",
+      "sha256": "615b8ed22d4aa156c220fd4a1c188d8e92fffbaad03603e1a7be79834b0dd8a5"
+    },
+    {
+      "bytes": 22859,
+      "name": "DUAL_CE_ONLY.json",
+      "sha256": "d44dfa927d14c94c3db4958b4f8a7c7d51d2e6c16bf1598d5930d1e741e73531"
+    },
+    {
+      "bytes": 22463,
+      "name": "DUAL_JOINT.json",
+      "sha256": "83c92e2ac67649e7309d824d68f9dc9de1cea60e39f5096688a79ed0f399f648"
+    },
+    {
+      "bytes": 12377,
+      "name": "INPUT_AUDIT.json",
+      "sha256": "f345a56542fab93ebdc81f0b7c7575cb6b9c772ec2e0ea1c99bfdd966366e555"
+    },
+    {
+      "bytes": 753308,
+      "name": "LP_PROPOSAL.json",
+      "sha256": "a34171e3351d873761100f1e7f9667c20b895e21d05a3782d579afd4572fec77"
+    },
+    {
+      "bytes": 13368,
+      "name": "MULTIPLIER_WITNESS.json",
+      "sha256": "4ac9be91957586fb5fe453e8e2f53f634fae65332733d18388eabbd28b48ef57"
+    },
+    {
+      "bytes": 336720,
+      "name": "R_ROWS_000.jsonl.gz",
+      "sha256": "77c11d184975ea1a7c9e59552205386f517a5101a31640aaa4b97d59945a5d81"
+    },
+    {
+      "bytes": 335817,
+      "name": "R_ROWS_001.jsonl.gz",
+      "sha256": "f111711549abeacba58ccaddca47054ddd4cdcc456652e425df94e1b0b62c7d6"
+    },
+    {
+      "bytes": 335102,
+      "name": "R_ROWS_002.jsonl.gz",
+      "sha256": "3ee6c8f18dfef09e00291e92598b84bd774ff0b7fec1459c20ea35dd63bb9c20"
+    },
+    {
+      "bytes": 336083,
+      "name": "R_ROWS_003.jsonl.gz",
+      "sha256": "3c6ab617c65c133e771f8c35d2d6a498a328cf932758c05f0aef0765ba039ba5"
+    },
+    {
+      "bytes": 335651,
+      "name": "R_ROWS_004.jsonl.gz",
+      "sha256": "385f7d8cd334692bae0403bea4aba8765f695adc0b738f30606ac1318b982181"
+    },
+    {
+      "bytes": 335905,
+      "name": "R_ROWS_005.jsonl.gz",
+      "sha256": "b3a892e8691133b8d2b46d04567c8e5cc2ba65b0b74433b87c45040124606d2a"
+    },
+    {
+      "bytes": 335657,
+      "name": "R_ROWS_006.jsonl.gz",
+      "sha256": "99afbfa36b70b1e5e68a6c4a4c36dc4dffc659c6b34b59d2921ca7477ba27251"
+    },
+    {
+      "bytes": 335583,
+      "name": "R_ROWS_007.jsonl.gz",
+      "sha256": "a18df3920394fb5f30cfbb3c09cb9e0994adbe55f6edb9292094b3710c005427"
+    },
+    {
+      "bytes": 335421,
+      "name": "R_ROWS_008.jsonl.gz",
+      "sha256": "03fb87c6fc9796ca0a36677ba2783d609616c59ab24b58ee6f8010169a989fd2"
+    },
+    {
+      "bytes": 336917,
+      "name": "R_ROWS_009.jsonl.gz",
+      "sha256": "97488f539a01eb915c028a76fb2dcd7952fb1f411b776f74ec7f8daebf9e9df6"
+    },
+    {
+      "bytes": 336030,
+      "name": "R_ROWS_010.jsonl.gz",
+      "sha256": "18a5fd58ba45182627d5ffb05a6d9a4f4a23d918a06175f8bc8d8d4a6a09db5a"
+    },
+    {
+      "bytes": 336510,
+      "name": "R_ROWS_011.jsonl.gz",
+      "sha256": "ffc228a1479c4fe791d7cbc47246b0377e28b5927ad543f9923253367ea83293"
+    },
+    {
+      "bytes": 335435,
+      "name": "R_ROWS_012.jsonl.gz",
+      "sha256": "572fd4b0c8de8e940d56fb801e23de88fbae2c2abeab5a751a9c4e5bf53fd97d"
+    },
+    {
+      "bytes": 335554,
+      "name": "R_ROWS_013.jsonl.gz",
+      "sha256": "7dded9b2994ddfcb05da97a45183737c3a03179c659f7f258ec5490fc627afd4"
+    },
+    {
+      "bytes": 336520,
+      "name": "R_ROWS_014.jsonl.gz",
+      "sha256": "630bf766738571ae2ee6001d9c0d54a7ac6387fdc5138160e747071110625051"
+    },
+    {
+      "bytes": 335746,
+      "name": "R_ROWS_015.jsonl.gz",
+      "sha256": "0e51d8265505b623c9926588c9865f5c8e9ad46e1b173209638f2fe3f474e13a"
+    },
+    {
+      "bytes": 336141,
+      "name": "R_ROWS_016.jsonl.gz",
+      "sha256": "a0160b8993ea365e201b6b877b31ac65861f940b37034d8d938ba590c93a065d"
+    },
+    {
+      "bytes": 335739,
+      "name": "R_ROWS_017.jsonl.gz",
+      "sha256": "6d3df4afe066c929aa1891fb1089625b779113223b1b5bf93761f0742feced3f"
+    },
+    {
+      "bytes": 336156,
+      "name": "R_ROWS_018.jsonl.gz",
+      "sha256": "53534ceb6af4d4433cb2837c37e2623f6a8ff1b21cb7c29e53a76062b404b847"
+    },
+    {
+      "bytes": 335974,
+      "name": "R_ROWS_019.jsonl.gz",
+      "sha256": "ab3dab20e418df206421aaa9584ea0f7ddd9540be44b577684c03e6463625b38"
+    },
+    {
+      "bytes": 335243,
+      "name": "R_ROWS_020.jsonl.gz",
+      "sha256": "c75c8a15a29565bd62eed1b79659967d84a9261eada4f591b32f66bcd5627688"
+    },
+    {
+      "bytes": 335706,
+      "name": "R_ROWS_021.jsonl.gz",
+      "sha256": "d87e684cad6daa7b9a65736b93fdfc75d5cd52adc2bfa75925576ccb8ae43493"
+    },
+    {
+      "bytes": 336484,
+      "name": "R_ROWS_022.jsonl.gz",
+      "sha256": "bd3cb2c63f4e829afe5064305daba79c150965ee68fd7c4d92158662b4ba1a8b"
+    },
+    {
+      "bytes": 335530,
+      "name": "R_ROWS_023.jsonl.gz",
+      "sha256": "28a1c6a746b25006248c197a8202114b2c05aaefc1baf7339f44182ceb924015"
+    },
+    {
+      "bytes": 335299,
+      "name": "R_ROWS_024.jsonl.gz",
+      "sha256": "d0775ec9f5116eb15a83ef1d40350d061287e3e1fa171dc6b603e47b4a0b9b96"
+    },
+    {
+      "bytes": 335769,
+      "name": "R_ROWS_025.jsonl.gz",
+      "sha256": "91e126d6beb3be3481dd112434434ccb95864f0b518eab3894a8f189206d4078"
+    },
+    {
+      "bytes": 335813,
+      "name": "R_ROWS_026.jsonl.gz",
+      "sha256": "a5f762e7b230c133ba6c03fac0bdd6ebed4067df9311bbd27573bb7c1a44bb6e"
+    },
+    {
+      "bytes": 336085,
+      "name": "R_ROWS_027.jsonl.gz",
+      "sha256": "f9474685904ff055d348113ddde2a3d0c6e679549929ff4bda5e7808f2c67b08"
+    },
+    {
+      "bytes": 336087,
+      "name": "R_ROWS_028.jsonl.gz",
+      "sha256": "546ca8ff118352bf8543b94cfe0bc699b693976a262565e2ab1ffb79da037b6f"
+    },
+    {
+      "bytes": 336615,
+      "name": "R_ROWS_029.jsonl.gz",
+      "sha256": "40a183e7b0e7fe9b8a9d537a3712a3dc7cb999d44187a92d7c906c7e44cf78cf"
+    },
+    {
+      "bytes": 336061,
+      "name": "R_ROWS_030.jsonl.gz",
+      "sha256": "d4758575b86b04c673e5ff18fd663dcdf5ed6594c88c4ab250b184db8b0436b1"
+    },
+    {
+      "bytes": 336028,
+      "name": "R_ROWS_031.jsonl.gz",
+      "sha256": "ce312b9ab9a3c39c09a906662fb1de76055d22071934c72c6338cff75891c2f5"
+    },
+    {
+      "bytes": 335950,
+      "name": "R_ROWS_032.jsonl.gz",
+      "sha256": "8321dabe44f97bb8989df772555b1694bc8ab34e4f48cebf36d15cc01319b1d3"
+    },
+    {
+      "bytes": 336457,
+      "name": "R_ROWS_033.jsonl.gz",
+      "sha256": "4980d0a72c3b1c55209382a0c380ae7ac8a1ffcc1575e961aaa80e16a0eb4525"
+    },
+    {
+      "bytes": 336028,
+      "name": "R_ROWS_034.jsonl.gz",
+      "sha256": "38dae4b45585a4d0a0c09c0e9ee39290187bdfa5366476b8f6ea1a51fc4dce7d"
+    },
+    {
+      "bytes": 335404,
+      "name": "R_ROWS_035.jsonl.gz",
+      "sha256": "826bed9749c94402156d5f62bd542bbfa78385bfc3ccc57db9b8b2f46d0e7b32"
+    },
+    {
+      "bytes": 335772,
+      "name": "R_ROWS_036.jsonl.gz",
+      "sha256": "a6b75445c4bbf7deae5e490d92a63a9fe2bf3bcd2733eab39c58c19c95678f97"
+    },
+    {
+      "bytes": 335929,
+      "name": "R_ROWS_037.jsonl.gz",
+      "sha256": "a0193d62ac69e73a0abb8cb6c9b203a4dc4a0ce944ced35d19f9d2bfdeac763f"
+    },
+    {
+      "bytes": 336745,
+      "name": "R_ROWS_038.jsonl.gz",
+      "sha256": "4647a7c5f0570dcb97695ea3e7bb45e6e17384678833f68bb0c8637660e4b8ee"
+    },
+    {
+      "bytes": 336214,
+      "name": "R_ROWS_039.jsonl.gz",
+      "sha256": "1b8700182135f9eb26ea904121a67bec84d5b4b1e0429286b78338f8a048a152"
+    },
+    {
+      "bytes": 335746,
+      "name": "R_ROWS_040.jsonl.gz",
+      "sha256": "012fc757346b3ffe052d22c8237fa05a36912a5b46964d9236b553d1e21908e0"
+    },
+    {
+      "bytes": 336227,
+      "name": "R_ROWS_041.jsonl.gz",
+      "sha256": "b8fb538bdb4dce04f8cfa630dca9e89f518be43b511fc1a88a697cf2b4574c7b"
+    },
+    {
+      "bytes": 335369,
+      "name": "R_ROWS_042.jsonl.gz",
+      "sha256": "014de9651a3fb3d4529c8107f670c85b6797cd6f1a00d49c1d7b4701af0e83c2"
+    },
+    {
+      "bytes": 336096,
+      "name": "R_ROWS_043.jsonl.gz",
+      "sha256": "e5d4524f9493d89b87dc088752b0578442bc9fc7441eb2e3627bad003a6d1c87"
+    },
+    {
+      "bytes": 336138,
+      "name": "R_ROWS_044.jsonl.gz",
+      "sha256": "c00b7a4945b11c90e0b59b01ec9944e7bf07d58b0e601bb645fb6cae611c50ae"
+    },
+    {
+      "bytes": 335623,
+      "name": "R_ROWS_045.jsonl.gz",
+      "sha256": "6b036fc68e82194b9aff8d81ca9719b817d82f3cfea6622eaa4feb6d2c0d5517"
+    },
+    {
+      "bytes": 336236,
+      "name": "R_ROWS_046.jsonl.gz",
+      "sha256": "4e6e24f09a923088d42be8fb041a2396c0e95d8b8375a4b96a114fa6f3ff4202"
+    },
+    {
+      "bytes": 335800,
+      "name": "R_ROWS_047.jsonl.gz",
+      "sha256": "5d426618130f688d961acb3dd00bd522593b445fe6f13cb476b1a07e9d68cb56"
+    },
+    {
+      "bytes": 335569,
+      "name": "R_ROWS_048.jsonl.gz",
+      "sha256": "8d27a21f8411149e811b1e0eaf6877a1f81526dd319163f94310cdae5999243e"
+    },
+    {
+      "bytes": 336407,
+      "name": "R_ROWS_049.jsonl.gz",
+      "sha256": "b047a1d4617827dfdc5d5071b4f59889242c0beaa2d9ab69f5760a5cabdc293c"
+    },
+    {
+      "bytes": 335353,
+      "name": "R_ROWS_050.jsonl.gz",
+      "sha256": "5e496abe8ed281bac81dcce8ee23165749ddd421549883cb89364a91119e1ea5"
+    },
+    {
+      "bytes": 336228,
+      "name": "R_ROWS_051.jsonl.gz",
+      "sha256": "ff42de335b46396c01d471bb2d736b63fa9432a84181ae2964c8349d522d5cad"
+    },
+    {
+      "bytes": 335808,
+      "name": "R_ROWS_052.jsonl.gz",
+      "sha256": "684e2ef95550b6eeef2ade44357e25fd1a04ead16edcef9ca0172c4c9dd442b2"
+    },
+    {
+      "bytes": 22719,
+      "name": "R_ROWS_053.jsonl.gz",
+      "sha256": "b5d0fd2876ee7c26d82b7a51c241d29df98e7e2b3deb3bf5b39c9b954332825d"
+    },
+    {
+      "bytes": 3512,
+      "name": "TARGET.json",
+      "sha256": "3dc8e278defff1e7c91096444e9c24baea8e73482f9034726df3bc53a0a6c6e7"
+    }
+  ],
+  "progress": {
+    "protected_rank": 6791,
+    "stage": "complete"
+  },
+  "proposal_sha256": "037dc0e7e9f41701aeda51ade9545673bf4598f0d0760d492fae4331250c5be3",
+  "schema": "wsp31-full90-joint-outer-result-v1",
+  "scope": "One original 90-word head, fixed H, fixed R/E and box. Only separately stated ideal-real outer domains.",
+  "solver": {
+    "cpu_seconds": 1.6652841490000014,
+    "dual_infeasibility": 0.0,
+    "dual_valid": true,
+    "exact_certificate": false,
+    "identity_hessian": false,
+    "info_valid": true,
+    "model_readback": {
+      "actual_matrix_bundle_sha256": "022f64c78f367f79101d3c955ad32a6d7f8de2555fe12a801020287f65555b06",
+      "actual_options": {
+        "dual_feasibility_tolerance": 1e-09,
+        "output_flag": false,
+        "parallel": "off",
+        "presolve": "on",
+        "primal_feasibility_tolerance": 1e-09,
+        "random_seed": 0,
+        "small_matrix_value": 1e-12,
+        "solver": "simplex",
+        "threads": 1,
+        "time_limit": 600.0
+      },
+      "checked_before_run": true,
+      "hessian": "absent",
+      "hessian_dimension": 0,
+      "matrix_nonzeros": 2208141,
+      "matrix_shape": [
+        74721,
+        91
+      ],
+      "objective_offset": 0.0,
+      "objective_sense": "minimize",
+      "passed": true
+    },
+    "model_status": "HighsModelStatus.kOptimal",
+    "objective": 0.09470498795380156,
+    "optimal_status": true,
+    "options": {
+      "dual_feasibility_tolerance": 1e-09,
+      "output_flag": false,
+      "parallel": "off",
+      "presolve": "on",
+      "primal_feasibility_tolerance": 1e-09,
+      "random_seed": 0,
+      "small_matrix_value": 1e-12,
+      "solver": "simplex",
+      "threads": 1,
+      "time_limit": 600.0
+    },
+    "primal_infeasibility": 0.0,
+    "profile": {
+      "core_sha256": "7661f5a0433c6ab11b6612393f2e8100c7e9e4a05baf724aa861ff051343eb5e",
+      "highs": "1.8.0",
+      "highs_githash": "222cce7",
+      "machine": "x86_64",
+      "numpy": "2.3.5",
+      "python": "3.12.16",
+      "scipy": "1.17.0",
+      "system": "Linux"
+    },
+    "qp_iterations": 0,
+    "returned_vector_shapes_valid": true,
+    "returned_vectors_finite": true,
+    "run_calls": 1,
+    "run_status": "HighsStatus.kOk",
+    "simplex_iterations": 1160,
+    "value_valid": true,
+    "wall_seconds": 1.6655239309184253
+  },
+  "source_sha256": "077e9743dd55ae55d81b07f0291c27257f840a3b22a7a35e4e6b6ed5bf6d3563",
+  "status": "CERTIFIED_IDEAL_JOINT_CE_BRIER_OUTER_EXCLUSION_ONLY",
+  "test_examples": 0,
+  "training_steps": 0,
+  "wall_seconds": 132.0972413289128
+}
