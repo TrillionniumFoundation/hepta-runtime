@@ -1,0 +1,30 @@
+name: Original 70ff phase cost data readback
+on:
+  push:
+    branches:
+      - audit/runtime70ff-original-phase-cost-readback-38b4-v2
+permissions:
+  actions: read
+  contents: write
+jobs:
+  readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Read fixed original reports and publish only content addressed data
+        env:
+          HIA_DATA_TOKEN: ${{ github.token }}
+          OBSERVER_SHA256: 002cf3bda04f7bdc5448d4e39ff2d5b00afeaf99875e190680dae5b4aebe34ab
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python -I -B observe_original_phase_costs.py
+      - name: Retain original report transport evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime70ff-original-phase-cost-data-v2
+          path: ${{ runner.temp }}/runtime70ff-original-phase-cost-readback-v2/
+          if-no-files-found: error
