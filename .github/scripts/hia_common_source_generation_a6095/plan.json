@@ -1,13 +1,11 @@
 {
-  "schema": "hepta.audit.common-source-official-generation-plan.v1",
+  "schema": "hepta.audit.complete-pipeline-agent-source8-plan.v1",
   "enabled": true,
-  "author_commit": "799a9e0ec2a1417a772714e6559774639a91093d",
-  "author_tree": "7335339ab07b79a1bde5cc1792a08354a9d0702d",
-  "author_parents": [
-    "a246515e7557c0f7610ddcd3c790cef57e717e80"
-  ],
-  "author_files": 3449,
-  "author_bytes": 94108281,
+  "author_commit": "b370a25e4af14a3fc0d5793c9b9adf932e9a8e84",
+  "author_parent": "86b6350b3905692156ce584a7f29eea680316765",
+  "author_tree": "9e9e84e22f70c746c81f28a3b65d896e477c1506",
+  "author_files": 3454,
+  "author_bytes": 94213787,
   "derived": [
     "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
     "docs/HIA_AGENT_NATIVE_CONTRACT_SCHEMA_CHECK.json",
@@ -60,21 +58,45 @@
     }
   ],
   "rounds": 2,
+  "source_ids": [
+    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_default_five_profiles_and_eleven_caller_schemas_are_preserved",
+    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_closed_operator_cli_and_actual_worker_forwarding_preserve_guards",
+    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_actual_structured_origin_and_unsupported_requests_never_enter_native",
+    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_real_service_public_object_route_retains_originals_and_replays_after_restart",
+    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_retained_build_requires_nonempty_same_subject_admission_and_exact_bytes",
+    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_refusals_and_publication_failure_retain_actual_capture_and_first_cause",
+    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_preparation_time_is_charged_and_expiry_precedes_public_api",
+    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_fresh_originals_lifetime_and_bounded_failure_inventory_are_required"
+  ],
+  "source_arguments": [
+    "-I",
+    "-B",
+    "tools/run_hia_unittest_gate.py",
+    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_default_five_profiles_and_eleven_caller_schemas_are_preserved",
+    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_closed_operator_cli_and_actual_worker_forwarding_preserve_guards",
+    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_actual_structured_origin_and_unsupported_requests_never_enter_native",
+    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_real_service_public_object_route_retains_originals_and_replays_after_restart",
+    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_retained_build_requires_nonempty_same_subject_admission_and_exact_bytes",
+    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_refusals_and_publication_failure_retain_actual_capture_and_first_cause",
+    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_preparation_time_is_charged_and_expiry_precedes_public_api",
+    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_fresh_originals_lifetime_and_bounded_failure_inventory_are_required"
+  ],
+  "source_phase_seconds": 120,
   "whole_seconds": 600,
   "post_reserve_seconds": 30,
   "phase_seconds": 60,
   "cleanup_seconds": 3,
   "stream_bytes": 4194304,
   "output_bytes": 16777216,
-  "scope": "Two official five-command projection rounds only; no Source suite, cold, native, proof-checker, installed-worker or MCP qualification",
+  "scope": "Two official five-command rounds then exactly eight mock-edge Source controls; no cold, Native, machine proof, installed-worker or MCP qualification",
   "method": {
-    "bytes": 14606,
-    "sha256": "ba2029d71e545eba4e8686aac127c1520fefda367ef6bf8d49526aba0737ee67",
-    "git_blob": "603614d62b52dba163d56a00e8ae852f41fe1dda"
+    "bytes": 18107,
+    "sha256": "bb4a6f4ad03246b8c1bbf4014ef0bd391ed366e5666c0a1073e62c93855c4970",
+    "git_blob": "5d4aa0446ae3739f7fc285cf83ec504ace4e6a1c"
   },
   "source_map": {
-    "bytes": 953590,
-    "sha256": "5f940ac63e4764afb1d5d964fa3f6fa45d63ea3b8a42d6b8931f05cb54c9e1f5",
-    "git_blob": "7ea696b1f626598ba48d82a1d97b321cd1b1b341"
+    "bytes": 954913,
+    "sha256": "dc8c4fa416dbc9e0f91aac0cfdfd3960a102bb1485a96f5b7a7ddd341bdf8103",
+    "git_blob": "6834e90255316630eb539e4c9a80348cef2327f5"
   }
 }

@@ -1,7 +1,8 @@
-"""Fixed official identity projections for the actual 799a9e0 Hepta public-pipeline and child-I/O author.
+"""Frozen complete-pipeline Agent Source8 and official projections.
 
-Only the original five generator commands run, twice. This is not a Source
-test, native, proof-checker, installed-worker or MCP qualification.
+The source is the complete actual b370a25 author over released 86b6350.
+Two original five-command generation rounds precede eight existing mock-edge
+Source controls. This is not Native, installed-worker or MCP qualification.
 """
 from __future__ import annotations
 import argparse
@@ -9,18 +10,17 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import sys
 import time
 
 SUPERVISOR_GIT = "edb13a84224a58f2d79bca5b95eba22dd8b19573"
-AUTHOR_COMMIT = "799a9e0ec2a1417a772714e6559774639a91093d"
-AUTHOR_TREE = "7335339ab07b79a1bde5cc1792a08354a9d0702d"
-AUTHOR_PARENTS = (
-    "a246515e7557c0f7610ddcd3c790cef57e717e80",
-)
-AUTHOR_FILES = 3449
-AUTHOR_BYTES = 94108281
+AUTHOR_COMMIT = "b370a25e4af14a3fc0d5793c9b9adf932e9a8e84"
+AUTHOR_PARENT = "86b6350b3905692156ce584a7f29eea680316765"
+AUTHOR_TREE = "9e9e84e22f70c746c81f28a3b65d896e477c1506"
+AUTHOR_FILES = 3454
+AUTHOR_BYTES = 94213787
 DERIVED = (
     "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
     "docs/HIA_AGENT_NATIVE_CONTRACT_SCHEMA_CHECK.json",
@@ -35,6 +35,19 @@ GENERATION = (
     ("support", ("-I", "-B", "tools/generate_hia_selfhost_contract.py")),
     ("check", ("-I", "-B", "tools/generate_hia_selfhost_contract.py", "--check")),
 )
+
+SOURCE_IDS = (
+    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_default_five_profiles_and_eleven_caller_schemas_are_preserved",
+    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_closed_operator_cli_and_actual_worker_forwarding_preserve_guards",
+    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_actual_structured_origin_and_unsupported_requests_never_enter_native",
+    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_real_service_public_object_route_retains_originals_and_replays_after_restart",
+    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_retained_build_requires_nonempty_same_subject_admission_and_exact_bytes",
+    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_refusals_and_publication_failure_retain_actual_capture_and_first_cause",
+    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_preparation_time_is_charged_and_expiry_precedes_public_api",
+    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_fresh_originals_lifetime_and_bounded_failure_inventory_are_required",
+)
+SOURCE_PHASE_SECONDS = 120.0
+GATE_ARGUMENTS = ("-I", "-B", "tools/run_hia_unittest_gate.py", *SOURCE_IDS)
 
 
 def pin(raw):
@@ -66,16 +79,17 @@ def main():
         raise ValueError("plan SHA differs")
     plan = json.loads(pr)
     constants = {
-        "schema": "hepta.audit.common-source-official-generation-plan.v1", "enabled": True,
-        "author_commit": AUTHOR_COMMIT, "author_tree": AUTHOR_TREE,
-        "author_parents": list(AUTHOR_PARENTS),
+        "schema": "hepta.audit.complete-pipeline-agent-source8-plan.v1", "enabled": True,
+        "author_commit": AUTHOR_COMMIT, "author_parent": AUTHOR_PARENT, "author_tree": AUTHOR_TREE,
         "author_files": AUTHOR_FILES, "author_bytes": AUTHOR_BYTES,
         "derived": list(DERIVED),
         "generation": [{"label": label, "python_arguments": list(argv)} for label, argv in GENERATION],
-        "rounds": 2, "whole_seconds": 600, "post_reserve_seconds": 30,
+        "rounds": 2, "source_ids": list(SOURCE_IDS),
+        "source_arguments": list(GATE_ARGUMENTS), "source_phase_seconds": 120,
+        "whole_seconds": 600, "post_reserve_seconds": 30,
         "phase_seconds": 60, "cleanup_seconds": 3, "stream_bytes": 4 << 20,
         "output_bytes": 16 << 20,
-        "scope": "Two official five-command projection rounds only; no Source suite, cold, native, proof-checker, installed-worker or MCP qualification",
+        "scope": "Two official five-command rounds then exactly eight mock-edge Source controls; no cold, Native, machine proof, installed-worker or MCP qualification",
     }
     if (set(plan) != set(constants) | {"method", "source_map"}
             or any(type(plan[k]) is not type(v) or plan[k] != v for k, v in constants.items())):
@@ -86,10 +100,10 @@ def main():
     map_raw = sup.read_pinned(map_path, plan["source_map"], 2 << 20)
     author = json.loads(map_raw)
     identity = {
-        "schema": "hia.audit.hepta-main-machine-author-map.v1",
-        "base_commit": "a246515e7557c0f7610ddcd3c790cef57e717e80",
-        "base_tree": "43a870c4f6eb62d0c451fbea264f786530357fe4",
-        "status": "AUTHOR_SOURCE_ONLY_OFFICIAL_GENERATION_PENDING",
+        "schema": "hia.audit.complete-pipeline-agent-merged-source-map.v1",
+        "base_commit": AUTHOR_PARENT,
+        "base_tree": "feafb87df214a896f0f031c5b931c4afd5135521",
+        "status": "AUTHOR_STATIC_DERIVED_STALE_NOT_QUALIFIED",
         "tree": AUTHOR_TREE, "file_count": AUTHOR_FILES, "total_bytes": AUTHOR_BYTES,
     }
     if (set(author) != set(identity) | {"files"}
@@ -107,11 +121,11 @@ def main():
         raise ValueError("a new separate canonical evidence directory is required")
     evidence.mkdir(mode=0o700, exist_ok=False)
     result = {
-        "schema": "hepta.audit.common-source-official-generation-result.v1", "status": "HOLD",
-        "author_commit": AUTHOR_COMMIT, "author_tree": AUTHOR_TREE,
-        "author_parents": list(AUTHOR_PARENTS),
+        "schema": "hepta.audit.complete-pipeline-agent-source8-result.v1", "status": "HOLD",
+        "author_commit": AUTHOR_COMMIT, "author_parent": AUTHOR_PARENT, "author_tree": AUTHOR_TREE,
         "method": pin(mr), "supervisor": pin(sr), "plan": pin(pr), "author_map": pin(map_raw),
-        "source_tests": 0, "native_execution": False, "target_execution": False,
+        "source_tests": 0, "source_ids": list(SOURCE_IDS),
+        "native_execution": False, "target_execution": False,
         "cold_execution": False, "proof_checker_execution": False,
         "installed_worker_qualification": False, "MCP_qualification": False,
         "whole_seconds": 600, "post_reserve_seconds": 30, "phase_seconds": 60,
@@ -120,7 +134,7 @@ def main():
         "source_map_scope": "Every fixed exported file, mode and complete body; author metadata is checked separately",
     }
     error = None
-    round_one = round_two = final_map = tools_before = tools_after = None
+    round_one = round_two = after_tests = final_map = tools_before = tools_after = None
     first_outputs = initial_outputs = None
     labels = []
     env = dict(os.environ)
@@ -133,9 +147,9 @@ def main():
     def keep_map(name, value):
         result[name] = sup.save(evidence / (name + ".json"), sup.wire(value))
 
-    def run(label, argv):
+    def run(label, argv, budget=60.0):
         labels.append(label)
-        return sup.run_phase(label, argv, 60.0, source=source, env=env,
+        return sup.run_phase(label, argv, budget, source=source, env=env,
                              evidence=evidence, deadline=deadline)
 
     def keep_outputs(prefix, observed, *, required):
@@ -194,8 +208,14 @@ def main():
             result.setdefault("round_changes", []).append({"round": number, "paths": changed})
             if not set(changed) <= set(DERIVED):
                 raise ValueError("official projection changed a non-derived file")
-            if outputs[DERIVED[0]] != initial_outputs[DERIVED[0]]:
-                raise ValueError("whole catalog bytes changed; exact Runtime pairing remains on HOLD")
+            old_catalog = json.loads(initial_outputs[DERIVED[0]])
+            new_catalog = json.loads(outputs[DERIVED[0]])
+            old_tools, new_tools = old_catalog["tools"], new_catalog["tools"]
+            if (len(old_tools) != 11 or len(new_tools) != 11
+                    or [item["name"] for item in old_tools] != [item["name"] for item in new_tools]
+                    or sup.wire({item["name"]: item["inputSchema"] for item in old_tools})
+                       != sup.wire({item["name"]: item["inputSchema"] for item in new_tools})):
+                raise ValueError("the original eleven tool names or caller input schemas changed")
             if number == 1:
                 round_one, first_outputs = current, outputs
             else:
@@ -207,11 +227,32 @@ def main():
         keep_map("source-after-generation", after_generation)
         if after_generation != round_two:
             raise ValueError("complete source changed after the second generation round")
+        run("source8", [sys.executable, *GATE_ARGUMENTS], SOURCE_PHASE_SECONDS)
+        source_stdout, _ = sup.read_stable(evidence / "source8.stdout", 4 << 20)
+        source_stderr, _ = sup.read_stable(evidence / "source8.stderr", 4 << 20)
+        observed_ids = []
+        for line in source_stderr.decode("utf-8", errors="strict").splitlines():
+            matched = re.fullmatch(r"([A-Za-z_][A-Za-z_0-9]*) \(([^)]+)\) \.\.\. ok", line)
+            if matched:
+                name, owner = matched.groups()
+                observed_ids.append(owner if owner.endswith("." + name) else owner + "." + name)
+        if (observed_ids != list(SOURCE_IDS)
+                or len(re.findall(rb"(?m)^Ran 8 tests in [0-9.]+s$", source_stderr)) != 1
+                or len(re.findall(rb"(?m)^OK$", source_stderr)) != 1):
+            raise ValueError("the real Source loader did not report exactly the frozen eight successful IDs")
+        result["observed_source_ids"] = observed_ids
+        result["source_stdout"] = pin(source_stdout)
+        result["source_stderr"] = pin(source_stderr)
+        after_tests = sup.source_snapshot(source, expected)
+        keep_map("source-after-tests", after_tests)
+        if after_tests != round_two:
+            raise ValueError("Source controls changed the complete generated source tree")
         result.update({
-            "status": "OFFICIAL_TWO_ROUNDS_PASS",
-            "official_generation_commands": 10, "source_tests": 0,
+            "status": "OFFICIAL_TWO_ROUNDS_AND_SOURCE8_PASS",
+            "official_generation_commands": 10, "source_tests": 8,
             "two_round_full_maps_equal": True, "two_round_complete_outputs_equal": True,
-            "whole_catalog_before_after_equal": True,
+            "whole_catalog_before_after_equal": first_outputs[DERIVED[0]] == initial_outputs[DERIVED[0]],
+            "eleven_caller_input_schemas_equal": True,
             "generated_changes": sorted(row["path"] for row in round_two["files"] if row != rows[row["path"]]),
         })
     except BaseException as caught:
@@ -235,7 +276,7 @@ def main():
             for path, raw, limit in ((mp, mr, 1 << 20), (sp, sr, 1 << 20),
                                      (Path(args.plan), pr, 1 << 20), (map_path, map_raw, 2 << 20)):
                 sup.read_pinned(path, pin(raw), limit)
-            if error is None and (round_two is None or final_map != round_two
+            if error is None and (after_tests is None or final_map != after_tests
                                   or tools_before != tools_after):
                 raise ValueError("final complete source or tool observation differs")
             left(post=True)
@@ -252,10 +293,10 @@ def main():
         result["attempted_labels"] = labels
         result["commands"] = commands
         expected_labels = ["round" + str(number) + "-" + label
-                           for number in (1, 2) for label, _arguments in GENERATION]
-        if error is None and (labels != expected_labels or len(commands) != 10
+                           for number in (1, 2) for label, _arguments in GENERATION] + ["source8"]
+        if error is None and (labels != expected_labels or len(commands) != 11
                               or any(row.get("status") != "EXIT_ZERO" for row in commands)):
-            final_failure(ValueError("exact ten original generation commands did not complete"))
+            final_failure(ValueError("exact ten generation commands and one Source8 gate did not complete"))
         result["command_records"] = sup.save(evidence / "commands.json", sup.wire(commands))
         result["seconds"] = time.monotonic() - began
         if error is not None:
@@ -263,7 +304,7 @@ def main():
         sup.save(evidence / "result.json", sup.wire(result))
     try:
         left(post=True)
-        print(json.dumps({"status": result["status"], "source_tests": 0,
+        print(json.dumps({"status": result["status"], "source_tests": result["source_tests"],
                           "command_count": len(result["commands"]), "seconds": result["seconds"],
                           "native_execution": False, "target_execution": False,
                           "MCP_qualification": False}, sort_keys=True))

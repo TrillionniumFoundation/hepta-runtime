@@ -1,4 +1,4 @@
-"""Read only the fixed 799a9e0 generation evidence and emit complete bounded bodies."""
+"""Read only the fixed b370a25 generation and Source8 evidence and emit complete bounded bodies."""
 from __future__ import annotations
 
 import base64
@@ -17,16 +17,17 @@ READ_SECONDS = 30.0
 LABELS = (
     "round1-catalog", "round1-journal", "round1-coverage", "round1-support", "round1-check",
     "round2-catalog", "round2-journal", "round2-coverage", "round2-support", "round2-check",
+    "source8",
 )
 MAP_NAMES = (
     "source-before.json", "round1-map.json", "round2-map.json",
-    "source-after-generation.json", "source-final.json",
+    "source-after-generation.json", "source-after-tests.json", "source-final.json",
 )
 CONTROL_PINS = {
-    "control/method.py": (14606, "ba2029d71e545eba4e8686aac127c1520fefda367ef6bf8d49526aba0737ee67", "603614d62b52dba163d56a00e8ae852f41fe1dda", 1048576),
+    "control/method.py": (18107, "bb4a6f4ad03246b8c1bbf4014ef0bd391ed366e5666c0a1073e62c93855c4970", "5d4aa0446ae3739f7fc285cf83ec504ace4e6a1c", 1048576),
     "control/supervisor.py": (31249, "3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7", "edb13a84224a58f2d79bca5b95eba22dd8b19573", 1048576),
-    "control/plan.json": (2127, "29fece1f79ea6e2113b2d1d8f54cf9c8a44eaa979c479dc8af2d5bff4818145c", "6308de5d81c68f77090a9eccda8e3c48fc4a460a", 1048576),
-    "control/author-map.json": (953590, "5f940ac63e4764afb1d5d964fa3f6fa45d63ea3b8a42d6b8931f05cb54c9e1f5", "7ea696b1f626598ba48d82a1d97b321cd1b1b341", 2097152),
+    "control/plan.json": (4698, "7693a76796d100992ca06fdd4fe686a5ef390da52fb1d3eba619eb834d6c0cea", "c7569538fd49daa837c0e17fbf4a5e06a2e2128c", 1048576),
+    "control/author-map.json": (954913, "dc8c4fa416dbc9e0f91aac0cfdfd3960a102bb1485a96f5b7a7ddd341bdf8103", "6834e90255316630eb539e4c9a80348cef2327f5", 2097152),
 }
 REQUIRED = (
     ("method.stdout", 4 << 20), ("method.stderr", 4 << 20),
@@ -97,7 +98,7 @@ def read_file(parent, name, cap, deadline):
         os.close(fd)
 
 def collect(capture, deadline):
-    if len(REQUIRED) != 64 or len({name for name, _ in REQUIRED + OPTIONAL}) != 65:
+    if len(REQUIRED) != 68 or len({name for name, _ in REQUIRED + OPTIONAL}) != 69:
         raise ValueError("fixed evidence whitelist differs")
     rows, controls, missing, missing_optional, errors = [], [], [], [], []
     bodies, saved = {}, {}
@@ -206,7 +207,7 @@ def collect(capture, deadline):
     manifest = {
         "schema": "hepta.audit.common-source-generation-log-manifest.v1",
         "status": "EVIDENCE_COMPLETE" if complete else "HOLD_EVIDENCE_INCOMPLETE",
-        "required_file_count": 64, "optional_file_count": 1,
+        "required_file_count": 68, "optional_file_count": 1,
         "files": rows, "control_references": controls,
         "missing_required": missing, "missing_optional": missing_optional,
         "unprocessed": unprocessed, "errors": errors,
