@@ -1,0 +1,60 @@
+{
+  "schema": "wsp-native-local-readonly-scope-v1",
+  "task": "Read-only inventory, exact original artifact recovery and ELF metadata inspection",
+  "preimport_local_scan": {
+    "roots": {
+      "hepta-runtime": 56,
+      "pending_sources": 455,
+      "fair_margin_harness_5177_v1": 244,
+      "observable_graph_audit_v1": 14,
+      "research_review_precomplete_binding_5177_v1": 16,
+      "root_new32_endpoint_v2_transport": 36
+    },
+    "files": 821,
+    "candidates": 0,
+    "scope": "Known task roots only, before this inventory imported artifacts; not a whole-host absence claim",
+    "excluded": [
+      ".git",
+      ".ssh",
+      "private",
+      "private_originals",
+      "__pycache__"
+    ],
+    "follow_directory_symlinks": false
+  },
+  "agents": {
+    "path": "/workspace/scratch/51771058d29e/hepta-runtime/AGENTS.md",
+    "bytes": 6703,
+    "sha256": "130934918e05fcd40153e8261bcdd567ac154f822cc1f58ac46544e119697e0a",
+    "rules_observed": [
+      "build/test/clippy on ssh dev, not local",
+      "no git add/commit by agent",
+      "read-only source inspection does not require Rust build gates"
+    ],
+    "checkout_has_git_metadata": false,
+    "required_rust_version_in_agents": "1.95.0",
+    "required_nextest_version_in_agents": "0.9.137"
+  },
+  "work": {
+    "new_H_calls": 0,
+    "provider_calls": 0,
+    "installs": 0,
+    "builds": 0,
+    "HIA_native_kernel_calls": 0,
+    "model_calls": 0,
+    "solver_calls": 0,
+    "graph_or_npz_decodes": 0,
+    "training_calls": 0,
+    "checkpoint_parameter_reads": 0,
+    "ref_updates": 0,
+    "original_artifact_writes": 0,
+    "source_files_modified_in_existing_repo": 0,
+    "existing_original_artifacts_recovered": 3,
+    "archive_members_hash_checked": 35,
+    "ELF_images_metadata_checked": 3,
+    "readelf_invocations": 3
+  },
+  "artifacts_are_task_owned_copies": true,
+  "source_persistence": "Existing binary bytes remain pinned by original public Git blobs; new report package is immutable blob only",
+  "disclaimer": "readelf and Python were ordinary read-only metadata tools; HIA/native scientific kernels were not invoked."
+}

@@ -1,0 +1,254 @@
+{
+  "schema": "wsp-existing-linux-native-capability-inventory-v1",
+  "status": "THREE_EXACT_LINUX_ELF_IMAGES_RECOVERED_NOT_EXECUTED",
+  "publication_snapshot": {
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "branch": "research/wsp-hia-dual-solve-20261213-5177",
+    "commit": "fecae7044b85e47298cec53b6eff7e5bd6deded6",
+    "tree": "7b6ff4dbf87c901af5e1447906e668e9a49e0153",
+    "tree_entries": 8955,
+    "truncated": false
+  },
+  "current_executor": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "python": "3.12.16",
+    "pointer_bits": 64,
+    "byte_order": "little",
+    "glibc": "2.41",
+    "native_load_not_attempted": true
+  },
+  "elf_common": {
+    "class": 64,
+    "endian": "little",
+    "type": "ET_DYN",
+    "e_machine": 62,
+    "needed": [
+      "libc.so.6"
+    ],
+    "weak_imports": [
+      "_ITM_deregisterTMCloneTable",
+      "_ITM_registerTMCloneTable",
+      "__gmon_start__",
+      "__cxa_finalize"
+    ],
+    "bound_compiler_commit": "4eb5d1242f49745f5bceb2134e2db5f189952478"
+  },
+  "artifacts": [
+    {
+      "name": "q32_path",
+      "file": "/workspace/scratch/51771058d29e/pending_sources/wsp_native_local_inventory_v1/retrieved/q32_path.so",
+      "bytes": 31960,
+      "sha256": "4b1e077d0b13da249beca8ca34aef00d180a2ca3c32b8e5a7b0274ed9d8c5920",
+      "git_blob": "a1af74a5766717eda256759b19be6ab79e183534",
+      "repository_path": "examples/wsp_ndu_q32_native/evidence/build_v1/build/q32_path.so",
+      "entry": "wspndu_q32_f5",
+      "source_bytes": 13145,
+      "source_sha256": "bd4d16f4d95c266b592553a366e8ac159f45b970c99a256649575aeb57782f76",
+      "source_protocol_sha256": "368de19ce9f913fde9bb67cab8ddf3ec98525a6e0de0e557487ae3972952df74",
+      "historical_qualification": {
+        "status": "PASS",
+        "calls": 86,
+        "build_binding_sha256": "f33a96f41729006e1cf922a9a2d4dc7cd346647fdc99fb2b1b0e6c284c8f8e68"
+      },
+      "abi": {
+        "buffer_pairs": 2,
+        "max_extent": 8240,
+        "glibc": [
+          "GLIBC_2.2.5"
+        ]
+      },
+      "capability": "1..512 event clipped Q32 path recurrence with exact per-edge nearest-even product; not branching max-DAG"
+    },
+    {
+      "name": "word_patch",
+      "file": "/workspace/scratch/51771058d29e/pending_sources/wsp_native_local_inventory_v1/archive_members/hepta_wsp_patch_recovery_complete_5177_v1/target/word_patch.so",
+      "bytes": 27632,
+      "sha256": "a84a6279b54d13f8f1248710d105f5a113e282278f6f90e8904b86b0bb295225",
+      "container_git_blob": "0d3ad3b2aab4ea7371fb6243d0a2b022caa9d300",
+      "container_member": "target/word_patch.so",
+      "container_sha256": "7baf009a13c62252d310ed711f52c65807aa1f46f6ee4a1a014508849131b442",
+      "container_bytes": 25781,
+      "entry": "wsp18_patch_f0",
+      "source_bytes": 8515,
+      "source_sha256": "9ce705488ea9c2701b91b73695c66d9fbfc1f816729d1fdaaa30488fe2f4665d",
+      "historical_qualification": {
+        "status": "pass",
+        "successful_calls": 6,
+        "refusals": 35,
+        "receipt_sha256": "06b181bccae74e40e00e56345733d10b1058ad7d4e22880bd533040911d0bcf2"
+      },
+      "abi": {
+        "buffer_pairs": 3,
+        "max_foreign_extent": 1048576,
+        "max_base_bytes": 65536,
+        "max_patch_bytes": 196608,
+        "max_words": 8192,
+        "glibc": [
+          "GLIBC_2.2.5",
+          "GLIBC_2.14"
+        ]
+      },
+      "capability": "Exact expected-old-bit guarded sparse binary64 word patch and inverse; no neural feature/dependency extraction"
+    },
+    {
+      "name": "transaction",
+      "file": "/workspace/scratch/51771058d29e/pending_sources/wsp_native_local_inventory_v1/archive_members/complete_build_artifacts/target/transaction.so",
+      "bytes": 105536,
+      "sha256": "5f0530d42120251ff3a884b707240dbe0464204275a920abf911e5bf35877e2c",
+      "container_git_blob": "d86e45f0850891c4ac828235a4a8e38d20ed39a7",
+      "container_member": "target/transaction.so",
+      "container_sha256": "bdee3effdaa0613e2457b37bf3c52d45d2b528c8ac1b4a6c668310c1d34a63bf",
+      "container_bytes": 47268,
+      "entry": "wsptxv1_f4",
+      "source_bytes": 58268,
+      "source_sha256": "59fb01299a20ebdad70fbd9de1651669bf82d2f17964f78b68af36aeb110f522",
+      "source_protocol_sha256": "c55cf6aba63e68658d8ce1d742e1e76dd25e329fe40433e8bf5ac2039e4f85ce",
+      "historical_qualification": {
+        "root_receipt_blob": "3f31f2c79baa31ea93721ac2511539ce1a0871d9",
+        "controller_calls": 43,
+        "patch_calls": 5,
+        "new_calls_in_this_inventory": 0
+      },
+      "abi": {
+        "buffer_pairs": 3,
+        "state_bytes": 800,
+        "event_bytes": 768,
+        "max_extent": 800,
+        "glibc": [
+          "GLIBC_2.2.5",
+          "GLIBC_2.14"
+        ]
+      },
+      "capability": "Phase/order/17 opaque digest binding state machine; evidence truth, SHA, durable filesystem and scientific verifier remain host responsibilities"
+    }
+  ],
+  "unrecovered_branch_dag": {
+    "file": "q32_branch_dag.so",
+    "bytes": 48544,
+    "sha256": "318e4f1e5415d3292ab17a2fd483e225150ab3e7a3e6bf58321cc2afa19b30d5",
+    "entry": "wspndu_q32dag_f10",
+    "recorded_remote_file": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/wsp_branch_dag_dependencies_20261215_5177_v1/native_build_v1/q32_branch_dag.so",
+    "historical_qualification_native_calls": 78,
+    "historical_reference_calls": 66,
+    "local_bytes_present": false,
+    "standalone_file_in_pinned_public_tree": false,
+    "all_historical_archives_searched": false,
+    "scope": "branching max-DAG; 1024 states,4096 actions,8192 edges,16 actions/state,64 edges/action"
+  },
+  "compiler_route": {
+    "repository": "TrillionniumFoundation/Hepta",
+    "commit": "4eb5d1242f49745f5bceb2134e2db5f189952478",
+    "assembly_api": "hepta.hia_agent_assembly.assemble_program",
+    "direct_emitter_api": "hepta.hia_program_native.emit_program_machine",
+    "shared_build_api": "hepta.hia_program_native.build_program_machine",
+    "target": "x86_64-unknown-linux-gnu",
+    "implementation_language": "Python host compiler; generated programs are direct machine code",
+    "standalone_assembler_ELF_found": false,
+    "local_pinned_compiler_checkout_found": false,
+    "new_rust_build_required_to_use_existing_images": false,
+    "new_build_performed": false,
+    "object_emission_external_tools_required": false,
+    "new_shared_emission_requires_checked_linker": true,
+    "shared_linker_choices": [
+      "GNU ld",
+      "compatible native C linker driver, default cc"
+    ],
+    "native_program_is_not_python_reference_DP": true,
+    "source_file_anchor": {
+      "path": "hepta/hia_program_native.py",
+      "blob": "b5ffa3f9266cf5c8e6bfb8cf90050bf58a1dd973",
+      "sha256": "df9b5dd322ff0d4fa896704fcba042ced1fa4361d52fa335bf2411bab1b3a05b"
+    }
+  },
+  "supported_core_opcodes_reported_by_frozen_build": [
+    "bit.and",
+    "bit.not",
+    "bit.or",
+    "bit.xor",
+    "bool.and",
+    "bool.not",
+    "bool.or",
+    "borrow.mut",
+    "borrow.read",
+    "buffer.copy",
+    "buffer.copy_range",
+    "buffer.fill",
+    "buffer.fill_range",
+    "buffer.len",
+    "buffer.load",
+    "buffer.move_within",
+    "buffer.new",
+    "buffer.store",
+    "buffer.swap",
+    "buffer.try_new",
+    "call",
+    "chain.empty",
+    "chain.head_mut",
+    "chain.head_read",
+    "chain.is_empty",
+    "chain.pop",
+    "chain.try_push",
+    "compare.eq",
+    "compare.ge",
+    "compare.gt",
+    "compare.le",
+    "compare.lt",
+    "compare.ne",
+    "const",
+    "int.add.checked",
+    "int.add.wrap",
+    "int.cast",
+    "int.div.checked",
+    "int.mul.checked",
+    "int.mul.wrap",
+    "int.neg.checked",
+    "int.rem.checked",
+    "int.shl.checked",
+    "int.shr.checked",
+    "int.sub.checked",
+    "int.sub.wrap",
+    "loan.end",
+    "owner.drop",
+    "owner.move",
+    "select"
+  ],
+  "actual_q32_path_source_opcodes": [
+    "bit.and",
+    "bit.or",
+    "bool.and",
+    "bool.or",
+    "buffer.len",
+    "buffer.load",
+    "buffer.store",
+    "call",
+    "compare.eq",
+    "compare.gt",
+    "compare.lt",
+    "compare.ne",
+    "const",
+    "int.add.wrap",
+    "int.cast",
+    "int.mul.wrap",
+    "int.shl.checked",
+    "int.shr.checked",
+    "int.sub.wrap",
+    "select"
+  ],
+  "source_text_header": "hia-asm.v1 hepta.hia.program.v8",
+  "control_constructs": [
+    "fn",
+    "block",
+    "branch",
+    "jump",
+    "ret"
+  ],
+  "limitations": [
+    "ELF metadata compatibility is not a new dlopen/native execution qualification",
+    "Q32 path cannot replace branching max-DAG",
+    "transaction compares external evidence identities, not scientific truth",
+    "word patch does not extract hidden features or physical dependency graph",
+    "full Neuron mathematical operators and complete model forward are not supplied by these three images",
+    "No Rust runtime installed executable was located in the bounded local scope"
+  ]
+}

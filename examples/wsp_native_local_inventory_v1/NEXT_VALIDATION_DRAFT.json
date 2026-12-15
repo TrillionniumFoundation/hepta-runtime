@@ -1,0 +1,60 @@
+{
+  "schema": "wsp-native-local-minimal-next-validation-draft-v1",
+  "status": "PROPOSAL_ONLY_NOT_FROZEN_NOT_AUTHORIZED_NOT_EXECUTED",
+  "goal": "Confirm current-executor byte ABI for existing images before any real parameter/graph use",
+  "preconditions": [
+    "Root chooses scope and reviews fixed source/ABI/fixtures",
+    "Bind all image/source hashes in this inventory, interpreter and current platform; read-only originals and create-only output",
+    "Use published API packers; do not invent HIA syntax or call guessed FFI signatures",
+    "No real checkpoint, GRAPH, NPZ, model forward or scientific verifier"
+  ],
+  "suggested_limits": {
+    "cpu_affinity_count": 1,
+    "address_space_bytes": 134217728,
+    "cpu_seconds": 5,
+    "outer_wall_seconds": 10,
+    "native_call_maximum": 6,
+    "builds": 0,
+    "solver_calls": 0,
+    "model_calls": 0,
+    "real_checkpoint_reads": 0
+  },
+  "fixed_candidate_smoke_cases": [
+    {
+      "kernel": "word_patch",
+      "maximum_calls": 3,
+      "cases": [
+        "one-word finite 0.0->1.0 guarded edit",
+        "exact inverse through the same kernel",
+        "stale expected-old refusal with full output sentinel unchanged"
+      ],
+      "scope": "synthetic bytes only, not a new model edit"
+    },
+    {
+      "kernel": "q32_path",
+      "maximum_calls": 1,
+      "cases": [
+        "one-event identity discount, zero instant, exactly representable terminal and admitted bounds"
+      ],
+      "scope": "existing path ABI only; no new DAG DP"
+    },
+    {
+      "kernel": "transaction",
+      "maximum_calls": 2,
+      "cases": [
+        "INSPECT from a fixed synthetic all-zero EMPTY state using frozen required bindings",
+        "out-of-order ACCEPT_LOCAL must refuse and leave full output sentinel unchanged"
+      ],
+      "scope": "phase/binding mechanics only, no authority or full evaluation claim"
+    }
+  ],
+  "branch_dag_next_step": {
+    "required_before_any_DAG_call": "Recover only the already-built 48,544-byte q32_branch_dag.so against SHA318e4f... from its retained original; no source rebuild automatically authorized",
+    "if_recovery_unavailable": "Retain finite-DAG-native blocker; path recurrence/host DP are not substitutes"
+  },
+  "physical_dependency_next_step": {
+    "available": "Exact physical word mutation/inverse and transaction binding",
+    "missing": "Actual registered hidden/features and a complete real model evaluator/dependency witness; these are separate from artifact availability"
+  },
+  "no_automatic_dispatch": true
+}
