@@ -1,0 +1,434 @@
+{
+  "schema": "runtime.pr474.prospective-evidence-checkpoint.v1",
+  "status": "PROSPECTIVE_PASS_EXACT_STILL_RUNNING",
+  "source_head": "91eb6262ee4e0d5f3a67eec7325732180b8e5a04",
+  "preview_merge": "331a0a1d705aafc8845c778133d372e2f182f8ba",
+  "tree": "6714f8d293ce4a2e566458d4be1655f8014e1b12",
+  "canonical": {
+    "bytes": 4971,
+    "git_blob": "8b05d22598a157a6d3f0c508d22aaeecabc87467",
+    "sha256": "1fe77cb275a6b923841cf405520c8ad8743a8a925bfe05e11c4595ee92276369"
+  },
+  "log": {
+    "bytes": 1339506,
+    "git_blob": "6a9810d265c70ca7213afcc448405db7a0773a2c",
+    "sha256": "f80ed10eeb1a86f612bda604e3efabb15aa9700dc2f2a5a3c1c1f523384e05e2"
+  },
+  "files": [
+    {
+      "path": "16896998834.TRANSPORT.json",
+      "bytes": 12126,
+      "git_blob": "0dd5ba2c360cedb41a8712a0013d4ef4f4f4f56f",
+      "sha256": "c2c868cc80b134ec64240ee9daaa1fc8e48e452edb0898a4e574ba8232bb3b52",
+      "full_public_text_equal": true
+    },
+    {
+      "path": "16897637011.TRANSPORT.json",
+      "bytes": 21657,
+      "git_blob": "6e870ff65d05a88ae9b7b007bc6cf3db17dff08b",
+      "sha256": "333b8dc55b210173c9a178ed71d521f049093b708fd5aebaebd1b81fbe0678e9",
+      "full_public_text_equal": true
+    },
+    {
+      "path": "PROSPECTIVE-ARTIFACTS-READBACK.json",
+      "bytes": 41704,
+      "git_blob": "6de6b6b1c79238a57b5fdc3143675fe65102b5fb",
+      "sha256": "7940aae8074a305028bfde1b3e60f73c64e948ba955e1676db7f838c93b8abb3",
+      "full_public_text_equal": true
+    },
+    {
+      "path": "PROSPECTIVE-RELEASE-CROSSCHECKS.json",
+      "bytes": 2018,
+      "git_blob": "b71cd03fc259fce5918b77a71aa28a949c9ebe3e",
+      "sha256": "c295294b83e8268744728b4d5969591ea8aced3ecd65a1c3993913ef1ef3bdaa",
+      "full_public_text_equal": true
+    },
+    {
+      "path": "PROSPECTIVE-CANONICAL.json",
+      "bytes": 4971,
+      "git_blob": "8b05d22598a157a6d3f0c508d22aaeecabc87467",
+      "sha256": "1fe77cb275a6b923841cf405520c8ad8743a8a925bfe05e11c4595ee92276369",
+      "full_public_text_equal": true
+    },
+    {
+      "path": "read_original_release_artifacts.py",
+      "bytes": 2631,
+      "git_blob": "28699cf2a91b68692ad17c0a0103831b5ad7b1f4",
+      "sha256": "b9d40e419d37cb944316464807cf3413071a177c63d58482ed982facdf41b865",
+      "full_public_text_equal": true
+    },
+    {
+      "path": "PROSPECTIVE-JOB-ORIGINAL.json",
+      "bytes": 3815,
+      "git_blob": "57693b1623bd13c2944b18cd8eedcb71b4705a6e",
+      "sha256": "af60dff3f9f743b4d6810c05db683fba7e93e924fb8e1f81f46c7181c6751288",
+      "full_public_text_equal": true
+    },
+    {
+      "path": "DATA-READER-INITIAL-ERROR.json",
+      "bytes": 405,
+      "git_blob": "becd8213947c65c35ada32a5da1d9fd3950399bd",
+      "sha256": "da7a9519feebc6d16f76bcbecffb174fc9d9d52c8730581a1eff708a8481b593",
+      "full_public_text_equal": true
+    }
+  ],
+  "all_public_bytes_readback": true,
+  "original_archives_fully_in_transport_wrappers": true,
+  "observed_original_rust_job": {
+    "jobs": [
+      {
+        "id": 152583492180,
+        "name": "Rust exact-head validation",
+        "status": "in_progress",
+        "conclusion": null,
+        "run_id": 49556252354,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Checkout exact source HEAD",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Verify checked-out source identity",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Install pinned Rust toolchain",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Local qualification guard regressions",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Format",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Check all targets",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          },
+          {
+            "name": "Check all targets without remote filesystem",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Clippy",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Clippy without remote filesystem",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "Install pinned nextest",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          },
+          {
+            "name": "Install integration test tools",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12
+          },
+          {
+            "name": "Test in isolated processes",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13
+          },
+          {
+            "name": "Descriptor-relative file safety",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 14
+          },
+          {
+            "name": "Frozen REA local mapping checks",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 15
+          },
+          {
+            "name": "REA qualification evidence regressions",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 16
+          },
+          {
+            "name": "Control-plane regression",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 17
+          },
+          {
+            "name": "X230 qualification evidence regressions",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 18
+          },
+          {
+            "name": "Unbounded ingress and collector regressions",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 19
+          },
+          {
+            "name": "Test without remote filesystem in isolated processes",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 20
+          },
+          {
+            "name": "Release build",
+            "status": "in_progress",
+            "conclusion": null,
+            "number": 21
+          },
+          {
+            "name": "Release JavaScript MCP cancellation and recovery",
+            "status": "pending",
+            "conclusion": null,
+            "number": 22
+          },
+          {
+            "name": "Retain JavaScript cancellation evidence",
+            "status": "pending",
+            "conclusion": null,
+            "number": 23
+          },
+          {
+            "name": "Release binary REA parser and Linux syscall-denial smoke",
+            "status": "pending",
+            "conclusion": null,
+            "number": 24
+          },
+          {
+            "name": "Independent Python ZIP writer to shipped Rust worker static checks",
+            "status": "pending",
+            "conclusion": null,
+            "number": 25
+          },
+          {
+            "name": "Retain independent static ZIP fixtures and result",
+            "status": "pending",
+            "conclusion": null,
+            "number": 26
+          },
+          {
+            "name": "Release MCP replies under stderr backpressure",
+            "status": "pending",
+            "conclusion": null,
+            "number": 27
+          },
+          {
+            "name": "Retain original stderr backpressure evidence",
+            "status": "pending",
+            "conclusion": null,
+            "number": 28
+          },
+          {
+            "name": "Post Checkout exact source HEAD",
+            "status": "pending",
+            "conclusion": null,
+            "number": 56
+          }
+        ]
+      },
+      {
+        "id": 152583492985,
+        "name": "Rust prospective-merge validation",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 49556252354,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Checkout GitHub prospective merge",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Verify checked-out merge identity",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Install pinned Rust toolchain",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Local qualification guard regressions",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Format",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Check all targets",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          },
+          {
+            "name": "Check all targets without remote filesystem",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Clippy",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Clippy without remote filesystem",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "Install pinned nextest",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          },
+          {
+            "name": "Install integration test tools",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12
+          },
+          {
+            "name": "Test in isolated processes",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13
+          },
+          {
+            "name": "Test without remote filesystem in isolated processes",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 14
+          },
+          {
+            "name": "Descriptor-relative file safety",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 15
+          },
+          {
+            "name": "Frozen REA local mapping checks",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 16
+          },
+          {
+            "name": "REA qualification evidence regressions",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 17
+          },
+          {
+            "name": "Control-plane regression",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 18
+          },
+          {
+            "name": "X230 qualification evidence regressions",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 19
+          },
+          {
+            "name": "Release build",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 20
+          },
+          {
+            "name": "Release JavaScript MCP cancellation and recovery",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 21
+          },
+          {
+            "name": "Retain JavaScript cancellation evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 22
+          },
+          {
+            "name": "Release MCP replies under stderr backpressure",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 23
+          },
+          {
+            "name": "Retain original stderr backpressure evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 24
+          },
+          {
+            "name": "Post Checkout GitHub prospective merge",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 48
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 49
+          }
+        ]
+      }
+    ]
+  },
+  "source_modified": false,
+  "product_rerun": false,
+  "main_merged": false
+}

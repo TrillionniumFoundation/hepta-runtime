@@ -1,0 +1,135 @@
+{
+  "schema": "runtime.pr474.exact-head-final-ci.v1",
+  "status": "PASS",
+  "source_head": "91eb6262ee4e0d5f3a67eec7325732180b8e5a04",
+  "source_tree": "6714f8d293ce4a2e566458d4be1655f8014e1b12",
+  "run": 49556252354,
+  "job": 152583492180,
+  "official_job_conclusion": "success",
+  "official_log": {
+    "bytes": 1358010,
+    "sha256": "c83be513d277420bec2c44dff6513903628309e17486271e5839b27cefb6b400",
+    "git_blob": "ea3f34958d1b9bef49d2e4748193795bdf311a84"
+  },
+  "original_commands_unchanged": true,
+  "manual_dispatches": 0,
+  "budget_relaxed": false,
+  "nextest": [
+    {
+      "mode": "all-features",
+      "passed": 2852,
+      "skipped": 46,
+      "failed": 0,
+      "seconds_as_logged": "307.890"
+    },
+    {
+      "mode": "no-default-features",
+      "passed": 2807,
+      "skipped": 34,
+      "failed": 0,
+      "seconds_as_logged": "305.307"
+    }
+  ],
+  "release_image_sha256": "b29698742d785982de3e652af72b1e76eaba1a1932f65a1beb81bfafe6abc525",
+  "prospective_same_tree_and_release_image": true,
+  "artifacts": [
+    {
+      "artifact_id": 16899980304,
+      "name": "rea-zip-preview-331a0a1d705aafc8845c778133d372e2f182f8ba-1",
+      "archive": {
+        "bytes": 5377,
+        "git_blob": "09f7ad91941265ab7d118edfa4b098a5ae4c529a",
+        "sha256": "966071b87b14df4a6be60f4cb9ecfe68c61072fc346dca670deccdc4bf0f265f"
+      },
+      "member_count": 16,
+      "expanded_bytes": 6272,
+      "transport": {
+        "bytes": 12808,
+        "git_blob": "5ff010df665aa50df6372d4a374fc7444ac76bbb",
+        "sha256": "b73ee48f048890f19dde50518cbdef5e45ffcb08e704026ea75c3a2150f0d7fb"
+      }
+    },
+    {
+      "artifact_id": 16899592990,
+      "name": "mcp-diagnostic-backpressure-runtime-head-ci-331a0a1d705aafc8845c778133d372e2f182f8ba-1",
+      "archive": {
+        "bytes": 5385,
+        "git_blob": "81271148727235254b2a1f03e3a88307c47151b6",
+        "sha256": "279929a2775661cac773d7a7094b67dee97578ce2583a99d1c303c22ea1b12cc"
+      },
+      "member_count": 13,
+      "expanded_bytes": 135491,
+      "transport": {
+        "bytes": 12128,
+        "git_blob": "b1f649752bbca53fa08441c366ab9dda5fc546b3",
+        "sha256": "352402f1a84fbd77147ea1993eb4a57d97375a9a207102fffcb0f6ee38c1c570"
+      }
+    },
+    {
+      "artifact_id": 16899583064,
+      "name": "rea-js-cancellation-runtime-head-ci-331a0a1d705aafc8845c778133d372e2f182f8ba-1",
+      "archive": {
+        "bytes": 12352,
+        "git_blob": "c87489128ebe1e7bd6aa203669ee5638163064c3",
+        "sha256": "7b4817f39b7a6fe95c4acf6546adf2a67fa4705014e8f4b07271df4196e3810e"
+      },
+      "member_count": 14,
+      "expanded_bytes": 1108063,
+      "transport": {
+        "bytes": 21646,
+        "git_blob": "17e49a770d1f6dc5bc65c3e52d26a215bb358ffc",
+        "sha256": "b7b2f2485a108bd47dede602045c55b99c900bcf30d6a7049bf052c0e9574e55"
+      }
+    }
+  ],
+  "all_artifact_members_crc_sha256_git_blob_checked": true,
+  "complete_archive_bytes_retained_in_reversible_transport": true,
+  "report_reference_crosschecks": {
+    "checks": [
+      {
+        "artifact": 16899980304,
+        "member_count": 16,
+        "rea_evidence_compatible": false,
+        "scope": "structure only; no APK signature or application execution qualification",
+        "subject": "independent-static-zip-fixtures"
+      },
+      {
+        "all_stream_config_refs_match": true,
+        "artifact": 16899592990,
+        "before_release_elapsed_ns": [
+          60105330,
+          59948336
+        ],
+        "both_dispatch_refused": true,
+        "no_cleanup_signal": true,
+        "source_commit": "91eb6262ee4e0d5f3a67eec7325732180b8e5a04",
+        "source_tree": "6714f8d293ce4a2e566458d4be1655f8014e1b12",
+        "subject": "stderr-backpressure"
+      },
+      {
+        "all_match": true,
+        "artifact": 16899583064,
+        "declared_artifacts": 13,
+        "no_manual_worker_sigkill": true,
+        "production_worker_deadline_seconds": 20,
+        "qualified": true,
+        "same_owner_recovery": true,
+        "subject": "js-cancellation"
+      }
+    ],
+    "product_rerun": false,
+    "scope": "data-only original release artifact crosschecks",
+    "status": "PASS"
+  },
+  "exact_artifact_name_note": "GitHub artifact labels contain the prospective github.sha 331a0a1d; actual checkout is bound by exact-head log and backpressure source_commit to 91eb6262.",
+  "original_artifact_json_large_integer_note": "Raw JSON files and ZIP members retain original Python integer text. Parsed JavaScript summaries are not substitutes for original nanosecond/inode fields.",
+  "scope": {
+    "normal_exact_head_rust_pipeline": true,
+    "js_cancellation_one_owned_parent_and_worker": true,
+    "stderr_backpressure_two_private_stdio_controls": true,
+    "zip_static_structure_only": true,
+    "arbitrary_whole_worker_qualification": false,
+    "postmerge_runs_qualified": false,
+    "hepta_1913_qualification": false
+  }
+}
