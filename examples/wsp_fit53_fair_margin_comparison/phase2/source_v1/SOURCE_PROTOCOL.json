@@ -1,0 +1,109 @@
+{
+  "schema": "fair-margin-retained-readout-phase2-protocol-v1",
+  "status": "SOURCE_PREPARED_NOT_EXECUTED",
+  "phase1": {
+    "source_seal_sha256": "19d621165fc30c512b41c9d110ed69efd2cb430bc03e51fdd40821315085ec05",
+    "protocol_sha256": "2923f63e33e06d41b297f1bce2459005c815acaabf3dbd1d8fd5808480d38468"
+  },
+  "lp_recovery": {
+    "source_seal_sha256": "c96851698df82095b67edf23d53cc786580e8653eabb66b16e2d386bdb8aea72",
+    "protocol_sha256": "e51158bf133bf6e5ea9a3774e15525e3223a3543b0bc2a504f8c959ef45ab0bc",
+    "request_sha256": "081e6aae9b3040f95dd6691be1261ee5ab3b73d9c56a3ec882d16eddfbf219bb",
+    "original_output_seal_sha256": "77e8c2eb171367796d80457330805c15b2c58a12a11d984d2140bb26ab60e8a9"
+  },
+  "fixed_arms": [
+    "A",
+    "direct_lp",
+    "projected_supergradient"
+  ],
+  "fixed_world_states": [
+    459,
+    545
+  ],
+  "fixed_laws": [
+    "learned",
+    "independent"
+  ],
+  "candidate_rule": "Sole recovered LP endpoint plus sole original PG candidate. Preserve original LP failure; no substitution, ranking, optimizer, new candidate, seed or new32 access.",
+  "primary_policy": "Observed binary64 contiguous H[:,:48] @ W_Q.T + b_Q, same world batch/operation for A/LP/PG; retain terminal scores 0,4,5; original-index first tie.",
+  "diagnostic_policy": "Exact Fraction dot of 49 stored words. Reuse primary values only when entire ideal/observed policies match; otherwise ideal-policy values NOT_EVALUATED.",
+  "error_certificate": "Exact posterior abs(F(observed output)-exact dot); no unverified a priori IEEE/GEMV error bound.",
+  "value": "Exact normalized stored point-law terminal rewards minus stored edge fees. Additive expectation only.",
+  "pass_order": "world0,world1; learned,independent; A,direct_lp,projected_supergradient",
+  "primary_gate": "A replay actions equal retained original A AND candidate V-A >=0 in all 2008 state-law pairs.",
+  "root_objective": "Equal arithmetic mean of four root deltas; strict improvement also requires primary_gate and mean>0. Never selects a candidate.",
+  "fixed_law_risk": "At each world root, min of the two completed point-law values; law chosen once, never switched by node.",
+  "budgets": {
+    "metadata_files": 11,
+    "snapshot_whole": 1,
+    "snapshot_members": 19,
+    "snapshot_arrays": 16,
+    "graph_JSON": 2,
+    "checkpoint_gzip": 3,
+    "checkpoint_JSON": 3,
+    "head_words": 588,
+    "Q_word_differences": 294,
+    "matrix_products": 6,
+    "bias_additions": 6,
+    "policy_state_checks": 3012,
+    "exact_Q_dots": 9036,
+    "exact_dot_terms": 442764,
+    "normalized_DP_passes_max": 12,
+    "normalized_DP_state_updates": 6024,
+    "raw_edge_triples_max": 131072,
+    "normalized_DP_edge_terms_max": 393216,
+    "extra_ideal_policy_DP": 0,
+    "raw_DP": 0,
+    "float_DP": 0,
+    "full_forward": 0,
+    "H_recompute": 0,
+    "solver": 0,
+    "native": 0,
+    "candidate_writes": 0,
+    "new32": 0
+  },
+  "resources": {
+    "cpu_cores": 1,
+    "memory_bytes": 1073741824,
+    "CPU_seconds": 180,
+    "wall_seconds": 240,
+    "artifact_bytes_max": 67108864,
+    "attempts": 1,
+    "retry": false,
+    "external_outer_wall_seconds": 270
+  },
+  "finite_value_source": {
+    "bytes": 14270,
+    "sha256": "4f889c30d1b09b3c33c30f3ba5d2d2bf0998fc03d8a233a658a89813bac9883c",
+    "copy_manifest_commit": "d44203fde01204bad3f7db15653630e21a967f1a",
+    "modified": false,
+    "calls": [
+      "validate_graph",
+      "outgoing",
+      "values(mode=normalized)",
+      "vector_report",
+      "transitions"
+    ],
+    "never_calls": [
+      "compare",
+      "occupancy",
+      "calibration"
+    ]
+  },
+  "privacy": "Weights, score/error tables, action/value vectors private; aggregate comparisons and hashes public.",
+  "remaining_gates": {
+    "original_85_input_forward": "NOT_RUN",
+    "independent_H_audit": "NOT_RUN",
+    "original_full_forward_profile": "NOT_RUN",
+    "general_NDU": "NOT_PROVED",
+    "CVaR": "NOT_RUN",
+    "model_quality_acceptance": false,
+    "production_adoption": false
+  },
+  "authoring": {
+    "Phase2_execution": 0,
+    "real_array_or_checkpoint_decodes": 0,
+    "value_results_seen": 0,
+    "registration_scope": "The all-state/root comparison objective was requested before Phase1 outcomes. This final code and explicit LP recovery wiring are completed after the serialization failure; not retroactively labeled an originally executed or fully preregistered implementation."
+  }
+}

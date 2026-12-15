@@ -1,0 +1,35 @@
+{
+  "schema": "fair-margin-phase2-request-template-v1",
+  "status": "UNMATERIALIZED_DO_NOT_DISPATCH",
+  "executable": null,
+  "executable_sha256": null,
+  "source_root": null,
+  "source_seal_sha256": null,
+  "binding_path": null,
+  "binding_sha256": null,
+  "out": null,
+  "argv_template": [
+    "-B",
+    "{{SOURCE_ROOT}}/run_phase2.py",
+    "--binding",
+    "{{BINDING}}",
+    "--binding-sha256",
+    "{{BINDING_SHA256}}",
+    "--source-seal-sha256",
+    "{{SOURCE_SEAL_SHA256}}",
+    "--out",
+    "{{FRESH_OUT}}"
+  ],
+  "resources": {
+    "cpu_cores": 1,
+    "memory_bytes": 1073741824,
+    "CPU_seconds": 180,
+    "wall_seconds": 240,
+    "artifact_bytes_max": 67108864,
+    "attempts": 1,
+    "retry": false,
+    "external_outer_wall_seconds": 270
+  },
+  "transport": "Existing HeptaCompute/local contract only.",
+  "execution_performed": false
+}
