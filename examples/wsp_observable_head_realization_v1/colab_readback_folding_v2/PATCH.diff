@@ -1,0 +1,118 @@
+--- frozen_v1/colab_input_stage.py
++++ readback_v2/colab_input_stage.py
+@@ -22,6 +22,63 @@
+ def need(ok, code):
+     if not ok:
+         raise StageError(code)
++
++
++READBACK_ERROR_CODES = frozenset({
++    "INPUT_REMOTE_NOT_FILE", "INPUT_REMOTE_ENCODING",
++    "INPUT_REMOTE_ENCODING_SIZE", "INPUT_REMOTE_NONCANONICAL_BASE64",
++    "INPUT_REMOTE_BYTES_MISMATCH",
++})
++
++def decode_readback_base64(content, size):
++    """Accept canonical Base64 with only bounded ASCII LF or CRLF folding.
++
++    Jupyter FileContentsManager uses base64.encodebytes (76-column LF).
++    Removing only LF/CRLF is not permissive whitespace/character decoding.
++    The declared raw size bounds encoded storage before any decoding.
++    """
++    need(type(content) is str and type(size) is int and 0 <= size <= MAX_TOTAL,
++         "INPUT_REMOTE_ENCODING")
++    encoded_size = 4 * ((size + 2) // 3)
++    # A terminal line break is allowed, including a short final line.
++    # At most the overhead of standard 76-column CRLF folding is accepted.
++    max_chars = encoded_size + 2 * ((encoded_size + 75) // 76)
++    need(len(content) <= max_chars, "INPUT_REMOTE_ENCODING_SIZE")
++    try:
++        encoded = content.encode("ascii")
++    except UnicodeError:
++        raise StageError("INPUT_REMOTE_ENCODING") from None
++    unfolded = encoded.replace(b"\r\n", b"\n")
++    need(b"\r" not in unfolded, "INPUT_REMOTE_ENCODING")
++    compact = unfolded.replace(b"\n", b"")
++    need(len(compact) == encoded_size, "INPUT_REMOTE_ENCODING_SIZE")
++    try:
++        raw = base64.b64decode(compact, validate=True)
++    except (ValueError, TypeError):
++        raise StageError("INPUT_REMOTE_ENCODING") from None
++    need(base64.b64encode(raw) == compact,
++         "INPUT_REMOTE_NONCANONICAL_BASE64")
++    return raw
++
++def readback_metadata(value, size):
++    """Credential-free facts from an already returned Contents JSON model."""
++    is_map = isinstance(value, dict)
++    content = value.get("content") if is_map else None
++    fmt = value.get("format") if is_map else None
++    kind = value.get("type") if is_map else None
++    result = {
++        "layer": "returned_contents_json",
++        "expected_bytes": size,
++        "model_type": kind if kind in ("file", "directory") else "other",
++        "format": fmt if fmt in ("text", "base64") else "other",
++        "content_type": "str" if type(content) is str else "other",
++        "http_status": None,
++        "wire_response_bytes": None,
++    }
++    if type(content) is str:
++        result.update(content_characters=len(content),
++                      LF_count=content.count("\n"), CR_count=content.count("\r"))
++    return result
+ 
+ def canonical(v):
+     return json.dumps(v, sort_keys=True, separators=(",", ":"),
+@@ -293,19 +350,27 @@
+     def readback(self, name, size, expected_sha):
+         v = self.contents._request("GET", self.remote + "/" + name,
+                                    params={"content": "1"})
+-        need(isinstance(v, dict) and v.get("type") == "file", "INPUT_REMOTE_NOT_FILE")
+-        if v.get("format") == "base64":
+-            try:
+-                raw = base64.b64decode(v.get("content", ""), validate=True)
+-            except (ValueError, TypeError):
+-                raise StageError("INPUT_REMOTE_ENCODING") from None
+-        elif v.get("format") == "text" and isinstance(v.get("content"), str):
+-            raw = v["content"].encode()
+-        else:
+-            raise StageError("INPUT_REMOTE_ENCODING")
+-        need(len(raw) == size and digest(raw) == expected_sha,
+-             "INPUT_REMOTE_BYTES_MISMATCH")
+-        return {"bytes": size, "sha256": expected_sha}
++        details = readback_metadata(v, size)
++        try:
++            need(isinstance(v, dict) and v.get("type") == "file",
++                 "INPUT_REMOTE_NOT_FILE")
++            if v.get("format") == "base64":
++                raw = decode_readback_base64(v.get("content"), size)
++            elif v.get("format") == "text" and type(v.get("content")) is str:
++                need(len(v["content"]) <= size, "INPUT_REMOTE_ENCODING_SIZE")
++                try:
++                    raw = v["content"].encode("utf-8")
++                except UnicodeError:
++                    raise StageError("INPUT_REMOTE_ENCODING") from None
++            else:
++                raise StageError("INPUT_REMOTE_ENCODING")
++            details.update(decoded_bytes=len(raw), decoded_sha256=digest(raw))
++            need(len(raw) == size and details["decoded_sha256"] == expected_sha,
++                 "INPUT_REMOTE_BYTES_MISMATCH")
++            return {"bytes": size, "sha256": expected_sha}
++        except StageError as exc:
++            exc.readback_metadata = details
++            raise
+ 
+     def directory(self, complete=False):
+         v = self.metadata(self.remote)
+@@ -336,6 +401,10 @@
+                 seen = self.readback(name, r["bytes"], r["sha256"])
+         except Exception as exc:
+             e["status"], e["error_type"] = "unknown", type(exc).__name__
++            code = exc.args[0] if isinstance(exc, StageError) and len(exc.args) == 1 else None
++            e["error_code"] = code if type(code) is str and code in READBACK_ERROR_CODES else "INPUT_READBACK_UNCLASSIFIED"
++            if isinstance(exc, StageError) and hasattr(exc, "readback_metadata"):
++                e["readback_metadata"] = exc.readback_metadata
+             s["status"] = "RECONCILIATION_REQUIRED"
+             self.save(s, "original_write_not_confirmed", name)
+             return False

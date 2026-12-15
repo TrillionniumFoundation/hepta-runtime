@@ -1,0 +1,32 @@
+{
+  "schema": "colab-private-input-readback-folding-v2",
+  "original_sha256": "0e2157d6c47e592c9e7332cce4c27b8dfe20599e6ca5c5c80861aebbe0ef7048",
+  "source_sha256": "45f866184dcefa110afeafc0ee1865da78272b55debdf7431469dc789c3c8781",
+  "source_bytes": 21412,
+  "changes": [
+    "decode only ASCII LF/CRLF-folded canonical Base64, bounded by exact declared raw size",
+    "retain fixed readback error code and safe JSON shape/size/decoded digest metadata",
+    "UTF-8 text remains exact raw size/hash gated"
+  ],
+  "unchanged": [
+    "one durable intent per PUT",
+    "unknown only observed, never re-PUT",
+    "exclusive namespace and original account lock",
+    "32MiB total input cap",
+    "32files limit",
+    "provider max_wire=2*max_artifact_bytes+1MiB",
+    "network connect10/read30, no redirect",
+    "full exact decoded bytes/SHA",
+    "scientific source and 66-call budget"
+  ],
+  "upstream": {
+    "repo": "jupyter-server/jupyter_server",
+    "blob": "5b83a5ff8e88d258822f825ebbbf06e41725cc7f",
+    "path": "jupyter_server/services/contents/fileio.py",
+    "bytes": 21629,
+    "sha256": "32415aef9bd4eed0c786106d87b4b73cf6310e554179878f26d8d03127373844",
+    "mechanism": "synchronous/asynchronous _read_file use encodebytes(bcontent).decode(ascii)"
+  },
+  "causality": "Protocol-compatible mechanism demonstrated by source; original HTTP model/body and specific StageError code not retained, so original live failure attribution remains unconfirmed.",
+  "status": "NEW_SOURCE_NOT_EXECUTED_OR_INSTALLED"
+}
