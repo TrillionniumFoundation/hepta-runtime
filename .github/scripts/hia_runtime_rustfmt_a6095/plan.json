@@ -1,0 +1,119 @@
+{
+  "schema": "hia.audit.runtime-rustfmt-plan.v1",
+  "source": {
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "commit": "8cad176519fa1a9ba9cfac8d799f6999fd985025",
+    "parents": [
+      "70ff5927b1605cef632ea5c15c2bd6847a2d4886",
+      "80a404c0f6d35d37f384e5125c7423ab13de7923"
+    ],
+    "tree": "bf63331d2aaa32e05cd2f8ea48e6e6757b73dcf8",
+    "files": 9758,
+    "bytes": 408476708,
+    "map": {
+      "bytes": 2077756,
+      "sha256": "b90dd4199eeb3ac0ea0fb793c83fae5647901097fa8c122a3cd75f576231cb74",
+      "git_blob": "454c53378ab53e3177b098515a77dda63a73621b"
+    }
+  },
+  "carrier": {
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "parent": "afa46b43a4c305079911666f87dbf8f8729a525f",
+    "branch": "audit/hia-runtime-rustfmt-a6095",
+    "event": "push",
+    "attempt": 1
+  },
+  "python": "3.14.10",
+  "rust": {
+    "toolchain": "1.95.0",
+    "target": "x86_64-unknown-linux-gnu",
+    "profile": "minimal",
+    "components": [
+      "rustfmt"
+    ],
+    "format_argv": [
+      "cargo",
+      "+1.95.0",
+      "fmt",
+      "--all"
+    ],
+    "check_argv": [
+      "cargo",
+      "+1.95.0",
+      "fmt",
+      "--all",
+      "--",
+      "--check"
+    ],
+    "edition": "2021"
+  },
+  "fixed_inputs": {
+    "Cargo.toml": {
+      "path": "Cargo.toml",
+      "mode": "100644",
+      "git_blob": "af0960b6ad360f26589de66e26cdcabe2fb3266f",
+      "bytes": 4259,
+      "sha256": "bf00111f6ec88df9df4d0d1d14c125a64ce4f6bdc6724ba20e70498f56dcae7f"
+    },
+    "Cargo.lock": {
+      "path": "Cargo.lock",
+      "mode": "100644",
+      "git_blob": "23768e4ae7b4ba44d568134e91476b1c82069887",
+      "bytes": 90188,
+      "sha256": "1509860cac0e7f26e6a845edfec1c87ae3bd92380ecaa357457e5263e861d631"
+    },
+    "rustfmt.toml": {
+      "path": "rustfmt.toml",
+      "mode": "100644",
+      "git_blob": "218e203215e949dd53a7fef74c0bc306914d9e39",
+      "bytes": 17,
+      "sha256": "bce79651b2e2ff42e1c54b9a26c5e17af5222f9f65ab51d9563a48fd159dae84"
+    }
+  },
+  "change_policy": {
+    "only_existing_paths_ending_rs": true,
+    "member_set_unchanged": true,
+    "mode_unchanged": true,
+    "non_rust_bytes_unchanged": true,
+    "rust_paths": 645,
+    "before_rust_bytes": 11269423,
+    "before_one_rust_max": 369987,
+    "changed_body_review_required": true,
+    "catalog_family_and_ledger_still_stale": true
+  },
+  "bounds": {
+    "whole_seconds": 300,
+    "post_seconds": 30,
+    "cleanup_seconds": 3,
+    "install_seconds": 120,
+    "format_seconds": 60,
+    "check_seconds": 60,
+    "other_seconds": 30,
+    "per_stream_bytes": 4194304,
+    "per_source_file_bytes": 16777216,
+    "per_rust_file_bytes": 1048576,
+    "all_rust_bytes": 16777216,
+    "changed_before_plus_after_bytes": 33554432,
+    "map_bytes": 4194304,
+    "evidence_bytes": 67108864
+  },
+  "scope": {
+    "typecheck": false,
+    "clippy": false,
+    "tests": false,
+    "native": false,
+    "mcp": false,
+    "formal": false,
+    "source_projection": false,
+    "publish": false,
+    "raw_reference_authenticity": "NOT_REVERIFIED",
+    "common_pairing": "HOLD",
+    "rustfmt_candidate_not_semantic_diff_approval": true
+  },
+  "enabled": true,
+  "method": {
+    "bytes": 43002,
+    "sha256": "7de1be1e5dbdb5748fb2ffef0079bd4dc8a0b65515eb4738b531aea08548326c",
+    "git_blob": "a716786bc8f66b4bd0360b7e900fe9a2d533094c"
+  }
+}
