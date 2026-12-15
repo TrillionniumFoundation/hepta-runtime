@@ -1,0 +1,64 @@
+{
+  "schema": "bank7-actual-single-owner-request-template-v1",
+  "template_only": true,
+  "request_id": "wsp-bank7-two-arm-routing-20261215-5177-v1",
+  "source_part_blob": "7522fb0ec03a5c804207a8265d30499d4a685bd2",
+  "source_seal": {
+    "bytes": 1884,
+    "sha256": "1e8e8d8129e622c0f8915f04393292fc78896bcf87f2ad8919d56e08e182bac3"
+  },
+  "owner_source": {
+    "bytes": 9145,
+    "sha256": "ed7af049134db4a16a3fa9a5abbd7fe2457cfd0f9c784d75466daa0feee8736b"
+  },
+  "source_program": {
+    "bytes": 13085,
+    "sha256": "4fbb34fd8ad11f2301d359e740dd8fe03fd2c421a620e0cc91cc07e5ff69415d"
+  },
+  "command_shape": [
+    "<bound-python>",
+    "-I",
+    "-B",
+    "<bound-source-root>/run_bank.py",
+    "--binding",
+    "<bound-control-root>/ACTUAL_BINDING.json",
+    "--binding-sha256",
+    "<bound-binding-SHA256>",
+    "--source-seal-sha256",
+    "1e8e8d8129e622c0f8915f04393292fc78896bcf87f2ad8919d56e08e182bac3"
+  ],
+  "owner_config_required_keys": [
+    "request_id",
+    "argv",
+    "cwd",
+    "cpu_id",
+    "python",
+    "script",
+    "owner_dir",
+    "source_seal_sha256",
+    "actual_binding_sha256"
+  ],
+  "owner_dir_parent": "the directory containing owner90.py",
+  "qualification_required": "same frozen source seal; status PASS; receipt bytes/SHA in actual binding; do not rerun",
+  "actual_gate": "root static review and one concrete frozen execution binding; no actual execution authorized by this source-only template",
+  "budget": {
+    "CPU_cores": 1,
+    "AS_bytes": 1073741824,
+    "CPU_seconds": 60,
+    "science_seconds": 70,
+    "alarm_seconds": 80,
+    "owner_stop_seconds": 82,
+    "owner_kill_no_later_seconds": 86,
+    "owner_reap_seconds": 90
+  },
+  "max_actual_predict": 15066,
+  "max_candidate_value": 128,
+  "max_candidate_occupancy": 128,
+  "max_candidate_risk": 128,
+  "candidate_parameter_edits": 0,
+  "new_graphs": 0,
+  "new_A_DP": 0,
+  "new_H": 0,
+  "LP_QP": 0,
+  "failure_or_unknown": "retain the same attempt and original evidence; no automatic replay or adoption"
+}

@@ -1,0 +1,51 @@
+{
+  "schema": "bank7-two-arm-root-source-review-v1",
+  "status": "SOURCE_AND_BINDING_REVIEW_PASS_PENDING_STAGE_RECEIPT",
+  "files_verified": 36,
+  "execution_files_verified": 13,
+  "read_in_full": [
+    "bank_common.py",
+    "retained_inputs.py",
+    "actor_capture.py",
+    "bank_evaluate.py",
+    "run_bank.py",
+    "qualify.py",
+    "route_bank7.py",
+    "bootstrap_bank.py",
+    "launch_once.py"
+  ],
+  "reused_exact_sources": [
+    "finite_value.py 4f889c30d1b09b3c33c30f3ba5d2d2bf0998fc03d8a233a658a89813bac9883c",
+    "risk.py 1fee1a7f472339d983850c0491a9a06d469c691ae293fa1e9e3974ea982e6266"
+  ],
+  "owner_diff": "18 lines: only budget/schema/comments, single-child control structure identical",
+  "actual_qualification": {
+    "fixed_cases": 10,
+    "status": "PASS",
+    "science_wall": 0.03310332099999869,
+    "owner_wall": 0.15225175099976695,
+    "new_qualification_replays": 0
+  },
+  "checks": [
+    "All32 complete A captures and exact scores/p/logit/masks/actions + mass-then-bank combined world hashes gate before either routing arm.",
+    "Two arms frozen independently; invalid raw bank7 probability rejects that arm without clipping.",
+    "All continuation/STOP words unchanged, T6 prefix actions unchanged; physical/network parameters unchanged.",
+    "T6 candidate occupancy must equal original A and exact root gain equals A-occupancy terminal reward differences.",
+    "Original posterior Bernoulli +/-1 minus terminal charge risk, eta and terminal-reward roundoff preserved.",
+    "230 selected roles and262 JSON decodes explicit; original A value/occupancy/risk reused; no baseline DP.",
+    "New per-root CVaR/Pnegative gate differs explicitly from other global-root trial; both arms retained.",
+    "Original NumPy deps are explicit bootstrap; actual ELF/module/extension/library identity bound; no same-old-complete-profile claim."
+  ],
+  "scope": {
+    "parameter_edits": 0,
+    "full_B49_weight_realization": false,
+    "true_law_posterior": false,
+    "fresh_holdout": false,
+    "live_profit": false,
+    "training_superiority": false
+  },
+  "pending": [
+    "Authoritative successful single byte-stage and full receipt identity checks",
+    "One actual full forward/two-arm measurement; no scientific retry"
+  ]
+}
