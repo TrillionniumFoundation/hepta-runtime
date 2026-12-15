@@ -1,0 +1,575 @@
+{
+  "all_archive_member_names_classified_no_extraction": true,
+  "archive": {
+    "bytes": 151117255,
+    "git_blob": "1a7a567302e1ce8d35b8b5b0db0e214e576c6837",
+    "sha256": "c995338b45897495c9e03b070338dd3f7cc61fdade98be1ba601d3633148ebcc"
+  },
+  "archive_physical_before_after_equal": true,
+  "artifact_id": 16873805775,
+  "cold": {
+    "generation_sha256": [
+      "42a041509bf4c692912e24ff21ed8fb2ad8cf6051ab38de39b9f67369193b28d",
+      "42a041509bf4c692912e24ff21ed8fb2ad8cf6051ab38de39b9f67369193b28d",
+      "42a041509bf4c692912e24ff21ed8fb2ad8cf6051ab38de39b9f67369193b28d"
+    ],
+    "inner_checks": 5149,
+    "inner_elapsed_ns": 109822175376,
+    "inner_keys": [
+      "abi",
+      "behavior_observations",
+      "bulk_observations",
+      "call_graph_observations",
+      "capacity_observations",
+      "cfg_worklist_observations",
+      "chain_allocator_observations",
+      "chain_elf_observations",
+      "checkout",
+      "checks",
+      "claims",
+      "effect_observations",
+      "elapsed_ns",
+      "elf_object_observations",
+      "executable_cli_observations",
+      "expanded_capacity_observations",
+      "explicit_export_observations",
+      "explicit_trap_observations",
+      "function_name_observations",
+      "generations",
+      "independent_bulk_reference",
+      "independent_capacity_reference",
+      "independent_cfg_worklist_reference",
+      "independent_core_reference",
+      "independent_effect_reference",
+      "independent_executable_cli_reference",
+      "independent_explicit_export_reference",
+      "independent_explicit_trap_reference",
+      "independent_function_name_reference",
+      "independent_keyword_reference",
+      "independent_loan_reference",
+      "independent_multi_result_reference",
+      "independent_resource_reference",
+      "independent_scalar_cast_reference",
+      "independent_select_reference",
+      "independent_signed_reference",
+      "independent_tail_reference",
+      "keyword_observations",
+      "loan_observations",
+      "modified_generations",
+      "modified_source_sha256",
+      "multi_result_observations",
+      "native_observer_build",
+      "native_observer_reference",
+      "owned_elf_observations",
+      "profile",
+      "qualification_scheduling",
+      "readonly_call_observations",
+      "rejection_observations",
+      "resource_observations",
+      "scalar_cast_observations",
+      "schema",
+      "scope",
+      "seed",
+      "select_observations",
+      "signed_observations",
+      "source_bytes",
+      "source_manifest",
+      "source_sha256",
+      "status",
+      "support_contract",
+      "tail_call_observations",
+      "target",
+      "trusted_dependencies"
+    ],
+    "modified_generation_sha256": [
+      "f459d3a3dec5271d1bb4caa59f2127edaec588b8586def7a9324f3e36145bcaf",
+      "7b795907c45ab1d33cd04152df33db9ecaef507a85df9e90bd0ea4d942dfc232",
+      "7b795907c45ab1d33cd04152df33db9ecaef507a85df9e90bd0ea4d942dfc232"
+    ],
+    "outer_checks": 11,
+    "outer_status": "COLD_SELFHOST_REPLAY_PASS",
+    "owner": {
+      "child_enumeration": "bounded proc PPID scan; final kernel waitid ECHILD required",
+      "cleanup": {
+        "attempted": true,
+        "complete": true,
+        "deadline_exceeded": false,
+        "elapsed_ns": 5954276,
+        "errors": [],
+        "leader_reaped": true,
+        "observed_echild": true,
+        "remaining_direct_children": [],
+        "started_ns": 563527400395
+      },
+      "cleanup_seconds": 3,
+      "direct_and_adopted_children": [
+        {
+          "pgid": 17264,
+          "pid": 17265,
+          "ppid": 17264,
+          "sid": 17264,
+          "start_ticks": 45326
+        }
+      ],
+      "event_overflow": false,
+      "events": [
+        {
+          "kind": "qualification_started",
+          "monotonic_ns": 453260915611,
+          "pid": 17265
+        },
+        {
+          "kind": "owned_child_observed",
+          "monotonic_ns": 453260982652,
+          "pgid": 17264,
+          "pid": 17265,
+          "ppid": 17264,
+          "sid": 17264,
+          "start_ticks": 45326
+        },
+        {
+          "kind": "qualification_exit_observed",
+          "monotonic_ns": 563527393024,
+          "pid": 17265,
+          "si_code": 1,
+          "si_status": 0
+        },
+        {
+          "kind": "owned_child_reaped",
+          "monotonic_ns": 563530645489,
+          "pid": 17265,
+          "returncode": 0,
+          "start_ticks": 45326
+        }
+      ],
+      "exit_observed_before_deadline": true,
+      "historical_descendant_inventory_complete": false,
+      "implementation_sha256": "36946082b3345f45ee2b28f1f810a22936d182a586cd0404154dfb01b3bd53a2",
+      "interrupted_signals": [],
+      "parent_pid": 17262,
+      "platform": "linux",
+      "qualification_pid": 17265,
+      "qualification_seconds": 180,
+      "qualification_started": true,
+      "request_sha256": "c44cbeb0e0cd99f748f21a0197fdfbb505665ddb8ccb2731d64d826b2afb2242",
+      "returncode": 0,
+      "schema": "hepta.hia.selfhost-process-owner.v1",
+      "status": "OWNED_PROCESS_COMPLETED",
+      "subreaper_enabled": true,
+      "supervisor_pid": 17264,
+      "timed_out": false
+    },
+    "request": {
+      "cleanup_seconds": 3,
+      "command": [
+        "/opt/hostedtoolcache/Python/3.14.10/x64/bin/python",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/_temp/hia-common-cold.cold/source/tools/qualify_hia_selfhost.py",
+        "--output",
+        "/home/runner/work/_temp/hia-common-cold.cold/qualification.json"
+      ],
+      "cwd": "/home/runner/work/_temp/hia-common-cold.cold/home",
+      "deadline_ns": 633216938895,
+      "env": {
+        "HOME": "/home/runner/work/_temp/hia-common-cold.cold/home",
+        "LANG": "C.UTF-8",
+        "LC_ALL": "C.UTF-8",
+        "PATH": "/usr/bin:/bin",
+        "TMPDIR": "/home/runner/work/_temp/hia-common-cold.cold/tmp",
+        "TZ": "UTC"
+      },
+      "implementation_sha256": "36946082b3345f45ee2b28f1f810a22936d182a586cd0404154dfb01b3bd53a2",
+      "parent_pid": 17262,
+      "qualification_seconds": 180,
+      "receipt_path": "/home/runner/work/_temp/hia-common-cold.cold/process-owner.json",
+      "schema": "hepta.hia.selfhost-process-owner.v1",
+      "started_ns": 453216938895,
+      "stderr_path": "/home/runner/work/_temp/hia-common-cold.cold/stderr.log",
+      "stdout_path": "/home/runner/work/_temp/hia-common-cold.cold/stdout.log"
+    },
+    "wall_elapsed_ns": 110616865760
+  },
+  "complete_member_manifest": {
+    "bytes": 1992469,
+    "git_blob": "62e26a63490666b0c23e2926cb15fe75696cefd2",
+    "sha256": "02eb802cd6ca98a5f61940b1a18c2fc016abbae578eade82dd6fb1eeeb2b5c0d"
+  },
+  "elapsed_ns": 9164587336,
+  "expanded_bytes": 672937728,
+  "files": 5927,
+  "full_crc_sha_git_readback": true,
+  "job_id": 152447414474,
+  "large_selected_originals_remain_in_exact_original_zip": [
+    {
+      "bytes": 34098145,
+      "crc32": 3358139775,
+      "git_blob": "334529dcc07e06c690f6fd2fb9dd47d463cef242",
+      "path": "hia-common-cold.cold/qualification.json",
+      "sha256": "ad0439de4db368b824c621c3b8296fa962e9adb1e2e9615cd9bf0320b4a3580d",
+      "zip_mode": 33188
+    }
+  ],
+  "native_reexecuted": false,
+  "premerge_result_substituted": false,
+  "prior_data_reader_failure_preserved": "readback-v1 extraction selection incorrectly required the 34,098,145-byte original qualification JSON to be below 2MB; no native or original artifact changed",
+  "product_imports": false,
+  "run_id": 49517351145,
+  "schema": "runtime.postmerge7a.audited-original-readback.v1",
+  "selected_originals": [
+    {
+      "bytes": 36,
+      "crc32": 1901088165,
+      "git_blob": "7bd2e87f6aad3217bce2f274a01d37a3b4b4e74a",
+      "path": "hia-common-stage/cargo.txt",
+      "sha256": "c10ec31b8c6e6e2693cf65fc1971b41edbc3da1ae7db6f9f3f36c4823f8dcab5",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 169,
+      "crc32": 2973341740,
+      "git_blob": "fe0da3844218e27620da357a89977c96686502a6",
+      "path": "hia-common-stage/clang.txt",
+      "sha256": "9e984e18c6abd34fc88f52f2e82ef94e81a3ca789237f712245d3181a98e3b33",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 602,
+      "crc32": 515598759,
+      "git_blob": "81aa6a581dcc2c33979b5144b8a1bd2612387eed",
+      "path": "hia-common-stage/cold.log",
+      "sha256": "a7fc38bb200822788bfdb817380246e6f32cf1341941d5f0d71a0db746a8024d",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 41,
+      "crc32": 2039733241,
+      "git_blob": "53ef7487618361b866923f5e5c74b393106851bc",
+      "path": "hia-common-stage/hepta-commit.txt",
+      "sha256": "b6f5a70a1ae9fb70f8c8c08875d6316198d5d679fb46e14d37deec3cdf8204ce",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 41,
+      "crc32": 309083622,
+      "git_blob": "e1de59ba660c0c0efd78d9e16252a920fdd00464",
+      "path": "hia-common-stage/hepta-tree.txt",
+      "sha256": "7ed8e2631e737fe7b37b27434f67fe6f72a4cab0fca21388d42cc01a9561f33b",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 9472,
+      "crc32": 142088639,
+      "git_blob": "e1e12e16b65728f3d04da84012cc3a516f1a7568",
+      "path": "hia-common-stage/integration.log",
+      "sha256": "5b3ca8f934dbdb4511636bbbfc7335deaf23b61abd8d3eb0c8555b27a3e9d9b4",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 2672,
+      "crc32": 3265936634,
+      "git_blob": "594737b4b4a648afc9384234b429b33dec7db417",
+      "path": "hia-common-stage/language.log",
+      "sha256": "044b59def095f48a59fb87b7b85c57d8df4e73ab72e5dba4a13f3bf37884d9c0",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 281,
+      "crc32": 4285563606,
+      "git_blob": "7fee0da467d95d4a272288d12b7ef935c7c998f3",
+      "path": "hia-common-stage/ld.txt",
+      "sha256": "cbb0374a4d23f91537f8588348c460085a38ba5af336bed511060b72a1e76bf7",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 15,
+      "crc32": 2449680380,
+      "git_blob": "5c394ca20732e6c95c2a1e9a6e83b76e763484df",
+      "path": "hia-common-stage/python.txt",
+      "sha256": "8fca179ec6689be606a9386237f2c3b771c5880c0739f1be0fcf982b6ea8c631",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 93,
+      "crc32": 2718099622,
+      "git_blob": "81d95ad7f99ee4122fe38706cf474f710ef5572b",
+      "path": "hia-common-stage/runtime-binary.sha256",
+      "sha256": "20d36d7cc11b2ce4789d84d5e2ec965fc7a6f4edcfd1595ef88d92d2926df0fe",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 19497,
+      "crc32": 4099132716,
+      "git_blob": "a2fccb37ecdd4b1cc5320af52cd7df6562fdbcf2",
+      "path": "hia-common-stage/runtime-build.log",
+      "sha256": "daaffe897397c976240357aebe0ce263fafcb47a728bbef5e2a543239eb2dff2",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 41,
+      "crc32": 3822728802,
+      "git_blob": "680b63730237b3975275692706468499743e8ac2",
+      "path": "hia-common-stage/runtime-commit.txt",
+      "sha256": "5f93bc76cd6503ed85bec58942414afde226891711bfcc32350b4f54963832db",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 41,
+      "crc32": 1211538077,
+      "git_blob": "6e4eafd5498fe382ef5c7f4fe0927d8f0d47ce8f",
+      "path": "hia-common-stage/runtime-tree.txt",
+      "sha256": "6700e54077af81bc22de0409c49a9db5f3c9fe841474a274d88dd883fc3ed68e",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 36,
+      "crc32": 4013960752,
+      "git_blob": "6a918f1ffa8e85538fc4c43679f0e746a349ba10",
+      "path": "hia-common-stage/rustc.txt",
+      "sha256": "f4d034f5660bb49f22bfcba3f3445be67e25b704c193ff421b53863b4faee148",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 885,
+      "crc32": 145828089,
+      "git_blob": "345dc8e6adab81682d6c1b1971381672141e04c9",
+      "path": "hia-common-stage/stage-outcomes.json",
+      "sha256": "6197b74d2f95b9f28a5dd895ed1fb84767ac010fe526421fbc1006e746e40c9e",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 20297,
+      "crc32": 2187119917,
+      "git_blob": "1d6c5f24e4d24add5e720f09d124bf27298c7a27",
+      "path": "hia-common-stage/source-admission-tests.log",
+      "sha256": "00e57844d66f01b2beee3b39b8cfca2f3a0d2e0bc9e3e508a4e7c0493c3eca5f",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 782,
+      "crc32": 340881996,
+      "git_blob": "06620b43f6657d8fd0b988ed3a036486c1f26849",
+      "path": "hia-common-stage/typed-agent-tests.log",
+      "sha256": "d72f685059a24932bf585ffc9ac43438d7a5ef17daba9de9d5796cb2172efca5",
+      "zip_mode": 33152
+    },
+    {
+      "bytes": 833,
+      "crc32": 3851329024,
+      "git_blob": "a6a0c1c84e7fdd884b15f4f1efbe2fe2bbb7cce2",
+      "path": "hia-common-stage/typed-installed-tests.log",
+      "sha256": "e8d0eecf09e63e1c34cb4c93307c8a4763ee13b1d89ec9dca1f95ead75396c11",
+      "zip_mode": 33152
+    },
+    {
+      "bytes": 135072,
+      "crc32": 2893379789,
+      "git_blob": "ad8004a3e1dfe4200210f58d26bdef51fd3fdb7c",
+      "path": "hia-common-cold.json",
+      "sha256": "ef372be212d968d51ec0c179c8ae252ea3332dd04a87a0e8224205dd805faf6c",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 2812,
+      "crc32": 956968951,
+      "git_blob": "443fa6dc6c7838e0dd675ba90e227c1f40dcd2f5",
+      "path": "hia-common-stage/typed-manifest-selection.json",
+      "sha256": "354524e83119159df5e1510078367887322ff250f4cedab2d2caae74ac66e141",
+      "zip_mode": 33152
+    },
+    {
+      "bytes": 1430,
+      "crc32": 418933366,
+      "git_blob": "5ddbc7c3a0dd749590393ed096bc84b31e0d1c07",
+      "path": "hia-common-cold.cold/process-owner.json",
+      "sha256": "2c2a6996a499d11c6131198bcf7b2ce780212949b19a34c7075e353eec740688",
+      "zip_mode": 33152
+    },
+    {
+      "bytes": 981,
+      "crc32": 2233103957,
+      "git_blob": "d7df2a22f5f59283a13e74e7d829b40264a6068a",
+      "path": "hia-common-cold.cold/process-owner.json.request.json",
+      "sha256": "c44cbeb0e0cd99f748f21a0197fdfbb505665ddb8ccb2731d64d826b2afb2242",
+      "zip_mode": 33152
+    },
+    {
+      "bytes": 87729,
+      "crc32": 4171979000,
+      "git_blob": "b3e1542cd3d75b08a2fa5a05961006aaaef65ecc",
+      "path": "hia-common-cold.cold/qualification.evidence/B0.receipt.json",
+      "sha256": "0b931aa9dd366637e0edbe91fb1fb78f8f6d2d3746feddbfe10ac558372ac6ab",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 1690,
+      "crc32": 3400728938,
+      "git_blob": "38fb417bf007433179270a1846bfd53130e2218f",
+      "path": "hia-common-cold.cold/qualification.evidence/B1.receipt.json",
+      "sha256": "32115a4dbd13251fc0e5d4331caea16cb68441e69860f9e4d7bfc1a6cba24429",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 539,
+      "crc32": 3614361106,
+      "git_blob": "3aca0c0e53aea197f6cb5c771e31cd80afea80ea",
+      "path": "hia-common-cold.cold/qualification.evidence/B1.request.json",
+      "sha256": "a4677313a35056be90ad7577b1bb24c1137ebf260c6329b29c1a7efea42a16d0",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 1682,
+      "crc32": 1597428818,
+      "git_blob": "64d8798e8f927d059ea5f2d8a40a48dafc4c2452",
+      "path": "hia-common-cold.cold/qualification.evidence/B2.receipt.json",
+      "sha256": "add725edf4d8f49cb67ed0d8bd5cfc9303c6a3421fd85400606c598ea8e48aa8",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 546,
+      "crc32": 4084047078,
+      "git_blob": "53bb0f9f7123d9c016f4c4a10737bd637b5fa647",
+      "path": "hia-common-cold.cold/qualification.evidence/B2.request.json",
+      "sha256": "f8c03ade574b87ff4c8f49b5d5a1f129700ad66bdf55aa5398896e8968311f36",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 1682,
+      "crc32": 3950164295,
+      "git_blob": "11b13721a4370d672fa841c69ecc4bd4a463c507",
+      "path": "hia-common-cold.cold/qualification.evidence/B3.receipt.json",
+      "sha256": "83072a2c5fa04301c64e9a70563bb3f8ad0849bfc0fe57e1ae65faa33cd1ac24",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 547,
+      "crc32": 1019557086,
+      "git_blob": "13670a8d28b7824f5d71e529e4f892078bcaf8e2",
+      "path": "hia-common-cold.cold/qualification.evidence/B3.request.json",
+      "sha256": "fa70b2690ff0851a0128c18548aee0c4373222e17efcebb24079a7dc2f12a30b",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 1682,
+      "crc32": 2267708087,
+      "git_blob": "5e924b645fa8c742721f36b2ec3bec1274a2f61a",
+      "path": "hia-common-cold.cold/qualification.evidence/M1.receipt.json",
+      "sha256": "7b46688e57b53bd2e20ee4448190e6847d59b9635731646ae584f7b0b722041c",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 546,
+      "crc32": 4276950231,
+      "git_blob": "6f1e9e83f2ca11eeb5be898c0cfec61de4607029",
+      "path": "hia-common-cold.cold/qualification.evidence/M1.request.json",
+      "sha256": "080d4bd44f44fb452bd480d281cda067e4cb0ecb5c7b210faaffe4c7ae716762",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 546,
+      "crc32": 165271050,
+      "git_blob": "0d90987e94d4c750c79b5b07aba44d45606b5903",
+      "path": "hia-common-cold.cold/qualification.evidence/M2.request.json",
+      "sha256": "fed0d2492a4167c875b36b37bf9969a1a906d9ebf468df76fdcaa114fb969592",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 1682,
+      "crc32": 643952433,
+      "git_blob": "cd030cbdef5346a87f31790e04ec47fd78cf1f24",
+      "path": "hia-common-cold.cold/qualification.evidence/M2.receipt.json",
+      "sha256": "ec402c35f0d6c75470802655ad5774bb9b04d3ae744ee185fde9c8dc7d586c86",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 546,
+      "crc32": 1979016573,
+      "git_blob": "dbb03b933e6f87942e0a3db0d1b071fbfa5bc70c",
+      "path": "hia-common-cold.cold/qualification.evidence/M3.request.json",
+      "sha256": "e5518284a6472f78a8f236a3fb851103761866452a3bf73cd7ffd9fda24ebb25",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 1682,
+      "crc32": 2696579531,
+      "git_blob": "91d7ed59e61731127b60620eac6af559323e6224",
+      "path": "hia-common-cold.cold/qualification.evidence/M3.receipt.json",
+      "sha256": "59725e2985d300692cb46389927ae41eef21af8ba6135c43994419f919d7d57a",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 131671,
+      "crc32": 2445986107,
+      "git_blob": "2125dc9498875ebef69e4bf051bfe48db17b6136",
+      "path": "hia-common-cold.cold/request.json",
+      "sha256": "763bc60a310f30b20ce3d566728e05fa44ace9cca2ace20fad2e5c0d183bb54d",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 282,
+      "crc32": 17608620,
+      "git_blob": "8ad6926f29d0913dc492bfab33edbe27f730727d",
+      "path": "hia-common-language.assertions.json",
+      "sha256": "21cd65ad9a1355ee0c301227452ed00f0f81b58f06872db3b6a798c325be6545",
+      "zip_mode": 33188
+    },
+    {
+      "bytes": 264,
+      "crc32": 1743333340,
+      "git_blob": "4ed18b10e5040d5732ce4bb602c00a720c66b828",
+      "path": "hia-typed-workspace-installed/refusals.json",
+      "sha256": "3c0c115c4a1e05b91182a46a0691017ec1652c82d33800f6642827860bfbed63",
+      "zip_mode": 33152
+    },
+    {
+      "bytes": 133581,
+      "crc32": 2624855318,
+      "git_blob": "1d2a479ac79cb08da2ecc1895d068fdf0dbfaa4a",
+      "path": "hia-typed-workspace-installed/selection.json",
+      "sha256": "df507ed83ca722eb30b362c71d237b0f07ade8c0783e233fa14a25b96ca06d2f",
+      "zip_mode": 33152
+    },
+    {
+      "bytes": 133596,
+      "crc32": 116851969,
+      "git_blob": "9f311eca1fd6eb23acb6063271622aa3ce49067f",
+      "path": "hia-typed-workspace-agent/selection.json",
+      "sha256": "6ac0f4399a53afaf8ae7330f76348d51c70303d580e766556312742c0d79ec77",
+      "zip_mode": 33152
+    }
+  ],
+  "source": {
+    "hepta-commit": "58062c5f39e73b652f1979e979e4a7908203dcc6",
+    "hepta-tree": "308d61456d9765d0cf095b9001f0f3b813edab7d",
+    "runtime-commit": "7a32775a041bc6c6590fd545ba81775e61a053e4",
+    "runtime-tree": "d034b229c582238e982be53090e7c546e7f0d43a"
+  },
+  "stage_outcomes": {
+    "cold_cleanup_seconds": 3,
+    "cold_failure_does_not_suppress_independent_provider_tests": true,
+    "cold_wall_seconds": 180,
+    "hepta_source": "58062c5f39e73b652f1979e979e4a7908203dcc6",
+    "original_stage_outcomes": {
+      "build": "success",
+      "cold": "success",
+      "integration": "success",
+      "language": "success",
+      "source_controls": "success"
+    },
+    "production_activated": false,
+    "runtime_source": "7a32775a041bc6c6590fd545ba81775e61a053e4",
+    "schema": "hepta.runtime.common-candidate-stages.v1",
+    "status": "PASS",
+    "typed_failure_does_not_suppress_original_provider_diagnostics": true,
+    "typed_profile": "hepta.hia.agent.typed-scalar-workspace-elf.v1",
+    "typed_stage_outcomes": {
+      "typed_agent": "success",
+      "typed_installed": "success",
+      "typed_selection": "success"
+    },
+    "typed_target_execution_requested": false,
+    "whole_worker_native": false
+  },
+  "status": "COMPLETE_READBACK_PASS"
+}

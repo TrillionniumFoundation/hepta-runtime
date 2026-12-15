@@ -1,0 +1,430 @@
+{
+  "schema": "hepta.runtime.postmerge-7a32775.original-results.v1",
+  "status": "BOTH_ORIGINAL_CI_JOBS_PASSED",
+  "source_pair": {
+    "hepta": {
+      "commit": "58062c5f39e73b652f1979e979e4a7908203dcc6",
+      "tree": "308d61456d9765d0cf095b9001f0f3b813edab7d"
+    },
+    "runtime": {
+      "commit": "7a32775a041bc6c6590fd545ba81775e61a053e4",
+      "tree": "d034b229c582238e982be53090e7c546e7f0d43a"
+    }
+  },
+  "premerge_results_not_substituted": true,
+  "postmerge_audited": {
+    "run_id": 49517351145,
+    "job_id": 152447414474,
+    "event": "push",
+    "attempt": 1,
+    "status": "SUCCESS",
+    "all_8_stages": {
+      "cold_cleanup_seconds": 3,
+      "cold_failure_does_not_suppress_independent_provider_tests": true,
+      "cold_wall_seconds": 180,
+      "hepta_source": "58062c5f39e73b652f1979e979e4a7908203dcc6",
+      "original_stage_outcomes": {
+        "build": "success",
+        "cold": "success",
+        "integration": "success",
+        "language": "success",
+        "source_controls": "success"
+      },
+      "production_activated": false,
+      "runtime_source": "7a32775a041bc6c6590fd545ba81775e61a053e4",
+      "schema": "hepta.runtime.common-candidate-stages.v1",
+      "status": "PASS",
+      "typed_failure_does_not_suppress_original_provider_diagnostics": true,
+      "typed_profile": "hepta.hia.agent.typed-scalar-workspace-elf.v1",
+      "typed_stage_outcomes": {
+        "typed_agent": "success",
+        "typed_installed": "success",
+        "typed_selection": "success"
+      },
+      "typed_target_execution_requested": false,
+      "whole_worker_native": false
+    },
+    "source_controls": {
+      "methods": 108,
+      "skipped": 0,
+      "seconds": 1.586
+    },
+    "typed_installed": {
+      "methods": 3,
+      "skipped": 0,
+      "seconds": 10.56
+    },
+    "typed_agent": {
+      "methods": 3,
+      "skipped": 0,
+      "seconds": 64.406
+    },
+    "cold": {
+      "original": {
+        "bytes": 135072,
+        "crc32": 2893379789,
+        "git_blob": "ad8004a3e1dfe4200210f58d26bdef51fd3fdb7c",
+        "path": "hia-common-cold.json",
+        "sha256": "ef372be212d968d51ec0c179c8ae252ea3332dd04a87a0e8224205dd805faf6c",
+        "zip_mode": 33188
+      },
+      "nested_original": {
+        "bytes": 34098145,
+        "crc32": 3358139775,
+        "git_blob": "334529dcc07e06c690f6fd2fb9dd47d463cef242",
+        "path": "hia-common-cold.cold/qualification.json",
+        "sha256": "ad0439de4db368b824c621c3b8296fa962e9adb1e2e9615cd9bf0320b4a3580d",
+        "zip_mode": 33188
+      },
+      "status": "COLD_SELFHOST_REPLAY_PASS",
+      "checks": 11,
+      "nested_checks": {
+        "all_true": true,
+        "count": 5149
+      },
+      "elapsed_ns": 109822175376,
+      "outer_elapsed_ns": 110616865760,
+      "limits": {
+        "qualification_seconds": 180,
+        "cleanup_seconds": 3
+      },
+      "owner": {
+        "child_enumeration": "bounded proc PPID scan; final kernel waitid ECHILD required",
+        "cleanup": {
+          "attempted": true,
+          "complete": true,
+          "deadline_exceeded": false,
+          "elapsed_ns": 5954276,
+          "errors": [],
+          "leader_reaped": true,
+          "observed_echild": true,
+          "remaining_direct_children": [],
+          "started_ns": 563527400395
+        },
+        "cleanup_seconds": 3,
+        "direct_and_adopted_children": [
+          {
+            "pgid": 17264,
+            "pid": 17265,
+            "ppid": 17264,
+            "sid": 17264,
+            "start_ticks": 45326
+          }
+        ],
+        "event_overflow": false,
+        "events": [
+          {
+            "kind": "qualification_started",
+            "monotonic_ns": 453260915611,
+            "pid": 17265
+          },
+          {
+            "kind": "owned_child_observed",
+            "monotonic_ns": 453260982652,
+            "pgid": 17264,
+            "pid": 17265,
+            "ppid": 17264,
+            "sid": 17264,
+            "start_ticks": 45326
+          },
+          {
+            "kind": "qualification_exit_observed",
+            "monotonic_ns": 563527393024,
+            "pid": 17265,
+            "si_code": 1,
+            "si_status": 0
+          },
+          {
+            "kind": "owned_child_reaped",
+            "monotonic_ns": 563530645489,
+            "pid": 17265,
+            "returncode": 0,
+            "start_ticks": 45326
+          }
+        ],
+        "exit_observed_before_deadline": true,
+        "historical_descendant_inventory_complete": false,
+        "implementation_sha256": "36946082b3345f45ee2b28f1f810a22936d182a586cd0404154dfb01b3bd53a2",
+        "interrupted_signals": [],
+        "parent_pid": 17262,
+        "platform": "linux",
+        "qualification_pid": 17265,
+        "qualification_seconds": 180,
+        "qualification_started": true,
+        "request_sha256": "c44cbeb0e0cd99f748f21a0197fdfbb505665ddb8ccb2731d64d826b2afb2242",
+        "returncode": 0,
+        "schema": "hepta.hia.selfhost-process-owner.v1",
+        "status": "OWNED_PROCESS_COMPLETED",
+        "subreaper_enabled": true,
+        "supervisor_pid": 17264,
+        "timed_out": false
+      },
+      "generation_sha256": [
+        "42a041509bf4c692912e24ff21ed8fb2ad8cf6051ab38de39b9f67369193b28d",
+        "42a041509bf4c692912e24ff21ed8fb2ad8cf6051ab38de39b9f67369193b28d",
+        "42a041509bf4c692912e24ff21ed8fb2ad8cf6051ab38de39b9f67369193b28d"
+      ],
+      "modified_generation_sha256": [
+        "f459d3a3dec5271d1bb4caa59f2127edaec588b8586def7a9324f3e36145bcaf",
+        "7b795907c45ab1d33cd04152df33db9ecaef507a85df9e90bd0ea4d942dfc232",
+        "7b795907c45ab1d33cd04152df33db9ecaef507a85df9e90bd0ea4d942dfc232"
+      ],
+      "original_claims": {
+        "HIA_parser_used_after_seed": true,
+        "HIA_successor_ELF_writer_used": true,
+        "HIA_validator_used_after_seed": true,
+        "HIA_x86_generator_used_after_seed": true,
+        "Python_successor_ELF_writer_used": false,
+        "compiler_correctness_formally_proved": false,
+        "external_assembler_after_B0": true,
+        "external_assembler_in_successor_compilation": false,
+        "external_assembler_scope": "host allocator qualification witness C object only; no successor compilation",
+        "external_linker_after_B0": true,
+        "external_linker_in_flat_bootstrap_chain": false,
+        "external_linker_scope": "explicit successor ELF qualification, host allocator witness and independent host direct-backend references",
+        "host_native_fixture_compilation_after_B0": true,
+        "host_reference_codegen_after_B0": true,
+        "modified_own_source_rebuilt": true,
+        "own_source_compiled": true,
+        "precompiled_successor_blob_used": false,
+        "python_parser_or_codegen_after_B0": true,
+        "python_parser_or_codegen_in_successor_compilation": false,
+        "source_hash_dispatch_used": false,
+        "whole_HIA_language_self_hosted": false
+      },
+      "source_inventory": {
+        "all_exported_source_sha256_match_full_archive_readback": true,
+        "cold_source_manifest_count": 1143,
+        "contract_source_identity_count": 1142,
+        "exported_hidden_workflows": [
+          ".github/workflows/hia-core.yml",
+          ".github/workflows/hia-formal.yml",
+          ".github/workflows/hia-ndu-feedback.yml"
+        ],
+        "full_source_manifest_equals_contract_files_plus_actual_contract": true,
+        "hepta_head": "58062c5f39e73b652f1979e979e4a7908203dcc6",
+        "no_native_execution": true,
+        "runtime_head": "7a32775a041bc6c6590fd545ba81775e61a053e4",
+        "schema": "hepta.runtime.postmerge-source-inventory.v1",
+        "source_bytes": 40845753
+      }
+    },
+    "language": {
+      "original": {
+        "bytes": 3787410,
+        "crc32": 4000750262,
+        "git_blob": "c05974b1ad21ceb3a65b535b62ef8217345a16e8",
+        "path": "hia-common-language.json",
+        "sha256": "d966ccc68e123a9037e1d42b2e57a49ad546e690b20b15e50b3f424429724a69",
+        "zip_mode": 33188
+      },
+      "checks": {
+        "all_true": true,
+        "count": 1242
+      },
+      "claims": {
+        "compiler_correctness_formally_proved": false,
+        "finite_witnesses_prove_all_inputs": false,
+        "whole_HIA_language_self_hosted": false
+      },
+      "counts": {
+        "checked_arithmetic_traps_per_compiler": 150,
+        "checked_cast_traps_per_compiler": 36,
+        "checks_passed": 1242,
+        "checks_total": 1242,
+        "compilers": 2,
+        "positive_programs_per_compiler": 138,
+        "rejections_per_compiler": 274,
+        "scalar_witnesses": 1183,
+        "shift_traps_per_compiler": 20,
+        "traps_per_compiler": 206
+      },
+      "keys": [
+        "checks",
+        "claims",
+        "counts",
+        "fixture_archives",
+        "generations",
+        "inventory_sha256",
+        "modified_generations",
+        "negative",
+        "positive",
+        "profile",
+        "reference",
+        "runtime",
+        "schema",
+        "seed",
+        "semantic_support_sha256",
+        "source_manifest",
+        "status",
+        "traps",
+        "wall_elapsed_ns"
+      ],
+      "scalars": {
+        "inventory_sha256": "841852e750cc855fd049346e4caa4b7ba5e4521c9f88eb5efa6ec15b1162229c",
+        "profile": "selfhost-core-linux-x86_64-v93-owned-buffer-exec",
+        "schema": "hepta.hia.selfhost-language-qualification.v1",
+        "semantic_support_sha256": "f5eaf189130436ae886c7b46d3af858a103bc39f20dab4e3d292e786273ffc1f",
+        "status": "SELFHOST_LANGUAGE_COVERAGE_PASS",
+        "wall_elapsed_ns": 69342930694
+      },
+      "source_manifest": {
+        "count": 1143,
+        "keys": [
+          ".github/workflows/hia-core.yml",
+          ".github/workflows/hia-formal.yml",
+          ".github/workflows/hia-ndu-feedback.yml",
+          "MANIFEST.in",
+          "README.md",
+          "benchmarks/hia_agent_repository_maintenance/PROTOCOL.json",
+          "docs/HIA_AGENT_ARM64_OBJECT_PROOF_V1.md",
+          "docs/HIA_AGENT_ARM64_OBJECT_V1.md",
+          "docs/HIA_AGENT_ASSEMBLY.md",
+          "docs/HIA_AGENT_BINARY64_FORMAT_NATIVE.md",
+          "docs/HIA_AGENT_BINARY64_NATIVE.md",
+          "docs/HIA_AGENT_BUFFER_LIFECYCLE.md",
+          "docs/HIA_AGENT_DATA_JSON_NATIVE.md",
+          "docs/HIA_AGENT_IDENTITY_NATIVE.md",
+          "docs/HIA_AGENT_INSTALLED_RESOURCES.md",
+          "docs/HIA_AGENT_JOURNAL_NATIVE.md",
+          "docs/HIA_AGENT_MACHINE_PLANS.md",
+          "docs/HIA_AGENT_MACRO_POLICY.md",
+          "docs/HIA_AGENT_NATIVE_CONTRACT_SCHEMA_CHECK.json",
+          "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json"
+        ],
+        "type": "dict"
+      }
+    },
+    "integration": {
+      "original": {
+        "bytes": 152533704,
+        "crc32": 3104470714,
+        "git_blob": "eef8ec510684dff3391d07f19732c45547d851ac",
+        "path": "hia-common-native/report.json",
+        "sha256": "b53c663c031096ea73cd7c924d6a8fc1970bb2c282b8ad55c06d13674dcb6c01",
+        "zip_mode": 33152
+      },
+      "checks": {
+        "all_true": true,
+        "count": 117
+      },
+      "source_identity_before_after_equal": true,
+      "elapsed_ns": "1837501994612",
+      "runtime_binary_sha256": "c2ca5c9ea2ab71a9503964a9b3494632d33da89c7fe1d62667aad96f825cbeb1",
+      "cold_source_binding": {
+        "compiler_sha256": "42a041509bf4c692912e24ff21ed8fb2ad8cf6051ab38de39b9f67369193b28d",
+        "nested_report_sha256": "ad0439de4db368b824c621c3b8296fa962e9adb1e2e9615cd9bf0320b4a3580d",
+        "profile": "selfhost-core-linux-x86_64-v93-owned-buffer-exec",
+        "source_manifest_sha256": "030492177bf3e0ce0985fa546af84af71a67eda71b693903dd46e525ef2c02d7",
+        "support_contract_sha256": "5240ba2af4901ac5b0e346344b642f4e75d765efe94a6ffdf3e24152e58261c6"
+      },
+      "scope": {
+        "fresh_model_learning_test": false,
+        "native_helpers": [
+          "HEPTA_HIA_AGENT_IDENTITY_MANIFEST"
+        ],
+        "net_optimization_benefit_proved": false,
+        "production_deployed": false,
+        "transport": "actual_stdio_mcp_to_existing_owner_over_loopback_openssh",
+        "whole_worker_native": false,
+        "worker_json_and_journal": "hosted_python"
+      }
+    },
+    "original_log": {
+      "bytes": 169823,
+      "sha256": "5d85bd8f8503ecc47a8d20ef8b3a93dec43e4ce26e7584474ef79c23f9043de7",
+      "git_blob": "50337a11cd7d64ae1201feb5122546b20750a17b"
+    },
+    "original_archive": {
+      "bytes": 151117255,
+      "git_blob": "1a7a567302e1ce8d35b8b5b0db0e214e576c6837",
+      "sha256": "c995338b45897495c9e03b070338dd3f7cc61fdade98be1ba601d3633148ebcc",
+      "members": 5927,
+      "expanded_bytes": 672937728,
+      "all_members_crc_sha_git_read": true,
+      "hidden_workflows_complete": true
+    }
+  },
+  "postmerge_rust": {
+    "run_id": 49517351213,
+    "job_id": 152447415143,
+    "status": "SUCCESS",
+    "prospective_job_id": 152447417802,
+    "prospective_conclusion": "SKIPPED_BY_PUSH_RULE",
+    "all_features": {
+      "passed": 2841,
+      "skipped": 46,
+      "seconds": 384.582
+    },
+    "no_default_features": {
+      "passed": 2796,
+      "skipped": 34,
+      "seconds": 333.732
+    },
+    "original_summary_lines": [
+      "2026-12-15T11:15:41.3296131Z      Summary [ 384.582s] 2841 tests run: 2841 passed, 46 skipped",
+      "2026-12-15T11:43:40.7902591Z      Summary [ 333.732s] 2796 tests run: 2796 passed, 34 skipped"
+    ],
+    "original_log": {
+      "bytes": 1352895,
+      "git_blob": "8da0d964d4f4c11707de143bca3520cac4eadbc1",
+      "sha256": "2e9ccc79960929ea416e7220c06e2426d266767085e9352994614bb9a949dc16"
+    },
+    "release_binary_sha256": "190c4e5b0c094acc75af3cde82ae8ad6851f74d64f3129b1896d5f41363d3cb9",
+    "original_release_artifacts": [
+      {
+        "artifact_id": 16877736736,
+        "name": "rea-js-cancellation-runtime-head-ci-7a32775a041bc6c6590fd545ba81775e61a053e4-1",
+        "archive": {
+          "bytes": 12375,
+          "git_blob": "9be4023a3ae00892f48862a93109a6dfb93aad01",
+          "sha256": "d2b812d95f0464b1a810134d0186b23a79768bfcada4bf43b1a5c131a3a766c1"
+        },
+        "members": 14
+      },
+      {
+        "artifact_id": 16877086799,
+        "name": "rea-zip-preview-7a32775a041bc6c6590fd545ba81775e61a053e4-1",
+        "archive": {
+          "bytes": 5375,
+          "git_blob": "e50a950e32b771e68e0163f7ca1b63c351c538af",
+          "sha256": "e38b688aabfcac0552ae4758f88352936c68a805f0ca5f087926945030242951"
+        },
+        "members": 16
+      },
+      {
+        "artifact_id": 16876636479,
+        "name": "mcp-diagnostic-backpressure-runtime-head-ci-7a32775a041bc6c6590fd545ba81775e61a053e4-1",
+        "archive": {
+          "bytes": 5385,
+          "git_blob": "4a26642c26d916e67574e78a1c7ae07269ed6248",
+          "sha256": "0eec421b83afcdb0fe8ab6735f82e9e3fba09827cff947a9a208e03be9da1bd0"
+        },
+        "members": 13
+      }
+    ],
+    "all_43_release_zip_members_full_readback": true
+  },
+  "scope": {
+    "runtime_source": "7a32775a041bc6c6590fd545ba81775e61a053e4",
+    "hepta_source": "58062c5f39e73b652f1979e979e4a7908203dcc6",
+    "whole_worker_native": false,
+    "native_1913_distribution_qualification_transferred": false,
+    "new_original_owner_observation_patch_qualification_transferred": false,
+    "production_deployed": false,
+    "no_product_executed_during_readback": true
+  },
+  "data_only_reader_failures_retained": {
+    "audited_v1": "Full-reader extraction guard at large qualification.json refused; separate v2 retained large originals in the exact unchanged ZIP and fully read all members.",
+    "release_v1": "Local pure-data reader SyntaxError before any body/download; corrected exact same fixed inputs then fully read all three ZIPs.",
+    "parts_v1": {
+      "phase": "exact file version before reading any artifact bytes",
+      "result": "AssertionError",
+      "cause": "nanosecond integers lost precision in JavaScript JSON roundtrip; preserve exact decimal strings instead",
+      "original_index_file_preserved": true,
+      "product_executed": false,
+      "source_modified": false,
+      "public_parts_created": 0
+    }
+  }
+}
