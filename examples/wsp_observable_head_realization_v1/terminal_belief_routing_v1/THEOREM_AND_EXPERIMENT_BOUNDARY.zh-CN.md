@@ -30,7 +30,7 @@
 
 若模型bank概率恰好为0.5，原first-index会选择STOP。STOP变化必须单独分析，不能归入上述方向翻转定理。对于原均值≤0的两点赌注，STOP的确定0可由Jensen证明对递增凹效用占优；从STOP改成非确定两点收益即使均值为正，也可能损伤极端lower-tail CVaR。
 
-这里的±1两点证明假设真实二元Y结算；原保留risk.py实际使用posterior-based终端收益点减charges，不能把其CVaR摘要冒称真实二元结算风险。对于保留的posterior收益语义，若每个末端状态的新收益点不低于原值，相同前缀混合也直接给出一阶占优；但primary的stored fee与secondary的charges仍需分别核对舍入差，不能混用两种评价。原原生模型的浮点奖励、费用、first-index和合法掩码仍须逐词/逐边核验。定理本身不能证明候选bank在两种实际law下具有正确符号。
+原绑定 risk.py（6476 B，SHA256 1fee1a7f472339d983850c0491a9a06d469c691ae293fa1e9e3974ea982e6266）确实从 stored posterior 构造 Bernoulli：非STOP terminal 在 1−charges 加正确概率、−1−charges 加错误概率。它并非把posterior均值作为唯一收益点。因此上述FSD推导可用于两种固定存储posterior law下的条件结算分布，前提是实际候选符号满足条件；不能外推成真实市场或未知law覆盖。源码还精确校验 risk expectation = normalized primary value + fee_eta + reward_roundoff − current charges；primary的stored fee、stored terminal reward和secondary的Bernoulli/charges必须逐项对应。first-index及合法掩码同样须逐词核验。
 
 ## 直接权重求解可以与结构判定结合
 
@@ -49,3 +49,7 @@
 D的实际秩证书与bank接线实验分开冻结；不新增隐藏的law输入、不把类均值或teacher当bank。首次候选应分别报告末端限定接线和全时刻接线，保留A、原B35/联合编辑及传统优化的全部正负结果。对末端限定臂先使用原占用代入证明，再对通过的实际候选核原风险；全时刻臂需要完整新策略评估。
 
 目前这里是源代码支持的数学推导和实验设计，尚未创建或执行上述新图候选。
+
+## 源级勘误记录
+
+commit 1c5efe58cbee14f3110f99f72818685df63d5e0d 的一段说明误将原 risk.py 描述为posterior均值收益点。随后直接读取并核对全部6476 B原源码，确认它使用stored posterior构造±1 Bernoulli；本版修正该描述。误记来自文字理解，并非实验代码、原风险值、原比较或末端FSD数学发生变化。原错误版本仍在Git历史中，不删除。
