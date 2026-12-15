@@ -1,0 +1,29 @@
+{
+  "schema": "root-primary-editing-code-audit-readback-v1",
+  "status": "PASS_STATIC_SOURCE_AND_PACKET_REVIEW_NO_MODEL_REPRODUCTION",
+  "packet": {
+    "blob": "83afd75ca784096f40fd3c0b9f6b36efeaed6353",
+    "bytes": 40902,
+    "sha256": "b2b2883c1ff9110bd0babed3fa866efc36f3170044393c5183acd19e11994228"
+  },
+  "primary_author_commit": "cbd76b57e6ecfc0be0fda3c797146cb06e82f7be",
+  "root_independently_read_and_hash_verified": [
+    "programs/static_reference.py",
+    "programs/STATIC_REFERENCE.json",
+    "docs/LLM_ROLE.md",
+    "docs/REPRODUCIBILITY.md",
+    "NOTICE.md"
+  ],
+  "findings_verified": [
+    "MSE uses one weighted regularized linear solve",
+    "non-MSE non-Adam uses L-BFGS-B jac=True",
+    "matched Adam80 implemented",
+    "candidate selected coefficients rounded float32",
+    "fit does not itself call validate_spec",
+    "four-case DeepSeek role is parameter-pool selection",
+    "upstream adapters and checkpoint/data absent from repository scope",
+    "historical source_sha differs from current exported source; no provenance equivalence asserted"
+  ],
+  "qualification": "Separate single-run software qualification is in progress; this artifact contains no executed-test claim",
+  "model_solver_or_numeric_calls": 0
+}
