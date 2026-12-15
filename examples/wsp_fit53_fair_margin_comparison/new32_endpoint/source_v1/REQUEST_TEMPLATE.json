@@ -1,0 +1,41 @@
+{
+  "schema": "fair-fixed-endpoints-new32-H-request-template-v1",
+  "status": "PREPARED_NOT_DISPATCHED",
+  "host": "rog",
+  "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+  "args": [
+    "-B",
+    "/home/qian-qi/wsp_fair_fixed_lp_pg_new32_20261215_5177_v1/source_v1/run_endpoint.py",
+    "--binding",
+    "/home/qian-qi/wsp_fair_fixed_lp_pg_new32_20261215_5177_v1/BINDING.json",
+    "--binding-sha256",
+    "__FROZEN_BINDING_SHA256__",
+    "--source-seal-sha256",
+    "__FROZEN_SOURCE_SEAL_SHA256__"
+  ],
+  "cwd": "/home/qian-qi/wsp_fair_fixed_lp_pg_new32_20261215_5177_v1",
+  "env": {
+    "PYTHONPATH": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/deps",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONHASHSEED": "0",
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1",
+    "BLIS_NUM_THREADS": "1"
+  },
+  "idempotency_key": "wsp-fair-lp-pg-fixed-new32-science-20261215-5177-v1",
+  "timeout_seconds": 270,
+  "cpu_quota_percent": 100,
+  "memory_max_bytes": 1073741824,
+  "nice": 10,
+  "requirements": {
+    "source_and_three_checkpoint_bytes_staged_before_dispatch": true,
+    "separate_root_source_and_actual_binding_review": true,
+    "one_scientific_dispatch": true,
+    "metadata_transport_is_separate_from_science": true,
+    "provider_or_host_retries": false,
+    "not_yet_an_H_tool_argument_object": "Remove only schema/status/requirements; mechanically substitute the two frozen SHA placeholders. No new source or candidate choice."
+  }
+}

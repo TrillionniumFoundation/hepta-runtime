@@ -1,0 +1,56 @@
+{
+  "schema": "fair-lp-pg-fixed-endpoints-v1",
+  "arms": [
+    "A",
+    "direct_lp",
+    "projected_supergradient"
+  ],
+  "identities": {
+    "A": {
+      "gzip": {
+        "bytes": 162370,
+        "sha256": "f08c9cf21a819ab3b666447533caa3cfbc022a3da2da4ea11df07d8268513edd"
+      },
+      "canonical": {
+        "bytes": 384439,
+        "sha256": "a8ee86a325ff01069177f33b3c7f617d5d2fa7135336779d99a261e43a1a3ea2"
+      }
+    },
+    "direct_lp": {
+      "gzip": {
+        "bytes": 162373,
+        "sha256": "168d4a374e9e195605273eb8cc079c1da8572c0a4db9b2f2808e3c9a3a7cf6ef"
+      },
+      "canonical": {
+        "bytes": 384430,
+        "sha256": "0d8192c5e673de708b97f4a57ef50fde278058b1a81b322c2d0886f478264a2e"
+      }
+    },
+    "projected_supergradient": {
+      "gzip": {
+        "bytes": 162371,
+        "sha256": "01fc2b922fc4a1c1cecd2951c6b1d8f4f1a3c925fd6a00d0e3df4a809dff415a"
+      },
+      "canonical": {
+        "bytes": 384447,
+        "sha256": "54d6ac77dd4ba4f0e7020541db5879367cad3fb3a80f44c9e07c1117cff2abeb"
+      }
+    }
+  },
+  "original_paired_result_sha256": "bbd4de922c37878ab88beee99bb890e829e4142812f030239206615c268e62df",
+  "original_lp_worker_success": false,
+  "original_lp_output_seal_sha256": "77e8c2eb171367796d80457330805c15b2c58a12a11d984d2140bb26ab60e8a9",
+  "lp_post_failure_recovery_result_sha256": "092c9cdf802a78fe68508e020859c21b7ea5b21f43f19fad8286a7e52bfffd9f",
+  "lp_raw147_sha256": "5987ca21f995e2078be01d3b30b8a6816b04ec1a09e9c9bd2568c5919df93a21",
+  "lp_marginals_sha256": "56efc8a1749fb445a249345592740f138d8185ea45d6c86c7e57de31cbb9ca50",
+  "support": {
+    "Q_words": 147,
+    "B_words_unchanged": 49,
+    "full_head_words": 196,
+    "R0_exact": "268435455/4294967296",
+    "earlier_frobenius_cap_exact": "1.006604115"
+  },
+  "candidate_choice": "Exactly the one original PG endpoint and the deterministic post-failure LP endpoint. No new selection, rounding change, repair, candidate construction or serialization.",
+  "chronology_scope": "The original paired recommendations/PG candidate were fixed before the additional32 outcomes were exposed. The LP gzip was first serialized only in the separately preserved post-failure endpoint recovery. This protocol is new and written after the original four-arm new32 outcomes; it does not claim pristine holdout or rewrite the old experiment.",
+  "production": false
+}
