@@ -1,0 +1,81 @@
+{
+  "schema": "joint3-design-v1-qualification-only-protocol-v1",
+  "status": "SOURCE_ONLY_NOT_RUN",
+  "base_manifest": "fff2c9e3d893f621cfb1c981650bd6181a2c64b7",
+  "base_plan": {
+    "bytes": 3301,
+    "sha256": "29c68df47a9fe59a0f27bd955e22d06c4667265ccff2085b73e2384af1f0569e"
+  },
+  "unmodified_core": {
+    "wordbox.py": {
+      "bytes": 5779,
+      "sha256": "246b711408b2178931a3c7cd00646666a89f572d877cd670ff2ecf18bf7c22b7"
+    },
+    "bound_certificate.py": {
+      "bytes": 7963,
+      "sha256": "8bb52fe01e1bc7ef43106cfce862639623585d69eea8a2bcfccf57a75d0c4782"
+    },
+    "bounded_oracle.py": {
+      "bytes": 2243,
+      "sha256": "6b0908f5552d50987570592296c91e789a00127a35c0e8c702b7be0ebba72b7b"
+    }
+  },
+  "qualification": {
+    "bytes": 17320,
+    "sha256": "6fb372c8f70bb8ebf0a765cddb8f12063620d6e57d394bff02bde711822571c6"
+  },
+  "expected_cases": 24,
+  "expected_counts": {
+    "synthetic_oracle_DP": 3,
+    "synthetic_state_rows": 9,
+    "synthetic_action_evaluations": 14,
+    "synthetic_edge_products": 6,
+    "binary64_word_operations": 135,
+    "add_word_entries": 64,
+    "round_word_entries": 71
+  },
+  "caps": {
+    "synthetic_oracle_DP": 3,
+    "synthetic_state_rows": 12,
+    "binary64_word_operations": 512,
+    "word_decoding_entries": 4096,
+    "per_output_bytes": 65536,
+    "total_output_bytes": 1048576,
+    "success_files": 30
+  },
+  "arithmetic_counter_semantics": "All actual add_word and round_word Python entries, including nested. Decoder/key/search entries are counted separately, not represented as binary64 arithmetic.",
+  "resources": {
+    "CPU_count": 1,
+    "AS_bytes": 268435456,
+    "CPU_soft_seconds": 10,
+    "CPU_hard_seconds": 11,
+    "test_acceptance_wall_seconds": 18,
+    "owner_total_wall_seconds": 20
+  },
+  "io": "Only three own source files read before/after; fresh create-only output directory; no original arrays, checkpoints, worlds or prior scientific outputs.",
+  "retention": "Every successful case and each synthetic DP intent fsynced separately. Early setup/read failures may leave only owner/stdio. Hard kill or disk failure may prevent FAILURE/COMPLETE. No retry.",
+  "no_operations": {
+    "H": 0,
+    "provider": 0,
+    "qualification_execution": 0,
+    "AST": 0,
+    "actual_model": 0,
+    "actual_DP": 0,
+    "solver": 0,
+    "native": 0,
+    "candidate": 0,
+    "seed": 0,
+    "ref_update": 0
+  },
+  "runner_command_template": [
+    "<root-bound-Python3.12.16>",
+    "-I",
+    "-B",
+    "-c",
+    "import runpy,sys; p=sys.argv[1]; out=sys.argv[2]; sys.path.insert(0,p); sys.argv=[p+'/qualification.py','--out',out]; runpy.run_path(sys.argv[0],run_name='__main__')",
+    "<source_dir>",
+    "<fresh_create_only_output>"
+  ],
+  "bootstrap_requirement": "-I removes script directory from sys.path on some Python invocation paths. Root owner must bootstrap exact source_dir via runpy with explicit sys.path insertion or invoke an equivalent pinned launcher; do not assume direct -I script imports siblings.",
+  "owner_binding_status": "NOT_BOUND; root owns a single future reviewed execution."
+}
