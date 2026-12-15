@@ -13,7 +13,7 @@ eta 和终端舍入修正受策略影响，不能把两种均值默认为同一�
 
 两项都满足才继承原全状态主价值保护及尾部风险保护。对共同 C 的动作集合取所有成员和固定 law 的交集，再用原 primary 占用加权优势构造期望上界；不要把风险均值增益代入主价值。
 
-独立源审已确认 T=tick5 的一跳结构：continuation 1/2/3 均使 tick 加1，REPAIR 不重置 tick，非terminal的 tick6 合法动作恰为 {0,4,5}。原原状态与原 A 标签仍需在实际数组层核验；本次源审没有扫描实际边、重建风险分布或重跑 DP。
+独立源审已确认 T=tick5 的一跳结构：continuation 1/2/3 均使 tick 加1，REPAIR 不重置 tick，非terminal的 tick6 合法动作恰为 {0,4,5}。原状态与原 A 标签仍需在实际数组层核验；本次源审没有扫描实际边、重建风险分布或重跑 DP。
 
 在这些输入门通过后，可按原 finite.outgoing 归一化边概率，混合 child 原 A 的终端分布：STOP 在 −charges 处；SUBMIT0/1 用精确存储 posterior 的 Bernoulli ±1 再减最终 charges。continuation 在这个 secondary 绝对费用目标里只混合这些原子，不能再次减 stored_fee。每个 continuation 最多3个分支，每个 child 终端最多2个原子，所以最多6个合并前原子，与原动作比较最多12个支持断点。
 
