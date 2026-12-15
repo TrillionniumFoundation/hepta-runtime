@@ -1,0 +1,19 @@
+# Colab隔离NumPy2.3.5：v3实际环境与归档范围
+
+既有HeptaCompute正式plan/execute/collect路线已一次完成v3 profile任务；原所属kernel/runtime已collect并release一次。科学步骤是下载、离线展开、import与完整数值环境身份观察，耗时6.337189420秒、CPU2.724476407秒，owner6.591187511秒。0checkpoint、0seed、0world、0model、0DP，也没有重跑18项纯资格。
+
+实际目标环境为CPython3.13.18、NumPy2.3.5、OpenBLAS0.3.30 Haswell、CPU0和六个线程变量均1。Python ELF为6,536,120B，SHAdc9c6efba6e3583b8a2570140928b5278d8d39858dfcfe3792ca39daba7e045f；NumPy core为10,804,753B，SHA36aaa2e181f47ba7a7a9ea9dd37f293e99cf289286f86250da3710e5b1430745；BLAS像25,034,001B，SHAee2039cf13a45e1e89f04d0cea9585657d93ffaa425594e1935161013fdf4e12。完整668B NUMERIC_PROFILE的SHA326080e4aecc24a27052a711899e9c335564f1a337ce634e4a73a91bf9b8023f已固定。
+
+两次固定HTTP GET合计16,616,068B，两个精确wheel共有905成员、57,571,609B展开内容；import后905成员再次核验。这里不是完整OS/容器像身份，后续EVALUATE仍须在generator之前和结束后核对同一完整numeric contract；FREEZE可以引用这个已有实际观察目标，不能声称在自己的新租约重探了NumPy。
+
+## 保留的失败和限制
+
+v2在尝试设置FSIZE64MiB时被平台拒绝，发生于下载之前；原失败原件已保留。v3真正观察到FSIZE软硬均32MiB，使用该限制完成，没有提升硬上限。
+
+取回ZIP176,484B，SHA14c906abf2bae0de95e33d06641822c27111dc845d115adf822a3ade1f91a3af，34成员、445,414B逻辑内容，root逐成员CRC/SHA核验，并将整个ZIP上传后再次全量取回比对。但是旧wrapper排除了整个downloads目录，导致manifest提到的两个小型下载收据downloads/numpy.json和downloads/threadpoolctl.json没有进入归档；原runtime已经释放，不能声称找回它们。WHEEL_INSTALLATION、wheel RECORD/METADATA和全部905成员身份仍保留。这一缺口如实记载，不通过重复探针伪造旧收据。
+
+## 后续资源准入
+
+已有31科学源和12标签/11模型家族保持冻结，尚未取新的科学种子。进一步检查既有Router后确认Colab正式timeout上限为600秒，原EVALUATE的1080秒外层预算不被该路由接受。当前在取熵前审查明确的最小资源预算版本修订；不能绕过Router或把未运行的EVALUATE写成成功。有效FSIZE32MiB、AS/CPU、磁盘空间、owner回收和原件取回都属于执行合同。
+
+[完整v3原件、ZIP、release与root审阅](https://github.com/TrillionniumFoundation/heptatrader/tree/1c70844a5f34bda28e4aca6e0f92c1164e8dc112/research/wsp_live_audit_20261213_5177/fresh32_numpy235_profile_v3_actual)。
