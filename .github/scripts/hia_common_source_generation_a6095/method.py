@@ -1,4 +1,4 @@
-"""Fixed official identity projections for the actual 5be8e30 Hepta pipeline-custody author.
+"""Fixed official identity projections for the actual 799a9e0 Hepta public-pipeline and child-I/O author.
 
 Only the original five generator commands run, twice. This is not a Source
 test, native, proof-checker, installed-worker or MCP qualification.
@@ -14,13 +14,13 @@ import sys
 import time
 
 SUPERVISOR_GIT = "edb13a84224a58f2d79bca5b95eba22dd8b19573"
-AUTHOR_COMMIT = "5be8e3072c78153abc8f4177ad27455a3e435e57"
-AUTHOR_TREE = "119d5ecbc87a3dced1711ab9b83c8d20553ad9d1"
+AUTHOR_COMMIT = "799a9e0ec2a1417a772714e6559774639a91093d"
+AUTHOR_TREE = "7335339ab07b79a1bde5cc1792a08354a9d0702d"
 AUTHOR_PARENTS = (
-    "b6020051d146601d8ba2a270f9d0f76c0331ec47",
+    "a246515e7557c0f7610ddcd3c790cef57e717e80",
 )
-AUTHOR_FILES = 3446
-AUTHOR_BYTES = 94020833
+AUTHOR_FILES = 3449
+AUTHOR_BYTES = 94108281
 DERIVED = (
     "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
     "docs/HIA_AGENT_NATIVE_CONTRACT_SCHEMA_CHECK.json",
@@ -87,8 +87,8 @@ def main():
     author = json.loads(map_raw)
     identity = {
         "schema": "hia.audit.hepta-main-machine-author-map.v1",
-        "base_commit": "b6020051d146601d8ba2a270f9d0f76c0331ec47",
-        "base_tree": "2ae3add5a324e44976ffabbcd09109ee20fa765f",
+        "base_commit": "a246515e7557c0f7610ddcd3c790cef57e717e80",
+        "base_tree": "43a870c4f6eb62d0c451fbea264f786530357fe4",
         "status": "AUTHOR_SOURCE_ONLY_OFFICIAL_GENERATION_PENDING",
         "tree": AUTHOR_TREE, "file_count": AUTHOR_FILES, "total_bytes": AUTHOR_BYTES,
     }
