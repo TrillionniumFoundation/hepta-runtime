@@ -1,0 +1,28 @@
+{
+  "schema": "root-new-CE-certificate-independent-audit-go-v1",
+  "status": "GO_ONCE_AFTER_PUBLICATION",
+  "source": {
+    "bytes": 15804,
+    "sha256": "774b311c52a12f6815b783a7e38f576988f023ebb5c85e9b2d92e1fec7c65776"
+  },
+  "plan": {
+    "bytes": 3655,
+    "sha256": "6c47a8f35fffb96ca6e98c34801bcf1bf1de3436cd8171c372ee280a2a016551"
+  },
+  "request": {
+    "bytes": 28776,
+    "sha256": "a07a4f22acb5492fcb5d5581803a48c399de8e0e9af1d71208a38262dedd97d3"
+  },
+  "new_independent_exponential_intervals": 700,
+  "original_parent_head_rows": 71,
+  "checkpoint_words": 90,
+  "new_LP_QP_model_BP_test": 0,
+  "source_imports": 0,
+  "original_joint_audit_rerun": false,
+  "selected_rows": 70,
+  "previous_support_overlap": 49,
+  "archive_regeneration": 0,
+  "why": "Verify the actual new CE-only certificate from original checkpoint/features and all 70 supported cuts; 21 supported rows are outside the previous certificate support, and CE coefficients on old Brier-only rows need explicit checking.",
+  "radius_theorem": "For radius r>=0, per-row convex CE preservation implies each original outward gradient cut <= r*s_j. With no R or Brier multipliers, t<=m+r*(||q||_1+mu*s). Thus r<(tau-m)/(||q||_1+mu*s) is excluded. No converse feasibility claim.",
+  "retry": false
+}
