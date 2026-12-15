@@ -1,0 +1,89 @@
+{
+  "schema": "heptacompute-headfree-oracle64-request-template-v1",
+  "status": "UNMATERIALIZED_NOT_EXECUTED",
+  "intent_id": "wsp-headfree-bellman-oracle64-20261215-5177-v1",
+  "protocol": {
+    "bytes": 10798,
+    "sha256": "58f5318800a965ae7cdb778eb79b81622dc34eead6a95bdb3035dd13e869f159"
+  },
+  "source_seal_sha256": "ROOT_BIND_EXACT_FINAL_SOURCE_SEAL_SHA256",
+  "binding": {
+    "path": "/ROOT_BIND_EXTERNAL_CONTROL/ACTUAL_BINDING.json",
+    "sha256": "ROOT_BIND_EXACT_ACTUAL_BINDING_SHA256"
+  },
+  "invocation": {
+    "executable": "BINDING.python_executable",
+    "argv": [
+      "-I",
+      "-B",
+      "SOURCE_DIR/run_oracle.py",
+      "--binding",
+      "ACTUAL_BINDING.path",
+      "--binding-sha256",
+      "ACTUAL_BINDING.sha256",
+      "--source-seal-sha256",
+      "SOURCE_SEAL.sha256"
+    ],
+    "working_directory": "EXISTING_APPROVED_TASK_PARENT",
+    "stdin": "",
+    "network": "none inside runner"
+  },
+  "profile_selection": {
+    "allowed": [
+      "colab_cpython31318",
+      "local_cpython31216"
+    ],
+    "cloud_priority": true,
+    "select_exactly_one_before_first_dispatch": true,
+    "no_after_science_or_UNKNOWN_fallback": true,
+    "actual_provider_and_ELF_must_match_selected_profile": true
+  },
+  "owner_requirements": {
+    "existing_HeptaCompute_or_root_approved_local_owner": true,
+    "maximum_scientific_dispatches_across_both_profiles": 1,
+    "child_processes": 1,
+    "cpu_affinity": [
+      "BINDING.cpu_id"
+    ],
+    "memory_bytes": 1073741824,
+    "CPU_seconds": 60,
+    "scientific_acceptance_seconds": 80,
+    "inner_finalization_alarm_seconds": 90,
+    "external_hard_wall_seconds": 120,
+    "kill_reap": "owned task only; preserve request/claim/partial; no retry/new key",
+    "actual_exit_and_deadline_receipt_required": true,
+    "COMPLETE_does_not_override_bad_exit": true,
+    "prestage": "exact immutable bytes separately counted; no decode or science"
+  },
+  "fixed_effects": {
+    "oracle_DP": 64,
+    "oracle_state_updates": 30132,
+    "oracle_action_evaluations": 113374,
+    "nonrecursive_inequality_checks": 113374,
+    "LP_QP_MILP": 0,
+    "native": 0,
+    "model_H": 0,
+    "new_graph_schedule": 0,
+    "gradient_parameter_optimization": 0,
+    "new_model_candidate": 0,
+    "production": 0
+  },
+  "input_reads": {
+    "original_payloads": 134,
+    "original_logical_bytes": 32227834,
+    "whole_ZIP_hash_bytes_separate": 26181794,
+    "old_label_files": 2,
+    "old_label_bytes": 47071,
+    "FORWARD": 0,
+    "RISK": 0
+  },
+  "write_scope": [
+    "fresh fixed out/evidence",
+    "existing owner request/stdout/stderr/receipt"
+  ],
+  "maximum_payload_bytes": 33554432,
+  "owner_logs_receipts_bytes": 1048576,
+  "provider_wire_schema": "Root maps fixed argv/resource/identity contract to existing owner; no new transport framework.",
+  "readiness": "Root static review and unique actual profile/path/binding/request before one execution; no new user approval requested.",
+  "preparation_actual_executions": 0
+}
