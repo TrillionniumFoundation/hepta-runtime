@@ -1,0 +1,162 @@
+{
+  "schema": "global-axis-root-value-protocol-v1",
+  "status": "SOURCE_FROZEN_NO_EXECUTION",
+  "task": "First complete incremental exact reference-primary scan over the union of three closed Q-bias axes",
+  "reference": {
+    "axes_actions": [
+      1,
+      2,
+      3
+    ],
+    "radius_exact": "1/16",
+    "all_finite_binary64_words": true,
+    "preserve_signed_zero": true,
+    "exclude_NaN_and_infinity": true,
+    "first_legal_first_index_tie": true,
+    "original_Stage_A_exact_H_reference": true,
+    "stored_score_anchor": false,
+    "full_NumPy_equivalence": false
+  },
+  "objective": {
+    "primary": "equal64 mean of normalized fixed-law root expected terminal reward minus original per-edge fees",
+    "laws": [
+      "learned",
+      "independent"
+    ],
+    "worlds": 32,
+    "roots": 64,
+    "group_roots_each": 16,
+    "law_fixed_over_trajectory": true,
+    "all_state_Safe_gate": false,
+    "T_only": false,
+    "outside_T_A_gate": false,
+    "per_root_non_drop_gate": false,
+    "group_non_drop_gate": false,
+    "risk_computed": false
+  },
+  "input_pins": {
+    "bytes": 12135,
+    "sha256": "a186bdd3e4be270985530012ca654f25d555d37ebef02140aa90b1b0176fd47b"
+  },
+  "input_roles": 76,
+  "input_bytes": 2995880,
+  "input_authority": "Original completed A proof and event-cost proof, exact original bytes; world-at-a-time retained spools, no parent/H/raw graph re-preparation",
+  "qualification": {
+    "state": "NOT_RUN",
+    "new_checks": 11,
+    "old16_grid_tests_repeated": 0,
+    "synthetic_full_DP_passes": 2,
+    "synthetic_full_DP_rows": 8,
+    "synthetic_incremental_rows": 15,
+    "synthetic_edge_products": 11,
+    "synthetic_global_regions": 5,
+    "synthetic_structural_graphs": 3,
+    "Hepta_roles": 0,
+    "model": 0,
+    "solver": 0,
+    "native": 0
+  },
+  "expected_sweep_counts": {
+    "worlds": 32,
+    "states": 15066,
+    "reference_score_rationals": 90396,
+    "geometry_certificate_substitutions": 45198,
+    "retained_laws": 64,
+    "all_action_edges": 32486,
+    "structural_state_rows": 30132,
+    "cached_A_vector_hash_checks": 64,
+    "baseline_vector_copies": 384,
+    "baseline_value_words_copied": 180792,
+    "event_law_groups": 5870,
+    "incremental_value_rows": 35188,
+    "incremental_edge_products_max": 77848,
+    "global_regions": 2938,
+    "axis_regions": [
+      1750,
+      858,
+      330
+    ],
+    "global_parent_regions": 3,
+    "global_root_replacements": 5870,
+    "retained12_endpoint_root_checks": 768,
+    "selected_reference_action_rows_max": 30132
+  },
+  "caps": {
+    "max_world_states": 918,
+    "continuation_row_edges": 64,
+    "all_action_DAG_height": 6,
+    "ancestor_bit_membership_tests": 5388660,
+    "prepared_logical_bytes_one": 50331648,
+    "prepared_logical_bytes_total": 67108864,
+    "event_logical_bytes_one": 4194304,
+    "event_logical_bytes_total": 134217728,
+    "global_keys_logical_bytes_one": 1048576,
+    "evidence_bytes": 268435456,
+    "evidence_file_bytes": 50331648,
+    "output_fs_reserve": 402653184,
+    "proposals": 2
+  },
+  "selection": {
+    "basis": "one nearest-parent representable word per constant-policy region",
+    "eligibility": "equal64 reference mean strictly above A",
+    "order": [
+      "reference_mean descending",
+      "exact_absolute_delta ascending",
+      "axis index ascending",
+      "rank ascending"
+    ],
+    "checkpoint_encoding": false,
+    "downstream": "separately frozen actual Actor plus original primary and risk guards; no claim of complete risk-constrained optimum"
+  },
+  "resources": {
+    "SWEEP": {
+      "CPU_affinity_count": 1,
+      "address_space_bytes": 1073741824,
+      "CPU_seconds": 60,
+      "scientific_acceptance_seconds": 90,
+      "alarm_seconds": 105,
+      "owner_child_wait_seconds": 115,
+      "owner_reap_seconds": 5,
+      "outer_recommended_seconds": 125
+    },
+    "QUALIFY": {
+      "CPU_affinity_count": 1,
+      "address_space_bytes": 268435456,
+      "CPU_seconds": 10,
+      "scientific_acceptance_seconds": 12,
+      "alarm_seconds": 15,
+      "owner_child_wait_seconds": 18,
+      "owner_reap_seconds": 2,
+      "outer_recommended_seconds": 25
+    }
+  },
+  "new_work": [
+    "incremental fixed-policy Bellman updates inside exact structural ancestor closures",
+    "full-region root aggregation and primary proposal selection",
+    "retained threshold and old12 endpoint substitutions"
+  ],
+  "zero_operations": [
+    "new original A Bellman DP or residual rerun",
+    "full candidate value DP on all states per region",
+    "tail-risk distribution DP",
+    "model forward",
+    "H capture",
+    "solver",
+    "gradient or training",
+    "native or HIA invocation",
+    "parent/checkpoint decode or encode",
+    "provider allocation",
+    "production pointer mutation"
+  ],
+  "limits_of_claim": [
+    "conditional on exact original A/reference/event authority",
+    "finite exposed32-world reference-axis union only",
+    "not joint three-bias optimum",
+    "not actual NumPy full-domain equivalence",
+    "not full risk-constrained-axis optimum",
+    "not unseen-world performance or adoption"
+  ],
+  "finalization": "Scientific acceptance at most90s; COMPLETE writes/fsync belong to105s child finalization. Owner waits at most115s plus5s reap; external transport should allow125s and preserve original identity. Bounds do not promise arbitrary blocking I/O completion.",
+  "failure": "Keep create-only intent/logs/partial evidence/counters; absent COMPLETE is no complete optimum. Early admission may retain only external stderr. No retry, alternate key, domain change or stored-score substitution.",
+  "execution_state": "No new qualification, values, Actor, solver, native, or checkpoint operation executed during source preparation"
+}

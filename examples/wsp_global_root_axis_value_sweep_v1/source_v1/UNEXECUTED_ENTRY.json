@@ -1,0 +1,64 @@
+{
+  "status": "NOT_DISPATCHED",
+  "proposed_source_directory": "/home/qian-qi/wsp_global_axis_root_value_20261215_5177_v1/source_v1",
+  "materialize_qualification": [
+    "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "-I",
+    "-B",
+    "-c",
+    "import sys;sys.path.insert(0,\"/home/qian-qi/wsp_global_axis_root_value_20261215_5177_v1/source_v1\");from materialize_request import main;main()",
+    "--stage",
+    "QUALIFY",
+    "--context",
+    "/home/qian-qi/wsp_global_axis_root_value_20261215_5177_v1/source_v1/CONTEXT_TEMPLATE.json",
+    "--output",
+    "/home/qian-qi/wsp_global_axis_root_value_20261215_5177_v1/QUALIFY_REQUEST.json"
+  ],
+  "qualification_owner_template": [
+    "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "-I",
+    "-B",
+    "-c",
+    "import sys;sys.path.insert(0,\"/home/qian-qi/wsp_global_axis_root_value_20261215_5177_v1/source_v1\");from owner import main;main()",
+    "--request",
+    "/home/qian-qi/wsp_global_axis_root_value_20261215_5177_v1/QUALIFY_REQUEST.json",
+    "--sha256",
+    "ROOT_BOUND_REQUEST_SHA256",
+    "--bytes",
+    "ROOT_BOUND_REQUEST_BYTES"
+  ],
+  "materialize_sweep_after_qualification": [
+    "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "-I",
+    "-B",
+    "-c",
+    "import sys;sys.path.insert(0,\"/home/qian-qi/wsp_global_axis_root_value_20261215_5177_v1/source_v1\");from materialize_request import main;main()",
+    "--stage",
+    "SWEEP",
+    "--context",
+    "/home/qian-qi/wsp_global_axis_root_value_20261215_5177_v1/ACTUAL_CONTEXT.json",
+    "--output",
+    "/home/qian-qi/wsp_global_axis_root_value_20261215_5177_v1/SWEEP_REQUEST.json"
+  ],
+  "sweep_owner_template": [
+    "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "-I",
+    "-B",
+    "-c",
+    "import sys;sys.path.insert(0,\"/home/qian-qi/wsp_global_axis_root_value_20261215_5177_v1/source_v1\");from owner import main;main()",
+    "--request",
+    "/home/qian-qi/wsp_global_axis_root_value_20261215_5177_v1/SWEEP_REQUEST.json",
+    "--sha256",
+    "ROOT_BOUND_REQUEST_SHA256",
+    "--bytes",
+    "ROOT_BOUND_REQUEST_BYTES"
+  ],
+  "notes": [
+    "These source/bootstrap paths are proposed ROG bindings, not an actual dispatch or current-host health assertion.",
+    "First materialize one QUALIFY request; root reviews its exact bytes and identity before any execution.",
+    "After exactly one successful11-check qualification, ACTUAL_CONTEXT differs from template only in qualification directory/COMPLETE identity unless root explicitly freezes an execution-location amendment.",
+    "SWEEP cannot be materialized with null qualification, incomplete source, or a different input role set.",
+    "Only root issues execution GO and chooses the one operator idempotency key. No new key retry.",
+    "No original Actor, risk, candidate encoding, source build, provider allocation or production effect is authorized by this entry."
+  ]
+}
