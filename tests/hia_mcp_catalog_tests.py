@@ -127,10 +127,11 @@ class BuildContractProfileTests(unittest.TestCase):
     def test_c703_is_an_explicit_exact_catalog_not_a_union_or_default_replacement(self):
         import hashlib
         from hia_mcp_catalog import catalog_path
-        # Default catalog source: 4bc0f4e2e06e4372abb40f26530fe15b20509ee7.
+        # Default catalog independently frozen in Hepta
+        # 97750a09f9de5728e8859a57597ae56b42575571 (blob 4b1902705afcbc4ccb2cc0891d1c1ebe4cc046ff).
         # The explicit C703 build contract remains a distinct, unchanged file.
         expected = {
-            "default": "ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29",
+            "default": "597fcaee0ba4b2581a6c756fdb13f629cdc1e8b88a91ec759d8c6e9923e34b83",
             "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
         }
         for profile, pin in expected.items():
@@ -151,15 +152,39 @@ class BuildContractProfileTests(unittest.TestCase):
             "hia_verify": "e6d8a3fcf3e9e21e887e4019890abf8a0929de6a3425a7ee144e1e552be63658",
             "hia_emit": "22fa30bf969dcb47962a8b9fa96697d4c593cf3392ab482ed6edfb84f38d2696",
         }
+        # These complete then-branch digests are fixed from the same published
+        # 4b190270 catalog, not derived from the catalog being tested. They bind
+        # each profile's target, admission/codegen and mutual-exclusion rules.
+        layers = (
+            ("compiler_owned_source_profile", {
+                "hia_verify": "7de561ac546bd5aabb435a55a641441c2a57e91f3ce4757e20f25b40fac6834f",
+                "hia_emit": "eb6eeb6d77212f803bb7cf133678b70df7748d4c18fea7c713a4c9845add3c06",
+            }),
+            ("resource_workspace_profile", {
+                "hia_verify": "e7a307186a2b0f7ff9a2a59103f9f40d82989ae067d2d9018b860ed4ac479860",
+                "hia_emit": "8425d8eeea61d90185e00ec8b36a92c49d0c74a4b8af830f3c27f740bb26939b",
+            }),
+            ("typed_scalar_workspace_profile", {
+                "hia_verify": "76605dbe5d34310d61e180d44ba46151baa23d91dffaad0b0681cdc13810552f",
+                "hia_emit": "c0e7b9543a3acf43fe181b49482dd025790c65df1cfcaf743841e51de6c37b1c",
+            }),
+        )
         tools = json.loads(catalog_path("default").read_bytes())["tools"]
         for name, pin in expected.items():
             with self.subTest(tool=name):
                 result = next(tool for tool in tools if tool["name"] == name)[
                     "outputSchema"]["properties"]["result"]
-                branch, = result["allOf"]
-                self.assertEqual(branch["if"], {
-                    "required": ["typed_scalar_workspace_profile"]})
-                self.assertEqual(hashlib.sha256(canonical(branch["else"])).hexdigest(), pin)
+                for profile, then_pins in layers:
+                    with self.subTest(profile=profile):
+                        branch, = result["allOf"]
+                        self.assertEqual(branch["if"], {"required": [profile]})
+                        self.assertEqual(
+                            hashlib.sha256(canonical(branch["then"])).hexdigest(),
+                            then_pins[name])
+                        result = branch["else"]
+                # The complete original leaf/ARM result contract stays pinned
+                # below Compiler, Resource and Typed selection.
+                self.assertEqual(hashlib.sha256(canonical(result)).hexdigest(), pin)
 
     def test_other_build_contract_cannot_pass_actual_registration_comparison(self):
         for selected, other in (("default", "c703-native-v1"), ("c703-native-v1", "default")):
