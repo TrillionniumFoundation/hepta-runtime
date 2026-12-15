@@ -1,0 +1,125 @@
+{
+  "schema": "wsp-metadata-application-output-fence-protocol-v1",
+  "status": "V2_FROZEN_UNEXECUTED_AFTER_RETAINED_V1_PREFLIGHT_FAILURE",
+  "original_job_id": "1a276d4f0d9-10ced-1b637",
+  "original_request_digest": "c39198c4ca0c6a14752dd3609db093340fd95b37ac3cc9413fd187b44266a4a6",
+  "original_source_sha256": "5d3bb46e806634fbe6a76322c5c74691782094f2f955312b610624df5bdd67d1",
+  "original_packet_sha256": "84b10f1633150e40b5ed0c8ccae16387381225eb17dcef37329626accc14d6fd",
+  "original_out": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/txn_local_adapter_20261214_5177_v2/profile_context_v1",
+  "source_files": {
+    "application_fence.py": {
+      "bytes": 11820,
+      "sha256": "e81a6947a8ff64ae4c331653163470131830ea1e75f2a0f70ca7c6971e0e4e8f"
+    },
+    "mac_gateway.py": {
+      "bytes": 7447,
+      "sha256": "14750c2ea59630407a8336cbf29e6f8904f4003f63dc0c411474f84bc20f1a63"
+    }
+  },
+  "static_proof_sha256": "8638dbd106ab754a5be10d19da36eff6391cd0e36f50fc2969fa0c38c83fde65",
+  "route": {
+    "H_host": "mac",
+    "H_executable": "/usr/bin/python3",
+    "ssh_executable": "/usr/bin/ssh",
+    "ssh_alias": "rog-ts",
+    "ssh_options": [
+      "-T",
+      "-o",
+      "BatchMode=yes",
+      "-o",
+      "ConnectTimeout=10",
+      "-o",
+      "ConnectionAttempts=1",
+      "-o",
+      "LogLevel=ERROR"
+    ],
+    "ROG_executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "ROG_python_elf_sha256": "869ff4b1d2d51e48d4b8cbba2decabccf5a4dc1c57c3890079dd486070eb6dff",
+    "Mac_binary_hash_requalification": false,
+    "ROG_new_managed_job_or_owner_record": false
+  },
+  "budgets": {
+    "H_dispatches": 1,
+    "SSH_launches": 1,
+    "ROG_processes": 1,
+    "ROG_CPU_affinity": [
+      0
+    ],
+    "ROG_CPU_seconds": 10,
+    "ROG_address_space_bytes": 134217728,
+    "ROG_kernel_wall_timer_seconds": 30,
+    "SSH_wall_seconds": 50,
+    "SSH_cleanup_reap_seconds_max": 3,
+    "H_outer_wall_seconds": 75,
+    "original_files": 3,
+    "original_input_bytes": 401677,
+    "bounded_file_read_bytes_cap": 450000,
+    "interpreter_opaque_bytes_cap": 67108864,
+    "protocol_stdin_bytes_cap": 16384,
+    "source_packet_bytes_cap": 131072,
+    "exclusive_mkdir_attempts": 1,
+    "create_only_fence_records": 2,
+    "logical_fence_output_bytes_cap": 32768,
+    "SSH_stdout_bytes_cap": 32768,
+    "SSH_stderr_bytes_cap": 8192,
+    "new_toy_AST_qualification_calls": 0,
+    "new_build_model_solver_DP_native_calls": 0,
+    "checkpoint_JSON_or_NPZ_decodes": 0
+  },
+  "outputs": [
+    "APPLICATION_OUTPUT_FENCE.json",
+    "FENCE_COMMIT.json"
+  ],
+  "success_requires": [
+    "original metadata/source binding",
+    "one successful exclusive original OUT mkdir",
+    "fixed parent/gate identity checks",
+    "file and directory fsync",
+    "complete evidence readback",
+    "original gateway/job terminal review"
+  ],
+  "failures": {
+    "EEXIST": "Existing OUT untouched; unresolved history, no fence success claim",
+    "mkdir_error": "Unresolved mkdir attempt, no inferred zero effect",
+    "IO_or_durability": "Preserve partial files, no deletion or overwrite",
+    "timeout_or_unknown": "Observe the same new fence job and original output only; never change key to retry"
+  },
+  "scope": {
+    "original_operator_history": "UNKNOWN",
+    "future_operator_launch_fence_claim": false,
+    "business_effect_fence": "Conditional on fixed source, stable parent/path and no external deletion",
+    "global_quiescence": false,
+    "original_request_runner_or_payload_replayed": false,
+    "profile_activation": false,
+    "native_admission": false,
+    "production_adoption": false
+  },
+  "after_fence_plan_sha256": "bb62aa70da9119509ceb4221c28bca1287030c08d36af98b1892745ad5ff6241",
+  "preparation_execution_counts": {
+    "dispatch": 0,
+    "native": 0,
+    "model": 0,
+    "solver": 0,
+    "DP": 0,
+    "build": 0
+  },
+  "transport_amendment": {
+    "history": {
+      "original_fence_source_commit": "517790dd25646eb926740d3096b92dd89fd0d186",
+      "original_fence_actual_request_commit": "dd327457d1f4e43a3944911dc86a44d61c8825b1",
+      "v1_fence_job": "1a27731c133-10ced-1bd22",
+      "root_observed_state": "terminal failed exit2",
+      "root_observed_error": "TypeError: cannot use a string pattern on a bytes-like object",
+      "root_observed_gateway_intent": false,
+      "root_observed_SSH_launch": false
+    },
+    "change": "Only source.decode('utf-8') in the remote argv passed to shlex.join; application source unchanged.",
+    "old_gateway": {
+      "bytes": 7431,
+      "sha256": "67b59ed9b7c21563927cbfb497a5b29d465e0dad9d9e7d5c5da2d8d1906811e2"
+    },
+    "new_key": "wsp-metadata-application-output-fence-5177-v2",
+    "original_UNKNOWN_metadata_request_replayed": false,
+    "new_dispatches": 0
+  }
+}
