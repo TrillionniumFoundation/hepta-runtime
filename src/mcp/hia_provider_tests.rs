@@ -2533,7 +2533,7 @@ fn typed_workspace_admin_fields_remain_unavailable_to_tool_callers() {
 			"{field}"
 		);
 	}
-	assert_eq!(hia_contract::TOOLS.len(), 11);
+	assert_eq!(hia_contract::TOOLS.len(), 12);
 }
 
 #[test]
@@ -5078,4 +5078,41 @@ fn typed_and_arm_producers_require_separate_administrator_profiles() {
 			.is_err());
 		}
 	}
+}
+
+#[test]
+fn hia_slot_status_binds_context_key_slot_and_observed_version() {
+	let profile = config().hia_worker.unwrap();
+	let tool = "hia_slot_status";
+	let args = json!({
+		"catalog_sha256":hia_contract::catalog_sha256(), "request_key":"observe-1",
+		"context":{"id":format!("ctx-{}", "a".repeat(32)), "sha256":"e".repeat(64)},
+		"target_slot":"trial"
+	});
+	let response = json!({
+		"contract_version":"hepta.hia.agent-native.v1","request_id":format!("r-{}", "d".repeat(64)),
+		"status":"completed","result":{
+			"context":args["context"],"request_key":"observe-1","target_slot":"trial",
+			"current":{"generation":"0","epoch":"0"},"active_artifact_sha256":null,
+			"in_flight_leases":0,"snapshot_is_adoption_authority":false
+		}
+	});
+	hia_contract::validate_input(tool, &args).unwrap();
+	hia_contract::validate_output(tool, &response).unwrap();
+	validate_result_bindings(tool, &args, &response, &profile).unwrap();
+	for (pointer, value) in [
+		("/target_slot", json!("other")),
+		("/context/sha256", json!("f".repeat(64))),
+		("/request_key", json!("observe-2")),
+		("/current/epoch", json!("1")),
+		("/current/generation", json!("18446744073709551616")),
+		("/in_flight_leases", json!(1)),
+	] {
+		let mut changed = response.clone();
+		*changed["result"].pointer_mut(pointer).unwrap() = value;
+		assert!(validate_result_bindings(tool, &args, &changed, &profile).is_err());
+	}
+	let mut changed = response;
+	changed["result"]["snapshot_is_adoption_authority"] = json!(true);
+	assert!(hia_contract::validate_output(tool, &changed).is_err());
 }

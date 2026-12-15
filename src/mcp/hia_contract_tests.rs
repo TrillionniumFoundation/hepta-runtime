@@ -386,7 +386,7 @@ fn typed_workspace_formats_keep_owner_selection_out_of_the_caller_schema() {
 		arbitrary[field] = json!("/caller/cannot/supply");
 		assert!(validate_input("hia_emit", &arbitrary).is_err(), "{field}");
 	}
-	assert_eq!(TOOLS.len(), 11);
+	assert_eq!(TOOLS.len(), 12);
 }
 
 /// Wire-schema fixtures only; no graph, module object, linker or ELF is executed.
@@ -474,10 +474,10 @@ fn typed_workspace_result_contract_is_unexecuted_elf_or_core_admission_only() {
 }
 
 #[test]
-fn versioned_arm_owner_catalog_retains_eleven_closed_caller_schemas() {
+fn versioned_arm_owner_catalog_retains_twelve_closed_caller_schemas() {
 	let catalog: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
 	let tools = catalog["tools"].as_array().unwrap();
-	assert_eq!(tools.len(), 11);
+	assert_eq!(tools.len(), 12);
 	let admin_fields = [
 		"hosted_scalar_object_profile",
 		"hosted_scalar_object_proof_profile",

@@ -1,0 +1,27 @@
+def select_request(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<32 or length(w)<512 or length(o)<48:
+        return 4294967295
+    copy_range(w,s,0,0,32)
+    width=get(w,0)
+    args=get(w,8)
+    meta=get(w,16)
+    hasmeta=get(w,24)
+    if width<1 or width>64 or args<2 or args>8388608 or meta>8388608-args:
+        return 4294967295
+    if hasmeta>1 or (hasmeta==0 and meta!=0) or (hasmeta!=0 and meta<2):
+        return 4294967295
+    if length(s)!=32+width+args+meta or length(o)<48+args+meta:
+        return 4294967295
+    copy_range(w,s,256,32,width)
+    selector=tool_kind(w,256,width)
+    if selector<23 or selector>34:
+        return 4294967295
+    put(w,112,selector)
+    put(o,0,binary_request_magic(w))
+    put(o,8,1)
+    put(o,16,args)
+    put(o,24,hasmeta)
+    put(o,32,meta)
+    put(o,40,0)
+    copy_range(o,s,48,32+width,args+meta)
+    return 0

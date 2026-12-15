@@ -1472,7 +1472,7 @@ fn hia_registered_typed_workspace_routes_keep_the_seven_owner_fields_private() {
 		.collect();
 	let expected: std::collections::BTreeSet<_> =
 		super::hia_contract::TOOLS.iter().copied().collect();
-	assert_eq!(registered.len(), 11);
+	assert_eq!(registered.len(), 12);
 	assert_eq!(names, expected);
 	let private_fields = [
 		"typed_scalar_workspace_profile",
@@ -1526,7 +1526,7 @@ fn hia_registered_native_arm_owner_routes_keep_selection_out_of_caller_arguments
 		.filter(|tool| tool.name.starts_with("hia_"))
 		.map(|tool| serde_json::to_value(tool).unwrap())
 		.collect();
-	assert_eq!(registered.len(), 11);
+	assert_eq!(registered.len(), 12);
 	let fields = [
 		"hosted_scalar_object_profile",
 		"hosted_scalar_object_proof_profile",

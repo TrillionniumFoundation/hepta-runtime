@@ -1752,8 +1752,8 @@ def typed_workspace_mcp_scene(session, *, selection, snapshots, pins, compiler_s
         snapshots=snapshots, pins=pins, compiler_sha256=compiler_sha256)
     catalog = read(manifest["resources"]["tool_catalog"], "catalog")
     require(sha256(catalog).hexdigest() == pins["catalog_sha256"]
-            and len(json.loads(catalog)["tools"]) == 11,
-            "Typed discovery changed the exact eleven-tool catalog")
+            and len(json.loads(catalog)["tools"]) == 12,
+            "Typed discovery changed the exact twelve-tool catalog")
     guide = read(manifest["resources"]["typed_workspace_elf_guide"], "guide")
     require(b"core-workspace-json.v1" in guide, "Typed discovery omitted its workspace guide")
     examples = read_json(manifest["resources"]["examples"], "examples")
@@ -3960,7 +3960,10 @@ def main(argv=None):
         session = Session(client, prefix=campaign["request_prefix"])
         report["scenario"] = scripted_loop(session, target_slot=campaign["target_slot"])
         require(len(lease_evidence) > 0, "scripted qualification did not exercise a consumer lease")
-        report["checks"]["eleven_tool_scripted_loop"] = True
+        require({r["tool"] for r in client.records} == set(client.tools)
+                and len(client.tools) == 12 and "hia_slot_status" in client.tools,
+                "scripted qualification omitted an HIA tool")
+        report["checks"]["twelve_tool_scripted_loop"] = True
         report["checks"]["native_lease_survives_rollback_and_release_refuses"] = True
         save()
 

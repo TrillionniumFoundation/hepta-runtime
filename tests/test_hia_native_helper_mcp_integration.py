@@ -1549,7 +1549,7 @@ class TypedWorkspaceMcpSourceControls(unittest.TestCase):
             artifacts[name] = raw
             return {"id": name, "sha256": sha256(raw).hexdigest(), "uri": "hia://artifacts/" + name}
 
-        catalog = add("catalog", {"tools": [{} for _ in range(11)]})
+        catalog = add("catalog", {"tools": [{} for _ in range(12)]})
         self.pins["catalog_sha256"] = catalog["sha256"]
         binding = self.discover()
         backend = add("backend", self.backend)

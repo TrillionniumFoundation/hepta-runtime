@@ -1,6 +1,6 @@
 # HIA Agent-native tools in hepta-runtime
 
-The optional `hia_worker` configuration registers eleven HIA tools in the actual
+The optional `hia_worker` configuration registers twelve HIA tools in the actual
 Rust MCP router. The worker emits x86-64 machine code and ELF objects through
 an administrator-selected HIA producer. The default is Hepta's direct backend;
 an explicitly pinned standalone selfhost compiler supports a bounded canonical
@@ -327,7 +327,7 @@ See `config/hia-worker-selfhost-leaf.example.json` and
 `config/hia-worker-selfhost-leaf-execution.example.json`. A default or
 delivery-only installation identity must never be used as the execution pin.
 
-The eleven-tool MCP surface is unchanged. Read the selected discovery
+The MCP surface now includes slot observation. Read the selected discovery
 manifest and plan profile, retain the actual plan artifact, and use
 `hia_emit.codegen = {"kind":"explicit_scalar_leaf",
 "plan_profile": PLAN_PROFILE, "plan": PLAN_ARTIFACT}`. There is no
@@ -375,7 +375,7 @@ primitive-v8 domain: one function and block, up to six unsigned `u8`, `u32`
 or `u64` parameters, one result, and at most 64 constant or wrapping
 add/subtract/multiply operations. Read the selected backend, target, validation
 and example resources before constructing a request. The object target and
-component selections never become arguments to the eleven public tools.
+component selections never become arguments to the twelve public tools.
 
 Native helpers and every selfhost compiler, leaf, delivery or execution
 selection are incompatible with the ARM route. All new operator fields omit
@@ -537,8 +537,15 @@ integration.
 Call `hia_describe` with `{"section":"manifest"}`. Read its returned resources
 with `hia_read`, or use `resources/read` with the exact issued `hia://` URI.
 The remaining tools are `hia_artifact`, `hia_context`, `hia_inspect`,
-`hia_candidate`, `hia_verify`, `hia_emit`, `hia_evaluate`, `hia_adopt` and
-`hia_rollback`. The catalog supplies their exact arguments and result shapes.
+`hia_candidate`, `hia_verify`, `hia_emit`, `hia_evaluate`, `hia_adopt`,
+`hia_rollback` and `hia_slot_status`. The catalog supplies their exact arguments and result shapes.
+
+Use `hia_slot_status` with the issued context, target slot, catalog digest
+and a new request key. Replaying that same key and body returns the prior
+observation, even if a later adoption changed the slot. A subsequent read
+requires a fresh key. A snapshot does not authorize adoption. Both adoption
+and rollback still compare generation and epoch. The journal records reads
+for recovery. Delivery-only and unrelated contexts cannot inspect active slots.
 
 `hia_artifact` accepts bounded UTF-8 text. Path capture accepts an absolute path
 on the configured worker, or the corresponding registered SSH URI. It uses the
@@ -588,7 +595,7 @@ artifact identity, encoding, content and continuation cursor. Pagination uses
 
 ## Catalog consumers and qualification
 
-`deploy/contracts/hepta-hia-agent-native-v1.json` is the explicit eleven-tool
+`deploy/contracts/hepta-hia-agent-native-v1.json` is the explicit twelve-tool
 family contract, with every operation annotation and both schemas preserved.
 Catalog readback compares typed canonical JSON, including nested schema values;
 JSON booleans cannot be substituted with numerically equal integers. The
@@ -603,7 +610,7 @@ python3 deploy/hia_mcp_catalog.py \
 
 The capture must contain the complete listing. A `tools/list` result carrying
 `nextCursor` is a partial observation and is refused, even if its current page
-contains all eleven expected HIA tools. Collect every page before verification
+contains all twelve expected HIA tools. Collect every page before verification
 and supply the combined tool array; preserve the original responses separately.
 The offline checker does not fetch subsequent pages or establish their custody.
 
@@ -721,7 +728,7 @@ a production deployment.
 
 The joint harness uses a disposable GitHub-hosted runner, real loopback OpenSSH,
 the existing durable process owner, and actual stdio MCP. It checks exact
-request/profile/report bindings, the eleven-tool scripted loop, retained native
+request/profile/report bindings, the twelve-tool scripted loop, retained native
 lease consumption across rollback, release rejection, restart replay without a
 second job, and an intentionally wrong helper pin that remains UNKNOWN under
 the same original job across restart. It preserves raw tool calls and owner
@@ -736,3 +743,36 @@ shares the tested tree. The immutable terminal record is
 [the original CI evidence](https://github.com/TrillionniumFoundation/hepta-runtime/tree/2faa24dd60fd99df9b274ee7214af51f02bb5122/docs/audit/2026-12-13-hia-b04-original-ci-terminal-26cc-748).
 Those results are historical source-bound evidence and do not qualify the new
 leaf profile or any changed Runtime/Hepta pair.
+
+
+## Pinned local stdio deployment on Linux x86-64
+
+The separate `hepta-hia` executable accepts `--root INSTALL --sha256 PIN
+--profile direct`, `--profile selfhost` or `--profile typed`. Stage the bundle with the paired
+Hepta installer and pass the expected SHA-256 of its release.json from the
+operator. The server verifies the selected files, catalog and installed Worker
+identity on launch. Each profile has a separate journal, scoped by release
+digest. A switch selects future connections. Retain the previous installation
+while old connections finish. Do not copy a journal between release digests.
+The local launcher depends on the installed Python Worker. The pinned selfhost
+compiler can produce a supported object without a host linker.
+
+Capture the complete `tools/list` response from each service and run
+`python3 deploy/hia_mcp_catalog.py --native-tools ROUTER.json --standalone-tools
+LOCAL.json --output deploy/contracts/hepta-hia-agent-native-v1.json --check`.
+The main router supplies titles. The dedicated endpoint preserves the original
+catalog including tool order. The deployment contract digest includes its
+normalized metadata. Use the original HIA catalog file digest for Worker calls.
+A restart with the same key and request body recovers the prior observation.
+Use a fresh key only to request a new observation.
+
+
+The typed profile rebinds the reviewed graph, object and linker image
+locations at installation. The Rust launcher recomputes that identity and
+checks the installed Worker before starting MCP. Its journal also includes
+the relocated backend digest. Reopening that installation retains responses.
+Changing the installation path requires fresh typed observations. A direct
+profile journal remains separate, even for the same release. The typed route
+emits a scalar ELF and does not authorize evaluation, adoption or machine
+refinement. A separate offline byte check cannot elevate those permissions.
+This stdio trial does not qualify or activate a deployed remote route.

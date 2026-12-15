@@ -13,7 +13,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "deploy"))
 
-from hia_mcp_catalog import freeze, registered_tools, verify_native
+from hia_mcp_catalog import freeze, registered_tools, verify_native, verify_standalone
 from mcp_tool_contract import ANNOTATIONS, ToolContract, canonical, make_contract
 
 
@@ -21,7 +21,7 @@ class HiaCatalogTests(unittest.TestCase):
     def test_complete_registered_catalog_and_frozen_contract_still_match(self):
         actual = registered_tools()
         # JSON object order is not part of identity. Unrelated tool families
-        # remain outside this explicit eleven-tool contract.
+        # remain outside this explicit twelve-tool contract.
         reordered = json.loads(json.dumps(actual, sort_keys=True))
         self.assertEqual(verify_native({"result": {"tools": reordered}}), actual)
         extra = {"name": "unrelated_tool"}
@@ -60,6 +60,25 @@ class HiaCatalogTests(unittest.TestCase):
                     changed["annotations"][key] = int(changed["annotations"][key])
                     with self.assertRaisesRegex(ValueError, "annotations"):
                         verify_native(actual)
+
+    def test_slot_is_required_and_the_two_published_shapes_are_distinct(self):
+        local = json.loads((ROOT / "src/mcp/hia_tool_catalog.json").read_bytes())["tools"]
+        self.assertEqual(len(local), 12)
+        self.assertEqual(verify_standalone({"result": {"tools": local}}), local)
+        with self.assertRaises(ValueError):
+            verify_standalone(registered_tools())
+        with self.assertRaises(ValueError):
+            verify_native(local)
+        for verify, tools in ((verify_standalone, local), (verify_native, registered_tools())):
+            without = [t for t in tools if t["name"] != "hia_slot_status"]
+            self.assertEqual(len(without), 11)
+            for changed in (without, [*without, without[0]], {"tools": tools, "nextCursor": ""}):
+                with self.subTest(checker=verify.__name__), self.assertRaises(ValueError):
+                    verify(changed)
+        changed = copy.deepcopy(local)
+        changed[0]["annotations"]["readOnlyHint"] = 0
+        with self.assertRaises(ValueError):
+            verify_standalone(changed)
 
     def test_missing_duplicate_or_additional_hia_routes_are_rejected(self):
         original = registered_tools()
@@ -115,7 +134,7 @@ class ContractIndexTests(unittest.TestCase):
         contract.verify_integrity()
 
     def test_contract_count_requires_integer_type(self):
-        for count, tools in ((True, registered_tools()[:1]), (11.0, registered_tools())):
+        for count, tools in ((True, registered_tools()[:1]), (12.0, registered_tools())):
             value = make_contract(tools)
             value["tool_count"] = count
             with self.subTest(count=count), self.assertRaisesRegex(ValueError, "count or integrity"):

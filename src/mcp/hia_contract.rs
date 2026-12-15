@@ -31,6 +31,7 @@ pub(super) const TOOLS: &[&str] = &[
 	"hia_evaluate",
 	"hia_adopt",
 	"hia_rollback",
+	"hia_slot_status",
 ];
 
 struct ToolSchemas {

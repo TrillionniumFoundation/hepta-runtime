@@ -201,6 +201,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"hia_evaluate",
 	"hia_adopt",
 	"hia_rollback",
+	"hia_slot_status",
 	"execution_shadow_admit",
 	"effective_config",
 	"usage_stats",
@@ -727,6 +728,22 @@ impl OctofsServer {
 		context: RequestContext<RoleServer>,
 	) -> Result<CallToolResult, ErrorData> {
 		self.dispatch_hia("hia_rollback", arguments, &context).await
+	}
+
+	#[tool(
+		title = "HIA SLOT STATUS",
+		input_schema = hia_contract::input_schema("hia_slot_status"),
+		output_schema = hia_contract::output_schema("hia_slot_status"),
+		annotations(read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false),
+		description = "Observe the current generation, epoch, active artifact digest and active lease count for one slot in its issued context. Reuse the request key for an exact replay. Use a fresh key for a new observation. This snapshot confers no adoption authority."
+	)]
+	async fn hia_slot_status(
+		&self,
+		Parameters(arguments): Parameters<serde_json::Value>,
+		context: RequestContext<RoleServer>,
+	) -> Result<CallToolResult, ErrorData> {
+		self.dispatch_hia("hia_slot_status", arguments, &context)
+			.await
 	}
 
 	#[tool(

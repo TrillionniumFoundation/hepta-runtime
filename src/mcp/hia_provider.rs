@@ -18,6 +18,10 @@ use super::hia_contract::{self, sha256, MAX_WORKER_BYTES};
 use super::runtime::config::{runtime_config, valid_name, Platform, RuntimeConfig};
 use super::runtime::jobs::ProcessStartParams;
 
+#[cfg(target_os = "linux")]
+#[path = "hia_provider/local.rs"]
+pub mod local;
+
 const SELFHOST_SCALAR_SHARED_DELIVERY: &str = "selfhost-scalar-shared-v1";
 const SELFHOST_SCALAR_SHARED_EXECUTION: &str = "selfhost-scalar-shared-execution-v1";
 const SELFHOST_SCALAR_LEAF_DELIVERY: &str = "selfhost-scalar-leaf-v1";
@@ -676,44 +680,17 @@ pub(super) fn prepare_request(
 		normalize_capture_path(&mut arguments, workdir, &profile, config)?;
 	}
 	let profile_sha256 = sha256(&canonical(&serde_json::to_value(&profile)?)?);
-	let body = json!({
-		"schema":"hia-agent-worker-request-v1", "tool":tool, "arguments":arguments,
-		"profile_sha256":profile_sha256, "catalog_sha256":profile.catalog_sha256,
-	});
-	let request_sha256 = sha256(&canonical(&body)?);
-	let worker = WorkerRequest {
-		schema: "hia-agent-worker-request-v1".into(),
-		tool: tool.into(),
+	bound_request(
+		profile,
+		tool,
 		arguments,
-		request_sha256: request_sha256.clone(),
 		profile_sha256,
-		catalog_sha256: profile.catalog_sha256.clone(),
-	};
-	// Payload and profile are deliberately absent for mutations: an altered
-	// request with the same tool/key must collide in the durable owner.
-	let identity = match worker.arguments.get("request_key").and_then(Value::as_str) {
-		Some(key) => json!({"tool":tool,"key":key}),
-		None => json!({"tool":tool,"readonly_request_sha256":request_sha256}),
-	};
-	let key = format!("hia-agent-{}", sha256(&canonical(&identity)?));
-	let mut args = vec![
-		"-B".into(),
-		"-E".into(),
-		"-s".into(),
-		"-m".into(),
-		"hepta.hia_agent_worker".into(),
-		"--state-root".into(),
-		profile.state_root.clone(),
-		"--expected-worker-sha256".into(),
-		profile.worker_sha256.clone(),
-		"--expected-backend-sha256".into(),
-		profile.backend_sha256.clone(),
-		"--expected-catalog-sha256".into(),
-		profile.catalog_sha256.clone(),
-	];
-	for root in &profile.artifact_roots {
-		args.extend(["--artifact-root".into(), root.clone()]);
-	}
+		transport_arguments_sha256,
+	)
+}
+
+// Keep installation discovery and the request Worker on the same producer.
+fn append_producer_args(profile: &HiaWorkerProfile, args: &mut Vec<String>) {
 	if let (Some(manifest), Some(digest)) = (
 		&profile.native_helpers_manifest,
 		&profile.native_helpers_sha256,
@@ -843,6 +820,56 @@ pub(super) fn prepare_request(
 			]);
 		}
 	}
+}
+
+// Both transports use exactly the same canonical payload and terminal validation.
+// Their operation owners and their profile identities remain separate.
+fn bound_request(
+	profile: HiaWorkerProfile,
+	tool: &str,
+	arguments: Value,
+	profile_sha256: String,
+	transport_arguments_sha256: String,
+) -> Result<PreparedRequest> {
+	let body = json!({
+		"schema":"hia-agent-worker-request-v1", "tool":tool, "arguments":arguments,
+		"profile_sha256":profile_sha256, "catalog_sha256":profile.catalog_sha256,
+	});
+	let request_sha256 = sha256(&canonical(&body)?);
+	let worker = WorkerRequest {
+		schema: "hia-agent-worker-request-v1".into(),
+		tool: tool.into(),
+		arguments,
+		request_sha256: request_sha256.clone(),
+		profile_sha256,
+		catalog_sha256: profile.catalog_sha256.clone(),
+	};
+	// Payload and profile are deliberately absent for mutations: an altered
+	// request with the same tool/key must collide in the durable owner.
+	let identity = match worker.arguments.get("request_key").and_then(Value::as_str) {
+		Some(key) => json!({"tool":tool,"key":key}),
+		None => json!({"tool":tool,"readonly_request_sha256":request_sha256}),
+	};
+	let key = format!("hia-agent-{}", sha256(&canonical(&identity)?));
+	let mut args = vec![
+		"-B".into(),
+		"-E".into(),
+		"-s".into(),
+		"-m".into(),
+		"hepta.hia_agent_worker".into(),
+		"--state-root".into(),
+		profile.state_root.clone(),
+		"--expected-worker-sha256".into(),
+		profile.worker_sha256.clone(),
+		"--expected-backend-sha256".into(),
+		profile.backend_sha256.clone(),
+		"--expected-catalog-sha256".into(),
+		profile.catalog_sha256.clone(),
+	];
+	for root in &profile.artifact_roots {
+		args.extend(["--artifact-root".into(), root.clone()]);
+	}
+	append_producer_args(&profile, &mut args);
 	args.push("--request-json-stdin".into());
 	let mut stdin = String::from_utf8(canonical(&serde_json::to_value(&worker)?)?)?;
 	stdin.push('\n');
@@ -892,8 +919,10 @@ fn validate_result_bindings(
 		bail!("HIA hosted scalar object delivery does not admit completed execution or activation");
 	}
 	if profile.typed_scalar_workspace_profile.is_some()
-		&& matches!(tool, "hia_evaluate" | "hia_adopt" | "hia_rollback")
-	{
+		&& matches!(
+			tool,
+			"hia_evaluate" | "hia_adopt" | "hia_rollback" | "hia_slot_status"
+		) {
 		bail!("HIA Typed workspace delivery does not admit completed execution or activation");
 	}
 	let result = &response["result"];
@@ -970,6 +999,7 @@ fn validate_result_bindings(
 		"hia_emit" => &["candidate", "backend_profile"],
 		"hia_evaluate" => &["baseline_artifact", "candidate_artifact"],
 		"hia_adopt" | "hia_rollback" => &["target_slot"],
+		"hia_slot_status" => &["target_slot", "context", "request_key"],
 		_ => &[],
 	};
 	for field in fields {
@@ -1241,6 +1271,21 @@ fn validate_result_bindings(
 		};
 		if result["base_program"] != *base {
 			bail!("HIA candidate result changed its selected base");
+		}
+	}
+	if tool == "hia_slot_status" {
+		for field in ["generation", "epoch"] {
+			let _ = result["current"][field]
+				.as_str()
+				.and_then(|value| value.parse::<u64>().ok())
+				.context("HIA slot version exceeds its u64 range")?;
+		}
+		if result["active_artifact_sha256"].is_null()
+			&& (result["current"]["generation"] != "0"
+				|| result["current"]["epoch"] != "0"
+				|| result["in_flight_leases"] != 0)
+		{
+			bail!("HIA empty slot observation has nonempty state");
 		}
 	}
 	if matches!(tool, "hia_adopt" | "hia_rollback") {
