@@ -1,0 +1,36 @@
+{
+  "schema": "additional-frozen32-author-adversarial-risk-review-v1",
+  "status": "PASS_STATIC_DECLARED_FINITE_RISK_OBJECT",
+  "reviewer": "native_snapshot (author adversarial follow-up; not an independent numerical replication)",
+  "protocol": {
+    "git_blob": "3955c5d0e2c8a24bf3c2e1eb8c60beb61d60e2d9",
+    "sha256": "79940d1959f71668ff9526118689b63f1cd842e633a904106bf555f8109d7918"
+  },
+  "concrete_implementation_blockers": [],
+  "source_unchanged": true,
+  "findings": [
+    "Original task label is sign(X6), including early submit. Oracle.posterior forecasts to6; risk uses that posterior, not instantaneous state sign.",
+    "Original r4/r5 are stored conditional expected rewards. Risk uses distinct +/-1 Bernoulli event atoms, STOP0, and terminal charge once.",
+    "Continuation risk mixes successor distributions without charging fee again. Every state enforces fee telescoping and mean eta/delta correction identities.",
+    "Raw-word value and normalized finite risk law remain distinct; no exact real-CTMC/unknown-law/market risk claim.",
+    "Paired per-state risk-metric differences do not identify a same-hidden-trajectory cross-policy payoff-difference distribution.",
+    "Old native adapter charge intervals retain stored terminal reward. New Bernoulli risk means require the additional delta terminal correction."
+  ],
+  "execution_counts": {
+    "python_AST": 0,
+    "source_imports": 0,
+    "toy": 0,
+    "retained_data_decode": 0,
+    "new_schedule": 0,
+    "graph": 0,
+    "model": 0,
+    "DP": 0,
+    "solver": 0,
+    "native": 0
+  },
+  "document": {
+    "git_blob": "2ae44b536b88af89a194fe25b80b380523e4dc90",
+    "bytes": 6428,
+    "sha256": "fefef070e73a9037f6ad81e22912cf6d3ec95dff8fa12351ba1c280631db1abc"
+  }
+}
