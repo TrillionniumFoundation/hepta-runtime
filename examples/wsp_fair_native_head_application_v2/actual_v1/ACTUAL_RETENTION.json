@@ -1,0 +1,67 @@
+{
+  "schema": "wsp-native-head-actual-result-and-retention-v2",
+  "status": "PASS_PHYSICAL_HEAD_REPLAY_AND_INVERSE",
+  "execution": {
+    "request_id": "wsp-fair-native-head-apply-20261215-5177-v2",
+    "source_commit": "49f65efe1fd31da3a21036554994b332f3a63a16",
+    "admission_and_go_commit": "36b43af83bad12b23b7ff1eb95f172355ed30f4c",
+    "dispatch_receipt": {
+      "argv": [
+        "/usr/bin/timeout",
+        "--signal=KILL",
+        "10s",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12",
+        "-I",
+        "-B",
+        "/tmp/wsp_fair_native_head_application_20261215_5177_v2/source_v2/run_once.py",
+        "--plan",
+        "/tmp/wsp_fair_native_head_application_20261215_5177_v2/source_v2/PLAN.json",
+        "--plan-sha256",
+        "93993b532cdbfa9160e4e3a4b5bed03a81531c87ab7ef5e2c07b1f0db9923e55",
+        "--source-seal",
+        "/tmp/wsp_fair_native_head_application_20261215_5177_v2/source_v2/SOURCE_SEAL.json",
+        "--source-seal-sha256",
+        "49b7c14816d98b94b838c6c9a9483f6140bce74237e09426a4b52e19d9c3fcf0"
+      ],
+      "cwd": "/tmp/wsp_fair_native_head_application_20261215_5177_v2/source_v2",
+      "finished_utc": "2026-12-15T07:27:44Z",
+      "maximum_dispatches": 1,
+      "request_id": "wsp-fair-native-head-apply-20261215-5177-v2",
+      "returncode": 0,
+      "source_go_commit": "36b43af83bad12b23b7ff1eb95f172355ed30f4c",
+      "started_utc": "2026-12-15T07:27:43Z",
+      "status": "RETURNED",
+      "stderr": "",
+      "stdout": "{\"completed\":true,\"failure\":null,\"native\":{\"ffi_attempts\":4,\"ffi_returns\":4,\"intent_upper_bound\":4,\"successful_status\":4},\"no_retry\":true,\"output\":\"/tmp/wsp_fair_native_head_application_20261215_5177_v2/run_v1\"}\n",
+      "wrapper_wall_seconds": 0.36390384300102596
+    }
+  },
+  "result_identity": {
+    "bytes": 2828,
+    "path": "RESULTS.json",
+    "sha256": "57f22dca9d31502979d42f410116a829bd6b4e86ef7bf0504a7ae826b160d466"
+  },
+  "original_output_files": 46,
+  "original_output_bytes": 1647916,
+  "private_archive": {
+    "repository": "TrillionniumFoundation/heptatrader",
+    "blob": "9668714751c7dc36e1f903267587fed27f3f6622",
+    "bytes": 181160,
+    "members": 50,
+    "name": "PRIVATE_NATIVE_ORIGINALS.tar.xz",
+    "original_output_members": 46,
+    "sha256": "e3bcb5be2bbb1c1e5c3232933f8080aaf09b10bb9a54b1a50e022b19dac3b18a",
+    "uncompressed_original_bytes": 1647916
+  },
+  "independent_readback": {
+    "checks": 1349,
+    "words": 784,
+    "elapsed_seconds": 0.013535632002458442,
+    "native_calls": 0,
+    "model_decodes": 0
+  },
+  "quality_claim": false,
+  "production_adoption": false,
+  "power_loss_durability_claim": false,
+  "Runtime_CI": "NOT_RUN"
+}
