@@ -1,0 +1,69 @@
+{
+  "schema": "retained-belief-hidden-rank-protocol-v1",
+  "status": "SOURCE_PREPARED_NOT_EXECUTED",
+  "request_id": "wsp-belief-hidden-rank-65537-20261215-5177-v1",
+  "objective": "Certify a nonzero dyadic 48-column minor of the same-CB captured hidden differences, or retain unresolved at one fixed prime.",
+  "fixed_prime": 65537,
+  "hidden_columns": 48,
+  "bias_column": 48,
+  "maximum_anchor_differences": 10080,
+  "class_order": "Original class JSONL ordinal, original member list; first member is anchor.",
+  "selection": "Use only original membership and modular independence; never rank rows by posterior, neural output, loss, gain or a new target.",
+  "coverage_before_rank": {
+    "classes": 4986,
+    "states": 15066,
+    "worlds": 32,
+    "all_H_words": 738234,
+    "all_class_members_unique": true,
+    "metadata_binding": true
+  },
+  "arithmetic": {
+    "IEEE_words": "little-endian exact binary64 dyadics",
+    "row": "member minus anchor in F_65537 without floating subtraction",
+    "prime_proof": "128 fixed trial divisions; no divisor at most sqrt(65537)",
+    "pivot": "First nonzero column, previous pivots in ascending order",
+    "stop": "First certified rank48, otherwise all10080 rows; no extra prime or precision",
+    "max_elimination_coordinate_updates": 23224320,
+    "minor": "Selected chronological row matrix, pivot columns sorted; permutation sign times product of unnormalized pivots"
+  },
+  "qualifications": {
+    "future_once_inside_same_run": 6,
+    "current_executions": 0
+  },
+  "budget": {
+    "CPU_affinity_count": 1,
+    "address_space_bytes": 536870912,
+    "CPU_seconds": 45,
+    "scientific_acceptance_seconds": 40,
+    "child_alarm_seconds": 55,
+    "owner_outer_seconds": 60,
+    "min_free_output_bytes": 268435456,
+    "max_output_bytes": 2097152,
+    "max_output_file_bytes": 1048576,
+    "individual_input_files": 35,
+    "input_bytes": 6815559
+  },
+  "interpretations": {
+    "full_rank": "Exact fixed-H reference logit invariance implies hidden B coefficients zero, bias unrestricted.",
+    "nonfull": "Only modular lower bound; not rational-rank deficiency.",
+    "timeout": "Failed/incomplete; not low rank.",
+    "conditioning": "No condition-number or approximate-invariance bound.",
+    "machine": "No original ROG hidden identity, full-box BLAS identity, quantized output or live-deployment claim."
+  },
+  "forbidden": [
+    "new hidden capture",
+    "model/forward",
+    "DP/solver",
+    "checkpoint decoding/edit",
+    "target array read",
+    "bank regeneration",
+    "new law/seed/holdout",
+    "source/ref update during run"
+  ],
+  "prerequisites": [
+    "Root source review and unique dispatch",
+    "Concrete same-byte input staging",
+    "Concrete interpreter/CPU/out binding",
+    "Existing 60-second direct-child owner, no new transport architecture"
+  ]
+}
