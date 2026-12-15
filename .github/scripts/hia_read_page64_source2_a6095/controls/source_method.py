@@ -111,10 +111,21 @@ def main():
                 or str(Path(sys.executable).resolve(strict=True)) != tool_map["python"]["resolved"]
                 or importlib.metadata.version("jsonschema") != "4.26.0"):
             raise ValueError("actual fixed interpreter/jsonschema changed")
+        if tool_map["schema"] != "hia.audit.runtime-page64-source2-tool-map.v3":
+            raise ValueError("external tool observation schema differs")
         for row in tool_map["files"]:
             remaining()
             expected = {k: row[k] for k in ("bytes", "sha256", "git_blob")}
-            supervisor.read_pinned(Path(row["path"]), expected, 64 << 20)
+            result["tool_observation_current"] = {
+                "path": row["path"], "expected_pin": expected,
+                "expected_host_identity": row["host_identity"],
+                "observed_host_identity": None,
+            }
+            raw, observed = freezer.read_tool_observed(
+                Path(row["path"]), deadline if completing else deadline - 30.0)
+            result["tool_observation_current"]["observed_host_identity"] = observed
+            if pin(raw) != expected or observed != row["host_identity"]:
+                raise ValueError("frozen external tool bytes or host identity changed: " + row["path"])
         # Preserve the complete exact frozen document, so identical before/after
         # observations deduplicate by bytes, not by dropping inventory fields.
         return tool_map

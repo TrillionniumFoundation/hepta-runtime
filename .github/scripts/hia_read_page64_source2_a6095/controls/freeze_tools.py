@@ -40,11 +40,14 @@ def _check(deadline):
     if time.monotonic() >= deadline:
         raise TimeoutError("original Source2 whole budget before post reserve")
 
-def _read(path, deadline):
+def read_tool_observed(path, deadline):
+    """Observe external tool bytes/identity; do not apply sealed Source permissions."""
     _check(deadline)
-    path = Path(path).resolve(strict=True)
-    before = path.stat()
-    if not stat.S_ISREG(before.st_mode) or before.st_size > MAX_FILE_BYTES:
+    path = Path(path)
+    if not path.is_absolute() or path.resolve(strict=True) != path:
+        raise ValueError("frozen tool path must remain canonical")
+    before = path.stat(follow_symlinks=False)
+    if not stat.S_ISREG(before.st_mode) or not 0 <= before.st_size <= MAX_FILE_BYTES:
         raise ValueError("bounded ordinary Python tool file required")
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
     try:
@@ -62,11 +65,19 @@ def _read(path, deadline):
         after = os.fstat(fd)
     finally:
         os.close(fd)
-    identity = lambda s: (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns,
-                          s.st_ctime_ns, s.st_mode)
-    if not (identity(before) == identity(opened) == identity(after) == identity(path.stat())):
-        raise ValueError("Python tool changed while freezing its complete bytes")
-    return b"".join(parts)
+    fields = ("st_dev", "st_ino", "st_mode", "st_uid", "st_gid",
+              "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+    identity = lambda value: {name: getattr(value, name) for name in fields}
+    observed = identity(opened)
+    if (not identity(before) == observed == identity(after)
+            == identity(path.stat(follow_symlinks=False)) or total != before.st_size):
+        raise ValueError("Python tool changed during its complete observation")
+    # Provider-managed mode/link count are recorded, not rewritten or treated as
+    # a sealed product-source guarantee. Before/after callers require exact equality.
+    return b"".join(parts), observed
+
+def _read(path, deadline):
+    return read_tool_observed(path, deadline)[0]
 
 def _save_new(path, raw, deadline):
     _check(deadline)
@@ -104,7 +115,7 @@ def freeze(root, deadline):
     if any(p == stdlib for p in site_roots):
         raise ValueError("venv package roots must be separate from stdlib")
     observation = {
-        "schema": "hia.audit.runtime-page64-source2-tool-preparation.v2",
+        "schema": "hia.audit.runtime-page64-source2-tool-preparation.v3",
         "status": "HOLD", "Source_started": False, "product_imports": False,
         "Native": False, "MCP": False,
         "stdlib_root": str(stdlib), "site_roots": [str(p) for p in site_roots],
@@ -264,14 +275,14 @@ def freeze(root, deadline):
         rows, total = [], 0
         for path in sorted(paths, key=str):
             observation["last_observed_path"] = str(path)
-            data = _read(path, deadline)
+            data, host_identity = read_tool_observed(path, deadline)
             total += len(data)
             if total > MAX_TOTAL_BYTES:
                 raise ValueError("complete Python tool inventory byte bound")
-            rows.append({"path": str(path), **pin(data)})
+            rows.append({"path": str(path), **pin(data), "host_identity": host_identity})
         python = {"selected": sys.executable, "resolved": str(executable),
                   "version": sys.version, **pin(_read(executable, deadline))}
-        toolmap = {"schema": "hia.audit.runtime-page64-source2-tool-map.v2",
+        toolmap = {"schema": "hia.audit.runtime-page64-source2-tool-map.v3",
                    "python": python, "jsonschema_version": "4.26.0",
                    "stdlib_root": str(stdlib), "site_roots": [str(p) for p in site_roots],
                    "distributions": distributions, "files": rows,
@@ -279,7 +290,7 @@ def freeze(root, deadline):
                    "declared_tool_modules": list(TOOL_MODULES),
                    "preparation_loaded_modules": loaded,
                    "selection_roots": [str(p) for p in selected_roots],
-                   "scope": "Actual interpreter, venv config, optional named libpython, declared tool-import origins and existing bytecode, complete loaded tool-package directories, venv .pth startup files and distribution metadata. Both child loaded-origin and cached-byte observations must match this frozen inventory. Unused installation trees are not claimed measured; unlisted system shared libraries, loader, kernel and hardware remain TCB."}
+                   "scope": "Actual interpreter, venv config, optional named libpython, declared tool-import origins and existing bytecode, complete loaded tool-package directories, venv .pth startup files and distribution metadata. Both child loaded-origin and cached-byte observations must match this frozen inventory. Every external file also retains its device/inode/mode/owner/link/size/timestamps; the same FD-stable observer and exact content/identity checks are used before and after the child. External tool permissions and hard links are observed, not normalized or claimed sealed; provider-managed host files and concurrent host writers remain TCB. Unused installation trees are not claimed measured; unlisted system shared libraries, loader, kernel and hardware remain TCB."}
     except BaseException as exc:
         observation.update(seconds=time.monotonic() - began,
                            selected_files=len(paths),

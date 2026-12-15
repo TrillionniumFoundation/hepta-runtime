@@ -457,11 +457,11 @@ jobs:
               return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
                       "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
           raw = (root / "controls/plan.json").read_bytes()
-          assert pin(raw)["sha256"] == "3d7696f7f3614fb7598ee71b4d09047acf458346d6ac3127171eb01f21592a3a"
+          assert pin(raw)["sha256"] == "70271bde0095896f40f4b3a3cac9f60e030c43161274ff58cff4ebb81e56044f"
           plan = json.loads(raw)
           for name, expected in plan["inputs"].items():
               assert pin((root / "controls" / name).read_bytes()) == expected, name
-          assert pin((root / "controls/emit_evidence.py").read_bytes()) == {"bytes":14381,"sha256":"67b0fd524fffeed8e2866ce863e9f626c643441b4f18d43dfb6ba5a3fa7627f6","git_blob":"670672c422b1c516b0bf5c83aa197c3ace1d49fc"}
+          assert pin((root / "controls/emit_evidence.py").read_bytes()) == {"bytes":14381,"sha256":"e7e10d883be664a1f41d49879fb4e09305e2d658e47e5da8afec740a1c3f2843","git_blob":"1da72f8f8d6bec0f9b059b28b2d38ec577c51cab"}
           source_map = json.loads((root / "controls/source-map.json").read_bytes())
           for row in source_map["files"]:
               path = root / "source" / row["path"]
@@ -485,7 +485,7 @@ jobs:
           set +e
           env -i PATH="$HIA_PAGE2_BIN:/usr/bin:/bin" HOME="$HOME" TMPDIR="$HIA_PAGE2_ROOT/fixtures" LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 \
             "$HIA_PAGE2_PYTHON" -I -B "$HIA_PAGE2_ROOT/controls/source_method.py" \
-            --root "$HIA_PAGE2_ROOT" --plan-sha256 "3d7696f7f3614fb7598ee71b4d09047acf458346d6ac3127171eb01f21592a3a" \
+            --root "$HIA_PAGE2_ROOT" --plan-sha256 "70271bde0095896f40f4b3a3cac9f60e030c43161274ff58cff4ebb81e56044f" \
             > "$HIA_PAGE2_ROOT/method.stdout" 2> "$HIA_PAGE2_ROOT/method.stderr"
           HIA_PAGE2_RC=$?
           set -e
@@ -516,7 +516,7 @@ jobs:
           test -n "${HIA_PAGE2_ROOT:-}"
           cd "$HIA_PAGE2_ROOT/controls"
           sha256sum --check --strict <<'LOGGER'
-          67b0fd524fffeed8e2866ce863e9f626c643441b4f18d43dfb6ba5a3fa7627f6  emit_evidence.py
+          e7e10d883be664a1f41d49879fb4e09305e2d658e47e5da8afec740a1c3f2843  emit_evidence.py
           LOGGER
           HIA_PAGE2_BIN="$(dirname "$HIA_PAGE2_PYTHON")"
           env -i PATH="$HIA_PAGE2_BIN:/usr/bin:/bin" HOME="$HOME" TMPDIR="$HIA_PAGE2_ROOT/fixtures" LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 \
