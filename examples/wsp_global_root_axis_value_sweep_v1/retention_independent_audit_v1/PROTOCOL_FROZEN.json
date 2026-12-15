@@ -1,0 +1,133 @@
+{
+  "schema": "completed-axis-sweep-retention-and-independent-aggregation-protocol-v1",
+  "state": "SOURCE_PREPARED_UNEXECUTED_REQUIRES_ROOT_REVIEW_AND_GO",
+  "scientific_job": {
+    "host": "rog",
+    "job_id": "1a27abc5651-10ced-1e172",
+    "replay_allowed": false
+  },
+  "source": {
+    "path": "AUDIT_RETAIN.py",
+    "bytes": 34879,
+    "sha256": "85fff7863d3c1e26806eb63ee83fa9af0a32ea7d40effca5efc27b1c34a5e92b"
+  },
+  "binding": {
+    "path": "BINDING.json",
+    "bytes": 74525,
+    "sha256": "715943bda154995f7f35eec6687893e4246f888f128427db6b8cc947417eba52"
+  },
+  "original_runtime_commit": "e04a5f1b1db837b22a876fe6c40819f231ebd97b",
+  "original_go_commit": "6ed996b1bf9a03b621b18705609100b6997b6562",
+  "original_run_root": "/home/qian-qi/wsp_global_axis_root_value_20261215_5177_v1/value_sweep_attempt_v1",
+  "run_root_correction": "The completed original is value_sweep_attempt_v1; the shortened sweep_attempt_v1 is not used.",
+  "original_file_set": {
+    "files": 178,
+    "bytes": 4718494,
+    "public_files": 65,
+    "private_files": 113,
+    "run_files": 79,
+    "source_files": 22,
+    "request_files": 1,
+    "input_roles": 76
+  },
+  "retention": {
+    "key": "wsp-axis-original-retention-20261215-5177-v1",
+    "request": "UNEXECUTED_RETAIN_REQUEST.json",
+    "CPU_count": 1,
+    "AS_bytes": 268435456,
+    "CPU_seconds": 15,
+    "acceptance_seconds": 20,
+    "alarm_seconds": 25,
+    "H_timeout_seconds": 35,
+    "aggregate_output_cap_bytes": 16777216,
+    "archive_cap_bytes": 8388608,
+    "zip_method": "ZIP_STORED; exact original file bytes; fixed container metadata; no inner-gzip decode"
+  },
+  "audit": {
+    "key": "wsp-axis-original-independent-region-audit-20261215-5177-v1",
+    "request": "UNEXECUTED_AUDIT_REQUEST.json",
+    "CPU_count": 1,
+    "AS_bytes": 536870912,
+    "CPU_seconds": 45,
+    "acceptance_seconds": 60,
+    "alarm_seconds": 70,
+    "H_timeout_seconds": 80,
+    "aggregate_output_cap_bytes": 4194304,
+    "global_regions": 2938,
+    "per_axis_regions": [
+      1750,
+      858,
+      330
+    ],
+    "local_trajectories": 192,
+    "local_root_rationals": 6062,
+    "root_fraction_substitutions": 188032,
+    "four_group_mean_comparisons": 11752,
+    "old12_root_comparisons": 768,
+    "parent_region_checks": 3,
+    "domains": 3,
+    "maximum_selected": 2
+  },
+  "io": {
+    "same_source_via_python_c": true,
+    "spec_bound_in_argv": true,
+    "all_original_bytes_SHA": true,
+    "pre_post_fstat_and_path_version": true,
+    "known_original_version_pins": 7,
+    "unknown_file_or_source_tree_member": "FAIL",
+    "symlink_or_nonregular": "FAIL",
+    "hardlink_count_must_be": 1,
+    "free_space_gate_bytes": 67108864,
+    "aggregate_input_read_cap_bytes": 50331648,
+    "aggregate_gzip_logical_cap_bytes": 67108864,
+    "per_global_gzip_cap_bytes": 16777216,
+    "per_local_gzip_cap_bytes": 2097152
+  },
+  "exactness": {
+    "large_words_ranks": "Python int; raw original JSON never reserialized through JavaScript Number",
+    "objective": "fractions.Fraction canonical input strings",
+    "word_value": "struct binary64 decode then Fraction.from_float; no approximate objective",
+    "zeros": "negative and positive zero are distinct word/rank identities",
+    "selection": "one clamped parent-rank representative per region, then exact(-J,absdelta,axis,rank) order and exact three-word tuple dedup"
+  },
+  "independence": {
+    "producer_imports": 0,
+    "DP": 0,
+    "models": 0,
+    "forward": 0,
+    "risk_scan": 0,
+    "solver": 0,
+    "native": 0,
+    "gradient": 0,
+    "checkpoint_decode": 0,
+    "parameter_or_candidate_generation": 0,
+    "prepared_graph_or_event_payload_decode": 0,
+    "trusts": [
+      "retained Stage A Bellman and baseline certificates",
+      "retained first-index event threshold geometry",
+      "retained local incremental value trajectories"
+    ],
+    "does_not_establish": [
+      "actual Actor equivalence",
+      "risk acceptance",
+      "joint three-bias optimum",
+      "fresh holdout improvement",
+      "production adoption"
+    ]
+  },
+  "lifecycle": {
+    "each_mode_create_only": true,
+    "one_H_request_per_mode": true,
+    "retry_allowed": false,
+    "unknown": "Observe the same H job and fixed output directory only; do not repeat or change key.",
+    "failure": "Retain original stdout/stderr and any created FAILURE/partial files. Pre-claim failure can have only H logs.",
+    "completion": "Require authoritative H succeeded/exit0/output complete/durable, matching COMPLETE/results/manifest and full artifact readback. COMPLETE alone is insufficient.",
+    "finalization": "Acceptance time precedes result/manifest/COMPLETE fsync; finalization remains bounded by original alarm and H timeout."
+  },
+  "qualification": {
+    "new_AST_calls": 0,
+    "new_test_calls": 0,
+    "new_numeric_calls": 0,
+    "status": "source-level author review only; no executed qualification"
+  }
+}
