@@ -1,0 +1,17 @@
+--- source_v2/run_native.py
++++ source_v4/run_native.py
+@@ -115,1 +115,1 @@
+-             sys.version_info[:3]==(3,13,18) and os.uname().machine=="x86_64" and
++             sys.version_info[:3]==(3,12,16) and os.uname().machine=="x86_64" and
+@@ -117,1 +117,1 @@
+-             "observed Colab Linux x86_64 CPython3.13.18 borrowed-byte ABI")
++             "observed ROG Linux x86_64 CPython3.12.16 borrowed-byte ABI")
+@@ -172,1 +172,1 @@
+-        must(owner["provider"] in ("colab","kaggle","rog","local") and
++        must(owner["provider"] in ("rog",) and
+@@ -182,1 +182,1 @@
+-             "frozen observed Colab executable path")
++             "frozen observed ROG executable path")
+@@ -185,1 +185,1 @@
+-             "frozen observed CPython3.13.18 ELF identity")
++             "frozen observed CPython3.12.16 ELF identity")

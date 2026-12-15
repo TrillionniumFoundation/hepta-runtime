@@ -1,0 +1,130 @@
+{
+  "schema": "fixed66-environment-amendment-v4",
+  "status": "FROZEN_SOURCE_NO_EXECUTION",
+  "base_commit": "e4878f0dbb65a809edc9db4630d0628758862ff6",
+  "base_protocol": {
+    "bytes": 10708,
+    "sha256": "36d02fd628e6c4e6abe8e73d5b5e29e11cf68798055c073a176314dcdac2dce1"
+  },
+  "base_source_seal": {
+    "bytes": 3041,
+    "sha256": "d6ae6dc72dc4480c00b2dc2d50c6e7460b592cd3823267215bb73ed1a277b19c"
+  },
+  "intermediate_local_v3_blob": "500cfd21f7deb7964653687eba93bc48accc9c57",
+  "intermediate_local_actual": "metadata only, no ABI/science; later exec-server502 before process creation",
+  "reason": "Colab had two real input-transport failures with zero scientific dispatch; local container offline. Explicit ROG CPU fallback, no new provider lease.",
+  "literal_run_native_replacements": [
+    {
+      "before": "sys.version_info[:3]==(3,13,18)",
+      "after": "sys.version_info[:3]==(3,12,16)"
+    },
+    {
+      "before": "observed Colab Linux x86_64 CPython3.13.18 borrowed-byte ABI",
+      "after": "observed ROG Linux x86_64 CPython3.12.16 borrowed-byte ABI"
+    },
+    {
+      "before": "owner[\"provider\"] in (\"colab\",\"kaggle\",\"rog\",\"local\")",
+      "after": "owner[\"provider\"] in (\"rog\",)"
+    },
+    {
+      "before": "frozen observed Colab executable path",
+      "after": "frozen observed ROG executable path"
+    },
+    {
+      "before": "frozen observed CPython3.13.18 ELF identity",
+      "after": "frozen observed CPython3.12.16 ELF identity"
+    }
+  ],
+  "unchanged_python_files": {
+    "common.py": {
+      "bytes": 9663,
+      "sha256": "a50cc2c9e8f44a1d9c35d01609af968d015c8c9cecafc6b204c63a1818b60b60"
+    },
+    "inputs.py": {
+      "bytes": 6703,
+      "sha256": "c97c12dbebb1cd1ae1bb5cf2944791db934800da2380ea1cdb18b6ff3fc496c0"
+    },
+    "view.py": {
+      "bytes": 5203,
+      "sha256": "0cc5a90266569f4d5f573c1770ec93733cdf5b7cbe854690d2628e9354df0fa3"
+    },
+    "api.py": {
+      "bytes": 8379,
+      "sha256": "3d3a8cf1992a6e72c2b4dcdc9cab31d19a21783e70cde97806c04038436c99e5"
+    },
+    "contract.py": {
+      "bytes": 5000,
+      "sha256": "80da37b56fadfbdd66109e80a90929eb6df9ab0e32ea067eea2ab040c70ff31d"
+    },
+    "world.py": {
+      "bytes": 5545,
+      "sha256": "a36467e154e7938e8cfa4d29abb3dd586c4836d1c78d607ceee16d7bc991546c"
+    },
+    "program.py": {
+      "bytes": 7213,
+      "sha256": "c7545890677ece9118fad5d25946ad3d17c9ba723398660f7fc553810a227340"
+    },
+    "encode.py": {
+      "bytes": 7740,
+      "sha256": "f3811c06e95ad159d48ed1c64caf9b1b2e86a114d00f3f558fb74914555a329a"
+    },
+    "certificates.py": {
+      "bytes": 6765,
+      "sha256": "22ccf81aa403e6462fec20966ac8e71554944f9a1cd8fb479e181ecc350d10b8"
+    },
+    "authority.py": {
+      "bytes": 2881,
+      "sha256": "98da32f3a2e144e8233fbd933f3d31dbb4b68a98408383a1bc94d985c069382c"
+    },
+    "cohort.py": {
+      "bytes": 3982,
+      "sha256": "d746b9b0cdb972385d60aeaf9a4c426fec75ed506e18240a2b30319a84746df2"
+    },
+    "native_calls.py": {
+      "bytes": 8662,
+      "sha256": "392ebabd002a022f5d677651bd545930204b525f37d3bed86846bc2cf7c67626"
+    }
+  },
+  "unchanged_native_image": {
+    "bytes": 48544,
+    "sha256": "318e4f1e5415d3292ab17a2fd483e225150ab3e7a3e6bf58321cc2afa19b30d5"
+  },
+  "unchanged_scientific_budget": {
+    "cpu_cores": 1,
+    "memory_bytes": 1073741824,
+    "CPU_seconds": 60,
+    "scientific_acceptance_seconds": 90,
+    "finalization_alarm_seconds": 105,
+    "external_hard_wall_seconds": 120
+  },
+  "probe": {
+    "blob": "4d44f7a3ee18e04792f09102c84802595ac75379",
+    "host_job": "1a27a023d95-10ced-1d916",
+    "stdout": {
+      "bytes": 4840,
+      "sha256": "d2602b63de697e0cc12078fb4709c2523c8f70795038dba087990c460116c9f9"
+    },
+    "metadata_only": true,
+    "ELF_loads": 0,
+    "native_calls": 0
+  },
+  "original_TAR": {
+    "bytes": 31733760,
+    "path": "/home/qian-qi/wsp_colab_fixed66_inputs_20261215_5177_v1/fixed66-private-inputs.tar",
+    "sha256": "c1554cee83e46cd4b73ffbc2187dab641fc1b0121a68747bc96f0c09e8f1f568",
+    "version": "66306:27467356:31733760:1797334521481982409:1797334521481982409"
+  },
+  "original_kernel78_not_repeated": true,
+  "new_qualification": {
+    "calls": 3,
+    "reference_DP": 0,
+    "private_data": 0,
+    "model": 0,
+    "solver": 0,
+    "build": 0,
+    "status": "NOT_RUN"
+  },
+  "actual_science_calls": 0,
+  "actual_ELF_loads": 0,
+  "old_cloud_custody": "Unknown PUT, failed foreign/busy release and later absence observation preserved independently; no unassign success manufactured; no new allocation."
+}
