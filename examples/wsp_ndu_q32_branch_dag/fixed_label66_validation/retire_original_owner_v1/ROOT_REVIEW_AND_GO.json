@@ -1,0 +1,40 @@
+{
+  "schema": "root-original-cancelled-remote-absence-retirement-go-v1",
+  "decision": "GO_CREATE_ONLY_INSTALL_AND_ONE_ORIGINAL_INSPECT",
+  "source_package": {
+    "blob": "a8c3a861ee1cb587b7984d41ddbdd42ee5ac48da",
+    "bytes": 129507,
+    "sha256": "2bf7b26a6e706f46bdc057baf69461d6d3e2d24cafae1de32e4cf446d463c8e3"
+  },
+  "root_review": {
+    "all_package_file_identities": 18,
+    "full_retirement_source": true,
+    "installer_bootstrap_outer_line_diff": true,
+    "original_cancelled_job_raw_read": true,
+    "fresh_inventory_original_read": true,
+    "queue_linearization_source_review": true,
+    "fixtures_read": "20/20 receipt, zero real providers; not repeated by root"
+  },
+  "request_id": "wsp-q32-fixed-label66-20261215-5177-v1",
+  "installation_request_sha256": "68ce16bd09ca3f3ad23e3baa837917546fb1b1922e5b8d0d462470aeb6e75028",
+  "retirement_request_sha256": "94a5eb3f6b8d8068911e20091e7cdd826d6191631830fceace0989618ef602a8",
+  "allowed": [
+    "create-only 21-file isolated release",
+    "readback",
+    "one inspect for exact original request, original Router double-lock retirement path"
+  ],
+  "acceptance": [
+    "RETIRED_REMOTE_ABSENT",
+    "current original local cancellation with integer submit_attempts zero",
+    "fresh authenticated same-account complete empty inventory",
+    "unknown input PUT and close error retained",
+    "no provider release success assertion"
+  ],
+  "prohibited": [
+    "collect replay",
+    "PUT replay",
+    "new allocate/run in this GO",
+    "old entry/registry changes",
+    "resource_released=true inference"
+  ]
+}
