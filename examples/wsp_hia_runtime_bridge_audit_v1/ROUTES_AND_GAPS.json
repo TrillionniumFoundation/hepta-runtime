@@ -1,0 +1,303 @@
+{
+  "schema": "wsp-runtime-17-routes-gap-audit-v1",
+  "repository": "TrillionniumFoundation/hepta-runtime",
+  "commit": "e4d9b0c9801bb6d1f52e3b689c99a7db7444e525",
+  "route_count": 17,
+  "routes": [
+    {
+      "index": 1,
+      "name": "weight_artifact_patch",
+      "implementation_paths": [
+        "src/mcp/weight_artifact.rs",
+        "src/mcp/weight_tensor.rs"
+      ],
+      "fields": "PatchTensorParams: path, expected_sha256, tensor_name, ExactElementEdit(index, expected_hex, replacement_hex)",
+      "current_scope": "F32/F16/BF16 safetensors only; 1..1024 words; immutable source",
+      "bridge_requirement": "reuse store discipline; new F64/gzip artifact kind required",
+      "status": "registered_in_pinned_source; no deployed-host probe or execution in this audit"
+    },
+    {
+      "index": 2,
+      "name": "weight_artifact_restore",
+      "implementation_paths": [
+        "src/mcp/weight_artifact.rs"
+      ],
+      "fields": "RestoreParams.artifact_id",
+      "current_scope": "reverse immutable artifact into new full-hash-verified file",
+      "bridge_requirement": "whole-artifact restoration pattern reusable; wa1 is not fit53 triplet",
+      "status": "registered_in_pinned_source; no deployed-host probe or execution in this audit"
+    },
+    {
+      "index": 3,
+      "name": "weight_cohort_patch",
+      "implementation_paths": [
+        "src/mcp/weight_artifact_cohort.rs"
+      ],
+      "fields": "PatchParams.identity, members, maximum_update_l2_norm, training",
+      "current_scope": "up to32 tensors/1024 changes; represented F32 values including exact F16/BF16 embedding; inference_only or fresh stateless GD/PGD",
+      "bridge_requirement": "reuse role identities; exact F64 norm and gzip/head mapping need new domain",
+      "status": "registered_in_pinned_source; no deployed-host probe or execution in this audit"
+    },
+    {
+      "index": 4,
+      "name": "weight_cohort_restore",
+      "implementation_paths": [
+        "src/mcp/weight_artifact_cohort.rs"
+      ],
+      "fields": "RestoreCohortParams.request_id, artifact_id",
+      "current_scope": "reverse entire immutable safetensors cohort",
+      "bridge_requirement": "distinct request/job ownership must remain",
+      "status": "registered_in_pinned_source; no deployed-host probe or execution in this audit"
+    },
+    {
+      "index": 5,
+      "name": "weight_linear_forward",
+      "implementation_paths": [
+        "src/mcp/weight_forward.rs"
+      ],
+      "fields": "ForwardLinearParams.source, inputs:Vec<Vec<f32>>, bias:Option<Vec<f32>>",
+      "current_scope": "sequential F32 rank2; at most64 rows; bias supplied separately",
+      "bridge_requirement": "not full fit53 F64 forward or model profile",
+      "status": "registered_in_pinned_source; no deployed-host probe or execution in this audit"
+    },
+    {
+      "index": 6,
+      "name": "weight_linear_ridge_plan",
+      "implementation_paths": [
+        "src/mcp/weight_ridge.rs",
+        "src/mcp/weight_ridge_qr.rs",
+        "src/mcp/weight_trust_region.rs"
+      ],
+      "fields": "RidgePlanParams: features/targets/sample_weights/base_weights:f64, lambda, optional L2 radius",
+      "current_scope": "F64 supervised solve; publishes weights_f64 plus explicitly lowered F32 edits; trust ball anchors exactly F32",
+      "bridge_requirement": "no-gradient still fitted training; generated F32 edits not unchanged Q26/B35",
+      "status": "registered_in_pinned_source; no deployed-host probe or execution in this audit"
+    },
+    {
+      "index": 7,
+      "name": "weight_bellman_plan",
+      "implementation_paths": [
+        "src/mcp/weight_bellman.rs"
+      ],
+      "fields": "states[].actions[6], Terminal(value:f64) or Continue(branches(probability,successor,reward,fee))",
+      "current_scope": "ordered raw F64; successor < parent; sum tolerance1e-12, no normalize; at most2 continuing actions and3 branches",
+      "bridge_requirement": "reverse topology explicitly; normalized/rational/Q32 requires separate semantics",
+      "status": "registered_in_pinned_source; no deployed-host probe or execution in this audit"
+    },
+    {
+      "index": 8,
+      "name": "weight_continuation_certificate",
+      "implementation_paths": [
+        "src/mcp/weight_certificate.rs",
+        "src/mcp/weight_certificate_exact.rs"
+      ],
+      "fields": "checkpoint_json; hidden_f64_le_hex; teacher_q_f64_le_hex; multiplier_f64_le_hex; source pins",
+      "current_scope": "exact binary64 integer algebra; fixed147 coefficient ball and supplied rows",
+      "bridge_requirement": "scope-specific reusable checker; does not authenticate hidden/source or NDU value",
+      "status": "registered_in_pinned_source; no deployed-host probe or execution in this audit"
+    },
+    {
+      "index": 9,
+      "name": "weight_semantic_replay",
+      "implementation_paths": [
+        "src/mcp/weight_semantic.rs",
+        "src/mcp/weight_semantic/lib.rs"
+      ],
+      "fields": "request_json exact bytes; expected request/core/target SHA",
+      "current_scope": "one declared endpoint schedule/causal traces; rounded F64 tanh/exp and pinned reductions",
+      "bridge_requirement": "source full replay exists in Rust; no current WSP30 profile equivalence inferred",
+      "status": "registered_in_pinned_source; no deployed-host probe or execution in this audit"
+    },
+    {
+      "index": 10,
+      "name": "weight_semantic_certificate",
+      "implementation_paths": [
+        "src/mcp/weight_semantic_certificate.rs"
+      ],
+      "fields": "replay + source pins + source_row/competitor/multiplier witnesses",
+      "current_scope": "derives hidden/labels/masks then exact continuation join; cooperative30s; no external source authentication",
+      "bridge_requirement": "use explicit evaluator generation; not full all-state objective",
+      "status": "registered_in_pinned_source; no deployed-host probe or execution in this audit"
+    },
+    {
+      "index": 11,
+      "name": "weight_guarded_linear_patch",
+      "implementation_paths": [
+        "src/mcp/weight_guard.rs",
+        "src/mcp/weight_guard_journal.rs"
+      ],
+      "fields": "GuardedPatchParams.patch, inputs/bias:f32, Objective, minimum_gain, constraints, optional exact F32 norm",
+      "current_scope": "finite supplied MSE or ActionValue; strict gain; complement/terminalQ/preserve; reverse on failure",
+      "bridge_requirement": "does not evaluate candidate-occupancy trajectory NDU; cannot use Q predictions as reward",
+      "status": "registered_in_pinned_source; no deployed-host probe or execution in this audit"
+    },
+    {
+      "index": 12,
+      "name": "weight_profiles",
+      "implementation_paths": [
+        "src/mcp/weight.rs",
+        "src/mcp/weight_config.rs"
+      ],
+      "fields": "WeightWorkerProfile map",
+      "current_scope": "administrator-owned Python resident worker and optional native Rust socket-client profile",
+      "bridge_requirement": "add separately typed HIA owner profile; current native_client is transport",
+      "status": "registered_in_pinned_source; no deployed-host probe or execution in this audit"
+    },
+    {
+      "index": 13,
+      "name": "weight_open",
+      "implementation_paths": [
+        "src/mcp/weight.rs"
+      ],
+      "fields": "WeightOpenParams(profile,idempotency_key,params)",
+      "current_scope": "creates/recovers resident --serve worker; session based on profile/key",
+      "bridge_requirement": "local one-shot adapter has no --serve/open provider",
+      "status": "registered_in_pinned_source; no deployed-host probe or execution in this audit"
+    },
+    {
+      "index": 14,
+      "name": "weight_call",
+      "implementation_paths": [
+        "src/mcp/weight.rs"
+      ],
+      "fields": "WeightCallParams(session_id,request_id,op,params)",
+      "current_scope": "rewrites request_id to id and injects params.timeout_ms; original owner client job",
+      "bridge_requirement": "strict local envelope rejects direct forwarding; explicit transformation and dual request hashes needed",
+      "status": "registered_in_pinned_source; no deployed-host probe or execution in this audit"
+    },
+    {
+      "index": 15,
+      "name": "weight_status",
+      "implementation_paths": [
+        "src/mcp/weight.rs"
+      ],
+      "fields": "WeightStatusParams(session_id,request_id?,wait_seconds?)",
+      "current_scope": "read original job; max30s wait",
+      "bridge_requirement": "reuse original owner binding; no science status inferred from process success",
+      "status": "registered_in_pinned_source; no deployed-host probe or execution in this audit"
+    },
+    {
+      "index": 16,
+      "name": "weight_read",
+      "implementation_paths": [
+        "src/mcp/weight.rs"
+      ],
+      "fields": "WeightReadParams(session_id,request_id?,stdout_offset?,stderr_offset?,limit?)",
+      "current_scope": "bounded original logs; not rerun",
+      "bridge_requirement": "reuse page/read semantics; result and artifacts separately authenticate",
+      "status": "registered_in_pinned_source; no deployed-host probe or execution in this audit"
+    },
+    {
+      "index": 17,
+      "name": "weight_close",
+      "implementation_paths": [
+        "src/mcp/weight.rs"
+      ],
+      "fields": "WeightCloseParams.session_id",
+      "current_scope": "closes admission and requests original resident cancellation",
+      "bridge_requirement": "one-shot HIA effects cannot be described as automatically rolled back by close",
+      "status": "registered_in_pinned_source; no deployed-host probe or execution in this audit"
+    }
+  ],
+  "critical_findings": [
+    {
+      "id": "G1",
+      "code": "WIRE_CONTRACT_MISMATCH",
+      "evidence": [
+        "src/mcp/weight.rs:call",
+        "examples/wsp_native_candidate_transaction/local_adapter_v2/request_contract.py:envelope",
+        "workers/weight/weight_runtime/providers.py:load_provider"
+      ],
+      "finding": "WeightCallParams-shaped local request is not a registered resident-worker provider. id and timeout rewriting is deterministically rejected by the strict local envelope."
+    },
+    {
+      "id": "G2",
+      "code": "STORAGE_AND_PRECISION_DOMAIN_MISMATCH",
+      "evidence": [
+        "src/mcp/weight_tensor.rs:unhex,width",
+        "src/mcp/weight_forward.rs:calculate",
+        "examples/wsp_native_candidate_transaction/fit53_adapter.py:head,rebuild"
+      ],
+      "finding": "Existing F32/F16/BF16 artifacts and F32 linear inference cannot accept F64 gzip/JSON and 196-word interleaved head without a distinct adapter/generation."
+    },
+    {
+      "id": "G3",
+      "code": "ORIGINAL_EVALUATOR_VS_FFI_HOST",
+      "evidence": [
+        "examples/wsp_native_candidate_transaction/local_adapter_v2/backend.py:run_registered",
+        "examples/wsp_native_candidate_transaction/local_adapter_v2/pipeline.py:validate_pipeline"
+      ],
+      "finding": "Retained evidence profile belongs to original full scientific execution; current host qualifies opaque-word ABI only. Do not compare or replace the two as one profile."
+    },
+    {
+      "id": "G4",
+      "code": "MATHEMATICAL_OBJECT_MISMATCH",
+      "evidence": [
+        "src/mcp/weight_bellman.rs",
+        "src/mcp/weight_semantic/target_contract.json",
+        "examples/wsp_ndu_q32_branch_dag/fit53_adapter_v1/encode.py"
+      ],
+      "finding": "Ordered raw F64, exact-normalized stored graph and quantized Q32 interval are distinct contracts; same endpoint/schema names do not join their verdicts."
+    },
+    {
+      "id": "G5",
+      "code": "U64_FOREIGN_STATUS_REQUIRED",
+      "evidence": [
+        "examples/wsp_native_candidate_transaction/api.py:NativeController",
+        "examples/wsp_ndu_q32_branch_dag/api.py:NativeQ32DAG",
+        "examples/wsp_native_candidate_transaction/real_checkpoint_qualification_v2/evidence/native_v1/run/RESULTS.json"
+      ],
+      "finding": "FFI result is u64 and actual alias refusal is4<<32. Source u32 result terminology must not truncate the exported wrapper return."
+    },
+    {
+      "id": "G6",
+      "code": "LOCAL_RETAINED_AUTHORITY_ONLY",
+      "evidence": [
+        "examples/wsp_native_candidate_transaction/local_adapter_v2/registry.py:RECIPES",
+        "examples/wsp_native_candidate_transaction/local_adapter_v2/backend.py:run_registered"
+      ],
+      "finding": "Only two fixed retained recipes, no new model/DP verification, no autonomous optimal candidate planner or live model adoption."
+    }
+  ],
+  "reference_scan": {
+    "scope": "only listed read non-test weight source/contract files at exact commit; not deployed code or all repository",
+    "files": [
+      "src/mcp/weight.rs",
+      "src/mcp/weight_artifact.rs",
+      "src/mcp/weight_artifact_cohort.rs",
+      "src/mcp/weight_bellman.rs",
+      "src/mcp/weight_certificate.rs",
+      "src/mcp/weight_certificate_exact.rs",
+      "src/mcp/weight_config.rs",
+      "src/mcp/weight_forward.rs",
+      "src/mcp/weight_guard.rs",
+      "src/mcp/weight_guard_journal.rs",
+      "src/mcp/weight_native.rs",
+      "src/mcp/weight_norm.rs",
+      "src/mcp/weight_ridge.rs",
+      "src/mcp/weight_ridge_qr.rs",
+      "src/mcp/weight_semantic.rs",
+      "src/mcp/weight_semantic/lib.rs",
+      "src/mcp/weight_semantic/target_contract.json",
+      "src/mcp/weight_semantic_certificate.rs",
+      "src/mcp/weight_tensor.rs",
+      "src/mcp/weight_trust_region.rs"
+    ],
+    "needles": {
+      "wsptxv1_f4": [],
+      "transaction.so": [],
+      "word_patch.so": [],
+      "wspndu_q32dag": [],
+      "wsp_native_candidate_transaction": [],
+      "local-hia": []
+    }
+  },
+  "existing_refusals_are_not_bugs": [
+    "F64 rejected by legacy exact tensor patch",
+    "unsupported provider rejected by resident worker",
+    "unknown or incomplete local request stays indeterminate"
+  ],
+  "this_package_changes_existing_source": false,
+  "ref_updates": 0,
+  "host_or_science_calls": 0
+}

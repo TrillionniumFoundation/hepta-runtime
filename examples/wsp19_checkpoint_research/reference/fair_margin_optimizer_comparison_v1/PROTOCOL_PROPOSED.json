@@ -1,0 +1,570 @@
+{
+  "schema": "hepta-fair-fixed-q-margin-direct-vs-projected-supergradient-proposal-v1",
+  "status": "PROPOSED_NOT_EXECUTABLE",
+  "purpose": "Compare one direct LP with one projected supergradient method on identical frozen features, fixed labels, domain, capped signed margin and evaluation information.",
+  "approval": {
+    "source_implementation_exists_for_this_proposal": false,
+    "new_source_qualification_completed": false,
+    "common_packet_frozen": false,
+    "paired_execution_approved": false,
+    "root_review_and_fresh_exact_request_required": true
+  },
+  "actions_performed_in_this_design": {
+    "git_source_and_retained_public_metadata_reads": true,
+    "host_calls": 0,
+    "provider_calls": 0,
+    "actual_parameter_or_array_decodes": 0,
+    "new_candidates": 0,
+    "new_seeds": 0,
+    "model_forward_calls": 0,
+    "gradient_updates": 0,
+    "solver_calls": 0,
+    "dp_calls": 0,
+    "native_calls": 0,
+    "build_calls": 0,
+    "git_ref_updates": 0
+  },
+  "historical_work": {
+    "changed_frozen_protocols": [],
+    "excluded_from_new_science": [
+      "Original Q26 replay",
+      "WSP32 rerun",
+      "Existing four-arm rerun",
+      "Already-frozen 32-world four-arm protocol",
+      "Any fresh-world or seed generation"
+    ],
+    "old_GD20000": {
+      "source": "S6",
+      "protocol": "S7",
+      "reused_as_new_baseline": false,
+      "what_was_fair": "Its comparison with historical direct_ridge used the same weighted ridge objective, first eight TRAIN worlds, and 147-word head support.",
+      "why_not_fair_against_Q26": "Its quadratic anchored-continuation target, eight TRAIN worlds, absence of Q26 box, and iteration-only budget differ from fixed-oldguard max-min margin on old1004.",
+      "per_head_steps": 20000,
+      "head_systems": 3,
+      "old_source_reports_gradient_updates": 60000,
+      "lambda": "1/1000",
+      "input_TRAIN_PUBLICS_gzip_sha256": "5903b1ac76387ab25a6a24d996869c800b2752f0742e3f7e0c50f02caa3bc90b"
+    },
+    "no_inference_of_all_gradient_methods_inferiority": true,
+    "no_new_strategy_gain_from_reexpressing_same_oldguard": true
+  },
+  "cohort": {
+    "name": "fair_margin_current_snapshot_old1004_v1",
+    "role": "Already-exposed development cohort; not a fresh or unseen holdout.",
+    "chosen_snapshot": "WSP30 observations separately validated by WSP32",
+    "snapshot_archive": {
+      "bytes": 440923,
+      "sha256": "3e1e137a721d33c6344adcfc4c0332413573eb8d8e7b7647983d771d399e193f",
+      "schema_source": "S11",
+      "exact_members": 19,
+      "public_members": 13,
+      "private_members": 6,
+      "max_member_bytes": 2000000,
+      "whole_and_member_hashes_required": true
+    },
+    "parent": {
+      "gzip_sha256": "f08c9cf21a819ab3b666447533caa3cfbc022a3da2da4ea11df07d8268513edd",
+      "canonical_sha256": "a8ee86a325ff01069177f33b3c7f617d5d2fa7135336779d99a261e43a1a3ea2",
+      "retain_original_gzip_bytes": true
+    },
+    "worlds": [
+      {
+        "world_id": "fit53_prospective_law_audit_20261214_v1/iid/0",
+        "states": 459,
+        "original_q26_H_sha256": "4d7336395b33556a96a24d6e981a2e0a4be49457fdfefe062c41601befbd1a74",
+        "chosen_snapshot_H_sha256": "600db1833111afe8b4fbc4bf0e4b69eed2f5c06acce7d453fde165c6c1543b2e",
+        "target_actions_sha256": "d5cc8d1d011b658a6423847a4bcce6cf900f98f9f2a1f94ef8e4525c45a56afc",
+        "normalized_known_graph_sha256": {
+          "independent": "3b6cff66a51ac9c079c50e5bec0ce202c88d17000cb9956e511234fe5d923875",
+          "learned": "13d018fc0477f3330b1217670def570520d6f4ee872342bf60b07517f3d624c4"
+        },
+        "retained_oldguard_exact_value_sha256": {
+          "independent": "b9fbbc0e492ab51845f17f20fcc66995532dc116789c1738ce203c19992d50f8",
+          "learned": "9649b8fedd440549bb0e440d46924e9170b53a65179913f8315348be760ba9e7"
+        }
+      },
+      {
+        "world_id": "fit53_prospective_law_audit_20261214_v1/ood/0",
+        "states": 545,
+        "original_q26_H_sha256": "5047978ba7da169967bd3e216501dacc81f9b08e1777f14575e634f82abec9dc",
+        "chosen_snapshot_H_sha256": "e79a9bd37b4a05283f83d0d696d593bbf1636f4c1dc2b0cb6e823ef5a4c83dbe",
+        "target_actions_sha256": "f472bc0de305ff6bcbc5f3dae7e1ce09d62bf120433a508b89efe9983f4d1fb0",
+        "normalized_known_graph_sha256": {
+          "independent": "ce1dc3425827429e6a6d247f2bb44868b9a53435dec612e42e6df0ded50de3d5",
+          "learned": "6a4ecd6d93da3ba1292bb190bf0af0c43befa0601167f5a54d3458c81a571d12"
+        },
+        "retained_oldguard_exact_value_sha256": {
+          "independent": "b1fe63e8d8d13989d9c884241f2f777b68151b64e1857b8bd53ebded1e146717",
+          "learned": "08d9d5bfb43312775b3e6b817d2b0729c8256db0193aeacd95610c8908306e0c"
+        }
+      }
+    ],
+    "states_total": 1004,
+    "masked_action_domain": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "shared_target_policy": "The already-fixed oldguard action in each retained state; no target regeneration.",
+    "current_affine_identity": {
+      "A_sha256": "e16fdc6dc441edd9a25c78a3386c8a53b1954776fe80973ea67b314467760099",
+      "exact_rhs_sha256": "7479f18b08ba93335321998b3f4138509a7f774a7eeded4059f6aacfbd2b9e27",
+      "row_metadata_sha256": "a9ec6123e28b5596799027c8b32a0cfdc2b213dfadd39d7641c0a94d2206fa4f",
+      "editable_rows": 1500,
+      "width": 147,
+      "strict_rows": 723,
+      "weak_rows": 777,
+      "fixed_terminal_rows": 1284
+    },
+    "former_Q26_affine_identity_do_not_reuse": {
+      "A_sha256": "101a9cce783aff9cabd2d7a6ad91b5760348d416a6e0481989a9985819ca4b67",
+      "exact_rhs_sha256": "a3cdae10c9bc7a71a6117efc309e06cee8a789d2020383155e393996261c4227",
+      "row_metadata_sha256": "a9ec6123e28b5596799027c8b32a0cfdc2b213dfadd39d7641c0a94d2206fa4f"
+    },
+    "original_Q26_H_equals_current_H": false,
+    "automatic_input_substitution": false,
+    "regenerate_hidden_or_worlds": false,
+    "new_holdout_count": 0,
+    "newly_registered_random_seeds": [],
+    "result_scope": "Conditional on this exposed finite cohort and four fixed point-law graphs."
+  },
+  "common_problem": {
+    "editable_actions": [
+      1,
+      2,
+      3
+    ],
+    "head_shape": [
+      4,
+      49
+    ],
+    "editable_shape": [
+      3,
+      49
+    ],
+    "editable_binary64_words": 147,
+    "belief_fixed_words": 49,
+    "feature_width": 49,
+    "hidden_features": 48,
+    "bias_word_exact": "1",
+    "require_abs_stored_hidden_le_one": true,
+    "max_nonzero_coefficients_per_row": 98,
+    "require_abs_A_entry_le_one": true,
+    "gradient_l2_squared_upper": "98",
+    "row_l1_upper": "98",
+    "exact_model": "F(stored H) dot (F(parent head)+delta); fixed-terminal F(stored complete-forward scores). Not old rounded Q output plus H*delta.",
+    "inequality_sign": "competitor block +h; target block -h; A*delta+t<=b",
+    "b_exact": "Original finite-word rational RHS with no b64 substitution in certification.",
+    "b64_rule": "Nearest-even binary64 of each exact RHS, same bytes to both workers.",
+    "fixed_terminal_gate": "Original first-index tie rule before any optimizer; incompatible fixed comparisons imply both arms BLOCKED_FIXED_TERMINAL.",
+    "work_box": "134217727/2147483648",
+    "actual_box": "268435455/4294967296",
+    "addition_reserve": "1/4294967296",
+    "earlier_frobenius_cap": "1.006604115",
+    "cap": "1",
+    "required_exact_affine_margin": "1/65536",
+    "required_actual_machine_margin": "1/131072",
+    "objective": "F_R*=max_{delta in [-R,R]^147} min(1,min_i(b_i-a_i.delta))",
+    "signed_extension": {
+      "both_arms_same": true,
+      "LP_t_lower": null,
+      "LP_t_upper": "1",
+      "original_Q26_t_lower": "0",
+      "equivalence": "If F_R*>=0, the original nonnegative-t LP has the same optimum. If F_R*<0 it is infeasible.",
+      "negative_margin_is_accepted_primal": false,
+      "old_Q26_source_modified": false
+    },
+    "actual_delta_rule": "Fraction(reloaded new binary64 word)-Fraction(parent binary64 word)",
+    "algorithm_primal_domain": "work_box using projected recommendation",
+    "model_primal_domain": "actual_box using actual stored-word delta",
+    "reserve_optimum_difference_bound": "98*(actual_box-work_box)",
+    "forbidden_objective_changes": [
+      "ridge loss",
+      "cross-entropy",
+      "Brier optimization",
+      "softmin/logsumexp objective",
+      "new regularizer",
+      "new labels",
+      "NDU-based target reselection"
+    ]
+  },
+  "common_packet": {
+    "status": "NOT_MATERIALIZED",
+    "packet_sha256": null,
+    "packet_manifest_sha256": null,
+    "b64_sha256": null,
+    "raw_support_map_sha256": null,
+    "contents": [
+      "A_le_f64",
+      "exact_rhs_fraction_strings",
+      "b_le_f64",
+      "row_metadata",
+      "fixed target and mask identity",
+      "parent Q-head words and support map",
+      "work/actual radii and cap",
+      "common source/goal identities"
+    ],
+    "byte_identical_for_both_workers": true,
+    "absent_from_optimizer_inputs": [
+      "Historical Q26 candidate weights",
+      "historical GD coefficients",
+      "historical normalized dual/marginals",
+      "new validation metrics",
+      "point-law reward arrays",
+      "fresh 32-world information"
+    ],
+    "verify_current_A_and_exact_rhs_hashes_before_both_workers": true,
+    "pipeline_binding": [
+      "whole parent gzip and canonical identity",
+      "state/public feature encoder",
+      "representation and projection sources",
+      "feature width and bias",
+      "generation identity",
+      "numerical library and dispatch profile",
+      "stored H bytes and state order"
+    ],
+    "tokenizer_policy": "typed NA only for this frozen numerical pipeline; not generic permission to omit tokenizer identity",
+    "fixed_source_basis": {
+      "WSP32_protocol_sha256": "c543b3ae8c9662d909f975e430c00f3c4eb69f75fb6a85e67d3e8d7b167c9fe8",
+      "historical_repository": "TrillionniumFoundation/hepta-private-ci",
+      "historical_commit": "5669aa349fde9eb0b6692dbfaa55a1b9897f6e69",
+      "frozen_research_commit": "0bfce6fa40371d28adb6ab98288328a9e6ce95ff"
+    },
+    "exact_new_loader_source_sha256": null,
+    "no_call_to_original_prepare_world": true,
+    "old_snapshot_worlds_loader_is_not_side_effect_free": "S11 worlds() computes target and baseline values. The new implementation must separate loading from DP and count every DP; do not reuse it wholesale and claim zero DP."
+  },
+  "arms": [
+    {
+      "name": "direct_lp",
+      "mechanism": "One HiGHS LP plus analytic exact certificates",
+      "optimizer_calls_max": 1,
+      "no_closed_form_general_LP_claim": true,
+      "no_model_backpropagation": true,
+      "external_warm_start": null,
+      "internal_basis": "Solver-owned; not claimed to start numerically at delta=0.",
+      "method": "scipy.optimize.linprog(method='highs')",
+      "LP": {
+        "variables": 148,
+        "A_ub": "[A,ones(1500)]",
+        "b_ub": "common b64",
+        "objective": "[zeros(147),-1]",
+        "delta_bounds": "[-R,R]",
+        "t_bounds": [
+          null,
+          1
+        ]
+      },
+      "solver_options": {
+        "presolve": true,
+        "primal_feasibility_tolerance": 1e-9,
+        "dual_feasibility_tolerance": 1e-9,
+        "time_limit": 50
+      },
+      "numeric_status_not_a_certificate": true,
+      "sole_recommendation": "Finite returned delta or no recommendation; one common final projection; no second solve/repair.",
+      "own_dual": "Exactly normalize clipped negatives of this run's <=-row stored marginals; no valid mass => cap-only witness U=1."
+    },
+    {
+      "name": "projected_supergradient",
+      "mechanism": "Deterministic full-row projected supergradient ascent of the same nonsmooth concave margin",
+      "optimizer_calls_max": 1,
+      "full_model_training": false,
+      "autodiff_or_backpropagation_passes": 0,
+      "initial_delta": "all 147 zeros",
+      "randomness": false,
+      "maximum_complete_steps": 16384,
+      "eta_exact": "work_box/128",
+      "cap_row_position": "after all 1500 editable rows",
+      "oracle": "Frozen single-thread optimized FP64 GEMV A*delta, then b64-result; append exact cap score 1; first numeric argmin in fixed row order. Bind NumPy/BLAS binary, layout and dispatch; no deliberately scalar Python dot-product baseline.",
+      "update": "g=-a_active (or zero for cap); binary64 multiply then add; coordinate clip to representable work_box.",
+      "expected_FP_contract": "Round-to-nearest binary64, gradual underflow, no overflow or mixed/approximate products. Each term is used once in a rounded multiply/add reduction tree with at most 294 rounding nodes including RHS subtraction; FMA may reduce the rounding count. Without proof of this structure do not claim the numerical convergence bound.",
+      "output": "Exact dyadic sum of the completed iteration input vectors delta_0..delta_(K-1), divided by K; round to F64; apply the common final projection.",
+      "output_not_selected_from_alternatives": true,
+      "hard_stop_without_complete_return": "NO_RECOMMENDATION; preserve started/completed counters and partial evidence; no fallback/rerun.",
+      "own_dual": "Exact integer active-row counts divided by actual K, including cap count. K=0 has no nontrivial witness.",
+      "operations_budget_derived_not_observed": {
+        "coefficient_multiplications_max": 3612672000,
+        "coordinate_updates_max": 2408448,
+        "coefficient_accumulation_additions_or_subtractions_max": 3612672000
+      },
+      "machine_bound_status_before_future_qualification": "UNPROVED_ASSUMPTIONS",
+      "ideal_bound": "147*R^2/(2*eta*K)+98*eta/2",
+      "ideal_full_horizon_bound": "245*R/256",
+      "numerical_oracle_bound": "epsilon=max_i(abs(F(b64_i)-b_i)+gamma_294*(abs(F(b64_i))+R*||a_i||1)+294*nu/(1-294*u))",
+      "numeric_iteration_bound": "ideal_bound+2*epsilon+D*zeta/eta+zeta^2/(2*eta), with D=26R, zeta=13*(gamma_2*(R+eta)+2nu/(1-2u))",
+      "final_rounding_bound": "Add E(e_avg)+E(e_ser), E(e)=max_i sum_j |a_ij|*|e_j|.",
+      "u": "1/9007199254740992",
+      "nu": "2^-1074",
+      "K_must_be_observed_not_assumed_N": true,
+      "loose_worst_case_bound_is_not_an_observed_gap": true
+    }
+  ],
+  "fairness": {
+    "one_common_input_assembly": true,
+    "one_common_packet": true,
+    "same_parent": true,
+    "same_rows": true,
+    "same_exact_and_numerical_RHS": true,
+    "same_labels": true,
+    "same_support": true,
+    "same_work_and_actual_boxes": true,
+    "same_margin_objective": true,
+    "same_eval_information": true,
+    "same_hard_compute_cap_per_optimizer": true,
+    "forced_equal_spend": false,
+    "sequential_fresh_workers": true,
+    "execution_order": [
+      "direct_lp",
+      "projected_supergradient"
+    ],
+    "no_cross_arm_output_visibility_before_both_are_sealed": true,
+    "common_candidate_selector": "The arm's one predeclared recommendation only. No validation-based choice of iterate/average/best checkpoint; no replacement candidate.",
+    "same_common_final_projection": true,
+    "projection_raw_violation_must_be_reported": true,
+    "full_forward_once_per_structurally_valid_candidate_even_if_ideal_margin_fails": true,
+    "evaluation_failure_does_not_create_second_candidate": true,
+    "no_new_seed_or_multi_seed_claim": true,
+    "historical_labels_and_metrics_already_exposed": true,
+    "prospective_blind_generalization_claim": false,
+    "optimization_family_claim": "One LP implementation versus one specified projected-supergradient implementation, not all direct editing versus all training."
+  },
+  "certificates": {
+    "exact_domain_reconstruction_required": true,
+    "full_actual_checkpoint_roundtrip_required": true,
+    "sparse_word_support_guard_required": true,
+    "actual_word_delta_not_rounded_subtraction": true,
+    "recommendation_work_primal": "L_work=min(1,min(b-A*projected_recommendation)), only when exactly in work_box",
+    "actual_R0_primal": "L_actual=min(1,min(b-A*actual_delta)), only when exactly in actual_box",
+    "upper": "U_R=min(1,p_cap+sum_i p_i*b_i+R*||sum_i p_i*a_i||1), p exact nonnegative simplex.",
+    "retain_residual_L1_term": true,
+    "each_arm_own_upper_and_gap": true,
+    "shared_upper_reporting": {
+      "allowed_only_after_both_output_seals": true,
+      "no_extra_solver": true,
+      "value": "min(1,U_direct,U_projected)",
+      "label": "Shared post-hoc reference certificate; not produced independently by each arm.",
+      "feeds_back_to_optimizer": false
+    },
+    "signed_margin_never_clamped": true,
+    "original_primal_valid_only_L_ge_zero": true,
+    "primal_dual_gap_null_if_original_primal_invalid": true,
+    "exact_maxmin_gap_may_be_reported_for_negative_signed_primal": true,
+    "no_primal_bound_if_out_of_declared_box": true,
+    "impossible_only_if_strict_U_lt_required": true,
+    "U_equal_required_does_not_exclude_feasibility": true,
+    "work_and_actual_radius_gaps_separate": true,
+    "original_solver_objective_and_residual_separate_from_proof": true
+  },
+  "evaluation": {
+    "data_is_exposed": true,
+    "representation_or_new_world_generation": 0,
+    "model": "Original complete NumpyPolicy with fixed WSP32 current-profile contract",
+    "required_profile": {
+      "selected_public_sha256": "39336929f3b152ebe1c154ea2b63f7f93ce52b112574b210a8629199b9df4e57",
+      "selected_private_sha256": "0aa9b31a35053fb64a251b1cb311c05db9aec3806b915dcbb04b0a358f72a291",
+      "declared_source": "S8/S12",
+      "all_previous_binary_identities_required": true,
+      "additional_noncolliding_libraries_disclosed": true,
+      "before_and_after": true,
+      "hash_alone_is_not_full_forward_proof": true
+    },
+    "if_profile_cannot_be_matched": "NOT_READY; do not regenerate H or relax the frozen comparison",
+    "model_action_tie_rule": "Smallest legal action index wins equality; target index greater than rival requires strictly positive gap.",
+    "fixed_terminal_precheck_once": true,
+    "postserialization_target_actions_all_1004_required": true,
+    "terminal_words_unchanged_required": true,
+    "belief_words_unchanged_required": true,
+    "outside_support_canonical_content_unchanged_required": true,
+    "actual_machine_gap": "F(stored target score)-F(stored rival score), compare to 1/131072.",
+    "hidden_audit": "Independent W1/tanh recomputation from original returned mass/bank; not another representation call or inline-temporary capture.",
+    "NDU_object": "Finite normalized point-law additive expected terminal reward minus branch fees. Not general nonlinear/path-dependent NDU.",
+    "laws": [
+      "learned",
+      "independent"
+    ],
+    "normalized_exact_DP": "Four parent graph values once, four graphs per candidate; share parent caches without recomputation.",
+    "original_raw_float_DP": "Same parent/candidate actions and original raw graph, separately labeled diagnostics; never replace normalized Fraction proof.",
+    "parent_value_updates_max": 2008,
+    "candidate_value_updates_max": 4016,
+    "total_updates_per_DP_numeric_family_max": 6024,
+    "risk_reports": [
+      "Each of four roots V and delta from A",
+      "Each of four all-state minimum delta and negative count",
+      "Worst of the four root deltas and equal-weight mean, secondary only",
+      "Actual action/mask/first-tie mismatches",
+      "Actual affine and machine minimum margin",
+      "Constraint violations and changed/support/terminal words",
+      "Actual Linf and L2-squared edit size"
+    ],
+    "not_measured_risk": [
+      "CVaR",
+      "VaR",
+      "maximum drawdown",
+      "unknown-law robustness",
+      "live trading profit"
+    ],
+    "model_quality_eligibility": "Same exact affine margin, original complete-forward target/tie/terminal/profile, and all-state no-drop on each known point law. Informational offline eligibility only, no activation.",
+    "any_single_world_law_regression_not_hidden_by_average": true,
+    "fixed_unknown_law_not_rectangular_Bellman": true,
+    "same_actions_same_graph_implies_exact_same_values": true,
+    "margin_improvement_does_not_imply_new_policy_value_gain": true
+  },
+  "proposed_budgets_not_observed": {
+    "paired_attempts_max": 1,
+    "optimizer_workers_sequential": true,
+    "candidate_checkpoints_max": 2,
+    "input_preparation": {
+      "cpu_cores": 1,
+      "memory_bytes": 2147483648,
+      "cpu_hard_seconds": 60,
+      "wall_hard_seconds": 90,
+      "snapshot_NPZ_arrays_decoded_max": 20,
+      "parent_checkpoint_JSON_decodes_max": 1,
+      "new_H_generations": 0,
+      "new_worlds": 0,
+      "model_calls": 0,
+      "DP_calls": 0
+    },
+    "each_optimizer": {
+      "cpu_cores": 1,
+      "memory_bytes": 1073741824,
+      "cpu_hard_seconds": 60,
+      "wall_hard_seconds": 90,
+      "soft_wall_seconds": 50
+    },
+    "each_candidate_validation": {
+      "cpu_cores": 1,
+      "memory_bytes": 2147483648,
+      "cpu_hard_seconds": 180,
+      "wall_hard_seconds": 240,
+      "predict_calls_max": 1004,
+      "independent_hidden_audit_calls_max": 1004
+    },
+    "total_science": {
+      "LP_calls_max": 1,
+      "projected_runs_max": 1,
+      "projected_complete_steps_max": 16384,
+      "predict_calls_max": 2008,
+      "independent_hidden_audit_calls_max": 2008,
+      "baseline_predict_calls": 0,
+      "normalized_Fraction_DP_calls_max": 12,
+      "legacy_raw_float_DP_calls_max": 12,
+      "optimal_policy_DP_calls": 0,
+      "policy_improvement_calls": 0,
+      "model_backpropagation_passes": 0,
+      "new_native_calls": 0,
+      "new_build_calls": 0,
+      "GPUs": 0,
+      "new_seeds": 0,
+      "new_holdouts": 0
+    },
+    "baseline_DP_accounting": "The four parent Fraction and four parent float DPs are included in the validation aggregate (not input preparation and not repeated per arm).",
+    "packaging": {
+      "cpu_cores": 1,
+      "cpu_hard_seconds": 30,
+      "wall_hard_seconds": 60
+    },
+    "whole_pair": {
+      "cpu_cores": 1,
+      "memory_bytes": 2147483648,
+      "cpu_aggregate_hard_seconds": 600,
+      "wall_hard_seconds": 900,
+      "new_artifact_bytes_max": 67108864
+    },
+    "fixed_graph_caps": {
+      "worlds": 2,
+      "states": 1004,
+      "point_law_graphs": 4,
+      "actions_per_state_max": 6,
+      "total_edge_records_max": 131072
+    },
+    "no_budget_transfer_or_retry": true,
+    "no_forced_long_experiment": true,
+    "accounting_not_claimed_executed": true
+  },
+  "cost_reporting": {
+    "fields": [
+      "attempt/job identity and authoritative termination status",
+      "worker/source/environment/input digests",
+      "started/completed optimizer, step, forward, audit and DP counts",
+      "CPU and monotonic wall per phase",
+      "peak RSS/resource termination",
+      "bytes transferred/read/written",
+      "environment and preparation cost",
+      "candidate serialization and exact proof cost",
+      "full validation and evidence packaging cost",
+      "inherited feature/oldguard label construction cost or explicit unknown"
+    ],
+    "paired_total": "C_common+C_LP+C_PSG+C_parent_eval+C_LP_eval+C_PSG_eval+C_pack_transport",
+    "standalone_incremental": "For either arm include the full necessary common and parent-evaluation cost, not an asymmetric half.",
+    "amortized_common_half_optional_secondary": true,
+    "cold_from_checkpoint": "Do not report complete unless ancestor feature/label construction cost is measured or separately sourced. Reused historical work is not zero.",
+    "solver_wall_only_is_not_end_to_end": true,
+    "measured_single_pair_not_statistical_speedup_estimate": true,
+    "infrastructure_waiting_and_computation_separate": true,
+    "dispatch_unknown_is_not_zero_cost_or_success": true,
+    "continued_work_after_terminal_result": false
+  },
+  "future_execution_policy": {
+    "preferred_optimizer_resources": [
+      "HeptaRuntime Colab CPU",
+      "HeptaRuntime Kaggle CPU"
+    ],
+    "actual_provider_selected": null,
+    "chosen_optimizer_image_sha256": null,
+    "immutable_future_source_manifest_sha256": null,
+    "future_pure_qualification_sha256": null,
+    "fixed_complete_forward_executor_identity": null,
+    "production_registration": false,
+    "deployment": false,
+    "profile_activation": false,
+    "adoption_pointer_change": false,
+    "fresh_unique_attempt_and_request_required_after_root_GO": true,
+    "no_execution_authorized_by_this_JSON": true,
+    "unknown_or_failure_no_new_key_replay": true,
+    "no_deletion_or_overwrite_of_previous_evidence": true
+  },
+  "implementation_gates": [
+    {
+      "id": "source",
+      "status": "PENDING",
+      "requirement": "New minimal harness/oracle/mean/certificate/evaluation/counting sources frozen and statically reviewed; no edits to old protocols."
+    },
+    {
+      "id": "input_packet",
+      "status": "PENDING",
+      "requirement": "Separate approved bounded preparation verifies all fixed inputs and constructs one common packet. Freeze exact packet/b64/support/pipeline hashes before optimizer dispatch."
+    },
+    {
+      "id": "arithmetic",
+      "status": "PENDING",
+      "requirement": "Qualify the optimized FP64 oracle's numerical contract and exact dyadic accumulator without imposing an unnecessary scalar implementation; otherwise report the machine convergence bound as unproved and rely on the independently checked endpoint certificate."
+    },
+    {
+      "id": "environment",
+      "status": "PENDING",
+      "requirement": "Pin common optimizer image and current-profile full-forward executor, verify source and complete numerical dependency identities."
+    },
+    {
+      "id": "root_GO",
+      "status": "PENDING",
+      "requirement": "Root publishes reviewed sources/input/qualification and exact bounded request; this plan alone is not approval."
+    }
+  ],
+  "source_index_file": "SOURCE_PINS.json",
+  "mathematics_file": "MATH_AND_FAIRNESS.zh-CN.md",
+  "claims_forbidden": [
+    "New experimental success",
+    "General GPT circuit-discovery reproduction",
+    "Full HIA implementation of either optimizer",
+    "NDU globally optimal weight plan",
+    "Unseen generalization result",
+    "Production model adoption",
+    "Complete fairness of historical GD20000 versus Q26",
+    "Equivalence of original Q26 H and current H"
+  ]
+}

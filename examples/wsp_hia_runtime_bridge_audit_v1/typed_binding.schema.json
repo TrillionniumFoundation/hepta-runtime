@@ -1,0 +1,264 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/TrillionniumFoundation/hepta-runtime/wsp-hia-typed-binding-proposal-v1",
+  "title": "Unexecuted WSP typed metadata/word boundary proposal",
+  "description": "No endpoint registration or effect authority. JSON shape is necessary only. Rust constructors and cross-field checks remain mandatory; no JSON numbers for physical words or native u64 statuses.",
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "not": {
+        "const": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope_id",
+        "generation",
+        "parent_artifact",
+        "parent_canonical",
+        "parent_payload",
+        "candidate_artifact",
+        "candidate_canonical",
+        "candidate_payload",
+        "source_manifest",
+        "tensor_layout",
+        "feature_pipeline",
+        "evaluation_profile",
+        "target_contract",
+        "world_law_state_manifest",
+        "coverage_manifest",
+        "goal_recipe",
+        "verifier_manifest",
+        "principal_uid",
+        "storage",
+        "evaluation",
+        "profile_use",
+        "evidence_kind"
+      ],
+      "properties": {
+        "scope_id": {
+          "$ref": "#/$defs/digest"
+        },
+        "generation": {
+          "$ref": "#/$defs/digest"
+        },
+        "parent_artifact": {
+          "$ref": "#/$defs/digest"
+        },
+        "parent_canonical": {
+          "$ref": "#/$defs/digest"
+        },
+        "parent_payload": {
+          "$ref": "#/$defs/digest"
+        },
+        "candidate_artifact": {
+          "$ref": "#/$defs/digest"
+        },
+        "candidate_canonical": {
+          "$ref": "#/$defs/digest"
+        },
+        "candidate_payload": {
+          "$ref": "#/$defs/digest"
+        },
+        "source_manifest": {
+          "$ref": "#/$defs/digest"
+        },
+        "tensor_layout": {
+          "$ref": "#/$defs/digest"
+        },
+        "feature_pipeline": {
+          "$ref": "#/$defs/digest"
+        },
+        "evaluation_profile": {
+          "$ref": "#/$defs/digest"
+        },
+        "target_contract": {
+          "$ref": "#/$defs/digest"
+        },
+        "world_law_state_manifest": {
+          "$ref": "#/$defs/digest"
+        },
+        "coverage_manifest": {
+          "$ref": "#/$defs/digest"
+        },
+        "goal_recipe": {
+          "$ref": "#/$defs/digest"
+        },
+        "verifier_manifest": {
+          "$ref": "#/$defs/digest"
+        },
+        "principal_uid": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "storage": {
+          "enum": [
+            "safetensors_f32",
+            "safetensors_f16",
+            "safetensors_bf16",
+            "fit53_gzip_json",
+            "fit53_head_f64_le_4x49",
+            "explicit_f64_dag_json",
+            "explicit_f64_witness_le",
+            "q32_branch_dag_packet_v1"
+          ]
+        },
+        "evaluation": {
+          "enum": [
+            "opaque_word_bytes",
+            "sequential_f32_linear",
+            "ordered_raw_stored_f64_dag",
+            "fixed_continuation_exact_binary64_units",
+            "retained_normalized_stored_graph_exact_rational",
+            "retained_f64_machine_forward",
+            "q32_stored_substochastic_enclosure"
+          ]
+        },
+        "profile_use": {
+          "enum": [
+            "no_numerical_evaluation",
+            "retained_original_evaluation",
+            "new_evaluation"
+          ]
+        },
+        "evidence_kind": {
+          "enum": [
+            "artifact_transformation",
+            "original_full_forward",
+            "fixed_state_objective",
+            "q32_interval",
+            "fixed_continuation_certificate",
+            "linear_output",
+            "ordered_dag_values"
+          ]
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "operation",
+        "capability",
+        "expected",
+        "observed"
+      ],
+      "properties": {
+        "schema": {
+          "const": "wsp-hia-typed-binding-proposal-v1"
+        },
+        "operation": {
+          "const": "metadata_match"
+        },
+        "capability": {
+          "enum": [
+            "existing_rust_exact_tensor_patch",
+            "existing_rust_f32_linear",
+            "existing_rust_ordered_f64_bellman",
+            "existing_rust_exact_continuation",
+            "research_retained_fit53_transaction",
+            "research_retained_fit53_forward",
+            "research_hia_f64_word_patch",
+            "research_hia_q32_branch_dag"
+          ]
+        },
+        "expected": {
+          "$ref": "#/$defs/binding"
+        },
+        "observed": {
+          "$ref": "#/$defs/binding"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "operation",
+        "storage",
+        "word_count",
+        "layout",
+        "support",
+        "parent_payload_sha256",
+        "candidate_payload_sha256",
+        "edits"
+      ],
+      "properties": {
+        "schema": {
+          "const": "wsp-hia-typed-binding-proposal-v1"
+        },
+        "operation": {
+          "const": "head_plan_shape"
+        },
+        "storage": {
+          "const": "fit53_head_f64_le_4x49"
+        },
+        "word_count": {
+          "const": 196
+        },
+        "layout": {
+          "const": "w2_row_48_then_b2_scalar_repeated_4"
+        },
+        "support": {
+          "enum": [
+            "continuation_q147",
+            "belief49",
+            "joint_head196"
+          ]
+        },
+        "parent_payload_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "candidate_payload_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "edits": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 196,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "index",
+              "expected_le_hex",
+              "replacement_le_hex"
+            ],
+            "properties": {
+              "index": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 195
+              },
+              "expected_le_hex": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{16}$"
+              },
+              "replacement_le_hex": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{16}$"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "x-required-semantic-checks": [
+    "capability, storage, evaluation, evidence_kind and profile_use must match typed_binding.rs",
+    "expected binding must come from a separately admitted owner; all observed binding fields must equal it",
+    "finite bit patterns, nonzero digests, strict index order and predeclared support checked by constructors",
+    "an actual expected-old byte read, parent/candidate full identity and trusted owner verdict are not supplied by this module",
+    "unknown JSON fields rejected; schema compatibility and a successful metadata match grant neither execution nor scientific PASS",
+    "legacy Rust worker request id/timeout rewriting requires an explicit owner bridge; this schema is not its implementation"
+  ],
+  "x-execution-status": "source_only_not_compiled_or_run"
+}

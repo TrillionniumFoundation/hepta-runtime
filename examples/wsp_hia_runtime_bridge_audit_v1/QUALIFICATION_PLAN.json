@@ -1,0 +1,99 @@
+{
+  "schema": "wsp-hia-bridge-qualification-plan-unexecuted-v1",
+  "source_status": "source_only",
+  "actual_executions_this_audit": {
+    "host": 0,
+    "host_probe": 0,
+    "compiler": 0,
+    "hia_native": 0,
+    "model": 0,
+    "solver": 0,
+    "dp": 0,
+    "tests": 0
+  },
+  "isolated_files": [
+    "typed_binding.rs",
+    "typed_binding_tests.rs",
+    "typed_binding.schema.json"
+  ],
+  "first_qualification": {
+    "status": "PROPOSED_REQUIRES_SEPARATE_REVIEW_AND_GO",
+    "reuse_old_science": false,
+    "compile": {
+      "planned_calls": 1,
+      "tool": "preinstalled rustc",
+      "arguments": [
+        "--edition=2021",
+        "--test",
+        "typed_binding.rs",
+        "-o",
+        "<new-task-owned-output>/typed_binding_tests"
+      ],
+      "network": false,
+      "dependency_install": false
+    },
+    "run": {
+      "planned_test_functions": 14,
+      "hia_ffi_calls": 0,
+      "checkpoint_reads": 0,
+      "private_arrays": 0,
+      "solver_calls": 0,
+      "model_calls": 0,
+      "command": [
+        "<new-task-owned-output>/typed_binding_tests",
+        "--test-threads=1"
+      ]
+    },
+    "resource_proposal": {
+      "cpu_cores": 1,
+      "address_space_mib": 512,
+      "cpu_seconds": 30,
+      "outer_wall_seconds": 45,
+      "output_bytes_maximum": 1048576
+    },
+    "failure": "retain compiler/test stdout/stderr, complete source/compiler identity and status; no automatic retry or old qualification replay"
+  },
+  "semantic_tests": [
+    "F64 little-endian 1.0 and smallest subnormal preserve all 8 bytes",
+    "plus/minus zero differ as physical words and may constitute a native exact-word edit",
+    "F32-width, uppercase, malformed and nonfinite F64 spellings refused",
+    "digests remain full lowercase strings; reserved zero never supplies missing identity",
+    "F64 checkpoint/head never enters legacy F32/F16/BF16-only edit/forward paths",
+    "full gzip cannot be passed directly as 1568-byte HIA head",
+    "metadata match has no effect or scientific-verdict authority",
+    "each scope/generation/parent/candidate/source/layout/pipeline/profile/target/world/coverage/goal/verifier field substitution refused",
+    "raw F64, normalized exact and Q32 interval semantics not interchangeable",
+    "new evaluation or original forward evidence cannot impersonate retained objective gate",
+    "Q support 0..146 and B support 147..195 boundary checks",
+    "duplicate/unsorted/empty/no-change edit records refused",
+    "ABI 2^32 and 4*2^32 refusal codes preserved as full u64",
+    "expected successful byte extent comes from prevalidated ABI not returned status"
+  ],
+  "next_owner_bridge_qualification": {
+    "status": "DESIGN_ONLY_NOT_PART_OF_THIS_TEST_BUDGET",
+    "prerequisites": [
+      "typed boundary independently reviewed and tests actually passed",
+      "owner profile and request rewrite finalized without changing legacy worker digests",
+      "13-call local pre-COMPLETE actual request reconciled from its original identity if ever dispatched",
+      "native input/output/image/source/ABI identity bound"
+    ],
+    "host_control_fixtures": [
+      "request_id/id mapping and timeout held outside strict params",
+      "duplicate terminal request gives read-only result and zero FFI",
+      "incomplete original claim remains INDETERMINATE",
+      "same id changed body is conflict",
+      "metadata READY is not effect admission",
+      "original scientific profile differs from current FFI-host profile without substituting either",
+      "late/absent native return does not trigger automatic inverse"
+    ],
+    "future_real_native_scope": "one newly reviewed narrow integration path only; no budget or GO conferred by this document"
+  },
+  "prohibited_scope_expansion": [
+    "no widening legacy unhex to 8 bytes alone",
+    "no implicit F64 to F32 conversion",
+    "no model forward or LP to validate metadata",
+    "no new transport framework",
+    "no production adoption",
+    "no edits to frozen executed source"
+  ]
+}
