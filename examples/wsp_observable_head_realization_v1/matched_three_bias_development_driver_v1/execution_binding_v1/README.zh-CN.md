@@ -1,0 +1,19 @@
+# PG3 精确已有环境接线与一次字节暂存
+
+本包补齐已发布34件科学源码的执行接线，不修改算法、B4、预算或SOURCE_SEAL。源码已根审发布38bb4c4e…。
+
+已追到原Stage A和B实际H请求所用文件，逐字核对26728/33928字节与原owner绑定SHA。旧文件名含NOT_EXECUTED是当时封存命名；原B确已成功且reaped，不能据文件名翻转历史结果。本次没有重派任何旧请求。
+
+197个A角色与226个B角色的绝对路径全部来自这两份原请求，合并261个原数据文件。四个原Actor源路径来自原B，隔离threadpoolctl目录来自原1807Bmetadata回执。875Bprofile原件重新读回核SHA，并与原B请求的数值contract一致。原Python、NumPy core、OpenBLAS及support源文件的身份均固定。当前这里只读这些既有元数据，没有导入NumPy、访问数值数组或推断当前平台已ready。
+
+## 两个分离动作
+
+第一步可用已支持的h.binary_write将CARRIER.json的563445原UTF-8字节，以strict base64和expected_version=absent写至固定carrier路径。这个文件小于1MiB。SOURCE_STAGE_H_REQUEST只做一次create-only暂存：验证载体、原34文件seal、277个原数据/源码/环境文件全SHA，共249629085字节stream hash；不解码数组、不导入科学源、不spawn任何child。只有新的source_v1/control_v1目录可写。原输入、依赖、模型、旧owner均只读。
+
+byte-stage使用1CPU/256MiB，CPU20秒、acceptance50秒、alarm55秒、Houter60秒；不够或失败就保留明确失败，不能改预算重试。输出完整输入身份审计与42文件逐字回读receipt。它不创建qualify/A/B attempt目录。
+
+第二步QUALIFY_H_REQUEST仅是已构造的未来唯一资格请求，需要根节点先审stage结果再单独GO。其source内owner20秒，Hsupervisor30秒用于owner收尾，科学窗仍12秒/CPU10秒/512MiB。新资格来源是本次seal的12项/29toy调用/64mock更新，不复用原直接臂资格。A/B只提供带空资格与上游owner身份的pending context，无法提前materialize有效请求；资格通过后仍分别待根具体GO。
+
+载体含原请求/profile的原字节副本和只读原角色路径，未包含任何权重、轨迹、H值、score或收益数组。完整私有输入仍留在原路径；stage逐hash后真实每phase的Roles会再次按冻结SHA读取。独立文件稳定hash不声称跨文件原子快照。
+
+当前SOURCE_STAGE、QUALIFY、训练和新留出均0派发。B4固定，原BANK7/PG147/其他轴研究不用于替换任何本次臂。
