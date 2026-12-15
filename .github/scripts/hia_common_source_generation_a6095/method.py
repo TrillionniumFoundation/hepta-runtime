@@ -1,8 +1,8 @@
 """Frozen complete-pipeline Agent Source8 and official projections.
 
-The source is exact 37fa0fe over b370a25, with recorded CI122 projections
-and isolated profile selectors. Timing and stack observations remain inside
-the original Source phase and byte caps.
+The source is exact 912aec5 over e8b0013, retaining isolated Source gates
+after the reference suite and the original workflow coverage assertion.
+Timing and stack observations retain the original Source phase and byte caps.
 Two original five-command generation rounds precede eight existing mock-edge
 Source controls. This is not Native, installed-worker or MCP qualification.
 """
@@ -18,11 +18,11 @@ import sys
 import time
 
 SUPERVISOR_GIT = "edb13a84224a58f2d79bca5b95eba22dd8b19573"
-AUTHOR_COMMIT = "37fa0fe677434cc74b20d0b403621db8934e24cd"
-AUTHOR_PARENT = "b370a25e4af14a3fc0d5793c9b9adf932e9a8e84"
-AUTHOR_TREE = "c6b3a60ca2cba22bea810b6efd32d95c1dce072f"
+AUTHOR_COMMIT = "912aec5f68f11a898e4c26dbab0a5b79678f5768"
+AUTHOR_PARENT = "e8b0013834da5526935787e6220a885c31835b04"
+AUTHOR_TREE = "0859d17673cdbbe63300fb7f13dca6a4c6959898"
 AUTHOR_FILES = 3454
-AUTHOR_BYTES = 94330234
+AUTHOR_BYTES = 94330236
 DERIVED = (
     "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
     "docs/HIA_AGENT_NATIVE_CONTRACT_SCHEMA_CHECK.json",
@@ -191,7 +191,7 @@ def main():
     identity = {
         "schema": "hia.audit.workflow-isolation-plus-actual-generated-map.v1",
         "parent": AUTHOR_PARENT,
-        "status": "AUTHOR_CORRECTION_AND_ACTUAL_GENERATED_OUTPUTS_PENDING_NEW_SOURCE",
+        "status": "FIXED_SOURCE_STAGE_ORDER_AUTHOR_PENDING_OFFICIAL_SUPPORT_REGENERATION",
         "tree": AUTHOR_TREE, "file_count": AUTHOR_FILES, "total_bytes": AUTHOR_BYTES,
     }
     if (set(author) != set(identity) | {"files"}
