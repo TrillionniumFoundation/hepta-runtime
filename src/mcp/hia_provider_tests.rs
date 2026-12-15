@@ -6306,7 +6306,10 @@ fn selected_missing_job_lease_observations_preserve_the_original_unknown_operati
 		.unwrap();
 		assert_eq!(response["status"], "unknown");
 		assert_eq!(response["operation"], operation);
-		assert_eq!(response["request_id"], format!("hia_{}", owner.prepared.worker.request_sha256));
+		assert_eq!(
+			response["request_id"],
+			format!("hia_{}", owner.prepared.worker.request_sha256)
+		);
 		assert_eq!(response["error"]["code"], "HIA_ORIGINAL_JOB_UNAVAILABLE");
 		assert_eq!(response["error"]["retry_action"], "observe_original");
 		assert!(response.get("result").is_none());
@@ -6332,7 +6335,12 @@ fn selected_missing_job_lease_observation_errors_are_not_absence_or_private_diag
 		"original_owner_bytes_changed",
 	]
 	.into_iter()
-	.map(|reason| (anyhow::anyhow!(reason), "stage=unclassified cause=unavailable"))
+	.map(|reason| {
+		(
+			anyhow::anyhow!(reason),
+			"stage=unclassified cause=unavailable",
+		)
+	})
 	.collect();
 	for reason in [
 		ObservationRefusal::DeadlineExpired,
@@ -6340,7 +6348,10 @@ fn selected_missing_job_lease_observation_errors_are_not_absence_or_private_diag
 		ObservationRefusal::OwnerChanged,
 	] {
 		let expected = reason.diagnostic();
-		cases.push((anyhow::Error::new(reason).context("retained original binding"), expected));
+		cases.push((
+			anyhow::Error::new(reason).context("retained original binding"),
+			expected,
+		));
 	}
 	for (error, expected) in cases {
 		let response = original_job_unavailable(

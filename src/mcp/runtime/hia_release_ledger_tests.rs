@@ -298,7 +298,9 @@ fn hia_release_ledger_observation_retains_each_original_state_without_binding_th
 		result.validate_observation(&o, &request).unwrap();
 		assert_eq!(result.job_sha256, request.job_sha256);
 		assert!(result.summary().contains(&format!("lease {label},")));
-		assert!(result.summary().contains(&format!("original job bound {bound}")));
+		assert!(result
+			.summary()
+			.contains(&format!("original job bound {bound}")));
 		assert!(!result.changed);
 		assert!(!result.process_launch_authorized);
 		assert!(!result.installed_release_deletion_authorized);
@@ -349,7 +351,10 @@ fn hia_release_ledger_observation_rejects_changed_identity_effects_and_incoheren
 			_ => value["retained_lease"] = serde_json::Value::Null,
 		}
 		let bad: HelperObservation = serde_json::from_value(value).unwrap();
-		assert!(bad.validate_observation(&o, &request).is_err(), "variant {variant}");
+		assert!(
+			bad.validate_observation(&o, &request).is_err(),
+			"variant {variant}"
+		);
 	}
 	for (state, bound) in [(1, true), (3, false), (5, true)] {
 		let mut value = serde_json::to_value(&good).unwrap();
@@ -367,18 +372,25 @@ fn hia_release_ledger_observation_rejects_changed_identity_effects_and_incoheren
 		let bad: HelperObservation = serde_json::from_value(value).unwrap();
 		assert!(bad.validate_observation(&o, &request).is_err());
 	}
-	assert!(good.validate_observation(&o, &super::request(&o).unwrap()).is_err());
+	assert!(good
+		.validate_observation(&o, &super::request(&o).unwrap())
+		.is_err());
 }
 
 #[test]
 fn hia_release_ledger_observation_requires_complete_canonical_closed_bytes() {
 	let good = observed_fixture(None, false);
-	let raw = String::from_utf8(canonical_lf(&serde_json::to_value(&good).unwrap()).unwrap()).unwrap();
+	let raw =
+		String::from_utf8(canonical_lf(&serde_json::to_value(&good).unwrap()).unwrap()).unwrap();
 	let decoded: HelperObservation = decode_result(&raw).unwrap();
 	assert_eq!(decoded.status, "ABSENT");
 	for changed in [
 		raw.trim_end().to_owned(),
-		raw.replacen("\"operation\":\"observe\"", "\"operation\":\"observe\",\"operation\":\"observe\"", 1),
+		raw.replacen(
+			"\"operation\":\"observe\"",
+			"\"operation\":\"observe\",\"operation\":\"observe\"",
+			1,
+		),
 		raw.replacen("\"retained_lease\":null,", "", 1),
 		raw.replacen("\"phase\":1", "\"phase\":1,\"unexpected\":false", 1),
 	] {
@@ -408,7 +420,10 @@ fn hia_release_ledger_missing_record_observation_checks_owner_and_record_before_
 	)
 	.unwrap();
 	assert_eq!(result, 7);
-	assert_eq!(*events.borrow(), ["owner", "record", "observe", "owner", "record"]);
+	assert_eq!(
+		*events.borrow(),
+		["owner", "record", "observe", "owner", "record"]
+	);
 }
 
 #[test]
@@ -444,8 +459,14 @@ fn hia_release_ledger_missing_record_observation_refuses_concurrent_publication_
 		);
 		let error = result.unwrap_err();
 		match variant {
-			0 | 1 => assert_eq!(error.downcast_ref::<ObservationRefusal>(), Some(&ObservationRefusal::RecordAppeared)),
-			2 => assert_eq!(error.downcast_ref::<ObservationRefusal>(), Some(&ObservationRefusal::OwnerChanged)),
+			0 | 1 => assert_eq!(
+				error.downcast_ref::<ObservationRefusal>(),
+				Some(&ObservationRefusal::RecordAppeared)
+			),
+			2 => assert_eq!(
+				error.downcast_ref::<ObservationRefusal>(),
+				Some(&ObservationRefusal::OwnerChanged)
+			),
 			_ => assert!(error.downcast_ref::<ObservationRefusal>().is_none()),
 		}
 		assert_eq!(invoked.get(), variant != 0);
@@ -466,7 +487,10 @@ fn hia_release_ledger_missing_record_observation_never_converts_error_or_expiry_
 		|| Ok(false),
 		|| Ok("ABSENT"),
 	);
-	assert_eq!(result.unwrap_err().downcast_ref::<ObservationRefusal>(), Some(&ObservationRefusal::DeadlineExpired));
+	assert_eq!(
+		result.unwrap_err().downcast_ref::<ObservationRefusal>(),
+		Some(&ObservationRefusal::DeadlineExpired)
+	);
 	assert!(!called.get());
 	let deadline = tokio::time::Instant::now() + Duration::from_secs(1);
 	let result = observe_unpublished_owner(
@@ -475,7 +499,10 @@ fn hia_release_ledger_missing_record_observation_never_converts_error_or_expiry_
 		|| Ok(false),
 		|| -> Result<()> { bail!("pending original intent") },
 	);
-	assert!(result.unwrap_err().to_string().contains("pending original intent"));
+	assert!(result
+		.unwrap_err()
+		.to_string()
+		.contains("pending original intent"));
 }
 
 #[test]

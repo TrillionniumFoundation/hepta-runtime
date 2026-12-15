@@ -433,17 +433,20 @@ impl HelperResult<Option<RetainedLease>> {
 	}
 
 	pub(crate) fn summary(&self) -> String {
-		let (state, bound) = self.retained_lease.as_ref().map_or(("ABSENT", false), |row| {
-			let state = match row.state {
-				1 => "RESERVED",
-				2 => "BOUND",
-				3 => "RELEASED",
-				4 => "FENCED",
-				5 => "UNLAUNCHED",
-				_ => "INVALID",
-			};
-			(state, row.job == self.job_sha256)
-		});
+		let (state, bound) = self
+			.retained_lease
+			.as_ref()
+			.map_or(("ABSENT", false), |row| {
+				let state = match row.state {
+					1 => "RESERVED",
+					2 => "BOUND",
+					3 => "RELEASED",
+					4 => "FENCED",
+					5 => "UNLAUNCHED",
+					_ => "INVALID",
+				};
+				(state, row.job == self.job_sha256)
+			});
 		format!(
 			"Read-only installed-release observation: lease {state}, sequence {}, phase {}, original job bound {}; snapshot {}. This is not a no-effect or business-completion receipt.",
 			self.sequence, self.phase, bound, self.state_sha256
@@ -451,9 +454,7 @@ impl HelperResult<Option<RetainedLease>> {
 	}
 }
 
-fn decode_result<Lease: DeserializeOwned + Serialize>(
-	raw: &str,
-) -> Result<HelperResult<Lease>> {
+fn decode_result<Lease: DeserializeOwned + Serialize>(raw: &str) -> Result<HelperResult<Lease>> {
 	let result: HelperResult<Lease> = serde_json::from_str(raw)?;
 	if canonical_lf(&serde_json::to_value(&result)?)? != raw.as_bytes() {
 		bail!("private native lease result bytes are not the complete canonical result");

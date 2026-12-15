@@ -1244,7 +1244,9 @@ fn hia_missing_job_lease_observation_never_acquires_or_reconstructs_an_owner() {
 	let provider = include_str!("../hia_provider.rs");
 	let frozen = compact_owner_body(provider, "observe_frozen(");
 	let missing = frozen.find("Ok(None)=>{").unwrap();
-	let read = frozen[missing..].find("jobs::observe_hia_release_ledger(").unwrap();
+	let read = frozen[missing..]
+		.find("jobs::observe_hia_release_ledger(")
+		.unwrap();
 	let current = frozen[missing..].find("ifcontract.is_current(){").unwrap();
 	assert!(current < read);
 	let response = compact_owner_body(provider, "original_job_unavailable(");
@@ -1263,8 +1265,13 @@ fn hia_missing_job_lease_observation_never_acquires_or_reconstructs_an_owner() {
 	);
 	for body in [&jobs, &response] {
 		for denied in [
-			"persist_first_owner(", "bind_first_owner(", "bind_and_persist_native_lease(",
-			"save_record(", "start_job(", "launch_record(", "consume_hia_release_terminal(",
+			"persist_first_owner(",
+			"bind_first_owner(",
+			"bind_and_persist_native_lease(",
+			"save_record(",
+			"start_job(",
+			"launch_record(",
+			"consume_hia_release_terminal(",
 			"hia_worker_release::select(",
 		] {
 			assert!(!body.contains(denied), "unexpected {denied}");

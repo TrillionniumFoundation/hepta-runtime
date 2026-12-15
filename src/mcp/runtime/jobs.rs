@@ -4419,7 +4419,11 @@ pub(crate) async fn observe_hia_release_ledger(
 			deadline,
 			|| held.retained_sha256(&owner),
 			|| Ok(find_idempotent(&owner.authority.host, &owner.owner_key)?.is_some()),
-			|| handle.block_on(super::hia_release_ledger::observe_original(&owner, &host, deadline)),
+			|| {
+				handle.block_on(super::hia_release_ledger::observe_original(
+					&owner, &host, deadline,
+				))
+			},
 		)
 	});
 	tokio::time::timeout_at(deadline, work)
