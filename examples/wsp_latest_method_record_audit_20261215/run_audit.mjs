@@ -1,0 +1,13 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+const root=path.dirname(new URL(import.meta.url).pathname);
+const manifest=JSON.parse(fs.readFileSync(path.join(root,'INPUT_MANIFEST.json'),'utf8'));
+const files=Object.fromEntries(manifest.files.map(f=>[f.file,fs.readFileSync(path.join(root,'inputs',f.file),'utf8')]));
+const hash=s=>({bytes:Buffer.byteLength(s,'utf8'),sha256:crypto.createHash('sha256').update(s,'utf8').digest('hex')});
+const source=fs.readFileSync(path.join(root,'audit.js'),'utf8');
+const plan=JSON.parse(fs.readFileSync(path.join(root,'PLAN.json'),'utf8'));
+if(hash(source).sha256!==plan.source.sha256)throw Error('frozen audit source mismatch');
+const audit=(0,eval)('('+source+')');
+const output=audit({manifest,files},hash);
+process.stdout.write(JSON.stringify(output,null,2)+'\n');
