@@ -1,0 +1,115 @@
+{
+  "schema": "wsp-scalpel-record-audit-go-v1",
+  "status": "ROOT_APPROVED_BOUNDED_LOCAL_REANALYSIS",
+  "source_repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+  "source_commit": "19c04564c2de42edf12aab33b10c87553faca448",
+  "source": {
+    "path": "examples/wsp_scalpel_published_number_audit_v1/audit.py",
+    "bytes": 14925,
+    "sha256": "4fa88c378ad8b73e58ee0ee01f9544bd5a735dd3f47f6d0628022bc6e9ee3996"
+  },
+  "inputs": [
+    {
+      "path": "results.csv",
+      "blob": "54cb256c1f0cce3f05c3d82c46d7e6fe1c59a052",
+      "bytes": 11413,
+      "sha256": "1ed911049ed93d3275b1345f6533f61bec7d921b6cd34e0c3fffb58e19fda4f7",
+      "source_path": "experiments/retrain_kit/out/results.csv"
+    },
+    {
+      "path": "round3_results.csv",
+      "blob": "7c7656707e5cb39951a357a51a4bb616152b3716",
+      "bytes": 15428,
+      "sha256": "18aff18de3b316f80dce1baf3c43c851976b4d1b3bdec36bfab25367fa4368aa",
+      "source_path": "experiments/retrain_kit/out/round3_results.csv"
+    },
+    {
+      "path": "unk_results.csv",
+      "blob": "3aa05a9e5e3a8194ce9f31ece43524ca9f9080e2",
+      "bytes": 11181,
+      "sha256": "6ea890ed919917d0c5944d7a8a85b202d899e31552b00e44743d9f283a79988b",
+      "source_path": "experiments/retrain_kit/out/unk_results.csv"
+    },
+    {
+      "path": "summary.json",
+      "blob": "86d60aa6b9aae3e3892038b1e4f6ee9bbf801da2",
+      "bytes": 15084,
+      "sha256": "b5c586c38dec36a1daace6aee43a5e15ade357628f7135eccc1f186078c93eee",
+      "source_path": "experiments/retrain_kit/out/summary.json"
+    },
+    {
+      "path": "round3_summary.json",
+      "blob": "1d917817c80a3fdf93a84ca2d373f15d99e7833a",
+      "bytes": 9245,
+      "sha256": "68dd71caa321f2f8700fbc6120658ac0f3bdbd0a8ce79649fa69da6d6a781713",
+      "source_path": "experiments/retrain_kit/out/round3_summary.json"
+    },
+    {
+      "path": "unk_summary.json",
+      "blob": "c61048fba9d99bf960bca3f6e22b3facd633c654",
+      "bytes": 2269,
+      "sha256": "abfe5e703a35a84a8cbbda87aa275754e95ddc97f2c5d157f7b286c242f00456",
+      "source_path": "experiments/retrain_kit/out/unk_summary.json"
+    }
+  ],
+  "packet": {
+    "bytes": 70957,
+    "sha256": "48d2ebc8d9abfbda21d86a38604f907c5b34df66f791e8b83f22ab3c8b255b75"
+  },
+  "local_packet": "/workspace/scratch/51771058d29e/scalpel_source_inputs_5177_v1/packet.json",
+  "execution_argv": [
+    "python3",
+    "-I",
+    "-B",
+    "examples/wsp_scalpel_published_number_audit_v1/audit.py",
+    "/workspace/scratch/51771058d29e/scalpel_source_inputs_5177_v1/packet.json",
+    "examples/wsp_scalpel_published_number_audit_v1/evidence_actual_v1",
+    "__PUBLICATION_COMMIT__"
+  ],
+  "caps": {
+    "CPU_affinity": 1,
+    "CPU_seconds": 12,
+    "wall_seconds": 20,
+    "address_space_bytes": 268435456,
+    "CSV_rows": 150,
+    "exact_blocked_permutation_assignments": 14400,
+    "model_loads": 0,
+    "forwards": 0,
+    "training_steps": 0,
+    "LLM_calls": 0,
+    "bootstrap_repetitions": 0,
+    "cloud_provider_jobs": 0
+  },
+  "analysis_frozen_after_public_results_seen": true,
+  "not_preregistered_new_model_test": true,
+  "actual_execution": false,
+  "source_data_reconstruction": {
+    "encoding": "UTF-8; JSON.stringify(packet,null,2) plus LF",
+    "packet_key_order": [
+      "repository",
+      "commit",
+      "purpose",
+      "files"
+    ],
+    "purpose": "Published-number reanalysis only; no model checkpoint, logits, training, or LLM execution.",
+    "file_key_order": [
+      "path",
+      "blob",
+      "content",
+      "bytes",
+      "sha256",
+      "source_path"
+    ],
+    "file_order": [
+      "results.csv",
+      "round3_results.csv",
+      "unk_results.csv",
+      "summary.json",
+      "round3_summary.json",
+      "unk_summary.json"
+    ],
+    "content": "Exact UTF-8 content returned for pinned blobs; preserve CRLF inside the JSON strings."
+  },
+  "permutation_inference": "Exact finite enumeration for this panel; causal/population exchangeability not established.",
+  "licensing": "Scalpel is PolyForm Noncommercial 1.0.0. This task analyses published measurements for research; no implementation is imported into Hepta production."
+}
