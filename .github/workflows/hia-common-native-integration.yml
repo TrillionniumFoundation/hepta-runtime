@@ -26,9 +26,10 @@ env:
 
 jobs:
   common-native:
-    # Validate the exact pinned Hepta source with this Runtime commit.
-    # Actual pair results are produced by the original gates below.
-    if: ${{ true }}
+    # AUTHOR ONLY: wait for the actual new Hepta catalog/SUPPORT and matching
+    # Runtime official family/REA projection before rebinding and activation.
+    # The historical HEPTA_SOURCE_SHA is not qualification for the new scene.
+    if: ${{ false }}
     name: Fixed candidate cold, language, MCP and native lease integration
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -284,6 +285,58 @@ jobs:
               os.fsync(stream.fileno())
           PY
 
+      - name: Build one complete source pipeline from the same original cold
+        id: complete_pipeline_preparation
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && steps.source_controls.outcome == 'success' && steps.cold.outcome == 'success' }}
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          umask 077
+          set +e
+          python -I -B tests/hia_native_helper_mcp_integration.py --prepare-complete-pipeline-source \
+            --runtime-source "$GITHUB_WORKSPACE" \
+            --hepta "$GITHUB_WORKSPACE/hia-source" \
+            --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --expected-hepta-source "$HEPTA_SOURCE_SHA" \
+            --cold-report "$RUNNER_TEMP/hia-common-cold.json" \
+            --output "$RUNNER_TEMP/hia-complete-pipeline-source-preparation" \
+            > "$RUNNER_TEMP/hia-common-stage/complete-pipeline-preparation.stdout" \
+            2> "$RUNNER_TEMP/hia-common-stage/complete-pipeline-preparation.stderr"
+          preparation_exit=$?
+          set -e
+          printf '%s\n' "$preparation_exit" > "$RUNNER_TEMP/hia-common-stage/complete-pipeline-preparation.exit"
+          cat "$RUNNER_TEMP/hia-common-stage/complete-pipeline-preparation.stdout"
+          cat "$RUNNER_TEMP/hia-common-stage/complete-pipeline-preparation.stderr"
+          if [[ "$preparation_exit" != 0 ]]; then
+            exit "$preparation_exit"
+          fi
+          python -I -B - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "hia-complete-pipeline-source-preparation"
+          result = json.loads((root / "preparation-result.json").read_bytes())
+          selected = json.loads((root / "manifest-selection.json").read_bytes())
+          values = selected["selection"]
+          if (result.get("status") != "PASS" or result.get("builder_attempts") != 1
+                  or result.get("selection") != values or result.get("target_executed") is not False
+                  or selected.get("source", {}).get("commit") != os.environ["HEPTA_SOURCE_SHA"]
+                  or values.get("complete_pipeline_source_profile") != "hepta.hia.agent.complete-pipeline-source-object.v1"
+                  or values.get("complete_pipeline_source_root") != str(Path(os.environ["GITHUB_WORKSPACE"]) / "hia-source")
+                  or values.get("complete_pipeline_source_manifest") != str(root / "pipeline/build.json")
+                  or values.get("complete_pipeline_source_cold_report") != str(Path(os.environ["RUNNER_TEMP"]) / "hia-common-cold.json")):
+              raise ValueError("pipeline preparation did not retain this exact completed selection")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
+              for name, field in (("manifest_sha256", "complete_pipeline_source_manifest_sha256"),
+                                  ("cold_sha256", "complete_pipeline_source_cold_report_sha256")):
+                  value = values[field]
+                  if type(value) is not str or re.fullmatch("[0-9a-f]{64}", value) is None:
+                      raise ValueError("pipeline original digest is incomplete")
+                  stream.write(name + "=" + value + "\n")
+              stream.flush()
+              os.fsync(stream.fileno())
+          PY
+
       - name: Real stdio MCP, SSH worker, native image and consumer lifecycle
         id: integration
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.dependencies.outcome == 'success' && steps.source_controls.outcome == 'success' }}
@@ -293,6 +346,9 @@ jobs:
           TYPED_GRAPH_SHA256: ${{ steps.typed_selection.outputs.graph_sha256 }}
           TYPED_OBJECT_SHA256: ${{ steps.typed_selection.outputs.object_sha256 }}
           TYPED_LINKER_SHA256: ${{ steps.typed_selection.outputs.linker_sha256 }}
+          COMPLETE_PIPELINE_PREPARATION_OUTCOME: ${{ steps.complete_pipeline_preparation.outcome }}
+          COMPLETE_PIPELINE_MANIFEST_SHA256: ${{ steps.complete_pipeline_preparation.outputs.manifest_sha256 }}
+          COMPLETE_PIPELINE_COLD_SHA256: ${{ steps.complete_pipeline_preparation.outputs.cold_sha256 }}
         run: |
           set -euo pipefail
           # Keep the original diagnostic path when a new Typed prerequisite failed.
@@ -309,6 +365,17 @@ jobs:
               --typed-scalar-workspace-linker-manifest-sha256 "$TYPED_LINKER_SHA256"
             )
           fi
+          complete_pipeline_args=()
+          if [[ "$COMPLETE_PIPELINE_PREPARATION_OUTCOME" == success ]]; then
+            complete_pipeline_args=(
+              --complete-pipeline-source-profile hepta.hia.agent.complete-pipeline-source-object.v1
+              --complete-pipeline-source-root "$GITHUB_WORKSPACE/hia-source"
+              --complete-pipeline-source-manifest "$RUNNER_TEMP/hia-complete-pipeline-source-preparation/pipeline/build.json"
+              --complete-pipeline-source-manifest-sha256 "$COMPLETE_PIPELINE_MANIFEST_SHA256"
+              --complete-pipeline-source-cold-report "$RUNNER_TEMP/hia-common-cold.json"
+              --complete-pipeline-source-cold-report-sha256 "$COMPLETE_PIPELINE_COLD_SHA256"
+            )
+          fi
           python -I -B tests/hia_native_helper_mcp_integration.py \
             --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime" \
             --runtime-source "$GITHUB_WORKSPACE" \
@@ -318,6 +385,7 @@ jobs:
             --cold-report "$RUNNER_TEMP/hia-common-cold.json" \
             --output "$RUNNER_TEMP/hia-common-native" \
             "${typed_workspace_args[@]}" \
+            "${complete_pipeline_args[@]}" \
             --allow-disposable-sshd 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/integration.log"
 
       - name: Resource compile-only MCP with four original fixture manifests
@@ -409,7 +477,7 @@ jobs:
           method_raw, harness_raw = read_code(method_path), read_code(harness_path)
           git_blob = lambda raw: sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
           if (git_blob(method_raw) != "4c07e8b03db67ee60fb101c991eeac9234a86da2"
-                  or git_blob(harness_raw) != "7782df96e2b56cbb7ffbacfa4b63977219bdf3ac"):
+                  or git_blob(harness_raw) != "4ff3c9fa8b21b86ee74b6d47db300f345329fe29"):
               raise ValueError("four-owner helper or MCP harness is not the reviewed exact source")
           m = {"__name__": "original_four_owner_helpers", "__file__": str(method_path)}
           h = {"__name__": "current_mcp_source_helpers", "__file__": str(harness_path)}
@@ -651,6 +719,7 @@ jobs:
           RESOURCE_INTEGRATION_OUTCOME: ${{ steps.resource_integration.outcome }}
           COMPILER_SOURCE_PREPARATION_OUTCOME: ${{ steps.compiler_source_preparation.outcome }}
           COMPILER_SOURCE_INTEGRATION_OUTCOME: ${{ steps.compiler_source_integration.outcome }}
+          COMPLETE_PIPELINE_PREPARATION_OUTCOME: ${{ steps.complete_pipeline_preparation.outcome }}
         run: |
           python -B - <<'PY'
           import json, os
@@ -665,13 +734,29 @@ jobs:
                                ("RESOURCE_AGENT", "RESOURCE_SELECTION", "RESOURCE_INTEGRATION")}
           compiler_outcomes = {name.lower(): os.environ[name + "_OUTCOME"] for name in
                                ("COMPILER_SOURCE_PREPARATION", "COMPILER_SOURCE_INTEGRATION")}
+          import runpy
+          harness = runpy.run_path(str(Path(os.environ["GITHUB_WORKSPACE"]) / "tests/hia_native_helper_mcp_integration.py"))
+          pipeline_report, pipeline_read_error = None, None
+          try:
+              original = Path(os.environ["RUNNER_TEMP"]) / "hia-common-native/report.json"
+              if original.is_file():
+                  pipeline_report = json.loads(original.read_bytes())
+          except Exception as error:
+              pipeline_read_error = {"type": type(error).__name__, "message": str(error)}
+          pipeline_pass = harness["complete_pipeline_source_stage_pass"](
+              os.environ["COMPLETE_PIPELINE_PREPARATION_OUTCOME"], pipeline_report)
           report = {"schema": "hepta.runtime.common-candidate-stages.v1",
-                    "status": "PASS" if all(value == "success" for value in (*outcomes.values(), *typed_outcomes.values(), *resource_outcomes.values(), *compiler_outcomes.values())) else "HOLD",
+                    "status": "PASS" if pipeline_pass and all(value == "success" for value in (*outcomes.values(), *typed_outcomes.values(), *resource_outcomes.values(), *compiler_outcomes.values())) else "HOLD",
                     "runtime_source": os.environ["RUNTIME_SOURCE_SHA"],
                     "hepta_source": os.environ["HEPTA_SOURCE_SHA"], "original_stage_outcomes": outcomes,
                     "typed_stage_outcomes": typed_outcomes,
                     "resource_stage_outcomes": resource_outcomes,
                     "compiler_source_stage_outcomes": compiler_outcomes,
+                    "complete_pipeline_source": {
+                        "preparation_outcome": os.environ["COMPLETE_PIPELINE_PREPARATION_OUTCOME"],
+                        "scene_accepted": pipeline_pass, "report_read_error": pipeline_read_error,
+                        "profile": "hepta.hia.agent.complete-pipeline-source-object.v1",
+                        "target_executed": False, "installed_worker_qualified": False},
                     "compiler_source_profile": "hepta.hia.agent.compiler-owned-rww-source.v1",
                     "compiler_source_target_execution_requested": False,
                     "compiler_source_full_f0_execution_qualified": False,
@@ -686,6 +771,8 @@ jobs:
                     "production_activated": False, "whole_worker_native": False,
                     "cold_failure_does_not_suppress_independent_provider_tests": True}
           (path / "stage-outcomes.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+          if not pipeline_pass:
+              raise SystemExit("complete pipeline preparation or actual MCP scene is absent or failed")
           PY
 
       - name: Retain raw qualification reports, source exports and MCP records
@@ -705,6 +792,7 @@ jobs:
             ${{ runner.temp }}/hia-typed-workspace-agent/
             ${{ runner.temp }}/hia-resource-workspace-agent/
             ${{ runner.temp }}/hia-resource-native/
+            ${{ runner.temp }}/hia-complete-pipeline-source-preparation/
             ${{ runner.temp }}/hia-compiler-owned-source-preparation/
             ${{ runner.temp }}/hia-compiler-owned-source-native/
           if-no-files-found: error

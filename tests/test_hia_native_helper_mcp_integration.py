@@ -4175,6 +4175,475 @@ class CompilerOwnedSourceMcpControls(unittest.TestCase):
                     integration.validate_compiler_owned_source_worker_report(changed, **expected)
 
 
+class CompletePipelineSourceMcpControls(unittest.TestCase):
+    """Pure acceptance controls. Synthetic bytes never launch an owner or target."""
+
+    @staticmethod
+    def reference(name, raw=b"controlled reference"):
+        return {"id": name, "sha256": sha256(raw).hexdigest(), "uri": "hia://artifacts/" + name}
+
+    def operator_fixture(self, root):
+        hepta = root / "source"
+        hepta.mkdir()
+        source_names = (
+            "examples/hia_bootstrap/core_workspace_json.hepta",
+            "examples/hia_bootstrap/core_admission.hepta",
+            "examples/hia_bootstrap/core_json_frontend.hepta",
+            "examples/hia_bootstrap/core_workspace_pipeline_packer.hepta",
+            "examples/hia_bootstrap/selfhost.hepta",
+        )
+        loaded_names = (
+            "hepta/hia_core_api.py", "hepta/hia_complete_pipeline_source.py",
+            "hepta/hia_program.py", "hepta/hia_program_tools.py", "hepta/hia_program_selfhost.py",
+            "hepta/hia_native_helpers.py", "hepta/hia_producer_scope_state.py",
+            "hepta/object_symbols.py", "hepta/artifact_publication.py",
+            "tools/compile_hia_core_workspace.py", "tools/build_hia_core_workspace_pipeline.py",
+            "tools/hia_selfhost_contract.py",
+        )
+        sources = {name: sha256(("Source-only registered datum: " + name).encode()).hexdigest()
+                   for name in (*source_names, *loaded_names)}
+        compiler = root / "B3.bin"
+        compiler.write_bytes(b"Source-only compiler identity; never executable")
+        compiler_sha = sha256(compiler.read_bytes()).hexdigest()
+        profile = "source-control-cold-profile"
+        source_raw = integration.encoded(sources)
+        cold_binding = {"profile": profile, "compiler_sha256": compiler_sha,
+                        "source_manifest_sha256": sha256(source_raw).hexdigest()}
+        cold_raw = integration.encoded({
+            "schema": "hepta.hia.selfhost-cold-replay.v1", "status": "COLD_SELFHOST_REPLAY_PASS",
+            "returncode": 0, "profile": profile, "source_manifest": sources,
+            "generation_sha256": [compiler_sha] * 3, "source_control_observation": True})
+        code = bytearray(64)
+        code[:7] = b"\x7fELF\x02\x01\x01"
+        struct.pack_into("<HH", code, 16, 2, 62)
+        code = bytes(code)
+        images = {name: sha256(("controlled image " + name).encode()).hexdigest()
+                  for name in ("workspace", "admission", "frontend", "packer")}
+        images["compiler"] = compiler_sha
+        manifest = {
+            "schema": "hepta.hia.core-workspace-pipeline-build.v2",
+            "status": "NATIVE_WORKSPACE_PIPELINE_BUILT", "profile": profile,
+            "source_manifest": sources, "source_sha256": {name: sources[name] for name in source_names},
+            "executable_path": "hia-workspace-compile", "executable_sha256": sha256(code).hexdigest(),
+            "cold_report_sha256": sha256(cold_raw).hexdigest(), "bundle_profile_bytes": 4198400,
+            "mandatory_complete_primitive_Core_admission": True, "image_sha256": images,
+            "source_control_observation": True,
+        }
+        manifest_raw = integration.encoded(manifest)
+        (root / "build.json").write_bytes(manifest_raw)
+        (root / "cold.json").write_bytes(cold_raw)
+        (root / "hia-workspace-compile").write_bytes(code)
+        selection = {
+            "complete_pipeline_source_profile": "hepta.hia.agent.complete-pipeline-source-object.v1",
+            "complete_pipeline_source_root": str(hepta),
+            "complete_pipeline_source_manifest": str(root / "build.json"),
+            "complete_pipeline_source_manifest_sha256": sha256(manifest_raw).hexdigest(),
+            "complete_pipeline_source_cold_report": str(root / "cold.json"),
+            "complete_pipeline_source_cold_report_sha256": sha256(cold_raw).hexdigest(),
+        }
+        binding = {
+            "schema": "hepta.hia.agent.complete-pipeline-source-binding.v1",
+            "profile": "hepta.hia.agent.complete-pipeline-source-object.v1",
+            "source_scope": "operator-pinned-source-export-complete-pipeline-object.v1",
+            "source_root": str(hepta), "source_manifest": sources,
+            "source_manifest_sha256": sha256(source_raw).hexdigest(),
+            "manifest_sha256": sha256(manifest_raw).hexdigest(),
+            "cold_report_sha256": sha256(cold_raw).hexdigest(),
+            "executable_sha256": sha256(code).hexdigest(), "image_sha256": images,
+            "selection_implies_native_entry": False, "compiler_correctness_proved": False,
+            "target_executed": False,
+        }
+        originals = {"operator-build.json": manifest_raw, "cold-report.json": cold_raw,
+                     "hia-workspace-compile": code, "source-manifest.json": source_raw}
+        return SimpleNamespace(hepta=hepta, compiler=compiler, cold_binding=cold_binding,
+            cold_raw=cold_raw, selection=selection, binding=binding, originals=originals,
+            sources=sources, loaded_names=loaded_names)
+
+    def test_operator_snapshot_binds_complete_originals_and_separate_worker(self):
+        with tempfile.TemporaryDirectory() as temporary, \
+                mock.patch.dict(integration.os.environ, {}, clear=True), \
+                mock.patch.object(integration.subprocess, "Popen",
+                                  side_effect=AssertionError("process started")) as started:
+            root = Path(temporary)
+            fixture = self.operator_fixture(root)
+            self.assertIsNone(integration.complete_pipeline_source_selection(SimpleNamespace()))
+            selected = integration.complete_pipeline_source_selection(SimpleNamespace(**fixture.selection))
+            self.assertEqual(selected, fixture.selection)
+            with mock.patch.object(integration, "admit_cold_compiler",
+                    return_value=(fixture.compiler, fixture.cold_raw, fixture.cold_binding)) as admitted:
+                snapshot, originals = integration.complete_pipeline_source_snapshot(
+                    selected, hepta=fixture.hepta, cold_binding=fixture.cold_binding)
+                self.assertEqual(originals, fixture.originals)
+                self.assertEqual(snapshot["source_binding"], fixture.binding)
+                admitted.assert_called_once_with(fixture.hepta, root / "cold.json")
+                for name, changes in (
+                    ("missing-field", {"complete_pipeline_source_cold_report": None}),
+                    ("old-profile", {"complete_pipeline_source_profile": integration.COMPILER_OWNED_SOURCE_PROFILE}),
+                    ("not-full-sha", {"complete_pipeline_source_manifest_sha256": "123"}),
+                    ("same-original", {"complete_pipeline_source_cold_report": str(root / "build.json")}),
+                    ("relative-root", {"complete_pipeline_source_root": "relative"})):
+                    with self.subTest(name=name), self.assertRaises(RuntimeError):
+                        integration.complete_pipeline_source_selection(
+                            SimpleNamespace(**{**fixture.selection, **changes}))
+                (root / "build.json").write_bytes(originals["operator-build.json"] + b" ")
+                with self.assertRaisesRegex(RuntimeError, "original manifest or cold bytes changed"):
+                    integration.complete_pipeline_source_snapshot(
+                        selected, hepta=fixture.hepta, cold_binding=fixture.cold_binding)
+                (root / "build.json").write_bytes(originals["operator-build.json"])
+                (root / "hia-workspace-compile").write_bytes(originals["hia-workspace-compile"][:-1] + b"x")
+                with self.assertRaisesRegex(RuntimeError, "executable identity differs"):
+                    integration.complete_pipeline_source_snapshot(
+                        selected, hepta=fixture.hepta, cold_binding=fixture.cold_binding)
+                (root / "hia-workspace-compile").write_bytes(originals["hia-workspace-compile"])
+            with mock.patch.dict(integration.os.environ, {"HEPTA_HIA_ARTIFACT_PUBLICATION_MANIFEST": ""}):
+                with self.assertRaisesRegex(RuntimeError, "cannot inherit"):
+                    integration.complete_pipeline_source_selection(SimpleNamespace(**selected))
+            pins = {"worker_sha256": "1" * 64, "backend_sha256": "2" * 64, "catalog_sha256": "3" * 64}
+            base = {"state_dir": "old-controller", "hosts": {"loopback": {
+                "remote_state_dir": "old-owner", "allowed_read_path_prefixes": [str(fixture.hepta)]}},
+                "hia_worker": {"working_directory": str(fixture.hepta),
+                    "native_helpers_manifest": "old-helper-manifest", "native_helpers_sha256": "4" * 64}}
+            before = copy.deepcopy(base)
+            configured = integration.complete_pipeline_source_worker_config(base, selection=selected,
+                snapshot=snapshot, pins=pins, private=root)
+            self.assertEqual(base, before)
+            self.assertEqual(configured["hia_worker"], {
+                "working_directory": str(fixture.hepta), **pins, **selected,
+                "state_root": str(root / "complete-pipeline-worker-state")})
+            self.assertEqual(configured["state_dir"], str(root / "complete-pipeline-controller-state"))
+            self.assertEqual(configured["hosts"]["loopback"]["remote_state_dir"],
+                             str(root / "complete-pipeline-owner-state"))
+            self.assertEqual(set(configured["hosts"]["loopback"]["allowed_read_path_prefixes"]),
+                {str(fixture.hepta), str(root / "build.json"), str(root / "cold.json"),
+                 str(root / "hia-workspace-compile")})
+            mixed = copy.deepcopy(base)
+            mixed["hia_worker"]["typed_scalar_workspace_profile"] = "selected-old-profile"
+            with self.assertRaisesRegex(RuntimeError, "cannot mix"):
+                integration.complete_pipeline_source_worker_config(mixed, selection=selected,
+                    snapshot=snapshot, pins=pins, private=root)
+            started.assert_not_called()
+
+    def test_four_refusals_pass_original_schemas_and_require_the_profile_error(self):
+        from jsonschema import Draft202012Validator
+        catalog = json.loads((Path(__file__).resolve().parents[1] /
+                              "src/mcp/hia_tool_catalog.json").read_bytes())
+        self.assertEqual(len(catalog["tools"]), 11)
+        validators = {row["name"]: Draft202012Validator(row["inputSchema"]) for row in catalog["tools"]}
+        context = {"id": "source-context", "sha256": "1" * 64}
+        validation = {"id": "source-validation", "sha256": "2" * 64}
+        backend = {"id": "source-backend", "sha256": "3" * 64}
+        candidate, native, built, verified = [
+            self.reference(name) for name in ("issued-core", "issued-object", "issued-build", "issued-proof")]
+        observed = {"candidate": candidate, "emission": {"native_artifact": native, "build_receipt": built},
+                    "core_admission": {"verification_receipt": verified}}
+        count, received = [], []
+        def arguments(**fields):
+            count.append(None)
+            return {"catalog_sha256": "4" * 64, "context": context,
+                    "request_key": "source-refusal-" + str(len(count)), **fields}
+        def rejected(tool, value, *, expected_status):
+            validators[tool].validate(value)
+            self.assertEqual(expected_status, "rejected")
+            self.assertEqual(value["context"], context)
+            received.append((tool, copy.deepcopy(value)))
+            return {"status": "rejected", "error": {"code": "E_HIA_COMPLETE_PIPELINE_PROFILE"}}
+        session = SimpleNamespace(arguments=arguments, profiles={"validation": validation}, backend=backend,
+                                  client=SimpleNamespace(call=mock.Mock(side_effect=rejected)))
+        with mock.patch.object(integration.subprocess, "Popen",
+                               side_effect=AssertionError("process started")) as started:
+            result = integration.complete_pipeline_source_refusals(session, observed, "closed-slot")
+            self.assertEqual([row["tool"] for row in result],
+                             ["hia_verify", "hia_evaluate", "hia_adopt", "hia_rollback"])
+            self.assertEqual(len(received), 4)
+            self.assertEqual(received[0][1]["subject"], {"kind": "native_artifact",
+                "backend_profile": backend, "native_artifact": native, "build_receipt": built})
+            self.assertEqual(received[0][1]["claims"], ["encoding_check"])
+            self.assertEqual(received[1][1]["verification_receipts"], [verified])
+            self.assertEqual(received[1][1]["candidate_artifact"], native)
+            self.assertEqual(received[2][1]["evaluation_receipt"], verified)
+            self.assertEqual(received[2][1]["expected_current"], {"generation": "0", "epoch": "0"})
+            self.assertEqual(received[3][1]["retained_generation"], "0")
+            self.assertEqual(len({value["request_key"] for _, value in received}), 4)
+            # Schema rejection or a generic failure cannot satisfy the intended
+            # semantic refusal. All these retain valid original request shapes.
+            for response in (
+                {"status": "rejected", "error": {"code": "E_HIA_SCHEMA"}},
+                {"status": "completed", "error": {"code": "E_HIA_COMPLETE_PIPELINE_PROFILE"}},
+                {"status": "rejected", "error": {"code": "E_HIA_COMPLETE_PIPELINE_PROFILE"}, "result": {}},
+            ):
+                def wrong(tool, value, *, expected_status, reply=response):
+                    validators[tool].validate(value)
+                    return copy.deepcopy(reply)
+                session.client.call = mock.Mock(side_effect=wrong)
+                with self.subTest(response=response), self.assertRaisesRegex(RuntimeError, "profile must refuse"):
+                    integration.complete_pipeline_source_refusals(session, observed, "closed-slot")
+                session.client.call.assert_called_once()
+            started.assert_not_called()
+
+    def capture_fixture(self, root):
+        operator = self.operator_fixture(root)
+        # Independent frozen Native1 input digest; changing the harness datum
+        # cannot silently change the expected Core in this acceptance fixture.
+        core = integration.complete_pipeline_source_core()
+        canonical = integration.encoded(core)
+        self.assertEqual(sha256(canonical).hexdigest(),
+                         "fc8fe31ec3d9079b181d82cbda5e0d2f868faaa61d598a0457c5f8a577c01a7a")
+        pins = {"worker_sha256": "1" * 64, "backend_sha256": "2" * 64, "catalog_sha256": "3" * 64}
+        context_ref = {"id": "issued-context", "sha256": "4" * 64}
+        candidate = self.reference("issued-candidate", canonical)
+        original_ref = self.reference("issued-original", canonical)
+        proof_ref = self.reference("issued-core-proof")
+        backend, target, lowering = ({"id": name, "sha256": digit * 64}
+                                     for name, digit in (("backend", "5"), ("target", "6"), ("lowering", "7")))
+        workspace = integration.encoded({"schema": "hepta.hia.core-workspace.v1",
+            "entry": "source_export_unit", "modules": [{
+                "core": {name: core[name] for name in ("schema", "module", "functions")},
+                "imports": [], "exports": ["main"]}]})
+        source_context = {
+            "schema": "hepta.hia.core.complete-pipeline-source-context.v1",
+            "profile": "hepta.hia.core.complete-pipeline-source-object.v1",
+            "target": "x86_64-unknown-linux-gnu", "source_root": str(operator.hepta),
+            "core_schema": "hepta.hia.program.v8",
+            "verified_input_sha256": candidate["sha256"], "canonical_core_sha256": candidate["sha256"],
+            "canonical_core_bytes": len(canonical), "workspace_sha256": sha256(workspace).hexdigest(),
+            "workspace_bytes": len(workspace), "function_count": 3, "exports": ["main"],
+            "loaded_source_paths": list(operator.loaded_names),
+        }
+        observations = {**operator.originals, "workspace.json": workspace,
+            "source-context.json": integration.encoded(source_context),
+            "source-binding.json": integration.encoded(operator.binding)}
+        binding = {
+            "schema": "hepta.hia.agent.complete-pipeline-candidate-binding.v1",
+            "context": context_ref, "source": original_ref, "source_sha256": sha256(canonical).hexdigest(),
+            "entry": "main", "canonical_core_sha256": candidate["sha256"], "installation": pins,
+            "profile": "hepta.hia.agent.complete-pipeline-source-object.v1",
+            "source_scope": "operator-pinned-source-export-complete-pipeline-object.v1",
+            "target_executed": False, "machine_refinement_proved": False,
+            "observations": {name: self.reference("observation-" + name, raw)
+                             for name, raw in observations.items()},
+        }
+        binding_ref = self.reference("issued-binding", integration.encoded(binding))
+        checks = [{"claim": "core_admission", "status": "proved"}]
+        verification = {
+            "schema": "hepta.hia.agent.verification.v1", "installation": pins, "context": context_ref,
+            "candidate": candidate, "candidate_core_sha256": candidate["sha256"],
+            "base_program": None, "subject": {"kind": "core"}, "checks": checks,
+        }
+        # Header bytes are synthetic data. Actual capture uses the real ELF
+        # parser separately; this fixture tests the surrounding evidence joins.
+        object_raw = bytearray(64)
+        object_raw[:7] = b"\x7fELF\x02\x01\x01"
+        struct.pack_into("<HH", object_raw, 16, 1, 62)
+        object_raw = bytes(object_raw)
+        symbols = {"defined": ["main"], "undefined": []}
+        inner = {
+            "schema": "hepta.hia.core-workspace-pipeline-compilation.v1",
+            "status": "NATIVE_LINKED_CORE_COMPILED", "workspace_sha256": sha256(workspace).hexdigest(),
+            "output_sha256": sha256(object_raw).hexdigest(),
+            "manifest_sha256": operator.binding["manifest_sha256"],
+            "executable_sha256": operator.binding["executable_sha256"],
+            "operator_manifest": json.loads(operator.originals["operator-build.json"]),
+            "binary_inventory": symbols,
+            "mandatory_native_semantic_compiler": True, "sealed_code_descriptor": True,
+            "mandatory_complete_primitive_Core_admission": True, "host_filesystem_build_install_custody": True,
+            "host_payload_decoder_materializer_renderer_and_semantic_checker": False,
+            "whole_native_delivery_qualified": False, "production_activated": False,
+            "source_export": {
+                "context": source_context, "hosted_Core_admission_and_workspace_framing": True,
+                "inner_native_payload_scope_only": True, "source_export_only": True, "object_only": True,
+                "generated_object_executed": False, "operator_pin_is_correctness_proof": False,
+                "machine_refinement_proved": False, "installed_worker_qualified": False,
+                "Agent_MCP_integrated": False,
+                "loaded_source_sha256": {name: operator.sources[name] for name in operator.loaded_names},
+            },
+            "capture": {
+                "returncode": 0, "stdin_bytes": len(workspace), "stdin_written_bytes": len(workspace),
+                "stdin_sha256": sha256(workspace).hexdigest(), "stdout_bytes": len(object_raw),
+                "stdout_sha256": sha256(object_raw).hexdigest(), "stderr_bytes": 0,
+                "stderr_sha256": sha256(b"").hexdigest(), "stdout_complete": True,
+                "stderr_complete": True, "leader_reaped": True, "execution": "sealed-memfd-exec",
+                "runtime_executable_dependencies": [], "wall_seconds": 0.01,
+            },
+        }
+        files = {"core.o": object_raw, "workspace.receipt.json": integration.encoded(inner)}
+        inventory = {"schema": "hepta.hia.agent.complete-pipeline-build-files.v1",
+            "installation": pins, "complete": True, "files": {
+                name: {"artifact": self.reference("output-" + name, raw),
+                       "sha256": sha256(raw).hexdigest(), "byte_length": str(len(raw))}
+                for name, raw in files.items()}}
+        native_ref = self.reference("issued-native", object_raw)
+        codegen = {"kind": "canonical", "lowering_profile": lowering}
+        receipt = {
+            "schema": "hepta.hia.agent.complete-pipeline-build.v1", "context": context_ref,
+            "candidate": candidate, "complete_pipeline_binding": binding_ref, "installation": pins,
+            "core_sha256": candidate["sha256"], "backend_profile": backend, "target_profile": target,
+            "output_kind": "object", "codegen": codegen, "verification_receipts": [proof_ref],
+            "native_artifact": native_ref,
+            "complete_pipeline_source_profile": "hepta.hia.agent.complete-pipeline-source-object.v1",
+            "source_scope": "operator-pinned-source-export-complete-pipeline-object.v1",
+            "target_triple": "x86_64-unknown-linux-gnu", "object_format": "elf",
+            "codegen_backend": "hia-native-complete-pipeline-source",
+            "producer_receipt": inner,
+            "producer_receipt_artifact": inventory["files"]["workspace.receipt.json"]["artifact"],
+            "target_executed": False, "llvm_codegen_used": False, "external_assembler_used": False,
+            "linker_used": False, "native_execution_observed": False, "machine_refinement_proved": False,
+            "adopted": False, "inner_stream_bodies_retained": False,
+            "inner_stream_evidence": "original pipeline capture metadata only; no invented stderr body",
+        }
+        observed = {"installation": pins, "context_result": {"context": context_ref},
+            "candidate": candidate, "source": original_ref, "binding_artifact": binding_ref,
+            "core_admission": {"checks": checks, "verification_receipt": proof_ref},
+            "emission": {"native_artifact": native_ref, "target_profile": target},
+            "original_requests": [{}, {}, {"arguments": {"backend_profile": backend, "codegen": codegen}}],
+        }
+        context = {"installation": pins, "catalog_sha256": pins["catalog_sha256"],
+            "complete_pipeline_source_profile": "hepta.hia.agent.complete-pipeline-source-object.v1",
+            "complete_pipeline_source_entry": "main", "baseline_program": None, "baseline_core_sha256": None,
+            "foreign_buffer_exports": [], "compile_only": True, "execution_workload": False,
+            "context_is_execution_authority": False, "budget": {"max_candidates": 16, "max_model_tokens": 0,
+                "max_total_wall_ms": 60000, "max_native_wall_ms": 10000, "max_memory_bytes": str(256 << 20)}}
+        return {"observed": observed, "snapshot": {"source_binding": operator.binding},
+            "originals": operator.originals, "binding": binding, "context": context,
+            "verification": verification, "receipt": receipt, "inventory": inventory,
+            "files": files, "observations": observations, "canonical": canonical, "source_raw": canonical,
+            "symbols": symbols}
+
+    def test_original_capture_rejects_missing_cross_subject_and_overclaimed_evidence(self):
+        with tempfile.TemporaryDirectory() as temporary, \
+                mock.patch.object(integration.subprocess, "Popen",
+                                  side_effect=AssertionError("process started")) as started:
+            baseline = self.capture_fixture(Path(temporary))
+            actual = integration.validate_complete_pipeline_source_capture(**baseline)
+            self.assertEqual(actual, json.loads(baseline["files"]["workspace.receipt.json"]))
+
+            def change_inner(data, mutate):
+                inner = json.loads(data["files"]["workspace.receipt.json"])
+                mutate(inner)
+                raw = integration.encoded(inner)
+                data["files"]["workspace.receipt.json"] = raw
+                row = {"artifact": self.reference("changed-original-receipt", raw),
+                       "sha256": sha256(raw).hexdigest(), "byte_length": str(len(raw))}
+                data["inventory"]["files"]["workspace.receipt.json"] = row
+                data["receipt"]["producer_receipt"] = inner
+                data["receipt"]["producer_receipt_artifact"] = row["artifact"]
+
+            mutations = (
+                ("missing-output", lambda d: d["files"].pop("core.o")),
+                ("changed-complete-object", lambda d: d["files"].update({"core.o": d["files"]["core.o"] + b"x"})),
+                ("changed-Core", lambda d: d.update(canonical=b"{}")),
+                ("empty-admission", lambda d: d["verification"].update(checks=[])),
+                ("cross-context", lambda d: d["verification"].update(context={"id": "other", "sha256": "a" * 64})),
+                ("missing-original", lambda d: d["observations"].pop("cold-report.json")),
+                ("wrong-symbol-domain", lambda d: d["symbols"].update(undefined=["abort"])),
+                ("false-stream-completeness", lambda d: change_inner(d, lambda value:
+                    value["capture"].update(stderr_complete=False))),
+                ("unretained-source", lambda d: change_inner(d, lambda value:
+                    value["source_export"]["loaded_source_sha256"].pop("hepta/hia_core_api.py"))),
+                ("inner-overclaim", lambda d: change_inner(d, lambda value:
+                    value["source_export"].update(Agent_MCP_integrated=True))),
+                ("inner-budget-overclaim", lambda d: change_inner(d, lambda value:
+                    value["capture"].update(wall_seconds=20.01))),
+                ("outer-empty-admission", lambda d: d["receipt"].update(verification_receipts=[])),
+                ("invented-stream-body-claim", lambda d: d["receipt"].update(inner_stream_bodies_retained=True)),
+            )
+            for name, mutate in mutations:
+                changed = copy.deepcopy(baseline)
+                mutate(changed)
+                with self.subTest(name=name), self.assertRaises(RuntimeError):
+                    integration.validate_complete_pipeline_source_capture(**changed)
+            started.assert_not_called()
+
+    def test_missing_failed_stage_and_early_session_failure_never_drop_original_client(self):
+        checks = {
+            "complete_pipeline_source_actual_MCP_object_and_originals": True,
+            "complete_pipeline_source_restart_replays_three_original_owners": True,
+            "complete_pipeline_source_execution_and_machine_proof_refused": True,
+        }
+        report = {"status": "PASS", "checks": checks, "complete_pipeline_source": {
+            "status": "PASS", "scope": {"profile": "hepta.hia.agent.complete-pipeline-source-object.v1",
+                                      "target_executed": False, "installed_wheel_tested": False}}}
+        self.assertTrue(integration.complete_pipeline_source_stage_pass("success", report))
+        bad_reports = [None, {}, {**report, "status": "HOLD"},
+                       {**report, "complete_pipeline_source": None}, {**report, "checks": {}}]
+        for name in checks:
+            changed = copy.deepcopy(report)
+            changed["checks"][name] = False
+            bad_reports.append(changed)
+        for field in ("target_executed", "installed_wheel_tested"):
+            changed = copy.deepcopy(report)
+            changed["complete_pipeline_source"]["scope"][field] = True
+            bad_reports.append(changed)
+        for value in bad_reports:
+            with self.subTest(report=value):
+                self.assertFalse(integration.complete_pipeline_source_stage_pass("success", value))
+        for outcome in ("failure", "cancelled", "skipped", ""):
+            self.assertFalse(integration.complete_pipeline_source_stage_pass(outcome, report))
+
+        tree = ast.parse(Path(integration.__file__).read_bytes())
+        main = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "main")
+        branch = next(node for node in ast.walk(main) if isinstance(node, ast.If)
+                      and isinstance(node.test, ast.Compare)
+                      and isinstance(node.test.left, ast.Name) and node.test.left.id == "pipeline_selection")
+        def assigned(statement, name):
+            return isinstance(statement, ast.Assign) and any(
+                isinstance(target, ast.Name) and target.id == name for target in statement.targets)
+        first = next(index for index, statement in enumerate(branch.body) if assigned(statement, "pipeline_client"))
+        last = next(index for index, statement in enumerate(branch.body) if assigned(statement, "pipeline_session"))
+        # Execute only the actual client-registration statements with a recording
+        # client. Session fails before any discovery, transport or worker call.
+        creation = ast.Module(body=copy.deepcopy(branch.body[first:last + 1]), type_ignores=[])
+        ast.fix_missing_locations(creation)
+        def row(job):
+            return {"response": {"status": "unknown", "operation": {"host": "loopback", "job_id": job}}}
+        original = SimpleNamespace(records=[row("original-default")])
+        resource = SimpleNamespace(records=[row("original-resource")])
+        arm = SimpleNamespace(records=[row("original-arm")])
+        pipeline = SimpleNamespace(records=[row("original-pipeline")])
+        namespace = {
+            "ToolClient": mock.Mock(return_value=pipeline),
+            "Session": mock.Mock(side_effect=RuntimeError("controlled discovery failure")),
+            "checked_call": mock.Mock(side_effect=AssertionError("transport called")),
+            "catalog_path": Path("/controlled-catalog"), "record": mock.Mock(),
+            "journal": None, "campaign": {"request_prefix": "source-only"},
+            "pipeline": {}, "hosted_clients": [arm],
+            "client": original, "resource_workspace_client": resource,
+            "selfhost_client": None, "selfhost_shared_client": None, "selfhost_execution_client": None,
+            "selfhost_leaf_client": None, "selfhost_leaf_execution_client": None,
+            "typed_workspace_client": None, "compiler_owned_source_client": None,
+        }
+        with mock.patch.object(integration.subprocess, "Popen",
+                               side_effect=AssertionError("process started")) as started:
+            with self.assertRaisesRegex(RuntimeError, "controlled discovery failure"):
+                exec(compile(creation, "<actual-pipeline-client-registration>", "exec"), namespace)
+            self.assertEqual(namespace["hosted_clients"], [arm, pipeline])
+            namespace["checked_call"].assert_not_called()
+            failures = [node for node in ast.walk(main) if assigned(node, "failed_jobs")]
+            self.assertEqual(len(failures), 1)
+            selection = ast.Module(body=copy.deepcopy(failures), type_ignores=[])
+            ast.fix_missing_locations(selection)
+            exec(compile(selection, "<actual-failed-worker-selection>", "exec"), namespace)
+            self.assertEqual(namespace["failed_jobs"],
+                {"original-default", "original-resource", "original-arm", "original-pipeline"})
+            prepare = next(node for node in tree.body
+                           if isinstance(node, ast.FunctionDef) and node.name == "complete_pipeline_source_prepare")
+            guarded = next(node for node in prepare.body if isinstance(node, ast.Try))
+            primary = RuntimeError("controlled original preparation failure")
+            failed_save = mock.Mock(side_effect=OSError("controlled diagnostic storage failure"))
+            failure_namespace = {"primary": primary, "state": {}, "save": failed_save,
+                                 "traceback": SimpleNamespace(format_exc=lambda: "controlled original traceback")}
+            retained = ast.Module(body=[ast.Try(
+                body=[ast.Raise(exc=ast.Name(id="primary", ctx=ast.Load()), cause=None)],
+                handlers=copy.deepcopy(guarded.handlers), orelse=[], finalbody=[])], type_ignores=[])
+            ast.fix_missing_locations(retained)
+            with self.assertRaisesRegex(RuntimeError, "controlled original preparation failure") as caught:
+                exec(compile(retained, "<actual-preparation-first-cause-retention>", "exec"), failure_namespace)
+            self.assertIs(caught.exception, primary)
+            self.assertEqual(failure_namespace["state"]["error"]["type"], "RuntimeError")
+            self.assertEqual(primary.__notes__, ["pipeline preparation diagnostic retention failed: OSError"])
+            failed_save.assert_called_once()
+            started.assert_not_called()
+
+
 class CombinedProfileFailureRetentionTests(unittest.TestCase):
     """Exercise the actual finally selection with data-only client records."""
 

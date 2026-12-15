@@ -4410,7 +4410,7 @@ def validate_compiler_owned_source_discovery(backend, *, selection, snapshots, p
 
 def compiler_owned_source_read(session, captured, directory, ref, label):
     """Retain each full issued body; no context or owner entry is added."""
-    raw = session.read(ref, max_bytes=16384)
+    raw = session.read(ref, max_bytes=65536)
     require(len(raw) <= 8 << 20, "Compiler retained artifact exceeds the original read bound")
     require(sum(item["bytes"] for item in captured) + len(raw) <= 64 << 20,
             "Compiler retained readback exceeds the original aggregate bound")
@@ -4779,6 +4779,740 @@ def validate_compiler_owned_source_worker_report(worker_report, **expected):
     validate_resource_worker_report(worker_report, **expected)
 
 
+COMPLETE_PIPELINE_SOURCE_PROFILE = "hepta.hia.agent.complete-pipeline-source-object.v1"
+COMPLETE_PIPELINE_SOURCE_SCOPE = "operator-pinned-source-export-complete-pipeline-object.v1"
+COMPLETE_PIPELINE_SOURCE_FIELDS = (
+    "complete_pipeline_source_profile", "complete_pipeline_source_root",
+    "complete_pipeline_source_manifest", "complete_pipeline_source_manifest_sha256",
+    "complete_pipeline_source_cold_report", "complete_pipeline_source_cold_report_sha256",
+)
+COMPLETE_PIPELINE_SOURCE_PATHS = (
+    "examples/hia_bootstrap/core_workspace_json.hepta",
+    "examples/hia_bootstrap/core_admission.hepta",
+    "examples/hia_bootstrap/core_json_frontend.hepta",
+    "examples/hia_bootstrap/core_workspace_pipeline_packer.hepta",
+    "examples/hia_bootstrap/selfhost.hepta",
+)
+COMPLETE_PIPELINE_LOADED_PATHS = (
+    "hepta/hia_core_api.py", "hepta/hia_complete_pipeline_source.py",
+    "hepta/hia_program.py", "hepta/hia_program_tools.py",
+    "hepta/hia_program_selfhost.py", "hepta/hia_native_helpers.py",
+    "hepta/hia_producer_scope_state.py", "hepta/object_symbols.py",
+    "hepta/artifact_publication.py", "tools/compile_hia_core_workspace.py",
+    "tools/build_hia_core_workspace_pipeline.py", "tools/hia_selfhost_contract.py",
+)
+COMPLETE_PIPELINE_OBSERVATION_LIMITS = {
+    "workspace.json": 8 << 20, "source-context.json": 65536,
+    "source-binding.json": 8 << 20, "source-manifest.json": 8 << 20,
+    "operator-build.json": 1 << 20, "cold-report.json": 1 << 20,
+    "hia-workspace-compile": 4198400,
+}
+
+
+def complete_pipeline_source_ambient():
+    # Check presence before the existing diagnostic environment is sanitized.
+    # An administrator's conflicting selection must not silently disappear.
+    require(not any(key.startswith("HEPTA_HIA_") and key.endswith("_MANIFEST")
+                    for key in os.environ),
+            "complete pipeline cannot inherit another manifest selection")
+
+
+def complete_pipeline_source_selection(args):
+    values = {name: getattr(args, name, None) for name in COMPLETE_PIPELINE_SOURCE_FIELDS}
+    if all(value is None for value in values.values()):
+        return None
+    require(all(type(value) is str and value for value in values.values())
+            and values["complete_pipeline_source_profile"] == COMPLETE_PIPELINE_SOURCE_PROFILE,
+            "complete pipeline requires its exact profile and all six operator fields")
+    for name in ("complete_pipeline_source_manifest_sha256", "complete_pipeline_source_cold_report_sha256"):
+        require(re.fullmatch(r"[0-9a-f]{64}", values[name]) is not None,
+                "complete pipeline requires full lowercase original SHA256")
+    paths = [values[name] for name in ("complete_pipeline_source_root",
+             "complete_pipeline_source_manifest", "complete_pipeline_source_cold_report")]
+    require(len(set(paths)) == len(paths)
+            and all(Path(path).is_absolute() and os.path.normpath(path) == path
+                    and Path(path).resolve(strict=True) == Path(path) for path in paths),
+            "complete pipeline requires distinct existing canonical operator paths")
+    require(Path(paths[0]).is_dir() and all(Path(path).is_file() for path in paths[1:]),
+            "complete pipeline root and original record kinds differ")
+    complete_pipeline_source_ambient()
+    return values
+
+
+def complete_pipeline_source_core():
+    """The fixed public Native1 datum; no compiler/test module is imported."""
+    return {
+        "schema": "hepta.hia.program.v8", "module": "source_export_unit", "exports": ["main"],
+        "functions": [
+            {"name": "main", "params": [{"name": "input_word", "type": "u32"}],
+             "returns": ["u32"], "effects": [], "entry": "entry", "blocks": [{
+                 "id": "entry", "params": [{"name": "input_word", "type": "u32"}],
+                 "ops": [{"op": "call", "args": ["input_word"],
+                          "out": [{"name": "answer", "type": "u32"}], "attrs": {"function": "helper"}}],
+                 "term": {"op": "ret", "values": ["answer"]}}]},
+            {"name": "helper", "params": [{"name": "word", "type": "u32"}],
+             "returns": ["u32"], "effects": [], "entry": "entry", "blocks": [{
+                 "id": "entry", "params": [{"name": "word", "type": "u32"}],
+                 "ops": [{"op": "const", "args": [], "out": [{"name": "one", "type": "u32"}],
+                          "attrs": {"value": 1}},
+                         {"op": "int.add.wrap", "args": ["word", "one"],
+                          "out": [{"name": "next_word", "type": "u32"}], "attrs": {}}],
+                 "term": {"op": "ret", "values": ["next_word"]}}]},
+            {"name": "unused_private", "params": [], "returns": ["u32"], "effects": [],
+             "entry": "entry", "blocks": [{"id": "entry", "params": [],
+                 "ops": [{"op": "const", "args": [], "out": [{"name": "nine", "type": "u32"}],
+                          "attrs": {"value": 9}}],
+                 "term": {"op": "ret", "values": ["nine"]}}]},
+        ],
+    }
+
+
+def complete_pipeline_source_read_file(path, maximum):
+    path = Path(path)
+    require(path.is_absolute() and str(path) == os.path.normpath(str(path))
+            and path.resolve(strict=True) == path, "pipeline input must have one canonical nonsymlink path")
+    def identity(value):
+        return tuple(getattr(value, name) for name in (
+            "st_dev", "st_ino", "st_mode", "st_uid", "st_gid", "st_nlink",
+            "st_size", "st_mtime_ns", "st_ctime_ns"))
+    named = path.stat(follow_symlinks=False)
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    try:
+        before = os.fstat(fd)
+        require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+                and 0 < before.st_size <= maximum and identity(named) == identity(before),
+                "pipeline input must be an unchanged bounded single-link regular file")
+        raw = bytearray()
+        while len(raw) <= before.st_size:
+            part = os.read(fd, before.st_size + 1 - len(raw))
+            if not part:
+                break
+            raw.extend(part)
+        after = os.fstat(fd)
+        final = path.stat(follow_symlinks=False)
+        require(identity(before) == identity(after) == identity(final) and len(raw) == before.st_size,
+                "pipeline input changed during the complete same-FD read")
+        body = bytes(raw)
+        return {"path": str(path), "bytes": len(body), "sha256": sha256(body).hexdigest(),
+                "stat": [str(value) for value in identity(before)]}, body
+    finally:
+        os.close(fd)
+
+
+def complete_pipeline_source_snapshot(selection, *, hepta, cold_binding):
+    require(selection["complete_pipeline_source_root"] == str(hepta)
+            and hepta.resolve(strict=True) == hepta,
+            "complete pipeline root is not the admitted exact source export")
+    complete_pipeline_source_ambient()
+    compiler, cold_raw, actual_binding = admit_cold_compiler(
+        hepta, Path(selection["complete_pipeline_source_cold_report"]))
+    require(actual_binding == cold_binding, "complete pipeline lost the same cold/source/compiler authority")
+    manifest_row, manifest_raw = complete_pipeline_source_read_file(
+        selection["complete_pipeline_source_manifest"], 1 << 20)
+    cold_row, reread_cold = complete_pipeline_source_read_file(
+        selection["complete_pipeline_source_cold_report"], 1 << 20)
+    require(cold_raw == reread_cold
+            and manifest_row["sha256"] == selection["complete_pipeline_source_manifest_sha256"]
+            and cold_row["sha256"] == selection["complete_pipeline_source_cold_report_sha256"],
+            "complete pipeline original manifest or cold bytes changed")
+    metadata, cold = json.loads(manifest_raw), json.loads(cold_raw)
+    sources = cold["source_manifest"]
+    images = metadata.get("image_sha256")
+    require(metadata.get("schema") == "hepta.hia.core-workspace-pipeline-build.v2"
+            and metadata.get("status") == "NATIVE_WORKSPACE_PIPELINE_BUILT"
+            and metadata.get("profile") == cold_binding["profile"]
+            and metadata.get("source_manifest") == sources
+            and metadata.get("source_sha256") == {name: sources.get(name) for name in COMPLETE_PIPELINE_SOURCE_PATHS}
+            and all(name in sources for name in COMPLETE_PIPELINE_SOURCE_PATHS)
+            and metadata.get("executable_path") == "hia-workspace-compile"
+            and metadata.get("cold_report_sha256") == cold_row["sha256"]
+            and metadata.get("bundle_profile_bytes") == 4198400
+            and metadata.get("mandatory_complete_primitive_Core_admission") is True
+            and type(images) is dict and set(images) == {"workspace", "admission", "frontend", "packer", "compiler"}
+            and all(type(value) is str and re.fullmatch(r"[0-9a-f]{64}", value) for value in images.values())
+            and images["compiler"] == cold_binding["compiler_sha256"]
+            and cold["generation_sha256"] == [images["compiler"]] * 3,
+            "pipeline manifest lost its actual complete builder/cold/source binding")
+    executable_row, executable = complete_pipeline_source_read_file(
+        Path(manifest_row["path"]).parent / "hia-workspace-compile", 4198400)
+    require(len(executable) >= 64 and executable[:7] == b"\x7fELF\x02\x01\x01"
+            and struct.unpack_from("<HH", executable, 16) == (2, 62)
+            and executable_row["sha256"] == metadata.get("executable_sha256"),
+            "complete pipeline original executable identity differs")
+    source_raw = encoded(sources)
+    source_binding = {
+        "schema": "hepta.hia.agent.complete-pipeline-source-binding.v1",
+        "profile": COMPLETE_PIPELINE_SOURCE_PROFILE, "source_scope": COMPLETE_PIPELINE_SOURCE_SCOPE,
+        "source_root": str(hepta), "source_manifest": sources,
+        "source_manifest_sha256": sha256(source_raw).hexdigest(),
+        "manifest_sha256": manifest_row["sha256"], "cold_report_sha256": cold_row["sha256"],
+        "executable_sha256": executable_row["sha256"], "image_sha256": images,
+        "selection_implies_native_entry": False, "compiler_correctness_proved": False,
+        "target_executed": False,
+    }
+    require(source_binding["source_manifest_sha256"] == cold_binding["source_manifest_sha256"],
+            "pipeline complete source authority differs from admitted cold")
+    return ({"files": {"operator-build.json": manifest_row, "cold-report.json": cold_row,
+                      "hia-workspace-compile": executable_row},
+             "source_binding": source_binding, "cold_source_binding": actual_binding,
+             "compiler_path": str(compiler)},
+            {"operator-build.json": manifest_raw, "cold-report.json": cold_raw,
+             "hia-workspace-compile": executable, "source-manifest.json": source_raw})
+
+
+def validate_complete_pipeline_source_discovery(backend, *, snapshot, pins):
+    producer = backend.get("producer")
+    require(type(producer) is dict
+            and producer.get("schema") == "hepta.hia.agent.complete-pipeline-producer.v1"
+            and producer.get("profile") == COMPLETE_PIPELINE_SOURCE_PROFILE
+            and producer.get("codegen_backend") == "hia-native-complete-pipeline-source"
+            and producer.get("source_binding") == snapshot["source_binding"]
+            and producer.get("source_scope") == COMPLETE_PIPELINE_SOURCE_SCOPE
+            and producer.get("candidate_format") == "core-json"
+            and producer.get("core_schemas") == ["hepta.hia.program.v8"]
+            and producer.get("workspace_modules") == 1 and producer.get("output_kinds") == ["object"]
+            and all(producer.get(name) is True for name in (
+                "administrator_selected", "source_export_required", "compile_only"))
+            and all(producer.get(name) is False for name in (
+                "installed_worker_alias", "evaluate_supported", "adopt_supported", "rollback_supported",
+                "target_executed", "machine_refinement_proved", "whole_native_delivery_qualified",
+                "default_backend_changed", "MCP_transport_qualification_claimed")),
+            "complete pipeline discovery lost its operator scope or source identity")
+    require(backend.get("profile") == COMPLETE_PIPELINE_SOURCE_PROFILE
+            and backend.get("target") == "x86_64-unknown-linux-gnu"
+            and backend.get("object_format") == "elf" and backend.get("output_kinds") == ["object"]
+            and backend.get("core_schemas") == ["hepta.hia.program.v8"]
+            and backend.get("candidate_import_format") == "core-json"
+            and backend.get("workspace_modules") == 1 and backend.get("imports") == []
+            and backend.get("codegen_kinds") == ["canonical"]
+            and backend.get("source_scope") == COMPLETE_PIPELINE_SOURCE_SCOPE
+            and all(backend.get(name) is False for name in (
+                "machine_plans", "foreign_buffer_exports", "evaluate_supported", "adopt_supported",
+                "rollback_supported", "slot_invocation_supported", "target_execution_enabled",
+                "whole_worker_self_hosted", "whole_native_delivery_qualified",
+                "universal_backend_refinement_proved"))
+            and pins["backend_sha256"] == sha256(encoded(
+                {"producer": producer, "worker_source_sha256": pins["worker_sha256"]})).hexdigest(),
+            "complete pipeline backend profile widened or changed its installed identity")
+    return producer
+
+
+def complete_pipeline_source_mcp_scene(session, *, selection, snapshot, pins, directory):
+    """Issue one candidate, admission and object; replay precedes long reads."""
+    client, captured = session.client, []
+    def read(ref, label):
+        return compiler_owned_source_read(session, captured, directory, ref, label)
+    def read_json(ref, label):
+        return json.loads(read(ref, label))
+    manifest = read_json(session.discovery["manifest"], "manifest")
+    require(manifest == session.manifest and manifest.get("installation") == pins,
+            "complete pipeline server manifest or installation changed")
+    catalog = read(manifest["resources"]["tool_catalog"], "catalog")
+    require(sha256(catalog).hexdigest() == session.catalog_sha256 == pins["catalog_sha256"]
+            and len(json.loads(catalog)["tools"]) == 11,
+            "complete pipeline requires the complete same eleven-tool catalog")
+    profiles = {name: read_json(manifest["profile_manifests"][name], name)
+                for name in ("compiler", "backend", "target", "validation", "lowering")}
+    producer = validate_complete_pipeline_source_discovery(profiles["backend"], snapshot=snapshot, pins=pins)
+    require(profiles["compiler"].get("producer") == producer
+            and profiles["target"].get("triple") == "x86_64-unknown-linux-gnu"
+            and profiles["validation"].get("supported_claims") == ["core_admission"]
+            and profiles["validation"].get("supported_subjects") == ["core"],
+            "complete pipeline discovery must expose Core-only validation and the actual target")
+    examples = read_json(manifest["resources"]["examples"], "examples")
+    require(examples.get("schema") == "hepta.hia.agent.examples.v1"
+            and examples.get("core", {}).get("schema") == "hepta.hia.program.v8"
+            and "assembly" not in examples
+            and examples.get("candidate_import_format") == "core-json"
+            and examples.get("workload") == {"schema": "hepta.hia.agent.compile-only-workload.v1", "entry": "identity"}
+            and examples.get("objective") == {
+                "schema": "hepta.hia.agent.objective.v1", "metric": "artifact_bytes",
+                "required_claims": ["core_admission"], "allow_unchanged": True,
+                "min_improvement_ratio": 0.0, "require_net_benefit": False}
+            and examples.get("target_executed") is False,
+            "complete pipeline example must remain an honest compile-only tutorial")
+    core_raw = encoded(complete_pipeline_source_core())
+    require(len(core_raw.decode("utf-8")) <= 65536, "fixed Core exceeds the unchanged inline schema")
+    with (directory / "caller-core.json").open("xb") as stream:
+        stream.write(core_raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    # Upload before freezing the 60-second context. This is one small fixed Core,
+    # never a path supplied by an Agent or a replacement operator manifest.
+    source = session.artifact(core_raw.decode("utf-8"))
+    context_result = session.freeze(
+        {"schema": "hepta.hia.agent.compile-only-workload.v1", "entry": "main"},
+        objective=examples["objective"], budget={
+            "max_candidates": 16, "max_model_tokens": 0, "max_total_wall_ms": 60000,
+            "max_native_wall_ms": 10000, "max_memory_bytes": str(256 << 20)})
+    candidate_args = session.arguments(change={"kind": "import", "format": "core-json", "source": source})
+    candidate_response = client.call("hia_candidate", candidate_args)
+    admitted = candidate_response["result"]
+    require(admitted.get("core_admitted") is True and admitted.get("base_program") is None
+            and admitted.get("behavior_equivalence_proved") is False and admitted.get("adopted") is False,
+            "complete pipeline candidate widened Core admission")
+    candidate = admitted["candidate"]
+    verify_args = session.arguments(candidate=candidate, base_program=None,
+        validation_profile=session.profiles["validation"], subject={"kind": "core"}, claims=["core_admission"])
+    verify_response = client.call("hia_verify", verify_args)
+    verified = verify_response["result"]
+    checks = verified.get("checks")
+    require(type(checks) is list and len(checks) == 1
+            and checks[0].get("claim") == "core_admission" and checks[0].get("status") == "proved"
+            and checks[0].get("checker", {}).get("method") == "core_admission"
+            and checks[0].get("checker", {}).get("installation") == pins
+            and checks[0].get("subject", {}).get("kind") == "core"
+            and verified.get("complete_pipeline_source_profile") == COMPLETE_PIPELINE_SOURCE_PROFILE,
+            "complete pipeline proof is not the single actual Core admission")
+    emit_args = session.arguments(candidate=candidate, backend_profile=session.backend,
+        output_kind="object", codegen={"kind": "canonical", "lowering_profile": session.profiles["lowering"]},
+        verification_receipts=[verified["verification_receipt"]])
+    emit_response = client.call("hia_emit", emit_args)
+    emitted = emit_response["result"]
+    require(emitted.get("complete_pipeline_source_profile") == COMPLETE_PIPELINE_SOURCE_PROFILE
+            and emitted.get("codegen_backend") == "hia-native-complete-pipeline-source"
+            and emitted.get("target_triple") == "x86_64-unknown-linux-gnu"
+            and emitted.get("object_format") == "elf"
+            and all(emitted.get(name) is False for name in (
+                "llvm_codegen_used", "external_assembler_used", "linker_used",
+                "native_execution_observed", "adopted")),
+            "complete pipeline emission widened the object-only scope")
+    return {
+        "schema": "hepta.runtime.complete-pipeline-source-mcp-observation.v1",
+        "installation": pins, "operator_selection": selection, "discovery": session.discovery,
+        "manifest": manifest, "profiles": profiles, "backend": profiles["backend"], "producer": producer,
+        "context_result": context_result, "readback": captured, "source": source,
+        "candidate": candidate, "candidate_result": admitted, "core_admission": verified,
+        "emission": emitted, "original_requests": [
+            {"tool": "hia_candidate", "arguments": candidate_args, "response": candidate_response},
+            {"tool": "hia_verify", "arguments": verify_args, "response": verify_response},
+            {"tool": "hia_emit", "arguments": emit_args, "response": emit_response}],
+    }
+
+
+def complete_pipeline_source_refusal_requests(session, observed, target_slot):
+    candidate, emitted = observed["candidate"], observed["emission"]
+    verification = observed["core_admission"]["verification_receipt"]
+    return [
+        ("hia_verify", session.arguments(candidate=candidate, base_program=None,
+            validation_profile=session.profiles["validation"], subject={
+                "kind": "native_artifact", "backend_profile": session.backend,
+                "native_artifact": emitted["native_artifact"], "build_receipt": emitted["build_receipt"]},
+            claims=["encoding_check"])),
+        ("hia_evaluate", session.arguments(baseline_artifact=emitted["native_artifact"],
+            candidate_artifact=emitted["native_artifact"], build_receipt=emitted["build_receipt"],
+            verification_receipts=[verification])),
+        # The real issued Core receipt is schema-valid, not an evaluation
+        # authority. This tests the profile's earlier unconditional refusal.
+        ("hia_adopt", session.arguments(target_slot=target_slot,
+            expected_current={"generation": "0", "epoch": "0"},
+            candidate_artifact=emitted["native_artifact"], evaluation_receipt=verification,
+            verification_receipts=[verification])),
+        ("hia_rollback", session.arguments(target_slot=target_slot,
+            expected_current={"generation": "0", "epoch": "0"}, retained_generation="0",
+            reason="The complete pipeline object is retained without target execution")),
+    ]
+
+
+def complete_pipeline_source_refusals(session, observed, target_slot):
+    refusals = []
+    for tool, arguments in complete_pipeline_source_refusal_requests(session, observed, target_slot):
+        # ToolClient validates each original inputSchema before dispatch.
+        response = session.client.call(tool, arguments, expected_status="rejected")
+        require(response.get("status") == "rejected"
+                and response.get("error", {}).get("code") == "E_HIA_COMPLETE_PIPELINE_PROFILE"
+                and "result" not in response,
+                "complete pipeline profile must refuse execution and machine proof after schema admission")
+        refusals.append({"tool": tool, "arguments": arguments, "response": response})
+    return refusals
+
+
+def complete_pipeline_source_stage_pass(preparation, report):
+    scene = report.get("complete_pipeline_source") if type(report) is dict else None
+    return (type(report) is dict and preparation == "success" and report.get("status") == "PASS"
+        and type(scene) is dict and scene.get("status") == "PASS"
+        and scene.get("scope", {}).get("profile") == COMPLETE_PIPELINE_SOURCE_PROFILE
+        and scene.get("scope", {}).get("target_executed") is False
+        and scene.get("scope", {}).get("installed_wheel_tested") is False
+        and all(report.get("checks", {}).get(name) is True for name in (
+            "complete_pipeline_source_actual_MCP_object_and_originals",
+            "complete_pipeline_source_restart_replays_three_original_owners",
+            "complete_pipeline_source_execution_and_machine_proof_refused")))
+
+
+def validate_complete_pipeline_source_capture(observed, *, snapshot, originals, binding,
+        context, verification, receipt, inventory, files, observations, canonical, source_raw, symbols):
+    """Independent complete-byte joins; these checks never enter a native owner."""
+    pins = observed["installation"]
+    context_ref = observed["context_result"]["context"]
+    candidate = observed["candidate"]
+    verified, emitted = observed["core_admission"], observed["emission"]
+    expected_core = complete_pipeline_source_core()
+    require(source_raw == encoded(expected_core) and json.loads(canonical) == expected_core
+            and sha256(canonical).hexdigest() == candidate["sha256"],
+            "complete pipeline fixed source or canonical Core changed")
+    require(set(observations) == set(COMPLETE_PIPELINE_OBSERVATION_LIMITS)
+            and all(type(raw) is bytes and len(raw) <= COMPLETE_PIPELINE_OBSERVATION_LIMITS[name]
+                    for name, raw in observations.items())
+            and all(observations[name] == raw for name, raw in originals.items())
+            and json.loads(observations["source-binding.json"]) == snapshot["source_binding"],
+            "complete pipeline original source/cold/manifest/executable bytes differ")
+    expected_workspace = {"schema": "hepta.hia.core-workspace.v1", "entry": "source_export_unit",
+        "modules": [{"core": {key: expected_core[key] for key in ("schema", "module", "functions")},
+                     "imports": [], "exports": ["main"]}]}
+    require(json.loads(observations["workspace.json"]) == expected_workspace,
+            "complete pipeline must preserve all three functions and one closed module")
+    source_context = json.loads(observations["source-context.json"])
+    require(source_context == {
+        "schema": "hepta.hia.core.complete-pipeline-source-context.v1",
+        "profile": "hepta.hia.core.complete-pipeline-source-object.v1",
+        "target": "x86_64-unknown-linux-gnu",
+        "source_root": snapshot["source_binding"]["source_root"],
+        "core_schema": "hepta.hia.program.v8",
+        "verified_input_sha256": candidate["sha256"], "canonical_core_sha256": candidate["sha256"],
+        "canonical_core_bytes": len(canonical),
+        "workspace_sha256": sha256(observations["workspace.json"]).hexdigest(),
+        "workspace_bytes": len(observations["workspace.json"]),
+        "function_count": 3, "exports": ["main"], "loaded_source_paths": list(COMPLETE_PIPELINE_LOADED_PATHS)},
+        "complete pipeline original source context or framing differs")
+    require(binding.get("schema") == "hepta.hia.agent.complete-pipeline-candidate-binding.v1"
+            and binding.get("context") == context_ref and binding.get("source") == observed["source"]
+            and binding.get("source_sha256") == sha256(source_raw).hexdigest()
+            and binding.get("entry") == "main"
+            and binding.get("canonical_core_sha256") == candidate["sha256"]
+            and binding.get("installation") == pins and binding.get("profile") == COMPLETE_PIPELINE_SOURCE_PROFILE
+            and binding.get("source_scope") == COMPLETE_PIPELINE_SOURCE_SCOPE
+            and all(binding.get(name) is False for name in ("target_executed", "machine_refinement_proved"))
+            and set(binding.get("observations", {})) == set(observations)
+            and all(binding["observations"][name]["sha256"] == sha256(raw).hexdigest()
+                    for name, raw in observations.items()),
+            "complete pipeline candidate originals belong to another request or source")
+    require(context.get("installation") == pins and context.get("catalog_sha256") == pins["catalog_sha256"]
+            and context.get("complete_pipeline_source_profile") == COMPLETE_PIPELINE_SOURCE_PROFILE
+            and context.get("complete_pipeline_source_entry") == "main"
+            and context.get("baseline_program") is None and context.get("baseline_core_sha256") is None
+            and context.get("foreign_buffer_exports") == [] and context.get("compile_only") is True
+            and context.get("execution_workload") is False
+            and context.get("context_is_execution_authority") is False
+            and all(context.get("budget", {}).get(name) == value for name, value in {
+                "max_candidates": 16, "max_model_tokens": 0, "max_total_wall_ms": 60000,
+                "max_native_wall_ms": 10000, "max_memory_bytes": str(256 << 20)}.items()),
+            "complete pipeline context widened the original compile-only bounds")
+    checks = verification.get("checks")
+    require(verification.get("schema") == "hepta.hia.agent.verification.v1"
+            and verification.get("installation") == pins and verification.get("context") == context_ref
+            and verification.get("candidate") == candidate and verification.get("candidate_core_sha256") == candidate["sha256"]
+            and verification.get("base_program") is None and verification.get("subject") == {"kind": "core"}
+            and checks == verified["checks"] and type(checks) is list and len(checks) == 1
+            and checks[0].get("claim") == "core_admission" and checks[0].get("status") == "proved",
+            "complete pipeline build requires its nonempty original same-context Core proof")
+    require(inventory.get("schema") == "hepta.hia.agent.complete-pipeline-build-files.v1"
+            and inventory.get("installation") == pins and inventory.get("complete") is True
+            and set(inventory.get("files", {})) == set(files) == {"core.o", "workspace.receipt.json"},
+            "complete pipeline publication requires both original output files")
+    for name, maximum in (("core.o", 1 << 20), ("workspace.receipt.json", 2 << 20)):
+        row, raw = inventory["files"][name], files[name]
+        require(set(row) == {"artifact", "sha256", "byte_length"}
+                and type(raw) is bytes and 0 < len(raw) <= maximum
+                and row["byte_length"] == str(len(raw))
+                and row["sha256"] == row["artifact"]["sha256"] == sha256(raw).hexdigest(),
+                "complete pipeline raw output identity or length differs")
+    object_raw = files["core.o"]
+    require(len(object_raw) >= 64 and object_raw[:7] == b"\x7fELF\x02\x01\x01"
+            and struct.unpack_from("<HH", object_raw, 16) == (1, 62)
+            and symbols == {"defined": ["main"], "undefined": []},
+            "fixed Core must produce only the expected relocatable public symbol")
+    inner = json.loads(files["workspace.receipt.json"])
+    source = inner.get("source_export")
+    metadata = json.loads(originals["operator-build.json"])
+    require(inner.get("schema") == "hepta.hia.core-workspace-pipeline-compilation.v1"
+            and inner.get("status") == "NATIVE_LINKED_CORE_COMPILED"
+            and inner.get("workspace_sha256") == sha256(observations["workspace.json"]).hexdigest()
+            and inner.get("output_sha256") == sha256(object_raw).hexdigest()
+            and inner.get("manifest_sha256") == snapshot["source_binding"]["manifest_sha256"]
+            and inner.get("executable_sha256") == snapshot["source_binding"]["executable_sha256"]
+            and inner.get("operator_manifest") == metadata and inner.get("binary_inventory") == symbols
+            and all(inner.get(name) is True for name in (
+                "mandatory_native_semantic_compiler", "sealed_code_descriptor",
+                "mandatory_complete_primitive_Core_admission", "host_filesystem_build_install_custody"))
+            and all(inner.get(name) is False for name in (
+                "host_payload_decoder_materializer_renderer_and_semantic_checker",
+                "whole_native_delivery_qualified", "production_activated"))
+            and type(source) is dict and source.get("context") == source_context
+            and all(source.get(name) is True for name in (
+                "hosted_Core_admission_and_workspace_framing", "inner_native_payload_scope_only",
+                "source_export_only", "object_only"))
+            and all(source.get(name) is False for name in (
+                "generated_object_executed", "operator_pin_is_correctness_proof",
+                "machine_refinement_proved", "installed_worker_qualified", "Agent_MCP_integrated")),
+            "complete pipeline inner receipt lost its original limits or source context")
+    loaded = source.get("loaded_source_sha256")
+    actual_sources = snapshot["source_binding"]["source_manifest"]
+    require(type(loaded) is dict and set(COMPLETE_PIPELINE_LOADED_PATHS) <= loaded.keys()
+            and all(name in actual_sources and actual_sources[name] == value for name, value in loaded.items()),
+            "complete pipeline loaded modules differ from the full admitted source")
+    capture = inner.get("capture")
+    expected_capture = {
+        "returncode": 0, "stdin_bytes": len(observations["workspace.json"]),
+        "stdin_written_bytes": len(observations["workspace.json"]),
+        "stdin_sha256": sha256(observations["workspace.json"]).hexdigest(),
+        "stdout_bytes": len(object_raw), "stdout_sha256": sha256(object_raw).hexdigest(),
+        "stderr_bytes": 0, "stderr_sha256": sha256(b"").hexdigest(),
+        "stdout_complete": True, "stderr_complete": True, "leader_reaped": True,
+        "execution": "sealed-memfd-exec", "runtime_executable_dependencies": [],
+    }
+    require(type(capture) is dict
+            and all(type(capture.get(name)) is type(value) and capture.get(name) == value
+                    for name, value in expected_capture.items())
+            and type(capture.get("wall_seconds")) in (int, float) and 0 <= capture["wall_seconds"] <= 20,
+            "complete pipeline original capture does not bind these complete input/output bytes")
+    emit_args = observed["original_requests"][2]["arguments"]
+    require(receipt.get("schema") == "hepta.hia.agent.complete-pipeline-build.v1"
+            and receipt.get("context") == context_ref and receipt.get("candidate") == candidate
+            and receipt.get("complete_pipeline_binding") == observed["binding_artifact"]
+            and receipt.get("installation") == pins and receipt.get("core_sha256") == candidate["sha256"]
+            and receipt.get("backend_profile") == emit_args["backend_profile"]
+            and receipt.get("target_profile") == emitted["target_profile"]
+            and receipt.get("output_kind") == "object" and receipt.get("codegen") == emit_args["codegen"]
+            and receipt.get("verification_receipts") == [verified["verification_receipt"]]
+            and receipt.get("native_artifact") == emitted["native_artifact"]
+            and receipt.get("complete_pipeline_source_profile") == COMPLETE_PIPELINE_SOURCE_PROFILE
+            and receipt.get("source_scope") == COMPLETE_PIPELINE_SOURCE_SCOPE
+            and receipt.get("target_triple") == "x86_64-unknown-linux-gnu" and receipt.get("object_format") == "elf"
+            and receipt.get("codegen_backend") == "hia-native-complete-pipeline-source"
+            and receipt.get("producer_receipt") == inner
+            and receipt.get("producer_receipt_artifact") == inventory["files"]["workspace.receipt.json"]["artifact"]
+            and all(receipt.get(name) is False for name in (
+                "target_executed", "llvm_codegen_used", "external_assembler_used", "linker_used",
+                "native_execution_observed", "machine_refinement_proved", "adopted", "inner_stream_bodies_retained"))
+            and receipt.get("inner_stream_evidence") ==
+                "original pipeline capture metadata only; no invented stderr body",
+            "complete pipeline outer receipt lost the same original object, proof or inner limits")
+    return inner
+
+
+def capture_complete_pipeline_source_originals(session, observed, *, snapshot, originals, directory):
+    captured = observed["readback"]
+    def read(ref, label):
+        return compiler_owned_source_read(session, captured, directory, ref, label)
+    def read_json(ref, label):
+        return json.loads(read(ref, label))
+    diagnostic = read_json(observed["candidate_result"]["diagnostics"], "candidate-diagnostic")
+    require(diagnostic.get("native_pipeline_called") is False
+            and diagnostic.get("behavior_equivalence_proved") is False and diagnostic.get("target_executed") is False,
+            "complete pipeline candidate diagnostic widened admission")
+    binding_ref = diagnostic["complete_pipeline_binding"]
+    binding = read_json(binding_ref, "candidate-binding")
+    observed["binding_artifact"] = binding_ref
+    context = read_json(observed["context_result"]["manifest"], "context")
+    require(read_json(context["workload"], "workload") ==
+            {"schema": "hepta.hia.agent.compile-only-workload.v1", "entry": "main"},
+            "complete pipeline context did not retain the caller's main entry")
+    objective = read_json(context["objective"], "objective")
+    require(objective == {"schema": "hepta.hia.agent.objective.v1", "metric": "artifact_bytes",
+            "required_claims": ["core_admission"], "allow_unchanged": True,
+            "min_improvement_ratio": 0.0, "require_net_benefit": False},
+            "complete pipeline objective changed")
+    costs = read_json(context["budget"]["cost_policy"], "cost-policy")
+    require(costs == {"schema": "hepta.hia.agent.cost-policy.v1", "external_costs": {
+            "model_tokens": None, "model_wall_ns": None, "discovery_wall_ns": None},
+            "external_costs_complete": False, "expected_invocations": "0"},
+            "complete pipeline context invented measured costs or future target calls")
+    canonical, source_raw = read(observed["candidate"], "canonical-core"), read(observed["source"], "original-core")
+    require(set(binding.get("observations", {})) == set(COMPLETE_PIPELINE_OBSERVATION_LIMITS),
+            "complete pipeline observation names changed")
+    observations = {name: read(ref, "observation-" + name)
+                    for name, ref in sorted(binding["observations"].items())}
+    verified = observed["core_admission"]
+    verification = read_json(verified["verification_receipt"], "verification")
+    evidence = read_json(verified["checks"][0]["evidence_artifact"], "verification-evidence")
+    read(verified["checks"][0]["assumptions_artifact"], "verification-assumptions")
+    require(evidence.get("complete_pipeline_admission") == {
+        "complete_pipeline_binding": binding_ref, "source": observed["source"], "entry": "main",
+        "observations": binding["observations"],
+        "observation_semantics": "pure complete Core admission and one closed workspace; retained evidence does not execute the pipeline or prove native refinement"},
+        "complete pipeline proof evidence belongs to another candidate or scope")
+    receipt = read_json(observed["emission"]["build_receipt"], "build-receipt")
+    inventory = read_json(receipt["raw_build_files"], "raw-build-inventory")
+    require(set(inventory.get("files", {})) == {"core.o", "workspace.receipt.json"},
+            "complete pipeline requires both retained original outputs")
+    files = {name: read(row["artifact"], "raw-" + name) for name, row in sorted(inventory["files"].items())}
+    from hepta.object_symbols import inspect_object_symbols
+    symbols = {name: sorted(values) for name, values in inspect_object_symbols(files["core.o"], "ELF64", 62).items()}
+    inner = validate_complete_pipeline_source_capture(observed, snapshot=snapshot, originals=originals,
+        binding=binding, context=context, verification=verification, receipt=receipt, inventory=inventory,
+        files=files, observations=observations, canonical=canonical, source_raw=source_raw, symbols=symbols)
+    require(read(observed["emission"]["native_artifact"], "native-artifact") == files["core.o"],
+            "complete pipeline returned a different native artifact")
+    return {"candidate_binding": binding, "source_context": json.loads(observations["source-context.json"]),
+            "verification_receipt": verification, "build_receipt": receipt, "raw_build_inventory": inventory,
+            "original_pipeline_receipt": inner, "readback": captured,
+            "scope": "complete original bytes and independent symbol inventory; no generated-object execution",
+            "inner_stream_bodies_retained": False}
+
+
+def complete_pipeline_source_worker_config(base, *, selection, snapshot, pins, private):
+    result = copy.deepcopy(base)
+    profile = result["hia_worker"]
+    require(profile["working_directory"] == selection["complete_pipeline_source_root"],
+            "complete pipeline worker must use the same admitted source root")
+    # This is a new isolated worker/controller, not mutation of the old helper
+    # service. All other selected backends remain forbidden in this profile.
+    profile.pop("native_helpers_manifest")
+    profile.pop("native_helpers_sha256")
+    require(not any(value is not None and
+                    (name.startswith(("typed_scalar_workspace_", "resource_workspace_", "compiler_owned_source_",
+                                      "complete_pipeline_source_", "selfhost_"))
+                     or name in {"hosted_scalar_profile", "producer_profile"})
+                    for name, value in profile.items()),
+            "complete pipeline worker cannot mix another administrator-selected producer")
+    result["state_dir"] = str(private / "complete-pipeline-controller-state")
+    result["hosts"]["loopback"]["remote_state_dir"] = str(private / "complete-pipeline-owner-state")
+    result["hosts"]["loopback"]["allowed_read_path_prefixes"].extend(
+        sorted(row["path"] for row in snapshot["files"].values()))
+    profile.update(pins, **selection, state_root=str(private / "complete-pipeline-worker-state"))
+    return result
+
+
+def complete_pipeline_source_prepare(argv):
+    """One original builder under the existing owner, before any MCP transport."""
+    parser = argparse.ArgumentParser(description="Prepare one same-cold complete source pipeline")
+    parser.add_argument("--runtime-source", type=Path, required=True)
+    parser.add_argument("--hepta", type=Path, required=True)
+    parser.add_argument("--cold-report", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--expected-runtime-source", required=True)
+    parser.add_argument("--expected-hepta-source", required=True)
+    args = parser.parse_args(argv)
+    require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True
+            and os.environ.get("GITHUB_ACTIONS") == "true"
+            and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted"
+            and sys.platform == "linux" and os.uname().machine == "x86_64",
+            "complete pipeline preparation requires the original isolated disposable runner")
+    complete_pipeline_source_ambient()
+    os.umask(0o077)
+    task = args.output
+    require(task.is_absolute() and os.path.normpath(str(task)) == str(task)
+            and task.parent.resolve(strict=True) == task.parent
+            and task.parent == Path(os.environ["RUNNER_TEMP"]).resolve(strict=True),
+            "complete pipeline preparation requires a new canonical runner-owned root")
+    task.mkdir(mode=0o700)
+    result_path = task / "preparation-result.json"
+    state = {"schema": "hepta.runtime.complete-pipeline-source-preparation.v1",
+        "status": "HOLD", "phase": "input-admission", "builder_attempts": 0,
+        "builder_seconds": 180, "cleanup_seconds": 3, "post_seconds": 30,
+        "automatic_retry": False, "target_executed": False,
+        "installed_worker_qualified": False, "MCP_qualification_claimed": False}
+    started = time.monotonic()
+    def save():
+        state["wall_seconds"] = time.monotonic() - started
+        write_json(result_path, state)
+    save()
+    try:
+        hepta, runtime_source = args.hepta.resolve(strict=True), args.runtime_source.resolve(strict=True)
+        cold_path = args.cold_report.resolve(strict=True)
+        identities = {"runtime": source_identity(runtime_source, args.expected_runtime_source),
+                      "hepta": source_identity(hepta, args.expected_hepta_source)}
+        imports = prepare_source_imports([hepta, runtime_source], task / "preparation-import-cache")
+        sys.path.insert(0, str(hepta))
+        from tools.hia_selfhost_process_owner import run_owned
+        import tools.hia_selfhost_process_owner as owner
+        require(Path(owner.__file__).resolve() == hepta / "tools/hia_selfhost_process_owner.py",
+                "complete pipeline preparation imported another owner")
+        compiler, cold_raw, cold_binding = admit_cold_compiler(hepta, cold_path)
+        builder = hepta / "tools/build_hia_core_workspace_pipeline.py"
+        def controls():
+            return {"harness_sha256": digest(__file__), "builder_sha256": digest(builder),
+                "owner_sha256": digest(owner.__file__),
+                "python": {"path": sys.executable, "resolved_path": str(Path(sys.executable).resolve(strict=True)),
+                           "sha256": digest(Path(sys.executable).resolve(strict=True)), "version": sys.version}}
+        before = {"sources": identities, "python_imports": imports, "controls": controls(),
+            "compiler_path": str(compiler), "compiler_sha256": digest(compiler),
+            "cold_report_sha256": sha256(cold_raw).hexdigest(), "cold_source_binding": cold_binding}
+        write_json(task / "source-before.json", before)
+        command = [sys.executable, "-I", "-B", str(builder), "--compiler", str(compiler),
+                   "--cold-report", str(cold_path), "--output", str(task / "pipeline")]
+        state.update(phase="original-builder", before=before, command=command)
+        write_json(task / "builder-command.json", {"argv": command, "cwd": str(hepta),
+            "qualification_seconds": 180, "cleanup_seconds": 3,
+            "target_executed": False, "same_cold_source_binding": cold_binding})
+        state["builder_attempts"] = 1
+        save()
+        owned = run_owned(command, cwd=hepta, env=clean_environment(),
+            stdout_path=task / "build.stdout", stderr_path=task / "build.stderr",
+            receipt_path=task / "build.owner.json", qualification_seconds=180, cleanup_seconds=3)
+        write_json(task / "build.owner-return.json", owned)
+        state["build_owner"] = owned
+        state["phase"] = "original-owner-acceptance"
+        save()
+        require(owned.get("schema") == "hepta.hia.selfhost-process-owner.v1"
+                and owned.get("status") == "OWNED_PROCESS_COMPLETED"
+                and type(owned.get("returncode")) is int and owned["returncode"] == 0
+                and type(owned.get("supervisor_returncode")) is int and owned["supervisor_returncode"] == 0
+                and owned.get("qualification_seconds") == 180 and owned.get("cleanup_seconds") == 3
+                and owned.get("timed_out") is False and owned.get("exit_observed_before_deadline") is True
+                and owned.get("cleanup", {}).get("complete") is True
+                and owned.get("cleanup", {}).get("observed_echild") is True,
+                "original complete-pipeline builder lacks a successful owned terminal result")
+        post_deadline = time.monotonic() + 30
+        manifest_path = task / "pipeline" / "build.json"
+        selection = {
+            "complete_pipeline_source_profile": COMPLETE_PIPELINE_SOURCE_PROFILE,
+            "complete_pipeline_source_root": str(hepta),
+            "complete_pipeline_source_manifest": str(manifest_path),
+            "complete_pipeline_source_manifest_sha256": digest(manifest_path),
+            "complete_pipeline_source_cold_report": str(cold_path),
+            "complete_pipeline_source_cold_report_sha256": sha256(cold_raw).hexdigest(),
+        }
+        require(complete_pipeline_source_selection(argparse.Namespace(**selection)) == selection,
+                "prepared pipeline does not form the closed six-field selection")
+        snapshot, originals = complete_pipeline_source_snapshot(
+            selection, hepta=hepta, cold_binding=cold_binding)
+        write_json(task / "operator-originals.json", snapshot)
+        compiler_after, cold_after, binding_after = admit_cold_compiler(hepta, cold_path)
+        after = {"sources": {"runtime": source_identity(runtime_source, args.expected_runtime_source),
+                             "hepta": source_identity(hepta, args.expected_hepta_source)},
+            "python_imports": [source_import_inventory(root) for root in (hepta, runtime_source)],
+            "controls": controls(), "compiler_path": str(compiler_after),
+            "compiler_sha256": digest(compiler_after), "cold_report_sha256": sha256(cold_after).hexdigest(),
+            "cold_source_binding": binding_after}
+        write_json(task / "source-after.json", after)
+        require(after == before and cold_after == cold_raw,
+                "pipeline preparation changed its original sources, tools or cold authority")
+        owner_raw = (task / "build.owner.json").read_bytes()
+        owner_request_raw = (task / "build.owner.json.request.json").read_bytes()
+        owner_request = json.loads(owner_request_raw)
+        require(sha256(owner_raw).hexdigest() == owned["receipt_sha256"]
+                and sha256(owner_request_raw).hexdigest() == owned["request_sha256"]
+                and owner_request["command"] == command and owner_request["cwd"] == str(hepta)
+                and owner_request["implementation_sha256"] == before["controls"]["owner_sha256"]
+                and owner_request["qualification_seconds"] == 180 and owner_request["cleanup_seconds"] == 3,
+                "original builder owner/request changed after terminal observation")
+        state["originals"] = {name: {"bytes": len(raw), "sha256": sha256(raw).hexdigest()}
+                              for name, raw in originals.items()}
+        state.update(phase="post-original-readback", after=after, selection=selection,
+                     operator_originals=snapshot)
+        write_json(task / "manifest-selection.json", {
+            "schema": "hepta.runtime.complete-pipeline-source-selection.v1",
+            "selection": selection, "source": identities["hepta"], "operator_originals": snapshot,
+            "target_executed": False, "MCP_qualification_claimed": False})
+        save()
+        require(time.monotonic() <= post_deadline,
+                "the original 30-second post-owner acceptance interval expired")
+        state.update(status="PASS", phase="complete")
+        save()
+        print(json.dumps({"status": "PASS", "builder_attempts": 1, "target_executed": False}, sort_keys=True))
+        return 0
+    except BaseException as exc:
+        state.update(status="HOLD", error={"type": type(exc).__name__, "message": str(exc),
+                                           "traceback": traceback.format_exc()})
+        try:
+            save()
+        except BaseException as capture_error:
+            exc.add_note("pipeline preparation diagnostic retention failed: " + type(capture_error).__name__)
+        raise
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime", type=Path, required=True)
@@ -4816,7 +5550,11 @@ def main(argv=None):
     for field in COMPILER_OWNED_SOURCE_FIELDS:
         parser.add_argument("--" + field.replace("_", "-"),
             help="Explicit source-export/four-v2-owner fixed-f0 compile-only selection; all ten fields required")
+    for field in COMPLETE_PIPELINE_SOURCE_FIELDS:
+        parser.add_argument("--" + field.replace("_", "-"),
+            help="Explicit complete source pipeline object selection; all six operator fields required")
     args = parser.parse_args(argv)
+    pipeline_selection = complete_pipeline_source_selection(args)
     compiler_selection = compiler_owned_source_selection(args)
     typed_selection = typed_workspace_selection(args)
     resource_selection = resource_workspace_selection(args)
@@ -7731,6 +8469,111 @@ def main(argv=None):
             save()
 
 
+        if pipeline_selection is not None:
+            close_transport()
+            check_import_sources()
+            pipeline_output = output / "complete-pipeline-source"
+            pipeline_output.mkdir(mode=0o700)
+            pipeline = {"status": "STARTED", "operator_selection": pipeline_selection,
+                "scope": {"profile": COMPLETE_PIPELINE_SOURCE_PROFILE,
+                    "selected_worker_source": "exact admitted Hepta checkout",
+                    "installed_wheel_tested": False, "target_executed": False,
+                    "machine_refinement_proved": False, "whole_native_delivery_qualified": False,
+                    "inner_stream_bodies_retained": False}}
+            report["complete_pipeline_source"] = pipeline
+            save()
+            pipeline_before, pipeline_originals = complete_pipeline_source_snapshot(
+                pipeline_selection, hepta=hepta, cold_binding=report["cold_source_binding"])
+            pipeline["operator_originals_before"] = pipeline_before
+            write_json(pipeline_output / "operator-originals-before.json", pipeline_before)
+            pipeline_command = [sys.executable, "-I", "-B",
+                str(hepta / "tools/run_hia_complete_pipeline_source_worker.py"), "--installation-manifest"]
+            for field in COMPLETE_PIPELINE_SOURCE_FIELDS:
+                pipeline_command.extend(["--" + field.replace("_", "-"), pipeline_selection[field]])
+            pipeline_pins = resource_workspace_installation(pipeline_command, hepta=hepta,
+                environment=env, directory=pipeline_output)
+            require(type(pipeline_pins) is dict
+                    and set(pipeline_pins) == {"worker_sha256", "backend_sha256", "catalog_sha256"}
+                    and all(type(value) is str and re.fullmatch(r"[0-9a-f]{64}", value)
+                            for value in pipeline_pins.values())
+                    and pipeline_pins["worker_sha256"] == pins["worker_sha256"]
+                    and pipeline_pins["catalog_sha256"] == pins["catalog_sha256"]
+                    and pipeline_pins["backend_sha256"] != pins["backend_sha256"],
+                    "complete pipeline selection lost its actual worker/catalog or separate backend")
+            pipeline_config = complete_pipeline_source_worker_config(config,
+                selection=pipeline_selection, snapshot=pipeline_before, pins=pipeline_pins, private=private)
+            pipeline_controller = Path(pipeline_config["state_dir"])
+            pipeline_config_path = output / "complete-pipeline-runtime-config.json"
+            write_json(pipeline_config_path, pipeline_config)
+            pipeline.update(installation=pipeline_pins, runtime_config=pipeline_config)
+            save()
+            transport = open_transport(pipeline_config_path)
+            pipeline_listing = transport.list_tools()
+            verify_native(pipeline_listing)
+            pipeline_client = ToolClient(checked_call, catalog_path=catalog_path,
+                journal=lambda event: record(journal, event))
+            # The existing finally consumes this collection before reconciling
+            # original unknown operations; no new failure-only task is launched.
+            hosted_clients.append(pipeline_client)
+            pipeline["calls"] = pipeline_client.records
+            pipeline_session = Session(pipeline_client,
+                prefix=campaign["request_prefix"] + "-complete-pipeline-source")
+            observed = complete_pipeline_source_mcp_scene(pipeline_session,
+                selection=pipeline_selection, snapshot=pipeline_before, pins=pipeline_pins,
+                directory=pipeline_output)
+            pipeline.update(observation=observed, tools_list=pipeline_listing)
+            save()
+            original_records = [json.loads(path.read_bytes())
+                for path in (pipeline_controller / "jobs").glob("*.json")]
+            before_ids = job_ids(transport, journal)
+            original_owners = []
+            for request in observed["original_requests"]:
+                key = "hia-agent-" + sha256(encoded(
+                    {"tool": request["tool"], "key": request["arguments"]["request_key"]})).hexdigest()
+                matching = [row for row in original_records if row.get("idempotency_key") == key]
+                require(len(matching) == 1 and matching[0]["id"] in before_ids,
+                        "complete pipeline candidate/verify/emit must each retain one original owner")
+                original_owners.append({"tool": request["tool"], "record": matching[0]})
+            require(len({row["record"]["id"] for row in original_owners}) == 3,
+                    "complete pipeline requests unexpectedly share an owner operation")
+            pipeline["original_owners"] = original_owners
+            save()
+            close_transport()
+            transport = open_transport(pipeline_config_path)
+            pipeline["replay"] = compiler_owned_source_replay(pipeline_client, observed["original_requests"])
+            require(job_ids(transport, journal) == before_ids,
+                    "complete pipeline completed replay launched another owner")
+            # Use valid issued references and unchanged schemas. These checks
+            # must reach the explicit profile refusal, not a schema failure.
+            pipeline["refusals"] = complete_pipeline_source_refusals(
+                pipeline_session, observed, campaign["target_slot"] + "-complete-pipeline-disabled")
+            save()
+            for request, owner_row in zip(observed["original_requests"], original_owners, strict=True):
+                retained = retain_selected_worker_report(transport, pipeline_config, request,
+                    pipeline_pins, pipeline_output, journal, directory_name="original-" + request["tool"])
+                require(retained["owner"].get("id") == owner_row["record"]["id"]
+                        and retained["owner"].get("idempotency_key") == owner_row["record"]["idempotency_key"],
+                        "complete pipeline retained another owner after restart")
+                validate_compiler_owned_source_worker_report(retained["worker"],
+                    profile=pipeline_config["hia_worker"], tool=request["tool"],
+                    arguments=request["arguments"], response=request["response"], pins=pipeline_pins)
+                owner_row["retained"] = retained
+                save()
+            pipeline["original_artifacts"] = capture_complete_pipeline_source_originals(
+                pipeline_session, observed, snapshot=pipeline_before, originals=pipeline_originals,
+                directory=pipeline_output)
+            pipeline_after, originals_after = complete_pipeline_source_snapshot(
+                pipeline_selection, hepta=hepta, cold_binding=report["cold_source_binding"])
+            write_json(pipeline_output / "operator-originals-after.json", pipeline_after)
+            require(pipeline_after == pipeline_before and originals_after == pipeline_originals,
+                    "complete pipeline operator originals changed during MCP or replay")
+            check_import_sources()
+            pipeline.update(status="PASS", operator_originals_after=pipeline_after)
+            report["checks"]["complete_pipeline_source_actual_MCP_object_and_originals"] = True
+            report["checks"]["complete_pipeline_source_restart_replays_three_original_owners"] = True
+            report["checks"]["complete_pipeline_source_execution_and_machine_proof_refused"] = True
+            save()
+
         report["sources_after"] = {
             "runtime": source_identity(runtime_source, args.expected_runtime_source),
             "hepta": source_identity(hepta, args.expected_hepta_source)}
@@ -7814,5 +8657,7 @@ if __name__ == "__main__":
         consumer_main(sys.argv[2:])
     elif len(sys.argv) > 1 and sys.argv[1] == "--selfhost-cli":
         raise SystemExit(selfhost_cli_main(sys.argv[2:]))
+    elif len(sys.argv) > 1 and sys.argv[1] == "--prepare-complete-pipeline-source":
+        raise SystemExit(complete_pipeline_source_prepare(sys.argv[2:]))
     else:
         raise SystemExit(main())
