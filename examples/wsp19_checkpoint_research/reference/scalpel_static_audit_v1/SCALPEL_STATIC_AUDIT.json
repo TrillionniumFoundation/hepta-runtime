@@ -1,0 +1,572 @@
+{
+  "schema": "wsp-scalpel-static-mechanism-provenance-audit-v1",
+  "scope": {
+    "experiments_commit": "19c04564c2de42edf12aab33b10c87553faca448",
+    "tool_commit": "f55daf2536c54cd319319b40c2235e4f5cbf5a40",
+    "paper": "https://arxiv.org/abs/2612.17823v1",
+    "no_host_or_provider": true,
+    "no_code_port": true,
+    "no_ref_update": true
+  },
+  "operations": {
+    "author_model_calls": 0,
+    "author_tests_run": 0,
+    "new_training": 0,
+    "new_solver": 0,
+    "CSV_50_model_reaggregation": 0,
+    "host_calls": 0,
+    "provider_calls": 0,
+    "native_calls": 0,
+    "new_numerical_experiment": 0,
+    "read_git_file_requests": 35
+  },
+  "verdicts": {
+    "token_count_gap": {
+      "status": "UNRESOLVED_PROVENANCE_GAP",
+      "old_n": 19485,
+      "round3_n": 19447,
+      "record": "first H16L2 seed0 only",
+      "same_input_set_equivalence": "PROVED_BY_SOURCE_FORMULAS_UNDER_LISTED_ASSUMPTIONS",
+      "recenter_explains_count_gap": false,
+      "historical_public_sources_explain_gap": false,
+      "not_a_fabrication_claim": true
+    },
+    "recenter": {
+      "old_main": "median(new_margin-original_margin) on evaluation rows",
+      "old_raw_column": "zero_f1_raw",
+      "round3_recipe": {
+        "edit": "E3",
+        "k": 3,
+        "recenter": false
+      },
+      "label_free_but_evaluation_input_dependent": true
+    },
+    "rollback": {
+      "commit_refusal_is_not_completed_rollback": true,
+      "tool_undo": "CPU region snapshots; deferred model_with synchronization after pending list cleared",
+      "experiments_undo": "touched parameters plus cached feature/valid states",
+      "whole_original_artifact_recovery_proven": false,
+      "crash_atomic_multifile_protocol_proven": false
+    },
+    "data_access": {
+      "diag_labels_intentionally_visible": true,
+      "guard_metrics_adaptive": true,
+      "api_holdout_rule_not_physical_nonaccess": true,
+      "guard_fine_grained_aggregate_boundary": "static isolation limitation; no attack or extraction executed and no claim of original misuse",
+      "same_holdout_across_rounds_acknowledged_by_paper": true
+    },
+    "autonomy": {
+      "paper_agent_claim": "author claim; original discovery transcript not independently replayable from pinned repository",
+      "current_audit_GPT_or_Claude_discovery_run": false
+    },
+    "license": {
+      "name": "PolyForm Noncommercial License 1.0.0",
+      "code_copied_or_ported": false
+    },
+    "availability": {
+      "main_required_weights_dataset_and_run_records_missing_per_README": true,
+      "auxiliary_laser_bundles_archive_exists": true,
+      "auxiliary_archive_downloaded": false
+    }
+  },
+  "conditional_count_proof": {
+    "window": 199,
+    "pad_id": 0,
+    "assumptions": [
+      "same valid integer message inputs",
+      "same fit_rows and vocabulary size",
+      "ids in [0,V)",
+      "integer pair encoding without overflow",
+      "padding observed as required by round3"
+    ],
+    "old_set": "complement of observed tokens with padding excluded",
+    "new_set": "tokens whose document count is zero",
+    "conclusion": "sets and cardinalities equal; recenter is downstream"
+  },
+  "missing_to_close_count_gap": [
+    "actual dataset/msg/vocabulary identities for both runs",
+    "actual fit row ids/order and select_on/limit values",
+    "actual source/dependency identities",
+    "untrained ID sets or full count vectors",
+    "training logs and checkpoint identities"
+  ],
+  "source_files": [
+    {
+      "audit_key": "exp_readme",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "19c04564c2de42edf12aab33b10c87553faca448",
+      "path": "README.md",
+      "git_blob": "05c0a80fc0108efc82bb98f19135bbe843709ef1",
+      "utf8_bytes": 20931,
+      "sha256": "ca98123bd05dcc27a58068449956916c4d58408b4864d6516bd073904c91363f",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/19c04564c2de42edf12aab33b10c87553faca448/README.md",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "retrain_readme",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "19c04564c2de42edf12aab33b10c87553faca448",
+      "path": "experiments/retrain_kit/README.md",
+      "git_blob": "4c957901370594aa5dc2a29fcf325439ebc6d896",
+      "utf8_bytes": 6008,
+      "sha256": "2ceafc624c1584ed340cb74bca72cd0714f1332a11ae7f61bbf50039cef767d3",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/19c04564c2de42edf12aab33b10c87553faca448/experiments/retrain_kit/README.md",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "analyse_seeds",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "19c04564c2de42edf12aab33b10c87553faca448",
+      "path": "experiments/retrain_kit/analyse_seeds.py",
+      "git_blob": "430137adef87703733b4d639c4d68ff9a98d2f56",
+      "utf8_bytes": 18228,
+      "sha256": "7fe53837e072a5a460a449130728e5cb92fa6878e8e5b814cb05661bcd8e2a84",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/19c04564c2de42edf12aab33b10c87553faca448/experiments/retrain_kit/analyse_seeds.py",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "apply_round3",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "19c04564c2de42edf12aab33b10c87553faca448",
+      "path": "experiments/retrain_kit/apply_round3.py",
+      "git_blob": "5032011135c18c36e59a8d2b11236d5ba175a94a",
+      "utf8_bytes": 10334,
+      "sha256": "e3991805dce3d3e5ac123e789b8b5913dd80cb89a4f0846becb9e599867bfd00",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/19c04564c2de42edf12aab33b10c87553faca448/experiments/retrain_kit/apply_round3.py",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "retrain_common",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "19c04564c2de42edf12aab33b10c87553faca448",
+      "path": "experiments/retrain_kit/common.py",
+      "git_blob": "86c214e3c181e028c1dbed707e658fa59a818b2b",
+      "utf8_bytes": 2744,
+      "sha256": "76fec23c2a1389e9884445e10a2ce608fbf47c9966a1a061238e38ba9c8f6585",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/19c04564c2de42edf12aab33b10c87553faca448/experiments/retrain_kit/common.py",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "train_seeds",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "19c04564c2de42edf12aab33b10c87553faca448",
+      "path": "experiments/retrain_kit/train_seeds.py",
+      "git_blob": "44e558a0796b4e4fe77fc2d48e1b937daae39015",
+      "utf8_bytes": 11435,
+      "sha256": "87469dd27ac3f1b255965c133d8e7c2a0a592f89ed6c667212f3372664db2cda",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/19c04564c2de42edf12aab33b10c87553faca448/experiments/retrain_kit/train_seeds.py",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "recipe",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "19c04564c2de42edf12aab33b10c87553faca448",
+      "path": "experiments/retrain_kit/recipe.json",
+      "git_blob": "83a1ed8fc5275d4c354581bb72291e098b0cdc93",
+      "utf8_bytes": 3810,
+      "sha256": "dec231a0f68ec3ce00a9fc413cf07ec356b60313e806ea854c34e62a7820ef8e",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/19c04564c2de42edf12aab33b10c87553faca448/experiments/retrain_kit/recipe.json",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "license",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "f55daf2536c54cd319319b40c2235e4f5cbf5a40",
+      "path": "LICENSE",
+      "git_blob": "b132fb69e140bb3429ab8be90f130ba4a02d85ab",
+      "utf8_bytes": 887,
+      "sha256": "69bfe747dbbe1797ac544b6aa50e8e9b94b50a61a31145a28c49e6d474c6db94",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/f55daf2536c54cd319319b40c2235e4f5cbf5a40/LICENSE",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "tool_readme",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "f55daf2536c54cd319319b40c2235e4f5cbf5a40",
+      "path": "README.md",
+      "git_blob": "a2858f880e2ab1f176803a6c8d5efdbea2d1ba5d",
+      "utf8_bytes": 10546,
+      "sha256": "0c002357eed18b71137d1024732347c784d72677090d234aaf94e28588d80cdd",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/f55daf2536c54cd319319b40c2235e4f5cbf5a40/README.md",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "study_r3lib",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "19c04564c2de42edf12aab33b10c87553faca448",
+      "path": "study/round3/r3lib.py",
+      "git_blob": "f9f72cb34b995056e506eb5cb283c78d89efac72",
+      "utf8_bytes": 5675,
+      "sha256": "84affd2599eb4e585f5489f7ff3058c5cc7f7e38e7da534165d9c37120478112",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/19c04564c2de42edf12aab33b10c87553faca448/study/round3/r3lib.py",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "model",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "19c04564c2de42edf12aab33b10c87553faca448",
+      "path": "experiments/retrain_kit/model.py",
+      "git_blob": "64911e0d0395fa51a54dc08a90ca0578bb0f7042",
+      "utf8_bytes": 3840,
+      "sha256": "d915fab25eb16093292e1d2502809a4e8fb1e1525d846a61dc3ad44520529ff4",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/19c04564c2de42edf12aab33b10c87553faca448/experiments/retrain_kit/model.py",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "results_csv",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "19c04564c2de42edf12aab33b10c87553faca448",
+      "path": "experiments/retrain_kit/out/results.csv",
+      "git_blob": "54cb256c1f0cce3f05c3d82c46d7e6fe1c59a052",
+      "utf8_bytes": 11413,
+      "sha256": "1ed911049ed93d3275b1345f6533f61bec7d921b6cd34e0c3fffb58e19fda4f7",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/19c04564c2de42edf12aab33b10c87553faca448/experiments/retrain_kit/out/results.csv",
+      "mode": "first header and first matching H16L2 seed0 record only; no aggregation"
+    },
+    {
+      "audit_key": "round3_csv",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "19c04564c2de42edf12aab33b10c87553faca448",
+      "path": "experiments/retrain_kit/out/round3_results.csv",
+      "git_blob": "7c7656707e5cb39951a357a51a4bb616152b3716",
+      "utf8_bytes": 15428,
+      "sha256": "18aff18de3b316f80dce1baf3c43c851976b4d1b3bdec36bfab25367fa4368aa",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/19c04564c2de42edf12aab33b10c87553faca448/experiments/retrain_kit/out/round3_results.csv",
+      "mode": "first header and first matching H16L2 seed0 record only; no aggregation"
+    },
+    {
+      "audit_key": "exp_engine",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "19c04564c2de42edf12aab33b10c87553faca448",
+      "path": "scalpel/engine.py",
+      "git_blob": "10835e38e6af904045236169e0f61e4261afa237",
+      "utf8_bytes": 18201,
+      "sha256": "a4457825df658e0175723f37f41225de90c695dfd80b9236c9c34bf47592d5b6",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/19c04564c2de42edf12aab33b10c87553faca448/scalpel/engine.py",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "exp_data",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "19c04564c2de42edf12aab33b10c87553faca448",
+      "path": "scalpel/data.py",
+      "git_blob": "ec24f7b0a3cae779f5045df25bd17ba6f0101124",
+      "utf8_bytes": 5851,
+      "sha256": "50a73a34c3417a2280a2bad3ca2b72cd2d959270d6c99f8161b163f92601df1f",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/19c04564c2de42edf12aab33b10c87553faca448/scalpel/data.py",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "exp_prepare",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "19c04564c2de42edf12aab33b10c87553faca448",
+      "path": "scalpel/prepare.py",
+      "git_blob": "2065109110189b2ce61cc1a080c8fc30598116ea",
+      "utf8_bytes": 3314,
+      "sha256": "7a639180a8ccbe52a91cc57fa9f7f394e8ff52a6f98992d463417b890b7420a9",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/19c04564c2de42edf12aab33b10c87553faca448/scalpel/prepare.py",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "exp_tools",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "19c04564c2de42edf12aab33b10c87553faca448",
+      "path": "scalpel/tools.py",
+      "git_blob": "25203bd7fef086a56ffa82ac681a3dd66c18f14e",
+      "utf8_bytes": 11374,
+      "sha256": "754afdd8c810c635c491cfb4ad4dfd9bb7d50524b9cd3d16926e11cf9b95819a",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/19c04564c2de42edf12aab33b10c87553faca448/scalpel/tools.py",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "tool_session",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "f55daf2536c54cd319319b40c2235e4f5cbf5a40",
+      "path": "scalpel/session.py",
+      "git_blob": "92656273280a65c06deb48b66e764f285cd6f6c5",
+      "utf8_bytes": 16420,
+      "sha256": "98f30bb32f6b9a65410d1728ceb0c200d3d19273b61e28ca459d6aecd9b8dbbd",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/f55daf2536c54cd319319b40c2235e4f5cbf5a40/scalpel/session.py",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "tool_task",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "f55daf2536c54cd319319b40c2235e4f5cbf5a40",
+      "path": "scalpel/task.py",
+      "git_blob": "91a1900703cdf2f77ca894149dcc7c33d7825ee9",
+      "utf8_bytes": 5393,
+      "sha256": "a5b90d31e12efe9425d320321ac87fd2cf79cadc11261762f1e9f17d37acdc87",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/f55daf2536c54cd319319b40c2235e4f5cbf5a40/scalpel/task.py",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "tool_agent",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "f55daf2536c54cd319319b40c2235e4f5cbf5a40",
+      "path": "scalpel/agent.py",
+      "git_blob": "ddae439f6ea662b7f09f764b36b0757dba16d4d4",
+      "utf8_bytes": 4954,
+      "sha256": "8303fcb9eb7eef52e0a5776ca4264abc2963d8f98972a35cfab2e0b72d3f967a",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/f55daf2536c54cd319319b40c2235e4f5cbf5a40/scalpel/agent.py",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "tool_tests",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "f55daf2536c54cd319319b40c2235e4f5cbf5a40",
+      "path": "tests/test_session.py",
+      "git_blob": "94f2d2eeb2057b05c0cdd3ca7d95d1a717e1822a",
+      "utf8_bytes": 9446,
+      "sha256": "6e4ad242717e537e633e51037d9d479c0ce5f7028bcb3ab0a3c67b6cf38ac474",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/f55daf2536c54cd319319b40c2235e4f5cbf5a40/tests/test_session.py",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "study_protocol",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "19c04564c2de42edf12aab33b10c87553faca448",
+      "path": "study/protocol.py",
+      "git_blob": "61ac57a9fcc5727a8722b889355efeae20ee31cc",
+      "utf8_bytes": 5638,
+      "sha256": "35884d48fea18f76e4ee8037d947e15f7a2b63b76658f1de4724e4dbb533271d",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/19c04564c2de42edf12aab33b10c87553faca448/study/protocol.py",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "round3_freeze",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "19c04564c2de42edf12aab33b10c87553faca448",
+      "path": "study/round3/final/FROZEN.md",
+      "git_blob": "e7e4629ab955320a8f3b35e0dcbaca9a9a99a183",
+      "utf8_bytes": 2814,
+      "sha256": "f965a6db7a3abbf4d0f3645b2e07cc00622d2900e1135d6cc90115525094722e",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/19c04564c2de42edf12aab33b10c87553faca448/study/round3/final/FROZEN.md",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "exp_instruments",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "19c04564c2de42edf12aab33b10c87553faca448",
+      "path": "scalpel/instruments.py",
+      "git_blob": "6379584b146f8d1d1e064c25d9a6d5986fb0afba",
+      "utf8_bytes": 29861,
+      "sha256": "ee909ed47634720af8c5f6f52d38c0d965b8496bb066b0c405f2a5fa5479b05e",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/19c04564c2de42edf12aab33b10c87553faca448/scalpel/instruments.py",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "exp_report",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "19c04564c2de42edf12aab33b10c87553faca448",
+      "path": "scalpel/report.py",
+      "git_blob": "ce799862d2da5d502021242d8214ea76614f1cb0",
+      "utf8_bytes": 8588,
+      "sha256": "01577cea68a5d217cccdebb13d1c72a403ab336fe3950acb30a5983615deeaf7",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/19c04564c2de42edf12aab33b10c87553faca448/scalpel/report.py",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "tool_tools",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "f55daf2536c54cd319319b40c2235e4f5cbf5a40",
+      "path": "scalpel/tools.py",
+      "git_blob": "a08830e826779f21daf65805eb559e75127710c7",
+      "utf8_bytes": 7090,
+      "sha256": "2a83f72455dd62ab01dcd10bf8513810bf5331fb4d46547262aa11e152a37b1a",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/f55daf2536c54cd319319b40c2235e4f5cbf5a40/scalpel/tools.py",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "tool_edits",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "f55daf2536c54cd319319b40c2235e4f5cbf5a40",
+      "path": "scalpel/edits.py",
+      "git_blob": "fdaebef8223f871a5bcf38b72c5c82e44a7955ab",
+      "utf8_bytes": 6034,
+      "sha256": "19f1d85feabeb58028d3c7f67ee51615b758b0e5065058f90474cdb10d2bfa67",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/f55daf2536c54cd319319b40c2235e4f5cbf5a40/scalpel/edits.py",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "tool_instruments",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "f55daf2536c54cd319319b40c2235e4f5cbf5a40",
+      "path": "scalpel/instruments.py",
+      "git_blob": "ef943c77073eacd02e73ecc9793e6e6fe8839f52",
+      "utf8_bytes": 8518,
+      "sha256": "1e899e8b6596c3ca8c7edf568a366be7d7e18c3df56a5dc1a3ef4ca77e35b3ed",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/f55daf2536c54cd319319b40c2235e4f5cbf5a40/scalpel/instruments.py",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "launcher_bat",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "19c04564c2de42edf12aab33b10c87553faca448",
+      "path": "experiments/retrain_kit/run_all.bat",
+      "git_blob": "e27418978ee9b7bac5ec1894f1e0ecb210fcff47",
+      "utf8_bytes": 1037,
+      "sha256": "351e070b7ab886225493ace7eb811cdbde470041c2d8e1f7f369106cf864be03",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/19c04564c2de42edf12aab33b10c87553faca448/experiments/retrain_kit/run_all.bat",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "exp_gitignore",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "19c04564c2de42edf12aab33b10c87553faca448",
+      "path": ".gitignore",
+      "git_blob": "10353f9ae00d53731d6075b4bf1c7b96d0619034",
+      "utf8_bytes": 73,
+      "sha256": "78eba36991cae759bc955670f2b97fd3402e11688a0c04ccf6aaab90509cfc1b",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/19c04564c2de42edf12aab33b10c87553faca448/.gitignore",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "round3_select",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "19c04564c2de42edf12aab33b10c87553faca448",
+      "path": "study/round3/select_recipe.py",
+      "git_blob": "c1e34cd5a5a43d96fca347c69f15eee9a305c10e",
+      "utf8_bytes": 2520,
+      "sha256": "4413bf8229ff1739ac3d24c10f9bdc15e735ddc5f91db5c9cc412bfa5e398f4e",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/19c04564c2de42edf12aab33b10c87553faca448/study/round3/select_recipe.py",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "historical_analyse",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "16c337c299672993a57edf4970c9bb5822f2ec28",
+      "path": "experiments/retrain_kit/analyse_seeds.py",
+      "git_blob": "ae5093b232a48594470e36d70a330634ae61a811",
+      "utf8_bytes": 10142,
+      "sha256": "83c83b0ed3447e7c78ac41a8cc8b7c00eff7b21911bcc2a7eb1677306f17a876",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/16c337c299672993a57edf4970c9bb5822f2ec28/experiments/retrain_kit/analyse_seeds.py",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "historical_apply",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "16c337c299672993a57edf4970c9bb5822f2ec28",
+      "path": "experiments/retrain_kit/apply_round3.py",
+      "git_blob": "89e08c6e501acabf46e86e5c52a88fbb4eed3aec",
+      "utf8_bytes": 10230,
+      "sha256": "893438c326769e537c72c183b4983921d1c9aa5357b7697292812b1f53f5f3e6",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/16c337c299672993a57edf4970c9bb5822f2ec28/experiments/retrain_kit/apply_round3.py",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "historical_model",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "16c337c299672993a57edf4970c9bb5822f2ec28",
+      "path": "experiments/retrain_kit/model.py",
+      "git_blob": "22f33ddbf9032162cdae76fd8a02806b954bdb43",
+      "utf8_bytes": 3545,
+      "sha256": "6a72e35f4fd8adc12c6c356a04bfac884950f3ba5167ab48b9f799f25b5a75f9",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/16c337c299672993a57edf4970c9bb5822f2ec28/experiments/retrain_kit/model.py",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    },
+    {
+      "audit_key": "historical_common",
+      "repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+      "ref": "16c337c299672993a57edf4970c9bb5822f2ec28",
+      "path": "experiments/retrain_kit/common.py",
+      "git_blob": "86c214e3c181e028c1dbed707e658fa59a818b2b",
+      "utf8_bytes": 2744,
+      "sha256": "76fec23c2a1389e9884445e10a2ce608fbf47c9966a1a061238e38ba9c8f6585",
+      "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/blob/16c337c299672993a57edf4970c9bb5822f2ec28/experiments/retrain_kit/common.py",
+      "mode": "source read; relevant static paths examined; no import/execution"
+    }
+  ],
+  "history": [
+    {
+      "path": "experiments/retrain_kit/analyse_seeds.py",
+      "url": "https://api.github.com/repos/Adamonia/scalpel-weight-editing-for-patchrnn/commits?sha=19c04564c2de42edf12aab33b10c87553faca448&path=experiments%2Fretrain_kit%2Fanalyse_seeds.py&per_page=100",
+      "returned_commits": [
+        {
+          "sha": "61260a9a66b247b1a18050122612f938e1f746cc",
+          "date": "2026-11-16T11:16:09Z",
+          "message": "Add full grid of ten architectures, trend test and mechanism study to the retraining kit"
+        },
+        {
+          "sha": "16c337c299672993a57edf4970c9bb5822f2ec28",
+          "date": "2026-11-16T10:28:12Z",
+          "message": "Add retraining kit for multi-seed test and its results"
+        }
+      ],
+      "page_limit": 100,
+      "returned_count": 2
+    },
+    {
+      "path": "experiments/retrain_kit/apply_round3.py",
+      "url": "https://api.github.com/repos/Adamonia/scalpel-weight-editing-for-patchrnn/commits?sha=19c04564c2de42edf12aab33b10c87553faca448&path=experiments%2Fretrain_kit%2Fapply_round3.py&per_page=100",
+      "returned_commits": [
+        {
+          "sha": "83a0e1acfe183f411abbab57df39c36ff62f0405",
+          "date": "2026-11-16T17:09:39Z",
+          "message": "Add results for 50 models: head and layer trend, mechanism tests and Round 3"
+        },
+        {
+          "sha": "16c337c299672993a57edf4970c9bb5822f2ec28",
+          "date": "2026-11-16T10:28:12Z",
+          "message": "Add retraining kit for multi-seed test and its results"
+        }
+      ],
+      "page_limit": 100,
+      "returned_count": 2
+    },
+    {
+      "path": "experiments/retrain_kit/out/results.csv",
+      "url": "https://api.github.com/repos/Adamonia/scalpel-weight-editing-for-patchrnn/commits?sha=19c04564c2de42edf12aab33b10c87553faca448&path=experiments%2Fretrain_kit%2Fout%2Fresults.csv&per_page=100",
+      "returned_commits": [
+        {
+          "sha": "83a0e1acfe183f411abbab57df39c36ff62f0405",
+          "date": "2026-11-16T17:09:39Z",
+          "message": "Add results for 50 models: head and layer trend, mechanism tests and Round 3"
+        },
+        {
+          "sha": "16c337c299672993a57edf4970c9bb5822f2ec28",
+          "date": "2026-11-16T10:28:12Z",
+          "message": "Add retraining kit for multi-seed test and its results"
+        }
+      ],
+      "page_limit": 100,
+      "returned_count": 2
+    },
+    {
+      "path": "experiments/retrain_kit/out/round3_results.csv",
+      "url": "https://api.github.com/repos/Adamonia/scalpel-weight-editing-for-patchrnn/commits?sha=19c04564c2de42edf12aab33b10c87553faca448&path=experiments%2Fretrain_kit%2Fout%2Fround3_results.csv&per_page=100",
+      "returned_commits": [
+        {
+          "sha": "83a0e1acfe183f411abbab57df39c36ff62f0405",
+          "date": "2026-11-16T17:09:39Z",
+          "message": "Add results for 50 models: head and layer trend, mechanism tests and Round 3"
+        }
+      ],
+      "page_limit": 100,
+      "returned_count": 1
+    }
+  ],
+  "tree_observation": {
+    "experiments_truncated": false,
+    "tool_truncated": false,
+    "required_retrain_dataset_model_log_paths_observed": false,
+    "auxiliary_zip": {
+      "path": "experiments/laser/laser_bundles.zip",
+      "git_blob": "6ee2f5d8777e38f4c7ffeebdca51162ae07083c3",
+      "bytes": 13650427,
+      "contents_inspected": false
+    }
+  },
+  "upstream_commit_diff": {
+    "sha": "83a0e1acfe183f411abbab57df39c36ff62f0405",
+    "apply_round3_changed_behavior": "device placement for masks/scales only; count logic unchanged",
+    "url": "https://github.com/Adamonia/scalpel-weight-editing-for-patchrnn/commit/83a0e1acfe183f411abbab57df39c36ff62f0405"
+  },
+  "limitations": [
+    "Pinned Git history does not prove actual execution source at result-generation time",
+    "No current actual checkpoint or dataset available in this audit",
+    "Tests inspected as source only",
+    "Root independently owns CSV numeric audit; not duplicated",
+    "No model gain, acceptance or general-optimality claim from static audit"
+  ]
+}
