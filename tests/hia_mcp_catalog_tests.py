@@ -21,7 +21,7 @@ class HiaCatalogTests(unittest.TestCase):
     def test_complete_registered_catalog_and_frozen_contract_still_match(self):
         actual = registered_tools()
         # JSON object order is not part of identity. Unrelated tool families
-        # remain outside this explicit eleven-tool contract.
+        # remain outside this explicit twelve-tool contract.
         reordered = json.loads(json.dumps(actual, sort_keys=True))
         self.assertEqual(verify_native({"result": {"tools": reordered}}), actual)
         extra = {"name": "unrelated_tool"}
@@ -128,15 +128,15 @@ class BuildContractProfileTests(unittest.TestCase):
         import hashlib
         from hia_mcp_catalog import catalog_path
         # Default catalog source: 4bc0f4e2e06e4372abb40f26530fe15b20509ee7.
-        # The explicit C703 build contract remains a distinct, unchanged file.
+        # The explicit C703 build contract remains a distinct fixed catalogue.
         expected = {
-            "default": "ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29",
-            "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
+            "default": "4347678d9b2987a0f78556fa63d9a9f4a6a4440cbb3e73fb5305a29636bd93c9",
+            "c703-native-v1": "b3719dd074a659a0e1be76eaa244ef770437e7d83c6b14977e236b3267bf1c87",
         }
         for profile, pin in expected.items():
             self.assertEqual(hashlib.sha256(catalog_path(profile).read_bytes()).hexdigest(), pin)
             tools = registered_tools(profile)
-            self.assertEqual(len(tools), 11)
+            self.assertEqual(len(tools), 12)
             self.assertEqual(verify_native({"tools": tools}, profile), tools)
             ToolContract(freeze(profile)).verify_integrity()
         self.assertEqual(freeze(), freeze("default"))

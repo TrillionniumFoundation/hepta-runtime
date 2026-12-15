@@ -342,10 +342,10 @@ fn conditional_delivery_validates_only_the_selected_then_or_else_branch() {
 }
 
 #[test]
-fn versioned_arm_owner_catalog_retains_eleven_closed_caller_schemas() {
+fn versioned_arm_owner_catalog_retains_twelve_closed_caller_schemas() {
 	let catalog: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
 	let tools = catalog["tools"].as_array().unwrap();
-	assert_eq!(tools.len(), 11);
+	assert_eq!(tools.len(), 12);
 	let admin_fields = [
 		"hosted_scalar_object_profile",
 		"hosted_scalar_object_proof_profile",
@@ -718,11 +718,11 @@ fn hia_build_contract_exact_catalog_and_descriptions_are_fixed_at_build_time() {
 	let c703 = include_bytes!("hia_tool_catalog_c703_native_v1.json");
 	assert_eq!(
 		sha256(default),
-		"ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29"
+		"4347678d9b2987a0f78556fa63d9a9f4a6a4440cbb3e73fb5305a29636bd93c9"
 	);
 	assert_eq!(
 		sha256(c703),
-		"5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68"
+		"b3719dd074a659a0e1be76eaa244ef770437e7d83c6b14977e236b3267bf1c87"
 	);
 	let selected: &[u8] = if C703_CONTRACT_SELECTED {
 		c703
@@ -743,7 +743,7 @@ fn hia_build_contract_exact_catalog_and_descriptions_are_fixed_at_build_time() {
 			tool["outputSchema"].as_object().unwrap()
 		);
 	}
-	assert_eq!(catalog["tools"].as_array().unwrap().len(), 11);
+	assert_eq!(catalog["tools"].as_array().unwrap().len(), 12);
 }
 
 #[test]
@@ -872,7 +872,7 @@ fn typed_workspace_formats_keep_owner_selection_out_of_the_caller_schema() {
 		arbitrary[field] = json!("/caller/cannot/supply");
 		assert!(validate_input("hia_emit", &arbitrary).is_err(), "{field}");
 	}
-	assert_eq!(TOOLS.len(), 11);
+	assert_eq!(TOOLS.len(), 12);
 }
 
 /// Wire-schema fixtures only; no graph, module object, linker or ELF is executed.
@@ -984,4 +984,45 @@ fn typed_workspace_result_contract_is_unexecuted_elf_or_core_admission_only() {
 		.unwrap()
 		.push(second);
 	assert!(validate_output("hia_verify", &extra).is_err());
+}
+
+
+#[test]
+fn slot_successor_preserves_each_original_eleven_tool_definition() {
+    let old: Value = serde_json::from_slice(RETAINED_CURRENT_11_BYTES).unwrap();
+    let new: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+    let previous = old["tools"].as_array().unwrap();
+    let current = new["tools"].as_array().unwrap();
+    assert_eq!(previous.len(), 11);
+    assert_eq!(current.len(), 12);
+    assert_eq!(previous.as_slice(), &current[..11]);
+    assert_eq!(current[11]["name"], "hia_slot_status");
+    let retained = ContractView::for_retained_owner(RETAINED_CURRENT_11_SHA256).unwrap();
+    assert!(!retained.is_current());
+    assert!(!retained.excludes_typed_workspace_profile());
+    retained.validate_input("hia_describe", &json!({"section":"manifest"})).unwrap();
+    let observation = json!({"catalog_sha256":catalog_sha256(),
+        "observation_id":"observation:1","target_slot":"slot:one"});
+    validate_input("hia_slot_status", &observation).unwrap();
+    assert!(retained.validate_input("hia_slot_status", &observation).is_err());
+    #[cfg(not(hia_c703_native_contract))]
+    assert!(ContractView::for_retained_owner(RETAINED_EF881_SHA256).unwrap().excludes_typed_workspace_profile());
+}
+
+#[test]
+fn slot_observation_schema_has_no_caller_host_or_cas_authority() {
+    let original = json!({"catalog_sha256":catalog_sha256(),
+        "observation_id":"observation:1","target_slot":"slot:one"});
+    validate_input("hia_slot_status", &original).unwrap();
+    for field in ["host", "request_key", "expected_current", "worker_release_manifest",
+                  "native_helpers_manifest", "context"] {
+        let mut changed = original.clone();
+        changed[field] = json!("caller-value");
+        assert!(validate_input("hia_slot_status", &changed).is_err(), "{field}");
+    }
+    let schema = input_schema("hia_slot_status");
+    assert_eq!(schema["additionalProperties"], false);
+    let output = output_schema("hia_slot_status");
+    let result = &output["properties"]["result"];
+    assert_eq!(result["properties"]["snapshot_is_adoption_authority"], json!({"const":false}));
 }

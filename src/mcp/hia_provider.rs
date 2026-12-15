@@ -767,6 +767,11 @@ fn validate_typed_request_scope(
 		return Ok(());
 	}
 	match tool {
+        "hia_slot_status" => {
+            bail!(TypedWorkspaceScopeError(
+                "HIA Typed workspace profile does not select native slot observation"
+            ));
+        }
 		"hia_evaluate" | "hia_adopt" | "hia_rollback" => {
 			bail!(TypedWorkspaceScopeError(
 				"HIA Typed workspace request does not admit execution or activation"
@@ -828,6 +833,9 @@ pub(super) fn prepare_request(
 		bail!("HIA catalog changed; discover the current contract before creating a request");
 	}
 	validate_typed_request_scope(tool, &arguments, &profile)?;
+    if tool == "hia_slot_status" && profile.native_helpers_manifest.is_none() {
+        bail!("slot observation requires the pinned native helper selection");
+    }
 	if tool == "hia_artifact" {
 		normalize_capture_path(&mut arguments, workdir, &profile, config)?;
 	}
@@ -851,7 +859,10 @@ pub(super) fn prepare_request(
 		Some(key) => json!({"tool":tool,"key":key}),
 		None => json!({"tool":tool,"readonly_request_sha256":request_sha256}),
 	};
-	let key = format!("hia-agent-{}", sha256(&canonical(&identity)?));
+    let key = match slot_observation_owner_key(tool, &worker.arguments)? {
+        Some(key) => key,
+        None => format!("hia-agent-{}", sha256(&canonical(&identity)?)),
+    };
 	let params = process_params(&profile, &worker, &transport_arguments_sha256, &key)?;
 	Ok(PreparedRequest {
 		params,
@@ -1055,6 +1066,28 @@ pub(crate) fn mutation_owner_key(tool: &str, arguments: &Value) -> Result<Option
 		.transpose()
 }
 
+/// An observation is a durable request, not a cache keyed only by slot contents.
+/// The complete payload/profile deliberately stay outside this owner key so a
+/// changed retry collides with its original admitted request instead of reading again.
+pub(crate) fn slot_observation_owner_key(tool: &str, arguments: &Value) -> Result<Option<String>> {
+    if tool != "hia_slot_status" {
+        return Ok(None);
+    }
+    arguments.get("observation_id").and_then(Value::as_str).map(|id| {
+        Ok(format!("hia-agent-{}", sha256(&canonical(
+            &json!({"tool": tool, "observation_id": id})
+        )?)))
+    }).transpose()
+}
+
+fn durable_request_owner_key(tool: &str, arguments: &Value) -> Result<Option<String>> {
+    if tool == "hia_slot_status" {
+        slot_observation_owner_key(tool, arguments)
+    } else {
+        mutation_owner_key(tool, arguments)
+    }
+}
+
 impl PreparedRequest {
 	pub(crate) fn validate_frozen(&self, tool: &str, original: &Value) -> Result<()> {
 		self.validate_frozen_with_contract(tool, original, ContractView::current())
@@ -1068,7 +1101,7 @@ impl PreparedRequest {
 	) -> Result<()> {
 		contract.validate_input(tool, original)?;
 		contract.validate_input(tool, &self.worker.arguments)?;
-		if !contract.is_current()
+		if contract.excludes_typed_workspace_profile()
 			&& serde_json::to_value(&self.profile)?
 				.as_object()
 				.context("frozen HIA profile is not an object")?
@@ -1114,7 +1147,10 @@ impl PreparedRequest {
 			Some(key) => json!({"tool":tool,"key":key}),
 			None => json!({"tool":tool,"readonly_request_sha256":self.worker.request_sha256}),
 		};
-		let key = format!("hia-agent-{}", sha256(&canonical(&identity)?));
+        let key = match slot_observation_owner_key(tool, &self.worker.arguments)? {
+            Some(key) => key,
+            None => format!("hia-agent-{}", sha256(&canonical(&identity)?)),
+        };
 		let expected = process_params(
 			&self.profile,
 			&self.worker,
@@ -1159,6 +1195,21 @@ fn validate_result_bindings(
 		bail!("HIA Typed workspace delivery does not admit completed execution or activation");
 	}
 	let result = &response["result"];
+    if tool == "hia_slot_status" {
+        if profile.native_helpers_manifest.is_none()
+            || result["observation_id"] != arguments["observation_id"]
+            || result["target_slot"] != arguments["target_slot"]
+            || result["snapshot_is_adoption_authority"] != false
+            || result["snapshot_replayed"].as_bool().is_none()
+            || result["observation_delivery"] != "worker_observation"
+            || !result["observation_operation"].is_null()
+            || ["generation", "epoch"].iter().any(|field| {
+                result["current"][*field].as_str().and_then(|value| value.parse::<u64>().ok()).is_none()
+            })
+        {
+            bail!("slot observation report differs from its original request or native profile");
+        }
+    }
 	// Verification has no emission-profile marker in the unchanged public schema.
 	// Keep the main-line refusal while adding separately selected ARM result fields.
 	if tool == "hia_verify" && result.get("hosted_scalar_object_profile").is_some() {
@@ -1725,6 +1776,40 @@ async fn observe_prepared(prepared: PreparedRequest, raw: Value) -> Result<Value
 	observe_prepared_with_contract(ContractView::current(), prepared, raw).await
 }
 
+fn slot_observation_delivery(
+    contract: ContractView,
+    prepared: &PreparedRequest,
+    mut response: Value,
+    operation: Value,
+    reused: Option<bool>,
+) -> Result<Value> {
+    if prepared.worker.tool != "hia_slot_status" || response["status"] != "completed" {
+        return Ok(response);
+    }
+    let Some(reused) = reused else {
+        return pending_with_contract(contract, prepared, operation, Some((
+            "HIA_OBSERVATION_DELIVERY_UNKNOWN",
+            "The native owner did not establish original-request reuse. Retain this observation ID and operation; no fresh observation is claimed.",
+        )));
+    };
+    let replayed = response["result"]["snapshot_replayed"].as_bool()
+        .context("slot observation omitted its Worker journal replay state")?;
+    response["result"]["observation_delivery"] = json!(if reused || replayed {
+        "original_observation"
+    } else {
+        "new_observation"
+    });
+    response["result"]["observation_operation"] = operation;
+    contract.validate_output(&prepared.worker.tool, &response)?;
+    Ok(response)
+}
+
+fn new_slot_observation_admission(prepared: &PreparedRequest, expected_job: &str, raw: &Value) -> bool {
+    prepared.worker.tool == "hia_slot_status"
+        && raw["reused"].as_bool() == Some(false)
+        && operation(prepared, raw).is_ok_and(|value| value["job_id"] == expected_job)
+}
+
 async fn observe_prepared_with_contract(
 	contract: ContractView,
 	prepared: PreparedRequest,
@@ -1750,7 +1835,9 @@ async fn observe_prepared_with_contract(
 					&& matches!(response["error"]["code"].as_str(), Some("E_HIA_REQUEST_UNKNOWN" | "E_HIA_TERMINATION_UNKNOWN")) => {
 					pending_with_contract(contract, &prepared, original_operation, Some(("HIA_REQUEST_UNKNOWN", "The worker retained an uncertain durable intent or could not confirm native-child termination. Its original operation is preserved; do not repeat the effect with a new key.")))
 				}
-				Ok(response) => Ok(response),
+                Ok(response) => slot_observation_delivery(
+                    contract, &prepared, response, original_operation, raw["reused"].as_bool()
+                ),
 				Err(_) => pending_with_contract(contract, &prepared, original_operation, Some(("HIA_REPORT_INVALID", "Original worker report is incomplete, mismatched or outside the declared schema. No domain success is admitted; retain and inspect this original job."))),
 			}
 		}
@@ -1864,7 +1951,7 @@ async fn execute_selected(
 	use super::runtime::hia_release_owner::{self, Admission, Authority};
 	// A complete existing mutation binding was already checked by execute().
 	// Only a previously unbound request may read the operator's new manifest.
-	if let Some(key) = mutation_owner_key(tool, &arguments)? {
+	if let Some(key) = durable_request_owner_key(tool, &arguments)? {
 		if super::runtime::jobs::hia_owner_present_any_host(&key).await? {
 			bail!("an original HIA owner predates the complete release binding; retain that original job and key, not a replacement release");
 		}
@@ -1907,7 +1994,22 @@ async fn execute_selected(
 	// reported as a clean pre-admission failure followed by another execution.
 	let owner = lock.read().await?;
 	match (started, owner) {
-		(_, Some(owner)) => observe_frozen(owner, lock.clone(), tool, &arguments, config).await,
+        (started, Some(owner)) => {
+            // Only the real native admission receipt can distinguish a new
+            // owner from a simultaneous/retained binding. An earlier absence,
+            // timestamp, or successful terminal report is not that evidence.
+            let newly_admitted = started.as_ref().ok()
+                .and_then(|raw| serde_json::from_str::<Value>(raw).ok())
+                .is_some_and(|raw| new_slot_observation_admission(&owner.prepared, &owner.job_id, &raw));
+            let prepared = owner.prepared.clone();
+            let operation = retained_operation(&owner);
+            let response = observe_frozen(owner, lock.clone(), tool, &arguments, config).await?;
+            if newly_admitted {
+                slot_observation_delivery(ContractView::current(), &prepared, response, operation, Some(false))
+            } else {
+                Ok(response)
+            }
+        }
 		(Ok(_), None) => bail!(
 			"native job publication lost its complete original HIA owner; no replacement execution"
 		),
@@ -1915,14 +2017,14 @@ async fn execute_selected(
 	}
 }
 
-/// A selected mutation first consults its durable original owner. A new
+/// A selected mutation or slot observation first consults its durable original owner. A new
 /// operator manifest cannot change the old stdin, profile, host or effect.
 pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Result<Value> {
 	let config = runtime_config()?;
 	let selected = config.hia_worker.as_ref().is_some_and(|profile| {
 		profile.worker_release_manifest.is_some() || profile.worker_release_sha256.is_some()
 	});
-	let mutation = mutation_owner_key(tool, &arguments)?;
+	let mutation = durable_request_owner_key(tool, &arguments)?;
 	let mut held = None;
 	if let Some(key) = mutation {
 		held = super::runtime::hia_release_owner::acquire(&key, selected).await?;

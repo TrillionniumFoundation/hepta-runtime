@@ -2,7 +2,7 @@
 # Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
 """Freeze the registered HIA contract and verify an actual native tools/list.
 
-The HIA-only contract is an explicit 11-tool allowlist for consumers that select
+The HIA-only contract is an explicit 12-tool allowlist for consumers that select
 this family. It does not replace the full-operator facade's whole-catalog pin or
 publish additional tools through the separate public gateway policy.
 """
@@ -30,7 +30,7 @@ def catalog_path(build_contract_profile):
         raise ValueError("Unknown reviewed HIA build contract profile") from None
 TOOL_NAMES = frozenset({
     "hia_describe", "hia_artifact", "hia_read", "hia_context", "hia_inspect",
-    "hia_candidate", "hia_verify", "hia_emit", "hia_evaluate", "hia_adopt", "hia_rollback",
+    "hia_candidate", "hia_verify", "hia_emit", "hia_evaluate", "hia_adopt", "hia_rollback", "hia_slot_status",
 })
 
 
@@ -52,7 +52,7 @@ def native_tools(value):
         value = value["result"]
     if isinstance(value, dict):
         # An exact family comparison needs the complete observation. A page
-        # can contain all eleven known tools while later pages add HIA routes.
+        # can contain all twelve known tools while later pages add HIA routes.
         # MCP only signals the final page by omitting this opaque cursor.
         if "nextCursor" in value:
             raise ValueError("Complete tools/list required; collect every page before verification")

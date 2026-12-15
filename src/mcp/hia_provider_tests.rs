@@ -386,7 +386,7 @@ fn assert_c703_build_contract_selected() {
 		),
 		(
 			true,
-			"5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68".to_owned()
+			"b3719dd074a659a0e1be76eaa244ef770437e7d83c6b14977e236b3267bf1c87".to_owned()
 		)
 	);
 }
@@ -5885,7 +5885,7 @@ fn typed_workspace_admin_fields_remain_unavailable_to_tool_callers() {
 			"{field}"
 		);
 	}
-	assert_eq!(hia_contract::TOOLS.len(), 11);
+	assert_eq!(hia_contract::TOOLS.len(), 12);
 }
 
 #[test]
@@ -6397,4 +6397,145 @@ fn selected_missing_job_without_helper_keeps_the_original_unknown_contract() {
 	)
 	.unwrap();
 	assert_eq!(response, original);
+}
+
+
+fn slot_status_arguments(id: &str, slot: &str) -> Value {
+    json!({"catalog_sha256":hia_contract::catalog_sha256(),
+           "observation_id":id,"target_slot":slot})
+}
+
+fn slot_status_prepared() -> PreparedRequest {
+    prepare_request(&native_config(), "hia_slot_status",
+        slot_status_arguments("observation:1", "slot:one"), Path::new("/controller")).unwrap()
+}
+
+fn slot_status_response(prepared: &PreparedRequest, replayed: bool) -> Value {
+    json!({"contract_version":hia_contract::CONTRACT_VERSION,"request_id":"slot-observation",
+        "status":"completed","result":{
+            "observation_id":prepared.worker.arguments["observation_id"],
+            "target_slot":prepared.worker.arguments["target_slot"],
+            "current":{"generation":"0","epoch":"0"},
+            "active_artifact":null,"context":null,"in_flight_leases":0,
+            "snapshot_is_adoption_authority":false,"snapshot_replayed":replayed,
+            "observation_delivery":"worker_observation","observation_operation":null}})
+}
+
+fn slot_status_operation(prepared: &PreparedRequest) -> Value {
+    json!({"host":prepared.params.host,"job_id":"original-slot-job",
+           "request_sha256":prepared.worker.request_sha256,"report_artifact":null})
+}
+
+#[test]
+fn slot_observation_identity_is_durable_and_changed_retries_collide() {
+    let first = slot_status_prepared();
+    let repeat = slot_status_prepared();
+    assert_eq!(first.params.idempotency_key, repeat.params.idempotency_key);
+    assert_eq!(first.params.stdin, repeat.params.stdin);
+    assert_eq!(first.params.idempotency_key,
+        durable_request_owner_key("hia_slot_status", &first.worker.arguments).unwrap());
+    let key = first.params.idempotency_key.as_ref().unwrap();
+    assert!(key.starts_with("hia-agent-"));
+    assert_eq!(key.len(), 74);
+    let changed = slot_status_arguments("observation:1", "slot:two");
+    let changed_request = prepare_request(&native_config(), "hia_slot_status",
+        changed.clone(), Path::new("/controller")).unwrap();
+    assert_eq!(first.params.idempotency_key, changed_request.params.idempotency_key);
+    assert_ne!(first.worker.request_sha256, changed_request.worker.request_sha256);
+    assert!(first.validate_frozen("hia_slot_status", &changed).is_err());
+    let fresh = prepare_request(&native_config(), "hia_slot_status",
+        slot_status_arguments("observation:2", "slot:one"), Path::new("/controller")).unwrap();
+    assert_ne!(first.params.idempotency_key, fresh.params.idempotency_key);
+    let mut profile = native_config();
+    profile.hia_worker.as_mut().unwrap().worker_sha256 = "f".repeat(64);
+    let changed_profile = prepare_request(&profile, "hia_slot_status",
+        first.worker.arguments.clone(), Path::new("/controller")).unwrap();
+    assert_eq!(first.params.idempotency_key, changed_profile.params.idempotency_key);
+    assert_ne!(first.worker.request_sha256, changed_profile.worker.request_sha256);
+    assert!(mutation_owner_key("hia_slot_status", &first.worker.arguments).unwrap().is_none());
+}
+
+#[test]
+fn slot_observation_rejects_missing_native_selection_and_legacy_request_keys() {
+    let arguments = slot_status_arguments("observation:1", "slot:one");
+    assert!(prepare_request(&config(), "hia_slot_status", arguments.clone(), Path::new("/controller")).is_err());
+    let mut changed = arguments.clone();
+    changed["request_key"] = json!("legacy-key");
+    assert!(prepare_request(&native_config(), "hia_slot_status", changed, Path::new("/controller")).is_err());
+    for id in [json!(null), json!(false), json!(""), json!("x".repeat(193))] {
+        let mut changed = arguments.clone();
+        changed["observation_id"] = id;
+        assert!(prepare_request(&native_config(), "hia_slot_status", changed, Path::new("/controller")).is_err());
+    }
+}
+
+#[test]
+fn slot_worker_report_binds_observation_slot_and_original_native_profile() {
+    let request = slot_status_prepared();
+    let mut report = rejected_report(&request);
+    report["native_helpers_sha256"] = json!(request.profile.native_helpers_sha256);
+    report["response"] = slot_status_response(&request, false);
+    validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+    for (field, value) in [
+        ("observation_id", json!("other-observation")),
+        ("target_slot", json!("slot:other")),
+        ("snapshot_is_adoption_authority", json!(true)),
+        ("snapshot_replayed", json!(0)),
+        ("observation_delivery", json!("new_observation")),
+        ("observation_operation", slot_status_operation(&request)),
+    ] {
+        let mut changed = report.clone();
+        changed["response"]["result"][field] = value;
+        assert!(validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err(), "{field}");
+    }
+    let mut changed = report;
+    changed["response"]["result"]["current"]["generation"] = json!("18446744073709551616");
+    assert!(validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
+}
+
+#[test]
+fn slot_delivery_uses_actual_owner_reuse_and_keeps_worker_replay_distinct() {
+    let request = slot_status_prepared();
+    let op = slot_status_operation(&request);
+    for (reused, worker_replayed, expected) in [
+        (false, false, "new_observation"),
+        (true, false, "original_observation"),
+        (false, true, "original_observation"),
+        (true, true, "original_observation"),
+    ] {
+        let raw = slot_status_response(&request, worker_replayed);
+        let result = slot_observation_delivery(ContractView::current(), &request,
+            raw.clone(), op.clone(), Some(reused)).unwrap();
+        assert_eq!(result["result"]["observation_delivery"], expected);
+        assert_eq!(result["result"]["snapshot_replayed"], worker_replayed);
+        assert_eq!(result["result"]["observation_operation"], op);
+        assert_eq!(result["result"]["observation_id"], request.worker.arguments["observation_id"]);
+        assert_eq!(raw["result"]["observation_delivery"], "worker_observation");
+    }
+    let unknown = slot_observation_delivery(ContractView::current(), &request,
+        slot_status_response(&request, false), op.clone(), None).unwrap();
+    assert_eq!(unknown["status"], "unknown");
+    assert_eq!(unknown["operation"], op);
+    assert!(unknown.get("result").is_none());
+}
+
+#[test]
+fn slot_new_admission_marker_requires_exact_native_job_binding() {
+    let request = slot_status_prepared();
+    let raw = json!({"reused":false,"job":{
+        "id":"original-slot-job","host":request.params.host,
+        "idempotency_key":request.params.idempotency_key,
+        "request_digest":super::super::runtime::jobs::request_digest(&request.params).unwrap()}});
+    assert!(new_slot_observation_admission(&request, "original-slot-job", &raw));
+    assert!(!new_slot_observation_admission(&request, "another-job", &raw));
+    for value in [json!(true), json!(0), json!(null)] {
+        let mut changed = raw.clone();
+        changed["reused"] = value;
+        assert!(!new_slot_observation_admission(&request, "original-slot-job", &changed));
+    }
+    for field in ["id", "host", "idempotency_key", "request_digest"] {
+        let mut changed = raw.clone();
+        changed["job"][field] = json!("changed");
+        assert!(!new_slot_observation_admission(&request, "original-slot-job", &changed));
+    }
 }
