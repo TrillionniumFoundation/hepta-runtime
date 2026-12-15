@@ -1,0 +1,89 @@
+{
+  "schema": "hepta.two-layer.scalar-cross-check.v1",
+  "status": "passed",
+  "scope": "anonymous exact-fraction fixture",
+  "source_sha256": "ec6c1d8b1607729f9affbba99d77a49e51dfa3b528695ca8f0b5a402ece24ab0",
+  "binary_sha256": "f14ee84ed158546bca3b69d9fc561a0744e2f57ae26535ddfafa52f18c743ee9",
+  "external_evidence_sha256": "a77b94b9f2ec432e4b80a47a27618ddfc290b061b05ead210b43f83d72e6901a",
+  "rows_checked": 2,
+  "exact_fraction_equal": 2,
+  "native_result": {
+    "binding_checks": {
+      "certificate_bytes_verified": true,
+      "checker_source_verified": true,
+      "checkpoint_cache_profile_or_forward_recomputed": false,
+      "external_evidence_read_or_replayed": false,
+      "floating_point_envelope_verified": false,
+      "outward_scalar_extraction_verified": false,
+      "stable_factor_domain_verified": false
+    },
+    "certificate_sha256": "72531e6ce4152db69923f9f0e8deda97479b0463a991f7ed85c1429d580d5974",
+    "checker_source_sha256": "ec6c1d8b1607729f9affbba99d77a49e51dfa3b528695ca8f0b5a402ece24ab0",
+    "conditional_exclusions": 1,
+    "effect_authority": false,
+    "external_binding_record_sha256": "ea36590a239d2bfb72515bade73cf35be9fad986983e7d80e3f46d09ed345c7c",
+    "external_evidence_sha256": "a77b94b9f2ec432e4b80a47a27618ddfc290b061b05ead210b43f83d72e6901a",
+    "formula": "margin + Rw*dphi + 2*Ru*(wedit+Rw)*(uy+uk) + four_absolute_logit_errors",
+    "indeterminate_rows": 1,
+    "interpretation": "A negative upper excludes the chosen pairwise margin only conditional on every supplied upper bound and its frozen execution domain being independently established. An indeterminate row does not prove a legal repair exists.",
+    "planning_hard_reject": false,
+    "production_admission": false,
+    "rows": [
+      {
+        "competitor": 0,
+        "exact_direct_head_upper": {
+          "denominator": "100",
+          "numerator": "1"
+        },
+        "exact_hidden_and_cross_upper": {
+          "denominator": "125",
+          "numerator": "3"
+        },
+        "exact_supplied_error_sum": {
+          "denominator": "250",
+          "numerator": "1"
+        },
+        "exact_upper": {
+          "denominator": "500",
+          "numerator": "-231"
+        },
+        "planning_hard_reject": false,
+        "row_index_1based": 1,
+        "status": "conditional_real_arithmetic_exclusion",
+        "true_class": 1,
+        "upper_is_strictly_negative": true
+      },
+      {
+        "competitor": 0,
+        "exact_direct_head_upper": {
+          "denominator": "100",
+          "numerator": "1"
+        },
+        "exact_hidden_and_cross_upper": {
+          "denominator": "125",
+          "numerator": "3"
+        },
+        "exact_supplied_error_sum": {
+          "denominator": "250",
+          "numerator": "1"
+        },
+        "exact_upper": {
+          "denominator": "500",
+          "numerator": "9"
+        },
+        "planning_hard_reject": false,
+        "row_index_1based": 2,
+        "status": "indeterminate",
+        "true_class": 1,
+        "upper_is_strictly_negative": false
+      }
+    ],
+    "rows_checked": 2,
+    "scalar_arithmetic": "exact integer fractions; no floating point, tolerance, or padding",
+    "schema": "hepta.weight.two-layer-scalar-check.v1",
+    "scope": "frozen_train32_price_two_layer_cpu_f32_v1",
+    "unseen_task_value_guarantee": false
+  },
+  "effect_authority": false,
+  "planning_hard_reject": false
+}
