@@ -1,0 +1,74 @@
+{
+  "schema": "fixed-Q147-domain-with-explicit-label-semantics-v1",
+  "copied_prior_problem": {
+    "editable_actions": [
+      1,
+      2,
+      3
+    ],
+    "head_shape": [
+      4,
+      49
+    ],
+    "editable_shape": [
+      3,
+      49
+    ],
+    "editable_binary64_words": 147,
+    "belief_fixed_words": 49,
+    "feature_width": 49,
+    "hidden_features": 48,
+    "bias_word_exact": "1",
+    "require_abs_stored_hidden_le_one": true,
+    "max_nonzero_coefficients_per_row": 98,
+    "require_abs_A_entry_le_one": true,
+    "gradient_l2_squared_upper": "98",
+    "row_l1_upper": "98",
+    "exact_model": "F(stored H) dot (F(parent head)+delta); fixed-terminal F(stored complete-forward scores). Not old rounded Q output plus H*delta.",
+    "inequality_sign": "competitor block +h; target block -h; A*delta+t<=b",
+    "b_exact": "Original finite-word rational RHS with no b64 substitution in certification.",
+    "b64_rule": "Nearest-even binary64 of each exact RHS, same bytes to both workers.",
+    "fixed_terminal_gate": "Original first-index tie rule before any optimizer; incompatible fixed comparisons imply both arms BLOCKED_FIXED_TERMINAL.",
+    "work_box": "134217727/2147483648",
+    "actual_box": "268435455/4294967296",
+    "addition_reserve": "1/4294967296",
+    "earlier_frobenius_cap": "1.006604115",
+    "cap": "1",
+    "required_exact_affine_margin": "1/65536",
+    "required_actual_machine_margin": "1/131072",
+    "objective": "F_R*=max_{delta in [-R,R]^147} min(1,min_i(b_i-a_i.delta))",
+    "signed_extension": {
+      "both_arms_same": true,
+      "LP_t_lower": null,
+      "LP_t_upper": "1",
+      "original_Q26_t_lower": "0",
+      "equivalence": "If F_R*>=0, the original nonnegative-t LP has the same optimum. If F_R*<0 it is infeasible.",
+      "negative_margin_is_accepted_primal": false,
+      "old_Q26_source_modified": false
+    },
+    "actual_delta_rule": "Fraction(reloaded new binary64 word)-Fraction(parent binary64 word)",
+    "algorithm_primal_domain": "work_box using projected recommendation",
+    "model_primal_domain": "actual_box using actual stored-word delta",
+    "reserve_optimum_difference_bound": "98*(actual_box-work_box)",
+    "forbidden_objective_changes": [
+      "ridge loss",
+      "cross-entropy",
+      "Brier optimization",
+      "softmin/logsumexp objective",
+      "new regularizer",
+      "new labels",
+      "NDU-based target reselection"
+    ]
+  },
+  "prior_protocol": {
+    "path": "fair_margin_harness_5177_v1/source_v4/SOURCE_PROTOCOL.json",
+    "bytes": 22946,
+    "sha256": "e593a73f16e2e8d0e37feffb705ef9c5bcc27856dd60d9c665f051d78396b002"
+  },
+  "no_current_solver_execution": true,
+  "box_and_physical_head_layout_inherited": true,
+  "future_first_index_LP_interface": "-c.delta + 1[competitor<target]*t <= m; t<=1, no lower t; all fixed/fixed rows prequalified.",
+  "margin_boundary": "Old uniform positive margins remain historical thresholds. Current capture run has no optimizer/acceptance of a candidate. First-index interface is a separate proposed future domain; root must explicitly freeze its gate before dispatch.",
+  "physical_machine_certificate_requires_complete_same_local_forward": true,
+  "real_dual_exclusion_is_not_machine_exclusion": true
+}
