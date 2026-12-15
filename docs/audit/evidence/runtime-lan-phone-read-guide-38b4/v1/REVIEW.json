@@ -1,0 +1,189 @@
+{
+  "schema": "hepta.runtime.lan-phone-discovery-documentation-review.v1",
+  "status": "DOCUMENTATION_ONLY_CANDIDATE",
+  "source": {
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "commit": "e793f73f34a2db8ef7190ee0aa7d7888e99d382a",
+    "tree": "14f1adc3450192c81cd95f2cf8fcee0978b34693",
+    "parent": "7a32775a041bc6c6590fd545ba81775e61a053e4",
+    "files": 9750,
+    "bytes": 406462062
+  },
+  "problem": "The existing Discovery and use section names hia_describe/hia_read but does not connect the issued manifest and readable profile field paths to a bounded LAN/phone capability decision. The data already exists. Backend fields vary by selected profile, so a permissive normalized default would misstate execution scope.",
+  "decision": "Add one 69-line section to the existing guide. Reuse the current catalog, immutable references, pagination, hashes, selected-profile resources and authority boundary. Do not add a new tool, capability field, target selector or host route.",
+  "documented_protocol": [
+    "A completed validated hia_describe response supplies catalog_sha256 and the full manifest artifact reference; accepted is pending.",
+    "hia_read pages remain bound to the exact artifact/cursor. Encode UTF-8 or decode each base64 page, concatenate raw bytes, and verify the full artifact digest before JSON parsing.",
+    "Read issued profile_manifests.target/backend/compiler/validation and retain profiles references.",
+    "Map target triple/ISA/OS/ABI, finite domains, output kinds, explicit execution flags, proof scope and actual installation digests.",
+    "Missing fields remain undeclared. consumer_api prose is not a new authorization boolean.",
+    "Selected ARM64 Android/macOS object profiles do not grant phone execution or deployment; Typed executable output remains compile-only.",
+    "Installed source/resource identity is distinct from a Git commit, physical hardware attestation and another source's CI qualification.",
+    "Administrative host/profile selection and effective_config's existing redaction remain unchanged."
+  ],
+  "actual_remaining_scope": [
+    "No new all-target or all-installed-backend registry is introduced.",
+    "The direct profile still lacks some optional output/execution fields; the guide explicitly requires its actual catalog/context/selected contract.",
+    "No public request selects another Worker host, interpreter, source root or producer.",
+    "No device compatibility or reachability is established by this documentation."
+  ],
+  "source_proofs": [
+    {
+      "repo": "TrillionniumFoundation/hepta-runtime",
+      "path": "docs/HIA_AGENT_NATIVE_MCP.md",
+      "git": "64e653fdf781a10d340bdd199e665250a3b16f90",
+      "bytes": 48341,
+      "sha256": "75c264d42dd2b0c781bceaaa764b2b4135b5683392ab0d511b7ec5e14ca5f82e"
+    },
+    {
+      "repo": "TrillionniumFoundation/Hepta",
+      "path": "hepta/hia_agent_service.py",
+      "git": "89e1aac0a7c8e43695f8c85e86e923a1f829aecd",
+      "bytes": 203598,
+      "sha256": "1e24b140a848bf1aaf586e0cd1a7a37923bfb380a2f038921188ed955c6bd6c4"
+    },
+    {
+      "repo": "TrillionniumFoundation/Hepta",
+      "path": "hepta/hia_agent_contract.py",
+      "git": "9c0d0993d05f6cefe24dedff09327b57a88393e2",
+      "bytes": 29180,
+      "sha256": "d381778aeb0f055681f6da2a44ae8843c5798f98332abf80cf6605b22feb6deb"
+    },
+    {
+      "repo": "TrillionniumFoundation/Hepta",
+      "path": "hepta/hia_native_helpers.py",
+      "git": "c9fc2ef944adfab5da983f3ed0998795e3a3e82c",
+      "bytes": 50665,
+      "sha256": "d572d24de6c49e4d3ee62b07a5929fd25988480663e8f9cec3148e001d01e089"
+    },
+    {
+      "repo": "TrillionniumFoundation/hepta-runtime",
+      "path": "src/mcp/hia_contract.rs",
+      "git": "cfc75e70b0c6b0a3de8d278666e828b7037714e0",
+      "bytes": 15519,
+      "sha256": "fd870f38148ec2ad7ef8ccc48b167cc59b9f3cf0fba332baba674d6e9306119b"
+    },
+    {
+      "repo": "TrillionniumFoundation/hepta-runtime",
+      "path": "src/mcp/runtime/effective_config.rs",
+      "git": "671998a03830f7b6448a14972ca01575d4a2634e",
+      "bytes": 5604,
+      "sha256": "2545d89d36134bcb1216b8cc3dac1ffdc30b82189ca6555f75517c189a82d58b"
+    }
+  ],
+  "prior_bounded_chain_review": {
+    "repository": "TrillionniumFoundation/Hepta",
+    "git": "d990ded012aaa45b09c44f2b03dfadf49f7ad920",
+    "bytes": 36943,
+    "sha256": "264637543e02ffc00b93849efcf976bf86843c5c630f50442f11a41a18b32e15",
+    "source_inventory_paths": 37,
+    "status": "NO_CONFIRMED_CAPABILITY_ROUTING_MISMATCH_IN_REVIEWED_ROUTES"
+  },
+  "verification": {
+    "forward_exact": true,
+    "inverse_exact": true,
+    "old_lines": 806,
+    "new_lines": 875,
+    "metadata_correction": "Local tree model initially passed a third argument to a two-argument byte-concatenation helper; corrected before any Git write; full original tree then matched.",
+    "one_changed_existing_path": true,
+    "all_9749_other_files_mode_size_git_unchanged": true,
+    "full_public_tree_untruncated": true,
+    "full_source_merkle_recomputed": true,
+    "full_new_document_public_readback": true,
+    "original_base_tree_recomputed": "d034b229c582238e982be53090e7c546e7f0d43a",
+    "source_tree_recomputed": "14f1adc3450192c81cd95f2cf8fcee0978b34693"
+  },
+  "execution": {
+    "product_imports": 0,
+    "new_tests": 0,
+    "new_native_calls": 0,
+    "new_worker_calls": 0,
+    "device_calls": 0,
+    "ci_dispatches": 0,
+    "original_four_mode_run_observed_only": 49536057541,
+    "whole_worker_qualification": false,
+    "phone_native_qualification": false
+  },
+  "branch": {
+    "name": "audit/runtime-lan-capability-read-guide-38b4-v1",
+    "automatic_product_workflow_match": false,
+    "proof": "All 15 workflows in the fixed parent were read by exact blob. Branch patterns exclude this audit name; cloud-compute has only changed-path filters which do not match the doc/evidence paths; runtime-capacity-shadow has no push event. No PR or dispatch is created."
+  },
+  "workflow_triggers": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "sha": "362d59d08f453d487b443438eb4e57e05307228f",
+      "on": "on:\n  push:\n    branches:\n      - main\n      - hepta-runtime-base\n      - 'feature/**'\n      - 'feat/**'\n      - 'codex/**'\n      - 'fix/**'\n      - 'perf/**'\n      - 'experiment/**'\n  pull_request:\n    branches:\n      - main\n      - hepta-runtime-base\n      - feature/rea-native-foundation-20261102\n      - feature/rea-runtime-unified-20261103\n      - work/native-runtime-convergence-20261030\n      # Stacked WSP branches require the same prospective-merge gate.\n      - 'feature/**'\n      # Candidate branches are protected by exact HEAD and synthetic-merge gates.\n      # Stacked fix and integration PRs otherwise receive no CI event.\n      - 'fix/**'\n      - 'perf/**'\n      - 'experiment/**'\n      - 'dot/**'\n      - 'codex/**'\n  workflow_dispatch:\n"
+    },
+    {
+      "path": ".github/workflows/cloud-compute.yml",
+      "sha": "732a873b06794874dc408a090d86829b2b61811c",
+      "on": "on:\n  push:\n    paths:\n      - 'tools/cloud-compute/**'\n      - '.github/workflows/cloud-compute.yml'\n  pull_request:\n    paths:\n      - 'tools/cloud-compute/**'\n      - '.github/workflows/cloud-compute.yml'\n"
+    },
+    {
+      "path": ".github/workflows/hia-audited-candidate-integration.yml",
+      "sha": "dc93be029411a2880f6aab979e16bd85e9b3961c",
+      "on": "on:\n  push:\n    branches:\n      - main\n      - 'audit/hia-audited-candidate-*'\n      - 'audit/runtime-current-main-typed-a6095'\n    paths:\n      # Shared transport, admission, process ownership and output observation\n      # are part of the HIA route even when no hia_* file changes.\n      - 'src/**'\n      - 'Cargo.toml'\n      - 'Cargo.lock'\n      - 'vendor/**'\n      - 'deploy/hia_mcp_catalog.py'\n      - 'deploy/mcp_tool_contract.py'\n      - 'deploy/contracts/hepta-hia-agent-native-v1.json'\n      - 'tests/hia_mcp_catalog_tests.py'\n      - 'tests/hia_native_helper_mcp_integration.py'\n      - 'tests/test_hia_native_helper_mcp_integration.py'\n      - '.github/workflows/hia-audited-candidate-integration.yml'\n  pull_request:\n    paths:\n      - 'src/**'\n      - 'Cargo.toml'\n      - 'Cargo.lock'\n      - 'vendor/**'\n      - 'deploy/hia_mcp_catalog.py'\n      - 'deploy/mcp_tool_contract.py'\n      - 'deploy/contracts/hepta-hia-agent-native-v1.json'\n      - 'tests/hia_mcp_catalog_tests.py'\n      - 'tests/hia_native_helper_mcp_integration.py'\n      - 'tests/test_hia_native_helper_mcp_integration.py'\n      - '.github/workflows/hia-audited-candidate-integration.yml'\n  workflow_dispatch:\n"
+    },
+    {
+      "path": ".github/workflows/hia-common-native-integration.yml",
+      "sha": "2007b6cf9738aba97812505d15fbb7b0204c0027",
+      "on": "on:\n  push:\n    branches:\n      - 'codex/hia-native-helper-runtime-*'\n      - 'codex/hia-three-loop-*'\n  pull_request:\n    paths:\n      - 'src/mcp/hia_*'\n      - 'tests/hia_native_helper_mcp_integration.py'\n      - 'tests/test_hia_native_helper_mcp_integration.py'\n      - '.github/workflows/hia-common-native-integration.yml'\n  workflow_dispatch:\n"
+    },
+    {
+      "path": ".github/workflows/hia-native-helper-contract.yml",
+      "sha": "a1da71654f78ee9ea75b4975529f3bb3b393e6ec",
+      "on": "on:\n  push:\n    branches:\n      - 'codex/hia-native-helper-runtime-*'\n      - 'codex/hia-three-loop-*'\n  pull_request:\n    paths:\n      - 'src/mcp/hia_*'\n      - 'src/config.rs'\n      - 'build.rs'\n      - 'Cargo.toml'\n      - 'Cargo.lock'\n      - 'src/mcp/server.rs'\n      - 'src/mcp/server_tests.rs'\n      - '.github/workflows/hia-native-helper-contract.yml'\n  workflow_dispatch:\n"
+    },
+    {
+      "path": ".github/workflows/operator-parity.yml",
+      "sha": "ae0f27e03ab0b4eb3bcdce5f50636eaa69ebdc00",
+      "on": "on:\n  push:\n    branches: [feat/operator-parity-20261006, fix/service-scope-20261014, fix/runtime-v10-service-network-lossless-20261014, feat/operator-readonly-inventory-20261014, fix/mac-detached-resource-admission-20261014, feat/v10-dual-read-custody-20261015, feat/v10-original-effect-owner-20261015, fix/v10-original-stream-custody-20261015]\n  workflow_dispatch:"
+    },
+    {
+      "path": ".github/workflows/rea-browser-real.yml",
+      "sha": "cab72205e3626dab166993f48d53773d7259ff2b",
+      "on": "on:\n  workflow_dispatch:\n  push:\n    branches:\n      - main\n      - 'feature/rea-native-foundation-*'\n    paths:\n      - '.github/workflows/rea-browser-real.yml'\n      - '.github/scripts/rea_browser_session.py'\n      - '.github/scripts/test_rea_browser_session.py'\n"
+    },
+    {
+      "path": ".github/workflows/rea-crosshost-preview.yml",
+      "sha": "c23482cadee1d07a611dc4d7df8157b36f37de2c",
+      "on": "on:\n  workflow_dispatch:\n  push:\n    branches:\n      - main\n      - 'feature/rea-native-foundation-*'\n    paths:\n      - '.github/workflows/rea-crosshost-preview.yml'\n      - 'scripts/rea-crosshost-preview.py'\n      - 'src/mcp/rea_store.rs'\n      - 'src/mcp/rea_files.rs'\n"
+    },
+    {
+      "path": ".github/workflows/rea-gdb-real.yml",
+      "sha": "fa0e66f51438692720b7505216eb0b27731da74c",
+      "on": "on:\n  workflow_dispatch:\n  push:\n    branches:\n      - main\n      - 'feature/rea-native-foundation-*'\n    paths:\n      - '.github/workflows/rea-gdb-real.yml'\n"
+    },
+    {
+      "path": ".github/workflows/rea-ghidra-real.yml",
+      "sha": "99dbca513fbaa19dcc553fcf8c836ce3d1075ec5",
+      "on": "on:\n  workflow_dispatch:\n  push:\n    branches:\n      - main\n      - 'feature/rea-native-foundation-*'\n    paths:\n      - '.github/workflows/rea-ghidra-real.yml'\n"
+    },
+    {
+      "path": ".github/workflows/rea-real-apk.yml",
+      "sha": "a8e35874db0d5353b20a459d510c93894b54de3b",
+      "on": "on:\n  workflow_dispatch:\n  push:\n    branches:\n      - main\n      - 'feature/rea-native-foundation-*'\n    paths:\n      - '.github/workflows/rea-real-apk.yml'\n      - 'src/mcp/rea_zip.rs'\n"
+    },
+    {
+      "path": ".github/workflows/rea-reference.yml",
+      "sha": "27da9521ac78d816b3362143c499442a2558a442",
+      "on": "on:\n  workflow_dispatch:\n  push:\n    branches:\n      - main\n      - 'feature/rea-native-foundation-*'\n    paths:\n      - '.github/workflows/rea-reference.yml'\n      - 'scripts/rea-reference-oracle.mjs'\n      - 'scripts/rea-source-package-diff.mjs'\n      - 'scripts/rea-number-reference.mjs'\n      - 'src/mcp/rea_evidence.rs'\n      - 'src/mcp/rea_evidence_tests.rs'\n      - 'docs/rea-native/STATUS.md'\n"
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "sha": "50cebfbd543f6d182cbd97995e52dc6313b9a3ba",
+      "on": "on:\n  workflow_dispatch:\n"
+    },
+    {
+      "path": ".github/workflows/repository-hygiene.yml",
+      "sha": "90b1baf16a41eac0d6a2164fff76ef9101eee0f4",
+      "on": "on:\n  push:\n    branches: [main, 'codex/**']\n    paths:\n      - 'archives/**'\n      - 'docs/qualification/**'\n      - 'docs/rea-native/compatibility/**'\n      - 'scripts/*verify_rust_consolidation.py'\n      - 'deploy/dc_replacement_gate.py'\n      - 'deploy/mcp_tool_contract.py'\n      - 'deploy/hia_mcp_catalog.py'\n      - 'deploy/mac_hia_activation.py'\n      - 'tests/**'\n      - 'deploy/chatgpt_mcp_bridge.py'\n      - 'deploy/readonly-bridge/**'\n      - 'deploy/dc_compat/gnome_window_install.py'\n      - 'deploy/dc_compat/gnome_window_extension/**'\n      - 'LICENSE'\n      - 'tools/x230/**'\n      - 'Cargo.toml'\n      - '.github/workflows/repository-hygiene.yml'\n  pull_request:\n    paths:\n      - 'archives/**'\n      - 'docs/qualification/**'\n      - 'docs/rea-native/compatibility/**'\n      - 'scripts/*verify_rust_consolidation.py'\n      - 'deploy/dc_replacement_gate.py'\n      - 'deploy/mcp_tool_contract.py'\n      - 'deploy/hia_mcp_catalog.py'\n      - 'deploy/mac_hia_activation.py'\n      - 'tests/**'\n      - 'deploy/chatgpt_mcp_bridge.py'\n      - 'deploy/readonly-bridge/**'\n      - 'deploy/dc_compat/gnome_window_install.py'\n      - 'deploy/dc_compat/gnome_window_extension/**'\n      - 'LICENSE'\n      - 'tools/x230/**'\n      - 'Cargo.toml'\n      - '.github/workflows/repository-hygiene.yml'\n  workflow_dispatch:\n"
+    },
+    {
+      "path": ".github/workflows/runtime-capacity-shadow.yml",
+      "sha": "06fc25103b8a070c5424a107ac04896d7d6023b8",
+      "on": "on:\n  pull_request:\n    paths:\n      - 'deploy/runtime_capacity.py'\n      - 'tests/runtime_capacity_tests.py'\n      - 'docs/R22_CAPACITY_SHADOW_20261016.md'\n      - '.github/workflows/runtime-capacity-shadow.yml'\n  workflow_dispatch:"
+    }
+  ]
+}
