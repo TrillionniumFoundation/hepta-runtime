@@ -1,0 +1,65 @@
+{
+  "schema": "wsp13_expected_evidence_review_map.v1",
+  "expected_bindings": {
+    "publication_commit": "e4d9b0c9801bb6d1f52e3b689c99a7db7444e525",
+    "request_sha256": "c36ffdcd862a9329854223d79e4cbcae0a7a24a8570566e41a9a71a58ea57137",
+    "profile_sha256": "3c99069ab896c393a5069621b7cbffdfdd3b1e39889eb1da8ced6446a82cd5d6",
+    "admission_sha256": "d345b93849f0f42b01c6f47f1a9a392e6fa3e5a3eb4a943dba036ce09bc3c1ab",
+    "goal_sha256": "2245dee79d88530803e255c651f8e645a25eba5e2c0d06f22a31153f51131941"
+  },
+  "first_result_path": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/txn_local_adapter_20261214_5177_v2/precomplete_real_window_v1/evidence/RESULTS.json",
+  "following_journal_path_derived_from_frozen_source_only": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/txn_local_adapter_20261214_5177_v2/profile_context_after_application_fence_v1/journal/ws_12a5ac0e805788dfe56b39f3/22dc1850e9cc60d25988fd094d176b41638b0e6ead75fcebd0fbe1c8639a32b3",
+  "require_actual_RESULT_journal_path_before_following_reads": true,
+  "following_files": [
+    "FINALIZATION_FAILURE.json",
+    "FAILURE_CONTROL_HISTORY.json",
+    "FAILURE_STORE_HISTORY.json",
+    "FAILURE_RECEIPTS.json",
+    "MANIFEST.json",
+    "RESULTS.json",
+    "CONTROL_HISTORY.json",
+    "STORE_HISTORY.json",
+    "OWNER_VERDICTS.json",
+    "REGISTERED_PARAMETER_FACTS.json",
+    "private_native/NATIVE_LEDGER.jsonl"
+  ],
+  "expected_controller_events": [
+    "INSPECT",
+    "PLAN",
+    "BEGIN_EDIT",
+    "EDIT_RESULT(PASS)",
+    "BEGIN_VERIFY",
+    "VERIFY_GATE1(PASS)",
+    "VERIFY_GATE2(PASS)",
+    "VERIFY_GATE4(PASS)",
+    "ACCEPT_LOCAL",
+    "BEGIN_ROLLBACK",
+    "ROLLBACK_RESULT(PASS)"
+  ],
+  "expected_native_ledger": {
+    "before_native_records": 13,
+    "native_returned_records": 13,
+    "total_records": 26,
+    "controller": 11,
+    "patch": 2,
+    "case": "local_registered_candidate"
+  },
+  "patch_semantics": {
+    "head_words": 196,
+    "word_bytes": 8,
+    "forward_changed_records": 147,
+    "inverse_changed_records": 147,
+    "opaque_word_payload_bytes": 1568,
+    "all_words_restored": true,
+    "canonical_parent_restored": true,
+    "whole_original_gzip_copied_and_read_back_without_recompression": true
+  },
+  "scope_limitations": [
+    "All actual assertions remain pending this reviewer's readback.",
+    "MANIFEST.json and journal RESULTS.json are written before injected publication failure. Rollback subsequently adds failure records and appends native ledger. That MANIFEST is a pre-publication cut, not a final rollback manifest.",
+    "COMPLETE must remain absent; a visible COMPLETE prohibits further inverse effects. Its absence is asserted by executed qualifier but has not yet been independently read here.",
+    "Raw patch transcripts contain the private 196-word model head; do not publish those full transcripts into a public Git repository.",
+    "Native kernel establishes control/order/opaque-word equality; scientific quality is trusted prior WSP32 current-profile evidence, no new model/DP/solver execution.",
+    "No production adoption or checkpoint overwrite; no claim about every possible crash/disk/network failure."
+  ]
+}

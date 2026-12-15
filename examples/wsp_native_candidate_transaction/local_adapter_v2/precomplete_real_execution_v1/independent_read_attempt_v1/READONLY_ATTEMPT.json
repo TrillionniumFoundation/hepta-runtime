@@ -1,0 +1,98 @@
+{
+  "schema": "wsp13_actual_evidence_read_attempt.v1",
+  "purpose": "Read one already completed native qualification RESULTS; do not repeat native execution",
+  "original_native_job": "1a277c2bfc9-10ced-1c3cf",
+  "original_status_from_parent": {
+    "state": "succeeded",
+    "exit_code": 0,
+    "native_controller": 11,
+    "native_patch": 2,
+    "independently_read_by_this_reviewer": false
+  },
+  "readonly_job": "1a277c6936e-10ced-1c409",
+  "readonly_request": {
+    "host": "mac",
+    "executable": "/usr/bin/python3",
+    "args": [
+      "-I",
+      "-B",
+      "-c",
+      "import json,shlex,subprocess,sys,time\nREMOTE=\"import hashlib,json,os,resource,signal,stat,sys\\nsignal.signal(signal.SIGALRM,signal.SIG_DFL)\\nsignal.setitimer(signal.ITIMER_REAL,15.0)\\nresource.setrlimit(resource.RLIMIT_CPU,(15,15))\\nresource.setrlimit(resource.RLIMIT_AS,(134217728,134217728))\\nresource.setrlimit(resource.RLIMIT_CORE,(0,0))\\nallowed=os.sched_getaffinity(0)\\nassert allowed\\nos.sched_setaffinity(0,{min(allowed)})\\npath=\\\"/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/txn_local_adapter_20261214_5177_v2/precomplete_real_window_v1/evidence/RESULTS.json\\\"\\nfd=os.open(\\\"/\\\",os.O_RDONLY|os.O_DIRECTORY)\\ntry:\\n for part in path.split(\\\"/\\\")[1:-1]:\\n  child=os.open(part,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW,dir_fd=fd)\\n  os.close(fd);fd=child\\n f=os.open(\\\"RESULTS.json\\\",os.O_RDONLY|os.O_NOFOLLOW,dir_fd=fd)\\nfinally:\\n os.close(fd)\\nwith os.fdopen(f,\\\"rb\\\") as stream:\\n a=os.fstat(stream.fileno())\\n assert stat.S_ISREG(a.st_mode) and a.st_nlink==1 and 0<a.st_size<=65536\\n raw=stream.read(65537)\\n b=os.fstat(stream.fileno())\\nassert len(raw)==a.st_size and (a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns,a.st_ctime_ns)==(b.st_dev,b.st_ino,b.st_size,b.st_mtime_ns,b.st_ctime_ns)\\nrecord={\\\"schema\\\":\\\"wsp13_readonly_exact_result_v1\\\",\\\"path\\\":path,\\\"bytes\\\":len(raw),\\\"sha256\\\":hashlib.sha256(raw).hexdigest(),\\\"version\\\":[a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns,a.st_ctime_ns],\\\"cpu_affinity\\\":sorted(os.sched_getaffinity(0)),\\\"content\\\":raw.decode(\\\"utf-8\\\"),\\\"new_native_model_solver_DP_calls\\\":0}\\nout=(json.dumps(record,sort_keys=True,separators=(\\\",\\\",\\\":\\\"),ensure_ascii=False)+\\\"\\\\n\\\").encode(\\\"utf-8\\\")\\nassert len(out)<131072\\nsys.stdout.buffer.write(out)\\nsys.stdout.buffer.flush()\\n\"\nargv=[\"/usr/bin/ssh\",\"-T\",\"-o\",\"BatchMode=yes\",\"-o\",\"ConnectTimeout=10\",\"-o\",\"ConnectionAttempts=1\",\"-o\",\"LogLevel=ERROR\",\"rog-ts\",shlex.join([\"/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12\",\"-I\",\"-B\",\"-c\",REMOTE])]\nstarted=time.monotonic()\np=subprocess.Popen(argv,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE)\ntry:\n out,err=p.communicate(timeout=30)\n status=\"returned\"\nexcept subprocess.TimeoutExpired:\n p.kill();out,err=p.communicate(timeout=3)\n status=\"transport_timeout\"\nassert len(out)<131072 and len(err)<16384\nrecord={\"schema\":\"wsp13_readonly_gateway_v1\",\"original_native_job\":\"1a277c2bfc9-10ced-1c3cf\",\"status\":status,\"ssh_returncode\":p.returncode,\"wall_seconds\":time.monotonic()-started,\"stdout\":out.decode(\"utf-8\"),\"stderr\":err.decode(\"utf-8\",errors=\"replace\"),\"ssh_launches\":1,\"new_native_model_solver_DP_calls\":0}\nsys.stdout.write(json.dumps(record,sort_keys=True,separators=(\",\",\":\"),ensure_ascii=False)+\"\\n\")\nraise SystemExit(0 if status==\"returned\" and p.returncode==0 else 2)\n"
+    ],
+    "idempotency_key": "wsp13-precomplete-results-readonly-20261215-5177-v1",
+    "timeout_seconds": 40
+  },
+  "status": {
+    "at_unix_ms": 1797305834686,
+    "audit_recorded": true,
+    "automatic_retry": false,
+    "cancelled": false,
+    "exit_code": 2,
+    "job_id": "1a277c6936e-10ced-1c409",
+    "launch_nonce": "7ec7df8d0c983245079244536e7fc84d",
+    "log_bytes": {
+      "stderr": {
+        "seen": 0,
+        "stored": 0
+      },
+      "stdout": {
+        "seen": 1468,
+        "stored": 1468
+      }
+    },
+    "log_errors": {
+      "stderr": null,
+      "stdout": null
+    },
+    "log_synced": {
+      "stderr": true,
+      "stdout": true
+    },
+    "log_truncated": {
+      "stderr": false,
+      "stdout": false
+    },
+    "output_complete": true,
+    "output_durable": true,
+    "state": "failed",
+    "terminal_publication_confirmed": true,
+    "terminal_publication_protocol": 1,
+    "timed_out": false
+  },
+  "stdout_bytes": 1468,
+  "stdout_sha256": "3b62bf1bbbeb81a29ccc8a657d51820eb3639034976b8506174e06e7db4713b0",
+  "gateway_observation": {
+    "new_native_model_solver_DP_calls": 0,
+    "original_native_job": "1a277c2bfc9-10ced-1c3cf",
+    "schema": "wsp13_readonly_gateway_v1",
+    "ssh_launches": 1,
+    "ssh_returncode": 255,
+    "status": "returned",
+    "stdout": "",
+    "wall_seconds": 2.111915959,
+    "stderr_sha256": "064133a80aeda08ab3d0d336b3a9d96f423d724b017d6bcd82b8120abea6ec6b",
+    "error_summary": "no eligible reachable endpoint; configured USB4 and Wi-Fi timed out; configured Tailscale source/interface binding failed",
+    "stderr_complete_retained_at_original_h_job": true
+  },
+  "direct_reads_before_gateway": [
+    {
+      "tool": "h_read_multiple_files",
+      "path": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/txn_local_adapter_20261214_5177_v2/precomplete_real_window_v1/evidence/RESULTS.json",
+      "error_code": "INVALID_ARGUMENT",
+      "actual_content_returned": false
+    },
+    {
+      "tool": "h_file_info",
+      "path": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/txn_local_adapter_20261214_5177_v2/precomplete_real_window_v1/evidence/RESULTS.json",
+      "error_code": "INVALID_ARGUMENT",
+      "observed_ssh_returncode": 255,
+      "error_summary": "no eligible reachable endpoint",
+      "actual_content_returned": false
+    }
+  ],
+  "no_new_native_model_solver_DP": 0,
+  "no_address_or_credential_or_route_change": true,
+  "no_retries_after_authorized_single_gateway_attempt": true,
+  "actual_review_status": "BLOCKED_BEFORE_ACTUAL_CONTENT_READ",
+  "git_ref_updates": 0
+}

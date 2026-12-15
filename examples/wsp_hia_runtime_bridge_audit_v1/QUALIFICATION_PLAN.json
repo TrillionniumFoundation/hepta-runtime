@@ -1,5 +1,5 @@
 {
-  "schema": "wsp-hia-bridge-qualification-plan-unexecuted-v1",
+  "schema": "wsp-hia-bridge-qualification-plan-unexecuted-v2",
   "source_status": "source_only",
   "actual_executions_this_audit": {
     "host": 0,
@@ -21,8 +21,9 @@
     "reuse_old_science": false,
     "compile": {
       "planned_calls": 1,
-      "tool": "preinstalled rustc",
+      "tool": "preinstalled rustc +1.95.0 on configured dev",
       "arguments": [
+        "+1.95.0",
         "--edition=2021",
         "--test",
         "typed_binding.rs",
@@ -51,7 +52,29 @@
       "outer_wall_seconds": 45,
       "output_bytes_maximum": 1048576
     },
-    "failure": "retain compiler/test stdout/stderr, complete source/compiler identity and status; no automatic retry or old qualification replay"
+    "failure": "retain compiler/test stdout/stderr, complete source/compiler identity and status; no automatic retry or old qualification replay",
+    "execution_location": {
+      "policy": "configured dev server via existing ssh dev",
+      "local_workspace_execution_permitted": false,
+      "host_discovery_or_dispatch_performed": false,
+      "toolchain": "Rust 1.95.0"
+    },
+    "format": {
+      "status": "PLANNED_NOT_RUN",
+      "location": "configured dev server",
+      "tool": "rustfmt +1.95.0",
+      "arguments": [
+        "+1.95.0",
+        "--check",
+        "--edition",
+        "2021",
+        "--config",
+        "hard_tabs=true,max_width=100",
+        "typed_binding.rs",
+        "typed_binding_tests.rs"
+      ],
+      "planned_calls": 1
+    }
   },
   "semantic_tests": [
     "F64 little-endian 1.0 and smallest subnormal preserve all 8 bytes",
@@ -95,5 +118,11 @@
     "no new transport framework",
     "no production adoption",
     "no edits to frozen executed source"
-  ]
+  ],
+  "full_project_done_gates": {
+    "status": "NOT_RUN_NOT_CLAIMED",
+    "required_location": "ssh dev",
+    "authority": "AGENTS.md at b7ef93ea309abedc6136d88a45a194562678d5b7",
+    "note": "Isolated proposed checks are not substitutes for full locked check/clippy/nextest/release gates in both feature configurations. No command is dispatched by this source package."
+  }
 }
