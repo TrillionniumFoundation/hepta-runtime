@@ -1,0 +1,9 @@
+# Root review before the first minimum-radius Q147 execution
+
+Root read all new scientific modules and math. The unchanged pinned HiGHS adapter was already reviewed; capture_io differs from the preceding reviewed helper only in an unused legacy input-loader routine. All 21 delivered file identities and existing input/cache provenance matched. The agent's eight scientific AST checks and final main amendment are retained; root did not repeat those tests. Root's byte-only source/input review took 0.009485154005233198 seconds and executed no arrays, solver, forward, DP or source module.
+
+This new problem minimizes rho with the original 18,655 comparisons and same tau=1/65536, adding 294 linear box rows. It does not reinstate the old radius. Any nonnegative original-row combination supplies a necessary Linf radius bound; exact q=0 handling distinguishes uniform, closed and strict first-index exclusions. The same q supplies the exact squared Cauchy lower bound; cap1 rejection is claimed only when that mathematical comparison supports it. Positive solver status is not used as a certificate.
+
+At most one returned point can be serialized, without clipping/scaling or a second solve. Actual F64 word deltas, all exact original margins, B49/non-Q identity and Frobenius cap are checked. A verified affine point would give a reference min-rho upper bound; it would still require a separate actual Actor/H/F64 gate with the new radius explicitly declared. No gradient, model forward, new parent evaluation, graph/DP, native execution or deployment occurs here.
+
+The first request selects the same observed local numeric profile. Cloud private-input integration remains unready for scientific use. The unique owner checks exact request/source/runtime identities and uses TERM175s/KILL180s with actual exit/readback. No execution fallback or automatic retry.
