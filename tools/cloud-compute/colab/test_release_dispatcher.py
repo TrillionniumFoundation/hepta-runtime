@@ -455,5 +455,75 @@ class ReleaseDispatcherTests(unittest.TestCase):
         self.assertEqual(plan.command[6:], tuple(argv))
 
 
+    def test_sqlite_exclusive_lock_reports_busy_without_mutating_ledger(self):
+        locker = sqlite3.connect(self.ledger.path, isolation_level=None)
+        try:
+            locker.execute("PRAGMA journal_mode=DELETE")
+            before = self.ledger.path.read_bytes()
+            locker.execute("BEGIN EXCLUSIVE")
+            with self.assertRaises(dispatch.LedgerReadError) as caught:
+                self.plan(self.args_submit("busy-original-key"))
+            self.assertEqual(str(caught.exception), "DISPATCH_LEDGER_BUSY")
+            self.assertEqual(caught.exception.diagnostics["sqlite_errorcode"] & 0xff,
+                             sqlite3.SQLITE_BUSY)
+        finally:
+            locker.rollback()
+            locker.close()
+        self.assertEqual(self.ledger.path.read_bytes(), before)
+
+    def test_original_read_deadline_reports_interrupted_and_keeps_all_rows(self):
+        self.submit()
+        with self.ledger.connection() as db:
+            columns = [row[1] for row in db.execute("PRAGMA table_info(jobs)")]
+            template = list(db.execute("SELECT * FROM jobs LIMIT 1").fetchone())
+            job_column = columns.index("job_id")
+            key_column = columns.index("idempotency_key")
+            rows = []
+            for i in range(1000):
+                row = template.copy()
+                row[job_column] = "fixture-job-" + str(i)
+                row[key_column] = "fixture-key-" + str(i)
+                rows.append(row)
+            db.executemany("INSERT INTO jobs VALUES(" + ",".join("?" for _ in columns) + ")", rows)
+        before = self.snapshot()
+        clock = iter([0.0] + [4.0] * 100000)
+        with mock.patch.object(dispatch.time, "monotonic", side_effect=lambda: next(clock)):
+            with self.assertRaises(dispatch.LedgerReadError) as caught:
+                self.plan(self.args_submit("deadline-original-key"))
+        self.assertEqual(str(caught.exception), "DISPATCH_LEDGER_READ_INTERRUPTED")
+        self.assertEqual(caught.exception.diagnostics["sqlite_errorcode"], sqlite3.SQLITE_INTERRUPT)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_sqlite_error_diagnostics_never_publish_exception_body(self):
+        private = "fixture-only-sensitive-sql-path-and-account"
+        cases = [
+            (sqlite3.SQLITE_LOCKED, "SQLITE_LOCKED", "DISPATCH_LEDGER_BUSY"),
+            (sqlite3.SQLITE_IOERR_READ, "SQLITE_IOERR_READ", "DISPATCH_LEDGER_UNREADABLE"),
+            (sqlite3.SQLITE_NOTADB, "SQLITE_NOTADB", "DISPATCH_LEDGER_INVALID"),
+        ]
+        for number, name, expected in cases:
+            with self.subTest(sqlite_error=name):
+                upstream = sqlite3.OperationalError(private)
+                upstream.sqlite_errorcode = number
+                upstream.sqlite_errorname = name
+                failure = dispatch._ledger_sqlite_failure(upstream, "connect")
+                output = io.StringIO()
+                with mock.patch.object(dispatch, "make_plan", side_effect=failure), \
+                     mock.patch.object(dispatch.os, "execve") as execute, \
+                     redirect_stdout(output):
+                    self.assertEqual(dispatch.main([]), 2)
+                execute.assert_not_called()
+                public = json.loads(output.getvalue())
+                self.assertEqual(public["error_code"], expected)
+                self.assertEqual(public["diagnostics"],
+                    {"stage": "connect", "sqlite_errorcode": number, "sqlite_errorname": name})
+                self.assertNotIn(private, output.getvalue())
+        unsafe_name = sqlite3.OperationalError(private)
+        unsafe_name.sqlite_errorcode = sqlite3.SQLITE_IOERR
+        unsafe_name.sqlite_errorname = private
+        self.assertNotIn("sqlite_errorname",
+            dispatch._ledger_sqlite_failure(unsafe_name, "connect").diagnostics)
+
+
 if __name__ == "__main__":
     unittest.main()

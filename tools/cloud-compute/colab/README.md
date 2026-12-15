@@ -299,3 +299,17 @@ python -m py_compile hepta_colab.py remote_runner.py
 ### 最终输出限额
 
 Runner 在子进程及其进程组停止后重新检查 stdout/stderr 的最终字节数。即使子进程在两次轮询之间以退出码 0 结束，任何一个输出流超过 `max_output_bytes` 也会报告 `failed` 和 `output_size_limit`。等于限额仍可成功。历史任务继续绑定原 runner 哈希；升级部署必须保留对应旧版本。
+
+
+### 账本读取诊断
+
+Dispatcher 在只读 SQLite 查询期间发生错误时仍拒绝启动所选 launcher。错误分类区分读取条件与格式检查；它们都不构成原 key 的 absence，也不授权重投：
+
+| 错误码 | 含义 |
+| --- | --- |
+| DISPATCH_LEDGER_BUSY | SQLite 报告 BUSY 或 LOCKED，包括扩展错误码。 |
+| DISPATCH_LEDGER_READ_INTERRUPTED | SQLite 读取被中断；不单凭该码推断中断原因。 |
+| DISPATCH_LEDGER_INVALID | 检测到无效结构/历史行，或 SQLite 报告 CORRUPT、NOTADB、必需 schema 查询错误。 |
+| DISPATCH_LEDGER_UNREADABLE | 其他 SQLite 读取故障，例如 I/O 或无法打开。 |
+
+公开 diagnostics 只含固定阶段，以及可用时的数值 sqlite_errorcode 和本机 SQLite 模块实际定义的常量名 sqlite_errorname；不输出异常正文、SQL、文件路径或账户内容。原 2 秒 SQLite 等待、3 秒 progress handler、完整性/唯一性/全部历史行格式/权限/inode 检查保持不变。新分类不改变旧任务的身份、runner 选择或原 unknown 状态，也不会自动重发提交。
