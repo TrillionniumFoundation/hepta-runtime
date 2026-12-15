@@ -32,7 +32,9 @@ jobs:
     if: ${{ true }}
     name: Fixed candidate cold, language, MCP and native lease integration
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # Aggregate allowance for three serial MCP scenarios; CI148 exhausted 45 minutes.
+    # All original per-operation, cold, worker, proof and capture budgets stay fixed.
+    timeout-minutes: 60
     steps:
       - name: Checkout exact Runtime candidate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

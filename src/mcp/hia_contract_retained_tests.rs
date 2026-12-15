@@ -314,7 +314,13 @@ fn hia_retained_ecba_old_schema_remains_the_exact_nested_default_branch() {
 		);
 		let mut output = new_tool["outputSchema"].clone();
 		if matches!(name, "hia_emit" | "hia_verify") {
-			let outer = &output["properties"]["result"];
+			let complete = &output["properties"]["result"];
+			assert_eq!(complete["allOf"].as_array().unwrap().len(), 1);
+			assert_eq!(
+				complete["allOf"][0]["if"],
+				json!({"required":["complete_pipeline_source_profile"]})
+			);
+			let outer = &complete["allOf"][0]["else"];
 			assert_eq!(outer["allOf"].as_array().unwrap().len(), 1);
 			assert_eq!(
 				outer["allOf"][0]["if"],
