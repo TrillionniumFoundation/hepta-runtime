@@ -59,9 +59,18 @@ sys.stdin=io.TextIOWrapper(io.BytesIO(r["request"].encode("utf-8")),encoding="ut
 namespace={"__name__":"__main__","__file__":r["path"],"__package__":None}
 exec(compile(r["source"],r["path"],"exec",dont_inherit=True,optimize=0),namespace)
 '''
+def _original_request(r):
+    request=_loads(r["request_json"])
+    expected={"schema","operation","subject_sha256","lease_sha256","body_sha256","job_sha256"}
+    operation={"invoke_bound":"bind_first_owner","observe_original":"observe"}.get(r["operation"])
+    if operation is None or not isinstance(request,dict) or set(request)!=expected or request["schema"]!="hepta.hia.installed-release-ledger-helper-request.v1" or request["operation"]!=operation:
+        raise ValueError("fixed transport and original-owner operation differ")
+    if _canonical(request)!=r["request_json"].encode("utf-8"):raise ValueError("noncanonical original owner request")
+    return request
+
 def run(r):
     started=time.monotonic()
-    if not isinstance(r,dict) or r.get("operation") not in ("capture_config","invoke_bound"):
+    if not isinstance(r,dict) or r.get("operation") not in ("capture_config","invoke_bound","observe_original"):
         raise ValueError("unsupported fixed helper transport operation")
     if r["operation"]=="capture_config":
         if set(r)!={"operation","path","sha256"}:raise ValueError("closed config capture required")
@@ -77,11 +86,7 @@ def run(r):
     if config.get("helper")!={"path":r["helper_path"],"sha256":r["helper_sha256"]}:
         raise ValueError("helper capture is not the original operator selection")
     source=_capture(r["helper_path"],r["helper_sha256"],MAX_HELPER,deadline)
-    request=_loads(r["request_json"])
-    expected={"schema","operation","subject_sha256","lease_sha256","body_sha256","job_sha256"}
-    if set(request)!=expected or request["schema"]!="hepta.hia.installed-release-ledger-helper-request.v1" or request["operation"]!="bind_first_owner":
-        raise ValueError("this admission seam only binds the first original owner")
-    if _canonical(request)!=r["request_json"].encode("utf-8"):raise ValueError("noncanonical original owner request")
+    _original_request(r)
     if time.monotonic()>=deadline:raise TimeoutError("original private helper deadline expired before spawn")
     payload=_canonical({"path":r["helper_path"],"source":source.decode("utf-8"),
         "config_path":r["config_path"],"config_sha256":r["config_sha256"],"request":r["request_json"]})

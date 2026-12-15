@@ -540,6 +540,75 @@ The remaining tools are `hia_artifact`, `hia_context`, `hia_inspect`,
 `hia_candidate`, `hia_verify`, `hia_emit`, `hia_evaluate`, `hia_adopt` and
 `hia_rollback`. The catalog supplies their exact arguments and result shapes.
 
+### Read-only capability decision for LAN and phone clients
+
+Discovery describes one administrator-selected installation. Tool schemas do
+not enumerate installed targets or grant execution on a phone. The following
+flow uses existing tools and resources; each call still uses the ordinary
+process owner described under durable execution.
+
+1. Complete `hia_describe({"section":"manifest"})` and retain its
+   `result.catalog_sha256` and full `result.manifest` artifact reference.
+   An accepted operation is still pending, not a discovery result.
+2. Call `hia_read` with that catalog digest and the issued
+   `artifact: {id, sha256, uri}`. Follow `next_cursor` with the same
+   reference until it is null. Encode each UTF-8 page as UTF-8, or decode
+   each base64 page separately, then concatenate the bytes in page order.
+   Check the complete bytes against the artifact SHA-256 before parsing JSON.
+   Do not hash a reserialized JSON document or infer a complete document
+   from the first page.
+3. Read the manifest's `profile_manifests.target`, `.backend`,
+   `.compiler` and `.validation` with the same procedure. Keep the
+   corresponding `profiles` references for later requests. These are
+   issued identities, not labels from which new references can be invented.
+4. Bind the decision to this manifest and catalog digest. A changed
+   installation, failed read, unknown result or mismatched identity leaves
+   the decision unresolved; it does not select another host or backend.
+
+The paths below are inside the decoded resources, not extra tool arguments.
+
+| Decision input | Published JSON fields |
+| --- | --- |
+| Target ISA, OS and ABI | Target profile: `triple`, `isa`, `operating_system`, `abi` and `features` |
+| Permitted artifact kinds and finite input domain | Backend profile: `target`, `output_kinds`, `object_format`, `core_schemas`, `opcodes` and its declared limits |
+| Execution scope when explicitly declared | Backend profile: `evaluate_supported`, `adopt_supported`, `rollback_supported` and `slot_invocation_supported`; manifest: `consumer_api` |
+| Installation pairing | Manifest: `installation.worker_sha256`, `installation.backend_sha256`, `installation.catalog_sha256` and `installation.native_helpers_sha256` when present |
+| Proof scope | Validation profile: `supported_claims`, `supported_subjects` and the selected independent-refinement description |
+
+Fields vary by installed profile. An absent field remains undeclared; do not
+supply a permissive default. In particular, the direct backend does not declare
+every `output_kinds` or execution flag listed above. Use its actual catalog,
+context and selected profile contract. The manifest's `consumer_api` text is
+descriptive, not an additional machine-readable authorization flag.
+
+For the explicit Android and macOS ARM64 object profiles, the target profile
+identifies AArch64 and the backend declares `output_kinds: ["object"]`,
+`ELF64` or `MACHO64`, and false evaluate/adopt/rollback flags. The callable
+scope is the selected finite object pipeline and its declared proofs; it does
+not include phone execution, slots or deployment. The Typed Linux x86-64
+profile instead declares `["executable"]` but still disables evaluation,
+adoption, rollback and slot invocation. Executable bytes alone do not enable
+an execution consumer. A Linux x86-64 target is not an Android target.
+
+The installation digests bind actual installed source and resource bytes;
+they are not a Hepta Git revision or hardware attestation. The runtime checks
+its compiled catalog and the configured worker/backend/catalog pins. Preserve
+all returned installation identities rather than substituting a CI source pin,
+an ARM component receipt or another catalog's qualification. The separate
+[C703 build contract](HIA_C703_BUILD_CONTRACT_PROFILE.md) remains a build-time
+selection, not a discovery argument.
+
+Host selection is administrator configuration. `host_list` and
+`effective_config` expose configured host capabilities, not an HIA target
+selector or proof that a device is reachable or ABI-compatible.
+`effective_config` intentionally omits private paths and configuration
+digests. A separately requested `hardware_snapshot` is an observation, not
+permission to run HIA there. No public HIA argument changes the configured
+worker host, interpreter, installation or producer. Passing another
+`backend_profile` to discovery cannot install or activate it; the current
+service rejects an unavailable profile. Existing catalog, target, permission
+and execution refusals remain authoritative.
+
 `hia_artifact` accepts bounded UTF-8 text. Path capture accepts an absolute path
 on the configured worker, or the corresponding registered SSH URI. It uses the
 runtime path resolver and refuses foreign hosts, explicit user/port overrides,

@@ -49,7 +49,7 @@ pub(crate) fn fixture_capture(
 	capture.validate_binding(p, subject, &lease).unwrap();
 	capture
 }
-fn owner() -> FrozenOwner {
+pub(crate) fn owner() -> FrozenOwner {
 	let (mut config, subject, raw) = crate::mcp::hia_worker_release::tests::fixture();
 	let ledger = fixture_capture(&mut config, &subject, &sha256(raw.as_bytes()));
 	let args = json!({"catalog_sha256":crate::mcp::hia_contract::catalog_sha256(),"request_key":"fixed-owner",
@@ -246,4 +246,278 @@ fn hia_release_ledger_none_fields_preserve_original_profile_bytes() {
 		assert!(v.get(name).is_none());
 	}
 	crate::mcp::hia_provider::validate_profile(&config).unwrap();
+}
+
+pub(crate) fn observed_fixture(state: Option<u64>, job_bound: bool) -> HelperObservation {
+	let o = owner();
+	let mut request = request(&o).unwrap();
+	let mut value = serde_json::to_value(success(&o, &request)).unwrap();
+	request.operation = "observe".into();
+	value["operation"] = json!("observe");
+	value["changed"] = json!(false);
+	value["sequence"] = json!(7);
+	if let Some(state) = state {
+		value["status"] = json!("OBSERVED");
+		value["retained_lease"]["state"] = json!(state);
+		value["retained_lease"]["job"] = json!(if job_bound {
+			request.job_sha256.clone()
+		} else {
+			"0".repeat(64)
+		});
+		value["retained_lease"]["receipt"] = json!(if matches!(state, 3 | 5) {
+			"b".repeat(64)
+		} else {
+			"0".repeat(64)
+		});
+	} else {
+		value["status"] = json!("ABSENT");
+		value["retained_lease"] = serde_json::Value::Null;
+		value["state_bytes"] = json!(320);
+	}
+	let raw = String::from_utf8(canonical_lf(&value).unwrap()).unwrap();
+	let result: HelperObservation = decode_result(&raw).unwrap();
+	result.validate_observation(&o, &request).unwrap();
+	result
+}
+
+#[test]
+fn hia_release_ledger_observation_retains_each_original_state_without_binding_the_job_echo() {
+	let o = owner();
+	let mut request = request(&o).unwrap();
+	request.operation = "observe".into();
+	for (state, bound, label) in [
+		(None, false, "ABSENT"),
+		(Some(1), false, "RESERVED"),
+		(Some(2), true, "BOUND"),
+		(Some(3), true, "RELEASED"),
+		(Some(4), false, "FENCED"),
+		(Some(4), true, "FENCED"),
+		(Some(5), false, "UNLAUNCHED"),
+	] {
+		let result = observed_fixture(state, bound);
+		result.validate_observation(&o, &request).unwrap();
+		assert_eq!(result.job_sha256, request.job_sha256);
+		assert!(result.summary().contains(&format!("lease {label},")));
+		assert!(result
+			.summary()
+			.contains(&format!("original job bound {bound}")));
+		assert!(!result.changed);
+		assert!(!result.process_launch_authorized);
+		assert!(!result.installed_release_deletion_authorized);
+		assert_eq!(result.sequence, 7);
+		if let Some(row) = &result.retained_lease {
+			assert_eq!(row.job == result.job_sha256, bound);
+		}
+	}
+}
+
+#[test]
+fn hia_release_ledger_observation_rejects_changed_identity_effects_and_incoherent_rows() {
+	let o = owner();
+	let mut request = request(&o).unwrap();
+	request.operation = "observe".into();
+	let good = observed_fixture(Some(2), true);
+	for variant in 0..29 {
+		let mut value = serde_json::to_value(&good).unwrap();
+		match variant {
+			0 => value["operation"] = json!("bind_first_owner"),
+			1 => value["status"] = json!("BOUND"),
+			2 => value["status"] = json!("ABSENT"),
+			3 => value["changed"] = json!(true),
+			4 => value["sequence"] = json!(0),
+			5 => value["phase"] = json!(5),
+			6 => value["pending_intent"] = json!(true),
+			7 => value["recovered_original_update"] = json!(true),
+			8 => value["process_launch_authorized"] = json!(true),
+			9 => value["installed_release_deletion_authorized"] = json!(true),
+			10 => value["subject_sha256"] = json!("8".repeat(64)),
+			11 => value["authority_sha256"] = json!("8".repeat(64)),
+			12 => value["body_sha256"] = json!("8".repeat(64)),
+			13 => value["job_sha256"] = json!("8".repeat(64)),
+			14 => value["config_sha256"] = json!("8".repeat(64)),
+			15 => value["module_sha256"][MODULES[0]] = json!("8".repeat(64)),
+			16 => value["native_policy"] = json!(false),
+			17 => value["captured_sources_rechecked"] = json!(false),
+			18 => value["private_helper_deadline_seconds"] = json!(16),
+			19 => value["state_sha256"] = json!("0".repeat(64)),
+			20 => value["state_bytes"] = json!(465),
+			21 => value["retained_lease"]["state"] = json!(6),
+			22 => value["retained_lease"]["job"] = json!("8".repeat(64)),
+			23 => value["retained_lease"]["job"] = json!("0".repeat(64)),
+			24 => value["retained_lease"]["receipt"] = json!("8".repeat(64)),
+			25 => value["retained_lease"]["body"] = json!("8".repeat(64)),
+			26 => value["retained_lease"]["lease"] = json!("8".repeat(64)),
+			27 => value["phase"] = json!(3),
+			_ => value["retained_lease"] = serde_json::Value::Null,
+		}
+		let bad: HelperObservation = serde_json::from_value(value).unwrap();
+		assert!(
+			bad.validate_observation(&o, &request).is_err(),
+			"variant {variant}"
+		);
+	}
+	for (state, bound) in [(1, true), (3, false), (5, true)] {
+		let mut value = serde_json::to_value(&good).unwrap();
+		value["retained_lease"]["state"] = json!(state);
+		value["retained_lease"]["job"] = json!(if bound {
+			request.job_sha256.clone()
+		} else {
+			"0".repeat(64)
+		});
+		value["retained_lease"]["receipt"] = json!(if state == 1 {
+			"0".repeat(64)
+		} else {
+			"9".repeat(64)
+		});
+		let bad: HelperObservation = serde_json::from_value(value).unwrap();
+		assert!(bad.validate_observation(&o, &request).is_err());
+	}
+	assert!(good
+		.validate_observation(&o, &super::request(&o).unwrap())
+		.is_err());
+}
+
+#[test]
+fn hia_release_ledger_observation_requires_complete_canonical_closed_bytes() {
+	let good = observed_fixture(None, false);
+	let raw =
+		String::from_utf8(canonical_lf(&serde_json::to_value(&good).unwrap()).unwrap()).unwrap();
+	let decoded: HelperObservation = decode_result(&raw).unwrap();
+	assert_eq!(decoded.status, "ABSENT");
+	for changed in [
+		raw.trim_end().to_owned(),
+		raw.replacen(
+			"\"operation\":\"observe\"",
+			"\"operation\":\"observe\",\"operation\":\"observe\"",
+			1,
+		),
+		raw.replacen("\"retained_lease\":null,", "", 1),
+		raw.replacen("\"phase\":1", "\"phase\":1,\"unexpected\":false", 1),
+	] {
+		assert!(decode_result::<Option<RetainedLease>>(&changed).is_err());
+	}
+}
+
+#[test]
+fn hia_release_ledger_missing_record_observation_checks_owner_and_record_before_and_after() {
+	use std::cell::RefCell;
+	let events = RefCell::new(Vec::new());
+	let deadline = tokio::time::Instant::now() + Duration::from_secs(1);
+	let result = observe_unpublished_owner(
+		deadline,
+		|| {
+			events.borrow_mut().push("owner");
+			Ok("original-owner-bytes".to_owned())
+		},
+		|| {
+			events.borrow_mut().push("record");
+			Ok(false)
+		},
+		|| {
+			events.borrow_mut().push("observe");
+			Ok(7)
+		},
+	)
+	.unwrap();
+	assert_eq!(result, 7);
+	assert_eq!(
+		*events.borrow(),
+		["owner", "record", "observe", "owner", "record"]
+	);
+}
+
+#[test]
+fn hia_release_ledger_missing_record_observation_refuses_concurrent_publication_and_owner_change() {
+	use std::cell::Cell;
+	for variant in 0..4 {
+		let captures = Cell::new(0);
+		let lookups = Cell::new(0);
+		let invoked = Cell::new(false);
+		let deadline = tokio::time::Instant::now() + Duration::from_secs(1);
+		let result = observe_unpublished_owner(
+			deadline,
+			|| {
+				captures.set(captures.get() + 1);
+				Ok(if variant == 2 && captures.get() == 2 {
+					"changed-owner"
+				} else {
+					"original-owner"
+				}
+				.to_owned())
+			},
+			|| {
+				lookups.set(lookups.get() + 1);
+				if variant == 3 && lookups.get() == 2 {
+					bail!("registry unavailable");
+				}
+				Ok(variant == 0 || (variant == 1 && lookups.get() == 2))
+			},
+			|| {
+				invoked.set(true);
+				Ok("captured-state")
+			},
+		);
+		let error = result.unwrap_err();
+		match variant {
+			0 | 1 => assert_eq!(
+				error.downcast_ref::<ObservationRefusal>(),
+				Some(&ObservationRefusal::RecordAppeared)
+			),
+			2 => assert_eq!(
+				error.downcast_ref::<ObservationRefusal>(),
+				Some(&ObservationRefusal::OwnerChanged)
+			),
+			_ => assert!(error.downcast_ref::<ObservationRefusal>().is_none()),
+		}
+		assert_eq!(invoked.get(), variant != 0);
+	}
+}
+
+#[test]
+fn hia_release_ledger_missing_record_observation_never_converts_error_or_expiry_to_absence() {
+	use std::cell::Cell;
+	let called = Cell::new(false);
+	let expired = tokio::time::Instant::now();
+	let result = observe_unpublished_owner(
+		expired,
+		|| {
+			called.set(true);
+			Ok("owner".to_owned())
+		},
+		|| Ok(false),
+		|| Ok("ABSENT"),
+	);
+	assert_eq!(
+		result.unwrap_err().downcast_ref::<ObservationRefusal>(),
+		Some(&ObservationRefusal::DeadlineExpired)
+	);
+	assert!(!called.get());
+	let deadline = tokio::time::Instant::now() + Duration::from_secs(1);
+	let result = observe_unpublished_owner(
+		deadline,
+		|| Ok("owner".to_owned()),
+		|| Ok(false),
+		|| -> Result<()> { bail!("pending original intent") },
+	);
+	assert!(result
+		.unwrap_err()
+		.to_string()
+		.contains("pending original intent"));
+}
+
+#[test]
+fn hia_release_ledger_fixed_observation_transport_controls() {
+	let output = std::process::Command::new("python3")
+		.args(["-I", "-B"])
+		.arg(concat!(
+			env!("CARGO_MANIFEST_DIR"),
+			"/src/mcp/runtime/hia_release_ledger_transport_tests.py"
+		))
+		.output()
+		.unwrap();
+	assert!(
+		output.status.success(),
+		"fixed original-lease transport controls failed: {}",
+		String::from_utf8_lossy(&output.stderr)
+	);
 }
