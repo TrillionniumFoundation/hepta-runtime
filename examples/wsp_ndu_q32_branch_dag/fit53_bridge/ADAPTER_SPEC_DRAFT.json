@@ -1,0 +1,163 @@
+{
+  "schema": "wsp-fit53-q32-branch-adapter-spec-draft-v1",
+  "status": "DESIGN_ONLY_NOT_IMPLEMENTED_OR_EXECUTED",
+  "kernel_protocol_sha256": "c39c33ca21440f7cd611bd90efcbe3561831a04aec138ab167470a139168b9b2",
+  "kernel_api_sha256": "3d3a8cf1992a6e72c2b4dcdc9cab31d19a21783e70cde97806c04038436c99e5",
+  "target": "exact frozen normalized finite point-law fee recurrence; one law for each complete trajectory",
+  "graph_counts": [
+    {
+      "world_index": 0,
+      "law": "learned",
+      "n": 459,
+      "A": 1757,
+      "E": 512,
+      "input_bytes": 79152,
+      "output_bytes": 7368
+    },
+    {
+      "world_index": 0,
+      "law": "independent",
+      "n": 459,
+      "A": 1757,
+      "E": 512,
+      "input_bytes": 79152,
+      "output_bytes": 7368
+    },
+    {
+      "world_index": 1,
+      "law": "learned",
+      "n": 545,
+      "A": 2031,
+      "E": 616,
+      "input_bytes": 92336,
+      "output_bytes": 8744
+    },
+    {
+      "world_index": 1,
+      "law": "independent",
+      "n": 545,
+      "A": 2031,
+      "E": 616,
+      "input_bytes": 92336,
+      "output_bytes": 8744
+    }
+  ],
+  "required_gates": {
+    "horizon_maximum": 6,
+    "edges_per_action_maximum": 3,
+    "action_ids": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "always_legal_terminal_action_ids": [
+      0,
+      4,
+      5
+    ],
+    "terminal_reward_absolute_max": "1",
+    "edge_fee_min": "0",
+    "edge_fee_max": "1/4",
+    "point_graph": true,
+    "child_index_strictly_later": true,
+    "child_tick_equals_parent_plus_one": true,
+    "source_all_states_retained": true,
+    "raw_probabilities_nonnegative": true,
+    "raw_row_mass_positive": true,
+    "exact_normalized_row_mass": "1"
+  },
+  "mapping": {
+    "scale": "1/4",
+    "instant_reward": "b=R-sum_e p_e*f_e, using original exact normalized probabilities",
+    "reward_word": "RN_even(2^32*b/4)",
+    "probability_words": "floor(2^32*p_e), then distribute exact deficit by largest remainder; ties by original edge ordinal",
+    "row_mass": "exactly 2^32 on continuation rows; empty on STOP/SUBMIT",
+    "preserve_edge_order_zero_edges_duplicate_successors": true,
+    "all_decision_state_constructor": "State(terminal=0,terminal_reward=0,actions=original legal actions sorted by original action ID)",
+    "action_constructor": "Action(legal=mode_mask,reward=reward_word,edges=original ordered Edge(successor,weight_word))",
+    "fixed_mask": "only the exact retained full-forward action is enabled; retain every other originally legal row and its edges as fully validated mask=0",
+    "relaxed_mask": "all originally legal rows enabled",
+    "output_choice": "flattened row index mapped back through bound state/action ownership",
+    "new_terminal_state_nodes": false,
+    "original_state_order_unchanged": true,
+    "live_disjoint_input_output_allocations": true
+  },
+  "modes": [
+    "A",
+    "Q26",
+    "B35",
+    "Q26_B35",
+    "RELAXED_MAX"
+  ],
+  "integer_first_tie": "original action ID order on the quantized graph only; no unproved ideal/F64 argmax equivalence",
+  "bounds": {
+    "integer_W_to_normalized_original_units": [
+      "(4*W-95)/2^32",
+      "(4*W+95)/2^32"
+    ],
+    "native_raw_error": "min(T_i/2,3*h_i/2), T_i includes all masked/zero/repeated rows, h_i<=6",
+    "source_value_absolute_max": "5/2",
+    "transition_L1_max": "3/2^32",
+    "reward_error_scaled_max": "1/(2*2^32)",
+    "uniform_original_units_error": "95/4294967296",
+    "relaxed_integer_row_policy_regret": "190/4294967296",
+    "source_primary_qualification_threshold_unchanged": true,
+    "implementation_faithfulness_required": true,
+    "finite_qualification_is_not_universal_compiler_proof": true
+  },
+  "extensions": {
+    "future_charge_value": "add +/- h_i*eta_max, fee=F(C_child)-F(C_i)+eta",
+    "absolute_charge_value": "then subtract exact stored current C_i",
+    "raw_weight_value": "add +/- (11/4)*((1+epsilon)^h_i-1), epsilon=max raw row mass deviation",
+    "retained_F64": "for the exact same retained arm/graph/original machine run only, extend using published raw-vs-normalized max plus original-F64-vs-exact-raw max",
+    "new_relaxed_F64_validation": false,
+    "true_law_or_general_NDU": "additional independent environment/state-coverage error is required and absent"
+  },
+  "minimal_functions": [
+    [
+      "load_retained",
+      "bind whole archives, exact members, GRAPH/VALUES, action/state/law/full-forward identities; never decode NPZ/checkpoint"
+    ],
+    [
+      "quantize_rows",
+      "exact original-p fee collapse, fixed largest-remainder mass repair, nearest-even reward; retain rational witness"
+    ],
+    [
+      "encode_mode",
+      "validate all 20 complete packets before the first native call; modes differ only in masks"
+    ],
+    [
+      "invoke_native",
+      "bound qualified image/entry/ABI, fsynced attempted/returned ledger, one synchronous call per packet"
+    ],
+    [
+      "lift_values",
+      "construct rational intervals and justified charge/raw/F64 extensions; no new reference DP"
+    ],
+    [
+      "compare_protected",
+      "all-state containment against exact retained values; zero-tolerance Q26/A comparison; relaxed maximum is only an upper bound"
+    ]
+  ],
+  "fail_closed": [
+    "any missing or mismatched archive/member/source/profile/state/action identity; no alternate source or regeneration",
+    "any count/topology/horizon/reward/fee/probability/normalization gate failure",
+    "state deletion, dropped or reordered edges, changed fees, or rectangular law mixing",
+    "missing image qualification, binary/entry mismatch, native rejection or source-buffer mutation",
+    "fixed-arm retained exact value outside certified interval",
+    "non-drop interval overlap is UNRESOLVED; the error radius is not allowed negative performance tolerance",
+    "separate law maxima never imply a shared realizable weight vector or authorize installation"
+  ],
+  "actual_execution": {
+    "model": 0,
+    "solver": 0,
+    "native": 0,
+    "DP": 0,
+    "build": 0,
+    "graph_decode": 0,
+    "checkpoint_decode": 0
+  }
+}
