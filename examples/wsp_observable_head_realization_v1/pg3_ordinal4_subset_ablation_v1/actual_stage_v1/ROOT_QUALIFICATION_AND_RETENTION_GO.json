@@ -1,0 +1,106 @@
+{
+  "schema": "root-PG4-subsets-qualification-and-retention-go-v1",
+  "stage_job": "1a27aeef43e-10ced-1e38b",
+  "stage_terminal": {
+    "at_unix_ms": 1797358813005,
+    "audit_recorded": true,
+    "automatic_retry": false,
+    "cancelled": false,
+    "exit_code": 0,
+    "job_id": "1a27aeef43e-10ced-1e38b",
+    "launch_nonce": "7481c5d45a84adf233afc5d87882eeed",
+    "log_bytes": {
+      "stderr": {
+        "seen": 0,
+        "stored": 0
+      },
+      "stdout": {
+        "seen": 244,
+        "stored": 244
+      }
+    },
+    "log_errors": {
+      "stderr": null,
+      "stdout": null
+    },
+    "log_synced": {
+      "stderr": true,
+      "stdout": true
+    },
+    "log_truncated": {
+      "stderr": false,
+      "stdout": false
+    },
+    "output_complete": true,
+    "output_durable": true,
+    "state": "succeeded",
+    "terminal_publication_confirmed": true,
+    "terminal_publication_protocol": 1,
+    "timed_out": false
+  },
+  "stage_receipt": {
+    "bytes": 5813,
+    "sha256": "31860a6d30436d5cb400a50836b27ef5cc3acc93144449e059c6f8f47618f792"
+  },
+  "qualification": {
+    "decision": "GO_ONCE_NEW_FOURTEEN_PURE_FIXTURES",
+    "h_request": {
+      "host": "rog",
+      "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+      "args": [
+        "-I",
+        "-B",
+        "-c",
+        "import sys;sys.path.insert(0,sys.argv[1]);sys.argv=['owner','--request',sys.argv[2],'--sha256',sys.argv[3],'--bytes',sys.argv[4]];from owner import main;main()",
+        "/home/qian-qi/wsp_pg3_ordinal4_subsets_20261215_5177_v1/source_v1",
+        "/home/qian-qi/wsp_pg3_ordinal4_subsets_20261215_5177_v1/control_v1/QUALIFY_REQUEST_FROZEN.json",
+        "fb4cc4980946e53bc8a8b0db88ed64be34977ceaf71950bfcc83d938ae6401fa",
+        "1409"
+      ],
+      "cwd": "/home/qian-qi/wsp_pg3_ordinal4_subsets_20261215_5177_v1",
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "OMP_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "NUMEXPR_NUM_THREADS": "1",
+        "VECLIB_MAXIMUM_THREADS": "1",
+        "BLIS_NUM_THREADS": "1"
+      },
+      "cpu_quota_percent": 100,
+      "memory_max_bytes": 268435456,
+      "timeout_seconds": 30,
+      "idempotency_key": "wsp-pg3-ordinal4-subsets-qualify-20261215-5177-v1"
+    },
+    "original_model_DP_training": 0
+  },
+  "retention": {
+    "decision": "GO_ONCE_COMPLETE_ORIGINAL_A_B_BYTES",
+    "h_request": {
+      "host": "rog",
+      "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+      "args": [
+        "-I",
+        "-B",
+        "-c",
+        "import sys;sys.path.insert(0,sys.argv[1]);sys.argv=['retain','--request',sys.argv[2],'--sha256',sys.argv[3],'--bytes',sys.argv[4]];from retain_originals import main;main()",
+        "/home/qian-qi/wsp_pg3_ordinal4_subsets_20261215_5177_v1/retention_v1",
+        "/home/qian-qi/wsp_pg3_ordinal4_subsets_20261215_5177_v1/control_v1/RETENTION_REQUEST_FROZEN.json",
+        "922dd3fa21ba23997e8438047f0969a3d419dab05aa2e8546f13bedff4e5bbdb",
+        "987"
+      ],
+      "cwd": "/home/qian-qi/wsp_pg3_ordinal4_subsets_20261215_5177_v1",
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "cpu_quota_percent": 100,
+      "memory_max_bytes": 268435456,
+      "timeout_seconds": 60,
+      "idempotency_key": "wsp-pg3-original-A-B-byte-retention-20261215-5177-v1"
+    },
+    "original_files": 451,
+    "original_bytes": 14862193,
+    "scientific_replays": 0
+  },
+  "subsets_scientific_run": "Not authorized until actual new qualification COMPLETE and owner are bound"
+}
