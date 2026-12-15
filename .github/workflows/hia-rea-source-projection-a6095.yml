@@ -1,0 +1,388 @@
+name: HIA Runtime official projection and Source44
+
+on:
+  push:
+    branches:
+      - 'audit/hia-rea-source-projection44-a6095'
+    paths:
+      - '.github/workflows/hia-rea-source-projection-a6095.yml'
+      - '.github/scripts/hia_rea_source_projection_a6095/**'
+
+permissions:
+  contents: read
+
+jobs:
+  official-projection-source:
+    # Disabled author draft. Root binds one active plan and reviews one push.
+    if: ${{ true && github.repository == 'TrillionniumFoundation/hepta-runtime' && github.event_name == 'push' && github.ref == 'refs/heads/audit/hia-rea-source-projection44-a6095' && github.run_attempt == '1' }}
+    runs-on: ubuntu-24.04
+    # Checkout, environment preparation and evidence transport only.
+    # The original method retains whole300/post30/phase60/cleanup3 seconds.
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    outputs:
+      artifact_id: ${{ steps.capture.outputs['artifact-id'] }}
+      artifact_sha256: ${{ steps.capture.outputs['artifact-digest'] }}
+      inventory_sha256: ${{ steps.inventory.outputs.sha256 }}
+      inventory_git_blob: ${{ steps.inventory.outputs.git_blob }}
+      inventory_bytes: ${{ steps.inventory.outputs.bytes }}
+    env:
+      AUTHOR_COMMIT: '53083f5ff4f8df996006ba74e970d9976d12e604'
+      AUTHOR_TREE: '727013b48943e57f4a5078cc97cd5c46939d613a'
+      AUTHOR_PARENTS: 'd0583e9f45a4fba341dcdd2e8d57e7d712cb2356'
+      CONTROLLER_COMMIT: ${{ github.sha }}
+      CONTROLLER_WORKFLOW_COMMIT: ${{ github.workflow_sha }}
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONHASHSEED: '0'
+      LC_ALL: 'C.UTF-8'
+    steps:
+      - name: Create one task-owned capture directory
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$GITHUB_REPOSITORY" = TrillionniumFoundation/hepta-runtime
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_REF" = refs/heads/audit/hia-rea-source-projection44-a6095
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_SHA" = "$CONTROLLER_COMMIT"
+          test "$CONTROLLER_WORKFLOW_COMMIT" = "$CONTROLLER_COMMIT"
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ ]]
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          # Validate the fixed source identities before any source preparation.
+          [[ "$AUTHOR_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$AUTHOR_TREE" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$AUTHOR_PARENTS" =~ ^[0-9a-f]{40}(\ [0-9a-f]{40})*$ ]]
+          [[ "$RUNNER_TEMP" = /* ]]
+          task_parent=$(cd -- "$RUNNER_TEMP" && pwd -P)
+          TASK_ROOT="$task_parent/hia-rea-source-projection-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -m 700 "$TASK_ROOT"
+          mkdir -m 700 "$TASK_ROOT/capture" "$TASK_ROOT/capture/control"
+          # runner context is not used in job-level env. Later steps receive
+          # only this canonical task path through the supported environment file.
+          printf 'TASK_ROOT=%s\n' "$TASK_ROOT" >> "$GITHUB_ENV"
+          printf '%s\n' "$GITHUB_SHA" > "$TASK_ROOT/capture/controller-commit.txt"
+          printf '%s\n' "$GITHUB_REF" > "$TASK_ROOT/capture/controller-ref.txt"
+          printf '%s\n' "$GITHUB_RUN_ID" > "$TASK_ROOT/capture/run-id.txt"
+          printf '%s\n' "$GITHUB_RUN_ATTEMPT" > "$TASK_ROOT/capture/run-attempt.txt"
+
+      - name: Checkout the exact controller push
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: rea-source-controller
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Checkout the fixed Runtime integration author
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: '53083f5ff4f8df996006ba74e970d9976d12e604'
+          path: rea-source-runtime
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Retain exact controls and export the complete author source
+        run: |
+          set -euo pipefail
+          umask 077
+          controller="$GITHUB_WORKSPACE/rea-source-controller"
+          donor="$GITHUB_WORKSPACE/rea-source-runtime"
+          test "$(git -C "$controller" rev-parse HEAD)" = "$CONTROLLER_COMMIT"
+          test "$(git -C "$donor" rev-parse HEAD)" = "$AUTHOR_COMMIT"
+          test "$(git -C "$donor" rev-parse 'HEAD^{tree}')" = "$AUTHOR_TREE"
+          test "$(git -C "$donor" show -s --format=%P HEAD)" = "$AUTHOR_PARENTS"
+          controller_status=$(git -C "$controller" status --porcelain --untracked-files=all)
+          test -z "$controller_status"
+          donor_status=$(git -C "$donor" status --porcelain --untracked-files=all)
+          test -z "$donor_status"
+          for name in method.py plan.json runtime-integration-map.json; do
+            test -f "$controller/.github/scripts/hia_rea_source_projection_a6095/$name"
+            test ! -L "$controller/.github/scripts/hia_rea_source_projection_a6095/$name"
+            install -m 600 "$controller/.github/scripts/hia_rea_source_projection_a6095/$name" "$TASK_ROOT/capture/control/$name"
+          done
+          install -m 600 "$controller/.github/workflows/hia-rea-source-projection-a6095.yml" "$TASK_ROOT/capture/workflow.yml"
+          cd "$TASK_ROOT/capture/control"
+          sha256sum --check --strict <<'PINS'
+          b302a101acdd1bd6f478d707aa8848219b39d740f77545deaddaceb2c7706edd  method.py
+          0763ae395a8f3bccd6795a768c87fb74f5ab985dc3fb6e6e6df7eaac08c3ea7c  plan.json
+          98cad157989d1bde06f1ea4aa82faa8a15f788a318b8084382e0fee47981682f  runtime-integration-map.json
+          PINS
+          git -C "$controller" rev-parse 'HEAD^{tree}' > "$TASK_ROOT/capture/controller-tree.txt"
+          git -C "$donor" rev-parse HEAD > "$TASK_ROOT/capture/author-commit.txt"
+          git -C "$donor" rev-parse 'HEAD^{tree}' > "$TASK_ROOT/capture/author-tree.txt"
+          git -C "$donor" show -s --format=%P HEAD > "$TASK_ROOT/capture/author-parents.txt"
+          git --version > "$TASK_ROOT/capture/git-version.txt"
+          tar --version > "$TASK_ROOT/capture/tar-version.txt"
+          mkdir -m 700 "$TASK_ROOT/source"
+          git -C "$donor" archive --format=tar "$AUTHOR_COMMIT" | tar --extract --file=- --directory="$TASK_ROOT/source" --no-same-owner --no-same-permissions
+          test ! -e "$TASK_ROOT/source/.git"
+
+      - name: Select the exact Python release
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14.10'
+          architecture: 'x64'
+          check-latest: false
+
+      - name: Prepare a private standard-library-only Python environment
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          umask 077
+          python -I -B -c 'import sys; assert sys.version_info[:3] == (3, 14, 10), sys.version; print(sys.version)' > "$TASK_ROOT/capture/setup-python-version.txt"
+          python -I -B -m venv --copies --without-pip "$TASK_ROOT/venv" > "$TASK_ROOT/capture/venv.stdout" 2> "$TASK_ROOT/capture/venv.stderr"
+          "$TASK_ROOT/venv/bin/python" -I -B - "$TASK_ROOT" <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import stat
+          import sys
+          task = Path(sys.argv[1]).resolve(strict=True)
+          interpreter = Path(sys.executable).resolve(strict=True)
+          private_root = (task / "venv").resolve(strict=True)
+          private_bin = (private_root / "bin").resolve(strict=True)
+          if (sys.version_info[:3] != (3, 14, 10) or interpreter.parent != private_bin
+                  or Path(sys.prefix).resolve(strict=True) != private_root
+                  or sys.prefix == sys.base_prefix):
+              raise ValueError("the exact independent interpreter was not selected")
+          if any(name.startswith("HEPTA_") for name in os.environ):
+              raise ValueError("Source transport must not inherit a selected product-owner environment")
+          cfg_path = private_root / "pyvenv.cfg"
+          cfg_raw = cfg_path.read_bytes()
+          cfg = dict(line.split(" = ", 1) for line in cfg_raw.decode("utf-8").splitlines()
+                     if " = " in line)
+          if cfg.get("include-system-site-packages") != "false":
+              raise ValueError("the independent environment must not inherit system site packages")
+          info = interpreter.stat(follow_symlinks=False)
+          if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                  or info.st_uid != os.getuid() or info.st_mode & 0o022
+                  or not 0 <= info.st_size <= 64 << 20):
+              raise ValueError("the original strict interpreter-file conditions are not met")
+          with interpreter.open("rb") as stream:
+              raw = stream.read((64 << 20) + 1)
+          after = interpreter.stat(follow_symlinks=False)
+          if (len(raw) != info.st_size or
+                  (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns) !=
+                  (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns)):
+              raise ValueError("interpreter observation was incomplete or changed")
+          record = {
+              "schema": "hepta.audit.rea-projection-hosted-tool-preparation.v1",
+              "python_version": sys.version,
+              "interpreter": {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                              "mode": stat.S_IMODE(info.st_mode), "nlink": info.st_nlink},
+              "pyvenv_cfg": {"bytes": len(cfg_raw), "sha256": hashlib.sha256(cfg_raw).hexdigest()},
+              "third_party_packages_installed": False, "pip_used": False,
+              "product_imports": False, "target_execution": False,
+              "source_method_started": False,
+              "note": "Preparation only. The unchanged method separately records complete interpreter identities before and after.",
+          }
+          with (task / "capture" / "tool-preparation.json").open("x", encoding="utf-8") as out:
+              json.dump(record, out, sort_keys=True, indent=2)
+              out.write("\n")
+          PY
+
+      - name: Run the fixed official projection and Source44 method once
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$TASK_ROOT"
+          set +e
+          "$TASK_ROOT/venv/bin/python" -I -B "$TASK_ROOT/capture/control/method.py" \
+            --source "$TASK_ROOT/source" \
+            --plan "$TASK_ROOT/capture/control/plan.json" \
+            --plan-sha256 0763ae395a8f3bccd6795a768c87fb74f5ab985dc3fb6e6e6df7eaac08c3ea7c \
+            --evidence "$TASK_ROOT/capture/evidence" \
+            > "$TASK_ROOT/capture/method.stdout" 2> "$TASK_ROOT/capture/method.stderr"
+          method_status=$?
+          set -e
+          printf '%s\n' "$method_status" > "$TASK_ROOT/capture/outer-returncode.txt"
+          printf '{"schema":"hepta.audit.rea-projection-hosted-terminal.v1","observed_exit_code":%s,"source_method_command_attempts":1,"target_execution":false}\n' "$method_status" > "$TASK_ROOT/capture/outer-terminal.json"
+          printf 'HIA_SOURCE_PROJECTION_OUTER exit_code=%s attempts=1\n' "$method_status"
+          exit "$method_status"
+
+      - name: Recheck original checkout and control identities
+        if: always()
+        run: |
+          set -euo pipefail
+          umask 077
+          test -d "$TASK_ROOT/capture"
+          controller="$GITHUB_WORKSPACE/rea-source-controller"
+          donor="$GITHUB_WORKSPACE/rea-source-runtime"
+          {
+            test "$(git -C "$controller" rev-parse HEAD)" = "$CONTROLLER_COMMIT"
+            test "$(git -C "$donor" rev-parse HEAD)" = "$AUTHOR_COMMIT"
+            test "$(git -C "$donor" rev-parse 'HEAD^{tree}')" = "$AUTHOR_TREE"
+            test "$(git -C "$donor" show -s --format=%P HEAD)" = "$AUTHOR_PARENTS"
+            controller_status=$(git -C "$controller" status --porcelain --untracked-files=all)
+            test -z "$controller_status"
+            donor_status=$(git -C "$donor" status --porcelain --untracked-files=all)
+            test -z "$donor_status"
+            cd "$TASK_ROOT/capture/control"
+            sha256sum --check --strict <<'PINS'
+          b302a101acdd1bd6f478d707aa8848219b39d740f77545deaddaceb2c7706edd  method.py
+          0763ae395a8f3bccd6795a768c87fb74f5ab985dc3fb6e6e6df7eaac08c3ea7c  plan.json
+          98cad157989d1bde06f1ea4aa82faa8a15f788a318b8084382e0fee47981682f  runtime-integration-map.json
+          PINS
+            printf '%s\n' FIXED_CHECKOUT_AND_CONTROL_IDENTITIES_RETAINED
+          } > "$TASK_ROOT/capture/transport-after.stdout" 2> "$TASK_ROOT/capture/transport-after.stderr"
+          # The generated export is checked by the method's complete maps.
+
+      - name: Freeze the complete evidence inventory without logging bodies
+        id: inventory
+        if: always()
+        timeout-minutes: 1
+        run: |
+          set -euo pipefail
+          umask 077
+          controller="$GITHUB_WORKSPACE/rea-source-controller"
+          cd "$controller"
+          sha256sum --check --strict <<'LOGGER'
+          471347cdd8c4fe4eaad1c5dea603a775ac63e52c1945ca585330dc1468064d69  .github/scripts/hia_rea_source_projection_a6095/log_evidence.py
+          LOGGER
+          test -d "$TASK_ROOT/capture"
+          set -C
+          set +e
+          python -I -B "$controller/.github/scripts/hia_rea_source_projection_a6095/log_evidence.py" inventory "$TASK_ROOT/capture" \
+            > "$TASK_ROOT/capture/transport-inventory.json" 2> "$TASK_ROOT/capture/transport-inventory.stderr"
+          inventory_status=$?
+          set -e
+          printf '%s\n' "$inventory_status" > "$TASK_ROOT/capture/transport-inventory-returncode.txt"
+          python -I -B - "$TASK_ROOT/capture/transport-inventory.json" "$GITHUB_OUTPUT" <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          import sys
+          raw = Path(sys.argv[1]).read_bytes()
+          if not 0 < len(raw) <= 128 << 10:
+              raise ValueError("complete producer inventory is unavailable")
+          value = json.loads(raw)
+          if (value.get("schema") != "hepta.audit.rea-source-projection-inventory.v2"
+                  or value.get("status") not in ("INVENTORY_COMPLETE", "HOLD_EVIDENCE_INCOMPLETE")
+                  or value["part_plan"]["part_count"] != 3
+                  or value["context"]["author_commit"] != "53083f5ff4f8df996006ba74e970d9976d12e604"):
+              raise ValueError("original inventory identity differs")
+          info = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                  "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()}
+          with Path(sys.argv[2]).open("a", encoding="utf-8") as output:
+              for name in ("bytes", "sha256", "git_blob"):
+                  output.write(name + "=" + str(info[name]) + "\n")
+          print("HIA_SOURCE_PROJECTION_INVENTORY " + json.dumps(
+              {"pin": info, "inventory_status": value["status"], "part_count": 3,
+               "body_bytes_logged_here": 0, "global_evidence_complete": False}, sort_keys=True))
+          PY
+          exit "$inventory_status"
+
+      - name: Always retain the complete original task records
+        id: capture
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: HIA_Runtime_Source_Projection_${{ github.run_id }}_attempt${{ github.run_attempt }}_Original
+          path: ${{ env.TASK_ROOT }}/capture/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
+
+  evidence-parts:
+    needs: official-projection-source
+    # Read-only follow-up jobs; disabled independently of the Source job.
+    if: ${{ always() && true && github.repository == 'TrillionniumFoundation/hepta-runtime' && github.event_name == 'push' && github.ref == 'refs/heads/audit/hia-rea-source-projection44-a6095' && github.run_attempt == '1' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        part: [0, 1, 2]
+    defaults:
+      run:
+        shell: bash
+    env:
+      PART_INDEX: ${{ matrix.part }}
+      CONTROLLER_COMMIT: ${{ github.sha }}
+      CONTROLLER_WORKFLOW_COMMIT: ${{ github.workflow_sha }}
+      EXPECTED_ARTIFACT_ID: ${{ needs['official-projection-source'].outputs.artifact_id }}
+      EXPECTED_ARTIFACT_SHA256: ${{ needs['official-projection-source'].outputs.artifact_sha256 }}
+      EXPECTED_INVENTORY_SHA256: ${{ needs['official-projection-source'].outputs.inventory_sha256 }}
+      EXPECTED_INVENTORY_GIT_BLOB: ${{ needs['official-projection-source'].outputs.inventory_git_blob }}
+      EXPECTED_INVENTORY_BYTES: ${{ needs['official-projection-source'].outputs.inventory_bytes }}
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONHASHSEED: '0'
+      LC_ALL: 'C.UTF-8'
+    steps:
+      - name: Validate one original source artifact and create a separate reader directory
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$GITHUB_REPOSITORY" = TrillionniumFoundation/hepta-runtime
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_REF" = refs/heads/audit/hia-rea-source-projection44-a6095
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_SHA" = "$CONTROLLER_COMMIT"
+          test "$CONTROLLER_WORKFLOW_COMMIT" = "$CONTROLLER_COMMIT"
+          [[ "$PART_INDEX" =~ ^[012]$ ]]
+          [[ "$GITHUB_RUN_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$EXPECTED_ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$EXPECTED_ARTIFACT_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$EXPECTED_INVENTORY_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$EXPECTED_INVENTORY_GIT_BLOB" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$EXPECTED_INVENTORY_BYTES" =~ ^[1-9][0-9]*$ ]]
+          [[ "$RUNNER_TEMP" = /* ]]
+          reader_parent=$(cd -- "$RUNNER_TEMP" && pwd -P)
+          READER_ROOT="$reader_parent/hia-rea-evidence-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-part-$PART_INDEX"
+          mkdir -m 700 "$READER_ROOT"
+          mkdir -m 700 "$READER_ROOT/capture"
+          printf 'READER_ROOT=%s\n' "$READER_ROOT" >> "$GITHUB_ENV"
+
+      - name: Checkout only the fixed evidence reader from the exact controller commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: rea-evidence-controller
+          fetch-depth: 1
+          persist-credentials: false
+          show-progress: false
+          sparse-checkout: |
+            .github/scripts/hia_rea_source_projection_a6095/log_evidence.py
+          sparse-checkout-cone-mode: false
+
+      - name: Download the one source-job artifact from this workflow run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ env.EXPECTED_ARTIFACT_ID }}
+          path: ${{ env.READER_ROOT }}/capture
+          merge-multiple: true
+
+      - name: Select the exact standard-library reader interpreter
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14.10'
+          architecture: 'x64'
+          check-latest: false
+
+      - name: Recheck the complete original inventory and emit only this whole-body part
+        timeout-minutes: 1
+        run: |
+          set -euo pipefail
+          controller="$GITHUB_WORKSPACE/rea-evidence-controller"
+          test "$(git -C "$controller" rev-parse HEAD)" = "$CONTROLLER_COMMIT"
+          reader_status=$(git -C "$controller" status --porcelain --untracked-files=all)
+          test -z "$reader_status"
+          cd "$controller"
+          sha256sum --check --strict <<'LOGGER'
+          471347cdd8c4fe4eaad1c5dea603a775ac63e52c1945ca585330dc1468064d69  .github/scripts/hia_rea_source_projection_a6095/log_evidence.py
+          LOGGER
+          python -I -B -c 'import sys; assert sys.version_info[:3] == (3, 14, 10), sys.version'
+          # No Source method, generator, target, native image or package install
+          # is invoked by a reader. All three successful parts are required.
+          python -I -B "$controller/.github/scripts/hia_rea_source_projection_a6095/log_evidence.py" part "$READER_ROOT/capture" \
+            --part-index "$PART_INDEX" \
+            --inventory-sha256 "$EXPECTED_INVENTORY_SHA256" \
+            --inventory-git-blob "$EXPECTED_INVENTORY_GIT_BLOB" \
+            --inventory-bytes "$EXPECTED_INVENTORY_BYTES" \
+            --artifact-id "$EXPECTED_ARTIFACT_ID" \
+            --artifact-sha256 "$EXPECTED_ARTIFACT_SHA256"
