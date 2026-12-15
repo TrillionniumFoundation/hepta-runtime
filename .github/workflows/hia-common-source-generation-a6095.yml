@@ -1,12 +1,13 @@
-name: HIA fresh source scan official generation
+name: HIA same-source cold and keyword qualification
 
 on:
   push:
     branches:
-      - 'audit/hia-native-scan-generation-a6095'
+      - 'audit/hia-native-scan-cold-keyword-a6095'
     paths:
       - '.github/workflows/hia-common-source-generation-a6095.yml'
       - '.github/scripts/hia_common_source_generation_a6095/**'
+      - '.github/scripts/hia_native_scan_qualification_a6095/**'
 
 permissions:
   contents: read
@@ -14,7 +15,7 @@ permissions:
 jobs:
   common-source-generation:
     # Default-disabled fixed generation and finite source-scan controls; one push, first attempt only.
-    if: ${{ true && github.repository == 'TrillionniumFoundation/hepta-runtime' && github.event_name == 'push' && github.ref == 'refs/heads/audit/hia-native-scan-generation-a6095' && github.run_attempt == '1' }}
+    if: ${{ false && github.repository == 'TrillionniumFoundation/hepta-runtime' && github.event_name == 'push' && github.ref == 'refs/heads/audit/hia-native-scan-generation-a6095' && github.run_attempt == '1' }}
     runs-on: ubuntu-24.04
     # Transport ceiling includes checkout, dependency preparation and artifact upload.
     # The method retains 600/30 seconds, 60-second generation and 120-second Source phases, plus 3-second cleanup.
@@ -268,3 +269,326 @@ jobs:
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14
+
+  same-source-cold-keyword:
+    # Activation changes only the closed plan flag, its logger/workflow pins and this gate.
+    if: ${{ true && github.repository == 'TrillionniumFoundation/hepta-runtime' && github.event_name == 'push' && github.ref == 'refs/heads/audit/hia-native-scan-cold-keyword-a6095' && github.run_attempt == '1' }}
+    runs-on: ubuntu-24.04
+    # Transport ceiling only. Each unchanged product owner retains 180 + 3 seconds.
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      SOURCE_COMMIT: 'c96c3e03dfc8362ef6fb3d09307ddc05f81b1840'
+      SOURCE_TREE: 'c9d6c640b5a507ab1abe7565e66646e3d96a8138'
+      SOURCE_PARENT: 'b859f778890a5eba34aca217ed509558ff1021e2'
+      CONTROLLER_PARENT: 'f5b629c1077c1ebcb0f78c92f352ee8d3205151f'
+      PLAN_SHA: 'bffcdf0daa49cdd68bebd467bf9b6d6f5c44e0b0ff97e7f009fcc00d70070ccc'
+      SOURCE_MAP_SHA: 'c60aa1456f3dca0bcbe506a47f5e6a3d670ad732736d495257e74f3f17ee3244'
+      PREPARE_SHA: 'c05ceea457cf8835245a0c87da679c3004958f0232d75e68c5b521de5a1e604a'
+      CAPTURE_SHA: '475dba27a624e6d0944a4362a7d514087d26797ba55339ebf70bc8971b74bff9'
+      LOGGER_SHA: 'fe2b7141d5d83e8f478e42656a28048f287657ffef63f1ab78fae1e385877675'
+      CONTROLLER_WORKFLOW_COMMIT: ${{ github.workflow_sha }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Create a fresh fixed-source capture root
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$GITHUB_REPOSITORY" = TrillionniumFoundation/hepta-runtime
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_REF" = refs/heads/audit/hia-native-scan-cold-keyword-a6095
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_SHA" = "$CONTROLLER_WORKFLOW_COMMIT"
+          TASK_ROOT="$RUNNER_TEMP/hia-native-scan-cold-keyword-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          printf 'TASK_ROOT=%s
+          ' "$TASK_ROOT" >> "$GITHUB_ENV"
+          mkdir -m 700 "$TASK_ROOT"
+          mkdir -m 700 "$TASK_ROOT/capture" "$TASK_ROOT/capture/control" "$TASK_ROOT/capture/evidence" "$TASK_ROOT/native" "$TASK_ROOT/tmp"
+          printf '%s
+          ' "$GITHUB_SHA" > "$TASK_ROOT/capture/controller-commit.txt"
+          printf '%s
+          ' "$GITHUB_RUN_ID" > "$TASK_ROOT/capture/run-id.txt"
+          printf '%s
+          ' "$GITHUB_RUN_ATTEMPT" > "$TASK_ROOT/capture/run-attempt.txt"
+      - name: Checkout exact controller
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: native-scan-controller
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Checkout the actual officially generated Hepta source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 'c96c3e03dfc8362ef6fb3d09307ddc05f81b1840'
+          path: native-scan-hepta
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Preserve controls and export the complete exact source
+        run: |
+          set -euo pipefail
+          umask 077
+          controller="$GITHUB_WORKSPACE/native-scan-controller"
+          donor="$GITHUB_WORKSPACE/native-scan-hepta"
+          test "$(git -C "$controller" rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C "$controller" show -s --format=%P HEAD)" = "$CONTROLLER_PARENT"
+          test "$(git -C "$donor" rev-parse HEAD)" = "$SOURCE_COMMIT"
+          test "$(git -C "$donor" rev-parse 'HEAD^{tree}')" = "$SOURCE_TREE"
+          test "$(git -C "$donor" show -s --format=%P HEAD)" = "$SOURCE_PARENT"
+          test -z "$(git -C "$controller" status --porcelain --untracked-files=all)"
+          test -z "$(git -C "$donor" status --porcelain --untracked-files=all)"
+          for name in prepare_source.py plan.json source-map.json capture.py; do
+            test -f "$controller/.github/scripts/hia_native_scan_qualification_a6095/$name"
+            test ! -L "$controller/.github/scripts/hia_native_scan_qualification_a6095/$name"
+            install -m 600 "$controller/.github/scripts/hia_native_scan_qualification_a6095/$name" "$TASK_ROOT/capture/control/$name"
+          done
+          install -m 600 "$controller/.github/scripts/hia_common_source_generation_a6095/supervisor.py" "$TASK_ROOT/capture/control/supervisor.py"
+          install -m 600 "$controller/.github/workflows/hia-common-source-generation-a6095.yml" "$TASK_ROOT/capture/workflow.yml"
+          cd "$TASK_ROOT/capture/control"
+          sha256sum --check --strict <<'PINS'
+          c05ceea457cf8835245a0c87da679c3004958f0232d75e68c5b521de5a1e604a  prepare_source.py
+          3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7  supervisor.py
+          bffcdf0daa49cdd68bebd467bf9b6d6f5c44e0b0ff97e7f009fcc00d70070ccc  plan.json
+          c60aa1456f3dca0bcbe506a47f5e6a3d670ad732736d495257e74f3f17ee3244  source-map.json
+          475dba27a624e6d0944a4362a7d514087d26797ba55339ebf70bc8971b74bff9  capture.py
+          PINS
+          git -C "$controller" rev-parse 'HEAD^{tree}' > "$TASK_ROOT/capture/controller-tree.txt"
+          git -C "$donor" rev-parse HEAD > "$TASK_ROOT/capture/source-commit.txt"
+          git -C "$donor" rev-parse 'HEAD^{tree}' > "$TASK_ROOT/capture/source-tree.txt"
+          git -C "$donor" show -s --format=%P HEAD > "$TASK_ROOT/capture/source-parent.txt"
+          mkdir -m 700 "$TASK_ROOT/source"
+          git -C "$donor" archive --format=tar "$SOURCE_COMMIT" | tar --extract --file=- --directory="$TASK_ROOT/source" --no-same-owner --no-same-permissions
+          test ! -e "$TASK_ROOT/source/.git"
+      - name: Use the original fixed Python version
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14.10'
+          architecture: x64
+          check-latest: false
+      - name: Admit the exact enabled plan and original host prerequisites
+        id: admit
+        run: |
+          set -euo pipefail
+          umask 077
+          PYTHON_BINARY="$(command -v python)"
+          test -n "$PYTHON_BINARY"
+          printf 'PYTHON_BINARY=%s
+          ' "$PYTHON_BINARY" >> "$GITHUB_ENV"
+          "$PYTHON_BINARY" -I -B - "$TASK_ROOT" "$PLAN_SHA" <<'PY'
+          import hashlib, json, os, sys
+          from pathlib import Path
+          assert sys.version_info[:3] == (3, 14, 10), sys.version
+          root = Path(sys.argv[1]).resolve(strict=True)
+          raw = (root / 'capture/control/plan.json').read_bytes()
+          assert hashlib.sha256(raw).hexdigest() == sys.argv[2]
+          p = json.loads(raw)
+          assert p['schema'] == 'hia.audit.same-source-cold-keyword-plan.v1' and p['enabled'] is True
+          assert p['source']['commit'] == os.environ['SOURCE_COMMIT']
+          assert p['source']['tree'] == os.environ['SOURCE_TREE']
+          assert p['source']['parent'] == os.environ['SOURCE_PARENT']
+          assert p['source']['file_count'] == 3469 and p['source']['total_bytes'] == 94521135
+          assert p['source']['authority_files'] == 1214
+          assert p['controller']['commit'] == os.environ['CONTROLLER_PARENT']
+          assert p['controller']['branch'] == 'audit/hia-native-scan-cold-keyword-a6095'
+          assert p['entrypoints'] == ['tools/replay_hia_selfhost_cold.py', 'tools/qualify_hia_selfhost_keyword_bundle.py']
+          assert p['bounds']['qualification_seconds'] == 180 and p['bounds']['cleanup_seconds'] == 3
+          assert p['bounds']['native_call_seconds'] == 20 and p['bounds']['host_oracle_workers'] == 2
+          assert p['source_map']['sha256'] == os.environ['SOURCE_MAP_SHA']
+          assert p['source_preparer']['sha256'] == os.environ['PREPARE_SHA']
+          assert p['readback']['sha256'] == os.environ['CAPTURE_SHA']
+          print(sys.version)
+          PY
+          {
+            "$PYTHON_BINARY" --version
+            /usr/bin/ld --version
+            /usr/bin/cc --version
+          } > "$TASK_ROOT/capture/toolchain-versions.stdout" 2> "$TASK_ROOT/capture/toolchain-versions.stderr"
+      - name: Read complete source snapshot before
+        id: source_before
+        run: |
+          set -euo pipefail
+          umask 077
+          set +e
+          env -i PATH=/usr/bin:/bin HOME="$HOME" TMPDIR="$TASK_ROOT/tmp" LANG=C.UTF-8 LC_ALL=C.UTF-8 TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            "$PYTHON_BINARY" -I -B "$TASK_ROOT/capture/control/prepare_source.py" \
+            --source "$TASK_ROOT/source" --author-map "$TASK_ROOT/capture/control/source-map.json" \
+            --author-map-sha256 "$SOURCE_MAP_SHA" --supervisor "$TASK_ROOT/capture/control/supervisor.py" \
+            --method-sha256 "$PREPARE_SHA" --output "$TASK_ROOT/capture/evidence/source-before.json" \
+            --result "$TASK_ROOT/capture/evidence/source-before.result.json" \
+            > "$TASK_ROOT/capture/evidence/source-before.stdout" 2> "$TASK_ROOT/capture/evidence/source-before.stderr"
+          rc=$?
+          set -e
+          printf '{"schema":"hia.audit.readonly-source-observation-terminal.v1","observed_exit_code":%s,"command_attempts":1,"execution_by_reader":false}
+          ' "$rc" > "$TASK_ROOT/capture/evidence/source-before.terminal.json"
+          exit "$rc"
+      - name: Read original tools-before evidence
+        id: tools_before
+        run: |
+          set -euo pipefail
+          umask 077
+          env -i PATH=/usr/bin:/bin HOME="$HOME" TMPDIR="$TASK_ROOT/tmp" LANG=C.UTF-8 LC_ALL=C.UTF-8 TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            "$PYTHON_BINARY" -I -B "$TASK_ROOT/capture/control/capture.py" --root "$TASK_ROOT" \
+            --mode tools-before --plan-sha256 "$PLAN_SHA" --method-sha256 "$CAPTURE_SHA" \
+            > "$TASK_ROOT/capture/evidence/tools-before.stdout" 2> "$TASK_ROOT/capture/evidence/tools-before.stderr"
+      - name: Original unchanged cold qualification
+        id: cold
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$TASK_ROOT/source"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" TMPDIR="$TASK_ROOT/tmp" LANG=C.UTF-8 LC_ALL=C.UTF-8 TZ=UTC PYTHONDONTWRITEBYTECODE=1 "$PYTHON_BINARY" -I -B - "$TASK_ROOT" <<'PY'
+          import json, os, sys, time
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          allowed = {'PATH','HOME','TMPDIR','LANG','LC_ALL','TZ','PYTHONDONTWRITEBYTECODE'}
+          assert set(os.environ) == allowed
+          record = {'schema':'hia.audit.same-source-native-command.v1','label':'cold',
+                    'argv':[sys.executable] + ['-B', 'tools/replay_hia_selfhost_cold.py', '--output', str(root / 'native/hia-cold.json')], 'cwd':str(root / 'source'),
+                    'environment':dict(os.environ),'command_attempts':1,'requested_monotonic_ns':time.monotonic_ns(),
+                    'note':'Request creation is not observed process launch or completion.'}
+          with (root / 'capture/evidence/cold.command.json').open('x') as out:
+              json.dump(record,out,sort_keys=True);out.write(chr(10))
+          PY
+          set +e
+          env -i PATH=/usr/bin:/bin HOME="$HOME" TMPDIR="$TASK_ROOT/tmp" LANG=C.UTF-8 LC_ALL=C.UTF-8 TZ=UTC PYTHONDONTWRITEBYTECODE=1 "$PYTHON_BINARY" -B tools/replay_hia_selfhost_cold.py --output "$TASK_ROOT/native/hia-cold.json" \
+            > "$TASK_ROOT/capture/evidence/cold.stdout" 2> "$TASK_ROOT/capture/evidence/cold.stderr"
+          rc=$?
+          set -e
+          printf '{"schema":"hia.audit.same-source-native-shell-terminal.v1","label":"cold","observed_exit_code":%s,"command_attempts":1,"authority":"Original shell wait; descendant cleanup authority is the retained original process-owner receipt."}
+          ' "$rc" > "$TASK_ROOT/capture/evidence/cold.terminal.json"
+          exit "$rc"
+      - name: Read complete source snapshot after-cold
+        id: source_after_cold
+        if: ${{ always() && steps.source_before.outcome == 'success' && steps.cold.outcome != 'skipped' }}
+        run: |
+          set -euo pipefail
+          umask 077
+          set +e
+          env -i PATH=/usr/bin:/bin HOME="$HOME" TMPDIR="$TASK_ROOT/tmp" LANG=C.UTF-8 LC_ALL=C.UTF-8 TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            "$PYTHON_BINARY" -I -B "$TASK_ROOT/capture/control/prepare_source.py" \
+            --source "$TASK_ROOT/source" --author-map "$TASK_ROOT/capture/control/source-map.json" \
+            --author-map-sha256 "$SOURCE_MAP_SHA" --supervisor "$TASK_ROOT/capture/control/supervisor.py" \
+            --method-sha256 "$PREPARE_SHA" --output "$TASK_ROOT/capture/evidence/source-after-cold.json" \
+            --result "$TASK_ROOT/capture/evidence/source-after-cold.result.json" \
+            > "$TASK_ROOT/capture/evidence/source-after-cold.stdout" 2> "$TASK_ROOT/capture/evidence/source-after-cold.stderr"
+          rc=$?
+          set -e
+          printf '{"schema":"hia.audit.readonly-source-observation-terminal.v1","observed_exit_code":%s,"command_attempts":1,"execution_by_reader":false}
+          ' "$rc" > "$TASK_ROOT/capture/evidence/source-after-cold.terminal.json"
+          exit "$rc"
+      - name: Original unchanged keyword qualification
+        id: keyword
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$TASK_ROOT/source"
+          env -i PATH=/usr/bin:/bin HOME="$HOME" TMPDIR="$TASK_ROOT/tmp" LANG=C.UTF-8 LC_ALL=C.UTF-8 TZ=UTC PYTHONDONTWRITEBYTECODE=1 "$PYTHON_BINARY" -I -B - "$TASK_ROOT" <<'PY'
+          import json, os, sys, time
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          allowed = {'PATH','HOME','TMPDIR','LANG','LC_ALL','TZ','PYTHONDONTWRITEBYTECODE'}
+          assert set(os.environ) == allowed
+          record = {'schema':'hia.audit.same-source-native-command.v1','label':'keyword',
+                    'argv':[sys.executable] + ['-B', 'tools/qualify_hia_selfhost_keyword_bundle.py', '--compiler', str(root / 'native/hia-cold.cold/qualification.evidence/B3.image.bin'), '--cold-report', str(root / 'native/hia-cold.json'), '--output', str(root / 'native/hia-keyword-bundle.json')], 'cwd':str(root / 'source'),
+                    'environment':dict(os.environ),'command_attempts':1,'requested_monotonic_ns':time.monotonic_ns(),
+                    'note':'Request creation is not observed process launch or completion.'}
+          with (root / 'capture/evidence/keyword.command.json').open('x') as out:
+              json.dump(record,out,sort_keys=True);out.write(chr(10))
+          PY
+          set +e
+          env -i PATH=/usr/bin:/bin HOME="$HOME" TMPDIR="$TASK_ROOT/tmp" LANG=C.UTF-8 LC_ALL=C.UTF-8 TZ=UTC PYTHONDONTWRITEBYTECODE=1 "$PYTHON_BINARY" -B tools/qualify_hia_selfhost_keyword_bundle.py --compiler "$TASK_ROOT/native/hia-cold.cold/qualification.evidence/B3.image.bin" --cold-report "$TASK_ROOT/native/hia-cold.json" --output "$TASK_ROOT/native/hia-keyword-bundle.json" \
+            > "$TASK_ROOT/capture/evidence/keyword.stdout" 2> "$TASK_ROOT/capture/evidence/keyword.stderr"
+          rc=$?
+          set -e
+          printf '{"schema":"hia.audit.same-source-native-shell-terminal.v1","label":"keyword","observed_exit_code":%s,"command_attempts":1,"authority":"Original shell wait; descendant cleanup authority is the retained original process-owner receipt."}
+          ' "$rc" > "$TASK_ROOT/capture/evidence/keyword.terminal.json"
+          exit "$rc"
+      - name: Read complete source snapshot after-keyword
+        id: source_after_keyword
+        if: ${{ always() && steps.source_before.outcome == 'success' && steps.keyword.outcome != 'skipped' }}
+        run: |
+          set -euo pipefail
+          umask 077
+          set +e
+          env -i PATH=/usr/bin:/bin HOME="$HOME" TMPDIR="$TASK_ROOT/tmp" LANG=C.UTF-8 LC_ALL=C.UTF-8 TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            "$PYTHON_BINARY" -I -B "$TASK_ROOT/capture/control/prepare_source.py" \
+            --source "$TASK_ROOT/source" --author-map "$TASK_ROOT/capture/control/source-map.json" \
+            --author-map-sha256 "$SOURCE_MAP_SHA" --supervisor "$TASK_ROOT/capture/control/supervisor.py" \
+            --method-sha256 "$PREPARE_SHA" --output "$TASK_ROOT/capture/evidence/source-after-keyword.json" \
+            --result "$TASK_ROOT/capture/evidence/source-after-keyword.result.json" \
+            > "$TASK_ROOT/capture/evidence/source-after-keyword.stdout" 2> "$TASK_ROOT/capture/evidence/source-after-keyword.stderr"
+          rc=$?
+          set -e
+          printf '{"schema":"hia.audit.readonly-source-observation-terminal.v1","observed_exit_code":%s,"command_attempts":1,"execution_by_reader":false}
+          ' "$rc" > "$TASK_ROOT/capture/evidence/source-after-keyword.terminal.json"
+          exit "$rc"
+      - name: Read complete source snapshot final
+        id: source_final
+        if: ${{ always() && steps.source_before.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          umask 077
+          set +e
+          env -i PATH=/usr/bin:/bin HOME="$HOME" TMPDIR="$TASK_ROOT/tmp" LANG=C.UTF-8 LC_ALL=C.UTF-8 TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            "$PYTHON_BINARY" -I -B "$TASK_ROOT/capture/control/prepare_source.py" \
+            --source "$TASK_ROOT/source" --author-map "$TASK_ROOT/capture/control/source-map.json" \
+            --author-map-sha256 "$SOURCE_MAP_SHA" --supervisor "$TASK_ROOT/capture/control/supervisor.py" \
+            --method-sha256 "$PREPARE_SHA" --output "$TASK_ROOT/capture/evidence/source-final.json" \
+            --result "$TASK_ROOT/capture/evidence/source-final.result.json" \
+            > "$TASK_ROOT/capture/evidence/source-final.stdout" 2> "$TASK_ROOT/capture/evidence/source-final.stderr"
+          rc=$?
+          set -e
+          printf '{"schema":"hia.audit.readonly-source-observation-terminal.v1","observed_exit_code":%s,"command_attempts":1,"execution_by_reader":false}
+          ' "$rc" > "$TASK_ROOT/capture/evidence/source-final.terminal.json"
+          exit "$rc"
+      - name: Read original tools-after evidence
+        id: tools_after
+        if: ${{ always() && steps.tools_before.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          umask 077
+          env -i PATH=/usr/bin:/bin HOME="$HOME" TMPDIR="$TASK_ROOT/tmp" LANG=C.UTF-8 LC_ALL=C.UTF-8 TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            "$PYTHON_BINARY" -I -B "$TASK_ROOT/capture/control/capture.py" --root "$TASK_ROOT" \
+            --mode tools-after --plan-sha256 "$PLAN_SHA" --method-sha256 "$CAPTURE_SHA" \
+            > "$TASK_ROOT/capture/evidence/tools-after.stdout" 2> "$TASK_ROOT/capture/evidence/tools-after.stderr"
+      - name: Read original originals evidence
+        id: originals
+        if: ${{ always() && steps.source_before.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          umask 077
+          env -i PATH=/usr/bin:/bin HOME="$HOME" TMPDIR="$TASK_ROOT/tmp" LANG=C.UTF-8 LC_ALL=C.UTF-8 TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            "$PYTHON_BINARY" -I -B "$TASK_ROOT/capture/control/capture.py" --root "$TASK_ROOT" \
+            --mode originals --plan-sha256 "$PLAN_SHA" --method-sha256 "$CAPTURE_SHA" \
+            > "$TASK_ROOT/capture/evidence/originals.stdout" 2> "$TASK_ROOT/capture/evidence/originals.stderr"
+      - name: Retain every original step outcome without a success projection
+        if: ${{ always() }}
+        run: |
+          set -euo pipefail
+          umask 077
+          cat > "$TASK_ROOT/capture/stage-outcomes.json" <<'JSON'
+          {"schema":"hia.audit.same-source-native-stage-outcomes.v1","source_commit":"c96c3e03dfc8362ef6fb3d09307ddc05f81b1840","admit":"${{ steps.admit.outcome }}","before":"${{ steps.source_before.outcome }}","tools_before":"${{ steps.tools_before.outcome }}","cold":"${{ steps.cold.outcome }}","after_cold":"${{ steps.source_after_cold.outcome }}","keyword":"${{ steps.keyword.outcome }}","after_keyword":"${{ steps.source_after_keyword.outcome }}","final":"${{ steps.source_final.outcome }}","tools_after":"${{ steps.tools_after.outcome }}","originals":"${{ steps.originals.outcome }}","operation_retries":0}
+          JSON
+      - name: Emit complete selected original bytes with the original V1 protocol
+        if: ${{ always() }}
+        run: |
+          set -euo pipefail
+          logger="$GITHUB_WORKSPACE/native-scan-controller/.github/scripts/hia_native_scan_qualification_a6095/log_evidence.py"
+          printf '%s  %s
+          ' "$LOGGER_SHA" "$logger" | sha256sum --check --strict
+          env -i PATH=/usr/bin:/bin HOME="$HOME" LANG=C.UTF-8 LC_ALL=C.UTF-8 \
+            "$PYTHON_BINARY" -I -B "$logger" "$TASK_ROOT/capture"
+      - name: Preserve complete original cold and keyword evidence on every outcome
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-native-scan-cold-keyword-${{ github.sha }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 7
+          include-hidden-files: true
+          path: |
+            ${{ env.TASK_ROOT }}/capture/
+            ${{ env.TASK_ROOT }}/native/

@@ -1,0 +1,89 @@
+{
+  "schema": "hia.audit.same-source-cold-keyword-plan.v1",
+  "enabled": true,
+  "source": {
+    "repository": "TrillionniumFoundation/Hepta",
+    "commit": "c96c3e03dfc8362ef6fb3d09307ddc05f81b1840",
+    "parent": "b859f778890a5eba34aca217ed509558ff1021e2",
+    "tree": "c9d6c640b5a507ab1abe7565e66646e3d96a8138",
+    "file_count": 3469,
+    "total_bytes": 94521135,
+    "authority_files": 1214
+  },
+  "controller": {
+    "commit": "f5b629c1077c1ebcb0f78c92f352ee8d3205151f",
+    "tree": "19a7ff4d277c3e5cb2ec4aa1ecbaad5a19012a88",
+    "branch": "audit/hia-native-scan-cold-keyword-a6095"
+  },
+  "entrypoints": [
+    "tools/replay_hia_selfhost_cold.py",
+    "tools/qualify_hia_selfhost_keyword_bundle.py"
+  ],
+  "bounds": {
+    "qualification_seconds": 180,
+    "cleanup_seconds": 3,
+    "native_call_seconds": 20,
+    "host_oracle_workers": 2,
+    "archive_workers": 1,
+    "pending_archives": 2,
+    "families": [
+      "capacity",
+      "cfg",
+      "elf",
+      "chain",
+      "owned",
+      "bulk",
+      "loan",
+      "resource",
+      "tail",
+      "select",
+      "effects",
+      "multi",
+      "keyword",
+      "signed",
+      "scalar-casts",
+      "explicit-traps",
+      "cli",
+      "names",
+      "exports"
+    ],
+    "compiler_labels": [
+      "original",
+      "modified"
+    ],
+    "source_observation_seconds": 60,
+    "evidence_read_seconds": 30,
+    "transport_job_minutes": 20
+  },
+  "source_map": {
+    "bytes": 958920,
+    "sha256": "c60aa1456f3dca0bcbe506a47f5e6a3d670ad732736d495257e74f3f17ee3244",
+    "git_blob": "4084992cff7523bf7db4e7ed90367cf680d05d9b"
+  },
+  "source_preparer": {
+    "bytes": 10113,
+    "sha256": "c05ceea457cf8835245a0c87da679c3004958f0232d75e68c5b521de5a1e604a",
+    "git_blob": "b8285d31986c0d9ec715fbc09c44eb1bbc81399e"
+  },
+  "supervisor": {
+    "bytes": 31249,
+    "sha256": "3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7",
+    "git_blob": "edb13a84224a58f2d79bca5b95eba22dd8b19573"
+  },
+  "scope": {
+    "commands": 2,
+    "original_product_sources_modified": false,
+    "extra_unit_tests": false,
+    "broad_Native_workflow": false,
+    "LLVM_or_Lean_or_solver": false,
+    "MCP": false,
+    "device_execution": false,
+    "full_native_evidence": "Always-retained original cold and keyword trees, including all archives.",
+    "log_scope": "Complete selected small originals and full source snapshots; large reports and binary images remain in artifact."
+  },
+  "readback": {
+    "bytes": 13031,
+    "sha256": "475dba27a624e6d0944a4362a7d514087d26797ba55339ebf70bc8971b74bff9",
+    "git_blob": "320bd8e025f89768a83c4eb910d2f58d0adcf262"
+  }
+}
