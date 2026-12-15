@@ -1,0 +1,84 @@
+{
+  "schema": "hepta.audit.pr471-evidence-branch-trigger-review.v1",
+  "source": "2e09032b28d9bb2e46e592195e0005caab3b69de",
+  "branch": "audit/runtime-pr471-original-evidence-38b4-v1",
+  "no_matching_push_trigger": true,
+  "workflow_dispatch_used": false,
+  "files": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "sha": "362d59d08f453d487b443438eb4e57e05307228f",
+      "triggers": "on:\n  push:\n    branches:\n      - main\n      - hepta-runtime-base\n      - 'feature/**'\n      - 'feat/**'\n      - 'codex/**'\n      - 'fix/**'\n      - 'perf/**'\n      - 'experiment/**'\n  pull_request:\n    branches:\n      - main\n      - hepta-runtime-base\n      - feature/rea-native-foundation-20261102\n      - feature/rea-runtime-unified-20261103\n      - work/native-runtime-convergence-20261030\n      # Stacked WSP branches require the same prospective-merge gate.\n      - 'feature/**'\n      # Candidate branches are protected by exact HEAD and synthetic-merge gates.\n      # Stacked fix and integration PRs otherwise receive no CI event.\n      - 'fix/**'\n      - 'perf/**'\n      - 'experiment/**'\n      - 'dot/**'\n      - 'codex/**'\n  workflow_dispatch:\n"
+    },
+    {
+      "path": ".github/workflows/cloud-compute.yml",
+      "sha": "732a873b06794874dc408a090d86829b2b61811c",
+      "triggers": "on:\n  push:\n    paths:\n      - 'tools/cloud-compute/**'\n      - '.github/workflows/cloud-compute.yml'\n  pull_request:\n    paths:\n      - 'tools/cloud-compute/**'\n      - '.github/workflows/cloud-compute.yml'\n"
+    },
+    {
+      "path": ".github/workflows/hia-audited-candidate-integration.yml",
+      "sha": "079bf27f9a74306c3aed4c8dd6ebd051bd01811d",
+      "triggers": "on:\n  push:\n    branches:\n      - main\n      - 'audit/hia-audited-candidate-*'\n      - 'audit/runtime-current-main-typed-a6095'\n    paths:\n      # Shared transport, admission, process ownership and output observation\n      # are part of the HIA route even when no hia_* file changes.\n      - 'src/**'\n      - 'Cargo.toml'\n      - 'Cargo.lock'\n      - 'vendor/**'\n      - 'deploy/hia_mcp_catalog.py'\n      - 'deploy/mcp_tool_contract.py'\n      - 'deploy/contracts/hepta-hia-agent-native-v1.json'\n      - 'tests/hia_mcp_catalog_tests.py'\n      - 'tests/hia_native_helper_mcp_integration.py'\n      - 'tests/test_hia_native_helper_mcp_integration.py'\n      - '.github/workflows/hia-audited-candidate-integration.yml'\n  pull_request:\n    paths:\n      - 'src/**'\n      - 'Cargo.toml'\n      - 'Cargo.lock'\n      - 'vendor/**'\n      - 'deploy/hia_mcp_catalog.py'\n      - 'deploy/mcp_tool_contract.py'\n      - 'deploy/contracts/hepta-hia-agent-native-v1.json'\n      - 'tests/hia_mcp_catalog_tests.py'\n      - 'tests/hia_native_helper_mcp_integration.py'\n      - 'tests/test_hia_native_helper_mcp_integration.py'\n      - '.github/workflows/hia-audited-candidate-integration.yml'\n  workflow_dispatch:\n"
+    },
+    {
+      "path": ".github/workflows/hia-common-native-integration.yml",
+      "sha": "2007b6cf9738aba97812505d15fbb7b0204c0027",
+      "triggers": "on:\n  push:\n    branches:\n      - 'codex/hia-native-helper-runtime-*'\n      - 'codex/hia-three-loop-*'\n  pull_request:\n    paths:\n      - 'src/mcp/hia_*'\n      - 'tests/hia_native_helper_mcp_integration.py'\n      - 'tests/test_hia_native_helper_mcp_integration.py'\n      - '.github/workflows/hia-common-native-integration.yml'\n  workflow_dispatch:\n"
+    },
+    {
+      "path": ".github/workflows/hia-native-helper-contract.yml",
+      "sha": "a1da71654f78ee9ea75b4975529f3bb3b393e6ec",
+      "triggers": "on:\n  push:\n    branches:\n      - 'codex/hia-native-helper-runtime-*'\n      - 'codex/hia-three-loop-*'\n  pull_request:\n    paths:\n      - 'src/mcp/hia_*'\n      - 'src/config.rs'\n      - 'build.rs'\n      - 'Cargo.toml'\n      - 'Cargo.lock'\n      - 'src/mcp/server.rs'\n      - 'src/mcp/server_tests.rs'\n      - '.github/workflows/hia-native-helper-contract.yml'\n  workflow_dispatch:\n"
+    },
+    {
+      "path": ".github/workflows/operator-parity.yml",
+      "sha": "ae0f27e03ab0b4eb3bcdce5f50636eaa69ebdc00",
+      "triggers": "on:\n  push:\n    branches: [feat/operator-parity-20261006, fix/service-scope-20261014, fix/runtime-v10-service-network-lossless-20261014, feat/operator-readonly-inventory-20261014, fix/mac-detached-resource-admission-20261014, feat/v10-dual-read-custody-20261015, feat/v10-original-effect-owner-20261015, fix/v10-original-stream-custody-20261015]\n  workflow_dispatch:"
+    },
+    {
+      "path": ".github/workflows/rea-browser-real.yml",
+      "sha": "cab72205e3626dab166993f48d53773d7259ff2b",
+      "triggers": "on:\n  workflow_dispatch:\n  push:\n    branches:\n      - main\n      - 'feature/rea-native-foundation-*'\n    paths:\n      - '.github/workflows/rea-browser-real.yml'\n      - '.github/scripts/rea_browser_session.py'\n      - '.github/scripts/test_rea_browser_session.py'\n"
+    },
+    {
+      "path": ".github/workflows/rea-crosshost-preview.yml",
+      "sha": "c23482cadee1d07a611dc4d7df8157b36f37de2c",
+      "triggers": "on:\n  workflow_dispatch:\n  push:\n    branches:\n      - main\n      - 'feature/rea-native-foundation-*'\n    paths:\n      - '.github/workflows/rea-crosshost-preview.yml'\n      - 'scripts/rea-crosshost-preview.py'\n      - 'src/mcp/rea_store.rs'\n      - 'src/mcp/rea_files.rs'\n"
+    },
+    {
+      "path": ".github/workflows/rea-gdb-real.yml",
+      "sha": "fa0e66f51438692720b7505216eb0b27731da74c",
+      "triggers": "on:\n  workflow_dispatch:\n  push:\n    branches:\n      - main\n      - 'feature/rea-native-foundation-*'\n    paths:\n      - '.github/workflows/rea-gdb-real.yml'\n"
+    },
+    {
+      "path": ".github/workflows/rea-ghidra-real.yml",
+      "sha": "99dbca513fbaa19dcc553fcf8c836ce3d1075ec5",
+      "triggers": "on:\n  workflow_dispatch:\n  push:\n    branches:\n      - main\n      - 'feature/rea-native-foundation-*'\n    paths:\n      - '.github/workflows/rea-ghidra-real.yml'\n"
+    },
+    {
+      "path": ".github/workflows/rea-real-apk.yml",
+      "sha": "a8e35874db0d5353b20a459d510c93894b54de3b",
+      "triggers": "on:\n  workflow_dispatch:\n  push:\n    branches:\n      - main\n      - 'feature/rea-native-foundation-*'\n    paths:\n      - '.github/workflows/rea-real-apk.yml'\n      - 'src/mcp/rea_zip.rs'\n"
+    },
+    {
+      "path": ".github/workflows/rea-reference.yml",
+      "sha": "27da9521ac78d816b3362143c499442a2558a442",
+      "triggers": "on:\n  workflow_dispatch:\n  push:\n    branches:\n      - main\n      - 'feature/rea-native-foundation-*'\n    paths:\n      - '.github/workflows/rea-reference.yml'\n      - 'scripts/rea-reference-oracle.mjs'\n      - 'scripts/rea-source-package-diff.mjs'\n      - 'scripts/rea-number-reference.mjs'\n      - 'src/mcp/rea_evidence.rs'\n      - 'src/mcp/rea_evidence_tests.rs'\n      - 'docs/rea-native/STATUS.md'\n"
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "sha": "50cebfbd543f6d182cbd97995e52dc6313b9a3ba",
+      "triggers": "on:\n  workflow_dispatch:\n"
+    },
+    {
+      "path": ".github/workflows/repository-hygiene.yml",
+      "sha": "90b1baf16a41eac0d6a2164fff76ef9101eee0f4",
+      "triggers": "on:\n  push:\n    branches: [main, 'codex/**']\n    paths:\n      - 'archives/**'\n      - 'docs/qualification/**'\n      - 'docs/rea-native/compatibility/**'\n      - 'scripts/*verify_rust_consolidation.py'\n      - 'deploy/dc_replacement_gate.py'\n      - 'deploy/mcp_tool_contract.py'\n      - 'deploy/hia_mcp_catalog.py'\n      - 'deploy/mac_hia_activation.py'\n      - 'tests/**'\n      - 'deploy/chatgpt_mcp_bridge.py'\n      - 'deploy/readonly-bridge/**'\n      - 'deploy/dc_compat/gnome_window_install.py'\n      - 'deploy/dc_compat/gnome_window_extension/**'\n      - 'LICENSE'\n      - 'tools/x230/**'\n      - 'Cargo.toml'\n      - '.github/workflows/repository-hygiene.yml'\n  pull_request:\n    paths:\n      - 'archives/**'\n      - 'docs/qualification/**'\n      - 'docs/rea-native/compatibility/**'\n      - 'scripts/*verify_rust_consolidation.py'\n      - 'deploy/dc_replacement_gate.py'\n      - 'deploy/mcp_tool_contract.py'\n      - 'deploy/hia_mcp_catalog.py'\n      - 'deploy/mac_hia_activation.py'\n      - 'tests/**'\n      - 'deploy/chatgpt_mcp_bridge.py'\n      - 'deploy/readonly-bridge/**'\n      - 'deploy/dc_compat/gnome_window_install.py'\n      - 'deploy/dc_compat/gnome_window_extension/**'\n      - 'LICENSE'\n      - 'tools/x230/**'\n      - 'Cargo.toml'\n      - '.github/workflows/repository-hygiene.yml'\n  workflow_dispatch:\n"
+    },
+    {
+      "path": ".github/workflows/runtime-capacity-shadow.yml",
+      "sha": "06fc25103b8a070c5424a107ac04896d7d6023b8",
+      "triggers": "on:\n  pull_request:\n    paths:\n      - 'deploy/runtime_capacity.py'\n      - 'tests/runtime_capacity_tests.py'\n      - 'docs/R22_CAPACITY_SHADOW_20261016.md'\n      - '.github/workflows/runtime-capacity-shadow.yml'\n  workflow_dispatch:"
+    }
+  ]
+}

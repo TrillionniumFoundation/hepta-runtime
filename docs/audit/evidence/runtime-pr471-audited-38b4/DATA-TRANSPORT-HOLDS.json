@@ -1,0 +1,28 @@
+{
+  "schema": "hepta.audit.pr471-data-transport-holds.v1",
+  "product_executed": false,
+  "holds": [
+    {
+      "kind": "pre_upload_assertion",
+      "scope": "data_only",
+      "reason": "first chunk asserted earlier gzip representation instead of manifest's new compresslevel=9 representation",
+      "created_git_blob": false,
+      "product_executed": false
+    },
+    {
+      "kind": "local_tool_output_truncation",
+      "scope": "data_only",
+      "requested_chunk_bytes": 1048576,
+      "observed_json_characters": 1048606,
+      "created_git_blob": false,
+      "product_executed": false,
+      "correction": "512 KiB bounded transport parts"
+    },
+    {
+      "kind": "readback_adapter_shape",
+      "scope": "data_only",
+      "reason": "Git blob fetch returned decoded UTF-8 content, not assumed Git Data API JSON; text uses full UTF-8 hash readback and binary readback is deferred until an immutable tree is addressable by fetch_file(base64)",
+      "product_executed": false
+    }
+  ]
+}
