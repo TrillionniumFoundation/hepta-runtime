@@ -1,0 +1,230 @@
+{
+  "schema": "b4-native192-fixed-law-objective-tail-protocol-v1",
+  "status": "FROZEN_SOURCE_EXECUTION_NOT_STARTED",
+  "candidate_ordinal": 4,
+  "S": 16,
+  "K": 4294967296,
+  "alpha": "1/20",
+  "worlds": 32,
+  "laws": [
+    "learned",
+    "independent"
+  ],
+  "fixed_source_states": 15066,
+  "state_law_pairs": 30132,
+  "native_calls": 192,
+  "objectives": [
+    "primary",
+    "lpm_tau_A",
+    "es0"
+  ],
+  "calls_per_objective": 64,
+  "native_output_states": 90396,
+  "order": "iid_00..iid_15,ood_00..ood_15; learned,independent; primary,lpm_tau_A,es0",
+  "identity_contract": {
+    "prior_B_manifest": {
+      "bytes": 22169,
+      "sha256": "0fffd4e67c69a6e5ca9c011bf03e85340b4c6c593d4ee95820a4d8e421117c90"
+    },
+    "prior_B_complete": {
+      "bytes": 1299,
+      "sha256": "de49853f9b5405c88a1b002277157b545696ea43cf94999add158de115a1596f"
+    },
+    "prior_B_result": {
+      "bytes": 105811,
+      "sha256": "628ed8ca28df9379aa005d6d9470c3c7d557a125e61c0a48f00f8a27bc052360"
+    },
+    "original_data_selection": {
+      "bytes": 27188,
+      "sha256": "9d89905ea8606f1803d366c1aef910720e3ea0c0e8bc375da0b90f27d1df57fc"
+    },
+    "original_data_manifest": {
+      "bytes": 36040,
+      "sha256": "037d94152cc565aab52d2a63f8ab8df46555c4a8089bebd6213f6ac616e60a30"
+    },
+    "B_selection": {
+      "bytes": 18450,
+      "sha256": "d53baef96c40ff8fcb12b92a527a331c3a9083c477add34e17dfcc633ae98248"
+    },
+    "runtime_and_ABI": {
+      "bytes": 2284,
+      "sha256": "afb1ac7c8d83bba9f522b963bd013f53aafd5c938bc0200e8ea4552bf2ffc729"
+    }
+  },
+  "hypothesis": "Fixed prior actual candidate4 can receive native objective and tail certificates on the already exposed original32 two-law cohort. No candidate selection occurs here.",
+  "goal": {
+    "strict_equal64_root_primary_gain": true,
+    "four_group_primary_mean_non_drop": true,
+    "four_group_lower_CVaR_non_drop": true,
+    "four_group_ES0_non_increase": true,
+    "all_state_or_individual_root_non_drop": false,
+    "production_adoption": false
+  },
+  "terminal_payoff": {
+    "STOP": "-stored terminal charge",
+    "SUBMIT5": "posterior*(+1-charge)+(1-posterior)*(-1-charge) as a two-atom law",
+    "SUBMIT4": "swap posterior and 1-posterior",
+    "LPM": "posterior-weighted hinge of each atom; never hinge of expected payoff",
+    "continuation_LPM_reward": "exact zero"
+  },
+  "primary": "stored terminal reward or -sum(original exact normalized P*stored fee); predicted Q is never reward",
+  "fees": "retained mean identity is primary V+eta+terminal reward-roundoff correction-current charge; no double fee charge",
+  "threshold": "For each original split/law group: equal mixture of16 prior A root atom laws, minimum atom reaching1/20. The one threshold is fixed before native calls. No B4 threshold search.",
+  "quantization": {
+    "probabilities": "floor each K*p independently in original edge order; never merge duplicate children",
+    "reward": "exact signed nearest ties-to-even after S16 scaling",
+    "missing_mass": "zero continuation cemetery",
+    "original_mass": "exact normalization of each complete stored row",
+    "selected_policy_only": true,
+    "native_argmax_optimization": false
+  },
+  "error_bounds": {
+    "primary_uniform": "8420/4294967296",
+    "LPM_uniform": "4592/4294967296",
+    "primary_h": "S/K*((h+1)/2+63*h*(h+1)/8+64*h/2)",
+    "LPM_h": "S/K*(1/2+h*(63/4+64/2))",
+    "h": "6-tick",
+    "LPM_bound_includes_product_RNE": true,
+    "zero_rule": "Before native: terminal exact g==0; continuation reward0 and all original positive-P successors zero. Boolean induction proves both original LPM and native integer exactly0; observe W==0 afterward as consistency only.",
+    "zero_boolean_passes": 128,
+    "zero_boolean_rows": 60264
+  },
+  "limits": {
+    "native_n": 1024,
+    "native_actions": 4096,
+    "native_edges": 8192,
+    "actions_per_state": 16,
+    "edges_per_action": 64,
+    "primary_abs_folded_reward_max": "4",
+    "LPM_terminal_reward_range": [
+      "0",
+      "4"
+    ],
+    "no_dynamic_rescaling": true,
+    "original_all_legal_edges_exact": 32486,
+    "original166_payload_bytes": 41092689,
+    "B103_compressed_payload_bytes": 9768666,
+    "private_ZIP_hashed_bytes": 26181794,
+    "original_selected_private_CRCs": 128,
+    "unselected_private_members_not_inflated": 64,
+    "root_atom_terms_A_max": 93312,
+    "root_atom_terms_B4_max": 93312,
+    "file_bytes_max": 16777216,
+    "evidence_total_bytes_max": 16777216,
+    "public_evidence_bytes_max": 1572864,
+    "observed_output_reserve_bytes_min": 33554432,
+    "CPU_affinity": 0,
+    "science_AS_bytes": 536870912,
+    "science_CPU_seconds": 60,
+    "science_acceptance_wall_seconds": 60,
+    "child_alarm_seconds": 100,
+    "owner_TERM_seconds": 112,
+    "owner_KILL_seconds": 114,
+    "owner_reap_acceptance_seconds": 120,
+    "outer_operator_seconds": 150,
+    "owner_per_process_memory_bytes": 1073741824
+  },
+  "explicit_work": {
+    "prior_A_full_word_gate_rows": 15066,
+    "retained_B4_first_tie_rows": 15066,
+    "pointwise_A_Bellman_substitutions": 30132,
+    "pointwise_B4_Bellman_substitutions": 30132,
+    "fee_reward_identity_substitutions": 30132,
+    "primary_retained_value_containment": 30132,
+    "ES0_retained_metric_containment": 30132,
+    "LPM_retained_root_atom_containment": 64,
+    "model_forward": 0,
+    "host_value_DP": 0,
+    "host_distribution_DP": 0,
+    "checkpoint_decode": 0,
+    "parameter_edit": 0,
+    "new_qualification": 0,
+    "build": 0,
+    "optimizer": 0,
+    "new_graph_generation": 0,
+    "new_schedule": 0,
+    "new_hidden_capture": 0
+  },
+  "result_contract": {
+    "execution_status": "COMPLETE_FIXED_192_NATIVE_MEASUREMENT",
+    "certificate_status": [
+      "CERTIFIED_FIXED_LAW_B4",
+      "UNRESOLVED_NATIVE_CERTIFICATE"
+    ],
+    "failures": "All errors and partial outputs preserved; never auto-retry or retune.",
+    "LPM_threshold_is_sufficient_not_necessary": true,
+    "prior_Stage_B_result_not_rewritten": true
+  },
+  "source_py": {
+    "api.py": {
+      "bytes": 8379,
+      "sha256": "3d3a8cf1992a6e72c2b4dcdc9cab31d19a21783e70cde97806c04038436c99e5"
+    },
+    "contract.py": {
+      "bytes": 5000,
+      "sha256": "80da37b56fadfbdd66109e80a90929eb6df9ab0e32ea067eea2ab040c70ff31d"
+    },
+    "common.py": {
+      "bytes": 9663,
+      "sha256": "a50cc2c9e8f44a1d9c35d01609af968d015c8c9cecafc6b204c63a1818b60b60"
+    },
+    "inputs.py": {
+      "bytes": 6703,
+      "sha256": "c97c12dbebb1cd1ae1bb5cf2944791db934800da2380ea1cdb18b6ff3fc496c0"
+    },
+    "world.py": {
+      "bytes": 5545,
+      "sha256": "a36467e154e7938e8cfa4d29abb3dd586c4836d1c78d607ceee16d7bc991546c"
+    },
+    "view.py": {
+      "bytes": 5203,
+      "sha256": "0cc5a90266569f4d5f573c1770ec93733cdf5b7cbe854690d2628e9354df0fa3"
+    },
+    "authority.py": {
+      "bytes": 2881,
+      "sha256": "98da32f3a2e144e8233fbd933f3d31dbb4b68a98408383a1bc94d985c069382c"
+    },
+    "cloud120_owner.py": {
+      "bytes": 9379,
+      "sha256": "69522006cce383b8ad88edc73dbee67543fa7bec4848dad928324ad84fb750da"
+    },
+    "lpm_support.py": {
+      "bytes": 4717,
+      "sha256": "11be01a38db57785bcb8382e4cf97aeb956d03b6a9b91099ef62ccfbdc6b999a"
+    },
+    "lpm_objectives.py": {
+      "bytes": 8784,
+      "sha256": "b8a4c6c73c26f99edbecd656df200fbbf0aad9537cbc07138a52e3e6ec98ebe0"
+    },
+    "lpm_retained.py": {
+      "bytes": 7690,
+      "sha256": "3a6be2e6fc0133097aa6a7541b6966b21c996e4849841827e0bf2be943b2577d"
+    },
+    "lpm_certificates.py": {
+      "bytes": 7939,
+      "sha256": "61947c57dc05ded9f87499bb9882376e952751b450542081d651b30cf52e2782"
+    },
+    "lpm_native.py": {
+      "bytes": 3850,
+      "sha256": "6d4955b9978a3b046d0bc3ff86a21a806b074951e99fa8a5a8d58e07b7d0f4a3"
+    },
+    "run_lpm.py": {
+      "bytes": 12325,
+      "sha256": "0294b98044b6ccc5bea02fd5760adcbb0c881cf11ba493e9c8ef32e3a5f8c333"
+    },
+    "run_owner.py": {
+      "bytes": 4566,
+      "sha256": "286c12551bd9968bd81dd261e9317453b60cade8fd3ec8155ee84339372b3fd6"
+    }
+  },
+  "current_preparation": {
+    "AST_executions": 0,
+    "native": 0,
+    "model": 0,
+    "DP": 0,
+    "solver": 0,
+    "qualification": 0,
+    "H_jobs": 0,
+    "read_existing_JSON_source_metadata_only": true
+  }
+}
