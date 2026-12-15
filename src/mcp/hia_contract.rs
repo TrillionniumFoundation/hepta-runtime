@@ -37,6 +37,26 @@ pub(super) const TOOLS: &[&str] = &[
 	"hia_rollback",
 ];
 
+// Only the standalone Linux endpoint selects this catalog. The default and
+// C703 servers and the retained owner reader keep their original allowlists.
+#[cfg(target_os = "linux")]
+pub(super) const LOCAL_R2_BYTES: &[u8] = include_bytes!("hia_tool_catalog_local_r2_v1.json");
+#[cfg(target_os = "linux")]
+pub(super) const LOCAL_R2_TOOLS: &[&str] = &[
+	"hia_describe",
+	"hia_artifact",
+	"hia_read",
+	"hia_context",
+	"hia_inspect",
+	"hia_candidate",
+	"hia_verify",
+	"hia_emit",
+	"hia_evaluate",
+	"hia_adopt",
+	"hia_rollback",
+	"hia_slot_status",
+];
+
 struct ToolSchemas {
 	description: String,
 	input: Arc<JsonObject>,
@@ -49,12 +69,16 @@ struct Catalog {
 }
 
 fn parse_catalog(bytes: &[u8]) -> Catalog {
+	parse_catalog_for(bytes, TOOLS)
+}
+
+fn parse_catalog_for(bytes: &[u8], allowed: &[&str]) -> Catalog {
 	let source: Value = serde_json::from_slice(bytes).expect("embedded HIA catalog JSON");
 	let mut patterns = BTreeMap::new();
 	let mut tools = BTreeMap::new();
 	for tool in source["tools"].as_array().expect("embedded HIA tool array") {
 		let name = tool["name"].as_str().expect("embedded HIA tool name");
-		assert!(TOOLS.contains(&name), "unregistered embedded HIA tool");
+		assert!(allowed.contains(&name), "unregistered embedded HIA tool");
 		for kind in ["inputSchema", "outputSchema"] {
 			validate_vocabulary(&tool[kind], &mut patterns)
 				.expect("unsupported embedded HIA schema vocabulary");
@@ -82,7 +106,11 @@ fn parse_catalog(bytes: &[u8]) -> Catalog {
 			"duplicate HIA tool"
 		);
 	}
-	assert_eq!(tools.len(), TOOLS.len(), "incomplete embedded HIA catalog");
+	assert_eq!(
+		tools.len(),
+		allowed.len(),
+		"incomplete embedded HIA catalog"
+	);
 	Catalog { tools, patterns }
 }
 
@@ -100,6 +128,8 @@ const RETAINED_EF881_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_ef
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ContractKind {
 	Current,
+	#[cfg(target_os = "linux")]
+	LocalR2,
 	#[cfg(not(hia_c703_native_contract))]
 	RetainedEf881,
 }
@@ -112,6 +142,13 @@ pub(crate) struct ContractView {
 }
 
 impl ContractView {
+	#[cfg(target_os = "linux")]
+	pub(super) fn local_r2() -> Self {
+		Self {
+			kind: ContractKind::LocalR2,
+		}
+	}
+
 	pub(crate) fn current() -> Self {
 		Self {
 			kind: ContractKind::Current,
@@ -138,6 +175,8 @@ impl ContractView {
 	pub(crate) fn sha256(self) -> String {
 		match self.kind {
 			ContractKind::Current => catalog_sha256(),
+			#[cfg(target_os = "linux")]
+			ContractKind::LocalR2 => sha256(LOCAL_R2_BYTES),
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::RetainedEf881 => RETAINED_EF881_SHA256.to_owned(),
 		}
@@ -146,6 +185,11 @@ impl ContractView {
 	fn catalog(self) -> &'static Catalog {
 		match self.kind {
 			ContractKind::Current => catalog(),
+			#[cfg(target_os = "linux")]
+			ContractKind::LocalR2 => {
+				static LOCAL: OnceLock<Catalog> = OnceLock::new();
+				LOCAL.get_or_init(|| parse_catalog_for(LOCAL_R2_BYTES, LOCAL_R2_TOOLS))
+			}
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::RetainedEf881 => {
 				static RETAINED: OnceLock<Catalog> = OnceLock::new();

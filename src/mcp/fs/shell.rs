@@ -36,7 +36,7 @@ const FOREGROUND_TIMEOUT: Duration = Duration::from_millis(200);
 // including any grandchildren the command may have spawned.
 static SHELL_CHILDREN: Mutex<Option<HashSet<u32>>> = Mutex::new(None);
 
-pub(super) fn register_child(pid: u32) {
+pub(in crate::mcp) fn register_child(pid: u32) {
 	SHELL_CHILDREN
 		.lock()
 		.unwrap()
@@ -44,7 +44,7 @@ pub(super) fn register_child(pid: u32) {
 		.insert(pid);
 }
 
-pub(super) fn unregister_child(pid: u32) {
+pub(in crate::mcp) fn unregister_child(pid: u32) {
 	if let Some(set) = SHELL_CHILDREN.lock().unwrap().as_mut() {
 		set.remove(&pid);
 	}
@@ -58,7 +58,7 @@ pub(super) fn unregister_child(pid: u32) {
 /// (PGID == PID) for kill(-pid) cleanup. Don't combine with process_group(0):
 /// setsid() fails with EPERM for a process that already leads a group.
 #[cfg(unix)]
-pub(super) fn detach_from_terminal(cmd: &mut tokio::process::Command) {
+pub(in crate::mcp) fn detach_from_terminal(cmd: &mut tokio::process::Command) {
 	// SAFETY: setsid() is async-signal-safe, so it may run between fork and exec.
 	unsafe {
 		cmd.pre_exec(|| {
