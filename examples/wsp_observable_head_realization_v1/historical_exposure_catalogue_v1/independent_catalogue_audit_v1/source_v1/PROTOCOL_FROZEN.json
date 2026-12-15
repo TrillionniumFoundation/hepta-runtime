@@ -1,0 +1,74 @@
+{
+  "schema": "independent-retained-catalogue-audit-protocol-v1",
+  "status": "SOURCE_ONLY_ROOT_GO_PENDING",
+  "scope": "Independently verify retained canonical physical signature strings, hashes, all occurrence associations and exact dedup denylist. No old91-object acquisition or full public reconstruction.",
+  "inputs": {
+    "roles": 12,
+    "bytes": 4424997
+  },
+  "source_import_policy": "stdlib only; zero producer scientific module imports",
+  "work": {
+    "occurrence_rows": 4160,
+    "signature_rows": 3376,
+    "physical_signature_canonical_reencodes": 3376,
+    "physical_signature_sha256": 3376,
+    "reverse_association_links": 4160,
+    "archive_origin_member_links": 800,
+    "container_origin_row_index_links": 3360,
+    "unique_denylist_entries": 3376,
+    "source_records": 61,
+    "cohorts": 10,
+    "source_input_byte_hash_reads": 12
+  },
+  "required_counts": {
+    "original_occurrences": 4160,
+    "unique_physical_signatures": 3376,
+    "duplicate_occurrences": 784,
+    "duplicate_signature_groups": 464
+  },
+  "numeric_representation": "Use original CPython3.12 JSON types/tokens, preserve int versus float, negative zero, all13 physical keys. No value normalization/rounding. Physical signature string equality is the dedup key, never Python numeric object equality.",
+  "origin_contract": "Prove full finite source-ID/index/member-pin coverage inside the retained catalogue. Public canonical digest and ID excluded from physical signature cannot be independently rederived without original public bytes; format/provenance only.",
+  "prohibited": {
+    "original91_objects_read": 0,
+    "HTTP_downloads": 0,
+    "original_public_schedule_signature_calls": 0,
+    "original_archive_extraction": 0,
+    "new_world": 0,
+    "new_seed": 0,
+    "checkpoint_load": 0,
+    "NPZ": 0,
+    "model": 0,
+    "DP": 0,
+    "solver": 0,
+    "training": 0,
+    "new_holdout_authorization": 0
+  },
+  "limits": {
+    "cpu_affinity": [
+      0
+    ],
+    "AS_bytes": 134217728,
+    "CPU_seconds": 10,
+    "work_seconds": 20,
+    "alarm_seconds": 25,
+    "H_outer_seconds": 30,
+    "free_disk_bytes": 16777216,
+    "input_file_cap": 4194304,
+    "output_file_cap": 4194304,
+    "output_total_expected_under": 2097152
+  },
+  "outputs": {
+    "public": [
+      "STARTED.json",
+      "INPUT_AUDIT.json",
+      "RESULTS.json",
+      "COMPLETE.json",
+      "FAILURE.json if failed"
+    ],
+    "private": [
+      "ASSOCIATION_CERTIFICATE.json"
+    ]
+  },
+  "failure": "One create-only attempt; preserve partial output. Any source/data/schema/association/hash mismatch is failed/unresolved. No silent deletion, no alternate source, no re-execution.",
+  "interpretation": "PASS establishes consistency/completeness of this bound catalogue plus source metadata. Original generation-to-catalogue correctness inherits the pinned producer record; arbitrary external histories remain unknown. No new seed or candidate decision follows automatically."
+}
