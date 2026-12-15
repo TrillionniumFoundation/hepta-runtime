@@ -1,11 +1,11 @@
 {
-  "schema": "hepta.audit.complete-pipeline-agent-source8-plan.v1",
+  "schema": "hepta.audit.native-scalar-record-source7-generation-plan.v1",
   "enabled": true,
-  "author_commit": "af5cb52d43a344ed73d01bc2fa12f8668b9c04eb",
-  "author_parent": "2eed1e50bf0659c698e9b0e0c48ed14e70aab5f1",
-  "author_tree": "dc43d093282b73d6c659af489a592055ef502c5e",
-  "author_files": 3454,
-  "author_bytes": 94330875,
+  "author_commit": "72c59f1dce4aa204965647834ec19a74ee8fa04a",
+  "author_parent": "4e49ae94601dfc000218a929ac12c354da412134",
+  "author_tree": "5d72653039f7f015e1d07e2e82defc72da990cda",
+  "author_files": 3459,
+  "author_bytes": 94423724,
   "derived": [
     "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
     "docs/HIA_AGENT_NATIVE_CONTRACT_SCHEMA_CHECK.json",
@@ -59,28 +59,30 @@
   ],
   "rounds": 2,
   "source_ids": [
-    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_default_five_profiles_and_eleven_caller_schemas_are_preserved",
-    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_closed_operator_cli_and_actual_worker_forwarding_preserve_guards",
-    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_actual_structured_origin_and_unsupported_requests_never_enter_native",
-    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_real_service_public_object_route_retains_originals_and_replays_after_restart",
-    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_retained_build_requires_nonempty_same_subject_admission_and_exact_bytes",
-    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_refusals_and_publication_failure_retain_actual_capture_and_first_cause",
-    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_preparation_time_is_charged_and_expiry_precedes_public_api",
-    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_fresh_originals_lifetime_and_bounded_failure_inventory_are_required"
+    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_original_record_profile_and_legacy_boundary_are_explicit",
+    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_public_deadline_precedes_import_and_defaults_are_unchanged",
+    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_operator_pin_and_complete_graph_fail_before_native",
+    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_original_structured_input_and_complete_captures_join_publication",
+    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_result_replay_and_object_inventory_refuse_before_publication",
+    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_native_failure_retains_first_cause_and_partial_originals",
+    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_component_change_is_rejected_before_two_file_publication"
   ],
   "source_arguments": [
     "-I",
     "-B",
     "-c",
-    "import contextlib\nimport faulthandler\nimport json\nimport os\nimport runpy\nimport signal\nimport sys\nimport time\nimport unittest\n\n# Capture the real builtins before test 7 temporarily replaces time.monotonic.\n_clock = time.monotonic\n_write = os.write\n_dumps = json.dumps\n_stdout_fd = 1\n_began = _clock()\n_sequence = 0\n_test_starts = {}\n_subtest_counts = {}\n_original_result_class = unittest.TextTestRunner.resultclass\n_original_subtest = unittest.TestCase.subTest\n\n\ndef _emit(event, **fields):\n    global _sequence\n    _sequence += 1\n    row = {\"event\": event, \"sequence\": _sequence,\n           \"elapsed_seconds\": _clock() - _began, **fields}\n    raw = (\"HIA_SOURCE_OBSERVATION_V1 \" +\n           _dumps(row, sort_keys=True, separators=(\",\", \":\"), allow_nan=False) + \"\\n\").encode(\"ascii\")\n    while raw:\n        written = _write(_stdout_fd, raw)\n        if written <= 0:\n            raise OSError(\"Source observation stdout made no progress\")\n        raw = raw[written:]\n\n\nclass _ObservedResult(_original_result_class):\n    def startTest(self, test):\n        name = test.id()\n        _test_starts[name] = _clock()\n        _subtest_counts[name] = 0\n        _emit(\"test_start\", test_id=name)\n        return super().startTest(test)\n\n    def stopTest(self, test):\n        try:\n            return super().stopTest(test)\n        finally:\n            name = test.id()\n            _emit(\"test_stop\", test_id=name,\n                  seconds=_clock() - _test_starts.pop(name))\n\n\n@contextlib.contextmanager\ndef _observed_subtest(self, *args, **kwargs):\n    name = self.id()\n    ordinal = _subtest_counts.get(name, 0) + 1\n    _subtest_counts[name] = ordinal\n    began = _clock()\n    _emit(\"subtest_enter\", test_id=name, subtest_ordinal=ordinal)\n    try:\n        with _original_subtest(self, *args, **kwargs):\n            yield\n    finally:\n        # Scope exit is timing evidence, never a replacement for unittest's outcome.\n        _emit(\"subtest_exit\", test_id=name, subtest_ordinal=ordinal,\n              seconds=_clock() - began)\n\n\nunittest.TextTestRunner.resultclass = _ObservedResult\nunittest.TestCase.subTest = _observed_subtest\ntry:\n    faulthandler.register(signal.SIGTERM, file=_stdout_fd, all_threads=True, chain=True)\n    faulthandler.dump_traceback_later(30.0, repeat=True, file=_stdout_fd, exit=False)\n    _emit(\"observer_ready\", exact_ids=sys.argv[1:], stack_period_seconds=30,\n          sigterm_chains_previous=True)\n    sys.argv = [\"tools/run_hia_unittest_gate.py\", *sys.argv[1:]]\n    _emit(\"gate_enter\")\n    runpy.run_path(\"tools/run_hia_unittest_gate.py\", run_name=\"__main__\")\nfinally:\n    faulthandler.cancel_dump_traceback_later()\n    faulthandler.unregister(signal.SIGTERM)\n    unittest.TextTestRunner.resultclass = _original_result_class\n    unittest.TestCase.subTest = _original_subtest\n    _emit(\"gate_exit\")\n",
-    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_default_five_profiles_and_eleven_caller_schemas_are_preserved",
-    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_closed_operator_cli_and_actual_worker_forwarding_preserve_guards",
-    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_actual_structured_origin_and_unsupported_requests_never_enter_native",
-    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_real_service_public_object_route_retains_originals_and_replays_after_restart",
-    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_retained_build_requires_nonempty_same_subject_admission_and_exact_bytes",
-    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_refusals_and_publication_failure_retain_actual_capture_and_first_cause",
-    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_preparation_time_is_charged_and_expiry_precedes_public_api",
-    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_fresh_originals_lifetime_and_bounded_failure_inventory_are_required"
+    "import sys\n_control, _export, _map, _evidence = sys.argv[1:5]\n_exact_ids = sys.argv[5:]\nsys.argv = [_control, _export, _map, _evidence, *_exact_ids]\n\nimport contextlib\nimport faulthandler\nimport json\nimport os\nimport runpy\nimport signal\nimport sys\nimport time\nimport unittest\n\n# Capture the real builtins before the Source deadline control replaces time.monotonic.\n_clock = time.monotonic\n_write = os.write\n_dumps = json.dumps\n_stdout_fd = 1\n_began = _clock()\n_sequence = 0\n_test_starts = {}\n_subtest_counts = {}\n_original_result_class = unittest.TextTestRunner.resultclass\n_original_subtest = unittest.TestCase.subTest\n\n\ndef _emit(event, **fields):\n    global _sequence\n    _sequence += 1\n    row = {\"event\": event, \"sequence\": _sequence,\n           \"elapsed_seconds\": _clock() - _began, **fields}\n    raw = (\"HIA_SOURCE_OBSERVATION_V1 \" +\n           _dumps(row, sort_keys=True, separators=(\",\", \":\"), allow_nan=False) + \"\\n\").encode(\"ascii\")\n    while raw:\n        written = _write(_stdout_fd, raw)\n        if written <= 0:\n            raise OSError(\"Source observation stdout made no progress\")\n        raw = raw[written:]\n\n\nclass _ObservedResult(_original_result_class):\n    def startTest(self, test):\n        name = test.id()\n        _test_starts[name] = _clock()\n        _subtest_counts[name] = 0\n        _emit(\"test_start\", test_id=name)\n        return super().startTest(test)\n\n    def stopTest(self, test):\n        try:\n            return super().stopTest(test)\n        finally:\n            name = test.id()\n            _emit(\"test_stop\", test_id=name,\n                  seconds=_clock() - _test_starts.pop(name))\n\n\n@contextlib.contextmanager\ndef _observed_subtest(self, *args, **kwargs):\n    name = self.id()\n    ordinal = _subtest_counts.get(name, 0) + 1\n    _subtest_counts[name] = ordinal\n    began = _clock()\n    _emit(\"subtest_enter\", test_id=name, subtest_ordinal=ordinal)\n    try:\n        with _original_subtest(self, *args, **kwargs):\n            yield\n    finally:\n        # Scope exit is timing evidence, never a replacement for unittest's outcome.\n        _emit(\"subtest_exit\", test_id=name, subtest_ordinal=ordinal,\n              seconds=_clock() - began)\n\n\nunittest.TextTestRunner.resultclass = _ObservedResult\nunittest.TestCase.subTest = _observed_subtest\ntry:\n    faulthandler.register(signal.SIGTERM, file=_stdout_fd, all_threads=True, chain=True)\n    faulthandler.dump_traceback_later(30.0, repeat=True, file=_stdout_fd, exit=False)\n    _emit(\"observer_ready\", exact_ids=_exact_ids, stack_period_seconds=30,\n          sigterm_chains_previous=True)\n    _emit(\"gate_enter\")\n    runpy.run_path(_control, run_name=\"__main__\")\nfinally:\n    faulthandler.cancel_dump_traceback_later()\n    faulthandler.unregister(signal.SIGTERM)\n    unittest.TextTestRunner.resultclass = _original_result_class\n    unittest.TestCase.subTest = _original_subtest\n    _emit(\"gate_exit\")\n",
+    "{source-controls}",
+    "{source}",
+    "{round2-map}",
+    "{evidence}",
+    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_original_record_profile_and_legacy_boundary_are_explicit",
+    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_public_deadline_precedes_import_and_defaults_are_unchanged",
+    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_operator_pin_and_complete_graph_fail_before_native",
+    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_original_structured_input_and_complete_captures_join_publication",
+    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_result_replay_and_object_inventory_refuse_before_publication",
+    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_native_failure_retains_first_cause_and_partial_originals",
+    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_component_change_is_rejected_before_two_file_publication"
   ],
   "source_phase_seconds": 120,
   "whole_seconds": 600,
@@ -89,15 +91,25 @@
   "cleanup_seconds": 3,
   "stream_bytes": 4194304,
   "output_bytes": 16777216,
-  "scope": "Two official five-command rounds then exactly eight mock-edge Source controls; no cold, Native, machine proof, installed-worker or MCP qualification",
+  "scope": "Two original five-command rounds then the seven original scalar-record Source controls with recording native edges; no native lowering, cold, VM, machine proof, installed-worker or MCP qualification",
   "method": {
-    "bytes": 21129,
-    "sha256": "061f94b946392d1372583965efc60ba1328f2d2dcca4e0adf5ab86f338c57097",
-    "git_blob": "980ee8f982e946b0df04526d13831073a040ffec"
+    "bytes": 26953,
+    "sha256": "7260398136ae78828fc7499d1a9a6d6d220c797880965b444b87c9380eea9b2e",
+    "git_blob": "6a5e4b3d7861eb1a0899f8b71d255998e665b392"
   },
   "source_map": {
-    "bytes": 954930,
-    "sha256": "b67627fe44f5e3707be143513946807ae77dd8593b0166e959d668cb50f15781",
-    "git_blob": "b267ffc57cc35997c6038b3d3a656790b9b87051"
+    "bytes": 666793,
+    "sha256": "59a7df41d09db0d9d314c5a9b722deee6666447d43d2f6500870abcc5ae40600",
+    "git_blob": "cfb6d050163c35668517df71810722b142826682"
+  },
+  "source_controls": {
+    "bytes": 9799,
+    "sha256": "465d9e46ad246b17b9d5fb7085e254387f393ae4a5075aa48ab5f1cbd6e7d634",
+    "git_blob": "ec2822b29bb0a7ec5c0090d541c9f24c9eb0f103"
+  },
+  "source_preparer": {
+    "bytes": 10593,
+    "sha256": "2cc0dedcc126b18d05108434306c892c05cdeb70d63195281f88baf1ba8e1e79",
+    "git_blob": "bf60564302da195aab87b528e0dff58682ab14b9"
   }
 }

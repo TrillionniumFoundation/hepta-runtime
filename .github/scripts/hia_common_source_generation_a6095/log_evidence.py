@@ -1,4 +1,4 @@
-"""Read only the fixed af5cb52 generation and observed Source8 evidence and emit complete bounded bodies."""
+"""Read complete fixed native-scalar-record preparation/generation/Source records; no qualification execution."""
 from __future__ import annotations
 
 import base64
@@ -17,27 +17,27 @@ READ_SECONDS = 30.0
 LABELS = (
     "round1-catalog", "round1-journal", "round1-coverage", "round1-support", "round1-check",
     "round2-catalog", "round2-journal", "round2-coverage", "round2-support", "round2-check",
-    "source8",
+    "source7",
 )
 MAP_NAMES = (
     "source-before.json", "round1-map.json", "round2-map.json",
     "source-after-generation.json", "source-after-tests.json", "source-final.json",
 )
-CONTROL_PINS = {
-    "control/method.py": (21129, "061f94b946392d1372583965efc60ba1328f2d2dcca4e0adf5ab86f338c57097", "980ee8f982e946b0df04526d13831073a040ffec", 1048576),
-    "control/supervisor.py": (31249, "3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7", "edb13a84224a58f2d79bca5b95eba22dd8b19573", 1048576),
-    "control/plan.json": (7621, "ba5bfa814e625fcf0203ef6bf005a06dfca891b3c8e7a00aaba122f51743d866", "9d03ff04a312618c4f8e0248aa0b41314f981624", 1048576),
-    "control/author-map.json": (954930, "b67627fe44f5e3707be143513946807ae77dd8593b0166e959d668cb50f15781", "b267ffc57cc35997c6038b3d3a656790b9b87051", 2097152),
-}
+CONTROL_PINS = {'control/method.py': (26953, '7260398136ae78828fc7499d1a9a6d6d220c797880965b444b87c9380eea9b2e', '6a5e4b3d7861eb1a0899f8b71d255998e665b392', 1048576), 'control/supervisor.py': (31249, '3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7', 'edb13a84224a58f2d79bca5b95eba22dd8b19573', 1048576), 'control/plan.json': (7833, '44d0543499202945ac3697291666adad8b8f08b67c920e0ce970fac45f29045e', 'f7e3eda13dad83d10e4c7520480f778f9b107edc', 1048576), 'control/author-map.json': (666793, '59a7df41d09db0d9d314c5a9b722deee6666447d43d2f6500870abcc5ae40600', 'cfb6d050163c35668517df71810722b142826682', 2097152), 'control/prepare_source.py': (10593, '2cc0dedcc126b18d05108434306c892c05cdeb70d63195281f88baf1ba8e1e79', 'bf60564302da195aab87b528e0dff58682ab14b9', 1048576), 'control/source_controls.py': (9799, '465d9e46ad246b17b9d5fb7085e254387f393ae4a5075aa48ab5f1cbd6e7d634', 'ec2822b29bb0a7ec5c0090d541c9f24c9eb0f103', 1048576)}
 REQUIRED = (
     ("method.stdout", 4 << 20), ("method.stderr", 4 << 20),
     ("outer-terminal.json", 16 << 20), ("outer-returncode.txt", 16 << 20),
     ("tool-preparation.json", 16 << 20),
+    ("source-preparation.stdout", 4 << 20), ("source-preparation.stderr", 4 << 20),
+    ("source-preparation-terminal.json", 16 << 20),
+    ("source-preparation.json", 16 << 20), ("prepared-source-map.json", 16 << 20),
     *((f"evidence/{label}.{suffix}", 4 << 20 if suffix in ("stdout", "stderr") else 16 << 20)
       for label in LABELS for suffix in ("command.json", "stdout", "stderr")),
     *((f"evidence/{name}", 16 << 20) for name in MAP_NAMES),
     ("evidence/tools-before.json", 16 << 20), ("evidence/tools-after.json", 16 << 20),
     ("evidence/commands.json", 16 << 20), ("evidence/result.json", 16 << 20),
+    ("evidence/source7-child-result.json", 1 << 20),
+    ("evidence/source7-loaded-before.json", 1 << 20), ("evidence/source7-loaded-after.json", 1 << 20),
     *((f"evidence/{stage}-output-{index}.raw", 16 << 20)
       for stage in ("before", "round1", "round2", "final") for index in range(5)),
 )
@@ -98,7 +98,7 @@ def read_file(parent, name, cap, deadline):
         os.close(fd)
 
 def collect(capture, deadline):
-    if len(REQUIRED) != 68 or len({name for name, _ in REQUIRED + OPTIONAL}) != 69:
+    if len(REQUIRED) != 76 or len({name for name, _ in REQUIRED + OPTIONAL}) != 77:
         raise ValueError("fixed evidence whitelist differs")
     rows, controls, missing, missing_optional, errors = [], [], [], [], []
     bodies, saved = {}, {}
@@ -202,12 +202,12 @@ def collect(capture, deadline):
                     os.close(fd)
                 except OSError:
                     pass
-    complete = not errors and not missing and not unprocessed and len(controls) == 4
+    complete = not errors and not missing and not unprocessed and len(controls) == 6
     emitted = bodies if body_log_enabled else {}
     manifest = {
         "schema": "hepta.audit.common-source-generation-log-manifest.v1",
         "status": "EVIDENCE_COMPLETE" if complete else "HOLD_EVIDENCE_INCOMPLETE",
-        "required_file_count": 68, "optional_file_count": 1,
+        "required_file_count": 76, "optional_file_count": 1,
         "files": rows, "control_references": controls,
         "missing_required": missing, "missing_optional": missing_optional,
         "unprocessed": unprocessed, "errors": errors,
