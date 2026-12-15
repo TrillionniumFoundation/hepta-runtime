@@ -1,0 +1,49 @@
+{
+  "schema": "new32-endpoint-v3-independent-narrow-review-v1",
+  "status": "PASS_STATIC_NARROW_SCHEMA_FIX_NOT_EXECUTED",
+  "packet": {
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "git_blob": "8e9c607530746d70109d65267646c67f5c2642e3",
+    "bytes": 189540,
+    "sha256": "a393439a64687f117bdfc460feb71ff284fca9f5deceefd6b178018ae38a2a01"
+  },
+  "checks": {
+    "allowed_block": 1,
+    "unchanged_python": 9,
+    "sealed_files": 21,
+    "preserved": {
+      "limits": true,
+      "environment": true,
+      "zero_budget": true,
+      "data_reuse": true,
+      "evaluation": true,
+      "candidate_identities_sha256": true,
+      "original_member_manifest": true,
+      "original_numeric_profile": true
+    }
+  },
+  "all_embedded_file_identity_checks": 23,
+  "new_reader_sha256": "e669a328f9bc1202aa8d58c5308724c66580a46cfc06202a9c4f5d90dd3bb169",
+  "old_reader_sha256": "28c362418b0cac5e117e2747a288b63fbe7b39280f787e31f19696744730b044",
+  "old_reader_git_blob": "5464023ec3cbae62af0607c94921afd582f5f959",
+  "findings": [],
+  "reasoning": [
+    "Original frozen law_graph returns four fields, including probability_sum_error_max; original world.py serializes all four before finite.compare.",
+    "The new gate accepts exactly these fields and checks builtin int/float (rejecting bool), finite and nonnegative. No epsilon or quality gate is relaxed.",
+    "Original full input byte/SHA checks remain. The fourth field is metadata only; existing w.raw edges/terminal/posterior numeric inputs are unchanged.",
+    "The modified source is exactly the old source with the one declared block replacement. All nine other Python module bytes/SHA match the old published seal.",
+    "The eight checked original scientific/profile contract structures remain exactly equal, including budgets, methods, candidate identities and full ROG environment.",
+    "No conclusion about old v2 UNKNOWN is rewritten. This is narrow static review, not new staging or runtime qualification."
+  ],
+  "new_execution_counts": {
+    "Python_AST": 0,
+    "checkpoint_NPZ": 0,
+    "graph": 0,
+    "model": 0,
+    "DP": 0,
+    "solver": 0,
+    "native": 0,
+    "provider": 0
+  },
+  "disposition": "No blocker in the narrow correction; root may continue its publication/staging process. No science dispatched."
+}

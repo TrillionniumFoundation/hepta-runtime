@@ -1,0 +1,17 @@
+# 固定new32本地INPUTS逐字重建：只读可行性
+
+结论：有条件可行，但未执行、未证明32件bit相同。现H恢复，优先原私有ZIP字节恢复，避免新的32次枚举/64次law_graph。
+
+原run_head_edit.py以TableLaw.transition直接读冻结truth_transitions.npz；其SHA为3a62c48272d90b459622ed8818fddf36de983831fbc0c1306fc39b27345228f0。该派发路径不运行expm/generator。learned law从A的core.tables/coordinates/confusion取表，两law都用A的原confusion。TableLaw初始化仍有原physical映射浮点运算，不能称context完全无浮点数学。
+
+planning.load_context的MM转换覆盖Oracle和outcomes中的@，IndependentLaw.emission被同样改写，OwnTableLaw.emission直接调用checked_mm。它返回np.sum/einsum reference，并另与matmul作容差审计；不是有理精确运算，也不是平台位同一证明。原Actor.predict则是actual_policy_class提取的未改写NumPy@，故图位同一不能推成网络前向位同一。
+
+公开FRESH_SCHEDULES已实际只读核SHA，32,247B/9d731ddfe5a751cf78ac3ed48b3c39f492f50c1186bb71c95ccd7d3bf98c956e；完整32public足够，16IID+16OOD，无需新seed或重生成schedule。所有原动态费用/时序/可靠度/先验等字段俱全；packet是原未读placeholder，Owner不在context选入定义中。
+
+恢复必须保留full_state=True、LIFO/action/outcome顺序、按tick稳定排序、原逐步binary64费用、完整state canonical以及原common.encode（sort_keys/紧凑separators/ndarray.tolist/尾换行）。原INPUTS共32件13,993,972B，完整bytes/SHA逐件全过才准入，不能用重canonical化后hash或容差替代。原四臂forward不写public/state/表，图另建A和Oracle，且INPUTS无scores/actions依赖；新恢复可省这些forward，但仍须以全SHA验证。
+
+旧endpoint v2源码确有三键/四键接线错误：law_graph返回probability_sum_error_max第四键，world.py原样保存；retained_inputs.py只容三键。旧Git blob5464023ec3cbae62af0607c94921afd582f5f959的SHA即28c362418b0cac5e117e2747a288b63fbe7b39280f787e31f19696744730b044。根的v3只接受原四键、检查该元数据finite非负，其余数值输入保持原三数组；独立窄审已PASS（runtime blob2272a149ff246b25d50774c14c94cc86adb5a399），无容忍度放松。
+
+原ROG glibc2.43，本地父代理已观察glibc2.41；版本相同不能绕过原严格ROG profile。若以后仍选择本地新实验，必须明确新profile、新额外计算，原stage UNKNOWN不改。恢复需32枚举/64graphs/64Oracle实例；独立NPZ成员请求192，learned表transition访问192，0forward/0valueDP。全部32SHA通过后，独立三臂A/LP/PG须各15,066完整forward=45,198，不适用原v2复用旧A的30,132预算；两law×32world×3arm=192normalized-value pass（90,396state更新），若保留occupancy/risk则各192pass。不得重新拟合、改alpha、换seed，全部new32已经暴露。
+
+原四臂实际30.294369037030265wall/29.091340532CPU秒仅供工作量参照，不保证本机速度；1CPU/1GiB、CPU120/科学150/outer180和256MiB空闲可作为后续评审建议，未成为新请求。更省路径是取回完整原archive并继续独立v3原ROG profile。本轮0checkpoint/NPZ/原INPUTS解码、0graph/model/DP/solver/native；没有新科学runner/request/ref变化。
