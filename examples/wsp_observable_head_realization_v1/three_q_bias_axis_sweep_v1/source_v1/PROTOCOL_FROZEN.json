@@ -1,0 +1,112 @@
+{
+  "schema": "fixed-H-three-Q-bias-exact-sweep-protocol-v1",
+  "phase": "source-frozen-no-Hepta-execution",
+  "request_id": "wsp-fixed-H-three-Q-bias-axis-sweep-20261215-5177-v1",
+  "reference": "exact dyadic captured H dot original three Q rows; fixed retained A terminal score words",
+  "alternative_stored_score_anchor_forbidden": true,
+  "radius_exact": "1/16",
+  "axes_actions": [
+    1,
+    2,
+    3
+  ],
+  "policy_contract": {
+    "outside_tick5": "original actual A labels",
+    "inside_tick5": "original common all-state two-law Safe",
+    "common_C": "original view including tick; enforced even if captured H differs"
+  },
+  "baseline_gate": "all15066 exact reference first-index actions equal retained actual A; otherwise complete diagnostic and no sweep or anchor replacement",
+  "objective": "sum retained class equal64 G_C(action), not a fresh T5 action maximum",
+  "actual_input_roles": 137,
+  "actual_input_payload_bytes": 33995889,
+  "fixed_counts": {
+    "worlds": 32,
+    "laws_per_world": 2,
+    "states": 15066,
+    "T_states": 4529,
+    "T_classes": 3997,
+    "H49_words": 738234,
+    "H49_bytes": 5905872,
+    "exact_Q_products": 2169504,
+    "exact_Q_bias_adds": 45198,
+    "axes": 3,
+    "maximum_threshold_rows": 45198,
+    "maximum_regions": 90405,
+    "endpoint_policy_rows": 45198
+  },
+  "zero_operations": [
+    "checkpoint_candidate_encoding",
+    "model_forward",
+    "H_capture",
+    "LP_QP",
+    "gradient_update",
+    "value_DP",
+    "native",
+    "new_graph",
+    "new_seed_or_holdout"
+  ],
+  "resources": {
+    "processes": 1,
+    "CPUs": 1,
+    "RLIMIT_AS_bytes": 1073741824,
+    "RLIMIT_CPU_seconds": 180,
+    "scientific_acceptance_seconds": 210,
+    "process_alarm_seconds": 225,
+    "outer_exit_and_reap_seconds": 240,
+    "private_region_bytes_cap": 67108864,
+    "maximum_data_role_bytes": 16777216,
+    "maximum_class_logical_bytes": 67108864,
+    "explicit_executor_and_python_ELF_binding_required": true
+  },
+  "qualification": {
+    "checks": 16,
+    "binary64_grid": 8,
+    "axis_ties_and_safety": 8,
+    "type": "isolated Fraction/integer only",
+    "single_execution": true,
+    "CPU_seconds": 10,
+    "wall_seconds": 15,
+    "memory_bytes": 268435456,
+    "status": "NOT_EXECUTED_AT_SOURCE_FREEZE"
+  },
+  "selection": {
+    "one_word_per_axis": true,
+    "tie_rules": [
+      "largest exact gain",
+      "smallest absolute word delta",
+      "axis1/2/3"
+    ],
+    "future_candidate_limit": 1,
+    "no_positive_gain": "retain A, no edit",
+    "future_fullforward_and_risk_separate": true
+  },
+  "outputs": {
+    "public": [
+      "STARTED",
+      "INPUT_AUDIT",
+      "AXIS_COMPLETED",
+      "RESULTS",
+      "COMPLETE or FAILURE"
+    ],
+    "private": [
+      "AXIS_REGIONS.jsonl",
+      "AXIS.json with labels/word"
+    ],
+    "no_private_words_public": true
+  },
+  "failure": {
+    "no_retry": true,
+    "partial_files_preserved": true,
+    "early_setup_or_disk_failure_may_lack_FAILURE": true,
+    "owner_preserves_stderr_and_original_identity": true
+  },
+  "forbidden_claims": [
+    "full Q147 optimum",
+    "actual F64-axis optimum",
+    "general NDU optimum",
+    "risk acceptance",
+    "fresh holdout",
+    "production deployment"
+  ],
+  "execution_status": "NOT_DISPATCHED; exact source/path/executor binding and separate root GO required"
+}
