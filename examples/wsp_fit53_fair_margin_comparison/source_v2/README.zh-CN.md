@@ -1,0 +1,109 @@
+# 公平 Q-margin 对照：独立 source_v1 harness
+
+## 当前状态
+
+源码已准备，**没有执行资格、输入准备、优化器、真实参数编辑、模型前向、DP、native 或 provider 任务**。这不是部署好的 WSP MCP 接口。
+
+本目录实现已审数学提案中的输入绑定、两个隔离顺序优化器、唯一离线候选和独立精确证书。完整 NumpyPolicy / H audit / NDU 尚未接入。无论 affine margin 多好，source_v1 都只返回 OPTIMIZER_OBSERVATIONS_ONLY，model_quality_acceptance 与 production_adoption 固定为 false。
+
+原 WSP30 ZIP 已由根代理恢复；本次编写未读取或解码它。原 Q26、WSP32、旧四臂及新32-world协议/结果均未改动。旧 Q26 解/对偶、GD20000 系数不得进入优化器。
+
+## 文件职责
+
+| 文件 | 职责 |
+|---|---|
+| SOURCE_PROTOCOL.json | 父本/快照/A/b/目标/盒、原公开数组元数据与预算 |
+| common.py | 有界IO、create-only/fsync、CPU/内存/时间门、ledger |
+| input_snapshot.py | 原ZIP19成员链；20保留数组；current H；1500+1284比较；0模型/DP |
+| packet.py | 严格6成员common packet，拒绝额外解/对偶/评价数据 |
+| prepare_inputs.py | 输出私有packet/parent carrier、绑定和完成链 |
+| environment.py | 实际解释器/NumPy core/SciPy metadata绑定；显式已登记依赖路径 |
+| worker.py | 唯一LP或16384上限的投影超梯度 |
+| supervise.py | 两个顺序fresh进程，限时kill/reap及opaque seal；无新运输框架 |
+| outputs.py | 两worker终态后才解释结果，核完整及时输出 |
+| exact.py | stdlib Fraction、dyadic均值、独立primal/dual、条件误差界 |
+| candidate.py | 一次公共projection和候选gzip；147支持/196词/canonical往返 |
+| run_pair.py | 两阶段身份、固定顺序、证书与明确未验证的质量门 |
+| qualify_pure.py | 16个未执行的pure-stdlib非Hepta小案例 |
+
+## 同一问题及隔离边界
+
+共同目标：
+
+f(delta)=min(1,min_i(b_i-a_i dot delta)), delta in [-Rwork,Rwork]^147。
+
+Rwork=134217727/2147483648，R0=268435455/4294967296，要求2^-16。LP t仅上界1，是已明确的signed扩展；负值不能算原非负t可行primal。梯度从零增量开始，固定eta=Rwork/128、最多16384完整步、优化FP64 GEMV、first-row tie、逐步clip；输出完成K步输入迭代delta_0..delta_(K-1)的精确dyadic均值转F64。不在平均/最好/末迭代中看验证成绩选取。
+
+两个worker使用同一sealed包的逐字副本、不同cwd/输出目录、新进程；父控制器等双方终态及opaque seal后才解码参数与指标。这是已审代码的进程/IO隔离，**不是抵抗恶意同UID程序的操作系统sandbox**。
+
+每个算法只给一个推荐。LP最多一次调用，无外部warm start、重试、尺度搜索、候选混合或第二目标。旧解/旧对偶没有输入字段。A/exact RHS/row元数据必须等于current快照已公布身份，不能替换成原Q26另一份H。数值b64双方相同，精确证明仍用原Fraction RHS。
+
+## 环境：不能假设裸 Python 自带依赖
+
+ENVIRONMENT_BINDING_TEMPLATE的四个SHA必须用实际已审核身份填充。python_dependency_root可指定已登记绝对目录，指定时NumPy/SciPy/core必须来自该目录。null仅表示固定compute image的正常安装路径。
+
+没有扫描找环境、pip、安装或备用解释器。Python须3.12，NumPy2.3.5，SciPy1.17.0；实际exe/core/metadata SHA须匹配。compute image摘要是HeptaCompute/root的外部可信绑定，不冒充本harness独立image attestation，也不当作完整模型profile或GEMV运算结构证明。
+
+准备与pair可在不同已登记环境，但packet必须相同；pair内parent/两worker的fingerprint相同。本地已安装库可以在根核验后填写；原WSP30版本相同不等于完整数值profile相同。WSP32完整前向profile门在本目录仍未执行。
+
+## HeptaCompute入口
+
+使用现有HeptaCompute执行普通Python CLI，不新增SSH/H operator、账户、provider适配或运输重试层。以下仅是接口，不是GO：
+
+prepare_inputs.py 参数：
+- --snapshot 原WSP30 ZIP绝对路径
+- --parent 原A gzip绝对路径
+- --out 新独占目录，位于源码之外
+- --source-seal-sha256 本目录SOURCE_SEAL完整SHA
+- --environment-binding 已封存环境JSON绝对路径
+- --environment-binding-sha256 该JSON完整SHA
+
+成功状态只是INPUTS_BOUND_OPTIMIZERS_NOT_RUN。COMMON_PACKET.zip和PARENT_CANONICAL.json为私有。后续须绑定INPUT_BINDING、PREPARATION_RECEIPT、MANIFEST、COMPLETE的完整摘要。
+
+run_pair.py 参数：
+- --prepared-dir 原准备目录
+- --run-binding 后续根审核的实际RUN_BINDING JSON
+- --run-binding-sha256 其完整SHA
+- --out 新独占目录
+- --source-seal-sha256 同一seal SHA
+
+模板有null，缺摘要拒绝；不可直接派发。root先审源码/资格，再分别审批输入准备和确切paired请求。参数不能覆盖目标、盒、步数或添加warm start。
+
+## 精确证书和候选
+
+LP simplex由本次marginal取负、截非负并精确归一构造；缺失/无效/全零仅U=1。投影simplex为本次active-row整数次数/K，含cap。上界保留R*||A^T p||1。自己的上界先单列；双输出封存后可取共同最小上界作共享参考，不反馈，不称双方独立产生。
+
+共同最终projection记录原始违反量和变化词。每臂只写一次候选gzip、重读canonical与196个头词，actual delta是F(new)-F(old)。R0、Frobenius、非Q内容与Belief独立检查。原gzip未被改写；不能将重编码称作原文件恢复。
+
+负signed保持原值；越盒无primal下界；原非负t gap仅L>=0时给出；只有严格U<m才排除要求，U=m不排除。投影误差界的机器算术前提始终标为NOT_CERTIFIED_BY_THIS_HARNESS。最终exact endpoint证书不依赖机器迭代定理已证。
+
+## 资源和计数细化
+
+- 准备：1CPU/1GiB/CPU60秒/wall90秒，0模型/LP/DP；原ZIP和父本各读一次，原NPZ20数组。
+- pair父进程：1CPU/1GiB/CPU420秒/wall810秒。
+- 每个顺序worker：1CPU/1GiB/CPU60秒；优化soft wall50秒。结果接受85秒，最多5秒kill/reap，外层90秒。超CPU或不及时返回不采纳；未reap就停止整对，不再启动下一个。
+- 两阶段CPU上限60+420+2*60=600；科学wall预算90+810=900。审核/排队/传输等待另列，不能隐藏或称端到端零等待。
+- HeptaCompute须提供2GiB聚合内存门；父和单个worker各1GiB。新artifact合计64MiB。
+- 小资格是独立的事前10CPU秒/30wall秒任务，不能算成真实优化或模型结果。
+
+分阶段冻结需要额外解码一次prepared canonical parent：准备时原父本JSON一次；pair时carrier一次；每候选JSON往返一次（最多两次）。不能写“全程只解码一次父本”。packet由两个worker各加载一次、parent证书器一次，共3次；不是原NPZ重新解码3次。
+
+worker记录LP始发/返回、projected run/step、GEMV始发/完成。parent-only计数与worker计数分开。缺返回、UNKNOWN和硬截止不是零调用；保守可能上界仍1LP/16384步。supervisor的RUSAGE_CHILDREN差额包含启动/收尾；worker内部优化时间不能代表端到端。公共结果引用原prepare收据、child CPU与parent CPU，历史表示/oldguard标签生成成本仍未重测，不能填零。
+
+## 持久化与失败边界
+
+创建式输出、文件和父目录fsync、intent/完成ledger；不删claim、不换key重投、不采纳迟到结果。磁盘拒写、进程未返回等可能使FAILURE/COMPLETE未写完；仅保留已存在证据并标未决，不声称无条件持久化或回滚。
+
+private/内包含完整worker结果、active counts、浮点向量、候选、精确witness；public/仅哈希/标量界/计数/成本。不得默认公开private目录。未完成的完整forward/H/NDU门始终不能PASS，生产采用为false。
+
+## 小资格和缺口
+
+QUALIFICATION_PLAN有16个固定pure-stdlib案例；QUALIFICATION_REQUEST_TEMPLATE只接现有HeptaCompute资源接口。**尚未运行，没有16/16结果**。
+
+案例涉及残差对偶、负signed、U=m、越盒、无效simplex、cap计数、dyadic消去/次正规数、拒绝不改变累加器、真实加法舍入、公共projection、两种tie、未reap禁止后续worker及缺完整证据不接纳。0 NumPy/SciPy导入、0 Popen、0真实数据/模型/DP/native/solver。
+
+这些资格不验证真实NPZ loader、GEMV、HiGHS、OS超时/reap或完整模型/NDU。Python语法/导入也没有在本次源码编写中通过executor试跑；根审后这16个小案例会首先验证所导入核心模块，而尚未导入的模块仍须后续单独门。不得将pure PASS扩大为端到端科学成功。
+
+## source_v2 的观察截止修正
+
+source_v1 完整保留且未执行资格或科学任务。v2 仅修复 supervisor 的接受时刻：wait 成功返回后立即读取 monotonic，实际观察时刻必须不晚于起始时刻 +85 秒；85 秒之后到 90 秒之间只允许收集或 reap，不能接受为及时优化器返回。新增第 17 个纯控制检查验证截止前、恰等于截止、截止后一 ULP、90 秒与缺失时刻，不启动进程，也不等待 85 秒。数值算法、1 次 LP、16,384 步上界、一候选每臂和所有资源上限不变；17 项资格仍全部未执行。

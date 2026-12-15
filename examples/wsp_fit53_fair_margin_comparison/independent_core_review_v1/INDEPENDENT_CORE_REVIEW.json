@@ -1,0 +1,69 @@
+{
+  "schema": "fair-margin-core-independent-static-review-v1",
+  "reviewer": "native_snapshot",
+  "reviewer_relation": "not_author_of_fair_margin_harness; independent static code review",
+  "status": "PASS_CORE_SCOPE_WITH_NONBLOCKING_REFERENCE_DOMAIN_ANNOTATION",
+  "source_directory": "/workspace/scratch/51771058d29e/fair_margin_harness_5177_v1/source_v1",
+  "source_seal": {
+    "bytes": 2712,
+    "sha256": "12a722ac77984f3546639704b33d23b91a686e9194a83c2edcc3a3bf0cdf2914",
+    "listed_members": 18,
+    "all_member_length_and_sha_checks_pass": true
+  },
+  "protocol_sha256": "dd85c4a8e5d1ca703b3a721fcfc46f3521c0755d8ac661d6b874fbe2c1e96de9",
+  "core_bindings": {
+    "exact.py": "ca9f26d05092fd9e177d18da327a56c0b5b61207504767ffe599aec3e59479a9",
+    "worker.py": "c1fb955f555efcda018c92abda72267738969c603c6c83babb27cd6986e29c15",
+    "candidate.py": "479c43aafdbdef73d5432d74733033b43e964a04c079dbe93bbfc091abe5964b",
+    "packet.py": "deade2a6e8a5ece838d6d0f723b6607e12bd784949e1d39e4f0ab726991d4fc2",
+    "input_snapshot.py": "034a54282e7d0384ada9e1c69b52ce59484888804ab1bd78961d7d898bef7f02",
+    "run_pair.py": "abf2cd0a887000c5ae828988ddb7b7ce068e6ffcea7137b03e8022592665fae6",
+    "outputs.py": "5ee196acf1b59a4224eb7436ae9bb069e1b396c9f84d2a278fb5578f39f80efe",
+    "qualify_pure.py": "88c1931da29c2bbda4284d9881c0cea2a26db422ea6763f51b6a6bf46fa943b5"
+  },
+  "static_conclusions": [
+    "Both fresh workers consume the same exact 1500x147 A, b64 and work box. LP maximizes t with A*delta+t<=b64, t<=1, no t lower bound; projected supergradient maximizes the identical signed concave objective.",
+    "Projected step uses -A[selected_row], zero for cap, then common exact-endpoint box projection. Actual binary64 iterations are not confused with exact ideal-real dynamics.",
+    "DyadicSum stores exact signed integer sums of all complete pre-update iterates delta_0..delta_(K-1), and parent reconstructs/rounds the rational mean once. No best-iterate selection or online floating mean is hidden.",
+    "Own LP multipliers and own projected active counts independently produce nonnegative exact simplex vectors including cap. The R*||A^T p||_1 residual correction is retained.",
+    "The common minimum dual upper is created only after both outputs are sealed and remains separately labelled; it is not returned to either optimizer.",
+    "Only 147 Q words are replaced. Parent canonical identity, frozen Belief words, all 196 stored head words and actual Fraction(new)-Fraction(old) are checked on one candidate roundtrip per arm.",
+    "Current WSP30 whole ZIP/member identity, parent gzip/canonical identity, observed H and target hashes and exact A/RHS/row hashes bind the true retained cohort. Synthetic qualification cannot supply the fixed real packet.",
+    "Fixed terminal 1284 comparisons preserve original first-index strict/weak semantics before optimization; editable 1500 rows use their exact rational baseline RHS, not rounded cached Q scores.",
+    "Negative signed margin remains negative; it is not a valid nonnegative-t primal. Out-of-box recommendations have no certified primal. Only strict U<required excludes the target margin.",
+    "Full forward, hidden audit, NDU and production gates are explicitly NOT_RUN/false. No endpoint affine certificate is presented as full model quality."
+  ],
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    {
+      "id": "REFERENCE_DOMAIN_OF_CONDITIONAL_FINAL_BOUND",
+      "location": "run_pair.py::certify_arm, conditional_final_bound; SOURCE_PROTOCOL.json problem.reserve_optimum_difference_bound",
+      "finding": "The conditional final bound is B_work+E_average+E_storage and therefore refers to F_Rwork^* - f(delta_stored). Its field name does not itself carry this reference domain. It must not be read as the larger actual-box optimum gap F_R0^* - f(delta_stored).",
+      "why_not_current_objective_bug": "The frozen primary algorithm objective is explicitly the work box, and the exact endpoint actual_certificate separately recomputes an R0 upper. No incorrect R0 gap is currently asserted by the core mathematical function.",
+      "minimal_annotation": "Add reference_optimum='work_box' (and explicit not_actual_box_gap) to this result. If an R0 conditional bound is desired, add 98*(R0-Rwork), retaining both fields and the conditional-only status.",
+      "purely_symbolic_counterexample": "For 0<R<R0<1, f(x)=min(1,x) and candidate x=R: work-box optimality gap is 0, actual-box gap is R0-R>0. No execution or data construction performed."
+    }
+  ],
+  "excluded_known_item": "The author/root are already amending supervise 85-second acceptance versus 90-second outer time classification. This review is not acceptance of that old timing clause and does not duplicate its fix.",
+  "limitations": [
+    "Static source review, not Python AST/import execution or the 16-case qualification.",
+    "No NPZ/checkpoint/model/library numerical call, optimizer, candidate generation, DP, native or host.",
+    "The environment fingerprint does not prove complete numerical-profile equivalence; the source says so. Conditional convergence assumptions remain unverified.",
+    "This reviews a fixed exposed-cohort linear-head optimizer comparison, not full-network gradient training or fresh-distribution quality."
+  ],
+  "actual_execution_counts": {
+    "harness_imports": 0,
+    "qualification_runs": 0,
+    "numpy_imports": 0,
+    "scipy_imports": 0,
+    "checkpoint_reads": 0,
+    "npz_decodes": 0,
+    "solver_calls": 0,
+    "model_calls": 0,
+    "dp_calls": 0,
+    "native_calls": 0,
+    "host_calls": 0,
+    "git_api_calls": 0
+  },
+  "local_metadata_only": "Source file reads, JSON source-protocol parsing and text byte/SHA verification."
+}

@@ -1,0 +1,633 @@
+{
+  "schema": "fair-margin-source-protocol-v1",
+  "status": "SOURCE_PREPARED_NO_EXECUTION",
+  "proposal_sha256": "2830d716fcda21ca8590ca74ce367f7959c0dfc0d55b0a93f57869fe0dda6003",
+  "implemented_scope": "Bound retained snapshot assembly; two sequential fresh optimization workers; one candidate per arm; independent exact primal/dual and conditional convergence reporting.",
+  "not_implemented_or_claimed": [
+    "Complete NumpyPolicy forward evaluation",
+    "Independent H audit",
+    "NDU/legacy-float DP evaluation",
+    "Native optimizer or HIA integration",
+    "Production registration/adoption"
+  ],
+  "final_quality_gate": "NOT_EVALUATED; local model acceptance is always false in source_v1, irrespective of affine certificates.",
+  "input": {
+    "name": "fair_margin_current_snapshot_old1004_v1",
+    "role": "Already-exposed development cohort; not a fresh or unseen holdout.",
+    "chosen_snapshot": "WSP30 observations separately validated by WSP32",
+    "snapshot_archive": {
+      "bytes": 440923,
+      "sha256": "3e1e137a721d33c6344adcfc4c0332413573eb8d8e7b7647983d771d399e193f",
+      "schema_source": "S11",
+      "exact_members": 19,
+      "public_members": 13,
+      "private_members": 6,
+      "max_member_bytes": 2000000,
+      "whole_and_member_hashes_required": true
+    },
+    "parent": {
+      "gzip_sha256": "f08c9cf21a819ab3b666447533caa3cfbc022a3da2da4ea11df07d8268513edd",
+      "canonical_sha256": "a8ee86a325ff01069177f33b3c7f617d5d2fa7135336779d99a261e43a1a3ea2",
+      "retain_original_gzip_bytes": true
+    },
+    "worlds": [
+      {
+        "world_id": "fit53_prospective_law_audit_20261214_v1/iid/0",
+        "states": 459,
+        "original_q26_H_sha256": "4d7336395b33556a96a24d6e981a2e0a4be49457fdfefe062c41601befbd1a74",
+        "chosen_snapshot_H_sha256": "600db1833111afe8b4fbc4bf0e4b69eed2f5c06acce7d453fde165c6c1543b2e",
+        "target_actions_sha256": "d5cc8d1d011b658a6423847a4bcce6cf900f98f9f2a1f94ef8e4525c45a56afc",
+        "normalized_known_graph_sha256": {
+          "independent": "3b6cff66a51ac9c079c50e5bec0ce202c88d17000cb9956e511234fe5d923875",
+          "learned": "13d018fc0477f3330b1217670def570520d6f4ee872342bf60b07517f3d624c4"
+        },
+        "retained_oldguard_exact_value_sha256": {
+          "independent": "b9fbbc0e492ab51845f17f20fcc66995532dc116789c1738ce203c19992d50f8",
+          "learned": "9649b8fedd440549bb0e440d46924e9170b53a65179913f8315348be760ba9e7"
+        }
+      },
+      {
+        "world_id": "fit53_prospective_law_audit_20261214_v1/ood/0",
+        "states": 545,
+        "original_q26_H_sha256": "5047978ba7da169967bd3e216501dacc81f9b08e1777f14575e634f82abec9dc",
+        "chosen_snapshot_H_sha256": "e79a9bd37b4a05283f83d0d696d593bbf1636f4c1dc2b0cb6e823ef5a4c83dbe",
+        "target_actions_sha256": "f472bc0de305ff6bcbc5f3dae7e1ce09d62bf120433a508b89efe9983f4d1fb0",
+        "normalized_known_graph_sha256": {
+          "independent": "ce1dc3425827429e6a6d247f2bb44868b9a53435dec612e42e6df0ded50de3d5",
+          "learned": "6a4ecd6d93da3ba1292bb190bf0af0c43befa0601167f5a54d3458c81a571d12"
+        },
+        "retained_oldguard_exact_value_sha256": {
+          "independent": "b1fe63e8d8d13989d9c884241f2f777b68151b64e1857b8bd53ebded1e146717",
+          "learned": "08d9d5bfb43312775b3e6b817d2b0729c8256db0193aeacd95610c8908306e0c"
+        }
+      }
+    ],
+    "states_total": 1004,
+    "masked_action_domain": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "shared_target_policy": "The already-fixed oldguard action in each retained state; no target regeneration.",
+    "current_affine_identity": {
+      "A_sha256": "e16fdc6dc441edd9a25c78a3386c8a53b1954776fe80973ea67b314467760099",
+      "exact_rhs_sha256": "7479f18b08ba93335321998b3f4138509a7f774a7eeded4059f6aacfbd2b9e27",
+      "row_metadata_sha256": "a9ec6123e28b5596799027c8b32a0cfdc2b213dfadd39d7641c0a94d2206fa4f",
+      "editable_rows": 1500,
+      "width": 147,
+      "strict_rows": 723,
+      "weak_rows": 777,
+      "fixed_terminal_rows": 1284
+    },
+    "former_Q26_affine_identity_do_not_reuse": {
+      "A_sha256": "101a9cce783aff9cabd2d7a6ad91b5760348d416a6e0481989a9985819ca4b67",
+      "exact_rhs_sha256": "a3cdae10c9bc7a71a6117efc309e06cee8a789d2020383155e393996261c4227",
+      "row_metadata_sha256": "a9ec6123e28b5596799027c8b32a0cfdc2b213dfadd39d7641c0a94d2206fa4f"
+    },
+    "original_Q26_H_equals_current_H": false,
+    "automatic_input_substitution": false,
+    "regenerate_hidden_or_worlds": false,
+    "new_holdout_count": 0,
+    "newly_registered_random_seeds": [],
+    "result_scope": "Conditional on this exposed finite cohort and four fixed point-law graphs."
+  },
+  "world_observations": [
+    {
+      "world_index": 0,
+      "public_member": "run/WORLD_0.json",
+      "bytes": 5579,
+      "sha256": "917c919c2629857ae90f23b62599882415837d1c1e255cd27096745041b71d7e",
+      "root_sha256": "b6e47ecedee6ae430a0020d831515b2ac2bbb075d6440d004dec43184d42e925",
+      "state_order_sha256": "9d1282763e2ceb52664891405c0c41e97016656027639a198957fc3420150271",
+      "action_map_sha256": "57e676126024c341001e7ecdcece9fd05b07f4cc41b472afccb238e954a49d50",
+      "arrays": {
+        "H": {
+          "c_contiguous": true,
+          "dtype": "<f8",
+          "expected_sha256": "4d7336395b33556a96a24d6e981a2e0a4be49457fdfefe062c41601befbd1a74",
+          "finite": true,
+          "maximum_absolute": 1,
+          "native_bytes_sha256": "600db1833111afe8b4fbc4bf0e4b69eed2f5c06acce7d453fde165c6c1543b2e",
+          "shape": [
+            459,
+            49
+          ],
+          "strides": [
+            392,
+            8
+          ]
+        },
+        "scores": {
+          "c_contiguous": true,
+          "dtype": "<f8",
+          "finite": true,
+          "maximum_absolute": 0.6299665950540148,
+          "native_bytes_sha256": "f1d05d2b235ab57843c6bab7bc83ff054d2852d0bd5dfea0fbbc7f66d3d4eebf",
+          "shape": [
+            459,
+            6
+          ],
+          "strides": [
+            48,
+            8
+          ]
+        },
+        "target": {
+          "c_contiguous": true,
+          "dtype": "<i8",
+          "expected_sha256": "d5cc8d1d011b658a6423847a4bcce6cf900f98f9f2a1f94ef8e4525c45a56afc",
+          "finite": true,
+          "maximum_absolute": 5,
+          "native_bytes_sha256": "d5cc8d1d011b658a6423847a4bcce6cf900f98f9f2a1f94ef8e4525c45a56afc",
+          "shape": [
+            459
+          ],
+          "strides": [
+            8
+          ]
+        },
+        "baseline_actions": {
+          "c_contiguous": true,
+          "dtype": "<i8",
+          "finite": true,
+          "maximum_absolute": 5,
+          "native_bytes_sha256": "b399b61eab65e1cc1c09c7d969dff4dc9b3c45a6596a186a488dbb8b5b5b9bc9",
+          "shape": [
+            459
+          ],
+          "strides": [
+            8
+          ]
+        },
+        "checked_actions": {
+          "c_contiguous": true,
+          "dtype": "<i8",
+          "finite": true,
+          "maximum_absolute": 5,
+          "native_bytes_sha256": "b399b61eab65e1cc1c09c7d969dff4dc9b3c45a6596a186a488dbb8b5b5b9bc9",
+          "shape": [
+            459
+          ],
+          "strides": [
+            8
+          ]
+        },
+        "masks": {
+          "c_contiguous": true,
+          "dtype": "|b1",
+          "finite": true,
+          "maximum_absolute": 1,
+          "native_bytes_sha256": "c5ec998db4d91c44ae7686599880759406dc4a4718d907ec2b75f98131cf22c4",
+          "shape": [
+            459,
+            6
+          ],
+          "strides": [
+            6,
+            1
+          ]
+        },
+        "learned__posterior": {
+          "c_contiguous": true,
+          "dtype": "<f8",
+          "finite": true,
+          "maximum_absolute": 0.7738516082788236,
+          "native_bytes_sha256": "4ab09dca795702dc2fe53c3de2c4882666eb6ce52beaf5e54008d0f873263d41",
+          "shape": [
+            459
+          ],
+          "strides": [
+            8
+          ]
+        },
+        "learned__terminal_rewards": {
+          "c_contiguous": true,
+          "dtype": "<f8",
+          "finite": true,
+          "maximum_absolute": 0.5477032165576472,
+          "native_bytes_sha256": "eae212fcd4f50aa4c43db54f215ef2c871be9b1a70ba3ef3889a8d9a19b82450",
+          "shape": [
+            459,
+            6
+          ],
+          "strides": [
+            48,
+            8
+          ]
+        },
+        "independent__posterior": {
+          "c_contiguous": true,
+          "dtype": "<f8",
+          "finite": true,
+          "maximum_absolute": 0.7842775741549506,
+          "native_bytes_sha256": "efa9bc3d269146aaeaf09636245660c2ab218d5faff63ce1dfbe8f2e830ad29e",
+          "shape": [
+            459
+          ],
+          "strides": [
+            8
+          ]
+        },
+        "independent__terminal_rewards": {
+          "c_contiguous": true,
+          "dtype": "<f8",
+          "finite": true,
+          "maximum_absolute": 0.5789021045816196,
+          "native_bytes_sha256": "40716eee13fb9b775aad1c54e6e84e3ff6289e2974720b27a1d51e303c687ef0",
+          "shape": [
+            459,
+            6
+          ],
+          "strides": [
+            48,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "world_index": 1,
+      "public_member": "run/WORLD_1.json",
+      "bytes": 5575,
+      "sha256": "c7d1ccdf4f0dc85e4194b9c00a1d6c20d3b2ab7a442cffd795ea6396dbe89f42",
+      "root_sha256": "b6e47ecedee6ae430a0020d831515b2ac2bbb075d6440d004dec43184d42e925",
+      "state_order_sha256": "9e3dff9db4a7e6e3ee777648c20b5bbe56cdc7dad964c1936b8579edb98608c6",
+      "action_map_sha256": "32fe8e3e3e1580f985728405bbfc51c58a30f1cc9a6d1af4f1800bddf15b49e6",
+      "arrays": {
+        "H": {
+          "c_contiguous": true,
+          "dtype": "<f8",
+          "expected_sha256": "5047978ba7da169967bd3e216501dacc81f9b08e1777f14575e634f82abec9dc",
+          "finite": true,
+          "maximum_absolute": 1,
+          "native_bytes_sha256": "e79a9bd37b4a05283f83d0d696d593bbf1636f4c1dc2b0cb6e823ef5a4c83dbe",
+          "shape": [
+            545,
+            49
+          ],
+          "strides": [
+            392,
+            8
+          ]
+        },
+        "scores": {
+          "c_contiguous": true,
+          "dtype": "<f8",
+          "finite": true,
+          "maximum_absolute": 0.492099695196176,
+          "native_bytes_sha256": "4525e1593d7b9ee31691a3c3f6e198c19ee179efd98479d2d369650e3e260155",
+          "shape": [
+            545,
+            6
+          ],
+          "strides": [
+            48,
+            8
+          ]
+        },
+        "target": {
+          "c_contiguous": true,
+          "dtype": "<i8",
+          "expected_sha256": "f472bc0de305ff6bcbc5f3dae7e1ce09d62bf120433a508b89efe9983f4d1fb0",
+          "finite": true,
+          "maximum_absolute": 5,
+          "native_bytes_sha256": "f472bc0de305ff6bcbc5f3dae7e1ce09d62bf120433a508b89efe9983f4d1fb0",
+          "shape": [
+            545
+          ],
+          "strides": [
+            8
+          ]
+        },
+        "baseline_actions": {
+          "c_contiguous": true,
+          "dtype": "<i8",
+          "finite": true,
+          "maximum_absolute": 5,
+          "native_bytes_sha256": "f472bc0de305ff6bcbc5f3dae7e1ce09d62bf120433a508b89efe9983f4d1fb0",
+          "shape": [
+            545
+          ],
+          "strides": [
+            8
+          ]
+        },
+        "checked_actions": {
+          "c_contiguous": true,
+          "dtype": "<i8",
+          "finite": true,
+          "maximum_absolute": 5,
+          "native_bytes_sha256": "f472bc0de305ff6bcbc5f3dae7e1ce09d62bf120433a508b89efe9983f4d1fb0",
+          "shape": [
+            545
+          ],
+          "strides": [
+            8
+          ]
+        },
+        "masks": {
+          "c_contiguous": true,
+          "dtype": "|b1",
+          "finite": true,
+          "maximum_absolute": 1,
+          "native_bytes_sha256": "24add20053ab12db5e73fb692701cd4a0cd1e1be672d3a9fafc8f0689fa46a58",
+          "shape": [
+            545,
+            6
+          ],
+          "strides": [
+            6,
+            1
+          ]
+        },
+        "learned__posterior": {
+          "c_contiguous": true,
+          "dtype": "<f8",
+          "finite": true,
+          "maximum_absolute": 0.750283922394096,
+          "native_bytes_sha256": "34ef04e65f8003e494ff9660dfc8804f39a54990f34ad02471a3cee83f2ee790",
+          "shape": [
+            545
+          ],
+          "strides": [
+            8
+          ]
+        },
+        "learned__terminal_rewards": {
+          "c_contiguous": true,
+          "dtype": "<f8",
+          "finite": true,
+          "maximum_absolute": 0.500567844788192,
+          "native_bytes_sha256": "71daff351f8791e726e548f7c8b08a396241d0c1f037ac50e4f132f977e97d6f",
+          "shape": [
+            545,
+            6
+          ],
+          "strides": [
+            48,
+            8
+          ]
+        },
+        "independent__posterior": {
+          "c_contiguous": true,
+          "dtype": "<f8",
+          "finite": true,
+          "maximum_absolute": 0.7754697495640552,
+          "native_bytes_sha256": "8f079d23a028a27ef002b2a58a380ce08fb91ab190621cd8ab0b4fee46e3ddaa",
+          "shape": [
+            545
+          ],
+          "strides": [
+            8
+          ]
+        },
+        "independent__terminal_rewards": {
+          "c_contiguous": true,
+          "dtype": "<f8",
+          "finite": true,
+          "maximum_absolute": 0.5509394991281105,
+          "native_bytes_sha256": "68dae1239d661e357f6736034122dd0eba3b893930a27b7095996217dc4733a3",
+          "shape": [
+            545,
+            6
+          ],
+          "strides": [
+            48,
+            8
+          ]
+        }
+      }
+    }
+  ],
+  "snapshot_protocol_sha256": "12aa39a621928438c40abeb2fc80698ce3d6dd5276572993baad063b5f22a231",
+  "snapshot_public_members": [
+    "HOST_TRANSPORT_DECISION.json",
+    "HOST_TRANSPORT_RECEIPT.json",
+    "science.stdout.log",
+    "science.stderr.log",
+    "run/RUN_STARTED.json",
+    "run/BEFORE_PREPARE_0.json",
+    "run/BEFORE_PREPARE_1.json",
+    "run/WORLD_0.json",
+    "run/WORLD_1.json",
+    "run/NUMERIC_PROFILE.json",
+    "run/RESULTS.json",
+    "run/MANIFEST.json",
+    "run/COMPLETE.json"
+  ],
+  "snapshot_private_members": [
+    "WORLD_0.npz",
+    "WORLD_1.npz",
+    "GRAPH_0.json.gz",
+    "GRAPH_1.json.gz",
+    "RUNTIME_PROFILE.json",
+    "SNAPSHOT_MANIFEST.json"
+  ],
+  "problem": {
+    "editable_actions": [
+      1,
+      2,
+      3
+    ],
+    "head_shape": [
+      4,
+      49
+    ],
+    "editable_shape": [
+      3,
+      49
+    ],
+    "editable_binary64_words": 147,
+    "belief_fixed_words": 49,
+    "feature_width": 49,
+    "hidden_features": 48,
+    "bias_word_exact": "1",
+    "require_abs_stored_hidden_le_one": true,
+    "max_nonzero_coefficients_per_row": 98,
+    "require_abs_A_entry_le_one": true,
+    "gradient_l2_squared_upper": "98",
+    "row_l1_upper": "98",
+    "exact_model": "F(stored H) dot (F(parent head)+delta); fixed-terminal F(stored complete-forward scores). Not old rounded Q output plus H*delta.",
+    "inequality_sign": "competitor block +h; target block -h; A*delta+t<=b",
+    "b_exact": "Original finite-word rational RHS with no b64 substitution in certification.",
+    "b64_rule": "Nearest-even binary64 of each exact RHS, same bytes to both workers.",
+    "fixed_terminal_gate": "Original first-index tie rule before any optimizer; incompatible fixed comparisons imply both arms BLOCKED_FIXED_TERMINAL.",
+    "work_box": "134217727/2147483648",
+    "actual_box": "268435455/4294967296",
+    "addition_reserve": "1/4294967296",
+    "earlier_frobenius_cap": "1.006604115",
+    "cap": "1",
+    "required_exact_affine_margin": "1/65536",
+    "required_actual_machine_margin": "1/131072",
+    "objective": "F_R*=max_{delta in [-R,R]^147} min(1,min_i(b_i-a_i.delta))",
+    "signed_extension": {
+      "both_arms_same": true,
+      "LP_t_lower": null,
+      "LP_t_upper": "1",
+      "original_Q26_t_lower": "0",
+      "equivalence": "If F_R*>=0, the original nonnegative-t LP has the same optimum. If F_R*<0 it is infeasible.",
+      "negative_margin_is_accepted_primal": false,
+      "old_Q26_source_modified": false
+    },
+    "actual_delta_rule": "Fraction(reloaded new binary64 word)-Fraction(parent binary64 word)",
+    "algorithm_primal_domain": "work_box using projected recommendation",
+    "model_primal_domain": "actual_box using actual stored-word delta",
+    "reserve_optimum_difference_bound": "98*(actual_box-work_box)",
+    "forbidden_objective_changes": [
+      "ridge loss",
+      "cross-entropy",
+      "Brier optimization",
+      "softmin/logsumexp objective",
+      "new regularizer",
+      "new labels",
+      "NDU-based target reselection"
+    ]
+  },
+  "algorithm": {
+    "order": [
+      "direct_lp",
+      "projected_supergradient"
+    ],
+    "maximum_steps": 16384,
+    "eta": "work_box/128",
+    "one_LP": true,
+    "one_recommendation_per_arm": true,
+    "common_final_box_projection": true,
+    "signed_LP": true
+  },
+  "resources": {
+    "prepare_cpu_seconds": 60,
+    "prepare_wall_seconds": 90,
+    "worker_CPU_hard_seconds": 60,
+    "worker_wall_hard_seconds": 90,
+    "worker_soft_wall_seconds": 50,
+    "worker_memory_bytes": 1073741824,
+    "parent_memory_bytes": 1073741824,
+    "parent_CPU_hard_seconds": 420,
+    "pair_wall_seconds": 810,
+    "aggregate_CPU_max_seconds": 600,
+    "aggregate_memory_limit_required_from_HeptaCompute": 2147483648,
+    "certificate_CPU_seconds_per_arm": 180,
+    "certificate_wall_seconds_per_arm": 240,
+    "artifact_bytes_max": 67108864,
+    "packet_bytes_max": 8388608,
+    "worker_acceptance_wall_seconds": 85,
+    "worker_kill_reap_reserve_seconds": 5,
+    "prepare_plus_pair_scientific_wall_seconds": 900,
+    "prepare_plus_pair_aggregate_CPU_seconds": 600,
+    "qualification_CPU_seconds": 10,
+    "qualification_wall_seconds": 30,
+    "qualification_accounting": "Separate prior pure qualification; not an optimizer or model run."
+  },
+  "control": {
+    "fresh_out_only": true,
+    "no_retry": true,
+    "unknown_no_new_key": true,
+    "separate_worker_directories": true,
+    "worker_isolation": "Process and IO isolation for reviewed code, not an adversarial same-UID filesystem sandbox.",
+    "old_solution_or_dual_input": false,
+    "root_owns_dispatch_and_git_refs": true,
+    "source_v1_additional_counting_notes": [
+      "Bare portable Python is not assumed to provide NumPy/SciPy. A separately frozen environment binding supplies an optional registered dependency root; there is no installation/discovery/fallback.",
+      "Common input prepare and pair are separate phases. One prepared parent-carrier JSON decode is additional to the original parent decode, and is counted.",
+      "90-second worker outer wall includes an 85-second result-acceptance deadline plus up to 5 seconds kill/reap reserve. A failed reap stops the pair; no next worker.",
+      "Exact affine success cannot pass full-forward/H/NDU gates. source_v1 does not implement those evaluators and cannot produce model acceptance."
+    ]
+  },
+  "numerics": {
+    "python_major_minor": [
+      3,
+      12
+    ],
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "threads": 1,
+    "CPU_affinity_count": 1,
+    "conditional_bound_never_automatically_certified": true
+  },
+  "staged_decode_accounting": {
+    "preparation_original_parent_JSON": 1,
+    "paired_process_prepared_parent_carrier_JSON": 1,
+    "candidate_roundtrip_JSON_max": 2,
+    "snapshot_npz_arrays_once": 20,
+    "common_packet_loads_max": 3,
+    "explanation": "Compared with a single in-memory phase, freezing a prepare artifact and launching a later pair requires one additional decode of the prepared canonical parent carrier. Count it separately; do not claim one total parent decode. Packet is loaded independently by each worker and once by the parent certifier."
+  },
+  "data_ownership": {
+    "private": [
+      "COMMON_PACKET.zip",
+      "PARENT_CANONICAL.json",
+      "worker RAW_DELTA.f64",
+      "worker MARGINALS.f64 or DYADIC_SUM.json",
+      "candidate gzip and exact delta/dual witnesses"
+    ],
+    "public": "Only aggregate receipts, counts, problem/source hashes, exact scalar bounds, timing and failure state; do not publish private artifacts by directory-wide default."
+  },
+  "current_counters": {
+    "model": 0,
+    "solver": 0,
+    "host": 0,
+    "provider": 0,
+    "native": 0,
+    "DP": 0,
+    "build": 0,
+    "real_candidate": 0,
+    "qualification_execution": 0
+  },
+  "qualification_gate": "Planned small pure-stdlib non-Hepta checks only; neither performed nor passed in this source seal.",
+  "qualification": {
+    "status": "V2_LIMITED_FUNCTION_REUSE_PLUS_NEW_NUMPY_REGRESSION_PLANNED",
+    "case_count": 17,
+    "source": "qualify_pure.py",
+    "plan": "QUALIFICATION_PLAN.json",
+    "NumPy_imports": 0,
+    "solver_calls": 0,
+    "process_launches": 0,
+    "real_checkpoint_reads": 0,
+    "reuse_record": "QUALIFICATION_REUSE_V2.json",
+    "current_source_seal_tested_by_prior_run": false,
+    "new_regression_plan": "NUMPY_SERIALIZATION_PLAN.json"
+  },
+  "source_revision": 4,
+  "supervisor_acceptance_amendment": {
+    "reason": "Configured wait timeout did not itself certify the monotonic observation timestamp.",
+    "acceptance_rule": "A successful wait return is observed immediately; only observation <= start+85 seconds may be timely. The remaining 5 seconds permit collection/reap, never late optimizer acceptance.",
+    "algorithm_or_optimizer_budget_changed": false,
+    "qualification_added_pure_boundary_cases": 1,
+    "v1_scientific_or_qualification_execution": 0
+  },
+  "runtime_identity_contract": {
+    "keys": [
+      "kind",
+      "sha256"
+    ],
+    "kinds": [
+      "heptacompute_image",
+      "root_observed_runtime_manifest"
+    ],
+    "manifest_is_not_image": true,
+    "externally_registered_identity": true,
+    "independent_hashes_still_required": [
+      "python_executable_sha256",
+      "numpy_core_sha256",
+      "scipy_metadata_sha256"
+    ]
+  },
+  "conditional_bound_reference": {
+    "conditional_final_bound": "F_star_work_box - f(actual stored delta)",
+    "reference_optimum": "work_box",
+    "actual_R0_box_optimum_claimed": false,
+    "optional_theoretical_extension_not_reported": "For R0>=Rwork, F*_R0-F*_work <= 98*(R0-Rwork), using max row l1 <=98."
+  },
+  "serialization_amendment": {
+    "prior_actual_worker_source_seal": "19d621165fc30c512b41c9d110ed69efd2cb430bc03e51fdd40821315085ec05",
+    "prior_failure": "The sole LP returned status0 and wrote RAW/MARGINALS, then RESULT serialization failed on np.bool_. Original worker remains failed.",
+    "future_fix": "valid_lp_vector always returns builtin bool; numerical optimization unchanged.",
+    "actual_old_workers_reexecuted": false,
+    "old_artifacts_changed": false,
+    "recovery_requires_separate_protocol": "Original v3 packet, failure/ledger/output seal and payloads; exact certificate continuation only. A recovered endpoint cannot change the old worker status."
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "schema": "fair-margin-HeptaCompute-qualification-request-template-v1",
+  "status": "UNMATERIALIZED_DO_NOT_DISPATCH",
+  "purpose": "One future root-authorized stdlib qualification; no science.",
+  "executable": null,
+  "executable_sha256": null,
+  "source_root": null,
+  "source_seal_sha256": null,
+  "out": null,
+  "argv_template": [
+    "-B",
+    "{{SOURCE_ROOT}}/qualify_pure.py",
+    "--source-seal-sha256",
+    "{{SOURCE_SEAL_SHA256}}",
+    "--out",
+    "{{FRESH_OUT}}"
+  ],
+  "limits": {
+    "cpu_cores": 1,
+    "memory_bytes": 134217728,
+    "CPU_seconds": 10,
+    "wall_seconds": 30
+  },
+  "attempts": 1,
+  "retry": false,
+  "transport": "Use existing HeptaCompute execution contract; this package adds no provider/SSH/framework.",
+  "dispatch_performed": false
+}

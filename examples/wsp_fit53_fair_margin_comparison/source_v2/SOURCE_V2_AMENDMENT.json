@@ -1,0 +1,64 @@
+{
+  "schema": "fair-margin-source-v2-amendment-v1",
+  "status": "SOURCE_PREPARED_NO_EXECUTION",
+  "supersedes_unexecuted_source_seal": "12a722ac77984f3546639704b33d23b91a686e9194a83c2edcc3a3bf0cdf2914",
+  "preserved_v1_source_root": "/workspace/scratch/51771058d29e/fair_margin_harness_5177_v1/source_v1",
+  "reason": "Late wait return could previously pass the 90-second finalization bound without a separately recorded <=85-second observation.",
+  "changed_files": [
+    {
+      "name": "supervise.py",
+      "old_sha256": "2fe5794c4532c822e4e3a5200bfce9f9035f195a0b955eb76d2b500e43a48f98",
+      "new_sha256": "9f296132923f00e50e9fc7eed03ec5721e3a3fe6a1c1fdf9a342050aecccef5e"
+    },
+    {
+      "name": "qualify_pure.py",
+      "old_sha256": "88c1931da29c2bbda4284d9881c0cea2a26db422ea6763f51b6a6bf46fa943b5",
+      "new_sha256": "ad40dcd47c4ddef6f1828a688eba4a1667f2131cbd40e1cc47c5e873c4df082e"
+    },
+    {
+      "name": "SOURCE_PROTOCOL.json",
+      "old_sha256": "dd85c4a8e5d1ca703b3a721fcfc46f3521c0755d8ac661d6b874fbe2c1e96de9",
+      "new_sha256": "0271cb9aa0be835cd0aa19fa014b8bc0032dd1dfc88743d024aebf72e09a8034"
+    },
+    {
+      "name": "QUALIFICATION_PLAN.json",
+      "old_sha256": "fdfb4f8731df6e056eb0479585765304b91ab758e75e9fb3be34434fb28a7e0c",
+      "new_sha256": "546f3bd18333196801fe6ac152727348dc82dda15955fd08b7573c580b061837"
+    },
+    {
+      "name": "README.zh-CN.md",
+      "old_sha256": "5cc4832d28d626c87d81398e03c2c646a6fc5fc499abab9ceb3b77600a66ff41",
+      "new_sha256": "0b1fb920b753e7da68baafbb84e57bce9235947b55e7c446ed3d005958305429"
+    }
+  ],
+  "numeric_modules_byte_identical": [
+    "exact.py",
+    "packet.py",
+    "input_snapshot.py",
+    "prepare_inputs.py",
+    "environment.py",
+    "worker.py",
+    "candidate.py",
+    "outputs.py",
+    "run_pair.py",
+    "common.py"
+  ],
+  "qualification": {
+    "v1_cases": 16,
+    "v1_runs": 0,
+    "new_boundary_cases": 1,
+    "v2_total_cases": 17,
+    "v2_runs": 0,
+    "process_launches": 0
+  },
+  "scientific_execution": {
+    "preparation": 0,
+    "LP": 0,
+    "projected_steps": 0,
+    "model": 0,
+    "NPZ_decode": 0,
+    "native": 0,
+    "candidates": 0
+  },
+  "authority": "Source preparation only; root must review and authorize any execution."
+}

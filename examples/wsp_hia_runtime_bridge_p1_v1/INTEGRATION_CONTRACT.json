@@ -1,0 +1,100 @@
+{
+  "schema": "hepta.weight.p1_owner_route.integration_contract.v1",
+  "status": "SOURCE_ONLY_NO_RUNTIME_REGISTRATION",
+  "base_commit": "b7ef93ea309abedc6136d88a45a194562678d5b7",
+  "wire": {
+    "four_fields": [
+      "session_id",
+      "request_id",
+      "op",
+      "params"
+    ],
+    "operations": [
+      "patch",
+      "query"
+    ],
+    "request_id_renaming": false,
+    "params_timeout_injection": false,
+    "registered_wire_canonical_only": true,
+    "original_registered_utf8_preserved": true,
+    "client_outer_json_bytes_claimed_preserved": false,
+    "byte_cap": 65536
+  },
+  "routing": [
+    {
+      "path": "src/mcp/weight.rs",
+      "symbol": "call",
+      "anchor": "before let mut params = input.params",
+      "requirement": "Select engine only from immutable owner session. Retained route bypasses legacy id and timeout rewrites; legacy body unchanged."
+    },
+    {
+      "path": "src/mcp/runtime/config.rs",
+      "symbol": "RuntimeConfig",
+      "requirement": "A separate default-empty administrator-owned owner profile map. No caller profile object or implicit provider fallback. Preserve historical WeightWorkerProfile serialization."
+    },
+    {
+      "path": "src/mcp/weight.rs",
+      "symbol": "open/prepare_intent",
+      "requirement": "Metadata-only fixed-session admission for retained engine, not worker_start/--serve/socket creation. Refuse collision with an existing ordinary session or another owner snapshot."
+    },
+    {
+      "path": "src/mcp/weight.rs",
+      "symbol": "lock_session/publish_record",
+      "requirement": "Reuse original private coordinator ownership. Persist full prepared intent/budget before jobs::start_job. Hold original profile/generation, never replace it to restart an unknown request."
+    },
+    {
+      "path": "src/mcp/runtime/jobs.rs",
+      "symbol": "start_job",
+      "requirement": "Only the existing jobs owner starts a separately qualified installed engine. Use exact original_process_key. No new SSH, socket, helper-daemon or job registry in this package."
+    },
+    {
+      "path": "src/mcp/weight.rs",
+      "symbol": "status/read",
+      "requirement": "Original BoundJob through existing jobs::wait_job/read_job; current disabled profile does not redirect historical host or job."
+    },
+    {
+      "path": "src/mcp/weight.rs",
+      "symbol": "close",
+      "requirement": "Close admission without inventing resident worker. Any cancellation remains original jobs owner, and cancellation never equals rollback/scientific PASS."
+    },
+    {
+      "path": "src/mcp/server.rs",
+      "symbol": "weight_* discovery and dispatch",
+      "requirement": "Only enable after installed engine qualification and typed routing integration tests. Existing architecture owner route applies; not generic filesystem execute flow."
+    }
+  ],
+  "unresolved_before_effect_activation": [
+    "No Runtime configuration/route registration has been added by this package.",
+    "install_receipt_sha256 is only a reference until the trusted Runtime owner validates real source/runtime/path/resource qualification.",
+    "Existing cgroup CPUQuota/MemoryMax alone do not satisfy frozen backend singleton affinity and RLIMIT_CPU/RLIMIT_AS gates.",
+    "Do not use qualify_precomplete_real.py as everyday patch entry; its one-shot failure injection is a qualification behavior.",
+    "No new engine resolver or source pinning execution entry has been implemented or qualified here.",
+    "ReservedWithoutObservedJob requires read-only exact original-key reconciliation. If unavailable retain INDETERMINATE; do not call start as a substitute.",
+    "Full pipeline/tensor/profile/target/world/law/state/coverage/goal typed binding remains required independently of the request envelope.",
+    "Owner profile byte equality alone is not an atomic writer/generation fence; existing cooperating owner locks and immutable records are required."
+  ],
+  "actual13": {
+    "original_job": "1a277c2bfc9-10ced-1c3cf",
+    "parent_gateway_report": "11controller+2patch PASS",
+    "this_reviewer_actual_result_ledger_read": "Original RESULTS independently read from immutable Git; ledger/transcript audit still pending",
+    "no_promotion_to_install_qualification": true,
+    "manifest_semantics": "Pre-COMPLETE manifest is a pre-injection cut. Failure cleanup changes ledger and adds failure records; it is not a final rollback directory manifest.",
+    "result_readback": {
+      "commit": "2286c210f189c93efa0ef67003ed560895c6cd61",
+      "git_blob": "0c377d306b443eea8b8a499eafb12a41638dd743",
+      "bytes": 1633,
+      "sha256": "30a8c40c71f1622af243c11ea7e28ecf81460e18db9fec3a86e8fcebc79d26a1"
+    }
+  },
+  "prohibited": [
+    "new host fallback",
+    "new transport stack",
+    "metadata hash as scientific authority",
+    "F64-to-F32 coercion",
+    "unknown-as-absent",
+    "automatic retry",
+    "production adoption",
+    "frozen executed source mutation",
+    "new model/LP/DP/native to test metadata"
+  ]
+}

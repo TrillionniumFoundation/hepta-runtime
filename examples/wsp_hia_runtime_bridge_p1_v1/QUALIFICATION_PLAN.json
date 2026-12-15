@@ -1,0 +1,69 @@
+{
+  "schema": "wsp_p1_owner_route_qualification_plan.v1",
+  "status": "PROPOSED_NOT_DISPATCHED",
+  "execution_location": "configured dev server using existing ssh dev, per AGENTS.md",
+  "toolchain": "Rust 1.95.0; cargo-nextest 0.9.137 when invoked",
+  "source_tests": {
+    "sibling_file": "retained_owner_route_tests.rs",
+    "test_functions": 22,
+    "fixture_model_reads": 0,
+    "fixtures": "Two exact public request/admission files; fake owner installation metadata, no model weights."
+  },
+  "staging": "Root may place unexecuted dev_qualification_shim.rs as tests/wsp_p1_owner_route_5177.rs in an isolated approved dev checkout. This package does not do so.",
+  "proposed_commands": [
+    [
+      "rustfmt",
+      "+1.95.0",
+      "--check",
+      "--edition",
+      "2021",
+      "--config",
+      "hard_tabs=true,max_width=100",
+      "examples/wsp_hia_runtime_bridge_p1_v1/retained_owner_route.rs",
+      "examples/wsp_hia_runtime_bridge_p1_v1/retained_owner_route_tests.rs",
+      "tests/wsp_p1_owner_route_5177.rs"
+    ],
+    [
+      "cargo",
+      "+1.95.0",
+      "nextest",
+      "run",
+      "--locked",
+      "--no-default-features",
+      "--test",
+      "wsp_p1_owner_route_5177",
+      "--test-threads",
+      "1",
+      "--retries",
+      "0",
+      "--no-fail-fast"
+    ]
+  ],
+  "budget_proposal": {
+    "format_invocations": 1,
+    "targeted_compile_and_test_invocations": 1,
+    "tests": 22,
+    "network_install": false,
+    "model": 0,
+    "solver": 0,
+    "DP": 0,
+    "native_FFI": 0,
+    "old_qualifications": 0,
+    "worker_or_host_process_from_test": 0,
+    "resource_budget": "To be fixed against the existing dev toolchain/cache before separate GO; not an authorized execution request."
+  },
+  "failure": "Retain exact source/compiler/format/test status and stderr. Do not retry or modify fixtures after an observed failure under the same freeze.",
+  "actual_this_package": {
+    "host": 0,
+    "compiler": 0,
+    "format": 0,
+    "Rust_test": 0,
+    "HIA_native": 0,
+    "model": 0,
+    "solver": 0,
+    "DP": 0,
+    "ref_updates": 0
+  },
+  "project_done_gates": "NOT_RUN_NOT_CLAIMED. Isolated planned checks do not replace full locked fmt/check/clippy/nextest/release gates in both feature configurations.",
+  "followup": "Root static review and immutable publication only. Actual test/entry activation needs separately reviewed dev GO."
+}

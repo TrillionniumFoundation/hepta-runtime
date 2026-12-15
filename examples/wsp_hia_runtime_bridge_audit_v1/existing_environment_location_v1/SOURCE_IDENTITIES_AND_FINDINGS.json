@@ -1,0 +1,335 @@
+{
+  "schema": "wsp-existing-rog-numeric-environment-static-location-v1",
+  "status": "historical_source_and_receipt_binding_only_no_live_environment_check",
+  "read_scope": "published Git source and receipts; no host or filesystem probes",
+  "source_tree": "e4d9b0c9801bb6d1f52e3b689c99a7db7444e525",
+  "agents_source_commit": "b7ef93ea309abedc6136d88a45a194562678d5b7",
+  "paths": {
+    "historical_environment_root": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1",
+    "python": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "deps": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/deps",
+    "research": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/research"
+  },
+  "source_exact_environment_mutations": {
+    "inherited_environment": "dict(os.environ)",
+    "removed_variable": "PYTHONHOME",
+    "overwritten_variables": {
+      "PYTHONPATH": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/deps",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1"
+    }
+  },
+  "wsp30_exact_argv_expression": [
+    "str(a.python)",
+    "-B",
+    "str(HERE / 'run_diagnostic.py')",
+    "--research-root",
+    "str(a.research_root)",
+    "--output",
+    "str((a.work_root / 'evidence') / 'run')",
+    "--private-output",
+    "str(a.work_root / 'private')"
+  ],
+  "wsp30_known_historical_argument_bindings": {
+    "a.python": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "a.deps": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/deps",
+    "a.research_root": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/research",
+    "a.work_root": "/home/qian-qi/wsp30_platform_identity_20261214_5177_v1/run_v1",
+    "HERE": "absolute directory containing original host_runner.py; exact historical absolute source directory not present in inspected public receipt"
+  },
+  "wsp30_subprocess_contract": {
+    "api": "subprocess.run",
+    "timeout_seconds": 600,
+    "affinity_expression": "os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})",
+    "actual_historical_affinity": [
+      0
+    ],
+    "output_modes": "create-only x",
+    "dependency_installations": 0,
+    "prior_wsp28_environment_reused": true,
+    "diagnostic_completed": true,
+    "status": "observations_complete",
+    "not_old_wsp28_pass": true
+  },
+  "original_dependency_installation_for_provenance_only": {
+    "command_expression": [
+      "interpreter",
+      "-m",
+      "pip",
+      "install",
+      "--disable-pip-version-check",
+      "--no-cache-dir",
+      "--target",
+      "str(root / 'deps')",
+      "numpy==2.3.5",
+      "scipy==1.17.0"
+    ],
+    "receipt": "Successfully installed numpy-2.3.5 scipy-1.17.0",
+    "no_installation_requested_or_performed_by_this_review": true
+  },
+  "historical_numeric_profile": {
+    "python": "3.12.16",
+    "python_executable": {
+      "bytes": 21233840,
+      "name": "python3.12",
+      "sha256": "869ff4b1d2d51e48d4b8cbba2decabccf5a4dc1c57c3890079dd486070eb6dff"
+    },
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "cpu_model": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+    "cpu_affinity_count": 1,
+    "kernel": "7.0.0-44-generic",
+    "libc": [
+      "glibc",
+      "2.43"
+    ],
+    "threadpoolctl_status": "unavailable",
+    "selected_python_native_modules": {
+      "numpy._core._multiarray_umath": {
+        "bytes": 10808937,
+        "name": "_multiarray_umath.cpython-312-x86_64-linux-gnu.so",
+        "sha256": "ba96467ae494babaf7c3458b09cc03c4200c2e10010860d80e452ffb8b01c8cd"
+      },
+      "scipy.linalg._fblas": {
+        "bytes": 1032665,
+        "name": "_fblas.cpython-312-x86_64-linux-gnu.so",
+        "sha256": "0e03bbae64d3a3a947a21db865aff984afa8867fa292273faf56dfc887fa71ac"
+      },
+      "scipy.linalg._flapack": {
+        "bytes": 2568753,
+        "name": "_flapack.cpython-312-x86_64-linux-gnu.so",
+        "sha256": "95502d302bd1c2889c1ce7f0583c86baf06a9128e0c9c07640214dde988bbf85"
+      },
+      "scipy.linalg._matfuncs_expm": {
+        "bytes": 511433,
+        "name": "_matfuncs_expm.cpython-312-x86_64-linux-gnu.so",
+        "sha256": "c3b0f51595e73e1ef080b79dd420c7c5643503bc6f5998ef8a788dce37633b6e"
+      },
+      "scipy.special._ufuncs": {
+        "bytes": 1532001,
+        "name": "_ufuncs.cpython-312-x86_64-linux-gnu.so",
+        "sha256": "a57b55e4910a6d7155d7b6d35395b3ac3521ba5a44edf84becfde8f7ae56d3b7"
+      }
+    },
+    "selected_loaded_libraries": [
+      {
+        "bytes": 2190608,
+        "name": "libc.so.6",
+        "sha256": "84039e504775f21108120293af37094656c586ae974c9b9b13aae26463e4a476"
+      },
+      {
+        "bytes": 1198376,
+        "name": "libm.so.6",
+        "sha256": "5b6e6e88a31ee02d3b4587bdfe7a116a4cb21b941b1b3af09d03ff59b2212cb0"
+      },
+      {
+        "bytes": 24805561,
+        "name": "libscipy_openblas-6cdc3b4a.so",
+        "sha256": "8fb864c29cac4b25f6e2c139491ea96f2724dde42d51394f84e9c4a622e34790"
+      },
+      {
+        "bytes": 25034001,
+        "name": "libscipy_openblas64_-fdde5778.so",
+        "sha256": "ee2039cf13a45e1e89f04d0cea9585657d93ffaa425594e1935161013fdf4e12"
+      }
+    ],
+    "not_per_call_blas_trace": true,
+    "version_equality_is_not_bitwise_equality_proof": true
+  },
+  "isolated_python_mismatch": {
+    "original_science_flags": [
+      "-B"
+    ],
+    "probe_reported_by_parent_flags": [
+      "-I"
+    ],
+    "pythonpath_is_ignored_under_I": true,
+    "conclusion": "ModuleNotFoundError from bare -I is consistent with an external --target deps installation and does not establish that retained deps were deleted.",
+    "historical_shell_command_not_replayed": true,
+    "no_silent_profile_amendment": true
+  },
+  "dev_rust_evidence": {
+    "required_toolchain": "1.95.0",
+    "required_nextest": "0.9.137",
+    "development_route": "AGENTS.md and doc/development.md instruct ssh dev and claim auto-sync",
+    "ci_route": "ci.yml explicitly installs pinned Rust on GitHub ubuntu-24.04; not ssh dev",
+    "release_scope": "manual private artifact packaging; explicitly not an operator installation receipt",
+    "ssh_config_example_has_dev_alias": false,
+    "runtime_config_example_hosts": [
+      "rog",
+      "pocket4",
+      "mac",
+      "x230"
+    ],
+    "actual_dev_host_mapping_confirmed": false,
+    "actual_dev_toolchain_installation_confirmed": false,
+    "actual_dev_checkout_path_or_autosync_receipt_confirmed": false,
+    "verdict": "documented developer workflow exists; inspected Git evidence does not bind a current configured dev endpoint + deployed Rust 1.95 + checkout"
+  },
+  "review_counters": {
+    "host_calls": 0,
+    "ssh_calls": 0,
+    "environment_imports": 0,
+    "numpy_imports": 0,
+    "installations": 0,
+    "profile_mutations": 0,
+    "checkpoint_loads": 0,
+    "model_calls": 0,
+    "solver_calls": 0,
+    "dp_calls": 0,
+    "native_calls": 0,
+    "rust_compiles": 0,
+    "science_replays": 0,
+    "ref_mutations": 0
+  },
+  "evidence": [
+    {
+      "path": "examples/wsp28_native_affine_margin/host_runner.py",
+      "git_blob": "216dc9622bc5fe06330177f04dc36964070c9853",
+      "bytes": 10113,
+      "sha256": "da8f140e8cfe8e3a0e55dd8cf307affb0624d34c045aea5b058eb29b79e11ce4",
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/e4d9b0c9801bb6d1f52e3b689c99a7db7444e525/examples/wsp28_native_affine_margin/host_runner.py"
+    },
+    {
+      "path": "examples/wsp28_native_affine_margin/HOST_TRANSPORT_PROTOCOL.json",
+      "git_blob": "0c73cc85dea4eb8bed26dece8fdc3fa971b9bbf6",
+      "bytes": 1270,
+      "sha256": "3a851d416e8291526e1d590be38be58b55669d81a58fc4077cf92316bc313345",
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/e4d9b0c9801bb6d1f52e3b689c99a7db7444e525/examples/wsp28_native_affine_margin/HOST_TRANSPORT_PROTOCOL.json"
+    },
+    {
+      "path": "examples/wsp28_native_affine_margin/evidence/host_v1/PYTHON312_RECEIPT.json",
+      "git_blob": "df888b324312793d8cf20a402c19ac4e9137725a",
+      "bytes": 727,
+      "sha256": "5e818213b3921c249d2c56a406d8300ff5110b86548811ae2aeab871fe38b7b7",
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/e4d9b0c9801bb6d1f52e3b689c99a7db7444e525/examples/wsp28_native_affine_margin/evidence/host_v1/PYTHON312_RECEIPT.json"
+    },
+    {
+      "path": "examples/wsp28_native_affine_margin/evidence/host_v1/TRANSPORT_RECEIPT.json",
+      "git_blob": "fc544f91563f366b07f205a2474e3046b8cd4aa7",
+      "bytes": 2922,
+      "sha256": "ceaf2d204654951ed7f74e63a2c7dc4a8dc48105d51f59288061aba21cb63682",
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/e4d9b0c9801bb6d1f52e3b689c99a7db7444e525/examples/wsp28_native_affine_margin/evidence/host_v1/TRANSPORT_RECEIPT.json"
+    },
+    {
+      "path": "examples/wsp28_native_affine_margin/evidence/host_v1/dependency_install.log",
+      "git_blob": "ab27d8795c11897a1830434df47362a6dc555847",
+      "bytes": 852,
+      "sha256": "2e015f13588cc032b009a87ae78d5e3f4313f8caf6758af60bf39142160333c0",
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/e4d9b0c9801bb6d1f52e3b689c99a7db7444e525/examples/wsp28_native_affine_margin/evidence/host_v1/dependency_install.log"
+    },
+    {
+      "path": "examples/wsp30_platform_identity_diagnostic/host_runner.py",
+      "git_blob": "8ff3c32ce11621c834a3bc97cc1efc4fb5157358",
+      "bytes": 6120,
+      "sha256": "fe66db596ba3a3755813a19c7cccb332f4ec037c92b4c27a8b4f73735b2d2a73",
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/e4d9b0c9801bb6d1f52e3b689c99a7db7444e525/examples/wsp30_platform_identity_diagnostic/host_runner.py"
+    },
+    {
+      "path": "examples/wsp30_platform_identity_diagnostic/HOST_TRANSPORT_PROTOCOL.json",
+      "git_blob": "e1c1cc8d192da7d7cf33d1f337557ab24e1897de",
+      "bytes": 1066,
+      "sha256": "a5e76e44bdccdc552b7e1265e46b5dbedd5c05dc9c1e8ff0e8f9af2da7dcaf9a",
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/e4d9b0c9801bb6d1f52e3b689c99a7db7444e525/examples/wsp30_platform_identity_diagnostic/HOST_TRANSPORT_PROTOCOL.json"
+    },
+    {
+      "path": "examples/wsp30_platform_identity_diagnostic/evidence/host_v1/HOST_TRANSPORT_RECEIPT.json",
+      "git_blob": "844b2dec315eda169feda0d39462910a0d46b91b",
+      "bytes": 2131,
+      "sha256": "af52edb452be456eb0c05689f2eea19999c1a33092e18a63f6e048fb25432f51",
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/e4d9b0c9801bb6d1f52e3b689c99a7db7444e525/examples/wsp30_platform_identity_diagnostic/evidence/host_v1/HOST_TRANSPORT_RECEIPT.json"
+    },
+    {
+      "path": "examples/wsp30_platform_identity_diagnostic/evidence/host_v1/run/NUMERIC_PROFILE.json",
+      "git_blob": "dbca42f59a72f15def77dc7c8449317930da1735",
+      "bytes": 18478,
+      "sha256": "7a099d104199d3b239c875b811f7e4d0e5b3a50b7e6860ea8960639b932ff2d0",
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/e4d9b0c9801bb6d1f52e3b689c99a7db7444e525/examples/wsp30_platform_identity_diagnostic/evidence/host_v1/run/NUMERIC_PROFILE.json"
+    },
+    {
+      "path": "examples/wsp32_snapshot_margin_validation/HOST_LAUNCH_PLAN.json",
+      "git_blob": "49c15c743dc8250834c1135ce028b6ce6e8f9cca",
+      "bytes": 3281,
+      "sha256": "82343c7171fd4cd6a2373a65b157f30c5356da8f926fb80ded9548cc73d130a0",
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/e4d9b0c9801bb6d1f52e3b689c99a7db7444e525/examples/wsp32_snapshot_margin_validation/HOST_LAUNCH_PLAN.json"
+    },
+    {
+      "path": "examples/wsp32_snapshot_margin_validation/host_launcher.py",
+      "git_blob": "a0c25053a5782f04ab864ae38e99e17bd2c1ce14",
+      "bytes": 18000,
+      "sha256": "19615c19d5356a5c1dcbf1ca84e7f587ec0ccc8ec9e923023e177ee4c5d59b32",
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/e4d9b0c9801bb6d1f52e3b689c99a7db7444e525/examples/wsp32_snapshot_margin_validation/host_launcher.py"
+    },
+    {
+      "path": "examples/wsp32_snapshot_margin_validation/evidence/host/HOST_TRANSPORT_RECEIPT.json",
+      "git_blob": "3e3480388d46001e76210bf6bfb9d8443800b491",
+      "bytes": 6341,
+      "sha256": "0d5a4cb6573e80f719af69afbfff658c702f552b17da4acabc1735da9bccc3a1",
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/e4d9b0c9801bb6d1f52e3b689c99a7db7444e525/examples/wsp32_snapshot_margin_validation/evidence/host/HOST_TRANSPORT_RECEIPT.json"
+    },
+    {
+      "path": ".agents/release.md",
+      "git_blob": "e1904aa7fa5e63da8e927ae12d488b8682acd09a",
+      "bytes": 6355,
+      "sha256": "1e1564fb40eda3448e6b513719fd42577a10fc044eb5bb78cd3e1103dadc2318",
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/e4d9b0c9801bb6d1f52e3b689c99a7db7444e525/.agents/release.md"
+    },
+    {
+      "path": ".agents/remote-ssh.md",
+      "git_blob": "94789aa9e533d012796b4c7e6189a940dcdcc6f6",
+      "bytes": 4185,
+      "sha256": "fc8829444bebd15bc8238ec26d4682218e50cbb584a9efc946169aaffa960087",
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/e4d9b0c9801bb6d1f52e3b689c99a7db7444e525/.agents/remote-ssh.md"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "git_blob": "362d59d08f453d487b443438eb4e57e05307228f",
+      "bytes": 24380,
+      "sha256": "d0498750678f3a91a370d18e2c0e0350772c55ea9868f7a9ee3c3d6a44adda6f",
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/e4d9b0c9801bb6d1f52e3b689c99a7db7444e525/.github/workflows/ci.yml"
+    },
+    {
+      "path": "config/hepta-runtime.example.json",
+      "git_blob": "f0c50ab0f156dc20065fd12da77e4dfc9c52be67",
+      "bytes": 3780,
+      "sha256": "2b70ed8693e7ad007ff0f445b71e5b50af54637c86442ccd960d2a1503655b63",
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/e4d9b0c9801bb6d1f52e3b689c99a7db7444e525/config/hepta-runtime.example.json"
+    },
+    {
+      "path": "config/hepta-runtime.operator.example.json",
+      "git_blob": "869fc1dd74b0e44f7e40d4497fba5758673ddc5a",
+      "bytes": 676,
+      "sha256": "a22ce3147c404a543d2efa40187d3bce88d8450a47615dc6da350eecbc0a4697",
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/e4d9b0c9801bb6d1f52e3b689c99a7db7444e525/config/hepta-runtime.operator.example.json"
+    },
+    {
+      "path": "deploy/ssh_config.example",
+      "git_blob": "ff9dede4927aee367c0c92bcf0afabf39f3bd303",
+      "bytes": 590,
+      "sha256": "013a10fc4371b32182d966e635358f137444e604fa742668940093c049769736",
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/e4d9b0c9801bb6d1f52e3b689c99a7db7444e525/deploy/ssh_config.example"
+    },
+    {
+      "path": "deploy/README.md",
+      "git_blob": "f8c209f4c95e13f596b0e63627ae0867df0d0042",
+      "bytes": 5757,
+      "sha256": "852ebea02391a6bf62968ebf7e9eca36db4dddbcd99524936dd658d058c6661b",
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/e4d9b0c9801bb6d1f52e3b689c99a7db7444e525/deploy/README.md"
+    },
+    {
+      "path": "doc/development.md",
+      "git_blob": "e7d305d3dbc98ce183b6d6a73a928b63718ce1e6",
+      "bytes": 4620,
+      "sha256": "565c656d00300ce4f4787db3f9be18045cb0949afb17bd00a0057ad43ce77ec7",
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/e4d9b0c9801bb6d1f52e3b689c99a7db7444e525/doc/development.md"
+    },
+    {
+      "path": "AGENTS.md",
+      "git_blob": "e16e578884bbed2ec058ffb9c76293399a05a96c",
+      "bytes": 6703,
+      "sha256": "130934918e05fcd40153e8261bcdd567ac154f822cc1f58ac46544e119697e0a",
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/blob/b7ef93ea309abedc6136d88a45a194562678d5b7/AGENTS.md"
+    }
+  ]
+}

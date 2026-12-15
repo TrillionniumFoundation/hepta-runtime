@@ -1,0 +1,45 @@
+{
+  "schema": "fair-margin-pure-qualification-plan-v1",
+  "status": "NOT_EXECUTED",
+  "request_requires_root_GO": true,
+  "case_count": 17,
+  "cases": [
+    "concave_two_row_example",
+    "residual_corrected_dual",
+    "negative_signed_not_original_primal",
+    "upper_equality_not_impossibility",
+    "out_of_box_has_no_primal",
+    "negative_simplex_refusal",
+    "active_counts_include_cap",
+    "dyadic_cancellation_mean",
+    "subnormal_dyadic_mean",
+    "bad_vector_does_not_mutate_average",
+    "stored_addition_is_not_requested_delta",
+    "common_projection_preserves_raw_input",
+    "cap_tie_keeps_real_row",
+    "original_action_first_tie",
+    "unreaped_worker_blocks_next",
+    "affine_success_cannot_pass_quality_gate",
+    "wait_observation_85_second_boundary_without_waiting"
+  ],
+  "limits": {
+    "CPU_cores": 1,
+    "memory_bytes": 134217728,
+    "CPU_hard_seconds": 10,
+    "wall_hard_seconds": 30,
+    "attempts": 1
+  },
+  "scientific_budget": {
+    "NumPy_or_SciPy_imports": 0,
+    "solver_calls": 0,
+    "child_process_launches": 0,
+    "real_checkpoint_or_array_reads": 0,
+    "model_calls": 0,
+    "DP_calls": 0,
+    "native_calls": 0,
+    "real_candidates": 0
+  },
+  "scope": "Small stdlib synthetic math/control fixtures only. Does not exercise the real input loader, GEMV, HiGHS, process timeout/reap, or full model quality gates.",
+  "failure_rule": "Preserve partial/result evidence, no automatic retry; no current execution performed.",
+  "amendment": "Source v2 adds one pure boundary fixture; no real clock waiting, process launch, old qualification or scientific execution."
+}

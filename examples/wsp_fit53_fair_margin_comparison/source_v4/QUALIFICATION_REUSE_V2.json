@@ -1,0 +1,52 @@
+{
+  "schema": "fair-margin-v2-qualification-reuse-v1",
+  "status": "LIMITED_V2_FUNCTION_COVERAGE_REUSED_WITH_V4_NUMPY_REGRESSION_PLANNED",
+  "prior_source_seal_sha256": "bbe037fa477175eaa46b8a90ed3c6f4c66beb8ca42a158730435cb9578996dfd",
+  "prior_root_local_commit": "861176e10f5a34f29370f916bdada81a379cf59a",
+  "prior_result": {
+    "bytes": 2150,
+    "sha256": "63f9f87d02efef5c50b7d6bde7efe6b09410a5e67c110aa449afa9e89da44f04",
+    "case_count": 17,
+    "status": "PASS",
+    "evidence_owner": "Root actual execution and review; reported to this agent. This agent did not rerun it."
+  },
+  "unchanged_tested_modules": [
+    {
+      "name": "common.py",
+      "sha256": "9885222a74f871caa61955d8f4bcea7c2b9ebd93382a0169168b732258084f27",
+      "unchanged_from_v2": true
+    },
+    {
+      "name": "exact.py",
+      "sha256": "ca9f26d05092fd9e177d18da327a56c0b5b61207504767ffe599aec3e59479a9",
+      "unchanged_from_v2": true
+    },
+    {
+      "name": "supervise.py",
+      "sha256": "9f296132923f00e50e9fc7eed03ec5721e3a3fe6a1c1fdf9a342050aecccef5e",
+      "unchanged_from_v2": true
+    },
+    {
+      "name": "qualify_pure.py",
+      "sha256": "ad40dcd47c4ddef6f1828a688eba4a1667f2131cbd40e1cc47c5e873c4df082e",
+      "unchanged_from_v2": true
+    }
+  ],
+  "current_source_seal_checked_by_that_prior_run": false,
+  "excluded_from_reuse": [
+    "environment.py tagged runtime identity validation/reporting",
+    "run_pair.py conditional-bound reference metadata",
+    "real inputs, solver, GEMV, OS timeout/reap, full model/H/NDU",
+    "worker.py valid_lp_vector JSON bool boundary; covered only by separately executed new real-NumPy regression"
+  ],
+  "new_qualification_runs": 0,
+  "new_model_or_solver_runs": 0,
+  "changed_module_limited_function_reuse": {
+    "module": "worker.py",
+    "whole_module_unchanged": false,
+    "function": "cap_wins",
+    "exact_function_source_sha256": "995bb25257aedff7b850a570395dc0c79295293ccc79a9af7a60659fadb8183d",
+    "same_function_body": true
+  },
+  "additional_regression_plan": "NUMPY_SERIALIZATION_PLAN.json"
+}
