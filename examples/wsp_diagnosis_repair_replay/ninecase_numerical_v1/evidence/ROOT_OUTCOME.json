@@ -1,0 +1,1029 @@
+{
+  "status": "ACTUAL_COLAB_REPLAY_COMPLETE",
+  "date": "2026-12-14 America/New_York",
+  "source_commit": "76a4b00513e4d1abb55794efd6617ce3dbd22168",
+  "source_publication": "df3a218ffe50cad6da6eb0fab7371ef1174c726e",
+  "dispatch_publication": "e43edeb708b3258e2db31f68a5bd731b48ad6876",
+  "baseline": {
+    "mean_BA": 0.8134269356262082,
+    "mean_CE": 0.6450208385549293,
+    "mean_Brier": 0.2777181539669019
+  },
+  "quality": {
+    "analytical_all_full": {
+      "validation_accepts": 3,
+      "test_positive": 3,
+      "test_gate_pass": 3,
+      "mean_gain_pp": 1.3416311772617202,
+      "mean_CE": 0.6000163345008473,
+      "mean_Brier": 0.2577602613631564,
+      "total_lost": 121,
+      "total_repaired": 1360
+    },
+    "analytical_row_full": {
+      "validation_accepts": 8,
+      "test_positive": 8,
+      "test_gate_pass": 8,
+      "mean_gain_pp": 3.220919045691463,
+      "mean_CE": 0.5074327531409244,
+      "mean_Brier": 0.22774975893262658,
+      "total_lost": 90,
+      "total_repaired": 3025
+    },
+    "analytical_row_damped": {
+      "validation_accepts": 9,
+      "test_positive": 9,
+      "test_gate_pass": 9,
+      "mean_gain_pp": 3.517585712358128,
+      "mean_CE": 0.47846652755906827,
+      "mean_Brier": 0.22171767426840353,
+      "total_lost": 111,
+      "total_repaired": 3313
+    },
+    "adam_all_weights": {
+      "validation_accepts": 5,
+      "test_positive": 4,
+      "test_gate_pass": 2,
+      "mean_gain_pp": 0.44620459479419605,
+      "mean_CE": 0.6091688900575529,
+      "mean_Brier": 0.26952002113933315,
+      "total_lost": 200,
+      "total_repaired": 610
+    },
+    "adam_row": {
+      "validation_accepts": 9,
+      "test_positive": 9,
+      "test_gate_pass": 8,
+      "mean_gain_pp": 3.600679787263183,
+      "mean_CE": 0.43835881383068775,
+      "mean_Brier": 0.2162141443659562,
+      "total_lost": 237,
+      "total_repaired": 3523
+    },
+    "qp_full": {
+      "validation_accepts": 0,
+      "test_positive": 0,
+      "test_gate_pass": 0,
+      "mean_gain_pp": 0,
+      "mean_CE": 0.6450208385549293,
+      "mean_Brier": 0.2777181539669019,
+      "total_lost": 0,
+      "total_repaired": 0
+    },
+    "qp_damped": {
+      "validation_accepts": 9,
+      "test_positive": 9,
+      "test_gate_pass": 9,
+      "mean_gain_pp": 3.347934656667563,
+      "mean_CE": 0.4518168681789338,
+      "mean_Brier": 0.22090062294832247,
+      "total_lost": 140,
+      "total_repaired": 3194
+    }
+  },
+  "case_results": [
+    {
+      "case": "MNIST_7_1001",
+      "diagnosed_row": 7,
+      "source_BA": 0.8634999608285099,
+      "source_CE": 0.4770605095972498,
+      "source_Brier": 0.20484641540796633,
+      "unique_artifacts": 6,
+      "arms": {
+        "analytical_all_full": {
+          "selected": "pinv_1.00",
+          "validation_accepted": true,
+          "test_gain_pp": 4.834685236064851,
+          "test_gate": true,
+          "CE": 0.30838526811992967,
+          "Brier": 0.13161092448649567,
+          "lost": 42,
+          "repaired": 539
+        },
+        "analytical_row_full": {
+          "selected": "pinv_1.00",
+          "validation_accepted": true,
+          "test_gain_pp": 5.0963898210400815,
+          "test_gate": true,
+          "CE": 0.3009919754865603,
+          "Brier": 0.1291643976654537,
+          "lost": 5,
+          "repaired": 529
+        },
+        "analytical_row_damped": {
+          "selected": "pinv_1.00",
+          "validation_accepted": true,
+          "test_gain_pp": 5.0963898210400815,
+          "test_gate": true,
+          "CE": 0.3009919754865603,
+          "Brier": 0.1291643976654537,
+          "lost": 5,
+          "repaired": 529
+        },
+        "adam_all_weights": {
+          "selected": "epoch_0002",
+          "validation_accepted": true,
+          "test_gain_pp": 1.6090219414107376,
+          "test_gate": false,
+          "CE": 0.4048084207267579,
+          "Brier": 0.1801089815185769,
+          "lost": 52,
+          "repaired": 217
+        },
+        "adam_row": {
+          "selected": "epoch_0020",
+          "validation_accepted": true,
+          "test_gain_pp": 5.753210495679051,
+          "test_gate": true,
+          "CE": 0.2602378419409889,
+          "Brier": 0.11885461375930977,
+          "lost": 34,
+          "repaired": 626
+        },
+        "qp_full": {
+          "selected": "source",
+          "validation_accepted": false,
+          "test_gain_pp": 0,
+          "test_gate": false,
+          "CE": 0.4770605095972498,
+          "Brier": 0.20484641540796633,
+          "lost": 0,
+          "repaired": 0
+        },
+        "qp_damped": {
+          "selected": "qp_0.50",
+          "validation_accepted": true,
+          "test_gain_pp": 5.454583150950809,
+          "test_gate": true,
+          "CE": 0.2744977074311639,
+          "Brier": 0.1236701545593826,
+          "lost": 11,
+          "repaired": 572
+        }
+      }
+    },
+    {
+      "case": "MNIST_7_2002",
+      "diagnosed_row": 7,
+      "source_BA": 0.8835214247976353,
+      "source_CE": 0.3965798087126066,
+      "source_Brier": 0.1719112633554796,
+      "unique_artifacts": 6,
+      "arms": {
+        "analytical_all_full": {
+          "selected": "pinv_1.00",
+          "validation_accepted": true,
+          "test_gain_pp": 3.4521823983405087,
+          "test_gate": true,
+          "CE": 0.2859168506475161,
+          "Brier": 0.12265898018463409,
+          "lost": 35,
+          "repaired": 388
+        },
+        "analytical_row_full": {
+          "selected": "pinv_1.00",
+          "validation_accepted": true,
+          "test_gain_pp": 3.530096488780532,
+          "test_gate": true,
+          "CE": 0.28196823061899984,
+          "Brier": 0.12094798091946275,
+          "lost": 7,
+          "repaired": 370
+        },
+        "analytical_row_damped": {
+          "selected": "pinv_1.00",
+          "validation_accepted": true,
+          "test_gain_pp": 3.530096488780532,
+          "test_gate": true,
+          "CE": 0.28196823061899984,
+          "Brier": 0.12094798091946275,
+          "lost": 7,
+          "repaired": 370
+        },
+        "adam_all_weights": {
+          "selected": "epoch_0002",
+          "validation_accepted": true,
+          "test_gain_pp": 1.3169827334645001,
+          "test_gate": false,
+          "CE": 0.34068403582081,
+          "Brier": 0.14980184070947364,
+          "lost": 42,
+          "repaired": 176
+        },
+        "adam_row": {
+          "selected": "epoch_0020",
+          "validation_accepted": true,
+          "test_gain_pp": 4.557423671392458,
+          "test_gate": true,
+          "CE": 0.23798323693560106,
+          "Brier": 0.10627678894732234,
+          "lost": 43,
+          "repaired": 513
+        },
+        "qp_full": {
+          "selected": "source",
+          "validation_accepted": false,
+          "test_gain_pp": 0,
+          "test_gate": false,
+          "CE": 0.3965798087126066,
+          "Brier": 0.1719112633554796,
+          "lost": 0,
+          "repaired": 0
+        },
+        "qp_damped": {
+          "selected": "qp_0.50",
+          "validation_accepted": true,
+          "test_gain_pp": 3.844258405113321,
+          "test_gate": true,
+          "CE": 0.260995551640704,
+          "Brier": 0.11626415990509922,
+          "lost": 26,
+          "repaired": 422
+        }
+      }
+    },
+    {
+      "case": "MNIST_7_3003",
+      "diagnosed_row": 7,
+      "source_BA": 0.8777210350097275,
+      "source_CE": 0.4182958925455571,
+      "source_Brier": 0.1841097025480582,
+      "unique_artifacts": 6,
+      "arms": {
+        "analytical_all_full": {
+          "selected": "pinv_1.00",
+          "validation_accepted": true,
+          "test_gain_pp": 3.787812960950121,
+          "test_gate": true,
+          "CE": 0.2925935556012307,
+          "Brier": 0.12697644320666407,
+          "lost": 44,
+          "repaired": 433
+        },
+        "analytical_row_full": {
+          "selected": "pinv_1.00",
+          "validation_accepted": true,
+          "test_gain_pp": 4.201785101402555,
+          "test_gate": true,
+          "CE": 0.2846449915466495,
+          "Brier": 0.12284066469318125,
+          "lost": 3,
+          "repaired": 435
+        },
+        "analytical_row_damped": {
+          "selected": "pinv_1.00",
+          "validation_accepted": true,
+          "test_gain_pp": 4.201785101402555,
+          "test_gate": true,
+          "CE": 0.2846449915466495,
+          "Brier": 0.12284066469318125,
+          "lost": 3,
+          "repaired": 435
+        },
+        "adam_all_weights": {
+          "selected": "epoch_0002",
+          "validation_accepted": true,
+          "test_gain_pp": 1.04983667827252,
+          "test_gate": true,
+          "CE": 0.3667959072508449,
+          "Brier": 0.16476974474741743,
+          "lost": 49,
+          "repaired": 156
+        },
+        "adam_row": {
+          "selected": "epoch_0020",
+          "validation_accepted": true,
+          "test_gain_pp": 4.80548391829716,
+          "test_gate": true,
+          "CE": 0.25101560757208774,
+          "Brier": 0.11281892901691204,
+          "lost": 42,
+          "repaired": 537
+        },
+        "qp_full": {
+          "selected": "source",
+          "validation_accepted": false,
+          "test_gain_pp": 0,
+          "test_gate": false,
+          "CE": 0.4182958925455571,
+          "Brier": 0.1841097025480582,
+          "lost": 0,
+          "repaired": 0
+        },
+        "qp_damped": {
+          "selected": "qp_0.50",
+          "validation_accepted": true,
+          "test_gain_pp": 4.822570353943911,
+          "test_gate": true,
+          "CE": 0.25321485663434673,
+          "Brier": 0.11315646413189445,
+          "lost": 16,
+          "repaired": 512
+        }
+      }
+    },
+    {
+      "case": "FashionMNIST_9_1001",
+      "diagnosed_row": 9,
+      "source_BA": 0.7699,
+      "source_CE": 0.6924483665958334,
+      "source_Brier": 0.33690795322082573,
+      "unique_artifacts": 5,
+      "arms": {
+        "analytical_all_full": {
+          "selected": "source",
+          "validation_accepted": false,
+          "test_gain_pp": 0,
+          "test_gate": false,
+          "CE": 0.6924483665958334,
+          "Brier": 0.33690795322082573,
+          "lost": 0,
+          "repaired": 0
+        },
+        "analytical_row_full": {
+          "selected": "ridge_1.00",
+          "validation_accepted": true,
+          "test_gain_pp": 3.8899999999999935,
+          "test_gate": true,
+          "CE": 0.5410180647569751,
+          "Brier": 0.27639087558267705,
+          "lost": 12,
+          "repaired": 401
+        },
+        "analytical_row_damped": {
+          "selected": "pinv_0.75",
+          "validation_accepted": true,
+          "test_gain_pp": 5.009999999999993,
+          "test_gate": true,
+          "CE": 0.5162496978340085,
+          "Brier": 0.26069751611847003,
+          "lost": 17,
+          "repaired": 518
+        },
+        "adam_all_weights": {
+          "selected": "source",
+          "validation_accepted": false,
+          "test_gain_pp": 0,
+          "test_gate": false,
+          "CE": 0.6924483665958334,
+          "Brier": 0.33690795322082573,
+          "lost": 0,
+          "repaired": 0
+        },
+        "adam_row": {
+          "selected": "epoch_0010",
+          "validation_accepted": true,
+          "test_gain_pp": 5.540000000000001,
+          "test_gate": false,
+          "CE": 0.4865768231733948,
+          "Brier": 0.2503326841706712,
+          "lost": 36,
+          "repaired": 590
+        },
+        "qp_full": {
+          "selected": "source",
+          "validation_accepted": false,
+          "test_gain_pp": 0,
+          "test_gate": false,
+          "CE": 0.6924483665958334,
+          "Brier": 0.33690795322082573,
+          "lost": 0,
+          "repaired": 0
+        },
+        "qp_damped": {
+          "selected": "qp_0.50",
+          "validation_accepted": true,
+          "test_gain_pp": 4.9900000000000055,
+          "test_gate": true,
+          "CE": 0.5004594553688319,
+          "Brier": 0.25806584420212075,
+          "lost": 22,
+          "repaired": 521
+        }
+      }
+    },
+    {
+      "case": "FashionMNIST_9_2002",
+      "diagnosed_row": 9,
+      "source_BA": 0.7769000000000001,
+      "source_CE": 0.6701001688086677,
+      "source_Brier": 0.32943298692459366,
+      "unique_artifacts": 4,
+      "arms": {
+        "analytical_all_full": {
+          "selected": "source",
+          "validation_accepted": false,
+          "test_gain_pp": 0,
+          "test_gate": false,
+          "CE": 0.6701001688086677,
+          "Brier": 0.32943298692459366,
+          "lost": 0,
+          "repaired": 0
+        },
+        "analytical_row_full": {
+          "selected": "pinv_1.00",
+          "validation_accepted": true,
+          "test_gain_pp": 5.769999999999998,
+          "test_gate": true,
+          "CE": 0.4780441996255219,
+          "Brier": 0.2422536434424511,
+          "lost": 23,
+          "repaired": 600
+        },
+        "analytical_row_damped": {
+          "selected": "pinv_1.00",
+          "validation_accepted": true,
+          "test_gain_pp": 5.769999999999998,
+          "test_gate": true,
+          "CE": 0.4780441996255219,
+          "Brier": 0.2422536434424511,
+          "lost": 23,
+          "repaired": 600
+        },
+        "adam_all_weights": {
+          "selected": "source",
+          "validation_accepted": false,
+          "test_gain_pp": 0,
+          "test_gate": false,
+          "CE": 0.6701001688086677,
+          "Brier": 0.32943298692459366,
+          "lost": 0,
+          "repaired": 0
+        },
+        "adam_row": {
+          "selected": "epoch_0010",
+          "validation_accepted": true,
+          "test_gain_pp": 5.619999999999992,
+          "test_gate": true,
+          "CE": 0.47670669872567695,
+          "Brier": 0.24428282228389944,
+          "lost": 31,
+          "repaired": 593
+        },
+        "qp_full": {
+          "selected": "source",
+          "validation_accepted": false,
+          "test_gain_pp": 0,
+          "test_gate": false,
+          "CE": 0.6701001688086677,
+          "Brier": 0.32943298692459366,
+          "lost": 0,
+          "repaired": 0
+        },
+        "qp_damped": {
+          "selected": "qp_0.50",
+          "validation_accepted": true,
+          "test_gain_pp": 4.679999999999995,
+          "test_gate": true,
+          "CE": 0.49508125185460533,
+          "Brier": 0.25696610174814055,
+          "lost": 14,
+          "repaired": 482
+        }
+      }
+    },
+    {
+      "case": "FashionMNIST_9_3003",
+      "diagnosed_row": 9,
+      "source_BA": 0.7783,
+      "source_CE": 0.645582285238035,
+      "source_Brier": 0.3228799436378262,
+      "unique_artifacts": 5,
+      "arms": {
+        "analytical_all_full": {
+          "selected": "source",
+          "validation_accepted": false,
+          "test_gain_pp": 0,
+          "test_gate": false,
+          "CE": 0.645582285238035,
+          "Brier": 0.3228799436378262,
+          "lost": 0,
+          "repaired": 0
+        },
+        "analytical_row_full": {
+          "selected": "ridge_1.00",
+          "validation_accepted": true,
+          "test_gain_pp": 4.020000000000001,
+          "test_gate": true,
+          "CE": 0.5223309331760898,
+          "Brier": 0.2659681710744175,
+          "lost": 14,
+          "repaired": 416
+        },
+        "analytical_row_damped": {
+          "selected": "pinv_0.75",
+          "validation_accepted": true,
+          "test_gain_pp": 4.679999999999995,
+          "test_gate": true,
+          "CE": 0.5096683866360576,
+          "Brier": 0.25637257354151705,
+          "lost": 21,
+          "repaired": 489
+        },
+        "adam_all_weights": {
+          "selected": "source",
+          "validation_accepted": false,
+          "test_gain_pp": 0,
+          "test_gate": false,
+          "CE": 0.645582285238035,
+          "Brier": 0.3228799436378262,
+          "lost": 0,
+          "repaired": 0
+        },
+        "adam_row": {
+          "selected": "epoch_0005",
+          "validation_accepted": true,
+          "test_gain_pp": 3.169999999999995,
+          "test_gate": true,
+          "CE": 0.539028235817063,
+          "Brier": 0.27523243095294986,
+          "lost": 13,
+          "repaired": 330
+        },
+        "qp_full": {
+          "selected": "source",
+          "validation_accepted": false,
+          "test_gain_pp": 0,
+          "test_gate": false,
+          "CE": 0.645582285238035,
+          "Brier": 0.3228799436378262,
+          "lost": 0,
+          "repaired": 0
+        },
+        "qp_damped": {
+          "selected": "qp_0.50",
+          "validation_accepted": true,
+          "test_gain_pp": 4.85000000000001,
+          "test_gate": true,
+          "CE": 0.49483455368851126,
+          "Brier": 0.25321564138813346,
+          "lost": 25,
+          "repaired": 510
+        }
+      }
+    },
+    {
+      "case": "FashionMNIST_2_1001",
+      "diagnosed_row": 2,
+      "source_BA": 0.7902,
+      "source_CE": 0.9102299128371875,
+      "source_Brier": 0.3187339130892531,
+      "unique_artifacts": 5,
+      "arms": {
+        "analytical_all_full": {
+          "selected": "source",
+          "validation_accepted": false,
+          "test_gain_pp": 0,
+          "test_gate": false,
+          "CE": 0.9102299128371875,
+          "Brier": 0.3187339130892531,
+          "lost": 0,
+          "repaired": 0
+        },
+        "analytical_row_full": {
+          "selected": "source",
+          "validation_accepted": false,
+          "test_gain_pp": 0,
+          "test_gate": false,
+          "CE": 0.9102299128371875,
+          "Brier": 0.3187339130892531,
+          "lost": 0,
+          "repaired": 0
+        },
+        "analytical_row_damped": {
+          "selected": "pinv_0.75",
+          "validation_accepted": true,
+          "test_gain_pp": 0.759999999999994,
+          "test_gate": true,
+          "CE": 0.6842793053593376,
+          "Brier": 0.2938268802813122,
+          "lost": 7,
+          "repaired": 83
+        },
+        "adam_all_weights": {
+          "selected": "epoch_0001",
+          "validation_accepted": true,
+          "test_gain_pp": 0.08000000000000229,
+          "test_gate": true,
+          "CE": 0.8332534085729538,
+          "Brier": 0.3169491379447418,
+          "lost": 25,
+          "repaired": 33
+        },
+        "adam_row": {
+          "selected": "epoch_0010",
+          "validation_accepted": true,
+          "test_gain_pp": 1.0000000000000009,
+          "test_gate": true,
+          "CE": 0.5504973818144218,
+          "Brier": 0.27696660252204647,
+          "lost": 14,
+          "repaired": 114
+        },
+        "qp_full": {
+          "selected": "source",
+          "validation_accepted": false,
+          "test_gain_pp": 0,
+          "test_gate": false,
+          "CE": 0.9102299128371875,
+          "Brier": 0.3187339130892531,
+          "lost": 0,
+          "repaired": 0
+        },
+        "qp_damped": {
+          "selected": "qp_0.50",
+          "validation_accepted": true,
+          "test_gain_pp": 0.18000000000000238,
+          "test_gate": true,
+          "CE": 0.6265194843740223,
+          "Brier": 0.29587370712597005,
+          "lost": 2,
+          "repaired": 20
+        }
+      }
+    },
+    {
+      "case": "FashionMNIST_2_2002",
+      "diagnosed_row": 2,
+      "source_BA": 0.7855000000000001,
+      "source_CE": 0.8331247776692075,
+      "source_Brier": 0.3184927911227575,
+      "unique_artifacts": 5,
+      "arms": {
+        "analytical_all_full": {
+          "selected": "source",
+          "validation_accepted": false,
+          "test_gain_pp": 0,
+          "test_gate": false,
+          "CE": 0.8331247776692075,
+          "Brier": 0.3184927911227575,
+          "lost": 0,
+          "repaired": 0
+        },
+        "analytical_row_full": {
+          "selected": "ridge_1.00",
+          "validation_accepted": true,
+          "test_gain_pp": 0.009999999999998899,
+          "test_gate": true,
+          "CE": 0.6951275308657362,
+          "Brier": 0.3093914329426878,
+          "lost": 0,
+          "repaired": 1
+        },
+        "analytical_row_damped": {
+          "selected": "pinv_0.50",
+          "validation_accepted": true,
+          "test_gain_pp": 0.13999999999999568,
+          "test_gate": true,
+          "CE": 0.69781302156988,
+          "Brier": 0.30529866076972884,
+          "lost": 2,
+          "repaired": 16
+        },
+        "adam_all_weights": {
+          "selected": "source",
+          "validation_accepted": false,
+          "test_gain_pp": 0,
+          "test_gate": false,
+          "CE": 0.8331247776692075,
+          "Brier": 0.3184927911227575,
+          "lost": 0,
+          "repaired": 0
+        },
+        "adam_row": {
+          "selected": "epoch_0005",
+          "validation_accepted": true,
+          "test_gain_pp": 0.029999999999996696,
+          "test_gate": true,
+          "CE": 0.6473816672844104,
+          "Brier": 0.3041776079952531,
+          "lost": 1,
+          "repaired": 4
+        },
+        "qp_full": {
+          "selected": "source",
+          "validation_accepted": false,
+          "test_gain_pp": 0,
+          "test_gate": false,
+          "CE": 0.8331247776692075,
+          "Brier": 0.3184927911227575,
+          "lost": 0,
+          "repaired": 0
+        },
+        "qp_damped": {
+          "selected": "qp_0.50",
+          "validation_accepted": true,
+          "test_gain_pp": 0.5900000000000016,
+          "test_gate": true,
+          "CE": 0.6070104624316119,
+          "Brier": 0.29097762273020866,
+          "lost": 13,
+          "repaired": 72
+        }
+      }
+    },
+    {
+      "case": "FashionMNIST_2_3003",
+      "diagnosed_row": 2,
+      "source_BA": 0.7952999999999999,
+      "source_CE": 0.7617658249900187,
+      "source_Brier": 0.3121484163953573,
+      "unique_artifacts": 5,
+      "arms": {
+        "analytical_all_full": {
+          "selected": "source",
+          "validation_accepted": false,
+          "test_gain_pp": 0,
+          "test_gate": false,
+          "CE": 0.7617658249900187,
+          "Brier": 0.3121484163953573,
+          "lost": 0,
+          "repaired": 0
+        },
+        "analytical_row_full": {
+          "selected": "pinv_1.00",
+          "validation_accepted": true,
+          "test_gain_pp": 2.4700000000000055,
+          "test_gate": true,
+          "CE": 0.5525389393545995,
+          "Brier": 0.26405675098405484,
+          "lost": 26,
+          "repaired": 273
+        },
+        "analytical_row_damped": {
+          "selected": "pinv_1.00",
+          "validation_accepted": true,
+          "test_gain_pp": 2.4700000000000055,
+          "test_gate": true,
+          "CE": 0.5525389393545995,
+          "Brier": 0.26405675098405484,
+          "lost": 26,
+          "repaired": 273
+        },
+        "adam_all_weights": {
+          "selected": "epoch_0001",
+          "validation_accepted": true,
+          "test_gain_pp": -0.039999999999995595,
+          "test_gate": false,
+          "CE": 0.6957226398348667,
+          "Brier": 0.3063368104277856,
+          "lost": 32,
+          "repaired": 28
+        },
+        "adam_row": {
+          "selected": "epoch_0010",
+          "validation_accepted": true,
+          "test_gain_pp": 1.9299999999999984,
+          "test_gate": true,
+          "CE": 0.4958018312125455,
+          "Brier": 0.25698481964524156,
+          "lost": 23,
+          "repaired": 216
+        },
+        "qp_full": {
+          "selected": "source",
+          "validation_accepted": false,
+          "test_gain_pp": 0,
+          "test_gate": false,
+          "CE": 0.7617658249900187,
+          "Brier": 0.3121484163953573,
+          "lost": 0,
+          "repaired": 0
+        },
+        "qp_damped": {
+          "selected": "qp_0.50",
+          "validation_accepted": true,
+          "test_gain_pp": 0.7200000000000095,
+          "test_gate": true,
+          "CE": 0.5537384901866066,
+          "Brier": 0.27991591074395267,
+          "lost": 11,
+          "repaired": 83
+        }
+      }
+    }
+  ],
+  "paired_uncertainty": {
+    "arms": {
+      "adam_all_weights": {
+        "mean_balanced_accuracy_gain_pp": 0.44620459479419217,
+        "pointwise_95_percent_interval_pp": [
+          0.3805230544659704,
+          0.5156435305881718
+        ]
+      },
+      "adam_row": {
+        "mean_balanced_accuracy_gain_pp": 3.600679787263186,
+        "pointwise_95_percent_interval_pp": [
+          3.474209178376977,
+          3.7381078149991773
+        ]
+      },
+      "analytical_all_full": {
+        "mean_balanced_accuracy_gain_pp": 1.3416311772617182,
+        "pointwise_95_percent_interval_pp": [
+          1.2534239340722961,
+          1.4292229174724262
+        ]
+      },
+      "analytical_row_damped": {
+        "mean_balanced_accuracy_gain_pp": 3.517585712358131,
+        "pointwise_95_percent_interval_pp": [
+          3.3893230251322835,
+          3.6504967901417573
+        ]
+      },
+      "analytical_row_full": {
+        "mean_balanced_accuracy_gain_pp": 3.2209190456914643,
+        "pointwise_95_percent_interval_pp": [
+          3.1000800345681303,
+          3.3512852006582357
+        ]
+      },
+      "qp_damped": {
+        "mean_balanced_accuracy_gain_pp": 3.347934656667558,
+        "pointwise_95_percent_interval_pp": [
+          3.2181316368876924,
+          3.483224219099238
+        ]
+      },
+      "qp_full": {
+        "mean_balanced_accuracy_gain_pp": 0,
+        "pointwise_95_percent_interval_pp": [
+          0,
+          0
+        ]
+      }
+    },
+    "conditional_on_fixed_historical_source_models": true,
+    "contrasts": [
+      {
+        "first": "analytical_row_damped",
+        "mean_difference_pp": -0.0830940749050553,
+        "pointwise_95_percent_interval_pp": [
+          -0.15842341780315175,
+          -0.008364181218603026
+        ],
+        "second": "adam_row"
+      },
+      {
+        "first": "qp_damped",
+        "mean_difference_pp": -0.2527451305956281,
+        "pointwise_95_percent_interval_pp": [
+          -0.32871078062778075,
+          -0.1789776694988424
+        ],
+        "second": "adam_row"
+      },
+      {
+        "first": "analytical_all_full",
+        "mean_difference_pp": 0.8954265824675262,
+        "pointwise_95_percent_interval_pp": [
+          0.8091838023677528,
+          0.9779602580725657
+        ],
+        "second": "adam_all_weights"
+      }
+    ],
+    "groups": [
+      {
+        "class": 0,
+        "dataset": "MNIST",
+        "images": 980,
+        "joint_patterns": 7
+      },
+      {
+        "class": 1,
+        "dataset": "MNIST",
+        "images": 1135,
+        "joint_patterns": 7
+      },
+      {
+        "class": 2,
+        "dataset": "MNIST",
+        "images": 1032,
+        "joint_patterns": 21
+      },
+      {
+        "class": 3,
+        "dataset": "MNIST",
+        "images": 1010,
+        "joint_patterns": 24
+      },
+      {
+        "class": 4,
+        "dataset": "MNIST",
+        "images": 982,
+        "joint_patterns": 12
+      },
+      {
+        "class": 5,
+        "dataset": "MNIST",
+        "images": 892,
+        "joint_patterns": 15
+      },
+      {
+        "class": 6,
+        "dataset": "MNIST",
+        "images": 958,
+        "joint_patterns": 8
+      },
+      {
+        "class": 7,
+        "dataset": "MNIST",
+        "images": 1028,
+        "joint_patterns": 78
+      },
+      {
+        "class": 8,
+        "dataset": "MNIST",
+        "images": 974,
+        "joint_patterns": 16
+      },
+      {
+        "class": 9,
+        "dataset": "MNIST",
+        "images": 1009,
+        "joint_patterns": 24
+      },
+      {
+        "class": 0,
+        "dataset": "Fashion-MNIST",
+        "images": 1000,
+        "joint_patterns": 5
+      },
+      {
+        "class": 1,
+        "dataset": "Fashion-MNIST",
+        "images": 1000,
+        "joint_patterns": 7
+      },
+      {
+        "class": 2,
+        "dataset": "Fashion-MNIST",
+        "images": 1000,
+        "joint_patterns": 37
+      },
+      {
+        "class": 3,
+        "dataset": "Fashion-MNIST",
+        "images": 1000,
+        "joint_patterns": 3
+      },
+      {
+        "class": 4,
+        "dataset": "Fashion-MNIST",
+        "images": 1000,
+        "joint_patterns": 9
+      },
+      {
+        "class": 5,
+        "dataset": "Fashion-MNIST",
+        "images": 1000,
+        "joint_patterns": 27
+      },
+      {
+        "class": 6,
+        "dataset": "Fashion-MNIST",
+        "images": 1000,
+        "joint_patterns": 19
+      },
+      {
+        "class": 7,
+        "dataset": "Fashion-MNIST",
+        "images": 1000,
+        "joint_patterns": 15
+      },
+      {
+        "class": 8,
+        "dataset": "Fashion-MNIST",
+        "images": 1000,
+        "joint_patterns": 7
+      },
+      {
+        "class": 9,
+        "dataset": "Fashion-MNIST",
+        "images": 1000,
+        "joint_patterns": 64
+      }
+    ],
+    "replicates": 4000,
+    "seed": 20261214,
+    "simultaneous_familywise_interval": false,
+    "used_for_selection": false
+  },
+  "root_audit_assertions": 7453,
+  "root_audit_scope": [
+    "Independent JavaScript reconstruction of confusion-matrix metrics, candidate-menu selection, paired count conservation, aggregate point estimates, manifest and pretest-seal linkage.",
+    "Retained checkpoint tensor identity flags are cross-linked, not re-executed.",
+    "No independent bootstrap resampling or logits/NPZ tensor decoding in this audit."
+  ],
+  "archives_complete_on_execution_host": true,
+  "metadata_zip_git_blob": "4bcab6af71c95f36882ca41ecf9c61584b812d0d",
+  "large_case_archives_git_publication_pending": true,
+  "source_training_runs": 0,
+  "new_LLM_editor_or_judge_calls": 0,
+  "fresh_holdout": false,
+  "general_BP_replacement": false,
+  "live_trading_deployment": false
+}
