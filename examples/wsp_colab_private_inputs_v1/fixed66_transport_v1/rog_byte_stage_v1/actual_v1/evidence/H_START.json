@@ -1,0 +1,38 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,sys\nr=sys.stdin.buffer.read(32769)\nif len(r)!=13068:raise RuntimeError('stage_source_size')\nif hashlib.sha256(r).hexdigest()!='050715424ea08456e4815904315d85bcca74947539d40a72029be7d04bbfbddb':raise RuntimeError('stage_source_SHA')\nexec(compile(r,'<frozen-fixed66-byte-stage>','exec'),{'__name__':'__main__','__frozen_source__':r})\n",
+      "38c841a91711ff65e49dbd036ddd711c5a713b5f8afed1bef89becc930281559",
+      "332041"
+    ],
+    "created_unix_ms": 1797334519767,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3.14",
+    "execution_mode": "operator",
+    "host": "rog",
+    "id": "1a2797c4fd7-10ced-1d42c",
+    "idempotency_key": "wsp-colab-fixed66-byte-stage-20261215-5177-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2797c4fd7-10ced-1d42c",
+    "request_digest": "2dcf0f99f4662ad5afc96f90378c80cf81ae7240ecd72b5a5aff5be2b2a4a062",
+    "request_fingerprint": 3300874205790612181,
+    "ssh_target": "rog-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2797c4fd7-10ced-1d42c"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2797c4fd7-10ced-1d42c"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
