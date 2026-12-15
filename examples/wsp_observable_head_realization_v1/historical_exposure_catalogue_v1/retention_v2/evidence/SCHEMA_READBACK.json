@@ -1,0 +1,63 @@
+{
+  "schema": "retained-original-catalogue-schema-readback-v2",
+  "status": "PASS_CACHED_ORIGINAL_METADATA_ONLY",
+  "checks": {
+    "original_RESULT_schema": true,
+    "original_proof_schema": true,
+    "observed_distinct_keys": true,
+    "original_occurrence_counts_agree": true,
+    "unique_counts_agree": true,
+    "duplicate_counts_agree": true,
+    "external_history_not_claimed": true,
+    "three_output_pins_agree": true,
+    "complete_identity": true,
+    "old_owner_success": true,
+    "old_owner_result_request": true,
+    "no_new_original_holdout": true
+  },
+  "check_count": 12,
+  "source_bytes": [
+    {
+      "path": "/home/qian-qi/wsp_history_exposure_catalog_20261215_5177_v1/attempt_v1/evidence/RESULTS.json",
+      "bytes": 1847,
+      "sha256": "751cfeee5d9a47743a673e8435514bf32bdb00beb34c02de4558da607bb02050"
+    },
+    {
+      "path": "/home/qian-qi/wsp_history_exposure_catalog_20261215_5177_v1/attempt_v1/evidence/CATALOGUE_CERTIFICATE.json",
+      "bytes": 3888,
+      "sha256": "30c448370b3523126cea3279b1f5e73da27e8f17c83e9b4871fb5629a886f39e"
+    },
+    {
+      "path": "/home/qian-qi/wsp_history_exposure_catalog_20261215_5177_v1/attempt_v1/OWNER_RESULT.json",
+      "bytes": 568,
+      "sha256": "8fc774ff24fcf3f22bfafb9e0811b61102e9722cc84e411ac6f5ffff0d3cba48"
+    },
+    {
+      "path": "/home/qian-qi/wsp_history_exposure_catalog_20261215_5177_v1/attempt_v1/evidence/COMPLETE.json",
+      "bytes": 200,
+      "sha256": "53f6d86ff2555a2c0a18da7495df11e229b1fca21eb895fdba60278e0d3e2327"
+    }
+  ],
+  "actual_cached_text_readback": [
+    {
+      "path": "/home/qian-qi/wsp_history_exposure_catalog_20261215_5177_v1/attempt_v1/evidence/RESULTS.json",
+      "text": "{\"DP_calls\":0,\"LP_QP_calls\":0,\"NPZ_decodes\":0,\"all_partial_files_preserved\":true,\"arbitrary_external_history_coverage\":false,\"catalogue_outputs\":{\"OCCURRENCES.jsonl\":{\"bytes\":1987540,\"sha256\":\"ca78cb36f68011e6000a870289cab611f935d1022f096750d9ab144cc3e3ccad\"},\"SIGNATURES.jsonl\":{\"bytes\":1811235,\"sha256\":\"cf63a58f54d34e75135f43472273f3770c1fcbd4b31c74078acb55e15990ad11\"},\"SIGNATURE_HASHES.json\":{\"bytes\":226194,\"sha256\":\"6b55b847ff9128460d0a20cda979155efa9872db133981a6a48bdbe2b705e7e2\"}},\"checkpoint_deserializations\":0,\"counts\":{\"CPU_seconds\":1.297351333,\"HTTP_attempts\":91,\"HTTP_objects_verified\":91,\"HTTP_received_bytes\":43342798,\"archives_verified\":2,\"expanded_bytes\":84444638,\"public_ZIP_members_verified\":40,\"public_record_attempts\":4160,\"public_signatures_completed\":4160,\"schedule_signature_calls_started\":4160,\"selected_public_members_verified\":800,\"tar_regular_members_verified\":8224,\"wall_seconds\":102.94074233900756},\"duplicate_occurrences\":784,\"error\":null,\"final_PG3_identity_frozen_by_this_task\":false,\"forward_calls\":0,\"fresh_holdout_admission\":false,\"input_pins\":{\"bytes\":219462,\"sha256\":\"56c3897a80006a10f33b5b6e267d66cf5d0c2381165bbf6dd753adcaaf30910e\"},\"new_holdout_generated\":false,\"new_models\":0,\"new_seed_draws\":0,\"old_worlds_reconstructed\":0,\"original_files_modified\":0,\"original_generator_calls\":0,\"original_public_occurrences\":4160,\"original_source_union\":\"Complete content catalogue for this pinned finite historical source union only; external/unknown trials remain unknown, no new physical-law independence claim.\",\"random_draws\":0,\"request\":{\"bytes\":1703,\"sha256\":\"6eb52694ed90f0267010b3c8f9cf51629a5da4b1f3b8360e8301d55570bac935\"},\"schema\":\"history-exposure-catalogue-result-v1\",\"source_union_complete\":true,\"stage\":\"output_manifest\",\"status\":\"COMPLETE_BOUND_HISTORY_CATALOGUE\",\"unique_physical_signatures\":3376}\n"
+    },
+    {
+      "path": "/home/qian-qi/wsp_history_exposure_catalog_20261215_5177_v1/attempt_v1/evidence/CATALOGUE_CERTIFICATE.json",
+      "text": "{\"DP_calls\":0,\"NPZ_decodes\":0,\"arbitrary_external_history_coverage\":false,\"checkpoint_deserializations\":0,\"cohort_counts\":{\"confirmation_archive\":400,\"current_exposed_new32\":32,\"early_fresh_all16\":16,\"history_registry\":1680,\"later_valueedit\":480,\"old_compile_test\":320,\"prepared_original_train\":320,\"prior_followup\":480,\"prior_fresh32\":32,\"training_archive\":400},\"coverage_scope\":\"Complete content catalogue for this pinned finite historical source union only; external/unknown trials remain unknown, no new physical-law independence claim.\",\"crosschecks\":[{\"check\":\"complete occurrence counts by fixed source cohort\",\"passed\":true},{\"check\":\"full occurrence budget\",\"passed\":true},{\"check\":\"original training archive contains 400 rows\",\"passed\":true},{\"check\":\"registry original TRAIN/VAL exactly equals original 400 archive publics\",\"passed\":true},{\"check\":\"all five prepared TRAIN containers equal original 320 archive rows\",\"passed\":true},{\"check\":\"registry source occurrence claim\",\"passed\":true},{\"check\":\"registry unique count claim\",\"passed\":true},{\"check\":\"old registry plus ten compile blocks unique\",\"passed\":true},{\"check\":\"prior followup has480 unique\",\"passed\":true},{\"check\":\"prior followup excludes declared prior registry\",\"passed\":true},{\"check\":\"old plus followup unique\",\"passed\":true},{\"check\":\"later valueedit has480 unique\",\"passed\":true},{\"check\":\"later valueedit excludes its declared prior history\",\"passed\":true},{\"check\":\"old plus followup plus valueedit unique\",\"passed\":true}],\"current_recovery_additions\":[\"400 original confirmation public members\",\"20 later value_edit containers/480 original records\",\"all16 early schedules, not only2 scored worlds\",\"two already exposed32-world cohorts\"],\"duplicate_occurrences\":784,\"duplicate_signature_groups\":464,\"entropy_draws\":0,\"exact_signature_semantics\":\"Original JSON serialization; omit only id,packets,packet_sha256.\",\"fresh_holdout_authorized\":false,\"full_physical_signatures_preserve_all_original_numeric_representations\":true,\"model_calls\":0,\"new_worlds_generated\":0,\"original_occurrences\":4160,\"outputs\":{\"OCCURRENCES.jsonl\":{\"bytes\":1987540,\"sha256\":\"ca78cb36f68011e6000a870289cab611f935d1022f096750d9ab144cc3e3ccad\"},\"SIGNATURES.jsonl\":{\"bytes\":1811235,\"sha256\":\"cf63a58f54d34e75135f43472273f3770c1fcbd4b31c74078acb55e15990ad11\"},\"SIGNATURE_HASHES.json\":{\"bytes\":226194,\"sha256\":\"6b55b847ff9128460d0a20cda979155efa9872db133981a6a48bdbe2b705e7e2\"}},\"registry_historical_not_covered_statement\":\"Original formal-confirmation content is not present in the available public training archive; arbitrary external or unknown earlier content is not covered. Seed definitions alone do not prove content uniqueness.\",\"schema\":\"complete-bound-history-catalogue-v1\",\"source_record_counts\":{\"archive:confirmation\":400,\"archive:training\":400,\"current32_FRESH_SCHEDULES\":32,\"early_fresh\":16,\"prepared_00\":64,\"prepared_01\":64,\"prepared_02\":64,\"prepared_03\":64,\"prepared_04\":64,\"prepared_05\":1680,\"prepared_06\":32,\"prepared_07\":32,\"prepared_08\":32,\"prepared_09\":32,\"prepared_10\":32,\"prepared_11\":32,\"prepared_12\":32,\"prepared_13\":32,\"prepared_14\":32,\"prepared_15\":32,\"prepared_16\":32,\"prepared_17\":32,\"prepared_18\":32,\"prepared_19\":32,\"prepared_20\":32,\"prepared_21\":32,\"prepared_22\":32,\"prepared_23\":32,\"prepared_24\":32,\"prepared_25\":32,\"prepared_26\":16,\"prepared_27\":16,\"prepared_28\":16,\"prepared_29\":16,\"prepared_30\":16,\"prepared_31\":16,\"prepared_32\":16,\"prepared_33\":16,\"prepared_34\":16,\"prepared_35\":16,\"prior_fresh32\":32,\"valueedit_00\":32,\"valueedit_01\":32,\"valueedit_02\":32,\"valueedit_03\":32,\"valueedit_04\":32,\"valueedit_05\":32,\"valueedit_06\":32,\"valueedit_07\":32,\"valueedit_08\":32,\"valueedit_09\":32,\"valueedit_10\":16,\"valueedit_11\":16,\"valueedit_12\":16,\"valueedit_13\":16,\"valueedit_14\":16,\"valueedit_15\":16,\"valueedit_16\":16,\"valueedit_17\":16,\"valueedit_18\":16,\"valueedit_19\":16},\"unique_physical_signatures\":3376}\n"
+    },
+    {
+      "path": "/home/qian-qi/wsp_history_exposure_catalog_20261215_5177_v1/attempt_v1/OWNER_RESULT.json",
+      "text": "{\"child_maxrss_KiB\":51612,\"child_pid\":3178594,\"child_started\":true,\"child_system_CPU_seconds\":0.272797,\"child_user_CPU_seconds\":1.080132,\"error\":null,\"exit_code\":0,\"new_key_retry\":false,\"only_owned_direct_child_signalled\":true,\"owned_child_killed\":false,\"owner_wall_seconds\":103.03378477704246,\"partial_files_retained\":true,\"reaped\":true,\"request\":{\"bytes\":1703,\"sha256\":\"6eb52694ed90f0267010b3c8f9cf51629a5da4b1f3b8360e8301d55570bac935\"},\"results\":{\"bytes\":1847,\"sha256\":\"751cfeee5d9a47743a673e8435514bf32bdb00beb34c02de4558da607bb02050\"},\"status\":\"CHILD_SUCCEEDED\"}\n"
+    },
+    {
+      "path": "/home/qian-qi/wsp_history_exposure_catalog_20261215_5177_v1/attempt_v1/evidence/COMPLETE.json",
+      "text": "{\"results\":{\"bytes\":1847,\"sha256\":\"751cfeee5d9a47743a673e8435514bf32bdb00beb34c02de4558da607bb02050\"},\"source_union_scope_only\":true,\"status\":\"COMPLETE_BOUND_HISTORY_CATALOGUE\",\"work_completed\":true}\n"
+    }
+  ],
+  "execution_scope": "JavaScript inspection of already retained complete metadata only; no Python archive execution, no catalogue records parsed, no signatures/worlds generated, no new H.",
+  "new_H_calls": 0,
+  "new_retention_execution": 0,
+  "new_catalogue_signature_calls": 0
+}
