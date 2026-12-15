@@ -1,0 +1,35 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-B",
+      "-c",
+      "import difflib,hashlib,json,os,pathlib,platform,subprocess,sys,time\nRUSTFMT=\"/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustfmt\"\nRUSTFMT_SHA=\"56b31ad3ec8fe0277a2884a189e243b8f04e9b48e5fd22e547c1516c5f8fd34c\"\nSOURCE=\"becbe854c2c51815658802680de7f47493af836e\"\nPATHS=(\"src/mcp/runtime/hia_release_ledger.rs\",\"src/mcp/runtime/jobs.rs\",\"src/mcp/hia_provider.rs\",\"src/mcp/runtime/hia_release_ledger_tests.rs\",\"src/mcp/hia_provider_tests.rs\",\"src/mcp/runtime/effect_owner_fence_tests.rs\")\ndef digest(raw):return hashlib.sha256(raw).hexdigest()\ndef git(raw):return hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()\nstarted=time.monotonic_ns()\nresult={\"schema\":\"runtime.original-lease-observation.rustfmt.v1\",\"source_commit\":SOURCE,\"mode\":\"stdin_stdout_memory_only\",\"compiler_or_unit_tests_executed\":False,\"worker_or_native_fixture_executed\":False,\"rows\":[]}\nstatus=1\ntry:\n    raw=sys.stdin.buffer.read((1<<20)+1)\n    if len(raw)>1<<20:raise ValueError(\"fixed formatter input exceeds its bound\")\n    data=json.loads(raw)\n    if set(data)!={\"schema\",\"source_commit\",\"files\"} or data[\"schema\"]!=\"runtime.original-lease-observation.format-input.v1\" or data[\"source_commit\"]!=SOURCE:raise ValueError(\"fixed input identity differs\")\n    if tuple(row[\"path\"] for row in data[\"files\"])!=PATHS:raise ValueError(\"fixed formatting paths differ\")\n    result[\"input_sha256\"]=digest(raw)\n    binary=pathlib.Path(RUSTFMT).read_bytes()\n    if digest(binary)!=RUSTFMT_SHA:raise ValueError(\"formatter source identity differs\")\n    for name in (\"/rustfmt.toml\",\"/.rustfmt.toml\"):\n        if os.path.lexists(name):raise ValueError(\"unexpected root formatter configuration\")\n    result[\"rustfmt_sha256\"]=RUSTFMT_SHA\n    result[\"config\"]=\"hard_tabs=true\"\n    result[\"python_version\"]=sys.version\n    result[\"machine\"]=platform.machine()\n    v=subprocess.run([RUSTFMT,\"--version\"],cwd=\"/\",stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=10)\n    result[\"version\"]={\"returncode\":v.returncode,\"stdout\":v.stdout.decode(),\"stderr\":v.stderr.decode()}\n    if v.returncode:raise ValueError(\"formatter version query failed\")\n    for row in data[\"files\"]:\n        if set(row)!={\"path\",\"content\",\"git\",\"sha256\",\"bytes\"}:raise ValueError(\"fixed source row differs\")\n        before=row[\"content\"].encode()\n        if len(before)!=row[\"bytes\"] or digest(before)!=row[\"sha256\"] or git(before)!=row[\"git\"]:raise ValueError(\"source input pin differs\")\n        argv=[RUSTFMT,\"--edition\",\"2021\",\"--emit\",\"stdout\",\"--config\",\"hard_tabs=true\"]\n        call_start=time.monotonic_ns()\n        call=subprocess.run(argv,input=before,cwd=\"/\",stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=10)\n        after=call.stdout\n        record={\"path\":row[\"path\"],\"argv\":argv,\"source_git\":row[\"git\"],\"source_sha256\":row[\"sha256\"],\"returncode\":call.returncode,\"elapsed_ns\":time.monotonic_ns()-call_start,\"stderr\":call.stderr.decode(),\"bytes\":len(after),\"sha256\":digest(after),\"git\":git(after),\"identical\":before==after,\"line_edits\":[]}\n        result[\"rows\"].append(record)\n        if call.returncode or not after:raise ValueError(\"formatter failed for fixed source path\")\n        a=before.decode().splitlines(True);b=after.decode().splitlines(True)\n        for kind,i,j,k,l in difflib.SequenceMatcher(a=a,b=b,autojunk=False).get_opcodes():\n            if kind!=\"equal\":record[\"line_edits\"].append({\"start\":i,\"end\":j,\"lines\":b[k:l]})\n        rebuilt=list(a)\n        for edit in reversed(record[\"line_edits\"]):rebuilt[edit[\"start\"]:edit[\"end\"]]=edit[\"lines\"]\n        if \"\".join(rebuilt).encode()!=after:raise ValueError(\"format edits do not reconstruct exact stdout\")\n    if digest(pathlib.Path(RUSTFMT).read_bytes())!=RUSTFMT_SHA:raise ValueError(\"formatter bytes changed\")\n    status=0\nexcept BaseException as error:\n    result[\"error\"]={\"type\":type(error).__name__,\"message\":str(error)}\nresult[\"returncode\"]=status\nresult[\"elapsed_ns\"]=time.monotonic_ns()-started\nprint(json.dumps(result,sort_keys=True,indent=2),flush=True)\nraise SystemExit(status)\n"
+    ],
+    "created_unix_ms": 1797332499196,
+    "cwd": "/",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a2795d7afc-10ced-1d2ed",
+    "idempotency_key": "runtime-original-lease-observe-becbe-rustfmt-38b4-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2795d7afc-10ced-1d2ed",
+    "request_digest": "7ca4256b507fcc9b2b9c9875f48fe989e62fa1693da49e1d8465f96a6ae8de49",
+    "request_fingerprint": 8981344699725892763,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2795d7afc-10ced-1d2ed"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2795d7afc-10ced-1d2ed"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

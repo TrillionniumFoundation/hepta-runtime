@@ -1,0 +1,402 @@
+{
+  "compiler_or_unit_tests_executed": false,
+  "config": "hard_tabs=true",
+  "elapsed_ns": 272010698,
+  "input_sha256": "7bfe80557b462b6c501146544959897a0a9de60d0ac73bf76ad26c32098fca5d",
+  "machine": "x86_64",
+  "mode": "stdin_stdout_memory_only",
+  "python_version": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+  "returncode": 0,
+  "rows": [
+    {
+      "argv": [
+        "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+        "--edition",
+        "2021",
+        "--emit",
+        "stdout",
+        "--config",
+        "hard_tabs=true"
+      ],
+      "bytes": 20199,
+      "elapsed_ns": 42693214,
+      "git": "14404d82e177a83fc2ddefa1c1843f71b1c4fe5f",
+      "identical": false,
+      "line_edits": [
+        {
+          "end": 446,
+          "lines": [
+            "\t\tlet (state, bound) = self\n",
+            "\t\t\t.retained_lease\n",
+            "\t\t\t.as_ref()\n",
+            "\t\t\t.map_or((\"ABSENT\", false), |row| {\n",
+            "\t\t\t\tlet state = match row.state {\n",
+            "\t\t\t\t\t1 => \"RESERVED\",\n",
+            "\t\t\t\t\t2 => \"BOUND\",\n",
+            "\t\t\t\t\t3 => \"RELEASED\",\n",
+            "\t\t\t\t\t4 => \"FENCED\",\n",
+            "\t\t\t\t\t5 => \"UNLAUNCHED\",\n",
+            "\t\t\t\t\t_ => \"INVALID\",\n",
+            "\t\t\t\t};\n",
+            "\t\t\t\t(state, row.job == self.job_sha256)\n",
+            "\t\t\t});\n"
+          ],
+          "start": 435
+        },
+        {
+          "end": 456,
+          "lines": [
+            "fn decode_result<Lease: DeserializeOwned + Serialize>(raw: &str) -> Result<HelperResult<Lease>> {\n"
+          ],
+          "start": 453
+        }
+      ],
+      "path": "src/mcp/runtime/hia_release_ledger.rs",
+      "returncode": 0,
+      "sha256": "5be8dfd133188259e260953a9a22d1216dc1a4784032a367c29e0bab9783d485",
+      "source_git": "f445a903f51bb4901a4ab19c81c7de63cb2599f5",
+      "source_sha256": "c49a5c5223b67ebc72016216043016ef427d8e39dfdc16cdccdc7909b8f51ef8",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+        "--edition",
+        "2021",
+        "--emit",
+        "stdout",
+        "--config",
+        "hard_tabs=true"
+      ],
+      "bytes": 195130,
+      "elapsed_ns": 39952343,
+      "git": "e95517d52f6ff0ca822184c889c4d2088d740571",
+      "identical": false,
+      "line_edits": [
+        {
+          "end": 4422,
+          "lines": [
+            "\t\t\t|| {\n",
+            "\t\t\t\thandle.block_on(super::hia_release_ledger::observe_original(\n",
+            "\t\t\t\t\t&owner, &host, deadline,\n",
+            "\t\t\t\t))\n",
+            "\t\t\t},\n"
+          ],
+          "start": 4421
+        }
+      ],
+      "path": "src/mcp/runtime/jobs.rs",
+      "returncode": 0,
+      "sha256": "f14702433010512a1476460d02c94c094f6f104d68f1dca8174c267555c16548",
+      "source_git": "47c330d46b481e8403c495be5c585fde95c191cb",
+      "source_sha256": "eab9205ad535162fc69d7585baf025c5ce3b365c3b55057090f96cb309504213",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+        "--edition",
+        "2021",
+        "--emit",
+        "stdout",
+        "--config",
+        "hard_tabs=true"
+      ],
+      "bytes": 71824,
+      "elapsed_ns": 17250425,
+      "git": "67a6f8545d1f02c56a1e190ca6b4947e94ee1062",
+      "identical": false,
+      "line_edits": [
+        {
+          "end": 1787,
+          "lines": [
+            "\t\t\t\tlet diagnostic = match error\n",
+            "\t\t\t\t\t.downcast_ref::<super::runtime::hia_release_ledger::ObservationRefusal>()\n",
+            "\t\t\t\t{\n",
+            "\t\t\t\t\tSome(reason) => format!(\n",
+            "\t\t\t\t\t\t\"stage=original_controller_binding cause={}\",\n",
+            "\t\t\t\t\t\treason.diagnostic()\n",
+            "\t\t\t\t\t),\n"
+          ],
+          "start": 1785
+        },
+        {
+          "end": 1817,
+          "lines": [
+            "\t\tOk(Some(raw)) => {\n",
+            "\t\t\tlet raw: Value = serde_json::from_str(&raw)\n",
+            "\t\t\t\t.context(\"native original-owner observation is invalid\")?;\n",
+            "\t\t\tif raw[\"job\"][\"id\"] != owner.job_id {\n",
+            "\t\t\t\treturn pending_with_contract(contract, &owner.prepared, operation, Some((\"HIA_OWNER_BINDING_MISMATCH\",\n"
+          ],
+          "start": 1813
+        },
+        {
+          "end": 1842,
+          "lines": [
+            "\t\t\t}\n",
+            "\t\t\tlet response =\n",
+            "\t\t\t\tobserve_prepared_with_contract(contract, owner.prepared.clone(), raw).await?;\n",
+            "\t\t\tif response[\"status\"] == \"completed\" && contract.is_current() {\n",
+            "\t\t\t\t// Historical observation never obtains terminal-consumer authority.\n",
+            "\t\t\t\t// Domain success does not itself authorize lease release. The\n",
+            "\t\t\t\t// private consumer independently binds original owner bytes,\n",
+            "\t\t\t\t// native job identity, kernel quiescence and durable proof.\n",
+            "\t\t\t\tif super::runtime::jobs::consume_hia_release_terminal(owner, lock)\n",
+            "\t\t\t\t\t.await\n",
+            "\t\t\t\t\t.is_err()\n",
+            "\t\t\t\t{\n",
+            "\t\t\t\t\ttracing::debug!(\"Original HIA terminal lease remains unconfirmed; retain its owner and evidence\");\n",
+            "\t\t\t\t}\n",
+            "\t\t\t}\n",
+            "\t\t\tOk(response)\n",
+            "\t\t}\n",
+            "\t\tOk(None) => {\n",
+            "\t\t\t// Historical catalogs remain observation-only without new helper authority.\n",
+            "\t\t\tlet ledger = if contract.is_current() {\n",
+            "\t\t\t\tSome(super::runtime::jobs::observe_hia_release_ledger(owner.clone(), lock).await)\n",
+            "\t\t\t} else {\n",
+            "\t\t\t\tNone\n",
+            "\t\t\t};\n",
+            "\t\t\toriginal_job_unavailable(contract, &owner.prepared, operation, ledger)\n",
+            "\t\t}\n",
+            "\t\tErr(error) => {\n",
+            "\t\t\tobservation_unavailable_with_contract(contract, &owner.prepared, operation, &error)\n",
+            "\t\t}\n",
+            "\t}\n"
+          ],
+          "start": 1818
+        }
+      ],
+      "path": "src/mcp/hia_provider.rs",
+      "returncode": 0,
+      "sha256": "5141fcf811b17dee48185881ed0b81f0644b260dac2df301b1e79fc035cc7a7a",
+      "source_git": "45a270677ec36b5d1ac1187e1d7257311759b373",
+      "source_sha256": "242a786c80884d78b2d61f4d2b832171f38fd41e4a8fb584f334fc89feaa2ec2",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+        "--edition",
+        "2021",
+        "--emit",
+        "stdout",
+        "--config",
+        "hard_tabs=true"
+      ],
+      "bytes": 17805,
+      "elapsed_ns": 7139161,
+      "git": "8dc26d84b55c73c5f63f75d996f5a1facca6018f",
+      "identical": false,
+      "line_edits": [
+        {
+          "end": 301,
+          "lines": [
+            "\t\tassert!(result\n",
+            "\t\t\t.summary()\n",
+            "\t\t\t.contains(&format!(\"original job bound {bound}\")));\n"
+          ],
+          "start": 300
+        },
+        {
+          "end": 352,
+          "lines": [
+            "\t\tassert!(\n",
+            "\t\t\tbad.validate_observation(&o, &request).is_err(),\n",
+            "\t\t\t\"variant {variant}\"\n",
+            "\t\t);\n"
+          ],
+          "start": 351
+        },
+        {
+          "end": 370,
+          "lines": [
+            "\tassert!(good\n",
+            "\t\t.validate_observation(&o, &super::request(&o).unwrap())\n",
+            "\t\t.is_err());\n"
+          ],
+          "start": 369
+        },
+        {
+          "end": 376,
+          "lines": [
+            "\tlet raw =\n",
+            "\t\tString::from_utf8(canonical_lf(&serde_json::to_value(&good).unwrap()).unwrap()).unwrap();\n"
+          ],
+          "start": 375
+        },
+        {
+          "end": 381,
+          "lines": [
+            "\t\traw.replacen(\n",
+            "\t\t\t\"\\\"operation\\\":\\\"observe\\\"\",\n",
+            "\t\t\t\"\\\"operation\\\":\\\"observe\\\",\\\"operation\\\":\\\"observe\\\"\",\n",
+            "\t\t\t1,\n",
+            "\t\t),\n"
+          ],
+          "start": 380
+        },
+        {
+          "end": 411,
+          "lines": [
+            "\tassert_eq!(\n",
+            "\t\t*events.borrow(),\n",
+            "\t\t[\"owner\", \"record\", \"observe\", \"owner\", \"record\"]\n",
+            "\t);\n"
+          ],
+          "start": 410
+        },
+        {
+          "end": 448,
+          "lines": [
+            "\t\t\t0 | 1 => assert_eq!(\n",
+            "\t\t\t\terror.downcast_ref::<ObservationRefusal>(),\n",
+            "\t\t\t\tSome(&ObservationRefusal::RecordAppeared)\n",
+            "\t\t\t),\n",
+            "\t\t\t2 => assert_eq!(\n",
+            "\t\t\t\terror.downcast_ref::<ObservationRefusal>(),\n",
+            "\t\t\t\tSome(&ObservationRefusal::OwnerChanged)\n",
+            "\t\t\t),\n"
+          ],
+          "start": 446
+        },
+        {
+          "end": 469,
+          "lines": [
+            "\tassert_eq!(\n",
+            "\t\tresult.unwrap_err().downcast_ref::<ObservationRefusal>(),\n",
+            "\t\tSome(&ObservationRefusal::DeadlineExpired)\n",
+            "\t);\n"
+          ],
+          "start": 468
+        },
+        {
+          "end": 478,
+          "lines": [
+            "\tassert!(result\n",
+            "\t\t.unwrap_err()\n",
+            "\t\t.to_string()\n",
+            "\t\t.contains(\"pending original intent\"));\n"
+          ],
+          "start": 477
+        }
+      ],
+      "path": "src/mcp/runtime/hia_release_ledger_tests.rs",
+      "returncode": 0,
+      "sha256": "a9ef0272a53f4ef7a54aa6d79604312741342d7c509a9f73f194689452f96eea",
+      "source_git": "fabcce9ee915a193e4e7456b0ef54e5c9a16a435",
+      "source_sha256": "d678ba2c9c66c81e504e6cf12f3ab8092dadb7441ef2ab2630f41facf678dcd8",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+        "--edition",
+        "2021",
+        "--emit",
+        "stdout",
+        "--config",
+        "hard_tabs=true"
+      ],
+      "bytes": 219673,
+      "elapsed_ns": 34602687,
+      "git": "9a29dbca7ee95ee7068c17997d3980603e5121ca",
+      "identical": false,
+      "line_edits": [
+        {
+          "end": 6309,
+          "lines": [
+            "\t\tassert_eq!(\n",
+            "\t\t\tresponse[\"request_id\"],\n",
+            "\t\t\tformat!(\"hia_{}\", owner.prepared.worker.request_sha256)\n",
+            "\t\t);\n"
+          ],
+          "start": 6308
+        },
+        {
+          "end": 6335,
+          "lines": [
+            "\t.map(|reason| {\n",
+            "\t\t(\n",
+            "\t\t\tanyhow::anyhow!(reason),\n",
+            "\t\t\t\"stage=unclassified cause=unavailable\",\n",
+            "\t\t)\n",
+            "\t})\n"
+          ],
+          "start": 6334
+        },
+        {
+          "end": 6343,
+          "lines": [
+            "\t\tcases.push((\n",
+            "\t\t\tanyhow::Error::new(reason).context(\"retained original binding\"),\n",
+            "\t\t\texpected,\n",
+            "\t\t));\n"
+          ],
+          "start": 6342
+        }
+      ],
+      "path": "src/mcp/hia_provider_tests.rs",
+      "returncode": 0,
+      "sha256": "9bd810f92aa41abb76f01fea86591a7c60092268d09910ae392a93d428d043d7",
+      "source_git": "5bb23fd0fc5723479caf8d795d8be129e28d2c66",
+      "source_sha256": "ee6268657c57944af99d4ed33e25f68ff34e6f19214a10bb8e10faf4e12e770c",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+        "--edition",
+        "2021",
+        "--emit",
+        "stdout",
+        "--config",
+        "hard_tabs=true"
+      ],
+      "bytes": 45229,
+      "elapsed_ns": 10391094,
+      "git": "adb8a4dd3f048287d8f111d6ac9d7c8299aec105",
+      "identical": false,
+      "line_edits": [
+        {
+          "end": 1247,
+          "lines": [
+            "\tlet read = frozen[missing..]\n",
+            "\t\t.find(\"jobs::observe_hia_release_ledger(\")\n",
+            "\t\t.unwrap();\n"
+          ],
+          "start": 1246
+        },
+        {
+          "end": 1267,
+          "lines": [
+            "\t\t\t\"persist_first_owner(\",\n",
+            "\t\t\t\"bind_first_owner(\",\n",
+            "\t\t\t\"bind_and_persist_native_lease(\",\n",
+            "\t\t\t\"save_record(\",\n",
+            "\t\t\t\"start_job(\",\n",
+            "\t\t\t\"launch_record(\",\n",
+            "\t\t\t\"consume_hia_release_terminal(\",\n"
+          ],
+          "start": 1265
+        }
+      ],
+      "path": "src/mcp/runtime/effect_owner_fence_tests.rs",
+      "returncode": 0,
+      "sha256": "58966463ce838a8eff8aad367bbe984469951e80cc8158222b56fbe15969b46d",
+      "source_git": "d262f9c4097309e6dfafe2c09b6125f46fb25abf",
+      "source_sha256": "c3bb2cb7b8a9ee3bb8c2daa4f6bba60fb4f716dea693505c3c23c16a80c5b22a",
+      "stderr": ""
+    }
+  ],
+  "rustfmt_sha256": "56b31ad3ec8fe0277a2884a189e243b8f04e9b48e5fd22e547c1516c5f8fd34c",
+  "schema": "runtime.original-lease-observation.rustfmt.v1",
+  "source_commit": "becbe854c2c51815658802680de7f47493af836e",
+  "version": {
+    "returncode": 0,
+    "stderr": "",
+    "stdout": "rustfmt 1.9.0-stable (59807616e1 2026-04-14)\n"
+  },
+  "worker_or_native_fixture_executed": false
+}

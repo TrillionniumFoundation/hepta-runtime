@@ -1,0 +1,331 @@
+diff --git a/src/mcp/runtime/hia_release_ledger.rs b/src/mcp/runtime/hia_release_ledger.rs
+--- a/src/mcp/runtime/hia_release_ledger.rs
++++ b/src/mcp/runtime/hia_release_ledger.rs
+@@ -433,17 +433,20 @@
+ 	}
+ 
+ 	pub(crate) fn summary(&self) -> String {
+-		let (state, bound) = self.retained_lease.as_ref().map_or(("ABSENT", false), |row| {
+-			let state = match row.state {
+-				1 => "RESERVED",
+-				2 => "BOUND",
+-				3 => "RELEASED",
+-				4 => "FENCED",
+-				5 => "UNLAUNCHED",
+-				_ => "INVALID",
+-			};
+-			(state, row.job == self.job_sha256)
+-		});
++		let (state, bound) = self
++			.retained_lease
++			.as_ref()
++			.map_or(("ABSENT", false), |row| {
++				let state = match row.state {
++					1 => "RESERVED",
++					2 => "BOUND",
++					3 => "RELEASED",
++					4 => "FENCED",
++					5 => "UNLAUNCHED",
++					_ => "INVALID",
++				};
++				(state, row.job == self.job_sha256)
++			});
+ 		format!(
+ 			"Read-only installed-release observation: lease {state}, sequence {}, phase {}, original job bound {}; snapshot {}. This is not a no-effect or business-completion receipt.",
+ 			self.sequence, self.phase, bound, self.state_sha256
+@@ -451,9 +454,7 @@
+ 	}
+ }
+ 
+-fn decode_result<Lease: DeserializeOwned + Serialize>(
+-	raw: &str,
+-) -> Result<HelperResult<Lease>> {
++fn decode_result<Lease: DeserializeOwned + Serialize>(raw: &str) -> Result<HelperResult<Lease>> {
+ 	let result: HelperResult<Lease> = serde_json::from_str(raw)?;
+ 	if canonical_lf(&serde_json::to_value(&result)?)? != raw.as_bytes() {
+ 		bail!("private native lease result bytes are not the complete canonical result");
+diff --git a/src/mcp/runtime/jobs.rs b/src/mcp/runtime/jobs.rs
+--- a/src/mcp/runtime/jobs.rs
++++ b/src/mcp/runtime/jobs.rs
+@@ -4419,7 +4419,11 @@
+ 			deadline,
+ 			|| held.retained_sha256(&owner),
+ 			|| Ok(find_idempotent(&owner.authority.host, &owner.owner_key)?.is_some()),
+-			|| handle.block_on(super::hia_release_ledger::observe_original(&owner, &host, deadline)),
++			|| {
++				handle.block_on(super::hia_release_ledger::observe_original(
++					&owner, &host, deadline,
++				))
++			},
+ 		)
+ 	});
+ 	tokio::time::timeout_at(deadline, work)
+diff --git a/src/mcp/hia_provider.rs b/src/mcp/hia_provider.rs
+--- a/src/mcp/hia_provider.rs
++++ b/src/mcp/hia_provider.rs
+@@ -1783,8 +1783,13 @@
+ 		match ledger {
+ 			Ok(observed) => message.push_str(&observed.summary()),
+ 			Err(error) => {
+-				let diagnostic = match error.downcast_ref::<super::runtime::hia_release_ledger::ObservationRefusal>() {
+-					Some(reason) => format!("stage=original_controller_binding cause={}", reason.diagnostic()),
++				let diagnostic = match error
++					.downcast_ref::<super::runtime::hia_release_ledger::ObservationRefusal>()
++				{
++					Some(reason) => format!(
++						"stage=original_controller_binding cause={}",
++						reason.diagnostic()
++					),
+ 					None => crate::native::observation_failure_diagnostic(&error),
+ 				};
+ 				message.push_str(&format!(
+@@ -1811,35 +1816,42 @@
+ 	let contract = owner.observe_retained(tool, arguments, config)?;
+ 	let operation = retained_operation(&owner);
+ 	match crate::native::observe_request(owner.prepared.params.clone()).await {
+-        Ok(Some(raw)) => {
+-            let raw: Value = serde_json::from_str(&raw).context("native original-owner observation is invalid")?;
+-            if raw["job"]["id"] != owner.job_id {
+-                return pending_with_contract(contract, &owner.prepared, operation, Some(("HIA_OWNER_BINDING_MISMATCH",
++		Ok(Some(raw)) => {
++			let raw: Value = serde_json::from_str(&raw)
++				.context("native original-owner observation is invalid")?;
++			if raw["job"]["id"] != owner.job_id {
++				return pending_with_contract(contract, &owner.prepared, operation, Some(("HIA_OWNER_BINDING_MISMATCH",
+                     "The retained original owner has a different native job identity; do not execute or allocate another owner.")));
+-            }
+-            let response = observe_prepared_with_contract(contract, owner.prepared.clone(), raw).await?;
+-            if response["status"] == "completed" && contract.is_current() {
+-                // Historical observation never obtains terminal-consumer authority.
+-                // Domain success does not itself authorize lease release. The
+-                // private consumer independently binds original owner bytes,
+-                // native job identity, kernel quiescence and durable proof.
+-                if super::runtime::jobs::consume_hia_release_terminal(owner, lock).await.is_err() {
+-                    tracing::debug!("Original HIA terminal lease remains unconfirmed; retain its owner and evidence");
+-                }
+-            }
+-            Ok(response)
+-        }
+-        Ok(None) => {
+-            // Historical catalogs remain observation-only without new helper authority.
+-            let ledger = if contract.is_current() {
+-                Some(super::runtime::jobs::observe_hia_release_ledger(owner.clone(), lock).await)
+-            } else {
+-                None
+-            };
+-            original_job_unavailable(contract, &owner.prepared, operation, ledger)
+-        }
+-        Err(error) => observation_unavailable_with_contract(contract, &owner.prepared, operation, &error),
+-    }
++			}
++			let response =
++				observe_prepared_with_contract(contract, owner.prepared.clone(), raw).await?;
++			if response["status"] == "completed" && contract.is_current() {
++				// Historical observation never obtains terminal-consumer authority.
++				// Domain success does not itself authorize lease release. The
++				// private consumer independently binds original owner bytes,
++				// native job identity, kernel quiescence and durable proof.
++				if super::runtime::jobs::consume_hia_release_terminal(owner, lock)
++					.await
++					.is_err()
++				{
++					tracing::debug!("Original HIA terminal lease remains unconfirmed; retain its owner and evidence");
++				}
++			}
++			Ok(response)
++		}
++		Ok(None) => {
++			// Historical catalogs remain observation-only without new helper authority.
++			let ledger = if contract.is_current() {
++				Some(super::runtime::jobs::observe_hia_release_ledger(owner.clone(), lock).await)
++			} else {
++				None
++			};
++			original_job_unavailable(contract, &owner.prepared, operation, ledger)
++		}
++		Err(error) => {
++			observation_unavailable_with_contract(contract, &owner.prepared, operation, &error)
++		}
++	}
+ }
+ 
+ async fn execute_selected(
+diff --git a/src/mcp/runtime/hia_release_ledger_tests.rs b/src/mcp/runtime/hia_release_ledger_tests.rs
+--- a/src/mcp/runtime/hia_release_ledger_tests.rs
++++ b/src/mcp/runtime/hia_release_ledger_tests.rs
+@@ -298,7 +298,9 @@
+ 		result.validate_observation(&o, &request).unwrap();
+ 		assert_eq!(result.job_sha256, request.job_sha256);
+ 		assert!(result.summary().contains(&format!("lease {label},")));
+-		assert!(result.summary().contains(&format!("original job bound {bound}")));
++		assert!(result
++			.summary()
++			.contains(&format!("original job bound {bound}")));
+ 		assert!(!result.changed);
+ 		assert!(!result.process_launch_authorized);
+ 		assert!(!result.installed_release_deletion_authorized);
+@@ -349,7 +351,10 @@
+ 			_ => value["retained_lease"] = serde_json::Value::Null,
+ 		}
+ 		let bad: HelperObservation = serde_json::from_value(value).unwrap();
+-		assert!(bad.validate_observation(&o, &request).is_err(), "variant {variant}");
++		assert!(
++			bad.validate_observation(&o, &request).is_err(),
++			"variant {variant}"
++		);
+ 	}
+ 	for (state, bound) in [(1, true), (3, false), (5, true)] {
+ 		let mut value = serde_json::to_value(&good).unwrap();
+@@ -367,18 +372,25 @@
+ 		let bad: HelperObservation = serde_json::from_value(value).unwrap();
+ 		assert!(bad.validate_observation(&o, &request).is_err());
+ 	}
+-	assert!(good.validate_observation(&o, &super::request(&o).unwrap()).is_err());
++	assert!(good
++		.validate_observation(&o, &super::request(&o).unwrap())
++		.is_err());
+ }
+ 
+ #[test]
+ fn hia_release_ledger_observation_requires_complete_canonical_closed_bytes() {
+ 	let good = observed_fixture(None, false);
+-	let raw = String::from_utf8(canonical_lf(&serde_json::to_value(&good).unwrap()).unwrap()).unwrap();
++	let raw =
++		String::from_utf8(canonical_lf(&serde_json::to_value(&good).unwrap()).unwrap()).unwrap();
+ 	let decoded: HelperObservation = decode_result(&raw).unwrap();
+ 	assert_eq!(decoded.status, "ABSENT");
+ 	for changed in [
+ 		raw.trim_end().to_owned(),
+-		raw.replacen("\"operation\":\"observe\"", "\"operation\":\"observe\",\"operation\":\"observe\"", 1),
++		raw.replacen(
++			"\"operation\":\"observe\"",
++			"\"operation\":\"observe\",\"operation\":\"observe\"",
++			1,
++		),
+ 		raw.replacen("\"retained_lease\":null,", "", 1),
+ 		raw.replacen("\"phase\":1", "\"phase\":1,\"unexpected\":false", 1),
+ 	] {
+@@ -408,7 +420,10 @@
+ 	)
+ 	.unwrap();
+ 	assert_eq!(result, 7);
+-	assert_eq!(*events.borrow(), ["owner", "record", "observe", "owner", "record"]);
++	assert_eq!(
++		*events.borrow(),
++		["owner", "record", "observe", "owner", "record"]
++	);
+ }
+ 
+ #[test]
+@@ -444,8 +459,14 @@
+ 		);
+ 		let error = result.unwrap_err();
+ 		match variant {
+-			0 | 1 => assert_eq!(error.downcast_ref::<ObservationRefusal>(), Some(&ObservationRefusal::RecordAppeared)),
+-			2 => assert_eq!(error.downcast_ref::<ObservationRefusal>(), Some(&ObservationRefusal::OwnerChanged)),
++			0 | 1 => assert_eq!(
++				error.downcast_ref::<ObservationRefusal>(),
++				Some(&ObservationRefusal::RecordAppeared)
++			),
++			2 => assert_eq!(
++				error.downcast_ref::<ObservationRefusal>(),
++				Some(&ObservationRefusal::OwnerChanged)
++			),
+ 			_ => assert!(error.downcast_ref::<ObservationRefusal>().is_none()),
+ 		}
+ 		assert_eq!(invoked.get(), variant != 0);
+@@ -466,7 +487,10 @@
+ 		|| Ok(false),
+ 		|| Ok("ABSENT"),
+ 	);
+-	assert_eq!(result.unwrap_err().downcast_ref::<ObservationRefusal>(), Some(&ObservationRefusal::DeadlineExpired));
++	assert_eq!(
++		result.unwrap_err().downcast_ref::<ObservationRefusal>(),
++		Some(&ObservationRefusal::DeadlineExpired)
++	);
+ 	assert!(!called.get());
+ 	let deadline = tokio::time::Instant::now() + Duration::from_secs(1);
+ 	let result = observe_unpublished_owner(
+@@ -475,7 +499,10 @@
+ 		|| Ok(false),
+ 		|| -> Result<()> { bail!("pending original intent") },
+ 	);
+-	assert!(result.unwrap_err().to_string().contains("pending original intent"));
++	assert!(result
++		.unwrap_err()
++		.to_string()
++		.contains("pending original intent"));
+ }
+ 
+ #[test]
+diff --git a/src/mcp/hia_provider_tests.rs b/src/mcp/hia_provider_tests.rs
+--- a/src/mcp/hia_provider_tests.rs
++++ b/src/mcp/hia_provider_tests.rs
+@@ -6306,7 +6306,10 @@
+ 		.unwrap();
+ 		assert_eq!(response["status"], "unknown");
+ 		assert_eq!(response["operation"], operation);
+-		assert_eq!(response["request_id"], format!("hia_{}", owner.prepared.worker.request_sha256));
++		assert_eq!(
++			response["request_id"],
++			format!("hia_{}", owner.prepared.worker.request_sha256)
++		);
+ 		assert_eq!(response["error"]["code"], "HIA_ORIGINAL_JOB_UNAVAILABLE");
+ 		assert_eq!(response["error"]["retry_action"], "observe_original");
+ 		assert!(response.get("result").is_none());
+@@ -6332,7 +6335,12 @@
+ 		"original_owner_bytes_changed",
+ 	]
+ 	.into_iter()
+-	.map(|reason| (anyhow::anyhow!(reason), "stage=unclassified cause=unavailable"))
++	.map(|reason| {
++		(
++			anyhow::anyhow!(reason),
++			"stage=unclassified cause=unavailable",
++		)
++	})
+ 	.collect();
+ 	for reason in [
+ 		ObservationRefusal::DeadlineExpired,
+@@ -6340,7 +6348,10 @@
+ 		ObservationRefusal::OwnerChanged,
+ 	] {
+ 		let expected = reason.diagnostic();
+-		cases.push((anyhow::Error::new(reason).context("retained original binding"), expected));
++		cases.push((
++			anyhow::Error::new(reason).context("retained original binding"),
++			expected,
++		));
+ 	}
+ 	for (error, expected) in cases {
+ 		let response = original_job_unavailable(
+diff --git a/src/mcp/runtime/effect_owner_fence_tests.rs b/src/mcp/runtime/effect_owner_fence_tests.rs
+--- a/src/mcp/runtime/effect_owner_fence_tests.rs
++++ b/src/mcp/runtime/effect_owner_fence_tests.rs
+@@ -1244,7 +1244,9 @@
+ 	let provider = include_str!("../hia_provider.rs");
+ 	let frozen = compact_owner_body(provider, "observe_frozen(");
+ 	let missing = frozen.find("Ok(None)=>{").unwrap();
+-	let read = frozen[missing..].find("jobs::observe_hia_release_ledger(").unwrap();
++	let read = frozen[missing..]
++		.find("jobs::observe_hia_release_ledger(")
++		.unwrap();
+ 	let current = frozen[missing..].find("ifcontract.is_current(){").unwrap();
+ 	assert!(current < read);
+ 	let response = compact_owner_body(provider, "original_job_unavailable(");
+@@ -1263,8 +1265,13 @@
+ 	);
+ 	for body in [&jobs, &response] {
+ 		for denied in [
+-			"persist_first_owner(", "bind_first_owner(", "bind_and_persist_native_lease(",
+-			"save_record(", "start_job(", "launch_record(", "consume_hia_release_terminal(",
++			"persist_first_owner(",
++			"bind_first_owner(",
++			"bind_and_persist_native_lease(",
++			"save_record(",
++			"start_job(",
++			"launch_record(",
++			"consume_hia_release_terminal(",
+ 			"hia_worker_release::select(",
+ 		] {
+ 			assert!(!body.contains(denied), "unexpected {denied}");
