@@ -1,0 +1,16 @@
+diff --git a/docs/HIA_C703_BUILD_CONTRACT_PROFILE.md b/docs/HIA_C703_BUILD_CONTRACT_PROFILE.md
+--- a/docs/HIA_C703_BUILD_CONTRACT_PROFILE.md
++++ b/docs/HIA_C703_BUILD_CONTRACT_PROFILE.md
+@@ -1,7 +1,10 @@
+ # Explicit c703 native-worker contract build
+ 
+-The default build keeps the existing leaf and ARM catalog byte for byte:
+-`ef8811bbcdc763c7cd8729a4429c624db92b1c04c045281fbd7955e35f76c55c`.
++The default build embeds the current leaf, ARM object and Typed workspace catalog:
++`ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29`.
++The earlier `ef8811bbcdc763c7cd8729a4429c624db92b1c04c045281fbd7955e35f76c55c`
++catalog is retained for observing an original operation's owner. It is not the
++default build catalog and cannot select a new request's contract.
+ The separate `c703-native-v1` build embeds the complete catalog from Hepta
+ `c70309069c56a222cd08d1cea93c6a50d159deb7`:
+ `5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68`.

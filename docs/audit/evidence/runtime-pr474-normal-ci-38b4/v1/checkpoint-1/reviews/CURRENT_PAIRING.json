@@ -1,0 +1,286 @@
+{
+  "schema": "hepta-runtime.current-main-hepta-pairing-readonly.v1",
+  "status": "READ_ONLY_PAIRING_DIFF_COMPLETE",
+  "observed_refs": {
+    "runtime": "7a32775a041bc6c6590fd545ba81775e61a053e4",
+    "hepta": "9821f0f6e07612eab26e564580aa465ecda02eb0",
+    "pending_runtime_pr": 474,
+    "pending_runtime_source": "91eb6262ee4e0d5f3a67eec7325732180b8e5a04"
+  },
+  "conclusion": {
+    "compiled_default": "Runtime's ordinary build embeds the same complete ecba catalogue used by both Hepta main9821 and audited58062. Catalogue equality is a protocol-domain match, not source/install qualification.",
+    "tested_pair": "Current audited workflow explicitly checks out 58062c5f39e73b652f1979e979e4a7908203dcc6; common workflow still checks out 208aaa493ddcb8f29aa8d2e64afe989eec9fd631. Neither follows the moving Hepta main ref.",
+    "optional_c703": "A separately compiled c703-native-v1 Runtime embeds the different 5fa catalogue. The da664 native-current candidate declares native-c703-v1/5fa. Current Hepta main9821 and audited58062 do not contain that installed-profile reader or record.",
+    "deployed_state": "No actual LAN/operator runtime-config or installed Worker was read. Repository source and examples do not establish which source is deployed on a particular host."
+  },
+  "compile_contracts": [
+    {
+      "runtime_build_selector": "absent or default",
+      "resource": "src/mcp/hia_tool_catalog.json",
+      "bytes": 330970,
+      "git": "3a3d4f3100a3a4d1091f7af806da1049e5ccb18a",
+      "sha256": "ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29",
+      "matches_Hepta_catalogue_sources": [
+        "9821f0f6e07612eab26e564580aa465ecda02eb0",
+        "58062c5f39e73b652f1979e979e4a7908203dcc6"
+      ],
+      "selection_scope": "compile-time"
+    },
+    {
+      "runtime_build_selector": "c703-native-v1",
+      "resource": "src/mcp/hia_tool_catalog_c703_native_v1.json",
+      "bytes": 237692,
+      "git": "6ddb73e18b593ecdb6b09e6c72ed2c49488f24bc",
+      "sha256": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
+      "historical_catalogue_source": "c70309069c56a222cd08d1cea93c6a50d159deb7",
+      "native_candidate": "da664843dc2673e731a3d3cc0086ca8d3741c4e8",
+      "selection_scope": "compile-time"
+    }
+  ],
+  "normal_pairing_workflows": [
+    {
+      "path": ".github/workflows/hia-audited-candidate-integration.yml",
+      "bytes": 17870,
+      "git": "dc93be029411a2880f6aab979e16bd85e9b3961c",
+      "sha256": "54da6fc493a273b3f6ae32d69fb70e6f1f93473c6235880e5ab8ef93da4590b2",
+      "hepta_source": "58062c5f39e73b652f1979e979e4a7908203dcc6",
+      "runtime_build": "cargo build --locked --all-features --bin hepta-runtime",
+      "explicit_c703_build_selection": false
+    },
+    {
+      "path": ".github/workflows/hia-common-native-integration.yml",
+      "bytes": 16208,
+      "git": "2007b6cf9738aba97812505d15fbb7b0204c0027",
+      "sha256": "2d8471a4968422894e3527dc71249181ab0eb4f6176e1b978a02281536b2b824",
+      "hepta_source": "208aaa493ddcb8f29aa8d2e64afe989eec9fd631",
+      "runtime_build": "cargo build --locked --all-features --bin hepta-runtime",
+      "explicit_c703_build_selection": false
+    }
+  ],
+  "actual_repository_production_boundaries": [
+    {
+      "path": "src/mcp/hia_provider.rs",
+      "git": "f76d2d77808bb67a6322a89628a0f540f58f0f41",
+      "facts": [
+        "HiaWorkerProfile fixes an operator host, executable, working_directory, state_root, worker/backend/catalog SHA256 and optional exact helper/compiler/native Worker manifests.",
+        "validate_profile requires catalogue equality with the compiled Runtime contract. A config cannot select another catalogue by a tool argument or per-request field.",
+        "The c703 build rejects leaf/ARM/Typed profiles that belong to the extended interface; the operator-selected native Worker path separately rejects component overrides and requires its immutable release plus private ledger helper.",
+        "process_params invokes the operator-selected Python/executable and working directory, passes exact expected worker/backend/catalog digests, then fixed producer/helper selections and the original request.",
+        "The production provider has no hardcoded 58062/main9821 Git HEAD selection. It does not download or follow Hepta main."
+      ]
+    },
+    {
+      "path": "hepta/hia_agent_contract.py",
+      "git": "9c0d0993d05f6cefe24dedff09327b57a88393e2",
+      "same_in_580_and_9821": true,
+      "facts": [
+        "catalog() reads the one actual packaged HIA_AGENT_NATIVE_TOOL_CATALOG.json resource.",
+        "installation_manifest explicitly hashes actual installed source bytes rather than inferring a clean Git commit.",
+        "The worker identity includes all installed hepta Python files and declared discovery/build resources; HIA_SELFHOST_CORE_SUPPORT.json is one declared discovery resource.",
+        "The backend identity uses the actual default implementation or the selected compiler/hosted/Typed producer identity, and native helper identity is added separately."
+      ]
+    },
+    {
+      "path": "hepta/hia_agent_worker.py",
+      "git": "9035a10507b6ffb6e5f4870bc0f4cc2d64ba728a",
+      "same_in_580_and_9821": true,
+      "facts": [
+        "The ordinary reference worker computes installation_manifest before request handling and rejects a supplied worker/backend/catalog pin mismatch before service execution.",
+        "An envelope catalogue mismatch is E_HIA_CATALOG_STALE; the worker also rechecks actual installation identity after service execution.",
+        "Optional installed request/report components are separate existing manifest selections; they do not replace the actual catalogue resource or confer a moving-main source identity."
+      ]
+    }
+  ],
+  "main_vs_audited_complete_tree": {
+    "audited": {
+      "commit": "58062c5f39e73b652f1979e979e4a7908203dcc6",
+      "tree": "308d61456d9765d0cf095b9001f0f3b813edab7d",
+      "files": 3372,
+      "bytes": 91092753
+    },
+    "main": {
+      "commit": "9821f0f6e07612eab26e564580aa465ecda02eb0",
+      "tree": "dc01ef4df64fbfcb7720aadc1ea9c92751d9b4f2",
+      "files": 3409,
+      "bytes": 93097897
+    },
+    "both_recursive_trees_untruncated": true,
+    "both_merkle_recomputed_exact": true,
+    "differing_paths": 43,
+    "added_paths": 37,
+    "deleted_paths": 0,
+    "modified_paths": 6,
+    "non_docs_changes": [
+      {
+        "path": "tests/test_hia_selfhost.py",
+        "audited": {
+          "path": "tests/test_hia_selfhost.py",
+          "mode": "100644",
+          "git": "a1bfd536971a5bcfba1761e3b8fb7ee8f5fd2132",
+          "bytes": 81610
+        },
+        "main": {
+          "path": "tests/test_hia_selfhost.py",
+          "mode": "100644",
+          "git": "b7f64e931e3af68795690745bd41f46319ee8ef9",
+          "bytes": 73063
+        }
+      },
+      {
+        "path": "tools/hia_selfhost_child.py",
+        "audited": {
+          "path": "tools/hia_selfhost_child.py",
+          "mode": "100644",
+          "git": "d47cacdeab203e0ff44183aa779a0c3c6fbdcd3a",
+          "bytes": 7582
+        },
+        "main": {
+          "path": "tools/hia_selfhost_child.py",
+          "mode": "100644",
+          "git": "2ecbf3a04680eceee0537cb3d621073bac9c52f4",
+          "bytes": 6791
+        }
+      }
+    ],
+    "product_contract_delta": [
+      {
+        "path": "docs/HIA_SELFHOST_CORE_SUPPORT.json",
+        "audited": {
+          "path": "docs/HIA_SELFHOST_CORE_SUPPORT.json",
+          "mode": "100644",
+          "git": "6f921253943a701c04275367e1610e6327be6540",
+          "bytes": 226836
+        },
+        "main": {
+          "path": "docs/HIA_SELFHOST_CORE_SUPPORT.json",
+          "mode": "100644",
+          "git": "c8a0b3d0987bd377a4315f0b679e4b64078f84ed",
+          "bytes": 226836
+        }
+      },
+      {
+        "path": "tests/test_hia_selfhost.py",
+        "audited": {
+          "path": "tests/test_hia_selfhost.py",
+          "mode": "100644",
+          "git": "a1bfd536971a5bcfba1761e3b8fb7ee8f5fd2132",
+          "bytes": 81610
+        },
+        "main": {
+          "path": "tests/test_hia_selfhost.py",
+          "mode": "100644",
+          "git": "b7f64e931e3af68795690745bd41f46319ee8ef9",
+          "bytes": 73063
+        }
+      },
+      {
+        "path": "tools/hia_selfhost_child.py",
+        "audited": {
+          "path": "tools/hia_selfhost_child.py",
+          "mode": "100644",
+          "git": "d47cacdeab203e0ff44183aa779a0c3c6fbdcd3a",
+          "bytes": 7582
+        },
+        "main": {
+          "path": "tools/hia_selfhost_child.py",
+          "mode": "100644",
+          "git": "2ecbf3a04680eceee0537cb3d621073bac9c52f4",
+          "bytes": 6791
+        }
+      }
+    ],
+    "other_differences": "docs/CURRENT.md and historical audit/evidence documents; retain these actual main files in a source successor.",
+    "core_support_profile": "selfhost-core-linux-x86_64-v93-owned-buffer-exec",
+    "core_support_selected_source_entries": 1142,
+    "core_support_complete_json_difference": [
+      {
+        "path": "source_identity.files.tests/test_hia_selfhost.py",
+        "audited": "1f16b02abedf488a56398bf94c711549cc8b2af22364801c103c289d654565a5",
+        "main": "706118a6d9cf8b706b02438c5d40caac400cfbf377cc0719c40a3bfa5b68d46b"
+      },
+      {
+        "path": "source_identity.files.tools/hia_selfhost_child.py",
+        "audited": "1468b9d83693ae803ba3ae6939e2b7cf443dcc0852f438d6edffae27503eac1e",
+        "main": "1d298396e97b6d362bcd51121eff1d2f411305133fadb1c974477b2dd9052c29"
+      }
+    ],
+    "worker_catalogue_and_contract_module_bytes_identical": true
+  },
+  "explicit_native_candidate_profile": {
+    "source": "da664843dc2673e731a3d3cc0086ca8d3741c4e8",
+    "reader": {
+      "path": "hepta/hia_agent_contract_profile.py",
+      "bytes": 4694,
+      "git": "c778b9bc17563200ffe46f90d8d78f21da59601d",
+      "sha256": "1bd88bc4fca5c1b601f869aae4d846c7ac38c66f72ad6deba33c32cd111f998a"
+    },
+    "record": {
+      "path": "docs/HIA_AGENT_NATIVE_CONTRACT_PROFILE.json",
+      "bytes": 170,
+      "git": "784c400c46497e580d19aa712e931ee74dfbdfc6",
+      "sha256": "ca171bf56ec423087551a0becececf487f783964d7a88e8f27ddabeda1015041",
+      "value": {
+        "catalog_sha256": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
+        "profile": "native-c703-v1",
+        "schema": "hepta.hia.agent.installed-contract-profile.v1"
+      }
+    },
+    "both_reader_and_record_absent_in_main9821_and_audited58062": true,
+    "old_or_candidate_1913_qualification_transferred": false
+  },
+  "exact_example": {
+    "path": "config/hia-worker.example.json",
+    "bytes": 565,
+    "git": "ff1034d686c98788269ee4e169d5dac03acff823",
+    "sha256": "dd70c6dd89662c245f4d26a7b44a3dac526e2acf5997d5f07652a75b475f0b8a",
+    "catalog_sha256": "ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29",
+    "worker_and_backend_pins_are_placeholders": true,
+    "actual_deployed_configuration_examined": false
+  },
+  "concrete_documentation_defect": {
+    "path": "docs/HIA_C703_BUILD_CONTRACT_PROFILE.md",
+    "bytes": 3366,
+    "git": "a34ab1bbb1472e49fc0f25645e75ef4675d73024",
+    "sha256": "8921e1d836be82f219f911a4e39995b3f2b7a561d5f4866135076ac6b50da202",
+    "current_sentence_claims_default_catalogue": "ef8811bbcdc763c7cd8729a4429c624db92b1c04c045281fbd7955e35f76c55c",
+    "actual_default_catalogue": "ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29",
+    "explanation": "The ef881 catalogue is still separately retained for original-owner observation in hia_contract.rs, but it is not the current default CATALOG_BYTES.",
+    "minimal_fix": "Update the default catalogue sentence/digest to ecba and explicitly identify ef881 as retained observation-only if it is mentioned. No schema/route change is required.",
+    "fix_applied": false
+  },
+  "minimal_source_alignment_plan": [
+    "Keep PR474's current 91eb source and its already-triggered CI fixed; do not retarget a running gate or transfer 580 qualification to the native1913 source.",
+    "For a future Hepta main successor retaining the narrow I/O repair, begin at exact main9821 and port only tools/hia_selfhost_child.py and the existing five I/O controls from 580; preserve all current main documentation and other source.",
+    "Generate HIA_SELFHOST_CORE_SUPPORT.json through the actual normal author on that exact successor; do not copy a contract from the older head.",
+    "The ordinary catalogue can remain ecba because the complete actual catalogue is equal. Obtain the new actual installation_manifest and selected helper/producer/image identities; do not reuse the old worker/backend pins merely because the catalogue is unchanged.",
+    "Update a future normal audited pairing to the final exact source and run its original source/cold/Typed/MCP/installed-Worker chain with unchanged budgets. No such future source or run was created here.",
+    "Keep c703/5fa as a separately compiled Runtime and separately installed, exact native source domain; making that domain current requires its own source/installation/Worker acceptance."
+  ],
+  "review_method": {
+    "source_reads_only": true,
+    "product_imports": 0,
+    "native_calls": 0,
+    "worker_calls": 0,
+    "device_calls": 0,
+    "installation_fixture_calls": 0,
+    "tests_run": 0,
+    "files_modified": 0
+  },
+  "evidence_sources": {
+    "build_rs": {
+      "bytes": 955,
+      "git": "b4cbfdca6f5683c95351a234db83ecdc5b6dd731",
+      "sha256": "38901766c800b2173798288c24b5d5713ac6c60551e3b59cec6a195fd4377a26"
+    },
+    "runtime_contract": {
+      "bytes": 15519,
+      "git": "cfc75e70b0c6b0a3de8d278666e828b7037714e0",
+      "sha256": "fd870f38148ec2ad7ef8ccc48b167cc59b9f3cf0fba332baba674d6e9306119b"
+    },
+    "previous_LAN_source_review": {
+      "repository": "TrillionniumFoundation/Hepta",
+      "git": "d990ded012aaa45b09c44f2b03dfadf49f7ad920"
+    },
+    "complete_delta_is_source_data_not_new_qualification": true
+  }
+}
