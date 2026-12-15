@@ -1,0 +1,32 @@
+{
+  "schema": "fresh-holdout-root-phase-review-v1",
+  "scope": null,
+  "complete_byte_readback": false,
+  "production_adoption": false,
+  "binding": {
+    "source_seal": null,
+    "protocol": null,
+    "freeze_result": null,
+    "model_freeze": null,
+    "input_binding": null
+  },
+  "allowed_scopes": {
+    "FREEZE_BEFORE_SINGLE_ENTROPY": [
+      "source_seal",
+      "protocol",
+      "freeze_result",
+      "model_freeze",
+      "input_binding"
+    ],
+    "PUBLISHED_SINGLE_ENTROPY_BEFORE_GENERATOR": [
+      "source_seal",
+      "protocol",
+      "freeze_result",
+      "model_freeze",
+      "input_binding",
+      "entropy_result",
+      "entropy_receipt"
+    ]
+  },
+  "note": "Template only. Actual review contains exact scope/binding keys, no allowed_scopes extra semantics. Root writes actual immutable review only after completed evidence readback."
+}

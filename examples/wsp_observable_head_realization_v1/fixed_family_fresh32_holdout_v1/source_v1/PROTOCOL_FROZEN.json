@@ -1,0 +1,315 @@
+{
+  "schema": "fixed-twelve-label-fresh-holdout-protocol-v1",
+  "status": "SOURCE_FROZEN_NO_SEED_WORLD_OR_MODEL_EXECUTED",
+  "scientific_question": "One future physical-public-schedule cohort; same two frozen evaluator laws and all preselected endpoint artifacts.",
+  "preserved_old_protocol": "4a18888160e8d1c670b1b839cd4044241f33e17a80f6eecb0ff1641805c3d9fe",
+  "arms": {
+    "order": [
+      "A",
+      "B4",
+      "AXIS0",
+      "AXIS1",
+      "PG4_RAW",
+      "PG_ACCEPTED_A",
+      "PG_SUBSET1",
+      "PG_SUBSET2",
+      "PG_SUBSET3",
+      "PG_SUBSET4",
+      "PG_SUBSET5",
+      "PG_SUBSET6"
+    ],
+    "original_artifacts": 5,
+    "preseed_subset_artifacts": 6,
+    "distinct": 11,
+    "alias": {
+      "PG_ACCEPTED_A": "A"
+    },
+    "subset_masks": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "mask_bits": {
+      "1": "WAIT b2[0]",
+      "2": "READ b2[1]",
+      "4": "REPAIR b2[2]"
+    },
+    "support": "Only A network.b2[:3]; actual F64 L-infinity <=1/16",
+    "no_holdout_selection": true,
+    "no_replacement": true,
+    "PG4_original_rejection_preserved": true,
+    "axis_actual_reference_disagreement_preserved": true
+  },
+  "phases": [
+    "QUALIFY18 pure checks",
+    "FREEZE all models/source/catalogue; zero entropy",
+    "ENTROPY once after root-reviewed and published freeze; zero generator",
+    "EVALUATE once after published entropy receipt; no updates or selection"
+  ],
+  "schedule": {
+    "worlds_per_split": 16,
+    "ood_seed_offset": 1000000,
+    "namespace": "fit53_frozen12_fresh32_5177_v1",
+    "prior_distances": [
+      0.125,
+      0.375,
+      0.75
+    ],
+    "iid_domain": {
+      "durations": [
+        0.25,
+        0.5
+      ],
+      "drives": [
+        -1,
+        0,
+        1
+      ],
+      "reliabilities": [
+        0.65,
+        0.85
+      ],
+      "prices": [
+        0.03,
+        0.12
+      ],
+      "delays": [
+        1,
+        2
+      ],
+      "latency_price": 0.025,
+      "repair_price": 0.03,
+      "failure_probability": 0.08
+    },
+    "ood_domain": {
+      "durations": [
+        0.25,
+        0.75,
+        1.5
+      ],
+      "drives": [
+        -1,
+        0,
+        1
+      ],
+      "reliabilities": [
+        0.55,
+        0.95
+      ],
+      "prices": [
+        0.01,
+        0.18
+      ],
+      "delays": [
+        1,
+        2
+      ],
+      "latency_price": 0.04,
+      "repair_price": 0.05,
+      "failure_probability": 0.16
+    }
+  },
+  "generation": {
+    "source_sha256": "841aad7bf946dd5485760b1883df2ffb6d3a081e56dff9958584f4e23166c484",
+    "bytes": 17734,
+    "functions": [
+      "schedule_signature",
+      "generate_schedules"
+    ],
+    "original_bodies_unchanged": true,
+    "old_reconstruct_called": false,
+    "known_input_adapter": "3376 canonical physical records from completed catalogue supplied as known public_train; original two history reader markers return empty supplemental lists explicitly, as histories already in union.",
+    "freshness_scope": "4160-occurrence/3376-physical-signature fixed source union only; arbitrary external history unknown",
+    "collision_rule": "Any prior/peer physical duplicate fails once, preserves all generated rows, no redraw",
+    "rng": "NumPy2.3.5 default_rng; unsigned128 future seed and OOD offset1000000",
+    "entropy_draw_max": 1,
+    "streams": 2,
+    "rng_choice_calls": 192,
+    "new_seed_or_world_now": 0,
+    "partial": "validate_public wrapper retains each public row before original collision test",
+    "no_score_law_performance_filters": true
+  },
+  "target": {
+    "laws": [
+      "learned",
+      "independent"
+    ],
+    "fixed_whole_trajectory": true,
+    "rectangular_switching": false,
+    "law_id_teacher_in_policy": false,
+    "primary": "equal64 root mean of exact normalized original stored reward minus stored edge fee",
+    "risk": "original posterior Bernoulli +/-1 or STOP0 minus cumulative terminal charges",
+    "alpha_exact": "1/20",
+    "risk_group": "equal16-root mixture before lower CVaR/ES0",
+    "mean_bridge": "risk_mean=V+expected_eta+terminal_reward_roundoff-current_charges at allstates",
+    "original_Actor_MatMult": true,
+    "no_new_H": true,
+    "old_A_new_world_score_oracle": "none; do not claim one"
+  },
+  "gates": {
+    "five": [
+      "complete source/input/profile/physical support evidence",
+      "strict equal64 primary gain",
+      "four split-law primary means non-drop",
+      "four mixed16-root lower5%CVaRs non-drop",
+      "four mixed16-root ES0 non-increase"
+    ],
+    "all_state_non_drop": false,
+    "individual_root_non_drop": false,
+    "variance_Pr_negative": "report-only",
+    "production_adoption": false,
+    "winner_selection": false,
+    "alias": "PG_ACCEPTED_A reuses exact A, no independent pass/model claim"
+  },
+  "statistics": {
+    "unit": "world; laws correlated repeated measures",
+    "descriptive_only": true,
+    "population_significance": false,
+    "after_observation": "cohort becomes exposed",
+    "new_generator_target": "public schedules under two existing laws, not unknown law or market validation"
+  },
+  "counts": {
+    "worlds": 32,
+    "IID": 16,
+    "OOD": 16,
+    "states_per_world": 25000,
+    "total_states": 64000,
+    "complete_Actor_calls_max": 704000,
+    "unique_models": 11,
+    "logical_labels": 12,
+    "enumerations": 32,
+    "law_graphs": 64,
+    "fresh_value_passes": 704,
+    "baseline_value_passes": 64,
+    "candidate_value_passes": 640,
+    "value_updates_max": 1408000,
+    "fresh_risk_passes": 704,
+    "baseline_risk_passes": 64,
+    "candidate_risk_passes": 640,
+    "occupancy_DP": 0,
+    "raw_weight_DP": 0,
+    "float_DP": 0,
+    "risk_atoms_per_state": 1458,
+    "risk_atoms_retained_per_policy_world": 250000,
+    "risk_mixture_terms_max": 88000000,
+    "group_mixture_input_terms_max": 1026432,
+    "group_mixtures": 44,
+    "new_H": 0,
+    "gradient": 0,
+    "LP_QP": 0,
+    "native": 0,
+    "old_development_arrays": 0,
+    "new_search": 0
+  },
+  "resources": {
+    "QUALIFY": {
+      "CPU_count": 1,
+      "AS_bytes": 268435456,
+      "CPU_seconds": 10,
+      "science": 12,
+      "alarm": 15,
+      "owner": 20
+    },
+    "FREEZE": {
+      "CPU_count": 1,
+      "AS_bytes": 536870912,
+      "CPU_seconds": 20,
+      "science": 25,
+      "alarm": 30,
+      "owner": 35
+    },
+    "ENTROPY": {
+      "CPU_count": 1,
+      "AS_bytes": 268435456,
+      "CPU_seconds": 5,
+      "science": 8,
+      "alarm": 10,
+      "owner": 15
+    },
+    "EVALUATE": {
+      "CPU_count": 1,
+      "AS_bytes": 2147483648,
+      "CPU_seconds": 900,
+      "science": 930,
+      "alarm": 960,
+      "owner": 990,
+      "managed_route_timeout_min": 1080,
+      "output_reserve_bytes": 2147483648
+    },
+    "output_file_cap": 67108864,
+    "output_phase_cap": 1610612736,
+    "world_at_a_time": true,
+    "BLAS_threads": 1,
+    "no_inside_science_install": true,
+    "no_science_retry": true,
+    "COMPLETE_fsync": "finalization window, not guaranteed before scientific acceptance cutoff"
+  },
+  "cloud": {
+    "priority": [
+      "existing HeptaCompute Colab",
+      "existing HeptaCompute Kaggle"
+    ],
+    "existing_entry": "/home/qian-qi/.local/bin/hepta-compute-wsp-private-folded-5177-v2",
+    "entry_sha256": "da13ea0ebbc68a40dab4ab1f8fe17567b92ff9821689363252d11f216be6c2b6",
+    "spec_blob": "bf74bd5af9d89245147151ebab7ad6d08c58b83a",
+    "original_plan_request_blob": "08975980fd6eff1effe0b2c5a23c996fdfe5e0c6",
+    "original_execute_blob": "b6621c8f5a5b822b6e2d566d6cb9aa1a9793ba4a",
+    "new_private_bundle_uncompressed_cap": 8388608,
+    "old26MBgraphs_upload": false,
+    "readiness": "NOT_OBSERVED_FOR_THIS_RUN",
+    "provider_plan_execute_now": 0,
+    "unmanaged_cloud": false,
+    "profile": "one exact executor/runtime binding before seed; ROG observation is not Colab attestation",
+    "fallback": "explicit root pre-generation decision after actual managed cloud check; never automatic scientific retry"
+  },
+  "retention": {
+    "full_original_gzip_and_subsets_private": true,
+    "all_new_graphs_states_scores_actions_values_risk_private": true,
+    "public": "all12 aggregate/gate/contrast results, counts/profile/pins/failures",
+    "freeze_before_entropy": true,
+    "entropy_readback_and_publication_before_generator": true
+  },
+  "qualification": {
+    "checks": 18,
+    "file": "qualify.py",
+    "real_model_DP_seed_world": 0,
+    "status": "NOT_RUN"
+  },
+  "admission_pending": [
+    "root complete source review",
+    "one18-case pure qualification",
+    "exact Python/library/deps/provider/paths binding",
+    "one actual FREEZE and root full readback",
+    "one actual ENTROPY and root publication",
+    "one EVALUATE GO"
+  ],
+  "current_work": {
+    "source_reads": true,
+    "one_small_axis_metadata_read": true,
+    "original_truth_NPZ_bytes_only": true,
+    "NPZ_decode": 0,
+    "model_decode": 0,
+    "catalogue_scan": 0,
+    "entropy": 0,
+    "world": 0,
+    "model": 0,
+    "DP": 0,
+    "solver": 0,
+    "native": 0,
+    "provider": 0
+  },
+  "prior_development_disclosure": {
+    "subsets_all_six_completed_after_design_started": true,
+    "source": "root actual readback; source d965ecf / GO9cb8aba / H1a27af75942",
+    "RESULTS": {
+      "bytes": 291979,
+      "sha256": "dff0d5e7e226dea4d0da00d110a33c21b06931c54c87633994fcebff6bbacc17"
+    },
+    "all_six_original_risk_rejections_preserved": true,
+    "fresh_arms_unchanged": true,
+    "new_holdout_outcomes_used": 0
+  }
+}
