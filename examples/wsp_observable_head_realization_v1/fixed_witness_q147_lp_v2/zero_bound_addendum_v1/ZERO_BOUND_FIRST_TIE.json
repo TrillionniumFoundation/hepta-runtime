@@ -1,0 +1,59 @@
+{
+  "schema": "Q147-zero-upper-bound-static-addendum-v1",
+  "scope": "Exact reference-affine Q147 with frozen H, terminal words, masks and labels only.",
+  "status": "PURE_PROOF_NO_EMPIRICAL_APPLICATION",
+  "predecessor_source_packet": {
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "blob": "dd56b848326064d2b20b2c9e778e4db8bfb7be34",
+    "bytes": 140462,
+    "sha256": "e3dca08eee06c8ab25e68f7b8d27958209683d76ed0335f289f48e52efd38909"
+  },
+  "definition": {
+    "mu": "mu_i>=0; exact sum_i mu_i=1",
+    "beta": "sum_i mu_i*m_i",
+    "q": "sum_i mu_i*c_i",
+    "n": "L1(q)",
+    "B": "beta+R*n before cap min(1,B)",
+    "strict_rows": "competitor index < target index among registered legal comparisons"
+  },
+  "theorems": [
+    {
+      "condition": "B(R)<0",
+      "conclusion": "Reference closed-label box empty."
+    },
+    {
+      "condition": "B(R)=0 and exists strict i with mu_i>0",
+      "conclusion": "Reference first-index box empty; closed-label box is not thereby excluded."
+    },
+    {
+      "condition": "0<min(1,B(R))<tau and 0<tau<1",
+      "conclusion": "Uniform tau subdomain excluded only."
+    },
+    {
+      "condition": "n>0 and beta<0",
+      "conclusion": "Closed-label points require actual Linf norm>=-beta/n; strict-positive-support points require >-beta/n. These are necessary, never sufficient."
+    },
+    {
+      "condition": "n=0 and beta<0",
+      "conclusion": "Global reference-affine closed-label exclusion, without a box."
+    },
+    {
+      "condition": "n=0 and beta=0 and strict-positive support",
+      "conclusion": "Global reference-affine first-index exclusion, without a box."
+    }
+  ],
+  "must_use_exact_original_coefficients_RHS_and_radii": true,
+  "source_code_changes": [],
+  "controller_status_changes": [],
+  "array_or_checkpoint_reads": 0,
+  "solver_or_model_calls": 0,
+  "candidates": 0,
+  "empirical_multiplier_support_checks": 0,
+  "original_BLAS_domain_exclusion_claim": false,
+  "radius_expansion_authorized": false,
+  "ref_updates": 0,
+  "proof_document": {
+    "bytes": 4670,
+    "sha256": "5bec9c54bc8b4fbdbcb34100f6ff77deb623e96a5e74afec8361f26f12382e4b"
+  }
+}
