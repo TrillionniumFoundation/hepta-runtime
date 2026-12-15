@@ -1,0 +1,99 @@
+{
+  "schema": "author-static-source-reuse-check",
+  "author_self_review_not_independent": true,
+  "old_wrapper": {
+    "blob": "2421d6eba6f6f181d6f857a9d0badbacd08818b0",
+    "bytes": 10432,
+    "sha256": "eab77b11afb536b565194d8efcc04fd4cda334b92376f069369b260fd74d2aa1"
+  },
+  "new_wrapper": {
+    "bytes": 12554,
+    "sha256": "5ec5d2211f54843f49bd4def05321d47f03f947eb32b40b1f45762ecc8dcd09c"
+  },
+  "literal_replacements": [
+    {
+      "old": "\"\"\"Managed Colab source-only qualification and runtime observation. No world, seed or model.\"\"\"",
+      "new": "# Copyright 2026 Muvon Un Limited\n# SPDX-License-Identifier: Apache-2.0\n\"\"\"Managed resource-v2 pure qualification. Stdlib metadata only; no NumPy/world/seed/model.\"\"\""
+    },
+    {
+      "old": "TASK=\"wsp-fresh32-colab-qualification-20261215-5177-v1\"",
+      "new": "TASK=\"wsp-fresh32-colab-qualification-20261215-5177-v2\"\nPYTHON_PIN={\"bytes\":6536120,\"sha256\":\"dc9c6efba6e3583b8a2570140928b5278d8d39858dfcfe3792ca39daba7e045f\"}\nACCOUNT_IDENTITY=\"ad812df8ce0e1564a43d5ce91cb722553bf080b4934e844cecbb7d5a0adfef01\""
+    },
+    {
+      "old": "CARRIER_PIN={\"bytes\":146018,\"sha256\":\"09b507e1a86767a7dde64f931f1932157cd9adf5b456a6abd74d86b22b30bd81\"}",
+      "new": "CARRIER_PIN={\"bytes\":147168,\"sha256\":\"704e48b43f8a634e5256cb920ca081e55fdcfc9c5dae1e9a05ce32699f68b4aa\"}"
+    },
+    {
+      "old": "SEAL_PIN={\"bytes\":4290,\"sha256\":\"0e78d82d648874efe0dbda5f7ba6e5902fec72f2663da6cfc11e1bb0e920472b\"}",
+      "new": "SEAL_PIN={\"bytes\":4291,\"sha256\":\"924a11da410b183bed5f2469725df76e6740a4156ee9466165dda81e1c7c0085\"}"
+    },
+    {
+      "old": "PROTOCOL_PIN={\"bytes\":9383,\"sha256\":\"10850e5d5dc21b3c5aac9acf45c02494d52acc103081378e1fd2ce06e4bd32a0\"}",
+      "new": "PROTOCOL_PIN={\"bytes\":9382,\"sha256\":\"1c6b12a9954d3e06741bde4f2825c1108a6a160ca0fde840dd1ece87b07a8da9\"}"
+    },
+    {
+      "old": "    cpu=min(os.sched_getaffinity(0));os.sched_setaffinity(0,{cpu})",
+      "new": "    work=Path.cwd().resolve()\n    inherited={\"AS\":list(resource.getrlimit(resource.RLIMIT_AS)),\n               \"CPU\":list(resource.getrlimit(resource.RLIMIT_CPU)),\n               \"FSIZE\":list(resource.getrlimit(resource.RLIMIT_FSIZE))}\n    affinity=sorted(os.sched_getaffinity(0));need(0 in affinity,\"fixed CPU0 available\")\n    fs=os.statvfs(work)\n    def sufficient(value,minimum):return value==resource.RLIM_INFINITY or value>=minimum\n    resource_observation={\"schema\":\"fresh-resource-v2-inherited-observation-v1\",\n        \"observed_before_wrapper_lowered_limits\":True,\"inherited\":inherited,\n        \"affinity_before\":affinity,\"output_partition_free_bytes\":fs.f_bavail*fs.f_frsize,\n        \"AS_hard_at_least_2GiB\":sufficient(inherited[\"AS\"][1],2*1024**3),\n        \"CPU_hard_at_least_500\":sufficient(inherited[\"CPU\"][1],500),\n        \"FSIZE_soft_and_hard_at_least_32MiB\":all(sufficient(x,32*1024**2) for x in inherited[\"FSIZE\"]),\n        \"output_partition_at_least_2GiB\":fs.f_bavail*fs.f_frsize>=2*1024**3,\n        \"requested_managed_timeout_seconds\":600,\n        \"formal_plan_and_current_future_EVAL_lease_still_require_root_verification\":True,\n        \"does_not_observe_NumPy_or_guarantee_cross_lease_resources\":True}\n    cpu=0;os.sched_setaffinity(0,{cpu})"
+    },
+    {
+      "old": "    work=Path.cwd().resolve();root=work/\"fresh_qualification_v1\"",
+      "new": "    root=work/\"fresh_qualification_v2\""
+    },
+    {
+      "old": "\"schema\":\"fresh-cloud-source-only-qualification-v1\"",
+      "new": "\"schema\":\"fresh-cloud-source-only-qualification-v2\""
+    },
+    {
+      "old": "        need(ctx[\"task_id\"]==TASK,\"same managed job identity\")",
+      "new": "        need(ctx[\"task_id\"]==TASK and ctx[\"account_identity_sha256\"]==ACCOUNT_IDENTITY,\n             \"same managed job and existing qiqian identity\")\n        need(stage.get(\"schema\")==\"hepta-colab-private-remote-owner-v1\"\n             and stage.get(\"remote_root\")==str(inputroot)\n             and stage.get(\"files\")==[{\"name\":\"fresh-source.json\",**CARRIER_PIN}],\n             \"exact managed source file manifest\")\n        need(type(ctx.get(\"job_id\")) is str\n             and work==Path(\"/content/hepta_jobs\")/ctx[\"job_id\"]/\"work\",\n             \"same original managed job cwd\")"
+    },
+    {
+      "old": "        source=root/\"source_v1\";source.mkdir(mode=0o700)",
+      "new": "        source=root/\"source_v2\";source.mkdir(mode=0o700)"
+    },
+    {
+      "old": "        pyid=ident(py.read_bytes())",
+      "new": "        pyid=ident(py.read_bytes())\n        need(tuple(sys.version_info[:3])==(3,13,18) and sys.implementation.name==\"cpython\"\n             and py==Path(\"/usr/bin/python3.13\") and pyid==PYTHON_PIN\n             and sys.byteorder==\"little\" and os.uname().machine==\"x86_64\",\n             \"previously observed fixed actual Python/ELF and CPU architecture\")"
+    },
+    {
+      "old": "          \"AST_files\":ast_files,\"numeric_observation_is_not_a_frozen_execution_contract\":True}",
+      "new": "          \"AST_files\":ast_files,\"numeric_observation_is_not_a_frozen_execution_contract\":True,\n          \"inherited_resource_observation\":resource_observation,\n          \"numpy_imports\":0,\"numpy_profile_status\":\"NOT_OBSERVED_IN_THIS_QUALIFICATION\",\n          \"no_automatic_FREEZE_ENTROPY_EVALUATE\":True}"
+    },
+    {
+      "old": "        try:\n            import numpy as np\n            metadata[\"numpy\"]={\"version\":np.__version__,\"module_file\":str(Path(np.__file__).resolve()),\n              \"module_file_identity\":ident(Path(np.__file__).read_bytes())}\n            try:\n                import threadpoolctl\n                metadata[\"threadpoolctl\"]={\"version\":threadpoolctl.__version__,\"pools\":threadpoolctl.threadpool_info()}\n            except ImportError:metadata[\"threadpoolctl\"]={\"available\":False}\n        except ImportError:metadata[\"numpy\"]={\"available\":False}",
+      "new": "        # Reuse only the separately root-approved v3 numerical target later.\n        # A stdlib qualification is not a new NumPy/BLAS profile probe."
+    },
+    {
+      "old": "report.update(status=\"PURE_QUALIFICATION_COMPLETE_RUNTIME_OBSERVED\"",
+      "new": "report.update(status=\"PURE_QUALIFICATION_COMPLETE_STDLIB_METADATA_OBSERVED\""
+    },
+    {
+      "old": "report[\"status\"]==\"PURE_QUALIFICATION_COMPLETE_RUNTIME_OBSERVED\"",
+      "new": "report[\"status\"]==\"PURE_QUALIFICATION_COMPLETE_STDLIB_METADATA_OBSERVED\""
+    },
+    {
+      "old": "\"scope\":\"source-only probe, complete pure qualification and metadata\"",
+      "new": "\"scope\":\"resource-v2 source, original18 pure checks and stdlib metadata; no automatic next phase\""
+    }
+  ],
+  "reverse_reconstructs_old_exact_bytes": true,
+  "new_source_carrier": {
+    "bytes": 147168,
+    "sha256": "704e48b43f8a634e5256cb920ca081e55fdcfc9c5dae1e9a05ce32699f68b4aa"
+  },
+  "all31_source_members_match_resource_v2_exact": true,
+  "qualification_code_identical": {
+    "bytes": 3980,
+    "sha256": "62c71cb05855b9b8a84b9616e9105405912de770c096b7fafa0606d7ef78eeee"
+  },
+  "stage_embedded_request_source_exact": true,
+  "prepared_only": true,
+  "AST": 0,
+  "imports": 0,
+  "H": 0,
+  "provider": 0,
+  "qualification": 0,
+  "model": 0,
+  "DP": 0,
+  "seed": 0
+}

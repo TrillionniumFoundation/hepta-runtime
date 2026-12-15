@@ -1,0 +1,121 @@
+{
+  "schema": "fresh32-resource-only-v2-literal-amendment",
+  "base_manifest_blob": "8f4e6862b5429356cceb96084c0a7d4f28daf42b",
+  "replacements": [
+    {
+      "path": "limits.py",
+      "old": "OUTPUT_FILE_BYTES=64*1024**2",
+      "new": "OUTPUT_FILE_BYTES=32*1024**2"
+    },
+    {
+      "path": "limits.py",
+      "old": "\"EVALUATE\":{\"AS\":2*1024**3,\"CPU\":900,\"science\":930,\"alarm\":960,\"wait\":985,\"reap\":5,\"reserve\":2*1024**3}",
+      "new": "\"EVALUATE\":{\"AS\":2*1024**3,\"CPU\":499,\"science\":480,\"alarm\":510,\"wait\":540,\"reap\":5,\"reserve\":2*1024**3}"
+    },
+    {
+      "path": "PROTOCOL_FROZEN.json",
+      "old": "\"CPU_seconds\": 900",
+      "new": "\"CPU_seconds\": 499"
+    },
+    {
+      "path": "PROTOCOL_FROZEN.json",
+      "old": "\"science\": 930",
+      "new": "\"science\": 480"
+    },
+    {
+      "path": "PROTOCOL_FROZEN.json",
+      "old": "\"alarm\": 960",
+      "new": "\"alarm\": 510"
+    },
+    {
+      "path": "PROTOCOL_FROZEN.json",
+      "old": "\"owner\": 990",
+      "new": "\"owner\": 545"
+    },
+    {
+      "path": "PROTOCOL_FROZEN.json",
+      "old": "\"managed_route_timeout_min\": 1080",
+      "new": "\"managed_route_timeout_min\": 600"
+    },
+    {
+      "path": "PROTOCOL_FROZEN.json",
+      "old": "\"output_file_cap\": 67108864",
+      "new": "\"output_file_cap\": 33554432"
+    },
+    {
+      "path": "MANAGED_PLAN_TEMPLATE.json",
+      "old": "\"1080\"",
+      "new": "\"600\""
+    },
+    {
+      "path": "MANAGED_ROUTE.md",
+      "old": "EVALUATE 的 owner上限990秒，管理层 timeout预定至少1080秒；若正式接口不能提供该界，必须在生成前修订/冻结资源绑定，不能跑到一半扩大限制。后端部署/注册、权限、账户和旧route不因本任务修改。",
+      "new": "EVALUATE 的科学验收为480秒，CPU软499秒/硬500秒，alarm510秒；原owner以540秒等待截止和5秒reap预算管理唯一子进程，545秒为其完成验收窗口，不证明全部最终fsync物理完成时间有545秒硬界。现有Colab Router拒绝大于600秒的任务，本资源v2固定管理层timeout600秒；最后回收仍需原managed owner的实际终态和完整原件。单证据文件代码上限改为32MiB，继承的更低FSIZE只能拒绝而不能提升。后端部署/注册、权限、账户和旧route不因本任务修改。原v1和原18项资格保留为历史；本v2 source seal不同，必须另有同seal资格完成链才能FREEZE，不能将旧QUALIFY结果改写或换路径冒充新资格。"
+    },
+    {
+      "path": "README.zh-CN.md",
+      "old": "资源详见 PROTOCOL_FROZEN 与 limits.py：EVALUATE 为单 CPU、2 GiB 地址空间、CPU 900 秒、科学验收 930 秒、alarm 960 秒、owner 985+5 秒。COMPLETE 的持久化位于收尾窗口，不能称 fsync 保证在 930 秒前完成。单证据文件≤64 MiB、总≤1.5 GiB，评价前要求输出分区空余≥2 GiB。owner 只管理自己的一个 child/process group，无自动重试。",
+      "new": "资源v2详见 PROTOCOL_FROZEN 与 limits.py：EVALUATE 为单 CPU、2 GiB 地址空间、CPU软499秒/硬500秒、科学验收480秒、alarm510秒，原owner等待截止540秒并允许5秒reap，管理层timeout固定600秒。545秒是owner完成验收窗口；最终fsync不因此获得545秒物理硬界，管理层终态和完整原件仍须核验。COMPLETE的持久化位于收尾窗口，不能称fsync保证在480秒前完成。单证据文件≤32MiB、总≤1.5GiB，评价前要求输出分区空余≥2GiB；不提高实际provider的32MiB FSIZE硬界，继承更低限制则拒绝。owner只管理自己的一个child/process group，无自动重试。时间、内存、文件、状态或atom超限均保留唯一种子和已写原件，不换世界、重抽、续扫或扩大资源。"
+    },
+    {
+      "path": "README.zh-CN.md",
+      "old": "资格源码和 18 项预算已冻结，当前 NOT_RUN；当前 source-only 阶段不把 AST 通过等同于模块导入、资格或实际评价。原来的 QUALIFY/PG3/轴实际实验均不重复。",
+      "new": "本资源v2的18项资格源码逐字等于v1，但当前v2资格仍NOT_RUN；旧v1实际18项PASS及完整原件保留，不改写其seal或owner。phase_links要求所有阶段同一source seal，因此旧资格不能直接准入v2：根节点需另行批准一次新seal的18项纯资格，再FREEZE/ENTROPY/EVALUATE；这不是重放旧资格任务。当前source-only审查不等同AST、模块导入、资格或实际评价。PG3/轴及任何旧科学实验均不重复。"
+    }
+  ],
+  "derived_file": "SOURCE_SEAL.json",
+  "base_files": {
+    "limits.py": {
+      "bytes": 1033,
+      "sha256": "83285143d9a3d9e44c9293419ce805381d21b7cd96cc1ee88c5ce88570498e8c"
+    },
+    "MANAGED_PLAN_TEMPLATE.json": {
+      "bytes": 1464,
+      "sha256": "52436a462e6df4444d65793edfb939ad531203328cf88dd94b24ab4b78582bbf"
+    },
+    "MANAGED_ROUTE.md": {
+      "bytes": 2773,
+      "sha256": "746d6ebee1940c99fc0508b3667022851f701502c5abc92ec7dd6358703ca489"
+    },
+    "PROTOCOL_FROZEN.json": {
+      "bytes": 9383,
+      "sha256": "10850e5d5dc21b3c5aac9acf45c02494d52acc103081378e1fd2ce06e4bd32a0"
+    },
+    "README.zh-CN.md": {
+      "bytes": 9891,
+      "sha256": "7922c401ad87dcaeb84ad190dc31e799c225296323ba8914e9f2b8bc0cbb5e9f"
+    },
+    "SOURCE_SEAL.json": {
+      "bytes": 4290,
+      "sha256": "0e78d82d648874efe0dbda5f7ba6e5902fec72f2663da6cfc11e1bb0e920472b"
+    }
+  },
+  "new_files": {
+    "limits.py": {
+      "bytes": 1033,
+      "sha256": "1cadae7a22d099f109890500728f04cd88f2c66e896bb9fc23ace77eb66a1e88"
+    },
+    "MANAGED_PLAN_TEMPLATE.json": {
+      "bytes": 1463,
+      "sha256": "6363ab55963c627b085b0421e42be1b20d72d92502bb20851d58fb33bad77153"
+    },
+    "MANAGED_ROUTE.md": {
+      "bytes": 3250,
+      "sha256": "b2227780ba10b1a9dc4cdf9606941be3de4e73909f3919301eca891fdb6ffad8"
+    },
+    "PROTOCOL_FROZEN.json": {
+      "bytes": 9382,
+      "sha256": "1c6b12a9954d3e06741bde4f2825c1108a6a160ca0fde840dd1ece87b07a8da9"
+    },
+    "README.zh-CN.md": {
+      "bytes": 10564,
+      "sha256": "b8f1c413641a5f0618f58a4814d2c237a90af6b90d47fbf39d4517b3dcd70535"
+    },
+    "SOURCE_SEAL.json": {
+      "bytes": 4291,
+      "sha256": "924a11da410b183bed5f2469725df76e6740a4156ee9466165dda81e1c7c0085"
+    }
+  },
+  "inverse_text_reconstruction_pass": true,
+  "no_execution": true
+}

@@ -1,0 +1,106 @@
+{
+  "schema": "fresh-fixed-twelve-labels-eleven-artifacts-v1",
+  "inputs": {
+    "A": {
+      "gzip": {
+        "bytes": 162370,
+        "sha256": "f08c9cf21a819ab3b666447533caa3cfbc022a3da2da4ea11df07d8268513edd"
+      },
+      "canonical": {
+        "bytes": 384439,
+        "sha256": "a8ee86a325ff01069177f33b3c7f617d5d2fa7135336779d99a261e43a1a3ea2"
+      }
+    },
+    "B4": {
+      "gzip": {
+        "bytes": 162366,
+        "sha256": "fefd525e2057242ece9e8dd4eff2774f358d50d88e0f5f35930b7f50d46ded74"
+      },
+      "canonical": {
+        "bytes": 384439,
+        "sha256": "b1e2e119807edd99dd1d0ab26ad703085cbdc701e2d92e1dd4aa63bef21444e8"
+      }
+    },
+    "AXIS0": {
+      "gzip": {
+        "bytes": 162367,
+        "sha256": "99c88ede7aa0e42508d89da7fa2703ff87dc20f4336eb4a65de4ce33f4739ef3"
+      },
+      "canonical": {
+        "bytes": 384439,
+        "sha256": "23616ecfb3b073c24f3c304ad3793d97ac8a0ad288491c01c1f51c30f6336c1b"
+      },
+      "READ_bias_word": "bf83adbf316f892d"
+    },
+    "AXIS1": {
+      "gzip": {
+        "bytes": 162368,
+        "sha256": "cce00df90ac3363ba777d1c0cea4491c91a9d64ce0d64ae6bdf580f95e8e17c0"
+      },
+      "canonical": {
+        "bytes": 384439,
+        "sha256": "84686df0b9716ab436078484f54b2e5da7c273e9201e66574e1cf962f9763ee3"
+      },
+      "READ_bias_word": "bf8480383956717e"
+    },
+    "PG4_RAW": {
+      "gzip": {
+        "bytes": 162367,
+        "sha256": "68249f17482739fbfcdef056deee25e48e8d1e3aace6dc09cb9de67a7e6119c7"
+      },
+      "canonical": {
+        "bytes": 384436,
+        "sha256": "52ca64489c51f858e2473d2bd674abe3754eb4fff464ef9072efa31d80750f7c"
+      },
+      "actual_delta_exact": [
+        "7500331522975301/144115188075855872",
+        "523846069693121793/9223372036854775808",
+        "36028797018963965/576460752303423488"
+      ]
+    }
+  },
+  "prior_reports": {
+    "B4": {
+      "bytes": 105811,
+      "sha256": "628ed8ca28df9379aa005d6d9470c3c7d557a125e61c0a48f00f8a27bc052360"
+    },
+    "AXIS": {
+      "bytes": 116423,
+      "sha256": "2205f4973f15035c21d457689d67fefa1a67ee73dda529fb35d45957ea7bc017"
+    },
+    "PG3": {
+      "bytes": 135178,
+      "sha256": "92a483ee386560f69b01ebedc30696b4c0dc2c205c19640c3e751c06da0f3acd"
+    }
+  },
+  "derivations": {
+    "PG_ACCEPTED_A": {
+      "alias": "A",
+      "basis": "original complete PG3 two-proposal rejection; frozen before holdout"
+    },
+    "PG_SUBSET1": [
+      0
+    ],
+    "PG_SUBSET2": [
+      1
+    ],
+    "PG_SUBSET3": [
+      0,
+      1
+    ],
+    "PG_SUBSET4": [
+      2
+    ],
+    "PG_SUBSET5": [
+      0,
+      2
+    ],
+    "PG_SUBSET6": [
+      1,
+      2
+    ]
+  },
+  "all_subset_words": "select original A or PG4_RAW stored F64 word; no addition/optimizer/refit",
+  "radius_exact": "1/16",
+  "production_adoption": false
+}
