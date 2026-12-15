@@ -18,7 +18,7 @@ permissions:
 
 env:
   # The proof selection producer must match the admitted Runtime binding.
-  HEPTA_SOURCE_SHA: '1f8f4cc5d6eff42dd951c3b09eee404b0c23f13b'
+  HEPTA_SOURCE_SHA: 'b6020051d146601d8ba2a270f9d0f76c0331ec47'
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
@@ -409,7 +409,7 @@ jobs:
           method_raw, harness_raw = read_code(method_path), read_code(harness_path)
           git_blob = lambda raw: sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
           if (git_blob(method_raw) != "4c07e8b03db67ee60fb101c991eeac9234a86da2"
-                  or git_blob(harness_raw) != "2d30e85ac7afc740d51e8ffc6804f3967a7a39cb"):
+                  or git_blob(harness_raw) != "7782df96e2b56cbb7ffbacfa4b63977219bdf3ac"):
               raise ValueError("four-owner helper or MCP harness is not the reviewed exact source")
           m = {"__name__": "original_four_owner_helpers", "__file__": str(method_path)}
           h = {"__name__": "current_mcp_source_helpers", "__file__": str(harness_path)}

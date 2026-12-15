@@ -3948,6 +3948,133 @@ class CompilerOwnedSourceMcpControls(unittest.TestCase):
             value["compiler_owned_source_" + role + "_manifest_sha256"] = str(index + 1) * 64
         return value
 
+    def test_workspace_path_capture_preserves_large_bytes_with_existing_schema(self):
+        from jsonschema import Draft202012Validator, ValidationError
+        catalog = json.loads((Path(__file__).resolve().parents[1] /
+                              "src/mcp/hia_tool_catalog.json").read_bytes())
+        schema = next(row["inputSchema"] for row in catalog["tools"] if row["name"] == "hia_artifact")
+        validator = Draft202012Validator(schema)
+        # Synthetic bytes at the exact retained CI107 workspace length; no program is executed.
+        original_workspace_bytes = 1161321
+        overhead = len(integration.encoded({"complete_input_bytes": ""}))
+        raw = integration.encoded({"complete_input_bytes": "x" * (original_workspace_bytes - overhead)})
+        self.assertEqual(len(raw), original_workspace_bytes)
+        artifact_profile = {"id": "fixed-artifact-profile", "sha256": "1" * 64}
+        arguments = lambda **fields: {"catalog_sha256": "2" * 64, "request_key": "new-run/capture",
+                                     **{name: value for name, value in fields.items() if name != "context"}}
+        with self.assertRaises(ValidationError):
+            validator.validate(arguments(context=False, artifact_profile=artifact_profile,
+                                         source={"kind": "utf8", "text": raw.decode("utf-8")}))
+        with tempfile.TemporaryDirectory() as temporary, \
+                mock.patch.object(integration.subprocess, "Popen",
+                                  side_effect=AssertionError("process started")) as started:
+            root = Path(temporary)
+            captured = []
+            def result(tool, request):
+                self.assertEqual(tool, "hia_artifact")
+                validator.validate(request)
+                source = request["source"]
+                self.assertEqual(source, {"kind": "path",
+                    "path": str(root / "compiler-owned-source-workspace.json"),
+                    "expected_sha256": sha256(raw).hexdigest(), "max_bytes": len(raw)})
+                self.assertEqual(Path(source["path"]).read_bytes(), raw)
+                captured.append(copy.deepcopy(request))
+                return {"artifact": {"id": "captured", "sha256": source["expected_sha256"]},
+                        "byte_length": str(len(raw)), "content_admitted_as_program": False,
+                        "execution_authority_granted": False}
+            session = SimpleNamespace(arguments=arguments, profiles={"artifact": artifact_profile},
+                client=SimpleNamespace(result=mock.Mock(side_effect=result)),
+                artifact=mock.Mock(side_effect=AssertionError("inline capture used")))
+            actual = integration.compiler_owned_source_workspace_artifact(session, raw, input_root=root)
+            self.assertEqual(actual, {"id": "captured", "sha256": sha256(raw).hexdigest()})
+            self.assertEqual(len(captured), 1)
+            session.artifact.assert_not_called()
+            started.assert_not_called()
+        tree = ast.parse(Path(integration.__file__).read_text())
+        calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)
+                 and isinstance(node.func, ast.Name) and node.func.id == "compiler_owned_source_mcp_scene"]
+        self.assertEqual(len(calls), 1)
+        root_value = next(item.value for item in calls[0].keywords if item.arg == "input_root")
+        self.assertIsInstance(root_value, ast.Name)
+        self.assertEqual(root_value.id, "inputs")
+
+    def test_workspace_path_capture_refuses_existing_or_symlink_entries(self):
+        with tempfile.TemporaryDirectory() as temporary, \
+                mock.patch.object(integration.subprocess, "Popen",
+                                  side_effect=AssertionError("process started")) as started:
+            outer = Path(temporary)
+            sentinel = outer / "outside.json"
+            sentinel.write_bytes(b"original outside bytes")
+            for kind in ("ordinary", "symlink"):
+                with self.subTest(kind=kind):
+                    root = outer / kind
+                    root.mkdir(mode=0o700)
+                    path = root / "compiler-owned-source-workspace.json"
+                    if kind == "ordinary":
+                        path.write_bytes(b"existing input")
+                    else:
+                        path.symlink_to(sentinel)
+                    session = SimpleNamespace(client=SimpleNamespace(result=mock.Mock()))
+                    with self.assertRaises(FileExistsError):
+                        integration.compiler_owned_source_workspace_artifact(session, b"new", input_root=root)
+                    session.client.result.assert_not_called()
+                    self.assertEqual(sentinel.read_bytes(), b"original outside bytes")
+                    self.assertEqual(path.read_bytes(), b"existing input" if kind == "ordinary"
+                                     else b"original outside bytes")
+            started.assert_not_called()
+
+    def test_workspace_path_capture_checks_owner_mode_and_links_independent_of_uid(self):
+        real_fstat = integration.os.fstat
+        for stage, changes in (
+                ("root", {"st_uid": integration.os.getuid() + 1}),
+                ("root", {"st_mode": integration.stat.S_IFDIR | 0o777}),
+                ("file", {"st_uid": integration.os.getuid() + 1}),
+                ("file", {"st_mode": integration.stat.S_IFREG | 0o644}),
+                ("file", {"st_nlink": 2})):
+            with self.subTest(stage=stage, changes=changes), tempfile.TemporaryDirectory() as temporary:
+                seen = []
+                def observed(fd):
+                    value = real_fstat(fd)
+                    seen.append(fd)
+                    if len(seen) == (1 if stage == "root" else 2):
+                        fields = {name: getattr(value, name) for name in dir(value) if name.startswith("st_")}
+                        return SimpleNamespace(**{**fields, **changes})
+                    return value
+                session = SimpleNamespace(client=SimpleNamespace(result=mock.Mock()))
+                with mock.patch.object(integration.os, "fstat", side_effect=observed):
+                    with self.assertRaisesRegex(RuntimeError, "private administrator ownership|exclusive private"):
+                        integration.compiler_owned_source_workspace_artifact(
+                            session, b"complete caller bytes", input_root=Path(temporary))
+                session.client.result.assert_not_called()
+
+    def test_workspace_path_capture_rejects_mutation_and_invented_receipts(self):
+        raw = b"complete caller bytes"
+        for failure in ("mutation", "digest", "length", "admission", "execution"):
+            with self.subTest(failure=failure), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                def result(tool, request):
+                    source = request["source"]
+                    value = {"artifact": {"id": "captured", "sha256": sha256(raw).hexdigest()},
+                             "byte_length": str(len(raw)), "content_admitted_as_program": False,
+                             "execution_authority_granted": False}
+                    if failure == "mutation":
+                        Path(source["path"]).write_bytes(b"changed")
+                    elif failure == "digest":
+                        value["artifact"]["sha256"] = "0" * 64
+                    elif failure == "length":
+                        value["byte_length"] = str(len(raw) + 1)
+                    elif failure == "admission":
+                        value["content_admitted_as_program"] = True
+                    else:
+                        value["execution_authority_granted"] = True
+                    return value
+                session = SimpleNamespace(arguments=lambda **fields: fields,
+                    profiles={"artifact": {"id": "fixed", "sha256": "1" * 64}},
+                    client=SimpleNamespace(result=mock.Mock(side_effect=result)))
+                with self.assertRaisesRegex(RuntimeError, "changed during path capture|changed bytes or granted authority"):
+                    integration.compiler_owned_source_workspace_artifact(session, raw, input_root=root)
+                session.client.result.assert_called_once()
+
     def test_selection_requires_complete_fixed_source_and_excludes_installed_profiles(self):
         selected = self.selection()
         with mock.patch.object(integration.subprocess, "Popen",

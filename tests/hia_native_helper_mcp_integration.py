@@ -4425,8 +4425,64 @@ def compiler_owned_source_read(session, captured, directory, ref, label):
     return raw
 
 
+def compiler_owned_source_workspace_artifact(session, raw, *, input_root):
+    """Capture complete caller bytes through the existing administrator input root."""
+    require(type(raw) is bytes and 0 < len(raw) <= 8 << 20,
+            "Compiler workspace input must be nonempty complete bytes within the original bound")
+    root = Path(input_root)
+    require(root.is_absolute() and root.resolve(strict=True) == root,
+            "Compiler workspace input root must be a canonical administrator directory")
+    name = "compiler-owned-source-workspace.json"
+    path = root / name
+    expected_sha = sha256(raw).hexdigest()
+    identity = lambda value: tuple(getattr(value, field) for field in (
+        "st_dev", "st_ino", "st_mode", "st_uid", "st_gid", "st_nlink",
+        "st_size", "st_mtime_ns", "st_ctime_ns"))
+    root_fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    try:
+        root_stat = os.fstat(root_fd)
+        require(stat.S_ISDIR(root_stat.st_mode) and root_stat.st_uid == os.getuid()
+                and stat.S_IMODE(root_stat.st_mode) == 0o700,
+                "Compiler workspace input root must retain its private administrator ownership")
+        file_fd = os.open(name, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
+                          0o600, dir_fd=root_fd)
+        with os.fdopen(file_fd, "w+b") as stream:
+            stream.write(raw)
+            stream.flush()
+            os.fsync(stream.fileno())
+            before = os.fstat(stream.fileno())
+            require(stat.S_ISREG(before.st_mode) and before.st_uid == os.getuid()
+                    and before.st_nlink == 1 and stat.S_IMODE(before.st_mode) == 0o600
+                    and before.st_size == len(raw),
+                    "Compiler workspace input must be an exclusive private ordinary file")
+            stream.seek(0)
+            require(stream.read(len(raw) + 1) == raw
+                    and identity(os.fstat(stream.fileno())) == identity(before),
+                    "Compiler workspace input changed before path capture")
+            arguments = session.arguments(context=False, artifact_profile=session.profiles["artifact"],
+                source={"kind": "path", "path": str(path), "expected_sha256": expected_sha,
+                        "max_bytes": len(raw)})
+            result = session.client.result("hia_artifact", arguments)
+            require(identity(os.fstat(stream.fileno())) == identity(before)
+                    and identity(os.stat(name, dir_fd=root_fd, follow_symlinks=False)) == identity(before),
+                    "Compiler workspace input changed during path capture")
+            root_after = os.stat(root, follow_symlinks=False)
+            require((root_after.st_dev, root_after.st_ino, root_after.st_mode, root_after.st_uid) ==
+                    (root_stat.st_dev, root_stat.st_ino, root_stat.st_mode, root_stat.st_uid),
+                    "Compiler workspace administrator input root changed")
+            require(type(result) is dict and type(result.get("artifact")) is dict
+                    and result["artifact"].get("sha256") == expected_sha
+                    and result.get("byte_length") == str(len(raw))
+                    and result.get("content_admitted_as_program") is False
+                    and result.get("execution_authority_granted") is False,
+                    "Compiler workspace path capture changed bytes or granted authority")
+            return result["artifact"]
+    finally:
+        os.close(root_fd)
+
+
 def compiler_owned_source_mcp_scene(session, *, selection, snapshots, pins, cold_binding,
-                                    directory, target_slot):
+                                    directory, input_root, target_slot):
     """Complete context-bound calls first; raw auditing and owner replay are separate."""
     from tools import hia_compiler_resource_workspace_v2 as constructor
     from hepta.hia_program_tools import bounded_json_wire
@@ -4488,7 +4544,7 @@ def compiler_owned_source_mcp_scene(session, *, selection, snapshots, pins, cold
             stream.write(raw)
             stream.flush()
             os.fsync(stream.fileno())
-    workspace_ref = session.artifact(workspace_raw.decode("utf-8"))
+    workspace_ref = compiler_owned_source_workspace_artifact(session, workspace_raw, input_root=input_root)
     candidate_args = session.arguments(change={"kind": "import",
         "format": "core-workspace-json.v1", "source": workspace_ref})
     candidate_response = client.call("hia_candidate", candidate_args)
@@ -7601,7 +7657,7 @@ def main(argv=None):
                 prefix=campaign["request_prefix"] + "-compiler-source")
             observed, caller_bytes = compiler_owned_source_mcp_scene(compiler_session,
                 selection=compiler_selection, snapshots=compiler_before, pins=compiler_pins,
-                cold_binding=report["cold_source_binding"], directory=compiler_output,
+                cold_binding=report["cold_source_binding"], directory=compiler_output, input_root=inputs,
                 target_slot=campaign["target_slot"] + "-compiler-source-disabled")
             compiler_observation.update(observation=observed, tools_list=compiler_listing)
             save()
