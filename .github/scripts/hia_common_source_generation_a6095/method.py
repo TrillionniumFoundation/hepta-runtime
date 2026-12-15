@@ -1,6 +1,8 @@
 """Frozen complete-pipeline Agent Source8 and official projections.
 
-The source is the complete actual b370a25 author over released 86b6350.
+The source is exact 37fa0fe over b370a25, with recorded CI122 projections
+and isolated profile selectors. Timing and stack observations remain inside
+the original Source phase and byte caps.
 Two original five-command generation rounds precede eight existing mock-edge
 Source controls. This is not Native, installed-worker or MCP qualification.
 """
@@ -16,11 +18,11 @@ import sys
 import time
 
 SUPERVISOR_GIT = "edb13a84224a58f2d79bca5b95eba22dd8b19573"
-AUTHOR_COMMIT = "b370a25e4af14a3fc0d5793c9b9adf932e9a8e84"
-AUTHOR_PARENT = "86b6350b3905692156ce584a7f29eea680316765"
-AUTHOR_TREE = "9e9e84e22f70c746c81f28a3b65d896e477c1506"
+AUTHOR_COMMIT = "37fa0fe677434cc74b20d0b403621db8934e24cd"
+AUTHOR_PARENT = "b370a25e4af14a3fc0d5793c9b9adf932e9a8e84"
+AUTHOR_TREE = "c6b3a60ca2cba22bea810b6efd32d95c1dce072f"
 AUTHOR_FILES = 3454
-AUTHOR_BYTES = 94213787
+AUTHOR_BYTES = 94330234
 DERIVED = (
     "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
     "docs/HIA_AGENT_NATIVE_CONTRACT_SCHEMA_CHECK.json",
@@ -47,7 +49,94 @@ SOURCE_IDS = (
     "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_fresh_originals_lifetime_and_bounded_failure_inventory_are_required",
 )
 SOURCE_PHASE_SECONDS = 120.0
-GATE_ARGUMENTS = ("-I", "-B", "tools/run_hia_unittest_gate.py", *SOURCE_IDS)
+SOURCE_OBSERVATION_SCRIPT = r'''import contextlib
+import faulthandler
+import json
+import os
+import runpy
+import signal
+import sys
+import time
+import unittest
+
+# Capture the real builtins before test 7 temporarily replaces time.monotonic.
+_clock = time.monotonic
+_write = os.write
+_dumps = json.dumps
+_stdout_fd = 1
+_began = _clock()
+_sequence = 0
+_test_starts = {}
+_subtest_counts = {}
+_original_result_class = unittest.TextTestRunner.resultclass
+_original_subtest = unittest.TestCase.subTest
+
+
+def _emit(event, **fields):
+    global _sequence
+    _sequence += 1
+    row = {"event": event, "sequence": _sequence,
+           "elapsed_seconds": _clock() - _began, **fields}
+    raw = ("HIA_SOURCE_OBSERVATION_V1 " +
+           _dumps(row, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n").encode("ascii")
+    while raw:
+        written = _write(_stdout_fd, raw)
+        if written <= 0:
+            raise OSError("Source observation stdout made no progress")
+        raw = raw[written:]
+
+
+class _ObservedResult(_original_result_class):
+    def startTest(self, test):
+        name = test.id()
+        _test_starts[name] = _clock()
+        _subtest_counts[name] = 0
+        _emit("test_start", test_id=name)
+        return super().startTest(test)
+
+    def stopTest(self, test):
+        try:
+            return super().stopTest(test)
+        finally:
+            name = test.id()
+            _emit("test_stop", test_id=name,
+                  seconds=_clock() - _test_starts.pop(name))
+
+
+@contextlib.contextmanager
+def _observed_subtest(self, *args, **kwargs):
+    name = self.id()
+    ordinal = _subtest_counts.get(name, 0) + 1
+    _subtest_counts[name] = ordinal
+    began = _clock()
+    _emit("subtest_enter", test_id=name, subtest_ordinal=ordinal)
+    try:
+        with _original_subtest(self, *args, **kwargs):
+            yield
+    finally:
+        # Scope exit is timing evidence, never a replacement for unittest's outcome.
+        _emit("subtest_exit", test_id=name, subtest_ordinal=ordinal,
+              seconds=_clock() - began)
+
+
+unittest.TextTestRunner.resultclass = _ObservedResult
+unittest.TestCase.subTest = _observed_subtest
+try:
+    faulthandler.register(signal.SIGTERM, file=_stdout_fd, all_threads=True, chain=True)
+    faulthandler.dump_traceback_later(30.0, repeat=True, file=_stdout_fd, exit=False)
+    _emit("observer_ready", exact_ids=sys.argv[1:], stack_period_seconds=30,
+          sigterm_chains_previous=True)
+    sys.argv = ["tools/run_hia_unittest_gate.py", *sys.argv[1:]]
+    _emit("gate_enter")
+    runpy.run_path("tools/run_hia_unittest_gate.py", run_name="__main__")
+finally:
+    faulthandler.cancel_dump_traceback_later()
+    faulthandler.unregister(signal.SIGTERM)
+    unittest.TextTestRunner.resultclass = _original_result_class
+    unittest.TestCase.subTest = _original_subtest
+    _emit("gate_exit")
+'''
+GATE_ARGUMENTS = ("-I", "-B", "-c", SOURCE_OBSERVATION_SCRIPT, *SOURCE_IDS)
 
 
 def pin(raw):
@@ -100,10 +189,9 @@ def main():
     map_raw = sup.read_pinned(map_path, plan["source_map"], 2 << 20)
     author = json.loads(map_raw)
     identity = {
-        "schema": "hia.audit.complete-pipeline-agent-merged-source-map.v1",
-        "base_commit": AUTHOR_PARENT,
-        "base_tree": "feafb87df214a896f0f031c5b931c4afd5135521",
-        "status": "AUTHOR_STATIC_DERIVED_STALE_NOT_QUALIFIED",
+        "schema": "hia.audit.workflow-isolation-plus-actual-generated-map.v1",
+        "parent": AUTHOR_PARENT,
+        "status": "AUTHOR_CORRECTION_AND_ACTUAL_GENERATED_OUTPUTS_PENDING_NEW_SOURCE",
         "tree": AUTHOR_TREE, "file_count": AUTHOR_FILES, "total_bytes": AUTHOR_BYTES,
     }
     if (set(author) != set(identity) | {"files"}

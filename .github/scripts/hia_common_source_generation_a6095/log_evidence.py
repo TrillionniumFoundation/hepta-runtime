@@ -1,4 +1,4 @@
-"""Read only the fixed b370a25 generation and Source8 evidence and emit complete bounded bodies."""
+"""Read only the fixed 37fa0fe generation and observed Source8 evidence and emit complete bounded bodies."""
 from __future__ import annotations
 
 import base64
@@ -24,10 +24,10 @@ MAP_NAMES = (
     "source-after-generation.json", "source-after-tests.json", "source-final.json",
 )
 CONTROL_PINS = {
-    "control/method.py": (18107, "bb4a6f4ad03246b8c1bbf4014ef0bd391ed366e5666c0a1073e62c93855c4970", "5d4aa0446ae3739f7fc285cf83ec504ace4e6a1c", 1048576),
+    "control/method.py": (21036, "e91d77508d48a705fc4d1cff187f4f2f798e5ac322c157634a8cd117fbb71101", "a35099e097f639e1def59a4b404007dfdaae8d82", 1048576),
     "control/supervisor.py": (31249, "3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7", "edb13a84224a58f2d79bca5b95eba22dd8b19573", 1048576),
-    "control/plan.json": (4698, "7693a76796d100992ca06fdd4fe686a5ef390da52fb1d3eba619eb834d6c0cea", "c7569538fd49daa837c0e17fbf4a5e06a2e2128c", 1048576),
-    "control/author-map.json": (954913, "dc8c4fa416dbc9e0f91aac0cfdfd3960a102bb1485a96f5b7a7ddd341bdf8103", "6834e90255316630eb539e4c9a80348cef2327f5", 2097152),
+    "control/plan.json": (7621, "21d6179dce95ecc44c9c13683d6c632f24e9d5cb6b77f669828ce79307230f68", "0b17a104fa3f01e4f6fec2137964a9a663b37f07", 1048576),
+    "control/author-map.json": (954876, "32854253de47a2064dbfb193047f7c6fb4052ae5fdf9489c01294b96535891ed", "1cb3fd30f38180e66fece1501a27489bc2b9a1be", 2097152),
 }
 REQUIRED = (
     ("method.stdout", 4 << 20), ("method.stderr", 4 << 20),

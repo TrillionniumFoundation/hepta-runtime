@@ -1,11 +1,11 @@
 {
   "schema": "hepta.audit.complete-pipeline-agent-source8-plan.v1",
   "enabled": true,
-  "author_commit": "b370a25e4af14a3fc0d5793c9b9adf932e9a8e84",
-  "author_parent": "86b6350b3905692156ce584a7f29eea680316765",
-  "author_tree": "9e9e84e22f70c746c81f28a3b65d896e477c1506",
+  "author_commit": "37fa0fe677434cc74b20d0b403621db8934e24cd",
+  "author_parent": "b370a25e4af14a3fc0d5793c9b9adf932e9a8e84",
+  "author_tree": "c6b3a60ca2cba22bea810b6efd32d95c1dce072f",
   "author_files": 3454,
-  "author_bytes": 94213787,
+  "author_bytes": 94330234,
   "derived": [
     "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
     "docs/HIA_AGENT_NATIVE_CONTRACT_SCHEMA_CHECK.json",
@@ -71,7 +71,8 @@
   "source_arguments": [
     "-I",
     "-B",
-    "tools/run_hia_unittest_gate.py",
+    "-c",
+    "import contextlib\nimport faulthandler\nimport json\nimport os\nimport runpy\nimport signal\nimport sys\nimport time\nimport unittest\n\n# Capture the real builtins before test 7 temporarily replaces time.monotonic.\n_clock = time.monotonic\n_write = os.write\n_dumps = json.dumps\n_stdout_fd = 1\n_began = _clock()\n_sequence = 0\n_test_starts = {}\n_subtest_counts = {}\n_original_result_class = unittest.TextTestRunner.resultclass\n_original_subtest = unittest.TestCase.subTest\n\n\ndef _emit(event, **fields):\n    global _sequence\n    _sequence += 1\n    row = {\"event\": event, \"sequence\": _sequence,\n           \"elapsed_seconds\": _clock() - _began, **fields}\n    raw = (\"HIA_SOURCE_OBSERVATION_V1 \" +\n           _dumps(row, sort_keys=True, separators=(\",\", \":\"), allow_nan=False) + \"\\n\").encode(\"ascii\")\n    while raw:\n        written = _write(_stdout_fd, raw)\n        if written <= 0:\n            raise OSError(\"Source observation stdout made no progress\")\n        raw = raw[written:]\n\n\nclass _ObservedResult(_original_result_class):\n    def startTest(self, test):\n        name = test.id()\n        _test_starts[name] = _clock()\n        _subtest_counts[name] = 0\n        _emit(\"test_start\", test_id=name)\n        return super().startTest(test)\n\n    def stopTest(self, test):\n        try:\n            return super().stopTest(test)\n        finally:\n            name = test.id()\n            _emit(\"test_stop\", test_id=name,\n                  seconds=_clock() - _test_starts.pop(name))\n\n\n@contextlib.contextmanager\ndef _observed_subtest(self, *args, **kwargs):\n    name = self.id()\n    ordinal = _subtest_counts.get(name, 0) + 1\n    _subtest_counts[name] = ordinal\n    began = _clock()\n    _emit(\"subtest_enter\", test_id=name, subtest_ordinal=ordinal)\n    try:\n        with _original_subtest(self, *args, **kwargs):\n            yield\n    finally:\n        # Scope exit is timing evidence, never a replacement for unittest's outcome.\n        _emit(\"subtest_exit\", test_id=name, subtest_ordinal=ordinal,\n              seconds=_clock() - began)\n\n\nunittest.TextTestRunner.resultclass = _ObservedResult\nunittest.TestCase.subTest = _observed_subtest\ntry:\n    faulthandler.register(signal.SIGTERM, file=_stdout_fd, all_threads=True, chain=True)\n    faulthandler.dump_traceback_later(30.0, repeat=True, file=_stdout_fd, exit=False)\n    _emit(\"observer_ready\", exact_ids=sys.argv[1:], stack_period_seconds=30,\n          sigterm_chains_previous=True)\n    sys.argv = [\"tools/run_hia_unittest_gate.py\", *sys.argv[1:]]\n    _emit(\"gate_enter\")\n    runpy.run_path(\"tools/run_hia_unittest_gate.py\", run_name=\"__main__\")\nfinally:\n    faulthandler.cancel_dump_traceback_later()\n    faulthandler.unregister(signal.SIGTERM)\n    unittest.TextTestRunner.resultclass = _original_result_class\n    unittest.TestCase.subTest = _original_subtest\n    _emit(\"gate_exit\")\n",
     "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_default_five_profiles_and_eleven_caller_schemas_are_preserved",
     "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_closed_operator_cli_and_actual_worker_forwarding_preserve_guards",
     "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_actual_structured_origin_and_unsupported_requests_never_enter_native",
@@ -90,13 +91,13 @@
   "output_bytes": 16777216,
   "scope": "Two official five-command rounds then exactly eight mock-edge Source controls; no cold, Native, machine proof, installed-worker or MCP qualification",
   "method": {
-    "bytes": 18107,
-    "sha256": "bb4a6f4ad03246b8c1bbf4014ef0bd391ed366e5666c0a1073e62c93855c4970",
-    "git_blob": "5d4aa0446ae3739f7fc285cf83ec504ace4e6a1c"
+    "bytes": 21036,
+    "sha256": "e91d77508d48a705fc4d1cff187f4f2f798e5ac322c157634a8cd117fbb71101",
+    "git_blob": "a35099e097f639e1def59a4b404007dfdaae8d82"
   },
   "source_map": {
-    "bytes": 954913,
-    "sha256": "dc8c4fa416dbc9e0f91aac0cfdfd3960a102bb1485a96f5b7a7ddd341bdf8103",
-    "git_blob": "6834e90255316630eb539e4c9a80348cef2327f5"
+    "bytes": 954876,
+    "sha256": "32854253de47a2064dbfb193047f7c6fb4052ae5fdf9489c01294b96535891ed",
+    "git_blob": "1cb3fd30f38180e66fece1501a27489bc2b9a1be"
   }
 }
