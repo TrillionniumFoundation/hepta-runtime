@@ -1,0 +1,29 @@
+{
+  "schema": "wsp-public-archive-transfer-amendment-v2",
+  "status": "ONE_NEW_TRANSFER_PREPARED_NO_SCIENCE_RERUN",
+  "previous_attempt": {
+    "job": "1a276f84a98-10ced-1b892",
+    "terminal": "failed",
+    "cause_observed": "ENOSPC during result finalization",
+    "publication_intent_absent": true,
+    "remote_ref_then_observed_unchanged": true,
+    "own_partial_Git_copy_removed_bytes": 33861987,
+    "archives_preserved": true
+  },
+  "changes": [
+    "256MiB free-space floor before claim and each Git command",
+    "64MiB per-file and 96MiB owned-tree cap",
+    "240s aggregate Git deadline; bounded child termination",
+    "write-tree --missing-ok avoids requiring unrelated existing parent blobs",
+    "GIT_NO_LAZY_FETCH=1 and push --no-thin",
+    "Explicit matching parent read immediately before non-forcing push"
+  ],
+  "source": {
+    "bytes": 5711,
+    "sha256": "dff32bb89f0da1dd1099d9e241188c4a1f81bea27c91dec6e8a57850e81f3de1"
+  },
+  "scientific_execution": 0,
+  "actual_checkpoint_or_logit_decode": 0,
+  "root_ref_updates_serialized_while_transfer_active": true,
+  "materialization": "Replace the sole config expected_head placeholder with this source publication commit. Exact archive SHA256 and Git blob identities unchanged."
+}
