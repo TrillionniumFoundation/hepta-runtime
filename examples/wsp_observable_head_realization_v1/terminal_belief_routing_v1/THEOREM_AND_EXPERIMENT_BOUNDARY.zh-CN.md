@@ -30,7 +30,7 @@
 
 若模型bank概率恰好为0.5，原first-index会选择STOP。STOP变化必须单独分析，不能归入上述方向翻转定理。对于原均值≤0的两点赌注，STOP的确定0可由Jensen证明对递增凹效用占优；从STOP改成非确定两点收益即使均值为正，也可能损伤极端lower-tail CVaR。
 
-原原生模型的浮点奖励、费用、first-index和合法掩码仍须逐词/逐边核验。定理本身不能证明候选bank在两种实际law下具有正确符号。
+这里的±1两点证明假设真实二元Y结算；原保留risk.py实际使用posterior-based终端收益点减charges，不能把其CVaR摘要冒称真实二元结算风险。对于保留的posterior收益语义，若每个末端状态的新收益点不低于原值，相同前缀混合也直接给出一阶占优；但primary的stored fee与secondary的charges仍需分别核对舍入差，不能混用两种评价。原原生模型的浮点奖励、费用、first-index和合法掩码仍须逐词/逐边核验。定理本身不能证明候选bank在两种实际law下具有正确符号。
 
 ## 直接权重求解可以与结构判定结合
 
