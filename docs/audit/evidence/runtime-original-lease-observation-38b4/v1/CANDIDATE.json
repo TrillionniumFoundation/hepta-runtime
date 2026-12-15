@@ -1,0 +1,143 @@
+{
+  "schema": "runtime.original-lease-observation.candidate.v1",
+  "source_commit": "becbe854c2c51815658802680de7f47493af836e",
+  "source_tree": "0318195cc698d1101fa77d71f98110714aefe5ed",
+  "parent": "7a32775a041bc6c6590fd545ba81775e61a053e4",
+  "whole_tree": {
+    "files": 9751,
+    "bytes": 406488079,
+    "truncated": false,
+    "all_entries_matched": true,
+    "merkle_recomputed": true
+  },
+  "source_paths": [
+    {
+      "path": "src/mcp/runtime/hia_release_ledger.rs",
+      "bytes": 20181,
+      "git": "f445a903f51bb4901a4ab19c81c7de63cb2599f5",
+      "sha256": "c49a5c5223b67ebc72016216043016ef427d8e39dfdc16cdccdc7909b8f51ef8"
+    },
+    {
+      "path": "src/mcp/runtime/hia_release_ledger_transport.py",
+      "bytes": 7782,
+      "git": "6f31c6d873746acc84db7ac7dda472d699bb797d",
+      "sha256": "8a2f5416d235230f5ee3f08c8b32e51d2b899b6483ec0485b291c08b895d630c"
+    },
+    {
+      "path": "src/mcp/runtime/jobs.rs",
+      "bytes": 195107,
+      "git": "47c330d46b481e8403c495be5c585fde95c191cb",
+      "sha256": "eab9205ad535162fc69d7585baf025c5ce3b365c3b55057090f96cb309504213"
+    },
+    {
+      "path": "src/mcp/hia_provider.rs",
+      "bytes": 72026,
+      "git": "45a270677ec36b5d1ac1187e1d7257311759b373",
+      "sha256": "242a786c80884d78b2d61f4d2b832171f38fd41e4a8fb584f334fc89feaa2ec2"
+    },
+    {
+      "path": "src/mcp/runtime/hia_release_ledger_tests.rs",
+      "bytes": 17716,
+      "git": "fabcce9ee915a193e4e7456b0ef54e5c9a16a435",
+      "sha256": "d678ba2c9c66c81e504e6cf12f3ab8092dadb7441ef2ab2630f41facf678dcd8"
+    },
+    {
+      "path": "src/mcp/hia_provider_tests.rs",
+      "bytes": 219634,
+      "git": "5bb23fd0fc5723479caf8d795d8be129e28d2c66",
+      "sha256": "ee6268657c57944af99d4ed33e25f68ff34e6f19214a10bb8e10faf4e12e770c"
+    },
+    {
+      "path": "src/mcp/runtime/effect_owner_fence_tests.rs",
+      "bytes": 45208,
+      "git": "d262f9c4097309e6dfafe2c09b6125f46fb25abf",
+      "sha256": "c3bb2cb7b8a9ee3bb8c2daa4f6bba60fb4f716dea693505c3c23c16a80c5b22a"
+    },
+    {
+      "path": "src/mcp/runtime/hia_release_ledger_transport_tests.py",
+      "bytes": 7189,
+      "git": "bd7dc601362e6a5de7f4f4a88becd09efaa4d3b4",
+      "sha256": "642221e19b48a4c4c49664e65fb056245fb6885afc2a92122e6724cff472f977"
+    }
+  ],
+  "status": "SOURCE_CANDIDATE_RUST_VALIDATION_PENDING",
+  "actual_controls": {
+    "python_mock_methods": 7,
+    "failures": 0,
+    "skips": 0,
+    "elapsed_ns": "146695326",
+    "test_report_seconds": "0.020",
+    "scope": "Standard-library mocked transport only. Real Popen, helper, native policy, SSH and Worker were not invoked.",
+    "rust_new_tests": 11,
+    "rust_tests_executed": 0,
+    "rust_formatting": false,
+    "rust_compilation": false
+  },
+  "behavior": {
+    "original_operation": "UNKNOWN",
+    "original_request_key": "retained",
+    "read_only_operation": "observe",
+    "validated_row_states": [
+      "ABSENT",
+      "RESERVED",
+      "BOUND",
+      "RELEASED",
+      "FENCED",
+      "UNLAUNCHED"
+    ],
+    "sequence": "point-in-time authenticated helper snapshot; no claim of absence of concurrent journal updates",
+    "actual_row_job": "preserved and interpreted independently of the top-level requested job echo",
+    "typed_controller_refusals": [
+      "original_owner_bytes_changed",
+      "original_job_record_appeared",
+      "original_observation_deadline_expired"
+    ],
+    "untrusted_errors": "bounded existing diagnostic; no inference of ABSENT or no effect",
+    "historical_catalog": "existing observe-only response; no new helper call"
+  },
+  "preserved": {
+    "old_jobs_complete_text_except_new_function": true,
+    "old_bound_receipt_predicates": true,
+    "old_owner_request_and_helper_pin_definitions": true,
+    "old_rust_test_prefixes": true,
+    "current_catalog_terminal_consumer": true,
+    "helper_operation_allowlist": [
+      "bind_first_owner",
+      "observe"
+    ],
+    "new_timeout_seconds_maximum": 15
+  },
+  "unresolved": [
+    "No persistent-selector to installed-Worker connection was added. HIASEL01 single-volume domain remains incompatible with HIASET01 collection Worker subjects.",
+    "No installed/native Worker restart or lost-acknowledgement integration has been executed for this candidate.",
+    "No release, retirement, recovery, rollback, lease mutation or replacement launch is authorized by an observation.",
+    "Existing 580 pairing and 1913 component evidence remain distinct; no qualification is inherited."
+  ],
+  "planned_normal_validation": {
+    "rust_version": "1.95.0",
+    "nextest_version": "0.9.137",
+    "profiles": [
+      "default",
+      "c703-native-v1"
+    ],
+    "features": [
+      "--all-features",
+      "--no-default-features"
+    ],
+    "commands": [
+      "cargo +1.95.0 fmt --all",
+      "cargo +1.95.0 fmt --all -- --check",
+      "cargo +1.95.0 nextest run --locked --all-targets <feature-flag> --test-threads 1 --retries 0 --no-fail-fast -E 'test(hia_) | test(native_jobs) | test(native_job_)'"
+    ],
+    "profile_env": "HEPTA_HIA_BUILD_CONTRACT_PROFILE",
+    "not_started": true
+  },
+  "publication": {
+    "branch": "audit/runtime-original-lease-observation-38b4-v1",
+    "matching_push_workflow": false,
+    "reviewed_workflow_count": 15,
+    "pull_request_created": false,
+    "manual_dispatch": false,
+    "main_unchanged": true
+  }
+}
