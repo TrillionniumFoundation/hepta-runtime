@@ -1,0 +1,89 @@
+{
+  "request": {
+    "host": "rog",
+    "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "args": [
+      "-I",
+      "-B",
+      "-c",
+      "import sys,json,os;from pathlib import Path;root=Path(sys.argv[1]);raw=sys.stdin.buffer.read(65536);p=root/'CONTEXT_AUDIT.json';f=p.open('xb');f.write(raw);f.flush();os.fsync(f.fileno());f.close();sys.path.insert(0,str(root/'source_v1'));sys.argv=['materialize','--stage','AUDIT','--context',str(p),'--output',str(root/'AUDIT_REQUEST.json')];from materialize_request import main;main()",
+      "/home/qian-qi/wsp_global_axis_event_cost_20261215_5177_v1"
+    ],
+    "cwd": "/home/qian-qi/wsp_global_axis_event_cost_20261215_5177_v1",
+    "env": {
+      "PYTHONDONTWRITEBYTECODE": "1"
+    },
+    "stdin": "{\"status\":\"QUALIFICATION_PASS_AUDIT_SOURCE_FIXED_NOT_DISPATCHED\",\"execution_context\":{\"kind\":\"H-managed-host\",\"identity\":\"ROG original Stage A spools, separately owned axis event-cost task; no provider allocation\",\"native_provider_claim\":false},\"python\":{\"path\":\"/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12\",\"bytes\":21233840,\"sha256\":\"869ff4b1d2d51e48d4b8cbba2decabccf5a4dc1c57c3890079dd486070eb6dff\"},\"cpu_affinity\":[0],\"run_roots\":{\"QUALIFY\":\"/home/qian-qi/wsp_global_axis_event_cost_20261215_5177_v1/qualification_attempt_v1\",\"AUDIT\":\"/home/qian-qi/wsp_global_axis_event_cost_20261215_5177_v1/event_cost_attempt_v1\"},\"qualification\":{\"directory\":\"/home/qian-qi/wsp_global_axis_event_cost_20261215_5177_v1/qualification_attempt_v1/evidence\",\"complete\":{\"bytes\":537,\"sha256\":\"20447a396e71841fd4e400baa1c71de3a75883f4c2b0abae69838a0b8adfc2de\"}},\"stage_a_evidence_directory\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence\",\"original_paths\":{\"stage_a_complete\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/COMPLETE.json\",\"stage_a_manifest\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/MANIFEST.json\",\"stage_a_results\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/RESULTS.json\",\"stage_a_pool\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/POOL.json\",\"stage_a_owner\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/OWNER_RESULT.json\",\"iid_00/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/iid_00.json.gz\",\"iid_01/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/iid_01.json.gz\",\"iid_02/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/iid_02.json.gz\",\"iid_03/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/iid_03.json.gz\",\"iid_04/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/iid_04.json.gz\",\"iid_05/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/iid_05.json.gz\",\"iid_06/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/iid_06.json.gz\",\"iid_07/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/iid_07.json.gz\",\"iid_08/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/iid_08.json.gz\",\"iid_09/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/iid_09.json.gz\",\"iid_10/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/iid_10.json.gz\",\"iid_11/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/iid_11.json.gz\",\"iid_12/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/iid_12.json.gz\",\"iid_13/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/iid_13.json.gz\",\"iid_14/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/iid_14.json.gz\",\"iid_15/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/iid_15.json.gz\",\"ood_00/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/ood_00.json.gz\",\"ood_01/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/ood_01.json.gz\",\"ood_02/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/ood_02.json.gz\",\"ood_03/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/ood_03.json.gz\",\"ood_04/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/ood_04.json.gz\",\"ood_05/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/ood_05.json.gz\",\"ood_06/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/ood_06.json.gz\",\"ood_07/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/ood_07.json.gz\",\"ood_08/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/ood_08.json.gz\",\"ood_09/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/ood_09.json.gz\",\"ood_10/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/ood_10.json.gz\",\"ood_11/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/ood_11.json.gz\",\"ood_12/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/ood_12.json.gz\",\"ood_13/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/ood_13.json.gz\",\"ood_14/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/ood_14.json.gz\",\"ood_15/prepared\":\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_a_attempt_v1/evidence/private/prepared/ood_15.json.gz\"}}\n",
+    "cpu_quota_percent": 100,
+    "memory_max_bytes": 268435456,
+    "timeout_seconds": 25,
+    "idempotency_key": "wsp-axis-events-audit-materialize-20261215-5177-v1"
+  },
+  "response": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"audit_recorded\": true,\n  \"job\": {\n    \"args\": [\n      \"-I\",\n      \"-B\",\n      \"-c\",\n      \"import sys,json,os;from pathlib import Path;root=Path(sys.argv[1]);raw=sys.stdin.buffer.read(65536);p=root/'CONTEXT_AUDIT.json';f=p.open('xb');f.write(raw);f.flush();os.fsync(f.fileno());f.close();sys.path.insert(0,str(root/'source_v1'));sys.argv=['materialize','--stage','AUDIT','--context',str(p),'--output',str(root/'AUDIT_REQUEST.json')];from materialize_request import main;main()\",\n      \"/home/qian-qi/wsp_global_axis_event_cost_20261215_5177_v1\"\n    ],\n    \"created_unix_ms\": 1797352042134,\n    \"cwd\": \"/home/qian-qi/wsp_global_axis_event_cost_20261215_5177_v1\",\n    \"env_keys\": [\n      \"PYTHONDONTWRITEBYTECODE\"\n    ],\n    \"executable\": \"/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12\",\n    \"execution_mode\": \"operator\",\n    \"host\": \"rog\",\n    \"id\": \"1a27a87ae96-10ced-1def5\",\n    \"idempotency_key\": \"wsp-axis-events-audit-materialize-20261215-5177-v1\",\n    \"launch_error\": null,\n    \"launch_state\": \"launched\",\n    \"remote_job_dir\": \"/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a27a87ae96-10ced-1def5\",\n    \"request_digest\": \"525c67a7e5bbc2dedd320c0b22d6df40cf057419b870496f8f118beee721424c\",\n    \"request_fingerprint\": 5934732379778958046,\n    \"ssh_target\": \"rog-ts\",\n    \"system_jobctl\": false,\n    \"unit\": \"hepta-runtime-job-1a27a87ae96-10ced-1def5\"\n  },\n  \"launch\": {\n    \"backend\": \"systemd\",\n    \"launcher_pid\": null,\n    \"ok\": true,\n    \"unit\": \"hepta-runtime-job-1a27a87ae96-10ced-1def5\"\n  },\n  \"local_record_pending\": false,\n  \"reused\": false\n}"
+      }
+    ],
+    "structuredContent": null,
+    "isError": false
+  },
+  "status": {
+    "at_unix_ms": 1797352043976,
+    "audit_recorded": true,
+    "automatic_retry": false,
+    "cancelled": false,
+    "exit_code": 0,
+    "job_id": "1a27a87ae96-10ced-1def5",
+    "launch_nonce": "3414ad6d1b2806becfb9ffd9307b101a",
+    "log_bytes": {
+      "stderr": {
+        "seen": 0,
+        "stored": 0
+      },
+      "stdout": {
+        "seen": 275,
+        "stored": 275
+      }
+    },
+    "log_errors": {
+      "stderr": null,
+      "stdout": null
+    },
+    "log_synced": {
+      "stderr": true,
+      "stdout": true
+    },
+    "log_truncated": {
+      "stderr": false,
+      "stdout": false
+    },
+    "output_complete": true,
+    "output_durable": true,
+    "state": "succeeded",
+    "terminal_publication_confirmed": true,
+    "terminal_publication_protocol": 1,
+    "timed_out": false
+  },
+  "log": {
+    "audit_recorded": true,
+    "job_id": "1a27a87ae96-10ced-1def5",
+    "stderr": {
+      "bytes_hex": "",
+      "eof": true,
+      "next_offset": 0,
+      "offset": 0,
+      "size": 0,
+      "text": ""
+    },
+    "stdout": {
+      "bytes_hex": "7b2272657175657374223a20222f686f6d652f7169616e2d71692f7773705f676c6f62616c5f617869735f6576656e745f636f73745f32303236313231355f353137375f76312f41554449545f524551554553542e6a736f6e222c20226964656e74697479223a207b226279746573223a20363138302c2022736861323536223a202237336336313235346161623639383563343534346164383932636234636639353964613761396638316563353764633034323836353238383439373135633663227d2c20226469737061746368223a2066616c73652c20227265616c5f73706f6f6c735f72656164223a20302c202261637475616c5f76616c7565735f6f725f63616e64696461746573223a20307d0a",
+      "eof": true,
+      "next_offset": 275,
+      "offset": 0,
+      "size": 275,
+      "text": "{\"request\": \"/home/qian-qi/wsp_global_axis_event_cost_20261215_5177_v1/AUDIT_REQUEST.json\", \"identity\": {\"bytes\": 6180, \"sha256\": \"73c61254aab6985c4544ad892cb4cf959da7a9f81ec57dc04286528849715c6c\"}, \"dispatch\": false, \"real_spools_read\": 0, \"actual_values_or_candidates\": 0}\n"
+    }
+  }
+}
