@@ -1,0 +1,156 @@
+{
+  "schema": "wsp-exact-q32-real-history-consumption-protocol-v1",
+  "status": "FROZEN_SOURCE_AUTHOR_NOT_EXECUTED",
+  "root": "/home/qian-qi/wsp_hia_real_history_20261215_5177_v1",
+  "source_only_authorization": {
+    "H_calls": 0,
+    "tests": 0,
+    "native_calls": 0,
+    "ref_moves": 0
+  },
+  "stages": {
+    "stage": {
+      "children": 0,
+      "CPU_seconds": 10,
+      "address_space_bytes": 268435456,
+      "outer_H_seconds": 30
+    },
+    "qualify": {
+      "fixed_synthetic_cases": 48,
+      "original_research_evidence_reads": 0,
+      "native_calls": 0,
+      "direct_children": 1,
+      "child_wall_seconds": 10,
+      "owner_wait_seconds": 15,
+      "CPU_soft": 10,
+      "CPU_hard": 12,
+      "address_space_bytes": 268435456,
+      "outer_H_seconds": 35
+    },
+    "consume": {
+      "original_tx_files": 67,
+      "original_tx_bytes": 12409035,
+      "original_native192_files": 1155,
+      "original_native192_bytes": 7693384,
+      "original_archive_roles": 218,
+      "actual_selection_roles": 103,
+      "original_native192_calls": 192,
+      "original_native192_output_states": 90396,
+      "original_controller": 11,
+      "original_patch": 2,
+      "original_ledger_records": 26,
+      "direct_children": 1,
+      "new_domain_gate_calls": 6,
+      "child_wall_seconds": 80,
+      "owner_wait_seconds": 85,
+      "CPU_soft": 60,
+      "CPU_hard": 65,
+      "address_space_bytes": 805306368,
+      "outer_H_seconds": 110
+    }
+  },
+  "limits": {
+    "new_child_output_bytes": 16777216,
+    "new_child_output_members": 256,
+    "per_output_file_bytes": 4194304,
+    "rlimit_fsize_bytes": 33554432,
+    "owner_memory_bytes": 1073741824,
+    "root_H_memory_bytes": 1073741824,
+    "CPU_affinity": [
+      0
+    ],
+    "termination_grace_seconds": 2,
+    "kill_reap_seconds": 3,
+    "automatic_retry": false,
+    "new_attempt_key_retry": false,
+    "source_manifest_ref_not_Git_ref": true
+  },
+  "calls": {
+    "ops": [
+      "INSPECT",
+      "PLAN",
+      "EDIT",
+      "VERIFY",
+      "ACCEPT",
+      "ROLLBACK"
+    ],
+    "original_controller_sequences": [
+      1,
+      2,
+      4,
+      8,
+      9,
+      11
+    ],
+    "same_24_bindings": true,
+    "new_gate_entry": "wspdomv1_f9",
+    "new_gate_image": {
+      "bytes": 167232,
+      "sha256": "b51ae0709c8cc7b1d132ae41e15f20cee119d0a74e78be1667aa740119f9b428"
+    },
+    "old_controller_calls": 0,
+    "old_patch_calls": 0,
+    "old_NDU_calls": 0,
+    "model_calls": 0,
+    "DP_calls": 0,
+    "training_calls": 0,
+    "solver_calls": 0,
+    "compiler_calls": 0,
+    "new_seed": 0
+  },
+  "risk": {
+    "Q": 4294967296,
+    "absolute_signed_endpoint_cap": "36028797018963968",
+    "groups": [
+      "iid/learned",
+      "iid/independent",
+      "ood/learned",
+      "ood/independent"
+    ],
+    "metric_order": [
+      "primary_delta",
+      "lower_CVaR_delta",
+      "ES0_delta"
+    ],
+    "alpha": "1/20",
+    "CVaR_interval": "original192 native lower bound through independently recomputed exact original mixture difference",
+    "rounding": "exact rational floor/ceil before signed64 serialization",
+    "no_float_no_modulo_no_clamp": true,
+    "no_scientific_gate_change": true,
+    "no_post_result_parameter_selection": true
+  },
+  "audit_namespace": {
+    "initial_active": 1,
+    "initial_high_water": 1,
+    "initial_epoch": 0,
+    "initial_revocation": 0,
+    "real_production_generation_claim": false,
+    "production_adoption": false,
+    "physical_edits": false,
+    "new_physical_durable_recovery_claim": false
+  },
+  "authority": {
+    "first17": "rederive from full original bytes; exact equality to original11 controller outputs",
+    "last7": "typed actual source/profile/law/actions/goal/certificate/H-owner/kernel objects; no label hashes",
+    "all_1155_original_native_artifacts": true,
+    "all_67_original_transaction_artifacts": true,
+    "full_native_u64_status": true,
+    "external_root_H_owner_trust_required": true,
+    "hashes_are_not_signatures": true
+  },
+  "source_refs": {
+    "transaction_source_commit": "795c5a3430e936260d82dc0a0d6f7ab73353c5e8",
+    "transaction_actual_commit": "03d0263c567cb11129563ad022bce519a0c16187",
+    "native192_source_commit": "99f842a8c8c1985e5a3ac5b4cca14af4f9fd1eef",
+    "native192_private_metadata_commit": "4782fd6c81d5e3a0e0d3e21b4d6c5abddd43094f",
+    "native192_original_raw_zip_commit": "a74662d06034206135f53a6bfc5a773a8dbfdc59",
+    "gate_qualification_commit": "4e31b784156edc4a3e15c99bcf6f820a27566ea8",
+    "gate_build_commit": "2773e723f448516770d5c454a6ea1dd3ca3758e8"
+  },
+  "eligibility": "root GO after completed48 host qualification owner/H; actual may fail closed at0 calls; no automatic replay",
+  "runtime_keys": {
+    "stage": "wsp-real-history-q32-stage-20261215-5177-v1",
+    "qualify": "wsp-real-history-q32-qualify-20261215-5177-v1",
+    "consume": "wsp-real-history-q32-consume-20261215-5177-v1"
+  }
+}

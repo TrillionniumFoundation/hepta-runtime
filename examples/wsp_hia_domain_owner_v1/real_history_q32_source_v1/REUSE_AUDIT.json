@@ -1,0 +1,71 @@
+{
+  "schema": "wsp-real-history-source-reuse-v1",
+  "exact_files": {
+    "axis1_io.py": {
+      "bytes": 6140,
+      "sha256": "7d1b8e60ec148a3d1fbf5a0e005bc210964e62c8275e75b54eeea9333c9dcaee",
+      "origin_commit": "795c5a3430e936260d82dc0a0d6f7ab73353c5e8",
+      "origin_path": "examples/wsp_native_candidate_transaction/axis1_accepted_real_candidate_v1/source/axis1_io.py",
+      "executed_by_author": false
+    },
+    "axis1_terminal_audit.py": {
+      "bytes": 12132,
+      "sha256": "135a5b9447ab0040f913337cc9fbb660dddd174b08ef1abbfcc15bdcf37b5b8f",
+      "origin_commit": "795c5a3430e936260d82dc0a0d6f7ab73353c5e8",
+      "origin_path": "examples/wsp_native_candidate_transaction/axis1_accepted_real_candidate_v1/source/axis1_terminal_audit.py",
+      "executed_by_author": false
+    },
+    "axis1_objective.py": {
+      "bytes": 5671,
+      "sha256": "7860fb930ec8f7422e411d3b153c66aa396d275309cc1f840cc33cef67685417",
+      "origin_commit": "795c5a3430e936260d82dc0a0d6f7ab73353c5e8",
+      "origin_path": "examples/wsp_native_candidate_transaction/axis1_accepted_real_candidate_v1/source/axis1_objective.py",
+      "executed_by_author": false
+    },
+    "axis1_retained.py": {
+      "bytes": 18597,
+      "sha256": "283cfa8b671c5b0a479cc58d04f8fb1ceecb36fda3ecadc44d93844f7a57876a",
+      "origin_commit": "795c5a3430e936260d82dc0a0d6f7ab73353c5e8",
+      "origin_path": "examples/wsp_native_candidate_transaction/axis1_accepted_real_candidate_v1/source/axis1_retained.py",
+      "executed_by_author": false
+    }
+  },
+  "domain_contract": {
+    "bytes": 3344,
+    "sha256": "a9df8ea15a5d7ee57363bf950a878308c185f03cde72dfa3f30f1e1d21c6f4d4",
+    "origin_manifest_blob": "da13988d996eaf104d85fafb58bc68d6bdf7e143"
+  },
+  "exact_functions": {
+    "error": {
+      "bytes": 357,
+      "sha256": "31b48b3434268bd99de9592fb47b9c1035760352a6a7280ae6a853380ca711b2"
+    },
+    "classify": {
+      "bytes": 260,
+      "sha256": "85f904c3ce4429fb4867286be35383a1a482ad8239c1bb72dda4ed3b0fab9156"
+    },
+    "aggregate": {
+      "bytes": 3929,
+      "sha256": "089907b845230b4959aa9d2267b8da15da88d29bd4d7ebe535d7662360b5ad16"
+    }
+  },
+  "frozen_error_aggregate_origin": {
+    "commit": "99f842a8c8c1985e5a3ac5b4cca14af4f9fd1eef",
+    "carrier_git_blob": "c193efa09a5ebe11a19b1fef9c9f133be70957ac",
+    "carrier_member": "source_v1/lpm_certificates.py",
+    "source_sha256": "91ccff21e8e37f302ec72f9287baa3eb51fa128c513e4f81252c3510d01a44e8"
+  },
+  "extraction_scope": "Only exact error,classify,aggregate function bodies; stdlib-only imports and bounded arithmetic wrapper replace native-package imports.",
+  "retained_chain_change": "Original Authority.validate_chain/validate_selection/validate_prior_native reused; its six reference role reads are exactly original retained ZIP members, not claimed fresh232 role reads.",
+  "new_work": [
+    "strict signed outward Q32",
+    "full original192 binary packet/output decoder",
+    "24 real authority derivation",
+    "six pure new-gate historical calls",
+    "single-child staged owner",
+    "explicit external authority and scope limits"
+  ],
+  "author_tests": 0,
+  "author_H_calls": 0,
+  "git_ref_moves": 0
+}
