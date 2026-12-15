@@ -1,0 +1,58 @@
+{
+  "schema": "finite-q147-global-certificate-peer-review-v1",
+  "source": {
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "blob": "c17a5574648b8547bd69064728ed723eb44c9a30",
+    "bytes": 12520,
+    "sha256": "2812eefbdfdb217a8fb4728f7c9f457b2674e426a32b932c7cd9962e04e72d99",
+    "full_text_read": true
+  },
+  "status": "CORE_CONDITIONAL_INCLUSION_THEOREM_VALID_PRE_IMPLEMENTATION_CLARIFICATIONS",
+  "core_checks": {
+    "necessary_head_relaxation": true,
+    "head_big_m_signs": true,
+    "bellman_big_m_signs": true,
+    "dag_unique_values": true,
+    "continuous_box_upper_direction": true,
+    "first_index_inner_sufficient_conditions": true,
+    "solver_status_not_exact_certificate": true
+  },
+  "revisions": [
+    {
+      "id": "R1",
+      "type": "domain_notation_and_serialization",
+      "required": "Separate finite executable F64 domainD from continuous relaxationTheta; onlyD needs actual machine error bound unless a quantization extension is explicitly defined."
+    },
+    {
+      "id": "R2",
+      "type": "incumbent_existence",
+      "required": "A is a feasible incumbent only if actualthetaA is inD and exact local baseline/graph identities agree. Empty safe-domain counterexample supplied."
+    },
+    {
+      "id": "R3",
+      "type": "interval_bounds_and_gap",
+      "required": "With interval lower bound use L<=J(thetaL)<=Jstar<=U; no incumbent means no certified gap; U<L is inconsistency, not zero-gap."
+    }
+  ],
+  "implementation_contracts": [
+    "C includes machine context/legal mask/action order or equivalent whole-domain proof",
+    "Whole-policy value bounds require stochastic/substochastic mass and bounded negative fees/terminal rewards/horizon",
+    "Full successor/state closure for every permitted action",
+    "Fixed exact graph safety distinct from rounded DP comparisons",
+    "Physical serialization followed bydomain,innercomparison,fullforward andnonQ checks"
+  ],
+  "paper_counterexamples_only": [
+    "Aoutsidealloweddomaincanleavesafedomainempty",
+    "SameHdifferentadditionordercanchangeF64action",
+    "RoundedDPcanhideatinyrealvaluedecrease"
+  ],
+  "execution": {
+    "new_models": 0,
+    "new_solver": 0,
+    "new_arrays": 0,
+    "new_dp": 0,
+    "new_native": 0,
+    "new_toy_runs": 0,
+    "ref_updates": 0
+  }
+}
