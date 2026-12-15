@@ -20,19 +20,19 @@ PART_COUNT = 3
 PART_RAW_CAP = 2_950_000
 FRAME_BYTES_CAP = 4_400_000
 MANIFEST_CAP = 128 << 10
-BINDING_STATUS = "FROZEN_ACTUAL_FORMATTED_COMMIT"
-SOURCE_COMMIT = "53083f5ff4f8df996006ba74e970d9976d12e604"
-SOURCE_TREE = "727013b48943e57f4a5078cc97cd5c46939d613a"
+BINDING_STATUS = "FROZEN_CURRENT_CATALOG_INPUT"
+SOURCE_COMMIT = "d2bd9c194798af000685a0f56e887109c29ff37d"
+SOURCE_TREE = "8aee41aa84fde1c5461464635498d4e71422449c"
 REPOSITORY = "TrillionniumFoundation/hepta-runtime"
-BRANCH = "refs/heads/audit/hia-rea-source-projection44-a6095"
+BRANCH = "refs/heads/audit/hia-rea-source-sync-e8b-a6095"
 LABELS = ("round1", "round2", "source44")
 MAP_NAMES = (
     "source-before-map.json", "round1-full-map.json", "round2-full-map.json",
     "source-after-controls-map.json", "source-final-map.json",
 )
-METHOD_PIN = (51084, "b302a101acdd1bd6f478d707aa8848219b39d740f77545deaddaceb2c7706edd", "9784c9ffbc28da40fdc33bd8fa5892c3ccf7d273", 1 << 20)
-PLAN_PIN = (12220, "0763ae395a8f3bccd6795a768c87fb74f5ab985dc3fb6e6e6df7eaac08c3ea7c", "a39fccc3482ae1539ff62f5499d7dc8ab30c44f6", 1 << 20)
-MAP_PIN = (2077735, "98cad157989d1bde06f1ea4aa82faa8a15f788a318b8084382e0fee47981682f", "41bead3b01a0efadb0b1cbf20e1fc895bc36c457", 4 << 20)
+METHOD_PIN = (50786, "e37fd5f5387160a94ebcdaafcd10877b2cb3a5f84db1e2def348f0a3d4d2134c", "76f2ebb17121a9f3f86d5f0f85599b8f1a1d83f7", 1 << 20)
+PLAN_PIN = (11738, "b5c6781794a09b07f0d6f23fb476932fa5845b3bae5c50e82451bdace96d0a35", "d44dd10aa25eca004a2db53844e09cb1cc69cbcc", 1 << 20)
+MAP_PIN = (2077678, "0f74f12fafd11d0165186a531b4c79c36d3a1d9c9851ea50c5f2bed9aa38b594", "2c7f99c8cfa6945c96345951fc2906190f8e0f50", 4 << 20)
 CONTROL_PINS = {
     "control/method.py": METHOD_PIN,
     "control/plan.json": PLAN_PIN,

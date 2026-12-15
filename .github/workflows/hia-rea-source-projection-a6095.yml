@@ -3,18 +3,19 @@ name: HIA Runtime official projection and Source44
 on:
   push:
     branches:
-      - 'audit/hia-rea-source-projection44-a6095'
+      - 'audit/hia-rea-source-sync-e8b-a6095'
     paths:
       - '.github/workflows/hia-rea-source-projection-a6095.yml'
       - '.github/scripts/hia_rea_source_projection_a6095/**'
+      - '.github/scripts/hia_read_page64_source2_a6095/**'
 
 permissions:
   contents: read
 
 jobs:
   official-projection-source:
-    # Disabled author draft. Root binds one active plan and reviews one push.
-    if: ${{ true && github.repository == 'TrillionniumFoundation/hepta-runtime' && github.event_name == 'push' && github.ref == 'refs/heads/audit/hia-rea-source-projection44-a6095' && github.run_attempt == '1' }}
+    # One fixed active plan and one reviewed push; no Source-method retry.
+    if: ${{ true && github.repository == 'TrillionniumFoundation/hepta-runtime' && github.event_name == 'push' && github.ref == 'refs/heads/audit/hia-rea-source-sync-e8b-a6095' && github.run_attempt == '1' }}
     runs-on: ubuntu-24.04
     # Checkout, environment preparation and evidence transport only.
     # The original method retains whole300/post30/phase60/cleanup3 seconds.
@@ -29,9 +30,9 @@ jobs:
       inventory_git_blob: ${{ steps.inventory.outputs.git_blob }}
       inventory_bytes: ${{ steps.inventory.outputs.bytes }}
     env:
-      AUTHOR_COMMIT: '53083f5ff4f8df996006ba74e970d9976d12e604'
-      AUTHOR_TREE: '727013b48943e57f4a5078cc97cd5c46939d613a'
-      AUTHOR_PARENTS: 'd0583e9f45a4fba341dcdd2e8d57e7d712cb2356'
+      AUTHOR_COMMIT: 'd2bd9c194798af000685a0f56e887109c29ff37d'
+      AUTHOR_TREE: '8aee41aa84fde1c5461464635498d4e71422449c'
+      AUTHOR_PARENTS: '279e60cfd0a71686e7e3dd1d2f69cdd37cd08b93'
       CONTROLLER_COMMIT: ${{ github.sha }}
       CONTROLLER_WORKFLOW_COMMIT: ${{ github.workflow_sha }}
       PYTHONDONTWRITEBYTECODE: '1'
@@ -44,7 +45,7 @@ jobs:
           umask 077
           test "$GITHUB_REPOSITORY" = TrillionniumFoundation/hepta-runtime
           test "$GITHUB_EVENT_NAME" = push
-          test "$GITHUB_REF" = refs/heads/audit/hia-rea-source-projection44-a6095
+          test "$GITHUB_REF" = refs/heads/audit/hia-rea-source-sync-e8b-a6095
           test "$GITHUB_RUN_ATTEMPT" = 1
           test "$GITHUB_SHA" = "$CONTROLLER_COMMIT"
           test "$CONTROLLER_WORKFLOW_COMMIT" = "$CONTROLLER_COMMIT"
@@ -78,7 +79,7 @@ jobs:
       - name: Checkout the fixed Runtime integration author
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: '53083f5ff4f8df996006ba74e970d9976d12e604'
+          ref: 'd2bd9c194798af000685a0f56e887109c29ff37d'
           path: rea-source-runtime
           fetch-depth: 2
           persist-credentials: false
@@ -105,9 +106,9 @@ jobs:
           install -m 600 "$controller/.github/workflows/hia-rea-source-projection-a6095.yml" "$TASK_ROOT/capture/workflow.yml"
           cd "$TASK_ROOT/capture/control"
           sha256sum --check --strict <<'PINS'
-          b302a101acdd1bd6f478d707aa8848219b39d740f77545deaddaceb2c7706edd  method.py
-          0763ae395a8f3bccd6795a768c87fb74f5ab985dc3fb6e6e6df7eaac08c3ea7c  plan.json
-          98cad157989d1bde06f1ea4aa82faa8a15f788a318b8084382e0fee47981682f  runtime-integration-map.json
+          e37fd5f5387160a94ebcdaafcd10877b2cb3a5f84db1e2def348f0a3d4d2134c  method.py
+          b5c6781794a09b07f0d6f23fb476932fa5845b3bae5c50e82451bdace96d0a35  plan.json
+          0f74f12fafd11d0165186a531b4c79c36d3a1d9c9851ea50c5f2bed9aa38b594  runtime-integration-map.json
           PINS
           git -C "$controller" rev-parse 'HEAD^{tree}' > "$TASK_ROOT/capture/controller-tree.txt"
           git -C "$donor" rev-parse HEAD > "$TASK_ROOT/capture/author-commit.txt"
@@ -194,7 +195,7 @@ jobs:
           "$TASK_ROOT/venv/bin/python" -I -B "$TASK_ROOT/capture/control/method.py" \
             --source "$TASK_ROOT/source" \
             --plan "$TASK_ROOT/capture/control/plan.json" \
-            --plan-sha256 0763ae395a8f3bccd6795a768c87fb74f5ab985dc3fb6e6e6df7eaac08c3ea7c \
+            --plan-sha256 b5c6781794a09b07f0d6f23fb476932fa5845b3bae5c50e82451bdace96d0a35 \
             --evidence "$TASK_ROOT/capture/evidence" \
             > "$TASK_ROOT/capture/method.stdout" 2> "$TASK_ROOT/capture/method.stderr"
           method_status=$?
@@ -223,9 +224,9 @@ jobs:
             test -z "$donor_status"
             cd "$TASK_ROOT/capture/control"
             sha256sum --check --strict <<'PINS'
-          b302a101acdd1bd6f478d707aa8848219b39d740f77545deaddaceb2c7706edd  method.py
-          0763ae395a8f3bccd6795a768c87fb74f5ab985dc3fb6e6e6df7eaac08c3ea7c  plan.json
-          98cad157989d1bde06f1ea4aa82faa8a15f788a318b8084382e0fee47981682f  runtime-integration-map.json
+          e37fd5f5387160a94ebcdaafcd10877b2cb3a5f84db1e2def348f0a3d4d2134c  method.py
+          b5c6781794a09b07f0d6f23fb476932fa5845b3bae5c50e82451bdace96d0a35  plan.json
+          0f74f12fafd11d0165186a531b4c79c36d3a1d9c9851ea50c5f2bed9aa38b594  runtime-integration-map.json
           PINS
             printf '%s\n' FIXED_CHECKOUT_AND_CONTROL_IDENTITIES_RETAINED
           } > "$TASK_ROOT/capture/transport-after.stdout" 2> "$TASK_ROOT/capture/transport-after.stderr"
@@ -241,7 +242,7 @@ jobs:
           controller="$GITHUB_WORKSPACE/rea-source-controller"
           cd "$controller"
           sha256sum --check --strict <<'LOGGER'
-          471347cdd8c4fe4eaad1c5dea603a775ac63e52c1945ca585330dc1468064d69  .github/scripts/hia_rea_source_projection_a6095/log_evidence.py
+          192044a5c0c0b0d9affb7ec9db9b2440727ea6655377b27f4d571e81a7265cb0  .github/scripts/hia_rea_source_projection_a6095/log_evidence.py
           LOGGER
           test -d "$TASK_ROOT/capture"
           set -C
@@ -263,7 +264,7 @@ jobs:
           if (value.get("schema") != "hepta.audit.rea-source-projection-inventory.v2"
                   or value.get("status") not in ("INVENTORY_COMPLETE", "HOLD_EVIDENCE_INCOMPLETE")
                   or value["part_plan"]["part_count"] != 3
-                  or value["context"]["author_commit"] != "53083f5ff4f8df996006ba74e970d9976d12e604"):
+                  or value["context"]["author_commit"] != "d2bd9c194798af000685a0f56e887109c29ff37d"):
               raise ValueError("original inventory identity differs")
           info = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
                   "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()}
@@ -289,8 +290,8 @@ jobs:
 
   evidence-parts:
     needs: official-projection-source
-    # Read-only follow-up jobs; disabled independently of the Source job.
-    if: ${{ always() && true && github.repository == 'TrillionniumFoundation/hepta-runtime' && github.event_name == 'push' && github.ref == 'refs/heads/audit/hia-rea-source-projection44-a6095' && github.run_attempt == '1' }}
+    # Read-only follow-up jobs; all three complete parts are required.
+    if: ${{ always() && true && github.repository == 'TrillionniumFoundation/hepta-runtime' && github.event_name == 'push' && github.ref == 'refs/heads/audit/hia-rea-source-sync-e8b-a6095' && github.run_attempt == '1' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     strategy:
@@ -320,7 +321,7 @@ jobs:
           umask 077
           test "$GITHUB_REPOSITORY" = TrillionniumFoundation/hepta-runtime
           test "$GITHUB_EVENT_NAME" = push
-          test "$GITHUB_REF" = refs/heads/audit/hia-rea-source-projection44-a6095
+          test "$GITHUB_REF" = refs/heads/audit/hia-rea-source-sync-e8b-a6095
           test "$GITHUB_RUN_ATTEMPT" = 1
           test "$GITHUB_SHA" = "$CONTROLLER_COMMIT"
           test "$CONTROLLER_WORKFLOW_COMMIT" = "$CONTROLLER_COMMIT"
@@ -374,7 +375,7 @@ jobs:
           test -z "$reader_status"
           cd "$controller"
           sha256sum --check --strict <<'LOGGER'
-          471347cdd8c4fe4eaad1c5dea603a775ac63e52c1945ca585330dc1468064d69  .github/scripts/hia_rea_source_projection_a6095/log_evidence.py
+          192044a5c0c0b0d9affb7ec9db9b2440727ea6655377b27f4d571e81a7265cb0  .github/scripts/hia_rea_source_projection_a6095/log_evidence.py
           LOGGER
           python -I -B -c 'import sys; assert sys.version_info[:3] == (3, 14, 10), sys.version'
           # No Source method, generator, target, native image or package install
@@ -386,3 +387,147 @@ jobs:
             --inventory-bytes "$EXPECTED_INVENTORY_BYTES" \
             --artifact-id "$EXPECTED_ARTIFACT_ID" \
             --artifact-sha256 "$EXPECTED_ARTIFACT_SHA256"
+
+  read-page64-source:
+    # Independent two-ID data/mock-edge Source gate; no Native or MCP.
+    # The old 4b190 catalogue is a pinned hia_read data fixture. Source44
+    # separately checks all 9758 current d2bd files and the actual dfda catalogue.
+    if: ${{ true && github.repository == 'TrillionniumFoundation/hepta-runtime' && github.event_name == 'push' && github.ref == 'refs/heads/audit/hia-rea-source-sync-e8b-a6095' && github.run_attempt == '1' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      CONTROLLER_COMMIT: ${{ github.sha }}
+      CONTROLLER_WORKFLOW_COMMIT: ${{ github.workflow_sha }}
+      PYTHONDONTWRITEBYTECODE: '1'
+      LC_ALL: 'C.UTF-8'
+    steps:
+      - name: Checkout the exact Source2 controller push
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Check the fixed Source2 controller identity
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = TrillionniumFoundation/hepta-runtime
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_REF" = refs/heads/audit/hia-rea-source-sync-e8b-a6095
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_SHA" = "$CONTROLLER_COMMIT"
+          test "$CONTROLLER_WORKFLOW_COMMIT" = "$CONTROLLER_COMMIT"
+          test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)" = "$CONTROLLER_COMMIT"
+          source2_controller_status=$(git -C "$GITHUB_WORKSPACE" status --porcelain --untracked-files=all)
+          test -z "$source2_controller_status"
+          [[ "$RUNNER_TEMP" = /* ]]
+          test -d "$RUNNER_TEMP"
+
+      - name: Select the exact Source2 Python release
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14.10'
+          architecture: 'x64'
+          check-latest: false
+
+      - name: Prepare fixed Source2 inputs and isolated tools
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          HIA_PAGE2_ROOT="$(mktemp -d "$RUNNER_TEMP/hia-page64-source2.XXXXXX")"
+          HIA_PAGE2_VENV="$(mktemp -d "$RUNNER_TEMP/hia-page64-tools.XXXXXX")"
+          printf 'HIA_PAGE2_ROOT=%s\nHIA_PAGE2_PYTHON=%s/bin/python\n' "$HIA_PAGE2_ROOT" "$HIA_PAGE2_VENV" >> "$GITHUB_ENV"
+          mkdir "$HIA_PAGE2_ROOT/evidence" "$HIA_PAGE2_ROOT/fixtures"
+          cp -R "$GITHUB_WORKSPACE/.github/scripts/hia_read_page64_source2_a6095/controls" "$HIA_PAGE2_ROOT/controls"
+          cp -R "$GITHUB_WORKSPACE/.github/scripts/hia_read_page64_source2_a6095/source" "$HIA_PAGE2_ROOT/source"
+          python -I -B -m venv --copies "$HIA_PAGE2_VENV" > "$HIA_PAGE2_ROOT/tool-setup.stdout" 2> "$HIA_PAGE2_ROOT/tool-setup.stderr"
+          "$HIA_PAGE2_VENV/bin/python" -I -B -m pip --isolated --disable-pip-version-check install --index-url https://pypi.org/simple 'jsonschema==4.26.0' >> "$HIA_PAGE2_ROOT/tool-setup.stdout" 2>> "$HIA_PAGE2_ROOT/tool-setup.stderr"
+          "$HIA_PAGE2_VENV/bin/python" -I -B - "$HIA_PAGE2_ROOT" <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+          root = Path(sys.argv[1]).resolve(strict=True)
+          def pin(raw):
+              return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                      "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+          raw = (root / "controls/plan.json").read_bytes()
+          assert pin(raw)["sha256"] == "95af25164827a5a88a68e57597b71a1681109efaac758aebbc271e21e8249553"
+          plan = json.loads(raw)
+          for name, expected in plan["inputs"].items():
+              assert pin((root / "controls" / name).read_bytes()) == expected, name
+          assert pin((root / "controls/emit_evidence.py").read_bytes()) == {"bytes":14379,"sha256":"7a7b3a473068395c5e3dd28e9a1a1d29595c76649a275bda68d0682d54509d79","git_blob":"6c3fce8ccd2e74546603a4edff34441a8af8e065"}
+          source_map = json.loads((root / "controls/source-map.json").read_bytes())
+          for row in source_map["files"]:
+              path = root / "source" / row["path"]
+              assert path.resolve(strict=True) == path
+              assert pin(path.read_bytes()) == {k: row[k] for k in ("bytes", "sha256", "git_blob")}
+          (root / "input-preparation.json").write_text(json.dumps({
+              "schema": "hia.audit.runtime-page64-source2-input-preparation.v1",
+              "status": "FIXED_INPUTS_COPIED", "plan": pin(raw),
+              "physical_source_files": 6, "physical_source_bytes": 1438494,
+              "Source_started": False,
+              "tools": "Actual bytes are frozen inside the method before its one Source child."
+          }, sort_keys=True, indent=2) + "\n")
+          PY
+      - name: Run the fixed Source2 once
+        timeout-minutes: 12
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          HIA_PAGE2_BIN="$(dirname "$HIA_PAGE2_PYTHON")"
+          set +e
+          env -i PATH="$HIA_PAGE2_BIN:/usr/bin:/bin" HOME="$HOME" TMPDIR="$HIA_PAGE2_ROOT/fixtures" LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 \
+            "$HIA_PAGE2_PYTHON" -I -B "$HIA_PAGE2_ROOT/controls/source_method.py" \
+            --root "$HIA_PAGE2_ROOT" --plan-sha256 "95af25164827a5a88a68e57597b71a1681109efaac758aebbc271e21e8249553" \
+            > "$HIA_PAGE2_ROOT/method.stdout" 2> "$HIA_PAGE2_ROOT/method.stderr"
+          HIA_PAGE2_RC=$?
+          set -e
+          printf '%s\n' "$HIA_PAGE2_RC" > "$HIA_PAGE2_ROOT/outer-returncode.txt"
+          "$HIA_PAGE2_PYTHON" -I -B - "$HIA_PAGE2_ROOT" "$HIA_PAGE2_RC" <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          def pin(raw):
+              return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                      "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+          record = {"schema": "hia.audit.runtime-page64-source2-outer-terminal.v1",
+                    "status": "PARENT_PROCESS_EXITED", "exit_code": int(sys.argv[2]),
+                    "method_stdout": pin((root / "method.stdout").read_bytes()),
+                    "method_stderr": pin((root / "method.stderr").read_bytes()),
+                    "observed_from": "original shell wait status of the sole method invocation",
+                    "automatic_retry": False}
+          with (root / "outer-terminal.json").open("x") as stream:
+              stream.write(json.dumps(record, sort_keys=True, indent=2) + "\n")
+          PY
+          exit "$HIA_PAGE2_RC"
+      - name: Emit complete bounded Source2 originals
+        if: always()
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${HIA_PAGE2_ROOT:-}"
+          cd "$HIA_PAGE2_ROOT/controls"
+          sha256sum --check --strict <<'LOGGER'
+          7a7b3a473068395c5e3dd28e9a1a1d29595c76649a275bda68d0682d54509d79  emit_evidence.py
+          LOGGER
+          HIA_PAGE2_BIN="$(dirname "$HIA_PAGE2_PYTHON")"
+          env -i PATH="$HIA_PAGE2_BIN:/usr/bin:/bin" HOME="$HOME" TMPDIR="$HIA_PAGE2_ROOT/fixtures" LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 \
+            "$HIA_PAGE2_PYTHON" -I -B "$HIA_PAGE2_ROOT/controls/emit_evidence.py" "$HIA_PAGE2_ROOT"
+
+      - name: Always retain all independent Source2 originals
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: HIA_Read_Page64_Source2_${{ github.run_id }}_attempt${{ github.run_attempt }}_Original
+          path: ${{ env.HIA_PAGE2_ROOT }}
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14

@@ -1,0 +1,71 @@
+{
+  "schema": "hia.audit.runtime-page64-source2-execution-plan.v1",
+  "enabled": true,
+  "scope": "two fixed data/mock-edge Source controls; no Native/MCP/solver/network",
+  "candidate": {
+    "runtime_commit": "d2bd9c194798af000685a0f56e887109c29ff37d",
+    "runtime_tree": "8aee41aa84fde1c5461464635498d4e71422449c",
+    "runtime_file_count": 9758,
+    "runtime_source_total_bytes": 408794143,
+    "harness_git_blob": "4ff3c9fa8b21b86ee74b6d47db300f345329fe29",
+    "source_control_git_blob": "441ab77079b82d9e08543e16c09b61ca90dd4e92"
+  },
+  "budgets": {
+    "whole_seconds": 600,
+    "phase_seconds": 30,
+    "cleanup_seconds": 3,
+    "post_seconds": 30,
+    "stream_bytes": 4194304
+  },
+  "inputs": {
+    "source_method.py": {
+      "bytes": 12887,
+      "sha256": "f0d92e6f42040f34f2027342e0cde934103fef3f44922c67a514dc123780390d",
+      "git_blob": "60adede74b1f5435e1944823de57dd0bfd850587"
+    },
+    "source_child.py": {
+      "bytes": 9584,
+      "sha256": "9f1f1a38c88699292a871234c59e5c9e93ada3518c074d0eaa2b910d4a4089e7",
+      "git_blob": "0905c4f292609b092b5e5bc36c22ef9f60a2b460"
+    },
+    "source_supervisor.py": {
+      "bytes": 31249,
+      "sha256": "3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7",
+      "git_blob": "edb13a84224a58f2d79bca5b95eba22dd8b19573"
+    },
+    "source-map.json": {
+      "bytes": 1629,
+      "sha256": "0895b506d0ce214832722daef5ef74232f62f2abcab203e5cd2763591ecf99b1",
+      "git_blob": "4998f3e156a64541d53d893f130c61818272d183"
+    },
+    "freeze_tools.py": {
+      "bytes": 7993,
+      "sha256": "e76898f3aa1a6c8648880de1d233f88912e806ed2d962b857cc5afa9cf2c40ab",
+      "git_blob": "017bc448c61d6f639e3c0872cdebf33a02158a70"
+    }
+  },
+  "expected_ids": [
+    "__main__.CompilerOwnedReadPageBoundSourceControls.test_exact_source_reader_keeps_unicode_binary_escaping_and_full_originals",
+    "__main__.CompilerOwnedReadPageBoundSourceControls.test_identity_cursor_eof_and_original_capture_caps_refuse_without_success"
+  ],
+  "tool_requirements": {
+    "python_version": "3.14.10",
+    "jsonschema_version": "4.26.0",
+    "platform": "linux",
+    "freeze_before_child": true
+  },
+  "source_materialization": {
+    "files": 6,
+    "bytes": 1438494,
+    "whole_runtime_materialized": false,
+    "service_usage": "exact pinned _hia_read AST only; no AgentService import"
+  },
+  "authorization": {
+    "state": "DEFAULT_DISABLED_AUTHOR_ONLY",
+    "activation": "Root review and explicit single hosted activation; enabled is the sole plan activation difference",
+    "no_retries": true,
+    "prior_source4_result_reused": false,
+    "tools": "Observe exact interpreter/venv/stdlib bytes inside the original parent clock before the unique Source2 child. No hosted tool identity is preclaimed.",
+    "source": "Only the six pinned physical inputs are materialized. Complete Runtime commit/tree are provenance, not a fresh full checkout verification."
+  }
+}
