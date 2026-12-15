@@ -1,0 +1,66 @@
+{
+  "schema": "hepta-q3-real-prebias-capture-contract-design-v1",
+  "status": "UNEXECUTED_MISSING_INPUT_AUTHORITY",
+  "purpose": "Bind the true second MatMult result; never derive it by q-b or exact H theta.",
+  "source": {
+    "repository": "TrillionniumFoundation/hepta-private-ci",
+    "blob": "2932f1207d7a4a70e5eaddc976f23d088daa0de6",
+    "bytes": 4445,
+    "sha256": "c91ef40c484000e2a2b923425467c03fbbfb4e15a1f54856f6c850f9242c8e26"
+  },
+  "future_only_budget": {
+    "complete_parent_state_visits": 15066,
+    "original_representation_calls": 15066,
+    "first_original_MatMult_calls": 15066,
+    "second_original_MatMult_calls": 15066,
+    "parent_complete_predictions": 15066,
+    "extra_original_forward": 0,
+    "known_word_addition_replays_separate": true,
+    "new_DP": 0,
+    "new_worlds": 0,
+    "new_candidates": 0,
+    "prebias_t4_payload_bytes": 482112
+  },
+  "faithful_operation_order": [
+    "original represent(public,state)",
+    "original np.r_[pub,mass,bank]",
+    "original w1 @ features then original b1 add",
+    "original np.tanh",
+    "original w2 @ hidden, store its actual four F64 words",
+    "original vector b2 add",
+    "original sigmoid(out[3]) and terminal arithmetic",
+    "original returned q/belief/mass/bank/logit"
+  ],
+  "per_state": [
+    "world/state/order/source digest",
+    "mask6",
+    "t4 actual F64 words",
+    "out4 F64 words",
+    "q6 including STOP/terminal F64 words",
+    "returned belief/logit words",
+    "representation bytes/hash against original capture",
+    "H49 actual words or exact match against already retained originals"
+  ],
+  "whole_input_admission": [
+    "all32 fixed world identities and all64 law graph identities",
+    "parent full gzip/canonical identity and all nonbias arrays",
+    "actual Python, NumPy core, BLAS binaries, CPU dispatch/threads/affinity, dtype/shape/stride",
+    "FE_TONEAREST and gradual underflow/FTZ/DAZ implementation conditions",
+    "one owned execution and exact instrumentation diff/source freeze"
+  ],
+  "gates": [
+    "all parent q/terminal/p/logit/mass/bank/H words must match the original retained parent authorities",
+    "all t/out/score values finite and every original state appears once",
+    "all full-box add endpoints finite",
+    "all fixed masks/fees/graphs unchanged",
+    "any current mismatch is retained and rejects equivalence; no alternate anchor or state dropping"
+  ],
+  "equivalence_limits": [
+    "A successful parent capture only establishes t at that execution.",
+    "Replaying known candidate biases only certifies those finite points, not all words.",
+    "Original NumPy full-box pruning needs an explicit invariant-execution proof or score envelopes covering every state and all words.",
+    "The earlier 37-support-state conditional enclosure does not cover all15066 states automatically.",
+    "No source-level W2@H exact dot is substituted for rounded BLAS t.",
+    "This is a design contract; no capture source request or execution authorization is claimed."
+  ]
+}

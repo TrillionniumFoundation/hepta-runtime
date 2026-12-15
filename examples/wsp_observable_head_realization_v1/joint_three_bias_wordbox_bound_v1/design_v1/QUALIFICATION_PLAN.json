@@ -1,0 +1,124 @@
+{
+  "schema": "hepta-q3-wordbox-pure-qualification-plan-v1",
+  "status": "NOT_RUN_SOURCE_DESIGN_ONLY",
+  "cases": [
+    [
+      "ordered_keys",
+      "finite endpoints and adjacency of negative/positive zero"
+    ],
+    [
+      "radius_zero",
+      "parent zero at radius0 includes both signed-zero words"
+    ],
+    [
+      "radius_closed",
+      "exact endpoints and subnormal parent radius inclusion"
+    ],
+    [
+      "nan_word",
+      "reject NaN input without a score or bound"
+    ],
+    [
+      "infinite_word",
+      "reject each infinity input without silently clipping"
+    ],
+    [
+      "key_overflow",
+      "reject keys outside finite range and numeric JSON keys"
+    ],
+    [
+      "RNE_tie_even_down",
+      "1+2^-53 rounds to even1"
+    ],
+    [
+      "RNE_tie_even_up",
+      "nextafter(1,+inf)+2^-53 rounds to the next even significand"
+    ],
+    [
+      "signed_RNE",
+      "negative mirror of both normal ties"
+    ],
+    [
+      "subnormal_half",
+      "positive/negative half-min-subnormal rounds to the proper signed zero"
+    ],
+    [
+      "subnormal_normal_boundary",
+      "round at the largest-subnormal/smallest-normal tie"
+    ],
+    [
+      "zero_addition",
+      "-0+-0=-0; opposite signs and exact nonzero cancellation give+0"
+    ],
+    [
+      "overflow",
+      "full-box score overflow rejects the contract, does not trim the domain"
+    ],
+    [
+      "earlier_action_tie",
+      "earlier equal competitor rules a candidate out"
+    ],
+    [
+      "later_action_tie",
+      "later equal competitor does not rule candidate out"
+    ],
+    [
+      "single_state_endpoint_witness",
+      "possible-set inequalities give a simultaneous witness for independent axes"
+    ],
+    [
+      "cross_state_incompatibility",
+      "two locally possible actions may require contradictory shared bias and only form an upper"
+    ],
+    [
+      "negative_DAG",
+      "all negative rewards still obey Bellman upper induction"
+    ],
+    [
+      "source_fee",
+      "normalization and each signed fee reproduce the folded reward exactly"
+    ],
+    [
+      "upper_counterexample",
+      "one deliberately violated Bellman inequality rejects a claimed upper"
+    ],
+    [
+      "tree_partition",
+      "integer split covers both children including zero adjacency without overlap"
+    ],
+    [
+      "tree_hole_duplicate",
+      "missing/disconnected/duplicate child rejects completeness"
+    ],
+    [
+      "prune_counterexample",
+      "upper greater than feasible lower cannot be marked pruned"
+    ],
+    [
+      "budget_frontier",
+      "unfinished child inherits parent; reported gap covers all remaining boxes"
+    ]
+  ],
+  "expected_calls": 24,
+  "planned_execution_scope": "stdlib Fraction and synthetic fixed graphs only; no private data or previous experiment replay",
+  "no_execution": {
+    "qualification": 0,
+    "AST": 0,
+    "model": 0,
+    "DP_on_originals": 0,
+    "solver": 0,
+    "H": 0,
+    "native": 0
+  },
+  "gate": "Root source review and a separate one-time qualification request are still required before real use.",
+  "proposed_caps": {
+    "cases": 24,
+    "synthetic_oracle_DP": 3,
+    "synthetic_state_rows": 12,
+    "binary64_word_operations": 512,
+    "CPU_count": 1,
+    "AS_bytes": 268435456,
+    "CPU_seconds": 10,
+    "wall_seconds": 20
+  }
+}

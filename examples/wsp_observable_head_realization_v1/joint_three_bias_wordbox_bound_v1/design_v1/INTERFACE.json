@@ -1,0 +1,155 @@
+{
+  "schema": "hepta-q3-wordbox-bound-interface-v1",
+  "status": "FROZEN_DESIGN_SOURCE_ONLY_NO_EXECUTION_REQUEST",
+  "version": 1,
+  "fixed_domain": {
+    "parents": "original fit53 A",
+    "editable_paths": [
+      "network.b2[0]",
+      "network.b2[1]",
+      "network.b2[2]"
+    ],
+    "radius_exact": "1/16",
+    "radius_semantics": "closed actual binary64 value distance from each original parent word",
+    "support": "only three bias words; all other artifact content fixed",
+    "word_encoding": "16 lowercase hexadecimal digits",
+    "key_encoding": "canonical decimal string; never JSON number",
+    "signed_zero": "both words retained; compare numerically equal",
+    "excluded_bias_words": [
+      "NaN",
+      "+infinity",
+      "-infinity"
+    ],
+    "model_scope_modes": [
+      "captured_t_RNE_readout",
+      "original_Actor_with_verified_global_score_enclosure_or_invariance"
+    ],
+    "first_index_tie_order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "frozen_fresh12_unchanged": true
+  },
+  "fixed_target": {
+    "worlds": 32,
+    "laws": [
+      "learned",
+      "independent"
+    ],
+    "law_constant_over_whole_trajectory": true,
+    "roots": 64,
+    "root_weights": "1/64 each",
+    "states": 15066,
+    "law_state_rows": 30132,
+    "legal_actions": 113374,
+    "source_edges": 32486,
+    "primary": "original stored terminal reward minus normalized expected original edge fees",
+    "normalization": "Fraction(stored probability word)/sum(Fraction(stored row probabilities)); no raw substitution",
+    "risk": "original 16-root mixture per split/law, legacy posterior-minus-charges lower-CVaR5% and ES0; not primary payoff"
+  },
+  "required_bindings": {
+    "parent_complete_gzip": {
+      "bytes": 162370,
+      "sha256": "f08c9cf21a819ab3b666447533caa3cfbc022a3da2da4ea11df07d8268513edd"
+    },
+    "parent_canonical": {
+      "bytes": 384439,
+      "sha256": "a8ee86a325ff01069177f33b3c7f617d5d2fa7135336779d99a261e43a1a3ea2"
+    },
+    "original_private_graph_archive": {
+      "bytes": 26181794,
+      "sha256": "ab5c1ac70d83e25cd89929823b5d58bf17187dbae47578270d44c69757495a40"
+    },
+    "original_input_manifest": {
+      "bytes": 36040,
+      "sha256": "037d94152cc565aab52d2a63f8ab8df46555c4a8089bebd6213f6ac616e60a30"
+    },
+    "real_prebias_capture": null,
+    "complete_parent_score_gate": null,
+    "whole_box_environment_claim": null,
+    "known_incumbent_model_alignment": null,
+    "pending_nulls_are_admission_blockers": true
+  },
+  "modules": {
+    "wordbox": "exact finite ordered keys, radius, RNE addition, strict-first-tie possible sets",
+    "bound_certificate": "source normalization and nonrecursive Bellman/coverage substitution; no DP solved",
+    "authority": "not implemented by numeric modules; complete bytes/source/owner binding required",
+    "bounded_oracle": "exact future upper producer, explicitly counts new DP; no dispatch or candidate"
+  },
+  "proposed_first_run_caps": {
+    "new_capture_or_forward": 0,
+    "new_candidate": 0,
+    "new_training": 0,
+    "new_solver": 0,
+    "new_native": 0,
+    "new_upper_batches": 31,
+    "oracle_DP_per_batch": 64,
+    "oracle_DP_calls": 1984,
+    "oracle_state_updates": 934092,
+    "oracle_action_evaluations": 3514594,
+    "oracle_edge_products": 1007066,
+    "integer_splits": 31,
+    "node_records": 63,
+    "frontier_leaves": 32,
+    "verifier_second_DP": 0,
+    "verifier_rows_additionally_budgeted": true,
+    "CPU_count": 1,
+    "AS_bytes": 1073741824,
+    "CPU_soft": 240,
+    "CPU_hard": 241,
+    "science_seconds": 270,
+    "alarm_seconds": 285,
+    "owner_wait": 295,
+    "owner_reap": 5,
+    "managed_timeout_min": 360,
+    "per_output_file_bytes": 16777216,
+    "total_output_bytes": 268435456,
+    "platform_binding_status": "NOT_BOUND_NO_DISPATCH"
+  },
+  "search_order": {
+    "frontier": "largest certified upper, then canonical numeric node id",
+    "split": "largest integer key width, lower axis on ties",
+    "cut": "floor((lo+hi)/2)",
+    "uncomputed_child": "inherits valid parent upper",
+    "new_proposal_selection": "none in first bound-only run"
+  },
+  "certificate_rules": {
+    "upper": "complete statewise possible sets and all Bellman inequalities",
+    "optimal_relaxation": "add at least one equality per state",
+    "lower": "same common triple, full policy/value certificate and frozen risk authority; no labels-only lower",
+    "coverage": "all nodes reachable once; exact two-child disjoint cover; unverified child never dropped",
+    "prune": "only complete upper <= independently verified feasible lower in v1",
+    "risk_infeasible_prune": "NOT_IMPLEMENTED",
+    "frontier_gap": "max(lower,all active uppers)-lower",
+    "reference_ACTUAL_mixing": "forbidden without alignment/enclosure bridge"
+  },
+  "failure": {
+    "before_admission": "no new bound; reuse prior head-free certificate only",
+    "partial_oracle": "cannot lower parent bound",
+    "partial_split": "last fully committed coverage remains authority",
+    "budget": "CERTIFIED_GAP_BUDGET_STOP only with complete frontier",
+    "unknown_or_hardkill": "FAILED_OR_INDETERMINATE; no new optimum and no automatic retry",
+    "persistent_checkpoint": "create-only full coverage snapshot plus linked receipt",
+    "no_seed_redraw": true,
+    "no_ref_update": true
+  },
+  "actual_counts": {
+    "capture": 0,
+    "model": 0,
+    "DP": 0,
+    "solver": 0,
+    "native": 0,
+    "seed": 0,
+    "world": 0,
+    "candidate": 0,
+    "qualification": 0,
+    "AST": 0,
+    "provider": 0,
+    "H": 0
+  },
+  "expected_source_execution_status": "Three Python modules authored only; no AST/import/qualification performed"
+}
