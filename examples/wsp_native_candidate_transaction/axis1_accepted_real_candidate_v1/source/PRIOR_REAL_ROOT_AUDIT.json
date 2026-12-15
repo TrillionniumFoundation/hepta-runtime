@@ -1,0 +1,61 @@
+{
+  "schema": "wsp-real-native-independent-root-byte-audit-v1",
+  "status": "PASS",
+  "archive_sha256": "fcf8d147028aac55feab7ae5946c79e9845d83dc221453bcdc4acdc2956c77a9",
+  "authenticated_members": 104,
+  "ledger_entries": 96,
+  "original_native_calls": {
+    "controller": 43,
+    "patch": 5
+  },
+  "successful_controller_transcripts": 29,
+  "refusal_transcripts": 14,
+  "exact_head_patch_transcripts": 5,
+  "whole_gzip_restore_cases": 2,
+  "cases": [
+    {
+      "case": "q26_scoped_accept",
+      "phase": "ACCEPTED_LOCAL",
+      "gate_status": {
+        "1": "PASS",
+        "2": "PASS",
+        "4": "PASS"
+      },
+      "native_calls": {
+        "controller": 9,
+        "patch": 1
+      },
+      "whole_original_gzip_restored": false
+    },
+    {
+      "case": "b35_finite_value_reject",
+      "phase": "ROLLED_BACK",
+      "gate_status": {
+        "1": "PASS",
+        "2": "PASS",
+        "4": "FAIL"
+      },
+      "native_calls": {
+        "controller": 10,
+        "patch": 2
+      },
+      "whole_original_gzip_restored": true
+    },
+    {
+      "case": "q26_missing_objective_error",
+      "phase": "ROLLED_BACK",
+      "gate_status": {
+        "1": "PASS",
+        "2": "PASS",
+        "4": "ERROR"
+      },
+      "native_calls": {
+        "controller": 10,
+        "patch": 2
+      },
+      "whole_original_gzip_restored": true
+    }
+  ],
+  "new_native_model_solver_DP_calls": 0,
+  "scope": "Independent stdlib hashes, byte/state/receipt chains and exact sparse head-word application; no implementation imports. Original scientific executors remain trusted. No new per-state or full-forward evaluation. No production, crash-atomicity or general optimality claim."
+}

@@ -1,0 +1,105 @@
+{
+  "schema": "axis1-independent-static-review-v1",
+  "status": "PASS_STATIC_DECLARED_SUCCESS_PATH_WITH_EXPLICIT_LIMITATIONS",
+  "reviewer": "research_review independent of native_snapshot author",
+  "manifest": {
+    "blob": "d069c6bfce5982a32422aca58d7530bd175cc8ee",
+    "bytes": 7622,
+    "sha256": "bd9721b7389d6de28eb6881ce79daf46bbeacb497e836cea909bf402f0fcf48b"
+  },
+  "source_seal": {
+    "bytes": 3729,
+    "sha256": "117a7174d627e7862bb1395396d79f24190321d935b309649bb4d15446fec219"
+  },
+  "protocol": {
+    "bytes": 13329,
+    "sha256": "b71783017d3c8f9a714eaa187fce96d0aca0ddf23e8faa763b77fa738cdecd70"
+  },
+  "reviewed_source_count": 26,
+  "originals_declared_and_independently_counted": {
+    "files": 218,
+    "bytes": 11147085
+  },
+  "roles_from_frozen_contract": {
+    "files": 232,
+    "bytes": 186582561,
+    "not_currently_reopened": true
+  },
+  "native_expected": {
+    "controller": 11,
+    "patch": 2,
+    "ledger_records": 26,
+    "accepted_sequence": 9,
+    "rolled_back_sequence": 11
+  },
+  "core_sources_independently_read_and_hash_matched": [
+    {
+      "path": "contract.py",
+      "bytes": 3554,
+      "sha256": "886a45f1dd738d0942016c3d3126a736b3dc30828559a350a02ea8dcf8e06db9"
+    },
+    {
+      "path": "api.py",
+      "bytes": 5609,
+      "sha256": "866c33236a775fb59a082d76d3a810ea99314f98e5f200675ba751344326e572"
+    },
+    {
+      "path": "controller.py",
+      "bytes": 14197,
+      "sha256": "1aa8625322630a7f71766ec6b2cae090912449c48e872ae4a024a3e1566af63a"
+    },
+    {
+      "path": "fit53_adapter.py",
+      "bytes": 6140,
+      "sha256": "ea5361dc7a5d8f1d613fa4a473cc802eb875b72f3906be35d3d83705f5b81ddb"
+    },
+    {
+      "path": "artifact_store.py",
+      "bytes": 3039,
+      "sha256": "fdd5a054ad9ee17db69757f27a3bff93e2e85a22edf273c9a5957849561c8f91"
+    },
+    {
+      "path": "patch_backend.py",
+      "bytes": 2589,
+      "sha256": "2ff36b2c49d1ef0a20e633d6766f301a6bf7d5e29cfd7a8ced74f0f2902adf96"
+    },
+    {
+      "path": "transaction.pseudo",
+      "bytes": 9643,
+      "sha256": "f45ed2c420360168d413c340116a75a20eca40990066d96708a476fb676080fe"
+    }
+  ],
+  "no_new_mathematical_or_word_mapping_blocker_found": true,
+  "nonblocking_scope_findings": [
+    {
+      "id": "POST_ACCEPT_HOST_FAILURE",
+      "meaning": "Successful accept-then-inverse path is verified; an engineering exception while persisting acceptance may stop before inverse. No unconditional crash rollback claim is valid."
+    },
+    {
+      "id": "WAIT_PARAMETER_NOT_STRICT_OBSERVATION_CLOCK",
+      "meaning": "wait(timeout65) has no separate immediate monotonic65 acceptance check. Do not label it an absolute65 observation guarantee; other45/60/80/90 guards remain."
+    },
+    {
+      "id": "OPAQUE_BINDING_TRUST",
+      "meaning": "Parent reconstructs all native state bytes from event transcripts and frozen constants; host/source/retained execution authority remains trusted, including initial digest truth."
+    },
+    {
+      "id": "NO_NEW192_GATE",
+      "meaning": "Related native192 success is not an input, criterion or retroactive requirement of this transaction."
+    }
+  ],
+  "production_pointer_cache_registry_generation_writes": false,
+  "all_recovery_claims_conditional_on_observed_complete_return_chain": true,
+  "qualification_or_execution_requested_by_this_review": false,
+  "operations": {
+    "H": 0,
+    "native": 0,
+    "Python_import_or_AST": 0,
+    "model": 0,
+    "DP": 0,
+    "solver": 0,
+    "build": 0,
+    "qualification": 0,
+    "ref_update": 0
+  }
+}
