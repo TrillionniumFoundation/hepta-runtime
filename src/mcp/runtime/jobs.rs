@@ -4386,6 +4386,47 @@ pub async fn observe_request(params: ProcessStartParams) -> Result<Option<String
 	}))?))
 }
 
+/// Read the native lease for an original owner whose JobRecord is unavailable.
+/// Absence and terminal-looking ledger rows never authorize a replacement launch.
+pub(crate) async fn observe_hia_release_ledger(
+	owner: super::hia_release_owner::FrozenOwner,
+	lock: Arc<super::hia_release_owner::OwnerLock>,
+) -> Result<super::hia_release_ledger::HelperObservation> {
+	let seconds = owner.prepared.profile.timeout_seconds.min(15);
+	if seconds == 0 {
+		bail!("original lease observation budget must be finite");
+	}
+	let deadline = tokio::time::Instant::now() + Duration::from_secs(seconds);
+	let config = runtime_config()?;
+	owner.observe(&owner.tool, &owner.transport_arguments, config)?;
+	let host = config.host(&owner.authority.host)?.clone();
+	if host.platform != Platform::Linux || host.execution_mode != ExecutionMode::Operator {
+		bail!("private lease observation is unavailable for this original lane");
+	}
+	let mut original_config = config.clone();
+	original_config.hia_worker = Some(owner.prepared.profile.clone());
+	owner.ledger.validate_admission_policy(&original_config)?;
+	let lane = start_lock(&owner.authority.host, Some(&owner.owner_key))?;
+	let guard = tokio::time::timeout_at(deadline, lane.lock_owned())
+		.await
+		.context("original lease observation lane deadline expired")?;
+	let handle = tokio::runtime::Handle::current();
+	let held = lock.clone();
+	// The physical observer retains the original guards if its MCP caller is
+	// cancelled. Neither this path nor the fixed helper publishes a JobRecord.
+	let work = run_start_io((guard, lock), move || {
+		super::hia_release_ledger::observe_unpublished_owner(
+			deadline,
+			|| held.retained_sha256(&owner),
+			|| Ok(find_idempotent(&owner.authority.host, &owner.owner_key)?.is_some()),
+			|| handle.block_on(super::hia_release_ledger::observe_original(&owner, &host, deadline)),
+		)
+	});
+	tokio::time::timeout_at(deadline, work)
+		.await
+		.context("original lease observation acknowledgement deadline expired")?
+}
+
 /// Consume terminal evidence only for the original authenticated selected owner.
 /// This is private bookkeeping, never a public process or HIA request entry.
 pub(crate) async fn consume_hia_release_terminal(

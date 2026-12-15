@@ -6282,3 +6282,108 @@ fn typed_and_arm_producers_require_separate_administrator_profiles() {
 		}
 	}
 }
+
+#[test]
+fn selected_missing_job_lease_observations_preserve_the_original_unknown_operation() {
+	use super::super::runtime::hia_release_ledger::tests::{observed_fixture, owner};
+	let owner = owner();
+	let operation = retained_operation(&owner);
+	for (state, bound, name) in [
+		(None, false, "ABSENT"),
+		(Some(1), false, "RESERVED"),
+		(Some(2), true, "BOUND"),
+		(Some(3), true, "RELEASED"),
+		(Some(4), false, "FENCED"),
+		(Some(4), true, "FENCED"),
+		(Some(5), false, "UNLAUNCHED"),
+	] {
+		let response = original_job_unavailable(
+			ContractView::current(),
+			&owner.prepared,
+			operation.clone(),
+			Some(Ok(observed_fixture(state, bound))),
+		)
+		.unwrap();
+		assert_eq!(response["status"], "unknown");
+		assert_eq!(response["operation"], operation);
+		assert_eq!(response["request_id"], format!("hia_{}", owner.prepared.worker.request_sha256));
+		assert_eq!(response["error"]["code"], "HIA_ORIGINAL_JOB_UNAVAILABLE");
+		assert_eq!(response["error"]["retry_action"], "observe_original");
+		assert!(response.get("result").is_none());
+		let message = response["error"]["message"].as_str().unwrap();
+		assert!(message.contains(&format!("lease {name},")));
+		assert!(message.contains("sequence 7"));
+		assert!(message.contains(&format!("original job bound {bound}")));
+		assert!(message.contains("no replacement execution is permitted"));
+		assert!(message.contains("not a no-effect or business-completion receipt"));
+		hia_contract::validate_output(&owner.tool, &response).unwrap();
+	}
+}
+
+#[test]
+fn selected_missing_job_lease_observation_errors_are_not_absence_or_private_diagnostics() {
+	use super::super::runtime::hia_release_ledger::{tests::owner, ObservationRefusal};
+	let owner = owner();
+	let operation = retained_operation(&owner);
+	let mut cases: Vec<(anyhow::Error, &str)> = [
+		"pending original intent fixture-private-token",
+		"changed original authority fixture-private-token",
+		"SSH stderr fixture-private-token",
+		"original_owner_bytes_changed",
+	]
+	.into_iter()
+	.map(|reason| (anyhow::anyhow!(reason), "stage=unclassified cause=unavailable"))
+	.collect();
+	for reason in [
+		ObservationRefusal::DeadlineExpired,
+		ObservationRefusal::RecordAppeared,
+		ObservationRefusal::OwnerChanged,
+	] {
+		let expected = reason.diagnostic();
+		cases.push((anyhow::Error::new(reason).context("retained original binding"), expected));
+	}
+	for (error, expected) in cases {
+		let response = original_job_unavailable(
+			ContractView::current(),
+			&owner.prepared,
+			operation.clone(),
+			Some(Err(error)),
+		)
+		.unwrap();
+		assert_eq!(response["status"], "unknown");
+		assert_eq!(response["operation"], operation);
+		assert_eq!(response["error"]["code"], "HIA_ORIGINAL_JOB_UNAVAILABLE");
+		assert_eq!(response["error"]["retry_action"], "observe_original");
+		assert!(response.get("result").is_none());
+		let message = response["error"]["message"].as_str().unwrap();
+		assert!(message.contains("could not be authenticated"));
+		assert!(message.contains("no lease state or absence is established"));
+		assert!(message.contains(expected));
+		assert!(!message.contains("lease ABSENT"));
+		assert!(!response.to_string().contains("fixture-private-token"));
+		hia_contract::validate_output(&owner.tool, &response).unwrap();
+	}
+}
+
+#[test]
+fn selected_missing_job_without_helper_keeps_the_original_unknown_contract() {
+	use super::super::runtime::hia_release_ledger::tests::owner;
+	let owner = owner();
+	let operation = retained_operation(&owner);
+	let response = original_job_unavailable(
+		ContractView::current(),
+		&owner.prepared,
+		operation.clone(),
+		None,
+	)
+	.unwrap();
+	let original = pending_with_contract(
+		ContractView::current(),
+		&owner.prepared,
+		operation,
+		Some(("HIA_ORIGINAL_JOB_UNAVAILABLE",
+			"The complete original binding remains reserved but its native job record is unavailable. Keep this owner and observe it; no replacement execution is permitted.")),
+	)
+	.unwrap();
+	assert_eq!(response, original);
+}

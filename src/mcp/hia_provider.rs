@@ -1771,6 +1771,36 @@ fn retained_operation(owner: &super::runtime::hia_release_owner::FrozenOwner) ->
            "request_sha256":owner.prepared.worker.request_sha256,"report_artifact":null})
 }
 
+fn original_job_unavailable(
+	contract: ContractView,
+	prepared: &PreparedRequest,
+	operation: Value,
+	ledger: Option<Result<super::runtime::hia_release_ledger::HelperObservation>>,
+) -> Result<Value> {
+	let mut message = "The complete original binding remains reserved but its native job record is unavailable. Keep this owner and observe it; no replacement execution is permitted.".to_owned();
+	if let Some(ledger) = ledger {
+		message.push(' ');
+		match ledger {
+			Ok(observed) => message.push_str(&observed.summary()),
+			Err(error) => {
+				let diagnostic = match error.downcast_ref::<super::runtime::hia_release_ledger::ObservationRefusal>() {
+					Some(reason) => format!("stage=original_controller_binding cause={}", reason.diagnostic()),
+					None => crate::native::observation_failure_diagnostic(&error),
+				};
+				message.push_str(&format!(
+					"The original installed-release ledger could not be authenticated ({diagnostic}); no lease state or absence is established."
+				));
+			}
+		}
+	}
+	pending_with_contract(
+		contract,
+		prepared,
+		operation,
+		Some(("HIA_ORIGINAL_JOB_UNAVAILABLE", &message)),
+	)
+}
+
 async fn observe_frozen(
 	owner: super::runtime::hia_release_owner::FrozenOwner,
 	lock: std::sync::Arc<super::runtime::hia_release_owner::OwnerLock>,
@@ -1799,8 +1829,15 @@ async fn observe_frozen(
             }
             Ok(response)
         }
-        Ok(None) => pending_with_contract(contract, &owner.prepared, operation, Some(("HIA_ORIGINAL_JOB_UNAVAILABLE",
-            "The complete original binding remains reserved but its native job record is unavailable. Keep this owner and observe it; no replacement execution is permitted."))),
+        Ok(None) => {
+            // Historical catalogs remain observation-only without new helper authority.
+            let ledger = if contract.is_current() {
+                Some(super::runtime::jobs::observe_hia_release_ledger(owner.clone(), lock).await)
+            } else {
+                None
+            };
+            original_job_unavailable(contract, &owner.prepared, operation, ledger)
+        }
         Err(error) => observation_unavailable_with_contract(contract, &owner.prepared, operation, &error),
     }
 }
