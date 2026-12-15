@@ -1,0 +1,336 @@
+{
+  "schema": "colab-private-input-isolated-patch-v1",
+  "status": "UNDEPLOYED",
+  "in_place_changes": false,
+  "authentication_configuration_changes": false,
+  "account_or_quota_changes": false,
+  "files": [
+    {
+      "name": "hepta_compute_base.py",
+      "kind": "actual-installed-base",
+      "original_sha256": "c718f2d067d634e6aa930d93ecf136fe3c93c601945487aae9eaaf134e559b2b",
+      "original_bytes": 114926,
+      "replacements": [
+        {
+          "id": "research_version_identity",
+          "old": "VERSION = \"0.1.6-live-capacity+private-inputs-review-v2+exact-mount-layout-v1\"",
+          "replacement": "VERSION = \"0.1.6-live-capacity+private-inputs-review-v2+exact-mount-layout-v1+colab-private-bytes-research-v1\""
+        },
+        {
+          "id": "imports",
+          "old": "import uuid\n\nVERSION",
+          "replacement": "import uuid\nimport colab_input_router as _colab_inputs\nfrom colab_input_stage import StageError as _ColabInputError\n\nVERSION"
+        },
+        {
+          "id": "error_boundary",
+          "old": "def now():\n",
+          "replacement": "def _colab_hook(fn, *args, **kwargs):\n    try:\n        return fn(*args, **kwargs)\n    except _ColabInputError as exc:\n        raise RouterError(str(exc)) from None\n\n\ndef now():\n"
+        },
+        {
+          "id": "allow_declared_private_bytes_only",
+          "old": "if provider == \"colab\" and (intent.get(\"kaggle_internet\") or any(refs.values()) or intent.get(\"private_input_manifest_sha256\")):",
+          "replacement": "if provider == \"colab\" and (intent.get(\"kaggle_internet\") or any(refs.values())):"
+        },
+        {
+          "id": "new_colab_bound_cap",
+          "old": "        if len(payload) > 262144:\n            raise RouterError(\"COLAB_SOURCE_LIMIT_EXCEEDED\")",
+          "replacement": "        if intent.get(\"private_input_manifest_sha256\"):\n            _colab_hook(_colab_inputs.validate_intent, intent)\n        if len(payload) > 262144:\n            raise RouterError(\"COLAB_SOURCE_LIMIT_EXCEEDED\")"
+        },
+        {
+          "id": "retain_kaggle_budget_branch",
+          "old": "        if input_manifest_bytes is not None:\n            # Check the complete wrapper budget before any upload is possible.",
+          "replacement": "        if input_manifest_bytes is not None and provider != \"colab\":\n            # Check the complete wrapper budget before any upload is possible."
+        },
+        {
+          "id": "freeze_colab_guard",
+          "old": "                add_kaggle_artifact_envelope(record, directory)\n                db.execute(",
+          "replacement": "                add_kaggle_artifact_envelope(record, directory)\n                _colab_hook(_colab_inputs.add_envelope, record, directory)\n                db.execute("
+        },
+        {
+          "id": "verify_colab_guard",
+          "old": "def verified_execution_path(record, payload):\n",
+          "replacement": "def verified_execution_path(record, payload):\n    if _colab_inputs.enabled(record):\n        return _colab_hook(_colab_inputs.execution_path, record, payload)\n"
+        },
+        {
+          "id": "safe_stage_receipt",
+          "old": "def safe_receipt(data):\n    \"\"\"Persist identity/status evidence, never full account credentials/URLs.\"\"\"\n",
+          "replacement": "def safe_receipt(data):\n    \"\"\"Persist identity/status evidence, never full account credentials/URLs.\"\"\"\n    if data.get(\"schema\") == \"hepta-colab-private-input-receipt-v1\":\n        return _colab_hook(_colab_inputs.receipt_safe, data)\n"
+        },
+        {
+          "id": "forward_only_owned_stage_fd",
+          "old": "            if (provider != \"kaggle\" or args[:2] not in ([\"batch\", \"input-prepare\"], [\"batch\", \"input-advance\"], [\"batch\", \"input-observe\"])\n                    or type(lease_fd) is not int or lease_fd < 3):",
+          "replacement": "            supported = ((provider == \"kaggle\" and args[:2] in\n                ([\"batch\", \"input-prepare\"], [\"batch\", \"input-advance\"], [\"batch\", \"input-observe\"]))\n                or (provider == \"colab\" and _colab_inputs.is_input_args(args)))\n            if not supported or type(lease_fd) is not int or lease_fd < 3:"
+        },
+        {
+          "id": "colab_context_fd",
+          "old": "    def call(self, record, args, timeout=90):\n",
+          "replacement": "    def call(self, record, args, timeout=90):\n        if record[\"provider\"] == \"colab\" and _colab_inputs.is_input_args(args):\n            protected = {\"--manifest\", \"--manifest-sha256\", \"--router-lease-context\",\n                         \"--router-lease-context-sha256\", \"--router-lease-fd\"}\n            if any(x.split(\"=\", 1)[0] in protected for x in args):\n                raise RouterError(\"COLAB_INPUT_CONTEXT_OVERRIDE_DENIED\")\n            path, context_sha, fd = _colab_hook(_colab_inputs.context_for,\n                                              self, record, private_input_lease_fd)\n            extra = [*args, \"--manifest\", record[\"private_input_manifest\"],\n                     \"--manifest-sha256\", record[\"intent\"][\"private_input_manifest_sha256\"],\n                     \"--router-lease-context\", str(path),\n                     \"--router-lease-context-sha256\", context_sha,\n                     \"--router-lease-fd\", str(fd)]\n            return self.launcher.call(\"colab\", record[\"account\"], extra,\n                                      timeout=timeout, lease_fd=fd)\n"
+        },
+        {
+          "id": "observe_original_inputs",
+          "old": "            else:\n                job_id = record.get(\"adapter_job_id\")\n                if job_id:",
+          "replacement": "            else:\n                if (_colab_inputs.enabled(record) and \"input_stage\" in record[\"effects\"]\n                        and \"run\" not in record[\"effects\"]):\n                    receipt = self.call(record, self.colab_args(record, \"input-inspect\",\n                        \"--job-id\", record[\"adapter_job_id\"]), timeout=180)\n                    admitted = _colab_inputs.ready(record, receipt)\n                    record[\"receipts\"][\"input_stage\"] = safe_receipt(receipt)\n                    record[\"effects\"][\"input_stage\"][\"status\"] = \"confirmed\" if admitted else \"unknown\"\n                    record[\"state\"] = \"INPUTS_READY\" if admitted else \"RECONCILIATION_REQUIRED\"\n                    self.store.save(record, {\"event\": \"original_colab_input_owner_observed\",\n                                             \"ready\": admitted})\n                    return record\n                job_id = record.get(\"adapter_job_id\")\n                if job_id:"
+        },
+        {
+          "id": "advance_only_unattempted_input_steps",
+          "old": "                    private_input_progress = (record[\"provider\"] == \"kaggle\"\n                        and record[\"intent\"].get(\"private_input_manifest_sha256\") and \"submit\" not in record[\"effects\"])",
+          "replacement": "                    private_input_progress = (record[\"intent\"].get(\"private_input_manifest_sha256\")\n                        and ((record[\"provider\"] == \"kaggle\" and \"submit\" not in record[\"effects\"])\n                             or (record[\"provider\"] == \"colab\" and \"run\" not in record[\"effects\"])))"
+        },
+        {
+          "id": "submit_verified_envelope",
+          "old": "                                               record[\"source\"], \"--wall-seconds\", str(intent[\"timeout\"]))",
+          "replacement": "                                               execution_path, \"--wall-seconds\", str(intent[\"timeout\"]))"
+        },
+        {
+          "id": "stage_before_sole_run",
+          "old": "                        self.store.save(record, {\"event\": \"adapter_job_bound\"})\n                        self.effect(record, \"run\", self.colab_args(record, \"run\", \"--job-id\", job_id), timeout=intent[\"timeout\"] + 120)",
+          "replacement": "                        self.store.save(record, {\"event\": \"adapter_job_bound\"})\n                        if _colab_inputs.enabled(record):\n                            stage_args = self.colab_args(record, \"input-stage\", \"--job-id\", job_id)\n                            if \"input_stage\" not in record[\"effects\"]:\n                                receipt = self.effect(record, \"input_stage\", stage_args, timeout=180)\n                            else:\n                                receipt = self.call(record, stage_args, timeout=180)\n                            admitted = _colab_inputs.ready(record, receipt)\n                            record[\"receipts\"][\"input_stage\"] = safe_receipt(receipt)\n                            record[\"effects\"][\"input_stage\"][\"status\"] = \"confirmed\" if admitted else \"unknown\"\n                            record[\"state\"] = \"INPUTS_READY\" if admitted else \"RECONCILIATION_REQUIRED\"\n                            self.store.save(record, {\"event\": \"colab_input_stage_checked\", \"ready\": admitted})\n                            if not admitted:\n                                return record\n                        self.effect(record, \"run\", self.colab_args(record, \"run\", \"--job-id\", job_id), timeout=intent[\"timeout\"] + 120)"
+        },
+        {
+          "id": "collect_cloud_byte_attestation",
+          "old": "    def finish_collection(self, record, directory):\n        if record[\"intent\"].get(\"private_input_manifest_sha256\"):",
+          "replacement": "    def finish_collection(self, record, directory):\n        if _colab_inputs.enabled(record):\n            record[\"input_verification\"] = _colab_hook(_colab_inputs.attest, record, directory)\n        elif record[\"intent\"].get(\"private_input_manifest_sha256\"):"
+        },
+        {
+          "id": "scope_kaggle_input_prepare",
+          "old": "                    if record[\"intent\"].get(\"private_input_manifest_sha256\"):\n                        self.call(record, [\"batch\", \"input-prepare\",",
+          "replacement": "                    if record[\"provider\"] == \"kaggle\" and record[\"intent\"].get(\"private_input_manifest_sha256\"):\n                        self.call(record, [\"batch\", \"input-prepare\","
+        },
+        {
+          "id": "optional_release_plan_field",
+          "old": "             private_input_manifest=None):",
+          "replacement": "             private_input_manifest=None, colab_job_release=None):"
+        },
+        {
+          "id": "intent_freezes_registered_selection",
+          "old": "        # Omit empty new fields so old default intents retain their exact digest.\n",
+          "replacement": "        if colab_job_release is not None:\n            if (provider != \"colab\" or not account or private_input_manifest is None\n                    or not isinstance(colab_job_release, str) or not SAFE_ID.fullmatch(colab_job_release)):\n                raise RouterError(\"COLAB_JOB_RELEASE_SCOPE\")\n            intent[\"colab_job_release\"] = colab_job_release\n        # Omit empty new fields so old default intents retain their exact digest.\n"
+        },
+        {
+          "id": "selection_only_at_original_submit",
+          "old": "    def colab_args(self, record, verb, *args):\n        return [\"--provision-key\", record[\"provision_key\"], \"run\", verb, *args]",
+          "replacement": "    def colab_args(self, record, verb, *args):\n        prefix = [\"--provision-key\", record[\"provision_key\"]]\n        label = record[\"intent\"].get(\"colab_job_release\")\n        if label is not None and verb == \"submit\":\n            prefix += [\"--job-release\", label]\n        return [*prefix, \"run\", verb, *args]"
+        },
+        {
+          "id": "formal_plan_cli_selector",
+          "old": "            command.add_argument(\"--private-input-manifest\", type=Path, help=\"Complete task-owned private input manifest; never inline payload chunks\")",
+          "replacement": "            command.add_argument(\"--private-input-manifest\", type=Path, help=\"Complete task-owned private input manifest; never inline payload chunks\")\n            command.add_argument(\"--colab-job-release\", help=\"Explicit operator-registered job release for this Colab private-input intent\")"
+        },
+        {
+          "id": "cli_passes_selection",
+          "old": "                              private_input_manifest=args.private_input_manifest)",
+          "replacement": "                              private_input_manifest=args.private_input_manifest, colab_job_release=args.colab_job_release)"
+        },
+        {
+          "id": "research_router_uses_isolated_formal_dispatcher_entry",
+          "old": "        argv = [str(self.home / \".local/bin\" / (\"hepta-\" + provider + \"-account\")), account, *args]",
+          "replacement": "        entry = (\"hepta-colab-account-wsp-private-inputs-5177-v1\" if provider == \"colab\"\n                 else \"hepta-\" + provider + \"-account\")\n        argv = [str(self.home / \".local/bin\" / entry), account, *args]"
+        }
+      ],
+      "result_sha256": "44b8209be9b7daee9d743ff8b5ed11c1114845e26d28d2d9ef6ee564cf41e160",
+      "result_bytes": 119804
+    },
+    {
+      "name": "hepta_colab.py",
+      "kind": "public-exact-current-job-map-identity",
+      "original_sha256": "df65c50a3e34100c4b24225c2687c656a953ff2752da5a1cf4de3508e93d2a2e",
+      "original_bytes": 48719,
+      "replacements": [
+        {
+          "id": "imports",
+          "old": "from __future__ import annotations\n",
+          "replacement": "from __future__ import annotations\nimport colab_input_adapter as _private_inputs\nfrom colab_input_stage import StageError as _InputStageError\n"
+        },
+        {
+          "id": "preclaim_input_gate",
+          "old": "        if job[\"state\"] != \"queued\":\n            return self.status(job_id)\n        source = RUNNER.read_text()",
+          "replacement": "        if job[\"state\"] != \"queued\":\n            return self.status(job_id)\n        _private_inputs.require_ready(self, job)\n        source = RUNNER.read_text()"
+        },
+        {
+          "id": "verbs",
+          "old": "for name in (\"run\", \"status\", \"cancel\", \"read\", \"fetch\"):",
+          "replacement": "for name in (\"run\", \"status\", \"cancel\", \"read\", \"fetch\", \"input-stage\", \"input-inspect\"):"
+        },
+        {
+          "id": "private_flags",
+          "old": "        p.add_argument(\"--job-id\", required=True)\n        if name == \"status\":",
+          "replacement": "        p.add_argument(\"--job-id\", required=True)\n        if name in (\"input-stage\", \"input-inspect\"):\n            p.add_argument(\"--manifest\", required=True)\n            p.add_argument(\"--manifest-sha256\", required=True)\n            p.add_argument(\"--router-lease-context\", required=True)\n            p.add_argument(\"--router-lease-context-sha256\", required=True)\n            p.add_argument(\"--router-lease-fd\", type=int, required=True)\n        if name == \"status\":"
+        },
+        {
+          "id": "call_stage",
+          "old": "        if args.command == \"submit\":\n            result = engine.submit",
+          "replacement": "        if args.command in (\"input-stage\", \"input-inspect\"):\n            result = _private_inputs.stage(engine, args.job_id, args.manifest,\n                args.manifest_sha256, args.router_lease_context,\n                args.router_lease_context_sha256, args.router_lease_fd,\n                observe_only=args.command == \"input-inspect\")\n        elif args.command == \"submit\":\n            result = engine.submit"
+        },
+        {
+          "id": "safe_error_code",
+          "old": "safe_message = str(exc) if isinstance(exc, AdapterError) else None",
+          "replacement": "safe_message = str(exc) if isinstance(exc, (AdapterError, _InputStageError)) else None"
+        }
+      ],
+      "result_sha256": "e795a8f0c2bfd368f2647cafb82473fc25ffa44d4294f26cd5b642cac80e9e1c",
+      "result_bytes": 49656
+    },
+    {
+      "name": "release_dispatcher.py",
+      "kind": "actual-installed-dispatcher",
+      "original_sha256": "6c94197c4da9211201fbbac3a748804eb37619f7ddf24c475230bc1d95cc4800",
+      "original_bytes": 25558,
+      "replacements": [
+        {
+          "id": "stage_verbs",
+          "old": "commands = {\"submit\", \"inspect-key\", \"run\", \"status\", \"cancel\", \"read\", \"fetch\"}",
+          "replacement": "commands = {\"submit\", \"inspect-key\", \"run\", \"status\", \"cancel\", \"read\", \"fetch\",\n                \"input-stage\", \"input-inspect\"}"
+        },
+        {
+          "id": "stage_flags",
+          "old": "    elif verb == \"status\":\n",
+          "replacement": "    elif verb in (\"input-stage\", \"input-inspect\"):\n        command.add_argument(\"--manifest\", required=True, action=_Once)\n        command.add_argument(\"--manifest-sha256\", required=True, action=_Once)\n        command.add_argument(\"--router-lease-context\", required=True, action=_Once)\n        command.add_argument(\"--router-lease-context-sha256\", required=True, action=_Once)\n        command.add_argument(\"--router-lease-fd\", type=int, required=True, action=_Once)\n    elif verb == \"status\":\n"
+        },
+        {
+          "id": "explicit_allowlisted_job_release_arg",
+          "old": "    parser.add_argument(\"--provision-key\", action=_Once)\n",
+          "replacement": "    parser.add_argument(\"--provision-key\", action=_Once)\n    parser.add_argument(\"--job-release\", action=_Once)\n"
+        },
+        {
+          "id": "explicit_job_release_scope",
+          "old": "    commands = {\"submit\", \"inspect-key\", \"run\", \"status\", \"cancel\", \"read\", \"fetch\",\n                \"input-stage\", \"input-inspect\"}",
+          "replacement": "    if args.job_release is not None:\n        if (args.action != \"run\" or not args.args or args.args[0] != \"submit\"\n                or not re.fullmatch(r\"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}\", args.job_release)):\n            raise DispatchError(\"DISPATCH_JOB_RELEASE_SCOPE\")\n    commands = {\"submit\", \"inspect-key\", \"run\", \"status\", \"cancel\", \"read\", \"fetch\",\n                \"input-stage\", \"input-inspect\"}"
+        },
+        {
+          "id": "nonjob_selector_refused",
+          "old": "    if args.action != \"run\" or any(token in (\"--help\", \"-h\") for token in args.args):\n        return args, None, None",
+          "replacement": "    if args.action != \"run\" or any(token in (\"--help\", \"-h\") for token in args.args):\n        if args.job_release is not None:\n            raise DispatchError(\"DISPATCH_JOB_RELEASE_SCOPE\")\n        return args, None, None"
+        },
+        {
+          "id": "selected_new_key",
+          "old": "                reason = \"verified_key_absent\"\n            else:",
+          "replacement": "                reason = \"verified_key_absent\"\n                if args.job_release is not None:\n                    if args.job_release not in releases:\n                        raise DispatchError(\"DISPATCH_JOB_RELEASE_NOT_REGISTERED\")\n                    selected, reason = args.job_release, \"explicit_allowlisted_absent_key\"\n            else:"
+        },
+        {
+          "id": "do_not_reroute_existing",
+          "old": "                selected, reason = runners[runner], \"original_runner\"\n        release = releases[selected]",
+          "replacement": "                selected, reason = runners[runner], \"original_runner\"\n                if args.job_release is not None and selected != args.job_release:\n                    raise DispatchError(\"DISPATCH_JOB_RELEASE_CONFLICT\")\n        release = releases[selected]"
+        },
+        {
+          "id": "strip_dispatcher_only_selection",
+          "old": "               str(Path(release[\"directory\"]) / \"account_launcher.py\"), *argv)",
+          "replacement": "               str(Path(release[\"directory\"]) / \"account_launcher.py\"), *_account_argv(argv))"
+        },
+        {
+          "id": "forwarding_helper",
+          "old": "def make_plan(argv, *, home=None):",
+          "replacement": "def _account_argv(argv):\n    \"\"\"Remove only the validated dispatcher option before forwarding unchanged account args.\"\"\"\n    out, i = [], 0\n    while i < len(argv):\n        if argv[i] == \"--job-release\":\n            i += 2\n        elif argv[i].startswith(\"--job-release=\"):\n            i += 1\n        else:\n            out.append(argv[i]); i += 1\n    return tuple(out)\n\n\ndef make_plan(argv, *, home=None):"
+        }
+      ],
+      "result_sha256": "c8e5539b46fef9fd8957027a76cf41a08e07b00117c15198758c860ca639e6ac",
+      "result_bytes": 27320
+    },
+    {
+      "name": "remote_runner.py",
+      "kind": "actual-current-job-release",
+      "original_sha256": "e5c1ab1259a466772f91254f4ca2d87323083fab54ade944a795fe4eba73d9a7",
+      "original_bytes": 11401,
+      "prefix": "# Private-input staging release identity v1; original execution logic below is unchanged.\n",
+      "result_sha256": "11bb806a977d4c2e8c6f3ac826a2252d6b50c612de3b122e9304f94a44e2cdac",
+      "result_bytes": 11491
+    },
+    {
+      "name": "account_launcher.py",
+      "kind": "actual-current-job-release",
+      "original_bytes": 9050,
+      "original_sha256": "55a3cc7a5dced8da73b6047b360d0aafe45b3eb4add5784b2191eb54fc6478ce",
+      "replacements": [
+        {
+          "id": "admit_owned_input_commands",
+          "old": "command not in {'submit', 'run', 'status', 'cancel', 'read', 'fetch', 'inspect-key'}",
+          "replacement": "command not in {'submit', 'run', 'status', 'cancel', 'read', 'fetch', 'inspect-key', 'input-stage', 'input-inspect'}"
+        },
+        {
+          "id": "input_stage_requires_bound",
+          "old": "if command in {'submit', 'run'} and record.get('phase') != 'bound':",
+          "replacement": "if command in {'submit', 'run', 'input-stage', 'input-inspect'} and record.get('phase') != 'bound':"
+        }
+      ],
+      "result_bytes": 9114,
+      "result_sha256": "6e2ad2aa38146415ef94c8d5e96b283e79cf2888d493ff1a938e90f53c10e100"
+    },
+    {
+      "name": "hepta_compute_adoption.py",
+      "kind": "actual-compute-entry-chain",
+      "original_bytes": 24507,
+      "original_sha256": "b4251002dccb3721c02baed34bf8308fe78b8bb88e8fb594ca2ea0ca619d86e3",
+      "replacements": [
+        {
+          "id": "explicit_selection_argument_only",
+          "old": "             model_sources=(), competition_sources=(), private_input_manifest=None):",
+          "replacement": "             model_sources=(), competition_sources=(), private_input_manifest=None, colab_job_release=None):"
+        },
+        {
+          "id": "explicit_colab_path_delegates_same_base_transaction",
+          "old": "        # Preserve the base transaction, with the route included in the very\n",
+          "replacement": "        if colab_job_release is not None:\n            # The base admits this option only for explicit Colab + account + private input.\n            # No completed-target adoption route can be selected by this branch.\n            return super().plan(request_id, source, provider=provider, account=account,\n                accelerator=accelerator, wall_seconds=wall_seconds, artifacts=artifacts,\n                internet=internet, dataset_sources=dataset_sources, kernel_sources=kernel_sources,\n                model_sources=model_sources, competition_sources=competition_sources,\n                private_input_manifest=private_input_manifest, colab_job_release=colab_job_release)\n        # Preserve the base transaction, with the route included in the very\n"
+        },
+        {
+          "id": "wrapper_parser_selector",
+          "old": "            command.add_argument(\"--private-input-manifest\", type=Path, help=\"Complete task-owned private dataset declaration\")",
+          "replacement": "            command.add_argument(\"--private-input-manifest\", type=Path, help=\"Complete task-owned private dataset declaration\")\n            command.add_argument(\"--colab-job-release\", help=\"Explicit operator-registered Colab job release\")"
+        },
+        {
+          "id": "wrapper_forwards_selector",
+          "old": "                private_input_manifest=args.private_input_manifest)",
+          "replacement": "                private_input_manifest=args.private_input_manifest, colab_job_release=args.colab_job_release)"
+        }
+      ],
+      "result_bytes": 25362,
+      "result_sha256": "3dbb446d72e2d37b0ec35a6c6e63881200dbd4c19e09a23f6ed9a81d836f63ba"
+    },
+    {
+      "name": "bootstrap_fixed.py",
+      "kind": "actual-compute-entry-chain",
+      "original_bytes": 4270,
+      "original_sha256": "ae5ea9b7292b89d06993d4e3d587d276255a3feb308b41be4b37bd88355a5aff",
+      "replacements": [
+        {
+          "id": "new_isolated_compute_release",
+          "old": "release=expected/\".hepta-kaggle-adoption-releases/v12-colab-live-capacity-6660\"",
+          "replacement": "release=expected/\".hepta-kaggle-adoption-releases/wsp-colab-private-inputs-20261215-5177-v1\""
+        },
+        {
+          "id": "declare_all_new_compute_imports",
+          "old": "            \"reservation_retirement.py\"}",
+          "replacement": "            \"reservation_retirement.py\",\"colab_input_stage.py\",\"colab_input_router.py\",\"colab_input_guard.py\"}"
+        }
+      ],
+      "result_bytes": 4353,
+      "result_sha256": "a9cc76e2fc77c4eb099033e38ff8670de20d1bf090d25f52846386b90322532d"
+    }
+  ],
+  "current_dispatcher_unread": {},
+  "actual_deployment_requires_exact_current_release_binding": true,
+  "new_modules": {
+    "colab_input_stage.py": {
+      "bytes": 18222,
+      "sha256": "0e2157d6c47e592c9e7332cce4c27b8dfe20599e6ca5c5c80861aebbe0ef7048"
+    },
+    "colab_input_adapter.py": {
+      "bytes": 3811,
+      "sha256": "0abaa6fa45bf3b1e77a59e3107611a5fa5cac1d55f5a6796f9049dc83a4c7856"
+    },
+    "colab_input_router.py": {
+      "bytes": 9821,
+      "sha256": "e6eb62444bca3586b95c9072942fd8bd9aa2f3b7842b2d065b11fe2a5d9e2632"
+    },
+    "colab_input_guard.py": {
+      "bytes": 6812,
+      "sha256": "1284e3bcd2645099d41fdc2ff2fdcdfe304eeed675b2ef0af3021845ee971b2c"
+    }
+  },
+  "current_dispatcher_bound": {
+    "path": "/home/qian-qi/.hepta-colab-releases/20261201-manage-control-dispatch-v2/release_dispatcher.py",
+    "bytes": 25558,
+    "sha256": "6c94197c4da9211201fbbac3a748804eb37619f7ddf24c475230bc1d95cc4800",
+    "blob": "8836bfe6a124a3457e038d09f840ad284c4e72f7"
+  },
+  "operator_registration_required": true,
+  "default_and_control_unchanged_by_source_generator": true
+}

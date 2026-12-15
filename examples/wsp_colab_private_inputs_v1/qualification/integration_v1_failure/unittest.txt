@@ -1,0 +1,172 @@
+test_01_colab_plan_envelope_binds_original (test_colab_integration.IntegrationTests.test_01_colab_plan_envelope_binds_original) ... ok
+test_02_full_actual_router_stage_then_one_fake_run (test_colab_integration.IntegrationTests.test_02_full_actual_router_stage_then_one_fake_run) ... ERROR
+test_03_execute_again_never_replays_run (test_colab_integration.IntegrationTests.test_03_execute_again_never_replays_run) ... ERROR
+test_04_unknown_put_observed_not_replayed (test_colab_integration.IntegrationTests.test_04_unknown_put_observed_not_replayed) ... ERROR
+test_05_lost_put_reply_recovers_exact_original (test_colab_integration.IntegrationTests.test_05_lost_put_reply_recovers_exact_original) ... ERROR
+test_06_unknown_run_never_replayed (test_colab_integration.IntegrationTests.test_06_unknown_run_never_replayed) ... ERROR
+test_07_context_job_mismatch_fails (test_colab_integration.IntegrationTests.test_07_context_job_mismatch_fails) ... ERROR
+test_08_ready_cross_job_refused (test_colab_integration.IntegrationTests.test_08_ready_cross_job_refused) ... ERROR
+test_09_missing_ready_stops_before_factory (test_colab_integration.IntegrationTests.test_09_missing_ready_stops_before_factory) ... ok
+test_10_profile_mismatch_refused_before_put (test_colab_integration.IntegrationTests.test_10_profile_mismatch_refused_before_put) ... ERROR
+test_11_network_and_reference_policy_not_weakened (test_colab_integration.IntegrationTests.test_11_network_and_reference_policy_not_weakened) ... ok
+test_12_oversized_declared_colab_inputs_rejected (test_colab_integration.IntegrationTests.test_12_oversized_declared_colab_inputs_rejected) ... ok
+test_13_exact_attestation_accepted (test_colab_integration.IntegrationTests.test_13_exact_attestation_accepted) ... ERROR
+test_14_foreign_attestation_rejected (test_colab_integration.IntegrationTests.test_14_foreign_attestation_rejected) ... ERROR
+test_15_dispatcher_only_admits_fixed_stage_arguments (test_colab_integration.IntegrationTests.test_15_dispatcher_only_admits_fixed_stage_arguments) ... ok
+test_16_dispatcher_identity_override_still_refused (test_colab_integration.IntegrationTests.test_16_dispatcher_identity_override_still_refused) ... ok
+test_17_dispatcher_duplicate_stage_flag_refused (test_colab_integration.IntegrationTests.test_17_dispatcher_duplicate_stage_flag_refused) ... ok
+test_18_missing_runtime_bound_fails_closed (test_colab_integration.IntegrationTests.test_18_missing_runtime_bound_fails_closed) ... ok
+test_19_normal_zero_reaped (test_colab_integration.OwnerTests.test_19_normal_zero_reaped) ... ok
+test_20_nonzero_reaped_is_failure (test_colab_integration.OwnerTests.test_20_nonzero_reaped_is_failure) ... ok
+test_21_term_at_stop_threshold (test_colab_integration.OwnerTests.test_21_term_at_stop_threshold) ... ok
+test_22_kill_then_actual_wait (test_colab_integration.OwnerTests.test_22_kill_then_actual_wait) ... ok
+test_23_unreaped_has_no_final_log_hash_claim (test_colab_integration.OwnerTests.test_23_unreaped_has_no_final_log_hash_claim) ... ok
+test_24_bad_source_identity_zero_launch (test_colab_integration.OwnerTests.test_24_bad_source_identity_zero_launch) ... ok
+test_25_duplicate_claim_zero_second_launch (test_colab_integration.OwnerTests.test_25_duplicate_claim_zero_second_launch) ... ok
+test_26_launch_error_preserves_one_attempt (test_colab_integration.OwnerTests.test_26_launch_error_preserves_one_attempt) ... ok
+test_27_large_logs_reject_zero_exit (test_colab_integration.OwnerTests.test_27_large_logs_reject_zero_exit) ... ok
+test_28_command_path_mismatch_prevents_launch (test_colab_integration.OwnerTests.test_28_command_path_mismatch_prevents_launch) ... ok
+
+======================================================================
+ERROR: test_02_full_actual_router_stage_then_one_fake_run (test_colab_integration.IntegrationTests.test_02_full_actual_router_stage_then_one_fake_run)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/source/test_colab_integration.py", line 118, in test_02_full_actual_router_stage_then_one_fake_run
+    r=self.execute()
+      ^^^^^^^^^^^^^^
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/source/test_colab_integration.py", line 107, in execute
+    return self.route.execute("fixture-task")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/generated/hepta_compute_base.py", line 1618, in execute
+    raise RouterError(code) from None
+hepta_compute_base.RouterError: COLAB_INPUT_WRAPPER_CHANGED
+
+======================================================================
+ERROR: test_03_execute_again_never_replays_run (test_colab_integration.IntegrationTests.test_03_execute_again_never_replays_run)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/source/test_colab_integration.py", line 126, in test_03_execute_again_never_replays_run
+    self.execute()
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/source/test_colab_integration.py", line 107, in execute
+    return self.route.execute("fixture-task")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/generated/hepta_compute_base.py", line 1618, in execute
+    raise RouterError(code) from None
+hepta_compute_base.RouterError: COLAB_INPUT_WRAPPER_CHANGED
+
+======================================================================
+ERROR: test_04_unknown_put_observed_not_replayed (test_colab_integration.IntegrationTests.test_04_unknown_put_observed_not_replayed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/source/test_colab_integration.py", line 132, in test_04_unknown_put_observed_not_replayed
+    r=self.execute()
+      ^^^^^^^^^^^^^^
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/source/test_colab_integration.py", line 107, in execute
+    return self.route.execute("fixture-task")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/generated/hepta_compute_base.py", line 1618, in execute
+    raise RouterError(code) from None
+hepta_compute_base.RouterError: COLAB_INPUT_WRAPPER_CHANGED
+
+======================================================================
+ERROR: test_05_lost_put_reply_recovers_exact_original (test_colab_integration.IntegrationTests.test_05_lost_put_reply_recovers_exact_original)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/source/test_colab_integration.py", line 141, in test_05_lost_put_reply_recovers_exact_original
+    r=self.execute();self.assertEqual(self.launcher.runs,0)
+      ^^^^^^^^^^^^^^
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/source/test_colab_integration.py", line 107, in execute
+    return self.route.execute("fixture-task")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/generated/hepta_compute_base.py", line 1618, in execute
+    raise RouterError(code) from None
+hepta_compute_base.RouterError: COLAB_INPUT_WRAPPER_CHANGED
+
+======================================================================
+ERROR: test_06_unknown_run_never_replayed (test_colab_integration.IntegrationTests.test_06_unknown_run_never_replayed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/source/test_colab_integration.py", line 148, in test_06_unknown_run_never_replayed
+    self.execute();self.route.execute("fixture-task")
+    ^^^^^^^^^^^^^^
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/source/test_colab_integration.py", line 107, in execute
+    return self.route.execute("fixture-task")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/generated/hepta_compute_base.py", line 1618, in execute
+    raise RouterError(code) from None
+hepta_compute_base.RouterError: COLAB_INPUT_WRAPPER_CHANGED
+
+======================================================================
+ERROR: test_07_context_job_mismatch_fails (test_colab_integration.IntegrationTests.test_07_context_job_mismatch_fails)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/source/test_colab_integration.py", line 151, in test_07_context_job_mismatch_fails
+    r=self.execute();r["effects"].pop("run")
+      ^^^^^^^^^^^^^^
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/source/test_colab_integration.py", line 107, in execute
+    return self.route.execute("fixture-task")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/generated/hepta_compute_base.py", line 1618, in execute
+    raise RouterError(code) from None
+hepta_compute_base.RouterError: COLAB_INPUT_WRAPPER_CHANGED
+
+======================================================================
+ERROR: test_08_ready_cross_job_refused (test_colab_integration.IntegrationTests.test_08_ready_cross_job_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/source/test_colab_integration.py", line 157, in test_08_ready_cross_job_refused
+    r=self.execute();receipt=copy.deepcopy(r["receipts"]["input_stage"])
+      ^^^^^^^^^^^^^^
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/source/test_colab_integration.py", line 107, in execute
+    return self.route.execute("fixture-task")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/generated/hepta_compute_base.py", line 1618, in execute
+    raise RouterError(code) from None
+hepta_compute_base.RouterError: COLAB_INPUT_WRAPPER_CHANGED
+
+======================================================================
+ERROR: test_10_profile_mismatch_refused_before_put (test_colab_integration.IntegrationTests.test_10_profile_mismatch_refused_before_put)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/source/test_colab_integration.py", line 168, in test_10_profile_mismatch_refused_before_put
+    r=self.execute();job=self.engine._job(r["adapter_job_id"])
+      ^^^^^^^^^^^^^^
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/source/test_colab_integration.py", line 107, in execute
+    return self.route.execute("fixture-task")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/generated/hepta_compute_base.py", line 1618, in execute
+    raise RouterError(code) from None
+hepta_compute_base.RouterError: COLAB_INPUT_WRAPPER_CHANGED
+
+======================================================================
+ERROR: test_13_exact_attestation_accepted (test_colab_integration.IntegrationTests.test_13_exact_attestation_accepted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/source/test_colab_integration.py", line 193, in test_13_exact_attestation_accepted
+    r=self.execute();r["outcome"]={"compute_succeeded":True}
+      ^^^^^^^^^^^^^^
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/source/test_colab_integration.py", line 107, in execute
+    return self.route.execute("fixture-task")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/generated/hepta_compute_base.py", line 1618, in execute
+    raise RouterError(code) from None
+hepta_compute_base.RouterError: COLAB_INPUT_WRAPPER_CHANGED
+
+======================================================================
+ERROR: test_14_foreign_attestation_rejected (test_colab_integration.IntegrationTests.test_14_foreign_attestation_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/source/test_colab_integration.py", line 198, in test_14_foreign_attestation_rejected
+    r=self.execute();r["outcome"]={"compute_succeeded":True}
+      ^^^^^^^^^^^^^^
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/source/test_colab_integration.py", line 107, in execute
+    return self.route.execute("fixture-task")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/dev/shm/wsp_colab_inputs_integration_5177_v1/integrated_v1/generated/hepta_compute_base.py", line 1618, in execute
+    raise RouterError(code) from None
+hepta_compute_base.RouterError: COLAB_INPUT_WRAPPER_CHANGED
+
+----------------------------------------------------------------------
+Ran 28 tests in 0.109s
+
+FAILED (errors=10)
