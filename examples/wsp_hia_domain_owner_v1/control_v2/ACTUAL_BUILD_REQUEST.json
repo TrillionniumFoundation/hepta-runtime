@@ -1,0 +1,18 @@
+{
+  "host": "rog",
+  "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "# Copyright 2026 Muvon Un Limited\n# SPDX-License-Identifier: Apache-2.0\n\"\"\"Exact stdlib source preflight before importing the task-owned owner module.\"\"\"\nimport hashlib,json,os,runpy,stat,sys\nfrom pathlib import Path\nROOT=Path(\"/home/qian-qi/wsp_hia_domain_owner_20261215_5177_v2\")\nSOURCE=ROOT/\"source\"\ndef read(path,limit):\n    if path.is_symlink():\n        raise ValueError(\"source symlink\")\n    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC|os.O_NONBLOCK)\n    with os.fdopen(fd,\"rb\") as stream:\n        before=os.fstat(stream.fileno())\n        if not stat.S_ISREG(before.st_mode) or before.st_size>limit or before.st_nlink!=1:\n            raise ValueError(\"bounded regular source required\")\n        raw=stream.read(limit+1)\n        after=os.fstat(stream.fileno())\n    stamp=lambda x:(x.st_dev,x.st_ino,x.st_size,x.st_mtime_ns,x.st_ctime_ns)\n    if stamp(before)!=stamp(after) or stamp(before)!=stamp(path.stat()):\n        raise ValueError(\"source changed during observation\")\n    return raw\ndef pin(raw):\n    return {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()}\nif len(sys.argv)<4 or sys.argv[2] not in (\"build\",\"qualify\"):\n    raise ValueError(\"frozen protocol/action/publication arguments required\")\nexpected=sys.argv[1]\nraw=read(SOURCE/\"PROTOCOL.json\",262144)\nif pin(raw)[\"sha256\"]!=expected:\n    raise ValueError(\"source protocol digest differs\")\nprotocol=json.loads(raw)\nif protocol[\"task_root\"]!=str(ROOT):\n    raise ValueError(\"fixed owner namespace differs\")\nfor name,identity in protocol[\"files\"].items():\n    if \"/\" in name or name.startswith(\".\") or pin(read(SOURCE/name,1048576))!=identity:\n        raise ValueError(\"frozen source differs\")\nsys.argv=[str(SOURCE/\"run_owner.py\"),sys.argv[2],\n          \"--protocol-sha256\",expected,\"--publication-commit\",sys.argv[3]]+sys.argv[4:]\nrunpy.run_path(str(SOURCE/\"run_owner.py\"),run_name=\"__main__\")\n",
+    "214db76bd9443fa92df354c5eea9ecdef1d35c6f929ca8836d4743a127bda985",
+    "build",
+    "bacd246291bf20dc033be1afce11f4d9eb938888"
+  ],
+  "idempotency_key": "wsp-hia-domain-owner-build-20261215-5177-v2",
+  "timeout_seconds": 180,
+  "cpu_quota_percent": 100,
+  "memory_max_bytes": 1073741824
+}
