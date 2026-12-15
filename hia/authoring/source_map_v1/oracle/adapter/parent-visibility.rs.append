@@ -1,9 +1,0 @@
-
-
-// Oracle-only entry; uses the unchanged original parser with a visibility bridge.
-pub fn oracle_entry(input: &serde_json::Value) -> serde_json::Value {
-    match parser::oracle_entry(input) {
-        Ok(value) => value,
-        Err(error) => serde_json::json!({"ok":false,"error":format!("{error:#}")}),
-    }
-}
