@@ -1,0 +1,147 @@
+{
+  "schema": "wsp-domain-final-v2-author-narrow-review-v1",
+  "kind": "AUTHOR_STATIC_TEXT_NOT_PYTHON_EXECUTION",
+  "v1_manifest": "b111baf022ab0685783869c196500378effc1e64",
+  "superseded_draft_manifest": "57b3aefe2f4efc3e93697eda98727561ef6c99a5",
+  "kernel_inverse_three_edits_exact": true,
+  "fixture_old_prefix_exact": true,
+  "fixture_added_block": "    wrong_parent=changed(sr,32,1)\n    bad(\"revoked_parent_generation_with_candidate_artifact\",wrong_parent,\n        event(wrong_parent,c.ROLLBACK,bindings,controller(bindings,10,11,7),\n              receipt_label=\"bad-revoked-parent-artifact\"),c.INVALID_STATE)\n    wrong_candidate=sr[:c.ACTIVE_ARTIFACT]+sr[c.BINDING_START+6*32:c.BINDING_START+7*32]\n    bad(\"revoked_candidate_generation_with_parent_artifact\",wrong_candidate,\n        event(wrong_candidate,c.ROLLBACK,bindings,controller(bindings,10,11,7),\n              receipt_label=\"bad-revoked-candidate-artifact\"),c.INVALID_STATE)\n    accepted_bad_parent=changed(s5,72,2)\n    bad(\"accepted_candidate_equals_parent_generation\",accepted_bad_parent,\n        event(accepted_bad_parent,c.REVOKE,bindings,bytes(800),\n              receipt_label=\"bad-accepted-parent\"),c.INVALID_STATE)\n    restored_bad_parent=changed(s6,72,3)\n    bad(\"restored_candidate_below_parent_generation\",restored_bad_parent,\n        event(restored_bad_parent,c.REVOKE,bindings,bytes(800),\n              receipt_label=\"bad-restored-parent\"),c.INVALID_STATE)\n",
+  "static_case_count": {
+    "direct_good": 10,
+    "risk_good": 7,
+    "direct_bad_excluding_loop": 28,
+    "explicit_stale_loop_items": 7,
+    "total": 52,
+    "success": 17,
+    "refusal": 35,
+    "method": "literal source call sites plus explicit seven-item tuple; not fixture execution"
+  },
+  "source_changes": [
+    {
+      "path": "owner_gate.pseudo",
+      "old": {
+        "bytes": 14537,
+        "sha256": "b087b36ce7a7b664b811ba5902771c0541a3fb488b718f5316057ebc571fcbb2"
+      },
+      "new": {
+        "bytes": 14622,
+        "sha256": "d37e9ebbac835e5c4ba0c70dcf3b6ad4a41ee51ae698b417e1e2084e1fa7cbbf"
+      }
+    },
+    {
+      "path": "wire.py",
+      "old": {
+        "bytes": 3767,
+        "sha256": "46327b1aff98b84885837d363efe582ddefee1f13234ad94afb84698354b7c3c"
+      },
+      "new": {
+        "bytes": 3849,
+        "sha256": "3f24c2fcde6568dc6932710c8253a59cd073f600fd0bfed85e1cf1f6126c374a"
+      }
+    },
+    {
+      "path": "fixtures.py",
+      "old": {
+        "bytes": 6386,
+        "sha256": "61fb56dec2f17579bba9a7d04821678bafd88af08dd321ff7826545567c3cc4f"
+      },
+      "new": {
+        "bytes": 7467,
+        "sha256": "8211e89b6a1a3dce5a01d310b2fd86e5f3c0c23cb5832667ca1fa9414dbcf5ec"
+      }
+    },
+    {
+      "path": "qualify_gate.py",
+      "old": {
+        "bytes": 6443,
+        "sha256": "53901d710b23fe4cfe49b3645234e12afbcec857272b34396c3d5f262af78c6b"
+      },
+      "new": {
+        "bytes": 6443,
+        "sha256": "673fa0a0239f1d293f2444fba562f90ecacba1e960b64fd242a28e4520409639"
+      }
+    },
+    {
+      "path": "run_owner.py",
+      "old": {
+        "bytes": 7215,
+        "sha256": "f6f8810745508f5e7372a0c1ca61dc9809d30ce6f38142be09b2dd59834b1b59"
+      },
+      "new": {
+        "bytes": 7215,
+        "sha256": "898d15f8a1630bf40c21b2e219a286047b70785ee93b45b74cf4f00c50fd8d23"
+      }
+    },
+    {
+      "path": "README.zh-CN.md",
+      "old": {
+        "bytes": 6798,
+        "sha256": "fa99643b71e723fe6fde3fc611b725577896586847d27cf7c984bdebe329bbef"
+      },
+      "new": {
+        "bytes": 7816,
+        "sha256": "51de4137dddd35b28f61a21d6ca232232f0c8a8ef26ef4e2e2a0016fdf1725b0"
+      }
+    },
+    {
+      "path": "MATH_AND_ABI.md",
+      "old": {
+        "bytes": 6058,
+        "sha256": "8b87fa5e0c1780060b0fac3eceebf9f499c8c407c4b2c7c8a0436ce5b9bff78b"
+      },
+      "new": {
+        "bytes": 7379,
+        "sha256": "00f2d35db38b14f393678ce82f2d0a49980a4cffc98de6fc72eab0bdda712688"
+      }
+    },
+    {
+      "path": "run_bootstrap.py",
+      "old": {
+        "bytes": 1880,
+        "sha256": "1d7c8148e297575e685072d5494e6507bffcdf522aea5608cfd66a1b2806fada"
+      },
+      "new": {
+        "bytes": 1880,
+        "sha256": "a0256d84dca1e70545fd7835497356b52de1fb9eaea8ab238348221f76d70a4f"
+      }
+    },
+    {
+      "path": "V2_AMENDMENT.md",
+      "old": null,
+      "new": {
+        "bytes": 1745,
+        "sha256": "0a247eb7a038d29fb330639a81b0e47d1ac9d79e9b1b0b911d528e15e862a09c"
+      }
+    },
+    {
+      "path": "PROTOCOL.json",
+      "old": {
+        "bytes": 8370,
+        "sha256": "b1883c99dde910212b452597e7402d36572d7ba5b32694c095965008dbf73ab7"
+      },
+      "new": {
+        "bytes": 9113,
+        "sha256": "214db76bd9443fa92df354c5eea9ecdef1d35c6f929ca8836d4743a127bda985"
+      }
+    }
+  ],
+  "unchanged_source": [
+    "domain_contract.py",
+    "durable.py",
+    "build_gate.py",
+    "stage_source.py"
+  ],
+  "risk_predicate_unchanged": true,
+  "ABI_and_resource_limits_unchanged": true,
+  "actual": {
+    "AST": 0,
+    "import": 0,
+    "fixture_construction": 0,
+    "build": 0,
+    "native": 0,
+    "host_calls": 0,
+    "model": 0,
+    "DP": 0,
+    "Git_ref_changes": 0
+  }
+}

@@ -1,0 +1,274 @@
+{
+  "schema": "wsp-hia-domain-owner-qualification-protocol-v1",
+  "status": "FROZEN_SOURCE_UNEXECUTED_REQUIRES_ROOT_REVIEW_AND_GO",
+  "task_root": "/home/qian-qi/wsp_hia_domain_owner_20261215_5177_v2",
+  "scope": "fixed-fit53-research-domain-gate-only",
+  "files": {
+    "domain_contract.py": {
+      "bytes": 3344,
+      "sha256": "a9df8ea15a5d7ee57363bf950a878308c185f03cde72dfa3f30f1e1d21c6f4d4"
+    },
+    "owner_gate.pseudo": {
+      "bytes": 14622,
+      "sha256": "d37e9ebbac835e5c4ba0c70dcf3b6ad4a41ee51ae698b417e1e2084e1fa7cbbf"
+    },
+    "durable.py": {
+      "bytes": 2643,
+      "sha256": "81ea5b7aa4bcc15a5480bbe46d7c02e9468905b40dd44a772dadb9edd53f1cf4"
+    },
+    "wire.py": {
+      "bytes": 3849,
+      "sha256": "3f24c2fcde6568dc6932710c8253a59cd073f600fd0bfed85e1cf1f6126c374a"
+    },
+    "fixtures.py": {
+      "bytes": 7467,
+      "sha256": "8211e89b6a1a3dce5a01d310b2fd86e5f3c0c23cb5832667ca1fa9414dbcf5ec"
+    },
+    "build_gate.py": {
+      "bytes": 6692,
+      "sha256": "2fb806c099f506332b4de2d0b34e2d0524735e11170c6618b9cd01314874a05e"
+    },
+    "qualify_gate.py": {
+      "bytes": 6443,
+      "sha256": "673fa0a0239f1d293f2444fba562f90ecacba1e960b64fd242a28e4520409639"
+    },
+    "run_owner.py": {
+      "bytes": 7215,
+      "sha256": "898d15f8a1630bf40c21b2e219a286047b70785ee93b45b74cf4f00c50fd8d23"
+    },
+    "stage_source.py": {
+      "bytes": 4845,
+      "sha256": "88c615638d1851e375351efb77e467b548ff6081f0846c93f75af1d52254d42f"
+    },
+    "README.zh-CN.md": {
+      "bytes": 7816,
+      "sha256": "51de4137dddd35b28f61a21d6ca232232f0c8a8ef26ef4e2e2a0016fdf1725b0"
+    },
+    "MATH_AND_ABI.md": {
+      "bytes": 7379,
+      "sha256": "00f2d35db38b14f393678ce82f2d0a49980a4cffc98de6fc72eab0bdda712688"
+    },
+    "run_bootstrap.py": {
+      "bytes": 1880,
+      "sha256": "a0256d84dca1e70545fd7835497356b52de1fb9eaea8ab238348221f76d70a4f"
+    },
+    "V2_AMENDMENT.md": {
+      "bytes": 1745,
+      "sha256": "0a247eb7a038d29fb330639a81b0e47d1ac9d79e9b1b0b911d528e15e862a09c"
+    }
+  },
+  "contract_constants": {
+    "VERSION": "1",
+    "STATE_BYTES": "1024",
+    "EVENT_BYTES": "2048",
+    "FOREIGN_MAX_EXTENT": "2048",
+    "STATE_MAGIC": "13877276702692183",
+    "EVENT_MAGIC": "13887129357669207",
+    "RISK_MAGIC": "13875095094186839",
+    "SCOPE": "2",
+    "MAX_U64": "18446744073709551615",
+    "SIGN": "9223372036854775808",
+    "MAX_SIGNED_MAGNITUDE": "36028797018963968",
+    "MIN_SIGNED_WORD": "18410715276690587648",
+    "BINDING_START": "128",
+    "BINDING_COUNT": "24",
+    "CONTROLLER_AT": "896",
+    "RISK_AT": "1696",
+    "RISK_VALUES": "1760",
+    "EVENT_RECEIPT": "1952",
+    "EVENT_PREVIOUS": "1984",
+    "EVENT_RESERVED": "2016",
+    "LAST_CONTROLLER": "896",
+    "LAST_CERTIFICATE": "928",
+    "LAST_RECEIPT": "960",
+    "ACTIVE_ARTIFACT": "992",
+    "INSPECT": "1",
+    "PLAN": "2",
+    "EDIT": "3",
+    "VERIFY": "4",
+    "ACCEPT": "5",
+    "ROLLBACK": "6",
+    "REVOKE": "7",
+    "EMPTY": "0",
+    "INSPECTED": "1",
+    "PLANNED": "2",
+    "EDITED": "3",
+    "VERIFIED": "4",
+    "ACCEPTED": "5",
+    "ROLLBACK_REQUIRED": "6",
+    "RESTORED": "7",
+    "REVOKED": "8",
+    "UNVERIFIED": "0",
+    "PASS": "1",
+    "FAIL": "2",
+    "UNRESOLVED": "3",
+    "INVALID_EXTENT": "4294967295",
+    "INVALID_STATE": "4294967294",
+    "INVALID_EVENT": "4294967293",
+    "INVALID_BINDING": "4294967292",
+    "STALE_HANDLE": "4294967291",
+    "INVALID_TRANSITION": "4294967290",
+    "INVALID_RECEIPT": "4294967289",
+    "INVALID_CONTROLLER": "4294967288",
+    "INVALID_RISK": "4294967287",
+    "COUNTER_EXHAUSTED": "4294967286",
+    "C_STATE_MAGIC": "13887211230483287",
+    "C_VERSION": "1",
+    "C_SCOPE": "1",
+    "C_BINDING_COUNT": "17",
+    "C_ALL_GATES": "7",
+    "C_LAST_RECEIPT": "608",
+    "C_ARTIFACT_RECEIPT": "640",
+    "C_EDIT_RECEIPT": "768",
+    "C_ROLLBACK_RECEIPT": "736",
+    "C_P_INSPECTED": "1",
+    "C_P_PLANNED": "2",
+    "C_P_EDIT_PENDING": "3",
+    "C_P_STAGED": "4",
+    "C_P_VERIFYING": "5",
+    "C_P_VERIFIED": "6",
+    "C_P_ACCEPTED_LOCAL": "7",
+    "C_P_ROLLBACK_REQUIRED": "8",
+    "C_P_ROLLING_BACK": "9",
+    "C_P_ROLLED_BACK": "10",
+    "C_P_QUARANTINED": "11",
+    "C_P_CANCELLED": "12",
+    "C_OUT_FAIL": "2",
+    "C_OUT_ERROR": "3"
+  },
+  "compiler": {
+    "repository": "TrillionniumFoundation/Hepta",
+    "commit": "4eb5d1242f49745f5bceb2134e2db5f189952478",
+    "tree": "6f45fc642d03dc3500229b86b32540424cc42929",
+    "root": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/wsp_branch_dag_dependencies_20261215_5177_v1/Hepta",
+    "prior_exact_stage_blob": "3e60d513d90d49e5ebdb08b286c90e5e2f19fbfd",
+    "new_checkout": false
+  },
+  "support": {
+    "root": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/wsp_branch_dag_dependencies_20261215_5177_v1/runtime/examples/wsp18_native_ldlt",
+    "files": {
+      "author_support.py": {
+        "bytes": 10613,
+        "sha256": "2587e4a96e56ca33fb92c719fbb11a9a294e3f10c69dea24c679615fb66deda8"
+      },
+      "upstream/finite_binary64.hepta": {
+        "bytes": 28700,
+        "sha256": "9c79fd920948720c56b1f4713c17c9eb6a23ab17338ffd6394a3795ef717313b"
+      },
+      "upstream/provenance.json": {
+        "bytes": 804,
+        "sha256": "9afb573894049f4916f3df450bb7da36446dc2639cb88ec68a45014ba0535603"
+      }
+    }
+  },
+  "runtime": {
+    "python": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "version": "3.12.16",
+    "python_image": {
+      "bytes": 21233840,
+      "sha256": "869ff4b1d2d51e48d4b8cbba2decabccf5a4dc1c57c3890079dd486070eb6dff"
+    },
+    "platform": "Linux x86_64 little-endian",
+    "cpu_affinity": [
+      0
+    ],
+    "numpy_scipy_imports": 0
+  },
+  "keys": {
+    "stage": "wsp-hia-domain-owner-stage-20261215-5177-v2",
+    "build": "wsp-hia-domain-owner-build-20261215-5177-v2",
+    "qualify": "wsp-hia-domain-owner-qualify-20261215-5177-v2"
+  },
+  "limits": {
+    "stage": {
+      "cpu_seconds": 10,
+      "address_space_bytes": 536870912,
+      "H_seconds": 40
+    },
+    "build": {
+      "cpu_seconds": 120,
+      "address_space_bytes": 1073741824,
+      "acceptance_seconds": 120,
+      "child_wall_seconds": 150,
+      "H_seconds": 180
+    },
+    "qualify": {
+      "cpu_seconds": 20,
+      "address_space_bytes": 536870912,
+      "acceptance_seconds": 20,
+      "child_wall_seconds": 30,
+      "H_seconds": 60
+    },
+    "resource_scope": "per-process RLIMIT_AS/CPU plus fixed CPU0; H configured caps separately; no aggregate bound inferred from RLIMIT",
+    "finalization": "separate bounded original child reap; fsync failure retained; no crash-durability theorem"
+  },
+  "budget": {
+    "shared_builds_max": 1,
+    "new_gate_synthetic_calls_max": 52,
+    "successful_state_returns_expected": 17,
+    "refusals_expected": 35,
+    "alias_high_word_cases": 2,
+    "old_controller_calls": 0,
+    "old_patch_calls": 0,
+    "old_DAG_calls": 0,
+    "model_calls": 0,
+    "DP_calls": 0,
+    "solver_calls": 0,
+    "checkpoint_reads": 0,
+    "production_registration": 0
+  },
+  "qualification": {
+    "expected_entry": "wspdomv1_f9",
+    "return_word_bits": 64,
+    "state_bytes": 1024,
+    "event_bytes": 2048,
+    "output_bytes": 1024,
+    "all_inputs_readonly": true,
+    "rejected_output_unchanged": true,
+    "fixed_matrix_no_seed": true,
+    "no_retry": true,
+    "build_acceptance": "Root must bind authoritative original successful/reaped H build job and exact BUILD_BINDING bytes before filling the qualification request placeholder."
+  },
+  "invariants": {
+    "stable_private_parent_required": true,
+    "all_model_writers_and_handle_users_must_share_store_fence": true,
+    "opaque_hashes_are_not_authentication": true,
+    "full_original_controller_ledger_required": true,
+    "UNKNOWN_is_observe_original_only": true,
+    "host_failure_after_acceptance_is_not_automatically_rolled_back": true,
+    "whole_gzip_restore_is_host_obligation": true,
+    "only_research_slot_scope": 2,
+    "INSPECT_is_prebound_candidate_transaction_open_not_native_planning": true,
+    "old_controller_rollback_sequences_supported": [
+      10,
+      11
+    ],
+    "early_old_controller_rollback_sequences_8_9_not_supported": true,
+    "fixture_wire_is_not_a_real_interval_decoder": true
+  },
+  "source_review_base": {
+    "runtime_main": "f9dfe4f4b7ddebe0f715c051b0a1dac31316fbf9",
+    "runtime_research": "99f842a8c8c1985e5a3ac5b4cca14af4f9fd1eef",
+    "runtime_current_11_HIA_catalog_blob": "3a3d4f3100a3a4d1091f7af806da1049e5ccb18a",
+    "original_controller_blob": "b119be17aef072b539cd546b259ee85749251928"
+  },
+  "actual_preparation": {
+    "Python_AST": 0,
+    "Python_import": 0,
+    "fixture_construction": 0,
+    "compile": 0,
+    "native": 0,
+    "model": 0,
+    "DP": 0,
+    "solver": 0,
+    "host_calls": 0,
+    "Git_ref_updates": 0
+  },
+  "source_revision": 2,
+  "history": {
+    "v1_manifest_blob": "b111baf022ab0685783869c196500378effc1e64",
+    "v1_protocol_sha256": "b1883c99dde910212b452597e7402d36572d7ba5b32694c095965008dbf73ab7",
+    "v1_executed": false,
+    "prepublication_v2_superseded_manifest": "57b3aefe2f4efc3e93697eda98727561ef6c99a5"
+  }
+}

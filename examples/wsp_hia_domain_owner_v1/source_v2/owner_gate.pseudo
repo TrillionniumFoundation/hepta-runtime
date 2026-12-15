@@ -1,0 +1,388 @@
+# Copyright 2026 Muvon Un Limited
+# SPDX-License-Identifier: Apache-2.0
+def equal_digest(a:readbuf,ao:u64,b:readbuf,bo:u64)->bool:
+    return load(a,ao)==load(b,bo) and load(a,ao+8)==load(b,bo+8) and load(a,ao+16)==load(b,bo+16) and load(a,ao+24)==load(b,bo+24)
+
+def zero_range(a:readbuf,start:u64,stop:u64)->bool:
+    i=start
+    while i<stop:
+        if load(a,i)!=0:
+            return False
+        i=i+8
+    return True
+
+def signed_less(a:u64,b:u64)->bool:
+    return (a^SIGN)<(b^SIGN)
+
+def controller_load(s:readbuf,at:u64)->u64:
+    return load(s,CONTROLLER_AT+at)
+
+def controller_zero(s:readbuf,start:u64,stop:u64)->bool:
+    return zero_range(s,CONTROLLER_AT+start,CONTROLLER_AT+stop)
+
+def validate_controller_state(s:readbuf)->bool:
+    if controller_load(s,0)!=C_STATE_MAGIC or controller_load(s,8)!=C_VERSION:
+        return False
+    phase=controller_load(s,16)
+    if phase<C_P_INSPECTED or phase>C_P_CANCELLED:
+        return False
+    if controller_load(s,24)==0 or controller_load(s,48)!=C_SCOPE:
+        return False
+    mask=controller_load(s,32)
+    if mask!=0 and mask!=1 and mask!=3 and mask!=7:
+        return False
+    failed_gate=controller_load(s,56)
+    if failed_gate!=0 and failed_gate!=1 and failed_gate!=2 and failed_gate!=4 and failed_gate!=17 and failed_gate!=18 and failed_gate!=20:
+        return False
+    failure=controller_load(s,40)
+    if failure!=0 and failure!=C_OUT_FAIL and failure!=C_OUT_ERROR:
+        return False
+    if failed_gate!=0:
+        if phase<C_P_ROLLBACK_REQUIRED or phase==C_P_CANCELLED or failure==0:
+            return False
+        if ((mask==0 and (failed_gate&7)==1) or (mask==1 and (failed_gate&7)==2) or (mask==3 and (failed_gate&7)==4))==False:
+            return False
+    if phase<=C_P_STAGED or phase==C_P_CANCELLED:
+        if mask!=0:
+            return False
+    if phase==C_P_VERIFYING and mask==7:
+        return False
+    if phase==C_P_VERIFIED or phase==C_P_ACCEPTED_LOCAL:
+        if mask!=C_ALL_GATES:
+            return False
+    if phase==C_P_ROLLBACK_REQUIRED or phase==C_P_QUARANTINED:
+        if failure!=C_OUT_FAIL and failure!=C_OUT_ERROR:
+            return False
+    elif phase<=C_P_ACCEPTED_LOCAL or phase==C_P_CANCELLED:
+        if failure!=0:
+            return False
+    i=0
+    while i<C_BINDING_COUNT:
+        at=64+32*i
+        if i<9 or i>14:
+            if controller_zero(s,at,at+32):
+                return False
+        i=i+1
+    plan_empty=controller_zero(s,352,384)
+    i=9
+    while i<15:
+        at=64+32*i
+        if controller_zero(s,at,at+32)!=plan_empty:
+            return False
+        i=i+1
+    if phase==C_P_INSPECTED:
+        if plan_empty==False:
+            return False
+    elif phase!=C_P_CANCELLED:
+        if plan_empty:
+            return False
+    if controller_zero(s,C_LAST_RECEIPT,C_LAST_RECEIPT+32):
+        return False
+    i=0
+    while i<3:
+        at=C_ARTIFACT_RECEIPT+32*i
+        if (mask&(1<<i))!=0:
+            if controller_zero(s,at,at+32):
+                return False
+        else:
+            if controller_zero(s,at,at+32)==False:
+                return False
+        i=i+1
+    if phase>=C_P_STAGED and phase<=C_P_ACCEPTED_LOCAL:
+        if controller_zero(s,C_EDIT_RECEIPT,C_EDIT_RECEIPT+32):
+            return False
+    if phase<=C_P_EDIT_PENDING or phase==C_P_CANCELLED:
+        if controller_zero(s,C_EDIT_RECEIPT,C_EDIT_RECEIPT+32)==False:
+            return False
+    if phase==C_P_ROLLED_BACK:
+        if controller_zero(s,C_ROLLBACK_RECEIPT,C_ROLLBACK_RECEIPT+32):
+            return False
+    elif phase!=C_P_QUARANTINED:
+        if controller_zero(s,C_ROLLBACK_RECEIPT,C_ROLLBACK_RECEIPT+32)==False:
+            return False
+    return True
+
+def controller_bound(e:readbuf,op:u64)->bool:
+    i=0
+    while i<C_BINDING_COUNT:
+        at=CONTROLLER_AT+64+32*i
+        if op==INSPECT and i>=9 and i<=14:
+            if zero_range(e,at,at+32)==False:
+                return False
+        elif equal_digest(e,at,e,BINDING_START+32*i)==False:
+            return False
+        i=i+1
+    return True
+
+def state_valid(s:readbuf)->bool:
+    if load(s,0)!=STATE_MAGIC or load(s,8)!=VERSION or load(s,88)!=SCOPE:
+        return False
+    phase=load(s,16)
+    active=load(s,32)
+    high=load(s,40)
+    candidate=load(s,64)
+    parent=load(s,72)
+    verdict=load(s,80)
+    if phase<INSPECTED or phase>REVOKED or load(s,24)==0 or active==0 or parent==0:
+        return False
+    if active>high or parent>high or candidate>high or verdict>UNRESOLVED:
+        return False
+    if zero_range(s,96,128)==False:
+        return False
+    i=0
+    while i<BINDING_COUNT:
+        at=BINDING_START+32*i
+        if zero_range(s,at,at+32):
+            return False
+        i=i+1
+    if zero_range(s,LAST_RECEIPT,LAST_RECEIPT+32) or zero_range(s,LAST_CONTROLLER,LAST_CONTROLLER+32):
+        return False
+    if phase==INSPECTED:
+        if candidate!=0 or active!=parent or verdict!=UNVERIFIED:
+            return False
+    elif phase>=PLANNED and phase<=VERIFIED:
+        if candidate<=active or candidate!=high or active!=parent:
+            return False
+    elif phase==ACCEPTED:
+        if active!=candidate or candidate!=high or candidate<=parent:
+            return False
+    elif phase==ROLLBACK_REQUIRED:
+        if active!=parent or candidate<=active or candidate!=high:
+            return False
+    elif phase==RESTORED:
+        if active!=high or candidate==0 or active<=candidate or candidate<=parent:
+            return False
+    if phase==REVOKED:
+        if candidate==0:
+            if active!=parent or verdict!=UNVERIFIED:
+                return False
+        elif candidate!=high or candidate<=parent:
+            return False
+        elif active!=parent and active!=candidate:
+            return False
+        if active==candidate and verdict!=PASS:
+            return False
+    if verdict!=UNVERIFIED:
+        if equal_digest(s,LAST_CERTIFICATE,s,BINDING_START+21*32)==False:
+            return False
+    elif zero_range(s,LAST_CERTIFICATE,LAST_CERTIFICATE+32)==False:
+        return False
+    if phase==VERIFIED or phase==ACCEPTED:
+        if verdict!=PASS or equal_digest(s,LAST_CERTIFICATE,s,BINDING_START+21*32)==False:
+            return False
+    elif phase<=EDITED:
+        if verdict!=UNVERIFIED or zero_range(s,LAST_CERTIFICATE,LAST_CERTIFICATE+32)==False:
+            return False
+    elif phase==ROLLBACK_REQUIRED:
+        if verdict!=FAIL and verdict!=UNRESOLVED:
+            return False
+    if phase==ACCEPTED:
+        return equal_digest(s,ACTIVE_ARTIFACT,s,BINDING_START+9*32)
+    if phase==REVOKED:
+        if active==parent:
+            return equal_digest(s,ACTIVE_ARTIFACT,s,BINDING_START+6*32)
+        return equal_digest(s,ACTIVE_ARTIFACT,s,BINDING_START+9*32)
+    return equal_digest(s,ACTIVE_ARTIFACT,s,BINDING_START+6*32)
+
+def risk_verdict(e:readbuf)->u64:
+    if load(e,RISK_AT)!=RISK_MAGIC or load(e,RISK_AT+8)!=VERSION:
+        return INVALID_RISK
+    if load(e,RISK_AT+16)!=32 or load(e,RISK_AT+24)!=4 or load(e,RISK_AT+32)!=16:
+        return INVALID_RISK
+    if load(e,RISK_AT+40)!=64 or load(e,RISK_AT+48)!=64 or load(e,RISK_AT+56)!=64:
+        return INVALID_RISK
+    i=0
+    lower_sum=0
+    upper_sum=0
+    definite_failure=False
+    certified=True
+    while i<12:
+        lo=load(e,RISK_VALUES+16*i)
+        hi=load(e,RISK_VALUES+16*i+8)
+        if signed_less(lo,MIN_SIGNED_WORD) or signed_less(MAX_SIGNED_MAGNITUDE,hi) or signed_less(hi,lo):
+            return INVALID_RISK
+        if i<4:
+            lower_sum=lower_sum+lo
+            upper_sum=upper_sum+hi
+        if i<8:
+            if signed_less(lo,0):
+                certified=False
+            if signed_less(hi,0):
+                definite_failure=True
+        else:
+            if signed_less(0,hi):
+                certified=False
+            if signed_less(0,lo):
+                definite_failure=True
+        i=i+1
+    if signed_less(0,lower_sum)==False:
+        certified=False
+    if signed_less(0,upper_sum)==False:
+        definite_failure=True
+    if definite_failure:
+        return FAIL
+    if certified:
+        return PASS
+    return UNRESOLVED
+
+def entry(state:readbuf,event:readbuf,output:mutbuf)->u32:
+    if length(state)!=STATE_BYTES or length(event)!=EVENT_BYTES or length(output)!=STATE_BYTES:
+        return INVALID_EXTENT
+    if load(event,0)!=EVENT_MAGIC or load(event,8)!=VERSION or load(event,64)!=SCOPE:
+        return INVALID_EVENT
+    if zero_range(event,72,88)==False or zero_range(event,112,128)==False or zero_range(event,EVENT_RESERVED,EVENT_BYTES)==False:
+        return INVALID_EVENT
+    op=load(event,16)
+    if op<INSPECT or op>REVOKE:
+        return INVALID_EVENT
+    phase=load(state,16)
+    sequence=load(state,24)
+    active=load(state,32)
+    high=load(state,40)
+    epoch=load(state,48)
+    revocation=load(state,56)
+    candidate=load(state,64)
+    parent=load(state,72)
+    verdict=load(state,80)
+    i=0
+    while i<BINDING_COUNT:
+        at=BINDING_START+32*i
+        if zero_range(event,at,at+32):
+            return INVALID_BINDING
+        if op!=INSPECT and equal_digest(event,at,state,at)==False:
+            return INVALID_BINDING
+        i=i+1
+    if op==INSPECT:
+        if zero_range(state,0,STATE_BYTES)==False or load(event,24)!=EMPTY or load(event,32)!=0:
+            return INVALID_STATE
+        active=load(event,40)
+        high=load(event,96)
+        epoch=load(event,48)
+        revocation=load(event,56)
+        parent=active
+        candidate=0
+        if active==0 or high<active or load(event,88)!=0 or load(event,104)!=active:
+            return STALE_HANDLE
+        if zero_range(event,EVENT_PREVIOUS,EVENT_PREVIOUS+32)==False:
+            return INVALID_RECEIPT
+    else:
+        if state_valid(state)==False:
+            return INVALID_STATE
+        if load(event,24)!=phase or load(event,32)!=sequence or load(event,40)!=active or load(event,48)!=epoch or load(event,56)!=revocation or load(event,88)!=candidate or load(event,96)!=high or load(event,104)!=parent:
+            return STALE_HANDLE
+        if equal_digest(event,EVENT_PREVIOUS,state,LAST_RECEIPT)==False:
+            return INVALID_RECEIPT
+    if sequence==MAX_U64:
+        return COUNTER_EXHAUSTED
+    if zero_range(event,EVENT_RECEIPT,EVENT_RECEIPT+32) or equal_digest(event,EVENT_RECEIPT,event,EVENT_PREVIOUS):
+        return INVALID_RECEIPT
+    if op==REVOKE:
+        if phase<INSPECTED or phase>ACCEPTED:
+            return INVALID_TRANSITION
+        if zero_range(event,CONTROLLER_AT,EVENT_RECEIPT)==False:
+            return INVALID_EVENT
+    else:
+        if controller_bound(event,op)==False:
+            return INVALID_CONTROLLER
+        if op!=VERIFY and zero_range(event,RISK_AT,EVENT_RECEIPT)==False:
+            return INVALID_RISK
+    next_phase=phase
+    if op==INSPECT:
+        if load(event,CONTROLLER_AT+16)!=C_P_INSPECTED or load(event,CONTROLLER_AT+24)!=1:
+            return INVALID_CONTROLLER
+        next_phase=INSPECTED
+    elif op==PLAN:
+        if phase!=INSPECTED:
+            return INVALID_TRANSITION
+        if high==MAX_U64:
+            return COUNTER_EXHAUSTED
+        if load(event,CONTROLLER_AT+16)!=C_P_PLANNED or load(event,CONTROLLER_AT+24)!=2:
+            return INVALID_CONTROLLER
+        high=high+1
+        candidate=high
+        next_phase=PLANNED
+    elif op==EDIT:
+        if phase!=PLANNED:
+            return INVALID_TRANSITION
+        if load(event,CONTROLLER_AT+16)!=C_P_STAGED or load(event,CONTROLLER_AT+24)!=4:
+            return INVALID_CONTROLLER
+        next_phase=EDITED
+    elif op==VERIFY:
+        if phase!=EDITED:
+            return INVALID_TRANSITION
+        if load(event,CONTROLLER_AT+24)!=8:
+            return INVALID_CONTROLLER
+        if load(event,CONTROLLER_AT+16)!=C_P_VERIFIED and load(event,CONTROLLER_AT+16)!=C_P_ROLLBACK_REQUIRED:
+            return INVALID_CONTROLLER
+        if load(event,CONTROLLER_AT+16)==C_P_ROLLBACK_REQUIRED:
+            if load(event,CONTROLLER_AT+32)!=3 or load(event,CONTROLLER_AT+56)!=4:
+                return INVALID_CONTROLLER
+        verdict=risk_verdict(event)
+        if verdict==INVALID_RISK:
+            return INVALID_RISK
+        if load(event,CONTROLLER_AT+16)==C_P_ROLLBACK_REQUIRED:
+            verdict=FAIL
+        next_phase=ROLLBACK_REQUIRED
+        if verdict==PASS:
+            next_phase=VERIFIED
+    elif op==ACCEPT:
+        if phase!=VERIFIED or verdict!=PASS:
+            return INVALID_TRANSITION
+        if load(event,CONTROLLER_AT+16)!=C_P_ACCEPTED_LOCAL or load(event,CONTROLLER_AT+24)!=9:
+            return INVALID_CONTROLLER
+        if epoch==MAX_U64:
+            return COUNTER_EXHAUSTED
+        active=candidate
+        epoch=epoch+1
+        next_phase=ACCEPTED
+    elif op==ROLLBACK:
+        if phase!=EDITED and phase!=VERIFIED and phase!=ACCEPTED and phase!=ROLLBACK_REQUIRED and phase!=REVOKED:
+            return INVALID_TRANSITION
+        if candidate==0:
+            return INVALID_TRANSITION
+        if load(event,CONTROLLER_AT+16)!=C_P_ROLLED_BACK:
+            return INVALID_CONTROLLER
+        if load(event,CONTROLLER_AT+24)!=10 and load(event,CONTROLLER_AT+24)!=11:
+            return INVALID_CONTROLLER
+        if high==MAX_U64 or epoch==MAX_U64 or revocation==MAX_U64:
+            return COUNTER_EXHAUSTED
+        high=high+1
+        active=high
+        epoch=epoch+1
+        revocation=revocation+1
+        next_phase=RESTORED
+        activate_parent=True
+    elif op==REVOKE:
+        if epoch==MAX_U64 or revocation==MAX_U64:
+            return COUNTER_EXHAUSTED
+        epoch=epoch+1
+        revocation=revocation+1
+        next_phase=REVOKED
+    if op!=REVOKE:
+        if validate_controller_state(event)==False:
+            return INVALID_CONTROLLER
+    copy_range(output,state,0,0,STATE_BYTES)
+    if op==INSPECT:
+        copy_range(output,event,BINDING_START,BINDING_START,BINDING_COUNT*32)
+    put(output,0,STATE_MAGIC)
+    put(output,8,VERSION)
+    put(output,16,next_phase)
+    put(output,24,sequence+1)
+    put(output,32,active)
+    put(output,40,high)
+    put(output,48,epoch)
+    put(output,56,revocation)
+    put(output,64,candidate)
+    put(output,72,parent)
+    put(output,80,verdict)
+    put(output,88,SCOPE)
+    copy_range(output,event,LAST_RECEIPT,EVENT_RECEIPT,32)
+    if op!=REVOKE:
+        copy_range(output,event,LAST_CONTROLLER,CONTROLLER_AT+C_LAST_RECEIPT,32)
+    if op==VERIFY:
+        copy_range(output,event,LAST_CERTIFICATE,BINDING_START+21*32,32)
+    if op==ACCEPT:
+        copy_range(output,event,ACTIVE_ARTIFACT,BINDING_START+9*32,32)
+    if op==INSPECT or op==ROLLBACK:
+        copy_range(output,event,ACTIVE_ARTIFACT,BINDING_START+6*32,32)
+    return STATE_BYTES
