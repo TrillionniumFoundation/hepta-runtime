@@ -1,0 +1,15 @@
+{
+  "host": "rog",
+  "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+  "cpu_quota_percent": 100,
+  "args": [
+    "-I",
+    "-B",
+    "-c",
+    "import hashlib,pathlib,runpy,sys\np=pathlib.Path(\"/home/qian-qi/wsp_fixed66_rog_direct_20261215_5177_v1/tools/run_science_owner.py\")\nr=p.read_bytes()\nif len(r)!=4965 or hashlib.sha256(r).hexdigest()!=\"5f02efac394ac28b8ea6d7b2f70dbeb9069e7b5214a03c9e1b726ce8fb4ea990\":raise RuntimeError(\"fixed entry identity\")\nif len(sys.argv)!=2 or len(sys.argv[1])!=64 or set(sys.argv[1])-set(\"0123456789abcdef\"):raise RuntimeError(\"single qualification authority hash\")\nsys.argv=[str(p),\"--qualification-acceptance-sha256\",sys.argv[1]]\nrunpy.run_path(str(p),run_name=\"__main__\")\n",
+    "a79608827ecabf4f85aefd99d2a99768c344a27f380b98bb8e0370384e5920d2"
+  ],
+  "idempotency_key": "wsp-fixed66-rog-science-20261215-5177-v1",
+  "timeout_seconds": 140,
+  "memory_max_bytes": 1073741824
+}

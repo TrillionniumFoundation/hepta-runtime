@@ -1,0 +1,14 @@
+{
+  "host": "rog",
+  "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+  "cpu_quota_percent": 100,
+  "args": [
+    "-I",
+    "-B",
+    "-c",
+    "import hashlib,pathlib,runpy,sys\np=pathlib.Path(\"/home/qian-qi/wsp_fixed66_rog_direct_20261215_5177_v1/tools/qualify_abi3.py\")\nr=p.read_bytes()\nif len(r)!=7173 or hashlib.sha256(r).hexdigest()!=\"2dd99c028553fe740cff8cfa35185cecbef73b87c5aae6507dcdf07f4f329b61\":raise RuntimeError(\"fixed entry identity\")\nsys.argv=[str(p),\"--source-dir\",\"/home/qian-qi/wsp_fixed66_rog_direct_20261215_5177_v1/source_v4\",\"--image\",\"/home/qian-qi/wsp_fixed66_rog_direct_20261215_5177_v1/originals/native/q32_branch_dag.so\",\"--out\",\"/home/qian-qi/wsp_fixed66_rog_direct_20261215_5177_v1/run/rog_abi3_attempt_v1\"]\nrunpy.run_path(str(p),run_name=\"__main__\")\n"
+  ],
+  "idempotency_key": "wsp-fixed66-rog-abi3-20261215-5177-v1",
+  "timeout_seconds": 10,
+  "memory_max_bytes": 268435456
+}
