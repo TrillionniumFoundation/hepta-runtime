@@ -1,0 +1,467 @@
+{
+  "schema": "CB85-existing-owner-text-diff-v1",
+  "reference": {
+    "commit": "12fea7af73fe723edfeab81f2c66421c70c2b65f",
+    "blob": "271251c5e531a767d52030d8291a9d588225dede",
+    "bytes": 5484,
+    "sha256": "0e99a0eddf9fc9d7308d4e42e43c06618f8364550e3738342f5c818b69aee1c9"
+  },
+  "current": {
+    "path": "source_v1/owner.py",
+    "bytes": 5486,
+    "sha256": "9e46edf3fb88f825c05ab7c5d75fc33a3e5e1fedb263cb186f0abadf67f5d106"
+  },
+  "algorithm": "line LCS, equal lines omitted; source-only inspection",
+  "changes": [
+    {
+      "kind": "removed",
+      "line": 1,
+      "text": "\"\"\"Single-owned-process launcher; no provider allocation and no retry.\"\"\""
+    },
+    {
+      "kind": "added",
+      "line": 1,
+      "text": "\"\"\"One direct child; fixed timeout, owned-group kill and reap, no retry.\"\"\""
+    },
+    {
+      "kind": "removed",
+      "line": 3,
+      "text": "import argparse,hashlib,json,os,resource,signal,subprocess,sys,time,traceback"
+    },
+    {
+      "kind": "added",
+      "line": 3,
+      "text": "import argparse,json,os,resource,signal,subprocess,sys,time"
+    },
+    {
+      "kind": "added",
+      "line": 5,
+      "text": "from limits import OWNER_WAIT_SECONDS,OWNER_REAP_SECONDS,FREE_OUTPUT_BYTES,THREAD_KEYS"
+    },
+    {
+      "kind": "removed",
+      "line": 10,
+      "text": ""
+    },
+    {
+      "kind": "removed",
+      "line": 14,
+      "text": "        return {\"pid\":pid,\"start_ticks\":int(tail[19]),\"pid_namespace\":os.readlink(f\"/proc/{pid}/ns/pid\"),"
+    },
+    {
+      "kind": "removed",
+      "line": 15,
+      "text": "                \"observed\":True}"
+    },
+    {
+      "kind": "added",
+      "line": 14,
+      "text": "        return {\"pid\":pid,\"start_ticks\":int(tail[19]),\"pid_namespace\":os.readlink(f\"/proc/{pid}/ns/pid\"),\"observed\":True}"
+    },
+    {
+      "kind": "removed",
+      "line": 19,
+      "text": "    p=argparse.ArgumentParser();p.add_argument(\"--request\",type=Path,required=True)"
+    },
+    {
+      "kind": "removed",
+      "line": 20,
+      "text": "    p.add_argument(\"--sha256\",required=True);p.add_argument(\"--bytes\",type=int,required=True)"
+    },
+    {
+      "kind": "removed",
+      "line": 21,
+      "text": "    a=p.parse_args();raw=read(str(a.request),{\"bytes\":a.bytes,\"sha256\":a.sha256},2*1024*1024)"
+    },
+    {
+      "kind": "removed",
+      "line": 22,
+      "text": "    r=parse(raw);need(r[\"schema\"]==\"axis-union-actual-phase-request-v1\" and r[\"stage\"] in (\"VALIDATE\",\"QUALIFY\"),\"phase request\")"
+    },
+    {
+      "kind": "added",
+      "line": 18,
+      "text": "    ap=argparse.ArgumentParser();ap.add_argument(\"--request\",required=True)"
+    },
+    {
+      "kind": "added",
+      "line": 19,
+      "text": "    ap.add_argument(\"--sha256\",required=True);ap.add_argument(\"--bytes\",type=int,required=True)"
+    },
+    {
+      "kind": "added",
+      "line": 20,
+      "text": "    a=ap.parse_args();raw=read(a.request,{\"bytes\":a.bytes,\"sha256\":a.sha256},1024*1024)"
+    },
+    {
+      "kind": "added",
+      "line": 21,
+      "text": "    r=parse(raw);need(r[\"schema\"]==\"belief-CB85-one-parent-capture-request-v1\""
+    },
+    {
+      "kind": "added",
+      "line": 22,
+      "text": "                     and r[\"stage\"]==\"CAPTURE_A_ONLY\",\"unique frozen capture request\")"
+    },
+    {
+      "kind": "removed",
+      "line": 25,
+      "text": "         and r[\"evidence_directory\"]==str(root/\"evidence\"),\"bound owned paths\")"
+    },
+    {
+      "kind": "added",
+      "line": 25,
+      "text": "         and r[\"evidence_directory\"]==str(root/\"evidence\"),\"frozen owned paths\")"
+    },
+    {
+      "kind": "removed",
+      "line": 29,
+      "text": "    need(Path(sys.executable).resolve()==py.resolve(),\"owner uses actual bound Python\")"
+    },
+    {
+      "kind": "removed",
+      "line": 30,
+      "text": "    need(all(Path(x).is_absolute() and Path(x).is_dir() for x in r[\"dependency_paths\"]),\"explicit dependency paths\")"
+    },
+    {
+      "kind": "added",
+      "line": 29,
+      "text": "    need(Path(sys.executable).resolve()==py.resolve(),\"bound original CPython owner\")"
+    },
+    {
+      "kind": "added",
+      "line": 30,
+      "text": "    need(all(Path(x).is_absolute() and Path(x).is_dir() for x in r[\"dependency_paths\"]),"
+    },
+    {
+      "kind": "added",
+      "line": 31,
+      "text": "         \"explicit existing dependency directories\")"
+    },
+    {
+      "kind": "removed",
+      "line": 32,
+      "text": "    need(vfs.f_bavail*vfs.f_frsize>=384*1024**2,\"owned output filesystem reserve before child\")"
+    },
+    {
+      "kind": "added",
+      "line": 33,
+      "text": "    need(vfs.f_bavail*vfs.f_frsize>=FREE_OUTPUT_BYTES,\"fixed output-space admission\")"
+    },
+    {
+      "kind": "removed",
+      "line": 34,
+      "text": "    child=None;rc=None;error=None"
+    },
+    {
+      "kind": "removed",
+      "line": 35,
+      "text": "    wait,reap={\"VALIDATE\":(355,5),\"QUALIFY\":(18,2)}[r[\"stage\"]]"
+    },
+    {
+      "kind": "removed",
+      "line": 36,
+      "text": "    # Persist possible launch accounting before Popen. A failure here launches nothing."
+    },
+    {
+      "kind": "removed",
+      "line": 37,
+      "text": "    put(root,\"OWNER_INTENT.json\",{\"request\":identity(raw),\"stage\":r[\"stage\"],\"pid\":os.getpid(),"
+    },
+    {
+      "kind": "removed",
+      "line": 38,
+      "text": "       \"owner_identity\":process_identity(os.getpid()),\"launch_attempted_upper_bound\":1,\"maximum_children\":1,\"no_retry\":True,"
+    },
+    {
+      "kind": "removed",
+      "line": 39,
+      "text": "       \"child_evidence_directory\":r[\"evidence_directory\"],\"owner_wall_bound_seconds\":wait+reap})"
+    },
+    {
+      "kind": "added",
+      "line": 35,
+      "text": "    put(root,\"OWNER_INTENT.json\",{\"request\":identity(raw),\"owner\":process_identity(os.getpid()),"
+    },
+    {
+      "kind": "added",
+      "line": 36,
+      "text": "       \"stage\":r[\"stage\"],\"launch_attempted_upper_bound\":1,\"no_retry\":True,"
+    },
+    {
+      "kind": "added",
+      "line": 37,
+      "text": "       \"child_evidence_directory\":r[\"evidence_directory\"],\"outer_wall_seconds\":60,"
+    },
+    {
+      "kind": "added",
+      "line": 38,
+      "text": "       \"wait_deadline_seconds\":OWNER_WAIT_SECONDS,\"kill_reap_seconds\":OWNER_REAP_SECONDS})"
+    },
+    {
+      "kind": "removed",
+      "line": 41,
+      "text": "    for k in (\"OPENBLAS_NUM_THREADS\",\"OMP_NUM_THREADS\",\"MKL_NUM_THREADS\",\"NUMEXPR_NUM_THREADS\",\"VECLIB_MAXIMUM_THREADS\",\"BLIS_NUM_THREADS\"):env[k]=\"1\""
+    },
+    {
+      "kind": "added",
+      "line": 40,
+      "text": "    for k in THREAD_KEYS:env[k]=\"1\""
+    },
+    {
+      "kind": "removed",
+      "line": 43,
+      "text": "    boot=\"import sys,json;sys.path[:0]=json.loads(sys.argv[1]);sys.argv=['run_phase','--request',sys.argv[2],'--request-sha256',sys.argv[3],'--request-bytes',sys.argv[4]];from run_phase import main;main()\""
+    },
+    {
+      "kind": "added",
+      "line": 42,
+      "text": "    boot=\"import sys,json;sys.path[:0]=json.loads(sys.argv[1]);sys.argv=['run_capture','--request',sys.argv[2],'--request-sha256',sys.argv[3],'--request-bytes',sys.argv[4]];from run_capture import main;main()\""
+    },
+    {
+      "kind": "removed",
+      "line": 45,
+      "text": "         str(a.request),a.sha256,str(a.bytes)]"
+    },
+    {
+      "kind": "added",
+      "line": 44,
+      "text": "         a.request,a.sha256,str(a.bytes)]"
+    },
+    {
+      "kind": "added",
+      "line": 45,
+      "text": "    child=None;rc=None;error=None;kill_attempted=False"
+    },
+    {
+      "kind": "removed",
+      "line": 48,
+      "text": "            child=subprocess.Popen(cmd,stdout=stdout,stderr=stderr,env=env,cwd=root,start_new_session=True)"
+    },
+    {
+      "kind": "removed",
+      "line": 49,
+      "text": "            put(root,\"CHILD_STARTED.json\",{\"identity\":process_identity(child.pid),\"stage\":r[\"stage\"],\"started_elapsed\":time.monotonic()-begin})"
+    },
+    {
+      "kind": "removed",
+      "line": 50,
+      "text": "            remaining=max(0.,begin+wait-time.monotonic())"
+    },
+    {
+      "kind": "removed",
+      "line": 51,
+      "text": "            try:rc=child.wait(timeout=remaining)"
+    },
+    {
+      "kind": "added",
+      "line": 48,
+      "text": "            child=subprocess.Popen(cmd,cwd=root,env=env,stdout=stdout,stderr=stderr,start_new_session=True)"
+    },
+    {
+      "kind": "added",
+      "line": 49,
+      "text": "            put(root,\"CHILD_STARTED.json\",{\"identity\":process_identity(child.pid),"
+    },
+    {
+      "kind": "added",
+      "line": 50,
+      "text": "                \"elapsed_seconds\":time.monotonic()-begin,\"argv\":cmd})"
+    },
+    {
+      "kind": "added",
+      "line": 51,
+      "text": "            try:rc=child.wait(timeout=max(0.,begin+OWNER_WAIT_SECONDS-time.monotonic()))"
+    },
+    {
+      "kind": "removed",
+      "line": 53,
+      "text": "                os.killpg(child.pid,signal.SIGKILL);rc=child.wait(timeout=reap)"
+    },
+    {
+      "kind": "removed",
+      "line": 54,
+      "text": "                error=\"OWNED_CHILD_DEADLINE\""
+    },
+    {
+      "kind": "added",
+      "line": 53,
+      "text": "                kill_attempted=True;os.killpg(child.pid,signal.SIGKILL)"
+    },
+    {
+      "kind": "added",
+      "line": 54,
+      "text": "                rc=child.wait(timeout=OWNER_REAP_SECONDS);error=\"OWNED_CHILD_DEADLINE\""
+    },
+    {
+      "kind": "removed",
+      "line": 56,
+      "text": "        if time.monotonic()>begin+wait+reap:error=\"OWNER_COMPLETION_LATE\""
+    },
+    {
+      "kind": "removed",
+      "line": 57,
+      "text": "        complete=root/\"evidence/COMPLETE.json\""
+    },
+    {
+      "kind": "removed",
+      "line": 59,
+      "text": "            need(complete.is_file(),\"zero exit must retain COMPLETE\")"
+    },
+    {
+      "kind": "removed",
+      "line": 60,
+      "text": "            cb=complete.read_bytes();cc=parse(cb)"
+    },
+    {
+      "kind": "removed",
+      "line": 61,
+      "text": "            result=read(str(root/\"evidence/RESULTS.json\"),cc[\"results\"],16*1024*1024)"
+    },
+    {
+      "kind": "removed",
+      "line": 62,
+      "text": "            need(parse(result)[\"status\"]==cc[\"status\"],\"COMPLETE/result status\")"
+    },
+    {
+      "kind": "added",
+      "line": 57,
+      "text": "            complete=Path(r[\"evidence_directory\"])/\"COMPLETE.json\""
+    },
+    {
+      "kind": "added",
+      "line": 58,
+      "text": "            cr=complete.read_bytes();need(len(cr)<=1024*1024,\"bounded COMPLETE\")"
+    },
+    {
+      "kind": "added",
+      "line": 59,
+      "text": "            cc=parse(cr);rr=read(str(complete.parent/\"RESULTS.json\"),cc[\"results\"],16*1024*1024)"
+    },
+    {
+      "kind": "added",
+      "line": 60,
+      "text": "            need(cc[\"status\"]==parse(rr)[\"status\"]==\"PASS_ORIGINAL_A_X85_CAPTURE_AND_RECORDED_OUTPUT_WORD_GATES\","
+    },
+    {
+      "kind": "added",
+      "line": 61,
+      "text": "                 \"complete successful word-gated capture receipt\")"
+    },
+    {
+      "kind": "added",
+      "line": 62,
+      "text": "        if time.monotonic()>begin+60:error=\"OWNER_COMPLETION_LATE\""
+    },
+    {
+      "kind": "removed",
+      "line": 66,
+      "text": "            os.killpg(child.pid,signal.SIGKILL)"
+    },
+    {
+      "kind": "removed",
+      "line": 67,
+      "text": "            try:rc=child.wait(timeout=reap)"
+    },
+    {
+      "kind": "added",
+      "line": 66,
+      "text": "            kill_attempted=True"
+    },
+    {
+      "kind": "added",
+      "line": 67,
+      "text": "            try:os.killpg(child.pid,signal.SIGKILL)"
+    },
+    {
+      "kind": "added",
+      "line": 68,
+      "text": "            except ProcessLookupError:pass"
+    },
+    {
+      "kind": "added",
+      "line": 69,
+      "text": "            try:rc=child.wait(timeout=OWNER_REAP_SECONDS)"
+    },
+    {
+      "kind": "added",
+      "line": 71,
+      "text": "    usage=resource.getrusage(resource.RUSAGE_CHILDREN)"
+    },
+    {
+      "kind": "removed",
+      "line": 70,
+      "text": "       \"stage\":r[\"stage\"],\"request\":identity(raw),\"execution_context\":r[\"execution_context\"],\"exit_code\":rc,"
+    },
+    {
+      "kind": "removed",
+      "line": 71,
+      "text": "       \"child_started\":child is not None,\"reaped\":bool(child is not None and child.poll() is not None),"
+    },
+    {
+      "kind": "removed",
+      "line": 72,
+      "text": "       \"child_pid\":None if child is None else child.pid,\"owner_wall_seconds\":time.monotonic()-begin,"
+    },
+    {
+      "kind": "removed",
+      "line": 73,
+      "text": "       \"error\":error,\"child_evidence_directory\":r[\"evidence_directory\"],"
+    },
+    {
+      "kind": "removed",
+      "line": 74,
+      "text": "       \"partial_files_retained\":True,\"new_key_retry\":False,"
+    },
+    {
+      "kind": "removed",
+      "line": 75,
+      "text": "       \"child_maxrss_KiB\":resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,"
+    },
+    {
+      "kind": "removed",
+      "line": 76,
+      "text": "       \"child_user_CPU_seconds\":resource.getrusage(resource.RUSAGE_CHILDREN).ru_utime,"
+    },
+    {
+      "kind": "removed",
+      "line": 77,
+      "text": "       \"child_system_CPU_seconds\":resource.getrusage(resource.RUSAGE_CHILDREN).ru_stime}"
+    },
+    {
+      "kind": "added",
+      "line": 73,
+      "text": "        \"stage\":r[\"stage\"],\"request\":identity(raw),\"exit_code\":rc,\"child_started\":child is not None,"
+    },
+    {
+      "kind": "added",
+      "line": 74,
+      "text": "        \"child_pid\":None if child is None else child.pid,\"kill_attempted\":kill_attempted,"
+    },
+    {
+      "kind": "added",
+      "line": 75,
+      "text": "        \"reaped\":bool(child is not None and child.poll() is not None),"
+    },
+    {
+      "kind": "added",
+      "line": 76,
+      "text": "        \"owner_wall_seconds\":time.monotonic()-begin,\"error\":error,"
+    },
+    {
+      "kind": "added",
+      "line": 77,
+      "text": "        \"child_evidence_directory\":r[\"evidence_directory\"],\"partial_files_retained\":True,"
+    },
+    {
+      "kind": "added",
+      "line": 78,
+      "text": "        \"new_key_retry\":False,\"child_maxrss_KiB\":usage.ru_maxrss,"
+    },
+    {
+      "kind": "added",
+      "line": 79,
+      "text": "        \"child_user_CPU_seconds\":usage.ru_utime,\"child_system_CPU_seconds\":usage.ru_stime}"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "schema": "CB85-create-only-source-carrier-upload-v1",
+  "status": "PENDING_ROOT_REVIEW_NO_UPLOAD_PERFORMED",
+  "tool": "h.binary_write",
+  "host": "rog",
+  "path": "/home/qian-qi/wsp_belief_cb85_capture_20261215_5177_v1.carrier.json",
+  "expected_version": "absent",
+  "original_blob": {
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "blob": "6f0a0f5fc56af2e9f6691a27a5db352cb5476e24",
+    "bytes": 141373,
+    "sha256": "123e8565e917c7a5998145d0528958667ed3415d318daaf5fc11d43c52985501"
+  },
+  "encoding": "strict base64 of exact original UTF-8 source-part bytes",
+  "decoded_bytes_limit": 1048576,
+  "instructions": [
+    "Fetch the original Git blob and verify its full bytes and SHA256 against original_blob.",
+    "Encode those exact bytes; do not parse/reserialize this carrier.",
+    "Perform one create-only write, then verify h.file_info identifies the exact full file.",
+    "Run the exact STAGE_H_REQUEST_PENDING_GO.json only after root review and publication of source/GO.",
+    "Inspect authoritative H terminal status and STAGED.json before considering the separate unchanged scientific H request."
+  ],
+  "scientific_dispatch": false,
+  "provider_allocation": false,
+  "retry_policy": "No overwrite, no new-key rerun. A lost response must reconcile the same operation and file identity."
+}
