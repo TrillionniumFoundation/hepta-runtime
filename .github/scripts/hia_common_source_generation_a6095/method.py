@@ -1,4 +1,4 @@
-"""Fixed official identity projections for the actual c505 Hepta source merge.
+"""Fixed official identity projections for the actual bf66 Hepta three-repair author.
 
 Only the original five generator commands run, twice. This is not a Source
 test, native, proof-checker, installed-worker or MCP qualification.
@@ -14,14 +14,13 @@ import sys
 import time
 
 SUPERVISOR_GIT = "edb13a84224a58f2d79bca5b95eba22dd8b19573"
-AUTHOR_COMMIT = "c505e8547f4049a052cf1e60757fc5aaf18c2f89"
-AUTHOR_TREE = "c4baebfdb9d2f9ac71fc3512b73fef336956b6d0"
+AUTHOR_COMMIT = "bf66eb9d8d5214055bc88b58cd15254889a5bbfe"
+AUTHOR_TREE = "412b0fc85c8b87e1b978298365840fa9a564f249"
 AUTHOR_PARENTS = (
-    "2f338f92064e5b67f2d3b77f15ab4469ab4a67b1",
-    "208aaa493ddcb8f29aa8d2e64afe989eec9fd631",
+    "17b230dc7c2321b3a181d5365931049b5d7d0210",
 )
-AUTHOR_FILES = 3401
-AUTHOR_BYTES = 92440516
+AUTHOR_FILES = 3411
+AUTHOR_BYTES = 92569797
 DERIVED = (
     "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
     "docs/HIA_AGENT_NATIVE_CONTRACT_SCHEMA_CHECK.json",
@@ -87,11 +86,9 @@ def main():
     map_raw = sup.read_pinned(map_path, plan["source_map"], 2 << 20)
     author = json.loads(map_raw)
     identity = {
-        "schema": "hia.audit.hepta-208-2f-source-merge-author-map.v1",
+        "schema": "hia.audit.hepta-three-repairs-author-map.v1",
         "base_commit": AUTHOR_PARENTS[0],
-        "base_tree": "9c9c34ea948af14fa1ab79b5ea017403cf28fae8",
-        "incoming_commit": AUTHOR_PARENTS[1],
-        "incoming_tree": "15b647f548d944d1bbad03a3a0cfd61b76ffec28",
+        "base_tree": "d5b20a61faac27d6e210ccaf0c141d2a313cfaa1",
         "status": "AUTHOR_SOURCE_ONLY_OFFICIAL_GENERATION_PENDING",
         "tree": AUTHOR_TREE, "file_count": AUTHOR_FILES, "total_bytes": AUTHOR_BYTES,
     }

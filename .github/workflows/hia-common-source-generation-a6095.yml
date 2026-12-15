@@ -23,10 +23,10 @@ jobs:
       run:
         shell: bash
     env:
-      AUTHOR_COMMIT: 'c505e8547f4049a052cf1e60757fc5aaf18c2f89'
-      AUTHOR_TREE: 'c4baebfdb9d2f9ac71fc3512b73fef336956b6d0'
-      AUTHOR_PARENTS: '2f338f92064e5b67f2d3b77f15ab4469ab4a67b1 208aaa493ddcb8f29aa8d2e64afe989eec9fd631'
-      CONTROLLER_PARENT: 'afa46b43a4c305079911666f87dbf8f8729a525f'
+      AUTHOR_COMMIT: 'bf66eb9d8d5214055bc88b58cd15254889a5bbfe'
+      AUTHOR_TREE: '412b0fc85c8b87e1b978298365840fa9a564f249'
+      AUTHOR_PARENTS: '17b230dc7c2321b3a181d5365931049b5d7d0210'
+      CONTROLLER_PARENT: '856a9f71f3da8fc6d76025d00482a8b8b8670123'
       CONTROLLER_COMMIT: ${{ github.sha }}
       CONTROLLER_WORKFLOW_COMMIT: ${{ github.workflow_sha }}
       PYTHONDONTWRITEBYTECODE: '1'
@@ -64,7 +64,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: TrillionniumFoundation/Hepta
-          ref: 'c505e8547f4049a052cf1e60757fc5aaf18c2f89'
+          ref: 'bf66eb9d8d5214055bc88b58cd15254889a5bbfe'
           path: common-generation-hepta
           fetch-depth: 2
           persist-credentials: false
@@ -92,10 +92,10 @@ jobs:
           install -m 600 "$controller/.github/workflows/hia-common-source-generation-a6095.yml" "$TASK_ROOT/capture/workflow.yml"
           cd "$TASK_ROOT/capture/control"
           sha256sum --check --strict <<'PINS'
-          183fe7bb939703a38fd07d2892d1a721c80b37de48e1ec42e51e39c33dda3020  method.py
+          507a76e569daa7ff1fe0382e9573a3559d7f0ae5b4c899dda09a65fddb6730ae  method.py
           3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7  supervisor.py
-          a4c492af26dbabc7d68867a0264337c4e9f28fd788ff1901e224485ba0cdabfd  plan.json
-          a637aadfa10e0503fa1869ad0287c0336c08d1970c4b32a87aab710ef6fec0ad  author-map.json
+          2ff654c35785112b219435ca815635faf76dcc45800e0d98e634c75898f2c508  plan.json
+          208074129254e088ae5ec44a37d911d9218ce09fef1e7b23d5e69fef76aa31d3  author-map.json
           PINS
           git -C "$controller" rev-parse 'HEAD^{tree}' > "$TASK_ROOT/capture/controller-tree.txt"
           git -C "$donor" rev-parse HEAD > "$TASK_ROOT/capture/author-commit.txt"
@@ -176,7 +176,7 @@ jobs:
             --source-map "$TASK_ROOT/capture/control/author-map.json" \
             --supervisor "$TASK_ROOT/capture/control/supervisor.py" \
             --plan "$TASK_ROOT/capture/control/plan.json" \
-            --plan-sha256 a4c492af26dbabc7d68867a0264337c4e9f28fd788ff1901e224485ba0cdabfd \
+            --plan-sha256 2ff654c35785112b219435ca815635faf76dcc45800e0d98e634c75898f2c508 \
             --evidence "$TASK_ROOT/capture/evidence" \
             > "$TASK_ROOT/capture/method.stdout" 2> "$TASK_ROOT/capture/method.stderr"
           method_status=$?
@@ -205,10 +205,10 @@ jobs:
             test -z "$donor_status"
             cd "$TASK_ROOT/capture/control"
             sha256sum --check --strict <<'PINS'
-          183fe7bb939703a38fd07d2892d1a721c80b37de48e1ec42e51e39c33dda3020  method.py
+          507a76e569daa7ff1fe0382e9573a3559d7f0ae5b4c899dda09a65fddb6730ae  method.py
           3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7  supervisor.py
-          a4c492af26dbabc7d68867a0264337c4e9f28fd788ff1901e224485ba0cdabfd  plan.json
-          a637aadfa10e0503fa1869ad0287c0336c08d1970c4b32a87aab710ef6fec0ad  author-map.json
+          2ff654c35785112b219435ca815635faf76dcc45800e0d98e634c75898f2c508  plan.json
+          208074129254e088ae5ec44a37d911d9218ce09fef1e7b23d5e69fef76aa31d3  author-map.json
           PINS
             printf '%s\n' FIXED_CHECKOUT_AND_CONTROL_IDENTITIES_RETAINED
           } > "$TASK_ROOT/capture/transport-after.stdout" 2> "$TASK_ROOT/capture/transport-after.stderr"
@@ -223,7 +223,7 @@ jobs:
           controller="$GITHUB_WORKSPACE/common-generation-controller"
           cd "$controller"
           sha256sum --check --strict <<'LOGGER'
-          60ccc9d742cebd2628ee6be80067f55a33a0441e93e8289d1d72d51555d35be6  .github/scripts/hia_common_source_generation_a6095/log_evidence.py
+          ce851da3c6180c2f13814674e63918b7b24a21dbc8823d8c9491aa56f9c3ea2d  .github/scripts/hia_common_source_generation_a6095/log_evidence.py
           LOGGER
           # This read-only standard-library logger also runs after a setup failure.
           # Its actual Python version is evidence metadata, not product qualification.
