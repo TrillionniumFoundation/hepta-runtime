@@ -1,0 +1,174 @@
+def signed_less(a:u64,b:u64)->bool:
+    sign_a=a>>63
+    sign_b=b>>63
+    if sign_a!=sign_b:
+        return sign_a>sign_b
+    return a<b
+
+def q32_product(discount:u64,value:u64)->u64:
+    negative=value>>63
+    magnitude=value
+    if negative!=0:
+        magnitude=0-value
+    high=magnitude>>32
+    low=magnitude&LOW_MASK
+    part=low*discount
+    quotient=high*discount+(part>>32)
+    remainder=part&LOW_MASK
+    if remainder>Q32_HALF or (remainder==Q32_HALF and (quotient&1)!=0):
+        quotient=quotient+1
+    if negative!=0:
+        quotient=0-quotient
+    return quotient
+
+def reward_valid(word:u64)->bool:
+    magnitude=word
+    if (word>>63)!=0:
+        magnitude=0-word
+    return magnitude<=REWARD_LIMIT
+
+def action_offset(data:readbuf,index:u64)->u64:
+    return HEADER_BYTES+STATE_BYTES*load(data,8)+ACTION_BYTES*index
+
+def edge_offset(data:readbuf,index:u64)->u64:
+    return HEADER_BYTES+STATE_BYTES*load(data,8)+ACTION_BYTES*load(data,16)+EDGE_BYTES*index
+
+def validate_header(data:readbuf)->u64:
+    if length(data)<MIN_INPUT or length(data)>MAX_INPUT:
+        return INVALID_INPUT_EXTENT
+    if load(data,0)!=MAGIC:
+        return INVALID_MAGIC
+    n=load(data,8)
+    actions=load(data,16)
+    edges=load(data,24)
+    if n<1 or n>MAX_STATES or actions>MAX_ACTIONS or edges>MAX_EDGES:
+        return INVALID_COUNTS
+    if length(data)!=HEADER_BYTES+STATE_BYTES*n+ACTION_BYTES*actions+EDGE_BYTES*edges:
+        return INVALID_INPUT_EXTENT
+    if load(data,32)!=0 or load(data,40)!=0:
+        return INVALID_RESERVED
+    return 0
+
+def validate_action(data:readbuf,owner:u64,index:u64,expected_edge:u64)->u64:
+    at=action_offset(data,index)
+    if load(data,at)>1:
+        return INVALID_ACTION_MASK
+    if reward_valid(load(data,at+24))==False:
+        return INVALID_REWARD
+    first=load(data,at+8)
+    count=load(data,at+16)
+    if first!=expected_edge or count>MAX_EDGES_PER_ACTION:
+        return INVALID_ACTION_EDGE_RANGE
+    if first+count>load(data,24):
+        return INVALID_ACTION_EDGE_RANGE
+    edge=0
+    mass=0
+    while edge<count:
+        pos=edge_offset(data,first+edge)
+        successor=load(data,pos)
+        if successor<=owner or successor>=load(data,8):
+            return INVALID_SUCCESSOR
+        weight=load(data,pos+8)
+        if weight>Q32_SCALE:
+            return INVALID_WEIGHT
+        mass=mass+weight
+        edge=edge+1
+    if mass>Q32_SCALE:
+        return INVALID_WEIGHT_SUM
+    return 0
+
+def validate_states(data:readbuf)->u64:
+    state=0
+    expected_action=0
+    expected_edge=0
+    while state<load(data,8):
+        at=HEADER_BYTES+STATE_BYTES*state
+        flag=load(data,at)
+        first=load(data,at+8)
+        count=load(data,at+16)
+        if flag>1:
+            return INVALID_STATE_FLAG
+        if first!=expected_action or count>MAX_ACTIONS_PER_STATE:
+            return INVALID_STATE_ACTION_RANGE
+        if first+count>load(data,16):
+            return INVALID_STATE_ACTION_RANGE
+        if flag==1:
+            if count!=0 or reward_valid(load(data,at+24))==False:
+                return INVALID_TERMINAL
+        else:
+            if count==0 or load(data,at+24)!=0:
+                return INVALID_NONTERMINAL
+        action=0
+        legal=0
+        while action<count:
+            status=validate_action(data,state,first+action,expected_edge)
+            if status!=0:
+                return status
+            pos=action_offset(data,first+action)
+            legal=legal+load(data,pos)
+            expected_edge=expected_edge+load(data,pos+16)
+            action=action+1
+        if flag==0 and legal==0:
+            return INVALID_NO_LEGAL_ACTION
+        expected_action=expected_action+count
+        state=state+1
+    if expected_action!=load(data,16):
+        return INVALID_TOTAL_ACTIONS
+    if expected_edge!=load(data,24):
+        return INVALID_TOTAL_EDGES
+    return 0
+
+def action_value(data:readbuf,output:readbuf,index:u64)->u64:
+    at=action_offset(data,index)
+    value=load(data,at+24)
+    first=load(data,at+8)
+    count=load(data,at+16)
+    edge=0
+    while edge<count:
+        pos=edge_offset(data,first+edge)
+        successor=load(data,pos)
+        continuation=load(output,OUTPUT_HEADER_BYTES+OUTPUT_STATE_BYTES*successor)
+        value=value+q32_product(load(data,pos+8),continuation)
+        edge=edge+1
+    return value
+
+def compute_state(data:readbuf,output:mutbuf,state:u64)->u64:
+    at=HEADER_BYTES+STATE_BYTES*state
+    chosen=NO_ACTION
+    best=load(data,at+24)
+    if load(data,at)==0:
+        first=load(data,at+8)
+        count=load(data,at+16)
+        action=0
+        while action<count:
+            index=first+action
+            if load(data,action_offset(data,index))==1:
+                value=action_value(data,output,index)
+                if chosen==NO_ACTION or signed_less(best,value):
+                    best=value
+                    chosen=index
+            action=action+1
+    put(output,OUTPUT_HEADER_BYTES+OUTPUT_STATE_BYTES*state,best)
+    put(output,OUTPUT_HEADER_BYTES+OUTPUT_STATE_BYTES*state+8,chosen)
+    return 0
+
+def entry(data:readbuf,output:mutbuf)->u32:
+    if length(output)<MIN_OUTPUT or length(output)>MAX_OUTPUT:
+        return INVALID_OUTPUT
+    status=validate_header(data)
+    if status!=0:
+        return status
+    n=load(data,8)
+    if length(output)!=OUTPUT_HEADER_BYTES+OUTPUT_STATE_BYTES*n:
+        return INVALID_OUTPUT
+    status=validate_states(data)
+    if status!=0:
+        return status
+    state=n
+    while state>0:
+        state=state-1
+        compute_state(data,output,state)
+    put(output,0,n)
+    put(output,8,load(data,16))
+    put(output,16,load(data,24))
+    return OUTPUT_HEADER_BYTES+OUTPUT_STATE_BYTES*n

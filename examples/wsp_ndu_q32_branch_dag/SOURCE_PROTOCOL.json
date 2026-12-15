@@ -1,0 +1,203 @@
+{
+  "schema": "wsp-ndu-q32-branch-dag-source-protocol-v1",
+  "status": "FROZEN_SOURCE_REVIEW_PENDING_NO_EXECUTION",
+  "runtime_repository": "TrillionniumFoundation/hepta-runtime",
+  "runtime_source_basis_commit": "e94b8e00735fcb4f6f73b70bd9e6f954c1dbf30d",
+  "canonical_prefix": "examples/wsp_ndu_q32_branch_dag/",
+  "compiler_repository": "TrillionniumFoundation/Hepta",
+  "compiler_commit": "4eb5d1242f49745f5bceb2134e2db5f189952478",
+  "compiler_source_sha256": {
+    "hepta/hia_native_byte_abi.py": "65393efd9d0fee950b45e06976f07c917e77843ad6ba151e39f20c763e54be39",
+    "hepta/hia_program_native.py": "df9b5dd322ff0d4fa896704fcba042ced1fa4361d52fa335bf2411bab1b3a05b",
+    "tools/generate_hia_selfhost.py": "3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0"
+  },
+  "source_sha256": {
+    "api.py": "3d3a8cf1992a6e72c2b4dcdc9cab31d19a21783e70cde97806c04038436c99e5",
+    "build.py": "20268349290f68d60b099d93705cd581e20ea5d95bc15dc40a1771e509f25d38",
+    "cases.py": "7a5d4c98b1691b0b9a8ee23826d5d36770847ba8d28a8660a8e4387a77819522",
+    "contract.py": "80da37b56fadfbdd66109e80a90929eb6df9ab0e32ea067eea2ab040c70ff31d",
+    "durable.py": "8c18516e35bedd0e85f4b3040a895023ccb35c63dec62073d482001f3a62a7a0",
+    "integrity.py": "b82c920550a21d62f3e68c843c243340139c156677b4eb0838837602ab94d815",
+    "MATH_NOTES.md": "e38fe52bb74e9ce2c13a51200ea345622b6214fc32ccc1072ef74d0b3dee65ce",
+    "q32_branch_dag.pseudo": "922bd0c51fc1a0d1321a4bf12ccab8d5686bc5b6047f790cb717e50dfcdf8a1b",
+    "QUALIFICATION_MATRIX.md": "7edcb1eb4d52b5631310f95b840a1bba2f94fc45d3a767d39f5766cb67d9aa00",
+    "qualify.py": "579a535d0496982ce049b50e321ebb598056464c9afb0c20e47aafd45c9ec6ef",
+    "README.md": "91cc3344822662ea347b3c3f97334fd8d2240520cd7373d5d17129082c9b857a",
+    "reference.py": "111ef2180ef7a0d9b60a25aea8aa3c89ed1384be89fe868964e2ec4c21335c3c"
+  },
+  "source_seal": {
+    "bytes": 1671,
+    "sha256": "6f1ac16e90c9d8436d4ca651e1e2661b3582daf8ce76abb20455cc2801d61ac1"
+  },
+  "support_sha256": {
+    "wsp18_native_ldlt/author_support.py": "2587e4a96e56ca33fb92c719fbb11a9a294e3f10c69dea24c679615fb66deda8",
+    "wsp18_native_ldlt/upstream/finite_binary64.hepta": "9c79fd920948720c56b1f4713c17c9eb6a23ab17338ffd6394a3795ef717313b",
+    "wsp18_native_ldlt/upstream/provenance.json": "9afb573894049f4916f3df450bb7da36446dc2639cb88ec68a45014ba0535603",
+    "wsp_ndu_q32_native/q32_path.pseudo": "1fe924468357a514949395b25ebb06a2cea6bc0c2fd914786227f4176a7b6041"
+  },
+  "integer_contract": {
+    "Q32_SCALE": 4294967296,
+    "Q32_HALF": 2147483648,
+    "LOW_MASK": 4294967295,
+    "MAX_STATES": 1024,
+    "MAX_ACTIONS": 4096,
+    "MAX_ACTIONS_PER_STATE": 16,
+    "MAX_EDGES": 8192,
+    "MAX_EDGES_PER_ACTION": 64,
+    "REWARD_LIMIT": 1073741824,
+    "HEADER_BYTES": 48,
+    "STATE_BYTES": 32,
+    "ACTION_BYTES": 32,
+    "EDGE_BYTES": 16,
+    "OUTPUT_HEADER_BYTES": 24,
+    "OUTPUT_STATE_BYTES": 16,
+    "MIN_INPUT": 80,
+    "MAX_INPUT": 294960,
+    "MIN_OUTPUT": 40,
+    "MAX_OUTPUT": 16408,
+    "MAGIC": 826426446,
+    "NO_ACTION": 4294967295,
+    "INVALID_OUTPUT": 4294967295,
+    "INVALID_INPUT_EXTENT": 4294967294,
+    "INVALID_MAGIC": 4294967293,
+    "INVALID_COUNTS": 4294967292,
+    "INVALID_RESERVED": 4294967291,
+    "INVALID_STATE_FLAG": 4294967290,
+    "INVALID_STATE_ACTION_RANGE": 4294967289,
+    "INVALID_TERMINAL": 4294967288,
+    "INVALID_NONTERMINAL": 4294967287,
+    "INVALID_ACTION_MASK": 4294967286,
+    "INVALID_ACTION_EDGE_RANGE": 4294967285,
+    "INVALID_REWARD": 4294967284,
+    "INVALID_SUCCESSOR": 4294967283,
+    "INVALID_WEIGHT": 4294967282,
+    "INVALID_WEIGHT_SUM": 4294967281,
+    "INVALID_NO_LEGAL_ACTION": 4294967280,
+    "INVALID_TOTAL_ACTIONS": 4294967279,
+    "INVALID_TOTAL_EDGES": 4294967278
+  },
+  "foreign_buffer_max_extent": 294960,
+  "foreign_abi_profile": "hepta.hia.program.direct-linux-x86_64-borrowed-bytes.v1",
+  "input_format": {
+    "byte_order": "little",
+    "header_bytes": 48,
+    "state_bytes": 32,
+    "action_bytes": 32,
+    "edge_bytes": 16,
+    "exact_length": "48+32*n+32*A+16*E",
+    "terminal_flag": "0 or 1; terminals have no actions; nonterminals have zero reserved terminal word",
+    "action_row_ownership": "contiguous first/count; final totals equal header; all rows including masked validated",
+    "edge_row_ownership": "contiguous first/count; final totals equal header; all rows including masked validated",
+    "successor": "owner state index < successor < n, including zero-weight edges",
+    "weights": "stored integers 0..2^32; per action sum <=2^32; no normalization",
+    "duplicates": "permitted as distinct separately rounded terms",
+    "legal_mask": "0 or 1; each nonterminal has at least one legal row",
+    "caller_memory": "live correct extents, stable for synchronous call; input/output disjoint; no concurrent mutation"
+  },
+  "output_format": {
+    "header_words": [
+      "n",
+      "A",
+      "E"
+    ],
+    "state_words": [
+      "signed value_raw",
+      "unsigned chosen flattened action row"
+    ],
+    "terminal_action_sentinel": 4294967295,
+    "exact_length": "24+16*n",
+    "tie": "first legal flattened row in supplied order"
+  },
+  "recurrence": "terminal t; otherwise max legal a of r_a + sum per-stored-edge RN_even(g_e*W_successor/2^32); no clipping",
+  "proof_scope": {
+    "ideal_raw_absolute_bound": 1099511627776,
+    "integer_raw_absolute_bound": 1099511660544,
+    "integer_raw_exclusive_limit": 2199023255552,
+    "partial_sum_raw_exclusive_limit": 140737488355328,
+    "uniform_error_raw": 32768,
+    "uniform_error_physical": "1/131072",
+    "error_reference": "ideal real max-DP for exactly the same stored coefficients, rewards, topology and legal masks",
+    "true_law_and_input_quantization": "not included; separately frozen error/scaling contract required",
+    "ideal_argmax_identity": "not claimed without separate strict action-margin certificate",
+    "shared_weight_or_unknown_law_feasibility": "not implied by independently optimal allowed action rows",
+    "raw_reward_to_physical": "raw / 2^32, so admitted terminal or instant reward magnitude <=1/4"
+  },
+  "build_budget": {
+    "build_api_calls_maximum": 1,
+    "shared_artifacts_maximum": 1,
+    "object_artifacts": 0,
+    "native_calls": 0,
+    "model_calls": 0,
+    "solver_calls": 0,
+    "checkpoint_reads": 0,
+    "cpu_affinity_count": 1,
+    "address_space_bytes": 1073741824,
+    "cpu_seconds": 120,
+    "cooperative_acceptance_seconds": 120,
+    "external_operator_wall_seconds": 180
+  },
+  "qualification_budget": {
+    "valid_native": 33,
+    "invalid_native": 43,
+    "alias_native": 2,
+    "host_refusals": 10,
+    "maximum_native_call_intents": 78,
+    "maximum_reference_dp_intents": 66,
+    "compiler_calls": 0,
+    "model_calls": 0,
+    "solver_calls": 0,
+    "checkpoint_reads": 0,
+    "parameter_writes": 0,
+    "cpu_affinity_count": 1,
+    "address_space_bytes": 268435456,
+    "cpu_seconds": 30,
+    "cooperative_acceptance_seconds": 30,
+    "external_operator_wall_seconds": 60
+  },
+  "qualification_matrix": {
+    "case_source": "cases.py",
+    "random_generation": false,
+    "adaptive_additions": false,
+    "valid_cases": 33,
+    "small_valid_cases": 30,
+    "structural_limit_cases": 3,
+    "invalid_cases": 43,
+    "allocated_alias_cases": 2,
+    "host_refusals_before_image_load": 10,
+    "exact_reference_dp_calls_per_valid_case": 2,
+    "retain_expected_ideal_action_disagreement": true,
+    "full_packet_transcripts": true,
+    "fsynced_intent_and_return_ledgers": true
+  },
+  "execution_gates": [
+    "root source review and immutable publication/readback",
+    "one distinct build GO and fresh create-only build directory",
+    "root independent BUILD_BINDING/image readback",
+    "separate one qualification GO and fresh create-only qualification directory"
+  ],
+  "success_markers": {
+    "build": "BUILD_BINDING.json binds source/image/build receipt; BUILT_NOT_QUALIFIED only",
+    "qualification": "RESULT.json plus COMPLETE.json matching result bytes/hash and exact final counters; partial RESULT alone is not completion"
+  },
+  "transport_rules": {
+    "retry": false,
+    "unknown_status": "inspect exact existing job/claim; never redispatch automatically",
+    "failure": "retain partial outputs, ledger upper bounds and all observed failures",
+    "external_timeout_separate_from_cooperative": true
+  },
+  "unexecuted_512_history": {
+    "bytes": 32705,
+    "sha256": "0f480588b4e983ab67ade04dcf47e1b96a70032844f9f49a06adcc05e51bea97",
+    "blob": "72c21fb72127519e7164838a139d58fd69e1b254"
+  },
+  "preparation_execution_counts": {
+    "compiler_calls": 0,
+    "native_calls": 0,
+    "reference_dp_calls": 0,
+    "synthetic_cases_constructed": 0,
+    "models": 0,
+    "solvers": 0,
+    "checkpoints": 0,
+    "old_qualification_reruns": 0
+  }
+}
