@@ -1,0 +1,46 @@
+{
+  "h_process_start": {
+    "args": [
+      "-c",
+      "import json, subprocess, shlex, time\nREMOTE_ARGV = ['/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12', '-I', '-B', '/home/qian-qi/wsp_fit53_observable_history_20261215_5177_v1/source/run_audit.py', '--protocol', '/home/qian-qi/wsp_fit53_observable_history_20261215_5177_v1/source/PROTOCOL_FROZEN.json', '--protocol-sha256', 'b032e44b1fc56878328cb861d94226951cce7118df63cc379d5ae3095ae7c2af', '--output', '/home/qian-qi/wsp_fit53_observable_history_20261215_5177_v1/run_v1']\nstart=time.monotonic()\ncommand=[\"/usr/bin/ssh\",\"-o\",\"BatchMode=yes\",\"-o\",\"ConnectTimeout=10\",\"-o\",\"ConnectionAttempts=1\",\"-o\",\"LogLevel=ERROR\",\"rog-ts\",shlex.join(REMOTE_ARGV)]\ntry:\n    p=subprocess.run(command,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=80,check=False)\n    result={\"status\":\"SSH_RETURNED\",\"returncode\":p.returncode,\"stdout\":p.stdout[:65536].decode(\"utf-8\",\"replace\"),\"stderr\":p.stderr[:65536].decode(\"utf-8\",\"replace\"),\"output_truncated\":len(p.stdout)>65536 or len(p.stderr)>65536}\nexcept subprocess.TimeoutExpired as e:\n    result={\"status\":\"TRANSPORT_UNKNOWN\",\"returncode\":None,\"stdout\":(e.stdout or b\"\")[:65536].decode(\"utf-8\",\"replace\"),\"stderr\":(e.stderr or b\"\")[:65536].decode(\"utf-8\",\"replace\")}\nresult.update(schema=\"observable-graph-single-ssh-transport-v1\",wall_seconds=time.monotonic()-start,retry_performed=False,remote_argv=REMOTE_ARGV,Mac_cgroup_CPU_or_memory_claim=False)\nprint(json.dumps(result,sort_keys=True))\n"
+    ],
+    "cwd": "/tmp",
+    "env": {
+      "PYTHONUNBUFFERED": "1"
+    },
+    "executable": "/usr/bin/python3",
+    "host": "mac",
+    "idempotency_key": "wsp-fit53-observable-graph-audit-20261215-5177-v1",
+    "timeout_seconds": 90
+  },
+  "input_recovery_required_when_ROG_unreachable": true,
+  "no_Mac_unsupported_cpu_or_memory_fields": true,
+  "one_remote_science_attempt": true,
+  "protocol_sha256": "b032e44b1fc56878328cb861d94226951cce7118df63cc379d5ae3095ae7c2af",
+  "remote_argv": [
+    "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "-I",
+    "-B",
+    "/home/qian-qi/wsp_fit53_observable_history_20261215_5177_v1/source/run_audit.py",
+    "--protocol",
+    "/home/qian-qi/wsp_fit53_observable_history_20261215_5177_v1/source/PROTOCOL_FROZEN.json",
+    "--protocol-sha256",
+    "b032e44b1fc56878328cb861d94226951cce7118df63cc379d5ae3095ae7c2af",
+    "--output",
+    "/home/qian-qi/wsp_fit53_observable_history_20261215_5177_v1/run_v1"
+  ],
+  "remote_cwd": "/home/qian-qi/wsp_fit53_observable_history_20261215_5177_v1/source",
+  "remote_limits_enforced_by": "run_audit.py before source binding/qualification/input decoding",
+  "schema": "observable-graph-single-execution-request-v1",
+  "source_sha256": {
+    "graph_core.py": "51b43b76ec4dc6f85783d213b58895a3052d8396184e0af0785d31fb6162b06a",
+    "observation_contract.py": "5d9a4cbd96c53b3f8754d404a27b79eae0ba78f32c1cc4fe88d8885d16e5cef4",
+    "qualify_edge_cases.py": "9352af987ba780536a7d3396dce6f2c36c6b50dfe50bb7eed4563b88cc2e69d1",
+    "run_audit.py": "77e72bfdd526f57038309dbd94f06c11239fdb1295b6d36cb116a6b5e4bfe79a"
+  },
+  "source_staging_performed": false,
+  "source_staging_required": true,
+  "status": "NOT_DISPATCHED_REQUIRES_ROOT_GO_AND_INPUT_AVAILABILITY",
+  "transport_code_sha256": "8eb66ad01f4763b499bef0da7b1a936ab4cf9903e334618d371d3035811fc0cf",
+  "unknown_policy": "Observe original H job/claim only; do not redispatch, change key, transfer elsewhere or recalculate input without a separately frozen root amendment."
+}
