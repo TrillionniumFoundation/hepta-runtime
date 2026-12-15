@@ -1,0 +1,87 @@
+{
+  "schema": "fit53-renewal-consumed-observable-contract-v1",
+  "status": "STATIC_SOURCE_DERIVED_PROPOSED_KEY",
+  "consumers": [
+    {
+      "path": "joint_deploy.py",
+      "bytes": 4445,
+      "sha256": "c91ef40c484000e2a2b923425467c03fbbfb4e15a1f54856f6c850f9242c8e26",
+      "git_blob": "2932f1207d7a4a70e5eaddc976f23d088daa0de6",
+      "url": "https://github.com/TrillionniumFoundation/hepta-private-ci/blob/5669aa349fde9eb0b6692dbfaa55a1b9897f6e69/tools/hcsn/wsp_native_value_20261105/value_edit/vendor/frozen_joint/joint_deploy.py"
+    },
+    {
+      "path": "joint_task.py",
+      "bytes": 12845,
+      "sha256": "51139ba57004f2a5d69381af2f781b3717404318f122d8b6bec8416004efffa5",
+      "git_blob": "0a9797e183420035d18cc027e4bb32f43a9c2db4",
+      "url": "https://github.com/TrillionniumFoundation/hepta-private-ci/blob/5669aa349fde9eb0b6692dbfaa55a1b9897f6e69/tools/hcsn/wsp_native_value_20261105/value_edit/vendor/frozen_joint/joint_task.py"
+    },
+    {
+      "path": "legacy_task.py",
+      "bytes": 12163,
+      "sha256": "d8e88364932bb344e4df811f40163550e9c198b8e34778b5664c72367f4bde06",
+      "git_blob": "af897f81d3088fa4eb7316766b4e4a01015dcdbd",
+      "url": "https://github.com/TrillionniumFoundation/hepta-private-ci/blob/5669aa349fde9eb0b6692dbfaa55a1b9897f6e69/tools/hcsn/wsp_native_value_20261105/value_edit/vendor/frozen_joint/legacy_task.py"
+    }
+  ],
+  "immutable_model_assumptions": [
+    "same renewal artifact and all non-Q bytes",
+    "same interpreter/numeric execution contract for deterministic input-equality inference",
+    "no law id, teacher posterior, reward/value table, packet content or filename/hash used as key"
+  ],
+  "public_fields": {
+    "float_word_arrays": [
+      "duration",
+      "reliability",
+      "read_price"
+    ],
+    "integer_arrays": [
+      "drive",
+      "read_delay"
+    ],
+    "float_word_scalars": [
+      "latency_price",
+      "repair_price",
+      "failure_probability",
+      "prior_distance"
+    ]
+  },
+  "state_fields": {
+    "integers": [
+      "tick",
+      "budget",
+      "last_symbol"
+    ],
+    "float_words": [
+      "elapsed",
+      "charges",
+      "last_reliability"
+    ],
+    "booleans": [
+      "broken",
+      "terminal"
+    ],
+    "pending": "presence plus due_tick; source_tick excluded from current consumed key"
+  },
+  "completed_history": "observation_tick -> (observation, reliability-word) for ticks 1..state.tick; require unique observed ticks and validate source order/invariants; source_tick remains legal available history but not a current forward input",
+  "excluded_logistic_fields": [
+    "world id",
+    "split id",
+    "seed",
+    "packet names",
+    "packet hashes",
+    "private file path",
+    "law name",
+    "ground-truth posterior",
+    "baseline advantage"
+  ],
+  "exact_encoding": "Typed canonical record; finite F64 encoded by exact 8-byte word, not rounded decimal or epsilon proximity; integers/bools remain typed.",
+  "same_key_validation": [
+    "same tick and mask",
+    "same complete retained A score words",
+    "same retained A first-index action"
+  ],
+  "antichain_proof": "The key retains tick; all bound graph edges satisfy child.tick = parent.tick+1. Hence no path can encounter a class twice.",
+  "info_boundary": "Current consumed C is a function of complete legal O. Adding a legal unused field changes C and the representation contract, not the underlying world law. If complete O is equal, deterministic f(O) cannot distinguish it.",
+  "label_status": "No state keys or model arrays were read or grouped in this turn."
+}
