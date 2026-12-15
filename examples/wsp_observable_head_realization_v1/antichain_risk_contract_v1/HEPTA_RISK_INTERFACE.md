@@ -13,7 +13,11 @@ eta 和终端舍入修正受策略影响，不能把两种均值默认为同一�
 
 两项都满足才继承原全状态主价值保护及尾部风险保护。对共同 C 的动作集合取所有成员和固定 law 的交集，再用原 primary 占用加权优势构造期望上界；不要把风险均值增益代入主价值。
 
-T=tick5 的特殊机会需再核：如果原图严格证明每个 continuation 子节点已在终端层且 A 后续不再 continuation，就可从原子节点 posterior、charges、A 动作和原边概率做一次局部有限分布重建。这个方向可能避免重新跑全图风险DP，但仍是新的已冻结分布计算，需要独立计数和预算；本次仅源审，没有执行。若有任何非终端子节点，不能以该假设跳过后续分布。
+独立源审已确认 T=tick5 的一跳结构：continuation 1/2/3 均使 tick 加1，REPAIR 不重置 tick，非terminal的 tick6 合法动作恰为 {0,4,5}。原原状态与原 A 标签仍需在实际数组层核验；本次源审没有扫描实际边、重建风险分布或重跑 DP。
+
+在这些输入门通过后，可按原 finite.outgoing 归一化边概率，混合 child 原 A 的终端分布：STOP 在 −charges 处；SUBMIT0/1 用精确存储 posterior 的 Bernoulli ±1 再减最终 charges。continuation 在这个 secondary 绝对费用目标里只混合这些原子，不能再次减 stored_fee。每个 continuation 最多3个分支，每个 child 终端最多2个原子，所以最多6个合并前原子，与原动作比较最多12个支持断点。
+
+Primary 仍单独使用存储 terminal_rewards 与 stored_fee。局部 LPM 与原 primary Adv_A≥0 求交，再施加 THEOREM 中 C/T 边界约束；方差、负收益概率等旧指标需另验。该局部证书可以保护所有起点的下尾风险，但不会自动产生新根 CVaR 的精确数值。新的分布计算应另行冻结范围和预算，当前未执行。
 
 当前已发布的精确反例仍只用于证明合同，不是Hepta风险结果。共用原输入的开发集研究不恢复未触碰holdout资格。
 
