@@ -9,6 +9,8 @@ emitted workload images execute actual HIA machine code. It does not establish
 production deployment, unfamiliar-model learning, or net optimization benefit.
 The optional seven-field Typed workspace scenario builds an unexecuted ELF only;
 it does not enable the separate borrowed-resource profile or execution routes.
+An independent nine-field resource workspace selection builds an unexecuted ELF
+through four pinned owners. It accepts no live resources and enables no execution.
 """
 from __future__ import annotations
 
@@ -3702,6 +3704,581 @@ def typed_workspace_mcp_scene(session, *, selection, snapshots, pins, compiler_s
                   "model_learning_or_net_benefit_measured": False}}
 
 
+RESOURCE_WORKSPACE_PROFILE = "hepta.hia.agent.resource-workspace-elf.v1"
+RESOURCE_WORKSPACE_FIELDS = (
+    "resource_workspace_profile",
+    "resource_workspace_graph_manifest", "resource_workspace_graph_manifest_sha256",
+    "resource_workspace_object_manifest", "resource_workspace_object_manifest_sha256",
+    "resource_workspace_linker_manifest", "resource_workspace_linker_manifest_sha256",
+    "resource_workspace_frontend_manifest", "resource_workspace_frontend_manifest_sha256",
+)
+RESOURCE_WORKSPACE_ROLES = ("graph", "object", "linker", "frontend")
+RESOURCE_WORKSPACE_IMAGE_ROLES = ("graph", "resource-object", "resource-linker", "resource-module-frontend")
+RESOURCE_WORKSPACE_MEMORY_REQUIREMENT = "owned-disjoint-resource-slots.v1"
+RESOURCE_WORKSPACE_IMAGE_SCHEMAS = (
+    "hepta.hia.core-module-graph-native.v1",
+    "hepta.hia.resource-module-object-native.v1",
+    "hepta.hia.resource-module-linker-native.v1",
+    "hepta.hia.resource-module-frontend-native.v1",
+)
+
+
+def resource_workspace_selection(args):
+    """Nine explicit operator values; absence leaves every original scenario unchanged."""
+    values = {field: getattr(args, field, None) for field in RESOURCE_WORKSPACE_FIELDS}
+    if all(value is None for value in values.values()):
+        return None
+    require(all(type(value) is str and value for value in values.values()),
+            "Resource workspace qualification requires all nine operator fields")
+    require(values["resource_workspace_profile"] == RESOURCE_WORKSPACE_PROFILE,
+            "Resource workspace qualification requires its exact four-owner profile")
+    for role in RESOURCE_WORKSPACE_ROLES:
+        path = values["resource_workspace_" + role + "_manifest"]
+        pin = values["resource_workspace_" + role + "_manifest_sha256"]
+        require(not any(ord(char) < 32 or ord(char) == 127 for char in path)
+                and Path(path).is_absolute() and ".." not in Path(path).parts
+                and Path(path).as_posix() == path,
+                "Resource manifest must be explicit canonical absolute path text")
+        require(re.fullmatch(r"[0-9a-f]{64}", pin) is not None,
+                "Resource manifest requires its exact lowercase SHA256")
+    require(all(getattr(args, field, None) is None for field in TYPED_WORKSPACE_FIELDS),
+            "Resource and Typed workspace selections are mutually exclusive")
+    require(len({values["resource_workspace_" + role + "_manifest"]
+                 for role in RESOURCE_WORKSPACE_ROLES}) == 4,
+            "Resource workspace requires four distinct owner manifests")
+    return values
+
+
+def resource_workspace_manifest_snapshot(selection):
+    """Read the four supplied manifests, without entering a native image or inventing pins."""
+    snapshots = {}
+    for role, schema in zip(RESOURCE_WORKSPACE_ROLES, RESOURCE_WORKSPACE_IMAGE_SCHEMAS):
+        path = Path(selection["resource_workspace_" + role + "_manifest"])
+        pin = selection["resource_workspace_" + role + "_manifest_sha256"]
+        require(path.resolve(strict=True) == path, "Resource manifest path traverses a symbolic link")
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        try:
+            before = os.fstat(fd)
+            require(stat.S_ISREG(before.st_mode) and 0 < before.st_size <= 16384,
+                    "Resource manifest is not a bounded ordinary file")
+            raw = bytearray()
+            while len(raw) <= before.st_size:
+                part = os.read(fd, before.st_size + 1 - len(raw))
+                if not part:
+                    break
+                raw.extend(part)
+            after = os.fstat(fd)
+            identity = lambda value: tuple(getattr(value, name) for name in (
+                "st_dev", "st_ino", "st_mode", "st_uid", "st_gid", "st_nlink",
+                "st_size", "st_mtime_ns", "st_ctime_ns"))
+            require(identity(before) == identity(after) and len(raw) == before.st_size
+                    and sha256(raw).hexdigest() == pin,
+                    "Resource manifest changed or differs from its supplied pin")
+            value = json.loads(bytes(raw).decode("utf-8"))
+            require(type(value) is dict and set(value) == {
+                        "schema", "source_sha256", "image_path", "image_sha256", "compiler_sha256"}
+                    and value["schema"] == schema and type(value["image_path"]) is str
+                    and bool(value["image_path"])
+                    and all(type(value[key]) is str and re.fullmatch(r"[0-9a-f]{64}", value[key])
+                            for key in ("source_sha256", "image_sha256", "compiler_sha256")),
+                    "Resource manifest changed its fixed graph/resource-object/resource-linker/resource-frontend schema")
+            snapshots[role] = {"path": str(path), "bytes": len(raw), "sha256": pin,
+                "stat": [str(part) for part in identity(before)],
+                "raw_utf8": bytes(raw).decode("utf-8"), "manifest": value}
+        finally:
+            os.close(fd)
+    return snapshots
+
+
+def validate_resource_workspace_discovery(backend, *, selection, snapshots, pins, compiler_sha256):
+    """Bind public discovery to the actual selected installation and all four supplied images."""
+    require(type(pins) is dict and set(pins) == {"worker_sha256", "backend_sha256", "catalog_sha256"}
+            and all(type(value) is str and re.fullmatch(r"[0-9a-f]{64}", value)
+                    for value in pins.values()),
+            "Resource installation must contain exactly its actual worker/backend/catalog digests")
+    require(backend.get("profile") == RESOURCE_WORKSPACE_PROFILE
+            and backend.get("candidate_import_format") == "core-workspace-json.v1"
+            and backend.get("workspace_schema") == "hepta.hia.core-workspace.v1"
+            and backend.get("workload_schema") == "hepta.hia.agent.compile-only-workload.v1"
+            and backend.get("target") == "x86_64-unknown-linux-gnu"
+            and backend.get("object_format") == "elf"
+            and backend.get("output_kinds") == ["executable"]
+            and backend.get("codegen_kinds") == ["canonical"]
+            and backend.get("runtime_imports") == []
+            and backend.get("parameter_types") == ["u64", "readbuf", "mutbuf"]
+            and backend.get("returns") == ["u64"]
+            and backend.get("max_modules") == 64 and backend.get("max_parameter_slots") == 16
+            and backend.get("kernel_policy") == "borrowed-u64-original-cfg-origin-checks.v1"
+            and backend.get("memory_authority_required") == RESOURCE_WORKSPACE_MEMORY_REQUIREMENT
+            and all(backend.get(field) is False for field in (
+                "foreign_buffer_exports", "machine_plans", "external_assembler_used",
+                "evaluate_supported", "adopt_supported", "rollback_supported",
+                "slot_invocation_supported", "selection_implies_native_entry",
+                "whole_worker_self_hosted", "whole_native_delivery_qualified",
+                "universal_backend_refinement_proved", "object_emission_external_tool",
+                "memory_authority_established", "live_resource_inputs_accepted")),
+            "Resource discovery changed its four-owner compile-only scope")
+    producer = backend.get("producer")
+    require(type(producer) is dict
+            and producer.get("schema") == "hepta.hia.agent.resource-workspace-producer.v1"
+            and producer.get("profile") == selection["resource_workspace_profile"]
+            and producer.get("kind") == "resource-workspace-elf"
+            and producer.get("codegen_backend") == "hia-native-resource-modules"
+            and producer.get("source_scope") == "installed-worker-and-four-resource-module-owners.v1"
+            and producer.get("module_object_profile") == "hia.resource-module-kernel.v1-linux-x86_64"
+            and producer.get("build_profile") == "hia.resource-module-native.v1-linux-x86_64"
+            and producer.get("kernel_policy") == backend["kernel_policy"]
+            and producer.get("memory_authority_required") == RESOURCE_WORKSPACE_MEMORY_REQUIREMENT
+            and producer.get("os_entry_action") == "trap"
+            and producer.get("compiler_sha256") == backend.get("compiler_sha256") == compiler_sha256
+            and producer.get("verification_claims") == ["core_admission"]
+            and all(producer.get(field) is False for field in (
+                "encoding_check_supported", "behavior_equivalence_supported",
+                "lowering_refinement_supported", "evaluate_supported", "adopt_supported",
+                "rollback_supported", "slot_invocation_supported", "generated_program_executed",
+                "whole_worker_native", "selection_implies_native_entry", "selection_is_correctness_proof",
+                "resource_execution_supported", "resource_pointer_ownership_established",
+                "memory_authority_established_by_build", "live_resource_inputs_accepted"))
+            and sha256(encoded({"producer": producer,
+                "worker_source_sha256": pins["worker_sha256"]})).hexdigest() == pins["backend_sha256"],
+            "Resource discovery differs from its installed producer identity")
+    images = producer.get("native_images")
+    require(type(images) is list and len(images) == 4 and images == backend.get("native_images"),
+            "Resource discovery must retain exactly four ordered owners")
+    for role, image_role, schema, image in zip(RESOURCE_WORKSPACE_ROLES,
+            RESOURCE_WORKSPACE_IMAGE_ROLES, RESOURCE_WORKSPACE_IMAGE_SCHEMAS, images):
+        manifest = snapshots[role]["manifest"]
+        require(type(image) is dict and image.get("role") == image_role and image.get("schema") == schema
+                and image.get("host") == "linux-x86_64-lp64"
+                and image.get("manifest_path") == selection["resource_workspace_" + role + "_manifest"]
+                and image.get("manifest_sha256") == selection["resource_workspace_" + role + "_manifest_sha256"]
+                and image.get("source_sha256") == manifest["source_sha256"]
+                and image.get("image_sha256") == manifest["image_sha256"]
+                and image.get("image_path") == os.path.normpath(os.path.join(
+                    str(Path(snapshots[role]["path"]).parent), manifest["image_path"]))
+                and image.get("compiler_sha256") == manifest["compiler_sha256"] == compiler_sha256,
+                "Resource discovery changed a supplied owner, source, image or cold compiler")
+    return {"schema": "hepta.hia.resource-workspace-installed-source.v1",
+        "source_scope": "installed-worker-and-four-resource-module-owners.v1",
+        "producer_profile": RESOURCE_WORKSPACE_PROFILE,
+        "module_object_profile": "hia.resource-module-kernel.v1-linux-x86_64",
+        "build_profile": "hia.resource-module-native.v1-linux-x86_64",
+        "kernel_policy": "borrowed-u64-original-cfg-origin-checks.v1",
+        "memory_authority_required": RESOURCE_WORKSPACE_MEMORY_REQUIREMENT,
+        "target_triple": "x86_64-unknown-linux-gnu", "object_format": "elf",
+        "installation": pins, "native_images": images, "compiler_sha256": compiler_sha256}
+
+
+def resource_workspace_member_names(module_count):
+    require(type(module_count) is int and 1 <= module_count <= 64,
+            "Resource raw inventory requires a bounded actual module count")
+    names = {"workspace.json", "linked-core.json", "build.json", "linked.elf",
+             "linked.resource.bin", "entry-abi.bin"}
+    names.update("module-" + str(index) + suffix for index in range(module_count)
+                 for suffix in (".hepta", ".packet.bin", ".packet.json", ".o"))
+    require(len(names) == 4 * module_count + 6, "Resource raw inventory count differs")
+    return names
+
+
+def validate_resource_workspace_capture(build, receipt, inventory, files, *, pins, binding,
+                                     context, candidate, workspace, workspace_bytes,
+                                     canonical, verification, entry, modules, graph, workspace_binding):
+    """Validate retained data only. No ELF loading, invocation or proof is performed."""
+    require(type(modules) is list and len(modules) == 2,
+            "this Resource MCP scenario uses the issued two-module resource example")
+    expected_names = resource_workspace_member_names(len(modules))
+    require(type(inventory) is dict
+            and inventory.get("schema") == "hepta.hia.agent.resource-workspace-build-files.v1"
+            and inventory.get("installation") == pins
+            and type(inventory.get("files")) is dict
+            and set(inventory["files"]) == set(files) == expected_names,
+            "Resource build omitted or changed its complete original file inventory")
+    require(all(type(raw) is bytes and len(raw) <= 8 * 1024 * 1024 for raw in files.values())
+            and sum(map(len, files.values())) <= 64 * 1024 * 1024,
+            "Resource retained bytes exceed the original bounds")
+    for name, raw in files.items():
+        row = inventory["files"][name]
+        require(type(raw) is bytes and type(row) is dict
+                and row.get("byte_length") == str(len(raw))
+                and row.get("sha256") == row.get("artifact", {}).get("sha256") == sha256(raw).hexdigest(),
+                "Resource retained raw file differs from its original digest or length")
+    require(files["workspace.json"] == workspace_bytes
+            and files["linked-core.json"] == canonical
+            and sha256(workspace_bytes).hexdigest() == workspace["sha256"]
+            and sha256(canonical).hexdigest() == candidate["sha256"]
+            and files["linked.elf"].startswith(b"\x7fELF"),
+            "Resource original workspace, canonical Core or unexecuted ELF differs")
+    require(build.get("candidate") == candidate
+            and build.get("codegen_backend") == "hia-native-resource-modules"
+            and build.get("resource_workspace_profile") == RESOURCE_WORKSPACE_PROFILE
+            and build.get("target_triple") == "x86_64-unknown-linux-gnu"
+            and build.get("object_format") == "elf" and build.get("linker_used") is True
+            and build.get("native_artifact", {}).get("sha256") == sha256(files["linked.elf"]).hexdigest()
+            and all(build.get(field) is False for field in (
+                "llvm_codegen_used", "external_assembler_used", "native_execution_observed", "adopted")),
+            "Resource emission changed its selected unexecuted ELF scope")
+    actual_build = json.loads(files["build.json"])
+    require(receipt.get("schema") == "hepta.hia.agent.build.resource-workspace-elf.v1"
+            and receipt.get("installation") == pins and receipt.get("context") == context
+            and receipt.get("candidate") == candidate and receipt.get("workspace") == workspace
+            and receipt.get("entry") == entry and receipt.get("core_sha256") == candidate["sha256"]
+            and receipt.get("workspace_binding") == workspace_binding
+            and receipt.get("native_artifact") == build["native_artifact"]
+            and receipt.get("backend_profile") == build["backend_profile"]
+            and receipt.get("output_kind") == "executable"
+            and receipt.get("resource_workspace_profile") == RESOURCE_WORKSPACE_PROFILE
+            and receipt.get("target_triple") == "x86_64-unknown-linux-gnu"
+            and receipt.get("object_format") == "elf"
+            and receipt.get("codegen_backend") == "hia-native-resource-modules"
+            and receipt.get("codegen", {}).get("kind") == "canonical"
+            and receipt.get("verification_receipts") == [verification]
+            and receipt.get("producer_receipt") == actual_build
+            and receipt.get("producer_receipt_artifact") == inventory["files"]["build.json"]["artifact"]
+            and receipt.get("memory_authority_required") == RESOURCE_WORKSPACE_MEMORY_REQUIREMENT
+            and receipt.get("resource_pointer_ownership_established") is False
+            and receipt.get("target_executed") is False
+            and receipt.get("machine_refinement_proved") is False
+            and receipt.get("native_execution_observed") is False and receipt.get("adopted") is False,
+            "Resource service receipt lost its original request, installation or raw producer receipt")
+    require(actual_build.get("schema") == "hepta.hia.resource-module-installed-build.v1"
+            and actual_build.get("status") == "NATIVE_RESOURCE_MODULES_LINKED_UNEXECUTED"
+            and actual_build.get("profile") == binding["build_profile"]
+            and actual_build.get("module_object_profile") == binding["module_object_profile"]
+            and actual_build.get("kernel_policy") == binding["kernel_policy"]
+            and actual_build.get("producer_profile") == RESOURCE_WORKSPACE_PROFILE
+            and actual_build.get("installed_binding") == binding
+            and actual_build.get("native_images") == binding["native_images"]
+            and actual_build.get("compiler_sha256") == binding["compiler_sha256"]
+            and actual_build.get("workspace_sha256") == workspace["sha256"]
+            and actual_build.get("core_sha256") == candidate["sha256"]
+            and actual_build.get("executable_sha256") == build["native_artifact"]["sha256"]
+            and actual_build.get("logical_entry_source_name") == entry
+            and actual_build.get("core_scope") == "complete-internal-resource-core-without-scalar-exports"
+            and actual_build.get("logical_entry_export_names") == graph["logical_entry_export_names"]
+            and actual_build.get("memory_authority_requested") == RESOURCE_WORKSPACE_MEMORY_REQUIREMENT
+            and actual_build.get("mutation_semantics") == "ordered-byte-stores-prefix-visible-on-trap"
+            and actual_build.get("os_entry_action") == "trap"
+            and actual_build.get("native_graph_receipt") == graph
+            and actual_build.get("ordinary_mcp_producer_selected") is True
+            and actual_build.get("native_entries") == {"graph": 1, "module_frontend": 2, "module_object": 2, "resource_linker": 1}
+            and all(type(value) is int for value in actual_build["native_entries"].values())
+            and "source_manifest" not in actual_build
+            and all(actual_build.get(field) is False for field in (
+                "target_executed", "all_input_refinement_proved", "resource_pointer_ownership_established",
+                "memory_authority_established_by_build", "host_assembly_or_packet_rendering",
+                "host_instruction_or_relocation_emission", "frontend_grants_semantic_admission",
+                "os_entry_is_borrowed_C_ABI", "call_recursion_admitted",
+                "allocation_or_returned_loan_admitted", "general_Core_or_selfhost_compiler_closed",
+                "ordinary_SysV_ELF_object_compatibility", "default_MCP_or_compiler_activated")),
+            "Resource installed build changed its four owners, bytes or limited claims")
+    # Pure consumers from the already inventoried exact Hepta checkout. No
+    # native owner is constructed, ELF mapped, or mutable storage established.
+    from hepta.hia_program import verify_program
+    from hepta.hia_resource_modules import _resource_frame_inputs, _resource_entry
+    from hepta.hia_resource_module_native import packet_assembly, unpack_linked
+    checked = verify_program(canonical)
+    require(checked.canonical_bytes == canonical and not json.loads(canonical).get("exports"),
+            "Resource retained private Core differs or claims scalar exports")
+    linked, prepared = _resource_frame_inputs(workspace_bytes, checked, graph)
+    linked_entry, parameters, effect_mask, entry_symbol = _resource_entry(linked, graph, entry)
+    require(tuple(parameters) == ("readbuf", "mutbuf") and effect_mask == 14
+            and actual_build.get("entry") == linked_entry
+            and actual_build.get("entry_symbol") == entry_symbol.decode("ascii"),
+            "Resource actual entry differs from the issued logical two-resource signature")
+    rows = actual_build.get("modules")
+    require(type(rows) is list and len(rows) == len(modules) == len(prepared), "Resource module receipt inventory differs")
+    objects = []
+    for index, (row, module, source) in enumerate(zip(rows, modules, prepared)):
+        prefix = "module-" + str(index)
+        require(type(row) is dict and type(row.get("module_index")) is int
+                and row["module_index"] == index and row.get("module") == module["core"]["module"]
+                and row.get("module") == source["module"]
+                and row.get("imports") == source["imports"] and row.get("exports") == source["exports"]
+                and row.get("object_path") == prefix + ".o"
+                and type(row.get("object_bytes")) is int and row["object_bytes"] == len(files[prefix + ".o"]),
+                "Resource module row is not its original workspace position")
+        for suffix, field in ((".hepta", "source_sha256"), (".packet.bin", "packet_sha256"),
+                              (".o", "object_sha256")):
+            require(row.get(field) == sha256(files[prefix + suffix]).hexdigest(),
+                    "Resource module source/packet/object byte lineage differs")
+        packet, assembly = files[prefix + ".packet.bin"], files[prefix + ".hepta"]
+        raw_input = files[prefix + ".packet.json"]
+        require(raw_input == source["packet_json"] and packet_assembly(packet) == assembly
+                and row.get("native_module_frontend_input") == {
+                    "path": prefix + ".packet.json", "bytes": len(raw_input),
+                    "sha256": sha256(raw_input).hexdigest(), "output_profile": source["output_profile"],
+                    "output_assembly_sha256": sha256(assembly).hexdigest(),
+                    "output_packet_sha256": sha256(packet).hexdigest()},
+                "Resource frontend input/packet/assembly relation differs")
+        objects.append(files[prefix + ".o"])
+    for field, name in (("linked_payload", "linked.resource.bin"), ("entry_descriptor", "entry-abi.bin")):
+        require(actual_build.get(field) == {"path": name, "bytes": len(files[name]),
+                                           "sha256": sha256(files[name]).hexdigest()},
+                "Resource linked payload or descriptor digest differs")
+    image, descriptor, abi = unpack_linked(
+        files["linked.resource.bin"], tuple(objects), entry_symbol, parameters, effect_mask)
+    require(image == files["linked.elf"] and descriptor == files["entry-abi.bin"]
+            and abi == actual_build.get("entry_abi")
+            and abi.get("object_index") == graph["entry_module_index"]
+            and abi.get("parameters") == ["readbuf", "mutbuf"]
+            and abi.get("pointer_ownership_established") is False,
+            "Resource complete original objects/ELF/descriptor/ABI join differs")
+    return actual_build
+
+
+def validate_resource_worker_report(worker_report, *, profile, tool, arguments, response, pins):
+    profile_sha = sha256(encoded(profile)).hexdigest()
+    body = {"schema": "hia-agent-worker-request-v1", "tool": tool, "arguments": arguments,
+            "profile_sha256": profile_sha, "catalog_sha256": pins["catalog_sha256"]}
+    require(worker_report.get("schema") == "hia-agent-worker-report-v1"
+            and worker_report.get("complete") is True
+            and worker_report.get("tool") == tool
+            and worker_report.get("profile_sha256") == profile_sha
+            and worker_report.get("request_sha256") == sha256(encoded(body)).hexdigest()
+            and worker_report.get("response") == response
+            and all(worker_report.get(field) == value for field, value in pins.items()),
+            "Resource retained worker report changed its original nine-field request or installation")
+
+
+
+def resource_workspace_installation(command, *, hepta, environment, directory):
+    """One public manifest query with the existing bounded capture, never a fallback or retry."""
+    from hepta import clang_capture
+    event = {"argv": command, "cwd": str(hepta), "timeout_seconds": 30,
+             "stdout_limit_bytes": 131072, "stderr_limit_bytes": 65536,
+             "capture_source_sha256": digest(clang_capture.__file__),
+             "status": "STARTED", "returncode": None,
+             "capture_scope": "owned_process_group_and_direct_leader",
+             "detached_descendant_containment": False}
+    write_json(directory / "installation-command.json", event)
+    stdout = stderr = b""
+    started = time.monotonic()
+    try:
+        result = clang_capture.run_bounded(command, cwd=hepta, env=environment,
+            timeout=30, stdout_limit=131072, stderr_limit=65536, stdin_limit=0)
+        stdout, stderr = result.raw_stdout, result.raw_stderr
+        event.update(returncode=result.returncode, leader_reaped=True,
+                     owned_process_group_cleanup_returned=True)
+        require(time.monotonic() - started <= 30 and result.returncode == 0,
+                "actual worker rejected the supplied Resource installation or exceeded its deadline")
+        event["status"] = "COMPLETED"
+        return json.loads(stdout)
+    except BaseException as exc:
+        capture = getattr(exc, "capture", None)
+        if capture is not None:
+            stdout, stderr = capture.stdout, capture.stderr
+            event["returncode"] = capture.returncode
+        event.update(status="HOLD", error={"type": type(exc).__name__, "message": str(exc)},
+                     capture_error=getattr(exc, "capture_error", None))
+        raise
+    finally:
+        event["wall_seconds"] = time.monotonic() - started
+        for name, raw in (("stdout", stdout), ("stderr", stderr)):
+            path = directory / ("installation." + name)
+            with path.open("xb") as stream:
+                stream.write(raw)
+                stream.flush()
+                os.fsync(stream.fileno())
+            event[name] = {"path": path.name, "bytes": len(raw), "sha256": sha256(raw).hexdigest()}
+        write_json(directory / "installation-command.json", event)
+
+
+def resource_workspace_mcp_scene(session, *, selection, snapshots, pins, compiler_sha256, directory, target_slot):
+    """Use issued data and actual MCP calls; retain the linked ELF without loading it."""
+    client = session.client
+    retained, total = [], 0
+
+    def read(ref, label):
+        nonlocal total
+        raw = session.read(ref, max_bytes=16384)
+        require(len(raw) <= 8 * 1024 * 1024, "Resource retained artifact exceeded the existing read bound")
+        total += len(raw)
+        require(total <= 64 * 1024 * 1024, "Resource scenario retained bytes exceeded its declared bound")
+        name = "read-%03d-%s.bin" % (len(retained) + 1, label)
+        require(Path(name).name == name, "Resource capture name is not a single local filename")
+        with (directory / name).open("xb") as stream:
+            stream.write(raw)
+        retained.append({"artifact": ref, "path": name, "bytes": len(raw),
+                         "sha256": sha256(raw).hexdigest()})
+        write_json(directory / "readback.json", retained)
+        return raw
+
+    def read_json(ref, label):
+        return json.loads(read(ref, label))
+
+    manifest = read_json(session.discovery["manifest"], "manifest")
+    require(manifest == session.manifest and manifest["installation"] == pins,
+            "Resource actual MCP discovery changed its installation")
+    backend = read_json(manifest["profile_manifests"]["backend"], "backend")
+    binding = validate_resource_workspace_discovery(backend, selection=selection,
+        snapshots=snapshots, pins=pins, compiler_sha256=compiler_sha256)
+    catalog = read(manifest["resources"]["tool_catalog"], "catalog")
+    require(sha256(catalog).hexdigest() == pins["catalog_sha256"]
+            and len(json.loads(catalog)["tools"]) == 11,
+            "Resource discovery changed the exact eleven-tool catalog")
+    guide = read(manifest["resources"]["resource_workspace_elf_guide"], "guide")
+    require(b"core-workspace-json.v1" in guide, "Resource discovery omitted its workspace guide")
+    examples = read_json(manifest["resources"]["examples"], "examples")
+    require(examples.get("schema") == "hepta.hia.agent.resource-workspace-examples.v1"
+            and examples.get("workload") == {
+                "schema": "hepta.hia.agent.compile-only-workload.v1", "entry": "entry"}
+            and examples.get("change_format") == "core-workspace-json.v1"
+            and examples.get("output_kind") == "executable"
+            and examples.get("codegen_kind") == "canonical"
+            and examples.get("examples_admitted_or_executed") is False
+            and examples["workspace"]["schema"] == "hepta.hia.core-workspace.v1"
+            and len(examples["workspace"]["modules"]) == 2
+            and examples.get("live_buffers_or_pointers_accepted") is False
+            and examples.get("memory_authority_established") is False
+            and examples.get("evaluate_adopt_rollback_or_slot_execution_supported") is False
+            and examples["objective"]["required_claims"] == ["core_admission"]
+            and examples["objective"]["require_net_benefit"] is False,
+            "Resource scenario requires the issued finite two-module compile-only example")
+    context_result = session.freeze(examples["workload"], objective=examples["objective"],
+        budget={"max_candidates": 16, "max_model_tokens": 0, "max_total_wall_ms": 60000,
+                "max_native_wall_ms": 10000, "max_memory_bytes": str(256 << 20)})
+    context = read_json(context_result["manifest"], "context")
+    require(context.get("installation") == pins
+            and context.get("resource_workspace_profile") == RESOURCE_WORKSPACE_PROFILE
+            and context.get("resource_workspace_entry") == "entry"
+            and context.get("compile_only") is True and context.get("execution_workload") is False
+            and context.get("baseline_program") is None and context.get("foreign_buffer_exports") == []
+            and context_result.get("context_is_execution_authority") is False,
+            "Resource context gained execution authority or a different installation")
+    costs = read_json(context["budget"]["cost_policy"], "cost-policy")
+    require(costs.get("external_costs_complete") is False and costs.get("expected_invocations") == "0"
+            and costs.get("external_costs") == {
+                "model_tokens": None, "model_wall_ns": None, "discovery_wall_ns": None},
+            "Resource context invented a measured cost or future execution")
+    workspace_bytes = encoded(examples["workspace"])
+    workspace = session.artifact(workspace_bytes.decode("utf-8"))
+    candidate_args = session.arguments(change={"kind": "import",
+        "format": "core-workspace-json.v1", "source": workspace})
+    admitted = client.result("hia_candidate", candidate_args)
+    require(admitted.get("core_admitted") is True
+            and admitted.get("behavior_equivalence_proved") is False
+            and admitted.get("adopted") is False, "Resource candidate overstated its admission")
+    candidate = admitted["candidate"]
+    canonical = read(candidate, "canonical-core")
+    require(json.loads(canonical)["schema"] == "hepta.hia.program.v8"
+            and read(workspace, "original-workspace") == workspace_bytes,
+            "Resource candidate lost its canonical Core or original workspace")
+    diagnostic = read_json(admitted["diagnostics"], "candidate-diagnostic")
+    issued = read_json(diagnostic["resource_workspace_binding"], "workspace-binding")
+    graph = read_json(issued["graph_receipt"], "graph-receipt")
+    require(diagnostic.get("frontend_object_or_linker_called") is False
+            and issued.get("schema") == "hepta.hia.agent.resource-workspace-binding.v1"
+            and issued.get("context") == session.context and issued.get("entry") == "entry"
+            and issued.get("installation") == pins
+            and issued.get("producer_profile") == RESOURCE_WORKSPACE_PROFILE
+            and issued.get("workspace") == workspace
+            and issued.get("workspace_sha256") == workspace["sha256"]
+            and issued.get("canonical_core_sha256") == candidate["sha256"]
+            and issued.get("installed_binding") == binding
+            and issued.get("target_executed") is False
+            and issued.get("independent_refinement_proved") is False
+            and graph.get("schema") == "hepta.hia.borrowed-workspace-internal-core.v1"
+            and graph.get("status") == "VERIFIED_INTERNAL_UNPUBLISHED"
+            and graph.get("workspace_sha256") == workspace["sha256"]
+            and graph.get("linked_core_sha256") == candidate["sha256"]
+            and graph.get("native_image_sha256") == binding["native_images"][0]["image_sha256"]
+            and graph.get("core_scalar_exports") == []
+            and graph.get("core_scalar_export_eligibility_claimed") is False
+            and graph.get("external_borrowed_ABI_issued") is False
+            and graph.get("original_logical_entry_names_preserved") is True
+            and graph.get("whole_native_workspace_qualified") is False
+            and graph.get("production_activated") is False,
+            "Resource candidate's original graph or installed binding differs")
+    verified = session.verify(candidate, subject={"kind": "core"}, claims=["core_admission"])
+    checks = verified.get("checks")
+    require(type(checks) is list and len(checks) == 1
+            and checks[0].get("claim") == "core_admission" and checks[0].get("status") == "proved"
+            and checks[0].get("checker", {}).get("method") == "core_admission"
+            and checks[0].get("subject", {}).get("kind") == "core"
+            and checks[0].get("checker", {}).get("installation") == pins
+            and verified.get("resource_workspace_profile") == RESOURCE_WORKSPACE_PROFILE,
+            "Resource MCP verification must remain its single Core-admission observation")
+    verification = verified["verification_receipt"]
+    verified_raw = read_json(verification, "verification")
+    evidence = read_json(checks[0]["evidence_artifact"], "verification-evidence")
+    require(verified_raw.get("schema") == "hepta.hia.agent.verification.v1"
+            and verified_raw.get("installation") == pins and verified_raw.get("candidate") == candidate
+            and verified_raw.get("context") == session.context
+            and verified_raw.get("subject") == {"kind": "core"}
+            and verified_raw.get("checks") == checks
+            and verified_raw.get("candidate_core_sha256") == candidate["sha256"]
+            and verified_raw.get("base_program") is None
+            and evidence["resource_workspace_admission"]["workspace"] == workspace
+            and evidence["resource_workspace_admission"]["installed_binding"] == binding
+            and evidence["resource_workspace_admission"]["original_graph_receipt"] == issued["graph_receipt"]
+            and evidence["resource_workspace_admission"]["completed_graph_receipt"] == graph,
+            "Resource Core verification lost its original workspace or installation")
+    emit_args = session.arguments(candidate=candidate, backend_profile=session.backend,
+        output_kind="executable",
+        codegen={"kind": "canonical", "lowering_profile": session.profiles["lowering"]},
+        verification_receipts=[verification])
+    emitted_response = client.call("hia_emit", emit_args)
+    emitted = emitted_response["result"]
+    # Keep context-bound refusals inside the original budget. Complete artifact
+    # readback below has no context authority and must not delay these requests.
+    refusals = []
+    requests = [
+        ("hia_verify", session.arguments(candidate=candidate, base_program=None,
+            validation_profile=session.profiles["validation"],
+            subject={"kind": "native_artifact", "backend_profile": session.backend,
+                     "native_artifact": emitted["native_artifact"], "build_receipt": emitted["build_receipt"]},
+            claims=["lowering_refinement"])),
+        ("hia_evaluate", session.arguments(baseline_artifact=emitted["native_artifact"],
+            candidate_artifact=emitted["native_artifact"], build_receipt=emitted["build_receipt"],
+            verification_receipts=[verification])),
+        ("hia_adopt", session.arguments(target_slot=target_slot,
+            expected_current={"generation": "0", "epoch": "0"},
+            candidate_artifact=emitted["native_artifact"], evaluation_receipt=verification,
+            verification_receipts=[verification])),
+        ("hia_rollback", session.arguments(target_slot=target_slot,
+            expected_current={"generation": "0", "epoch": "0"}, retained_generation="0",
+            reason="Resource ELF remains unexecuted")),
+    ]
+    for tool, arguments in requests:
+        response = client.call(tool, arguments, expected_status="rejected")
+        require(response.get("error", {}).get("code") == "E_HIA_RESOURCE_WORKSPACE_PROFILE"
+                and "result" not in response,
+                "Resource profile refusal differs: " + json.dumps({
+                    "tool": tool, "expected_status": "rejected", "actual_status": response.get("status"),
+                    "expected_code": "E_HIA_RESOURCE_WORKSPACE_PROFILE",
+                    "actual_code": response.get("error", {}).get("code"),
+                    "result_present": "result" in response}, sort_keys=True))
+        refusals.append({"tool": tool, "arguments": arguments, "response": response})
+    receipt = read_json(emitted["build_receipt"], "build-receipt")
+    inventory = read_json(receipt["raw_build_files"], "raw-build-inventory")
+    expected_names = resource_workspace_member_names(2)
+    require(set(inventory.get("files", {})) == expected_names,
+            "Resource publication omitted or added an original build member")
+    files = {name: read(row["artifact"], "raw-" + name)
+             for name, row in sorted(inventory["files"].items())}
+    actual_build = validate_resource_workspace_capture(emitted, receipt, inventory, files,
+        pins=pins, binding=binding, context=session.context, candidate=candidate, workspace=workspace,
+        workspace_bytes=workspace_bytes, canonical=canonical, verification=verification,
+        entry="entry", modules=examples["workspace"]["modules"], graph=graph,
+        workspace_binding=diagnostic["resource_workspace_binding"])
+    require(read(emitted["native_artifact"], "native-artifact") == files["linked.elf"],
+            "Resource MCP native artifact differs from the retained unexecuted ELF")
+    return {"schema": "hepta.runtime.resource-workspace-mcp-observation.v1",
+        "installation": pins, "operator_selection": selection, "discovery": session.discovery,
+        "manifest": manifest, "backend": backend, "context": session.context,
+        "workspace": workspace, "candidate": candidate, "candidate_result": admitted,
+        "workspace_binding": issued, "core_admission": verified, "verification_receipt": verified_raw,
+        "emission": emitted, "emission_arguments": emit_args, "emission_response": emitted_response,
+        "build_receipt": receipt, "original_build": actual_build, "raw_build_inventory": inventory,
+        "refusals": refusals, "readback": retained,
+        "scope": {"target_executed": False, "independent_machine_proof_executed": False,
+                  "resource_module_kernel_selected": True,
+                  "resource_pointer_ownership_established": False,
+                  "overall_native_entry_counts_independently_measured": False,
+                  "builder_receipt_entry_count_scope": "builder only; excludes prior graph admissions",
+                  "model_learning_or_net_benefit_measured": False}}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime", type=Path, required=True)
@@ -3733,8 +4310,12 @@ def main(argv=None):
     for field in TYPED_WORKSPACE_FIELDS:
         parser.add_argument("--" + field.replace("_", "-"),
             help="Explicit three-owner Typed compile-only selection; all seven fields are required")
+    for field in RESOURCE_WORKSPACE_FIELDS:
+        parser.add_argument("--" + field.replace("_", "-"),
+            help="Explicit four-owner resource compile-only selection; all nine fields are required")
     args = parser.parse_args(argv)
     typed_selection = typed_workspace_selection(args)
+    resource_selection = resource_workspace_selection(args)
     require(not args.selfhost_scalar_leaf_execution or args.selfhost_scalar_shared_execution,
             "native leaf qualification retains every original object/shared/execution control")
     require(not args.selfhost_scalar_shared_execution or args.selfhost_scalar_shared_producer,
@@ -3778,6 +4359,7 @@ def main(argv=None):
     selfhost_shared_client = None
     selfhost_execution_client = None
     typed_workspace_client = None
+    resource_workspace_client = None
     execution_consumer = None
     selfhost_leaf_client = None
     selfhost_leaf_execution_client = None
@@ -6381,6 +6963,131 @@ def main(argv=None):
             report["checks"]["typed_workspace_restart_replay_keeps_original_owner"] = True
             save()
 
+        if resource_selection is not None:
+            close_transport()
+            check_import_sources()
+            resource_output = output / "resource-workspace"
+            resource_output.mkdir(mode=0o700)
+            resource = {"status": "STARTED", "operator_selection": resource_selection,
+                "scope": {"profile": RESOURCE_WORKSPACE_PROFILE, "owners": ["graph", "resource-object", "resource-linker", "resource-module-frontend"],
+                    "selected_worker_source": "exact admitted Hepta checkout",
+                    "installed_wheel_tested": False, "target_executed": False,
+                    "resource_module_kernel_selected": True,
+                     "resource_pointer_ownership_established": False,
+                    "independent_machine_proof_executed": False}}
+            report["resource_workspace"] = resource
+            save()
+            resource_before = resource_workspace_manifest_snapshot(resource_selection)
+            resource["owner_manifests_before"] = resource_before
+            write_json(resource_output / "owner-manifests-before.json", resource_before)
+            resource_command = [sys.executable, "-B", "-E", "-s", "-m", "hepta.hia_agent_worker",
+                "--installation-manifest"]
+            for field in RESOURCE_WORKSPACE_FIELDS:
+                resource_command.extend(["--" + field.replace("_", "-"), resource_selection[field]])
+            resource_pins = resource_workspace_installation(resource_command, hepta=hepta,
+                environment=env, directory=resource_output)
+            require(type(resource_pins) is dict
+                    and set(resource_pins) == {"worker_sha256", "backend_sha256", "catalog_sha256"}
+                    and all(type(value) is str and re.fullmatch(r"[0-9a-f]{64}", value)
+                            for value in resource_pins.values())
+                    and resource_pins["worker_sha256"] == pins["worker_sha256"]
+                    and resource_pins["catalog_sha256"] == pins["catalog_sha256"]
+                    and resource_pins["backend_sha256"] != pins["backend_sha256"],
+                    "Resource selection lost its actual source/catalog pins or separate backend")
+            resource_config = copy.deepcopy(config)
+            resource_controller = private / "resource-workspace-controller-state"
+            resource_config["state_dir"] = str(resource_controller)
+            resource_config["hosts"]["loopback"]["remote_state_dir"] = str(private / "resource-workspace-owner-state")
+            additional_reads = set()
+            for snapshot in resource_before.values():
+                additional_reads.add(str(Path(snapshot["path"])))
+                additional_reads.add(os.path.normpath(os.path.join(
+                    str(Path(snapshot["path"]).parent), snapshot["manifest"]["image_path"])))
+            resource_config["hosts"]["loopback"]["allowed_read_path_prefixes"].extend(sorted(additional_reads))
+            resource_config["hia_worker"].pop("native_helpers_manifest")
+            resource_config["hia_worker"].pop("native_helpers_sha256")
+            resource_config["hia_worker"].update(resource_pins, **resource_selection,
+                state_root=str(private / "resource-workspace-worker-state"))
+            resource_config_path = output / "resource-workspace-runtime-config.json"
+            write_json(resource_config_path, resource_config)
+            resource.update(installation=resource_pins, runtime_config=resource_config)
+            save()
+            transport = open_transport(resource_config_path)
+            resource_listing = transport.list_tools()
+            verify_native(resource_listing)
+            resource_workspace_client = ToolClient(checked_call, catalog_path=catalog_path,
+                journal=lambda event: record(journal, event))
+            resource["calls"] = resource_workspace_client.records
+            resource_session = Session(resource_workspace_client,
+                prefix=campaign["request_prefix"] + "-resource-workspace")
+            observed = resource_workspace_mcp_scene(resource_session, selection=resource_selection,
+                snapshots=resource_before, pins=resource_pins,
+                compiler_sha256=report["cold_source_binding"]["compiler_sha256"], directory=resource_output,
+                target_slot=campaign["target_slot"] + "-resource-disabled")
+            resource.update(observation=observed, tools_list=resource_listing)
+            save()
+            emit_arguments = observed["emission_arguments"]
+            emit_response = observed["emission_response"]
+            key = "hia-agent-" + sha256(encoded(
+                {"tool": "hia_emit", "key": emit_arguments["request_key"]})).hexdigest()
+            original_records = [json.loads(path.read_bytes())
+                for path in (resource_controller / "jobs").glob("*.json")]
+            matching = [row for row in original_records if row.get("idempotency_key") == key]
+            require(len(matching) == 1, "Resource emission must retain one original owner record")
+            original_owner = matching[0]
+            before_ids = job_ids(transport, journal)
+            require(original_owner["id"] in before_ids, "Resource owner inventory omitted its original emission")
+            owner_status = generic_call(transport, "process_status",
+                {"host": "loopback", "job_id": original_owner["id"]}, journal)
+            require(owner_status.get("job_id") == original_owner["id"]
+                    and owner_status.get("state") == "succeeded"
+                    and owner_status.get("exit_code") == 0
+                    and owner_status.get("terminal_publication_confirmed") is True,
+                    "Resource emission lacks its actual original owner terminal result")
+            owner_read = generic_call(transport, "process_read",
+                {"host": "loopback", "job_id": original_owner["id"], "limit": 16384}, journal)
+            require(owner_read.get("job_id") == original_owner["id"],
+                    "Resource retained report belongs to a different original owner")
+            worker_streams = {}
+            for stream_name in ("stdout", "stderr"):
+                row = owner_read.get(stream_name, {})
+                require(type(row.get("bytes_hex")) is str and len(row["bytes_hex"]) <= 32768
+                        and row.get("offset") == 0 and row.get("eof") is True,
+                        "Resource original worker stream is incomplete")
+                raw = bytes.fromhex(row["bytes_hex"])
+                require(row.get("size") == row.get("next_offset") == len(raw),
+                        "Resource original worker stream cursor differs")
+                with (resource_output / ("original-worker." + stream_name)).open("xb") as stream:
+                    stream.write(raw)
+                worker_streams[stream_name] = raw
+            worker_report = json.loads(worker_streams["stdout"])
+            validate_resource_worker_report(worker_report, profile=resource_config["hia_worker"],
+                tool="hia_emit", arguments=emit_arguments, response=emit_response, pins=resource_pins)
+            resource.update(original_owner=original_owner, original_owner_terminal=owner_status,
+                original_owner_read=owner_read, original_worker_report=worker_report)
+            close_transport()
+            transport = open_transport(resource_config_path)
+            replay = resource_workspace_client.call("hia_emit", emit_arguments)
+            require(replay == emit_response and job_ids(transport, journal) == before_ids,
+                    "Resource completed replay changed its result or launched another owner")
+            after_status = generic_call(transport, "process_status",
+                {"host": "loopback", "job_id": original_owner["id"]}, journal)
+            require(after_status.get("job_id") == original_owner["id"]
+                    and after_status.get("state") == "succeeded" and after_status.get("exit_code") == 0
+                    and after_status.get("terminal_publication_confirmed") is True,
+                    "Resource replay lost the original successful owner terminal result")
+            resource_after = resource_workspace_manifest_snapshot(resource_selection)
+            write_json(resource_output / "owner-manifests-after.json", resource_after)
+            require(resource_after == resource_before, "Resource supplied manifest bytes or identities changed")
+            check_import_sources()
+            resource.update(status="PASS", replay=replay, owner_after_replay=after_status,
+                owner_manifests_after=resource_after)
+            report["checks"]["resource_workspace_actual_MCP_SSH_compile_only"] = True
+            report["checks"]["resource_workspace_original_raw_module_Core_ELF_binding"] = True
+            report["checks"]["resource_workspace_machine_proof_and_execution_routes_refused"] = True
+            report["checks"]["resource_workspace_restart_replay_keeps_original_owner"] = True
+            save()
+
         report["sources_after"] = {
             "runtime": source_identity(runtime_source, args.expected_runtime_source),
             "hepta": source_identity(hepta, args.expected_hepta_source)}
@@ -6418,7 +7125,8 @@ def main(argv=None):
                                 + (selfhost_leaf_client.records if selfhost_leaf_client is not None else [])
                                 + (selfhost_leaf_execution_client.records if selfhost_leaf_execution_client is not None else [])
                                 + [row for selected_client in hosted_clients for row in selected_client.records]
-                                + (typed_workspace_client.records if typed_workspace_client is not None else []))
+                                + (typed_workspace_client.records if typed_workspace_client is not None else [])
+                                + (resource_workspace_client.records if resource_workspace_client is not None else []))
                     if row.get("response", {}).get("status") == "unknown"
                     and isinstance(row.get("response", {}).get("operation"), dict)
                     and row["response"]["operation"].get("host") == "loopback"

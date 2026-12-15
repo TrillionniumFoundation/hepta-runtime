@@ -152,7 +152,11 @@ where
 	let job_id = validate_job(&envelope, original, configured)
 		.map_err(|error| initial_fault(Stage::InitialBinding, Cause::BindingMismatch, error))?;
 	let Some(proof) = terminal_proof(&envelope["status"], &job_id).map_err(|error| {
-		initial_fault(Stage::InitialPublication, Cause::PublicationInvalid, error)
+		diagnostic::retain_owner_report(
+			initial_fault(Stage::InitialPublication, Cause::PublicationInvalid, error),
+			&envelope["status"],
+			&job_id,
+		)
 	})?
 	else {
 		return Ok(None);
@@ -231,8 +235,13 @@ where
 			anyhow!("original runtime job changed while reading output"),
 		));
 	}
-	let final_proof = terminal_proof(&final_envelope["status"], &job_id)
-		.map_err(|error| final_fault(Stage::FinalPublication, Cause::PublicationInvalid, error))?;
+	let final_proof = terminal_proof(&final_envelope["status"], &job_id).map_err(|error| {
+		diagnostic::retain_owner_report(
+			final_fault(Stage::FinalPublication, Cause::PublicationInvalid, error),
+			&final_envelope["status"],
+			&job_id,
+		)
+	})?;
 	if final_proof.as_ref() != Some(&proof) {
 		return Err(final_fault(
 			Stage::FinalPublication,
