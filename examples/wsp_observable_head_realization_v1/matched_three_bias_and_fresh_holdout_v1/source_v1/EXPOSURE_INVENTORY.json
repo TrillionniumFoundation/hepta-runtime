@@ -1,0 +1,83 @@
+{
+  "schema": "pre-holdout-prior-exposure-inventory-v1",
+  "status": "DECLARED_REQUIRED_FILES_NOT_DECODED_BY_THIS_SOURCE_ONLY_TASK",
+  "physical_signature": "original schedule_signature; excludes id,packets,packet_sha256 only",
+  "entries": [
+    {
+      "role": "original_fit53_train_publics",
+      "repository": "TrillionniumFoundation/hepta-private-ci",
+      "ref": "5669aa349fde9eb0b6692dbfaa55a1b9897f6e69",
+      "path": "tools/hcsn/wsp_native_value_20261105/value_edit/inputs/fit_53_TRAIN_PUBLICS.json.gz",
+      "sha256": "5903b1ac76387ab25a6a24d996869c800b2752f0742e3f7e0c50f02caa3bc90b",
+      "container": "gzip JSON public rows"
+    },
+    {
+      "role": "original_fit53_iid_history",
+      "repository": "TrillionniumFoundation/hepta-private-ci",
+      "ref": "5669aa349fde9eb0b6692dbfaa55a1b9897f6e69",
+      "path": "tools/hcsn/wsp_native_value_20261105/value_edit/inputs/history/fit_53_iid_WORLDS.json.gz",
+      "sha256": "887da9397609946e2a317a4d0fb5540a984c0a5fc1d6a46e310120437687489a",
+      "container": "gzip JSON, row.get(public,row)"
+    },
+    {
+      "role": "original_fit53_ood_history",
+      "repository": "TrillionniumFoundation/hepta-private-ci",
+      "ref": "5669aa349fde9eb0b6692dbfaa55a1b9897f6e69",
+      "path": "tools/hcsn/wsp_native_value_20261105/value_edit/inputs/history/fit_53_ood_WORLDS.json.gz",
+      "sha256": "2ebd35f81856ee15d15dd98b963dbeb4d3e099e6d2720a637db248fa7f2e51fa",
+      "container": "gzip JSON, row.get(public,row)"
+    },
+    {
+      "role": "early_fresh_law_2",
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "ref": "0bfce6fa40371d28adb6ab98288328a9e6ce95ff",
+      "path": "examples/wsp19_checkpoint_research/neuron/fresh_law_audit/FRESH_SCHEDULES.json",
+      "sha256": "693884325fe31018df8b78816dbecb757a0bd3ab20481ccb646b5d87f991e5de",
+      "container": "JSON with public rows"
+    },
+    {
+      "role": "prior_fresh32",
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "ref": "a12fe05c08f2e802d3d12315085d90c681e6a99d",
+      "path": "examples/wsp19_checkpoint_research/neuron/fresh_compile_holdout_v3_results/run/FRESH_SCHEDULES.json",
+      "blob": "b078faa90d96c808f7a0becfed5781b06b9fedda",
+      "bytes": 50114,
+      "sha256": "dd24aa8b7349c893c3616a69d1161fb8668ea13180e1ff2a64c066cae8f5c6ab"
+    },
+    {
+      "role": "current_exposed_new32",
+      "original_host": "rog",
+      "existing_path": "/home/qian-qi/wsp_fixed66_rog_direct_20261215_5177_v1/originals/public/FRESH_SCHEDULES.json",
+      "bytes": 32247,
+      "sha256": "9d731ddfe5a751cf78ac3ed48b3c39f492f50c1186bb71c95ccd7d3bf98c956e",
+      "history_observation": "already generated and repeatedly exposed; no new generation in this task",
+      "portable_archive": {
+        "filename": "PUBLIC_ORIGINALS.zip",
+        "bytes": 1116907,
+        "sha256": "9273552fb60d5c9503ddd9fd7b99d11521051fd5bd6809d8cee0250999c4dd8f"
+      },
+      "manifest": {
+        "blob": "3908ed5238102d86fb4cbd44b792dbf481a51a3d",
+        "bytes": 36040,
+        "sha256": "037d94152cc565aab52d2a63f8ab8df46555c4a8089bebd6213f6ac616e60a30"
+      }
+    }
+  ],
+  "coverage_precondition": "Before seed, verify whether the bound TRAIN_PUBLICS/history union covers every original fit53 validation/public world already consumed by A/head-edit selection. If another existing public source is needed, bind its original bytes and add all signatures before generation; never invent identity or generate a hidden replacement world.",
+  "not_claimed": [
+    "all historical private validation signatures have already been enumerated in this source-only task",
+    "a different seed or namespace alone proves novel public worlds",
+    "physical-law freshness"
+  ],
+  "future_receipt_fields": [
+    "every source SHA/bytes",
+    "decoded row count per source",
+    "canonical physical signature set SHA/count",
+    "duplicate counts within old histories",
+    "unresolved historical source coverage",
+    "model-freeze identity",
+    "single entropy receipt identity"
+  ],
+  "future_rule": "unresolved required coverage blocks strict genuinely-unexposed admission; root may explicitly register only listed-history scope before seed, never after outcome",
+  "new_rng_calls": 0
+}

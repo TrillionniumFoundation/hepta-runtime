@@ -1,0 +1,208 @@
+{
+  "schema": "fresh-holdout-after-b4-and-pg3-freeze-pre-registration-v1",
+  "status": "NOT_GENERATED_NOT_SEEDED_NOT_EVALUATED",
+  "arms": {
+    "A": {
+      "canonical_sha256": "a8ee86a325ff01069177f33b3c7f617d5d2fa7135336779d99a261e43a1a3ea2"
+    },
+    "B4": {
+      "canonical_sha256": "b1e2e119807edd99dd1d0ab26ad703085cbdc701e2d92e1dd4aa63bef21444e8",
+      "gzip_sha256": "fefd525e2057242ece9e8dd4eff2774f358d50d88e0f5f35930b7f50d46ded74",
+      "frozen_now": true
+    },
+    "PG3": {
+      "canonical_sha256": null,
+      "gzip_sha256": null,
+      "required_before_seed": true,
+      "no_development_acceptance": "explicit alias A, no replacement recipe"
+    }
+  },
+  "freeze_order": [
+    "freeze this scientific recipe and complete qualification/execution source",
+    "run the one development PG3 training and physical-validation recipe",
+    "freeze complete A/B4/PG3 canonical and original gzip identities plus all prior results/failures",
+    "freeze full source closure, completed exposure inventory and cohort statistics contract",
+    "draw128 entropy bits once and commit exact seed receipt before generator",
+    "call frozen generate_schedules once; preserve all32 public rows even on later failure",
+    "compare canonical physical signatures against every prior bound exposure and each other; collision fails with no redraw",
+    "materialize64 fixed-law original graphs and evaluate all3 original-Actor arms once",
+    "retain every original state/score/value/risk/raw result and negative outcome; never adapt model/seed/gate"
+  ],
+  "generator": {
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "ref": "deea1b45c3930ed3193e161ccb83dbfdaf64ed74",
+    "path": "examples/wsp19_checkpoint_research/neuron/fresh_compile_holdout/run_kaggle_holdout.py",
+    "bytes": 17734,
+    "sha256": "841aad7bf946dd5485760b1883df2ffb6d3a081e56dff9958584f4e23166c484",
+    "functions_only": [
+      "schedule_signature",
+      "generate_schedules"
+    ],
+    "import_or_execute_reconstruct": false,
+    "top_level_owner": false,
+    "calls": 1,
+    "seed": null,
+    "seed_status": "NOT_DRAWN",
+    "future_seed_method": "one secrets.token_bytes(16), unsigned big-endian integer, after all frozen checkpoints; commit receipt before generator; no candidate-dependent retry",
+    "rng": "numpy2.3.5 default_rng with seed and seed+1000000 for OOD",
+    "ood_seed_offset": 1000000,
+    "namespace": "fit53_direct_pg3_holdout_5177_v1",
+    "worlds_per_split": 16,
+    "prior_distances": [
+      0.125,
+      0.375,
+      0.75
+    ],
+    "iid_domain": {
+      "durations": [
+        0.25,
+        0.5
+      ],
+      "drives": [
+        -1,
+        0,
+        1
+      ],
+      "reliabilities": [
+        0.65,
+        0.85
+      ],
+      "prices": [
+        0.03,
+        0.12
+      ],
+      "delays": [
+        1,
+        2
+      ],
+      "latency_price": 0.025,
+      "repair_price": 0.03,
+      "failure_probability": 0.08
+    },
+    "ood_domain": {
+      "durations": [
+        0.25,
+        0.75,
+        1.5
+      ],
+      "drives": [
+        -1,
+        0,
+        1
+      ],
+      "reliabilities": [
+        0.55,
+        0.95
+      ],
+      "prices": [
+        0.01,
+        0.18
+      ],
+      "delays": [
+        1,
+        2
+      ],
+      "latency_price": 0.04,
+      "repair_price": 0.05,
+      "failure_probability": 0.16
+    },
+    "physical_signature_excluded_fields": [
+      "id",
+      "packets",
+      "packet_sha256"
+    ],
+    "duplicate_rule": "abort entire attempt, retain all generated-to-date data, no redraw/no seed replacement"
+  },
+  "laws": {
+    "fixed_evaluators": [
+      "learned",
+      "independent"
+    ],
+    "independent_truth_npz_sha256": "3a62c48272d90b459622ed8818fddf36de983831fbc0c1306fc39b27345228f0",
+    "table_domain": "same frozen dt/drive keys; no newly fitted law",
+    "same_one_policy_per_arm_across_laws": true,
+    "law_id_or_teacher_in_policy": false,
+    "graph_source": "pinned original checked_replay/task_graph; complete legal support retained",
+    "scope": "finite33-state public-schedule shift under two fixed evaluator laws, not new physical-law/market evidence"
+  },
+  "selection": {
+    "holdout_model_selection": false,
+    "holdout_updates": false,
+    "additional_arms": false,
+    "retrain_on_holdout": false,
+    "new_seed_after_observation": false,
+    "classification_after_exposure": "this cohort is development for any later research"
+  },
+  "evaluation": {
+    "primary": "exact normalized stored reward minus stored edge fees",
+    "risk": "original posterior Bernoulli+/-1 orSTOP0 minus stored terminal charges; original fee eta and terminal-reward roundoff identities retained",
+    "groups": [
+      "iid/learned",
+      "iid/independent",
+      "ood/learned",
+      "ood/independent"
+    ],
+    "group_risk": "mix16 full root distributions equally before lowerCVaR1/20/ES0",
+    "candidate_gate_vs_A": [
+      "evidence complete",
+      "strict equal64 primary gain",
+      "all4group primary nondecrease",
+      "all4group mixtureCVaR nondecrease",
+      "all4group mixtureES0 nonincrease"
+    ],
+    "B4_vs_PG3": "complete paired perworld/twolaw effect table, groupmeans and mixture-risk differences; no after-look choice of endpoint",
+    "allstate_or_perroot_protection": false,
+    "statistical_unit": "world; two evaluators are correlated repeated measurements",
+    "population_significance_claim": false,
+    "if_PG3_alias_A": "explicitly reuse A as PG3; no third independent model claim",
+    "new_A_score_hash_oracle": "none exists on new worlds; record full actual word output, do not claim comparison with old ungenerated scores"
+  },
+  "budget": {
+    "worlds": 32,
+    "worlds_IID": 16,
+    "worlds_OOD": 16,
+    "state_cap_per_world": 25000,
+    "total_states_cap": 64000,
+    "original_law_graph_calls": 64,
+    "original_Actor_predict_cap": 192000,
+    "new_H_capture": 0,
+    "normalized_value_passes_cap": 192,
+    "normalized_occupancy_passes_cap": 192,
+    "original_Bernoulli_risk_passes_cap": 192,
+    "max_atoms_per_state": 1458,
+    "max_atoms_retained_per_policy_world": 250000,
+    "max_risk_mixture_terms": 16000000,
+    "training_or_search": 0,
+    "LP_QP": 0,
+    "model_calls_current": 0
+  },
+  "resources": {
+    "CPU_count": 1,
+    "memory_bytes": 1073741824,
+    "RLIMIT_CPU_soft": 350,
+    "RLIMIT_CPU_hard": 355,
+    "science_acceptance_seconds": 350,
+    "child_deadline_seconds": 360,
+    "outer_seconds": 600,
+    "BLAS_threads": 1,
+    "no_installations": true,
+    "own_output_free_bytes": 402653184,
+    "missing_input_or_cap_exceeded": "fail preserve, no replacement world/arm/seed"
+  },
+  "admission_gaps": [
+    "PG3 full identity not yet exists",
+    "full exposure inventory completeness must be resolved before generation",
+    "complete executable source/controller qualification pending",
+    "future actual profile/source transport/owner binding not created"
+  ],
+  "current_calls": {
+    "seed_draws": 0,
+    "schedule_generator": 0,
+    "graphs": 0,
+    "Actor": 0,
+    "DP": 0,
+    "training": 0,
+    "provider": 0
+  },
+  "production_adoption": false
+}
