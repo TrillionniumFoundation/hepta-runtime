@@ -3,7 +3,7 @@ name: HIA scalar record same-source cold and Native1
 on:
   push:
     branches:
-      - 'audit/hia-scalar-record-native-a6095'
+      - 'audit/hia-scalar-record-native-r2-a6095'
     paths:
       - '.github/workflows/hia-common-source-generation-a6095.yml'
       - '.github/scripts/hia_common_source_generation_a6095/**'
@@ -273,7 +273,7 @@ jobs:
 
   scalar-record-native1:
     # Activation changes only the closed plan flag, its logger/workflow pins and this gate.
-    if: ${{ true && github.repository == 'TrillionniumFoundation/hepta-runtime' && github.event_name == 'push' && github.ref == 'refs/heads/audit/hia-scalar-record-native-a6095' && github.run_attempt == '1' }}
+    if: ${{ true && github.repository == 'TrillionniumFoundation/hepta-runtime' && github.event_name == 'push' && github.ref == 'refs/heads/audit/hia-scalar-record-native-r2-a6095' && github.run_attempt == '1' }}
     runs-on: ubuntu-24.04
     # Transport ceiling only; cold keeps 180 + 3 and each public call 20 seconds.
     # The unchanged Native1 entry has no separate total owner deadline.
@@ -285,12 +285,12 @@ jobs:
       SOURCE_COMMIT: 'b8bf96c52e1d40d82805f9f76e8496e29f51653d'
       SOURCE_TREE: '4e7145aac646fdb52763293a118702c1b06d8117'
       SOURCE_PARENT: '72c59f1dce4aa204965647834ec19a74ee8fa04a'
-      CONTROLLER_PARENT: 'ddec02f947e922565ac411f7eb230845de2f636c'
-      PLAN_SHA: 'de8f26a3c20303493ec5062a8996dc90267ba627ddc5920f41590943d814ab2f'
+      CONTROLLER_PARENT: '7985e6a7008c9feb8080ce88246b1dfbfaeb6b06'
+      PLAN_SHA: 'b6332d377b2268d1b1470cda26cd157c6c66411e7fab88b03e989b4c366079e0'
       SOURCE_MAP_SHA: '93953f8634fc127759807788fbac9bc55e126b205d6fb9425b9dfb898ae3a5bc'
-      PREPARE_SHA: '12b9f6e35c7b515d2f2c459320be56d288376b8c95f947da674df79ed0cbc5d4'
+      PREPARE_SHA: '7103f62ca755b14cfd7c2173a109dc18a54b8eb984954210d9c97e4b8b41945a'
       CAPTURE_SHA: '2e6b3041377d27a8fd19ffe10f1603efa609629aedd5b5f87462381f9ed1d8c3'
-      LOGGER_SHA: '18dbb8291014364870decbd2666490e6f469898965c573b404486f1641a184a8'
+      LOGGER_SHA: '7ae56c64d5a9e56a48ebd43a7490ca58ecaaf11f1d25ff81e9646cc06d047c50'
       CONTROLLER_WORKFLOW_COMMIT: ${{ github.workflow_sha }}
       PYTHONDONTWRITEBYTECODE: '1'
     steps:
@@ -300,7 +300,7 @@ jobs:
           umask 077
           test "$GITHUB_REPOSITORY" = TrillionniumFoundation/hepta-runtime
           test "$GITHUB_EVENT_NAME" = push
-          test "$GITHUB_REF" = refs/heads/audit/hia-scalar-record-native-a6095
+          test "$GITHUB_REF" = refs/heads/audit/hia-scalar-record-native-r2-a6095
           test "$GITHUB_RUN_ATTEMPT" = 1
           test "$GITHUB_SHA" = "$CONTROLLER_WORKFLOW_COMMIT"
           TASK_ROOT="$RUNNER_TEMP/hia-scalar-record-native1-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
@@ -354,9 +354,9 @@ jobs:
           install -m 600 "$controller/.github/workflows/hia-common-source-generation-a6095.yml" "$TASK_ROOT/capture/workflow.yml"
           cd "$TASK_ROOT/capture/control"
           sha256sum --check --strict <<'PINS'
-          12b9f6e35c7b515d2f2c459320be56d288376b8c95f947da674df79ed0cbc5d4  prepare_source.py
+          7103f62ca755b14cfd7c2173a109dc18a54b8eb984954210d9c97e4b8b41945a  prepare_source.py
           3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7  supervisor.py
-          de8f26a3c20303493ec5062a8996dc90267ba627ddc5920f41590943d814ab2f  plan.json
+          b6332d377b2268d1b1470cda26cd157c6c66411e7fab88b03e989b4c366079e0  plan.json
           93953f8634fc127759807788fbac9bc55e126b205d6fb9425b9dfb898ae3a5bc  source-map.json
           2e6b3041377d27a8fd19ffe10f1603efa609629aedd5b5f87462381f9ed1d8c3  capture.py
           PINS
@@ -397,7 +397,7 @@ jobs:
           assert p['source']['file_count'] == 3459 and p['source']['total_bytes'] == 94424331
           assert p['source']['authority_files'] == 1219
           assert p['controller']['commit'] == os.environ['CONTROLLER_PARENT']
-          assert p['controller']['branch'] == 'audit/hia-scalar-record-native-a6095'
+          assert p['controller']['branch'] == 'audit/hia-scalar-record-native-r2-a6095'
           assert p['entrypoints'] == ['tools/replay_hia_selfhost_cold.py', 'tools/run_hia_unittest_gate.py']
           assert p['native_selector'] == 'tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineNativeTests'
           assert p['native_ids'] == [p['native_selector'] + '.test_actual_original_record_lowering_object_and_native_field_refusal']
@@ -593,9 +593,9 @@ jobs:
             test -z "$(git -C "$donor" status --porcelain --untracked-files=all)"
             cd "$TASK_ROOT/capture/control"
             sha256sum --check --strict <<'PINS'
-          12b9f6e35c7b515d2f2c459320be56d288376b8c95f947da674df79ed0cbc5d4  prepare_source.py
+          7103f62ca755b14cfd7c2173a109dc18a54b8eb984954210d9c97e4b8b41945a  prepare_source.py
           3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7  supervisor.py
-          de8f26a3c20303493ec5062a8996dc90267ba627ddc5920f41590943d814ab2f  plan.json
+          b6332d377b2268d1b1470cda26cd157c6c66411e7fab88b03e989b4c366079e0  plan.json
           93953f8634fc127759807788fbac9bc55e126b205d6fb9425b9dfb898ae3a5bc  source-map.json
           2e6b3041377d27a8fd19ffe10f1603efa609629aedd5b5f87462381f9ed1d8c3  capture.py
           PINS
