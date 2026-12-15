@@ -16,7 +16,7 @@ worker按一次工具请求记预算，某些请求含多个候选或多个block
 
 这是根据源码作出的数学分析，未声称作者指定Qwen实测已经因此错误。若末层RMSNorm为
 
-\\[N(h)=\\gamma\\odot h/\\sqrt{\\operatorname{mean}(h^2)+\\epsilon},\\]
+\[N(h)=\gamma\odot h/\sqrt{\operatorname{mean}(h^2)+\epsilon},\]
 
 从N(1)取得的向量是gamma/sqrt(1+epsilon)，并非严格gamma。用它再乘冻结归一化后的各块贡献，会多出这一公共因子。LayerNorm或输出层含bias时，常数贡献也须另列。当前源码检查的是残差流的相对重构误差，不能据此把所有模型的logit分解称为精确等式。Hepta移植应明确写出bias/normalizer，直接核对最终gap及误差上界，不能仅沿用注释。
 
