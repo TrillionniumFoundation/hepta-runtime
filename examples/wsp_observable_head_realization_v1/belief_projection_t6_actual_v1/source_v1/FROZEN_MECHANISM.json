@@ -1,0 +1,189 @@
+{
+  "schema": "CB85-independent-Belief-projection-mechanism-v1",
+  "status": "SOURCE_AND_MECHANISM_FROZEN_NOT_DISPATCHABLE",
+  "primary": "PROJECTED_BELIEF",
+  "policy_scope": "T6 only versus unchanged A",
+  "parent": {
+    "bytes": 384439,
+    "sha256": "a8ee86a325ff01069177f33b3c7f617d5d2fa7135336779d99a261e43a1a3ea2"
+  },
+  "modes": [
+    {
+      "name": "FORK_IDENTITY",
+      "zero_weight_columns": false,
+      "zero_input_slots": false,
+      "role": "mandatory whole-data identity control, never a selected candidate"
+    },
+    {
+      "name": "INPUT_ONLY",
+      "zero_weight_columns": false,
+      "zero_input_slots": true,
+      "role": "fixed diagnostic ablation"
+    },
+    {
+      "name": "WEIGHTS_ONLY",
+      "zero_weight_columns": true,
+      "zero_input_slots": false,
+      "role": "fixed diagnostic ablation"
+    },
+    {
+      "name": "PROJECTED_BELIEF",
+      "zero_weight_columns": true,
+      "zero_input_slots": true,
+      "role": "sole predeclared primary candidate"
+    }
+  ],
+  "nuisance_columns": [
+    1,
+    3,
+    4,
+    5,
+    6,
+    9,
+    10,
+    11,
+    14,
+    15,
+    18,
+    19,
+    22,
+    23,
+    26,
+    27,
+    30,
+    31,
+    34,
+    35
+  ],
+  "dimensions": {
+    "input": 85,
+    "hidden": 48,
+    "second_layer_outputs": 4,
+    "public": 43,
+    "mass": 33,
+    "bank": 9
+  },
+  "projection": {
+    "formula": "W_B=W_A*Pi; x_B=P0(x_A)",
+    "Pi": "diagonal zero at the20 nuisance columns and one elsewhere",
+    "positive_zero_storage": true,
+    "preserved_off_mask_weight_words": true,
+    "preserved_b1_W2_b2_words": true,
+    "shared_original_network_edits": 0,
+    "forced_new_W1_coordinates": 960,
+    "actual_changed_word_count": "measure separately after full parent admission",
+    "nearest_solution": "unique minimum-Frobenius-distance real matrix satisfying zero20 columns; canonical+0 fixes storage representation",
+    "NDU_optimum_claim": false
+  },
+  "storage": {
+    "new_standalone_primary_head_words": 4324,
+    "new_standalone_primary_head_bytes": 34592,
+    "temporary_control_head_words": 4324,
+    "original_core_tables_duplicated": false
+  },
+  "routing": {
+    "score_formula": [
+      "STOP:original +0",
+      "WAIT/READ/REPAIR:original A words",
+      "SUBMIT_0 at T6:1-2*p_B",
+      "SUBMIT_1 at T6:2*p_B-1"
+    ],
+    "earlier_all_six_scores_and_actions_unchanged": true,
+    "mask_unchanged": true,
+    "first_legal_index_tie_unchanged": true,
+    "thresholds_retuned": false,
+    "branch_belief_and_routed_belief_separate": true,
+    "branch_CB_invariance_scope": "all fixed rows",
+    "routed_CB_replacement_scope": "T6 only"
+  },
+  "cohort": {
+    "world_order": [
+      "iid_00",
+      "iid_01",
+      "iid_02",
+      "iid_03",
+      "iid_04",
+      "iid_05",
+      "iid_06",
+      "iid_07",
+      "iid_08",
+      "iid_09",
+      "iid_10",
+      "iid_11",
+      "iid_12",
+      "iid_13",
+      "iid_14",
+      "iid_15",
+      "ood_00",
+      "ood_01",
+      "ood_02",
+      "ood_03",
+      "ood_04",
+      "ood_05",
+      "ood_06",
+      "ood_07",
+      "ood_08",
+      "ood_09",
+      "ood_10",
+      "ood_11",
+      "ood_12",
+      "ood_13",
+      "ood_14",
+      "ood_15"
+    ],
+    "worlds": 32,
+    "states": 15066,
+    "exposed_development": true,
+    "CB_classes": 4986,
+    "membership_SHA256": "d46ec1a9acf5eb62ebde174df21bb7ed50abf0364bbe2159fc3607a630a5621c"
+  },
+  "required_before_candidates": {
+    "complete_original_input_and_capture_SHA": true,
+    "full_original_numeric_profile": true,
+    "same_CB_projected_input_word_equality": true,
+    "FORK_IDENTITY_rows": 15066,
+    "identity_words_per_row": 57,
+    "total_identity_words": 858762,
+    "any_difference": "retain and stop; zero candidate calls"
+  },
+  "explicit_work_caps": {
+    "reference_head_calls": 15066,
+    "three_diagnostic_primary_head_calls": 45198,
+    "total_head_calls": 60264,
+    "head_MatMult_calls": 120528,
+    "dense_scalar_multiplications_per_head": 4272,
+    "dense_scalar_multiplications_total": 257447808,
+    "original_full_Actor_calls": 0,
+    "original_represent_calls": 0,
+    "new_hidden_fitting": 0,
+    "gradients": 0,
+    "training_updates": 0,
+    "solver_calls": 0,
+    "new_seeds": 0,
+    "new_worlds": 0,
+    "new_graphs": 0,
+    "new_value_DP": 0,
+    "new_risk_DP": 0,
+    "new_occupancy_solve": 0
+  },
+  "alias_rules": {
+    "head_computations_not_skipped": true,
+    "value_risk_alias": "complete action vectors compared equal under same world/law and immutable original bindings",
+    "calibration_alias": "complete actual probability vectors word-equal",
+    "all_aliases_recorded": true,
+    "diagnostic_may_replace_primary": false
+  },
+  "new_data_access_during_authoring": {
+    "new_X85_or_row_results_read": false,
+    "actual_capture_summary_received_from_root": true,
+    "summary_used_to_tune": false,
+    "prior20_columns_and_T6_proposal_predate_capture": true
+  },
+  "remaining_before_dispatch": [
+    "Root review and publication of exact source and independent objective contract",
+    "Once-only deterministic component qualification with complete actual receipt",
+    "Complete original/capture artifact pins and original root-CDF adapter bound to real records",
+    "Bound numerical profile and bounded create-only owner with time/memory/output/child-reap controls",
+    "One explicit finite experiment request; preserve all failures and disallow new-key retry"
+  ]
+}

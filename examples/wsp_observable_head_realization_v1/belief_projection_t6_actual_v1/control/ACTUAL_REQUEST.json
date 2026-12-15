@@ -1,0 +1,112 @@
+{
+  "schema": "CB85-Belief-projection-one-phase-request-v1",
+  "phase": "ACTUAL",
+  "request_id": "wsp-belief-cb85-projection-actual-20261215-5177-v1",
+  "source_directory": "/home/qian-qi/wsp_belief_projection_t6_actual_20261215_5177_v1/source_v1",
+  "source_seal": {
+    "bytes": 5673,
+    "sha256": "4fd985c5c8f4a9abd7e7c58346c2f749e3a0340988fe94ad2f379fdc3454d00d"
+  },
+  "run_root": "/home/qian-qi/wsp_belief_projection_t6_actual_20261215_5177_v1/actual_attempt_v1",
+  "evidence_directory": "/home/qian-qi/wsp_belief_projection_t6_actual_20261215_5177_v1/actual_attempt_v1/evidence",
+  "python": {
+    "bytes": 21233840,
+    "path": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "sha256": "869ff4b1d2d51e48d4b8cbba2decabccf5a4dc1c57c3890079dd486070eb6dff"
+  },
+  "cpu_affinity": [
+    0
+  ],
+  "dependency_paths": [
+    "/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_b_metadata_v2/support",
+    "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/deps"
+  ],
+  "actor_source_paths": {
+    "joint_deploy.py": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/research/fit53_historical/value_edit/vendor/frozen_joint/joint_deploy.py",
+    "joint_task.py": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/research/fit53_historical/value_edit/vendor/frozen_joint/joint_task.py",
+    "legacy_task.py": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/research/fit53_historical/value_edit/vendor/frozen_joint/legacy_task.py",
+    "run_compile.py": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/research/guard_weight_compile/run_compile.py"
+  },
+  "numeric_profile": {
+    "kind": "root-observed-runtime-manifest",
+    "numerical_contract": {
+      "affinity": [
+        0
+      ],
+      "byteorder": "little",
+      "machine": "x86_64",
+      "numpy": "2.3.5",
+      "numpy_core": {
+        "bytes": 10808937,
+        "sha256": "ba96467ae494babaf7c3458b09cc03c4200c2e10010860d80e452ffb8b01c8cd"
+      },
+      "pointer_bits": 64,
+      "python": [
+        3,
+        12,
+        16
+      ],
+      "thread_environment": {
+        "BLIS_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "NUMEXPR_NUM_THREADS": "1",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "VECLIB_MAXIMUM_THREADS": "1"
+      },
+      "threadpool_apis": [
+        {
+          "architecture": "SkylakeX",
+          "internal_api": "openblas",
+          "num_threads": 1,
+          "user_api": "blas",
+          "version": "0.3.30"
+        }
+      ],
+      "threadpool_images": {
+        "libscipy_openblas64_-fdde5778.so": {
+          "bytes": 25034001,
+          "sha256": "ee2039cf13a45e1e89f04d0cea9585657d93ffaa425594e1935161013fdf4e12"
+        }
+      }
+    },
+    "scope": "metadata only; no model/array input/DP/solver/provider; not an OCI image digest"
+  },
+  "limits": {
+    "science_seconds": 240,
+    "cpu_seconds": 250,
+    "cpu_hard_seconds": 255,
+    "alarm_seconds": 260,
+    "owner_wait_seconds": 270,
+    "owner_reap_seconds": 3,
+    "outer_seconds": 280,
+    "memory_bytes": 1073741824
+  },
+  "qualification": {
+    "run_root": "/home/qian-qi/wsp_belief_projection_t6_actual_20261215_5177_v1/qualification_attempt_v1",
+    "request": {
+      "bytes": 1314,
+      "sha256": "cbaf68abeb49109afb326c3f41e93ae774a5bf9357711a8f440b4ec681785246"
+    },
+    "expected_qualification": {
+      "bytes": 1008,
+      "sha256": "ce3e59f3431ae052a5666af52673b19eac6ec57818a96a7d3399e5616e07cab9"
+    }
+  },
+  "frozen_method": {
+    "source_part_blob": "22c93334b9d85948feff81b74de554d70b8c570c",
+    "source_seal": {
+      "bytes": 3170,
+      "sha256": "71b512f0c2feb3ea994c7e3d04eb3591e39a3a4682fdb27c628fcf794a9f3f91"
+    },
+    "primary": "PROJECTED_BELIEF",
+    "four_modes": [
+      "FORK_IDENTITY",
+      "INPUT_ONLY",
+      "WEIGHTS_ONLY",
+      "PROJECTED_BELIEF"
+    ],
+    "policy_scope": "T6 only versus unchanged A"
+  },
+  "dispatch_requires": "Root review and freezing of these exact source/request bytes, complete successful QUALIFY owner evidence, and root review of its H durable terminal status. Exactly one fixed four-mode run; no automatic retry or adoption."
+}

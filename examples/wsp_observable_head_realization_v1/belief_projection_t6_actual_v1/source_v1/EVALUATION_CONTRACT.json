@@ -1,0 +1,56 @@
+{
+  "schema": "CB85-independent-development-objective-v1",
+  "status": "FROZEN_BEFORE_FIRST_BRANCH_EVALUATION_SOURCE_ONLY",
+  "primary_mode": "PROJECTED_BELIEF",
+  "baseline": "original A",
+  "source_contract": {
+    "repository": "TrillionniumFoundation/heptatrader",
+    "carrier_blob": "ee20255efa73cde8c1f2f5cd3cda49f243520baf",
+    "member": "source_v1/PROTOCOL.json",
+    "identity": {
+      "bytes": 3781,
+      "sha256": "35ebef9cd78c32f411dfb6fcb18559b26278f8e265a272a57c3ef8b1b167b45b"
+    }
+  },
+  "fixed_laws": [
+    "learned",
+    "independent"
+  ],
+  "root_count": 64,
+  "groups": [
+    "iid/learned",
+    "iid/independent",
+    "ood/learned",
+    "ood/independent"
+  ],
+  "worlds_per_group": 16,
+  "primary": "Exact normalized stored-F64 terminal reward minus original expected stored fees",
+  "primary_gate": "All four equal-world group means delta>=0 and at least one strictly>0",
+  "risk": "Exact original stored-posterior Bernoulli terminal reward minus terminal charges",
+  "required_gates": [
+    "Every64 root lower-CVaR(1/20) delta>=0",
+    "Every64 root negative-payoff probability delta<=0"
+  ],
+  "risk_mean_corrections": [
+    "unchanged original fee eta",
+    "change in expected ideal-minus-stored terminal reward roundoff"
+  ],
+  "diagnostic_only": [
+    "expected shortfall at zero",
+    "variance",
+    "root CDF FSD",
+    "worst root delta",
+    "full root delta signs",
+    "changed zero-occupancy states",
+    "raw branch and routed belief Brier separately",
+    "opposite fixed-law optimal directions"
+  ],
+  "no_new_gate_from_observed_results": true,
+  "automatic_adoption": false,
+  "best_arm_selection": false,
+  "calibration_not_a_private_target_input": true,
+  "fresh_holdout_claim": false,
+  "statistical_unit": "world-level pair; two laws and correlated states are not independent trials",
+  "training_comparison": "Not performed by this package; a separate same-architecture budget/target/data split must be frozen before any training",
+  "actual_candidate_results_available_to_author": false
+}
