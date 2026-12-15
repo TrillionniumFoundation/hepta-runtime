@@ -1,0 +1,128 @@
+{
+  "schema": "runtime.live-deployment-pairing-blocker-and-plan.v1",
+  "status": "DEPLOYMENT_PAIRING_OPEN_READ_ONLY_CONFIRMED",
+  "prior_source_review": {
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "git_blob": "c876c0b6b46060f7fca1ef706a50f3f1789ef8c9",
+    "bytes": 7320,
+    "sha256": "50694e98e792f5a4c6b960f1e5d779c4ff8270b6954dbf04f4be3dd52383b455"
+  },
+  "current_live_facts": {
+    "source": "Parent/root actual h_hia_describe(section=manifest) and subsequent actual manifest read, provided in this session. This reviewer did not repeat either live request.",
+    "installation": {
+      "worker_sha256": "7f767953145e722f4cf62cbb4e3617fa2f9b388f3940ad926b5bb9a7309ae642",
+      "backend_sha256": "929d12c5e99c8df5cc8c138aad7e9d527560b31dd8953126beec0a2920f0febe",
+      "catalog_sha256": "61325aadc2fa6740c84037227c9410f5e299267d908cfbbd0be6b05eedfbfbf8"
+    },
+    "raw_response_custody": "Parent/root holds the actual tool responses; this document is the source comparison and plan, not their original wire bytes.",
+    "matches_retained_installation": true
+  },
+  "qualified_ci_pair": {
+    "runtime_source": "ba5360fc033b82541e4d291b244910eedd581dc0",
+    "runtime_tree": "6714f8d293ce4a2e566458d4be1655f8014e1b12",
+    "hepta_source": "58062c5f39e73b652f1979e979e4a7908203dcc6",
+    "hepta_tree": "308d61456d9765d0cf095b9001f0f3b813edab7d",
+    "catalog_profile": "default",
+    "run": 49581247341,
+    "job": 152672948825,
+    "installation": {
+      "backend_sha256": "a6151e88e0565c556ae02b42b11a5447a30cf2f7613fe5e567924ddf34f8f862",
+      "catalog_sha256": "ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29",
+      "native_helpers_sha256": "f9b33b54280e8b4e65b518a185ede1e9dbd76eea08f5984cdad0e94fa497842f",
+      "worker_sha256": "b9c44aa1d1ff02908e4ff9bae453aeacd30a9f90c06995cee2694028fb13d7dc"
+    },
+    "artifact_evidence_commit": "162ac0fc133954f55b45967eb6ccfbd9a65caedf",
+    "canonical_git_blob": "553f23af8a5cc4d2dab6b144ff3bfdd78a59569d",
+    "original_report": {
+      "bytes": 152515925,
+      "sha256": "c9fc0f1e6dcca5d8477016d521589ff4292c3364fadd1cfaf830d105522325bc",
+      "git": "c9e1c33187b4ad29ca8eacf0e6a817c7781d0790"
+    },
+    "scope": {
+      "fresh_model_learning_test": false,
+      "native_helpers": [
+        "HEPTA_HIA_AGENT_IDENTITY_MANIFEST"
+      ],
+      "net_optimization_benefit_proved": false,
+      "production_deployed": false,
+      "transport": "actual_stdio_mcp_to_existing_owner_over_loopback_openssh",
+      "whole_worker_native": false,
+      "worker_json_and_journal": "hosted_python"
+    }
+  },
+  "differences": [
+    {
+      "field": "worker_sha256",
+      "live": "7f767953145e722f4cf62cbb4e3617fa2f9b388f3940ad926b5bb9a7309ae642",
+      "qualified_ci": "b9c44aa1d1ff02908e4ff9bae453aeacd30a9f90c06995cee2694028fb13d7dc",
+      "equal": false
+    },
+    {
+      "field": "backend_sha256",
+      "live": "929d12c5e99c8df5cc8c138aad7e9d527560b31dd8953126beec0a2920f0febe",
+      "qualified_ci": "a6151e88e0565c556ae02b42b11a5447a30cf2f7613fe5e567924ddf34f8f862",
+      "equal": false
+    },
+    {
+      "field": "catalog_sha256",
+      "live": "61325aadc2fa6740c84037227c9410f5e299267d908cfbbd0be6b05eedfbfbf8",
+      "qualified_ci": "ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29",
+      "equal": false
+    }
+  ],
+  "blocking_finding": {
+    "id": "LIVE_RUNTIME_HEPTA_PAIRING_NOT_DEPLOYED_OR_ATTESTED",
+    "claim_blocked": "The current live h service is running the PR474 updated Worker/controller pairing, or the 1913 whole-native Worker.",
+    "reason": "All three current live installation pins differ from the actual ba536/58062 CI installation. The catalog is the same identity class, not a wrapper digest. Current Runtime new-worker validation admits only its compiled ecba default or explicit 5fa C703 catalog; 613 is neither. This observation does not identify the exact current controller executable or source commit.",
+    "severity_scope": "Qualification and deployment alignment remains OPEN; continued valid use within the currently advertised retained profile is not reclassified as a runtime failure.",
+    "source_commit_of_live_controller_known": false,
+    "whole_worker_native_live_attested": false,
+    "whole_worker_native_ci": false
+  },
+  "plan": [
+    {
+      "order": 1,
+      "action": "Retain the existing live discovery and complete manifest as exact structured response originals; record their byte hashes and installation pins.",
+      "execution": "Read-only; root already performed the discovery and manifest read.",
+      "exit": "Current live catalog/Worker/backend identities remain explicit and linked to the original observations."
+    },
+    {
+      "order": 2,
+      "action": "Select one coherent target pairing and its actual immutable release products, without combining different Hepta output profiles.",
+      "execution": "Preparation only. The already observed ba536/58062/ecba CI pair is a finite hosted-Worker candidate; a future 1913 selection remains a separate target requiring its own completed evidence.",
+      "exit": "Runtime source/image, Hepta source, catalog bytes, Worker/backend/helper pins and release subject all identify the same selected tested target."
+    },
+    {
+      "order": 3,
+      "action": "Review the normal installer/configuration transition against persistent original owners and active leases before any activation.",
+      "execution": "No deployment in this task. Preserve original request keys, owner/lease/sequence bindings and UNKNOWN records; do not infer completion from absent receipts or reconstruct a new job.",
+      "exit": "An explicit installation plan records old/new subjects, retention obligations and rollback identity without replaying unknown operations or retiring live leases."
+    },
+    {
+      "order": 4,
+      "action": "When a separately authorized installation occurs, obtain actual installed image/source/configuration readback and repeat the normal read-only discovery against the installed subject.",
+      "execution": "Conditional future installed-lane validation, not executed here. Changing documentation or merging source alone is insufficient.",
+      "exit": "The installed catalog and all installation pins match the exact selected release products; emitted and executable/hosted scope remain accurate."
+    },
+    {
+      "order": 5,
+      "action": "Complete the original CORE05/CORE06 installed-lane lifecycle evidence for that exact installed subject using the established owner and lease interfaces.",
+      "execution": "Future validation only; no additional Worker/device/native fixture launched here. Keep original time budgets and do not replay historical UNKNOWN operations.",
+      "exit": "Persistent selection survives restart; old leases retain old generation, new requests select the published generation, unknown owners retain identity, retirement waits for the final lease, and terminal publication is observed before outer cleanup."
+    }
+  ],
+  "claim_rules": [
+    "PR474 CI success remains attributed to ba536/58062 in its isolated normal test installation.",
+    "The current live 613/7f767953/929d12c5 service is not relabelled as the updated PR474 pairing.",
+    "Neither the CI pairing nor this read-only live observation establishes 1913 whole-native qualification.",
+    "The independently queued docs PR475 corrects catalog documentation; it performs no service activation."
+  ],
+  "actions_taken": {
+    "additional_live_requests": 0,
+    "worker_or_device_runs": 0,
+    "configuration_writes": 0,
+    "installations_or_deployments": 0,
+    "retirement_operations": 0,
+    "qualification_transfer": false
+  }
+}

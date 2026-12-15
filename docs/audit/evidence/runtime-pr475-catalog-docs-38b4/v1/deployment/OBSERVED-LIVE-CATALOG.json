@@ -1,0 +1,149 @@
+{
+  "schema": "runtime.live-hia-catalog-classification-review.v1",
+  "status": "READ_ONLY_SOURCE_AND_RETAINED_DATA_REVIEW_COMPLETE",
+  "runtime_source": {
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "head": "ba5360fc033b82541e4d291b244910eedd581dc0",
+    "tree": "6714f8d293ce4a2e566458d4be1655f8014e1b12"
+  },
+  "live_observation": {
+    "provider": "Parent/root supplied fields from its actual h_hia_describe(section=manifest). This reviewer did not call the live service.",
+    "catalog_sha256": "61325aadc2fa6740c84037227c9410f5e299267d908cfbbd0be6b05eedfbfbf8",
+    "language_id": "hepta.hia.program.v8",
+    "language_sha256": "1b2680291060df62d51179b38628fbbc9e7a1af30e17990e4e120502af2b5d32",
+    "backend_id": "hia-backend-v1",
+    "backend_profile_sha256": "8014880ee9d746896b56ca255831d2722a47cc2a93364eb5a5ef70e4bad6c8ee",
+    "artifact_id": "hia-artifact-v1",
+    "artifact_profile_sha256": "446331ac5e87a161a49a3df0330aabf3d38273b481c4637ebc15ff28635c1d1a"
+  },
+  "current_catalogs": [
+    {
+      "profile": "default",
+      "path": "src/mcp/hia_tool_catalog.json",
+      "git_blob": "3a3d4f3100a3a4d1091f7af806da1049e5ccb18a",
+      "bytes": 330970,
+      "sha256": "ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29"
+    },
+    {
+      "profile": "c703-native-v1",
+      "path": "src/mcp/hia_tool_catalog_c703_native_v1.json",
+      "git_blob": "6ddb73e18b593ecdb6b09e6c72ed2c49488f24bc",
+      "bytes": 237692,
+      "sha256": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68"
+    }
+  ],
+  "current_code": [
+    {
+      "path": "build.rs",
+      "git_blob": "b4cbfdca6f5683c95351a234db83ecdc5b6dd731",
+      "bytes": 955,
+      "sha256": "38901766c800b2173798288c24b5d5713ac6c60551e3b59cec6a195fd4377a26"
+    },
+    {
+      "path": "src/mcp/hia_contract.rs",
+      "git_blob": "cfc75e70b0c6b0a3de8d278666e828b7037714e0",
+      "bytes": 15519,
+      "sha256": "fd870f38148ec2ad7ef8ccc48b167cc59b9f3cf0fba332baba674d6e9306119b"
+    },
+    {
+      "path": "src/mcp/hia_provider.rs",
+      "git_blob": "67a6f8545d1f02c56a1e190ca6b4947e94ee1062",
+      "bytes": 71824,
+      "sha256": "5141fcf811b17dee48185881ed0b81f0644b260dac2df301b1e79fc035cc7a7a"
+    },
+    {
+      "path": "deploy/hia_mcp_catalog.py",
+      "git_blob": "7ca2fd722682b13f8f5c9fb7189ec23008cfc8a9",
+      "bytes": 5677,
+      "sha256": "687282c53246b69854daaef2fc876e5ff531f73988b9aa12a05eb872926e0afc"
+    }
+  ],
+  "source_findings": [
+    "build.rs accepts only absent/default or c703-native-v1 at compile time; CATALOG_BYTES embeds the matching complete JSON file.",
+    "hia_contract::catalog_sha256 hashes raw CATALOG_BYTES. This is the same tool-catalog identity class used by HiaWorkerProfile.catalog_sha256 and result.catalog_sha256.",
+    "hia_provider profile validation requires profile.catalog_sha256 == hia_contract::catalog_sha256; a successful hia_describe result must retain the selected profile.catalog_sha256.",
+    "The deploy hepta-native-tool-contract-v1 wrappers use a different generated catalog hash (b229ee258b39943b02ad7a4d2d5f18e5efb7d0e6bb8a7c338e5e2d19554847d3 default; bce36243e53a411c9e50937bd741c8ea2b69d6629f0265c397820e3598e715e9 C703). Those wrapper hashes do not explain the 613 vs ecba/5fa difference."
+  ],
+  "retained_matching_observation": {
+    "repository": "TrillionniumFoundation/Hepta",
+    "commit": "8b635141028a9feca8e5516e7ef1a23fa125e0bb",
+    "prefix": "docs/evidence/hia-audit-20261206/live-mcp-discovery/",
+    "index_git": "dbd0f19afe179a644698620b95cf20f31a401be3",
+    "index_observation_upper_bound_utc": "2026-12-07T02:49:05Z",
+    "files": [
+      {
+        "path": "manifest-discovery.json",
+        "bytes": 1274,
+        "sha256": "767e684ccb3b83d08a97a930cb6261317e01652ab785e36ecbb531da495c4ac7",
+        "git_blob": "eab061187acdadeed065dd63bc228a91c5331032",
+        "embedded_content_sha256": null,
+        "embedded_advertised_sha256": null,
+        "next_cursor": null
+      },
+      {
+        "path": "manifest-read.json",
+        "bytes": 8012,
+        "sha256": "c80d0860a2ad0cd49bb6a3241428b41416b746f2cd167401831c8619dbe8422b",
+        "git_blob": "879acc08d4fc1b838f67bbf6cf1d9c75177c5e8d",
+        "embedded_content_sha256": "d05cf5c78bed8da1cb9486f307097e4a2303780dd76da1c7ee44bafbee08969c",
+        "embedded_advertised_sha256": "d05cf5c78bed8da1cb9486f307097e4a2303780dd76da1c7ee44bafbee08969c",
+        "next_cursor": null
+      },
+      {
+        "path": "backend-profile-read.json",
+        "bytes": 2505,
+        "sha256": "ef6d78089c14acc66fcaca615cf9a6ef8fee68f4b2adbb215fb5a27cbc57aee5",
+        "git_blob": "5561a5040dac650c1b25a120f94c181d0b81fe9c",
+        "embedded_content_sha256": "8014880ee9d746896b56ca255831d2722a47cc2a93364eb5a5ef70e4bad6c8ee",
+        "embedded_advertised_sha256": "8014880ee9d746896b56ca255831d2722a47cc2a93364eb5a5ef70e4bad6c8ee",
+        "next_cursor": null
+      },
+      {
+        "path": "compiler-profile-read.json",
+        "bytes": 1020,
+        "sha256": "e2cdf4e691d9fe5bb1c6341030a303fb43183b49fb14a0ee91dfe2b016d43695",
+        "git_blob": "a47136f4c2560fb5111f8143aedd0367413b5f83",
+        "embedded_content_sha256": "94bfd4ff8f4710cbbcebcdbec9fc4bc509ddae5e1bf29c22f401dca129bdcc06",
+        "embedded_advertised_sha256": "94bfd4ff8f4710cbbcebcdbec9fc4bc509ddae5e1bf29c22f401dca129bdcc06",
+        "next_cursor": null
+      }
+    ],
+    "installation_in_that_historical_record": {
+      "backend_sha256": "929d12c5e99c8df5cc8c138aad7e9d527560b31dd8953126beec0a2920f0febe",
+      "catalog_sha256": "61325aadc2fa6740c84037227c9410f5e299267d908cfbbd0be6b05eedfbfbf8",
+      "worker_sha256": "7f767953145e722f4cf62cbb4e3617fa2f9b388f3940ad926b5bb9a7309ae642"
+    },
+    "backend_in_that_historical_record": {
+      "profile": "hepta.hia.program.direct-linux-x86_64.v1",
+      "target": "x86_64-unknown-linux-gnu",
+      "self_hosted": false,
+      "external_abi": "integer/bool scalar inputs, at most one scalar/unit result",
+      "core_schemas": "v1 through v8",
+      "shared_linker": "GNU ld only"
+    },
+    "representation": "Preserved structured tool response JSON; not claimed original HTTP frame bytes."
+  },
+  "conclusion": {
+    "same_identity_class": true,
+    "live_reported_catalog_equals_current_default": false,
+    "live_reported_catalog_equals_current_c703": false,
+    "reported_four_discovery_fields_match_retained_observation": true,
+    "wording": "The reported live service advertises a different installed HIA tool-catalog identity, matching an already retained discovery observation. It cannot be treated as the current ecba default or explicit 5fa C703 pairing. Digest mismatch alone does not establish the live source commit, binary age, or current Worker/backend pins; root is separately reading the current live manifest.",
+    "current_runtime_would_reject_613_as_its_new_worker_profile": true,
+    "exact_live_release_commit_identified": false
+  },
+  "scope": {
+    "new_live_calls": 0,
+    "new_product_runs": 0,
+    "new_native_or_worker_executions": 0,
+    "configuration_changes": 0,
+    "deployments": 0,
+    "qualification_transfer": false
+  },
+  "read_errors": [
+    {
+      "path": "artifact-profile-read.json",
+      "result": "Guessed retained evidence filename was not present; no such original was used."
+    }
+  ]
+}
