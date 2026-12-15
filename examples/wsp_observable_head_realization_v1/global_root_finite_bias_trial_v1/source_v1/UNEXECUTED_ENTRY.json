@@ -1,0 +1,23 @@
+{
+  "schema": "fixed-global-root-owner-entry-template-v1",
+  "status": "NOT_MATERIALIZED_NO_DISPATCH",
+  "executable": "SAME_BOUND_PYTHON",
+  "args": [
+    "-I",
+    "-B",
+    "-c",
+    "import sys;sys.path.insert(0,sys.argv[1]);sys.argv=['owner','--request',sys.argv[2],'--sha256',sys.argv[3],'--bytes',sys.argv[4]];from owner import main;main()",
+    "EXACT_SOURCE_DIRECTORY",
+    "MATERIALIZED_REQUEST_PATH",
+    "MATERIALIZED_REQUEST_SHA256",
+    "MATERIALIZED_REQUEST_BYTES"
+  ],
+  "order": [
+    "freeze source and materialize QUALIFY request",
+    "one pure qualification, then root-reviewed actual A request",
+    "A entire finite reference pool once",
+    "if selected nonempty, metadata-only B request from observed A COMPLETE/OWNER_RESULT",
+    "root-reviewed B request once; no third point"
+  ],
+  "no_actual_dispatch": true
+}
