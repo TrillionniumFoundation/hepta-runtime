@@ -1,0 +1,63 @@
+{
+  "schema": "safe-antichain-independent-single-audit-request-v1",
+  "request_id": "wsp-safe-antichain-independent-exact-audit-20261215-5177-v1",
+  "authorization": "One root-authorized independent audit after freezing this package; no additional GO required.",
+  "source": {
+    "bytes": 35498,
+    "sha256": "28a8c7b7268f560ee9e31725dff6766baebb7d08bad583a9fc15e85e8e3d194b"
+  },
+  "plan": {
+    "bytes": 2932,
+    "sha256": "60dfa8c6358c0748eb0fd2d0e97bd262238394c733ab7fd3bb6a77570cc6201d"
+  },
+  "cwd": "/dev/shm/wsp_5177_q147_safe_antichain_v1/independent_source_v1",
+  "argv": [
+    "/usr/bin/timeout",
+    "--signal=TERM",
+    "--kill-after=2s",
+    "88s",
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12",
+    "/dev/shm/wsp_5177_q147_safe_antichain_v1/independent_source_v1/independent_audit.py",
+    "--source-sha256",
+    "28a8c7b7268f560ee9e31725dff6766baebb7d08bad583a9fc15e85e8e3d194b",
+    "--plan-sha256",
+    "60dfa8c6358c0748eb0fd2d0e97bd262238394c733ab7fd3bb6a77570cc6201d"
+  ],
+  "executable_pins": {
+    "/usr/bin/timeout": {
+      "bytes": 47984,
+      "sha256": "6ca1891dfc0b05d7680770c2884c0391b92467c7bb6500a5c84677e6481739f1"
+    },
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12": {
+      "bytes": 13363368,
+      "sha256": "ffa91f4fb142089dcfe1b2b874ce8641ef1a6f55c2505b8a81ca687ed7b8e796"
+    }
+  },
+  "limits": {
+    "CPU_count": 1,
+    "address_space_bytes": 1073741824,
+    "CPU_seconds": 60,
+    "scientific_CPU_seconds": 55,
+    "inner_wall_seconds": 80,
+    "outer_hard_seconds": 90,
+    "minimum_free_disk_bytes": 67108864,
+    "output_bytes": 8388608,
+    "selected_support": 38,
+    "original_row_table_lines": 15645,
+    "maximum_worlds": 32,
+    "maximum_H_rows_decoded": 38,
+    "maximum_parent_products": 5472,
+    "maximum_dual_nonzero_products": 3724,
+    "maximum_safe_alternative_box_bounds": 190,
+    "maximum_one_step_advantages": 456,
+    "maximum_source_edge_products": 14592,
+    "maximum_original_private_member_decodes": 128,
+    "maximum_original_private_member_bytes": 41092689,
+    "maximum_new_solver_model_DP_candidate": 0
+  },
+  "output": "/dev/shm/wsp_5177_q147_safe_antichain_v1/independent_audit_v1",
+  "one_attempt": true,
+  "no_retry": true,
+  "no_remote_request": true,
+  "science_before_source_freeze": 0
+}
