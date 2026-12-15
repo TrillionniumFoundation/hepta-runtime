@@ -649,6 +649,33 @@ run qualifies the recorded Runtime commit with the frozen Hepta commit. It does
 not qualify the latest Hepta main, update the producer pin, or deploy a worker.
 Changing that pin requires a separately reviewed producer/source pair.
 
+The audited lane selects Hepta `19a1453e6b3c06feafd3def2b02bdb4302030d59`
+(tree `917cc7e4328d8b85398cc3a306a66d098f73ec8d`). This successor of
+`dafd797f12c3175241d5977166a243db51b2cea7` changes four disposable-child file
+operations, adds five focused controls, and includes the unchanged normal
+author's regenerated source contract. Execution, limits, seals, ABI and trap
+handling remain unchanged. The I/O equivalence scope is the fixed private caller
+and its resolved paths. The common lane retains its separate
+`208aaa493ddcb8f29aa8d2e64afe989eec9fd631` pin.
+
+The original Runtime `70ff5927b1605cef632ea5c15c2bd6847a2d4886` / `dafd797`
+[post-merge cold timeout](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/49418260662)
+remains a failed result. The successor's
+[source controls](https://github.com/TrillionniumFoundation/Hepta/actions/runs/49456355668)
+and [standalone cold](https://github.com/TrillionniumFoundation/Hepta/actions/runs/49458292500)
+passed. The latter retained 180-second qualification, 3-second cleanup and two
+workers: 98.823593134 seconds, all 38 phases and 5,049 inner checks complete.
+That whole-attempt result does not assign the entire timing change to file I/O.
+
+The audited workflow must generate its own matching cold report and B3, then
+complete the original language, Typed installed/Agent and actual MCP/SSH/native
+stages for the new exact source pair. It does not reuse the standalone attempt's
+reports, images or installation. The harness retains full Git/source-contract
+binding and exact catalog equality. Hepta `19a1453e` and this Runtime contain the
+same 330,970-byte catalog, SHA-256
+`ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29`.
+A standalone cold pass does not qualify those later stages or activate a worker.
+
 Both lanes also retain the original three runtime catalog controls: accepting
 the reviewed catalog, refusing a missing operation annotation, and refusing
 catalog drift. They execute these fixtures against the original checker from
