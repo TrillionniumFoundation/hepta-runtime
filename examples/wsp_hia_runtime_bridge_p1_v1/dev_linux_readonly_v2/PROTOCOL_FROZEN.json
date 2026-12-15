@@ -1,0 +1,87 @@
+{
+  "schema": "p1-existing-dev-linux-readonly-protocol-v2",
+  "status": "FROZEN_FUTURE_PROBE_ONLY_CURRENT_HOLD",
+  "source_sha256": "158a4be482dd46ad6e8702bfda2eb7621e0b2fbfdffd176a03e04326646835eb",
+  "source_bytes": 3978,
+  "authorization": "Original bounded task authorization is retained, but the latest root instruction holds new probes. This file authorizes no dispatch.",
+  "config_hosts_in_priority_order": [
+    "rog",
+    "ai395",
+    "desktop"
+  ],
+  "config_commands_per_host": 1,
+  "config_command": [
+    "/usr/bin/ssh",
+    "-G",
+    "-o",
+    "BatchMode=yes",
+    "dev"
+  ],
+  "config_timeout_seconds": 10,
+  "config_projection": [
+    "hostname",
+    "port",
+    "nonliteral_hostname",
+    "proxyjump_configured",
+    "proxycommand_configured"
+  ],
+  "config_full_text_or_credentials_published": false,
+  "selection": "After collecting the three projections, choose the first completed successful host in priority order with nonliteral Hostname or a proxy configured. If none, choose the first successful config projection in that order for one literal-dev DNS/connection observation. Config failures/unknown do not prove absence.",
+  "maximum_total_actual_ssh_dev_sessions": 1,
+  "actual_ssh_target": "existing alias dev only",
+  "actual_ssh_options": [
+    "BatchMode=yes",
+    "ConnectTimeout=8",
+    "ConnectionAttempts=1",
+    "StrictHostKeyChecking=yes",
+    "UpdateHostKeys=no",
+    "ControlMaster=no",
+    "ControlPath=none",
+    "ClearAllForwardings=yes",
+    "ForwardAgent=no",
+    "ForwardX11=no",
+    "PermitLocalCommand=no",
+    "RemoteCommand=none",
+    "RequestTTY=no"
+  ],
+  "probe_client_timeout_seconds": 30,
+  "remote_alarm_seconds": 25,
+  "remote_CPU_seconds": 10,
+  "metadata_only": [
+    "hostname and cwd",
+    "PATH lookup for rustc/cargo/rustup/cargo-nextest",
+    "names of existing rustup/toolchains directories, only first32 reported",
+    "prefer existing 1.95.0 directory; direct rustc/cargo --version, never execute rustup shim",
+    "direct installed cargo-nextest --version if not rustup shim",
+    "Cargo.toml/Cargo.lock/rust-toolchain.toml/AGENTS.md size+SHA at cwd and four explicitly declared conventional home paths",
+    "git rev-parse HEAD only at those paths with a Cargo.toml"
+  ],
+  "crate_paths": [
+    "cwd",
+    "~/hepta-runtime",
+    "~/code/hepta-runtime",
+    "~/src/hepta-runtime",
+    "~/workspace/hepta-runtime"
+  ],
+  "conventional_candidates_not_claimed_existing": true,
+  "per_version_or_git_command_timeout_seconds": 3,
+  "per_metadata_file_max_bytes": 1048576,
+  "toolchain_download_disabled": true,
+  "build_test_install_scientific_model_solver_native_DP_calls": 0,
+  "SSH_config_network_credentials_modifications": 0,
+  "recursive_filesystem_search": 0,
+  "Git_ref_updates": 0,
+  "H_requests": {
+    "config_timeout": 20,
+    "probe_timeout": 45,
+    "cpu_quota_percent": 100,
+    "memory_max_bytes": 134217728,
+    "each_unique_idempotency_key": true
+  },
+  "unknown": "Reconcile only original H job by status/log; no replacement key or repeated SSH.",
+  "scope": "Only these three Linux caller paths and at most one configured dev connection. Mac DNS failure and Linux projections do not prove all dev routes or toolchains absent.",
+  "historical_config_source_sha256": "3d59549e77eb3d5e9897b3b3173f313b07401daba68a4f42a9d10f67ef229d1a",
+  "new_config_calls_allowed": 0,
+  "config_history": "Three original v1 submissions UNKNOWN; use only original durable identities if they become observable.",
+  "amendment_sha256": "c6106dcc05a3cf653b185bb91251def47c21438f917c31bc187130f50a82e6f1"
+}

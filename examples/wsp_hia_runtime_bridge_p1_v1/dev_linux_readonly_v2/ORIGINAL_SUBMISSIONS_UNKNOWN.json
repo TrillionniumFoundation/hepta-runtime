@@ -1,0 +1,105 @@
+{
+  "schema": "p1-dev-linux-original-submission-observation-v1",
+  "scope": "Original configuration submissions and read-only durable-identity lookup; no actual ssh dev metadata connection",
+  "original_source_package": {
+    "repository": "hepta-runtime",
+    "blob": "a455e9e9cceb8270a9ed20dd1b426f6fe75a2a47",
+    "sha256": "5c5d0f40895c4316f9b5341f7e557156ee3c40ff8fb80c5592bf41aa1b1320dd"
+  },
+  "submissions": [
+    {
+      "host": "rog",
+      "idempotency_key": "wsp-p1-dev-linux-alias-config-20261215-5177-v1-rog",
+      "exact_argument_json_sha256": "92df184ad0abd6882229d318dcae349d38fbd234e2a2ea1722e992400b7a03ba",
+      "argument_digest_scope": "UTF-8 JSON.stringify local argument bytes, not a server request_digest",
+      "start_tool_result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "tool call error: tool call failed for `codex_apps/h.process_start`\n\nCaused by:\n    Mcp error: -32603: MCP request timed out"
+          }
+        ],
+        "isError": true
+      },
+      "identity_lookup_tool_result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "tool call error: tool call failed for `codex_apps/h.process_list_page`\n\nCaused by:\n    Mcp error: -32603: MCP request timed out"
+          }
+        ],
+        "isError": true
+      },
+      "job_id": null,
+      "outcome": "UNKNOWN"
+    },
+    {
+      "host": "ai395",
+      "idempotency_key": "wsp-p1-dev-linux-alias-config-20261215-5177-v1-ai395",
+      "exact_argument_json_sha256": "b4989bbaab1e7e7a815eeea4b5e39ac3ee1ad4a337baea266c48d2ab041be7f7",
+      "argument_digest_scope": "UTF-8 JSON.stringify local argument bytes, not a server request_digest",
+      "start_tool_result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "tool call error: tool call failed for `codex_apps/h.process_start`\n\nCaused by:\n    Mcp error: -32603: MCP request timed out"
+          }
+        ],
+        "isError": true
+      },
+      "identity_lookup_tool_result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "tool call error: tool call failed for `codex_apps/h.process_list_page`\n\nCaused by:\n    Mcp error: -32603: MCP request timed out"
+          }
+        ],
+        "isError": true
+      },
+      "job_id": null,
+      "outcome": "UNKNOWN"
+    },
+    {
+      "host": "desktop",
+      "idempotency_key": "wsp-p1-dev-linux-alias-config-20261215-5177-v1-desktop",
+      "exact_argument_json_sha256": "fb642124c5b68acdc1d513e7430e041771d3c1282b9497ca9c9cb4bc501f20d8",
+      "argument_digest_scope": "UTF-8 JSON.stringify local argument bytes, not a server request_digest",
+      "start_tool_result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "tool call error: tool call failed for `codex_apps/h.process_start`\n\nCaused by:\n    Mcp error: -32603: MCP request timed out"
+          }
+        ],
+        "isError": true
+      },
+      "identity_lookup_tool_result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "tool call error: tool call failed for `codex_apps/h.process_list_page`\n\nCaused by:\n    Mcp error: -32603: MCP request timed out"
+          }
+        ],
+        "isError": true
+      },
+      "job_id": null,
+      "outcome": "UNKNOWN"
+    }
+  ],
+  "calls": {
+    "original_H_process_start_submissions": 3,
+    "original_config_process_executions_lower_bound": 0,
+    "original_config_process_executions_upper_bound": 3,
+    "H_process_list_page_readonly_calls": 3,
+    "actual_ssh_dev_submissions": 0,
+    "build": 0,
+    "test": 0,
+    "install": 0,
+    "model": 0,
+    "solver": 0,
+    "native": 0,
+    "DP": 0,
+    "ref_updates": 0
+  },
+  "interpretation": "All six management calls returned MCP request timed out. No job_id or configuration projection was returned. This does not establish whether the original config processes ran and does not prove absence of a dev route or Rust 1.95. The original keys are retained without replay or replacement."
+}
