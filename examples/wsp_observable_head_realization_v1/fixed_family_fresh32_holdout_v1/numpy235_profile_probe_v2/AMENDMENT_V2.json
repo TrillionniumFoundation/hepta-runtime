@@ -1,0 +1,114 @@
+{
+  "schema": "numpy235-probe-predispatch-engineering-amendment-v2",
+  "status": "SOURCE_ONLY_NO_V1_OR_V2_DISPATCH",
+  "v1_manifest": "ad2802c2cc8d9296b46d1fc413e34a1d644966a9",
+  "v1_source_packet": "c460f2c2b335cc30739fc8e04ce8868926bc66c8",
+  "v1_preserved": true,
+  "dispatch_v1_forbidden": true,
+  "changes": [
+    {
+      "file": "run_probe.py",
+      "before": {
+        "bytes": 10530,
+        "sha256": "c5ea9dd0093fb39208691100aa0fd7ff162b2c368ef357bdfaa6bf04b25c4d5a"
+      },
+      "after": {
+        "bytes": 10913,
+        "sha256": "7807c615564ad397868bd5db26f34a89e4f448725a46f30144ddc0ac348ca0c2"
+      },
+      "details": [
+        "RLIMIT_FSIZE4MiB ->64MiB",
+        "separate libpython map count exactly1 ->0 or1; record observation and hash any present image"
+      ]
+    },
+    {
+      "file": "PROTOCOL_FROZEN.json",
+      "before": {
+        "bytes": 4663,
+        "sha256": "d8b57f05eea58146fb9b4dbd210e5c730b2c5f6a7c961ffed90bf9155944d296"
+      },
+      "after": {
+        "bytes": 5806,
+        "sha256": "90d0b86fc3b3679f6b4eb99a2893ce1f2d1089478ebba90ce415e8e5c5b7a6e8"
+      },
+      "details": [
+        "explicit FSIZE64MiB",
+        "zero/one libpython observational scope",
+        "prior source/protocol preserved"
+      ]
+    },
+    {
+      "file": "cloud_entry.py",
+      "before": {
+        "bytes": 10094,
+        "sha256": "46ae7b6fafa80d1ab735469e84de46b31a280f98dc6f14676911b521be6ece25"
+      },
+      "after": {
+        "bytes": 10117,
+        "sha256": "569c531e40828cb8b364c08881b3a85ca9bf555cd02aa4dbdf9a77dfd00a7201"
+      },
+      "details": [
+        "new v2 namespace and source packet/schema pins",
+        "EXEC_INTENT states FSIZE64MiB"
+      ]
+    }
+  ],
+  "unchanged_exact_source": [
+    {
+      "path": "probe_common.py",
+      "bytes": 3286,
+      "sha256": "30db5f75469d6ac86c9f22a10f47215ebdf72f7d9816b268a3fdb5f0bd2e0e0c"
+    },
+    {
+      "path": "wheel_unpack.py",
+      "bytes": 6876,
+      "sha256": "e7b74f6344b6095ee799126dd5a589f3c5af981f1854451f046d1500ce90ce8f"
+    },
+    {
+      "path": "upstream/original.py",
+      "bytes": 5488,
+      "sha256": "76932656db062610375356037a9dd131390ea1ec2ee8ab4022bc89e324eecc76"
+    },
+    {
+      "path": "upstream/common.py",
+      "bytes": 4161,
+      "sha256": "eff0bd00828c21a093569d0c12cd5a3f40c0af97503a4fbe0818b8db00cb625f"
+    },
+    {
+      "path": "upstream/limits.py",
+      "bytes": 1033,
+      "sha256": "83285143d9a3d9e44c9293419ce805381d21b7cd96cc1ee88c5ce88570498e8c"
+    },
+    {
+      "path": "WHEEL_PINS.json",
+      "bytes": 2377,
+      "sha256": "e3e3b6d04cac655b7e52167c10592171cec7b2a896c44d11748a77c5e24bba50"
+    }
+  ],
+  "range_consistency": {
+    "process_FSIZE_bytes": 67108864,
+    "NumPy_download_cap": 33554432,
+    "threadpoolctl_download_cap": 1048576,
+    "extracted_member_cap": 67108864,
+    "NumPy_uncompressed_total_cap": 134217728,
+    "threadpoolctl_uncompressed_total_cap": 1048576,
+    "evidence_member_cap": 1048576,
+    "evidence_total_cap": 4194304,
+    "metadata_archive_logical_cap": 6291456,
+    "process_FSIZE_covers_largest_permitted_single_regular_file": true,
+    "wheel_WHEEL_tags_and_top_roots": "unchanged exact normal-cp313/pure-Python contracts; actual pinned-wheel member inventory will be validated at the single future unpack; not claimed read in preparation"
+  },
+  "zero_new_operations": [
+    "wheel_download",
+    "installation",
+    "provider",
+    "allocation",
+    "probe",
+    "qualification_replay",
+    "model",
+    "seed",
+    "DP",
+    "native"
+  ],
+  "AST": "NOT_RUN_source_only"
+}
