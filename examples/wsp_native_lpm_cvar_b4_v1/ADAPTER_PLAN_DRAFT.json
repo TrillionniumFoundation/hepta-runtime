@@ -1,0 +1,103 @@
+{
+  "schema": "selected-b4-native-primary-lpm-draft-v1",
+  "status": "AWAITING_THIN_SOURCE_FREEZE_AND_EXACT_INPUT_BINDINGS",
+  "fixed_candidate": {
+    "ordinal": 4,
+    "identity": {
+      "actual_delta_exact": "-144115188075855871/9223372036854775808",
+      "all_other_content_unchanged": true,
+      "axis_action": 2,
+      "canonical": {
+        "bytes": 384439,
+        "sha256": "b1e2e119807edd99dd1d0ab26ad703085cbdc701e2d92e1dd4aa63bef21444e8"
+      },
+      "gzip": {
+        "bytes": 162366,
+        "sha256": "fefd525e2057242ece9e8dd4eff2774f358d50d88e0f5f35930b7f50d46ded74"
+      }
+    },
+    "unused_candidate1_calls": 0
+  },
+  "objectives": {
+    "primary": {
+      "calls": 64,
+      "continuation": "-sum(original_normalized_p * original_fee)",
+      "terminal": "original stored terminal reward"
+    },
+    "LPM_baseline_quantile": {
+      "calls": 64,
+      "continuation": "0",
+      "terminal": "conditional Bernoulli event hinge after full charges",
+      "threshold": "one minimum lower1/20-quantile atom from each baseline16-world mixture"
+    },
+    "ES0": {
+      "calls": 64,
+      "continuation": "0",
+      "terminal": "same event hinge",
+      "threshold": "0"
+    }
+  },
+  "total_native_calls": 192,
+  "total_state_output_rows": 90396,
+  "baseline_native_calls": 0,
+  "law_scope": "original normalized four groups,16 roots/group; no global64 mixture-CVaR or per-state CVaR acceptance",
+  "constants": {
+    "K": "4294967296",
+    "S": 16,
+    "alpha": "1/20",
+    "maximum_continuation_depth": 6,
+    "maximum_successors": 64,
+    "lpm_terminal_reward_domain": "[0,4]",
+    "primary_immediate_reward_domain": "[-4,4]",
+    "lpm_uniform_absolute_error": "4592/4294967296",
+    "primary_uniform_absolute_error": "8420/4294967296"
+  },
+  "elf": {
+    "bytes": 48544,
+    "sha256": "318e4f1e5415d3292ab17a2fd483e225150ab3e7a3e6bf58321cc2afa19b30d5",
+    "entry": "wspndu_q32dag_f10",
+    "rebuild": false,
+    "repeat_old_qualification": false
+  },
+  "required_bindings": [
+    "actualB owner/COMPLETE and complete source/protocol",
+    "same canonical/gzip selected4 checkpoint",
+    "actual-forward actions and baseline score gates for every world",
+    "original state/mask/raw law/posterior/charge source",
+    "baseline exact normalized value vectors",
+    "baseline root atom distributions and original four-group risk metrics",
+    "same qualified ELF/ABI/runtime"
+  ],
+  "pending_readiness": [
+    "exact original member identities for actual actions/root atoms",
+    "all-terminal g<=4 check under fixed S16",
+    "current matching qualified ABI environment",
+    "new thin adapter source/finite fixtures and bounded owner frozen by root"
+  ],
+  "budget_proposal": {
+    "cpu": 1,
+    "address_space_bytes": 268435456,
+    "cpu_seconds": 30,
+    "scientific_acceptance_seconds": 30,
+    "child_hard_seconds": 60,
+    "operator_seconds": 90,
+    "packet_bytes_total_max": 83886080,
+    "native_output_bytes_total_max": 5242880,
+    "baseline_atom_input_terms_max": 93312,
+    "decode_one_world_at_a_time": true
+  },
+  "explicit_zero_new_calls": [
+    "model",
+    "forward",
+    "encoder",
+    "graph generation",
+    "host value DP",
+    "distribution DP",
+    "solver",
+    "optimizer",
+    "compile",
+    "weight patch"
+  ],
+  "interval_policy": "save all result intervals; no threshold/scale/candidate change after zero-overlap or failure; no all-state safety inference from group means",
+  "draft_only": true
+}
