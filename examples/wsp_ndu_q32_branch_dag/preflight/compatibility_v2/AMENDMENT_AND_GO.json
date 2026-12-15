@@ -1,0 +1,42 @@
+{
+  "schema": "wsp-dag-AST-first-dispatch-compatibility-v2",
+  "previous_attempts": {
+    "tool_rejections": 2,
+    "exact_same_v1_request": true,
+    "error": "macOS detached job backend cannot enforce requested CPU/memory limits; no new job identity allocated or remote launch submitted",
+    "job_identities_allocated": 0,
+    "remote_launches_submitted": 0,
+    "AST_parses": 0
+  },
+  "known_interpreter": {
+    "bytes": 21233840,
+    "sha256": "869ff4b1d2d51e48d4b8cbba2decabccf5a4dc1c57c3890079dd486070eb6dff",
+    "evidence": "actual full90 STAGING_RECEIPT 13a4c7678de2f8d053346a7da6763876867f68ad37b922fafd419ce5fb985b32"
+  },
+  "changes": [
+    "ELF read ceiling 16MiB to 32MiB; exact path/hash/version check retained",
+    "Rebind changed remote checker in same outer source",
+    "Omit unsupported Mac CPUQuota/MemoryMax fields; Mac 40s wall and bounded metadata contract retained",
+    "New v2 key after explicit zero-job v1 rejection"
+  ],
+  "remote_limits_unchanged": {
+    "CPU_affinity_count": 1,
+    "RLIMIT_AS": 134217728,
+    "RLIMIT_CPU_seconds": 10,
+    "wall_seconds": 10
+  },
+  "Mac_memory_or_CPU_enforcement_claim": false,
+  "source_package_sha256": "c3b8ddeb3051a5dde641721f3e418e296c67c47f927d121ddb2e9a7baddadd29",
+  "remote_source": {
+    "bytes": 10799,
+    "sha256": "a6f93e72d08981582f5ee5d1ee945b3203996ac5415b56c48b9ab972d2f01345"
+  },
+  "outer_source": {
+    "bytes": 17038,
+    "sha256": "f9399ebb388c908b4a6cd252ebe9caa6ab5e7e88bf83fbc8e6840b1ac4d2af31"
+  },
+  "scientific_source_changed": false,
+  "GO": "one AST metadata execution only",
+  "build_GO": false,
+  "native_GO": false
+}
