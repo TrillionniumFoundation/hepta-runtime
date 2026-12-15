@@ -1,0 +1,61 @@
+{
+  "schema": "matched-three-bias-owner-entry-template-v1",
+  "status": "SOURCE_ONLY_NOT_MATERIALIZED_NO_DISPATCH",
+  "executable": "SAME_BOUND_PYTHON",
+  "args": [
+    "-I",
+    "-B",
+    "-c",
+    "import sys;sys.path.insert(0,sys.argv[1]);sys.argv=['owner','--request',sys.argv[2],'--sha256',sys.argv[3],'--bytes',sys.argv[4]];from owner import main;main()",
+    "EXACT_SOURCE_DIRECTORY",
+    "MATERIALIZED_REQUEST_PATH",
+    "MATERIALIZED_REQUEST_SHA256",
+    "MATERIALIZED_REQUEST_BYTES"
+  ],
+  "metadata_only_materializer": {
+    "module": "materialize_request.py",
+    "arguments": [
+      "--stage",
+      "QUALIFY_OR_A_OR_B",
+      "--context",
+      "COMPLETE_CONTEXT_JSON",
+      "--output",
+      "CREATE_ONLY_REQUEST_JSON"
+    ]
+  },
+  "stages": [
+    {
+      "stage": "QUALIFY",
+      "owner_seconds": 20,
+      "science_seconds": 12,
+      "CPU_seconds": 10,
+      "AS_bytes": 536870912
+    },
+    {
+      "stage": "A",
+      "owner_seconds": 240,
+      "science_seconds": 210,
+      "CPU_seconds": 180,
+      "AS_bytes": 1073741824
+    },
+    {
+      "stage": "B",
+      "owner_seconds": 360,
+      "science_seconds": 330,
+      "CPU_seconds": 300,
+      "AS_bytes": 2147483648
+    }
+  ],
+  "order": [
+    "root source review and explicit concrete runtime binding",
+    "single fixed pure qualification",
+    "only successful observed qualification allows A",
+    "single frozen64-update training plus12 hard positions",
+    "if A completes with no positive point PG3=A, B is not dispatched",
+    "otherwise one B for all1-or2 preselected points",
+    "freeze final canonical PG3 or explicit complete A alias before holdout entropy"
+  ],
+  "retry": "No science restart/new key on failure or unknown. Observe only original owner.",
+  "B4_is_not_reselected": true,
+  "new_holdout_generation_is_out_of_this_closure": true
+}

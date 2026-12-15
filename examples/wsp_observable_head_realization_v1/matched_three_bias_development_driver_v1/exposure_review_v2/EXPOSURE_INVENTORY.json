@@ -1,0 +1,131 @@
+{
+  "schema": "pre-holdout-prior-exposure-inventory-v2",
+  "status": "ORIGINAL_MEMBER_IDENTITIES_LOCATED_VALUES_NOT_RECOVERED_OR_SCANNED",
+  "previous_inventory_sha256": "1a9df0956c35c4eb0c549ace6b2d3bb238a25c5a1d72a2e79fc1e7c3208ea65a",
+  "physical_signature": "original schedule_signature; excludes id,packets,packet_sha256 only",
+  "prepared_history_entries": [
+    {
+      "role": "original_fit53_train_publics",
+      "repository": "TrillionniumFoundation/hepta-private-ci",
+      "ref": "5669aa349fde9eb0b6692dbfaa55a1b9897f6e69",
+      "path": "tools/hcsn/wsp_native_value_20261105/value_edit/inputs/fit_53_TRAIN_PUBLICS.json.gz",
+      "sha256": "5903b1ac76387ab25a6a24d996869c800b2752f0742e3f7e0c50f02caa3bc90b",
+      "container": "gzip JSON public rows"
+    },
+    {
+      "role": "original_fit53_iid_history",
+      "repository": "TrillionniumFoundation/hepta-private-ci",
+      "ref": "5669aa349fde9eb0b6692dbfaa55a1b9897f6e69",
+      "path": "tools/hcsn/wsp_native_value_20261105/value_edit/inputs/history/fit_53_iid_WORLDS.json.gz",
+      "sha256": "887da9397609946e2a317a4d0fb5540a984c0a5fc1d6a46e310120437687489a",
+      "container": "gzip JSON, row.get(public,row)"
+    },
+    {
+      "role": "original_fit53_ood_history",
+      "repository": "TrillionniumFoundation/hepta-private-ci",
+      "ref": "5669aa349fde9eb0b6692dbfaa55a1b9897f6e69",
+      "path": "tools/hcsn/wsp_native_value_20261105/value_edit/inputs/history/fit_53_ood_WORLDS.json.gz",
+      "sha256": "2ebd35f81856ee15d15dd98b963dbeb4d3e099e6d2720a637db248fa7f2e51fa",
+      "container": "gzip JSON, row.get(public,row)"
+    },
+    {
+      "role": "early_fresh_law_2",
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "ref": "0bfce6fa40371d28adb6ab98288328a9e6ce95ff",
+      "path": "examples/wsp19_checkpoint_research/neuron/fresh_law_audit/FRESH_SCHEDULES.json",
+      "sha256": "693884325fe31018df8b78816dbecb757a0bd3ab20481ccb646b5d87f991e5de",
+      "container": "JSON with public rows"
+    },
+    {
+      "role": "prior_fresh32",
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "ref": "a12fe05c08f2e802d3d12315085d90c681e6a99d",
+      "path": "examples/wsp19_checkpoint_research/neuron/fresh_compile_holdout_v3_results/run/FRESH_SCHEDULES.json",
+      "blob": "b078faa90d96c808f7a0becfed5781b06b9fedda",
+      "bytes": 50114,
+      "sha256": "dd24aa8b7349c893c3616a69d1161fb8668ea13180e1ff2a64c066cae8f5c6ab"
+    },
+    {
+      "role": "current_exposed_new32",
+      "original_host": "rog",
+      "existing_path": "/home/qian-qi/wsp_fixed66_rog_direct_20261215_5177_v1/originals/public/FRESH_SCHEDULES.json",
+      "bytes": 32247,
+      "sha256": "9d731ddfe5a751cf78ac3ed48b3c39f492f50c1186bb71c95ccd7d3bf98c956e",
+      "history_observation": "already generated and repeatedly exposed; no new generation in this task",
+      "portable_archive": {
+        "filename": "PUBLIC_ORIGINALS.zip",
+        "bytes": 1116907,
+        "sha256": "9273552fb60d5c9503ddd9fd7b99d11521051fd5bd6809d8cee0250999c4dd8f"
+      },
+      "manifest": {
+        "blob": "3908ed5238102d86fb4cbd44b792dbf481a51a3d",
+        "bytes": 36040,
+        "sha256": "037d94152cc565aab52d2a63f8ab8df46555c4a8089bebd6213f6ac616e60a30"
+      }
+    }
+  ],
+  "missing_coverage_found_from_source": {
+    "producer": {
+      "repository": "TrillionniumFoundation/hepta-private-ci",
+      "ref": "5669aa349fde9eb0b6692dbfaa55a1b9897f6e69",
+      "path": "tools/hcsn/wsp_native_value_20261105/value_edit/prepare_inputs.py",
+      "bytes": 6519,
+      "sha256": "2bc40de43680031dd82371627fa1d210fe619cfdd58b6a2bb6a62f1e0b409b21",
+      "blob": "9655d63fc84e2f00dbc21f84d09c9f02f640b412"
+    },
+    "finding": "This preparation explicitly retains only raw.train.rows public records and excludes original validation rows. TRAIN_PUBLICS alone cannot certify exclusion of A/head-edit validation exposures.",
+    "selection_source": {
+      "path": "vendor/frozen_joint/run_head_edit.py",
+      "bytes": 18348,
+      "sha256": "fe0681ef732b660db0b195bda21cf9ab40b0d6cd8b7fe0c69ade7b9e67198b6f"
+    },
+    "selection_evidence": "run_head_edit.main consumes data.validation.rows for candidate selection; these original public worlds must be included before a genuinely unexposed cohort is admitted."
+  },
+  "newly_located_identities": {
+    "original_fit53_training": 64,
+    "original_fit53_validation": 16,
+    "full_original_five_fit_training": 320,
+    "full_original_five_fit_validation": 80,
+    "full_original_confirmation_publics": 400,
+    "of_which_fit53": 80,
+    "existing_prepared_public_containers": 36,
+    "member_pin_file": "ORIGINAL_PUBLIC_MEMBER_IDENTITIES.json",
+    "no_claim_of_distinct_world_count": true
+  },
+  "source_generation_warning": {
+    "joint_data": {
+      "repository": "TrillionniumFoundation/hepta-private-ci",
+      "ref": "5669aa349fde9eb0b6692dbfaa55a1b9897f6e69",
+      "path": "tools/hcsn/digital_joint_20261102/joint_data.py",
+      "bytes": 7199,
+      "sha256": "53292842debef33b6c54992b7b0dba80262ba2ee836bfc6fba14ca5c9b5e6e68",
+      "blob": "0d3fd09c30665ff43765bbd7e4fc7d9609766dc2"
+    },
+    "issue": "Original cohort interleaves public construction and latent trajectory RNG draws. Reusing a historical seed in a thin public-only generator does not establish original public byte identity.",
+    "rule": "Recover original existing public.json members, validate exact member bytes first, then use the frozen physical signature. Never regenerate old worlds as a substitute."
+  },
+  "required_before_entropy": [
+    "recover exactly existing public members/containers; no model or reward data needed",
+    "verify archive+member bytes; parse only public field/records",
+    "enumerate and freeze canonical physical signature union of this bound study history",
+    "retain multiplicities, aliases and intra-history duplicates; do not infer800 distinct worlds from800 paths",
+    "resolve root-attested additional same-generator exposure sources if any; otherwise explicitly limit scope before seed",
+    "freeze A, B4 and final complete PG3/A-alias identities plus all generation/evaluation rules",
+    "draw one entropy seed only after those freezes; any generated duplicate aborts with no replacement draw"
+  ],
+  "still_pending": [
+    "member bytes recovery/physical-signature scan",
+    "full current-study exposure union and any additional root-declared histories",
+    "final trained PG3 identity",
+    "separate fresh-holdout executable source/review/GO"
+  ],
+  "current_counts": {
+    "archived_public_values_read": 0,
+    "physical_signatures_computed": 0,
+    "old_worlds_regenerated": 0,
+    "new_worlds_generated": 0,
+    "new_entropy_or_seed_draws": 0,
+    "Hepta_array_decodes": 0
+  },
+  "novelty_scope": "Novel public-world draws relative to the frozen source union, under the same finite fixed generator domains and two evaluator laws; not a claim of novel physics or unknown-law generalization."
+}
