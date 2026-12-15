@@ -1,6 +1,6 @@
 """Frozen complete-pipeline Agent Source8 and official projections.
 
-The source is exact 0147251 over 7e741ad, retaining isolated Source gates
+The source is exact af5cb52 over 2eed1e5, retaining isolated Source gates
 after the reference suite and the original workflow coverage assertion.
 Timing and stack observations retain the original Source phase and byte caps.
 Two original five-command generation rounds precede eight existing mock-edge
@@ -18,11 +18,11 @@ import sys
 import time
 
 SUPERVISOR_GIT = "edb13a84224a58f2d79bca5b95eba22dd8b19573"
-AUTHOR_COMMIT = "0147251b45c6893db0e35672acb787fd2693d484"
-AUTHOR_PARENT = "7e741adb6fc4cd54458d984887c6a937056ed495"
-AUTHOR_TREE = "6d0ba0ab0edf47c0a2046fc4bc40d5ddfeee7831"
+AUTHOR_COMMIT = "af5cb52d43a344ed73d01bc2fa12f8668b9c04eb"
+AUTHOR_PARENT = "2eed1e50bf0659c698e9b0e0c48ed14e70aab5f1"
+AUTHOR_TREE = "dc43d093282b73d6c659af489a592055ef502c5e"
 AUTHOR_FILES = 3454
-AUTHOR_BYTES = 94330768
+AUTHOR_BYTES = 94330875
 DERIVED = (
     "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
     "docs/HIA_AGENT_NATIVE_CONTRACT_SCHEMA_CHECK.json",
@@ -189,10 +189,10 @@ def main():
     map_raw = sup.read_pinned(map_path, plan["source_map"], 2 << 20)
     author = json.loads(map_raw)
     identity = {
-        "schema": "hia.audit.ci134-fixture-result-schema-repair-author-map.v1",
+        "schema": "hia.audit.complete-pipeline-current-identity-dedup-author-map.v1",
         "base_commit": AUTHOR_PARENT,
-        "base_tree": "ff074990f95a1daae882047d19d2c2dc30edc9e3",
-        "status": "STATIC_AUTHOR_SUPPORT_STALE_NOT_TESTED",
+        "base_tree": "6da38315ba532ea6da50c6151893dd32f1ed7cd2",
+        "status": "STATIC_AUTHOR_SOURCE8_NOT_EXECUTED_SUPPORT_STALE",
         "tree": AUTHOR_TREE, "file_count": AUTHOR_FILES, "total_bytes": AUTHOR_BYTES,
     }
     if (set(author) != set(identity) | {"files"}
