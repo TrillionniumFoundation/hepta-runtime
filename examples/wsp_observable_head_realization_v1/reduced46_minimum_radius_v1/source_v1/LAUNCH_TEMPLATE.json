@@ -1,0 +1,44 @@
+{
+  "schema": "reduced46-local-launch-template-v1",
+  "status": "UNEXECUTED_ROOT_MATERIALIZATION_REQUIRED",
+  "source_seal": {
+    "bytes": 3087,
+    "sha256": "3abee99250d4ba90098e3abbd652f307335d3e6ac2720158d9fd899ee9a2b2d3"
+  },
+  "request_template": {
+    "bytes": 1930,
+    "sha256": "2db1193e643661ecffee40119329cc5954ad109f2ad9200b77e04b652df47d4e"
+  },
+  "exact_allowed_request_changes": [
+    "paths.source",
+    "paths.output",
+    "paths.audited46_export",
+    "paths.parent_gzip",
+    "root_approval_commit",
+    "status"
+  ],
+  "request_status_after_review": "ROOT_APPROVED_SINGLE_ATTEMPT",
+  "outer_program": {
+    "path": "/usr/bin/timeout",
+    "bytes": 47984,
+    "sha256": "6ca1891dfc0b05d7680770c2884c0391b92467c7bb6500a5c84677e6481739f1"
+  },
+  "outer_argv": [
+    "/usr/bin/timeout",
+    "--signal=KILL",
+    "90s",
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12",
+    "-B",
+    "/dev/shm/wsp_5177_reduced46_sourceprep_v1/source_v1/run_owner.py",
+    "--request",
+    "<ROOT_FROZEN_ACTUAL_REQUEST_ABSOLUTE_PATH>",
+    "--request-sha256",
+    "<ROOT_FROZEN_ACTUAL_REQUEST_SHA256>"
+  ],
+  "outer_deadline_scope": "Includes owner/child and finalization; timeout identity must be checked before dispatch.",
+  "root_materializes_paths_then_freezes_actual_request_before_sole_dispatch": true,
+  "new_numeric_calls_authorized_during_preparation": 0,
+  "on_unknown": "Observe original owner/attempt only; no new key or rerun.",
+  "private_input_transport_is_not_science": true,
+  "all_original_experiments_unchanged": true
+}
