@@ -147,6 +147,21 @@ impl CompilerOwnedSourceProfile {
 	}
 }
 
+/// Explicit source-export object pipeline; selection never authorizes generated code.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub enum CompletePipelineSourceProfile {
+	#[serde(rename = "hepta.hia.agent.complete-pipeline-source-object.v1")]
+	ObjectV1,
+}
+
+impl CompletePipelineSourceProfile {
+	fn as_str(self) -> &'static str {
+		match self {
+			Self::ObjectV1 => "hepta.hia.agent.complete-pipeline-source-object.v1",
+		}
+	}
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct HiaWorkerProfile {
@@ -286,6 +301,20 @@ pub struct HiaWorkerProfile {
 	pub compiler_owned_source_frontend_manifest: Option<String>,
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub compiler_owned_source_frontend_manifest_sha256: Option<String>,
+	/// Six operator-only source/pipeline/cold fields, all present or absent.
+	/// Absence preserves existing serialization and request ownership.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub complete_pipeline_source_profile: Option<CompletePipelineSourceProfile>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub complete_pipeline_source_root: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub complete_pipeline_source_manifest: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub complete_pipeline_source_manifest_sha256: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub complete_pipeline_source_cold_report: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub complete_pipeline_source_cold_report_sha256: Option<String>,
 	#[serde(default = "default_timeout")]
 	pub timeout_seconds: u64,
 	#[serde(default = "default_memory")]
@@ -362,6 +391,7 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 				.any(|key| {
 					key.starts_with("resource_workspace_")
 						|| key.starts_with("compiler_owned_source_")
+						|| key.starts_with("complete_pipeline_source_")
 				}) {
 				bail!("native Worker release selection does not admit resource or compiler source component overrides");
 			}
@@ -453,6 +483,7 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 					key.starts_with("hosted_scalar_")
 						|| key.starts_with("resource_workspace_")
 						|| key.starts_with("compiler_owned_source_")
+						|| key.starts_with("complete_pipeline_source_")
 				}) || profile.native_helpers_manifest.is_some()
 			|| profile.native_helpers_sha256.is_some()
 			|| profile.selfhost_compiler_manifest.is_some()
@@ -725,6 +756,76 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 			{
 				bail!("HIA resource workspace owners require exact manifest digests and permitted installation paths outside mutable state");
 			}
+		}
+	}
+	let pipeline_pairs = match (
+		profile.complete_pipeline_source_profile,
+		profile.complete_pipeline_source_root.as_deref(),
+		profile.complete_pipeline_source_manifest.as_deref(),
+		profile.complete_pipeline_source_manifest_sha256.as_deref(),
+		profile.complete_pipeline_source_cold_report.as_deref(),
+		profile
+			.complete_pipeline_source_cold_report_sha256
+			.as_deref(),
+	) {
+		(None, None, None, None, None, None) => Vec::new(),
+		(
+			Some(CompletePipelineSourceProfile::ObjectV1),
+			Some(root),
+			Some(manifest),
+			Some(manifest_sha),
+			Some(cold),
+			Some(cold_sha),
+		) => {
+			if root != profile.working_directory || manifest == cold {
+				bail!("HIA complete pipeline requires the exact source cwd and distinct original records");
+			}
+			vec![(manifest, manifest_sha), (cold, cold_sha)]
+		}
+		_ => bail!("HIA complete pipeline requires all six fixed administrator fields"),
+	};
+	if !pipeline_pairs.is_empty() {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			bail!("the c703-native-v1 build contract does not admit complete pipeline source profiles");
+		}
+		let selected = serde_json::to_value(profile)?;
+		if selected
+			.as_object()
+			.context("HIA profile is not an object")?
+			.keys()
+			.any(|key| {
+				key.starts_with("native_helpers_")
+					|| key.starts_with("selfhost_")
+					|| key.starts_with("hosted_scalar_")
+					|| key.starts_with("typed_scalar_workspace_")
+					|| key.starts_with("resource_workspace_")
+					|| key.starts_with("compiler_owned_source_")
+					|| key.starts_with("worker_release_")
+			}) {
+			bail!("HIA complete pipeline excludes every other producer, helper and Worker release selection");
+		}
+		for (path, digest) in pipeline_pairs {
+			if !super::rea_provider::is_sha256(digest)
+				|| !super::rea_provider::absolute_normal_path(path)
+				|| !inside(path, &host.allowed_read_path_prefixes)
+				|| inside(path, &host.protected_path_prefixes)
+				|| Path::new(path).starts_with(&profile.state_root)
+			{
+				bail!("HIA complete pipeline original records require exact SHA256 and permitted paths outside mutable state");
+			}
+		}
+		let executable = Path::new(profile.complete_pipeline_source_manifest.as_ref().unwrap())
+			.parent()
+			.context("pipeline manifest lacks a parent")?
+			.join("hia-workspace-compile");
+		let executable = executable
+			.to_str()
+			.context("pipeline executable path is not UTF-8")?;
+		if !inside(executable, &host.allowed_read_path_prefixes)
+			|| inside(executable, &host.protected_path_prefixes)
+			|| Path::new(executable).starts_with(&profile.state_root)
+		{
+			bail!("HIA complete pipeline executable exceeds the existing host read policy");
 		}
 	}
 	let compiler_pairs = match (
@@ -1095,7 +1196,17 @@ fn process_params(
 	transport_arguments_sha256: &str,
 	key: &str,
 ) -> Result<ProcessStartParams> {
-	let mut args = if let Some(root) = profile.compiler_owned_source_root.as_deref() {
+	let mut args = if let Some(root) = profile.complete_pipeline_source_root.as_deref() {
+		vec![
+			"-I".into(),
+			"-B".into(),
+			Path::new(root)
+				.join("tools/run_hia_complete_pipeline_source_worker.py")
+				.to_str()
+				.context("HIA complete pipeline launcher path is not UTF-8")?
+				.into(),
+		]
+	} else if let Some(root) = profile.compiler_owned_source_root.as_deref() {
 		vec![
 			"-I".into(),
 			"-B".into(),
@@ -1234,6 +1345,42 @@ fn process_params(
 		args.extend([
 			"--resource-workspace-profile".into(),
 			resource.as_str().into(),
+		]);
+	}
+	if let Some(pipeline) = profile.complete_pipeline_source_profile {
+		args.extend([
+			"--complete-pipeline-source-profile".into(),
+			pipeline.as_str().into(),
+			"--complete-pipeline-source-root".into(),
+			profile
+				.complete_pipeline_source_root
+				.as_ref()
+				.context("pipeline source root is missing")?
+				.clone(),
+			"--complete-pipeline-source-manifest".into(),
+			profile
+				.complete_pipeline_source_manifest
+				.as_ref()
+				.context("pipeline manifest is missing")?
+				.clone(),
+			"--complete-pipeline-source-manifest-sha256".into(),
+			profile
+				.complete_pipeline_source_manifest_sha256
+				.as_ref()
+				.context("pipeline manifest SHA256 is missing")?
+				.clone(),
+			"--complete-pipeline-source-cold-report".into(),
+			profile
+				.complete_pipeline_source_cold_report
+				.as_ref()
+				.context("pipeline cold report is missing")?
+				.clone(),
+			"--complete-pipeline-source-cold-report-sha256".into(),
+			profile
+				.complete_pipeline_source_cold_report_sha256
+				.as_ref()
+				.context("pipeline cold report SHA256 is missing")?
+				.clone(),
 		]);
 	}
 	if let Some(compiler) = profile.compiler_owned_source_profile {
@@ -1379,6 +1526,7 @@ impl PreparedRequest {
 						&& name.starts_with("typed_scalar_workspace_"))
 						|| name.starts_with("resource_workspace_")
 						|| name.starts_with("compiler_owned_source_")
+						|| name.starts_with("complete_pipeline_source_")
 				}) {
 			bail!("historical HIA owner introduced a profile absent from its reviewed catalogue");
 		}
@@ -1482,7 +1630,30 @@ fn validate_result_bindings(
 			"HIA compiler source export admits neither execution, activation nor a direct emitter"
 		);
 	}
+	if profile.complete_pipeline_source_profile.is_some()
+		&& (matches!(tool, "hia_evaluate" | "hia_adopt" | "hia_rollback")
+			|| (tool == "hia_inspect" && arguments["view"] == "lowering"))
+	{
+		bail!("HIA complete pipeline source objects admit no execution, activation or direct-emitter inspection");
+	}
 	let result = &response["result"];
+	if matches!(tool, "hia_emit" | "hia_verify") {
+		match profile.complete_pipeline_source_profile {
+			Some(pipeline)
+				if result["complete_pipeline_source_profile"] != pipeline.as_str()
+					|| result["target_triple"] != "x86_64-unknown-linux-gnu"
+					|| result["object_format"] != "elf" =>
+			{
+				bail!("HIA result differs from the selected complete pipeline source profile or target");
+			}
+			None if result.get("complete_pipeline_source_profile").is_some() => {
+				bail!("HIA result introduced an unselected complete pipeline source producer");
+			}
+			_ => {}
+		}
+	} else if result.get("complete_pipeline_source_profile").is_some() {
+		bail!("HIA result introduced a complete pipeline marker outside emission or verification");
+	}
 	// Verification has no emission-profile marker in the unchanged public schema.
 	// Keep the main-line refusal while adding separately selected ARM result fields.
 	if tool == "hia_verify" && result.get("hosted_scalar_object_profile").is_some() {
@@ -1577,6 +1748,7 @@ fn validate_result_bindings(
 				&& profile.typed_scalar_workspace_profile.is_none()
 				&& profile.resource_workspace_profile.is_none()
 				&& profile.compiler_owned_source_profile.is_none()
+				&& profile.complete_pipeline_source_profile.is_none()
 				&& ["target_triple", "object_format"]
 					.iter()
 					.any(|field| result.get(*field).is_some()))
@@ -1601,7 +1773,9 @@ fn validate_result_bindings(
 	}
 	if tool == "hia_emit" {
 		let selfhost = profile.selfhost_compiler_manifest.is_some();
-		let expected = if profile.compiler_owned_source_profile.is_some() {
+		let expected = if profile.complete_pipeline_source_profile.is_some() {
+			"hia-native-complete-pipeline-source"
+		} else if profile.compiler_owned_source_profile.is_some() {
 			"hia-native-compiler-owned-source"
 		} else if profile.resource_workspace_profile.is_some() {
 			"hia-native-resource-modules"
@@ -1668,6 +1842,22 @@ fn validate_result_bindings(
 		{
 			bail!("HIA executable delivery requires an explicit compile-only workspace producer");
 		}
+		if profile.complete_pipeline_source_profile.is_some()
+			&& (arguments["output_kind"] != "object"
+				|| arguments["codegen"]["kind"] != "canonical"
+				|| arguments["verification_receipts"]
+					.as_array()
+					.is_none_or(|items| items.is_empty())
+				|| result["linker_used"] != false
+				|| result["native_execution_observed"] != false
+				|| result["adopted"] != false
+				|| result["llvm_codegen_used"] != false
+				|| result["external_assembler_used"] != false)
+		{
+			bail!(
+				"HIA complete pipeline emission differs from its canonical unexecuted object scope"
+			);
+		}
 		let delivery = profile.selfhost_delivery_profile.as_deref();
 		if selfhost {
 			let kind = if delivery.is_some() {
@@ -1712,6 +1902,7 @@ fn validate_result_bindings(
 			|| (profile.typed_scalar_workspace_profile.is_none()
 				&& profile.resource_workspace_profile.is_none()
 				&& profile.compiler_owned_source_profile.is_none()
+				&& profile.complete_pipeline_source_profile.is_none()
 				&& ["target_triple", "object_format"]
 					.iter()
 					.any(|field| result.get(*field).is_some()))
@@ -1757,6 +1948,14 @@ fn validate_result_bindings(
 		{
 			bail!("HIA compiler source verification admits only Core admission without machine, compiler or ownership claims");
 		}
+		if profile.complete_pipeline_source_profile.is_some()
+			&& (arguments["subject"] != json!({"kind":"core"})
+				|| claims.len() != 1
+				|| claims[0] != "core_admission"
+				|| !arguments["base_program"].is_null())
+		{
+			bail!("HIA complete pipeline verification admits only Core admission");
+		}
 		let checks = result["checks"]
 			.as_array()
 			.context("HIA verification result omitted its scoped checks")?;
@@ -1787,6 +1986,12 @@ fn validate_result_bindings(
 			"native_helpers_sha256":profile.native_helpers_sha256
 		}))?);
 		for check in checks {
+			if profile.complete_pipeline_source_profile.is_some()
+				&& (check["claim"] != "core_admission"
+					|| check["checker"]["method"] != "core_admission")
+			{
+				bail!("HIA complete pipeline changed its Core-only checker method");
+			}
 			if profile.typed_scalar_workspace_profile.is_some()
 				&& (check["claim"] != "core_admission"
 					|| check["checker"]["method"] != "core_admission")
@@ -1917,6 +2122,12 @@ fn validate_result_bindings(
 		bail!("HIA resource result changed its exact issued URI");
 	}
 	if tool == "hia_candidate" {
+		if profile.complete_pipeline_source_profile.is_some()
+			&& (arguments["change"]["kind"] != "import"
+				|| arguments["change"]["format"] != "core-json")
+		{
+			bail!("HIA complete pipeline candidate requires explicit Core JSON import");
+		}
 		let workspace_import = arguments["change"]["kind"] == "import"
 			&& arguments["change"]["format"] == "core-workspace-json.v1";
 		let selected_workspace = profile.typed_scalar_workspace_profile.is_some()

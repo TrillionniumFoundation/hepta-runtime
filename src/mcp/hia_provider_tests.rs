@@ -7861,3 +7861,522 @@ fn new_compile_only_fields_do_not_mix_with_worker_release_or_typed_selection() {
 		}
 	}
 }
+
+const COMPLETE_PIPELINE_SOURCE_FIELDS: [&str; 6] = [
+	"complete_pipeline_source_profile",
+	"complete_pipeline_source_root",
+	"complete_pipeline_source_manifest",
+	"complete_pipeline_source_manifest_sha256",
+	"complete_pipeline_source_cold_report",
+	"complete_pipeline_source_cold_report_sha256",
+];
+
+fn complete_pipeline_source_config() -> RuntimeConfig {
+	let mut selected = config();
+	let profile = selected.hia_worker.as_mut().unwrap();
+	profile.complete_pipeline_source_profile = Some(CompletePipelineSourceProfile::ObjectV1);
+	profile.complete_pipeline_source_root = Some(profile.working_directory.clone());
+	profile.complete_pipeline_source_manifest = Some("/srv/hia-install/pipeline/build.json".into());
+	profile.complete_pipeline_source_manifest_sha256 = Some("3".repeat(64));
+	profile.complete_pipeline_source_cold_report =
+		Some("/srv/hia-install/pipeline/cold.json".into());
+	profile.complete_pipeline_source_cold_report_sha256 = Some("4".repeat(64));
+	selected
+}
+
+fn complete_pipeline_source_emission_report() -> (PreparedRequest, Value) {
+	let selected = complete_pipeline_source_config();
+	let codegen = json!({"kind":"canonical",
+		"lowering_profile":{"id":"lowering","sha256":"e".repeat(64)}});
+	let (template, original) = emission_report(&selected, "object", codegen);
+	let mut arguments = template.worker.arguments.clone();
+	arguments["verification_receipts"] = json!([{
+		"id":"pipeline-core-receipt","sha256":"9".repeat(64),
+		"uri":"hia://artifacts/pipeline-core-receipt"
+	}]);
+	let request =
+		prepare_request(&selected, "hia_emit", arguments, Path::new("/controller")).unwrap();
+	let mut report = rejected_report(&request);
+	report["response"] = original["response"].clone();
+	let result = &mut report["response"]["result"];
+	result["complete_pipeline_source_profile"] =
+		json!(CompletePipelineSourceProfile::ObjectV1.as_str());
+	result["target_triple"] = json!("x86_64-unknown-linux-gnu");
+	result["object_format"] = json!("elf");
+	result["codegen_backend"] = json!("hia-native-complete-pipeline-source");
+	result["linker_used"] = json!(false);
+	(request, report)
+}
+
+fn complete_pipeline_source_verification_report() -> (PreparedRequest, Value) {
+	let (template, original) = scoped_verification_report();
+	let request = prepare_request(
+		&complete_pipeline_source_config(),
+		"hia_verify",
+		template.worker.arguments.clone(),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	let mut report = rejected_report(&request);
+	report["response"] = original["response"].clone();
+	let result = &mut report["response"]["result"];
+	result["complete_pipeline_source_profile"] =
+		json!(CompletePipelineSourceProfile::ObjectV1.as_str());
+	result["target_triple"] = json!("x86_64-unknown-linux-gnu");
+	result["object_format"] = json!("elf");
+	(request, report)
+}
+
+#[test]
+fn complete_pipeline_source_has_a_closed_exclusive_six_field_operator_tuple() {
+	let full = serde_json::to_value(complete_pipeline_source_config()).unwrap();
+	let unchanged = serde_json::to_value(config()).unwrap();
+	for mask in 0_u8..64 {
+		let mut raw = unchanged.clone();
+		for (index, field) in COMPLETE_PIPELINE_SOURCE_FIELDS.iter().enumerate() {
+			if mask & (1 << index) != 0 {
+				raw["hia_worker"][*field] = full["hia_worker"][*field].clone();
+			}
+		}
+		let parsed: RuntimeConfig = serde_json::from_value(raw).unwrap();
+		assert_eq!(
+			parsed.validate().is_ok(),
+			mask == 0 || (mask == 63 && !hia_contract::C703_CONTRACT_SELECTED),
+			"{mask}"
+		);
+	}
+	let mut explicit_null = unchanged.clone();
+	for field in COMPLETE_PIPELINE_SOURCE_FIELDS {
+		explicit_null["hia_worker"][field] = Value::Null;
+		for invalid in [json!(true), json!(42), json!([]), json!({})] {
+			let mut raw = full.clone();
+			raw["hia_worker"][field] = invalid;
+			assert!(
+				serde_json::from_value::<RuntimeConfig>(raw).is_err(),
+				"{field}"
+			);
+		}
+	}
+	let parsed: RuntimeConfig = serde_json::from_value(explicit_null).unwrap();
+	assert_eq!(serde_json::to_value(parsed).unwrap(), unchanged);
+	let mut unknown = full.clone();
+	unknown["hia_worker"]["complete_pipeline_source_profile"] = json!("unregistered");
+	assert!(serde_json::from_value::<RuntimeConfig>(unknown).is_err());
+	for legacy in [
+		native_config(),
+		selfhost_config(),
+		shared_selfhost_config(),
+		executing_shared_selfhost_config(),
+		leaf_selfhost_config(false),
+		typed_workspace_config(),
+		resource_workspace_config(),
+		compiler_source_config(),
+	] {
+		let mut raw = serde_json::to_value(legacy).unwrap();
+		for field in COMPLETE_PIPELINE_SOURCE_FIELDS {
+			raw["hia_worker"][field] = full["hia_worker"][field].clone();
+		}
+		assert!(serde_json::from_value::<RuntimeConfig>(raw)
+			.unwrap()
+			.validate()
+			.is_err());
+	}
+	for (field, invalid) in [
+		("complete_pipeline_source_root", "/srv/different-source"),
+		(
+			"complete_pipeline_source_manifest",
+			"/srv/hia-state/build.json",
+		),
+		("complete_pipeline_source_cold_report", "/outside/cold.json"),
+		("complete_pipeline_source_manifest_sha256", "bad"),
+		("complete_pipeline_source_cold_report_sha256", "bad"),
+	] {
+		let mut raw = full.clone();
+		raw["hia_worker"][field] = json!(invalid);
+		assert!(
+			serde_json::from_value::<RuntimeConfig>(raw)
+				.unwrap()
+				.validate()
+				.is_err(),
+			"{field}"
+		);
+	}
+	let mut alias = full;
+	let manifest = alias["hia_worker"]["complete_pipeline_source_manifest"].clone();
+	alias["hia_worker"]["complete_pipeline_source_cold_report"] = manifest;
+	assert!(serde_json::from_value::<RuntimeConfig>(alias)
+		.unwrap()
+		.validate()
+		.is_err());
+}
+
+#[test]
+fn complete_pipeline_source_uses_fixed_isolated_launcher_and_keeps_request_ownership() {
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert_compile_only_c703_profile_denied(
+			&complete_pipeline_source_config(),
+			"the c703-native-v1 build contract does not admit complete pipeline source profiles",
+		);
+		return;
+	}
+	let selected = complete_pipeline_source_config();
+	selected.validate().unwrap();
+	let prepared = prepare_request(
+		&selected,
+		"hia_artifact",
+		artifact_request("core"),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	let query = prepare_request(
+		&selected,
+		"hia_describe",
+		json!({"section":"manifest"}),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	let raw = serde_json::to_value(&selected).unwrap();
+	for request in [&prepared, &query] {
+		assert_eq!(
+			&request.params.args[..3],
+			&[
+				"-I",
+				"-B",
+				"/srv/hepta/tools/run_hia_complete_pipeline_source_worker.py"
+			]
+		);
+		assert_eq!(request.params.cwd.as_deref(), Some("/srv/hepta"));
+		assert!(!request
+			.params
+			.args
+			.iter()
+			.any(|s| s == "-m" || s == "hepta.hia_agent_worker"));
+		assert!(!request
+			.params
+			.env
+			.keys()
+			.any(|s| s.starts_with("HEPTA_HIA_")));
+		for field in COMPLETE_PIPELINE_SOURCE_FIELDS {
+			let flag = format!("--{}", field.replace('_', "-"));
+			assert_eq!(
+				request
+					.params
+					.args
+					.windows(2)
+					.filter(|pair| pair[0] == flag
+						&& pair[1] == raw["hia_worker"][field].as_str().unwrap())
+					.count(),
+				1
+			);
+		}
+	}
+	let original = prepare_request(
+		&config(),
+		"hia_artifact",
+		artifact_request("core"),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	assert_eq!(
+		prepared.params.idempotency_key,
+		original.params.idempotency_key
+	);
+	assert_ne!(
+		prepared.worker.profile_sha256,
+		original.worker.profile_sha256
+	);
+	assert_ne!(
+		prepared.worker.request_sha256,
+		original.worker.request_sha256
+	);
+	for field in COMPLETE_PIPELINE_SOURCE_FIELDS.into_iter().skip(2) {
+		let mut changed = raw.clone();
+		changed["hia_worker"][field] = if field.ends_with("_sha256") {
+			json!("7".repeat(64))
+		} else {
+			json!(format!("/srv/hia-install/pipeline/changed-{field}.json"))
+		};
+		let changed: RuntimeConfig = serde_json::from_value(changed).unwrap();
+		let request = prepare_request(
+			&changed,
+			"hia_artifact",
+			artifact_request("core"),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		assert_eq!(
+			request.params.idempotency_key,
+			prepared.params.idempotency_key
+		);
+		assert_ne!(
+			request.worker.request_sha256,
+			prepared.worker.request_sha256
+		);
+		let readonly = prepare_request(
+			&changed,
+			"hia_describe",
+			json!({"section":"manifest"}),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		assert_ne!(
+			readonly.params.idempotency_key,
+			query.params.idempotency_key
+		);
+	}
+}
+
+#[test]
+fn complete_pipeline_source_object_results_preserve_exact_selection_and_nonexecution() {
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert_compile_only_c703_profile_denied(
+			&complete_pipeline_source_config(),
+			"the c703-native-v1 build contract does not admit complete pipeline source profiles",
+		);
+		return;
+	}
+	let (request, report) = complete_pipeline_source_emission_report();
+	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	for (field, value) in [
+		("complete_pipeline_source_profile", Value::Null),
+		("target_triple", json!("aarch64-linux-android")),
+		("object_format", json!("ELF64")),
+		("codegen_backend", json!("hia-native-compiler-owned-source")),
+		("linker_used", json!(true)),
+		("native_execution_observed", json!(true)),
+		("adopted", json!(true)),
+		("llvm_codegen_used", json!(true)),
+		("external_assembler_used", json!(true)),
+		(
+			"compiler_owned_source_profile",
+			json!(CompilerOwnedSourceProfile::FixedF0RwwV1.as_str()),
+		),
+		(
+			"resource_workspace_profile",
+			json!(ResourceWorkspaceProfile::FourOwnerElfV1.as_str()),
+		),
+		(
+			"typed_scalar_workspace_profile",
+			json!(TypedScalarWorkspaceProfile::ThreeOwnerElfV1.as_str()),
+		),
+		(
+			"hosted_scalar_object_proof_profile",
+			json!("arm64-independent-smt-v1"),
+		),
+	] {
+		let mut changed = report.clone();
+		changed["response"]["result"][field] = value;
+		assert!(
+			validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err(),
+			"{field}"
+		);
+	}
+	for (field, value) in [
+		("output_kind", json!("executable")),
+		("verification_receipts", json!([])),
+		("codegen", json!({"kind":"machine-plan","plan":{}})),
+	] {
+		let mut arguments = request.worker.arguments.clone();
+		arguments[field] = value;
+		assert!(
+			validate_result_bindings(
+				"hia_emit",
+				&arguments,
+				&report["response"],
+				&request.profile
+			)
+			.is_err(),
+			"{field}"
+		);
+	}
+	for other in [
+		config(),
+		typed_workspace_config(),
+		resource_workspace_config(),
+		compiler_source_config(),
+	] {
+		assert!(validate_result_bindings(
+			"hia_emit",
+			&request.worker.arguments,
+			&report["response"],
+			other.hia_worker.as_ref().unwrap()
+		)
+		.is_err());
+	}
+}
+
+#[test]
+fn complete_pipeline_source_verification_is_only_complete_core_admission() {
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert_compile_only_c703_profile_denied(
+			&complete_pipeline_source_config(),
+			"the c703-native-v1 build contract does not admit complete pipeline source profiles",
+		);
+		return;
+	}
+	let (request, report) = complete_pipeline_source_verification_report();
+	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	for claim in [
+		"encoding_check",
+		"behavior_equivalence",
+		"lowering_refinement",
+	] {
+		let mut arguments = request.worker.arguments.clone();
+		arguments["claims"] = json!([claim]);
+		assert!(
+			validate_result_bindings(
+				"hia_verify",
+				&arguments,
+				&report["response"],
+				&request.profile
+			)
+			.is_err(),
+			"{claim}"
+		);
+	}
+	let mut based = request.worker.arguments.clone();
+	based["base_program"] =
+		json!({"id":"base","sha256":"d".repeat(64),"uri":"hia://artifacts/base"});
+	assert!(
+		validate_result_bindings("hia_verify", &based, &report["response"], &request.profile)
+			.is_err()
+	);
+	for (field, value) in [
+		(
+			"method",
+			json!("independent_selfhost_scalar_shared_validation"),
+		),
+		("installation", json!({})),
+		("native_selection_sha256", json!("f".repeat(64))),
+	] {
+		let mut changed = report.clone();
+		changed["response"]["result"]["checks"][0]["checker"][field] = value;
+		assert!(
+			validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err(),
+			"{field}"
+		);
+	}
+	let mut another = report;
+	another["response"]["result"]["complete_pipeline_source_profile"] = json!("unregistered");
+	assert!(validate_report(&request, &serde_json::to_vec(&another).unwrap(), 0).is_err());
+}
+
+#[test]
+fn complete_pipeline_source_candidates_require_core_json_without_granting_execution() {
+	let profile = complete_pipeline_source_config().hia_worker.unwrap();
+	for tool in ["hia_evaluate", "hia_adopt", "hia_rollback"] {
+		assert!(validate_result_bindings(
+			tool,
+			&json!({}),
+			&json!({"status":"completed","result":{}}),
+			&profile
+		)
+		.is_err());
+		validate_result_bindings(tool, &json!({}), &json!({"status":"rejected"}), &profile)
+			.unwrap();
+	}
+	assert!(validate_result_bindings(
+		"hia_inspect",
+		&json!({"view":"lowering"}),
+		&json!({"status":"completed","result":{}}),
+		&profile
+	)
+	.is_err());
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert_compile_only_c703_profile_denied(
+			&complete_pipeline_source_config(),
+			"the c703-native-v1 build contract does not admit complete pipeline source profiles",
+		);
+		return;
+	}
+	let artifact = json!({"id":"core","sha256":"c".repeat(64),"uri":"hia://artifacts/core"});
+	let make = |format: &str| {
+		let request = prepare_request(
+			&complete_pipeline_source_config(),
+			"hia_candidate",
+			json!({"catalog_sha256":hia_contract::catalog_sha256(),
+				"context":{"id":"pipeline-context","sha256":"d".repeat(64)},
+				"request_key":"pipeline-candidate",
+				"change":{"kind":"import","format":format,"source":artifact}}),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		let mut report = rejected_report(&request);
+		report["response"] = json!({
+			"contract_version":hia_contract::CONTRACT_VERSION, "request_id":"pipeline-candidate",
+			"status":"completed","result":{"candidate":artifact,"base_program":null,
+				"diagnostics":artifact,"core_admitted":true,
+				"behavior_equivalence_proved":false,"adopted":false}});
+		(request, report)
+	};
+	let (request, report) = make("core-json");
+	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	for format in ["hia-asm.v1", "core-workspace-json.v1"] {
+		let (invalid, report) = make(format);
+		assert!(validate_report(&invalid, &serde_json::to_vec(&report).unwrap(), 0).is_err());
+	}
+	let mut patch_args = request.worker.arguments.clone();
+	patch_args["change"] = json!({"kind":"patch","base_program":artifact,
+		"patch_schema":"hepta.hia.patch.v1","patch":artifact});
+	assert!(validate_result_bindings(
+		"hia_candidate",
+		&patch_args,
+		&report["response"],
+		&request.profile
+	)
+	.is_err());
+}
+
+#[test]
+fn complete_pipeline_operator_fields_are_not_caller_inputs_or_unselected_markers() {
+	let selected = complete_pipeline_source_config();
+	let raw = serde_json::to_value(&selected).unwrap();
+	for field in COMPLETE_PIPELINE_SOURCE_FIELDS {
+		let mut arguments = artifact_request("core");
+		arguments[field] = raw["hia_worker"][field].clone();
+		assert!(
+			hia_contract::validate_input("hia_artifact", &arguments).is_err(),
+			"{field}"
+		);
+	}
+	assert_eq!(hia_contract::TOOLS.len(), 11);
+	let profile = selected.hia_worker.unwrap();
+	for tool in [
+		"hia_describe",
+		"hia_read",
+		"hia_resource_read",
+		"hia_artifact",
+		"hia_context",
+		"hia_inspect",
+		"hia_candidate",
+	] {
+		let error = validate_result_bindings(
+			tool,
+			&json!({}),
+			&json!({"status":"completed","result":{
+				"complete_pipeline_source_profile":CompletePipelineSourceProfile::ObjectV1.as_str()
+			}}),
+			&profile,
+		)
+		.unwrap_err();
+		assert!(
+			error.to_string().contains("marker outside"),
+			"{tool}: {error}"
+		);
+	}
+	for tool in ["hia_verify", "hia_emit"] {
+		let error = validate_result_bindings(
+			tool,
+			&json!({}),
+			&json!({"status":"completed","result":{
+				"complete_pipeline_source_profile":CompletePipelineSourceProfile::ObjectV1.as_str()
+			}}),
+			config().hia_worker.as_ref().unwrap(),
+		)
+		.unwrap_err();
+		assert!(
+			error.to_string().contains("unselected complete pipeline"),
+			"{tool}: {error}"
+		);
+	}
+}
