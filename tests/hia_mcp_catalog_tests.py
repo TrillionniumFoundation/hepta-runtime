@@ -128,10 +128,10 @@ class BuildContractProfileTests(unittest.TestCase):
         import hashlib
         from hia_mcp_catalog import catalog_path
         # Default catalog independently frozen in Hepta
-        # 97750a09f9de5728e8859a57597ae56b42575571 (blob 4b1902705afcbc4ccb2cc0891d1c1ebe4cc046ff).
+        # e8b0013834da5526935787e6220a885c31835b04 (blob dfda331c8aac736ecc10fbf004fadc21b316d091).
         # The explicit C703 build contract remains a distinct, unchanged file.
         expected = {
-            "default": "597fcaee0ba4b2581a6c756fdb13f629cdc1e8b88a91ec759d8c6e9923e34b83",
+            "default": "270ff722fc01a64fbad8e028ac19c4c1eb1188bdce5e8d9e2525d178c371f846",
             "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
         }
         for profile, pin in expected.items():
@@ -152,10 +152,15 @@ class BuildContractProfileTests(unittest.TestCase):
             "hia_verify": "e6d8a3fcf3e9e21e887e4019890abf8a0929de6a3425a7ee144e1e552be63658",
             "hia_emit": "22fa30bf969dcb47962a8b9fa96697d4c593cf3392ab482ed6edfb84f38d2696",
         }
-        # These complete then-branch digests are fixed from the same published
-        # 4b190270 catalog, not derived from the catalog being tested. They bind
-        # each profile's target, admission/codegen and mutual-exclusion rules.
+        # Complete then-branch digests are fixed from published Hepta e8b0013
+        # (dfda331c). Its pipeline else branch is exactly the former 4b190270
+        # result, preserving the three prior profile layers and both leaf pins.
+        # These constants are independent of the current catalog under test.
         layers = (
+            ("complete_pipeline_source_profile", {
+                "hia_verify": "24b8cf96cf59e50660e2788eb642509ba966639920fbf7f4e0662599d670dfc5",
+                "hia_emit": "2fd34107d38e63ecc4ce118a479bc00aea114936998b241e77adc3b5ebb447aa",
+            }),
             ("compiler_owned_source_profile", {
                 "hia_verify": "7de561ac546bd5aabb435a55a641441c2a57e91f3ce4757e20f25b40fac6834f",
                 "hia_emit": "eb6eeb6d77212f803bb7cf133678b70df7748d4c18fea7c713a4c9845add3c06",
