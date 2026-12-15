@@ -1,0 +1,129 @@
+{
+  "schema": "fair-margin-post-failure-lp-endpoint-protocol-v1",
+  "status": "SOURCE_PREPARED_NOT_EXECUTED",
+  "original_source_seal_sha256": "19d621165fc30c512b41c9d110ed69efd2cb430bc03e51fdd40821315085ec05",
+  "original_protocol_sha256": "2923f63e33e06d41b297f1bce2459005c815acaabf3dbd1d8fd5808480d38468",
+  "original_files": {
+    "RUN_BINDING.json": {
+      "bytes": 1316,
+      "sha256": "ac076b2416cbf357224ec29596690cc8a5bcd9ca1627066fe2c564ed3f22f4ab"
+    },
+    "prepared_v1/INPUT_BINDING.json": {
+      "bytes": 3403,
+      "sha256": "d9ca39012a1d5f2d6566beea4208fd63f5a15bcf78377f4c232cf354d776e634"
+    },
+    "prepared_v1/PREPARATION_RECEIPT.json": {
+      "bytes": 1283,
+      "sha256": "bd7bc805896c10b731fdcd042b49e2c80a3f3649fbb9fc3aa6629e30f9825017"
+    },
+    "prepared_v1/MANIFEST.json": {
+      "bytes": 991,
+      "sha256": "aaa7f68cd47e75a0fffc81f1c6e1e6c6f6a84b36a9f1ddecfb7d662d99254a1b"
+    },
+    "prepared_v1/COMPLETE.json": {
+      "bytes": 416,
+      "sha256": "5ec6ea9e688594896963b6697f8082ae3d141a59eab29f4c9d97902072fe833e"
+    },
+    "prepared_v1/PARENT_CANONICAL.json": {
+      "bytes": 384439,
+      "sha256": "a8ee86a325ff01069177f33b3c7f617d5d2fa7135336779d99a261e43a1a3ea2"
+    },
+    "pair_v1/public/RESULTS.json": {
+      "bytes": 18140,
+      "sha256": "bbd4de922c37878ab88beee99bb890e829e4142812f030239206615c268e62df"
+    },
+    "pair_v1/public/COMPLETE.json": {
+      "bytes": 288,
+      "sha256": "831c8e10ab608cfccd3f7698d5da922fd4005e55251e0af27dd5054317ee85d8"
+    },
+    "pair_v1/public/MANIFEST.json": {
+      "bytes": 5855,
+      "sha256": "52e286864a48f9f83f8a035864c0d2125edb922b08801de338715a868cc5ec9a"
+    },
+    "pair_v1/public/OPTIMIZER_ENVIRONMENT.json": {
+      "bytes": 1256,
+      "sha256": "1bc06f0393dae6ddf54d636c86006f2b1c9408e7a3623b4525e4d5c6e8b9f8bc"
+    },
+    "pair_v1/private/workers/direct_lp/OUTPUT_SEAL.json": {
+      "bytes": 1539,
+      "sha256": "77e8c2eb171367796d80457330805c15b2c58a12a11d984d2140bb26ab60e8a9"
+    }
+  },
+  "original_PG": {
+    "gzip": {
+      "bytes": 162371,
+      "sha256": "01fc2b922fc4a1c1cecd2951c6b1d8f4f1a3c925fd6a00d0e3df4a809dff415a"
+    },
+    "canonical": {
+      "bytes": 384447,
+      "sha256": "54d6ac77dd4ba4f0e7020541db5879367cad3fb3a80f44c9e07c1117cff2abeb"
+    }
+  },
+  "failure_scope": "Original direct_lp worker exited1 after LP_return status0 and RAW/MARGINALS persistence, at RESULT JSON encoding of np.bool_. It remains WORKER_FAILED_NO_RETRY, with no original RESULT or COMPLETE.",
+  "recovery_scope": "Independent exact endpoint verification from already sealed payloads; first LP candidate serialization under the original deterministic projection/write rule. Not an LP/PG rerun, not original worker success.",
+  "selection": "The sole original raw vector and sole marginals. No choice, search, tuning, additional step or alternative candidate.",
+  "authoritative_evidence": "Original source seal, request/intent, reaped failure supervisor, STARTED, environment, full four-record ledger, FAILURE, 12-member OUTPUT_SEAL, prepared input chain and original pair chain.",
+  "costs": {
+    "original_LP_calls_observed": 1,
+    "original_PG_steps_observed": 16384,
+    "new_LP_calls": 0,
+    "new_PG_steps": 0,
+    "new_models": 0,
+    "new_native": 0,
+    "original_file_reads": 23,
+    "original_bytes_read_max": 8388608,
+    "old_source_and_new_source_hash_reads": "separate metadata",
+    "common_packet_decodes": 1,
+    "packet_members": 6,
+    "A_words": 220500,
+    "exact_RHS_terms": 1500,
+    "b64_words": 1500,
+    "parent_Q_words": 147,
+    "raw_delta_words": 147,
+    "marginal_words": 1500,
+    "parent_canonical_JSON_decodes": 1,
+    "candidate_JSON_roundtrips": 1,
+    "first_LP_candidate_files": 1,
+    "endpoint_certificate_calls": 2,
+    "original_PG_recertifications": 0,
+    "DP": 0,
+    "NumPy_or_SciPy_imports": 0
+  },
+  "resources": {
+    "cpu_cores": 1,
+    "memory_bytes": 1073741824,
+    "CPU_seconds": 120,
+    "wall_seconds": 180,
+    "artifact_bytes_max": 67108864,
+    "attempts": 1,
+    "retry": false
+  },
+  "inherited_rule": {
+    "candidate_module_sha256": "479c43aafdbdef73d5432d74733033b43e964a04c079dbe93bbfc091abe5964b",
+    "exact_module_sha256": "ca9f26d05092fd9e177d18da327a56c0b5b61207504767ffe599aec3e59479a9",
+    "work_box": "134217727/2147483648",
+    "actual_box": "268435455/4294967296",
+    "original_affine_problem": {
+      "A_sha256": "e16fdc6dc441edd9a25c78a3386c8a53b1954776fe80973ea67b314467760099",
+      "exact_rhs_sha256": "7479f18b08ba93335321998b3f4138509a7f774a7eeded4059f6aacfbd2b9e27",
+      "row_metadata_sha256": "a9ec6123e28b5596799027c8b32a0cfdc2b213dfadd39d7641c0a94d2206fa4f",
+      "editable_rows": 1500,
+      "width": 147,
+      "strict_rows": 723,
+      "weak_rows": 777,
+      "fixed_terminal_rows": 1284
+    }
+  },
+  "output_semantics": {
+    "status": "POST_FAILURE_LP_ENDPOINT_OBSERVED",
+    "original_worker_success": false,
+    "original_records_modified": false,
+    "no_original_solver_t_iterations_or_in_function_timing_invented": true,
+    "original_PG_identity_preserved": true,
+    "model_quality_acceptance": false,
+    "full_forward": "NOT_RUN",
+    "NDU": "NOT_RUN",
+    "production_adoption": false
+  },
+  "prospective_status": "This protocol is deliberately post-failure engineering continuation, not retroactive registration of the old failed execution."
+}
