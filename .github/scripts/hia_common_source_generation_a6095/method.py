@@ -1,10 +1,8 @@
-"""Frozen complete-pipeline Agent Source8 and official projections.
+"""Frozen official generation and finite fresh-source-scan Source controls.
 
-The source is exact af5cb52 over 2eed1e5, retaining isolated Source gates
-after the reference suite and the original workflow coverage assertion.
-Timing and stack observations retain the original Source phase and byte caps.
-Two original five-command generation rounds precede eight existing mock-edge
-Source controls. This is not Native, installed-worker or MCP qualification.
+The full fixed Git leaf map is admitted in a separate read-only preparation.
+Two original five-command rounds precede eight exact-function, mocked-edge
+Source controls; no cold, VM/native family, installed-worker or MCP run.
 """
 from __future__ import annotations
 import argparse
@@ -18,11 +16,11 @@ import sys
 import time
 
 SUPERVISOR_GIT = "edb13a84224a58f2d79bca5b95eba22dd8b19573"
-AUTHOR_COMMIT = "af5cb52d43a344ed73d01bc2fa12f8668b9c04eb"
-AUTHOR_PARENT = "2eed1e50bf0659c698e9b0e0c48ed14e70aab5f1"
-AUTHOR_TREE = "dc43d093282b73d6c659af489a592055ef502c5e"
-AUTHOR_FILES = 3454
-AUTHOR_BYTES = 94330875
+AUTHOR_COMMIT = "7f5566b10cc225d1cc3b78940ccf401bf4b87117"
+AUTHOR_PARENT = "70bcd773ce063419eee533abfd3532efb2356e19"
+AUTHOR_TREE = "4cba079d894222d9538cb323aaae6438def04513"
+AUTHOR_FILES = 3469
+AUTHOR_BYTES = 94521135
 DERIVED = (
     "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
     "docs/HIA_AGENT_NATIVE_CONTRACT_SCHEMA_CHECK.json",
@@ -39,17 +37,29 @@ GENERATION = (
 )
 
 SOURCE_IDS = (
-    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_default_five_profiles_and_eleven_caller_schemas_are_preserved",
-    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_closed_operator_cli_and_actual_worker_forwarding_preserve_guards",
-    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_actual_structured_origin_and_unsupported_requests_never_enter_native",
-    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_real_service_public_object_route_retains_originals_and_replays_after_restart",
-    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_retained_build_requires_nonempty_same_subject_admission_and_exact_bytes",
-    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_refusals_and_publication_failure_retain_actual_capture_and_first_cause",
-    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_preparation_time_is_charged_and_expiry_precedes_public_api",
-    "tests.test_hia_complete_pipeline_agent.CompletePipelineAgentSourceTests.test_fresh_originals_lifetime_and_bounded_failure_inventory_are_required",
+    "hia_scan_reuse_controls.FreshSourceScanReuseSourceTests.test_complete_actual_authority_and_generated_support_match",
+    "hia_scan_reuse_controls.FreshSourceScanReuseSourceTests.test_reference_returns_complete_original_identity_with_two_fresh_checks",
+    "hia_scan_reuse_controls.FreshSourceScanReuseSourceTests.test_reference_refuses_mutation_and_preserves_builder_first_cause",
+    "hia_scan_reuse_controls.FreshSourceScanReuseSourceTests.test_classic_phase_checks_before_and_after_source_and_input_custody",
+    "hia_scan_reuse_controls.FreshSourceScanReuseSourceTests.test_keyword_names_retains_current_source_and_component_custody",
+    "hia_scan_reuse_controls.FreshSourceScanReuseSourceTests.test_keyword_delivery_retains_current_source_and_all_input_custody",
+    "hia_scan_reuse_controls.FreshSourceScanReuseSourceTests.test_each_call_revalidates_without_cached_authority",
+    "hia_scan_reuse_controls.FreshSourceScanReuseSourceTests.test_invalid_requests_fail_before_source_or_family_work",
 )
 SOURCE_PHASE_SECONDS = 120.0
-SOURCE_OBSERVATION_SCRIPT = r'''import contextlib
+SOURCE_OBSERVATION_SCRIPT = r'''import importlib.util
+import sys
+from pathlib import Path
+_control, _export, _map = sys.argv[1:4]
+sys.argv = [sys.argv[0], *sys.argv[4:]]
+_spec = importlib.util.spec_from_file_location("hia_scan_reuse_controls", _control)
+_module = importlib.util.module_from_spec(_spec)
+_module.SOURCE_ROOT = Path(_export).resolve(strict=True)
+_module.SOURCE_MAP_PATH = Path(_map).resolve(strict=True)
+sys.modules[_spec.name] = _module
+_spec.loader.exec_module(_module)
+
+import contextlib
 import faulthandler
 import json
 import os
@@ -136,7 +146,8 @@ finally:
     unittest.TestCase.subTest = _original_subtest
     _emit("gate_exit")
 '''
-GATE_ARGUMENTS = ("-I", "-B", "-c", SOURCE_OBSERVATION_SCRIPT, *SOURCE_IDS)
+GATE_ARGUMENTS = ("-I", "-B", "-c", SOURCE_OBSERVATION_SCRIPT,
+                  "{source-controls}", "{source}", "{round2-map}", *SOURCE_IDS)
 
 
 def pin(raw):
@@ -148,7 +159,7 @@ def main():
     if sys.flags.isolated != 1 or not sys.dont_write_bytecode:
         raise ValueError("isolated bytecode-free generation method required")
     parser = argparse.ArgumentParser()
-    for name in ("source", "source-map", "supervisor", "plan", "plan-sha256", "evidence"):
+    for name in ("source", "source-map", "prepared-map", "source-controls", "supervisor", "plan", "plan-sha256", "evidence"):
         parser.add_argument("--" + name, required=True)
     args = parser.parse_args()
     began = time.monotonic()
@@ -168,7 +179,7 @@ def main():
         raise ValueError("plan SHA differs")
     plan = json.loads(pr)
     constants = {
-        "schema": "hepta.audit.complete-pipeline-agent-source8-plan.v1", "enabled": True,
+        "schema": "hepta.audit.native-source-scan-source8-generation-plan.v1", "enabled": True,
         "author_commit": AUTHOR_COMMIT, "author_parent": AUTHOR_PARENT, "author_tree": AUTHOR_TREE,
         "author_files": AUTHOR_FILES, "author_bytes": AUTHOR_BYTES,
         "derived": list(DERIVED),
@@ -178,9 +189,9 @@ def main():
         "whole_seconds": 600, "post_reserve_seconds": 30,
         "phase_seconds": 60, "cleanup_seconds": 3, "stream_bytes": 4 << 20,
         "output_bytes": 16 << 20,
-        "scope": "Two official five-command rounds then exactly eight mock-edge Source controls; no cold, Native, machine proof, installed-worker or MCP qualification",
+        "scope": "Two original five-command rounds then eight fixed function-level source-identity/custody controls; no VM/native family, cold, machine proof, installed-worker or MCP qualification",
     }
-    if (set(plan) != set(constants) | {"method", "source_map"}
+    if (set(plan) != set(constants) | {"method", "source_map", "source_controls", "source_preparer"}
             or any(type(plan[k]) is not type(v) or plan[k] != v for k, v in constants.items())):
         raise ValueError("closed active generation plan differs")
     mp = Path(__file__).resolve(strict=True)
@@ -189,17 +200,50 @@ def main():
     map_raw = sup.read_pinned(map_path, plan["source_map"], 2 << 20)
     author = json.loads(map_raw)
     identity = {
-        "schema": "hia.audit.complete-pipeline-current-identity-dedup-author-map.v1",
+        "schema": "hia.audit.native-source-scan-reuse-author-map.v1",
+        "source_commit": AUTHOR_COMMIT,
         "base_commit": AUTHOR_PARENT,
-        "base_tree": "6da38315ba532ea6da50c6151893dd32f1ed7cd2",
-        "status": "STATIC_AUTHOR_SOURCE8_NOT_EXECUTED_SUPPORT_STALE",
+        "base_tree": "aa028909b6d2942d17b891ec28124e663f07a54f",
+        "status": "STATIC_SOURCE_ONLY_SUPPORT_STALE",
         "tree": AUTHOR_TREE, "file_count": AUTHOR_FILES, "total_bytes": AUTHOR_BYTES,
     }
     if (set(author) != set(identity) | {"files"}
             or any(type(author[k]) is not type(v) or author[k] != v for k, v in identity.items())
             or type(author["files"]) is not list or len(author["files"]) != AUTHOR_FILES):
         raise ValueError("fixed complete author-map identity differs")
-    expected = {key: author[key] for key in ("schema", "files", "file_count", "total_bytes")}
+    prepared_path = Path(args.prepared_map)
+    prepared_raw, _ = sup.read_stable(prepared_path, 2 << 20)
+    prepared = json.loads(prepared_raw)
+    prepared_identity = {**identity, "schema": "hia.audit.native-source-scan-reuse-prepared-source-map.v1"}
+    if (set(prepared) != set(prepared_identity) | {"files"}
+            or any(type(prepared[k]) is not type(v) or prepared[k] != v for k, v in prepared_identity.items())
+            or type(prepared["files"]) is not list or len(prepared["files"]) != AUTHOR_FILES):
+        raise ValueError("closed prepared complete SHA source map differs")
+    for fixed, observed in zip(author["files"], prepared["files"]):
+        if (type(fixed) is not dict or set(fixed) != {"path", "mode", "git_blob", "bytes"}
+                or type(observed) is not dict or set(observed) != set(fixed) | {"sha256"}
+                or any(type(observed[k]) is not type(v) or observed[k] != v for k, v in fixed.items())
+                or type(observed["sha256"]) is not str
+                or re.fullmatch("[0-9a-f]{64}", observed["sha256"]) is None):
+            raise ValueError("prepared source map changed a fixed Git leaf or omitted SHA256")
+    preparation_path = prepared_path.with_name("source-preparation.json")
+    preparation_raw, _ = sup.read_stable(preparation_path, 1 << 20)
+    preparation = json.loads(preparation_raw)
+    if (preparation.get("status") != "READONLY_SOURCE_PREPARATION_COMPLETE"
+            or preparation.get("source_commit") != AUTHOR_COMMIT
+            or preparation.get("actual_tree") != AUTHOR_TREE
+            or preparation.get("source_map") != pin(map_raw)
+            or preparation.get("full_SHA_snapshot") != pin(prepared_raw)
+            or preparation.get("full_SHA_snapshot_complete") is not True
+            or preparation.get("preparer") != plan["source_preparer"]
+            or preparation.get("Source_execution") is not False
+            or preparation.get("Native_execution") is not False):
+        raise ValueError("complete read-only source preparation was not accepted")
+    source_controls_path = Path(args.source_controls)
+    source_controls_raw = sup.read_pinned(source_controls_path, plan["source_controls"], 1 << 20)
+    source_preparer_path = source_controls_path.with_name("prepare_source.py")
+    source_preparer_raw = sup.read_pinned(source_preparer_path, plan["source_preparer"], 1 << 20)
+    expected = {key: prepared[key] for key in ("schema", "files", "file_count", "total_bytes")}
     rows = {row["path"]: row for row in expected["files"]}
     if len(rows) != AUTHOR_FILES or sum(row["bytes"] for row in rows.values()) != AUTHOR_BYTES:
         raise ValueError("complete source rows are not unique or have different totals")
@@ -210,9 +254,12 @@ def main():
         raise ValueError("a new separate canonical evidence directory is required")
     evidence.mkdir(mode=0o700, exist_ok=False)
     result = {
-        "schema": "hepta.audit.complete-pipeline-agent-source8-result.v1", "status": "HOLD",
+        "schema": "hepta.audit.native-source-scan-source8-generation-result.v1", "status": "HOLD",
         "author_commit": AUTHOR_COMMIT, "author_parent": AUTHOR_PARENT, "author_tree": AUTHOR_TREE,
         "method": pin(mr), "supervisor": pin(sr), "plan": pin(pr), "author_map": pin(map_raw),
+        "prepared_map": pin(prepared_raw), "source_preparation": pin(preparation_raw),
+        "source_controls": pin(source_controls_raw), "source_preparer": pin(source_preparer_raw),
+        "source_control_scope": "Exact pinned functions, synthetic mutation fixtures and recording family/native edges; complete actual 1214-member authority independently checked",
         "source_tests": 0, "source_ids": list(SOURCE_IDS),
         "native_execution": False, "target_execution": False,
         "cold_execution": False, "proof_checker_execution": False,
@@ -316,7 +363,9 @@ def main():
         keep_map("source-after-generation", after_generation)
         if after_generation != round_two:
             raise ValueError("complete source changed after the second generation round")
-        run("source8", [sys.executable, *GATE_ARGUMENTS], SOURCE_PHASE_SECONDS)
+        gate_arguments = list(GATE_ARGUMENTS)
+        gate_arguments[4:7] = [str(source_controls_path), str(source), str(evidence / "round2-map.json")]
+        run("source8", [sys.executable, *gate_arguments], SOURCE_PHASE_SECONDS)
         source_stdout, _ = sup.read_stable(evidence / "source8.stdout", 4 << 20)
         source_stderr, _ = sup.read_stable(evidence / "source8.stderr", 4 << 20)
         observed_ids = []
@@ -363,7 +412,10 @@ def main():
             tools_after = sup.tools_snapshot()
             result["tools_after"] = sup.save(evidence / "tools-after.json", sup.wire(tools_after))
             for path, raw, limit in ((mp, mr, 1 << 20), (sp, sr, 1 << 20),
-                                     (Path(args.plan), pr, 1 << 20), (map_path, map_raw, 2 << 20)):
+                                     (Path(args.plan), pr, 1 << 20), (map_path, map_raw, 2 << 20),
+                                     (prepared_path, prepared_raw, 2 << 20), (preparation_path, preparation_raw, 1 << 20),
+                                     (source_controls_path, source_controls_raw, 1 << 20),
+                                     (source_preparer_path, source_preparer_raw, 1 << 20)):
                 sup.read_pinned(path, pin(raw), limit)
             if error is None and (after_tests is None or final_map != after_tests
                                   or tools_before != tools_after):

@@ -1,4 +1,4 @@
-"""Read only the fixed af5cb52 generation and observed Source8 evidence and emit complete bounded bodies."""
+"""Read complete fixed native-source-scan preparation/generation/Source records; no qualification execution."""
 from __future__ import annotations
 
 import base64
@@ -24,15 +24,20 @@ MAP_NAMES = (
     "source-after-generation.json", "source-after-tests.json", "source-final.json",
 )
 CONTROL_PINS = {
-    "control/method.py": (21129, "061f94b946392d1372583965efc60ba1328f2d2dcca4e0adf5ab86f338c57097", "980ee8f982e946b0df04526d13831073a040ffec", 1048576),
+    "control/method.py": (24634, "5ab26522d564aa6f0368a139cdc1e0db57a5a4c17b0f6ce50a2d9804e5e2ce19", "4bd5672decde43f242be2fb58590ab43c82f7019", 1048576),
     "control/supervisor.py": (31249, "3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7", "edb13a84224a58f2d79bca5b95eba22dd8b19573", 1048576),
-    "control/plan.json": (7621, "ba5bfa814e625fcf0203ef6bf005a06dfca891b3c8e7a00aaba122f51743d866", "9d03ff04a312618c4f8e0248aa0b41314f981624", 1048576),
-    "control/author-map.json": (954930, "b67627fe44f5e3707be143513946807ae77dd8593b0166e959d668cb50f15781", "b267ffc57cc35997c6038b3d3a656790b9b87051", 2097152),
+    "control/plan.json": (8151, "31aec96c99a45f397179b779c0631d529b8c0a5409723ae898a96f54193edb5c", "84314842a74e72d3b14d8a2ba9f7270655500cc4", 1048576),
+    "control/author-map.json": (667522, "c53126d85a93bc62c8cca27258b959282cf96106a3a8acb9062e29164522251d", "6f9001d792edbcd392a39df91d8093c3c0b7e9c3", 2097152),
+    "control/prepare_source.py": (10100, "21a31411781434c7c52c08b0a6b58225bcfc268467734434b73d3f6fe41a79e0", "d6b5ceb254a36891b484cd2e99f18c8d21dd1545", 1048576),
+    "control/source_controls.py": (25405, "b0e4f5da59036140bdcc9815ceaaa01f8c277a2102215b15cd26c08784b90e1c", "34705c0073ffc241e63a3ca8de30aaa4044b0bea", 1048576),
 }
 REQUIRED = (
     ("method.stdout", 4 << 20), ("method.stderr", 4 << 20),
     ("outer-terminal.json", 16 << 20), ("outer-returncode.txt", 16 << 20),
     ("tool-preparation.json", 16 << 20),
+    ("source-preparation.stdout", 4 << 20), ("source-preparation.stderr", 4 << 20),
+    ("source-preparation-terminal.json", 16 << 20),
+    ("source-preparation.json", 16 << 20), ("prepared-source-map.json", 16 << 20),
     *((f"evidence/{label}.{suffix}", 4 << 20 if suffix in ("stdout", "stderr") else 16 << 20)
       for label in LABELS for suffix in ("command.json", "stdout", "stderr")),
     *((f"evidence/{name}", 16 << 20) for name in MAP_NAMES),
@@ -98,7 +103,7 @@ def read_file(parent, name, cap, deadline):
         os.close(fd)
 
 def collect(capture, deadline):
-    if len(REQUIRED) != 68 or len({name for name, _ in REQUIRED + OPTIONAL}) != 69:
+    if len(REQUIRED) != 73 or len({name for name, _ in REQUIRED + OPTIONAL}) != 74:
         raise ValueError("fixed evidence whitelist differs")
     rows, controls, missing, missing_optional, errors = [], [], [], [], []
     bodies, saved = {}, {}
@@ -202,12 +207,12 @@ def collect(capture, deadline):
                     os.close(fd)
                 except OSError:
                     pass
-    complete = not errors and not missing and not unprocessed and len(controls) == 4
+    complete = not errors and not missing and not unprocessed and len(controls) == 6
     emitted = bodies if body_log_enabled else {}
     manifest = {
         "schema": "hepta.audit.common-source-generation-log-manifest.v1",
         "status": "EVIDENCE_COMPLETE" if complete else "HOLD_EVIDENCE_INCOMPLETE",
-        "required_file_count": 68, "optional_file_count": 1,
+        "required_file_count": 73, "optional_file_count": 1,
         "files": rows, "control_references": controls,
         "missing_required": missing, "missing_optional": missing_optional,
         "unprocessed": unprocessed, "errors": errors,
