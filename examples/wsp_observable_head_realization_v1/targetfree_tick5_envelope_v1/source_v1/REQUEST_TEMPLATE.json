@@ -1,0 +1,70 @@
+{
+  "schema": "targetfree-T5-owner-request-template-v1",
+  "status": "NOT_DISPATCHABLE_UNTIL_ROOT_FREEZES_BINDING",
+  "request_id": "wsp-targetfree-T5-safe-action-envelope-20261215-5177-v1",
+  "argv": [
+    "BIND_EXISTING_PYTHON",
+    "-I",
+    "-B",
+    "BIND_SOURCE_DIR/run_targetfree.py",
+    "--binding",
+    "BIND_BINDING_JSON",
+    "--binding-sha256",
+    "BIND_BINDING_SHA256",
+    "--source-seal-sha256",
+    "BIND_FINAL_SEAL_SHA256"
+  ],
+  "cwd": "BIND_SOURCE_DIR",
+  "environment": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONNOUSERSITE": "1"
+  },
+  "limits": {
+    "cpu_cores": 1,
+    "memory_bytes": 536870912,
+    "CPU_seconds": 45,
+    "scientific_acceptance_seconds": 40,
+    "finalization_alarm_seconds": 55,
+    "external_hard_wall_seconds": 60,
+    "minimum_free_output_bytes": 268435456,
+    "payload_bytes": 15728640,
+    "public_payload_bytes": 1572864,
+    "per_file_bytes": 16777216
+  },
+  "owner_requirements": [
+    "one child only; preserve original request and claim",
+    "kill/reap own child by60s; no signals to unrelated process",
+    "actual exit0 and within scientific40/final55/outer60 plus COMPLETE/RESULT/manifest all required",
+    "UNKNOWN only inspect same attempt; no key/profile/route retry",
+    "collect original public/private outputs with exact hashes; never publish private C/row records to public repository"
+  ],
+  "scientific_sources": {
+    "audit_common.py": {
+      "bytes": 8263,
+      "sha256": "718b7f37b9b0f54e2a3f7116ad5c0dec72395aa2ff7af503dc382ddcd7e12a53"
+    },
+    "audit_view.py": {
+      "bytes": 5209,
+      "sha256": "e3337d0254719b1a3b8dfa4b284b3d733bec11fd69070d2ae8576fc84a4e97ee"
+    },
+    "bound_inputs.py": {
+      "bytes": 6686,
+      "sha256": "61e5e3c7b199f9062d2d54827c11e5c9fea624dea80532f779c3dacc48d5cd98"
+    },
+    "targetfree_core.py": {
+      "bytes": 21821,
+      "sha256": "8eed1388bf78f0df5dd5d821d1071f39ce9c6baf281b6f9065ded24163956636"
+    },
+    "run_targetfree.py": {
+      "bytes": 16661,
+      "sha256": "f834eb2e6dbdc727dae164380e1c13f5a577e5adca5d057dc717832c7bd418e9"
+    }
+  },
+  "protocol": {
+    "bytes": 10006,
+    "sha256": "b74311053b65199ac75061de70b1f7f76d04ddbf1d053b0f36b0b1da21ed8492"
+  },
+  "provider": "ROOT_BIND_APPROVED_ROUTE_NO_ALLOCATION_BY_PREPARATION",
+  "no_new_user_permission_needed": true,
+  "new_model_or_solver_calls": 0
+}
