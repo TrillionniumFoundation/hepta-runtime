@@ -1,0 +1,24 @@
+{
+  "status": "UNEXECUTED",
+  "root_owns_refs_and_dispatch": true,
+  "first": "create_only_stage.py with exact source packet; no original data reads",
+  "qualification": "materialize_request --stage QUALIFY with context.qualification and exact context bytes/SHA, then one owner request",
+  "actual": "only after new observed qualification owner/result; materialize --stage VALIDATE with context.actual, then separate exact-root-reviewed owner request",
+  "owner_argv": [
+    "-I",
+    "-B",
+    "-c",
+    "import sys;sys.path.insert(0,SOURCE);from owner import main;main()",
+    "--request",
+    "ABSOLUTE_FROZEN_REQUEST",
+    "--sha256",
+    "EXACT",
+    "--bytes",
+    "EXACT"
+  ],
+  "actual_idempotency_key": "wsp-axis-union-actual-validate-20261215-5177-v1",
+  "qualification_idempotency_key": "wsp-axis-union-actual-qualify-20261215-5177-v1",
+  "source_stage_idempotency_key": "wsp-axis-union-actual-source-stage-20261215-5177-v1",
+  "no_direct_execution_in_this_preparation": true,
+  "no_real_result_placeholders_as_success": true
+}

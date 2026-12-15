@@ -1,0 +1,28 @@
+{
+  "status": "UNEXECUTED_REQUIRES_OBSERVED_QUALIFICATION_AND_EXACT_REQUEST_BINDING",
+  "h_request": {
+    "host": "rog",
+    "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "args": [
+      "-I",
+      "-B",
+      "-c",
+      "import sys,json,hashlib,os;from pathlib import Path;raw=sys.stdin.buffer.read(2097153);pin=json.loads(sys.argv[1]);assert {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()}==pin;r=json.loads(raw);root=Path(\"/home/qian-qi/wsp_axis_union_actual_20261215_5177_v1\");assert r[\"source_directory\"]==str(root/\"source_v1\") and r[\"run_root\"]==str(root/((\"qualify\" if r[\"stage\"]==\"QUALIFY\" else \"validate\")+\"_attempt_v1\"));name=\"QUALIFY_REQUEST.json\" if r[\"stage\"]==\"QUALIFY\" else \"ACTUAL_REQUEST.json\";p=root/name;f=p.open(\"xb\");f.write(raw);f.flush();os.fsync(f.fileno());f.close();fd=os.open(root,os.O_RDONLY|os.O_DIRECTORY);os.fsync(fd);os.close(fd);sys.path.insert(0,r[\"source_directory\"]);sys.argv=[\"owner\",\"--request\",str(p),\"--sha256\",pin[\"sha256\"],\"--bytes\",str(pin[\"bytes\"])];from owner import main;main()",
+      "FILL_EXACT_ACTUAL_REQUEST_IDENTITY_JSON"
+    ],
+    "cwd": "/home/qian-qi/wsp_axis_union_actual_20261215_5177_v1",
+    "env": {
+      "OPENBLAS_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "NUMEXPR_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "BLIS_NUM_THREADS": "1"
+    },
+    "idempotency_key": "wsp-axis-union-actual-validate-20261215-5177-v1",
+    "timeout_seconds": 370,
+    "cpu_quota_percent": 100,
+    "memory_max_bytes": 2147483648,
+    "stdin": "FILL_EXACT_MATERIALIZED_ACTUAL_REQUEST_UTF8"
+  }
+}
