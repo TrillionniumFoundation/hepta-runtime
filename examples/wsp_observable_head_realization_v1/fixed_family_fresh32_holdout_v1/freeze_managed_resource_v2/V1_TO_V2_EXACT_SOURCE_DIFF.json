@@ -1,0 +1,122 @@
+{
+  "schema": "fresh-freeze-transport-v2-exact-source-diff-v1",
+  "basis_manifest_blob": "d164fb90ed6a738f3f27c74e2c637db612b24874",
+  "v1_science_dispatched": false,
+  "unchanged_code": {
+    "transport_io.py": {
+      "bytes": 3048,
+      "sha256": "2782fac1c92bda1848a98924b46365aefe78b701547caea2e41a345339d3ea24"
+    }
+  },
+  "changed_code": [
+    {
+      "path": "stage_once.py",
+      "old": {
+        "bytes": 5537,
+        "sha256": "c1d252514dd26d914c44cfeb55273e7f4bfb767bebc93e1752b076756169925e"
+      },
+      "new": {
+        "bytes": 5537,
+        "sha256": "89b5dd43814aa6f2411f4b2d5bcbcd3570c708841c5e5ced6e4df90486fb19eb"
+      },
+      "replacements": [
+        {
+          "before": "/home/qian-qi/wsp_fresh32_freeze_managed_20261215_5177_v1",
+          "after": "/home/qian-qi/wsp_fresh32_freeze_managed_20261215_5177_v2"
+        }
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "path": "build_inputs.py",
+      "old": {
+        "bytes": 9542,
+        "sha256": "7347b4c542755653b034f07ef2e09668e3c4ccea0b95caeebcad4319b2cb19c8"
+      },
+      "new": {
+        "bytes": 9571,
+        "sha256": "d7e0a369793237b75b442f6f7d8a49dc178472a0ef967bb3b76e5016cd0e1fe3"
+      },
+      "replacements": [
+        {
+          "before": "\"--timeout\", \"180\"",
+          "after": "\"--timeout\", \"600\""
+        },
+        {
+          "before": "wsp-fresh32-colab-freeze-plan-20261215-5177-v1",
+          "after": "wsp-fresh32-colab-freeze-plan-20261215-5177-v2"
+        },
+        {
+          "before": "wsp-fresh32-colab-freeze-execute-20261215-5177-v1",
+          "after": "wsp-fresh32-colab-freeze-execute-20261215-5177-v2"
+        },
+        {
+          "before": "\"role_members\", \"thread_environment\")",
+          "after": "\"role_members\", \"thread_environment\", \"qualification_root_review\")"
+        }
+      ],
+      "exact_reconstruction": true
+    },
+    {
+      "path": "cloud_freeze.in.py",
+      "old": {
+        "bytes": 23239,
+        "sha256": "cf4adff2b0ef4693d4b5de2764b976e35d5112c5309d8d2287d7a789e13a6edf"
+      },
+      "new": {
+        "bytes": 26554,
+        "sha256": "6830146332043ec0c59ba16468a51cd33c9b89debd6a86913fa1e771d7d02e58"
+      },
+      "replacements": [
+        {
+          "before": "\"CPU_hard_permits_original901s\": unlimited_or_at_least(before[\"CPU\"][1], 901)",
+          "after": "\"CPU_hard_permits_resource_v2_500s\": unlimited_or_at_least(before[\"CPU\"][1], 500)"
+        },
+        {
+          "before": "\"CPU_soft_currently_at_least900s\": unlimited_or_at_least(before[\"CPU\"][0], 900)",
+          "after": "\"CPU_soft_currently_at_least499s\": unlimited_or_at_least(before[\"CPU\"][0], 499)"
+        },
+        {
+          "before": "\"managed_EVALUATE_timeout1080s_established\": False",
+          "after": "\"future_EVALUATE_custody_and_current_lease_admission_established\": False"
+        },
+        {
+          "before": "\"current_managed_FREEZE_timeout_seconds\": 180",
+          "after": "\"current_source_declared_managed_FREEZE_timeout_seconds\": 600"
+        },
+        {
+          "before": "\"original_EVALUATE_managed_timeout_minimum_seconds\": 1080",
+          "after": "\"resource_v2_EVALUATE_managed_timeout_seconds\": 600"
+        },
+        {
+          "before": "\"status\": \"NOT_ESTABLISHED_FOR_ENTROPY_OR_EVALUATE\"",
+          "after": "\"status\": \"OBSERVED_RESOURCE_V2_FACTS_REQUIRES_ROOT_PRESEED_REVIEW\""
+        },
+        {
+          "before": "\"remaining\": \"Existing Router caps Colab intent at600s. Root must separately close the original1080s EVALUATE route/resource blocker and complete bounded custody before the single entropy. No guard or frozen science change is made here.\"",
+          "after": "\"remaining\": \"Resource-v2 fits the unchanged600s Router gate. Root must verify the actual formal plan, complete EVALUATE output custody before the single entropy, and require fresh resource/profile admission on the later EVALUATE lease. No cross-lease capability guarantee or seed authorization is made here.\""
+        },
+        {
+          "before": "evaluate_observation[\"checks\"][\"effective_FSIZE_no_greater_than32MiB\"] = effective <= 32 * 1024**2",
+          "after": "evaluate_observation[\"checks\"][\"effective_FSIZE_supports_science32MiB\"] = effective >= 32 * 1024**2"
+        },
+        {
+          "before": "\"platform_managed_timeout_seconds\": 180",
+          "after": "\"platform_managed_timeout_seconds\": 600"
+        },
+        {
+          "before": "def qualification_custody(decoded):",
+          "after": "def verify_qualification_review(decoded, root):\n    binding = CONFIG[\"qualification_binding\"]\n    carrier = CONFIG[\"qualification_root_review\"]\n    raw = carrier[\"content_utf8\"].encode()\n    need(ident(raw) == carrier[\"identity\"], \"exact original root qualification review\")\n    review = parse(raw)\n    need(review[\"schema\"] == \"fresh32-v2-qualification-root-original-review-v1\"\n         and review[\"status\"] == \"PASS_ALL65_ORIGINALS_AND_SAME_SEAL18_CHECKS\"\n         and review[\"members\"] == 65 and review[\"original_source_files_exact\"] == 31\n         and review[\"qualification_checks\"] == 18\n         and review[\"all_original_member_SHA_verified\"] is True\n         and review[\"original_archive_full_root_SHA_verified\"] is True\n         and review[\"formal_collect_release_completed\"] is True\n         and review[\"production_adoption\"] is False, \"root independently verified complete original65\")\n    need(review[\"source_seal\"] == CONFIG[\"science_seal\"]\n         and review[\"original_absolute_root\"] == CONFIG[\"qualification_original_root\"]\n         and review[\"original_child_evidence_directory\"] == binding[\"directory\"]\n         and review[\"complete\"] == binding[\"COMPLETE\"]\n         and review[\"result\"] == binding[\"RESULTS\"]\n         and review[\"owner\"] == binding[\"OWNER\"], \"actual same-seal original qualification chain\")\n    qroot = \"qualification/\"\n    request_raw = decoded[qroot + \"QUALIFY_REQUEST.json\"]\n    owner_raw = decoded[qroot + \"qualify_attempt_v1/OWNER_RESULT.json\"]\n    complete_raw = decoded[qroot + \"qualify_attempt_v1/evidence/COMPLETE.json\"]\n    result_raw = decoded[qroot + \"qualify_attempt_v1/evidence/RESULTS.json\"]\n    need(review[\"request\"] == ident(request_raw)\n         and ident(owner_raw) == binding[\"OWNER\"]\n         and ident(complete_raw) == binding[\"COMPLETE\"]\n         and ident(result_raw) == binding[\"RESULTS\"], \"unchanged actual request owner and evidence bytes\")\n    owner, complete, result = parse(owner_raw), parse(complete_raw), parse(result_raw)\n    need(owner[\"request\"] == review[\"request\"] and owner[\"stage\"] == \"QUALIFY\"\n         and owner[\"status\"] == \"CHILD_SUCCEEDED\" and owner[\"child_started\"] is True\n         and owner[\"reaped\"] is True and type(owner[\"exit_code\"]) is int and owner[\"exit_code\"] == 0\n         and owner[\"child_evidence_directory\"] == binding[\"directory\"]\n         and complete[\"results\"] == binding[\"RESULTS\"]\n         and complete[\"status\"] == result[\"status\"] == \"PASS_FRESH_HOLDOUT_PURE_LINKS\"\n         and result[\"source_seal\"] == CONFIG[\"science_seal\"]\n         and result[\"protocol\"] == CONFIG[\"science_protocol\"]\n         and result[\"counts\"][\"checks\"] == 18, \"historical completed original owner; not a new execution\")\n    need(sum(pin[\"bytes\"] for name, pin in CONFIG[\"members\"].items()\n             if name.startswith(qroot)) == review[\"logical_bytes\"], \"complete original65 byte total\")\n    for name in CONFIG[\"science_files\"]:\n        need(decoded[\"source/\" + name] == decoded[qroot + \"source_v2/\" + name],\n             \"current scientific source exactly equals actually qualified source\")\n    put(root / \"ROOT_QUALIFICATION_REVIEW.original.json\", raw)\n\ndef qualification_custody(decoded):"
+        },
+        {
+          "before": "        decoded = unpack(raw_tar, root / \"payload\")\n",
+          "after": "        decoded = unpack(raw_tar, root / \"payload\")\n        verify_qualification_review(decoded, root)\n"
+        }
+      ],
+      "exact_reconstruction": true
+    }
+  ],
+  "metadata_changes": "Original namespace v2; same-seal v2 actual65 originals and31 source rows replace unexecuted v1 references;16 prior profile/private-source rows and11 host model/report/catalogue pins unchanged. Scientific source31 equal actual qualification; all original byte strings retained.",
+  "source31_changed": 0,
+  "new_H_provider_science_AST": 0
+}

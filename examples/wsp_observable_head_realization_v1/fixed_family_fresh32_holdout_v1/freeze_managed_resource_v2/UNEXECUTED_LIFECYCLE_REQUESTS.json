@@ -1,0 +1,37 @@
+{
+  "schema": "fresh-freeze-original-owner-lifecycle-requests-v2",
+  "note": "Prepared only; never execute before root approves actual byte-stage products and formal plan. Inspect/collect only original request, unknown cannot authorize newPUT/run/lease.",
+  "inspect": {
+    "host": "rog",
+    "executable": "/home/qian-qi/.local/bin/hepta-compute-wsp-private-folded-5177-v2",
+    "args": [
+      "inspect",
+      "--request-id",
+      "wsp-fresh32-colab-freeze-20261215-5177-v2"
+    ],
+    "cwd": "/home/qian-qi",
+    "cpu_quota_percent": 100,
+    "memory_max_bytes": 1073741824,
+    "timeout_seconds": 300,
+    "idempotency_key": "wsp-fresh32-colab-freeze-inspect-20261215-5177-v2"
+  },
+  "collect": {
+    "host": "rog",
+    "executable": "/home/qian-qi/.local/bin/hepta-compute-wsp-private-folded-5177-v2",
+    "args": [
+      "collect",
+      "--request-id",
+      "wsp-fresh32-colab-freeze-20261215-5177-v2",
+      "--max-bytes",
+      "33554432"
+    ],
+    "cwd": "/home/qian-qi",
+    "cpu_quota_percent": 100,
+    "memory_max_bytes": 1073741824,
+    "timeout_seconds": 600,
+    "idempotency_key": "wsp-fresh32-colab-freeze-collect-20261215-5177-v2"
+  },
+  "release": "Original Router.collect checks original owner and artifact integrity, then manage.release(original provision key). Require actual phase released/resource_released receipt; absence, foreign/busy or missing receipt are not successful release.",
+  "seed_authorized": false,
+  "refs_mutated": false
+}
