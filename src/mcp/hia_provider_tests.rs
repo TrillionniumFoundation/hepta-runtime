@@ -2295,22 +2295,50 @@ fn assert_compile_only_c703_profile_denied(selected: &RuntimeConfig, expected: &
 	let encoded = serde_json::to_value(selected).unwrap();
 	let decoded: RuntimeConfig = serde_json::from_value(encoded.clone()).unwrap();
 	assert_eq!(serde_json::to_value(&decoded).unwrap(), encoded);
-	assert_eq!(decoded.hia_worker.as_ref().unwrap().catalog_sha256, hia_contract::catalog_sha256());
-	assert_eq!(decoded.validate().unwrap_err().root_cause().to_string(), expected);
+	assert_eq!(
+		decoded.hia_worker.as_ref().unwrap().catalog_sha256,
+		hia_contract::catalog_sha256()
+	);
+	assert_eq!(
+		decoded.validate().unwrap_err().root_cause().to_string(),
+		expected
+	);
 	for (tool, arguments) in [
 		("hia_artifact", artifact_request("compile-only selection")),
 		("hia_describe", json!({"section":"manifest"})),
 	] {
 		let baseline = config();
-		let admitted = prepare_request(&baseline, tool, arguments.clone(), Path::new("/controller")).unwrap();
-		validate_report(&admitted, &serde_json::to_vec(&rejected_report(&admitted)).unwrap(), 0).unwrap();
-		assert_eq!(prepare_request(&decoded, tool, arguments.clone(), Path::new("/controller")).unwrap_err().root_cause().to_string(), expected);
-		let repeated = prepare_request(&baseline, tool, arguments, Path::new("/controller")).unwrap();
+		let admitted =
+			prepare_request(&baseline, tool, arguments.clone(), Path::new("/controller")).unwrap();
+		validate_report(
+			&admitted,
+			&serde_json::to_vec(&rejected_report(&admitted)).unwrap(),
+			0,
+		)
+		.unwrap();
+		assert_eq!(
+			prepare_request(&decoded, tool, arguments.clone(), Path::new("/controller"))
+				.unwrap_err()
+				.root_cause()
+				.to_string(),
+			expected
+		);
+		let repeated =
+			prepare_request(&baseline, tool, arguments, Path::new("/controller")).unwrap();
 		assert_eq!(admitted.params.stdin, repeated.params.stdin);
 		assert_eq!(admitted.params.args, repeated.params.args);
-		assert_eq!(admitted.params.idempotency_key, repeated.params.idempotency_key);
-		assert_eq!(admitted.worker.profile_sha256, repeated.worker.profile_sha256);
-		assert_eq!(admitted.worker.request_sha256, repeated.worker.request_sha256);
+		assert_eq!(
+			admitted.params.idempotency_key,
+			repeated.params.idempotency_key
+		);
+		assert_eq!(
+			admitted.worker.profile_sha256,
+			repeated.worker.profile_sha256
+		);
+		assert_eq!(
+			admitted.worker.request_sha256,
+			repeated.worker.request_sha256
+		);
 	}
 }
 
@@ -2443,7 +2471,11 @@ fn resource_workspace_configuration_requires_exactly_nine_closed_admin_fields() 
 		let mut raw = full.clone();
 		raw["hia_worker"][field] = Value::Null;
 		let parsed: RuntimeConfig = serde_json::from_value(raw).unwrap();
-		assert_eq!(parsed.validate().is_ok(), !hia_contract::C703_CONTRACT_SELECTED, "{field}");
+		assert_eq!(
+			parsed.validate().is_ok(),
+			!hia_contract::C703_CONTRACT_SELECTED,
+			"{field}"
+		);
 		assert_eq!(
 			serde_json::to_value(parsed.hia_worker.unwrap()).unwrap(),
 			full["hia_worker"],
@@ -2548,7 +2580,8 @@ fn resource_workspace_absence_preserves_legacy_serialization_and_request_bytes()
 		let profile = original.hia_worker.as_ref().unwrap();
 		if hia_contract::C703_CONTRACT_SELECTED
 			&& (profile.selfhost_delivery_profile.as_deref() == Some(SELFHOST_SCALAR_LEAF_DELIVERY)
-				|| profile.selfhost_execution_profile.as_deref() == Some(SELFHOST_SCALAR_LEAF_EXECUTION)
+				|| profile.selfhost_execution_profile.as_deref()
+					== Some(SELFHOST_SCALAR_LEAF_EXECUTION)
 				|| profile.typed_scalar_workspace_profile.is_some()
 				|| profile.resource_workspace_profile.is_some())
 		{
@@ -2560,7 +2593,8 @@ fn resource_workspace_absence_preserves_legacy_serialization_and_request_bytes()
 					"hia_artifact",
 					artifact_request("same input"),
 					Path::new("/controller"),
-				).is_err());
+				)
+				.is_err());
 			}
 			continue;
 		}
@@ -3244,7 +3278,8 @@ fn absent_compiler_source_selection_preserves_all_old_profile_and_request_bytes(
 		let profile = original.hia_worker.as_ref().unwrap();
 		if hia_contract::C703_CONTRACT_SELECTED
 			&& (profile.selfhost_delivery_profile.as_deref() == Some(SELFHOST_SCALAR_LEAF_DELIVERY)
-				|| profile.selfhost_execution_profile.as_deref() == Some(SELFHOST_SCALAR_LEAF_EXECUTION)
+				|| profile.selfhost_execution_profile.as_deref()
+					== Some(SELFHOST_SCALAR_LEAF_EXECUTION)
 				|| profile.typed_scalar_workspace_profile.is_some()
 				|| profile.resource_workspace_profile.is_some())
 		{
@@ -3256,7 +3291,8 @@ fn absent_compiler_source_selection_preserves_all_old_profile_and_request_bytes(
 					"hia_artifact",
 					artifact_request("same input"),
 					Path::new("/controller"),
-				).is_err());
+				)
+				.is_err());
 			}
 			continue;
 		}
@@ -7647,7 +7683,10 @@ fn typed_and_arm_producers_require_separate_administrator_profiles() {
 #[test]
 fn arm_resource_and_compiler_sources_require_separate_administrator_profiles() {
 	for workspace in [resource_workspace_config(), compiler_source_config()] {
-		assert_eq!(workspace.validate().is_ok(), !hia_contract::C703_CONTRACT_SELECTED);
+		assert_eq!(
+			workspace.validate().is_ok(),
+			!hia_contract::C703_CONTRACT_SELECTED
+		);
 		let workspace = serde_json::to_value(workspace).unwrap();
 		for (target, _, _, _) in HOSTED_SCALAR_CASES {
 			let mut selections = vec![
@@ -7661,7 +7700,11 @@ fn arm_resource_and_compiler_sources_require_separate_administrator_profiles() {
 			}
 			for selected in selections {
 				if hia_contract::C703_CONTRACT_SELECTED {
-					assert_c703_operator_profile_denied(&selected, "hia_artifact", artifact_request("mixed-arm-workspace"));
+					assert_c703_operator_profile_denied(
+						&selected,
+						"hia_artifact",
+						artifact_request("mixed-arm-workspace"),
+					);
 				} else {
 					selected.validate().unwrap();
 				}
@@ -7768,7 +7811,10 @@ fn new_compile_only_fields_do_not_mix_with_worker_release_or_typed_selection() {
 			let mixed: RuntimeConfig = serde_json::from_value(raw).unwrap();
 			let expected = "native Worker release selection does not admit resource or compiler source component overrides";
 			assert_eq!(
-				validate_profile(&mixed).unwrap_err().root_cause().to_string(),
+				validate_profile(&mixed)
+					.unwrap_err()
+					.root_cause()
+					.to_string(),
 				expected,
 				"{field}"
 			);
@@ -7791,7 +7837,10 @@ fn new_compile_only_fields_do_not_mix_with_worker_release_or_typed_selection() {
 				let mixed: RuntimeConfig = serde_json::from_value(raw).unwrap();
 				let expected = "HIA Typed workspace delivery excludes other helpers, producers, execution profiles and Worker releases";
 				assert_eq!(
-					validate_profile(&mixed).unwrap_err().root_cause().to_string(),
+					validate_profile(&mixed)
+						.unwrap_err()
+						.root_cause()
+						.to_string(),
 					expected,
 					"{field}"
 				);

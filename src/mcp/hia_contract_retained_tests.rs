@@ -23,7 +23,8 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 		assert!(ContractView::for_retained_owner(RETAINED_ECBA_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(
 			"597fcaee0ba4b2581a6c756fdb13f629cdc1e8b88a91ec759d8c6e9923e34b83"
-		).is_err());
+		)
+		.is_err());
 		assert!(ContractView::for_retained_owner(
 			"ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29"
 		)
@@ -221,12 +222,21 @@ fn hia_retained_ecba_is_exact_and_keeps_typed_without_resource_or_compiler_autho
 			"kind":"import", "format":"core-workspace-json.v1", "source":reference()
 		}
 	});
-	retained.validate_input("hia_candidate", &candidate).unwrap();
-	for field in ["observation_catalog_sha256", "resource_workspace_profile",
-		"compiler_owned_source_profile", "contract_profile"] {
+	retained
+		.validate_input("hia_candidate", &candidate)
+		.unwrap();
+	for field in [
+		"observation_catalog_sha256",
+		"resource_workspace_profile",
+		"compiler_owned_source_profile",
+		"contract_profile",
+	] {
 		let mut injected = candidate.clone();
 		injected[field] = json!("caller selection");
-		assert!(retained.validate_input("hia_candidate", &injected).is_err(), "{field}");
+		assert!(
+			retained.validate_input("hia_candidate", &injected).is_err(),
+			"{field}"
+		);
 	}
 	let mut emit = json!({
 		"contract_version":CONTRACT_VERSION, "request_id":"retained-typed", "status":"completed",
@@ -240,7 +250,8 @@ fn hia_retained_ecba_is_exact_and_keeps_typed_without_resource_or_compiler_autho
 			"native_execution_observed":false, "adopted":false
 		}
 	});
-	let mut core: Value = serde_json::from_str(include_str!("hia_scoped_proof_fixture.json")).unwrap();
+	let mut core: Value =
+		serde_json::from_str(include_str!("hia_scoped_proof_fixture.json")).unwrap();
 	core["result"]["typed_scalar_workspace_profile"] =
 		json!("hepta.hia.agent.typed-scalar-workspace-elf.v1");
 	core["result"]["target_triple"] = json!("x86_64-unknown-linux-gnu");
@@ -248,20 +259,34 @@ fn hia_retained_ecba_is_exact_and_keeps_typed_without_resource_or_compiler_autho
 	retained.validate_output("hia_emit", &emit).unwrap();
 	retained.validate_output("hia_verify", &core).unwrap();
 	for (field, profile_name, backend) in [
-		("resource_workspace_profile", "hepta.hia.agent.resource-workspace-elf.v1",
-			"hia-native-resource-modules"),
-		("compiler_owned_source_profile", "hepta.hia.agent.compiler-owned-rww-source.v1",
-			"hia-native-compiler-owned-source"),
+		(
+			"resource_workspace_profile",
+			"hepta.hia.agent.resource-workspace-elf.v1",
+			"hia-native-resource-modules",
+		),
+		(
+			"compiler_owned_source_profile",
+			"hepta.hia.agent.compiler-owned-rww-source.v1",
+			"hia-native-compiler-owned-source",
+		),
 	] {
 		for (tool, original) in [("hia_emit", &emit), ("hia_verify", &core)] {
 			let mut changed = original.clone();
-			changed["result"].as_object_mut().unwrap().remove("typed_scalar_workspace_profile");
+			changed["result"]
+				.as_object_mut()
+				.unwrap()
+				.remove("typed_scalar_workspace_profile");
 			changed["result"][field] = json!(profile_name);
 			if tool == "hia_emit" {
 				changed["result"]["codegen_backend"] = json!(backend);
 			}
-			ContractView::current().validate_output(tool, &changed).unwrap();
-			assert!(retained.validate_output(tool, &changed).is_err(), "{tool}/{field}");
+			ContractView::current()
+				.validate_output(tool, &changed)
+				.unwrap();
+			assert!(
+				retained.validate_output(tool, &changed).is_err(),
+				"{tool}/{field}"
+			);
 		}
 	}
 	emit["result"]["native_execution_observed"] = json!(true);
@@ -277,21 +302,36 @@ fn hia_retained_ecba_old_schema_remains_the_exact_nested_default_branch() {
 	assert_eq!(current["tools"].as_array().unwrap().len(), TOOLS.len());
 	for old_tool in old["tools"].as_array().unwrap() {
 		let name = old_tool["name"].as_str().unwrap();
-		let new_tool = current["tools"].as_array().unwrap().iter()
-			.find(|tool| tool["name"].as_str() == Some(name)).unwrap();
-		assert_eq!(new_tool["inputSchema"], old_tool["inputSchema"], "{name} input");
+		let new_tool = current["tools"]
+			.as_array()
+			.unwrap()
+			.iter()
+			.find(|tool| tool["name"].as_str() == Some(name))
+			.unwrap();
+		assert_eq!(
+			new_tool["inputSchema"], old_tool["inputSchema"],
+			"{name} input"
+		);
 		let mut output = new_tool["outputSchema"].clone();
 		if matches!(name, "hia_emit" | "hia_verify") {
 			let outer = &output["properties"]["result"];
 			assert_eq!(outer["allOf"].as_array().unwrap().len(), 1);
-			assert_eq!(outer["allOf"][0]["if"],
-				json!({"required":["compiler_owned_source_profile"]}));
+			assert_eq!(
+				outer["allOf"][0]["if"],
+				json!({"required":["compiler_owned_source_profile"]})
+			);
 			let resource = &outer["allOf"][0]["else"];
 			assert_eq!(resource["allOf"].as_array().unwrap().len(), 1);
-			assert_eq!(resource["allOf"][0]["if"],
-				json!({"required":["resource_workspace_profile"]}));
-			assert_eq!(resource["allOf"][0]["else"], old_tool["outputSchema"]["properties"]["result"]);
-			output["properties"]["result"] = old_tool["outputSchema"]["properties"]["result"].clone();
+			assert_eq!(
+				resource["allOf"][0]["if"],
+				json!({"required":["resource_workspace_profile"]})
+			);
+			assert_eq!(
+				resource["allOf"][0]["else"],
+				old_tool["outputSchema"]["properties"]["result"]
+			);
+			output["properties"]["result"] =
+				old_tool["outputSchema"]["properties"]["result"].clone();
 		}
 		assert_eq!(output, old_tool["outputSchema"], "{name} output");
 	}

@@ -1073,13 +1073,19 @@ fn resource_workspace_result_contract_is_unexecuted_elf_or_core_admission_only()
 			"native_execution_observed":false, "adopted":false
 		}
 	});
-	assert_eq!(validate_output("hia_emit", &emit).is_ok(), !C703_CONTRACT_SELECTED);
+	assert_eq!(
+		validate_output("hia_emit", &emit).is_ok(),
+		!C703_CONTRACT_SELECTED
+	);
 	let mut core = scoped_verification_response();
 	core["result"]["resource_workspace_profile"] =
 		json!("hepta.hia.agent.resource-workspace-elf.v1");
 	core["result"]["target_triple"] = json!("x86_64-unknown-linux-gnu");
 	core["result"]["object_format"] = json!("elf");
-	assert_eq!(validate_output("hia_verify", &core).is_ok(), !C703_CONTRACT_SELECTED);
+	assert_eq!(
+		validate_output("hia_verify", &core).is_ok(),
+		!C703_CONTRACT_SELECTED
+	);
 	for (tool, original) in [("hia_emit", &emit), ("hia_verify", &core)] {
 		for field in [
 			"resource_workspace_profile",
@@ -1234,13 +1240,19 @@ fn compiler_owned_source_result_contract_is_unexecuted_elf_or_core_admission_onl
 			"native_execution_observed":false, "adopted":false
 		}
 	});
-	assert_eq!(validate_output("hia_emit", &emit).is_ok(), !C703_CONTRACT_SELECTED);
+	assert_eq!(
+		validate_output("hia_emit", &emit).is_ok(),
+		!C703_CONTRACT_SELECTED
+	);
 	let mut core = scoped_verification_response();
 	core["result"]["compiler_owned_source_profile"] =
 		json!("hepta.hia.agent.compiler-owned-rww-source.v1");
 	core["result"]["target_triple"] = json!("x86_64-unknown-linux-gnu");
 	core["result"]["object_format"] = json!("elf");
-	assert_eq!(validate_output("hia_verify", &core).is_ok(), !C703_CONTRACT_SELECTED);
+	assert_eq!(
+		validate_output("hia_verify", &core).is_ok(),
+		!C703_CONTRACT_SELECTED
+	);
 	for (tool, original) in [("hia_emit", &emit), ("hia_verify", &core)] {
 		for field in [
 			"compiler_owned_source_profile",

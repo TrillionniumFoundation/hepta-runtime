@@ -362,8 +362,7 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 				.any(|key| {
 					key.starts_with("resource_workspace_")
 						|| key.starts_with("compiler_owned_source_")
-				})
-			{
+				}) {
 				bail!("native Worker release selection does not admit resource or compiler source component overrides");
 			}
 		}
@@ -454,8 +453,7 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 					key.starts_with("hosted_scalar_")
 						|| key.starts_with("resource_workspace_")
 						|| key.starts_with("compiler_owned_source_")
-				})
-			|| profile.native_helpers_manifest.is_some()
+				}) || profile.native_helpers_manifest.is_some()
 			|| profile.native_helpers_sha256.is_some()
 			|| profile.selfhost_compiler_manifest.is_some()
 			|| profile.selfhost_compiler_sha256.is_some()
@@ -1377,11 +1375,11 @@ impl PreparedRequest {
 				.context("frozen HIA profile is not an object")?
 				.keys()
 				.any(|name| {
-					(contract.is_pre_typed_retained() && name.starts_with("typed_scalar_workspace_"))
+					(contract.is_pre_typed_retained()
+						&& name.starts_with("typed_scalar_workspace_"))
 						|| name.starts_with("resource_workspace_")
 						|| name.starts_with("compiler_owned_source_")
-				})
-		{
+				}) {
 			bail!("historical HIA owner introduced a profile absent from its reviewed catalogue");
 		}
 		if self.worker.schema != "hia-agent-worker-request-v1"
@@ -2200,7 +2198,12 @@ async fn observe_prepared_with_contract(
 			let succeeded = output.outcome() == crate::native::NativeJobOutcome::Succeeded;
 			let (stdout, _stderr) = output.into_streams();
 			if !succeeded {
-				return worker_terminated_with_contract(contract, &prepared, original_operation, exit_code);
+				return worker_terminated_with_contract(
+					contract,
+					&prepared,
+					original_operation,
+					exit_code,
+				);
 			}
 			match validate_report_with_contract(contract, &prepared, &stdout, exit_code) {
 				Ok(response) if response["status"] == "rejected"
