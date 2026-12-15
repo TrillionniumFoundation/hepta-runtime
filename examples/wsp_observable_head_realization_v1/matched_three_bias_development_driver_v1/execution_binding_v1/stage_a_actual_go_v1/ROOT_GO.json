@@ -1,0 +1,117 @@
+{
+  "schema": "root-pg3-stage-a-go-v1",
+  "decision": "GO_ONCE_FROZEN_PG3_DEVELOPMENT_TRAINING",
+  "source_commit": "38bb4c4ecc87f81b50e7cc095a2ef24719c90215",
+  "binding_commit": "62a87d3b192a70778ce8721201cb15aed805506d",
+  "source_seal": {
+    "bytes": 4752,
+    "sha256": "319caf4597726a8e5ef0027d1d7bdb05c4a5c2b1946b1e55d02a2fe076b222f1"
+  },
+  "protocol": {
+    "bytes": 15504,
+    "sha256": "65d30e8987fe6dd2719ab53d45b8068d042c032fb82932277ee6abcd41f40da8"
+  },
+  "actual_context": {
+    "bytes": 30689,
+    "sha256": "d3bfca11ad9be5f6b2db5a69352b1dc0d26959098a7549240475ac3363f3c324"
+  },
+  "actual_request": {
+    "bytes": 27904,
+    "sha256": "4749e9e26a6adb907cbf14290cb3d0eb47e44664c10720c63936c0fbb90d0530"
+  },
+  "qualification": {
+    "h_job": "1a27abb48cc-10ced-1e167",
+    "state": "succeeded",
+    "exit_code": 0,
+    "durable": true,
+    "source_same": true,
+    "complete": {
+      "bytes": 994,
+      "sha256": "e9bb523e3add85d4eafd1dc7a8f54407893300ca639a114bbcb4717510cd16ba"
+    },
+    "owner_result": {
+      "bytes": 985,
+      "sha256": "42feb15e9ffef904bbf0176cb7db23cb40f288c49658bcc7e8b0320119a1b0f6"
+    },
+    "checks": 12,
+    "toy_value_gradient_calls": 29,
+    "toy_rows": 99,
+    "mock_updates": 64,
+    "real_training": 0
+  },
+  "fixed_contract": {
+    "parent": "fit53_A_original",
+    "edit": "WAIT READ REPAIR b2 coordinates jointly, each abs delta <= 1/16",
+    "temperatures": [
+      "1/16",
+      "1/4"
+    ],
+    "Adam_steps_each": 32,
+    "learning_rate": "1/256",
+    "checkpoint_steps": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      32
+    ],
+    "hard_candidate_positions": 12,
+    "selected_max": 2,
+    "duplicate_refill": false,
+    "new_seeds": false,
+    "new_worlds": false,
+    "holdout": false,
+    "CPU_seconds": 180,
+    "science_seconds": 210,
+    "owner_seconds": 240,
+    "address_space": 1073741824,
+    "one_cpu": [
+      0
+    ],
+    "thread_count": 1
+  },
+  "comparability_limits": [
+    "PG3 is one fixed joint-three-bias gradient recipe; direct B4 and axis-union search explore different candidate families",
+    "not equal wall-time or equal objective-query budget; report complete cost separately",
+    "B4 unchanged and not used as PG initializer",
+    "no quality acceptance until actual full Actor and identical five risk/value gates in Stage B",
+    "completion/incompleteness distinguished; no scientific retries, budget changes, reseeding or threshold relaxation"
+  ],
+  "h_request": {
+    "host": "rog",
+    "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "args": [
+      "-I",
+      "-B",
+      "-c",
+      "import sys;sys.path.insert(0,sys.argv[1]);sys.argv=['owner','--request',sys.argv[2],'--sha256',sys.argv[3],'--bytes',sys.argv[4]];from owner import main;main()",
+      "/home/qian-qi/wsp_matched_three_bias_20261215_5177_v1/source_v1",
+      "/home/qian-qi/wsp_matched_three_bias_20261215_5177_v1/control_v1/STAGE_A_REQUEST_ACTUAL.json",
+      "4749e9e26a6adb907cbf14290cb3d0eb47e44664c10720c63936c0fbb90d0530",
+      "27904"
+    ],
+    "cwd": "/home/qian-qi/wsp_matched_three_bias_20261215_5177_v1",
+    "env": {
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "NUMEXPR_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "BLIS_NUM_THREADS": "1"
+    },
+    "cpu_quota_percent": 100,
+    "memory_max_bytes": 1073741824,
+    "timeout_seconds": 270,
+    "idempotency_key": "wsp-matched3bias-stagea-20261215-5177-v1"
+  },
+  "root_request_review": {
+    "role_count": 197,
+    "profile_same_as_qualified_and_original_B": true,
+    "source_unchanged": true,
+    "materialize_job": "1a27ac249c0-10ced-1e1be",
+    "materialization_only": true,
+    "request_execution_context_pending_go_resolved_by_this_record": true
+  }
+}
