@@ -1,0 +1,116 @@
+{
+  "calls": {
+    "central_difference_activation_evaluations": 1152,
+    "numpy_linalg_qr": 1,
+    "numpy_linalg_solve": 55,
+    "ridge_step_calls": 55,
+    "weightloop/functional.py::_ridge_step": 55,
+    "weightloop/functional.py::predict": 37,
+    "weightloop/functional.py::propose": 37,
+    "weightloop/selection.py::choose_update": 1
+  },
+  "counter_semantics": {
+    "central_difference_activation_evaluations": "64 cached-ReLU directional evaluations per completed entry to hidden32-direction ridge stage, derived from unchanged source; not complete backbone forwards.",
+    "native_predict_method_calls": "Only explicit NativeMLPEditor.predict calls are counted by path. Direct NumPy formula operations in tests/demo are not relabelled complete model forwards.",
+    "numpy_linalg_solve": "Calls to installed numpy.linalg.solve underlying Python implementation code object.",
+    "observer": "sys.setprofile only; no monkeypatch of upstream functions and no numerical probe.",
+    "per_test_and_phase": "Per-test deltas and separate tests/demo counters are retained.",
+    "reported_adam_steps": "Cost returned by the unmodified static_reference.fit Adam branch; actual declared loop80.",
+    "ridge_step_calls": "Calls to the reviewed editor _ridge_step, including recorded supplied-rule program.",
+    "static_objective_evaluations": "Observed calls to the reviewed nested fun plus independently captured returned cost.",
+    "times": "Instrumentation overhead is included; not an optimized solver speed benchmark."
+  },
+  "report": {
+    "backpropagation_steps": 0,
+    "example": "synthetic-mechanics-only",
+    "feedback_count": 75,
+    "llm_calls": 0,
+    "native_reload_max_error": 0.0,
+    "query_BU20": {
+      "original": -2.9309776663353133e-16,
+      "updated": 0.8476527138439386
+    },
+    "query_MSE": {
+      "original": 0.00464080644959493,
+      "updated": 0.001958806046622593
+    },
+    "query_count": 150,
+    "selection": {
+      "changed_parameters": 128,
+      "feedback_count": 75,
+      "pair_loss": 0.6713725860177387,
+      "query_outcomes_used": false,
+      "recipe": "output_lambda0.1_radius1.0",
+      "status": "updated",
+      "trials": [
+        {
+          "pair_loss": 0.6931471805599454,
+          "recipe": "unchanged",
+          "utility": 4.1999285527347517e-16
+        },
+        {
+          "pair_loss": 0.6838947969894402,
+          "recipe": "output_lambda0.1_radius0.25",
+          "utility": 0.7530286539349179
+        },
+        {
+          "pair_loss": 0.6713725860177387,
+          "recipe": "output_lambda0.1_radius1.0",
+          "utility": 0.7530286539349179
+        },
+        {
+          "pair_loss": 0.684031583504531,
+          "recipe": "output_lambda1.0_radius0.25",
+          "utility": 0.7430583510711012
+        },
+        {
+          "pair_loss": 0.6787846945832628,
+          "recipe": "output_lambda1.0_radius1.0",
+          "utility": 0.7430583510711012
+        },
+        {
+          "pair_loss": 0.6898713533328227,
+          "recipe": "output_lambda10.0_radius0.25",
+          "utility": 0.574340060957975
+        },
+        {
+          "pair_loss": 0.6898713533328227,
+          "recipe": "output_lambda10.0_radius1.0",
+          "utility": 0.574340060957975
+        },
+        {
+          "pair_loss": 0.6838947969894402,
+          "recipe": "multilayer_lambda0.1_radius0.25",
+          "utility": 0.7530286539349179
+        },
+        {
+          "pair_loss": 0.6713725860177387,
+          "recipe": "multilayer_lambda0.1_radius1.0",
+          "utility": 0.7530286539349179
+        },
+        {
+          "pair_loss": 0.684031583504531,
+          "recipe": "multilayer_lambda1.0_radius0.25",
+          "utility": 0.7430583510711012
+        },
+        {
+          "pair_loss": 0.6787846945832628,
+          "recipe": "multilayer_lambda1.0_radius1.0",
+          "utility": 0.7430583510711012
+        },
+        {
+          "pair_loss": 0.6898713533328227,
+          "recipe": "multilayer_lambda10.0_radius0.25",
+          "utility": 0.574340060957975
+        },
+        {
+          "pair_loss": 0.6898713533328227,
+          "recipe": "multilayer_lambda10.0_radius1.0",
+          "utility": 0.574340060957975
+        }
+      ],
+      "utility": 0.7530286539349179
+    }
+  },
+  "status": "PASS_MECHANICS_ONLY"
+}

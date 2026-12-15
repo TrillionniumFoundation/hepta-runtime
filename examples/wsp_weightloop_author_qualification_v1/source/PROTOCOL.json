@@ -1,0 +1,103 @@
+{
+  "schema": "weightloop-author-software-qualification-v1",
+  "status_at_freeze": "UNEXECUTED",
+  "authorized_scope": "Run original16 core plus2 scientific tests and original seed17 synthetic demo exactly once. Not the original four scientific predictors or a Hepta candidate.",
+  "source_manifest_sha256": "4697adc0dea205e5b0ebec38d3b85539f2e04861809a7ad765126aa1404065e2",
+  "upstream_commit": "cbd76b57e6ecfc0be0fda3c797146cb06e82f7be",
+  "static_reference_actual_sha256": "3511d6783444f44f603fa722329f8be6d6d6ac59a663a30d30e1235161c91630",
+  "static_reference_legacy_metadata_sha256": "6cd0ad9823b68a09c5310b329dfb2eb26736d3106efba891db16cc6208b8cfe7",
+  "legacy_binding_status": "Historical hash semantics unresolved; qualify actual fixed current source without modifying metadata.",
+  "source_review": "All8 executed author Python files and both wrapper sources read statically. Source imports are NumPy, SciPy and stdlib only; no network/data/model download or external commands in author code.",
+  "executed_author_python": [
+    "weightloop/__init__.py",
+    "weightloop/functional.py",
+    "weightloop/selection.py",
+    "programs/hepg2/fixed_rules.py",
+    "programs/static_reference.py",
+    "tests/test_core.py",
+    "tests/test_static_reference.py",
+    "examples/feedback_demo.py"
+  ],
+  "expected_versions": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0"
+  },
+  "thread_environment": [
+    "OPENBLAS_NUM_THREADS",
+    "OMP_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "BLIS_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+    "NUMEXPR_NUM_THREADS"
+  ],
+  "limits": {
+    "cpu_affinity_count": 1,
+    "child_address_space_bytes": 536870912,
+    "supervisor_address_space_bytes": 536870912,
+    "child_cpu_seconds": 60,
+    "child_acceptance_wall_seconds": 82,
+    "external_process_group_wall_seconds": 90,
+    "automatic_retries": 0,
+    "installations": 0
+  },
+  "numerical_environment_note": "Thread variables are frozen to1 for the requested one-CPU qualification. The original demo setdefault(2) does not overwrite them. This numerical profile is recorded, not asserted identical to authors' historical execution.",
+  "single_attempt": {
+    "claim_directory": "attempt_v1",
+    "claim_delete_allowed": false,
+    "child_launch_count_max": 1,
+    "unknown_execution_rule": "Observe this exact attempt only; do not relaunch."
+  },
+  "tests": {
+    "core": 16,
+    "scientific": 2,
+    "total": 18,
+    "skip_is_pass": false,
+    "on_failure": "Preserve outcomes and stop before demo; no retry.",
+    "test_solve_calls_upper_bound": 146,
+    "static_adam_steps": 80
+  },
+  "demo": {
+    "upstream_script": "examples/feedback_demo.py",
+    "seed": 17,
+    "feedback": 75,
+    "query": 150,
+    "cv_folds": 3,
+    "recipes": 12,
+    "cv_proposals": 36,
+    "final_refit_upper_bound": 1,
+    "ridge_solves_upper_bound": 56,
+    "LLM_calls": 0,
+    "backpropagation_steps": 0
+  },
+  "counter_semantics": {
+    "observer": "sys.setprofile only; no monkeypatch of upstream functions and no numerical probe.",
+    "numpy_linalg_solve": "Calls to installed numpy.linalg.solve underlying Python implementation code object.",
+    "ridge_step_calls": "Calls to the reviewed editor _ridge_step, including recorded supplied-rule program.",
+    "reported_adam_steps": "Cost returned by the unmodified static_reference.fit Adam branch; actual declared loop80.",
+    "static_objective_evaluations": "Observed calls to the reviewed nested fun plus independently captured returned cost.",
+    "central_difference_activation_evaluations": "64 cached-ReLU directional evaluations per completed entry to hidden32-direction ridge stage, derived from unchanged source; not complete backbone forwards.",
+    "native_predict_method_calls": "Only explicit NativeMLPEditor.predict calls are counted by path. Direct NumPy formula operations in tests/demo are not relabelled complete model forwards.",
+    "per_test_and_phase": "Per-test deltas and separate tests/demo counters are retained.",
+    "times": "Instrumentation overhead is included; not an optimized solver speed benchmark."
+  },
+  "completion_requirements": [
+    "18 outcomes with no skip/error/failure",
+    "Original fixed seed17 demo within proposal/solve budgets",
+    "Author native reload max error0",
+    "All15 bound source files remain byte-identical",
+    "Original stdout/stderr, profile, individual test work, demo NPZ/report, exit and hashes retained"
+  ],
+  "no_claims": [
+    "No historical four-task numerical replication",
+    "No GPT editor invocation",
+    "No Hepta training, full checkpoint, policy or NDU improvement",
+    "No fresh validation data",
+    "No project Rust gates"
+  ],
+  "disclosure": {
+    "selected_upstream_subset": "Complete executed closure plus exact licenses/metadata; not a clone of all81 repository files.",
+    "author_tests_write": "Temporary synthetic test outputs are handled and removed by the unchanged tests; demo artifacts are retained.",
+    "source_imports_will_occur_only_during_single_authorized_attempt": true
+  }
+}

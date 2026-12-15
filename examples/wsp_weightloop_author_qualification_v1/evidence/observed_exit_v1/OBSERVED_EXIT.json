@@ -1,0 +1,83 @@
+{
+  "schema": "weightloop-author-qualification-observed-exit-v1",
+  "status": "AUTHORITATIVE_EXIT_ZERO_SUPERVISOR_PASS_INDIVIDUAL_EVIDENCE_READBACK_PENDING",
+  "source_package": {
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "blob": "b0a27ea1170ee3032ab735f4e70f099ec0c09822",
+    "bytes": 79677,
+    "sha256": "b5289d67337d25abb76c06ef2a99720f6103dbec5a6a82705862ec4906a5daaa",
+    "readback_exact": true
+  },
+  "protocol_sha256": "c3effe5140d2adaf5b6895eefdf19bb09f03e07311feacd9cdc5482c9f8a88db",
+  "actual_dispatch": {
+    "status": "DISPATCH_ATTEMPTED_ONCE",
+    "argv": [
+      "/usr/bin/timeout",
+      "--signal=KILL",
+      "90s",
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+      "-I",
+      "-B",
+      "/workspace/scratch/51771058d29e/wsp_weightloop_author_qualification_5177_v1/source/supervise.py",
+      "--protocol-sha",
+      "c3effe5140d2adaf5b6895eefdf19bb09f03e07311feacd9cdc5482c9f8a88db",
+      "--source-package-blob",
+      "b0a27ea1170ee3032ab735f4e70f099ec0c09822"
+    ],
+    "workdir": "/workspace/scratch/51771058d29e",
+    "source_blob": "b0a27ea1170ee3032ab735f4e70f099ec0c09822"
+  },
+  "initial_tool_response": {
+    "chunk_id": "090e0d",
+    "wall_time_seconds": 1.000295428,
+    "session_id": 6506,
+    "original_token_count": 0,
+    "output": ""
+  },
+  "terminal_tool_response": {
+    "chunk_id": "f2ee77",
+    "wall_time_seconds": 0.000039059,
+    "exit_code": 0,
+    "original_token_count": 116,
+    "output": "{\"archive_or_result_replay_count\": 0, \"child_exit_code\": 0, \"child_launch_count\": 1, \"child_rusage_cpu_seconds\": 1.4940529999999999, \"elapsed_seconds\": 1.6085392370005138, \"new_scientific_predictor_replays\": 0, \"outer_cpu_seconds\": 0.05687886, \"protocol_sha256\": \"c3effe5140d2adaf5b6895eefdf19bb09f03e07311feacd9cdc5482c9f8a88db\", \"source_after_equal\": true, \"source_package_blob\": \"b0a27ea1170ee3032ab735f4e70f099ec0c09822\", \"status\": \"PASS\", \"timed_out\": false}\n"
+  },
+  "parsed_supervisor_receipt": {
+    "archive_or_result_replay_count": 0,
+    "child_exit_code": 0,
+    "child_launch_count": 1,
+    "child_rusage_cpu_seconds": 1.4940529999999999,
+    "elapsed_seconds": 1.6085392370005138,
+    "new_scientific_predictor_replays": 0,
+    "outer_cpu_seconds": 0.05687886,
+    "protocol_sha256": "c3effe5140d2adaf5b6895eefdf19bb09f03e07311feacd9cdc5482c9f8a88db",
+    "source_after_equal": true,
+    "source_package_blob": "b0a27ea1170ee3032ab735f4e70f099ec0c09822",
+    "status": "PASS",
+    "timed_out": false
+  },
+  "retained_directory": "/workspace/scratch/51771058d29e/wsp_weightloop_author_qualification_5177_v1/attempt_v1",
+  "independent_individual_result_audit": false,
+  "recovery_event": {
+    "kind": "readonly_output_read_failed_before_new_process_creation",
+    "functions_cell": "g6:272",
+    "error": "exec_command failed: CreateProcess { message: \"Rejected(\\\"Failed to create unified exec process: exec-server transport disconnected; failed to resume exec-server session: recovery timed out after 45s\\\")\" }",
+    "environment": "offline",
+    "scientific_replay": false
+  },
+  "no_retries": true,
+  "missing_raw_deliverables": [
+    "DEPENDENCY_PROFILE.json",
+    "TEST_RESULTS.json",
+    "DEMO_RESULTS.json",
+    "RESULTS.json",
+    "EVENTS.jsonl",
+    "stdout.txt",
+    "stderr.txt",
+    "demo/original.npz",
+    "demo/updated.npz",
+    "demo/feedback.npz",
+    "demo/report.json",
+    "SUPERVISOR_RECEIPT.json",
+    "EVIDENCE_MANIFEST.json"
+  ]
+}
