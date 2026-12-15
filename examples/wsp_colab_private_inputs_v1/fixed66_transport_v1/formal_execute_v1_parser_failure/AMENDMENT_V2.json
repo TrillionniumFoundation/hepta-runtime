@@ -1,0 +1,41 @@
+{
+  "schema": "fixed66-formal-lifecycle-argv-amendment-v2",
+  "status": "UNEXECUTED",
+  "original_rejected_H_job": "1a279874c8e-10ced-1d4ae",
+  "change": "Insert --request-id before the same owner for execute/inspect/collect; new operator execute key. No source, plan, input, scientific key or resource change.",
+  "old_request_sha256": "064b39a3e9b45c2e208fc9a31bc035547909040e1b5388e5ff79b97fb8cc0769",
+  "new_request_sha256": "f9d0a6abf7f209835a37d559c929e33472cdd679b03760548dd2fb668d5852af",
+  "new_operator_key": "wsp-q32-fixed-label66-formal-execute-v2-20261215-5177",
+  "source": {
+    "path": "generated/hepta_compute_adoption.py",
+    "bytes": 25362,
+    "sha256": "3dbb446d72e2d37b0ec35a6c6e63881200dbd4c19e09a23f6ed9a81d836f63ba",
+    "excerpt": "    for name in (\"execute\", \"inspect\", \"collect\", \"adoption-intent\", \"authorize-adoption\"):\n        help_text = {\"adoption-intent\":\"Export the frozen intent for the current Mac to sign\",\n                     \"authorize-adoption\":\"Verify the transported Mac signature and freeze the provider plan\"}.get(name)\n        command = commands.add_parser(name, help=help_text)\n        command.add_argument(\"--request-id\", required=True)\n        if name == \"collect\": command.add_argument(\"--max-bytes\", type=int, default=64 * 1024 * 1024)\n        if name == \"authorize-adoption\": command.add_argument(\"--grant-id\", required=True)\n    from hepta_compute_batch import add_parsers\n    add_parsers(commands)\n    return parser\n\n\ndef main(argv=None, *, _router=None):\n    os.umask(0o077)\n    argv = list(sys.argv[1:] if argv is None else argv)\n    try:\n        args = parser().parse_args(argv)\n        router = _router or Router()\n        if args.command.startswith(\"batch-\"):\n            from hepta_compute_batch import dispatch\n            out = dispatch(router, args)\n        elif args.command == \"adoption-intent\": out = router.adoption_intent(args.request_id)\n        elif args.command == \"authorize-adoption\": out = router.authorize_adoption(args.request_id, args.grant_id)\n        elif args.command == \"evaluate\":\n            out = router.evaluate(provider=args.provider, account=args.account, accelerator=args.accelerator, wall_seconds=args.timeout)\n        elif args.command == \"plan\":\n            out = router.plan(args.request_id, args.source, provider=args.provider, account=args.account,\n                accelerator=args.accelerator, wall_seconds=args.timeout, artifacts=args.artifact,\n                internet=args.internet, dataset_sources=args.dataset_source, kernel_sources=args.kernel_source,\n                model_sources=args.model_source, competition_sources=args.competition_source,\n                private_input_manifest=args.private_input_manifest, colab_job_release=args.colab_job_release)\n        elif args.command == \"execute\": out = router.execute(args.request_id)\n        elif args.command == \"inspect\": out = router.inspect(args.request_id)\n        else: out = router.collect(args.request_id, max_bytes=args.max_bytes)\n        print(canonical({\"ok\":True, \"result\":out}).decode())\n        return 0\n    except (base.RouterError, AdapterError) as exc:\n        print(canonical({\"ok\":False, \"error\":{\"code\":exc.code, \"details\":exc.details if isinstance(exc, base.RouterError) else {}}}).decode())\n        return 2"
+  },
+  "actual_first_attempt_outcome": "argparse exit2 before Router construction; stdout0/stderr149",
+  "allocation_upload_native_calls": 0,
+  "lifecycle": {
+    "execute": [
+      "/home/qian-qi/.local/bin/hepta-compute-wsp-private-inputs-5177-v1",
+      "execute",
+      "--request-id",
+      "wsp-q32-fixed-label66-20261215-5177-v1"
+    ],
+    "inspect": [
+      "/home/qian-qi/.local/bin/hepta-compute-wsp-private-inputs-5177-v1",
+      "inspect",
+      "--request-id",
+      "wsp-q32-fixed-label66-20261215-5177-v1"
+    ],
+    "collect": [
+      "/home/qian-qi/.local/bin/hepta-compute-wsp-private-inputs-5177-v1",
+      "collect",
+      "--request-id",
+      "wsp-q32-fixed-label66-20261215-5177-v1",
+      "--max-bytes",
+      "136314880"
+    ],
+    "unknown_no_repeat": true,
+    "max_new_allocations": 1
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "schema": "root-minimal-execute-cli-amendment-v2-go",
+  "status": "GO_CORRECTED_EXECUTE_WITH_SAME_SCIENCE_AUTHORIZATION",
+  "original_failure_job": "1a279874c8e-10ced-1d4ae",
+  "actual_failure_phase": "argparse before Router construction",
+  "actual_allocation_put_science_before_failure": 0,
+  "root_source_and_all_failure_bytes_verified": true,
+  "only_changes": "Insert --request-id and use distinct operator key; original frozen plan, scientific owner and budgets unchanged.",
+  "request": {
+    "host": "rog",
+    "executable": "/home/qian-qi/.local/bin/hepta-compute-wsp-private-inputs-5177-v1",
+    "args": [
+      "execute",
+      "--request-id",
+      "wsp-q32-fixed-label66-20261215-5177-v1"
+    ],
+    "idempotency_key": "wsp-q32-fixed-label66-formal-execute-v2-20261215-5177",
+    "timeout_seconds": 1200,
+    "cpu_quota_percent": 100,
+    "memory_max_bytes": 1073741824
+  },
+  "corrected_lifecycle": {
+    "execute": [
+      "/home/qian-qi/.local/bin/hepta-compute-wsp-private-inputs-5177-v1",
+      "execute",
+      "--request-id",
+      "wsp-q32-fixed-label66-20261215-5177-v1"
+    ],
+    "inspect": [
+      "/home/qian-qi/.local/bin/hepta-compute-wsp-private-inputs-5177-v1",
+      "inspect",
+      "--request-id",
+      "wsp-q32-fixed-label66-20261215-5177-v1"
+    ],
+    "collect": [
+      "/home/qian-qi/.local/bin/hepta-compute-wsp-private-inputs-5177-v1",
+      "collect",
+      "--request-id",
+      "wsp-q32-fixed-label66-20261215-5177-v1",
+      "--max-bytes",
+      "136314880"
+    ],
+    "unknown_no_repeat": true,
+    "max_new_allocations": 1
+  },
+  "parent_science_GO_commit": "6a1271ed2d6e183dabf6102440c266cc56f28a8b",
+  "all_parent_science_and_unknown_constraints_preserved": true
+}
