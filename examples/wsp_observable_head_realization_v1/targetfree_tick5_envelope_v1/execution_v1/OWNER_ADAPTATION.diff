@@ -1,0 +1,146 @@
+--- prior_cloud120
++++ bound_T5_owner60
+@@ -1,11 +1,11 @@
+ # Copyright 2026 Muvon Un Limited
+ # SPDX-License-Identifier: Apache-2.0
+-"""Single-child owner for the fixed66 script inside the provider process group.
++"""Single-child owner for the frozen target-free T5 stdlib script.
+ 
+ The science interval is measured from before Popen through actual wait/reap.
+-TERM begins at112s, KILL no later than114s, acceptance/reap boundary120s.
++TERM begins at56s, KILL no later than58s, acceptance/reap boundary60s.
+ No new session is made. The frozen child source must not fork descendants;
+-the outer provider retains its independent process-group cleanup.
++this owner signals only its direct child. No provider cleanup is inferred.
+ """
+ import hashlib, json, os, resource, signal, stat, subprocess, time
+ from pathlib import Path
+@@ -58,8 +58,8 @@
+ 
+ def child_limits(cpu_id):
+     os.sched_setaffinity(0, {cpu_id})
+-    resource.setrlimit(resource.RLIMIT_AS, (1073741824,1073741824))
+-    resource.setrlimit(resource.RLIMIT_CPU, (60,60))
++    resource.setrlimit(resource.RLIMIT_AS, (536870912,536870912))
++    resource.setrlimit(resource.RLIMIT_CPU, (45,45))
+     resource.setrlimit(resource.RLIMIT_FSIZE, (16777216,16777216))
+     resource.setrlimit(resource.RLIMIT_CORE, (0,0))
+ 
+@@ -71,14 +71,14 @@
+         if sum(os.fstat(f.fileno()).st_size for f in out_files) > 1048576:
+             reason = "log_acceptance_limit"
+             break
+-        if elapsed >= 112:
++        if elapsed >= 56:
+             reason = "owner_stop_threshold"
+             break
+-        sleep(min(0.05, 112-elapsed))
++        sleep(min(0.05, 56-elapsed))
+     if proc.poll() is None:
+         proc.terminate(); term = True
+         try:
+-            proc.wait(timeout=max(0.0,min(2.0,114-(clock()-started))))
++            proc.wait(timeout=max(0.0,min(2.0,58-(clock()-started))))
+             reaped = True
+         except subprocess.TimeoutExpired:
+             pass
+@@ -86,20 +86,20 @@
+         proc.kill(); killed = True
+     if not reaped:
+         try:
+-            proc.wait(timeout=max(0.0,120-(clock()-started)))
++            proc.wait(timeout=max(0.0,60-(clock()-started)))
+             reaped = True
+         except subprocess.TimeoutExpired:
+             reason = "child_reap_unconfirmed"
+     elapsed = clock() - started
+-    if elapsed > 120:
+-        reason = "owner_120s_boundary_exceeded"
++    if elapsed > 60:
++        reason = "owner_60s_boundary_exceeded"
+     log_bytes = sum(os.fstat(f.fileno()).st_size for f in out_files)
+     if log_bytes > 1048576:
+         reason = "log_acceptance_limit"
+     return {"child_reaped":reaped,"child_exit_code":proc.returncode,
+             "child_interval_seconds":elapsed,"termination_requested":term,
+             "kill_requested":killed,"reason":reason,"log_bytes":log_bytes,
+-            "accepted":reaped and proc.returncode==0 and elapsed<=120 and reason is None,
++            "accepted":reaped and proc.returncode==0 and elapsed<=60 and reason is None,
+             "descendant_quiescence_inferred":False}
+ 
+ def run(config, popen=subprocess.Popen, clock=time.monotonic, sleep=time.sleep):
+@@ -116,7 +116,7 @@
+     owner = Path(config["owner_dir"])
+     need(cwd.is_absolute() and cwd.resolve()==cwd and cwd.is_dir()
+          and owner.is_absolute() and owner.resolve()==owner
+-         and owner.parent==cwd, "OWNER_PATHS")
++         and owner.parent==Path(__file__).resolve().parent, "OWNER_PATHS")
+     cpu = config["cpu_id"]
+     need(type(cpu) is int and cpu in os.sched_getaffinity(0), "OWNER_CPU")
+     os.sched_setaffinity(0,{cpu})
+@@ -126,16 +126,16 @@
+         os.fsync(directory)
+     finally:
+         os.close(directory)
+-    emit_new(owner/"CLAIM.json",{"schema":"hepta-colab-single-child-owner-v1",
++    emit_new(owner/"CLAIM.json",{"schema":"hepta-local-T5-single-child-owner-v1",
+         "request_id":config["request_id"],"config_sha256":sha(
+             json.dumps(config,sort_keys=True,separators=(",",":")).encode()),
+         "maximum_launch_attempts":1,"new_session":False})
+-    result = {"schema":"hepta-colab-single-child-receipt-v1",
++    result = {"schema":"hepta-local-T5-single-child-receipt-v1",
+         "request_id":config["request_id"],"launch_attempted":False,
+         "child_started":False,"child_reaped":False,"child_exit_code":None,"accepted":False,
+         "status":"PREPARATION_FAILED","source_seal_sha256":config["source_seal_sha256"],
+         "actual_binding_sha256":config["actual_binding_sha256"],
+-        "scope":"one direct child; frozen child does not fork; outer provider owns group",
++        "scope":"one direct child; frozen child does not fork; no external provider group claim",
+         "no_new_session":True,"native_count_inferred":False}
+     proc = None
+     files = []
+@@ -153,15 +153,15 @@
+         result["launch_attempted"] = True
+         emit_new(owner/"LAUNCH_INTENT.json",{
+             "argv":argv,"cwd":str(cwd),"cpu_id":cpu,
+-            "AS_bytes":1073741824,"CPU_seconds":60,"stop_at_seconds":112,
+-            "kill_at_seconds":114,"reap_acceptance_seconds":120,
++            "AS_bytes":536870912,"CPU_seconds":45,"stop_at_seconds":56,
++            "kill_at_seconds":58,"reap_acceptance_seconds":60,
+             "stdin":"DEVNULL","start_new_session":False})
+         started = clock()
+         proc = popen(argv,cwd=str(cwd),env=env,stdin=subprocess.DEVNULL,
+             stdout=files[0],stderr=files[1],close_fds=True,start_new_session=False,
+             preexec_fn=lambda: child_limits(cpu))
+         result.update(child_started=True,child_pid=proc.pid,
+-                      provider_process_group=os.getpgrp())
++                      inherited_process_group=os.getpgrp())
+         outcome = supervise(proc,started,files,clock,sleep)
+         result.update(outcome)
+         result["status"] = ("CHILD_EXIT_ZERO_WITHIN_OWNER_BOUNDARY" if outcome["accepted"]
+@@ -173,7 +173,7 @@
+             try:
+                 if proc.poll() is None:
+                     proc.kill()
+-                proc.wait(timeout=max(0.0,120-(clock()-started)))
++                proc.wait(timeout=max(0.0,60-(clock()-started)))
+                 result["child_reaped"] = True
+                 result["child_exit_code"] = proc.returncode
+             except BaseException:
+@@ -184,7 +184,7 @@
+             f.flush(); os.fsync(f.fileno()); f.close()
+     result.setdefault("child_interval_seconds", None if started is None else clock()-started)
+     result["owner_post_log_fsync_seconds"] = None if started is None else clock()-started
+-    if result["child_interval_seconds"] is not None and result["child_interval_seconds"]>120:
++    if result["child_interval_seconds"] is not None and result["child_interval_seconds"]>60:
+         result["status"] = "OWNER_BOUNDARY_EXCEEDED"
+         result["accepted"] = False
+     result["original_logs"] = []
+@@ -193,7 +193,7 @@
+         if p.exists():
+             raw = p.read_bytes()
+             result["original_logs"].append({"path":name,"bytes":len(raw),"sha256":sha(raw)})
+-    result["receipt_durability_by_120s_claimed"] = False
++    result["receipt_durability_by_60s_claimed"] = False
+     emit_new(owner/"OWNER_RECEIPT.json",result)
+     return result
+ 
