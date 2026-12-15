@@ -1,0 +1,19 @@
+# 历史曝光目录原件打包；不重新扫描
+
+原唯一作业 H1a27ad4d614-10ced-1e27b 已成功。它的结果记录4160来源实例、3376独立物理签名、784重复，覆盖已绑定有限历史 source union；并不涵盖任意未知外部历史。本程序只打包其现存输出，不能生成新seed、世界、候选或新的签名。
+
+## 精确保留内容
+
+17件、4427610原字节：三份OCCURRENCES/SIGNATURES/SIGNATURE_HASHES目录文件；完整RETAINED_INPUT_AND_CATALOGUE_MANIFEST；RESULTS、CATALOGUE_CERTIFICATE、COMPLETE、SIGNATURE_SOURCE_AUDIT、STARTED；五件owner/child/stdout/stderr原件；完整INPUT_PINS、SOURCE_SEAL及原REQUEST。原REQUEST实际位于 control/REQUEST.json，按已保留CHILD_STARTED的argv绑定，不能误用公开源码包内control_v1文件名。
+
+三目录文件原封不动复制为ZIP_STORED，程序不解析其行、不重算3376签名或4160关联。只核元数据链、逐成员size/SHA、ZIP完整成员与全档SHA。后续root可从保留原件独立核内容。原始91输入不重新下载或复制；全部位置和不可变URL/成员身份由完整INPUT_PINS和原输出manifest保留，实际旧ROG文件不改。
+
+已有CATALOGUE_CERTIFICATE中的 registry_historical_not_covered_statement 是保留的早期registry原话；本次source-union最终范围由该证书的current_recovery_additions、完整确认集及RESULTS.source_union_complete描述，不能删改历史字段或扩大到未知记录。
+
+## 执行
+
+transport/CARRIER.json仅22093B，可用既有H binary_write、expected_version=absent、严格base64写到请求的唯一carrier路径。H_REQUEST_PENDING_GO为30s有界单进程：create-only写入四源/control文件并回读，随后同进程执行byte-only归档。资源1CPU/128MiB/CPU10/work20/alarm25/H30、32MiB磁盘准入。目录唯一，不尝试重复归档；部分输出与原件均保留，不清理旧目录、不更新refs。
+
+主包仅源码/AST/已知输出的只读元数据，尚未上传carrier或派发H。0网络下载、0旧signature函数调用、0世界或seed、0模型/DP。原服务端H状态日志由root另行保留；本ZIP含原任务自己记录的五件owner日志，不声称包含服务端所有元数据。
+
+归档的输出保留完整数据与来源，root决定私有证据挂树，不由此解锁任何新留出生成。PG3六子集实验与本归档完全独立，互不占用科学计数。
