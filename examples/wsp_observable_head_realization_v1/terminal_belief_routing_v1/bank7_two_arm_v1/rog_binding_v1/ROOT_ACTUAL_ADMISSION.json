@@ -1,0 +1,74 @@
+{
+  "schema": "bank7-actual-root-admission-v1",
+  "status": "GO_ONE_FROZEN_ACTUAL_ATTEMPT",
+  "stage_job": "1a27a3f2b0b-10ced-1db45",
+  "stage_receipt_identity": {
+    "bytes": 15331,
+    "sha256": "999a2d154a071518637b28b6a01aceadd36ea83fd07c22b3ad0ad54831ed4389"
+  },
+  "root_identity_checks": 77,
+  "source_review": {
+    "schema": "bank7-two-arm-root-source-review-v1",
+    "status": "SOURCE_AND_BINDING_REVIEW_PASS_PENDING_STAGE_RECEIPT",
+    "files_verified": 36,
+    "execution_files_verified": 13,
+    "read_in_full": [
+      "bank_common.py",
+      "retained_inputs.py",
+      "actor_capture.py",
+      "bank_evaluate.py",
+      "run_bank.py",
+      "qualify.py",
+      "route_bank7.py",
+      "bootstrap_bank.py",
+      "launch_once.py"
+    ],
+    "reused_exact_sources": [
+      "finite_value.py 4f889c30d1b09b3c33c30f3ba5d2d2bf0998fc03d8a233a658a89813bac9883c",
+      "risk.py 1fee1a7f472339d983850c0491a9a06d469c691ae293fa1e9e3974ea982e6266"
+    ],
+    "owner_diff": "18 lines: only budget/schema/comments, single-child control structure identical",
+    "actual_qualification": {
+      "fixed_cases": 10,
+      "status": "PASS",
+      "science_wall": 0.03310332099999869,
+      "owner_wall": 0.15225175099976695,
+      "new_qualification_replays": 0
+    },
+    "checks": [
+      "All32 complete A captures and exact scores/p/logit/masks/actions + mass-then-bank combined world hashes gate before either routing arm.",
+      "Two arms frozen independently; invalid raw bank7 probability rejects that arm without clipping.",
+      "All continuation/STOP words unchanged, T6 prefix actions unchanged; physical/network parameters unchanged.",
+      "T6 candidate occupancy must equal original A and exact root gain equals A-occupancy terminal reward differences.",
+      "Original posterior Bernoulli +/-1 minus terminal charge risk, eta and terminal-reward roundoff preserved.",
+      "230 selected roles and262 JSON decodes explicit; original A value/occupancy/risk reused; no baseline DP.",
+      "New per-root CVaR/Pnegative gate differs explicitly from other global-root trial; both arms retained.",
+      "Original NumPy deps are explicit bootstrap; actual ELF/module/extension/library identity bound; no same-old-complete-profile claim."
+    ],
+    "scope": {
+      "parameter_edits": 0,
+      "full_B49_weight_realization": false,
+      "true_law_posterior": false,
+      "fresh_holdout": false,
+      "live_profit": false,
+      "training_superiority": false
+    },
+    "pending": [
+      "Authoritative successful single byte-stage and full receipt identity checks",
+      "One actual full forward/two-arm measurement; no scientific retry"
+    ]
+  },
+  "exact_request_identity": {
+    "bytes": 806,
+    "sha256": "fc1a2db1edec712218b2ae110d06a72d9830b5843e1747243e73e00ecf4054c0"
+  },
+  "dispatch_owner": "/root/qvi_repair",
+  "root_will_not_duplicate_dispatch": true,
+  "original_predict_cap": 15066,
+  "candidate_value_pass_cap": 128,
+  "candidate_occupancy_pass_cap": 128,
+  "candidate_risk_pass_cap": 128,
+  "no_scientific_retry": true,
+  "model_parameter_edits": 0,
+  "automatic_adoption": false
+}
