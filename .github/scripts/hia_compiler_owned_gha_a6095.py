@@ -21,12 +21,12 @@ EXECUTION_ENABLED = True
 PLAN_SCHEMA = "hepta.audit.compiler-owned-gha-public-plan.v1"
 RESULT_SCHEMA = "hepta.audit.compiler-owned-gha-transport-result.v1"
 OWNER_SCHEMA = "hepta.audit.compiler-owned-gha-transport-owner.v1"
-SOURCE_COMMIT = "f633278170d7c82d09fd13548fdad017cc6827f7"
-SOURCE_TREE = "6e6ceeb64e309d2e4ae781abee7db44a5102e00e"
-SOURCE_MAP = {"bytes":937916,"sha256":"29dc27e39f5aef88e863a7f7d4b90c8b18f42022307b6f4ce87924babda20f8e","git_blob":"dc2746a97df796e5b4851bc5aaa81a1f9877c442"}
+SOURCE_COMMIT = "2f338f92064e5b67f2d3b77f15ab4469ab4a67b1"
+SOURCE_TREE = "9c9c34ea948af14fa1ab79b5ea017403cf28fae8"
+SOURCE_MAP = {"bytes":937916,"sha256":"99c00edd8705235e8c1526fff5515f348a94a7f2161ee0c77c18b95384301bd2","git_blob":"cacef7aac5d8f5d89d2f32438b62307308fc950a"}
 PRODUCT_OWNER = {"bytes": 17601, "git_blob": "6f600ab75894859b9840c0311cc8891a67b6c53a",
                  "sha256": "36946082b3345f45ee2b28f1f810a22936d182a586cd0404154dfb01b3bd53a2"}
-BRANCH = "refs/heads/fix/hia-compiler-owned-historical-gha-a6095"
+BRANCH = "refs/heads/audit/hia-compiler-owned-checked-data-gha-a6095"
 PHASE_SECONDS = {"compile": 480, "owned": 120}
 TRANSPORT_LIMITS = {"compile_seconds": 480, "owned_seconds": 120, "cleanup_seconds": 3,
                     "preflight_seconds": 60, "post_readback_seconds": 30,
@@ -320,7 +320,7 @@ def require_plan(plan):
             and type(plan.get("execution_enabled")) is bool
             and wire(plan.get("transport_limits")) == wire(TRANSPORT_LIMITS)
             and type(plan.get("source_file_count")) is int and plan["source_file_count"] == 3394
-            and type(plan.get("source_bytes")) is int and plan["source_bytes"] == 92314097
+            and type(plan.get("source_bytes")) is int and plan["source_bytes"] == 92332666
             and type(plan.get("source_authority_files_including_contract")) is int
             and plan["source_authority_files_including_contract"] == 1196
             and plan.get("entry") == "f0"

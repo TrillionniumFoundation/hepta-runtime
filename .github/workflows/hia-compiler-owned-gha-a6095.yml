@@ -1,9 +1,9 @@
-name: HIA historical full-f0 compiler-owned GHA qualification A6095
+name: HIA checked-data full-f0 compiler-owned GHA qualification A6095
 
 on:
   push:
     branches:
-      - fix/hia-compiler-owned-historical-gha-a6095
+      - audit/hia-compiler-owned-checked-data-gha-a6095
     paths:
       - .github/workflows/hia-compiler-owned-gha-a6095.yml
       - .github/scripts/qualify_compiler_owned_gha_a6095.py
@@ -12,6 +12,7 @@ on:
       - .github/scripts/hia_compiler_owned_gha_plan_a6095.json
       - .github/scripts/hia_compiler_owned_gha_source_map_a6095.json
       - .github/scripts/test_hia_compiler_owned_gha_a6095.py
+      - .github/scripts/hia_compiler_owned_gha_log_evidence_a6095.py
 
 permissions:
   contents: read
@@ -23,7 +24,7 @@ concurrency:
 jobs:
   fixed-f0:
     # Root must review and explicitly activate the complete source/pin delta.
-    if: ${{ true && github.event_name == 'push' && github.ref == 'refs/heads/fix/hia-compiler-owned-historical-gha-a6095' && github.run_attempt == 1 }}
+    if: ${{ true && github.event_name == 'push' && github.ref == 'refs/heads/audit/hia-compiler-owned-checked-data-gha-a6095' && github.run_attempt == 1 }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -40,7 +41,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: TrillionniumFoundation/Hepta
-          ref: f633278170d7c82d09fd13548fdad017cc6827f7
+          ref: 2f338f92064e5b67f2d3b77f15ab4469ab4a67b1
           path: hepta-source
           fetch-depth: 1
           persist-credentials: false
@@ -59,20 +60,21 @@ jobs:
           mkdir -m 700 "$task"
           mkdir -m 700 "$task/home" "$task/tmp" "$task/source-controls"
           test "$(git --no-optional-locks -C controller rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git --no-optional-locks -C controller rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA d83590fe004b587a3470aeadba7cf63040fea5d8"
+          test "$(git --no-optional-locks -C controller rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA f08b445998eb23c53b8ae6155ff2ab9d399dd772"
           git --no-optional-locks -C hepta-source rev-parse HEAD > "$task/source-head.before"
           git --no-optional-locks -C hepta-source rev-parse 'HEAD^{tree}' > "$task/source-tree.before"
-          test "$(cat "$task/source-head.before")" = f633278170d7c82d09fd13548fdad017cc6827f7
-          test "$(cat "$task/source-tree.before")" = 6e6ceeb64e309d2e4ae781abee7db44a5102e00e
+          test "$(cat "$task/source-head.before")" = 2f338f92064e5b67f2d3b77f15ab4469ab4a67b1
+          test "$(cat "$task/source-tree.before")" = 9c9c34ea948af14fa1ab79b5ea017403cf28fae8
           git --no-optional-locks -C hepta-source status --porcelain=v1 --untracked-files=all > "$task/source-status.before"
           test ! -s "$task/source-status.before"
           sha256sum --check --strict <<'PINS'
-          08e0a33e2620790c1be3a9d12645b197ec14ac89f8fbe498aece544ef6fda642  controller/.github/scripts/qualify_compiler_owned_gha_a6095.py
-          93a4b34909b8f215159f274fa86e9a5965c4a3a0990cdc0fd77a6ea20b19b8c2  controller/.github/scripts/hia_compiler_owned_gha_owner_a6095.py
-          ca34cf70975c1bd68b399be636b19dd0181fbbfd1a882f70cf38c60860ba18fe  controller/.github/scripts/hia_compiler_owned_gha_a6095.py
-          a9e5024902b25f46fc4677cfc4d47cb035d30007c2ce443888476c09e968b56a  controller/.github/scripts/hia_compiler_owned_gha_plan_a6095.json
-          29dc27e39f5aef88e863a7f7d4b90c8b18f42022307b6f4ce87924babda20f8e  controller/.github/scripts/hia_compiler_owned_gha_source_map_a6095.json
-          c8ebf18d1396d8bf124bb5650810670603af90c1783658772c5a5a89334b2caf  controller/.github/scripts/test_hia_compiler_owned_gha_a6095.py
+          29893d87632b6f1da5aa16fb4e2b81e066a59b2f469b7348fa485399cdd80fe7  controller/.github/scripts/qualify_compiler_owned_gha_a6095.py
+          480351b27f6471e1bdfde59590aa0e09a6876a18529e02be868b6f86a661da1f  controller/.github/scripts/hia_compiler_owned_gha_owner_a6095.py
+          f04b4c6138a27eff0bb169a726f9cf32dad40faa5539ce364533019d5bd869d0  controller/.github/scripts/hia_compiler_owned_gha_a6095.py
+          d1c42ee7364fa54c4e4ca3c14bd0046a881e27835d981bdfd3107b9af98f4aa0  controller/.github/scripts/hia_compiler_owned_gha_plan_a6095.json
+          99c00edd8705235e8c1526fff5515f348a94a7f2161ee0c77c18b95384301bd2  controller/.github/scripts/hia_compiler_owned_gha_source_map_a6095.json
+          f98747a2fc05371d440cc225c42dac512f83ea273f388fcbbdd8c12212fa9467  controller/.github/scripts/test_hia_compiler_owned_gha_a6095.py
+          a1f68369fbfac71f845bedd965302ec312bad762458f12c171e514cb0389ea61  controller/.github/scripts/hia_compiler_owned_gha_log_evidence_a6095.py
           PINS
       - name: Install ordinary CI build dependencies
         timeout-minutes: 3
@@ -94,11 +96,24 @@ jobs:
           set -euo pipefail
           task="$RUNNER_TEMP/compiler-owned-gha-a6095-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           python_path="$(command -v python)"
+          set +e
           env -i PATH=/usr/bin:/bin HOME="$task/home" TMPDIR="$task/tmp" \
             LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 \
             /usr/bin/timeout --signal=TERM --kill-after=3s 30s \
             "$python_path" -I -B "$GITHUB_WORKSPACE/controller/.github/scripts/test_hia_compiler_owned_gha_a6095.py" \
             --source-controls > "$task/source-controls/stdout" 2> "$task/source-controls/stderr"
+          f0_source_rc=$?
+          set -e
+          f0_terminal_rc=0
+          (
+            set -C
+            printf '%s\n' "$f0_source_rc" > "$task/source-controls/outer-returncode.txt" || exit 1
+            printf '{"schema":"hepta.audit.compiler-owned-gha-command-terminal.v1","phase":"source12","returncode":%d,"attempts":1,"recorded_after_command_return":true,"is_job_terminal":false}\n' "$f0_source_rc" > "$task/source-controls/outer-terminal.json" || exit 1
+          ) || f0_terminal_rc=$?
+          if [ "$f0_source_rc" -ne 0 ]; then
+            exit "$f0_source_rc"
+          fi
+          exit "$f0_terminal_rc"
       - name: Fixed same-job public compile then owned RWW qualification
         shell: bash
         run: |
@@ -107,16 +122,29 @@ jobs:
           python_path="$(command -v python)"
           # The reused subreaper owner controls 480/120 + cleanup3. A shell
           # timeout is not substituted for product or descendant cleanup.
+          set +e
           env -i PATH=/usr/bin:/bin HOME="$task/home" TMPDIR="$task/tmp" \
             LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 \
             "$python_path" -I -B "$GITHUB_WORKSPACE/controller/.github/scripts/hia_compiler_owned_gha_a6095.py" \
             --source "$GITHUB_WORKSPACE/hepta-source" \
             --task-root "$task/evidence" \
             --plan "$GITHUB_WORKSPACE/controller/.github/scripts/hia_compiler_owned_gha_plan_a6095.json" \
-            --plan-sha256 a9e5024902b25f46fc4677cfc4d47cb035d30007c2ce443888476c09e968b56a \
+            --plan-sha256 d1c42ee7364fa54c4e4ca3c14bd0046a881e27835d981bdfd3107b9af98f4aa0 \
             --controller-commit "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID" \
             --run-attempt "$GITHUB_RUN_ATTEMPT" --ref "$GITHUB_REF" \
             > "$task/controller.stdout" 2> "$task/controller.stderr"
+          f0_controller_rc=$?
+          set -e
+          f0_terminal_rc=0
+          (
+            set -C
+            printf '%s\n' "$f0_controller_rc" > "$task/outer-returncode.txt" || exit 1
+            printf '{"schema":"hepta.audit.compiler-owned-gha-command-terminal.v1","phase":"controller","returncode":%d,"attempts":1,"recorded_after_command_return":true,"is_job_terminal":false}\n' "$f0_controller_rc" > "$task/outer-terminal.json" || exit 1
+          ) || f0_terminal_rc=$?
+          if [ "$f0_controller_rc" -ne 0 ]; then
+            exit "$f0_controller_rc"
+          fi
+          exit "$f0_terminal_rc"
       - name: Preserve final source checkout identity
         if: always()
         shell: bash
@@ -127,14 +155,25 @@ jobs:
           git --no-optional-locks -C hepta-source rev-parse HEAD > "$task/source-head.after"
           git --no-optional-locks -C hepta-source rev-parse 'HEAD^{tree}' > "$task/source-tree.after"
           git --no-optional-locks -C hepta-source status --porcelain=v1 --untracked-files=all > "$task/source-status.after"
-          test "$(cat "$task/source-head.after")" = f633278170d7c82d09fd13548fdad017cc6827f7
-          test "$(cat "$task/source-tree.after")" = 6e6ceeb64e309d2e4ae781abee7db44a5102e00e
+          test "$(cat "$task/source-head.after")" = 2f338f92064e5b67f2d3b77f15ab4469ab4a67b1
+          test "$(cat "$task/source-tree.after")" = 9c9c34ea948af14fa1ab79b5ea017403cf28fae8
           test ! -s "$task/source-status.after"
+      - name: Emit complete small original evidence
+        if: always()
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          task="$RUNNER_TEMP/compiler-owned-gha-a6095-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          sha256sum --check --strict <<'PINS'
+          a1f68369fbfac71f845bedd965302ec312bad762458f12c171e514cb0389ea61  controller/.github/scripts/hia_compiler_owned_gha_log_evidence_a6095.py
+          PINS
+          python -I -B "$GITHUB_WORKSPACE/controller/.github/scripts/hia_compiler_owned_gha_log_evidence_a6095.py" "$task"
       - name: Retain all original observations and partial failure evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: compiler-owned-historical-full-f0-f63327-${{ github.run_id }}-${{ github.run_attempt }}
+          name: compiler-owned-checked-data-full-f0-2f338f-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/compiler-owned-gha-a6095-${{ github.run_id }}-${{ github.run_attempt }}/
           if-no-files-found: warn
           include-hidden-files: true

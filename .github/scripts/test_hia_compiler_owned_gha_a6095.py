@@ -51,14 +51,14 @@ class CompilerOwnedGhaSourceTests(unittest.TestCase):
         with patch.object(CONTROL, "EXECUTION_ENABLED", False):
             with self.assertRaises(CONTROL.Hold):
                 CONTROL.require_plan(disabled)
-        self.assertEqual(PLAN["product_commit"], "f633278170d7c82d09fd13548fdad017cc6827f7")
-        self.assertEqual(PLAN["product_tree"], "6e6ceeb64e309d2e4ae781abee7db44a5102e00e")
+        self.assertEqual(PLAN["product_commit"], "2f338f92064e5b67f2d3b77f15ab4469ab4a67b1")
+        self.assertEqual(PLAN["product_tree"], "9c9c34ea948af14fa1ab79b5ea017403cf28fae8")
         self.assertEqual((METHOD.COLD_SECONDS, METHOD.BUILD_SECONDS, METHOD.TARGET_SECONDS,
                           METHOD.CLEANUP_SECONDS, METHOD.COMPILE_ACCEPTANCE_SECONDS,
                           METHOD.POST_SECONDS, METHOD.PER_REGION, METHOD.AGGREGATE),
                          (180, 180, 2, 3, 420, 30, 1048576, 3145728))
         self.assertEqual(CONTROL.PHASE_SECONDS, {"compile": 480, "owned": 120})
-        self.assertEqual(CONTROL.BRANCH, "refs/heads/fix/hia-compiler-owned-historical-gha-a6095")
+        self.assertEqual(CONTROL.BRANCH, "refs/heads/audit/hia-compiler-owned-checked-data-gha-a6095")
         self.assertEqual(PLAN["activation"]["controller_ref"], CONTROL.BRANCH)
         self.assertEqual(METHOD.ARGUMENT_ROLES,
                          ("compiler_input", "compiler_output", "compiler_workspace"))
@@ -68,7 +68,7 @@ class CompilerOwnedGhaSourceTests(unittest.TestCase):
         self.assertEqual(METHOD.pin(raw), PLAN["source_map"])
         inventory = json.loads(raw)
         self.assertEqual((inventory["file_count"], inventory["total_bytes"]),
-                         (3394, 92314097))
+                         (3394, 92332666))
         rows = {row["path"]: {key: row[key] for key in ("bytes", "sha256", "git_blob")}
                 for row in inventory["files"]}
         self.assertEqual(len(rows), 3394)
@@ -127,7 +127,7 @@ class CompilerOwnedGhaSourceTests(unittest.TestCase):
             plan["execution_enabled"] = True
             CONTROL.require_plan(plan)
             for key, value in (("source_file_count", 3394.0),
-                               ("source_bytes", 92314097.0),
+                               ("source_bytes", 92332666.0),
                                ("source_authority_files_including_contract", 1196.0),
                                ("caller_supplied_program", 0), ("entry", "f1")):
                 bad = copy.deepcopy(plan)

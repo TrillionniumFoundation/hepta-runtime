@@ -24,8 +24,8 @@ import stat
 import sys
 import time
 
-PRODUCT_COMMIT = "f633278170d7c82d09fd13548fdad017cc6827f7"
-PRODUCT_TREE = "6e6ceeb64e309d2e4ae781abee7db44a5102e00e"
+PRODUCT_COMMIT = "2f338f92064e5b67f2d3b77f15ab4469ab4a67b1"
+PRODUCT_TREE = "9c9c34ea948af14fa1ab79b5ea017403cf28fae8"
 PYTHON_POLICY = {
     "environment_policy": "ordinary-github-actions-job.v1",
     "version": "3.14.10", "jsonschema_version": "4.26.0",
@@ -297,7 +297,7 @@ def source_binding(root, plan, map_path):
     raw, _ = read_file(map_path, 2 << 20, plan["source_map"], private=False)
     inventory = json.loads(raw)
     if (inventory.get("schema") != "hepta.audit.full-source-blob-map.v1"
-            or inventory["file_count"] != 3394 or inventory["total_bytes"] != 92314097):
+            or inventory["file_count"] != 3394 or inventory["total_bytes"] != 92332666):
         raise ValueError("fixed full source map differs")
     actual = {}
     for row in inventory["files"]:
