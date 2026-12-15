@@ -1,0 +1,142 @@
+{
+  "schema": "wsp-fresh32-arm-attribution-readonly-audit-v1",
+  "repository": "TrillionniumFoundation/hepta-runtime",
+  "read_commit": "692d5b326f7a5baefe3e657a5565cd6c949c8614",
+  "sources": {
+    "results": {
+      "path": "examples/wsp19_checkpoint_research/neuron/fresh_compile_holdout_v3_results/run/RESULTS.json",
+      "blob": "88f19533d0b01968dfa2aede8d47f9e51b1c5a46",
+      "expected_sha256": "7660c87793cfae54bf792541f374e3627afb7aa1b6fa2ae7613bc07f8a68973a"
+    },
+    "candidates": {
+      "path": "examples/wsp19_checkpoint_research/neuron/fresh_compile_holdout_v3_results/run/CANDIDATES_FROZEN.json",
+      "blob": "ab0bd867a98f99d9e333360b36de340c2bbad631"
+    },
+    "Q26": {
+      "path": "examples/wsp26_fixed_policy_margin/evidence/cloud/run/RESULTS.json",
+      "blob": "f23e74e84b494adc2921f9a541c85b35ddbaef3c"
+    }
+  },
+  "actual_fresh32_status": "complete_v3_all32_five_arms_two_laws",
+  "worlds": {
+    "iid": 16,
+    "ood": 16
+  },
+  "arm_names": [
+    "A",
+    "compiled_qp",
+    "direct_ridge",
+    "gd_20000",
+    "positive_margin_qp"
+  ],
+  "fresh32_candidate_canonical": {
+    "A": "a8ee86a325ff01069177f33b3c7f617d5d2fa7135336779d99a261e43a1a3ea2",
+    "compiled_qp": "c0f827f62727157bb990552e0f8c7edc856c360047b2286c208f6b81736d34bb",
+    "direct_ridge": "624046187a4d2144dabd92dec970ccb71b47abbd610f6dab2e51c330010c6a4e",
+    "gd_20000": "cef17a458b0999eed5e6435ca0c16ca8c2705bdb8e5009ece57e2fc2b349ac32",
+    "positive_margin_qp": "56ce773e13bfa97e8a35266dacb1b222b24380195967adaa8b89e839274f4ad2"
+  },
+  "Q26_identity": "3245dc1fd3de2606c222fdbb812d67409fcf8d368ce7f81dfe5a9bbb6664ab15",
+  "Q26_new_holdout_flag": false,
+  "Q26_is_one_of_these_fresh32_arms": false,
+  "selected_fields": [
+    {
+      "json_path": "aggregate.iid.laws.learned.compiled_qp",
+      "all_state_negative_count": 241,
+      "tested_state_nonregression": false,
+      "negative_root_worlds": 6,
+      "mean_root_delta_from_A": 0.02565546342228438
+    },
+    {
+      "json_path": "aggregate.iid.laws.learned.positive_margin_qp",
+      "all_state_negative_count": 241,
+      "tested_state_nonregression": false,
+      "negative_root_worlds": 6,
+      "mean_root_delta_from_A": 0.02565546342228438
+    },
+    {
+      "json_path": "aggregate.iid.laws.learned.gd_20000",
+      "all_state_negative_count": 741,
+      "tested_state_nonregression": false,
+      "negative_root_worlds": 8,
+      "mean_root_delta_from_A": -0.05486765963265548
+    },
+    {
+      "json_path": "aggregate.iid.laws.independent.compiled_qp",
+      "all_state_negative_count": 229,
+      "tested_state_nonregression": false,
+      "negative_root_worlds": 6,
+      "mean_root_delta_from_A": 0.029368627150422412
+    },
+    {
+      "json_path": "aggregate.iid.laws.independent.positive_margin_qp",
+      "all_state_negative_count": 229,
+      "tested_state_nonregression": false,
+      "negative_root_worlds": 6,
+      "mean_root_delta_from_A": 0.029368627150422412
+    },
+    {
+      "json_path": "aggregate.iid.laws.independent.gd_20000",
+      "all_state_negative_count": 718,
+      "tested_state_nonregression": false,
+      "negative_root_worlds": 7,
+      "mean_root_delta_from_A": -0.05397972881314581
+    },
+    {
+      "json_path": "aggregate.ood.laws.learned.compiled_qp",
+      "all_state_negative_count": 61,
+      "tested_state_nonregression": false,
+      "negative_root_worlds": 2,
+      "mean_root_delta_from_A": 0.01695215885477389
+    },
+    {
+      "json_path": "aggregate.ood.laws.learned.positive_margin_qp",
+      "all_state_negative_count": 61,
+      "tested_state_nonregression": false,
+      "negative_root_worlds": 2,
+      "mean_root_delta_from_A": 0.01695215885477389
+    },
+    {
+      "json_path": "aggregate.ood.laws.learned.gd_20000",
+      "all_state_negative_count": 229,
+      "tested_state_nonregression": false,
+      "negative_root_worlds": 3,
+      "mean_root_delta_from_A": -0.025316058590950707
+    },
+    {
+      "json_path": "aggregate.ood.laws.independent.compiled_qp",
+      "all_state_negative_count": 61,
+      "tested_state_nonregression": false,
+      "negative_root_worlds": 2,
+      "mean_root_delta_from_A": 0.017000581501898173
+    },
+    {
+      "json_path": "aggregate.ood.laws.independent.positive_margin_qp",
+      "all_state_negative_count": 61,
+      "tested_state_nonregression": false,
+      "negative_root_worlds": 2,
+      "mean_root_delta_from_A": 0.017000581501898173
+    },
+    {
+      "json_path": "aggregate.ood.laws.independent.gd_20000",
+      "all_state_negative_count": 227,
+      "tested_state_nonregression": false,
+      "negative_root_worlds": 3,
+      "mean_root_delta_from_A": -0.022942700989301602
+    }
+  ],
+  "conclusion": [
+    "229 IID/61 OOD independent-law negative states belong to compiled_qp and positive_margin_qp, not Q26.",
+    "The actual fresh32 gd_20000 canonical cef17a45... also FAILS all-state nonregression; it has718/227 independent-law and741/229 learned-law negative states.",
+    "Q26 canonical3245dc1f... is absent from this five-arm fresh32 record; its own published WSP26 result says new_holdout=false. These records establish neither fresh32 PASS nor fresh32 FAIL for Q26.",
+    "If a different later Q26/GD fresh32 run exists, it needs its own actual RESULT and candidate hash binding. Inherited prose alone cannot transfer these pass/fail counts."
+  ],
+  "new_execution": {
+    "models": 0,
+    "DP": 0,
+    "native": 0,
+    "solver": 0,
+    "schedule_generation": 0
+  },
+  "repository_search_scope": "untruncated Runtime tree at read_commit plus bounded explicit historical result/source reads; no claim that another repository or unpublished artifact cannot contain a later run."
+}
