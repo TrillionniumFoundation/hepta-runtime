@@ -649,7 +649,47 @@ run qualifies the recorded Runtime commit with the frozen Hepta commit. It does
 not qualify the latest Hepta main, update the producer pin, or deploy a worker.
 Changing that pin requires a separately reviewed producer/source pair.
 
-The audited lane selects Hepta `19a1453e6b3c06feafd3def2b02bdb4302030d59`
+The audited lane selects Hepta `58062c5f39e73b652f1979e979e4a7908203dcc6`
+(tree `308d61456d9765d0cf095b9001f0f3b813edab7d`). This source combines the
+narrow disposable-child I/O change with main
+`a860309959ca8a37475ec9b239ac566687b0a826`, preserving that main's public
+backend discovery, assembly CLI and final NDU qualification-budget repairs.
+The product changes relative to that main are the same child I/O functions,
+five focused controls, and the normal author's regenerated support contract.
+Execution, seals, ABI, trap handling and the outer 180+3-second cold limit are
+unchanged by the I/O change.
+
+[The original source-control run](https://github.com/TrillionniumFoundation/Hepta/actions/runs/49481836888)
+completed five I/O and 48 original source/VM controls with zero skips, plus
+the normal support-contract writer and check. Its
+[complete original evidence](https://github.com/TrillionniumFoundation/Hepta/tree/4bbdd56fb19bb3ed8033a79e8ba7a08fbb17a985/docs/audit/evidence/current-main-io-source-58062c-38b4)
+retains all 37 artifact members, full source/physical maps and original owners.
+The generated contract changed only the two modified source-file hashes.
+These source controls do not qualify the new Runtime/Hepta pair.
+
+The same frozen Hepta source then completed its single original
+[standalone cold run](https://github.com/TrillionniumFoundation/Hepta/actions/runs/49484996190)
+in 142.935062192 seconds under the original 180+3-second budget and two workers.
+All 11 cold checks, 5149 inner checks and 38 phases passed; B1, B2 and B3
+were byte-identical, with the original modified-source fixed point retained.
+The complete support contract contains 1142 source-identity entries; all were
+retained in the 1143-file export including that contract. The full source and
+physical maps were unchanged. Its
+[original reports and complete archive readback](https://github.com/TrillionniumFoundation/Hepta/tree/0ac4bbe8ea7ad67437c589dfefb85dedb5a5d894/docs/audit/evidence/current-main-io-cold-58062c-38b4)
+bind this result to that one source and run. This standalone result does not
+qualify the newly selected Runtime pair; the audited lane must construct and
+observe its own cold/B3 and complete all following stages.
+
+Runtime PR 471's prior `19a1453e` pair completed its own audited and exact/
+prospective Rust runs and merged as
+`7616e33b9aab8deca1caa2182f1902400822f2bd`. Its
+[original reports and merge identity](https://github.com/TrillionniumFoundation/hepta-runtime/tree/42c936f0b6000c87bf7f121ccd90e7941b9654d9/docs/audit/evidence/runtime-pr471-rust-and-merge-38b4)
+remain attached to that source pair. The newly selected `58062c5f` requires
+its own cold/B3, language, Typed and actual MCP/SSH/native observations.
+No previous reports, installed images, elapsed times or qualification are
+transferred. Updating the pin does not deploy a worker.
+
+The previous audited pin selected Hepta `19a1453e6b3c06feafd3def2b02bdb4302030d59`
 (tree `917cc7e4328d8b85398cc3a306a66d098f73ec8d`). This successor of
 `dafd797f12c3175241d5977166a243db51b2cea7` changes four disposable-child file
 operations, adds five focused controls, and includes the unchanged normal
