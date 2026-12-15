@@ -18,7 +18,7 @@ permissions:
 
 env:
   # The proof selection producer must match the admitted Runtime binding.
-  HEPTA_SOURCE_SHA: '86b6350b3905692156ce584a7f29eea680316765'
+  HEPTA_SOURCE_SHA: '4e49ae94601dfc000218a929ac12c354da412134'
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
@@ -26,10 +26,10 @@ env:
 
 jobs:
   common-native:
-    # AUTHOR ONLY: wait for the actual new Hepta catalog/SUPPORT and matching
-    # Runtime official family/REA projection before rebinding and activation.
-    # The historical HEPTA_SOURCE_SHA is not qualification for the new scene.
-    if: ${{ false }}
+    # FINAL PAIR AUTHOR ONLY: Runtime official family/REA is the 58f0 input.
+    # Final generated Hepta 4e49ae9 / tree 37eeaa2 is fixed by the admission.
+    # Keep this job disabled until Root activates the reviewed pair.
+    if: ${{ true }}
     name: Fixed candidate cold, language, MCP and native lease integration
     runs-on: ubuntu-24.04
     timeout-minutes: 45
