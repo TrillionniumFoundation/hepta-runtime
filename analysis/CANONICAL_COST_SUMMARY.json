@@ -1,0 +1,339 @@
+{
+  "candidate_scope": {
+    "not_established": [
+      "original 180-second gate now passes",
+      "CI-runner performance gain",
+      "all wall-minus-native time is Python startup",
+      "native qualification of a new source"
+    ],
+    "possible_change": "Avoid cold pathlib import only for exact ordinary absolute POSIX strings; lazily retain Path conversion for every other input shape. Replace only four file I/O calls with helpers using the same modes and close-before-consume order.",
+    "unchanged": [
+      "process count and fresh exec",
+      "deadline180 and workers2",
+      "per-child limits and loader branches",
+      "seals, ABI, trap semantics",
+      "every original case and whole-source checks"
+    ]
+  },
+  "critical_path": {
+    "bounds_are_exact_phase_start_times": false,
+    "cleanup_start_ns": 575008888515,
+    "completed_phase_processes": 36,
+    "explicit_traps_modified_remaining_upper_bound_ns": 263942508,
+    "explicit_traps_original_remaining_upper_bound_ns": 947959493,
+    "first_phase_start_relative_ns": 54676648934,
+    "keyword_modified_archive_complete": false,
+    "keyword_modified_checks": 44,
+    "keyword_modified_process_end_relative_ns": 179660821291,
+    "keyword_modified_process_returncode": 0,
+    "pending_families": [
+      "keyword-modified",
+      "explicit-traps-original",
+      "explicit-traps-modified"
+    ],
+    "qualification_start_ns": 395084124716,
+    "sealed_phase_archives": 35
+  },
+  "kind": "read-only analysis of existing original reports",
+  "leaf_occurrence_accounting": {
+    "combined_count": 1176,
+    "combined_wall_ns": 50996049002,
+    "counts": {
+      "linked-selfhost": 960,
+      "linked-selfhost_child_failed": 12,
+      "linked-selfhost_native_fields": 948,
+      "linked-selfhost_returned": 948,
+      "seed-shared": 216,
+      "seed-shared_child_failed": 12,
+      "seed-shared_native_fields": 204,
+      "seed-shared_returned": 204
+    },
+    "duplicate_identities": [],
+    "known_native_fields": 1152,
+    "known_native_ns": 1936116322,
+    "method": "Walk all 36 phase reports. A timing leaf has wall_elapsed_ns and no descendant dictionary with wall_elapsed_ns. Select only explicit format seed-shared or linked-selfhost. Unique identity is phase family, compiler label, case, format. No duplicate identity was found.",
+    "not_included": "28 unformatted linked-family observations and native flat observer observations are separate; no inferred durations are assigned to them.",
+    "sums": {
+      "linked-selfhost_native_ns": 1931706715,
+      "linked-selfhost_wall_ns": 42115925243,
+      "seed-shared_native_ns": 4409607,
+      "seed-shared_wall_ns": 8880123759
+    },
+    "unknown_native_fields": 24
+  },
+  "local_import_only_observation": {
+    "median_paired_delta_ns": 6426722.0,
+    "pairs": 24,
+    "python": {
+      "path": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "sha256": "ffa91f4fb142089dcfe1b2b874ce8641ef1a6f55c2505b8a81ca687ed7b8e796",
+      "version": "3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]"
+    },
+    "raw_result_sha256": "1922a1a65baa6ca1b1e6f6e2520ce759f81a37ba0ffdd598301b86a92cd221f8",
+    "scope": "Local CPython stdlib imports only; no product imports, no child main, no native code/caps/permission tests; not original GitHub runner performance.",
+    "summary": {
+      "with_pathlib": {
+        "max_ns": 106020919,
+        "median_ns": 45125028.0,
+        "min_ns": 39262487
+      },
+      "without_pathlib": {
+        "max_ns": 101612993,
+        "median_ns": 39695179.5,
+        "min_ns": 27568557
+      }
+    }
+  },
+  "original": {
+    "artifact_bytes": 66637240,
+    "artifact_id": 16822537203,
+    "artifact_sha256": "a133e15c705d943a155021f65c7233947ae232d828319fafdb8bca43126de034",
+    "hepta_commit": "dafd797f12c3175241d5977166a243db51b2cea7",
+    "job_id": 152111513861,
+    "original_status": "QUALIFICATION_TIMEOUT",
+    "qualification_seconds": 180,
+    "run_id": 49418260662,
+    "runtime_commit": "70ff5927b1605cef632ea5c15c2bd6847a2d4886",
+    "workers": 2
+  },
+  "original_data": {
+    "complete_53_reports_zip_git": "462aa75994a561488ae8746060c7e9ccb53cca31",
+    "complete_53_reports_zip_sha256": "74d2984125fbfc6f7e51213cfd8774f453fae27879d9d8012bae73aebc6b4d43",
+    "cost_reader_job_id": 152223596295,
+    "cost_reader_result_git": "3dc8592761a104c69f3c0726a357eff4e1afe7a0",
+    "cost_reader_run_id": 49450839870,
+    "expanded_bytes": 34689380,
+    "first_summary_git": "f37c25cc41ac03be47162f4ea234cf218ec1b0a0",
+    "local_stdlib_zip_sha256_and_all_members_git_sha256_verified": true,
+    "manifest_git": "7ca02450c5fa01e393a1ae5373e6026f58c19d03",
+    "original_reader_result_git": "e986e81cdcbba99d570f3f3b7ada410f13018b57",
+    "report_count": 53,
+    "repository": "TrillionniumFoundation/hepta-runtime"
+  },
+  "phase_elapsed_rows": [
+    {
+      "compiler": "modified",
+      "elapsed_ns": 1430879340,
+      "family": "bulk",
+      "name": "phase-bulk-modified.json"
+    },
+    {
+      "compiler": "original",
+      "elapsed_ns": 1443091285,
+      "family": "bulk",
+      "name": "phase-bulk-original.json"
+    },
+    {
+      "compiler": "modified",
+      "elapsed_ns": 8169895918,
+      "family": "capacity",
+      "name": "phase-capacity-modified.json"
+    },
+    {
+      "compiler": "original",
+      "elapsed_ns": 8154671779,
+      "family": "capacity",
+      "name": "phase-capacity-original.json"
+    },
+    {
+      "compiler": "modified",
+      "elapsed_ns": 1516254574,
+      "family": "cfg",
+      "name": "phase-cfg-modified.json"
+    },
+    {
+      "compiler": "original",
+      "elapsed_ns": 1517691602,
+      "family": "cfg",
+      "name": "phase-cfg-original.json"
+    },
+    {
+      "compiler": "modified",
+      "elapsed_ns": 15530617283,
+      "family": "chain",
+      "name": "phase-chain-modified.json"
+    },
+    {
+      "compiler": "original",
+      "elapsed_ns": 15546034118,
+      "family": "chain",
+      "name": "phase-chain-original.json"
+    },
+    {
+      "compiler": "modified",
+      "elapsed_ns": 8664238962,
+      "family": "cli",
+      "name": "phase-cli-modified.json"
+    },
+    {
+      "compiler": "original",
+      "elapsed_ns": 13289478546,
+      "family": "cli",
+      "name": "phase-cli-original.json"
+    },
+    {
+      "compiler": "modified",
+      "elapsed_ns": 1943055581,
+      "family": "effects",
+      "name": "phase-effects-modified.json"
+    },
+    {
+      "compiler": "original",
+      "elapsed_ns": 1843708139,
+      "family": "effects",
+      "name": "phase-effects-original.json"
+    },
+    {
+      "compiler": "modified",
+      "elapsed_ns": 2945931111,
+      "family": "elf",
+      "name": "phase-elf-modified.json"
+    },
+    {
+      "compiler": "original",
+      "elapsed_ns": 2961798035,
+      "family": "elf",
+      "name": "phase-elf-original.json"
+    },
+    {
+      "compiler": "modified",
+      "elapsed_ns": 2572631055,
+      "family": "exports",
+      "name": "phase-exports-modified.json"
+    },
+    {
+      "compiler": "original",
+      "elapsed_ns": 2606352408,
+      "family": "exports",
+      "name": "phase-exports-original.json"
+    },
+    {
+      "compiler": "modified",
+      "elapsed_ns": 1728893707,
+      "family": "keyword",
+      "name": "phase-keyword-modified.json"
+    },
+    {
+      "compiler": "original",
+      "elapsed_ns": 1623521129,
+      "family": "keyword",
+      "name": "phase-keyword-original.json"
+    },
+    {
+      "compiler": "modified",
+      "elapsed_ns": 1055455854,
+      "family": "loan",
+      "name": "phase-loan-modified.json"
+    },
+    {
+      "compiler": "original",
+      "elapsed_ns": 1113424722,
+      "family": "loan",
+      "name": "phase-loan-original.json"
+    },
+    {
+      "compiler": "modified",
+      "elapsed_ns": 8237686188,
+      "family": "multi",
+      "name": "phase-multi-modified.json"
+    },
+    {
+      "compiler": "original",
+      "elapsed_ns": 8184811956,
+      "family": "multi",
+      "name": "phase-multi-original.json"
+    },
+    {
+      "compiler": "modified",
+      "elapsed_ns": 20442192697,
+      "family": "names",
+      "name": "phase-names-modified.json"
+    },
+    {
+      "compiler": "original",
+      "elapsed_ns": 20416308387,
+      "family": "names",
+      "name": "phase-names-original.json"
+    },
+    {
+      "compiler": "modified",
+      "elapsed_ns": 7420179559,
+      "family": "owned",
+      "name": "phase-owned-modified.json"
+    },
+    {
+      "compiler": "original",
+      "elapsed_ns": 7349717248,
+      "family": "owned",
+      "name": "phase-owned-original.json"
+    },
+    {
+      "compiler": "modified",
+      "elapsed_ns": 381793222,
+      "family": "resource",
+      "name": "phase-resource-modified.json"
+    },
+    {
+      "compiler": "original",
+      "elapsed_ns": 385403054,
+      "family": "resource",
+      "name": "phase-resource-original.json"
+    },
+    {
+      "compiler": "modified",
+      "elapsed_ns": 14846289153,
+      "family": "scalar-casts",
+      "name": "phase-scalar-casts-modified.json"
+    },
+    {
+      "compiler": "original",
+      "elapsed_ns": 14749827695,
+      "family": "scalar-casts",
+      "name": "phase-scalar-casts-original.json"
+    },
+    {
+      "compiler": "modified",
+      "elapsed_ns": 980815102,
+      "family": "select",
+      "name": "phase-select-modified.json"
+    },
+    {
+      "compiler": "original",
+      "elapsed_ns": 935119101,
+      "family": "select",
+      "name": "phase-select-original.json"
+    },
+    {
+      "compiler": "modified",
+      "elapsed_ns": 18047746736,
+      "family": "signed",
+      "name": "phase-signed-modified.json"
+    },
+    {
+      "compiler": "original",
+      "elapsed_ns": 17459774809,
+      "family": "signed",
+      "name": "phase-signed-original.json"
+    },
+    {
+      "compiler": "modified",
+      "elapsed_ns": 328878222,
+      "family": "tail",
+      "name": "phase-tail-modified.json"
+    },
+    {
+      "compiler": "original",
+      "elapsed_ns": 314891700,
+      "family": "tail",
+      "name": "phase-tail-original.json"
+    }
+  ],
+  "schema": "hepta.audit.runtime70ff.original-phase-cost-summary.v2",
+  "source_findings": {
+    "cli_owner": "37 owner event sequences are separate from native_elapsed_ns; phase elapsed minus leaf wall is not classified as Python overhead",
+    "disposable_child": "unconditionally imports pathlib before loading every fresh child; four file operations consume paths resolved by private parent",
+    "existing_core_dump_prevention": "RLIMIT_CORE=0 and PR_SET_DUMPABLE=0 plus GET check already present; no missing-coredump claim",
+    "native_observer": "fresh sealed native exec via subprocess.run with captured pipes; unchanged",
+    "qualification_invoke": "subprocess.run(capture_output=True, timeout=20), not a Popen.wait(timeout) busy wait in this call"
+  }
+}

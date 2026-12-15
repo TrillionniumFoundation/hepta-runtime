@@ -1,0 +1,31 @@
+name: Read retained postmerge cold evidence
+on:
+  push:
+    branches:
+      - audit/runtime70ff-original-cold-readback-38b4-v1
+permissions:
+  contents: read
+  actions: read
+jobs:
+  readback:
+    name: Original 70ff cold artifact only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Read exact original artifact and phase evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OBSERVER_SHA256: 96abb74f412cd5e1562ab996eaccba05a2738947a0d170a12fa8bc12b6f70ac0
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python -I -B observe_original_cold.py
+      - name: Retain original evidence and reader result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime70ff-original-cold-readback
+          path: ${{ runner.temp }}/runtime70ff-original-cold-readback/
+          if-no-files-found: error
