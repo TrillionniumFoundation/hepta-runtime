@@ -1,0 +1,160 @@
+{
+  "run_probe.py": [
+    {
+      "add_line": 23,
+      "text": "    inherited_fsize=resource.getrlimit(resource.RLIMIT_FSIZE)"
+    },
+    {
+      "add_line": 24,
+      "text": "    finite_fsize=[x for x in inherited_fsize if x!=resource.RLIM_INFINITY]"
+    },
+    {
+      "add_line": 25,
+      "text": "    effective_fsize=min([64*1024**2]+finite_fsize)"
+    },
+    {
+      "add_line": 26,
+      "text": "    need(effective_fsize>=0,\"nonnegative inherited FSIZE\")"
+    },
+    {
+      "add_line": 27,
+      "text": "    resource.setrlimit(resource.RLIMIT_FSIZE,(effective_fsize,effective_fsize));signal.alarm(120)"
+    },
+    {
+      "remove_line": 23,
+      "text": "    resource.setrlimit(resource.RLIMIT_FSIZE,(64*1024**2,64*1024**2));signal.alarm(120)"
+    },
+    {
+      "add_line": 39,
+      "text": "        ev.save(\"INHERITED_FSIZE.json\",{\"observed_soft_hard\":list(inherited_fsize),"
+    },
+    {
+      "add_line": 40,
+      "text": "            \"requested_ceiling_bytes\":64*1024**2,\"effective_soft_hard\":[effective_fsize,effective_fsize],"
+    },
+    {
+      "add_line": 41,
+      "text": "            \"soft_or_hard_limit_raised\":False,\"managed_route_changed\":False})"
+    },
+    {
+      "add_line": 139,
+      "text": "                \"inherited_FSIZE_soft_hard\":list(inherited_fsize),"
+    },
+    {
+      "add_line": 140,
+      "text": "                \"effective_FSIZE_soft_hard\":[effective_fsize,effective_fsize],"
+    }
+  ],
+  "wheel_unpack.py": [
+    {
+      "add_line": 4,
+      "text": "import base64,csv,hashlib,io,os,resource,stat,urllib.request,zipfile"
+    },
+    {
+      "remove_line": 4,
+      "text": "import base64,csv,hashlib,io,os,stat,urllib.request,zipfile"
+    },
+    {
+      "add_line": 8,
+      "text": "def file_cap(ceiling):"
+    },
+    {
+      "add_line": 9,
+      "text": "    current=resource.getrlimit(resource.RLIMIT_FSIZE)"
+    },
+    {
+      "add_line": 10,
+      "text": "    return min([ceiling]+[x for x in current if x!=resource.RLIM_INFINITY])"
+    },
+    {
+      "add_line": 13,
+      "text": "    cap=file_cap(spec[\"download_cap\"])"
+    },
+    {
+      "add_line": 25,
+      "text": "                need(declared.isdecimal() and 0<int(declared)<=cap,\"bounded Content-Length\")"
+    },
+    {
+      "remove_line": 21,
+      "text": "                need(declared.isdecimal() and 0<int(declared)<=spec[\"download_cap\"],\"bounded Content-Length\")"
+    },
+    {
+      "add_line": 30,
+      "text": "                need(total<=cap,\"wheel download and inherited FSIZE cap\")"
+    },
+    {
+      "remove_line": 26,
+      "text": "                need(total<=spec[\"download_cap\"],\"wheel download cap\")"
+    },
+    {
+      "add_line": 39,
+      "text": "              \"partial_retained\":True,\"request_attempts\":1,\"effective_download_cap\":cap}"
+    },
+    {
+      "remove_line": 35,
+      "text": "              \"partial_retained\":True,\"request_attempts\":1}"
+    },
+    {
+      "add_line": 57,
+      "text": "            need(0<=info.file_size<=file_cap(64*1024*1024),"
+    },
+    {
+      "add_line": 58,
+      "text": "                 \"wheel member exceeds bounded inherited FSIZE: \"+n+\" size=\"+str(info.file_size)+\" cap=\"+str(file_cap(64*1024*1024)))"
+    },
+    {
+      "remove_line": 53,
+      "text": "            need(0<=info.file_size<=64*1024*1024,\"bounded wheel member\")"
+    }
+  ],
+  "cloud_entry.py": [
+    {
+      "add_line": 4,
+      "text": "PACKET_PIN={\"bytes\":46427,\"sha256\":\"bc21754c1dee1f46a41d6ab469cfa8a8463cc9f73ce25f923706d44be0742c5e\"}"
+    },
+    {
+      "add_line": 5,
+      "text": "SEAL_PIN={\"bytes\":1175,\"sha256\":\"d5937b528ffc2ab2d690a0185a09ab052f7f97b6277d060a6fd0319cd4ce3a54\"}"
+    },
+    {
+      "remove_line": 4,
+      "text": "PACKET_PIN={\"bytes\":45198,\"sha256\":\"9378ddf129725cf219f606897b63e9ffc127145f6a88f2f3b1ed74a0c71d4fa4\"}"
+    },
+    {
+      "remove_line": 5,
+      "text": "SEAL_PIN={\"bytes\":1175,\"sha256\":\"74093a08c11635d34d6c4eea170829f92d19908c28380356cb94440a7188b2cc\"}"
+    },
+    {
+      "add_line": 7,
+      "text": "TASK=\"wsp_fresh_numpy235_profile_20261215_5177_v3\""
+    },
+    {
+      "remove_line": 7,
+      "text": "TASK=\"wsp_fresh_numpy235_profile_20261215_5177_v2\""
+    },
+    {
+      "add_line": 48,
+      "text": "    owner={\"schema\":\"isolated-numpy235-single-child-owner-v3\",\"task\":TASK,\"status\":\"STARTED\","
+    },
+    {
+      "remove_line": 48,
+      "text": "    owner={\"schema\":\"isolated-numpy235-single-child-owner-v2\",\"task\":TASK,\"status\":\"STARTED\","
+    },
+    {
+      "add_line": 62,
+      "text": "        packet=parse(raw);need(packet[\"schema\"]==\"fresh-numpy235-source-packet-v3\" and len(packet[\"files\"])==9,\"exact nine-file probe closure\")"
+    },
+    {
+      "remove_line": 62,
+      "text": "        packet=parse(raw);need(packet[\"schema\"]==\"fresh-numpy235-source-packet-v2\" and len(packet[\"files\"])==9,\"exact nine-file probe closure\")"
+    },
+    {
+      "add_line": 83,
+      "text": "              \"CPU_soft_seconds\":30,\"CPU_hard_seconds\":31,\"FSIZE_ceiling_bytes\":67108864,\"FSIZE_inherited_soft_and_hard_respected\":True,\"metadata_acceptance_seconds\":100,"
+    },
+    {
+      "remove_line": 83,
+      "text": "              \"CPU_soft_seconds\":30,\"CPU_hard_seconds\":31,\"FSIZE_bytes\":67108864,\"metadata_acceptance_seconds\":100,"
+    }
+  ]
+}

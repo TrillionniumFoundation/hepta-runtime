@@ -1,0 +1,90 @@
+{
+  "schema": "hepta-independent-probe-v3-static-review-v1",
+  "status": "PASS_STATIC_INHERITED_FSIZE_FIX_WITH_RUNTIME_ADMISSION_PENDING",
+  "packet": {
+    "blob": "7a470d7c8ab6d74e448477b77dc6a29ee616ed77",
+    "bytes": 46427,
+    "sha256": "bc21754c1dee1f46a41d6ab469cfa8a8463cc9f73ce25f923706d44be0742c5e"
+  },
+  "entry": {
+    "blob": "d42c0be5722f3f8a67688d3ea99f49f346571b76",
+    "bytes": 10172,
+    "sha256": "bc4b0cfd1245e4327c7e1f0ba027cc7a6f3c92a2f5bf4bb5e520af68cd89099c"
+  },
+  "members": {
+    "probe_common.py": {
+      "bytes": 3286,
+      "sha256": "30db5f75469d6ac86c9f22a10f47215ebdf72f7d9816b268a3fdb5f0bd2e0e0c"
+    },
+    "wheel_unpack.py": {
+      "bytes": 7213,
+      "sha256": "0f21a291afa3b31fcff3f49ad88d735632b3d23a69334bf20ee9fb8d6ba600f8"
+    },
+    "run_probe.py": {
+      "bytes": 11584,
+      "sha256": "070e4da7f215018e1c2a18ef79b1ccae1a553e92ce585f36c925f4398017a1e1"
+    },
+    "upstream/original.py": {
+      "bytes": 5488,
+      "sha256": "76932656db062610375356037a9dd131390ea1ec2ee8ab4022bc89e324eecc76"
+    },
+    "upstream/common.py": {
+      "bytes": 4161,
+      "sha256": "eff0bd00828c21a093569d0c12cd5a3f40c0af97503a4fbe0818b8db00cb625f"
+    },
+    "upstream/limits.py": {
+      "bytes": 1033,
+      "sha256": "83285143d9a3d9e44c9293419ce805381d21b7cd96cc1ee88c5ce88570498e8c"
+    },
+    "WHEEL_PINS.json": {
+      "bytes": 2377,
+      "sha256": "e3e3b6d04cac655b7e52167c10592171cec7b2a896c44d11748a77c5e24bba50"
+    },
+    "PROTOCOL_FROZEN.json": {
+      "bytes": 6358,
+      "sha256": "e6772320ccc529e952af75ed0b2f72f1903cbbb6d2b5e82be80df20c4d4b83b9"
+    },
+    "SOURCE_SEAL.json": {
+      "bytes": 1175,
+      "sha256": "d5937b528ffc2ab2d690a0185a09ab052f7f97b6277d060a6fd0319cd4ce3a54"
+    }
+  },
+  "all_9_packet_members_verified": true,
+  "all_8_seal_members_verified": true,
+  "entry_packet_and_seal_literal_pins_verified": true,
+  "unchanged_from_v2": [
+    "probe_common.py",
+    "upstream/original.py",
+    "upstream/common.py",
+    "upstream/limits.py",
+    "WHEEL_PINS.json"
+  ],
+  "findings": {
+    "FSIZE_never_raises_inherited_soft_or_hard": true,
+    "download_write_cap_with_effective_FSIZE": true,
+    "all_regular_members_prechecked_against_effective_FSIZE": true,
+    "original_wheels_and_profile_import_closure_unchanged": true,
+    "entry_changes_limited_to_v3_pins_namespace_and_limit_intent": true,
+    "no_added_scientific_or_provider_operation": true
+  },
+  "limitations": [
+    "Runtime effective FSIZE may still be too small for pinned wheel/member; failure must remain a refusal.",
+    "INHERITED_FSIZE persistence requires a writable positive file budget; zero limit/hard termination cannot guarantee a receipt.",
+    "Rejected HTTP body may be read one64KiBchunk beyond accepted/written cap; no oversized chunk is written.",
+    "Existing AS/CPU inherited-limit compatibility remains a runtime precondition; v3 does not authorize raising them.",
+    "v2 actual17member failure audit is attributed to root, not independently rerun here."
+  ],
+  "actual_this_review": {
+    "H_calls": 0,
+    "provider_calls": 0,
+    "downloads": 0,
+    "installations": 0,
+    "imports_or_AST_runs": 0,
+    "subprocesses": 0,
+    "model": 0,
+    "DP": 0,
+    "native": 0,
+    "seeds": 0,
+    "refs": 0
+  }
+}
