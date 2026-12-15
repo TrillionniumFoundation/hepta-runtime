@@ -1771,6 +1771,41 @@ fn retained_operation(owner: &super::runtime::hia_release_owner::FrozenOwner) ->
            "request_sha256":owner.prepared.worker.request_sha256,"report_artifact":null})
 }
 
+fn original_job_unavailable(
+	contract: ContractView,
+	prepared: &PreparedRequest,
+	operation: Value,
+	ledger: Option<Result<super::runtime::hia_release_ledger::HelperObservation>>,
+) -> Result<Value> {
+	let mut message = "The complete original binding remains reserved but its native job record is unavailable. Keep this owner and observe it; no replacement execution is permitted.".to_owned();
+	if let Some(ledger) = ledger {
+		message.push(' ');
+		match ledger {
+			Ok(observed) => message.push_str(&observed.summary()),
+			Err(error) => {
+				let diagnostic = match error
+					.downcast_ref::<super::runtime::hia_release_ledger::ObservationRefusal>()
+				{
+					Some(reason) => format!(
+						"stage=original_controller_binding cause={}",
+						reason.diagnostic()
+					),
+					None => crate::native::observation_failure_diagnostic(&error),
+				};
+				message.push_str(&format!(
+					"The original installed-release ledger could not be authenticated ({diagnostic}); no lease state or absence is established."
+				));
+			}
+		}
+	}
+	pending_with_contract(
+		contract,
+		prepared,
+		operation,
+		Some(("HIA_ORIGINAL_JOB_UNAVAILABLE", &message)),
+	)
+}
+
 async fn observe_frozen(
 	owner: super::runtime::hia_release_owner::FrozenOwner,
 	lock: std::sync::Arc<super::runtime::hia_release_owner::OwnerLock>,
@@ -1781,28 +1816,42 @@ async fn observe_frozen(
 	let contract = owner.observe_retained(tool, arguments, config)?;
 	let operation = retained_operation(&owner);
 	match crate::native::observe_request(owner.prepared.params.clone()).await {
-        Ok(Some(raw)) => {
-            let raw: Value = serde_json::from_str(&raw).context("native original-owner observation is invalid")?;
-            if raw["job"]["id"] != owner.job_id {
-                return pending_with_contract(contract, &owner.prepared, operation, Some(("HIA_OWNER_BINDING_MISMATCH",
+		Ok(Some(raw)) => {
+			let raw: Value = serde_json::from_str(&raw)
+				.context("native original-owner observation is invalid")?;
+			if raw["job"]["id"] != owner.job_id {
+				return pending_with_contract(contract, &owner.prepared, operation, Some(("HIA_OWNER_BINDING_MISMATCH",
                     "The retained original owner has a different native job identity; do not execute or allocate another owner.")));
-            }
-            let response = observe_prepared_with_contract(contract, owner.prepared.clone(), raw).await?;
-            if response["status"] == "completed" && contract.is_current() {
-                // Historical observation never obtains terminal-consumer authority.
-                // Domain success does not itself authorize lease release. The
-                // private consumer independently binds original owner bytes,
-                // native job identity, kernel quiescence and durable proof.
-                if super::runtime::jobs::consume_hia_release_terminal(owner, lock).await.is_err() {
-                    tracing::debug!("Original HIA terminal lease remains unconfirmed; retain its owner and evidence");
-                }
-            }
-            Ok(response)
-        }
-        Ok(None) => pending_with_contract(contract, &owner.prepared, operation, Some(("HIA_ORIGINAL_JOB_UNAVAILABLE",
-            "The complete original binding remains reserved but its native job record is unavailable. Keep this owner and observe it; no replacement execution is permitted."))),
-        Err(error) => observation_unavailable_with_contract(contract, &owner.prepared, operation, &error),
-    }
+			}
+			let response =
+				observe_prepared_with_contract(contract, owner.prepared.clone(), raw).await?;
+			if response["status"] == "completed" && contract.is_current() {
+				// Historical observation never obtains terminal-consumer authority.
+				// Domain success does not itself authorize lease release. The
+				// private consumer independently binds original owner bytes,
+				// native job identity, kernel quiescence and durable proof.
+				if super::runtime::jobs::consume_hia_release_terminal(owner, lock)
+					.await
+					.is_err()
+				{
+					tracing::debug!("Original HIA terminal lease remains unconfirmed; retain its owner and evidence");
+				}
+			}
+			Ok(response)
+		}
+		Ok(None) => {
+			// Historical catalogs remain observation-only without new helper authority.
+			let ledger = if contract.is_current() {
+				Some(super::runtime::jobs::observe_hia_release_ledger(owner.clone(), lock).await)
+			} else {
+				None
+			};
+			original_job_unavailable(contract, &owner.prepared, operation, ledger)
+		}
+		Err(error) => {
+			observation_unavailable_with_contract(contract, &owner.prepared, operation, &error)
+		}
+	}
 }
 
 async fn execute_selected(

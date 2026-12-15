@@ -5,7 +5,7 @@
 //! No helper response authorizes a launch, retry, release or deletion.
 
 use anyhow::{bail, Context, Result};
-use serde::{Deserialize, Serialize};
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::time::Duration;
@@ -289,7 +289,7 @@ pub(crate) struct RetainedLease {
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct HelperResult {
+pub(crate) struct HelperResult<Lease = RetainedLease> {
 	pub schema: String,
 	pub operation: String,
 	pub status: String,
@@ -306,7 +306,7 @@ pub(crate) struct HelperResult {
 	pub lease_sha256: String,
 	pub body_sha256: String,
 	pub job_sha256: String,
-	pub retained_lease: RetainedLease,
+	pub retained_lease: Lease,
 	pub changed: bool,
 	pub pending_intent: bool,
 	pub recovered_original_update: bool,
@@ -322,8 +322,8 @@ pub(crate) struct HelperResult {
 	pub private_helper_deadline_seconds: u64,
 }
 
-impl HelperResult {
-	pub(crate) fn validate(&self, owner: &FrozenOwner, request: &HelperRequest) -> Result<()> {
+impl<Lease> HelperResult<Lease> {
+	fn validate_identity(&self, owner: &FrozenOwner, request: &HelperRequest) -> Result<()> {
 		let config = owner.ledger.configuration()?;
 		let expected_modules: BTreeMap<_, _> = config
 			.modules
@@ -331,8 +331,6 @@ impl HelperResult {
 			.map(|(name, row)| (name.clone(), row.sha256.clone()))
 			.collect();
 		if self.schema != RESULT_SCHEMA
-			|| self.operation != "bind_first_owner"
-			|| self.status != "BOUND"
 			|| self.subject_sha256 != owner.lease_subject.subject_sha256
 			|| self.collection_sha256 != owner.lease_subject.collection_sha256
 			|| self.worker_inventory_sha256 != owner.lease_subject.inventory_sha256
@@ -340,13 +338,7 @@ impl HelperResult {
 			|| self.lease_sha256 != request.lease_sha256
 			|| self.body_sha256 != request.body_sha256
 			|| self.job_sha256 != request.job_sha256
-			|| self.retained_lease.lease != request.lease_sha256
-			|| self.retained_lease.body != request.body_sha256
-			|| self.retained_lease.job != request.job_sha256
-			|| self.retained_lease.state != 2
-			|| self.phase != 1
-			|| self.sequence < 2
-			|| self.state_bytes < 464
+			|| self.state_bytes < 320
 			|| self.state_bytes > 320 + 144 * 4096
 			|| !(self.state_bytes - 320).is_multiple_of(144)
 			|| self.pending_intent
@@ -362,9 +354,27 @@ impl HelperResult {
 			|| !self.native_policy
 			|| self.private_helper_deadline_seconds != 15
 		{
+			bail!("private native lease receipt differs from the complete original owner");
+		}
+		pin(&self.state_sha256)
+	}
+}
+
+impl HelperResult {
+	pub(crate) fn validate(&self, owner: &FrozenOwner, request: &HelperRequest) -> Result<()> {
+		self.validate_identity(owner, request)?;
+		if self.operation != "bind_first_owner"
+			|| self.status != "BOUND"
+			|| self.retained_lease.lease != request.lease_sha256
+			|| self.retained_lease.body != request.body_sha256
+			|| self.retained_lease.job != request.job_sha256
+			|| self.retained_lease.state != 2
+			|| self.phase != 1
+			|| self.sequence < 2
+			|| self.state_bytes < 464
+		{
 			bail!("private native lease receipt does not retain the exact original BOUND owner");
 		}
-		pin(&self.state_sha256)?;
 		if !crate::mcp::rea_provider::is_sha256(&self.retained_lease.receipt) {
 			bail!("private retained lease receipt field is malformed");
 		}
@@ -372,16 +382,160 @@ impl HelperResult {
 	}
 }
 
-pub(crate) async fn bind_first_owner(
+/// A captured snapshot for the original owner, never a process or release grant.
+pub(crate) type HelperObservation = HelperResult<Option<RetainedLease>>;
+
+impl HelperResult<Option<RetainedLease>> {
+	fn validate_observation(&self, owner: &FrozenOwner, request: &HelperRequest) -> Result<()> {
+		self.validate_identity(owner, request)?;
+		if request.operation != "observe"
+			|| self.operation != "observe"
+			|| self.changed
+			|| self.sequence == 0
+			|| !matches!(self.phase, 1..=4)
+			|| (self.phase >= 3 && (self.current_reference || self.rollback_reference))
+		{
+			bail!("private original lease observation changed state or lacks its native sequence");
+		}
+		let Some(row) = &self.retained_lease else {
+			if self.status != "ABSENT" {
+				bail!("private original lease absence was not observed");
+			}
+			return Ok(());
+		};
+		if self.status != "OBSERVED"
+			|| self.state_bytes < 464
+			|| row.lease != request.lease_sha256
+			|| row.body != request.body_sha256
+			|| !crate::mcp::rea_provider::is_sha256(&row.job)
+			|| !crate::mcp::rea_provider::is_sha256(&row.receipt)
+		{
+			bail!("private original lease observation has a different retained row");
+		}
+		let zero = "0".repeat(64);
+		// The helper echoes the requested job at top level even for an unbound
+		// reservation. Only the retained row states whether that job was bound.
+		let original_job = row.job == request.job_sha256;
+		let unbound = row.job == zero;
+		let no_receipt = row.receipt == zero;
+		let valid = match row.state {
+			1 => unbound && no_receipt,
+			2 => original_job && no_receipt,
+			3 => original_job && !no_receipt,
+			4 => (unbound || original_job) && no_receipt,
+			5 => unbound && !no_receipt,
+			_ => false,
+		};
+		if !valid || (self.phase >= 3 && !matches!(row.state, 3 | 5)) {
+			bail!("private original lease state, job or receipt differs");
+		}
+		Ok(())
+	}
+
+	pub(crate) fn summary(&self) -> String {
+		let (state, bound) = self
+			.retained_lease
+			.as_ref()
+			.map_or(("ABSENT", false), |row| {
+				let state = match row.state {
+					1 => "RESERVED",
+					2 => "BOUND",
+					3 => "RELEASED",
+					4 => "FENCED",
+					5 => "UNLAUNCHED",
+					_ => "INVALID",
+				};
+				(state, row.job == self.job_sha256)
+			});
+		format!(
+			"Read-only installed-release observation: lease {state}, sequence {}, phase {}, original job bound {}; snapshot {}. This is not a no-effect or business-completion receipt.",
+			self.sequence, self.phase, bound, self.state_sha256
+		)
+	}
+}
+
+fn decode_result<Lease: DeserializeOwned + Serialize>(raw: &str) -> Result<HelperResult<Lease>> {
+	let result: HelperResult<Lease> = serde_json::from_str(raw)?;
+	if canonical_lf(&serde_json::to_value(&result)?)? != raw.as_bytes() {
+		bail!("private native lease result bytes are not the complete canonical result");
+	}
+	Ok(result)
+}
+
+/// Local read-only refusal categories contain no helper stderr or new authority.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum ObservationRefusal {
+	DeadlineExpired,
+	RecordAppeared,
+	OwnerChanged,
+}
+
+impl ObservationRefusal {
+	pub(crate) fn diagnostic(&self) -> &'static str {
+		match self {
+			Self::DeadlineExpired => "original_observation_deadline_expired",
+			Self::RecordAppeared => "original_job_record_appeared",
+			Self::OwnerChanged => "original_owner_bytes_changed",
+		}
+	}
+}
+
+impl std::fmt::Display for ObservationRefusal {
+	fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+		f.write_str(self.diagnostic())
+	}
+}
+
+impl std::error::Error for ObservationRefusal {}
+
+/// Check both original controller bindings around a read-only helper. A new
+/// record, changed owner bytes or missed deadline invalidates the observation.
+pub(crate) fn observe_unpublished_owner<T>(
+	deadline: tokio::time::Instant,
+	mut capture_owner: impl FnMut() -> Result<String>,
+	mut record_present: impl FnMut() -> Result<bool>,
+	observe: impl FnOnce() -> Result<T>,
+) -> Result<T> {
+	let check_deadline = || -> Result<()> {
+		if tokio::time::Instant::now() >= deadline {
+			bail!(ObservationRefusal::DeadlineExpired);
+		}
+		Ok(())
+	};
+	check_deadline()?;
+	let original = capture_owner()?;
+	if record_present()? {
+		bail!(ObservationRefusal::RecordAppeared);
+	}
+	check_deadline()?;
+	let result = observe()?;
+	check_deadline()?;
+	if capture_owner()? != original {
+		bail!(ObservationRefusal::OwnerChanged);
+	}
+	if record_present()? {
+		bail!(ObservationRefusal::RecordAppeared);
+	}
+	check_deadline()?;
+	Ok(result)
+}
+
+async fn invoke_helper(
 	owner: &FrozenOwner,
 	host: &HostConfig,
-) -> Result<HelperResult> {
-	let request = request(owner)?;
+	request: &HelperRequest,
+	deadline: tokio::time::Instant,
+) -> Result<String> {
 	let config = owner.ledger.configuration()?;
 	let seconds = owner.prepared.profile.timeout_seconds.min(15);
 	if seconds == 0 {
 		bail!("original helper budget must be finite and nonzero");
 	}
+	let operation = match request.operation.as_str() {
+		"bind_first_owner" => "invoke_bound",
+		"observe" => "observe_original",
+		_ => bail!("unsupported fixed original-owner helper operation"),
+	};
 	#[derive(Deserialize)]
 	#[serde(deny_unknown_fields)]
 	struct TransportResult {
@@ -393,20 +547,24 @@ pub(crate) async fn bind_first_owner(
 		worker_process_started: bool,
 		process_launch_authorized: bool,
 	}
+	let remaining = deadline
+		.checked_duration_since(tokio::time::Instant::now())
+		.context("original private helper deadline expired before transport")?;
 	let output: TransportResult = super::ssh::run_isolated_python_json(
 		host,
 		TRANSPORT,
 		&serde_json::json!({
-			"operation":"invoke_bound","config_path":owner.ledger.config_path,
+			"operation":operation,"config_path":owner.ledger.config_path,
 			"config_sha256":owner.ledger.config_sha256,"config_json":owner.ledger.config_json,
 			"helper_path":config.helper.path,"helper_sha256":config.helper.sha256,
-			"request_json":String::from_utf8(canonical_lf(&serde_json::to_value(&request)?)?)?,
+			"request_json":String::from_utf8(canonical_lf(&serde_json::to_value(request)?)?)?,
 			"timeout_seconds":seconds
 		}),
-		Duration::from_secs(seconds),
+		remaining.min(Duration::from_secs(seconds)),
 	)
 	.await?;
-	if output.child_exit_code != 0
+	if tokio::time::Instant::now() >= deadline
+		|| output.child_exit_code != 0
 		|| !output.child_reaped
 		|| output.worker_process_started
 		|| output.process_launch_authorized
@@ -418,11 +576,32 @@ pub(crate) async fn bind_first_owner(
 	{
 		bail!("private helper transport did not complete within its original deadline");
 	}
-	let result: HelperResult = serde_json::from_str(&output.result_json)?;
-	if canonical_lf(&serde_json::to_value(&result)?)? != output.result_json.as_bytes() {
-		bail!("private native lease result bytes are not the complete canonical result");
-	}
+	Ok(output.result_json)
+}
+
+pub(crate) async fn bind_first_owner(
+	owner: &FrozenOwner,
+	host: &HostConfig,
+) -> Result<HelperResult> {
+	let request = request(owner)?;
+	let deadline = tokio::time::Instant::now()
+		+ Duration::from_secs(owner.prepared.profile.timeout_seconds.min(15));
+	let raw = invoke_helper(owner, host, &request, deadline).await?;
+	let result: HelperResult = decode_result(&raw)?;
 	result.validate(owner, &request)?;
+	Ok(result)
+}
+
+pub(crate) async fn observe_original(
+	owner: &FrozenOwner,
+	host: &HostConfig,
+	deadline: tokio::time::Instant,
+) -> Result<HelperObservation> {
+	let mut request = request(owner)?;
+	request.operation = "observe".to_owned();
+	let raw = invoke_helper(owner, host, &request, deadline).await?;
+	let result: HelperObservation = decode_result(&raw)?;
+	result.validate_observation(owner, &request)?;
 	Ok(result)
 }
 

@@ -1238,3 +1238,43 @@ mod isolated_pty_replay_tests {
 		}
 	}
 }
+
+#[test]
+fn hia_missing_job_lease_observation_never_acquires_or_reconstructs_an_owner() {
+	let provider = include_str!("../hia_provider.rs");
+	let frozen = compact_owner_body(provider, "observe_frozen(");
+	let missing = frozen.find("Ok(None)=>{").unwrap();
+	let read = frozen[missing..]
+		.find("jobs::observe_hia_release_ledger(")
+		.unwrap();
+	let current = frozen[missing..].find("ifcontract.is_current(){").unwrap();
+	assert!(current < read);
+	let response = compact_owner_body(provider, "original_job_unavailable(");
+	assert!(response.contains("pending_with_contract("));
+	assert!(response.contains("HIA_ORIGINAL_JOB_UNAVAILABLE"));
+	let jobs = compact_owner_body(include_str!("jobs.rs"), "observe_hia_release_ledger(");
+	assert!(jobs.contains("owner.observe(&owner.tool,&owner.transport_arguments,config)?;"));
+	assert!(jobs.contains("original_config.hia_worker=Some(owner.prepared.profile.clone());"));
+	assert!(jobs.contains("owner.ledger.validate_admission_policy(&original_config)?;"));
+	assert!(jobs.contains("run_start_io((guard,lock),move||"));
+	assert!(jobs.contains("held.retained_sha256(&owner)"));
+	assert!(jobs.contains("find_idempotent(&owner.authority.host,&owner.owner_key)?.is_some()"));
+	assert!(
+		jobs.contains("super::hia_release_ledger::observe_original(&owner,&host,deadline)")
+			|| jobs.contains("super::hia_release_ledger::observe_original(&owner,&host,deadline,)")
+	);
+	for body in [&jobs, &response] {
+		for denied in [
+			"persist_first_owner(",
+			"bind_first_owner(",
+			"bind_and_persist_native_lease(",
+			"save_record(",
+			"start_job(",
+			"launch_record(",
+			"consume_hia_release_terminal(",
+			"hia_worker_release::select(",
+		] {
+			assert!(!body.contains(denied), "unexpected {denied}");
+		}
+	}
+}
