@@ -1,0 +1,159 @@
+{
+  "after": {
+    "bytes": 805882,
+    "git": "97d0aefaf21cc6e8eda22d6303f90c83082c5763",
+    "path": "/home/runner/work/_temp/owner-rea-normalization/after-source.json.gz",
+    "sha256": "e6907a61e17d2a97cd722f7e67f63b1ce727d732285b60d110f00b8526600efe"
+  },
+  "before": {
+    "bytes": 805864,
+    "git": "6adb8c8fd0c6c5696eb9e0a19abeb19e360265e0",
+    "path": "/home/runner/work/_temp/owner-rea-normalization/before-source.json.gz",
+    "sha256": "d53bacf05f879391a09135e00a98e39e118e8c59f8eebcca395b13e11fa214d1"
+  },
+  "changed_source_paths": [
+    "docs/rea-native/compatibility/REA_6_8_0_LEDGER.json"
+  ],
+  "commands": [
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "scripts/rea_compatibility_ledger.py",
+        "check-mapping"
+      ],
+      "cwd": "/home/runner/work/hepta-runtime/hepta-runtime/source",
+      "elapsed_ns": 114666502,
+      "label": "mapping-check",
+      "returncode": 0,
+      "stderr": {
+        "bytes": 0,
+        "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "path": "/home/runner/work/_temp/owner-rea-normalization/mapping-check.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1329,
+        "git": "c657ccdf6efab6698d3af2b4830b87309551de25",
+        "path": "/home/runner/work/_temp/owner-rea-normalization/mapping-check.stdout",
+        "sha256": "29da3fd905c5efb998bd1c324431b63b3db13dd4f72f26e7d01c711ce41c1c33"
+      },
+      "timed_out": false,
+      "timeout_seconds": 90
+    },
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "tests/rea_compatibility_ledger_tests.py",
+        "-v"
+      ],
+      "cwd": "/home/runner/work/hepta-runtime/hepta-runtime/source",
+      "elapsed_ns": 278362574,
+      "label": "rea-tests",
+      "returncode": 0,
+      "stderr": {
+        "bytes": 4786,
+        "git": "6a7f895491a86ca0c54bf5f869632b58cad1ae52",
+        "path": "/home/runner/work/_temp/owner-rea-normalization/rea-tests.stderr",
+        "sha256": "9f323fc53862f489e671243d9f02dc06f42cc9d63df06cb2d90a9c0aa536c98b"
+      },
+      "stdout": {
+        "bytes": 0,
+        "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "path": "/home/runner/work/_temp/owner-rea-normalization/rea-tests.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": false,
+      "timeout_seconds": 300
+    }
+  ],
+  "elapsed_ns": 3452537788,
+  "generated_ledger": {
+    "bytes": 792075,
+    "git": "7dbebc9c410439aac47854a23ac4e9ae8f3c284a",
+    "path": "/home/runner/work/_temp/owner-rea-normalization/REA_6_8_0_LEDGER.json",
+    "sha256": "bbd3df2ec5c6864b46f5130b252cc287afa085acced057c4f3f1037f975e8a5e"
+  },
+  "generated_mode_restoration": {
+    "path": "docs/rea-native/compatibility/REA_6_8_0_LEDGER.json",
+    "producer_mode": "0o600",
+    "restored_original_mode": "0o644"
+  },
+  "input": {
+    "budgets": {
+      "mapping_seconds": 90,
+      "unit_seconds": 300
+    },
+    "environment": {
+      "git": "92a68922ba2689d084c33e32f9e6a7164a494455",
+      "path": "docs/rea-native/compatibility/REA_6_8_0_ENVIRONMENT.json"
+    },
+    "expected_open_tools": 229,
+    "expected_qualified_tools": 0,
+    "expected_runtime_changed_paths": [
+      "src/mcp/runtime/jobs.rs"
+    ],
+    "forbidden_optional_index": "docs/rea-native/compatibility/REA_6_8_0_QUALIFICATIONS.json",
+    "generator": {
+      "git": "de03a8cde67595b6f99c505c01540b61da6cf052",
+      "path": "scripts/rea_compatibility_ledger.py",
+      "sha256": "3e6ccb06e7a41f39e7a5ce1d27adff62e37fc3302ee585f514de350d7113478a"
+    },
+    "inputs": {
+      "git": "44ece1a58ce1eafd8e0bdfda5c42c4265f36c03f",
+      "path": "docs/rea-native/compatibility/REA_6_8_0_INPUTS.json"
+    },
+    "mapping": {
+      "git": "9a8f2b679a2330967838f230af425baf88bc518b",
+      "path": "docs/rea-native/compatibility/REA_6_8_0_CAPABILITY_MAP.json"
+    },
+    "original_ledger": {
+      "git": "a4821a1bf90434333872d437c4f000166a832f8a",
+      "path": "docs/rea-native/compatibility/REA_6_8_0_LEDGER.json"
+    },
+    "prior_normalization_driver_git": "13ca9bb8cab912803303c02f0bf802bf6b62425a",
+    "raw_reference_authentication": "NOT_REVERIFIED",
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "schema": "runtime.original-lease-observation.rea-normalization-inputs.v1",
+    "source_bytes": 406585615,
+    "source_commit": "17957fc4063b2755449f5ae236a8949521d19cda",
+    "source_files": 9764,
+    "source_tree": "657cf94922d75368181e0f21afc7a52d01057639",
+    "tests": {
+      "expected_count": 29,
+      "git": "290d8c8b2287f2407fa1b81154e5973b2f67de42",
+      "path": "tests/rea_compatibility_ledger_tests.py"
+    }
+  },
+  "ledger_diff": {
+    "bytes": 901,
+    "git": "658827759058c5694f92cceff2e2dca20f8c0884",
+    "path": "/home/runner/work/_temp/owner-rea-normalization/REA-LEDGER.diff",
+    "sha256": "fcec1e01f37f9e0345209231f2846302979842dd04d772e4aed428fa5805f94b"
+  },
+  "projection": {
+    "catalog_snapshot_sha256": "1997c90ca7c68bbaa89803b2c9b57299df8418b3212a97da0a2c2058e99e2815",
+    "changed_mapped_sources": [
+      "src/mcp/runtime/jobs.rs"
+    ],
+    "method": "original assemble_ledger + write_json with repository-pinned immutable snapshots",
+    "open_tools": 229,
+    "prior_normalization_driver_git": "13ca9bb8cab912803303c02f0bf802bf6b62425a",
+    "qualified_tools": 0,
+    "raw_reference_authentication": "NOT_REVERIFIED"
+  },
+  "python": {
+    "executable": "/usr/bin/python3",
+    "machine": "x86_64",
+    "version": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]"
+  },
+  "raw_reference_authentication": "NOT_REVERIFIED",
+  "returncode": 0,
+  "rust_compilation_executed": false,
+  "schema": "runtime.original-lease-observation.rea-normalization.v1",
+  "scope": "Original repository-pinned immutable-snapshot projection and existing REA unit/mapping controls only.",
+  "source_root": "/home/runner/work/hepta-runtime/hepta-runtime/source",
+  "status": "PASS",
+  "worker_or_native_fixture_executed": false
+}

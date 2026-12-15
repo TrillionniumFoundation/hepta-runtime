@@ -1,0 +1,64 @@
+name: Original-owner REA source normalization 38b4
+
+on:
+  push:
+    branches: ['audit/runtime-owner-observe-normalize-38b4-v1']
+
+permissions:
+  contents: read
+
+jobs:
+  normalize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout fixed observer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          path: observer
+      - name: Checkout exact formatted source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: 17957fc4063b2755449f5ae236a8949521d19cda
+          path: source
+      - name: Bind observer and original input bytes
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -B - <<'PY'
+          import hashlib
+          import os
+          from pathlib import Path
+          root = Path(os.environ['GITHUB_WORKSPACE']) / 'observer'
+          pins = {
+              'observe_owner_rea_normalization.py': '7123b35439b0c2fb711bc2d9066177cc7a0cce43',
+              'OWNER_REA_NORMALIZATION_INPUTS.json': 'd539482c60427133b6ec03959baa718c6512df6a',
+          }
+          for name, expected in pins.items():
+              raw = (root / name).read_bytes()
+              actual = hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest()
+              if actual != expected:
+                  raise RuntimeError('observer input differs: ' + name)
+          print('Exact observer and input bytes verified; no qualification transferred.')
+          PY
+      - name: Original offline projection and original 29 controls
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -B "$GITHUB_WORKSPACE/observer/observe_owner_rea_normalization.py" \
+            "$GITHUB_WORKSPACE/observer/OWNER_REA_NORMALIZATION_INPUTS.json" \
+            "$GITHUB_WORKSPACE/source" "$RUNNER_TEMP/owner-rea-normalization" \
+            > >(tee "$RUNNER_TEMP/owner-rea-normalization.stdout") \
+            2> >(tee "$RUNNER_TEMP/owner-rea-normalization.stderr" >&2)
+      - name: Retain all original source-normalization evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: owner-rea-normalization-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/owner-rea-normalization/
+            ${{ runner.temp }}/owner-rea-normalization.stdout
+            ${{ runner.temp }}/owner-rea-normalization.stderr
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
