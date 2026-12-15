@@ -1,0 +1,77 @@
+{
+  "schema": "colab-isolated-install-preparation-v1",
+  "status": "SOURCE_FROZEN_NO_INSTALL",
+  "source": {
+    "path": "install_isolated_release.py",
+    "bytes": 14977,
+    "sha256": "547d5f8d646d3fd1f4049e50c770a0da2d39c6c4d19be8b5f2ec5c8da31b3620"
+  },
+  "inputs": {
+    "path": "INSTALL_INPUTS.json",
+    "bytes": 27008,
+    "sha256": "e1258355e910cd4c348667b879d2f84a0bed0a675d0982be70bf6c04f60e3e24"
+  },
+  "authorities": {
+    "source_package": {
+      "blob": "7bd6383ee28d67bb275baf756444a150f25b7d63",
+      "bytes": 399513,
+      "sha256": "64616c0e94a2a565894a0dde8f016b07cc59d6bc90699627e6a203bc6954e75d"
+    },
+    "runtime_publication": "01463a86475a51cb89808061f3706f3be0776e0d"
+  },
+  "preflight": {
+    "only_once": true,
+    "key": "wsp-colab-private-install-readonly-20261215-5177-v1",
+    "original_source_files": 41,
+    "interpreters": 3,
+    "new_paths_expected_absent": 6,
+    "source_imports": "one hash-verified stdlib-only dispatcher; only _routing_map/_interpreter_target, no account or ledger lookup",
+    "provider_calls": 0,
+    "writes": 0,
+    "limits": {
+      "one_cpu": true,
+      "address_space_bytes": 536870912,
+      "cpu_seconds": 20,
+      "acceptance_alarm_seconds": 25,
+      "H_outer_seconds": 40
+    }
+  },
+  "stage": {
+    "go_required": true,
+    "new_roots": 3,
+    "new_release_files": 32,
+    "new_named_entries": 2,
+    "source_package_bytes": 399513,
+    "whole_package_sha256": "64616c0e94a2a565894a0dde8f016b07cc59d6bc90699627e6a203bc6954e75d",
+    "create_only": true,
+    "failures_retained": true,
+    "postwrite_exact_closure": true,
+    "registry_writes_by_installer": 0
+  },
+  "activation": {
+    "tool": "h_binary_write",
+    "go_required": true,
+    "expected_version": "exact original version from successful readonly preflight, rechecked before and after staging",
+    "path": "/home/qian-qi/.config/hepta-colab/release-map.json",
+    "old_bytes": 6355,
+    "old_sha256": "b5160e1f6c797653a3826eac8e7fd0e50cf3962961ae389a81aacac9b03e3183",
+    "operation": "add only one reviewed job_registry.releases entry; preserve every old JSON value",
+    "no_python_check_then_rename_claim": true,
+    "publication_unknown": "read same path and returned identity, never blindly repeat"
+  },
+  "rollback": {
+    "automatic": false,
+    "reason": "after any job references the new runner its retained release cannot be removed; exact original bytes are evidence, not unconditional permission to restore"
+  },
+  "trust_boundary": [
+    "existing SDK venv dependencies remain the original trusted operator installation",
+    "stable private namespaces and no adversarial same-uid/root mutation",
+    "H version-conditional atomic publication is the activation authority; this installer does not reimplement it"
+  ],
+  "actual": {
+    "install": 0,
+    "provider": 0,
+    "lease": 0,
+    "native": 0
+  }
+}
