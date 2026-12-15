@@ -1,0 +1,104 @@
+{
+  "schema": "retained-belief-source-preparation-audit-v1",
+  "source_directory_files": 13,
+  "flat_source_seal": {
+    "bytes": 1966,
+    "sha256": "7b77266ae9a06bcbdb545327bfbd0c981bc2b5ca48e6911d7a148df2a2b32ce3"
+  },
+  "scientific_modules": 5,
+  "full_sha_crosschecks_passed": true,
+  "AST": {
+    "modules": {
+      "audit_common.py": {
+        "AST_parse": true,
+        "bytes": 8263,
+        "imports": [
+          "fractions",
+          "hashlib",
+          "json",
+          "math",
+          "os",
+          "pathlib",
+          "stat",
+          "struct",
+          "time"
+        ],
+        "sha256": "718b7f37b9b0f54e2a3f7116ad5c0dec72395aa2ff7af503dc382ddcd7e12a53"
+      },
+      "audit_view.py": {
+        "AST_parse": true,
+        "bytes": 5209,
+        "imports": [
+          "audit_common",
+          "pathlib"
+        ],
+        "sha256": "e3337d0254719b1a3b8dfa4b284b3d733bec11fd69070d2ae8576fc84a4e97ee"
+      },
+      "belief_core.py": {
+        "AST_parse": true,
+        "bytes": 26404,
+        "imports": [
+          "audit_common",
+          "audit_view",
+          "collections",
+          "copy",
+          "fractions",
+          "gzip",
+          "hashlib",
+          "io",
+          "struct"
+        ],
+        "sha256": "a61ea15d2ce18a43028b22452ff4c16df1317f4af7bcef996fb8e6561bb69a9b"
+      },
+      "bound_inputs.py": {
+        "AST_parse": true,
+        "bytes": 6703,
+        "imports": [
+          "audit_common",
+          "hashlib",
+          "os",
+          "pathlib",
+          "stat",
+          "zipfile"
+        ],
+        "sha256": "eeae22e908e0dea22f5468c2c9f018616d4cac2444de0080bd7761501a4e1893"
+      },
+      "run_belief.py": {
+        "AST_parse": true,
+        "bytes": 16395,
+        "imports": [
+          "argparse",
+          "audit_common",
+          "belief_core",
+          "bound_inputs",
+          "collections",
+          "hashlib",
+          "json",
+          "os",
+          "pathlib",
+          "resource",
+          "signal",
+          "stat",
+          "struct",
+          "sys",
+          "time",
+          "traceback"
+        ],
+        "sha256": "98276b34e50540fdb16c9b7c9371def108b0519c9324e5fc2e0b6355103789ea"
+      }
+    },
+    "scientific_execution": 0,
+    "scope": "source-only AST parse, no import, no qualification, no retained arrays"
+  },
+  "original_manifest_roles_selected": 102,
+  "selected_declared_bytes": 28019993,
+  "selected_original_array_reads": 0,
+  "actual_input_presence": "NOT_REATTESTED; recover exact Git originals before future dispatch",
+  "actual_binding_filled": false,
+  "actual_science_runs": 0,
+  "qualification_runs": 0,
+  "model_runs": 0,
+  "DP_runs": 0,
+  "solver_calls": 0,
+  "original_T5_actual_and_root_audit": "ALREADY_COMPLETED_AND_PUBLISHED; never replayed here"
+}

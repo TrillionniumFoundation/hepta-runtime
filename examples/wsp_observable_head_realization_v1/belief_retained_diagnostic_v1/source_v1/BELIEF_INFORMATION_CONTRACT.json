@@ -1,0 +1,116 @@
+{
+  "schema": "fixed-source-belief-information-contract-v1",
+  "root_theorem": {
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "commit": "33e737a1996219f1a822e214e1cddf2308ce0b6e",
+    "path": "examples/wsp_observable_head_realization_v1/belief_invariance_contract_v1/THEOREM_AND_DIAGNOSTIC.zh-CN.md",
+    "git_blob": "457afd4cb76ea397813ceda091993b6c4d38150b",
+    "bytes": 5207,
+    "sha256": "3f1a0634107d6c7cadc644851cfa73c7a468e751ae08f9b86335cf6edb6ef9ac"
+  },
+  "sources": [
+    {
+      "name": "joint_deploy.py",
+      "repository": "TrillionniumFoundation/hepta-private-ci",
+      "git_blob": "2932f1207d7a4a70e5eaddc976f23d088daa0de6",
+      "bytes": 4445,
+      "sha256": "c91ef40c484000e2a2b923425467c03fbbfb4e15a1f54856f6c850f9242c8e26"
+    },
+    {
+      "name": "joint_task.py",
+      "repository": "TrillionniumFoundation/hepta-private-ci",
+      "git_blob": "0a9797e183420035d18cc027e4bb32f43a9c2db4",
+      "bytes": 12845,
+      "sha256": "51139ba57004f2a5d69381af2f781b3717404318f122d8b6bec8416004efffa5"
+    },
+    {
+      "name": "legacy_task.py",
+      "repository": "TrillionniumFoundation/hepta-private-ci",
+      "git_blob": "af897f81d3088fa4eb7316766b4e4a01015dcdbd",
+      "bytes": 12163,
+      "sha256": "d8e88364932bb344e4df811f40163550e9c198b8e34778b5664c72367f4bde06"
+    },
+    {
+      "name": "new32/world.py",
+      "bytes": 6766,
+      "sha256": "1845186a0a89185bea691f4d751f0cb0493ade7c020d5a8fdc355e27cfc17b46"
+    },
+    {
+      "name": "law_graph producer",
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "git_blob": "a713d62f29a0293eae1a69884f1df762bd9ce0ec",
+      "bytes": 20554,
+      "sha256": "a6f4fb24c706c989ae716a95a619b032b7bb3f08840dd41cea48492fe0012821"
+    },
+    {
+      "name": "run_compile.actual_policy_class",
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "commit": "0bfce6fa40371d28adb6ab98288328a9e6ce95ff",
+      "path": "examples/wsp19_checkpoint_research/neuron/guard_weight_compile/run_compile.py",
+      "bytes": 20153,
+      "sha256": "4ea9947c64cb7d395fa712d998c9294a4dddc3764524e6627a76a2949d215082"
+    }
+  ],
+  "key": {
+    "fixed_model": "A canonical SHA, no checkpoint re-read",
+    "schema_and_target": "non-GRU, deadline6, target6",
+    "state": [
+      "tick"
+    ],
+    "physical_public": [
+      "duration[6]",
+      "drive[6]",
+      "reliability[6]",
+      "prior_distance"
+    ],
+    "history": [
+      "strictly ordered observation_tick",
+      "binary observation",
+      "actual reliability word matching due public reliability"
+    ],
+    "encoding": "finite IEEE binary64 words, including signed zero; integers typed"
+  },
+  "excluded_from_key": [
+    "world/split/seed/law identifiers",
+    "teacher posterior",
+    "reward/advantage/value",
+    "A actions/scores/belief/logit",
+    "filenames/packet contents",
+    "charges",
+    "budget",
+    "broken",
+    "pending",
+    "elapsed",
+    "history source_tick",
+    "read_delay",
+    "read_price",
+    "latency_price",
+    "repair_price",
+    "failure_probability"
+  ],
+  "key_scope": "Conservative sufficient information-equivalence classes under fixed original laws/emissions; not maximum grouping, not full Q policy view.",
+  "distinctions": {
+    "teacher": "Compare separately within learned and independent columns; no claim either equals unknown-law truth or bank[7].",
+    "bank": "Source-only invariant for same table-recursion inputs; row values absent and not reconstructed.",
+    "neural": "Stored returned probability/logit from A only; no new sigmoid/exp/log/model.",
+    "machine": "Word invariance and exact dyadic value invariance reported separately; different classes need not have different H."
+  },
+  "pairs": {
+    "parents": "All retained tick5 states where WAIT1 and REPAIR3 both legal; zero occupancy not filtered.",
+    "completion_key": "Derived only from retained parent/child successful-history append, due pending and broken semantics; no invented event field.",
+    "proof": "Each paired child tick6 with same CB; complete state differences restricted to charges/broken. Same exact normalized completion mass required for common-measure claim.",
+    "normalization": "Original raw F64 probabilities converted exactly to Fraction then each row normalized; raw mass preserved.",
+    "primary": "One-hop selected terminal stored reward difference minus stored fee difference; never substitute terminal cumulative charges.",
+    "risk": "Not evaluated; no new distribution/CVaR and no blanket WAIT dominance.",
+    "unresolved": "Unequal normalized completion measures or incompatible observed child projection are preserved and not silently forced equal."
+  },
+  "rank_phase": "Excluded. D H48 rank/projection needs separate H archive, protocol and execution. Full rank excludes exact nonconstant reference-logit invariance only.",
+  "source_preparation_counts": {
+    "model": 0,
+    "DP": 0,
+    "solver": 0,
+    "real_arrays": 0,
+    "bank_reconstruction": 0,
+    "hidden_rank": 0
+  }
+}

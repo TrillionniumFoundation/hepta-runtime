@@ -1,0 +1,40 @@
+{
+  "schema": "retained-belief-one-attempt-request-template-v1",
+  "request_id": "wsp-retained-belief-invariance-20261215-5177-v1",
+  "status": "PREPARED_NO_DISPATCH_ROOT_REVIEW_AND_GO_REQUIRED",
+  "argv": [
+    "PINNED_EXISTING_PYTHON",
+    "-B",
+    "-I",
+    "ABSOLUTE_SOURCE/run_belief.py",
+    "--binding",
+    "ACTUAL_BINDING.json",
+    "--binding-sha256",
+    "ACTUAL_BINDING_SHA256",
+    "--source-seal-sha256",
+    "SOURCE_SEAL_SHA256"
+  ],
+  "cwd": "ABSOLUTE_SEALED_SOURCE_DIRECTORY",
+  "environment": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONHASHSEED": "0"
+  },
+  "limits": {
+    "cpu_cores": 1,
+    "memory_bytes": 536870912,
+    "CPU_seconds": 45,
+    "scientific_acceptance_seconds": 40,
+    "finalization_alarm_seconds": 55,
+    "external_hard_wall_seconds": 60,
+    "minimum_free_output_bytes": 268435456,
+    "payload_bytes": 15728640,
+    "public_payload_bytes": 1572864,
+    "per_file_bytes": 16777216
+  },
+  "owner_source": "Reuse existing qualified single-child owner with exact60s binding; freeze original/adaptation bytes before dispatch.",
+  "success_gate": "child exit0, direct child reaped, owner elapsed<=60 and all completed diagnostic artifacts/identity/count gates",
+  "failures": "Unknown owner -> inspect only original. No second science invocation. No cloud allocation in this source-only task.",
+  "transport_mutations": 0,
+  "source_preparation_numeric_execution": 0,
+  "no_new_user_permission_required_after_parent_GO": true
+}
