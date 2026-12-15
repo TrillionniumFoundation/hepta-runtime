@@ -1,0 +1,81 @@
+{
+  "schema": "heptacompute-q32-fixed-label66-request-template-v1",
+  "status": "UNMATERIALIZED_NOT_EXECUTED",
+  "intent_id": "wsp-q32-fixed-label66-20261215-5177-v1",
+  "protocol": {
+    "bytes": 10708,
+    "sha256": "36d02fd628e6c4e6abe8e73d5b5e29e11cf68798055c073a176314dcdac2dce1"
+  },
+  "source_seal_sha256": "ROOT_BIND_EXACT_SOURCE_SEAL_SHA256",
+  "binding": {
+    "path": "/ROOT_BIND_EXTERNAL_CONTROL/ACTUAL_BINDING.json",
+    "sha256": "ROOT_BIND_EXACT_ACTUAL_BINDING_SHA256"
+  },
+  "invocation": {
+    "executable": "BINDING.python_executable",
+    "argv": [
+      "-I",
+      "-B",
+      "SOURCE_DIR/run_native.py",
+      "--binding",
+      "ACTUAL_BINDING.path",
+      "--binding-sha256",
+      "ACTUAL_BINDING.sha256",
+      "--source-seal-sha256",
+      "SOURCE_SEAL.sha256"
+    ],
+    "working_directory": "EXISTING_APPROVED_TASK_PARENT",
+    "stdin": "",
+    "network": "none required inside runner"
+  },
+  "owner_requirements": {
+    "existing_HeptaCompute_route": true,
+    "provider_priority": "one new root-authorized Colab CPU science lease; prior metadata-probe lease is released",
+    "maximum_dispatches": 1,
+    "child_processes": 1,
+    "cpu_affinity": [
+      "BINDING.cpu_id"
+    ],
+    "memory_bytes": 1073741824,
+    "CPU_seconds": 60,
+    "scientific_acceptance_seconds": 90,
+    "internal_finalization_alarm_seconds": 105,
+    "external_hard_wall_seconds": 120,
+    "timeout": "owner kills/reaps only this task; preserve claim/request/stdout/stderr; no retry/new key",
+    "actual_exit_and_wall_receipt_required": true,
+    "complete_file_does_not_override_bad_exit": true,
+    "prestage": "immutable byte transport only, separately counted; no input JSON/NPZ decode, no build, no new qualification"
+  },
+  "fixed_effects": {
+    "native_raw_calls": 66,
+    "A_native": 64,
+    "changed_labels_native": 2,
+    "aliases": 62,
+    "host_packet_encodes": 128,
+    "host_value_DP": 0,
+    "checkpoint_edit": 0,
+    "model": 0,
+    "H_extraction": 0,
+    "solver": 0,
+    "compile_or_link": 0,
+    "production_adoption": 0
+  },
+  "immutable_inputs": [
+    "all sealed flat source files",
+    "actual binding SHA",
+    "original privateZIP and38 public files",
+    "two exact original label artifacts",
+    "two exact original78-call authority receipts",
+    "original318e4f image",
+    "actual Python ELF"
+  ],
+  "write_scope": [
+    "fresh fixed BINDING.out_dir and its create-only evidence",
+    "existing owner stdout/stderr/receipt only"
+  ],
+  "maximum_new_output_bytes": 68157440,
+  "actual_provider_wire_schema": "Root maps this unchanged source argv/resource/input contract to its existing provider. This template is not asserted to be provider wire JSON.",
+  "preparation_executions": 0,
+  "readiness": "Source static review plus exact runtime/path/source-seal/actual-binding/request linkage required before root-only one dispatch. This is not a request for new user authorization.",
+  "source_revision": "v2_colab_cpython31318"
+}

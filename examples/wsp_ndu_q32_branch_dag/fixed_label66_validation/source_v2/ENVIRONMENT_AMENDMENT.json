@@ -1,0 +1,97 @@
+{
+  "schema": "q32-fixed-label66-environment-amendment-v2",
+  "status": "FROZEN_SOURCE_NO_EXECUTION",
+  "base_manifest_blob": "54fb84213ae5814eb8872520f5601b9980e55390",
+  "base_source_seal": {
+    "bytes": 2901,
+    "sha256": "39b1b0462d45beedf32fa9dfb9a6416a0607f20295dbbe913bb8d4ca6c2a7d1b"
+  },
+  "reason": "actual collected/released Colab platform is CPython3.13.18, so the3.12-only v1 gate would refuse before science",
+  "code_changes": [
+    "run_native.py exact version tuple3.12 ->3.13.18",
+    "reuse existing executable hash read; compare to frozen path/bytes/SHA from actual probe"
+  ],
+  "unchanged_python_files": {
+    "common.py": {
+      "bytes": 9663,
+      "sha256": "a50cc2c9e8f44a1d9c35d01609af968d015c8c9cecafc6b204c63a1818b60b60"
+    },
+    "inputs.py": {
+      "bytes": 6703,
+      "sha256": "c97c12dbebb1cd1ae1bb5cf2944791db934800da2380ea1cdb18b6ff3fc496c0"
+    },
+    "view.py": {
+      "bytes": 5203,
+      "sha256": "0cc5a90266569f4d5f573c1770ec93733cdf5b7cbe854690d2628e9354df0fa3"
+    },
+    "api.py": {
+      "bytes": 8379,
+      "sha256": "3d3a8cf1992a6e72c2b4dcdc9cab31d19a21783e70cde97806c04038436c99e5"
+    },
+    "contract.py": {
+      "bytes": 5000,
+      "sha256": "80da37b56fadfbdd66109e80a90929eb6df9ab0e32ea067eea2ab040c70ff31d"
+    },
+    "world.py": {
+      "bytes": 5545,
+      "sha256": "a36467e154e7938e8cfa4d29abb3dd586c4836d1c78d607ceee16d7bc991546c"
+    },
+    "program.py": {
+      "bytes": 7213,
+      "sha256": "c7545890677ece9118fad5d25946ad3d17c9ba723398660f7fc553810a227340"
+    },
+    "encode.py": {
+      "bytes": 7740,
+      "sha256": "f3811c06e95ad159d48ed1c64caf9b1b2e86a114d00f3f558fb74914555a329a"
+    },
+    "certificates.py": {
+      "bytes": 6765,
+      "sha256": "22ccf81aa403e6462fec20966ac8e71554944f9a1cd8fb479e181ecc350d10b8"
+    },
+    "authority.py": {
+      "bytes": 2881,
+      "sha256": "98da32f3a2e144e8233fbd933f3d31dbb4b68a98408383a1bc94d985c069382c"
+    },
+    "cohort.py": {
+      "bytes": 3982,
+      "sha256": "d746b9b0cdb972385d60aeaf9a4c426fec75ed506e18240a2b30319a84746df2"
+    },
+    "native_calls.py": {
+      "bytes": 8662,
+      "sha256": "392ebabd002a022f5d677651bd545930204b525f37d3bed86846bc2cf7c67626"
+    }
+  },
+  "unchanged_native_image_sha256": "318e4f1e5415d3292ab17a2fd483e225150ab3e7a3e6bf58321cc2afa19b30d5",
+  "unchanged": [
+    "original166 data roles and32worlds",
+    "fixed singleC/labels/owner",
+    "S16 per-edge-floor and all arithmetic",
+    "66native and128encodes",
+    "all error bounds",
+    "90/105/120 seconds andCPU60/1GiB",
+    "original kernel78call authority",
+    "first scientific attempt key/out basename; v1 never dispatched"
+  ],
+  "probe": {
+    "blob": "da7e3199d345a4f81fb234d26c383bc64bf92d94",
+    "bytes": 7973,
+    "sha256": "57efe3c6a3f3d08d88393a8f6435a2f003e3b8532d6b4bf87e772a415d7d4057",
+    "metadata_only": true,
+    "original_lease_released": true
+  },
+  "compatibility_basis": "ordinary C borrowed-byte ABI, not a CPython3.12 extension; unchanged void*/u64 args/fullu64 result; Linuxx86_64/little64/pointer8 and scalar-word gates retained",
+  "whole_runtime_or_new_kernel_qualification_claim": false,
+  "libpython_record_scope": "existing probe provenance only, not loaded-library identity proof by this runner",
+  "actual_added": {
+    "H": 0,
+    "provider": 0,
+    "arrays": 0,
+    "AST_or_Python": 0,
+    "native": 0,
+    "solver": 0,
+    "model": 0,
+    "build": 0,
+    "qualification": 0,
+    "ref_updates": 0
+  }
+}
