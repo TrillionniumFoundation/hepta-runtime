@@ -1,0 +1,59 @@
+{
+  "schema": "hepta.wsp21.f32.build.v1",
+  "compiler_commit": "4eb5d1242f49745f5bceb2134e2db5f189952478",
+  "source_sha256": "0a913ee7c056263984ed5c56345d71923baff699e17b13c2351448ece850fc09",
+  "object_sha256": "333dfc889fe749f2b517d724ed05b44ebbf1e5ac798e7a8084e20ff907b4f8f7",
+  "shared_sha256": "6c0eea07457ffdb1fa1555f70e8cf42d07f833b7b852d0682cc21c56ae204700",
+  "machine_text_sha256": "ce38cff015dce251158b40ad6f52ca4ed5d08841e8d70221eb38eda54cbb9201",
+  "claims": {
+    "standalone_core_reverified": true,
+    "direct_machine_code": true,
+    "llvm_ir_used": false,
+    "llvm_codegen_used": false,
+    "assembler_used": false,
+    "source_ast_required": false,
+    "rust_reference_required": false,
+    "rust_codegen_used": false,
+    "c_codegen_used": false,
+    "fallback_used": false,
+    "external_linker_used": false,
+    "native_execution_qualified": false,
+    "backend_refinement_proved": false,
+    "whole_language_soundness_proved": false,
+    "self_hosted": false,
+    "foreign_buffer_entrypoints_exposed": true
+  },
+  "exports": [
+    "w21_f32_swap"
+  ],
+  "maximum_borrowed_extent": 1048576,
+  "independent_builds": [
+    {
+      "object_sha256": "333dfc889fe749f2b517d724ed05b44ebbf1e5ac798e7a8084e20ff907b4f8f7",
+      "shared_sha256": "6c0eea07457ffdb1fa1555f70e8cf42d07f833b7b852d0682cc21c56ae204700",
+      "machine_text_sha256": "ce38cff015dce251158b40ad6f52ca4ed5d08841e8d70221eb38eda54cbb9201"
+    },
+    {
+      "object_sha256": "333dfc889fe749f2b517d724ed05b44ebbf1e5ac798e7a8084e20ff907b4f8f7",
+      "shared_sha256": "6c0eea07457ffdb1fa1555f70e8cf42d07f833b7b852d0682cc21c56ae204700",
+      "machine_text_sha256": "ce38cff015dce251158b40ad6f52ca4ed5d08841e8d70221eb38eda54cbb9201"
+    }
+  ],
+  "rebuilds_bit_identical": true,
+  "shared_link": {
+    "external_linker_used": true,
+    "command": [
+      "cc",
+      "-shared",
+      "-Wl,-z,relro,-z,now",
+      "-o",
+      "f32.so",
+      "f32.o"
+    ]
+  },
+  "author_sha256": "2a9f27f7def9448654c5cde537c1b6c47516fb21cd4b6ebd9277538ae685ff1c",
+  "kernel_author_sha256": "45a9fa490da9839e7302f74c57158123a1cf58665f5ae6465003d611fe04adcb",
+  "profile_sha256": "0af025e69780a9ea50f2d25ee89379b365d92d20c8c02f974c1c43cf6f43eec8",
+  "machine": "x86_64",
+  "python": "3.12.16"
+}

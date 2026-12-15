@@ -1,0 +1,45 @@
+def read32(buf:readbuf, index:i64) -> i64:
+    at = index * 4
+    k = 4
+    value = 0
+    while k > 0:
+        k = k - 1
+        value = value * 256 + byte(buf, at + k)
+    return value
+
+def current32(buf:mutbuf, index:i64) -> i64:
+    at = index * 4
+    k = 4
+    value = 0
+    while k > 0:
+        k = k - 1
+        value = value * 256 + byte(buf, at + k)
+    return value
+
+def w21_f32_swap(expected:readbuf, candidate:readbuf, allowed:readbuf, current:mutbuf) -> u32:
+    extent = length(expected)
+    if extent < 4 or extent > 1048576 or extent % 4 != 0:
+        return 1
+    if length(candidate) != extent or length(current) != extent or length(allowed) != extent // 4:
+        return 1
+    count = extent // 4
+    i = 0
+    while i < count:
+        permit = byte(allowed, i)
+        if permit > 1:
+            return 2
+        before = read32(expected, i)
+        after = read32(candidate, i)
+        present = current32(current, i)
+        if before & 2139095040 == 2139095040 or after & 2139095040 == 2139095040 or present & 2139095040 == 2139095040:
+            return 3
+        if present != before:
+            return 4
+        if after != before and permit != 1:
+            return 5
+        i = i + 1
+    i = 0
+    while i < extent:
+        store(current, i, byte(candidate, i))
+        i = i + 1
+    return 0

@@ -1,0 +1,144 @@
+{
+  "schema": "hepta.wsp21.f32.qualification.v1",
+  "passed": true,
+  "source_sha256": "94a8a2275e92fa6343b5c2b662c3a440c3cc870f067d73e86bb1c0069b880ee0",
+  "source_unchanged": true,
+  "source_bytes": 9988,
+  "f32_parameters": 2379,
+  "header_prefix_bytes": 472,
+  "native": {
+    "build_record_sha256": "20b988b57e97017f7744a3fe8fc68884dee7a7b0e0f052583c46a0be268a6d5b",
+    "source_sha256": "0a913ee7c056263984ed5c56345d71923baff699e17b13c2351448ece850fc09",
+    "object_sha256": "333dfc889fe749f2b517d724ed05b44ebbf1e5ac798e7a8084e20ff907b4f8f7",
+    "machine_text_sha256": "ce38cff015dce251158b40ad6f52ca4ed5d08841e8d70221eb38eda54cbb9201",
+    "shared_sha256": "6c0eea07457ffdb1fa1555f70e8cf42d07f833b7b852d0682cc21c56ae204700",
+    "compiler_commit": "4eb5d1242f49745f5bceb2134e2db5f189952478"
+  },
+  "cases": [
+    {
+      "name": "ieee_f32_boundaries",
+      "passed": true,
+      "wall_seconds": 0.000521977000971674
+    },
+    {
+      "name": "late_invalid_never_partially_writes",
+      "passed": true,
+      "wall_seconds": 0.002496933000657009
+    },
+    {
+      "name": "240_independent_oracle_cases",
+      "passed": true,
+      "wall_seconds": 0.04117811200012511
+    },
+    {
+      "name": "extent_and_full_64bit_abi",
+      "passed": true,
+      "wall_seconds": 0.37842843900034495
+    },
+    {
+      "name": "borrowed_buffer_host_boundaries",
+      "passed": true,
+      "wall_seconds": 0.0009517069993307814
+    },
+    {
+      "name": "actual_source_and_one_ulp_private_preview",
+      "passed": true,
+      "wall_seconds": 0.00325828899985936
+    },
+    {
+      "name": "body_exception_reverse_cas_restores",
+      "passed": true,
+      "wall_seconds": 0.0021245690004434437
+    },
+    {
+      "name": "pinned_profile_hash_mask_and_late_nonfinite_guards",
+      "passed": true,
+      "wall_seconds": 0.009037693000209401
+    },
+    {
+      "name": "reentrant_and_concurrent_preview_refused",
+      "passed": true,
+      "wall_seconds": 0.006432553000195185
+    },
+    {
+      "name": "unexpected_private_mutation_invalidates_without_overwrite",
+      "passed": true,
+      "wall_seconds": 0.010465810000823694
+    },
+    {
+      "name": "exception_after_real_ffi_copy_recovers_before_propagation",
+      "passed": true,
+      "wall_seconds": 0.009148720999291982
+    },
+    {
+      "name": "changed_source_detected_before_and_after_private_preview",
+      "passed": true,
+      "wall_seconds": 0.010060231999887037
+    },
+    {
+      "name": "actual_direct_and_ce_candidates_preview_restore",
+      "passed": true,
+      "wall_seconds": 0.008995492999019916
+    }
+  ],
+  "details": {
+    "ieee_boundary_cases": 18,
+    "late_rejection_cases": 6,
+    "random_oracle_status_counts": {
+      "0": 80,
+      "1": 0,
+      "2": 40,
+      "3": 40,
+      "4": 40,
+      "5": 40
+    },
+    "abi_rejection_status_u64": 4294967296,
+    "core_invalid_extents": 5,
+    "host_boundary_cases": 11,
+    "pinned_host_and_native_rejections": 9,
+    "actual_candidates": [
+      {
+        "name": "direct_m4_r128",
+        "sha256": "e877c10853c07dd75aaa77b904c0ea2dc5a820ae6451aafaa29654dfba8c4dc4",
+        "bit_changed_f32_words": 677,
+        "numeric_changed_f32_words": 677,
+        "bit_only_equal_value_words": 0,
+        "allowed_tensor": "model.scorer.3.A",
+        "allowed_words": 768,
+        "protected_words": 1611,
+        "private_preview_restored": true,
+        "production_eligible": false
+      },
+      {
+        "name": "ce_r128_s67",
+        "sha256": "37e42e43330040a590598fff9ce530e1404496fdce584e559561b9ee7a8ce273",
+        "bit_changed_f32_words": 676,
+        "numeric_changed_f32_words": 676,
+        "bit_only_equal_value_words": 0,
+        "allowed_tensor": "model.scorer.3.A",
+        "allowed_words": 768,
+        "protected_words": 1611,
+        "private_preview_restored": true,
+        "production_eligible": false
+      }
+    ],
+    "candidate_provenance": "R18 direct/CE candidates reproduced by the parallel neuron audit; this test verifies byte identities and preview semantics only.",
+    "admission_note": "Separate neuron audit reports both effective delta norms exceed production bounds. This module does not evaluate admission or model quality."
+  },
+  "private_successes": 5,
+  "private_restorations": 5,
+  "artifacts_sha256": {
+    "native.py": "3c6b39f8fdd3f33ebb0c42ae370713f296f12996841692cfeeb8add1e48df789",
+    "preview.py": "73a430e61c62ce9cb14edd34b9a1e936767d610a906c25bfd27e55c9bb253b8e",
+    "oracle.py": "956496ec1d867b60eb4d3114594981a9faf5bd439f4682cbe56b1ee8f181e1e8",
+    "qualify.py": "8b78b652c4a0d37d1e4918219140f2040c7ca98e7e5a76fb8bdca1ad8794e2fa",
+    "build.py": "fbce2e12f7ed6e961ee86a21be658efe6f3e8f474955b8bebb296a3325308b01",
+    "author.py": "2a9f27f7def9448654c5cde537c1b6c47516fb21cd4b6ebd9277538ae685ff1c",
+    "kernel.author": "45a9fa490da9839e7302f74c57158123a1cf58665f5ae6465003d611fe04adcb",
+    "w21_f32.hepta": "0a913ee7c056263984ed5c56345d71923baff699e17b13c2351448ece850fc09",
+    "PROFILE.json": "0af025e69780a9ea50f2d25ee89379b365d92d20c8c02f974c1c43cf6f43eec8",
+    "target/build.json": "20b988b57e97017f7744a3fe8fc68884dee7a7b0e0f052583c46a0be268a6d5b"
+  },
+  "wall_seconds": 0.49689787900024385,
+  "scope": "Native guard/CAS/copy plus private in-process rollback semantics only. No training, inference-quality, trading, production-admission, durable or cross-process-atomic claim."
+}
