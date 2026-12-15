@@ -1,0 +1,63 @@
+{
+  "status": "NOT_DISPATCHED",
+  "proposed_source_directory": "/home/qian-qi/wsp_b4_latent_law_mixture_20261215_5177_v1/source_v1",
+  "materialize_qualification": [
+    "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "-I",
+    "-B",
+    "-c",
+    "import sys;sys.path.insert(0,\"/home/qian-qi/wsp_b4_latent_law_mixture_20261215_5177_v1/source_v1\");from materialize_request import main;main()",
+    "--stage",
+    "QUALIFY",
+    "--context",
+    "/home/qian-qi/wsp_b4_latent_law_mixture_20261215_5177_v1/source_v1/CONTEXT_TEMPLATE.json",
+    "--output",
+    "/home/qian-qi/wsp_b4_latent_law_mixture_20261215_5177_v1/QUALIFY_REQUEST.json"
+  ],
+  "qualification_owner_template": [
+    "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "-I",
+    "-B",
+    "-c",
+    "import sys;sys.path.insert(0,\"/home/qian-qi/wsp_b4_latent_law_mixture_20261215_5177_v1/source_v1\");from owner import main;main()",
+    "--request",
+    "/home/qian-qi/wsp_b4_latent_law_mixture_20261215_5177_v1/QUALIFY_REQUEST.json",
+    "--sha256",
+    "ROOT_BOUND_SHA256",
+    "--bytes",
+    "ROOT_BOUND_BYTES"
+  ],
+  "materialize_analysis_after_qualification": [
+    "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "-I",
+    "-B",
+    "-c",
+    "import sys;sys.path.insert(0,\"/home/qian-qi/wsp_b4_latent_law_mixture_20261215_5177_v1/source_v1\");from materialize_request import main;main()",
+    "--stage",
+    "ANALYZE",
+    "--context",
+    "/home/qian-qi/wsp_b4_latent_law_mixture_20261215_5177_v1/ACTUAL_CONTEXT.json",
+    "--output",
+    "/home/qian-qi/wsp_b4_latent_law_mixture_20261215_5177_v1/ANALYZE_REQUEST.json"
+  ],
+  "analysis_owner_template": [
+    "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "-I",
+    "-B",
+    "-c",
+    "import sys;sys.path.insert(0,\"/home/qian-qi/wsp_b4_latent_law_mixture_20261215_5177_v1/source_v1\");from owner import main;main()",
+    "--request",
+    "/home/qian-qi/wsp_b4_latent_law_mixture_20261215_5177_v1/ANALYZE_REQUEST.json",
+    "--sha256",
+    "ROOT_BOUND_SHA256",
+    "--bytes",
+    "ROOT_BOUND_BYTES"
+  ],
+  "notes": [
+    "No scientific or qualification dispatch has occurred.",
+    "Actual context requires same-source completed8-check qualification identity.",
+    "Original4 input paths are read-only. Requests and outputs use a fresh exclusive directory.",
+    "Outer timeout recommendations25s for qualification,125s for analysis; owner remains one child, no retry/new key.",
+    "No weights, original H or graph, provider allocation, native ABI or production writes."
+  ]
+}
