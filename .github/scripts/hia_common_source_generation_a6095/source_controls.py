@@ -157,6 +157,15 @@ class Fixture:
         self.refs = functions(p, ("profile_schema", "digest", "snapshot", "validate_envelope", "produce"),
                               self.root, {**common, **{k: constant(p, k) for k in
                               ("BUILDERS", "SCHEMA", "CLASSIC", "KEYWORD_MODULES", "KEYWORD_SCHEMA")}})
+        # Match the exact source declaration before copying its two named constants.
+        profile_nodes = [n for n in TREES[p].body if isinstance(n, ast.Assign)
+                         and any(isinstance(t, ast.Name) and t.id == "PROFILES" for t in n.targets)]
+        expected_profiles = ast.parse("PROFILES = (CLASSIC, KEYWORD_MODULES)").body[0]
+        if (len(profile_nodes) != 1 or
+                ast.dump(profile_nodes[0], include_attributes=False) !=
+                ast.dump(expected_profiles, include_attributes=False)):
+            raise ValueError("the fixed reference profile declaration differs")
+        self.refs.PROFILES = (self.refs.CLASSIC, self.refs.KEYWORD_MODULES)
         self.refs.importlib = SimpleNamespace(import_module=self.reference_module)
         p = "tools/qualify_hia_selfhost.py"
         self.native = functions(p, ("digest", "source_manifest", "_read_phase_inputs",

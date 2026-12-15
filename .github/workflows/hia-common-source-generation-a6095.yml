@@ -26,7 +26,7 @@ jobs:
       AUTHOR_COMMIT: '7f5566b10cc225d1cc3b78940ccf401bf4b87117'
       AUTHOR_TREE: '4cba079d894222d9538cb323aaae6438def04513'
       AUTHOR_PARENTS: '70bcd773ce063419eee533abfd3532efb2356e19'
-      CONTROLLER_PARENT: '6c61566bb89a482f852a18072b4165863e676a2b'
+      CONTROLLER_PARENT: 'b50c4b10613a58deb02fd4d2f2d9f7caf7342c98'
       CONTROLLER_COMMIT: ${{ github.sha }}
       CONTROLLER_WORKFLOW_COMMIT: ${{ github.workflow_sha }}
       PYTHONDONTWRITEBYTECODE: '1'
@@ -94,10 +94,10 @@ jobs:
           sha256sum --check --strict <<'PINS'
           5ab26522d564aa6f0368a139cdc1e0db57a5a4c17b0f6ce50a2d9804e5e2ce19  method.py
           3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7  supervisor.py
-          31aec96c99a45f397179b779c0631d529b8c0a5409723ae898a96f54193edb5c  plan.json
+          a40171080a27318de3f6479cbf2733ce520e98c7d32e534ce905e66cc71d6f89  plan.json
           c53126d85a93bc62c8cca27258b959282cf96106a3a8acb9062e29164522251d  author-map.json
           21a31411781434c7c52c08b0a6b58225bcfc268467734434b73d3f6fe41a79e0  prepare_source.py
-          b0e4f5da59036140bdcc9815ceaaa01f8c277a2102215b15cd26c08784b90e1c  source_controls.py
+          2d20ba89f0893af5ee72ebd83196e65a3eb1ac31d5e17349d0eb778da0dd7311  source_controls.py
           PINS
           git -C "$controller" rev-parse 'HEAD^{tree}' > "$TASK_ROOT/capture/controller-tree.txt"
           git -C "$donor" rev-parse HEAD > "$TASK_ROOT/capture/author-commit.txt"
@@ -204,7 +204,7 @@ jobs:
             --source-controls "$TASK_ROOT/capture/control/source_controls.py" \
             --supervisor "$TASK_ROOT/capture/control/supervisor.py" \
             --plan "$TASK_ROOT/capture/control/plan.json" \
-            --plan-sha256 31aec96c99a45f397179b779c0631d529b8c0a5409723ae898a96f54193edb5c \
+            --plan-sha256 a40171080a27318de3f6479cbf2733ce520e98c7d32e534ce905e66cc71d6f89 \
             --evidence "$TASK_ROOT/capture/evidence" \
             > "$TASK_ROOT/capture/method.stdout" 2> "$TASK_ROOT/capture/method.stderr"
           method_status=$?
@@ -235,10 +235,10 @@ jobs:
             sha256sum --check --strict <<'PINS'
           5ab26522d564aa6f0368a139cdc1e0db57a5a4c17b0f6ce50a2d9804e5e2ce19  method.py
           3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7  supervisor.py
-          31aec96c99a45f397179b779c0631d529b8c0a5409723ae898a96f54193edb5c  plan.json
+          a40171080a27318de3f6479cbf2733ce520e98c7d32e534ce905e66cc71d6f89  plan.json
           c53126d85a93bc62c8cca27258b959282cf96106a3a8acb9062e29164522251d  author-map.json
           21a31411781434c7c52c08b0a6b58225bcfc268467734434b73d3f6fe41a79e0  prepare_source.py
-          b0e4f5da59036140bdcc9815ceaaa01f8c277a2102215b15cd26c08784b90e1c  source_controls.py
+          2d20ba89f0893af5ee72ebd83196e65a3eb1ac31d5e17349d0eb778da0dd7311  source_controls.py
           PINS
             printf '%s\n' FIXED_CHECKOUT_AND_CONTROL_IDENTITIES_RETAINED
           } > "$TASK_ROOT/capture/transport-after.stdout" 2> "$TASK_ROOT/capture/transport-after.stderr"
@@ -253,7 +253,7 @@ jobs:
           controller="$GITHUB_WORKSPACE/common-generation-controller"
           cd "$controller"
           sha256sum --check --strict <<'LOGGER'
-          c5d8ee57206f29ac56fee7e1dc3ed48283ef2ec4f43277074aaed145eb1dea88  .github/scripts/hia_common_source_generation_a6095/log_evidence.py
+          1097a0e55a4501b379b099de4d9c9870aa47a5bcaa12083f434c4db6e796e60a  .github/scripts/hia_common_source_generation_a6095/log_evidence.py
           LOGGER
           # This read-only standard-library logger also runs after a setup failure.
           # Its actual Python version is evidence metadata, not product qualification.
