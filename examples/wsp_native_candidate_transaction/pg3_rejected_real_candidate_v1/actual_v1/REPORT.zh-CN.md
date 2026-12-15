@@ -1,0 +1,15 @@
+# PG4 真实拒绝候选的 HIA 原生回滚
+
+唯一作业 rog/1a27b1d1276-10ced-1e539 实际 succeeded/exit0，输出完整持久，唯一子进程已回收。源码先封存于97aa7a53706a2fd91090ce6843f6bcd3c3aaa8ac。
+
+实际完成10次controller和2次patch，pending=null，最终ROLLED_BACK。制品门1 PASS、保留完整前向证据门2 PASS、目标门4 FAIL；IID两law的lower5%CVaR下降触发拒绝。没有调用ACCEPT_LOCAL，原PG3=A结论不变。
+
+实际编辑物理头[48,97,146]三个偏置，再由同一原生核执行逆patch。全部196个F64词、384439B canonical、162370B原gzip均恢复。原父路径未写入，末尾重新读取原父文件也完全一致。恢复canonical SHA为a8ee86a325ff01069177f33b3c7f617d5d2fa7135336779d99a261e43a1a3ea2；原gzip SHA为f08c9cf21a819ab3b666447533caa3cfbc022a3da2da4ea11df07d8268513edd，没有重新压缩。
+
+验证接纳点4.803206681041047秒，子进程持久化前4.809864145005122秒、CPU3.830071361秒，owner含回收5.008063980960287秒。读取224件原件11969143B，核226输入角色186402025B；重核15066状态保留分数/动作、60264个mean/fee/charge恒等式、128根标量及8风险混合。98个gzip解码82519668B。新模型、DP、训练、solver、编译为0。
+
+父进程另认证64件输出，核24条ledger，重构10个完整800B状态和2次patch转录，并证明完整恢复。根端已逐件读回并哈希核对本目录五个原件及权威H终态。
+
+HIA控制器image为5f0530d42120251ff3a884b707240dbe0464204275a920abf911e5bf35877e2c，patch为a84a6279b54d13f8f1248710d105f5a113e282278f6f90e8904b86b0bb295225。SHA认证、保留科学证据与精确风险聚合仍由主机owner完成。此事务复用原质量证据，没有生成第二份模型收益实验。
+
+12MB原件ZIP及私有参数转录按MANIFEST保留于绑定ROG attempt；完整Git转存须由后续私有保全回执证明。本目录清单不代表全部原字节已上传。未修改生产模型、服务、cache generation或撤销水位，不外推到新留出、未知law或pocket4的321M模型。
