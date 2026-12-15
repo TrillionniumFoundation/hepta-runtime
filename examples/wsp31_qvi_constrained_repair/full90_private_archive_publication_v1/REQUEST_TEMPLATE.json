@@ -1,0 +1,95 @@
+{
+  "schema": "wsp-full90-private-archive-publisher-request-template-v1",
+  "status": "TEMPLATE_ONLY_ROOT_BIND_AND_GO_REQUIRED",
+  "request_id": "wsp-full90-private-archive-publish-20261215-5177-v1",
+  "attempts": 1,
+  "source": {
+    "path": "publish.py",
+    "bytes": 5714,
+    "sha256": "a4813887f1b5c43053bd85273009c6cc1d1d3bf13046aa770cbb7dc6780f5476",
+    "blob_sha": "fc1397f0fa04a2df642bb8da0795f0b20c738994"
+  },
+  "config_template": {
+    "path": "CONFIG_TEMPLATE.json",
+    "bytes": 648,
+    "sha256": "2d3ab9abbb7217048e760e1e40c60f3aa7b6d337d3290cafe560ea58da6bd75b",
+    "blob_sha": "df553ddbd7b264fa38b394accb117ae5f4dc00ae"
+  },
+  "transport": "Reuse the root-owned existing v2 configured Mac -> rog-ts publisher transport. No replacement transport architecture is introduced.",
+  "remote_execution_template": {
+    "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "args": [
+      "-I",
+      "-B",
+      "-c",
+      "import hashlib,json,os,pathlib,resource,signal,stat,subprocess,sys,time,shutil\nCFG=json.loads(sys.stdin.read())\nOUT=pathlib.Path(\"/home/qian-qi/wsp_full90_git_archive_publish_20261215_5177_v1\")\nos.umask(0o077);resource.setrlimit(resource.RLIMIT_AS,(2147483648,2147483648));resource.setrlimit(resource.RLIMIT_CPU,(90,90))\nos.sched_setaffinity(0,{min(os.sched_getaffinity(0))})\nresource.setrlimit(resource.RLIMIT_FSIZE,(67108864,67108864))\nv=os.statvfs(OUT.parent)\nif v.f_bavail*v.f_frsize<268435456:raise RuntimeError(\"publication requires 256MiB free before claim\")\ngit=shutil.which(\"git\")\nif not git:raise RuntimeError(\"git executable unavailable; no installation attempted\")\nOUT.mkdir(mode=0o700,exist_ok=False)\nenv=dict(os.environ,GIT_TERMINAL_PROMPT=\"0\",GCM_INTERACTIVE=\"Never\",GIT_INDEX_FILE=str(OUT/\"index\"),GIT_NO_LAZY_FETCH=\"1\")\nrepo=OUT/\"objects.git\";calls=[];started=time.monotonic()\ndef save(name,value):\n    raw=(json.dumps(value,sort_keys=True,indent=2)+\"\\n\").encode()\n    with (OUT/name).open(\"xb\") as f:f.write(raw);f.flush();os.fsync(f.fileno())\n    fd=os.open(OUT,os.O_RDONLY|os.O_DIRECTORY);os.fsync(fd);os.close(fd)\ndef run(args,data=None,timeout=40):\n    elapsed=time.monotonic()-started\n    if elapsed>=240:raise RuntimeError(\"fixed publication deadline exhausted\")\n    timeout=min(timeout,240-elapsed)\n    v=os.statvfs(OUT)\n    if v.f_bavail*v.f_frsize<268435456:raise RuntimeError(\"publication free-space floor\")\n    argv=[git,\"-c\",\"http.lowSpeedLimit=1\",\"-c\",\"http.lowSpeedTime=25\",\"-c\",\"pack.threads=1\"]+args\n    p=subprocess.Popen(argv,stdin=subprocess.PIPE if data is not None else subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=env,start_new_session=True)\n    try:out,err=p.communicate(data,timeout=timeout)\n    except subprocess.TimeoutExpired:\n        os.killpg(p.pid,signal.SIGTERM)\n        try:out,err=p.communicate(timeout=2)\n        except subprocess.TimeoutExpired:os.killpg(p.pid,signal.SIGKILL);out,err=p.communicate()\n        calls.append({\"command\":args[0:3],\"returncode\":p.returncode,\"timed_out\":True})\n        raise RuntimeError(\"bounded Git operation timed out; publication outcome must be reconciled\")\n    calls.append({\"command\":args[0:3],\"returncode\":p.returncode,\"stderr\":err.decode(errors=\"replace\")[-4000:]})\n    if p.returncode:raise RuntimeError(\"Git operation failed: \"+err.decode(errors=\"replace\")[-4000:])\n    footprint=sum(p.stat().st_size for p in OUT.rglob(\"*\") if p.is_file() and not p.is_symlink())\n    if footprint>100663296:raise RuntimeError(\"task-owned Git storage cap exceeded\")\n    return out.decode().strip()\ndef r(args,data=None,timeout=40):return run([\"-C\",str(repo)]+args,data,timeout)\nintent=None;failure=None\ntry:\n    save(\"REQUEST.json\",CFG)\n    run([\"init\",\"--bare\",str(repo)])\n    r([\"fetch\",\"--no-tags\",\"--depth=1\",\"--filter=blob:none\",CFG[\"remote\"],CFG[\"expected_head\"]],timeout=60)\n    parent=r([\"rev-parse\",\"FETCH_HEAD\"])\n    if parent!=CFG[\"expected_head\"]:raise RuntimeError(\"fetched parent differs\")\n    r([\"read-tree\",parent])\n    bound=[]\n    for a in CFG[\"archives\"]:\n        fd=os.open(a[\"path\"],os.O_RDONLY|os.O_NOFOLLOW)\n        with os.fdopen(fd,\"rb\") as f:\n            before=os.fstat(f.fileno())\n            if not stat.S_ISREG(before.st_mode) or before.st_nlink!=1 or before.st_size!=a[\"bytes\"]:raise RuntimeError(\"archive file identity\")\n            raw=f.read(33554433);after=os.fstat(f.fileno())\n        if (before.st_ino,before.st_size,before.st_mtime_ns,before.st_ctime_ns)!=(after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns):raise RuntimeError(\"archive changed\")\n        if len(raw)!=a[\"bytes\"] or hashlib.sha256(raw).hexdigest()!=a[\"sha256\"]:raise RuntimeError(\"archive SHA256 mismatch\")\n        sha=r([\"hash-object\",\"-w\",\"--stdin\"],raw)\n        if sha!=a[\"git_blob_sha1\"]:raise RuntimeError(\"Git archive SHA1 mismatch\")\n        name=pathlib.Path(a[\"path\"]).name;dest=CFG[\"prefix\"]+name\n        r([\"update-index\",\"--add\",\"--cacheinfo\",\"100644,\"+sha+\",\"+dest])\n        bound.append({\"path\":dest,\"bytes\":len(raw),\"sha256\":a[\"sha256\"],\"git_blob_sha1\":sha})\n    tree=r([\"write-tree\",\"--missing-ok\"])\n    commit=r([\"-c\",\"user.name=Hepta WSP Research Agent\",\"-c\",\"user.email=research-agent@localhost\",\"commit-tree\",tree,\"-p\",parent],b\"research(wsp): retain complete private full90 certificate evidence\\n\")\n    intent={\"schema\":\"wsp-full90-private-archive-publication-intent-v1\",\"parent\":parent,\"tree\":tree,\"commit\":commit,\"branch\":CFG[\"branch\"],\"archives\":bound,\"force\":False,\"model_decodes\":0,\"model_forwards\":0,\"solvers\":0}\n    save(\"PUBLICATION_INTENT.json\",intent);print(json.dumps({\"event\":\"publication_intent\",\"commit\":commit,\"tree\":tree,\"parent\":parent},sort_keys=True),flush=True)\n    before_push=r([\"ls-remote\",\"--exit-code\",\"--refs\",CFG[\"remote\"],\"refs/heads/\"+CFG[\"branch\"]])\n    if before_push.split()[0]!=parent:raise RuntimeError(\"branch advanced; no push\")\n    r([\"push\",\"--no-force\",\"--no-thin\",\"--porcelain\",CFG[\"remote\"],commit+\":refs/heads/\"+CFG[\"branch\"]],timeout=60)\n    remote=r([\"ls-remote\",\"--exit-code\",\"--refs\",CFG[\"remote\"],\"refs/heads/\"+CFG[\"branch\"]])\n    if remote.split()[0]!=commit:raise RuntimeError(\"remote ref differs after push\")\n    result={\"status\":\"PUSHED_AND_REF_READBACK_MATCHED\",\"intent\":intent,\"calls\":calls,\"wall_seconds\":time.monotonic()-started}\nexcept BaseException as error:\n    failure={\"type\":type(error).__name__,\"message\":str(error)}\n    result={\"status\":\"PUBLISH_FAILED_OR_UNKNOWN_RECONCILE_REF\",\"failure\":failure,\"intent\":intent,\"calls\":calls,\"wall_seconds\":time.monotonic()-started,\"automatic_retry\":False}\nsave(\"RESULT.json\",result)\nprint(json.dumps(result,sort_keys=True),flush=True)\nraise SystemExit(0 if failure is None else 1)\n"
+    ],
+    "cwd": "/home/qian-qi",
+    "stdin": "{\n  \"expected_head\": \"__ROOT_BOUND_PRIVATE_EXPECTED_HEAD__\",\n  \"branch\": \"research/wsp-live-audit-20261213-5177\",\n  \"remote\": \"https://github.com/TrillionniumFoundation/heptatrader.git\",\n  \"prefix\": \"research/wsp_live_audit_20261213_5177/full90_joint_certificate_actual_v1/archives/\",\n  \"archives\": [\n    {\n      \"bytes\": 20103195,\n      \"git_blob_sha1\": \"bcf3a1e0e2e1300cc906a81a70ebb6f59fe43aff\",\n      \"path\": \"/home/qian-qi/qvi_readout_20261214_5177_v1/wsp31_repair_20261214_v1/full90_root_sparse_audit_v1/full90_complete_certificate_evidence.zip\",\n      \"sha256\": \"b9884de91b62b97b9808c2e127468a7c0527f8c7b1dbfd0f65dc5a34088e206d\"\n    }\n  ]\n}\n"
+  },
+  "root_materialization": {
+    "replace_only_config_expected_head": "__ROOT_BOUND_PRIVATE_EXPECTED_HEAD__",
+    "expected_head_must_be": "The current 40-hex heptatrader branch commit selected by root immediately before the serialized private publication, never the public runtime source commit.",
+    "binding": "Record exact materialized config bytes/SHA256 and the reused outer request digest before GO.",
+    "other_config_fields_must_remain_byte_values": "Fixed private repository, branch, one ZIP path/bytes/SHA256/Git SHA1 and destination prefix.",
+    "root_private_ref_updates_serialized_while_transfer_active": true,
+    "observed_private_head_for_context_only": "20ff12bbd8916f2625c93ec3fb1990c3c1870124",
+    "observed_head_is_not_an_execution_binding": true
+  },
+  "publisher_limits": {
+    "ROG_CPU_affinity_count": 1,
+    "per_process_RLIMIT_AS_bytes": 2147483648,
+    "inherited_Git_process_AS_limit_not_aggregate_cgroup": true,
+    "RLIMIT_CPU_seconds": 90,
+    "RLIMIT_FSIZE_bytes": 67108864,
+    "archive_read_cap_bytes": 33554433,
+    "minimum_free_disk_bytes_before_claim_and_each_Git_command": 268435456,
+    "owned_tree_cap_bytes": 100663296,
+    "aggregate_Git_operation_window_seconds": 240,
+    "ordinary_Git_call_seconds": 40,
+    "fetch_or_push_seconds": 60,
+    "timeout_termination": "SIGTERM to owned Git process group, then SIGKILL after 2 seconds if required; no retry.",
+    "outer_transport_requirement": "Reuse the existing bounded v2 outer invocation, with at least its established publication collection allowance. It must not be described as a new ROG cgroup.",
+    "Mac_unsupported_cpu_quota_percent_and_memory_max_bytes_fields": "Do not add."
+  },
+  "ownership": {
+    "new_OUT": "/home/qian-qi/wsp_full90_git_archive_publish_20261215_5177_v1",
+    "create_only": true,
+    "old_v2_OUT_unchanged": true,
+    "receipts": [
+      "REQUEST.json",
+      "PUBLICATION_INTENT.json",
+      "RESULT.json"
+    ],
+    "retained_Git_directory": "objects.git",
+    "automatic_cleanup": false,
+    "original_ZIP_read_only": true,
+    "original_joint_science_untouched": true
+  },
+  "publication": {
+    "repository": "TrillionniumFoundation/heptatrader",
+    "branch": "research/wsp-live-audit-20261213-5177",
+    "destination": "research/wsp_live_audit_20261213_5177/full90_joint_certificate_actual_v1/archives/full90_complete_certificate_evidence.zip",
+    "archive_bytes": 20103195,
+    "archive_sha256": "b9884de91b62b97b9808c2e127468a7c0527f8c7b1dbfd0f65dc5a34088e206d",
+    "git_blob_sha1": "bcf3a1e0e2e1300cc906a81a70ebb6f59fe43aff",
+    "source_archive_decode_or_recompression": false,
+    "ref_guard": "Require fetched parent == configured expected_head; require ls-remote current branch == parent immediately before non-forcing push; verify resulting remote ref == newly created commit.",
+    "force_push": false,
+    "unknown": "Observe the original owner/request and inspect the existing remote ref/commit. Never re-run automatically or replace expected_head to defeat a failed precondition."
+  },
+  "preparation_counts": {
+    "archive_reads": 0,
+    "model_or_logit_decodes": 0,
+    "scientific_execution": 0,
+    "H_requests": 0,
+    "uploads": 0,
+    "ref_updates": 0
+  },
+  "original_publisher": {
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "blob_sha": "353a0fd183875399bcd29bdce2a35312b1346e9d",
+    "bytes": 5711,
+    "sha256": "dff32bb89f0da1dd1099d9e241188c4a1f81bea27c91dec6e8a57850e81f3de1"
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "schema": "wsp-full90-private-archive-publisher-source-manifest-v1",
+  "status": "FOUR_FROZEN_FILES_TEMPLATE_ONLY_NO_DISPATCH",
+  "proposed_prefix": "examples/wsp31_qvi_constrained_repair/full90_private_archive_publication_v1",
+  "repository": "TrillionniumFoundation/hepta-runtime",
+  "files": [
+    {
+      "path": "publish.py",
+      "bytes": 5714,
+      "sha256": "a4813887f1b5c43053bd85273009c6cc1d1d3bf13046aa770cbb7dc6780f5476",
+      "blob_sha": "fc1397f0fa04a2df642bb8da0795f0b20c738994"
+    },
+    {
+      "path": "CONFIG_TEMPLATE.json",
+      "bytes": 648,
+      "sha256": "2d3ab9abbb7217048e760e1e40c60f3aa7b6d337d3290cafe560ea58da6bd75b",
+      "blob_sha": "df553ddbd7b264fa38b394accb117ae5f4dc00ae"
+    },
+    {
+      "path": "REQUEST_TEMPLATE.json",
+      "bytes": 11287,
+      "sha256": "caca459c2d9ee519dba753ea551e7a8f380386f0c1ad953769597c581ce6f695",
+      "blob_sha": "48ad9cfbed66a812917b2a991d362bef46fdc183"
+    },
+    {
+      "path": "CAPACITY_AMENDMENT.json",
+      "bytes": 3168,
+      "sha256": "7df17c976b790dcaeb63d6fb4c9fe81968f3c529ec6f97ddf18a46bad1238128",
+      "blob_sha": "b6def77138e1902d7398460dd97e9550f1183c72"
+    }
+  ],
+  "source_derivation": {
+    "old_blob": "353a0fd183875399bcd29bdce2a35312b1346e9d",
+    "new_blob": "fc1397f0fa04a2df642bb8da0795f0b20c738994",
+    "exactly_five_unique_substitutions": true,
+    "reverse_substitution_matches_original_bytes": true,
+    "original_control_flow_unchanged": true
+  },
+  "bindings": {
+    "private_destination_repository": "TrillionniumFoundation/heptatrader",
+    "private_branch": "research/wsp-live-audit-20261213-5177",
+    "expected_head": "Root must bind; observed head is not authorization or frozen execution input",
+    "archive_bytes": 20103195,
+    "archive_sha256": "b9884de91b62b97b9808c2e127468a7c0527f8c7b1dbfd0f65dc5a34088e206d",
+    "archive_git_blob_sha1": "bcf3a1e0e2e1300cc906a81a70ebb6f59fe43aff",
+    "archive_identity_origin": "Supplied root complete-archive audit receipt; this agent did not open archive bytes.",
+    "RLIMIT_AS_bytes": 2147483648,
+    "read_cap_bytes": 33554433
+  },
+  "readbacks": [
+    {
+      "path": "publish.py",
+      "passed": true
+    },
+    {
+      "path": "CONFIG_TEMPLATE.json",
+      "passed": true
+    },
+    {
+      "path": "REQUEST_TEMPLATE.json",
+      "passed": true
+    },
+    {
+      "path": "CAPACITY_AMENDMENT.json",
+      "passed": true
+    }
+  ],
+  "preparation_counts": {
+    "H_requests": 0,
+    "archive_reads": 0,
+    "archive_uploads": 0,
+    "model_solver_exp_runs": 0,
+    "Git_ref_updates": 0
+  },
+  "execution_contract": "Root reuses existing v2 bounded Mac-to-rog-ts publisher transport, binds private expected_head and exact final config/request identities, serializes private ref mutation, and grants separate GO. No new architecture or auto-retry.",
+  "source_storage_only": true
+}
