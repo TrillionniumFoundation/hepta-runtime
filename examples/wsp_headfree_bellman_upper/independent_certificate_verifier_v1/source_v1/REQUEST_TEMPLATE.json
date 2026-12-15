@@ -1,0 +1,65 @@
+{
+  "schema": "independent-headfree64-one-readonly-audit-request-template-v1",
+  "status": "UNMATERIALIZED_NOT_DISPATCHED",
+  "intent_id": "wsp-independent-headfree64-verifier-20261215-5177-v1",
+  "dispatch_authorized": false,
+  "protocol": {
+    "bytes": 4479,
+    "sha256": "6acf48b7108e8f0dd337e2eb66d45f2b17c0eac2ca7818fd07a16ca575d26408"
+  },
+  "source_seal_sha256": "ROOT_BIND_FINAL_SEAL_SHA256",
+  "binding": {
+    "path": "/ROOT_BIND_EXTERNAL_ACTUAL_BINDING.json",
+    "sha256": "ROOT_BIND_ACTUAL_BINDING_SHA256"
+  },
+  "invocation": {
+    "executable": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12",
+    "argv": [
+      "-I",
+      "-B",
+      "ROOT_BIND_SOURCE_DIR/run_verify.py",
+      "--source-seal-sha256",
+      "ROOT_BIND_FINAL_SEAL_SHA256",
+      "--binding",
+      "ROOT_BIND_EXTERNAL_ACTUAL_BINDING.json",
+      "--binding-sha256",
+      "ROOT_BIND_ACTUAL_BINDING_SHA256"
+    ],
+    "stdin": ""
+  },
+  "limits": {
+    "cpu": 1,
+    "memory_bytes": 1073741824,
+    "CPU_seconds": 60,
+    "scientific_acceptance_seconds": 80,
+    "inner_alarm_seconds": 90,
+    "outer_hard_seconds": 120
+  },
+  "owner_requirements": {
+    "single_attempt": true,
+    "exact_original_owner_result_SHA": "751e6886358ab8996ef9a285b66d65a29e7668fc6b008c4d16606a3d2ea2d41c",
+    "output_parent_created_before_dispatch": true,
+    "output_leaf_absent_until_original_audit": true,
+    "external_child_exit_and_reap_receipt": true,
+    "unknown_replay": false,
+    "automatic_retry": false,
+    "producer_sources_and_original_outputs_never_written": true
+  },
+  "finite_work": {
+    "original_payloads": 134,
+    "private_proof_files": 64,
+    "Bellman_inequalities": 113374,
+    "selected_equalities": 30132,
+    "A_Bellman_and_flow_equalities_each": 30132,
+    "root_checks": 64,
+    "four_group_aggregate_checks": 4,
+    "DP": 0,
+    "model_H": 0,
+    "solver": 0,
+    "native": 0,
+    "new_candidates": 0,
+    "new_graphs": 0
+  },
+  "scope": "Independent equation/substitution audit of already completed oracle values, not a second Bellman optimization or model reproduction.",
+  "preparation_actual_execution": 0
+}
