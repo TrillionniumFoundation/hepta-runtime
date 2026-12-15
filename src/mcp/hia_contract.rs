@@ -68,7 +68,10 @@ fn parse_catalog(bytes: &[u8], expected_tools: &[&str]) -> Catalog {
 	let mut tools = BTreeMap::new();
 	for tool in source["tools"].as_array().expect("embedded HIA tool array") {
 		let name = tool["name"].as_str().expect("embedded HIA tool name");
-		assert!(expected_tools.contains(&name), "unregistered embedded HIA tool");
+		assert!(
+			expected_tools.contains(&name),
+			"unregistered embedded HIA tool"
+		);
 		for kind in ["inputSchema", "outputSchema"] {
 			validate_vocabulary(&tool[kind], &mut patterns)
 				.expect("unsupported embedded HIA schema vocabulary");
@@ -96,7 +99,11 @@ fn parse_catalog(bytes: &[u8], expected_tools: &[&str]) -> Catalog {
 			"duplicate HIA tool"
 		);
 	}
-	assert_eq!(tools.len(), expected_tools.len(), "incomplete embedded HIA catalog");
+	assert_eq!(
+		tools.len(),
+		expected_tools.len(),
+		"incomplete embedded HIA catalog"
+	);
 	Catalog { tools, patterns }
 }
 
@@ -114,11 +121,14 @@ const RETAINED_EF881_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_ef
 #[cfg(not(hia_c703_native_contract))]
 const RETAINED_CURRENT_11_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_ecba_v1.json");
 #[cfg(hia_c703_native_contract)]
-const RETAINED_CURRENT_11_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_c703_5fa_v1.json");
+const RETAINED_CURRENT_11_BYTES: &[u8] =
+	include_bytes!("hia_tool_catalog_retained_c703_5fa_v1.json");
 #[cfg(not(hia_c703_native_contract))]
-const RETAINED_CURRENT_11_SHA256: &str = "ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29";
+const RETAINED_CURRENT_11_SHA256: &str =
+	"ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29";
 #[cfg(hia_c703_native_contract)]
-const RETAINED_CURRENT_11_SHA256: &str = "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68";
+const RETAINED_CURRENT_11_SHA256: &str =
+	"5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ContractKind {
@@ -146,9 +156,11 @@ impl ContractView {
 		if digest == catalog_sha256() {
 			return Ok(Self::current());
 		}
-        if digest == RETAINED_CURRENT_11_SHA256 {
-            return Ok(Self { kind: ContractKind::RetainedCurrent11 });
-        }
+		if digest == RETAINED_CURRENT_11_SHA256 {
+			return Ok(Self {
+				kind: ContractKind::RetainedCurrent11,
+			});
+		}
 		#[cfg(not(hia_c703_native_contract))]
 		if digest == RETAINED_EF881_SHA256 {
 			return Ok(Self {
@@ -162,12 +174,16 @@ impl ContractView {
 		self.kind == ContractKind::Current
 	}
 
-    pub(crate) fn excludes_typed_workspace_profile(self) -> bool {
-        #[cfg(not(hia_c703_native_contract))]
-        { self.kind == ContractKind::RetainedEf881 }
-        #[cfg(hia_c703_native_contract)]
-        { false }
-    }
+	pub(crate) fn excludes_typed_workspace_profile(self) -> bool {
+		#[cfg(not(hia_c703_native_contract))]
+		{
+			self.kind == ContractKind::RetainedEf881
+		}
+		#[cfg(hia_c703_native_contract)]
+		{
+			false
+		}
+	}
 
 	pub(crate) fn sha256(self) -> String {
 		match self.kind {
@@ -181,14 +197,24 @@ impl ContractView {
 	fn catalog(self) -> &'static Catalog {
 		match self.kind {
 			ContractKind::Current => catalog(),
-            ContractKind::RetainedCurrent11 => {
-                static RETAINED: OnceLock<Catalog> = OnceLock::new();
-                RETAINED.get_or_init(|| {
-                    assert_eq!(RETAINED_CURRENT_11_BYTES.len(), if C703_CONTRACT_SELECTED { 237692 } else { 330970 });
-                    assert_eq!(sha256(RETAINED_CURRENT_11_BYTES), RETAINED_CURRENT_11_SHA256);
-                    parse_catalog(RETAINED_CURRENT_11_BYTES, LEGACY_TOOLS)
-                })
-            }
+			ContractKind::RetainedCurrent11 => {
+				static RETAINED: OnceLock<Catalog> = OnceLock::new();
+				RETAINED.get_or_init(|| {
+					assert_eq!(
+						RETAINED_CURRENT_11_BYTES.len(),
+						if C703_CONTRACT_SELECTED {
+							237692
+						} else {
+							330970
+						}
+					);
+					assert_eq!(
+						sha256(RETAINED_CURRENT_11_BYTES),
+						RETAINED_CURRENT_11_SHA256
+					);
+					parse_catalog(RETAINED_CURRENT_11_BYTES, LEGACY_TOOLS)
+				})
+			}
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::RetainedEf881 => {
 				static RETAINED: OnceLock<Catalog> = OnceLock::new();

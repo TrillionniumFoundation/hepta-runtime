@@ -986,43 +986,60 @@ fn typed_workspace_result_contract_is_unexecuted_elf_or_core_admission_only() {
 	assert!(validate_output("hia_verify", &extra).is_err());
 }
 
-
 #[test]
 fn slot_successor_preserves_each_original_eleven_tool_definition() {
-    let old: Value = serde_json::from_slice(RETAINED_CURRENT_11_BYTES).unwrap();
-    let new: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
-    let previous = old["tools"].as_array().unwrap();
-    let current = new["tools"].as_array().unwrap();
-    assert_eq!(previous.len(), 11);
-    assert_eq!(current.len(), 12);
-    assert_eq!(previous.as_slice(), &current[..11]);
-    assert_eq!(current[11]["name"], "hia_slot_status");
-    let retained = ContractView::for_retained_owner(RETAINED_CURRENT_11_SHA256).unwrap();
-    assert!(!retained.is_current());
-    assert!(!retained.excludes_typed_workspace_profile());
-    retained.validate_input("hia_describe", &json!({"section":"manifest"})).unwrap();
-    let observation = json!({"catalog_sha256":catalog_sha256(),
+	let old: Value = serde_json::from_slice(RETAINED_CURRENT_11_BYTES).unwrap();
+	let new: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	let previous = old["tools"].as_array().unwrap();
+	let current = new["tools"].as_array().unwrap();
+	assert_eq!(previous.len(), 11);
+	assert_eq!(current.len(), 12);
+	assert_eq!(previous.as_slice(), &current[..11]);
+	assert_eq!(current[11]["name"], "hia_slot_status");
+	let retained = ContractView::for_retained_owner(RETAINED_CURRENT_11_SHA256).unwrap();
+	assert!(!retained.is_current());
+	assert!(!retained.excludes_typed_workspace_profile());
+	retained
+		.validate_input("hia_describe", &json!({"section":"manifest"}))
+		.unwrap();
+	let observation = json!({"catalog_sha256":catalog_sha256(),
         "observation_id":"observation:1","target_slot":"slot:one"});
-    validate_input("hia_slot_status", &observation).unwrap();
-    assert!(retained.validate_input("hia_slot_status", &observation).is_err());
-    #[cfg(not(hia_c703_native_contract))]
-    assert!(ContractView::for_retained_owner(RETAINED_EF881_SHA256).unwrap().excludes_typed_workspace_profile());
+	validate_input("hia_slot_status", &observation).unwrap();
+	assert!(retained
+		.validate_input("hia_slot_status", &observation)
+		.is_err());
+	#[cfg(not(hia_c703_native_contract))]
+	assert!(ContractView::for_retained_owner(RETAINED_EF881_SHA256)
+		.unwrap()
+		.excludes_typed_workspace_profile());
 }
 
 #[test]
 fn slot_observation_schema_has_no_caller_host_or_cas_authority() {
-    let original = json!({"catalog_sha256":catalog_sha256(),
+	let original = json!({"catalog_sha256":catalog_sha256(),
         "observation_id":"observation:1","target_slot":"slot:one"});
-    validate_input("hia_slot_status", &original).unwrap();
-    for field in ["host", "request_key", "expected_current", "worker_release_manifest",
-                  "native_helpers_manifest", "context"] {
-        let mut changed = original.clone();
-        changed[field] = json!("caller-value");
-        assert!(validate_input("hia_slot_status", &changed).is_err(), "{field}");
-    }
-    let schema = input_schema("hia_slot_status");
-    assert_eq!(schema["additionalProperties"], false);
-    let output = output_schema("hia_slot_status");
-    let result = &output["properties"]["result"];
-    assert_eq!(result["properties"]["snapshot_is_adoption_authority"], json!({"const":false}));
+	validate_input("hia_slot_status", &original).unwrap();
+	for field in [
+		"host",
+		"request_key",
+		"expected_current",
+		"worker_release_manifest",
+		"native_helpers_manifest",
+		"context",
+	] {
+		let mut changed = original.clone();
+		changed[field] = json!("caller-value");
+		assert!(
+			validate_input("hia_slot_status", &changed).is_err(),
+			"{field}"
+		);
+	}
+	let schema = input_schema("hia_slot_status");
+	assert_eq!(schema["additionalProperties"], false);
+	let output = output_schema("hia_slot_status");
+	let result = &output["properties"]["result"];
+	assert_eq!(
+		result["properties"]["snapshot_is_adoption_authority"],
+		json!({"const":false})
+	);
 }
