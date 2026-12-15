@@ -18,7 +18,7 @@ permissions:
 
 env:
   # The proof selection producer must match the admitted Runtime binding.
-  HEPTA_SOURCE_SHA: '208aaa493ddcb8f29aa8d2e64afe989eec9fd631'
+  HEPTA_SOURCE_SHA: '1f8f4cc5d6eff42dd951c3b09eee404b0c23f13b'
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
@@ -26,10 +26,9 @@ env:
 
 jobs:
   common-native:
-    # HOLD: the merged default catalog and resource suite need an independently
-    # reviewed Hepta pairing. The retained 208aaa pin is not that qualification.
-    # Enable only with the exact paired source and its actual compatibility gates.
-    if: ${{ false }}
+    # Validate the exact pinned Hepta source with this Runtime commit.
+    # Actual pair results are produced by the original gates below.
+    if: ${{ true }}
     name: Fixed candidate cold, language, MCP and native lease integration
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -355,6 +354,286 @@ jobs:
             --resource-workspace-frontend-manifest-sha256 "$RESOURCE_FRONTEND_SHA256" \
             --allow-disposable-sshd 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/resource-integration.log"
 
+      - name: Prepare four original resource v2 owners from the same successful cold
+        id: compiler_source_preparation
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && steps.source_controls.outcome == 'success' && steps.cold.outcome == 'success' }}
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          umask 077
+          # One existing four-owner build under the original 180+3 owner. This
+          # reuses the existing cold B3; it never calls a full-f0 execution phase.
+          mkdir -m 700 "$RUNNER_TEMP/hia-compiler-owned-source-preparation"
+          cat > "$RUNNER_TEMP/hia-compiler-owned-source-preparation/parent-source.py" <<'PY'
+          BOOTSTRAP = r'''
+          import json, os, stat, sys
+          from hashlib import sha1, sha256
+          from pathlib import Path
+
+          runtime, hepta, task, cold_path = [Path(value) for value in sys.argv[1:5]]
+          runtime_commit, hepta_commit = sys.argv[5:7]
+          phase = sys.argv[7]
+          roles = (
+              ("graph", "core-module-graph", "hepta.hia.core-module-graph-native.v1"),
+              ("object", "resource-module-object-v2", "hepta.hia.resource-module-object-native.v2"),
+              ("frontend", "resource-module-frontend-v2", "hepta.hia.resource-module-frontend-native.v2"),
+              ("linker", "resource-module-linker-v2", "hepta.hia.resource-module-linker-native.v2"))
+          method_path = runtime / ".github/scripts/qualify_compiler_owned_gha_a6095.py"
+          harness_path = runtime / "tests/hia_native_helper_mcp_integration.py"
+          def read_code(path):
+              if not path.is_absolute() or path.resolve(strict=True) != path:
+                  raise ValueError("preparation helper path is not canonical")
+              fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
+              try:
+                  before_stat = os.fstat(fd)
+                  if (not stat.S_ISREG(before_stat.st_mode) or before_stat.st_nlink != 1
+                          or before_stat.st_uid not in (0, os.geteuid()) or before_stat.st_mode & 0o022
+                          or not 0 < before_stat.st_size <= 1 << 20):
+                      raise ValueError("preparation helper custody or extent differs")
+                  raw = bytearray()
+                  while len(raw) <= before_stat.st_size:
+                      chunk = os.read(fd, min(65536, before_stat.st_size + 1 - len(raw)))
+                      if not chunk:
+                          break
+                      raw.extend(chunk)
+                  keys = ("st_dev", "st_ino", "st_mode", "st_uid", "st_gid", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+                  identity = lambda value: tuple(getattr(value, key) for key in keys)
+                  if (identity(before_stat) != identity(os.fstat(fd))
+                          or identity(before_stat) != identity(path.stat(follow_symlinks=False))
+                          or len(raw) != before_stat.st_size):
+                      raise ValueError("preparation helper changed during its same-FD read")
+                  return bytes(raw)
+              finally:
+                  os.close(fd)
+          method_raw, harness_raw = read_code(method_path), read_code(harness_path)
+          git_blob = lambda raw: sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+          if (git_blob(method_raw) != "4c07e8b03db67ee60fb101c991eeac9234a86da2"
+                  or git_blob(harness_raw) != "2d30e85ac7afc740d51e8ffc6804f3967a7a39cb"):
+              raise ValueError("four-owner helper or MCP harness is not the reviewed exact source")
+          m = {"__name__": "original_four_owner_helpers", "__file__": str(method_path)}
+          h = {"__name__": "current_mcp_source_helpers", "__file__": str(harness_path)}
+          exec(compile(method_raw, str(method_path), "exec"), m)
+          exec(compile(harness_raw, str(harness_path), "exec"), h)
+          if (m["read_file"](method_path, 1 << 20, private=False)[0] != method_raw
+                  or m["read_file"](harness_path, 1 << 20, private=False)[0] != harness_raw
+                  or m["ROLES"] != roles or m["BUILD_SECONDS"] != 180
+                  or m["CLEANUP_SECONDS"] != 3 or m["POST_SECONDS"] != 30):
+              raise ValueError("fixed helper custody, owner roles or budgets differ")
+          h["require"](sys.flags.isolated == 1 and sys.dont_write_bytecode is True
+              and os.environ.get("GITHUB_ACTIONS") == "true"
+              and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted"
+              and sys.platform == "linux" and os.uname().machine == "x86_64",
+              "four-owner preparation requires the original isolated disposable hosted runner")
+          identities = {"runtime": h["source_identity"](runtime, runtime_commit),
+                        "hepta": h["source_identity"](hepta, hepta_commit)}
+          imports = h["prepare_source_imports"]([hepta, runtime], task / (phase + "-import-cache"))
+          sys.path.insert(0, str(hepta))
+          compiler, cold_raw, cold_binding = h["admit_cold_compiler"](hepta, cold_path)
+          from tools.build_hia_json_preflight import admit_cold_build, current_sources
+          compiler_raw = m["read_file"](compiler, m["IMAGE_LOAD_LIMIT"])[0]
+          sources = current_sources()
+          if (m["read_file"](cold_path, 2 << 20)[0] != cold_raw
+                  or admit_cold_build(compiler_raw, cold_raw) != sources
+                  or json.loads(cold_raw)["source_manifest"] != sources):
+              raise ValueError("four-owner preparation lost the same cold B3/full-source authority")
+          before = {"sources": identities, "python_imports": imports,
+              "source_manifest": sources, "compiler_path": str(compiler),
+              "compiler": m["pin"](compiler_raw), "cold": m["pin"](cold_raw),
+              "cold_source_binding": cold_binding, "owner_helpers": m["pin"](method_raw),
+              "harness": m["pin"](harness_raw),
+              "python": {"executable": sys.executable, "version": sys.version}}
+          m["new_json"](task / (phase + "-source-before.json"), before)
+          '''
+
+          CHILD = r'''
+          request_raw = m["read_file"](task / "request.json", 4 << 20)[0]
+          if sha256(request_raw).hexdigest() != sys.argv[8]:
+              raise ValueError("four-owner child request bytes differ")
+          request = json.loads(request_raw)
+          if (request != {"schema": "hepta.runtime.compiler-owned-source-owner-preparation.v1",
+                         "before": before, "roles": [list(row) for row in roles],
+                         "target_executed": False}):
+              raise ValueError("four-owner child does not bind the original admitted request")
+          from tools import qualify_hia_selfhost
+          if qualify_hia_selfhost.NATIVE_OBSERVER is not None:
+              raise ValueError("four-owner preparation cannot substitute a native observation route")
+          owners = task / "owners"
+          owners.mkdir(mode=0o700)
+          options, records = m["four_owner_options"](hepta, owners, compiler, cold_path, sources)
+          '''
+
+          AFTER = r'''
+          compiler_after, cold_after, binding_after = h["admit_cold_compiler"](hepta, cold_path)
+          after = {"sources": {"runtime": h["source_identity"](runtime, runtime_commit),
+                               "hepta": h["source_identity"](hepta, hepta_commit)},
+              "python_imports": [h["source_import_inventory"](root) for root in (hepta, runtime)],
+              "source_manifest": current_sources(), "compiler_path": str(compiler_after),
+              "compiler": m["pin"](m["read_file"](compiler_after, m["IMAGE_LOAD_LIMIT"])[0]),
+              "cold": m["pin"](m["read_file"](cold_path, 2 << 20)[0]),
+              "cold_source_binding": binding_after,
+              "owner_helpers": m["pin"](m["read_file"](method_path, 1 << 20, private=False)[0]),
+              "harness": m["pin"](m["read_file"](harness_path, 1 << 20, private=False)[0]),
+              "python": {"executable": sys.executable, "version": sys.version}}
+          m["new_json"](task / (phase + "-source-after.json"), after)
+          if after != before or cold_after != cold_raw:
+              raise ValueError("four-owner preparation changed its exact source/cold/compiler inputs")
+          '''
+
+          CHILD_RESULT = r'''
+          m["new_json"](task / "child-result.json", {
+              "schema": "hepta.runtime.compiler-owned-source-owner-preparation-result.v1",
+              "status": "FOUR_ORIGINAL_RESOURCE_V2_OWNER_CANDIDATES_BUILT",
+              "request_sha256": sha256(request_raw).hexdigest(), "before": before, "after": after,
+              "options": options, "owners": records, "target_executed": False})
+          print(json.dumps({"status": "FOUR_ORIGINAL_RESOURCE_V2_OWNER_CANDIDATES_BUILT",
+                            "target_executed": False}, sort_keys=True), flush=True)
+          '''
+
+          PARENT = r'''
+          from tools.hia_selfhost_process_owner import run_owned
+          request_pin = m["new_json"](task / "request.json", {
+              "schema": "hepta.runtime.compiler-owned-source-owner-preparation.v1",
+              "before": before, "roles": [list(row) for row in roles], "target_executed": False})
+          child_code = BOOTSTRAP + "\n" + CHILD + "\n" + AFTER + "\n" + CHILD_RESULT
+          child_path = task / "child-source.py"
+          with child_path.open("xb") as stream:
+              stream.write(child_code.encode())
+              stream.flush()
+              os.fsync(stream.fileno())
+          command = [sys.executable, "-I", "-B", str(child_path),
+              str(runtime), str(hepta), str(task), str(cold_path), runtime_commit, hepta_commit,
+              "child", request_pin["sha256"]]
+          state.update(phase="four-original-owner-builds", inputs=before, request=request_pin,
+                       child_source=m["pin"](child_code.encode()), command=command)
+          owned = run_owned(command, cwd=task, env=h["clean_environment"](),
+              stdout_path=task / "build.stdout", stderr_path=task / "build.stderr",
+              receipt_path=task / "build.owner.json",
+              qualification_seconds=m["BUILD_SECONDS"], cleanup_seconds=m["CLEANUP_SECONDS"])
+          m["new_json"](task / "build.owner-return.json", owned)
+          state["build_owner"] = owned
+          m["require_owner"](owned, m["BUILD_SECONDS"])
+          post_deadline = time.monotonic() + m["POST_SECONDS"]
+          state["owner_originals"] = m["owner_evidence"](task / "build.owner.json", owned,
+              m["BUILD_SECONDS"], sources["tools/hia_selfhost_process_owner.py"], command)
+          child_raw = m["read_file"](task / "child-result.json", 4 << 20)[0]
+          child = json.loads(child_raw)
+          options, records = m["read_owner_bundles"](hepta, task / "owners", compiler, cold_path, sources)
+          if (child.get("schema") != "hepta.runtime.compiler-owned-source-owner-preparation-result.v1"
+                  or child.get("status") != "FOUR_ORIGINAL_RESOURCE_V2_OWNER_CANDIDATES_BUILT"
+                  or child.get("request_sha256") != request_pin["sha256"]
+                  or child.get("before") != before or child.get("after") != before
+                  or child.get("options") != options or child.get("owners") != records
+                  or child.get("target_executed") is not False
+                  or m["read_file"](child_path, 1 << 20)[0] != child_code.encode()
+                  or m["read_file"](task / "request.json", 4 << 20)[0]
+                     != m["wire"]({"schema": "hepta.runtime.compiler-owned-source-owner-preparation.v1",
+                                   "before": before, "roles": [list(row) for row in roles], "target_executed": False})):
+              raise ValueError("independent full owner/request/child readback differs")
+          state.update(phase="post-source-custody", child_result=m["pin"](child_raw), owners=records)
+          selection = {"compiler_owned_source_profile": "hepta.hia.agent.compiler-owned-rww-source.v1",
+                       "compiler_owned_source_root": str(hepta)}
+          for role in ("graph", "object", "linker", "frontend"):
+              selection["compiler_owned_source_" + role + "_manifest"] = options[role + "_manifest"]
+              selection["compiler_owned_source_" + role + "_manifest_sha256"] = options[role + "_manifest_sha256"]
+          from types import SimpleNamespace
+          if h["compiler_owned_source_selection"](SimpleNamespace(**selection)) != selection:
+              raise ValueError("prepared owners do not form the existing closed ten-field selection")
+          snapshots = h["compiler_owned_source_manifest_snapshot"](selection)
+          m["new_json"](task / "manifest-selection.json", {
+              "schema": "hepta.runtime.compiler-owned-source-manifest-selection.v1",
+              "source": identities["hepta"], "selection": selection,
+              "owner_manifests": snapshots, "owner_records": records, "source_only_preparation": False,
+              "target_executed": False, "f0_execution_qualified": False,
+              "native_builds_use_original_20_second_child_and_180_plus_3_owner": True})
+          exec(compile(AFTER, "<fixed-four-owner-after>", "exec"))
+          if time.monotonic() > post_deadline:
+              raise ValueError("original 30-second post-owner acceptance interval expired")
+          state.update(status="PASS", phase="complete", after=after, selection=selection,
+                       target_executed=False, f0_execution_qualified=False)
+          '''
+          import json, os, sys, time, traceback
+          from pathlib import Path
+
+          task = Path(sys.argv[3])
+          if (len(sys.argv) != 8 or sys.argv[7] != "parent"
+                  or not task.is_absolute() or task.resolve(strict=True) != task
+                  or task.parent != Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
+                  or task.name != "hia-compiler-owned-source-preparation"):
+              raise ValueError("the existing workflow requires a new canonical preparation root")
+          os.umask(0o077)
+          state = {"schema": "hepta.runtime.compiler-owned-source-preparation.v1",
+                   "status": "HOLD", "phase": "input-admission", "target_executed": False,
+                   "f0_execution_qualified": False, "automatic_retry": False}
+          started = time.monotonic()
+          try:
+              exec(compile(BOOTSTRAP, "<fixed-four-owner-bootstrap>", "exec"))
+              exec(compile(PARENT, "<fixed-four-owner-parent>", "exec"))
+          except Exception as exc:
+              state.update(status="HOLD", exception_type=type(exc).__name__, message=str(exc))
+              traceback.print_exc()
+          finally:
+              state["elapsed_seconds"] = time.monotonic() - started
+              with (task / "preparation-result.json").open("x", encoding="utf-8") as stream:
+                  stream.write(json.dumps(state, sort_keys=True, indent=2, allow_nan=False) + "\n")
+                  stream.flush()
+                  os.fsync(stream.fileno())
+          if state["status"] != "PASS":
+              raise SystemExit(1)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
+              for role in ("graph", "object", "linker", "frontend"):
+                  stream.write(role + "_sha256=" + state["selection"][
+                      "compiler_owned_source_" + role + "_manifest_sha256"] + "\n")
+              stream.flush()
+              os.fsync(stream.fileno())
+          print(json.dumps({"status": "PASS", "target_executed": False,
+                            "f0_execution_qualified": False}, sort_keys=True), flush=True)
+          PY
+          set +e
+          python -I -B "$RUNNER_TEMP/hia-compiler-owned-source-preparation/parent-source.py" \
+            "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/hia-source" \
+            "$RUNNER_TEMP/hia-compiler-owned-source-preparation" "$RUNNER_TEMP/hia-common-cold.json" \
+            "$RUNTIME_SOURCE_SHA" "$HEPTA_SOURCE_SHA" parent \
+            > "$RUNNER_TEMP/hia-compiler-owned-source-preparation/parent.stdout" \
+            2> "$RUNNER_TEMP/hia-compiler-owned-source-preparation/parent.stderr"
+          preparation_exit=$?
+          set -e
+          printf '%s\n' "$preparation_exit" > "$RUNNER_TEMP/hia-compiler-owned-source-preparation/parent-exit-code.txt"
+          cat "$RUNNER_TEMP/hia-compiler-owned-source-preparation/parent.stdout"
+          cat "$RUNNER_TEMP/hia-compiler-owned-source-preparation/parent.stderr"
+          exit "$preparation_exit"
+
+      - name: Fixed compiler source compile-only MCP with four original v2 owners
+        id: compiler_source_integration
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.dependencies.outcome == 'success' && steps.source_controls.outcome == 'success' && steps.compiler_source_preparation.outcome == 'success' }}
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          COMPILER_GRAPH_SHA256: ${{ steps.compiler_source_preparation.outputs.graph_sha256 }}
+          COMPILER_OBJECT_SHA256: ${{ steps.compiler_source_preparation.outputs.object_sha256 }}
+          COMPILER_LINKER_SHA256: ${{ steps.compiler_source_preparation.outputs.linker_sha256 }}
+          COMPILER_FRONTEND_SHA256: ${{ steps.compiler_source_preparation.outputs.frontend_sha256 }}
+        run: |
+          set -euo pipefail
+          python -I -B tests/hia_native_helper_mcp_integration.py \
+            --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime" \
+            --runtime-source "$GITHUB_WORKSPACE" \
+            --hepta "$GITHUB_WORKSPACE/hia-source" \
+            --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --expected-hepta-source "$HEPTA_SOURCE_SHA" \
+            --cold-report "$RUNNER_TEMP/hia-common-cold.json" \
+            --output "$RUNNER_TEMP/hia-compiler-owned-source-native" \
+            --compiler-owned-source-profile hepta.hia.agent.compiler-owned-rww-source.v1 \
+            --compiler-owned-source-root "$GITHUB_WORKSPACE/hia-source" \
+            --compiler-owned-source-graph-manifest "$RUNNER_TEMP/hia-compiler-owned-source-preparation/owners/build-graph/manifest.json" \
+            --compiler-owned-source-graph-manifest-sha256 "$COMPILER_GRAPH_SHA256" \
+            --compiler-owned-source-object-manifest "$RUNNER_TEMP/hia-compiler-owned-source-preparation/owners/build-object/manifest.json" \
+            --compiler-owned-source-object-manifest-sha256 "$COMPILER_OBJECT_SHA256" \
+            --compiler-owned-source-linker-manifest "$RUNNER_TEMP/hia-compiler-owned-source-preparation/owners/build-linker/manifest.json" \
+            --compiler-owned-source-linker-manifest-sha256 "$COMPILER_LINKER_SHA256" \
+            --compiler-owned-source-frontend-manifest "$RUNNER_TEMP/hia-compiler-owned-source-preparation/owners/build-frontend/manifest.json" \
+            --compiler-owned-source-frontend-manifest-sha256 "$COMPILER_FRONTEND_SHA256" \
+            --allow-disposable-sshd 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/compiler-source-integration.log"
+
       - name: Preserve original stage outcomes
         if: always()
         env:
@@ -370,6 +649,8 @@ jobs:
           RESOURCE_AGENT_OUTCOME: ${{ steps.resource_agent.outcome }}
           RESOURCE_SELECTION_OUTCOME: ${{ steps.resource_selection.outcome }}
           RESOURCE_INTEGRATION_OUTCOME: ${{ steps.resource_integration.outcome }}
+          COMPILER_SOURCE_PREPARATION_OUTCOME: ${{ steps.compiler_source_preparation.outcome }}
+          COMPILER_SOURCE_INTEGRATION_OUTCOME: ${{ steps.compiler_source_integration.outcome }}
         run: |
           python -B - <<'PY'
           import json, os
@@ -382,12 +663,19 @@ jobs:
                             ("TYPED_INSTALLED", "TYPED_AGENT", "TYPED_SELECTION")}
           resource_outcomes = {name.lower(): os.environ[name + "_OUTCOME"] for name in
                                ("RESOURCE_AGENT", "RESOURCE_SELECTION", "RESOURCE_INTEGRATION")}
+          compiler_outcomes = {name.lower(): os.environ[name + "_OUTCOME"] for name in
+                               ("COMPILER_SOURCE_PREPARATION", "COMPILER_SOURCE_INTEGRATION")}
           report = {"schema": "hepta.runtime.common-candidate-stages.v1",
-                    "status": "PASS" if all(value == "success" for value in (*outcomes.values(), *typed_outcomes.values(), *resource_outcomes.values())) else "HOLD",
+                    "status": "PASS" if all(value == "success" for value in (*outcomes.values(), *typed_outcomes.values(), *resource_outcomes.values(), *compiler_outcomes.values())) else "HOLD",
                     "runtime_source": os.environ["RUNTIME_SOURCE_SHA"],
                     "hepta_source": os.environ["HEPTA_SOURCE_SHA"], "original_stage_outcomes": outcomes,
                     "typed_stage_outcomes": typed_outcomes,
                     "resource_stage_outcomes": resource_outcomes,
+                    "compiler_source_stage_outcomes": compiler_outcomes,
+                    "compiler_source_profile": "hepta.hia.agent.compiler-owned-rww-source.v1",
+                    "compiler_source_target_execution_requested": False,
+                    "compiler_source_full_f0_execution_qualified": False,
+                    "compiler_source_call_has_its_own_closed_profile_and_worker": True,
                     "resource_profile": "hepta.hia.agent.resource-workspace-elf.v1",
                     "resource_target_execution_requested": False,
                     "resource_call_is_independent_of_typed_selection": True,
@@ -417,6 +705,8 @@ jobs:
             ${{ runner.temp }}/hia-typed-workspace-agent/
             ${{ runner.temp }}/hia-resource-workspace-agent/
             ${{ runner.temp }}/hia-resource-native/
+            ${{ runner.temp }}/hia-compiler-owned-source-preparation/
+            ${{ runner.temp }}/hia-compiler-owned-source-native/
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14

@@ -11,6 +11,9 @@ The optional seven-field Typed workspace scenario builds an unexecuted ELF only;
 it does not enable the separate borrowed-resource profile or execution routes.
 An independent nine-field resource workspace selection builds an unexecuted ELF
 through four pinned owners. It accepts no live resources and enables no execution.
+A separate ten-field compiler source selection compiles only the complete fixed
+historical f0 workspace with four original v2 owners and retains twelve files.
+It never executes that compiler or grants R/W/W storage ownership.
 """
 from __future__ import annotations
 
@@ -3749,12 +3752,14 @@ def resource_workspace_selection(args):
     return values
 
 
-def resource_workspace_manifest_snapshot(selection):
+def resource_workspace_manifest_snapshot(selection, *, prefix="resource_workspace_",
+                                         schemas=RESOURCE_WORKSPACE_IMAGE_SCHEMAS):
     """Read the four supplied manifests, without entering a native image or inventing pins."""
     snapshots = {}
-    for role, schema in zip(RESOURCE_WORKSPACE_ROLES, RESOURCE_WORKSPACE_IMAGE_SCHEMAS):
-        path = Path(selection["resource_workspace_" + role + "_manifest"])
-        pin = selection["resource_workspace_" + role + "_manifest_sha256"]
+    require(len(schemas) == 4, "Exactly four fixed owner schemas are required")
+    for role, schema in zip(RESOURCE_WORKSPACE_ROLES, schemas, strict=True):
+        path = Path(selection[prefix + role + "_manifest"])
+        pin = selection[prefix + role + "_manifest_sha256"]
         require(path.resolve(strict=True) == path, "Resource manifest path traverses a symbolic link")
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
         try:
@@ -4279,6 +4284,445 @@ def resource_workspace_mcp_scene(session, *, selection, snapshots, pins, compile
                   "model_learning_or_net_benefit_measured": False}}
 
 
+
+COMPILER_OWNED_SOURCE_PROFILE = "hepta.hia.agent.compiler-owned-rww-source.v1"
+COMPILER_OWNED_SOURCE_SCOPE = "explicit-source-export-and-four-original-resource-v2-owners.v1"
+COMPILER_OWNED_SOURCE_FIELDS = (
+    "compiler_owned_source_profile", "compiler_owned_source_root",
+    "compiler_owned_source_graph_manifest", "compiler_owned_source_graph_manifest_sha256",
+    "compiler_owned_source_object_manifest", "compiler_owned_source_object_manifest_sha256",
+    "compiler_owned_source_linker_manifest", "compiler_owned_source_linker_manifest_sha256",
+    "compiler_owned_source_frontend_manifest", "compiler_owned_source_frontend_manifest_sha256",
+)
+COMPILER_OWNED_SOURCE_ROLES = ("graph", "resource-object-v2", "resource-linker-v2",
+                             "resource-module-frontend-v2")
+
+
+def compiler_owned_source_selection(args):
+    """Only the explicit ten-field fixed-source selection; no caller program option."""
+    values = {field: getattr(args, field, None) for field in COMPILER_OWNED_SOURCE_FIELDS}
+    if all(value is None for value in values.values()):
+        return None
+    require(all(type(value) is str and value for value in values.values()),
+            "Compiler source qualification requires all ten operator fields")
+    require(values["compiler_owned_source_profile"] == COMPILER_OWNED_SOURCE_PROFILE,
+            "Compiler source qualification requires the fixed original f0 profile")
+    paths = [values["compiler_owned_source_root"]]
+    for role in RESOURCE_WORKSPACE_ROLES:
+        paths.append(values["compiler_owned_source_" + role + "_manifest"])
+        require(re.fullmatch(r"[0-9a-f]{64}",
+                    values["compiler_owned_source_" + role + "_manifest_sha256"]) is not None,
+                "Compiler source owner requires its exact lowercase SHA256")
+    require(all(not any(ord(char) < 32 or ord(char) == 127 for char in path)
+                and Path(path).is_absolute() and ".." not in Path(path).parts
+                and Path(path).as_posix() == path for path in paths),
+            "Compiler source and owner paths must be canonical absolute path text")
+    require(len(set(paths[1:])) == 4, "Compiler source requires four distinct owner manifests")
+    require(all(getattr(args, field, None) is None
+                for field in TYPED_WORKSPACE_FIELDS + RESOURCE_WORKSPACE_FIELDS),
+            "Compiler source and installed workspace selections are mutually exclusive")
+    return values
+
+
+def compiler_owned_source_manifest_snapshot(selection):
+    """Reuse the original bounded same-FD manifest capture with the real v2 schemas."""
+    from hepta.hia_scalar_module_object_native import GRAPH_SCHEMA
+    from hepta.hia_resource_module_native_v2 import SCHEMA, LINK_SCHEMA, FRONTEND_SCHEMA
+    return resource_workspace_manifest_snapshot(selection, prefix="compiler_owned_source_",
+        schemas=(GRAPH_SCHEMA, SCHEMA, LINK_SCHEMA, FRONTEND_SCHEMA))
+
+
+def validate_compiler_owned_source_discovery(backend, *, selection, snapshots, pins,
+                                             cold_binding, fixed):
+    require(type(pins) is dict and set(pins) == {"worker_sha256", "backend_sha256", "catalog_sha256"}
+            and all(type(value) is str and re.fullmatch(r"[0-9a-f]{64}", value)
+                    for value in pins.values()), "Compiler source installation pins differ")
+    require(backend.get("profile") == COMPILER_OWNED_SOURCE_PROFILE
+            and backend.get("source_scope") == COMPILER_OWNED_SOURCE_SCOPE
+            and backend.get("source_export_required") is True
+            and backend.get("installed_worker_alias") is False
+            and backend.get("candidate_import_format") == "core-workspace-json.v1"
+            and backend.get("workspace_schema") == "hepta.hia.core-workspace.v1"
+            and backend.get("workload_schema") == "hepta.hia.agent.compile-only-workload.v1"
+            and backend.get("entry") == "f0"
+            and backend.get("target") == "x86_64-unknown-linux-gnu"
+            and backend.get("object_format") == "elf"
+            and backend.get("output_kinds") == ["executable"]
+            and backend.get("codegen_kinds") == ["canonical"]
+            and backend.get("parameter_types") == ["readbuf", "mutbuf", "mutbuf"]
+            and backend.get("returns") == ["u32"]
+            and backend.get("fixed_complete_workspace_required") is True
+            and backend.get("runtime_imports") == []
+            and all(backend.get(name) is False for name in (
+                "arbitrary_workspace_supported", "live_resource_inputs_accepted",
+                "memory_authority_established", "foreign_buffer_exports", "machine_plans",
+                "evaluate_supported", "adopt_supported", "rollback_supported",
+                "slot_invocation_supported", "selection_implies_native_entry",
+                "whole_f0_execution_or_bootstrap_qualified", "whole_native_delivery_qualified",
+                "universal_backend_refinement_proved")),
+            "Compiler source discovery widened the fixed unexecuted f0 profile")
+    producer = backend.get("producer")
+    require(type(producer) is dict
+            and producer.get("schema") == "hepta.hia.agent.compiler-owned-source-producer.v1"
+            and producer.get("profile") == COMPILER_OWNED_SOURCE_PROFILE
+            and producer.get("codegen_backend") == "hia-native-compiler-owned-source"
+            and producer.get("source_scope") == COMPILER_OWNED_SOURCE_SCOPE
+            and producer.get("administrator_selected") is True
+            and producer.get("source_export_required") is True
+            and producer.get("installed_worker_alias") is False
+            and producer.get("canonical_workspace_bytes_required") is True
+            and producer.get("entry") == "f0" and producer.get("compile_only") is True
+            and producer.get("source_manifest_sha256") == cold_binding["source_manifest_sha256"]
+            and all(producer.get(name) is False for name in (
+                "target_executed", "memory_authority_established_by_build",
+                "whole_f0_execution_or_bootstrap_qualified", "evaluate_supported",
+                "adopt_supported", "rollback_supported", "live_resource_inputs_accepted",
+                "selection_implies_native_entry", "cold_qualification_inferred_from_manifest",
+                "default_or_MCP_activated"))
+            and sha256(encoded({"producer": producer,
+                "worker_source_sha256": pins["worker_sha256"]})).hexdigest() == pins["backend_sha256"],
+            "Compiler source discovery lost its selected source/worker binding")
+    for name in ("compiler_source_sha256", "compiler_source_bytes", "independent_policy"):
+        require(backend.get(name) == producer.get(name) == fixed[name],
+                "Compiler source discovery changed fixed provenance or the separate R/W/W policy")
+    images = producer.get("native_images")
+    require(type(images) is list and len(images) == 4 and images == backend.get("native_images"),
+            "Compiler source discovery requires exactly four ordered original owners")
+    for role, image_role, image in zip(RESOURCE_WORKSPACE_ROLES, COMPILER_OWNED_SOURCE_ROLES,
+                                      images, strict=True):
+        snapshot = snapshots[role]
+        manifest = snapshot["manifest"]
+        require(type(image) is dict and image.get("role") == image_role
+                and image.get("schema") == manifest["schema"]
+                and image.get("host") == "linux-x86_64-lp64"
+                and image.get("manifest_path") == selection["compiler_owned_source_" + role + "_manifest"]
+                and image.get("manifest_sha256") ==
+                    selection["compiler_owned_source_" + role + "_manifest_sha256"]
+                and image.get("image_path") == os.path.normpath(os.path.join(
+                    str(Path(snapshot["path"]).parent), manifest["image_path"]))
+                and image.get("source_sha256") == manifest["source_sha256"]
+                and image.get("image_sha256") == manifest["image_sha256"]
+                and image.get("compiler_sha256") == manifest["compiler_sha256"] ==
+                    cold_binding["compiler_sha256"],
+                "Compiler source discovery changed an original owner or current cold compiler")
+    return producer
+
+
+def compiler_owned_source_read(session, captured, directory, ref, label):
+    """Retain each full issued body; no context or owner entry is added."""
+    raw = session.read(ref, max_bytes=16384)
+    require(len(raw) <= 8 << 20, "Compiler retained artifact exceeds the original read bound")
+    require(sum(item["bytes"] for item in captured) + len(raw) <= 64 << 20,
+            "Compiler retained readback exceeds the original aggregate bound")
+    name = "read-%03d-%s.bin" % (len(captured) + 1, label)
+    require(Path(name).name == name, "Compiler capture requires a single local filename")
+    with (directory / name).open("xb") as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    captured.append({"artifact": ref, "path": name, "bytes": len(raw), "sha256": sha256(raw).hexdigest()})
+    write_json(directory / "readback.json", captured)
+    return raw
+
+
+def compiler_owned_source_mcp_scene(session, *, selection, snapshots, pins, cold_binding,
+                                    directory, target_slot):
+    """Complete context-bound calls first; raw auditing and owner replay are separate."""
+    from tools import hia_compiler_resource_workspace_v2 as constructor
+    from hepta.hia_program_tools import bounded_json_wire
+    from hepta.hia_compiler_owned_profile import (
+        COMPILER_SOURCE_SHA256, COMPILER_SOURCE_BYTES, policy, require_compiler_provenance,
+    )
+    require(Path(constructor.__file__).resolve() ==
+                Path(selection["compiler_owned_source_root"]) / "tools/hia_compiler_resource_workspace_v2.py",
+            "Compiler workspace constructor is outside the selected source export")
+    fixed = {"compiler_source_sha256": COMPILER_SOURCE_SHA256,
+             "compiler_source_bytes": COMPILER_SOURCE_BYTES, "independent_policy": policy()}
+    client = session.client
+    captured = []
+    def read(ref, label):
+        return compiler_owned_source_read(session, captured, directory, ref, label)
+    def read_json(ref, label):
+        return json.loads(read(ref, label))
+    manifest = read_json(session.discovery["manifest"], "manifest")
+    require(manifest == session.manifest, "Compiler source discovery manifest changed")
+    backend = read_json(manifest["profile_manifests"]["backend"], "backend")
+    producer = validate_compiler_owned_source_discovery(backend, selection=selection,
+        snapshots=snapshots, pins=pins, cold_binding=cold_binding, fixed=fixed)
+    catalog = read(manifest["resources"]["tool_catalog"], "catalog")
+    require(manifest.get("installation") == pins and sha256(catalog).hexdigest() == pins["catalog_sha256"]
+            and len(json.loads(catalog)["tools"]) == 11, "Compiler source MCP catalog or identity differs")
+    guide = read(manifest["resources"]["compiler_owned_rww_guide"], "guide")
+    discovery_contract = read_json(manifest["resources"]["compiler_owned_rww_contract"], "contract")
+    require(b"compiler-owned" in guide and discovery_contract.get("availability", {}).get("compile_enabled") is True,
+            "Compiler source discovery did not issue its selected compile-only contract")
+    examples = read_json(manifest["resources"]["examples"], "examples")
+    require(examples.get("schema") == "hepta.hia.agent.compiler-owned-source-examples.v1"
+            and examples.get("workspace") is None
+            and examples.get("workspace_example_is_accepted_input") is False
+            and examples.get("workspace_source") == {
+                "constructor": "tools.hia_compiler_resource_workspace_v2.compiler_resource_workspace",
+                "entry": "f0", "serialization": "hepta.hia_program_tools.bounded_json_wire",
+                "compiler_source_sha256": COMPILER_SOURCE_SHA256,
+                "compiler_source_bytes": COMPILER_SOURCE_BYTES,
+                "must_supply_complete_actual_constructor_workspace": True}
+            and examples.get("workload") == {
+                "schema": "hepta.hia.agent.compile-only-workload.v1", "entry": "f0"}
+            and examples.get("independent_policy") == fixed["independent_policy"]
+            and examples.get("objective") == {
+                "schema": "hepta.hia.agent.objective.v1", "metric": "artifact_bytes",
+                "required_claims": ["core_admission"], "allow_unchanged": True,
+                "min_improvement_ratio": 0.0, "require_net_benefit": False}
+            and all(examples.get(name) is False for name in (
+                "target_executed", "ownership_established", "whole_f0_execution_or_bootstrap_qualified")),
+            "Compiler source scene requires the complete fixed constructor, never a small example")
+    context_result = session.freeze(examples["workload"], objective=examples["objective"],
+        budget={"max_candidates": 16, "max_model_tokens": 0, "max_total_wall_ms": 60000,
+                "max_native_wall_ms": 10000, "max_memory_bytes": str(256 << 20)})
+    workspace, provenance = constructor.compiler_resource_workspace(entry="f0")
+    require_compiler_provenance(provenance)
+    workspace_raw = bounded_json_wire(workspace, 8 << 20)
+    provenance_raw = bounded_json_wire(provenance, 2 << 20)
+    for name, raw in (("caller-workspace.json", workspace_raw), ("caller-provenance.json", provenance_raw)):
+        with (directory / name).open("xb") as stream:
+            stream.write(raw)
+            stream.flush()
+            os.fsync(stream.fileno())
+    workspace_ref = session.artifact(workspace_raw.decode("utf-8"))
+    candidate_args = session.arguments(change={"kind": "import",
+        "format": "core-workspace-json.v1", "source": workspace_ref})
+    candidate_response = client.call("hia_candidate", candidate_args)
+    admitted = candidate_response["result"]
+    require(admitted.get("core_admitted") is True and admitted.get("base_program") is None
+            and admitted.get("behavior_equivalence_proved") is False and admitted.get("adopted") is False,
+            "Compiler candidate overstated the original source admission")
+    candidate = admitted["candidate"]
+    verify_args = session.arguments(candidate=candidate, base_program=None,
+        validation_profile=session.profiles["validation"], subject={"kind": "core"},
+        claims=["core_admission"])
+    verify_response = client.call("hia_verify", verify_args)
+    verified = verify_response["result"]
+    checks = verified.get("checks")
+    require(type(checks) is list and len(checks) == 1 and checks[0].get("claim") == "core_admission"
+            and checks[0].get("status") == "proved"
+            and checks[0].get("checker", {}).get("method") == "core_admission"
+            and checks[0].get("subject", {}).get("kind") == "core"
+            and checks[0].get("checker", {}).get("installation") == pins
+            and verified.get("compiler_owned_source_profile") == COMPILER_OWNED_SOURCE_PROFILE,
+            "Compiler verification must remain its single Core-admission observation")
+    verification = verified["verification_receipt"]
+    emit_args = session.arguments(candidate=candidate, backend_profile=session.backend,
+        output_kind="executable", codegen={"kind": "canonical", "lowering_profile": session.profiles["lowering"]},
+        verification_receipts=[verification])
+    emit_response = client.call("hia_emit", emit_args)
+    emitted = emit_response["result"]
+    require(emitted.get("compiler_owned_source_profile") == COMPILER_OWNED_SOURCE_PROFILE
+            and emitted.get("codegen_backend") == "hia-native-compiler-owned-source"
+            and emitted.get("native_execution_observed") is False and emitted.get("adopted") is False,
+            "Compiler emission widened the compile-only profile")
+    requests = [
+        ("hia_verify", session.arguments(candidate=candidate, base_program=None,
+            validation_profile=session.profiles["validation"],
+            subject={"kind": "native_artifact", "backend_profile": session.backend,
+                     "native_artifact": emitted["native_artifact"], "build_receipt": emitted["build_receipt"]},
+            claims=["lowering_refinement"])),
+        ("hia_evaluate", session.arguments(baseline_artifact=emitted["native_artifact"],
+            candidate_artifact=emitted["native_artifact"], build_receipt=emitted["build_receipt"],
+            verification_receipts=[verification])),
+        ("hia_adopt", session.arguments(target_slot=target_slot,
+            expected_current={"generation": "0", "epoch": "0"},
+            candidate_artifact=emitted["native_artifact"], evaluation_receipt=verification,
+            verification_receipts=[verification])),
+        ("hia_rollback", session.arguments(target_slot=target_slot,
+            expected_current={"generation": "0", "epoch": "0"}, retained_generation="0",
+            reason="Fixed compiler ELF remains unexecuted")),
+    ]
+    refusals = []
+    for tool, arguments in requests:
+        response = client.call(tool, arguments, expected_status="rejected")
+        require(response.get("error", {}).get("code") == "E_HIA_COMPILER_OWNED_SOURCE_PROFILE"
+                and "result" not in response, "Compiler source execution or machine-proof route was not refused")
+        refusals.append({"tool": tool, "arguments": arguments, "response": response})
+    return ({"schema": "hepta.runtime.compiler-owned-source-mcp-observation.v1",
+        "installation": pins, "operator_selection": selection, "discovery": session.discovery,
+        "manifest": manifest, "backend": backend, "producer": producer, "context_result": context_result,
+        "readback": captured,
+        "workspace": workspace_ref, "candidate": candidate, "candidate_result": admitted,
+        "core_admission": verified, "emission": emitted, "refusals": refusals,
+        "original_requests": [
+            {"tool": "hia_candidate", "arguments": candidate_args, "response": candidate_response},
+            {"tool": "hia_verify", "arguments": verify_args, "response": verify_response},
+            {"tool": "hia_emit", "arguments": emit_args, "response": emit_response}],
+        "scope": {"target_executed": False, "memory_authority_established": False,
+            "machine_refinement_proved": False, "whole_f0_execution_or_bootstrap_qualified": False,
+            "owner_build_execution_independently_replayed": False}},
+        {"workspace": workspace_raw, "provenance": provenance_raw, "fixed": fixed})
+
+
+def capture_compiler_owned_source_originals(session, observed, caller_bytes, *, cold_binding, directory):
+    """Read the complete public artifacts; reuse original pure validators without mapping owners."""
+    from hepta.hia_compiler_owned_source_producer import (
+        CompilerWorkspaceAdmission, FILE_LIMITS, MAX_RETAINED_BYTES, MEMORY_AUTHORITY, _validate_retained,
+    )
+    captured = observed["readback"]
+    def read(ref, label):
+        return compiler_owned_source_read(session, captured, directory, ref, label)
+    def read_json(ref, label):
+        return json.loads(read(ref, label))
+    pins = observed["installation"]
+    context = read_json(observed["context_result"]["manifest"], "context")
+    require(context.get("installation") == pins and context.get("compiler_owned_source_profile") == COMPILER_OWNED_SOURCE_PROFILE
+            and context.get("compiler_owned_source_entry") == "f0" and context.get("baseline_program") is None
+            and context.get("foreign_buffer_exports") == [] and context.get("compile_only") is True
+            and context.get("execution_workload") is False
+            and observed["context_result"].get("context_is_execution_authority") is False,
+            "Compiler context gained target or storage authority")
+    costs = read_json(context["budget"]["cost_policy"], "cost-policy")
+    require(costs.get("external_costs_complete") is False and costs.get("expected_invocations") == "0"
+            and costs.get("external_costs") == {
+                "model_tokens": None, "model_wall_ns": None, "discovery_wall_ns": None},
+            "Compiler context invented measured cost or future execution")
+    canonical = read(observed["candidate"], "canonical-core")
+    require(read(observed["workspace"], "workspace") == caller_bytes["workspace"],
+            "Compiler original complete caller workspace changed")
+    diagnostic = read_json(observed["candidate_result"]["diagnostics"], "candidate-diagnostic")
+    binding_ref = diagnostic["compiler_owned_source_binding"]
+    binding = read_json(binding_ref, "candidate-binding")
+    graph_raw = read(binding["graph_receipt"], "graph-receipt")
+    provenance_raw = read(binding["compiler_provenance"], "compiler-provenance")
+    source_raw = read(binding["source_binding"], "source-binding")
+    source = json.loads(source_raw)
+    graph = json.loads(graph_raw)
+    core = json.loads(canonical)
+    rows = graph.get("function_names")
+    require(graph.get("schema") == "hepta.hia.borrowed-workspace-internal-core.v1"
+            and graph.get("status") == "VERIFIED_INTERNAL_UNPUBLISHED"
+            and graph.get("workspace_sha256") == observed["workspace"]["sha256"]
+            and graph.get("linked_core_sha256") == observed["candidate"]["sha256"]
+            and graph.get("native_image_sha256") == observed["producer"]["native_images"][0]["image_sha256"]
+            and type(graph.get("entry_module_index")) is int and graph["entry_module_index"] == 0
+            and graph.get("module_order") == [0]
+            and type(rows) is list and len(rows) == 125 and all(type(row) is dict for row in rows)
+            and [row.get("source_name") for row in rows] == ["f" + str(index) for index in range(125)]
+            and all(type(row.get("module_index")) is int and row["module_index"] == 0 for row in rows)
+            and [row.get("linked_name") for row in rows] == [function["name"] for function in core["functions"]]
+            and graph.get("logical_entry_export_names") == [rows[0]["linked_name"]]
+            and graph.get("core_scalar_exports") == []
+            and graph.get("core_scalar_export_eligibility_claimed") is False
+            and graph.get("external_borrowed_ABI_issued") is False
+            and graph.get("original_logical_entry_names_preserved") is True
+            and graph.get("whole_native_workspace_qualified") is False
+            and graph.get("production_activated") is False,
+            "Compiler original graph does not bind the complete fixed 125-function corpus")
+    require(binding.get("schema") == "hepta.hia.agent.compiler-owned-source-candidate-binding.v1"
+            and binding.get("context") == session.context and binding.get("workspace") == observed["workspace"]
+            and binding.get("workspace_sha256") == observed["workspace"]["sha256"]
+            and binding.get("canonical_core_sha256") == observed["candidate"]["sha256"]
+            and binding.get("entry") == "f0" and binding.get("installation") == pins
+            and binding.get("producer_profile") == COMPILER_OWNED_SOURCE_PROFILE
+            and binding.get("source_scope") == COMPILER_OWNED_SOURCE_SCOPE
+            and all(binding.get(k) is False for k in ("target_executed", "ownership_established", "independent_refinement_proved"))
+            and diagnostic.get("frontend_object_or_linker_called") is False
+            and provenance_raw == caller_bytes["provenance"]
+            and source.get("native_images") == observed["producer"]["native_images"]
+            and source.get("source_manifest_sha256") == sha256(encoded(source["source_manifest"])).hexdigest()
+                == cold_binding["source_manifest_sha256"]
+            and source.get("schema") == "hepta.hia.agent.compiler-owned-source-binding.v1"
+            and source.get("compiler_source_sha256") == caller_bytes["fixed"]["compiler_source_sha256"]
+            and source.get("compiler_source_bytes") == caller_bytes["fixed"]["compiler_source_bytes"]
+            and source.get("memory_authority_requested") == MEMORY_AUTHORITY
+            and source.get("producer_profile") == COMPILER_OWNED_SOURCE_PROFILE
+            and source.get("source_scope") == COMPILER_OWNED_SOURCE_SCOPE
+            and source.get("ownership_established") is False and source.get("target_executed") is False,
+            "Compiler five-value admission or exact cold source/owner identity differs")
+    verified = observed["core_admission"]
+    verification = read_json(verified["verification_receipt"], "verification")
+    evidence = read_json(verified["checks"][0]["evidence_artifact"], "verification-evidence")
+    require(verification.get("schema") == "hepta.hia.agent.verification.v1"
+            and verification.get("installation") == pins and verification.get("context") == session.context
+            and verification.get("candidate") == observed["candidate"]
+            and verification.get("candidate_core_sha256") == observed["candidate"]["sha256"]
+            and verification.get("base_program") is None and verification.get("subject") == {"kind": "core"}
+            and verification.get("checks") == verified["checks"]
+            and evidence.get("compiler_owned_source_admission") == {
+                "compiler_owned_source_binding": binding_ref, "workspace": observed["workspace"], "entry": "f0",
+                "original_graph_receipt": binding["graph_receipt"], "completed_graph_receipt": graph,
+                "compiler_provenance": binding["compiler_provenance"], "source_binding": binding["source_binding"],
+                "observation_semantics": "completed graph and canonical Core admission for the exact original compiler; retained evidence does not authorize an owner or establish R/W/W storage"},
+            "Compiler verification lost its complete original observation binding")
+    emitted = observed["emission"]
+    receipt = read_json(emitted["build_receipt"], "build-receipt")
+    inventory = read_json(receipt["raw_build_files"], "raw-build-inventory")
+    require(inventory.get("schema") == "hepta.hia.agent.compiler-owned-source-build-files.v1"
+            and inventory.get("installation") == pins and inventory.get("complete") is True
+            and set(inventory.get("files", {})) == set(FILE_LIMITS) and len(FILE_LIMITS) == 12,
+            "Compiler publication requires all twelve original files")
+    files = {}
+    for name,row in sorted(inventory["files"].items()):
+        require(set(row) == {"artifact","byte_length","sha256"}, "Compiler raw-file row changed")
+        raw = read(row["artifact"], "raw-" + name)
+        require(len(raw) <= FILE_LIMITS[name] and row["byte_length"] == str(len(raw))
+                and row["sha256"] == sha256(raw).hexdigest(), "Compiler raw-file bytes or identity changed")
+        files[name] = raw
+    require(sum(map(len,files.values())) <= MAX_RETAINED_BYTES, "Compiler payload aggregate changed")
+    admission = CompilerWorkspaceAdmission(caller_bytes["workspace"], provenance_raw, canonical, graph_raw, source_raw)
+    original = _validate_retained(files, admission, source["native_images"], source["source_manifest"])
+    require(receipt.get("schema") == "hepta.hia.agent.build.compiler-owned-source-elf.v1"
+            and receipt.get("installation") == pins and receipt.get("context") == session.context
+            and receipt.get("candidate") == observed["candidate"] and receipt.get("workspace_binding") == binding_ref
+            and receipt.get("workspace") == observed["workspace"] and receipt.get("entry") == "f0"
+            and receipt.get("core_sha256") == observed["candidate"]["sha256"]
+            and receipt.get("backend_profile") == session.backend
+            and receipt.get("target_profile") == session.profiles["target"]
+            and receipt.get("output_kind") == "executable"
+            and receipt.get("codegen") == {"kind": "canonical", "lowering_profile": session.profiles["lowering"]}
+            and receipt.get("source_scope") == COMPILER_OWNED_SOURCE_SCOPE
+            and receipt.get("memory_authority_requested") == MEMORY_AUTHORITY
+            and receipt.get("llvm_codegen_used") is False
+            and receipt.get("external_assembler_used") is False and receipt.get("linker_used") is True
+            and receipt.get("producer_receipt") == original
+            and receipt.get("producer_receipt_artifact") == inventory["files"]["build.json"]["artifact"]
+            and receipt.get("compiler_provenance_artifact") == inventory["files"]["compiler-provenance.json"]["artifact"]
+            and receipt.get("compiler_policy_artifact") == inventory["files"]["compiler-owned-policy.json"]["artifact"]
+            and receipt.get("verification_receipts") == [verified["verification_receipt"]]
+            and receipt.get("native_artifact") == emitted["native_artifact"]
+            and receipt.get("compiler_owned_source_profile") == COMPILER_OWNED_SOURCE_PROFILE
+            and receipt.get("codegen_backend") == "hia-native-compiler-owned-source"
+            and all(receipt.get(k) is False for k in ("native_execution_observed","machine_refinement_proved",
+                "adopted","resource_pointer_ownership_established","target_executed","whole_f0_execution_or_bootstrap_qualified"))
+            and read(emitted["native_artifact"], "native-artifact") == files["linked.elf"],
+            "Compiler MCP receipt lost the original unexecuted v2 files or independent policy")
+    return {"candidate_binding": binding, "source_binding": source,
+            "verification_receipt": verification, "build_receipt": receipt,
+            "raw_build_inventory": inventory, "original_build": original, "readback": captured,
+            "validator_scope": "original pure complete-byte validator; no independent machine proof or native owner entry"}
+
+
+def compiler_owned_source_replay(client, requests):
+    """Replay exact completed requests; no new context, key or owner is authorized."""
+    require(type(requests) is list and len(requests) == 3
+            and all(type(row) is dict and set(row) == {"tool", "arguments", "response"}
+                    for row in requests)
+            and [row["tool"] for row in requests] == ["hia_candidate", "hia_verify", "hia_emit"]
+            and all(type(row["arguments"]) is dict and type(row["response"]) is dict
+                    and row["response"].get("status") == "completed" for row in requests),
+            "Compiler replay requires the three original completed requests")
+    replays = []
+    for request in requests:
+        response = client.call(request["tool"], request["arguments"])
+        require(response == request["response"], "Compiler completed replay changed its original response")
+        replays.append({"tool": request["tool"], "arguments": request["arguments"], "response": response})
+    return replays
+
+
+def validate_compiler_owned_source_worker_report(worker_report, **expected):
+    require(type(worker_report) is dict and set(worker_report) == {
+                "schema", "complete", "tool", "profile_sha256", "request_sha256", "response",
+                "worker_sha256", "backend_sha256", "catalog_sha256"},
+            "Compiler source worker must retain its exact helper-free report")
+    validate_resource_worker_report(worker_report, **expected)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime", type=Path, required=True)
@@ -4313,7 +4757,11 @@ def main(argv=None):
     for field in RESOURCE_WORKSPACE_FIELDS:
         parser.add_argument("--" + field.replace("_", "-"),
             help="Explicit four-owner resource compile-only selection; all nine fields are required")
+    for field in COMPILER_OWNED_SOURCE_FIELDS:
+        parser.add_argument("--" + field.replace("_", "-"),
+            help="Explicit source-export/four-v2-owner fixed-f0 compile-only selection; all ten fields required")
     args = parser.parse_args(argv)
+    compiler_selection = compiler_owned_source_selection(args)
     typed_selection = typed_workspace_selection(args)
     resource_selection = resource_workspace_selection(args)
     require(not args.selfhost_scalar_leaf_execution or args.selfhost_scalar_shared_execution,
@@ -4360,6 +4808,7 @@ def main(argv=None):
     selfhost_execution_client = None
     typed_workspace_client = None
     resource_workspace_client = None
+    compiler_owned_source_client = None
     execution_consumer = None
     selfhost_leaf_client = None
     selfhost_leaf_execution_client = None
@@ -7088,6 +7537,144 @@ def main(argv=None):
             report["checks"]["resource_workspace_restart_replay_keeps_original_owner"] = True
             save()
 
+        if compiler_selection is not None:
+            close_transport()
+            check_import_sources()
+            require(Path(compiler_selection["compiler_owned_source_root"]).resolve(strict=True) == hepta
+                    and compiler_selection["compiler_owned_source_root"] == str(hepta),
+                    "Compiler source root must be the admitted exact Hepta checkout")
+            compiler_output = output / "compiler-owned-source"
+            compiler_output.mkdir(mode=0o700)
+            compiler_observation = {"status": "STARTED", "operator_selection": compiler_selection,
+                "scope": {"profile": COMPILER_OWNED_SOURCE_PROFILE,
+                    "owners": list(COMPILER_OWNED_SOURCE_ROLES),
+                    "selected_worker_source": "exact admitted Hepta checkout",
+                    "installed_wheel_tested": False, "target_executed": False,
+                    "resource_pointer_ownership_established": False,
+                    "machine_refinement_proved": False,
+                    "whole_f0_execution_or_bootstrap_qualified": False,
+                    "new_owner_builds_independently_qualified": False}}
+            report["compiler_owned_source"] = compiler_observation
+            save()
+            compiler_before = compiler_owned_source_manifest_snapshot(compiler_selection)
+            compiler_observation["owner_manifests_before"] = compiler_before
+            write_json(compiler_output / "owner-manifests-before.json", compiler_before)
+            compiler_command = [sys.executable, "-I", "-B",
+                str(hepta / "tools/run_hia_compiler_owned_source_worker.py"), "--installation-manifest"]
+            for field in COMPILER_OWNED_SOURCE_FIELDS:
+                compiler_command.extend(["--" + field.replace("_", "-"), compiler_selection[field]])
+            compiler_pins = resource_workspace_installation(compiler_command, hepta=hepta,
+                environment=env, directory=compiler_output)
+            require(type(compiler_pins) is dict
+                    and set(compiler_pins) == {"worker_sha256", "backend_sha256", "catalog_sha256"}
+                    and all(type(value) is str and re.fullmatch(r"[0-9a-f]{64}", value)
+                            for value in compiler_pins.values())
+                    and compiler_pins["worker_sha256"] == pins["worker_sha256"]
+                    and compiler_pins["catalog_sha256"] == pins["catalog_sha256"]
+                    and compiler_pins["backend_sha256"] != pins["backend_sha256"],
+                    "Compiler source selection lost its actual worker/catalog or separate backend")
+            compiler_config = copy.deepcopy(config)
+            compiler_controller = private / "compiler-source-controller-state"
+            compiler_config["state_dir"] = str(compiler_controller)
+            compiler_config["hosts"]["loopback"]["remote_state_dir"] = str(private / "compiler-source-owner-state")
+            additional_reads = set()
+            for snapshot in compiler_before.values():
+                additional_reads.add(snapshot["path"])
+                additional_reads.add(os.path.normpath(os.path.join(
+                    str(Path(snapshot["path"]).parent), snapshot["manifest"]["image_path"])))
+            compiler_config["hosts"]["loopback"]["allowed_read_path_prefixes"].extend(sorted(additional_reads))
+            compiler_config["hia_worker"].pop("native_helpers_manifest")
+            compiler_config["hia_worker"].pop("native_helpers_sha256")
+            compiler_config["hia_worker"].update(compiler_pins, **compiler_selection,
+                state_root=str(private / "compiler-source-worker-state"))
+            compiler_config_path = output / "compiler-source-runtime-config.json"
+            write_json(compiler_config_path, compiler_config)
+            compiler_observation.update(installation=compiler_pins, runtime_config=compiler_config)
+            save()
+            transport = open_transport(compiler_config_path)
+            compiler_listing = transport.list_tools()
+            verify_native(compiler_listing)
+            compiler_owned_source_client = ToolClient(checked_call, catalog_path=catalog_path,
+                journal=lambda event: record(journal, event))
+            compiler_observation["calls"] = compiler_owned_source_client.records
+            compiler_session = Session(compiler_owned_source_client,
+                prefix=campaign["request_prefix"] + "-compiler-source")
+            observed, caller_bytes = compiler_owned_source_mcp_scene(compiler_session,
+                selection=compiler_selection, snapshots=compiler_before, pins=compiler_pins,
+                cold_binding=report["cold_source_binding"], directory=compiler_output,
+                target_slot=campaign["target_slot"] + "-compiler-source-disabled")
+            compiler_observation.update(observation=observed, tools_list=compiler_listing)
+            save()
+            original_records = [json.loads(path.read_bytes())
+                for path in (compiler_controller / "jobs").glob("*.json")]
+            original_owners = []
+            before_ids = job_ids(transport, journal)
+            for request in observed["original_requests"]:
+                key = "hia-agent-" + sha256(encoded({"tool": request["tool"],
+                    "key": request["arguments"]["request_key"]})).hexdigest()
+                matching = [row for row in original_records if row.get("idempotency_key") == key]
+                require(len(matching) == 1 and matching[0]["id"] in before_ids,
+                        "Compiler candidate/verify/emit must each retain one original owner")
+                original_owners.append({"tool": request["tool"], "record": matching[0]})
+            require(len({row["record"]["id"] for row in original_owners}) == 3,
+                    "Compiler requests unexpectedly share an owner operation")
+            compiler_observation["original_owners"] = original_owners
+            save()
+            # Replay the same three requests before long artifact auditing. Do
+            # not enlarge the original context deadline or issue replacement keys.
+            close_transport()
+            transport = open_transport(compiler_config_path)
+            replays = compiler_owned_source_replay(compiler_owned_source_client, observed["original_requests"])
+            require(job_ids(transport, journal) == before_ids,
+                    "Compiler completed replay launched another owner")
+            compiler_observation["replay"] = replays
+            for request, owner in zip(observed["original_requests"], original_owners, strict=True):
+                job_id = owner["record"]["id"]
+                status = generic_call(transport, "process_status",
+                    {"host": "loopback", "job_id": job_id}, journal)
+                require(status.get("job_id") == job_id and status.get("state") == "succeeded"
+                        and status.get("exit_code") == 0 and status.get("terminal_publication_confirmed") is True,
+                        "Compiler original owner lacks a confirmed successful terminal result")
+                readback = generic_call(transport, "process_read",
+                    {"host": "loopback", "job_id": job_id, "limit": 16384}, journal)
+                require(readback.get("job_id") == job_id,
+                        "Compiler original report belongs to another owner")
+                streams = {}
+                for stream_name in ("stdout", "stderr"):
+                    row = readback.get(stream_name, {})
+                    require(type(row.get("bytes_hex")) is str and len(row["bytes_hex"]) <= 32768
+                            and row.get("offset") == 0 and row.get("eof") is True,
+                            "Compiler original worker stream is incomplete")
+                    raw = bytes.fromhex(row["bytes_hex"])
+                    require(row.get("size") == row.get("next_offset") == len(raw),
+                            "Compiler original worker stream cursor differs")
+                    with (compiler_output / ("original-" + request["tool"] + "." + stream_name)).open("xb") as stream:
+                        stream.write(raw)
+                        stream.flush()
+                        os.fsync(stream.fileno())
+                    streams[stream_name] = raw
+                worker_report = json.loads(streams["stdout"])
+                validate_compiler_owned_source_worker_report(worker_report,
+                    profile=compiler_config["hia_worker"], tool=request["tool"],
+                    arguments=request["arguments"], response=request["response"], pins=compiler_pins)
+                owner.update(terminal=status, readback=readback, worker_report=worker_report)
+                save()
+            compiler_observation["original_artifacts"] = capture_compiler_owned_source_originals(
+                compiler_session, observed, caller_bytes, cold_binding=report["cold_source_binding"],
+                directory=compiler_output)
+            compiler_after = compiler_owned_source_manifest_snapshot(compiler_selection)
+            write_json(compiler_output / "owner-manifests-after.json", compiler_after)
+            require(compiler_after == compiler_before,
+                    "Compiler source supplied manifest bytes or identities changed")
+            check_import_sources()
+            compiler_observation.update(status="PASS", owner_manifests_after=compiler_after)
+            report["checks"]["compiler_owned_source_actual_MCP_SSH_compile_only"] = True
+            report["checks"]["compiler_owned_source_twelve_original_files_and_separate_policy"] = True
+            report["checks"]["compiler_owned_source_execution_and_machine_proof_routes_refused"] = True
+            report["checks"]["compiler_owned_source_restart_replays_three_original_owners"] = True
+            save()
+
+
         report["sources_after"] = {
             "runtime": source_identity(runtime_source, args.expected_runtime_source),
             "hepta": source_identity(hepta, args.expected_hepta_source)}
@@ -7126,7 +7713,8 @@ def main(argv=None):
                                 + (selfhost_leaf_execution_client.records if selfhost_leaf_execution_client is not None else [])
                                 + [row for selected_client in hosted_clients for row in selected_client.records]
                                 + (typed_workspace_client.records if typed_workspace_client is not None else [])
-                                + (resource_workspace_client.records if resource_workspace_client is not None else []))
+                                + (resource_workspace_client.records if resource_workspace_client is not None else [])
+                                + (compiler_owned_source_client.records if compiler_owned_source_client is not None else []))
                     if row.get("response", {}).get("status") == "unknown"
                     and isinstance(row.get("response", {}).get("operation"), dict)
                     and row["response"]["operation"].get("host") == "loopback"

@@ -3937,6 +3937,117 @@ class ResourceWorkspaceMcpSourceControls(unittest.TestCase):
 
 
 
+class CompilerOwnedSourceMcpControls(unittest.TestCase):
+    """Data-only route controls; no compiler, native owner or MCP server is started."""
+
+    def selection(self, root=Path("/synthetic-source")):
+        value = {"compiler_owned_source_profile": integration.COMPILER_OWNED_SOURCE_PROFILE,
+                 "compiler_owned_source_root": str(root)}
+        for index, role in enumerate(integration.RESOURCE_WORKSPACE_ROLES):
+            value["compiler_owned_source_" + role + "_manifest"] = str(root / (role + ".json"))
+            value["compiler_owned_source_" + role + "_manifest_sha256"] = str(index + 1) * 64
+        return value
+
+    def test_selection_requires_complete_fixed_source_and_excludes_installed_profiles(self):
+        selected = self.selection()
+        with mock.patch.object(integration.subprocess, "Popen",
+                               side_effect=AssertionError("process started")) as started:
+            self.assertIsNone(integration.compiler_owned_source_selection(SimpleNamespace()))
+            self.assertEqual(integration.compiler_owned_source_selection(SimpleNamespace(**selected)), selected)
+            bad_cases = [
+                {**selected, "compiler_owned_source_root": None},
+                {**selected, "compiler_owned_source_root": "relative-source"},
+                {**selected, "compiler_owned_source_profile": "arbitrary-program"},
+                {**selected, "compiler_owned_source_frontend_manifest": selected["compiler_owned_source_graph_manifest"]},
+                {**selected, "resource_workspace_profile": integration.RESOURCE_WORKSPACE_PROFILE},
+                {**selected, "typed_scalar_workspace_profile": integration.TYPED_WORKSPACE_PROFILE},
+            ]
+            for value in bad_cases:
+                with self.subTest(value=value):
+                    with self.assertRaises(RuntimeError):
+                        integration.compiler_owned_source_selection(SimpleNamespace(**value))
+            started.assert_not_called()
+
+    def test_manifest_capture_selects_v2_schemas_and_rejects_v1_or_changed_bytes(self):
+        graph = ModuleType("hepta.hia_scalar_module_object_native")
+        graph.GRAPH_SCHEMA = "synthetic-graph-schema"
+        resource = ModuleType("hepta.hia_resource_module_native_v2")
+        resource.SCHEMA = "synthetic-resource-v2-object"
+        resource.LINK_SCHEMA = "synthetic-resource-v2-linker"
+        resource.FRONTEND_SCHEMA = "synthetic-resource-v2-frontend"
+        modules = {"hepta": ModuleType("hepta"),
+                   "hepta.hia_scalar_module_object_native": graph,
+                   "hepta.hia_resource_module_native_v2": resource}
+        with tempfile.TemporaryDirectory() as temporary, mock.patch.dict(sys.modules, modules), \
+                mock.patch.object(integration.subprocess, "Popen",
+                                  side_effect=AssertionError("process started")) as started:
+            root = Path(temporary)
+            selected = self.selection(root)
+            originals = {}
+            for role, schema in zip(integration.RESOURCE_WORKSPACE_ROLES,
+                    (graph.GRAPH_SCHEMA, resource.SCHEMA, resource.LINK_SCHEMA, resource.FRONTEND_SCHEMA), strict=True):
+                raw = integration.encoded({"schema": schema, "source_sha256": "1" * 64,
+                    "image_path": role + ".bin", "image_sha256": "2" * 64,
+                    "compiler_sha256": "3" * 64})
+                Path(selected["compiler_owned_source_" + role + "_manifest"]).write_bytes(raw)
+                selected["compiler_owned_source_" + role + "_manifest_sha256"] = sha256(raw).hexdigest()
+                originals[role] = raw
+            observed = integration.compiler_owned_source_manifest_snapshot(selected)
+            for role in originals:
+                self.assertEqual(observed[role]["raw_utf8"].encode(), originals[role])
+            frontend = Path(selected["compiler_owned_source_frontend_manifest"])
+            frontend.write_bytes(originals["frontend"] + b" ")
+            with self.assertRaisesRegex(RuntimeError, "differs from its supplied pin"):
+                integration.compiler_owned_source_manifest_snapshot(selected)
+            wrong = json.loads(originals["frontend"])
+            wrong["schema"] = integration.RESOURCE_WORKSPACE_IMAGE_SCHEMAS[3]
+            raw = integration.encoded(wrong)
+            frontend.write_bytes(raw)
+            selected["compiler_owned_source_frontend_manifest_sha256"] = sha256(raw).hexdigest()
+            with self.assertRaisesRegex(RuntimeError, "schema"):
+                integration.compiler_owned_source_manifest_snapshot(selected)
+            started.assert_not_called()
+
+    def test_replay_reuses_three_original_requests_and_rejects_changed_results(self):
+        requests = [{"tool": tool, "arguments": {"request_key": "original/" + tool, "context": {"id": "context"}},
+                     "response": {"status": "completed", "result": {"original": tool}}}
+                    for tool in ("hia_candidate", "hia_verify", "hia_emit")]
+        before = copy.deepcopy(requests)
+        client = SimpleNamespace(call=mock.Mock(side_effect=[copy.deepcopy(row["response"]) for row in requests]))
+        self.assertEqual(integration.compiler_owned_source_replay(client, requests), requests)
+        self.assertEqual(requests, before)
+        self.assertEqual(client.call.call_args_list,
+                         [mock.call(row["tool"], row["arguments"]) for row in before])
+        stopped = SimpleNamespace(call=mock.Mock())
+        with self.assertRaisesRegex(RuntimeError, "three original"):
+            integration.compiler_owned_source_replay(stopped, requests[:2])
+        stopped.call.assert_not_called()
+        changed = SimpleNamespace(call=mock.Mock(return_value={"status": "completed", "result": {"new": True}}))
+        with self.assertRaisesRegex(RuntimeError, "changed its original response"):
+            integration.compiler_owned_source_replay(changed, requests)
+        changed.call.assert_called_once_with(requests[0]["tool"], requests[0]["arguments"])
+
+    def test_worker_report_requires_closed_helper_free_original_binding(self):
+        pins = {"worker_sha256": "1" * 64, "backend_sha256": "2" * 64, "catalog_sha256": "3" * 64}
+        profile = {**self.selection(), **pins, "timeout_seconds": 120, "memory_max_bytes": 1073741824}
+        arguments = {"catalog_sha256": pins["catalog_sha256"], "request_key": "original/emit"}
+        response = {"status": "completed", "result": {"compile_only": True}}
+        profile_sha = sha256(integration.encoded(profile)).hexdigest()
+        body = {"schema": "hia-agent-worker-request-v1", "tool": "hia_emit", "arguments": arguments,
+                "profile_sha256": profile_sha, "catalog_sha256": pins["catalog_sha256"]}
+        report = {"schema": "hia-agent-worker-report-v1", "complete": True, "tool": "hia_emit",
+                  "profile_sha256": profile_sha, "request_sha256": sha256(integration.encoded(body)).hexdigest(),
+                  "response": response, **pins}
+        expected = {"profile": profile, "tool": "hia_emit", "arguments": arguments, "response": response, "pins": pins}
+        integration.validate_compiler_owned_source_worker_report(report, **expected)
+        for changed in ({**report, "native_helpers_sha256": "4" * 64},
+                        {**report, "request_sha256": "0" * 64},
+                        {**report, "response": {"status": "completed", "result": {"changed": True}}}):
+            with self.subTest(changed=changed):
+                with self.assertRaises(RuntimeError):
+                    integration.validate_compiler_owned_source_worker_report(changed, **expected)
+
+
 class CombinedProfileFailureRetentionTests(unittest.TestCase):
     """Exercise the actual finally selection with data-only client records."""
 
@@ -3967,6 +4078,7 @@ class CombinedProfileFailureRetentionTests(unittest.TestCase):
             "selfhost_leaf_client": None,
             "selfhost_leaf_execution_client": None,
             "typed_workspace_client": None,
+            "compiler_owned_source_client": SimpleNamespace(records=[record("compiler-source-worker")]),
             "resource_workspace_client": SimpleNamespace(records=[
                 record("resource-worker"),
                 record("completed-worker", status="completed"),
@@ -3981,7 +4093,7 @@ class CombinedProfileFailureRetentionTests(unittest.TestCase):
         # Only this set-comprehension is evaluated, never main or a transport.
         exec(compile(selection, "<actual-failed-worker-selection>", "exec"), namespace)
         self.assertEqual(namespace["failed_jobs"],
-                         {"original-worker", "resource-worker", "arm-worker"})
+                         {"original-worker", "resource-worker", "arm-worker", "compiler-source-worker"})
 
 if __name__ == "__main__":
     unittest.main()
