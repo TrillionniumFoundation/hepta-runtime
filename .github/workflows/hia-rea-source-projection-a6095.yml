@@ -15,7 +15,7 @@ permissions:
 jobs:
   official-projection-source:
     # One fixed active plan and one reviewed push; no Source-method retry.
-    if: ${{ true && github.repository == 'TrillionniumFoundation/hepta-runtime' && github.event_name == 'push' && github.ref == 'refs/heads/audit/hia-rea-source-sync-e8b-a6095' && github.run_attempt == '1' }}
+    if: ${{ false && github.repository == 'TrillionniumFoundation/hepta-runtime' && github.event_name == 'push' && github.ref == 'refs/heads/audit/hia-rea-source-sync-e8b-a6095' && github.run_attempt == '1' }}
     runs-on: ubuntu-24.04
     # Checkout, environment preparation and evidence transport only.
     # The original method retains whole300/post30/phase60/cleanup3 seconds.
@@ -291,7 +291,7 @@ jobs:
   evidence-parts:
     needs: official-projection-source
     # Read-only follow-up jobs; all three complete parts are required.
-    if: ${{ always() && true && github.repository == 'TrillionniumFoundation/hepta-runtime' && github.event_name == 'push' && github.ref == 'refs/heads/audit/hia-rea-source-sync-e8b-a6095' && github.run_attempt == '1' }}
+    if: ${{ always() && false && github.repository == 'TrillionniumFoundation/hepta-runtime' && github.event_name == 'push' && github.ref == 'refs/heads/audit/hia-rea-source-sync-e8b-a6095' && github.run_attempt == '1' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     strategy:
@@ -457,11 +457,11 @@ jobs:
               return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
                       "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
           raw = (root / "controls/plan.json").read_bytes()
-          assert pin(raw)["sha256"] == "95af25164827a5a88a68e57597b71a1681109efaac758aebbc271e21e8249553"
+          assert pin(raw)["sha256"] == "3d7696f7f3614fb7598ee71b4d09047acf458346d6ac3127171eb01f21592a3a"
           plan = json.loads(raw)
           for name, expected in plan["inputs"].items():
               assert pin((root / "controls" / name).read_bytes()) == expected, name
-          assert pin((root / "controls/emit_evidence.py").read_bytes()) == {"bytes":14379,"sha256":"7a7b3a473068395c5e3dd28e9a1a1d29595c76649a275bda68d0682d54509d79","git_blob":"6c3fce8ccd2e74546603a4edff34441a8af8e065"}
+          assert pin((root / "controls/emit_evidence.py").read_bytes()) == {"bytes":14381,"sha256":"67b0fd524fffeed8e2866ce863e9f626c643441b4f18d43dfb6ba5a3fa7627f6","git_blob":"670672c422b1c516b0bf5c83aa197c3ace1d49fc"}
           source_map = json.loads((root / "controls/source-map.json").read_bytes())
           for row in source_map["files"]:
               path = root / "source" / row["path"]
@@ -485,7 +485,7 @@ jobs:
           set +e
           env -i PATH="$HIA_PAGE2_BIN:/usr/bin:/bin" HOME="$HOME" TMPDIR="$HIA_PAGE2_ROOT/fixtures" LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 \
             "$HIA_PAGE2_PYTHON" -I -B "$HIA_PAGE2_ROOT/controls/source_method.py" \
-            --root "$HIA_PAGE2_ROOT" --plan-sha256 "95af25164827a5a88a68e57597b71a1681109efaac758aebbc271e21e8249553" \
+            --root "$HIA_PAGE2_ROOT" --plan-sha256 "3d7696f7f3614fb7598ee71b4d09047acf458346d6ac3127171eb01f21592a3a" \
             > "$HIA_PAGE2_ROOT/method.stdout" 2> "$HIA_PAGE2_ROOT/method.stderr"
           HIA_PAGE2_RC=$?
           set -e
@@ -516,7 +516,7 @@ jobs:
           test -n "${HIA_PAGE2_ROOT:-}"
           cd "$HIA_PAGE2_ROOT/controls"
           sha256sum --check --strict <<'LOGGER'
-          7a7b3a473068395c5e3dd28e9a1a1d29595c76649a275bda68d0682d54509d79  emit_evidence.py
+          67b0fd524fffeed8e2866ce863e9f626c643441b4f18d43dfb6ba5a3fa7627f6  emit_evidence.py
           LOGGER
           HIA_PAGE2_BIN="$(dirname "$HIA_PAGE2_PYTHON")"
           env -i PATH="$HIA_PAGE2_BIN:/usr/bin:/bin" HOME="$HOME" TMPDIR="$HIA_PAGE2_ROOT/fixtures" LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 \

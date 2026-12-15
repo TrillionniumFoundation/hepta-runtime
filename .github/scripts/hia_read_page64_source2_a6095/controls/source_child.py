@@ -84,7 +84,16 @@ def main():
                 raw = path.read_bytes()
                 if expected is None or pin(raw) != expected:
                     raise ValueError("loaded module outside fixed actual closure: " + name)
-                rows.append({"module": name, "path": str(path), **pin(raw)})
+                row = {"module": name, "path": str(path), **pin(raw), "cached": None}
+                cached = getattr(module, "__cached__", None)
+                if type(cached) is str and Path(cached).exists():
+                    cache_path = Path(cached).resolve(strict=True)
+                    cache_raw = cache_path.read_bytes()
+                    if (str(cache_path) not in allowed
+                            or pin(cache_raw) != allowed[str(cache_path)]):
+                        raise ValueError("loaded bytecode outside fixed actual closure: " + name)
+                    row["cached"] = {"path": str(cache_path), **pin(cache_raw)}
+                rows.append(row)
         return rows
     if (sys.flags.isolated != 1 or not sys.dont_write_bytecode
             or sys.version != toolmap["python"]["version"]
@@ -180,7 +189,7 @@ def main():
                   "blocked_effects": blocked, "error": error, "seconds": clock() - started,
                   "expected_ids": list(IDS), "native": False, "MCP": False,
                   "tool_map": pin(tool_map_raw), "source_map": pin(source_map_raw),
-                  "loaded_inventory_scope": "sys.modules file origins; all six fixed physical source bodies are separately pinned, including spec-loaded modules and the exact service AST input",
+                  "loaded_inventory_scope": "sys.modules file origins and existing cached bytecode; all six fixed physical source bodies are separately pinned, including spec-loaded modules and the exact service AST input",
                   "source_bytes_after": [{"path": row["path"], **pin((source / row["path"]).read_bytes())}
                                          for row in sourcemap["files"]],
                   "loaded_before_count": len(before), "loaded_after_count": None if after is None else len(after)}
