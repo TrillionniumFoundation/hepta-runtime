@@ -1,0 +1,795 @@
+{
+  "actual_work": {
+    "LLM_calls": 0,
+    "bootstrap_repetitions": 0,
+    "csv_rows": 150,
+    "exact_blocked_permutations": 14400,
+    "forwards": 0,
+    "model_loads": 0,
+    "provider_jobs": 0,
+    "source_file_hashes": 6,
+    "training_steps": 0
+  },
+  "author_reported_bootstrap_not_recomputed": {
+    "equivalence_test": "NONE. A CI containing zero does not demonstrate equivalence; no prespecified equivalence margin is available here.",
+    "unk_minus_matched_zero_ci95_pp": [
+      0.15877639501350435,
+      0.626364085885553
+    ],
+    "unk_minus_round3_recipe_ci95_pp": [
+      -0.20262142758747392,
+      0.34549060283183886
+    ]
+  },
+  "elapsed_seconds": 0.21168680000027962,
+  "execution_GO_commit": "14a5eb177dc07540f48418479ee62ad0b1d2788a",
+  "input_packet_sha256": "48d2ebc8d9abfbda21d86a38604f907c5b34df66f791e8b83f22ab3c8b255b75",
+  "limits": {
+    "address_space_bytes": 268435456,
+    "cpu_affinity": [
+      0
+    ],
+    "cpu_seconds_cap": 12,
+    "wall_seconds_cap": 20
+  },
+  "matched_panel_mean_f1_percent": {
+    "f1_base": {
+      "denominator": 156250000000000,
+      "float": 71.96603557115131,
+      "numerator": 11244693057992393
+    },
+    "f1_round3": {
+      "denominator": 625000000000000,
+      "float": 73.12682431066408,
+      "numerator": 45704265194165049
+    },
+    "f1_unk": {
+      "denominator": 156250000000000,
+      "float": 73.19774976222845,
+      "numerator": 11437148400348197
+    },
+    "f1_zero": {
+      "denominator": 5000000000000000,
+      "float": 72.80129248112692,
+      "numerator": 364006462405634579
+    }
+  },
+  "max_stored_difference_rounding_error_pp": {
+    "denominator": 10000000000000000,
+    "float": 1.03e-14,
+    "numerator": 103
+  },
+  "original_zero_head_trend": {
+    "author_slope_comparison_tolerance": "1e-12 pp per log2 heads",
+    "author_tolerance_extreme_count": 6,
+    "blocked_permutations": 14400,
+    "exact_extreme_count": 6,
+    "exchangeability_limitation": "10 architecture cells; shared data and deliberately chosen architectures do not establish population exchangeability or causal effects of head count.",
+    "layer2_minus_layer1_mean_pp": {
+      "denominator": 1250000000000000,
+      "float": -0.4936474182430104,
+      "numerator": -617059272803763
+    },
+    "layer_effect_two_sided_sign_p": {
+      "denominator": 16,
+      "float": 0.0625,
+      "numerator": 1
+    },
+    "p_two_sided_author_tolerance": {
+      "denominator": 2400,
+      "float": 0.0004166666666666667,
+      "numerator": 1
+    },
+    "p_two_sided_no_tolerance": {
+      "denominator": 2400,
+      "float": 0.0004166666666666667,
+      "numerator": 1
+    },
+    "slope_pp_per_log2_heads": {
+      "denominator": 2500000000000000,
+      "float": -0.1849159280093324,
+      "numerator": -462289820023331
+    },
+    "slope_source": "Recomputed zero_f1 - f1, exact decimal fractions; no imported regression implementation."
+  },
+  "paired_comparisons": {
+    "original_zero_minus_base": {
+      "maximum_pp": {
+        "denominator": 25000000000000,
+        "float": 2.74198982071996,
+        "numerator": 68549745517999
+      },
+      "mean_pp": {
+        "denominator": 250000000000000,
+        "float": 0.932729093427484,
+        "numerator": 233182273356871
+      },
+      "minimum_pp": {
+        "denominator": 25000000000000,
+        "float": 0.04497051275588,
+        "numerator": 1124262818897
+      },
+      "n": 50,
+      "negative": 0,
+      "negative_model_ids": [],
+      "positive": 50,
+      "two_sided_sign_p_exact": {
+        "denominator": 562949953421312,
+        "float": 1.7763568394002505e-15,
+        "numerator": 1
+      },
+      "zero": 0
+    },
+    "round3_recipe_minus_base": {
+      "maximum_pp": {
+        "denominator": 100000000000000,
+        "float": 3.35658717498141,
+        "numerator": 335658717498141
+      },
+      "mean_pp": {
+        "denominator": 625000000000000,
+        "float": 1.1607887395127632,
+        "numerator": 725492962195477
+      },
+      "minimum_pp": {
+        "denominator": 100000000000000,
+        "float": -0.18896981921991,
+        "numerator": -18896981921991
+      },
+      "n": 50,
+      "negative": 3,
+      "negative_model_ids": [
+        [
+          "H16L2",
+          0
+        ],
+        [
+          "H16L2",
+          1
+        ],
+        [
+          "H4L2",
+          4
+        ]
+      ],
+      "positive": 47,
+      "two_sided_sign_p_exact": {
+        "denominator": 140737488355328,
+        "float": 3.708322537931963e-11,
+        "numerator": 5219
+      },
+      "zero": 0
+    },
+    "round3_recipe_minus_matched_zero": {
+      "maximum_pp": {
+        "denominator": 6250000000000,
+        "float": 1.52020893062064,
+        "numerator": 9501305816379
+      },
+      "mean_pp": {
+        "denominator": 5000000000000000,
+        "float": 0.3255318295371626,
+        "numerator": 1627659147685813
+      },
+      "minimum_pp": {
+        "denominator": 50000000000000,
+        "float": -0.68783296509278,
+        "numerator": -34391648254639
+      },
+      "n": 50,
+      "negative": 10,
+      "negative_model_ids": [
+        [
+          "H16L2",
+          0
+        ],
+        [
+          "H16L2",
+          1
+        ],
+        [
+          "H16L2",
+          3
+        ],
+        [
+          "H2L2",
+          4
+        ],
+        [
+          "H4L1",
+          4
+        ],
+        [
+          "H4L2",
+          4
+        ],
+        [
+          "M12",
+          0
+        ],
+        [
+          "M5",
+          1
+        ],
+        [
+          "M5",
+          4
+        ],
+        [
+          "M8",
+          2
+        ]
+      ],
+      "positive": 40,
+      "two_sided_sign_p_exact": {
+        "denominator": 140737488355328,
+        "float": 2.3861331676755526e-05,
+        "numerator": 3358183889
+      },
+      "zero": 0
+    },
+    "round3_zero_minus_base": {
+      "maximum_pp": {
+        "denominator": 50000000000000,
+        "float": 2.46396946820442,
+        "numerator": 123198473410221
+      },
+      "mean_pp": {
+        "denominator": 5000000000000000,
+        "float": 0.8352569099756006,
+        "numerator": 4176284549878003
+      },
+      "minimum_pp": {
+        "denominator": 100000000000000,
+        "float": 0.09442560601803,
+        "numerator": 9442560601803
+      },
+      "n": 50,
+      "negative": 0,
+      "negative_model_ids": [],
+      "positive": 50,
+      "two_sided_sign_p_exact": {
+        "denominator": 562949953421312,
+        "float": 1.7763568394002505e-15,
+        "numerator": 1
+      },
+      "zero": 0
+    },
+    "round3_zero_minus_original_zero": {
+      "maximum_pp": {
+        "denominator": 100000000000000,
+        "float": 0.12884935246179,
+        "numerator": 12884935246179
+      },
+      "mean_pp": {
+        "denominator": 5000000000000000,
+        "float": -0.0974721834518834,
+        "numerator": -487360917259417
+      },
+      "minimum_pp": {
+        "denominator": 50000000000000,
+        "float": -0.27802035251554,
+        "numerator": -13901017625777
+      },
+      "n": 50,
+      "negative": 42,
+      "negative_model_ids": [
+        [
+          "H16L2",
+          3
+        ],
+        [
+          "H16L2",
+          4
+        ],
+        [
+          "H2L2",
+          0
+        ],
+        [
+          "H2L2",
+          1
+        ],
+        [
+          "H2L2",
+          2
+        ],
+        [
+          "H2L2",
+          3
+        ],
+        [
+          "H2L2",
+          4
+        ],
+        [
+          "H4L1",
+          0
+        ],
+        [
+          "H4L1",
+          1
+        ],
+        [
+          "H4L1",
+          2
+        ],
+        [
+          "H4L1",
+          3
+        ],
+        [
+          "H4L1",
+          4
+        ],
+        [
+          "H4L2",
+          0
+        ],
+        [
+          "H4L2",
+          1
+        ],
+        [
+          "H4L2",
+          2
+        ],
+        [
+          "H4L2",
+          3
+        ],
+        [
+          "M12",
+          1
+        ],
+        [
+          "M12",
+          2
+        ],
+        [
+          "M12",
+          3
+        ],
+        [
+          "M12",
+          4
+        ],
+        [
+          "M13",
+          1
+        ],
+        [
+          "M13",
+          2
+        ],
+        [
+          "M13",
+          3
+        ],
+        [
+          "M3",
+          0
+        ],
+        [
+          "M3",
+          1
+        ],
+        [
+          "M3",
+          2
+        ],
+        [
+          "M3",
+          3
+        ],
+        [
+          "M3",
+          4
+        ],
+        [
+          "M4",
+          0
+        ],
+        [
+          "M4",
+          1
+        ],
+        [
+          "M4",
+          2
+        ],
+        [
+          "M4",
+          3
+        ],
+        [
+          "M4",
+          4
+        ],
+        [
+          "M5",
+          0
+        ],
+        [
+          "M5",
+          1
+        ],
+        [
+          "M5",
+          2
+        ],
+        [
+          "M5",
+          3
+        ],
+        [
+          "M5",
+          4
+        ],
+        [
+          "M8",
+          0
+        ],
+        [
+          "M8",
+          1
+        ],
+        [
+          "M8",
+          3
+        ],
+        [
+          "M8",
+          4
+        ]
+      ],
+      "positive": 8,
+      "two_sided_sign_p_exact": {
+        "denominator": 281474976710656,
+        "float": 1.163555804595262e-06,
+        "numerator": 327511843
+      },
+      "zero": 0
+    },
+    "unk_minus_base": {
+      "maximum_pp": {
+        "denominator": 6250000000000,
+        "float": 3.07050058854064,
+        "numerator": 19190628678379
+      },
+      "mean_pp": {
+        "denominator": 39062500000000,
+        "float": 1.2317141910771456,
+        "numerator": 48113835588951
+      },
+      "minimum_pp": {
+        "denominator": 100000000000000,
+        "float": -0.92686109681293,
+        "numerator": -92686109681293
+      },
+      "n": 50,
+      "negative": 6,
+      "negative_model_ids": [
+        [
+          "H4L2",
+          0
+        ],
+        [
+          "H4L2",
+          1
+        ],
+        [
+          "M12",
+          0
+        ],
+        [
+          "M12",
+          4
+        ],
+        [
+          "M3",
+          2
+        ],
+        [
+          "M4",
+          0
+        ]
+      ],
+      "positive": 44,
+      "two_sided_sign_p_exact": {
+        "denominator": 140737488355328,
+        "float": 3.243740565039843e-08,
+        "numerator": 4565159
+      },
+      "zero": 0
+    },
+    "unk_minus_matched_zero": {
+      "maximum_pp": {
+        "denominator": 20000000000000,
+        "float": 2.23978689227365,
+        "numerator": 44795737845473
+      },
+      "mean_pp": {
+        "denominator": 200000000000000,
+        "float": 0.396457281101545,
+        "numerator": 79291456220309
+      },
+      "minimum_pp": {
+        "denominator": 50000000000000,
+        "float": -1.76029159949962,
+        "numerator": -88014579974981
+      },
+      "n": 50,
+      "negative": 15,
+      "negative_model_ids": [
+        [
+          "H16L2",
+          2
+        ],
+        [
+          "H2L2",
+          4
+        ],
+        [
+          "H4L2",
+          0
+        ],
+        [
+          "H4L2",
+          1
+        ],
+        [
+          "M12",
+          0
+        ],
+        [
+          "M12",
+          4
+        ],
+        [
+          "M13",
+          1
+        ],
+        [
+          "M13",
+          2
+        ],
+        [
+          "M3",
+          2
+        ],
+        [
+          "M3",
+          4
+        ],
+        [
+          "M4",
+          0
+        ],
+        [
+          "M4",
+          4
+        ],
+        [
+          "M5",
+          2
+        ],
+        [
+          "M8",
+          2
+        ],
+        [
+          "M8",
+          4
+        ]
+      ],
+      "positive": 35,
+      "two_sided_sign_p_exact": {
+        "denominator": 140737488355328,
+        "float": 0.006600447966810918,
+        "numerator": 928930468869
+      },
+      "zero": 0
+    },
+    "unk_minus_round3_recipe": {
+      "maximum_pp": {
+        "denominator": 100000000000000,
+        "float": 2.63254499345957,
+        "numerator": 263254499345957
+      },
+      "mean_pp": {
+        "denominator": 625000000000000,
+        "float": 0.0709254515643824,
+        "numerator": 44328407227739
+      },
+      "minimum_pp": {
+        "denominator": 500000000000,
+        "float": -2.814785166994,
+        "numerator": -1407392583497
+      },
+      "n": 50,
+      "negative": 24,
+      "negative_model_ids": [
+        [
+          "H16L2",
+          2
+        ],
+        [
+          "H2L2",
+          4
+        ],
+        [
+          "H4L1",
+          1
+        ],
+        [
+          "H4L1",
+          2
+        ],
+        [
+          "H4L1",
+          3
+        ],
+        [
+          "H4L2",
+          0
+        ],
+        [
+          "H4L2",
+          1
+        ],
+        [
+          "M12",
+          0
+        ],
+        [
+          "M12",
+          1
+        ],
+        [
+          "M12",
+          2
+        ],
+        [
+          "M12",
+          4
+        ],
+        [
+          "M13",
+          1
+        ],
+        [
+          "M13",
+          2
+        ],
+        [
+          "M3",
+          0
+        ],
+        [
+          "M3",
+          1
+        ],
+        [
+          "M3",
+          2
+        ],
+        [
+          "M3",
+          3
+        ],
+        [
+          "M3",
+          4
+        ],
+        [
+          "M4",
+          0
+        ],
+        [
+          "M4",
+          4
+        ],
+        [
+          "M5",
+          2
+        ],
+        [
+          "M8",
+          1
+        ],
+        [
+          "M8",
+          3
+        ],
+        [
+          "M8",
+          4
+        ]
+      ],
+      "positive": 26,
+      "two_sided_sign_p_exact": {
+        "denominator": 140737488355328,
+        "float": 0.887724827340783,
+        "numerator": 124936162550609
+      },
+      "zero": 0
+    }
+  },
+  "panel": {
+    "architectures": 10,
+    "exact_cross_table_metric_equalities": 300,
+    "models": 50,
+    "seeds_per_architecture": 5
+  },
+  "schema": "wsp-scalpel-published-number-audit-v1",
+  "scope_limitations": [
+    "These are authors' published aggregate measurements, not a new checkpoint or session reproduction.",
+    "Exact arithmetic means exact for serialized decimal records, not exact original confusion matrices or logits.",
+    "50 models share one data set and form a selected architecture panel, not 50 independent tasks.",
+    "No claim of equality, generic superiority to training, global NDU optimum, or Hepta deployment gain.",
+    "No data or code from the noncommercial Scalpel implementation are embedded into Hepta production code."
+  ],
+  "source_code_sha256": "4fa88c378ad8b73e58ee0ee01f9544bd5a735dd3f47f6d0628022bc6e9ee3996",
+  "source_commit": "19c04564c2de42edf12aab33b10c87553faca448",
+  "source_definition_discrepancy": {
+    "distinct_count_triples": [
+      [
+        19485,
+        19447,
+        38
+      ]
+    ],
+    "equating_original_zero_and_round3_zero_allowed": false,
+    "original_zero_recenter": "Per-evaluation median margin-change subtraction in analyse_seeds.py.",
+    "round3_zero_recenter": false,
+    "rows_with_untrained_count_difference": 50,
+    "untrained_count_cause": "UNRESOLVED: margin recentering cannot alter token set size; raw bundles and run logs are absent from the repository."
+  },
+  "source_refs": [
+    {
+      "blob": "54cb256c1f0cce3f05c3d82c46d7e6fe1c59a052",
+      "bytes": 11413,
+      "path": "results.csv",
+      "sha256": "1ed911049ed93d3275b1345f6533f61bec7d921b6cd34e0c3fffb58e19fda4f7",
+      "source_path": "experiments/retrain_kit/out/results.csv"
+    },
+    {
+      "blob": "7c7656707e5cb39951a357a51a4bb616152b3716",
+      "bytes": 15428,
+      "path": "round3_results.csv",
+      "sha256": "18aff18de3b316f80dce1baf3c43c851976b4d1b3bdec36bfab25367fa4368aa",
+      "source_path": "experiments/retrain_kit/out/round3_results.csv"
+    },
+    {
+      "blob": "3aa05a9e5e3a8194ce9f31ece43524ca9f9080e2",
+      "bytes": 11181,
+      "path": "unk_results.csv",
+      "sha256": "6ea890ed919917d0c5944d7a8a85b202d899e31552b00e44743d9f283a79988b",
+      "source_path": "experiments/retrain_kit/out/unk_results.csv"
+    },
+    {
+      "blob": "86d60aa6b9aae3e3892038b1e4f6ee9bbf801da2",
+      "bytes": 15084,
+      "path": "summary.json",
+      "sha256": "b5c586c38dec36a1daace6aee43a5e15ade357628f7135eccc1f186078c93eee",
+      "source_path": "experiments/retrain_kit/out/summary.json"
+    },
+    {
+      "blob": "1d917817c80a3fdf93a84ca2d373f15d99e7833a",
+      "bytes": 9245,
+      "path": "round3_summary.json",
+      "sha256": "68dd71caa321f2f8700fbc6120658ac0f3bdbd0a8ce79649fa69da6d6a781713",
+      "source_path": "experiments/retrain_kit/out/round3_summary.json"
+    },
+    {
+      "blob": "c61048fba9d99bf960bca3f6e22b3facd633c654",
+      "bytes": 2269,
+      "path": "unk_summary.json",
+      "sha256": "abfe5e703a35a84a8cbbda87aa275754e95ddc97f2c5d157f7b286c242f00456",
+      "source_path": "experiments/retrain_kit/out/unk_summary.json"
+    }
+  ],
+  "source_repository": "Adamonia/scalpel-weight-editing-for-patchrnn",
+  "status": "PASS_PUBLISHED_RECORD_REANALYSIS_ONLY"
+}
