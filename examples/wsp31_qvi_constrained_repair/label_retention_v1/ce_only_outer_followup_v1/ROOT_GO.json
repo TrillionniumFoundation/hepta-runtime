@@ -1,0 +1,54 @@
+{
+  "schema": "root-ce-only-one-execution-go-v1",
+  "status": "GO_ONCE_AFTER_IMMUTABLE_PUBLICATION",
+  "request_id": "wsp31-ce-only-outer-20261215-5177-v1",
+  "source_publication": "f31a05a26d3a01f985839097d44d476d211fb20a",
+  "request": {
+    "bytes": 111590,
+    "sha256": "74d62e42dd2fbf0c91a4bee4e506b1e00e301004f809a328074e9274748ce8ef"
+  },
+  "source": {
+    "path": "ce_only_once.py",
+    "bytes": 13543,
+    "sha256": "4c99a3ad26f442da14291a34e1e1bab3f225a3ce22ad9a4144b76c4dce4cbb49",
+    "blob_sha": "1cb9848f3f2454badc56929c4fa6648d8e192afc"
+  },
+  "plan": {
+    "path": "RUN_PLAN.json",
+    "bytes": 31894,
+    "sha256": "72781d7f7b2df5e5e50a846d5195a895db3da84a95b4e9fb77f6bdde1eb90b46",
+    "blob_sha": "e7f11c450ec894826700cdfb851191040ec8a0dd"
+  },
+  "bridge": {
+    "path": "bounded_bridge.py",
+    "bytes": 11897,
+    "sha256": "19624b5fd9b0cd981cae077d67938b4ceeb3f95785216de36dded67fd2f845ab",
+    "blob_sha": "e44993201d3a6ff6f09876c0d85146509f3c2d7f"
+  },
+  "payload": {
+    "path": "EXECUTION_PAYLOAD.json",
+    "bytes": 83684,
+    "sha256": "8fbff434c1c47c92cb0a2c1738ff31c4aeca2f1a0b7c71b25b8e6bc3991d3e42",
+    "blob_sha": "fcda87c284c31071e8f86f6d8b1188696ee1a30b"
+  },
+  "review": {
+    "complete": true,
+    "source_hashes": true,
+    "mathematical_review": "Checked original-RHS weak-dual signs, exact normalization, fixed multiplier rescaling, closed label outer-domain semantics, finite-breakpoint optimum and no claim of actual F64/model feasibility. Numeric matrix drops are proposal-only and not used as exact-domain evidence.",
+    "implementation_review": "All five scientific modules plus bounded bridge read. Count caps agree with fixed dimensions. One LP is conditional on exact shortcut failing. All original outputs and gates retained."
+  },
+  "maximum_new_LP": 1,
+  "maximum_old_dual_scale_breakpoints": 91,
+  "new_exp": 0,
+  "new_gradient_intervals": 0,
+  "model_forwards": 0,
+  "QP": 0,
+  "BP": 0,
+  "training": 0,
+  "new_test": 0,
+  "checkpoint_NPZ_reads": 0,
+  "primary_domain": "Original R/E/rho/tau; CE and closed-label necessary outer domain; 0 Brier rows",
+  "trust_boundary": "Cached cuts from the frozen full90 producer, plus separately reported original root sparse independent audit. This execution does not regenerate all probability intervals.",
+  "timeout_scope": "Scientific 300 s plus bounded guard/transport; scientific finalization after timer cancellation not claimed inside 300 s.",
+  "retry": false
+}
