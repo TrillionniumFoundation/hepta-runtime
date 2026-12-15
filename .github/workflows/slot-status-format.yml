@@ -1,0 +1,54 @@
+name: Fixed slot status standard formatting
+
+on:
+  push:
+    branches: ['audit/hia-slot-status-format-38b4-v1']
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      RUSTUP_TOOLCHAIN: '1.95.0'
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONNOUSERSITE: '1'
+      PYTHONHASHSEED: '0'
+      GIT_OPTIONAL_LOCKS: '0'
+    steps:
+      - name: Checkout fixed observation runner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          path: runner
+          ref: ${{ github.sha }}
+      - name: Checkout exact Runtime input
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/hepta-runtime
+          ref: 3e4122895bb35f4453707aabde9576728232521a
+          persist-credentials: false
+          path: source
+      - name: Install original pinned formatter toolchain
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup component add rustfmt --toolchain 1.95.0
+      - name: Format and verify exact six source files
+        env:
+          SLOT_RUNTIME_SOURCE: ${{ github.workspace }}/source
+          SLOT_FORMAT_OUT: ${{ runner.temp }}/slot-status-format/original
+        run: |
+          set -euo pipefail
+          python -B "$GITHUB_WORKSPACE/runner/observe_rustfmt.py"
+      - name: Retain original inputs, outputs, logs and full source maps
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: slot-status-format-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/slot-status-format/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
