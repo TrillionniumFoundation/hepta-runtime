@@ -1,11 +1,11 @@
 {
-  "schema": "hepta.audit.native-scalar-record-source7-generation-plan.v1",
+  "schema": "hepta.audit.arm64-pie-source9-generation-plan.v1",
   "enabled": true,
-  "author_commit": "72c59f1dce4aa204965647834ec19a74ee8fa04a",
-  "author_parent": "4e49ae94601dfc000218a929ac12c354da412134",
-  "author_tree": "5d72653039f7f015e1d07e2e82defc72da990cda",
-  "author_files": 3459,
-  "author_bytes": 94423724,
+  "author_commit": "03567066c1616d175fce4004c7289b8356f3cfa9",
+  "author_parent": "dab87763adc007474050d4eb2a43c3e76732b4e4",
+  "author_tree": "58a85b4bfe964a84f17be5c763077b9406715211",
+  "author_files": 3432,
+  "author_bytes": 93417530,
   "derived": [
     "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
     "docs/HIA_AGENT_NATIVE_CONTRACT_SCHEMA_CHECK.json",
@@ -59,13 +59,15 @@
   ],
   "rounds": 2,
   "source_ids": [
-    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_original_record_profile_and_legacy_boundary_are_explicit",
-    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_public_deadline_precedes_import_and_defaults_are_unchanged",
-    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_operator_pin_and_complete_graph_fail_before_native",
-    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_original_structured_input_and_complete_captures_join_publication",
-    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_result_replay_and_object_inventory_refuse_before_publication",
-    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_native_failure_retains_first_cause_and_partial_originals",
-    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_component_change_is_rejected_before_two_file_publication"
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_complete_fixed_object_pie_and_direct_call_bindings",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_explicit_profile_rejects_et_exec_wrong_target_and_mutable_bytes",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_whole_function_symbol_bytes_alias_and_call_encodings_refuse",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_load_mapping_page_alias_and_unsupported_segment_refuse",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_pt_dynamic_tables_formats_flags_and_bookkeeping_refuse",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_relocation_complete_write_extent_type_and_count_refuse",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_one_shared_budget_and_original_five_query_plumbing",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_missing_changed_unknown_and_refuted_object_reports_never_approve",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_late_source_drift_and_diagnostic_publication_fail_closed"
   ],
   "source_arguments": [
     "-I",
@@ -76,13 +78,15 @@
     "{source}",
     "{round2-map}",
     "{evidence}",
-    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_original_record_profile_and_legacy_boundary_are_explicit",
-    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_public_deadline_precedes_import_and_defaults_are_unchanged",
-    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_operator_pin_and_complete_graph_fail_before_native",
-    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_original_structured_input_and_complete_captures_join_publication",
-    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_result_replay_and_object_inventory_refuse_before_publication",
-    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_native_failure_retains_first_cause_and_partial_originals",
-    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_component_change_is_rejected_before_two_file_publication"
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_complete_fixed_object_pie_and_direct_call_bindings",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_explicit_profile_rejects_et_exec_wrong_target_and_mutable_bytes",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_whole_function_symbol_bytes_alias_and_call_encodings_refuse",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_load_mapping_page_alias_and_unsupported_segment_refuse",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_pt_dynamic_tables_formats_flags_and_bookkeeping_refuse",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_relocation_complete_write_extent_type_and_count_refuse",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_one_shared_budget_and_original_five_query_plumbing",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_missing_changed_unknown_and_refuted_object_reports_never_approve",
+    "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_late_source_drift_and_diagnostic_publication_fail_closed"
   ],
   "source_phase_seconds": 120,
   "whole_seconds": 600,
@@ -91,25 +95,25 @@
   "cleanup_seconds": 3,
   "stream_bytes": 4194304,
   "output_bytes": 16777216,
-  "scope": "Two original five-command rounds then the seven original scalar-record Source controls with recording native edges; no native lowering, cold, VM, machine proof, installed-worker or MCP qualification",
+  "scope": "Two original five-command rounds then all nine PIE Source controls; real byte parsing and mocked object-report plumbing; no solver, emission, linker, cold, target, device or MCP run",
   "method": {
-    "bytes": 26953,
-    "sha256": "7260398136ae78828fc7499d1a9a6d6d220c797880965b444b87c9380eea9b2e",
-    "git_blob": "6a5e4b3d7861eb1a0899f8b71d255998e665b392"
+    "bytes": 27073,
+    "sha256": "78a865092f161dfe35e8e40d27efce27c2bc2de43b62f2462bf17c999e92e86c",
+    "git_blob": "62a7dc741fd066c879e17f50d3304ddb80883096"
   },
   "source_map": {
-    "bytes": 666793,
-    "sha256": "59a7df41d09db0d9d314c5a9b722deee6666447d43d2f6500870abcc5ae40600",
-    "git_blob": "cfb6d050163c35668517df71810722b142826682"
+    "bytes": 662614,
+    "sha256": "7e2234ae229ec0a8ff14d9576cd9a4bba6abed4025c32be7c7eb56632f565293",
+    "git_blob": "a5115a28b4ef1a240ef07db6109e877a0b001b50"
   },
   "source_controls": {
-    "bytes": 9799,
-    "sha256": "465d9e46ad246b17b9d5fb7085e254387f393ae4a5075aa48ab5f1cbd6e7d634",
-    "git_blob": "ec2822b29bb0a7ec5c0090d541c9f24c9eb0f103"
+    "bytes": 10343,
+    "sha256": "8b7b34d6607d0243c154b83d94a65c465d7e2f0bde5338db7ca7857dff719bdd",
+    "git_blob": "cfa9cd07fdf36d8afc4747319aa085765d1cdaf4"
   },
   "source_preparer": {
-    "bytes": 10593,
-    "sha256": "2cc0dedcc126b18d05108434306c892c05cdeb70d63195281f88baf1ba8e1e79",
-    "git_blob": "bf60564302da195aab87b528e0dff58682ab14b9"
+    "bytes": 10473,
+    "sha256": "7ae19bf04e202d45fc293261115e0b85121f90c2970bf18cf3c4c7fad792bca2",
+    "git_blob": "4d3c6910e1e7b4f4f82429683596575f53c0d32f"
   }
 }

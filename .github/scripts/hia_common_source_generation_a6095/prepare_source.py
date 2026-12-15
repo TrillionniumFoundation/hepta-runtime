@@ -15,14 +15,14 @@ from pathlib import Path
 import sys
 import time
 
-SOURCE_COMMIT = '72c59f1dce4aa204965647834ec19a74ee8fa04a'
-SOURCE_PARENT = '4e49ae94601dfc000218a929ac12c354da412134'
-SOURCE_TREE = '5d72653039f7f015e1d07e2e82defc72da990cda'
-SOURCE_FILES = 3459
-SOURCE_BYTES = 94423724
+SOURCE_COMMIT = '03567066c1616d175fce4004c7289b8356f3cfa9'
+SOURCE_PARENT = 'dab87763adc007474050d4eb2a43c3e76732b4e4'
+SOURCE_TREE = '58a85b4bfe964a84f17be5c763077b9406715211'
+SOURCE_FILES = 3432
+SOURCE_BYTES = 93417530
 SUPERVISOR_GIT = "edb13a84224a58f2d79bca5b95eba22dd8b19573"
-MAP_SCHEMA = 'hia.audit.native-scalar-record-pipeline-author-map.v1'
-PREPARED_SCHEMA = 'hia.audit.native-scalar-record-pipeline-prepared-source-map.v1'
+MAP_SCHEMA = 'hia.audit.arm64-pie-r3-author-map.v1'
+PREPARED_SCHEMA = 'hia.audit.arm64-pie-r3-prepared-source-map.v1'
 SECONDS = 60.0
 
 
@@ -84,7 +84,7 @@ def main():
             raise ValueError("new canonical preparation outputs must be outside source")
     if output == result_path or source.resolve(strict=True) != source:
         raise ValueError("preparation root/output identities differ")
-    result = {"schema": "hia.audit.native-scalar-record-readonly-preparation.v1",
+    result = {"schema": "hia.audit.arm64-pie-readonly-preparation.v1",
               "status": "HOLD", "source_commit": SOURCE_COMMIT, "source_tree": SOURCE_TREE,
               "file_count": SOURCE_FILES, "source_total_bytes": SOURCE_BYTES,
               "seconds_limit": SECONDS, "read_only_source": True,
@@ -116,9 +116,9 @@ def main():
             raise ValueError("fixed complete Git-leaf map differs")
         author = json.loads(author_raw)
         identity = {"schema": MAP_SCHEMA, "source_commit": SOURCE_COMMIT,
-                    "base_commit": SOURCE_PARENT, "base_tree": '37eeaa22e95e9f102e22d9834288b02e57d21861',
+                    "base_commit": SOURCE_PARENT, "base_tree": '6d9a817bffefbd4d57896500a32958514bfd8bef',
                     "status": "PUBLISHED_SOURCE_ONLY_SUPPORT_STALE_NO_EXECUTION",
-                    "representation": 'complete fixed Git graph joined to the actual source commit/tree; SHA256 retained for the ten changed bodies; other bodies retain exact Git blob/mode/size until hosted preparation', "tree": SOURCE_TREE,
+                    "representation": 'complete fixed Git graph; every leaf is re-read and tree-joined before deriving the full SHA256 snapshot', "tree": SOURCE_TREE,
                     "file_count": SOURCE_FILES, "total_bytes": SOURCE_BYTES}
         if (set(author) != set(identity) | {"files"}
                 or any(type(author[k]) is not type(v) or author[k] != v for k, v in identity.items())

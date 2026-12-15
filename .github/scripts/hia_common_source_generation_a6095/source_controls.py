@@ -1,8 +1,8 @@
-"""Seven original Source methods under the prior no-product-effect boundary.
+"""Nine original PIE Source methods under the prior no-product-effect boundary.
 
 The real tests and product modules come from the complete prepared source.
-Native subprocess edges are recording fixtures in those tests, not evidence of
-native lowering, a cold run, a compiled image or a machine-code proof.
+These real tests parse complete files and explicitly mock original object
+reports. They do not invoke the separate SMT class or create a machine proof.
 """
 from __future__ import annotations
 import hashlib
@@ -14,13 +14,15 @@ import sys
 import unittest
 
 SOURCE_IDS = (
-    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_original_record_profile_and_legacy_boundary_are_explicit",
-    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_public_deadline_precedes_import_and_defaults_are_unchanged",
-    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_operator_pin_and_complete_graph_fail_before_native",
-    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_original_structured_input_and_complete_captures_join_publication",
-    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_result_replay_and_object_inventory_refuse_before_publication",
-    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_native_failure_retains_first_cause_and_partial_originals",
-    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_component_change_is_rejected_before_two_file_publication",
+    'tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_complete_fixed_object_pie_and_direct_call_bindings',
+    'tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_explicit_profile_rejects_et_exec_wrong_target_and_mutable_bytes',
+    'tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_whole_function_symbol_bytes_alias_and_call_encodings_refuse',
+    'tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_load_mapping_page_alias_and_unsupported_segment_refuse',
+    'tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_pt_dynamic_tables_formats_flags_and_bookkeeping_refuse',
+    'tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_relocation_complete_write_extent_type_and_count_refuse',
+    'tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_one_shared_budget_and_original_five_query_plumbing',
+    'tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_missing_changed_unknown_and_refuted_object_reports_never_approve',
+    'tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_late_source_drift_and_diagnostic_publication_fail_closed',
 )
 
 
@@ -59,20 +61,20 @@ def save(path, value):
 
 def main():
     if not sys.flags.isolated or not sys.dont_write_bytecode or len(sys.argv) != 4 + len(SOURCE_IDS):
-        raise ValueError("one isolated, bytecode-free exact Source7 invocation is required")
+        raise ValueError("one isolated, bytecode-free exact Source9 invocation is required")
     source, map_path, evidence = (Path(value) for value in sys.argv[1:4])
     if tuple(sys.argv[4:]) != SOURCE_IDS:
-        raise ValueError("the exact original seven Source IDs are required")
+        raise ValueError("the exact original nine Source IDs are required")
     for path in (source, map_path, evidence):
         if not path.is_absolute() or path.resolve(strict=True) != path:
             raise ValueError("canonical fixed Source inputs are required")
     if source in evidence.parents or evidence in source.parents or map_path.parent != evidence:
         raise ValueError("Source evidence must be separate from the complete source export")
-    report = {"schema": "hepta.audit.scalar-record-source7-child.v1", "status": "HOLD",
+    report = {"schema": "hepta.audit.arm64-pie-source9-child.v1", "status": "HOLD",
               "source_ids": list(SOURCE_IDS), "loaded_ids": [], "blocked_effects": [],
               "native_execution": False, "vm_execution": False, "solver_execution": False,
               "cold_execution": False, "target_execution": False,
-              "source_scope": "Seven original Source methods with recording native edges; no native qualification",
+              "source_scope": "Nine complete PIE Source methods on the actual generated source with original report mocks; no SMT class or solver invocation",
               "bootstrap": {"ctypes_none": 0}}
     error = None
     profile_installed = False
@@ -162,22 +164,28 @@ def main():
                 else:
                     yield item.id()
 
+        complete_class = unittest.defaultTestLoader.loadTestsFromName(
+            "tests.test_hia_arm64_pie_validation.Arm64PieSourceTests")
+        complete_ids = list(flatten(complete_class))
+        report["complete_class_ids"] = complete_ids
+        if sorted(complete_ids) != sorted(SOURCE_IDS) or len(complete_ids) != 9:
+            raise ValueError("the complete nine-method Source class differs")
         loaded = list(flatten(suite))
         report["loaded_ids"] = loaded
-        if loaded != list(SOURCE_IDS) or len(set(loaded)) != 7:
-            raise ValueError("exact Source7 loader differs")
+        if loaded != list(SOURCE_IDS) or len(set(loaded)) != 9:
+            raise ValueError("exact Source9 loader differs")
         before = loaded_sources()
-        report["loaded_before"] = save(evidence / "source7-loaded-before.json", before)
+        report["loaded_before"] = save(evidence / "source9-loaded-before.json", before)
         success = run_suite(suite)
         report["gate_success"] = success
         after = loaded_sources()
-        report["loaded_after"] = save(evidence / "source7-loaded-after.json", after)
+        report["loaded_after"] = save(evidence / "source9-loaded-after.json", after)
         if any(name not in after or after[name] != row for name, row in before.items()):
-            raise ValueError("previously loaded product identity changed across Source7")
+            raise ValueError("previously loaded product identity changed across Source9")
         if read_stable(map_path, 2 << 20)[0] != map_raw:
-            raise ValueError("generated source snapshot changed during Source7")
+            raise ValueError("generated source snapshot changed during Source9")
         if not success or report["blocked_effects"]:
-            raise RuntimeError("the pure Source7 gate did not pass")
+            raise RuntimeError("the pure Source9 gate did not pass")
         report["status"] = "SOURCE_ONLY_PASS"
     except BaseException as caught:
         error = caught
@@ -185,7 +193,7 @@ def main():
     finally:
         if profile_installed:
             sys.setprofile(None)
-        save(evidence / "source7-child-result.json", report)
+        save(evidence / "source9-child-result.json", report)
     if error is not None:
         raise error
     return 0

@@ -1,7 +1,7 @@
-"""Frozen official generation and finite fresh-source-scan Source controls.
+"""Frozen official generation and all nine PIE Source controls.
 
 The full fixed Git leaf map is admitted in a separate read-only preparation.
-Two original five-command rounds precede seven original scalar-record
+Two original five-command rounds precede nine original PIE
 Source controls; no cold, VM/native family, installed-worker or MCP run.
 """
 from __future__ import annotations
@@ -16,11 +16,11 @@ import sys
 import time
 
 SUPERVISOR_GIT = "edb13a84224a58f2d79bca5b95eba22dd8b19573"
-AUTHOR_COMMIT = '72c59f1dce4aa204965647834ec19a74ee8fa04a'
-AUTHOR_PARENT = '4e49ae94601dfc000218a929ac12c354da412134'
-AUTHOR_TREE = '5d72653039f7f015e1d07e2e82defc72da990cda'
-AUTHOR_FILES = 3459
-AUTHOR_BYTES = 94423724
+AUTHOR_COMMIT = '03567066c1616d175fce4004c7289b8356f3cfa9'
+AUTHOR_PARENT = 'dab87763adc007474050d4eb2a43c3e76732b4e4'
+AUTHOR_TREE = '58a85b4bfe964a84f17be5c763077b9406715211'
+AUTHOR_FILES = 3432
+AUTHOR_BYTES = 93417530
 DERIVED = (
     "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
     "docs/HIA_AGENT_NATIVE_CONTRACT_SCHEMA_CHECK.json",
@@ -37,13 +37,15 @@ GENERATION = (
 )
 
 SOURCE_IDS = (
-    'tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_original_record_profile_and_legacy_boundary_are_explicit',
-    'tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_public_deadline_precedes_import_and_defaults_are_unchanged',
-    'tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_operator_pin_and_complete_graph_fail_before_native',
-    'tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_original_structured_input_and_complete_captures_join_publication',
-    'tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_result_replay_and_object_inventory_refuse_before_publication',
-    'tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_native_failure_retains_first_cause_and_partial_originals',
-    'tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineSourceTests.test_component_change_is_rejected_before_two_file_publication',
+    'tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_complete_fixed_object_pie_and_direct_call_bindings',
+    'tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_explicit_profile_rejects_et_exec_wrong_target_and_mutable_bytes',
+    'tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_whole_function_symbol_bytes_alias_and_call_encodings_refuse',
+    'tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_load_mapping_page_alias_and_unsupported_segment_refuse',
+    'tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_pt_dynamic_tables_formats_flags_and_bookkeeping_refuse',
+    'tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_relocation_complete_write_extent_type_and_count_refuse',
+    'tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_one_shared_budget_and_original_five_query_plumbing',
+    'tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_missing_changed_unknown_and_refuted_object_reports_never_approve',
+    'tests.test_hia_arm64_pie_validation.Arm64PieSourceTests.test_late_source_drift_and_diagnostic_publication_fail_closed',
 )
 SOURCE_PHASE_SECONDS = 120.0
 SOURCE_OBSERVATION_SCRIPT = r'''import sys
@@ -172,7 +174,7 @@ def main():
         raise ValueError("plan SHA differs")
     plan = json.loads(pr)
     constants = {
-        "schema": "hepta.audit.native-scalar-record-source7-generation-plan.v1", "enabled": True,
+        "schema": "hepta.audit.arm64-pie-source9-generation-plan.v1", "enabled": True,
         "author_commit": AUTHOR_COMMIT, "author_parent": AUTHOR_PARENT, "author_tree": AUTHOR_TREE,
         "author_files": AUTHOR_FILES, "author_bytes": AUTHOR_BYTES,
         "derived": list(DERIVED),
@@ -182,7 +184,7 @@ def main():
         "whole_seconds": 600, "post_reserve_seconds": 30,
         "phase_seconds": 60, "cleanup_seconds": 3, "stream_bytes": 4 << 20,
         "output_bytes": 16 << 20,
-        "scope": "Two original five-command rounds then the seven original scalar-record Source controls with recording native edges; no native lowering, cold, VM, machine proof, installed-worker or MCP qualification",
+        "scope": "Two original five-command rounds then all nine PIE Source controls; real byte parsing and mocked object-report plumbing; no solver, emission, linker, cold, target, device or MCP run",
     }
     if (set(plan) != set(constants) | {"method", "source_map", "source_controls", "source_preparer"}
             or any(type(plan[k]) is not type(v) or plan[k] != v for k, v in constants.items())):
@@ -193,12 +195,12 @@ def main():
     map_raw = sup.read_pinned(map_path, plan["source_map"], 2 << 20)
     author = json.loads(map_raw)
     identity = {
-        "schema": "hia.audit.native-scalar-record-pipeline-author-map.v1",
+        "schema": "hia.audit.arm64-pie-r3-author-map.v1",
         "source_commit": AUTHOR_COMMIT,
         "base_commit": AUTHOR_PARENT,
-        "base_tree": '37eeaa22e95e9f102e22d9834288b02e57d21861',
+        "base_tree": '6d9a817bffefbd4d57896500a32958514bfd8bef',
         "status": "PUBLISHED_SOURCE_ONLY_SUPPORT_STALE_NO_EXECUTION",
-        "representation": 'complete fixed Git graph joined to the actual source commit/tree; SHA256 retained for the ten changed bodies; other bodies retain exact Git blob/mode/size until hosted preparation',
+        "representation": 'complete fixed Git graph; every leaf is re-read and tree-joined before deriving the full SHA256 snapshot',
         "tree": AUTHOR_TREE, "file_count": AUTHOR_FILES, "total_bytes": AUTHOR_BYTES,
     }
     if (set(author) != set(identity) | {"files"}
@@ -208,7 +210,7 @@ def main():
     prepared_path = Path(args.prepared_map)
     prepared_raw, _ = sup.read_stable(prepared_path, 2 << 20)
     prepared = json.loads(prepared_raw)
-    prepared_identity = {**identity, "schema": "hia.audit.native-scalar-record-pipeline-prepared-source-map.v1"}
+    prepared_identity = {**identity, "schema": "hia.audit.arm64-pie-r3-prepared-source-map.v1"}
     if (set(prepared) != set(prepared_identity) | {"files"}
             or any(type(prepared[k]) is not type(v) or prepared[k] != v for k, v in prepared_identity.items())
             or type(prepared["files"]) is not list or len(prepared["files"]) != AUTHOR_FILES):
@@ -249,12 +251,12 @@ def main():
         raise ValueError("a new separate canonical evidence directory is required")
     evidence.mkdir(mode=0o700, exist_ok=False)
     result = {
-        "schema": "hepta.audit.native-scalar-record-source7-generation-result.v1", "status": "HOLD",
+        "schema": "hepta.audit.arm64-pie-source9-generation-result.v1", "status": "HOLD",
         "author_commit": AUTHOR_COMMIT, "author_parent": AUTHOR_PARENT, "author_tree": AUTHOR_TREE,
         "method": pin(mr), "supervisor": pin(sr), "plan": pin(pr), "author_map": pin(map_raw),
         "prepared_map": pin(prepared_raw), "source_preparation": pin(preparation_raw),
         "source_controls": pin(source_controls_raw), "source_preparer": pin(source_preparer_raw),
-        "source_control_scope": "Seven original product Source methods, real complete generated source authority and loaded origins, recording native subprocess edges; no Native1 invocation",
+        "source_control_scope": "Nine complete PIE Source methods on the actual generated source with original report mocks; no SMT class or solver invocation",
         "source_tests": 0, "source_ids": list(SOURCE_IDS),
         "native_execution": False, "target_execution": False,
         "cold_execution": False, "proof_checker_execution": False,
@@ -339,6 +341,8 @@ def main():
             result.setdefault("round_changes", []).append({"round": number, "paths": changed})
             if not set(changed) <= set(DERIVED):
                 raise ValueError("official projection changed a non-derived file")
+            if outputs[DERIVED[0]] != initial_outputs[DERIVED[0]]:
+                raise ValueError("the complete original catalog bytes changed")
             old_catalog = json.loads(initial_outputs[DERIVED[0]])
             new_catalog = json.loads(outputs[DERIVED[0]])
             old_tools, new_tools = old_catalog["tools"], new_catalog["tools"]
@@ -360,9 +364,9 @@ def main():
             raise ValueError("complete source changed after the second generation round")
         gate_arguments = list(GATE_ARGUMENTS)
         gate_arguments[4:8] = [str(source_controls_path), str(source), str(evidence / "round2-map.json"), str(evidence)]
-        run("source7", [sys.executable, *gate_arguments], SOURCE_PHASE_SECONDS)
-        source_stdout, _ = sup.read_stable(evidence / "source7.stdout", 4 << 20)
-        source_stderr, _ = sup.read_stable(evidence / "source7.stderr", 4 << 20)
+        run("source9", [sys.executable, *gate_arguments], SOURCE_PHASE_SECONDS)
+        source_stdout, _ = sup.read_stable(evidence / "source9.stdout", 4 << 20)
+        source_stderr, _ = sup.read_stable(evidence / "source9.stderr", 4 << 20)
         observed_ids = []
         for line in source_stderr.decode("utf-8", errors="strict").splitlines():
             matched = re.fullmatch(r"([A-Za-z_][A-Za-z_0-9]*) \(([^)]+)\) \.\.\. ok", line)
@@ -370,24 +374,25 @@ def main():
                 name, owner = matched.groups()
                 observed_ids.append(owner if owner.endswith("." + name) else owner + "." + name)
         if (observed_ids != list(SOURCE_IDS)
-                or len(re.findall(rb"(?m)^Ran 7 tests in [0-9.]+s$", source_stderr)) != 1
+                or len(re.findall(rb"(?m)^Ran 9 tests in [0-9.]+s$", source_stderr)) != 1
                 or len(re.findall(rb"(?m)^OK$", source_stderr)) != 1):
-            raise ValueError("the real Source loader did not report exactly the frozen seven successful IDs")
-        child_raw, _ = sup.read_stable(evidence / "source7-child-result.json", 1 << 20)
+            raise ValueError("the real Source loader did not report exactly the frozen nine successful IDs")
+        child_raw, _ = sup.read_stable(evidence / "source9-child-result.json", 1 << 20)
         child = json.loads(child_raw)
-        if (child.get("schema") != "hepta.audit.scalar-record-source7-child.v1"
+        if (child.get("schema") != "hepta.audit.arm64-pie-source9-child.v1"
                 or child.get("status") != "SOURCE_ONLY_PASS"
                 or child.get("source_ids") != list(SOURCE_IDS)
                 or child.get("loaded_ids") != list(SOURCE_IDS)
+                or sorted(child.get("complete_class_ids", [])) != sorted(SOURCE_IDS)
                 or child.get("gate_success") is not True or child.get("blocked_effects") != []
                 or child.get("generated_map") != pin(sup.wire(round_two))
                 or any(child.get(key) is not False for key in
                        ("native_execution", "vm_execution", "solver_execution", "cold_execution", "target_execution"))):
-            raise ValueError("the exact Source7 child or no-effect boundary was not accepted")
+            raise ValueError("the exact Source9 child or no-effect boundary was not accepted")
         loaded_observations = {}
         generated_rows = {row["path"]: row for row in round_two["files"]}
         for when in ("before", "after"):
-            loaded_raw, _ = sup.read_stable(evidence / ("source7-loaded-" + when + ".json"), 1 << 20)
+            loaded_raw, _ = sup.read_stable(evidence / ("source9-loaded-" + when + ".json"), 1 << 20)
             if pin(loaded_raw) != child.get("loaded_" + when):
                 raise ValueError("complete loaded-source original differs from the child result")
             loaded = json.loads(loaded_raw)
@@ -398,7 +403,7 @@ def main():
             loaded_observations[when] = loaded
         if any(name not in loaded_observations["after"] or loaded_observations["after"][name] != row
                for name, row in loaded_observations["before"].items()):
-            raise ValueError("a previously loaded source identity changed across the Source7 gate")
+            raise ValueError("a previously loaded source identity changed across the Source9 gate")
         result["source_child"] = pin(child_raw)
         result["source_loaded_before"] = child["loaded_before"]
         result["source_loaded_after"] = child["loaded_after"]
@@ -410,8 +415,8 @@ def main():
         if after_tests != round_two:
             raise ValueError("Source controls changed the complete generated source tree")
         result.update({
-            "status": "OFFICIAL_TWO_ROUNDS_AND_SOURCE7_PASS",
-            "official_generation_commands": 10, "source_tests": 7,
+            "status": "OFFICIAL_TWO_ROUNDS_AND_SOURCE9_PASS",
+            "official_generation_commands": 10, "source_tests": 9,
             "two_round_full_maps_equal": True, "two_round_complete_outputs_equal": True,
             "whole_catalog_before_after_equal": first_outputs[DERIVED[0]] == initial_outputs[DERIVED[0]],
             "eleven_caller_input_schemas_equal": True,
@@ -458,10 +463,10 @@ def main():
         result["attempted_labels"] = labels
         result["commands"] = commands
         expected_labels = ["round" + str(number) + "-" + label
-                           for number in (1, 2) for label, _arguments in GENERATION] + ["source7"]
+                           for number in (1, 2) for label, _arguments in GENERATION] + ["source9"]
         if error is None and (labels != expected_labels or len(commands) != 11
                               or any(row.get("status") != "EXIT_ZERO" for row in commands)):
-            final_failure(ValueError("exact ten generation commands and one Source7 gate did not complete"))
+            final_failure(ValueError("exact ten generation commands and one Source9 gate did not complete"))
         result["command_records"] = sup.save(evidence / "commands.json", sup.wire(commands))
         result["seconds"] = time.monotonic() - began
         if error is not None:

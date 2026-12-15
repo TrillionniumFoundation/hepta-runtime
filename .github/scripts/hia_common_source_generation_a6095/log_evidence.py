@@ -1,4 +1,4 @@
-"""Read complete fixed native-scalar-record preparation/generation/Source records; no qualification execution."""
+"""Read complete fixed ARM64 PIE preparation/generation/Source records; no qualification execution."""
 from __future__ import annotations
 
 import base64
@@ -17,13 +17,13 @@ READ_SECONDS = 30.0
 LABELS = (
     "round1-catalog", "round1-journal", "round1-coverage", "round1-support", "round1-check",
     "round2-catalog", "round2-journal", "round2-coverage", "round2-support", "round2-check",
-    "source7",
+    "source9",
 )
 MAP_NAMES = (
     "source-before.json", "round1-map.json", "round2-map.json",
     "source-after-generation.json", "source-after-tests.json", "source-final.json",
 )
-CONTROL_PINS = {'control/method.py': (26953, '7260398136ae78828fc7499d1a9a6d6d220c797880965b444b87c9380eea9b2e', '6a5e4b3d7861eb1a0899f8b71d255998e665b392', 1048576), 'control/supervisor.py': (31249, '3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7', 'edb13a84224a58f2d79bca5b95eba22dd8b19573', 1048576), 'control/plan.json': (7833, '44d0543499202945ac3697291666adad8b8f08b67c920e0ce970fac45f29045e', 'f7e3eda13dad83d10e4c7520480f778f9b107edc', 1048576), 'control/author-map.json': (666793, '59a7df41d09db0d9d314c5a9b722deee6666447d43d2f6500870abcc5ae40600', 'cfb6d050163c35668517df71810722b142826682', 2097152), 'control/prepare_source.py': (10593, '2cc0dedcc126b18d05108434306c892c05cdeb70d63195281f88baf1ba8e1e79', 'bf60564302da195aab87b528e0dff58682ab14b9', 1048576), 'control/source_controls.py': (9799, '465d9e46ad246b17b9d5fb7085e254387f393ae4a5075aa48ab5f1cbd6e7d634', 'ec2822b29bb0a7ec5c0090d541c9f24c9eb0f103', 1048576)}
+CONTROL_PINS = {'control/method.py': (27073, '78a865092f161dfe35e8e40d27efce27c2bc2de43b62f2462bf17c999e92e86c', '62a7dc741fd066c879e17f50d3304ddb80883096', 1048576), 'control/supervisor.py': (31249, '3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7', 'edb13a84224a58f2d79bca5b95eba22dd8b19573', 1048576), 'control/plan.json': (7996, 'aa683c3d6211b539c7e651d4dcd6e2ab4ec4862d3484c4a0a50ffab65d0ed2ab', 'a588d25c18695cc167c3e2fa0b83d127fb73aced', 1048576), 'control/author-map.json': (662614, '7e2234ae229ec0a8ff14d9576cd9a4bba6abed4025c32be7c7eb56632f565293', 'a5115a28b4ef1a240ef07db6109e877a0b001b50', 2097152), 'control/prepare_source.py': (10473, '7ae19bf04e202d45fc293261115e0b85121f90c2970bf18cf3c4c7fad792bca2', '4d3c6910e1e7b4f4f82429683596575f53c0d32f', 1048576), 'control/source_controls.py': (10343, '8b7b34d6607d0243c154b83d94a65c465d7e2f0bde5338db7ca7857dff719bdd', 'cfa9cd07fdf36d8afc4747319aa085765d1cdaf4', 1048576)}
 REQUIRED = (
     ("method.stdout", 4 << 20), ("method.stderr", 4 << 20),
     ("outer-terminal.json", 16 << 20), ("outer-returncode.txt", 16 << 20),
@@ -36,8 +36,8 @@ REQUIRED = (
     *((f"evidence/{name}", 16 << 20) for name in MAP_NAMES),
     ("evidence/tools-before.json", 16 << 20), ("evidence/tools-after.json", 16 << 20),
     ("evidence/commands.json", 16 << 20), ("evidence/result.json", 16 << 20),
-    ("evidence/source7-child-result.json", 1 << 20),
-    ("evidence/source7-loaded-before.json", 1 << 20), ("evidence/source7-loaded-after.json", 1 << 20),
+    ("evidence/source9-child-result.json", 1 << 20),
+    ("evidence/source9-loaded-before.json", 1 << 20), ("evidence/source9-loaded-after.json", 1 << 20),
     *((f"evidence/{stage}-output-{index}.raw", 16 << 20)
       for stage in ("before", "round1", "round2", "final") for index in range(5)),
 )

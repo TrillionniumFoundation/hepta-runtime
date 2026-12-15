@@ -1,9 +1,9 @@
-name: HIA scalar record official generation and Source7
+name: HIA ARM64 PIE official generation and Source9
 
 on:
   push:
     branches:
-      - 'audit/hia-scalar-record-source-generation-a6095'
+      - 'audit/hia-arm64-pie-source-generation-a6095'
     paths:
       - '.github/workflows/hia-common-source-generation-a6095.yml'
       - '.github/scripts/hia_common_source_generation_a6095/**'
@@ -13,8 +13,8 @@ permissions:
 
 jobs:
   common-source-generation:
-    # Default-disabled fixed generation and finite scalar-record Source7 controls; one push, first attempt only.
-    if: ${{ true && github.repository == 'TrillionniumFoundation/hepta-runtime' && github.event_name == 'push' && github.ref == 'refs/heads/audit/hia-scalar-record-source-generation-a6095' && github.run_attempt == '1' }}
+    # Default-disabled fixed generation and finite PIE Source9 controls; one push, first attempt only.
+    if: ${{ true && github.repository == 'TrillionniumFoundation/hepta-runtime' && github.event_name == 'push' && github.ref == 'refs/heads/audit/hia-arm64-pie-source-generation-a6095' && github.run_attempt == '1' }}
     runs-on: ubuntu-24.04
     # Transport ceiling includes checkout, dependency preparation and artifact upload.
     # The method retains 600/30 seconds, 60-second generation and 120-second Source phases, plus 3-second cleanup.
@@ -23,10 +23,10 @@ jobs:
       run:
         shell: bash
     env:
-      AUTHOR_COMMIT: '72c59f1dce4aa204965647834ec19a74ee8fa04a'
-      AUTHOR_TREE: '5d72653039f7f015e1d07e2e82defc72da990cda'
-      AUTHOR_PARENTS: '4e49ae94601dfc000218a929ac12c354da412134'
-      CONTROLLER_PARENT: '6c61566bb89a482f852a18072b4165863e676a2b'
+      AUTHOR_COMMIT: '03567066c1616d175fce4004c7289b8356f3cfa9'
+      AUTHOR_TREE: '58a85b4bfe964a84f17be5c763077b9406715211'
+      AUTHOR_PARENTS: 'dab87763adc007474050d4eb2a43c3e76732b4e4'
+      CONTROLLER_PARENT: 'ddec02f947e922565ac411f7eb230845de2f636c'
       CONTROLLER_COMMIT: ${{ github.sha }}
       CONTROLLER_WORKFLOW_COMMIT: ${{ github.workflow_sha }}
       PYTHONDONTWRITEBYTECODE: '1'
@@ -39,7 +39,7 @@ jobs:
           umask 077
           test "$GITHUB_REPOSITORY" = TrillionniumFoundation/hepta-runtime
           test "$GITHUB_EVENT_NAME" = push
-          test "$GITHUB_REF" = refs/heads/audit/hia-scalar-record-source-generation-a6095
+          test "$GITHUB_REF" = refs/heads/audit/hia-arm64-pie-source-generation-a6095
           test "$GITHUB_RUN_ATTEMPT" = 1
           test "$AUTHOR_COMMIT" != WAIT_ROOT_PRODUCT_REVIEW_AND_EXACT_SOURCE_COMMIT
           test "$GITHUB_SHA" = "$CONTROLLER_COMMIT"
@@ -65,7 +65,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: TrillionniumFoundation/Hepta
-          ref: '72c59f1dce4aa204965647834ec19a74ee8fa04a'
+          ref: '03567066c1616d175fce4004c7289b8356f3cfa9'
           path: common-generation-hepta
           fetch-depth: 2
           persist-credentials: false
@@ -93,12 +93,12 @@ jobs:
           install -m 600 "$controller/.github/workflows/hia-common-source-generation-a6095.yml" "$TASK_ROOT/capture/workflow.yml"
           cd "$TASK_ROOT/capture/control"
           sha256sum --check --strict <<'PINS'
-          7260398136ae78828fc7499d1a9a6d6d220c797880965b444b87c9380eea9b2e  method.py
+          78a865092f161dfe35e8e40d27efce27c2bc2de43b62f2462bf17c999e92e86c  method.py
           3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7  supervisor.py
-          44d0543499202945ac3697291666adad8b8f08b67c920e0ce970fac45f29045e  plan.json
-          59a7df41d09db0d9d314c5a9b722deee6666447d43d2f6500870abcc5ae40600  author-map.json
-          2cc0dedcc126b18d05108434306c892c05cdeb70d63195281f88baf1ba8e1e79  prepare_source.py
-          465d9e46ad246b17b9d5fb7085e254387f393ae4a5075aa48ab5f1cbd6e7d634  source_controls.py
+          aa683c3d6211b539c7e651d4dcd6e2ab4ec4862d3484c4a0a50ffab65d0ed2ab  plan.json
+          7e2234ae229ec0a8ff14d9576cd9a4bba6abed4025c32be7c7eb56632f565293  author-map.json
+          7ae19bf04e202d45fc293261115e0b85121f90c2970bf18cf3c4c7fad792bca2  prepare_source.py
+          8b7b34d6607d0243c154b83d94a65c465d7e2f0bde5338db7ca7857dff719bdd  source_controls.py
           PINS
           git -C "$controller" rev-parse 'HEAD^{tree}' > "$TASK_ROOT/capture/controller-tree.txt"
           git -C "$donor" rev-parse HEAD > "$TASK_ROOT/capture/author-commit.txt"
@@ -166,7 +166,7 @@ jobs:
           PY
 
       - name: Admit every fixed Git leaf and retain a complete SHA256 snapshot
-        # Read-only preparation is separate from generation and the seven Source controls.
+        # Read-only preparation is separate from generation and the nine Source controls.
         timeout-minutes: 2
         run: |
           set -euo pipefail
@@ -178,18 +178,18 @@ jobs:
             "$TASK_ROOT/venv/bin/python" -I -B "$TASK_ROOT/capture/control/prepare_source.py" \
             --source "$TASK_ROOT/source" \
             --author-map "$TASK_ROOT/capture/control/author-map.json" \
-            --author-map-sha256 59a7df41d09db0d9d314c5a9b722deee6666447d43d2f6500870abcc5ae40600 \
+            --author-map-sha256 7e2234ae229ec0a8ff14d9576cd9a4bba6abed4025c32be7c7eb56632f565293 \
             --supervisor "$TASK_ROOT/capture/control/supervisor.py" \
-            --method-sha256 2cc0dedcc126b18d05108434306c892c05cdeb70d63195281f88baf1ba8e1e79 \
+            --method-sha256 7ae19bf04e202d45fc293261115e0b85121f90c2970bf18cf3c4c7fad792bca2 \
             --output "$TASK_ROOT/capture/prepared-source-map.json" \
             --result "$TASK_ROOT/capture/source-preparation.json" \
             > "$TASK_ROOT/capture/source-preparation.stdout" 2> "$TASK_ROOT/capture/source-preparation.stderr"
           preparation_status=$?
           set -e
-          printf '{"schema":"hia.audit.native-scalar-record-readonly-terminal.v1","observed_exit_code":%s,"command_attempts":1,"source_execution":false,"native_execution":false}\n' "$preparation_status" > "$TASK_ROOT/capture/source-preparation-terminal.json"
+          printf '{"schema":"hia.audit.arm64-pie-readonly-terminal.v1","observed_exit_code":%s,"command_attempts":1,"source_execution":false,"native_execution":false}\n' "$preparation_status" > "$TASK_ROOT/capture/source-preparation-terminal.json"
           exit "$preparation_status"
 
-      - name: Run the fixed two-round generation and Source7 method once
+      - name: Run the fixed two-round generation and Source9 method once
         timeout-minutes: 11
         run: |
           set -euo pipefail
@@ -205,7 +205,7 @@ jobs:
             --source-controls "$TASK_ROOT/capture/control/source_controls.py" \
             --supervisor "$TASK_ROOT/capture/control/supervisor.py" \
             --plan "$TASK_ROOT/capture/control/plan.json" \
-            --plan-sha256 44d0543499202945ac3697291666adad8b8f08b67c920e0ce970fac45f29045e \
+            --plan-sha256 aa683c3d6211b539c7e651d4dcd6e2ab4ec4862d3484c4a0a50ffab65d0ed2ab \
             --evidence "$TASK_ROOT/capture/evidence" \
             > "$TASK_ROOT/capture/method.stdout" 2> "$TASK_ROOT/capture/method.stderr"
           method_status=$?
@@ -234,12 +234,12 @@ jobs:
             test -z "$donor_status"
             cd "$TASK_ROOT/capture/control"
             sha256sum --check --strict <<'PINS'
-          7260398136ae78828fc7499d1a9a6d6d220c797880965b444b87c9380eea9b2e  method.py
+          78a865092f161dfe35e8e40d27efce27c2bc2de43b62f2462bf17c999e92e86c  method.py
           3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7  supervisor.py
-          44d0543499202945ac3697291666adad8b8f08b67c920e0ce970fac45f29045e  plan.json
-          59a7df41d09db0d9d314c5a9b722deee6666447d43d2f6500870abcc5ae40600  author-map.json
-          2cc0dedcc126b18d05108434306c892c05cdeb70d63195281f88baf1ba8e1e79  prepare_source.py
-          465d9e46ad246b17b9d5fb7085e254387f393ae4a5075aa48ab5f1cbd6e7d634  source_controls.py
+          aa683c3d6211b539c7e651d4dcd6e2ab4ec4862d3484c4a0a50ffab65d0ed2ab  plan.json
+          7e2234ae229ec0a8ff14d9576cd9a4bba6abed4025c32be7c7eb56632f565293  author-map.json
+          7ae19bf04e202d45fc293261115e0b85121f90c2970bf18cf3c4c7fad792bca2  prepare_source.py
+          8b7b34d6607d0243c154b83d94a65c465d7e2f0bde5338db7ca7857dff719bdd  source_controls.py
           PINS
             printf '%s\n' FIXED_CHECKOUT_AND_CONTROL_IDENTITIES_RETAINED
           } > "$TASK_ROOT/capture/transport-after.stdout" 2> "$TASK_ROOT/capture/transport-after.stderr"
@@ -254,7 +254,7 @@ jobs:
           controller="$GITHUB_WORKSPACE/common-generation-controller"
           cd "$controller"
           sha256sum --check --strict <<'LOGGER'
-          dbc9576cfe472d6162dff21eacc50d93735fef45c0271f0ab5b85b212e8e58d1  .github/scripts/hia_common_source_generation_a6095/log_evidence.py
+          3177d58b24a04207cbbf8fb44e42e2b758560236ce507b20f67bcfa9035c9554  .github/scripts/hia_common_source_generation_a6095/log_evidence.py
           LOGGER
           # This read-only standard-library logger also runs after a setup failure.
           # Its actual Python version is evidence metadata, not product qualification.
