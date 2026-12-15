@@ -1,0 +1,1342 @@
+{
+  "binding": {
+    "bytes": 3068,
+    "sha256": "5819dd3f9cd23d8e210f0cb44e03735bd7ce4e0c341a83522d2025d86f7d53d7"
+  },
+  "cost_accounting": {
+    "original_LP_worker_status": "FAILED_UNCHANGED",
+    "phase1_pair_wall_seconds": 7.35104103500089,
+    "phase1_parent_CPU_seconds": 2.225301656,
+    "phase1_workers": [
+      {
+        "arm": "direct_lp",
+        "reaped_child_CPU_seconds": 0.725539,
+        "wall_seconds": 0.7894331290008267
+      },
+      {
+        "arm": "projected_supergradient",
+        "reaped_child_CPU_seconds": 3.210534,
+        "wall_seconds": 4.043179071999475
+      }
+    ],
+    "post_failure_LP_recovery_CPU_seconds": 0.804994181,
+    "post_failure_LP_recovery_wall_seconds": 0.9766818859989144,
+    "queue_setup_and_prior_checkpoint_training_cost": "NOT_RECORDED_HERE_NOT_ZERO",
+    "scope": "Shared preparation, two workers, certificates, and this retained evaluation are reported separately; no arbitrary division of shared cost between arms.",
+    "shared_preparation": {
+      "CPU_seconds": 1.132985361,
+      "counters": {
+        "DP_calls": 0,
+        "H_audits": 0,
+        "LP_calls_completed": 0,
+        "LP_calls_started": 0,
+        "build_calls": 0,
+        "cached_argmax_checks": 1004,
+        "candidate_JSON_roundtrips": 0,
+        "candidate_files_completed": 0,
+        "candidate_files_started": 0,
+        "editable_rows_assembled": 1500,
+        "fixed_terminal_rows_checked": 1284,
+        "gradient_steps_completed": 0,
+        "gradient_steps_started": 0,
+        "matvecs_completed": 0,
+        "matvecs_started": 0,
+        "model_forwards": 0,
+        "native_calls": 0,
+        "original_input_reads_completed": 2,
+        "original_input_reads_started": 2,
+        "original_parent_JSON_decodes": 1,
+        "packet_loads": 0,
+        "prepared_parent_JSON_decodes": 0,
+        "projected_runs_completed": 0,
+        "projected_runs_started": 0,
+        "provider_calls": 0,
+        "snapshot_arrays_decoded": 20,
+        "worker_launch_attempts": 0,
+        "worker_processes_started": 0
+      },
+      "input_binding": {
+        "bytes": 3403,
+        "sha256": "d9ca39012a1d5f2d6566beea4208fd63f5a15bcf78377f4c232cf354d776e634"
+      },
+      "schema": "fair-margin-prepare-receipt-v1",
+      "source_seal_sha256": "19d621165fc30c512b41c9d110ed69efd2cb430bc03e51fdd40821315085ec05",
+      "status": "INPUTS_BOUND_OPTIMIZERS_NOT_RUN",
+      "wall_seconds": 1.1766802519996418
+    }
+  },
+  "counters": {
+    "H_recomputations": 0,
+    "actual_Q_word_subtractions": 294,
+    "binary64_first_tie_state_checks": 3012,
+    "candidate_writes": 0,
+    "checkpoint_JSON_decodes_completed": 3,
+    "checkpoint_JSON_decodes_started": 3,
+    "checkpoint_gzip_reads": 3,
+    "exact_Q_dot_products_completed": 9036,
+    "exact_readout_states_completed": 3012,
+    "exact_readout_states_started": 3012,
+    "float_DP_passes": 0,
+    "full_85_input_forwards": 0,
+    "graph_JSON_decodes_completed": 2,
+    "graph_JSON_decodes_started": 2,
+    "head_words_read": 588,
+    "metadata_reads_completed": 11,
+    "metadata_reads_started": 11,
+    "native_calls": 0,
+    "new_holdout_reads": 0,
+    "normalized_Bellman_edge_terms_completed": 3468,
+    "normalized_Bellman_passes_completed": 12,
+    "normalized_Bellman_passes_started": 12,
+    "normalized_Bellman_state_updates_completed": 6024,
+    "normalized_graph_identity_checks": 4,
+    "optimizer_calls": 0,
+    "provider_calls": 0,
+    "raw_edge_words_decoded": 2256,
+    "raw_probability_DP_passes": 0,
+    "readout_bias_add_completed": 6,
+    "readout_bias_add_started": 6,
+    "readout_matmul_completed": 6,
+    "readout_matmul_started": 6,
+    "retained_baseline_action_checks": 1004,
+    "snapshot_archive_members_verified": 19,
+    "snapshot_arrays_decode_completed": 16,
+    "snapshot_arrays_decode_started": 16,
+    "snapshot_whole_reads": 1,
+    "world_generations": 0
+  },
+  "measurement": {
+    "arms": {
+      "direct_lp": {
+        "adoption_or_full_model_acceptance": false,
+        "all_state_law_pairs": 2008,
+        "all_state_minimum_delta_exact": "0",
+        "all_state_negative_count": 0,
+        "all_state_non_drop": true,
+        "four_root_deltas_exact": [
+          "2574210228258233671556703104771617/10384593717069486209945379679502336",
+          "2653365057826326631510144814496973/10384593717069657418788813796278272",
+          "0",
+          "0"
+        ],
+        "four_roots_equal_weight_mean_delta_exact": "188343248883691581544322684790813579363445707477583/1496577676626820537521524535374827045400288608387072",
+        "minimum_root_delta_exact": "0",
+        "retained_finite_scope_gate": true,
+        "strict_mean_improvement_within_retained_scope": true
+      },
+      "projected_supergradient": {
+        "adoption_or_full_model_acceptance": false,
+        "all_state_law_pairs": 2008,
+        "all_state_minimum_delta_exact": "0",
+        "all_state_negative_count": 0,
+        "all_state_non_drop": true,
+        "four_root_deltas_exact": [
+          "2574210228258233671556703104771617/10384593717069486209945379679502336",
+          "2653365057826326631510144814496973/10384593717069657418788813796278272",
+          "0",
+          "0"
+        ],
+        "four_roots_equal_weight_mean_delta_exact": "188343248883691581544322684790813579363445707477583/1496577676626820537521524535374827045400288608387072",
+        "minimum_root_delta_exact": "0",
+        "retained_finite_scope_gate": true,
+        "strict_mean_improvement_within_retained_scope": true
+      }
+    },
+    "baseline_replay_alignment": true,
+    "direct_minus_gradient_equal_weight_root_mean_exact": "0",
+    "direct_minus_gradient_four_root_deltas_exact": [
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "exact_real_policy_alignment": {
+      "0": {
+        "A": true,
+        "direct_lp": true,
+        "projected_supergradient": true
+      },
+      "1": {
+        "A": true,
+        "direct_lp": true,
+        "projected_supergradient": true
+      }
+    },
+    "exact_real_policy_value_rule": "Reuse primary values only if whole exact-real and observed policy vectors are identical; otherwise NOT_EVALUATED.",
+    "fixed_law_root_risk_summary": [
+      {
+        "changes_from_A": {
+          "direct_lp": "2653365057826326631510144814496973/10384593717069657418788813796278272",
+          "projected_supergradient": "2653365057826326631510144814496973/10384593717069657418788813796278272"
+        },
+        "root_value_minimum_over_two_fixed_laws": {
+          "A": "-8204132607264227/144115188075855872",
+          "direct_lp": "16110898445146512281988179443657/81129638414606698584287607783424",
+          "projected_supergradient": "16110898445146512281988179443657/81129638414606698584287607783424"
+        },
+        "scope": "Law chosen once for this root after complete policy values; no nodewise switching.",
+        "world_id": "fit53_prospective_law_audit_20261214_v1/iid/0"
+      },
+      {
+        "changes_from_A": {
+          "direct_lp": "0",
+          "projected_supergradient": "0"
+        },
+        "root_value_minimum_over_two_fixed_laws": {
+          "A": "161460770042767661993355021074969039666507601463705174257238422424215474696584673858928548123922349716908924150202548617124662369851026007/3140426844671323613740062889381923843724948073352436487772493131375602424832694409961635289273086890073373173138253633109153164314059735040",
+          "direct_lp": "161460770042767661993355021074969039666507601463705174257238422424215474696584673858928548123922349716908924150202548617124662369851026007/3140426844671323613740062889381923843724948073352436487772493131375602424832694409961635289273086890073373173138253633109153164314059735040",
+          "projected_supergradient": "161460770042767661993355021074969039666507601463705174257238422424215474696584673858928548123922349716908924150202548617124662369851026007/3140426844671323613740062889381923843724948073352436487772493131375602424832694409961635289273086890073373173138253633109153164314059735040"
+        },
+        "scope": "Law chosen once for this root after complete policy values; no nodewise switching.",
+        "world_id": "fit53_prospective_law_audit_20261214_v1/ood/0"
+      }
+    ],
+    "no_candidate_selected_or_changed": true,
+    "quality_gates": {
+      "general_NDU": "NOT_PROVED",
+      "independent_H_audit": "NOT_RUN",
+      "model_quality_acceptance": false,
+      "normalized_finite_values": "COMPLETE",
+      "original_85_input_full_forward": "NOT_RUN",
+      "original_full_forward_numeric_profile": "NOT_RUN",
+      "production_adoption": false,
+      "retained_readout": "COMPLETE"
+    },
+    "uncomputed_risk": {
+      "CVaR": "NOT_RUN",
+      "payoff_distribution": "NOT_RUN",
+      "unknown_law": "NOT_PROVED"
+    },
+    "worlds": [
+      {
+        "A_replay_policy_matches_retained_A": true,
+        "laws": {
+          "independent": {
+            "arms": {
+              "A": {
+                "count": 459,
+                "exact_vector_sha256": "77374b7bb2713daa0dcd1e5e74096182501e0fe762f17e644087504654c6eb78",
+                "maximum_exact": "1303571651238889/2251799813685248",
+                "minimum_exact": "-726679270254113/9007199254740992",
+                "negative": 102,
+                "positive": 357,
+                "root_exact": "-8204132607264227/144115188075855872",
+                "zero": 0
+              },
+              "direct_lp": {
+                "count": 459,
+                "exact_vector_sha256": "b9fbbc0e492ab51845f17f20fcc66995532dc116789c1738ce203c19992d50f8",
+                "maximum_exact": "1303571651238889/2251799813685248",
+                "minimum_exact": "-2897395332367029/36028797018963968",
+                "negative": 74,
+                "positive": 385,
+                "root_exact": "16110898445146512281988179443657/81129638414606698584287607783424",
+                "zero": 0
+              },
+              "projected_supergradient": {
+                "count": 459,
+                "exact_vector_sha256": "b9fbbc0e492ab51845f17f20fcc66995532dc116789c1738ce203c19992d50f8",
+                "maximum_exact": "1303571651238889/2251799813685248",
+                "minimum_exact": "-2897395332367029/36028797018963968",
+                "negative": 74,
+                "positive": 385,
+                "root_exact": "16110898445146512281988179443657/81129638414606698584287607783424",
+                "zero": 0
+              }
+            },
+            "contrasts": {
+              "direct_lp-A": {
+                "action_changes": {
+                  "changed": 13,
+                  "continuation_to_terminal": 0,
+                  "counts": [
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      178,
+                      13,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      51,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      78,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      139
+                    ]
+                  ],
+                  "submit_direction_flips": 0,
+                  "terminal_to_continuation": 0
+                },
+                "normalized_delta": {
+                  "count": 459,
+                  "exact_vector_sha256": "60c474beb6bd423a7370b78b3c6fc30958c0105be756925ef14159f34c536871",
+                  "maximum_exact": "749591215744219445049530681315071/2596148429267414642927579600781312",
+                  "minimum_exact": "0",
+                  "negative": 0,
+                  "positive": 31,
+                  "root_exact": "2653365057826326631510144814496973/10384593717069657418788813796278272",
+                  "zero": 428
+                }
+              },
+              "direct_lp-projected_supergradient": {
+                "action_changes": {
+                  "changed": 0,
+                  "continuation_to_terminal": 0,
+                  "counts": [
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      178,
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      13,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      51,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      78,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      139
+                    ]
+                  ],
+                  "submit_direction_flips": 0,
+                  "terminal_to_continuation": 0
+                },
+                "normalized_delta": {
+                  "count": 459,
+                  "exact_vector_sha256": "09a88d93c49218589b35479d39419d7cabcb2dc4aa949476bc88718a8505f121",
+                  "maximum_exact": "0",
+                  "minimum_exact": "0",
+                  "negative": 0,
+                  "positive": 0,
+                  "root_exact": "0",
+                  "zero": 459
+                }
+              },
+              "projected_supergradient-A": {
+                "action_changes": {
+                  "changed": 13,
+                  "continuation_to_terminal": 0,
+                  "counts": [
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      178,
+                      13,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      51,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      78,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      139
+                    ]
+                  ],
+                  "submit_direction_flips": 0,
+                  "terminal_to_continuation": 0
+                },
+                "normalized_delta": {
+                  "count": 459,
+                  "exact_vector_sha256": "60c474beb6bd423a7370b78b3c6fc30958c0105be756925ef14159f34c536871",
+                  "maximum_exact": "749591215744219445049530681315071/2596148429267414642927579600781312",
+                  "minimum_exact": "0",
+                  "negative": 0,
+                  "positive": 31,
+                  "root_exact": "2653365057826326631510144814496973/10384593717069657418788813796278272",
+                  "zero": 428
+                }
+              }
+            },
+            "general_NDU_claim": false,
+            "value_semantics": "Exact normalized stored point-law expectation of terminal reward minus stored edge fees."
+          },
+          "learned": {
+            "arms": {
+              "A": {
+                "count": 459,
+                "exact_vector_sha256": "9734753576879994e389d42e5b30f3105848ac6ff01c959e3d0cae7d8c7828cc",
+                "maximum_exact": "1233318000999321/2251799813685248",
+                "minimum_exact": "-2789153977590321/36028797018963968",
+                "negative": 86,
+                "positive": 373,
+                "root_exact": "-7010117467363075/144115188075855872",
+                "zero": 0
+              },
+              "direct_lp": {
+                "count": 459,
+                "exact_vector_sha256": "9649b8fedd440549bb0e440d46924e9170b53a65179913f8315348be760ba9e7",
+                "maximum_exact": "1233318000999321/2251799813685248",
+                "minimum_exact": "-2789153977590321/36028797018963968",
+                "negative": 60,
+                "positive": 399,
+                "root_exact": "64658688426150184338384797634231/324518553658421444060793114984448",
+                "zero": 0
+              },
+              "projected_supergradient": {
+                "count": 459,
+                "exact_vector_sha256": "9649b8fedd440549bb0e440d46924e9170b53a65179913f8315348be760ba9e7",
+                "maximum_exact": "1233318000999321/2251799813685248",
+                "minimum_exact": "-2789153977590321/36028797018963968",
+                "negative": 60,
+                "positive": 399,
+                "root_exact": "64658688426150184338384797634231/324518553658421444060793114984448",
+                "zero": 0
+              }
+            },
+            "contrasts": {
+              "direct_lp-A": {
+                "action_changes": {
+                  "changed": 13,
+                  "continuation_to_terminal": 0,
+                  "counts": [
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      178,
+                      13,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      51,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      78,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      139
+                    ]
+                  ],
+                  "submit_direction_flips": 0,
+                  "terminal_to_continuation": 0
+                },
+                "normalized_delta": {
+                  "count": 459,
+                  "exact_vector_sha256": "719975eff0f160f66dc156b7883869b68d32d0fd21dde00ff664ef09955fc129",
+                  "maximum_exact": "751648683590272973479464217956083/2596148429267417092885776890331136",
+                  "minimum_exact": "0",
+                  "negative": 0,
+                  "positive": 31,
+                  "root_exact": "2574210228258233671556703104771617/10384593717069486209945379679502336",
+                  "zero": 428
+                }
+              },
+              "direct_lp-projected_supergradient": {
+                "action_changes": {
+                  "changed": 0,
+                  "continuation_to_terminal": 0,
+                  "counts": [
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      178,
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      13,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      51,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      78,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      139
+                    ]
+                  ],
+                  "submit_direction_flips": 0,
+                  "terminal_to_continuation": 0
+                },
+                "normalized_delta": {
+                  "count": 459,
+                  "exact_vector_sha256": "09a88d93c49218589b35479d39419d7cabcb2dc4aa949476bc88718a8505f121",
+                  "maximum_exact": "0",
+                  "minimum_exact": "0",
+                  "negative": 0,
+                  "positive": 0,
+                  "root_exact": "0",
+                  "zero": 459
+                }
+              },
+              "projected_supergradient-A": {
+                "action_changes": {
+                  "changed": 13,
+                  "continuation_to_terminal": 0,
+                  "counts": [
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      178,
+                      13,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      51,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      78,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      139
+                    ]
+                  ],
+                  "submit_direction_flips": 0,
+                  "terminal_to_continuation": 0
+                },
+                "normalized_delta": {
+                  "count": 459,
+                  "exact_vector_sha256": "719975eff0f160f66dc156b7883869b68d32d0fd21dde00ff664ef09955fc129",
+                  "maximum_exact": "751648683590272973479464217956083/2596148429267417092885776890331136",
+                  "minimum_exact": "0",
+                  "negative": 0,
+                  "positive": 31,
+                  "root_exact": "2574210228258233671556703104771617/10384593717069486209945379679502336",
+                  "zero": 428
+                }
+              }
+            },
+            "general_NDU_claim": false,
+            "value_semantics": "Exact normalized stored point-law expectation of terminal reward minus stored edge fees."
+          }
+        },
+        "readout": {
+          "A": {
+            "Belief_head_recomputed": false,
+            "binary64_policy_sha256": "b399b61eab65e1cc1c09c7d969dff4dc9b3c45a6596a186a488dbb8b5b5b9bc9",
+            "binary64_score_sha256": "5821afb0d2b8d946df9414a24354d0e47af168f0d9d5c4256f2125a0e4393bfe",
+            "binary64_top_tie_states": 0,
+            "changes_from_fixed_target": 13,
+            "changes_from_retained_A": 0,
+            "error_scope": "Exact posterior discrepancy on observed outputs; not an assumed IEEE/GEMV a priori bound.",
+            "exact_real_Q_sha256": "8214601593dd2a966f8e5f1d917bf3d31907eb383c7e918d7ac08d7879cfcf29",
+            "exact_real_policy_sha256": "b399b61eab65e1cc1c09c7d969dff4dc9b3c45a6596a186a488dbb8b5b5b9bc9",
+            "exact_real_policy_value_status": "IDENTICAL_BY_ACTION_IDENTITY",
+            "exact_real_top_tie_states": 0,
+            "exact_real_vs_binary64_action_disagreements": 0,
+            "full_85_input_forward": "NOT_RUN",
+            "independent_H_audit": "NOT_RUN",
+            "maximum_observed_Q_error_exact": "27977452460912183285/83076749736557242056487941267521536",
+            "posterior_error_certified_equal_policy_states": 459,
+            "posterior_error_sha256": "94ac6968529f58e01883e5f39c7b35d364eea5d28720d05788635214e9967ee5",
+            "states": 459,
+            "terminal_0_4_5_words_retained": true
+          },
+          "direct_lp": {
+            "Belief_head_recomputed": false,
+            "binary64_policy_sha256": "d5cc8d1d011b658a6423847a4bcce6cf900f98f9f2a1f94ef8e4525c45a56afc",
+            "binary64_score_sha256": "10763d54004c9b365e4a11e93359e75eb8dadf201de262599e1bb25d4dc82c27",
+            "binary64_top_tie_states": 0,
+            "changes_from_fixed_target": 0,
+            "changes_from_retained_A": 13,
+            "error_scope": "Exact posterior discrepancy on observed outputs; not an assumed IEEE/GEMV a priori bound.",
+            "exact_real_Q_sha256": "1dbdec71de2e8799caa2ffdae5d075734385d3a6c318fa38eeeabe6cce1cae02",
+            "exact_real_policy_sha256": "d5cc8d1d011b658a6423847a4bcce6cf900f98f9f2a1f94ef8e4525c45a56afc",
+            "exact_real_policy_value_status": "IDENTICAL_BY_ACTION_IDENTITY",
+            "exact_real_top_tie_states": 0,
+            "exact_real_vs_binary64_action_disagreements": 0,
+            "full_85_input_forward": "NOT_RUN",
+            "independent_H_audit": "NOT_RUN",
+            "maximum_observed_Q_error_exact": "4753303748153912115921/10633823966279326983230456482242756608",
+            "posterior_error_certified_equal_policy_states": 459,
+            "posterior_error_sha256": "c8938f3a88fbab4875aee73586d490586cdae99271620660c2e475df3b835de1",
+            "states": 459,
+            "terminal_0_4_5_words_retained": true
+          },
+          "projected_supergradient": {
+            "Belief_head_recomputed": false,
+            "binary64_policy_sha256": "d5cc8d1d011b658a6423847a4bcce6cf900f98f9f2a1f94ef8e4525c45a56afc",
+            "binary64_score_sha256": "14ddd5cc7f003bea490fd07fc4773649a0b01cfe10741f9bde8f10ccfa7427dd",
+            "binary64_top_tie_states": 0,
+            "changes_from_fixed_target": 0,
+            "changes_from_retained_A": 13,
+            "error_scope": "Exact posterior discrepancy on observed outputs; not an assumed IEEE/GEMV a priori bound.",
+            "exact_real_Q_sha256": "e6fb0b2ac1b252a66fc51980edc9053a1664909f4e4ba7996504607b4e618de5",
+            "exact_real_policy_sha256": "d5cc8d1d011b658a6423847a4bcce6cf900f98f9f2a1f94ef8e4525c45a56afc",
+            "exact_real_policy_value_status": "IDENTICAL_BY_ACTION_IDENTITY",
+            "exact_real_top_tie_states": 0,
+            "exact_real_vs_binary64_action_disagreements": 0,
+            "full_85_input_forward": "NOT_RUN",
+            "independent_H_audit": "NOT_RUN",
+            "maximum_observed_Q_error_exact": "14085445287818595897/41538374868278621028243970633760768",
+            "posterior_error_certified_equal_policy_states": 459,
+            "posterior_error_sha256": "e7b09b2f37c44034f927b829e59002b1d8dbea0f10734059d03f741d72a3fc70",
+            "states": 459,
+            "terminal_0_4_5_words_retained": true
+          }
+        },
+        "states": 459,
+        "world_id": "fit53_prospective_law_audit_20261214_v1/iid/0"
+      },
+      {
+        "A_replay_policy_matches_retained_A": true,
+        "laws": {
+          "independent": {
+            "arms": {
+              "A": {
+                "count": 545,
+                "exact_vector_sha256": "b1fe63e8d8d13989d9c884241f2f777b68151b64e1857b8bd53ebded1e146717",
+                "maximum_exact": "1240605461488523/2251799813685248",
+                "minimum_exact": "-2078033571585435/36028797018963968",
+                "negative": 38,
+                "positive": 507,
+                "root_exact": "17114099335419427098371887754302731982067421258036267023315906739992794545939588949294565344138218603616504325509315019389126273705836898857653/202061148635562428567084523546092654942240254237158282772504932115605739858744887836297011939560361244988063229525351589255352779714669272104960",
+                "zero": 0
+              },
+              "direct_lp": {
+                "count": 545,
+                "exact_vector_sha256": "b1fe63e8d8d13989d9c884241f2f777b68151b64e1857b8bd53ebded1e146717",
+                "maximum_exact": "1240605461488523/2251799813685248",
+                "minimum_exact": "-2078033571585435/36028797018963968",
+                "negative": 38,
+                "positive": 507,
+                "root_exact": "17114099335419427098371887754302731982067421258036267023315906739992794545939588949294565344138218603616504325509315019389126273705836898857653/202061148635562428567084523546092654942240254237158282772504932115605739858744887836297011939560361244988063229525351589255352779714669272104960",
+                "zero": 0
+              },
+              "projected_supergradient": {
+                "count": 545,
+                "exact_vector_sha256": "b1fe63e8d8d13989d9c884241f2f777b68151b64e1857b8bd53ebded1e146717",
+                "maximum_exact": "1240605461488523/2251799813685248",
+                "minimum_exact": "-2078033571585435/36028797018963968",
+                "negative": 38,
+                "positive": 507,
+                "root_exact": "17114099335419427098371887754302731982067421258036267023315906739992794545939588949294565344138218603616504325509315019389126273705836898857653/202061148635562428567084523546092654942240254237158282772504932115605739858744887836297011939560361244988063229525351589255352779714669272104960",
+                "zero": 0
+              }
+            },
+            "contrasts": {
+              "direct_lp-A": {
+                "action_changes": {
+                  "changed": 0,
+                  "continuation_to_terminal": 0,
+                  "counts": [
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      23,
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      70,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      27,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      202,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      223
+                    ]
+                  ],
+                  "submit_direction_flips": 0,
+                  "terminal_to_continuation": 0
+                },
+                "normalized_delta": {
+                  "count": 545,
+                  "exact_vector_sha256": "5d01e658888dedfa7d1fed8c68c8268ab44a3c1e92b2debb35157385e1143a9d",
+                  "maximum_exact": "0",
+                  "minimum_exact": "0",
+                  "negative": 0,
+                  "positive": 0,
+                  "root_exact": "0",
+                  "zero": 545
+                }
+              },
+              "direct_lp-projected_supergradient": {
+                "action_changes": {
+                  "changed": 0,
+                  "continuation_to_terminal": 0,
+                  "counts": [
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      23,
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      70,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      27,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      202,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      223
+                    ]
+                  ],
+                  "submit_direction_flips": 0,
+                  "terminal_to_continuation": 0
+                },
+                "normalized_delta": {
+                  "count": 545,
+                  "exact_vector_sha256": "5d01e658888dedfa7d1fed8c68c8268ab44a3c1e92b2debb35157385e1143a9d",
+                  "maximum_exact": "0",
+                  "minimum_exact": "0",
+                  "negative": 0,
+                  "positive": 0,
+                  "root_exact": "0",
+                  "zero": 545
+                }
+              },
+              "projected_supergradient-A": {
+                "action_changes": {
+                  "changed": 0,
+                  "continuation_to_terminal": 0,
+                  "counts": [
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      23,
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      70,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      27,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      202,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      223
+                    ]
+                  ],
+                  "submit_direction_flips": 0,
+                  "terminal_to_continuation": 0
+                },
+                "normalized_delta": {
+                  "count": 545,
+                  "exact_vector_sha256": "5d01e658888dedfa7d1fed8c68c8268ab44a3c1e92b2debb35157385e1143a9d",
+                  "maximum_exact": "0",
+                  "minimum_exact": "0",
+                  "negative": 0,
+                  "positive": 0,
+                  "root_exact": "0",
+                  "zero": 545
+                }
+              }
+            },
+            "general_NDU_claim": false,
+            "value_semantics": "Exact normalized stored point-law expectation of terminal reward minus stored edge fees."
+          },
+          "learned": {
+            "arms": {
+              "A": {
+                "count": 545,
+                "exact_vector_sha256": "08d9d5bfb43312775b3e6b817d2b0729c8256db0193aeacd95610c8908306e0c",
+                "maximum_exact": "1127178579630877/2251799813685248",
+                "minimum_exact": "-34092265864763446997827880079773178638329600224131077691383794259363484929228125680854107177851901511765622115860358225603077468451479798027/385225692946349029952114381097515991496926963664565542500092490782073897446143847621960595484165325182333775904959112328056121489191327498240",
+                "negative": 54,
+                "positive": 491,
+                "root_exact": "161460770042767661993355021074969039666507601463705174257238422424215474696584673858928548123922349716908924150202548617124662369851026007/3140426844671323613740062889381923843724948073352436487772493131375602424832694409961635289273086890073373173138253633109153164314059735040",
+                "zero": 0
+              },
+              "direct_lp": {
+                "count": 545,
+                "exact_vector_sha256": "08d9d5bfb43312775b3e6b817d2b0729c8256db0193aeacd95610c8908306e0c",
+                "maximum_exact": "1127178579630877/2251799813685248",
+                "minimum_exact": "-34092265864763446997827880079773178638329600224131077691383794259363484929228125680854107177851901511765622115860358225603077468451479798027/385225692946349029952114381097515991496926963664565542500092490782073897446143847621960595484165325182333775904959112328056121489191327498240",
+                "negative": 54,
+                "positive": 491,
+                "root_exact": "161460770042767661993355021074969039666507601463705174257238422424215474696584673858928548123922349716908924150202548617124662369851026007/3140426844671323613740062889381923843724948073352436487772493131375602424832694409961635289273086890073373173138253633109153164314059735040",
+                "zero": 0
+              },
+              "projected_supergradient": {
+                "count": 545,
+                "exact_vector_sha256": "08d9d5bfb43312775b3e6b817d2b0729c8256db0193aeacd95610c8908306e0c",
+                "maximum_exact": "1127178579630877/2251799813685248",
+                "minimum_exact": "-34092265864763446997827880079773178638329600224131077691383794259363484929228125680854107177851901511765622115860358225603077468451479798027/385225692946349029952114381097515991496926963664565542500092490782073897446143847621960595484165325182333775904959112328056121489191327498240",
+                "negative": 54,
+                "positive": 491,
+                "root_exact": "161460770042767661993355021074969039666507601463705174257238422424215474696584673858928548123922349716908924150202548617124662369851026007/3140426844671323613740062889381923843724948073352436487772493131375602424832694409961635289273086890073373173138253633109153164314059735040",
+                "zero": 0
+              }
+            },
+            "contrasts": {
+              "direct_lp-A": {
+                "action_changes": {
+                  "changed": 0,
+                  "continuation_to_terminal": 0,
+                  "counts": [
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      23,
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      70,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      27,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      202,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      223
+                    ]
+                  ],
+                  "submit_direction_flips": 0,
+                  "terminal_to_continuation": 0
+                },
+                "normalized_delta": {
+                  "count": 545,
+                  "exact_vector_sha256": "5d01e658888dedfa7d1fed8c68c8268ab44a3c1e92b2debb35157385e1143a9d",
+                  "maximum_exact": "0",
+                  "minimum_exact": "0",
+                  "negative": 0,
+                  "positive": 0,
+                  "root_exact": "0",
+                  "zero": 545
+                }
+              },
+              "direct_lp-projected_supergradient": {
+                "action_changes": {
+                  "changed": 0,
+                  "continuation_to_terminal": 0,
+                  "counts": [
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      23,
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      70,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      27,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      202,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      223
+                    ]
+                  ],
+                  "submit_direction_flips": 0,
+                  "terminal_to_continuation": 0
+                },
+                "normalized_delta": {
+                  "count": 545,
+                  "exact_vector_sha256": "5d01e658888dedfa7d1fed8c68c8268ab44a3c1e92b2debb35157385e1143a9d",
+                  "maximum_exact": "0",
+                  "minimum_exact": "0",
+                  "negative": 0,
+                  "positive": 0,
+                  "root_exact": "0",
+                  "zero": 545
+                }
+              },
+              "projected_supergradient-A": {
+                "action_changes": {
+                  "changed": 0,
+                  "continuation_to_terminal": 0,
+                  "counts": [
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      23,
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      70,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      27,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      202,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      223
+                    ]
+                  ],
+                  "submit_direction_flips": 0,
+                  "terminal_to_continuation": 0
+                },
+                "normalized_delta": {
+                  "count": 545,
+                  "exact_vector_sha256": "5d01e658888dedfa7d1fed8c68c8268ab44a3c1e92b2debb35157385e1143a9d",
+                  "maximum_exact": "0",
+                  "minimum_exact": "0",
+                  "negative": 0,
+                  "positive": 0,
+                  "root_exact": "0",
+                  "zero": 545
+                }
+              }
+            },
+            "general_NDU_claim": false,
+            "value_semantics": "Exact normalized stored point-law expectation of terminal reward minus stored edge fees."
+          }
+        },
+        "readout": {
+          "A": {
+            "Belief_head_recomputed": false,
+            "binary64_policy_sha256": "f472bc0de305ff6bcbc5f3dae7e1ce09d62bf120433a508b89efe9983f4d1fb0",
+            "binary64_score_sha256": "c2b94c1d8803076d8a7cd14101d96988cfe536596c4c26fbf807481e5b26509f",
+            "binary64_top_tie_states": 0,
+            "changes_from_fixed_target": 0,
+            "changes_from_retained_A": 0,
+            "error_scope": "Exact posterior discrepancy on observed outputs; not an assumed IEEE/GEMV a priori bound.",
+            "exact_real_Q_sha256": "3c4274b3e780a15c90c20008f0bbeddce866c28ee38cedb73a5cb3de049df507",
+            "exact_real_policy_sha256": "f472bc0de305ff6bcbc5f3dae7e1ce09d62bf120433a508b89efe9983f4d1fb0",
+            "exact_real_policy_value_status": "IDENTICAL_BY_ACTION_IDENTITY",
+            "exact_real_top_tie_states": 0,
+            "exact_real_vs_binary64_action_disagreements": 0,
+            "full_85_input_forward": "NOT_RUN",
+            "independent_H_audit": "NOT_RUN",
+            "maximum_observed_Q_error_exact": "195844099157415587707/664613997892457936451903530140172288",
+            "posterior_error_certified_equal_policy_states": 545,
+            "posterior_error_sha256": "a30d9a97461b889a8d7d7ae81e0779a9a222903391bf628e4cc711fd0269f201",
+            "states": 545,
+            "terminal_0_4_5_words_retained": true
+          },
+          "direct_lp": {
+            "Belief_head_recomputed": false,
+            "binary64_policy_sha256": "f472bc0de305ff6bcbc5f3dae7e1ce09d62bf120433a508b89efe9983f4d1fb0",
+            "binary64_score_sha256": "30db4d01975ca71299989b02e80b21bc3cb0ccc47e29e1e2e7ef9f0763cef119",
+            "binary64_top_tie_states": 0,
+            "changes_from_fixed_target": 0,
+            "changes_from_retained_A": 0,
+            "error_scope": "Exact posterior discrepancy on observed outputs; not an assumed IEEE/GEMV a priori bound.",
+            "exact_real_Q_sha256": "d7f6ba637b0ad9d8fb1bd18b21c9b89c25b25e04b2cecf738ff3224618a88540",
+            "exact_real_policy_sha256": "f472bc0de305ff6bcbc5f3dae7e1ce09d62bf120433a508b89efe9983f4d1fb0",
+            "exact_real_policy_value_status": "IDENTICAL_BY_ACTION_IDENTITY",
+            "exact_real_top_tie_states": 0,
+            "exact_real_vs_binary64_action_disagreements": 0,
+            "full_85_input_forward": "NOT_RUN",
+            "independent_H_audit": "NOT_RUN",
+            "maximum_observed_Q_error_exact": "3428018164951485255/10384593717069655257060992658440192",
+            "posterior_error_certified_equal_policy_states": 545,
+            "posterior_error_sha256": "9ce9dfbbdbe1416f3bff5b2d0723f1c1dd8f1a16a0a8ad7a7c2ac9f2a59afa85",
+            "states": 545,
+            "terminal_0_4_5_words_retained": true
+          },
+          "projected_supergradient": {
+            "Belief_head_recomputed": false,
+            "binary64_policy_sha256": "f472bc0de305ff6bcbc5f3dae7e1ce09d62bf120433a508b89efe9983f4d1fb0",
+            "binary64_score_sha256": "1460ec9a251bed0025b634dbdf19da7ac34417804a8a268856dff76d522bb103",
+            "binary64_top_tie_states": 0,
+            "changes_from_fixed_target": 0,
+            "changes_from_retained_A": 0,
+            "error_scope": "Exact posterior discrepancy on observed outputs; not an assumed IEEE/GEMV a priori bound.",
+            "exact_real_Q_sha256": "c867a2a3e3f5d01879bc16a6084fc199f289cbccbd523d219f6d4e33f2de4e81",
+            "exact_real_policy_sha256": "f472bc0de305ff6bcbc5f3dae7e1ce09d62bf120433a508b89efe9983f4d1fb0",
+            "exact_real_policy_value_status": "IDENTICAL_BY_ACTION_IDENTITY",
+            "exact_real_top_tie_states": 0,
+            "exact_real_vs_binary64_action_disagreements": 0,
+            "full_85_input_forward": "NOT_RUN",
+            "independent_H_audit": "NOT_RUN",
+            "maximum_observed_Q_error_exact": "256258434344755721137/664613997892457936451903530140172288",
+            "posterior_error_certified_equal_policy_states": 545,
+            "posterior_error_sha256": "42140aff449782594d5f5494a2c6bad4836f042110798ab1756feffd3557c60d",
+            "states": 545,
+            "terminal_0_4_5_words_retained": true
+          }
+        },
+        "states": 545,
+        "world_id": "fit53_prospective_law_audit_20261214_v1/ood/0"
+      }
+    ]
+  },
+  "model_quality_acceptance": false,
+  "original_parent_or_candidate_written": false,
+  "phase1_input_binding": {
+    "bytes": 3403,
+    "sha256": "d9ca39012a1d5f2d6566beea4208fd63f5a15bcf78377f4c232cf354d776e634"
+  },
+  "phase1_pair_results": {
+    "bytes": 18140,
+    "sha256": "bbd4de922c37878ab88beee99bb890e829e4142812f030239206615c268e62df"
+  },
+  "phase2_CPU_seconds": 2.489209002,
+  "phase2_wall_seconds": 2.6373641850004788,
+  "production_adoption": false,
+  "schema": "fair-margin-phase2-observation-v1",
+  "scope": "Already-exposed 1004-state cohort, retained H and terminal scores, two fixed normalized laws. No full model or original numeric profile claim.",
+  "source_seal_sha256": "2d36931fbc465570ca4ae20856520750ebf58f3e0e0bebc58299fe13d58bec70",
+  "status": "RETAINED_READOUT_FINITE_VALUE_OBSERVATIONS_COMPLETE"
+}
