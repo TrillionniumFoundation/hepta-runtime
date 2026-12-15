@@ -1,0 +1,104 @@
+{
+  "schema": "root-pg3-stage-b-go-v1",
+  "decision": "GO_ONCE_SELECTED_PG3_ACTUAL_FORWARD_VALUE_RISK",
+  "source_commit": "38bb4c4ecc87f81b50e7cc095a2ef24719c90215",
+  "source_seal": {
+    "bytes": 4752,
+    "sha256": "319caf4597726a8e5ef0027d1d7bdb05c4a5c2b1946b1e55d02a2fe076b222f1"
+  },
+  "protocol": {
+    "bytes": 15504,
+    "sha256": "65d30e8987fe6dd2719ab53d45b8068d042c032fb82932277ee6abcd41f40da8"
+  },
+  "actual_context": {
+    "bytes": 35646,
+    "sha256": "c859fc9e354c1afe5b2df905a52de015afbeec9bd4b9151987f97044c69636fd"
+  },
+  "actual_request": {
+    "bytes": 33592,
+    "sha256": "eed18bf02b63bb7df70432ff521b7e98e56285c59f61a2958cccc6183828a1ee"
+  },
+  "stage_a": {
+    "h_job": "1a27ac3e31c-10ced-1e1d0",
+    "state": "succeeded",
+    "exit_code": 0,
+    "owner_reaped": true,
+    "COMPLETE": {
+      "bytes": 1826,
+      "sha256": "1de8710bae0084cd67f306ceeb7bd68a7f40774f9d329e739670fd53206a4f51"
+    },
+    "RESULTS": {
+      "bytes": 438697,
+      "sha256": "1c9c9a4dd4e142bfa69751eb8162d391f5af07be0ff9bdbdec28a8ae33b52b98"
+    },
+    "MANIFEST": {
+      "bytes": 33494,
+      "sha256": "4ec737098dd7b97f033518ee2c8e4cf618b380c1e09d4f2ae8162944f61e0bf7"
+    },
+    "OWNER": {
+      "bytes": 818,
+      "sha256": "37bf437a2ce69adca28610da27a1a71b7b6cdec4192a475bc76310bcf61aa761"
+    },
+    "wall_seconds": 27.856604395085014,
+    "CPU_seconds": 25.754525976,
+    "selected_ordinals": [
+      4,
+      5
+    ],
+    "model_training_updates": 64,
+    "training_recipe_unchanged": true
+  },
+  "fixed_validation": {
+    "same_original_actor": true,
+    "numeric_profile_bound": true,
+    "parent_A_same_as_B4": true,
+    "max_actual_predict": 45198,
+    "max_actual_value_DP": 128,
+    "max_actual_risk_DP": 128,
+    "baseline_risk_substitutions": 30132,
+    "max_new_checkpoints": 2,
+    "acceptance": "same original five value and mixture-CVaR/ES0 gates as direct B4; actual actions authoritative",
+    "reference_and_actual_disagreements_reported": true,
+    "original_worlds": 32,
+    "laws": 2,
+    "new_holdout": false,
+    "new_training_steps": 0,
+    "new_seeds": 0,
+    "native_calls": 0,
+    "CPU_seconds": 300,
+    "science_seconds": 330,
+    "owner_seconds": 360,
+    "address_space": 2147483648
+  },
+  "no_scope_change": true,
+  "no_production_adoption": true,
+  "no_retry": true,
+  "h_request": {
+    "host": "rog",
+    "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "args": [
+      "-I",
+      "-B",
+      "-c",
+      "import sys;sys.path.insert(0,sys.argv[1]);sys.argv=['owner','--request',sys.argv[2],'--sha256',sys.argv[3],'--bytes',sys.argv[4]];from owner import main;main()",
+      "/home/qian-qi/wsp_matched_three_bias_20261215_5177_v1/source_v1",
+      "/home/qian-qi/wsp_matched_three_bias_20261215_5177_v1/control_v1/STAGE_B_REQUEST_ACTUAL.json",
+      "eed18bf02b63bb7df70432ff521b7e98e56285c59f61a2958cccc6183828a1ee",
+      "33592"
+    ],
+    "cwd": "/home/qian-qi/wsp_matched_three_bias_20261215_5177_v1",
+    "env": {
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "NUMEXPR_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "BLIS_NUM_THREADS": "1"
+    },
+    "cpu_quota_percent": 100,
+    "memory_max_bytes": 2147483648,
+    "timeout_seconds": 390,
+    "idempotency_key": "wsp-matched3bias-stageb-20261215-5177-v1"
+  }
+}
