@@ -1,0 +1,99 @@
+{
+  "schema": "root-retained-graph-20-call-go-v1",
+  "status": "GO_ONCE_AFTER_PUBLICATION",
+  "source_publication": "653dad0f2b42af8df638fa8c5256e49389ab5b00",
+  "request": {
+    "bytes": 13736,
+    "sha256": "b0ac84404ae13357aec774eb2fc62aeea78ccaaf9e2d9c5122464d099a9ad962"
+  },
+  "protocol_sha256": "95577ead87d750e4386ef4a1deaf941b56d15834fc8aa5ef5bde7fcb6d62da97",
+  "source_stage_job": "1a27762df80-10ced-1bfc3",
+  "actual_stage": {
+    "file_count": 8,
+    "files": {
+      "PROTOCOL_FROZEN.json": {
+        "bytes": 12438,
+        "sha256": "95577ead87d750e4386ef4a1deaf941b56d15834fc8aa5ef5bde7fcb6d62da97"
+      },
+      "RETAINED_PINS.json": {
+        "bytes": 10960,
+        "sha256": "3a91bb6c2478abe4a65b23913bd8f2d2003e79a77ce61283bb6040b06939d522"
+      },
+      "authority.py": {
+        "bytes": 6720,
+        "sha256": "45db7042ee6ecfeef36fe3a04e2b177f250ca85999978fbd3a7bc1182c173986"
+      },
+      "common.py": {
+        "bytes": 6277,
+        "sha256": "42dce6fd5716639d78e628d557dc782805c5d7163e1276d919b49f84d8aae16b"
+      },
+      "encode.py": {
+        "bytes": 5467,
+        "sha256": "5a34f71bc3364c59c913f562f888fda14d3ff2c441001c9965134362e88fd5b9"
+      },
+      "measure.py": {
+        "bytes": 8385,
+        "sha256": "0d2154b5d0f53e60566c8ffac4956e7ac071da237119551c376f9a2b42979ab6"
+      },
+      "retained.py": {
+        "bytes": 16335,
+        "sha256": "f6ed1394506202051a94a5ad03c4662c2fcaef67318c6e8c31c9c68ed641c607"
+      },
+      "run_adapter.py": {
+        "bytes": 9685,
+        "sha256": "7876cc5680decaad0e414e996b206effc0a165431633c741285c29cb26f5ae95"
+      }
+    },
+    "imports_AST_model_native_DP_checkpoint_solver": 0,
+    "no_retry": true,
+    "packet_sha256": "6751080aabc96676fcfb1760df7dedec57a032833864677a2f9ec9b3a9aaf31a",
+    "publication_commit": "653dad0f2b42af8df638fa8c5256e49389ab5b00",
+    "schema": "wsp-fit53-adapter-source-stage-result-v1",
+    "status": "SOURCE_STAGED_NO_SCIENCE",
+    "wall_seconds": 0.022877911920659244
+  },
+  "qualified_kernel": {
+    "schema": "root-actual-dag-qualification-binding-review-v1",
+    "status": "PASS",
+    "job_id": "1a2774e45b0-10ced-1beb7",
+    "kernel_image": "318e4f1e5415d3292ab17a2fd483e225150ab3e7a3e6bf58321cc2afa19b30d5",
+    "result": {
+      "bytes": 42500,
+      "sha256": "bd4c464a1d8cc338e040a07c8801972ae58137cba61051a93ce90673d9af8011"
+    },
+    "complete": {
+      "bytes": 588,
+      "sha256": "6e34f2c3251c51342c9a915cafe211ee2d5d3e3a880ead189531b287c2adf0c5"
+    },
+    "source_protocol": "c39c33ca21440f7cd611bd90efcbe3561831a04aec138ab167470a139168b9b2",
+    "counts": {
+      "native": 78,
+      "reference_DP": 66,
+      "host_refusals": 10,
+      "valid": 33,
+      "invalid": 43,
+      "alias": 2
+    },
+    "wall_seconds": 0.42850258096586913,
+    "acceptance_seconds": 0.4297085050493479,
+    "new_model": 0,
+    "new_solver": 0,
+    "new_checkpoint_reads": 0,
+    "scope": "synthetic stored Q32 branching max-DP arithmetic, not model efficacy or real-law accuracy",
+    "read_observation": "Initial simultaneous read requests timed out at MCP; observing the same original completed job and fixed files succeeded. No qualification replay."
+  },
+  "review": "Root read common, retained, encode, authority, measure, run and both transport sources. Fixed h<=6, scale1/4 and mass-preserving quantizer imply95/2^32 interval. All source populations and same stored actions across laws retained. Four-law maxima are a relaxation, not a common realizable new policy.",
+  "counts": {
+    "new_native_DAG": 20,
+    "new_reference_DP": 0,
+    "models": 0,
+    "checkpoints_decoded": 0,
+    "NPZ": 0,
+    "LP": 0,
+    "BP": 0,
+    "weight_installations": 0,
+    "build": 0,
+    "old_qualification_reruns": 0
+  },
+  "retry": false
+}
