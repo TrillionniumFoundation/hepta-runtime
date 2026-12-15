@@ -1,0 +1,139 @@
+{
+  "schema": "q32-fixed-policy-residual-math-contract-v1",
+  "status": "SYMBOLIC_SOURCE_REVIEW_ONLY_NO_EXECUTION",
+  "selected_execution_variant": null,
+  "quantum_K": "4294967296",
+  "fixed_scale_S": "16",
+  "original_value": "normalized stored-probability finite-DAG expected terminal reward minus original stored fees; one whole-trajectory law per graph",
+  "source_cost_collapse": "b_terminal=stored terminal reward; b_continue=-sum(original normalized P_e*F(stored fee_e))",
+  "coefficient_quantization": "g_e=floor(K*P_e) exactly; no largest-remainder correction or renormalization",
+  "reward_quantization": "R=nearest_even(K*b/16) exactly",
+  "required_original_reward_domain": "abs(b)/16<=1/4 for every encoded masked/unmasked action, verified before native",
+  "required_stored_reward_domain": "abs(R)<=2^30",
+  "missing_mass": "implicit zero continuation cemetery; original-P expected immediate fee retained; no added source state or payoff",
+  "topology": "strict forward child and verified rank decrease; tick0..6/child.tick=tick+1 required before h=6-tick is used",
+  "native_binding": {
+    "image_sha256": "318e4f1e5415d3292ab17a2fd483e225150ab3e7a3e6bf58321cc2afa19b30d5",
+    "entry": "wspndu_q32dag_f10",
+    "API_source_sha256": "3d3a8cf1992a6e72c2b4dcdc9cab31d19a21783e70cde97806c04038436c99e5",
+    "contract_source_sha256": "80da37b56fadfbdd66109e80a90929eb6df9ab0e32ea067eea2ab040c70ff31d",
+    "pseudo_sha256": "922bd0c51fc1a0d1321a4bf12ccab8d5686bc5b6047f790cb717e50dfcdf8a1b",
+    "actual_ELF_or_qualification_rechecked_here": false,
+    "existing78call_receipt_must_be_bound_before_execution": true
+  },
+  "max_dimensions": {
+    "states": 1024,
+    "actions": 4096,
+    "edges": 8192,
+    "actions_per_state": 16,
+    "edges_per_action": 64
+  },
+  "fixed_policy_encoding": {
+    "retain_all_source_legal_action_rows": true,
+    "source_action_order": "0..5, original mask",
+    "one_native_legal_row_per_state": true,
+    "source_stop_submit": "zero-edge nonterminal action rows with stored environment reward",
+    "native_terminal_flag_plan": false,
+    "flattened_row_to_source_action_mapping_required": true,
+    "no_new_argmax_or_teacher_policy_selection": true,
+    "whole_policy_same_across_laws": true
+  },
+  "certificate_variants": {
+    "retained_V": {
+      "original_Bellman_residual": "zero at all states",
+      "delta": "R/K + sum(g_e*V_child/(K*S)) - V_i/S",
+      "generic_scaled_input_bound": "H*max(abs(delta)), H counts visited states including final reward",
+      "native_registered_scaled_bound": "1/131072",
+      "original_unit_combination": "S*(input_bound+kernel_bound)",
+      "stronger_no_DP": "signed seven-layer delta interval plus selected-edge/layer native bound",
+      "root_optional": "use same-arm verified original dP and floor q<=P; no quantized occupancy solve"
+    },
+    "missing_candidate_V": {
+      "h": 6,
+      "M": 64,
+      "S": 16,
+      "scaled_input_bound": "(h+1)/(2K)+(M-1)*h*(h+1)/(8K)",
+      "scaled_native_bound": "M*h/(2K)",
+      "combined_original_bound": "8420/K = 2105/2^30",
+      "original_candidate_value_vector_constructed": false,
+      "zero_edge_refinement": "actual reward quantization only; native rounding zero"
+    },
+    "native_monotonicity": {
+      "premise": "same quantized rows; local changed action RN evaluation on baseline W children >= baseline W_i",
+      "conclusion": "all signed integer candidate values >= baseline values by acyclic monotonic induction",
+      "antichain_role": "changed-node difference equals local integer advantage; monotone sufficient non-drop itself is more general",
+      "strict_root_implied_by_local_positive_only": false,
+      "original_real_or_F64_model_non_drop_from_native_alone": false
+    }
+  },
+  "proposed_variants": {
+    "fixed_A_LP_PG_192": {
+      "native_calls": 192,
+      "arms": [
+        "A",
+        "LP",
+        "PG"
+      ],
+      "worlds": 32,
+      "laws": 2,
+      "returned_state_values": 90396,
+      "requires_full_candidate_V_artifacts": true,
+      "status": "MATHEMATICAL_VARIANT_NOT_RUN; artifact availability was not probed here"
+    },
+    "single_C_labels_66": {
+      "native_calls": 66,
+      "A_native_calls": 64,
+      "changed_label_native_calls": 2,
+      "unchanged_label_result_reuses": 62,
+      "A_returned_state_values": 30132,
+      "changed_returned_state_values": "2*n_changed_world",
+      "candidate_full_V_required": false,
+      "candidate_full_V_containment_claim": false,
+      "candidate_root_exact_scalar": "A root + already certified sum(dA*original advantage)",
+      "candidate_kind": "fixed label program, not weight-realized NN",
+      "witness_actual_identity": "ROOT_MUST_BIND_EXISTING_ACTUAL_WITNESS_AND_INDEPENDENT_AUDIT; not fetched here",
+      "status": "INDEPENDENT_PROPOSAL_NOT_FROZEN_OR_RUN"
+    }
+  },
+  "result_categories": [
+    "native arithmetic/status/choice validity",
+    "retained-V containment where V exists",
+    "native integer all-state non-drop certificate",
+    "original antichain finite-value theorem",
+    "original-unit paired interval with UNRESOLVED overlap",
+    "Q147/F64 head realization NOT_EVALUATED",
+    "risk/generalization/production NOT_EVALUATED"
+  ],
+  "original_unit_aggregate": "same four split/law groups; each16-world mean then equal four-group mean; 1/64 per world-law root",
+  "pair_interval": "candidate interval minus A interval; exact zero reuse only with same original source P/b/policy as well as packet",
+  "live_or_true_law_guarantee": false,
+  "no_autonomous_authority_assumed": true,
+  "future_costs_must_count": [
+    "member bytes and decodes",
+    "all source/encoded rows",
+    "normalization/floor/reward roundings",
+    "original Bellman and optional flow residual rows",
+    "delta rows/layer statistics",
+    "optional root exact sums",
+    "local integer advantage products",
+    "packet encodes including API re-encode",
+    "native call intents and returns",
+    "all-state intervals",
+    "result aliases",
+    "root scalar additions"
+  ],
+  "current_actual_calls": {
+    "H": 0,
+    "provider": 0,
+    "private_array_reads": 0,
+    "model": 0,
+    "solver": 0,
+    "DP": 0,
+    "native": 0,
+    "compiler": 0,
+    "Python_or_AST_execution": 0,
+    "checkpoint_or_parameter_writes": 0,
+    "ref_updates": 0
+  },
+  "no_value_or_error_radius_computed_on_real_arrays": true
+}
