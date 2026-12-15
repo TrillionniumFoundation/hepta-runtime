@@ -1,0 +1,81 @@
+{
+  "schema": "hepta.audit.common-source-official-generation-plan.v1",
+  "enabled": true,
+  "author_commit": "c505e8547f4049a052cf1e60757fc5aaf18c2f89",
+  "author_tree": "c4baebfdb9d2f9ac71fc3512b73fef336956b6d0",
+  "author_parents": [
+    "2f338f92064e5b67f2d3b77f15ab4469ab4a67b1",
+    "208aaa493ddcb8f29aa8d2e64afe989eec9fd631"
+  ],
+  "author_files": 3401,
+  "author_bytes": 92440516,
+  "derived": [
+    "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
+    "docs/HIA_AGENT_NATIVE_CONTRACT_SCHEMA_CHECK.json",
+    "examples/hia_bootstrap/agent_journal.hepta",
+    "docs/HIA_SELFHOST_LANGUAGE_COVERAGE.json",
+    "docs/HIA_SELFHOST_CORE_SUPPORT.json"
+  ],
+  "generation": [
+    {
+      "label": "catalog",
+      "python_arguments": [
+        "-I",
+        "-B",
+        "tools/generate_hia_agent_native_contract.py"
+      ]
+    },
+    {
+      "label": "journal",
+      "python_arguments": [
+        "-B",
+        "-m",
+        "tools.generate_hia_agent_journal"
+      ]
+    },
+    {
+      "label": "coverage",
+      "python_arguments": [
+        "-I",
+        "-B",
+        "tests/test_hia_selfhost_language_coverage.py",
+        "--generate-inventory"
+      ]
+    },
+    {
+      "label": "support",
+      "python_arguments": [
+        "-I",
+        "-B",
+        "tools/generate_hia_selfhost_contract.py"
+      ]
+    },
+    {
+      "label": "check",
+      "python_arguments": [
+        "-I",
+        "-B",
+        "tools/generate_hia_selfhost_contract.py",
+        "--check"
+      ]
+    }
+  ],
+  "rounds": 2,
+  "whole_seconds": 600,
+  "post_reserve_seconds": 30,
+  "phase_seconds": 60,
+  "cleanup_seconds": 3,
+  "stream_bytes": 4194304,
+  "output_bytes": 16777216,
+  "scope": "Two official five-command projection rounds only; no Source suite, cold, native, proof-checker, installed-worker or MCP qualification",
+  "method": {
+    "bytes": 14724,
+    "sha256": "183fe7bb939703a38fd07d2892d1a721c80b37de48e1ec42e51e39c33dda3020",
+    "git_blob": "61eb4b294065272f956032161344dd448f4fc219"
+  },
+  "source_map": {
+    "bytes": 940112,
+    "sha256": "a637aadfa10e0503fa1869ad0287c0336c08d1970c4b32a87aab710ef6fec0ad",
+    "git_blob": "022e449e67e1417509005de3875c09aac80c9902"
+  }
+}
