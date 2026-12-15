@@ -1,0 +1,123 @@
+{
+  "schema": "wsp-fair-native-head-application-plan-v1",
+  "status": "FROZEN_PENDING_ROOT_REVIEW_AND_SEPARATE_GO",
+  "request_key": "wsp-fair-native-head-apply-20261215-5177-v1",
+  "source_seal_sha256": "523bff1b1e8c861c2144c3b09dbd00e2f1af1d55ac9b4effab384d086869508f",
+  "input_pins": {
+    "bytes": 5014,
+    "sha256": "3632cf45bcde01292f309bd9571f4c2171aee010feec11aa5a0bf8f56dbc1356"
+  },
+  "source_directory": "/workspace/scratch/51771058d29e/pending_sources/wsp_fair_native_head_application_v1/source_v1",
+  "output": "/workspace/scratch/51771058d29e/pending_sources/wsp_fair_native_head_application_v1/run_v1",
+  "arm_order": [
+    "LP",
+    "PG"
+  ],
+  "call_order": [
+    "LP_forward",
+    "LP_inverse",
+    "PG_forward",
+    "PG_inverse"
+  ],
+  "maximum_native_calls": 4,
+  "cpu_affinity_count": 1,
+  "address_space_bytes": 134217728,
+  "cpu_seconds": 5,
+  "science_wall_seconds": 6,
+  "finalization_alarm_seconds": 8,
+  "external_hard_wall_seconds": 10,
+  "minimum_free_bytes": 16777216,
+  "maximum_single_output_bytes": 4194304,
+  "maximum_total_output_bytes": 8388608,
+  "environment_ready_claim": false,
+  "pre_execution_requirement": "Root re-establishes exact original input/source/platform bytes after environment restoration; source preparation is not an execution admission receipt.",
+  "scope": "Apply existing LP and PG physical head targets to isolated A buffers, rebuild original canonical target from actual native output, then inverse through same image; no new candidate or quality evaluation.",
+  "layout": {
+    "schema": "joint-policy-v1",
+    "public_dimensions": 43,
+    "head_dimensions": [
+      85,
+      48,
+      4
+    ],
+    "word_order": "for row in 0..3: w2[row][0..47], then b2[row]",
+    "head_words": 196,
+    "Q_indices_inclusive": [
+      0,
+      146
+    ],
+    "Belief_indices_inclusive": [
+      147,
+      195
+    ]
+  },
+  "packing": {
+    "source_module": "vendor/fit53_adapter.py",
+    "source_identity": {
+      "bytes": 6140,
+      "sha256": "ea5361dc7a5d8f1d613fa4a473cc802eb875b72f3906be35d3d83705f5b81ddb"
+    },
+    "records": "<QQQ index,expected_old_bits,replacement_bits; only changed words, strictly increasing indices",
+    "forward_LP_records": 147,
+    "forward_PG_records": 98,
+    "maximum_patch_bytes_per_call": 3528,
+    "head_bytes_per_call": 1568,
+    "expected_success_status": 1568,
+    "FFI": "ctypes.c_void_p,ctypes.c_uint64 repeated 3; restype ctypes.c_uint64",
+    "status_handling": "Full uint64 status must equal 1568; no masking or epsilon; all other statuses fail."
+  },
+  "input_validation_before_load": [
+    "All source seal files, original input container SHA/bytes, original build/image/HIA SHA, original AGENTS and interpreter/timeout SHA",
+    "Three complete canonical model identities and finite196-word shape",
+    "A->LP and A->PG only first147 words; last49 B words bit-identical",
+    "Original packer rebuild(A, target_head) equals entire registered target canonical; any metadata/nonhead difference refuses without copying target fields",
+    "Fixed changed-word counts147 and98; exact forward/inverse records"
+  ],
+  "native_validation": [
+    "Each call uses real separately allocated base/program/output buffers and retains all input/output bytes privately",
+    "Validate all196 forward words against registered target, last49 against A; rebuild JSON from A plus actual native output and require target canonical SHA",
+    "Inverse uses actual forward output, never substituted target bytes; all196 returned words and A canonical must match",
+    "Final raw readback of all three original gzip inputs; no original is written and no recompression is attempted"
+  ],
+  "normal_work": {
+    "checkpoint_artifact_reads_returned": 6,
+    "snapshot_gzip_and_JSON_parses": 3,
+    "original_packer_plan_rebuilds": 2,
+    "native_payload_rebuilds": 4,
+    "total_model_JSON_parse_dispatches": 9,
+    "head_roundtrips": 2,
+    "native_calls": 4,
+    "new_model_forward": 0,
+    "new_DP": 0,
+    "new_solver": 0,
+    "new_optimizer": 0,
+    "new_training": 0,
+    "new_candidate_weights": 0,
+    "new_build": 0,
+    "controller_calls": 0,
+    "Q32_path_or_branch_DAG_calls": 0,
+    "Runtime_Rust_tests": 0,
+    "complete_Runtime_CI": "NOT_RUN"
+  },
+  "failure_rule": "One create-only output claim. No retry/fallback/build. Preserve INTENT before FFI and complete returned buffers/status before gates. Failed or unknown native output is not accepted or used for a speculative inverse; original files remain untouched. Partial memory observation is explicitly UNRESOLVED. Hard kill can leave only durable intent; no automatic second attempt.",
+  "output_privacy": {
+    "public": [
+      "ATTEMPT.json",
+      "PREFLIGHT.json",
+      "NATIVE_LOAD_INTENT.json",
+      "RESULTS.json",
+      "OUTPUT_MANIFEST.json",
+      "COMPLETE.json",
+      "FAILURE.json"
+    ],
+    "private": [
+      "exact196-word packets",
+      "forward/inverse programs",
+      "full native returned and read-only-buffer transcripts",
+      "reconstructed target and restored A canonical JSON",
+      "byte-identical copied native image/build receipt"
+    ]
+  },
+  "acceptance": "COMPLETE plus matching RESULTS identity, two completed arms and4 intent/attempt/return/success counts. This only accepts physical replay/inverse equality, not model quality or production adoption.",
+  "Rust_AGENTS_interpretation": "No Rust source build,test,clippy or Runtime CI is performed. Existing source-pinned HIA ELF use in an isolated Python evidence harness does not satisfy the repository's Rust gates; those remain NOT_RUN. Root has separately reviewed this scoped artifact operation."
+}

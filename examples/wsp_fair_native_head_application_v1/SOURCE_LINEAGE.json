@@ -1,0 +1,77 @@
+{
+  "schema": "wsp-fair-native-head-source-lineage-v1",
+  "public_snapshot_commit": "fecae7044b85e47298cec53b6eff7e5bd6deded6",
+  "references": [
+    {
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "role": "exact original JSON/head adapter and sparse packer",
+      "path": "examples/wsp_native_candidate_transaction/fit53_adapter.py",
+      "blob": "1b5f06ed3c71a7f3667c570aab98c8549a3b2923",
+      "used_unmodified_as": "vendor/fit53_adapter.py",
+      "bytes": 6140,
+      "sha256": "ea5361dc7a5d8f1d613fa4a473cc802eb875b72f3906be35d3d83705f5b81ddb"
+    },
+    {
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "role": "sha import dependency; controller class is never instantiated here",
+      "path": "examples/wsp_native_candidate_transaction/api.py",
+      "blob": "8c1b879327e0cb8568edc14af644a3bc4dc967be",
+      "used_unmodified_as": "vendor/api.py",
+      "bytes": 5609,
+      "sha256": "866c33236a775fb59a082d76d3a810ea99314f98e5f200675ba751344326e572"
+    },
+    {
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "role": "original native patch wrapper/FFI reference, read fully; not imported by new runner",
+      "path": "examples/wsp_native_candidate_transaction/patch_backend.py",
+      "blob": "8ec871a6f3fdaf708f401eff6e28de5b4f3c57af",
+      "bytes": 2589,
+      "sha256": "2ff36b2c49d1ef0a20e633d6766f301a6bf7d5e29cfd7a8ced74f0f2902adf96"
+    },
+    {
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "role": "original real-checkpoint runner, read fully; historical controller/refusal suite not invoked",
+      "path": "examples/wsp_native_candidate_transaction/real_checkpoint_qualification_v2/source/qualify_real.py",
+      "blob": "6bb851dc9a1c958817f9b955a9bc02881f970f39",
+      "bytes": 12405,
+      "sha256": "9a66c748713b303fd6b40b94af2ee87c8f79e9ab350934e51e532f8149c2b54c"
+    },
+    {
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "role": "original ABI/error-code contract, read fully",
+      "path": "examples/wsp18_native_word_patch/README.md",
+      "blob": "c072ff355d60e8e1189d8cc6594703a0b75d35c0",
+      "bytes": 8089,
+      "sha256": "fb49365f0a5a35e728e27894def0720bd9b17f846ba8fe42dea4241a6e001d8e"
+    },
+    {
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "role": "original all-record validation-before-write semantics, read fully",
+      "path": "examples/wsp18_native_word_patch/word_patch.pseudo",
+      "blob": "f3899f330592fac1d1c69581851e35106a40ec24",
+      "bytes": 967,
+      "sha256": "811687f7b760e2a487bb81b5fed14e81058b85c2a677c7fcbf2c194973725506"
+    }
+  ],
+  "contract_vendor": {
+    "path": "examples/wsp_native_candidate_transaction/contract.py",
+    "blob": "32e0f6633b02346273d47167eb1afcf587e37531",
+    "used_unmodified_as": "vendor/contract.py",
+    "bytes": 3554,
+    "sha256": "886a45f1dd738d0942016c3d3126a736b3dc30828559a350a02ea8dcf8e06db9"
+  },
+  "new_runner_differences_from_original_wrapper": [
+    "Retains exact before/after allocated buffers and per-call intent/return files before accepting output",
+    "Enforces four native calls and fixed LP_forward,LP_inverse,PG_forward,PG_inverse order",
+    "Uses current task input identities and isolated exact image copy",
+    "Does not instantiate NativeController or evidence-owner state machine",
+    "Uses the original unmodified Snapshot/plan/rebuild packer; FFI types and status handling match original Wsp18PatchBackend"
+  ],
+  "mathematical_layout_reference": {
+    "path": "fair_margin_harness_5177_v1/lp_endpoint_recovery_source_v1/candidate.py",
+    "bytes": 4136,
+    "sha256": "479c43aafdbdef73d5432d74733033b43e964a04c079dbe93bbfc091abe5964b"
+  },
+  "all_reference_files_read_fully": true,
+  "native_execution_in_preparation": 0
+}

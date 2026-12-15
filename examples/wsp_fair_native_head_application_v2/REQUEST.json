@@ -1,0 +1,60 @@
+{
+  "schema": "wsp-fair-native-head-local-request-v1",
+  "status": "FROZEN_REQUEST_NOT_DISPATCHED",
+  "request_id": "wsp-fair-native-head-apply-20261215-5177-v2",
+  "execution_host": "current Linux executor after byte/profile re-admission",
+  "source_root": "/tmp/wsp_fair_native_head_application_20261215_5177_v2/source_v2",
+  "cwd": "/tmp/wsp_fair_native_head_application_20261215_5177_v2/source_v2",
+  "argv": [
+    "/usr/bin/timeout",
+    "--signal=KILL",
+    "10s",
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12",
+    "-I",
+    "-B",
+    "/tmp/wsp_fair_native_head_application_20261215_5177_v2/source_v2/run_once.py",
+    "--plan",
+    "/tmp/wsp_fair_native_head_application_20261215_5177_v2/source_v2/PLAN.json",
+    "--plan-sha256",
+    "93993b532cdbfa9160e4e3a4b5bed03a81531c87ab7ef5e2c07b1f0db9923e55",
+    "--source-seal",
+    "/tmp/wsp_fair_native_head_application_20261215_5177_v2/source_v2/SOURCE_SEAL.json",
+    "--source-seal-sha256",
+    "49b7c14816d98b94b838c6c9a9483f6140bce74237e09426a4b52e19d9c3fcf0"
+  ],
+  "output": "/tmp/wsp_fair_native_head_application_20261215_5177_v2/run_v1",
+  "source_identity": {
+    "bytes": 22917,
+    "sha256": "94f185ba235e50364e441178e6344298893f9bb3299a9e34949b76f98fc81a5c"
+  },
+  "plan_identity": {
+    "bytes": 5582,
+    "sha256": "93993b532cdbfa9160e4e3a4b5bed03a81531c87ab7ef5e2c07b1f0db9923e55"
+  },
+  "seal_identity": {
+    "bytes": 721,
+    "sha256": "49b7c14816d98b94b838c6c9a9483f6140bce74237e09426a4b52e19d9c3fcf0"
+  },
+  "input_pins_identity": {
+    "bytes": 5014,
+    "sha256": "3632cf45bcde01292f309bd9571f4c2171aee010feec11aa5a0bf8f56dbc1356"
+  },
+  "attempt_claim": "fixed output mkdir(exist_ok=False); no alternative OUT accepted",
+  "maximum_dispatches": 1,
+  "maximum_native_calls": 4,
+  "builds": 0,
+  "H_or_provider_calls": 0,
+  "operator_requirements": [
+    "Capture original exit code, stdout and stderr regardless of failure",
+    "Do not dispatch until root source review/publication and separate explicit GO",
+    "Do not bypass frozen input/environment admission",
+    "On timeout/unknown only read existing output/receipt; never re-execute under same or changed key"
+  ],
+  "resource_enforcement": {
+    "child": "sched_setaffinity1 + RLIMIT_AS128MiB + RLIMIT_CPU5s + RLIMIT_FSIZE4MiB; SIGALRM8s",
+    "science_acceptance": "6 seconds since child limits installed",
+    "outer": "GNU timeout --signal=KILL 10s; no foreground flag",
+    "cgroup_memory_claim": false
+  },
+  "Rust_tests_or_CI": "NOT_RUN"
+}

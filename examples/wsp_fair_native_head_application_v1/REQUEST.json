@@ -1,0 +1,60 @@
+{
+  "schema": "wsp-fair-native-head-local-request-v1",
+  "status": "FROZEN_REQUEST_NOT_DISPATCHED",
+  "request_id": "wsp-fair-native-head-apply-20261215-5177-v1",
+  "execution_host": "current Linux executor after byte/profile re-admission",
+  "source_root": "/workspace/scratch/51771058d29e/pending_sources/wsp_fair_native_head_application_v1/source_v1",
+  "cwd": "/workspace/scratch/51771058d29e/pending_sources/wsp_fair_native_head_application_v1/source_v1",
+  "argv": [
+    "/usr/bin/timeout",
+    "--signal=KILL",
+    "10s",
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12",
+    "-I",
+    "-B",
+    "/workspace/scratch/51771058d29e/pending_sources/wsp_fair_native_head_application_v1/source_v1/run_once.py",
+    "--plan",
+    "/workspace/scratch/51771058d29e/pending_sources/wsp_fair_native_head_application_v1/source_v1/PLAN.json",
+    "--plan-sha256",
+    "e95ed5a135d5ccb72c6bbfee4d172555426e2606382375e3e06f2411504bf4dc",
+    "--source-seal",
+    "/workspace/scratch/51771058d29e/pending_sources/wsp_fair_native_head_application_v1/source_v1/SOURCE_SEAL.json",
+    "--source-seal-sha256",
+    "523bff1b1e8c861c2144c3b09dbd00e2f1af1d55ac9b4effab384d086869508f"
+  ],
+  "output": "/workspace/scratch/51771058d29e/pending_sources/wsp_fair_native_head_application_v1/run_v1",
+  "source_identity": {
+    "bytes": 22946,
+    "sha256": "313225910d1c75a55c4477f4a3b1eabeef5e5de9559ca6c0bb451f4aa20b5456"
+  },
+  "plan_identity": {
+    "bytes": 5640,
+    "sha256": "e95ed5a135d5ccb72c6bbfee4d172555426e2606382375e3e06f2411504bf4dc"
+  },
+  "seal_identity": {
+    "bytes": 721,
+    "sha256": "523bff1b1e8c861c2144c3b09dbd00e2f1af1d55ac9b4effab384d086869508f"
+  },
+  "input_pins_identity": {
+    "bytes": 5014,
+    "sha256": "3632cf45bcde01292f309bd9571f4c2171aee010feec11aa5a0bf8f56dbc1356"
+  },
+  "attempt_claim": "fixed output mkdir(exist_ok=False); no alternative OUT accepted",
+  "maximum_dispatches": 1,
+  "maximum_native_calls": 4,
+  "builds": 0,
+  "H_or_provider_calls": 0,
+  "operator_requirements": [
+    "Capture original exit code, stdout and stderr regardless of failure",
+    "Do not dispatch until root source review/publication and separate explicit GO",
+    "Do not bypass frozen input/environment admission",
+    "On timeout/unknown only read existing output/receipt; never re-execute under same or changed key"
+  ],
+  "resource_enforcement": {
+    "child": "sched_setaffinity1 + RLIMIT_AS128MiB + RLIMIT_CPU5s + RLIMIT_FSIZE4MiB; SIGALRM8s",
+    "science_acceptance": "6 seconds since child limits installed",
+    "outer": "GNU timeout --signal=KILL 10s; no foreground flag",
+    "cgroup_memory_claim": false
+  },
+  "Rust_tests_or_CI": "NOT_RUN"
+}

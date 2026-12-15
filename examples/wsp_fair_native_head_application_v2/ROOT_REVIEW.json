@@ -1,0 +1,32 @@
+{
+  "schema": "wsp-native-head-root-review-v2",
+  "status": "SOURCE_REVIEW_ACCEPTED_EXECUTION_NOT_DISPATCHED",
+  "date_utc": "2026-12-15",
+  "input_packet": {
+    "blob": "ea04623cd9f323f826c41853242f73f9ffb77f66",
+    "sha256": "78ce50ec710ff27c38f33b47071804ab526bda92bf731e9e56a1083af82c3c4e"
+  },
+  "source_v2_identity": {
+    "bytes": 22917,
+    "sha256": "94f185ba235e50364e441178e6344298893f9bb3299a9e34949b76f98fc81a5c"
+  },
+  "diff_verified": "Only output directory and request identity in run_once.py; vendor source and input pins byte-identical. Plan/request/seal identities updated consistently.",
+  "scope": "Exactly four native calls for LP and PG replay and inverse on isolated actual fit53 copies. No fresh candidate, model forward, optimizer, DP, training, build, Rust tests or quality claim.",
+  "limits": {
+    "native_calls": 4,
+    "cpu_seconds": 5,
+    "science_wall_seconds": 6,
+    "alarm_seconds": 8,
+    "outer_wall_seconds": 10,
+    "as_bytes": 134217728
+  },
+  "persistence": "File fsync and post-run readback, then Git retention. No directory-fsync/power-loss durability claim.",
+  "remaining_before_dispatch": [
+    "Create-only materialization",
+    "Source syntax and exact input/environment metadata admission",
+    "Root one-shot GO record"
+  ],
+  "original_v1_dispatches": 0,
+  "v2_dispatches": 0,
+  "rollback": "Inverse of actual returned forward buffer using exact expected old bits; every head word and entire rebuilt canonical object must match; failure/unknown preserves evidence without speculative inverse or retry."
+}
