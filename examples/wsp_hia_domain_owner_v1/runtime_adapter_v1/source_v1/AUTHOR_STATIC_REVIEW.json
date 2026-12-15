@@ -1,0 +1,103 @@
+{
+  "schema": "wsp-domain-runtime-fragment-author-static-v1",
+  "kind": "AUTHOR_SELF_REVIEW_NOT_INDEPENDENT_OR_COMPILED",
+  "base_commit": "f9dfe4f4b7ddebe0f715c051b0a1dac31316fbf9",
+  "source_headers_tabs": {
+    "owner_contract.rs": {
+      "apache_header": true,
+      "leading_space_indents": 0
+    },
+    "native_receipt_adapter.rs": {
+      "apache_header": true,
+      "leading_space_indents": 0
+    },
+    "owner_contract_tests.rs": {
+      "apache_header": true,
+      "leading_space_indents": 0
+    },
+    "runtime_entry.rs": {
+      "apache_header": true,
+      "leading_space_indents": 0
+    },
+    "native_receipt_adapter_tests.rs": {
+      "apache_header": true,
+      "leading_space_indents": 0
+    },
+    "mod.rs": {
+      "apache_header": true,
+      "leading_space_indents": 0
+    }
+  },
+  "tests_declared": 30,
+  "tests_executed": 0,
+  "rustfmt_executed": 0,
+  "Rust_compile": 0,
+  "host_calls": 0,
+  "native": 0,
+  "model": 0,
+  "DP": 0,
+  "Git_ref_changes": 0,
+  "literal_patch": {
+    "mod_line": 74,
+    "server_line": 564,
+    "added_handler_lines": 22,
+    "reverse_mod_exact": true,
+    "reverse_server_exact": true,
+    "base_mod": {
+      "bytes": 3632,
+      "sha256": "466acfbc7b51a8d2cc23eca65ee29a07433dcb60d57efac4740654145245dfc5"
+    },
+    "base_server": {
+      "bytes": 191135,
+      "sha256": "6b923aa1139cf131e3e2367c9d5c0931f9dac7641b35eeec615867e543180cb1"
+    },
+    "proposal_mod": {
+      "bytes": 3665,
+      "sha256": "74a00c35d8acc5ed3325b52cfb98f17b4bec7445b8c59d89f2eb0fffca496912"
+    },
+    "proposal_server": {
+      "bytes": 192009,
+      "sha256": "ecf5fdfcd8b4af65a10186699fac6c7a93079d9b31303ca76bebb81cd6000859"
+    }
+  },
+  "limitations": [
+    "No production ModelStore or EvidenceResolver supplied",
+    "No single-call runner registered",
+    "No mutation enabling path in execute_disabled",
+    "No arbitrary-crash restoration claim",
+    "No permission to launch or change main/ref"
+  ],
+  "hia_gate": {
+    "manifest": "da13988d996eaf104d85fafb58bc68d6bdf7e143",
+    "protocol_sha256": "214db76bd9443fa92df354c5eea9ecdef1d35c6f929ca8836d4743a127bda985",
+    "source_revision": 2,
+    "declared_synthetic_cases": 52,
+    "actual_build": 0,
+    "actual_qualification": 0
+  },
+  "recovery_strengthening": {
+    "reason": "Do not publish a restored generation from an inverse summary when original execution or reconstruction fence remains unresolved.",
+    "additional_internal_prerequisites": [
+      "original_terminal_authenticated",
+      "native_return_and_state_exact",
+      "reconstructed_state_durably_fenced"
+    ],
+    "new_test_functions": 2,
+    "tests_executed": 0
+  },
+  "pinned_existing_apis": {
+    "native_rs": "dcb0c9af1dd1a8959d1d68cd8485792c28bdf0db",
+    "native_observation_rs": "2851c4327d37128b9a02475ea9de3b2cdaed67c4",
+    "runtime_jobs_rs": "e95517d52f6ff0ca822184c889c4d2088d740571",
+    "caller_scope_rs": "ea360b7627695d212fd4fbe9f7e71d1dc8858591",
+    "effect_owner_fence_rs": "1eafd5b8813095cb0e4ae5ebc448cf8357c42a6d"
+  },
+  "actual_checks": [
+    "Text-only matching to exact existing API signatures and opaque witness methods",
+    "Text-only registration patch inverse to pinned main module/server",
+    "Apache header and hard-tab-leading-indent count",
+    "Count of 30 Rust #[test] declarations; no tests run",
+    "No new untrusted execution route or runtime configuration entry enabled"
+  ],
+  "active_file_count": 11
+}

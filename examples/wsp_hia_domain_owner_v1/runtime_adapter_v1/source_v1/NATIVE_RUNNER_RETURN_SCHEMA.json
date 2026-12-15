@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unexecuted future one-call qualified gate runner contract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "protocol_sha256",
+    "qualified_image_sha256",
+    "entry",
+    "before_state_sha256",
+    "event_sha256",
+    "event_manifest_sha256",
+    "controller_authority_sha256",
+    "ndu_authority_sha256",
+    "native_calls",
+    "full_u64_return",
+    "state_after_hex",
+    "state_after_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "hepta-wsp-domain-gate-return-v1"
+    },
+    "entry": {
+      "const": "wspdomv1_f9"
+    },
+    "native_calls": {
+      "const": "1"
+    },
+    "full_u64_return": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    },
+    "state_after_hex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{2048}$"
+    },
+    "protocol_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "qualified_image_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "before_state_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "event_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "event_manifest_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "controller_authority_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "ndu_authority_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "state_after_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "comment": "Schema only is not authority. native_receipt_adapter additionally requires original opaque NativeTerminalOutput and exact ProcessStart request digest. No runner registered or called by this package."
+}

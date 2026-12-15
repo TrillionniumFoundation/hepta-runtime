@@ -1,0 +1,34 @@
+diff --git a/src/mcp/mod.rs b/src/mcp/mod.rs
+--- a/src/mcp/mod.rs
++++ b/src/mcp/mod.rs
+@@ -74,1 +74,2 @@
+ pub mod weight;
++pub(crate) mod wsp_domain_owner;
+diff --git a/src/mcp/server.rs b/src/mcp/server.rs
+--- a/src/mcp/server.rs
++++ b/src/mcp/server.rs
+@@ -564,2 +564,24 @@
+ #[tool_router]
+ impl OctofsServer {
++	#[tool(
++		title = "WSP Domain (Disabled Research Contract)",
++		annotations(
++			read_only_hint = true,
++			destructive_hint = false,
++			idempotent_hint = true,
++			open_world_hint = false
++		),
++		description = "Disabled research-domain contract. Reports that no qualified registered model owner is enabled. Does not edit weights, invoke HIA, adopt models, or change service/cache generations."
++	)]
++	async fn wsp_domain(
++		&self,
++		Parameters(params): Parameters<crate::mcp::wsp_domain_owner::owner_contract::DomainRequest>,
++		context: RequestContext<RoleServer>,
++	) -> Result<String, String> {
++		self.ensure_session_workdir(&context);
++		let scope = self.owner_binding
++			.resolve(&context, self.search_owner.as_ref().as_deref())
++			.map_err(|error| error.to_string())?;
++		crate::mcp::wsp_domain_owner::execute_disabled(&scope, params)
++			.map_err(|error| error.to_string())
++	}
