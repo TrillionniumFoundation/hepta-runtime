@@ -1,0 +1,46 @@
+{
+  "schema": "Q147-independent-single-audit-request-v1",
+  "request_id": "wsp-q147-independent-exact-audit-20261215-5177-v1",
+  "authorization": "Root explicitly authorized one independent exact audit.",
+  "source": {
+    "bytes": 20108,
+    "sha256": "f3b1b5fcee3998cbd0345792c3e3dc73b57b440306a96d84a8116a5aa818bca0"
+  },
+  "plan": {
+    "bytes": 1778,
+    "sha256": "abad8b28005a4e5bd88f9255a0ff9ceeac34ddbcbaf49e27e6eca0bc361643aa"
+  },
+  "cwd": "/dev/shm/wsp_5177_q147_fixed_witness_v2/audit_source_v1",
+  "argv": [
+    "/usr/bin/timeout",
+    "--signal=TERM",
+    "--kill-after=2s",
+    "28s",
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12",
+    "/dev/shm/wsp_5177_q147_fixed_witness_v2/audit_source_v1/independent_audit.py",
+    "--source-sha256",
+    "f3b1b5fcee3998cbd0345792c3e3dc73b57b440306a96d84a8116a5aa818bca0",
+    "--plan-sha256",
+    "abad8b28005a4e5bd88f9255a0ff9ceeac34ddbcbaf49e27e6eca0bc361643aa"
+  ],
+  "outer_hard_seconds": 30,
+  "limits": {
+    "CPU_count": 1,
+    "address_space_bytes": 268435456,
+    "CPU_seconds": 20,
+    "inner_wall_seconds": 25,
+    "outer_hard_seconds": 30,
+    "minimum_free_disk_bytes": 67108864,
+    "output_bytes": 4194304,
+    "selected_support": 46,
+    "original_row_table_lines": 18655,
+    "maximum_worlds": 32,
+    "maximum_parent_head_products": 4416,
+    "maximum_dual_coefficient_products": 4508,
+    "maximum_H_rows_decoded": 46,
+    "maximum_new_LP_QP_forward_DP": 0
+  },
+  "output": "/dev/shm/wsp_5177_q147_fixed_witness_v2/independent_audit_v1",
+  "one_attempt": true,
+  "no_retry": true
+}
