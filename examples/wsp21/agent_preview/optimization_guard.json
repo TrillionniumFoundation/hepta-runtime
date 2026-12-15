@@ -1,0 +1,11 @@
+{
+  "schema": "hepta.wsp21.agent-preview-optimization-refusal.v1",
+  "command": "python -O -B -m examples.wsp21.agent_preview.test_boundaries --runtime /path/not_used --source /path/not_used",
+  "test_boundaries_sha256": "12c1cb7c96446e99bc2cf0ce1b8efb39639aa9d4d7ae509169a09fc950af62f8",
+  "exit_code": 1,
+  "wall_time_seconds": 0.357159192,
+  "observed_output": "Traceback (most recent call last):\n  File \"<frozen runpy>\", line 198, in _run_module_as_main\n  File \"<frozen runpy>\", line 88, in _run_code\n  File \"/workspace/scratch/ef7f2d66edc9/runtime-wsp/examples/wsp21/agent_preview/test_boundaries.py\", line 167, in <module>\n    args=parser.parse_args();main(args.runtime,args.source)\n                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/ef7f2d66edc9/runtime-wsp/examples/wsp21/agent_preview/test_boundaries.py\", line 89, in main\n    raise RuntimeError('qualification requires Python optimization disabled')\nRuntimeError: qualification requires Python optimization disabled\n",
+  "required_error": "RuntimeError: qualification requires Python optimization disabled",
+  "passed": true,
+  "scope": "Targeted refusal before nonexistent runtime/source inputs are read. Does not rerun the native qualification or actual checkpoint demo."
+}
