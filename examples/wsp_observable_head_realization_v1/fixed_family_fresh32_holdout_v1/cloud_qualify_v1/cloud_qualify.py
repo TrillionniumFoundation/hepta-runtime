@@ -3,8 +3,8 @@ from pathlib import Path
 import ast,hashlib,json,os,resource,signal,stat,subprocess,sys,time,traceback,zipfile
 TASK="wsp-fresh32-colab-qualification-20261215-5177-v1"
 CARRIER_PIN={"bytes":146018,"sha256":"09b507e1a86767a7dde64f931f1932157cd9adf5b456a6abd74d86b22b30bd81"}
-SEAL_PIN={"path":"examples/wsp_observable_head_realization_v1/fixed_family_fresh32_holdout_v1/source_v1/SOURCE_SEAL.json","bytes":4290,"sha256":"0e78d82d648874efe0dbda5f7ba6e5902fec72f2663da6cfc11e1bb0e920472b"}
-PROTOCOL_PIN={"path":"examples/wsp_observable_head_realization_v1/fixed_family_fresh32_holdout_v1/source_v1/PROTOCOL_FROZEN.json","bytes":9383,"sha256":"10850e5d5dc21b3c5aac9acf45c02494d52acc103081378e1fd2ce06e4bd32a0"}
+SEAL_PIN={"bytes":4290,"sha256":"0e78d82d648874efe0dbda5f7ba6e5902fec72f2663da6cfc11e1bb0e920472b"}
+PROTOCOL_PIN={"bytes":9383,"sha256":"10850e5d5dc21b3c5aac9acf45c02494d52acc103081378e1fd2ce06e4bd32a0"}
 def need(ok,msg):
     if not ok:raise ValueError(msg)
 def ident(b):return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest()}
