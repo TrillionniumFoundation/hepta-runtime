@@ -1,0 +1,83 @@
+{
+  "schema": "hia.audit.scalar-record-native1-plan.v1",
+  "enabled": true,
+  "source": {
+    "repository": "TrillionniumFoundation/Hepta",
+    "commit": "b8bf96c52e1d40d82805f9f76e8496e29f51653d",
+    "parent": "72c59f1dce4aa204965647834ec19a74ee8fa04a",
+    "tree": "4e7145aac646fdb52763293a118702c1b06d8117",
+    "file_count": 3459,
+    "total_bytes": 94424331,
+    "authority_files": 1219
+  },
+  "controller": {
+    "commit": "ddec02f947e922565ac411f7eb230845de2f636c",
+    "tree": "3ce73c2a2e6cb8a364011cb2c53241554ca47efb",
+    "branch": "audit/hia-scalar-record-native-a6095"
+  },
+  "entrypoints": [
+    "tools/replay_hia_selfhost_cold.py",
+    "tools/run_hia_unittest_gate.py"
+  ],
+  "native_selector": "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineNativeTests",
+  "native_ids": [
+    "tests.test_hia_scalar_record_pipeline_source.ScalarRecordPipelineNativeTests.test_actual_original_record_lowering_object_and_native_field_refusal"
+  ],
+  "bounds": {
+    "cold_qualification_seconds": 180,
+    "cold_cleanup_seconds": 3,
+    "public_call_seconds": 20,
+    "negative_call_has_separate_original_budget": true,
+    "native1_total_owner_seconds": null,
+    "transport_job_minutes": 20,
+    "source_observation_seconds": 60,
+    "evidence_read_seconds": 30,
+    "log_unique_raw_cap_bytes": 6291456,
+    "original_product_budgets_changed": false
+  },
+  "fixture": {
+    "cold_scope": "MATCHING_SOURCE_COLD_BUILD",
+    "owner_images": 11,
+    "selected_owner_groups": 5,
+    "primitive_pipeline": "original four-stage bundle",
+    "positive": "original scalar record.make/get/unpack reaches native owners and object output",
+    "negative": "in-profile unknown field reaches native functions owner and returns E_HIA_TYPE",
+    "primitive_VM_oracle_cases": 8,
+    "generated_object_executed": false
+  },
+  "source_map": {
+    "bytes": 956284,
+    "sha256": "93953f8634fc127759807788fbac9bc55e126b205d6fb9425b9dfb898ae3a5bc",
+    "git_blob": "2ecbc09b219fc0d6561a5562c36984e6437b5184"
+  },
+  "source_preparer": {
+    "bytes": 10118,
+    "sha256": "12b9f6e35c7b515d2f2c459320be56d288376b8c95f947da674df79ed0cbc5d4",
+    "git_blob": "7ecc0b3e841c5111013b4bf9e1a00299f24878a4"
+  },
+  "supervisor": {
+    "bytes": 31249,
+    "sha256": "3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7",
+    "git_blob": "edb13a84224a58f2d79bca5b95eba22dd8b19573"
+  },
+  "readback": {
+    "bytes": 25523,
+    "sha256": "2e6b3041377d27a8fd19ffe10f1603efa609629aedd5b5f87462381f9ed1d8c3",
+    "git_blob": "04ec0712d3e5e099ee477620bc75db21c6faee95"
+  },
+  "scope": {
+    "product_commands": 2,
+    "native_tests": 1,
+    "extra_Source_tests": false,
+    "original_product_sources_modified": false,
+    "official_generation_rerun": false,
+    "broad_Native_workflow": false,
+    "Lean_or_SMT": false,
+    "MCP": false,
+    "device_execution": false,
+    "generated_object_execution": false,
+    "native1_total_budget_note": "Original Native1 has no separate total process-owner limit; 20 minutes is the outer transport-job ceiling, not a new product owner budget.",
+    "full_native_evidence": "Always upload original cold and Native1 trees, including all compiler/owner images, partial build records and raw failures; runner loss may prevent upload.",
+    "log_scope": "Complete fixed small originals and full source snapshots; nested qualification, copied owner image bytes and all other members remain artifact-only unless explicitly aliased."
+  }
+}
