@@ -484,6 +484,193 @@ class SelfhostObjectEvidenceControls(unittest.TestCase):
                     self.validate()
 
 
+class SelfhostKeywordObjectEvidenceControls(unittest.TestCase):
+    """Synthetic v2 identity controls; native MCP consumption runs only in its real gate."""
+
+    def setUp(self):
+        SelfhostObjectEvidenceControls.setUp(self)
+        self.keyword_bundle = {
+            "schema": "hepta.hia.keyword-compiler-provenance.v1",
+            "profile": "selfhost-keyword-modules-v1-linux-x86_64",
+            "qualification_report_sha256": "8" * 64,
+            "nested_report_sha256": "9" * 64,
+            "predecessor_compiler_sha256": "7" * 64,
+            "bundle_sha256": self.manifest["compiler_sha256"], "bundle_bytes": 66,
+            "adapter_bytes": 16, "adapter_sha256": "6" * 64,
+            "components": {
+                "initializer": {"source_sha256": "a" * 64, "image_sha256": "3" * 64, "image_bytes": 20},
+                "semantic": {"source_sha256": "b" * 64, "image_sha256": "4" * 64, "image_bytes": 30},
+                "packer": {"source_sha256": "c" * 64, "image_sha256": "5" * 64, "image_bytes": 40}},
+            "initialization": "private-workspace-initializer-before-semantic",
+            "qualification_wall_limit_seconds": 180, "cleanup_wall_limit_seconds": 3}
+        self.manifest.update(schema=integration.SELFHOST_KEYWORD_MANIFEST_SCHEMA,
+            compiler_family=integration.SELFHOST_KEYWORD_FAMILY,
+            profile="hepta.hia.program.selfhost-elf-linux-x86_64.v1",
+            target="x86_64-unknown-linux-gnu", output_profile="elf",
+            cold_report_sha256=self.cold_sha, keyword_bundle=copy.deepcopy(self.keyword_bundle),
+            source_sha256={
+                "examples/hia_bootstrap/selfhost_keyword_table.hepta": "a" * 64,
+                "examples/hia_bootstrap/selfhost_keyword_core.hepta": "b" * 64,
+                "examples/hia_bootstrap/selfhost_keyword_bundle_packer.hepta": "c" * 64,
+                "examples/hia_bootstrap/core_json_frontend.hepta": "d" * 64,
+                "examples/hia_bootstrap/core_json_cli_packer.hepta": "e" * 64,
+                "docs/HIA_SELFHOST_CORE_SUPPORT.json": "f" * 64})
+        self.producer.update(manifest_schema=integration.SELFHOST_KEYWORD_MANIFEST_SCHEMA,
+            compiler_family=integration.SELFHOST_KEYWORD_FAMILY,
+            qualification="builder_observed_keyword_qualification_identity_not_consumer_replay",
+            compiler_source_sha256=copy.deepcopy(self.manifest["source_sha256"]))
+        self.producer["compiler_provenance"].update(
+            compiler_family=integration.SELFHOST_KEYWORD_FAMILY,
+            keyword_bundle=copy.deepcopy(self.keyword_bundle))
+        raw = self.receipt["native_build"]["producer_receipt"]
+        for key, value in self.producer.items():
+            if key.startswith("compiler_"):
+                raw[key] = copy.deepcopy(value)
+        self.repin_producer()
+        self.selection = {"compiler_sha256": self.manifest["compiler_sha256"],
+            "executable_sha256": self.manifest["executable_sha256"],
+            "cold_report_sha256": self.cold_sha,
+            "predecessor_compiler_sha256": self.keyword_bundle["predecessor_compiler_sha256"],
+            "qualification_report_sha256": self.keyword_bundle["qualification_report_sha256"]}
+
+    def repin_producer(self):
+        self.pins["backend_sha256"] = sha256(integration.encoded({"producer": self.producer,
+            "worker_source_sha256": self.pins["worker_sha256"]})).hexdigest()
+        self.receipt["producer"] = copy.deepcopy(self.producer)
+        self.receipt["installation"] = copy.deepcopy(self.pins)
+        self.receipt["native_build"]["producer"] = copy.deepcopy(self.producer)
+        self.receipt["native_build"]["implementation_sha256"] = self.pins["backend_sha256"]
+        self.encoding["checks"][0]["checker"]["installation"] = copy.deepcopy(self.pins)
+
+    def validate(self):
+        integration.validate_selfhost_object_capture(self.build, self.receipt, self.encoding, self.data,
+            pins=self.pins, producer=self.producer, manifest=self.manifest,
+            manifest_sha256=self.manifest_sha, cold_report_sha256=self.cold_sha,
+            expected_keyword_bundle=self.keyword_bundle)
+
+    def validate_selection(self):
+        integration.validate_keyword_compiler_selection(self.manifest,
+            expected_keyword_bundle=self.keyword_bundle, **self.selection)
+
+    def test_explicit_v2_capture_preserves_the_complete_bundle_and_original_selection(self):
+        self.validate_selection()
+        self.validate()
+        self.assertNotEqual(self.keyword_bundle["components"]["semantic"]["image_sha256"],
+                            self.manifest["compiler_sha256"])
+        self.assertNotEqual(self.keyword_bundle["components"]["packer"]["image_sha256"],
+                            self.manifest["packer_sha256"])
+
+    def test_original_schema_less_classic_fixture_remains_classic(self):
+        classic = SelfhostObjectEvidenceControls()
+        classic.setUp()
+        classic.validate()
+        with self.assertRaisesRegex(RuntimeError, "admitted complete B3"):
+            integration.validate_selfhost_object_capture(
+                classic.build, classic.receipt, classic.encoding, classic.data,
+                pins=classic.pins, producer=classic.producer, manifest=classic.manifest,
+                manifest_sha256=classic.manifest_sha, cold_report_sha256=classic.cold_sha,
+                expected_keyword_bundle=self.keyword_bundle)
+
+    def test_v2_capture_requires_explicit_admitted_keyword_bundle(self):
+        with self.assertRaisesRegex(RuntimeError, "explicit original bundle provenance"):
+            integration.validate_selfhost_object_capture(self.build, self.receipt, self.encoding, self.data,
+                pins=self.pins, producer=self.producer, manifest=self.manifest,
+                manifest_sha256=self.manifest_sha, cold_report_sha256=self.cold_sha)
+
+    def test_old_manifest_or_family_cannot_claim_keyword_selection(self):
+        for mutation in ("classic_schema", "missing_schema", "manifest_family", "producer_schema",
+                         "producer_family", "qualification_scope"):
+            with self.subTest(mutation=mutation):
+                self.setUp()
+                if mutation == "classic_schema":
+                    self.manifest["schema"] = "hepta.hia.program-selfhost-compiler.v1"
+                elif mutation == "missing_schema":
+                    self.manifest.pop("schema")
+                elif mutation == "manifest_family":
+                    self.manifest["compiler_family"] = "classic"
+                elif mutation == "producer_schema":
+                    self.producer["manifest_schema"] = "hepta.hia.program-selfhost-compiler.v1"
+                elif mutation == "producer_family":
+                    self.producer["compiler_family"] = "classic"
+                else:
+                    self.producer["qualification"] = "independent_qualification_replay"
+                self.repin_producer()
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
+    def test_manifest_and_tool_receipt_bind_every_original_component(self):
+        for location in ("manifest", "discovery", "native_producer", "raw_receipt"):
+            for field, changed in (("image_sha256", "0" * 64), ("image_bytes", 20.0)):
+                with self.subTest(location=location, field=field):
+                    self.setUp()
+                    if location == "manifest":
+                        bundle = self.manifest["keyword_bundle"]
+                    elif location == "discovery":
+                        bundle = self.producer["compiler_provenance"]["keyword_bundle"]
+                    elif location == "native_producer":
+                        bundle = self.receipt["native_build"]["producer"]["compiler_provenance"]["keyword_bundle"]
+                    else:
+                        bundle = self.receipt["native_build"]["producer_receipt"]["compiler_provenance"]["keyword_bundle"]
+                    bundle["components"]["initializer"][field] = changed
+                    if location == "discovery":
+                        self.repin_producer()
+                    with self.assertRaises(RuntimeError):
+                        self.validate()
+
+    def test_partial_expected_provenance_is_not_a_full_qualification(self):
+        for field in ("nested_report_sha256", "adapter_sha256", "predecessor_compiler_sha256",
+                      "qualification_wall_limit_seconds", "components"):
+            with self.subTest(field=field):
+                self.setUp()
+                self.keyword_bundle.pop(field)
+                self.manifest["keyword_bundle"] = copy.deepcopy(self.keyword_bundle)
+                with self.assertRaisesRegex(RuntimeError, "complete original bundle provenance"):
+                    self.validate_selection()
+        self.setUp()
+        self.keyword_bundle["components"].pop("initializer")
+        self.manifest["keyword_bundle"] = copy.deepcopy(self.keyword_bundle)
+        with self.assertRaisesRegex(RuntimeError, "complete original bundle provenance"):
+            self.validate_selection()
+
+    def test_selection_keeps_original_cold_predecessor_full_bundle_and_executable(self):
+        for field in self.selection:
+            with self.subTest(field=field):
+                self.setUp()
+                self.selection[field] = "0" * 64
+                with self.assertRaises(RuntimeError):
+                    self.validate_selection()
+        for field, value in (("target", "aarch64-linux-android"), ("output_profile", "raw")):
+            with self.subTest(field=field):
+                self.setUp()
+                self.manifest[field] = value
+                with self.assertRaises(RuntimeError):
+                    self.validate_selection()
+
+    def test_keyword_cli_retains_classic_control_and_disposable_runner_requirement(self):
+        arguments = ["--runtime", "unused", "--runtime-source", "unused", "--hepta", "unused",
+            "--expected-runtime-source", "a" * 40, "--expected-hepta-source", "b" * 40,
+            "--cold-report", "unused", "--output", "unused", "--allow-disposable-sshd",
+            "--selfhost-keyword-qualification", "unused-keyword.json"]
+        real_flags = integration.sys.flags
+
+        class IsolatedFlags:
+            isolated = 1
+
+            def __getattr__(self, name):
+                return getattr(real_flags, name)
+
+        with mock.patch.object(integration.sys, "flags", IsolatedFlags()), \
+                mock.patch.object(integration.sys, "dont_write_bytecode", True), \
+                mock.patch.dict(integration.os.environ,
+                    {"GITHUB_ACTIONS": "false", "RUNNER_ENVIRONMENT": "self-hosted"}, clear=True), \
+                mock.patch.object(integration.subprocess, "Popen", side_effect=AssertionError("process started")) as started:
+            with self.assertRaisesRegex(RuntimeError, "original classic object-only control"):
+                integration.main(arguments)
+            with self.assertRaisesRegex(RuntimeError, "explicitly authorized disposable GitHub-hosted"):
+                integration.main(arguments + ["--selfhost-object-producer"])
+            started.assert_not_called()
+
+
 class SelfhostObjectConsumerControls(unittest.TestCase):
     """Evidence controls only; real object execution belongs to the hosted gate."""
 

@@ -645,23 +645,88 @@ def invocation_matches(result, lease):
             "native consumer did not execute the exact retained generation")
 
 
+SELFHOST_KEYWORD_MANIFEST_SCHEMA = "hepta.hia.program-selfhost-compiler.v2"
+SELFHOST_KEYWORD_FAMILY = "keyword-modules-v1"
+
+
+def keyword_compiler_provenance(manifest, expected_keyword_bundle):
+    """Bind the complete admission result, without replaying qualification here."""
+    require(type(expected_keyword_bundle) is dict
+            and set(expected_keyword_bundle) == {"schema", "profile",
+                "qualification_report_sha256", "nested_report_sha256",
+                "predecessor_compiler_sha256", "bundle_sha256", "bundle_bytes",
+                "adapter_bytes", "adapter_sha256", "components", "initialization",
+                "qualification_wall_limit_seconds", "cleanup_wall_limit_seconds"}
+            and expected_keyword_bundle.get("schema") == "hepta.hia.keyword-compiler-provenance.v1"
+            and expected_keyword_bundle.get("profile") == "selfhost-keyword-modules-v1-linux-x86_64"
+            and expected_keyword_bundle.get("initialization") == "private-workspace-initializer-before-semantic"
+            and encoded(expected_keyword_bundle.get("qualification_wall_limit_seconds")) == b"180"
+            and encoded(expected_keyword_bundle.get("cleanup_wall_limit_seconds")) == b"3"
+            and type(expected_keyword_bundle.get("components")) is dict
+            and set(expected_keyword_bundle["components"]) == {"initializer", "semantic", "packer"}
+            and all(type(component) is dict
+                    and set(component) == {"source_sha256", "image_sha256", "image_bytes"}
+                    for component in expected_keyword_bundle["components"].values()),
+            "keyword selection requires complete original bundle provenance")
+    require(manifest.get("schema") == SELFHOST_KEYWORD_MANIFEST_SCHEMA
+            and manifest.get("compiler_family") == SELFHOST_KEYWORD_FAMILY
+            and encoded(manifest.get("keyword_bundle")) == encoded(expected_keyword_bundle)
+            and manifest.get("compiler_sha256") == expected_keyword_bundle["bundle_sha256"],
+            "keyword selection differs from the admitted complete B3 initialized bundle")
+    return {**{key: manifest[key] for key in
+               ("compiler_sha256", "frontend_sha256", "packer_sha256")},
+            "compiler_family": SELFHOST_KEYWORD_FAMILY,
+            "keyword_bundle": copy.deepcopy(expected_keyword_bundle)}
+
+
+def validate_keyword_compiler_selection(manifest, *, expected_keyword_bundle,
+        compiler_sha256, executable_sha256, cold_report_sha256,
+        predecessor_compiler_sha256, qualification_report_sha256):
+    """Check a real builder's v2 selection against separately retained input bytes."""
+    keyword_compiler_provenance(manifest, expected_keyword_bundle)
+    require(manifest.get("profile") == "hepta.hia.program.selfhost-elf-linux-x86_64.v1"
+            and manifest.get("target") == "x86_64-unknown-linux-gnu"
+            and manifest.get("output_profile") == "elf"
+            and manifest.get("compiler_sha256") == compiler_sha256
+            and manifest.get("executable_sha256") == executable_sha256
+            and manifest.get("cold_report_sha256") == cold_report_sha256
+            and expected_keyword_bundle["predecessor_compiler_sha256"] == predecessor_compiler_sha256
+            and expected_keyword_bundle["qualification_report_sha256"] == qualification_report_sha256,
+            "keyword compiler lost its original cold predecessor, qualification, or executable identity")
+
+
 def validate_selfhost_object_capture(build, receipt, encoding, data, *, pins, producer,
-                                     manifest, manifest_sha256, cold_report_sha256):
+                                     manifest, manifest_sha256, cold_report_sha256,
+                                     expected_keyword_bundle=None):
     """Check one tool-returned object observation against its admitted producer."""
     require(build.get("codegen_backend") == "hia-selfhost"
             and all(build.get(field) is False for field in (
                 "llvm_codegen_used", "external_assembler_used", "linker_used",
                 "native_execution_observed", "adopted")),
             "selfhost object emission changed its declared scope")
+    provenance = {key: manifest[key] for key in
+                  ("compiler_sha256", "frontend_sha256", "packer_sha256")}
+    if expected_keyword_bundle is None:
+        require(manifest.get("schema") != SELFHOST_KEYWORD_MANIFEST_SCHEMA
+                and "compiler_family" not in manifest and "keyword_bundle" not in manifest
+                and producer.get("manifest_schema") != SELFHOST_KEYWORD_MANIFEST_SCHEMA
+                and "compiler_family" not in producer,
+                "keyword object capture requires its explicit original bundle provenance")
+    else:
+        provenance = keyword_compiler_provenance(manifest, expected_keyword_bundle)
+        require(producer.get("manifest_schema") == SELFHOST_KEYWORD_MANIFEST_SCHEMA
+                and producer.get("compiler_family") == SELFHOST_KEYWORD_FAMILY
+                and producer.get("qualification") ==
+                    "builder_observed_keyword_qualification_identity_not_consumer_replay",
+                "keyword discovery did not retain its actual v2 compiler family and bounded qualification")
     expected = {"compiler_manifest_sha256": manifest_sha256,
                 "compiler_executable_sha256": manifest["executable_sha256"],
                 "compiler_source_sha256": manifest["source_sha256"],
                 "compiler_cold_report_sha256": cold_report_sha256,
-                "compiler_provenance": {key: manifest[key] for key in
-                    ("compiler_sha256", "frontend_sha256", "packer_sha256")}}
+                "compiler_provenance": provenance}
     require(producer.get("kind") == "selfhost"
             and producer.get("whole_worker_self_hosted") is False
-            and all(producer.get(key) == value for key, value in expected.items())
+            and all(encoded(producer.get(key)) == encoded(value) for key, value in expected.items())
             and sha256(encoded({"producer": producer,
                 "worker_source_sha256": pins["worker_sha256"]})).hexdigest() == pins["backend_sha256"],
             "selfhost discovery differs from the pinned compiler or installed backend")
@@ -669,7 +734,7 @@ def validate_selfhost_object_capture(build, receipt, encoding, data, *, pins, pr
     raw = native.get("producer_receipt", {})
     artifact_sha = sha256(data).hexdigest()
     require(receipt.get("schema") == "hepta.hia.agent.build.v2"
-            and receipt.get("producer") == native.get("producer") == producer
+            and encoded(receipt.get("producer")) == encoded(native.get("producer")) == encoded(producer)
             and receipt.get("installation") == pins
             and receipt.get("native_artifact") == build["native_artifact"]
             and receipt.get("candidate") == build["candidate"]
@@ -681,7 +746,7 @@ def validate_selfhost_object_capture(build, receipt, encoding, data, *, pins, pr
             and raw.get("schema") == "hepta.hia.program.selfhost-native.v1"
             and raw.get("ok") is True and raw.get("kind") == "object"
             and raw.get("status") == "native_emitted_not_executed"
-            and all(raw.get(key) == value for key, value in expected.items())
+            and all(encoded(raw.get(key)) == encoded(value) for key, value in expected.items())
             and raw.get("artifact_sha256") == raw.get("object_sha256")
                 == receipt.get("object_sha256") == build["native_artifact"]["sha256"] == artifact_sha
             and type(raw.get("artifact_bytes")) is int and raw["artifact_bytes"] == len(data),
@@ -3714,6 +3779,8 @@ def main(argv=None):
     parser.add_argument("--allow-disposable-sshd", action="store_true")
     parser.add_argument("--selfhost-object-producer", action="store_true",
                         help="Also qualify the pinned standalone selfhost object path")
+    parser.add_argument("--selfhost-keyword-qualification", type=Path,
+                        help="Also qualify the complete initialized keyword B3 object producer from its original qualification")
     parser.add_argument("--selfhost-scalar-shared-producer", action="store_true",
                         help="Also qualify explicit pure-u8 scalar shared delivery and independent proof")
     parser.add_argument("--selfhost-scalar-shared-execution", action="store_true",
@@ -3735,6 +3802,8 @@ def main(argv=None):
             help="Explicit three-owner Typed compile-only selection; all seven fields are required")
     args = parser.parse_args(argv)
     typed_selection = typed_workspace_selection(args)
+    require(args.selfhost_keyword_qualification is None or args.selfhost_object_producer,
+            "keyword qualification retains the original classic object-only control scenario")
     require(not args.selfhost_scalar_leaf_execution or args.selfhost_scalar_shared_execution,
             "native leaf qualification retains every original object/shared/execution control")
     require(not args.selfhost_scalar_shared_execution or args.selfhost_scalar_shared_producer,
@@ -3775,6 +3844,7 @@ def main(argv=None):
     journal = (output / "calls.jsonl").open("xb")
     ssh = transport = consumer = client = None
     selfhost_client = None
+    selfhost_keyword_client = None
     selfhost_shared_client = None
     selfhost_execution_client = None
     typed_workspace_client = None
@@ -4153,6 +4223,163 @@ def main(argv=None):
                 receipt=receipt, environment=env)
             report["checks"]["selfhost_MCP_object_matches_public_CLI_object"] = True
             report["checks"]["selfhost_MCP_object_executed_all_256_u8_inputs"] = True
+            save()
+
+        if args.selfhost_keyword_qualification is not None:
+            close_transport()
+            check_import_sources()
+            from tools.hia_keyword_compiler_admission import KeywordCompilerAdmission
+            keyword_output = output / "selfhost-keyword"
+            keyword_private = private / "selfhost-keyword"
+            keyword_output.mkdir(mode=0o700)
+            keyword_private.mkdir(mode=0o700)
+            keyword_qualification = args.selfhost_keyword_qualification.resolve()
+            keyword_compiler = keyword_qualification.with_suffix(".evidence") / "B3-bundle.image.bin"
+            keyword_admission = KeywordCompilerAdmission(
+                keyword_compiler, args.cold_report.resolve(), keyword_qualification)
+            keyword_bundle = keyword_admission.provenance()
+            keyword = {"status": "STARTED", "qualification_path": str(keyword_qualification),
+                "compiler_path": str(keyword_compiler), "admitted_keyword_bundle": keyword_bundle,
+                "scope": {"output_kind": "object", "codegen": "canonical",
+                    "qualification": "original_cold_and_keyword_reports_read_by_builder",
+                    "worker_json_and_journal": "hosted_python",
+                    "operator_pin_is_correctness_proof": False,
+                    "independent_machine_refinement_proved": False,
+                    "mcp_shared_evaluate_or_adopt_qualified": False,
+                    "whole_worker_native": False, "production_deployed": False}}
+            report["selfhost_keyword_object"] = keyword
+            save()
+            keyword_executable = build_selfhost_compiler(keyword_output / "compiler", keyword_compiler,
+                args.cold_report.resolve(), output_profile="elf",
+                keyword_qualification=keyword_qualification)
+            keyword_manifest_path = keyword_executable.parent / "compiler-manifest.json"
+            keyword_manifest = json.loads(keyword_manifest_path.read_bytes())
+            keyword_manifest_sha = digest(keyword_manifest_path)
+            validate_keyword_compiler_selection(keyword_manifest, expected_keyword_bundle=keyword_bundle,
+                compiler_sha256=digest(keyword_compiler), executable_sha256=digest(keyword_executable),
+                cold_report_sha256=report["cold_report_sha256"],
+                predecessor_compiler_sha256=report["cold_source_binding"]["compiler_sha256"],
+                qualification_report_sha256=digest(keyword_qualification))
+            keyword_admission.check()
+            keyword_selected_command = [sys.executable, "-B", "-E", "-s", "-m", "hepta.hia_agent_worker",
+                "--installation-manifest", "--selfhost-compiler-manifest", str(keyword_manifest_path),
+                "--selfhost-compiler-sha256", keyword_manifest_sha]
+            keyword_selected = subprocess.run(keyword_selected_command, cwd=hepta, env=env,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)
+            (keyword_output / "installation.stdout.json").write_bytes(keyword_selected.stdout)
+            (keyword_output / "installation.stderr.log").write_bytes(keyword_selected.stderr)
+            require(keyword_selected.returncode == 0,
+                    "real worker rejected the qualified complete initialized keyword compiler")
+            keyword_pins = json.loads(keyword_selected.stdout)
+            require(set(keyword_pins) == {"worker_sha256", "backend_sha256", "catalog_sha256"}
+                    and keyword_pins["worker_sha256"] == pins["worker_sha256"]
+                    and keyword_pins["catalog_sha256"] == pins["catalog_sha256"]
+                    and keyword_pins["backend_sha256"] not in
+                        (pins["backend_sha256"], selected_pins["backend_sha256"]),
+                    "keyword installation lost its common source or separate v2 producer identity")
+            keyword_config = copy.deepcopy(config)
+            keyword_config["state_dir"] = str(keyword_private / "controller-state")
+            keyword_config["hosts"]["loopback"]["remote_state_dir"] = str(keyword_private / "owner-state")
+            keyword_config["hia_worker"].update(keyword_pins,
+                state_root=str(keyword_private / "worker-state"),
+                selfhost_compiler_manifest=str(keyword_manifest_path),
+                selfhost_compiler_sha256=keyword_manifest_sha)
+            keyword_config["hia_worker"].pop("native_helpers_manifest")
+            keyword_config["hia_worker"].pop("native_helpers_sha256")
+            keyword_config_path = keyword_output / "runtime-config.json"
+            write_json(keyword_config_path, keyword_config)
+            transport = open_transport(keyword_config_path)
+            verify_native(transport.list_tools())
+            selfhost_keyword_client = ToolClient(checked_call, catalog_path=catalog_path,
+                journal=lambda event: record(journal, event))
+            keyword.update(installation=keyword_pins, compiler_manifest_sha256=keyword_manifest_sha,
+                compiler_manifest=keyword_manifest,
+                compiler_build=json.loads((keyword_executable.parent / "build.json").read_bytes()),
+                calls=selfhost_keyword_client.records)
+            keyword_session = Session(selfhost_keyword_client,
+                prefix=campaign["request_prefix"] + "-selfhost-keyword")
+            require(keyword_session.manifest["installation"] == keyword_pins,
+                    "MCP discovery lost the keyword installation selection")
+            keyword_backend = keyword_session.read_json(keyword_session.manifest["profile_manifests"]["backend"])
+            require(keyword_backend["output_kinds"] == ["object"]
+                    and keyword_backend["core_schemas"] == ["hepta.hia.program.v8"]
+                    and keyword_backend["object_emission_external_tool"] is True
+                    and keyword_backend["object_emission_tool"] == "operator-pinned HIA selfhost compiler"
+                    and keyword_backend["external_assembler_used"] is False
+                    and keyword_backend["producer"].get("manifest_schema") == SELFHOST_KEYWORD_MANIFEST_SCHEMA
+                    and keyword_backend["producer"].get("compiler_family") == SELFHOST_KEYWORD_FAMILY,
+                    "keyword discovery advertised a different producer family or scope")
+            keyword_example = keyword_session.read_json(keyword_session.manifest["resources"]["examples"])
+            require(keyword_example["core"]["schema"] == "hepta.hia.program.v8",
+                    "keyword discovery did not supply an explicit v8 example")
+            keyword_session.freeze(keyword_example["workload"])
+            keyword_candidate = keyword_session.import_program(keyword_example["core"])
+            keyword_admitted = keyword_session.verify(keyword_candidate)
+            require(len(keyword_admitted["checks"]) == 1
+                    and keyword_admitted["checks"][0]["claim"] == "core_admission"
+                    and keyword_admitted["checks"][0]["status"] == "proved",
+                    "keyword discovery example did not receive Core admission")
+            keyword_emitted = keyword_session.emit(keyword_candidate,
+                receipts=[keyword_admitted["verification_receipt"]], kind="object")
+            keyword_emit_record = copy.deepcopy(selfhost_keyword_client.records[-1])
+            require(keyword_emit_record["tool"] == "hia_emit"
+                    and keyword_emit_record["response"]["result"] == keyword_emitted,
+                    "keyword emission lost its original tool request and response")
+            keyword_encoding = keyword_session.encoding(keyword_candidate, keyword_emitted)
+            keyword_receipt = keyword_session.read_json(keyword_emitted["build_receipt"])
+            keyword_data = keyword_session.read(keyword_emitted["native_artifact"])
+            validate_selfhost_object_capture(keyword_emitted, keyword_receipt, keyword_encoding, keyword_data,
+                pins=keyword_pins, producer=keyword_backend["producer"], manifest=keyword_manifest,
+                manifest_sha256=keyword_manifest_sha, cold_report_sha256=report["cold_report_sha256"],
+                expected_keyword_bundle=keyword_bundle)
+            require(keyword_session.read(keyword_receipt["object_artifact"]) == keyword_data,
+                    "keyword retained object differs from its emitted artifact")
+            keyword_object_path = keyword_output / "object.o"
+            keyword_object_path.write_bytes(keyword_data)
+            write_json(keyword_output / "build-receipt.json", keyword_receipt)
+            keyword.update(discovery=keyword_session.discovery, backend=keyword_backend,
+                example=keyword_example, candidate=keyword_candidate, core_admission=keyword_admitted,
+                emission=keyword_emitted, encoding=keyword_encoding, build_receipt=keyword_receipt,
+                original_emission=keyword_emit_record,
+                object_sha256=sha256(keyword_data).hexdigest(), object_bytes=len(keyword_data))
+            keyword["original_worker"] = retain_selected_worker_report(
+                transport, keyword_config, keyword_emit_record, keyword_pins, keyword_output, journal,
+                directory_name="original-emit-worker-output")
+            report["checks"]["keyword_full_B3_installed_through_actual_MCP_and_SSH"] = True
+            report["checks"]["keyword_v2_object_receipt_and_same_producer_encoding"] = True
+            save()
+            check_import_sources()
+            keyword["object_consumer"] = execute_selfhost_identity_object(keyword_example["core"], keyword_data,
+                object_path=keyword_object_path, output=keyword_output, private=keyword_private, hepta=hepta,
+                manifest_path=keyword_manifest_path, manifest_sha256=keyword_manifest_sha,
+                receipt=keyword_receipt, environment=env)
+            report["checks"]["keyword_MCP_object_matches_public_CLI_object"] = True
+            report["checks"]["keyword_MCP_object_executed_all_256_u8_inputs"] = True
+            save()
+            keyword_before_ids = job_ids(transport, journal)
+            close_transport()
+            transport = open_transport(keyword_config_path)
+            keyword_replay = selfhost_keyword_client.call("hia_emit", keyword_emit_record["arguments"])
+            require(encoded(keyword_replay) == encoded(keyword_emit_record["response"])
+                    and job_ids(transport, journal) == keyword_before_ids,
+                    "keyword completed replay changed its result or launched another owner")
+            keyword_owner = keyword["original_worker"]["owner"]
+            keyword_after_status = generic_call(transport, "process_status",
+                {"host": "loopback", "job_id": keyword_owner["id"]}, journal)
+            require(keyword_after_status.get("job_id") == keyword_owner["id"]
+                    and keyword_after_status.get("state") == "succeeded"
+                    and type(keyword_after_status.get("exit_code")) is int
+                    and keyword_after_status["exit_code"] == 0
+                    and keyword_after_status.get("terminal_publication_confirmed") is True,
+                    "keyword replay lost its original successful owner terminal result")
+            keyword_admission.check()
+            require(digest(keyword_manifest_path) == keyword_manifest_sha
+                    and digest(keyword_executable) == keyword_manifest["executable_sha256"],
+                    "keyword compiler selection changed during the actual MCP scenario")
+            check_import_sources()
+            keyword.update(status="PASS", replay=keyword_replay, owner_after_replay=keyword_after_status)
+            report["checks"]["keyword_restart_replay_keeps_original_owner"] = True
+            report["checks"]["keyword_original_qualification_and_compiler_bytes_preserved"] = True
             save()
 
 
@@ -6413,6 +6640,7 @@ def main(argv=None):
                     row["response"]["operation"]["job_id"]
                     for row in ((client.records if client is not None else [])
                                 + (selfhost_client.records if selfhost_client is not None else [])
+                                + (selfhost_keyword_client.records if selfhost_keyword_client is not None else [])
                                 + (selfhost_shared_client.records if selfhost_shared_client is not None else [])
                                 + (selfhost_execution_client.records if selfhost_execution_client is not None else [])
                                 + (selfhost_leaf_client.records if selfhost_leaf_client is not None else [])
