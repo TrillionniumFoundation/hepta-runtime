@@ -1,0 +1,13 @@
+# Exact structural refinement of native zero-margin comparisons
+
+The one frozen post-hoc audit completed successfully in 0.7119694140274078 seconds. It read 55 exact-identity files, decoded 16 original native input packets,16 native outputs and20 compressed witnesses, and independently checked all8032 fixed-policy interval containments. It performed32 boolean reverse inductions and16064 all-state paired decisions. The RESULT snapshot contains998329 checks; the stdout counter additionally includes six final evidence-write checks (998335). They are different serialization times, not different runs.
+
+For a common finite acyclic original normalized graph, write a selected policy row as reward b_i and aggregated nonnegative successor coefficients p_ij. Define E_i backward: the two selected original rows have exactly the same b_i and every p_ij, and E_j holds for every positive successor. At terminal rows the successor condition is empty. Reverse induction gives exact equality of the two ideal-real policy values whenever E_i holds. Duplicate edges are combined only in exact rational symbolic equality, not in the native rounded recurrence. Equality of rounded packets alone is insufficient and was not the proof.
+
+The verifier independently recomputed original fee collapse, reward rounding, probability-mass/L1 bounds, packet framing and source-action mapping from the retained original graph witnesses. It checked both symbolic equality and the old exact cached-value consistency. It does not re-decode the original raw graph, so graph-witness provenance remains the original frozen adapter execution.
+
+All32 fixed-policy/baseline comparisons now have zero UNRESOLVED states under the combined structural-plus-original-interval gate. In particular,Q26 versus A has31 positive certified states and428 exact-equality states in each IID law, and545 exact-equality states in each OOD law. Across2008 state/law pairs this gives62 positive and1946 zero differences,0 negative, within the original retained set.
+
+B35 versus A retains losses51/24/49/47 and Q26+B35 retains46/24/43/40 (IID learned/independent,OOD learned/independent). No original loss was relabeled. The original arithmetic-only reports remain intact. This closes the zero-margin numerical verification gap on these retained graphs; it does not establish fresh-schedule generalization or improve the candidate itself.
+
+New native/model/solver/training calls:0. New numerical Bellman value recurrences:0. Boolean proof recurrences:32. No production adoption. Full flags are bound by MANIFEST.json; all actual receipts are retained alongside the source and pre-execution plan.

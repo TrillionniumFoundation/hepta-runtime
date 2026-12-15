@@ -1,0 +1,184 @@
+{
+  "schema": "wsp-profile-activation-and-later-effect-contract-v1",
+  "status": "PREPARED_NOT_EXECUTED",
+  "root_semantic_review": {
+    "commit": "dc1314bbe6e9edb1f2612c991030da7ee4b786b0",
+    "path": "examples/wsp_native_candidate_transaction/local_adapter_v2/post_fence_metadata_v1/evidence/actual_not_ready/ROOT_SEMANTIC_REVIEW.json",
+    "bytes": 1513,
+    "sha256": "26d635742a0ecb255a060c509765e4ac713e98ba09ad7e0b3adb7f8667373a7b"
+  },
+  "original_activation_source": {
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "blob": "4e250cb4735db0c951ed03f0e590f1f713bf798a",
+    "bytes": 15230,
+    "sha256": "4ea6ed8396a9f2e970bc68e78cd70de566089ca6b811a06fa35f4d3fbd6d4396",
+    "entry": "prepare_profile.py activate"
+  },
+  "original_admission_source": {
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "blob": "40ab1d992d3b25033ba3962e8d193e8f34fe8569",
+    "bytes": 11694,
+    "sha256": "b0deb4fddefa718bef37abb9b000b642d824ad3b1ffa22204a5d228d15acac54",
+    "entry": "registry.effect_admission"
+  },
+  "original_source_protocol_sha256": "6e409bcbcb8cbf1588c512e2b1b35bea5bbe1859556ad0cc5463fb5557d5a7c4",
+  "actual_originals": {
+    "pending_sha256": "96b51510058891bced01a3aaa0fbacb5d9f834dad037ff49084341294305b225",
+    "review_required_sha256": "6b8d586d2e2519d51f6c7b3fbea4f024927cf7906a3ec589c3db7b7b5efb8f8f",
+    "registry_sha256": "dbd47c01e72e0d129acc0760f7edbe355b482436be54d507fbfa52ba1e83595c",
+    "pipeline_sha256": "c95b12d673ab9ed0ab7b210d9ebe033727673b8d2de16fc1fbb9dab78d610c24",
+    "scope": {
+      "generation_id": "d9a2d4f04f93c891adb8dd9988ffccf6e79097a658f7553485f7d7e3ee65f654",
+      "principal_uid": 1000,
+      "scope_id": "abf2cc2c47ca0c03b177fc0f5ca43dde5db7129c31eb032403b26d8c0d4aa717"
+    },
+    "profile_id": "fit53-retained-f64-local-v1",
+    "session_id": "ws_12a5ac0e805788dfe56b39f3"
+  },
+  "proposed_bytes_only": [
+    {
+      "path": "OPERATOR_REVIEW_PROPOSED.json",
+      "bytes": 604,
+      "sha256": "e3e031d5dd097632e27f8ba17c868b09ee3d7c30bafc2e5929e9db3400a80224"
+    },
+    {
+      "path": "EXPECTED_PROFILE_READY_NOT_EXECUTED.json",
+      "bytes": 8922,
+      "sha256": "3c99069ab896c393a5069621b7cbffdfdd3b1e39889eb1da8ced6446a82cd5d6"
+    },
+    {
+      "path": "TRANSACTION_REQUEST_PROPOSED.json",
+      "bytes": 1236,
+      "sha256": "c36ffdcd862a9329854223d79e4cbcae0a7a24a8570566e41a9a71a58ea57137"
+    },
+    {
+      "path": "EFFECT_ADMISSION_PROPOSED.json",
+      "bytes": 436,
+      "sha256": "d345b93849f0f42b01c6f47f1a9a392e6fa3e5a3eb4a943dba036ce09bc3c1ab"
+    }
+  ],
+  "review_allowed_changes": {
+    "claims_reviewed": [
+      false,
+      true
+    ],
+    "reviewed_components": {
+      "from": [],
+      "to": [
+        "weights",
+        "encoder",
+        "tokenizer",
+        "preprocessor",
+        "projection",
+        "features",
+        "input_world_law",
+        "numeric_profile",
+        "generation"
+      ]
+    },
+    "typed_na_claims": {
+      "from": [],
+      "to": [
+        "tokenizer"
+      ]
+    }
+  },
+  "profile_allowed_changes": {
+    "status": [
+      "NOT_READY",
+      "READY"
+    ],
+    "unresolved": "original one pending-review reason -> []",
+    "files_review": {
+      "path": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/txn_local_adapter_20261214_5177_v2/profile_context_after_application_fence_v1/proposal/OPERATOR_REVIEW_APPROVED.json",
+      "bytes": 604,
+      "sha256": "e3e031d5dd097632e27f8ba17c868b09ee3d7c30bafc2e5929e9db3400a80224"
+    },
+    "all_other_fields_and_26_other_proof_roles": "identical to actual original PROFILE_NOT_READY"
+  },
+  "activate_argv": [
+    "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "-B",
+    "-E",
+    "-s",
+    "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/txn_local_adapter_20261214_5177_v2/source_v2/prepare_profile.py",
+    "activate",
+    "--proposal",
+    "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/txn_local_adapter_20261214_5177_v2/profile_context_after_application_fence_v1/proposal/PROFILE_NOT_READY.json",
+    "--proposal-sha256",
+    "96b51510058891bced01a3aaa0fbacb5d9f834dad037ff49084341294305b225",
+    "--review",
+    "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/txn_local_adapter_20261214_5177_v2/profile_context_after_application_fence_v1/proposal/OPERATOR_REVIEW_APPROVED.json",
+    "--review-sha256",
+    "e3e031d5dd097632e27f8ba17c868b09ee3d7c30bafc2e5929e9db3400a80224",
+    "--output",
+    "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/txn_local_adapter_20261214_5177_v2/profile_context_after_application_fence_v1/proposal/PROFILE_READY.json"
+  ],
+  "preserved_profile_scope": "Original session/principal/generation, all paths, training=inference_only, production=false, original FIXED pins and source hashes.",
+  "activation_candidate_path": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/txn_local_adapter_20261214_5177_v2/profile_context_after_application_fence_v1/proposal/PROFILE_READY.json.activation_candidate.json",
+  "future_effect_admission_exact_keys": [
+    "schema",
+    "request_sha256",
+    "profile_sha256",
+    "adapter_protocol_sha256",
+    "effect",
+    "native_hard_cap",
+    "retry",
+    "production_eligible"
+  ],
+  "future_effect_admission_status": "PROPOSED_FOR_SEPARATE_ROOT_GO_ONLY; not written remotely or installed by activation.",
+  "real_execution_preconditions": [
+    "Root freezes this exact semantic-review materialization and separately authorizes metadata activation.",
+    "Full actual READY bytes must equal expected3c99069a... after original registry.load_profile succeeds.",
+    "Only then bind actual activation request/receipt and readback identities into precomplete actual binding, review exact c36 envelope/d345 admission, publish, separate native GO."
+  ],
+  "counts": {
+    "activation_calls_current": 0,
+    "native_calls_current": 0,
+    "model_solver_DP_build_AST_checkpoint_JSON_or_NPZ_decode": 0,
+    "original_qualifications_repeated": false
+  },
+  "resources": {
+    "ROG_CPU": 1,
+    "RLIMIT_CPU": 30,
+    "RLIMIT_AS": 268435456,
+    "ROG_ITIMER_REAL_seconds": 60,
+    "same_pid_exec": true,
+    "ssh_attempts": 1,
+    "ssh_deadline_seconds": 80,
+    "reap_grace_seconds": 3,
+    "H_timeout_seconds": 100
+  },
+  "fence_scope": "Exact reviewed old gate files and parent/gate identities; fixed source/stable parent/no external deletion. Original UNKNOWN not retired.",
+  "failure": "Exclusive activation_v1 claim, create-only approval/READY files. No delete/overwrite/retry. Failed or unknown activation retains partial metadata. Native effects remain0. Early preclaim errors may have only gateway/stdout evidence.",
+  "original_request_envelope_source": {
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "blob": "061b51f6624da486776ebb456c338f668a8bf5dd",
+    "bytes": 3306,
+    "sha256": "d6ec8d5e03fc397e55684d3955eea2021195a64739e1b44752c1cce8e370a4da",
+    "entry": "request_contract.envelope/bind_to_profile"
+  },
+  "metadata_transport": {
+    "remote_source": {
+      "path": "remote_activate.py",
+      "blob": "c733f6445ae8a78765677504a4a314815e1cf617",
+      "bytes": 11471,
+      "sha256": "60d3b5a434dde87cfe8e9e492556ba1121169e7368d91d09afbf49ecfbb4a19d"
+    },
+    "mac_source": {
+      "path": "mac_activate.py",
+      "blob": "81b902959bb0c70ed7490f9f0bbe1471986ef25b",
+      "bytes": 19064,
+      "sha256": "17a139ee1295fad31b9a8bc773299a67bfc19658b2df451b31b6554a559c2513"
+    },
+    "approval_packet": {
+      "path": "COMPACT_APPROVAL_PACKET.json",
+      "blob": "2829299272af654dc0e7f0b75b7b0e9df773a5c4",
+      "bytes": 2413,
+      "sha256": "b6767dc3b44229b86f00fcf9f6cafaf69d61bdc684a8851d0ca507635aec0c6b"
+    },
+    "H_key": "wsp-local-hia-profile-activation-after-fence-5177-v1",
+    "H_input_bytes": 2413,
+    "source_transport": "Mac code embeds exact remote source; the only stdin is root semantic receipt plus604-byte operator review, no checkpoint/archive/source bundle."
+  }
+}

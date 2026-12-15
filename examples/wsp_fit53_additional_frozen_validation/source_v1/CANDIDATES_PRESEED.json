@@ -1,0 +1,101 @@
+{
+  "schema": "wsp-fit53-additional-validation-fixed-candidates-v1",
+  "status": "FOUR_EXISTING_CANDIDATES_FROZEN_BEFORE_NEW_SEED_DERIVATION",
+  "arms": [
+    "A",
+    "Q26",
+    "B35",
+    "Q26_B35"
+  ],
+  "candidate_order_precedes_seed_and_schedule_derivation": true,
+  "new_seed_derived_or_schedule_generated_at_this_record": false,
+  "identities": {
+    "A": {
+      "canonical_sha256": "a8ee86a325ff01069177f33b3c7f617d5d2fa7135336779d99a261e43a1a3ea2",
+      "original_gzip_sha256": "f08c9cf21a819ab3b666447533caa3cfbc022a3da2da4ea11df07d8268513edd",
+      "original_raw_sha256": "608e4f54ebf89d85f9778a26034144c6c7cc3f5f8e0b988cbcd9a5ac57dcb937",
+      "changed_head_words": 0
+    },
+    "Q26": {
+      "canonical_sha256": "3245dc1fd3de2606c222fdbb812d67409fcf8d368ce7f81dfe5a9bbb6664ab15",
+      "original_gzip_sha256": "ebbf0dab626ac7d44b75618e49f6df297dc3327fd9ac32286a9c9bd59e527385",
+      "original_gzip_bytes": 162369,
+      "changed_Q_words": 147,
+      "changed_B_words": 0,
+      "source": "WSP26 fixed oldguard max-margin LP; old1004 exposed states only",
+      "scientific_LP_calls": 1,
+      "objective": "max t, first three affine Q rows, unchanged fixed target policy; not ridge or end-to-end NDU training",
+      "training_and_selection_scope": "already-exposed IID0/OOD0, 1004 states, 1500 editable comparisons and 1284 fixed terminal comparisons; earlier target policy selected by guarded followup",
+      "no_new32_used": true
+    },
+    "B35": {
+      "canonical_sha256": "3bafa37e291301e11462d2a9125257b95073ef8b29d9a7bac9b7c3da38d2e7b1",
+      "original_gzip_sha256": "510443a25aa41f53c4f0064fa0037918387975d6736853ebc14694074359fd8f",
+      "original_gzip_bytes": 162218,
+      "changed_Q_words": 0,
+      "changed_B_words": 49,
+      "source": "WSP35 single independent-law affine separation on WSP30 fixed H; fixed unique certificate beta installed once in four-arm v4",
+      "selection_scope": "same exposed 1004 states; fixed independent terminal signs, not trajectory NDU objective",
+      "scaling_applied": false
+    },
+    "Q26_B35": {
+      "canonical_sha256": "a99059d072cb24e6cdfcc05d8e6e097382aee99ba0a03e0c983ea8e403c2302d",
+      "original_gzip_sha256": "8dca87c18a00d761e3ca24dd9c673470a53708a8dd1b8db0e2ffa8b99204978a",
+      "original_gzip_bytes": 162217,
+      "changed_Q_words": 147,
+      "changed_B_words": 49,
+      "source": "unique direct composition of already frozen Q26 and B35; no extra fitting or scale search"
+    }
+  },
+  "architecture": {
+    "schema": "joint-policy-v1",
+    "family": "renewal",
+    "public_dimensions": 43,
+    "head_dimensions": [
+      85,
+      48,
+      4
+    ],
+    "same_non_head_model_content_required": true,
+    "source_kind": "historical exported synthetic fit53; not a current pocket4 live-trading checkpoint"
+  },
+  "canonical_serialization": "json.dumps(sort_keys=True,separators=(',',':'),allow_nan=False).encode('utf-8')",
+  "source_references": {
+    "Q26_protocol": {
+      "blob": "02e3cc7bd8f2e2605780dd92fa7b7b46d5809984",
+      "sha256": "164375bf13a39099c4537bd67db6ef8bc1c057cdd38357c5f64d6ac9d0000d31"
+    },
+    "Q26_actual": {
+      "blob": "f23e74e84b494adc2921f9a541c85b35ddbaef3c",
+      "sha256": "f278edb78a02559dc0352f5305b6a6b0d69b40099c3bd02622da7b41a2380492"
+    },
+    "four_arm_actual_stored_words": {
+      "blob": "eb88d849744f0e268449df8bec761464440813f1",
+      "sha256": "cb1e129a5347fc973c2fa30758d7fc2ff58881d3f1c94de54c98020c45593621"
+    },
+    "four_arm_whole_private_archive": {
+      "bytes": 1188391,
+      "sha256": "0f4689f1439092e2f9da1ee3f83f044c9b7488e41998c221bc57879cd47f87e2"
+    },
+    "baseline_historical_commit": "5669aa349fde9eb0b6692dbfaa55a1b9897f6e69"
+  },
+  "gradient_comparator_audit": {
+    "existing_candidate": "gd_20000",
+    "canonical_sha256": "cef17a458b0999eed5e6435ca0c16ca8c2705bdb8e5009ece57e2fc2b349ac32",
+    "same_147_Q_word_support": true,
+    "same_parent_A_and_frozen_B": true,
+    "training_data": "first eight original TRAIN publics, 3632 all-state rows",
+    "objective": "weighted continuation anchored ridge, lambda0.001, occupancy mixture0.5",
+    "steps_per_Q_row": 20000,
+    "gradient_updates_total": 60000,
+    "step_size": "1/lambda_max of each49x49 quadratic Hessian",
+    "data_or_objective_matches_Q26": false,
+    "main_four_arm_inclusion": false,
+    "reason": "same support alone is insufficient for a fair training-vs-edit comparison; not the Q26 oldguard max-margin target/data",
+    "negative_prior_fresh32_outcome_retained": true,
+    "no_new_gradient_candidate_training": 0
+  },
+  "data_role": "additional frozen validation on disclosed finite synthetic schedule domains, after exposure to earlier endpoints/old32 results; not unseen laws, independent fits, real-market holdout or final untouched test",
+  "never_select_or_repair_candidates_after_new_schedule_results": true,
+  "private_weight_bytes_not_embedded_in_public_code": true
+}

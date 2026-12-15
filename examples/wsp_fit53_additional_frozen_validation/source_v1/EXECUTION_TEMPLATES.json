@@ -1,0 +1,199 @@
+{
+  "schema": "wsp-fit53-additional-validation-execution-templates-v1",
+  "status": "UNEXECUTED_NOT_AN_AUTHORIZATION",
+  "publication_prefix": "examples/wsp_fit53_additional_frozen_validation/source_v1/",
+  "materialization": {
+    "directory": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/wsp_fit53_additional_frozen32_20261215_5177_v1/source",
+    "rule": "create-only exact published bytes and all file SHA256; no import, compile, model or old qualification",
+    "cloud_template_file": "CLOUD_ENTRY_TEMPLATE.py",
+    "cloud_template_identity": {
+      "bytes": 158467,
+      "sha256": "05e488f9fee09281dd29579da33ee5fc2b6c1f48a5cd3d791d3c1a09ff047be6"
+    },
+    "prepare_file": "prepare_private_entry.py",
+    "prepare_identity": {
+      "bytes": 4899,
+      "sha256": "b617a3e53d8def88bdf372ac80bf8dce07aba1f577d7502074642dfb3f9be40f"
+    }
+  },
+  "optional_tiny_qualification": {
+    "argv": [
+      "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+      "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/wsp_fit53_additional_frozen32_20261215_5177_v1/source/QUALIFY_RISK_TOY.py",
+      "--output",
+      "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/wsp_fit53_additional_frozen32_20261215_5177_v1/risk_toy_v1"
+    ],
+    "only_after_root_separate_GO": true,
+    "one_CPU": true,
+    "timeout_seconds": 10,
+    "retained_inputs": 0,
+    "model": 0,
+    "solver": 0,
+    "native": 0,
+    "expected_checks": 8,
+    "retry": false
+  },
+  "private_input_preparation": {
+    "argv": [
+      "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+      "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/wsp_fit53_additional_frozen32_20261215_5177_v1/source/prepare_private_entry.py",
+      "--research",
+      "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/research",
+      "--four-arm-archive",
+      "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/q26_b35_four_arm_science_attempt_v3/four_arm_evidence_private.zip",
+      "--template",
+      "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/wsp_fit53_additional_frozen32_20261215_5177_v1/source/CLOUD_ENTRY_TEMPLATE.py",
+      "--publication-commit",
+      "__PUBLICATION_COMMIT__",
+      "--output",
+      "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/wsp_fit53_additional_frozen32_20261215_5177_v1/private_entry_v1"
+    ],
+    "ROG_limits": {
+      "cpu_seconds": 10,
+      "address_space_bytes": 268435456,
+      "one_CPU": true,
+      "operator_wall_seconds": 40
+    },
+    "model": 0,
+    "solver": 0,
+    "DP": 0,
+    "private_source_checkpoint_decodes": 3,
+    "only_existing_fixed_candidate_words": true,
+    "receipt": "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/wsp_fit53_additional_frozen32_20261215_5177_v1/private_entry_v1/PREPARE_RECEIPT.json"
+  },
+  "plan": {
+    "argv": [
+      "/home/qian-qi/.local/bin/hepta-compute",
+      "plan",
+      "--provider",
+      "colab",
+      "--accelerator",
+      "cpu",
+      "--timeout",
+      "600",
+      "--request-id",
+      "wsp-fit53-additional-frozen32-20261215-5177-v1",
+      "--source",
+      "/home/qian-qi/qvi_readout_20261214_5177_v1/native_recovery/wsp_fit53_additional_frozen32_20261215_5177_v1/private_entry_v1/additional_frozen32_private.py",
+      "--artifact",
+      "additional_worlds_0.zip",
+      "--artifact",
+      "additional_worlds_1.zip",
+      "--artifact",
+      "additional_worlds_2.zip",
+      "--artifact",
+      "additional_worlds_3.zip",
+      "--artifact",
+      "additional_worlds_4.zip",
+      "--artifact",
+      "additional_worlds_5.zip",
+      "--artifact",
+      "additional_worlds_6.zip",
+      "--artifact",
+      "additional_worlds_7.zip",
+      "--artifact",
+      "additional_meta.zip"
+    ],
+    "allocates_or_runs_science": false,
+    "expected_account": "existing configured authorized Colab account; inspect actual routing before GO",
+    "expected_intent": {
+      "timeout": 600,
+      "artifacts": [
+        "additional_worlds_0.zip",
+        "additional_worlds_1.zip",
+        "additional_worlds_2.zip",
+        "additional_worlds_3.zip",
+        "additional_worlds_4.zip",
+        "additional_worlds_5.zip",
+        "additional_worlds_6.zip",
+        "additional_worlds_7.zip",
+        "additional_meta.zip"
+      ],
+      "requested_provider": "colab",
+      "source_sha256": "__PRIVATE_PREPARE_RECEIPT_SOURCE_SHA256__"
+    }
+  },
+  "execute": {
+    "argv": [
+      "/home/qian-qi/.local/bin/hepta-compute",
+      "execute",
+      "--request-id",
+      "wsp-fit53-additional-frozen32-20261215-5177-v1"
+    ],
+    "root_GO_required_after_actual_plan": true,
+    "precheck": {
+      "request_id": "wsp-fit53-additional-frozen32-20261215-5177-v1",
+      "state": "PLANNED",
+      "effects": {},
+      "provider": "colab",
+      "digest": "__ACTUAL_PLAN_DIGEST__",
+      "source_sha256": "__PRIVATE_PREPARE_RECEIPT_SOURCE_SHA256__",
+      "timeout": 600,
+      "artifacts": [
+        "additional_worlds_0.zip",
+        "additional_worlds_1.zip",
+        "additional_worlds_2.zip",
+        "additional_worlds_3.zip",
+        "additional_worlds_4.zip",
+        "additional_worlds_5.zip",
+        "additional_worlds_6.zip",
+        "additional_worlds_7.zip",
+        "additional_meta.zip"
+      ]
+    },
+    "transport": "Reuse already validated H Mac /usr/bin/python3 -> configured ssh rog-ts, shlex.join remote argv. Mac CPU/memory H fields must be absent. Existing HeptaCompute handles allocation/idempotency and route cleanup.",
+    "outer_operator_timeout_seconds": 1200,
+    "attempts": 1,
+    "replay_on_unknown": false
+  },
+  "inspect": {
+    "argv": [
+      "/home/qian-qi/.local/bin/hepta-compute",
+      "inspect",
+      "--request-id",
+      "wsp-fit53-additional-frozen32-20261215-5177-v1"
+    ],
+    "safe_when_original_execute_unknown": true
+  },
+  "collect": {
+    "argv": [
+      "/home/qian-qi/.local/bin/hepta-compute",
+      "collect",
+      "--request-id",
+      "wsp-fit53-additional-frozen32-20261215-5177-v1",
+      "--max-bytes",
+      "134217728"
+    ],
+    "expected_artifacts": [
+      "additional_worlds_0.zip",
+      "additional_worlds_1.zip",
+      "additional_worlds_2.zip",
+      "additional_worlds_3.zip",
+      "additional_worlds_4.zip",
+      "additional_worlds_5.zip",
+      "additional_worlds_6.zip",
+      "additional_worlds_7.zip",
+      "additional_meta.zip"
+    ],
+    "require_all_CRC_SHA_and_COMPLETE_before_PASS": true,
+    "release": "Original HeptaCompute collect/reconcile flow; preserve RELEASE_PENDING until authoritative confirmation."
+  },
+  "placeholder_rules": {
+    "publication": "one full40hex of published source set, no other source edits",
+    "private_code_SHA": "exact actual PREPARE_RECEIPT value, verified by file readback",
+    "plan_digest": "exact original PLANNED record; no invented/new request if unknown"
+  },
+  "actual_work_so_far": {
+    "new_schedules": 0,
+    "private_candidate_reads": 0,
+    "source_imports": 0,
+    "toy": 0,
+    "AST": 0,
+    "new_forward": 0,
+    "new_DP": 0,
+    "new_solver": 0,
+    "new_native": 0,
+    "new_cloud_plan": 0,
+    "new_cloud_dispatch": 0
+  }
+}

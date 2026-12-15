@@ -1,0 +1,14 @@
+def effect_admission(path, expected_sha, parsed_request, profile):
+    """Explicit operator-pinned exact-request admission, never caller params."""
+    raw = read_file(path, 65536, owned=True)
+    need(sha(raw) == digest(expected_sha), "OPERATOR_ADMISSION_IDENTITY")
+    value = parse(raw)
+    keys(value, ("schema", "request_sha256", "profile_sha256", "adapter_protocol_sha256",
+                 "effect", "native_hard_cap", "retry", "production_eligible"))
+    need(value == {
+        "schema": "wsp-local-hia-effect-admission-v1",
+        "request_sha256": parsed_request["raw_sha256"], "profile_sha256": profile["profile_sha256"],
+        "adapter_protocol_sha256": profile["adapter_protocol_sha256"],
+        "effect": "one_isolated_retained_transaction", "native_hard_cap": {"controller": 11, "patch": 2},
+        "retry": 0, "production_eligible": False}, "EFFECT_ADMISSION_SCOPE")
+    return sha(raw)

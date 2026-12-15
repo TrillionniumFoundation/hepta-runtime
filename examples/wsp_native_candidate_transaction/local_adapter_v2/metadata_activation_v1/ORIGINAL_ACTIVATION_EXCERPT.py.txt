@@ -1,0 +1,52 @@
+def activate(a):
+    proposal_raw = read_file(a.proposal, 262144, owned=True)
+    need(sha(proposal_raw) == digest(a.proposal_sha256), "EXACT_UNREVIEWED_PROPOSAL")
+    proposal = parse(proposal_raw)
+    need(proposal["status"] == "NOT_READY", "ACTIVATE_ONLY_ORIGINAL_PENDING_PROPOSAL")
+    raw = read_file(a.review, 65536, owned=True)
+    need(sha(raw) == digest(a.review_sha256), "EXPLICIT_OPERATOR_REVIEW_BYTES")
+    review = parse(raw)
+    template = parse(read_bound(proposal["files"]["review"]["path"],
+                      {k: proposal["files"]["review"][k] for k in ("bytes", "sha256")}))
+    expected = dict(template, claims_reviewed=True, reviewed_components=list(COMPONENTS), typed_na_claims=["tokenizer"])
+    need(review == expected, "COMPLETE_EXPLICIT_REVIEW_REQUIRED")
+    proposal["files"]["review"] = {"path": str(absolute(a.review)), "bytes": len(raw), "sha256": sha(raw)}
+    proposal.update(status="READY", unresolved=[])
+    output = absolute(a.output)
+    candidate = output.with_name(output.name + ".activation_candidate.json")
+    fd = open_dir(str(output.parent), private=True)
+    try:
+        write_new_at(fd, candidate.name, canonical(proposal))
+    finally:
+        os.close(fd)
+    # Recheck complete source, proof, registry and pipeline identities. This is
+    # admission metadata only; a READY profile still grants no native effect.
+    from registry import load_profile
+    load_profile(str(candidate), sha(canonical(proposal)))
+    fd = open_dir(str(output.parent), private=True)
+    try:
+        write_new_at(fd, output.name, canonical(proposal))
+    finally:
+        os.close(fd)
+    print(canonical({"status": "READY", "profile_sha256": sha(canonical(proposal)),
+                     "native_model_solver_DP_calls": 0, "effect_admission_still_required": True}).decode())
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    sub = ap.add_subparsers(dest="mode", required=True)
+    p = sub.add_parser("propose")
+    for name in PATHS:
+        p.add_argument("--" + name.replace("_", "-"), required=True)
+    for name in ("protocol-sha256", "historical-sources", "research-sources", "scope-id", "session-id", "output"):
+        p.add_argument("--" + name, required=True)
+    p = sub.add_parser("activate")
+    for name in ("proposal", "proposal-sha256", "review", "review-sha256", "output"):
+        p.add_argument("--" + name, required=True)
+    a = ap.parse_args()
+    os.umask(0o077)
+    propose(a) if a.mode == "propose" else activate(a)
+
+
+if __name__ == "__main__":
+    main()

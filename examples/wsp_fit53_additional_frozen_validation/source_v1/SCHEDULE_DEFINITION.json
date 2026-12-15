@@ -1,0 +1,84 @@
+{
+  "schema": "wsp-fit53-additional-frozen-schedule-definition-v1",
+  "candidate_manifest_blob": "d34c2c2881e74af03ee2eb20ec815ffc96908077",
+  "candidate_manifest_sha256": "75c3af6dbfa47009f8cdaa5cbaff8d00b35e51bd28482b8d9eedd8c740fa2068",
+  "seed_derivation": "SHA256(exact UTF8 material), first12hex as unsigned48bit integer",
+  "seed_material": "wsp-fit53-additional-frozen-validation-v1\n75c3af6dbfa47009f8cdaa5cbaff8d00b35e51bd28482b8d9eedd8c740fa2068\n2026-12-15\n",
+  "seed_digest": "4044d4edf869f39c7926c324fe3809eb7727b865ce654a3b3575d94d4ad14241",
+  "schedule": {
+    "duplicate_policy": "Reject entire run without redraw if a dynamic schedule repeats original64 TRAIN, stored historical IID/OOD schedules, prior-stage16 schedules or another new schedule. Ignore id/packet names/hashes for comparison.",
+    "field_order": [
+      "duration",
+      "drive",
+      "reliability",
+      "read_price",
+      "read_delay",
+      "prior_distance"
+    ],
+    "iid_domain": {
+      "delays": [
+        1,
+        2
+      ],
+      "drives": [
+        -1,
+        0,
+        1
+      ],
+      "durations": [
+        0.25,
+        0.5
+      ],
+      "failure_probability": 0.08,
+      "latency_price": 0.025,
+      "prices": [
+        0.03,
+        0.12
+      ],
+      "reliabilities": [
+        0.65,
+        0.85
+      ],
+      "repair_price": 0.03
+    },
+    "namespace": "fit53_q26_additional_frozen_validation_20261215_5177_v1",
+    "ood_domain": {
+      "delays": [
+        1,
+        2
+      ],
+      "drives": [
+        -1,
+        0,
+        1
+      ],
+      "durations": [
+        0.25,
+        0.75,
+        1.5
+      ],
+      "failure_probability": 0.16,
+      "latency_price": 0.04,
+      "prices": [
+        0.01,
+        0.18
+      ],
+      "reliabilities": [
+        0.55,
+        0.95
+      ],
+      "repair_price": 0.05
+    },
+    "ood_seed_offset": 3000000,
+    "prior_distances": [
+      0.125,
+      0.375,
+      0.75
+    ],
+    "seed": 70664374319209,
+    "worlds_per_split": 16
+  },
+  "extra_duplicate_exclusions": "also all32 prior fresh_compile_holdout_v3 schedules, none evaluated again",
+  "generated_schedule_objects": 0,
+  "new_model_or_graph_calls": 0
+}

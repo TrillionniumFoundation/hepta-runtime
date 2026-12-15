@@ -1,0 +1,108 @@
+{
+  "schema": "wsp-metadata-activation-source-manifest-v1",
+  "prefix": "examples/wsp_native_candidate_transaction/local_adapter_v2/metadata_activation_v1/",
+  "status": "PREPARED_ONLY_ROOT_ACTIVATION_GO_PENDING",
+  "files": [
+    {
+      "path": "remote_activate.py",
+      "bytes": 11471,
+      "sha256": "60d3b5a434dde87cfe8e9e492556ba1121169e7368d91d09afbf49ecfbb4a19d",
+      "blob": "c733f6445ae8a78765677504a4a314815e1cf617"
+    },
+    {
+      "path": "mac_activate.py",
+      "bytes": 19064,
+      "sha256": "17a139ee1295fad31b9a8bc773299a67bfc19658b2df451b31b6554a559c2513",
+      "blob": "81b902959bb0c70ed7490f9f0bbe1471986ef25b"
+    },
+    {
+      "path": "COMPACT_APPROVAL_PACKET.json",
+      "bytes": 2413,
+      "sha256": "b6767dc3b44229b86f00fcf9f6cafaf69d61bdc684a8851d0ca507635aec0c6b",
+      "blob": "2829299272af654dc0e7f0b75b7b0e9df773a5c4"
+    },
+    {
+      "path": "H_ACTIVATION_TEMPLATE.json",
+      "bytes": 3186,
+      "sha256": "92d7d16f06b1404aa1b5b8adf08abbc063f7eb81cc41f5b815d95bb67b116b03",
+      "blob": "ad7c63cf7c817e229e44ad8f005ca12117c9cd25"
+    },
+    {
+      "path": "SOURCE_CONTRACT.json",
+      "bytes": 8026,
+      "sha256": "eca226ea53c148073f614fc76e9e7166843e12c48bb3f2e1e605b7aefcee3147",
+      "blob": "deb46e4fdc0b1e21bfaefc5f74b27b56f9809ff0"
+    },
+    {
+      "path": "README.zh-CN.md",
+      "bytes": 4062,
+      "sha256": "8fd53c0d7b2aec65437264926baf347d237b9447a98dd3b511a243bbeb163aad",
+      "blob": "4e0044f1e29abec7b0270350686f048ae4a95eef"
+    },
+    {
+      "path": "ORIGINAL_ACTIVATION_EXCERPT.py.txt",
+      "bytes": 2536,
+      "sha256": "e01415349918fbc4f8fd46012f6a8cacb7d5155783eaad3c48643ba30a8cab3e",
+      "blob": "7d692f5442f0803105cc44982ba57f529c9a1730"
+    },
+    {
+      "path": "ORIGINAL_EFFECT_ADMISSION_EXCERPT.py.txt",
+      "bytes": 909,
+      "sha256": "bb6694b02be6bb5127505323d766559f3020beaf009ce0b7696492d659bd4c93",
+      "blob": "4928b32baa29f001b8db401852d7e6fb1a892d72"
+    },
+    {
+      "path": "EXCERPT_PROVENANCE.json",
+      "bytes": 578,
+      "sha256": "f70a3ef70367059ef6ce0608502aafda424125b82315114ccd4923217770d094",
+      "blob": "63db5c80c2a56a5e8f85cf19e6acf017367f4f59"
+    },
+    {
+      "path": "OPERATOR_REVIEW_PROPOSED.json",
+      "bytes": 604,
+      "sha256": "e3e031d5dd097632e27f8ba17c868b09ee3d7c30bafc2e5929e9db3400a80224",
+      "blob": "a717ab4fd95253136a09fe8a5f0f354fcc43f5db"
+    },
+    {
+      "path": "EXPECTED_PROFILE_READY_NOT_EXECUTED.json",
+      "bytes": 8922,
+      "sha256": "3c99069ab896c393a5069621b7cbffdfdd3b1e39889eb1da8ced6446a82cd5d6",
+      "blob": "9ccd9fb627aaebc462bd534d2630650a7c7e22e6"
+    },
+    {
+      "path": "TRANSACTION_REQUEST_PROPOSED.json",
+      "bytes": 1236,
+      "sha256": "c36ffdcd862a9329854223d79e4cbcae0a7a24a8570566e41a9a71a58ea57137",
+      "blob": "05ba6aee635d076e7806cd2beb729fff9dd6049d"
+    },
+    {
+      "path": "EFFECT_ADMISSION_PROPOSED.json",
+      "bytes": 436,
+      "sha256": "d345b93849f0f42b01c6f47f1a9a392e6fa3e5a3eb4a943dba036ce09bc3c1ab",
+      "blob": "f3940fa58f8d7ac721936938cf6cfb0674b79f9d"
+    }
+  ],
+  "root_semantic_review": {
+    "commit": "dc1314bbe6e9edb1f2612c991030da7ee4b786b0",
+    "path": "examples/wsp_native_candidate_transaction/local_adapter_v2/post_fence_metadata_v1/evidence/actual_not_ready/ROOT_SEMANTIC_REVIEW.json",
+    "bytes": 1513,
+    "sha256": "26d635742a0ecb255a060c509765e4ac713e98ba09ad7e0b3adb7f8667373a7b"
+  },
+  "only_stdin_packet_bytes": 2413,
+  "no_checkpoint_archive_or_general_source_restore_packet": true,
+  "transport": "one Mac H request, one SSH rog-ts, one bounded ROG process then same-PID original activate",
+  "materialize_H": "Replace only args[2] with exact mac_activate.py text and args[4] with actual root activation-GO publication commit. Source SHA/compact stdin/key/args/resources otherwise fixed.",
+  "review_proposed_bytes": 604,
+  "expected_READY_bytes": 8922,
+  "expected_READY_sha256": "3c99069ab896c393a5069621b7cbffdfdd3b1e39889eb1da8ced6446a82cd5d6",
+  "future_native_request_and_admission": "Proposed artifacts only. Not included in metadata stdin; not written by activation; separate actual READY readback and root native GO mandatory.",
+  "activation_calls": 0,
+  "native_calls": 0,
+  "new_model_solver_DP_build_checkpoint_JSON_NPZ_decodes": 0,
+  "ref_updates": 0,
+  "static_supplement": {
+    "blob": "e88ea84728bb065faf80537985de3fb0f9336e64",
+    "bytes": 5456,
+    "sha256": "2424f22cebe9506c65efe25dbb474eca69e166a71732f47db06e5b8a13015eba"
+  }
+}
