@@ -1,0 +1,113 @@
+{
+  "schema": "fit53-renewal-consumed-observable-implementation-contract-v1",
+  "status": "STATIC_SOURCE_DERIVED_IMPLEMENTATION_NO_EXECUTION",
+  "consumers": [
+    {
+      "path": "joint_deploy.py",
+      "bytes": 4445,
+      "sha256": "c91ef40c484000e2a2b923425467c03fbbfb4e15a1f54856f6c850f9242c8e26",
+      "git_blob": "2932f1207d7a4a70e5eaddc976f23d088daa0de6",
+      "url": "https://github.com/TrillionniumFoundation/hepta-private-ci/blob/5669aa349fde9eb0b6692dbfaa55a1b9897f6e69/tools/hcsn/wsp_native_value_20261105/value_edit/vendor/frozen_joint/joint_deploy.py"
+    },
+    {
+      "path": "joint_task.py",
+      "bytes": 12845,
+      "sha256": "51139ba57004f2a5d69381af2f781b3717404318f122d8b6bec8416004efffa5",
+      "git_blob": "0a9797e183420035d18cc027e4bb32f43a9c2db4",
+      "url": "https://github.com/TrillionniumFoundation/hepta-private-ci/blob/5669aa349fde9eb0b6692dbfaa55a1b9897f6e69/tools/hcsn/wsp_native_value_20261105/value_edit/vendor/frozen_joint/joint_task.py"
+    },
+    {
+      "path": "legacy_task.py",
+      "bytes": 12163,
+      "sha256": "d8e88364932bb344e4df811f40163550e9c198b8e34778b5664c72367f4bde06",
+      "git_blob": "af897f81d3088fa4eb7316766b4e4a01015dcdbd",
+      "url": "https://github.com/TrillionniumFoundation/hepta-private-ci/blob/5669aa349fde9eb0b6692dbfaa55a1b9897f6e69/tools/hcsn/wsp_native_value_20261105/value_edit/vendor/frozen_joint/legacy_task.py"
+    }
+  ],
+  "immutable_model_assumptions": [
+    "same renewal artifact and all non-Q bytes",
+    "same interpreter/numeric execution contract for deterministic input-equality inference",
+    "no law id, teacher posterior, reward/value table, packet content or filename/hash used as key"
+  ],
+  "public_fields": {
+    "float_word_arrays": [
+      "duration",
+      "reliability",
+      "read_price",
+      "drive"
+    ],
+    "integer_arrays": [
+      "read_delay"
+    ],
+    "float_word_scalars": [
+      "latency_price",
+      "repair_price",
+      "failure_probability",
+      "prior_distance"
+    ]
+  },
+  "state_fields": {
+    "integers": [
+      "tick",
+      "budget",
+      "last_symbol"
+    ],
+    "float_words": [
+      "elapsed",
+      "charges",
+      "last_reliability"
+    ],
+    "booleans": [
+      "broken",
+      "terminal"
+    ],
+    "pending": "presence plus due_tick; source_tick excluded from current consumed key"
+  },
+  "completed_history": "observation_tick -> (observation, reliability-word) for ticks 1..state.tick; require unique observed ticks and validate source order/invariants; source_tick remains legal available history but not a current forward input",
+  "excluded_logistic_fields": [
+    "world id",
+    "split id",
+    "seed",
+    "packet names",
+    "packet hashes",
+    "private file path",
+    "law name",
+    "ground-truth posterior",
+    "baseline advantage"
+  ],
+  "exact_encoding": "Typed canonical record; finite F64 encoded by exact 8-byte word, not rounded decimal or epsilon proximity; integers/bools remain typed.",
+  "same_key_validation": [
+    "same tick and mask",
+    "same complete retained A score words",
+    "same retained A first-index action",
+    "same fixed terminal first-index winner"
+  ],
+  "antichain_proof": "The key retains tick; all bound graph edges satisfy child.tick = parent.tick+1. Hence no path can encounter a class twice.",
+  "info_boundary": "Current consumed C is a function of complete legal O. Adding a legal unused field changes C and the representation contract, not the underlying world law. If complete O is equal, deterministic f(O) cannot distinguish it.",
+  "label_status": "No original cohort array was read, grouped or scored during source preparation. Future private action label artifact is not a weight candidate.",
+  "theory_contract_identity": {
+    "bytes": 3555,
+    "sha256": "5c9f11341f7b7d07a5e39e1ba23439428471c92080f0c056fde7269e18b4aa4f"
+  },
+  "drive_refinement": "Accept JSON int or finite F64 exactly in {-1,0,1}; key stores the eight-byte F64 word. This conservative refinement preserves signed zero and does not treat all distinct keys as distinguishable hidden vectors.",
+  "key_minimality_claim": false,
+  "original_raw_graph_contract": {
+    "fields": [
+      "edges",
+      "terminal_rewards",
+      "posterior",
+      "probability_sum_error_max"
+    ],
+    "producer": {
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "commit": "0bfce6fa40371d28adb6ab98288328a9e6ce95ff",
+      "path": "examples/wsp19_checkpoint_research/neuron/fresh_law_audit/run_audit.py",
+      "git_blob": "a713d62f29a0293eae1a69884f1df762bd9ce0ec",
+      "bytes": 20554,
+      "sha256": "a6f4fb24c706c989ae716a95a619b032b7bb3f08840dd41cea48492fe0012821"
+    },
+    "diagnostic": "Validate original stored finite nonnegative probability_sum_error_max<2e-11, bind its F64 word hash, and keep it distinct from recomputed exact normalized-row mass residual; no approximate diagnostic replaces exact row arithmetic."
+  },
+  "current_audit_scope": "Offline diagnostic using original retained A scores/V/occupancy and both oracle point-law graphs. Teacher values/advantages do not enter the observable key; post-exposure diagnostics are not fresh validation.",
+  "terminal_actuator_scope": "Necessary for intended Q147-only edits conditional on fixed non-Q pipeline and terminal-score-word invariance. Future full-forward must still verify that condition; label witness is not a head or machine realization."
+}

@@ -1,0 +1,62 @@
+{
+  "schema": "heptacompute-single-process-retained-audit-request-template-v1",
+  "status": "UNMATERIALIZED_NOT_EXECUTED",
+  "intent_id": "wsp-retained-observable-advantage-20261215-5177-v1",
+  "protocol": {
+    "bytes": 11335,
+    "sha256": "d92d8530be9b76d5f3e98939377d461f7dcd973416baac65c0b58318984852f6"
+  },
+  "source_seal_sha256": "ROOT_BIND_EXACT_FINAL_SOURCE_SEAL_SHA256",
+  "binding": {
+    "path": "/ROOT_BIND_CONTROL_OUTSIDE_SOURCE_AND_OUT/ACTUAL_BINDING.json",
+    "sha256": "ROOT_BIND_EXACT_ACTUAL_BINDING_SHA256"
+  },
+  "invocation": {
+    "executable": "BINDING.python_executable",
+    "argv": [
+      "-I",
+      "-B",
+      "SOURCE_DIR/run_audit.py",
+      "--binding",
+      "ACTUAL_BINDING.path",
+      "--binding-sha256",
+      "ACTUAL_BINDING.sha256",
+      "--source-seal-sha256",
+      "SOURCE_SEAL.sha256"
+    ],
+    "working_directory": "EXISTING_TASK_PARENT_OUTSIDE_SOURCE",
+    "stdin": "",
+    "network": "none required; no source downloads or provider requests inside runner"
+  },
+  "owner_requirements": {
+    "existing_HeptaCompute_execution_route": true,
+    "one_child_process": true,
+    "maximum_dispatches": 1,
+    "CPU_affinity": [
+      "BINDING.cpu_id"
+    ],
+    "memory_bytes": 1073741824,
+    "CPU_seconds": 60,
+    "scientific_acceptance_seconds": 90,
+    "internal_finalization_alarm_seconds": 105,
+    "independent_hard_wall_seconds": 120,
+    "timeout": "terminate/reap this owned process only; preserve original job/claim/stdout/stderr; no automatic retry or new key",
+    "log_and_operator_receipt_bytes_max": 1048576,
+    "retain_exit_code_and_wall_time_and_actual_request_digest": true,
+    "complete_artifact_alone_does_not_override_nonzero_exit_or_timeout": true
+  },
+  "immutable_inputs": [
+    "source_dir exact SOURCE_SEAL",
+    "actual binding exact SHA",
+    "private ZIP whole SHA and192 name set",
+    "38 selected public files against source manifest",
+    "actual Python ELF SHA"
+  ],
+  "writable_scope": [
+    "fresh fixed BINDING.out_dir only",
+    "existing owner stdout/stderr/receipt paths"
+  ],
+  "actual_provider_request_schema": "Root maps this frozen argv/resource contract to its already approved HeptaCompute transport. This JSON is not asserted to be a wire request accepted by a provider.",
+  "no_parameter_candidate_or_production_admission": true,
+  "readiness": "Needs root source review plus exact path/ELF/CPU/source-seal/binding/request identities before single execution; no user authorization is requested by this packet."
+}
