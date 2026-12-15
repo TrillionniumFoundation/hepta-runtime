@@ -16,6 +16,10 @@ use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 
 use super::weight_tensor::{self, ByteChange, ExactElementEdit, PatchTensorParams, TensorPatch};
 
+#[cfg(target_os = "linux")]
+#[path = "weight_artifact_cached_readout.rs"]
+pub(super) mod cached_readout;
+
 #[path = "weight_artifact_cohort.rs"]
 pub mod cohort;
 
@@ -151,6 +155,15 @@ async fn lock_store(root: &Path) -> Result<std::fs::File> {
 }
 
 async fn quota(root: &Path, incoming: u64) -> Result<()> {
+	quota_slots(root, incoming, 1).await
+}
+
+/// Reserve the unchanged store budget for one closed owner transaction.
+/// Existing generic writers retain the original one-slot admission exactly.
+async fn quota_slots(root: &Path, incoming: u64, incoming_slots: usize) -> Result<()> {
+	if incoming_slots > 2 {
+		bail!("native artifact reservation exceeds two slots");
+	}
 	let mut entries = tokio::fs::read_dir(root).await?;
 	let mut count = 0usize;
 	let mut bytes = 0u64;
@@ -160,7 +173,10 @@ async fn quota(root: &Path, incoming: u64) -> Result<()> {
 			bail!("unexpected entry in the native weight artifact store");
 		}
 		count += 1;
-		if count >= MAX_ARTIFACTS {
+		if count
+			.checked_add(incoming_slots)
+			.is_none_or(|total| total > MAX_ARTIFACTS)
+		{
 			bail!("native weight artifact count budget exhausted");
 		}
 		let mut contents = tokio::fs::read_dir(entry.path()).await?;
