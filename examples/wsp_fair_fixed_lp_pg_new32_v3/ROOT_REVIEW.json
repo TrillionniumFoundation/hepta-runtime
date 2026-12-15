@@ -1,0 +1,50 @@
+{
+  "schema": "new32-fixed-lp-pg-v3-root-review",
+  "status": "SOURCE_REVIEWED_SCIENCE_NOT_DISPATCHED",
+  "allowed_patch": {
+    "old": "        need(set(original)=={\"edges\",\"terminal_rewards\",\"posterior\"},\"raw graph exact fields\")",
+    "new": "        need(set(original)=={\"edges\",\"terminal_rewards\",\"posterior\",\"probability_sum_error_max\"},\n             \"raw graph exact original four fields\")\n        raw_error=original[\"probability_sum_error_max\"]\n        need(type(raw_error) in (int,float) and np.isfinite(raw_error) and raw_error>=0,\n             \"finite nonnegative original probability error metadata\")"
+  },
+  "unchanged_python": [
+    "checkpoint_inputs.py",
+    "common.py",
+    "complete_forward.py",
+    "finite_value.py",
+    "io_contract.py",
+    "measure.py",
+    "profile_and_actor.py",
+    "risk.py",
+    "run_endpoint.py"
+  ],
+  "source_seal": {
+    "bytes": 3323,
+    "sha256": "e28f5eb2de7773586df985f5179d89647eba147d9dc1e615a8e29f98e45829f5"
+  },
+  "protocol": {
+    "bytes": 9926,
+    "sha256": "a0911445a0e9a67a4c621f6d9a044e3cfbd991a369863ebbc077525f07ac0de9"
+  },
+  "binding": {
+    "bytes": 940,
+    "sha256": "0886fb7b2588b244c42b9f2f2285561a511b63dafcc39eec12e742eb15915729"
+  },
+  "private_stage_packet": {
+    "bytes": 659557,
+    "sha256": "d5a45e525cfc562aad3c9fb8dbb1281b7752506fdc44861e8e79740cd324e6d3"
+  },
+  "stage_script": {
+    "bytes": 2609,
+    "sha256": "a6ed90a75282c0ef092b4236cefac5898aa9e93986aa4d062d63c28b68d9ecd4"
+  },
+  "qualification_plan": "AST parse of ten Python source files during metadata staging only; no imported models/graphs/solver/DP/native.",
+  "original_v2_scientific_dispatches": 0,
+  "new_v3_scientific_dispatches": 0,
+  "cloud_readiness": "2026-12-15 07:33 UTC: Colab bounded discovery timeout; Kaggle all3 configured accounts HTTP_ERROR ready=false; zero new allocations.",
+  "actual_fixed_profile": "Original ROG interpreter/NumPy/SciPy/CPU/thread/library identities mandatory; no local-profile substitution.",
+  "remaining": [
+    "Independent narrow source review",
+    "Source publication/readback",
+    "Successful metadata stage",
+    "Exact one-shot root GO"
+  ]
+}

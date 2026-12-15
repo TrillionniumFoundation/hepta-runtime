@@ -1,0 +1,55 @@
+{
+  "schema": "new32-fixed-lp-pg-schema-correction-v3",
+  "status": "SOURCE_PREPARED_NOT_EXECUTED",
+  "v2_packet": {
+    "bytes": 657088,
+    "sha256": "d33215e77d04d0c1c6459a73c41bb08f607f7eaacea41f8e9b8643ae30f36488"
+  },
+  "v3_packet": {
+    "bytes": 659557,
+    "sha256": "d5a45e525cfc562aad3c9fb8dbb1281b7752506fdc44861e8e79740cd324e6d3"
+  },
+  "root": "/home/qian-qi/wsp_fair_fixed_lp_pg_new32_20261215_5177_v3",
+  "old_reader_identity": {
+    "bytes": 7051,
+    "sha256": "28c362418b0cac5e117e2747a288b63fbe7b39280f787e31f19696744730b044"
+  },
+  "new_reader_identity": {
+    "bytes": 7323,
+    "sha256": "e669a328f9bc1202aa8d58c5308724c66580a46cfc06202a9c4f5d90dd3bb169"
+  },
+  "allowed_source_edit": {
+    "old": "        need(set(original)=={\"edges\",\"terminal_rewards\",\"posterior\"},\"raw graph exact fields\")",
+    "new": "        need(set(original)=={\"edges\",\"terminal_rewards\",\"posterior\",\"probability_sum_error_max\"},\n             \"raw graph exact original four fields\")\n        raw_error=original[\"probability_sum_error_max\"]\n        need(type(raw_error) in (int,float) and np.isfinite(raw_error) and raw_error>=0,\n             \"finite nonnegative original probability error metadata\")"
+  },
+  "operation_changes": [],
+  "unchanged_python": [
+    "checkpoint_inputs.py",
+    "common.py",
+    "complete_forward.py",
+    "finite_value.py",
+    "io_contract.py",
+    "measure.py",
+    "profile_and_actor.py",
+    "risk.py",
+    "run_endpoint.py"
+  ],
+  "unchanged_input_containers": [
+    {
+      "path": "inputs/direct_lp_RECOVERED_CANDIDATE.json.gz",
+      "bytes": 162373,
+      "sha256": "168d4a374e9e195605273eb8cc079c1da8572c0a4db9b2f2808e3c9a3a7cf6ef"
+    },
+    {
+      "path": "inputs/projected_supergradient_CANDIDATE.json.gz",
+      "bytes": 162371,
+      "sha256": "01fc2b922fc4a1c1cecd2951c6b1d8f4f1a3c925fd6a00d0e3df4a809dff415a"
+    }
+  ],
+  "v2_scientific_dispatches": 0,
+  "v3_scientific_dispatches": 0,
+  "metadata_stage_v2_current_observation": "Parent directory absent at readback; original launch return remains unknown.",
+  "new_root_required": true,
+  "final_template_protocol_identity_corrected": true,
+  "seal_prior_identity_is_actual_v2": true
+}
