@@ -1,0 +1,17 @@
+# 物理权重修复的数据边界：缓存没有完整H
+
+这是对冻结新32保存源码的静态审阅。没有读取新私有数组或执行模型。
+
+world.py保存的INPUTS包含public/states/masks/双law raw图/state_keys；FORWARD包含actions/scores/returned_belief/returned_logit/returned_representation_sha256；VALUES包含normalized/raw values/occupancy/actions/原binary64值。
+
+因此最小优势诊断可用INPUTS和VALUES，通过将动作重新打包为little-endian int64并核原公开full-forward SHA，绑定原FORWARD动作。若要独立检查现存动作的first-legal-index排名或Belief逐词一致，应额外读取已保存FORWARD；当前方案未做这项额外解码，也不冒称已核分数。
+
+原world.py每次predict取得mass/bank、逐词比较四臂相同，然后只向哈希器追加。FORWARD最终只保存representation SHA，且明确internal_hidden_activation_capture_claim=False。这种保存格式没有逐状态mass/bank原向量，也没有147-Q读出需要的隐藏激活h。SHA只能核身份，不能反演特征。
+
+所以仅凭这三个JSON类别不能声称已经取得新32完整仿射矩阵H，不能把动作表或策略证书说成已经完成权重LP。该结论来自保存源码，不是一次新数组扫描；并不排除另一个历史档案保存了相同H，但需找到准确原字节并绑定身份。
+
+补齐H的合法来源只有：找回已保存且身份相同的特征；或另行冻结一次对原public/state、模型和数值profile的表示/隐藏层求值。后者不训练且可只计算一次共同表示，但仍是新的模型数值工作，不能称零forward或缓存复用。当前没有执行或冻结这一预算。
+
+即使取得H，理想仿射q=Hθ仍是实数对象。NumPy的点积、加法、激活有具体F64舍入；H/θ是F64词不代表实数点积等于实际返回q。first-index argmax在边界可改变。需要核基线评分与表示关系，再用有证明的舍入包络或实际序列化后冻结前向确认候选动作。
+
+安全lookup表也不自动由147-Q实现：同H/同ObservableView状态须服从同一权重排名；离线law-specific证明变量不能成为运行时law输入。下一步先完成已冻结缓存优势/PDI，明确负贡献和补偿情况，再按真实可实现目标决定是否补齐H。旧1004 tighter-upper LP保持暂停；新32已暴露，不把对其拟合后的分数冒称新泛化结果。
