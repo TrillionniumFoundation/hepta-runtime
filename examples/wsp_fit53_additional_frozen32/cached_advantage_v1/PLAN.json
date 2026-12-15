@@ -1,0 +1,116 @@
+{
+  "arms": [
+    "A",
+    "Q26"
+  ],
+  "audit_scope": [
+    "A/Q26 only; existing full JSON fields for other arms decode but no numeric use",
+    "Verify cached A/Q26 values and occupancies by local equations, not solve them",
+    "PDI by action pair/tick/sign",
+    "Decompose terminal rewards and action-specific fees with fixed candidate-occupancy direct term and baseline-action occupancy-shift term",
+    "Check both-law Q26 one-step safety per stored state; do not choose new policy or claim full ObservableView intersection constructed"
+  ],
+  "counts": {
+    "cached_bellman_expressions": 90396,
+    "new_candidates": 0,
+    "new_graph_generation": 0,
+    "new_holdout": 0,
+    "new_models": 0,
+    "new_occupancy_solve": 0,
+    "new_solver": 0,
+    "new_training": 0,
+    "new_value_DP": 0,
+    "rational_edge_weighted_terms_max": 500000,
+    "selected_normalized_edge_records_max": 100000,
+    "states": 15066,
+    "world_law_states": 30132
+  },
+  "failure_policy": "Record FAILED_OR_PARTIAL_NO_RETRY and actual counters; no alternate world, arm, data, source, solver or budget. Missing input is not a mathematical negative result.",
+  "input_pins_sha256": "63bb5acf9cb57c41650c59c8ef51198a102614c1138d5e283acf41192d896298",
+  "law_order": [
+    "learned",
+    "independent"
+  ],
+  "outputs": {
+    "private": [
+      "private/<fixed_world>.json.gz"
+    ],
+    "private_warning": "Per-state advantages, values and occupancy rows remain private.",
+    "public": [
+      "RESULTS.json",
+      "OUTPUT_MANIFEST.json",
+      "ATTEMPT.json"
+    ]
+  },
+  "private_members": 96,
+  "private_uncompressed_bytes": 27066668,
+  "public_json_files": 33,
+  "qualification": "AST syntax parse only before review; no toy or real-cache numeric execution in this package preparation.",
+  "resources": {
+    "address_space_bytes": 536870912,
+    "cpu_cores": 1,
+    "cpu_hard_seconds": 45,
+    "cpu_soft_seconds": 44,
+    "disk_admission_bytes": 268435456,
+    "inner_alarm_seconds": 55,
+    "one_file_bytes_max": 8388608,
+    "outer_hard_wall_seconds": 60,
+    "private_outputs_bytes_max": 33554432,
+    "wall_seconds": 60
+  },
+  "schema": "new32-cached-advantage-plan-v1",
+  "source_schema_references": {
+    "common.py": {
+      "bytes": 4825,
+      "sha256": "b4b5b9c95db668603de4d3453d4345f423e281e98278775607e5d976a80a02f5",
+      "used_as": "read-only schema reference; never imported by proposed auditor"
+    },
+    "finite_value.py": {
+      "bytes": 14270,
+      "sha256": "4f889c30d1b09b3c33c30f3ba5d2d2bf0998fc03d8a233a658a89813bac9883c",
+      "used_as": "read-only schema reference; never imported by proposed auditor"
+    },
+    "world.py": {
+      "bytes": 6766,
+      "sha256": "1845186a0a89185bea691f4d751f0cb0493ade7c020d5a8fdc355e27cfc17b46",
+      "used_as": "read-only schema reference; never imported by proposed auditor"
+    }
+  },
+  "source_sha256": "b603da9831cbd5e06d41247ab9dea6eaf5a60500e007c22ae5a1ddc9bf0f0d37",
+  "status": "SOURCE_FROZEN_NOT_EXECUTED_PENDING_ROOT_REVIEW_AND_GO",
+  "whole_private_zip_metadata_entries": 192,
+  "worlds": [
+    "iid_00",
+    "iid_01",
+    "iid_02",
+    "iid_03",
+    "iid_04",
+    "iid_05",
+    "iid_06",
+    "iid_07",
+    "iid_08",
+    "iid_09",
+    "iid_10",
+    "iid_11",
+    "iid_12",
+    "iid_13",
+    "iid_14",
+    "iid_15",
+    "ood_00",
+    "ood_01",
+    "ood_02",
+    "ood_03",
+    "ood_04",
+    "ood_05",
+    "ood_06",
+    "ood_07",
+    "ood_08",
+    "ood_09",
+    "ood_10",
+    "ood_11",
+    "ood_12",
+    "ood_13",
+    "ood_14",
+    "ood_15"
+  ]
+}
