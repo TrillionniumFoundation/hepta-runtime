@@ -1,0 +1,35 @@
+{
+  "status": "NOT_DISPATCHED",
+  "materialize_qualification": [
+    "PYTHON",
+    "-I",
+    "-B",
+    "-c",
+    "import sys;sys.path.insert(0,SOURCE_DIRECTORY);from materialize_request import main;main()",
+    "--stage",
+    "QUALIFY",
+    "--context",
+    "CONTEXT_TEMPLATE.json",
+    "--output",
+    "CREATE_ONLY_REQUEST.json"
+  ],
+  "owner_entry": [
+    "PYTHON",
+    "-I",
+    "-B",
+    "-c",
+    "import sys;sys.path.insert(0,SOURCE_DIRECTORY);from owner import main;main()",
+    "--request",
+    "EXACT_MATERIALIZED_REQUEST",
+    "--sha256",
+    "EXACT_REQUEST_SHA",
+    "--bytes",
+    "EXACT_REQUEST_BYTES"
+  ],
+  "notes": [
+    "The illustrative bootstrap placeholders must be materialized as actual Python strings, not executed literally.",
+    "Exactly one owner child per fixed QUALIFY or AUDIT request.",
+    "AUDIT cannot materialize until the16-check actual qualification binding is complete.",
+    "No full value-sweep entry exists in this source."
+  ]
+}
