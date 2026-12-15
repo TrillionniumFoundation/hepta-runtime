@@ -1,0 +1,21 @@
+{
+  "schema": "byte-recovery-path-name-correction-v1",
+  "original_source": {
+    "bytes": 2849,
+    "sha256": "b173ee536abaf0879756c0c58f290fb0f36df6e188694546f4ebb9e3c01f9923"
+  },
+  "failure": {
+    "chunk_id": "174d92",
+    "wall_time_seconds": 0.000021653,
+    "exit_code": 1,
+    "original_token_count": 73,
+    "output": "Traceback (most recent call last):\n  File \"/workspace/scratch/51771058d29e/private_recovery/fixed_lp_pg_archives_v2/restore_bytes.py\", line 48, in <module>\n    assert key in expected, (\"unbound member\",m.name)\n           ^^^^^^^^^^^^^^^\nAssertionError: ('unbound member', 'MANIFEST.json')\n"
+  },
+  "cause": "Expected map erroneously used OUTPUT_MANIFEST.json; original archive member and already published identity are MANIFEST.json. Whole archive hash passed before this metadata-name failure.",
+  "corrected_source": {
+    "bytes": 2855,
+    "sha256": "b3fc3abefba29b503f129137f14933f298878555cd219844b5fed9d1e6dffa76"
+  },
+  "actual_name": "MANIFEST.json",
+  "science_replay": 0
+}
