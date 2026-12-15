@@ -1,0 +1,99 @@
+{
+  "schema": "wsp-structural-refinement-independent-static-review-v1",
+  "status": "PASS_STATIC_ORIGINAL_NORMALIZED_COEFFICIENT_EQUALITY",
+  "reviewed_publication": "d44203fde01204bad3f7db15653630e21a967f1a",
+  "reviewer": "native_snapshot; independent of new refinement author, author of prior adapter; no independent numerical replay",
+  "blocking_findings": [],
+  "theorem": "For two fixed policies on one finite acyclic graph, equal exact collapsed original rewards and equal child-aggregated original coefficients, with equality recursively established on every positive child, imply exact ideal-real value equality.",
+  "not_rounded_equality": "signature uses Fraction(source_reward_exact), Fraction(original_normalized_probability_exact), Fraction(original_fee_exact). No stored_reward_raw, stored_weight_raw or returned integer value participates in E.",
+  "equivalence_relation": "reflexive/symmetric/transitive by reverse induction at each fixed state; sufficient but not complete for numerical value equality",
+  "scope_boundaries": [
+    "One common original normalized fixed-law graph at a time.",
+    "Original means pre-Q32 stored coefficients, not true unknown-law/analytic CTMC parameters.",
+    "Original-witness provenance inherited from frozen adapter; current audit does not re-decode raw GRAPH or independently recompute graph hash from witness rows.",
+    "No raw-word, binary64-output, risk-distribution, action-identity or unseen-input equivalence claim.",
+    "Duplicate children aggregate only exact original coefficients; native packets/edge order remain unchanged.",
+    "Fixed-policy16 passes only; no new conclusion for4 relaxed maxima or jointly realizable optimizer."
+  ],
+  "counterexamples_in_document": [
+    "Equal quantized terminal rewards0 vs1/S need not mean equal ideal values.",
+    "Split half-weight duplicate edges can yield different integer rounding from one whole edge despite equal ideal operators.",
+    "STOP0 and fair +/-1 submission have equal expected reward but different variance.",
+    "Raw masses1 vs1+2^-52 can normalize equally while raw values differ.",
+    "Different equal-valued child IDs show structural relation is not complete."
+  ],
+  "metadata_checks": {
+    "source_matches_plan": true,
+    "source_matches_result": true,
+    "plan_matches_result": true,
+    "complete_result_bytes_sha_matches": true,
+    "complete_manifest_bytes_sha_matches": true
+  },
+  "observed_actual_receipt": {
+    "blob": "4f52774aa87d7a273320f367d7ce300a168be1ec",
+    "bytes": 15806,
+    "sha256": "514501202519c4c3ffe611296a61c1391b59199040db295964900f317c5d9f90",
+    "reported_status": "PASS_STRUCTURAL_REFINEMENT",
+    "reported_file_reads": 55,
+    "reported_fixed_policy_packets": 16,
+    "reported_native_outputs": 16,
+    "reported_interval_states": 8032,
+    "reported_boolean_reverse_inductions": 32,
+    "reported_pair_decisions": 16064,
+    "Q26_vs_A": {
+      "iid_each_law": {
+        "arithmetic_non_drop": 31,
+        "structural_equal": 428
+      },
+      "ood_each_law": {
+        "structural_equal": 545
+      }
+    },
+    "strict_positive_basis": "Reverse A_vs_Q26 has31 strict CERTIFIED_DROP in each IID law; not merely interpreting non-drop as positive.",
+    "original_losses_preserved": true,
+    "review_did_not_recompute_actual_flags_or_values": true
+  },
+  "sources": {
+    "audit": {
+      "blob": "aab53c1d61cd38b594d469b4c25c0a36b1413e90",
+      "bytes": 14900,
+      "sha256": "d1ebe64b833ebe53522c6f617e39245c783ebd2a9edfa5f1c2571533b05e79ec"
+    },
+    "plan": {
+      "blob": "f2710528104a25df9a40384d10bc8d819f7e42fd",
+      "bytes": 9757,
+      "sha256": "6d4d0a400b73235ae400f25900c8c5e1a1667f7f0a8fa913959e73d5a7c5f13c"
+    },
+    "original_encode": {
+      "blob": "e64baeb580c1322b47ac411ce1bc78d62edb8a3e",
+      "bytes": 5467,
+      "sha256": "5a34f71bc3364c59c913f562f888fda14d3ff2c441001c9965134362e88fd5b9"
+    },
+    "original_retained": {
+      "blob": "81e58d41cb3555462761045b6b7098c736cc4bd3",
+      "bytes": 16335,
+      "sha256": "f6ed1394506202051a94a5ad03c4662c2fcaef67318c6e8c31c9c68ed641c607"
+    },
+    "original_measure": {
+      "blob": "42a9bf0063eb0034ec47ecb3e30f0518b9904c6e",
+      "bytes": 8385,
+      "sha256": "0d2154b5d0f53e60566c8ffac4956e7ac071da237119551c376f9a2b42979ab6"
+    }
+  },
+  "new_execution_counts": {
+    "source_import_or_AST": 0,
+    "private_graph_packet_flag_decode": 0,
+    "boolean_induction": 0,
+    "Bellman_value_recurrence": 0,
+    "native": 0,
+    "model": 0,
+    "solver": 0,
+    "host_or_provider_probe": 0,
+    "ref_updates": 0
+  },
+  "document": {
+    "blob": "c683250b001527970cc49397496f3d3cbe295056",
+    "bytes": 10809,
+    "sha256": "66b7fdefc9c395aa3b04efee2def3612a84e233e48f1f3ec710c7bd5fbf38390"
+  }
+}
