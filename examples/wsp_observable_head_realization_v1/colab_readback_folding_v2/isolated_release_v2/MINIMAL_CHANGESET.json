@@ -1,0 +1,324 @@
+{
+  "schema": "hepta-folded-release-minimal-diff-v2",
+  "installer_replacements": [
+    {
+      "old": "m[\"label\"]==\"wsp-private-inputs-20261215-5177-v1\"",
+      "new": "m[\"label\"]==\"wsp-private-inputs-folded-20261215-5177-v2\""
+    },
+    {
+      "old": "            \"/home/qian-qi/.local/bin/hepta-colab-account-wsp-private-inputs-5177-v1\",\n            \"/home/qian-qi/.local/bin/hepta-compute-wsp-private-inputs-5177-v1\"",
+      "new": "            \"/home/qian-qi/.local/bin/hepta-compute-wsp-private-folded-5177-v2\""
+    },
+    {
+      "old": "need(len(files)==22,\"package_member_count\")",
+      "new": "need(len(files)==5,\"package_member_count\")"
+    },
+    {
+      "old": "d=module(prepared[m[\"dispatcher_path\"]]);d._verify_release(m[\"new_entry\"])",
+      "new": "d=module(read(m[\"dispatcher_path\"],m[\"inputs\"][m[\"dispatcher_path\"]])[0]);d._verify_release(m[\"new_entry\"])"
+    }
+  ],
+  "source_checks": {
+    "installer_inverse_restores_original": true,
+    "runner_body_unchanged": true,
+    "stage_exact_qualified": true,
+    "bootstrap_only_release": true,
+    "cloud_only_request": true,
+    "old_map_exact": true,
+    "map_added_only_one": true,
+    "new_runner_unique": true,
+    "closure_32_newfiles": true,
+    "private_tar_exact": true,
+    "user_artifacts18": true,
+    "reserved_artifact_not_cli": true,
+    "source21": true
+  },
+  "source_reference": {
+    "schema": "hepta-colab-folded-source-reference-v2",
+    "reviewed_readback": {
+      "publication_commit": "fadcc9923fdb0f37321ecb91d95ed9cddcca9fae",
+      "complete_blob": "f08977db873983bdc984cca586b7d9eb801f8f07",
+      "sha256": "d87be187e8c557d534ef79be8d64677a0ddc4bebbb2c71f4262200592c55a203",
+      "qualified_once": 18,
+      "additional_fixtures": 0
+    },
+    "original_installer": {
+      "blob": "583f453235ddec14e1379ee70f33348d08ed4664",
+      "bytes": 14977,
+      "sha256": "547d5f8d646d3fd1f4049e50c770a0da2d39c6c4d19be8b5f2ec5c8da31b3620"
+    },
+    "inherited_cleanup_base": {
+      "bytes": 119906,
+      "sha256": "dcdeb2d6c3c15b3897d9db30475df54312097add7fc40a713cf07a6ca8948001",
+      "reason": "Retain verified_execution_path binding fix; plain/private envelope ownership checks remain."
+    },
+    "numerical_source": {
+      "commit": "e4878f0dbb65a809edc9db4630d0628758862ff6",
+      "path": "examples/wsp_ndu_q32_branch_dag/fixed_label66_validation/source_v2/",
+      "files": 21,
+      "protocol_sha256": "36d02fd628e6c4e6abe8e73d5b5e29e11cf68798055c073a176314dcdac2dce1",
+      "seal_sha256": "d6ae6dc72dc4480c00b2dc2d50c6e7460b592cd3823267215bb73ed1a277b19c",
+      "changed": false
+    },
+    "tar": {
+      "bytes": 31733760,
+      "sha256": "c1554cee83e46cd4b73ffbc2187dab641fc1b0121a68747bc96f0c09e8f1f568",
+      "members": 66,
+      "payload_bytes": 31679754,
+      "repacked": false
+    },
+    "qualification_reference": {
+      "prior18_result_sha256": "38178a0cf00bc1fcd1c8b5060232471d1638ff60e411cafafc5469759feb4d0c",
+      "new_fixture_runs": 0
+    },
+    "metadata_checks": {
+      "installer_inverse_restores_original": true,
+      "runner_body_unchanged": true,
+      "stage_exact_qualified": true,
+      "bootstrap_only_release": true,
+      "cloud_only_request": true,
+      "old_map_exact": true,
+      "map_added_only_one": true,
+      "new_runner_unique": true,
+      "closure_32_newfiles": true,
+      "private_tar_exact": true,
+      "user_artifacts18": true,
+      "reserved_artifact_not_cli": true,
+      "source21": true
+    }
+  },
+  "new_files": [
+    {
+      "path": "/home/qian-qi/.hepta-colab-releases/wsp-private-inputs-folded-20261215-5177-v2/authorize_colab.py",
+      "bytes": null,
+      "sha256": "2d4a8013e1645c4c46c646a5e9c941e10ecd9e00cadd265499de74ff18a878a9",
+      "origin": "copy",
+      "source_path": "/home/qian-qi/.hepta-colab-releases/wsp-private-inputs-20261215-5177-v1/authorize_colab.py"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-colab-releases/wsp-private-inputs-folded-20261215-5177-v2/launch_authorization.py",
+      "bytes": null,
+      "sha256": "67141c1be3cf7bf6015def09406c5661d294338352033844ce749d093230add8",
+      "origin": "copy",
+      "source_path": "/home/qian-qi/.hepta-colab-releases/wsp-private-inputs-20261215-5177-v1/launch_authorization.py"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-colab-releases/wsp-private-inputs-folded-20261215-5177-v2/manage_colab.py",
+      "bytes": null,
+      "sha256": "d3b3c1b2d4c9b97c91fdea34597cf097cad71b353f239071f12f3ca200af2e46",
+      "origin": "copy",
+      "source_path": "/home/qian-qi/.hepta-colab-releases/wsp-private-inputs-20261215-5177-v1/manage_colab.py"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-colab-releases/wsp-private-inputs-folded-20261215-5177-v2/resource_profiles.py",
+      "bytes": null,
+      "sha256": "f037d5b1b2bc9faeead014a19fd00d3c69d1183ebf270b6f9677331e4e7512f1",
+      "origin": "copy",
+      "source_path": "/home/qian-qi/.hepta-colab-releases/wsp-private-inputs-20261215-5177-v1/resource_profiles.py"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-colab-releases/wsp-private-inputs-folded-20261215-5177-v2/account_launcher.py",
+      "bytes": null,
+      "sha256": "6e2ad2aa38146415ef94c8d5e96b283e79cf2888d493ff1a938e90f53c10e100",
+      "origin": "copy",
+      "source_path": "/home/qian-qi/.hepta-colab-releases/wsp-private-inputs-20261215-5177-v1/account_launcher.py"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-colab-releases/wsp-private-inputs-folded-20261215-5177-v2/hepta_colab.py",
+      "bytes": null,
+      "sha256": "e795a8f0c2bfd368f2647cafb82473fc25ffa44d4294f26cd5b642cac80e9e1c",
+      "origin": "copy",
+      "source_path": "/home/qian-qi/.hepta-colab-releases/wsp-private-inputs-20261215-5177-v1/hepta_colab.py"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-colab-releases/wsp-private-inputs-folded-20261215-5177-v2/remote_runner.py",
+      "bytes": 11496,
+      "sha256": "ede149403090f253db3217f34c0c694ebeb36f2e1f204b90a313adffdccd1ac3",
+      "origin": "package",
+      "source_path": "remote_runner.py"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-colab-releases/wsp-private-inputs-folded-20261215-5177-v2/colab_input_stage.py",
+      "bytes": 21412,
+      "sha256": "45f866184dcefa110afeafc0ee1865da78272b55debdf7431469dc789c3c8781",
+      "origin": "package",
+      "source_path": "colab_input_stage.py"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-colab-releases/wsp-private-inputs-folded-20261215-5177-v2/colab_input_adapter.py",
+      "bytes": null,
+      "sha256": "0abaa6fa45bf3b1e77a59e3107611a5fa5cac1d55f5a6796f9049dc83a4c7856",
+      "origin": "copy",
+      "source_path": "/home/qian-qi/.hepta-colab-releases/wsp-private-inputs-20261215-5177-v1/colab_input_adapter.py"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-inputs-folded-20261215-5177-v2/adoption_controller.py",
+      "bytes": null,
+      "sha256": "ec9e06f78918eb693baba96ab70054144eab5e028a9bcfc57ecdfb1167cda231",
+      "origin": "copy",
+      "source_path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-cleanup-20261215-5177-v1/adoption_controller.py"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-inputs-folded-20261215-5177-v2/adoption_security.py",
+      "bytes": null,
+      "sha256": "dda6481d27311a609de03c54860f4111afbcf0d16dbe5c9a0981db3d65e9e295",
+      "origin": "copy",
+      "source_path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-cleanup-20261215-5177-v1/adoption_security.py"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-inputs-folded-20261215-5177-v2/cpu08_registered_target.json",
+      "bytes": null,
+      "sha256": "7ffa1a9190f961b50e7ad95c3c70981eb7298e16a8c490f95ba1c34d044451ea",
+      "origin": "copy",
+      "source_path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-cleanup-20261215-5177-v1/cpu08_registered_target.json"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-inputs-folded-20261215-5177-v2/hepta_compute_adoption.py",
+      "bytes": null,
+      "sha256": "3dbb446d72e2d37b0ec35a6c6e63881200dbd4c19e09a23f6ed9a81d836f63ba",
+      "origin": "copy",
+      "source_path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-cleanup-20261215-5177-v1/hepta_compute_adoption.py"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-inputs-folded-20261215-5177-v2/hepta_compute_base.py",
+      "bytes": null,
+      "sha256": "dcdeb2d6c3c15b3897d9db30475df54312097add7fc40a713cf07a6ca8948001",
+      "origin": "copy",
+      "source_path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-cleanup-20261215-5177-v1/hepta_compute_base.py"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-inputs-folded-20261215-5177-v2/hepta_compute_batch.py",
+      "bytes": null,
+      "sha256": "8d08f161857ef4e5297a7b83de3e5fba8321421b19812bb73ba1db0cfc0ea050",
+      "origin": "copy",
+      "source_path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-cleanup-20261215-5177-v1/hepta_compute_batch.py"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-inputs-folded-20261215-5177-v2/hepta_kaggle_adoption.py",
+      "bytes": null,
+      "sha256": "6d7be23d39f7379636ba8e231bae71c1587958d3b2febc7f67580bc3d863ae14",
+      "origin": "copy",
+      "source_path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-cleanup-20261215-5177-v1/hepta_kaggle_adoption.py"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-inputs-folded-20261215-5177-v2/kaggle_adoption_target.py",
+      "bytes": null,
+      "sha256": "0e9463facb2ec917bf862876a21d4a3f6bc12fb9e1708f600c643750a359773a",
+      "origin": "copy",
+      "source_path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-cleanup-20261215-5177-v1/kaggle_adoption_target.py"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-inputs-folded-20261215-5177-v2/kaggle_bound_target.py",
+      "bytes": null,
+      "sha256": "e108eb4de3f1387f2ebd9d5f058af627be18936640917b08883ec4bb444315ab",
+      "origin": "copy",
+      "source_path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-cleanup-20261215-5177-v1/kaggle_bound_target.py"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-inputs-folded-20261215-5177-v2/kaggle_jobs.py",
+      "bytes": null,
+      "sha256": "b3611eeef6624952ac0ec6b655e08dcb2ef9b757f12229dc16e060dcd4a14931",
+      "origin": "copy",
+      "source_path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-cleanup-20261215-5177-v1/kaggle_jobs.py"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-inputs-folded-20261215-5177-v2/kaggle_transport.py",
+      "bytes": null,
+      "sha256": "99e44c8054eab22534399de3eef9088fcbb98406f64726ab99241d6b5054566c",
+      "origin": "copy",
+      "source_path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-cleanup-20261215-5177-v1/kaggle_transport.py"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-inputs-folded-20261215-5177-v2/mac_sign_adoption.py",
+      "bytes": null,
+      "sha256": "b5ddaa97bafd3250405feca9b635005dfdd42aa7f5dba776165acc956c38b753",
+      "origin": "copy",
+      "source_path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-cleanup-20261215-5177-v1/mac_sign_adoption.py"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-inputs-folded-20261215-5177-v2/register_mac_authority.py",
+      "bytes": null,
+      "sha256": "28e1288be7ec1157112c13381073465d4485b9ba2b7f12f4f7de980a9e96ef4e",
+      "origin": "copy",
+      "source_path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-cleanup-20261215-5177-v1/register_mac_authority.py"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-inputs-folded-20261215-5177-v2/reservation_retirement.py",
+      "bytes": null,
+      "sha256": "18d13c75f9cc3b99457fec040307bc0b9244408769ee8136964d93edb54b4b67",
+      "origin": "copy",
+      "source_path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-cleanup-20261215-5177-v1/reservation_retirement.py"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-inputs-folded-20261215-5177-v2/trusted/account_launcher.py",
+      "bytes": null,
+      "sha256": "4ac7d361f11f7712154f39d23ae924b1e4805238afd084cf477f436e443bb5f4",
+      "origin": "copy",
+      "source_path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-cleanup-20261215-5177-v1/trusted/account_launcher.py"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-inputs-folded-20261215-5177-v2/colab_input_stage.py",
+      "bytes": 21412,
+      "sha256": "45f866184dcefa110afeafc0ee1865da78272b55debdf7431469dc789c3c8781",
+      "origin": "package",
+      "source_path": "colab_input_stage.py"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-inputs-folded-20261215-5177-v2/colab_input_router.py",
+      "bytes": null,
+      "sha256": "e6eb62444bca3586b95c9072942fd8bd9aa2f3b7842b2d065b11fe2a5d9e2632",
+      "origin": "copy",
+      "source_path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-cleanup-20261215-5177-v1/colab_input_router.py"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-inputs-folded-20261215-5177-v2/colab_input_guard.py",
+      "bytes": null,
+      "sha256": "1284e3bcd2645099d41fdc2ff2fdcdfe304eeed675b2ef0af3021845ee971b2c",
+      "origin": "copy",
+      "source_path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-cleanup-20261215-5177-v1/colab_input_guard.py"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-inputs-folded-20261215-5177-v2/bootstrap_fixed.py",
+      "bytes": 4360,
+      "sha256": "aaf371820f7327904e94fe67b2dd3a6de689d08f48c430bd7adc8821c1a1c2b1",
+      "origin": "package",
+      "source_path": "bootstrap_fixed.py"
+    },
+    {
+      "path": "/home/qian-qi/.hepta-kaggle-adoption-releases/wsp-colab-private-inputs-folded-20261215-5177-v2/runtime-files.json",
+      "bytes": 1842,
+      "sha256": "38045aa260f9dae1412f0c38103c912fa3874a2cc761544456a6a11582f9ef83",
+      "origin": "literal",
+      "source_path": null
+    },
+    {
+      "path": "/home/qian-qi/.local/bin/hepta-compute-wsp-private-folded-5177-v2",
+      "bytes": 316,
+      "sha256": "da13ea0ebbc68a40dab4ab1f8fe17567b92ff9821689363252d11f216be6c2b6",
+      "origin": "literal",
+      "source_path": null
+    },
+    {
+      "path": "/home/qian-qi/wsp_colab_fixed66_folded_20261215_5177_v2/cloud66_transport.py",
+      "bytes": 48828,
+      "sha256": "021fbac0d7e4be36240dd0a1b3ab8d430d65368b695b5dfb2f9b4f6ccfd4f7ec",
+      "origin": "package",
+      "source_path": "cloud66_transport.py"
+    },
+    {
+      "path": "/home/qian-qi/wsp_colab_fixed66_folded_20261215_5177_v2/PRIVATE_INPUT_MANIFEST.json",
+      "bytes": 493,
+      "sha256": "312ca493f8a6ca9c905d8edc95e62e85d6c69926b1107b0535e767d7b1ad32a9",
+      "origin": "package",
+      "source_path": "PRIVATE_INPUT_MANIFEST.json"
+    }
+  ],
+  "prior_metadata_preparation_failure": {
+    "step": "in-memory metadata construction",
+    "error": "ReferenceError structuredClone is not defined",
+    "external_calls": 0,
+    "remote_writes": 0,
+    "scientific_calls": 0,
+    "correction": "JSON clone for JSON-only objects"
+  }
+}
