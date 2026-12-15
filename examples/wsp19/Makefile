@@ -13,8 +13,9 @@ target/wsp19: review.cpp core.hpp kernels
 	$(CXX) -std=c++17 $(CXXFLAGS) $< $(OBJECTS) -Wl,-z,noexecstack $(LDLIBS) -o $@
 
 target/wsp19-forward: forward.cpp core.hpp kernels
-	$(CXX) -std=c++17 $(CXXFLAGS) -ffp-contract=off $< $(OBJECTS) -Wl,-z,noexecstack $(LDLIBS) -o $@
+	$(CXX) -std=c++17 $(CXXFLAGS) -ffp-contract=off $< $(OBJECTS) target/w19_minimax.o -Wl,-z,noexecstack $(LDLIBS) -o $@
 
 test: all
 	python3 -B test.py
+	$(CXX) -shared -Wl,-z,noexecstack target/w19_minimax.o -o target/minimax-test.so
 	python3 -B forward_test.py

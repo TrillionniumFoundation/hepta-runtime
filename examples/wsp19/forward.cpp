@@ -192,7 +192,13 @@ I endpoint(const Packet &p, const Record &x, const Seven &prob, int rights, int 
     return quantized;
 }
 
+extern "C" U w19_minimax(const void *, U);
+using Conditions = std::array<std::array<I,4>,12>;
+static_assert(sizeof(Conditions) == 384);
+
 struct Result {
+    Conditions conditions{};
+    unsigned failed = 0;
     double prior = 0, mixed = 0;
     int calls = 0, puts = 0, holes = 0;
     double min_cash = 1e100, min_ndu = 1e100;
@@ -234,10 +240,12 @@ Result evaluate(const Packet &p, const Predictions &pred, const Mix &t, Arm &arm
         s.calls += actions[k] == 1;
         s.puts += actions[k] == -1;
     }
+    auto micro = [](double x) { return I(std::nearbyint(x * 1e6)); };
     // Repeat all latency and fee conditions without changing the chosen actions.
     int scenario = 0;
     for (int lag = 0; lag < 3; ++lag) {
         for (double fee : {0., 0.1, 0.25, 0.5}) {
+            Arm trial;
             int missing = 0;
             double cash = 0, lower = 0;
             for (int day = 0; day < 3; ++day) {
@@ -265,6 +273,8 @@ Result evaluate(const Packet &p, const Predictions &pred, const Mix &t, Arm &arm
                     s.lower[day] = lo;
                     s.upper[day] = hi;
                 }
+                trial.rows.push_back({day+1, 40, p.known[day], micro(base[day]-nll[day]),
+                                      micro(sum), micro(lo)});
                 cash += sum;
                 lower += lo;
             }
@@ -272,10 +282,14 @@ Result evaluate(const Packet &p, const Predictions &pred, const Mix &t, Arm &arm
             s.min_ndu = std::min(lower, s.min_ndu);
             s.holes = std::max(missing, s.holes);
             if (missing || cash <= 0 || lower <= 0) s.stress |= 1u << scenario;
+            // Joint review for this exact candidate in every condition.
+            review(trial);
+            I c = I(std::floor(cash * 1e6)), u = I(std::floor(lower * 1e6));
+            s.conditions[scenario] = {c, u, missing, I(trial.mask)};
+            if (trial.mask || missing || c <= 0 || u <= 0) s.failed |= 1u << scenario;
             ++scenario;
         }
     }
-    auto micro = [](double x) { return I(std::nearbyint(x * 1e6)); };
     for (int d = 0; d < 3; ++d) {
         s.prior += base[d] / p.labels;
         s.mixed += nll[d] / p.labels;
@@ -283,6 +297,41 @@ Result evaluate(const Packet &p, const Predictions &pred, const Mix &t, Arm &arm
                             micro(s.cash[d]), micro(s.lower[d])});
     }
     return s;
+}
+
+struct Entry {
+    std::string id;
+    I words;
+    Conditions conditions;
+};
+
+std::pair<std::string, U> minimax(std::vector<Entry> &entries) {
+    std::sort(entries.begin(), entries.end(), [](const Entry &a, const Entry &b) {
+        return std::tie(a.words, a.id) < std::tie(b.words, b.id);
+    });
+    // HIA receives one contiguous 12-row group per sorted, immutable image.
+    std::vector<Conditions> records;
+    std::vector<Arm> oracle;
+    for (auto &item : entries) {
+        records.push_back(item.conditions);
+        const auto &rows = item.conditions;
+        if (!std::all_of(rows.begin(), rows.end(), [](const auto &r) {
+            return r[0] > 0 && r[1] > 0 && !r[2] && !r[3];
+        })) continue;
+        Arm key;
+        key.id = item.id;
+        key.words = item.words;
+        key.lower[2] = (*std::min_element(rows.begin(), rows.end(),
+                        [](auto &a, auto &b) { return a[1] < b[1]; }))[1];
+        oracle.push_back(key);
+    }
+    U code = w19_minimax(records.data(), records.size()*sizeof(Conditions));
+    U count = code >> 8, index = code & 255;
+    check(code != 65535 && index <= entries.size() && count == oracle.size() &&
+          bool(index) == bool(count), "minimax count");
+    std::string chosen = index ? entries[index-1].id : "";
+    check(chosen == choose(oracle), "minimax selector mismatch");
+    return {chosen, count};
 }
 
 void triple(std::ostream &out, const std::array<double,3> &v) {
@@ -307,7 +356,7 @@ void run_forward(int argc, char **argv) {
           "expected image bundle on fd 3");
     Bytes source = read_image(argv[2]);
     auto baseline = predict(p, source);
-    std::vector<Arm> arms;
+    std::vector<Entry> entries;
     std::ostringstream json, panel;
     json << std::setprecision(17);
     panel << "candidate\twords\tday\ttotal\tknown\tprice\tcash\tndu\n";
@@ -327,6 +376,7 @@ void run_forward(int argc, char **argv) {
             raw = predict(p, edited);
             s = evaluate(p, raw, t, arm);
         });
+        check(I(arm.mask) == s.conditions[5][3] && arm.restored, "nominal joint review");
         for (auto &row : arm.rows) {
             panel << arm.id << "\t" << arm.words;
             for (I v : row) panel << "\t" << v;
@@ -338,6 +388,8 @@ void run_forward(int argc, char **argv) {
              << R"(,"prior_nll":)" << s.prior << R"(,"calls":)" << s.calls << R"(,"puts":)" << s.puts
              << R"(,"max_holes":)" << s.holes << R"(,"worst_cash_known":)" << s.min_cash
              << R"(,"worst_ndu_lower":)" << s.min_ndu << R"(,"stress_mask":)" << s.stress
+             << R"(,"all_condition_mask":)" << s.failed
+             << R"(,"worst_ndu_floor_micro":)" << I(std::floor(s.min_ndu * 1e6))
              << R"(,"sum_micro":)" << vector_json(arm.sum)
              << R"(,"delete2_lower_half_micro":)" << vector_json(arm.lower)
              << R"(,"reject_mask":)" << arm.mask << R"(,"nominal_cash":)";
@@ -348,11 +400,11 @@ void run_forward(int argc, char **argv) {
         triple(json, s.upper);
         json << "}";
         first = false;
-        if (!s.stress) arms.push_back(arm);
+        entries.push_back({arm.id, arm.words, s.conditions});
     }
     char last;
     check(read(3, &last, 1) == 0, "extra image data");
-    auto winner = choose(arms);
+    auto [winner, count] = minimax(entries);
     auto text = panel.str();
     std::cout << std::setprecision(17)
               << R"({"schema":"hepta.wsp.forward.v1","deployment_authorized":false,"live_writes":0,)"
@@ -361,6 +413,8 @@ void run_forward(int argc, char **argv) {
               << argv[3] << R"(","source_sha256":")" << argv[2] << R"(","source_readout_sha256":")"
               << baseline.logits_digest << R"(","source_raw_nll":)" << baseline.raw_loss
               << R"(,"days":3,"total":120,"known":)" << (p.known[0]+p.known[1]+p.known[2])
+              << R"(,"intersection_count":)" << count
+              << R"(,"empty_patch":)" << (winner.empty() ? "true" : "false")
               << R"(,"labels":)" << p.labels << R"(,"offline_pick":)"
               << (winner.empty() ? "null" : "\"" + winner + "\"")
               << R"(,"reports":[)" << json.str() << "]}\n";

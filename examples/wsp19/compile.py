@@ -21,9 +21,11 @@ def build(toolchain):
         raise RuntimeError("different Hepta compiler or target")
     OUT.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=OUT) as tmp:
-        for name in ("w17_exchange", "w17_choose", "w19_joint"):
-            parent = ROOT if name == "w19_joint" else CORE
-            spec = local["kernel"] if parent == ROOT else pins["kernels"][name]
+        kernels = [("w17_exchange", CORE, pins["kernels"]["w17_exchange"]),
+                   ("w17_choose", CORE, pins["kernels"]["w17_choose"]),
+                   ("w19_joint", ROOT, local["kernel"]),
+                   ("w19_minimax", ROOT, local["minimax"])]
+        for name, parent, spec in kernels:
             src = (parent / (name + ".hepta")).read_bytes()
             obj = Path(tmp) / (name + ".o")
             result = build_program_machine(

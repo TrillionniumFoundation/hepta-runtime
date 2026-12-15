@@ -61,6 +61,9 @@ def check(root):
             np.log(float(1-mix)*prior[y[ix]]), np.log(float(mix)) + logp)
         errors.extend((abs(r["raw_nll"] + logp.mean()), abs(r["mixed_nll"] + mixed.mean())))
     require(max(errors) < 1e-10)
+    # Full coverage is a mandatory bit independent of candidate outcomes.
+    require(run["known"] == 109 and run["intersection_count"] == 0 and run["empty_patch"])
+    require(all(r["all_condition_mask"] == 4095 for r in run["reports"]))
     print(json.dumps(dict(
         packet_sha256=run["packet_sha256"], source_sha256=run["source_sha256"],
         panel_sha256=run["panel_sha256"], readout_digests_equal=len(images)+1,
@@ -68,6 +71,8 @@ def check(root):
         max_source_cache_error=error, max_nll_error=float(max(errors)),
         labels=len(ix), covered_slots=run["known"], scheduled_slots=run["total"],
         verified_inverses=sum(r["inverse_readback"] for r in run["reports"]),
+        scenarios_per_edit=12, joint_reviews=len(images)*12,
+        full_intersection_count=run["intersection_count"], empty_patch=run["empty_patch"],
         offline_pick=run["offline_pick"]), indent=2))
 
 
