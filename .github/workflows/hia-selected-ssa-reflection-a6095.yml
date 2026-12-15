@@ -1,0 +1,339 @@
+name: Fixed selected SSA reflection kernel check
+
+on:
+  push:
+    branches: [audit/hia-selected-ssa-reflection-a6095]
+    paths:
+      - .github/workflows/hia-selected-ssa-reflection-a6095.yml
+      - .github/scripts/hia_selected_ssa_reflection_a6095.py
+      - docs/audit/components/selected_ssa_reflection_v1/check-plan.json
+      - docs/audit/components/selected_ssa_reflection_v1/hepta-base-map.json
+permissions:
+  contents: read
+concurrency:
+  group: hia-selected-ssa-reflection-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  fixed-kernel:
+    if: >-
+      ${{ true &&
+          github.repository == 'TrillionniumFoundation/hepta-runtime' &&
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/audit/hia-selected-ssa-reflection-a6095' &&
+          github.run_attempt == '1' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Exact isolated audit controller
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: controller
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Fixed 2f source plus the four reviewed proof candidates
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: e19e93fc6bd67bf1daae8fed71bcf278faaae110
+          path: hepta-source
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Ordinary hosted preparation Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14.10'
+      - name: Bind transport bytes and reserve output names
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$GITHUB_WORKSPACE/controller"
+          printf '%s\n' \
+            '69a5700d7722f964e7c8a856c393f5732e57d7333c1b99af99c96e0dea1f2c6d  .github/scripts/hia_selected_ssa_reflection_a6095.py' \
+            '47c5fbbbd68065323f09e8275723bbb3bec955f87e35901fec3edab0e855c556  docs/audit/components/selected_ssa_reflection_v1/check-plan.json' \
+            'a9f81917260c9b961f354fd2a61ee686f039b2c127dcf6bdf6b69d71ba7c64a3  docs/audit/components/selected_ssa_reflection_v1/hepta-base-map.json' \
+            | sha256sum --check --strict -
+          transport="$RUNNER_TEMP/hia-selected-ssa-reflection-transport-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          task="$RUNNER_TEMP/hia-selected-ssa-reflection-task-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test ! -e "$transport"
+          test ! -e "$task"
+          mkdir -m 700 "$transport"
+          printf 'HIA_SSA_TRANSPORT=%s\nHIA_SSA_TASK=%s\n' "$transport" "$task" >> "$GITHUB_ENV"
+      - name: Prepare inputs and check the positive plus four kernel controls
+        shell: bash
+        env:
+          AUDIT_CONTROLLER_SHA: ${{ github.sha }}
+          AUDIT_EVENT_NAME: ${{ github.event_name }}
+          AUDIT_EVENT_REF: ${{ github.ref }}
+          AUDIT_RUN_ID: ${{ github.run_id }}
+          AUDIT_RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python_executable="$(command -v python)"
+          controller="$GITHUB_WORKSPACE/controller"
+          source="$GITHUB_WORKSPACE/hepta-source"
+          method="$controller/.github/scripts/hia_selected_ssa_reflection_a6095.py"
+          plan="$controller/docs/audit/components/selected_ssa_reflection_v1/check-plan.json"
+          set +e
+          timeout --signal=TERM --kill-after=3s 690s \
+            env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" \
+              LANG=C.UTF-8 LC_ALL=C.UTF-8 \
+              PYTHONDONTWRITEBYTECODE=1 PYTHONHASHSEED=0 \
+              "$python_executable" -I -B "$method" \
+              --controller-root "$controller" --source-root "$source" \
+              --task-root "$HIA_SSA_TASK" --plan "$plan" \
+              --approved-plan-sha256 '47c5fbbbd68065323f09e8275723bbb3bec955f87e35901fec3edab0e855c556' \
+              --expected-controller "$AUDIT_CONTROLLER_SHA" \
+              --event-name "$AUDIT_EVENT_NAME" --event-ref "$AUDIT_EVENT_REF" \
+              --run-id "$AUDIT_RUN_ID" --run-attempt "$AUDIT_RUN_ATTEMPT" \
+              > "$HIA_SSA_TRANSPORT/stdout" 2> "$HIA_SSA_TRANSPORT/stderr"
+          method_rc=$?
+          set -e
+          "$python_executable" -I -B - "$method_rc" "$HIA_SSA_TASK" "$HIA_SSA_TRANSPORT" <<'PY'
+          import hashlib, json, os, pathlib, sys
+          code, task, outer = int(sys.argv[1]), pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3])
+          def pin(data):
+              return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+                      "git_blob": hashlib.sha1(b"blob " + str(len(data)).encode()
+                                              + b"\0" + data).hexdigest()}
+          def read(path, cap):
+              with path.open("rb") as stream:
+                  raw = stream.read(cap + 1)
+              if len(raw) > cap:
+                  raise ValueError("outer readback byte bound")
+              return raw
+          result = {"schema": "hia.audit.selected-ssa-reflection-outer.v1",
+                    "method_returncode": code, "transport_seconds": 690,
+                    "transport_kill_after_seconds": 3, "accepted": False,
+                    "native_execution": False, "HIA_owner_receipt": False}
+          try:
+              streams = {name: read(outer / name, 4 << 20) for name in ("stdout", "stderr")}
+              result["streams"] = {name: pin(raw) for name, raw in streams.items()}
+              root = task / "evidence"
+              report_raw = read(root / "report.json", 4 << 20)
+              completion_raw = read(root / "completion.json", 1 << 20)
+              report, completion = json.loads(report_raw), json.loads(completion_raw)
+              result.update(report=pin(report_raw), completion=pin(completion_raw))
+              assert code == 0 and completion["returncode"] == 0
+              assert completion["ok"] is True and report["ok"] is True
+              assert report["status"] == completion["status"] == "SELECTED_REFLECTION_KERNEL_CHECKED"
+              assert completion["report"] == pin(report_raw)
+              assert report["kernel_checked"] is True and report["native_execution"] is False
+              assert report["positive"]["theorem_count"] == 22
+              assert len(report["negative_controls"]) == 4
+              assert completion["wall_seconds"] < 660
+              assert not (root / "finalization-failure.json").exists()
+              index_raw = read(root / "artifact-index.json", 4 << 20)
+              assert completion["artifact_index"] == pin(index_raw)
+              index = json.loads(index_raw)
+              for row in index["files"]:
+                  name = pathlib.PurePosixPath(row["path"])
+                  assert not name.is_absolute() and ".." not in name.parts
+                  assert pin(read(root / name, 4 << 20)) == {
+                      key: row[key] for key in ("bytes", "sha256", "git_blob")}
+              markers = streams["stdout"].decode("utf-8").splitlines()
+              assert len(markers) == 1 and json.loads(markers[0]) == completion
+              result["accepted"] = True
+          except BaseException as error:
+              result["error"] = {"type": type(error).__name__, "message": str(error)}
+          raw = (json.dumps(result, sort_keys=True, indent=2) + "\n").encode()
+          with (outer / "result.json").open("xb") as stream:
+              stream.write(raw); stream.flush(); os.fsync(stream.fileno())
+          print(json.dumps(result, sort_keys=True))
+          raise SystemExit(0 if result["accepted"] else 1)
+          PY
+      - name: Emit bounded complete selected originals as framed log data
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=3s 35s python -I -B - <<'PY'
+          import base64, hashlib, json, os, pathlib, stat, time
+          END = time.monotonic() + 30
+          CAP, RESERVE = 4_400_000, 131072
+          def check():
+              if time.monotonic() >= END:
+                  raise ValueError("readonly exporter deadline")
+          def pin(raw):
+              return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                      "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode()
+                                              + b"\0" + raw).hexdigest()}
+          def wire(value):
+              return json.dumps(value, ensure_ascii=True, allow_nan=False,
+                                sort_keys=True, separators=(",", ":")).encode("ascii")
+          def signature(value):
+              return (value.st_dev, value.st_ino, value.st_mode, value.st_nlink,
+                      value.st_size, value.st_mtime_ns, value.st_ctime_ns)
+          def read(path):
+              check()
+              if path.resolve(strict=True) != path:
+                  raise ValueError("noncanonical evidence file")
+              fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+              try:
+                  before = os.fstat(fd)
+                  if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or before.st_size > 4 << 20:
+                      raise ValueError("evidence file conditions")
+                  chunks, length = [], 0
+                  while True:
+                      check()
+                      chunk = os.read(fd, 65536)
+                      if not chunk:
+                          break
+                      length += len(chunk)
+                      if length > 4 << 20:
+                          raise ValueError("one evidence byte bound")
+                      chunks.append(chunk)
+                  if length != before.st_size or signature(os.fstat(fd)) != signature(before) or signature(path.stat(follow_symlinks=False)) != signature(before):
+                      raise ValueError("evidence changed")
+                  return b"".join(chunks)
+              finally:
+                  os.close(fd)
+          def frames(tag, name, raw):
+              encoded = base64.b64encode(raw).decode("ascii")
+              chunks = [encoded[i:i+32768] for i in range(0, len(encoded), 32768)] or [""]
+              return b"".join(tag.encode() + b" " + wire({
+                  "path": name, "part": i, "parts": len(chunks), "base64": chunk}) + b"\n"
+                  for i, chunk in enumerate(chunks))
+          required = [
+              "outer/result.json", "outer/stdout", "outer/stderr",
+              "task/report.json", "task/completion.json", "task/artifact-index.json",
+              "task/prepared/prepared-inputs.json", "task/source-parser-controls.json",
+              "task/source-before.json", "task/source-after.json",
+              "task/carrier-before.json", "task/carrier-after.json",
+              "task/hosted-tools-before.json", "task/lean-support-before.json",
+              "task/lean-support-after.json", "task/installation.json",
+              "task/original-model-source-inventory.json",
+              "task/check-plan.json", "task/preparation-plan-active.json"]
+          lean_names = ["positive", "wrong-operand-order", "wrong-output-slot",
+                        "wrong-return-register", "wrong-literal"]
+          required += ["task/prepared/" + name + ".lean" for name in lean_names]
+          required += ["task/prepared/" + name for name in (
+              "source.core.hepta", "canonical.core.hepta",
+              "original-register-export.lean", "instruction-map.json")]
+          for suffix in (".request.json", ".json", ".stdout", ".stderr"):
+              required += ["task/lean-" + name + suffix for name in lean_names]
+          for phase in ("prepare-inputs", "install-fixed-lean", "private-venv", "python-dependency"):
+              required += ["task/" + phase + suffix for suffix in
+                           (".request.json", ".json", ".stdout", ".stderr")]
+          manifest = {"schema": "hia.audit.selected-ssa-framed-originals.v1",
+              "status": "HOLD", "complete_artifact_body_readback": False,
+              "protocol_byte_limit": CAP, "native_execution": False,
+              "qualification_result_modified": False,
+              "base_map_reference_only": {
+                  "git_blob": "1f2588fae7193a8cf7a04144b11416c6cbbd435a",
+                  "bytes": 937917,
+                  "sha256": "a9f81917260c9b961f354fd2a61ee686f039b2c127dcf6bdf6b69d71ba7c64a3"},
+              "selected_paths": required, "members": [], "omissions": []}
+          bodies, encoded_parts = {}, []
+          try:
+              roots = {}
+              temporary = pathlib.Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
+              for label, key, suffix in (("outer", "HIA_SSA_TRANSPORT", ""),
+                                         ("task", "HIA_SSA_TASK", "evidence")):
+                  value = os.environ.get(key)
+                  if not value:
+                      raise ValueError("fixed evidence root was not established")
+                  path = pathlib.Path(value)
+                  if not path.is_absolute() or path.resolve(strict=True) != path or not path.is_relative_to(temporary):
+                      raise ValueError("fixed evidence root differs")
+                  roots[label] = path / suffix if suffix else path
+              total, entries = 0, 0
+              stack = [(label, root, 0) for label, root in roots.items()]
+              while stack:
+                  label, directory, depth = stack.pop()
+                  check()
+                  if not directory.exists():
+                      continue
+                  if depth > 4 or directory.is_symlink():
+                      raise ValueError("bounded evidence directory differs")
+                  with os.scandir(directory) as iterator:
+                      for item in iterator:
+                          check()
+                          entries += 1
+                          if entries > 512:
+                              raise ValueError("evidence entry bound")
+                          path = pathlib.Path(item.path)
+                          if item.is_dir(follow_symlinks=False):
+                              stack.append((label, path, depth + 1))
+                          else:
+                              raw = read(path)
+                              total += len(raw)
+                              if total > 32 << 20:
+                                  raise ValueError("all evidence read bound")
+                              name = label + "/" + str(path.relative_to(roots[label]))
+                              row = {"path": name, **pin(raw), "body": "PIN_ONLY_NOT_SELECTED"}
+                              manifest["members"].append(row)
+                              if name in required:
+                                  try:
+                                      raw.decode("utf-8", errors="strict")
+                                      bodies[name] = raw
+                                  except UnicodeDecodeError:
+                                      row["body"] = "OMITTED_NOT_UTF8"
+              rows = {row["path"]: row for row in manifest["members"]}
+              used = 0
+              for name in required:
+                  check()
+                  if name not in rows:
+                      manifest["omissions"].append({"path": name, "reason": "ABSENT"})
+                      continue
+                  if name not in bodies:
+                      manifest["omissions"].append({"path": name, "reason": rows[name]["body"]})
+                      continue
+                  block = frames("HIA_SSA_BODY", name, bodies[name])
+                  if used + len(block) > CAP - RESERVE:
+                      rows[name]["body"] = "OMITTED_WHOLE_BODY_PROTOCOL_CAP"
+                      manifest["omissions"].append({"path": name, "reason": rows[name]["body"]})
+                      continue
+                  rows[name]["body"] = "EMITTED_COMPLETE"
+                  encoded_parts.append(block)
+                  used += len(block)
+              manifest["members"].sort(key=lambda row: row["path"])
+              manifest.update(
+                  status="COMPLETE_SELECTED_BODIES" if not manifest["omissions"] else "LIMITED_SELECTED_BODIES",
+                  actual_files_hashed=len(manifest["members"]), actual_bytes_hashed=total,
+                  emitted_complete_bodies=sum(row["body"] == "EMITTED_COMPLETE"
+                                              for row in manifest["members"]),
+                  remaining_artifact_bodies="PIN_ONLY_NOT_EMITTED",
+                  files_or_results_written_by_logger=0)
+          except BaseException as error:
+              encoded_parts = []
+              for row in manifest["members"]:
+                  if row["body"] == "EMITTED_COMPLETE":
+                      row["body"] = "NOT_EMITTED_EXPORT_HOLD"
+              manifest.update(status="HOLD", error_type=type(error).__name__,
+                              emitted_complete_bodies=0)
+          raw_manifest = wire(manifest)
+          manifest_block = frames("HIA_SSA_MANIFEST", "selected-originals.json", raw_manifest)
+          header = b"HIA_SSA_REFLECTION_ORIGINALS_V1_BEGIN\n"
+          payload = header + manifest_block + b"".join(encoded_parts)
+          footer = b"HIA_SSA_REFLECTION_ORIGINALS_V1_END " + wire({
+              "status": manifest["status"], "payload_bytes": len(payload),
+              "payload_sha256": hashlib.sha256(payload).hexdigest(),
+              "manifest": pin(raw_manifest)}) + b"\n"
+          protocol = payload + footer
+          if len(manifest_block) + len(header) + len(footer) > RESERVE or len(protocol) > CAP:
+              protocol = b"HIA_SSA_REFLECTION_ORIGINALS_V1_HOLD " + wire({
+                  "reason": "complete protocol byte bound", "selected_bodies_emitted": 0,
+                  "result_files_modified": False}) + b"\n"
+          check()
+          offset = 0
+          while offset < len(protocol):
+              check()
+              amount = os.write(1, protocol[offset:offset + 32768])
+              if amount <= 0:
+                  raise OSError("framed log write failed")
+              offset += amount
+          check()
+          PY
+      - name: Preserve bounded originals including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-selected-ssa-reflection-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            ${{ env.HIA_SSA_TRANSPORT }}/
+            ${{ env.HIA_SSA_TASK }}/evidence/
