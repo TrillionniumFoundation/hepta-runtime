@@ -3,7 +3,7 @@ name: HIA same-source cold and keyword qualification
 on:
   push:
     branches:
-      - 'audit/hia-native-scan-cold-keyword-a6095'
+      - 'audit/hia-native-scan-cold-keyword-r2-a6095'
     paths:
       - '.github/workflows/hia-common-source-generation-a6095.yml'
       - '.github/scripts/hia_common_source_generation_a6095/**'
@@ -272,7 +272,7 @@ jobs:
 
   same-source-cold-keyword:
     # Activation changes only the closed plan flag, its logger/workflow pins and this gate.
-    if: ${{ true && github.repository == 'TrillionniumFoundation/hepta-runtime' && github.event_name == 'push' && github.ref == 'refs/heads/audit/hia-native-scan-cold-keyword-a6095' && github.run_attempt == '1' }}
+    if: ${{ true && github.repository == 'TrillionniumFoundation/hepta-runtime' && github.event_name == 'push' && github.ref == 'refs/heads/audit/hia-native-scan-cold-keyword-r2-a6095' && github.run_attempt == '1' }}
     runs-on: ubuntu-24.04
     # Transport ceiling only. Each unchanged product owner retains 180 + 3 seconds.
     timeout-minutes: 20
@@ -283,12 +283,12 @@ jobs:
       SOURCE_COMMIT: 'c96c3e03dfc8362ef6fb3d09307ddc05f81b1840'
       SOURCE_TREE: 'c9d6c640b5a507ab1abe7565e66646e3d96a8138'
       SOURCE_PARENT: 'b859f778890a5eba34aca217ed509558ff1021e2'
-      CONTROLLER_PARENT: 'f5b629c1077c1ebcb0f78c92f352ee8d3205151f'
-      PLAN_SHA: 'bffcdf0daa49cdd68bebd467bf9b6d6f5c44e0b0ff97e7f009fcc00d70070ccc'
+      CONTROLLER_PARENT: 'f5a33d11e0119e8734c6945f28deab80d3da64fa'
+      PLAN_SHA: '0124c4bcdbebfce936adf4e9f4707e83431c339c2f92f02778dc913ddcd083d5'
       SOURCE_MAP_SHA: 'c60aa1456f3dca0bcbe506a47f5e6a3d670ad732736d495257e74f3f17ee3244'
-      PREPARE_SHA: 'c05ceea457cf8835245a0c87da679c3004958f0232d75e68c5b521de5a1e604a'
+      PREPARE_SHA: '6ac76de47cd344b39e2a4038852ad2cf8bbc36a7beb1b8dd03fa808b782d2baf'
       CAPTURE_SHA: '475dba27a624e6d0944a4362a7d514087d26797ba55339ebf70bc8971b74bff9'
-      LOGGER_SHA: 'fe2b7141d5d83e8f478e42656a28048f287657ffef63f1ab78fae1e385877675'
+      LOGGER_SHA: '66d10a9684741d281bf651263ae5e3ed1b4ff11906d957ee11c3785fae292f2f'
       CONTROLLER_WORKFLOW_COMMIT: ${{ github.workflow_sha }}
       PYTHONDONTWRITEBYTECODE: '1'
     steps:
@@ -298,7 +298,7 @@ jobs:
           umask 077
           test "$GITHUB_REPOSITORY" = TrillionniumFoundation/hepta-runtime
           test "$GITHUB_EVENT_NAME" = push
-          test "$GITHUB_REF" = refs/heads/audit/hia-native-scan-cold-keyword-a6095
+          test "$GITHUB_REF" = refs/heads/audit/hia-native-scan-cold-keyword-r2-a6095
           test "$GITHUB_RUN_ATTEMPT" = 1
           test "$GITHUB_SHA" = "$CONTROLLER_WORKFLOW_COMMIT"
           TASK_ROOT="$RUNNER_TEMP/hia-native-scan-cold-keyword-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
@@ -349,9 +349,9 @@ jobs:
           install -m 600 "$controller/.github/workflows/hia-common-source-generation-a6095.yml" "$TASK_ROOT/capture/workflow.yml"
           cd "$TASK_ROOT/capture/control"
           sha256sum --check --strict <<'PINS'
-          c05ceea457cf8835245a0c87da679c3004958f0232d75e68c5b521de5a1e604a  prepare_source.py
+          6ac76de47cd344b39e2a4038852ad2cf8bbc36a7beb1b8dd03fa808b782d2baf  prepare_source.py
           3bbd2e95a742c0882e0b9cb3e40abb06b5a7e2df2b579fa4437522f01f8206f7  supervisor.py
-          bffcdf0daa49cdd68bebd467bf9b6d6f5c44e0b0ff97e7f009fcc00d70070ccc  plan.json
+          0124c4bcdbebfce936adf4e9f4707e83431c339c2f92f02778dc913ddcd083d5  plan.json
           c60aa1456f3dca0bcbe506a47f5e6a3d670ad732736d495257e74f3f17ee3244  source-map.json
           475dba27a624e6d0944a4362a7d514087d26797ba55339ebf70bc8971b74bff9  capture.py
           PINS
@@ -392,7 +392,7 @@ jobs:
           assert p['source']['file_count'] == 3469 and p['source']['total_bytes'] == 94521135
           assert p['source']['authority_files'] == 1214
           assert p['controller']['commit'] == os.environ['CONTROLLER_PARENT']
-          assert p['controller']['branch'] == 'audit/hia-native-scan-cold-keyword-a6095'
+          assert p['controller']['branch'] == 'audit/hia-native-scan-cold-keyword-r2-a6095'
           assert p['entrypoints'] == ['tools/replay_hia_selfhost_cold.py', 'tools/qualify_hia_selfhost_keyword_bundle.py']
           assert p['bounds']['qualification_seconds'] == 180 and p['bounds']['cleanup_seconds'] == 3
           assert p['bounds']['native_call_seconds'] == 20 and p['bounds']['host_oracle_workers'] == 2
