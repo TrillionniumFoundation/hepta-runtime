@@ -1,0 +1,52 @@
+{
+  "schema": "safe-OR-scalar-certificate-plan-v1",
+  "request_id": "wsp-safe-antichain-or-scalar-certificate-20261215-5177-v1",
+  "source_directory": "/dev/shm/wsp_safe_OR_scalar_certificate_20261215_5177_v1/source_v1",
+  "output": "/dev/shm/wsp_safe_OR_scalar_certificate_20261215_5177_v1/run_v1",
+  "input_binding": {
+    "prior_public_result": {
+      "path": "/dev/shm/wsp_safe_OR_scalar_certificate_20261215_5177_v1/inputs/PRIOR_RESULTS.json",
+      "bytes": 4704,
+      "sha256": "5fdaab805eb3efe6ada342086e63a210794c66119f00b1d2a7a4860376295666"
+    },
+    "prior_private_reconstruction": {
+      "path": "/dev/shm/wsp_safe_OR_scalar_certificate_20261215_5177_v1/inputs/PRIOR_RECONSTRUCTION.json",
+      "bytes": 157297,
+      "sha256": "0bd51de49f42eb181af6fb384d11d2f9382cac470de1b3ad938c4b76dc11dac7"
+    },
+    "three_inputs": {
+      "path": "/dev/shm/wsp_safe_OR_scalar_certificate_20261215_5177_v1/inputs/THREE_INPUTS.json",
+      "bytes": 657,
+      "sha256": "9eacec1f15f348e6e5883b4ca79b914bd302ca501697fe4138871e800a0e471d"
+    },
+    "prior_private_blob": "7454da1ae79b97051f49f8819faf85a37e78fd9d",
+    "prior_public_blob": "5d73d1c1ac4116ccdf3113d7c580473e3ca46280"
+  },
+  "radii_exact": {
+    "work": "134217727/2147483648",
+    "serialization_guard": "268435455/4294967296",
+    "nominal": "1/16"
+  },
+  "upper_key": {
+    "work": "work",
+    "serialization_guard": "actual",
+    "nominal": "nominal"
+  },
+  "comparison": "U_R < mu * min(0,L_nominal), using the same original mu and nominal box lower bound. The nominal lower bound remains valid but is not claimed exact in either smaller box.",
+  "limits": {
+    "CPUs": 1,
+    "address_space_bytes": 134217728,
+    "CPU_seconds": 5,
+    "inner_wall_seconds": 8,
+    "outer_hard_seconds": 10,
+    "minimum_free_disk_bytes": 16777216,
+    "output_bytes": 1048576,
+    "exclusion_comparisons": 3,
+    "threshold_products": 1,
+    "new_solver_model_DP_candidate": 0
+  },
+  "authorization": "Root authorizes freeze then one rational verification. No retries, solver, provider, or subagents.",
+  "preserve_prior_status": "PASS_CHOSEN_WITNESS_CERTIFICATE_SAFE_OR_NECESSITY_UNRESOLVED",
+  "scope": "Fixed-target full safe-action closed OR reference affine domain only; first-index is a subset. Equality alone gives no exclusion here. No actual BLAS/F64 full-domain conclusion.",
+  "failure": "Keep original inputs and unique partial output unchanged; no rerun."
+}
