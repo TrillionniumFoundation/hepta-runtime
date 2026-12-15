@@ -102,8 +102,8 @@ jobs:
           install -m 600 "$controller/.github/workflows/hia-runtime-rustfmt-a6095.yml" "$TASK_ROOT/capture/workflow.yml"
           cd "$TASK_ROOT/capture/control"
           sha256sum --check --strict <<'PINS'
-          7de1be1e5dbdb5748fb2ffef0079bd4dc8a0b65515eb4738b531aea08548326c  method.py
-          a8fab81b5798bf9a1cd5af40cd69f810712457ecf0072b12f5788bb425b87369  plan.json
+          faf2b45dfdd363e607c7bf118bf4eb51a009c161f226e399741bbe39677a6591  method.py
+          adb2976649019e0b29ff881c1b039ad6fe1405c683f2e334a685909b29734ecb  plan.json
           b90dd4199eeb3ac0ea0fb793c83fae5647901097fa8c122a3cd75f576231cb74  source-map.json
           PINS
           git -C "$controller" rev-parse 'HEAD^{tree}' > "$TASK_ROOT/capture/controller-tree.txt"
@@ -192,7 +192,7 @@ jobs:
             --source "$GITHUB_WORKSPACE/rustfmt-source"
             --source-map "$TASK_ROOT/capture/control/source-map.json"
             --plan "$TASK_ROOT/capture/control/plan.json"
-            --plan-sha256 a8fab81b5798bf9a1cd5af40cd69f810712457ecf0072b12f5788bb425b87369
+            --plan-sha256 adb2976649019e0b29ff881c1b039ad6fe1405c683f2e334a685909b29734ecb
             --task-root "$TASK_ROOT/work"
             --cargo-proxy "$cargo_proxy"
             --rustup "$rustup_program"
@@ -245,8 +245,8 @@ jobs:
             test -z "$controller_status"
             cd "$TASK_ROOT/capture/control"
             sha256sum --check --strict <<'PINS'
-          7de1be1e5dbdb5748fb2ffef0079bd4dc8a0b65515eb4738b531aea08548326c  method.py
-          a8fab81b5798bf9a1cd5af40cd69f810712457ecf0072b12f5788bb425b87369  plan.json
+          faf2b45dfdd363e607c7bf118bf4eb51a009c161f226e399741bbe39677a6591  method.py
+          adb2976649019e0b29ff881c1b039ad6fe1405c683f2e334a685909b29734ecb  plan.json
           b90dd4199eeb3ac0ea0fb793c83fae5647901097fa8c122a3cd75f576231cb74  source-map.json
           PINS
             printf '%s\n' FIXED_CONTROLLER_CONTROLS_AND_SOURCE_COMMIT_RETAINED
@@ -263,7 +263,7 @@ jobs:
           controller="$GITHUB_WORKSPACE/rustfmt-controller"
           cd "$controller"
           sha256sum --check --strict <<'LOGGER'
-          8f45eb91990092d08a2fb9c0b11014146b14c4ded2dcf98870996924fa4a7771  .github/scripts/hia_runtime_rustfmt_a6095/log_evidence.py
+          fc882ed58925df3ffe2f2171343be49ec523988f2c1bc4a0fe8b8b6f7652b4e6  .github/scripts/hia_runtime_rustfmt_a6095/log_evidence.py
           LOGGER
           test -d "$TASK_ROOT/capture"
           set -C
@@ -397,7 +397,7 @@ jobs:
           test -z "$reader_status"
           cd "$controller"
           sha256sum --check --strict <<'LOGGER'
-          8f45eb91990092d08a2fb9c0b11014146b14c4ded2dcf98870996924fa4a7771  .github/scripts/hia_runtime_rustfmt_a6095/log_evidence.py
+          fc882ed58925df3ffe2f2171343be49ec523988f2c1bc4a0fe8b8b6f7652b4e6  .github/scripts/hia_runtime_rustfmt_a6095/log_evidence.py
           LOGGER
           python -I -B -c 'import sys; assert sys.version_info[:3] == (3, 14, 10), sys.version'
           # No formatter, generator, target, native image or package install
