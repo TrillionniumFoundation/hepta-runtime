@@ -1,0 +1,45 @@
+{
+  "schema": "firstpass-fixed-physical-x-mean-protocol-v1",
+  "status": "FROZEN_BEFORE_EXECUTION",
+  "basis_main": "eb47f31b7977bb6c4a4ad1050d7bd7a2b2a21ab7",
+  "scientific_question": "Does explicit first-boundary moment correction reduce mean first-passage error at the same physical initial x and matched absorbing/reflecting boundary?",
+  "parameters": {
+    "D": "9/200",
+    "mu": "3/200",
+    "sigma2": "9/100",
+    "L": "4/5",
+    "x": "1/20"
+  },
+  "grids": [
+    8,
+    24,
+    72
+  ],
+  "schemes": [
+    "original_upwind",
+    "double_kill_only",
+    "matched_first_boundary",
+    "matched_all_centers"
+  ],
+  "all_12_cases_retained": true,
+  "reference_formula": "200*(exp(4/15)-exp(1/4))-10/3",
+  "reference_method": "positive exponential Taylor terms through power64 with exact geometric tail enclosure",
+  "word_arithmetic": "BigInt normalized exact rational; no F64/Torch reproduction claim",
+  "operation_caps": {
+    "cases": 12,
+    "backward_rows": 416,
+    "forward_rows": 416,
+    "independent_Lm_residual_rows": 416
+  },
+  "primary_measure": "absolute error interval of mean first-passage at x=1/20",
+  "success_rule": "All rates admitted, all416 full generator residual equations exact, reference enclosure proved; numerical ordering is reported for all arms without deleting worse cases.",
+  "fixed_physical_x_index": "(n/8-1)/2, integer for grids8,24,72",
+  "fresh32_changed": false,
+  "random_draws": 0,
+  "actual_Actor_or_training_calls": 0,
+  "source": {
+    "bytes": 6207,
+    "sha256": "dc138b3d4e5cce3322c8973af081e7b22e8c9ff3af8df236245757b44467ebdd"
+  },
+  "execution_status": "not yet executed"
+}
