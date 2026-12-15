@@ -1,0 +1,125 @@
+{
+  "schema": "wsp31-full90-independent-static-review-v1",
+  "review_date_utc": "2026-12-14",
+  "reviewer_task": "/root/research_review",
+  "status": "MATH_PASS_CONTROLLER_FAILURE_ACCOUNTING_AMENDMENT_REQUESTED",
+  "reviewed_sources": [
+    {
+      "name": "exact_intervals.py",
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "git_blob_sha": "0e5fe46e5295690ef9b80e9b1caafc0714004095",
+      "bytes": 6030,
+      "sha256": "56b1d97cdf002caf68da9663362851822313e237ca85e4e9e24a0b95ec8065ec"
+    },
+    {
+      "name": "exact_duals.py",
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "git_blob_sha": "37e61f5a6f19eae719b367ebd70a8153f0617636",
+      "bytes": 6418,
+      "sha256": "d1c83dbc56362870030e3b7dafa77d5a9671f23152855791616c3e25d837e274"
+    },
+    {
+      "name": "common.py",
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "git_blob_sha": "8782f17d1783ebe06d7fb1eabc7d7fa53ef8e7ed",
+      "bytes": 5780,
+      "sha256": "931f7716f6ebefe52ba134e25fc7a6e676a98b7ce502a06facc4ae7cfc070db9"
+    },
+    {
+      "name": "joint_problem.py",
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "git_blob_sha": "5d1ef9e4809684f7ed97af0aa6f8920ac628474f",
+      "bytes": 9656,
+      "sha256": "89277966ca7e4e812c8571e8b489167ec598dc746af71f1b5ae29a8e606f3442"
+    },
+    {
+      "name": "full_head_once.py",
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "git_blob_sha": "6c1cf15c4fce8f831148dd3f094c0fd28a838b73",
+      "bytes": 17219,
+      "sha256": "3d86ea475ee7aca23e9ad5d09c4c1f12cfe322bdbbf1a82a3fd0bf70c6b71a4b"
+    }
+  ],
+  "executions": {
+    "python_source_imports": 0,
+    "scientific_arrays_read": 0,
+    "model_forwards": 0,
+    "solver_calls": 0,
+    "native_calls": 0,
+    "new_numerical_examples": 0
+  },
+  "scope": "Static source and mathematical review of four interval/outer-domain/weak-dual modules and one controller. Does not validate retained scientific inputs, actual execution, or the unreviewed transport.",
+  "math_findings": [
+    {
+      "id": "EXP_ENCLOSURE",
+      "status": "PASS",
+      "claim": "64th-order positive Taylor remainder, reciprocal, 256-bit outward rounding, and nonnegative repeated squaring give conservative exp(x) intervals for admitted x<=0."
+    },
+    {
+      "id": "SOFTMAX_GRADIENT_INTERVALS",
+      "status": "PASS",
+      "claim": "Maximum-shift denominator >=1; CE and multiclass one-hot Brier gradient formulas are correctly enclosed."
+    },
+    {
+      "id": "CUT_COEFFICIENT_ERROR",
+      "status": "PASS",
+      "claim": "192-bit class coefficients use rho*||feature||_1*sum(class_interval_errors) as an upward-rounded RHS, preserving necessary-cut enclosure over the 90-word box."
+    },
+    {
+      "id": "BRIER_PREMISE",
+      "status": "PASS_WITH_EXPLICIT_DOMAIN",
+      "claim": "Per-row Brier's sublevel is convex in logit differences on the true-class closed cone for parent level <1. Candidate label closure and qualified parent are necessary premises. This is not global Brier convexity, a mean-Brier theorem, or an occupancy-weighted theorem."
+    },
+    {
+      "id": "EXACT_WEAK_DUAL_SIGNS",
+      "status": "PASS",
+      "claim": "q=A^T lambda+C^T nu-G_CE^T mu-G_Brier^T eta; U=lambda*m_E+nu*m_R+mu*b_CE+eta*b_Brier+rho*||q||_1."
+    },
+    {
+      "id": "CE_ONLY_RECONSTRUCTION",
+      "status": "PASS",
+      "claim": "Joint and CE-only bounds reconstruct q and its L1 support separately from zero, with all Brier multipliers omitted in the latter."
+    },
+    {
+      "id": "FLOATING_LP_SCOPE",
+      "status": "PASS",
+      "claim": "Dropped/rounded binary64 LP coefficients propose multipliers only. Exact weak dual uses original rational outer rows and RHS, and never accepts floating infeasible status as exclusion."
+    },
+    {
+      "id": "PRIMARY_SECONDARY_SCOPE",
+      "status": "PASS",
+      "claim": "Joint CE+Brier exclusion is separately labeled; it is not promoted to primary CE-only exclusion, machine-F64 impossibility, whole-model impossibility, or NDU optimality."
+    }
+  ],
+  "controller_findings": [
+    {
+      "id": "ONE_ATTEMPT",
+      "status": "PASS_STATIC",
+      "claim": "Exclusive fixed attempt directory precedes scientific work. No retry, one LP dispatch, independent source and plan identities, failure preserves old parent."
+    },
+    {
+      "id": "PARTIAL_CERTIFICATE",
+      "status": "PASS_STATIC",
+      "claim": "Exceptions demote aggregate status and remove partial duals from the aggregate success claim; known evidence finalization failures also demote."
+    },
+    {
+      "id": "INPUT_LOADER_FAILURE_ACCOUNTING",
+      "status": "AMENDMENT_REQUESTED",
+      "source_blob": "6c1cf15c4fce8f831148dd3f094c0fd28a838b73",
+      "claim": "input_arithmetic_started=(fixed is not None) is false after load_fixed fails partway, even if reads/arithmetic have occurred. Record a before-call dispatch flag and rename the current post-return flag to fixed_inputs_assembled_successfully; do not infer zero partial work.",
+      "affects_exact_dual_math": false
+    },
+    {
+      "id": "TIME_AND_DURABILITY",
+      "status": "CONDITIONAL_BOUNDARY",
+      "claim": "1800-second Python alarm is not an independent hard C-call deadline. Fixed 600-second solver limit and external 2400-second hard supervisor remain required. Source/claim failures before protected try may only leave outer logs or partial directories; persistent receipts cannot be guaranteed under storage failure."
+    }
+  ],
+  "not_reviewed_or_not_claimed": [
+    "Private retained_inputs and 16 reused root-audited exponential records were not independently decoded in this review.",
+    "Original R/E/cache source identities and runtime binary identities require their separate binding and root audit.",
+    "No numerical execution or budget measurements were performed by this review.",
+    "Controller COMPLETE denotes completion of the bounded outer-certificate attempt, including an unresolved scientific result; it never means candidate acceptance.",
+    "Original exact coefficients means coefficients and RHS of the certified rational outer necessary-cut problem, not exact equality of quantized coefficients to transcendental gradients."
+  ]
+}

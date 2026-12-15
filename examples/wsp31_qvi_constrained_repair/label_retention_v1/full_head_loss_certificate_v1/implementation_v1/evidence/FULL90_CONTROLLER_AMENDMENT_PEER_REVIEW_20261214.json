@@ -1,0 +1,26 @@
+{
+  "schema": "wsp31-full90-independent-controller-amendment-review-v1",
+  "review_date_utc": "2026-12-14",
+  "status": "PASS_STATIC_NARROW_AMENDMENT",
+  "prior_review_part_blob": "b8648e3dbb4e8435bb9b734716f7bb3bafc82bc8",
+  "prior_controller_blob": "6c1cf15c4fce8f831148dd3f094c0fd28a838b73",
+  "revised_controller": {
+    "blob": "74c32eaf2fb80a59af15253034004d5c1b4164aa",
+    "bytes": 17514,
+    "sha256": "077e9743dd55ae55d81b07f0291c27257f840a3b22a7a35e4e6b6ed5bf6d3563"
+  },
+  "exact_entire_source_diff_matches_four_declared_edits": true,
+  "edits": [
+    "Initialize load_fixed_dispatch_started=False.",
+    "Set load_fixed_dispatch_started=True immediately before invoking load_fixed.",
+    "Record dispatch_started and fixed_inputs_assembled_successfully separately in RESULTS.",
+    "Replace misleading INPUT_AUDIT.input_arithmetic_started with the two explicit fields."
+  ],
+  "closed_finding": "INPUT_LOADER_FAILURE_ACCOUNTING",
+  "semantics": "An attempted loader that fails is no longer reported as zero input arithmetic. Successful fixed-input assembly remains distinct from dispatch. Detailed partial numeric counts still rely on retained counters and are not invented.",
+  "scientific_algorithms_changed": false,
+  "new_source_imports": 0,
+  "new_data_reads": 0,
+  "new_solver_model_native_calls": 0,
+  "scope": "This closes the specific static controller finding in the prior report. It does not authorize execution or validate transport/retained arrays/actual scientific results."
+}
