@@ -1,0 +1,34 @@
+{
+  "schema": "completed-PG3-A-B-byte-retention-plan-v1",
+  "status": "SOURCE_ONLY_NOT_DISPATCHED",
+  "input_summary": {
+    "files": 451,
+    "bytes": 14862193
+  },
+  "original_control_prereads": {
+    "files": 6,
+    "bytes": 60424
+  },
+  "archive_members": 451,
+  "archives": 2,
+  "method": "Exact frozen complete-directory whitelist, ZIP_STORED, fixed1980 headers, member SHA readback, whole ZIP SHA. Original files untouched; no cleanup.",
+  "resources": {
+    "CPU_count": 1,
+    "AS_bytes": 268435456,
+    "CPU_seconds": 20,
+    "work_deadline_seconds": 50,
+    "alarm_seconds": 55,
+    "H_outer_seconds": 60,
+    "free_output_bytes": 67108864,
+    "max_individual_archive_bytes": 33554432,
+    "max_original_file_bytes": 16777216
+  },
+  "max_graph_forward_training_or_DP": 0,
+  "source_imports": "stdlib only",
+  "separate_from_subset_experiment": true,
+  "failed_partial_outputs_retained": true,
+  "no_retry": true,
+  "private_archives_only": true,
+  "archive_scope": "All original A/B evidence and five owned process logs, including ordinal5, rejected endpoints, original training records, outputs and inputs copied by original phases. Does not claim to include external provider service logs.",
+  "notes": "Six small COMPLETE/MANIFEST/OWNER reads precede the451 copy reads; each copied member is then hashed on ZIP readback. This is retention, not scientific replay."
+}

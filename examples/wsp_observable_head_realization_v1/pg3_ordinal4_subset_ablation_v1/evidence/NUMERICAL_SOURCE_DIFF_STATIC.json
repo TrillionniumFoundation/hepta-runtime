@@ -1,0 +1,34 @@
+{
+  "successful_static_check": {
+    "status": "AST_AND_SOURCE_DIFF_ONLY_PASS",
+    "files": {
+      "actor": {
+        "old_sha256": "d1a3b2c4e45d3b205d4be59bbdd799ca8305480e5eb88a54b7fc3840dfaec552",
+        "new_sha256": "914abcd132031618541dd16ed09a9eb55174c593c51e502a6c7079c58e4c4608",
+        "exact_unchanged_after_declared_cap_inverse": true,
+        "diff": "--- ancestor/actor\n+++ subset/actor\n@@ -69,7 +69,7 @@\n     raw=canonical(model);encoded=gzip.compress(raw,mtime=0)\n     name=f\"private/candidate_{point['ordinal']:02d}.json.gz\"\n     cost[\"candidate_checkpoint_writes_started\"]=cost.get(\"candidate_checkpoint_writes_started\",0)+1\n-    need(cost[\"candidate_checkpoint_writes_started\"]<=2,\"maximum two physical candidates\")\n+    need(cost[\"candidate_checkpoint_writes_started\"]<=6,\"six predetermined physical subset candidates\")\n     pin=evidence.raw(name,encoded)\n     readback=read(str(evidence.path/name),pin,1024*1024)\n     need(readback==encoded,\"whole candidate gzip readback\")\n@@ -96,7 +96,7 @@\n         arep=None\n         for k,actor in actors.items():\n             cost[\"actual_predict_started\"]=cost.get(\"actual_predict_started\",0)+1\n-            need(cost[\"actual_predict_started\"]<=45198,\"fixed full-forward call cap\")\n+            need(cost[\"actual_predict_started\"]<=105462,\"fixed full-forward call cap\")\n             r=actor.predict(x[\"public\"],state)\n             cost[\"actual_predict_returned\"]=cost.get(\"actual_predict_returned\",0)+1\n             q=np.asarray(r[\"q\"],dtype=\"<f8\");mass=np.asarray(r[\"mass\"],dtype=\"<f8\");bank=np.asarray(r[\"bank\"],dtype=\"<f8\")\n"
+      },
+      "risk": {
+        "old_sha256": "1fee1a7f472339d983850c0491a9a06d469c691ae293fa1e9e3974ea982e6266",
+        "new_sha256": "6ec6005ab9c4a785a76ff9b8af8f53807037f92860c604702c13329a6ccba07b",
+        "exact_unchanged_after_declared_cap_inverse": true,
+        "diff": "--- ancestor/risk\n+++ subset/risk\n@@ -35,7 +35,7 @@\n \n def evaluate(world,law,actions,normalized_values,finite,cost):\n     cost[\"risk_distribution_passes\"]+=1\n-    need(cost[\"risk_distribution_passes\"]<=256,\"fixed risk pass budget\")\n+    need(cost[\"risk_distribution_passes\"]<=384,\"fixed risk pass budget\")\n     n=len(world[\"states\"]);raw=world[\"raw\"][law]\n     distributions=[None]*n;fee=[F(0)]*n;eta=[F(0)]*n;charge=[F(0)]*n;reward_error=[F(0)]*n\n     metrics=[];atoms_alive=0\n@@ -63,7 +63,7 @@\n                 if p:\n                     for payoff,mass in distributions[ch].items():\n                         cost[\"risk_mixture_terms\"]+=1\n-                        need(cost[\"risk_mixture_terms\"]<=16000000,\"fixed risk mixture arithmetic budget\")\n+                        need(cost[\"risk_mixture_terms\"]<=48000000,\"fixed risk mixture arithmetic budget\")\n                         table[payoff]+=p*mass\n         need(table and len(table)<=1458 and all(m>=0 for m in table.values())\n              and sum(table.values(),F(0))==1,\"exact complete state payoff law\")\n"
+      }
+    },
+    "prior_static_check_failure": "v1 inverse assumed the wrong diagnostic text literal; no source changed between v1 and v2 checks",
+    "scientific_source_executed": false,
+    "qualification_calls": 0,
+    "model": 0,
+    "DP": 0,
+    "training": 0
+  },
+  "preserved_prior_static_checker_failure": {
+    "chunk_id": "352f64",
+    "wall_time_seconds": 0.000040051,
+    "exit_code": 1,
+    "original_token_count": 34,
+    "output": "Traceback (most recent call last):\n  File \"<string>\", line 10, in <module>\nAssertionError: actor changed outside declared fixed caps\n"
+  },
+  "source_changed_between_checkers": false,
+  "description": "The initial text-inverse checker used an incorrect human error string. The checker was corrected, not the frozen source. Neither check imported or executed the modules."
+}
