@@ -1,0 +1,82 @@
+{
+  "schema": "wsp-f64-existing-source-export-protocol.v1",
+  "status": "NOT_RUN",
+  "task_root": "/home/qq/wsp_f64_native_chain_source_export_20261215_5177_v1",
+  "purpose": "Read and archive the complete existing pinned v4 research source; no downloads or builds. Retain old failed stages and absent cache facts.",
+  "fixed_research_base": "6ca0a2a6dd7404901e49e725b57209ddfa1a4964",
+  "current_default_observed": "f9dfe4f4b7ddebe0f715c051b0a1dac31316fbf9",
+  "relation": "Diverged; default ahead99/behind308 reported by root. This source is the fixed research snapshot, not current default integration.",
+  "source": {
+    "root": "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v4/workspace",
+    "files": 11041,
+    "bytes": 250185604,
+    "snapshot": {
+      "path": "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v4/SOURCE_SNAPSHOT.json",
+      "bytes": 2093063,
+      "sha256": "edb65b6dc4fd4adba66abb5d89ed5606fe7eaa0265913afd8dbb13bd5b5241c5"
+    }
+  },
+  "prior_readonly_actual": {
+    "host": "ai395",
+    "job_id": "1a27f640783-10ced-217cd",
+    "digest": "afbd6c8b7d614834b709f5ace6e46025252ad4cc5a6fd3decc53c0c9e6014fb3",
+    "result": {
+      "bytes": 6144,
+      "sha256": "4a386376e23433b1074f69addf5eae484acd520e9b53721fa866eebc355d2632"
+    },
+    "complete": {
+      "bytes": 224,
+      "sha256": "5c1a05ce21db170061a76e1e34e6798d1b5167fe0410fe9d89faee7bcaea058e"
+    },
+    "scope": "Actual snapshot and six source anchors match; full11041 content identity will be checked by this new archive owner. Old target/debug/deps absent."
+  },
+  "outputs": {
+    "archive": "SOURCE.original.zip",
+    "archive_members": 11042,
+    "archive_format": "ZIP_DEFLATED level1; all11041 workspace files plus exact SOURCE_SNAPSHOT.original.json",
+    "archive_bytes_max": 293601280,
+    "member_bytes_max": 67108864,
+    "metadata": "SOURCE_METADATA.original.json",
+    "result": "RESULTS.json",
+    "complete": "COMPLETE.json"
+  },
+  "validation": [
+    "Exact original snapshot bytes and schema",
+    "Bounded no-symlink source namespace equals all11041 rows",
+    "Every source size/SHA during readonly archive construction",
+    "Every archive member independent CRC/SHA readback",
+    "All source names and stat signatures unchanged after",
+    "Whole archive SHA repeated before final receipt"
+  ],
+  "limits": {
+    "CPU_soft": 120,
+    "CPU_hard": 150,
+    "AS_bytes": 536870912,
+    "FSIZE_bytes": 335544320,
+    "one_allowed_cpu": true,
+    "work_wall_seconds": 180,
+    "receipt_wall_seconds": 15,
+    "H_timeout_seconds": 210,
+    "free_disk_admission_bytes": 1073741824,
+    "source_entries_max": 30000,
+    "receipt_file_bytes_max": 8388608
+  },
+  "claim": "Exclusive task-root creation is the only owner claim. Unknown start/result is observed at this same root and original key; do not start a replacement archive job.",
+  "zero_scope": {
+    "network": 0,
+    "subprocesses": 0,
+    "Rust": 0,
+    "tests": 0,
+    "native": 0,
+    "models": 0,
+    "source_mutation": 0,
+    "Git_refs": 0
+  },
+  "not_claimed": [
+    "old cache or binaries still exist",
+    "new27 Clippy passed",
+    "any native four-call chain executed",
+    "current default branch integration",
+    "maximum input necessarily completes within CPU/wall gates"
+  ]
+}
