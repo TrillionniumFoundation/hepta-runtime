@@ -1,0 +1,24 @@
+{
+  "host": "ai395",
+  "executable": "/usr/bin/python3.14",
+  "args": [
+    "-I",
+    "-B",
+    "-c",
+    "\"\"\"Only create critical-mask31 source/control bytes; never read inputs or launch science.\"\"\"\nfrom pathlib import Path\nimport argparse,ast,hashlib,json,os,resource,signal,stat\nROOT=Path(\"/home/qq/wsp_joint3_critical_mask31_20261215_5177_v1\")\ndef need(x,m):\n    if not x:raise ValueError(m)\ndef ident(b):return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef sync(p):\n    fd=os.open(p,os.O_RDONLY|os.O_DIRECTORY)\n    try:os.fsync(fd)\n    finally:os.close(fd)\ndef save(p,b):\n    with p.open(\"xb\") as f:f.write(b);f.flush();os.fsync(f.fileno())\n    sync(p.parent);need(p.read_bytes()==b,\"staged whole-byte readback\")\ndef main():\n    ap=argparse.ArgumentParser();ap.add_argument(\"--packet\",required=True)\n    ap.add_argument(\"--bytes\",type=int,required=True);ap.add_argument(\"--sha256\",required=True)\n    a=ap.parse_args()\n    for limit,soft,hard in ((resource.RLIMIT_AS,128<<20,128<<20),(resource.RLIMIT_CPU,10,11)):\n        old=resource.getrlimit(limit)\n        need((old[0]==resource.RLIM_INFINITY or old[0]>=soft) and\n             (old[1]==resource.RLIM_INFINITY or old[1]>=hard),\"inherited metadata limit\")\n        resource.setrlimit(limit,(soft,hard))\n    signal.alarm(20)\n    fd=os.open(a.packet,os.O_RDONLY|os.O_NOFOLLOW)\n    try:\n        st=os.fstat(fd);need(stat.S_ISREG(st.st_mode) and st.st_size==a.bytes<=1024*1024,\"packet size/type\")\n        with os.fdopen(os.dup(fd),\"rb\") as stream:raw=stream.read(1024*1024+1)\n        end=os.fstat(fd)\n        need((st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns)==\n             (end.st_dev,end.st_ino,end.st_size,end.st_mtime_ns,end.st_ctime_ns),\"stable packet\")\n    finally:os.close(fd)\n    need(ident(raw)=={\"bytes\":a.bytes,\"sha256\":a.sha256},\"fixed original packet\")\n    packet=json.loads(raw);need(packet[\"schema\"]==\"joint3-critical-mask31-staging-packet-v1\",\"packet schema\")\n    files=packet[\"files\"];need(type(files) is list and len(files)==28,\"27 sealed source members plus original request\")\n    seen=set();ast_count=0;payload={}\n    for x in files:\n        name=x[\"path\"];p=Path(name)\n        need(name not in seen and len(p.parts)==2 and\n             p.parts[0] in (\"source_v1\",\"control\") and\n             p.name not in (\"\",\".\",\"..\"),\"only fixed flat owned file layout\")\n        b=x[\"content\"].encode();need(ident(b)==x[\"identity\"] and len(b)<=1024*1024,\"member identity\")\n        if p.suffix==\".py\":ast.parse(x[\"content\"],filename=name);ast_count+=1\n        seen.add(name);payload[name]=b\n    need(ast_count==18,\"complete eighteen-module AST admission without import\")\n    seal=json.loads(payload[\"source_v1/SOURCE_SEAL.json\"])\n    expected={\"source_v1/\"+x for x in seal[\"files\"]}|{\"source_v1/SOURCE_SEAL.json\",\n              \"control/REQUEST.json\"}\n    need(seen==expected,\"exact packet member closure\")\n    for n,pin in seal[\"files\"].items():need(ident(payload[\"source_v1/\"+n])==pin,\"source seal\")\n    request=json.loads(payload[\"control/REQUEST.json\"])\n    need(request[\"source_directory\"]==str(ROOT/\"source_v1\") and\n         request[\"source_seal\"]==ident(payload[\"source_v1/SOURCE_SEAL.json\"]) and\n         request[\"protocol\"]==ident(payload[\"source_v1/PROTOCOL_FROZEN.json\"]),\"source/request joins\")\n    before=ROOT.parent.stat()\n    ROOT.mkdir(mode=0o700,exist_ok=False);sync(ROOT.parent);sync(ROOT)\n    for n in (\"source_v1\",\"control\"):(ROOT/n).mkdir(mode=0o700);sync(ROOT)\n    save(ROOT/\"STAGING_INTENT.json\",json.dumps({\"packet\":ident(raw),\"science\":0}).encode()+b\"\\n\")\n    for n,b in payload.items():save(ROOT/n,b)\n    after=ROOT.parent.stat()\n    need((before.st_dev,before.st_ino,before.st_uid,before.st_mode)==\n         (after.st_dev,after.st_ino,after.st_uid,after.st_mode),\"stable parent identity\")\n    report={\"status\":\"STAGED_AND_AST_CHECKED_NO_SCIENCE\",\"packet\":ident(raw),\"AST_modules\":18,\n            \"files\":{n:ident(b) for n,b in payload.items()},\"new_DP\":0,\"model\":0,\"native\":0,\n            \"owner_or_science_launch\":0,\"retry\":False}\n    save(ROOT/\"STAGED.json\",json.dumps(report,sort_keys=True).encode()+b\"\\n\")\n    print(json.dumps(report,sort_keys=True),flush=True)\nif __name__==\"__main__\":main()\n",
+    "--packet",
+    "/home/qq/wsp_joint3_critical_mask31_packet_20261215_5177_v1.json",
+    "--bytes",
+    "237159",
+    "--sha256",
+    "4fce4b5061898bba3175751bf59b8c89e0ccca40dbb1dd82e4fe899ab34461bf"
+  ],
+  "cwd": "/home/qq",
+  "env": {
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "cpu_quota_percent": 100,
+  "memory_max_bytes": 134217728,
+  "timeout_seconds": 30,
+  "idempotency_key": "wsp-joint3-critical-mask31-stage-ai395-20261215-5177-v1"
+}

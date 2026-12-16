@@ -1,0 +1,705 @@
+--- original_source/action_mask_memo.py
++++ critical_source/action_mask_memo.py
+@@ -0,0 +1,71 @@
++"""Fresh in-memory exact mask cache. No disk cache loading or value recurrence.
++Dictionary equality uses full mask bytes; SHA256 is an evidence locator only.
++Every hit is independently substituted again by the caller before use.
++"""
++from common import need,canonical,parse,identity
++
++MAX_ENTRIES=1984
++MAX_PAYLOAD_BYTES=64*1024*1024
++SEMANTICS="original normalized graph/fee/terminal rows; full all-state legal possible-mask vector"
++
++def encode_actions(allowed,n):
++    need(type(n) is int and 1<=n<=1024 and len(allowed)==n,"full state mask extent")
++    out=bytearray()
++    for aa in allowed:
++        need(type(aa) in (list,tuple) and aa and
++             all(type(a) is int and 0<=a<6 for a in aa) and
++             tuple(sorted(set(aa)))==tuple(aa),"ordered unique legal actions")
++        out.append(sum(1<<a for a in aa))
++    return bytes(out)
++
++class ActionMaskMemo:
++    def __init__(self,charge):
++        self.charge=charge;self.namespaces={};self.entries={}
++        self.payload_bytes=0;self.peak_payload_bytes=0
++    def register(self,world,law,n,context):
++        need(type(world) is str and type(law) is str and
++             (world,law) not in self.namespaces,"new world/law namespace")
++        ns=canonical({"world":world,"law":law,"states":n,"context":context,
++                      "semantics":SEMANTICS})
++        self.namespaces[world,law]=(n,ns)
++    def lookup(self,world,law,allowed):
++        need((world,law) in self.namespaces,"registered immutable graph namespace")
++        n,ns=self.namespaces[world,law]
++        self.charge("memo_lookups");self.charge("memo_mask_rows_encoded",n)
++        masks=encode_actions(allowed,n);k=(world,law,masks)
++        token={"key":k,"namespace_bytes":ns}
++        meta={"namespace":identity(ns),"full_mask":identity(masks),
++              "key_uses_full_bytes_not_hash_only":True}
++        entry=self.entries.get(k)
++        if entry is None:
++            self.charge("memo_misses");return token,None,dict(meta,hit=False)
++        need(entry["namespace_bytes"]==ns and entry["mask_bytes"]==masks,
++             "byte-exact graph namespace and full action mask")
++        self.charge("memo_hits")
++        return token,parse(entry["oracle_bytes"]),dict(meta,hit=True,
++            origin=parse(entry["origin_bytes"]),
++            oracle_identity=identity(entry["oracle_bytes"]),
++            original_counts_not_current_case_counts=True)
++    def insert(self,token,oracle,origin):
++        k=token["key"];world,law,masks=k
++        need(k not in self.entries and self.namespaces[world,law][1]==token["namespace_bytes"],
++             "insert a missed exact current namespace only")
++        raw=canonical(oracle);ob=canonical(origin);size=len(raw)+len(ob)+len(masks)
++        if len(self.entries)>=MAX_ENTRIES or self.payload_bytes+size>MAX_PAYLOAD_BYTES:
++            self.charge("memo_capacity_declines")
++            return {"stored":False,"reason":"FIXED_CACHE_CAP_NO_EVICTION_OR_EXTRA_DP"}
++        self.entries[k]={"namespace_bytes":token["namespace_bytes"],"mask_bytes":masks,
++                         "oracle_bytes":raw,"origin_bytes":ob}
++        self.payload_bytes+=size;self.peak_payload_bytes=max(self.peak_payload_bytes,self.payload_bytes)
++        self.charge("memo_inserts")
++        return {"stored":True,"oracle_identity":identity(raw)}
++    def report(self):
++        return {"entries":len(self.entries),"payload_bytes":self.payload_bytes,
++                "peak_payload_bytes":self.peak_payload_bytes,
++                "payload_cap_bytes":MAX_PAYLOAD_BYTES,
++                "payload_excludes_bounded_Python_object_overhead":True,
++                "origin":"fresh_empty_memory_for_this_same-root_run",
++                "external_or_original31_cache_entries_loaded":0,
++                "hit_value_vectors_reverified_by_nonrecursive_substitution":True,
++                "equality":"full mask bytes plus exact registered namespace",
++                "witness_conflict_pruning":False}
+--- original_source/critical_split.py
++++ critical_source/critical_split.py
+@@ -0,0 +1,165 @@
++"""Deterministic exact action-threshold splitting; no value recurrence or IO.
++Only qualified wordbox arithmetic is used. Scores and cuts are heuristic ordering,
++never additional pruning authority. At most eight rows and sixteen candidate cuts.
++"""
++from fractions import Fraction as F
++from wordbox import (need,validate_box,score_intervals,possible_actions,
++                     word,value,from_key,add_word)
++from numeric_midpoint_branch import split_numeric_midpoint
++from limits import WORLD_ORDER,LAWS
++
++STRATEGY_ID="critical-action-exact-RNE-threshold-local-mask-reduction-v1"
++MAX_ROWS=8
++MAX_THRESHOLDS=16
++MAX_BINARY_STEPS=64
++MAX_EXTRA_RNE_PER_BATCH=3072
++
++def select_rows(worlds,allowed,oracles,lower_roots,box,charge,check):
++    """One row per world, then best eight worlds; no occupancy or value DP."""
++    box=validate_box(box);pool=[]
++    for wi,w in enumerate(WORLD_ORDER):
++        check();aa=allowed[w];r=oracles[w]
++        roots={l:F(r[l]["root_exact"]) for l in LAWS}
++        excess=max([F(0),*(roots[l]-F(lower_roots[w+"/"+l]) for l in LAWS)])
++        witnesses={l:r[l]["relaxed_witness_actions"] for l in LAWS}
++        need(len(aa)==len(worlds[w]["views"]) and
++             all(len(witnesses[l])==len(aa) for l in LAWS),"complete current-batch rows")
++        best=None
++        for i,actions in enumerate(aa):
++            if i%32==0:check()
++            charge("critical_row_rank_scans")
++            if len(actions)<2:continue
++            pairs=[(a,b) for a in actions if a in (1,2,3) and box[a-1][0]<box[a-1][1]
++                   for b in actions if b!=a]
++            if not pairs:continue
++            wa,wb=(witnesses[l][i] for l in LAWS)
++            need(wa in actions and wb in actions,"complete relaxed witnesses are legal")
++            disagree=wa!=wb
++            a,b=min(pairs,key=lambda ab:(
++                not(disagree and set(ab)=={wa,wb}),
++                not(ab[0] in (wa,wb) or ab[1] in (wa,wb)),ab[0],ab[1]))
++            rank=(-int(disagree),-len(actions),i)
++            row={"world":w,"state":i,"view":worlds[w]["views"][i],
++                 "allowed":tuple(actions),"axis":a-1,"action":a,"rival":b,
++                 "witness_actions":{l:witnesses[l][i] for l in LAWS},
++                 "heuristic_root_excess_exact":str(excess),
++                 "roots_exact":{l:str(roots[l]) for l in LAWS},
++                 "incumbent_roots_exact":{l:lower_roots[w+"/"+l] for l in LAWS},
++                 "witness_disagreement":disagree}
++            if best is None or rank<best[0]:best=(rank,row)
++        if best is not None:
++            rank,row=best
++            pool.append(((-excess,*rank[:2],wi,rank[2]),row))
++    out=[r for _,r in sorted(pool,key=lambda x:x[0])[:MAX_ROWS]]
++    if out:charge("critical_selected_rows",len(out))
++    return out
++
++def _first_winning_key(t,lo,hi,rival,strict,charge,check):
++    """Return the first winning key, only when it is an internal transition.
++    Equality is determined by legal first-index ordering outside this helper.
++    """
++    need(type(t) is int and type(strict) is bool and lo<=hi,"bounded transition query")
++    rival=F(rival);steps=0
++    def at(k):
++        check();charge("critical_RNE_intent_upper")
++        score=value(add_word(t,from_key(k)))
++        charge("critical_RNE_completed")
++        return score,score>rival if strict else score>=rival
++    low_score,low=at(lo);high_score,high=at(hi)
++    record={"lo":str(lo),"hi":str(hi),"rival_exact":str(rival),"strict":strict,
++            "low_score_exact":str(low_score),"high_score_exact":str(high_score),
++            "low_wins":low,"high_wins":high}
++    need(not low or high,"monotone rounded comparison")
++    if low or not high:
++        record.update(status="NO_INTERNAL_TRANSITION",binary_steps=0)
++        return None,record
++    left,right=lo,hi
++    while left<right:
++        need(steps<MAX_BINARY_STEPS,"finite-u64 binary search cap")
++        mid=(left+right)//2;_,yes=at(mid);steps+=1
++        charge("critical_binary_steps")
++        if yes:right=mid
++        else:left=mid+1
++    k=left
++    need(lo<k<=hi,"nonempty disjoint cut")
++    before,before_wins=at(k-1);after,after_wins=at(k)
++    need(not before_wins and after_wins,"adjacent-word first transition certificate")
++    record.update(status="INTERNAL_TRANSITION",binary_steps=steps,
++                  first_winning_key=str(k),cut=str(k-1),
++                  predecessor_score_exact=str(before),first_score_exact=str(after))
++    return k-1,record
++
++def split_critical(box,observations,charge,check):
++    """Two rival endpoints per selected row; score child masks on only those rows.
++    Every candidate is an exhaustive integer partition. No candidate value DP.
++    """
++    box=validate_box(box);need(any(lo<hi for lo,hi in box),"singleton cannot split")
++    need(len(observations)<=MAX_ROWS,"fixed selected-row cap")
++    local_rne=0
++    def account(name,n=1):
++        nonlocal local_rne
++        if name=="critical_RNE_intent_upper":
++            need(local_rne+n<=MAX_EXTRA_RNE_PER_BATCH,"per-batch extra RNE cap")
++            local_rne+=n
++        charge(name,n)
++    records=[];cuts={}
++    for row in observations:
++        check();s=row["view"];a,b=row["action"],row["rival"];j=row["axis"]
++        need(j==a-1 and a in (1,2,3) and a!=b and
++             a in row["allowed"] and b in row["allowed"] and
++             box[j][0]<box[j][1],"selected editable pair")
++        account("critical_RNE_intent_upper",6)
++        lows,highs=score_intervals(s,box)
++        account("critical_RNE_completed",6)
++        t=word(s["t3"][j])
++        for side,rival in (("lower",lows[b]),("upper",highs[b])):
++            account("critical_threshold_queries")
++            cut,record=_first_winning_key(t,*box[j],rival,b<a,account,check)
++            record.update(world=row["world"],state=row["state"],axis=j,
++                          action=a,rival=b,rival_endpoint=side)
++            records.append(record)
++            if cut is not None:cuts.setdefault((j,cut),[]).append(len(records)-1)
++    need(len(records)<=MAX_THRESHOLDS and len(cuts)<=MAX_THRESHOLDS,"candidate bound")
++    evaluations=[]
++    for (j,cut),origins in sorted(cuts.items()):
++        check();left,right=list(box),list(box)
++        left[j]=(box[j][0],cut);right[j]=(cut+1,box[j][1])
++        left,right=tuple(left),tuple(right);removed=0;row_checks=[]
++        account("critical_candidates_scored")
++        for row in observations:
++            account("critical_RNE_intent_upper",6)
++            aa=possible_actions(row["view"],left)
++            account("critical_RNE_completed",6)
++            account("critical_RNE_intent_upper",6)
++            bb=possible_actions(row["view"],right)
++            account("critical_RNE_completed",6)
++            parent=set(row["allowed"])
++            need(set(aa)<=parent and set(bb)<=parent,"child masks are restrictions")
++            loss=2*len(parent)-len(aa)-len(bb);need(loss>=0,"mask reduction nonnegative")
++            removed+=loss
++            row_checks.append({"world":row["world"],"state":row["state"],
++                               "left":aa,"right":bb,"eliminated_count":loss})
++        evaluations.append({"axis":j,"cut":str(cut),"removed_count":removed,
++                            "threshold_records":origins,"row_checks":row_checks})
++    winner=None
++    if evaluations:
++        winner=min(evaluations,key=lambda x:(-x["removed_count"],x["axis"],int(x["cut"])))
++    if winner is not None and winner["removed_count"]>0:
++        axis,cut=winner["axis"],int(winner["cut"])
++        left,right=list(box),list(box)
++        left[axis]=(box[axis][0],cut);right[axis]=(cut+1,box[axis][1])
++        answer={"axis":axis,"cut":cut,"left":tuple(left),"right":tuple(right)}
++        reason="POSITIVE_SELECTED_ROW_MASK_REDUCTION"
++    else:
++        answer=split_numeric_midpoint(box)
++        reason="NO_POSITIVE_LOCAL_SCORE_FALLBACK_TO_UNCHANGED_NUMERIC_MIDPOINT"
++        account("critical_midpoint_fallbacks")
++    report={"strategy":STRATEGY_ID,"selected_rows":observations,
++            "threshold_records":records,"candidate_scores":evaluations,
++            "chosen_axis":answer["axis"],"chosen_cut":str(answer["cut"]),
++            "reason":reason,"additional_RNE_intent_upper":local_rne,
++            "score_is_heuristic_not_root_gain_or_pruning_certificate":True,
++            "all_cooptimal_alternatives_excluded":False}
++    answer={k:answer[k] for k in ("axis","cut","left","right")}
++    answer.update(strategy=STRATEGY_ID,diagnostic=report)
++    return answer
+--- original_source/limits.py
++++ critical_source/limits.py
+@@ -22,7 +22,16 @@
+             "possible_RNE_intent_upper":2802276,"possible_RNE_completed":2802276,
+             "upper_verifier_rows":934092,"upper_verifier_inequalities":3514594,
+             "upper_verifier_edge_products":1007066,"batches_started":31,
+-            "batches_committed":31,"integer_splits":31,"coverage_checks":32}
++            "batches_committed":31,"integer_splits":31,"coverage_checks":32,
++            "oracle_case_requests":1984,
++            "upper_verifier_calls_started":1984,"upper_verifier_calls_completed":1984,
++            "memo_lookups":1984,"memo_misses":1984,"memo_hits":1984,
++            "memo_hits_reverified":1984,"memo_inserts":1984,"memo_capacity_declines":1984,
++            "memo_mask_rows_encoded":934092,
++            "critical_row_rank_scans":467046,"critical_selected_rows":248,
++            "critical_threshold_queries":496,"critical_binary_steps":31744,
++            "critical_candidates_scored":496,"critical_midpoint_fallbacks":31,
++            "critical_RNE_intent_upper":95232,"critical_RNE_completed":95232}
+ ZERO=("model_forward_calls","represent_calls","H_capture_calls","matrix_products",
+       "solver_calls","native_calls","candidate_writes","parameter_edits","new_worlds",
+       "new_seeds","training_steps","new_risk_DP","new_baseline_DP","new_incumbent_DP")
+--- original_source/owner.py
++++ critical_source/owner.py
+@@ -18,8 +18,8 @@
+     ap=argparse.ArgumentParser();ap.add_argument("--request",required=True)
+     ap.add_argument("--sha256",required=True);ap.add_argument("--bytes",type=int,required=True)
+     a=ap.parse_args();raw=read(a.request,{"bytes":a.bytes,"sha256":a.sha256},1024*1024)
+-    r=parse(raw);need(r["schema"]=="joint3-captured-prefix-bound31-request-v1"
+-                     and r["stage"]=="BOUND_ONLY_31" and r["limits"]==RESOURCES,
++    r=parse(raw);need(r["schema"]=="joint3-critical-mask-bound31-request-v1"
++                     and r["stage"]=="CRITICAL_MASK_BOUND_ONLY_31" and r["limits"]==RESOURCES,
+                      "unique frozen bound-only request and limits")
+     root=Path(r["run_root"]);source=Path(r["source_directory"])
+     need(root.is_absolute() and source==Path(__file__).resolve().parent
+@@ -57,7 +57,7 @@
+             complete=Path(r["evidence_directory"])/"COMPLETE.json"
+             cr=complete.read_bytes();need(len(cr)<=1024*1024,"bounded COMPLETE")
+             cc=parse(cr);rr=read(str(complete.parent/"RESULTS.json"),cc["results"],16*1024*1024)
+-            need(cc["status"]==parse(rr)["status"] and cc["status"]=="COMPLETE_BOUNDED_CAPTURED_PREFIX_CERTIFICATE",
++            need(cc["status"]==parse(rr)["status"] and cc["status"]=="COMPLETE_BOUNDED_CRITICAL_MASK_CAPTURED_PREFIX_CERTIFICATE",
+                  "complete bounded captured-prefix result with explicit stop reason")
+         if time.monotonic()>begin+RESOURCES["owner_complete"]:error="OWNER_COMPLETION_LATE"
+     except BaseException as exc:
+--- original_source/qualify_new.py
++++ critical_source/qualify_new.py
+@@ -0,0 +1,188 @@
++"""Only new threshold/memo boundary fixtures; no original data or value DP."""
++from pathlib import Path
++from fractions import Fraction as F
++import argparse,hashlib,json,os,platform,resource,signal,sys,time,traceback
++import critical_split as cs
++from action_mask_memo import ActionMaskMemo,encode_actions
++from wordbox import (word,key,from_key,value,round_word,possible_actions,SIGN,MAX_FINITE)
++from common import need,canonical,identity,syncdir
++from limits import WORLD_ORDER,LAWS,EXTRA_CAPS
++
++def main():
++    ap=argparse.ArgumentParser();ap.add_argument("--out",required=True);a=ap.parse_args()
++    begin=time.monotonic();cpu=time.process_time()
++    for which,soft,hard in ((resource.RLIMIT_AS,256<<20,256<<20),
++                            (resource.RLIMIT_CPU,10,11)):
++        old=resource.getrlimit(which)
++        need((old[0]==resource.RLIM_INFINITY or old[0]>=soft) and
++             (old[1]==resource.RLIM_INFINITY or old[1]>=hard),"inherited pure-fixture limits")
++        resource.setrlimit(which,(soft,hard))
++    signal.alarm(20);aff=sorted(os.sched_getaffinity(0));os.sched_setaffinity(0,{aff[0]})
++    out=Path(a.out);out.mkdir(mode=0o700,parents=False,exist_ok=False);syncdir(out.parent)
++    ledger={};cases=[];here=Path(__file__).resolve().parent
++    sources={p.name:identity(p.read_bytes()) for p in sorted(here.glob("*.py"))}
++    def save(name,obj):
++        b=canonical(obj)+b"\n"
++        with (out/name).open("xb") as f:f.write(b);f.flush();os.fsync(f.fileno())
++        syncdir(out)
++    def account(k,n=1):
++        need(type(n) is int and n>0 and k in EXTRA_CAPS,"fixture counter")
++        ledger[k]=ledger.get(k,0)+n
++        need(ledger[k]<=EXTRA_CAPS[k],"production operation cap still applies")
++        need(ledger.get("critical_RNE_intent_upper",0)<=4096,"pure qualification RNE cap")
++    def check():
++        need(time.monotonic()-begin<=18,"pure qualification observation deadline")
++    def test(name,fn):
++        before=dict(ledger)
++        try:
++            fn()
++            r={"index":len(cases)+1,"name":name,"PASS":True,
++               "before":before,"after":dict(ledger)}
++            cases.append(r);save(f"CASE_{len(cases):02d}.json",r)
++        except BaseException as exc:
++            save("FAILURE.json",{"case":name,"completed":len(cases),
++                 "type":type(exc).__name__,"message":str(exc),"counts":ledger,
++                 "traceback":traceback.format_exc(),"sources":sources,
++                 "new_DP":0,"actual_inputs":0,"retry":False})
++            raise
++    def kw(x):return key(round_word(F(x)))
++    def transition(t,lo,hi,rival,strict):
++        return cs._first_winning_key(t,lo,hi,F(rival),strict,account,check)
++    def case1():
++        k=kw(1);cut,rec=transition(0,k-1,k+1,1,False)
++        need(cut==k-1 and rec["first_winning_key"]==str(k),"weak earlier-action equality")
++    def case2():
++        k=kw(1);cut,rec=transition(0,k-1,k+1,1,True)
++        need(cut==k and rec["first_winning_key"]==str(k+1),"strict lower-index rival")
++    def case3():
++        k=kw(-1);cut,_=transition(0,k-1,k+1,-1,True)
++        need(cut==k,"negative ordered-word strict boundary")
++    def case4():
++        k=kw(F(1,1<<53));cut,_=transition(round_word(F(1)),k-1,k+1,1,True)
++        need(cut==k,"even lower significand rounds exact midpoint downward")
++    def case5():
++        t=word("3ff0000000000001");k=kw(F(1,1<<53))
++        cut,_=transition(t,k-1,k+1,value(t),True)
++        need(cut==k-1,"odd lower significand midpoint rounds upward")
++    def case6():
++        lo,hi=key(SIGN),key(0);cut,rec=transition(SIGN,lo,hi,0,True)
++        need(cut is None and not rec["low_wins"] and not rec["high_wins"],
++             "signed zeros preserved without numeric comparison transition")
++    def case7():
++        lo,hi=key(SIGN|1),key(1)
++        weak,_=transition(0,lo,hi,0,False);strict,_=transition(0,lo,hi,0,True)
++        need(weak==key(SIGN)-1 and strict==key(0),"subnormal and both signed-zero boundaries")
++    def case8():
++        k=kw(1);cut,rec=transition(0,k,k+1,0,True)
++        need(cut is None and rec["low_wins"] and rec["high_wins"],"always-winning no cut")
++    def case9():
++        k=kw(-1);cut,rec=transition(0,k-1,k,0,False)
++        need(cut is None and not rec["low_wins"] and not rec["high_wins"],"always-losing no cut")
++    def case10():
++        k=key(word("7fefffffffffffff"));b=ledger.get("critical_RNE_completed",0)
++        try:transition(word("7fefffffffffffff"),k,k,0,False)
++        except OverflowError:pass
++        else:raise ValueError("overflow must be rejected")
++        need(ledger.get("critical_RNE_completed",0)==b,"failed RNE never completed")
++    def case11():
++        box=((key(SIGN|1),key(1)),(key(0),key(0)),(key(0),key(0)))
++        view={"t3":["0000000000000000"]*3,
++              "fixed":{"0":"0000000000000000","4":"0000000000000000","5":"0000000000000000"},
++              "mask":[True,True,False,False,False,False]}
++        account("critical_RNE_intent_upper",6)
++        aa=possible_actions(view,box)
++        account("critical_RNE_completed",6)
++        row={"world":"synthetic","state":0,"view":view,"allowed":aa,
++             "axis":0,"action":1,"rival":0}
++        z=cs.split_critical(box,[row],account,check)
++        need(z["axis"]==0 and z["cut"]==key(0),"first-legal STOP wins equality")
++        old=set(range(box[0][0],box[0][1]+1))
++        left=set(range(z["left"][0][0],z["left"][0][1]+1))
++        right=set(range(z["right"][0][0],z["right"][0][1]+1))
++        need(left|right==old and not left&right and key(SIGN) in left and key(0) in left,
++             "whole finite grid including signed zeros partitions once")
++    def case12():
++        box=((key(SIGN),key(0)),(key(0),key(0)),(key(0),key(0)))
++        before=ledger.get("critical_RNE_intent_upper",0)
++        z=cs.split_critical(box,[],account,check)
++        need(z["cut"]==key(SIGN) and "FALLBACK" in z["diagnostic"]["reason"]
++             and ledger.get("critical_RNE_intent_upper",0)==before,"empty shortlist exact fallback")
++    def case13():
++        worlds={};allowed={};oracles={};low={}
++        view={"t3":["0000000000000000"]*3,"fixed":{
++              "0":"0000000000000000","4":"0000000000000000","5":"0000000000000000"},
++              "mask":[True,True,True,False,False,False]}
++        for i,w in enumerate(WORLD_ORDER):
++            worlds[w]={"views":[view]};allowed[w]=((0,1,2),)
++            oracles[w]={l:{"root_exact":str(i),"relaxed_witness_actions":[1 if l==LAWS[0] else 2]}
++                        for l in LAWS}
++            for l in LAWS:low[w+"/"+l]="0"
++        k=kw(0);rows=cs.select_rows(worlds,allowed,oracles,low,
++                                  ((k,k+1),(k,k+1),(k,k)),account,check)
++        need([x["world"] for x in rows]==list(reversed(WORLD_ORDER[-8:]))
++             and len({x["world"] for x in rows})==8,"fixed highest-excess one-row-per-world order")
++    def newmemo(n=1):
++        m=ActionMaskMemo(account);m.register("toy","law",n,{"input":"fixed","target":"toy"})
++        return m
++    def toyvalue(n=1):
++        return {"values_exact":["1"]*n,"relaxed_witness_actions":[0]*n,
++                "root_exact":"1","counts":{"DP_completed":0},
++                "witness_actions_are_deployable_weights":False}
++    def case14():
++        m=newmemo();a=((0,1),);token,v,_=m.lookup("toy","law",a)
++        need(v is None,"empty cache")
++        obj=toyvalue();m.insert(token,obj,{"path":"already_persisted","identity":{"bytes":1,"sha256":"0"*64}})
++        obj["values_exact"][0]="-99"
++        _,got,meta=m.lookup("toy","law",a)
++        need(meta["hit"] and got["values_exact"]==["1"],"source object mutation cannot alter cached bytes")
++        got["values_exact"][0]="-88"
++        need(m.lookup("toy","law",a)[1]["values_exact"]==["1"],"returned object mutation isolated")
++    def case15():
++        m=newmemo(2);a=((0,),(0,1));t,_,_=m.lookup("toy","law",a)
++        m.insert(t,toyvalue(2),{"path":"p","identity":{"bytes":1,"sha256":"0"*64}})
++        need(m.lookup("toy","law",((0,1),(0,)))[1] is None,
++             "same action histogram in different state order is a cache miss")
++    def case16():
++        m=newmemo();t,_,_=m.lookup("toy","law",((0,),))
++        m.insert(t,toyvalue(),{"path":"p","identity":{"bytes":1,"sha256":"0"*64}})
++        m.register("toy","other_law",1,{"input":"different","target":"toy"})
++        need(m.lookup("toy","other_law",((0,),))[1] is None,"distinct law namespace never aliases")
++        try:m.register("toy","law",1,{"input":"changed"})
++        except ValueError:pass
++        else:raise ValueError("namespace rebinding must reject")
++    def case17():
++        for aa in (((1,0),),((0,0),),((True,),),((),)):
++            try:encode_actions(aa,1)
++            except ValueError:pass
++            else:raise ValueError("malformed mask accepted")
++    def case18():
++        all_optimal={(0,0),(0,1),(1,0),(1,1)}
++        common_weight_possible={(0,0),(1,1)}
++        one_relaxed_witness=(0,1)
++        need(one_relaxed_witness not in common_weight_possible and
++             bool(all_optimal&common_weight_possible),
++             "one impossible maximizing witness does not exclude co-optimal feasible alternatives")
++    functions=[case1,case2,case3,case4,case5,case6,case7,case8,case9,case10,
++               case11,case12,case13,case14,case15,case16,case17,case18]
++    names=["weak_first_tie","strict_first_tie","negative_order","RNE_even_midpoint",
++           "RNE_odd_midpoint","signed_zero_no_transition","subnormal_zero_pair",
++           "always_true_no_cut","always_false_no_cut","overflow_rejected",
++           "critical_partition_and_STOP_tie","fallback_zero_pair",
++           "deterministic_shortlist","memo_immutable_bytes","memo_complete_state_order",
++           "memo_law_and_namespace_identity","reject_malformed_masks","cooptimal_counterexample"]
++    save("STARTED.json",{"sources":sources,"fixtures":18,"real_inputs":0,"DP":0})
++    for name,fn in zip(names,functions):check();test(name,fn)
++    need(len(cases)==18 and all(x["PASS"] for x in cases),"whole new fixture matrix")
++    after={p.name:identity(p.read_bytes()) for p in sorted(here.glob("*.py"))}
++    need(after==sources,"source bytes unchanged by pure fixtures")
++    exe=Path(sys.executable).resolve();raw=exe.read_bytes()
++    result={"status":"PASS_NEW_CRITICAL_AND_MEMO_SYNTHETIC_BOUNDARIES",
++        "cases":18,"counts":ledger,"sources_before_and_after":sources,
++        "python":{"version":platform.python_version(),"path":str(exe),**identity(raw)},
++        "affinity":sorted(os.sched_getaffinity(0)),
++        "wall_seconds":time.monotonic()-begin,"CPU_seconds":time.process_time()-cpu,
++        "new_DP":0,"models":0,"original_arrays":0,"actual_worlds":0,"native":0,
++        "candidate_writes":0,"old24_or12_repeated":0,"no_H_or_ref_changes":True}
++    save("RESULT.json",result);signal.alarm(0)
++    print(json.dumps(result,sort_keys=True),flush=True)
++if __name__=="__main__":main()
+--- original_source/run_bound.py
++++ critical_source/run_bound.py
+@@ -23,9 +23,10 @@
+     ap.add_argument("--request-bytes",required=True,type=int);ap.add_argument("--request-sha256",required=True)
+     a=ap.parse_args();begin=time.monotonic();cpu=time.process_time();here=Path(__file__).resolve().parent
+     raw=read(a.request,{"bytes":a.request_bytes,"sha256":a.request_sha256},1024*1024);r=parse(raw)
+-    need(r["schema"]=="joint3-captured-prefix-bound31-request-v1"
+-         and r["stage"]=="BOUND_ONLY_31" and r["source_directory"]==str(here)
+-         and r["limits"]==RESOURCES and r["dependency_paths"]==[],"frozen stdlib-only request")
++    need(r["schema"]=="joint3-critical-mask-bound31-request-v1"
++         and r["stage"]=="CRITICAL_MASK_BOUND_ONLY_31" and r["source_directory"]==str(here)
++         and r["limits"]==RESOURCES and r["dependency_paths"]==[]
++         and r["comparison_start"]=="SAME_ORIGINAL_ROOT_NO_EXTERNAL_CACHE","frozen stdlib-only request")
+     need(list(sys.version_info[:3])==r["python"]["version"]
+          and platform.python_implementation()=="CPython"
+          and Path(sys.executable).resolve()==Path(r["python"]["path"]).resolve(),
+@@ -82,7 +83,7 @@
+         except BudgetStop as exc:reason=str(exc)
+         retained=search.retained()
+         need(all(c[k]==0 for k in ZERO),"all forbidden operations remain zero")
+-        result={"status":"COMPLETE_BOUNDED_CAPTURED_PREFIX_CERTIFICATE",
++        result={"status":"COMPLETE_BOUNDED_CRITICAL_MASK_CAPTURED_PREFIX_CERTIFICATE",
+             "scientific_seconds":clock()["wall_seconds"],"CPU_seconds":clock()["CPU_seconds"],
+             "last_accepted_scientific_checkpoint":retained["last_committed_cover"]["accepted_after_fsync"],
+             "request":identity(raw),"source_seal":seal,"counts":c,
+--- original_source/search.py
++++ critical_source/search.py
+@@ -1,4 +1,6 @@
+-"""Bound-only branch and bound; only full checked batches change coverage."""
++"""Same-root 31-batch critical splitting with exact all-state-mask memoization.
++Only complete64-case certificates change coverage; no lower/candidate updates.
++"""
+ from copy import deepcopy
+ from fractions import Fraction as F
+ import gzip
+@@ -6,7 +8,8 @@
+ from wordbox import possible_actions,key
+ from bound_certificate import verify_upper_rows,verify_partition,decode_box,rational
+ from bounded_oracle import upper
+-from numeric_midpoint_branch import split_numeric_midpoint,STRATEGY_ID
++from critical_split import select_rows,split_critical,STRATEGY_ID
++from action_mask_memo import ActionMaskMemo
+ from limits import WORLD_ORDER,LAWS,MAX_BATCHES,MAX_NODES,EXTRA_CAPS
+ 
+ def charge(c,k,n=1):
+@@ -26,6 +29,17 @@
+         self.refs={"prior_headfree":{"kind":"retained_independently_checked_headfree_authority",
+             "input":pins["roles"]["headfree_results"],
+             "independent_ref":auth["authority_receipt"]["prior_upper_independent_ref"]}}
++        self.memo=ActionMaskMemo(lambda name,n=1:charge(self.c,name,n))
++        for w in WORLD_ORDER:
++            d=worlds[w]
++            for law in LAWS:
++                self.memo.register(w,law,len(d["views"]),{
++                    "source_roles":d["source_roles"],
++                    "state_order_sha256":d["state_order_sha256"],
++                    "original_legal_mask_sha256":d["mask_sha256"],
++                    "target":"original normalized stored probability/expected edge fee/terminal reward",
++                    "qualified_kernel":"bound_certificate.verify_upper_rows and bounded_oracle.upper",
++                    "prepared_rows_immutable_during_this_run":True})
+         self.evaluated=set();self.next_id=1;self.committed=0;self.splits=0
+         self.last=None;self.summary=None;self.active=None
+         self.checkpoint(self.tree,self.bounds,self.refs,0,0)
+@@ -43,9 +57,8 @@
+             "verified_partition":checked,"committed_batches_proposed":version,
+             "splits_proposed":splits,"counts_after_complete_verification":dict(self.c),
+             "computation_accepted_before_persistence":before,
+-            "scope":"captured prefix only; prior authorities explicitly inherited"})
+-        # A slow fsync can leave an uncommitted but retained proposed checkpoint.
+-        # The previous in-memory committed cover stays authoritative on failure.
++            "scope":"captured prefix only; same original root and fixed incumbent",
++            "external_frontier_or_cache_imported":False})
+         self.check()
+         self.last={"path":f"private/COVERAGE_{version:03d}.json","identity":saved,
+                    "accepted_after_fsync":self.clock(),"version":version}
+@@ -61,68 +74,110 @@
+         box=decode_box(node["box"]);parent_upper=rational(node["upper"])
+         bid=f"batch_{batch:03d}";self.active={"batch":batch,"node":node_id}
+         self.ev.save("intents/"+bid+".json",{"node":node_id,"box":serialized_box(box),
+-            "maximum_new_oracle_DP":64,"counts_before":dict(self.c),
+-            "no_candidate_or_weight_edit":True,"incumbent_fixed":True})
+-        roots=[];cases={};batch_rows=0
++            "maximum_new_oracle_DP":64,"maximum_extra_critical_RNE":3072,
++            "counts_before":dict(self.c),"no_candidate_or_weight_edit":True,
++            "incumbent_fixed":True,"external_cache_entries":0})
++        roots=[];cases={};batch_rows=0;new_dp=0;hits=0
++        allowed_worlds={};oracles={}
+         for w in WORLD_ORDER:
+             self.check();data=self.worlds[w];allowed=[]
+-            for i,s in enumerate(data["views"]):
++            for i,state in enumerate(data["views"]):
+                 if i%32==0:self.check()
+                 charge(self.c,"possible_state_intents")
+                 charge(self.c,"possible_RNE_intent_upper",6)
+-                aa=possible_actions(s,box)
++                aa=possible_actions(state,box)
+                 charge(self.c,"possible_state_completed")
+                 charge(self.c,"possible_RNE_completed",6)
+                 allowed.append(aa)
+-            allowed=tuple(allowed)
++            allowed=tuple(allowed);allowed_worlds[w]=allowed;oracles[w]={}
+             for law in LAWS:
+-                self.check();self.active={"batch":batch,"node":node_id,"world":w,"law":law}
+-                def intent(ledger):
+-                    self.ev.save("intents/"+bid+"_"+w+"_"+law+".json",{
+-                        "node":node_id,"world":w,"law":law,"box":serialized_box(box),
+-                        "source_roles":data["source_roles"],"cumulative_intents":ledger,
+-                        "maximum_new_state_updates":len(allowed),"native_or_model_calls":0})
+-                result=upper(data["laws"][law],allowed,self.c,self.check,intent)
++                self.check();charge(self.c,"oracle_case_requests")
++                self.active={"batch":batch,"node":node_id,"world":w,"law":law}
++                token,cached,memo_meta=self.memo.lookup(w,law,allowed)
++                intent_path="intents/"+bid+"_"+w+"_"+law+".json"
++                if cached is None:
++                    def intent(ledger):
++                        self.ev.save(intent_path,{"node":node_id,"world":w,"law":law,
++                            "box":serialized_box(box),"source_roles":data["source_roles"],
++                            "cumulative_DP_intents":ledger,
++                            "maximum_new_state_updates":len(allowed),
++                            "memo":memo_meta,"new_oracle_DP_intent":1,
++                            "native_or_model_calls":0})
++                    result=upper(data["laws"][law],allowed,self.c,self.check,intent)
++                    new_dp+=1
++                else:
++                    self.ev.save(intent_path,{"node":node_id,"world":w,"law":law,
++                        "box":serialized_box(box),"source_roles":data["source_roles"],
++                        "counts_before_reverification":dict(self.c),
++                        "maximum_new_state_updates":0,"memo":memo_meta,
++                        "new_oracle_DP_intent":0,
++                        "complete_nonrecursive_substitution_still_required":True,
++                        "native_or_model_calls":0})
++                    result=cached;hits+=1
++                charge(self.c,"upper_verifier_calls_started")
+                 proof=verify_upper_rows(data["laws"][law],allowed,result["values_exact"],tight=True)
++                charge(self.c,"upper_verifier_calls_completed")
+                 charge(self.c,"upper_verifier_rows",proof["substitution_rows"])
+                 charge(self.c,"upper_verifier_inequalities",proof["inequalities"])
+                 if proof["edge_products"]:
+                     charge(self.c,"upper_verifier_edge_products",proof["edge_products"])
+                 need(str(proof["root"])==result["root_exact"],"verified complete root")
++                need(len(result["relaxed_witness_actions"])==len(allowed) and
++                     all(type(a) is int and a in allowed[i]
++                         for i,a in enumerate(result["relaxed_witness_actions"])),
++                     "retained origin witness extent and legality")
++                if cached is not None:charge(self.c,"memo_hits_reverified")
+                 self.check()
+-                report={"schema":"captured-box-relaxed-Bellman-certificate-v1",
++                report={"schema":"captured-box-relaxed-Bellman-certificate-v2",
+                     "batch":batch,"node":node_id,"world":w,"law":law,
+                     "box":serialized_box(box),"allowed_actions":allowed,
+                     "state_order_sha256":data["state_order_sha256"],
+                     "mask_sha256":data["mask_sha256"],"source_roles":data["source_roles"],
+                     "oracle":result,"verification":{**proof,"root":str(proof["root"])},
++                    "memo":memo_meta,"new_oracle_DP":int(cached is None),
+                     "possible_action_source":"unchanged qualified wordbox.py",
+-                    "deployment_or_weight_candidate":False}
+-                pin=self.ev.raw("private/"+bid+"_"+w+"_"+law+".json.gz",
+-                    gzip.compress(canonical(report),compresslevel=1,mtime=0))
++                    "deployment_or_weight_candidate":False,
++                    "chosen_witness_feasibility_used_for_pruning":False}
++                case_path="private/"+bid+"_"+w+"_"+law+".json.gz"
++                pin=self.ev.raw(case_path,gzip.compress(canonical(report),compresslevel=1,mtime=0))
+                 self.check()
++                if cached is None:
++                    self.memo.insert(token,result,{"path":case_path,"identity":pin,
++                        "world":w,"law":law,"batch":batch,"node":node_id,
++                        "verified_tight_before_storage":True})
+                 cases[w+"/"+law]=pin;roots.append(proof["root"])
+-                batch_rows+=len(allowed)
+-        need(len(roots)==64 and batch_rows==30132,"complete fixed64-law batch")
++                batch_rows+=len(allowed);oracles[w][law]=result
++        need(len(roots)==64 and batch_rows==30132 and new_dp+hits==64,
++             "complete fixed64-law batch, every hit reverified")
+         computed=sum(roots,F(0))/64
+         need(computed<=parent_upper,"relaxation monotonicity against inherited upper")
+         inc=tuple(key(x) for x in self.auth["incumbent_words"][:3])
+         if all(lo<=inc[j]<=hi for j,(lo,hi) in enumerate(box)):
+             need(computed>=self.lower,"incumbent belongs to this checked box")
++        cut=None
++        if computed>self.lower and any(lo<hi for lo,hi in box):
++            account=lambda name,n=1:charge(self.c,name,n)
++            selected=select_rows(self.worlds,allowed_worlds,oracles,
++                                 self.auth["lower_roots"],box,account,self.check)
++            cut=split_critical(box,selected,account,self.check)
++        split_report=({"attempted":False,"reason":"PRUNED_OR_SINGLETON"} if cut is None else
++                      {"attempted":True,**cut["diagnostic"]})
+         certificate=self.ev.save("private/"+bid+"_SUMMARY.json",{
+             "node":node_id,"box":serialized_box(box),"upper_exact":str(computed),
+             "original_64_order":[w+"/"+l for w in WORLD_ORDER for l in LAWS],
+-            "case_pins":cases,"full_rows":batch_rows,"new_oracle_DP":64,
+-            "nonrecursive_verifier_second_DP":0,"counts":dict(self.c)})
++            "case_pins":cases,"full_substitution_rows":batch_rows,
++            "new_oracle_DP":new_dp,"memo_hits":hits,
++            "nonrecursive_verifier_second_DP":0,"split":split_report,
++            "cache_after_batch":self.memo.report(),"counts":dict(self.c)})
+         proposed=deepcopy(self.tree);bounds=dict(self.bounds);refs=dict(self.refs)
+-        bounds[bid]=(box,computed);refs[bid]={"path":"private/"+bid+"_SUMMARY.json","identity":certificate}
++        bounds[bid]=(box,computed)
++        refs[bid]={"path":"private/"+bid+"_SUMMARY.json","identity":certificate}
+         nn=proposed["nodes"][node_id]
+         nn["upper"]=str(computed);nn["bound"]=["certificate",bid]
+         next_id=self.next_id;splits=self.splits
+         if computed<=self.lower:
+             nn["kind"]="pruned"
+-        elif any(lo<hi for lo,hi in box):
+-            cut=split_numeric_midpoint(box)
++        elif cut is not None:
+             left,right=str(next_id),str(next_id+1);next_id+=2;splits+=1
+             need(len(proposed["nodes"])+2<=MAX_NODES and splits<=31,"fixed node/split cap")
+             nn.update(kind="split",axis=cut["axis"],cut=str(cut["cut"]),children=[left,right])
+@@ -132,7 +187,6 @@
+         else:
+             nn["kind"]="frontier"
+         self.checkpoint(proposed,bounds,refs,self.committed+1,splits)
+-        # Promote only the fully checked, durably saved cover.
+         self.tree,self.bounds,self.refs=proposed,bounds,refs
+         self.evaluated.add(node_id);self.next_id=next_id
+         self.committed+=1
+@@ -151,6 +205,10 @@
+         return {"last_committed_cover":self.last,"certificate":self.summary,
+                 "completed_batches":self.committed,"splits":self.splits,
+                 "pending_partial_case":self.active,"strategy":STRATEGY_ID,
++                "memo":self.memo.report(),
++                "comparison_start":"same original root, same prior U and AXIS1 L; fresh empty cache",
++                "historical_31_frontier_or_values_imported":False,
+                 "uncomputed_children_keep_parent_upper":True,
+                 "lower_improvements":0,"risk_feasible_region_optimum_claimed":False,
+-                "all_Actor_box_invariance_claimed":False}
++                "all_Actor_box_invariance_claimed":False,
++                "single_relaxed_witness_conflict_prunes":0}
