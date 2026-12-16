@@ -1,0 +1,93 @@
+{
+  "schema": "fit53-continuation-bias-layout-v1",
+  "runtime_revision": "6ca0a2a6dd7404901e49e725b57209ddfa1a4964",
+  "model_schema": "joint-policy-v1",
+  "family": "renewal",
+  "public_dimensions": 43,
+  "head_dimensions": [
+    85,
+    48,
+    4
+  ],
+  "physical_layout": "little-endian binary64; output row then 48 weights followed by its bias; 196 words",
+  "logical_actions": [
+    "STOP",
+    "WAIT",
+    "READ",
+    "REPAIR",
+    "SUBMIT_0",
+    "SUBMIT_1"
+  ],
+  "raw_output_rows": [
+    "WAIT_continuation",
+    "READ_continuation",
+    "REPAIR_continuation",
+    "Belief_logit"
+  ],
+  "final_scores": [
+    "constant 0",
+    "out[0]",
+    "out[1]",
+    "out[2]",
+    "1-2*sigmoid(out[3])",
+    "2*sigmoid(out[3])-1"
+  ],
+  "editable": [
+    {
+      "action": 1,
+      "name": "WAIT",
+      "row": 0,
+      "bias_word": 48
+    },
+    {
+      "action": 2,
+      "name": "READ",
+      "row": 1,
+      "bias_word": 97
+    },
+    {
+      "action": 3,
+      "name": "REPAIR",
+      "row": 2,
+      "bias_word": 146
+    }
+  ],
+  "protected": {
+    "all_words_except": [
+      48,
+      97,
+      146
+    ],
+    "belief_row_words": [
+      147,
+      195
+    ],
+    "full_checkpoint_outside_b2": "must remain byte/canonical identical"
+  },
+  "semantic_tags": {
+    "ContinuationQ": 3,
+    "Affine": 4,
+    "authority": "private-ci weight_edit.rs enums, not an arithmetic-profile equivalence"
+  },
+  "source_pins": {
+    "joint_deploy.py": {
+      "repository": "TrillionniumFoundation/hepta-private-ci",
+      "blob": "2932f1207d7a4a70e5eaddc976f23d088daa0de6",
+      "bytes": 4445,
+      "sha256": "c91ef40c484000e2a2b923425467c03fbbfb4e15a1f54856f6c850f9242c8e26"
+    },
+    "joint_task.py": {
+      "repository": "TrillionniumFoundation/hepta-private-ci",
+      "blob": "0a9797e183420035d18cc027e4bb32f43a9c2db4",
+      "bytes": 12845,
+      "sha256": "51139ba57004f2a5d69381af2f781b3717404318f122d8b6bec8416004efffa5"
+    },
+    "fit53_adapter.py": {
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "blob": "1b5f06ed3c71a7f3667c570aab98c8549a3b2923",
+      "bytes": 6140,
+      "sha256": "ea5361dc7a5d8f1d613fa4a473cc802eb875b72f3906be35d3d83705f5b81ddb"
+    }
+  },
+  "proof": "NumpyPolicy.predict explicitly places out[0:3] at logical actions1:4; ACTIONS explicitly fixes names; executed physical adapter explicitly interleaves each w2 row and b2. No inferred padded stride or six-row output."
+}

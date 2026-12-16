@@ -1,0 +1,69 @@
+def rank(word:u64)->u64:
+    if word&SIGN!=0:
+        return word^MAX_U64
+    return word^SIGN
+
+def unrank(value:u64)->u64:
+    if value&SIGN!=0:
+        return value^SIGN
+    return value^MAX_U64
+
+def entry(base:readbuf,request:readbuf,output:mutbuf)->u32:
+    if length(base)!=HEAD_BYTES or length(request)!=REQUEST_BYTES or length(output)!=RESULT_BYTES:
+        return INVALID_EXTENT
+    if load(request,0)!=MAGIC or load(request,8)!=1:
+        return INVALID_LAYOUT
+    if load(request,16)!=48 or load(request,24)!=4 or load(request,32)!=6:
+        return INVALID_LAYOUT
+    if load(request,40)!=3 or load(request,48)!=4 or load(request,56)!=7:
+        return INVALID_LAYOUT
+    if load(request,64)!=LAYOUT_0 or load(request,72)!=LAYOUT_1:
+        return INVALID_LAYOUT
+    if load(request,80)!=LAYOUT_2 or load(request,88)!=LAYOUT_3:
+        return INVALID_LAYOUT
+    j=0
+    while j<196:
+        if finite(load(base,8*j))==False:
+            return NONFINITE_WORD
+        j=j+1
+    j=0
+    while j<3:
+        at=96+40*j
+        index=48
+        if j==1:
+            index=97
+        if j==2:
+            index=146
+        if load(request,at)!=j+1 or load(request,at+8)!=index:
+            return INVALID_LAYOUT
+        previous=load(request,at+16)
+        lower=load(request,at+24)
+        upper=load(request,at+32)
+        if load(base,8*index)!=previous:
+            return STALE_WORD
+        if finite(previous)==False or finite(lower)==False or finite(upper)==False:
+            return NONFINITE_WORD
+        if rank(lower)>rank(upper):
+            return REVERSED_BOUNDS
+        j=j+1
+    j=0
+    while j<3:
+        at=96+40*j
+        index=load(request,at+8)
+        previous=load(request,at+16)
+        lower_rank=rank(load(request,at+24))
+        upper_rank=rank(load(request,at+32))
+        chosen=rank(previous)
+        if chosen<lower_rank:
+            chosen=lower_rank
+        if chosen>upper_rank:
+            chosen=upper_rank
+        replacement=unrank(chosen)
+        put(output,24*j,index)
+        put(output,24*j+8,previous)
+        put(output,24*j+16,replacement)
+        put(output,72+24*j,index)
+        put(output,72+24*j+8,replacement)
+        put(output,72+24*j+16,previous)
+        j=j+1
+    return RESULT_BYTES

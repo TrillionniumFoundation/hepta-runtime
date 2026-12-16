@@ -1,0 +1,117 @@
+{
+  "schema": "wsp-hia-f64-bias-projection-protocol-v1",
+  "scope": "new typed three-bias finite-word-box planner; no model-quality assertion",
+  "source_layout_sha256": "88fe5ebb368d71e777198e7041231dffac9220fcd0fbb0c20118c4835ea6bb57",
+  "fixed_semantics": {
+    "schema": "joint-policy-v1",
+    "family": "renewal",
+    "head": [
+      85,
+      48,
+      4
+    ],
+    "physical_words": 196,
+    "continuation_actions": [
+      "WAIT",
+      "READ",
+      "REPAIR"
+    ],
+    "bias_indices": [
+      48,
+      97,
+      146
+    ],
+    "protected_words": 193,
+    "belief_words": [
+      147,
+      195
+    ],
+    "output": "3 forward records then3 exact inverse records; preserve no-op rows"
+  },
+  "request": {
+    "bytes": 216,
+    "header_bytes": 96,
+    "record_bytes": 40,
+    "result_bytes": 144,
+    "word_format": "u64 little endian; external JSON words lower-case fixed16 hex"
+  },
+  "planner_goal": "closest parent word in each caller-frozen finite closed interval by rank clamp; also a real absolute-distance minimizer; no lexicographic signed-zero tie beyond clamp",
+  "native_claims_pending": [
+    "Core author/verify roundtrip",
+    "single direct image build",
+    "66 synthetic new-kernel calls"
+  ],
+  "local_authorized_check": {
+    "actual_pseudo_entry_calls": 63,
+    "success": 27,
+    "refusals": 36,
+    "independent_nearest_inequalities": 315,
+    "host_layout_positive_checks": 2,
+    "host_layout_negative_checks": 14,
+    "source_hash_checks": 3,
+    "model_calls": 0,
+    "native_calls": 0,
+    "solver_calls": 0,
+    "DP_calls": 0,
+    "cpu_seconds": 10,
+    "as_bytes": 536870912,
+    "outer_wall_seconds": 30,
+    "retry": false
+  },
+  "future_build": {
+    "compiler_repository": "TrillionniumFoundation/Hepta",
+    "compiler_commit": "4eb5d1242f49745f5bceb2134e2db5f189952478",
+    "build_calls": 1,
+    "kind": "shared",
+    "entry": "wspf64box_f2",
+    "foreign_max_extent": 2048,
+    "cpu_seconds": 120,
+    "as_bytes": 1073741824,
+    "outer_wall_seconds": 180,
+    "native_calls": 0,
+    "requires_separate_root_GO": true
+  },
+  "future_native_qualification": {
+    "calls": 66,
+    "core_success": 28,
+    "core_refusals": 36,
+    "wrapper_alias_refusals": 2,
+    "old_kernel_calls": 0,
+    "model_calls": 0,
+    "DP_calls": 0,
+    "solver_calls": 0,
+    "acceptance_wall_seconds": 45,
+    "cpu_seconds": 30,
+    "as_bytes": 536870912,
+    "outer_wall_seconds": 60,
+    "retry": false,
+    "requires_separate_root_GO": true
+  },
+  "support_files": {
+    "author_support.py": {
+      "bytes": 10613,
+      "sha256": "2587e4a96e56ca33fb92c719fbb11a9a294e3f10c69dea24c679615fb66deda8"
+    },
+    "upstream/finite_binary64.hepta": {
+      "bytes": 28700,
+      "sha256": "9c79fd920948720c56b1f4713c17c9eb6a23ab17338ffd6394a3795ef717313b"
+    }
+  },
+  "no_runtime_registration_or_deployment": true,
+  "acceptance_boundary": "all parent/candidate artifact identities, generation/revocation and fixed NDU objective/actual-forward/risk authorities remain existing owner gates; plan success is never quality PASS",
+  "original_qualified_patch": {
+    "image_sha256": "a84a6279b54d13f8f1248710d105f5a113e282278f6f90e8904b86b0bb295225",
+    "bytes": 27632,
+    "entry": "wsp18_patch_f0",
+    "reuse_without_requalification": true,
+    "called_in_this_package": false
+  },
+  "no_claims": [
+    "BLAS dot equivalence",
+    "full HIA actor",
+    "global NDU optimum",
+    "fresh holdout",
+    "production adoption",
+    "crash-complete rollback"
+  ]
+}

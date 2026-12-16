@@ -1,0 +1,33 @@
+{
+  "schema": "wsp-hia-f64-bias-command-examples-v1",
+  "executed": false,
+  "not_an_H_dispatch_request": true,
+  "precondition": "root binds existing compiler/support, actual interpreter, separate owner and immutable source seal; commands below are not dispatched",
+  "build_argv": [
+    "__BOUND_PYTHON__",
+    "-I",
+    "-B",
+    "-u",
+    "__SOURCE__/build.py",
+    "--compiler-root",
+    "__EXACT_4EB_CHECKOUT__",
+    "--support-root",
+    "__EXACT_WSP18_SUPPORT__",
+    "--out",
+    "__EXCLUSIVE_NEW_BUILD_DIRECTORY__"
+  ],
+  "qualify_argv": [
+    "__BOUND_PYTHON__",
+    "-I",
+    "-B",
+    "-u",
+    "__SOURCE__/qualify_native.py",
+    "--target",
+    "__NEW_BUILD_DIRECTORY__",
+    "--build-binding-sha256",
+    "__ROOT_VERIFIED_NEW_BUILD_SHA256__",
+    "--out",
+    "__EXCLUSIVE_NEW_QUALIFICATION_DIRECTORY__"
+  ],
+  "native_calls_before_explicit_GO": 0
+}
