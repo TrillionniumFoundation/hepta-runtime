@@ -1,0 +1,71 @@
+{
+  "schema": "wsp-f64-ai-config-observation-protocol.v1",
+  "status": "NOT_RUN",
+  "reference_commit": "6ca0a2a6dd7404901e49e725b57209ddfa1a4964",
+  "sources": [
+    {
+      "path": "src/mcp/runtime/config.rs",
+      "bytes": 29342,
+      "sha256": "3e35a9741717ae626c8def3225ed7da142e22ba01281762509f2ddc7d1197593",
+      "blob": "5a56b470e567436de5dc0df00606465e28ca4646"
+    },
+    {
+      "path": "src/mcp/runtime/ssh.rs",
+      "bytes": 20418,
+      "sha256": "6031e44f85a3709ac368ffc4d954ae533d75d93509efb313b096fbbc121633a3",
+      "blob": "74380655b7f45dae868ea094542da42953fa24cb"
+    },
+    {
+      "path": "deploy/install-operator-user.py",
+      "bytes": 9422,
+      "sha256": "a37224d32f7af58e7df36b7d4d5907cc9e8467ef30d9daa6a3c2328b1ed38b0a",
+      "blob": "cc7d9f96adebfcbf37fdb9c8db23e458cd5bec2a"
+    },
+    {
+      "path": "docs/HEPTA_RUNTIME.md",
+      "bytes": 18933,
+      "sha256": "d3fa02384f89eb723988083a036571cf2b768f968efeb86981eb9e247556b48b",
+      "blob": "ce959ece70ba51cfb0c651a1a80f8bb0c4481db5"
+    },
+    {
+      "path": "docs/OPERATOR_MODE.md",
+      "bytes": 11830,
+      "sha256": "6807d63bd5264d01223ce6f2fda11a92dd181ffdd7c8dcfb255e089050c6a669",
+      "blob": "2efcd1cbbca687b7328432dcaad146d099e1ef79"
+    }
+  ],
+  "paths": [
+    "/home/qq/.config/hepta-runtime-operator/runtime.json",
+    "/etc/hepta-runtime/runtime.json"
+  ],
+  "path_basis": [
+    "current-user installer explicitly writes home/.config/hepta-runtime-operator/runtime.json",
+    "fixed HEPTA_RUNTIME deployment explicitly names /etc/hepta-runtime/runtime.json"
+  ],
+  "scope": {
+    "target_config_bytes_retained": false,
+    "config_values_emitted": "only allowlist booleans/enums/counts and selected path/destination SHA; no destination/credentials/rawconfig",
+    "credential_files_read": 0,
+    "network": 0,
+    "SSH_commands": 0,
+    "subprocesses": 0,
+    "Rust": 0,
+    "model": 0,
+    "native": 0,
+    "refs": 0
+  },
+  "validity": "Config presence and static capability projection only. No loaded-policy proof, actual authentication proof, auto config selection or authorization fabricated.",
+  "next": "If root selects an actually observed configuration, prepare an exact-state-only private clone and bounded current-route read-only proof. Do not transport Mac credentials; do not label a new controller as existing loaded policy.",
+  "request": {
+    "host": "ai395",
+    "key": "wsp-f64-ai-existing-runtime-config-readonly-20261215-5177-v1",
+    "root": "/home/qq/wsp_f64_runtime_existing_config_observation_20261215_5177_v1",
+    "H": 40,
+    "internal_work": 20,
+    "receipt": 10,
+    "CPU": 10,
+    "H_memory": 536870912
+  },
+  "historical_AI_process_locator": "Earlier bounded exact-name current-user process inventory found0. It was not evidence that all source-defined policy files are absent.",
+  "no_default_config": "RuntimeConfig::load takes explicit Path; default_state_dir selects only state storage; HostConfig.ssh_target is mandatory and all jobs use ssh_base."
+}
