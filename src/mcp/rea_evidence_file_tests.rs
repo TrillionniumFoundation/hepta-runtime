@@ -30,11 +30,11 @@ fn runtime() -> tokio::runtime::Runtime {
 		.unwrap()
 }
 fn temporary() -> tempfile::TempDir {
-	// Socket qualification uses an owned short pathname within the actual
-	// AF_UNIX limit, independent of a CI runner's potentially long TMPDIR.
+	// CI supplies a short, writable owned TMPDIR for AF_UNIX qualification.
+	// Honor that filesystem admission instead of bypassing it through /tmp.
 	tempfile::Builder::new()
 		.prefix("rea-json-")
-		.tempdir_in("/tmp")
+		.tempdir()
 		.unwrap()
 }
 fn reference() -> Value {

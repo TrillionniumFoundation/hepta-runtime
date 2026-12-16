@@ -240,6 +240,8 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"weight_cohort_patch",
 		"weight_cohort_restore",
 		"weight_guarded_linear_patch",
+		"wsp_staged_model",
+		"wsp_model",
 		"weight_open",
 		"weight_call",
 		"weight_close",
@@ -324,6 +326,7 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 	let cohort_native: BTreeSet<&str> = ["weight_cohort_patch", "weight_cohort_restore"]
 		.into_iter()
 		.collect();
+	let wsp_native: BTreeSet<&str> = ["wsp_staged_model", "wsp_model"].into_iter().collect();
 	let mut actual = BTreeSet::new();
 	for capture in matcher.captures_iter(server_source) {
 		if !capture[1].contains("read_only_hint = false") {
@@ -346,6 +349,23 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 					.collect::<String>(),
 				format!("{{self.dispatch_hia(\"{name}\",arguments,&context).await}}"),
 				"{name} must transfer to the audited native HIA route"
+			);
+		} else if wsp_native.contains(name) {
+			let dispatch = match name {
+				"wsp_staged_model" => "super::wsp_domain_owner::staging::execute",
+				"wsp_model" => "wsp_model::execute",
+				_ => unreachable!(),
+			};
+			assert_eq!(
+				body.chars()
+					.filter(|value| !value.is_ascii_whitespace())
+					.collect::<String>(),
+				format!(
+					"{{letscope=self.owner_binding.resolve(&context,\
+					 self.search_owner.as_ref().as_deref()).map_err(|error|error.to_string())?;\
+					 {dispatch}(params,scope).await.map_err(|error|error.to_string())}}"
+				),
+				"{name} must resolve real caller authority and await its audited owner"
 			);
 		} else if cohort_native.contains(name) {
 			assert!(
@@ -401,7 +421,7 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		actual, expected,
 		"MCP mutation contract expanded without owner audit"
 	);
-	assert_eq!(actual.difference(&retained).count(), 54);
+	assert_eq!(actual.difference(&retained).count(), 56);
 	let cohort = include_str!("../weight_artifact_cohort.rs");
 	assert!(cohort.contains("runtime::effect_owner_fence::admit_new_effect().await?"));
 	assert_eq!(
@@ -440,6 +460,86 @@ fn compact_owner_body(source: &str, function: &str) -> String {
 		.chars()
 		.filter(|value| !value.is_ascii_whitespace())
 		.collect()
+}
+
+#[test]
+fn wsp_routes_keep_credential_fence_and_retained_native_permits() {
+	fn ordered(body: &str, fragments: &[&str]) {
+		let mut offset = 0;
+		for fragment in fragments {
+			let next = body[offset..]
+				.find(fragment)
+				.unwrap_or_else(|| panic!("missing or reordered WSP owner boundary: {fragment}"));
+			offset += next + fragment.len();
+		}
+	}
+	let staging = include_str!("../wsp_domain_owner/staging.rs");
+	let staged = compact_owner_body(staging, "execute(");
+	ordered(
+		&staged,
+		&[
+			"request.validate()?;",
+			"if!scope.authenticated(){bail!(\"WSPstagingrequiresverifiedcredentialcontinuity\")}",
+			"ifstd::env::var(\"HEPTA_EFFECT_OWNER_FENCE_REQUIRED\").ok().as_deref()!=Some(\"1\"){bail!(\"WSPstagingrequirestheexistingenforcedeffect-ownerfence\")}",
+			"letcapacity=OWNER_CAPACITY.try_acquire().context(\"WSPstagingownerbusy;noqueuedeffect\")?;",
+			"letadmission=crate::mcp::runtime::effect_owner_fence::admit_new_effect().await?;",
+			"tokio::spawn(asyncmove{",
+			"let_retained=(capacity,admission);",
+			"execute_with_state(&state,scope.owner(),&request,store::Boundary::None).await?;",
+			".await.context(\"retainedWSPstagingownerdidnotcomplete\")?",
+		],
+	);
+	assert_eq!(staged.matches("admit_new_effect()").count(), 1);
+	let wrapper = compact_owner_body(include_str!("../wsp_model.rs"), "execute(");
+	ordered(
+		&wrapper,
+		&[
+			"if!scope.authenticated(){bail!(\"WSP_MODELrequiresverifiedcredentialcontinuity\");}",
+			"letconfig=super::runtime::config::runtime_config()?;",
+			"super::wsp_domain_owner::f64_native_chain::product::execute(request,scope,config)",
+		],
+	);
+	let product = include_str!("../wsp_domain_owner/f64_native_chain/product/mod.rs");
+	let publication = compact_owner_body(product, "execute(");
+	ordered(
+		&publication,
+		&[
+			"profile::load(request.profile(),&scope,config).await?;",
+			"ifmatches!(request,Request::Inspect{..}){",
+			"returnOk(answer);",
+			"profile::name(&id)?;",
+			"ifstd::env::var(\"HEPTA_EFFECT_OWNER_FENCE_REQUIRED\").as_deref()!=Ok(\"1\"){bail!(\"WSP_MODELpublicationrequirestheinstalledglobalownerfence\");}",
+			"let_owner_admission=effect_owner_fence::admit_new_effect().await?;",
+			"io::directory(parent,true).await?;",
+			"letlease=Arc::new(io::ModelLease::acquire(&p.root).await?);",
+			"begin(&p,&state,&id,\"apply\",expected).await?;",
+			"returndrive(&p,&lease,&state,&id,false,true).await;",
+		],
+	);
+	assert_eq!(publication.matches("admit_new_effect()").count(), 1);
+	assert!(publication
+		.contains("Request::Reconcile{request_id,..}=>(request_id,\"reconcile\",None,false),"));
+	let native = compact_owner_body(product, "native_step(");
+	ordered(
+		&native,
+		&[
+			"ifio::exists(&path).await?{ifio::read(&path,16384).await?!=raw{bail!(\"originalnativerequestdiffers\");}returnOk(Some(dir));}",
+			"if!allow_new{returnOk(None);}",
+			"ifstd::env::var(\"HEPTA_EFFECT_OWNER_FENCE_REQUIRED\").as_deref()!=Ok(\"1\"){bail!(\"WSP_MODELnewnativeeffectsrequiretheinstalledglobalownerfence\");}",
+			"letpermit=effect_owner_fence::admit_new_effect().await?;",
+			"permit.require_new_process_identity(&request.host,request.idempotency_key.as_deref())?;",
+			"ifnative::observe_request(request.clone()).await?.is_some(){bail!(\"unownedpreexistingnativekeycannotbeadoptedintothismodeltransaction\");}",
+			"ifcurrent!=store::bytes(state)?{bail!(\"modelversionchangedbeforenativeintent\");}",
+			"io::retain(&dir,\"REQUEST.original.json\",&raw).await?;",
+			"letretained_lease=Arc::clone(lease);",
+			"native::execute_or_observe_with_entry(request.clone(),move|actual|{",
+			"ifjobs::request_digest(actual)?!=expected_digest{bail!(\"nativefinal-userequestchanged\");}",
+			"retained_lease.check(&guards)?;",
+			"Ok((permit,retained_lease))",
+		],
+	);
+	assert_eq!(native.matches("admit_new_effect()").count(), 1);
+	assert_eq!(native.matches("execute_or_observe_with_entry(").count(), 1);
 }
 
 #[test]
