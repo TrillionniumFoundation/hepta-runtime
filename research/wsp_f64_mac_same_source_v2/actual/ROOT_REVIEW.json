@@ -1,0 +1,80 @@
+{
+  "schema": "root-mac-same-source-v2-actual-review-v1",
+  "status": "STAGE_FAILED_FETCH_CLEANUP_UNKNOWN",
+  "H": {
+    "host": "mac",
+    "job_id": "1a27ed8e412-10ced-2124b",
+    "request_digest": "d6b43c6566b968162266f14460e8caa68a8c1e606f3c858475060ed097f31c3c",
+    "terminal": {
+      "at_unix_ms": 1797424954021,
+      "audit_recorded": true,
+      "automatic_retry": false,
+      "cancelled": false,
+      "exit_code": 1,
+      "job_id": "1a27ed8e412-10ced-2124b",
+      "launch_nonce": "f87646bd6c32610b1a1cf60d26664b4f",
+      "log_bytes": {
+        "stderr": {
+          "seen": 0,
+          "stored": 0
+        },
+        "stdout": {
+          "seen": 275,
+          "stored": 275
+        }
+      },
+      "log_errors": {
+        "stderr": null,
+        "stdout": null
+      },
+      "log_synced": {
+        "stderr": true,
+        "stdout": true
+      },
+      "log_truncated": {
+        "stderr": false,
+        "stdout": false
+      },
+      "output_complete": true,
+      "output_durable": true,
+      "state": "failed",
+      "terminal_publication_confirmed": true,
+      "terminal_publication_protocol": 1,
+      "timed_out": false
+    }
+  },
+  "original_result": {
+    "bytes": 6216,
+    "sha256": "1b0ef793fe2149b763112c3c3a195780b00e482c0737c6253995528d4fad5821"
+  },
+  "wall_seconds": 480.2482395,
+  "retained_command_rows": [
+    {
+      "label": "GIT_INIT",
+      "returncode": 0,
+      "cleanup": {
+        "direct_child_reaped": true,
+        "escaped_session_descendants": "NOT_ENUMERATED_OR_CLAIMED",
+        "pid": 88669,
+        "process_group_absence_observed": true,
+        "signals": [],
+        "wall_seconds": 0.00002754200000004703
+      }
+    }
+  ],
+  "root_conclusion": "Only GIT_INIT has a retained command row. GIT_FETCH created empty stdout/stderr files but has no result/cleanup row. Therefore actual fetch outcome and child/group cleanup are UNKNOWN.",
+  "first_fetch_failure": "UNKNOWN",
+  "observed_owner_failure": {
+    "message": "[Errno 1] Operation not permitted",
+    "type": "PermissionError"
+  },
+  "static_runner_issue": "finally invokes cleanup without preserving PermissionError; cleanup error can suppress command row and the initial exception. This explains missing evidence, not the first fetch failure.",
+  "reaped_all_claim_scope": "Only retained GIT_INIT cleanup row; not evidence that missing GIT_FETCH child/group was reaped.",
+  "Rust_builds": 0,
+  "tests": 0,
+  "model_calls": 0,
+  "native_calls": 0,
+  "retry_authorized": false,
+  "qualification_dispatched": false,
+  "production_registration": false
+}
