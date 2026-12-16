@@ -1,0 +1,52 @@
+{
+  "schema": "renewal-scale-gauge-input-schema-documentation-v1",
+  "status": "NO_ACTUAL_INPUT_CREATED",
+  "required_keys": [
+    "schema",
+    "source_bindings_sha256",
+    "role",
+    "source_artifact",
+    "metadata_capture",
+    "family",
+    "mode",
+    "learn_boundary",
+    "n_grid",
+    "physical_f64_words"
+  ],
+  "schema_value": "renewal-scale-gauge-physical-word-input-v1",
+  "source_bindings_sha256": "6fd978198be6a79f26c2419713fb6dee469c2e54182c4620da7770f312f03183",
+  "role": "root-reviewed-fit53-exported-physical-words",
+  "family": "renewal",
+  "mode": "renewal",
+  "learn_boundary": true,
+  "n_grid": 31,
+  "identity_fields": {
+    "source_artifact": {
+      "bytes": "positive integer <=1GiB",
+      "sha256": "64 lowercase hex of original checkpoint bytes"
+    },
+    "metadata_capture": {
+      "bytes": "positive integer <=1GiB",
+      "sha256": "64 lowercase hex of retained original small metadata capture"
+    }
+  },
+  "physical_f64_words": {
+    "keys": [
+      "boundary",
+      "diffusion",
+      "gain",
+      "drift_bias",
+      "reset_plus",
+      "reset_minus",
+      "recovery_rate",
+      "reset_sd"
+    ],
+    "value_format": "exact16 lowercase hexadecimal bits, most significant nibble first; not float.hex text or native-endian raw byte hex",
+    "NaN_Inf_allowed": false,
+    "negative_zero_kept_in_word_hash_but_rational_value_zero": true
+  },
+  "literal_float_numbers_refused": true,
+  "extra_keys_refused": true,
+  "origin_review_required": true,
+  "metadata_only_cannot_establish_materialization_or_utility": true
+}
