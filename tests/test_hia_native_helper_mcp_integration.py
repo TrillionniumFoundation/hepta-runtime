@@ -4151,5 +4151,119 @@ class InstalledNativeSessionRoutingTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 integration.installed_native_service_capsule(changed, **args)
 
+
+class InstalledNativeOwnerEvidenceTests(unittest.TestCase):
+    """In-memory controller records only; no installation, RPC or native image."""
+
+    def records(self):
+        pack, inventory = "65" * 32, "76" * 32
+        subject = {"collection": {"sha256": pack}, "worker": {"inventory_sha256": inventory},
+                   "unit_data_only": True}
+        subject_raw = integration.encoded(subject) + b"\n"
+        ledger_raw = '{"unit_data_only":"unexecuted retained ledger bytes"}\n'
+        profile = {"host": "loopback", "python_executable": "/actual/install/hia-agent-worker",
+            "working_directory": "/actual/source", "state_root": "/actual/worker-state",
+            "worker_sha256": "11" * 32, "backend_sha256": "22" * 32,
+            "catalog_sha256": "33" * 32, "native_helpers_sha256": "44" * 32,
+            "native_helpers_manifest": "/actual/install/worker.json",
+            "artifact_roots": ["/actual/artifacts"], "worker_release_manifest": "/actual/subject.json",
+            "worker_release_sha256": sha256(subject_raw).hexdigest(),
+            "worker_release_ledger_config": "/actual/ledger-config.json",
+            "worker_release_ledger_sha256": sha256(ledger_raw.encode()).hexdigest(),
+            "timeout_seconds": 120, "memory_max_bytes": 1 << 30}
+        request = {"observation_id": "original-observation", "target_slot": "scene/slot",
+                   "catalog_sha256": profile["catalog_sha256"]}
+        worker = {"schema": "hia-agent-worker-request-v1", "tool": "hia_slot_status",
+            "arguments": request, "profile_sha256": sha256(integration.encoded(profile)).hexdigest(),
+            "catalog_sha256": profile["catalog_sha256"]}
+        worker["request_sha256"] = sha256(integration.encoded(worker)).hexdigest()
+        key = "hia-agent-" + sha256(integration.encoded({"tool": "hia_slot_status",
+            "observation_id": "original-observation"})).hexdigest()
+        argv = ["-B", "-E", "-s", "-m", "hepta.hia_agent_worker", "--state-root", "/actual/worker-state",
+            "--expected-worker-sha256", "11" * 32, "--expected-backend-sha256", "22" * 32,
+            "--expected-catalog-sha256", "33" * 32, "--artifact-root", "/actual/artifacts",
+            "--native-helpers-manifest", "/actual/install/worker.json",
+            "--expected-native-helpers-sha256", "44" * 32, "--request-json-stdin"]
+        params = {"host": "loopback", "executable": "/actual/install/hia-agent-worker", "args": argv,
+            "cwd": "/actual/source", "env": {"LC_ALL": "C.UTF-8",
+            "HIA_TRANSPORT_ARGUMENTS_SHA256": sha256(integration.encoded(request)).hexdigest()},
+            "stdin": (integration.encoded(worker) + b"\n").decode(), "timeout_seconds": 120,
+            "idempotency_key": key, "nice": 0, "cpu_quota_percent": 100, "memory_max_bytes": 1 << 30}
+        digest = sha256(integration.encoded({k: v for k, v in params.items() if k != "idempotency_key"})).hexdigest()
+        host = {"ssh_target": "ssh://runner@127.0.0.1:2222", "remote_state_dir": "/actual/remote",
+                "execution_mode": "operator"}
+        authority = {"host": "loopback", "ssh_target": host["ssh_target"], "remote_state_dir": "/actual/remote",
+            "execution_mode": "operator", "controller_state_dir": "/actual/controller",
+            "worker_state_root": "/actual/worker-state"}
+        binding = {"subject_sha256": profile["worker_release_sha256"],
+            "ledger_config_sha256": profile["worker_release_ledger_sha256"],
+            "authority_sha256": sha256(integration.encoded(authority)).hexdigest()}
+        admission = {"config": {"hia_worker": profile, "hosts": {"loopback": host},
+                     "state_dir": "/actual/controller"}, "subject": subject, "binding": binding,
+                     "catalog_sha256": profile["catalog_sha256"]}
+        job = {"id": "original-001", "host": "loopback", "ssh_target": host["ssh_target"],
+            "execution_mode": "operator", "system_jobctl": False, "launch_state": "launched",
+            "unit": "hepta-runtime-job-original-001", "remote_job_dir": "/actual/remote/jobs/original-001",
+            "idempotency_key": key, "request_digest": digest, "request_fingerprint": int(digest[:16], 16),
+            "executable": params["executable"], "args": argv, "cwd": params["cwd"],
+            "env_keys": ["HIA_TRANSPORT_ARGUMENTS_SHA256", "LC_ALL"], "created_unix_ms": 17}
+        frozen = {"schema": "hepta.hia.worker-release-request-owner.v1", "owner_key": key,
+            "job_id": "original-001", "authority": authority, "tool": "hia_slot_status", "transport_arguments": request,
+            "prepared": {"profile": profile, "params": params, "worker": worker},
+            "capture": {"subject_json": subject_raw.decode(), "subject_sha256": binding["subject_sha256"],
+                        "profile_json": integration.encoded(profile).decode()},
+            "lease_subject": {"subject_sha256": binding["subject_sha256"], "collection_sha256": pack,
+                "inventory_sha256": inventory, "authority_sha256": binding["authority_sha256"]},
+            "ledger": {"config_path": profile["worker_release_ledger_config"],
+                "config_sha256": binding["ledger_config_sha256"], "config_json": ledger_raw}}
+        response = {"result": {"observation_operation": {"host": "loopback", "job_id": "original-001",
+                     "request_sha256": worker["request_sha256"], "report_artifact": None}}}
+        return admission, request, response, job, frozen
+
+    def test_retained_owner_joins_complete_process_binding_and_original_subject(self):
+        data = self.records()
+        result = integration.validate_installed_slot_owner(*data)
+        self.assertEqual(result["request_digest"], data[3]["request_digest"])
+        self.assertTrue(result["complete_original_process_binding_matched"])
+        self.assertIs(result["worker_self_report_is_execution_image_proof"], False)
+        for field, value in (("executable", "/other/entry"), ("args", ["--other"]),
+                ("cwd", "/other"), ("env_keys", ["LC_ALL"]), ("request_digest", "00" * 32),
+                ("request_fingerprint", 0), ("idempotency_key", "another-key"),
+                ("ssh_target", "ssh://other@127.0.0.1:2222"), ("unit", "other-unit"),
+                ("remote_job_dir", "/other"), ("system_jobctl", 0), ("launch_state", "pending")):
+            changed = copy.deepcopy(data); changed[3][field] = value
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                integration.validate_installed_slot_owner(*changed)
+        for field in ("capture", "authority", "lease_subject", "transport_arguments", "prepared", "ledger"):
+            changed = copy.deepcopy(data); changed[4][field] = {}
+            with self.subTest(frozen_field=field), self.assertRaises(RuntimeError):
+                integration.validate_installed_slot_owner(*changed)
+
+    def test_consistently_rehashed_foreign_request_cannot_replace_original_owner(self):
+        original = self.records()
+        for field, value in (("args", ["--different"]), ("executable", "/other/entry"),
+                ("stdin", '{"other":"request"}\n'), ("memory_max_bytes", 64),
+                ("env", {"LC_ALL": "C"}), ("timeout_seconds", 121)):
+            changed = copy.deepcopy(original)
+            params = changed[4]["prepared"]["params"]
+            params[field] = value
+            digest = sha256(integration.encoded({k: v for k, v in params.items()
+                                                 if k != "idempotency_key"})).hexdigest()
+            changed[3]["request_digest"] = digest
+            changed[3]["request_fingerprint"] = int(digest[:16], 16)
+            for key in ("args", "executable", "cwd"):
+                changed[3][key] = params[key]
+            changed[3]["env_keys"] = sorted(params["env"])
+            with self.subTest(coherent_change=field), self.assertRaises(RuntimeError):
+                integration.validate_installed_slot_owner(*changed)
+        changed = copy.deepcopy(original)
+        changed[4]["ledger"]["config_json"] += " "
+        with self.assertRaises(RuntimeError):
+            integration.validate_installed_slot_owner(*changed)
+        changed = copy.deepcopy(original)
+        changed[1]["observation_id"] = "replacement-observation"
+        with self.assertRaises(RuntimeError):
+            integration.validate_installed_slot_owner(*changed)
+
 if __name__ == "__main__":
     unittest.main()

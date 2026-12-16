@@ -4489,6 +4489,126 @@ def installed_native_slot_result(response, arguments, *, delivery, original=None
     return value
 
 
+
+
+def installed_native_slot_process_binding(admission, request):
+    """Rebuild the selected native-only process request, not a Worker self-report."""
+    profile = json.loads(installed_native_profile_bytes(admission["config"]["hia_worker"]))
+    require(not any(value is not None for name, value in profile.items()
+                    if name.startswith(("selfhost_", "hosted_scalar_", "typed_scalar_workspace_"))),
+            "original native-only snapshot profile required")
+    body = {"schema": "hia-agent-worker-request-v1", "tool": "hia_slot_status",
+        "arguments": request, "profile_sha256": sha256(encoded(profile)).hexdigest(),
+        "catalog_sha256": admission["catalog_sha256"]}
+    worker = {**body, "request_sha256": sha256(encoded(body)).hexdigest()}
+    key = "hia-agent-" + sha256(encoded({"tool": "hia_slot_status",
+        "observation_id": request["observation_id"]})).hexdigest()
+    args = ["-B", "-E", "-s", "-m", "hepta.hia_agent_worker", "--state-root", profile["state_root"],
+        "--expected-worker-sha256", profile["worker_sha256"],
+        "--expected-backend-sha256", profile["backend_sha256"],
+        "--expected-catalog-sha256", profile["catalog_sha256"]]
+    for root in profile["artifact_roots"]:
+        args.extend(["--artifact-root", root])
+    args.extend(["--native-helpers-manifest", profile["native_helpers_manifest"],
+        "--expected-native-helpers-sha256", profile["native_helpers_sha256"], "--request-json-stdin"])
+    params = {"host": profile["host"], "executable": profile["python_executable"], "args": args,
+        "cwd": profile["working_directory"],
+        "env": {"LC_ALL": "C.UTF-8", "HIA_TRANSPORT_ARGUMENTS_SHA256": sha256(encoded(request)).hexdigest()},
+        "stdin": (encoded(worker) + b"\n").decode("utf-8"),
+        "timeout_seconds": profile["timeout_seconds"], "idempotency_key": key,
+        "nice": 0, "cpu_quota_percent": 100, "memory_max_bytes": profile["memory_max_bytes"]}
+    request_digest = sha256(encoded({name: value for name, value in params.items()
+                                    if name != "idempotency_key"})).hexdigest()
+    return {"params": params, "worker": worker, "profile": profile}, request_digest
+
+
+def validate_installed_slot_owner(admission, request, response, job, frozen):
+    """Cross-check retained controller facts; this does not attest execution by itself."""
+    prepared, request_digest = installed_native_slot_process_binding(admission, request)
+    params, worker = prepared["params"], prepared["worker"]
+    config, subject = admission["config"], admission["subject"]
+    host = config["hosts"][params["host"]]
+    operation = response["result"]["observation_operation"]
+    job_id = operation["job_id"]
+    require(type(job_id) is str and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", job_id),
+            "snapshot original job identity is not a bounded name")
+    require(operation == {"host": params["host"], "job_id": job_id,
+                          "request_sha256": worker["request_sha256"], "report_artifact": None},
+            "snapshot operation differs from its original complete Worker request")
+    expected_job = {"id": job_id, "host": params["host"], "ssh_target": host["ssh_target"],
+        "execution_mode": "operator", "system_jobctl": False, "launch_state": "launched",
+        "unit": "hepta-runtime-job-" + job_id,
+        "remote_job_dir": host["remote_state_dir"].rstrip("/") + "/jobs/" + job_id,
+        "idempotency_key": params["idempotency_key"], "request_digest": request_digest,
+        "request_fingerprint": int(request_digest[:16], 16), "executable": params["executable"],
+        "args": params["args"], "cwd": params["cwd"], "env_keys": sorted(params["env"])}
+    require(type(job) is dict and set(expected_job) <= set(job)
+            and encoded({key: job[key] for key in expected_job}) == encoded(expected_job),
+            "snapshot JobRecord differs from its complete original process binding")
+    authority = {"host": params["host"], "ssh_target": host["ssh_target"],
+        "remote_state_dir": host["remote_state_dir"], "execution_mode": "operator",
+        "controller_state_dir": config["state_dir"], "worker_state_root": prepared["profile"]["state_root"]}
+    require(sha256(encoded(authority)).hexdigest() == admission["binding"]["authority_sha256"],
+            "snapshot authority differs from the admitted actual Runtime authority")
+    expected = {"schema": "hepta.hia.worker-release-request-owner.v1",
+        "owner_key": params["idempotency_key"], "job_id": job_id, "authority": authority,
+        "tool": "hia_slot_status", "transport_arguments": request, "prepared": prepared,
+        "capture": {"subject_json": (encoded(subject) + b"\n").decode("utf-8"),
+                    "subject_sha256": admission["binding"]["subject_sha256"],
+                    "profile_json": installed_native_profile_bytes(config["hia_worker"]).decode("utf-8")},
+        "lease_subject": {"subject_sha256": admission["binding"]["subject_sha256"],
+            "collection_sha256": subject["collection"]["sha256"],
+            "inventory_sha256": subject["worker"]["inventory_sha256"],
+            "authority_sha256": admission["binding"]["authority_sha256"]}}
+    require(type(frozen) is dict and set(frozen) == set(expected) | {"ledger"}
+            and encoded({key: frozen[key] for key in expected}) == encoded(expected),
+            "snapshot retained release owner differs from request, subject, capture or lease")
+    ledger = frozen["ledger"]
+    require(type(ledger) is dict and set(ledger) == {"config_path", "config_sha256", "config_json"}
+            and ledger["config_path"] == prepared["profile"]["worker_release_ledger_config"]
+            and ledger["config_sha256"] == admission["binding"]["ledger_config_sha256"]
+                == prepared["profile"]["worker_release_ledger_sha256"]
+            and type(ledger["config_json"]) is str
+            and sha256(ledger["config_json"].encode("utf-8")).hexdigest() == ledger["config_sha256"],
+            "snapshot retained ledger differs from its complete admitted configuration")
+    return {"request_digest": request_digest, "request_sha256": worker["request_sha256"],
+        "owner_key": params["idempotency_key"], "job_id": job_id,
+        "complete_original_process_binding_matched": True,
+        "worker_self_report_is_execution_image_proof": False}
+
+
+def capture_installed_slot_owner_records(admission, job_id, owner_key):
+    """Read both original files with no lock creation, initialization or recovery."""
+    from tools import hia_worker_release_subject as release
+    require(type(job_id) is str and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", job_id)
+            and type(owner_key) is str and re.fullmatch(r"hia-agent-[0-9a-f]{64}", owner_key),
+            "complete original slot owner names required")
+    root = admission["config"]["state_dir"]
+    rows, payloads = {}, {}
+    deadline = time.monotonic() + 30
+    with release.directory(root) as parent:
+        root_info = os.fstat(parent)
+        for label, path, maximum in (
+                ("job", "jobs/" + job_id + ".json", 1 << 20),
+                ("release-owner", "hia-worker-release-owners/" + owner_key + ".json", 4 << 20)):
+            with release.ordinary(parent, path) as fd:
+                row, raw, physical = release._read(fd, maximum, deadline)
+                info = os.fstat(fd)
+                require(stat.S_IMODE(info.st_mode) == 0o600 and info.st_nlink == 1
+                        and info.st_uid == os.geteuid(), "snapshot owner file is not private original storage")
+                with release.ordinary(parent, path) as named:
+                    require(release._stamp(os.fstat(named)) == physical,
+                            "snapshot original owner pathname changed during capture")
+            rows[label] = {"path": path, **row, "physical": list(physical)}
+            payloads[label] = raw
+        with release.directory(root) as named:
+            current = os.fstat(named)
+            require((current.st_dev, current.st_ino, current.st_mode, current.st_uid) ==
+                    (root_info.st_dev, root_info.st_ino, root_info.st_mode, root_info.st_uid),
+                    "snapshot original controller directory changed during capture")
+    return rows, payloads
+
+
 def retain_installed_slot_report(transport, admission, request, response, output, journal):
     """Read the original snapshot owner and full Worker stdout; never repeat its call."""
     from tools import hia_worker_release_subject as release
@@ -4497,15 +4617,18 @@ def retain_installed_slot_report(transport, admission, request, response, output
     config = admission["config"]
     owner_key = "hia-agent-" + sha256(encoded({
         "tool": "hia_slot_status", "observation_id": request["observation_id"]})).hexdigest()
-    with release.directory(str(Path(config["state_dir"]) / "jobs")) as parent:
-        with release.ordinary(parent, job_id + ".json") as fd:
-            _, raw, _ = release._read(fd, 1 << 20, time.monotonic() + 30)
-    owner = release._json(raw)
-    require(owner.get("id") == job_id and owner.get("host") == "loopback"
-            and owner.get("idempotency_key") == owner_key
-            and owner.get("execution_mode") == "operator"
-            and owner.get("system_jobctl") is False,
-            "snapshot does not retain its original exact durable observation owner")
+    rows, payloads = capture_installed_slot_owner_records(admission, job_id, owner_key)
+    directory = output / "slot-observation-output"
+    directory.mkdir(mode=0o700, exist_ok=True)
+    for label, raw in payloads.items():
+        with (directory / (job_id + "." + label + ".json")).open("xb") as stream:
+            stream.write(raw)
+            stream.flush()
+            os.fsync(stream.fileno())
+    write_json(directory / (job_id + ".OWNER_BEFORE.json"), rows)
+    owner = release._json(payloads["job"], 1 << 20)
+    frozen = release._json(payloads["release-owner"], 4 << 20)
+    binding = validate_installed_slot_owner(admission, request, response, owner, frozen)
     status = generic_call(transport, "process_status", {"host": "loopback", "job_id": job_id}, journal)
     require(status.get("job_id") == job_id and status.get("state") == "succeeded"
             and type(status.get("exit_code")) is int and status["exit_code"] == 0
@@ -4531,7 +4654,17 @@ def retain_installed_slot_report(transport, admission, request, response, output
             and worker.get("response") == raw_response
             and all(worker.get(name) == pin for name, pin in admission["subject"]["identity"].items()),
             "original snapshot Worker bytes lost request, installation or delivery binding")
-    return {"owner": owner, "status": status, "capture": capture, "worker": worker}
+    after_rows, after_payloads = capture_installed_slot_owner_records(admission, job_id, owner_key)
+    write_json(directory / (job_id + ".OWNER_AFTER.json"), after_rows)
+    for label, raw in after_payloads.items():
+        with (directory / (job_id + "." + label + ".after.json")).open("xb") as stream:
+            stream.write(raw)
+            stream.flush()
+            os.fsync(stream.fileno())
+    require(after_rows == rows and after_payloads == payloads,
+            "snapshot original owner or JobRecord changed across full output retention")
+    return {"owner": owner, "release_owner": frozen, "owner_binding": binding,
+            "owner_capture": rows, "status": status, "capture": capture, "worker": worker}
 
 
 def run_installed_native_scene(args, selection):
