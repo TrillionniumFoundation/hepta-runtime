@@ -1,0 +1,233 @@
+{
+  "added_rust_methods": [
+    "slot_lease_count_preserves_the_exact_unsigned_wire_boundary",
+    "slot_lease_count_uses_binary64_semantics_for_floating_json_values"
+  ],
+  "binary64_model_cases": 425984,
+  "catalog_modified": false,
+  "elapsed_ns": 382461413,
+  "full_production_inverse_exact": true,
+  "hepta_reference": "352d4edc034859c31fc18eb33c47b36e7d79ee65",
+  "hia_executed": false,
+  "inputs": [
+    {
+      "bytes": 17283,
+      "git_blob": "189e04e1b8014e3f8c7dcb5036a5499a309dc578",
+      "path": "before/src/mcp/hia_contract.rs",
+      "physical": [
+        39,
+        214306,
+        17283,
+        1797441753530950550,
+        1797441753530950550,
+        33188,
+        1000,
+        1
+      ],
+      "sha256": "1ff3c08d43c8d75bf75fe1de0923e305e3364cf16fb2b7441a66c2565852e017"
+    },
+    {
+      "bytes": 36966,
+      "git_blob": "736679adf5d4994111370bef5110265806c61327",
+      "path": "before/src/mcp/hia_contract_tests.rs",
+      "physical": [
+        39,
+        214307,
+        36966,
+        1797441753658948953,
+        1797441753658948953,
+        33188,
+        1000,
+        1
+      ],
+      "sha256": "d8a797fe09150297691ced1acdad01a9cd5c106a8802b39d0f8b43001cd63845"
+    },
+    {
+      "bytes": 18086,
+      "git_blob": "399f9c2fb40e046d4c2cf557eb845845bea116f2",
+      "path": "source/src/mcp/hia_contract.rs",
+      "physical": [
+        39,
+        214311,
+        18086,
+        1797441753850946558,
+        1797441753850946558,
+        33188,
+        1000,
+        1
+      ],
+      "sha256": "4652c20a0b1a8c95bf14bda0806b5b97d14d5d7a843e9dcfd71873fcd9154777"
+    },
+    {
+      "bytes": 38599,
+      "git_blob": "a2a823203fdd95888ab7cdf47442e03b9c5b05a9",
+      "path": "source/src/mcp/hia_contract_tests.rs",
+      "physical": [
+        39,
+        214312,
+        38599,
+        1797442963979745161,
+        1797442963979745161,
+        33188,
+        1000,
+        1
+      ],
+      "sha256": "f84b332c2a7f60d82cde25643ab14437be8b1228a4318e90887eebb1a888a980"
+    },
+    {
+      "bytes": 36445,
+      "git_blob": "8eec67574f0ad914a5576ede245546fa66c42acf",
+      "path": "hepta-base/tools/generate_hia_agent_schema.py",
+      "physical": [
+        39,
+        216911,
+        36445,
+        1797442850275927469,
+        1797442850275927469,
+        33188,
+        1000,
+        1
+      ],
+      "sha256": "7201b19af62013173790501f3e744c52d4d0417e545d8df8af030b5ea148ed1d"
+    },
+    {
+      "bytes": 256442,
+      "git_blob": "ddb1d01b2836d2818964615fa4c33ee6f3605939",
+      "path": "hepta-base/docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
+      "physical": [
+        39,
+        213465,
+        256442,
+        1797441437663009123,
+        1797441437663009123,
+        33188,
+        1000,
+        1
+      ],
+      "sha256": "b3719dd074a659a0e1be76eaa244ef770437e7d83c6b14977e236b3267bf1c87"
+    }
+  ],
+  "live_mcp_calls": false,
+  "old_test_prefix_exact": true,
+  "original_f64_rounding_counterexample": {
+    "new_exclusive_bound_accepts": false,
+    "old_inclusive_f64_bound_accepts": true,
+    "value": "18446744073709551616"
+  },
+  "outputs": [
+    {
+      "bytes": 18086,
+      "git_blob": "399f9c2fb40e046d4c2cf557eb845845bea116f2",
+      "path": "src/mcp/hia_contract.rs",
+      "sha256": "4652c20a0b1a8c95bf14bda0806b5b97d14d5d7a843e9dcfd71873fcd9154777"
+    },
+    {
+      "bytes": 38599,
+      "git_blob": "a2a823203fdd95888ab7cdf47442e03b9c5b05a9",
+      "path": "src/mcp/hia_contract_tests.rs",
+      "sha256": "f84b332c2a7f60d82cde25643ab14437be8b1228a4318e90887eebb1a888a980"
+    }
+  ],
+  "rust_compiled": false,
+  "rust_tests_executed": false,
+  "schema": "hepta.audit.runtime-u64-source-and-data-check.v1",
+  "schema_exact_u64_interval": true,
+  "scope": "Source inverse and mathematical data model only; not an execution of Rust serde_json or HIA.",
+  "source_base": "fe1e1d507d6c9ab69418a9d743859be6a848233c",
+  "source_before_after_equal": true,
+  "status": "PASS",
+  "token_model_cases": [
+    {
+      "accepted": true,
+      "token": "0"
+    },
+    {
+      "accepted": true,
+      "token": "-0"
+    },
+    {
+      "accepted": true,
+      "token": "1"
+    },
+    {
+      "accepted": true,
+      "token": "9007199254740993"
+    },
+    {
+      "accepted": true,
+      "token": "18446744073709551614"
+    },
+    {
+      "accepted": true,
+      "token": "18446744073709551615"
+    },
+    {
+      "accepted": false,
+      "token": "-1"
+    },
+    {
+      "accepted": false,
+      "token": "18446744073709551616"
+    },
+    {
+      "accepted": false,
+      "token": "18446744073709551617"
+    },
+    {
+      "accepted": false,
+      "token": "true"
+    },
+    {
+      "accepted": false,
+      "token": "null"
+    },
+    {
+      "accepted": false,
+      "token": "\"1\""
+    },
+    {
+      "accepted": true,
+      "token": "0.0"
+    },
+    {
+      "accepted": true,
+      "token": "-0.0"
+    },
+    {
+      "accepted": true,
+      "token": "1.0"
+    },
+    {
+      "accepted": true,
+      "token": "1e3"
+    },
+    {
+      "accepted": true,
+      "token": "9007199254740992.0"
+    },
+    {
+      "accepted": true,
+      "token": "18446744073709549568.0"
+    },
+    {
+      "accepted": false,
+      "token": "0.5"
+    },
+    {
+      "accepted": false,
+      "token": "-0.5"
+    },
+    {
+      "accepted": false,
+      "token": "18446744073709551615.0"
+    },
+    {
+      "accepted": false,
+      "token": "18446744073709551616.0"
+    },
+    {
+      "accepted": false,
+      "token": "1e100"
+    }
+  ]
+}

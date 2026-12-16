@@ -1,0 +1,107 @@
+--- a/src/mcp/hia_contract.rs
++++ b/src/mcp/hia_contract.rs
+@@ -313,6 +313,21 @@
+ 	Ok(())
+ }
+ 
++/// Check the wire u64 interval without rounding its inclusive maximum to 2^64.
++/// Integer JSON values keep their exact representation. Floating JSON values
++/// retain the existing binary64 integer semantics and use the exclusive limit.
++fn unsigned_integer_in_u64_range(value: &Value) -> bool {
++	if value.as_u64().is_some() {
++		return true;
++	}
++	value.as_f64().is_some_and(|number| {
++		number.is_finite()
++			&& number.fract() == 0.0
++			&& number >= 0.0
++			&& number < 18_446_744_073_709_551_616.0
++	})
++}
++
+ fn matches_type(value: &Value, kind: &str) -> bool {
+ 	match kind {
+ 		"object" => value.is_object(),
+@@ -489,7 +504,14 @@
+ 			}
+ 		}
+ 	}
+-	if let Some(number) = value.as_f64() {
++	if rule.get("type").and_then(Value::as_str) == Some("integer")
++		&& rule.get("minimum").and_then(Value::as_u64) == Some(0)
++		&& rule.get("maximum").and_then(Value::as_u64) == Some(u64::MAX)
++	{
++		if !unsigned_integer_in_u64_range(value) {
++			bail!("{path}: number is outside its bound");
++		}
++	} else if let Some(number) = value.as_f64() {
+ 		if rule
+ 			.get("minimum")
+ 			.and_then(Value::as_f64)
+--- a/src/mcp/hia_contract_tests.rs
++++ b/src/mcp/hia_contract_tests.rs
+@@ -1043,3 +1043,64 @@
+ 		json!({"const":false})
+ 	);
+ }
++
++#[test]
++fn slot_lease_count_preserves_the_exact_unsigned_wire_boundary() {
++	let output = output_schema("hia_slot_status");
++	let schema = &output["properties"]["result"]["properties"]["in_flight_leases"];
++	assert_eq!(
++		schema,
++		&json!({"type":"integer", "minimum":0, "maximum":u64::MAX})
++	);
++	for text in [
++		"0",
++		"-0",
++		"1",
++		"9007199254740993",
++		"18446744073709551614",
++		"18446744073709551615",
++	] {
++		let value: Value = serde_json::from_str(text).unwrap();
++		check(schema, &value, "in_flight_leases", 0).unwrap();
++	}
++	for text in [
++		"-1",
++		"18446744073709551616",
++		"18446744073709551617",
++		"true",
++		"null",
++		"\"1\"",
++	] {
++		let value: Value = serde_json::from_str(text).unwrap();
++		assert!(check(schema, &value, "in_flight_leases", 0).is_err(), "{text}");
++	}
++}
++
++#[test]
++fn slot_lease_count_uses_binary64_semantics_for_floating_json_values() {
++	let output = output_schema("hia_slot_status");
++	let schema = &output["properties"]["result"]["properties"]["in_flight_leases"];
++	for (text, accepted) in [
++		("0.0", true),
++		("-0.0", true),
++		("1.0", true),
++		("1e3", true),
++		("9007199254740992.0", true),
++		("18446744073709549568.0", true),
++		("0.5", false),
++		("-0.5", false),
++		("18446744073709551615.0", false),
++		("18446744073709551616.0", false),
++		("1e100", false),
++	] {
++		let value: Value = serde_json::from_str(text).unwrap();
++		assert_eq!(
++			check(schema, &value, "in_flight_leases", 0).is_ok(),
++			accepted,
++			"{text}"
++		);
++	}
++	let small = json!({"type":"integer", "minimum":0, "maximum":4096});
++	check(&small, &json!(4096), "small", 0).unwrap();
++	assert!(check(&small, &json!(4097), "small", 0).is_err());
++}
