@@ -1,0 +1,13 @@
+{
+  "before": "    need(stage[\"schema\"] == \"wsp-f64-mac-same-source-stage.v2\" and\n         stage[\"status\"] == \"SOURCE_READY_NOT_COMPILED\" and\n         stage[\"task_root\"] == str(root) and stage[\"workspace\"] == str(root / \"workspace\") and\n         stage[\"source\"] == cfg[\"source_counts\"] and\n         stage[\"source_snapshot\"] == cfg[\"source_snapshot\"] and\n         stage[\"source_delta\"] == cfg[\"source_delta\"] and stage[\"subprocesses\"] == 0 and\n         stage[\"base_commit\"] == cfg[\"base_commit\"] and stage[\"base_tree\"] == cfg[\"base_tree\"] and\n         stage[\"controls\"] == seal[\"files\"] and\n         stage[\"direct_children_reaped_and_groups_absent\"] is True and\n         stage[\"overlay_archive\"] == cfg[\"overlay_archive\"], \"EXACT_COMPLETED_SOURCE_STAGE\")\n",
+  "after": "    need(stage[\"schema\"] == \"wsp-f64-mac-existing-source-stage.v1\" and\n         stage[\"status\"] == \"SOURCE_READY_NOT_COMPILED\" and\n         stage[\"failure\"] is None and not stage[\"finalization_errors\"] and\n         stage[\"task_root\"] == str(root) and stage[\"workspace\"] == str(root / \"workspace\") and\n         stage[\"source\"] == cfg[\"source_counts\"] and\n         stage[\"source_snapshot\"] == cfg[\"source_snapshot\"] and\n         stage[\"source_delta\"] == cfg[\"source_delta\"] and stage[\"subprocesses\"] == 1 and\n         stage[\"base_commit\"] == cfg[\"base_commit\"] and stage[\"base_tree\"] == cfg[\"base_tree\"] and\n         stage[\"controls\"] == seal[\"files\"] and\n         stage[\"direct_children_reaped_and_groups_absent\"] is True and\n         stage[\"archive_binding\"] == cfg[\"archive_binding\"] and\n         stage[\"original_source_snapshot\"] == cfg[\"original_source_snapshot\"] and\n         stage[\"source_provenance_kind\"] == \"EXISTING_AI395_PINNED_SOURCE_ZIP\",\n         \"EXACT_COMPLETED_SOURCE_STAGE\")\n",
+  "prior": {
+    "bytes": 17363,
+    "sha256": "c5469eb0eac83a4f6ed39953e1dd4936f1cf2c1b45d1b5dde74210242174dda4"
+  },
+  "current": {
+    "bytes": 17616,
+    "sha256": "b414f4eecdb20b2ed512074c1d94490b8a0eadadc091e575f21df5cde556cddb"
+  },
+  "scope": "Only exact prior source-stage binding; every version/admission/build/fmt/27/list/operator/clippy command and all budgets remain byte-identical."
+}
