@@ -1,0 +1,155 @@
+{
+  "schema": "hepta.weightcode_scan.thread1_static_diagnosis_v3",
+  "source_scope": "No model arrays or scientific execution; source text and metadata arithmetic only.",
+  "original_command_outcome": "Confirmed upstream300s timeout from root-supplied94B stderr identity; not reinterpreted as NumPy or weight mismatch.",
+  "measured_claims_basis": "Root actual prior receipt; no new H call by independent author.",
+  "confirmed_thread_plumbing": [
+    {
+      "path": "weightcode/application/cli.py",
+      "bytes": 8812,
+      "sha256": "eaa76b581bab60d6ba6bba63f61d32e7d0df622f14df9e1bf49c3591d5885725",
+      "fact": "main sets requested thread env; reproduce independently fixes runner threads4"
+    },
+    {
+      "path": "weightcode/sandbox/host.py",
+      "bytes": 47970,
+      "sha256": "bb247f7f388670ae253d0ae0288319166e814999e0aea2e8d79f06a7dda574ce",
+      "fact": "isolated_environment(threads,home) overwrites all three thread variables with passed value"
+    },
+    {
+      "path": "weightcode/sandbox/program.py",
+      "bytes": 13265,
+      "sha256": "18dc6e77382b4d8a3df27d281bb5b7b2f53b640db808b161f7b4233e2925405d",
+      "fact": "same UnisolatedRunner and original300s ProgramRun wait; no timeout change"
+    }
+  ],
+  "source_work_estimate": {
+    "sequence_length": 59,
+    "width": 128,
+    "blocks": 4,
+    "attention_heads": 4,
+    "head_dim": 32,
+    "ffn_width": 512,
+    "output_classes": 7,
+    "multiply_terms_per_row": 50016896,
+    "formula": "4*(4*59*128^2+2*59*128*512+2*4*59^2*32)+59*128*7",
+    "program_rows_successful_path": 15195,
+    "multiply_terms_program_successful_path": 760006734720,
+    "notes": [
+      "Dense dot-product multiplication terms only, not measured hardware instructions or a time prediction.",
+      "No layernorm/exp/softmax/copy/serialization cost included; they add work.",
+      "Batched 59-row small matrices and single affinity CPU make configured4threads a plausible inefficiency, not proven root cause.",
+      "An original timeout before any program print cannot locate the stage; first print is after all old grammar forwards."
+    ]
+  },
+  "new_numerical_claim": "None until actual execution satisfies original unchanged exact gates. Thread1 can improve speed, fail again, or produce an exact-hash mismatch.",
+  "reverse_mechanical_checks": {
+    "owner_replacements": [
+      {
+        "old": "\"\"\"One original published SCAN replay with Linux subreaper cleanup.\"\"\"",
+        "new": "\"\"\"One explicit thread-one SCAN adaptation; original numerical program and deadline remain fixed.\"\"\""
+      },
+      {
+        "old": "from pidfd_libc import PidfdBridge\n",
+        "new": "from pidfd_libc import PidfdBridge\nfrom prepare_output import OUTPUT, prepare_output, verify_timeout_history\n"
+      },
+      {
+        "old": "ATTEMPT = ROOT / \"attempt_pidfd_v2\"",
+        "new": "ATTEMPT = ROOT / \"attempt_threads1_v3\""
+      },
+      {
+        "old": "    global PIDFD\n    parser = argparse.ArgumentParser()",
+        "new": "    global PIDFD\n    owner_started = time.monotonic()\n    parser = argparse.ArgumentParser()"
+      },
+      {
+        "old": "    require(not (ROOT / \"paper_out\" / \"runs\").exists(), \"pre-existing scientific run directory\")\n    require(not (ROOT / \"attempt_v1\").exists(), \"original preflight-only attempt must remain absent\")",
+        "new": "    history_before = verify_timeout_history()\n    require(not OUTPUT.exists() and not OUTPUT.is_symlink(), \"new output namespace already exists\")"
+      },
+      {
+        "old": "    save_new(ATTEMPT / \"PIDFD_PREFLIGHT.json\", pidfd_capability)\n",
+        "new": "    save_new(ATTEMPT / \"PIDFD_PREFLIGHT.json\", pidfd_capability)\n    save_new(ATTEMPT / \"HISTORICAL_FAILURE_BINDING.json\", history_before)\n    input_copy = prepare_output(ATTEMPT)\n"
+      },
+      {
+        "old": "    argv = [str(ROOT / \"venv\" / \"bin\" / \"weightcode\"), \"--threads\", \"4\",\n            \"reproduce\", \"scan\", \"--out\", str(ROOT / \"paper_out\")]",
+        "new": "    argv = [str(ROOT / \"venv\" / \"bin\" / \"python\"), \"-I\", \"-B\", \"-u\",\n            str(HERE / \"reproduce_threads1.py\"), \"--out\", str(OUTPUT)]"
+      },
+      {
+        "old": "           \"OMP_NUM_THREADS\": \"4\", \"OPENBLAS_NUM_THREADS\": \"4\", \"MKL_NUM_THREADS\": \"4\",",
+        "new": "           \"OMP_NUM_THREADS\": \"1\", \"OPENBLAS_NUM_THREADS\": \"1\", \"MKL_NUM_THREADS\": \"1\","
+      },
+      {
+        "old": "    receipt = {\"schema\": \"hepta.weightcode_scan.single_replay_owner_v2\", \"argv\": argv,",
+        "new": "    receipt = {\"schema\": \"hepta.weightcode_scan.single_replay_owner_threads1_v3\", \"argv\": argv,"
+      },
+      {
+        "old": "               \"historical_failed_H_job_identifier_as_reported\": \"1a27d61f73b\",\n               \"control_only_amendment\": True,",
+        "new": "               \"historical_failed_H_job_identifier_as_reported\": \"1a27d6e4940-10ced-1fb3d\",\n               \"numerical_thread_amendment\": True, \"exact_old_result_inheritance\": False,\n               \"historical_failure_binding\": pin(ATTEMPT / \"HISTORICAL_FAILURE_BINDING.json\"),\n               \"original_inputs_byte_copy\": input_copy,\n               \"output_root\": str(OUTPUT), \"old_output_root_preserved\": str(ROOT / \"paper_out\"),"
+      },
+      {
+        "old": "               \"original_program_threads\": 4, \"launch_attempted\": False, \"started_confirmed\": False,",
+        "new": "               \"original_program_threads\": 4, \"new_configured_program_threads\": 1,\n               \"launch_attempted\": False, \"started_confirmed\": False,"
+      },
+      {
+        "old": "        custody = manifest_directory(ROOT / \"paper_out\")",
+        "new": "        receipt[\"history_after\"] = verify_timeout_history()\n        receipt[\"historical_files_unchanged\"] = receipt[\"history_after\"] == history_before\n        custody = manifest_directory(OUTPUT)"
+      },
+      {
+        "old": "                and receipt[\"assets_unchanged\"] and receipt[\"environment_unchanged\"]):",
+        "new": "                and receipt[\"assets_unchanged\"] and receipt[\"environment_unchanged\"]\n                and receipt[\"historical_files_unchanged\"]):"
+      },
+      {
+        "old": "            result = audit()",
+        "new": "            result = audit(OUTPUT)"
+      },
+      {
+        "old": "    receipt[\"elapsed_total_seconds\"] = time.monotonic() - started",
+        "new": "    receipt[\"elapsed_total_seconds\"] = time.monotonic() - started\n    receipt[\"elapsed_owner_including_preflight_seconds\"] = time.monotonic() - owner_started"
+      }
+    ],
+    "audit_change": "audit(paper_out=None) retains original default, and replaces only3 original result/download path sites with explicit new root; all check bodies byte-identical after reversal.",
+    "audit_old": {
+      "bytes": 4086,
+      "sha256": "18f1790ae3fd28777ef66aba60860fefd84e2a4536d4683410593e2c873cef6b"
+    },
+    "audit_new": {
+      "bytes": 4150,
+      "sha256": "8951d14f8729ed7495be8020b80c0dd158c0b3f4f6c8b334c92bd3975a2b42c3"
+    },
+    "unchanged_filenames": [
+      "common.py",
+      "environment_binding.py",
+      "pidfd_libc.py",
+      "SOURCE_BINDINGS.json",
+      "UPSTREAM_TREE.json",
+      "PROTOCOL.json"
+    ],
+    "no_upstream_or_program_source_mutation": true,
+    "ctypes_helper_unchanged": {
+      "bytes": 3303,
+      "sha256": "03bfa22aba036a15726acaf47cc86db375e59ceca0b159a97a64200a4e8b01d7"
+    }
+  },
+  "prepare_scope": {
+    "H": 0,
+    "model": 0,
+    "forward": 0,
+    "DP": 0,
+    "optimizer": 0,
+    "qualification": 0,
+    "AST_execution": 0,
+    "refs": 0
+  },
+  "proposed_stage_scope": {
+    "AST_modules": [
+      "common.py",
+      "environment_binding.py",
+      "pidfd_libc.py",
+      "prepare_output.py",
+      "reproduce_threads1.py",
+      "result_audit.py",
+      "run_once.py"
+    ],
+    "imports_target_modules": 0,
+    "processes_spawned": 0
+  }
+}

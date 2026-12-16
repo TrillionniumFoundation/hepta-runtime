@@ -1,0 +1,49 @@
+--- a/src/mcp/wsp_domain_owner/staging.rs
++++ b/src/mcp/wsp_domain_owner/staging.rs
+@@ -39,20 +39,32 @@
+ }
+ 
+ #[cfg(target_os="linux")]
+-async fn execute_with_state(state:&std::path::Path,principal:&str,request:&Request,stop:store::Boundary)
+-    ->Result<serde_json::Value>{
+-    let mut model=store::Store::open(state,principal,request).await?;
+-    if let Operation::Inspect{offset,limit}=&request.op{return model.inspect(*offset,*limit).await}
+-    if let Some(done)=model.historical(request)?{
+-        model.clear_completed_pending(request)?;return Ok(done)
+-    }
+-    match &request.op{
+-        Operation::Inspect{..}=>unreachable!(),
+-        Operation::Plan{edits}=>model.plan(request,edits,stop).await,
+-        Operation::StagedEdit{plan_sha256}=>model.staged_edit(request,plan_sha256,stop).await,
+-        Operation::Rollback=>model.rollback(request,None,stop).await,
+-        Operation::Verify{evidence_manifest_sha256}=>observe_bound_original(&mut model,request,evidence_manifest_sha256,stop).await,
+-    }
++// Heap-own each asynchronous operation independently. In an unoptimized build,
++// inlining the unused native observation branch into every filesystem future
++// made nested callers carry its entire state machine on the test-thread stack.
++// This changes allocation/layout only: all decisions, awaits and effects retain
++// their original order, and no runtime or test stack limit is enlarged.
++fn execute_with_state<'a>(
++    state:&'a std::path::Path,principal:&'a str,request:&'a Request,stop:store::Boundary,
++)->std::pin::Pin<Box<dyn std::future::Future<Output=Result<serde_json::Value>>+Send+'a>>{
++    Box::pin(async move {
++        let mut model=Box::pin(store::Store::open(state,principal,request)).await?;
++        if let Operation::Inspect{offset,limit}=&request.op{
++            return Box::pin(model.inspect(*offset,*limit)).await
++        }
++        if let Some(done)=model.historical(request)?{
++            model.clear_completed_pending(request)?;return Ok(done)
++        }
++        match &request.op{
++            Operation::Inspect{..}=>unreachable!(),
++            Operation::Plan{edits}=>Box::pin(model.plan(request,edits,stop)).await,
++            Operation::StagedEdit{plan_sha256}=>Box::pin(model.staged_edit(request,plan_sha256,stop)).await,
++            Operation::Rollback=>Box::pin(model.rollback(request,None,stop)).await,
++            Operation::Verify{evidence_manifest_sha256}=>Box::pin(
++                observe_bound_original(&mut model,request,evidence_manifest_sha256,stop)
++            ).await,
++        }
++    })
+ }
+ 
+ #[cfg(target_os="linux")]

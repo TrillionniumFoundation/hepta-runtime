@@ -1,0 +1,260 @@
+{
+  "schema": "hepta.weightcode_scan.thread1_preregistered_adaptation_v3",
+  "status": "SOURCE_ONLY_ROOT_REVIEW_AND_UNIQUE_NEW_DISPATCH_PENDING",
+  "original_protocol_role": "PROTOCOL.json is preserved historical v1; this explicit amendment overrides only configured numerical threads and administrative namespaces/API entry.",
+  "historical_original_cli": {
+    "H_job": "1a27d6e4940-10ced-1fb3d",
+    "owner_exit": 1,
+    "console_returncode": 2,
+    "program_timeout_seconds": 300,
+    "all_reaped_as_reported": true,
+    "command_and_reap_wall_seconds": 305.68818,
+    "child_CPU_seconds": 304.38839,
+    "completed_forward_count": "unknown",
+    "outcome": "upstream program timeout, not numerical rejection",
+    "retained_unchanged": true,
+    "owner_receipt": {
+      "bytes": 3210,
+      "sha256": "a7d5968f96ecb94c413a54027f4fd0b28c4a35bc1a2e1af52f8b93e5b8b9bafc"
+    },
+    "output_manifest": {
+      "bytes": 4954,
+      "sha256": "a319fcb57cf92aacd75e40252de4a1d5ee0c864032c3930c2296459923e3f216"
+    },
+    "stderr": {
+      "bytes": 94,
+      "sha256": "c33e9f4c0b3d4dce9c35ca07b97ca50ed381badc07dc81aec81a2b6c07db31c3"
+    },
+    "scope": "Actual identities supplied by root; proposed owner re-reads all pins and original output manifest before and after. This author did not make a new H read."
+  },
+  "hypothesis": {
+    "source_cause_confirmed": "CLI main sets args.threads, but reproduce constructs UnisolatedRunner(...,threads=4) independently; isolated_environment overwrites child thread environment with that runner value.",
+    "bottleneck_not_proved": "Four configured BLAS threads on one affinity CPU may waste work through scheduling/spinning for many small matrix products. Actual active thread count and time by phase were not instrumented. Dense original computation alone can also exceed300s.",
+    "negative_result_allowed": true,
+    "not_a_time_extension": true
+  },
+  "sole_scientific_configuration_change": {
+    "from_configured_threads": 4,
+    "to_configured_threads": 1,
+    "environment_names": [
+      "OMP_NUM_THREADS",
+      "OPENBLAS_NUM_THREADS",
+      "MKL_NUM_THREADS"
+    ],
+    "parent_and_program_runner_same_new_value": 1,
+    "floating_point_warning": "Thread count may change reduction order, intermediate F64 values and the final weight hash. No old numerical outcome is inherited; original exact child/test/program gates remain mandatory."
+  },
+  "entry": {
+    "original": "weightcode --threads 4 reproduce scan --out OLD",
+    "new": "original weightcode.examples.scan.run(NEW, UnisolatedRunner(python=sys.executable,memory_bytes=8*2**30,threads=1))",
+    "why_not_cli_threads1": "The original reproduce() ignores that CLI option when constructing its child runner.",
+    "upstream_files_modified": false,
+    "published_program_modified": false,
+    "batch_override": false,
+    "scan_dir_override": false,
+    "replay_wall_override": false,
+    "program_is_original_published_hash_checked": true
+  },
+  "source_directory": "/home/qian-qi/wsp_weightcode_scan_replay_desktop_source_20261215_5177_threads1_v3",
+  "owner_directory": "/home/qian-qi/wsp_weightcode_scan_published_replay_desktop_20261215_5177_v1/attempt_threads1_v3",
+  "new_output": "/home/qian-qi/wsp_weightcode_scan_published_replay_desktop_20261215_5177_v1/paper_out_threads1_v3",
+  "old_output": "/home/qian-qi/wsp_weightcode_scan_published_replay_desktop_20261215_5177_v1/paper_out",
+  "shared_readonly": {
+    "venv": "/home/qian-qi/wsp_weightcode_scan_published_replay_desktop_20261215_5177_v1/venv",
+    "upstream": "/home/qian-qi/wsp_weightcode_scan_published_replay_desktop_20261215_5177_v1/upstream",
+    "old_assets": "/home/qian-qi/wsp_weightcode_scan_published_replay_desktop_20261215_5177_v1/paper_out/downloads",
+    "environment_binding": {
+      "path": "/home/qian-qi/wsp_weightcode_scan_published_replay_desktop_20261215_5177_v1/ENVIRONMENT_BINDING.json",
+      "bytes": 230853,
+      "sha256": "9cdd6ecedf83560c44d9b907364dc5aea5a02d72338a712b97388143ed48a3b4"
+    }
+  },
+  "copy_only": {
+    "new_downloads": 0,
+    "max_files": 72,
+    "max_total_bytes": 100663296,
+    "max_member_bytes": 33554432,
+    "source": "existing ASSET_RECEIPT.json items under exact paper_out/downloads/ prefix",
+    "validation": "exact bytes/SHA copied create-only before any model import; original author cache checks repeated by unchanged module.run",
+    "on_failure": "retain partial new namespace; no science launch; no retry"
+  },
+  "budgets": {
+    "affinity": [
+      0
+    ],
+    "H_CPU_quota_percent": 100,
+    "H_memory_bytes": 4294967296,
+    "child_AS_bytes": 8589934592,
+    "child_CPU_soft": 350,
+    "child_CPU_hard": 351,
+    "child_FSIZE_bytes": 268435456,
+    "original_program_wall_seconds": 300,
+    "command_wall_seconds": 360,
+    "direct_reap_seconds": 5,
+    "adopted_reap_seconds": 10,
+    "H_outer_seconds": 420,
+    "retained_regular_files": 4096,
+    "retained_output_bytes": 536870912,
+    "source_stage_CPU_soft": 10,
+    "source_stage_CPU_hard": 11,
+    "source_stage_alarm": 15,
+    "source_stage_H_seconds": 25,
+    "source_stage_AS": 134217728
+  },
+  "successful_path_static_counts": {
+    "program_updates": 1,
+    "parent_models": 1,
+    "edited_models": 1,
+    "new_llm_calls": 0,
+    "new_training": 0,
+    "hyperparameter_search": 0,
+    "check_oracle_queries": 0,
+    "readout_examples_per_model": 3568,
+    "total_readout_example_forwards": 7136,
+    "pre_replay_experience_check": {
+      "top_level_calls": 2,
+      "rows": 65,
+      "internal_chunks": 2
+    },
+    "extra_tests_or_ablation": 0,
+    "original_outer_batch": 1024,
+    "original_forward_template_inner_chunk": 512,
+    "optimizer_calls": 0,
+    "program_forward_budget": {
+      "top_level_calls": 10,
+      "rows": 15195,
+      "internal_chunks": 31,
+      "old_grammar_commands": 13203,
+      "jump_composition_diagnostic_commands": 964,
+      "jump_reference_diagnostic_commands": 964,
+      "old_experience_rows": 64
+    },
+    "final_readout": {
+      "top_level_calls": 8,
+      "rows": 7136,
+      "internal_chunks": 16
+    },
+    "successful_path_totals": {
+      "top_level_calls": 20,
+      "rows": 22396,
+      "internal_chunks": 49,
+      "meaning": "Static source-derived successful-path counts, not an instrumented measurement."
+    },
+    "ridge_least_squares_calls": 0,
+    "gradient_calls": 0
+  },
+  "acceptance": "All original result_audit checks unchanged; function gets explicit new output root. Requires original author exit0, full exact original child/program/test identities, numeric counts, all input/source/environment pins, no forced cleanup, full child reaping, old failure/output manifest unchanged.",
+  "unchanged_sources": [
+    {
+      "path": "common.py",
+      "bytes": 6658,
+      "sha256": "a914abd4b8d22e18668e1cfbf5a3b49ab6405b71bd2571a824c359b96d108fd0"
+    },
+    {
+      "path": "environment_binding.py",
+      "bytes": 4403,
+      "sha256": "310f4561f8715531c230ca925eb1d0926ed0b4f68e3be4fb5a9485c5918d6d84"
+    },
+    {
+      "path": "pidfd_libc.py",
+      "bytes": 3303,
+      "sha256": "03bfa22aba036a15726acaf47cc86db375e59ceca0b159a97a64200a4e8b01d7"
+    },
+    {
+      "path": "SOURCE_BINDINGS.json",
+      "bytes": 10526,
+      "sha256": "9579a45865678eb48619b2eb995bb320e97ede796ab810508e4055ab64b91c75"
+    },
+    {
+      "path": "UPSTREAM_TREE.json",
+      "bytes": 93643,
+      "sha256": "b535471aeac457398e50857152df6ae67a9cad97ee84e8bbd190653949e5ef9c"
+    },
+    {
+      "path": "PROTOCOL.json",
+      "bytes": 11594,
+      "sha256": "dc74ea16c6a8dbadf1a26ad956d65e012b05c0d785086f60be43f5fee7f113cd"
+    }
+  ],
+  "source_provenance": [
+    {
+      "path": "weightcode/application/cli.py",
+      "repository": "Gen-Verse/WeightCode",
+      "git_blob": "026b1e97607388e69dfda36e0fb8cc407c4e1cb1",
+      "bytes": 8812,
+      "sha256": "eaa76b581bab60d6ba6bba63f61d32e7d0df622f14df9e1bf49c3591d5885725"
+    },
+    {
+      "path": "weightcode/examples/scan.py",
+      "repository": "Gen-Verse/WeightCode",
+      "git_blob": "b46996b919cb6caa85337628f27ee84d0fa53299",
+      "bytes": 8286,
+      "sha256": "a6590ddb909dbe26b414a3321651dfdf247730bf39d5ab48aa39feadeaff11bd"
+    },
+    {
+      "path": "weightcode/examples/replay.py",
+      "repository": "Gen-Verse/WeightCode",
+      "git_blob": "908b0d3c248a182234ba9fd29529fc51ccf11a3d",
+      "bytes": 8438,
+      "sha256": "76c85965728574793434f9c09af01b0d4ac7c89a9b551aef5648fb0186bac02b"
+    },
+    {
+      "path": "weightcode/sandbox/program.py",
+      "repository": "Gen-Verse/WeightCode",
+      "git_blob": "dfdb142a6a5424d62e49627f688779be5ca9500c",
+      "bytes": 13265,
+      "sha256": "18dc6e77382b4d8a3df27d281bb5b7b2f53b640db808b161f7b4233e2925405d"
+    },
+    {
+      "path": "records/sessions/s9be29c2c302e4daa/final/centroid_meanrow_floor.py",
+      "repository": "TrillionniumFoundation/heptatrader",
+      "git_blob": "99a2c048873507fc19625c2f05e3076f371b589a",
+      "bytes": 6851,
+      "sha256": "b003c6b9e7a03a3d367633b600cb2ca8cac11cde428ea12b55bdc60362fc5320"
+    },
+    {
+      "path": "weights/instances/ncc5c260f/forward.py",
+      "repository": "TrillionniumFoundation/heptatrader",
+      "git_blob": "088d452fab4aee02e2699d3c26dab6edd3e9845b",
+      "bytes": 5919,
+      "sha256": "ea46799a4674ee314adccd652eb8417604347d4ec8fd4f4ca55ba70113a897f0"
+    },
+    {
+      "path": "weights/instances/ncc5c260f/model_spec.json",
+      "repository": "TrillionniumFoundation/heptatrader",
+      "git_blob": "243d203b49a26b0ea113bc1f03c2ddd95172dae4",
+      "bytes": 15796,
+      "sha256": "817c54f5c87ad2fa362c900eb9c8dc4b578e73fd3997ee0655858e478b72b559"
+    },
+    {
+      "path": "weightcode/sandbox/host.py",
+      "repository": "Gen-Verse/WeightCode",
+      "git_blob": "f731ad048719a79f2a2fd42dbd63be976283acc3",
+      "bytes": 47970,
+      "sha256": "bb247f7f388670ae253d0ae0288319166e814999e0aea2e8d79f06a7dda574ce"
+    },
+    {
+      "path": "weightcode/examples/fetch.py",
+      "repository": "Gen-Verse/WeightCode",
+      "git_blob": "9d86c517d5950e4f2d4863931e88eef87652daf7",
+      "bytes": 5106,
+      "sha256": "097c377599673444c545428a62f4c807888af2f2e11f4f8f6ecc0995fcc03694"
+    }
+  ],
+  "no_retry": {
+    "one_new_attempt": true,
+    "never_replay_old_id": true,
+    "no_automatic_more_threads_or_more_time": true,
+    "unknown": "Reconcile original new H identity only; no new-key replay. External owner kill/host failure is not proven crash recovery."
+  },
+  "retention": "Old pidfd-v2 CLI timeout, original paper_out and all original source versions remain. New attempt/output are create-only. Preflight before attempt mkdir can leave only authoritative H logs; post-mkdir copy failure retains INPUT_COPY_FAILURE and partial files; no result is fabricated.",
+  "source_only": {
+    "H_calls": 0,
+    "models": 0,
+    "program_runs": 0,
+    "DP": 0,
+    "tests": 0,
+    "AST_execution": 0,
+    "Git_ref_updates": 0
+  }
+}
