@@ -1,0 +1,22 @@
+{
+  "host": "ai395",
+  "executable": "/usr/bin/python3.14",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-u",
+    "-c",
+    "# Copyright 2026 Muvon Un Limited\n# SPDX-License-Identifier: Apache-2.0\n\"\"\"Read and pin every frozen source before importing the bounded owner.\"\"\"\nimport hashlib,json,os,runpy,stat,sys\nfrom pathlib import Path\nROOT=Path(\"/home/qq/wsp_hia_f64_bias_projection_20261215_5177_v1\")\ndef read(path,limit):\n    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC|os.O_NONBLOCK)\n    with os.fdopen(fd,\"rb\") as stream:\n        before=os.fstat(stream.fileno())\n        if not stat.S_ISREG(before.st_mode) or before.st_nlink!=1 or before.st_size>limit:\n            raise ValueError(\"bounded original source required\")\n        raw=stream.read(limit+1);after=os.fstat(stream.fileno())\n    fields=lambda s:(s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns)\n    if len(raw)>limit or fields(before)!=fields(after) or fields(after)!=fields(path.stat(follow_symlinks=False)):\n        raise ValueError(\"original source changed\")\n    return raw\ndef pin(raw):\n    return {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()}\nif len(sys.argv)<5 or sys.argv[2] not in (\"build\",\"qualify\"):\n    raise ValueError(\"frozen action and binding arguments required\")\nif len(sys.argv)!=(5 if sys.argv[2]==\"build\" else 7):\n    raise ValueError(\"exact phase arguments required\")\nprotocol=read(ROOT/\"control/CONTROL_PROTOCOL.json\",1048576)\nif pin(protocol)!={\"bytes\":7555,\"sha256\":\"869e2d03a1859a377b48802bbdd1f30212b48c02cfadf32d69f55ab630b1360a\"} or sys.argv[1]!=\"869e2d03a1859a377b48802bbdd1f30212b48c02cfadf32d69f55ab630b1360a\":\n    raise ValueError(\"exact control protocol differs\")\np=json.loads(protocol)\nif p[\"task_root\"]!=str(ROOT):raise ValueError(\"fixed namespace\")\nfor name,expected in p[\"staged_files\"].items():\n    if name.startswith(\"/\") or any(part in (\"\",\".\",\"..\") for part in name.split(\"/\")):\n        raise ValueError(\"source relative path\")\n    if pin(read(ROOT/name,1048576))!=expected:raise ValueError(\"frozen source differs: \"+name)\nowner=ROOT/\"control/run_owner.py\"\nargs=[str(owner),sys.argv[2],\"--control-protocol-sha256\",sys.argv[1],\n      \"--publication-commit\",sys.argv[3],\"--stage-result-sha256\",sys.argv[4]]\nif len(sys.argv)==7:\n    args+=[\"--build-binding-sha256\",sys.argv[5],\"--build-owner-sha256\",sys.argv[6]]\nsys.argv=args\nrunpy.run_path(str(owner),run_name=\"__main__\")\n",
+    "869e2d03a1859a377b48802bbdd1f30212b48c02cfadf32d69f55ab630b1360a",
+    "qualify",
+    "__PUBLICATION_COMMIT__",
+    "__ROOT_VERIFIED_STAGE_RESULT_SHA256__",
+    "__ROOT_VERIFIED_NEW_BUILD_BINDING_SHA256__",
+    "__ROOT_VERIFIED_NEW_BUILD_OWNER_SHA256__"
+  ],
+  "idempotency_key": "wsp-hia-f64-bias-ai395-qualify-20261215-5177-v1",
+  "timeout_seconds": 60,
+  "cpu_quota_percent": 100,
+  "memory_max_bytes": 536870912
+}
