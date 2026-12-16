@@ -1,0 +1,34 @@
+{
+  "status": "UNEXECUTED_PENDING_ROOT_REVIEW_AND_GO",
+  "source_packet": {
+    "bytes": 364788,
+    "sha256": "7e5571426e51aac1dd3346a35bb9b290c6e8f13d08be004cf088ad20982929f7"
+  },
+  "h_request": {
+    "host": "rog",
+    "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "cwd": "/home/qian-qi",
+    "env": {
+      "OPENBLAS_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "NUMEXPR_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "BLIS_NUM_THREADS": "1"
+    },
+    "cpu_quota_percent": 100,
+    "args": [
+      "-I",
+      "-B",
+      "-c",
+      "import sys,json,hashlib;from pathlib import Path;raw=sys.stdin.buffer.read(2097153);pin=json.loads(sys.argv[1]);ident=lambda b:{\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()};assert ident(raw)==pin and len(raw)<=2097152;exe=Path(sys.executable).resolve().read_bytes();assert ident(exe)==json.loads(sys.argv[2]);p=json.loads(raw);row=p[\"files\"][\"create_only_stage.py\"];source=row[\"content\"].encode(\"utf-8\");assert ident(source)==row[\"identity\"]==json.loads(sys.argv[3]);ns={\"__name__\":\"frozen_source_stage\"};exec(compile(source,\"create_only_stage.py\",\"exec\"),ns);ns[\"main\"](raw,pin)",
+      "{\"bytes\":364788,\"sha256\":\"7e5571426e51aac1dd3346a35bb9b290c6e8f13d08be004cf088ad20982929f7\"}",
+      "{\"bytes\":21233840,\"sha256\":\"869ff4b1d2d51e48d4b8cbba2decabccf5a4dc1c57c3890079dd486070eb6dff\"}",
+      "{\"bytes\":3602,\"sha256\":\"b9aed04e3232d65e4204832e750c946d81eda76916c16bf9f95d7c239504d1f3\"}"
+    ],
+    "idempotency_key": "wsp-joint3-finite12-source-stage-20261215-5177-v1",
+    "timeout_seconds": 35,
+    "memory_max_bytes": 268435456,
+    "stdin": "FILL_EXACT_STANDALONE_SOURCE_STAGE_PACKET_UTF8"
+  }
+}

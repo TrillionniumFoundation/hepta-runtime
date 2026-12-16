@@ -1,0 +1,25 @@
+{
+  "host": "rog",
+  "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+  "cwd": "/home/qian-qi/wsp_joint3_finite_candidates12_20261215_5177_v1",
+  "env": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "BLIS_NUM_THREADS": "1"
+  },
+  "cpu_quota_percent": 100,
+  "args": [
+    "-I",
+    "-B",
+    "-c",
+    "import sys,json,hashlib,os;from pathlib import Path;raw=sys.stdin.buffer.read(2097153);pin=json.loads(sys.argv[1]);assert {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()}==pin;r=json.loads(raw);root=Path(\"/home/qian-qi/wsp_joint3_finite_candidates12_20261215_5177_v1\");assert r[\"source_directory\"]==str(root/\"source_v1\") and r[\"run_root\"]==str(root/((\"qualify\" if r[\"stage\"]==\"QUALIFY\" else \"validate\")+\"_attempt_v1\"));name=\"QUALIFY_REQUEST.json\" if r[\"stage\"]==\"QUALIFY\" else \"ACTUAL_REQUEST.json\";p=root/name;f=p.open(\"xb\");f.write(raw);f.flush();os.fsync(f.fileno());f.close();fd=os.open(root,os.O_RDONLY|os.O_DIRECTORY);os.fsync(fd);os.close(fd);sys.path.insert(0,r[\"source_directory\"]);sys.argv=[\"owner\",\"--request\",str(p),\"--sha256\",pin[\"sha256\"],\"--bytes\",str(pin[\"bytes\"])];from owner import main;main()",
+    "{\"bytes\":1132,\"sha256\":\"d8009add6892a08171437594cb0e2667df713b99056d4a02e157afbd105e3119\"}"
+  ],
+  "idempotency_key": "wsp-joint3-finite12-qualify-20261215-5177-v1",
+  "timeout_seconds": 25,
+  "memory_max_bytes": 268435456,
+  "stdin": "{\"schema\":\"joint-three-bias-finite12-phase-request-v1\",\"stage\":\"QUALIFY\",\"source_directory\":\"/home/qian-qi/wsp_joint3_finite_candidates12_20261215_5177_v1/source_v1\",\"source_seal\":{\"bytes\":5775,\"sha256\":\"fdb4f86473d715c326baaf4ddf2d9a2b27bf4b5c9fe35e39f21122acb6a89e26\"},\"protocol\":{\"bytes\":7806,\"sha256\":\"7015ff7e9560ca2fd989a6425261e3361244ae5a3abb78e9bae8266ff2617c6d\"},\"execution_context\":{\"kind\":\"H-managed-host\",\"identity\":\"ROG original Python;20 new synthetic contract checks only\",\"production_adoption\":false},\"python\":{\"bytes\":21233840,\"path\":\"/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12\",\"sha256\":\"869ff4b1d2d51e48d4b8cbba2decabccf5a4dc1c57c3890079dd486070eb6dff\"},\"cpu_affinity\":[0],\"dependency_paths\":[\"/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_b_metadata_v2/support\",\"/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/deps\"],\"run_root\":\"/home/qian-qi/wsp_joint3_finite_candidates12_20261215_5177_v1/qualify_attempt_v1\",\"evidence_directory\":\"/home/qian-qi/wsp_joint3_finite_candidates12_20261215_5177_v1/qualify_attempt_v1/evidence\"}\n"
+}
