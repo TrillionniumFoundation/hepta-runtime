@@ -1,0 +1,379 @@
+--- v1/mac_control_common.py
++++ v2/mac_control_common.py
+@@ -137,11 +137,86 @@
+     resource.setrlimit(name, (soft, hard))
+     need(resource.getrlimit(name) == (soft, hard), "LIMIT_NOT_APPLIED")
+ 
+-def own_limits(cpu_soft, cpu_hard, as_soft, as_hard, file_max):
++_MEMORY_POLICY = None
++
++def own_limits(cpu_soft, cpu_hard, parent_rss_stop, command_rss_max, file_max):
++    """Darwin AS is inherited unchanged; RSS thresholds are sampled, not hard."""
++    global _MEMORY_POLICY
++    inherited_as = resource.getrlimit(resource.RLIMIT_AS)
+     lower_limit(resource.RLIMIT_CPU, cpu_soft, cpu_hard)
+-    lower_limit(resource.RLIMIT_AS, as_soft, as_hard)
+     lower_limit(resource.RLIMIT_FSIZE, file_max, file_max)
+     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
++    need(resource.getrlimit(resource.RLIMIT_AS) == inherited_as, "INHERITED_AS_CHANGED")
++    _MEMORY_POLICY = {"inherited_address_space": [str(x) for x in inherited_as],
++        "address_space_action": "PRESERVED_UNCHANGED",
++        "parent_rss_stop_bytes": parent_rss_stop, "command_rss_stop_max": command_rss_max,
++        "rss_sampling_seconds": 1.0, "sample_wall_max_seconds": 2.0,
++        "hard_memory_limit_applied": False, "aggregate_MemoryMax_claimed": False,
++        "sampling_scope": "Parent and current command process group while commands are active; no continuous memory or escaped-session bound.",
++        "cpu": list(resource.getrlimit(resource.RLIMIT_CPU)),
++        "file_size": list(resource.getrlimit(resource.RLIMIT_FSIZE))}
++    return dict(_MEMORY_POLICY)
++
++def parse_rss_sample(raw, owner_pid, group_id):
++    need(type(raw) is bytes and len(raw) <= 32768, "RSS_SAMPLE_CAP")
++    rows = []
++    seen = set()
++    for line in raw.decode("ascii").splitlines():
++        parts = line.split()
++        need(len(parts) == 3 and all(x.isdecimal() for x in parts), "RSS_SAMPLE_FORMAT")
++        pid, pgid, kib = map(int, parts)
++        need(pid > 0 and pgid > 0 and pid not in seen and
++             (pid == owner_pid or pgid == group_id), "RSS_SELECTED_IDENTITIES")
++        seen.add(pid)
++        rows.append((pid, pgid, kib * 1024))
++        need(len(rows) <= 256, "RSS_PROCESS_COUNT_CAP")
++    parent = [x for x in rows if x[0] == owner_pid]
++    need(len(parent) == 1, "RSS_OWNER_PRESENT")
++    return {"parent_bytes": parent[0][2],
++        "group_bytes": sum(x[2] for x in rows if x[1] == group_id),
++        "group_processes": sum(x[1] == group_id for x in rows),
++        "selected_processes": len(rows)}
++
++def read_rss_sample(group_id, env):
++    """Read only ps fields for this owner OR the single current process group."""
++    query_env = dict(env)
++    query_env.update(COMMAND_MODE="unix2003", LC_ALL="C")
++    argv = ["/bin/ps", "-o", "pid=,pgid=,rss=", "-p", str(os.getpid()), "-g", str(group_id)]
++    selector = selectors.DefaultSelector()
++    process = None
++    blocks = [bytearray(), bytearray()]
++    deadline = time.monotonic() + 2.0
++    try:
++        process = subprocess.Popen(argv, env=query_env, stdin=subprocess.DEVNULL,
++            stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True, close_fds=True)
++        selector.register(process.stdout, selectors.EVENT_READ, 0)
++        selector.register(process.stderr, selectors.EVENT_READ, 1)
++        while selector.get_map():
++            need(time.monotonic() < deadline, "RSS_SAMPLE_TIMEOUT")
++            for key, _ in selector.select(0.05):
++                block = os.read(key.fileobj.fileno(), 4096)
++                if not block:
++                    selector.unregister(key.fileobj)
++                    key.fileobj.close()
++                else:
++                    blocks[key.data].extend(block)
++                    need(len(blocks[key.data]) <= (32768 if key.data == 0 else 4096),
++                         "RSS_QUERY_OUTPUT_BOUND")
++        process.wait(timeout=max(0.001, deadline - time.monotonic()))
++        need(process.returncode == 0 and not blocks[1], "RSS_QUERY_FAILED")
++        return parse_rss_sample(bytes(blocks[0]), os.getpid(), group_id)
++    finally:
++        selector.close()
++        if process is not None:
++            if process.poll() is None:
++                try:
++                    os.killpg(process.pid, signal.SIGKILL)
++                except ProcessLookupError:
++                    pass
++            process.wait(timeout=2.0)
++            for stream in (process.stdout, process.stderr):
++                if stream is not None:
++                    stream.close()
+ 
+ def group_present(pgid):
+     try:
+@@ -162,6 +237,9 @@
+         self.rows = []
+         self.active = None
+         self.cleanup_rows = []
++        need(_MEMORY_POLICY is not None, "OWNER_MEMORY_POLICY")
++        self.memory_policy = dict(_MEMORY_POLICY)
++        self.ps_pin = identity(Path("/bin/ps").resolve(), 16777216)
+ 
+     def cleanup(self, child):
+         started = time.monotonic()
+@@ -197,7 +275,7 @@
+         self.cleanup_rows.append(value)
+         return value
+ 
+-    def run(self, label, argv, cwd, wall, cpu, address_space,
++    def run(self, label, argv, cwd, wall, cpu, rss_stop_bytes,
+             require_success=False, stdout_cap=33554432, stderr_cap=16777216):
+         need(self.active is None and label.isidentifier() and
+              all(type(x) is str and "\x00" not in x for x in argv), "BOUNDED_COMMAND")
+@@ -212,6 +290,26 @@
+         started = time.monotonic()
+         cleanup = None
+         counts = [0, 0]
++        memory = {"samples": 0, "parent_peak_bytes": 0, "group_peak_bytes": 0,
++                  "selected_processes_max": 0, "rss_stop_bytes": rss_stop_bytes,
++                  "stop_threshold_exceeded": False, "hard_memory_bound": False}
++        last_sample = 0.0
++        need(0 < rss_stop_bytes <= self.memory_policy["command_rss_stop_max"], "RSS_THRESHOLD")
++        def sample_memory(force=False):
++            nonlocal last_sample
++            now = time.monotonic()
++            if force or now - last_sample >= 1.0:
++                value = read_rss_sample(child.pid, self.env)
++                need(child.poll() is not None or value["group_processes"] > 0,
++                     "RSS_LIVE_COMMAND_GROUP_MISSING")
++                last_sample = time.monotonic()
++                memory["samples"] += 1
++                memory["parent_peak_bytes"] = max(memory["parent_peak_bytes"], value["parent_bytes"])
++                memory["group_peak_bytes"] = max(memory["group_peak_bytes"], value["group_bytes"])
++                memory["selected_processes_max"] = max(memory["selected_processes_max"], value["selected_processes"])
++                memory["stop_threshold_exceeded"] = (value["parent_bytes"] > self.memory_policy["parent_rss_stop_bytes"] or
++                                                     value["group_bytes"] > rss_stop_bytes)
++                need(not memory["stop_threshold_exceeded"], "SAMPLED_RSS_STOP:" + label)
+         try:
+             for path in paths:
+                 fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+@@ -219,7 +317,8 @@
+             def prepare():
+                 resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+                 lower_limit(resource.RLIMIT_CPU, cpu, cpu + 1)
+-                lower_limit(resource.RLIMIT_AS, address_space, address_space)
++                need([str(x) for x in resource.getrlimit(resource.RLIMIT_AS)] ==
++                     self.memory_policy["inherited_address_space"], "CHILD_INHERITED_AS_CHANGED")
+                 lower_limit(resource.RLIMIT_FSIZE, 536870912, 536870912)
+             child = subprocess.Popen(argv, cwd=str(cwd), env=self.env, stdin=subprocess.DEVNULL,
+                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+@@ -229,6 +328,7 @@
+             selector.register(child.stderr, selectors.EVENT_READ, 1)
+             expires = min(self.deadline, started + wall)
+             while selector.get_map():
++                sample_memory()
+                 if time.monotonic() >= expires:
+                     timed_out = True
+                     raise TimeoutError("CHILD_WALL:" + label)
+@@ -249,7 +349,11 @@
+                         view = view[wrote:]
+                     counts[index] += len(chunk)
+                     self.total += len(chunk)
+-            child.wait(timeout=max(0.001, expires - time.monotonic()))
++            while child.poll() is None:
++                need(time.monotonic() < expires, "CHILD_WALL_AFTER_PIPES:" + label)
++                sample_memory()
++                time.sleep(0.05)
++            child.wait()
+         except BaseException as exc:
+             failure = {"type": type(exc).__name__, "message": str(exc)[:2000]}
+         finally:
+@@ -281,7 +385,8 @@
+                "returncode": child.returncode if child is not None else None,
+                "wall_seconds": time.monotonic() - started, "failure": failure,
+                "timed_out": timed_out, "cleanup": cleanup, "close_errors": close_errors,
+-               "stdout": logs[0], "stderr": logs[1], "outputs_complete": failure is None}
++               "stdout": logs[0], "stderr": logs[1], "outputs_complete": failure is None,
++               "memory_policy": self.memory_policy, "sampled_rss": memory, "ps_pin": self.ps_pin}
+         self.rows.append(row)
+         need(failure is None and not close_errors and cleanup is not None and
+              cleanup["direct_child_reaped"] and cleanup["process_group_absence_observed"],
+@@ -294,5 +399,8 @@
+         if self.active is not None:
+             self.cleanup(self.active)
+             self.active = None
++        need(identity(Path("/bin/ps").resolve(), 16777216) == self.ps_pin, "PS_IMAGE_CHANGED")
++        need([str(x) for x in resource.getrlimit(resource.RLIMIT_AS)] ==
++             self.memory_policy["inherited_address_space"], "OWNER_INHERITED_AS_CHANGED")
+         return all(x["direct_child_reaped"] and x["process_group_absence_observed"]
+                    for x in self.cleanup_rows)
+
+--- v1/stage_source.py
++++ v2/stage_source.py
+@@ -6,7 +6,7 @@
+ from pathlib import Path
+ _COMMON = Path(__file__).resolve().with_name("mac_control_common.py")
+ _COMMON_RAW = _COMMON.read_bytes()
+-if len(_COMMON_RAW) != 12184 or hashlib.sha256(_COMMON_RAW).hexdigest() != "5cf77b9ad4cf502780ffb328e6da19e918c3ed949876cce82256e3c72e1e6a5c":
++if len(_COMMON_RAW) != 18237 or hashlib.sha256(_COMMON_RAW).hexdigest() != "653fdcb90df2edf2d0091c59294abf6c52e9ef0ea73282ea5da7afbf00650980":
+     raise RuntimeError("SEALED_MAC_CONTROL_COMMON")
+ exec(compile(_COMMON_RAW, str(_COMMON), "exec"), globals())
+ import io
+@@ -62,7 +62,15 @@
+              "OBSERVED_MAC_PROFILE")
+         for row in seal["files"]:
+             identity(control / safe_relative(row["path"]), 1048576, row)
+-        own_limits(180, 900, 536870912, 2147483648, 536870912)
++        details["previous_stage_failure"] = identity(cfg["previous_stage_failure"]["path"],
++            1048576, cfg["previous_stage_failure"])
++        probe = json_file(cfg["resource_probe"]["path"], 16384, cfg["resource_probe"])
++        need(probe["status"] == "COMPLETE" and probe["parent_limits_unchanged"] is True and
++             probe["original_stage_failure"] == cfg["previous_stage_failure"]["sha256"] and
++             [x["result"]["accepted"] for x in probe["rows"]] == [True, False, True],
++             "ACTUAL_DARWIN_RESOURCE_OBSERVATION")
++        details["resource_probe"] = cfg["resource_probe"]
++        details["resource_contract"] = own_limits(180, 900, 536870912, 2147483648, 536870912)
+         for sig in (signal.SIGALRM, signal.SIGINT, signal.SIGTERM):
+             signal.signal(sig, stopped)
+         signal.alarm(600)
+@@ -254,7 +262,7 @@
+                 "args": ["-I", "-B", "-u", str(control / "qualify_mac.py"),
+                          "--stage-sha256", role["sha256"]],
+                 "cwd": str(root),
+-                "idempotency_key": "wsp-f64-mac-new25-qualification-20261215-5177-v1",
++                "idempotency_key": "wsp-f64-mac-new25-qualification-20261215-5177-v2",
+                 "timeout_seconds": 2460}
+             request_role = write_new(root / "UNEXECUTED_QUALIFICATION_REQUEST.json", canonical(request))
+         print(canonical({"status": result["status"], "STAGE_RESULT": role,
+
+--- v1/qualify_mac.py
++++ v2/qualify_mac.py
+@@ -6,7 +6,7 @@
+ from pathlib import Path
+ _COMMON = Path(__file__).resolve().with_name("mac_control_common.py")
+ _COMMON_RAW = _COMMON.read_bytes()
+-if len(_COMMON_RAW) != 12184 or hashlib.sha256(_COMMON_RAW).hexdigest() != "5cf77b9ad4cf502780ffb328e6da19e918c3ed949876cce82256e3c72e1e6a5c":
++if len(_COMMON_RAW) != 18237 or hashlib.sha256(_COMMON_RAW).hexdigest() != "653fdcb90df2edf2d0091c59294abf6c52e9ef0ea73282ea5da7afbf00650980":
+     raise RuntimeError("SEALED_MAC_CONTROL_COMMON")
+ exec(compile(_COMMON_RAW, str(_COMMON), "exec"), globals())
+ import argparse
+@@ -73,7 +73,7 @@
+     temporary = output / "tmp"
+     mkdir(temporary)
+     os.umask(0o022)
+-    own_limits(120, 2400, 1073741824, 8589934592, 536870912)
++    resource_contract = own_limits(120, 2400, 1073741824, 8589934592, 536870912)
+     for sig in (signal.SIGALRM, signal.SIGINT, signal.SIGTERM):
+         signal.signal(sig, stopped)
+     signal.alarm(2400)
+@@ -136,7 +136,7 @@
+             "TMPDIR": str(temporary), "target": str(output / "target"),
+             "HOME": "INHERITED_UNCHANGED", "cargo_cache": "Existing normal offline Cargo cache",
+             "native_gate_calls": 0, "model_calls": 0, "operator_executed": False,
+-            "limits": cfg["qualification_limits"], "tests": tests_expected}))
++            "limits": cfg["qualification_limits"], "resource_contract": resource_contract, "tests": tests_expected}))
+         cargo = tool["cargo"]["path"]
+         profile = [cargo, "--config", "profile.test.package.hepta-runtime.opt-level=0",
+                    "--config", "profile.test.package.hepta-runtime.codegen-units=16",
+@@ -185,7 +185,8 @@
+             results["operator_binary"] = {"path": str(operator), **identity(operator, 536870912)}
+             with operator.open("rb") as handle:
+                 need(handle.read(8) == bytes.fromhex("cffaedfe0c000001"), "MAC_MACHO_OPERATOR")
+-        clippy = runner.run("CLIPPY", profile + ["clippy", "--offline", "--locked",
++        clippy_profile = [tool["cargo-clippy"]["path"], "clippy"] + profile[1:]
++        clippy = runner.run("CLIPPY", clippy_profile + ["--offline", "--locked",
+             "--all-targets", "--all-features", "--", "-D", "warnings"],
+             workspace, 900, 900, 6442450944)
+         results["clippy_exit"] = clippy["returncode"]
+@@ -218,7 +219,7 @@
+             failure=failure, tests=tests, tests_executed=len(tests),
+             tests_passed=sum(x["pass"] for x in tests), runs=runner.rows,
+             stage=stage_role, source_snapshot=snapshot_role, source_final=source_final,
+-            protected_final=protected_final, wall_seconds=time.monotonic() - started,
++            protected_final=protected_final, resource_contract=resource_contract, wall_seconds=time.monotonic() - started,
+             direct_children_reaped_and_groups_absent=clean,
+             descendant_scope="Darwin: waited direct children and observed each process group absent; no Linux subreaper or escaped-session claim.",
+             native_gate_calls=0, patch_calls=0, model_calls=0, planner_calls=0, DP_calls=0,
+
+--- v1/CONFIG.json
++++ v2/CONFIG.json
+@@ -1,6 +1,6 @@
+ {
+   "schema": "wsp-f64-mac-same-source-config.v1",
+-  "task_root": "/Users/qianqi/wsp_f64_native_chain_bridge_20261215_5177_mac_v1",
++  "task_root": "/Users/qianqi/wsp_f64_native_chain_bridge_20261215_5177_mac_v2",
+   "uid": 501,
+   "python": {
+     "path": "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/bin/python3.9",
+@@ -268,14 +268,20 @@
+     "H_timeout": 640,
+     "cpu_parent_soft": 180,
+     "cpu_parent_hard": 900,
+-    "as_parent_soft": 536870912,
+-    "as_parent_hard": 2147483648,
+     "file_cap": 536870912,
+     "git_fetch_wall": 480,
+     "git_fetch_cpu": 180,
+-    "git_fetch_as": 2147483648,
+     "logs_total": 16777216,
+-    "free_disk_min": 12884901888
++    "free_disk_min": 12884901888,
++    "inherited_AS": "preserve unchanged",
++    "parent_rss_stop_bytes": 536870912,
++    "command_rss_stop_max": 2147483648,
++    "rss_sampling_seconds": 1,
++    "sample_query_wall_max": 2,
++    "ps_sample_stdout_cap": 32768,
++    "ps_sample_stderr_cap": 4096,
++    "selected_processes_max": 256,
++    "rss_threshold_is_hard_limit": false
+   },
+   "qualification_limits": {
+     "owner_wall": 2400,
+@@ -283,9 +289,6 @@
+     "H_timeout": 2460,
+     "cpu_parent_soft": 120,
+     "cpu_parent_hard": 2400,
+-    "as_parent_soft": 1073741824,
+-    "as_parent_hard": 8589934592,
+-    "child_as_max": 6442450944,
+     "child_fsize": 536870912,
+     "logs_total": 268435456,
+     "stdout_each": 33554432,
+@@ -295,8 +298,17 @@
+     "cargo_build_jobs": 1,
+     "hard_cpu_affinity": "NOT_AVAILABLE_OR_CLAIMED",
+     "job_aggregate_memory_enforced": false,
+-    "per_process_limits_only": true,
+-    "H_cpu_memory_fields_omitted": true
++    "H_cpu_memory_fields_omitted": true,
++    "inherited_AS": "preserve unchanged",
++    "parent_rss_stop_bytes": 1073741824,
++    "command_rss_stop_max": 8589934592,
++    "build_group_rss_stop_bytes": 6442450944,
++    "rss_sampling_seconds": 1,
++    "sample_query_wall_max": 2,
++    "hard_limits": "per-process CPU/FSIZE/CORE and owner/command wall only",
++    "rss_threshold_is_hard_limit": false,
++    "escaped_sessions_memory": "not observed or claimed",
++    "clippy_frontend": "direct exact cargo-clippy path with explicit second argv clippy"
+   },
+   "Linux_actual": {
+     "job": "1a27e86ff76-10ced-20e8c",
+@@ -305,5 +317,15 @@
+     "new25_pass": 25,
+     "clippy_exit": 101,
+     "scope": "Historical Linux actual, not replacement for new Mac platform build and tests."
++  },
++  "previous_stage_failure": {
++    "path": "/Users/qianqi/wsp_f64_native_chain_bridge_20261215_5177_mac_v1/STAGE_RESULT.json",
++    "bytes": 2254,
++    "sha256": "e6a9680021c26263aaba198a934c40caddc450a26526f2bad13ba87b5b7fe97f"
++  },
++  "resource_probe": {
++    "path": "/Users/qianqi/wsp_f64_mac_resource_probe_20261215_5177_v1/RESULTS.json",
++    "bytes": 1156,
++    "sha256": "91cfd816670264ba44521a6ab2f0d1cb8264faf6ef208070adf1521333265a3d"
+   }
+ }
+
+--- v1/OUTER_STAGE.py
++++ v2/OUTER_STAGE.py
+@@ -9,7 +9,7 @@
+ import traceback
+ from pathlib import Path
+ CLAIMED = False
+-ROOT = Path("/Users/qianqi/wsp_f64_native_chain_bridge_20261215_5177_mac_v1")
++ROOT = Path("/Users/qianqi/wsp_f64_native_chain_bridge_20261215_5177_mac_v2")
+ def require(ok, text):
+     if not ok:
+         raise RuntimeError(text)
+@@ -21,8 +21,8 @@
+     return out
+ try:
+     raw = sys.stdin.buffer.read(1048577)
+-    require(len(raw) == 60521 and hashlib.sha256(raw).hexdigest() ==
+-            "e44385489bd492b6666779bce2df9a32efac72df5e52171623e7e2c69c6a2808", "EXACT_MAC_STAGE_CARRIER")
++    require(len(raw) == 68828 and hashlib.sha256(raw).hexdigest() ==
++            "35f95c6b39dbf2de2b84a2bac28c41f5358fa42e5b3b645a09275d00b864ebb6", "EXACT_MAC_STAGE_CARRIER")
+     carrier = json.loads(raw, object_pairs_hook=pairs)
+     require(set(carrier) == {"schema", "files"} and
+             carrier["schema"] == "wsp-f64-mac-same-source-stage-carrier.v1", "CARRIER_SCHEMA")
