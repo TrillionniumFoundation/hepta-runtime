@@ -1,0 +1,38 @@
+{
+  "schema": "wsp-f64-rust-qualification-output-roles.v2",
+  "status": "EXPECTED_NOT_OBSERVED",
+  "stage_root": "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v2",
+  "stage_outputs": [
+    "STAGE_CARRIER.original.json",
+    "PACKAGE_MANIFEST.original.json",
+    "STAGE_RESULT.json",
+    "SOURCE_SNAPSHOT.json",
+    "FORMAT_DERIVATION.json",
+    "format_after/**",
+    "original_qualified_core.rs",
+    "original_qualified_mod.rs",
+    "stage_commands/*.json",
+    "stage_commands/logs/*",
+    "UNEXECUTED_QUALIFY_REQUEST.json",
+    "PREVIOUS_STAGE_FAILURE.original.json",
+    "MODULE_EXPOSURE.json",
+    "original_qualified_mcp_mod.rs"
+  ],
+  "stage_review": "Require original authoritative H completion and exact STAGE_RESULT; read FORMAT_DERIVATION + every retained changed file + source snapshot. This review freezes the actual formatted derivative.",
+  "qualify_root": "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v2/qualification_attempt_v1",
+  "qualify_outputs": [
+    "ADMISSION.json",
+    "RESULTS.json",
+    "FMT_CHECK.json",
+    "BUILD_TEST.json",
+    "LIST.json",
+    "TEST_01.json .. TEST_25.json",
+    "BUILD_OPERATOR.json",
+    "CLIPPY.json",
+    "logs/*.stdout",
+    "logs/*.stderr"
+  ],
+  "artifacts": "Actual test/operator ELF full identities in RESULTS, with original target paths; binary should be preserved on host if needed, never rebuilt to replace a missing original.",
+  "failure_originals": "All existing stage/qualification files + exact H stdout/stderr/terminal. Existence alone never proves successful compile/test, reap or quality.",
+  "partial_handling": "No deletion/replay, no regenerated test receipts. Unknown H identity is observed only by same original key."
+}

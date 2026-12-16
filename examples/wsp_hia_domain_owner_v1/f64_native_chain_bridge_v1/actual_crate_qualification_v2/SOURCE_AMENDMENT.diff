@@ -1,0 +1,134 @@
+--- v1/CONFIG.json
++++ v2/CONFIG.json
+@@ -1,6 +1,6 @@
+ {
+   "schema": "wsp-f64-actual-crate-qualification-config.v1",
+-  "task_root": "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v1",
++  "task_root": "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v2",
+   "observed_development_host": "ai395",
+   "original_reference_branch": "24cba573db2a3f51efeb622ba37647ce32ec0b66",
+   "actual_export_commit": "6ca0a2a6dd7404901e49e725b57209ddfa1a4964",
+@@ -64,5 +64,15 @@
+     "child_as": 6442450944,
+     "logs_total": 268435456
+   },
+-  "cpu": 0
++  "cpu": 0,
++  "previous_stage_failure": {
++    "path": "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v1/STAGE_RESULT.json",
++    "bytes": 296,
++    "sha256": "24dbecd9046d56240b64b9837437d25d2d38cf75475764ec7e80fbd3d775ebbd"
++  },
++  "original_mcp_module": {
++    "path": "src/mcp/mod.rs",
++    "bytes": 3641,
++    "sha256": "feb6ef63cada74e1cb5930672ccd4cb91d16d93a4756720e75686f6d8db1d899"
++  }
+ }
+--- v1/stage_owner.py
++++ v2/stage_owner.py
+@@ -11,7 +11,7 @@
+ import difflib
+ import sys
+ 
+-CONFIG_PIN = {"bytes":2483,"sha256":"20cbbbceeced13da0ec0cfab9c309d0b5ff01df85994333154517067a7f74d96"}
++CONFIG_PIN = {"bytes":2866,"sha256":"a850916bc596977c3e5f9d765248ed02f56250ba76e4fa3909b30124623f126d"}
+ PACKAGE_MANIFEST = {"bytes":9446,"sha256":"64086019f38803d8ca1ba464131f245b651a03b075e18a3f617fbbe1c4455710"}
+ 
+ def main():
+@@ -68,6 +68,13 @@
+     run = Runner(version_out, cfg["cpu"], started + 150, env)
+     result = {}
+     try:
++        _, previous_raw = identity(cfg["previous_stage_failure"]["path"], 4096, cfg["previous_stage_failure"], True)
++        previous = parse(previous_raw)
++        need(previous["status"] == "FAILED_OR_PARTIAL" and
++             previous["failure"]["message"] == "ORIGINAL_MODULE_EXPOSURE" and
++             previous["all_descendants_reaped"] is True and previous["runs"] == [],
++             "EXACT_PRESERVED_V1_PRE_FORMAT_FAILURE")
++        previous_pin = save(root, "PREVIOUS_STAGE_FAILURE.original.json", previous_raw)
+         old = bounded_json(cfg["old_stage"])
+         actual = bounded_json(cfg["old_result"])
+         original = bounded_json(cfg["old_inventory"])
+@@ -93,8 +100,22 @@
+         imported = b"use rmcp::schemars;\n"
+         need(contract.count(imported) == 1 and pin(contract.replace(imported, b"")) ==
+              install["owner_contract_before_import"], "QUALIFIED_SCHEMA_IMPORT")
+-        mcp = identity(oldroot / "src/mcp/mod.rs", 16384, data=True)[1]
+-        need(b"pub mod wsp_domain_owner;" in mcp.splitlines(), "ORIGINAL_MODULE_EXPOSURE")
++        mcp = identity(oldroot / "src/mcp/mod.rs", 16384, cfg["original_mcp_module"], True)[1]
++        private_line = b"pub(crate) mod wsp_domain_owner;\n"
++        public_line = b"pub mod wsp_domain_owner;\n"
++        need(mcp.count(private_line) == 1 and public_line not in mcp and
++             b"pub mod runtime;" in mcp.splitlines(), "EXACT_QUALIFIED_PRIVATE_MODULE")
++        library = identity(oldroot / "src/lib.rs", 65536, data=True)[1]
++        need(b"pub mod mcp;" in library.splitlines(), "EXISTING_LIBRARY_MCP_ACCESS")
++        exposed_mcp = mcp.replace(private_line, public_line, 1)
++        need(len(exposed_mcp) == 3634, "ONLY_SINGLE_MODULE_VISIBILITY_CHANGE")
++        saved_mcp = save(root, "original_qualified_mcp_mod.rs", mcp)
++        exposure_pin = save(root, "MODULE_EXPOSURE.json", canonical({
++            "scope": "NEW_ISOLATED_COPY_ONLY_NO_MCP_REGISTRATION", "target": "src/mcp/mod.rs",
++            "before": pin(mcp), "after": pin(exposed_mcp), "retained_before": saved_mcp,
++            "replace_count": 1, "old_line": private_line.decode(), "new_line": public_line.decode(),
++            "reason": "External example crate requires public path to f64_native_chain::operator_plan",
++            "old_workspace_written": False, "production_registration": False}))
+         tool = probe["actual_toolchains"][cfg["toolchain_index"]]
+         need(tool["matches_required_1_95_0"] is True, "EXISTING_RUST_1_95")
+         tools = {}
+@@ -119,6 +140,7 @@
+         mod_before = identity(oldroot / install["module_target"], 16384, install["module_before"], True)[1]
+         save(root, "original_qualified_core.rs", core_before)
+         save(root, "original_qualified_mod.rs", mod_before)
++        replacements["src/mcp/mod.rs"] = exposed_mcp
+         replacements[install["core_target"]] = package[install["core_source"]]["content"].encode()
+         replacements[install["module_target"]] = mod_before + b"\n// Isolated operator experiment; no MCP enable or production owner.\npub mod f64_native_chain;\n"
+         raw_expected = dict(expected)
+@@ -174,6 +196,7 @@
+                   "old_source_unchanged": True, "old_target_accessed": False,
+                   "toolchain": tools, "control_files": control_files,
+                   "source_package_manifest": cfg["source_package_manifest"], "stage_carrier": carrier_pin,
++                  "module_exposure": exposure_pin, "preserved_v1_failure": previous_pin,
+                   "runs": run.rows,
+                   "new_Rust_build": 0, "new_Rust_tests": 0, "native_calls": 0,
+                   "model_calls": 0, "refs": 0, "root_postformat_review_required": True}
+@@ -200,7 +223,7 @@
+             request = {"host": "ai395", "executable": cfg["python"]["path"],
+                        "args": ["-I", "-B", "-u", "-c", bootstrap, str(root / "controls/qualify_owner.py"),
+                                 "--stage-sha256", saved["sha256"]],
+-                       "cwd": str(root), "idempotency_key": "wsp-f64-real-crate-new25-20261215-5177-v1",
++                       "cwd": str(root), "idempotency_key": "wsp-f64-real-crate-new25-20261215-5177-v2",
+                        "timeout_seconds": 2460, "nice": 10, "cpu_quota_percent": 100,
+                        "memory_max_bytes": 8589934592}
+             save(root, "UNEXECUTED_QUALIFY_REQUEST.json", canonical(request))
+--- v1/qualify_owner.py
++++ v2/qualify_owner.py
+@@ -14,7 +14,7 @@
+ import shutil
+ 
+ EXPECTED_TESTS = ["mcp::wsp_domain_owner::f64_native_chain::artifact::tests::exact_read_bias97_and_inverse","mcp::wsp_domain_owner::f64_native_chain::artifact::tests::full_u64_and_lower_hex_are_not_lossy","mcp::wsp_domain_owner::f64_native_chain::artifact::tests::integer_above_binary64_precision_is_protected","mcp::wsp_domain_owner::f64_native_chain::artifact::tests::protected_belief_or_wrong_support_rejected","mcp::wsp_domain_owner::f64_native_chain::artifact::tests::signed_zero_is_a_real_word_change","mcp::wsp_domain_owner::f64_native_chain::artifact::tests::whole_gzip_and_all196_restore_are_required","mcp::wsp_domain_owner::f64_native_chain::journal::tests::link_and_escape_do_not_become_original","mcp::wsp_domain_owner::f64_native_chain::journal::tests::original_cannot_be_overwritten","mcp::wsp_domain_owner::f64_native_chain::journal::tests::oversize_has_no_published_content","mcp::wsp_domain_owner::f64_native_chain::journal::tests::same_namespace_concurrent_owner_is_rejected","mcp::wsp_domain_owner::f64_native_chain::owner::tests::changed_key_or_timeout_cannot_be_used","mcp::wsp_domain_owner::f64_native_chain::owner::tests::different_original_intent_is_not_resubmitted","mcp::wsp_domain_owner::f64_native_chain::owner::tests::explicit_remote_mapping_is_bounded","mcp::wsp_domain_owner::f64_native_chain::owner::tests::preexisting_intent_never_calls_native_start","mcp::wsp_domain_owner::f64_native_chain::packet::tests::all196_success_is_exact","mcp::wsp_domain_owner::f64_native_chain::packet::tests::duplicate_keys_cannot_change_return_or_authority","mcp::wsp_domain_owner::f64_native_chain::packet::tests::high_u64_refusal_is_not_truncated_to_success","mcp::wsp_domain_owner::f64_native_chain::packet::tests::stderr_and_changed_inputs_fail_closed","mcp::wsp_domain_owner::f64_native_chain::packet::tests::wrong_word_or_partial_output_is_rejected","mcp::wsp_domain_owner::f64_native_chain::rollback::tests::counter_exhaustion_has_no_wrapped_state","mcp::wsp_domain_owner::f64_native_chain::rollback::tests::high_return_is_full_width_and_refusal_output_untouched","mcp::wsp_domain_owner::f64_native_chain::rollback::tests::known_fail_and_unresolved_also_restore","mcp::wsp_domain_owner::f64_native_chain::rollback::tests::original_controller_must_match_all_model_bindings","mcp::wsp_domain_owner::f64_native_chain::rollback::tests::pass_restores_with_new_generation_epoch_and_revocation","mcp::wsp_domain_owner::f64_native_chain::rollback::tests::stale_receipt_rejected"]
+-CONFIG_PIN = {"bytes":2483,"sha256":"20cbbbceeced13da0ec0cfab9c309d0b5ff01df85994333154517067a7f74d96"}
++CONFIG_PIN = {"bytes":2866,"sha256":"a850916bc596977c3e5f9d765248ed02f56250ba76e4fa3909b30124623f126d"}
+ 
+ def interrupted(sig, frame):
+     raise TimeoutError("QUALIFICATION_OWNER_SIGNAL:" + str(sig))
+--- v1/OUTER_STAGE.py
++++ v2/OUTER_STAGE.py
+@@ -16,15 +16,15 @@
+ 
+ try:
+     raw = sys.stdin.buffer.read(1048577)
+-    if len(raw) != 282406 or hashlib.sha256(raw).hexdigest() != "ff3b157c1a6046499e1c06e9b5ab292ead6b1271f5f39ff6c6eedd86eda7e738":
++    if len(raw) != 284700 or hashlib.sha256(raw).hexdigest() != "65cadfaffe626b5c787aa2b99cef8af842cc7e18c7f449367645063fe148a161":
+         raise ValueError("EXACT_STAGE_CARRIER")
+     data = json.loads(raw, object_pairs_hook=pairs,
+                       parse_constant=lambda _: (_ for _ in ()).throw(ValueError("NONFINITE_JSON")))
+     source = data["controls"]["stage_owner.py"]["content"].encode("utf-8")
+-    if len(source) != 13521 or hashlib.sha256(source).hexdigest() != "663ee18d86014ad4da24f86a1419f9868040b3c1f7301935a3390e93614d3b49":
++    if len(source) != 15297 or hashlib.sha256(source).hexdigest() != "a7bebce13cbcb71d53623a6933fb5acd2a8ba0cfe31dcd2f3eb87bd011196b54":
+         raise ValueError("EXACT_STAGE_OWNER")
+     exec(compile(source, "stage_owner.py", "exec"),
+-         {"__name__": "__main__", "__file__": "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v1/controls/stage_owner.py",
++         {"__name__": "__main__", "__file__": "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v2/controls/stage_owner.py",
+           "CARRIER": data, "CARRIER_RAW": raw})
+ except SystemExit:
+     raise
