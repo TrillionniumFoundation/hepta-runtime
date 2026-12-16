@@ -1,0 +1,114 @@
+{
+  "schema": "wsp-f64-mac-native-build-plan.v1",
+  "status": "NOT_RUN_REQUIRES_ACTUAL_MAC_METADATA_BINDING",
+  "candidate_task_root": "/Users/qianqi/wsp_f64_native_chain_bridge_20261215_5177_mac_v1",
+  "original_source": "All11040 original formatted files,250180870B; root binds snapshotfbbc5206.",
+  "source_reconstruction": {
+    "public_repository": "https://github.com/TrillionniumFoundation/hepta-runtime.git",
+    "commit": "6ca0a2a6dd7404901e49e725b57209ddfa1a4964",
+    "tree": "8f71f75076a2a2919fe5764446522bbbf4444017",
+    "fetch_args": [
+      "fetch",
+      "--depth=1",
+      "--no-tags",
+      "https://github.com/TrillionniumFoundation/hepta-runtime.git",
+      "6ca0a2a6dd7404901e49e725b57209ddfa1a4964"
+    ],
+    "base": "New task-only Git repository, verify commit/tree; git archive into owned base copy, no main/ref mutation.",
+    "overlay": "Exact32-member export. Each final path selected from29 overlay bytes or fixed base, create-only final workspace.",
+    "acceptance": "Full snapshot member set and every size/SHA, totals11040/250180870. Any omitted overlay or mismatch stops before Rust."
+  },
+  "source_no_change": true,
+  "toolchain_required": "Observed actual rustc1.95 hostAppleDarwin, cargo/rustfmt/clippy/clang+SDK paths. No guessed executable identity or Linux-to-Mac binary equivalence.",
+  "compile_commands": [
+    [
+      "cargo",
+      "fmt",
+      "--all",
+      "--",
+      "--check"
+    ],
+    [
+      "cargo",
+      "--config",
+      "profile.test.package.hepta-runtime.opt-level=0",
+      "--config",
+      "profile.test.package.hepta-runtime.codegen-units=16",
+      "--config",
+      "profile.dev.package.hepta-runtime.opt-level=0",
+      "--config",
+      "profile.dev.package.hepta-runtime.codegen-units=16",
+      "test",
+      "-vv",
+      "--offline",
+      "--locked",
+      "--all-features",
+      "--lib",
+      "--no-run",
+      "--message-format=json"
+    ],
+    [
+      "OBSERVED_NEW_MAC_TEST_BINARY",
+      "mcp::wsp_domain_owner::f64_native_chain::",
+      "--list",
+      "--format=terse"
+    ],
+    [
+      "OBSERVED_NEW_MAC_TEST_BINARY",
+      "ONE_OF_EXACT25_NAMES",
+      "--exact",
+      "--nocapture",
+      "--test-threads=1",
+      "--color=never"
+    ],
+    [
+      "cargo",
+      "--config",
+      "profile.test.package.hepta-runtime.opt-level=0",
+      "--config",
+      "profile.test.package.hepta-runtime.codegen-units=16",
+      "--config",
+      "profile.dev.package.hepta-runtime.opt-level=0",
+      "--config",
+      "profile.dev.package.hepta-runtime.codegen-units=16",
+      "build",
+      "--offline",
+      "--locked",
+      "--all-features",
+      "--example",
+      "wsp_f64_chain",
+      "--message-format=json"
+    ],
+    [
+      "cargo",
+      "--config",
+      "profile.test.package.hepta-runtime.opt-level=0",
+      "--config",
+      "profile.test.package.hepta-runtime.codegen-units=16",
+      "--config",
+      "profile.dev.package.hepta-runtime.opt-level=0",
+      "--config",
+      "profile.dev.package.hepta-runtime.codegen-units=16",
+      "clippy",
+      "--offline",
+      "--locked",
+      "--all-targets",
+      "--all-features",
+      "--",
+      "-D",
+      "warnings"
+    ]
+  ],
+  "build_environment": {
+    "HOME": "INHERITED_UNCHANGED",
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_NET_OFFLINE": "true",
+    "TMPDIR": "New private task temp",
+    "CARGO_TARGET_DIR": "New private task target"
+  },
+  "resource_binding": "Mac actual runtime limits/free memory/capabilities must be observed first. Do not import Linux prctl/subreaper/affinity or H MemoryMax claims onto Darwin. Stage/build owner resource profile needs explicit final review; no build request is materialized here.",
+  "dependencies": "Existing cache metadata is only availability hint; offline build may fail. Missing dependency acquisition would need separately pinned original locked crates in an isolated cache, not silent installation or shared cache edits.",
+  "retained_outputs": "Original stage/source inventory, formatter check, complete compiler stdout/stderr, actual Mach-O test/operator pins, exact25 individual receipts, clippy, child exit/reap evidence, original H terminal. Failures remain failures.",
+  "native_execution": "None during build. The later standalone native operator invokes existing normal Runtime host policy from the observed Mac environment; gate/patch .so remain on ROG."
+}
