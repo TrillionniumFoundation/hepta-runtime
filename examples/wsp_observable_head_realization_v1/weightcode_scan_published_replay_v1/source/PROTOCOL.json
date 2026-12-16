@@ -99,6 +99,11 @@
       "scope": "New task-local installer from official release; no discovery or overwrite of system uv.",
       "archive_bytes": 21370871,
       "archive_sha256": "2cf10babba653310606f8b49876cfb679928669e7ddaa1fb41fb00ce73e64f66"
+    },
+    "pre_dispatch_corrections": {
+      "outer_python_no_bytecode": "explicit -B because -I ignores PYTHONDONTWRITEBYTECODE",
+      "home": "preserve original HOME; task caches have their own explicit paths",
+      "bytecode": "after successful isolated uv sync, remove write bits only in task upstream and venv, preserve source bytes/execute bits and skip symlinks; original program child argv unchanged"
     }
   },
   "budget_proposal": {

@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import resource
 import signal
+import stat
 import subprocess
 import sys
 import time
@@ -26,6 +27,35 @@ def limits():
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 
 
+def seal_task_runtime():
+    """Prevent the unchanged isolated child from creating unbound bytecode."""
+    rows = []
+    for name in ("upstream", "venv"):
+        root = ROOT / name
+        require(root.is_dir() and not root.is_symlink(), "task runtime root")
+        directories = [root]
+        regular, links = 0, 0
+        for path in sorted(root.rglob("*")):
+            item = path.lstat()
+            if stat.S_ISLNK(item.st_mode):
+                links += 1
+                continue
+            if stat.S_ISDIR(item.st_mode):
+                directories.append(path)
+            else:
+                require(stat.S_ISREG(item.st_mode), "unexpected task runtime file")
+                os.chmod(path, stat.S_IMODE(item.st_mode) & ~0o222, follow_symlinks=False)
+                regular += 1
+        for path in sorted(directories, key=lambda p: len(p.parts), reverse=True):
+            item = path.lstat()
+            os.chmod(path, stat.S_IMODE(item.st_mode) & ~0o222, follow_symlinks=False)
+            require(not os.access(path, os.W_OK), "task bytecode write exclusion not effective")
+        rows.append({"root": str(root), "regular_files": regular, "directories": len(directories),
+                     "symlinks_not_followed": links, "write_bits_removed": True,
+                     "read_and_execute_bits_preserved": True})
+    return rows
+
+
 def main():
     seal, image = verify_package(), python_identity()
     assets = verify_asset_receipt()
@@ -35,7 +65,6 @@ def main():
     setup = ROOT / "setup_v1"
     setup.mkdir(mode=0o700, exist_ok=False)
     fsync_dir(ROOT)
-    (setup / "home").mkdir()
     libc = ctypes.CDLL(None, use_errno=True)
     require(libc.prctl(36, 1, 0, 0, 0) == 0, "subreaper setup failed")
     value = ctypes.c_int()
@@ -47,9 +76,11 @@ def main():
     argv = [str(uv), "--no-config", "--no-progress", "--verbose", "sync", "--locked", "--no-dev",
             "--python", str(PYTHON), "--project", str(ROOT / "upstream"),
             "--find-links", str(ROOT / "wheels")]
-    env = {"PATH": "/usr/bin:/bin", "HOME": str(setup / "home"), "LANG": "C.UTF-8",
+    env = {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8",
            "UV_PROJECT_ENVIRONMENT": str(ROOT / "venv"), "UV_CACHE_DIR": str(ROOT / "uv-cache"),
            "UV_PYTHON_DOWNLOADS": "never", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONNOUSERSITE": "1"}
+    if "HOME" in os.environ:
+        env["HOME"] = os.environ["HOME"]
     record = {"status": "PREPARED", "argv": argv, "uv": pin(uv, 64 << 20), "python": image,
               "source_seal": seal, "assets_before": assets, "launch_attempted": False,
               "started_confirmed": False, "returncode": None, "model_calls": 0,
@@ -92,6 +123,7 @@ def main():
         if (record["status"] == "PREPARED" and record["returncode"] == 0 and process_control.STOP is None
                 and clean["all_children_reaped"] and not clean["signals"] and not clean["errors"]
                 and record["assets_after"] == assets):
+            record["sealed_task_runtime"] = seal_task_runtime()
             record["status"] = "ISOLATED_SETUP_COMPLETE_METADATA_BINDING_PENDING"
         elif record["status"] == "PREPARED":
             record["status"] = "SETUP_FAILED_OR_UNRESOLVED"

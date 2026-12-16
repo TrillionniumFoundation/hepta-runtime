@@ -111,7 +111,6 @@ def main():
     require(not (ROOT / "paper_out" / "runs").exists(), "pre-existing scientific run directory")
     ATTEMPT.mkdir(mode=0o700, exist_ok=False)
     fsync_dir(ATTEMPT.parent)
-    (ATTEMPT / "home").mkdir()
     libc = ctypes.CDLL(None, use_errno=True)
     require(libc.prctl(36, 1, 0, 0, 0) == 0, "PR_SET_CHILD_SUBREAPER failed")
     value = ctypes.c_int()
@@ -121,10 +120,12 @@ def main():
         signal.signal(signum, interrupted)
     argv = [str(ROOT / "venv" / "bin" / "weightcode"), "--threads", "4",
             "reproduce", "scan", "--out", str(ROOT / "paper_out")]
-    env = {"PATH": str(ROOT / "venv" / "bin") + ":/usr/bin:/bin", "HOME": str(ATTEMPT / "home"),
+    env = {"PATH": str(ROOT / "venv" / "bin") + ":/usr/bin:/bin",
            "LANG": "C.UTF-8", "PYTHONNOUSERSITE": "1", "PYTHONDONTWRITEBYTECODE": "1",
            "OMP_NUM_THREADS": "4", "OPENBLAS_NUM_THREADS": "4", "MKL_NUM_THREADS": "4",
            "HF_ENDPOINT": "https://huggingface.co"}
+    if "HOME" in os.environ:
+        env["HOME"] = os.environ["HOME"]
     started = time.monotonic()
     receipt = {"schema": "hepta.weightcode_scan.single_replay_owner_v1", "argv": argv,
                "source_seal": source_seal, "environment": pin(environment_path, 8 << 20),

@@ -1,0 +1,35 @@
+{
+  "schema": "weightcode-root-predispatch-corrections-v1",
+  "original_source_commit": "273bdb614b80376ecb9f20c32c402e0aff5629b8",
+  "original_manifest": {
+    "bytes": 5522,
+    "sha256": "382d962b9c5b245e6f9532b9fd7ff4d5e0d60175c1c6cd4e36d78b964f18eecc"
+  },
+  "source_static_read_modules": 6,
+  "observed_I_ignores_bytecode_env": {
+    "chunk_id": "192bad",
+    "wall_time_seconds": 0.000032589,
+    "exit_code": 0,
+    "original_token_count": 12,
+    "output": "{'isolated': 1, 'dont_write_bytecode': False}\n"
+  },
+  "changes": {
+    "outer_python_no_bytecode": "explicit -B because -I ignores PYTHONDONTWRITEBYTECODE",
+    "home": "preserve original HOME; task caches have their own explicit paths",
+    "bytecode": "after successful isolated uv sync, remove write bits only in task upstream and venv, preserve source bytes/execute bits and skip symlinks; original program child argv unchanged"
+  },
+  "new_seal": {
+    "bytes": 2764,
+    "sha256": "0bda0fb26d22b3a5ebc51df14bf25b7712b3ecdb1a02dac67071879e8c126390"
+  },
+  "official_program_changes": 0,
+  "scientific_runs_before_change": 0,
+  "original_author_program_argv_unchanged": true,
+  "changed_source_syntax": {
+    "chunk_id": "3c6190",
+    "wall_time_seconds": 0.003285925,
+    "exit_code": 0,
+    "original_token_count": 31,
+    "output": "{\"changed_python_AST_compile\": [\"source/run_once.py\", \"source/prepare_environment.py\"], \"module_executions\": 0, \"model\": 0}\n"
+  }
+}

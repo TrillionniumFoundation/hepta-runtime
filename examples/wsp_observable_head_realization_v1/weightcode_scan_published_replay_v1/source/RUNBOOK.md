@@ -4,7 +4,9 @@
 工作根：/home/qq/wsp_weightcode_scan_published_replay_20261215_5177_v1
 
 1. 根节点以create-only方式落本包全部文件，核SOURCE_SEAL和外部manifest；运行BYTE_STAGE_REQUEST。stage_assets只复制原HF7文本+清单、下载固定公开资产、校验完整558文件Git树、解包固定官方uv；不import NumPy或读取NPZ。原只读HF根为/home/qq/wsp_weightcode_scan_official_review_20261215_5177_v1，原文件不变。
-2. 字节stage权威exit0和ASSET_RECEIPT通过后运行ENV_SETUP_REQUEST。它只调用任务目录内已pin的uv0.9.5，正常 `sync --locked --no-dev --python /usr/bin/python3.14 --project ... --find-links ...`；新venv/cache/home均任务专属。默认PATH没uv不再是阻塞，不修改PATH配置/共享环境、不运行远程安装shell。
+2. 字节stage权威exit0和ASSET_RECEIPT通过后运行ENV_SETUP_REQUEST。它只调用任务目录内已pin的uv0.9.5，正常 `sync --locked --no-dev --python /usr/bin/python3.14 --project ... --find-links ...`；新venv/cache均任务专属，HOME保持原值。默认PATH没uv不再是阻塞，不修改PATH配置/共享环境、不运行远程安装shell。
+安装完成后只去除任务upstream/venv的写位，保留全部源字节及执行位、跳过符号链接，不触及共享环境。四条外层请求明确使用-B；原作者-I子进程保持不变，写位封存用于阻止其生成额外pyc。
+
 3. setup权威exit0并完整reap后运行ENV_BINDING_REQUEST。这只import NumPy metadata/show_config和冻结安装文件；0模型/测试/训练。根节点读实际ENVIRONMENT_BINDING、完整uv日志、相关构建后端cache元数据，保存其SHA。Hatchling原作者未pin，不能冒称整个buildchain历史一致。
 4. 根节点审该实际profile后，仅将SCIENCE_REQUEST中的 __EXACT_ENVIRONMENT_BINDING_SHA256__ 替换为完整SHA，再唯一执行。其他参数/seed/方法/batch不变。原命令等价于在该已同步项目运行：
    `UV_PROJECT_ENVIRONMENT=.../venv uv run --locked --no-sync weightcode --threads 4 reproduce scan --out .../paper_out`
