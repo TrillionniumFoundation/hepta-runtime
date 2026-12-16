@@ -1,0 +1,27 @@
+{
+  "schema": "wsp-f64-explicit-config-source-authority.v1",
+  "repository": "TrillionniumFoundation/hepta-runtime",
+  "commit": "6ca0a2a6dd7404901e49e725b57209ddfa1a4964",
+  "files": [
+    {
+      "path": "Cargo.toml",
+      "blob": "af0960b6ad360f26589de66e26cdcabe2fb3266f",
+      "purpose": "Binary name hepta-runtime."
+    },
+    {
+      "path": "src/main.rs",
+      "blob": "a1619ac4dbc9c5c61049731705f36f3983ec8191",
+      "purpose": "Only optional explicitly provided runtime_config enables Runtime; file then passed to RuntimeConfig::load."
+    },
+    {
+      "path": "src/cli.rs",
+      "blob": "5866ce8ac6f8a377cd83e955a574034c52a3b380",
+      "purpose": "--runtime-config FILE; no environment default declared for this argument."
+    },
+    {
+      "path": "src/mcp/runtime/config.rs",
+      "blob": "5a56b470e567436de5dc0df00606465e28ca4646",
+      "purpose": "Explicit load(path); default_state_dir is state location, not config location."
+    }
+  ]
+}
