@@ -1,0 +1,14 @@
+--- a/src/mcp/hia_contract_tests.rs
++++ b/src/mcp/hia_contract_tests.rs
+@@ -1072,7 +1072,10 @@
+ 		"\"1\"",
+ 	] {
+ 		let value: Value = serde_json::from_str(text).unwrap();
+-		assert!(check(schema, &value, "in_flight_leases", 0).is_err(), "{text}");
++		assert!(
++			check(schema, &value, "in_flight_leases", 0).is_err(),
++			"{text}"
++		);
+ 	}
+ }
+ 

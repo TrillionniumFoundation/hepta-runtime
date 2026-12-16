@@ -1,0 +1,115 @@
+name: Formatted exact u64 schema Rust helper controls 38b4
+
+on:
+  push:
+    branches: ['audit/runtime-hia-u64-bound-rust-38b4-v2']
+
+permissions:
+  contents: read
+
+env:
+  CARGO_BUILD_JOBS: '1'
+  CARGO_INCREMENTAL: '0'
+  CARGO_PROFILE_DEV_DEBUG: '0'
+  CARGO_PROFILE_TEST_DEBUG: '0'
+
+jobs:
+  hia-helper-contract:
+    name: HIA ${{ matrix.contract_profile }} / ${{ matrix.features }}
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: source
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        contract_profile: [default, c703-native-v1]
+        features: [all, no-default]
+    env:
+      HEPTA_HIA_BUILD_CONTRACT_PROFILE: ${{ matrix.contract_profile }}
+    steps:
+      - name: Checkout fixed observer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          path: observer
+      - name: Checkout exact candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: 0ab452df9000a52a7c212a85ff6add51b3a28c05
+          path: source
+
+      - name: Retain original source identity
+        id: source-before
+        env:
+          EXPECTED_SOURCE_SHA: 0ab452df9000a52a7c212a85ff6add51b3a28c05
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hia-helper-contract"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
+          test -z "$(git status --porcelain)"
+          git rev-parse HEAD > "$RUNNER_TEMP/hia-helper-contract/source-commit.txt"
+          git rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/hia-helper-contract/source-tree.txt"
+          /usr/bin/python3 -I -B "$GITHUB_WORKSPACE/observer/observe_original_owner_source.py" before "$GITHUB_WORKSPACE/source" "$RUNNER_TEMP/hia-helper-contract" 0ab452df9000a52a7c212a85ff6add51b3a28c05 52d0652b6cd62ef206f46d3cd8e345dae8945fd1 9753 407280031
+
+      - name: Install pinned Rust toolchain
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup component add rustfmt --toolchain 1.95.0
+          rustup default 1.95.0
+          rustc --version > "$RUNNER_TEMP/hia-helper-contract/rustc.txt"
+          cargo --version > "$RUNNER_TEMP/hia-helper-contract/cargo.txt"
+
+      - name: Check original source formatting
+        run: |
+          set -euo pipefail
+          cargo fmt --all -- --check 2>&1 | tee "$RUNNER_TEMP/hia-helper-contract/format.log"
+
+      - name: Install pinned nextest runner
+        run: |
+          set -euo pipefail
+          cargo install cargo-nextest --version 0.9.137 --locked
+
+      - name: HIA provider, catalog and native job controls for selected mode
+        env:
+          TEST_FEATURE_MODE: ${{ matrix.features }}
+        run: |
+          set -euo pipefail
+          case "$HEPTA_HIA_BUILD_CONTRACT_PROFILE" in
+            default|c703-native-v1) ;;
+            *) printf '%s\n' 'unsupported HIA contract profile' >&2; exit 2 ;;
+          esac
+          case "$TEST_FEATURE_MODE" in
+            all) feature_args=(--all-features) ;;
+            no-default) feature_args=(--no-default-features) ;;
+            *) printf '%s\n' 'unsupported feature mode' >&2; exit 2 ;;
+          esac
+          printf '%s\n' "$HEPTA_HIA_BUILD_CONTRACT_PROFILE" > "$RUNNER_TEMP/hia-helper-contract/contract-profile.txt"
+          printf '%s\n' "$TEST_FEATURE_MODE" > "$RUNNER_TEMP/hia-helper-contract/feature-mode.txt"
+          cargo nextest run --locked --all-targets "${feature_args[@]}" \
+            --test-threads 1 --retries 0 --no-fail-fast \
+            -E 'test(hia_) | test(native_jobs) | test(native_job_)' \
+            2>&1 | tee "$RUNNER_TEMP/hia-helper-contract/selected-mode.log"
+
+      - name: Confirm tested source remains unchanged
+        if: ${{ always() && steps.source-before.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          git diff --exit-code
+          test "$(git rev-parse HEAD)" = "$(cat "$RUNNER_TEMP/hia-helper-contract/source-commit.txt")"
+          /usr/bin/python3 -I -B "$GITHUB_WORKSPACE/observer/observe_original_owner_source.py" after "$GITHUB_WORKSPACE/source" "$RUNNER_TEMP/hia-helper-contract" 0ab452df9000a52a7c212a85ff6add51b3a28c05 52d0652b6cd62ef206f46d3cd8e345dae8945fd1 9753 407280031
+          printf '%s\n' 'Provider and catalog controls only; native worker lifecycle qualification is separate.' > "$RUNNER_TEMP/hia-helper-contract/scope.txt"
+
+      - name: Retain original logs and source identity
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-helper-contract-0ab452df9000a52a7c212a85ff6add51b3a28c05-${{ matrix.contract_profile }}-${{ matrix.features }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-helper-contract/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
