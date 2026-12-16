@@ -1,0 +1,105 @@
+{
+  "schema": "bound31-core-reuse-static-check-v1",
+  "status": "PASS_FOUR_ORIGINAL_CORE_BYTES",
+  "old_design_manifest": "fff2c9e3d893f621cfb1c981650bd6181a2c64b7",
+  "old_design_part2": "ef884aa82e0d58cc4aa0e6ff12113b055e61e607",
+  "old_numeric_carrier": "9712c2c067a5b512a4e262f2fc3c44cb0ef4a04a",
+  "new_manifest": "313c5d9cbc7434c88fdc7d5460ec2fc559675305",
+  "rows": [
+    {
+      "path": "wordbox.py",
+      "direct_blob": "f8a7f35d32b92c4a8aecc34e131a3e865e49246e",
+      "old_carrier": "ef884aa82e0d58cc4aa0e6ff12113b055e61e607",
+      "new_carrier": "a81644b20cdee0e791f461f481862fbe03631897",
+      "old_identity": {
+        "bytes": 5779,
+        "sha256": "246b711408b2178931a3c7cd00646666a89f572d877cd670ff2ecf18bf7c22b7"
+      },
+      "new_identity": {
+        "bytes": 5779,
+        "sha256": "246b711408b2178931a3c7cd00646666a89f572d877cd670ff2ecf18bf7c22b7"
+      },
+      "byte_for_byte_equal": true,
+      "direct_blob_readback": "PASS",
+      "readback_identity": {
+        "bytes": 5779,
+        "sha256": "246b711408b2178931a3c7cd00646666a89f572d877cd670ff2ecf18bf7c22b7"
+      }
+    },
+    {
+      "path": "bound_certificate.py",
+      "direct_blob": "12b4d7b8f88640c3fb15274d227d43bd1d004f03",
+      "old_carrier": "ef884aa82e0d58cc4aa0e6ff12113b055e61e607",
+      "new_carrier": "a81644b20cdee0e791f461f481862fbe03631897",
+      "old_identity": {
+        "bytes": 7963,
+        "sha256": "8bb52fe01e1bc7ef43106cfce862639623585d69eea8a2bcfccf57a75d0c4782"
+      },
+      "new_identity": {
+        "bytes": 7963,
+        "sha256": "8bb52fe01e1bc7ef43106cfce862639623585d69eea8a2bcfccf57a75d0c4782"
+      },
+      "byte_for_byte_equal": true,
+      "direct_blob_readback": "PASS",
+      "readback_identity": {
+        "bytes": 7963,
+        "sha256": "8bb52fe01e1bc7ef43106cfce862639623585d69eea8a2bcfccf57a75d0c4782"
+      }
+    },
+    {
+      "path": "bounded_oracle.py",
+      "direct_blob": "0ad86737e55e9089a9a9e2d1bdec93b8040d96da",
+      "old_carrier": "ef884aa82e0d58cc4aa0e6ff12113b055e61e607",
+      "new_carrier": "a81644b20cdee0e791f461f481862fbe03631897",
+      "old_identity": {
+        "bytes": 2243,
+        "sha256": "6b0908f5552d50987570592296c91e789a00127a35c0e8c702b7be0ebba72b7b"
+      },
+      "new_identity": {
+        "bytes": 2243,
+        "sha256": "6b0908f5552d50987570592296c91e789a00127a35c0e8c702b7be0ebba72b7b"
+      },
+      "byte_for_byte_equal": true,
+      "direct_blob_readback": "PASS",
+      "readback_identity": {
+        "bytes": 2243,
+        "sha256": "6b0908f5552d50987570592296c91e789a00127a35c0e8c702b7be0ebba72b7b"
+      }
+    },
+    {
+      "path": "numeric_midpoint_branch.py",
+      "direct_blob": "0b160e50a8c68aeb8d4b27bfc7a4167f66af6bdf",
+      "old_carrier": "9712c2c067a5b512a4e262f2fc3c44cb0ef4a04a",
+      "new_carrier": "a81644b20cdee0e791f461f481862fbe03631897",
+      "old_identity": {
+        "bytes": 1708,
+        "sha256": "4afafe59ab6a1aeb358ecbb48019dd91c678402e9777c1ce867c9760ad9e9d96"
+      },
+      "new_identity": {
+        "bytes": 1708,
+        "sha256": "4afafe59ab6a1aeb358ecbb48019dd91c678402e9777c1ce867c9760ad9e9d96"
+      },
+      "byte_for_byte_equal": true,
+      "direct_blob_readback": "PASS",
+      "readback_identity": {
+        "bytes": 1708,
+        "sha256": "4afafe59ab6a1aeb358ecbb48019dd91c678402e9777c1ce867c9760ad9e9d96"
+      }
+    }
+  ],
+  "manifest_schema": {
+    "files": "array of {path,bytes,sha256}",
+    "parts": "array of {blob,bytes,sha256}; old design uses index, new bound31 uses part"
+  },
+  "carrier_schema": {
+    "files": "array of {path,content,bytes,sha256}",
+    "content": "complete exact UTF8; hash content.encode(utf-8) without normalization",
+    "new_paths": "source_v1/<basename> and control/<basename>",
+    "old_paths": "bare basename; numerical midpoint carrier uses hepta-source-part-v1"
+  },
+  "source_edits": 0,
+  "tests": 0,
+  "scientific_execution": 0,
+  "H_calls": 0,
+  "ref_updates": 0
+}

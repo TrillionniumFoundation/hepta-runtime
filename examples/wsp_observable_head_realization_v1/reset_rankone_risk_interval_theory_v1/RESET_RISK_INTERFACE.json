@@ -1,0 +1,101 @@
+{
+  "schema": "reset-row-fixed-policy-finite-risk-interface-v1",
+  "status": "CONDITIONAL_THEOREM_AND_INTERFACE_NO_EXECUTION_REQUEST",
+  "parameter": {
+    "dimension": 1,
+    "kernel_model": "already-normalized P0+rho*e_r*v^T, or explicitly declared positive-denominator rational extension",
+    "domain": "predeclared rational interval intersected with full stochastic-kernel validity",
+    "actual_Hepta_Reset_mapping": "NOT_ESTABLISHED_BY_THIS_DOCUMENT"
+  },
+  "fixed_inputs": [
+    "complete P0 and perturbation coefficients",
+    "fixed policy and baseline semantics",
+    "initial distributions",
+    "finite horizon or explicit transient-time augmentation",
+    "all potential positive-support edges over the whole parameter domain",
+    "original edge fees and terminal/cemetery semantics",
+    "separate primary and legacy-risk path payoff maps",
+    "32world/2law/group root weights if this Hepta target is used"
+  ],
+  "requirements": {
+    "row_sums": "exact1 including absorption; v^T1=0 in affine full-kernel version",
+    "probabilities": "nonnegative for every admitted rho",
+    "atoms": "finite and parameter-independent in the minimal contract",
+    "support": "all paths and atoms potentially positive anywhere in the domain",
+    "policy": "fixed over each declared cell",
+    "first_tie_changes": "must be separately partitioned or excluded, never silently ignored",
+    "exact_coefficient_representation": "P0, perturbation coefficients, initial distributions and fixed costs/payoff atoms are rational inputs; finite IEEE words are interpreted exactly. Arbitrary unspecified real coefficients do not admit the stated rational root-isolation procedure."
+  },
+  "mathematical_degree": {
+    "path_mass": "<=number of parameterized row visits<=H",
+    "single_lifted_DAG_row": "<=1",
+    "same_physical_row_revisited": "may reach H",
+    "whole_trajectory_two_law_mixture": "affine in mixture parameter, a different family",
+    "CTMC_fixed_duration": "not generally finite-degree polynomial because jump count is unbounded"
+  },
+  "risk": {
+    "alpha_exact": "1/20",
+    "tail": "lower reward CVaR",
+    "groups": "mix16 roots first, then computeCVaR",
+    "ES0": "E[max(0,-legacy_risk)]",
+    "primary": "original terminal reward minus expected edge fees",
+    "five_gates": [
+      "complete source/evidence",
+      "strict overall primary gain",
+      "four group primary non-drop",
+      "four group lower-CVaR non-drop",
+      "four group ES0 non-increase"
+    ]
+  },
+  "exact_algorithm": [
+    "Construct and certify rational-coefficient atom-mass polynomials; preserve total mass1 and original payoff semantics.",
+    "Build all candidate/baseline CDF-minus-alpha polynomials; remove identically-zero cases explicitly.",
+    "Isolate every real root inside the admitted domain with polynomial identity, rational isolating interval, root count and root index.",
+    "For each open cell choose its earliest quantile atom and derive exact CVaR polynomial.",
+    "Add roots of all primary, group-primary, CVaR-difference and ES0-difference gate polynomials.",
+    "Determine exact signs on each open interval and separately at algebraic endpoints; strict-gain equality is excluded.",
+    "Output the complete finite union of open/closed intervals and singleton points, plus all rejected and unresolved regions.",
+    "For minima also check derivative roots; CDF boundaries alone suffice only when every applicable difference is affine."
+  ],
+  "certificate_output": [
+    "source/target/baseline identities",
+    "probability-domain proof",
+    "mass polynomial coefficients and total-mass identity",
+    "CDF crossing root certificates",
+    "quantile-cell formulas",
+    "gate polynomials",
+    "exact algebraic interval/sign certificates",
+    "complete parameter-domain coverage",
+    "typed unresolved exclusions"
+  ],
+  "rational_function_extension": {
+    "denominator": "must be proved strictly positive on every retained cell before clearing",
+    "variable_reward_support": "requires additional atom-order and zero-payoff boundaries; not silently enabled"
+  },
+  "floating_boundary": {
+    "ideal_vs_actual": "real/rational kernel family is not automatically the actual rounded F64 operator family",
+    "word_encoding": "separate inward finite-word encoding and actual operator gate required",
+    "finite_examples_not_global_proof": true
+  },
+  "infinite_horizon": {
+    "expectation": "rank-one resolvent may give linear-fractional expectation under properness",
+    "CVaR": "does not inherit finite polynomial/finite breakpoint representation in general",
+    "counterexample": "geometric reset cost with infinitely many alpha^(1/m) quantile switches approaching1",
+    "truncation": "requires a separate E|Z-ZH| bound; CVaR error at most epsilon/alpha, not exact equality"
+  },
+  "runtime_status": {
+    "solver": 0,
+    "DP": 0,
+    "model": 0,
+    "native": 0,
+    "cloud": 0,
+    "H": 0,
+    "tests": 0,
+    "source_changes_to_bound31": 0,
+    "refs": 0,
+    "candidates": 0,
+    "seeds": 0
+  },
+  "budgets": "No executable scientific budget is materialized; input mapping/atom counts and a bounded root-isolation protocol must be frozen before any future run.",
+  "fresh12_unchanged": true
+}
