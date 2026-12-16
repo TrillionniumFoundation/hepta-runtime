@@ -386,7 +386,7 @@ fn assert_c703_build_contract_selected() {
 		),
 		(
 			true,
-			"b3719dd074a659a0e1be76eaa244ef770437e7d83c6b14977e236b3267bf1c87".to_owned()
+			"ed63a83ce3e177018e7fba1a442a1cd31c2edb9b7f0b47ebe5ea18c4ccfa6974".to_owned()
 		)
 	);
 }
@@ -6397,6 +6397,198 @@ fn selected_missing_job_without_helper_keeps_the_original_unknown_contract() {
 	)
 	.unwrap();
 	assert_eq!(response, original);
+}
+
+#[test]
+fn discovery_without_observation_id_preserves_the_original_readonly_identity() {
+	let first = prepared();
+	let repeated = prepared();
+	let identity = json!({"tool":"hia_describe",
+        "readonly_request_sha256":first.worker.request_sha256});
+	let expected = format!("hia-agent-{}", sha256(&canonical(&identity).unwrap()));
+	assert_eq!(
+		first.params.idempotency_key.as_deref(),
+		Some(expected.as_str())
+	);
+	assert_eq!(first.params.stdin, repeated.params.stdin);
+	assert_eq!(first.params.idempotency_key, repeated.params.idempotency_key);
+	assert!(durable_request_owner_key("hia_describe", &first.worker.arguments)
+		.unwrap()
+		.is_none());
+	first
+		.validate_frozen("hia_describe", &first.worker.arguments)
+		.unwrap();
+	let malformed = json!({"section":"manifest","request_key":"old-rejected-key"});
+	assert_eq!(
+		durable_request_owner_key("hia_describe", &malformed).unwrap(),
+		mutation_owner_key("hia_describe", &malformed).unwrap()
+	);
+	assert!(
+		prepare_request(&config(), "hia_describe", malformed, Path::new("/controller")).is_err()
+	);
+}
+
+fn discovery_prepared(arguments: Value) -> PreparedRequest {
+	prepare_request(&config(), "hia_describe", arguments, Path::new("/controller")).unwrap()
+}
+
+#[test]
+fn discovery_observation_reuses_exactly_one_owner_and_changed_arguments_conflict() {
+	let arguments = json!({"section":"manifest","observation_id":"discovery:one"});
+	let first = discovery_prepared(arguments.clone());
+	let repeated = discovery_prepared(arguments.clone());
+	assert_eq!(first.params.idempotency_key, repeated.params.idempotency_key);
+	assert_eq!(first.params.stdin, repeated.params.stdin);
+	assert_eq!(
+		first.params.idempotency_key,
+		durable_request_owner_key("hia_describe", &arguments).unwrap()
+	);
+	assert_ne!(
+		first.params.idempotency_key,
+		prepared().params.idempotency_key
+	);
+	first.validate_frozen("hia_describe", &arguments).unwrap();
+	for (field, value) in [
+		("section", json!("language")),
+		("max_bytes", json!(8192)),
+		("cursor", json!("original-page:2")),
+		("language_schema", json!("hepta.hia.core-workspace.v6")),
+		("backend_profile", json!("backend:two")),
+	] {
+		let mut changed = arguments.clone();
+		changed[field] = value;
+		let request = discovery_prepared(changed.clone());
+		assert_eq!(
+			first.params.idempotency_key, request.params.idempotency_key,
+			"{field}"
+		);
+		assert_ne!(
+			first.worker.request_sha256, request.worker.request_sha256,
+			"{field}"
+		);
+		assert!(
+			first.validate_frozen("hia_describe", &changed).is_err(),
+			"{field}"
+		);
+	}
+	let mut fresh_arguments = arguments.clone();
+	fresh_arguments["observation_id"] = json!("discovery:two");
+	let fresh = discovery_prepared(fresh_arguments);
+	assert_ne!(first.params.idempotency_key, fresh.params.idempotency_key);
+	let mut profile = config();
+	profile.hia_worker.as_mut().unwrap().worker_sha256 = "f".repeat(64);
+	// This is preparation only. Existing owners keep their frozen profile;
+	// the release-owner fixture covers actual observation after operator changes.
+	let changed_profile =
+		prepare_request(&profile, "hia_describe", arguments, Path::new("/controller")).unwrap();
+	assert_eq!(
+		first.params.idempotency_key,
+		changed_profile.params.idempotency_key
+	);
+	assert_ne!(
+		first.worker.profile_sha256,
+		changed_profile.worker.profile_sha256
+	);
+	assert_ne!(
+		first.worker.request_sha256,
+		changed_profile.worker.request_sha256
+	);
+}
+
+#[test]
+fn discovery_observation_ids_cannot_replace_mutation_or_slot_owners() {
+	let id = json!({"observation_id":"shared:identifier"});
+	assert_ne!(
+		discovery_observation_owner_key("hia_describe", &id).unwrap(),
+		slot_observation_owner_key("hia_slot_status", &id).unwrap()
+	);
+	let original = artifact_request("unchanged-input");
+	let original_key = mutation_owner_key("hia_artifact", &original).unwrap();
+	for observation in ["discovery:one", "discovery:two"] {
+		let mut injected = original.clone();
+		injected["observation_id"] = json!(observation);
+		assert_eq!(
+			durable_request_owner_key("hia_artifact", &injected).unwrap(),
+			original_key
+		);
+		assert!(discovery_observation_owner_key("hia_artifact", &injected)
+			.unwrap()
+			.is_none());
+		assert!(
+			prepare_request(&config(), "hia_artifact", injected, Path::new("/controller")).is_err()
+		);
+	}
+	let slot = slot_status_arguments("shared:identifier", "slot:one");
+	assert_eq!(
+		durable_request_owner_key("hia_slot_status", &slot).unwrap(),
+		slot_observation_owner_key("hia_slot_status", &slot).unwrap()
+	);
+}
+
+#[test]
+fn discovery_observation_rejects_malformed_ids_and_forged_frozen_keys() {
+	for id in [
+		json!(null),
+		json!(false),
+		json!(1),
+		json!(""),
+		json!("x".repeat(193)),
+		json!("contains space"),
+		json!("-leading"),
+		json!("非ASCII"),
+	] {
+		let arguments = json!({"section":"manifest","observation_id":id});
+		assert!(
+			prepare_request(&config(), "hia_describe", arguments, Path::new("/controller")).is_err()
+		);
+	}
+	let arguments = json!({"section":"manifest","observation_id":"discovery:one"});
+	let mut request = discovery_prepared(arguments.clone());
+	request.params.idempotency_key = Some("hia-agent-forged".into());
+	assert!(request.validate_frozen("hia_describe", &arguments).is_err());
+}
+
+#[test]
+fn retained_twelve_tool_discovery_keeps_its_original_frozen_body_and_owner() {
+	#[cfg(not(hia_c703_native_contract))]
+	let original_catalog = include_bytes!("hia_tool_catalog_retained_434_v1.json").as_slice();
+	#[cfg(hia_c703_native_contract)]
+	let original_catalog = include_bytes!("hia_tool_catalog_retained_c703_b371_v1.json").as_slice();
+	let original_digest = sha256(original_catalog);
+	let contract = ContractView::for_retained_owner(&original_digest).unwrap();
+	assert!(!contract.is_current());
+	let mut request = prepared();
+	request.profile.catalog_sha256 = original_digest.clone();
+	request.worker.catalog_sha256 = original_digest;
+	request.worker.profile_sha256 =
+		sha256(&canonical(&serde_json::to_value(&request.profile).unwrap()).unwrap());
+	let original_body = json!({
+        "schema":request.worker.schema,"tool":request.worker.tool,
+        "arguments":request.worker.arguments,"profile_sha256":request.worker.profile_sha256,
+        "catalog_sha256":request.worker.catalog_sha256
+    });
+	request.worker.request_sha256 = sha256(&canonical(&original_body).unwrap());
+	let identity = json!({"tool":"hia_describe",
+        "readonly_request_sha256":request.worker.request_sha256});
+	let key = format!("hia-agent-{}", sha256(&canonical(&identity).unwrap()));
+	let arguments = request.worker.arguments.clone();
+	request.params = process_params(
+		&request.profile,
+		&request.worker,
+		&sha256(&canonical(&arguments).unwrap()),
+		&key,
+	)
+	.unwrap();
+	request
+		.validate_frozen_with_contract("hia_describe", &arguments, contract)
+		.unwrap();
+	assert!(request.validate_frozen("hia_describe", &arguments).is_err());
+	let mut changed = arguments.clone();
+	changed["observation_id"] = json!("retroactive:identifier");
+	assert!(request
+		.validate_frozen_with_contract("hia_describe", &changed, contract)
+		.is_err());
+	assert_eq!(request.params.idempotency_key.as_deref(), Some(key.as_str()));
 }
 
 fn slot_status_arguments(id: &str, slot: &str) -> Value {

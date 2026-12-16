@@ -119,6 +119,18 @@ pub(super) const RETAINED_EF881_SHA256: &str =
 const RETAINED_EF881_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_ef881_v1.json");
 
 #[cfg(not(hia_c703_native_contract))]
+const RETAINED_CURRENT_12_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_434_v1.json");
+#[cfg(hia_c703_native_contract)]
+const RETAINED_CURRENT_12_BYTES: &[u8] =
+	include_bytes!("hia_tool_catalog_retained_c703_b371_v1.json");
+#[cfg(not(hia_c703_native_contract))]
+const RETAINED_CURRENT_12_SHA256: &str =
+	"4347678d9b2987a0f78556fa63d9a9f4a6a4440cbb3e73fb5305a29636bd93c9";
+#[cfg(hia_c703_native_contract)]
+const RETAINED_CURRENT_12_SHA256: &str =
+	"b3719dd074a659a0e1be76eaa244ef770437e7d83c6b14977e236b3267bf1c87";
+
+#[cfg(not(hia_c703_native_contract))]
 const RETAINED_CURRENT_11_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_ecba_v1.json");
 #[cfg(hia_c703_native_contract)]
 const RETAINED_CURRENT_11_BYTES: &[u8] =
@@ -133,6 +145,7 @@ const RETAINED_CURRENT_11_SHA256: &str =
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ContractKind {
 	Current,
+	RetainedCurrent12,
 	RetainedCurrent11,
 	#[cfg(not(hia_c703_native_contract))]
 	RetainedEf881,
@@ -155,6 +168,11 @@ impl ContractView {
 	pub(crate) fn for_retained_owner(digest: &str) -> Result<Self> {
 		if digest == catalog_sha256() {
 			return Ok(Self::current());
+		}
+		if digest == RETAINED_CURRENT_12_SHA256 {
+			return Ok(Self {
+				kind: ContractKind::RetainedCurrent12,
+			});
 		}
 		if digest == RETAINED_CURRENT_11_SHA256 {
 			return Ok(Self {
@@ -188,6 +206,7 @@ impl ContractView {
 	pub(crate) fn sha256(self) -> String {
 		match self.kind {
 			ContractKind::Current => catalog_sha256(),
+			ContractKind::RetainedCurrent12 => RETAINED_CURRENT_12_SHA256.to_owned(),
 			ContractKind::RetainedCurrent11 => RETAINED_CURRENT_11_SHA256.to_owned(),
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::RetainedEf881 => RETAINED_EF881_SHA256.to_owned(),
@@ -197,6 +216,24 @@ impl ContractView {
 	fn catalog(self) -> &'static Catalog {
 		match self.kind {
 			ContractKind::Current => catalog(),
+			ContractKind::RetainedCurrent12 => {
+				static RETAINED: OnceLock<Catalog> = OnceLock::new();
+				RETAINED.get_or_init(|| {
+					assert_eq!(
+						RETAINED_CURRENT_12_BYTES.len(),
+						if C703_CONTRACT_SELECTED {
+							256442
+						} else {
+							349720
+						}
+					);
+					assert_eq!(
+						sha256(RETAINED_CURRENT_12_BYTES),
+						RETAINED_CURRENT_12_SHA256
+					);
+					parse_catalog(RETAINED_CURRENT_12_BYTES, TOOLS)
+				})
+			}
 			ContractKind::RetainedCurrent11 => {
 				static RETAINED: OnceLock<Catalog> = OnceLock::new();
 				RETAINED.get_or_init(|| {

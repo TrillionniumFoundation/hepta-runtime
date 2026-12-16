@@ -26,7 +26,7 @@
   "tools": [
     {
       "name": "hia_describe",
-      "description": "Discover exact HIA language and backend contracts before authoring code. Read the manifest and issued version resources with hia_read pagination. Primitive language, selected native capability and qualified target support are separate. For typed-workspace-json.v3 or typed-workspace-json.v6, request language/examples using the exact hepta.hia.core-workspace.v3 or .v6 schema. The v6 index names complete guide, examples and current Worker capability artifacts; metadata grants no execution authority.",
+      "description": "Discover exact HIA language and backend contracts before authoring code. Read the manifest and issued version resources with hia_read pagination. Primitive language, selected native capability and qualified target support are separate. For typed-workspace-json.v3 or typed-workspace-json.v6, request language/examples using the exact hepta.hia.core-workspace.v3 or .v6 schema. The v6 index names complete guide, examples and current Worker capability artifacts; metadata grants no execution authority. Use a new observation_id for a separately retained metadata read. Reusing that ID retains its original worker profile; changed explicit arguments conflict. Use a new ID to select the current worker profile. Omitting it preserves the existing read-only request identity. Discovery reads fixed release resources and does not refresh hardware observations.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -41,6 +41,10 @@
               "diagnostics",
               "plans"
             ]
+          },
+          "observation_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$"
           },
           "language_schema": {
             "type": "string",

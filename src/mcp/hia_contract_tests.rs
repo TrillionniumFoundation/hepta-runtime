@@ -718,11 +718,11 @@ fn hia_build_contract_exact_catalog_and_descriptions_are_fixed_at_build_time() {
 	let c703 = include_bytes!("hia_tool_catalog_c703_native_v1.json");
 	assert_eq!(
 		sha256(default),
-		"4347678d9b2987a0f78556fa63d9a9f4a6a4440cbb3e73fb5305a29636bd93c9"
+		"8e361973661b31913d3b87654e011b156cdd8f03c69d45599be96c075f760aab"
 	);
 	assert_eq!(
 		sha256(c703),
-		"b3719dd074a659a0e1be76eaa244ef770437e7d83c6b14977e236b3267bf1c87"
+		"ed63a83ce3e177018e7fba1a442a1cd31c2edb9b7f0b47ebe5ea18c4ccfa6974"
 	);
 	let selected: &[u8] = if C703_CONTRACT_SELECTED {
 		c703
@@ -989,7 +989,7 @@ fn typed_workspace_result_contract_is_unexecuted_elf_or_core_admission_only() {
 #[test]
 fn slot_successor_preserves_each_original_eleven_tool_definition() {
 	let old: Value = serde_json::from_slice(RETAINED_CURRENT_11_BYTES).unwrap();
-	let new: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	let new: Value = serde_json::from_slice(RETAINED_CURRENT_12_BYTES).unwrap();
 	let previous = old["tools"].as_array().unwrap();
 	let current = new["tools"].as_array().unwrap();
 	assert_eq!(previous.len(), 11);
@@ -1042,6 +1042,41 @@ fn slot_observation_schema_has_no_caller_host_or_cas_authority() {
 		result["properties"]["snapshot_is_adoption_authority"],
 		json!({"const":false})
 	);
+}
+
+#[test]
+fn discovery_observation_successor_preserves_all_other_tool_and_output_schemas() {
+	let old: Value = serde_json::from_slice(RETAINED_CURRENT_12_BYTES).unwrap();
+	let new: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	let previous = old["tools"].as_array().unwrap();
+	let current = new["tools"].as_array().unwrap();
+	assert_eq!(previous.len(), 12);
+	assert_eq!(current.len(), 12);
+	assert_eq!(previous[0]["name"], "hia_describe");
+	assert_eq!(&previous[1..], &current[1..]);
+	assert_eq!(previous[0]["outputSchema"], current[0]["outputSchema"]);
+	assert_eq!(previous[0]["annotations"], current[0]["annotations"]);
+	let mut expected = previous[0]["inputSchema"].clone();
+	expected["properties"]["observation_id"] = json!({
+        "type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$"});
+	assert_eq!(expected, current[0]["inputSchema"]);
+	assert!(current[0]["description"]
+		.as_str()
+		.unwrap()
+		.contains("observation_id"));
+	let retained = ContractView::for_retained_owner(RETAINED_CURRENT_12_SHA256).unwrap();
+	assert!(!retained.is_current());
+	assert!(!retained.excludes_typed_workspace_profile());
+	assert_eq!(retained.sha256(), sha256(RETAINED_CURRENT_12_BYTES));
+	retained
+		.validate_input("hia_describe", &json!({"section":"manifest"}))
+		.unwrap();
+	let observation = json!({"section":"manifest","observation_id":"discovery:one"});
+	validate_input("hia_describe", &observation).unwrap();
+	assert!(retained.validate_input("hia_describe", &observation).is_err());
+	let slot = json!({"catalog_sha256":retained.sha256(),
+        "observation_id":"slot:one","target_slot":"slot:target"});
+	retained.validate_input("hia_slot_status", &slot).unwrap();
 }
 
 #[test]

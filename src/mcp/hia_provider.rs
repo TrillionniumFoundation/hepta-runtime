@@ -853,13 +853,13 @@ pub(super) fn prepare_request(
 		profile_sha256,
 		catalog_sha256: profile.catalog_sha256.clone(),
 	};
-	// Payload and profile are deliberately absent for mutations: an altered
-	// request with the same tool/key must collide in the durable owner.
+	// Payload and profile stay outside explicit owner keys: changed mutation
+	// or observation retries must collide with their original durable owner.
 	let identity = match worker.arguments.get("request_key").and_then(Value::as_str) {
 		Some(key) => json!({"tool":tool,"key":key}),
 		None => json!({"tool":tool,"readonly_request_sha256":request_sha256}),
 	};
-	let key = match slot_observation_owner_key(tool, &worker.arguments)? {
+	let key = match durable_request_owner_key(tool, &worker.arguments)? {
 		Some(key) => key,
 		None => format!("hia-agent-{}", sha256(&canonical(&identity)?)),
 	};
@@ -1085,11 +1085,34 @@ pub(crate) fn slot_observation_owner_key(tool: &str, arguments: &Value) -> Resul
 		.transpose()
 }
 
+/// A caller may retain a separate metadata discovery without changing an old
+/// owner's identity. Complete arguments and profile remain in its request digest.
+pub(crate) fn discovery_observation_owner_key(
+	tool: &str,
+	arguments: &Value,
+) -> Result<Option<String>> {
+	if tool != "hia_describe" {
+		return Ok(None);
+	}
+	arguments
+		.get("observation_id")
+		.and_then(Value::as_str)
+		.map(|id| {
+			Ok(format!(
+				"hia-agent-{}",
+				sha256(&canonical(&json!({"tool": tool, "observation_id": id}))?)
+			))
+		})
+		.transpose()
+}
+
 fn durable_request_owner_key(tool: &str, arguments: &Value) -> Result<Option<String>> {
-	if tool == "hia_slot_status" {
-		slot_observation_owner_key(tool, arguments)
-	} else {
-		mutation_owner_key(tool, arguments)
+	match tool {
+		"hia_slot_status" => slot_observation_owner_key(tool, arguments),
+		"hia_describe" if arguments.get("observation_id").is_some() => {
+			discovery_observation_owner_key(tool, arguments)
+		}
+		_ => mutation_owner_key(tool, arguments),
 	}
 }
 
@@ -1152,7 +1175,7 @@ impl PreparedRequest {
 			Some(key) => json!({"tool":tool,"key":key}),
 			None => json!({"tool":tool,"readonly_request_sha256":self.worker.request_sha256}),
 		};
-		let key = match slot_observation_owner_key(tool, &self.worker.arguments)? {
+		let key = match durable_request_owner_key(tool, &self.worker.arguments)? {
 			Some(key) => key,
 			None => format!("hia-agent-{}", sha256(&canonical(&identity)?)),
 		};
@@ -2039,7 +2062,7 @@ async fn execute_selected(
 	}
 }
 
-/// A selected mutation or slot observation first consults its durable original owner. A new
+/// A selected mutation or explicit observation first consults its durable original owner. A new
 /// operator manifest cannot change the old stdin, profile, host or effect.
 pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Result<Value> {
 	let config = runtime_config()?;

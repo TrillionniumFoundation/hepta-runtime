@@ -26,7 +26,7 @@
   "tools": [
     {
       "name": "hia_describe",
-      "description": "Discover the exact HIA language and direct-backend contracts before authoring code. Read the compact manifest first, then request definitions/examples by section and cursor. Language support and qualified native target support are separate. Returned digests identify retained contracts; they are not execution permissions.",
+      "description": "Discover the exact HIA language and direct-backend contracts before authoring code. Read the compact manifest first, then request definitions/examples by section and cursor. Language support and qualified native target support are separate. Returned digests identify retained contracts; they are not execution permissions. Use a new observation_id for a separately retained metadata read. Reusing that ID retains its original worker profile; changed explicit arguments conflict. Use a new ID to select the current worker profile. Omitting it preserves the existing read-only request identity. Discovery reads fixed release resources and does not refresh hardware observations.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -41,6 +41,10 @@
               "diagnostics",
               "plans"
             ]
+          },
+          "observation_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$"
           },
           "language_schema": {
             "type": "string",

@@ -1,6 +1,8 @@
 // Copyright 2026 Muvon Un Limited
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
+//! Persistent original-owner identity and retained-observation regressions.
+
 use super::*;
 use crate::mcp::hia_provider::{mutation_owner_key, prepare_request};
 use crate::mcp::hia_worker_release::tests::fixture;
@@ -93,6 +95,84 @@ fn hia_release_original_owner_survives_new_selection_and_execution_revocation() 
 		.observe("hia_candidate", &request("original bytes"), &config)
 		.is_err());
 	assert_eq!(stored.job_id, "original-native-job");
+}
+
+#[cfg(unix)]
+fn discovery_admission(root: &Path, id: &str) -> (RuntimeConfig, Admission) {
+	let (config, original) = admission(root, "fixture-only");
+	let arguments = json!({"section":"manifest","observation_id":id});
+	let prepared = prepare_request(
+		&config,
+		"hia_describe",
+		arguments.clone(),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	assert_eq!(prepared.profile, original.prepared.profile);
+	let key = prepared.params.idempotency_key.as_ref().unwrap();
+	let lock = Arc::new(acquire_at(root, key, true).unwrap().unwrap());
+	let value = Admission {
+		lock,
+		prepared,
+		tool: "hia_describe".into(),
+		transport_arguments: arguments,
+		..original
+	};
+	(config, value)
+}
+
+#[cfg(unix)]
+#[test]
+fn hia_discovery_observation_keeps_its_frozen_profile_across_operator_changes() {
+	let root = directory();
+	let (mut config, admission) = discovery_admission(root.path(), "discovery:original");
+	admission
+		.persist_first_owner("original-discovery-job")
+		.unwrap();
+	let stored = admission.lock.read_inner().unwrap().unwrap();
+	let before = serde_json::to_value(&stored).unwrap();
+	let path = root
+		.path()
+		.join(OWNER_DIRECTORY)
+		.join(format!("{}.json", stored.owner_key));
+	let original_bytes = std::fs::read(&path).unwrap();
+	// Observation uses the complete old owner. A current operator selection
+	// neither rebuilds its profile nor requires the removed executable to exist.
+	let selected = config.hia_worker.as_mut().unwrap();
+	selected.worker_release_manifest = Some("/srv/removed/next-release.json".into());
+	selected.worker_release_sha256 = Some("9".repeat(64));
+	selected.python_executable = "/srv/removed/next-entry".into();
+	selected.worker_sha256 = "7".repeat(64);
+	selected.backend_sha256 = "8".repeat(64);
+	config.hosts.get_mut("worker").unwrap().allow_execute = false;
+	config.hosts.get_mut("worker").unwrap().allow_write = false;
+	assert!(stored
+		.observe_retained("hia_describe", &admission.transport_arguments, &config)
+		.unwrap()
+		.is_current());
+	assert_eq!(serde_json::to_value(&stored).unwrap(), before);
+	assert_eq!(std::fs::read(&path).unwrap(), original_bytes);
+	let mut changed = admission.transport_arguments.clone();
+	changed["max_bytes"] = json!(8192);
+	assert!(stored
+		.observe_retained("hia_describe", &changed, &config)
+		.unwrap_err()
+		.to_string()
+		.contains("different tool body"));
+	let mut moved = config.clone();
+	moved.hia_worker.as_mut().unwrap().state_root = "/srv/another-owner-namespace".into();
+	assert!(stored
+		.observe_retained("hia_describe", &admission.transport_arguments, &moved)
+		.is_err());
+	let (_, fresh) = discovery_admission(root.path(), "discovery:new");
+	assert_ne!(
+		fresh.prepared.params.idempotency_key,
+		admission.prepared.params.idempotency_key
+	);
+	assert!(fresh.lock.read_inner().unwrap().is_none());
+	assert_eq!(stored.job_id, "original-discovery-job");
+	assert!(!root.path().join("jobs").exists());
+	assert_eq!(std::fs::read(path).unwrap(), original_bytes);
 }
 
 #[cfg(unix)]

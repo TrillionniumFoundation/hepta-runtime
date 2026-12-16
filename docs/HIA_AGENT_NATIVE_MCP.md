@@ -540,6 +540,17 @@ The remaining tools are `hia_artifact`, `hia_context`, `hia_inspect`,
 `hia_candidate`, `hia_verify`, `hia_emit`, `hia_evaluate`, `hia_adopt` and
 `hia_rollback`. The catalog supplies their exact arguments and result shapes.
 
+To retain a separate metadata discovery, supply an optional `observation_id`,
+for example `{"section":"manifest","observation_id":"discovery:manifest/2"}`.
+Repeat that ID with exactly the same explicit arguments to observe its original
+owner and retained worker profile. Changing the operator's current profile does
+not rebuild the old owner; use a new ID to discover the current profile. Changed
+explicit arguments conflict. Omitting the ID preserves the existing read-only request identity and any original
+failure. Discovery reads fixed release resources; it does not refresh hardware
+facts, replace an unknown mutation or delete an older owner. Existing owners from
+the preceding twelve-tool catalogs remain observable under their original
+reviewed schemas; those retained schemas cannot authorize a new admission.
+
 ### Read-only capability decision for LAN and phone clients
 
 Discovery describes one administrator-selected installation. Tool schemas do
