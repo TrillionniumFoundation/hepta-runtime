@@ -1,0 +1,196 @@
+{
+  "schema": "hepta.service-mode5-mode7.source-layout-review.v1",
+  "status": "SOURCE_LAYOUT_MATCH_NO_PRODUCT_EXECUTION",
+  "source_commit": "d241027c698f06225dbbc3f788a2546f2bdd2073",
+  "source_files": [
+    {
+      "path": "tools/generate_hia_worker_install_service_slot_lease.py",
+      "bytes": 5246,
+      "git_blob": "09ca8ec80b6a1fa15289a858fbbd235e9f7b3a21",
+      "sha256": "f7be4ec700a59037f508d6fbdff42d55992a9871cd2bfca2ac06fd5fdcd64e9f"
+    },
+    {
+      "path": "examples/hia_bootstrap/service_slot_lease_install_bind.hepta",
+      "bytes": 157276,
+      "git_blob": "7d11d2f7f11ec2bf62db8f05f9684edc69adc4e7",
+      "sha256": "f3d0c0bcb77cea7f78b8cb56f7caad7e8e61b5690f43d41f32744224b9e431cd"
+    }
+  ],
+  "peer_source": {
+    "path": "/tmp/runtime-installed-native-session-002/SERVICE_ADDITION.py.txt",
+    "bytes": 12759,
+    "git_blob": "9a953e65fe906434e75143c4f541609fb72b1469",
+    "sha256": "bb9add5fa7c57a901bf7ff35ca1d2282cbabb19a1323f468bba889b69eecbfb5"
+  },
+  "method": "Read full fixed sources and Service addition. Decode only literal const/cast/store pool f47..49 and f39/f40 string positions using Python standard library. This is source analysis, not a general HIA evaluator or a product test.",
+  "mode7": {
+    "request": "HIASIB01 mode=7 kind=1 exactly three parts: capsule, launcher, package SHA256 bytes32",
+    "functions": [
+      "f34",
+      "f37"
+    ],
+    "output": "service-slot-lease.json, mode0400, terminal LF",
+    "exact_fields": {
+      "capsule": "service-slot-lease-capsule.bin",
+      "capsule_sha256": "SHA256 of entire actual capsule",
+      "json_maximum": 8388608,
+      "launcher": "store/<package_sha256>/hia-service-slot-lease-launcher",
+      "launcher_sha256": "SHA256 of entire actual launcher",
+      "methods": [
+        "inspect_slot",
+        "acquire_slot",
+        "invoke_lease",
+        "release_slot"
+      ],
+      "release": "store/<package_sha256>",
+      "schema": "hepta.hia.service-slot-lease-installation.v1",
+      "typed_magic": "HIASLT01",
+      "typed_maximum": 1025166312
+    },
+    "package": "The same exact32-byte package input is lower-hex encoded in both store paths; no separate Runtime/Service identifier is inserted."
+  },
+  "mode5": {
+    "request": "HIASIB01 mode=5 kind=1 exactly seven parts: pins128, catalog, roots, empty, HIADBF01 documents, actual Discovery reply, role rows",
+    "functions": [
+      "f21",
+      "f22",
+      "f23",
+      "f24",
+      "f25",
+      "f29",
+      "f35"
+    ],
+    "header": {
+      "bytes": 56,
+      "layout": [
+        "0:8 HIASCP01",
+        "8:16 version1",
+        "16:24 role_count45",
+        "24:32 dossier_bytes",
+        "32:40 bootstrap_bytes",
+        "40:48 documents_bytes",
+        "48:56 artifact_bytes"
+      ]
+    },
+    "roles": {
+      "offset": 56,
+      "row_bytes": 48,
+      "count": 45,
+      "row_layout": [
+        "ordinal u64, exactly1..45",
+        "image length u64,64..8388608",
+        "SHA256 raw32"
+      ],
+      "ordered_names_source": "actual ROLES literal from09ca author; never inferred from filesystem order"
+    },
+    "segments": [
+      "roles end2216; dossier begins2216",
+      "bootstrap immediately after complete dossier",
+      "documents immediately after bootstrap",
+      "artifact immediately after documents; exact total"
+    ],
+    "pins128": [
+      {
+        "offset": 0,
+        "bytes": 32,
+        "meaning": "catalog_sha256"
+      },
+      {
+        "offset": 32,
+        "bytes": 32,
+        "meaning": "backend_sha256"
+      },
+      {
+        "offset": 64,
+        "bytes": 32,
+        "meaning": "worker_sha256"
+      },
+      {
+        "offset": 96,
+        "bytes": 32,
+        "meaning": "native_helpers_sha256"
+      }
+    ],
+    "identity": {
+      "format": "canonical JSON,343 bytes, no LF",
+      "ordered_keys": [
+        "backend_sha256",
+        "catalog_sha256",
+        "native_helpers_sha256",
+        "worker_sha256"
+      ],
+      "values": "corresponding original pins rendered as64 lowercase hex"
+    },
+    "dossier": {
+      "header": [
+        "0:8 HIARWD01",
+        "8:16 literal4300",
+        "16:24 literal1",
+        "24:32 actual catalog length",
+        "32:40 first identity length343",
+        "40:48 second identity length343",
+        "48:56 reserved0"
+      ],
+      "body": [
+        "56:312 original128 pins rendered as256 ASCII hex in catalog/backend/worker/helpers order",
+        "312:312+catalog_bytes complete catalog",
+        "first identity JSON343",
+        "same identity JSON343 again"
+      ],
+      "total": "312 + catalog_bytes + 686"
+    },
+    "bootstrap": {
+      "header": [
+        "0:8 HIADBQ01",
+        "8:16 zero",
+        "16:24 identity length343",
+        "24:32 decimal root count length1or2",
+        "32:40 zero",
+        "40:48 zero"
+      ],
+      "body": [
+        "catalog SHA256 hex64",
+        "SHA256 of canonical JSON root array hex64 (f29)",
+        "identity JSON343",
+        "root count ASCII decimal"
+      ],
+      "roots_order": "actual roots input order; writer does not normalize or reorder"
+    },
+    "documents": "Original HIADBF01 document bundle produced from BOOTSTRAP_FILES. Section preserved as complete bytes.",
+    "artifact": {
+      "header": [
+        "0:8 HIARAC01",
+        "8:72 ASCII hex SHA256 of Discovery reply after its first40 bytes",
+        "72:80 artifact JSON byte length",
+        "80:88 root count"
+      ],
+      "body": [
+        "88:88+json_length canonical JSON {id:'hia-artifact-v1',sha256:the same discovery-body hash}",
+        "original roots input excluding only its first count word"
+      ],
+      "root_records": "repeated <u64 byte_length><original path bytes>; exact final end"
+    },
+    "roots_input": {
+      "layout": "u64 count, then repeated u64 byte_length + path bytes",
+      "count": "0..32 in f3; other actual checker/authority constraints remain separate",
+      "path": "1..4095 bytes, leading slash, no NUL",
+      "scope": "No filesystem/permission/ownership claim follows merely from this format."
+    }
+  },
+  "comparison": {
+    "descriptor": "Runtime addition's complete descriptor comparison matches all ten fields and final LF.",
+    "capsule": "Runtime addition's 56B frame,45 role rows,dossier offsets/pin order/two identities and HIARAC01 offsets72/80/88 match fixed HIA.",
+    "roots": "Same root count, byte extents, leading slash/no NUL, exact order and end are checked against the actual selected Worker roots.",
+    "retained_sections": "Runtime explicitly retains bootstrap/documents byte segments and their pins without claiming a new semantic validator; original whole inventory/subject/ledger/cold admission remains required.",
+    "configuration": "HIASCE01 is kept separate from Worker HIAWEC01; capsule HIASCP01 is kept separate too.",
+    "findings": "No concrete field-layout mismatch found in this bounded comparison."
+  },
+  "limits": {
+    "project_imports": 0,
+    "project_or_generated_code_execution": 0,
+    "service_or_worker_execution": false,
+    "capsule_rebuilt_or_modified": false,
+    "native_semantics_proved": false,
+    "installation_qualified": false
+  }
+}

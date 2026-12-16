@@ -1,0 +1,73 @@
+{
+  "schema": "hepta.runtime.installed-native-source-ref.v1",
+  "branch": "audit/runtime-installed-native-session-source-38b4-v2",
+  "sha": "fe1e1d507d6c9ab69418a9d743859be6a848233c",
+  "verified": true,
+  "source_tree": "c18dd616a9371f3d24af2c627a626996d8a488ca",
+  "pre_create_status": "NOT_FOUND",
+  "main_unchanged": true,
+  "PR_created": false,
+  "workflow_dispatched": false,
+  "workflows": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "on": "on:\n  push:\n    branches:\n      - main\n      - hepta-runtime-base\n      - 'feature/**'\n      - 'feat/**'\n      - 'codex/**'\n      - 'fix/**'\n      - 'perf/**'\n      - 'experiment/**'\n  pull_request:\n    branches:\n      - main\n      - hepta-runtime-base\n      - feature/rea-native-foundation-20261102\n      - feature/rea-runtime-unified-20261103\n      - work/native-runtime-convergence-20261030\n      # Stacked WSP branches require the same prospective-merge gate.\n      - 'feature/**'\n      # Candidate branches are protected by exact HEAD and synthetic-merge gates.\n      # Stacked fix and integration PRs otherwise receive no CI event.\n      - 'fix/**'\n      - 'perf/**'\n      - 'experiment/**'\n      - 'dot/**'\n      - 'codex/**'\n  workflow_dispatch:\n"
+    },
+    {
+      "path": ".github/workflows/cloud-compute.yml",
+      "on": "on:\n  push:\n    paths:\n      - 'tools/cloud-compute/**'\n      - '.github/workflows/cloud-compute.yml'\n  pull_request:\n    paths:\n      - 'tools/cloud-compute/**'\n      - '.github/workflows/cloud-compute.yml'\n"
+    },
+    {
+      "path": ".github/workflows/hia-audited-candidate-integration.yml",
+      "on": "on:\n  push:\n    branches:\n      - main\n      - 'audit/hia-audited-candidate-*'\n      - 'audit/runtime-current-main-typed-a6095'\n    paths:\n      # Shared transport, admission, process ownership and output observation\n      # are part of the HIA route even when no hia_* file changes.\n      - 'src/**'\n      - 'Cargo.toml'\n      - 'Cargo.lock'\n      - 'vendor/**'\n      - 'deploy/hia_mcp_catalog.py'\n      - 'deploy/mcp_tool_contract.py'\n      - 'deploy/contracts/hepta-hia-agent-native-v1.json'\n      - 'tests/hia_mcp_catalog_tests.py'\n      - 'tests/hia_native_helper_mcp_integration.py'\n      - 'tests/test_hia_native_helper_mcp_integration.py'\n      - '.github/workflows/hia-audited-candidate-integration.yml'\n  pull_request:\n    paths:\n      - 'src/**'\n      - 'Cargo.toml'\n      - 'Cargo.lock'\n      - 'vendor/**'\n      - 'deploy/hia_mcp_catalog.py'\n      - 'deploy/mcp_tool_contract.py'\n      - 'deploy/contracts/hepta-hia-agent-native-v1.json'\n      - 'tests/hia_mcp_catalog_tests.py'\n      - 'tests/hia_native_helper_mcp_integration.py'\n      - 'tests/test_hia_native_helper_mcp_integration.py'\n      - '.github/workflows/hia-audited-candidate-integration.yml'\n  workflow_dispatch:\n"
+    },
+    {
+      "path": ".github/workflows/hia-common-native-integration.yml",
+      "on": "on:\n  push:\n    branches:\n      - 'codex/hia-native-helper-runtime-*'\n      - 'codex/hia-three-loop-*'\n  pull_request:\n    paths:\n      - 'src/mcp/hia_*'\n      - 'tests/hia_native_helper_mcp_integration.py'\n      - 'tests/test_hia_native_helper_mcp_integration.py'\n      - '.github/workflows/hia-common-native-integration.yml'\n  workflow_dispatch:\n"
+    },
+    {
+      "path": ".github/workflows/hia-native-helper-contract.yml",
+      "on": "on:\n  push:\n    branches:\n      - 'codex/hia-native-helper-runtime-*'\n      - 'codex/hia-three-loop-*'\n  pull_request:\n    paths:\n      - 'src/mcp/hia_*'\n      - 'src/config.rs'\n      - 'build.rs'\n      - 'Cargo.toml'\n      - 'Cargo.lock'\n      - 'src/mcp/server.rs'\n      - 'src/mcp/server_tests.rs'\n      - '.github/workflows/hia-native-helper-contract.yml'\n  workflow_dispatch:\n"
+    },
+    {
+      "path": ".github/workflows/operator-parity.yml",
+      "on": "on:\n  push:\n    branches: [feat/operator-parity-20261006, fix/service-scope-20261014, fix/runtime-v10-service-network-lossless-20261014, feat/operator-readonly-inventory-20261014, fix/mac-detached-resource-admission-20261014, feat/v10-dual-read-custody-20261015, feat/v10-original-effect-owner-20261015, fix/v10-original-stream-custody-20261015]\n  workflow_dispatch:"
+    },
+    {
+      "path": ".github/workflows/rea-browser-real.yml",
+      "on": "on:\n  workflow_dispatch:\n  push:\n    branches:\n      - main\n      - 'feature/rea-native-foundation-*'\n    paths:\n      - '.github/workflows/rea-browser-real.yml'\n      - '.github/scripts/rea_browser_session.py'\n      - '.github/scripts/test_rea_browser_session.py'\n"
+    },
+    {
+      "path": ".github/workflows/rea-crosshost-preview.yml",
+      "on": "on:\n  workflow_dispatch:\n  push:\n    branches:\n      - main\n      - 'feature/rea-native-foundation-*'\n    paths:\n      - '.github/workflows/rea-crosshost-preview.yml'\n      - 'scripts/rea-crosshost-preview.py'\n      - 'src/mcp/rea_store.rs'\n      - 'src/mcp/rea_files.rs'\n"
+    },
+    {
+      "path": ".github/workflows/rea-gdb-real.yml",
+      "on": "on:\n  workflow_dispatch:\n  push:\n    branches:\n      - main\n      - 'feature/rea-native-foundation-*'\n    paths:\n      - '.github/workflows/rea-gdb-real.yml'\n"
+    },
+    {
+      "path": ".github/workflows/rea-ghidra-real.yml",
+      "on": "on:\n  workflow_dispatch:\n  push:\n    branches:\n      - main\n      - 'feature/rea-native-foundation-*'\n    paths:\n      - '.github/workflows/rea-ghidra-real.yml'\n"
+    },
+    {
+      "path": ".github/workflows/rea-real-apk.yml",
+      "on": "on:\n  workflow_dispatch:\n  push:\n    branches:\n      - main\n      - 'feature/rea-native-foundation-*'\n    paths:\n      - '.github/workflows/rea-real-apk.yml'\n      - 'src/mcp/rea_zip.rs'\n"
+    },
+    {
+      "path": ".github/workflows/rea-reference.yml",
+      "on": "on:\n  workflow_dispatch:\n  push:\n    branches:\n      - main\n      - 'feature/rea-native-foundation-*'\n    paths:\n      - '.github/workflows/rea-reference.yml'\n      - 'scripts/rea-reference-oracle.mjs'\n      - 'scripts/rea-source-package-diff.mjs'\n      - 'scripts/rea-number-reference.mjs'\n      - 'src/mcp/rea_evidence.rs'\n      - 'src/mcp/rea_evidence_tests.rs'\n      - 'docs/rea-native/STATUS.md'\n"
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "on": "on:\n  workflow_dispatch:\n"
+    },
+    {
+      "path": ".github/workflows/repository-hygiene.yml",
+      "on": "on:\n  push:\n    branches: [main, 'codex/**']\n    paths:\n      - 'archives/**'\n      - 'docs/qualification/**'\n      - 'docs/rea-native/compatibility/**'\n      - 'scripts/*verify_rust_consolidation.py'\n      - 'deploy/dc_replacement_gate.py'\n      - 'deploy/mcp_tool_contract.py'\n      - 'deploy/hia_mcp_catalog.py'\n      - 'deploy/mac_hia_activation.py'\n      - 'tests/**'\n      - 'deploy/chatgpt_mcp_bridge.py'\n      - 'deploy/readonly-bridge/**'\n      - 'deploy/dc_compat/gnome_window_install.py'\n      - 'deploy/dc_compat/gnome_window_extension/**'\n      - 'LICENSE'\n      - 'tools/x230/**'\n      - 'Cargo.toml'\n      - '.github/workflows/repository-hygiene.yml'\n  pull_request:\n    paths:\n      - 'archives/**'\n      - 'docs/qualification/**'\n      - 'docs/rea-native/compatibility/**'\n      - 'scripts/*verify_rust_consolidation.py'\n      - 'deploy/dc_replacement_gate.py'\n      - 'deploy/mcp_tool_contract.py'\n      - 'deploy/hia_mcp_catalog.py'\n      - 'deploy/mac_hia_activation.py'\n      - 'tests/**'\n      - 'deploy/chatgpt_mcp_bridge.py'\n      - 'deploy/readonly-bridge/**'\n      - 'deploy/dc_compat/gnome_window_install.py'\n      - 'deploy/dc_compat/gnome_window_extension/**'\n      - 'LICENSE'\n      - 'tools/x230/**'\n      - 'Cargo.toml'\n      - '.github/workflows/repository-hygiene.yml'\n  workflow_dispatch:\n"
+    },
+    {
+      "path": ".github/workflows/runtime-capacity-shadow.yml",
+      "on": "on:\n  pull_request:\n    paths:\n      - 'deploy/runtime_capacity.py'\n      - 'tests/runtime_capacity_tests.py'\n      - 'docs/R22_CAPACITY_SHADOW_20261016.md'\n      - '.github/workflows/runtime-capacity-shadow.yml'\n  workflow_dispatch:"
+    }
+  ]
+}

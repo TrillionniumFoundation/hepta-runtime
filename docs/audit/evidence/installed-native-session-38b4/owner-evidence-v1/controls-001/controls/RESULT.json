@@ -1,0 +1,37 @@
+{
+  "argv": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import importlib.util,sys,unittest,subprocess\nsys.path.insert(0,\"/tmp/runtime-installed-native-owner-binding-003/source\")\ncalls=[]\ndef forbidden(*args,**kwargs):\n calls.append(\"subprocess\")\n raise AssertionError(\"native/subprocess is forbidden in these data controls\")\nsubprocess.Popen=forbidden\nspec=importlib.util.spec_from_file_location(\"installed_native_data_controls\",\"/tmp/runtime-installed-native-owner-binding-003/source/tests/test_hia_native_helper_mcp_integration.py\")\nmodule=importlib.util.module_from_spec(spec)\nsys.modules[spec.name]=module\nspec.loader.exec_module(module)\nsuite=unittest.defaultTestLoader.loadTestsFromTestCase(module.InstalledNativeOwnerEvidenceTests)\nresult=unittest.TextTestRunner(verbosity=2).run(suite)\nif calls: raise AssertionError(\"data controls attempted a subprocess\")\nraise SystemExit(0 if result.wasSuccessful() and result.testsRun==2 and not result.skipped else 1)\n"
+  ],
+  "cleanup": [],
+  "cleanup_errors": [],
+  "cleanup_grace_seconds": [
+    3,
+    3
+  ],
+  "cwd": "/tmp/runtime-installed-native-owner-binding-003/source",
+  "exception": null,
+  "historical_descendant_inventory_complete": false,
+  "process_group_present_after_cleanup": false,
+  "residual_process_group_after_root_wait": false,
+  "returncode": 0,
+  "root_process_reaped": true,
+  "stderr": {
+    "bytes": 536,
+    "git_blob": "a0fb6ea159686de03b9ac76e2fa2acc5eac67be4",
+    "sha256": "c5b865e8961c706b75e7c56d6f33187d887095c205925ad0e04ec91e44493bdf"
+  },
+  "stdout": {
+    "bytes": 0,
+    "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "successful": true,
+  "timed_out": false,
+  "timeout_seconds": 180,
+  "wall_ns": 616432921
+}
