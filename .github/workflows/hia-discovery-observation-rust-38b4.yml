@@ -40,7 +40,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          ref: 376da0989882b88f11fb308044c474d181ab2d13
+          ref: 364761c00bb5ce6dafd460eca8bd2323e9860820
           path: source
       - name: Read all frozen source and harness inputs
         id: source-before
@@ -49,7 +49,7 @@ jobs:
           set -euo pipefail
           umask 022
           mkdir -p "$RUNNER_TEMP/hia-discovery-controls"
-          /usr/bin/python3 -I -B "$GITHUB_WORKSPACE/observer/tools/audit/discovery_observation_ci/observe_original_owner_source.py" before "$GITHUB_WORKSPACE/source" "$RUNNER_TEMP/hia-discovery-controls" 376da0989882b88f11fb308044c474d181ab2d13 6d491e747b19f888400893c545d07425309f5053 9755 407901714
+          /usr/bin/python3 -I -B "$GITHUB_WORKSPACE/observer/tools/audit/discovery_observation_ci/observe_original_owner_source.py" before "$GITHUB_WORKSPACE/source" "$RUNNER_TEMP/hia-discovery-controls" 364761c00bb5ce6dafd460eca8bd2323e9860820 e5897c5cad5b7e841d0a1ce4741716979f94c11f 9755 407901785
           /usr/bin/python3 -I -B "$GITHUB_WORKSPACE/observer/tools/audit/discovery_observation_ci/observe_discovery_harness.py" before --checkout "$GITHUB_WORKSPACE/observer" --output "$RUNNER_TEMP/hia-discovery-controls" --commit "$GITHUB_SHA"
       - name: Install pinned Rust test tooling
         shell: bash
@@ -75,7 +75,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          /usr/bin/python3 -I -B "$GITHUB_WORKSPACE/observer/tools/audit/discovery_observation_ci/observe_original_owner_source.py" after "$GITHUB_WORKSPACE/source" "$RUNNER_TEMP/hia-discovery-controls" 376da0989882b88f11fb308044c474d181ab2d13 6d491e747b19f888400893c545d07425309f5053 9755 407901714
+          /usr/bin/python3 -I -B "$GITHUB_WORKSPACE/observer/tools/audit/discovery_observation_ci/observe_original_owner_source.py" after "$GITHUB_WORKSPACE/source" "$RUNNER_TEMP/hia-discovery-controls" 364761c00bb5ce6dafd460eca8bd2323e9860820 e5897c5cad5b7e841d0a1ce4741716979f94c11f 9755 407901785
           source_status=$?
           /usr/bin/python3 -I -B "$GITHUB_WORKSPACE/observer/tools/audit/discovery_observation_ci/observe_discovery_harness.py" after --checkout "$GITHUB_WORKSPACE/observer" --output "$RUNNER_TEMP/hia-discovery-controls" --commit "$GITHUB_SHA"
           harness_status=$?
@@ -84,7 +84,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: hia-discovery-376da098-${{ matrix.contract_profile }}-${{ matrix.features }}-${{ github.run_attempt }}
+          name: hia-discovery-364761c0-${{ matrix.contract_profile }}-${{ matrix.features }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/hia-discovery-controls/
           include-hidden-files: true
           if-no-files-found: error
