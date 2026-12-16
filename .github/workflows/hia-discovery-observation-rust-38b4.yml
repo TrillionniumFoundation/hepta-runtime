@@ -1,0 +1,89 @@
+name: Explicit discovery owner Rust controls 38b4
+
+on:
+  push:
+    branches: ['audit/runtime-hia-discovery-rust-38b4-v1']
+
+permissions:
+  contents: read
+
+env:
+  CARGO_BUILD_JOBS: '1'
+  CARGO_INCREMENTAL: '0'
+  CARGO_PROFILE_DEV_DEBUG: '0'
+  CARGO_PROFILE_TEST_DEBUG: '0'
+  CARGO_TERM_COLOR: never
+  RUSTC_WRAPPER: ''
+  RUSTC_WORKSPACE_WRAPPER: ''
+
+jobs:
+  discovery-owner:
+    name: Discovery ${{ matrix.contract_profile }} / ${{ matrix.features }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        contract_profile: [default, c703-native-v1]
+        features: [all, no-default]
+    env:
+      HEPTA_HIA_BUILD_CONTRACT_PROFILE: ${{ matrix.contract_profile }}
+      CARGO_TARGET_DIR: ${{ runner.temp }}/hia-discovery-target
+    steps:
+      - name: Checkout fixed harness
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          path: observer
+      - name: Checkout exact source candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: 376da0989882b88f11fb308044c474d181ab2d13
+          path: source
+      - name: Read all frozen source and harness inputs
+        id: source-before
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 022
+          mkdir -p "$RUNNER_TEMP/hia-discovery-controls"
+          /usr/bin/python3 -I -B "$GITHUB_WORKSPACE/observer/tools/audit/discovery_observation_ci/observe_original_owner_source.py" before "$GITHUB_WORKSPACE/source" "$RUNNER_TEMP/hia-discovery-controls" 376da0989882b88f11fb308044c474d181ab2d13 6d491e747b19f888400893c545d07425309f5053 9755 407901714
+          /usr/bin/python3 -I -B "$GITHUB_WORKSPACE/observer/tools/audit/discovery_observation_ci/observe_discovery_harness.py" before --checkout "$GITHUB_WORKSPACE/observer" --output "$RUNNER_TEMP/hia-discovery-controls" --commit "$GITHUB_SHA"
+      - name: Install pinned Rust test tooling
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup component add rustfmt --toolchain 1.95.0
+          cargo +1.95.0 install cargo-nextest --version 0.9.137 --locked
+      - name: Run fixed formatting and selected Rust controls under one owner
+        id: rust-controls
+        shell: bash
+        env:
+          TEST_FEATURE_MODE: ${{ matrix.features }}
+        run: |
+          set -euo pipefail
+          umask 022
+          /usr/bin/python3 -I -B "$GITHUB_WORKSPACE/observer/tools/audit/discovery_observation_ci/own_discovery_rust_ci.py" --source "$GITHUB_WORKSPACE/source" --output "$RUNNER_TEMP/hia-discovery-controls" --profile "$HEPTA_HIA_BUILD_CONTRACT_PROFILE" --features "$TEST_FEATURE_MODE"
+      - name: Read all original inputs after the cell
+        if: ${{ always() && steps.source-before.outcome == 'success' }}
+        shell: bash
+        run: |
+          set +e
+          /usr/bin/python3 -I -B "$GITHUB_WORKSPACE/observer/tools/audit/discovery_observation_ci/observe_original_owner_source.py" after "$GITHUB_WORKSPACE/source" "$RUNNER_TEMP/hia-discovery-controls" 376da0989882b88f11fb308044c474d181ab2d13 6d491e747b19f888400893c545d07425309f5053 9755 407901714
+          source_status=$?
+          /usr/bin/python3 -I -B "$GITHUB_WORKSPACE/observer/tools/audit/discovery_observation_ci/observe_discovery_harness.py" after --checkout "$GITHUB_WORKSPACE/observer" --output "$RUNNER_TEMP/hia-discovery-controls" --commit "$GITHUB_SHA"
+          harness_status=$?
+          test "$source_status" -eq 0 && test "$harness_status" -eq 0
+      - name: Retain original logs, full source maps and process receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-discovery-376da098-${{ matrix.contract_profile }}-${{ matrix.features }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-discovery-controls/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
