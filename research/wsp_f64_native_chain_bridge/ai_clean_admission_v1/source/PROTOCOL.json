@@ -1,0 +1,74 @@
+{
+  "schema": "wsp-f64-ai-clean-readonly-admission-protocol.v1",
+  "status": "NOT_RUN",
+  "scope": "Current bounded external-read-only metadata plus create-only task receipts; no compile/test/native/model/network/config reads",
+  "source_config_pin": {
+    "bytes": 4441,
+    "sha256": "3abb03d4b4e2bd22e2c623d1946ce4ef1bce5e5ad1eea2b1f833cece162950df"
+  },
+  "historical_source_export": {
+    "job": "1a27f755b59-10ced-218a0",
+    "status": "ACTUAL_SUCCESS",
+    "archive": {
+      "path": "/home/qq/wsp_f64_native_chain_source_export_20261215_5177_v1/SOURCE.original.zip",
+      "bytes": 130591844,
+      "sha256": "46e8e46e18953cab94a87e361b74945bf3fce709f13917425f24517be90c094d"
+    },
+    "source_files": 11041,
+    "source_bytes": 250185604,
+    "final_two_edit_source_bytes": 250185556,
+    "complete_member_verification": "Existing successful export; this observation freshly hashes whole original archive only"
+  },
+  "historical_failures": {
+    "Mac_stage": "ACTUAL_PASS",
+    "Mac_qualification": {
+      "job": "1a27f7baa50-10ced-218e3",
+      "result": {
+        "bytes": 14426,
+        "sha256": "a48734b4c55cb9f2438fc10d65e50b513a07efc11bb3162f7560f28773d03add"
+      },
+      "complete": {
+        "bytes": 354,
+        "sha256": "ec000d6c38819cbcb8bd86d04c870e02413c71693735162655ff3cf03049c71d"
+      },
+      "status": "FAILED_MEMORY_ADMISSION_BEFORE_RUST",
+      "failure": "MAC_MEMORY_ADMISSION_8GIB_RECLAIMABLE_ESTIMATE",
+      "Rust_builds": 0,
+      "tests": 0,
+      "native": 0,
+      "model": 0
+    },
+    "AI_v5r2": "ACTUAL_FAILED_OLD_TARGET_DEBUG_DEPS_ABSENT; not compiler/source failure"
+  },
+  "requirements": {
+    "future_owner_must_recheck_admission": true,
+    "clean_target_required": true,
+    "no_old_target_cache_dependency": true,
+    "unchanged_same27": true,
+    "strict_clippy": "--all-targets --all-features -- -D warnings",
+    "no_silent_lower_memory_gate": true,
+    "no_current_or_production_changes": true
+  },
+  "process_budget": {
+    "work_wall": 45,
+    "receipt_wall": 10,
+    "H_wall": 65,
+    "CPU_soft": 15,
+    "CPU_hard": 25,
+    "AS": 268435456,
+    "FSIZE": 1048576,
+    "output_cap": 524288,
+    "read_chunk": 1048576
+  },
+  "publication": "root only; no Git ref mutation by preparer",
+  "future_scientific_scope": {
+    "parent": "A",
+    "candidate": "AXIS1",
+    "native_calls_max": 4,
+    "new_model": 0,
+    "new_DP": 0,
+    "BP9": "EXCLUDED",
+    "this_request_native_calls": 0
+  },
+  "controller_boundary": "An AI395-built Linux binary alone cannot inherit Mac config or SSH ownership. Actual current Runtime route still requires an independently observed source-defined binding; do not copy Mac auth material or infer a configured controller."
+}
