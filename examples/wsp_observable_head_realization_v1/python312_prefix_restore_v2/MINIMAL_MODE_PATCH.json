@@ -1,0 +1,26 @@
+[
+  [
+    "TASK = \"/home/qian-qi/wsp_python312_prefix_elf_restore_20261215_5177_v1\"",
+    "TASK = \"/home/qian-qi/wsp_python312_prefix_elf_restore_20261215_5177_v2\""
+  ],
+  [
+    "KEY = \"wsp-python312-prefix-elf-restore-20261215-5177-v1\"",
+    "KEY = \"wsp-python312-prefix-elf-restore-private-mode-20261215-5177-v2\""
+  ],
+  [
+    "\"schema\": \"wsp.python312.prefix_exact_elf_restore.v1\"",
+    "\"schema\": \"wsp.python312.prefix_exact_elf_restore.v2\""
+  ],
+  [
+    "failure_pins = [",
+    "failure_pins = [\n        (\"rejected_archive_write_mode\", \"/home/qian-qi/wsp_python312_prefix_elf_restore_20261215_5177_v1/FAILURE.json\", 6174,\n         \"524e2dce2a5750080657d4431bd514cc4dddc41145d8e74f87222bab7d1fe1f2\"),"
+  ],
+  [
+    "                executable_mode = item.mode & 0o777\n                require(not (executable_mode & 0o022), \"archive executable is writable by group/other\")",
+    "                state[\"archive_member_mode\"] = oct(item.mode)\n                # Publish the exact ELF privately; never inherit archive group/other access.\n                executable_mode = 0o700\n                state[\"published_member_mode\"] = oct(executable_mode)"
+  ],
+  [
+    "\"schema\": \"wsp.python312.prefix_exact_elf_restore.complete.v1\"",
+    "\"schema\": \"wsp.python312.prefix_exact_elf_restore.complete.v2\""
+  ]
+]
