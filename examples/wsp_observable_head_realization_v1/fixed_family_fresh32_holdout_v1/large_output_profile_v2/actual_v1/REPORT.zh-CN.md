@@ -1,0 +1,11 @@
+# 大文件原件保全 v2：55项实际控制通过
+
+源aba64278c3dc59bfc71cf817e4554fd72ae75447；AI395原H1a27caf0a47-10ced-1eeb3成功终态。55/55固定命名检查全部通过，顺序与冻结矩阵一致，七个加载源码运行前后及根端哈希一致。控制wall0.09991276357322931秒，owner0.256482626311481秒。
+
+实际检查包括完整科学manifest链、重封外层后内层缺件/错件拒绝、失败声明关系、partial原件保留、关闭异常后继续关闭FD、分卷边界/顺序/重复/填充，以及真实Router release-pending路径的拒绝顺序。Store/I/O是明确synthetic fixture，provider/认证/科学源导入/model/DP/solver/native/seed调用均0。这不是新留出实验，也不证明真实账户解锁。
+
+原15窄hunk已逆向恢复四份上游哈希。默认32artifact及1GiB收集保持原逻辑；只有固定新研究profile采用64artifact及2GiB上限。正式安装尚0。
+
+原六输出RESULT/OWNER_RESULT/INTENT/CHILD_STARTED/stdout/stderr、stage回执和H终态全部保存。临时synthetic目录由冻结源码清理，不能称为留存的科学实验原件。结果5375字节SHA256 0e6cbf1b99a70de0ba032c903d92cb2ff96ce44bdaa1c55394c2dbffa86965d1。
+
+[全部实际原件](https://github.com/TrillionniumFoundation/heptatrader/tree/815dbf4ac24a9e49156dc7474635496e95248059/research/wsp_live_audit_20261213_5177/fresh32_large_output_v2_actual_v1)。认证锁定、正式EVAL输入及计划绑定仍需独立完成。
