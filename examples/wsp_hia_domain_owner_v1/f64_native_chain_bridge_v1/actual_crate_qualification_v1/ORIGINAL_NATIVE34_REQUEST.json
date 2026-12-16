@@ -1,0 +1,30 @@
+{
+  "host": "ai395",
+  "executable": "/usr/bin/python3.14",
+  "args": [
+    "-B",
+    "-c",
+    "import hashlib,sys\np=sys.argv.pop(1);raw=open(p,\"rb\").read();assert len(raw)==25480 and hashlib.sha256(raw).hexdigest()==\"eacbc242253e036519fdf2e191db18e7bc43b510f05dffb69892db914ada75f6\";sys.argv[0]=p;exec(compile(raw,p,\"exec\"),{\"__name__\":\"__main__\",\"__file__\":p})",
+    "/home/qq/wsp_runtime_verify_semantics_20261215_5177_v2/source_v2/run_native_verify_semantics_tests.py",
+    "--stage-result",
+    "/home/qq/wsp_runtime_verify_semantics_20261215_5177_v2/stage_v1/STAGE_RESULT.json",
+    "--stage-sha256",
+    "968e0abe8f18b239e33ec10b650d99e77bec80570cf8798ed20db1864c25e9c5",
+    "--toolchain-probe",
+    "/home/qq/wsp_runtime_rust_resource_probe_20261215_5177_v2/TOOLCHAIN_PROBE.json",
+    "--toolchain-probe-sha256",
+    "479dfebe508d56c45c858d624f70bd13d407cc88f64bfbbc29c097be93fc015f",
+    "--toolchain-index",
+    "1",
+    "--out",
+    "/home/qq/wsp_runtime_verify_semantics_20261215_5177_v2/test_attempt_v1",
+    "--cpu",
+    "0"
+  ],
+  "cwd": "/home/qq/wsp_runtime_verify_semantics_20261215_5177_v2",
+  "idempotency_key": "wsp-runtime-native-verify-real-crate-34-tests-20261215-5177-v2",
+  "timeout_seconds": 1860,
+  "nice": 10,
+  "cpu_quota_percent": 100,
+  "memory_max_bytes": 8589934592
+}

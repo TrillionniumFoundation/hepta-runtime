@@ -1,0 +1,49 @@
+{
+  "schema": "wsp-f64-chain-bounded-peer-note.v1",
+  "reviewer": "/root/cb85_stage_review",
+  "source": "agent original static review message",
+  "scope": [
+    "src/owner.rs",
+    "src/packet.rs"
+  ],
+  "reviewed_pins": {
+    "src/owner.rs": {
+      "bytes": 15666,
+      "sha256": "2caef414feb17571be30dedb345e62509405820b5054d36f77e1369dae6a9408"
+    },
+    "src/packet.rs": {
+      "bytes": 9929,
+      "sha256": "4c758ae4ba24f8fee8cb7a0de76d4faf6be040e095199db51c1ee728368cedbc"
+    }
+  },
+  "findings": "No substantive blocker in the two-file static scope; original intent is observe-only, opaque terminal/request binding, original failure custody, full u64, PreparedVerify full frame, pre-inverse three-way candidate byte check, parent reread and exact ROLLBACK path checked.",
+  "unreviewed_dependencies": [
+    "native::observe_terminal_output terminal/reap authority",
+    "PreparedVerify complete semantics",
+    "journal/artifact contracts"
+  ],
+  "execution": {
+    "Rust_build": 0,
+    "native": 0,
+    "H": 0
+  },
+  "suggestion": "Rename COMPLETE new_native_calls to chain_total_native_calls to avoid suggesting that an observe-only resume redispatches four calls.",
+  "applied_after_review": {
+    "type": "three counter names only",
+    "old_names": [
+      "new_native_calls",
+      "new_patch_calls",
+      "new_gate_calls"
+    ],
+    "new_names": [
+      "chain_total_native_calls",
+      "chain_total_patch_calls",
+      "chain_total_gate_calls"
+    ],
+    "owner_after": {
+      "bytes": 15690,
+      "sha256": "35d2c98e524a7de56d87adc02e725b15f8b0f8a4b7730d1cc2801f5f9ac61e72"
+    }
+  },
+  "not_full_project_or_production_qualification": true
+}

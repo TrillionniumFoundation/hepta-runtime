@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-B",
+      "-u",
+      "-c",
+      "# Copyright 2026 Muvon Un Limited\n# SPDX-License-Identifier: Apache-2.0\n\"\"\"Exact public source carrier entry; no H/provider/network operation.\"\"\"\nimport hashlib\nimport json\nimport sys\nimport traceback\n\ndef pairs(items):\n    out = {}\n    for key, value in items:\n        if key in out:\n            raise ValueError(\"DUPLICATE_JSON_KEY\")\n        out[key] = value\n    return out\n\ntry:\n    raw = sys.stdin.buffer.read(1048577)\n    if len(raw) != 282406 or hashlib.sha256(raw).hexdigest() != \"ff3b157c1a6046499e1c06e9b5ab292ead6b1271f5f39ff6c6eedd86eda7e738\":\n        raise ValueError(\"EXACT_STAGE_CARRIER\")\n    data = json.loads(raw, object_pairs_hook=pairs,\n                      parse_constant=lambda _: (_ for _ in ()).throw(ValueError(\"NONFINITE_JSON\")))\n    source = data[\"controls\"][\"stage_owner.py\"][\"content\"].encode(\"utf-8\")\n    if len(source) != 13521 or hashlib.sha256(source).hexdigest() != \"663ee18d86014ad4da24f86a1419f9868040b3c1f7301935a3390e93614d3b49\":\n        raise ValueError(\"EXACT_STAGE_OWNER\")\n    exec(compile(source, \"stage_owner.py\", \"exec\"),\n         {\"__name__\": \"__main__\", \"__file__\": \"/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v1/controls/stage_owner.py\",\n          \"CARRIER\": data, \"CARRIER_RAW\": raw})\nexcept SystemExit:\n    raise\nexcept BaseException as exc:\n    print(json.dumps({\"status\": \"OUTER_PREFLIGHT_FAILURE\", \"type\": type(exc).__name__,\n                      \"message\": str(exc)[:2000], \"traceback\": traceback.format_exc()[-8000:],\n                      \"Rust_build\": 0, \"Rust_tests\": 0, \"native\": 0, \"model\": 0}, sort_keys=True))\n    raise SystemExit(1)\n"
+    ],
+    "created_unix_ms": 1797415210169,
+    "cwd": "/home/qq",
+    "env_keys": [],
+    "executable": "/usr/bin/python3.14",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a27e4b8cb9-10ced-20ae4",
+    "idempotency_key": "wsp-f64-crate-copy-format-stage-20261215-5177-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a27e4b8cb9-10ced-20ae4",
+    "request_digest": "cebfb1d1e8a279360b256b5bb216bf82f2a19bfc8034786813a8981423b692a1",
+    "request_fingerprint": 14897821607474133000,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a27e4b8cb9-10ced-20ae4"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a27e4b8cb9-10ced-20ae4"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

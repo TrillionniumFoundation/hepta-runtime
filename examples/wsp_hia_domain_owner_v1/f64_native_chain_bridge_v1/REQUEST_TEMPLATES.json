@@ -1,0 +1,40 @@
+{
+  "schema": "wsp-f64-root-materialized-requests.v1",
+  "dispatch_ready": false,
+  "reason": "root must first qualify new actual Rust/source/binary/policy and materialize exact private byte PLAN",
+  "byte_stage": {
+    "host": "rog",
+    "executable": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "args": [
+      "-I",
+      "-B",
+      "-u",
+      "__CREATE_ONLY_STAGE_REMOTE_PY_PATH__",
+      "__EXACT_REMOTE_PAYLOAD_SHA256__"
+    ],
+    "stdin": "__EXACT_PRIVATE_REMOTE_PAYLOAD_BYTES__",
+    "timeout_seconds": 20,
+    "cpu_quota_percent": 100,
+    "memory_max_bytes": 134217728,
+    "idempotency_key": "wsp-f64-native-chain-axis1-byte-stage-5177-v1"
+  },
+  "native_calls": "materialize.py writes four full Runtime ProcessStartParams; no guessed hostjob/terminal",
+  "operator": {
+    "command": "wsp_f64_chain advance PLAN PLAN_SHA ROOT_PRIVATE_CONFIG CONFIG_SHA ACTUAL_RUNNER_SHA",
+    "outer_wall_seconds": 300,
+    "internal_wall_seconds": 270,
+    "original_key_rule": "same original only; no automatic retry or second owner"
+  },
+  "new_quality_evaluation": false,
+  "materialize_bootstrap": [
+    "python",
+    "-I",
+    "-B",
+    "-c",
+    "import runpy,sys; sys.path.insert(0,sys.argv[1]); sys.argv=sys.argv[2:]; runpy.run_path(sys.argv[0],run_name=\"__main__\")",
+    "__ABSOLUTE_SEALED_PACKAGE__",
+    "__ABSOLUTE_SEALED_PACKAGE__/materialize.py",
+    "__ROOT_BOUND_FLAGS__"
+  ]
+}
+
