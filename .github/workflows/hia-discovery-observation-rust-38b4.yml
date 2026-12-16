@@ -29,7 +29,6 @@ jobs:
         features: [all, no-default]
     env:
       HEPTA_HIA_BUILD_CONTRACT_PROFILE: ${{ matrix.contract_profile }}
-      CARGO_TARGET_DIR: ${{ runner.temp }}/hia-discovery-target
     steps:
       - name: Checkout fixed harness
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -54,6 +53,8 @@ jobs:
           /usr/bin/python3 -I -B "$GITHUB_WORKSPACE/observer/tools/audit/discovery_observation_ci/observe_discovery_harness.py" before --checkout "$GITHUB_WORKSPACE/observer" --output "$RUNNER_TEMP/hia-discovery-controls" --commit "$GITHUB_SHA"
       - name: Install pinned Rust test tooling
         shell: bash
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/hia-discovery-target
         run: |
           set -euo pipefail
           rustup toolchain install 1.95.0 --profile minimal
@@ -64,6 +65,7 @@ jobs:
         shell: bash
         env:
           TEST_FEATURE_MODE: ${{ matrix.features }}
+          CARGO_TARGET_DIR: ${{ runner.temp }}/hia-discovery-target
         run: |
           set -euo pipefail
           umask 022
