@@ -1,0 +1,318 @@
+{
+  "schema": "hepta.weightcode_scan.desktop_revision_v1",
+  "status": "SOURCE_ONLY_NOT_DISPATCHED",
+  "author_self_review": true,
+  "parent": {
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "commit": "2e24414223829573e662af421ce31ead122e01ce",
+    "prefix": "examples/wsp_observable_head_realization_v1/weightcode_scan_published_replay_v1/source"
+  },
+  "new_paths": {
+    "ROOT": "/home/qian-qi/wsp_weightcode_scan_published_replay_desktop_20261215_5177_v1",
+    "SOURCE": "/home/qian-qi/wsp_weightcode_scan_replay_desktop_source_20261215_5177_v1",
+    "ENTRY": "/home/qian-qi/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/bin/python",
+    "IMAGE": "/home/qian-qi/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/bin/python3.13",
+    "IMG_SHA": "2f0d1c19c42c46668594cf96d6daab014349ddf9bce5f8bbcb153041805f5bfb"
+  },
+  "common_exact_literal_diff": [
+    {
+      "path": "common.py",
+      "label": "isolated desktop task root",
+      "old": "ROOT = Path(\"/home/qq/wsp_weightcode_scan_published_replay_20261215_5177_v1\")",
+      "new": "ROOT = Path(\"/home/qian-qi/wsp_weightcode_scan_published_replay_desktop_20261215_5177_v1\")"
+    },
+    {
+      "path": "common.py",
+      "label": "observed entry and resolved image",
+      "old": "PYTHON = Path(\"/usr/bin/python3.14\")",
+      "new": "PYTHON = Path(\"/home/qian-qi/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/bin/python\")\nPYTHON_IMAGE = Path(\"/home/qian-qi/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/bin/python3.13\")"
+    },
+    {
+      "path": "common.py",
+      "label": "image bytes",
+      "old": "PYTHON_BYTES = 7477160",
+      "new": "PYTHON_BYTES = 29294624"
+    },
+    {
+      "path": "common.py",
+      "label": "image SHA",
+      "old": "PYTHON_SHA = \"52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41\"",
+      "new": "PYTHON_SHA = \"2f0d1c19c42c46668594cf96d6daab014349ddf9bce5f8bbcb153041805f5bfb\""
+    },
+    {
+      "path": "common.py",
+      "label": "CPython version",
+      "old": "require(sys.version_info[:3] == (3, 14, 4), \"CPython version differs from frozen profile\")",
+      "new": "require(sys.version_info[:3] == (3, 13, 12), \"CPython version differs from frozen profile\")"
+    },
+    {
+      "path": "common.py",
+      "label": "resolve entry but hash regular image",
+      "old": "require(Path(sys.executable).resolve() == PYTHON.resolve(), \"interpreter image differs\")\n    actual = pin(PYTHON, 32 << 20)",
+      "new": "require(PYTHON.resolve() == PYTHON_IMAGE, \"observed Python entry resolves differently\")\n    require(Path(sys.executable).resolve() == PYTHON_IMAGE, \"interpreter image differs\")\n    actual = pin(PYTHON_IMAGE, 32 << 20)"
+    },
+    {
+      "path": "common.py",
+      "label": "explicit image and entry receipt",
+      "old": "return {\"version\": sys.version, \"image\": str(PYTHON), **actual}",
+      "new": "return {\"version\": sys.version, \"entry\": str(PYTHON), \"image\": str(PYTHON_IMAGE), **actual}"
+    }
+  ],
+  "files": [
+    {
+      "path": "BYTE_STAGE_REQUEST.json",
+      "changed": true,
+      "parent": {
+        "bytes": 421,
+        "sha256": "e8a0ef7ddc250aec4cae0d4950e0d57414738d52c1a8547d0d5e06bd416853e8"
+      },
+      "active": {
+        "bytes": 510,
+        "sha256": "355842e10e5d126d7d5cd19a28ec77a43e9dfd4772c97626b9149a37b0a671dc"
+      }
+    },
+    {
+      "path": "DOWNLOAD_CONTRACT.json",
+      "changed": true,
+      "parent": {
+        "bytes": 9334,
+        "sha256": "a8d87eeb250651ffd51fdddc6bfd34e99ae746a07365bcf3deac8b991f2ae5a2"
+      },
+      "active": {
+        "bytes": 9660,
+        "sha256": "c4d38605adb71c424b6b6fc2cf2f10e3555ca66f8b25f24903ade84dd11ecc81"
+      }
+    },
+    {
+      "path": "ENV_BINDING_REQUEST.json",
+      "changed": true,
+      "parent": {
+        "bytes": 492,
+        "sha256": "c24c04171ff3feba39376f1b8766120d68006fb189bd6d2649511712e9897052"
+      },
+      "active": {
+        "bytes": 533,
+        "sha256": "0d65e80c74efa33b21a6b8c58e4edd437881aefc55593d419c9aa33aed8233bb"
+      }
+    },
+    {
+      "path": "ENV_SETUP_REQUEST.json",
+      "changed": true,
+      "parent": {
+        "bytes": 433,
+        "sha256": "2cc23227018a9e3953bef5a9d6c2ab8070d8dae8d97e151eb7dd416101444d9b"
+      },
+      "active": {
+        "bytes": 522,
+        "sha256": "4a739e015921387b0c31a9393ea1dd6f6e5b9c7f6998c4b73368fd83de2fb295"
+      }
+    },
+    {
+      "path": "HF_ORIGINAL_BINDINGS.json",
+      "changed": false,
+      "parent": {
+        "bytes": 4440,
+        "sha256": "accb2e4952ceb57d1af1e80b64fa3fa73c5b15c4ccc7c71d085d9be22d7e8b12"
+      },
+      "active": {
+        "bytes": 4440,
+        "sha256": "accb2e4952ceb57d1af1e80b64fa3fa73c5b15c4ccc7c71d085d9be22d7e8b12"
+      }
+    },
+    {
+      "path": "PROTOCOL.json",
+      "changed": true,
+      "parent": {
+        "bytes": 9927,
+        "sha256": "3148412f7a27995781b672655224e5fcf5482f3135861121509cb1f6b1a6fb72"
+      },
+      "active": {
+        "bytes": 11594,
+        "sha256": "dc74ea16c6a8dbadf1a26ad956d65e012b05c0d785086f60be43f5fee7f113cd"
+      }
+    },
+    {
+      "path": "RUNBOOK.md",
+      "changed": true,
+      "parent": {
+        "bytes": 3522,
+        "sha256": "a296483d14b5e02cace59e7600783c9f79f3019aa56403c06e9a74209fcd7b22"
+      },
+      "active": {
+        "bytes": 2930,
+        "sha256": "534da33055d952aecc237162d21f3b46ef685bc3ad765fb34df2e830cf2a03d3"
+      }
+    },
+    {
+      "path": "SCIENCE_REQUEST.json",
+      "changed": true,
+      "parent": {
+        "bytes": 495,
+        "sha256": "fb039fb66c7bcc8be0dd7ed327f374ceba08cb292ec22f2591549a16c6617da3"
+      },
+      "active": {
+        "bytes": 584,
+        "sha256": "3c65eaa7a45f97df9840f8224fa35c893581a22995168c83b1014808a5529537"
+      }
+    },
+    {
+      "path": "SOURCE_BINDINGS.json",
+      "changed": false,
+      "parent": {
+        "bytes": 10526,
+        "sha256": "9579a45865678eb48619b2eb995bb320e97ede796ab810508e4055ab64b91c75"
+      },
+      "active": {
+        "bytes": 10526,
+        "sha256": "9579a45865678eb48619b2eb995bb320e97ede796ab810508e4055ab64b91c75"
+      }
+    },
+    {
+      "path": "SOURCE_REVIEW.zh-CN.md",
+      "changed": true,
+      "parent": {
+        "bytes": 2599,
+        "sha256": "abf112c626477e4d888ce94b1a50b88ac69d098e8829b0aa77539d3240fbe690"
+      },
+      "active": {
+        "bytes": 2019,
+        "sha256": "e0178db572b99986734b55e82c4a5338cd1ad15f8c6f85dc63762e5d2fdc8e3f"
+      }
+    },
+    {
+      "path": "SOURCE_SEAL.json",
+      "changed": true,
+      "parent": {
+        "bytes": 2764,
+        "sha256": "0bda0fb26d22b3a5ebc51df14bf25b7712b3ecdb1a02dac67071879e8c126390"
+      },
+      "active": {
+        "bytes": 2752,
+        "sha256": "e2b7a8f494d2f37888bc0875f22c9cdbf5c18d670413926db9ae3442c4624128"
+      }
+    },
+    {
+      "path": "UPSTREAM_TREE.json",
+      "changed": false,
+      "parent": {
+        "bytes": 93643,
+        "sha256": "b535471aeac457398e50857152df6ae67a9cad97ee84e8bbd190653949e5ef9c"
+      },
+      "active": {
+        "bytes": 93643,
+        "sha256": "b535471aeac457398e50857152df6ae67a9cad97ee84e8bbd190653949e5ef9c"
+      }
+    },
+    {
+      "path": "common.py",
+      "changed": true,
+      "parent": {
+        "bytes": 6352,
+        "sha256": "4ba7487c538dd17af77f850984384b914192651afdfa93389e01778964c96318"
+      },
+      "active": {
+        "bytes": 6658,
+        "sha256": "a914abd4b8d22e18668e1cfbf5a3b49ab6405b71bd2571a824c359b96d108fd0"
+      }
+    },
+    {
+      "path": "environment_binding.py",
+      "changed": false,
+      "parent": {
+        "bytes": 4403,
+        "sha256": "310f4561f8715531c230ca925eb1d0926ed0b4f68e3be4fb5a9485c5918d6d84"
+      },
+      "active": {
+        "bytes": 4403,
+        "sha256": "310f4561f8715531c230ca925eb1d0926ed0b4f68e3be4fb5a9485c5918d6d84"
+      }
+    },
+    {
+      "path": "prepare_environment.py",
+      "changed": false,
+      "parent": {
+        "bytes": 6856,
+        "sha256": "75ffc2047687681a9d6df879e6e9b1abf08907295aff8d619fd28a5c5b5b252b"
+      },
+      "active": {
+        "bytes": 6856,
+        "sha256": "75ffc2047687681a9d6df879e6e9b1abf08907295aff8d619fd28a5c5b5b252b"
+      }
+    },
+    {
+      "path": "result_audit.py",
+      "changed": false,
+      "parent": {
+        "bytes": 4086,
+        "sha256": "18f1790ae3fd28777ef66aba60860fefd84e2a4536d4683410593e2c873cef6b"
+      },
+      "active": {
+        "bytes": 4086,
+        "sha256": "18f1790ae3fd28777ef66aba60860fefd84e2a4536d4683410593e2c873cef6b"
+      }
+    },
+    {
+      "path": "run_once.py",
+      "changed": false,
+      "parent": {
+        "bytes": 10417,
+        "sha256": "dab92926ff6ff51fd3657dac7ab3f3fc32db2def3fc596d6f85ce9b90614528f"
+      },
+      "active": {
+        "bytes": 10417,
+        "sha256": "dab92926ff6ff51fd3657dac7ab3f3fc32db2def3fc596d6f85ce9b90614528f"
+      }
+    },
+    {
+      "path": "stage_assets.py",
+      "changed": false,
+      "parent": {
+        "bytes": 11700,
+        "sha256": "f232561ec447fb2e47734786815bca957e4b98fd874663e3f3af50cfee92945d"
+      },
+      "active": {
+        "bytes": 11700,
+        "sha256": "f232561ec447fb2e47734786815bca957e4b98fd874663e3f3af50cfee92945d"
+      }
+    }
+  ],
+  "unchanged_science_sections": [
+    "fixed_case",
+    "prospective_science",
+    "acceptance",
+    "failure",
+    "scope",
+    "historical_record"
+  ],
+  "source_qualification": {
+    "bytes": 5712,
+    "sha256": "ee6c806ca3ba8e540974ce2d6bb4e59a52739540eb1a04abf52fe324a404c7e1",
+    "checks": 116,
+    "ast": 7,
+    "target_imports": 0,
+    "scope": "Author text/metadata/AST only; no Desktop execution."
+  },
+  "execution_sequence": [
+    "MATERIALIZE_SOURCE_REQUEST.json once",
+    "source/BYTE_STAGE_REQUEST.json once",
+    "source/ENV_SETUP_REQUEST.json once",
+    "source/ENV_BINDING_REQUEST.json once",
+    "Root reads actual environment binding and authorizes its exact SHA",
+    "source/SCIENCE_REQUEST.json once, replace only __EXACT_ENVIRONMENT_BINDING_SHA256__"
+  ],
+  "history": {
+    "ai395_failure_preserved": true,
+    "no_old_key_replay": true,
+    "new_desktop_environment_explicit": true
+  },
+  "limits": {
+    "scientific_program_and_batches_unchanged": true,
+    "science_H_memory_bytes": 4294967296,
+    "program_AS_bytes": 8589934592,
+    "science_H_wall_seconds": 420,
+    "command_wall_seconds": 360,
+    "original_program_wall_seconds": 300
+  },
+  "no_H_calls_by_author": true,
+  "no_ref_updates": true
+}
