@@ -1,0 +1,11 @@
+{
+  "schema": "wsp-f64-source-check-original-failure.v1",
+  "source": "LOCAL_SOURCE_CHECK.py",
+  "exit_code": 1,
+  "wall_time_seconds": 0.078497697,
+  "failure": "AssertionError: new_root_and_key",
+  "cause": "Local checker expected underscore-v4 inside the idempotency key, but frozen valid key uses hyphen-v4. Task directory remains underscore-v4.",
+  "no_h_or_Rust": true,
+  "production_sources_or_requests_changed": false,
+  "correction": "Only checker tests endswith('-v4'); source/control/request byte pins untouched."
+}
