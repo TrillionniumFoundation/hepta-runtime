@@ -1,0 +1,75 @@
+{
+  "schema": "wsp.python312.exact_archive_existing_ssh_relay.v1",
+  "status": "SOURCE_ONLY_NOT_DISPATCHED",
+  "original_archive": {
+    "bytes": 31012386,
+    "sha256": "cd332a11067f6b347839bc5f88a350b0bc00437a1e1db7629d66e03a7d4fba56",
+    "desktop_path": "/home/qian-qi/wsp_python312_full_archive_acquire_20261215_5177_v1/cpython-3.12.16+20261211-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
+    "rog_path": "/home/qian-qi/wsp_python312_full_archive_transport_20261215_5177_v1.tar.gz"
+  },
+  "actual_prior_authority": {
+    "desktop_acquisition_H": "1a27d7f83a7-10ced-1fc8d",
+    "status": "root-observed PASS",
+    "mac_probe_H": "1a27d875dc9-10ced-1fd26",
+    "probe_path": "/Users/qianqi/wsp_python312_mac_existing_ssh_aliases_20261215_5177_v1/RESULTS.json",
+    "probe_bytes": 4066,
+    "probe_sha256": "844e4f8121e96db0a31898e8025f3722cd6b8e50a17db9602cb710ee7ae4ca3d",
+    "source_variant_note": "Root corrected local HOME variable to TASK_HOME in actual probe; output identity above is authoritative."
+  },
+  "route": "Only existing /usr/bin/ssh -T with BatchMode=yes,ConnectTimeout=10,ConnectionAttempts=1,LogLevel=ERROR and aliases desktop-ts/rog-ts. Tool wholeSHA and complete -G config SHA must still match actual probe. No alternate endpoint, authentication or config mutation.",
+  "sequence": [
+    "Read exact actual probe. Rehash ssh binary and two effective configs locally.",
+    "Receiver opens exclusive new owner root, checks fixed target absent and free space, emits exact READY before sender starts.",
+    "One sender connection verifies fixed Desktop interpreter and archive; streams original archive once; rehashes unchanged source before exit.",
+    "Mac bounded pipe hashes incoming/forwarded bytes; no full archive in memory or local file.",
+    "Receiver verifies exact whole bytes/SHA and atomically hardlinks private received original into previously absent target; fsync/readback before COMPLETE.",
+    "Mac requires both SSH exits0, source unchanged receipt, exact destination COMPLETE and client stream hashes. No automatic restore is chained."
+  ],
+  "bounds": {
+    "logical_source_connects": 1,
+    "logical_destination_connects": 1,
+    "connect_s": 10,
+    "connection_attempts": 1,
+    "receiver_ready_s": 30,
+    "sender_alarm_s": 160,
+    "receiver_alarm_s": 160,
+    "stream_loop_s": 170,
+    "Mac_alarm_s": 210,
+    "H_process_group_s": 240,
+    "endpoint_AS": 536870912,
+    "endpoint_CPU_soft": 20,
+    "endpoint_CPU_hard": 21,
+    "receiver_FSIZE": 33554432,
+    "relay_pending_bytes_max": 1114112,
+    "transient_buffer_under_bytes": 3145728,
+    "diagnostic_bytes_per_stream": 65536,
+    "metadata_capture_bytes_per_stream": 262144,
+    "Mac_H_CPU_memory_fields": "Omitted: unsupported on Mac backend; no claim of H enforcement."
+  },
+  "recovery": "Unknown/timeout never starts another connection/key blindly; observe same Mac owner and fixed ROG receive task/target. No overwrites. Preserved partial original file and publication intent distinguish physical copy from controller outcome.",
+  "scope": {
+    "network": "only fixed SSH original byte copy",
+    "archive_content_decode": 0,
+    "target_python": 0,
+    "models": 0,
+    "arrays": 0,
+    "DP": 0,
+    "native": 0,
+    "solvers": 0,
+    "scientific_source_changes": 0,
+    "refs": 0
+  },
+  "limits": [
+    "Stable owned parent namespace is an operational condition; inode observations are not a full ABA proof.",
+    "Killing/reaping local SSH groups is not proof all remote descendants are quiescent. No scientific processes are started.",
+    "Effective configs are verified, not modified. Source control image is fixed; ROG3.14.4 is byte control only.",
+    "Original31MB archive stays compressed and byte-identical. Actual receipt data with network metadata remains private."
+  ],
+  "author_AST": {
+    "chunk_id": "99f4e6",
+    "wall_time_seconds": 0.00002631,
+    "exit_code": 0,
+    "original_token_count": 20,
+    "output": "{\"status\": \"PASS_AST_ONLY\", \"parses\": 4, \"imports\": 0, \"executions\": 0, \"H\": 0}\n"
+  }
+}
