@@ -46,11 +46,12 @@ The public branch base is
 frozen research base `6ca0a2a6dd7404901e49e725b57209ddfa1a4964`. Their Cargo.toml,
 Cargo.lock, formatting configuration and `.agents` tree are also unchanged.
 
-All 41 integration files are copied byte-for-byte from the V3 actual source
+All 42 integration files are copied byte-for-byte from the V3 actual source
 snapshot, SHA256
 `3868477fe15ffbf4cd4bde38f93a92325e25303ddcaf722e876a73dea6ed4ca0`.
-The only pre-existing source files replaced are `src/mcp/mod.rs` and
-`src/mcp/server.rs`. The complete server diff consists of the two WSP routes,
+The pre-existing source files replaced are `src/mcp/mod.rs`,
+`src/mcp/server.rs` and `src/mcp/weight_artifact.rs`. The last file includes the
+exact descriptor-bound preview helper used by the compiled staging owner. The complete server diff consists of the two WSP routes,
 their catalog entries, the F64 Linux visibility rule and its router test.
 The other 39 paths are new WSP source files. No Cargo dependency or unrelated
 Runtime implementation is changed. The deferred `runtime_entry.rs` design file
@@ -82,6 +83,15 @@ custody, raw-result exclusion and real router registration. This source
 qualification executed no model forward, scientific DP or native HIA call.
 Actual authenticated service qualification has its own independently retained
 HTTP/SSH/native-job evidence and cannot be inferred from compilation.
+
+The first full public-source CI run identified an integration omission: the
+41-file selection missed the compiled `weight_artifact::preview_with_roots`
+helper. The original public commit passed gates 1–2 and failed gate 3. The
+correction restores that exact qualified helper. Comparing all 532 `src` and
+Cargo/build configuration paths found no other difference between the actual
+compiled snapshot and that public checkout. The failure remains in the record;
+see `INTEGRATION_DEPENDENCY_CORRECTION.md`. A new complete CI run is required
+for the corrected commit.
 
 The complete project CI remains a separate required gate: both feature sets'
 locked checks and isolated full nextest suites, the release binaries/examples,

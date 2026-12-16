@@ -436,6 +436,27 @@ fn receipt(root: &Path, manifest: &Manifest, reused: bool) -> Value {
 	json!({"schema":"hepta.weight.native-artifact-receipt.v1","artifact_id":manifest.artifact_id,"kind":manifest.kind,"artifact_path":root.join(&manifest.artifact_id).join("model.safetensors"),"manifest_path":root.join(&manifest.artifact_id).join("manifest.json"),"source_sha256":manifest.source_sha256,"sha256":manifest.target_sha256,"byte_length":manifest.patch.source_size_bytes,"changed_bytes":manifest.changed_bytes,"exact_no_op":manifest.no_op,"reused":reused,"source_modified":false,"production_eligible":false,"behavior_evaluated":false})
 }
 
+/// Preview one exact patch on its pinned descriptor without publishing bytes.
+pub(super) async fn preview_with_roots(
+	params: &PatchTensorParams,
+	roots: &[PathBuf],
+) -> Result<(TensorPatch, String, u64)> {
+	let (mut source, before) =
+		super::rea_files::open_confined(Path::new(&params.path), roots).await?;
+	if before.len() > MAX_MODEL_BYTES {
+		bail!("native preview source exceeds 2 GiB");
+	}
+	let report =
+		super::rea_model::inspect_tensor_descriptor(&mut source, &params.tensor_name).await?;
+	let plan = weight_tensor::prepare(params, &report)?;
+	let (source_sha, target_sha, changed) = transform(&mut source, None, &plan).await?;
+	unchanged(&before, &source.metadata().await?)?;
+	if source_sha != params.expected_sha256 {
+		bail!("complete preview source identity differs");
+	}
+	Ok((plan, target_sha, changed))
+}
+
 pub(super) async fn apply_with_roots(
 	params: PatchTensorParams,
 	roots: &[PathBuf],
