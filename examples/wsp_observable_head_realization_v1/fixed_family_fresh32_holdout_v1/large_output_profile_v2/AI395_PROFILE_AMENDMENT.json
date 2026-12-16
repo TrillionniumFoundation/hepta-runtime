@@ -1,0 +1,158 @@
+{
+  "schema": "fresh32-custody-v2-ai395-control-amendment-v1",
+  "status": "NOT_EXECUTED",
+  "reason": "ROG actual ENOSPC; root authorized a separate existing AI395 control profile without a new probe",
+  "configured_host": "ai395",
+  "root": "/home/qq/wsp_fresh32_large_output_qualification_ai395_20261215_5177_v2",
+  "interpreter": {
+    "path": "/usr/bin/python3.14",
+    "version": [
+      3,
+      14,
+      4
+    ],
+    "bytes": 7477160,
+    "sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41"
+  },
+  "home": "/home/qq",
+  "cpu_affinity": [
+    0
+  ],
+  "source_changes": [
+    {
+      "path": "qualify_owner.py",
+      "before": "ROOT = Path(\"/home/qian-qi/wsp_fresh32_large_output_qualification_20261215_5177_v2\")",
+      "after": "ROOT = Path(\"/home/qq/wsp_fresh32_large_output_qualification_ai395_20261215_5177_v2\")"
+    },
+    {
+      "path": "qualify_owner.py",
+      "before": "PYTHON = Path(\"/home/qian-qi/.hepta-colab-releases/sdk-20261107-d2d977949417/venv/bin/python\")",
+      "after": "PYTHON = Path(\"/usr/bin/python3.14\")"
+    },
+    {
+      "path": "qualify_owner.py",
+      "before": "PYTHON_SHA = \"52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41\"",
+      "after": "PYTHON_SHA = \"52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41\"\nPYTHON_BYTES = 7477160\nPYTHON_VERSION = (3, 14, 4)\nQUALIFICATION_HOME = Path(\"/home/qq\")"
+    },
+    {
+      "path": "stage_qualification.py",
+      "before": "ROOT = Path(\"/home/qian-qi/wsp_fresh32_large_output_qualification_20261215_5177_v2\")",
+      "after": "ROOT = Path(\"/home/qq/wsp_fresh32_large_output_qualification_ai395_20261215_5177_v2\")"
+    },
+    {
+      "path": "stage_qualification.py",
+      "before": "PYTHON = Path(\"/home/qian-qi/.hepta-colab-releases/sdk-20261107-d2d977949417/venv/bin/python\")",
+      "after": "PYTHON = Path(\"/usr/bin/python3.14\")"
+    },
+    {
+      "path": "stage_qualification.py",
+      "before": "PYTHON_SHA = \"52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41\"",
+      "after": "PYTHON_SHA = \"52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41\"\nPYTHON_BYTES = 7477160\nPYTHON_VERSION = (3, 14, 4)\nQUALIFICATION_HOME = Path(\"/home/qq\")"
+    },
+    {
+      "path": "qualify_owner.py",
+      "before": "    need(Path(sys.executable).resolve() == PYTHON.resolve()\n         and sha(read(PYTHON.resolve(), 64 * 1024**2)) == PYTHON_SHA, \"existing exact SDK interpreter\")",
+      "after": "    python_raw = read(PYTHON.resolve(), PYTHON_BYTES)\n    need(Path(sys.executable).resolve() == PYTHON.resolve()\n         and tuple(sys.version_info[:3]) == PYTHON_VERSION\n         and len(python_raw) == PYTHON_BYTES and sha(python_raw) == PYTHON_SHA\n         and Path.home() == QUALIFICATION_HOME, \"exact AI395 control interpreter and home\")\n    qualification_profile = {\"configured_H_host\": \"ai395\", \"home\": str(Path.home()),\n        \"python_path\": str(PYTHON), \"python_version\": list(sys.version_info[:3]),\n        \"python_image\": {\"bytes\": len(python_raw), \"sha256\": sha(python_raw)},\n        \"scope\": \"pure control qualification only; not the qiqian Colab scientific profile\"}"
+    },
+    {
+      "path": "qualify_owner.py",
+      "before": "        \"maximum_test_children\": 1, \"launch_attempt_upper_bound\": 1,",
+      "after": "        \"qualification_profile\": qualification_profile,\n        \"maximum_test_children\": 1, \"launch_attempt_upper_bound\": 1,"
+    },
+    {
+      "path": "qualify_owner.py",
+      "before": "        \"tests_are_synthetic_control_only\": True, \"scientific_qualification_rerun\": False,",
+      "after": "        \"qualification_profile\": qualification_profile,\n        \"tests_are_synthetic_control_only\": True, \"scientific_qualification_rerun\": False,"
+    },
+    {
+      "path": "stage_qualification.py",
+      "before": "    need(Path(sys.executable).resolve() == PYTHON.resolve()\n         and pin(read(PYTHON.resolve(), 64 * 1024**2))[\"sha256\"] == PYTHON_SHA,\n         \"exact existing interpreter\")",
+      "after": "    python_raw = read(PYTHON.resolve(), PYTHON_BYTES)\n    need(Path(sys.executable).resolve() == PYTHON.resolve()\n         and tuple(sys.version_info[:3]) == PYTHON_VERSION\n         and pin(python_raw) == {\"bytes\": PYTHON_BYTES, \"sha256\": PYTHON_SHA}\n         and Path.home() == QUALIFICATION_HOME, \"exact AI395 control interpreter and home\")\n    qualification_profile = {\"configured_H_host\": \"ai395\", \"home\": str(Path.home()),\n        \"python_path\": str(PYTHON), \"python_version\": list(sys.version_info[:3]),\n        \"python_image\": pin(python_raw),\n        \"scope\": \"pure control qualification only; not the qiqian Colab scientific profile\"}"
+    },
+    {
+      "path": "stage_qualification.py",
+      "before": "        \"source_seal\": pin(seal_raw),",
+      "after": "        \"source_seal\": pin(seal_raw), \"qualification_profile\": qualification_profile,"
+    }
+  ],
+  "production_files_byte_identical_to_pre_AI395_v2": [
+    {
+      "path": "fresh32_output_contract.py",
+      "bytes": 5855,
+      "sha256": "246b46f5f12bda52559e7fd508c840adb7e40494852426a7994b321b36c140d2"
+    },
+    {
+      "path": "fresh32_raw_custody.py",
+      "bytes": 20860,
+      "sha256": "7f2b927371310164a6b55a0772b4ce141361fb53478f30075ea8a2f72a047216"
+    },
+    {
+      "path": "fresh32_collect_gate.py",
+      "bytes": 16080,
+      "sha256": "018510ef8d761bf2fd9ef370bdde02b67b9d04eeba736187c34a876022deabf3"
+    },
+    {
+      "path": "hepta_compute_base.py",
+      "bytes": 121627,
+      "sha256": "6e3e39cc30b0c555750f1a5604eef6475f653bf14990164f66ffd97f8b7cf0f9"
+    },
+    {
+      "path": "hepta_colab.py",
+      "bytes": 50146,
+      "sha256": "a14629f6da69ed50c10a979dce3b2312ba7056b2ab5b8c05d9835fb87b96cdf8"
+    },
+    {
+      "path": "remote_runner.py",
+      "bytes": 11500,
+      "sha256": "18ddb2bf929b2fe615b13e8551695f730ee54624547a0a65137dfb3fc78fdecf"
+    },
+    {
+      "path": "fresh32_eval_custody.py",
+      "bytes": 19784,
+      "sha256": "cabb2cb7ff1981df6dccd62c11e70b0e5353e0d2e5d8eff12690d60a4ce61a33"
+    },
+    {
+      "path": "qualify_transport.py",
+      "bytes": 33401,
+      "sha256": "e5f6daa6c9f3a1580c47306d971259daf1f757949cba69d2dffbee5289d5a24e"
+    },
+    {
+      "path": "SCIENTIFIC_SOURCE_CORPUS.json",
+      "bytes": 146795,
+      "sha256": "59e71c85c273cb8197a6eeac7fe121fbd8661b0edf7ed4910bfd3ff48bea6947"
+    },
+    {
+      "path": "colab_input_router.py",
+      "bytes": 9821,
+      "sha256": "e6eb62444bca3586b95c9072942fd8bd9aa2f3b7842b2d065b11fe2a5d9e2632"
+    },
+    {
+      "path": "colab_input_stage.py",
+      "bytes": 21412,
+      "sha256": "45f866184dcefa110afeafc0ee1865da78272b55debdf7431469dc789c3c8781"
+    },
+    {
+      "path": "bootstrap_fixed.py",
+      "bytes": 4445,
+      "sha256": "105f25a3a4160ba7f8bd3f7293ef9f1dca0cd4b78bf61d0b8bfe762e27cb3f7c"
+    },
+    {
+      "path": "runtime-files.json",
+      "bytes": 2141,
+      "sha256": "12621677c64557a6aaa7b77698fed9651d109b35587e327a83f1dc302d6d2274"
+    },
+    {
+      "path": "hepta-compute-fresh32-originals64-5177-v2",
+      "bytes": 296,
+      "sha256": "ef40a98b073068e944da852155e98b830d8ff9eaa4111556445ea94eba2b1435"
+    }
+  ],
+  "production_colab_account_and_paths_unchanged": true,
+  "scientific31_source_seal_sha256": "924a11da410b183bed5f2469725df76e6740a4156ee9466165dda81e1c7c0085",
+  "qualification_expected_checks": 55,
+  "qualification_actual_checks": 0,
+  "H_calls": 0,
+  "provider_calls": 0,
+  "scientific_calls": 0,
+  "root_supplied_metadata_only_no_new_probe": true
+}

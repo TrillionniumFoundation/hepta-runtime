@@ -1,0 +1,164 @@
+{
+  "schema": "fresh32-originals64-exact-minimal-patch-v2",
+  "source_only": true,
+  "changes": [
+    {
+      "file": "hepta_compute_base.py",
+      "old": "import colab_input_router as _colab_inputs\n",
+      "new": "import colab_input_router as _colab_inputs\nimport fresh32_output_contract as _fresh_output_policy\nimport fresh32_collect_gate as _fresh_output_gate\n"
+    },
+    {
+      "file": "hepta_compute_base.py",
+      "old": "        if len(intent[\"artifacts\"]) > 32 or set(intent[\"artifacts\"]) & {\"stdout\", \"stderr\"}:",
+      "new": "        if len(intent[\"artifacts\"]) > _fresh_output_policy.artifact_limit(provider, intent) or set(intent[\"artifacts\"]) & {\"stdout\", \"stderr\"}:"
+    },
+    {
+      "file": "hepta_compute_base.py",
+      "old": "        validate_provider_intent(provider or \"kaggle\", intent, payload)\n        fingerprint = digest(canonical(intent))",
+      "new": "        validate_provider_intent(provider or \"kaggle\", intent, payload)\n        _fresh_output_policy.check_plan(request_id, provider or \"kaggle\", intent)\n        fingerprint = digest(canonical(intent))"
+    },
+    {
+      "file": "hepta_compute_base.py",
+      "old": "    def collect(self, request_id, max_bytes=64 * 1024 * 1024):\n        if not 1 <= max_bytes <= 1024 * 1024 * 1024:\n            raise RouterError(\"INVALID_COLLECTION_BYTE_LIMIT\")\n        with self.store.request_lock(request_id):\n            record = self.store.get(request_id)",
+      "new": "    def collect(self, request_id, max_bytes=64 * 1024 * 1024):\n        if type(max_bytes) is not int or not 1 <= max_bytes <= _fresh_output_policy.COLLECTION_BYTES:\n            raise RouterError(\"INVALID_COLLECTION_BYTE_LIMIT\")\n        with self.store.request_lock(request_id):\n            record = self.store.get(request_id)\n            if max_bytes > _fresh_output_policy.record_limit(record):\n                raise RouterError(\"INVALID_COLLECTION_BYTE_LIMIT\")"
+    },
+    {
+      "file": "hepta_compute_base.py",
+      "old": "        if receipt.get(\"state\") not in COLAB_TERMINAL or receipt.get(\"cloud_execution_stopped\") is not True:\n            raise RouterError(\"RETAINED_TERMINAL_EVIDENCE_UNVERIFIED\")\n        return directory",
+      "new": "        if receipt.get(\"state\") not in COLAB_TERMINAL or receipt.get(\"cloud_execution_stopped\") is not True:\n            raise RouterError(\"RETAINED_TERMINAL_EVIDENCE_UNVERIFIED\")\n        self.verify_fresh_output_custody(record, directory)\n        return directory\n\n    def verify_fresh_output_custody(self, record, directory):\n        if not _fresh_output_policy.selected(record.get(\"intent\", {})):\n            return\n        try:\n            receipt = _fresh_output_gate.verify_collection(record, directory)\n        except (KeyError, TypeError, ValueError, OSError):\n            self.store.save(record, {\"event\": \"fresh32_original_custody_unconfirmed\"})\n            raise RouterError(\"FRESH32_ORIGINAL_CUSTODY_UNCONFIRMED\") from None\n        record[\"fresh32_output_custody\"] = receipt\n        self.store.save(record, {\"event\": \"fresh32_all_originals_verified_before_release\"})"
+    },
+    {
+      "file": "hepta_compute_base.py",
+      "old": "                self.store.save(record, {\"event\": \"artifacts_verified_and_retained\"})\n                if record[\"provider\"] == \"colab\":",
+      "new": "                self.store.save(record, {\"event\": \"artifacts_verified_and_retained\"})\n                self.verify_fresh_output_custody(record, directory)\n                if record[\"provider\"] == \"colab\":"
+    },
+    {
+      "file": "hepta_colab.py",
+      "old": "import colab_input_adapter as _private_inputs\n",
+      "new": "import colab_input_adapter as _private_inputs\nimport fresh32_output_contract as _fresh_output_policy\n"
+    },
+    {
+      "file": "hepta_colab.py",
+      "old": "        if len(names) != len(set(names)) or len(names) > 32 or set(names) & {\"stdout\", \"stderr\"}:",
+      "new": "        if len(names) != len(set(names)) or len(names) > _fresh_output_policy.adapter_limit(profile, idempotency_key, names, wall_seconds) or set(names) & {\"stdout\", \"stderr\"}:"
+    },
+    {
+      "file": "hepta_colab.py",
+      "old": "            if finished[\"state\"] in TERMINAL and finished.get(\"manifest\"):\n                for name in finished[\"manifest\"][\"entries\"]:",
+      "new": "            if (finished[\"state\"] in TERMINAL and finished.get(\"manifest\")\n                    and not _fresh_output_policy.large_job(finished)):\n                for name in finished[\"manifest\"][\"entries\"]:"
+    },
+    {
+      "file": "hepta_colab.py",
+      "old": "        try:\n            self._refresh(job_id, provider)\n            job = self._job(job_id)\n            if job[\"state\"] not in TERMINAL:\n                raise Conflict(\"artifact_requires_terminal_receipt\")",
+      "new": "        try:\n            # Only this exact research profile defers bulk reads to formal collect.\n            # Terminal receipt/manifest were authenticated and persisted by _refresh.\n            if not (_fresh_output_policy.large_job(job) and job[\"state\"] in TERMINAL and job.get(\"manifest\")):\n                self._refresh(job_id, provider)\n            job = self._job(job_id)\n            if job[\"state\"] not in TERMINAL:\n                raise Conflict(\"artifact_requires_terminal_receipt\")"
+    },
+    {
+      "file": "hepta_compute_base.py",
+      "old": "    def finish_collection(self, record, directory):\n        if _colab_inputs.enabled(record):\n            record[\"input_verification\"] = _colab_hook(_colab_inputs.attest, record, directory)",
+      "new": "    def finish_collection(self, record, directory):\n        if _fresh_output_policy.selected(record.get(\"intent\", {})):\n            custody = record.get(\"fresh32_output_custody\")\n            if not custody:\n                raise RouterError(\"FRESH32_ORIGINAL_CUSTODY_UNCONFIRMED\")\n            record[\"input_verification\"] = {\"state\": \"all_original_bytes_verified_before_task\",\n                \"sha256\": custody[\"input_attestation\"][\"sha256\"],\n                \"namespace_precondition\": \"exclusive owner\", \"checked_before_release\": True}\n        elif _colab_inputs.enabled(record):\n            record[\"input_verification\"] = _colab_hook(_colab_inputs.attest, record, directory)"
+    },
+    {
+      "file": "remote_runner.py",
+      "old": "# Strict folded-Base64 input release identity v2; original execution logic below is unchanged.\n",
+      "new": "# Fresh32 originals64 registered release identity v2; original execution logic below is unchanged.\n"
+    },
+    {
+      "file": "bootstrap_fixed.py",
+      "old": ".hepta-kaggle-adoption-releases/wsp-colab-private-inputs-folded-20261215-5177-v2",
+      "new": ".hepta-kaggle-adoption-releases/wsp-fresh32-originals64-20261215-5177-v2"
+    },
+    {
+      "file": "bootstrap_fixed.py",
+      "old": "\"reservation_retirement.py\",\"colab_input_stage.py\",\"colab_input_router.py\",\"colab_input_guard.py\"}",
+      "new": "\"reservation_retirement.py\",\"colab_input_stage.py\",\"colab_input_router.py\",\"colab_input_guard.py\",\n            \"fresh32_output_contract.py\",\"fresh32_raw_custody.py\",\"fresh32_collect_gate.py\"}"
+    },
+    {
+      "file": "hepta_compute_base.py",
+      "old": "                        for _ in range(1024):",
+      "new": "                        for _ in range(2048 if _fresh_output_policy.selected(record.get(\"intent\", {})) else 1024):",
+      "reason": "8MiB is SDK polling threshold, not a hard file-size bound. A failed payload can leave <=32MiB logs under FSIZE. New profile formal collect permits all2048 bounded16KiB pages per stream; defaults retain1024."
+    }
+  ],
+  "mechanical_exact_text_checks": [
+    {
+      "path": "hepta_compute_base.py",
+      "old": {
+        "bytes": 119906,
+        "sha256": "dcdeb2d6c3c15b3897d9db30475df54312097add7fc40a713cf07a6ca8948001"
+      },
+      "current": {
+        "bytes": 121627,
+        "sha256": "6e3e39cc30b0c555750f1a5604eef6475f653bf14990164f66ffd97f8b7cf0f9"
+      },
+      "hunks": 8,
+      "forward_exact": true,
+      "reverse_exact": true
+    },
+    {
+      "path": "hepta_colab.py",
+      "old": {
+        "bytes": 49656,
+        "sha256": "e795a8f0c2bfd368f2647cafb82473fc25ffa44d4294f26cd5b642cac80e9e1c"
+      },
+      "current": {
+        "bytes": 50146,
+        "sha256": "a14629f6da69ed50c10a979dce3b2312ba7056b2ab5b8c05d9835fb87b96cdf8"
+      },
+      "hunks": 4,
+      "forward_exact": true,
+      "reverse_exact": true
+    },
+    {
+      "path": "remote_runner.py",
+      "old": {
+        "bytes": 11496,
+        "sha256": "ede149403090f253db3217f34c0c694ebeb36f2e1f204b90a313adffdccd1ac3"
+      },
+      "current": {
+        "bytes": 11500,
+        "sha256": "18ddb2bf929b2fe615b13e8551695f730ee54624547a0a65137dfb3fc78fdecf"
+      },
+      "hunks": 1,
+      "forward_exact": true,
+      "reverse_exact": true
+    },
+    {
+      "path": "bootstrap_fixed.py",
+      "old": {
+        "bytes": 4360,
+        "sha256": "aaf371820f7327904e94fe67b2dd3a6de689d08f48c430bd7adc8821c1a1c2b1"
+      },
+      "current": {
+        "bytes": 4445,
+        "sha256": "105f25a3a4160ba7f8bd3f7293ef9f1dca0cd4b78bf61d0b8bfe762e27cb3f7c"
+      },
+      "hunks": 2,
+      "forward_exact": true,
+      "reverse_exact": true
+    }
+  ],
+  "new_helpers": [
+    "fresh32_output_contract.py",
+    "fresh32_raw_custody.py",
+    "fresh32_collect_gate.py"
+  ],
+  "scientific_source_modified": false,
+  "original_runner_after_first_newline_equal": true,
+  "checks_are_text_only_not_Python_execution": true,
+  "prior_authority": {
+    "router": {
+      "repo": "TrillionniumFoundation/hepta-runtime",
+      "package_blob": "430af0deb42a0fc9b7b52b38da1cdb55571b87ed"
+    },
+    "adapter_blob": "14bbf52a358556e498cf69aa2967704dd86fae2a",
+    "runner_blob": "99e5463b5d1818c4e36c7d1ba1d2b3ea4883ff43",
+    "bootstrap_blob": "3195d4f269230832fc2ea7fc450b45ad7eced24d",
+    "dispatcher_blob": "a7d27ccb12cf9e3e9216b9ddc74beea00a38eb79"
+  },
+  "unexecuted_v1_manifest": "0cb213447f8944c355c1cd900025155cde619080",
+  "helper_semantics_changed_from_unexecuted_v1": [
+    "complete scientific manifest chain",
+    "per-FD close exception collection",
+    "new-profile log collection covers32MiB failure overshoot; old1024-page default retained"
+  ]
+}
