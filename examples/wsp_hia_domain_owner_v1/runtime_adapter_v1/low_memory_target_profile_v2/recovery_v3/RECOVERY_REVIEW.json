@@ -1,0 +1,116 @@
+{
+  "schema": "wsp-rust-lowmem-explicit-recovery-v3",
+  "client_date": "2026-12-14",
+  "original_unknown_job": "1a27d306cd7-10ced-1f621",
+  "retirement": {
+    "audit_recorded": true,
+    "business_effects_reverted": false,
+    "created_unix_ms": 1797396798893,
+    "current_process_quiescence_verified": false,
+    "directory_identity": {
+      "device": 66306,
+      "inode": 115761877,
+      "uid": 1000
+    },
+    "fence_bytes": 823,
+    "fence_sha256": "c0521ae717a6f33288d02320510a551c81dcb6c3b99daa40cef12912735e6eda",
+    "future_original_launch_fenced": true,
+    "historical_execution_outcome": "unknown",
+    "job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a27d306cd7-10ced-1f621",
+    "job_id": "1a27d306cd7-10ced-1f621",
+    "launch_lock_identity": {
+      "device": 66306,
+      "inode": 115761878,
+      "uid": 1000
+    },
+    "old_start_helper_sha256": "b4a01e3fb1f7f24b174948d804dab7857e339900d36f29436e1023750166c2ec",
+    "original_request_must_not_be_replayed": true,
+    "request_digest": "99fbf67e2ab6161c63ada89baaefe57d8d51b884eda7a8cbfc34d9ca46f211c5",
+    "retirement_observed_unix_ms": 1797396798895,
+    "retirement_publication_confirmed": true,
+    "reused_retirement": false,
+    "schema": "hepta.process-retire-unobserved-result.v1",
+    "state": "retired_unobserved",
+    "unit": "hepta-runtime-job-1a27d306cd7-10ced-1f621"
+  },
+  "unit_after_fence": {
+    "services": [
+      {
+        "exit_code": 0,
+        "name": "hepta-runtime-job-1a27d306cd7-10ced-1f621",
+        "observations": [
+          {
+            "exit_code": 0,
+            "observation_complete": true,
+            "properties": {
+              "ActiveState": "inactive",
+              "Description": "hepta-runtime-job-1a27d306cd7-10ced-1f621.service",
+              "ExecMainStatus": "0",
+              "InvocationID": "",
+              "LoadState": "not-found",
+              "MainPID": "0",
+              "Result": "success",
+              "SubState": "dead",
+              "UnitFileState": ""
+            },
+            "properties_truncated": [],
+            "scope": "system",
+            "stderr": "",
+            "stderr_truncated": false
+          },
+          {
+            "exit_code": 0,
+            "observation_complete": true,
+            "properties": {
+              "ActiveState": "inactive",
+              "Description": "hepta-runtime-job-1a27d306cd7-10ced-1f621.service",
+              "ExecMainStatus": "0",
+              "InvocationID": "",
+              "LoadState": "not-found",
+              "MainPID": "0",
+              "Result": "success",
+              "SubState": "dead",
+              "UnitFileState": ""
+            },
+            "properties_truncated": [],
+            "scope": "user",
+            "stderr": "",
+            "stderr_truncated": false
+          }
+        ],
+        "properties": {
+          "LoadState": "not-found"
+        },
+        "resolution": "not_found",
+        "resolution_complete": true,
+        "scope": null,
+        "stderr": ""
+      }
+    ]
+  },
+  "namespace_after_fence": {
+    "paths": [
+      {
+        "path": "/home/qq/wsp_runtime_adapter_unit_lowmem_source_20261215_5177_v2",
+        "exists": false
+      },
+      {
+        "path": "/home/qq/wsp_runtime_adapter_unit_actual_20261215_5177_v2",
+        "exists": false
+      }
+    ],
+    "model_calls": 0,
+    "writes": 0
+  },
+  "historical_original_execution": "unknown",
+  "original_request_replay": false,
+  "new_source": "/home/qq/wsp_runtime_adapter_unit_lowmem_source_20261215_5177_v3",
+  "new_output": "/home/qq/wsp_runtime_adapter_unit_actual_20261215_5177_v3",
+  "source_packet": {
+    "bytes": 23627,
+    "sha256": "832c1cabe08cbbea12733b4e725c94c0fe3bcf569c7a0120229001d0e9f4ce29"
+  },
+  "rationale": "Original request permanently fenced; its unit is inactive/not-found and both exact proposed source/output namespaces are absent at observation. Separate create-only source stage followed by reviewed isolated execution; no assertion that the earlier request never executed.",
+  "changes_to_frozen_runner": 0,
+  "changes_to_tests": 0
+}
