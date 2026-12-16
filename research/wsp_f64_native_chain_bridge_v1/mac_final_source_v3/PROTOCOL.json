@@ -1,0 +1,179 @@
+{
+  "schema": "wsp-f64-mac-final-source-and27-protocol.v3",
+  "status": "NOT_RUN",
+  "stage": {
+    "request": "UNEXECUTED_STAGE_REQUEST.json",
+    "key": "wsp-f64-mac-same-source-byte-stage-20261215-5177-v3",
+    "root": "/Users/qianqi/wsp_f64_native_chain_bridge_20261215_5177_mac_v3",
+    "limits": {
+      "owner_wall": 600,
+      "finalization_alarm": 20,
+      "H_timeout": 640,
+      "cpu_parent_soft": 180,
+      "cpu_parent_hard": 900,
+      "file_cap": 536870912,
+      "free_disk_min": 12884901888,
+      "inherited_AS": "preserved unchanged",
+      "source_network_requests": 1,
+      "socket_timeout": 45,
+      "subprocesses": 0,
+      "RSS_hard_limit": "NOT_CLAIMED",
+      "work_wall": 540,
+      "finalization_reserve": 60,
+      "post_audit": 40,
+      "receipt": 20
+    },
+    "data_source": {
+      "url": "https://codeload.github.com/TrillionniumFoundation/hepta-runtime/tar.gz/6ca0a2a6dd7404901e49e725b57209ddfa1a4964",
+      "requests": 1,
+      "retry": false,
+      "compressed_cap": 134217728,
+      "expanded_tar_cap": 314572800,
+      "regular_files": 11014,
+      "regular_bytes": 249982786,
+      "identity": "Recompute complete Git tree including modes from all original base blobs; require fixed 8f71f75076a2a2919fe5764446522bbbf4444017 before source acceptance."
+    },
+    "source_processes": 0,
+    "git_processes": 0,
+    "automatic_retry": false,
+    "outputs": [
+      "STAGE_RESULT.json",
+      "SOURCE_SNAPSHOT.json",
+      "BASE.codeload.original.tar.gz",
+      "BASE.original.tar",
+      "UNEXECUTED_QUALIFICATION_REQUEST.json"
+    ]
+  },
+  "qualification": {
+    "status": "NOT_RUN",
+    "key": "wsp-f64-mac-same-source-new27-20261215-5177-v3",
+    "root_readback_and_GO_required": true,
+    "source_snapshot": {
+      "bytes": 2093063,
+      "sha256": "a4f56fe07c8cee3cbed2348eb7e5684648b7e330fbd6ce6e05198f98e6ff79d6"
+    },
+    "source_counts": {
+      "files": 11041,
+      "bytes": 250185556
+    },
+    "tests": 27,
+    "limits": {
+      "owner_wall": 2400,
+      "finalization_alarm": 20,
+      "H_timeout": 2460,
+      "cpu_parent_soft": 120,
+      "cpu_parent_hard": 2400,
+      "child_fsize": 536870912,
+      "logs_total": 268435456,
+      "stdout_each": 33554432,
+      "stderr_each": 16777216,
+      "free_disk_min": 12884901888,
+      "reclaimable_memory_estimate_min": 8589934592,
+      "cargo_build_jobs": 1,
+      "hard_cpu_affinity": "NOT_AVAILABLE_OR_CLAIMED",
+      "job_aggregate_memory_enforced": false,
+      "H_cpu_memory_fields_omitted": true,
+      "inherited_AS": "preserve unchanged",
+      "parent_rss_stop_bytes": 1073741824,
+      "command_rss_stop_max": 8589934592,
+      "build_group_rss_stop_bytes": 6442450944,
+      "rss_sampling_seconds": 1,
+      "sample_query_wall_max": 2,
+      "hard_limits": "per-process CPU/FSIZE/CORE and owner/command wall only",
+      "rss_threshold_is_hard_limit": false,
+      "escaped_sessions_memory": "not observed or claimed",
+      "clippy_frontend": "direct exact cargo-clippy path with explicit second argv clippy",
+      "work_wall": 2280,
+      "finalization_reserve": 120,
+      "reap": 40,
+      "post_audit": 60,
+      "receipt": 20,
+      "SIGXCPU": "Caught controlled failure; original120CPU soft/2400hard unchanged.",
+      "reap_receipt_cap": 8388608
+    },
+    "exact_commands": "4 version reads, SDK/VM admission, fmt, build test/list, 27 individually named tests, build operator, strict all-target/all-feature Clippy -D warnings",
+    "operator_invoked": false,
+    "HIA_native_calls": 0,
+    "model_calls": 0,
+    "production_config_written": false
+  },
+  "source_reuse": {
+    "base_commit": "6ca0a2a6dd7404901e49e725b57209ddfa1a4964",
+    "base_tree": "8f71f75076a2a2919fe5764446522bbbf4444017",
+    "old_archive": {
+      "path": "/Users/qianqi/wsp_f64_native_chain_mac_inputs_20261215_5177_v1/SOURCE_OVERLAYS.original.zip",
+      "bytes": 767516,
+      "sha256": "ed943772096390a2586540e504803bb3350600aa40693d3ba52520130142861f"
+    },
+    "old_archive_members": 32,
+    "old_overlays": 29,
+    "final_overlays": 30,
+    "delta": {
+      "bytes": 126341,
+      "sha256": "3f6035c9548018c1a81fdbe498a145177cacf70c1bc9246c3e94fcf2e5054a98"
+    },
+    "changes": 11,
+    "final_Rust_source": "Exactly final two-lint source from Linux v5r2; no new Rust logic in this Mac package."
+  },
+  "failure_retention": {
+    "new_commands": "Durable INTENT before Popen; STARTED with actual PID immediately after Popen; complete failure RESULT even when cleanup fails.",
+    "EPERM": "UNKNOWN, not group absence or success.",
+    "historical_fetch": "No signal, retry, resume, or adoption. Prior cleanup remains UNKNOWN.",
+    "owner_budget": "2280s work then reserved40s reap60s post-audit20s receipt; total2400/H2460 unchanged.",
+    "stage_budget": "540s source work then40s final byte audit20s receipt; total600/H640.",
+    "raw_files": "Bounded original stdout/stderr; each intent/start/result and final source/tool identities. Failure caps or IO leave incomplete status, never PASS.",
+    "unknown": "Observe only original request/key/root. No automatic second attempt."
+  },
+  "platform": {
+    "observed": {
+      "repository": "TrillionniumFoundation/heptatrader",
+      "commit": "bd36efd66ceb1c95a2c6eac6e7aa1e3269b7c4d6",
+      "metadata": {
+        "path": "research/wsp_f64_mac_controller_metadata_v1/actual/RESULTS.json",
+        "bytes": 18201,
+        "sha256": "e90053d5fdc1bb8971fd9c28dd902e822e00a61e9f0614c936577ac14345a34f"
+      },
+      "export": {
+        "path": "research/wsp_f64_source_overlay_transport_v1/actual/RESULTS.json",
+        "bytes": 5958,
+        "sha256": "b343bcb8f1794d677ae11ea2fea6515c686cd2d981f2df04588fa24a982c61b2"
+      }
+    },
+    "resources": "Darwin inherited AS unchanged. CPU/FSIZE/CORE and wall are enforced; RSS is only sampled stop policy, not MemoryMax, no escaped-session memory claim.",
+    "config": "Hash current explicit Runtime config; no config contents emitted, no original config mutation. This does not prove the old service has loaded those disk bytes.",
+    "Cargo": "Normal existing offline dependency cache only. Missing dependency fails; no implicit install or network fetch. Source Git process not used.",
+    "disk": "12GiB observed free + new1MiB write probe. Not a hard build-output quota."
+  },
+  "validation": {
+    "actual_local_control_checks": 14,
+    "raw_failure_preserved": true,
+    "production_helper_unchanged_by_fixture_fix": true,
+    "final_AST": 4,
+    "Rust_commands_executed": 0,
+    "H": 0,
+    "native": 0,
+    "model": 0,
+    "note": "The first fixture had the wrong mock signature and failed before any real subprocess. Fixing only the fixture produced14 PASS. Final8MiB reap-receipt cap and config were then AST/pin checked; helpers under14 controls are byte-identical."
+  },
+  "acceptance": [
+    "Root whole-byte review of stage result, final source snapshot, source archive/tree pins and generated request.",
+    "Subsequent unique Mac qualification requires authoritative exit0, durable original logs, all27 named tests, fmt/build/operator/strictClippy0, full unchanged source/tools/config, complete owned-group reaping.",
+    "A→AXIS1 four native calls remain a later distinct task; no full ModelStore/writer fence/production acceptance is implied."
+  ],
+  "existing_input_stage": {
+    "job": "1a27f2e3dab-10ced-215ad",
+    "digest": "688a6fc682333bb5cecf9e473b73b518cc10224cca2a3bf519c671ae6a350abf",
+    "root": "/Users/qianqi/wsp_f64_native_chain_bridge_axis1_actual_20261215_5177_v1",
+    "result": {
+      "bytes": 10293,
+      "sha256": "432d75ee3f4ffe238b3a283f1d3949c9b570c5cb08a9b07f07dd5d4c60ff7857"
+    },
+    "complete": {
+      "bytes": 248,
+      "sha256": "967e95570ea7fb73409f5daf4c9eaddd1b55a900ce259c84c7eafe658796e15a"
+    },
+    "files": 37,
+    "bytes": 844991,
+    "scope": "Parent-authoritative actual byte custody, not re-executed or newly re-read by this agent."
+  }
+}
