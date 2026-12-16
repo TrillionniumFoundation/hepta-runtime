@@ -1,0 +1,94 @@
+{
+  "schema": "create-only-source-staging-plan-v1",
+  "execution": false,
+  "task_root": "/home/qian-qi/wsp_joint3_t4_point_alignment_20261215_5177_v1",
+  "source_root": "/home/qian-qi/wsp_joint3_t4_point_alignment_20261215_5177_v1/source_v1",
+  "control_root": "/home/qian-qi/wsp_joint3_t4_point_alignment_20261215_5177_v1/control",
+  "files": {
+    "source_v1/wordbox.py": {
+      "bytes": 5779,
+      "sha256": "246b711408b2178931a3c7cd00646666a89f572d877cd670ff2ecf18bf7c22b7"
+    },
+    "source_v1/common.py": {
+      "bytes": 4475,
+      "sha256": "6f6206c5e2f8ce55aff362fb268e1bc094fdcf6326c7619b7df60f5cf2ddc5d0"
+    },
+    "source_v1/audit_common.py": {
+      "bytes": 8263,
+      "sha256": "718b7f37b9b0f54e2a3f7116ad5c0dec72395aa2ff7af503dc382ddcd7e12a53"
+    },
+    "source_v1/audit_view.py": {
+      "bytes": 5209,
+      "sha256": "e3337d0254719b1a3b8dfa4b284b3d733bec11fd69070d2ae8576fc84a4e97ee"
+    },
+    "source_v1/capture_io.py": {
+      "bytes": 4738,
+      "sha256": "c193b3f6c847f49d28c4248af1f0b92e081ca0cea929b04d749fe22fc9501f72"
+    },
+    "source_v1/point_alignment.py": {
+      "bytes": 7665,
+      "sha256": "0dd51089152b48bd2070260d10dc1b12044c48ee43baecd728eab43c77b3ac5e"
+    },
+    "source_v1/point_authority.py": {
+      "bytes": 6600,
+      "sha256": "9ecf48500f8f9c1504e9324dcc57f42e3cfc3227c34071693856b599cafad303"
+    },
+    "source_v1/run_alignment.py": {
+      "bytes": 7706,
+      "sha256": "dfd6213a003aea939a1f8758168fdb0ff0f630cec5ce72d1b9f66ad72dc67676"
+    },
+    "source_v1/limits.py": {
+      "bytes": 580,
+      "sha256": "428756855ef3bc8f864b13c117383f2a0fa193f406501fdc4f1dcd6fadc9836e"
+    },
+    "source_v1/owner.py": {
+      "bytes": 5600,
+      "sha256": "959c6c98141c33b600ead4ece044d8b860e29791fd7b9dd7e25a7d88f00fe0ec"
+    },
+    "source_v1/INPUT_PINS.json": {
+      "bytes": 29722,
+      "sha256": "a297378657406db76739d353bbf62d52773f407cb547981944834283279a8f7f"
+    },
+    "source_v1/ROLE_PATHS.json": {
+      "bytes": 22108,
+      "sha256": "febc7b04c250ebe6d44592a6c65abdb71f784e08e39ab36d0176872f52701545"
+    },
+    "source_v1/PROTOCOL_FROZEN.json": {
+      "bytes": 5862,
+      "sha256": "5e88fb3eb18630cadb4a1b31800c99473346136645ca21625a238a9ac3c06163"
+    },
+    "source_v1/README.zh-CN.md": {
+      "bytes": 2445,
+      "sha256": "e995aac1a981a7cb4fa36ab5aad83ead198ae3b398a9d68f2e92768fcbefdcc2"
+    },
+    "source_v1/SOURCE_REFERENCES.json": {
+      "bytes": 1715,
+      "sha256": "cb496fefab7244f6cad0e7ae0c68dc52fcbc3c3c2e3ae85b415490f6004bf091"
+    },
+    "source_v1/SOURCE_SEAL.json": {
+      "bytes": 2101,
+      "sha256": "1a038bf8956f219024217971314e9603786a0354b41001fd9b49b91839400fb5"
+    }
+  },
+  "control_files": {
+    "REQUEST.json": {
+      "bytes": 1368,
+      "sha256": "36f9c20162eca6218214788c61e5ee0e7125e7691a0f090e14c2b0d01a438fc0"
+    },
+    "H_REQUEST_PENDING_GO.json": {
+      "bytes": 1001,
+      "sha256": "4abcb9620da60f00e3ce90bcda6af8e70e5140af16701852b8300e3f2f7183fd"
+    }
+  },
+  "rules": [
+    "create-only fresh task/source/control directories; on EEXIST compare all exact bytes or stop",
+    "source root exactly16 files; control kept outside source",
+    "all source/per-member UTF8 SHA checked before dispatch",
+    "do not import source or read numeric input data during staging",
+    "one later root-reviewed H start; no start in staging"
+  ],
+  "numeric_inputs_count": 172,
+  "numeric_input_bytes": 30137746,
+  "copy_numeric_inputs": false,
+  "update_refs": false
+}
