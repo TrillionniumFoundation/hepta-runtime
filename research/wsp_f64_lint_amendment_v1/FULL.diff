@@ -1,0 +1,658 @@
+--- old/src/mcp/wsp_domain_owner/mod.rs
++++ new/src/mcp/wsp_domain_owner/mod.rs
+@@ -7,7 +7,9 @@
+ pub(crate) mod native_domain_verify;
+ pub(crate) mod native_receipt_adapter;
+ pub(crate) mod owner_contract;
+-pub(crate) mod runtime_entry;
++// runtime_entry.rs remains an unintegrated dispatch design, outside this module graph.
++// No qualified durable ModelStore consumes that seam. The operator-only F64 chain
++// below does not turn this deferred production requirement into a completed owner.
+ pub(crate) mod staging;
+ 
+ use crate::mcp::runtime::caller_scope::OwnerScope;
+--- old/src/mcp/wsp_domain_owner/owner_contract.rs
++++ new/src/mcp/wsp_domain_owner/owner_contract.rs
+@@ -3,6 +3,8 @@
+ //! Typed model-domain admission and recovery decisions. No filesystem or FFI.
+ //! An operator-owned store must authenticate its Snapshot under a shared writer
+ //! fence. A JSON request or this pure module cannot supply that authority.
++//! Snapshot admission and recovery are test-only reference decisions; the live
++//! F32 staging and isolated F64 owner use their own concrete storage contracts.
+ 
+ use anyhow::{bail, Context, Result};
+ use rmcp::schemars;
+@@ -53,6 +55,7 @@
+ 
+ #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+ #[serde(rename_all = "snake_case")]
++#[cfg(test)]
+ pub enum EffectPhase {
+ 	Idle,
+ 	PendingOriginal,
+@@ -64,6 +67,7 @@
+ 
+ #[derive(Clone, Debug, Serialize, Deserialize)]
+ #[serde(deny_unknown_fields)]
++#[cfg(test)]
+ pub struct PendingIdentity {
+ 	pub operation_key: String,
+ 	pub host: String,
+@@ -74,6 +78,7 @@
+ 
+ #[derive(Clone, Debug, Serialize, Deserialize)]
+ #[serde(deny_unknown_fields)]
++#[cfg(test)]
+ pub struct Snapshot {
+ 	pub schema: String,
+ 	pub principal: String,
+@@ -85,12 +90,14 @@
+ }
+ 
+ #[derive(Clone, Debug, Eq, PartialEq)]
++#[cfg(test)]
+ pub enum Admission {
+ 	PrepareSingleEffect,
+ 	ObserveOriginal(PendingIdentity),
+ 	RejectForReconciliation,
+ }
+ 
++#[cfg(test)]
+ impl PartialEq for PendingIdentity {
+ 	fn eq(&self, other: &Self) -> bool {
+ 		self.operation_key == other.operation_key
+@@ -100,6 +107,7 @@
+ 			&& self.before_state_sha256 == other.before_state_sha256
+ 	}
+ }
++#[cfg(test)]
+ impl Eq for PendingIdentity {}
+ 
+ pub fn decimal(value: &str) -> Result<u64> {
+@@ -141,6 +149,7 @@
+ 
+ /// Must be called while holding the model's durable writer admission fence.
+ /// A pending operation always retains its original identity; no replacement key.
++#[cfg(test)]
+ pub fn admit(
+ 	principal: &str,
+ 	profile: &str,
+@@ -208,6 +217,7 @@
+ 
+ /// Counter arithmetic only. Physical restoration and durable commit are separate.
+ /// Fresh generation for the original parent content invalidates all older handles.
++#[cfg(test)]
+ pub fn restored_counters(
+ 	high: &str,
+ 	epoch: &str,
+@@ -228,6 +238,7 @@
+ }
+ 
+ #[derive(Clone, Copy, Debug, Eq, PartialEq)]
++#[cfg(test)]
+ pub enum RecoveryDecision {
+ 	ObserveSameOriginal,
+ 	ReconstructExactReturnedState,
+@@ -239,6 +250,7 @@
+ /// These booleans are internal verifier facts, not deserializable public inputs.
+ /// The verifier must derive them from the original opaque NativeTerminalOutput,
+ /// original full ledger and whole-artifact bytes. This is a decision table only.
++#[cfg(test)]
+ pub struct RecoveryFacts {
+ 	pub(crate) original_terminal_authenticated: bool,
+ 	pub(crate) original_request_exact: bool,
+@@ -252,6 +264,7 @@
+ 	pub(crate) all_words_canonical_and_original_gzip_restored: bool,
+ }
+ 
++#[cfg(test)]
+ pub fn recover(facts: &RecoveryFacts) -> RecoveryDecision {
+ 	if facts.inverse_intent_already_present {
+ 		if !facts.inverse_terminal_authenticated {
+--- old/src/mcp/wsp_domain_owner/staging.rs
++++ new/src/mcp/wsp_domain_owner/staging.rs
+@@ -1,3 +1,4 @@
++// Copyright 2026 Muvon Un Limited
+ // Copyright 2026 TrillionniumFoundation
+ // SPDX-License-Identifier: Apache-2.0
+ //! Opt-in immutable F32 staging; never a production checkpoint pointer.
+@@ -12,8 +13,14 @@
+ #[path = "staging_types.rs"]
+ mod types;
+ use crate::mcp::runtime::caller_scope::OwnerScope;
+-use anyhow::{bail, Context, Result};
+-pub use types::{Handle, Operation, Request};
++use anyhow::{bail, Result};
++#[cfg(target_os = "linux")]
++use anyhow::Context;
++pub use types::Request;
++#[cfg(target_os = "linux")]
++use types::Operation;
++#[cfg(all(test, target_os = "linux"))]
++use types::Handle;
+ #[cfg(target_os = "linux")]
+ static OWNER_CAPACITY: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
+ 
+@@ -226,7 +233,7 @@
+ 		semantics: joined.semantics().clone(),
+ 		owner_closure_sha256: joined.owner_closure_sha256().to_owned(),
+ 	};
+-	if proof.semantics.disposition == super::native_domain_verify::Disposition::RiskPass {
++	if !proof.semantics.disposition.requires_artifact_rollback() {
+ 		model.gate_accepted(request, proof, stop).await
+ 	} else {
+ 		// FAIL and UNRESOLVED both return 1024; protocol refusals keep their
+--- old/src/mcp/wsp_domain_owner/staging_types.rs
++++ new/src/mcp/wsp_domain_owner/staging_types.rs
+@@ -1,15 +1,22 @@
++// Copyright 2026 Muvon Un Limited
+ // Copyright 2026 TrillionniumFoundation
+ // SPDX-License-Identifier: Apache-2.0
+ //! Staging records have their own commitment, never HIA's 1024-byte state.
+ use super::super::owner_contract::{decimal, digest};
+ use crate::mcp::weight_tensor::ExactElementEdit;
+-use anyhow::{anyhow, bail, Result};
++use anyhow::{bail, Result};
++#[cfg(target_os = "linux")]
++use anyhow::anyhow;
+ use rmcp::schemars;
+ use serde::{Deserialize, Serialize};
++#[cfg(target_os = "linux")]
+ use sha2::{Digest, Sha256};
++#[cfg(target_os = "linux")]
+ pub(super) const RECORD_CAP: usize = 64 * 1024;
+ pub(super) const REQUEST_CAP: usize = 256 * 1024;
++#[cfg(target_os = "linux")]
+ pub(super) const OP_LIMIT: usize = 64;
++#[cfg(target_os = "linux")]
+ pub(super) fn sha(b: &[u8]) -> String {
+ 	Sha256::digest(b)
+ 		.iter()
+@@ -23,6 +30,7 @@
+ 	}
+ 	Ok(b)
+ }
++#[cfg(target_os = "linux")]
+ pub(super) fn decode<T: serde::de::DeserializeOwned>(b: &[u8]) -> Result<T> {
+ 	Ok(serde_json::from_value(
+ 		crate::mcp::rea_evidence::parse_unique_json(b)?,
+@@ -109,20 +117,19 @@
+ 			bail!("exact staging handle required")
+ 		}
+ 		match &self.op {
+-			Operation::Inspect { offset, limit } => {
+-				if *offset > 1024 || *limit == 0 || *limit > 256 {
+-					bail!("inspect page must contain 1..256 elements")
+-				}
+-			}
+-			Operation::Plan { edits } => {
++			Operation::Inspect { offset, limit }
++				if *offset > 1024 || *limit == 0 || *limit > 256 =>
++			{
++				bail!("inspect page must contain 1..256 elements")
++			}
++			Operation::Plan { edits }
+ 				if edits.is_empty()
+ 					|| edits.len() > 1024
+ 					|| edits
+ 						.iter()
+-						.any(|e| e.expected_hex.len() != 8 || e.replacement_hex.len() != 8)
+-				{
+-					bail!("this staging profile admits 1..1024 exact F32 edits")
+-				}
++						.any(|e| e.expected_hex.len() != 8 || e.replacement_hex.len() != 8) =>
++			{
++				bail!("this staging profile admits 1..1024 exact F32 edits")
+ 			}
+ 			Operation::StagedEdit { plan_sha256 } => digest(plan_sha256)?,
+ 			Operation::Verify {
+@@ -136,11 +143,13 @@
+ }
+ #[derive(Clone, Debug, Eq, PartialEq, Deserialize, Serialize)]
+ #[serde(deny_unknown_fields)]
++#[cfg(target_os = "linux")]
+ pub(super) struct Artifact {
+ 	pub id: String,
+ 	pub sha256: String,
+ 	pub bytes: u64,
+ }
++#[cfg(target_os = "linux")]
+ impl Artifact {
+ 	pub(super) fn validate(&self) -> Result<()> {
+ 		let tail = self
+@@ -158,12 +167,14 @@
+ }
+ #[derive(Clone, Debug, Deserialize, Serialize)]
+ #[serde(deny_unknown_fields)]
++#[cfg(target_os = "linux")]
+ pub(super) struct NativeAuthority {
+ 	pub protocol_sha256: String,
+ 	pub qualified_image_sha256: String,
+ 	pub controller_authority_sha256: String,
+ 	pub ndu_authority_sha256: String,
+ }
++#[cfg(target_os = "linux")]
+ impl NativeAuthority {
+ 	pub(super) fn validate(&self) -> Result<()> {
+ 		for d in [
+@@ -180,6 +191,7 @@
+ /// Installed by the operator; never accepted in a public MCP request.
+ #[derive(Clone, Debug, Deserialize, Serialize)]
+ #[serde(deny_unknown_fields)]
++#[cfg(target_os = "linux")]
+ pub(super) struct Profile {
+ 	pub schema: String,
+ 	pub profile: String,
+@@ -193,6 +205,7 @@
+ 	pub maximum_update_l2_norm: f64,
+ 	pub native_authority: Option<NativeAuthority>,
+ }
++#[cfg(target_os = "linux")]
+ impl Profile {
+ 	pub(super) fn validate(&self, request: &Request, principal: &str) -> Result<()> {
+ 		if self.schema != "hepta.wsp-staging-profile.v1"
+@@ -229,6 +242,7 @@
+ }
+ #[derive(Clone, Debug, Eq, PartialEq, Deserialize, Serialize)]
+ #[serde(rename_all = "snake_case")]
++#[cfg(target_os = "linux")]
+ pub(super) enum Phase {
+ 	Seeded,
+ 	Staged,
+@@ -237,6 +251,7 @@
+ }
+ #[derive(Clone, Debug, Deserialize, Serialize)]
+ #[serde(deny_unknown_fields)]
++#[cfg(target_os = "linux")]
+ pub(super) struct GateProof {
+ 	pub original_request_digest: String,
+ 	pub job_id: String,
+@@ -248,6 +263,7 @@
+ }
+ #[derive(Clone, Debug, Deserialize, Serialize)]
+ #[serde(deny_unknown_fields)]
++#[cfg(target_os = "linux")]
+ pub(super) struct State {
+ 	pub schema: String,
+ 	pub profile_sha256: String,
+@@ -264,6 +280,7 @@
+ 	pub feature_pipeline_sha256: String,
+ 	pub numerical_profile_sha256: String,
+ }
++#[cfg(target_os = "linux")]
+ impl State {
+ 	pub(super) fn handle(&self, raw: &[u8]) -> Handle {
+ 		Handle {
+@@ -371,6 +388,7 @@
+ }
+ #[derive(Clone, Debug, Deserialize, Serialize)]
+ #[serde(deny_unknown_fields)]
++#[cfg(target_os = "linux")]
+ pub(super) struct Plan {
+ 	pub schema: String,
+ 	pub profile_sha256: String,
+@@ -383,6 +401,7 @@
+ }
+ #[derive(Clone, Debug, Deserialize, Serialize)]
+ #[serde(deny_unknown_fields)]
++#[cfg(target_os = "linux")]
+ pub(super) struct Intent {
+ 	pub schema: String,
+ 	pub key: String,
+@@ -392,6 +411,7 @@
+ /// Private bytes select the exact original job; public JSON cannot supply argv.
+ #[derive(Clone, Debug, Deserialize, Serialize)]
+ #[serde(deny_unknown_fields)]
++#[cfg(target_os = "linux")]
+ pub(super) struct EvidenceManifest {
+ 	pub schema: String,
+ 	pub principal: String,
+--- old/src/mcp/wsp_domain_owner/native_receipt_adapter.rs
++++ new/src/mcp/wsp_domain_owner/native_receipt_adapter.rs
+@@ -4,13 +4,20 @@
+ //! This module cannot allocate jobs, edit weights, synthesize HIA evidence, or
+ //! make model quality true. It consumes the current opaque native job witness.
+ 
++#[cfg(any(target_os = "linux", test))]
+ use anyhow::{bail, Context, Result};
++#[cfg(any(target_os = "linux", test))]
+ use serde::Deserialize;
++#[cfg(any(target_os = "linux", test))]
+ use sha2::{Digest, Sha256};
++#[cfg(target_os = "linux")]
+ use std::time::Duration;
+ 
++#[cfg(any(target_os = "linux", test))]
+ use super::owner_contract::{decimal, digest};
++#[cfg(target_os = "linux")]
+ use crate::mcp::runtime::jobs::ProcessStartParams;
++#[cfg(target_os = "linux")]
+ use crate::native::{self, NativeJobOutcome};
+ 
+ /// Constructed only from the operator-resolved immutable closure and durable
+@@ -30,6 +37,7 @@
+ /// Closed one-call runner stdout contract; booleans named passed are disallowed.
+ #[derive(Deserialize)]
+ #[serde(deny_unknown_fields)]
++#[cfg(any(target_os = "linux", test))]
+ struct RawGateReturn {
+ 	schema: String,
+ 	protocol_sha256: String,
+@@ -48,18 +56,24 @@
+ 
+ /// Only the original completed native transport and full byte binding construct
+ /// this value. It is a gate return, not a model-quality or crash-recovery proof.
++#[cfg(any(target_os = "linux", test))]
+ pub struct VerifiedGateReturn {
++	#[cfg(target_os = "linux")]
+ 	call_binding: ExpectedGateReturn,
+ 	job_id: String,
+ 	status: u64,
+ 	after: [u8; 1024],
++	#[cfg(target_os = "linux")]
+ 	after_sha256: String,
+ }
+ 
++#[cfg(any(target_os = "linux", test))]
+ impl VerifiedGateReturn {
++	#[cfg(target_os = "linux")]
+ 	pub(crate) fn call_binding(&self) -> &ExpectedGateReturn {
+ 		&self.call_binding
+ 	}
++	#[cfg(target_os = "linux")]
+ 	pub(crate) fn returned_state(&self) -> &[u8; 1024] {
+ 		&self.after
+ 	}
+@@ -71,14 +85,18 @@
+ 	}
+ 	/// A complete successful state transition, including risk FAIL/UNRESOLVED.
+ 	/// Callers must validate operation and full state; this is not risk acceptance.
++	// Fixture convenience only; production joins full frame semantics instead.
++	#[cfg(test)]
+ 	pub fn accepted_state(&self) -> Option<&[u8; 1024]> {
+ 		(self.status == 1024).then_some(&self.after)
+ 	}
++	#[cfg(target_os = "linux")]
+ 	pub fn after_sha256(&self) -> &str {
+ 		&self.after_sha256
+ 	}
+ }
+ 
++#[cfg(any(target_os = "linux", test))]
+ fn bytes_1024(hex: &str) -> Result<[u8; 1024]> {
+ 	if hex.len() != 2048 {
+ 		bail!("fixed full state extent required");
+@@ -97,6 +115,7 @@
+ 	Ok(out)
+ }
+ 
++#[cfg(any(target_os = "linux", test))]
+ fn sha(raw: &[u8]) -> String {
+ 	Sha256::digest(raw)
+ 		.iter()
+@@ -104,6 +123,7 @@
+ 		.collect()
+ }
+ 
++#[cfg(any(target_os = "linux", test))]
+ fn decode_bound(
+ 	job_id: String,
+ 	stdout: &[u8],
+@@ -148,16 +168,19 @@
+ 		bail!("refused call modified its distinct output buffer");
+ 	}
+ 	Ok(VerifiedGateReturn {
++		#[cfg(target_os = "linux")]
+ 		call_binding: expected.clone(),
+ 		job_id,
+ 		status,
+ 		after,
++		#[cfg(target_os = "linux")]
+ 		after_sha256: r.state_after_sha256,
+ 	})
+ }
+ 
+ /// Bounded read only. Timeout/None/error leaves the original intent pending.
+ /// An authenticated stderr/exit failure is preserved and cannot mint a handle.
++#[cfg(target_os = "linux")]
+ pub async fn observe_original(
+ 	original: &ProcessStartParams,
+ 	expected: &ExpectedGateReturn,
+--- old/src/mcp/wsp_domain_owner/native_domain_verify.rs
++++ new/src/mcp/wsp_domain_owner/native_domain_verify.rs
+@@ -6,14 +6,14 @@
+ //! existing opaque VerifiedGateReturn; fixtures cannot construct that witness.
+ //! This module does not qualify an owner executable, edit a model, or prove
+ //! that a generic F32 safetensors artifact implements the fit53 F64 profile.
+-use super::native_receipt_adapter::{ExpectedGateReturn, VerifiedGateReturn};
+-use super::owner_contract::{decimal, digest};
++use super::native_receipt_adapter::ExpectedGateReturn;
++#[cfg(target_os = "linux")]
++use super::native_receipt_adapter::VerifiedGateReturn;
++use super::owner_contract::{decimal, digest, EVENT_BYTES, STATE_BYTES};
+ use anyhow::{bail, Context, Result};
+ use serde::{Deserialize, Serialize};
+ use sha2::{Digest, Sha256};
+ 
+-pub(crate) const STATE_BYTES: usize = 1024;
+-pub(crate) const EVENT_BYTES: usize = 2048;
+ const BINDINGS: usize = 24;
+ const PROFILE: &str = "fixed-fit53-renewal-f64";
+ const SOURCE_PROTOCOL: &str = "214db76bd9443fa92df354c5eea9ecdef1d35c6f929ca8836d4743a127bda985";
+@@ -67,6 +67,7 @@
+ 	}
+ 	Ok(out)
+ }
++#[cfg(target_os = "linux")]
+ fn same_expected(a: &ExpectedGateReturn, b: &ExpectedGateReturn) -> bool {
+ 	a.protocol_sha256 == b.protocol_sha256
+ 		&& a.qualified_image_sha256 == b.qualified_image_sha256
+@@ -166,7 +167,7 @@
+ 			|| parent != active
+ 			|| candidate <= active
+ 			|| candidate != high
+-			|| self.native_rollback_pending != (self.disposition != Disposition::RiskPass)
++			|| self.native_rollback_pending != self.disposition.requires_artifact_rollback()
+ 		{
+ 			bail!("invalid complete native VERIFY generation or rollback disposition")
+ 		}
+@@ -207,8 +208,8 @@
+ 	expected_after_sha256: String,
+ }
+ pub(crate) struct PreparedVerify {
++	#[cfg(target_os = "linux")]
+ 	expected: ExpectedGateReturn,
+-	before: [u8; STATE_BYTES],
+ 	event: [u8; EVENT_BYTES],
+ 	after: [u8; STATE_BYTES],
+ 	decision: Disposition,
+@@ -444,8 +445,8 @@
+ 			bail!("independently pinned complete after state differs")
+ 		}
+ 		Ok(Self {
++			#[cfg(target_os = "linux")]
+ 			expected: expected.clone(),
+-			before,
+ 			event,
+ 			after,
+ 			decision,
+@@ -467,18 +468,21 @@
+ 			.map(|b| format!("{b:02x}"))
+ 			.collect()
+ 	}
++	#[cfg(target_os = "linux")]
+ 	pub(crate) fn feature_pipeline_sha256(&self) -> String {
+ 		self.event[672..704]
+ 			.iter()
+ 			.map(|b| format!("{b:02x}"))
+ 			.collect()
+ 	}
++	#[cfg(target_os = "linux")]
+ 	pub(crate) fn numerical_profile_sha256(&self) -> String {
+ 		self.event[704..736]
+ 			.iter()
+ 			.map(|b| format!("{b:02x}"))
+ 			.collect()
+ 	}
++	#[cfg(target_os = "linux")]
+ 	pub(crate) fn expected_after_sha256(&self) -> String {
+ 		sha(&self.after)
+ 	}
+@@ -513,7 +517,7 @@
+ 				native_parent_generation: text(72),
+ 				native_epoch: text(48),
+ 				native_revocation: text(56),
+-				native_rollback_pending: self.decision != Disposition::RiskPass,
++				native_rollback_pending: self.decision.requires_artifact_rollback(),
+ 			}
+ 		} else {
+ 			if output.iter().any(|b| *b != 0xa5) {
+@@ -544,6 +548,7 @@
+ 	}
+ 	/// Requires the genuine original Runtime observer. Metadata alone and
+ 	/// synthetic fixture bytes cannot construct this fresh joined value.
++	#[cfg(target_os = "linux")]
+ 	pub(crate) fn join_original(
+ 		self,
+ 		observed: VerifiedGateReturn,
+@@ -565,11 +570,13 @@
+ }
+ /// Fresh original-call identity + exact frame semantics; it is deliberately not
+ /// Deserialize/Clone and is not a scientific model-quality certificate.
++#[cfg(target_os = "linux")]
+ pub(crate) struct VerifiedDomainVerify {
+ 	observed: VerifiedGateReturn,
+ 	semantics: Semantics,
+ 	owner_closure_sha256: String,
+ }
++#[cfg(target_os = "linux")]
+ impl VerifiedDomainVerify {
+ 	pub(crate) fn job_id(&self) -> &str {
+ 		self.observed.job_id()
+@@ -589,6 +596,7 @@
+ }
+ /// No qualified cross-format mapping is currently implemented by the actual
+ /// filesystem publisher. Keep this check before any verification intent.
++#[cfg(any(target_os = "linux", test))]
+ pub(crate) fn require_current_staging_bridge() -> Result<()> {
+ 	bail!("UNSUPPORTED_F32_TO_FIT53_NATIVE_BRIDGE: qualified full F64 artifact mapping and owner closure required")
+ }
+--- old/src/mcp/wsp_domain_owner/f64_native_chain/owner.rs
++++ new/src/mcp/wsp_domain_owner/f64_native_chain/owner.rs
+@@ -90,8 +90,12 @@
+ }
+ fn expected(call: &Call, spec: &Spec, context: &[u8]) -> Result<ExpectedGateReturn> {
+ 	let v = crate::mcp::rea_evidence::parse_unique_json(context)?;
++	let protocol_sha256 = field(&v, "source_protocol_sha256")?;
++	if protocol_sha256 != super::rollback::PROTOCOL {
++		bail!("fixed qualified native domain protocol required")
++	}
+ 	Ok(ExpectedGateReturn {
+-		protocol_sha256: field(&v, "source_protocol_sha256")?,
++		protocol_sha256,
+ 		qualified_image_sha256: spec.image_pin.sha256.clone(),
+ 		before_state_sha256: artifact::sha(&artifact::unhex(&spec.input0_hex, 1024)?),
+ 		event_sha256: artifact::sha(&artifact::unhex(&spec.input1_hex, 2048)?),
+@@ -227,6 +231,9 @@
+ 		snapshot(&plan.candidate).await?,
+ 		&plan.support,
+ 	)?;
++	if pair.changed != plan.support {
++		bail!("exact changed continuation-bias support differs")
++	}
+ 	let worker = plan.worker.read(65536).await?;
+ 	if artifact::sha(&worker) != plan.worker_sha256 {
+ 		bail!("whole worker source differs")
+@@ -477,3 +484,7 @@
+ #[cfg(test)]
+ #[path = "owner_tests.rs"]
+ mod tests;
++
++#[cfg(test)]
++#[path = "lint_amendment_tests.rs"]
++mod lint_amendment_tests;
+--- old/src/mcp/wsp_domain_owner/f64_native_chain/journal.rs
++++ new/src/mcp/wsp_domain_owner/f64_native_chain/journal.rs
+@@ -64,6 +64,7 @@
+ 		.read(true)
+ 		.write(true)
+ 		.create(true)
++		.truncate(false)
+ 		.mode(0o600)
+ 		.custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC)
+ 		.open(root.join("OWNER.lock"))
+--- old/src/mcp/wsp_domain_owner/f64_native_chain/packet.rs
++++ new/src/mcp/wsp_domain_owner/f64_native_chain/packet.rs
+@@ -116,7 +116,7 @@
+ 		|| expected.target.len() != 1568
+ 		|| expected.patch.is_empty()
+ 		|| expected.patch.len() > 72
+-		|| expected.patch.len() % 24 != 0
++		|| !expected.patch.len().is_multiple_of(24)
+ 	{
+ 		bail!("closed bounded physical F64 patch required")
+ 	}
+--- /dev/null
++++ new/src/mcp/wsp_domain_owner/f64_native_chain/lint_amendment_tests.rs
+@@ -0,0 +1,61 @@
++// Copyright 2026 Muvon Un Limited
++// SPDX-License-Identifier: Apache-2.0
++//! New lint-amendment controls only: no Runtime job, native image or model call.
++use super::*;
++
++#[test]
++fn amended_gate_context_requires_fixed_protocol_before_any_native_call() {
++	let request: ProcessStartParams = serde_json::from_value(serde_json::json!({
++		"host": "rog",
++		"executable": "/not-executed",
++		"args": [],
++		"env": {},
++		"idempotency_key": "lint-amendment-no-launch"
++	}))
++	.unwrap();
++	let call = Call {
++		request,
++		spec: File {
++			path: "/not-read".into(),
++			pin: Pin { bytes: 1, sha256: "1".repeat(64) },
++		},
++		context: None,
++	};
++	let spec = Spec {
++		schema: "unused-pure-helper".into(),
++		ordinal: "2".into(),
++		kind: "gate".into(),
++		claim_directory: "/not-created".into(),
++		python_image_sha256: "1".repeat(64),
++		worker_sha256: "2".repeat(64),
++		image_path: "/not-loaded".into(),
++		image_pin: Pin { bytes: 1, sha256: super::super::rollback::GATE_SHA.into() },
++		input0_hex: "00".repeat(1024),
++		input1_hex: "00".repeat(2048),
++		output_bytes: "1024".into(),
++		context_path: None,
++	};
++	let mut context = serde_json::json!({
++		"source_protocol_sha256": super::super::rollback::PROTOCOL,
++		"controller_authority_sha256": "3".repeat(64),
++		"ndu_authority_sha256": "4".repeat(64)
++	});
++	let raw = serde_json::to_vec(&context).unwrap();
++	assert_eq!(expected(&call, &spec, &raw).unwrap().protocol_sha256,
++		super::super::rollback::PROTOCOL);
++	context["source_protocol_sha256"] = serde_json::json!("5".repeat(64));
++	assert!(expected(&call, &spec, &serde_json::to_vec(&context).unwrap()).is_err());
++}
++
++#[tokio::test]
++async fn amended_lock_preserves_preexisting_bytes() {
++	let temp = tempfile::tempdir().unwrap();
++	let root = temp.path().join("claim");
++	let guard = journal::lock(&root).await.unwrap();
++	drop(guard);
++	let lock_path = root.join("OWNER.lock");
++	tokio::fs::write(&lock_path, b"retained-lock-marker").await.unwrap();
++	let guard = journal::lock(&root).await.unwrap();
++	assert_eq!(tokio::fs::read(&lock_path).await.unwrap(), b"retained-lock-marker");
++	drop(guard);
++}
