@@ -1,0 +1,41 @@
+        for name, argv in (
+            ("cargo",[cfg["tools"]["cargo"]["path"],"--version","--verbose"]),
+            ("rustc",[cfg["tools"]["rustc"]["path"],"-vV"]),
+            ("cargo-clippy",[cfg["tools"]["cargo-clippy"]["path"],"--version"]),
+            ("clippy-driver",[cfg["tools"]["clippy-driver"]["path"],"-vV"])):
+            row = runner.run("VERSION_"+name.replace("-","_"),argv,workspace,10,5,2147483648,True)
+            need({k:row["stdout"][k] for k in ("bytes","sha256")} == cfg["version_stdout"][name] and
+                 row["stderr"]["bytes"] == 0,"ACTUAL_MATCHED_1_95")
+        cargo = cfg["tools"]["cargo"]["path"]
+        options = ["--config","profile.test.package.hepta-runtime.opt-level=0",
+                   "--config","profile.test.package.hepta-runtime.codegen-units=16",
+                   "--config","profile.dev.package.hepta-runtime.opt-level=0",
+                   "--config","profile.dev.package.hepta-runtime.codegen-units=16"]
+        result["fmt_exit"] = runner.run("FMT_CHECK",[cargo,"fmt","--all","--","--check"],
+                                      workspace,60,30,2147483648,True)["returncode"]
+        lint = runner.run("CLIPPY_MATCHED_1_95",
+             [cfg["tools"]["cargo-clippy"]["path"],"clippy",*options,"--offline","--locked",
+              "--all-targets","--all-features","--","-D","warnings"],
+             workspace,900,900,limits["child_as"],True)
+        result["clippy_exit"] = lint["returncode"]
+        build = runner.run("BUILD_TEST",[cargo,*options,"test","-vv","--offline","--locked",
+              "--all-features","--lib","--no-run","--message-format=json"],
+              workspace,1200,1200,limits["child_as"],True)
+        result["build_test_exit"] = build["returncode"]
+        result["test_binary"] = artifacts(build["stdout"]["path"],out/"target","hepta_runtime",True)
+        binary = result["test_binary"]["path"]
+        listing = runner.run("LIST",[binary,"mcp::wsp_domain_owner::f64_native_chain::","--list","--format=terse"],
+                             workspace,15,10,2147483648,True)
+        names = sorted(x[:-6] for x in Path(listing["stdout"]["path"]).read_text().splitlines() if x.endswith(": test"))
+        need(names == cfg["tests"] and len(names) == 27, "SAME27_ACTUAL_NAMES")
+        for i,name in enumerate(names,1):
+            row=runner.run("TEST_%02d"%i,[binary,name,"--exact","--nocapture","--test-threads=1","--color=never"],
+                           workspace,15,10,2147483648)
+            text=Path(row["stdout"]["path"]).read_text()
+            passed=row["returncode"]==0 and re.search(r"test result: ok\. 1 passed; 0 failed; 0 ignored; 0 measured;",text) is not None
+            result["tests"].append({"name":name,"pass":passed,"returncode":row["returncode"],"label":row["label"]})
+        build=runner.run("BUILD_OPERATOR",[cargo,*options,"build","--offline","--locked","--all-features",
+             "--example","wsp_f64_chain","--message-format=json"],workspace,900,900,limits["child_as"],True)
+        result["operator_build_exit"]=build["returncode"]
+        result["operator_binary"]=artifacts(build["stdout"]["path"],out/"target","wsp_f64_chain")
+        success=len(result["tests"])==27 and all(x["pass"] for x in result["tests"])

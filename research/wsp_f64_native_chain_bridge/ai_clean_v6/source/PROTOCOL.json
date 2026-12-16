@@ -1,0 +1,147 @@
+{
+  "schema": "wsp-f64-ai-clean-same27-execution-protocol.v1",
+  "status": "NOT_RUN",
+  "scope": "Create-only clean source stage, then one unchanged exact27 real crate qualification with strict Clippy. No native/model/DP/candidate recomputation.",
+  "source": {
+    "archive": {
+      "path": "/home/qq/wsp_f64_native_chain_source_export_20261215_5177_v1/SOURCE.original.zip",
+      "bytes": 130591844,
+      "sha256": "46e8e46e18953cab94a87e361b74945bf3fce709f13917425f24517be90c094d"
+    },
+    "original_files": 11041,
+    "original_bytes": 250185604,
+    "final_files": 11041,
+    "final_bytes": 250185556,
+    "final_snapshot": {
+      "bytes": 2093063,
+      "sha256": "a4f56fe07c8cee3cbed2348eb7e5684648b7e330fbd6ce6e05198f98e6ff79d6"
+    },
+    "changes": [
+      {
+        "path": "src/mcp/wsp_domain_owner/staging.rs",
+        "before": {
+          "bytes": 9474,
+          "sha256": "4b956b81ff2c1c74de7c75b7edfbffc2918d9af860b91291cf6e241b9d944a35"
+        },
+        "after": {
+          "bytes": 9416,
+          "sha256": "dc854734ebb47b4dc224648ffdfb8f2a3a0739c0d3119b8f8174e30b515f062d"
+        }
+      },
+      {
+        "path": "src/mcp/wsp_domain_owner/staging_tests.rs",
+        "before": {
+          "bytes": 18017,
+          "sha256": "d9f369c3e4714782247d328cac68009c5e1301d724bd191609e6d30f54f59474"
+        },
+        "after": {
+          "bytes": 18027,
+          "sha256": "efcc47754581d09051135108fdedafcea1fa39bfd9c1e4cece89ca59fe9c166a"
+        }
+      }
+    ],
+    "common_reuse": {
+      "blob": "3547907ab9284892eb02fcab7957e19daa48ec01",
+      "bytes": 15829,
+      "sha256": "7615122b0ab64db740a1c63617c368494742246e48afa1c84607dfb8c20114ab"
+    },
+    "command_block_unchanged": {
+      "bytes": 3251,
+      "sha256": "ea608c1607f32ea56e211c406c995d0c2b79cbf648f623a4a58b64c491dc277e"
+    },
+    "test_names_unchanged": true,
+    "compiler_cache_used": false,
+    "old_binary_or_cache_claimed_present": false
+  },
+  "actual_metadata": {
+    "RESULTS": {
+      "blob": "186b0d6ca6231345296cc0ddbcb0ea2a7515cdad",
+      "bytes": 10411,
+      "sha256": "3d8aaac8d0fb12c8a12986a42812f0a2a2e1232d401781acdb159b7d0436f541"
+    },
+    "COMPLETE": {
+      "blob": "c292d8b4ec2c69c818ef6c63138e85904433fe23",
+      "bytes": 312,
+      "sha256": "1a04201e9f9b283507368501f96785d0812508343353235df62ec58835c81d78"
+    },
+    "terminal": {
+      "host": "ai395",
+      "job_id": "1a27f89eb9b-10ced-21989",
+      "request_digest": "5ac8f0f7a7a9f0604a9dea71f6157005a39d965db4e7b4409945d0eaf6aabe1c",
+      "state": "succeeded",
+      "exit_code": 0,
+      "terminal_publication_confirmed": true,
+      "output_complete": true,
+      "output_durable": true
+    }
+  },
+  "stage": {
+    "key": "wsp-f64-ai-clean-source-stage-20261215-5177-v6",
+    "root": "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_ai_clean_v6",
+    "H_wall": 210,
+    "work_wall": 160,
+    "audit": 20,
+    "receipt": 10,
+    "CPU_soft": 60,
+    "CPU_hard": 90,
+    "AS": 536870912,
+    "H_memory": 536870912,
+    "outputs": [
+      "BOOTSTRAP_RESULT.json",
+      "SOURCE_SNAPSHOT.json",
+      "STAGE_RESULT.json",
+      "STAGE_COMPLETE.json",
+      "UNEXECUTED_QUALIFICATION_REQUEST.json"
+    ],
+    "dispatch_by_agent": false
+  },
+  "qualification": {
+    "key": "wsp-f64-clean-source-same27-strict195-20261215-5177-v6",
+    "limits": {
+      "wall": 2400,
+      "cleanup": 20,
+      "H": 2460,
+      "parent_cpu_soft": 150,
+      "parent_cpu_hard": 2400,
+      "parent_as_soft": 1073741824,
+      "parent_as_hard": 8589934592,
+      "child_as": 6442450944,
+      "cpu_quota_percent": 100,
+      "memory_max_bytes": 8589934592,
+      "source_file_bytes_max": 67108864,
+      "source_entries_max": 30000,
+      "free_memory_min": 8589934592,
+      "free_disk_min": 17179869184,
+      "finalization_reserve": 120,
+      "reap": 40,
+      "post_audit": 60,
+      "receipt": 20,
+      "parent_work_cpu_stop": 110
+    },
+    "commands": {
+      "versions": 4,
+      "fmt": 1,
+      "strict_clippy": 1,
+      "build_test": 1,
+      "list": 1,
+      "exact_tests": 27,
+      "build_operator": 1,
+      "total": 36
+    },
+    "native_calls": 0,
+    "model_calls": 0,
+    "original34_tests_rerun": 0,
+    "success": "all exact27 passed, fmt/build/operator/strict Clippy each exit0, all descendants reaped, complete final source/tool pins and receipts, same final snapshot",
+    "fresh_target_and_TMPDIR": true,
+    "registry_dependencies": "Existing offline locked Cargo registry; not copied from old target and not installed or fetched. Missing dependencies are retained failure.",
+    "quota": "16GiB statvfs gate plus1MiB task write probe, not whole-build quota guarantee",
+    "CPU_reserve": "110CPU checkpoint before command admission;150soft/2400hard original unchanged; final120s separately reserved."
+  },
+  "failure": {
+    "all_prior_failures_preserved": true,
+    "unknown": "Observe original job/namespace only. No automatic replay or deletion of incomplete work.",
+    "no_lowering_memory_gate": true,
+    "old_source_target_mutations": 0
+  },
+  "next_four_call_boundary": "A→AXIS1 remains fixed,4 native maximum; not dispatched here. AI qualification does not bind a Runtime configuration or SSH authority and does not become production ModelStore integration."
+}
