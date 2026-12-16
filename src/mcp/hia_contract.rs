@@ -313,6 +313,21 @@ fn validate_vocabulary(schema: &Value, patterns: &mut BTreeMap<String, Regex>) -
 	Ok(())
 }
 
+/// Check the wire u64 interval without rounding its inclusive maximum to 2^64.
+/// Integer JSON values keep their exact representation. Floating JSON values
+/// retain the existing binary64 integer semantics and use the exclusive limit.
+fn unsigned_integer_in_u64_range(value: &Value) -> bool {
+	if value.as_u64().is_some() {
+		return true;
+	}
+	value.as_f64().is_some_and(|number| {
+		number.is_finite()
+			&& number.fract() == 0.0
+			&& number >= 0.0
+			&& number < 18_446_744_073_709_551_616.0
+	})
+}
+
 fn matches_type(value: &Value, kind: &str) -> bool {
 	match kind {
 		"object" => value.is_object(),
@@ -489,7 +504,14 @@ fn check_with_catalog(
 			}
 		}
 	}
-	if let Some(number) = value.as_f64() {
+	if rule.get("type").and_then(Value::as_str) == Some("integer")
+		&& rule.get("minimum").and_then(Value::as_u64) == Some(0)
+		&& rule.get("maximum").and_then(Value::as_u64) == Some(u64::MAX)
+	{
+		if !unsigned_integer_in_u64_range(value) {
+			bail!("{path}: number is outside its bound");
+		}
+	} else if let Some(number) = value.as_f64() {
 		if rule
 			.get("minimum")
 			.and_then(Value::as_f64)
