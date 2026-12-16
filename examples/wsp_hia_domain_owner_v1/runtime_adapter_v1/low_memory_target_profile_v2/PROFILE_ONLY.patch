@@ -1,0 +1,48 @@
+--- v1/run_adapter_unit_tests.py
++++ v2/run_adapter_unit_tests.py
+@@ -140,18 +140,23 @@
+         before=sources();write(out/"ADMISSION.json",{"stage_sha256":a.stage_sha256,
+           "probe_sha256":a.toolchain_probe_sha256,"toolchain":tool,"memory_available_bytes":memory,
+           "disk_available_bytes":disk,"cpu":a.cpu,"source_before":before,
+-          "compile_profile":{"debug_information":0,"jobs":1,"incremental":False,"locked":True,"offline":True},
++          "compile_profile":{"debug_information":0,"jobs":1,"incremental":False,"locked":True,"offline":True,
++            "target_package_override":{"package":"hepta-runtime","test_opt_level":0,"test_codegen_units":16},
++            "dependency_profile_override":False,"diagnostic_verbose":2},
+           "MCP_registered":0,"scientific_calls":0,"automatic_retry":False})
+-        command=[tool["cargo"]["path"],"test","--offline","--locked","--all-features","--lib",
++        command=[tool["cargo"]["path"],"--config","profile.test.package.hepta-runtime.opt-level=0",
++          "--config","profile.test.package.hepta-runtime.codegen-units=16",
++          "test","-vv","--offline","--locked","--all-features","--lib",
+           "--no-run","--message-format=json"]
+         build=run("BUILD",command,1200,1200,6*1024**3)
+         need(build["returncode"]==0,"RUST_BUILD_FAILED")
+-        binaries=[]
++        binaries=[];actual_profiles=[]
+         for line in pathlib.Path(build["stdout"]["path"]).read_text().splitlines():
+             try:item=json.loads(line)
+             except json.JSONDecodeError:continue
+             if item.get("reason")=="compiler-artifact" and item.get("profile",{}).get("test") is True and item.get("target",{}).get("name")=="hepta_runtime" and item.get("executable"):
+-                binaries.append(item["executable"])
++                need(item["profile"].get("opt_level")=="0","ACTUAL_TARGET_OPT_LEVEL_REQUIRED")
++                actual_profiles.append(item["profile"]);binaries.append(item["executable"])
+         need(len(set(binaries))==1,"ONE_REAL_LIBRARY_TEST_BINARY")
+         binary=pathlib.Path(binaries[0]).resolve()
+         need(binary.is_relative_to(out/"target"),"OWNED_TEST_BINARY")
+@@ -168,6 +173,7 @@
+             tests.append({"name":name,"pass":passed,"run_label":test["label"],"returncode":test["returncode"]})
+         after=sources()
+         result={"source_after":after,"binary":binary_pin,"tests":tests,
++          "actual_target_compiler_artifact_profiles":actual_profiles,
+           "tests_discovered":len(names),"tests_executed":len(tests),"tests_passed":sum(t["pass"] for t in tests),
+           "tests_failed":sum(not t["pass"] for t in tests)}
+     except BaseException as exc:failure={"type":type(exc).__name__,"message":str(exc)}
+@@ -182,7 +188,8 @@
+           adopted_children=adopted,wall_seconds=time.monotonic()-started,commit=auth["commit"],
+           source_authority_sha256=AUTHORITY_SHA,stage_sha256=a.stage_sha256,
+           toolchain_probe_sha256=a.toolchain_probe_sha256,schema_import_amendment=True,
+-          original_thirty_test_definitions_unchanged=True,compile_profile="ISOLATED_EXISTING_REAL_CRATE_LIBRARY_TESTS",
++          original_thirty_test_definitions_unchanged=True,compile_profile="ISOLATED_REAL_CRATE_TEST_TARGET_OPT0_CGU16",
++          requested_target_codegen_units=16,dependency_profile_override=False,
+           full_release_CI_claimed=False,production_MCP_registration=0,native_gate_calls=0,
+           model_calls=0,checkpoint_tests=0,network_effect_tests=0,refs=0,automatic_retry=False)
+         pin=write(out/"RESULTS.json",result)
