@@ -3224,6 +3224,29 @@ def validate_native_json_core_arm64_owner_object_capture(build, receipt, data, *
 
 
 
+TYPED_WORKSPACE_LEGACY_TOOLS = (
+    "hia_describe", "hia_artifact", "hia_read", "hia_context", "hia_inspect",
+    "hia_candidate", "hia_verify", "hia_emit", "hia_evaluate", "hia_adopt", "hia_rollback",
+)
+TYPED_WORKSPACE_SLOT_TOOLS = (*TYPED_WORKSPACE_LEGACY_TOOLS, "hia_slot_status")
+
+
+def validate_typed_workspace_tool_catalog(raw, expected_sha256):
+    """Keep the actual catalogue pin and the two reviewed ordered tool domains."""
+    require(type(raw) is bytes and sha256(raw).hexdigest() == expected_sha256,
+            "Typed discovery changed its installed tool catalog digest")
+    value = json.loads(raw)
+    require(type(value) is dict and type(value.get("tools")) is list,
+            "Typed discovery requires its complete installed tool catalog")
+    tools = value["tools"]
+    require(all(type(tool) is dict and type(tool.get("name")) is str for tool in tools),
+            "Typed discovery contains an invalid tool catalog row")
+    names = tuple(tool["name"] for tool in tools)
+    require(names in (TYPED_WORKSPACE_LEGACY_TOOLS, TYPED_WORKSPACE_SLOT_TOOLS),
+            "Typed discovery leaves the reviewed eleven or slot tool catalog")
+    return names
+
+
 TYPED_WORKSPACE_PROFILE = "hepta.hia.agent.typed-scalar-workspace-elf.v1"
 TYPED_WORKSPACE_FIELDS = (
     "typed_scalar_workspace_profile",
@@ -3544,9 +3567,7 @@ def typed_workspace_mcp_scene(session, *, selection, snapshots, pins, compiler_s
     binding = validate_typed_workspace_discovery(backend, selection=selection,
         snapshots=snapshots, pins=pins, compiler_sha256=compiler_sha256)
     catalog = read(manifest["resources"]["tool_catalog"], "catalog")
-    require(sha256(catalog).hexdigest() == pins["catalog_sha256"]
-            and len(json.loads(catalog)["tools"]) == 11,
-            "Typed discovery changed the exact eleven-tool catalog")
+    validate_typed_workspace_tool_catalog(catalog, pins["catalog_sha256"])
     guide = read(manifest["resources"]["typed_workspace_elf_guide"], "guide")
     require(b"core-workspace-json.v1" in guide, "Typed discovery omitted its workspace guide")
     examples = read_json(manifest["resources"]["examples"], "examples")

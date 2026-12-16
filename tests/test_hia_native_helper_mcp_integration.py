@@ -3385,7 +3385,7 @@ class TypedWorkspaceMcpSourceControls(unittest.TestCase):
                     arguments=args, response=response, pins=self.pins)
 
     def _typed_refusal_schedule_probe(self, *, rejection_code="E_HIA_TYPED_WORKSPACE_PROFILE",
-                                     rejection_result=False):
+                                     rejection_result=False, catalog_bytes=None, catalog_sha256=None):
         """Synthetic protocol data only; stop before reading any emitted build body."""
         artifacts, events, frozen_budgets = {}, [], []
 
@@ -3397,8 +3397,13 @@ class TypedWorkspaceMcpSourceControls(unittest.TestCase):
             artifacts[name] = raw
             return {"id": name, "sha256": sha256(raw).hexdigest(), "uri": "hia://artifacts/" + name}
 
-        catalog = add("catalog", {"tools": [{} for _ in range(11)]})
-        self.pins["catalog_sha256"] = catalog["sha256"]
+        if catalog_bytes is None:
+            catalog_bytes = integration.encoded({"tools": [{"name": name} for name in (
+                "hia_describe", "hia_artifact", "hia_read", "hia_context", "hia_inspect",
+                "hia_candidate", "hia_verify", "hia_emit", "hia_evaluate", "hia_adopt", "hia_rollback",
+            )]})
+        catalog = add("catalog", catalog_bytes)
+        self.pins["catalog_sha256"] = catalog["sha256"] if catalog_sha256 is None else catalog_sha256
         binding = self.discover()
         backend = add("backend", self.backend)
         guide = add("guide", b"core-workspace-json.v1 synthetic source control")
@@ -3538,6 +3543,79 @@ class TypedWorkspaceMcpSourceControls(unittest.TestCase):
                 self.assertIn('"result_present": ' + str(result_present).lower(), diagnostic)
                 self.assertEqual(events, ["emit-completed", "hia_verify"])
                 self.assertEqual(budgets[0]["max_total_wall_ms"], 60000)
+
+
+    def test_both_frozen_catalog_domains_preserve_the_original_typed_schedule(self):
+        # Actual source catalogues; the protocol remains synthetic and cannot qualify an image.
+        root = Path(__file__).resolve().parents[1] / "src" / "mcp"
+        for filename in ("hia_tool_catalog_retained_ecba_v1.json", "hia_tool_catalog.json"):
+            with self.subTest(catalog=filename):
+                self.setUp()
+                raw = (root / filename).read_bytes()
+                session, events, budgets, reached = self._typed_refusal_schedule_probe(catalog_bytes=raw)
+                with tempfile.TemporaryDirectory() as temporary, \
+                        mock.patch.object(integration.subprocess, "Popen",
+                                          side_effect=AssertionError("process started")) as started:
+                    with self.assertRaises(reached):
+                        integration.typed_workspace_mcp_scene(session, selection=self.values,
+                            snapshots=self.snapshots, pins=self.pins, compiler_sha256="b" * 64,
+                            directory=Path(temporary), target_slot="synthetic-typed-disabled")
+                    started.assert_not_called()
+                self.assertEqual(events, ["emit-completed", "hia_verify", "hia_evaluate",
+                                         "hia_adopt", "hia_rollback", "original-build-readback"])
+                self.assertEqual(budgets, [{"max_candidates": 16, "max_model_tokens": 0,
+                    "max_total_wall_ms": 60000, "max_native_wall_ms": 10000,
+                    "max_memory_bytes": str(256 << 20)}])
+
+    def test_catalog_shape_cannot_pass_by_matching_only_count_and_rebound_digest(self):
+        path = Path(__file__).resolve().parents[1] / "src" / "mcp" / "hia_tool_catalog.json"
+        original = json.loads(path.read_bytes())
+        for mutation in ("duplicate", "unknown", "reordered", "missing", "extra", "nameless", "bad-row"):
+            with self.subTest(mutation=mutation):
+                self.setUp()
+                value = copy.deepcopy(original)
+                rows = value["tools"]
+                if mutation == "duplicate":
+                    rows[0] = copy.deepcopy(rows[1])
+                elif mutation == "unknown":
+                    rows[-1]["name"] = "hia_unknown"
+                elif mutation == "reordered":
+                    rows[0], rows[1] = rows[1], rows[0]
+                elif mutation == "missing":
+                    del rows[0]
+                elif mutation == "extra":
+                    rows.append(copy.deepcopy(rows[-1]))
+                elif mutation == "nameless":
+                    del rows[0]["name"]
+                else:
+                    rows[0] = False
+                session, events, budgets, _ = self._typed_refusal_schedule_probe(
+                    catalog_bytes=integration.encoded(value))
+                with tempfile.TemporaryDirectory() as temporary, \
+                        mock.patch.object(integration.subprocess, "Popen",
+                                          side_effect=AssertionError("process started")) as started:
+                    with self.assertRaisesRegex(RuntimeError, "tool catalog"):
+                        integration.typed_workspace_mcp_scene(session, selection=self.values,
+                            snapshots=self.snapshots, pins=self.pins, compiler_sha256="b" * 64,
+                            directory=Path(temporary), target_slot="synthetic-typed-disabled")
+                    started.assert_not_called()
+                self.assertEqual(events, [])
+                self.assertEqual(budgets, [])
+
+    def test_correct_tool_domain_does_not_replace_the_original_catalog_digest(self):
+        path = Path(__file__).resolve().parents[1] / "src" / "mcp" / "hia_tool_catalog.json"
+        session, events, budgets, _ = self._typed_refusal_schedule_probe(
+            catalog_bytes=path.read_bytes(), catalog_sha256="0" * 64)
+        with tempfile.TemporaryDirectory() as temporary, \
+                mock.patch.object(integration.subprocess, "Popen",
+                                  side_effect=AssertionError("process started")) as started:
+            with self.assertRaisesRegex(RuntimeError, "installed tool catalog digest"):
+                integration.typed_workspace_mcp_scene(session, selection=self.values,
+                    snapshots=self.snapshots, pins=self.pins, compiler_sha256="b" * 64,
+                    directory=Path(temporary), target_slot="synthetic-typed-disabled")
+            started.assert_not_called()
+        self.assertEqual(events, [])
+        self.assertEqual(budgets, [])
 
 
 if __name__ == "__main__":
