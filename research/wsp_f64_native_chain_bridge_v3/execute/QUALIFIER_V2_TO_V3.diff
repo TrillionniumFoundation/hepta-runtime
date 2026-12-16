@@ -1,0 +1,129 @@
+--- executed_v2/qualify_owner.py
++++ unexecuted_v3/qualify_owner.py
+@@ -6,7 +6,7 @@
+ import hashlib
+ _COMMON = Path(__file__).resolve().with_name("control_common.py")
+ _COMMON_RAW = _COMMON.read_bytes()
+-if len(_COMMON_RAW) != 10810 or hashlib.sha256(_COMMON_RAW).hexdigest() != "4d27c57eb0a441f4b0a9acd88900edc6e93445621b4dadfbaf3ead8ffce089f5":
++if len(_COMMON_RAW) != 10812 or hashlib.sha256(_COMMON_RAW).hexdigest() != "76eda13af228b2754118881bc415d56273646dc2807bc2ae4c179fa582ffbd59":
+     raise RuntimeError("SEALED_CONTROL_COMMON")
+ exec(compile(_COMMON_RAW, str(_COMMON), "exec"), globals())
+ import argparse
+@@ -22,11 +22,28 @@
+ def main():
+     ap = argparse.ArgumentParser()
+     ap.add_argument("--stage-sha256", required=True)
++    ap.add_argument("--execution-stage-sha256", required=True)
+     args = ap.parse_args()
+     here = Path(__file__).resolve().parent
+     _, raw = identity(here / "CONFIG.json", 32768, CONFIG_PIN, True)
+     cfg = parse(raw)
+     root = Path(cfg["task_root"])
++    execution_root = Path("/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v3")
++    execution_stage_role = {"path": str(execution_root / "STAGE_RESULT.json"),
++                            "sha256": args.execution_stage_sha256}
++    execution_stage = bounded_json(execution_stage_role)
++    need(execution_stage["schema"] == "wsp-f64-tmpdir-execution-stage.v1" and
++         execution_stage["status"] == "READY_NOT_COMPILED" and
++         execution_stage["execution_root"] == str(execution_root) and
++         execution_stage["old_root"] == str(root), "EXACT_NEW_EXECUTION_STAGE")
++    for row in execution_stage["control_files"]:
++        identity(row["path"], 1048576, row)
++    previous = bounded_json(execution_stage["previous_result"])
++    need(previous["status"] == "FAILED_OR_PARTIAL" and previous["tests_executed"] == 0 and
++         previous["native_calls"] == 0 and previous["model_calls"] == 0 and
++         previous["all_descendants_reaped"] is True, "ORIGINAL_FAILED_ATTEMPT_TERMINAL")
++    for row in execution_stage["previous_logs"]:
++        identity(row["path"], 16777216, row)
+     stage_role = {"path": str(root / "STAGE_RESULT.json"), "sha256": args.stage_sha256}
+     stage = bounded_json(stage_role)
+     need(stage["status"] == "SOURCE_INSTALLED_NOT_COMPILED" and
+@@ -42,10 +59,23 @@
+     snapshot = bounded_json(stage["source_snapshot"], 4194304)
+     expected = {row["path"]: row for row in snapshot["files"]}
+     need(len(expected) == stage["source_count"], "WHOLE_STAGE_SNAPSHOT")
+-    out = root / "qualification_attempt_v1"
+-    need(root.is_dir() and root.resolve() == root and not out.exists(), "ONE_QUALIFICATION_CLAIM")
++    need(stage_role["sha256"] == execution_stage["original_stage"]["sha256"] and
++         stage["source_snapshot"] == execution_stage["source_snapshot"],
++         "UNCHANGED_V2_SOURCE_AND_SNAPSHOT")
++    out = execution_root / "qualification_attempt_v1"
++    need(root.is_dir() and root.resolve() == root and
++         execution_root.is_dir() and execution_root.resolve() == execution_root and
++         not out.exists() and not out.is_symlink(), "ONE_NEW_QUALIFICATION_CLAIM")
+     out.mkdir(mode=0o700)
+-    syncdir(root)
++    syncdir(execution_root)
++    temp_root = out / "tmp"
++    temp_root.mkdir(mode=0o700)
++    syncdir(out)
++    need(temp_root.resolve() == temp_root and
++         temp_root.stat().st_uid == os.geteuid() and
++         (temp_root.stat().st_mode & 0o7777) == 0o700 and
++         temp_root.stat().st_dev == execution_root.stat().st_dev,
++         "OWNED_TEMP_ON_EXECUTION_FILESYSTEM")
+     os.umask(0o022)
+     limits = cfg["qualification_limits"]
+     initialize_owner(cfg["cpu"], limits["cpu_parent_soft"], limits["cpu_parent_hard"],
+@@ -66,19 +96,45 @@
+                CARGO_TARGET_DIR=str(out / "target"), CARGO_PROFILE_DEV_DEBUG="0",
+                CARGO_PROFILE_TEST_DEBUG="0", RUSTC=tool["rustc"]["path"],
+                RUSTFMT=tool["rustfmt"]["path"], RUSTUP_SKIP_UPDATE_CHECK="1",
+-               RUST_BACKTRACE="0", NO_COLOR="1", PATH=toolbin + ":/usr/bin:/bin")
++               RUST_BACKTRACE="0", NO_COLOR="1", PATH=toolbin + ":/usr/bin:/bin",
++               TMPDIR=str(temp_root), TMP=str(temp_root), TEMP=str(temp_root))
+     run = Runner(out, cfg["cpu"], started + limits["wall"], env)
+     failure = None
+     tests = []
+     results = {}
+     before = None
+     try:
+-        need(memory_available() >= 8589934592 and shutil.disk_usage(root).free >= 8589934592,
++        need(memory_available() >= 8589934592 and shutil.disk_usage(execution_root).free >= 8589934592,
+              "BUILD_RESOURCE_ADMISSION")
++        capacity = bounded_json(execution_stage["capacity_observation"])
++        need(capacity["schema"] == "wsp-f64-crate-capacity-observation.v1" and
++             capacity["status"] == "READONLY_CAPACITY_METADATA_COMPLETE" and
++             capacity["host"] == "ai395" and
++             all(capacity["admission_hint"].get(k) is True for k in
++                 ("filesystem_free_ge_8GiB", "memory_ge_8GiB", "new_root_absent")),
++             "ROOT_REVIEWED_READONLY_CAPACITY")
++        observed_home = next(x for x in capacity["directories"] if x["path"] == "/home/qq")
++        need(str(temp_root.stat().st_dev) == observed_home["device"],
++             "TEMP_FILESYSTEM_MATCHES_OBSERVED_HOME")
++        probe = save(temp_root, "ADMISSION.probe", bytes(1048576))
++        probe_after = identity(probe["path"], 1048576, probe)
++        temporary_admission = {"path": str(temp_root), "device": str(temp_root.stat().st_dev),
++            "mode": temp_root.stat().st_mode & 0o7777, "probe": probe,
++            "probe_readback": probe_after, "bytes_written_once": 1048576,
++            "parent_free_bytes": shutil.disk_usage(execution_root).free,
++            "quota_headroom_for_complete_build": "NOT_PROVEN",
++            "scope": "Current bounded private fsync/readback only; no preallocation or unrelated deletion",
++            "child_file_bytes_max": 536870912, "previous_child_file_bytes_max": 67108864,
++            "reference_native34_test_elf_bytes": 177952944,
++            "environment_override": {k: env[k] for k in ("TMPDIR", "TMP", "TEMP", "CARGO_TARGET_DIR")},
++            "HOME": "INHERITED_UNCHANGED"}
++        save(out, "TEMP_ADMISSION.json", canonical(temporary_admission))
+         before = inventory(workspace, expected)
+         save(out, "ADMISSION.json", canonical({"source_before": before, "stage": stage_role,
+              "toolchain": tool, "memory_available": memory_available(),
+-             "free_disk": shutil.disk_usage(root).free, "affinity": sorted(os.sched_getaffinity(0)),
++             "free_disk": shutil.disk_usage(execution_root).free, "affinity": sorted(os.sched_getaffinity(0)),
++             "execution_stage": execution_stage_role, "previous_failed_result": execution_stage["previous_result"],
++             "temporary_admission": temporary_admission,
+              "compile_profile": "native34 OPT0_CGU16 for target package only",
+              "feature": "all-features", "tests_selected": EXPECTED_TESTS,
+              "native_calls": 0, "model_calls": 0, "network_effect_tests": 0,
+@@ -172,6 +228,12 @@
+              runs=run.rows, all_descendants_reaped=clean, adopted_children=run.adopted,
+              source_final=source_final, source_snapshot=stage["source_snapshot"], stage=stage_role,
+              wall_seconds=time.monotonic() - started, native_calls=0, model_calls=0, DP_calls=0,
++             execution_profile="v3_same_source_task_TMPDIR_and_512MiB_child_file_limit",
++             child_file_bytes_max=536870912,
++             execution_stage=execution_stage_role,
++             previous_failed_result=execution_stage["previous_result"],
++             temporary_directory=str(temp_root),
++             previous_target_reused=False, old_failed_attempt_mutated=False,
+              planner_calls=0, old34_tests_rerun=0, operator_binary_executed=False,
+              production_registration=False, config_mutations=False, refs=0, automatic_retry=False,
+              full_release_CI_claimed=False, no_default_features_tests="NOT_RUN",

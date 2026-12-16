@@ -1,0 +1,11 @@
+--- executed_v2/control_common.py
++++ unexecuted_v3/control_common.py
+@@ -210,7 +210,7 @@
+     resource.setrlimit(resource.RLIMIT_CPU, (seconds, seconds))
+     resource.setrlimit(resource.RLIMIT_AS, (space, space))
+     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+-    resource.setrlimit(resource.RLIMIT_FSIZE, (67108864, 67108864))
++    resource.setrlimit(resource.RLIMIT_FSIZE, (536870912, 536870912))
+ 
+ def stop(process):
+     if process.poll() is not None:

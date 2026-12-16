@@ -1,0 +1,62 @@
+{
+  "schema": "wsp-f64-v2-to-v3-execution-amendment.v1",
+  "reason": {
+    "path": "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v2/qualification_attempt_v1/RESULTS.json",
+    "bytes": 2713,
+    "sha256": "5f81b4cb6e00444f59e10764aff2d37b3ba2af9f448661144f2bed560ace6356",
+    "job": "1a27e68da1b-10ced-20cbc",
+    "status": "FAILED_OR_PARTIAL",
+    "exit_code": 1,
+    "fmt_exit": 0,
+    "build_exit": 101,
+    "tests": 0,
+    "native": 0,
+    "model": 0,
+    "all_descendants_reaped": true,
+    "diagnostic": "ring 0.17.14 C compiler: fatal error writing /tmp/ccHOeyuA.s: Disk quota exceeded",
+    "diagnostic_scope": "Observed exact stdout diagnostic. It is not a completed Rust source/test verdict."
+  },
+  "source_same": {
+    "path": "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v2/SOURCE_SNAPSHOT.json",
+    "bytes": 2092897,
+    "sha256": "fbbc52066238a6589f14d977a26256a33048a229d7bf628284201c93a462d560",
+    "files": 11040,
+    "payload_bytes": 250180870
+  },
+  "changed_controls": {
+    "qualify_owner": {
+      "before": {
+        "bytes": 13490,
+        "sha256": "64db4f6cad383dde538884b46d7c4a25fab63f928515c25f7e535ba03a573ccd"
+      },
+      "after": {
+        "bytes": 17653,
+        "sha256": "3ec77f8cefc28104f6a7fa2d657f8ae60d3931d68884cea3c9d949ff9ba35efb"
+      },
+      "diff": "QUALIFIER_V2_TO_V3.diff"
+    },
+    "control_common": {
+      "before": {
+        "bytes": 10810,
+        "sha256": "4d27c57eb0a441f4b0a9acd88900edc6e93445621b4dadfbaf3ead8ffce089f5"
+      },
+      "after": {
+        "bytes": 10812,
+        "sha256": "76eda13af228b2754118881bc415d56273646dc2807bc2ae4c179fa582ffbd59"
+      },
+      "diff": "COMMON_V2_TO_V3.diff",
+      "exact_single_replacement": "child RLIMIT_FSIZE (67108864,67108864) -> (536870912,536870912)"
+    }
+  },
+  "unchanged_test_names": 25,
+  "unchanged_syntactic_run_calls": 6,
+  "original_config": {
+    "bytes": 2866,
+    "sha256": "a850916bc596977c3e5f9d765248ed02f56250ba76e4fa3909b30124623f126d"
+  },
+  "target_keys": {
+    "stage": "wsp-f64-tmpdir-execution-stage-20261215-5177-v3",
+    "qualification": "wsp-f64-real-crate-new25-20261215-5177-v3"
+  },
+  "scope_note": "The old v2 failed attempt was authoritative terminal, so v3 is an explicit reviewed execution amendment, not replay of an UNKNOWN key. No source correction or historical result replacement."
+}

@@ -1,0 +1,147 @@
+{
+  "schema": "wsp-f64-rust-qualification-execution-amendment.v3",
+  "status": "FROZEN_SOURCE_NOT_RUN",
+  "objective": "Complete the original new25 real-crate qualification and build/check gates after observed v2 filesystem failure.",
+  "baseline_source": {
+    "path": "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v2/SOURCE_SNAPSHOT.json",
+    "bytes": 2092897,
+    "sha256": "fbbc52066238a6589f14d977a26256a33048a229d7bf628284201c93a462d560",
+    "files": 11040,
+    "payload_bytes": 250180870
+  },
+  "existing_formatted_workspace": "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v2/workspace",
+  "execution_root": "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v3",
+  "preserved_originals": [
+    {
+      "path": "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v2/STAGE_RESULT.json",
+      "bytes": 7620,
+      "sha256": "5550f11950d23f63a7291ee7e88a63050b2872da4f1768e63e703284127dff50",
+      "job": "1a27e5b102c-10ced-20be6",
+      "status": "SOURCE_INSTALLED_NOT_COMPILED",
+      "workspace": "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v2/workspace"
+    },
+    {
+      "path": "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v2/qualification_attempt_v1/RESULTS.json",
+      "bytes": 2713,
+      "sha256": "5f81b4cb6e00444f59e10764aff2d37b3ba2af9f448661144f2bed560ace6356",
+      "job": "1a27e68da1b-10ced-20cbc",
+      "status": "FAILED_OR_PARTIAL",
+      "exit_code": 1,
+      "fmt_exit": 0,
+      "build_exit": 101,
+      "tests": 0,
+      "native": 0,
+      "model": 0,
+      "all_descendants_reaped": true,
+      "diagnostic": "ring 0.17.14 C compiler: fatal error writing /tmp/ccHOeyuA.s: Disk quota exceeded",
+      "diagnostic_scope": "Observed exact stdout diagnostic. It is not a completed Rust source/test verdict."
+    },
+    {
+      "path": "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v2/qualification_attempt_v1/logs/BUILD_TEST.stdout",
+      "bytes": 356507,
+      "sha256": "c4f4da16766ba82a2edbbebfef9e888f5412d5e7b5353cc24206123b6d773717"
+    },
+    {
+      "path": "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v2/qualification_attempt_v1/logs/BUILD_TEST.stderr",
+      "bytes": 802170,
+      "sha256": "0b6587a4a285a422d598aebd692c8373fedb240382dfce050448624c3fef0b21"
+    },
+    {
+      "path": "/home/qq/wsp_f64_crate_capacity_20261215_5177_v1/RESULTS.json",
+      "bytes": 1810,
+      "sha256": "96d2a8d75ba48d0ba401f4522a5589a7667db9c7fc429413508f4c7e92339e5d",
+      "job": "1a27e78f641-10ced-20dc5",
+      "request_digest": "fd132825a407f9c00adc893a8d047a3538fc54c3a413abb7dbd0c9e1c772b724",
+      "device": "66306",
+      "filesystem_free_bytes": 43159195648,
+      "filesystem_free_inodes": 87575777,
+      "memory_available_bytes": 18116734976,
+      "filesystem": "ext4",
+      "quota_options_observed": false,
+      "quota_remaining": "NOT_OBSERVED",
+      "new_v3_root_existed": false
+    }
+  ],
+  "original_CONFIG_bytes_unchanged": true,
+  "allowed_changes": [
+    "New create-only execution/control root and independent operator keys.",
+    "TMPDIR/TMP/TEMP point to the new private tmp directory; HOME inherited unchanged.",
+    "Child RLIMIT_FSIZE 64 MiB -> 512 MiB, matching the already-frozen parent/identity caps and admitting the existing 177952944-byte native34 test binary.",
+    "Exact failure/capacity provenance and one retained 1 MiB fsync/readback admission probe."
+  ],
+  "prohibited_changes": [
+    "Rust source edits or reformatting",
+    "Old target reuse or cleaning",
+    "Old34/native/model/DP/solver/optimizer work",
+    "Credentials, production registry or config changes",
+    "Remote/network effects in tests",
+    "Automatic retry or rekey after unknown"
+  ],
+  "stage_budget": {
+    "host": "ai395",
+    "cpu": 0,
+    "cpu_soft": 20,
+    "cpu_hard": 30,
+    "as_soft": 268435456,
+    "as_hard": 536870912,
+    "main_wall_seconds": 30,
+    "finalization_seconds": 10,
+    "H_seconds": 50,
+    "native": 0,
+    "Rust_tests": 0
+  },
+  "qualification_budget": {
+    "host": "ai395",
+    "cpu": 0,
+    "H_cpu_quota_percent": 100,
+    "H_memory_max_bytes": 8589934592,
+    "owner_wall_seconds": 2400,
+    "finalization_seconds": 20,
+    "H_seconds": 2460,
+    "parent_cpu_soft": 90,
+    "parent_cpu_hard": 2400,
+    "parent_as_soft": 1073741824,
+    "parent_as_hard": 8589934592,
+    "child_as_max": 6442450944,
+    "child_file_bytes_max": 536870912,
+    "per_child_stdout_poll_cap": 33554432,
+    "per_child_stderr_poll_cap": 16777216,
+    "total_log_cap": 268435456,
+    "old_limits_preserved_except_child_FSIZE": true
+  },
+  "admission": {
+    "source_hash_before_after": "Full 11040-member exact source snapshot",
+    "cpu": "0 must be in affinity; owner and descendants pinned",
+    "memory_current_min": 8589934592,
+    "disk_current_min": 8589934592,
+    "temp_dir": "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v3/qualification_attempt_v1/tmp",
+    "private_mode": "0700",
+    "write_probe_bytes": 1048576,
+    "probe_retained": true,
+    "probe_semantics": "Current bounded write+fsync+exact readback, not proof of complete-build quota headroom.",
+    "quota_readonly_result": "NOT_OBSERVED; statvfs/mount flags do not certify remaining per-user/project quota."
+  },
+  "exact_work": {
+    "fmt_check": 1,
+    "build_test_no_run": 1,
+    "list_target_tests": 1,
+    "new_tests": 25,
+    "build_operator": 1,
+    "clippy": 1,
+    "old_tests_rerun": 0,
+    "operator_execution": 0,
+    "native_calls": 0,
+    "models": 0,
+    "DP": 0,
+    "source_mode": "all-features/offline/locked; target-package OPT0 CGU16; dependencies unchanged"
+  },
+  "acceptance": "Only authoritative succeeded/exit0/output-complete H result + complete RESULTS with 25/25 PASS, fmt/build operator/clippy zero, whole source unchanged and every direct/adopted child reaped. No claim of full release CI.",
+  "stages": [
+    "Run the exact UNEXECUTED_STAGE_REQUEST once.",
+    "Read the generated original STAGE_RESULT and the generated UNEXECUTED_QUALIFY_REQUEST; root binds its SHA and preserves old failure originals.",
+    "Run only that generated qualification request once.",
+    "Read original H result/logs/RESULTS; UNKNOWN only observe its original job/key."
+  ],
+  "second_stage_materialization": "The qualifier request is generated only after the stage result is durably saved and its actual SHA is known. It is not pre-dispatched.",
+  "publication": "Agent creates immutable Git blobs only; root owns all refs/dispatch."
+}

@@ -1,0 +1,35 @@
+{
+  "status": "EXPECTED_NOT_OBSERVED",
+  "new_root": "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v3",
+  "stage_outputs": [
+    "STAGE_CARRIER.original.json",
+    "STAGE_SOURCE.original.py",
+    "controls/CONFIG.json",
+    "controls/control_common.py",
+    "controls/qualify_owner.py",
+    "originals/ORIGINAL_STAGE.json",
+    "originals/V2_FAILURE.json",
+    "originals/CAPACITY.json",
+    "originals/BUILD_TEST.stdout",
+    "originals/BUILD_TEST.stderr",
+    "STAGE_RESULT.json",
+    "UNEXECUTED_QUALIFY_REQUEST.json"
+  ],
+  "qualification_outputs": [
+    "qualification_attempt_v1/TEMP_ADMISSION.json",
+    "qualification_attempt_v1/tmp/ADMISSION.probe",
+    "qualification_attempt_v1/ADMISSION.json",
+    "qualification_attempt_v1/RESULTS.json",
+    "qualification_attempt_v1/FMT_CHECK.json",
+    "qualification_attempt_v1/BUILD_TEST.json",
+    "qualification_attempt_v1/LIST.json",
+    "qualification_attempt_v1/TEST_01.json .. TEST_25.json",
+    "qualification_attempt_v1/BUILD_OPERATOR.json",
+    "qualification_attempt_v1/CLIPPY.json",
+    "qualification_attempt_v1/logs/*.stdout",
+    "qualification_attempt_v1/logs/*.stderr"
+  ],
+  "binary_policy": "Record exact actual test/operator ELF paths+bytes+SHA in RESULTS, retain those original products. Never rebuild a missing product as its original.",
+  "failure_policy": "Preserve every created partial file, original H terminal/log, old attempt, and new claim. Missing receipt is UNKNOWN, never PASS. No automatic retry or deletion.",
+  "proof_scope": "Rust real-crate compilation/tests and standalone example build only. No native gate, model quality, actual Runtime connection, production adoption or four-call execution occurs."
+}
