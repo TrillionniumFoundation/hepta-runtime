@@ -84,6 +84,8 @@ pub mod weight_ridge;
 pub mod weight_semantic;
 pub mod weight_semantic_certificate;
 pub mod weight_tensor;
+pub mod wsp_domain_owner;
+pub mod wsp_model;
 
 // Session working directory is now stored per-server-instance (see server.rs).
 // This module only provides helper functions for the session root directory.

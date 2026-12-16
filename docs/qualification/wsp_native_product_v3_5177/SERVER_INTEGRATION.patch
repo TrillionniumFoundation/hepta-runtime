@@ -1,0 +1,108 @@
+--- a/src/mcp/server.rs
++++ b/src/mcp/server.rs
+@@ -45,6 +45,7 @@
+ use super::weight_certificate;
+ use super::weight_semantic;
+ use super::weight_semantic_certificate;
++use super::wsp_model;
+ use super::McpToolCall;
+ use super::{hia_contract, hia_provider};
+ use super::{
+@@ -190,6 +191,7 @@
+ /// interactive sessions, on pre-2026-07-28 connections; other clients ignore it.
+ const CLAUDE_CHANNEL_CAPABILITY: &str = "claude/channel";
+ const RUNTIME_TOOL_NAMES: &[&str] = &[
++	"wsp_model",
+ 	"hia_describe",
+ 	"hia_artifact",
+ 	"hia_read",
+@@ -300,6 +302,7 @@
+ 	"rea_retain_preview",
+ 	"rea_read_preview",
+ 	"weight_profiles",
++	"wsp_staged_model",
+ 	"weight_artifact_patch",
+ 	"weight_artifact_restore",
+ 	"weight_cohort_patch",
+@@ -2768,6 +2771,55 @@
+ 	}
+ 
+ 	#[tool(
++		title = "Inspect and Stage Exact Model Weight Edits",
++		annotations(
++			read_only_hint = false,
++			destructive_hint = false,
++			idempotent_hint = true,
++			open_world_hint = false
++		),
++		description = "Explicit credential-scoped staging for an operator-installed F32 safetensors profile. Inspect paged original words, plan exact allowed edits within the pinned L2 radius, publish a separate immutable candidate with full-handle CAS, observe one operator-bound original native byte-gate job, or restore every parent byte into an inverse artifact. Stable operation keys reconcile interruption. Verified credential continuity and the enforced shared effect-owner fence are required; default configuration has no profile. Never launches a model job, changes a live training/deployment pointer, or treats byte-gate acceptance as model quality."
++	)]
++	async fn wsp_staged_model(
++		&self,
++		Parameters(params): Parameters<super::wsp_domain_owner::staging::Request>,
++		context: RequestContext<RoleServer>,
++	) -> Result<String, String> {
++		let scope = self
++			.owner_binding
++			.resolve(&context, self.search_owner.as_ref().as_deref())
++			.map_err(|error| error.to_string())?;
++		super::wsp_domain_owner::staging::execute(params, scope)
++			.await
++			.map_err(|error| error.to_string())
++	}
++
++	#[tool(
++		title = "Operate Research Weight ModelStore",
++		input_schema = wsp_model::input_schema(),
++		annotations(
++			read_only_hint = false,
++			destructive_hint = false,
++			idempotent_hint = true,
++			open_world_hint = false
++		),
++		description = "Inspect, apply, reconcile or roll back one administrator-installed F64 research checkpoint pair. Requires authenticated credential continuity, exact model version/hash/pipeline, a private writer lease and the existing global effect owner. Native edits and validation use only installed HIA workers through the original Runtime job authority. Reconcile never launches a process. An unknown result stays pending; a verified failed risk gate automatically restores the parent. Disabled without an operator profile. This Rust host does not activate a default live model or prove fresh model quality."
++	)]
++	async fn wsp_model(
++		&self,
++		Parameters(params): Parameters<wsp_model::Request>,
++		context: RequestContext<RoleServer>,
++	) -> Result<String, String> {
++		let scope = self
++			.owner_binding
++			.resolve(&context, self.search_owner.as_ref().as_deref())
++			.map_err(|error| error.to_string())?;
++		wsp_model::execute(params, scope)
++			.await
++			.map_err(|error| error.to_string())
++	}
++
++	#[tool(
+ 		title = "Create Native Weight Patch Artifact",
+ 		annotations(
+ 			read_only_hint = false,
+@@ -4050,6 +4102,7 @@
+ 		let enabled = runtime::config::maybe_runtime_config().is_some();
+ 		let known = router.get(request.name.as_ref());
+ 		let visible = known.is_some()
++			&& (request.name.as_ref() != "wsp_model" || cfg!(target_os = "linux"))
+ 			&& (!hia_contract::TOOLS.contains(&request.name.as_ref())
+ 				|| runtime::config::maybe_runtime_config()
+ 					.is_some_and(|config| config.hia_worker.is_some()))
+@@ -4233,6 +4286,9 @@
+ 			.list_all()
+ 			.into_iter()
+ 			.filter(|tool| {
++				if tool.name.as_ref() == "wsp_model" && !cfg!(target_os = "linux") {
++					return false;
++				}
+ 				if hia_contract::TOOLS.contains(&tool.name.as_ref())
+ 					&& runtime::config::maybe_runtime_config()
+ 						.is_none_or(|config| config.hia_worker.is_none())
+@@ -4779,3 +4835,7 @@
+ }
+ 
+ // ── Server implementation ───────────────────────────────────────────────────────
++
++#[cfg(test)]
++#[path = "wsp_model_route_tests.rs"]
++mod wsp_model_route_tests;
