@@ -1,0 +1,71 @@
+{
+  "schema": "wsp-f64-mac-fetch-source-review.v1",
+  "scope": "Static code and reported original evidence; no host execution",
+  "actual": {
+    "commit": "bf63a3b36215d9ae849bf8ebe56423800c16db13",
+    "prefix": "research/wsp_f64_mac_same_source_v2/actual",
+    "job": "1a27ed8e412-10ced-2124b",
+    "stage_result": {
+      "bytes": 6216,
+      "sha256": "1b0ef793fe2149b763112c3c3a195780b00e482c0737c6253995528d4fad5821"
+    },
+    "wall_seconds": 480.2482395,
+    "failure": "PermissionError [Errno 1] Operation not permitted",
+    "logged_command_rows": [
+      "GIT_INIT"
+    ],
+    "Git_FETCH_stdout_stderr": {
+      "each_bytes": 0,
+      "each_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "Rust_tests_build_native_model": 0
+  },
+  "source": {
+    "stage": {
+      "bytes": 14878,
+      "sha256": "1d1cae7f1f77bf96a49fb21364e842d6bfbfc35fb109997bc3fed8c32d96a8db"
+    },
+    "common": {
+      "bytes": 18237,
+      "sha256": "653fdcb90df2edf2d0091c59294abf6c52e9ef0ea73282ea5da7afbf00650980"
+    },
+    "config": {
+      "bytes": 12565,
+      "sha256": "83d9c1cae70fbde116b27a3e38dae8c9ec7a1115f203a8a363368d2d5cce2417"
+    },
+    "exact_fetch_argv": [
+      "/usr/bin/git",
+      "-c",
+      "credential.helper=",
+      "-c",
+      "core.hooksPath=/dev/null",
+      "-C",
+      "/Users/qianqi/wsp_f64_native_chain_bridge_20261215_5177_mac_v2/base_repo",
+      "fetch",
+      "--depth=1",
+      "--no-tags",
+      "https://github.com/TrillionniumFoundation/hepta-runtime.git",
+      "6ca0a2a6dd7404901e49e725b57209ddfa1a4964"
+    ]
+  },
+  "proved_code_gap": {
+    "row_append_after_finally": true,
+    "unprotected_finally_operations": [
+      "selector.close()",
+      "self.cleanup(child)",
+      "child.stdout/stderr.close()",
+      "syncdir(self.root)"
+    ],
+    "cleanup_can_raise": "group_present and killpg handle ProcessLookupError but not PermissionError; no command row is saved if this finally raises.",
+    "later_identity_can_also_fail_before_row_append": true,
+    "meaning": "A row can be absent after subprocess creation. Stage may surface a cleanup/retention error masking an earlier failure."
+  },
+  "not_proved": [
+    "Whether GIT_FETCH started or which exact initial operation failed",
+    "Whether the old fetch or descendants remain alive",
+    "Whether killpg, ps, preexec, fsync, or another operation produced the PermissionError",
+    "Whether network or Git server caused the 480-second wait"
+  ],
+  "scope_correction": "Cleanup true covers recorded GIT_INIT only. GIT_FETCH cleanup remains UNKNOWN. Current absence does not prove historical no-launch or cleanup.",
+  "next_observation": "Five fixed paths and bounded same-UID ps; transiently inspect at most16 git arg lines, output only exact task-root+commit matches. No config/env/credential files, signals, fetch/build/test/native."
+}
