@@ -1,0 +1,268 @@
+{
+  "augmented_state": {
+    "aliased_witness_ceiling": "-6/5",
+    "alpha": "1/2",
+    "augmented_witness_ceiling": "-1",
+    "baseline": "S,S",
+    "gap": "1/5",
+    "policies": [
+      {
+        "actions_at_z_minus2_plus2": [
+          "S",
+          "S"
+        ],
+        "cvar": "-2",
+        "expected_baseline_advantage": "0",
+        "law": [
+          {
+            "probability": "1/2",
+            "return": "-2"
+          },
+          {
+            "probability": "1/2",
+            "return": "2"
+          }
+        ],
+        "telescoping_exact": true,
+        "witness": "-2"
+      },
+      {
+        "actions_at_z_minus2_plus2": [
+          "S",
+          "R"
+        ],
+        "cvar": "-2",
+        "expected_baseline_advantage": "-1/5",
+        "law": [
+          {
+            "probability": "1/2",
+            "return": "-2"
+          },
+          {
+            "probability": "1/10",
+            "return": "-1"
+          },
+          {
+            "probability": "2/5",
+            "return": "5"
+          }
+        ],
+        "telescoping_exact": true,
+        "witness": "-11/5"
+      },
+      {
+        "actions_at_z_minus2_plus2": [
+          "R",
+          "S"
+        ],
+        "cvar": "-1/5",
+        "expected_baseline_advantage": "1",
+        "law": [
+          {
+            "probability": "1/10",
+            "return": "-5"
+          },
+          {
+            "probability": "2/5",
+            "return": "1"
+          },
+          {
+            "probability": "1/2",
+            "return": "2"
+          }
+        ],
+        "telescoping_exact": true,
+        "witness": "-1"
+      },
+      {
+        "actions_at_z_minus2_plus2": [
+          "R",
+          "R"
+        ],
+        "cvar": "-3/5",
+        "expected_baseline_advantage": "4/5",
+        "law": [
+          {
+            "probability": "1/10",
+            "return": "-5"
+          },
+          {
+            "probability": "1/10",
+            "return": "-1"
+          },
+          {
+            "probability": "2/5",
+            "return": "1"
+          },
+          {
+            "probability": "2/5",
+            "return": "5"
+          }
+        ],
+        "telescoping_exact": true,
+        "witness": "-6/5"
+      }
+    ],
+    "q": [
+      {
+        "action": "S",
+        "value": "-4",
+        "z": "-2"
+      },
+      {
+        "action": "R",
+        "value": "-2",
+        "z": "-2"
+      },
+      {
+        "action": "S",
+        "value": "0",
+        "z": "2"
+      },
+      {
+        "action": "R",
+        "value": "-2/5",
+        "z": "2"
+      }
+    ],
+    "tau": "0"
+  },
+  "checkpoint_writes": 0,
+  "laws": 861,
+  "mixture_counterexample": {
+    "A": [
+      {
+        "probability": "1/40",
+        "return": "-1"
+      },
+      {
+        "probability": "39/40",
+        "return": "3"
+      }
+    ],
+    "B": [
+      {
+        "probability": "1",
+        "return": "1"
+      }
+    ],
+    "alpha": "1/20",
+    "cvar_A": "1",
+    "cvar_B": "1",
+    "cvar_mixture": "1/2",
+    "half_mixture": [
+      {
+        "probability": "1/80",
+        "return": "-1"
+      },
+      {
+        "probability": "1/2",
+        "return": "1"
+      },
+      {
+        "probability": "39/80",
+        "return": "3"
+      }
+    ]
+  },
+  "model_calls": 0,
+  "native_execution": false,
+  "new_seeds": 0,
+  "optimizer_steps": 0,
+  "python": "3.12.16",
+  "schema": "hepta.cvar-fixed-threshold-exact-algebra.v1",
+  "scope": "EXACT_FINITE_LAW_ALGEBRA_AND_SMALL_ANALYTIC_MDP_ONLY",
+  "screening": [
+    {
+      "alpha": "1/20",
+      "baseline": "A",
+      "cutoff": "1",
+      "false_accepts": 0,
+      "false_rejects": 38,
+      "first_false_rejection": {
+        "actual": "1",
+        "fixed_threshold": "0",
+        "law": [
+          {
+            "probability": "3/40",
+            "return": "1"
+          },
+          {
+            "probability": "37/40",
+            "return": "3"
+          }
+        ]
+      },
+      "tau": "3",
+      "true_accepts": 4,
+      "true_rejects": 819
+    },
+    {
+      "alpha": "1/20",
+      "baseline": "B",
+      "cutoff": "1",
+      "false_accepts": 0,
+      "false_rejects": 1,
+      "first_false_rejection": {
+        "actual": "1",
+        "fixed_threshold": "0",
+        "law": [
+          {
+            "probability": "1/40",
+            "return": "-1"
+          },
+          {
+            "probability": "39/40",
+            "return": "3"
+          }
+        ]
+      },
+      "tau": "1",
+      "true_accepts": 41,
+      "true_rejects": 819
+    },
+    {
+      "alpha": "1/5",
+      "baseline": "A",
+      "cutoff": "5/2",
+      "false_accepts": 0,
+      "false_rejects": 0,
+      "first_false_rejection": null,
+      "tau": "3",
+      "true_accepts": 4,
+      "true_rejects": 857
+    },
+    {
+      "alpha": "1/5",
+      "baseline": "B",
+      "cutoff": "1",
+      "false_accepts": 0,
+      "false_rejects": 16,
+      "first_false_rejection": {
+        "actual": "5/2",
+        "fixed_threshold": "3/4",
+        "law": [
+          {
+            "probability": "1/40",
+            "return": "-1"
+          },
+          {
+            "probability": "39/40",
+            "return": "3"
+          }
+        ]
+      },
+      "tau": "1",
+      "true_accepts": 41,
+      "true_rejects": 804
+    }
+  ],
+  "screening_comparisons": 3444,
+  "source": {
+    "bytes": 6201,
+    "sha256": "819dafeaa4c5b7721db788f30cb77ffb01f07e7a9bae4f574a2c9a1df06c11e5"
+  },
+  "status": "PASS",
+  "tail_dual_equalities": 1722,
+  "wall_seconds": 0.3155756060004933
+}
