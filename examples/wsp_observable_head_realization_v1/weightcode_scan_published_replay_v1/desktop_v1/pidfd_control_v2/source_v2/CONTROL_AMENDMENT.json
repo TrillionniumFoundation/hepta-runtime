@@ -1,0 +1,149 @@
+{
+  "schema": "hepta.weightcode_scan.desktop_pidfd_control_amendment_v2",
+  "status": "SOURCE_FROZEN_ROOT_REVIEW_AND_UNIQUE_DISPATCH_PENDING",
+  "original_carrier": {
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "blob": "485cfb75626c51d0925d7b2d5dc47f2983671e39",
+    "bytes": 204070,
+    "sha256": "75a3f14ed336dc9443ba15385d8c3db7fb985a7aca311bc1723090124de4c721"
+  },
+  "original_owner": {
+    "bytes": 10417,
+    "sha256": "dab92926ff6ff51fd3657dac7ab3f3fc32db2def3fc596d6f85ce9b90614528f"
+  },
+  "original_seal": {
+    "bytes": 2752,
+    "sha256": "e2b7a8f494d2f37888bc0875f22c9cdbf5c18d670413926db9ae3442c4624128"
+  },
+  "source_directory": "/home/qian-qi/wsp_weightcode_scan_replay_desktop_source_20261215_5177_pidfd_v2",
+  "science_root_unchanged": "/home/qian-qi/wsp_weightcode_scan_published_replay_desktop_20261215_5177_v1",
+  "owner_directory": "/home/qian-qi/wsp_weightcode_scan_published_replay_desktop_20261215_5177_v1/attempt_pidfd_v2",
+  "original_failed_owner_directory_required_absent": "/home/qian-qi/wsp_weightcode_scan_published_replay_desktop_20261215_5177_v1/attempt_v1",
+  "scientific_run_directory_required_absent": "/home/qian-qi/wsp_weightcode_scan_published_replay_desktop_20261215_5177_v1/paper_out/runs",
+  "existing_environment": {
+    "path": "/home/qian-qi/wsp_weightcode_scan_published_replay_desktop_20261215_5177_v1/ENVIRONMENT_BINDING.json",
+    "bytes": 230853,
+    "sha256": "9cdd6ecedf83560c44d9b907364dc5aea5a02d72338a712b97388143ed48a3b4",
+    "note": "Root-supplied actual byte identity; checked again by unchanged original closure logic before replay."
+  },
+  "root_reported_preflight_failure": {
+    "job_identifier_as_reported": "1a27d61f73b",
+    "exit_code": 1,
+    "reason": "Missing Python os.pidfd_open / signal.pidfd_send_signal wrappers",
+    "before_attempt_mkdir": true,
+    "before_model_or_program": true,
+    "original_failure_retained": true
+  },
+  "root_reported_capability_observation": {
+    "job_identifier_as_reported": "1a27d64a3a6",
+    "response_bytes": 644,
+    "Python": "3.13.12",
+    "os_pidfd_open": false,
+    "signal_pidfd_send_signal": false,
+    "libc_pidfd_open": true,
+    "libc_pidfd_send_signal": true,
+    "self_open_fd": 3,
+    "self_open_errno": 0,
+    "self_signal0_return": 0,
+    "self_signal0_errno": 0,
+    "old_attempt_exists": false,
+    "paper_runs_exists": false,
+    "basis": "Root message, not re-probed or relabelled as this package's execution"
+  },
+  "source_changes": [
+    "Replace only two missing Python wrapper uses with typed public libc functions through ctypes.CDLL(None,use_errno=True).",
+    "Before ATTEMPT mkdir or model launch, actually open self pidfd, require CLOEXEC, call signal0, close fd.",
+    "Preserve original /proc direct/adopted-child list, PPID/start-tick check, original prctl set/readback, direct process-group deadline cleanup,10s adopted-child reap and PASS predicates.",
+    "New immutable source directory and create-only attempt_pidfd_v2; same original ROOT/paper_out and all science paths.",
+    "Add PIDFD_PREFLIGHT original evidence and owner linkage; no numerical or model changes."
+  ],
+  "ABI": {
+    "pidfd_open": "int(pid_t:int,flags:unsigned int)",
+    "pidfd_send_signal": "int(fd:int,sig:int,info:void*=NULL,flags:unsigned int)",
+    "flags": 0,
+    "signals_only": [
+      0,
+      9
+    ],
+    "signal0_target": "self preflight only",
+    "SIGKILL_target": "pidfd opened from original direct_children(); original child_identity requires PPID==ownerPID before kill",
+    "errno": "ctypes errno retained; OSError maps ESRCH to ProcessLookupError"
+  },
+  "primary_header": {
+    "repository": "bminor/glibc",
+    "ref": "glibc-2.39",
+    "path": "sysdeps/unix/sysv/linux/sys/pidfd.h",
+    "bytes": 2031,
+    "sha256": "fcd96ba6b05d59ccf36317ccad56c586300b5b9c16c9327b7018224eb97b58ec"
+  },
+  "unchanged": {
+    "upstream_commit": "297c24db4b63c09a78d3552ac5f90865eaf95c9a",
+    "program_sha256": "b003c6b9e7a03a3d367633b600cb2ca8cac11cde428ea12b55bdc60362fc5320",
+    "parent_model": true,
+    "child_target": true,
+    "datasets": true,
+    "batch": true,
+    "seed": true,
+    "version_numpy": "2.5.4",
+    "numeric_runtime": true,
+    "original_protocol": {
+      "bytes": 11594,
+      "sha256": "dc74ea16c6a8dbadf1a26ad956d65e012b05c0d785086f60be43f5fee7f113cd"
+    },
+    "source_bindings": {
+      "bytes": 10526,
+      "sha256": "9579a45865678eb48619b2eb995bb320e97ede796ab810508e4055ab64b91c75"
+    },
+    "upstream_tree": {
+      "bytes": 93643,
+      "sha256": "b535471aeac457398e50857152df6ae67a9cad97ee84e8bbd190653949e5ef9c"
+    },
+    "result_audit": {
+      "bytes": 4086,
+      "sha256": "18f1790ae3fd28777ef66aba60860fefd84e2a4536d4683410593e2c873cef6b"
+    }
+  },
+  "budgets": {
+    "one_CPU": 1,
+    "original_numpy_threads": 4,
+    "H_memory_bytes": 4294967296,
+    "child_AS_bytes": 8589934592,
+    "child_CPU_soft": 350,
+    "child_CPU_hard": 351,
+    "child_file_cap_bytes": 268435456,
+    "program_wall": 300,
+    "console_wall": 360,
+    "direct_reap": 5,
+    "adopted_reap": 10,
+    "H_outer": 420,
+    "retention_file_count": 4096,
+    "retention_total_bytes": 536870912
+  },
+  "not_authorized_by_source": [
+    "H dispatch",
+    "retry old key",
+    "model or dataset change",
+    "new LLM synthesis",
+    "new optimizer/training",
+    "new science seed",
+    "raise resource caps",
+    "production or external process control"
+  ],
+  "failure_scope": [
+    "self signal0 tests syscall availability/permission for self, not future arbitrary signal authority or unconditional cleanup",
+    "any pidfd error in owned cleanup prevents normal PASS",
+    "failure before ATTEMPT mkdir may have only durable H stdout/stderr, no PIDFD_PREFLIGHT file",
+    "source stage or replay UNKNOWN: preserve original job identity, no new-key replay",
+    "external owner SIGKILL/host loss remains UNKNOWN, no crash-cleanup guarantee"
+  ],
+  "implementation_checks": {
+    "all18_original_carrier_members_bytes_sha_verified": true,
+    "mechanical_replacements": 9,
+    "new_Python_AST_execution": 0,
+    "host_requests": 0,
+    "ctypes_calls": 0,
+    "models": 0,
+    "DP": 0,
+    "refs": 0
+  }
+}

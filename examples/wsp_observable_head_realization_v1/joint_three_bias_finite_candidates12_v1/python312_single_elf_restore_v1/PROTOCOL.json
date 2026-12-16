@@ -1,0 +1,120 @@
+{
+  "schema": "wsp.python312.single_elf_restore.protocol.v1",
+  "status": "FROZEN_SOURCE_ONLY_NOT_DISPATCHED",
+  "scope": "One exact historical ELF restoration; no target interpreter execution; no numeric closure replacement.",
+  "source": {
+    "bytes": 17716,
+    "sha256": "390eca7b5a1fd07c2d20d625235754be28009a475cce739a9fb9d51976b80cd9"
+  },
+  "request_semantics": "Submit exactly once after root review. If acceptance is unknown, inspect original job/key/task root; never replay automatically.",
+  "control": {
+    "host": "rog",
+    "executable": "/usr/bin/python3",
+    "version": [
+      3,
+      14,
+      4
+    ],
+    "control_image_sha_not_preasserted": true,
+    "meaning": "existing metadata-only interpreter; not a substitute for scientific CPython"
+  },
+  "original": {
+    "target": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/python_install/python/bin/python3.12",
+    "bytes": 21233840,
+    "sha256": "869ff4b1d2d51e48d4b8cbba2decabccf5a4dc1c57c3890079dd486070eb6dff",
+    "archive_bytes": 31012386,
+    "archive_sha256": "cd332a11067f6b347839bc5f88a350b0bc00437a1e1db7629d66e03a7d4fba56",
+    "archive_member": "python/bin/python3.12",
+    "archive_url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261211/cpython-3.12.16+20261211-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
+    "existing_archive": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/cpython-3.12.16+20261211-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"
+  },
+  "exclusive_task_root": "/home/qian-qi/wsp_python312_single_elf_restore_20261215_5177_v1",
+  "resources": {
+    "one_cpu_affinity": 0,
+    "AS_bytes": 536870912,
+    "CPU_soft_seconds": 20,
+    "CPU_hard_seconds": 21,
+    "FSIZE_bytes": 33554432,
+    "acceptance_alarm_seconds": 150,
+    "H_process_group_timeout_seconds": 180,
+    "receipt_file_bytes_max": 262144,
+    "download_attempts_max": 1,
+    "official_https_redirects_max": 4,
+    "network_socket_timeout_seconds": 20,
+    "archive_member_count_max": 20000,
+    "archive_declared_bytes_max": 536870912,
+    "stream_chunk_bytes": 1048576,
+    "free_bytes_admission": 671088640
+  },
+  "readiness": "Before any task root creation require at least 640 MiB. After restoration record and require at least 640 MiB for exit0; lower space yields preserved exact restoration, status RESTORED_EXACT_ELF_READINESS_BLOCKED_DISK, exit3. The unchanged finite12 readiness and actual Actor profile/word gates are still mandatory.",
+  "writes": {
+    "outside_owned_task": [
+      "Only absent original python3.12, atomically hardlinked from already verified owned file."
+    ],
+    "no_overwrite": true,
+    "no_deletion": true,
+    "preserved_owned_hardlink": "VERIFIED_python3.12",
+    "link_count_note": "Successful target normally has nlink2. This is explicitly recorded; no original inode/link-count equivalence claim. Both paths name identical verified bytes. No follow-up write to the owned member is allowed.",
+    "parent_invariant": "All path components opened O_DIRECTORY|O_NOFOLLOW. Atomic link no-replace plus held parent fd. Path identity checked before/after. Stable namespace and no external replacement/deletion remain environmental assumptions; inode comparison alone is not an ABA proof."
+  },
+  "protected_files_before_after": [
+    {
+      "path": "/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_b_metadata_v2/PROFILE.json",
+      "bytes": 875,
+      "sha256": "ded4946ec72dfdae121cbe6077d64b840a20f6b660b4844819a412a5f6b2b22f"
+    },
+    {
+      "path": "/home/qian-qi/wsp_global_root12_rog_20261215_5177_v1/stage_b_metadata_v2/RECEIPT.json",
+      "bytes": 1807,
+      "sha256": "73fb7005cfa3b27573198cf76097d39fe8ef67601df5171b66bfcc390afac128"
+    },
+    {
+      "path": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/deps/numpy/_core/_multiarray_umath.cpython-312-x86_64-linux-gnu.so",
+      "bytes": 10808937,
+      "sha256": "ba96467ae494babaf7c3458b09cc03c4200c2e10010860d80e452ffb8b01c8cd"
+    },
+    {
+      "path": "/home/qian-qi/wsp28_native_margin_20261214_5177_v1/host_run_v1/deps/numpy.libs/libscipy_openblas64_-fdde5778.so",
+      "bytes": 25034001,
+      "sha256": "ee2039cf13a45e1e89f04d0cea9585657d93ffaa425594e1935161013fdf4e12"
+    }
+  ],
+  "abort_rules": [
+    "Existing target of any type including dangling symlink: fail, never replace.",
+    "Existing archive wrong type/bytes/SHA: fail, never download a substitute.",
+    "Any protected file pin mismatch: fail.",
+    "Single official GET with normal bounded HTTPS redirects; partial download preserved; no retry.",
+    "Any missing or duplicate target member, unsafe permissions, scan limit, different filesystem or parent change: fail before publication.",
+    "Failure after atomic publication preserves target and receipts; does not delete/roll back or falsely report scientific readiness."
+  ],
+  "actual_scientific_counts": {
+    "model": 0,
+    "array_decode": 0,
+    "DP": 0,
+    "solver": 0,
+    "native": 0,
+    "child": 0,
+    "target_python": 0
+  },
+  "evidence": [
+    "RESTORE_SINGLE_ELF.py",
+    "STARTED.json",
+    "PRE_PUBLICATION.json",
+    "RESULTS.json",
+    "COMPLETE.json",
+    "FAILURE.json when applicable",
+    "optional original official archive",
+    "VERIFIED_python3.12"
+  ],
+  "acceptance": [
+    "authoritative H succeeded exit0 output_complete/durable",
+    "COMPLETE status RESTORED_EXACT_ELF",
+    "RESULT source identity and exact source pins",
+    "target readback 21233840B /869ff4b1...",
+    "four protected file full metadata/bytes/SHA unchanged",
+    "readiness_free_at_least_640_mib true",
+    "zero scientific counters",
+    "then original unchanged finite12 source/qual/readiness pipeline, separately authorized"
+  ],
+  "source_only_limits": "No H call, no official download, no ELF execution, no new AST or numerical qualification was performed while preparing this package."
+}

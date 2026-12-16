@@ -1,0 +1,228 @@
+{
+  "schema": "hepta.weightcode_scan.desktop_published_replay_plan_v1",
+  "state": "DESKTOP_SOURCE_PREPARATION_ONLY_NOT_DISPATCHED",
+  "fixed_case": {
+    "example": "scan",
+    "condition": "addprim_jump",
+    "instance": "ncc5c260f",
+    "session": "s9be29c2c302e4daa",
+    "source_commit": "297c24db4b63c09a78d3552ac5f90865eaf95c9a",
+    "program_sha256": "b003c6b9e7a03a3d367633b600cb2ca8cac11cde428ea12b55bdc60362fc5320",
+    "child_canonical_sha256": "6c9bc3bdaf347dfb6c868a71f17506bea58ab51f82707f236692604dc34198a0",
+    "test_canonical_sha256": "32f4aea890601a2193db6b704c3475fe3408812b391f79a455f1e9a15d6c393a",
+    "n_parameters": 803975,
+    "n_changed": 257,
+    "n_new": 2568,
+    "n_old": 1000,
+    "source_data_split_seed": [
+      100,
+      1301
+    ],
+    "selection": "The only published final program; no choice or tuning from rerun results.",
+    "parent_canonical_sha256": "9cee872c639d5d419cf759c9cff80ec86462b5533fdb64252220efd0a93126bc",
+    "experience_canonical_sha256": "9806cdd3425e394089f2083f147c6a3957e97e54fac2923dee346838f3504255"
+  },
+  "prospective_science": {
+    "program_updates": 1,
+    "parent_models": 1,
+    "edited_models": 1,
+    "new_llm_calls": 0,
+    "new_training": 0,
+    "hyperparameter_search": 0,
+    "check_oracle_queries": 0,
+    "readout_examples_per_model": 3568,
+    "total_readout_example_forwards": 7136,
+    "pre_replay_experience_check": {
+      "top_level_calls": 2,
+      "rows": 65,
+      "internal_chunks": 2
+    },
+    "extra_tests_or_ablation": 0,
+    "original_outer_batch": 1024,
+    "original_forward_template_inner_chunk": 512,
+    "optimizer_calls": 0,
+    "program_forward_budget": {
+      "top_level_calls": 10,
+      "rows": 15195,
+      "internal_chunks": 31,
+      "old_grammar_commands": 13203,
+      "jump_composition_diagnostic_commands": 964,
+      "jump_reference_diagnostic_commands": 964,
+      "old_experience_rows": 64
+    },
+    "final_readout": {
+      "top_level_calls": 8,
+      "rows": 7136,
+      "internal_chunks": 16
+    },
+    "successful_path_totals": {
+      "top_level_calls": 20,
+      "rows": 22396,
+      "internal_chunks": 49,
+      "meaning": "Static source-derived successful-path counts, not an instrumented measurement."
+    },
+    "ridge_least_squares_calls": 0,
+    "gradient_calls": 0
+  },
+  "environment": {
+    "python_required": ">=3.12",
+    "planned_interpreter": "/home/qian-qi/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/bin/python",
+    "host_candidate": "desktop",
+    "host_image_expected_from_root": {
+      "version": "3.13.12",
+      "entry": "/home/qian-qi/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/bin/python",
+      "real_image": "/home/qian-qi/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/bin/python3.13",
+      "bytes": 29294624,
+      "sha256": "2f0d1c19c42c46668594cf96d6daab014349ddf9bce5f8bbcb153041805f5bfb",
+      "platform": "Linux x86_64",
+      "libc": "glibc 2.39",
+      "source": "Existing root metadata; no new host probe by source author"
+    },
+    "numpy": "2.5.4 in a new task-owned environment",
+    "shared_environment": "All existing environments remain unchanged; create only the declared new task-owned Desktop venv.",
+    "torch_dependency": false,
+    "gpu": false,
+    "project_base_dependencies": [
+      "numpy>=2.3"
+    ],
+    "optional_extras": [],
+    "build_backend": "hatchling is unpinned by author pyproject/uv.lock; retain actual verbose setup log/cache identities and freeze installed-runtime byte closure before science. Do not describe the build backend as lockfile-pinned.",
+    "child_interpreter": "The program subprocess runs sys.executable with -I and an environment that excludes PYTHONPATH; use a real isolated venv with NumPy installed, not a parent-only path injection.",
+    "actual_session_limits": {
+      "max_changed_frac": 0.2,
+      "max_edit_frac": null,
+      "max_file_bytes": 67108864,
+      "max_ops": 70,
+      "max_rank": 8,
+      "max_rel_frob": null,
+      "rel_frob_min_ndim": 2
+    },
+    "venv_root": "/home/qian-qi/wsp_weightcode_scan_published_replay_desktop_20261215_5177_v1/venv",
+    "source_install": "Official editable project from complete pinned tree; uv sync --locked --no-dev, no optional extras.",
+    "uv": {
+      "version": "0.9.5",
+      "scope": "New task-local installer from official release; no discovery or overwrite of system uv.",
+      "archive_bytes": 21370871,
+      "archive_sha256": "2cf10babba653310606f8b49876cfb679928669e7ddaa1fb41fb00ce73e64f66"
+    },
+    "pre_dispatch_corrections": {
+      "outer_python_no_bytecode": "explicit -B because -I ignores PYTHONDONTWRITEBYTECODE",
+      "home": "preserve original HOME; task caches have their own explicit paths",
+      "bytecode": "after successful isolated uv sync, remove write bits only in task upstream and venv, preserve source bytes/execute bits and skip symlinks; original program child argv unchanged"
+    },
+    "profile_migration": {
+      "from": "AI395 CPython3.14.4 plus cp314 NumPy2.5.4 wheel",
+      "to": "Desktop CPython3.13.12 plus cp313 NumPy2.5.4 wheel",
+      "author_requires_python": ">=3.12",
+      "upstream_source_and_uvlock_unchanged": true,
+      "exact_numerical_match_not_assumed": true,
+      "actual_numpy_blas_closure": "Required new metadata binding before any replay"
+    }
+  },
+  "budget_proposal": {
+    "not_executed": true,
+    "asset_and_environment_staging_separate_from_science": true,
+    "stage_wall_seconds_max": 240,
+    "stage_cpu_seconds_max": 60,
+    "stage_address_space_bytes_max": 536870912,
+    "stage_disk_bytes_max": 536870912,
+    "science_command_wall_seconds_max": 360,
+    "managed_outer_wall_seconds_max": 420,
+    "cpu_affinity_count": 1,
+    "original_numpy_threads": 4,
+    "program_original_wall_seconds": 300,
+    "program_original_address_space_bytes": 8589934592,
+    "program_original_each_file_bytes": 268435456,
+    "proposed_rss_cgroup_bytes": 4294967296,
+    "proposed_inherited_cpu_seconds_per_process": 350,
+    "aggregate_cpu_bound_scope": "One CPU affinity and the whole-owner 420s wall deadline give an owner-time CPU ceiling only if all descendant cleanup is enforced; per-process RLIMIT_CPU is not an aggregate budget.",
+    "address_space_rule": "Do not set inherited RLIMIT_AS hard below 8 GiB: unmodified child _limit_run sets both AS limits to 8 GiB.",
+    "cleanup_rule": "run_once.py sets/readbacks Linux PR_SET_CHILD_SUBREAPER; original console and its independent-session program are reaped. Only pidfd-identified direct/adopted children are signalled. A 360s console deadline precedes 10s bounded descendant reaping and final custody. Normal PASS requires no forced cleanup. Arbitrary external SIGKILL/host failure is not proven crash recovery; absence of final authoritative receipt remains UNKNOWN and forbids replay.",
+    "expected_duration_note": "The author says about two minutes; 360s command / 420s owner is a fixed upper budget, not a plan to occupy it.",
+    "stage_disk_bound_scope": "Source archive<=32MiB+expanded complete tree10484330B; HF successful<=64MiB with at most32MiB failed last transfer; seven SCAN originals12000393B; NumPywheel16718044B; pinned uv archive21370871B+expanded<=128MiB. All file caps plus manifest/receipts fit512MiB without assuming compression. This is a staging byte envelope, not a filesystem quota.",
+    "environment_setup_wall_seconds_max": 240,
+    "environment_setup_not_science": true,
+    "child_cpu_hard_seconds": 351,
+    "outer_request_timeout_seconds": 420,
+    "cgroup_memory_scope": "4GiB resident H memory limit, while original unmodified child RLIMIT_AS is8GiB. Not a claim that virtual memory and resident memory are identical.",
+    "retain_original_output_bytes_max": 536870912,
+    "retention_scope": "512MiB/4096 retained regular-file manifest gate, not a filesystem quota. Upstream per-file RLIMIT_FSIZE remains256MiB. Failure/partial outputs are never deleted; exceeding custody bounds is failure, not truncation or accepted success."
+  },
+  "acceptance": {
+    "author_exit_code": 0,
+    "owner_reaped_required": true,
+    "original_outputs_retained_required": true,
+    "all_download_and_source_hashes_required": true,
+    "child_hash_full_match": true,
+    "test_hash_full_match": true,
+    "program_hash_full_match": true,
+    "n_weights_equals": 803975,
+    "n_changed_equals": 257,
+    "recorded_n_changed_equals": 257,
+    "new_counts": {
+      "n": 2568,
+      "em_base": 0,
+      "em_child_numerator": 2563,
+      "em_child_denominator": 2568,
+      "fixed": 2563,
+      "broken": 0
+    },
+    "old_counts": {
+      "n": 1000,
+      "base_correct": 996,
+      "child_correct": 996,
+      "fixed_minus_broken": 0,
+      "note": "Report fixed and broken separately. Equal old accuracy alone must not be described as identical predictions."
+    },
+    "gain_points": 99.80529595015575,
+    "gain_tolerance_absolute": 1e-9,
+    "clean_points": 0,
+    "clean_tolerance_absolute": 1e-9,
+    "author_matches_paper_boolean_alone_is_insufficient": true
+  },
+  "failure": {
+    "no_seed_change": true,
+    "no_batch_change": true,
+    "no_program_change": true,
+    "no_retries_after_unknown_dispatch": true,
+    "no_excluded_test_rows": true,
+    "preserve_partial_and_stderr": true,
+    "no_automatic_budget_escalation": true
+  },
+  "scope": {
+    "published_program_rerun": true,
+    "gpt_autonomous_synthesis_reproduced": false,
+    "paper_all_tasks_reproduced": false,
+    "hepta_checkpoint_edited": false,
+    "fresh_heldout_generated": false,
+    "gradient_baseline_reproduced": false,
+    "old_heldout_inputs_seen_by_published_program": true,
+    "old_heldout_labels_read_by_published_program": false,
+    "explanation": "Published update enumerates all13203 no-jump grammar commands; final old held-out inputs lie in that grammar. Only the given64 old experience labels are read; new964/reference964 forwards mainly supply diagnostic prints. Final bias uses the old-grammar winner-margin floor. This cannot be called fresh or strictly input-unexposed evaluation."
+  },
+  "remaining_gates": [
+    "Root-reviewed source materialization and byte stage; all source/data/program pins unchanged apart from the explicitly selected cp313 installer wheel.",
+    "One isolated setup and actual installed NumPy2.5.4 environment closure under the observed Python entry; retain its exact hash and root review before replay.",
+    "Root fills only the actual ENVIRONMENT_BINDING SHA in SCIENCE_REQUEST; one separately owned Desktop attempt, never replay the old AI395 key.",
+    "No use of D1 pressure or eligibility claims: SCAN retains its separately declared 4GiB profile."
+  ],
+  "historical_record": {
+    "audit_verdict": "SOFT_FLAGS",
+    "queries_used": 3,
+    "final_query": 1,
+    "edit_size": 3079,
+    "changed": 257,
+    "source_rule": "Actual session.json limits override older task.json defaults in the original author replay."
+  },
+  "historical_failed_attempt": {
+    "host": "ai395",
+    "task_root": "/home/qq/wsp_weightcode_scan_published_replay_20261215_5177_v1",
+    "source_commit": "2e24414223829573e662af421ce31ead122e01ce",
+    "root_reported_outcome": "systemd-oomd termination around63.6s involving4processes; no owner receipt/final result",
+    "actual_completed_forward_count": "unknown",
+    "preserved": true,
+    "modified": false,
+    "replayed": false
+  },
+  "new_attempt_scope": "New explicit environment adaptation. No same-key retry, new LLM search, extra seed, excluded test row, changed batch, modified program or automatic budget escalation. Author child and test hash gates remain exact."
+}

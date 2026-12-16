@@ -1,0 +1,1163 @@
+diff --git a/src/mcp/wsp_domain_owner/mod.rs b/src/mcp/wsp_domain_owner/mod.rs
+--- a/src/mcp/wsp_domain_owner/mod.rs
++++ b/src/mcp/wsp_domain_owner/mod.rs
+@@ -1,38 +1,39 @@
+-// Copyright 2026 Muvon Un Limited
+-// SPDX-License-Identifier: Apache-2.0
+-//! Unregistered, disabled-default WSP model-domain adapter fragment.
+-//! HIA implements the byte-domain gate. Rust owns identity/transport/storage
+-//! adaptation; this source does not turn the existing Core catalog into WSP.
+-
+-pub(crate) mod owner_contract;
+-pub(crate) mod native_receipt_adapter;
+-pub(crate) mod runtime_entry;
+-
+-use anyhow::Result;
+-use crate::mcp::runtime::caller_scope::OwnerScope;
+-
+-/// Concrete safe handler for the proposed disabled-default registration seam.
+-/// No enabling path is exposed until a real model-store/evidence resolver and
+-/// the new HIA image have separate actual qualification and operator approval.
+-pub fn execute_disabled(
+-	scope: &OwnerScope,
+-	request: owner_contract::DomainRequest,
+-) -> Result<String> {
+-	owner_contract::validate_handle(&request.expected)?;
+-	owner_contract::digest(&request.event_manifest_sha256)?;
+-	Ok(serde_json::json!({
+-		"schema":"hepta-wsp-domain-unavailable-v1",
+-		"profile":request.profile,
+-		"operation":request.operation,
+-		"key":request.key,
+-		"enabled":false,
+-		"code":"WSP_DOMAIN_NOT_REGISTERED_OR_QUALIFIED",
+-		"native_gate_source_manifest":"da13988d996eaf104d85fafb58bc68d6bdf7e143",
+-		"gate_build_actual":false,
+-		"model_store_actual_qualified":false,
+-		"native_calls":0,
+-		"production_adoption":false,
+-		"credential_metadata_resume":scope.authenticated(),
+-		"authenticated_chatgpt_caller_isolation":false
+-	}).to_string())
+-}
++// Copyright 2026 Muvon Un Limited
++// SPDX-License-Identifier: Apache-2.0
++//! WSP domain contracts and opt-in immutable F32 staging handler.
++//! HIA implements the byte-domain gate. Rust owns identity/transport/storage
++//! adaptation. The separate staging tool never changes a live model pointer.
++
++pub(crate) mod owner_contract;
++pub(crate) mod native_receipt_adapter;
++pub(crate) mod runtime_entry;
++pub(crate) mod staging;
++
++use anyhow::Result;
++use crate::mcp::runtime::caller_scope::OwnerScope;
++
++/// Concrete safe handler for the proposed disabled-default registration seam.
++/// No enabling path is exposed until a real model-store/evidence resolver and
++/// the new HIA image have separate actual qualification and operator approval.
++pub fn execute_disabled(
++	scope: &OwnerScope,
++	request: owner_contract::DomainRequest,
++) -> Result<String> {
++	owner_contract::validate_handle(&request.expected)?;
++	owner_contract::digest(&request.event_manifest_sha256)?;
++	Ok(serde_json::json!({
++		"schema":"hepta-wsp-domain-unavailable-v1",
++		"profile":request.profile,
++		"operation":request.operation,
++		"key":request.key,
++		"enabled":false,
++		"code":"WSP_DOMAIN_NOT_REGISTERED_OR_QUALIFIED",
++		"native_gate_source_manifest":"da13988d996eaf104d85fafb58bc68d6bdf7e143",
++		"gate_build_actual":false,
++		"model_store_actual_qualified":false,
++		"native_calls":0,
++		"production_adoption":false,
++		"credential_metadata_resume":scope.authenticated(),
++		"authenticated_chatgpt_caller_isolation":false
++	}).to_string())
++}
+diff --git a/src/mcp/weight_artifact.rs b/src/mcp/weight_artifact.rs
+--- a/src/mcp/weight_artifact.rs
++++ b/src/mcp/weight_artifact.rs
+@@ -439,1 +439,18 @@
++/// Preview one exact patch on its pinned descriptor without publishing bytes.
++pub(super) async fn preview_with_roots(
++    params: &PatchTensorParams,
++    roots: &[PathBuf],
++) -> Result<(TensorPatch, String, u64)> {
++    let (mut source, before) =
++        super::rea_files::open_confined(Path::new(&params.path), roots).await?;
++    if before.len() > MAX_MODEL_BYTES { bail!("native preview source exceeds 2 GiB"); }
++    let report =
++        super::rea_model::inspect_tensor_descriptor(&mut source, &params.tensor_name).await?;
++    let plan = weight_tensor::prepare(params, &report)?;
++    let (source_sha, target_sha, changed) = transform(&mut source, None, &plan).await?;
++    unchanged(&before, &source.metadata().await?)?;
++    if source_sha != params.expected_sha256 { bail!("complete preview source identity differs"); }
++    Ok((plan, target_sha, changed))
++}
++
+ pub(super) async fn apply_with_roots(
+diff --git a/src/mcp/server.rs b/src/mcp/server.rs
+--- a/src/mcp/server.rs
++++ b/src/mcp/server.rs
+@@ -303,1 +303,2 @@
++	"wsp_staged_model",
+ 	"weight_artifact_patch",
+@@ -2770,2 +2771,19 @@
++	#[tool(
++		title = "Inspect and Stage Exact Model Weight Edits",
++		annotations(read_only_hint = false, destructive_hint = false, idempotent_hint = true, open_world_hint = false),
++		description = "Explicit credential-scoped staging for an operator-installed F32 safetensors profile. Inspect paged original words, plan exact allowed edits within the pinned L2 radius, publish a separate immutable candidate with full-handle CAS, observe one operator-bound original native byte-gate job, or restore every parent byte into an inverse artifact. Stable operation keys reconcile interruption. Verified credential continuity and the enforced shared effect-owner fence are required; default configuration has no profile. Never launches a model job, changes a live training/deployment pointer, or treats byte-gate acceptance as model quality."
++	)]
++	async fn wsp_staged_model(
++		&self,
++		Parameters(params): Parameters<super::wsp_domain_owner::staging::Request>,
++		context: RequestContext<RoleServer>,
++	) -> Result<String, String> {
++		let scope = self.owner_binding
++			.resolve(&context, self.search_owner.as_ref().as_deref())
++			.map_err(|error| error.to_string())?;
++		super::wsp_domain_owner::staging::execute(params, scope)
++			.await.map_err(|error| error.to_string())
++	}
++
+ 	#[tool(
+ 		title = "Create Native Weight Patch Artifact",
+diff --git a/src/mcp/wsp_domain_owner/staging.rs b/src/mcp/wsp_domain_owner/staging.rs
+new file mode 100644
+--- /dev/null
++++ b/src/mcp/wsp_domain_owner/staging.rs
+@@ -0,0 +1,124 @@
++// Copyright 2026 TrillionniumFoundation
++// SPDX-License-Identifier: Apache-2.0
++//! Opt-in immutable F32 staging; never a production checkpoint pointer.
++//! Native verification observes an original durable request and does not launch
++//! a scientific job or turn a successful byte gate into model quality.
++#[cfg(target_os="linux")]
++#[path="staging_io.rs"] mod io;
++#[path="staging_types.rs"] mod types;
++#[cfg(target_os="linux")]
++#[path="staging_store.rs"] mod store;
++pub use types::{Handle,Operation,Request};
++use anyhow::{bail,Context,Result};
++use crate::mcp::runtime::caller_scope::OwnerScope;
++#[cfg(target_os="linux")]
++static OWNER_CAPACITY:tokio::sync::Semaphore=tokio::sync::Semaphore::const_new(1);
++
++/// Retain the genuine effect lease and model lock after caller disconnect.
++/// Process interruption leaves one exact pending key, never an implicit replay.
++pub async fn execute(request:Request,scope:OwnerScope)->Result<String>{
++    request.validate()?;
++    if !scope.authenticated(){bail!("WSP staging requires verified credential continuity")}
++    #[cfg(not(target_os="linux"))]
++    {let _=scope;bail!("WSP staging requires Linux descriptor, flock and renameat2 semantics")}
++    #[cfg(target_os="linux")]
++    {
++        if std::env::var("HEPTA_EFFECT_OWNER_FENCE_REQUIRED").ok().as_deref()!=Some("1"){
++            bail!("WSP staging requires the existing enforced effect-owner fence")
++        }
++        let capacity=OWNER_CAPACITY.try_acquire().context("WSP staging owner busy; no queued effect")?;
++        let admission=crate::mcp::runtime::effect_owner_fence::admit_new_effect().await?;
++        let state=crate::mcp::runtime::config::runtime_config()?.state_dir.clone();
++        tokio::spawn(async move{
++            let _retained=(capacity,admission);
++            let value=execute_with_state(&state,scope.owner(),&request,store::Boundary::None).await?;
++            // Durable key remains recovery authority if response delivery fails.
++            scope.annotate(serde_json::to_string(&value)?,false)
++        }).await.context("retained WSP staging owner did not complete")?
++    }
++}
++
++#[cfg(target_os="linux")]
++async fn execute_with_state(state:&std::path::Path,principal:&str,request:&Request,stop:store::Boundary)
++    ->Result<serde_json::Value>{
++    let mut model=store::Store::open(state,principal,request).await?;
++    if let Operation::Inspect{offset,limit}=&request.op{return model.inspect(*offset,*limit).await}
++    if let Some(done)=model.historical(request)?{
++        model.clear_completed_pending(request)?;return Ok(done)
++    }
++    match &request.op{
++        Operation::Inspect{..}=>unreachable!(),
++        Operation::Plan{edits}=>model.plan(request,edits,stop).await,
++        Operation::StagedEdit{plan_sha256}=>model.staged_edit(request,plan_sha256,stop).await,
++        Operation::Rollback=>model.rollback(request,None,stop).await,
++        Operation::Verify{evidence_manifest_sha256}=>observe_bound_original(&mut model,request,evidence_manifest_sha256,stop).await,
++    }
++}
++
++#[cfg(target_os="linux")]
++fn resolve_evidence(model:&store::Store,request:&Request,id:&str)
++    ->Result<(types::EvidenceManifest,super::native_receipt_adapter::ExpectedGateReturn)>{
++    use super::owner_contract::digest;
++    use types::*;
++    digest(id)?;
++    let(base,before)=model.base(request)?;
++    if base.phase!=Phase::Staged{bail!("native evidence requires this exact unresolved staged candidate")}
++    // Either outcome must fit the next persisted counter domain before intent.
++    base.next(false)?;base.next(true)?;
++    let authority=model.profile.native_authority.as_ref().context("operator has not installed a qualified native authority")?;
++    let raw=io::Directory::open(&model.state_root)?.child(store::EVIDENCE,false)?
++        .read(&format!("{id}.json"),REQUEST_CAP)?.context("operator-resolved original evidence is absent")?;
++    if sha(&raw)!=id{bail!("complete private evidence manifest identity differs")}
++    let m:EvidenceManifest=decode(&raw)?;
++    for d in [&m.profile_sha256,&m.before_record_sha256,&m.candidate_artifact_sha256,
++        &m.feature_pipeline_sha256,&m.numerical_profile_sha256,&m.original_request_digest,
++        &m.gate_before_state_sha256,&m.gate_event_sha256,&m.gate_event_manifest_sha256,
++        &m.expected_native_after_state_sha256]{digest(d)?}
++    m.native.validate()?;
++    if m.schema!="hepta.wsp-staging-original-evidence.v1"||m.principal!=model.profile.principal||
++        m.model!=model.profile.model||m.profile_sha256!=model.profile_sha||
++        m.before_record_sha256!=sha(&before)||m.candidate_artifact_sha256!=base.artifact.sha256||
++        m.feature_pipeline_sha256!=model.profile.feature_pipeline_sha256||
++        m.numerical_profile_sha256!=model.profile.numerical_profile_sha256||
++        encode(&m.native,RECORD_CAP)?!=encode(authority,RECORD_CAP)?||
++        crate::mcp::runtime::jobs::request_digest(&m.original)?!=m.original_request_digest{
++        bail!("private original request, artifact, pipeline, numerical profile or native authority differs")
++    }
++    let expected=super::native_receipt_adapter::ExpectedGateReturn{
++        protocol_sha256:m.native.protocol_sha256.clone(),qualified_image_sha256:m.native.qualified_image_sha256.clone(),
++        before_state_sha256:m.gate_before_state_sha256.clone(),event_sha256:m.gate_event_sha256.clone(),
++        event_manifest_sha256:m.gate_event_manifest_sha256.clone(),original_request_digest:m.original_request_digest.clone(),
++        controller_authority_sha256:m.native.controller_authority_sha256.clone(),ndu_authority_sha256:m.native.ndu_authority_sha256.clone(),
++    };
++    Ok((m,expected))
++}
++
++#[cfg(target_os="linux")]
++async fn observe_bound_original(model:&mut store::Store,request:&Request,id:&str,stop:store::Boundary)
++    ->Result<serde_json::Value>{
++    let(m,expected)=resolve_evidence(model,request,id)?;
++    model.retain_verification_intent(request,stop)?;
++    // Only this opaque original terminal creates a successful GateProof.
++    // None, timeout, transport or framing errors keep the SAME pending original.
++    let observed=super::native_receipt_adapter::observe_original(&m.original,&expected,30_000).await?;
++    let Some(observed)=observed else{
++        return Ok(serde_json::json!({"schema":"hepta.wsp-staging-pending.v1","operation_key":request.key,
++            "current":model.summary(),"original_request_digest":m.original_request_digest,
++            "pending_original":true,"new_job_submitted":false,"automatic_retry":false,"model_quality_claimed":false}))
++    };
++    let proof=types::GateProof{original_request_digest:m.original_request_digest,
++        job_id:observed.job_id().to_owned(),full_u64_return:observed.full_u64_return().to_string(),
++        native_after_state_sha256:observed.after_sha256().to_owned(),evidence_manifest_sha256:id.to_owned()};
++    if observed.accepted_state().is_some(){
++        if observed.after_sha256()!=m.expected_native_after_state_sha256{
++            bail!("original accepted full HIA state differs; retain original intent for reconciliation")
++        }
++        model.gate_accepted(request,proof,stop).await
++    }else{
++        // A refused byte-gate transition reverses this exact staged artifact.
++        // Refusal is not interpreted as a measured scientific quality score.
++        model.rollback(request,Some(proof),stop).await
++    }
++}
++#[cfg(all(test,target_os="linux"))]
++#[path="staging_tests.rs"] mod tests;
+diff --git a/src/mcp/wsp_domain_owner/staging_io.rs b/src/mcp/wsp_domain_owner/staging_io.rs
+new file mode 100644
+--- /dev/null
++++ b/src/mcp/wsp_domain_owner/staging_io.rs
+@@ -0,0 +1,123 @@
++// Copyright 2026 TrillionniumFoundation
++// SPDX-License-Identifier: Apache-2.0
++//! Descriptor-confined Linux journal IO; no model, process or native execution.
++use anyhow::{anyhow,bail,Context,Result};
++use std::{ffi::CString,fs::{File,Metadata},io::{Read,Write},path::{Component,Path,PathBuf}};
++use std::os::{fd::{AsRawFd,FromRawFd},unix::{ffi::OsStrExt,fs::MetadataExt}};
++pub(super) struct Directory { file:File,path:PathBuf }
++pub(super) struct Lease { pub(super) dir:Directory }
++fn component(s:&str)->Result<CString>{
++    if s.is_empty()||s.len()>200||s=="."||s==".."||
++       !s.bytes().all(|b|b.is_ascii_alphanumeric()||b"-_.".contains(&b)){bail!("closed journal component required")}
++    Ok(CString::new(s)?)
++}
++fn private_dir(m:&Metadata)->Result<()>{
++    if !m.is_dir()||m.uid()!=unsafe{libc::geteuid()}||m.mode()&0o7777!=0o700{bail!("journal directory must be owned 0700")}
++    Ok(())
++}
++fn private_file(m:&Metadata)->Result<()>{
++    if !m.is_file()||m.uid()!=unsafe{libc::geteuid()}||m.mode()&0o7777!=0o600||m.nlink()!=1{
++        bail!("journal record must be owned single-link 0600 regular file")}
++    Ok(())
++}
++fn at(d:&File,n:&str,flags:i32,mode:u32)->Result<File>{
++    let n=component(n)?;let fd=unsafe{libc::openat(d.as_raw_fd(),n.as_ptr(),
++        flags|libc::O_NOFOLLOW|libc::O_CLOEXEC|libc::O_NONBLOCK,mode)};
++    if fd<0{return Err(std::io::Error::last_os_error().into())}
++    Ok(unsafe{File::from_raw_fd(fd)})
++}
++impl Directory{
++    pub(super) fn open(path:&Path)->Result<Self>{
++        if !path.is_absolute()||path.as_os_str().as_bytes().len()>4096{bail!("absolute bounded journal path required")}
++        let mut f=File::open("/")?;let mut count=0;
++        for c in path.components(){match c{
++            Component::RootDir=>{},
++            Component::Normal(s)=>{
++                count+=1;if count>128{bail!("journal path component budget")}
++                let s=CString::new(s.as_bytes())?;
++                let fd=unsafe{libc::openat(f.as_raw_fd(),s.as_ptr(),libc::O_RDONLY|libc::O_DIRECTORY|libc::O_NOFOLLOW|libc::O_CLOEXEC)};
++                if fd<0{return Err(std::io::Error::last_os_error()).context("unsafe journal directory component")}
++                f=unsafe{File::from_raw_fd(fd)};
++            },_=>bail!("relative or special journal component")
++        }}
++        private_dir(&f.metadata()?)?;Ok(Self{file:f,path:path.to_owned()})
++    }
++    pub(super) fn recheck(&self)->Result<()>{
++        let f=Self::open(&self.path)?;let a=self.file.metadata()?;let b=f.file.metadata()?;
++        if a.dev()!=b.dev()||a.ino()!=b.ino(){bail!("journal directory name changed")}Ok(())
++    }
++    pub(super) fn child(&self,n:&str,create:bool)->Result<Self>{
++        self.recheck()?;let name=component(n)?;
++        if create&&unsafe{libc::mkdirat(self.file.as_raw_fd(),name.as_ptr(),0o700)}!=0{
++            let e=std::io::Error::last_os_error();if e.kind()!=std::io::ErrorKind::AlreadyExists{return Err(e.into())}
++        }
++        let f=at(&self.file,n,libc::O_RDONLY|libc::O_DIRECTORY,0)?;private_dir(&f.metadata()?)?;
++        if create{self.file.sync_all()?}
++        let d=Self{file:f,path:self.path.join(n)};d.recheck()?;Ok(d)
++    }
++    pub(super) fn lease(self)->Result<Lease>{
++        self.recheck()?;
++        if unsafe{libc::flock(self.file.as_raw_fd(),libc::LOCK_EX|libc::LOCK_NB)}!=0{
++            return Err(std::io::Error::last_os_error()).context("journal writer busy; no queued mutation")
++        }
++        self.recheck()?;Ok(Lease{dir:self})
++    }
++    pub(super) fn read(&self,n:&str,max:usize)->Result<Option<Vec<u8>>>{
++        self.recheck()?;
++        let mut f=match at(&self.file,n,libc::O_RDONLY,0){
++            Ok(f)=>f,Err(e) if e.downcast_ref::<std::io::Error>().is_some_and(|x|x.kind()==std::io::ErrorKind::NotFound)=>return Ok(None),
++            Err(e)=>return Err(e)
++        };
++        let before=f.metadata()?;private_file(&before)?;
++        if before.len()>max as u64{bail!("journal record byte limit")}
++        let mut b=Vec::new();(&mut f).take(max as u64+1).read_to_end(&mut b)?;
++        if b.len()>max{bail!("journal record grew")}
++        crate::mcp::rea_files::ensure_unchanged(&before,&f.metadata()?)?;
++        let again=at(&self.file,n,libc::O_RDONLY,0)?;
++        crate::mcp::rea_files::ensure_unchanged(&before,&again.metadata()?)?;
++        self.recheck()?;Ok(Some(b))
++    }
++    fn temporary(&self,b:&[u8])->Result<String>{
++        // A partial write is retained; retries cannot accumulate new temporaries.
++        let n=format!(".pending-{}",super::types::sha(b));
++        if let Some(saved)=self.read(&n,b.len())?{
++            if saved!=b{bail!("incomplete journal temporary requires reconciliation")}
++            at(&self.file,&n,libc::O_RDONLY,0)?.sync_all()?;return Ok(n)
++        }
++        let mut f=at(&self.file,&n,libc::O_WRONLY|libc::O_CREAT|libc::O_EXCL,0o600)?;
++        private_file(&f.metadata()?)?;f.write_all(b)?;f.sync_all()?;Ok(n)
++    }
++    pub(super) fn immutable(&self,n:&str,b:&[u8])->Result<()>{
++        if let Some(old)=self.read(n,b.len())?{if old!=b{bail!("immutable journal record conflicts")}return Ok(())}
++        let from=component(&self.temporary(b)?)?;let to=component(n)?;self.recheck()?;
++        if unsafe{libc::renameat2(self.file.as_raw_fd(),from.as_ptr(),self.file.as_raw_fd(),to.as_ptr(),libc::RENAME_NOREPLACE)}!=0{
++            return Err(std::io::Error::last_os_error()).context("exclusive journal publication")}
++        self.file.sync_all()?;
++        if self.read(n,b.len())?.as_deref()!=Some(b){bail!("journal record readback differs")}Ok(())
++    }
++    /// The model-directory flock covers this full before/after comparison.
++    /// CURRENT is the reference commit point; artifacts themselves are immutable.
++    pub(super) fn compare_replace(&self,n:&str,before:&[u8],after:&[u8])->Result<()>{
++        let old=self.read(n,before.len().max(after.len()))?.ok_or_else(||anyhow!("CAS target absent"))?;
++        if old==after{return Ok(())}if old!=before{bail!("journal CAS failed")}
++        let from=component(&self.temporary(after)?)?;let to=component(n)?;self.recheck()?;
++        if unsafe{libc::renameat(self.file.as_raw_fd(),from.as_ptr(),self.file.as_raw_fd(),to.as_ptr())}!=0{
++            return Err(std::io::Error::last_os_error()).context("atomic journal CAS")}
++        self.file.sync_all()?;
++        if self.read(n,after.len())?.as_deref()!=Some(after){bail!("journal CAS readback differs")}Ok(())
++    }
++    pub(super) fn remove_exact(&self,n:&str,b:&[u8])->Result<()>{
++        match self.read(n,b.len())?{None=>return Ok(()),Some(x) if x==b=>{},_=>bail!("refuse removing another pending intent")}
++        let n=component(n)?;
++        if unsafe{libc::unlinkat(self.file.as_raw_fd(),n.as_ptr(),0)}!=0{return Err(std::io::Error::last_os_error().into())}
++        self.file.sync_all()?;self.recheck()
++    }
++    pub(super) fn names(&self,max:usize)->Result<Vec<String>>{
++        self.recheck()?;let mut names=Vec::new();
++        for e in std::fs::read_dir(format!("/proc/self/fd/{}",self.file.as_raw_fd()))?{
++            let n=e?.file_name().into_string().map_err(|_|anyhow!("non-UTF8 journal entry"))?;
++            component(&n)?;names.push(n);if names.len()>max{bail!("journal entry limit")}
++        }
++        names.sort();self.recheck()?;Ok(names)
++    }
++}
+diff --git a/src/mcp/wsp_domain_owner/staging_types.rs b/src/mcp/wsp_domain_owner/staging_types.rs
+new file mode 100644
+--- /dev/null
++++ b/src/mcp/wsp_domain_owner/staging_types.rs
+@@ -0,0 +1,203 @@
++// Copyright 2026 TrillionniumFoundation
++// SPDX-License-Identifier: Apache-2.0
++//! Staging records have their own commitment, never HIA's 1024-byte state.
++use anyhow::{anyhow,bail,Result};
++use rmcp::schemars;
++use serde::{Deserialize,Serialize};
++use sha2::{Digest,Sha256};
++use crate::mcp::weight_tensor::ExactElementEdit;
++use super::super::owner_contract::{decimal,digest};
++pub(super) const RECORD_CAP:usize=64*1024;
++pub(super) const REQUEST_CAP:usize=256*1024;
++pub(super) const OP_LIMIT:usize=64;
++pub(super) fn sha(b:&[u8])->String{Sha256::digest(b).iter().map(|x|format!("{x:02x}")).collect()}
++pub(super) fn encode<T:Serialize>(v:&T,max:usize)->Result<Vec<u8>>{
++    let b=serde_json::to_vec(v)?;if b.len()>max{bail!("bounded staging record exceeded")}Ok(b)
++}
++pub(super) fn decode<T:serde::de::DeserializeOwned>(b:&[u8])->Result<T>{
++    Ok(serde_json::from_value(crate::mcp::rea_evidence::parse_unique_json(b)?)?)
++}
++#[derive(Clone,Debug,Eq,PartialEq,Deserialize,Serialize,schemars::JsonSchema)]
++#[serde(deny_unknown_fields)]
++pub struct Handle{
++    pub model:String,pub generation:String,pub epoch:String,pub revocation:String,
++    pub record_sha256:String,pub artifact_sha256:String,
++    pub feature_pipeline_sha256:String,pub numerical_profile_sha256:String,
++}
++#[derive(Clone,Debug,Deserialize,Serialize,schemars::JsonSchema)]
++#[serde(tag="operation",rename_all="snake_case",deny_unknown_fields)]
++pub enum Operation{
++    Inspect{#[serde(default)] offset:u16,#[serde(default="default_page_size")] limit:u16},
++    Plan{edits:Vec<ExactElementEdit>},
++    StagedEdit{plan_sha256:String},
++    /// Observe one operator-resolved original job; never submit a job.
++    Verify{evidence_manifest_sha256:String},
++    Rollback,
++}
++fn default_page_size()->u16{64}
++#[derive(Clone,Debug,Deserialize,Serialize,schemars::JsonSchema)]
++#[serde(deny_unknown_fields)]
++pub struct Request{
++    pub profile:String,pub key:String,
++    #[serde(default)] pub expected:Option<Handle>,
++    pub op:Operation,
++}
++impl Request{
++    pub(super) fn validate(&self)->Result<()>{
++        if self.profile.is_empty()||self.profile.len()>64||
++            !self.profile.bytes().all(|b|b.is_ascii_alphanumeric()||b"-_".contains(&b))||
++            self.key.is_empty()||self.key.len()>128||
++            !self.key.bytes().all(|b|b.is_ascii_alphanumeric()||b"-_.".contains(&b)){
++            bail!("closed profile and stable operation key required")
++        }
++        if let Some(h)=&self.expected{
++            for d in [&h.model,&h.record_sha256,&h.artifact_sha256,&h.feature_pipeline_sha256,&h.numerical_profile_sha256]{digest(d)?}
++            if decimal(&h.generation)?==0{bail!("zero staging generation")}
++            decimal(&h.epoch)?;decimal(&h.revocation)?;
++        }else if !matches!(&self.op,Operation::Inspect{..}){bail!("exact staging handle required")}
++        match &self.op{
++            Operation::Inspect{offset,limit}=>{
++                if *offset>1024||*limit==0||*limit>256{bail!("inspect page must contain 1..256 elements")}
++            },
++            Operation::Plan{edits}=>{
++                if edits.is_empty()||edits.len()>1024||edits.iter().any(|e|e.expected_hex.len()!=8||e.replacement_hex.len()!=8){
++                    bail!("this staging profile admits 1..1024 exact F32 edits")
++                }
++            },
++            Operation::StagedEdit{plan_sha256}=>digest(plan_sha256)?,
++            Operation::Verify{evidence_manifest_sha256}=>digest(evidence_manifest_sha256)?,
++            _=>{}
++        }
++        encode(self,REQUEST_CAP)?;Ok(())
++    }
++}
++#[derive(Clone,Debug,Eq,PartialEq,Deserialize,Serialize)]
++#[serde(deny_unknown_fields)]
++pub(super) struct Artifact{pub id:String,pub sha256:String,pub bytes:u64}
++impl Artifact{
++    pub(super) fn validate(&self)->Result<()>{
++        let tail=self.id.strip_prefix("wa1_").or_else(||self.id.strip_prefix("wc1_")).ok_or_else(||anyhow!("native artifact ID required"))?;
++        digest(tail)?;digest(&self.sha256)?;
++        if self.bytes==0||self.bytes>2*1024*1024*1024{bail!("native artifact byte cap")}Ok(())
++    }
++}
++#[derive(Clone,Debug,Deserialize,Serialize)]
++#[serde(deny_unknown_fields)]
++pub(super) struct NativeAuthority{
++    pub protocol_sha256:String,pub qualified_image_sha256:String,
++    pub controller_authority_sha256:String,pub ndu_authority_sha256:String,
++}
++impl NativeAuthority{
++    pub(super) fn validate(&self)->Result<()>{
++        for d in [&self.protocol_sha256,&self.qualified_image_sha256,&self.controller_authority_sha256,&self.ndu_authority_sha256]{digest(d)?}Ok(())
++    }
++}
++/// Installed by the operator; never accepted in a public MCP request.
++#[derive(Clone,Debug,Deserialize,Serialize)]
++#[serde(deny_unknown_fields)]
++pub(super) struct Profile{
++    pub schema:String,pub profile:String,pub principal:String,pub model:String,
++    pub initial:Artifact,pub feature_pipeline_sha256:String,pub numerical_profile_sha256:String,
++    pub tensor_name:String,pub allowed_indices:Vec<u64>,pub maximum_update_l2_norm:f64,
++    pub native_authority:Option<NativeAuthority>,
++}
++impl Profile{
++    pub(super) fn validate(&self,request:&Request,principal:&str)->Result<()>{
++        if self.schema!="hepta.wsp-staging-profile.v1"||self.profile!=request.profile||self.principal!=principal{
++            bail!("operator staging profile or credential principal differs")
++        }
++        for d in [&self.principal,&self.model,&self.feature_pipeline_sha256,&self.numerical_profile_sha256]{digest(d)?}
++        self.initial.validate()?;
++        if self.tensor_name.is_empty()||self.tensor_name.len()>4096||
++            self.allowed_indices.is_empty()||self.allowed_indices.len()>1024||
++            self.allowed_indices.windows(2).any(|w|w[0]>=w[1])||
++            self.allowed_indices.last().is_some_and(|x|*x>=536870912)||
++            !self.maximum_update_l2_norm.is_finite()||self.maximum_update_l2_norm<0.0{
++            bail!("operator tensor/element/radius profile is invalid")
++        }
++        if let Some(a)=&self.native_authority{a.validate()?}Ok(())
++    }
++}
++#[derive(Clone,Debug,Eq,PartialEq,Deserialize,Serialize)]
++#[serde(rename_all="snake_case")]
++pub(super) enum Phase{Seeded,Staged,GateVerified,Restored}
++#[derive(Clone,Debug,Deserialize,Serialize)]
++#[serde(deny_unknown_fields)]
++pub(super) struct GateProof{
++    pub original_request_digest:String,pub job_id:String,pub full_u64_return:String,
++    pub native_after_state_sha256:String,pub evidence_manifest_sha256:String,
++}
++#[derive(Clone,Debug,Deserialize,Serialize)]
++#[serde(deny_unknown_fields)]
++pub(super) struct State{
++    pub schema:String,pub profile_sha256:String,pub model:String,pub principal:String,
++    pub generation:String,pub epoch:String,pub revocation:String,pub phase:Phase,
++    pub last_operation_key:Option<String>,
++    pub artifact:Artifact,pub parent:Option<Artifact>,pub gate:Option<GateProof>,
++    pub feature_pipeline_sha256:String,pub numerical_profile_sha256:String,
++}
++impl State{
++    pub(super) fn handle(&self,raw:&[u8])->Handle{Handle{
++        model:self.model.clone(),generation:self.generation.clone(),epoch:self.epoch.clone(),revocation:self.revocation.clone(),
++        record_sha256:sha(raw),artifact_sha256:self.artifact.sha256.clone(),
++        feature_pipeline_sha256:self.feature_pipeline_sha256.clone(),numerical_profile_sha256:self.numerical_profile_sha256.clone(),
++    }}
++    pub(super) fn validate(&self,p:&Profile,profile_sha:&str)->Result<()>{
++        if self.schema!="hepta.wsp-staging-state.v1"||self.profile_sha256!=profile_sha||
++            self.model!=p.model||self.principal!=p.principal||self.feature_pipeline_sha256!=p.feature_pipeline_sha256||
++            self.numerical_profile_sha256!=p.numerical_profile_sha256{bail!("staging state differs from operator profile")}
++        if decimal(&self.generation)?==0{bail!("zero staging generation")}
++        decimal(&self.epoch)?;decimal(&self.revocation)?;self.artifact.validate()?;
++        if let Some(parent)=&self.parent{parent.validate()?}
++        if matches!(self.phase,Phase::Staged|Phase::GateVerified)&&self.parent.is_none(){bail!("candidate parent absent")}
++        if matches!(self.phase,Phase::Seeded|Phase::Restored)&&self.parent.is_some(){bail!("settled state has candidate parent")}
++        if self.phase==Phase::GateVerified&&self.gate.is_none(){bail!("native gate provenance absent")}
++        if matches!(self.phase,Phase::Seeded|Phase::Staged)&&self.gate.is_some(){bail!("unexpected native gate provenance")}
++        if let Some(g)=&self.gate{
++            for d in [&g.original_request_digest,&g.native_after_state_sha256,&g.evidence_manifest_sha256]{digest(d)?}
++            let status=decimal(&g.full_u64_return)?;
++            if g.job_id.is_empty()||g.job_id.len()>200||g.job_id.chars().any(char::is_control)||
++                (self.phase==Phase::GateVerified)!=(status==1024){bail!("native gate provenance does not match staging phase")}
++        }
++        if let Some(key)=&self.last_operation_key{
++            if key.is_empty()||key.len()>128||!key.bytes().all(|b|b.is_ascii_alphanumeric()||b"-_.".contains(&b)){
++                bail!("invalid committed operation key")
++            }
++        }else if self.phase!=Phase::Seeded||self.generation!="1"||self.epoch!="0"||self.revocation!="0"||
++            self.artifact!=p.initial||self.parent.is_some()||self.gate.is_some(){
++            bail!("noninitial state has no committed original request")
++        }
++        Ok(())
++    }
++    pub(super) fn next(&self,rollback:bool)->Result<Self>{
++        let mut s=self.clone();
++        s.generation=decimal(&self.generation)?.checked_add(1).ok_or_else(||anyhow!("staging generation exhausted"))?.to_string();
++        if rollback{
++            s.epoch=decimal(&self.epoch)?.checked_add(1).ok_or_else(||anyhow!("staging epoch exhausted"))?.to_string();
++            s.revocation=decimal(&self.revocation)?.checked_add(1).ok_or_else(||anyhow!("staging revocation exhausted"))?.to_string();
++        }Ok(s)
++    }
++}
++#[derive(Clone,Debug,Deserialize,Serialize)]
++#[serde(deny_unknown_fields)]
++pub(super) struct Plan{
++    pub schema:String,pub profile_sha256:String,pub expected:Handle,pub source:Artifact,
++    pub tensor_name:String,pub edits:Vec<ExactElementEdit>,pub target_sha256:String,pub changed_bytes:u64,
++}
++#[derive(Clone,Debug,Deserialize,Serialize)]
++#[serde(deny_unknown_fields)]
++pub(super) struct Intent{
++    pub schema:String,pub key:String,pub request_sha256:String,pub before_record_sha256:String,
++}
++/// Private bytes select the exact original job; public JSON cannot supply argv.
++#[derive(Clone,Debug,Deserialize,Serialize)]
++#[serde(deny_unknown_fields)]
++pub(super) struct EvidenceManifest{
++    pub schema:String,pub principal:String,pub model:String,pub profile_sha256:String,
++    pub before_record_sha256:String,pub candidate_artifact_sha256:String,
++    pub feature_pipeline_sha256:String,pub numerical_profile_sha256:String,
++    pub original:crate::mcp::runtime::jobs::ProcessStartParams,
++    pub original_request_digest:String,pub native:NativeAuthority,
++    pub gate_before_state_sha256:String,pub gate_event_sha256:String,
++    pub gate_event_manifest_sha256:String,pub expected_native_after_state_sha256:String,
++}
+diff --git a/src/mcp/wsp_domain_owner/staging_store.rs b/src/mcp/wsp_domain_owner/staging_store.rs
+new file mode 100644
+--- /dev/null
++++ b/src/mcp/wsp_domain_owner/staging_store.rs
+@@ -0,0 +1,293 @@
++// Copyright 2026 TrillionniumFoundation
++// SPDX-License-Identifier: Apache-2.0
++//! Private filesystem staging. CURRENT never names a production incumbent.
++//! Artifact publication and inverse use the existing native byte publisher.
++use anyhow::{anyhow,bail,Result};
++use serde_json::{json,Value};
++use std::path::{Path,PathBuf};
++use tokio::io::{AsyncReadExt,AsyncSeekExt};
++use sha2::{Digest,Sha256};
++use super::{io::{Directory,Lease},types::*};
++use crate::mcp::{weight_artifact,weight_tensor::{ExactElementEdit,PatchTensorParams}};
++use super::super::owner_contract::digest;
++pub(super) const ROOT:&str="wsp-staging-models-v1";
++pub(super) const PROFILES:&str="wsp-staging-profiles-v1";
++pub(super) const EVIDENCE:&str="wsp-staging-evidence-v1";
++#[derive(Clone,Copy,Eq,PartialEq)]
++pub(super) enum Boundary{None,Intent,Artifact,AfterRecord,Current,Done}
++fn boundary(actual:Boundary,requested:Boundary)->Result<()>{
++    if actual==requested{bail!("injected staging interruption")}Ok(())
++}
++pub(super) struct Store{
++    pub(super) lease:Lease,pub(super) state_root:PathBuf,
++    pub(super) profile:Profile,pub(super) profile_sha:String,
++    pub(super) current:State,pub(super) current_raw:Vec<u8>,
++}
++pub(super) fn artifact_path(state:&Path,a:&Artifact)->PathBuf{
++    state.join("weight-artifacts-v1").join(&a.id).join("model.safetensors")
++}
++pub(super) async fn verify_artifact(state:&Path,a:&Artifact)->Result<()>{
++    a.validate()?;
++    let(mut f,before,committed)=weight_artifact::open_pinned_artifact(&a.id,state).await?;
++    if committed!=a.sha256||before.len()!=a.bytes{bail!("retained artifact manifest differs")}
++    f.seek(std::io::SeekFrom::Start(0)).await?;
++    let mut h=Sha256::new();let mut n=0u64;let mut b=vec![0u8;1024*1024];
++    loop{let got=f.read(&mut b).await?;if got==0{break}
++        n=n.checked_add(got as u64).ok_or_else(||anyhow!("artifact size overflow"))?;
++        if n>a.bytes{bail!("artifact grew")}h.update(&b[..got]);
++    }
++    let actual:String=h.finalize().iter().map(|x|format!("{x:02x}")).collect();
++    if n!=a.bytes||actual!=a.sha256{bail!("complete retained artifact identity differs")}
++    crate::mcp::rea_files::ensure_unchanged(&before,&f.metadata().await?)?;Ok(())
++}
++fn receipt_artifact(v:&Value)->Result<Artifact>{
++    let a=Artifact{id:v["artifact_id"].as_str().ok_or_else(||anyhow!("artifact ID absent"))?.into(),
++        sha256:v["sha256"].as_str().ok_or_else(||anyhow!("artifact SHA absent"))?.into(),
++        bytes:v["byte_length"].as_u64().ok_or_else(||anyhow!("artifact extent absent"))?};
++    a.validate()?;Ok(a)
++}
++impl Store{
++    pub(super) async fn open(state:&Path,principal:&str,r:&Request)->Result<Self>{
++        r.validate()?;digest(principal)?;
++        let root=Directory::open(state)?;
++        let profiles=root.child(PROFILES,false)?;
++        let raw=profiles.read(&format!("{}.json",r.profile),REQUEST_CAP)?.ok_or_else(||anyhow!("operator staging profile not installed"))?;
++        let profile:Profile=decode(&raw)?;profile.validate(r,principal)?;
++        let profile_sha=sha(&raw);
++        let namespace=root.child(ROOT,true)?.lease()?;
++        let names=namespace.dir.names(16)?;
++        if !names.iter().any(|n|n==principal)&&names.len()>=16{bail!("staging principal count budget")}
++        let owner=namespace.dir.child(principal,true)?;
++        let models=owner.names(16)?;
++        if !models.iter().any(|n|n==&profile.model)&&models.len()>=16{bail!("staging model count budget")}
++        let model=owner.child(&profile.model,true)?;drop(namespace);
++        let lease=model.lease()?;
++        lease.dir.child("requests",true)?;lease.dir.child("plans",true)?;
++        let current_raw=if let Some(raw)=lease.dir.read("CURRENT.json",RECORD_CAP)?{raw}else{
++            verify_artifact(state,&profile.initial).await?;
++            let initial=State{schema:"hepta.wsp-staging-state.v1".into(),profile_sha256:profile_sha.clone(),
++                model:profile.model.clone(),principal:principal.into(),generation:"1".into(),epoch:"0".into(),revocation:"0".into(),
++                phase:Phase::Seeded,last_operation_key:None,artifact:profile.initial.clone(),parent:None,gate:None,
++                feature_pipeline_sha256:profile.feature_pipeline_sha256.clone(),
++                numerical_profile_sha256:profile.numerical_profile_sha256.clone()};
++            let raw=encode(&initial,RECORD_CAP)?;lease.dir.immutable("CURRENT.json",&raw)?;raw
++        };
++        let current:State=decode(&current_raw)?;current.validate(&profile,&profile_sha)?;
++        if let Some(key)=&current.last_operation_key{
++            let record=lease.dir.child("requests",false)?.child(&sha(key.as_bytes()),false)?;
++            if record.read("AFTER.json",RECORD_CAP)?.as_deref()!=Some(current_raw.as_slice()){
++                bail!("staging head has no exact original committed after record")
++            }
++        }
++        verify_artifact(state,&current.artifact).await?;
++        Ok(Self{lease,state_root:state.to_owned(),profile,profile_sha,current,current_raw})
++    }
++    pub(super) fn handle(&self)->Handle{self.current.handle(&self.current_raw)}
++    pub(super) fn summary(&self)->Value{
++        json!({"handle":self.handle(),"phase":self.current.phase,"artifact_id":self.current.artifact.id,
++            "byte_length":self.current.artifact.bytes,"tensor_name":self.profile.tensor_name,
++            "allowed_indices":self.profile.allowed_indices,"profile_sha256":self.profile_sha,
++            "production_eligible":false,"live_pointer_changed":false,"model_quality_claimed":false,
++            "scope":"credential-scoped immutable safetensors staging; native byte-gate verification is separate"})
++    }
++    pub(super) fn require_expected(&self,r:&Request)->Result<()>{
++        if r.expected.as_ref()!=Some(&self.handle()){bail!("stale staging generation, revocation, profile or artifact CAS")}Ok(())
++    }
++    pub(super) fn base(&self,r:&Request)->Result<(State,Vec<u8>)>{
++        let Some(p)=self.pending()? else{self.require_expected(r)?;return Ok((self.current.clone(),self.current_raw.clone()))};
++        if p.key!=r.key||p.request_sha256!=sha(&encode(r,REQUEST_CAP)?)||
++            r.expected.as_ref().is_none_or(|h|h.record_sha256!=p.before_record_sha256){
++            bail!("another original request requires reconciliation")
++        }
++        let d=self.request_directory(&r.key,false)?;
++        if d.read("request.json",REQUEST_CAP)?.as_deref()!=Some(encode(r,REQUEST_CAP)?.as_slice()){bail!("pending request bytes differ")}
++        let raw=if let Some(b)=d.read("BEFORE.json",RECORD_CAP)?{b}else{self.current_raw.clone()};
++        let base:State=decode(&raw)?;base.validate(&self.profile,&self.profile_sha)?;
++        if Some(&base.handle(&raw))!=r.expected.as_ref(){bail!("pending original handle differs")}
++        let after=d.read("AFTER.json",RECORD_CAP)?;
++        if self.current_raw!=raw&&after.as_deref()!=Some(self.current_raw.as_slice()){bail!("pending CAS head is neither exact before nor exact after")}
++        Ok((base,raw))
++    }
++    pub(super) fn pending(&self)->Result<Option<Intent>>{
++        let Some(raw)=self.lease.dir.read("PENDING.json",RECORD_CAP)? else{return Ok(None)};
++        let p:Intent=decode(&raw)?;
++        if p.schema!="hepta.wsp-staging-intent.v1"||p.key.is_empty()||p.key.len()>128||
++            !p.key.bytes().all(|b|b.is_ascii_alphanumeric()||b"-_.".contains(&b)){bail!("invalid durable staging intent")}
++        digest(&p.request_sha256)?;digest(&p.before_record_sha256)?;Ok(Some(p))
++    }
++    fn request_directory(&self,key:&str,create:bool)->Result<Directory>{
++        let requests=self.lease.dir.child("requests",false)?;
++        let name=sha(key.as_bytes());let names=requests.names(OP_LIMIT)?;
++        if create&&!names.iter().any(|n|n==&name)&&names.len()>=OP_LIMIT{bail!("staging operation journal exhausted")}
++        requests.child(&name,create)
++    }
++    /// Historical receipts never authorize a new mutation from an old handle.
++    pub(super) fn historical(&self,r:&Request)->Result<Option<Value>>{
++        let requests=self.lease.dir.child("requests",false)?;let name=sha(r.key.as_bytes());
++        if !requests.names(OP_LIMIT)?.iter().any(|n|n==&name){return Ok(None)}
++        let d=requests.child(&name,false)?;let encoded=encode(r,REQUEST_CAP)?;
++        if d.read("request.json",REQUEST_CAP)?.as_deref()!=Some(encoded.as_slice()){bail!("operation key reused for different request")}
++        let Some(raw)=d.read("DONE.json",RECORD_CAP)? else{return Ok(None)};
++        let mut done:Value=decode(&raw)?;
++        done["historical_receipt"]=json!(true);done["current"]=self.summary();Ok(Some(done))
++    }
++    pub(super) fn begin(&self,r:&Request,stop:Boundary)->Result<(Directory,Vec<u8>)>{
++        let encoded=encode(r,REQUEST_CAP)?;
++        let intent=Intent{schema:"hepta.wsp-staging-intent.v1".into(),key:r.key.clone(),
++            request_sha256:sha(&encoded),before_record_sha256:r.expected.as_ref().ok_or_else(||anyhow!("expected handle absent"))?.record_sha256.clone()};
++        let raw=encode(&intent,RECORD_CAP)?;
++        if let Some(pending)=self.lease.dir.read("PENDING.json",RECORD_CAP)?{
++            if pending!=raw{bail!("another original staging request is pending; no replacement")}
++        }else{self.require_expected(r)?}
++        let d=self.request_directory(&r.key,true)?;d.immutable("request.json",&encoded)?;
++        self.lease.dir.immutable("PENDING.json",&raw)?;
++        boundary(Boundary::Intent,stop)?;Ok((d,raw))
++    }
++    fn commit(&mut self,r:&Request,d:&Directory,pending:&[u8],after:&State,outcome:&str,stop:Boundary)->Result<Value>{
++        let mut committed=after.clone();committed.last_operation_key=Some(r.key.clone());
++        committed.validate(&self.profile,&self.profile_sha)?;
++        let raw=encode(&committed,RECORD_CAP)?;d.immutable("AFTER.json",&raw)?;
++        boundary(Boundary::AfterRecord,stop)?;
++        let before=d.read("BEFORE.json",RECORD_CAP)?.ok_or_else(||anyhow!("durable before record missing"))?;
++        if sha(&before)!=r.expected.as_ref().ok_or_else(||anyhow!("expected handle missing"))?.record_sha256{bail!("before record binding differs")}
++        self.lease.dir.compare_replace("CURRENT.json",&before,&raw)?;
++        boundary(Boundary::Current,stop)?;
++        self.current=committed;self.current_raw=raw;
++        let result=json!({"schema":"hepta.wsp-staging-result.v1","operation_key":r.key,
++            "outcome":outcome,"current":self.summary(),"automatic_retry":false,
++            "native_job_submitted":false,"training":false,"production_adoption":false});
++        d.immutable("DONE.json",&encode(&result,RECORD_CAP)?)?;
++        boundary(Boundary::Done,stop)?;
++        self.lease.dir.remove_exact("PENDING.json",pending)?;Ok(result)
++    }
++    pub(super) fn clear_completed_pending(&self,r:&Request)->Result<()>{
++        if let Some(p)=self.pending()?{
++            if p.key==r.key{let raw=encode(&p,RECORD_CAP)?;self.lease.dir.remove_exact("PENDING.json",&raw)?}
++        }Ok(())
++    }
++    fn retain_before(&self,r:&Request,d:&Directory)->Result<Vec<u8>>{
++        if let Some(raw)=d.read("BEFORE.json",RECORD_CAP)?{return Ok(raw)}
++        self.require_expected(r)?;d.immutable("BEFORE.json",&self.current_raw)?;Ok(self.current_raw.clone())
++    }
++    pub(super) async fn plan(&mut self,r:&Request,edits:&[ExactElementEdit],stop:Boundary)->Result<Value>{
++        let(base,before)=self.base(r)?;
++        if base.phase==Phase::Staged{bail!("resolve the current staged candidate before another plan")}
++        if edits.iter().any(|e|self.profile.allowed_indices.binary_search(&e.index).is_err()){
++            bail!("edit index is outside the operator-bound tensor window")
++        }
++        let budget=crate::mcp::weight_norm::check_edits(edits,self.profile.maximum_update_l2_norm)?;
++        if !budget.within_budget{bail!("exact F32 update exceeds the operator radius")}
++        let params=PatchTensorParams{path:artifact_path(&self.state_root,&base.artifact).to_string_lossy().into_owned(),
++            expected_sha256:base.artifact.sha256.clone(),tensor_name:self.profile.tensor_name.clone(),edits:edits.to_vec()};
++        let(patch,target,changed)=weight_artifact::preview_with_roots(&params,&[self.state_root.join("weight-artifacts-v1")]).await?;
++        if patch.dtype!="F32"{bail!("this staging profile supports only exact F32 tensor edits")}
++        let plan=Plan{schema:"hepta.wsp-staging-plan.v1".into(),profile_sha256:self.profile_sha.clone(),
++            expected:base.handle(&before),source:base.artifact.clone(),tensor_name:self.profile.tensor_name.clone(),
++            edits:edits.to_vec(),target_sha256:target,changed_bytes:changed};
++        let bytes=encode(&plan,REQUEST_CAP)?;let id=sha(&bytes);let plans=self.lease.dir.child("plans",false)?;
++        let names=plans.names(OP_LIMIT)?;
++        if !names.iter().any(|n|n==&format!("{id}.json"))&&names.len()>=OP_LIMIT{bail!("staging plan budget")}
++        // Validate expected words, dtype and budget before retaining an intent.
++        let(d,pending)=self.begin(r,stop)?;self.retain_before(r,&d)?;
++        plans.immutable(&format!("{id}.json"),&bytes)?;
++        let result=json!({"schema":"hepta.wsp-staging-plan-result.v1","plan_sha256":id,"current":self.summary(),
++            "target_sha256":plan.target_sha256,"planned_elements":plan.edits.len(),"changed_bytes":changed,
++            "artifact_published":false,"model_quality_claimed":false,"native_calls":0});
++        if self.current_raw!=before{bail!("plan changed staging head")}
++        d.immutable("DONE.json",&encode(&result,RECORD_CAP)?)?;
++        self.lease.dir.remove_exact("PENDING.json",&pending)?;Ok(result)
++    }
++    pub(super) async fn staged_edit(&mut self,r:&Request,id:&str,stop:Boundary)->Result<Value>{
++        digest(id)?;let(base,before)=self.base(r)?;
++        if base.phase==Phase::Staged{bail!("existing candidate has not been resolved")}
++        let mut after=base.next(false)?;
++        let raw=self.lease.dir.child("plans",false)?.read(&format!("{id}.json"),REQUEST_CAP)?.ok_or_else(||anyhow!("exact stored plan absent"))?;
++        if sha(&raw)!=id{bail!("plan commitment differs")}
++        let p:Plan=decode(&raw)?;
++        if p.schema!="hepta.wsp-staging-plan.v1"||p.profile_sha256!=self.profile_sha||
++            p.expected!=base.handle(&before)||p.source!=base.artifact||p.tensor_name!=self.profile.tensor_name{
++            bail!("plan is not bound to this exact staging head")
++        }
++        digest(&p.target_sha256)?;
++        if p.edits.iter().any(|e|self.profile.allowed_indices.binary_search(&e.index).is_err())||
++            !crate::mcp::weight_norm::check_edits(&p.edits,self.profile.maximum_update_l2_norm)?.within_budget{
++            bail!("stored plan exceeds operator edit window or exact radius")
++        }
++        let(d,pending)=self.begin(r,stop)?;self.retain_before(r,&d)?;
++        let artifact=if let Some(effect)=d.read("EFFECT.json",RECORD_CAP)?{
++            let a:Artifact=decode(&effect)?;verify_artifact(&self.state_root,&a).await?;a
++        }else{
++            let params=PatchTensorParams{path:artifact_path(&self.state_root,&base.artifact).to_string_lossy().into_owned(),
++                expected_sha256:base.artifact.sha256.clone(),tensor_name:p.tensor_name,edits:p.edits};
++            let v=weight_artifact::apply_with_roots(params,&[self.state_root.join("weight-artifacts-v1")],&self.state_root,None,None).await?;
++            if v["source_sha256"]!=base.artifact.sha256||v["changed_bytes"].as_u64()!=Some(p.changed_bytes){
++                bail!("native artifact source or exact changed-byte count differs")
++            }
++            let a=receipt_artifact(&v)?;verify_artifact(&self.state_root,&a).await?;
++            d.immutable("EFFECT.json",&encode(&a,RECORD_CAP)?)?;a
++        };
++        if artifact.sha256!=p.target_sha256||artifact.bytes!=base.artifact.bytes{
++            bail!("full candidate differs from the precommitted exact plan")
++        }
++        boundary(Boundary::Artifact,stop)?;
++        after.phase=Phase::Staged;after.parent=Some(base.artifact);after.artifact=artifact;after.gate=None;
++        self.commit(r,&d,&pending,&after,"staged_exact_artifact",stop)
++    }
++    pub(super) async fn rollback(&mut self,r:&Request,proof:Option<GateProof>,stop:Boundary)->Result<Value>{
++        let(base,_)=self.base(r)?;
++        if !matches!(base.phase,Phase::Staged|Phase::GateVerified){bail!("there is no staged patch to reverse")}
++        let parent=base.parent.clone().ok_or_else(||anyhow!("staged parent absent"))?;
++        let mut after=base.next(true)?;
++        let(d,pending)=self.begin(r,stop)?;self.retain_before(r,&d)?;
++        let artifact=if let Some(effect)=d.read("EFFECT.json",RECORD_CAP)?{
++            let a:Artifact=decode(&effect)?;verify_artifact(&self.state_root,&a).await?;a
++        }else{
++            let v=weight_artifact::restore_with_state(&base.artifact.id,&self.state_root).await?;
++            let a=receipt_artifact(&v)?;verify_artifact(&self.state_root,&a).await?;
++            d.immutable("EFFECT.json",&encode(&a,RECORD_CAP)?)?;a
++        };
++        if artifact.sha256!=parent.sha256||artifact.bytes!=parent.bytes{bail!("inverse did not restore every parent byte")}
++        boundary(Boundary::Artifact,stop)?;
++        let rejected=proof.is_some();
++        after.phase=Phase::Restored;after.artifact=artifact;after.parent=None;after.gate=proof;
++        self.commit(r,&d,&pending,&after,
++            if rejected{"native_gate_rejected_and_parent_bytes_restored"}else{"all_parent_bytes_restored"},stop)
++    }
++    pub(super) async fn gate_accepted(&mut self,r:&Request,proof:GateProof,stop:Boundary)->Result<Value>{
++        let(base,_)=self.base(r)?;
++        if base.phase!=Phase::Staged{bail!("native gate must bind a staged candidate")}
++        let mut after=base.next(false)?;
++        let(d,pending)=self.begin(r,stop)?;self.retain_before(r,&d)?;
++        verify_artifact(&self.state_root,&base.artifact).await?;
++        after.phase=Phase::GateVerified;after.gate=Some(proof);
++        self.commit(r,&d,&pending,&after,"native_byte_gate_verified_quality_not_inferred",stop)
++    }
++    pub(super) fn retain_verification_intent(&self,r:&Request,stop:Boundary)->Result<()>{
++        let(d,_)=self.begin(r,stop)?;self.retain_before(r,&d)?;Ok(())
++    }
++    pub(super) async fn inspect(&self,offset:u16,limit:u16)->Result<Value>{
++        if usize::from(offset)>self.profile.allowed_indices.len(){bail!("inspect offset exceeds operator window")}
++        let(mut file,before,committed)=weight_artifact::open_pinned_artifact(&self.current.artifact.id,&self.state_root).await?;
++        if committed!=self.current.artifact.sha256{bail!("inspect artifact commitment changed")}
++        let report=crate::mcp::rea_model::inspect_tensor_descriptor(&mut file,&self.profile.tensor_name).await?;
++        let tensor=&report["result"]["tensor"];
++        if tensor["dtype"]!="F32"||tensor["storage_length_verified"]!=true{bail!("staging inspect requires verified F32 extent")}
++        let offset_bytes=tensor["file_offset"].as_u64().ok_or_else(||anyhow!("tensor offset absent"))?;
++        let length=tensor["byte_length"].as_u64().ok_or_else(||anyhow!("tensor length absent"))?;
++        let mut words=Vec::new();
++        for index in self.profile.allowed_indices.iter().skip(usize::from(offset)).take(usize::from(limit)){
++            let rel=index.checked_mul(4).ok_or_else(||anyhow!("element offset overflow"))?;
++            if rel>length||length-rel<4{bail!("operator element outside actual tensor")}
++            file.seek(std::io::SeekFrom::Start(offset_bytes.checked_add(rel).ok_or_else(||anyhow!("file offset overflow"))?)).await?;
++            let mut word=[0u8;4];file.read_exact(&mut word).await?;
++            if !f32::from_le_bytes(word).is_finite(){bail!("nonfinite original staging element")}
++            words.push(json!({"index":index,"exact_le_hex":word.iter().map(|x|format!("{x:02x}")).collect::<String>()}));
++        }
++        crate::mcp::rea_files::ensure_unchanged(&before,&file.metadata().await?)?;
++        let mut result=self.summary();result["editable_words"]=json!(words);result["pending_original"]=json!(self.pending()?);
++        result["native_calls"]=json!(0);result["offset"]=json!(offset);
++        result["next_offset"]=json!((usize::from(offset)+usize::from(limit)<self.profile.allowed_indices.len())
++            .then_some(usize::from(offset)+usize::from(limit)));
++        Ok(result)
++    }
++}
+diff --git a/src/mcp/wsp_domain_owner/staging_tests.rs b/src/mcp/wsp_domain_owner/staging_tests.rs
+new file mode 100644
+--- /dev/null
++++ b/src/mcp/wsp_domain_owner/staging_tests.rs
+@@ -0,0 +1,266 @@
++// Copyright 2026 TrillionniumFoundation
++// SPDX-License-Identifier: Apache-2.0
++//! Real temp directories and native safetensors publisher/inverse.
++//! No model inference and no fabricated successful native terminal witness.
++use super::*;
++use super::{io::Directory,store::{Boundary,Store,ROOT,PROFILES,EVIDENCE},types::*};
++use crate::mcp::{weight_artifact,weight_tensor::{ExactElementEdit,PatchTensorParams}};
++use serde_json::{json,Value};
++use std::{path::PathBuf,os::unix::fs::PermissionsExt};
++
++struct Fixture{
++    _temp:tempfile::TempDir,state:PathBuf,source:PathBuf,original:Vec<u8>,
++    principal:String,profile:Profile,
++}
++fn word(v:f32)->String{v.to_le_bytes().iter().map(|b|format!("{b:02x}")).collect()}
++fn edit(before:f32,after:f32)->ExactElementEdit{
++    ExactElementEdit{index:0,expected_hex:word(before),replacement_hex:word(after)}
++}
++fn handle(v:&Value)->Handle{
++    serde_json::from_value(v.get("handle").unwrap_or(&v["current"]["handle"]).clone()).unwrap()
++}
++fn req(key:&str,expected:Option<Handle>,op:Operation)->Request{
++    Request{profile:"fixture".into(),key:key.into(),expected,op}
++}
++impl Fixture{
++    async fn new()->Self{
++        let temp=tempfile::tempdir().unwrap();
++        let state=temp.path().join("state");std::fs::create_dir(&state).unwrap();
++        std::fs::set_permissions(&state,std::fs::Permissions::from_mode(0o700)).unwrap();
++        let source=temp.path().join("original.safetensors");
++        let mut header=serde_json::to_vec(&json!({"weight":{"dtype":"F32","shape":[1,2],"data_offsets":[0,8]}})).unwrap();
++        while header.len()%8!=0{header.push(b' ')}
++        let mut original=(header.len() as u64).to_le_bytes().to_vec();
++        original.extend(header);original.extend(1f32.to_le_bytes());original.extend((-3f32).to_le_bytes());
++        std::fs::write(&source,&original).unwrap();
++        let receipt=weight_artifact::apply_with_roots(PatchTensorParams{
++            path:source.to_string_lossy().into_owned(),expected_sha256:sha(&original),
++            tensor_name:"weight".into(),edits:vec![edit(1.,1.)]},
++            &[temp.path().to_owned()],&state,None,None).await.unwrap();
++        let principal="1".repeat(64);
++        let profile=Profile{schema:"hepta.wsp-staging-profile.v1".into(),profile:"fixture".into(),principal:principal.clone(),
++            model:"2".repeat(64),initial:Artifact{id:receipt["artifact_id"].as_str().unwrap().into(),
++            sha256:receipt["sha256"].as_str().unwrap().into(),bytes:receipt["byte_length"].as_u64().unwrap()},
++            feature_pipeline_sha256:"3".repeat(64),numerical_profile_sha256:"4".repeat(64),
++            tensor_name:"weight".into(),allowed_indices:vec![0],maximum_update_l2_norm:1.0,native_authority:None};
++        Directory::open(&state).unwrap().child(PROFILES,true).unwrap()
++            .immutable("fixture.json",&encode(&profile,REQUEST_CAP).unwrap()).unwrap();
++        Self{_temp:temp,state,source,original,principal,profile}
++    }
++    fn model_dir(&self)->PathBuf{self.state.join(ROOT).join(&self.principal).join(&self.profile.model)}
++    async fn inspect(&self)->Value{
++        execute_with_state(&self.state,&self.principal,&req("inspect",None,Operation::Inspect{offset:0,limit:64}),Boundary::None).await.unwrap()
++    }
++    async fn planned(&self)->(Value,Request){
++        let h=handle(&self.inspect().await);
++        let p=execute_with_state(&self.state,&self.principal,
++            &req("plan",Some(h.clone()),Operation::Plan{edits:vec![edit(1.,2.)]}),Boundary::None).await.unwrap();
++        let r=req("edit",Some(h),Operation::StagedEdit{plan_sha256:p["plan_sha256"].as_str().unwrap().into()});(p,r)
++    }
++    async fn staged(&self)->Value{
++        let(_,r)=self.planned().await;execute_with_state(&self.state,&self.principal,&r,Boundary::None).await.unwrap()
++    }
++    fn artifact_count(&self)->usize{std::fs::read_dir(self.state.join("weight-artifacts-v1")).unwrap().count()}
++    fn unchanged_original(&self){assert_eq!(std::fs::read(&self.source).unwrap(),self.original)}
++}
++
++#[tokio::test]
++async fn actual_publish_plan_commit_and_inverse_restore_every_parent_byte(){
++    let f=Fixture::new().await;let initial=f.inspect().await;let(p,r)=f.planned().await;
++    assert_eq!(f.artifact_count(),1,"planning publishes no model");
++    let staged=execute_with_state(&f.state,&f.principal,&r,Boundary::None).await.unwrap();
++    assert_eq!(staged["current"]["handle"]["artifact_sha256"],p["target_sha256"]);
++    assert_eq!(staged["current"]["handle"]["generation"],"2");
++    let id=staged["current"]["artifact_id"].as_str().unwrap();
++    let candidate=std::fs::read(f.state.join("weight-artifacts-v1").join(id).join("model.safetensors")).unwrap();
++    assert_eq!(sha(&candidate),p["target_sha256"].as_str().unwrap());
++    assert_eq!(&candidate[..candidate.len()-8],&f.original[..f.original.len()-8]);
++    assert_eq!(&candidate[candidate.len()-4..],&f.original[f.original.len()-4..],"protected word exact");
++    assert_eq!(&candidate[candidate.len()-8..candidate.len()-4],&2f32.to_le_bytes());
++    f.unchanged_original();
++    let rollback=req("rollback",Some(handle(&staged)),Operation::Rollback);
++    let restored=execute_with_state(&f.state,&f.principal,&rollback,Boundary::None).await.unwrap();
++    let rid=restored["current"]["artifact_id"].as_str().unwrap();
++    assert_eq!(std::fs::read(f.state.join("weight-artifacts-v1").join(rid).join("model.safetensors")).unwrap(),f.original);
++    assert_eq!(restored["current"]["handle"]["artifact_sha256"],initial["handle"]["artifact_sha256"]);
++    assert_eq!(restored["current"]["handle"]["generation"],"3");
++    assert_eq!(restored["current"]["handle"]["epoch"],"1");assert_eq!(restored["current"]["handle"]["revocation"],"1");
++    assert_eq!(restored["current"]["phase"],"restored");
++    assert_eq!(restored["current"]["model_quality_claimed"],false);
++    assert_eq!(std::fs::read(f.state.join("weight-artifacts-v1").join(id).join("model.safetensors")).unwrap(),candidate,
++        "inverse retains immutable failed candidate");
++}
++
++#[tokio::test]
++async fn invalid_words_radius_or_window_do_not_create_pending_or_publish(){
++    let f=Fixture::new().await;let h=handle(&f.inspect().await);
++    let mut outside=edit(1.,2.);outside.index=1;
++    let bad=vec![vec![outside],vec![edit(7.,8.)],vec![edit(1.,3.)],
++        vec![edit(1.,f32::INFINITY)],vec![edit(1.,1.),edit(1.,1.)]];
++    for(i,edits)in bad.into_iter().enumerate(){
++        let r=req(&format!("bad-{i}"),Some(h.clone()),Operation::Plan{edits});
++        assert!(execute_with_state(&f.state,&f.principal,&r,Boundary::None).await.is_err());
++        assert!(!f.model_dir().join("PENDING.json").exists());assert_eq!(f.artifact_count(),1);
++        assert_eq!(handle(&f.inspect().await),h);f.unchanged_original();
++    }
++}
++
++#[tokio::test]
++async fn actual_directory_flock_excludes_a_second_writer_and_stale_cas(){
++    let f=Fixture::new().await;let r=req("inspect",None,Operation::Inspect{offset:0,limit:64});
++    let mut writer=Store::open(&f.state,&f.principal,&r).await.unwrap();let before=writer.handle();
++    let path=f.model_dir();
++    let contender=std::thread::spawn(move||Directory::open(&path).unwrap().lease().is_err());
++    assert!(contender.join().unwrap(),"distinct real descriptor must fail LOCK_NB");
++    assert!(Store::open(&f.state,&f.principal,&r).await.is_err());
++    let p=writer.plan(&req("plan",Some(before.clone()),Operation::Plan{edits:vec![edit(1.,2.)]}),
++        &[edit(1.,2.)],Boundary::None).await.unwrap();
++    let edit_request=req("edit",Some(before.clone()),Operation::StagedEdit{plan_sha256:p["plan_sha256"].as_str().unwrap().into()});
++    writer.staged_edit(&edit_request,p["plan_sha256"].as_str().unwrap(),Boundary::None).await.unwrap();drop(writer);
++    let stale=req("stale",Some(before),Operation::Rollback);
++    assert!(execute_with_state(&f.state,&f.principal,&stale,Boundary::None).await.is_err());
++    assert!(!f.model_dir().join("PENDING.json").exists());
++    assert!(Directory::open(&f.model_dir()).unwrap().lease().is_ok(),"closed writer releases lock");
++}
++
++#[tokio::test]
++async fn original_edit_key_recovers_each_real_filesystem_boundary_exactly_once(){
++    for stop in [Boundary::Intent,Boundary::Artifact,Boundary::AfterRecord,Boundary::Current,Boundary::Done]{
++        let f=Fixture::new().await;let(_,r)=f.planned().await;
++        assert!(execute_with_state(&f.state,&f.principal,&r,stop).await.is_err());
++        let after_failure=f.inspect().await;let current=handle(&after_failure);
++        assert!(current.generation=="1"||current.generation=="2","atomic CURRENT is exact before or after");
++        let replace=req("replacement",Some(current),Operation::Rollback);
++        assert!(execute_with_state(&f.state,&f.principal,&replace,Boundary::None).await.is_err(),
++            "another key cannot replace unresolved original");
++        let result=execute_with_state(&f.state,&f.principal,&r,Boundary::None).await.unwrap();
++        assert_eq!(result["current"]["handle"]["generation"],"2");
++        let count=f.artifact_count();
++        let repeat=execute_with_state(&f.state,&f.principal,&r,Boundary::None).await.unwrap();
++        assert_eq!(repeat["historical_receipt"],true);assert_eq!(f.artifact_count(),count);
++        assert_eq!(repeat["current"]["handle"]["generation"],"2");
++        assert!(!f.model_dir().join("PENDING.json").exists());f.unchanged_original();
++    }
++}
++
++#[tokio::test]
++async fn original_rollback_recovers_each_real_filesystem_boundary_without_extra_epoch(){
++    for stop in [Boundary::Intent,Boundary::Artifact,Boundary::AfterRecord,Boundary::Current,Boundary::Done]{
++        let f=Fixture::new().await;let staged=f.staged().await;
++        let r=req("rollback",Some(handle(&staged)),Operation::Rollback);
++        assert!(execute_with_state(&f.state,&f.principal,&r,stop).await.is_err());
++        let resumed=execute_with_state(&f.state,&f.principal,&r,Boundary::None).await.unwrap();
++        assert_eq!(resumed["current"]["handle"]["generation"],"3");
++        assert_eq!(resumed["current"]["handle"]["epoch"],"1");assert_eq!(resumed["current"]["handle"]["revocation"],"1");
++        let id=resumed["current"]["artifact_id"].as_str().unwrap();
++        assert_eq!(std::fs::read(f.state.join("weight-artifacts-v1").join(id).join("model.safetensors")).unwrap(),f.original);
++        assert!(!f.model_dir().join("PENDING.json").exists());f.unchanged_original();
++    }
++}
++
++#[tokio::test]
++async fn operation_key_conflict_is_not_a_new_permission_after_completion(){
++    let f=Fixture::new().await;let(_,r)=f.planned().await;
++    execute_with_state(&f.state,&f.principal,&r,Boundary::None).await.unwrap();
++    let current=handle(&f.inspect().await);
++    let conflict=req("edit",Some(current.clone()),Operation::Rollback);
++    assert!(execute_with_state(&f.state,&f.principal,&conflict,Boundary::None).await.is_err());
++    assert_eq!(handle(&f.inspect().await),current);assert!(!f.model_dir().join("PENDING.json").exists());
++}
++
++#[tokio::test]
++async fn altered_current_or_artifact_cannot_become_a_new_trusted_head(){
++    let f=Fixture::new().await;f.staged().await;
++    let path=f.model_dir().join("CURRENT.json");let raw=std::fs::read(&path).unwrap();
++    let mut state:Value=serde_json::from_slice(&raw).unwrap();state["generation"]=json!("3");
++    std::fs::write(&path,serde_json::to_vec(&state).unwrap()).unwrap();
++    let inspect=req("inspect",None,Operation::Inspect{offset:0,limit:64});
++    assert!(execute_with_state(&f.state,&f.principal,&inspect,Boundary::None).await.is_err(),
++        "committed after record must match every CURRENT byte");
++    std::fs::write(&path,raw).unwrap();
++    let a=state["artifact"]["id"].as_str().unwrap();
++    let p=f.state.join("weight-artifacts-v1").join(a).join("model.safetensors");
++    let mut bytes=std::fs::read(&p).unwrap();*bytes.last_mut().unwrap()^=1;std::fs::write(&p,bytes).unwrap();
++    assert!(execute_with_state(&f.state,&f.principal,&inspect,Boundary::None).await.is_err(),
++        "complete candidate SHA is checked before inverse or observation");
++    f.unchanged_original();
++}
++
++#[tokio::test]
++async fn private_profiles_reject_real_symlinks_hardlinks_and_group_access(){
++    for mode in 0..3{
++        let f=Fixture::new().await;let profile=f.state.join(PROFILES).join("fixture.json");
++        let other=f.state.join("profile-copy.json");
++        match mode{
++            0=>{std::fs::rename(&profile,&other).unwrap();std::os::unix::fs::symlink(&other,&profile).unwrap()},
++            1=>{std::fs::hard_link(&profile,&other).unwrap()},
++            _=>{std::fs::set_permissions(&profile,std::fs::Permissions::from_mode(0o640)).unwrap()},
++        }
++        let r=req("inspect",None,Operation::Inspect{offset:0,limit:64});
++        assert!(execute_with_state(&f.state,&f.principal,&r,Boundary::None).await.is_err());
++        assert!(!f.model_dir().join("CURRENT.json").exists());assert_eq!(f.artifact_count(),1);
++    }
++}
++
++#[tokio::test]
++async fn absent_native_authority_refuses_before_pending_or_observation(){
++    let f=Fixture::new().await;let staged=f.staged().await;
++    let r=req("verify",Some(handle(&staged)),Operation::Verify{evidence_manifest_sha256:"5".repeat(64)});
++    let s=Store::open(&f.state,&f.principal,&r).await.unwrap();
++    assert!(resolve_evidence(&s,&r,&"5".repeat(64)).is_err());
++    assert!(s.pending().unwrap().is_none());
++    assert_eq!(s.current.phase,Phase::Staged);f.unchanged_original();
++}
++
++#[tokio::test]
++async fn exact_private_manifest_rejects_wrong_candidate_without_a_terminal_fixture(){
++    let mut f=Fixture::new().await;
++    f.profile.native_authority=Some(NativeAuthority{protocol_sha256:"5".repeat(64),qualified_image_sha256:"6".repeat(64),
++        controller_authority_sha256:"7".repeat(64),ndu_authority_sha256:"8".repeat(64)});
++    let profile=f.state.join(PROFILES).join("fixture.json");
++    std::fs::write(&profile,encode(&f.profile,REQUEST_CAP).unwrap()).unwrap();
++    let staged=f.staged().await;let base=handle(&staged);
++    let original=crate::mcp::runtime::jobs::ProcessStartParams{
++        host:"not-invoked".into(),executable:"/bin/true".into(),args:vec![],cwd:None,env:Default::default(),
++        stdin:None,timeout_seconds:Some(1),idempotency_key:Some("fixture-never-launched".into()),
++        nice:Some(19),cpu_quota_percent:Some(1),memory_max_bytes:Some(1024*1024)};
++    let m=EvidenceManifest{schema:"hepta.wsp-staging-original-evidence.v1".into(),principal:f.principal.clone(),
++        model:f.profile.model.clone(),profile_sha256:staged["current"]["profile_sha256"].as_str().unwrap().into(),
++        before_record_sha256:base.record_sha256.clone(),candidate_artifact_sha256:"9".repeat(64),
++        feature_pipeline_sha256:f.profile.feature_pipeline_sha256.clone(),numerical_profile_sha256:f.profile.numerical_profile_sha256.clone(),
++        original_request_digest:crate::mcp::runtime::jobs::request_digest(&original).unwrap(),original,
++        native:f.profile.native_authority.clone().unwrap(),gate_before_state_sha256:"a".repeat(64),
++        gate_event_sha256:"b".repeat(64),gate_event_manifest_sha256:"c".repeat(64),expected_native_after_state_sha256:"d".repeat(64)};
++    let raw=encode(&m,REQUEST_CAP).unwrap();let id=sha(&raw);
++    Directory::open(&f.state).unwrap().child(EVIDENCE,true).unwrap().immutable(&format!("{id}.json"),&raw).unwrap();
++    let r=req("verify",Some(base),Operation::Verify{evidence_manifest_sha256:id.clone()});
++    let s=Store::open(&f.state,&f.principal,&r).await.unwrap();
++    assert!(resolve_evidence(&s,&r,&id).is_err(),"reject candidate mismatch before invoking native observer");
++    assert!(s.pending().unwrap().is_none());
++}
++
++#[test]
++fn actual_partial_temporary_is_retained_and_requires_explicit_reconciliation(){
++    let temp=tempfile::tempdir().unwrap();
++    std::fs::set_permissions(temp.path(),std::fs::Permissions::from_mode(0o700)).unwrap();
++    let dir=Directory::open(temp.path()).unwrap().lease().unwrap();
++    let bytes=b"complete immutable record";let name=format!(".pending-{}",sha(bytes));
++    let path=temp.path().join(&name);std::fs::write(&path,b"partial").unwrap();
++    std::fs::set_permissions(&path,std::fs::Permissions::from_mode(0o600)).unwrap();
++    assert!(dir.dir.immutable("record.json",bytes).is_err());
++    assert_eq!(std::fs::read(path).unwrap(),b"partial");assert!(!temp.path().join("record.json").exists());
++    assert_eq!(std::fs::read_dir(temp.path()).unwrap().count(),1,"no new temporary allocated on retry");
++}
++
++#[test]
++fn actual_atomic_cas_rejects_other_before_and_accepts_exact_idempotent_after(){
++    let temp=tempfile::tempdir().unwrap();
++    std::fs::set_permissions(temp.path(),std::fs::Permissions::from_mode(0o700)).unwrap();
++    let dir=Directory::open(temp.path()).unwrap().lease().unwrap();
++    dir.dir.immutable("CURRENT.json",b"old").unwrap();
++    assert!(dir.dir.compare_replace("CURRENT.json",b"wrong",b"new").is_err());
++    assert_eq!(dir.dir.read("CURRENT.json",100).unwrap().unwrap(),b"old");
++    dir.dir.compare_replace("CURRENT.json",b"old",b"new").unwrap();
++    dir.dir.compare_replace("CURRENT.json",b"old",b"new").unwrap();
++    assert_eq!(dir.dir.read("CURRENT.json",100).unwrap().unwrap(),b"new");
++}

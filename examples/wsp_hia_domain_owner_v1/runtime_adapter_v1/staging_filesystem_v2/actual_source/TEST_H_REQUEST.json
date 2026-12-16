@@ -1,0 +1,33 @@
+{
+  "host": "ai395",
+  "executable": "/usr/bin/python3.14",
+  "args": [
+    "-B",
+    "-c",
+    "import hashlib,sys\np=sys.argv.pop(1);raw=open(p,\"rb\").read();assert len(raw)==16332 and hashlib.sha256(raw).hexdigest()==\"82e7f4df5cb0cf4e81ea309e04eb1e863e16f9c4425c057a7edff8217565a1da\";sys.argv[0]=p;exec(compile(raw,p,\"exec\"),{\"__name__\":\"__main__\",\"__file__\":p})",
+    "/home/qq/wsp_runtime_staging_fs_20261215_5177_v2/source_v2/run_staging_fs_tests.py",
+    "--stage-result",
+    "/home/qq/wsp_runtime_staging_fs_20261215_5177_v2/stage_v1/STAGE_RESULT.json",
+    "--stage-sha256",
+    "5146fa8093736add2900a4cccdc50902c83fa29406a558be0f94bf951e104e48",
+    "--toolchain-probe",
+    "/home/qq/wsp_runtime_rust_resource_probe_20261215_5177_v2/TOOLCHAIN_PROBE.json",
+    "--toolchain-probe-sha256",
+    "479dfebe508d56c45c858d624f70bd13d407cc88f64bfbbc29c097be93fc015f",
+    "--toolchain-index",
+    "1",
+    "--out",
+    "/home/qq/wsp_runtime_staging_fs_20261215_5177_v2/test_attempt_v1",
+    "--cpu",
+    "0"
+  ],
+  "cwd": "/home/qq",
+  "env": {
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "idempotency_key": "wsp-runtime-staging-fs-real12-opt0-cgu16-20261215-5177-v1",
+  "timeout_seconds": 1900,
+  "nice": 19,
+  "cpu_quota_percent": 100,
+  "memory_max_bytes": 8589934592
+}
