@@ -3618,5 +3618,261 @@ class TypedWorkspaceMcpSourceControls(unittest.TestCase):
         self.assertEqual(budgets, [])
 
 
+
+
+class InstalledNativeSceneBindingTests(unittest.TestCase):
+    """Data-only route controls; no installation, journal or subprocess fixture."""
+
+    def setUp(self):
+        root = Path(__file__).resolve().parents[1]
+        self.catalog = (root / "src/mcp/hia_tool_catalog_c703_native_v1.json").read_bytes()
+        self.catalog_pin = sha256(self.catalog).hexdigest()
+        self.identity = {"worker_sha256": "11" * 32, "backend_sha256": "22" * 32,
+                         "catalog_sha256": self.catalog_pin, "native_helpers_sha256": "33" * 32}
+        self.locators = {"subject": "/tmp/scene/subject.json",
+                         "ledger": "/tmp/scene/ledger.json"}
+        self.pins = {name: {"bytes": 100 + index, "sha256": f"{index + 1:064x}"}
+                     for index, name in enumerate((
+                         "subject", "ledger", "installation_receipt", "package",
+                         "compiler", "policy_source", "policy_image"))}
+        self.config = {
+            "state_dir": "/tmp/scene/controller",
+            "hosts": {"loopback": {"platform": "linux", "execution_mode": "operator",
+                "allow_execute": True, "allow_write": True,
+                "allow_detached_fallback": False}},
+            "hia_worker": {"host": "loopback", **self.identity,
+                "worker_release_manifest": self.locators["subject"],
+                "worker_release_sha256": self.pins["subject"]["sha256"],
+                "worker_release_ledger_config": self.locators["ledger"],
+                "worker_release_ledger_sha256": self.pins["ledger"]["sha256"],
+                "python_executable": "/tmp/scene/installation/hia-agent-worker",
+                "native_helpers_manifest": "/tmp/scene/installation/worker.json",
+                "artifact_roots": ["/tmp/scene/artifacts"]}}
+        self.subject = {
+            "schema": "hepta.hia.worker-release-subject.v1",
+            "profile": "linux-x86_64-native-worker-operator-snapshot-v1",
+            "selection_kind": "operator-pinned-manifest-v1",
+            "identity": dict(self.identity),
+            "profile_overrides": {**self.identity,
+                "python_executable": self.config["hia_worker"]["python_executable"],
+                "native_helpers_manifest": self.config["hia_worker"]["native_helpers_manifest"]},
+            "artifact_roots": ["/tmp/scene/artifacts"],
+            "worker": {"installation_root": "/tmp/scene/installation",
+                       "entry": {"sha256": "44" * 32}},
+            "installation_receipt": {"schema": "hepta.hia.native-worker-install.v1",
+                "bytes": self.pins["installation_receipt"]["bytes"],
+                "sha256": self.pins["installation_receipt"]["sha256"]},
+            "collection": {"format": "HIASET01", "sha256": self.pins["package"]["sha256"],
+                           "bytes": self.pins["package"]["bytes"]}}
+        self.authority = "55" * 32
+        self.ledger = {"schema": "hepta.hia.installed-release-ledger-helper-config.v1",
+            "subject": {"path": self.locators["subject"], "sha256": self.pins["subject"]["sha256"]},
+            "policy_image": {}, "policy_source": {}, "helper": {},
+            "authority_sha256": self.authority, "journal_root": "/tmp/scene/journal", "modules": {}}
+        self.receipt = {
+            "schema": "hepta.hia.native-worker-install.v1",
+            "installed": True, "source_attested": True, "production_activated": False,
+            "package_sha256": self.pins["package"]["sha256"],
+            "python_executable": self.config["hia_worker"]["python_executable"],
+            "native_helpers_manifest": self.config["hia_worker"]["native_helpers_manifest"],
+            "native_helpers_sha256": self.identity["native_helpers_sha256"],
+            "native_worker_executable_sha256": self.subject["worker"]["entry"]["sha256"]}
+        self.build = {
+            "schema": "hepta.hia.installed-release-ledger-candidate-build.v1",
+            "status": "NATIVE_CANDIDATE_BUILT",
+            "manifest": {"schema": "hepta.hia.installed-release-ledger-candidate.v1",
+                "compiler_sha256": self.pins["compiler"]["sha256"],
+                "source_sha256": self.pins["policy_source"]["sha256"],
+                "image_sha256": self.pins["policy_image"]["sha256"],
+                "image_bytes": self.pins["policy_image"]["bytes"]},
+            "native_compile_receipt": {"produced_sha256": self.pins["policy_image"]["sha256"]},
+            "new_program_in_existing_cold_source_contract": False,
+            "candidate_semantic_qualification": False,
+            "installed_worker_selection": False, "whole_stack_closure": False}
+        # These are deliberately abstract input records for the pure cross-edge
+        # function. They never claim to pass complete source/native admission.
+        self.arguments = dict(locators=self.locators, pins=self.pins,
+            catalog_bytes=self.catalog, runtime_catalog_bytes=self.catalog,
+            authority_sha256=self.authority)
+
+    def validate(self, **changes):
+        values = dict(config=self.config, subject=self.subject, ledger=self.ledger,
+                      receipt=self.receipt, ledger_build=self.build, **self.arguments)
+        values.update(changes)
+        return integration.validate_installed_native_binding(**values)
+
+    def test_explicit_selection_pair_preserves_default_and_refuses_mixed_profiles(self):
+        self.assertIsNone(integration.installed_native_selection(SimpleNamespace()))
+        pin = "ab" * 32
+        good = SimpleNamespace(installed_native_inputs=Path("/tmp/inputs.json"),
+                               installed_native_inputs_sha256=pin)
+        self.assertEqual(integration.installed_native_selection(good),
+                         {"path": "/tmp/inputs.json", "sha256": pin})
+        for values in ({"installed_native_inputs": Path("/tmp/inputs.json")},
+                       {"installed_native_inputs_sha256": pin},
+                       {"installed_native_inputs": Path("/tmp/inputs.json"),
+                        "installed_native_inputs_sha256": "AB" * 32}):
+            with self.subTest(values=values), self.assertRaises(RuntimeError):
+                integration.installed_native_selection(SimpleNamespace(**values))
+        for field in ("selfhost_object_producer", "hosted_arm64_objects",
+                      *integration.TYPED_WORKSPACE_FIELDS):
+            selected = copy.copy(good)
+            setattr(selected, field, True)
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                integration.installed_native_selection(selected)
+
+    def test_cross_binding_returns_no_readiness_or_native_qualification(self):
+        value = self.validate()
+        self.assertEqual(value["build_contract_profile"], "c703-native-v1")
+        self.assertEqual(value["catalog_sha256"], self.catalog_pin)
+        self.assertEqual(value["authority_sha256"], self.authority)
+        self.assertIs(value["ledger_initialized_by_this_scene"], False)
+        self.assertIs(value["runtime_build_profile_verified_by_tools_list"], False)
+        self.assertIs(value["whole_worker_qualification"], False)
+
+    def test_subject_ledger_receipt_and_compiler_cross_edges_refuse(self):
+        for field in ("worker_release_manifest", "worker_release_sha256",
+                      "worker_release_ledger_config", "worker_release_ledger_sha256",
+                      "python_executable", "native_helpers_manifest", "worker_sha256"):
+            config = copy.deepcopy(self.config)
+            config["hia_worker"][field] += "changed"
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                self.validate(config=config)
+        for field in ("subject", "authority_sha256"):
+            ledger = copy.deepcopy(self.ledger)
+            ledger[field] = {} if field == "subject" else "99" * 32
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                self.validate(ledger=ledger)
+        for field in ("package_sha256", "native_worker_executable_sha256",
+                      "native_helpers_sha256", "native_helpers_manifest"):
+            receipt = copy.deepcopy(self.receipt)
+            receipt[field] += "changed"
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                self.validate(receipt=receipt)
+        for field in ("compiler_sha256", "source_sha256", "image_sha256", "image_bytes"):
+            build = copy.deepcopy(self.build)
+            build["manifest"][field] = 0 if field == "image_bytes" else "99" * 32
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                self.validate(ledger_build=build)
+
+    def test_complete_current_catalog_bytes_and_order_cannot_be_substituted(self):
+        original = json.loads(self.catalog)
+        variants = []
+        old = copy.deepcopy(original); old["tools"].pop(); variants.append(old)
+        reordered = copy.deepcopy(original); reordered["tools"].reverse(); variants.append(reordered)
+        duplicate = copy.deepcopy(original); duplicate["tools"][-1] = duplicate["tools"][0]; variants.append(duplicate)
+        extra = copy.deepcopy(original); extra["tools"].append(copy.deepcopy(extra["tools"][0])); variants.append(extra)
+        for document in variants:
+            raw = integration.encoded(document)
+            config, subject = copy.deepcopy(self.config), copy.deepcopy(self.subject)
+            new_pin = sha256(raw).hexdigest()
+            config["hia_worker"]["catalog_sha256"] = new_pin
+            subject["identity"]["catalog_sha256"] = new_pin
+            subject["profile_overrides"]["catalog_sha256"] = new_pin
+            with self.subTest(count=len(document["tools"])), self.assertRaises(RuntimeError):
+                self.validate(config=config, subject=subject,
+                              catalog_bytes=raw, runtime_catalog_bytes=raw)
+        with self.assertRaises(RuntimeError):
+            self.validate(runtime_catalog_bytes=self.catalog + b" ")
+
+    def test_no_native_claim_from_a_build_or_boolean_installation_marker(self):
+        for field in ("installed", "source_attested"):
+            receipt = copy.deepcopy(self.receipt); receipt[field] = 1
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                self.validate(receipt=receipt)
+        for field in ("candidate_semantic_qualification", "installed_worker_selection",
+                      "new_program_in_existing_cold_source_contract", "whole_stack_closure"):
+            build = copy.deepcopy(self.build); build[field] = True
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                self.validate(ledger_build=build)
+        build = copy.deepcopy(self.build)
+        build["native_compile_receipt"]["produced_sha256"] = "99" * 32
+        with self.assertRaises(RuntimeError):
+            self.validate(ledger_build=build)
+
+    def test_selected_host_and_component_domain_are_closed(self):
+        for field, value in (("platform", "macos"), ("execution_mode", "isolated"),
+                             ("allow_execute", False), ("allow_write", False),
+                             ("allow_detached_fallback", True)):
+            config = copy.deepcopy(self.config); config["hosts"]["loopback"][field] = value
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                self.validate(config=config)
+        for field in ("selfhost_compiler_manifest", "hosted_scalar_object_profile",
+                      "typed_scalar_workspace_profile"):
+            config = copy.deepcopy(self.config); config["hia_worker"][field] = "other"
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                self.validate(config=config)
+        config = copy.deepcopy(self.config); config["hia_worker"]["host"] = "other"
+        with self.assertRaises(RuntimeError):
+            self.validate(config=config)
+
+    def route(self, *, wrong_catalog=False, wrong_family=False):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        base = Path(temporary.name)
+        hepta, runtime = base / "hepta", base / "runtime"
+        (hepta / "docs").mkdir(parents=True)
+        (runtime / "src/mcp").mkdir(parents=True)
+        (runtime / "deploy/contracts").mkdir(parents=True)
+        (hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json").write_bytes(self.catalog)
+        (runtime / "src/mcp/hia_tool_catalog_c703_native_v1.json").write_bytes(
+            self.catalog + (b" " if wrong_catalog else b""))
+        family = {"scope": "data-only route fixture"}
+        written(runtime / "deploy/contracts/hepta-hia-c703-native-v1.json", family)
+        calls, checks = [], []
+        class Transport:
+            def __init__(self, *args, **kwargs):
+                calls.append(("open", args, kwargs))
+            def list_tools(self):
+                calls.append(("list_tools",))
+                return ["complete observation sentinel"]
+            def close(self):
+                calls.append(("close",))
+        wire = ModuleType("tools.hia_agent_native_transport")
+        wire.MCPStdio = Transport
+        package = ModuleType("tools")
+        package.__path__ = []
+        catalogue = ModuleType("hia_mcp_catalog")
+        def verify(value, profile):
+            calls.append(("verify", value, profile))
+        catalogue.verify_native = verify
+        catalogue.freeze = lambda profile: ({"wrong": True} if wrong_family else family)
+        admission = {"locators": {"runtime_config": "/tmp/original/complete-runtime.json"},
+                     "catalog_sha256": self.catalog_pin}
+        with mock.patch.dict(sys.modules, {"tools": package, wire.__name__: wire,
+                                          catalogue.__name__: catalogue}):
+            before = list(sys.path)
+            try:
+                result = integration.open_installed_native_transport(
+                    Path("/actual/runtime"), runtime, hepta, base / "evidence",
+                    admission, {"original": "environment"}, lambda: checks.append("source-check"))
+            except BaseException as exc:
+                return calls, checks, exc
+            finally:
+                sys.path[:] = before
+        return calls, checks, result
+
+    def test_route_uses_original_config_and_actual_c703_family_verifier(self):
+        calls, checks, result = self.route()
+        self.assertNotIsInstance(result, BaseException)
+        opened = calls[0]
+        self.assertEqual(opened[1][0][-2:],
+                         ["--runtime-config", "/tmp/original/complete-runtime.json"])
+        self.assertEqual(opened[2]["timeout"], 180)
+        self.assertEqual(opened[2]["env"], {"original": "environment"})
+        self.assertEqual(calls[2], ("verify", ["complete observation sentinel"], "c703-native-v1"))
+        self.assertEqual(checks, ["source-check", "source-check"])
+        self.assertEqual(result[1]["build_contract_profile"], "c703-native-v1")
+
+    def test_route_drift_closes_the_same_transport_without_an_alternate_selection(self):
+        for selection in ({"wrong_catalog": True}, {"wrong_family": True}):
+            calls, checks, error = self.route(**selection)
+            with self.subTest(selection=selection):
+                self.assertIsInstance(error, RuntimeError)
+                self.assertEqual(sum(item[0] == "open" for item in calls), 1)
+                self.assertEqual(sum(item[0] == "close" for item in calls), 1)
+                self.assertEqual(sum(item[0] == "verify" for item in calls), 1)
+                self.assertEqual(checks, ["source-check"])
+
 if __name__ == "__main__":
     unittest.main()

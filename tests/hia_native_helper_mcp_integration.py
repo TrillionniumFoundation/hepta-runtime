@@ -3723,6 +3723,383 @@ def typed_workspace_mcp_scene(session, *, selection, snapshots, pins, compiler_s
                   "model_learning_or_net_benefit_measured": False}}
 
 
+
+
+INSTALLED_NATIVE_SCENE_SCHEMA = "hepta.runtime.installed-native-worker-inputs.v1"
+INSTALLED_NATIVE_ROWS = (
+    "runtime_config", "compiler", "cold_report", "installation_receipt",
+    "package", "ledger_build",
+)
+INSTALLED_NATIVE_TOOLS = (
+    "hia_describe", "hia_artifact", "hia_read", "hia_context", "hia_inspect",
+    "hia_candidate", "hia_verify", "hia_emit", "hia_evaluate", "hia_adopt",
+    "hia_rollback", "hia_slot_status",
+)
+
+
+def installed_native_selection(arguments):
+    """Select one explicit input pair; never infer this mode from a catalogue."""
+    path = getattr(arguments, "installed_native_inputs", None)
+    pin = getattr(arguments, "installed_native_inputs_sha256", None)
+    if path is None and pin is None:
+        return None
+    require(path is not None and type(pin) is str
+            and re.fullmatch(r"[0-9a-f]{64}", pin) is not None,
+            "installed-native inputs and their complete raw SHA256 are required together")
+    extra = (
+        "selfhost_object_producer", "selfhost_scalar_shared_producer",
+        "selfhost_scalar_shared_execution", "selfhost_scalar_leaf_execution",
+        "hosted_arm64_objects", "hosted_arm64_object_proofs",
+        "hosted_arm64_native_owners", "hosted_arm64_native_core_owners",
+        "hosted_arm64_native_json_core_owners",
+    )
+    require(not any(getattr(arguments, name, False) for name in extra)
+            and not any(getattr(arguments, name, None) is not None
+                        for name in TYPED_WORKSPACE_FIELDS),
+            "installed-native selection cannot combine hosted or component overrides")
+    return {"path": str(path), "sha256": pin}
+
+
+def validate_installed_native_binding(config, subject, ledger, receipt, ledger_build,
+                                      *, locators, pins, catalog_bytes,
+                                      runtime_catalog_bytes, authority_sha256):
+    """Cross-bind actual captured data; this is not an installation certificate."""
+    require(type(config) is dict and type(config.get("hia_worker")) is dict
+            and type(config.get("hosts")) is dict,
+            "installed-native requires the actual configured Worker and host")
+    profile = config["hia_worker"]
+    require(profile.get("host") == "loopback"
+            and type(config["hosts"].get("loopback")) is dict,
+            "the existing integration admits only its explicit loopback host")
+    host = config["hosts"]["loopback"]
+    require(host.get("platform") == "linux" and host.get("execution_mode") == "operator"
+            and host.get("allow_execute") is True and host.get("allow_write") is True
+            and host.get("allow_detached_fallback") is False,
+            "installed-native requires the unchanged Linux operator execution lane")
+    require(not any(value is not None for name, value in profile.items()
+                    if name.startswith(("selfhost_", "hosted_scalar_", "typed_scalar_workspace_"))),
+            "selected native Worker cannot carry another component producer")
+    require(type(subject) is dict
+            and subject.get("schema") == "hepta.hia.worker-release-subject.v1"
+            and subject.get("profile") == "linux-x86_64-native-worker-operator-snapshot-v1"
+            and subject.get("selection_kind") == "operator-pinned-manifest-v1",
+            "original selected native Worker subject required")
+    require(type(ledger) is dict and set(ledger) == {
+                "schema", "subject", "policy_image", "policy_source", "helper",
+                "authority_sha256", "journal_root", "modules"}
+            and ledger["schema"] == "hepta.hia.installed-release-ledger-helper-config.v1",
+            "complete original private ledger configuration required")
+    require(profile.get("worker_release_manifest") == locators["subject"]
+            and profile.get("worker_release_sha256") == pins["subject"]["sha256"]
+            and profile.get("worker_release_ledger_config") == locators["ledger"]
+            and profile.get("worker_release_ledger_sha256") == pins["ledger"]["sha256"]
+            and ledger["subject"] == {
+                "path": locators["subject"], "sha256": pins["subject"]["sha256"]}
+            and ledger["authority_sha256"] == authority_sha256,
+            "subject, ledger and original Runtime authority are not the same selection")
+    identity = subject.get("identity")
+    require(type(identity) is dict and set(identity) == {
+                "worker_sha256", "backend_sha256", "catalog_sha256", "native_helpers_sha256"}
+            and all(profile.get(name) == value for name, value in identity.items()),
+            "selected Runtime installation pins differ from the whole Worker subject")
+    require(catalog_bytes == runtime_catalog_bytes
+            and sha256(catalog_bytes).hexdigest() == identity["catalog_sha256"],
+            "Hepta, the selected Runtime C703 catalogue and Worker capsule must match")
+    catalog = json.loads(catalog_bytes)
+    require(type(catalog) is dict and type(catalog.get("tools")) is list
+            and tuple(row.get("name") for row in catalog["tools"]) == INSTALLED_NATIVE_TOOLS,
+            "installed-native requires the exact ordered current twelve-tool domain")
+    overrides = subject.get("profile_overrides")
+    require(type(overrides) is dict
+            and set(overrides) == set(identity) | {"python_executable", "native_helpers_manifest"}
+            and all(profile.get(name) == value for name, value in overrides.items())
+            and overrides["python_executable"] == subject["worker"]["installation_root"] + "/hia-agent-worker"
+            and overrides["native_helpers_manifest"] == subject["worker"]["installation_root"] + "/worker.json",
+            "selected executable and profile must be the original native installation")
+    require(subject.get("artifact_roots") == profile.get("artifact_roots")
+            and type(profile.get("artifact_roots")) is list
+            and len(profile["artifact_roots"]) == 1,
+            "the retained lease consumer requires its one unchanged artifact root")
+    require(receipt.get("schema") == "hepta.hia.native-worker-install.v1"
+            and receipt.get("installed") is True and receipt.get("source_attested") is True
+            and receipt.get("production_activated") is False
+            and subject.get("installation_receipt") == {
+                "schema": receipt["schema"], "bytes": pins["installation_receipt"]["bytes"],
+                "sha256": pins["installation_receipt"]["sha256"]},
+            "the subject must retain the complete original native installation receipt")
+    collection = subject["collection"]
+    require(collection["format"] == "HIASET01"
+            and collection["sha256"] == pins["package"]["sha256"] == receipt["package_sha256"]
+            and collection["bytes"] == pins["package"]["bytes"],
+            "the original collection differs from the subject or installation receipt")
+    for field, expected in (
+            ("python_executable", overrides["python_executable"]),
+            ("native_helpers_manifest", overrides["native_helpers_manifest"]),
+            ("native_helpers_sha256", identity["native_helpers_sha256"]),
+            ("native_worker_executable_sha256", subject["worker"]["entry"]["sha256"])):
+        require(receipt.get(field) == expected,
+                "original native installation receipt binding differs: " + field)
+    build = ledger_build
+    require(type(build) is dict
+            and build.get("schema") == "hepta.hia.installed-release-ledger-candidate-build.v1"
+            and build.get("status") == "NATIVE_CANDIDATE_BUILT"
+            and type(build.get("manifest")) is dict
+            and type(build.get("native_compile_receipt")) is dict,
+            "retain the actual normal ledger policy build report")
+    manifest = build["manifest"]
+    require(manifest.get("schema") == "hepta.hia.installed-release-ledger-candidate.v1"
+            and manifest.get("compiler_sha256") == pins["compiler"]["sha256"]
+            and manifest.get("source_sha256") == pins["policy_source"]["sha256"]
+            and manifest.get("image_sha256") == pins["policy_image"]["sha256"]
+            and type(manifest.get("image_bytes")) is int
+            and manifest["image_bytes"] == pins["policy_image"]["bytes"]
+            and build["native_compile_receipt"].get("produced_sha256") == manifest["image_sha256"],
+            "ledger policy bytes must bind the same admitted B3 and actual source")
+    # The candidate builder explicitly does not grant policy semantic or Worker
+    # qualification. A true field here would be a different report contract.
+    require(all(build.get(name) is False for name in (
+                "new_program_in_existing_cold_source_contract",
+                "candidate_semantic_qualification", "installed_worker_selection",
+                "whole_stack_closure")),
+            "normal ledger build scope must remain distinct from actual execution")
+    return {
+        "build_contract_profile": "c703-native-v1",
+        "catalog_sha256": identity["catalog_sha256"],
+        "installation": identity,
+        "subject_sha256": pins["subject"]["sha256"],
+        "ledger_config_sha256": pins["ledger"]["sha256"],
+        "authority_sha256": authority_sha256,
+        "package_sha256": pins["package"]["sha256"],
+        "compiler_sha256": pins["compiler"]["sha256"],
+        "installation_receipt_sha256": pins["installation_receipt"]["sha256"],
+        "ledger_initialized_by_this_scene": False,
+        "runtime_build_profile_verified_by_tools_list": False,
+        "whole_worker_qualification": False,
+    }
+
+
+def admit_installed_native_inputs(hepta, runtime_source, cold_report, selection,
+                                  *, runner_root):
+    """Read actual originals and call the existing complete native-v2 admission.
+
+    The installation is never created, copied, rebuilt or initialized here.
+    The Runtime still performs its own per-request subject/image/ledger custody.
+    """
+    from tools import hia_worker_release_subject as release
+    from tools import hia_installed_release_ledger_helper as helper
+    from tools import build_hia_json_preflight as preflight
+    from tools.bind_hia_installed_worker_provider import _release_ledger_authority
+    from hepta.hia_agent_contract_profile import installed_contract, NATIVE_C703
+    require(Path(preflight.ROOT).resolve() == hepta.resolve()
+            and Path(release.__file__).resolve() == hepta.resolve() / "tools/hia_worker_release_subject.py"
+            and Path(helper.__file__).resolve() == hepta.resolve() / "tools/hia_installed_release_ledger_helper.py",
+            "normal admission and capture must come from the selected actual Hepta")
+    deadline = time.monotonic() + 120
+    captured, locators, payloads = {}, {}, {}
+    held = []
+    with ExitStack() as stack:
+        def take(label, row, maximum=1 << 20, *, retain=True):
+            require(type(row) is dict and set(row) == {"path", "sha256"},
+                    "closed actual input locator and pin required: " + label)
+            path = release._absolute(row["path"])
+            require(release._pin(row["sha256"]), "complete actual input SHA256 required")
+            source_input = label in {"helper", "policy_source", *helper.MODULES}
+            require(Path(path).is_relative_to(runner_root)
+                    or (source_input and Path(path).is_relative_to(hepta)),
+                    "installed-native originals must remain in this runner or its selected source")
+            parent = stack.enter_context(release.directory(str(Path(path).parent)))
+            fd = stack.enter_context(release.ordinary(parent, Path(path).name))
+            info = os.fstat(fd)
+            require(info.st_nlink == 1, "installed-native originals may not be hardlink aliases")
+            identity, raw, stamp = release._read(fd, maximum, deadline, retain=retain)
+            require(identity["sha256"] == row["sha256"], "actual input changed: " + label)
+            locators[label] = path
+            captured[label] = {**identity, "physical": list(stamp)}
+            held.append((label, fd, parent, Path(path).name, maximum, stamp, retain, raw))
+            if retain:
+                payloads[label] = raw
+            return fd
+
+        take("inputs", selection, 65536)
+        inputs = helper._json(payloads["inputs"])
+        require(type(inputs) is dict and set(inputs) == {"schema", *INSTALLED_NATIVE_ROWS}
+                and inputs["schema"] == INSTALLED_NATIVE_SCENE_SCHEMA
+                and helper._wire(inputs) == payloads["inputs"],
+                "one complete canonical installed-native scene input document required")
+        for name in INSTALLED_NATIVE_ROWS:
+            take(name, inputs[name], release.MAX_PACKAGE_BYTES if name == "package" else 1 << 20,
+                 retain=name != "package")
+        require(locators["cold_report"] == str(cold_report),
+                "the existing cold-report argument and pinned original must be identical")
+        config = release._json(payloads["runtime_config"])
+        profile = config.get("hia_worker")
+        require(type(profile) is dict, "actual configured selected Worker required")
+        take("subject", {"path": profile.get("worker_release_manifest"),
+                         "sha256": profile.get("worker_release_sha256")})
+        take("ledger", {"path": profile.get("worker_release_ledger_config"),
+                        "sha256": profile.get("worker_release_ledger_sha256")}, 65536)
+        subject = helper._subject(payloads["subject"])
+        ledger = helper._json(payloads["ledger"])
+        require(type(ledger) is dict and set(ledger) == helper.CONFIG_FIELDS
+                and ledger.get("schema") == helper.CONFIG_SCHEMA
+                and helper._wire(ledger) == payloads["ledger"]
+                and type(ledger.get("modules")) is dict
+                and set(ledger["modules"]) == set(helper.MODULES),
+                "complete canonical private ledger and exact seven-module closure required")
+        for name in ("policy_image", "policy_source", "helper"):
+            take(name, ledger[name])
+        for name in helper.MODULES:
+            take(name, ledger["modules"][name])
+            current = hepta / (name.replace(".", "/") + ".py")
+            require(payloads[name] == current.read_bytes(),
+                    "captured private module differs from selected actual source: " + name)
+        require(payloads["helper"] == (hepta / "tools/hia_installed_release_ledger_helper.py").read_bytes()
+                and payloads["policy_source"] ==
+                    (hepta / "examples/hia_bootstrap/installed_release_ledger.hepta").read_bytes(),
+                "private helper or policy source differs from the selected actual source")
+        paths = list(locators.values())
+        require(len(set(paths)) == len(paths)
+                and len({(row["physical"][0], row["physical"][1]) for row in captured.values()})
+                    == len(captured),
+                "original scene inputs must have distinct physical identities and paths")
+        require(release._json(payloads["cold_report"]).get("schema") ==
+                    "hepta.hia.selfhost-cold-replay.v2",
+                "installed-native mode requires its explicit native-v2 cold report")
+        # This real existing function checks the actual source domain, complete
+        # contract/source map, exact 14 checks, 60 phases, B3/M chains and 180+3.
+        sources = preflight.admit_cold_build(payloads["compiler"], payloads["cold_report"])
+        current_contract = installed_contract()
+        require(current_contract.profile == NATIVE_C703,
+                "actual selected Hepta installation must already be C703")
+        runtime_catalog = (runtime_source / "src/mcp/hia_tool_catalog_c703_native_v1.json").read_bytes()
+        receipt = release._receipt(payloads["installation_receipt"])
+        binding = validate_installed_native_binding(
+            config, subject, ledger, receipt, release._json(payloads["ledger_build"]),
+            locators=locators, pins=captured,
+            catalog_bytes=current_contract.catalog_bytes,
+            runtime_catalog_bytes=runtime_catalog,
+            authority_sha256=_release_ledger_authority(config))
+        root = release._absolute(subject["worker"]["installation_root"])
+        require(Path(root).is_relative_to(runner_root),
+                "the existing native installation must be on the authorized runner")
+        with release.directory(root) as directory_fd:
+            actual_inventory = release.inventory(directory_fd, deadline)
+            require(actual_inventory == subject["worker"]["inventory"]
+                    and sha256(release.encoded(actual_inventory)).hexdigest()
+                        == subject["worker"]["inventory_sha256"],
+                    "actual complete installed inventory differs from its original subject")
+            def member(label, relative, maximum):
+                require(subject["worker"][label]["path"] == relative,
+                        "original installed member path differs: " + label)
+                with release.ordinary(directory_fd, relative) as fd:
+                    row, raw, _ = release._read(fd, maximum, deadline)
+                require(row == {key: subject["worker"][label][key]
+                                for key in ("bytes", "mode", "sha256")},
+                        "actual original installed member differs: " + label)
+                return raw
+            entry = member("entry", "hia-agent-worker", 1 << 20)
+            worker_profile = member("profile", "worker.json", 1 << 20)
+            capsule = member("capsule", "evaluate-full-worker-capsule.bin", 2 << 20)
+            descriptor = member("descriptor", "evaluate-full-worker.json", 1 << 20)
+            launcher = member("launcher", "store/" + subject["collection"]["sha256"]
+                              + "/hia-agent-evaluate-full-launcher", 1 << 20)
+            frame, sections = release.entry_configuration(entry)
+            require(sha256(frame).hexdigest() == subject["worker"]["entry_configuration_sha256"]
+                    and sections[0] == b"worker.json\0" and sections[1] == worker_profile
+                    and sections[2] == ("store/" + subject["collection"]["sha256"]).encode() + b"\0"
+                    and sections[3] == b"evaluate-full-worker-capsule.bin\0"
+                        + subject["worker"]["capsule"]["sha256"].encode() + b"\0"
+                    and sections[4] == launcher
+                    and release._json(sections[5], 4096) == subject["identity"]
+                    and release._capsule_roots(capsule) == subject["artifact_roots"],
+                    "actual entry/capsule and selected catalogue are not the same native Worker")
+            decoded = release._json(descriptor)
+            require(decoded["capsule_sha256"] == subject["worker"]["capsule"]["sha256"]
+                    and decoded["launcher_sha256"] == subject["worker"]["launcher"]["sha256"],
+                    "actual installed descriptor differs from its original capsule or launcher")
+            require(release.inventory(directory_fd, deadline) == actual_inventory,
+                    "installed inventory changed during source/data admission")
+        package_fd = next(row[1] for row in held if row[0] == "package")
+        header = os.pread(package_fd, 64, 0)
+        require(len(header) == 64, "complete original HIASET01 header required")
+        magic, version, volumes, members, manifest_size, extent, payload, reserved = struct.unpack("<8s7Q", header)
+        collection = subject["collection"]
+        require(magic == b"HIASET01" and version == 1 and reserved == 0
+                and 1 <= volumes <= 4 and 1 <= members <= 384
+                and 64 + volumes * 64 + members * 73 <= manifest_size <= 131072
+                and manifest_size <= extent == captured["package"]["bytes"]
+                and (volumes, members, manifest_size) ==
+                    (collection["volumes"], collection["members"], collection["manifest_bytes"]),
+                "actual original collection remains outside the existing Worker package domain")
+        manifest_raw = os.pread(package_fd, manifest_size, 0)
+        require(len(manifest_raw) == manifest_size
+                and sha256(manifest_raw).hexdigest() == collection["manifest_sha256"],
+                "original complete collection manifest differs from the subject")
+        host = config["hosts"]["loopback"]
+        from urllib.parse import urlsplit
+        target = urlsplit(host["ssh_target"])
+        require(target.scheme == "ssh" and target.hostname == "127.0.0.1"
+                and target.username == pwd.getpwuid(os.getuid()).pw_name
+                and target.password is None and type(target.port) is int
+                and 1 <= target.port <= 65535
+                and host["ssh_target"] == f"ssh://{target.username}@127.0.0.1:{target.port}",
+                "this existing integration may only use its own explicit loopback SSH target")
+        for name, value in (("controller", config["state_dir"]),
+                            ("owner", host["remote_state_dir"]),
+                            ("Worker", profile["state_root"]),
+                            ("ledger", ledger["journal_root"]),
+                            ("artifact", profile["artifact_roots"][0])):
+            require(Path(release._absolute(value)).is_relative_to(runner_root),
+                    name + " state must remain inside the authorized disposable runner")
+        # Do not open, initialize, repair, release or infer readiness of the
+        # mutable journal. Real Runtime admission owns its original protocol.
+        for label, fd, parent, name, maximum, stamp, retain, raw in held:
+            named = os.stat(name, dir_fd=parent, follow_symlinks=False)
+            row, again, after = release._read(fd, maximum, deadline, retain=retain)
+            require(release._stamp(named) == stamp == after
+                    and row == {key: captured[label][key] for key in ("bytes", "mode", "sha256")}
+                    and (not retain or again == raw),
+                    "actual original input changed during admission: " + label)
+        return {
+            "binding": binding, "inputs": captured, "locators": locators,
+            "config": config, "subject": subject,
+            "cold_source_map_sha256": sha256(encoded(sources)).hexdigest(),
+            "cold_profile": release._json(payloads["cold_report"])["profile"],
+            "catalog_sha256": sha256(current_contract.catalog_bytes).hexdigest(),
+            "installation_inventory_sha256": subject["worker"]["inventory_sha256"],
+            "journal_readiness_observed": False,
+            "project_or_native_executed_by_admission": False,
+        }
+
+
+def open_installed_native_transport(runtime, runtime_source, hepta, output,
+                                    admission, environment, check_sources):
+    """Use the original MCP transport and complete selected-family verifier."""
+    check_sources()
+    from tools.hia_agent_native_transport import MCPStdio
+    sys.path.insert(0, str(runtime_source / "deploy"))
+    from hia_mcp_catalog import freeze, verify_native
+    transport = MCPStdio(
+        [str(runtime), "mcp", "--path", str(output),
+         "--runtime-config", admission["locators"]["runtime_config"]],
+        cwd=runtime_source, env=environment, timeout=180)
+    try:
+        listing = transport.list_tools()
+        verify_native(listing, "c703-native-v1")
+        frozen = json.loads((runtime_source / "deploy/contracts/hepta-hia-c703-native-v1.json").read_bytes())
+        require(frozen == freeze("c703-native-v1"),
+                "the fixed C703 family differs from the registered actual tools")
+        require(digest(hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json")
+                == admission["catalog_sha256"]
+                == digest(runtime_source / "src/mcp/hia_tool_catalog_c703_native_v1.json"),
+                "actual Worker and complete Runtime selected catalogue changed")
+        check_sources()
+        return transport, {"actual_tools_list": listing, "frozen_family": frozen,
+                           "build_contract_profile": "c703-native-v1"}
+    except BaseException:
+        transport.close()
+        raise
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime", type=Path, required=True)
