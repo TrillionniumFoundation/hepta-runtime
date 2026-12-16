@@ -1,0 +1,116 @@
+{
+  "schema": "create-only-source-staging-plan-v1",
+  "execution": false,
+  "task_root": "/home/qq/wsp_joint3_t4_point_alignment_20261215_5177_ai395_v2",
+  "source_root": "/home/qq/wsp_joint3_t4_point_alignment_20261215_5177_ai395_v2/source_v1",
+  "control_root": "/home/qq/wsp_joint3_t4_point_alignment_20261215_5177_ai395_v2/control",
+  "files": {
+    "source_v1/wordbox.py": {
+      "bytes": 5779,
+      "sha256": "246b711408b2178931a3c7cd00646666a89f572d877cd670ff2ecf18bf7c22b7"
+    },
+    "source_v1/common.py": {
+      "bytes": 4475,
+      "sha256": "6f6206c5e2f8ce55aff362fb268e1bc094fdcf6326c7619b7df60f5cf2ddc5d0"
+    },
+    "source_v1/audit_common.py": {
+      "bytes": 8263,
+      "sha256": "718b7f37b9b0f54e2a3f7116ad5c0dec72395aa2ff7af503dc382ddcd7e12a53"
+    },
+    "source_v1/audit_view.py": {
+      "bytes": 5209,
+      "sha256": "e3337d0254719b1a3b8dfa4b284b3d733bec11fd69070d2ae8576fc84a4e97ee"
+    },
+    "source_v1/capture_io.py": {
+      "bytes": 4738,
+      "sha256": "c193b3f6c847f49d28c4248af1f0b92e081ca0cea929b04d749fe22fc9501f72"
+    },
+    "source_v1/point_alignment.py": {
+      "bytes": 7665,
+      "sha256": "0dd51089152b48bd2070260d10dc1b12044c48ee43baecd728eab43c77b3ac5e"
+    },
+    "source_v1/point_authority.py": {
+      "bytes": 6600,
+      "sha256": "9ecf48500f8f9c1504e9324dcc57f42e3cfc3227c34071693856b599cafad303"
+    },
+    "source_v1/run_alignment.py": {
+      "bytes": 7706,
+      "sha256": "dfd6213a003aea939a1f8758168fdb0ff0f630cec5ce72d1b9f66ad72dc67676"
+    },
+    "source_v1/limits.py": {
+      "bytes": 580,
+      "sha256": "428756855ef3bc8f864b13c117383f2a0fa193f406501fdc4f1dcd6fadc9836e"
+    },
+    "source_v1/owner.py": {
+      "bytes": 5600,
+      "sha256": "959c6c98141c33b600ead4ece044d8b860e29791fd7b9dd7e25a7d88f00fe0ec"
+    },
+    "source_v1/INPUT_PINS.json": {
+      "bytes": 29722,
+      "sha256": "a297378657406db76739d353bbf62d52773f407cb547981944834283279a8f7f"
+    },
+    "source_v1/ROLE_PATHS.json": {
+      "bytes": 16555,
+      "sha256": "14fa7cdfa39f07e89543c8cacbf68fcc348d69ba4e36a8e37e76a8d8d441a3cb"
+    },
+    "source_v1/PROTOCOL_FROZEN.json": {
+      "bytes": 6660,
+      "sha256": "988d0b0a567938b90bed6969bc81da7aae8dbdcbf65e320f48a64fc627d6fe47"
+    },
+    "source_v1/README.zh-CN.md": {
+      "bytes": 2445,
+      "sha256": "e995aac1a981a7cb4fa36ab5aad83ead198ae3b398a9d68f2e92768fcbefdcc2"
+    },
+    "source_v1/SOURCE_REFERENCES.json": {
+      "bytes": 2598,
+      "sha256": "a60224d1071fafc6f4e4b047bd5cb90926d764ac280c87b8b879500fee9c4ce0"
+    },
+    "source_v1/SOURCE_SEAL.json": {
+      "bytes": 2101,
+      "sha256": "9f2b69129d12a0c3c5da65572f0fac3d66a19aaba4ede84532e9c56af1f765db"
+    }
+  },
+  "control_files": {
+    "REQUEST.json": {
+      "bytes": 1511,
+      "sha256": "f97c1c6cb819d680e32d88c150a78d34c5bb6085a010b0b2b0ee12648b974a09"
+    },
+    "H_REQUEST_PENDING_GO.json": {
+      "bytes": 932,
+      "sha256": "7b4cdb0f40776de036958b9d38909fe09d28be9fb7b263573a729d00dba6a731"
+    }
+  },
+  "rules": [
+    "create-only fresh task/source/control directories; on EEXIST compare all exact bytes or stop",
+    "source root exactly16 files; control kept outside source",
+    "all source/per-member UTF8 SHA checked before dispatch",
+    "do not import source or read numeric input data during staging",
+    "one later root-reviewed H start; no start in staging"
+  ],
+  "numeric_inputs_count": 172,
+  "numeric_input_bytes": 30137746,
+  "copy_numeric_inputs": false,
+  "update_refs": false,
+  "execution_revision": {
+    "id": "ai395-stdlib-execution-v2",
+    "original_v1_scientific_dispatches": 0,
+    "reason": "ROG ENOSPC before source staging; original inputs byte-identically transferred read-only",
+    "host": "ai395",
+    "python": {
+      "version": [
+        3,
+        14,
+        4
+      ],
+      "path": "/usr/bin/python3.14",
+      "bytes": 7477160,
+      "sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41"
+    },
+    "semantic_source_modules_unchanged": true,
+    "identity_gates_and_RNE_algorithm_unchanged": true,
+    "changed_only_metadata": true,
+    "new_Actor_or_BLAS_profile_claim": false,
+    "root_pre_execution_metadata_H": "1a27c986676-10ced-1ed59",
+    "transfer_source_private_commit": "5a1859d0d8c420d845371d354c74b3c0a38126fb"
+  }
+}
