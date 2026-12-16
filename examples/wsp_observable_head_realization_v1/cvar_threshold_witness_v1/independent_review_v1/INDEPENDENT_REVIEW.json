@@ -1,0 +1,149 @@
+{
+  "schema": "hepta.cvar-threshold-witness-independent-review.v1",
+  "verdict": "PASS_STATIC_FOR_FINITE_FIXED_LAW_MARKOV_SCOPE",
+  "core_mathematical_blocker_found": false,
+  "authorship": "Independent reviewer; not author of THEORY or exact_check.py.",
+  "original_commit": "742aa28b5e971b69318827e0d18ce2a6cee440ec",
+  "original_repository": "TrillionniumFoundation/hepta-runtime",
+  "original_prefix": "examples/wsp_observable_head_realization_v1/cvar_threshold_witness_v1/",
+  "originals": [
+    {
+      "name": "THEORY.zh-CN.md",
+      "bytes": 9048,
+      "sha256": "1d793432322a525b402cebfbe7cd17bed3d2094409845d0d03ba496ddd1863a7",
+      "git_blob": "9592201d52da814bca6b5b96c6a41c8b76e1327e"
+    },
+    {
+      "name": "exact_check.py",
+      "bytes": 6201,
+      "sha256": "819dafeaa4c5b7721db788f30cb77ffb01f07e7a9bae4f574a2c9a1df06c11e5",
+      "git_blob": "5c053ab82ba5476ae72da6a2c2fcda1ddd8e3c88"
+    },
+    {
+      "name": "RESULTS.json",
+      "bytes": 5470,
+      "sha256": "1ea1bcb91c883a8a947a21f3c7b5483624fbd8a680c4104a6fc741a86345a7c0",
+      "git_blob": "d65cc695f86086daad1aa48b6679540bba9412a9"
+    },
+    {
+      "name": "ACTUAL_EXECUTION_RECEIPT.json",
+      "bytes": 1695,
+      "sha256": "2b73ed21ab42974b4572030204d0a869d7cbca7f8fdfbe079d09f55a6bdd90c5",
+      "git_blob": "2f0fda92f55e537ac7f24c140cd4d01ee32c9a63"
+    }
+  ],
+  "local_and_fixed_commit_three_originals_byte_equal": true,
+  "source_result_binding_verified": true,
+  "original_exit0_receipt_join": {
+    "exit0": true,
+    "whole_sha": true,
+    "bytes": true,
+    "equalities": true,
+    "screening_structural_equal": true,
+    "screening_string_order_equal": false
+  },
+  "complete_proofs_reviewed": [
+    "Convex lower reward CVaR under probability-law mixture, with atom-safe quantile formula.",
+    "Fixed baseline-optimal threshold sufficient condition and nonnecessity.",
+    "Finite Markov augmented-state PDI with candidate occupancy and fixed common kernel.",
+    "Uniform critic-error sum on candidate support.",
+    "TV=L1/2 constant range/alpha and saturated CVaR bound."
+  ],
+  "explicit_scope_conditions": [
+    "Joint reward/transition Markov sufficiency and baseline continuation on all candidate-reachable states.",
+    "Legal observable actor inputs; unobserved accumulated return is not a deployable feature.",
+    "Baseline threshold must match the actual mixed-world distribution and frozen weights/law.",
+    "Use terminal event atoms, not h of conditional expected payoff; charges counted once.",
+    "Critic errors cover candidate support; exact expectation, sampling errors and model errors are distinct.",
+    "TV concerns normalized full net-return distributions with shared support, not parameter or local calibration error."
+  ],
+  "illustrative_boundaries": [
+    {
+      "name": "nonoptimal baseline threshold",
+      "alpha": "1/2",
+      "baseline": "delta_0",
+      "tau": "2",
+      "candidate": "(-2,1/4),(+1,3/4)",
+      "paired_witness_delta": "1/2",
+      "true_cvar_delta": "-1/2"
+    },
+    {
+      "name": "conditional-mean terminal shortcut",
+      "alpha": "1/2",
+      "tau": "0",
+      "candidate": "(-1,1/2),(+1,1/2)",
+      "h_of_mean": "0",
+      "mean_of_h": "-1",
+      "true_cvar": "-1"
+    },
+    {
+      "name": "insufficient observed state",
+      "scope": "Two-step hidden-bit example; common full-state MDP, aliased observation is not a Markov state."
+    },
+    {
+      "name": "per-world optimized thresholds",
+      "scope": "Original A/B example: endpoint CVaR average 1 exceeds mixture CVaR 1/2."
+    }
+  ],
+  "original_coverage": {
+    "laws": 861,
+    "tail_dual_equalities": 1722,
+    "screening_comparisons": 3444,
+    "screening_false_rejections": [
+      38,
+      1,
+      0,
+      16
+    ],
+    "example_policies": 4,
+    "example_remaining_decision_steps": 1
+  },
+  "new_review_work": {
+    "kind": "Static proof/source review, receipt joins, and small independent BigInt rational table review.",
+    "checks": 40,
+    "producer_source_imported_or_executed": false,
+    "producer_861_grid_rerun": false,
+    "producer_1722_rerun": false
+  },
+  "counters": {
+    "model_calls": 0,
+    "graph_DP": 0,
+    "optimizer_calls": 0,
+    "native_calls": 0,
+    "H_calls": 0,
+    "new_seeds": 0,
+    "checkpoint_writes": 0,
+    "git_ref_updates": 0
+  },
+  "recommendations": [
+    "Section 4: explicitly define common Markov joint kernel, policy class and candidate-support continuation.",
+    "Section 3: fix whole-mixture baseline threshold; distinguish full baseline CVaR comparison from baseline F_tau comparison.",
+    "Section 6: name normalized terminal-return laws and additional sampling/transition/payoff errors.",
+    "Section 7: executable augmented example has one remaining decision step; multi-step PDI and TV are analytic proofs."
+  ],
+  "review_control_history": [
+    {
+      "attempt": 1,
+      "status": "REVIEWER_METADATA_CHECK_REJECTED",
+      "reason": "Reviewer compared JSON object key order using JSON.stringify; source and receipt use different object order. No original byte or value mismatch."
+    },
+    {
+      "attempt": 2,
+      "status": "PASS",
+      "change": "Compare parsed object values using recursively sorted keys while retaining and hashing original raw texts.",
+      "checks": {
+        "exit0": true,
+        "whole_sha": true,
+        "bytes": true,
+        "equalities": true,
+        "screening_structural_equal": true,
+        "screening_string_order_equal": false
+      }
+    }
+  ],
+  "nonclaims": [
+    "Hepta model benefit, fresh-world validation, new native qualification or HIA implementation.",
+    "True-market robustness without supplied error bounds.",
+    "Global weight-space or original multi-risk NDU optimality."
+  ]
+}

@@ -1,0 +1,746 @@
+diff --git a/src/mcp/wsp_domain_owner/mod.rs b/src/mcp/wsp_domain_owner/mod.rs
+--- a/src/mcp/wsp_domain_owner/mod.rs
++++ b/src/mcp/wsp_domain_owner/mod.rs
+@@ -6,6 +6,7 @@
+ 
+ pub(crate) mod owner_contract;
+ pub(crate) mod native_receipt_adapter;
++pub(crate) mod native_domain_verify;
+ pub(crate) mod runtime_entry;
+ pub(crate) mod staging;
+ 
+diff --git a/src/mcp/wsp_domain_owner/native_domain_verify.rs b/src/mcp/wsp_domain_owner/native_domain_verify.rs
+new file mode 100644
+--- /dev/null
++++ b/src/mcp/wsp_domain_owner/native_domain_verify.rs
+@@ -0,0 +1,304 @@
++// Copyright 2026 TrillionniumFoundation
++// SPDX-License-Identifier: Apache-2.0
++//! Fixed scope-2 VERIFY frame semantics, separate from transport authority.
++//! Raw bytes yield diagnostics only. A fresh original-call join consumes the
++//! existing opaque VerifiedGateReturn; fixtures cannot construct that witness.
++//! This module does not qualify an owner executable, edit a model, or prove
++//! that a generic F32 safetensors artifact implements the fit53 F64 profile.
++use anyhow::{bail,Context,Result};
++use serde::{Deserialize,Serialize};
++use sha2::{Digest,Sha256};
++use super::native_receipt_adapter::{ExpectedGateReturn,VerifiedGateReturn};
++use super::owner_contract::{decimal,digest};
++
++pub(crate) const STATE_BYTES:usize=1024;
++pub(crate) const EVENT_BYTES:usize=2048;
++const BINDINGS:usize=24;
++const PROFILE:&str="fixed-fit53-renewal-f64";
++const SOURCE_PROTOCOL:&str="214db76bd9443fa92df354c5eea9ecdef1d35c6f929ca8836d4743a127bda985";
++const IMAGE:&str="b51ae0709c8cc7b1d132ae41e15f20cee119d0a74e78be1667aa740119f9b428";
++const CONTROLLER_IMAGE:&str="5f0530d42120251ff3a884b707240dbe0464204275a920abf911e5bf35877e2c";
++const NDU_IMAGE:&str="318e4f1e5415d3292ab17a2fd483e225150ab3e7a3e6bf58321cc2afa19b30d5";
++const MAGNITUDE:i64=1i64<<55;
++const STATE_MAGIC:[u8;8]=*b"WSPDOM1\0";
++const EVENT_MAGIC:[u8;8]=*b"WSPDEV1\0";
++const CONTROLLER_MAGIC:[u8;8]=*b"WSPTXV1\0";
++const RISK_MAGIC:[u8;8]=*b"WSPRSK1\0";
++
++fn sha(b:&[u8])->String{Sha256::digest(b).iter().map(|b|format!("{b:02x}")).collect()}
++fn get(b:&[u8],at:usize)->u64{u64::from_le_bytes(b[at..at+8].try_into().expect("fixed validated frame"))}
++fn put(b:&mut [u8],at:usize,v:u64){b[at..at+8].copy_from_slice(&v.to_le_bytes());}
++fn zero(b:&[u8])->bool{b.iter().all(|v|*v==0)}
++fn exact_hex<const N:usize>(s:&str)->Result<[u8;N]>{
++    if s.len()!=N*2{bail!("exact canonical hex extent required")}
++    let mut out=[0;N];
++    let nibble=|b:u8|->Result<u8>{match b{
++        b'0'..=b'9'=>Ok(b-b'0'),b'a'..=b'f'=>Ok(b-b'a'+10),_=>bail!("lower-case byte hex required")
++    }};
++    for(dst,p)in out.iter_mut().zip(s.as_bytes().chunks_exact(2)){*dst=nibble(p[0])?*16+nibble(p[1])?}
++    Ok(out)
++}
++fn same_expected(a:&ExpectedGateReturn,b:&ExpectedGateReturn)->bool{
++    a.protocol_sha256==b.protocol_sha256&&a.qualified_image_sha256==b.qualified_image_sha256&&
++    a.before_state_sha256==b.before_state_sha256&&a.event_sha256==b.event_sha256&&
++    a.event_manifest_sha256==b.event_manifest_sha256&&a.original_request_digest==b.original_request_digest&&
++    a.controller_authority_sha256==b.controller_authority_sha256&&a.ndu_authority_sha256==b.ndu_authority_sha256
++}
++
++/// Serializable persisted metadata, never an authorization witness.
++#[derive(Clone,Copy,Debug,Eq,PartialEq,Deserialize,Serialize)]
++#[serde(rename_all="snake_case")]
++pub(crate) enum Disposition{ProtocolRefused,RiskPass,RiskFail,RiskUnresolved}
++impl Disposition{
++    fn verdict(self)->Option<u64>{match self{
++        Self::ProtocolRefused=>None,Self::RiskPass=>Some(1),Self::RiskFail=>Some(2),Self::RiskUnresolved=>Some(3)
++    }}
++    fn phase(self)->Option<u64>{match self{
++        Self::ProtocolRefused=>None,Self::RiskPass=>Some(4),Self::RiskFail|Self::RiskUnresolved=>Some(6)
++    }}
++    pub(crate) fn requires_artifact_rollback(self)->bool{self!=Self::RiskPass}
++}
++#[derive(Clone,Debug,Deserialize,Serialize)]
++#[serde(deny_unknown_fields)]
++pub(crate) struct Semantics{
++    pub disposition:Disposition,
++    pub native_phase:Option<String>,
++    pub native_verdict:Option<String>,
++    pub native_sequence:Option<String>,
++    pub native_active_generation:Option<String>,
++    pub native_high_water:Option<String>,
++    pub native_candidate_generation:Option<String>,
++    pub native_parent_generation:Option<String>,
++    pub native_epoch:Option<String>,
++    pub native_revocation:Option<String>,
++    pub native_rollback_pending:bool,
++}
++impl Semantics{
++    /// Validate a retained record; this cannot mint a fresh observed terminal.
++    pub(crate) fn validate_record(&self,full_return:&str)->Result<()>{
++        let status=decimal(full_return)?;
++        if status!=1024{
++            if self.disposition!=Disposition::ProtocolRefused||self.native_phase.is_some()||
++                self.native_verdict.is_some()||self.native_sequence.is_some()||
++                self.native_active_generation.is_some()||self.native_high_water.is_some()||
++                self.native_candidate_generation.is_some()||self.native_parent_generation.is_some()||
++                self.native_epoch.is_some()||self.native_revocation.is_some()||!self.native_rollback_pending{
++                bail!("protocol refusal is not a successful native state transition")
++            }
++            return Ok(())
++        }
++        let read=|v:&Option<String>|->Result<u64>{decimal(v.as_deref().context("complete native VERIFY header required")?)};
++        if Some(read(&self.native_phase)?)!=self.disposition.phase()||
++            Some(read(&self.native_verdict)?)!=self.disposition.verdict(){bail!("native VERIFY disposition differs")}
++        let seq=read(&self.native_sequence)?;
++        let active=read(&self.native_active_generation)?;
++        let high=read(&self.native_high_water)?;
++        let candidate=read(&self.native_candidate_generation)?;
++        let parent=read(&self.native_parent_generation)?;
++        read(&self.native_epoch)?;read(&self.native_revocation)?;
++        if seq<2||active==0||parent!=active||candidate<=active||candidate!=high||
++            self.native_rollback_pending!=(self.disposition!=Disposition::RiskPass){
++            bail!("invalid complete native VERIFY generation or rollback disposition")
++        }
++        Ok(())
++    }
++}
++/// Explicitly untrusted byte-analysis output. No native observation is implied.
++#[derive(Clone,Debug,Serialize)]
++pub(crate) struct RetainedByteAnalysis{
++    pub full_u64_return:String,
++    pub returned_bytes_sha256:String,
++    pub semantics:Semantics,
++    pub fresh_native_terminal_observed:bool,
++    pub model_quality_claimed:bool,
++}
++
++/// Private operator-resolved bytes, never an MCP request argument. Its hash
++/// must match ExpectedGateReturn.event_manifest_sha256. owner_closure_sha256
++/// identifies an external qualification obligation; this parser does not
++/// certify that executable/source closure merely because this field matches.
++#[derive(Deserialize)]
++#[serde(deny_unknown_fields)]
++struct FrameManifest{
++    schema:String,profile:String,
++    source_protocol_sha256:String,qualified_image_sha256:String,
++    controller_image_sha256:String,ndu_image_sha256:String,
++    original_request_digest:String,owner_closure_sha256:String,
++    controller_authority_sha256:String,ndu_authority_sha256:String,
++    bindings:[String;BINDINGS],
++    before_hex:String,event_hex:String,old_controller_sha256:String,
++    expected_after_sha256:String,
++}
++pub(crate) struct PreparedVerify{
++    expected:ExpectedGateReturn,
++    before:[u8;STATE_BYTES],
++    event:[u8;EVENT_BYTES],
++    after:[u8;STATE_BYTES],
++    decision:Disposition,
++    owner_closure_sha256:String,
++}
++fn controller_valid(c:&[u8],bindings:&[[u8;32];BINDINGS])->Result<bool>{
++    if c.len()!=800||c[..8]!=CONTROLLER_MAGIC||get(c,8)!=1||get(c,24)!=8||get(c,48)!=1{
++        bail!("full original controller VERIFY identity differs")
++    }
++    let phase=get(c,16);let mask=get(c,32);let failure=get(c,40);let failed=get(c,56);
++    if !matches!(phase,6|8){bail!("original controller is not VERIFY terminal")}
++    if phase==6{
++        if mask!=7||failure!=0||failed!=0{bail!("original controller PASS frame differs")}
++    }else if mask!=3||!matches!(failure,2|3)||failed!=4{
++        bail!("original controller objective failure frame differs")
++    }
++    for(i,binding)in bindings.iter().enumerate().take(17){
++        let at=64+32*i;
++        if c[at..at+32]!=binding[..]||zero(&c[at..at+32]){bail!("original controller binding differs at {i}")}
++    }
++    if zero(&c[608..640]){bail!("original controller receipt missing")}
++    for i in 0..3{
++        let at=640+32*i;
++        if zero(&c[at..at+32])==((mask&(1<<i))!=0){bail!("original controller gate receipt mask differs")}
++    }
++    if !zero(&c[736..768]){bail!("VERIFY controller already carries rollback receipt")}
++    // Match the qualified validator exactly: it requires an edit receipt for
++    // phase 6, but does not add that condition to phase 8.
++    if phase==6&&zero(&c[768..800]){bail!("original verified edit receipt missing")}
++    Ok(phase==8)
++}
++fn risk(e:&[u8])->Result<Disposition>{
++    let head=[u64::from_le_bytes(RISK_MAGIC),1,32,4,16,64,64,64];
++    for(i,v)in head.iter().enumerate(){if get(e,1696+8*i)!=*v{bail!("exact risk domain header differs")}}
++    let(mut lower_sum,mut upper_sum)=(0i128,0i128);
++    let(mut certified,mut failed)=(true,false);
++    for i in 0..12{
++        let at=1760+16*i;
++        let lo=i64::from_le_bytes(e[at..at+8].try_into().expect("fixed risk frame"));
++        let hi=i64::from_le_bytes(e[at+8..at+16].try_into().expect("fixed risk frame"));
++        if lo < -MAGNITUDE||hi>MAGNITUDE||lo>hi{bail!("invalid signed outward Q32 interval at {i}")}
++        if i<4{lower_sum+=i128::from(lo);upper_sum+=i128::from(hi)}
++        if i<8{certified&=lo>=0;failed|=hi<0}else{certified&=hi<=0;failed|=lo>0}
++    }
++    certified&=lower_sum>0;failed|=upper_sum<=0;
++    Ok(if failed{Disposition::RiskFail}else if certified{Disposition::RiskPass}else{Disposition::RiskUnresolved})
++}
++fn expected_verify(before:&[u8;STATE_BYTES],event:&[u8;EVENT_BYTES],bindings:&[[u8;32];BINDINGS])
++    ->Result<([u8;STATE_BYTES],Disposition)>{
++    if before[..8]!=STATE_MAGIC||get(before,8)!=1||get(before,16)!=3||get(before,88)!=2||
++        get(before,24)==0||get(before,24)==u64::MAX||get(before,32)==0||
++        get(before,32)!=get(before,72)||get(before,64)<=get(before,32)||
++        get(before,64)!=get(before,40)||get(before,80)!=0||
++        !zero(&before[96..128])||zero(&before[896..928])||
++        !zero(&before[928..960])||zero(&before[960..992])||
++        before[992..1024]!=bindings[6][..]{
++        bail!("full native before state is not a valid EDITED state")
++    }
++    if event[..8]!=EVENT_MAGIC||get(event,8)!=1||get(event,16)!=4||get(event,64)!=2||
++        !zero(&event[72..88])||!zero(&event[112..128])||!zero(&event[2016..2048]){
++        bail!("only the exact fixed-domain VERIFY event is supported")
++    }
++    for(e,s)in [(24,16),(32,24),(40,32),(48,48),(56,56),(88,64),(96,40),(104,72)]{
++        if get(event,e)!=get(before,s){bail!("original event generation, sequence or phase differs")}
++    }
++    for(i,binding)in bindings.iter().enumerate(){
++        let at=128+32*i;
++        if zero(binding)||before[at..at+32]!=binding[..]||event[at..at+32]!=binding[..]{
++            bail!("independently pinned immutable binding differs at {i}")
++        }
++    }
++    if zero(&event[1952..1984])||event[1952..1984]==event[1984..2016]||
++        event[1984..2016]!=before[960..992]{bail!("original domain receipt chain differs")}
++    let old_failed=controller_valid(&event[896..1696],bindings)?;
++    let mut decision=risk(event)?;
++    if old_failed{decision=Disposition::RiskFail}
++    let mut out=*before;
++    put(&mut out,16,decision.phase().expect("successful VERIFY phase"));
++    put(&mut out,24,get(before,24)+1);
++    put(&mut out,80,decision.verdict().expect("successful VERIFY verdict"));
++    out[896..928].copy_from_slice(&event[1504..1536]);
++    out[928..960].copy_from_slice(&event[800..832]);
++    out[960..992].copy_from_slice(&event[1952..1984]);
++    Ok((out,decision))
++}
++impl PreparedVerify{
++    pub(crate) fn from_operator_manifest(raw:&[u8],expected:&ExpectedGateReturn)->Result<Self>{
++        if raw.len()>32768||sha(raw)!=expected.event_manifest_sha256{bail!("complete private VERIFY frame manifest differs")}
++        let value=crate::mcp::rea_evidence::parse_unique_json(raw)?;
++        let m:FrameManifest=serde_json::from_value(value)?;
++        for d in [&expected.protocol_sha256,&expected.qualified_image_sha256,&expected.before_state_sha256,
++            &expected.event_sha256,&expected.event_manifest_sha256,&expected.original_request_digest,
++            &expected.controller_authority_sha256,&expected.ndu_authority_sha256,&m.owner_closure_sha256,
++            &m.old_controller_sha256,&m.expected_after_sha256]{digest(d)?}
++        if m.schema!="hepta.wsp-verify-full-frame.v1"||m.profile!=PROFILE||
++            m.source_protocol_sha256!=SOURCE_PROTOCOL||m.qualified_image_sha256!=IMAGE||
++            m.controller_image_sha256!=CONTROLLER_IMAGE||m.ndu_image_sha256!=NDU_IMAGE||
++            m.source_protocol_sha256!=expected.protocol_sha256||m.qualified_image_sha256!=expected.qualified_image_sha256||
++            m.original_request_digest!=expected.original_request_digest||
++            m.controller_authority_sha256!=expected.controller_authority_sha256||
++            m.ndu_authority_sha256!=expected.ndu_authority_sha256||m.owner_closure_sha256=="0".repeat(64){
++            bail!("unsupported domain/profile or fixed qualified authority")
++        }
++        let before=exact_hex::<STATE_BYTES>(&m.before_hex)?;
++        let event=exact_hex::<EVENT_BYTES>(&m.event_hex)?;
++        if sha(&before)!=expected.before_state_sha256||sha(&event)!=expected.event_sha256||
++            sha(&event[896..1696])!=m.old_controller_sha256{bail!("complete original native input identity differs")}
++        let mut bindings=[[0u8;32];BINDINGS];
++        for(dst,s)in bindings.iter_mut().zip(&m.bindings){*dst=exact_hex::<32>(s)?}
++        let(after,decision)=expected_verify(&before,&event,&bindings)?;
++        if sha(&after)!=m.expected_after_sha256{bail!("independently pinned complete after state differs")}
++        Ok(Self{expected:expected.clone(),before,event,after,decision,owner_closure_sha256:m.owner_closure_sha256})
++    }
++    pub(crate) fn owner_closure_sha256(&self)->&str{&self.owner_closure_sha256}
++    pub(crate) fn candidate_artifact_sha256(&self)->String{self.event[416..448].iter().map(|b|format!("{b:02x}")).collect()}
++    pub(crate) fn parent_artifact_sha256(&self)->String{self.event[320..352].iter().map(|b|format!("{b:02x}")).collect()}
++    pub(crate) fn feature_pipeline_sha256(&self)->String{self.event[672..704].iter().map(|b|format!("{b:02x}")).collect()}
++    pub(crate) fn numerical_profile_sha256(&self)->String{self.event[704..736].iter().map(|b|format!("{b:02x}")).collect()}
++    pub(crate) fn expected_after_sha256(&self)->String{sha(&self.after)}
++
++    /// Pure diagnostic seam, including retained historical packets. It does
++    /// not construct VerifiedDomainVerify, call HIA, or authorize an effect.
++    pub(crate) fn inspect_retained_output(&self,status:u64,output:&[u8])->Result<RetainedByteAnalysis>{
++        if output.len()!=STATE_BYTES{bail!("complete original output extent required")}
++        let semantics=if status==1024{
++            if output!=self.after.as_slice(){bail!("full native VERIFY output differs from the frozen event")}
++            let text=|at|Some(get(output,at).to_string());
++            Semantics{disposition:self.decision,native_phase:text(16),native_verdict:text(80),
++                native_sequence:text(24),native_active_generation:text(32),native_high_water:text(40),
++                native_candidate_generation:text(64),native_parent_generation:text(72),native_epoch:text(48),
++                native_revocation:text(56),native_rollback_pending:self.decision!=Disposition::RiskPass}
++        }else{
++            if output.iter().any(|b|*b!=0xa5){bail!("refused call changed its distinct output buffer")}
++            Semantics{disposition:Disposition::ProtocolRefused,native_phase:None,native_verdict:None,native_sequence:None,
++                native_active_generation:None,native_high_water:None,native_candidate_generation:None,native_parent_generation:None,
++                native_epoch:None,native_revocation:None,native_rollback_pending:true}
++        };
++        semantics.validate_record(&status.to_string())?;
++        Ok(RetainedByteAnalysis{full_u64_return:status.to_string(),returned_bytes_sha256:sha(output),semantics,
++            fresh_native_terminal_observed:false,model_quality_claimed:false})
++    }
++    /// Requires the genuine original Runtime observer. Metadata alone and
++    /// synthetic fixture bytes cannot construct this fresh joined value.
++    pub(crate) fn join_original(self,observed:VerifiedGateReturn)->Result<VerifiedDomainVerify>{
++        if !same_expected(observed.call_binding(),&self.expected){bail!("original observation belongs to another request or frame authority")}
++        let analysis=self.inspect_retained_output(observed.full_u64_return(),observed.returned_state())?;
++        if analysis.returned_bytes_sha256!=observed.after_sha256(){bail!("original observed output commitment differs")}
++        Ok(VerifiedDomainVerify{observed,semantics:analysis.semantics,owner_closure_sha256:self.owner_closure_sha256})
++    }
++}
++/// Fresh original-call identity + exact frame semantics; it is deliberately not
++/// Deserialize/Clone and is not a scientific model-quality certificate.
++pub(crate) struct VerifiedDomainVerify{
++    observed:VerifiedGateReturn,semantics:Semantics,owner_closure_sha256:String,
++}
++impl VerifiedDomainVerify{
++    pub(crate) fn job_id(&self)->&str{self.observed.job_id()}
++    pub(crate) fn full_u64_return(&self)->u64{self.observed.full_u64_return()}
++    pub(crate) fn after_sha256(&self)->&str{self.observed.after_sha256()}
++    pub(crate) fn semantics(&self)->&Semantics{&self.semantics}
++    pub(crate) fn owner_closure_sha256(&self)->&str{&self.owner_closure_sha256}
++}
++/// No qualified cross-format mapping is currently implemented by the actual
++/// filesystem publisher. Keep this check before any verification intent.
++pub(crate) fn require_current_staging_bridge()->Result<()>{
++    bail!("UNSUPPORTED_F32_TO_FIT53_NATIVE_BRIDGE: qualified full F64 artifact mapping and owner closure required")
++}
++
++#[cfg(test)]
++#[path="native_domain_verify_tests.rs"] mod tests;
+diff --git a/src/mcp/wsp_domain_owner/native_domain_verify_tests.rs b/src/mcp/wsp_domain_owner/native_domain_verify_tests.rs
+new file mode 100644
+--- /dev/null
++++ b/src/mcp/wsp_domain_owner/native_domain_verify_tests.rs
+@@ -0,0 +1,213 @@
++// Copyright 2026 TrillionniumFoundation
++// SPDX-License-Identifier: Apache-2.0
++//! SYNTHETIC frame semantics only. No native image, observer, process start,
++//! NativeTerminalOutput or VerifiedGateReturn is constructed by these tests.
++use super::*;
++use serde_json::{json,Value};
++struct Synthetic{before:[u8;1024],event:[u8;2048],bindings:[[u8;32];24]}
++fn hex(b:&[u8])->String{b.iter().map(|v|format!("{v:02x}")).collect()}
++fn mark(s:&str)->[u8;32]{Sha256::digest(s.as_bytes()).into()}
++fn signed(e:&mut[u8],at:usize,v:i64){e[at..at+8].copy_from_slice(&v.to_le_bytes())}
++impl Synthetic{
++    fn pass()->Self{
++        let mut bindings=[[0u8;32];24];
++        for(i,b)in bindings.iter_mut().enumerate(){*b=mark(&format!("synthetic-binding-{i}"))}
++        let mut before=[0u8;1024];before[..8].copy_from_slice(b"WSPDOM1\0");
++        for(at,v)in [(8,1),(16,3),(24,77),(32,11),(40,14),(48,7),(56,3),(64,14),(72,11),(80,0),(88,2)]{put(&mut before,at,v)}
++        for(i,b)in bindings.iter().enumerate(){before[128+32*i..160+32*i].copy_from_slice(b)}
++        before[896..928].copy_from_slice(&mark("synthetic-old-domain-controller"));
++        before[960..992].copy_from_slice(&mark("synthetic-domain-receipt-before"));
++        before[992..1024].copy_from_slice(&bindings[6]);
++        let mut event=[0u8;2048];event[..8].copy_from_slice(b"WSPDEV1\0");
++        for(at,v)in [(8,1),(16,4),(24,3),(32,77),(40,11),(48,7),(56,3),(64,2),(88,14),(96,14),(104,11)]{put(&mut event,at,v)}
++        for(i,b)in bindings.iter().enumerate(){event[128+32*i..160+32*i].copy_from_slice(b)}
++        event[896..904].copy_from_slice(b"WSPTXV1\0");
++        for(at,v)in [(8,1),(16,6),(24,8),(32,7),(40,0),(48,1),(56,0)]{put(&mut event,896+at,v)}
++        for(i,b)in bindings.iter().enumerate().take(17){event[960+32*i..992+32*i].copy_from_slice(b)}
++        event[1504..1536].copy_from_slice(&mark("synthetic-controller-terminal-receipt"));
++        for i in 0..3{event[1536+32*i..1568+32*i].copy_from_slice(&mark(&format!("synthetic-controller-gate-{i}")))}
++        event[1664..1696].copy_from_slice(&mark("synthetic-edit-receipt"));
++        event[1696..1704].copy_from_slice(b"WSPRSK1\0");
++        for(i,v)in [1u64,32,4,16,64,64,64].iter().enumerate(){put(&mut event,1704+8*i,*v)}
++        for i in 0..4{signed(&mut event,1760+16*i,1);signed(&mut event,1768+16*i,1)}
++        event[1952..1984].copy_from_slice(&mark("synthetic-domain-receipt-after"));
++        event[1984..2016].copy_from_slice(&before[960..992]);Self{before,event,bindings}
++    }
++    fn interval(&mut self,i:usize,lo:i64,hi:i64){signed(&mut self.event,1760+16*i,lo);signed(&mut self.event,1768+16*i,hi)}
++    fn old_fail(&mut self){for(at,v)in [(16,8),(32,3),(40,2),(56,4)]{put(&mut self.event,896+at,v)}self.event[1600..1632].fill(0);}
++    // Independent fixture declaration, not the function under test.
++    fn after(&self,d:Disposition)->[u8;1024]{
++        let mut out=self.before;
++        let(phase,verdict)=match d{Disposition::RiskPass=>(4,1),Disposition::RiskFail=>(6,2),
++            Disposition::RiskUnresolved=>(6,3),_=>panic!("not a transition")};
++        put(&mut out,16,phase);put(&mut out,24,get(&self.before,24).wrapping_add(1));put(&mut out,80,verdict);
++        out[896..928].copy_from_slice(&self.event[1504..1536]);out[928..960].copy_from_slice(&self.bindings[21]);
++        out[960..992].copy_from_slice(&self.event[1952..1984]);out
++    }
++    fn manifest(&self,d:Disposition)->Value{json!({
++        "schema":"hepta.wsp-verify-full-frame.v1","profile":PROFILE,"source_protocol_sha256":SOURCE_PROTOCOL,
++        "qualified_image_sha256":IMAGE,"controller_image_sha256":CONTROLLER_IMAGE,"ndu_image_sha256":NDU_IMAGE,
++        "original_request_digest":sha(b"synthetic-request-not-invoked"),"owner_closure_sha256":sha(b"synthetic-owner-not-qualified"),
++        "controller_authority_sha256":sha(b"synthetic-controller"),"ndu_authority_sha256":sha(b"synthetic-ndu"),
++        "bindings":self.bindings.iter().map(|b|hex(b)).collect::<Vec<_>>(),"before_hex":hex(&self.before),"event_hex":hex(&self.event),
++        "old_controller_sha256":sha(&self.event[896..1696]),"expected_after_sha256":sha(&self.after(d))
++    })}
++    fn expected(&self,raw:&[u8])->ExpectedGateReturn{ExpectedGateReturn{
++        protocol_sha256:SOURCE_PROTOCOL.into(),qualified_image_sha256:IMAGE.into(),
++        before_state_sha256:sha(&self.before),event_sha256:sha(&self.event),event_manifest_sha256:sha(raw),
++        original_request_digest:sha(b"synthetic-request-not-invoked"),
++        controller_authority_sha256:sha(b"synthetic-controller"),ndu_authority_sha256:sha(b"synthetic-ndu"),
++    }}
++    fn prepare(&self,d:Disposition)->Result<PreparedVerify>{
++        let raw=serde_json::to_vec(&self.manifest(d)).unwrap();
++        PreparedVerify::from_operator_manifest(&raw,&self.expected(&raw))
++    }
++}
++fn analyze(f:&Synthetic,d:Disposition)->RetainedByteAnalysis{
++    let p=f.prepare(d).unwrap();let r=p.inspect_retained_output(1024,&f.after(d)).unwrap();
++    assert_eq!(r.semantics.disposition,d);assert!(!r.fresh_native_terminal_observed);assert!(!r.model_quality_claimed);r
++}
++
++#[test]
++fn synthetic_pass_keeps_parent_activation_and_native_counter_domain(){
++    let f=Synthetic::pass();let p=f.prepare(Disposition::RiskPass).unwrap();let r=analyze(&f,Disposition::RiskPass);
++    assert_eq!(r.semantics.native_phase.as_deref(),Some("4"));assert_eq!(r.semantics.native_verdict.as_deref(),Some("1"));
++    assert_eq!(r.semantics.native_sequence.as_deref(),Some("78"));assert_eq!(r.semantics.native_active_generation.as_deref(),Some("11"));
++    assert_eq!(r.semantics.native_candidate_generation.as_deref(),Some("14"));assert_eq!(r.semantics.native_high_water.as_deref(),Some("14"));
++    assert_eq!(p.candidate_artifact_sha256(),hex(&f.bindings[9]));assert_eq!(p.parent_artifact_sha256(),hex(&f.bindings[6]));
++    assert_ne!(p.candidate_artifact_sha256(),hex(&f.after(Disposition::RiskPass)[992..1024]));assert!(!r.semantics.native_rollback_pending);
++}
++#[test]
++fn synthetic_risk_fail_and_unresolved_are_successful_1024_transitions_requiring_rollback(){
++    let mut strict=Synthetic::pass();for i in 0..4{strict.interval(i,0,0)}
++    let mut primary=Synthetic::pass();primary.interval(0,-1,-1);
++    let mut cvar=Synthetic::pass();cvar.interval(5,-2,-1);
++    let mut es=Synthetic::pass();es.interval(9,1,2);
++    for f in [strict,primary,cvar,es]{
++        let r=analyze(&f,Disposition::RiskFail);assert_eq!(r.full_u64_return,"1024");
++        assert_eq!(r.semantics.native_phase.as_deref(),Some("6"));assert_eq!(r.semantics.native_verdict.as_deref(),Some("2"));
++        assert!(r.semantics.native_rollback_pending);r.semantics.validate_record("1024").unwrap();
++        assert!(f.prepare(Disposition::RiskPass).is_err());
++    }
++    let mut primary=Synthetic::pass();for i in 0..4{primary.interval(i,0,1)}
++    let mut cvar=Synthetic::pass();cvar.interval(4,-1,0);
++    let mut es=Synthetic::pass();es.interval(8,0,1);
++    for f in [primary,cvar,es]{
++        let r=analyze(&f,Disposition::RiskUnresolved);assert_eq!(r.full_u64_return,"1024");
++        assert_eq!(r.semantics.native_verdict.as_deref(),Some("3"));assert!(r.semantics.native_rollback_pending);
++        assert!(f.prepare(Disposition::RiskPass).is_err());
++    }
++}
++#[test]
++fn synthetic_old_objective_failure_overrides_new_optimistic_intervals(){
++    let mut f=Synthetic::pass();f.old_fail();analyze(&f,Disposition::RiskFail);
++    assert!(f.prepare(Disposition::RiskPass).is_err());
++    // The qualified phase-8 validator does not require this edit receipt.
++    f.event[1664..1696].fill(0);analyze(&f,Disposition::RiskFail);
++}
++#[test]
++fn synthetic_all24_input_bindings_and_every_output_byte_are_checked(){
++    for i in 0..24{
++        let mut f=Synthetic::pass();f.event[128+32*i]^=1;assert!(f.prepare(Disposition::RiskPass).is_err(),"event binding {i}");
++        let mut f=Synthetic::pass();f.before[128+32*i]^=1;assert!(f.prepare(Disposition::RiskPass).is_err(),"before binding {i}");
++    }
++    let f=Synthetic::pass();let p=f.prepare(Disposition::RiskPass).unwrap();let after=f.after(Disposition::RiskPass);
++    for i in 0..1024{
++        let mut changed=after;changed[i]^=1;assert!(p.inspect_retained_output(1024,&changed).is_err(),"output byte {i}");
++    }
++}
++#[test]
++fn synthetic_stale_counters_wrong_operation_and_reserved_words_refuse(){
++    for(at,v)in [(16,1),(16,5),(24,4),(32,76),(40,12),(48,8),(56,4),(64,1),(88,15),(96,15),(104,12),(72,1),(112,1),(2016,1)]{
++        let mut f=Synthetic::pass();put(&mut f.event,at,v);assert!(f.prepare(Disposition::RiskPass).is_err(),"event {at}");
++    }
++    for(at,v)in [(8,2),(16,2),(24,0),(24,u64::MAX),(32,0),(40,15),(64,11),(72,10),(80,1),(88,1),(96,1)]{
++        let mut f=Synthetic::pass();put(&mut f.before,at,v);assert!(f.prepare(Disposition::RiskPass).is_err(),"before {at}");
++    }
++    let mut f=Synthetic::pass();f.before[992]^=1;assert!(f.prepare(Disposition::RiskPass).is_err());
++}
++#[test]
++fn synthetic_full_controller_frame_rejects_partial_or_mismatched_history(){
++    for(at,v)in [(8,2),(16,7),(24,9),(32,3),(40,2),(48,2),(56,4)]{
++        let mut f=Synthetic::pass();put(&mut f.event,896+at,v);assert!(f.prepare(Disposition::RiskPass).is_err(),"controller {at}");
++    }
++    for i in 0..17{
++        let mut f=Synthetic::pass();f.event[960+32*i]^=1;assert!(f.prepare(Disposition::RiskPass).is_err(),"controller binding {i}");
++    }
++    for at in [1504,1536,1568,1600,1664]{
++        let mut f=Synthetic::pass();f.event[at..at+32].fill(0);assert!(f.prepare(Disposition::RiskPass).is_err(),"receipt {at}");
++    }
++    let mut f=Synthetic::pass();f.event[1632]=1;assert!(f.prepare(Disposition::RiskPass).is_err());
++}
++
++#[test]
++fn synthetic_q32_boundaries_refuse_out_of_domain_integer_words(){
++    let mut f=Synthetic::pass();
++    for i in 0..4{f.interval(i,MAGNITUDE,MAGNITUDE)}for i in 8..12{f.interval(i,-MAGNITUDE,0)}
++    analyze(&f,Disposition::RiskPass);
++    for(lo,hi)in [(-MAGNITUDE-1,0),(0,MAGNITUDE+1),(1,0),(i64::MIN,0),(0,i64::MAX)]{
++        let mut f=Synthetic::pass();f.interval(6,lo,hi);assert!(f.prepare(Disposition::RiskPass).is_err());
++    }
++    // This positive-NaN word is rejected as an out-of-range Q32 integer.
++    // Other floating encodings can be valid integers: raw words have no F64 type.
++    let mut f=Synthetic::pass();put(&mut f.event,1760,0x7ff8_0000_0000_0000);assert!(f.prepare(Disposition::RiskPass).is_err());
++}
++#[test]
++fn synthetic_protocol_refusal_preserves_full_u64_and_untouched_distinct_output(){
++    let f=Synthetic::pass();let p=f.prepare(Disposition::RiskPass).unwrap();let untouched=[0xa5u8;1024];
++    for status in [0,u64::MAX,4u64<<32,0xffff_fff7]{
++        let r=p.inspect_retained_output(status,&untouched).unwrap();assert_eq!(r.full_u64_return,status.to_string());
++        assert_eq!(r.semantics.disposition,Disposition::ProtocolRefused);assert!(r.semantics.native_phase.is_none());
++        assert!(r.semantics.native_rollback_pending);assert!(!r.fresh_native_terminal_observed);
++        let mut changed=untouched;changed[999]=0;assert!(p.inspect_retained_output(status,&changed).is_err());
++    }
++    assert!(p.inspect_retained_output(1024,&untouched).is_err());assert!(p.inspect_retained_output(1024,&untouched[..1023]).is_err());
++}
++#[test]
++fn synthetic_private_manifest_requires_fixed_profile_image_and_unique_closed_fields(){
++    let f=Synthetic::pass();
++    for(key,value)in [
++        ("profile","F32-safetensors"),("schema","summary-pass"),
++        ("source_protocol_sha256","0000000000000000000000000000000000000000000000000000000000000000"),
++        ("qualified_image_sha256","0000000000000000000000000000000000000000000000000000000000000000"),
++        ("controller_image_sha256","0000000000000000000000000000000000000000000000000000000000000000"),
++        ("ndu_image_sha256","0000000000000000000000000000000000000000000000000000000000000000"),
++        ("owner_closure_sha256","0000000000000000000000000000000000000000000000000000000000000000"),
++    ]{
++        let mut m=f.manifest(Disposition::RiskPass);m[key]=json!(value);let raw=serde_json::to_vec(&m).unwrap();
++        assert!(PreparedVerify::from_operator_manifest(&raw,&f.expected(&raw)).is_err(),"{key}");
++    }
++    let mut m=f.manifest(Disposition::RiskPass);m["passed"]=json!(true);
++    let raw=serde_json::to_vec(&m).unwrap();assert!(PreparedVerify::from_operator_manifest(&raw,&f.expected(&raw)).is_err());
++    let raw=serde_json::to_vec(&f.manifest(Disposition::RiskPass)).unwrap();
++    let duplicate=[b"{\"profile\":\"fixed-fit53-renewal-f64\",".as_slice(),&raw[1..]].concat();
++    assert!(PreparedVerify::from_operator_manifest(&duplicate,&f.expected(&duplicate)).is_err());
++}
++#[test]
++fn synthetic_receipt_chain_and_complete_input_hashes_bind_the_original_call(){
++    let mut f=Synthetic::pass();f.event[1984]^=1;assert!(f.prepare(Disposition::RiskPass).is_err());
++    let mut f=Synthetic::pass();let previous=f.before[960..992].to_vec();
++    f.event[1952..1984].copy_from_slice(&previous);assert!(f.prepare(Disposition::RiskPass).is_err());
++    let f=Synthetic::pass();let raw=serde_json::to_vec(&f.manifest(Disposition::RiskPass)).unwrap();
++    for which in 0..4{
++        let mut e=f.expected(&raw);match which{
++            0=>e.before_state_sha256=sha(b"wrong-before"),1=>e.event_sha256=sha(b"wrong-event"),
++            2=>e.event_manifest_sha256=sha(b"wrong-manifest"),_=>e.original_request_digest=sha(b"wrong-original")
++        }
++        assert!(PreparedVerify::from_operator_manifest(&raw,&e).is_err());
++    }
++}
++#[test]
++fn synthetic_durable_metadata_does_not_equate_1024_with_risk_pass(){
++    let f=Synthetic::pass();let pass=analyze(&f,Disposition::RiskPass).semantics;
++    pass.validate_record("1024").unwrap();assert!(pass.validate_record("01024").is_err());
++    let mut wrong=pass.clone();wrong.native_phase=Some("6".into());assert!(wrong.validate_record("1024").is_err());
++    let mut wrong=pass.clone();wrong.disposition=Disposition::RiskFail;assert!(wrong.validate_record("1024").is_err());
++    let mut f=Synthetic::pass();f.interval(5,-1,-1);let fail=analyze(&f,Disposition::RiskFail).semantics;
++    fail.validate_record("1024").unwrap();assert!(fail.validate_record("4294967295").is_err());
++    assert!(fail.disposition.requires_artifact_rollback());
++}
++#[test]
++fn current_f32_native_bridge_refuses_without_invoking_an_observer(){
++    assert!(require_current_staging_bridge().unwrap_err().to_string().contains("UNSUPPORTED_F32_TO_FIT53_NATIVE_BRIDGE"));
++}
+diff --git a/src/mcp/wsp_domain_owner/native_receipt_adapter.rs b/src/mcp/wsp_domain_owner/native_receipt_adapter.rs
+--- a/src/mcp/wsp_domain_owner/native_receipt_adapter.rs
++++ b/src/mcp/wsp_domain_owner/native_receipt_adapter.rs
+@@ -15,6 +15,7 @@
+ 
+ /// Constructed only from the operator-resolved immutable closure and durable
+ /// intent. It is not Deserialize and never comes from the MCP model request.
++#[derive(Clone)]
+ pub struct ExpectedGateReturn {
+ 	pub(crate) protocol_sha256: String,
+ 	pub(crate) qualified_image_sha256: String,
+@@ -48,6 +49,7 @@
+ /// Only the original completed native transport and full byte binding construct
+ /// this value. It is a gate return, not a model-quality or crash-recovery proof.
+ pub struct VerifiedGateReturn {
++	call_binding: ExpectedGateReturn,
+ 	job_id: String,
+ 	status: u64,
+ 	after: [u8; 1024],
+@@ -55,12 +57,16 @@
+ }
+ 
+ impl VerifiedGateReturn {
++	pub(crate) fn call_binding(&self) -> &ExpectedGateReturn { &self.call_binding }
++	pub(crate) fn returned_state(&self) -> &[u8; 1024] { &self.after }
+ 	pub fn job_id(&self) -> &str {
+ 		&self.job_id
+ 	}
+ 	pub fn full_u64_return(&self) -> u64 {
+ 		self.status
+ 	}
++	/// A complete successful state transition, including risk FAIL/UNRESOLVED.
++	/// Callers must validate operation and full state; this is not risk acceptance.
+ 	pub fn accepted_state(&self) -> Option<&[u8; 1024]> {
+ 		(self.status == 1024).then_some(&self.after)
+ 	}
+@@ -135,6 +141,7 @@
+ 		bail!("refused call modified its distinct output buffer");
+ 	}
+ 	Ok(VerifiedGateReturn {
++		call_binding: expected.clone(),
+ 		job_id,
+ 		status,
+ 		after,
+diff --git a/src/mcp/wsp_domain_owner/staging.rs b/src/mcp/wsp_domain_owner/staging.rs
+--- a/src/mcp/wsp_domain_owner/staging.rs
++++ b/src/mcp/wsp_domain_owner/staging.rs
+@@ -102,6 +102,9 @@
+         event_manifest_sha256:m.gate_event_manifest_sha256.clone(),original_request_digest:m.original_request_digest.clone(),
+         controller_authority_sha256:m.native.controller_authority_sha256.clone(),ndu_authority_sha256:m.native.ndu_authority_sha256.clone(),
+     };
++    // The actual publisher is F32 safetensors. The qualified gate is fit53 F64.
++    // A private digest alone cannot install an unimplemented cross-format bridge.
++    super::native_domain_verify::require_current_staging_bridge()?;
+     Ok((m,expected))
+ }
+ 
+@@ -109,6 +112,18 @@
+ async fn observe_bound_original(model:&mut store::Store,request:&Request,id:&str,stop:store::Boundary)
+     ->Result<serde_json::Value>{
+     let(m,expected)=resolve_evidence(model,request,id)?;
++    let frame_raw=io::Directory::open(&model.state_root)?.child(store::EVIDENCE,false)?
++        .read(&format!("{}.json",m.gate_event_manifest_sha256),32*1024)?
++        .context("complete operator-resolved native VERIFY frame is absent")?;
++    let prepared=super::native_domain_verify::PreparedVerify::from_operator_manifest(&frame_raw,&expected)?;
++    let (bound_base,_)=model.base(request)?;
++    if prepared.parent_artifact_sha256()!=bound_base.parent.as_ref().context("staged original parent absent")?.sha256||
++        prepared.candidate_artifact_sha256()!=m.candidate_artifact_sha256||
++        prepared.feature_pipeline_sha256()!=m.feature_pipeline_sha256||
++        prepared.numerical_profile_sha256()!=m.numerical_profile_sha256||
++        prepared.expected_after_sha256()!=m.expected_native_after_state_sha256{
++        bail!("qualified native VERIFY frame differs from the staged candidate/profile")
++    }
+     model.retain_verification_intent(request,stop)?;
+     // Only this opaque original terminal creates a successful GateProof.
+     // None, timeout, transport or framing errors keep the SAME pending original.
+@@ -118,19 +133,22 @@
+             "current":model.summary(),"original_request_digest":m.original_request_digest,
+             "pending_original":true,"new_job_submitted":false,"automatic_retry":false,"model_quality_claimed":false}))
+     };
++    let joined=prepared.join_original(observed)?;
+     let proof=types::GateProof{original_request_digest:m.original_request_digest,
+-        job_id:observed.job_id().to_owned(),full_u64_return:observed.full_u64_return().to_string(),
+-        native_after_state_sha256:observed.after_sha256().to_owned(),evidence_manifest_sha256:id.to_owned()};
+-    if observed.accepted_state().is_some(){
+-        if observed.after_sha256()!=m.expected_native_after_state_sha256{
+-            bail!("original accepted full HIA state differs; retain original intent for reconciliation")
+-        }
++        job_id:joined.job_id().to_owned(),full_u64_return:joined.full_u64_return().to_string(),
++        native_after_state_sha256:joined.after_sha256().to_owned(),evidence_manifest_sha256:id.to_owned(),
++        semantics:joined.semantics().clone(),owner_closure_sha256:joined.owner_closure_sha256().to_owned()};
++    if proof.semantics.disposition==super::native_domain_verify::Disposition::RiskPass{
+         model.gate_accepted(request,proof,stop).await
+     }else{
+-        // A refused byte-gate transition reverses this exact staged artifact.
+-        // Refusal is not interpreted as a measured scientific quality score.
++        // FAIL and UNRESOLVED both return 1024; protocol refusals keep their
++        // full status. Every branch restores artifact bytes only. This does
++        // not fabricate a completed native domain ROLLBACK transition.
+         model.rollback(request,Some(proof),stop).await
+     }
+ }
+ #[cfg(all(test,target_os="linux"))]
+ #[path="staging_tests.rs"] mod tests;
++
++#[cfg(all(test,target_os="linux"))]
++#[path="staging_semantics_tests.rs"] mod semantics_tests;
+diff --git a/src/mcp/wsp_domain_owner/staging_semantics_tests.rs b/src/mcp/wsp_domain_owner/staging_semantics_tests.rs
+new file mode 100644
+--- /dev/null
++++ b/src/mcp/wsp_domain_owner/staging_semantics_tests.rs
+@@ -0,0 +1,39 @@
++// Copyright 2026 TrillionniumFoundation
++// SPDX-License-Identifier: Apache-2.0
++//! Synthetic persisted-record validation; no fresh native proof is fabricated.
++use super::types::*;
++use super::super::native_domain_verify::{Disposition,Semantics};
++fn records(d:Disposition)->(Profile,State){
++    let parent=Artifact{id:format!("wa1_{}","1".repeat(64)),sha256:"2".repeat(64),bytes:128};
++    let p=Profile{schema:"hepta.wsp-staging-profile.v1".into(),profile:"synthetic-record".into(),principal:"5".repeat(64),
++        model:"6".repeat(64),initial:parent.clone(),feature_pipeline_sha256:"7".repeat(64),numerical_profile_sha256:"8".repeat(64),
++        tensor_name:"weight".into(),allowed_indices:vec![0],maximum_update_l2_norm:1.0,native_authority:None};
++    let phase=if d==Disposition::RiskPass{"4"}else{"6"};
++    let verdict=match d{Disposition::RiskPass=>"1",Disposition::RiskFail=>"2",Disposition::RiskUnresolved=>"3",_=>panic!("transition only")};
++    let sem=Semantics{disposition:d,native_phase:Some(phase.into()),native_verdict:Some(verdict.into()),
++        native_sequence:Some("78".into()),native_active_generation:Some("11".into()),native_high_water:Some("14".into()),
++        native_candidate_generation:Some("14".into()),native_parent_generation:Some("11".into()),native_epoch:Some("7".into()),
++        native_revocation:Some("3".into()),native_rollback_pending:d!=Disposition::RiskPass};
++    let gate=GateProof{original_request_digest:"9".repeat(64),job_id:"synthetic-record-not-observed".into(),full_u64_return:"1024".into(),
++        native_after_state_sha256:"a".repeat(64),evidence_manifest_sha256:"b".repeat(64),semantics:sem,owner_closure_sha256:"c".repeat(64)};
++    let s=State{schema:"hepta.wsp-staging-state.v1".into(),profile_sha256:"d".repeat(64),model:p.model.clone(),principal:p.principal.clone(),
++        generation:"3".into(),epoch:"1".into(),revocation:"1".into(),phase:Phase::Restored,last_operation_key:Some("synthetic-verify".into()),
++        artifact:parent,parent:None,gate:Some(gate),feature_pipeline_sha256:p.feature_pipeline_sha256.clone(),
++        numerical_profile_sha256:p.numerical_profile_sha256.clone()};
++    (p,s)
++}
++#[test]
++fn synthetic_1024_fail_and_unresolved_can_record_full_artifact_restoration(){
++    for d in [Disposition::RiskFail,Disposition::RiskUnresolved]{
++        let(p,mut s)=records(d);s.validate(&p,&"d".repeat(64)).unwrap();
++        s.phase=Phase::GateVerified;s.parent=Some(p.initial.clone());
++        assert!(s.validate(&p,&"d".repeat(64)).is_err(),"1024 alone cannot become GateVerified");
++    }
++}
++#[test]
++fn synthetic_1024_pass_cannot_be_relabelled_as_a_completed_native_rollback(){
++    let(p,mut s)=records(Disposition::RiskPass);assert!(s.validate(&p,&"d".repeat(64)).is_err());
++    s.phase=Phase::GateVerified;s.parent=Some(p.initial.clone());
++    s.validate(&p,&"d".repeat(64)).unwrap();
++    assert_ne!(s.generation,s.gate.as_ref().unwrap().semantics.native_active_generation.as_ref().unwrap().as_str());
++}
+diff --git a/src/mcp/wsp_domain_owner/staging_store.rs b/src/mcp/wsp_domain_owner/staging_store.rs
+--- a/src/mcp/wsp_domain_owner/staging_store.rs
++++ b/src/mcp/wsp_domain_owner/staging_store.rs
+@@ -88,6 +88,7 @@
+             "byte_length":self.current.artifact.bytes,"tensor_name":self.profile.tensor_name,
+             "allowed_indices":self.profile.allowed_indices,"profile_sha256":self.profile_sha,
+             "production_eligible":false,"live_pointer_changed":false,"model_quality_claimed":false,
++            "native_state_restoration_claimed":false,
+             "scope":"credential-scoped immutable safetensors staging; native byte-gate verification is separate"})
+     }
+     pub(super) fn require_expected(&self,r:&Request)->Result<()>{
+@@ -251,7 +252,7 @@
+         let rejected=proof.is_some();
+         after.phase=Phase::Restored;after.artifact=artifact;after.parent=None;after.gate=proof;
+         self.commit(r,&d,&pending,&after,
+-            if rejected{"native_gate_rejected_and_parent_bytes_restored"}else{"all_parent_bytes_restored"},stop)
++            if rejected{"native_verify_not_pass_parent_bytes_restored_native_rollback_pending"}else{"all_parent_bytes_restored"},stop)
+     }
+     pub(super) async fn gate_accepted(&mut self,r:&Request,proof:GateProof,stop:Boundary)->Result<Value>{
+         let(base,_)=self.base(r)?;
+@@ -260,7 +261,7 @@
+         let(d,pending)=self.begin(r,stop)?;self.retain_before(r,&d)?;
+         verify_artifact(&self.state_root,&base.artifact).await?;
+         after.phase=Phase::GateVerified;after.gate=Some(proof);
+-        self.commit(r,&d,&pending,&after,"native_byte_gate_verified_quality_not_inferred",stop)
++        self.commit(r,&d,&pending,&after,"native_verify_risk_pass_bound_to_original_frame_quality_authority_separate",stop)
+     }
+     pub(super) fn retain_verification_intent(&self,r:&Request,stop:Boundary)->Result<()>{
+         let(d,_)=self.begin(r,stop)?;self.retain_before(r,&d)?;Ok(())
+diff --git a/src/mcp/wsp_domain_owner/staging_types.rs b/src/mcp/wsp_domain_owner/staging_types.rs
+--- a/src/mcp/wsp_domain_owner/staging_types.rs
++++ b/src/mcp/wsp_domain_owner/staging_types.rs
+@@ -126,6 +126,8 @@
+ pub(super) struct GateProof{
+     pub original_request_digest:String,pub job_id:String,pub full_u64_return:String,
+     pub native_after_state_sha256:String,pub evidence_manifest_sha256:String,
++    pub semantics:super::super::native_domain_verify::Semantics,
++    pub owner_closure_sha256:String,
+ }
+ #[derive(Clone,Debug,Deserialize,Serialize)]
+ #[serde(deny_unknown_fields)]
+@@ -155,9 +157,13 @@
+         if matches!(self.phase,Phase::Seeded|Phase::Staged)&&self.gate.is_some(){bail!("unexpected native gate provenance")}
+         if let Some(g)=&self.gate{
+             for d in [&g.original_request_digest,&g.native_after_state_sha256,&g.evidence_manifest_sha256]{digest(d)?}
+-            let status=decimal(&g.full_u64_return)?;
++            digest(&g.owner_closure_sha256)?;
++            g.semantics.validate_record(&g.full_u64_return)?;
++            let pass=g.semantics.disposition==super::super::native_domain_verify::Disposition::RiskPass;
+             if g.job_id.is_empty()||g.job_id.len()>200||g.job_id.chars().any(char::is_control)||
+-                (self.phase==Phase::GateVerified)!=(status==1024){bail!("native gate provenance does not match staging phase")}
++                (self.phase==Phase::GateVerified&&!pass)||(self.phase==Phase::Restored&&pass){
++                bail!("native VERIFY disposition does not match the artifact staging phase")
++            }
+         }
+         if let Some(key)=&self.last_operation_key{
+             if key.is_empty()||key.len()>128||!key.bytes().all(|b|b.is_ascii_alphanumeric()||b"-_.".contains(&b)){
