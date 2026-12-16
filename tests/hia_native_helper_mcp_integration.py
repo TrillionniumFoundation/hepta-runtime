@@ -4100,6 +4100,707 @@ def open_installed_native_transport(runtime, runtime_source, hepta, output,
         transport.close()
         raise
 
+
+def installed_native_service_configuration(raw):
+    """Read the existing HIASCE01 entry; this is not a Worker HIAWEC01 frame."""
+    require(184 <= len(raw) <= 1 << 20 and raw[:8] == b"\x7fELF\x02\x01\x01\x00",
+            "bounded native Service ELF required")
+    require(struct.unpack_from("<HHIQQQIHHHHHH", raw, 16)
+                == (2, 62, 1, 0x4000b0, 64, 0, 0, 64, 56, 2, 0, 0, 0)
+            and struct.unpack_from("<IIQQQQQQ", raw, 64)
+                == (1, 5, 0, 0x400000, 0x400000, len(raw), len(raw), 4096)
+            and struct.unpack_from("<IIQQQQQQ", raw, 120)
+                == (0x6474e551, 6, 0, 0, 0, 0, 0, 16),
+            "native Service complete ELF header, RX image or stack declaration differs")
+    size, = struct.unpack_from("<Q", raw, len(raw) - 8)
+    require(104 <= size <= len(raw) - 184, "native Service configuration extent differs")
+    frame = raw[-8-size:-8]
+    require(frame[:8] == b"HIASCE01" and struct.unpack_from("<Q", frame, 8)[0] == len(frame),
+            "native Service configuration header differs")
+    at, sections = 104, []
+    for index in range(11):
+        offset, = struct.unpack_from("<Q", frame, 16 + index * 8)
+        require(offset == at and len(frame) - at >= 8,
+                "native Service configuration sections differ")
+        count, = struct.unpack_from("<Q", frame, at)
+        at += 8
+        require(count <= len(frame) - at, "truncated native Service configuration section")
+        sections.append(frame[at:at + count])
+        at += count
+    require(at == len(frame), "native Service configuration has trailing bytes")
+    return frame, sections
+
+
+def installed_native_service_capsule(raw, *, catalog, identity, roots, roles, members):
+    """Bind the real mode-5 Service frame to its catalogue, roots and installed roles.
+
+    This checks immutable data links, not the semantics of any executable. The
+    complete raw capsule is independently pinned by the original inventory and
+    entry. Bootstrap/documents remain their original retained byte segments.
+    """
+    require(56 <= len(raw) <= 2 << 20 and len(roles) == 45
+            and len(set(roles)) == len(roles), "bounded native Service capsule and 45 roles required")
+    magic, version, count, dossier_bytes, bootstrap_bytes, document_bytes, artifact_bytes = \
+        struct.unpack_from("<8s6Q", raw)
+    require(magic == b"HIASCP01" and version == 1 and count == len(roles)
+            and 56 + count * 48 + dossier_bytes + bootstrap_bytes + document_bytes + artifact_bytes == len(raw),
+            "Service capsule kind, role count or complete extents differ")
+    rows = []
+    for index, role in enumerate(roles):
+        ordinal, size, pin = struct.unpack_from("<QQ32s", raw, 56 + 48 * index)
+        require(ordinal == index + 1 and 64 <= size <= 8 << 20
+                and role in members and members[role]["bytes"] == size
+                and members[role]["sha256"] == pin.hex(),
+                "native Service role differs from its actual installed member: " + role)
+        rows.append({"ordinal": ordinal, "role": role, "bytes": size, "sha256": pin.hex()})
+    at = 56 + count * 48
+    parts = []
+    for size in (dossier_bytes, bootstrap_bytes, document_bytes, artifact_bytes):
+        parts.append(raw[at:at + size])
+        at += size
+    dossier, bootstrap, documents, artifact = parts
+    require(len(dossier) >= 312, "complete original Service dossier required")
+    magic, operation, version, catalog_bytes, first_bytes, second_bytes, reserved = \
+        struct.unpack_from("<8s6Q", dossier)
+    require(magic == b"HIARWD01" and operation == 4300 and version == 1 and reserved == 0
+            and catalog_bytes == len(catalog)
+            and 312 + catalog_bytes + first_bytes + second_bytes == len(dossier),
+            "Service dossier header or complete source extents differ")
+    pins = b"".join(identity[name].encode("ascii") for name in (
+        "catalog_sha256", "backend_sha256", "worker_sha256", "native_helpers_sha256"))
+    require(dossier[56:312] == pins and dossier[312:312 + catalog_bytes] == catalog,
+            "Service dossier does not contain this complete selected catalogue and identity")
+    first = dossier[312 + catalog_bytes:312 + catalog_bytes + first_bytes]
+    second = dossier[312 + catalog_bytes + first_bytes:]
+    require(first == second == encoded(identity),
+            "Service dossier identities do not match the installed Worker")
+    require(len(artifact) >= 88 and artifact[:8] == b"HIARAC01",
+            "complete native Service artifact capture required")
+    config_bytes, root_count = struct.unpack_from("<QQ", artifact, 72)
+    require(root_count == len(roots) and root_count <= 32
+            and config_bytes <= len(artifact) - 88,
+            "Service artifact-root count or configuration extent differs")
+    manifest_pin = artifact[8:72].decode("ascii", errors="strict")
+    require(re.fullmatch(r"[0-9a-f]{64}", manifest_pin) is not None
+            and artifact[88:88 + config_bytes] == encoded({
+                "id": "hia-artifact-v1", "sha256": manifest_pin}),
+            "Service discovery artifact and its configuration do not bind the same body")
+    at, actual_roots = 88 + config_bytes, []
+    for _ in range(root_count):
+        require(len(artifact) - at >= 8, "truncated Service artifact root")
+        size, = struct.unpack_from("<Q", artifact, at)
+        at += 8
+        require(1 <= size <= 4095 and size <= len(artifact) - at,
+                "Service artifact root extent differs")
+        path = artifact[at:at + size].decode("utf-8", errors="strict")
+        require(path.startswith("/") and "\0" not in path,
+                "absolute native Service artifact root required")
+        actual_roots.append(path)
+        at += size
+    require(at == len(artifact) and actual_roots == roots,
+            "Service and Worker do not use the same actual artifact roots")
+    return {"roles": rows, "catalog_sha256": sha256(catalog).hexdigest(),
+        "identity": identity, "artifact_roots": actual_roots,
+        "sections": {name: {"bytes": len(value), "sha256": sha256(value).hexdigest()}
+                     for name, value in zip(("dossier", "bootstrap", "documents", "artifact"), parts)},
+        "native_semantics_executed_by_capture": False}
+
+
+def capture_installed_native_service(hepta, admission, stack):
+    """Hold the installed Service's actual inputs through the existing nofollow reader."""
+    from tools import hia_worker_release_subject as release
+    subject = admission["subject"]
+    root = release._absolute(subject["worker"]["installation_root"])
+    root_fd = stack.enter_context(release.directory(root))
+    root_stamp = release._stamp(os.fstat(root_fd))
+    expected_inventory = subject["worker"]["inventory"]
+    deadline = time.monotonic() + 120
+    require(release.inventory(root_fd, deadline) == expected_inventory,
+            "complete original installation changed before Service capture")
+    inventory = {row["path"]: row for row in expected_inventory["files"]}
+    require(len(inventory) == len(expected_inventory["files"]),
+            "duplicate installed member paths")
+    author_path = hepta / "tools/generate_hia_worker_install_service_slot_lease.py"
+    author = author_path.read_bytes()
+    nodes = [node for node in ast.parse(author).body if isinstance(node, ast.Assign)
+             and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
+             and node.targets[0].id == "ROLES"]
+    require(len(nodes) == 1, "selected normal Service author must declare its one ordered role domain")
+    roles = ast.literal_eval(nodes[0].value)
+    require(type(roles) is list and len(roles) == 45
+            and all(type(name) is str and re.fullmatch(r"hia-[a-z0-9-]+", name) for name in roles)
+            and len(set(roles)) == len(roles), "selected native Service role domain differs")
+    held, members, payloads = [], {}, {}
+    package = subject["collection"]["sha256"]
+    store = "store/" + package + "/"
+
+    def take(label, relative, maximum, mode, *, retain=True):
+        require(relative in inventory, "same original installation lacks Service member: " + relative)
+        fd = stack.enter_context(release.ordinary(root_fd, relative))
+        info = os.fstat(fd)
+        require(info.st_nlink == 1 and stat.S_IMODE(info.st_mode) == mode,
+                "Service member must retain its original sole file identity and mode")
+        row, raw, stamp = release._read(fd, maximum, deadline, retain=retain)
+        require({"path": relative, **row} == inventory[relative],
+                "actual Service member differs from the complete original inventory: " + relative)
+        held.append((relative, fd, stamp))
+        members[label] = {"path": relative, **row, "physical": list(stamp)}
+        if retain:
+            payloads[label] = raw
+
+    take("hia-service-slot-lease", "hia-service-slot-lease", 1 << 20, 0o500)
+    take("capsule", "service-slot-lease-capsule.bin", 2 << 20, 0o400)
+    take("descriptor", "service-slot-lease.json", 1 << 20, 0o400)
+    take("launcher", store + "hia-service-slot-lease-launcher", 1 << 20, 0o400)
+    take("profile", "worker.json", 1 << 20, subject["worker"]["profile"]["mode"])
+    for role in roles:
+        take(role, store + role, 8 << 20, 0o400, retain=False)
+    require(len({(stamp[0], stamp[1]) for _, _, stamp in held}) == len(held),
+            "Service members must retain distinct original physical file identities")
+    frame, sections = installed_native_service_configuration(payloads["hia-service-slot-lease"])
+    require(sections == [b"worker.json\0", payloads["profile"], store.encode()[:-1] + b"\0",
+                b"service-slot-lease-capsule.bin\0" + members["capsule"]["sha256"].encode() + b"\0",
+                payloads["launcher"], encoded(subject["identity"]) + b"\n",
+                b"--request-stdin\0", b"", b"--state-root\0", b"", b"--installation-manifest\0"],
+            "Service entry configuration is not paired with this original native installation")
+    require(subject["worker"]["profile"]["path"] == "worker.json"
+            and all(members["profile"][name] == subject["worker"]["profile"][name]
+                    for name in ("bytes", "mode", "sha256")),
+            "Service and Worker use different installed native profiles")
+    descriptor = {"capsule": "service-slot-lease-capsule.bin",
+        "capsule_sha256": members["capsule"]["sha256"], "json_maximum": 8388608,
+        "launcher": store + "hia-service-slot-lease-launcher",
+        "launcher_sha256": members["launcher"]["sha256"],
+        "methods": ["inspect_slot", "acquire_slot", "invoke_lease", "release_slot"],
+        "release": store[:-1], "schema": "hepta.hia.service-slot-lease-installation.v1",
+        "typed_magic": "HIASLT01", "typed_maximum": 1025166312}
+    require(payloads["descriptor"] == encoded(descriptor) + b"\n",
+            "actual Service mode-7 descriptor differs from its original capsule, launcher or release")
+    catalogue = (hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json").read_bytes()
+    require(sha256(catalogue).hexdigest() == admission["catalog_sha256"],
+            "selected actual native catalogue changed")
+    capsule = installed_native_service_capsule(payloads["capsule"], catalog=catalogue,
+        identity=subject["identity"], roots=subject["artifact_roots"], roles=roles, members=members)
+
+    def verify(*, full_inventory=False):
+        with release.directory(root) as named_root:
+            require(release._stamp(os.fstat(named_root)) == root_stamp
+                    == release._stamp(os.fstat(root_fd)),
+                    "original installation root physical identity changed")
+        for relative, fd, stamp in held:
+            with release.ordinary(root_fd, relative) as named:
+                require(release._stamp(os.fstat(fd)) == stamp
+                        == release._stamp(os.fstat(named)),
+                        "original installed Service input changed: " + relative)
+        require(author_path.read_bytes() == author,
+                "selected Service normal author changed after its role declaration was captured")
+        if full_inventory:
+            require(release.inventory(root_fd, time.monotonic() + 120) == expected_inventory,
+                    "complete original installed inventory changed during the Session")
+
+    verify()
+    return {"executable": str(Path(root) / "hia-service-slot-lease"),
+        "normal_author": {"path": str(author_path), "bytes": len(author),
+                          "sha256": sha256(author).hexdigest()},
+        "configuration_sha256": sha256(frame).hexdigest(), "members": members,
+        "descriptor": descriptor, "capsule": capsule,
+        "source_data_capture_only": True}, verify
+
+
+def installed_native_profile_bytes(profile):
+    """Match this selected Rust profile's existing serde defaults, not its locator JSON."""
+    selected = {name: value for name, value in profile.items() if value is not None}
+    selected.setdefault("artifact_roots", [])
+    selected.setdefault("timeout_seconds", 120)
+    selected.setdefault("memory_max_bytes", 1 << 30)
+    return encoded(selected)
+
+
+def installed_native_lease_request(admission, service, campaign, sequence, action, arguments):
+    """Use one stable logical owner key; changed bodies collide at Runtime's full digest."""
+    require(type(sequence) is int and sequence > 0 and type(campaign) is str
+            and re.fullmatch(r"[0-9a-f]{64}", campaign) is not None,
+            "fixed installed-native campaign and positive request sequence required")
+    fields = {"inspect": {"slot"}, "acquire": {"slot"},
+              "invoke": {"lease", "arguments"}, "release": {"lease"}}
+    require(action in fields and type(arguments) is dict and set(arguments) == fields[action],
+            "closed native Service action and complete original arguments required")
+    operations = {"inspect": "inspect_slot", "acquire": "acquire_slot",
+                  "invoke": "invoke_lease", "release": "release_slot"}
+    request = {"operation": operations[action]}
+    if action in {"inspect", "acquire"}:
+        request["target_slot"] = arguments["slot"]
+    else:
+        request["lease"] = copy.deepcopy(arguments["lease"])
+    if action == "invoke":
+        request.update(function="transform", arguments=copy.deepcopy(arguments["arguments"]))
+    profile = admission["config"]["hia_worker"]
+    owner_key = "hia-native-lease-" + sha256(encoded({
+        "schema": "hepta.runtime.installed-native-lease-owner.v1",
+        "campaign": campaign, "sequence": sequence})).hexdigest()
+    # Match all fields in Rust's RequestBinding, including absent options. The
+    # key excludes the body so a changed retry cannot obtain another owner.
+    params = {"host": "loopback", "executable": service["executable"],
+        "args": ["--state-root", profile["state_root"], "--request-stdin"],
+        "cwd": admission["subject"]["worker"]["installation_root"], "env": {},
+        "stdin": (encoded(request) + b"\n").decode("utf-8"),
+        "timeout_seconds": 30, "nice": None, "cpu_quota_percent": None,
+        "memory_max_bytes": profile.get("memory_max_bytes", 1 << 30),
+        "idempotency_key": owner_key}
+    binding = {name: value for name, value in params.items() if name != "idempotency_key"}
+    return {"sequence": sequence, "action": action, "request": request,
+        "params": params, "request_digest": sha256(encoded(binding)).hexdigest(),
+        "subject_sha256": admission["binding"]["subject_sha256"],
+        "ledger_config_sha256": admission["binding"]["ledger_config_sha256"],
+        "authority_sha256": admission["binding"]["authority_sha256"],
+        "entry_sha256": service["members"]["hia-service-slot-lease"]["sha256"]}
+
+
+class InstalledNativeLeaseConsumer:
+    """The existing installed native Service, through the existing durable owner.
+
+    One call makes one process_start, then observes only that original job. A
+    lost start/terminal/reply blocks further calls; no cleanup effect is issued
+    on exception. Runtime's operator lane itself forbids relaunching an
+    uncertain existing process_start key. This does not initialize state.
+    """
+
+    def __init__(self, transport, admission, service, campaign, output, journal, verify):
+        self.transport = transport
+        self.admission = admission
+        self.service = service
+        self.campaign = campaign
+        self.output = output
+        self.journal = journal
+        self.verify = verify
+        self.records = []
+        self.blocked = False
+
+    def call(self, action, **arguments):
+        require(not self.blocked, "native Service outcome is unresolved; observe the original owner")
+        original = installed_native_lease_request(
+            self.admission, self.service, self.campaign, len(self.records) + 1,
+            action, arguments)
+        self.records.append(original)
+        self.blocked = True
+        original["outcome"] = "unknown"
+        record(self.journal, {"phase": "native_service_intent", "original": original})
+        try:
+            self.verify()
+            started = generic_call(self.transport, "process_start", original["params"], self.journal)
+            original["start"] = started
+            job = started.get("job")
+            params = original["params"]
+            require(type(started.get("reused")) is bool
+                    and (started.get("retried_launch") is None
+                         or started.get("retried_launch") is False)
+                    and type(job) is dict and type(job.get("id")) is str
+                    and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", job["id"]) is not None
+                    and job.get("execution_mode") == "operator"
+                    and job.get("system_jobctl") is False
+                    and job.get("idempotency_key") == params["idempotency_key"]
+                    and job.get("request_digest") == original["request_digest"]
+                    and job.get("ssh_target") == self.admission["config"]["hosts"]["loopback"]["ssh_target"]
+                    and all(job.get(name) == params[name] for name in ("host", "executable", "args", "cwd")),
+                    "native Service start did not retain the exact original operator owner")
+            original["job_id"] = job["id"]
+            terminal = generic_call(self.transport, "process_wait", {
+                "host": "loopback", "job_id": job["id"], "timeout_seconds": 30}, self.journal)
+            original["terminal"] = terminal
+            require(terminal.get("job_id") == job["id"]
+                    and terminal.get("state") == "succeeded"
+                    and type(terminal.get("exit_code")) is int and terminal["exit_code"] == 0
+                    and terminal.get("terminal_publication_confirmed") is True,
+                    "native Service lacks a successful original terminal; preserve its owner and lease")
+            captured = retain_failed_worker_output(self.transport, job["id"], self.output,
+                self.journal, directory_name="native-service-output")
+            original["capture"] = captured
+            require(captured["status"] == "COMPLETE"
+                    and captured["streams"]["stderr"]["retained_bytes"] == 0,
+                    "native Service reply is incomplete or has unexpected stderr")
+            raw = (self.output / "native-service-output" /
+                   captured["streams"]["stdout"]["path"]).read_bytes()
+            require(raw.endswith(b"\n") and raw.count(b"\n") == 1,
+                    "native Service must retain one complete original JSON response line")
+            response = json.loads(raw)
+            require(type(response) is dict and type(response.get("ok")) is bool
+                    and ((response["ok"] is True and "value" in response and "error" not in response)
+                         or (response["ok"] is False and type(response.get("error")) is dict
+                             and type(response["error"].get("code")) is str)),
+                    "process success is not a complete native Service domain response")
+            original["response"] = response
+            self.verify()
+            original["outcome"] = "completed" if response["ok"] else "domain_rejected"
+            self.blocked = False
+            return response
+        except BaseException as exc:
+            original["error"] = {"type": type(exc).__name__, "message": str(exc)}
+            raise
+        finally:
+            record(self.journal, {"phase": "native_service_observation", "original": original})
+            write_json(self.output / "native-service-calls.json", self.records)
+
+    def result(self, action, **arguments):
+        response = self.call(action, **arguments)
+        require(response["ok"] is True, "native Service rejected: " + json.dumps(response))
+        return response["value"]
+
+
+def installed_native_slot_result(response, arguments, *, delivery, original=None):
+    """Distinguish a fresh snapshot from delivery of the exact earlier observation."""
+    require(response.get("status") == "completed" and type(response.get("result")) is dict,
+            "slot observation is not complete; preserve this observation ID and original owner")
+    value = response["result"]
+    require(set(value) == {"observation_id", "target_slot", "current", "active_artifact",
+                "context", "in_flight_leases", "snapshot_is_adoption_authority",
+                "snapshot_replayed", "observation_delivery", "observation_operation"}
+            and value["observation_id"] == arguments["observation_id"]
+            and value["target_slot"] == arguments["target_slot"]
+            and value["snapshot_is_adoption_authority"] is False
+            and type(value["snapshot_replayed"]) is bool
+            and type(value["in_flight_leases"]) is int
+            and 0 <= value["in_flight_leases"] < 1 << 64
+            and value["observation_delivery"] == delivery
+            and type(value["current"]) is dict
+            and set(value["current"]) == {"generation", "epoch"},
+            "slot snapshot changed its identity, domain or non-authority contract")
+    for number in value["current"].values():
+        require(type(number) is str and re.fullmatch(r"0|[1-9][0-9]{0,19}", number) is not None
+                and int(number) < 1 << 64, "slot current must retain canonical u64 text")
+    operation = value["observation_operation"]
+    require(type(operation) is dict and set(operation) == {
+                "host", "job_id", "request_sha256", "report_artifact"}
+            and operation["host"] == "loopback"
+            and type(operation["job_id"]) is str
+            and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", operation["job_id"]) is not None
+            and type(operation["request_sha256"]) is str
+            and re.fullmatch(r"[0-9a-f]{64}", operation["request_sha256"]) is not None,
+            "slot snapshot lacks its actual original Runtime operation")
+    if delivery == "new_observation":
+        require(value["snapshot_replayed"] is False and original is None,
+                "a retained Worker observation cannot be claimed as fresh")
+    else:
+        require(delivery == "original_observation" and type(original) is dict,
+                "an original observation must name its previously retained response")
+        normalized = copy.deepcopy(response)
+        normalized["result"]["observation_delivery"] = original["result"]["observation_delivery"]
+        require(normalized == original,
+                "same observation ID changed its original snapshot, request or operation")
+    return value
+
+
+def retain_installed_slot_report(transport, admission, request, response, output, journal):
+    """Read the original snapshot owner and full Worker stdout; never repeat its call."""
+    from tools import hia_worker_release_subject as release
+    operation = response["result"]["observation_operation"]
+    job_id = operation["job_id"]
+    config = admission["config"]
+    owner_key = "hia-agent-" + sha256(encoded({
+        "tool": "hia_slot_status", "observation_id": request["observation_id"]})).hexdigest()
+    with release.directory(str(Path(config["state_dir"]) / "jobs")) as parent:
+        with release.ordinary(parent, job_id + ".json") as fd:
+            _, raw, _ = release._read(fd, 1 << 20, time.monotonic() + 30)
+    owner = release._json(raw)
+    require(owner.get("id") == job_id and owner.get("host") == "loopback"
+            and owner.get("idempotency_key") == owner_key
+            and owner.get("execution_mode") == "operator"
+            and owner.get("system_jobctl") is False,
+            "snapshot does not retain its original exact durable observation owner")
+    status = generic_call(transport, "process_status", {"host": "loopback", "job_id": job_id}, journal)
+    require(status.get("job_id") == job_id and status.get("state") == "succeeded"
+            and type(status.get("exit_code")) is int and status["exit_code"] == 0
+            and status.get("terminal_publication_confirmed") is True,
+            "snapshot owner lacks its original confirmed terminal")
+    capture = retain_failed_worker_output(transport, job_id, output, journal,
+                                         directory_name="slot-observation-output")
+    require(capture["status"] == "COMPLETE" and capture["streams"]["stderr"]["retained_bytes"] == 0,
+            "original snapshot Worker stdout must be complete and stderr empty")
+    worker = json.loads((output / "slot-observation-output" /
+                        capture["streams"]["stdout"]["path"]).read_bytes())
+    profile_sha = sha256(installed_native_profile_bytes(config["hia_worker"])).hexdigest()
+    body = {"schema": "hia-agent-worker-request-v1", "tool": "hia_slot_status",
+        "arguments": request, "profile_sha256": profile_sha,
+        "catalog_sha256": admission["catalog_sha256"]}
+    request_sha = sha256(encoded(body)).hexdigest()
+    raw_response = copy.deepcopy(response)
+    raw_response["result"]["observation_delivery"] = "worker_observation"
+    raw_response["result"]["observation_operation"] = None
+    require(worker.get("schema") == "hia-agent-worker-report-v1" and worker.get("complete") is True
+            and worker.get("tool") == "hia_slot_status" and worker.get("profile_sha256") == profile_sha
+            and worker.get("request_sha256") == request_sha == operation["request_sha256"]
+            and worker.get("response") == raw_response
+            and all(worker.get(name) == pin for name, pin in admission["subject"]["identity"].items()),
+            "original snapshot Worker bytes lost request, installation or delivery binding")
+    return {"owner": owner, "status": status, "capture": capture, "worker": worker}
+
+
+def run_installed_native_scene(args, selection):
+    """Run the original tool Session against one already-installed native release.
+
+    This is an explicit mode of this existing integration entry. It does not
+    install a package, initialize a ledger, create an SSH service, repair an
+    uncertain owner, or activate a provider. Its data controls never enter it.
+    """
+    os.umask(0o077)
+    runner_root = Path(os.environ["RUNNER_TEMP"]).resolve()
+    output = args.output.resolve()
+    require(output.parent == runner_root,
+            "installed-native evidence must use a new direct child of RUNNER_TEMP")
+    output.mkdir(mode=0o700)
+    private = output.with_name(output.name + ".private")
+    private.mkdir(mode=0o700)
+    runtime, hepta, runtime_source = (path.resolve() for path in (
+        args.runtime, args.hepta, args.runtime_source))
+    report = {"schema": "hepta.runtime.installed-native-worker-scene.v1",
+        "status": "STARTED", "checks": {}, "transport_sessions": [],
+        "scope": {"entry": "existing_native_Worker_and_local_Service",
+            "transport": "original_stdio_MCP_and_operator_process_owner",
+            "installation_performed": False, "ledger_initialized": False,
+            "production_deployed": False, "whole_worker_qualification": False,
+            "current_Core_compiler_activated": False,
+            "fresh_model_learning_test": False, "net_optimization_benefit_proved": False}}
+    started = time.monotonic_ns()
+    journal = (output / "calls.jsonl").open("xb")
+    held = ExitStack()
+    transport = client = slot_client = consumer = None
+    environment = clean_environment()
+    environment["PYTHONDONTWRITEBYTECODE"] = "1"
+    snapshots = {}
+
+    def save():
+        report["elapsed_ns"] = str(time.monotonic_ns() - started)
+        if client is not None:
+            report["calls"] = client.records
+        if slot_client is not None:
+            report["slot_calls"] = slot_client.records
+        if consumer is not None:
+            report["native_service_calls"] = consumer.records
+            report["native_service_outcome_unresolved"] = consumer.blocked
+        write_json(output / "report.json", report)
+
+    def check_sources():
+        require([source_import_inventory(root) for root in (hepta, runtime_source)]
+                == report["python_source_imports"]
+                and digest(runtime) == report["runtime_binary_sha256"],
+                "selected source imports or the Runtime binary changed")
+
+    def raw_call(tool, arguments):
+        check_sources()
+        verify_service()
+        record(journal, {"phase": "installed_native_rpc_intent", "tool": tool,
+                         "arguments": copy.deepcopy(arguments)})
+        response = transport.call(tool, arguments)
+        record(journal, {"phase": "installed_native_rpc_response", "tool": tool,
+                         "arguments": copy.deepcopy(arguments), "response": response})
+        verify_service()
+        check_sources()
+        return response
+
+    def close_transport():
+        nonlocal transport
+        if transport is not None:
+            report["transport_sessions"].append({"initialize": transport.initialized,
+                "protocol": transport.protocol_records, "stderr": transport.stderr()})
+            transport.close()
+            transport = None
+
+    try:
+        save()
+        report["sources"] = {
+            "runtime": source_identity(runtime_source, args.expected_runtime_source),
+            "hepta": source_identity(hepta, args.expected_hepta_source)}
+        report["runtime_binary_sha256"] = digest(runtime)
+        report["client_sha256"] = digest(__file__)
+        report["python"] = {"executable": sys.executable, "version": sys.version}
+        report["python_source_imports"] = prepare_source_imports(
+            [hepta, runtime_source], private / "qualification-import-cache")
+        sys.path.insert(0, str(hepta))
+        admission = admit_installed_native_inputs(hepta, runtime_source,
+            args.cold_report.resolve(), selection, runner_root=runner_root)
+        report["admission"] = admission
+        profile = admission["config"]["hia_worker"]
+        for path in (admission["subject"]["worker"]["installation_root"],
+                     admission["config"]["state_dir"], profile["state_root"],
+                     *profile["artifact_roots"]):
+            selected_path = Path(path)
+            require(not any(selected_path.is_relative_to(owned)
+                            or owned.is_relative_to(selected_path)
+                            for owned in (output, private)),
+                    "evidence and its private import cache cannot alias release or mutable state")
+        service, verify_service = capture_installed_native_service(hepta, admission, held)
+        report["native_service"] = service
+        from tools.hia_agent_native_qualification import ToolClient, Session, scripted_loop, campaign_binding
+        campaign = sha256(encoded({"schema": "hepta.runtime.installed-native-campaign.v1",
+            "sources": report["sources"], "runtime_binary_sha256": report["runtime_binary_sha256"],
+            "inputs_sha256": selection["sha256"], "binding": admission["binding"]})).hexdigest()
+        binding = campaign_binding("installed-native-" + campaign)
+        report["campaign"] = binding
+        transport, report["tools_list_binding"] = open_installed_native_transport(
+            runtime, runtime_source, hepta, output, admission, environment, check_sources)
+        catalog = hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json"
+        slot_client = ToolClient(raw_call, catalog_path=catalog,
+                                 journal=lambda item: record(journal, {"lane": "slot", **item}))
+        consumer = InstalledNativeLeaseConsumer(transport, admission, service, campaign,
+                                               output, journal, verify_service)
+
+        def snapshot(label, *, original=None):
+            observation_id = "installed-slot/" + sha256(encoded({
+                "campaign": campaign, "observation": label})).hexdigest()
+            arguments = {"catalog_sha256": admission["catalog_sha256"],
+                "observation_id": observation_id, "target_slot": binding["target_slot"]}
+            response = slot_client.call("hia_slot_status", arguments)
+            value = installed_native_slot_result(response, arguments,
+                delivery="original_observation" if original is not None else "new_observation",
+                original=original)
+            if original is None:
+                snapshots[label] = {"arguments": arguments, "response": copy.deepcopy(response)}
+            report["snapshots"] = snapshots
+            save()
+            return value, response
+
+        initial, initial_response = snapshot("before-adoption")
+        require(initial["current"] == {"generation": "0", "epoch": "0"}
+                and initial["active_artifact"] is None and initial["context"] is None
+                and initial["in_flight_leases"] == 0,
+                "fixed campaign slot is not initially empty; observe its existing requests")
+        service_initial = consumer.result("inspect", slot=binding["target_slot"])
+        require(service_initial == {name: initial[name] for name in (
+                    "target_slot", "current", "active_artifact", "context",
+                    "in_flight_leases", "snapshot_is_adoption_authority")},
+                "actual local Service and public slot ledger disagree")
+        rollback_seen = False
+
+        def checked_call(tool, arguments):
+            nonlocal rollback_seen
+            if tool != "hia_rollback":
+                return raw_call(tool, arguments)
+            require(not rollback_seen and arguments["target_slot"] == binding["target_slot"],
+                    "only the original Session rollback is selected")
+            rollback_seen = True
+            # Original Session supplies the actual adoption receipt's CAS. The
+            # new observations are cross-checks and never create that authority.
+            adopted, _ = snapshot("after-adoption")
+            require(adopted["current"] == arguments["expected_current"]
+                    and adopted["active_artifact"] is not None
+                    and adopted["in_flight_leases"] == 0,
+                    "adopted slot does not match the original rollback CAS")
+            old = consumer.result("acquire", slot=binding["target_slot"])
+            require(type(old) is dict and set(old) == {"id", "slot", "generation", "artifact"}
+                    and old["slot"] == binding["target_slot"]
+                    and old["generation"] == adopted["current"]["generation"]
+                    and old["artifact"] == adopted["active_artifact"],
+                    "native acquired lease is not bound to the adopted generation")
+            invocation_matches(consumer.result("invoke", lease=old, arguments=[9]), old)
+            current, _ = snapshot("lease-held")
+            require(current["current"] == adopted["current"]
+                    and current["active_artifact"] == old["artifact"]
+                    and current["in_flight_leases"] == 1,
+                    "actual held lease is absent from the native slot snapshot")
+            snapshot("before-adoption", original=initial_response)
+            response = raw_call(tool, arguments)
+            report["original_rollback_response"] = copy.deepcopy(response)
+            save()
+            # An UNKNOWN reply returns directly to the original ToolClient,
+            # which records it and stops. No later invoke/release is attempted.
+            if response.get("status") != "completed":
+                return response
+            rollback = response["result"]
+            require(rollback["current"]["generation"] == arguments["retained_generation"],
+                    "rollback did not select its original retained generation")
+            invocation_matches(consumer.result("invoke", lease=old, arguments=[9]), old)
+            following = consumer.result("acquire", slot=binding["target_slot"])
+            require(type(following) is dict
+                    and set(following) == {"id", "slot", "generation", "artifact"}
+                    and following["slot"] == old["slot"] and following["id"] != old["id"]
+                    and following["generation"] == rollback["current"]["generation"]
+                    and following["artifact"] != old["artifact"],
+                    "new native lease did not follow the actual rollback")
+            invocation_matches(consumer.result("invoke", lease=following, arguments=[9]), following)
+            rolled, _ = snapshot("after-rollback")
+            require(rolled["current"] == rollback["current"]
+                    and rolled["active_artifact"] == following["artifact"]
+                    and rolled["in_flight_leases"] == 2,
+                    "native snapshot lost one of the two retained-generation leases")
+            released = [consumer.result("release", lease=lease) for lease in (old, following)]
+            require(all(value.get("released") is True and value.get("artifact_retained") is True
+                        and value.get("generation") == lease["generation"]
+                        for value, lease in zip(released, (old, following))),
+                    "original lease release must retain both native artifacts")
+            refused = consumer.call("invoke", lease=old, arguments=[9])
+            require(refused["ok"] is False and refused["error"]["code"] == "E_HIA_LEASE",
+                    "released native lease was accepted or failed in a different domain")
+            final, _ = snapshot("after-release")
+            require(final["current"] == rollback["current"]
+                    and final["active_artifact"] == following["artifact"]
+                    and final["in_flight_leases"] == 0,
+                    "completed release is not reflected by the native slot ledger")
+            report["native_leases"] = {"held": old, "following": following,
+                "releases": released, "released_invoke": refused}
+            report["checks"]["native_old_lease_survives_and_new_lease_follows_rollback"] = True
+            return response
+
+        client = ToolClient(checked_call, catalog_path=catalog,
+                            journal=lambda item: record(journal, {"lane": "session", **item}))
+        session = Session(client, prefix=binding["request_prefix"])
+        require(session.catalog_sha256 == admission["catalog_sha256"],
+                "actual installed manifest does not match its selected C703 catalogue")
+        report["scenario"] = scripted_loop(session, target_slot=binding["target_slot"])
+        require(rollback_seen and report["checks"].get(
+                    "native_old_lease_survives_and_new_lease_follows_rollback") is True,
+                "original tool Session did not finish the selected lease/rollback route")
+        held_snapshot = snapshots["lease-held"]
+        report["held_observation_original"] = retain_installed_slot_report(
+            transport, admission, held_snapshot["arguments"], held_snapshot["response"], output, journal)
+        before_restart = job_ids(transport, journal)
+        close_transport()
+        transport, restarted = open_installed_native_transport(runtime, runtime_source,
+            hepta, output, admission, environment, check_sources)
+        consumer.transport = transport
+        retained, original_response = snapshot("lease-held", original=held_snapshot["response"])
+        after_restart = job_ids(transport, journal)
+        require(retained["in_flight_leases"] == 1 and before_restart == after_restart,
+                "controller restart changed the original snapshot or launched another owner")
+        report["restart"] = {"tools_list_binding": restarted,
+            "job_inventory_before": before_restart, "job_inventory_after": after_restart,
+            "original_observation": original_response}
+        names = sorted({row["tool"] for row in client.records + slot_client.records})
+        require(names == sorted(INSTALLED_NATIVE_TOOLS),
+                "this exact installed-native scene did not consume all twelve tools")
+        report["tool_names_observed"] = names
+        verify_service(full_inventory=True)
+        check_sources()
+        after_admission = admit_installed_native_inputs(hepta, runtime_source,
+            args.cold_report.resolve(), selection, runner_root=runner_root)
+        require(after_admission == admission, "immutable original release inputs changed during the scene")
+        require({"runtime": source_identity(runtime_source, args.expected_runtime_source),
+                 "hepta": source_identity(hepta, args.expected_hepta_source)} == report["sources"],
+                "selected full Git source changed during the scene")
+        report["checks"].update(actual_twelve_tools_same_installed_release=True,
+            original_snapshot_and_owner_preserved_after_restart=True,
+            complete_original_admission_inputs_unchanged=True)
+        report["status"] = "PASS"
+    except BaseException as exc:
+        report.update(status="HOLD", error_type=type(exc).__name__, error=str(exc),
+                      traceback=traceback.format_exc())
+    finally:
+        # This mode borrows a real installation/controller. In particular it
+        # never cancels jobs, releases uncertain leases, retires generations or
+        # initializes/reconciles a journal as exception cleanup.
+        errors = []
+        for label, close in (("MCP", close_transport), ("input descriptors", held.close)):
+            try:
+                close()
+            except BaseException as exc:
+                errors.append(label + ": " + str(exc))
+        report["cleanup_errors"] = errors
+        if errors:
+            report["status"] = "HOLD"
+        save()
+        journal.close()
+    print(json.dumps({"status": report["status"], "output": str(output / "report.json"),
+                      "checks": report["checks"]}, sort_keys=True))
+    return 0 if report["status"] == "PASS" else 1
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime", type=Path, required=True)
@@ -4108,6 +4809,10 @@ def main(argv=None):
     parser.add_argument("--expected-runtime-source", required=True)
     parser.add_argument("--expected-hepta-source", required=True)
     parser.add_argument("--cold-report", type=Path, required=True)
+    parser.add_argument("--installed-native-inputs", type=Path,
+                        help="Explicit existing native installation input manifest; no install/init")
+    parser.add_argument("--installed-native-inputs-sha256",
+                        help="Complete raw SHA256 of the original installed-native input manifest")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--allow-disposable-sshd", action="store_true")
     parser.add_argument("--selfhost-object-producer", action="store_true",
@@ -4154,6 +4859,9 @@ def main(argv=None):
             "this test requires an explicitly authorized disposable GitHub-hosted runner")
     require(sys.platform == "linux" and os.uname().machine == "x86_64",
             "the selected image contract is Linux x86_64 LP64")
+    installed_selection = installed_native_selection(args)
+    if installed_selection is not None:
+        return run_installed_native_scene(args, installed_selection)
     os.umask(0o077)
     output = args.output.resolve()
     require(output.is_relative_to(Path(os.environ["RUNNER_TEMP"]).resolve()),

@@ -1,0 +1,277 @@
+
+
+class InstalledNativeSessionRoutingTests(unittest.TestCase):
+    """Only records, byte frames and mock RPC; no installed or native fixture."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.journal = (self.root / "calls.jsonl").open("xb")
+        self.addCleanup(self.journal.close)
+        self.admission = {"config": {"hia_worker": {"state_root": "/actual/worker-state",
+                "memory_max_bytes": 1 << 30},
+            "hosts": {"loopback": {"ssh_target": "ssh://tester@127.0.0.1:2222"}}},
+            "subject": {"worker": {"installation_root": "/actual/installation"}},
+            "binding": {"subject_sha256": "11" * 32, "ledger_config_sha256": "22" * 32,
+                        "authority_sha256": "33" * 32}}
+        self.service = {"executable": "/actual/installation/hia-service-slot-lease",
+            "members": {"hia-service-slot-lease": {"sha256": "44" * 32}}}
+        self.campaign = "55" * 32
+        self.lease = {"id": "lease-one", "slot": "scene/slot", "generation": "1",
+            "artifact": {"id": "a-one", "sha256": "66" * 32, "uri": "hia://artifacts/one"}}
+        self.verify = mock.Mock()
+
+    def consumer(self, *, start_change=None, terminal_change=None, response=None, lost=None):
+        test = self
+        class Transport:
+            def __init__(self):
+                self.calls = []
+            def rpc(self, method, packet):
+                test.assertEqual(method, "tools/call")
+                name, args = packet["name"], packet["arguments"]
+                self.calls.append(copy.deepcopy(packet))
+                if name == "process_start":
+                    if lost == "start":
+                        raise EOFError("original start reply lost")
+                    binding = {key: value for key, value in args.items() if key != "idempotency_key"}
+                    job = {"id": "original-job-001", "execution_mode": "operator",
+                        "system_jobctl": False, "idempotency_key": args["idempotency_key"],
+                        "request_digest": sha256(integration.encoded(binding)).hexdigest(),
+                        "ssh_target": "ssh://tester@127.0.0.1:2222",
+                        **{key: args[key] for key in ("host", "executable", "args", "cwd")}}
+                    result = {"reused": False, "job": job}
+                    if start_change:
+                        start_change(result)
+                elif name == "process_wait":
+                    test.assertEqual(args, {"host": "loopback", "job_id": "original-job-001",
+                                            "timeout_seconds": 30})
+                    if lost == "terminal":
+                        raise TimeoutError("original terminal not yet known")
+                    result = {"job_id": "original-job-001", "state": "succeeded",
+                              "exit_code": 0, "terminal_publication_confirmed": True}
+                    if terminal_change:
+                        terminal_change(result)
+                else:
+                    test.fail("unexpected effect or fallback RPC: " + name)
+                return {"structuredContent": result}
+
+        def capture(transport, job, output, journal, *, directory_name):
+            self.assertEqual((job, directory_name), ("original-job-001", "native-service-output"))
+            if lost == "read":
+                raise EOFError("original stdout incomplete")
+            directory = output / directory_name
+            directory.mkdir()
+            value = {"ok": True, "value": {"original": "response"}} if response is None else response
+            raw = integration.encoded(value) + b"\n"
+            (directory / "original.stdout").write_bytes(raw)
+            return {"status": "COMPLETE", "streams": {
+                "stdout": {"path": "original.stdout", "retained_bytes": len(raw)},
+                "stderr": {"path": "original.stderr", "retained_bytes": 0}}}
+
+        transport = Transport()
+        consumer = integration.InstalledNativeLeaseConsumer(transport, self.admission, self.service,
+            self.campaign, self.root, self.journal, self.verify)
+        return consumer, transport, capture
+
+    def test_stable_owner_key_binds_full_original_request_without_a_new_retry_identity(self):
+        args = {"lease": self.lease, "arguments": [9]}
+        first = integration.installed_native_lease_request(self.admission, self.service,
+            self.campaign, 1, "invoke", args)
+        same = integration.installed_native_lease_request(self.admission, self.service,
+            self.campaign, 1, "invoke", copy.deepcopy(args))
+        self.assertEqual(first, same)
+        self.assertEqual(first["params"]["args"],
+            ["--state-root", "/actual/worker-state", "--request-stdin"])
+        self.assertEqual(first["params"]["stdin"], json.dumps({"operation": "invoke_lease",
+            "lease": self.lease, "function": "transform", "arguments": [9]},
+            sort_keys=True, separators=(",", ":")) + "\n")
+        self.assertEqual(first["params"]["timeout_seconds"], 30)
+        self.assertEqual(first["params"]["memory_max_bytes"], 1 << 30)
+        self.assertIsNone(first["params"]["nice"])
+        self.assertIsNone(first["params"]["cpu_quota_percent"])
+        changed = integration.installed_native_lease_request(self.admission, self.service,
+            self.campaign, 1, "invoke", {"lease": self.lease, "arguments": [10]})
+        self.assertEqual(first["params"]["idempotency_key"], changed["params"]["idempotency_key"])
+        self.assertNotEqual(first["request_digest"], changed["request_digest"])
+        with self.assertRaises(RuntimeError):
+            integration.installed_native_lease_request(self.admission, self.service,
+                self.campaign, 1, "invoke", {**args, "executable": "/other"})
+
+    def test_lost_start_terminal_or_output_never_issues_a_second_start_or_cleanup_effect(self):
+        for lost in ("start", "terminal", "read"):
+            with self.subTest(lost=lost):
+                consumer, transport, capture = self.consumer(lost=lost)
+                with mock.patch.object(integration, "retain_failed_worker_output", side_effect=capture):
+                    with self.assertRaises((EOFError, TimeoutError)):
+                        consumer.call("acquire", slot="scene/slot")
+                    original = copy.deepcopy(consumer.records)
+                    calls = copy.deepcopy(transport.calls)
+                    with self.assertRaisesRegex(RuntimeError, "observe the original owner"):
+                        consumer.call("release", lease=self.lease)
+                self.assertIs(consumer.blocked, True)
+                self.assertEqual(consumer.records, original)
+                self.assertEqual(transport.calls, calls)
+                self.assertEqual(sum(row["name"] == "process_start" for row in calls), 1)
+                self.assertEqual(original[0]["outcome"], "unknown")
+                self.assertEqual(original[0]["params"]["idempotency_key"], calls[0]["arguments"]["idempotency_key"])
+                retained = json.loads((self.root / "native-service-calls.json").read_bytes())
+                self.assertEqual(retained, original)
+
+    def test_original_owner_digest_mode_and_terminal_are_independent_required_facts(self):
+        changes = [
+            {"start_change": lambda value: value["job"].update(request_digest="ff" * 32)},
+            {"start_change": lambda value: value["job"].update(execution_mode="isolated")},
+            {"start_change": lambda value: value.update(retried_launch=0)},
+            {"start_change": lambda value: value.update(retried_launch=True)},
+            {"terminal_change": lambda value: value.update(state="unknown")},
+            {"terminal_change": lambda value: value.update(exit_code=False)},
+            {"terminal_change": lambda value: value.update(terminal_publication_confirmed=False)},
+            {"terminal_change": lambda value: value.update(job_id="different-owner")},
+        ]
+        for number, values in enumerate(changes):
+            with self.subTest(case=number):
+                consumer, transport, capture = self.consumer(**values)
+                with mock.patch.object(integration, "retain_failed_worker_output", side_effect=capture) as reader:
+                    with self.assertRaises(RuntimeError):
+                        consumer.call("acquire", slot="scene/slot")
+                self.assertIs(consumer.blocked, True)
+                self.assertEqual(consumer.records[0]["outcome"], "unknown")
+                reader.assert_not_called()
+                self.assertEqual(sum(row["name"] == "process_start" for row in transport.calls), 1)
+
+    def test_terminal_success_does_not_turn_domain_rejection_into_service_success(self):
+        response = {"ok": False, "error": {"code": "E_HIA_LEASE", "phase": "lease",
+            "message": "released", "retry_action": "stop", "details_artifact": None}}
+        consumer, transport, capture = self.consumer(response=response)
+        with mock.patch.object(integration, "retain_failed_worker_output", side_effect=capture):
+            actual = consumer.call("invoke", lease=self.lease, arguments=[9])
+        self.assertEqual(actual, response)
+        self.assertIs(consumer.blocked, False)
+        self.assertEqual(consumer.records[0]["outcome"], "domain_rejected")
+        self.assertEqual(self.verify.call_count, 2)
+        self.assertEqual([row["name"] for row in transport.calls], ["process_start", "process_wait"])
+
+    def test_process_success_with_malformed_domain_reply_remains_unknown(self):
+        consumer, _, capture = self.consumer(response={"ok": 1, "value": {"forged": True}})
+        with mock.patch.object(integration, "retain_failed_worker_output", side_effect=capture):
+            with self.assertRaisesRegex(RuntimeError, "complete native Service domain response"):
+                consumer.call("inspect", slot="scene/slot")
+        self.assertIs(consumer.blocked, True)
+        self.assertEqual(consumer.records[0]["outcome"], "unknown")
+        self.assertEqual(consumer.records[0]["capture"]["status"], "COMPLETE")
+
+    def snapshot(self):
+        arguments = {"catalog_sha256": "77" * 32,
+                     "observation_id": "one/original", "target_slot": "scene/slot"}
+        response = {"contract_version": "hepta.hia.agent-native.v1", "request_id": "one/original",
+            "status": "completed", "result": {"observation_id": "one/original", "target_slot": "scene/slot",
+                "current": {"generation": "18446744073709551615", "epoch": "2"},
+                "active_artifact": self.lease["artifact"], "context": "context-one",
+                "in_flight_leases": 1, "snapshot_is_adoption_authority": False,
+                "snapshot_replayed": False, "observation_delivery": "new_observation",
+                "observation_operation": {"host": "loopback", "job_id": "original-slot-job",
+                    "request_sha256": "88" * 32, "report_artifact": None}}}
+        return arguments, response
+
+    def test_snapshot_retrieval_preserves_original_generation_count_and_owner(self):
+        arguments, first = self.snapshot()
+        observed = integration.installed_native_slot_result(first, arguments, delivery="new_observation")
+        self.assertEqual(observed["in_flight_leases"], 1)
+        again = copy.deepcopy(first)
+        again["result"]["observation_delivery"] = "original_observation"
+        self.assertEqual(integration.installed_native_slot_result(again, arguments,
+            delivery="original_observation", original=first)["current"], first["result"]["current"])
+        for field, value in (("in_flight_leases", 0), ("current", {"generation": "0", "epoch": "4"}),
+                             ("observation_id", "another"), ("snapshot_replayed", True)):
+            changed = copy.deepcopy(again); changed["result"][field] = value
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                integration.installed_native_slot_result(changed, arguments,
+                    delivery="original_observation", original=first)
+        changed = copy.deepcopy(again)
+        changed["result"]["observation_operation"]["job_id"] = "replacement-job"
+        with self.assertRaises(RuntimeError):
+            integration.installed_native_slot_result(changed, arguments,
+                delivery="original_observation", original=first)
+
+    def test_unknown_or_invalid_snapshot_cannot_supply_cas_authority_or_a_fresh_observation(self):
+        arguments, first = self.snapshot()
+        cases = [{**first, "status": "unknown"}]
+        for field, value in (("snapshot_is_adoption_authority", True), ("snapshot_replayed", True),
+                             ("in_flight_leases", True), ("in_flight_leases", -1),
+                             ("in_flight_leases", 1 << 64),
+                             ("current", {"generation": "18446744073709551616", "epoch": "2"}),
+                             ("current", {"generation": "01", "epoch": "2"})):
+            changed = copy.deepcopy(first); changed["result"][field] = value; cases.append(changed)
+        for number, value in enumerate(cases):
+            with self.subTest(case=number), self.assertRaises(RuntimeError):
+                integration.installed_native_slot_result(value, arguments, delivery="new_observation")
+
+    def test_profile_hash_uses_original_serde_defaults_and_does_not_hash_locator_formatting(self):
+        profile = {"host": "loopback", "state_root": "/original/state", "optional_profile": None}
+        self.assertEqual(integration.installed_native_profile_bytes(profile),
+            b'{"artifact_roots":[],"host":"loopback","memory_max_bytes":1073741824,'
+            b'"state_root":"/original/state","timeout_seconds":120}')
+        self.assertEqual(profile["optional_profile"], None)
+
+    def service_frame(self, sections, *, magic=b"HIASCE01"):
+        # Non-executed in-memory framing bytes only, not an installed image.
+        frame = bytearray(104)
+        frame[:8] = magic
+        for index, section in enumerate(sections):
+            struct.pack_into("<Q", frame, 16 + index * 8, len(frame))
+            frame.extend(struct.pack("<Q", len(section)) + section)
+        struct.pack_into("<Q", frame, 8, len(frame))
+        raw = bytearray(176) + frame + struct.pack("<Q", len(frame))
+        raw[:8] = b"\x7fELF\x02\x01\x01\x00"
+        struct.pack_into("<HHIQQQIHHHHHH", raw, 16,
+                        2, 62, 1, 0x4000b0, 64, 0, 0, 64, 56, 2, 0, 0, 0)
+        struct.pack_into("<IIQQQQQQ", raw, 64, 1, 5, 0, 0x400000, 0x400000, len(raw), len(raw), 4096)
+        struct.pack_into("<IIQQQQQQ", raw, 120, 0x6474e551, 6, 0, 0, 0, 0, 0, 16)
+        return bytes(raw), bytes(frame)
+
+    def test_service_frame_has_its_own_magic_and_exact_contiguous_eleven_sections(self):
+        sections = [bytes([number]) * number for number in range(11)]
+        raw, frame = self.service_frame(sections)
+        self.assertEqual(integration.installed_native_service_configuration(raw), (frame, sections))
+        wrong_magic, _ = self.service_frame(sections, magic=b"HIAWEC01")
+        cases = [wrong_magic, raw[:-1], raw + b"extra"]
+        changed = bytearray(raw); struct.pack_into("<Q", changed, 176 + 16 + 8 * 3, 104); cases.append(changed)
+        changed = bytearray(raw); struct.pack_into("<I", changed, 68, 7); cases.append(changed)
+        for number, value in enumerate(cases):
+            with self.subTest(case=number), self.assertRaises((RuntimeError, struct.error)):
+                integration.installed_native_service_configuration(value)
+
+    def test_capsule_binds_all_roles_full_catalogue_identity_and_artifact_roots(self):
+        catalog = b'{"complete":"source-catalogue-data"}\n'
+        identity = {"catalog_sha256": sha256(catalog).hexdigest(), "backend_sha256": "22" * 32,
+                    "worker_sha256": "33" * 32, "native_helpers_sha256": "44" * 32}
+        ident = integration.encoded(identity)
+        pins = b"".join(identity[name].encode() for name in (
+            "catalog_sha256", "backend_sha256", "worker_sha256", "native_helpers_sha256"))
+        dossier = struct.pack("<8s6Q", b"HIARWD01", 4300, 1, len(catalog), len(ident), len(ident), 0)
+        dossier += pins + catalog + ident + ident
+        discovery = "55" * 32
+        configuration = integration.encoded({"id": "hia-artifact-v1", "sha256": discovery})
+        roots = ["/original/artifacts"]
+        artifact = b"HIARAC01" + discovery.encode() + struct.pack("<QQ", len(configuration), 1)
+        artifact += configuration + struct.pack("<Q", len(roots[0])) + roots[0].encode()
+        bootstrap, documents = b"retained-bootstrap", b"retained-documents"
+        roles = ["hia-role-" + str(n) for n in range(45)]
+        members = {name: {"bytes": 64 + n, "sha256": f"{n + 1:064x}"} for n, name in enumerate(roles)}
+        table = b"".join(struct.pack("<QQ32s", n + 1, members[name]["bytes"],
+                                    bytes.fromhex(members[name]["sha256"])) for n, name in enumerate(roles))
+        raw = struct.pack("<8s6Q", b"HIASCP01", 1, 45, len(dossier), len(bootstrap), len(documents), len(artifact))
+        raw += table + dossier + bootstrap + documents + artifact
+        args = dict(catalog=catalog, identity=identity, roots=roots, roles=roles, members=members)
+        result = integration.installed_native_service_capsule(raw, **args)
+        self.assertEqual(result["roles"][-1]["ordinal"], 45)
+        self.assertIs(result["native_semantics_executed_by_capture"], False)
+        for field, changed in (("catalog", catalog + b" "), ("roots", ["/other"]),
+                               ("roles", list(reversed(roles))),
+                               ("identity", {**identity, "worker_sha256": "aa" * 32})):
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                integration.installed_native_service_capsule(raw, **{**args, field: changed})
+        for changed in (raw + b"trailing", b"HIANCP01" + raw[8:], raw[:-1]):
+            with self.assertRaises(RuntimeError):
+                integration.installed_native_service_capsule(changed, **args)

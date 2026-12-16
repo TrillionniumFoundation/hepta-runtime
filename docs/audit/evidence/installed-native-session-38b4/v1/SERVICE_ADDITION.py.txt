@@ -1,0 +1,206 @@
+
+
+def installed_native_service_configuration(raw):
+    """Read the existing HIASCE01 entry; this is not a Worker HIAWEC01 frame."""
+    require(184 <= len(raw) <= 1 << 20 and raw[:8] == b"\x7fELF\x02\x01\x01\x00",
+            "bounded native Service ELF required")
+    require(struct.unpack_from("<HHIQQQIHHHHHH", raw, 16)
+                == (2, 62, 1, 0x4000b0, 64, 0, 0, 64, 56, 2, 0, 0, 0)
+            and struct.unpack_from("<IIQQQQQQ", raw, 64)
+                == (1, 5, 0, 0x400000, 0x400000, len(raw), len(raw), 4096)
+            and struct.unpack_from("<IIQQQQQQ", raw, 120)
+                == (0x6474e551, 6, 0, 0, 0, 0, 0, 16),
+            "native Service complete ELF header, RX image or stack declaration differs")
+    size, = struct.unpack_from("<Q", raw, len(raw) - 8)
+    require(104 <= size <= len(raw) - 184, "native Service configuration extent differs")
+    frame = raw[-8-size:-8]
+    require(frame[:8] == b"HIASCE01" and struct.unpack_from("<Q", frame, 8)[0] == len(frame),
+            "native Service configuration header differs")
+    at, sections = 104, []
+    for index in range(11):
+        offset, = struct.unpack_from("<Q", frame, 16 + index * 8)
+        require(offset == at and len(frame) - at >= 8,
+                "native Service configuration sections differ")
+        count, = struct.unpack_from("<Q", frame, at)
+        at += 8
+        require(count <= len(frame) - at, "truncated native Service configuration section")
+        sections.append(frame[at:at + count])
+        at += count
+    require(at == len(frame), "native Service configuration has trailing bytes")
+    return frame, sections
+
+
+def installed_native_service_capsule(raw, *, catalog, identity, roots, roles, members):
+    """Bind the real mode-5 Service frame to its catalogue, roots and installed roles.
+
+    This checks immutable data links, not the semantics of any executable. The
+    complete raw capsule is independently pinned by the original inventory and
+    entry. Bootstrap/documents remain their original retained byte segments.
+    """
+    require(56 <= len(raw) <= 2 << 20 and len(roles) == 45
+            and len(set(roles)) == len(roles), "bounded native Service capsule and 45 roles required")
+    magic, version, count, dossier_bytes, bootstrap_bytes, document_bytes, artifact_bytes = \
+        struct.unpack_from("<8s6Q", raw)
+    require(magic == b"HIASCP01" and version == 1 and count == len(roles)
+            and 56 + count * 48 + dossier_bytes + bootstrap_bytes + document_bytes + artifact_bytes == len(raw),
+            "Service capsule kind, role count or complete extents differ")
+    rows = []
+    for index, role in enumerate(roles):
+        ordinal, size, pin = struct.unpack_from("<QQ32s", raw, 56 + 48 * index)
+        require(ordinal == index + 1 and 64 <= size <= 8 << 20
+                and role in members and members[role]["bytes"] == size
+                and members[role]["sha256"] == pin.hex(),
+                "native Service role differs from its actual installed member: " + role)
+        rows.append({"ordinal": ordinal, "role": role, "bytes": size, "sha256": pin.hex()})
+    at = 56 + count * 48
+    parts = []
+    for size in (dossier_bytes, bootstrap_bytes, document_bytes, artifact_bytes):
+        parts.append(raw[at:at + size])
+        at += size
+    dossier, bootstrap, documents, artifact = parts
+    require(len(dossier) >= 312, "complete original Service dossier required")
+    magic, operation, version, catalog_bytes, first_bytes, second_bytes, reserved = \
+        struct.unpack_from("<8s6Q", dossier)
+    require(magic == b"HIARWD01" and operation == 4300 and version == 1 and reserved == 0
+            and catalog_bytes == len(catalog)
+            and 312 + catalog_bytes + first_bytes + second_bytes == len(dossier),
+            "Service dossier header or complete source extents differ")
+    pins = b"".join(identity[name].encode("ascii") for name in (
+        "catalog_sha256", "backend_sha256", "worker_sha256", "native_helpers_sha256"))
+    require(dossier[56:312] == pins and dossier[312:312 + catalog_bytes] == catalog,
+            "Service dossier does not contain this complete selected catalogue and identity")
+    first = dossier[312 + catalog_bytes:312 + catalog_bytes + first_bytes]
+    second = dossier[312 + catalog_bytes + first_bytes:]
+    require(first == second == encoded(identity),
+            "Service dossier identities do not match the installed Worker")
+    require(len(artifact) >= 88 and artifact[:8] == b"HIARAC01",
+            "complete native Service artifact capture required")
+    config_bytes, root_count = struct.unpack_from("<QQ", artifact, 72)
+    require(root_count == len(roots) and root_count <= 32
+            and config_bytes <= len(artifact) - 88,
+            "Service artifact-root count or configuration extent differs")
+    manifest_pin = artifact[8:72].decode("ascii", errors="strict")
+    require(re.fullmatch(r"[0-9a-f]{64}", manifest_pin) is not None
+            and artifact[88:88 + config_bytes] == encoded({
+                "id": "hia-artifact-v1", "sha256": manifest_pin}),
+            "Service discovery artifact and its configuration do not bind the same body")
+    at, actual_roots = 88 + config_bytes, []
+    for _ in range(root_count):
+        require(len(artifact) - at >= 8, "truncated Service artifact root")
+        size, = struct.unpack_from("<Q", artifact, at)
+        at += 8
+        require(1 <= size <= 4095 and size <= len(artifact) - at,
+                "Service artifact root extent differs")
+        path = artifact[at:at + size].decode("utf-8", errors="strict")
+        require(path.startswith("/") and "\0" not in path,
+                "absolute native Service artifact root required")
+        actual_roots.append(path)
+        at += size
+    require(at == len(artifact) and actual_roots == roots,
+            "Service and Worker do not use the same actual artifact roots")
+    return {"roles": rows, "catalog_sha256": sha256(catalog).hexdigest(),
+        "identity": identity, "artifact_roots": actual_roots,
+        "sections": {name: {"bytes": len(value), "sha256": sha256(value).hexdigest()}
+                     for name, value in zip(("dossier", "bootstrap", "documents", "artifact"), parts)},
+        "native_semantics_executed_by_capture": False}
+
+
+def capture_installed_native_service(hepta, admission, stack):
+    """Hold the installed Service's actual inputs through the existing nofollow reader."""
+    from tools import hia_worker_release_subject as release
+    subject = admission["subject"]
+    root = release._absolute(subject["worker"]["installation_root"])
+    root_fd = stack.enter_context(release.directory(root))
+    root_stamp = release._stamp(os.fstat(root_fd))
+    expected_inventory = subject["worker"]["inventory"]
+    deadline = time.monotonic() + 120
+    require(release.inventory(root_fd, deadline) == expected_inventory,
+            "complete original installation changed before Service capture")
+    inventory = {row["path"]: row for row in expected_inventory["files"]}
+    require(len(inventory) == len(expected_inventory["files"]),
+            "duplicate installed member paths")
+    author_path = hepta / "tools/generate_hia_worker_install_service_slot_lease.py"
+    author = author_path.read_bytes()
+    nodes = [node for node in ast.parse(author).body if isinstance(node, ast.Assign)
+             and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
+             and node.targets[0].id == "ROLES"]
+    require(len(nodes) == 1, "selected normal Service author must declare its one ordered role domain")
+    roles = ast.literal_eval(nodes[0].value)
+    require(type(roles) is list and len(roles) == 45
+            and all(type(name) is str and re.fullmatch(r"hia-[a-z0-9-]+", name) for name in roles)
+            and len(set(roles)) == len(roles), "selected native Service role domain differs")
+    held, members, payloads = [], {}, {}
+    package = subject["collection"]["sha256"]
+    store = "store/" + package + "/"
+
+    def take(label, relative, maximum, mode, *, retain=True):
+        require(relative in inventory, "same original installation lacks Service member: " + relative)
+        fd = stack.enter_context(release.ordinary(root_fd, relative))
+        info = os.fstat(fd)
+        require(info.st_nlink == 1 and stat.S_IMODE(info.st_mode) == mode,
+                "Service member must retain its original sole file identity and mode")
+        row, raw, stamp = release._read(fd, maximum, deadline, retain=retain)
+        require({"path": relative, **row} == inventory[relative],
+                "actual Service member differs from the complete original inventory: " + relative)
+        held.append((relative, fd, stamp))
+        members[label] = {"path": relative, **row, "physical": list(stamp)}
+        if retain:
+            payloads[label] = raw
+
+    take("hia-service-slot-lease", "hia-service-slot-lease", 1 << 20, 0o500)
+    take("capsule", "service-slot-lease-capsule.bin", 2 << 20, 0o400)
+    take("descriptor", "service-slot-lease.json", 1 << 20, 0o400)
+    take("launcher", store + "hia-service-slot-lease-launcher", 1 << 20, 0o400)
+    take("profile", "worker.json", 1 << 20, subject["worker"]["profile"]["mode"])
+    for role in roles:
+        take(role, store + role, 8 << 20, 0o400, retain=False)
+    require(len({(stamp[0], stamp[1]) for _, _, stamp in held}) == len(held),
+            "Service members must retain distinct original physical file identities")
+    frame, sections = installed_native_service_configuration(payloads["hia-service-slot-lease"])
+    require(sections == [b"worker.json\0", payloads["profile"], store.encode()[:-1] + b"\0",
+                b"service-slot-lease-capsule.bin\0" + members["capsule"]["sha256"].encode() + b"\0",
+                payloads["launcher"], encoded(subject["identity"]) + b"\n",
+                b"--request-stdin\0", b"", b"--state-root\0", b"", b"--installation-manifest\0"],
+            "Service entry configuration is not paired with this original native installation")
+    require(subject["worker"]["profile"]["path"] == "worker.json"
+            and all(members["profile"][name] == subject["worker"]["profile"][name]
+                    for name in ("bytes", "mode", "sha256")),
+            "Service and Worker use different installed native profiles")
+    descriptor = {"capsule": "service-slot-lease-capsule.bin",
+        "capsule_sha256": members["capsule"]["sha256"], "json_maximum": 8388608,
+        "launcher": store + "hia-service-slot-lease-launcher",
+        "launcher_sha256": members["launcher"]["sha256"],
+        "methods": ["inspect_slot", "acquire_slot", "invoke_lease", "release_slot"],
+        "release": store[:-1], "schema": "hepta.hia.service-slot-lease-installation.v1",
+        "typed_magic": "HIASLT01", "typed_maximum": 1025166312}
+    require(payloads["descriptor"] == encoded(descriptor) + b"\n",
+            "actual Service mode-7 descriptor differs from its original capsule, launcher or release")
+    catalogue = (hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json").read_bytes()
+    require(sha256(catalogue).hexdigest() == admission["catalog_sha256"],
+            "selected actual native catalogue changed")
+    capsule = installed_native_service_capsule(payloads["capsule"], catalog=catalogue,
+        identity=subject["identity"], roots=subject["artifact_roots"], roles=roles, members=members)
+
+    def verify(*, full_inventory=False):
+        with release.directory(root) as named_root:
+            require(release._stamp(os.fstat(named_root)) == root_stamp
+                    == release._stamp(os.fstat(root_fd)),
+                    "original installation root physical identity changed")
+        for relative, fd, stamp in held:
+            with release.ordinary(root_fd, relative) as named:
+                require(release._stamp(os.fstat(fd)) == stamp
+                        == release._stamp(os.fstat(named)),
+                        "original installed Service input changed: " + relative)
+        require(author_path.read_bytes() == author,
+                "selected Service normal author changed after its role declaration was captured")
+        if full_inventory:
+            require(release.inventory(root_fd, time.monotonic() + 120) == expected_inventory,
+                    "complete original installed inventory changed during the Session")
+
+    verify()
+    return {"executable": str(Path(root) / "hia-service-slot-lease"),
+        "normal_author": {"path": str(author_path), "bytes": len(author),
+                          "sha256": sha256(author).hexdigest()},
+        "configuration_sha256": sha256(frame).hexdigest(), "members": members,
+        "descriptor": descriptor, "capsule": capsule,
+        "source_data_capture_only": True}, verify
