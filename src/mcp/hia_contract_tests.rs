@@ -1072,7 +1072,10 @@ fn slot_lease_count_preserves_the_exact_unsigned_wire_boundary() {
 		"\"1\"",
 	] {
 		let value: Value = serde_json::from_str(text).unwrap();
-		assert!(check(schema, &value, "in_flight_leases", 0).is_err(), "{text}");
+		assert!(
+			check(schema, &value, "in_flight_leases", 0).is_err(),
+			"{text}"
+		);
 	}
 }
 
