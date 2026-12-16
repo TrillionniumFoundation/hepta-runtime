@@ -1,8 +1,0 @@
-
-// Admission observation entry. Original parser functions and assertions are unchanged.
-pub fn oracle_admission_entry(input: &serde_json::Value) -> serde_json::Value {
-    match parser::oracle_admission_entry(input) {
-        Ok(value) => value,
-        Err(error) => serde_json::json!({"ok":false,"stage":"adapter","error":format!("{error:#}")}),
-    }
-}
