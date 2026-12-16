@@ -1,0 +1,223 @@
+{
+  "schema": "wsp-weightcode-hepta-source-review-v1",
+  "review_kind": "static source and mathematics only",
+  "execution": {
+    "new_models": 0,
+    "new_forward_calls": 0,
+    "new_optimizers": 0,
+    "new_native_calls": 0,
+    "new_H_calls": 0,
+    "new_provider_calls": 0,
+    "new_installations": 0,
+    "ref_mutations": 0
+  },
+  "scope": {
+    "paper": "https://arxiv.org/html/2611.25476v2",
+    "program_replay": "published program, not a new LLM search",
+    "rea": "official README and selected evidence/unknown/deadline contract sections; no executable capability audit",
+    "hepta": "frozen fit53 Actor/task/physical-head interface only; no private tensors or full checkpoint decoded"
+  },
+  "sources": [
+    {
+      "id": "WC_README",
+      "repository": "Gen-Verse/WeightCode",
+      "commit": "297c24db4b63c09a78d3552ac5f90865eaf95c9a",
+      "path": "README.md",
+      "git_blob": "a6e3545c7b53ec404ff7015f7015913624c7925a",
+      "bytes": 23397,
+      "sha256": "9c23ce0c3d102e589e9c5cb745c2e6e3e04cafc0e63134ce142c09a3978ab77a",
+      "url": "https://github.com/Gen-Verse/WeightCode/blob/297c24db4b63c09a78d3552ac5f90865eaf95c9a/README.md"
+    },
+    {
+      "id": "WC_SCAN_EXAMPLE",
+      "repository": "Gen-Verse/WeightCode",
+      "commit": "297c24db4b63c09a78d3552ac5f90865eaf95c9a",
+      "path": "weightcode/examples/scan.py",
+      "git_blob": "b46996b919cb6caa85337628f27ee84d0fa53299",
+      "bytes": 8286,
+      "sha256": "a6590ddb909dbe26b414a3321651dfdf247730bf39d5ab48aa39feadeaff11bd",
+      "url": "https://github.com/Gen-Verse/WeightCode/blob/297c24db4b63c09a78d3552ac5f90865eaf95c9a/weightcode/examples/scan.py"
+    },
+    {
+      "id": "WC_REPLAY",
+      "repository": "Gen-Verse/WeightCode",
+      "commit": "297c24db4b63c09a78d3552ac5f90865eaf95c9a",
+      "path": "weightcode/examples/replay.py",
+      "git_blob": "908b0d3c248a182234ba9fd29529fc51ccf11a3d",
+      "bytes": 8438,
+      "sha256": "76c85965728574793434f9c09af01b0d4ac7c89a9b551aef5648fb0186bac02b",
+      "url": "https://github.com/Gen-Verse/WeightCode/blob/297c24db4b63c09a78d3552ac5f90865eaf95c9a/weightcode/examples/replay.py"
+    },
+    {
+      "id": "WC_FETCH",
+      "repository": "Gen-Verse/WeightCode",
+      "commit": "297c24db4b63c09a78d3552ac5f90865eaf95c9a",
+      "path": "weightcode/examples/fetch.py",
+      "git_blob": "9d86c517d5950e4f2d4863931e88eef87652daf7",
+      "bytes": 5106,
+      "sha256": "097c377599673444c545428a62f4c807888af2f2e11f4f8f6ecc0995fcc03694",
+      "url": "https://github.com/Gen-Verse/WeightCode/blob/297c24db4b63c09a78d3552ac5f90865eaf95c9a/weightcode/examples/fetch.py"
+    },
+    {
+      "id": "WC_PROGRAM_RUNNER",
+      "repository": "Gen-Verse/WeightCode",
+      "commit": "297c24db4b63c09a78d3552ac5f90865eaf95c9a",
+      "path": "weightcode/harness/program.py",
+      "git_blob": "6c3fbfc6e531c8b9a905ba05dc7e58c081f9247e",
+      "bytes": 17266,
+      "sha256": "97274004377a5e74a2f757f43cb804eaa8309d309da00aa741ddc0c499f124de",
+      "url": "https://github.com/Gen-Verse/WeightCode/blob/297c24db4b63c09a78d3552ac5f90865eaf95c9a/weightcode/harness/program.py"
+    },
+    {
+      "id": "WC_PROGRAM_DRIVER",
+      "repository": "Gen-Verse/WeightCode",
+      "commit": "297c24db4b63c09a78d3552ac5f90865eaf95c9a",
+      "path": "weightcode/sandbox/program_driver.py",
+      "git_blob": "3a204c68266a20fad97351c2d517b0a2c9c2ff39",
+      "bytes": 9711,
+      "sha256": "c6f5bbc07cf895af3b50fef2af168e56f26dbace2217ad1258932af0b7d7b0cb",
+      "url": "https://github.com/Gen-Verse/WeightCode/blob/297c24db4b63c09a78d3552ac5f90865eaf95c9a/weightcode/sandbox/program_driver.py"
+    },
+    {
+      "id": "WC_SEQSKILL",
+      "repository": "Gen-Verse/WeightCode",
+      "commit": "297c24db4b63c09a78d3552ac5f90865eaf95c9a",
+      "path": "weightcode/harness/seqskill.py",
+      "git_blob": "c43a4e5e7179a3718b968dc478cd5b315e9c2209",
+      "bytes": 37206,
+      "sha256": "37578fea399f54de47e36e320117e605de672c07f2dc6c9a35e39bcc33fb45da",
+      "url": "https://github.com/Gen-Verse/WeightCode/blob/297c24db4b63c09a78d3552ac5f90865eaf95c9a/weightcode/harness/seqskill.py"
+    },
+    {
+      "id": "WC_SCANSKILL",
+      "repository": "Gen-Verse/WeightCode",
+      "commit": "297c24db4b63c09a78d3552ac5f90865eaf95c9a",
+      "path": "weightcode/evalkit/scanskill.py",
+      "git_blob": "d62190ef41627f80cc77042bbd2095c0cabc492f",
+      "bytes": 46539,
+      "sha256": "f7b557e68730b61b9e52625b2fafe4f4e576de02c909dac71e7e496f54c1ec2b",
+      "url": "https://github.com/Gen-Verse/WeightCode/blob/297c24db4b63c09a78d3552ac5f90865eaf95c9a/weightcode/evalkit/scanskill.py"
+    },
+    {
+      "id": "WC_PATCH_CHECK",
+      "repository": "Gen-Verse/WeightCode",
+      "commit": "297c24db4b63c09a78d3552ac5f90865eaf95c9a",
+      "path": "weightcode/evalkit/patch_check.py",
+      "git_blob": "a5fbd9622e506f7c657ef68d08467cbf52f14998",
+      "bytes": 13201,
+      "sha256": "f0d702dc274db6529fcb7b149d07b41749bf2e41f0b0cd2b7e6d2bed48a83ab2",
+      "url": "https://github.com/Gen-Verse/WeightCode/blob/297c24db4b63c09a78d3552ac5f90865eaf95c9a/weightcode/evalkit/patch_check.py"
+    },
+    {
+      "id": "REA_README",
+      "repository": "morluto/rea",
+      "commit": "32e1378f00d0f89f5ae3d25d17040cca64bd8fbe",
+      "path": "README.md",
+      "git_blob": "4d7aeb6c76754bad6de801c5cd08c1258fa2225f",
+      "bytes": 13836,
+      "sha256": "d55c16ac15f80966c5e4d1d04529d772e38e62ec4755bd68f66e4734aab77937",
+      "url": "https://github.com/morluto/rea/blob/32e1378f00d0f89f5ae3d25d17040cca64bd8fbe/README.md"
+    },
+    {
+      "id": "REA_CONTRACTS",
+      "repository": "morluto/rea",
+      "commit": "32e1378f00d0f89f5ae3d25d17040cca64bd8fbe",
+      "path": "docs/reference/mcp-contracts.md",
+      "git_blob": "0b50c3af51cf7b7dfffbf89350fc649a074012d8",
+      "bytes": 194913,
+      "sha256": "0f65b8b1ab005a9bae4a0953af2be3dc689986ea6842512418ab9233bdf9b5a6",
+      "url": "https://github.com/morluto/rea/blob/32e1378f00d0f89f5ae3d25d17040cca64bd8fbe/docs/reference/mcp-contracts.md"
+    },
+    {
+      "id": "WC_SCAN_PROGRAM",
+      "repository": "Boom5426/WeightCode (Hugging Face dataset)",
+      "revision": "4c27541829737b8a4c438634d12792043409706d",
+      "path": "records/sessions/s9be29c2c302e4daa/final/centroid_meanrow_floor.py",
+      "url": "https://huggingface.co/datasets/Boom5426/WeightCode/blob/4c27541829737b8a4c438634d12792043409706d/records/sessions/s9be29c2c302e4daa/final/centroid_meanrow_floor.py",
+      "archival_repository": "TrillionniumFoundation/heptatrader",
+      "archival_blob": "99a2c048873507fc19625c2f05e3076f371b589a",
+      "bytes": 6851,
+      "sha256": "b003c6b9e7a03a3d367633b600cb2ca8cac11cde428ea12b55bdc60362fc5320"
+    },
+    {
+      "id": "WC_SCAN_FORWARD",
+      "repository": "Boom5426/WeightCode (Hugging Face dataset)",
+      "revision": "4c27541829737b8a4c438634d12792043409706d",
+      "path": "weights/instances/ncc5c260f/forward.py",
+      "url": "https://huggingface.co/datasets/Boom5426/WeightCode/blob/4c27541829737b8a4c438634d12792043409706d/weights/instances/ncc5c260f/forward.py",
+      "archival_repository": "TrillionniumFoundation/heptatrader",
+      "archival_blob": "088d452fab4aee02e2699d3c26dab6edd3e9845b",
+      "bytes": 5919,
+      "sha256": "ea46799a4674ee314adccd652eb8417604347d4ec8fd4f4ca55ba70113a897f0"
+    },
+    {
+      "id": "WC_SCAN_MODEL_SPEC",
+      "repository": "Boom5426/WeightCode (Hugging Face dataset)",
+      "revision": "4c27541829737b8a4c438634d12792043409706d",
+      "path": "weights/instances/ncc5c260f/model_spec.json",
+      "url": "https://huggingface.co/datasets/Boom5426/WeightCode/blob/4c27541829737b8a4c438634d12792043409706d/weights/instances/ncc5c260f/model_spec.json",
+      "archival_repository": "TrillionniumFoundation/heptatrader",
+      "archival_blob": "243d203b49a26b0ea113bc1f03c2ddd95172dae4",
+      "bytes": 15796,
+      "sha256": "817c54f5c87ad2fa362c900eb9c8dc4b578e73fd3997ee0655858e478b72b559"
+    },
+    {
+      "id": "WC_SCAN_RUN",
+      "repository": "Boom5426/WeightCode (Hugging Face dataset)",
+      "revision": "4c27541829737b8a4c438634d12792043409706d",
+      "path": "records/sessions/s9be29c2c302e4daa/run.json",
+      "url": "https://huggingface.co/datasets/Boom5426/WeightCode/blob/4c27541829737b8a4c438634d12792043409706d/records/sessions/s9be29c2c302e4daa/run.json",
+      "archival_repository": "TrillionniumFoundation/heptatrader",
+      "archival_blob": "a0e8e8e73145639961e8eb26f9e133f408430769",
+      "bytes": 1910,
+      "sha256": "118bb98df45255513895edfb3a287b4c378a8b84682c93c26f303f0616cd95b6"
+    },
+    {
+      "id": "WC_SCAN_PRIVATE_RECORD",
+      "repository": "Boom5426/WeightCode (Hugging Face dataset)",
+      "revision": "4c27541829737b8a4c438634d12792043409706d",
+      "path": "weights/instances/ncc5c260f/private.json",
+      "url": "https://huggingface.co/datasets/Boom5426/WeightCode/blob/4c27541829737b8a4c438634d12792043409706d/weights/instances/ncc5c260f/private.json",
+      "archival_repository": "TrillionniumFoundation/heptatrader",
+      "archival_blob": "6037471093456e2745197e538059bafd46fc64e3",
+      "bytes": 6008,
+      "sha256": "84221d868733d272904dd9bf3b3b36b617c22c36304345bf9e2f8a6cead36352"
+    },
+    {
+      "id": "HEPTA_FIT53_ACTOR",
+      "repository": "TrillionniumFoundation/hepta-private-ci",
+      "git_blob": "2932f1207d7a4a70e5eaddc976f23d088daa0de6",
+      "bytes": 4445,
+      "sha256": "c91ef40c484000e2a2b923425467c03fbbfb4e15a1f54856f6c850f9242c8e26",
+      "publication_policy": "identity and interface summary only; no original checkpoint or private tensor data copied"
+    },
+    {
+      "id": "HEPTA_FIT53_TASK",
+      "repository": "TrillionniumFoundation/hepta-private-ci",
+      "git_blob": "0a9797e183420035d18cc027e4bb32f43a9c2db4",
+      "bytes": 12845,
+      "sha256": "51139ba57004f2a5d69381af2f781b3717404318f122d8b6bec8416004efffa5",
+      "publication_policy": "identity and interface summary only; no original checkpoint or private tensor data copied"
+    },
+    {
+      "id": "HEPTA_PHYSICAL196_ADAPTER",
+      "repository": "TrillionniumFoundation/hepta-runtime",
+      "git_blob": "1b5f06ed3c71a7f3667c570aab98c8549a3b2923",
+      "bytes": 6140,
+      "sha256": "ea5361dc7a5d8f1d613fa4a473cc802eb875b72f3906be35d3d83705f5b81ddb",
+      "publication_policy": "identity and interface summary only; no original checkpoint or private tensor data copied"
+    }
+  ],
+  "read_failure_preserved": {
+    "path": "morluto/rea/docs/mcp-contracts.md",
+    "result": "404; corrected to README-linked docs/reference/mcp-contracts.md",
+    "semantics": "failed source lookup, not runtime/tool failure"
+  },
+  "raw_byte_policy": "Original source and metadata text stored unchanged; original large numeric fields are not reserialized into this review. Own counts are small exact integers.",
+  "inherited_actual_status": {
+    "source": "root status message; no host-log re-read in this review",
+    "attempt": "original AI395 SCAN replay",
+    "outcome": "systemd-oomd termination around 63.6s involving four processes; no owner receipt or final result",
+    "scientific_claim": "not reproduced; no actual completed forward count inferred"
+  }
+}

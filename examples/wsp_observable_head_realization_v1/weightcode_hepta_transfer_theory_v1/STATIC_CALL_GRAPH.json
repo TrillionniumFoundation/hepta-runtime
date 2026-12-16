@@ -1,0 +1,97 @@
+{
+  "schema": "wsp-weightcode-scan-static-callgraph-v1",
+  "repository": "Gen-Verse/WeightCode",
+  "commit": "297c24db4b63c09a78d3552ac5f90865eaf95c9a",
+  "program_sha256": "b003c6b9e7a03a3d367633b600cb2ca8cac11cde428ea12b55bdc60362fc5320",
+  "forward_sha256": "ea46799a4674ee314adccd652eb8417604347d4ec8fd4f4ca55ba70113a897f0",
+  "method": "source-level integer counting; did not import or execute upstream code, construct arrays, or generate examples",
+  "default_readout_batch": 1024,
+  "forward_inner_chunk": 512,
+  "counts": [
+    {
+      "stage": "experience validation",
+      "source": "weightcode/harness/seqskill.py:349-402; evalkit/scanskill.py:176-185; evalkit/patch_check.py:51-69",
+      "top_level_forward_calls": 2,
+      "rows": 65,
+      "inner_chunks": 2,
+      "parts": [
+        1,
+        64
+      ]
+    },
+    {
+      "stage": "update old labels diagnostic",
+      "source": "published program line87",
+      "top_level_forward_calls": 1,
+      "rows": 64,
+      "inner_chunks": 1
+    },
+    {
+      "stage": "update grammar reference and centroid-jump",
+      "source": "published program lines95-107",
+      "top_level_forward_calls": 2,
+      "rows": 1928,
+      "inner_chunks": 4,
+      "parts": [
+        964,
+        964
+      ]
+    },
+    {
+      "stage": "update complete jump-free grammar",
+      "source": "published program lines118-131",
+      "top_level_forward_calls": 7,
+      "rows": 13203,
+      "inner_chunks": 26,
+      "outer_batch": 2048,
+      "parts": [
+        2048,
+        2048,
+        2048,
+        2048,
+        2048,
+        2048,
+        915
+      ]
+    },
+    {
+      "stage": "original and child test readout",
+      "source": "weightcode/examples/scan.py:run -> evalkit/scanskill.py:767-789 -> evalkit/patch_check.py:51-69",
+      "top_level_forward_calls": 8,
+      "rows": 7136,
+      "inner_chunks": 16,
+      "per_model_parts": [
+        1024,
+        1024,
+        520,
+        1000
+      ]
+    }
+  ],
+  "totals": {
+    "top_level_forward_calls": 20,
+    "rows": 22396,
+    "inner_chunks": 49
+  },
+  "update_only": {
+    "top_level_forward_calls": 10,
+    "rows": 15195,
+    "inner_chunks": 31
+  },
+  "grammar": {
+    "all_V": 34,
+    "all_S": 102,
+    "all_C": 20910,
+    "no_jump_V": 27,
+    "no_jump_S": 81,
+    "no_jump_C": 13203,
+    "jump_not_bare_C": 7706,
+    "stride": 8,
+    "sampled_C": 964
+  },
+  "single_update_authority": {
+    "source": "weightcode/sandbox/program_driver.py:176; harness/program.py:248-260; examples/replay.py:replay_session",
+    "calls": 1
+  },
+  "scope": "Complete successful original default reproduction path. Static budget only; no claim these calls completed before the original OOM. Model internal linear operations are not counted as top-level forward calls."
+}
