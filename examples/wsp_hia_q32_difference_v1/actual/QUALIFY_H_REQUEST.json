@@ -1,0 +1,24 @@
+{
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "# Copyright 2026 Muvon Un Limited\n# SPDX-License-Identifier: Apache-2.0\n\"\"\"Exact stdlib-only source check before importing the task owner.\"\"\"\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport runpy\nimport stat\nimport sys\nSOURCE=Path(\"/home/qq/wsp_hia_q32_difference_20261215_5177_v1/source_v1\")\ndef read(path,limit):\n    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC|os.O_NONBLOCK)\n    with os.fdopen(fd,\"rb\") as stream:\n        before=os.fstat(stream.fileno())\n        if not stat.S_ISREG(before.st_mode) or before.st_size>limit or before.st_nlink!=1:\n            raise ValueError(\"bounded private regular source required\")\n        value=stream.read(limit+1);after=os.fstat(stream.fileno())\n    stamp=lambda x:(x.st_dev,x.st_ino,x.st_size,x.st_mtime_ns,x.st_ctime_ns)\n    if stamp(before)!=stamp(after) or stamp(before)!=stamp(path.stat()) or len(value)>limit:\n        raise ValueError(\"source identity changed during read\")\n    return value\ndef pin(raw):\n    return {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()}\nif len(sys.argv) not in (4,5) or sys.argv[1] not in (\"build\",\"qualify\"):\n    raise ValueError(\"phase/exact-seal/exact-protocol/[new-build-binding] required\")\nseal_raw=read(SOURCE/\"SOURCE_SEAL.json\",65536)\nif pin(seal_raw)[\"sha256\"]!=sys.argv[2]:\n    raise ValueError(\"root-reviewed source seal\")\nseal=json.loads(seal_raw)\nif seal[\"schema\"]!=\"wsp-hia-q32-difference-source-seal-v1\":\n    raise ValueError(\"source seal schema\")\nfor name,expected in seal[\"files\"].items():\n    parts=Path(name).parts\n    if not parts or any(x in (\"\",\".\",\"..\") or x.startswith(\".\") for x in parts) or Path(name).is_absolute():\n        raise ValueError(\"safe source role\")\n    if pin(read(SOURCE/name,1048576))!=expected:\n        raise ValueError(\"sealed source differs: \"+name)\nif pin(read(SOURCE/\"PROTOCOL_FROZEN.json\",65536))[\"sha256\"]!=sys.argv[3]:\n    raise ValueError(\"root-reviewed protocol\")\nargs=[str(SOURCE/\"run_owner.py\"),sys.argv[1],\"--source-seal-sha256\",sys.argv[2],\n      \"--protocol-sha256\",sys.argv[3]]\nif len(sys.argv)==5:\n    args+=[\"--build-binding-sha256\",sys.argv[4]]\nsys.argv=args\nrunpy.run_path(str(SOURCE/\"run_owner.py\"),run_name=\"__main__\")\n",
+    "qualify",
+    "a245e5e7a15a36423dcac61b8513b51e3b06dbb7d4f95490760d46f2e2e3f579",
+    "3be313c9a6bc2f8a5366ff2f9575c0490e7845fc36e1f34843e7dad13d27c8a7",
+    "430c6711aac39fb033b5e8c33e39ec680191c8726c9aa7edda1b5e9248e6cc55"
+  ],
+  "cpu_quota_percent": 100,
+  "cwd": "/home/qq",
+  "env": {
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "executable": "/usr/bin/python3.14",
+  "host": "ai395",
+  "idempotency_key": "wsp-hia-q32-difference-qualify-20261215-5177-v1",
+  "memory_max_bytes": 1073741824,
+  "nice": 19,
+  "timeout_seconds": 120
+}

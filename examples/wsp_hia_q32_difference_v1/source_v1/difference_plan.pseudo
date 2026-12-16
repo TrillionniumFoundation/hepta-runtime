@@ -1,0 +1,227 @@
+def signed_less(a:u64,b:u64)->bool:
+    return (a^SIGN)<(b^SIGN)
+
+def in_domain(a:u64)->bool:
+    return signed_less(a,NEG_CAP)==False and signed_less(CAP,a)==False
+
+def graph_valid(g:readbuf)->u64:
+    if load(g,0)!=GRAPH_MAGIC or load(g,8)!=1 or load(g,16)!=4:
+        return INVALID_HEADER
+    if load(g,24)>65535 or load(g,32)!=32 or load(g,40)!=CAP or load(g,48)!=1:
+        return INVALID_HEADER
+    if load(g,56)!=0:
+        return INVALID_PADDING
+    if (load(g,64)|load(g,72)|load(g,80)|load(g,88))==0:
+        return INVALID_HEADER
+    i=0
+    while i<16:
+        cost=load(g,96+16*i)
+        source=load(g,104+16*i)
+        if (load(g,24)&(1<<i))!=0:
+            if in_domain(cost)==False:
+                return INVALID_DOMAIN
+            if source==0:
+                return INVALID_HEADER
+        else:
+            if cost!=0 or source!=0:
+                return INVALID_PADDING
+        i=i+1
+    return 0
+
+def box_valid(b:readbuf)->u64:
+    if load(b,0)!=BOX_MAGIC or load(b,8)!=1:
+        return INVALID_HEADER
+    if load(b,16)!=1 and load(b,16)!=2:
+        return INVALID_HEADER
+    if load(b,24)!=3 or load(b,40)!=32 or load(b,48)!=7:
+        return INVALID_HEADER
+    if load(b,32)>CAP:
+        return INVALID_DOMAIN
+    if load(b,56)!=0 or load(b,112)!=0 or load(b,120)!=0:
+        return INVALID_PADDING
+    i=64
+    while i<112:
+        if in_domain(load(b,i))==False:
+            return INVALID_DOMAIN
+        i=i+8
+    return 0
+
+def edge_active(g:readbuf,e:u64)->bool:
+    if e<16:
+        return (load(g,24)&(1<<e))!=0
+    return True
+
+def edge_from(e:u64)->u64:
+    if e<16:
+        return e>>2
+    if (e&1)==0:
+        return 0
+    return ((e-16)>>1)+1
+
+def edge_to(e:u64)->u64:
+    if e<16:
+        return e&3
+    if (e&1)==0:
+        return ((e-16)>>1)+1
+    return 0
+
+def edge_cost(g:readbuf,b:readbuf,e:u64,r:u64)->u64:
+    if e<16:
+        return load(g,96+16*e)
+    j=(e-16)>>1
+    if (e&1)==0:
+        value=load(b,72+16*j)
+        if signed_less(r,value):
+            value=r
+        return value
+    value=load(b,64+16*j)
+    negative=0-r
+    if signed_less(value,negative):
+        value=negative
+    return 0-value
+
+def edge_source(g:readbuf,e:u64)->u64:
+    if e<16:
+        return load(g,104+16*e)
+    return 0
+
+def solve_at(g:readbuf,b:readbuf,w:mutbuf,r:u64)->u64:
+    i=0
+    while i<4:
+        put(w,384+8*i,0)
+        put(w,416+8*i,22)
+        i=i+1
+    p=0
+    last=4
+    while p<4:
+        last=4
+        i=0
+        while i<22:
+            if edge_active(g,i):
+                u=edge_from(i)
+                v=edge_to(i)
+                value=load_work(w,384+8*u)+edge_cost(g,b,i,r)
+                if signed_less(value,load_work(w,384+8*v)):
+                    put(w,384+8*v,value)
+                    put(w,416+8*v,i)
+                    last=v
+            i=i+1
+        if last==4:
+            return 4
+        p=p+1
+    return last
+
+def copy_point(w:mutbuf)->u64:
+    origin=load_work(w,384)
+    i=0
+    while i<4:
+        put(w,160+8*i,load_work(w,384+8*i)-origin)
+        i=i+1
+    return 0
+
+def copy_cycle(g:readbuf,b:readbuf,w:mutbuf,r:u64,last:u64)->u64:
+    vertex=last
+    i=0
+    while i<4:
+        vertex=edge_from(load_work(w,416+8*vertex))
+        i=i+1
+    start=vertex
+    count=0
+    done=False
+    while count<4 and done==False:
+        e=load_work(w,416+8*vertex)
+        put(w,448+8*count,e)
+        vertex=edge_from(e)
+        count=count+1
+        if vertex==start:
+            done=True
+    total=0
+    i=0
+    while i<count:
+        e=load_work(w,448+8*(count-1-i))
+        cost=edge_cost(g,b,e,r)
+        put(w,192+40*i,e)
+        put(w,200+40*i,edge_from(e))
+        put(w,208+40*i,edge_to(e))
+        put(w,216+40*i,cost)
+        put(w,224+40*i,edge_source(g,e))
+        total=total+cost
+        i=i+1
+    put(w,56,count)
+    put(w,64,r)
+    put(w,80,1)
+    put(w,352,total)
+    return count
+
+def clear_work(w:mutbuf)->u64:
+    i=384
+    while i<512:
+        put(w,i,0)
+        i=i+8
+    return 0
+
+def fill_header(g:readbuf,b:readbuf,w:mutbuf)->u64:
+    i=0
+    while i<512:
+        put(w,i,0)
+        i=i+8
+    put(w,0,RESULT_MAGIC)
+    put(w,8,1)
+    put(w,24,load(b,16))
+    put(w,32,32)
+    put(w,88,1)
+    i=0
+    while i<4:
+        put(w,128+8*i,load(g,64+8*i))
+        i=i+1
+    return 0
+
+def solve_request(g:readbuf,b:readbuf,w:mutbuf)->u64:
+    maximum=load(b,32)
+    last=solve_at(g,b,w,maximum)
+    queries=1
+    put(w,40,maximum)
+    if last!=4:
+        put(w,16,2)
+        copy_cycle(g,b,w,maximum,last)
+    elif load(b,16)==1:
+        put(w,16,1)
+        put(w,72,1)
+        copy_point(w)
+    else:
+        low=0
+        high=maximum
+        while low<high:
+            mid=low+((high-low)>>1)
+            last=solve_at(g,b,w,mid)
+            queries=queries+1
+            if last==4:
+                high=mid
+            else:
+                low=mid+1
+        last=solve_at(g,b,w,high)
+        queries=queries+1
+        put(w,16,3)
+        put(w,40,high)
+        put(w,72,1)
+        copy_point(w)
+        if high>0:
+            last=solve_at(g,b,w,high-1)
+            queries=queries+1
+            copy_cycle(g,b,w,high-1,last)
+    put(w,48,queries)
+    clear_work(w)
+    return 0
+
+def entry(g:readbuf,b:readbuf,w:mutbuf)->u32:
+    if length(g)!=GRAPH_BYTES or length(b)!=BOX_BYTES or length(w)!=RESULT_BYTES:
+        return INVALID_EXTENT
+    status=graph_valid(g)
+    if status!=0:
+        return status
+    status=box_valid(b)
+    if status!=0:
+        return status
+    fill_header(g,b,w)
+    solve_request(g,b,w)
+    return RESULT_BYTES

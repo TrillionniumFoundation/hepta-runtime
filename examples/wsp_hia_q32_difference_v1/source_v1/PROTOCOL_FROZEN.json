@@ -1,0 +1,141 @@
+{
+  "schema": "wsp-hia-q32-difference-protocol-v1",
+  "task_root": "/home/qq/wsp_hia_q32_difference_20261215_5177_v1",
+  "scope": "four-node Q32 mathematical feasibility and minimum fixed-target integer Linfinity radius; no model or quality authority",
+  "runtime": {
+    "python": "/usr/bin/python3.14",
+    "version": "3.14.4",
+    "image": {
+      "bytes": 7477160,
+      "sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41"
+    },
+    "machine": "x86_64",
+    "byteorder": "little",
+    "cpu": 0
+  },
+  "compiler": {
+    "repository": "TrillionniumFoundation/Hepta",
+    "root": "/home/qq/wsp_hia_f64_bias_projection_20261215_5177_v1/Hepta",
+    "commit": "4eb5d1242f49745f5bceb2134e2db5f189952478",
+    "tree": "6f45fc642d03dc3500229b86b32540424cc42929",
+    "previous_actual_files": 3168,
+    "previous_actual_bytes": 82785539,
+    "retained_inventory_blob": "ba72332a794c82702f0bfdbd08afe045f515b111",
+    "build_calls": 1,
+    "direct_machine_only": true,
+    "entry": "wspdcq32_f15",
+    "foreign_max_extent": 2048,
+    "authoring_file": {
+      "path": "tools/generate_hia_selfhost.py",
+      "bytes": 86483,
+      "sha256": "3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0"
+    }
+  },
+  "support_files": {
+    "author_support.py": {
+      "bytes": 10613,
+      "sha256": "2587e4a96e56ca33fb92c719fbb11a9a294e3f10c69dea24c679615fb66deda8"
+    },
+    "upstream/finite_binary64.hepta": {
+      "bytes": 28700,
+      "sha256": "9c79fd920948720c56b1f4713c17c9eb6a23ab17338ffd6394a3795ef717313b"
+    }
+  },
+  "domain": {
+    "vertices": 4,
+    "variable_nodes": [
+      1,
+      2,
+      3
+    ],
+    "reference_node": 0,
+    "fraction_bits": 32,
+    "coefficient_absolute_cap": 1099511627776,
+    "maximum_radius": 1099511627776,
+    "graph_edge_slots": 16,
+    "derived_box_edges": 6,
+    "graph_bytes": 352,
+    "box_bytes": 128,
+    "output_bytes": 512,
+    "negative_cycle_edges_max": 4,
+    "relaxation_visits_per_query_max": 88,
+    "solver_queries_max": 44,
+    "relaxation_visits_per_request_max": 3872
+  },
+  "limits": {
+    "build": {
+      "address_space_bytes": 1073741824,
+      "cpu_seconds": 120,
+      "wall_seconds": 180,
+      "outer_H_timeout_seconds": 240,
+      "outer_H_memory_bytes": 2147483648
+    },
+    "qualify": {
+      "address_space_bytes": 536870912,
+      "cpu_seconds": 60,
+      "wall_seconds": 90,
+      "inner_acceptance_seconds": 75,
+      "outer_H_timeout_seconds": 120,
+      "outer_H_memory_bytes": 1073741824
+    }
+  },
+  "qualification": {
+    "native_calls": 104,
+    "ordinary_semantic_cases": 60,
+    "ordinary_admission_refusals": 40,
+    "alias_refusals": 2,
+    "unaligned_semantic_cases": 2,
+    "core_valid_frames": 62,
+    "host_author_interpretations": 102,
+    "host_exact_controls": 20,
+    "host_corruption_controls": 7,
+    "synthetic_only": true,
+    "actual_build_completed": false,
+    "actual_native_qualification_completed": false,
+    "independent_oracle": "Floyd-Warshall plus exact closed-form minimum radius; point/cycle full-frame checker",
+    "native_kernel": "bounded Bellman-Ford plus integer binary search",
+    "no_retry": true
+  },
+  "rounding": {
+    "weak": "floor(Q32*c)",
+    "strict": "ceil(Q32*c)-1",
+    "lower": "ceil(Q32*l)",
+    "upper": "floor(Q32*u)",
+    "unsupported_range": "refuse, never clip",
+    "tie_scope": "ideal affine scores under declared stable-first tie rule only"
+  },
+  "not_claimed": [
+    "actual F64 forward equivalence",
+    "global action or NDU optimum",
+    "actual model improvement",
+    "weight edit or deployment",
+    "production registration",
+    "new scientific holdout",
+    "replacement of owner/receipt/profile/objective gates"
+  ],
+  "effects": {
+    "H_calls_by_author": 0,
+    "ref_updates_by_author": 0,
+    "old_kernel_calls": 0,
+    "model_calls": 0,
+    "DP_calls": 0,
+    "weight_edits": 0
+  },
+  "local_host_actual": {
+    "status": "PASS_HOST_PYTHON_ONLY",
+    "python": "3.12.16",
+    "tested_source_seal": {
+      "bytes": 3705,
+      "sha256": "7e3cb52f6767fea28e4f854a495a52b1ea661cc4ea9d4a2fac6c741aec9dd819"
+    },
+    "author_pseudo_calls": 102,
+    "exact_controls": 20,
+    "corruption_controls": 7,
+    "wall_seconds": 1.2706532659976801,
+    "source_before_after_equal": true,
+    "compiler_calls": 0,
+    "native_calls": 0,
+    "model_calls": 0,
+    "scope": "local CPython3.12.16; actual AI395 CPython3.14.4 and new native qualification still pending"
+  }
+}

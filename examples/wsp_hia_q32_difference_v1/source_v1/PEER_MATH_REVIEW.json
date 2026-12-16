@@ -1,0 +1,11 @@
+{
+  "schema": "wsp-q32-static-peer-math-review-v1",
+  "reviewer": "/root/native_snapshot",
+  "scope": "text-only independent mathematical review; no source execution",
+  "bellman_ford": "4 vertices, complete22 edge passes, strict updates, all-zero super-source. Last update on pass4 implies negative cycle. Preserve exact edge ID, follow4 predecessors, reverse and independently verify <=4 closed edges with negative exact sum.",
+  "overflow": "88 relaxations gives lower distance bound -88*C; proposed <2^48 envelope is sufficient. Normalize by d0 and recheck all original constraints.",
+  "binary": "Rmax=2^40 has 2^40+1 values, at most41 bisections; r0 does not call r-1.",
+  "closed_form": "D[u][v] denotes delta[v]-delta[u]<=cost. Original16+6 closure must have no negative cycle. Simple cycle has at most2 newly added radius arcs through0, so max(0,-D0i,-Di0,ceil(-Dij/2)) is necessary and sufficient. Paths through0 remain valid closed walks. Use genuine ceil for negative odd values.",
+  "code_review_claimed": false,
+  "execution_claimed": false
+}

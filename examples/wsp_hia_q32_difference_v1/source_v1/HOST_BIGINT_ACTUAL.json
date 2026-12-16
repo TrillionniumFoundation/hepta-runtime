@@ -1,0 +1,1611 @@
+{
+  "schema": "wsp-q32-host-bigint-crosscheck-v1",
+  "status": "PASS_HOST_BIGINT_ALGEBRA_ONLY",
+  "cases": 60,
+  "feasible": 22,
+  "infeasible": 38,
+  "max_queries": 44,
+  "records": [
+    {
+      "name": "empty_feasible_zero",
+      "admitted": true,
+      "feasible": true,
+      "kind": 1,
+      "radius": "0",
+      "queries": 1,
+      "point": [
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "cycle": []
+    },
+    {
+      "name": "empty_minimum_zero",
+      "admitted": true,
+      "feasible": true,
+      "kind": 3,
+      "radius": "0",
+      "queries": 2,
+      "point": [
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "cycle": []
+    },
+    {
+      "name": "empty_minimum_full_domain",
+      "admitted": true,
+      "feasible": true,
+      "kind": 3,
+      "radius": "0",
+      "queries": 43,
+      "point": [
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "cycle": []
+    },
+    {
+      "name": "singleton_positive_one",
+      "admitted": true,
+      "feasible": true,
+      "kind": 3,
+      "radius": "1",
+      "queries": 7,
+      "point": [
+        "0",
+        "1",
+        "1",
+        "1"
+      ],
+      "cycle": [
+        [
+          "17",
+          "1",
+          "0",
+          "-1",
+          "0"
+        ],
+        [
+          "16",
+          "0",
+          "1",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "singleton_negative_one",
+      "admitted": true,
+      "feasible": true,
+      "kind": 3,
+      "radius": "1",
+      "queries": 7,
+      "point": [
+        "0",
+        "-1",
+        "0",
+        "0"
+      ],
+      "cycle": [
+        [
+          "17",
+          "1",
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "16",
+          "0",
+          "1",
+          "-1",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "singleton_mixed",
+      "admitted": true,
+      "feasible": true,
+      "kind": 3,
+      "radius": "3",
+      "queries": 6,
+      "point": [
+        "0",
+        "-2",
+        "1",
+        "3"
+      ],
+      "cycle": [
+        [
+          "20",
+          "0",
+          "3",
+          "2",
+          "0"
+        ],
+        [
+          "21",
+          "3",
+          "0",
+          "-3",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "reversed_original_interval",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "8",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "16",
+          "0",
+          "1",
+          "0",
+          "0"
+        ],
+        [
+          "17",
+          "1",
+          "0",
+          "-1",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "radius_smaller_than_box",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "2",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "17",
+          "1",
+          "0",
+          "-3",
+          "0"
+        ],
+        [
+          "16",
+          "0",
+          "1",
+          "2",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "positive_reference_self_loop",
+      "admitted": true,
+      "feasible": true,
+      "kind": 1,
+      "radius": "8",
+      "queries": 1,
+      "point": [
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "cycle": []
+    },
+    {
+      "name": "negative_reference_self_loop",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "8",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "0",
+          "0",
+          "0",
+          "-1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "name": "negative_variable_self_loop",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "8",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "5",
+          "1",
+          "1",
+          "-1",
+          "6"
+        ]
+      ]
+    },
+    {
+      "name": "zero_self_loop",
+      "admitted": true,
+      "feasible": true,
+      "kind": 3,
+      "radius": "0",
+      "queries": 6,
+      "point": [
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "cycle": []
+    },
+    {
+      "name": "all16_zero",
+      "admitted": true,
+      "feasible": true,
+      "kind": 3,
+      "radius": "0",
+      "queries": 6,
+      "point": [
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "cycle": []
+    },
+    {
+      "name": "all16_positive_cap",
+      "admitted": true,
+      "feasible": true,
+      "kind": 3,
+      "radius": "0",
+      "queries": 43,
+      "point": [
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "cycle": []
+    },
+    {
+      "name": "negative_two_cycle",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "8",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "1",
+          "0",
+          "1",
+          "-1",
+          "2"
+        ],
+        [
+          "4",
+          "1",
+          "0",
+          "0",
+          "5"
+        ]
+      ]
+    },
+    {
+      "name": "negative_three_cycle",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "8",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "8",
+          "2",
+          "0",
+          "0",
+          "9"
+        ],
+        [
+          "1",
+          "0",
+          "1",
+          "-1",
+          "2"
+        ],
+        [
+          "6",
+          "1",
+          "2",
+          "0",
+          "7"
+        ]
+      ]
+    },
+    {
+      "name": "negative_four_cycle",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "8",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "1",
+          "0",
+          "1",
+          "-1",
+          "2"
+        ],
+        [
+          "6",
+          "1",
+          "2",
+          "0",
+          "7"
+        ],
+        [
+          "11",
+          "2",
+          "3",
+          "0",
+          "12"
+        ],
+        [
+          "12",
+          "3",
+          "0",
+          "0",
+          "13"
+        ]
+      ]
+    },
+    {
+      "name": "zero_four_cycle",
+      "admitted": true,
+      "feasible": true,
+      "kind": 3,
+      "radius": "3",
+      "queries": 6,
+      "point": [
+        "0",
+        "-3",
+        "-2",
+        "-1"
+      ],
+      "cycle": [
+        [
+          "1",
+          "0",
+          "1",
+          "-3",
+          "2"
+        ],
+        [
+          "17",
+          "1",
+          "0",
+          "2",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "three_negative_forward_steps",
+      "admitted": true,
+      "feasible": true,
+      "kind": 3,
+      "radius": "3",
+      "queries": 6,
+      "point": [
+        "0",
+        "-1",
+        "-2",
+        "-3"
+      ],
+      "cycle": [
+        [
+          "1",
+          "0",
+          "1",
+          "-1",
+          "2"
+        ],
+        [
+          "6",
+          "1",
+          "2",
+          "-1",
+          "7"
+        ],
+        [
+          "11",
+          "2",
+          "3",
+          "-1",
+          "12"
+        ],
+        [
+          "21",
+          "3",
+          "0",
+          "2",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "three_negative_reverse_steps",
+      "admitted": true,
+      "feasible": true,
+      "kind": 3,
+      "radius": "3",
+      "queries": 6,
+      "point": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "cycle": [
+        [
+          "9",
+          "2",
+          "1",
+          "-1",
+          "10"
+        ],
+        [
+          "4",
+          "1",
+          "0",
+          "-1",
+          "5"
+        ],
+        [
+          "20",
+          "0",
+          "3",
+          "2",
+          "0"
+        ],
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ]
+      ]
+    },
+    {
+      "name": "odd_internal_separation",
+      "admitted": true,
+      "feasible": true,
+      "kind": 3,
+      "radius": "3",
+      "queries": 6,
+      "point": [
+        "0",
+        "2",
+        "-3",
+        "2"
+      ],
+      "cycle": [
+        [
+          "16",
+          "0",
+          "1",
+          "2",
+          "0"
+        ],
+        [
+          "6",
+          "1",
+          "2",
+          "-5",
+          "7"
+        ],
+        [
+          "19",
+          "2",
+          "0",
+          "2",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "even_internal_separation",
+      "admitted": true,
+      "feasible": true,
+      "kind": 3,
+      "radius": "3",
+      "queries": 6,
+      "point": [
+        "0",
+        "3",
+        "-3",
+        "3"
+      ],
+      "cycle": [
+        [
+          "16",
+          "0",
+          "1",
+          "2",
+          "0"
+        ],
+        [
+          "6",
+          "1",
+          "2",
+          "-6",
+          "7"
+        ],
+        [
+          "19",
+          "2",
+          "0",
+          "2",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "quarter_q32_anchor",
+      "admitted": true,
+      "feasible": true,
+      "kind": 3,
+      "radius": "1073741824",
+      "queries": 33,
+      "point": [
+        "0",
+        "-1073741824",
+        "0",
+        "0"
+      ],
+      "cycle": [
+        [
+          "1",
+          "0",
+          "1",
+          "-1073741824",
+          "2"
+        ],
+        [
+          "17",
+          "1",
+          "0",
+          "1073741823",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "source_id_full_u64",
+      "admitted": true,
+      "feasible": true,
+      "kind": 3,
+      "radius": "1",
+      "queries": 44,
+      "point": [
+        "0",
+        "-1",
+        "0",
+        "0"
+      ],
+      "cycle": [
+        [
+          "17",
+          "1",
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "1",
+          "0",
+          "1",
+          "-1",
+          "18446744073709551615"
+        ]
+      ]
+    },
+    {
+      "name": "negative_cap_anchor",
+      "admitted": true,
+      "feasible": true,
+      "kind": 3,
+      "radius": "1099511627776",
+      "queries": 43,
+      "point": [
+        "0",
+        "-1099511627776",
+        "0",
+        "0"
+      ],
+      "cycle": [
+        [
+          "1",
+          "0",
+          "1",
+          "-1099511627776",
+          "2"
+        ],
+        [
+          "17",
+          "1",
+          "0",
+          "1099511627775",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "positive_cap_anchor",
+      "admitted": true,
+      "feasible": true,
+      "kind": 3,
+      "radius": "1099511627776",
+      "queries": 43,
+      "point": [
+        "0",
+        "1099511627776",
+        "1099511627776",
+        "1099511627776"
+      ],
+      "cycle": [
+        [
+          "4",
+          "1",
+          "0",
+          "-1099511627776",
+          "5"
+        ],
+        [
+          "16",
+          "0",
+          "1",
+          "1099511627775",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "internal_cap_separation",
+      "admitted": true,
+      "feasible": true,
+      "kind": 3,
+      "radius": "549755813888",
+      "queries": 43,
+      "point": [
+        "0",
+        "549755813888",
+        "-549755813888",
+        "549755813888"
+      ],
+      "cycle": [
+        [
+          "16",
+          "0",
+          "1",
+          "549755813887",
+          "0"
+        ],
+        [
+          "6",
+          "1",
+          "2",
+          "-1099511627776",
+          "7"
+        ],
+        [
+          "19",
+          "2",
+          "0",
+          "549755813887",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "all16_negative_cap",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "1099511627776",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "15",
+          "3",
+          "3",
+          "-1099511627776",
+          "16"
+        ]
+      ]
+    },
+    {
+      "name": "positive_cap_box",
+      "admitted": true,
+      "feasible": true,
+      "kind": 3,
+      "radius": "1099511627776",
+      "queries": 43,
+      "point": [
+        "0",
+        "1099511627776",
+        "1099511627776",
+        "1099511627776"
+      ],
+      "cycle": [
+        [
+          "17",
+          "1",
+          "0",
+          "-1099511627776",
+          "0"
+        ],
+        [
+          "16",
+          "0",
+          "1",
+          "1099511627775",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "negative_cap_box",
+      "admitted": true,
+      "feasible": true,
+      "kind": 3,
+      "radius": "1099511627776",
+      "queries": 43,
+      "point": [
+        "0",
+        "-1099511627776",
+        "0",
+        "0"
+      ],
+      "cycle": [
+        [
+          "16",
+          "0",
+          "1",
+          "-1099511627776",
+          "0"
+        ],
+        [
+          "17",
+          "1",
+          "0",
+          "1099511627775",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "one_short_of_required_cap",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "1099511627775",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "1",
+          "0",
+          "1",
+          "-1099511627776",
+          "2"
+        ],
+        [
+          "17",
+          "1",
+          "0",
+          "1099511627775",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "reversed_third_interval",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "8",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "20",
+          "0",
+          "3",
+          "-1",
+          "0"
+        ],
+        [
+          "21",
+          "3",
+          "0",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "ternary_fixed_00",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "0",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "20",
+          "0",
+          "3",
+          "0",
+          "0"
+        ],
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ],
+        [
+          "19",
+          "2",
+          "0",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "ternary_fixed_01",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "1",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ],
+        [
+          "11",
+          "2",
+          "3",
+          "-1",
+          "12"
+        ]
+      ]
+    },
+    {
+      "name": "ternary_fixed_02",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "2",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "11",
+          "2",
+          "3",
+          "-1",
+          "12"
+        ],
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ]
+      ]
+    },
+    {
+      "name": "ternary_fixed_03",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "3",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "11",
+          "2",
+          "3",
+          "-1",
+          "12"
+        ],
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ]
+      ]
+    },
+    {
+      "name": "ternary_fixed_04",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "4",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "11",
+          "2",
+          "3",
+          "-1",
+          "12"
+        ],
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ]
+      ]
+    },
+    {
+      "name": "ternary_fixed_05",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "0",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "20",
+          "0",
+          "3",
+          "0",
+          "0"
+        ],
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ],
+        [
+          "19",
+          "2",
+          "0",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "ternary_fixed_06",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "1",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ],
+        [
+          "11",
+          "2",
+          "3",
+          "-1",
+          "12"
+        ]
+      ]
+    },
+    {
+      "name": "ternary_fixed_07",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "2",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ],
+        [
+          "11",
+          "2",
+          "3",
+          "-1",
+          "12"
+        ]
+      ]
+    },
+    {
+      "name": "ternary_fixed_08",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "3",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ],
+        [
+          "11",
+          "2",
+          "3",
+          "-1",
+          "12"
+        ]
+      ]
+    },
+    {
+      "name": "ternary_fixed_09",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "4",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "11",
+          "2",
+          "3",
+          "-1",
+          "12"
+        ],
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ]
+      ]
+    },
+    {
+      "name": "ternary_fixed_10",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "0",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "20",
+          "0",
+          "3",
+          "0",
+          "0"
+        ],
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ],
+        [
+          "19",
+          "2",
+          "0",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "ternary_fixed_11",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "1",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ],
+        [
+          "11",
+          "2",
+          "3",
+          "-1",
+          "12"
+        ]
+      ]
+    },
+    {
+      "name": "ternary_fixed_12",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "2",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ],
+        [
+          "11",
+          "2",
+          "3",
+          "-1",
+          "12"
+        ]
+      ]
+    },
+    {
+      "name": "ternary_fixed_13",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "3",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "11",
+          "2",
+          "3",
+          "-1",
+          "12"
+        ],
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ]
+      ]
+    },
+    {
+      "name": "ternary_fixed_14",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "4",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "11",
+          "2",
+          "3",
+          "-1",
+          "12"
+        ],
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ]
+      ]
+    },
+    {
+      "name": "ternary_fixed_15",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "0",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "20",
+          "0",
+          "3",
+          "0",
+          "0"
+        ],
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ],
+        [
+          "19",
+          "2",
+          "0",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "ternary_fixed_16",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "1",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ],
+        [
+          "11",
+          "2",
+          "3",
+          "-1",
+          "12"
+        ]
+      ]
+    },
+    {
+      "name": "ternary_fixed_17",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "2",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ],
+        [
+          "11",
+          "2",
+          "3",
+          "-1",
+          "12"
+        ]
+      ]
+    },
+    {
+      "name": "ternary_fixed_18",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "3",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "11",
+          "2",
+          "3",
+          "-1",
+          "12"
+        ],
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ]
+      ]
+    },
+    {
+      "name": "ternary_fixed_19",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "4",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "11",
+          "2",
+          "3",
+          "-1",
+          "12"
+        ],
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ]
+      ]
+    },
+    {
+      "name": "ternary_fixed_20",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "0",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "20",
+          "0",
+          "3",
+          "0",
+          "0"
+        ],
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ],
+        [
+          "19",
+          "2",
+          "0",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "ternary_fixed_21",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "1",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ],
+        [
+          "11",
+          "2",
+          "3",
+          "-1",
+          "12"
+        ]
+      ]
+    },
+    {
+      "name": "ternary_fixed_22",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "2",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ],
+        [
+          "11",
+          "2",
+          "3",
+          "-1",
+          "12"
+        ]
+      ]
+    },
+    {
+      "name": "ternary_fixed_23",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "3",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "11",
+          "2",
+          "3",
+          "-1",
+          "12"
+        ],
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ]
+      ]
+    },
+    {
+      "name": "ternary_fixed_24",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "4",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "11",
+          "2",
+          "3",
+          "-1",
+          "12"
+        ],
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ]
+      ]
+    },
+    {
+      "name": "ternary_fixed_25",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "0",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "20",
+          "0",
+          "3",
+          "0",
+          "0"
+        ],
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ],
+        [
+          "19",
+          "2",
+          "0",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "ternary_fixed_26",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "1",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ],
+        [
+          "11",
+          "2",
+          "3",
+          "-1",
+          "12"
+        ]
+      ]
+    },
+    {
+      "name": "ternary_fixed_27",
+      "admitted": true,
+      "feasible": false,
+      "kind": 2,
+      "radius": "2",
+      "queries": 1,
+      "point": null,
+      "cycle": [
+        [
+          "11",
+          "2",
+          "3",
+          "-1",
+          "12"
+        ],
+        [
+          "14",
+          "3",
+          "2",
+          "-1",
+          "15"
+        ]
+      ]
+    }
+  ],
+  "python_source_executed": false,
+  "hia_compiler_calls": 0,
+  "native_calls": 0,
+  "model_calls": 0,
+  "DP_calls": 0
+}

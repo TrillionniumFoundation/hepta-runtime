@@ -1,0 +1,21 @@
+{
+  "host": "ai395",
+  "executable": "/usr/bin/python3.14",
+  "cwd": "/home/qq",
+  "env": {
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "nice": 19,
+  "cpu_quota_percent": 100,
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import hashlib,json,os,runpy,sys\nfrom pathlib import Path\nroot=Path(\"/home/qq/wsp_hia_q32_difference_20261215_5177_v1/source_v1\")\ndef pin(raw):return {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()}\nraw=(root/\"SOURCE_SEAL.json\").read_bytes()\nif pin(raw)[\"sha256\"]!=sys.argv[1]:raise ValueError(\"exact source seal\")\nfor name,expected in json.loads(raw)[\"files\"].items():\n    p=root/name\n    if p.is_symlink() or pin(p.read_bytes())!=expected:raise ValueError(\"frozen source differs\")\nrunpy.run_path(str(root/\"prepare_qualification_request.py\"),run_name=\"__main__\")\n",
+    "a245e5e7a15a36423dcac61b8513b51e3b06dbb7d4f95490760d46f2e2e3f579"
+  ],
+  "timeout_seconds": 30,
+  "idempotency_key": "wsp-hia-q32-difference-prepare-qual-20261215-5177-v1",
+  "memory_max_bytes": 268435456
+}
