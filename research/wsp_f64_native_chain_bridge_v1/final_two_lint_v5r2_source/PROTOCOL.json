@@ -1,0 +1,112 @@
+{
+  "schema": "wsp-f64-final-two-lint-control-protocol.v2",
+  "status": "NOT_RUN",
+  "request": {
+    "bytes": 97147,
+    "sha256": "cb48ea1f4e838cc0804fa3dd9d66bcb7ba17fee6056627aab47e7df6df517430"
+  },
+  "root": "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v5r2",
+  "key": "wsp-f64-final-two-lint-new27-20261215-5177-v5r2",
+  "host": "ai395",
+  "source": {
+    "snapshot": {
+      "bytes": 2093063,
+      "sha256": "a4f56fe07c8cee3cbed2348eb7e5684648b7e330fbd6ce6e05198f98e6ff79d6"
+    },
+    "files": 11041,
+    "bytes": 250185556,
+    "Rust_changed_files": 2,
+    "other_Rust_source_and_27_test_names": "unchanged from reviewed v5",
+    "whole_old_source_final_check": true
+  },
+  "commands": {
+    "version_observations": 4,
+    "fmt": 1,
+    "strict_clippy": 1,
+    "build_test_no_run": 1,
+    "list": 1,
+    "individual_tests": 27,
+    "build_operator": 1,
+    "max_total": 36,
+    "operator_invocations": 0,
+    "previous34_or22_or8_tests": 0
+  },
+  "copy": {
+    "cache_cap_bytes": 8589934592,
+    "files_cap": 100000,
+    "entries_cap": 150000,
+    "single_file_cap": 536870912,
+    "cache_manifest_cap": 8388608,
+    "manifest_exact_size_checked_before_copy": true,
+    "cache_hash_reads": "2 * copied cache bytes: source while copying + independent destination",
+    "unchanged_source_mtime": "preserved",
+    "two_changed_files_mtime": "new",
+    "hardlinks_created": 0,
+    "old_source_and_cache_written": false
+  },
+  "budgets": {
+    "limits": {
+      "wall": 2400,
+      "cleanup": 20,
+      "H": 2460,
+      "parent_cpu_soft": 150,
+      "parent_cpu_hard": 2400,
+      "parent_as_soft": 1073741824,
+      "parent_as_hard": 8589934592,
+      "child_as": 6442450944,
+      "cpu_quota_percent": 100,
+      "memory_max_bytes": 8589934592,
+      "cache_bytes_max": 8589934592,
+      "cache_file_bytes_max": 536870912,
+      "cache_files_max": 100000,
+      "cache_entries_max": 150000,
+      "source_file_bytes_max": 67108864,
+      "source_entries_max": 30000,
+      "free_memory_min": 8589934592,
+      "free_disk_min": 17179869184,
+      "finalization_reserve": 120,
+      "reap": 40,
+      "post_audit": 60,
+      "receipt": 20,
+      "parent_work_cpu_stop": 110
+    },
+    "main_work_wall_seconds": 2280,
+    "parent_CPU_work_stop_seconds": 110,
+    "parent_CPU_soft_seconds": 150,
+    "whole_owner_wall_seconds": 2400,
+    "H_seconds": 2460,
+    "finalization": {
+      "reserve_seconds": 120,
+      "reap_max_seconds": 40,
+      "post_audit_max_seconds": 60,
+      "receipt_max_seconds": 20
+    },
+    "full_final_SHA_bytes": 771885334,
+    "post_cache_metadata_entries_max": 150000,
+    "maximum_cache_success_guaranteed": false
+  },
+  "failure_semantics": {
+    "on_unknown": "Observe the original key/root; never auto-dispatch or silently change owner.",
+    "work_end_receipt": "RETENTION_PENDING before full-tree post-audit",
+    "reap_receipt": "Separate result before post-audit",
+    "audit_timeout": "Caught; FAILED_OR_PARTIAL; never PASS",
+    "SIGXCPU": "Caught as controlled phase failure while keeping the 150 CPU soft limit",
+    "receipt_IO_failure": "Earlier original receipts/partial files remain; no complete-custody claim without successful full readback."
+  },
+  "acceptance": {
+    "all_conditions": [
+      "authoritative H exit 0 and durable complete output",
+      "RESULTS.status PASS_SAME27_BUILD_FMT_STRICT_CLIPPY",
+      "all 27 individually listed tests PASS",
+      "fmt/build/strict Clippy/operator build exit 0",
+      "all descendants reaped",
+      "old source/protected binaries/tools unchanged",
+      "new whole source equals exact snapshot",
+      "COMPLETE links exact RESULTS bytes and source snapshot"
+    ],
+    "new_native": 0,
+    "new_model": 0,
+    "new_DP": 0,
+    "production_adoption": false
+  }
+}

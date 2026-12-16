@@ -1,0 +1,76 @@
+{
+  "schema": "wsp-f64-final-two-lint-control-amendment.v2",
+  "status": "NOT_RUN",
+  "supersedes_unexecuted": {
+    "manifest": "713245bdb61ab81c0e3b72f06cb9525d52a4b056",
+    "source_part": "025b3c19f0731630c31be41941fb70ec9fa0a7a8",
+    "H_dispatched": false
+  },
+  "unchanged": {
+    "Rust_two_lint_core_blob": "02d74e14e99ec28fb896d4bdf21d685acca951c1",
+    "core_bytes": 64216,
+    "core_sha256": "65371dc1acf5498e687b5cc25b9d559314c6aa9e1cd76a2aa0d6432d053a72e0",
+    "tests": 27,
+    "strict_clippy": [
+      "--all-targets",
+      "--all-features",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "common": {
+      "bytes": 15829,
+      "sha256": "7615122b0ab64db740a1c63617c368494742246e48afa1c84607dfb8c20114ab"
+    },
+    "old_source_readonly": true,
+    "old_target_readonly": true,
+    "source_snapshot": {
+      "bytes": 2093063,
+      "sha256": "a4f56fe07c8cee3cbed2348eb7e5684648b7e330fbd6ce6e05198f98e6ff79d6"
+    },
+    "source": {
+      "files": 11041,
+      "bytes": 250185556
+    }
+  },
+  "revised_controls": [
+    "bounded cache scan before sort",
+    "exact canonical cache receipt size before source/cache copy",
+    "preserve unchanged source mtime",
+    "bounded post-cache metadata scan",
+    "one source hash during cache copy plus independent destination hash (2B)",
+    "work ends120s before unchanged2400s owner; separate40/60/20 reap/audit/receipt windows and pre-audit receipts",
+    "SIGXCPU controlled failure; parent work stops110CPU before unchanged150CPU soft cap"
+  ],
+  "actual_prior": {
+    "job": "1a27f026cf0-10ced-213ca",
+    "result": {
+      "path": "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v4/qualification_attempt_v1/RESULTS.json",
+      "bytes": 40913,
+      "sha256": "a995763a8e7c69f885fba9a673895ce98b119847d05cdb4dd548e8f787ae2902"
+    },
+    "tests_passed": 27,
+    "clippy_exit": 101,
+    "lints_remaining": 2,
+    "source_unchanged": true,
+    "new_HIA_native": 0
+  },
+  "local_check": {
+    "scope": "ast.parse and exact source/carrier/request identity only",
+    "AST": 3,
+    "new_synthetic_tests": 0,
+    "owner_imports": 0,
+    "Rust": 0,
+    "H": 0,
+    "native": 0,
+    "model": 0
+  },
+  "limitations": [
+    "The copied cache is not guaranteed to remain fully Fresh after a workspace path change. Only the actual Cargo output can establish reuse.",
+    "Disk admission and the 1 MiB write probe are not a filesystem quota for all compiler output.",
+    "The 8 GiB cache cap is a maximum admitted data size, not a claim that it will fit 110 work-CPU or 150 parent-CPU seconds.",
+    "Old cache content is SHA-bound during copying; its whole path set and metadata are checked again. This is not a defense against an adversary restoring identical metadata.",
+    "WORK_PHASE_END and REAP_RESULT are partial-retention receipts, not PASS. Failure to finish final IO leaves original evidence and requires same-owner observation.",
+    "ModelStore, writer fencing, native scientific four-call execution, runtime registration and production adoption remain outside this qualification."
+  ]
+}

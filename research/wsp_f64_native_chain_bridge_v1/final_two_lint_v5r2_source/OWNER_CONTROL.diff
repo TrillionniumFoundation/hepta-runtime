@@ -1,0 +1,276 @@
+--- v5/qualify_once.py
++++ v5r2/qualify_once.py
+@@ -1,6 +1,6 @@
+ # Copyright 2026 Muvon Un Limited
+ # SPDX-License-Identifier: Apache-2.0
+-"""Copy fixed source/cache into v5, then one strict two-lint correction qualification."""
++"""Corrected bounded copy/cache control; unchanged two-lint Rust qualification."""
+ import hashlib
+ import sys
+ from pathlib import Path
+@@ -12,15 +12,27 @@
+ import shutil
+ 
+ def alarm(sig, frame):
+-    raise TimeoutError("V5_OWNER_DEADLINE")
++    raise TimeoutError("V5_OWNER_PHASE_DEADLINE")
++
++def error_record(exc):
++    return {"type":type(exc).__name__,"message":str(exc)[:2000]}
++
++_WORK_CPU_GATE_ACTIVE=False
++_PARENT_WORK_CPU_STOP=110
++
++def check_parent_work_cpu():
++    if _WORK_CPU_GATE_ACTIVE:
++        used=resource.getrusage(resource.RUSAGE_SELF)
++        need(used.ru_utime+used.ru_stime<_PARENT_WORK_CPU_STOP,"PARENT_WORK_CPU_RESERVE")
+ 
+ def cache_scan(root, limits):
+     need(root.is_absolute() and root.resolve(strict=True) == root, "REAL_OLD_CACHE")
+     entries = []
+     count = 0
+     total = 0
+-    for path in sorted(root.rglob("*")):
++    for path in root.rglob("*"):
+         count += 1
++        if count % 256 == 1:check_parent_work_cpu()
+         need(count <= limits["cache_entries_max"], "CACHE_ENTRIES_BOUND")
+         meta = os.lstat(path)
+         name = path.relative_to(root).as_posix()
+@@ -33,29 +45,80 @@
+         entries.append({"name": name, "signature": signature(meta),
+                         "mode": stat.S_IMODE(meta.st_mode), "mtime_ns": meta.st_mtime_ns})
+     need(entries and total > 0, "NONEMPTY_EXISTING_CACHE")
++    entries.sort(key=lambda x: x["name"])
+     return entries, total
++
++def cache_document(old, files, total):
++    return canonical({"source_root":str(old),"files":files,"bytes":total,
++        "copied_without_hardlinks":True,"original_not_mutated":True})
++
++def predicted_cache_document_bytes(old, records, total):
++    # All actual SHA strings contain exactly 64 lowercase ASCII characters.
++    # Sorted names/sizes and every JSON framing byte are already known here.
++    projected=[{"path":x["name"],"bytes":x["signature"][2],"sha256":"0"*64}
++               for x in records]
++    size=len(cache_document(old,projected,total))
++    need(size<=8388608,"CACHE_MANIFEST_CAP_BEFORE_COPY")
++    return size
++
++def copy_source_preserving_mtime(source, destination, expected):
++    before=os.lstat(source)
++    copy_exact(source,destination,expected)
++    need(signature(os.lstat(source))==signature(before),"OLD_SOURCE_CHANGED_DURING_COPY")
++    os.utime(destination,ns=(before.st_atime_ns,before.st_mtime_ns),follow_symlinks=False)
++    need(os.lstat(destination).st_mtime_ns==before.st_mtime_ns,"SOURCE_MTIME_NOT_PRESERVED")
++
++def copy_cache_file(source, destination, expected_signature):
++    # Capture complete source SHA in one copy read, then independently hash
++    # the new destination. No historical cache-content SHA is invented.
++    need(not destination.exists() and not destination.is_symlink(),"NEW_CACHE_FILE")
++    destination.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
++    need(destination.parent.resolve(strict=True)==destination.parent,"REAL_CACHE_PARENT")
++    src=os.open(source,os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC)
++    dst=None;h=hashlib.sha256();size=0
++    try:
++        before=os.fstat(src)
++        need(signature(before)==expected_signature and stat.S_ISREG(before.st_mode),"CACHE_SOURCE_SIGNATURE")
++        dst=os.open(destination,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,
++                    0o700 if before.st_mode&0o111 else 0o600)
++        while True:
++            block=os.read(src,1048576)
++            if not block:break
++            size+=len(block);need(size<=before.st_size,"CACHE_FILE_SIZE");h.update(block)
++            view=memoryview(block)
++            while view:
++                n=os.write(dst,view);need(n>0,"CACHE_WRITE");view=view[n:]
++        need(size==before.st_size and signature(os.fstat(src))==expected_signature,
++             "CACHE_SOURCE_CHANGED_OR_TRUNCATED")
++        os.fsync(dst)
++    finally:
++        os.close(src)
++        if dst is not None:os.close(dst)
++    syncdir(destination.parent)
++    value={"bytes":size,"sha256":h.hexdigest()}
++    identity(destination,536870912,value)
++    need(signature(os.lstat(source))==expected_signature,"CACHE_PATH_CHANGED")
++    return value
+ 
+ def copy_cache(old, new, records, deadline):
+     new.mkdir(mode=0o700)
+     pins = []
+     for item in records:
++        check_parent_work_cpu()
+         need(time.monotonic() < deadline - 60, "CACHE_COPY_DEADLINE")
+         src = old / safe_relative(item["name"])
+         need(signature(os.lstat(src)) == item["signature"], "OLD_CACHE_CHANGED_BEFORE_COPY")
+-        value = identity(src, 536870912)
+         dst = new / item["name"]
+-        copy_exact(src, dst, value)
++        value=copy_cache_file(src,dst,item["signature"])
+         os.utime(dst, ns=(item["mtime_ns"], item["mtime_ns"]), follow_symlinks=False)
+         need(signature(os.lstat(src)) == item["signature"], "OLD_CACHE_CHANGED_AFTER_COPY")
+         pins.append({"path": item["name"], **value})
+     syncdir(new)
+     return pins
+ 
+-def cache_unchanged(old, records):
+-    names = {p.relative_to(old).as_posix() for p in old.rglob("*") if p.is_file() or p.is_symlink()}
+-    need(names == {x["name"] for x in records}, "OLD_CACHE_SET_CHANGED")
+-    for item in records:
+-        need(signature(os.lstat(old / item["name"])) == item["signature"], "OLD_CACHE_METADATA_CHANGED")
++def cache_unchanged(old, records, limits):
++    current,_=cache_scan(old,limits)
++    need(current==records,"OLD_CACHE_SET_OR_METADATA_CHANGED")
+     return True
+ 
+ def artifacts(logpath, target, name, test=None):
+@@ -80,6 +143,7 @@
+     return {"path": str(p), **identity(p, 536870912)}
+ 
+ def main():
++    global _WORK_CPU_GATE_ACTIVE, _PARENT_WORK_CPU_STOP
+     cfgpath = Path(__file__).resolve().with_name("CONFIG.json")
+     need(len(sys.argv) == 2 and len(sys.argv[1]) == 64, "EXACT_CONFIG_DIGEST")
+     cfg = bounded_json({"path": str(cfgpath), "sha256": sys.argv[1]}, 131072)
+@@ -87,15 +151,19 @@
+     root = Path(cfg["task_root"])
+     need(Path(__file__).resolve().parent == root / "controls", "SEALED_NEW_OWNER_LOCATION")
+     limits = cfg["limits"]
++    _PARENT_WORK_CPU_STOP=limits["parent_work_cpu_stop"]
++    _WORK_CPU_GATE_ACTIVE=True
+     initialize_owner(cfg["cpu"], limits["parent_cpu_soft"], limits["parent_cpu_hard"],
+                      limits["parent_as_soft"], limits["parent_as_hard"])
+     identity(Path(sys.executable).resolve(), 33554432, cfg["python"])
+     need(sys.version_info[:3] == (3, 14, 4) and sys.dont_write_bytecode and os.geteuid() == 1000,
+          "FIXED_AI395_PYTHON_UID")
+-    for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGALRM):
++    for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGALRM, signal.SIGXCPU):
+         signal.signal(sig, alarm)
+-    signal.alarm(limits["wall"])
+     started = time.monotonic()
++    whole_deadline=started+limits["wall"]
++    work_deadline=whole_deadline-limits["finalization_reserve"]
++    signal.alarm(limits["wall"]-limits["finalization_reserve"])
+     old = Path(cfg["old_workspace"])
+     old_cache = Path(cfg["old_cache"])
+     workspace = root / "workspace"
+@@ -107,7 +175,7 @@
+     syncdir(root); syncdir(out)
+     env = source_environment(cfg, tmp, out / "target")
+     os.umask(0o022)
+-    runner = Runner(out, cfg["cpu"], started + limits["wall"], env)
++    runner = Runner(out, cfg["cpu"], work_deadline, env)
+     expected = old_table = None
+     old_before = protected = None
+     cache_rows = []
+@@ -144,28 +212,29 @@
+         snapshot = expected_snapshot(expected)
+         need(pin(snapshot) == cfg["new_snapshot"], "EXACT_V5_SNAPSHOT")
+         cache_rows, cache_bytes = cache_scan(old_cache, limits)
++        cache_manifest_bytes=predicted_cache_document_bytes(old_cache,cache_rows,cache_bytes)
+         need(shutil.disk_usage(root).free >= cache_bytes + cfg["new_source"]["bytes"] + 4294967296,
+              "COPY_PLUS_BUILD_DISK_HEADROOM")
+         probe = save(tmp, "WRITE_PROBE.bin", bytes(1048576))
+         save(out,"ADMISSION.json",canonical({"previous":cfg["old_result"], "source_before":old_before,
+             "tools":cfg["tools"],"protected_before":protected,"cache_files":len(cache_rows),
+-            "cache_bytes":cache_bytes,"cache_copy":"new independent inodes; old target readonly",
++            "cache_bytes":cache_bytes,"cache_manifest_bytes_before_copy":cache_manifest_bytes,"cache_copy":"new independent inodes; old target readonly",
+             "free_disk":shutil.disk_usage(root).free,"free_memory":memory_available(),
+             "write_probe":probe,"quota_headroom":"NOT_PROVEN_BEYOND_COMPLETED_1MIB_PROBE",
+             "TMPDIR":str(tmp),"CARGO_TARGET_DIR":str(out/"target"),"HOME":"INHERITED_UNCHANGED"}))
+         workspace.mkdir(mode=0o700)
+         for name, entry in sorted(old_table.items()):
++            check_parent_work_cpu()
+             dst = workspace / name
+             if name in edits:
+                 save(workspace, name, edits[name]["content"].encode())
+             else:
+-                copy_exact(old / name, dst, entry)
++                copy_source_preserving_mtime(old / name, dst, entry)
+         need(inventory(workspace,expected) == cfg["new_source"], "COPIED_SOURCE_IDENTITY")
+         save(root,"SOURCE_SNAPSHOT.json",snapshot)
+-        copied = copy_cache(old_cache,out/"target",cache_rows,started+limits["wall"])
+-        cache_raw=canonical({"source_root":str(old_cache),"files":copied,
+-             "bytes":cache_bytes,"copied_without_hardlinks":True,"original_not_mutated":True})
+-        need(len(cache_raw)<=8388608,"CACHE_MANIFEST_CAP")
++        copied = copy_cache(old_cache,out/"target",cache_rows,work_deadline)
++        cache_raw=cache_document(old_cache,copied,cache_bytes)
++        need(len(cache_raw)==cache_manifest_bytes,"CACHE_MANIFEST_EXACT_PREDICTION")
+         save(out,"CACHE_CUSTODY.json",cache_raw)
+         for name, argv in (
+             ("cargo",[cfg["tools"]["cargo"]["path"],"--version","--verbose"]),
+@@ -211,17 +280,50 @@
+     except BaseException as exc:
+         failure={"type":type(exc).__name__,"message":str(exc)[:4000]}
+     finally:
+-        signal.alarm(0);signal.signal(signal.SIGALRM,signal.SIG_DFL);signal.alarm(limits["cleanup"])
++        _WORK_CPU_GATE_ACTIVE=False
++        signal.alarm(0)
+         for sig in (signal.SIGINT,signal.SIGTERM):signal.signal(sig,signal.SIG_IGN)
+-        clean=runner.finish()
++        signal.signal(signal.SIGALRM,alarm)
++        phase_role=reap_role=None;retention_errors=[]
++        # Persist work outcome before any full-tree audit. It is not a PASS.
++        try:
++            signal.alarm(max(1,min(5,int(whole_deadline-time.monotonic()))))
++            phase_role=save(out,"WORK_PHASE_END.json",canonical({
++                "schema":"wsp-f64-work-ended-retention-pending.v1","status":"RETENTION_PENDING",
++                "failure":failure,"tests":result["tests"],"runs":runner.rows,
++                "active_child":runner.active.pid if runner.active is not None else None,
++                "new_source_snapshot":cfg["new_snapshot"],"native_calls":0,"model_calls":0}))
++        except BaseException as exc:
++            retention_errors.append({"phase":"work_receipt",**error_record(exc)});success=False
++        finally:signal.alarm(0)
++        clean=False;runner.finish_errors=[]
++        try:
++            remaining=int(whole_deadline-time.monotonic())-limits["post_audit"]-limits["receipt"]
++            need(remaining>0,"NO_REAP_WINDOW")
++            signal.alarm(min(limits["reap"],remaining))
++            clean=runner.finish()
++        except BaseException as exc:
++            runner.finish_errors.append({"phase":"reap",**error_record(exc)});success=False
++        finally:signal.alarm(0)
++        try:
++            signal.alarm(max(1,min(5,int(whole_deadline-time.monotonic()))))
++            reap_role=save(out,"REAP_RESULT.json",canonical({
++                "schema":"wsp-f64-reap-before-audit.v1","all_descendants_reaped":clean,
++                "finish_errors":runner.finish_errors,"work_phase":phase_role}))
++        except BaseException as exc:
++            retention_errors.append({"phase":"reap_receipt",**error_record(exc)});success=False
++        finally:signal.alarm(0)
+         final={}
+         try:
++            remaining=int(whole_deadline-time.monotonic())-limits["receipt"]
++            need(remaining>0,"NO_POST_AUDIT_WINDOW")
++            signal.alarm(min(limits["post_audit"],remaining))
+             if old_table is not None:
+                 final["old_source"]=inventory(old,old_table)
+                 need(final["old_source"]==cfg["old_source"],"OLD_SOURCE_FINAL")
+             final["protected"]=[{"path":x["path"],**identity(x["path"],536870912,x)} for x in cfg["protected"]]
+             if protected is not None:need(final["protected"]==protected,"OLD_ARTIFACTS_FINAL")
+-            if cache_rows:final["old_cache_metadata_unchanged"]=cache_unchanged(old_cache,cache_rows)
++            if cache_rows:final["old_cache_metadata_unchanged"]=cache_unchanged(old_cache,cache_rows,limits)
+             if expected is not None and workspace.exists():
+                 final["new_source"]=inventory(workspace,expected)
+                 need(final["new_source"]==cfg["new_source"],"NEW_SOURCE_FINAL")
+@@ -229,13 +331,17 @@
+         except BaseException as exc:
+             final["failure"]={"type":type(exc).__name__,"message":str(exc)[:2000]}
+             success=False
+-        success=success and failure is None and clean and not runner.finish_errors
++        signal.alarm(0)
++        signal.alarm(max(1,min(limits["receipt"],int(whole_deadline-time.monotonic()))))
++        success=success and failure is None and clean and not runner.finish_errors and not retention_errors and time.monotonic()<whole_deadline
+         result.update(status="PASS_SAME27_BUILD_FMT_STRICT_CLIPPY" if success else "FAILED_OR_PARTIAL",
+             failure=failure,final_identities=final,runs=runner.rows,adopted_children=runner.adopted,
+             finish_errors=runner.finish_errors,all_descendants_reaped=clean,
+             tests_executed=len(result["tests"]),tests_passed=sum(x["pass"] for x in result["tests"]),
+             wall_seconds=time.monotonic()-started,new_source_snapshot=cfg["new_snapshot"],
+             old_source_snapshot=cfg["old_snapshot"],cache_copy_writes_only_new_target=True,
++            work_phase=phase_role,reap_receipt=reap_role,retention_errors=retention_errors,
++            finalization_windows={k:limits[k] for k in("finalization_reserve","reap","post_audit","receipt")},
+             full_project_CI_claimed=False)
+         role=save(out,"RESULTS.json",canonical(result))
+         complete=save(out,"COMPLETE.json",canonical({"schema":"wsp-f64-final-two-lint-complete.v1",
