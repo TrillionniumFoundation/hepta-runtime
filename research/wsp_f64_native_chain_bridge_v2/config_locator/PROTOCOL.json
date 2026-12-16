@@ -1,0 +1,91 @@
+{
+  "schema": "wsp-f64-runtime-config-discovery-protocol.v1",
+  "status": "ROOT_DISPATCH_NOT_RUN",
+  "purpose": "Locate a source-defined existing Runtime controller config and emit a private capability projection; no SSH/config mutation.",
+  "phase_order": [
+    "Root may dispatch exact ai395 request once.",
+    "Read actual result; truncated inventory or per-process refusal is not absence.",
+    "If not located there, root may separately dispatch exact mac request once.",
+    "Actual path/bytes plus independently joined authorized controller identity are prerequisites to later private connection derivation."
+  ],
+  "input_rules": {
+    "same_uid_only": true,
+    "executable_basename": "hepta-runtime",
+    "subcommand": "mcp",
+    "only_explicit_config_flag": true,
+    "no_process_environ": true,
+    "no_credential_file_open": true,
+    "no_service_unit_scan": true,
+    "no_process_arguments_saved": true,
+    "no_raw_config_saved": true,
+    "max_process_records": 8192,
+    "max_matching_processes": 8,
+    "max_selected_argv_bytes": 65536,
+    "max_config_bytes": 1048576,
+    "max_receipt_directory_entries": 4096,
+    "max_receipts_for_pid": 8,
+    "max_receipt_bytes": 4096
+  },
+  "output_rules": {
+    "visibility": "PRIVATE: observed config path/version/hash is not the public effective-config DTO",
+    "max_each_file_bytes": 262144,
+    "files": [
+      "STARTED.json",
+      "RESULTS.json",
+      "COMPLETE.json"
+    ],
+    "stdout": "Only redacted bounded RESULTS; never raw argv, environment, raw config, SSH target, auth paths or credential bytes.",
+    "create_only": true
+  },
+  "resources": {
+    "CPU_soft_seconds": 10,
+    "CPU_hard_seconds": 12,
+    "main_alarm_seconds": 18,
+    "ps_deadline_seconds": 3,
+    "ps_reap_allowance_seconds": 2,
+    "outer_H_seconds": 25,
+    "ai395": {
+      "one_affinity_cpu": true,
+      "AS_bytes": 268435456,
+      "H_memory_bytes": 268435456
+    },
+    "mac": {
+      "H_systemd_resource_fields_omitted": true,
+      "affinity_not_enforced": true,
+      "AS_limit_not_claimed": true
+    },
+    "finalization": "18 seconds bounds main observation; cleanup/fsync remain covered by the H25 deadline, not an 18s whole-process claim."
+  },
+  "identity_limits": [
+    "Linux NUL argv inspected transiently; only approved flag data retained.",
+    "macOS ps rendering is a path-discovery hint, not exact argv/executable-byte attestation. No environment syscall.",
+    "Disk config bytes and stable process do not prove loaded-policy equivalence.",
+    "Optional receipt PID/raw-hash match alone does not rule out PID reuse; independent startup/owner join remains required.",
+    "No named executable is only a bounded observation on one host, not global absence.",
+    "No SSH identity, policy, route, config contents or authorization is fabricated."
+  ],
+  "unknown": "Observe original key/task; no automatic repeat, fallback lease or native action.",
+  "science": {
+    "Rust_tests": 0,
+    "native": 0,
+    "model": 0,
+    "DP": 0,
+    "providers": 0,
+    "config_mutations": 0,
+    "refs": 0
+  },
+  "controls": {
+    "final": 17,
+    "actual_status": "PASS_LOCAL_PURE_CONTROLS",
+    "source": {
+      "bytes": 15530,
+      "sha256": "ff20eb99494eeea8fdda00871873634153de8bcb2b213a3eaeee9ec6034a2cb5"
+    },
+    "result": {
+      "bytes": 1957,
+      "sha256": "a28d05fe8220b8edfe2f9876858122c1375713f6131c584605b8ad2dd846cb46"
+    },
+    "prior_draft_15_preserved": true,
+    "not_proven": "Actual host/config discovery, Runtime init, SSH, native chain or model quality."
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "schema": "wsp-f64-build-environment-failure-and-capacity.v1",
+  "status": "NOT_RUN_ON_HOST",
+  "previous": {
+    "H_job": "1a27e68da1b-10ced-20cbc",
+    "result": {
+      "path": "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v2/qualification_attempt_v1/RESULTS.json",
+      "bytes": 2713,
+      "sha256": "5f81b4cb6e00444f59e10764aff2d37b3ba2af9f448661144f2bed560ace6356"
+    },
+    "stdout": {
+      "bytes": 356507,
+      "sha256": "c4f4da16766ba82a2edbbebfef9e888f5412d5e7b5353cc24206123b6d773717"
+    },
+    "stderr": {
+      "bytes": 802170,
+      "sha256": "0b6587a4a285a422d598aebd692c8373fedb240382dfce050448624c3fef0b21"
+    },
+    "cause_from_root": "ring 0.17.14 C compiler failed writing /tmp/ccHOeyuA.s: Disk quota exceeded. BUILD_TEST101, FMT0,0 tests/native/model; all descendants reaped. Not evidence of a Rust semantic failure."
+  },
+  "observe": {
+    "exact_existing_paths": [
+      "/home/qq",
+      "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v2",
+      "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v2/workspace"
+    ],
+    "proposed_new_root": "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v3",
+    "proposed_TMPDIR": "/home/qq/wsp_f64_native_chain_bridge_20261215_5177_v3/qualification_attempt_v1/tmp",
+    "no_tmp_directory_usage": true,
+    "read_only_target_metadata": true,
+    "no_compile_or_tests": true,
+    "no_old_directory_changes": true
+  },
+  "capacity_limits": "statvfs, free inodes, current MemAvailable and the matching mount's quota-option flags are observations only. They do not prove per-user/project quota headroom. No write probe or quota utility is executed by this first metadata request.",
+  "next_correction": "After actual metadata/root review, preserve the v2 formatted workspace/snapshot and all failed outputs. A new independent qualification owner/key/target will explicitly set TMPDIR,TMP,TEMP to a new private directory on the observed filesystem, retain a bounded fsync/readback temporary-file admission, use the same compiler flags/25 tests/profile, and rehash source before/after. No old34 or scientific operation is repeated.",
+  "config_locator_package": {
+    "blob": "54bcb0cf6216146d3739677e20fe4e34daa3740b",
+    "bytes": 76388,
+    "sha256": "a191dbd589893b373612c2c3180021f5c4442dca64ca9153210a1fc1912c48bd",
+    "status": "Separate exact read-only request; no combined wrapper or speculative config path."
+  },
+  "actual_here": {
+    "AST": 1,
+    "script_execution": 0,
+    "H": 0,
+    "Rust": 0,
+    "native": 0,
+    "models": 0,
+    "refs": 0
+  }
+}

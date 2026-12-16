@@ -1,0 +1,48 @@
+{
+  "schema": "wsp-runtime-config-discovery-source-authority.v1",
+  "repository": "TrillionniumFoundation/hepta-runtime",
+  "working_ref": "24cba573db2a3f51efeb622ba37647ce32ec0b66",
+  "current_main_checked": "f9dfe4f4b7ddebe0f715c051b0a1dac31316fbf9",
+  "main_cli_same_blob": "5866ce8ac6f8a377cd83e955a574034c52a3b380",
+  "sources": [
+    {
+      "path": "src/cli.rs",
+      "blob": "5866ce8ac6f8a377cd83e955a574034c52a3b380",
+      "bytes": 5314,
+      "sha256": "1278169cc75e4e409dec013e9fdddfd1153fd10f4a70e7ee92a60e3b790bda6c"
+    },
+    {
+      "path": "src/main.rs",
+      "blob": "a1619ac4dbc9c5c61049731705f36f3983ec8191",
+      "bytes": 11896,
+      "sha256": "621d58e367dd1c9c558a01a5dd2f3427d9cc20187f71d1c14df86bf3515c0e7a"
+    },
+    {
+      "path": "src/mcp/runtime/config_identity.rs",
+      "blob": "b21ddde0173c76a5a990c37af03166705554b610",
+      "bytes": 8273,
+      "sha256": "3e63ba2b3b22f2ccc1331c5ac166c017168a799f3ddc0806fb56b2649e76c06d"
+    },
+    {
+      "path": "src/mcp/runtime/effective_config.rs",
+      "blob": "671998a03830f7b6448a14972ca01575d4a2634e",
+      "bytes": 5604,
+      "sha256": "2545d89d36134bcb1216b8cc3dac1ffdc30b82189ca6555f75517c189a82d58b"
+    }
+  ],
+  "binary_definition": {
+    "path": "Cargo.toml",
+    "actual_binary": "hepta-runtime",
+    "entry": "src/main.rs",
+    "excluded_helper": "hepta-runtime-jobctl"
+  },
+  "cli_config_locator": {
+    "command": "mcp",
+    "flag": "--runtime-config",
+    "environment_config_locator": null,
+    "default_config_path": null
+  },
+  "warning": "HEPTA_RUNTIME_STATE_DIR, XDG_STATE_HOME and HOME influence an omitted state_dir. They are not config-file locators and are not read.",
+  "startup_receipt_rule": "Only if the observed --runtime-private-config-receipt flag is present and current JSON has explicit absolute state_dir, inspect bounded private state_dir/startup-receipts/config-PID-32hex.json.",
+  "root_effective_config": "Root already observed configured flags; no repeat call or config-path inference."
+}
