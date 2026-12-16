@@ -1073,7 +1073,9 @@ fn discovery_observation_successor_preserves_all_other_tool_and_output_schemas()
 		.unwrap();
 	let observation = json!({"section":"manifest","observation_id":"discovery:one"});
 	validate_input("hia_describe", &observation).unwrap();
-	assert!(retained.validate_input("hia_describe", &observation).is_err());
+	assert!(retained
+		.validate_input("hia_describe", &observation)
+		.is_err());
 	let slot = json!({"catalog_sha256":retained.sha256(),
         "observation_id":"slot:one","target_slot":"slot:target"});
 	retained.validate_input("hia_slot_status", &slot).unwrap();
