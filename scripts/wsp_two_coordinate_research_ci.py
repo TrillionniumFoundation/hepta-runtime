@@ -411,7 +411,7 @@ def qualify():
     TOOLS["rustup"]["pin"] = pin(TOOLS["rustup"]["path"], 256 * 1024**2)
     require_command("TOOLCHAIN_INSTALL",
                     [rustup, "toolchain", "install", "1.95.0", "--profile", "minimal",
-                     "--component", "rustfmt"], 600)
+                     "--component", "rustfmt", "--no-self-update"], 600)
     for name in ("rustc", "cargo", "rustfmt"):
         out, _ = require_command("WHICH_" + name.upper(),
                                  [rustup, "which", "--toolchain", "1.95.0", name], 30)
