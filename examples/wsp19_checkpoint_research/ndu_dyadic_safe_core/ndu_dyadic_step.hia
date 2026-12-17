@@ -1,0 +1,68 @@
+hia-asm.v1 hepta.hia.program.v6 ndu_dyadic_step_v2
+exports(step)
+fn step(count:u64,state_lo:u64,state_width:u64,leaf_lo:u64,leaf_width:u64) -> (u64) effects(trap) entry(entry)
+block entry(count:u64,state_lo:u64,state_width:u64,leaf_lo:u64,leaf_width:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  sixty_four:u64 = const() {"value":64}
+  leaf_max:u64 = const() {"value":35184372088832}
+  mask_1:u64 = const() {"value":2}
+  cap_1:u64 = const() {"value":70368744177664}
+  mask_2:u64 = const() {"value":4}
+  cap_2:u64 = const() {"value":140737488355328}
+  mask_3:u64 = const() {"value":8}
+  cap_3:u64 = const() {"value":281474976710656}
+  mask_4:u64 = const() {"value":16}
+  cap_4:u64 = const() {"value":562949953421312}
+  mask_5:u64 = const() {"value":32}
+  cap_5:u64 = const() {"value":1125899906842624}
+  bit_0:u64 = bit.and(count,one)
+  present_0:bool = compare.ne(bit_0,zero)
+  part_0:u64 = select(present_0,leaf_max,zero)
+  bit_1:u64 = bit.and(count,mask_1)
+  present_1:bool = compare.ne(bit_1,zero)
+  part_1:u64 = select(present_1,cap_1,zero)
+  bit_2:u64 = bit.and(count,mask_2)
+  present_2:bool = compare.ne(bit_2,zero)
+  part_2:u64 = select(present_2,cap_2,zero)
+  bit_3:u64 = bit.and(count,mask_3)
+  present_3:bool = compare.ne(bit_3,zero)
+  part_3:u64 = select(present_3,cap_3,zero)
+  bit_4:u64 = bit.and(count,mask_4)
+  present_4:bool = compare.ne(bit_4,zero)
+  part_4:u64 = select(present_4,cap_4,zero)
+  bit_5:u64 = bit.and(count,mask_5)
+  present_5:bool = compare.ne(bit_5,zero)
+  part_5:u64 = select(present_5,cap_5,zero)
+  sum_1:u64 = int.add.wrap(part_0,part_1)
+  sum_2:u64 = int.add.wrap(sum_1,part_2)
+  sum_3:u64 = int.add.wrap(sum_2,part_3)
+  sum_4:u64 = int.add.wrap(sum_3,part_4)
+  state_max:u64 = int.add.wrap(sum_4,part_5)
+  count_ok:bool = compare.lt(count,sixty_four)
+  width_ok:bool = compare.le(leaf_width,one)
+  leaf_hi:u64 = int.add.checked(leaf_lo,leaf_width)
+  leaf_ok:bool = compare.le(leaf_hi,leaf_max)
+  state_width_ok:bool = compare.le(state_width,count)
+  state_hi:u64 = int.add.checked(state_lo,state_width)
+  state_ok:bool = compare.le(state_hi,state_max)
+  ok_a:bool = bool.and(count_ok,width_ok)
+  ok_b:bool = bool.and(leaf_ok,state_width_ok)
+  ok_c:bool = bool.and(ok_a,ok_b)
+  admitted:bool = bool.and(ok_c,state_ok)
+  next_lo:u64 = int.add.checked(state_lo,leaf_lo)
+  next_width:u64 = int.add.checked(state_width,leaf_width)
+  doubled_1:u64 = int.add.checked(next_lo,next_lo)
+  doubled_2:u64 = int.add.checked(doubled_1,doubled_1)
+  doubled_3:u64 = int.add.checked(doubled_2,doubled_2)
+  doubled_4:u64 = int.add.checked(doubled_3,doubled_3)
+  doubled_5:u64 = int.add.checked(doubled_4,doubled_4)
+  doubled_6:u64 = int.add.checked(doubled_5,doubled_5)
+  doubled_7:u64 = int.add.checked(doubled_6,doubled_6)
+  proposed:u64 = int.add.checked(doubled_7,next_width)
+  branch admitted good(proposed) bad()
+block good(answer:u64)
+  ret(answer)
+block bad()
+  trap user
+end

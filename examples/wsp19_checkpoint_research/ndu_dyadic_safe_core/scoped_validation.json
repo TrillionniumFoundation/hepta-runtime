@@ -1,0 +1,86 @@
+{
+  "schema": "wsp-dyadic-step-scoped-native-validation.v1",
+  "assembly_sha256": "5359ae8db6c6cbded64e8fb735eb6a76fdf8ca55a6ec7704d18430da00aa326b",
+  "core_sha256": "ccb4635d3acd4f3be96a60ecb82d7665899c6a74f2c03a8e0f1043a14b5d9823",
+  "object_sha256": "298839a897b8ccc00eacc7ca976304c24f268bfd260759c480c1b8a2a383b08d",
+  "final_image_sha256": "513de88feb2f0e0250b6adbff36ce5aca3df2848c201f67a1fb94f9014e219fc",
+  "codegen": "hia-direct",
+  "llvm_codegen_used": false,
+  "external_assembler_used": false,
+  "linker_used": true,
+  "profile": "hia.agent.safe-core.scalar-supplied-elf.x86_64.v1",
+  "checker_sha256": "c5dc044607db861e68d6139a0d38a8195e15e235e6df787e6b67ee8d1e22e11e",
+  "solver": {
+    "binding_sha256": "47a3218e5e032a0d5b3ea0fdd581a721d1cb64f2ab7b7320549a8e2f41c86f61",
+    "library_sha256": "56d9977b9276bcb8cda9973a14058fcaa9f3bfee14ed57408b9faacd76d4d8f3",
+    "name": "Z3",
+    "version": "4.15.4"
+  },
+  "deadline_met": true,
+  "validation_elapsed_seconds": 5.952424343005987,
+  "model_counts": {
+    "core_terminal_paths": 14,
+    "decoded_instructions": 315,
+    "machine_terminal_paths": 896,
+    "maximum_observed_stack_bytes": 688,
+    "symbolic_machine_steps": 11243
+  },
+  "obligations": [
+    {
+      "elapsed_seconds": 0.006676842996967025,
+      "expected": "sat",
+      "name": "caller_contract_nonvacuous",
+      "query_file": "00-caller_contract_nonvacuous.smt2",
+      "query_sha256": "088dbc8f1c236bb887dccc6f0ce750250570e9b8aee9c29ead77080eeb59fb6f",
+      "result": "sat"
+    },
+    {
+      "elapsed_seconds": 0.00016919900372158736,
+      "expected": "unsat",
+      "name": "machine_memory_access_bounds",
+      "query_file": "01-machine_memory_access_bounds.smt2",
+      "query_sha256": "6bd7adeec0b1bcdc7f8ac2641aa29cf8a0eb17f54f6e6b110cf88f2e2a200e83",
+      "result": "unsat"
+    },
+    {
+      "elapsed_seconds": 0.00728054900537245,
+      "expected": "unsat",
+      "name": "sysv_stack_alignment_and_preservation",
+      "query_file": "02-sysv_stack_alignment_and_preservation.smt2",
+      "query_sha256": "9149d10676bf2b30c5ea0da08aa4d552609a21a26b05c088aae57df17d4a8f1a",
+      "result": "unsat"
+    },
+    {
+      "elapsed_seconds": 0.1494668939994881,
+      "expected": "unsat",
+      "name": "all_inputs_reach_a_terminal_model_outcome",
+      "query_file": "03-all_inputs_reach_a_terminal_model_outcome.smt2",
+      "query_sha256": "62de79827a46168731e6ba08421f198346cf591ccc7373087d651068243bb361",
+      "result": "unsat"
+    },
+    {
+      "elapsed_seconds": 0.550367510993965,
+      "expected": "unsat",
+      "name": "core_to_final_image_return_abort_and_caller_bytes",
+      "query_file": "04-core_to_final_image_return_abort_and_caller_bytes.smt2",
+      "query_sha256": "f48f0c7442d1fb25437cd72fdea37da24d46d2035588a9488701755c8d2c0f25",
+      "result": "unsat"
+    }
+  ],
+  "claims": {
+    "acyclic_model_termination_checked": true,
+    "all_input_refinement_in_independent_model": true,
+    "core_abort_and_foreign_memory_effects_preserved": true,
+    "exact_final_image_and_relocations_bound": true,
+    "foreign_memory_access_bounds_checked": true,
+    "foreign_pointer_provenance_or_liveness_proved": false,
+    "machine_checked_isa_refinement_proved": false,
+    "python_checker_soundness_proved": false,
+    "serialized_receipt_authorizes_execution": false,
+    "sysv_saved_registers_and_stack_checked": true,
+    "timing_or_side_channels_proved": false,
+    "whole_language_soundness_proved": false
+  },
+  "boundary_examples": 14,
+  "production_adoption": false
+}
