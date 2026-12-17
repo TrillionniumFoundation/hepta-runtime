@@ -126,7 +126,7 @@ fn hia_retained_ef881_inputs_refuse_new_typed_scope() {
 fn hia_retained_ef881_router_compatibility_is_the_exact_reviewed_additive_delta() {
 	let old: Value = serde_json::from_slice(RETAINED_EF881_BYTES).unwrap();
 	let current: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
-	assert_eq!(old["tools"].as_array().unwrap().len(), TOOLS.len());
+	assert_eq!(old["tools"].as_array().unwrap().len(), LEGACY_TOOLS.len());
 	assert_eq!(current["tools"].as_array().unwrap().len(), TOOLS.len());
 	for old_tool in old["tools"].as_array().unwrap() {
 		let name = old_tool["name"].as_str().unwrap();

@@ -5885,7 +5885,14 @@ fn typed_workspace_admin_fields_remain_unavailable_to_tool_callers() {
 			"{field}"
 		);
 	}
-	assert_eq!(hia_contract::TOOLS.len(), 11);
+	assert_eq!(
+		hia_contract::TOOLS.len(),
+		if hia_contract::C703_CONTRACT_SELECTED {
+			11
+		} else {
+			12
+		}
+	);
 }
 
 #[test]

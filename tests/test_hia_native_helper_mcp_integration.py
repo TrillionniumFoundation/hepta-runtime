@@ -3397,7 +3397,7 @@ class TypedWorkspaceMcpSourceControls(unittest.TestCase):
             artifacts[name] = raw
             return {"id": name, "sha256": sha256(raw).hexdigest(), "uri": "hia://artifacts/" + name}
 
-        catalog = add("catalog", {"tools": [{} for _ in range(11)]})
+        catalog = add("catalog", {"tools": [{} for _ in range(12)]})
         self.pins["catalog_sha256"] = catalog["sha256"]
         binding = self.discover()
         backend = add("backend", self.backend)
@@ -3450,8 +3450,12 @@ class TypedWorkspaceMcpSourceControls(unittest.TestCase):
 
         def arguments(**fields):
             counter[0] += 1
-            return {"context": context, "catalog_sha256": self.pins["catalog_sha256"],
-                    "request_key": "synthetic/" + str(counter[0]), **fields}
+            with_context = fields.pop("context", True)
+            result = {"catalog_sha256": self.pins["catalog_sha256"],
+                      "request_key": "synthetic/" + str(counter[0]), **fields}
+            if with_context:
+                result["context"] = context
+            return result
 
         def read(ref, *, max_bytes):
             self.assertEqual(max_bytes, 16384)
@@ -3484,7 +3488,10 @@ class TypedWorkspaceMcpSourceControls(unittest.TestCase):
                     "typed_scalar_workspace_profile": integration.TYPED_WORKSPACE_PROFILE}
 
         def call(tool, args, *, expected_status="completed"):
-            self.assertEqual(args["context"], context)
+            if tool == "hia_slot_status":
+                self.assertEqual(set(args), {"catalog_sha256", "request_key", "target_slot"})
+            else:
+                self.assertEqual(args["context"], context)
             if tool == "hia_emit":
                 self.assertEqual(expected_status, "completed")
                 self.assertEqual(args["output_kind"], "executable")
@@ -3492,7 +3499,7 @@ class TypedWorkspaceMcpSourceControls(unittest.TestCase):
                 events.append("emit-completed")
                 return {"status": "completed", "result": {"build_receipt": build_receipt,
                                                           "native_artifact": native_artifact}}
-            self.assertIn(tool, ("hia_verify", "hia_evaluate", "hia_adopt", "hia_rollback"))
+            self.assertIn(tool, ("hia_verify", "hia_evaluate", "hia_adopt", "hia_rollback", "hia_slot_status"))
             self.assertEqual(expected_status, "rejected")
             events.append(tool)
             response = {"status": "rejected", "error": {"code": rejection_code}}
@@ -3515,7 +3522,7 @@ class TypedWorkspaceMcpSourceControls(unittest.TestCase):
                     target_slot="synthetic-typed-disabled")
             started.assert_not_called()
         self.assertEqual(events, ["emit-completed", "hia_verify", "hia_evaluate", "hia_adopt", "hia_rollback",
-                                  "original-build-readback"])
+                                  "hia_slot_status", "original-build-readback"])
         self.assertEqual(budgets, [{"max_candidates": 16, "max_model_tokens": 0,
             "max_total_wall_ms": 60000, "max_native_wall_ms": 10000, "max_memory_bytes": str(256 << 20)}])
 

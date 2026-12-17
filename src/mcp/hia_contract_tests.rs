@@ -342,10 +342,10 @@ fn conditional_delivery_validates_only_the_selected_then_or_else_branch() {
 }
 
 #[test]
-fn versioned_arm_owner_catalog_retains_eleven_closed_caller_schemas() {
+fn versioned_arm_owner_catalog_retains_closed_caller_schemas() {
 	let catalog: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
 	let tools = catalog["tools"].as_array().unwrap();
-	assert_eq!(tools.len(), 11);
+	assert_eq!(tools.len(), TOOLS.len());
 	let admin_fields = [
 		"hosted_scalar_object_profile",
 		"hosted_scalar_object_proof_profile",
@@ -718,7 +718,7 @@ fn hia_build_contract_exact_catalog_and_descriptions_are_fixed_at_build_time() {
 	let c703 = include_bytes!("hia_tool_catalog_c703_native_v1.json");
 	assert_eq!(
 		sha256(default),
-		"ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29"
+		"371182cec6e3ed90180f7ac0e1676149b2f3a66a771502b3072edec9bfac98c4"
 	);
 	assert_eq!(
 		sha256(c703),
@@ -743,7 +743,7 @@ fn hia_build_contract_exact_catalog_and_descriptions_are_fixed_at_build_time() {
 			tool["outputSchema"].as_object().unwrap()
 		);
 	}
-	assert_eq!(catalog["tools"].as_array().unwrap().len(), 11);
+	assert_eq!(catalog["tools"].as_array().unwrap().len(), TOOLS.len());
 }
 
 #[test]
@@ -872,7 +872,7 @@ fn typed_workspace_formats_keep_owner_selection_out_of_the_caller_schema() {
 		arbitrary[field] = json!("/caller/cannot/supply");
 		assert!(validate_input("hia_emit", &arbitrary).is_err(), "{field}");
 	}
-	assert_eq!(TOOLS.len(), 11);
+	assert_eq!(TOOLS.len(), if C703_CONTRACT_SELECTED { 11 } else { 12 });
 }
 
 /// Wire-schema fixtures only; no graph, module object, linker or ELF is executed.

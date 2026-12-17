@@ -21,7 +21,7 @@ class HiaCatalogTests(unittest.TestCase):
     def test_complete_registered_catalog_and_frozen_contract_still_match(self):
         actual = registered_tools()
         # JSON object order is not part of identity. Unrelated tool families
-        # remain outside this explicit eleven-tool contract.
+        # remain outside the selected HIA family contract.
         reordered = json.loads(json.dumps(actual, sort_keys=True))
         self.assertEqual(verify_native({"result": {"tools": reordered}}), actual)
         extra = {"name": "unrelated_tool"}
@@ -127,19 +127,40 @@ class BuildContractProfileTests(unittest.TestCase):
     def test_c703_is_an_explicit_exact_catalog_not_a_union_or_default_replacement(self):
         import hashlib
         from hia_mcp_catalog import catalog_path
-        # Default catalog source: 4bc0f4e2e06e4372abb40f26530fe15b20509ee7.
+        # The current family adds only the keyed slot snapshot route.
         # The explicit C703 build contract remains a distinct, unchanged file.
         expected = {
-            "default": "ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29",
+            "default": "371182cec6e3ed90180f7ac0e1676149b2f3a66a771502b3072edec9bfac98c4",
             "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
         }
         for profile, pin in expected.items():
             self.assertEqual(hashlib.sha256(catalog_path(profile).read_bytes()).hexdigest(), pin)
             tools = registered_tools(profile)
-            self.assertEqual(len(tools), 11)
+            self.assertEqual(len(tools), 12 if profile == "default" else 11)
             self.assertEqual(verify_native({"tools": tools}, profile), tools)
             ToolContract(freeze(profile)).verify_integrity()
         self.assertEqual(freeze(), freeze("default"))
+
+    def test_slot_status_is_keyed_and_does_not_change_the_original_eleven_tools(self):
+        import hashlib
+        old_bytes = (ROOT / "src/mcp/hia_tool_catalog_retained_ecba_v1.json").read_bytes()
+        self.assertEqual(hashlib.sha256(old_bytes).hexdigest(),
+                         "ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29")
+        old = json.loads(old_bytes)["tools"]
+        current = {tool["name"]: tool for tool in registered_tools()}
+        self.assertEqual(len(old), 11)
+        for tool in old:
+            with self.subTest(tool=tool["name"]):
+                actual = dict(current[tool["name"]])
+                actual.pop("title")
+                self.assertEqual(actual, tool)
+        status = current["hia_slot_status"]
+        self.assertEqual(set(status["inputSchema"]["required"]),
+                         {"catalog_sha256", "request_key", "target_slot"})
+        self.assertIs(status["inputSchema"]["additionalProperties"], False)
+        self.assertIs(status["annotations"]["readOnlyHint"], True)
+        self.assertIs(status["annotations"]["destructiveHint"], False)
+        self.assertNotIn("hia_slot_status", {tool["name"] for tool in registered_tools("c703-native-v1")})
 
     def test_default_profile_preserves_the_reviewed_leaf_and_arm_result_contracts(self):
         import hashlib

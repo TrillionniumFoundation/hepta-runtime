@@ -767,6 +767,11 @@ fn validate_typed_request_scope(
 		return Ok(());
 	}
 	match tool {
+		"hia_slot_status" => {
+			bail!(TypedWorkspaceScopeError(
+				"HIA Typed workspace request does not admit slot observation"
+			));
+		}
 		"hia_evaluate" | "hia_adopt" | "hia_rollback" => {
 			bail!(TypedWorkspaceScopeError(
 				"HIA Typed workspace request does not admit execution or activation"
@@ -845,8 +850,9 @@ pub(super) fn prepare_request(
 		profile_sha256,
 		catalog_sha256: profile.catalog_sha256.clone(),
 	};
-	// Payload and profile are deliberately absent for mutations: an altered
-	// request with the same tool/key must collide in the durable owner.
+	// Payload and profile are deliberately absent for keyed requests: an altered
+	// request with the same tool/key must collide in the durable owner. A slot
+	// observation also needs an explicit key so new keys obtain fresh snapshots.
 	let identity = match worker.arguments.get("request_key").and_then(Value::as_str) {
 		Some(key) => json!({"tool":tool,"key":key}),
 		None => json!({"tool":tool,"readonly_request_sha256":request_sha256}),
@@ -1068,7 +1074,7 @@ impl PreparedRequest {
 	) -> Result<()> {
 		contract.validate_input(tool, original)?;
 		contract.validate_input(tool, &self.worker.arguments)?;
-		if !contract.is_current()
+		if !contract.permits_typed_workspace_profiles()
 			&& serde_json::to_value(&self.profile)?
 				.as_object()
 				.context("frozen HIA profile is not an object")?
@@ -1232,12 +1238,64 @@ fn validate_result_bindings(
 		"hia_emit" => &["candidate", "backend_profile"],
 		"hia_evaluate" => &["baseline_artifact", "candidate_artifact"],
 		"hia_adopt" | "hia_rollback" => &["target_slot"],
+		"hia_slot_status" => &["catalog_sha256", "request_key", "target_slot"],
 		_ => &[],
 	};
 	for field in fields {
 		if result[field] != arguments[field] {
 			bail!("HIA result is bound to a different {field}");
 		}
+	}
+	if tool == "hia_slot_status" {
+		if profile.typed_scalar_workspace_profile.is_some() {
+			bail!("HIA Typed workspace delivery does not admit completed slot observation");
+		}
+		if result["catalog_sha256"] != profile.catalog_sha256
+			|| result["snapshot_is_adoption_authority"] != false
+		{
+			bail!("HIA slot observation changed its catalogue or authority boundary");
+		}
+		for field in ["generation", "epoch"] {
+			result["current"][field]
+				.as_str()
+				.context("HIA slot observation omitted its current version")?
+				.parse::<u64>()
+				.context("HIA slot observation current version exceeds u64")?;
+		}
+		let leases = result["in_flight_leases"]
+			.as_u64()
+			.context("HIA slot observation lease count is not an exact u64")?;
+		match result["present"].as_bool() {
+			Some(false)
+				if result["current"] == json!({"generation":"0", "epoch":"0"})
+					&& result["active_artifact"].is_null()
+					&& result["context"].is_null()
+					&& leases == 0 => {}
+			Some(true) if !result["active_artifact"].is_null() && !result["context"].is_null() => {}
+			_ => bail!("HIA slot observation has an inconsistent presence state"),
+		}
+		let observation = &result["native_observation"];
+		let journal = &observation["journal"];
+		let ledger = &observation["slot_ledger"];
+		if profile.native_helpers_sha256.is_none() && (!journal.is_null() || !ledger.is_null()) {
+			bail!("HIA slot observation introduced an unselected native helper");
+		}
+		if !journal.is_null() {
+			// This is the HIA journal's canonical service binding, distinct from
+			// the Runtime worker envelope digest. Exact retries retain this
+			// original observation; no new entry is inferred from a replay.
+			let mut binding = json!({"tool":tool, "arguments":arguments});
+			if profile.selfhost_execution_profile.is_some() {
+				binding["selfhost_execution_backend"] = json!(profile.backend_sha256);
+			}
+			if journal["request_digest"] != sha256(&canonical(&binding)?) {
+				bail!("HIA slot journal observation belongs to a different original request");
+			}
+		}
+		// A bundle may select either helper independently. The pinned worker
+		// validates its member manifests and loaded images; this controller
+		// binds the complete bundle hash, without inventing member identities
+		// from that hash or promoting this observation into a machine proof.
 	}
 	if tool == "hia_emit" {
 		let selfhost = profile.selfhost_compiler_manifest.is_some();
@@ -1948,3 +2006,7 @@ mod tests;
 #[cfg(all(test, not(hia_c703_native_contract)))]
 #[path = "hia_provider_retained_tests.rs"]
 pub(crate) mod retained_tests;
+
+#[cfg(test)]
+#[path = "hia_slot_status_provider_tests.rs"]
+mod slot_status_tests;

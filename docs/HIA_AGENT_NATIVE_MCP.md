@@ -1,6 +1,6 @@
 # HIA Agent-native tools in hepta-runtime
 
-The optional `hia_worker` configuration registers eleven HIA tools in the actual
+The optional `hia_worker` configuration registers twelve HIA tools in the actual
 Rust MCP router. The worker emits x86-64 machine code and ELF objects through
 an administrator-selected HIA producer. The default is Hepta's direct backend;
 an explicitly pinned standalone selfhost compiler supports a bounded canonical
@@ -15,6 +15,77 @@ The tool family is disabled unless an administrator configures a pinned worker.
 The source contract is `src/mcp/hia_tool_catalog.json`. `tools/list` preserves its
 input and output schemas, including nullable references and conditional claims.
 Both requests and complete worker reports are checked against that contract.
+
+## Keyed slot observations
+
+The default catalog adds `hia_slot_status` to the existing eleven tools. Its
+request is a strict object with `catalog_sha256`, `request_key` and
+`target_slot`; it does not accept a host, execution profile, context, command,
+lease or adoption flag.
+
+```json
+{
+  "catalog_sha256": "ACTUAL_SELECTED_CATALOG_SHA256",
+  "request_key": "agent-session/slot-observation/1",
+  "target_slot": "application/main"
+}
+```
+
+Allocate a new request key when the Agent needs a fresh snapshot. Repeating the
+same key and arguments returns the original snapshot, even after another request
+has adopted, rolled back or released a lease. Changing arguments under that key
+is a conflict and does not allocate another owner. A transport interruption keeps
+the original tool, key, arguments and job identity; it does not authorize a new
+request merely to recover the missing result.
+
+A completed result echoes all three request fields and includes `present`,
+`current.generation`, `current.epoch`, `active_artifact`, `context`,
+`in_flight_leases` and `snapshot_is_adoption_authority:false`. Generation and
+epoch are canonical decimal strings checked against the full u64 range; the
+lease count is an exact JSON u64 integer. An absent slot has version 0/0, null
+artifact/context and zero leases. A present retained generation zero remains
+distinct from absence. An invalid stored row or missing active version is
+rejected. Slot, version and lease reads share one coherent SQLite view.
+
+The observation acquires no lease and changes no slot, version, artifact or
+execution authority. Its durable request/result record is retained for exact
+replay. The reported version is a snapshot, so a later adoption must still pass
+the existing conditional generation/epoch checks, verification receipts and
+operator execution policy. The separately selected Typed workspace profile
+continues to reject slot observations with `E_HIA_TYPED_WORKSPACE_PROFILE`.
+
+The required `native_observation` object identifies the original request's
+observed components independently:
+
+| Component | Required native observation when that component is selected |
+| --- | --- |
+| `journal` | Actual loaded manifest/source/image hashes, tool ordinal 13, effect stage 5/action 1, state hash and the original HIA journal request digest |
+| `slot_ledger` | Actual loaded manifest/source/image hashes, snapshot opcode 2 and its returned receipt hash |
+
+Each component is null when its implementation is hosted. A bundle may select
+only one component or neither; the existence of `native_helpers_sha256` does
+not establish that both entries ran. `observation_scope` is
+`original_request`; replay retains the original fields and does not claim a
+new entry. The record always has `is_formal_proof:false` and
+`execution_authority_granted:false`.
+
+The journal digest hashes the HIA service's canonical binding
+`{"tool":"hia_slot_status","arguments":...}`, adding
+`selfhost_execution_backend` for the explicitly selected selfhost execution
+profile. It is different from the Runtime worker-envelope digest. Hosted ARM
+and Typed profiles already prohibit a native-helper bundle. Runtime validates
+the original journal binding and the complete pinned worker/profile/bundle
+report. The trusted worker validates bundle members and captures entries after
+the actual native wrappers return; these observations are not remote attestation
+or a universal machine-code safety proof.
+
+The default twelve-tool catalog does not change the eleven-tool
+`c703-native-v1` build family. The exact prior `ecbaecaa…2cf29` catalog is kept
+as `hia_tool_catalog_retained_ecba_v1.json` alongside the older retained
+`ef881…` catalog. Such a view is reachable only through an existing complete
+original owner binding. It preserves that owner's original schemas and Typed
+capability without admitting a fresh request under an old catalog or adding
+execution/terminal-consumer authority.
 
 ## Installation and authority
 
@@ -327,7 +398,7 @@ See `config/hia-worker-selfhost-leaf.example.json` and
 `config/hia-worker-selfhost-leaf-execution.example.json`. A default or
 delivery-only installation identity must never be used as the execution pin.
 
-The eleven-tool MCP surface is unchanged. Read the selected discovery
+The original eleven tool schemas are unchanged by this producer selection. Read the selected discovery
 manifest and plan profile, retain the actual plan artifact, and use
 `hia_emit.codegen = {"kind":"explicit_scalar_leaf",
 "plan_profile": PLAN_PROFILE, "plan": PLAN_ARTIFACT}`. There is no
@@ -375,7 +446,7 @@ primitive-v8 domain: one function and block, up to six unsigned `u8`, `u32`
 or `u64` parameters, one result, and at most 64 constant or wrapping
 add/subtract/multiply operations. Read the selected backend, target, validation
 and example resources before constructing a request. The object target and
-component selections never become arguments to the eleven public tools.
+component selections never become arguments to the public tools.
 
 Native helpers and every selfhost compiler, leaf, delivery or execution
 selection are incompatible with the ARM route. All new operator fields omit
@@ -657,7 +728,7 @@ artifact identity, encoding, content and continuation cursor. Pagination uses
 
 ## Catalog consumers and qualification
 
-`deploy/contracts/hepta-hia-agent-native-v1.json` is the explicit eleven-tool
+`deploy/contracts/hepta-hia-agent-native-v1.json` is the explicit twelve-tool
 family contract, with every operation annotation and both schemas preserved.
 Catalog readback compares typed canonical JSON, including nested schema values;
 JSON booleans cannot be substituted with numerically equal integers. The
@@ -672,7 +743,7 @@ python3 deploy/hia_mcp_catalog.py \
 
 The capture must contain the complete listing. A `tools/list` result carrying
 `nextCursor` is a partial observation and is refused, even if its current page
-contains all eleven expected HIA tools. Collect every page before verification
+contains all expected HIA tools in the selected build family. Collect every page before verification
 and supply the combined tool array; preserve the original responses separately.
 The offline checker does not fetch subsequent pages or establish their custody.
 
@@ -872,3 +943,30 @@ shares the tested tree. The immutable terminal record is
 [the original CI evidence](https://github.com/TrillionniumFoundation/hepta-runtime/tree/2faa24dd60fd99df9b274ee7214af51f02bb5122/docs/audit/2026-12-13-hia-b04-original-ci-terminal-26cc-748).
 Those results are historical source-bound evidence and do not qualify the new
 leaf profile or any changed Runtime/Hepta pair.
+
+## Explicit native slot-status qualification
+
+Pass `--native-slot-status` to the joint MCP/SSH harness for the added scene.
+This flag retains the original identity-only installation and eleven-tool loop.
+It then constructs a separate controller, remote owner, worker state and
+consumer, using an explicitly pinned identity/journal/slot-ledger bundle built
+from the same admitted source-complete cold B3. Original cold and cleanup
+budgets remain 180 and 3 seconds; the existing real GitHub-hosted disposable
+OpenSSH guard and worker/transport deadlines are unchanged.
+
+The scene requires actual journal ordinal 13 and slot-ledger opcode 2, each
+bound to the independent compiled manifest and image bytes. A selected bundle
+hash without both returned entry records is insufficient. It retains missing,
+held-before-rollback, held-after-rollback and released snapshots; same-key replay,
+fresh-key observation, changed-argument conflict and Runtime restart are checked
+against the original native owner records. Each fresh observation's full worker
+stdout, successful terminal owner and exact request/profile/bundle binding are
+retained. Equal slot-receipt hashes are allowed when the observed state is equal;
+they cannot substitute for distinct fresh owners or the changed-state checks.
+
+The new source pair must explicitly enable the flag in its qualification
+workflow. Earlier eleven-tool or identity-only passes remain evidence for their
+own sources and scopes. Source tests in
+`tests/test_hia_slot_status_mcp_integration.py` exercise hostile data and refusal
+controls without executing their synthetic images; passing them does not
+qualify the actual native MCP scene or deploy a worker.
