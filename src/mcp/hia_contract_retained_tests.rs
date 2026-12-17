@@ -94,9 +94,7 @@ fn hia_retained_ef881_inputs_refuse_new_typed_scope() {
 	let current = ContractView::current();
 	let discovery = json!({"section":"manifest","observation_id":"discovery:retained"});
 	current.validate_input("hia_describe", &discovery).unwrap();
-	assert!(retained
-		.validate_input("hia_describe", &discovery)
-		.is_err());
+	assert!(retained.validate_input("hia_describe", &discovery).is_err());
 	let mut candidate = json!({
 		"catalog_sha256":RETAINED_EF881_SHA256, "context":profile(),
 		"request_key":"candidate-original",
