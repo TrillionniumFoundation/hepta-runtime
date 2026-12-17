@@ -169,6 +169,13 @@ fn exclusive_fence_waiters_exceed_old_capacity_and_preserve_authority_after_canc
 				.unwrap(),
 			42
 		);
+		// Darwin can leave queued readers behind the first granted shared lock.
+		// Downgrade this fixture gate before joining readers whose permits stay
+		// held together; closing an exclusive descriptor need not wake them all.
+		assert_eq!(
+			unsafe { libc::flock(exclusive.as_raw_fd(), libc::LOCK_SH) },
+			0
+		);
 		drop(exclusive);
 		let mut admissions = Vec::new();
 		for owner in owners {
