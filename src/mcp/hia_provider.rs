@@ -1783,6 +1783,28 @@ async fn observe_prepared(prepared: PreparedRequest, raw: Value) -> Result<Value
 	observe_prepared_with_contract(ContractView::current(), prepared, raw).await
 }
 
+fn incomplete_observation_with_contract(
+	contract: ContractView,
+	prepared: &PreparedRequest,
+	operation: Value,
+	raw: &Value,
+) -> Result<Value> {
+	// A new start returns job + launch, without a status field. The jobs
+	// owner records an unconfirmed launch as launch_unknown; a later read
+	// may have no terminal proof without changing that original outcome.
+	let uncertain = raw["status"]["effect_outcome"] == "unknown"
+		|| raw["status"]["outcome"] == "unknown"
+		|| raw["launch"]["outcome"] == "unknown"
+		|| matches!(
+			raw["job"]["launch_state"].as_str(),
+			Some("unknown" | "launch_unknown")
+		);
+	pending_with_contract(contract, prepared, operation, uncertain.then_some((
+		"HIA_OPERATION_UNKNOWN",
+		"The original job has no confirmed terminal outcome. Observe this same tool and request key; do not allocate a replacement.",
+	)))
+}
+
 async fn observe_prepared_with_contract(
 	contract: ContractView,
 	prepared: PreparedRequest,
@@ -1813,10 +1835,7 @@ async fn observe_prepared_with_contract(
 			}
 		}
 		Ok(None) => {
-			let uncertain = raw["status"]["effect_outcome"] == "unknown"
-				|| raw["status"]["outcome"] == "unknown"
-				|| raw["job"]["launch_state"] == "unknown";
-			pending_with_contract(contract, &prepared, original_operation, uncertain.then_some(("HIA_OPERATION_UNKNOWN", "The original job has no confirmed terminal outcome. Observe this same tool and request key; do not allocate a replacement.")))
+			incomplete_observation_with_contract(contract, &prepared, original_operation, &raw)
 		}
 		Err(error) => {
 			observation_unavailable_with_contract(contract, &prepared, original_operation, &error)
