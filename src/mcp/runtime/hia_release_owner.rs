@@ -201,7 +201,7 @@ fn open_at(parent: &File, name: &str, flags: i32, mode: u32) -> Result<File> {
 			parent.as_raw_fd(),
 			name.as_ptr(),
 			flags | libc::O_CLOEXEC | libc::O_NOFOLLOW,
-			mode as libc::mode_t,
+			mode as libc::mode_t as libc::c_uint,
 		)
 	};
 	if descriptor < 0 {
