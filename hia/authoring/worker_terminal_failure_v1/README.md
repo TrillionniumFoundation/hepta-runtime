@@ -196,3 +196,21 @@ removal of the foreign execution/I/O substrate, or whole-stack closure.
 The first source publication of this entry is unqualified until a matching
 actual integration report is recorded. Earlier terminal-only and journal-only
 results do not transfer to this integrated path.
+
+### Recorded finite integration
+
+LEASE_VALIDATION.json now binds the actual complete source trees and receipts
+for seven real kernel/journal integration cases: three new local leases released
+for failed, cancelled and timed-out original children; four held original leases
+for live descendants, incomplete cleanup, a lost original FD and an actual child
+stopped after the original journal intent fsync. Three additional changed-byte
+controls refused unknown launch, changed original request and changed pinned
+configuration. The three positive cases each repeated the same proof/state
+readback without repeating the RELEASE transition.
+
+These are 17 actual observer HIA calls plus seven separate supervisor HIA calls.
+The complete original reports and durable proof bytes are retained under
+evidence/prospective_v1. The prepared-subject fixture is retained in Hepta.
+The Python custody, capture, proof and effect-dispatch substrate remains. This
+finite result does not activate the default/production Worker route or qualify
+observer restart, cross-boot recovery, cold bootstrap, retirement or deletion.
