@@ -92,6 +92,11 @@ fn hia_retained_ef881_inputs_refuse_new_typed_scope() {
 	assert_eq!(sha256(RETAINED_EF881_BYTES), RETAINED_EF881_SHA256);
 	let retained = ContractView::for_retained_owner(RETAINED_EF881_SHA256).unwrap();
 	let current = ContractView::current();
+	let discovery = json!({"section":"manifest","observation_id":"discovery:retained"});
+	current.validate_input("hia_describe", &discovery).unwrap();
+	assert!(retained
+		.validate_input("hia_describe", &discovery)
+		.is_err());
 	let mut candidate = json!({
 		"catalog_sha256":RETAINED_EF881_SHA256, "context":profile(),
 		"request_key":"candidate-original",
@@ -138,6 +143,18 @@ fn hia_retained_ef881_router_compatibility_is_the_exact_reviewed_additive_delta(
 			.unwrap();
 		let mut input = new_tool["inputSchema"].clone();
 		match name {
+			"hia_describe" => {
+				// Strip only the exact reviewed optional addition; retained inputs stay frozen.
+				let observation = input["properties"]
+					.as_object_mut()
+					.unwrap()
+					.remove("observation_id");
+				assert_eq!(
+					observation,
+					Some(json!({
+						"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$"}))
+				);
+			}
 			"hia_candidate" => input["properties"]["change"]["oneOf"][0]["properties"]["format"]
 				["enum"]
 				.as_array_mut()
