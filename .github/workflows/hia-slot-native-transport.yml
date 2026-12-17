@@ -1,0 +1,58 @@
+name: HIA slot native transport
+
+on:
+  push:
+    branches: [main, source/hia-slot-native-transport-a205-20261217]
+    paths:
+      - 'hia/authoring/public_hia_slot_status_v1/**'
+      - 'hia/native/public_hia_slot_*'
+      - 'hia/tests/hia_native/test_public_hia_slot_status.py'
+      - '.github/workflows/hia-slot-native-transport.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'hia/authoring/public_hia_slot_status_v1/**'
+      - 'hia/native/public_hia_slot_*'
+      - 'hia/tests/hia_native/test_public_hia_slot_status.py'
+      - '.github/workflows/hia-slot-native-transport.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-slot-native-transport-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-and-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Checkout explicit Hepta authoring source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: dc7c2d68440cc030426054e19665b6f20a85290a
+          path: .slot-compiler
+          persist-credentials: false
+      - name: Reproduce complete additive HIA sources
+        run: >-
+          python3 hia/authoring/public_hia_slot_status_v1/author.py
+          --runtime hia --hepta .slot-compiler --write
+      - name: Verify source behavior and all retained routes
+        run: python3 -m unittest discover -s hia/tests/hia_native -p test_public_hia_slot_status.py -v
+      - name: Retain generated source and observations
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-slot-transport-${{ github.sha }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            hia/authoring/public_hia_slot_status_v1/
+            hia/native/public_hia_slot_*
