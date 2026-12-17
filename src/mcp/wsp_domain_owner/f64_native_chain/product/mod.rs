@@ -5,6 +5,10 @@
 mod io;
 mod profile;
 mod store;
+mod two_coordinate;
+mod two_coordinate_native;
+mod two_coordinate_quality;
+mod two_coordinate_rational;
 
 use super::{artifact, packet};
 use crate::mcp::runtime::{
@@ -25,16 +29,25 @@ fn response(
 	stage: Option<usize>,
 	retained: bool,
 ) -> Result<Value> {
-	Ok(
-		json!({"schema":"wsp-f64-model-response.v1", "status":status,
+	let mut reply=json!({"schema":"wsp-f64-model-response.v1", "status":status,
 		"profile":p.profile.id, "handle":state.handle()?, "phase":state.phase,
 		"stage":stage, "retained_commit_recovery":retained,
 		"quality_scope":p.plan.retained_quality_scope, "fresh_model_quality_proved":false,
 		"production_adoption":false, "default_live_model_modified":false,
 		"host_implementation":"Rust", "native_kernel_implementation":"qualified_HIA_images",
 		"automatic_retry":false, "fixed_pair_single_cycle":true,
-		"product_source_manifest_sha256":p.profile.product_source_manifest_sha256}),
-	)
+		"product_source_manifest_sha256":p.profile.product_source_manifest_sha256});
+	if let profile::PreparedChain::TwoCoordinate(prepared)=&p.chain {
+		reply["schema"]=json!("wsp-f64-two-coordinate-model-response.v1");
+		reply["support"]=json!([113,146]);
+		reply["native_operations"]=json!(["local_Q60_admission","full196_patch","full196_inverse"]);
+		reply["full64_gate_implementation"]=json!("Rust exact rationals from retained original Actor outputs");
+		reply["retained_full64_acceptance"]=json!(prepared.quality.accepted);
+		reply["retained_full64_original"]=json!(prepared.quality.result);
+		reply["local_gate_does_not_replace_full64"]=json!(true);
+		reply["legacy_native192_controller_used"]=json!(false);
+	}
+	Ok(reply)
 }
 
 async fn read_intent(p: &Loaded, file: &str) -> Result<Option<Intent>> {
@@ -188,6 +201,14 @@ async fn drive(
 	rollback: bool,
 	allow_new: bool,
 ) -> Result<Value> {
+	let (verify,verify_expected,rollback_state,rollback_expected)=match &p.chain {
+		profile::PreparedChain::TwoCoordinate(prepared) => {
+			return two_coordinate::drive(p,prepared,lease,before,id,rollback,allow_new).await;
+		},
+		profile::PreparedChain::Axis1(prepared) => {
+			(&prepared.verify,&prepared.verify_expected,&prepared.rollback,&prepared.rollback_expected)
+		},
+	};
 	let file = if rollback {
 		"rollback.commit.json"
 	} else {
@@ -220,8 +241,8 @@ async fn drive(
 	};
 	let Some(v) = packet::observe_gate(
 		&p.plan.calls[1].request,
-		&p.verify_expected,
-		&p.verify,
+		verify_expected,
+		verify,
 		&vdir,
 	)
 	.await?
@@ -242,7 +263,7 @@ async fn drive(
 	}
 	// A failed fixed risk/NDU gate automatically continues the already-authorized
 	// recovery path. Unknown or malformed output never reaches this branch.
-	if v.after() != p.rollback.before {
+	if v.after() != rollback_state.before {
 		bail!("observed gate is not the rollback predecessor");
 	}
 	store::check_snapshot(&p.root, &p.pair.candidate.pins).await?;
@@ -266,15 +287,15 @@ async fn drive(
 	};
 	let Some(r) = packet::observe_rollback(
 		&p.plan.calls[3].request,
-		&p.rollback_expected,
-		&p.rollback,
+		rollback_expected,
+		rollback_state,
 		&rdir,
 	)
 	.await?
 	else {
 		return response(p, before, "PENDING_ORIGINAL", Some(4), false);
 	};
-	if r.after() != p.rollback.after {
+	if r.after() != rollback_state.after {
 		bail!("native rollback after-state differs");
 	}
 	let commit = store::commit(
@@ -384,3 +405,7 @@ pub(crate) async fn execute(
 #[cfg(test)]
 #[path = "tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "two_coordinate_tests.rs"]
+mod two_coordinate_tests;

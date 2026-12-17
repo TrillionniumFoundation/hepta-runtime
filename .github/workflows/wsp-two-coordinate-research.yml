@@ -1,0 +1,57 @@
+name: WSP two-coordinate research qualification
+
+on:
+  push:
+    branches:
+      - research/wsp-hia-dual-solve-20261213-5177
+    paths:
+      - src/mcp/wsp_domain_owner/f64_native_chain/**
+      - Cargo.toml
+      - Cargo.lock
+      - vendor/**
+      - rustfmt.toml
+      - scripts/wsp_two_coordinate_research_ci.py
+      - .github/workflows/wsp-two-coordinate-research.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wsp-two-coordinate-research-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  exact31:
+    if: github.repository == 'TrillionniumFoundation/hepta-runtime' && github.ref == 'refs/heads/research/wsp-hia-dual-solve-20261213-5177'
+    runs-on: ubuntu-24.04
+    # Ceiling only: no waits to fill this budget; one fresh library build.
+    timeout-minutes: 125
+    steps:
+      - name: Checkout the exact pushed public research source
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          submodules: false
+          lfs: false
+
+      - name: Qualify 21 new and 10 existing product controls
+        timeout-minutes: 111
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python3 -I -B scripts/wsp_two_coordinate_research_ci.py
+
+      - name: Retain complete original evidence, including failed gates
+        if: always()
+        timeout-minutes: 5
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: wsp-two-coordinate-31-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/wsp-two-coordinate-${{ github.run_id }}-${{ github.run_attempt }}/evidence/
+          if-no-files-found: error
+          include-hidden-files: true
+          overwrite: false
+          compression-level: 6
+          retention-days: 14

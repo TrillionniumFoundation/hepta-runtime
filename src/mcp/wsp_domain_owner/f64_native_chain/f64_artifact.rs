@@ -270,6 +270,40 @@ impl Pair {
 			changed,
 		})
 	}
+	/// Separate named weight+bias profile. The legacy bias-only constructor above
+	/// is unchanged. No other head, trunk, Belief or metadata field may differ.
+	pub(crate) fn new_two_coordinate(parent: Snapshot, candidate: Snapshot) -> Result<Self> {
+		let mut outside = candidate.model.clone();
+		outside["network"]["w2"][2][15] = parent.model["network"]["w2"][2][15].clone();
+		outside["network"]["b2"][2] = parent.model["network"]["b2"][2].clone();
+		if !same(&parent.model, &outside)? {
+			bail!("two-coordinate candidate changes complete-model protected content");
+		}
+		let support = [113usize, 146usize];
+		let mut changed = Vec::new();
+		let mut forward = Vec::new();
+		let mut inverse = Vec::new();
+		for i in 0..196 {
+			let a = &parent.payload[i * 8..i * 8 + 8];
+			let b = &candidate.payload[i * 8..i * 8 + 8];
+			if a != b {
+				if !support.contains(&i) {
+					bail!("two-coordinate protected head word changed");
+				}
+				changed.push(i);
+				forward.extend((i as u64).to_le_bytes());
+				forward.extend(a);
+				forward.extend(b);
+				inverse.extend((i as u64).to_le_bytes());
+				inverse.extend(b);
+				inverse.extend(a);
+			}
+		}
+		if changed != support {
+			bail!("exact two changed physical words required");
+		}
+		Ok(Self { parent, candidate, forward, inverse, changed })
+	}
 	pub(crate) fn restored(&self, output: &[u8], fresh: &Snapshot) -> Result<()> {
 		if output != self.parent.payload
 			|| fresh.raw != self.parent.raw

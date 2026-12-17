@@ -216,12 +216,14 @@ pub(super) fn commit(
 	Ok(Commit {
 		schema: "wsp-f64-model-commit.v1".into(),
 		request_id: id.into(),
-		reason: if restored {
-			"verified_native_inverse_and_domain_rollback"
-		} else {
-			"verified_native_patch_and_retained_risk_pass"
-		}
-		.into(),
+		reason: match (&p.chain,restored) {
+			(super::profile::PreparedChain::TwoCoordinate(_),true) =>
+				"verified_two_coordinate_native_inverse_full_container",
+			(super::profile::PreparedChain::TwoCoordinate(_),false) =>
+				"verified_two_coordinate_native_patch_and_retained_full64",
+			(_,true) => "verified_native_inverse_and_domain_rollback",
+			(_,false) => "verified_native_patch_and_retained_risk_pass",
+		}.into(),
 		before: before.clone(),
 		after: before.next(pins, id, restored)?,
 		observations,
