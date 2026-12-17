@@ -74,14 +74,37 @@ fn old_ecba_catalog_is_exact_and_cannot_admit_the_new_observation_tool() {
 	let current_tools = current["tools"].as_array().unwrap();
 	assert_eq!(current_tools.len(), 12);
 	for previous in old["tools"].as_array().unwrap() {
-		assert_eq!(
-			current_tools
-				.iter()
-				.find(|tool| tool["name"] == previous["name"]),
-			Some(previous),
-			"an existing tool definition changed"
-		);
+		let mut actual = current_tools
+			.iter()
+			.find(|tool| tool["name"] == previous["name"])
+			.unwrap()
+			.clone();
+		if previous["name"] == "hia_verify" {
+			let method = "independent_scalar_call_supplied_elf_validation";
+			for pointer in [
+				"/outputSchema/properties/result/properties/checks/items/properties/checker/properties/method/enum",
+				"/outputSchema/properties/result/allOf/0/else/properties/checks/items/properties/checker/properties/method/enum",
+			] {
+				let methods = actual.pointer_mut(pointer).unwrap().as_array_mut().unwrap();
+				assert_eq!(
+					methods
+						.iter()
+						.filter(|value| value.as_str() == Some(method))
+						.count(),
+					1,
+					"the reviewed scalar-call method must occur exactly once at {pointer}"
+				);
+				methods.retain(|value| value.as_str() != Some(method));
+			}
+		}
+		assert_eq!(actual, *previous, "an existing tool definition changed");
 	}
+	let mut proof: Value =
+		serde_json::from_str(include_str!("hia_scoped_proof_fixture.json")).unwrap();
+	proof["result"]["checks"][0]["checker"]["method"] =
+		json!("independent_scalar_call_supplied_elf_validation");
+	validate_output("hia_verify", &proof).unwrap();
+	assert!(retained.validate_output("hia_verify", &proof).is_err());
 }
 
 #[cfg(not(hia_c703_native_contract))]
