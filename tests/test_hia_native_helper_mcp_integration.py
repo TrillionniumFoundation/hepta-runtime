@@ -37,7 +37,7 @@ class ColdSourceBindingTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
-        self.root = Path(self.temporary.name)
+        self.root = Path(self.temporary.name).resolve(strict=True)
         self.hepta = self.root / "selected-hepta"
         (self.hepta / "docs").mkdir(parents=True)
         (self.hepta / "tools").mkdir()
@@ -216,7 +216,7 @@ class SourceImportBindingTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
-        self.root = Path(self.temporary.name)
+        self.root = Path(self.temporary.name).resolve(strict=True)
         self.repo = self.root / "source"
         package = self.repo / "tools"
         package.mkdir(parents=True)
