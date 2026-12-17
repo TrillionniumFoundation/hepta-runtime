@@ -1,13 +1,6 @@
 {
-  "schema": "hepta.runtime.public-hia-slot-service.development-progress.v1",
-  "status": "SOURCE_BUDGET_BLOCKED",
-  "observed_host": "desktop",
-  "output_directory": "/home/qian-qi/hia-full-a205-slot/full-v3/service-source-v4",
-  "predecessor_authors_reproduced": 64,
-  "catalog": {
-    "bytes": 349477,
-    "sha256": "96718468897a64b9518bb886ce846f23319c9f446d4f87f97e67d57607abe771"
-  },
+  "schema": "hepta.runtime.public-hia-slot-service.progress.v2",
+  "status": "PARTIAL_NATIVE_ROUTING_PASS",
   "new_ordinals": {
     "public_schema": 12,
     "sdk": 15,
@@ -15,62 +8,132 @@
     "bridge": 13,
     "provider_string_check": 20
   },
-  "source_roles_within_current_module_budget": {
+  "generated_sources": {
     "sdk_request": {
-      "functions": 61,
-      "blocks": 1505,
-      "operations": 5326
+      "path": "hia/native/public_hia_slot_service_sdk_request_v1.hepta",
+      "bytes": 315736,
+      "sha256": "4887d73f0b300d0a67e724298108d781fb51b9a983ac35587c5f1fd2c2b9dc9c"
     },
     "dispatch": {
-      "functions": 66,
-      "blocks": 762,
-      "operations": 5859
+      "path": "hia/native/public_hia_slot_service_dispatch_v1.hepta",
+      "bytes": 301987,
+      "sha256": "14c560d4952f99c51789ee32b70e6f26bb98caf68013c0f3db7fc46f20dc8646"
     },
     "response": {
-      "functions": 25,
-      "blocks": 306,
-      "operations": 2055
+      "path": "hia/native/public_hia_slot_service_response_v1.hepta",
+      "bytes": 102327,
+      "sha256": "cd643c3148b1876db653aa00215738565391893e1682e492a1f03b0de42c70fc"
     },
     "admission": {
-      "functions": 42,
-      "blocks": 771,
-      "operations": 3426
+      "path": "hia/native/public_hia_slot_service_admission_v1.hepta",
+      "bytes": 206145,
+      "sha256": "094b6eb75fbca754f3928fac762065460dd3093047fb46d24357543fa61533d2"
     },
     "catalog": {
-      "functions": 29,
-      "blocks": 526,
-      "operations": 2242
+      "path": "hia/native/public_hia_slot_service_catalog_v1.hepta",
+      "bytes": 137944,
+      "sha256": "632ae45bd971a9b2f2b4ca77576b88c66fdf414e14aacc53a920f045bee435b3"
     },
     "input_schema": {
-      "functions": 70,
-      "blocks": 941,
-      "operations": 8109
+      "path": "hia/native/public_hia_slot_service_input_schema_v1.hepta",
+      "bytes": 419601,
+      "sha256": "c0ebfdf28e942ca605d5f1ccff899092618fa5536bc2c814543a4300e8e4f017"
     }
   },
-  "output_schema": {
-    "functions": 176,
-    "blocks": 2259,
-    "operations": 8859
+  "native_routing": {
+    "status": "PASS",
+    "native_calls": 19,
+    "fresh_native_images": 4,
+    "full_entries_executed": [
+      "dispatch",
+      "response",
+      "admission",
+      "catalog"
+    ],
+    "elapsed_seconds": 18.678817661944777,
+    "report": {
+      "path": "evidence/SERVICE_ROUTING_REPORT.json",
+      "bytes": 157752,
+      "sha256": "e671c4202a66561f2ca28887d066cd44a19ef3c89933e88f904c896d7976b0e5"
+    },
+    "source_author": {
+      "bytes": 14770,
+      "sha256": "eabbfc80af68ae9b832f7ef96fcd290a29bf952c366548082ea5972c4c8b1d45"
+    },
+    "job_id": "1a28641e7a3-774e-35bc",
+    "terminal": {
+      "at_unix_ms": 1797548818170,
+      "audit_recorded": true,
+      "automatic_retry": false,
+      "cancelled": false,
+      "exit_code": 0,
+      "job_id": "1a28641e7a3-774e-35bc",
+      "launch_nonce": "8ff61d42268f362ff53b9ab201b88bbe",
+      "log_bytes": {
+        "stderr": {
+          "seen": 0,
+          "stored": 0
+        },
+        "stdout": {
+          "seen": 1175,
+          "stored": 1175
+        }
+      },
+      "log_errors": {
+        "stderr": null,
+        "stdout": null
+      },
+      "log_synced": {
+        "stderr": true,
+        "stdout": true
+      },
+      "log_truncated": {
+        "stderr": false,
+        "stdout": false
+      },
+      "output_complete": true,
+      "output_durable": true,
+      "state": "succeeded",
+      "terminal_publication_confirmed": true,
+      "terminal_publication_protocol": 1,
+      "timed_out": false
+    }
   },
-  "unchanged_limits": {
-    "functions": 128,
-    "blocks": 1536,
-    "operations": 8192
+  "compiler": {
+    "sha256": "515c38463d19e40c88f136b70386902d5dfc9b6cc7ca8ddd2f18bee7a702aa3a",
+    "profile": "explicit development B1=B2=B3",
+    "cold_qualified": false
   },
-  "output_schema_semantics_added": [
-    "null constants",
-    "nonnegative integer constants",
-    "bounded u64 integers"
+  "controlled_session_descriptor": true,
+  "controlled_audit_acknowledgement": true,
+  "controlled_response_digest": true,
+  "source_scope": "Four full routing components are reproduced and executed. Complete SDK/input/output sources are retained but their consumer gates are not closed.",
+  "remaining_blockers": [
+    "General module compilation and a qualified ABI connection for the complete 176-function output schema.",
+    "SDK self-recursive f28/f31 calls rejected by classic compiler; original SDK control is rejected at the same f28 boundary.",
+    "Input schema self-recursive f20 call rejected by classic compiler; Core v9 word64 operations require explicit workspace support.",
+    "Full SDK/session/input/output/service/bridge chain with actual native journal and keyed slot ledger.",
+    "Same-source cold qualification, installed/public route qualification and complete old-stack replacement."
   ],
-  "remaining": [
-    "bounded native output-schema composition",
-    "fresh native service component execution",
-    "actual journal and ledger business owner",
-    "current source cold qualification"
+  "prior_attempts": [
+    {
+      "job_id": "1a2863d1189-774e-3575",
+      "status": "FAILED",
+      "reason": "Test provided 1 MiB final-result bound as raw catalog scratch capacity; production call uses 8389120 bytes."
+    },
+    {
+      "job_id": "1a2863fa73a-774e-3596",
+      "status": "LAUNCH_UNKNOWN",
+      "observation": "process status/read reported missing job directory; original source file still had prior bytes when separately read. No nonexecution claim."
+    }
   ],
-  "source_successor_complete": false,
-  "native_component_qualified": false,
-  "embedded_service_owner_qualified": false,
+  "native_service_routing_components_qualified": true,
+  "native_sdk_session_chain": false,
+  "native_dispatch_input_schema_chain": false,
+  "native_output_schema_qualified": false,
+  "durable_embedded_service_qualified": false,
+  "installed_worker_business_observed": false,
+  "native_journal_ledger_chain_qualified": false,
   "public_route_qualified": false,
   "cold_qualified": false,
   "default_route_enabled": false,

@@ -96,7 +96,7 @@ def stats(document):
     return result
 
 
-def derive(runtime, catalog_path, output):
+def derive(runtime, catalog_path, output, *, roles=None):
     runtime, catalog_path = Path(runtime).resolve(strict=True), Path(catalog_path).resolve(strict=True)
     output = Path(output).resolve()
     output.mkdir(mode=0o700, parents=True, exist_ok=False)
@@ -255,8 +255,14 @@ def derive(runtime, catalog_path, output):
     predecessors["bridge_result"] = "examples/hia_bootstrap/mcp_job_bridge_result.hepta"
 
     print("ALL_SUCCESSOR_ROLE_SOURCES_AUTHORED", flush=True)
+    selected = tuple(raw_sources) if roles is None else tuple(roles)
+    require(selected and len(set(selected)) == len(selected) and set(selected) <= set(raw_sources),
+            "explicit source selection is empty, duplicated or unknown")
+    complete = set(selected) == set(raw_sources)
     outputs = {}
     for role, raw in raw_sources.items():
+        if role not in selected:
+            continue
         document = assemble_program(raw).as_dict()
         module = "runtime_public_hia_slot_service_"+role+"_v1"
         previous_module = document["module"]
@@ -280,7 +286,11 @@ def derive(runtime, catalog_path, output):
         require((runtime/name).read_bytes() == raw, "original author or manifest changed")
     result = {
         "schema": "hepta.runtime.public-hia-slot-service-source.v1",
-        "status": "SOURCE_SUCCESSOR_DERIVED", "catalog": CATALOG_PIN,
+        "status": "SOURCE_SUCCESSOR_DERIVED" if complete else "EXPLICIT_SOURCE_SUBSET_DERIVED",
+        "complete_successor_source_set_derived": complete,
+        "selected_roles": list(selected),
+        "excluded_roles": [role for role in raw_sources if role not in selected],
+        "catalog": CATALOG_PIN,
         "source_author": pin(Path(__file__).read_bytes()), "predecessor_author_inputs": PINS,
         "all_64_predecessor_authors_reproduced": True,
         "original_tools_object_inverse_sha256": ORIGINAL_TOOL_OBJECTS_SHA256,
@@ -303,8 +313,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("runtime", "catalog", "output"):
         parser.add_argument("--"+name, type=Path, required=True)
+    parser.add_argument("--roles", nargs="+", choices=(
+        "sdk_request", "dispatch", "response", "admission", "catalog", "input_schema",
+        "output_schema", "http_session", "bridge_provider", "bridge_result"),
+        help="Explicit component-only source gate; omitted roles remain unqualified. "
+             "Without this argument every successor must meet the unchanged module budget.")
     args = parser.parse_args()
-    result = derive(args.runtime, args.catalog, args.output)
+    result = derive(args.runtime, args.catalog, args.output, roles=args.roles)
     print(json.dumps({"status": result["status"], "roles": len(result["outputs"]),
                       "new_ordinals": result["new_ordinals"],
                       "public_route_qualified": False}, sort_keys=True))
