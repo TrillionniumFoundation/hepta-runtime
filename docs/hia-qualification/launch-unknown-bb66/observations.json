@@ -1,0 +1,88 @@
+{
+  "schema": "hia.runtime.audit.observations.v1",
+  "runtime_parent": "e0a0837f9fd91a3b285d174d121e251369b2f8f9",
+  "runtime_patch": "71d6a5f1910b1942255328c25abe438658a2ef8d",
+  "patch_tree": "a892e5c3b51b7541f4102b1346917c1edb55b746",
+  "patch_files": [
+    {
+      "path": "src/mcp/hia_provider.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c7a217b2bdbd620fc619c18d6800c1b0ce040493"
+    },
+    {
+      "path": "src/mcp/hia_provider_tests.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2b70f14345b8551796584affe3a8254854fb3c42"
+    }
+  ],
+  "pair_orchestrator": "f899f82d98d9388da5d297cb8c2f5bc1b4165231",
+  "pair_hepta": "0ff780faf809fc111aaa89a6531c34a2171e429a",
+  "pair_runtime": "e0a0837f9fd91a3b285d174d121e251369b2f8f9",
+  "pair_run_id": 50041768107,
+  "runtime_patch_run_id": 50043090656,
+  "original_ai395_setup_status": {
+    "at_unix_ms": 1797507817454,
+    "audit_recorded": true,
+    "automatic_retry": false,
+    "cancelled": false,
+    "exit_code": 1,
+    "job_id": "1a283d09a20-774e-1ca0",
+    "launch_nonce": "30c8f1445471b40b914eee35973f86e6",
+    "log_bytes": {
+      "stderr": {
+        "seen": 1090,
+        "stored": 1090
+      },
+      "stdout": {
+        "seen": 0,
+        "stored": 0
+      }
+    },
+    "log_errors": {
+      "stderr": null,
+      "stdout": null
+    },
+    "log_synced": {
+      "stderr": true,
+      "stdout": true
+    },
+    "log_truncated": {
+      "stderr": false,
+      "stdout": false
+    },
+    "output_complete": true,
+    "output_durable": true,
+    "state": "failed",
+    "terminal_publication_confirmed": true,
+    "terminal_publication_protocol": 1,
+    "timed_out": false
+  },
+  "original_ai395_setup_stderr": "OSError: [Errno 122] Disk quota exceeded\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 18, in <module>\n    stage(\"clone\",[\"git\",\"clone\",\"--depth\",\"1\",\"--single-branch\",\"--branch\",\"fix/hia-launch-unknown-bb66\",\"https://github.com/TrillionniumFoundation/hepta-runtime.git\",str(source)],timeout=240)\n    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<string>\", line 15, in stage\n    report[\"steps\"].append(row);(root/\"setup-report.json\").write_text(json.dumps(report,indent=2))\n                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.14/pathlib/__init__.py\", line 810, in write_text\n    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:\n         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nOSError: [Errno 122] Disk quota exceeded\n",
+  "original_mac_setup_job": "1a283d30a61-774e-1ccb",
+  "mac_setup_last_status": {
+    "audit_recorded": true,
+    "backend": "detached",
+    "identity": {
+      "kind": "ps_lstart",
+      "value": "Thu Dec 17 19:46:16 2026"
+    },
+    "job_id": "1a283d30a61-774e-1ccb",
+    "pid": 48026,
+    "state": "running"
+  },
+  "source_controls": {
+    "arm_tests": 36,
+    "mcp_tests": 108,
+    "slot_status_tests": 10,
+    "qualification": "source-only; not new Rust or remote integration success"
+  },
+  "boundaries": [
+    "No deployment",
+    "No relaunch of original unknown jobs",
+    "No current CI PASS claimed",
+    "No whole-language portability claim",
+    "Fresh Mac 512 calls qualify one scalar program only"
+  ]
+}
