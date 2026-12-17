@@ -620,3 +620,71 @@ async fn interrupted_own_stage_consumes_no_extra_slot_but_shared_quota_still_app
 		true
 	);
 }
+
+#[tokio::test]
+async fn research_subject_binds_native_readback_and_restoration_parent() {
+	let (temp, params) = fixture().await;
+	let result = apply(&temp, params.clone(), Boundary::None).await.unwrap();
+	let state = temp.path().join("state");
+	let id = result["artifact_id"].as_str().unwrap();
+	let subject = evaluation_subject_with_state(id, &state).await.unwrap();
+	assert_eq!(subject.source_sha256, params.expected_sha256);
+	assert_eq!(subject.target_sha256, result["sha256"]);
+	assert_eq!(subject.request_id, params.request_id);
+	assert_eq!(
+		subject.identity.objective_sha256,
+		params.identity.objective_sha256
+	);
+	assert!(subject.restoration_of.is_none());
+	assert!(!subject.production_eligible);
+	let restored = restore_with_state(
+		RestoreCohortParams {
+			request_id: key(71),
+			artifact_id: id.into(),
+		},
+		&state,
+	)
+	.await
+	.unwrap();
+	let restored_subject =
+		evaluation_subject_with_state(restored["artifact_id"].as_str().unwrap(), &state)
+			.await
+			.unwrap();
+	assert_eq!(restored_subject.restoration_of.as_deref(), Some(id));
+	assert_eq!(restored_subject.target_sha256, params.expected_sha256);
+}
+
+#[tokio::test]
+async fn research_subject_rejects_large_snapshot_before_hashing_and_tampered_bytes() {
+	let (temp, params) = fixture().await;
+	let result = apply(&temp, params, Boundary::None).await.unwrap();
+	let state = temp.path().join("state");
+	let id = result["artifact_id"].as_str().unwrap();
+	let path = Path::new(result["artifact_path"].as_str().unwrap());
+	let original = tokio::fs::read(path).await.unwrap();
+	let file = tokio::fs::OpenOptions::new()
+		.write(true)
+		.open(path)
+		.await
+		.unwrap();
+	file.set_len(MAX_EVALUATION_SNAPSHOT_BYTES + 1)
+		.await
+		.unwrap();
+	assert!(evaluation_subject_with_state(id, &state)
+		.await
+		.unwrap_err()
+		.to_string()
+		.contains("64 MiB"));
+	drop(file);
+	let mut damaged = original;
+	*damaged.last_mut().unwrap() ^= 1;
+	tokio::fs::write(path, damaged).await.unwrap();
+	assert!(evaluation_subject_with_state(id, &state)
+		.await
+		.unwrap_err()
+		.to_string()
+		.contains("readback"));
+	assert!(evaluation_subject_with_state("../escape", &state)
+		.await
+		.is_err());
+}

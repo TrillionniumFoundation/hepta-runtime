@@ -1,0 +1,17 @@
+Traceback (most recent call last):
+  File "/home/qian-qi/.local/state/hepta-research/wsp77-cohort-ndu-20261217/adapter-inputs/qualify_cohort_campaign.py", line 280, in <module>
+    main()
+    ~~~~^^
+  File "/home/qian-qi/.local/state/hepta-research/wsp77-cohort-ndu-20261217/adapter-inputs/qualify_cohort_campaign.py", line 135, in main
+    adapter = CohortCampaign(profile_ref["path"], profile_ref["sha256"], transcript=calls)
+  File "/home/qian-qi/.local/state/hepta-research/wsp77-cohort-ndu-20261217/adapter-inputs/weight_runtime/cohort_campaign.py", line 123, in __init__
+    self._verify_owner()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "/home/qian-qi/.local/state/hepta-research/wsp77-cohort-ndu-20261217/adapter-inputs/weight_runtime/cohort_campaign.py", line 130, in _verify_owner
+    _pin(owner["binary"], owner["binary_sha256"], 256*1024*1024)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qian-qi/.local/state/hepta-research/wsp77-cohort-ndu-20261217/adapter-inputs/weight_runtime/cohort_campaign.py", line 75, in _pin
+    raw = _read(path, cap)
+  File "/home/qian-qi/.local/state/hepta-research/wsp77-cohort-ndu-20261217/adapter-inputs/weight_runtime/cohort_campaign.py", line 54, in _read
+    raise HandoffError("FILE_KIND_OR_SIZE")
+weight_runtime.cohort_campaign.HandoffError: FILE_KIND_OR_SIZE

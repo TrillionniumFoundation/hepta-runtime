@@ -79,6 +79,25 @@ pub struct RestoreCohortParams {
 	pub artifact_id: String,
 }
 
+/// Readback-bound input for an explicit research evaluator, not an adoption receipt.
+#[derive(Clone, Debug, Serialize)]
+pub struct EvaluationSubject {
+	pub schema: &'static str,
+	pub artifact_id: String,
+	pub request_id: String,
+	pub source_sha256: String,
+	pub target_sha256: String,
+	pub source_size_bytes: u64,
+	pub artifact_path: PathBuf,
+	pub identity: Identity,
+	pub restoration_of: Option<String>,
+	pub restored_source_sha256: Option<String>,
+	pub production_eligible: bool,
+}
+
+/// The existing paired-episode harness has a stricter snapshot cap than the store.
+pub const MAX_EVALUATION_SNAPSHOT_BYTES: u64 = 64 * 1024 * 1024;
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct CohortManifest {
@@ -387,6 +406,43 @@ async fn read_cohort(root: &Path, id: &str) -> Result<CohortManifest> {
 	}
 	unchanged(&before, &file.metadata().await?)?;
 	Ok(manifest)
+}
+
+async fn evaluation_subject_with_state(id: &str, state: &Path) -> Result<EvaluationSubject> {
+	if !valid_id(id) {
+		bail!("invalid native cohort artifact identity");
+	}
+	let root = state.join("weight-artifacts-v1");
+	verify_private_directory(&root).await?;
+	let artifact_path = root.join(id).join("model.safetensors");
+	let before = tokio::fs::symlink_metadata(&artifact_path).await?;
+	if before.len() > MAX_EVALUATION_SNAPSHOT_BYTES {
+		bail!("cohort evaluation snapshot exceeds the 64 MiB research harness cap");
+	}
+	// Reuse the native manifest identity, confinement and complete model readback.
+	let saved = read_cohort(&root, id).await?;
+	if saved.source_size_bytes > MAX_EVALUATION_SNAPSHOT_BYTES {
+		bail!("cohort evaluation snapshot exceeds the 64 MiB research harness cap");
+	}
+	Ok(EvaluationSubject {
+		schema: "hepta.weight.cohort-evaluation-subject.v1",
+		artifact_id: saved.artifact_id,
+		request_id: saved.request.request_id,
+		source_sha256: saved.request.expected_sha256,
+		target_sha256: saved.target_sha256,
+		source_size_bytes: saved.source_size_bytes,
+		artifact_path,
+		identity: saved.request.identity,
+		restoration_of: saved.parent_artifact_id,
+		restored_source_sha256: saved.restored_source_sha256,
+		production_eligible: false,
+	})
+}
+
+/// Verify an existing cohort for research handoff without creating an artifact or job.
+pub async fn evaluation_subject(id: &str) -> Result<EvaluationSubject> {
+	let state = &super::super::runtime::runtime_config()?.state_dir;
+	evaluation_subject_with_state(id, state).await
 }
 
 async fn reset_stage(

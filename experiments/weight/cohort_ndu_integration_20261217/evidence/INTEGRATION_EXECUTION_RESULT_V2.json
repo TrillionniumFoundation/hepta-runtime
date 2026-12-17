@@ -1,0 +1,54 @@
+{
+  "schema": "hepta.weight.cohort-integration-execution.v2",
+  "ok": false,
+  "qualification_passed": false,
+  "subject_tests_passed": true,
+  "records": [
+    {
+      "stage": "cohort-campaign-qualification-v2",
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "/home/qian-qi/.local/state/hepta-research/wsp77-cohort-ndu-20261217/adapter-inputs/qualify_cohort_campaign.py",
+        "--owner",
+        "/home/qian-qi/.local/state/hepta-research/wsp77-cohort-ndu-20261217/native-install/weight_cohort_research_owner",
+        "--expected-owner-sha256",
+        "38f0bf226e4a8a63c5b2eddad26b5f08d1fc27a51e18b92b3d56d05d1fb2ae07",
+        "--gate-install",
+        "/home/qian-qi/.local/state/hepta-research/wsp77-cohort-ndu-20261217/adapter-inputs/gate-install",
+        "--worker-package",
+        "/home/qian-qi/.local/state/hepta-research/wsp77-cohort-ndu-20261217/adapter-inputs",
+        "--output",
+        "/home/qian-qi/.local/state/hepta-research/wsp77-cohort-ndu-20261217/qualification-v2"
+      ],
+      "exit_code": 1,
+      "timed_out": false,
+      "wall_seconds": 0.16627595108002424,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "aa8d43c0f55445a6493d332f7fac73e20b8eb452c27b8f27393e3391090bb537"
+    },
+    {
+      "stage": "subject-tests-resource-bounded-v3",
+      "argv": [
+        "/home/qian-qi/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "test",
+        "--lib",
+        "--locked",
+        "--offline",
+        "--no-default-features",
+        "research_subject_",
+        "--",
+        "--test-threads=1"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 126.29497238597833,
+      "stdout_sha256": "2de7efed884c202ee2b880e4f55480f696a465edf52aacff2b27a90146603c3f",
+      "stderr_sha256": "d0fd3de9d587101c10db201c3b046a7b234385c20bad128c1ac6512be7439e8a"
+    }
+  ],
+  "binary_sha256": "38f0bf226e4a8a63c5b2eddad26b5f08d1fc27a51e18b92b3d56d05d1fb2ae07",
+  "cargo_lock_sha256": "1509860cac0e7f26e6a845edfec1c87ae3bd92380ecaa357457e5263e861d631",
+  "prior_failure_records_preserved": true,
+  "production_changed": false
+}
