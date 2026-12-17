@@ -7,7 +7,8 @@
 //! It is not a reservation against concurrent allocations. A later EMFILE still
 //! follows the existing refusal/recovery path; no held identity is reopened.
 
-use anyhow::{anyhow, bail, Context, Result};
+use anyhow::{bail, Context, Result};
+use std::fmt;
 use std::sync::Mutex;
 
 pub(super) const ARCHIVE_SHARDS: usize = 256;
@@ -24,11 +25,79 @@ const TRANSIENT_RESERVE: usize = 32;
 const MAX_SNAPSHOT_ENTRIES: usize = 1 << 20;
 static PREPARATION: Mutex<()> = Mutex::new(());
 
+#[derive(Clone, Copy, Debug)]
+enum CapacityReason {
+	CoordinationUnavailable,
+	ReadFailed,
+	ObservationFailed,
+	ArithmeticOverflow,
+	HardLimitTooLow,
+	RaiseFailed,
+	ReadbackFailed,
+	UnexpectedReadback,
+}
+
+impl CapacityReason {
+	fn label(self) -> &'static str {
+		match self {
+			Self::CoordinationUnavailable => "process-local coordination unavailable",
+			Self::ReadFailed => "getrlimit failed",
+			Self::ObservationFailed => "complete descriptor observation unavailable",
+			Self::ArithmeticOverflow => "descriptor budget arithmetic overflow",
+			Self::HardLimitTooLow => {
+				"hard limit insufficient; no archive layout is created or resumed"
+			}
+			Self::RaiseFailed => "cannot raise this process's soft limit",
+			Self::ReadbackFailed => "getrlimit readback failed",
+			Self::UnexpectedReadback => "limit readback changed",
+		}
+	}
+}
+
+/// Only static operation labels and numeric capacity facts reach public errors.
+/// Underlying I/O causes remain private; unrelated archive failures stay hidden.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct CapacityError {
+	stage: &'static str,
+	reason: CapacityReason,
+	observed_open: Option<usize>,
+	additional: usize,
+	required: Option<libc::rlim_t>,
+	soft: Option<libc::rlim_t>,
+	hard: Option<libc::rlim_t>,
+}
+
+impl CapacityError {
+	fn with_reason(mut self, reason: CapacityReason) -> Self {
+		self.reason = reason;
+		self
+	}
+}
+
+impl fmt::Display for CapacityError {
+	fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+		write!(
+			formatter,
+			"runtime descriptor budget at {}: observed_open={:?} additional={} transient_reserve={} required={:?} soft={:?} hard={:?}; {}",
+			self.stage,
+			self.observed_open,
+			self.additional,
+			TRANSIENT_RESERVE,
+			self.required,
+			self.soft,
+			self.hard,
+			self.reason.label(),
+		)
+	}
+}
+
+impl std::error::Error for CapacityError {}
+
 pub(super) fn prepare_startup() -> Result<()> {
 	prepare(LAYOUT_PINS + STARTUP_ROOT_PINS, "runtime startup")
 }
 
-pub(super) fn prepare_archive_layout(stage: &str) -> Result<()> {
+pub(super) fn prepare_archive_layout(stage: &'static str) -> Result<()> {
 	prepare(LAYOUT_PINS, stage)
 }
 
@@ -73,31 +142,32 @@ fn observed_descriptors() -> Result<usize> {
 	Ok(count)
 }
 
-fn prepare(additional: usize, stage: &str) -> Result<()> {
-	let _preparation = PREPARATION
-		.lock()
-		.map_err(|_| anyhow!("runtime descriptor preparation lock unavailable"))?;
-	let before = limits()?;
-	let observed = observed_descriptors().with_context(|| {
-		format!(
-			"descriptor budget unavailable at {stage}; soft={} hard={}",
-			before.rlim_cur, before.rlim_max
-		)
-	})?;
+fn prepare(additional: usize, stage: &'static str) -> Result<()> {
+	let mut facts = CapacityError {
+		stage,
+		reason: CapacityReason::CoordinationUnavailable,
+		observed_open: None,
+		additional,
+		required: None,
+		soft: None,
+		hard: None,
+	};
+	let _preparation = PREPARATION.lock().map_err(|_| anyhow::Error::new(facts))?;
+	let before = limits().context(facts.with_reason(CapacityReason::ReadFailed))?;
+	facts.soft = Some(before.rlim_cur);
+	facts.hard = Some(before.rlim_max);
+	let observed =
+		observed_descriptors().context(facts.with_reason(CapacityReason::ObservationFailed))?;
+	facts.observed_open = Some(observed);
 	let required = observed
 		.checked_add(additional)
 		.and_then(|value| value.checked_add(TRANSIENT_RESERVE))
-		.context("runtime descriptor budget overflow")?;
-	let required =
-		libc::rlim_t::try_from(required).context("runtime descriptor budget out of range")?;
-	let detail = || {
-		format!("descriptor budget at {stage}: observed_open={observed} additional={additional} transient_reserve={TRANSIENT_RESERVE} required={required} soft={} hard={}", before.rlim_cur, before.rlim_max)
-	};
+		.context(facts.with_reason(CapacityReason::ArithmeticOverflow))?;
+	let required = libc::rlim_t::try_from(required)
+		.context(facts.with_reason(CapacityReason::ArithmeticOverflow))?;
+	facts.required = Some(required);
 	if required > before.rlim_max {
-		bail!(
-			"{}; hard limit insufficient; no archive layout is created or resumed",
-			detail()
-		);
+		return Err(facts.with_reason(CapacityReason::HardLimitTooLow).into());
 	}
 	if required <= before.rlim_cur {
 		return Ok(());
@@ -108,16 +178,13 @@ fn prepare(additional: usize, stage: &str) -> Result<()> {
 	};
 	if unsafe { libc::setrlimit(libc::RLIMIT_NOFILE, &requested) } != 0 {
 		return Err(std::io::Error::last_os_error())
-			.with_context(|| format!("{}; cannot raise this process's soft limit", detail()));
+			.context(facts.with_reason(CapacityReason::RaiseFailed));
 	}
-	let after = limits().with_context(detail)?;
+	let after = limits().context(facts.with_reason(CapacityReason::ReadbackFailed))?;
 	if after.rlim_cur < required || after.rlim_max != before.rlim_max {
-		bail!(
-			"{}; limit readback changed: soft={} hard={}",
-			detail(),
-			after.rlim_cur,
-			after.rlim_max
-		);
+		facts.soft = Some(after.rlim_cur);
+		facts.hard = Some(after.rlim_max);
+		return Err(facts.with_reason(CapacityReason::UnexpectedReadback).into());
 	}
 	Ok(())
 }

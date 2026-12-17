@@ -700,7 +700,7 @@ pub async fn restore(params: RestoreCohortParams) -> Result<String> {
 	Ok(serde_json::to_string(&result)?)
 }
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "linux"))]
 pub(super) fn before_rename_test_hook(from: &Path, to: &Path) -> Result<()> {
 	let Ok(root) = std::env::var("HEPTA_TEST_COHORT_RENAME_ROOT") else {
 		return Ok(());

@@ -5,15 +5,23 @@
 //! Labels are consumed only by the evaluator. This is a finite-data research gate,
 //! not proof of independent holdout, causal value, global optimality or deployment.
 
-use anyhow::{anyhow, bail, Context, Result};
+use anyhow::Result;
+#[cfg(target_os = "linux")]
+use anyhow::{anyhow, bail, Context};
 use rmcp::schemars;
 use serde::{Deserialize, Serialize};
+#[cfg(target_os = "linux")]
 use serde_json::{json, Value};
+#[cfg(target_os = "linux")]
 use sha2::{Digest, Sha256};
+#[cfg(target_os = "linux")]
 use std::io::{self, Write};
+#[cfg(target_os = "linux")]
 use std::path::{Path, PathBuf};
+#[cfg(target_os = "linux")]
 use std::time::{Duration, Instant};
 
+#[cfg(target_os = "linux")]
 use super::weight_forward::{ForwardLinearParams, LinearSource};
 use super::weight_tensor::PatchTensorParams;
 
@@ -80,8 +88,10 @@ pub struct GuardedPatchParams {
 
 /// Bound the extra canonical-request copy before allocation grows beyond the cap.
 /// Transport deserialization has already occurred; this does not claim a transport limit.
+#[cfg(target_os = "linux")]
 struct BoundedRequest(Vec<u8>);
 
+#[cfg(target_os = "linux")]
 impl Write for BoundedRequest {
 	fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
 		if bytes.len() > (1024 * 1024usize).saturating_sub(self.0.len()) {
@@ -95,6 +105,7 @@ impl Write for BoundedRequest {
 	}
 }
 
+#[cfg(target_os = "linux")]
 fn digest(bytes: &[u8]) -> String {
 	Sha256::digest(bytes)
 		.iter()
@@ -102,6 +113,7 @@ fn digest(bytes: &[u8]) -> String {
 		.collect()
 }
 
+#[cfg(target_os = "linux")]
 fn predictions(report: &Value) -> Result<Vec<Vec<f64>>> {
 	let rows: Vec<Vec<f64>> = serde_json::from_value(report["outputs"].clone())?;
 	if rows.is_empty()
@@ -115,6 +127,7 @@ fn predictions(report: &Value) -> Result<Vec<Vec<f64>>> {
 	Ok(rows)
 }
 
+#[cfg(target_os = "linux")]
 fn score(objective: &Objective, rows: &[Vec<f64>]) -> Result<f64> {
 	let (labels, columns) = match objective {
 		Objective::SquaredError { targets } => (targets, rows[0].len()),
@@ -169,6 +182,7 @@ fn score(objective: &Objective, rows: &[Vec<f64>]) -> Result<f64> {
 	Ok(result)
 }
 
+#[cfg(target_os = "linux")]
 fn check_constraints(
 	constraints: &[Constraint],
 	rows: &[Vec<f64>],
@@ -262,6 +276,7 @@ fn check_constraints(
 	Ok(failures)
 }
 
+#[cfg(target_os = "linux")]
 async fn run_forward(
 	params: &GuardedPatchParams,
 	source: LinearSource,
@@ -284,6 +299,7 @@ async fn run_forward(
 	.context("guarded forward deadline expired")?
 }
 
+#[cfg(target_os = "linux")]
 pub(super) async fn evaluate_with_roots(
 	params: GuardedPatchParams,
 	roots: &[PathBuf],

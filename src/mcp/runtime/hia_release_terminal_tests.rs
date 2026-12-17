@@ -1,10 +1,14 @@
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
+#[cfg(target_os = "linux")]
 use super::super::hia_release_owner::{Authority, ReleaseLeaseSubject};
 use super::*;
+#[cfg(target_os = "linux")]
 use crate::mcp::hia_provider::canonical;
+#[cfg(target_os = "linux")]
 use std::path::Path;
 
+#[cfg(target_os = "linux")]
 fn owner() -> FrozenOwner {
 	let (mut config, subject, raw) = crate::mcp::hia_worker_release::tests::fixture();
 	let ledger = super::super::hia_release_ledger::tests::fixture_capture(

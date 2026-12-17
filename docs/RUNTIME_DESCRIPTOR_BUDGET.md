@@ -47,3 +47,11 @@ Regression tests execute the production startup and archive paths in separate
 test processes with real low soft limits, insufficient hard limits, existing
 higher limits, two simultaneously live archives, and an interrupted original
 layout. Lowering a hard limit is confined to those disposable test children.
+
+Archive admission retains a typed capacity failure through both serial and group
+commit paths. MCP responses expose only fixed operation labels and numeric
+capacity facts. Other archive failures keep their existing path-hiding errors.
+The process uses the same dynamic calculation and one preparation lock; a fixed
+1024-descriptor floor does not replace it. Tests include a usable hard limit of
+512, and lower the hard limit after startup to exercise real MCP recovery
+refusals without bypassing the earlier startup gate.

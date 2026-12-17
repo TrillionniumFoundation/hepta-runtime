@@ -398,6 +398,93 @@ fn non_utf8_installed_config_refuses_receipt_with_exact_serialization_error() {
 	assert!(!original_state.join("startup-receipts").exists());
 }
 
+#[cfg(target_os = "macos")]
+#[test]
+fn non_utf8_state_directory_matches_filesystem_capability_without_partial_installation() {
+	let root = tempfile::tempdir().unwrap();
+	let root_path = fs::canonicalize(root.path()).unwrap();
+	let root_before = fs::metadata(&root_path).unwrap();
+	let entries = || {
+		let mut names: Vec<_> = fs::read_dir(&root_path)
+			.unwrap()
+			.map(|entry| entry.unwrap().file_name())
+			.collect();
+		names.sort();
+		names
+	};
+	let entries_before = entries();
+	assert!(entries_before.is_empty());
+	let non_utf8 = root_path.join(std::ffi::OsString::from_vec(b"state-\xff".to_vec()));
+	match fs::create_dir(&non_utf8) {
+		Ok(()) => {
+			eprintln!("non_utf8_fs_capability=created");
+			fs::set_permissions(&non_utf8, fs::Permissions::from_mode(0o700)).unwrap();
+			let link = root_path.join("state-link");
+			symlink(&non_utf8, &link).unwrap();
+			let (_, _, loaded) = loaded_at(&root_path, &link);
+			let runtime = OnceLock::new();
+			let owner = OnceLock::new();
+			assert!(init_runtime_with_private_receipt_at(loaded, &runtime, &owner).is_err());
+			assert_eq!(runtime.get().unwrap().config.state_dir, non_utf8);
+			assert!(owner.get().is_some());
+			assert!(!non_utf8.join("startup-receipts").exists());
+		}
+		Err(probe_error) => {
+			assert_eq!(
+				probe_error.raw_os_error(),
+				Some(libc::EILSEQ),
+				"unexpected filesystem capability error: {probe_error}"
+			);
+			eprintln!("non_utf8_fs_capability=eilseq_refusal");
+			assert_eq!(entries(), entries_before);
+			// Exercise the ordinary in-memory installation entry, including validation.
+			// JSON cannot carry this PathBuf; this branch does not exercise receipt loading.
+			let mut config: RuntimeConfig =
+				serde_json::from_slice(&fixture_bytes(&root_path.join("state"))).unwrap();
+			config.state_dir = non_utf8.clone();
+			assert_eq!(
+				config
+					.state_dir
+					.file_name()
+					.unwrap()
+					.to_os_string()
+					.into_vec(),
+				b"state-\xff".to_vec()
+			);
+			assert!(config.state_dir.to_str().is_none());
+			config.validate().unwrap();
+			let runtime = OnceLock::new();
+			let owner = OnceLock::new();
+			let error = init_runtime_at(config, None, &runtime, &owner).unwrap_err();
+			let io_error = error
+				.chain()
+				.find_map(|cause| cause.downcast_ref::<std::io::Error>())
+				.expect("the product error must retain the filesystem refusal");
+			assert_eq!(io_error.raw_os_error(), probe_error.raw_os_error());
+			assert!(runtime.get().is_none());
+			assert!(owner.get().is_none());
+			// The initially empty root must remain empty: no owner, jobs, audit,
+			// receipt namespace, or lossy replacement of the requested byte name.
+			assert_eq!(entries(), entries_before);
+			let root_after = fs::metadata(&root_path).unwrap();
+			assert_eq!(
+				(
+					root_after.dev(),
+					root_after.ino(),
+					root_after.mode(),
+					root_after.nlink()
+				),
+				(
+					root_before.dev(),
+					root_before.ino(),
+					root_before.mode(),
+					root_before.nlink()
+				)
+			);
+		}
+	}
+}
+
 #[test]
 fn private_file_guard_rejects_foreign_owner_permissions_and_multiple_links() {
 	let root = tempfile::tempdir().unwrap();

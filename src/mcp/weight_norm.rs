@@ -15,6 +15,7 @@ use anyhow::{bail, Result};
 use serde::Serialize;
 use std::cmp::Ordering;
 
+#[cfg(any(target_os = "linux", test))]
 use super::weight_tensor::{unhex, ExactElementEdit};
 
 const LIMBS: usize = 9;
@@ -228,6 +229,7 @@ pub(super) fn check_pairs(
 	})
 }
 
+#[cfg(any(target_os = "linux", test))]
 pub(super) fn check_edits(edits: &[ExactElementEdit], radius: f64) -> Result<F32UpdateBudget> {
 	if edits.len() > MAX_ELEMENTS {
 		bail!("exact F32 update budget supports at most 1024 elements");
