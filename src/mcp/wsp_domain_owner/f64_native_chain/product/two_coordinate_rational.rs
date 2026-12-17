@@ -17,7 +17,11 @@ pub(super) struct Rat {
 	d: BigInt,
 }
 fn abs(n: BigInt) -> BigInt {
-	if n.sign() == Sign::Minus { -n } else { n }
+	if n.sign() == Sign::Minus {
+		-n
+	} else {
+		n
+	}
 }
 fn gcd(mut a: BigInt, mut b: BigInt) -> BigInt {
 	a = abs(a);
@@ -42,17 +46,27 @@ impl Rat {
 		Ok(Self { n, d })
 	}
 	pub(super) fn integer(n: i64) -> Self {
-		Self { n: BigInt::from(n), d: BigInt::from(1u8) }
+		Self {
+			n: BigInt::from(n),
+			d: BigInt::from(1u8),
+		}
 	}
 	pub(super) fn parse(s: &str) -> Result<Self> {
 		if s.is_empty() || s.len() > 2 * INPUT_DIGITS + 2 {
 			bail!("bounded canonical fraction string required");
 		}
 		let parts: Vec<_> = s.split('/').collect();
-		if parts.len() > 2 { bail!("one exact numerator/denominator required"); }
+		if parts.len() > 2 {
+			bail!("one exact numerator/denominator required");
+		}
 		let integer = |part: &str, signed: bool| -> Result<BigInt> {
-			let digits = if signed { part.strip_prefix('-').unwrap_or(part) } else { part };
-			if digits.is_empty() || digits.len() > INPUT_DIGITS
+			let digits = if signed {
+				part.strip_prefix('-').unwrap_or(part)
+			} else {
+				part
+			};
+			if digits.is_empty()
+				|| digits.len() > INPUT_DIGITS
 				|| (digits.len() > 1 && digits.starts_with('0'))
 				|| !digits.bytes().all(|b| b.is_ascii_digit())
 				|| part == "-0"
@@ -62,16 +76,29 @@ impl Rat {
 			BigInt::parse_bytes(part.as_bytes(), 10).context("exact integer parse")
 		};
 		let n = integer(parts[0], true)?;
-		let d = if parts.len() == 2 { integer(parts[1], false)? } else { BigInt::from(1u8) };
+		let d = if parts.len() == 2 {
+			integer(parts[1], false)?
+		} else {
+			BigInt::from(1u8)
+		};
 		let out = Self::new(n, d)?;
-		if out.text() != s { bail!("fraction must already be reduced and canonical"); }
+		if out.text() != s {
+			bail!("fraction must already be reduced and canonical");
+		}
 		Ok(out)
 	}
 	pub(super) fn value(v: &Value) -> Result<Self> {
-		Self::parse(v.as_str().context("exact fraction string, never JSON number")?)
+		Self::parse(
+			v.as_str()
+				.context("exact fraction string, never JSON number")?,
+		)
 	}
 	pub(super) fn text(&self) -> String {
-		if self.d == BigInt::from(1u8) { self.n.to_string() } else { format!("{}/{}", self.n, self.d) }
+		if self.d == BigInt::from(1u8) {
+			self.n.to_string()
+		} else {
+			format!("{}/{}", self.n, self.d)
+		}
 	}
 	pub(super) fn add(&self, b: &Self) -> Result<Self> {
 		let g = gcd(self.d.clone(), b.d.clone());
@@ -80,15 +107,23 @@ impl Rat {
 		Self::new(&self.n * &bd + &b.n * &ad, ad * &b.d)
 	}
 	pub(super) fn sub(&self, b: &Self) -> Result<Self> {
-		self.add(&Self { n: -b.n.clone(), d: b.d.clone() })
+		self.add(&Self {
+			n: -b.n.clone(),
+			d: b.d.clone(),
+		})
 	}
 	pub(super) fn mul(&self, b: &Self) -> Result<Self> {
 		let g1 = gcd(self.n.clone(), b.d.clone());
 		let g2 = gcd(b.n.clone(), self.d.clone());
-		Self::new((&self.n / &g1) * (&b.n / &g2), (&self.d / &g2) * (&b.d / &g1))
+		Self::new(
+			(&self.n / &g1) * (&b.n / &g2),
+			(&self.d / &g2) * (&b.d / &g1),
+		)
 	}
 	pub(super) fn div_int(&self, positive: u32) -> Result<Self> {
-		if positive == 0 { bail!("positive exact divisor required"); }
+		if positive == 0 {
+			bail!("positive exact divisor required");
+		}
 		Self::new(self.n.clone(), &self.d * BigInt::from(positive))
 	}
 }
@@ -98,21 +133,31 @@ impl Ord for Rat {
 	}
 }
 impl PartialOrd for Rat {
-	fn partial_cmp(&self, other: &Self) -> Option<Ordering> { Some(self.cmp(other)) }
+	fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+		Some(self.cmp(other))
+	}
 }
 
 pub(super) type Distribution = Vec<(Rat, Rat)>;
 pub(super) fn distribution(value: &Value) -> Result<Distribution> {
-	let rows = value.as_array().context("complete root payoff atoms required")?;
-	if rows.is_empty() || rows.len() > 1458 { bail!("bounded original root law required"); }
+	let rows = value
+		.as_array()
+		.context("complete root payoff atoms required")?;
+	if rows.is_empty() || rows.len() > 1458 {
+		bail!("bounded original root law required");
+	}
 	let mut out = Vec::with_capacity(rows.len());
 	let mut mass = Rat::integer(0);
 	for row in rows {
 		let pair = row.as_array().context("payoff/probability pair required")?;
-		if pair.len() != 2 { bail!("exact atom pair required"); }
+		if pair.len() != 2 {
+			bail!("exact atom pair required");
+		}
 		let x = Rat::value(&pair[0])?;
 		let p = Rat::value(&pair[1])?;
-		if p <= Rat::integer(0) { bail!("strictly positive original probability required"); }
+		if p <= Rat::integer(0) {
+			bail!("strictly positive original probability required");
+		}
 		mass = mass.add(&p)?;
 		out.push((x, p));
 	}
@@ -123,12 +168,18 @@ pub(super) fn distribution(value: &Value) -> Result<Distribution> {
 	Ok(out)
 }
 pub(super) fn mixture(roots: &[Distribution]) -> Result<Distribution> {
-	if roots.len() != 16 { bail!("sixteen equally weighted complete roots required"); }
+	if roots.len() != 16 {
+		bail!("sixteen equally weighted complete roots required");
+	}
 	let mut all = Vec::new();
 	for root in roots {
-		for (x, p) in root { all.push((x.clone(), p.div_int(16)?)); }
+		for (x, p) in root {
+			all.push((x.clone(), p.div_int(16)?));
+		}
 	}
-	if all.len() > 16 * 1458 { bail!("bounded complete group mixture"); }
+	if all.len() > 16 * 1458 {
+		bail!("bounded complete group mixture");
+	}
 	all.sort_by(|a, b| a.0.cmp(&b.0));
 	let mut out: Distribution = Vec::new();
 	for (x, p) in all {
@@ -138,8 +189,12 @@ pub(super) fn mixture(roots: &[Distribution]) -> Result<Distribution> {
 		}
 	}
 	let mut mass = Rat::integer(0);
-	for (_, p) in &out { mass = mass.add(p)?; }
-	if mass != Rat::integer(1) { bail!("whole group mass differs"); }
+	for (_, p) in &out {
+		mass = mass.add(p)?;
+	}
+	if mass != Rat::integer(1) {
+		bail!("whole group mass differs");
+	}
 	Ok(out)
 }
 pub(super) fn metrics(atoms: &Distribution) -> Result<(Rat, Rat)> {
@@ -153,28 +208,35 @@ pub(super) fn metrics(atoms: &Distribution) -> Result<(Rat, Rat)> {
 			tail = tail.add(&x.mul(&take)?)?;
 			remaining = remaining.sub(&take)?;
 		}
-		if *x < Rat::integer(0) { es0 = es0.add(&Rat::integer(0).sub(x)?.mul(p)?)?; }
+		if *x < Rat::integer(0) {
+			es0 = es0.add(&Rat::integer(0).sub(x)?.mul(p)?)?;
+		}
 	}
-	if remaining != Rat::integer(0) { bail!("complete lower tail was not covered"); }
+	if remaining != Rat::integer(0) {
+		bail!("complete lower tail was not covered");
+	}
 	Ok((tail.mul(&Rat::integer(20))?, es0))
 }
 pub(super) fn stoploss(atoms: &Distribution, knot: &Rat) -> Result<Rat> {
 	let mut total = Rat::integer(0);
 	for (x, p) in atoms {
-		if x >= knot { break; }
+		if x >= knot {
+			break;
+		}
 		total = total.add(&knot.sub(x)?.mul(p)?)?;
 	}
 	Ok(total)
 }
 /// Linear merge over both complete sorted supports. Equal total mass makes the
 /// difference constant to the right; affine interpolation proves all intervals.
-pub(super) fn all_stoploss(
-	new: &Distribution,
-	old: &Distribution,
-) -> Result<Vec<(Rat, Rat)>> {
+pub(super) fn all_stoploss(new: &Distribution, old: &Distribution) -> Result<Vec<(Rat, Rat)>> {
 	let (mut ni, mut oi) = (0usize, 0usize);
 	let (mut np, mut op, mut ns, mut os) = (
-		Rat::integer(0), Rat::integer(0), Rat::integer(0), Rat::integer(0));
+		Rat::integer(0),
+		Rat::integer(0),
+		Rat::integer(0),
+		Rat::integer(0),
+	);
 	let mut out = Vec::new();
 	while ni < new.len() || oi < old.len() {
 		let knot = match (new.get(ni), old.get(oi)) {

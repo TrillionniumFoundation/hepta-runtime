@@ -302,7 +302,13 @@ impl Pair {
 		if changed != support {
 			bail!("exact two changed physical words required");
 		}
-		Ok(Self { parent, candidate, forward, inverse, changed })
+		Ok(Self {
+			parent,
+			candidate,
+			forward,
+			inverse,
+			changed,
+		})
 	}
 	pub(crate) fn restored(&self, output: &[u8], fresh: &Snapshot) -> Result<()> {
 		if output != self.parent.payload

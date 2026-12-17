@@ -105,8 +105,10 @@ pub(super) async fn load(id: &str, scope: &OwnerScope, config: &RuntimeConfig) -
 		artifact::digest(value)?;
 	}
 	name(&profile.model_id)?;
-	if !matches!(profile.schema.as_str(), "wsp-f64-model-profile.v1" | "wsp-f64-two-coordinate-model-profile.v1")
-		|| profile.id != id
+	if !matches!(
+		profile.schema.as_str(),
+		"wsp-f64-model-profile.v1" | "wsp-f64-two-coordinate-model-profile.v1"
+	) || profile.id != id
 		|| profile.production_adoption
 		|| profile.principal_sha256 != artifact::sha(scope.owner().as_bytes())
 		|| profile.policy_sha256 != policy_sha
@@ -128,25 +130,39 @@ pub(super) async fn load(id: &str, scope: &OwnerScope, config: &RuntimeConfig) -
 		bail!("plan must be in the private admitted asset root");
 	}
 	let plan_raw = profile.plan.read(262144).await?;
-	let plan_value=crate::mcp::rea_evidence::parse_unique_json(&plan_raw)?;
-	let plan: Plan=serde_json::from_value(plan_value.clone())?;
+	let plan_value = crate::mcp::rea_evidence::parse_unique_json(&plan_raw)?;
+	let plan: Plan = serde_json::from_value(plan_value.clone())?;
 	let legacy = profile.schema == "wsp-f64-model-profile.v1";
 	let shared_invalid = plan.namespace.len() > 150
 		|| plan.namespace != format!("wsp-f64-native-chain-product-{}", profile.id)
-		|| !plan.namespace.bytes().all(|b| b.is_ascii_alphanumeric() || b==b'-')
-		|| plan.authority_files.len()>256;
+		|| !plan
+			.namespace
+			.bytes()
+			.all(|b| b.is_ascii_alphanumeric() || b == b'-')
+		|| plan.authority_files.len() > 256;
 	if legacy {
-		if plan_value.get("two_coordinate").is_some() { bail!("new profile fields are forbidden in the legacy schema"); }
-		if shared_invalid || plan.schema!="wsp-f64-native-chain-plan.v1"
-			|| plan.calls.len()!=4 || plan.support!=[97] || plan.authority_files.is_empty()
-			|| plan.retained_quality_scope!="AXIS1_RETAINED_ACTUAL_PLUS_NATIVE192"
-			|| plan.two_coordinate.is_some() || plan.rollback_controller.is_none() {
+		if plan_value.get("two_coordinate").is_some() {
+			bail!("new profile fields are forbidden in the legacy schema");
+		}
+		if shared_invalid
+			|| plan.schema != "wsp-f64-native-chain-plan.v1"
+			|| plan.calls.len() != 4
+			|| plan.support != [97]
+			|| plan.authority_files.is_empty()
+			|| plan.retained_quality_scope != "AXIS1_RETAINED_ACTUAL_PLUS_NATIVE192"
+			|| plan.two_coordinate.is_some()
+			|| plan.rollback_controller.is_none()
+		{
 			bail!("only an explicitly installed fixed AXIS1 research pair is supported");
 		}
-	} else if shared_invalid || plan.schema!="wsp-f64-two-coordinate-chain-plan.v1"
-		|| plan.calls.len()!=3 || plan.support!=[113,146] || plan.two_coordinate.is_none()
+	} else if shared_invalid
+		|| plan.schema != "wsp-f64-two-coordinate-chain-plan.v1"
+		|| plan.calls.len() != 3
+		|| plan.support != [113, 146]
+		|| plan.two_coordinate.is_none()
 		|| plan.rollback_controller.is_some()
-		|| plan.retained_quality_scope!="TWO_COORDINATE_Q60_RETAINED_ACTUAL64_NO_NATIVE192" {
+		|| plan.retained_quality_scope != "TWO_COORDINATE_Q60_RETAINED_ACTUAL64_NO_NATIVE192"
+	{
 		bail!("explicit three-call two-coordinate research plan required");
 	}
 	// Every local input is an independently pinned private file. Remote paths have
@@ -176,16 +192,29 @@ pub(super) async fn load(id: &str, scope: &OwnerScope, config: &RuntimeConfig) -
 		}
 	}
 	let (pair, chain) = if legacy {
-		let (pair,verify,verify_expected,rollback,rollback_expected)=prepare(&plan,&profile).await?;
-		if verify.feature_pipeline_sha256()!=profile.feature_pipeline_sha256
-			|| verify.numerical_profile_sha256()!=profile.numerical_profile_sha256 {
+		let (pair, verify, verify_expected, rollback, rollback_expected) =
+			prepare(&plan, &profile).await?;
+		if verify.feature_pipeline_sha256() != profile.feature_pipeline_sha256
+			|| verify.numerical_profile_sha256() != profile.numerical_profile_sha256
+		{
 			bail!("fixed model pipeline or numerical profile differs");
 		}
-		(pair,PreparedChain::Axis1(Box::new(LegacyPrepared {verify,verify_expected,rollback,rollback_expected})))
+		(
+			pair,
+			PreparedChain::Axis1(Box::new(LegacyPrepared {
+				verify,
+				verify_expected,
+				rollback,
+				rollback_expected,
+			})),
+		)
 	} else {
-		let pair=Pair::new_two_coordinate(snapshot(&plan.parent).await?,snapshot(&plan.candidate).await?)?;
-		let prepared=two_coordinate::prepare(&plan,&profile,&pair).await?;
-		(pair,PreparedChain::TwoCoordinate(Box::new(prepared)))
+		let pair = Pair::new_two_coordinate(
+			snapshot(&plan.parent).await?,
+			snapshot(&plan.candidate).await?,
+		)?;
+		let prepared = two_coordinate::prepare(&plan, &profile, &pair).await?;
+		(pair, PreparedChain::TwoCoordinate(Box::new(prepared)))
 	};
 	let root = config.state_dir.join("wsp-f64-models-v1").join(id);
 	Ok(Loaded {
@@ -467,7 +496,10 @@ async fn prepare(
 		}
 	}
 	let verify_after = verify.expected_after_bytes();
-	let rollback_file = plan.rollback_controller.as_ref().context("legacy original rollback controller required")?;
+	let rollback_file = plan
+		.rollback_controller
+		.as_ref()
+		.context("legacy original rollback controller required")?;
 	let rollback_controller = rollback_file.read(800).await?;
 	let rollback_context = plan.calls[3]
 		.context

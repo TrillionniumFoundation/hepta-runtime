@@ -19,44 +19,44 @@ import time
 
 PINNED = {
   "src/mcp/wsp_domain_owner/f64_native_chain/f64_artifact.rs": {
-    "bytes": 8693,
-    "sha256": "4facdf6007062799b043649a904d69283dbc07804557c31c82c65ee04b4240ac"
+    "bytes": 8711,
+    "sha256": "6d273839037cb61a73d65957fdf04c528ac8934cf6f449a8f93acefa59b7a8b0"
   },
   "src/mcp/wsp_domain_owner/f64_native_chain/packet.rs": {
-    "bytes": 14272,
-    "sha256": "6f7e3928394c0c154f9cc2a21fa4e1f30a9f1d4f44b301ae1bcf4b02ec223588"
+    "bytes": 14411,
+    "sha256": "815bf38d0de8bae6284fc3c758a623c545093b4147bd046fdbe927b01cb23a45"
   },
   "src/mcp/wsp_domain_owner/f64_native_chain/product/mod.rs": {
-    "bytes": 14341,
-    "sha256": "77b1a0ab24b20bea5d84054a40b531f8405908689d0e256e100f78d675a60ea6"
+    "bytes": 14384,
+    "sha256": "944f0bba2ab33a564b27150fb0aa69403a53f376d39f8b64f3519b1c1e347245"
   },
   "src/mcp/wsp_domain_owner/f64_native_chain/product/profile.rs": {
-    "bytes": 17806,
-    "sha256": "917478c5945da2d57cd29afe6d3a0ea19bf99463c4c8978e827f2ff9c3a64c98"
+    "bytes": 17955,
+    "sha256": "97e79562f76b8002046bb0405798d89b38096d326a0554ad12792f6277c2de59"
   },
   "src/mcp/wsp_domain_owner/f64_native_chain/product/store.rs": {
-    "bytes": 8475,
-    "sha256": "9f91c49fb5090e0d85f944b99f4d25c86a4c6aea8a03b7034f82e22eeffce976"
+    "bytes": 8495,
+    "sha256": "77fcd5050441be5f50c0adf322b656856ff5ed79889e733d4cb317b74e6a21e5"
   },
   "src/mcp/wsp_domain_owner/f64_native_chain/product/two_coordinate.rs": {
-    "bytes": 10731,
-    "sha256": "75e7e913abfeb15a3b75fd02d428c16a77f1c352885e82be25a8abc491101237"
+    "bytes": 11345,
+    "sha256": "73007231739ea85a6ebe98c54cf5e194bb1a84212689fb6ba5d99ad43eeb9a9f"
   },
   "src/mcp/wsp_domain_owner/f64_native_chain/product/two_coordinate_native.rs": {
-    "bytes": 15643,
-    "sha256": "6c4c05fb93284bf67e0ef4876e3ca30027d8e9e9e90cd39462075474f9461251"
+    "bytes": 16574,
+    "sha256": "1282966cfbd885a16cf927f9f98e9320e14dbec1b3e29765ab7b637d0f5911e9"
   },
   "src/mcp/wsp_domain_owner/f64_native_chain/product/two_coordinate_quality.rs": {
-    "bytes": 26233,
-    "sha256": "b66ca8b4b05f822d64689ef448461969833fba415e0bb62d8ca04594f44b872c"
+    "bytes": 27114,
+    "sha256": "4479c2b1d8f8f7f3d269ed8a74cbd7823b0841257d06ac432965141da42e5526"
   },
   "src/mcp/wsp_domain_owner/f64_native_chain/product/two_coordinate_rational.rs": {
-    "bytes": 7172,
-    "sha256": "a4ed2c2ec60f832bc2b7a38408eab195c4d1f08f008a957a6d0fc3a47ca3e190"
+    "bytes": 7329,
+    "sha256": "de5e5dde08e2b611334953365ab1b4b3abf872ba524e3aff5c7be14ef1f65816"
   },
   "src/mcp/wsp_domain_owner/f64_native_chain/product/two_coordinate_tests.rs": {
-    "bytes": 14677,
-    "sha256": "aa1633689fe6f09111a8416a4fcd6cf6fe2a19e7b36612abdcf3a5dcd98117c2"
+    "bytes": 15535,
+    "sha256": "1ccf47baf4267bbc0141b52d71eda0ebeb78e424ba6f83ff121ee7f84bd370ef"
   },
   "src/mcp/wsp_domain_owner/f64_native_chain/product/two_coordinate_worker.py": {
     "bytes": 9997,

@@ -357,7 +357,6 @@ pub(crate) fn analyse_rollback(
 	Ok((status, output))
 }
 
-
 /// The explicit two-coordinate admission has its own closed packet and does not
 /// reuse a domain/native192 disposition or a boolean quality claim.
 #[derive(Clone)]
@@ -387,52 +386,84 @@ struct LocalReturn {
 	call_spec_sha256: String,
 }
 pub(crate) fn analyse_local(
-	raw: &[u8], stderr: &[u8], expected: &LocalExpected,
+	raw: &[u8],
+	stderr: &[u8],
+	expected: &LocalExpected,
 ) -> Result<PatchDiagnostic> {
-	if raw.len()>OUTPUT_CAP || !stderr.is_empty()
-		|| expected.input0.len()!=3136 || expected.input1.len()!=128 || expected.target.len()!=256 {
+	if raw.len() > OUTPUT_CAP
+		|| !stderr.is_empty()
+		|| expected.input0.len() != 3136
+		|| expected.input1.len() != 128
+		|| expected.target.len() != 256
+	{
 		bail!("complete bounded two-coordinate native packet required");
 	}
-	for value in [&expected.image_sha256,&expected.protocol_sha256,&expected.spec_sha256] { digest(value)?; }
-	let r:LocalReturn=serde_json::from_value(crate::mcp::rea_evidence::parse_unique_json(raw)?)?;
-	if r.schema!="hepta-wsp-two-coordinate-admission-return-v1"
-		|| r.entry!="wspq60_f17" || r.qualified_image_sha256!=expected.image_sha256
-		|| r.protocol_sha256!=expected.protocol_sha256 || r.call_spec_sha256!=expected.spec_sha256
-		|| decimal(&r.native_calls)?!=1
-		|| r.input0_sha256!=sha(&expected.input0) || r.input1_sha256!=sha(&expected.input1)
-		|| r.input0_after_sha256!=sha(&expected.input0) || r.input1_after_sha256!=sha(&expected.input1) {
+	for value in [
+		&expected.image_sha256,
+		&expected.protocol_sha256,
+		&expected.spec_sha256,
+	] {
+		digest(value)?;
+	}
+	let r: LocalReturn = serde_json::from_value(crate::mcp::rea_evidence::parse_unique_json(raw)?)?;
+	if r.schema != "hepta-wsp-two-coordinate-admission-return-v1"
+		|| r.entry != "wspq60_f17"
+		|| r.qualified_image_sha256 != expected.image_sha256
+		|| r.protocol_sha256 != expected.protocol_sha256
+		|| r.call_spec_sha256 != expected.spec_sha256
+		|| decimal(&r.native_calls)? != 1
+		|| r.input0_sha256 != sha(&expected.input0)
+		|| r.input1_sha256 != sha(&expected.input1)
+		|| r.input0_after_sha256 != sha(&expected.input0)
+		|| r.input1_after_sha256 != sha(&expected.input1)
+	{
 		bail!("qualified local call, context or unchanged model frame differs");
 	}
-	let status=decimal(&r.full_u64_return)?;
-	let output=unhex(&r.output_hex,256)?;
-	if sha(&output)!=r.output_sha256 { bail!("complete local native receipt commitment differs"); }
-	if status==256 {
-		if output!=expected.target { bail!("full local native receipt differs from exact Q120 semantics"); }
-	} else if output.iter().any(|b|*b!=0xa5) {
+	let status = decimal(&r.full_u64_return)?;
+	let output = unhex(&r.output_hex, 256)?;
+	if sha(&output) != r.output_sha256 {
+		bail!("complete local native receipt commitment differs");
+	}
+	if status == 256 {
+		if output != expected.target {
+			bail!("full local native receipt differs from exact Q120 semantics");
+		}
+	} else if output.iter().any(|b| *b != 0xa5) {
 		bail!("local native refusal modified its distinct output buffer");
 	}
-	Ok(PatchDiagnostic{status,output})
+	Ok(PatchDiagnostic { status, output })
 }
 /// Only an opaque original Runtime terminal can construct this local witness.
 pub(crate) struct ObservedLocal {
-	record:ObservationRecord,
+	record: ObservationRecord,
 }
 impl ObservedLocal {
-	pub(crate) fn record(&self)->&ObservationRecord { &self.record }
+	pub(crate) fn record(&self) -> &ObservationRecord {
+		&self.record
+	}
 }
 pub(crate) async fn observe_local(
-	request:&ProcessStartParams, expected:&LocalExpected, directory:&Path,
-)->Result<Option<ObservedLocal>> {
-	let Some(o)=original(request,directory).await? else { return Ok(None); };
-	let a=analyse_local(&o.stdout,&o.stderr,expected)?;
-	let record=ObservationRecord {
-		original_request_digest:o.request_digest,job_id:o.job,
-		stdout:Pin::of(&o.stdout),stderr:Pin::of(&o.stderr),
-		full_u64_return:a.status.to_string(),output:Pin::of(&a.output),
+	request: &ProcessStartParams,
+	expected: &LocalExpected,
+	directory: &Path,
+) -> Result<Option<ObservedLocal>> {
+	let Some(o) = original(request, directory).await? else {
+		return Ok(None);
 	};
-	journal::retain_json(directory,"RETURN_DECODED.json",&record).await?;
-	if a.status!=256 { bail!("full-width Q60 native admission refused; retain original and do not patch"); }
-	Ok(Some(ObservedLocal{record}))
+	let a = analyse_local(&o.stdout, &o.stderr, expected)?;
+	let record = ObservationRecord {
+		original_request_digest: o.request_digest,
+		job_id: o.job,
+		stdout: Pin::of(&o.stdout),
+		stderr: Pin::of(&o.stderr),
+		full_u64_return: a.status.to_string(),
+		output: Pin::of(&a.output),
+	};
+	journal::retain_json(directory, "RETURN_DECODED.json", &record).await?;
+	if a.status != 256 {
+		bail!("full-width Q60 native admission refused; retain original and do not patch");
+	}
+	Ok(Some(ObservedLocal { record }))
 }
 
 #[cfg(test)]
