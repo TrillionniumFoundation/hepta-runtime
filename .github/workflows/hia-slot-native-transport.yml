@@ -46,6 +46,16 @@ jobs:
           --runtime hia --hepta .slot-compiler --write
       - name: Verify source behavior and all retained routes
         run: python3 -m unittest discover -s hia/tests/hia_native -p test_public_hia_slot_status.py -v
+      - name: Build explicit development compiler fixed point
+        run: >-
+          python3 -B hia/authoring/public_hia_slot_status_v1/bootstrap_development.py
+          --hepta .slot-compiler --output "$RUNNER_TEMP/hia-slot-bootstrap"
+      - name: Compile and execute fresh HIA transport components
+        run: >-
+          python3 -B hia/authoring/public_hia_slot_status_v1/qualify_native.py
+          --runtime hia --hepta .slot-compiler
+          --bootstrap "$RUNNER_TEMP/hia-slot-bootstrap"
+          --output "$RUNNER_TEMP/hia-slot-native"
       - name: Retain generated source and observations
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -56,3 +66,5 @@ jobs:
           path: |
             hia/authoring/public_hia_slot_status_v1/
             hia/native/public_hia_slot_*
+            ${{ runner.temp }}/hia-slot-bootstrap/
+            ${{ runner.temp }}/hia-slot-native/
