@@ -166,3 +166,33 @@ observer_restart_recovery_qualified=false, and
 all_kernel_teardown_complete_claimed=false.
 A successful component probe alone does not close installed journal
 integration, full host rewriting or old-stack removal.
+
+## Prospective journal integration under qualification
+
+The separate lease_consumer.py entry reuses the exact captured original Runtime
+directory and source-capture owners. It must be constructed before launch, with
+the original lease already bound by the captured installed-release helper. It
+then retains the live cgroup descriptors acquired before the business child can
+start. It never reacquires missing original descriptors or constructs an
+observer from terminal files after the fact.
+
+The terminal HIA image selects an eligible non-success terminal outcome. A
+durable complete proof binds that exact native input/result, original
+owner/request/origin, selected ledger closure and prepared subject. The separate
+installed-release HIA image owns the actual RELEASE transition for that same
+lease, request body and job. Pending intent, unknown launch, incomplete cleanup,
+changed original bytes, lost custody and different boot/incarnation retain the
+original lease. A repeated successful readback must retain the same proof and
+unchanged complete state. Neither image authorizes unit cleanup or installation
+deletion.
+
+qualify_lease.py exercises newly owned disposable units and journals against
+the complete archived prepared subject. Its operator authority and child
+programs are qualification fixtures. This prospective entry is not wired into
+the production/default Runtime route. It does not qualify observer restart,
+cross-boot recovery, installed Worker execution, retirement, cold bootstrap,
+removal of the foreign execution/I/O substrate, or whole-stack closure.
+
+The first source publication of this entry is unqualified until a matching
+actual integration report is recorded. Earlier terminal-only and journal-only
+results do not transfer to this integrated path.
