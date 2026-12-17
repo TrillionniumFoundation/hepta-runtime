@@ -324,14 +324,20 @@ pub(crate) async fn execute(
 		}
 		let state = store::read(&p).await?;
 		let mut answer = response(&p, &state, "INSPECTED", None, true)?;
-		answer["pending_apply"] = json!(
-			io::exists(&p.root.join("apply.request.json")).await?
-				&& !io::exists(&p.root.join("apply.commit.json.done")).await?
-		);
-		answer["pending_rollback"] = json!(
-			io::exists(&p.root.join("rollback.request.json")).await?
-				&& !io::exists(&p.root.join("rollback.commit.json.done")).await?
-		);
+		for operation in ["apply", "rollback"] {
+			let intent = read_intent(&p, &format!("{operation}.request.json")).await?;
+			let file = format!("{operation}.commit.json");
+			let completion = store::inspect_completion(&p.root, &file, intent.as_ref()).await?;
+			let pending = match completion {
+				store::Completion::NotStarted => false,
+				store::Completion::Pending => true,
+				store::Completion::Complete(commit) => {
+					store::verify_commit(&p, &commit, &file)?;
+					false
+				}
+			};
+			answer[format!("pending_{operation}")] = json!(pending);
+		}
 		return Ok(answer);
 	}
 	let (id, operation, expected, allow_new) = match request {
@@ -410,3 +416,7 @@ mod tests;
 #[cfg(test)]
 #[path = "two_coordinate_tests.rs"]
 mod two_coordinate_tests;
+
+#[cfg(test)]
+#[path = "completion_tests.rs"]
+mod completion_tests;

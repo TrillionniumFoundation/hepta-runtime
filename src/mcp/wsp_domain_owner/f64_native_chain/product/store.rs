@@ -237,7 +237,7 @@ pub(super) fn commit(
 
 /// The durable commit intent is issued only after fresh opaque native evidence.
 /// Recovery may finish its exact publication; it grants no further native launch.
-pub(super) async fn finish(p: &Loaded, commit: &Commit, file: &str) -> Result<State> {
+pub(super) fn verify_commit(p: &Loaded, commit: &Commit, file: &str) -> Result<()> {
 	super::profile::name(&commit.request_id)?;
 	let initial = self::initial(p);
 	let expected_before = match file {
@@ -261,6 +261,11 @@ pub(super) async fn finish(p: &Loaded, commit: &Commit, file: &str) -> Result<St
 	if bytes(&expected)? != bytes(commit)? {
 		bail!("retained commit contract differs");
 	}
+	Ok(())
+}
+
+pub(super) async fn finish(p: &Loaded, commit: &Commit, file: &str) -> Result<State> {
+	verify_commit(p, commit, file)?;
 	check_snapshot(&p.root, &commit.after.pins).await?;
 	let before = bytes(&commit.before)?;
 	let after = bytes(&commit.after)?;
@@ -287,4 +292,58 @@ pub(super) async fn retained_commit(p: &Loaded, file: &str) -> Result<Option<Com
 	let raw = io::read(&path, 65536).await?;
 	let commit = serde_json::from_value(crate::mcp::rea_evidence::parse_unique_json(&raw)?)?;
 	Ok(Some(commit))
+}
+
+/// A completion marker is evidence only for its exact canonical commit and
+/// original request. Inspect is read-only: malformed records are errors, never
+/// an implicit completion or permission to repair/re-execute a transaction.
+pub(super) enum Completion {
+	NotStarted,
+	Pending,
+	Complete(Box<Commit>),
+}
+
+pub(super) async fn inspect_completion(
+	root: &Path,
+	file: &str,
+	intent: Option<&Intent>,
+) -> Result<Completion> {
+	let operation = match file {
+		"apply.commit.json" => "apply",
+		"rollback.commit.json" => "rollback",
+		_ => bail!("closed commit inspection name required"),
+	};
+	let marker = root.join(format!("{file}.done"));
+	if !io::exists(&marker).await? {
+		if intent.is_none() && io::exists(&root.join(file)).await? {
+			bail!("retained model commit has no original request");
+		}
+		return Ok(if intent.is_some() {
+			Completion::Pending
+		} else {
+			Completion::NotStarted
+		});
+	}
+	let intent = intent.context("model completion marker has no original request")?;
+	let done = io::read(&marker, 64)
+		.await
+		.context("malformed model completion marker")?;
+	let raw = io::read(&root.join(file), 65536)
+		.await
+		.context("model completion marker has no bounded retained commit")?;
+	let commit: Commit =
+		serde_json::from_value(crate::mcp::rea_evidence::parse_unique_json(&raw)?)?;
+	if bytes(&commit)? != raw {
+		bail!("model completion commit is not canonical");
+	}
+	super::require_intent(
+		intent,
+		&commit.request_id,
+		operation,
+		Some(&commit.before.handle()?),
+	)?;
+	if done != artifact::sha(&raw).as_bytes() {
+		bail!("model completion marker differs from retained commit digest");
+	}
+	Ok(Completion::Complete(Box::new(commit)))
 }
