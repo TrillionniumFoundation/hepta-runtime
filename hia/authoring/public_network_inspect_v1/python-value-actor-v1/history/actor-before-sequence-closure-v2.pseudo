@@ -1,0 +1,384 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<64:
+        return SHORT
+    if length(s)<96 or length(s)>=MAXIMUM or load(s,0)!=REQUEST or load(s,88)!=length(s)-96:
+        return INVALID
+    command=load(s,8)
+    if command==1:
+        if load(s,16)!=0 or load(s,24)!=0 or load(s,32)!=4300:
+            return INVALID
+        if load(s,40)==0 or load(s,40)>20000 or load(s,48)==0 or load(s,48)>20000 or load(s,56)==0 or load(s,56)>20000:
+            return INVALID
+        if load(s,64)!=0 or load(s,72)!=0 or load(s,80)!=0:
+            return INVALID
+        count=length(s)-96
+        needed=744+49*count
+        if needed>=MAXIMUM:
+            return INVALID
+        at=96
+        while at<length(s):
+            width=utf8_width(s,at)
+            if width==0:
+                return INVALID
+            at=at+width
+        previous=0
+        if length(w)>=512 and get(w,0)==WORK:
+            if get(w,8)==99:
+                if valid_state(w)==0 or length(w)<get(w,56):
+                    return INVALID
+                previous=get(w,16)
+            elif get(w,8)!=0:
+                return INVALID
+        if previous>=MAXIMUM-1:
+            return INVALID
+        if length(w)<needed:
+            return short(o,4,needed)
+        if length(o)<104+count:
+            return short(o,5,104+count)
+        fill_range(w,0,512,0)
+        put(w,0,WORK)
+        put(w,8,1)
+        put(w,16,previous)
+        put(w,56,needed)
+        put(w,64,count)
+        put(w,72,4300)
+        put(w,80,load(s,40))
+        put(w,88,load(s,48))
+        put(w,96,load(s,56))
+        put(w,136,512+count)
+        put(w,144,104+24*count)
+        put(w,152,616+25*count)
+        put(w,160,128+24*count)
+        copy_in(s,w,96,512,count)
+    elif command==2:
+        if valid_state(w)==0:
+            return INVALID
+        if length(w)<get(w,56):
+            return short(o,4,get(w,56))
+        if load(s,32)!=0 or load(s,40)!=0 or load(s,48)!=0 or load(s,56)!=0 or load(s,64)!=0 or load(s,72)!=0 or load(s,80)!=0:
+            return INVALID
+        sequence=load(s,16)
+        size=length(s)-96
+        if get(w,24)!=0:
+            if sequence!=get(w,24):
+                if same_reply(s,w)!=0:
+                    return replay(o,w)
+                return INVALID
+            if valid_reply(s,w)==0:
+                return INVALID
+            if size>=MAXIMUM-get(w,152):
+                return INVALID
+            needed=get(w,152)+size
+            if length(w)<needed:
+                return short(o,4,needed)
+            if size>get(w,160):
+                put(w,160,size)
+                put(w,56,needed)
+            copy_in(s,w,96,get(w,152),size)
+            put(w,32,sequence)
+            put(w,40,load(s,24))
+            put(w,48,size)
+            put(w,24,0)
+        else:
+            if same_reply(s,w)==0:
+                return INVALID
+    else:
+        return INVALID
+    state=NEXT
+    while state==NEXT:
+        state=step(o,w)
+    return state
+
+def valid_state(w:mutbuf) -> u64:
+    if length(w)<512 or get(w,0)!=WORK:
+        return 0
+    count=get(w,64)
+    if count>=MAXIMUM or 744+49*count>=MAXIMUM:
+        return 0
+    if get(w,136)!=512+count or get(w,144)!=104+24*count or get(w,152)!=616+25*count:
+        return 0
+    if get(w,160)<128+24*count or get(w,160)>=MAXIMUM-get(w,152):
+        return 0
+    if get(w,56)!=get(w,152)+get(w,160):
+        return 0
+    if get(w,104)<1 or get(w,104)>4 or get(w,112)>get(w,144):
+        return 0
+    if get(w,48)>get(w,160) or get(w,16)==0 or get(w,16)>=MAXIMUM or get(w,24)>get(w,16) or get(w,32)>get(w,16):
+        return 0
+    phase=get(w,8)
+    if phase<2 or (phase>5 and phase!=99):
+        return 0
+    if phase!=99 and get(w,104)!=phase-1:
+        return 0
+    if get(w,24)!=0 and get(w,24)!=get(w,16):
+        return 0
+    if get(w,24)!=0 and get(w,32)>=get(w,24):
+        return 0
+    if get(w,24)==0 and get(w,32)==0:
+        return 0
+    if get(w,24)==0 and get(w,32)!=get(w,16):
+        return 0
+    if phase==99 and (get(w,24)!=0 or (get(w,176)!=0 and get(w,176)!=6)):
+        return 0
+    if get(w,72)!=4300 or get(w,80)==0 or get(w,80)>20000 or get(w,88)==0 or get(w,88)>20000 or get(w,96)==0 or get(w,96)>20000:
+        return 0
+    if get(w,120)<64 or get(w,120)>=MAXIMUM or get(w,128)>=MAXIMUM:
+        return 0
+    if (get(w,104)==1 or get(w,104)==3) and get(w,112)<40:
+        return 0
+    if get(w,104)==2 and get(w,112)<32:
+        return 0
+    if get(w,104)==4 and get(w,112)<64:
+        return 0
+    return 1
+
+def same_reply(s:readbuf,w:mutbuf) -> u64:
+    size=length(s)-96
+    if get(w,32)==0 or load(s,16)!=get(w,32) or load(s,24)!=get(w,40) or size!=get(w,48):
+        return 0
+    at=0
+    while at<size:
+        if byte(s,96+at)!=byte(w,get(w,152)+at):
+            return 0
+        at=at+1
+    return 1
+
+def short(o:mutbuf,kind:u64,needed:u64) -> u32:
+    fill_range(o,0,64,0)
+    put(o,0,RESPONSE)
+    put(o,8,kind)
+    put(o,32,needed)
+    return 64
+
+def child(o:mutbuf,w:mutbuf,next:u64,selector:u64,size:u64,capacity:u64,workspace:u64) -> u64:
+    if size>get(w,144) or get(w,16)>=MAXIMUM-1:
+        return INVALID
+    if length(o)<64+size:
+        return short(o,5,64+size)
+    sequence=get(w,16)+1
+    fill_range(o,0,64,0)
+    put(o,0,RESPONSE)
+    put(o,8,2)
+    put(o,16,sequence)
+    put(o,24,selector)
+    put(o,32,capacity)
+    put(o,40,workspace)
+    put(o,56,size)
+    copy_out(w,o,get(w,136),64,size)
+    put(w,16,sequence)
+    put(w,24,sequence)
+    put(w,104,selector)
+    put(w,112,size)
+    put(w,120,capacity)
+    put(w,128,workspace)
+    put(w,8,next)
+    return 64
+
+def replay(o:mutbuf,w:mutbuf) -> u32:
+    size=get(w,112)
+    if length(o)<64+size:
+        return short(o,5,64+size)
+    fill_range(o,0,64,0)
+    put(o,0,RESPONSE)
+    put(o,8,2)
+    put(o,16,get(w,24))
+    put(o,24,get(w,104))
+    put(o,32,get(w,120))
+    put(o,40,get(w,128))
+    put(o,56,size)
+    copy_out(w,o,get(w,136),64,size)
+    return 64
+
+def copy_in(s:readbuf,w:mutbuf,source:u64,dest:u64,size:u64) -> u64:
+    at=0
+    while at<size:
+        store(w,dest+at,byte(s,source+at))
+        at=at+1
+    return 0
+
+def copy_out(w:mutbuf,o:mutbuf,source:u64,dest:u64,size:u64) -> u64:
+    at=0
+    while at<size:
+        store(o,dest+at,byte(w,source+at))
+        at=at+1
+    return 0
+
+def copy_within(w:mutbuf,dest:u64,source:u64,size:u64) -> u64:
+    at=0
+    while at<size:
+        store(w,dest+at,byte(w,source+at))
+        at=at+1
+    return 0
+
+def valid_reply(s:readbuf,w:mutbuf) -> u64:
+    size=length(s)-96
+    code=load(s,24)
+    selector=get(w,104)
+    if code==INVALID or code==SHORT or code==WORKSPACE_SHORT:
+        return choose(size==0,1,0)
+    if code==GROW_CODE:
+        if selector==4 or size!=32 or load(s,96)!=GROW or load(s,120)!=0:
+            return 0
+        kind=load(s,104)
+        needed=load(s,112)
+        if kind==3:
+            return choose(needed==0,1,0)
+        if needed>=MAXIMUM:
+            return 0
+        if kind==1:
+            return choose(needed>get(w,128),1,0)
+        if kind==2:
+            return choose(needed>get(w,120),1,0)
+        return 0
+    if code!=size or size<32 or size>get(w,120):
+        return 0
+    if selector==1:
+        if size<64 or load(s,96)!=CLASSIFIER_RESULT or load(s,104)!=1 or load(s,120)!=size-64:
+            return 0
+        status=load(s,112)
+        if size-64>get(w,64) or load(s,128)>get(w,80) or load(s,136)>get(w,64) or load(s,144)>1:
+            return 0
+        if status==0:
+            if load(s,152)!=0 or size==64:
+                return 0
+        elif status==1:
+            if load(s,136)!=0 or load(s,144)!=0 or (load(s,152)!=1 and load(s,152)!=2):
+                return 0
+        elif status==2:
+            if load(s,136)!=0 or load(s,144)!=0 or load(s,152)!=3 or load(s,128)!=get(w,80):
+                return 0
+        else:
+            return 0
+        return valid_utf8(s,160)
+    if selector==2:
+        if size<34 or load(s,96)!=TEXT_RESULT or load(s,104)!=1 or load(s,112)!=3 or load(s,120)!=size-32:
+            return 0
+        if size-32>2+6*get(w,64) or byte(s,128)!=34 or byte(s,length(s)-1)!=34:
+            return 0
+        return valid_utf8(s,128)
+    if selector==3:
+        if size<64 or load(s,96)!=VALUE_REQUEST or load(s,104)!=3 or load(s,120)!=0:
+            return 0
+        count=load(s,112)
+        if count>8388608 or count>get(w,112)-40 or count*4!=size-64:
+            return 0
+        if load(s,128)!=get(w,88) or load(s,136)!=get(w,96) or load(s,144)!=0 or load(s,152)!=size-64:
+            return 0
+        at=160
+        while at<length(s):
+            cp=byte(s,at)|(byte(s,at+1)<<8)|(byte(s,at+2)<<16)|(byte(s,at+3)<<24)
+            if cp>1114111 or (cp>=55296 and cp<=57343):
+                return 0
+            at=at+4
+        return 1
+    if selector==4:
+        if size<64 or load(s,96)!=VALUE_RESULT or load(s,128)!=0 or load(s,144)!=2 or load(s,152)!=size-64:
+            return 0
+        kind=load(s,104)
+        tag=load(s,112)
+        truth=load(s,120)
+        if kind==1:
+            if tag>7 or truth>1 or load(s,136)!=size-64 or size==64:
+                return 0
+            if ((tag==0 or tag==1) and truth!=0) or (tag==2 and truth!=1):
+                return 0
+        elif kind==3:
+            if tag==0 or tag>21 or tag==16 or truth!=0 or load(s,136)!=0:
+                return 0
+        else:
+            return 0
+        at=160
+        while at<length(s):
+            if byte(s,at)>127:
+                return 0
+            at=at+1
+        return 1
+    return 0
+
+def valid_utf8(s:readbuf,at:u64) -> u64:
+    while at<length(s):
+        width=utf8_width(s,at)
+        if width==0:
+            return 0
+        at=at+width
+    return 1
+
+def step(o:mutbuf,w:mutbuf) -> u64:
+    phase=get(w,8)
+    at=get(w,136)
+    reply=get(w,152)
+    if phase==1:
+        size=get(w,64)
+        put(w,at,CLASSIFIER_REQUEST)
+        put(w,at+8,1)
+        put(w,at+16,4300)
+        put(w,at+24,get(w,80))
+        put(w,at+32,size)
+        copy_within(w,at+40,512,size)
+        return child(o,w,2,1,40+size,64+size,64+8*get(w,80))
+    if phase>=2 and phase<=5:
+        code=get(w,40)
+        if code==GROW_CODE:
+            kind=get(w,reply+8)
+            needed=get(w,reply+16)
+            if kind==1:
+                return child(o,w,phase,get(w,104),get(w,112),get(w,120),needed)
+            if kind==2:
+                return child(o,w,phase,get(w,104),get(w,112),needed,get(w,128))
+            put(w,176,6)
+            put(w,8,99)
+            return NEXT
+        if code==INVALID or code==SHORT or code==WORKSPACE_SHORT:
+            put(w,176,6)
+            put(w,8,99)
+            return NEXT
+    if phase==2:
+        status=get(w,reply+16)
+        if status==2:
+            put(w,176,6)
+            put(w,8,99)
+            return NEXT
+        size=get(w,reply+24)
+        if status==1:
+            put(w,at,TEXT_REQUEST)
+            put(w,at+8,1)
+            put(w,at+16,3)
+            put(w,at+24,size)
+            copy_within(w,at+32,reply+64,size)
+            return child(o,w,3,2,32+size,64+6*size,64)
+        return prepare_wire(o,w,reply+64,size)
+    if phase==3:
+        return prepare_wire(o,w,reply+32,get(w,reply+24))
+    if phase==4:
+        count=get(w,reply+16)
+        size=get(w,48)
+        copy_within(w,at,reply,size)
+        return child(o,w,5,4,size,512+6*get(w,64),16480+72*count)
+    if phase==5:
+        put(w,176,choose(get(w,reply+8)==1,0,6))
+        put(w,8,99)
+        return NEXT
+    if phase==99:
+        size=get(w,48)
+        if length(o)<64+size:
+            return short(o,5,64+size)
+        fill_range(o,0,64,0)
+        put(o,0,RESPONSE)
+        put(o,8,get(w,176))
+        put(o,16,get(w,16))
+        put(o,24,get(w,104))
+        put(o,48,get(w,40))
+        put(o,56,size)
+        copy_out(w,o,reply,64,size)
+        return 64
+    return INVALID
+
+def prepare_wire(o:mutbuf,w:mutbuf,source:u64,size:u64) -> u64:
+    at=get(w,136)
+    put(w,at,WIRE_REQUEST)
+    put(w,at+8,1)
+    put(w,at+16,get(w,88))
+    put(w,at+24,get(w,96))
+    put(w,at+32,size)
+    copy_within(w,at+40,source,size)
+    return child(o,w,4,3,40+size,64+4*size,64)

@@ -1,0 +1,71 @@
+{
+  "HIA_native_executed": false,
+  "driver": {
+    "bytes": 3894,
+    "sha256": "bfe8122fb90af7a565089997338878987a664391745eb7fbf38f59e658327b6d"
+  },
+  "error": "ValueError('original lock failed')",
+  "original_runtime_loader_executed": false,
+  "schema": "hepta.runtime.current-config-host.original-build.v1",
+  "service_started": false,
+  "source_inputs": {
+    "Cargo.toml": {
+      "bytes": 338,
+      "sha256": "251acce53c3e7bb1384cac52268da27951a7040f20d7490961a347d9d9869f18"
+    },
+    "ORIGINAL_SOURCE.json": {
+      "bytes": 4161,
+      "sha256": "f36ef8d6874401a1ae3e5b24dd7bb893114c0870c3d55362ce965f8a9b48e793"
+    },
+    "original-runtime-Cargo.lock": {
+      "bytes": 90188,
+      "sha256": "1509860cac0e7f26e6a845edfec1c87ae3bd92380ecaa357457e5263e861d631"
+    },
+    "src/main.rs": {
+      "bytes": 21406,
+      "sha256": "3e7db1eb061b8b78d50e3d89e61b1f538153cc12f274af95d943a4247114f1f9"
+    }
+  },
+  "status": "FAILED",
+  "steps": [
+    {
+      "args": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "--version"
+      ],
+      "exit_code": 0,
+      "name": "version",
+      "seconds": 0.05010039173066616,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 36,
+        "sha256": "c10ec31b8c6e6e2693cf65fc1971b41edbc3da1ae7db6f9f3f36c4823f8dcab5"
+      }
+    },
+    {
+      "args": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "generate-lockfile",
+        "--offline",
+        "--manifest-path",
+        "/home/qq/hia-runtime-current-config-host-8a2b-v1/original-build-v1/project/Cargo.toml"
+      ],
+      "exit_code": 101,
+      "name": "lock",
+      "seconds": 0.023663868196308613,
+      "stderr": {
+        "bytes": 462,
+        "sha256": "d53594b91a948d79385c299b738f32bc3a45231fcc30229662400614a037127e"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ]
+}

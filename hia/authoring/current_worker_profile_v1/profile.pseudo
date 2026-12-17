@@ -1,0 +1,396 @@
+def entry(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(o) != ARENA or length(w) != WORKSPACE:
+        return E_CAPACITY
+    if length(s) < 25 or length(s) > JSON_MAXIMUM + 24:
+        return E_FRAME
+    if word_load(s, 0) != REQUEST or word_load(s, 8) != 1 or word_load(s, 16) != length(s) - 24:
+        return E_FRAME
+    put(w, 48, 512)
+    put(w, 56, 64)
+    decoded = widen(json_decode_json(s, o, w, (24 << 32) | (length(s) - 24)))
+    if decoded == 4294967295:
+        return E_JSON
+    if decoded == 4294967294:
+        return E_LIMIT
+    if decoded == 4294967292:
+        return E_DUPLICATE
+    if decoded == 4294967293:
+        return E_CAPACITY
+    if closed(o, 64, 24, 25) == False or get(o, 96) != 2:
+        return E_FRAME
+    profile = lookup(o, 64, 24)
+    host = lookup(o, 64, 25)
+    if host_projection(o, host) == False:
+        return E_FRAME
+    i = 1
+    while i <= 23:
+        put(w, FIELDS + i * 8, NONE)
+        i = i + 1
+    put(w, TIMEOUT, 120)
+    put(w, MEMORY, 1073741824)
+    if get(o, profile) == 0:
+        return 0
+    if deserialize(s, o, w, profile) == False:
+        return E_SCHEMA
+    if valid_name(o, field(w, 1)) == False:
+        return E_HOST_NAME
+    if get(o, host) == 0 or string_equal(o, field(w, 1), lookup(o, host, 26)) == False:
+        return E_HOST_LOOKUP
+    if literal(o, lookup(o, host, 27)) != 6 or get(o, lookup(o, host, 28)) != 2 or get(o, lookup(o, host, 29)) != 2:
+        return E_HOST_CAPS
+    if digest_valid(o, field(w, 6)) == False or digest_valid(o, field(w, 7)) == False or digest_valid(o, field(w, 8)) == False:
+        return E_DIGEST
+    if literal(o, field(w, 8)) != 8:
+        return E_CATALOG
+    extension = widen(validate_extensions(o, w, host))
+    if extension != 0:
+        return extension
+    return validate_limits_paths(o, w, host)
+
+def lookup(o:mutbuf, node:u64, key:u64) -> u64:
+    child = get(o, node + 24)
+    while child != NONE:
+        row = 64 + child * 72
+        if key_id(o, get(o, row + 40), get(o, row + 48)) == key:
+            return row
+        child = get(o, row + 16)
+    return NONE
+
+def closed(o:mutbuf, node:u64, first:u64, last:u64) -> bool:
+    if node == NONE or get(o, node) != 6:
+        return False
+    child = get(o, node + 24)
+    while child != NONE:
+        row = 64 + child * 72
+        key = key_id(o, get(o, row + 40), get(o, row + 48))
+        if key < first or key > last:
+            return False
+        child = get(o, row + 16)
+    return True
+
+def host_projection(o:mutbuf, host:u64) -> bool:
+    if host == NONE:
+        return False
+    if get(o, host) == 0:
+        return True
+    if closed(o, host, 26, 33) == False or get(o, host + 32) != 8:
+        return False
+    if get(o, lookup(o, host, 26)) != 4:
+        return False
+    platform = literal(o, lookup(o, host, 27))
+    if platform != 6 and platform != 7:
+        return False
+    i = 28
+    while i <= 29:
+        kind = get(o, lookup(o, host, i))
+        if kind != 1 and kind != 2:
+            return False
+        i = i + 1
+    i = 30
+    while i <= 33:
+        if strings(o, lookup(o, host, i)) == False:
+            return False
+        i = i + 1
+    return True
+
+def deserialize(s:readbuf, o:mutbuf, w:mutbuf, node:u64) -> bool:
+    kind = get(o, node)
+    if kind != 5 and kind != 6:
+        return False
+    if get(o, node + 32) > 23:
+        return False
+    child = get(o, node + 24)
+    index = 1
+    while child != NONE:
+        row = 64 + child * 72
+        key = index
+        if kind == 6:
+            key = key_id(o, get(o, row + 40), get(o, row + 48))
+            if key < 1 or key > 23:
+                return False
+        put(w, FIELDS + key * 8, row)
+        index = index + 1
+        child = get(o, row + 16)
+    i = 1
+    while i <= 8:
+        value = field(w, i)
+        if i != 5:
+            if value == NONE or get(o, value) != 4:
+                return False
+        else:
+            if value != NONE and strings(o, value) == False:
+                return False
+        i = i + 1
+    i = 9
+    while i <= 21:
+        value = field(w, i)
+        if value != NONE:
+            if get(o, value) == 0:
+                put(w, FIELDS + i * 8, NONE)
+            else:
+                if i == 15:
+                    if typed_enum(o, value) == False:
+                        return False
+                else:
+                    if get(o, value) != 4:
+                        return False
+        i = i + 1
+    if uint_value(s, o, w, field(w, 22), TIMEOUT) == False or uint_value(s, o, w, field(w, 23), MEMORY) == False:
+        return False
+    return True
+
+def field(w:mutbuf, key:u64) -> u64:
+    return get(w, FIELDS + key * 8)
+
+def strings(o:mutbuf, node:u64) -> bool:
+    if node == NONE or get(o, node) != 5:
+        return False
+    child = get(o, node + 24)
+    while child != NONE:
+        row = 64 + child * 72
+        if get(o, row) != 4:
+            return False
+        child = get(o, row + 16)
+    return True
+
+def typed_enum(o:mutbuf, node:u64) -> bool:
+    if literal(o, node) == 5:
+        return True
+    if get(o, node) != 6 or get(o, node + 32) != 1:
+        return False
+    row = 64 + get(o, node + 24) * 72
+    return get(o, row) == 0 and value_id(o, get(o, row + 40), get(o, row + 48)) == 5
+
+def uint_value(s:readbuf, o:mutbuf, w:mutbuf, node:u64, slot:u64) -> bool:
+    if node == NONE:
+        return True
+    if get(o, node) != 3:
+        return False
+    size = get(o, node + 32)
+    at = 24 + get(o, node + 24)
+    if size == 0 or size > 20:
+        return False
+    value = 0
+    i = 0
+    while i < size:
+        ch = byte(s, at + i)
+        if ch < 48 or ch > 57:
+            return False
+        digit = ch - 48
+        if value > 1844674407370955161 or (value == 1844674407370955161 and digit > 5):
+            return False
+        value = value * 10 + digit
+        i = i + 1
+    put(w, slot, value)
+    return True
+
+def valid_name(o:mutbuf, node:u64) -> bool:
+    size = get(o, node + 32)
+    if size == 0 or size > 128:
+        return False
+    at = get(o, node + 24)
+    i = 0
+    while i < size:
+        c = byte(o, at + i)
+        if (c < 65 or c > 90) and (c < 97 or c > 122) and (c < 48 or c > 57) and c != 46 and c != 95 and c != 45 and c != 64:
+            return False
+        i = i + 1
+    return True
+
+def digest_valid(o:mutbuf, node:u64) -> bool:
+    if node == NONE or get(o, node) != 4 or get(o, node + 32) != 64:
+        return False
+    at = get(o, node + 24)
+    i = 0
+    while i < 64:
+        ch = byte(o, at + i)
+        if (ch < 48 or ch > 57) and (ch < 97 or ch > 102):
+            return False
+        i = i + 1
+    return True
+
+def validate_extensions(o:mutbuf, w:mutbuf, host:u64) -> u32:
+    path = field(w, 9)
+    digest = field(w, 10)
+    if (path == NONE and digest != NONE) or (path != NONE and digest == NONE):
+        return E_NATIVE_PAIR
+    if path != NONE and manifest_policy(o, path, digest, field(w, 4), host) == False:
+        return E_NATIVE_POLICY
+    path = field(w, 11)
+    digest = field(w, 12)
+    if (path == NONE and digest != NONE) or (path != NONE and digest == NONE):
+        return E_COMPILER_PAIR
+    if path != NONE and manifest_policy(o, path, digest, field(w, 4), host) == False:
+        return E_COMPILER_POLICY
+    delivery = field(w, 13)
+    delivery_id = literal(o, delivery)
+    if delivery != NONE:
+        if (delivery_id != 1 and delivery_id != 2) or path == NONE or digest == NONE:
+            return E_DELIVERY
+    execution = field(w, 14)
+    execution_id = literal(o, execution)
+    if execution != NONE:
+        if ((delivery_id != 1 or execution_id != 3) and (delivery_id != 2 or execution_id != 4)) or path == NONE or digest == NONE:
+            return E_EXECUTION
+    count = 0
+    i = 15
+    while i <= 21:
+        if field(w, i) != NONE:
+            count = count + 1
+        i = i + 1
+    if count != 0 and count != 7:
+        return E_TYPED_FIELDS
+    if count == 7:
+        i = 9
+        while i <= 14:
+            if field(w, i) != NONE:
+                return E_TYPED_EXCLUSIVE
+            i = i + 1
+        if string_equal(o, field(w, 16), field(w, 18)) or string_equal(o, field(w, 16), field(w, 20)) or string_equal(o, field(w, 18), field(w, 20)):
+            return E_TYPED_DISTINCT
+        i = 16
+        while i <= 20:
+            if manifest_policy(o, field(w, i), field(w, i + 1), field(w, 4), host) == False:
+                return E_TYPED_POLICY
+            i = i + 2
+    return 0
+
+def manifest_policy(o:mutbuf, path:u64, digest:u64, state:u64, host:u64) -> bool:
+    return digest_valid(o, digest) and normal_path(o, path) and inside(o, path, lookup(o, host, 30)) and inside(o, path, lookup(o, host, 31)) == False and path_prefix(o, path, state) == False
+
+def validate_limits_paths(o:mutbuf, w:mutbuf, host:u64) -> u32:
+    roots = field(w, 5)
+    if get(w, TIMEOUT) < 1 or get(w, TIMEOUT) > 3600 or get(w, MEMORY) < 67108864 or get(w, MEMORY) > 17179869184:
+        return E_RESOURCES
+    if roots != NONE and get(o, roots + 32) > 32:
+        return E_RESOURCES
+    i = 2
+    while i <= 4:
+        if ordinary_policy(o, field(w, i), host) == False:
+            return E_PATH
+        i = i + 1
+    if roots != NONE:
+        child = get(o, roots + 24)
+        while child != NONE:
+            row = 64 + child * 72
+            if ordinary_policy(o, row, host) == False:
+                return E_PATH
+            child = get(o, row + 16)
+    state = field(w, 4)
+    directory = field(w, 3)
+    if get(o, state + 32) == 1 or inside(o, state, lookup(o, host, 32)) == False or path_prefix(o, directory, state) or path_prefix(o, state, directory):
+        return E_STATE
+    cwd = lookup(o, host, 33)
+    if get(o, cwd + 32) != 0 and inside(o, directory, cwd) == False:
+        return E_CWD
+    return 0
+
+def ordinary_policy(o:mutbuf, path:u64, host:u64) -> bool:
+    return normal_path(o, path) and inside(o, path, lookup(o, host, 30)) and inside(o, path, lookup(o, host, 31)) == False
+
+def normal_path(o:mutbuf, node:u64) -> bool:
+    size = get(o, node + 32)
+    at = get(o, node + 24)
+    if size == 0 or size > 4096 or byte(o, at) != 47:
+        return False
+    start = 0
+    i = 0
+    while i <= size:
+        if i == size or byte(o, at + i) == 47:
+            n = i - start
+            if (n == 1 and byte(o, at + start) == 46) or (n == 2 and byte(o, at + start) == 46 and byte(o, at + start + 1) == 46):
+                return False
+            start = i + 1
+        else:
+            ch = byte(o, at + i)
+            if ch == 0 or ch == 10 or ch == 13:
+                return False
+        i = i + 1
+    return True
+
+def inside(o:mutbuf, path:u64, roots:u64) -> bool:
+    child = get(o, roots + 24)
+    while child != NONE:
+        row = 64 + child * 72
+        if path_prefix(o, path, row):
+            return True
+        child = get(o, row + 16)
+    return False
+
+def component_start(o:mutbuf, at:u64, size:u64, pos:u64) -> u64:
+    going = True
+    while going:
+        while pos < size and byte(o, at + pos) == 47:
+            pos = pos + 1
+        if pos < size and byte(o, at + pos) == 46 and (pos + 1 == size or byte(o, at + pos + 1) == 47):
+            pos = pos + 1
+        else:
+            going = False
+    return pos
+
+def component_end(o:mutbuf, at:u64, size:u64, pos:u64) -> u64:
+    while pos < size and byte(o, at + pos) != 47:
+        pos = pos + 1
+    return pos
+
+def path_prefix(o:mutbuf, path:u64, root:u64) -> bool:
+    psize = get(o, path + 32)
+    rsize = get(o, root + 32)
+    if rsize == 0:
+        return True
+    pat = get(o, path + 24)
+    rat = get(o, root + 24)
+    if psize == 0 or byte(o, pat) != 47 or byte(o, rat) != 47:
+        return False
+    p = 0
+    r = 0
+    while r < rsize:
+        r = component_start(o, rat, rsize, r)
+        p = component_start(o, pat, psize, p)
+        if r == rsize:
+            return True
+        if p == psize:
+            return False
+        rend = component_end(o, rat, rsize, r)
+        pend = component_end(o, pat, psize, p)
+        if rend - r != pend - p or same(o, pat + p, rat + r, rend - r) == False:
+            return False
+        p = pend
+        r = rend
+    return True
+
+def literal(o:mutbuf, node:u64) -> u64:
+    if node == NONE or get(o, node) != 4:
+        return 0
+    return value_id(o, get(o, node + 24), get(o, node + 32))
+
+def string_equal(o:mutbuf, left:u64, right:u64) -> bool:
+    return get(o, left + 32) == get(o, right + 32) and same(o, get(o, left + 24), get(o, right + 24), get(o, left + 32))
+
+def same(o:mutbuf, left:u64, right:u64, size:u64) -> bool:
+    i = 0
+    while i < size:
+        if byte(o, left + i) != byte(o, right + i):
+            return False
+        i = i + 1
+    return True
+
+def match_word(o:mutbuf, at:u64, size:u64) -> u64:
+    value = 0
+    i = 0
+    while i < size:
+        value = value | (byte(o, at + i) << (i * 8))
+        i = i + 1
+    return value
+
+def key_id(o:mutbuf, at:u64, size:u64) -> u64:
+    result = key_a(o, at, size)
+    if result != 0:
+        return result
+    result = key_b(o, at, size)
+    if result != 0:
+        return 12 + result
+    result = key_c(o, at, size)
+    if result != 0:
+        return 23 + result
+    return 0

@@ -1,0 +1,384 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<64:
+        return SHORT
+    if length(s)<96 or load(s,0)!=REQUEST or load(s,88)!=length(s)-96:
+        return INVALID
+    if load(s,40)!=0 or load(s,48)!=0 or load(s,56)!=0 or load(s,64)!=0 or load(s,72)!=0 or load(s,80)!=0:
+        return INVALID
+    command=load(s,8)
+    if command==1:
+        role=load(s,16)
+        direction=load(s,24)
+        count=length(s)-96
+        if role<1 or role>11 or (direction!=1 and direction!=2) or load(s,32)!=0 or count>8388608:
+            return INVALID
+        previous=0
+        if length(w)>=8 and get(w,0)==WORK:
+            if valid_state(w)==0 or get(w,8)!=99 or length(w)<512+get(w,64):
+                return INVALID
+            previous=get(w,16)
+        total=chain_count(role,direction)
+        if previous>MAXIMUM-total:
+            return INVALID
+        bound=node_bound(s)
+        key_bound=(count>>2)+1
+        if bound<key_bound:
+            key_bound=bound
+        slots=2
+        while slots<key_bound*2:
+            slots=slots*2
+        capacity=slots*8
+        if capacity<8192:
+            capacity=8192
+        workspace=count*2+16384
+        if workspace<131072:
+            workspace=131072
+        if capacity>1048576 or workspace>16777216:
+            return resource(o,capacity,workspace)
+        if length(w)<512+count:
+            return growth(o,4,512+count)
+        if length(o)<264:
+            return growth(o,5,264)
+        fill_range(w,0,512,0)
+        put(w,0,WORK)
+        put(w,8,1)
+        put(w,16,previous+total)
+        put(w,24,previous)
+        put(w,32,previous+1)
+        put(w,48,role)
+        put(w,56,direction)
+        put(w,64,count)
+        put(w,72,total)
+        put(w,80,capacity)
+        put(w,88,workspace)
+        copy_in(s,w,96,512,count)
+        return invocation(o,w)
+    if command!=2 or length(s)!=224 or load(s,16)<1 or load(s,16)>7 or load(s,24)==0 or load(s,24)>MAXIMUM or load(s,32)>4294967295:
+        return INVALID
+    if length(w)<512:
+        return WORKSPACE_SHORT
+    if valid_state(w)==0:
+        return INVALID
+    if length(w)<512+get(w,64):
+        return growth(o,4,512+get(w,64))
+    if get(w,8)==99 or load(s,24)!=get(w,32):
+        if same_reply(s,w)==0:
+            return INVALID
+        if get(w,8)==99:
+            return final(o,w)
+        return invocation(o,w)
+    index=get(w,40)
+    selector=profile(get(w,48),get(w,56),index)
+    if load(s,16)!=selector:
+        return INVALID
+    code=load(s,32)
+    measured=0
+    if code==0 and get(w,56)==1:
+        measured=load(s,216)
+        if measured>524288:
+            return INVALID
+    next=index+1
+    finished=choose(code>1 or next==get(w,72),1,0)
+    needed=choose(finished!=0,352,264)
+    if length(o)<needed:
+        return growth(o,5,needed)
+    copy_in(s,w,96,256,128)
+    put(w,96,load(s,24))
+    put(w,104,selector)
+    put(w,112,code)
+    put(w,120,128)
+    record=384+index*32
+    put(w,record,selector)
+    put(w,record+8,load(s,24))
+    put(w,record+16,code)
+    put(w,record+24,measured)
+    put(w,40,next)
+    if code==1:
+        put(w,128,get(w,128)|(1<<index))
+    if finished==0:
+        put(w,32,get(w,24)+next+1)
+        return invocation(o,w)
+    put(w,8,99)
+    put(w,32,0)
+    if code>1:
+        put(w,136,6)
+        put(w,144,1)
+    else:
+        put(w,136,choose(get(w,128)==0,0,1))
+        put(w,152,measured)
+    return final(o,w)
+
+def chain_count(role:u64,direction:u64) -> u64:
+    return choose(direction==2 and role==7,3,1)
+
+def profile(role:u64,direction:u64,index:u64) -> u64:
+    if direction==1:
+        return choose(role<=5,1,2)
+    if role==7:
+        return 5+index
+    return choose(role==8,4,3)
+
+def node_bound(s:readbuf) -> u64:
+    count=0
+    quoted=0
+    escaped=0
+    at=96
+    while at<length(s):
+        unit=byte(s,at)
+        if quoted!=0:
+            if escaped!=0:
+                escaped=0
+            elif unit==92:
+                escaped=1
+            elif unit==34:
+                quoted=0
+        else:
+            if unit==34:
+                quoted=1
+                count=count+1
+            elif unit!=32 and unit!=9 and unit!=10 and unit!=13:
+                count=count+1
+        if count>=262144:
+            return 262144
+        at=at+1
+    return choose(count==0,1,count)
+
+def valid_state(w:mutbuf) -> u64:
+    if length(w)<512 or get(w,0)!=WORK:
+        return 0
+    phase=get(w,8)
+    role=get(w,48)
+    direction=get(w,56)
+    if (phase!=1 and phase!=99) or role<1 or role>11 or (direction!=1 and direction!=2) or get(w,64)>8388608:
+        return 0
+    total=chain_count(role,direction)
+    completed=get(w,40)
+    base=get(w,24)
+    if get(w,72)!=total or completed>total or base>MAXIMUM-total or get(w,16)!=base+total:
+        return 0
+    capacity=get(w,80)
+    if capacity<8192 or capacity>1048576 or (capacity&(capacity-1))!=0:
+        return 0
+    workspace=get(w,64)*2+16384
+    if workspace<131072:
+        workspace=131072
+    if workspace>16777216 or get(w,88)!=workspace:
+        return 0
+    if phase==1:
+        if completed>=total or get(w,32)!=base+completed+1 or get(w,136)!=0 or get(w,144)!=0 or get(w,152)!=0:
+            return 0
+    else:
+        if completed==0 or get(w,32)!=0:
+            return 0
+    rejection=0
+    unknown=0
+    measured=0
+    index=0
+    while index<3:
+        record=384+index*32
+        if index<completed:
+            code=get(w,record+16)
+            size=get(w,record+24)
+            if get(w,record)!=profile(role,direction,index) or get(w,record+8)!=base+index+1 or code>4294967295:
+                return 0
+            if code==1:
+                rejection=rejection|(1<<index)
+            elif code>1:
+                if phase!=99 or index+1!=completed:
+                    return 0
+                unknown=1
+            if code==0 and direction==1:
+                if size>524288:
+                    return 0
+                measured=size
+            elif size!=0:
+                return 0
+        else:
+            if get(w,record)!=0 or get(w,record+8)!=0 or get(w,record+16)!=0 or get(w,record+24)!=0:
+                return 0
+        index=index+1
+    if get(w,128)!=rejection:
+        return 0
+    if completed==0:
+        if get(w,96)!=0 or get(w,104)!=0 or get(w,112)!=0 or get(w,120)!=0:
+            return 0
+    else:
+        last=384+(completed-1)*32
+        if get(w,96)!=get(w,last+8) or get(w,104)!=get(w,last) or get(w,112)!=get(w,last+16) or get(w,120)!=128:
+            return 0
+    if phase==99:
+        if unknown!=0:
+            if get(w,136)!=6 or get(w,144)!=1 or get(w,152)!=0:
+                return 0
+        else:
+            if completed!=total or get(w,136)!=choose(rejection==0,0,1) or get(w,144)!=0 or get(w,152)!=measured:
+                return 0
+    at=160
+    while at<256:
+        if byte(w,at)!=0:
+            return 0
+        at=at+1
+    at=480
+    while at<512:
+        if byte(w,at)!=0:
+            return 0
+        at=at+1
+    return 1
+
+def same_reply(s:readbuf,w:mutbuf) -> u64:
+    if get(w,120)!=128 or load(s,16)!=get(w,104) or load(s,24)!=get(w,96) or load(s,32)!=get(w,112):
+        return 0
+    at=0
+    while at<128:
+        if byte(s,96+at)!=byte(w,256+at):
+            return 0
+        at=at+1
+    return 1
+
+def growth(o:mutbuf,kind:u64,needed:u64) -> u32:
+    fill_range(o,0,64,0)
+    put(o,0,RESPONSE)
+    put(o,8,kind)
+    put(o,32,needed)
+    return 64
+
+def resource(o:mutbuf,capacity:u64,workspace:u64) -> u32:
+    fill_range(o,0,64,0)
+    put(o,0,RESPONSE)
+    put(o,8,6)
+    put(o,32,2)
+    put(o,40,capacity)
+    put(o,48,workspace)
+    return 64
+
+def invocation(o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<264:
+        return growth(o,5,264)
+    selector=profile(get(w,48),get(w,56),get(w,40))
+    fill_range(o,0,264,0)
+    put(o,0,RESPONSE)
+    put(o,8,2)
+    put(o,16,get(w,32))
+    put(o,24,selector)
+    put(o,32,get(w,80))
+    put(o,40,get(w,88))
+    put(o,56,200)
+    put(o,64,512)
+    put(o,72,get(w,64))
+    put(o,80,get(w,40))
+    put(o,88,get(w,72))
+    put(o,96,128)
+    put(o,128,get(w,48))
+    put(o,136,CATALOG0)
+    put(o,144,CATALOG1)
+    put(o,152,CATALOG2)
+    put(o,160,CATALOG3)
+    put(o,168,CATALOG4)
+    put(o,176,CATALOG5)
+    put(o,184,CATALOG6)
+    put(o,192,CATALOG7)
+    child_identity(o,selector)
+    return 64
+
+def final(o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<352:
+        return growth(o,5,352)
+    fill_range(o,0,352,0)
+    put(o,0,RESPONSE)
+    put(o,8,get(w,136))
+    put(o,16,get(w,96))
+    put(o,24,get(w,104))
+    put(o,32,get(w,144))
+    put(o,48,get(w,112))
+    put(o,56,288)
+    put(o,64,get(w,48))
+    put(o,72,get(w,56))
+    put(o,80,get(w,72))
+    put(o,88,get(w,40))
+    put(o,96,get(w,128))
+    put(o,104,get(w,152))
+    put(o,112,get(w,64))
+    put(o,120,get(w,16))
+    copy_out(w,o,384,128,96)
+    copy_out(w,o,256,224,128)
+    return 64
+
+def copy_in(s:readbuf,w:mutbuf,source:u64,dest:u64,size:u64) -> u64:
+    at=0
+    while at<size:
+        store(w,dest+at,byte(s,source+at))
+        at=at+1
+    return 0
+
+def copy_out(w:mutbuf,o:mutbuf,source:u64,dest:u64,size:u64) -> u64:
+    at=0
+    while at<size:
+        store(o,dest+at,byte(w,source+at))
+        at=at+1
+    return 0
+
+def child_identity(o:mutbuf,selector:u64) -> u64:
+    if selector==1:
+        put(o,200,CHILD1_SOURCE0)
+        put(o,208,CHILD1_SOURCE1)
+        put(o,216,CHILD1_SOURCE2)
+        put(o,224,CHILD1_SOURCE3)
+        put(o,232,CHILD1_IMAGE0)
+        put(o,240,CHILD1_IMAGE1)
+        put(o,248,CHILD1_IMAGE2)
+        put(o,256,CHILD1_IMAGE3)
+    if selector==2:
+        put(o,200,CHILD2_SOURCE0)
+        put(o,208,CHILD2_SOURCE1)
+        put(o,216,CHILD2_SOURCE2)
+        put(o,224,CHILD2_SOURCE3)
+        put(o,232,CHILD2_IMAGE0)
+        put(o,240,CHILD2_IMAGE1)
+        put(o,248,CHILD2_IMAGE2)
+        put(o,256,CHILD2_IMAGE3)
+    if selector==3:
+        put(o,200,CHILD3_SOURCE0)
+        put(o,208,CHILD3_SOURCE1)
+        put(o,216,CHILD3_SOURCE2)
+        put(o,224,CHILD3_SOURCE3)
+        put(o,232,CHILD3_IMAGE0)
+        put(o,240,CHILD3_IMAGE1)
+        put(o,248,CHILD3_IMAGE2)
+        put(o,256,CHILD3_IMAGE3)
+    if selector==4:
+        put(o,200,CHILD4_SOURCE0)
+        put(o,208,CHILD4_SOURCE1)
+        put(o,216,CHILD4_SOURCE2)
+        put(o,224,CHILD4_SOURCE3)
+        put(o,232,CHILD4_IMAGE0)
+        put(o,240,CHILD4_IMAGE1)
+        put(o,248,CHILD4_IMAGE2)
+        put(o,256,CHILD4_IMAGE3)
+    if selector==5:
+        put(o,200,CHILD5_SOURCE0)
+        put(o,208,CHILD5_SOURCE1)
+        put(o,216,CHILD5_SOURCE2)
+        put(o,224,CHILD5_SOURCE3)
+        put(o,232,CHILD5_IMAGE0)
+        put(o,240,CHILD5_IMAGE1)
+        put(o,248,CHILD5_IMAGE2)
+        put(o,256,CHILD5_IMAGE3)
+    if selector==6:
+        put(o,200,CHILD6_SOURCE0)
+        put(o,208,CHILD6_SOURCE1)
+        put(o,216,CHILD6_SOURCE2)
+        put(o,224,CHILD6_SOURCE3)
+        put(o,232,CHILD6_IMAGE0)
+        put(o,240,CHILD6_IMAGE1)
+        put(o,248,CHILD6_IMAGE2)
+        put(o,256,CHILD6_IMAGE3)
+    if selector==7:
+        put(o,200,CHILD7_SOURCE0)
+        put(o,208,CHILD7_SOURCE1)
+        put(o,216,CHILD7_SOURCE2)
+        put(o,224,CHILD7_SOURCE3)
+        put(o,232,CHILD7_IMAGE0)
+        put(o,240,CHILD7_IMAGE1)
+        put(o,248,CHILD7_IMAGE2)
+        put(o,256,CHILD7_IMAGE3)
+    return 0

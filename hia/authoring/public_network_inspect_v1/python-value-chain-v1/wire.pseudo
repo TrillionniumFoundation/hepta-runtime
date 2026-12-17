@@ -1,0 +1,60 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<64:
+        return SHORT
+    if length(s)<40 or length(s)>=MAXIMUM or load(s,0)!=REQUEST or load(s,8)!=1 or load(s,32)!=length(s)-40:
+        return INVALID
+    parse_budget=load(s,16)
+    dump_budget=load(s,24)
+    if parse_budget==0 or parse_budget>20000 or dump_budget==0 or dump_budget>20000:
+        return INVALID
+    at=40
+    count=0
+    while at<length(s):
+        width=utf8_width(s,at)
+        if width==0:
+            return INVALID
+        at=at+width
+        count=count+1
+    if count>8388608:
+        return INVALID
+    required=64+count*4
+    if required>=MAXIMUM:
+        return grow(o,3,0)
+    if length(o)<required:
+        return grow(o,2,required)
+    put(o,0,VALUE_REQUEST)
+    put(o,8,3)
+    put(o,16,count)
+    put(o,24,0)
+    put(o,32,parse_budget)
+    put(o,40,dump_budget)
+    put(o,48,0)
+    put(o,56,count*4)
+    at=40
+    out=64
+    while at<length(s):
+        width=utf8_width(s,at)
+        cp=point(s,at,width)
+        store(o,out,cp&255)
+        store(o,out+1,(cp>>8)&255)
+        store(o,out+2,(cp>>16)&255)
+        store(o,out+3,(cp>>24)&255)
+        out=out+4
+        at=at+width
+    return out
+
+def point(s:readbuf,at:u64,width:u64) -> u64:
+    if width==1:
+        return byte(s,at)
+    if width==2:
+        return (byte(s,at)&31)*64+(byte(s,at+1)&63)
+    if width==3:
+        return (byte(s,at)&15)*4096+(byte(s,at+1)&63)*64+(byte(s,at+2)&63)
+    return (byte(s,at)&7)*262144+(byte(s,at+1)&63)*4096+(byte(s,at+2)&63)*64+(byte(s,at+3)&63)
+
+def grow(o:mutbuf,kind:u64,size:u64) -> u32:
+    put(o,0,GROW)
+    put(o,8,kind)
+    put(o,16,size)
+    put(o,24,0)
+    return 4294967248

@@ -1,0 +1,91 @@
+{
+  "all_inputs_unchanged": true,
+  "binary": {
+    "bytes": 6778768,
+    "sha256": "fa6fae35d7522ed6d6d86f71858dd1ce999eae6c15ffa2b6678ff7ac9c9b8f7b"
+  },
+  "full_original_module_and_tests_and_fixture": true,
+  "prior_failure": "v1 omitted the unchanged included scoped-proof fixture; no test was run",
+  "schema": "hepta.runtime.current-schema.original-build.v2",
+  "source_inputs": {
+    "Cargo.lock": {
+      "bytes": 18195,
+      "sha256": "38ae2721df1b0648630c34f46324d9c228b19cbe0196abce796757e50a37302b"
+    },
+    "Cargo.toml": {
+      "bytes": 315,
+      "sha256": "f776f754cd46ad95f03c638b35ef8fa5ed0e5e1a4794a473cf6fd05ed41d0dfa"
+    },
+    "src/main.rs": {
+      "bytes": 1530,
+      "sha256": "b5b25ef42c29ab85fde2d7abd41d5d98f189fcaef85146b5f0369408105119f9"
+    },
+    "src/mcp/hia_contract.rs": {
+      "bytes": 11795,
+      "sha256": "b2f4d999b837a1a6874afe46f5c77933cb191792f8355e693c5d72c92a5d931f"
+    },
+    "src/mcp/hia_contract_tests.rs": {
+      "bytes": 16721,
+      "sha256": "cc20e04e4caac0d6189bc502efdbfa43340eda1a4a754a5c2e33ea04859bb723"
+    },
+    "src/mcp/hia_scoped_proof_fixture.json": {
+      "bytes": 3594,
+      "sha256": "50594b03d27e87c4522204684cfa7a160fa387f614b1fdab5555174b03f33804"
+    },
+    "src/mcp/hia_tool_catalog.json": {
+      "bytes": 330970,
+      "sha256": "ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29"
+    }
+  },
+  "status": "PASS",
+  "steps": [
+    {
+      "args": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "build",
+        "--offline",
+        "--locked",
+        "--manifest-path",
+        "/home/qq/hia-runtime-current-schema-8a2b-v1/original-v2/Cargo.toml"
+      ],
+      "exit_code": 0,
+      "name": "build",
+      "seconds": 12.376889165490866,
+      "stderr": {
+        "bytes": 3381,
+        "sha256": "2c95ec094fb48da83de5b759efd4321ef2e210fdf88155cd2f949d1199e7ea81"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "args": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "test",
+        "--offline",
+        "--locked",
+        "--manifest-path",
+        "/home/qq/hia-runtime-current-schema-8a2b-v1/original-v2/Cargo.toml",
+        "--",
+        "--nocapture"
+      ],
+      "exit_code": 0,
+      "name": "original-tests",
+      "seconds": 0.6623369455337524,
+      "stderr": {
+        "bytes": 828,
+        "sha256": "81a93f28e918d706c72fdfda3b5710fc72a2d99fb42d5b4255960bc92196ba55"
+      },
+      "stdout": {
+        "bytes": 1704,
+        "sha256": "4db38c8bba0b5842971e7e45db02ab62366bb7ec3cc67fa95af2b8f82d4f9682"
+      }
+    }
+  ],
+  "whole_runtime_executed": false,
+  "wire_limit_constant_projected": true
+}

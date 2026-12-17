@@ -1,0 +1,316 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<32:
+        return CAPACITY
+    if length(s)<152:
+        return INVALID
+    if read64(s,0)!=REQUEST or read64(s,8)!=1 or read64(s,16)!=length(s)-24:
+        return INVALID
+    if length(s)-24>MAX_ARENA:
+        return LIMIT
+    if length(w)<WORKSPACE:
+        return CAPACITY
+    schema_init(w)
+    if admit_arena(s,w)==False:
+        return INVALID
+    copy_range(w,s,32768,24,length(s)-24)
+    root=read64(s,40)
+    profile=field(s,root,6)
+    selected=0
+    if present(s,profile)==True:
+        name=field(s,profile,1)
+        host=first(s,field(s,root,3))
+        while host!=0:
+            if span_equal(s,data(s,name),slen(s,name),key(s,host),keylen(s,host)):
+                selected=host
+            host=next(s,host)
+    put(w,112,0)
+    size=render(w,o,profile,selected)
+    if size>=MAX_OUTPUT:
+        return INVALID
+    if size>length(o):
+        return CAPACITY
+    put(w,112,1)
+    written=render(w,o,profile,selected)
+    if written!=size:
+        return INVALID
+    put(o,0,RESPONSE)
+    put(o,8,0)
+    put(o,16,0)
+    put(o,24,size-32)
+    return size
+
+def span_equal(s:readbuf,a:u64,n:u64,b:u64,m:u64) -> bool:
+    if n!=m:
+        return False
+    i=0
+    while i<n:
+        if byte(s,a+i)!=byte(s,b+i):
+            return False
+        i=i+1
+    return True
+
+def render(w:mutbuf,o:mutbuf,profile:u64,host:u64) -> u64:
+    put(w,120,32)
+    literal(w,o,1)
+    code=serialize(w,o,profile)
+    if code>=MAX_OUTPUT:
+        return code
+    literal(w,o,2)
+    if host==0:
+        literal(w,o,3)
+    else:
+        literal(w,o,4)
+        quote(w,o,32768+arena_get(w,host+48),arena_get(w,host+56))
+        literal(w,o,5)
+        code=serialize(w,o,arena_field(w,host,5))
+        if code>=MAX_OUTPUT:
+            return code
+        literal(w,o,6)
+        code=serialize(w,o,arena_field(w,host,7))
+        if code>=MAX_OUTPUT:
+            return code
+        literal(w,o,7)
+        code=serialize(w,o,arena_field(w,host,9))
+        if code>=MAX_OUTPUT:
+            return code
+        literal(w,o,8)
+        code=serialize(w,o,arena_field(w,host,13))
+        if code>=MAX_OUTPUT:
+            return code
+        literal(w,o,9)
+        code=serialize(w,o,arena_field(w,host,15))
+        if code>=MAX_OUTPUT:
+            return code
+        literal(w,o,10)
+        code=serialize(w,o,arena_field(w,host,14))
+        if code>=MAX_OUTPUT:
+            return code
+        literal(w,o,11)
+        code=serialize(w,o,arena_field(w,host,12))
+        if code>=MAX_OUTPUT:
+            return code
+        emit(w,o,125)
+    emit(w,o,125)
+    return get(w,120)
+
+def arena_field(w:mutbuf,node:u64,index:u64) -> u64:
+    return arena_get(w,node+16)+(index-1)*64
+
+def literal(w:mutbuf,o:mutbuf,index:u64) -> u64:
+    if index==1:
+        emit(w,o,123)
+        emit(w,o,34)
+        emit(w,o,112)
+        emit(w,o,114)
+        emit(w,o,111)
+        emit(w,o,102)
+        emit(w,o,105)
+        emit(w,o,108)
+        emit(w,o,101)
+        emit(w,o,34)
+        emit(w,o,58)
+        return 0
+    if index==2:
+        emit(w,o,44)
+        emit(w,o,34)
+        emit(w,o,104)
+        emit(w,o,111)
+        emit(w,o,115)
+        emit(w,o,116)
+        emit(w,o,95)
+        emit(w,o,112)
+        emit(w,o,111)
+        emit(w,o,108)
+        emit(w,o,105)
+        emit(w,o,99)
+        emit(w,o,121)
+        emit(w,o,34)
+        emit(w,o,58)
+        return 0
+    if index==3:
+        emit(w,o,110)
+        emit(w,o,117)
+        emit(w,o,108)
+        emit(w,o,108)
+        return 0
+    if index==4:
+        emit(w,o,123)
+        emit(w,o,34)
+        emit(w,o,110)
+        emit(w,o,97)
+        emit(w,o,109)
+        emit(w,o,101)
+        emit(w,o,34)
+        emit(w,o,58)
+        return 0
+    if index==5:
+        emit(w,o,44)
+        emit(w,o,34)
+        emit(w,o,112)
+        emit(w,o,108)
+        emit(w,o,97)
+        emit(w,o,116)
+        emit(w,o,102)
+        emit(w,o,111)
+        emit(w,o,114)
+        emit(w,o,109)
+        emit(w,o,34)
+        emit(w,o,58)
+        return 0
+    if index==6:
+        emit(w,o,44)
+        emit(w,o,34)
+        emit(w,o,97)
+        emit(w,o,108)
+        emit(w,o,108)
+        emit(w,o,111)
+        emit(w,o,119)
+        emit(w,o,95)
+        emit(w,o,101)
+        emit(w,o,120)
+        emit(w,o,101)
+        emit(w,o,99)
+        emit(w,o,117)
+        emit(w,o,116)
+        emit(w,o,101)
+        emit(w,o,34)
+        emit(w,o,58)
+        return 0
+    if index==7:
+        emit(w,o,44)
+        emit(w,o,34)
+        emit(w,o,97)
+        emit(w,o,108)
+        emit(w,o,108)
+        emit(w,o,111)
+        emit(w,o,119)
+        emit(w,o,95)
+        emit(w,o,119)
+        emit(w,o,114)
+        emit(w,o,105)
+        emit(w,o,116)
+        emit(w,o,101)
+        emit(w,o,34)
+        emit(w,o,58)
+        return 0
+    if index==8:
+        emit(w,o,44)
+        emit(w,o,34)
+        emit(w,o,97)
+        emit(w,o,108)
+        emit(w,o,108)
+        emit(w,o,111)
+        emit(w,o,119)
+        emit(w,o,101)
+        emit(w,o,100)
+        emit(w,o,95)
+        emit(w,o,114)
+        emit(w,o,101)
+        emit(w,o,97)
+        emit(w,o,100)
+        emit(w,o,95)
+        emit(w,o,112)
+        emit(w,o,97)
+        emit(w,o,116)
+        emit(w,o,104)
+        emit(w,o,95)
+        emit(w,o,112)
+        emit(w,o,114)
+        emit(w,o,101)
+        emit(w,o,102)
+        emit(w,o,105)
+        emit(w,o,120)
+        emit(w,o,101)
+        emit(w,o,115)
+        emit(w,o,34)
+        emit(w,o,58)
+        return 0
+    if index==9:
+        emit(w,o,44)
+        emit(w,o,34)
+        emit(w,o,112)
+        emit(w,o,114)
+        emit(w,o,111)
+        emit(w,o,116)
+        emit(w,o,101)
+        emit(w,o,99)
+        emit(w,o,116)
+        emit(w,o,101)
+        emit(w,o,100)
+        emit(w,o,95)
+        emit(w,o,112)
+        emit(w,o,97)
+        emit(w,o,116)
+        emit(w,o,104)
+        emit(w,o,95)
+        emit(w,o,112)
+        emit(w,o,114)
+        emit(w,o,101)
+        emit(w,o,102)
+        emit(w,o,105)
+        emit(w,o,120)
+        emit(w,o,101)
+        emit(w,o,115)
+        emit(w,o,34)
+        emit(w,o,58)
+        return 0
+    if index==10:
+        emit(w,o,44)
+        emit(w,o,34)
+        emit(w,o,97)
+        emit(w,o,108)
+        emit(w,o,108)
+        emit(w,o,111)
+        emit(w,o,119)
+        emit(w,o,101)
+        emit(w,o,100)
+        emit(w,o,95)
+        emit(w,o,119)
+        emit(w,o,114)
+        emit(w,o,105)
+        emit(w,o,116)
+        emit(w,o,101)
+        emit(w,o,95)
+        emit(w,o,112)
+        emit(w,o,97)
+        emit(w,o,116)
+        emit(w,o,104)
+        emit(w,o,95)
+        emit(w,o,112)
+        emit(w,o,114)
+        emit(w,o,101)
+        emit(w,o,102)
+        emit(w,o,105)
+        emit(w,o,120)
+        emit(w,o,101)
+        emit(w,o,115)
+        emit(w,o,34)
+        emit(w,o,58)
+        return 0
+    if index==11:
+        emit(w,o,44)
+        emit(w,o,34)
+        emit(w,o,97)
+        emit(w,o,108)
+        emit(w,o,108)
+        emit(w,o,111)
+        emit(w,o,119)
+        emit(w,o,101)
+        emit(w,o,100)
+        emit(w,o,95)
+        emit(w,o,99)
+        emit(w,o,119)
+        emit(w,o,100)
+        emit(w,o,95)
+        emit(w,o,112)
+        emit(w,o,114)
+        emit(w,o,101)
+        emit(w,o,102)
+        emit(w,o,105)
+        emit(w,o,120)
+        emit(w,o,101)
+        emit(w,o,115)
+        emit(w,o,34)
+        emit(w,o,58)
+        return 0
+    return 0

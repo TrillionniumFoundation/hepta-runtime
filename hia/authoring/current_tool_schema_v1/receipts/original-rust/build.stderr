@@ -1,0 +1,102 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.26
+   Compiling quote v1.0.47
+   Compiling memchr v2.8.3
+   Compiling serde_core v1.0.229
+   Compiling syn v3.0.6
+   Compiling pin-project-lite v0.2.17
+   Compiling typenum v1.20.1
+   Compiling futures-core v0.3.34
+   Compiling futures-sink v0.3.34
+   Compiling hybrid-array v0.4.15
+   Compiling autocfg v1.5.1
+   Compiling futures-macro v0.3.34
+   Compiling num-traits v0.2.19
+   Compiling futures-channel v0.3.34
+   Compiling futures-io v0.3.34
+   Compiling futures-task v0.3.34
+   Compiling zmij v1.0.23
+   Compiling serde v1.0.229
+   Compiling slab v0.4.12
+   Compiling futures-util v0.3.34
+   Compiling serde_derive v1.0.229
+   Compiling tokio-macros v2.7.2
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+   Compiling syn v2.0.119
+   Compiling const-oid v0.10.2
+   Compiling thiserror v2.0.21
+   Compiling libc v0.2.189
+   Compiling once_cell v1.21.4
+   Compiling serde_json v1.0.151
+   Compiling tracing-core v0.1.36
+   Compiling digest v0.11.3
+   Compiling tokio v1.53.3
+   Compiling tracing-attributes v0.1.31
+   Compiling futures-executor v0.3.34
+   Compiling thiserror-impl v2.0.21
+   Compiling aho-corasick v1.1.5
+   Compiling anyhow v1.0.104
+   Compiling cpufeatures v0.3.1
+   Compiling bytes v1.12.1
+   Compiling equivalent v1.0.2
+   Compiling hashbrown v0.17.1
+   Compiling itoa v1.0.18
+   Compiling regex-syntax v0.8.11
+   Compiling cfg-if v1.0.5
+   Compiling rmcp v3.9.0
+   Compiling sha2 v0.11.0
+   Compiling indexmap v2.14.2
+   Compiling regex-automata v0.4.18
+   Compiling tokio-util v0.7.19
+   Compiling tracing v0.1.44
+   Compiling chrono v0.4.45
+   Compiling futures v0.3.34
+   Compiling regex v1.13.1
+   Compiling hia-current-schema-original v0.0.0 (/home/qq/hia-runtime-current-schema-8a2b-v1/original-v2)
+warning: constant `MAX_RESULT_BYTES` is never used
+ --> src/main.rs:4:44
+  |
+4 | mod utils { pub mod truncation { pub const MAX_RESULT_BYTES:usize=8*1024*1024; } }
+  |                                            ^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `CONTRACT_VERSION` is never used
+  --> src/mcp/hia_contract.rs:20:18
+   |
+20 | pub(super) const CONTRACT_VERSION: &str = "hepta.hia.agent-native.v1";
+   |                  ^^^^^^^^^^^^^^^^
+
+warning: function `sha256` is never used
+  --> src/mcp/hia_contract.rs:84:15
+   |
+84 | pub(super) fn sha256(bytes: &[u8]) -> String {
+   |               ^^^^^^
+
+warning: function `catalog_sha256` is never used
+  --> src/mcp/hia_contract.rs:91:15
+   |
+91 | pub(super) fn catalog_sha256() -> String {
+   |               ^^^^^^^^^^^^^^
+
+warning: function `input_schema` is never used
+  --> src/mcp/hia_contract.rs:95:15
+   |
+95 | pub(super) fn input_schema(name: &str) -> Arc<JsonObject> {
+   |               ^^^^^^^^^^^^
+
+warning: function `output_schema` is never used
+   --> src/mcp/hia_contract.rs:103:15
+    |
+103 | pub(super) fn output_schema(name: &str) -> Arc<JsonObject> {
+    |               ^^^^^^^^^^^^^
+
+warning: function `wire` is never used
+   --> src/mcp/hia_contract.rs:390:15
+    |
+390 | pub(super) fn wire(response: Value) -> Result<CallToolResult> {
+    |               ^^^^
+
+warning: `hia-current-schema-original` (bin "hia-current-schema-original") generated 7 warnings
+    Finished `dev` profile [unoptimized] target(s) in 12.33s
