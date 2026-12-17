@@ -13,7 +13,7 @@
 // limitations under the License.
 
 use super::*;
-use tempfile::tempdir;
+use crate::mcp::runtime::test_support::physical_tempdir as tempdir;
 
 fn request_digest(params: &ProcessStartParams) -> (u64, String) {
 	let digest = super::request_digest(params).unwrap();

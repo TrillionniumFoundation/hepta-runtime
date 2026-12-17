@@ -126,7 +126,7 @@ fn hia_retained_ef881_inputs_refuse_new_typed_scope() {
 fn hia_retained_ef881_router_compatibility_is_the_exact_reviewed_additive_delta() {
 	let old: Value = serde_json::from_slice(RETAINED_EF881_BYTES).unwrap();
 	let current: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
-	assert_eq!(old["tools"].as_array().unwrap().len(), TOOLS.len());
+	assert_eq!(old["tools"].as_array().unwrap().len(), LEGACY_TOOLS.len());
 	assert_eq!(current["tools"].as_array().unwrap().len(), TOOLS.len());
 	for old_tool in old["tools"].as_array().unwrap() {
 		let name = old_tool["name"].as_str().unwrap();
@@ -152,6 +152,24 @@ fn hia_retained_ef881_router_compatibility_is_the_exact_reviewed_additive_delta(
 		assert_eq!(input, old_tool["inputSchema"], "{name} input delta widened");
 
 		let mut output = new_tool["outputSchema"].clone();
+		if name == "hia_verify" {
+			let method = "independent_scalar_call_supplied_elf_validation";
+			for pointer in [
+				"/properties/result/properties/checks/items/properties/checker/properties/method/enum",
+				"/properties/result/allOf/0/else/properties/checks/items/properties/checker/properties/method/enum",
+			] {
+				let methods = output.pointer_mut(pointer).unwrap().as_array_mut().unwrap();
+				assert_eq!(
+					methods
+						.iter()
+						.filter(|value| value.as_str() == Some(method))
+						.count(),
+					1,
+					"the reviewed scalar-call method must occur exactly once at {pointer}"
+				);
+				methods.retain(|value| value.as_str() != Some(method));
+			}
+		}
 		if matches!(name, "hia_emit" | "hia_verify") {
 			let original = &old_tool["outputSchema"]["properties"]["result"];
 			let next = &output["properties"]["result"];

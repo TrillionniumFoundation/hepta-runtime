@@ -146,7 +146,7 @@ fn builds_argv_without_model_side_quoting() {
 #[cfg(unix)]
 #[test]
 fn remote_cwd_guard_rejects_symlink_escape_before_exec() {
-	let fixture = tempfile::tempdir().unwrap();
+	let fixture = crate::mcp::runtime::test_support::physical_tempdir().unwrap();
 	let allowed = fixture.path().join("allowed with quote'");
 	let outside = fixture.path().join("outside");
 	std::fs::create_dir(&allowed).unwrap();

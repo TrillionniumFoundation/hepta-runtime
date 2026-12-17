@@ -2,8 +2,8 @@
 # Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
 """Freeze the registered HIA contract and verify an actual native tools/list.
 
-The HIA-only contract is an explicit 11-tool allowlist for consumers that select
-this family. It does not replace the full-operator facade's whole-catalog pin or
+The HIA-only contract uses an exact build-profile allowlist: twelve current tools
+or the unchanged eleven-tool C703 family. It does not replace the full-operator facade's whole-catalog pin or
 publish additional tools through the separate public gateway policy.
 """
 from __future__ import annotations
@@ -28,16 +28,24 @@ def catalog_path(build_contract_profile):
         return BUILD_CONTRACTS[build_contract_profile]
     except KeyError:
         raise ValueError("Unknown reviewed HIA build contract profile") from None
-TOOL_NAMES = frozenset({
+LEGACY_TOOL_NAMES = frozenset({
     "hia_describe", "hia_artifact", "hia_read", "hia_context", "hia_inspect",
     "hia_candidate", "hia_verify", "hia_emit", "hia_evaluate", "hia_adopt", "hia_rollback",
 })
+TOOL_NAMES = LEGACY_TOOL_NAMES | {"hia_slot_status"}
+BUILD_TOOL_NAMES = {"default": TOOL_NAMES, "c703-native-v1": LEGACY_TOOL_NAMES}
+
+
+def tool_names(build_contract_profile):
+    catalog_path(build_contract_profile)
+    return BUILD_TOOL_NAMES[build_contract_profile]
 
 
 def registered_tools(build_contract_profile="default"):
     catalog = json.loads(catalog_path(build_contract_profile).read_bytes())
     tools = catalog["tools"]
-    if len(tools) != len(TOOL_NAMES) or {tool["name"] for tool in tools} != TOOL_NAMES:
+    expected_names = tool_names(build_contract_profile)
+    if len(tools) != len(expected_names) or {tool["name"] for tool in tools} != expected_names:
         raise ValueError("HIA registry and exact reviewed allowlist differ")
     result = []
     for tool in tools:
@@ -52,7 +60,7 @@ def native_tools(value):
         value = value["result"]
     if isinstance(value, dict):
         # An exact family comparison needs the complete observation. A page
-        # can contain all eleven known tools while later pages add HIA routes.
+        # can contain all known tools while later pages add HIA routes.
         # MCP only signals the final page by omitting this opaque cursor.
         if "nextCursor" in value:
             raise ValueError("Complete tools/list required; collect every page before verification")
@@ -68,7 +76,8 @@ def verify_native(value, build_contract_profile="default"):
            for tool in listing):
         raise ValueError("Actual tools/list contains an invalid tool definition")
     actual = [tool for tool in listing if tool["name"].startswith("hia_")]
-    if len(actual) != len(TOOL_NAMES) or {tool.get("name") for tool in actual} != TOOL_NAMES:
+    expected_names = tool_names(build_contract_profile)
+    if len(actual) != len(expected_names) or {tool.get("name") for tool in actual} != expected_names:
         raise ValueError("Actual native HIA registration differs from the exact allowlist")
     expected = {tool["name"]: tool for tool in registered_tools(build_contract_profile)}
     for tool in actual:
@@ -113,7 +122,7 @@ def main():
     print(json.dumps({"contract_file_sha256": hashlib.sha256(payload).hexdigest(),
                       "contract_catalog_sha256": contract["catalog_sha256"],
                       "hia_catalog_file_sha256": hashlib.sha256(catalog_path(args.build_contract_profile).read_bytes()).hexdigest(),
-                      "tool_count": len(TOOL_NAMES),
+                      "tool_count": len(tool_names(args.build_contract_profile)),
                       "actual_native_catalog_verified": args.native_tools is not None}, sort_keys=True))
 
 
