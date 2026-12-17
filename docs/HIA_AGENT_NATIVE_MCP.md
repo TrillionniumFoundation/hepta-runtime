@@ -90,13 +90,13 @@ execution/terminal-consumer authority.
 ## Reviewed scalar-call source pins
 
 The default twelve-tool contract matches the exact Hepta source
-[`e44063a7f2c0abb4ebbf78fef69df53be02cc8b6`](https://github.com/TrillionniumFoundation/Hepta/commit/e44063a7f2c0abb4ebbf78fef69df53be02cc8b6)
-(tree `d10339d77620b7b4b39f0e5a7c9864997454fa8b`). Its independently
+[`21328c9acefd6edc105cf92106026b15758ca11c`](https://github.com/TrillionniumFoundation/Hepta/commit/21328c9acefd6edc105cf92106026b15758ca11c)
+(tree `32c5ee9fa7350a25eefe3fee11320e2470714e17`). Its independently
 recomputed installation identities are:
 
 | Identity | SHA-256 |
 | --- | --- |
-| Worker inventory | `db4b6ecab7902c8badd6ef4f94dde60c5fa97a3d565a6c83effa2a24e76b707a` |
+| Worker inventory | `7020b8c443996355229ea1ff8401cce48a0042c4ed6f9ce53c7a28044f0cc1bf` |
 | Backend profile | `fa3a1064a78f0a3c292e42cee36453e6627366c23e39793dc3db17e9308334f9` |
 | Default tool catalog | `96718468897a64b9518bb886ce846f23319c9f446d4f87f97e67d57607abe771` |
 
