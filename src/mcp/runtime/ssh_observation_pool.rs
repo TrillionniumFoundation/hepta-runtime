@@ -4,6 +4,8 @@
 //! A separate, explicitly opted-in transport; it never falls back or replays.
 #[path = "ssh_observation_activity.rs"]
 mod activity;
+#[path = "ssh_observation_initial_terminal.rs"]
+mod initial_terminal;
 #[path = "ssh_observation_postspawn.rs"]
 mod postspawn;
 #[path = "ssh_observation_profile.rs"]
@@ -439,7 +441,8 @@ struct ProcessIdentity {
 }
 fn process_identity(pid: u32) -> Result<ProcessIdentity> {
 	let root = PathBuf::from(format!("/proc/{pid}"));
-	let status = std::fs::read_to_string(root.join("stat"))?;
+	let status = std::fs::read_to_string(root.join("stat"))
+		.context("observation child stat read unavailable")?;
 	let tail = status
 		.rsplit_once(')')
 		.context("observation child stat unavailable")?
@@ -449,13 +452,17 @@ fn process_identity(pid: u32) -> Result<ProcessIdentity> {
 		.nth(19)
 		.context("observation child birth unavailable")?
 		.parse()?;
-	let exe = std::fs::metadata(root.join("exe"))?;
+	let exe = std::fs::metadata(root.join("exe"))
+		.context("observation child executable identity unavailable")?;
 	Ok(ProcessIdentity {
 		birth,
-		uid: std::fs::metadata(&root)?.uid(),
+		uid: std::fs::metadata(&root)
+			.context("observation child UID metadata unavailable")?
+			.uid(),
 		dev: exe.dev(),
 		ino: exe.ino(),
-		argv: std::fs::read(root.join("cmdline"))?,
+		argv: std::fs::read(root.join("cmdline"))
+			.context("observation child argv read unavailable")?,
 	})
 }
 
@@ -854,6 +861,12 @@ impl Core {
 		} else {
 			unsafe { libc::syscall(libc::SYS_pidfd_open, pid, 0) }
 		};
+		// Preserve errno before cleanup or any later system call can overwrite it.
+		let pidfd_error = if pid != 0 && fd < 0 {
+			Some(std::io::Error::last_os_error())
+		} else {
+			None
+		};
 		let pidfd = if fd < 0 {
 			None
 		} else {
@@ -876,21 +889,39 @@ impl Core {
 		// The child has not escaped spawn; shutdown joins owner work before
 		// reaping its ledger. Keep every proc read and try_wait under the same
 		// Child lock used by wait/stop, including the initial observation.
-		let (mut identity, mut terminal) = {
+		let (mut identity, mut terminal, identity_error, terminal_wait_started) = {
 			let mut child = owned.child.lock().await;
-			let identity = process_identity(pid).ok();
-			let terminal = child
+			let (identity, identity_error) = match process_identity(pid) {
+				Ok(identity) => (Some(identity), None),
+				Err(error) => (None, Some(error)),
+			};
+			let mut terminal = child
 				.try_wait()
 				.map(|status| status.is_some())
 				.map_err(anyhow::Error::from);
-			(identity, terminal)
+			let terminal_wait_started = initial_terminal::eligible(
+				pid,
+				owned.pidfd.is_some(),
+				identity.is_none(),
+				&terminal,
+				identity_error.as_ref(),
+			);
+			if terminal_wait_started {
+				terminal =
+					initial_terminal::wait_original(&mut child, deadline, cancel, &self.stop)
+						.await
+						.map(|()| true);
+			}
+			(identity, terminal, identity_error, terminal_wait_started)
 		};
+		let mut readiness_started = false;
 		if owned.pidfd.is_some() && terminal.as_ref().is_ok_and(|done| !*done) {
 			if let Some(anchor) = identity.as_ref().filter(|value| {
 				value.argv.is_empty()
 					&& value.uid == unsafe { libc::geteuid() }
 					&& (value.dev, value.ino) == self.profile.ssh_inode
 			}) {
+				readiness_started = true;
 				match postspawn::wait_empty_argv(
 					&owned,
 					anchor,
@@ -929,7 +960,35 @@ impl Core {
 				.await
 				.context("observation early child proof failed; cleanup uncertain")?;
 			self.release(&owned).await?;
-			bail!("observation SSH pidfd or post-exec identity refused; no fallback");
+			// Diagnostics do not retry sampling or grant authority to a refused child.
+			let diagnostic = if pid == 0 {
+				"original child PID unavailable".to_owned()
+			} else if let Some(error) = pidfd_error {
+				format!("pidfd_open failed: {error}")
+			} else if let Err(error) = terminal {
+				let stage = if terminal_wait_started {
+					"initial original Child terminal wait"
+				} else if readiness_started {
+					"empty argv readiness"
+				} else {
+					"initial original Child try_wait"
+				};
+				format!("{stage} failed: {error:#}")
+			} else if let Some(error) = identity_error {
+				format!("initial process identity failed: {error:#}")
+			} else if let Some(observed) = owned.identity.get() {
+				format!(
+					"live identity mismatch; uid_match={}; executable_match={}; argv_match={}",
+					observed.uid == unsafe { libc::geteuid() },
+					(observed.dev, observed.ino) == self.profile.ssh_inode,
+					observed.argv == expected,
+				)
+			} else {
+				"nonterminal original Child without an identity".to_owned()
+			};
+			bail!(
+				"observation SSH pidfd or post-exec identity refused; no fallback; child_id={id}; {diagnostic}"
+			);
 		}
 		owned.approved.store(matches, Ordering::Release);
 		Ok(owned)
