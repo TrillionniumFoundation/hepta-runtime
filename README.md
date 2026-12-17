@@ -103,6 +103,7 @@ retain base/backend identity, realized dtype changes and costs.
 - [Implementation qualification and closed defects](docs/weight-runtime/QUALIFICATION.md)
 - [Separate frozen paired evaluation](experiments/weight/evaluation/README.md)
 - [Public MIT Qwen reconstruction and measured mechanism replay](experiments/weight/mit_replay/README.md)
+- [Fresh complete-episode NDU comparison with an HIA arithmetic core](experiments/weight/paired_ndu_gate_20261217/README.md)
 
 Profiles default to disabled. The research worker does not train, replace an
 active checkpoint, grant production eligibility, or place an order. Confirmation
