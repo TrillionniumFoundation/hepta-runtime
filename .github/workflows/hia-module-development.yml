@@ -1,0 +1,173 @@
+name: HIA module producer development controls
+
+on:
+  push:
+    branches:
+      - audit/hia-module-worker-bb66
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_BUILD_JOBS: '1'
+
+concurrency:
+  group: hia-module-development-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  selected-provider:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout exact experimental source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+
+      - name: Bind exact source and preserve inputs
+        id: source
+        run: |
+          python3 -B - <<'PY'
+          import hashlib, json, os, shutil, subprocess
+          from pathlib import Path
+          out = Path(os.environ["RUNNER_TEMP"]) / "hia-module-controls"
+          out.mkdir(mode=0o700)
+          head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          tree = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], text=True).strip()
+          assert head == os.environ["GITHUB_SHA"]
+          assert not subprocess.check_output(["git", "status", "--porcelain"])
+          names = ["src/mcp/hia_provider.rs", "src/mcp/hia_module_producer_tests.rs",
+                   "src/mcp/hia_tool_catalog.json", "Cargo.toml", "Cargo.lock",
+                   ".github/workflows/hia-module-development.yml"]
+          pins = {}
+          for name in names:
+              data = Path(name).read_bytes()
+              dest = out / "source" / name
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              dest.write_bytes(data)
+              pins[name] = hashlib.sha256(data).hexdigest()
+          (out / "source.json").write_text(json.dumps({
+              "schema": "hepta.audit.module-provider-source.v1", "head": head,
+              "tree": tree, "source_sha256": pins, "scope": "selected provider controls",
+              "full_runtime_qualification": False, "actual_mcp_ssh_observed": False
+          }, sort_keys=True, indent=2) + "\n")
+          print(json.dumps({"head": head, "tree": tree, "scope": "selected provider controls"}))
+          PY
+
+      - name: Install exact Rust and isolated test runner
+        id: toolchain
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup component add rustfmt --toolchain 1.95.0
+          rustup default 1.95.0
+          cargo install --locked --version '=0.9.137' cargo-nextest
+          rustc --version
+          cargo nextest --version
+
+      - name: Check formatting without changing source
+        id: format
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          cargo fmt --all -- --check 2>&1 | tee "$RUNNER_TEMP/hia-module-controls/format.log"
+
+      - name: New module and existing HIA provider controls
+        id: all_features
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          umask 022
+          cargo nextest run --locked --lib --all-features --test-threads 1 --retries 0 --no-fail-fast -E 'test(mcp::hia_provider::)' 2>&1 | tee "$RUNNER_TEMP/hia-module-controls/all-features.log"
+
+      - name: Same selected controls without remote filesystem
+        id: no_default
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          umask 022
+          cargo nextest run --locked --lib --no-default-features --test-threads 1 --retries 0 --no-fail-fast -E 'test(mcp::hia_provider::)' 2>&1 | tee "$RUNNER_TEMP/hia-module-controls/no-default-features.log"
+
+      - name: Build the controller and original durable owner
+        id: binaries
+        if: steps.all_features.outcome == 'success' && steps.no_default.outcome == 'success'
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          cargo build --locked --bin hepta-runtime --bin hepta-runtime-jobctl 2>&1 | tee "$RUNNER_TEMP/hia-module-controls/binaries.log"
+
+      - name: Bind final outcomes and unchanged source
+        id: result
+        if: always() && steps.source.outcome == 'success'
+        env:
+          FORMAT_OUTCOME: ${{ steps.format.outcome }}
+          ALL_FEATURES_OUTCOME: ${{ steps.all_features.outcome }}
+          NO_DEFAULT_OUTCOME: ${{ steps.no_default.outcome }}
+          BINARIES_OUTCOME: ${{ steps.binaries.outcome }}
+        run: |
+          python3 -B - <<'PY'
+          import hashlib, json, os, subprocess, tarfile
+          from pathlib import Path
+          out = Path(os.environ["RUNNER_TEMP"]) / "hia-module-controls"
+          source = json.loads((out / "source.json").read_bytes())
+          same = not subprocess.check_output(["git", "status", "--porcelain"])
+          same = same and all(hashlib.sha256(Path(name).read_bytes()).hexdigest() == pin
+                             for name, pin in source["source_sha256"].items())
+          outcomes = {name: os.environ[name] for name in
+                      ("FORMAT_OUTCOME", "ALL_FEATURES_OUTCOME", "NO_DEFAULT_OUTCOME", "BINARIES_OUTCOME")}
+          tests = ["module_profile_absence_preserves_default_serialization_and_argv",
+                   "module_profile_binds_fixed_argv_and_original_mutation_key",
+                   "module_profile_rejects_unknown_missing_and_mixed_authority",
+                   "module_profile_cannot_be_selected_by_public_tool_arguments",
+                   "module_terminal_report_must_bind_the_selected_profile"]
+          named = {}
+          for filename in ("all-features.log", "no-default-features.log"):
+              text = (out / filename).read_text(errors="replace") if (out / filename).exists() else ""
+              named[filename] = {name: any("PASS" in line and name in line for line in text.splitlines())
+                                 for name in tests}
+          binaries = {}
+          if outcomes["BINARIES_OUTCOME"] == "success":
+              with tarfile.open(out / "runtime-debug-binaries.tar", "x") as archive:
+                  for name in ("hepta-runtime", "hepta-runtime-jobctl"):
+                      path = Path("target/debug") / name
+                      data = path.read_bytes()
+                      binaries[name] = {"sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
+                      archive.add(path, arcname=name, recursive=False)
+          passed = same and all(v == "success" for v in outcomes.values()) and all(
+              all(v.values()) for v in named.values())
+          report = {"schema": "hepta.audit.module-provider-controls.v1",
+                    "status": "SELECTED_CONTROLS_PASS" if passed else "HOLD",
+                    "source": source, "source_unchanged": same, "outcomes": outcomes,
+                    "new_named_controls": named, "binaries": binaries,
+                    "full_runtime_qualification": False, "actual_mcp_ssh_observed": False}
+          (out / "report.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
+          print(json.dumps(report, sort_keys=True))
+          PY
+
+      - name: Preserve complete selected controls and failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-module-development-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-module-controls/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Require every selected gate
+        if: always()
+        env:
+          SOURCE_OUTCOME: ${{ steps.source.outcome }}
+          TOOLCHAIN_OUTCOME: ${{ steps.toolchain.outcome }}
+          RESULT_OUTCOME: ${{ steps.result.outcome }}
+        run: |
+          python3 -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          assert all(os.environ[n] == "success" for n in
+                     ("SOURCE_OUTCOME", "TOOLCHAIN_OUTCOME", "RESULT_OUTCOME"))
+          report = json.loads((Path(os.environ["RUNNER_TEMP"]) / "hia-module-controls/report.json").read_bytes())
+          assert report["status"] == "SELECTED_CONTROLS_PASS", report["outcomes"]
+          PY

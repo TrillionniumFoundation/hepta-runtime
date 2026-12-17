@@ -22,6 +22,7 @@ const SELFHOST_SCALAR_SHARED_DELIVERY: &str = "selfhost-scalar-shared-v1";
 const SELFHOST_SCALAR_SHARED_EXECUTION: &str = "selfhost-scalar-shared-execution-v1";
 const SELFHOST_SCALAR_LEAF_DELIVERY: &str = "selfhost-scalar-leaf-v1";
 const SELFHOST_SCALAR_LEAF_EXECUTION: &str = "selfhost-scalar-leaf-execution-v1";
+const SELFHOST_MODULE_OBJECT_DEVELOPMENT: &str = "module-built-classic-object-development-v1";
 
 const HOSTED_ARM64_SUPPLIED_OBJECT_METHOD: &str = "arm64-scalar-supplied-object-smt-v1";
 const HOSTED_ARM64_SUPPLIED_OBJECT_CHECKER: &str = "hepta.hia_arm64_object_validation._validate";
@@ -153,6 +154,10 @@ pub struct HiaWorkerProfile {
 	pub selfhost_compiler_manifest: Option<String>,
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub selfhost_compiler_sha256: Option<String>,
+	/// Explicit repository-installed module producer; no cold or execution grant.
+	/// Omission keeps the old selector and serialized request identity unchanged.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub selfhost_module_profile: Option<String>,
 	/// Explicit finite shared delivery; absence preserves the canonical object producer.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub selfhost_delivery_profile: Option<String>,
@@ -309,6 +314,31 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 	}
 	if profile.catalog_sha256 != hia_contract::catalog_sha256() {
 		bail!("HIA worker catalog differs from the runtime's registered tool contract");
+	}
+	if let Some(module) = &profile.selfhost_module_profile {
+		if module != SELFHOST_MODULE_OBJECT_DEVELOPMENT
+			|| hia_contract::C703_CONTRACT_SELECTED
+			|| profile.selfhost_compiler_manifest.is_none()
+			|| profile.selfhost_compiler_sha256.is_none()
+		{
+			bail!("HIA module object selection requires its exact development profile and paired compiler pins");
+		}
+		let selected = serde_json::to_value(profile)?;
+		if profile.selfhost_delivery_profile.is_some()
+			|| profile.selfhost_execution_profile.is_some()
+			|| selected
+				.as_object()
+				.context("HIA profile is not an object")?
+				.keys()
+				.any(|key| {
+					key.starts_with("native_helpers_")
+						|| key.starts_with("hosted_scalar_")
+						|| key.starts_with("typed_scalar_workspace_")
+						|| key.starts_with("worker_release_")
+				})
+		{
+			bail!("HIA module object selection excludes helpers, other producers, releases, shared delivery and execution");
+		}
 	}
 	// A separately built contract cannot advertise or admit the other branch's owners.
 	// The build-selected catalog is fixed; omitted operator fields keep their old shape.
@@ -911,6 +941,9 @@ fn process_params(
 			"--selfhost-compiler-sha256".into(),
 			digest.clone(),
 		]);
+	}
+	if let Some(module) = &profile.selfhost_module_profile {
+		args.extend(["--selfhost-module-profile".into(), module.clone()]);
 	}
 	if let Some(delivery) = &profile.selfhost_delivery_profile {
 		args.extend(["--selfhost-delivery-profile".into(), delivery.clone()]);
@@ -2029,3 +2062,7 @@ pub(crate) mod retained_tests;
 #[cfg(test)]
 #[path = "hia_slot_status_provider_tests.rs"]
 mod slot_status_tests;
+
+#[cfg(test)]
+#[path = "hia_module_producer_tests.rs"]
+mod module_producer_tests;
