@@ -9,6 +9,20 @@ The recorded native execution validates this arithmetic implementation. It does
 not implement an authenticated episode stream, alpha-slot ledger, model-quality
 decision service, or deployed HeptaRuntime MCP handler.
 
+## Loader identity follow-up
+
+The arithmetic results below and the retained `MANIFEST.json`, build receipts
+and qualification JSON files belong to the original source snapshot
+[`4c68a0c961904d57d6d3366e8f9126486b28594e`](https://github.com/TrillionniumFoundation/hepta-runtime/commit/4c68a0c961904d57d6d3366e8f9126486b28594e).
+The current loader has a separate immutable-image identity fix, with 21 loader
+regressions passing on each of two existing Python interpreters. The original
+68,264 arithmetic calls were not rerun or reassigned to this changed loader.
+See [LOADER_IDENTITY_FOLLOWUP.md](LOADER_IDENTITY_FOLLOWUP.md) and
+[LOADER_IDENTITY_VERIFICATION.json](LOADER_IDENTITY_VERIFICATION.json) for the
+two retained counterexamples, exact source identities, resource lifetime and
+Linux/glibc trust boundary. Validate the historical manifest against its original
+commit; it is deliberately preserved rather than regenerated for this follow-up.
+
 ## Formula and fixed convention
 
 For integer B in 1..4096, G in 0..B, k>=0, m>=1, k+m<=49:
