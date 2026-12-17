@@ -865,11 +865,7 @@ fn unconfirmed_original_launch_cannot_be_reported_as_accepted() {
 			Value::Null,
 			json!({"state":"status_unavailable", "outcome":"unknown"}),
 		),
-		(
-			"launched",
-			Value::Null,
-			json!({"effect_outcome":"unknown"}),
-		),
+		("launched", Value::Null, json!({"effect_outcome":"unknown"})),
 	] {
 		let mut raw = bound.clone();
 		raw["job"]["launch_state"] = json!(launch_state);
