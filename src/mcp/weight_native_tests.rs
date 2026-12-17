@@ -145,7 +145,12 @@ async fn socket() -> (
 	tokio::net::UnixListener,
 ) {
 	use std::os::unix::fs::PermissionsExt;
-	let temp = tempfile::Builder::new().prefix("hwn-").tempdir().unwrap();
+	// AF_UNIX pathnames must stay short even when TMPDIR names a deep workspace.
+	let temp = tempfile::Builder::new()
+		.prefix("hwn-")
+		.permissions(std::fs::Permissions::from_mode(0o700))
+		.tempdir_in("/tmp")
+		.unwrap();
 	let args = options(temp.path().join("worker.sock"));
 	let server = tokio::net::UnixListener::bind(&args.socket).unwrap();
 	tokio::fs::set_permissions(&args.socket, std::fs::Permissions::from_mode(0o600))
