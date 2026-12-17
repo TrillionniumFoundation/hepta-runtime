@@ -8,6 +8,8 @@ pub mod binary;
 pub mod caller_scope;
 pub mod checkpoint;
 pub mod config;
+#[cfg(unix)]
+mod descriptor_budget;
 pub mod documents;
 pub mod effect_owner_fence;
 pub mod effective_config;
