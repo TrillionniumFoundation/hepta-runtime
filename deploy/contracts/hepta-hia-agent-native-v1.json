@@ -1,5 +1,5 @@
 {
-  "catalog_sha256": "5296a8f4ac9c5e0d7f7e5e2148360ff5784ff8fa26fc24635e45b0530ec40468",
+  "catalog_sha256": "9ec0501a9f5a38dbaaa600d07a9a9c9fd1f96138991fc940031e434f38b4bd9d",
   "execution_backend": "Pinned HIA worker through the existing native durable process owner",
   "name": "Hepta HIA Agent Native Tools",
   "schema": "hepta-native-tool-contract-v1",
@@ -1934,7 +1934,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Discover the exact HIA language and direct-backend contracts before authoring code. Read the compact manifest first, then request definitions/examples by section and cursor. Language support and qualified native target support are separate. Returned digests identify retained contracts; they are not execution permissions.",
+      "description": "Discover the exact HIA language and direct-backend contracts before authoring code. Read the compact manifest first, then request definitions/examples by section and cursor. Language support and qualified native target support are separate. Returned digests identify retained contracts; they are not execution permissions. Use a new observation_id for a separately retained metadata read. Reusing that ID retains its original worker profile; changed explicit arguments conflict. Use a new ID to select the current worker profile. Omitting it preserves the existing read-only request identity. Discovery reads fixed release resources and does not refresh hardware observations.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -1958,6 +1958,10 @@
             "maximum": 65536,
             "minimum": 512,
             "type": "integer"
+          },
+          "observation_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+            "type": "string"
           },
           "section": {
             "enum": [

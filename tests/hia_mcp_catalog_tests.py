@@ -19,16 +19,28 @@ from mcp_tool_contract import ANNOTATIONS, ToolContract, canonical, make_contrac
 
 class HiaCatalogTests(unittest.TestCase):
     def test_complete_registered_catalog_and_frozen_contract_still_match(self):
-        actual = registered_tools()
-        # JSON object order is not part of identity. Unrelated tool families
-        # remain outside this explicit twelve-tool contract.
-        reordered = json.loads(json.dumps(actual, sort_keys=True))
-        self.assertEqual(verify_native({"result": {"tools": reordered}}), actual)
-        extra = {"name": "unrelated_tool"}
-        self.assertEqual(verify_native([extra, *reordered]), actual)
-        frozen = json.loads((ROOT / "deploy/contracts/hepta-hia-agent-native-v1.json").read_bytes())
-        self.assertEqual(canonical(freeze()), canonical(frozen))
-        ToolContract(frozen).verify_integrity()
+        profiles = {
+            "default": "hepta-hia-agent-native-v1.json",
+            "c703-native-v1": "hepta-hia-c703-native-v1.json",
+        }
+        for profile, filename in profiles.items():
+            with self.subTest(profile=profile):
+                actual = registered_tools(profile)
+                # JSON object order is not part of identity. Unrelated tool
+                # families remain outside this explicit twelve-tool contract.
+                reordered = json.loads(json.dumps(actual, sort_keys=True))
+                self.assertEqual(verify_native({"result": {"tools": reordered}}, profile), actual)
+                extra = {"name": "unrelated_tool"}
+                self.assertEqual(verify_native([extra, *reordered], profile), actual)
+                frozen_bytes = (ROOT / "deploy/contracts" / filename).read_bytes()
+                frozen = json.loads(frozen_bytes)
+                generated = freeze(profile)
+                self.assertEqual(canonical(generated), canonical(frozen))
+                # Compare the complete checked-in artifact, including the u64
+                # bounds and the generator's deterministic UTF-8 encoding.
+                self.assertEqual(frozen_bytes, (json.dumps(
+                    generated, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8"))
+                ToolContract(frozen).verify_integrity()
 
     def test_schema_boolean_cannot_be_replaced_with_equal_python_integer(self):
         for key in ("inputSchema", "outputSchema"):
@@ -127,11 +139,11 @@ class BuildContractProfileTests(unittest.TestCase):
     def test_c703_is_an_explicit_exact_catalog_not_a_union_or_default_replacement(self):
         import hashlib
         from hia_mcp_catalog import catalog_path
-        # Default catalog source: 4bc0f4e2e06e4372abb40f26530fe15b20509ee7.
-        # The explicit C703 build contract remains a distinct fixed catalogue.
+        # Current discovery-observation catalogs are distinct fixed contracts.
+        # Earlier catalog bytes remain in the separate retained-owner resources.
         expected = {
-            "default": "4347678d9b2987a0f78556fa63d9a9f4a6a4440cbb3e73fb5305a29636bd93c9",
-            "c703-native-v1": "b3719dd074a659a0e1be76eaa244ef770437e7d83c6b14977e236b3267bf1c87",
+            "default": "8e361973661b31913d3b87654e011b156cdd8f03c69d45599be96c075f760aab",
+            "c703-native-v1": "ed63a83ce3e177018e7fba1a442a1cd31c2edb9b7f0b47ebe5ea18c4ccfa6974",
         }
         for profile, pin in expected.items():
             self.assertEqual(hashlib.sha256(catalog_path(profile).read_bytes()).hexdigest(), pin)

@@ -1,5 +1,5 @@
 {
-  "catalog_sha256": "274011af83db86ab953fe18e6ee9aa678ec8dcabab0d0b235b419894a0b31139",
+  "catalog_sha256": "552607b94de6104548cce41f76a654654167643ba27cf7c6ebc9661d09d9ff51",
   "execution_backend": "Pinned HIA worker through the existing native durable process owner",
   "name": "Hepta HIA Agent Native Tools — c703-native-v1",
   "schema": "hepta-native-tool-contract-v1",
@@ -1931,7 +1931,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Discover exact HIA language and backend contracts before authoring code. Read the manifest and issued version resources with hia_read pagination. Primitive language, selected native capability and qualified target support are separate. For typed-workspace-json.v3 or typed-workspace-json.v6, request language/examples using the exact hepta.hia.core-workspace.v3 or .v6 schema. The v6 index names complete guide, examples and current Worker capability artifacts; metadata grants no execution authority.",
+      "description": "Discover exact HIA language and backend contracts before authoring code. Read the manifest and issued version resources with hia_read pagination. Primitive language, selected native capability and qualified target support are separate. For typed-workspace-json.v3 or typed-workspace-json.v6, request language/examples using the exact hepta.hia.core-workspace.v3 or .v6 schema. The v6 index names complete guide, examples and current Worker capability artifacts; metadata grants no execution authority. Use a new observation_id for a separately retained metadata read. Reusing that ID retains its original worker profile; changed explicit arguments conflict. Use a new ID to select the current worker profile. Omitting it preserves the existing read-only request identity. Discovery reads fixed release resources and does not refresh hardware observations.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -1955,6 +1955,10 @@
             "maximum": 65536,
             "minimum": 512,
             "type": "integer"
+          },
+          "observation_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+            "type": "string"
           },
           "section": {
             "enum": [

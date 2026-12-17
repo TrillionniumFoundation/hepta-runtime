@@ -1,6 +1,6 @@
 # HIA Agent-native tools in hepta-runtime
 
-The optional `hia_worker` configuration registers eleven HIA tools in the actual
+The optional `hia_worker` configuration registers twelve HIA tools in the actual
 Rust MCP router. The worker emits x86-64 machine code and ELF objects through
 an administrator-selected HIA producer. The default is Hepta's direct backend;
 an explicitly pinned standalone selfhost compiler supports a bounded canonical
@@ -327,7 +327,7 @@ See `config/hia-worker-selfhost-leaf.example.json` and
 `config/hia-worker-selfhost-leaf-execution.example.json`. A default or
 delivery-only installation identity must never be used as the execution pin.
 
-The eleven-tool MCP surface is unchanged. Read the selected discovery
+The same twelve-tool MCP surface serves this profile. Read the selected discovery
 manifest and plan profile, retain the actual plan artifact, and use
 `hia_emit.codegen = {"kind":"explicit_scalar_leaf",
 "plan_profile": PLAN_PROFILE, "plan": PLAN_ARTIFACT}`. There is no
@@ -375,7 +375,7 @@ primitive-v8 domain: one function and block, up to six unsigned `u8`, `u32`
 or `u64` parameters, one result, and at most 64 constant or wrapping
 add/subtract/multiply operations. Read the selected backend, target, validation
 and example resources before constructing a request. The object target and
-component selections never become arguments to the eleven public tools.
+component selections never become arguments to the twelve public tools.
 
 Native helpers and every selfhost compiler, leaf, delivery or execution
 selection are incompatible with the ARM route. All new operator fields omit
@@ -538,7 +538,8 @@ Call `hia_describe` with `{"section":"manifest"}`. Read its returned resources
 with `hia_read`, or use `resources/read` with the exact issued `hia://` URI.
 The remaining tools are `hia_artifact`, `hia_context`, `hia_inspect`,
 `hia_candidate`, `hia_verify`, `hia_emit`, `hia_evaluate`, `hia_adopt` and
-`hia_rollback`. The catalog supplies their exact arguments and result shapes.
+`hia_rollback` and `hia_slot_status`. The catalog supplies their exact arguments
+and result shapes.
 
 To retain a separate metadata discovery, supply an optional `observation_id`,
 for example `{"section":"manifest","observation_id":"discovery:manifest/2"}`.
@@ -550,6 +551,14 @@ failure. Discovery reads fixed release resources; it does not refresh hardware
 facts, replace an unknown mutation or delete an older owner. Existing owners from
 the preceding twelve-tool catalogs remain observable under their original
 reviewed schemas; those retained schemas cannot authorize a new admission.
+
+Use `hia_slot_status` with the selected catalog digest, `target_slot` and a new
+`observation_id` to retain a read-only snapshot of that slot. Repeating the ID
+with identical arguments observes the original operation and its retained
+snapshot once complete; use a new ID for a new observation. The returned generation and lease epoch do not authorize adoption
+or rollback: those operations still require their original evidence and
+conditional state checks. A slot snapshot does not select or install a Worker
+image.
 
 ### Read-only capability decision for LAN and phone clients
 
@@ -668,12 +677,16 @@ artifact identity, encoding, content and continuation cursor. Pagination uses
 
 ## Catalog consumers and qualification
 
-`deploy/contracts/hepta-hia-agent-native-v1.json` is the explicit eleven-tool
-family contract, with every operation annotation and both schemas preserved.
+The default profile's `deploy/contracts/hepta-hia-agent-native-v1.json` and the
+explicit `c703-native-v1` profile's
+`deploy/contracts/hepta-hia-c703-native-v1.json` each freeze the matching
+twelve-tool family, with every operation annotation and both schemas preserved.
+The two build contracts are distinct; select the one configured by the operator.
 Catalog readback compares typed canonical JSON, including nested schema values;
 JSON booleans cannot be substituted with numerically equal integers. The
 independent in-memory tool index is checked by the same typed identity rule.
-Regenerate and compare it to a captured actual `tools/list` response with:
+Regenerate the default contract and compare it to a captured actual `tools/list`
+response with:
 
 ```sh
 python3 deploy/hia_mcp_catalog.py \
@@ -681,9 +694,18 @@ python3 deploy/hia_mcp_catalog.py \
   --output deploy/contracts/hepta-hia-agent-native-v1.json
 ```
 
+For an operator configured with `c703-native-v1`, use its own complete capture:
+
+```sh
+python3 deploy/hia_mcp_catalog.py \
+  --build-contract-profile c703-native-v1 \
+  --native-tools /path/to/actual-c703-tools-list.json \
+  --output deploy/contracts/hepta-hia-c703-native-v1.json
+```
+
 The capture must contain the complete listing. A `tools/list` result carrying
 `nextCursor` is a partial observation and is refused, even if its current page
-contains all eleven expected HIA tools. Collect every page before verification
+contains all twelve expected HIA tools. Collect every page before verification
 and supply the combined tool array; preserve the original responses separately.
 The offline checker does not fetch subsequent pages or establish their custody.
 
