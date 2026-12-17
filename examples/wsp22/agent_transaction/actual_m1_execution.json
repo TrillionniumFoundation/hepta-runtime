@@ -1,0 +1,92 @@
+{
+  "schema": "hepta.wsp22.actual-m1-execution.v1",
+  "lock_sha256": "88f6876d193e1cb85801bbc299f4fe455f0b3edae2fccd6d9f533ad13e2ebfa1",
+  "preflight_passed_before_dispatch": true,
+  "preflight": {
+    "transaction.py": {
+      "sha256": "6f6c3c5bfbd6cd9d0644c6acc73999d9cd878aefec2d9e349799ea5c98cc0ff2",
+      "bytes": 28352
+    },
+    "native_backend.py": {
+      "sha256": "64e642aa08dd7148cb0a45bab8ae42e2c5e7f4ddd3cabebc01caf6e0862f0ced",
+      "bytes": 10443
+    },
+    "validate_worker.py": {
+      "sha256": "9e918fddda04aae2dee0bca58a93edace24d836078ff7b992e498f64c949054a",
+      "bytes": 6670
+    },
+    "gated_validator.py": {
+      "sha256": "1557ad97bfa8e2fda806f00af4aa5f4e16bd0fce014e14956c428fc95ca6f3d3",
+      "bytes": 127
+    },
+    "m1_hia_demo.py": {
+      "sha256": "92520864e558d2d4247ac63422d12f973aba0116f89655d5921bce304ba6000d",
+      "bytes": 7440
+    },
+    "hepta_m1_budget_validator.py": {
+      "sha256": "f9796da6a07893719a61f427ffced05be4500537d3207aa734ddaa20978e5600",
+      "bytes": 6221
+    },
+    "qualify.py": {
+      "sha256": "cbb600e6db08e344e49b652ce1bbc2d785283849dfb602674cd573b44b84a502",
+      "bytes": 27613
+    },
+    "source.safetensors": {
+      "sha256": "94a8a2275e92fa6343b5c2b662c3a440c3cc870f067d73e86bb1c0069b880ee0",
+      "bytes": 9988
+    },
+    "direct_m1.safetensors": {
+      "sha256": "b108884bf1d49f80108be2beb8125babba8a38221735f2cf22a723e7d2bf625b",
+      "bytes": 9988
+    },
+    "profile_capture.json": {
+      "sha256": "361291dda18c9b59bed89e774ddf8a751486401ea9d71212d9e5aac90287ed8f",
+      "bytes": 3816
+    },
+    "profile_snapshot.npz": {
+      "sha256": "50ec76539118f5e666b58d4387616c8a85261660a396d06ee915b8a3e153254e",
+      "bytes": 2775150
+    }
+  },
+  "command_argv": [
+    "python3",
+    "-B",
+    "examples/wsp22/agent_transaction/m1_hia_demo.py",
+    "--source",
+    "/workspace/scratch/ef7f2d66edc9/wsp-r22-neuron/private/source.safetensors",
+    "--candidate",
+    "/workspace/scratch/ef7f2d66edc9/wsp-r22-neuron/private/direct_m1.safetensors",
+    "--capture",
+    "/workspace/scratch/ef7f2d66edc9/wsp-r22-neuron/private/profile_capture.json",
+    "--snapshot",
+    "/dev/shm/wsp-r22-neuron-ef7f2d66edc9/profile_snapshot.npz",
+    "--runtime",
+    "/workspace/scratch/ef7f2d66edc9/wsp-r22-runtime",
+    "--private-root",
+    "/dev/shm/wsp22-m1-private-ef7f2d66edc9",
+    "--output",
+    "/workspace/scratch/ef7f2d66edc9/wsp-r22-runtime/examples/wsp22/agent_transaction/actual_m1_budget_preview.json",
+    "--acknowledge-fixture-artifacts"
+  ],
+  "cwd": "/workspace/scratch/ef7f2d66edc9/wsp-r22-runtime",
+  "exit_code": 0,
+  "execution_count": 1,
+  "result_sha256": "14921ba9790a1d5235224413826dc19f3b4ea7cad28e44a2fe59583fab4a2732",
+  "result_bytes": 32463,
+  "display_relative_l2": {
+    "act_head.2": 0.0016627907624472483,
+    "scorer.1": 0.00030844949277052493,
+    "scorer.3": 0.004999498270481807,
+    "global": 0.00033338185109073825
+  },
+  "hia_kernel_executed": true,
+  "artifact_backend": "explicit qualification fixture; native Rust MCP not executed",
+  "actual_full_configured_parent_budget_measured": true,
+  "quality_called": false,
+  "model_forward_executed": false,
+  "private_restored": true,
+  "production_admitted": false,
+  "original_inputs_still_sha_matched": true,
+  "journal_filesystem": "tmpfs: process-lifecycle integration only; not machine-restart durability",
+  "private_inputs_and_journal_not_published": true
+}
