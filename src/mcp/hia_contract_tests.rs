@@ -632,6 +632,7 @@ fn combined_catalog_preserves_leaf_and_arm_proof_routes_without_merging_authorit
 			for unsupported in [
 				"independent_selfhost_scalar_leaf_validation",
 				"arm64-scalar-supplied-object-smt-v1",
+				"independent_scalar_call_supplied_elf_validation",
 			] {
 				assert!(!methods
 					.iter()
@@ -689,6 +690,7 @@ fn combined_catalog_preserves_leaf_and_arm_proof_routes_without_merging_authorit
 			"independent_selfhost_scalar_shared_validation",
 			"independent_selfhost_scalar_leaf_validation",
 			"arm64-scalar-supplied-object-smt-v1",
+			"independent_scalar_call_supplied_elf_validation",
 		] {
 			assert_eq!(
 				methods
@@ -713,12 +715,37 @@ fn combined_catalog_preserves_leaf_and_arm_proof_routes_without_merging_authorit
 }
 
 #[test]
+fn supplied_scalar_call_proof_route_retains_scope_and_selected_catalog_boundaries() {
+	let mut response = scoped_verification_response();
+	response["result"]["checks"][0]["checker"]["method"] =
+		json!("independent_scalar_call_supplied_elf_validation");
+	if C703_CONTRACT_SELECTED {
+		assert!(validate_output("hia_verify", &response).is_err());
+		return;
+	}
+	validate_output("hia_verify", &response).unwrap();
+	for field in ["global_safety_proved", "execution_authority_granted"] {
+		let mut changed = response.clone();
+		changed["result"]["checks"][0][field] = json!(true);
+		assert!(validate_output("hia_verify", &changed).is_err(), "{field}");
+	}
+	for field in ["evidence_artifact", "assumptions_artifact"] {
+		let mut changed = response.clone();
+		changed["result"]["checks"][0]
+			.as_object_mut()
+			.unwrap()
+			.remove(field);
+		assert!(validate_output("hia_verify", &changed).is_err(), "{field}");
+	}
+}
+
+#[test]
 fn hia_build_contract_exact_catalog_and_descriptions_are_fixed_at_build_time() {
 	let default = include_bytes!("hia_tool_catalog.json");
 	let c703 = include_bytes!("hia_tool_catalog_c703_native_v1.json");
 	assert_eq!(
 		sha256(default),
-		"371182cec6e3ed90180f7ac0e1676149b2f3a66a771502b3072edec9bfac98c4"
+		"96718468897a64b9518bb886ce846f23319c9f446d4f87f97e67d57607abe771"
 	);
 	assert_eq!(
 		sha256(c703),

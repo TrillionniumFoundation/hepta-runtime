@@ -87,6 +87,39 @@ original owner binding. It preserves that owner's original schemas and Typed
 capability without admitting a fresh request under an old catalog or adding
 execution/terminal-consumer authority.
 
+## Reviewed scalar-call source pins
+
+The default twelve-tool contract matches the exact Hepta source
+[`e44063a7f2c0abb4ebbf78fef69df53be02cc8b6`](https://github.com/TrillionniumFoundation/Hepta/commit/e44063a7f2c0abb4ebbf78fef69df53be02cc8b6)
+(tree `d10339d77620b7b4b39f0e5a7c9864997454fa8b`). Its independently
+recomputed installation identities are:
+
+| Identity | SHA-256 |
+| --- | --- |
+| Worker inventory | `db4b6ecab7902c8badd6ef4f94dde60c5fa97a3d565a6c83effa2a24e76b707a` |
+| Backend profile | `fa3a1064a78f0a3c292e42cee36453e6627366c23e39793dc3db17e9308334f9` |
+| Default tool catalog | `96718468897a64b9518bb886ce846f23319c9f446d4f87f97e67d57607abe771` |
+
+The catalog bytes are copied unchanged from that source's
+`docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json`. All twelve tool names and input
+schemas remain identical to the prior `371182ce…98c4` default catalog. The
+output schema now admits the explicit checker method
+`independent_scalar_call_supplied_elf_validation`. This method identifies the
+worker's scoped validation of a supplied scalar-call ELF; accepting its response
+shape does not perform that validation, grant execution authority, or establish
+global machine-code safety. The same evidence and assumption references remain
+mandatory, and `global_safety_proved` and `execution_authority_granted` remain
+false.
+
+These are source and installation identities, not a statement that this source
+is deployed or that an older qualification run applies to it. Read the manifest
+from the actual installation before setting configuration pins. The example
+configuration carries the current default catalog pin and still requires the
+operator to supply the installed worker and backend pins. Existing original
+operations retain their exact original catalog and owner binding; this update
+does not authorize rebinding them. The retained catalogs and the separate
+eleven-tool `c703-native-v1` build remain unchanged and reject the new method.
+
 ## Installation and authority
 
 Install the Hepta direct-backend/tool-service candidate on an already configured
