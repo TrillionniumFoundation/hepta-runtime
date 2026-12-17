@@ -1,0 +1,122 @@
+{
+  "all_kernel_teardown_complete_claimed": false,
+  "business_effect_success_claimed": false,
+  "cases": [
+    {
+      "case": "failed",
+      "case_sha256": "f8e9b96532e3d662db384147644e9871be38f61bed9e0857355e9333de4369a7",
+      "expected_refusal": null,
+      "observation_status": 0,
+      "original_child_echild": 10,
+      "outcome": 1,
+      "owned_unit_cleanup_confirmed": true,
+      "retention_status": 0,
+      "status": "PASS"
+    },
+    {
+      "case": "cancelled",
+      "case_sha256": "25ccd188f60e4c924251f35dde8472e0137ea7a53dbd10af7e687545292ff457",
+      "expected_refusal": null,
+      "observation_status": 0,
+      "original_child_echild": 10,
+      "outcome": 2,
+      "owned_unit_cleanup_confirmed": true,
+      "retention_status": 0,
+      "status": "PASS"
+    },
+    {
+      "case": "timed_out",
+      "case_sha256": "5cb210cdb9d9cc100d73fe7777f0b24e709cd8679d96ca0f64a273ae46addfa0",
+      "expected_refusal": null,
+      "observation_status": 0,
+      "original_child_echild": 10,
+      "outcome": 3,
+      "owned_unit_cleanup_confirmed": true,
+      "retention_status": 0,
+      "status": "PASS"
+    },
+    {
+      "case": "live_descendant",
+      "case_sha256": "a701b5d93cc6f3364607ca06f347b1e820861efd5d7bd0ed08c44b247a82da33",
+      "expected_refusal": "actual kernel cgroup remains populated",
+      "observation_status": 8,
+      "original_child_echild": 10,
+      "outcome": 0,
+      "owned_unit_cleanup_confirmed": true,
+      "retention_status": 0,
+      "status": "PASS"
+    },
+    {
+      "case": "incomplete_cleanup",
+      "case_sha256": "d1e7dced1af0365ef1f840edb7a95c4936a419538f04ae9a1ac7a962e8e09fa7",
+      "expected_refusal": "incomplete original cleanup",
+      "observation_status": null,
+      "original_child_echild": 10,
+      "outcome": null,
+      "owned_unit_cleanup_confirmed": true,
+      "retention_status": 3,
+      "status": "PASS"
+    },
+    {
+      "case": "lost_pin",
+      "case_sha256": "e860d9d812ac5b7535da8adf5d11cc0de0af46df009c2764d30f5d811a4af942",
+      "expected_refusal": "actual original descriptor custody was closed",
+      "observation_status": null,
+      "original_child_echild": 10,
+      "outcome": null,
+      "owned_unit_cleanup_confirmed": true,
+      "retention_status": 0,
+      "status": "PASS"
+    }
+  ],
+  "cold_qualified": false,
+  "compiler_image_sha256": "515c38463d19e40c88f136b70386902d5dfc9b6cc7ca8ddd2f18bee7a702aa3a",
+  "compiler_source_sha256": "aa97df7c4e635a6723ed4074f1b794ec8a2beab920754d055b8181ed94ac5b8c",
+  "cross_reboot_qualified": false,
+  "default_route_enabled": false,
+  "evidence_directory": "/home/qian-qi/hia-terminal-profile-a205/qualification-v3",
+  "hostile_operator_containment_claimed": false,
+  "image_sha256": "65e07083bb99c4466ba8e939f1467345e1d8e66a54749ee6799d0c7be35fda8d",
+  "installed_release_lease_consumed": false,
+  "kernel": "7.0.0-43-generic",
+  "native_calls_in_observer": 1321,
+  "native_manifest_sha256": "cf361d91e83c65dcb488bf6470a2306ff73e8546536295ee4b2b9bf05044fb9e",
+  "negative_controls": 1317,
+  "observer_restart_recovery_qualified": false,
+  "original_child_reap_errno": 10,
+  "report_sha256": "4ac2b0a46ea14d56245306bc170a61186b23e5d68d47464f7ff27b475dbc8543",
+  "runtime_base": "dca160a9c86a6970ad31ebf662b6900d541fbbee",
+  "schema": "hepta.runtime.worker-terminal-failure.validation-summary.v1",
+  "scope": "explicit prospective profile, actual same-boot owned systemd units, native HIA policy; no production admission",
+  "source_files": {
+    "hia/authoring/worker_terminal_failure_v1/README.md": {
+      "bytes": 10366,
+      "sha256": "09ccf5dc81f4898a396d936e1cc0bc98195280757ddb6de911ab3f3c0439e0b1"
+    },
+    "hia/authoring/worker_terminal_failure_v1/author.py": {
+      "bytes": 9988,
+      "sha256": "7039c991afee70f171bfe482afa36c4ef2edac95ecc6c25e39bf78ef8eccba76"
+    },
+    "hia/authoring/worker_terminal_failure_v1/protocol.py": {
+      "bytes": 18478,
+      "sha256": "20f18fe40a498df63e2581f737c7bbc37055d67c60bbbcc78bd8c4f2569db251"
+    },
+    "hia/authoring/worker_terminal_failure_v1/qualify_kernel.py": {
+      "bytes": 22592,
+      "sha256": "b5fc486fd15191a3f074d260db3921d460b7bdad090f7a4b5ea7cd277c2f583e"
+    },
+    "hia/authoring/worker_terminal_failure_v1/support.py": {
+      "bytes": 7039,
+      "sha256": "48c5875b732282c4efaebee93814531ff4713cecc3fb604912d51b9ad648faf2"
+    },
+    "hia/native/worker_terminal_failure_policy_v1.hepta": {
+      "bytes": 47275,
+      "sha256": "a39f539add17763fe3be21beab2402c70929ba93e47eeeaf9ccd07fe99960f08"
+    }
+  },
+  "source_sha256": "a39f539add17763fe3be21beab2402c70929ba93e47eeeaf9ccd07fe99960f08",
+  "status": "PASS",
+  "successful_consumer_changed": false,
+  "systemd_version": "systemd 255 (255.4-1ubuntu8.18)",
+  "test_job": "1a2862f8b8d-774e-34c3"
+}
