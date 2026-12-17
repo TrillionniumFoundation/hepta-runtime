@@ -183,6 +183,7 @@ class Runner:
                     full = out.read()
                     size = 32 + word(full, 16) if code == 32 else 0
                     require(size <= out.size, "gateway result exceeds output")
+                    require(full[size:] == b"\xa5"*(out.size-size), "gateway output tail changed")
                     result = full[:size]
                     self.observations.append({"image": "gateway", "ordinal": ordinal,
                                               "input": identity(wire), "return_word": code,
@@ -206,10 +207,18 @@ class Runner:
                         require(child_input[:8] == b"HHIPQ002" and word(child_input, 8) == 1
                                 and word(child_input, 16) == len(child_input)-64,
                                 "native service request framing differs")
+                        initialization_bytes = word(child_input, 24)
                         width = word(child_input, 32)
+                        cancellation_bytes = word(child_input, 40)
+                        require(child_input[48:64] == bytes(16)
+                                and 0 < initialization_bytes < width <= 8388608
+                                and 0 < cancellation_bytes <= 256
+                                and width + cancellation_bytes == len(child_input)-64,
+                                "native service request header differs")
                         body = child_input[64:64+width]
                         lines = body.splitlines()
-                        require(len(lines) == 3, "native service request line count differs")
+                        require(len(lines) == 3 and initialization_bytes == len(lines[0])+len(lines[1])+2,
+                                "native service initialization boundary differs")
                         initial, notification, request = map(json.loads, lines)
                         require(initial["method"] == "initialize"
                                 and notification["method"] == "notifications/initialized"
@@ -264,6 +273,7 @@ def main():
         require((runtime/"native"/name).read_bytes() == raw, "tracked generated source differs")
     loader, loader_proof = admitted_loader(runtime, output)
     inputs = loader.Inputs()
+    qualifier_source = inputs.read(Path(__file__).resolve())
     compiler_source = inputs.read(hepta/"examples/hia_bootstrap/selfhost.hepta")
     bootstrap_proof = admit_bootstrap(inputs, bootstrap, compiler_source)
     sys.path.insert(0, str(hepta))
@@ -365,6 +375,10 @@ def main():
             "schema": "hepta.runtime.public-hia-slot-transport.native-development.v1",
             "status": "PASS", "elapsed_seconds": time.monotonic()-started,
             "fresh_native_images": len(images), "native_calls": runner.calls,
+            "qualification_author": identity(qualifier_source),
+            "full_frontend_entry_executed": False, "full_gateway_entry_executed": True,
+            "result_entry_executed": True,
+            "private_entry_roles_executed": ["old_selector", "new_selector", "continuation"],
             "mutated_name_refusals": len(variants), "retained_declarations": len(declarations),
             "retained_registered_routes": registered, "new_public_selector": 46,
             "private_request_magic": "HHIQ0012", "private_owner_slot": 98,
