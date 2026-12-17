@@ -27,16 +27,16 @@ PINNED = {
     "sha256": "815bf38d0de8bae6284fc3c758a623c545093b4147bd046fdbe927b01cb23a45"
   },
   "src/mcp/wsp_domain_owner/f64_native_chain/product/mod.rs": {
-    "bytes": 14675,
-    "sha256": "0f9e3968067334cad0738753d16c85ba1d0a36a24023f8b1c893eebdd963a226"
+    "bytes": 15795,
+    "sha256": "e9cb5997a50da9ad9e5e8c8afc710afb4837a0551d9b5bd6ed2f1db7917f6ea5"
   },
   "src/mcp/wsp_domain_owner/f64_native_chain/product/profile.rs": {
-    "bytes": 17955,
-    "sha256": "97e79562f76b8002046bb0405798d89b38096d326a0554ad12792f6277c2de59"
+    "bytes": 18810,
+    "sha256": "aaf0a4c90e0a6ba779ae392519b17133ffbf412236cb2fd4f53fb49490fb85a9"
   },
   "src/mcp/wsp_domain_owner/f64_native_chain/product/store.rs": {
-    "bytes": 10293,
-    "sha256": "71559b6989c55b04417ea0f0901833eea98410fe6a6599a3006ce4a3b8b27543"
+    "bytes": 11046,
+    "sha256": "bbe8015173d2699922605588635ede14b0601fdd1ab896ecaec3af24b7c82503"
   },
   "src/mcp/wsp_domain_owner/f64_native_chain/product/two_coordinate.rs": {
     "bytes": 11345,
@@ -81,6 +81,22 @@ PINNED = {
   "src/mcp/wsp_domain_owner/f64_native_chain/product/completion_tests.rs": {
     "bytes": 9002,
     "sha256": "d3b1399aec53ba5e4c00ee0b9a90c9ced1213b68d85d26885e10efb74ac6d224"
+  },
+  "src/mcp/wsp_domain_owner/f64_native_chain/product/negative_full64.rs": {
+    "bytes": 36266,
+    "sha256": "abb62d34c126cb808dad7d69751d01883b5b2bd0d2dade69ac6f762b4ac2d3a1"
+  },
+  "src/mcp/wsp_domain_owner/f64_native_chain/product/negative_full64_tests.rs": {
+    "bytes": 10102,
+    "sha256": "a87d4ba962f991d83fd74215d85d2edeb638ef5cae61d624289aadd9868eedce"
+  },
+  "src/mcp/wsp_domain_owner/f64_native_chain/product/two_coordinate_negative.rs": {
+    "bytes": 12959,
+    "sha256": "f9cbd47b479fce4ad9bd078e4f814bb7d7d83c1cb2129d641103a000961d812f"
+  },
+  "src/mcp/wsp_domain_owner/f64_native_chain/product/two_coordinate_negative_tests.rs": {
+    "bytes": 6594,
+    "sha256": "22bcc7b3fc8a8d97cbc73fbdff01c25ea33c1a623ee7a8e7fc03e5b1aeb301e0"
   }
 }
 NEW = [
@@ -129,6 +145,21 @@ COMPLETION = [
   "mcp::wsp_domain_owner::f64_native_chain::product::completion_tests::completion_orphan_commit_is_not_reported_as_unstarted",
   "mcp::wsp_domain_owner::f64_native_chain::product::completion_tests::completion_only_accepts_closed_publication_names"
 ]
+NEGATIVE = [
+  "mcp::wsp_domain_owner::f64_native_chain::product::negative_full64::tests::exact_full64_negative_is_a_complete_valid_outcome",
+  "mcp::wsp_domain_owner::f64_native_chain::product::negative_full64::tests::forged_acceptance_or_single_gate_cannot_override_exact_full64",
+  "mcp::wsp_domain_owner::f64_native_chain::product::negative_full64::tests::omitted_world_or_crossed_law_cannot_complete",
+  "mcp::wsp_domain_owner::f64_native_chain::product::negative_full64::tests::full_support_knots_cannot_be_omitted_or_forged",
+  "mcp::wsp_domain_owner::f64_native_chain::product::negative_full64::tests::probability_mass_and_old_evidence_label_are_not_relaxed",
+  "mcp::wsp_domain_owner::f64_native_chain::product::negative_full64::tests::margin_comparison_and_exact_aggregate_are_bound",
+  "mcp::wsp_domain_owner::f64_native_chain::product::negative_full64::tests::real_local_exec_shape_does_not_invent_h_job_fields",
+  "mcp::wsp_domain_owner::f64_native_chain::product::negative_full64::tests::wrong_session_failure_and_opaque_terminal_are_rejected",
+  "mcp::wsp_domain_owner::f64_native_chain::product::negative_full64::tests::local_terminal_sha_and_source_dispatch_are_not_interchangeable",
+  "mcp::wsp_domain_owner::f64_native_chain::product::two_coordinate_negative::tests::negative_commit_cannot_publish_candidate",
+  "mcp::wsp_domain_owner::f64_native_chain::product::two_coordinate_negative::tests::rejection_restore_keeps_parent_with_one_generation_and_revocation",
+  "mcp::wsp_domain_owner::f64_native_chain::product::two_coordinate_negative::tests::negative_restoration_is_apply_and_not_an_explicit_rollback",
+  "mcp::wsp_domain_owner::f64_native_chain::product::two_coordinate_negative::tests::retained_negative_commit_cannot_change_the_full_parent_or_generation"
+]
 REPOSITORY = "TrillionniumFoundation/hepta-runtime"
 BRANCH = "refs/heads/research/wsp-hia-dual-solve-20261213-5177"
 WALL = 6600
@@ -143,7 +174,8 @@ START = time.monotonic()
 DEADLINE = START + WALL
 STATE = {"schema": "wsp-public-two-coordinate-ci-result.v1", "status": "HOLD",
          "complete": False, "new_expected": 21, "old_expected": 10, "completion_expected": 9,
-         "new_passed": 0, "old_passed": 0, "completion_passed": 0, "records": [],
+         "new_passed": 0, "old_passed": 0, "completion_passed": 0,
+         "negative_expected": 13, "negative_passed": 0, "records": [],
          "failures": [], "private_inputs": 0, "native_FFI": 0,
          "Actor": 0, "runtime_transaction_canary": False,
          "full_project_CI": False, "source_format_modified": False}
@@ -503,17 +535,17 @@ def qualify():
         counts = [int(n) for n in re.findall(r"\d+", summaries[0])]
         if counts != [len(tests), len(benchmarks)]:
             raise RuntimeError("libtest summary count differs from full list")
-    if any(tests.count(name) != 1 for name in NEW + OLD + COMPLETION):
-        raise RuntimeError("all40 exact named tests must occur once")
+    if any(tests.count(name) != 1 for name in NEW + OLD + COMPLETION + NEGATIVE):
+        raise RuntimeError("all53 exact named tests must occur once")
     put("LIBTEST_INVENTORY.parsed.json", {
         "observed_total_tests": len(tests), "observed_benchmarks": len(benchmarks),
         "complete_tests": tests, "new_expected": NEW, "old_expected": OLD,
-        "completion_expected": COMPLETION})
+        "completion_expected": COMPLETION, "negative_expected": NEGATIVE})
     test_deadline = min(DEADLINE, time.monotonic() + 600)
-    for index, name in enumerate(NEW + OLD + COMPLETION):
+    for index, name in enumerate(NEW + OLD + COMPLETION + NEGATIVE):
         seconds = min(60, test_deadline - time.monotonic())
         if seconds <= 0:
-            raise RuntimeError("finite40-test stage exhausted")
+            raise RuntimeError("finite53-test stage exhausted")
         raw, _ = require_command("TEST_" + str(index + 1).zfill(2),
                                  [str(binary), name, "--exact", "--nocapture", "--test-threads=1"],
                                  seconds)
@@ -523,7 +555,8 @@ def qualify():
         if len(summaries) != 1:
             raise RuntimeError("test did not report exactly1 pass and0 ignored: " + name)
         key = ("new_passed" if index < len(NEW) else
-               "old_passed" if index < len(NEW) + len(OLD) else "completion_passed")
+               "old_passed" if index < len(NEW) + len(OLD) else
+               "completion_passed" if index < len(NEW) + len(OLD) + len(COMPLETION) else "negative_passed")
         STATE[key] += 1
     if source_pins() != SOURCE_BEFORE:
         raise RuntimeError("tracked selected source identity changed during qualification")
@@ -540,12 +573,14 @@ def qualify():
     STATE["all31_test_processes_passed"] = STATE["new_passed"] == 21 and STATE["old_passed"] == 10
     STATE["all40_test_processes_passed"] = (STATE["all31_test_processes_passed"] and
                                              STATE["completion_passed"] == 9)
-    if not STATE["all40_test_processes_passed"]:
-        raise RuntimeError("exact 21+10+9 test counts differ")
+    STATE["all53_test_processes_passed"] = (STATE["all40_test_processes_passed"] and
+                                             STATE["negative_passed"] == 13)
+    if not STATE["all53_test_processes_passed"]:
+        raise RuntimeError("exact 21+10+9+13 test counts differ")
     if not STATE["format_passed"]:
         raise RuntimeError("original FORMAT_CHECK failed; build/tests are diagnostics only")
     STATE["complete"] = True
-    STATE["status"] = "PASS_SCOPED_40_RUST_TESTS"
+    STATE["status"] = "PASS_SCOPED_53_RUST_TESTS"
 
 
 def main():
@@ -572,10 +607,12 @@ def main():
     started_tests = {r["argv"][1] for r in STATE["records"]
                      if r["label"].startswith("TEST_") and r.get("pid")}
     STATE["actual_started_test_processes"] = len(started_tests)
-    STATE["remaining_unexecuted_exact_names"] = [n for n in NEW + OLD + COMPLETION if n not in started_tests]
+    STATE["remaining_unexecuted_exact_names"] = [n for n in NEW + OLD + COMPLETION + NEGATIVE if n not in started_tests]
     put("RESULTS.json", STATE)
     manifest = {}
-    if len(OUTPUTS) > 256:
+    # 68 command records * 4 members + 22 source files + 6 fixed metadata = 300.
+    # MANIFEST and COMPLETE are the final two extra files, so the archive has <=302.
+    if len(OUTPUTS) > 300:
         raise RuntimeError("finite evidence member cap")
     for name in sorted(OUTPUTS):
         observed = pin(ROOT / name, ONE_LOG, check_time=False)
@@ -590,6 +627,7 @@ def main():
                 "owner_elapsed_before_complete_write_seconds": time.monotonic() - START,
                 "new_passed": STATE["new_passed"],
                 "old_passed": STATE["old_passed"], "completion_passed": STATE["completion_passed"],
+                "negative_passed": STATE["negative_passed"],
                  "requires_original_GitHub_job_success": True,
                 "result": {k: pin(ROOT / "RESULTS.json", ONE_LOG, check_time=False)[k]
                            for k in ("bytes", "sha256")},

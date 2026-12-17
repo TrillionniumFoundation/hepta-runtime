@@ -170,6 +170,11 @@ pub(super) async fn read(p: &Loaded) -> Result<State> {
 	{
 		bail!("persisted ModelStore authority or canonical record differs");
 	}
+	if matches!(&p.chain, super::profile::PreparedChain::NegativeFull64(_))
+		&& (state.phase == "candidate" || (state.phase == "restored" && state.generation != "1"))
+	{
+		bail!("negative profile cannot contain an adopted candidate or a second-cycle state");
+	}
 	let expected = match state.phase.as_str() {
 		"parent" if state.transaction.is_none() => base,
 		"candidate" => base.next(
@@ -217,6 +222,12 @@ pub(super) fn commit(
 		schema: "wsp-f64-model-commit.v1".into(),
 		request_id: id.into(),
 		reason: match (&p.chain, restored) {
+			(super::profile::PreparedChain::NegativeFull64(_), false) => {
+				bail!("negative full64 profile never publishes a candidate");
+			}
+			(super::profile::PreparedChain::NegativeFull64(_), true) => {
+				"verified_negative_full64_fresh_Q60_forward_inverse_whole_parent"
+			}
 			(super::profile::PreparedChain::TwoCoordinate(_), true) => {
 				"verified_two_coordinate_native_inverse_full_container"
 			}
@@ -238,6 +249,13 @@ pub(super) fn commit(
 /// The durable commit intent is issued only after fresh opaque native evidence.
 /// Recovery may finish its exact publication; it grants no further native launch.
 pub(super) fn verify_commit(p: &Loaded, commit: &Commit, file: &str) -> Result<()> {
+	if matches!(&p.chain, super::profile::PreparedChain::NegativeFull64(_))
+		&& file != "apply.commit.json"
+	{
+		bail!(
+			"negative full64 restoration is the original apply transaction, not explicit rollback"
+		);
+	}
 	super::profile::name(&commit.request_id)?;
 	let initial = self::initial(p);
 	let expected_before = match file {

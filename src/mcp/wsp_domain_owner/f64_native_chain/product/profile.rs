@@ -11,7 +11,7 @@ use super::super::{
 	rollback::PreparedRollback,
 };
 use super::io as journal;
-use super::two_coordinate;
+use super::{two_coordinate, two_coordinate_negative};
 use crate::mcp::runtime::{
 	caller_scope::OwnerScope,
 	config::RuntimeConfig,
@@ -64,6 +64,7 @@ pub(super) struct LegacyPrepared {
 pub(super) enum PreparedChain {
 	Axis1(Box<LegacyPrepared>),
 	TwoCoordinate(Box<two_coordinate::Prepared>),
+	NegativeFull64(Box<two_coordinate_negative::Prepared>),
 }
 
 pub(super) fn name(value: &str) -> Result<()> {
@@ -107,7 +108,9 @@ pub(super) async fn load(id: &str, scope: &OwnerScope, config: &RuntimeConfig) -
 	name(&profile.model_id)?;
 	if !matches!(
 		profile.schema.as_str(),
-		"wsp-f64-model-profile.v1" | "wsp-f64-two-coordinate-model-profile.v1"
+		"wsp-f64-model-profile.v1"
+			| "wsp-f64-two-coordinate-model-profile.v1"
+			| "wsp-f64-two-coordinate-negative-model-profile.v1"
 	) || profile.id != id
 		|| profile.production_adoption
 		|| profile.principal_sha256 != artifact::sha(scope.owner().as_bytes())
@@ -133,6 +136,7 @@ pub(super) async fn load(id: &str, scope: &OwnerScope, config: &RuntimeConfig) -
 	let plan_value = crate::mcp::rea_evidence::parse_unique_json(&plan_raw)?;
 	let plan: Plan = serde_json::from_value(plan_value.clone())?;
 	let legacy = profile.schema == "wsp-f64-model-profile.v1";
+	let negative = profile.schema == "wsp-f64-two-coordinate-negative-model-profile.v1";
 	let shared_invalid = plan.namespace.len() > 150
 		|| plan.namespace != format!("wsp-f64-native-chain-product-{}", profile.id)
 		|| !plan
@@ -154,6 +158,19 @@ pub(super) async fn load(id: &str, scope: &OwnerScope, config: &RuntimeConfig) -
 			|| plan.rollback_controller.is_none()
 		{
 			bail!("only an explicitly installed fixed AXIS1 research pair is supported");
+		}
+	} else if negative {
+		if shared_invalid
+			|| plan.schema != "wsp-f64-two-coordinate-negative-chain-plan.v1"
+			|| plan.calls.len() != 3
+			|| plan.support != [113, 146]
+			|| plan.two_coordinate.is_none()
+			|| plan.rollback_controller.is_some()
+			|| !plan.authority_files.is_empty()
+			|| plan.retained_quality_scope
+				!= "TWO_COORDINATE_Q60_LOCAL_EXEC_POLICY_CACHE_NEGATIVE_FULL64"
+		{
+			bail!("distinct complete negative local-exec research plan required");
 		}
 	} else if shared_invalid
 		|| plan.schema != "wsp-f64-two-coordinate-chain-plan.v1"
@@ -213,8 +230,16 @@ pub(super) async fn load(id: &str, scope: &OwnerScope, config: &RuntimeConfig) -
 			snapshot(&plan.parent).await?,
 			snapshot(&plan.candidate).await?,
 		)?;
-		let prepared = two_coordinate::prepare(&plan, &profile, &pair).await?;
-		(pair, PreparedChain::TwoCoordinate(Box::new(prepared)))
+		let chain = if negative {
+			PreparedChain::NegativeFull64(Box::new(
+				two_coordinate_negative::prepare(&plan, &profile, &pair).await?,
+			))
+		} else {
+			PreparedChain::TwoCoordinate(Box::new(
+				two_coordinate::prepare(&plan, &profile, &pair).await?,
+			))
+		};
+		(pair, chain)
 	};
 	let root = config.state_dir.join("wsp-f64-models-v1").join(id);
 	Ok(Loaded {

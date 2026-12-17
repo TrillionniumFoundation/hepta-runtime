@@ -3,10 +3,12 @@
 //! Registered research model transactions. No live training/serving pointer is
 //! imported. A private ModelStore owns one administrator-installed fixed pair.
 mod io;
+mod negative_full64;
 mod profile;
 mod store;
 mod two_coordinate;
 mod two_coordinate_native;
+mod two_coordinate_negative;
 mod two_coordinate_quality;
 mod two_coordinate_rational;
 
@@ -47,6 +49,21 @@ fn response(
 		reply["retained_full64_acceptance"] = json!(prepared.quality.accepted);
 		reply["retained_full64_original"] = json!(prepared.quality.result);
 		reply["local_gate_does_not_replace_full64"] = json!(true);
+		reply["legacy_native192_controller_used"] = json!(false);
+	}
+	if let profile::PreparedChain::NegativeFull64(prepared) = &p.chain {
+		reply["schema"] = json!("wsp-f64-two-coordinate-negative-model-response.v1");
+		reply["support"] = json!([113, 146]);
+		reply["native_operations"] =
+			json!(["local_Q60_admission", "full196_patch", "full196_inverse"]);
+		reply["full64_gate_implementation"] =
+			json!("Rust exact rationals from all retained original local-exec scientific outputs");
+		reply["retained_full64_acceptance"] = json!(prepared.quality.accepted);
+		reply["retained_full64_original"] = json!(prepared.quality.result);
+		reply["local_gate_does_not_replace_full64"] = json!(true);
+		reply["old98_qualifies_current_candidate"] = json!(false);
+		reply["historical_positive_reference_qualifies_same_program_only"] = json!(true);
+		reply["candidate_publication_permitted"] = json!(false);
 		reply["legacy_native192_controller_used"] = json!(false);
 	}
 	Ok(reply)
@@ -207,6 +224,12 @@ async fn drive(
 		profile::PreparedChain::TwoCoordinate(prepared) => {
 			return two_coordinate::drive(p, prepared, lease, before, id, rollback, allow_new)
 				.await;
+		}
+		profile::PreparedChain::NegativeFull64(prepared) => {
+			return two_coordinate_negative::drive(
+				p, prepared, lease, before, id, rollback, allow_new,
+			)
+			.await;
 		}
 		profile::PreparedChain::Axis1(prepared) => (
 			&prepared.verify,
