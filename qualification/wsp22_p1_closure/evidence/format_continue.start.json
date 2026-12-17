@@ -1,0 +1,10 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\n  \"audit_recorded\": true,\n  \"job\": {\n    \"args\": [\n      \"-I\",\n      \"-B\",\n      \"-c\",\n      \"from pathlib import Path\\nimport hashlib\\np=Path(\\\"/home/alex/wsp22-p1-src-ef7f2d66edc9-v1/archive_format_continue.py\\\")\\nraw=p.read_bytes()\\nif hashlib.sha256(raw).hexdigest()!=\\\"c508303dec89667fac3f9595577244aac1e9076df0448aac54c5baea28cbdb9c\\\":raise RuntimeError('sealed first formatter continuation')\\nexec(compile(raw,str(p),'exec'),{'__name__':'__main__','__file__':str(p)})\\n\"\n    ],\n    \"created_unix_ms\": 1797492182889,\n    \"cwd\": null,\n    \"env_keys\": [],\n    \"executable\": \"/usr/bin/python3\",\n    \"execution_mode\": \"operator\",\n    \"host\": \"pocket4\",\n    \"id\": \"1a282e20f69-774e-d24\",\n    \"idempotency_key\": \"wsp22-p1-first-formatter-ef7f2d66edc9-v1\",\n    \"launch_error\": null,\n    \"launch_state\": \"launched\",\n    \"remote_job_dir\": \"/home/alex/.local/state/hepta-runtime-mac-worker/jobs/1a282e20f69-774e-d24\",\n    \"request_digest\": \"295dbbe4e1ca194633f84b0af2c383633490ae4d54f730081a671670b467e646\",\n    \"request_fingerprint\": 2980745120104192326,\n    \"ssh_target\": \"hepta-pocket4\",\n    \"system_jobctl\": false,\n    \"unit\": \"hepta-runtime-job-1a282e20f69-774e-d24\"\n  },\n  \"launch\": {\n    \"backend\": \"systemd\",\n    \"launcher_pid\": null,\n    \"ok\": true,\n    \"unit\": \"hepta-runtime-job-1a282e20f69-774e-d24\"\n  },\n  \"local_record_pending\": false,\n  \"reused\": false\n}"
+    }
+  ],
+  "structuredContent": null,
+  "isError": false
+}

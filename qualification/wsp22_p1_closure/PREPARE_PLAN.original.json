@@ -1,0 +1,352 @@
+{
+  "schema": "wsp-ssh-initial-terminal-prepare-plan.v1",
+  "status": "PREPARE_ONLY_UNFORMATTED_UNCOMPILED_UNEXECUTED_NOT_DISPATCHABLE",
+  "proposed_root": "/home/qq/wsp_ssh_initial_terminal_5177_v1",
+  "proposed_attempt": "qualification_attempt_v1",
+  "proposed_short_tmpdir": "/home/qq/w5t5177",
+  "root_dispatch_only": true,
+  "actual_prepublication_commit": null,
+  "owner_entry_source": null,
+  "old_failed_job_id": "1a2824fa48b-774e-33c",
+  "old_actual_custody_commit": "5686144241adb5dd162f28066bdde8bf66506ba4",
+  "root_observed_prior_outcome": {
+    "exit_code": 2,
+    "all_descendants_reaped": true,
+    "postspawn_pass": 9,
+    "postspawn_total": 9,
+    "parent_exit_code": 101,
+    "parent_wall_seconds": 1.7195,
+    "failed_fixture": "renew-refused",
+    "child_id": 4,
+    "this_reviewer_did_not_poll_job": true
+  },
+  "source_base": {
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "commit": "c6e41dde28bf828823ee10dca7d09a13af836209",
+    "tree": "b2f74989afa59b530c616415ab2c0ccdb759f019",
+    "source_manifest": {
+      "bytes": 2295930,
+      "path": "/home/qq/wsp_ssh_diag_5177_v1/qualification_attempt_v1/CANDIDATE_SOURCE_MANIFEST.json",
+      "sha256": "54f5d694deec1a460ee28b26ce94adcb38c58007e0c33b1e1c8241afd514ae99"
+    },
+    "diagnostic_overlay_source_publication": "af1d3ae0c2c568d5dac704d57bd26f11f907e789",
+    "diagnostic_overlay": {
+      "bytes": 58119,
+      "sha256": "cfb6a62cdcd691e9badc1c0a4b982ae62e20a4e6d09dc46ecf50ae429f578ca1",
+      "git_blob": "57cd5e1ced8ae119b0c6be2c8c12e29b2e214de1"
+    }
+  },
+  "prepared_delta": {
+    "files": [
+      {
+        "path": "src/mcp/runtime/ssh_observation_pool.rs",
+        "bytes": 58673,
+        "sha256": "b9194175b5d5d23b901d253822395fcbe611f543461b5a047f2b1c91e28846d9",
+        "git_blob_sha1": "440ead428bc1f6637c85b02923f8fca6d23bd6a2"
+      },
+      {
+        "path": "src/mcp/runtime/ssh_observation_initial_terminal.rs",
+        "bytes": 2659,
+        "sha256": "df5a15a5217bbd65efe02840a71a1b7903ec643f1fc73145938095826f8049b7",
+        "git_blob_sha1": "5b9076f9b63130cd6d2bdf0fdd4aa3ca82341cf6"
+      },
+      {
+        "path": "src/mcp/runtime/ssh_observation_initial_terminal_tests.rs",
+        "bytes": 10739,
+        "sha256": "2c674edd53801b2ce1bc70d5030eebabebf763fcea1696910b6f1dca8b406841",
+        "git_blob_sha1": "1b837c3c532affa082a391550937b4363fcee7dc"
+      }
+    ],
+    "patch": {
+      "path": "INITIAL_TERMINAL_PREPARE.patch",
+      "bytes": 16288,
+      "sha256": "5eb483ceab191e5068d1c6854cdf811b48db26800421a23b0441e3cdab6f1026",
+      "git_blob_sha1": "8beaf3a895963b3ad4c119c8e47c4f0898cf3c76"
+    },
+    "tracked_file_count_before": 12085,
+    "tracked_file_count_after": 12087,
+    "source_bytes_before": 268467948,
+    "source_bytes_after": 268481900,
+    "existing_parent_test_source_changed": false,
+    "existing_postspawn_helper_changed": false,
+    "existing_postspawn_tests_changed": false,
+    "existing_proof_and_approved_assignment_changed": false,
+    "Cargo_profile_or_feature_changes": false,
+    "new_runtime_behavior": "initial typed ENOENT may wait only for original Child terminal state under original bounds; no live authorization"
+  },
+  "pre_run_requirements": [
+    "Root reviews exact source and publishes prepare artifacts; no current blob is implicitly qualified by old GO.",
+    "One separately authorized format-only attempt may return new formatted bytes; independently hash/review/publish any changed source before build.",
+    "Root prepares and seals an owner using the exact existing bounded Runner contract, including real process-reap reporting; this plan is not an executable H request.",
+    "Admit source/toolchain/resource pins before any compiler or test; maintain original profile and original feature flags.",
+    "A new compilation is mandatory because the old retained ELF cannot contain this runtime change. Any cache reuse must be separately byte/source/config bound; it cannot be called zero build cost.",
+    "Full libtest listing must be parsed without duplicate names, and every one of the 23 exact targets must occur exactly once. Record actual total; do not add a fabricated fixed-total gate."
+  ],
+  "toolchain": "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin",
+  "Rust_tool_pins": {
+    "cargo": {
+      "bytes": 42185192,
+      "sha256": "841072d1d92f9e841d9ba5b0814182a0adf064acf4527cd120967b7bc49dcb66"
+    },
+    "rustc": {
+      "bytes": 644784,
+      "sha256": "bff349e72704ff70bc08a234a3847338e797065bbedde5e556808bc87b7bf7c6"
+    },
+    "cargo-clippy": {
+      "bytes": 1263912,
+      "sha256": "b71b1263063707608daa1e9b231ad9d87507c11d6aa178ede2b01d8372d5effb"
+    },
+    "clippy-driver": {
+      "bytes": 20339280,
+      "sha256": "81bd985ee50d78e9d8c5810f6ca836614d1bf95e0e8142f1ec5f42eb250ed729"
+    },
+    "cargo-fmt": {
+      "bytes": 3715584,
+      "sha256": "cd554fed0211e007995a6a540a7fd67bf22354986ae64960c752bb943d8e1184"
+    },
+    "rustfmt": {
+      "bytes": 5295560,
+      "sha256": "56b31ad3ec8fe0277a2884a189e243b8f04e9b48e5fd22e547c1516c5f8fd34c"
+    }
+  },
+  "fixed_build_commands": [
+    {
+      "label": "FORMAT_CHECK",
+      "argv": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "wall_seconds": 60
+    },
+    {
+      "label": "CARGO_CHECK",
+      "argv": [
+        "cargo",
+        "check",
+        "--locked",
+        "--all-targets",
+        "--all-features"
+      ],
+      "wall_seconds": 600
+    },
+    {
+      "label": "BUILD_LIBTEST",
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--all-features",
+        "--lib",
+        "--no-run",
+        "--message-format=json-render-diagnostics"
+      ],
+      "wall_seconds": 2400
+    }
+  ],
+  "libtest_inventory": {
+    "argv": [
+      "<actual_unique_new_libtest>",
+      "--list",
+      "--format",
+      "terse"
+    ],
+    "wall_seconds": 60,
+    "receipt_output": "LIBTEST_INVENTORY.json",
+    "parsed_output": "LIBTEST_INVENTORY_PARSED.json",
+    "distinct_exclusive_files": true,
+    "required_exact_names": [
+      "mcp::runtime::ssh::observation_pool::initial_terminal::tests::initial_terminal_wait_requires_original_nonterminal_ownership",
+      "mcp::runtime::ssh::observation_pool::initial_terminal::tests::initial_terminal_wait_requires_typed_enoent",
+      "mcp::runtime::ssh::observation_pool::initial_terminal::tests::initial_terminal_wait_accepts_original_completion_once",
+      "mcp::runtime::ssh::observation_pool::initial_terminal::tests::initial_terminal_wait_preserves_original_wait_error",
+      "mcp::runtime::ssh::observation_pool::initial_terminal::tests::initial_terminal_wait_precancelled_never_polls",
+      "mcp::runtime::ssh::observation_pool::initial_terminal::tests::initial_terminal_wait_prestopped_never_polls",
+      "mcp::runtime::ssh::observation_pool::initial_terminal::tests::initial_terminal_wait_expired_never_polls",
+      "mcp::runtime::ssh::observation_pool::initial_terminal::tests::initial_terminal_wait_pending_cancellation_refuses",
+      "mcp::runtime::ssh::observation_pool::initial_terminal::tests::initial_terminal_wait_pending_stop_refuses",
+      "mcp::runtime::ssh::observation_pool::initial_terminal::tests::initial_terminal_wait_ready_cancellation_still_refuses",
+      "mcp::runtime::ssh::observation_pool::initial_terminal::tests::initial_terminal_wait_ready_stop_still_refuses",
+      "mcp::runtime::ssh::observation_pool::initial_terminal::tests::initial_terminal_wait_preserves_stdin_after_natural_exit",
+      "mcp::runtime::ssh::observation_pool::initial_terminal::tests::initial_terminal_wait_preserves_stdin_on_cancel_and_future_drop",
+      "mcp::runtime::ssh::observation_pool::postspawn::tests::empty_argv_readiness_requires_exact_match_before_identity_is_stored",
+      "mcp::runtime::ssh::observation_pool::postspawn::tests::empty_argv_readiness_serializes_reaping_and_never_reads_proc_after_terminal",
+      "mcp::runtime::ssh::observation_pool::postspawn::tests::empty_argv_readiness_rejects_every_identity_contradiction_without_another_sample",
+      "mcp::runtime::ssh::observation_pool::postspawn::tests::empty_argv_readiness_does_not_retry_any_proc_errno",
+      "mcp::runtime::ssh::observation_pool::postspawn::tests::empty_argv_readiness_checks_cancellation_after_an_otherwise_matching_observation",
+      "mcp::runtime::ssh::observation_pool::postspawn::tests::empty_argv_readiness_respects_original_deadline_and_retains_activity_until_reap",
+      "mcp::runtime::ssh::observation_pool::postspawn::tests::empty_argv_readiness_requires_original_pidfd_and_exact_entry_identity",
+      "mcp::runtime::ssh::observation_pool::postspawn::tests::empty_argv_readiness_does_not_accept_a_late_matching_observation",
+      "mcp::runtime::ssh::observation_pool::postspawn::tests::empty_argv_readiness_rejects_a_mismatch_even_when_the_same_child_exits",
+      "mcp::runtime::ssh::observation_pool::tests::isolated_actual_ssh_guard_cancellation_and_ownership_fixtures"
+    ],
+    "total_count_is_observed_not_fixed": true
+  },
+  "exact_test_command_template": [
+    "<actual_unique_new_libtest>",
+    "--exact",
+    "<one_required_exact_name>",
+    "--nocapture",
+    "--test-threads=1"
+  ],
+  "test_order": {
+    "new_scripted_future_tests": [
+      "mcp::runtime::ssh::observation_pool::initial_terminal::tests::initial_terminal_wait_requires_original_nonterminal_ownership",
+      "mcp::runtime::ssh::observation_pool::initial_terminal::tests::initial_terminal_wait_requires_typed_enoent",
+      "mcp::runtime::ssh::observation_pool::initial_terminal::tests::initial_terminal_wait_accepts_original_completion_once",
+      "mcp::runtime::ssh::observation_pool::initial_terminal::tests::initial_terminal_wait_preserves_original_wait_error",
+      "mcp::runtime::ssh::observation_pool::initial_terminal::tests::initial_terminal_wait_precancelled_never_polls",
+      "mcp::runtime::ssh::observation_pool::initial_terminal::tests::initial_terminal_wait_prestopped_never_polls",
+      "mcp::runtime::ssh::observation_pool::initial_terminal::tests::initial_terminal_wait_expired_never_polls",
+      "mcp::runtime::ssh::observation_pool::initial_terminal::tests::initial_terminal_wait_pending_cancellation_refuses",
+      "mcp::runtime::ssh::observation_pool::initial_terminal::tests::initial_terminal_wait_pending_stop_refuses",
+      "mcp::runtime::ssh::observation_pool::initial_terminal::tests::initial_terminal_wait_ready_cancellation_still_refuses",
+      "mcp::runtime::ssh::observation_pool::initial_terminal::tests::initial_terminal_wait_ready_stop_still_refuses"
+    ],
+    "new_ordinary_stdin_tests": [
+      "mcp::runtime::ssh::observation_pool::initial_terminal::tests::initial_terminal_wait_preserves_stdin_after_natural_exit",
+      "mcp::runtime::ssh::observation_pool::initial_terminal::tests::initial_terminal_wait_preserves_stdin_on_cancel_and_future_drop"
+    ],
+    "existing_postspawn_tests": [
+      "mcp::runtime::ssh::observation_pool::postspawn::tests::empty_argv_readiness_requires_exact_match_before_identity_is_stored",
+      "mcp::runtime::ssh::observation_pool::postspawn::tests::empty_argv_readiness_serializes_reaping_and_never_reads_proc_after_terminal",
+      "mcp::runtime::ssh::observation_pool::postspawn::tests::empty_argv_readiness_rejects_every_identity_contradiction_without_another_sample",
+      "mcp::runtime::ssh::observation_pool::postspawn::tests::empty_argv_readiness_does_not_retry_any_proc_errno",
+      "mcp::runtime::ssh::observation_pool::postspawn::tests::empty_argv_readiness_checks_cancellation_after_an_otherwise_matching_observation",
+      "mcp::runtime::ssh::observation_pool::postspawn::tests::empty_argv_readiness_respects_original_deadline_and_retains_activity_until_reap",
+      "mcp::runtime::ssh::observation_pool::postspawn::tests::empty_argv_readiness_requires_original_pidfd_and_exact_entry_identity",
+      "mcp::runtime::ssh::observation_pool::postspawn::tests::empty_argv_readiness_does_not_accept_a_late_matching_observation",
+      "mcp::runtime::ssh::observation_pool::postspawn::tests::empty_argv_readiness_rejects_a_mismatch_even_when_the_same_child_exits"
+    ],
+    "original_parent_test": "mcp::runtime::ssh::observation_pool::tests::isolated_actual_ssh_guard_cancellation_and_ownership_fixtures"
+  },
+  "ordinary_stdin_fixture_scope": {
+    "maximum_new_children_total": 2,
+    "executables": [
+      "/usr/bin/false",
+      "/usr/bin/cat"
+    ],
+    "no_process_crash_hook": true,
+    "no_new_proc_sampling": true,
+    "no_natural_exit_forced_by_signal": true,
+    "failure_cleanup_only": "original Child.start_kill plus bounded wait; any unresolved reap remains failure",
+    "future_controls": "11 process-free scripted controls; 2 actual Child stdin controls",
+    "per_wait_or_io_cap_seconds": 3
+  },
+  "parent_fixture_order": [
+    "off",
+    "startup",
+    "many-hosts",
+    "owner-custody-success",
+    "owner-custody-failure",
+    "missing",
+    "cancel",
+    "profile",
+    "wrong-thread",
+    "admission-cancel",
+    "spawn-cancel",
+    "proof-failure",
+    "validation-cleanup-error-drain",
+    "validation-lock-error-drain",
+    "renew-singleflight",
+    "renew-refused",
+    "renew-cleanup",
+    "renew-deadline",
+    "renew-maintain",
+    "renew-retirement",
+    "fair-hot-cold",
+    "fair-stopped",
+    "fair-cancel-deadline",
+    "fair-panic",
+    "fair-owned-child",
+    "fair-renewal",
+    "fair-preflight",
+    "fair-postverify",
+    "socket-parent-bound",
+    "agent-startup-unbound-timeout",
+    "agent-startup-bound-timeout",
+    "agent-startup-final-timeout",
+    "agent-initial-timeout",
+    "agent-prelease-timeout",
+    "agent-postresponse-timeout",
+    "agent-master-timeout",
+    "agent-renewal-timeout",
+    "agent-renewal-cleanup-error",
+    "agent-timeout-then-key-change",
+    "agent-timeout-then-frame-error",
+    "agent-timeout-then-io-error",
+    "agent-timeout-then-socket-change",
+    "agent-timeout-then-file-change",
+    "agent-timeout-then-environment-change"
+  ],
+  "original_per_fixture_wall_seconds": 45,
+  "new_test_each_wall_seconds": 30,
+  "existing_postspawn_each_wall_seconds": 30,
+  "parent_wall_seconds": 2030,
+  "maximum_top_level_test_commands": 23,
+  "OS_process_total_is_not_23": true,
+  "maximum_new_test_command_wall_sum_seconds": 390,
+  "maximum_existing_postspawn_wall_sum_seconds": 270,
+  "maximum_compiler_formatter_inventory_and_test_command_wall_sum_seconds": 5810,
+  "source_prepare_wall_admission_seconds": 180,
+  "source_prepare_admission_is_not_an_independent_timer": true,
+  "export_and_terminal_accounting_reserve_seconds": 240,
+  "owner_alarm_seconds": 6600,
+  "outer_wall_seconds": 6720,
+  "CPU_quota_percent": 100,
+  "owner_CPU_soft_seconds": 600,
+  "owner_CPU_hard_seconds": 6600,
+  "owner_AS_soft_bytes": 1073741824,
+  "child_AS_bytes": 17179869184,
+  "H_memory_max_bytes": 19327352832,
+  "initial_free_disk_bytes": 17179869184,
+  "initial_available_memory_bytes": 12884901888,
+  "per_command_free_disk_bytes": 4294967296,
+  "per_command_available_memory_bytes": 8589934592,
+  "live_free_disk_floor_bytes": 2147483648,
+  "logical_file_limit_bytes": 69793218560,
+  "test_elf_cap_bytes": 2147483648,
+  "per_command_stdout_cap_bytes": 33554432,
+  "per_command_stderr_cap_bytes": 16777216,
+  "total_log_cap_bytes": 268435456,
+  "source_manifest_cap_bytes": 4194304,
+  "control_file_cap_bytes": 65536,
+  "default_cache_copy": false,
+  "profile_environment_overrides": false,
+  "test_retry_count": 0,
+  "full_CI_19_gates_requested": false,
+  "old_costs_retained": {
+    "owner_wall_seconds": 971.4147070636973,
+    "child_command_wall_seconds": 945.3175358222798,
+    "build_libtest_wall_seconds": 833.950516115874,
+    "source_preparation_wall_seconds": 16.216051219962537,
+    "owner_overhead_seconds": 26.097171241417527,
+    "source_preparation_is_overhead_subset_not_extra_charge": true,
+    "historical_costs_remain_in_cumulative_report": true,
+    "continuation_costs": "Use all original commands/owner resource records from 5686144241adb5dd162f28066bdde8bf66506ba4; do not infer total owner time from 1.7195-second parent command."
+  },
+  "accounting_contract": [
+    "Source preparation wall is a subset of owner overhead, not an additional summand.",
+    "Compiler/check/fmt/list/test/export costs are separate records and also part of total owner cost.",
+    "Maintain parent 44 subfixture order, 45-second bounds and original assertions; stop at real first failure without filtering.",
+    "Record attempted/pass/fail/skip counts from actual command outputs; no claiming all 44 ran if parent stops early.",
+    "Hash complete source delta, unchanged guards/tests, Cargo files and new ELF before and after tests.",
+    "Raw logs, command receipts, source manifest, RESULTS, COMPLETE and all original H carriers must be retained; success requires observed terminal/reaped ownership."
+  ],
+  "stable_failure_semantics": [
+    "Resource or pin failure stops before build/test.",
+    "Formatting failure stops and preserves output; no silent source edit in a sealed verification run.",
+    "Compile/list/inventory/test error stops with actual failed gate and incomplete overall result.",
+    "No automatic re-run, source relaxation, deadline extension, fallback transport or old binary substitution.",
+    "New initial-terminal timeout/cancellation/wait error follows the existing original-child cleanup ledger and remains Err; it is not success."
+  ],
+  "claims_not_granted": [
+    "Race uniquely kernel-traced",
+    "Patch compiled or tests passed",
+    "Native full CI qualified",
+    "Model quality or NDU objective improved",
+    "Hard-crash or multi-edit prefix replay qualified"
+  ]
+}

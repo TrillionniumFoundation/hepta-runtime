@@ -1,0 +1,15 @@
+{
+  "host": "pocket4",
+  "executable": "/usr/bin/python3",
+  "args": [
+    "-I",
+    "-B",
+    "-c",
+    "from pathlib import Path\nimport hashlib\np=Path(\"/home/alex/wsp22-p1-src-ef7f2d66edc9-v1/archive_format_continue.py\")\nraw=p.read_bytes()\nif hashlib.sha256(raw).hexdigest()!=\"c508303dec89667fac3f9595577244aac1e9076df0448aac54c5baea28cbdb9c\":raise RuntimeError('sealed first formatter continuation')\nexec(compile(raw,str(p),'exec'),{'__name__':'__main__','__file__':str(p)})\n"
+  ],
+  "idempotency_key": "wsp22-p1-first-formatter-ef7f2d66edc9-v1",
+  "cpu_quota_percent": 100,
+  "memory_max_bytes": 1073741824,
+  "timeout_seconds": 240,
+  "nice": 10
+}

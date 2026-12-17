@@ -1,0 +1,79 @@
+--- unformatted/src/mcp/runtime/ssh_observation_pool.rs
++++ formatted/src/mcp/runtime/ssh_observation_pool.rs
+@@ -907,14 +907,10 @@
+ 				identity_error.as_ref(),
+ 			);
+ 			if terminal_wait_started {
+-				terminal = initial_terminal::wait_original(
+-					&mut child,
+-					deadline,
+-					cancel,
+-					&self.stop,
+-				)
+-				.await
+-				.map(|()| true);
++				terminal =
++					initial_terminal::wait_original(&mut child, deadline, cancel, &self.stop)
++						.await
++						.map(|()| true);
+ 			}
+ 			(identity, terminal, identity_error, terminal_wait_started)
+ 		};
+--- unformatted/src/mcp/runtime/ssh_observation_initial_terminal.rs
++++ formatted/src/mcp/runtime/ssh_observation_initial_terminal.rs
+@@ -56,11 +56,7 @@
+ 	}
+ }
+ 
+-fn active(
+-	deadline: Instant,
+-	cancel: &CancellationToken,
+-	stop: &CancellationToken,
+-) -> Result<()> {
++fn active(deadline: Instant, cancel: &CancellationToken, stop: &CancellationToken) -> Result<()> {
+ 	if cancel.is_cancelled() || stop.is_cancelled() || Instant::now() >= deadline {
+ 		bail!("observation initial terminal wait cancelled or expired");
+ 	}
+--- unformatted/src/mcp/runtime/ssh_observation_initial_terminal_tests.rs
++++ formatted/src/mcp/runtime/ssh_observation_initial_terminal_tests.rs
+@@ -7,8 +7,8 @@
+ use std::io;
+ use std::os::fd::AsRawFd;
+ use std::os::unix::process::ExitStatusExt;
++use std::pin::Pin;
+ use std::process::Stdio;
+-use std::pin::Pin;
+ use std::rc::Rc;
+ use std::task::{Context as TaskContext, Poll};
+ use std::time::Duration;
+@@ -116,7 +116,9 @@
+ 	let stop = CancellationToken::new();
+ 	let (wait, polls, drops) =
+ 		scripted(Some(Err(io::Error::from_raw_os_error(libc::ECHILD))), None);
+-	let error = wait_once(wait, deadline(), &cancel, &stop).await.unwrap_err();
++	let error = wait_once(wait, deadline(), &cancel, &stop)
++		.await
++		.unwrap_err();
+ 	assert_eq!(
+ 		error.downcast_ref::<io::Error>().unwrap().raw_os_error(),
+ 		Some(libc::ECHILD)
+@@ -182,8 +184,7 @@
+ async fn initial_terminal_wait_ready_cancellation_still_refuses() {
+ 	let cancel = CancellationToken::new();
+ 	let stop = CancellationToken::new();
+-	let (wait, polls, drops) =
+-		scripted(Some(Ok(ExitStatus::from_raw(0))), Some(cancel.clone()));
++	let (wait, polls, drops) = scripted(Some(Ok(ExitStatus::from_raw(0))), Some(cancel.clone()));
+ 	assert!(wait_once(wait, deadline(), &cancel, &stop).await.is_err());
+ 	assert_eq!(polls.get(), 1);
+ 	assert_eq!(drops.get(), 1);
+@@ -193,8 +194,7 @@
+ async fn initial_terminal_wait_ready_stop_still_refuses() {
+ 	let cancel = CancellationToken::new();
+ 	let stop = CancellationToken::new();
+-	let (wait, polls, drops) =
+-		scripted(Some(Ok(ExitStatus::from_raw(0))), Some(stop.clone()));
++	let (wait, polls, drops) = scripted(Some(Ok(ExitStatus::from_raw(0))), Some(stop.clone()));
+ 	assert!(wait_once(wait, deadline(), &cancel, &stop).await.is_err());
+ 	assert_eq!(polls.get(), 1);
+ 	assert_eq!(drops.get(), 1);

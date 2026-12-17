@@ -1,0 +1,10 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\n  \"audit_recorded\": true,\n  \"job\": {\n    \"args\": [\n      \"-I\",\n      \"-B\",\n      \"-c\",\n      \"from pathlib import Path\\nimport hashlib,sys\\np=Path('/home/alex/wsp22-p1-src-ef7f2d66edc9-v1/archive_source_prepare.py')\\nraw=p.read_bytes()\\nif hashlib.sha256(raw).hexdigest()!=\\\"35a03955b2538c07516f34745d2766ff80cb2eb50689070b71bd100fb8c7e75b\\\":raise RuntimeError('sealed archive source preparation code')\\nsys.argv=[str(p),\\\"f1d57c627e7bd2cee88dee7f906f810de25fe9062db3a25a51a41d2efc9e6d7b\\\"]\\nexec(compile(raw,str(p),'exec'),{'__name__':'__main__','__file__':str(p)})\\n\"\n    ],\n    \"created_unix_ms\": 1797491912110,\n    \"cwd\": null,\n    \"env_keys\": [],\n    \"executable\": \"/usr/bin/python3\",\n    \"execution_mode\": \"operator\",\n    \"host\": \"pocket4\",\n    \"id\": \"1a282ddedae-774e-cdf\",\n    \"idempotency_key\": \"wsp22-p1-archive-inputs-format-ef7f2d66edc9-v1\",\n    \"launch_error\": null,\n    \"launch_state\": \"launched\",\n    \"remote_job_dir\": \"/home/alex/.local/state/hepta-runtime-mac-worker/jobs/1a282ddedae-774e-cdf\",\n    \"request_digest\": \"f8ef3e74a7aece665937925ad86621779c8961d4394319340b34c0ed92033754\",\n    \"request_fingerprint\": 17937624511590354534,\n    \"ssh_target\": \"hepta-pocket4\",\n    \"system_jobctl\": false,\n    \"unit\": \"hepta-runtime-job-1a282ddedae-774e-cdf\"\n  },\n  \"launch\": {\n    \"backend\": \"systemd\",\n    \"launcher_pid\": null,\n    \"ok\": true,\n    \"unit\": \"hepta-runtime-job-1a282ddedae-774e-cdf\"\n  },\n  \"local_record_pending\": false,\n  \"reused\": false\n}"
+    }
+  ],
+  "structuredContent": null,
+  "isError": false
+}

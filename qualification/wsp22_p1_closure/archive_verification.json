@@ -1,0 +1,141 @@
+{
+  "schema": "wsp22-p1-original-ci-archive-verification.v1",
+  "upstream_repository": "TrillionniumFoundation/heptatrader",
+  "upstream_commit": "de3803536e112ebd4c6a7f567db6a0ed5c64c26e",
+  "upstream_path": "research/weight_space_programming/native_ci_v3_export_5177/actual/CI_ORIGINALS.zip",
+  "archive_sha256": "1bc970312b4628101a38cf55a033e071f274b5992fd1c149fedab2a590097b20",
+  "archive_git_blob": "ac153ce7b833867b4be15259a56d857f8a1560a5",
+  "manifest_sha256": "8b48730479ba515eed5178f984b638464cdf78c866ced4174c9a20cc512f76c3",
+  "all_zip_crc_passed": true,
+  "unique_safe_regular_members": 846,
+  "original_files_independently_sha_verified": 844,
+  "original_bytes": 23228145,
+  "source_commit": "c6e41dde28bf828823ee10dca7d09a13af836209",
+  "full_CI_pass": false,
+  "completed_gates": 6,
+  "failed_gate": 7,
+  "gates8_19_not_run": true,
+  "all_descendants_reaped": true,
+  "original_result_sha256": "f6ae56785316dc64f847f478c5f697ea452fe215cc19cb17dfd1ffd5d9cf34d6",
+  "original_complete_sha256": "baf895270d713e49291e52e5521990550ba16779d6a43993668e70f7536fec87",
+  "original_gate7_stderr_sha256": "922fbf05f0c85ab6b84a0f6852efdd7c680d6f1f9bc92651f5882afd889312d2",
+  "new_tests_executed": 0,
+  "failure_lines": [
+    {
+      "line": 2654,
+      "text": "        PASS [   0.267s] (2381/2881) hepta-runtime mcp::runtime::ssh::observation_pool::tests::file_observations::isolated_file_pool_startup_intent_and_no_fallback_fixtures"
+    },
+    {
+      "line": 2655,
+      "text": "        PASS [   0.005s] (2382/2881) hepta-runtime mcp::runtime::ssh::observation_pool::tests::file_observations::queued_file_wire_retains_its_original_payload_deadline_and_cancel_identity"
+    },
+    {
+      "line": 2656,
+      "text": "        FAIL [   0.326s] (2383/2881) hepta-runtime mcp::runtime::ssh::observation_pool::tests::isolated_actual_ssh_guard_cancellation_and_ownership_fixtures"
+    },
+    {
+      "line": 2657,
+      "text": "  stdout \u2500\u2500\u2500"
+    },
+    {
+      "line": 2658,
+      "text": ""
+    },
+    {
+      "line": 2659,
+      "text": "    running 1 test"
+    },
+    {
+      "line": 2660,
+      "text": "    test mcp::runtime::ssh::observation_pool::tests::isolated_actual_ssh_guard_cancellation_and_ownership_fixtures ... FAILED"
+    },
+    {
+      "line": 2661,
+      "text": ""
+    },
+    {
+      "line": 2665,
+      "text": "        mcp::runtime::ssh::observation_pool::tests::isolated_actual_ssh_guard_cancellation_and_ownership_fixtures"
+    },
+    {
+      "line": 2666,
+      "text": ""
+    },
+    {
+      "line": 2667,
+      "text": "    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2813 filtered out; finished in 0.32s"
+    },
+    {
+      "line": 2668,
+      "text": ""
+    },
+    {
+      "line": 2669,
+      "text": "  stderr \u2500\u2500\u2500"
+    },
+    {
+      "line": 2670,
+      "text": ""
+    },
+    {
+      "line": 2671,
+      "text": "    thread 'mcp::runtime::ssh::observation_pool::tests::isolated_helper' (3584625) panicked at src/mcp/runtime/ssh_observation_pool_tests.rs:451:29:"
+    },
+    {
+      "line": 2672,
+      "text": "    called `Result::unwrap()` on an `Err` value: observation SSH pidfd or post-exec identity refused; no fallback"
+    },
+    {
+      "line": 2674,
+      "text": ""
+    },
+    {
+      "line": 2675,
+      "text": "    thread 'mcp::runtime::ssh::observation_pool::tests::isolated_actual_ssh_guard_cancellation_and_ownership_fixtures' (3584612) panicked at src/mcp/runtime/ssh_observation_pool_tests.rs:1460:9:"
+    },
+    {
+      "line": 2676,
+      "text": "    isolated fixture failed: many-hosts"
+    },
+    {
+      "line": 2677,
+      "text": "    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+    },
+    {
+      "line": 2678,
+      "text": ""
+    },
+    {
+      "line": 2679,
+      "text": "        PASS [   0.125s] (2384/2881) hepta-runtime mcp::runtime::ssh::observation_pool::tests::maintenance::background_notification_survives_an_unconsumed_empty_maintenance_result"
+    },
+    {
+      "line": 2680,
+      "text": "        PASS [   2.274s] (2385/2881) hepta-runtime mcp::runtime::ssh::observation_pool::tests::maintenance::isolated_master_retirement_preserves_other_hosts_and_cleanup_custody"
+    },
+    {
+      "line": 2681,
+      "text": "        PASS [   0.004s] (2386/2881) hepta-runtime mcp::runtime::ssh::observation_pool::tests::proxy_accepts_beyond_old_queue_and_admission_caps_once_per_identity"
+    },
+    {
+      "line": 3176,
+      "text": "        PASS [   0.036s] (2881/2881) hepta-runtime::bin/hepta-runtime-jobctl tests::witness_binds_exact_exit_bytes_identity_protocol_and_new_record_marker"
+    },
+    {
+      "line": 3177,
+      "text": "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500"
+    },
+    {
+      "line": 3178,
+      "text": "     Summary [ 282.878s] 2881 tests run: 2880 passed, 1 failed, 46 skipped"
+    },
+    {
+      "line": 3179,
+      "text": "        FAIL [   0.326s] (2383/2881) hepta-runtime mcp::runtime::ssh::observation_pool::tests::isolated_actual_ssh_guard_cancellation_and_ownership_fixtures"
+    },
+    {
+      "line": 3180,
+      "text": "error: test run failed"
+    }
+  ]
+}
