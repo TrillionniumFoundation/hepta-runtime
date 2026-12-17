@@ -17,6 +17,9 @@ const MAX_EDITS: usize = 1024;
 const JOURNAL_LIMIT: usize = 128;
 static WORKERS: OnceLock<Arc<Semaphore>> = OnceLock::new();
 
+#[path = "weight_artifact_hia_patch.rs"]
+pub mod hia_patch;
+
 #[derive(Clone, Debug, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Identity {
@@ -112,6 +115,8 @@ struct CohortManifest {
 	parent_artifact_id: Option<String>,
 	restored_source_sha256: Option<String>,
 	changed_bytes: u64,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	hia_patch: Option<hia_patch::Execution>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -488,12 +493,24 @@ async fn reset_stage(
 }
 
 async fn apply_with_roots(
+	params: PatchParams,
+	roots: &[PathBuf],
+	state: &Path,
+	parent: Option<String>,
+	restored_sha: Option<String>,
+	interrupt: Boundary,
+) -> Result<Value> {
+	apply_with_roots_using_kernel(params, roots, state, parent, restored_sha, interrupt, None).await
+}
+
+async fn apply_with_roots_using_kernel(
 	mut params: PatchParams,
 	roots: &[PathBuf],
 	state: &Path,
 	parent: Option<String>,
 	restored_sha: Option<String>,
 	interrupt: Boundary,
+	kernel: Option<Arc<hia_patch::InstalledKernel>>,
 ) -> Result<Value> {
 	if !cfg!(target_os = "linux") {
 		bail!("native cohort publication requires Linux");
@@ -545,7 +562,18 @@ async fn apply_with_roots(
 	if !global.within_budget {
 		bail!("cohort exceeds its single exact global update budget");
 	}
-	let changes = combined_changes(&patches)?;
+	let original_changes = combined_changes(&patches)?;
+	let (changes, hia_execution) = if let Some(kernel) = &kernel {
+		let (native_changes, execution) = kernel
+			.prepare_changes(&mut source, &patches, before.len())
+			.await?;
+		if native_changes != original_changes {
+			bail!("HIA generated changes differ from the exact admitted cohort");
+		}
+		(native_changes, Some(execution))
+	} else {
+		(original_changes, None)
+	};
 	let (source_sha, target_sha, changed) =
 		transform_changes(&mut source, None, &changes, before.len()).await?;
 	unchanged(&before, &source.metadata().await?)?;
@@ -566,6 +594,7 @@ async fn apply_with_roots(
 		parent_artifact_id: parent,
 		restored_source_sha256: restored_sha,
 		changed_bytes: changed,
+		hia_patch: hia_execution,
 	};
 	manifest.artifact_id = manifest_id(&manifest)?;
 	let manifest_bytes = serde_json::to_vec(&manifest)?;
@@ -582,13 +611,14 @@ async fn apply_with_roots(
 			include_bytes!("weight_artifact.rs").as_slice(),
 			include_bytes!("weight_tensor.rs").as_slice(),
 			include_bytes!("weight_norm.rs").as_slice(),
+			include_bytes!("weight_artifact_hia_patch.rs").as_slice(),
 		]
 		.concat(),
 	);
 	let intent = Intent {
 		schema: "hepta.weight.cohort-intent.v1".into(),
 		request_digest: digest(&serde_json::to_vec(
-			&json!({"request":manifest.request,"roots":roots,"state":state,"implementation":implementation,"parent":manifest.parent_artifact_id,"restored_sha":manifest.restored_source_sha256}),
+			&json!({"request":manifest.request,"roots":roots,"state":state,"implementation":implementation,"parent":manifest.parent_artifact_id,"restored_sha":manifest.restored_source_sha256,"hia_patch":manifest.hia_patch}),
 		)?),
 		artifact_id: manifest.artifact_id.clone(),
 		manifest_sha256: digest(&manifest_bytes),
@@ -653,7 +683,7 @@ async fn apply_with_roots(
 		json!({"schema":"hepta.weight.native-cohort-receipt.v1","artifact_id":saved.artifact_id,
 		"artifact_path":destination.join("model.safetensors"),"manifest_path":destination.join("manifest.json"),
 		"journal_path":journal,"source_sha256":saved.request.expected_sha256,"sha256":saved.target_sha256,
-		"changed_bytes":saved.changed_bytes,"members":saved.patches.len(),"global_budget":saved.global_budget,
+		"changed_bytes":saved.changed_bytes,"hia_patch":saved.hia_patch,"members":saved.patches.len(),"global_budget":saved.global_budget,
 		"training_contract":saved.request.training,"training_owner_verification_required":true,
 		"optimizer_state_migrated":false,"all_members_verified":true,"reused":reused,
 		"recovered_publication":reused && !completed,"source_modified":false,
@@ -716,10 +746,23 @@ pub async fn patch(params: PatchParams) -> Result<String> {
 }
 
 async fn restore_with_state(params: RestoreCohortParams, state: &Path) -> Result<Value> {
+	restore_with_state_using_kernel(params, state, None).await
+}
+
+async fn restore_with_state_using_kernel(
+	params: RestoreCohortParams,
+	state: &Path,
+	kernel: Option<Arc<hia_patch::InstalledKernel>>,
+) -> Result<Value> {
 	let root = store_root(state).await?;
 	let saved = read_cohort(&root, &params.artifact_id).await?;
 	if saved.parent_artifact_id.is_some() {
 		bail!("a restored cohort cannot be restored again");
+	}
+	match (&saved.hia_patch, kernel.as_ref()) {
+		(Some(execution), Some(kernel)) if execution.identity == *kernel.identity() => {}
+		(None, None) => {}
+		_ => bail!("restore requires the original HIA profile/kernel or original non-HIA route"),
 	}
 	let mut request = saved.request;
 	request.request_id = params.request_id;
@@ -736,13 +779,14 @@ async fn restore_with_state(params: RestoreCohortParams, state: &Path) -> Result
 			std::mem::swap(&mut edit.expected_hex, &mut edit.replacement_hex);
 		}
 	}
-	apply_with_roots(
+	apply_with_roots_using_kernel(
 		request,
 		&[root],
 		state,
 		Some(params.artifact_id),
 		Some(original_sha),
 		Boundary::None,
+		kernel,
 	)
 	.await
 }
@@ -789,3 +833,43 @@ pub(super) fn before_rename_test_hook(from: &Path, to: &Path) -> Result<()> {
 #[cfg(all(test, target_os = "linux"))]
 #[path = "weight_artifact_cohort_tests.rs"]
 mod tests;
+
+/// Explicit research entry; the registered MCP route never selects a native DLL.
+pub async fn patch_hia_research(
+	params: PatchParams,
+	kernel: Arc<hia_patch::InstalledKernel>,
+) -> Result<String> {
+	let config = super::super::runtime::runtime_config()?;
+	let roots = config.controller_workspace_roots.clone();
+	let state = config.state_dir.clone();
+	let guards = owner_guards().await?;
+	let operation = async move {
+		apply_with_roots_using_kernel(
+			params,
+			&roots,
+			&state,
+			None,
+			None,
+			Boundary::None,
+			Some(kernel),
+		)
+		.await
+	};
+	let result = tokio::time::timeout(Duration::from_secs(300), retained_transaction(guards, operation))
+		.await.context("HIA cohort response deadline exceeded; reconcile only the same request and original profile/kernel")??;
+	Ok(serde_json::to_string(&result)?)
+}
+
+/// Restores reverse words through the same original cohort journal and kernel.
+pub async fn restore_hia_research(
+	params: RestoreCohortParams,
+	kernel: Arc<hia_patch::InstalledKernel>,
+) -> Result<String> {
+	let state = super::super::runtime::runtime_config()?.state_dir.clone();
+	let guards = owner_guards().await?;
+	let operation =
+		async move { restore_with_state_using_kernel(params, &state, Some(kernel)).await };
+	let result = tokio::time::timeout(Duration::from_secs(300), retained_transaction(guards, operation))
+		.await.context("HIA cohort restore deadline exceeded; reconcile only the same request and original profile/kernel")??;
+	Ok(serde_json::to_string(&result)?)
+}

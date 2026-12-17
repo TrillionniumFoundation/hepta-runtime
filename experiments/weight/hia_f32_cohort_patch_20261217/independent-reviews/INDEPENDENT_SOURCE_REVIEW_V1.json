@@ -1,0 +1,70 @@
+{
+  "schema": "hepta.weight.hia-f32-owner-independent-source-review.v1",
+  "review_scope": "Read-only review of frozen-v1 HIA F32 assembly, direct borrowed-byte wrapper, Rust loader/cohort integration and planned synthetic owner qualifier. This is not a native owner build result, not a rerun of the 480 kernel calls, and not model-quality or production qualification.",
+  "root": "/workspace/scratch/77ebb15844ef/hia_f32_patch_v1/source-frozen-v1",
+  "source_bindings": {
+    "protocol_sha256": "7ec34c3c4caf9d26ede4cea193fea90ee96ca4afb0c6b960f8d7f42ebb52ef45",
+    "hia_source_sha256": "11fd7315976675602381f1ccb5cbde4f47bfdb82a437bef3781da21b7fa85cbb",
+    "cohort_source_sha256": "4160a9c0580bff07ed0878a623ab82ce4c64023b18a916ea3857ed23151b14d1",
+    "loader_source_sha256": "e5c272cdf0060e378d4ab400119b56031c70100ca52eceb47116c29a1d082c92",
+    "example_source_sha256": "28d346c7a7514955ddeaa73d1a5d35040f82a16b39ac522e551e16ac092b4874",
+    "qualifier_sha256": "beb9c7e3d5b96f6689e77078248fb8c4e28a3779b8fe7abdb8f2943aa60de7f1",
+    "base_cohort_sha256": "e3725d037e4ef0168931f2d9c7eb59762fb6adcf0fa554eb3d30641b46345180",
+    "compiler_commit": "0ff780faf809fc111aaa89a6531c34a2171e429a",
+    "compiler_full_read_closure_sha256": "4c6f28feef5fe9211087e97ea80890c4374362528b9ff173cc360390eeea85e4",
+    "native_480_receipt_sha256": "be607476bcfa6d0c186e49af4267413f136efff0da7e3a3e3251be47742c7fc7",
+    "kernel_elf_sha256": "3328b2689f05799479ad4f46ca501cf2d65038ce2d0747432cda6d7f2264420b"
+  },
+  "blocking_finding": {
+    "id": "F_GET_SEALS_ERROR_MUST_REJECT",
+    "source": "runtime/src/mcp/weight_artifact_hia_patch.rs::InstalledKernel::call",
+    "finding": "F_GET_SEALS 返回 -1 时，原 `(fcntl(...) & seals) != seals` 为 false，错误地通过 seal 状态检查。此前 F_ADD_SEALS 成功通常已建立实际 seal，但读取失败不能充当成功验证。",
+    "minimal_counterexample": {
+      "return_value": -1,
+      "seal_mask": 15,
+      "bitwise_result": 15,
+      "old_rejects": false
+    },
+    "required_fix": "先读取 observed_seals；observed_seals < 0 返回 last_os_error，然后才检查 observed_seals & seals == seals。",
+    "status": "实现代理已接受；应以新冻结 owner 源及新构建证据关闭，不改原 frozen-v1 或 480-call receipt。"
+  },
+  "positive_findings": [
+    "ABI 中三个 borrow 均有 1 MiB 数值范围上限，非空 null、pointer+length 溢出及任一 mutable range 与其他 range 的重叠在进入 Core 前拒绝。Rust 传入 live、分别分配的 snapshot/records/output Vec；数值 guards 本身不证明任意 native pointer 的存活。",
+    "Core 要求 n=1..1024、records=40n、snapshot=output=4n、model_size=1..2^31。每条记录先验 begin<end<=model_size、span%4=0、index<span/4，再计算 begin+4index；因此有效 offset+4<=model_size，不会发生 u64 溢出。offset >= previous_end 拒绝重复/重叠和倒序。",
+    "每条记录核验 snapshot raw word 等于 expected word，expected/replacement/bounds 均有限；numeric_rank 用真正 u32 补码运算，负数次序反转，±0 只在范围比较中归一。expected 比较仍逐位，子正规数不经过浮点运算。",
+    "validation loop 完成全部 n 行之后才 copy/write。输出与只读 inputs 分离且 records 在两遍之间不变，因此后续写入索引界由此前形状检查保证；任何已声明的 Core 拒绝状态都在首个输出写入之前返回。",
+    "Rust 原 descriptor、tensor map、逐张量/共同精确 L2 预算、完整 source/target SHA、元数据复核与原 publication/journal 路径保留。HIA 实际返回字节与已准入 replacements 再比较，只有相同才生成 ByteChange。",
+    "安装 profile 与 ELF 都按实际原始 bytes 的 SHA 绑定；retained ELF 复制到 memfd 并写 seal 后 dlopen。原 journal intent 增加实际 HIA execution/profile/kernel 身份，冲突 request_id 无法出版第二个候选。",
+    "恢复须与保存 manifest 中 HIA identity 完全一致；逆向 expected/replacement 经过同内核与原恢复事务，目标 SHA 必须回到原 source。旧 v4 journal 仍须旧 implementation binary；没有声称新 binary 可 reinterpret 旧 intent。"
+  ],
+  "boundaries": [
+    "1 MiB 指每个借用 buffer/ELF 上限，不是张量 span 上限。n<=1024 时 records<=40960 B、snapshot/output 各<=4096 B；tensor span 可至模型上限 2 GiB。",
+    "same-ID/wrong-kernel 拒绝 journal 冲突前可能已经执行私有 HIA；保证是不出版冲突 artifact，不是零内核执行。",
+    "编译器 profile 原 compiler_closure_sha256 绑定 38 个 imported module map；52 文件补证绑定 importer 之外实际被读到的资源与源文件。它们是两个不同身份范围，不能回写成原 profile 已含 52。",
+    "operator-trusted profile/ELF、loader/compiler/libc/OS/hardware 在信任边界内；SHA 是身份绑定，不是恶意 native code 沙箱或编译器语义证明。",
+    "qualify_owner 计划验证正常 patch、retry、错误输入拒绝、same-ID 身份冲突、逆向恢复以及提供旧 binary 时的 legacy reconciliation。它不覆盖任意 crash/timeout 的自动 rollback。异常没有成功 qualification receipt，必须用原 request/profile/kernel reconcile；原 incumbent 仍不被此候选 artifact 路径覆盖。",
+    "本审阅未编译 Rust，未执行 HIA、Actor、world、训练、部署或交易。实现代理报告的 v1 sha2 LowerHex 构建失败应保留原回执，v2 编译/owner qualification 另记。"
+  ],
+  "independent_metadata_checks": {
+    "F_GET_SEALS_error_counterexample": {
+      "bitwise_result": 15,
+      "negative_first_rejects": true,
+      "original_predicate_rejects": false,
+      "return_value": -1,
+      "seal_mask": 15
+    },
+    "actor_calls": 0,
+    "all_52_git_blob_match": true,
+    "all_52_lengths_match": true,
+    "all_52_sha256_match": true,
+    "failures": [],
+    "files": 52,
+    "imported_38_map_exact": true,
+    "native_calls": 0,
+    "new_scientific_entropy": 0
+  },
+  "disposition": "One required fail-closed error-handling correction; no other blocking issue found in the reviewed fixed source. Final v2 acceptance remains contingent on inspecting the exact minimal diff and actual owner build/qualification receipts.",
+  "reviewer_native_calls": 0,
+  "reviewer_actor_calls": 0,
+  "reviewer_scientific_entropy": 0
+}

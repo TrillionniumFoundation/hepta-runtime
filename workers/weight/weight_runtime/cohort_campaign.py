@@ -137,24 +137,68 @@ class CohortCampaign:
         self._verify_owner()
 
     def _verify_owner(self):
-        _pin(self.profile_path, self.profile_sha, 65536)
+        if _json(_pin(self.profile_path, self.profile_sha, 65536)) != self.profile:
+            raise HandoffError("PROFILE_IN_MEMORY_CHANGED")
         owner = self.profile["owner"]
-        if set(owner) != {"binary", "binary_sha256", "config", "config_sha256"}:
+        required = {"binary", "binary_sha256", "config", "config_sha256"}
+        if not isinstance(owner, dict) or set(owner) not in (required, required | {"hia_patch"}):
             raise HandoffError("OWNER_INSTALLATION_FIELDS")
         _pin(owner["binary"], owner["binary_sha256"], 256*1024*1024)
         config = _json(_pin(owner["config"], owner["config_sha256"], 1024*1024))
         if not isinstance(config.get("state_dir"), str) or not Path(config["state_dir"]).is_absolute():
             raise HandoffError("OWNER_STATE_ROOT")
         self.state = Path(config["state_dir"])
+        command = [owner["binary"], owner["config"]]
+        if "hia_patch" in owner:
+            installed = owner["hia_patch"]
+            if not isinstance(installed, dict) or set(installed) != {
+                "schema", "profile", "profile_sha256", "artifact", "artifact_sha256"
+            } or installed["schema"] != "hepta.weight.hia-f32-owner-installation.v1":
+                raise HandoffError("HIA_OWNER_INSTALLATION_FIELDS")
+            for key in ("profile", "artifact"):
+                value = installed[key]
+                if (not isinstance(value, str) or not Path(value).is_absolute()
+                        or str(Path(value).resolve(strict=True)) != value):
+                    raise HandoffError("HIA_OWNER_CANONICAL_PATH_REQUIRED")
+            document = _json(_pin(installed["profile"], installed["profile_sha256"], 16384))
+            if not isinstance(document, dict) or set(document) != {
+                "schema", "abi", "kernel_sha256", "hia_source_sha256", "compiler_closure_sha256",
+                "maximum_edits", "maximum_window_bytes", "lower_f32_word", "upper_f32_word"
+            }:
+                raise HandoffError("HIA_OWNER_PROFILE_FIELDS")
+            if (document["schema"] != "hepta.weight.hia-f32-patch-profile.v1"
+                    or document["abi"] != "hepta.weight.hia-f32-packed-patch.v1"
+                    or type(document["maximum_edits"]) is not int or document["maximum_edits"] != 1024
+                    or type(document["maximum_window_bytes"]) is not int
+                    or document["maximum_window_bytes"] != 1048576):
+                raise HandoffError("HIA_OWNER_PROFILE_CONTRACT")
+            for key in ("kernel_sha256", "hia_source_sha256", "compiler_closure_sha256"):
+                if not isinstance(document[key], str) or re.fullmatch("[a-f0-9]{64}", document[key]) is None:
+                    raise HandoffError("HIA_OWNER_PROFILE_SHA256")
+            bounds = []
+            for key in ("lower_f32_word", "upper_f32_word"):
+                word = document[key]
+                if type(word) is not int or not 0 <= word <= 0xffffffff or word & 0x7f800000 == 0x7f800000:
+                    raise HandoffError("HIA_OWNER_PROFILE_BOUND")
+                bounds.append(0x80000000 if word & 0x7fffffff == 0 else
+                              ((~word) & 0xffffffff if word & 0x80000000 else word ^ 0x80000000))
+            if bounds[0] > bounds[1]:
+                raise HandoffError("HIA_OWNER_PROFILE_BOUND_ORDER")
+            _pin(installed["artifact"], installed["artifact_sha256"], 1048576)
+            if installed["artifact_sha256"] != document["kernel_sha256"]:
+                raise HandoffError("HIA_OWNER_ARTIFACT_BINDING")
+            # The installation has one fixed ABI. Arbitrary argv is never accepted.
+            command.extend([installed["profile"], installed["profile_sha256"], installed["artifact"]])
+        return command
 
     def owner_call(self, request):
-        self._verify_owner()
+        command = self._verify_owner()
         raw = canonical(request)
         if len(raw) > 1024*1024:
             raise HandoffError("OWNER_REQUEST_LIMIT")
         owner = self.profile["owner"]
         try:
-            completed = subprocess.run([owner["binary"], owner["config"]], input=raw,
+            completed = subprocess.run(command, input=raw,
                                        capture_output=True, timeout=330, check=False)
         except subprocess.TimeoutExpired as error:
             self.transcript.append({"request":_json(raw), "request_sha256":sha(raw),

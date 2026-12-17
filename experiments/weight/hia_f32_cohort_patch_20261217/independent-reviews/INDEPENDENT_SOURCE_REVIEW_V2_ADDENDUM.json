@@ -1,0 +1,17 @@
+{
+  "schema": "hepta.weight.hia-f32-owner-independent-source-review.v2-addendum",
+  "prior_review_sha256": "db79679eb72597e4548fb625961c1fbd9a16a619a1a97a0d9b83624842cbbbdc",
+  "reviewed_path": "/workspace/scratch/77ebb15844ef/hia_f32_patch_v1/source-proposal-v2/src/mcp/weight_artifact_hia_patch.rs",
+  "source_sha256": "b01c2ec5be44beddd5cb17c2ff429513706543ce311749e9304429aed3ad38d9",
+  "review_method": "Read-only exact diff against frozen-v1 loader; no build or native invocation.",
+  "findings": [
+    "require_memfd_seals first rejects observed<0 using last_os_error, then checks the required bit mask; InstalledKernel::call actually uses this helper. The identified -1 fail-closed defect is corrected in source.",
+    "SHA256 digest conversion now iterates all 32 output bytes and emits two lowercase hex digits per byte; this preserves 64-character hex identity and removes the sha2 0.11 LowerHex API requirement.",
+    "The added targeted Linux unit test checks invalid fd EBADF, incomplete seals rejection, and successful complete seals on an actual memfd. This review only inspects that test; its real pass/fail belongs to the builder receipt.",
+    "No HIA assembly, wrapper ABI, numeric predicate, replacement bytes or statistical/model protocol changed in this diff."
+  ],
+  "disposition": "Required source correction closed for the stated SHA. Actual v2 Rust build and synthetic owner qualification remain separate gates; all v1 review scope limits continue to apply.",
+  "reviewer_native_calls": 0,
+  "reviewer_actor_calls": 0,
+  "reviewer_new_entropy": 0
+}
