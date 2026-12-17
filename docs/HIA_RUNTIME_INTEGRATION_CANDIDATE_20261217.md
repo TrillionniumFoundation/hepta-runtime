@@ -42,7 +42,7 @@ overlap, and no conflict resolution changes either implementation. This document
 is the only additional file in the assembly.
 
 The NDU changes retain the existing mathematical proof, build receipts,
-68,624-case arithmetic qualification, reference implementation, and historical
+68,264-case arithmetic qualification, reference implementation, and historical
 manifest unchanged. They add a separate loader follow-up and repair the
 hash-to-loaded-object identity boundary. See
 [LOADER_IDENTITY_FOLLOWUP.md](../qualification/ndu_paired_mean_eprocess_20261217_77ebb/LOADER_IDENTITY_FOLLOWUP.md).
