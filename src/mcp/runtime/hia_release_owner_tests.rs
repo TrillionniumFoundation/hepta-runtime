@@ -526,3 +526,7 @@ fn hia_retained_old_and_current_observers_share_the_original_physical_lock() {
 	observer.join().unwrap();
 	assert!(!root.path().join("jobs").exists());
 }
+
+#[cfg(unix)]
+#[path = "hia_release_owner_pin_tests.rs"]
+mod pin_tests;
