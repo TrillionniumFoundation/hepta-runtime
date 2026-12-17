@@ -78,7 +78,7 @@ impl Default for NativeJsonLimits {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
 #[cfg_attr(
-	not(target_os = "linux"),
+	all(not(target_os = "linux"), not(test)),
 	expect(
 		dead_code,
 		reason = "shared error rendering retains Linux acquisition reasons"
@@ -167,7 +167,7 @@ type Result<T> = std::result::Result<T, FileReadError>;
 
 #[derive(Debug, Default)]
 #[cfg_attr(
-	not(target_os = "linux"),
+	all(not(target_os = "linux"), not(test)),
 	expect(
 		dead_code,
 		reason = "shared object-order accessors retain the Linux parser tree contract"
@@ -186,8 +186,10 @@ enum OrderNode {
 #[derive(Debug, Default)]
 pub(super) struct ObjectOrder(OrderNode);
 
+#[cfg(any(target_os = "linux", test))]
 #[path = "rea_evidence_checkpoint_order.rs"]
 mod checkpoint_order;
+#[cfg(target_os = "linux")]
 pub(super) use checkpoint_order::StoredObjectOrder;
 
 impl ObjectOrder {
@@ -1147,6 +1149,7 @@ impl<'de> DeserializeSeed<'de> for Seed {
 		deserializer.deserialize_any(self)
 	}
 }
+#[cfg(any(target_os = "linux", test))]
 fn array_index(key: &str) -> Option<u32> {
 	if key.is_empty()
 		|| (key.len() > 1 && key.starts_with('0'))

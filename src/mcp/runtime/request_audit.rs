@@ -42,6 +42,9 @@ static READ_PINS: OnceLock<Mutex<HashMap<String, Vec<Weak<()>>>>> = OnceLock::ne
 #[path = "request_archive_batch.rs"]
 mod archive_batch;
 #[cfg(unix)]
+#[path = "request_archive_nofile.rs"]
+mod archive_nofile;
+#[cfg(unix)]
 #[path = "request_archive_store.rs"]
 mod archive_store;
 #[cfg(unix)]
@@ -1666,6 +1669,31 @@ fn begin_with_read_at(
 ) -> Result<RequestTicket> {
 	bail!("private request auditing requires Unix descriptor support")
 }
+// The capacity type contains only fixed labels and numeric resource values.
+// Preserve this one actionable error without exposing other archive failures.
+fn intent_failure(error: anyhow::Error) -> anyhow::Error {
+	#[cfg(unix)]
+	if let Some(capacity) = error.downcast_ref::<archive_nofile::CapacityError>() {
+		return anyhow::Error::new(*capacity);
+	}
+	let _ = error;
+	anyhow!("request audit intent unavailable; request was not dispatched")
+}
+
+pub(crate) fn archive_capacity_message(error: &anyhow::Error) -> Option<String> {
+	#[cfg(unix)]
+	{
+		error
+			.downcast_ref::<archive_nofile::CapacityError>()
+			.map(ToString::to_string)
+	}
+	#[cfg(not(unix))]
+	{
+		let _ = error;
+		None
+	}
+}
+
 /// Protect only an already-owned lookup target until its native read finishes.
 pub(crate) async fn begin_with_read(
 	owner: &str,
@@ -1697,9 +1725,7 @@ pub(crate) async fn begin_with_read(
 			if let Err(error) = &result {
 				trace::Span::new("begin_with_read_inner_failure", 1, Some(0)).record(Some(error));
 			}
-			result.map_err(|_| {
-				anyhow!("request audit intent unavailable; request was not dispatched")
-			})
+			result.map_err(intent_failure)
 		}
 		Err(error) => {
 			let stage = if error.is_panic() {
@@ -1747,9 +1773,7 @@ pub async fn begin(owner: &str, canonical_tool_name: &str) -> Result<RequestTick
 			if let Err(error) = &result {
 				trace::Span::new("begin_inner_failure", 1, Some(0)).record(Some(error));
 			}
-			result.map_err(|_| {
-				anyhow!("request audit intent unavailable; request was not dispatched")
-			})
+			result.map_err(intent_failure)
 		}
 		Err(error) => {
 			let stage = if error.is_panic() {

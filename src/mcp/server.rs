@@ -4107,8 +4107,13 @@ impl ServerHandler for OctofsServer {
 					},
 				)
 				.await
-				.map_err(|_| {
-					ErrorData::internal_error("request audit unavailable; dispatch refused", None)
+				.map_err(|error| {
+					let message = runtime::request_audit::archive_capacity_message(&error)
+						.map(|message| format!("{message}; dispatch refused"))
+						.unwrap_or_else(|| {
+							"request audit unavailable; dispatch refused".to_owned()
+						});
+					ErrorData::internal_error(message, None)
 				})?,
 			)
 		} else {
@@ -4338,11 +4343,13 @@ impl ServerHandler for OctofsServer {
 			}
 			let ticket = runtime::request_audit::begin_with_read(scope.owner(), "hia_read", None)
 				.await
-				.map_err(|_| {
-					ErrorData::internal_error(
-						"HIA resource audit unavailable; dispatch refused",
-						None,
-					)
+				.map_err(|error| {
+					let message = runtime::request_audit::archive_capacity_message(&error)
+						.map(|message| format!("{message}; dispatch refused"))
+						.unwrap_or_else(|| {
+							"HIA resource audit unavailable; dispatch refused".to_owned()
+						});
+					ErrorData::internal_error(message, None)
 				})?;
 			let response = hia_provider::execute(
 				"hia_resource_read",

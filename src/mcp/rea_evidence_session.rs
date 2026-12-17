@@ -62,15 +62,18 @@ pub(super) struct EvidenceSnapshot {
 }
 
 /// Opaque complete retention state, including private response-order authority.
+#[cfg(target_os = "linux")]
 pub(super) struct CheckpointSnapshot {
 	state: SessionState,
 }
 
 /// A fully authenticated checkpoint awaiting one empty-session publication.
+#[cfg(target_os = "linux")]
 pub(super) struct CheckpointCandidate {
 	state: SessionState,
 }
 
+#[cfg(target_os = "linux")]
 #[path = "rea_evidence_checkpoint_state.rs"]
 mod checkpoint;
 

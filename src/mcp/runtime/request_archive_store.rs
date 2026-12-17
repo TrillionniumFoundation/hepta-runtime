@@ -734,6 +734,7 @@ impl Archive {
 		if identity(&private_directory_metadata(&root)?) != anchor.archive {
 			bail!("request archive shard root identity changed");
 		}
+		super::archive_nofile::prepare()?;
 		let mut shards = Vec::with_capacity(SHARDS);
 		for index in 0..SHARDS {
 			let shard = Arc::new(open_at(
@@ -783,6 +784,7 @@ impl Archive {
 			return self.load_layout();
 		}
 		self.fence_at(self.root())?;
+		super::archive_nofile::prepare()?;
 		let intent = InitIntent {
 			format: 12,
 			root: self.0.root_identity,
@@ -811,6 +813,7 @@ impl Archive {
 			bail!("request archive initialization intent binding changed");
 		}
 		if intent.archive.is_none() && named_stat(self.root(), SHARD_ROOT)?.is_none() {
+			super::archive_nofile::prepare()?;
 			let component = name(SHARD_ROOT)?;
 			if unsafe { libc::mkdirat(self.root().as_raw_fd(), component.as_ptr(), 0o700) } < 0 {
 				return Err(std::io::Error::last_os_error().into());
@@ -831,6 +834,7 @@ impl Archive {
 		} else {
 			require_empty(&root)?;
 			checkpoint(InitStep::RootCreated)?;
+			super::archive_nofile::prepare()?;
 			intent.archive = Some(archive_identity);
 			persist_intent(self.root(), &intent, false)?;
 			checkpoint(InitStep::RootBound)?;
@@ -861,6 +865,7 @@ impl Archive {
 		if seen[..intent.shards.len()].iter().any(|value| !value) {
 			bail!("recorded request archive initialization directory disappeared");
 		}
+		super::archive_nofile::prepare()?;
 		for (index, present) in seen.iter().enumerate().skip(intent.shards.len()) {
 			let component = format!("{index:02x}");
 			if !*present {

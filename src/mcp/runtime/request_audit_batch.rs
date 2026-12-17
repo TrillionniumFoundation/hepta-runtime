@@ -70,6 +70,15 @@ fn failures(count: usize) -> Vec<Result<Outcome>> {
 		.map(|_| Err(anyhow!("audit cohort durability unavailable; never replay")))
 		.collect()
 }
+
+fn failures_from_error(count: usize, error: anyhow::Error) -> Vec<Result<Outcome>> {
+	if let Some(capacity) = error.downcast_ref::<super::archive_nofile::CapacityError>() {
+		return (0..count)
+			.map(|_| Err(anyhow::Error::new(*capacity)))
+			.collect();
+	}
+	failures(count)
+}
 impl Queue {
 	fn completed(&self) {
 		let mut pending = match self.pending.lock() {
@@ -156,7 +165,7 @@ impl Coordinator {
 					Ok(())
 				})
 			})
-			.unwrap_or_else(|_| failures(count))
+			.unwrap_or_else(|error| failures_from_error(count, error))
 		}))
 	}
 	fn with_processor(processor: Processor) -> Result<Self> {
