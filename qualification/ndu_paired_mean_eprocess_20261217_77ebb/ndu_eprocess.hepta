@@ -1,0 +1,91 @@
+hia-asm.v1 hepta.hia.program.v8 ndu_paired_mean_eprocess_v1
+exports(ndu_eprocess_initial,ndu_eprocess_step,ndu_eprocess_status)
+fn parameters(bound:u64,gain:u64,precision:u64,bits:u64) -> (u64) effects(trap) entry(entry)
+block entry(bound:u64,gain:u64,precision:u64,bits:u64)
+  zero:u64 = const() {"value":0}
+  maximum_bound:u64 = const() {"value":4096}
+  maximum_bits:u64 = const() {"value":49}
+  bound_zero:bool = compare.eq(bound,zero)
+  bound_large:bool = compare.gt(bound,maximum_bound)
+  gain_large:bool = compare.gt(gain,bound)
+  precision_large:bool = compare.gt(precision,maximum_bits)
+  bits_zero:bool = compare.eq(bits,zero)
+  bits_large:bool = compare.gt(bits,maximum_bits)
+  invalid0:bool = bool.or(bound_zero,bound_large)
+  invalid1:bool = bool.or(gain_large,precision_large)
+  invalid2:bool = bool.or(bits_zero,bits_large)
+  invalid3:bool = bool.or(invalid0,invalid1)
+  invalid:bool = bool.or(invalid3,invalid2)
+  branch invalid bad() exponent(precision,bits)
+block exponent(ex_precision:u64,ex_bits:u64)
+  exponent_sum:u64 = int.add.wrap(ex_precision,ex_bits)
+  exponent_max:u64 = const() {"value":49}
+  exponent_large:bool = compare.gt(exponent_sum,exponent_max)
+  branch exponent_large bad() cap(exponent_sum)
+block cap(cap_exponent:u64)
+  cap_one:u64 = const() {"value":1}
+  cap_threshold:u64 = int.shl.checked(cap_one,cap_exponent)
+  cap_value:u64 = int.add.wrap(cap_threshold,cap_one)
+  ret(cap_value)
+block bad()
+  invalid_value:u64 = const() {"value":18446744073709551615}
+  ret(invalid_value)
+end
+fn ndu_eprocess_initial(bound:u64,gain:u64,precision:u64,bits:u64) -> (u64) effects(trap) entry(entry)
+block entry(bound:u64,gain:u64,precision:u64,bits:u64)
+  cap:u64 = call(bound,gain,precision,bits) {"function":"parameters"}
+  invalid_value:u64 = const() {"value":18446744073709551615}
+  invalid:bool = compare.eq(cap,invalid_value)
+  branch invalid bad() initial(precision)
+block initial(in_precision:u64)
+  in_one:u64 = const() {"value":1}
+  initial_capital:u64 = int.shl.checked(in_one,in_precision)
+  ret(initial_capital)
+block bad()
+  bad_value:u64 = const() {"value":18446744073709551615}
+  ret(bad_value)
+end
+fn ndu_eprocess_step(capital:u64,shifted_q:u64,bound:u64,gain:u64,precision:u64,bits:u64) -> (u64) effects(trap) entry(entry)
+block entry(capital:u64,shifted_q:u64,bound:u64,gain:u64,precision:u64,bits:u64)
+  cap:u64 = call(bound,gain,precision,bits) {"function":"parameters"}
+  invalid_value:u64 = const() {"value":18446744073709551615}
+  invalid:bool = compare.eq(cap,invalid_value)
+  branch invalid bad() validate(capital,shifted_q,bound,gain,cap)
+block validate(v_capital:u64,v_shifted:u64,v_bound:u64,v_gain:u64,v_cap:u64)
+  two:u64 = const() {"value":2}
+  maximum_shifted:u64 = int.mul.wrap(two,v_bound)
+  capital_large:bool = compare.gt(v_capital,v_cap)
+  shifted_large:bool = compare.gt(v_shifted,maximum_shifted)
+  state_invalid:bool = bool.or(capital_large,shifted_large)
+  branch state_invalid bad() update(v_capital,v_shifted,v_bound,v_gain,v_cap)
+block update(u_capital:u64,u_shifted:u64,u_bound:u64,u_gain:u64,u_cap:u64)
+  product:u64 = int.mul.wrap(u_capital,u_shifted)
+  divisor:u64 = int.add.wrap(u_bound,u_gain)
+  quotient:u64 = int.div.checked(product,divisor)
+  clipped:bool = compare.gt(quotient,u_cap)
+  next_capital:u64 = select(clipped,u_cap,quotient)
+  ret(next_capital)
+block bad()
+  bad_value:u64 = const() {"value":18446744073709551615}
+  ret(bad_value)
+end
+fn ndu_eprocess_status(capital:u64,bound:u64,gain:u64,precision:u64,bits:u64) -> (u64) effects(trap) entry(entry)
+block entry(capital:u64,bound:u64,gain:u64,precision:u64,bits:u64)
+  cap:u64 = call(bound,gain,precision,bits) {"function":"parameters"}
+  invalid_value:u64 = const() {"value":18446744073709551615}
+  invalid_parameters:bool = compare.eq(cap,invalid_value)
+  invalid_capital:bool = compare.gt(capital,cap)
+  invalid:bool = bool.or(invalid_parameters,invalid_capital)
+  branch invalid bad() status(capital,cap)
+block status(s_capital:u64,s_cap:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  threshold:u64 = int.sub.wrap(s_cap,one)
+  crossed:bool = compare.ge(s_capital,threshold)
+  code:u64 = select(crossed,one,zero)
+  ret(code)
+block bad()
+  bad_code:u64 = const() {"value":2}
+  ret(bad_code)
+end
+
