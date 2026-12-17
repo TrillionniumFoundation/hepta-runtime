@@ -201,6 +201,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"hia_evaluate",
 	"hia_adopt",
 	"hia_rollback",
+	"hia_slot_status",
 	"execution_shadow_admit",
 	"effective_config",
 	"usage_stats",
@@ -727,6 +728,22 @@ impl OctofsServer {
 		context: RequestContext<RoleServer>,
 	) -> Result<CallToolResult, ErrorData> {
 		self.dispatch_hia("hia_rollback", arguments, &context).await
+	}
+
+	#[tool(
+		title = "HIA SLOT STATUS",
+		input_schema = hia_contract::input_schema("hia_slot_status"),
+		output_schema = hia_contract::output_schema("hia_slot_status"),
+		annotations(read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false),
+		description = hia_contract::description("hia_slot_status")
+	)]
+	async fn hia_slot_status(
+		&self,
+		Parameters(arguments): Parameters<serde_json::Value>,
+		context: RequestContext<RoleServer>,
+	) -> Result<CallToolResult, ErrorData> {
+		self.dispatch_hia("hia_slot_status", arguments, &context)
+			.await
 	}
 
 	#[tool(
@@ -4050,9 +4067,10 @@ impl ServerHandler for OctofsServer {
 		let enabled = runtime::config::maybe_runtime_config().is_some();
 		let known = router.get(request.name.as_ref());
 		let visible = known.is_some()
-			&& (!hia_contract::TOOLS.contains(&request.name.as_ref())
-				|| runtime::config::maybe_runtime_config()
-					.is_some_and(|config| config.hia_worker.is_some()))
+			&& (!request.name.starts_with("hia_")
+				|| (hia_contract::TOOLS.contains(&request.name.as_ref())
+					&& runtime::config::maybe_runtime_config()
+						.is_some_and(|config| config.hia_worker.is_some())))
 			&& if enabled {
 				request.name.as_ref() != "shell"
 			} else {
@@ -4233,9 +4251,10 @@ impl ServerHandler for OctofsServer {
 			.list_all()
 			.into_iter()
 			.filter(|tool| {
-				if hia_contract::TOOLS.contains(&tool.name.as_ref())
-					&& runtime::config::maybe_runtime_config()
-						.is_none_or(|config| config.hia_worker.is_none())
+				if tool.name.starts_with("hia_")
+					&& (!hia_contract::TOOLS.contains(&tool.name.as_ref())
+						|| runtime::config::maybe_runtime_config()
+							.is_none_or(|config| config.hia_worker.is_none()))
 				{
 					return false;
 				}

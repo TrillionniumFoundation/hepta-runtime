@@ -201,7 +201,8 @@ fn open_at(parent: &File, name: &str, flags: i32, mode: u32) -> Result<File> {
 			parent.as_raw_fd(),
 			name.as_ptr(),
 			flags | libc::O_CLOEXEC | libc::O_NOFOLLOW,
-			mode as libc::mode_t,
+			// C variadic arguments require promotion when mode_t is u16 (Darwin).
+			mode as libc::c_uint,
 		)
 	};
 	if descriptor < 0 {

@@ -25,7 +25,7 @@ fn binding() -> String {
 }
 
 fn private_root() -> tempfile::TempDir {
-	let root = tempfile::tempdir().unwrap();
+	let root = crate::mcp::runtime::test_support::physical_tempdir().unwrap();
 	fs::set_permissions(root.path(), fs::Permissions::from_mode(0o700)).unwrap();
 	root
 }

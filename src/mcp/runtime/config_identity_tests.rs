@@ -338,22 +338,64 @@ fn invalid_instance_name_cannot_create_a_receipt_namespace() {
 }
 
 #[test]
-fn normalized_non_utf8_config_fails_opt_in_receipt_without_changing_default_semantics() {
-	let root = tempfile::tempdir().unwrap();
+fn non_utf8_state_path_refusal_preserves_the_observed_installation_boundary() {
+	let root = crate::mcp::runtime::test_support::physical_tempdir().unwrap();
 	let non_utf8 = root
 		.path()
 		.join(std::ffi::OsString::from_vec(b"state-\xff".to_vec()));
-	fs::create_dir(&non_utf8).unwrap();
-	fs::set_permissions(&non_utf8, fs::Permissions::from_mode(0o700)).unwrap();
+	let directory_supported = match fs::create_dir(&non_utf8) {
+		Ok(()) => {
+			fs::set_permissions(&non_utf8, fs::Permissions::from_mode(0o700)).unwrap();
+			true
+		}
+		Err(error) if error.raw_os_error() == Some(libc::EILSEQ) => false,
+		Err(error) => panic!("unexpected non-UTF-8 fixture creation failure: {error}"),
+	};
 	let link = root.path().join("state-link");
 	symlink(&non_utf8, &link).unwrap();
 	let (_, _, loaded) = loaded_at(root.path(), &link);
 	let runtime = OnceLock::new();
 	let owner = OnceLock::new();
-	assert!(init_runtime_with_private_receipt_at(loaded, &runtime, &owner).is_err());
-	assert_eq!(runtime.get().unwrap().config.state_dir, non_utf8);
-	assert!(owner.get().is_some());
-	assert!(!non_utf8.join("startup-receipts").exists());
+	let error = init_runtime_with_private_receipt_at(loaded, &runtime, &owner).unwrap_err();
+	if directory_supported {
+		assert_eq!(runtime.get().unwrap().config.state_dir, non_utf8);
+		assert!(owner.get().is_some());
+		assert!(error.downcast_ref::<serde_json::Error>().is_some());
+		assert!(!non_utf8.join("startup-receipts").exists());
+		println!("non-UTF-8 directory supported: original normalization and installed receipt refusal observed");
+	} else {
+		// This filesystem rejected the byte path before Runtime initialization.
+		// Exercise the real refusal through its ASCII symlink, without claiming
+		// the unavailable directory completed normalization or installation.
+		assert!(runtime.get().is_none());
+		assert!(owner.get().is_none());
+		let mut names: Vec<_> = fs::read_dir(root.path())
+			.unwrap()
+			.map(|entry| entry.unwrap().file_name().into_string().unwrap())
+			.collect();
+		names.sort();
+		assert_eq!(names, ["runtime.json", "state-link"]);
+		println!(
+			"filesystem EILSEQ preceded initialization; no owner or receipt installed: {error:#}"
+		);
+	}
+}
+
+#[test]
+fn non_utf8_installed_config_refuses_receipt_with_exact_serialization_error() {
+	let root = crate::mcp::runtime::test_support::physical_tempdir().unwrap();
+	let (runtime, owner) = installed_at(root.path());
+	let mut installed = runtime.into_inner().unwrap();
+	let original_state = installed.config.state_dir.clone();
+	// A synthetic normalized value tests this encoding boundary on filesystems
+	// that cannot themselves create the byte path. No path is converted lossily.
+	installed.config.state_dir = root
+		.path()
+		.join(std::ffi::OsString::from_vec(b"state-\xff".to_vec()));
+	let error =
+		unix::publish_instance(&installed, owner.get().unwrap(), "a".repeat(32)).unwrap_err();
+	assert!(error.downcast_ref::<serde_json::Error>().is_some());
+	assert!(!original_state.join("startup-receipts").exists());
 }
 
 #[test]

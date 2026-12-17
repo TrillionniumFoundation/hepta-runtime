@@ -10,7 +10,7 @@ use std::os::{fd::AsRawFd, unix::fs::MetadataExt};
 pub(super) const SHARD_ROOT: &str = "request-archive-v12";
 pub(super) const SHARD_ANCHOR: &str = ".request-archive-v12-anchor.json";
 pub(super) const SHARD_INTENT: &str = ".request-archive-v12-init.json";
-const SHARDS: usize = 256;
+const SHARDS: usize = super::super::descriptor_budget::ARCHIVE_SHARDS;
 const FLAT_DIRECTORY_LIMIT: u64 = 64 * 1024 * 1024;
 const MAX_ANCHOR_BYTES: usize = 64 * 1024;
 
@@ -725,6 +725,7 @@ impl Archive {
 		{
 			bail!("request archive layout binding changed");
 		}
+		super::super::descriptor_budget::prepare_archive_layout("load request archive layout")?;
 		let root = Arc::new(open_at(
 			self.root(),
 			SHARD_ROOT,
@@ -783,6 +784,7 @@ impl Archive {
 			return self.load_layout();
 		}
 		self.fence_at(self.root())?;
+		super::super::descriptor_budget::prepare_archive_layout("create request archive layout")?;
 		let intent = InitIntent {
 			format: 12,
 			root: self.0.root_identity,
@@ -810,6 +812,7 @@ impl Archive {
 		{
 			bail!("request archive initialization intent binding changed");
 		}
+		super::super::descriptor_budget::prepare_archive_layout("resume request archive layout")?;
 		if intent.archive.is_none() && named_stat(self.root(), SHARD_ROOT)?.is_none() {
 			let component = name(SHARD_ROOT)?;
 			if unsafe { libc::mkdirat(self.root().as_raw_fd(), component.as_ptr(), 0o700) } < 0 {
@@ -1264,3 +1267,7 @@ impl Archive {
 #[cfg(test)]
 #[path = "request_archive_store_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "request_archive_descriptor_tests.rs"]
+mod descriptor_tests;

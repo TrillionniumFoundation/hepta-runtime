@@ -21,7 +21,7 @@ class HiaCatalogTests(unittest.TestCase):
     def test_complete_registered_catalog_and_frozen_contract_still_match(self):
         actual = registered_tools()
         # JSON object order is not part of identity. Unrelated tool families
-        # remain outside this explicit eleven-tool contract.
+        # remain outside the selected HIA family contract.
         reordered = json.loads(json.dumps(actual, sort_keys=True))
         self.assertEqual(verify_native({"result": {"tools": reordered}}), actual)
         extra = {"name": "unrelated_tool"}
@@ -127,19 +127,51 @@ class BuildContractProfileTests(unittest.TestCase):
     def test_c703_is_an_explicit_exact_catalog_not_a_union_or_default_replacement(self):
         import hashlib
         from hia_mcp_catalog import catalog_path
-        # Default catalog source: 4bc0f4e2e06e4372abb40f26530fe15b20509ee7.
+        # The current family adds the keyed slot snapshot and the explicit
+        # scoped scalar-call checker method to its reviewed output schema.
         # The explicit C703 build contract remains a distinct, unchanged file.
         expected = {
-            "default": "ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29",
+            "default": "96718468897a64b9518bb886ce846f23319c9f446d4f87f97e67d57607abe771",
             "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
         }
         for profile, pin in expected.items():
             self.assertEqual(hashlib.sha256(catalog_path(profile).read_bytes()).hexdigest(), pin)
             tools = registered_tools(profile)
-            self.assertEqual(len(tools), 11)
+            self.assertEqual(len(tools), 12 if profile == "default" else 11)
             self.assertEqual(verify_native({"tools": tools}, profile), tools)
             ToolContract(freeze(profile)).verify_integrity()
         self.assertEqual(freeze(), freeze("default"))
+
+    def test_slot_status_and_call_checker_preserve_original_contract_boundaries(self):
+        import hashlib
+        old_bytes = (ROOT / "src/mcp/hia_tool_catalog_retained_ecba_v1.json").read_bytes()
+        self.assertEqual(hashlib.sha256(old_bytes).hexdigest(),
+                         "ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29")
+        old = json.loads(old_bytes)["tools"]
+        current = {tool["name"]: tool for tool in registered_tools()}
+        self.assertEqual(len(old), 11)
+        for tool in old:
+            with self.subTest(tool=tool["name"]):
+                actual = dict(current[tool["name"]])
+                actual.pop("title")
+                expected = copy.deepcopy(tool)
+                if tool["name"] == "hia_verify":
+                    result = expected["outputSchema"]["properties"]["result"]
+                    for branch in (result, result["allOf"][0]["else"]):
+                        methods = branch["properties"]["checks"]["items"]["properties"][
+                            "checker"]["properties"]["method"]["enum"]
+                        method = "independent_scalar_call_supplied_elf_validation"
+                        self.assertNotIn(method, methods)
+                        methods.insert(methods.index("independent_selfhost_scalar_shared_validation"),
+                                       method)
+                self.assertEqual(actual, expected)
+        status = current["hia_slot_status"]
+        self.assertEqual(set(status["inputSchema"]["required"]),
+                         {"catalog_sha256", "request_key", "target_slot"})
+        self.assertIs(status["inputSchema"]["additionalProperties"], False)
+        self.assertIs(status["annotations"]["readOnlyHint"], True)
+        self.assertIs(status["annotations"]["destructiveHint"], False)
+        self.assertNotIn("hia_slot_status", {tool["name"] for tool in registered_tools("c703-native-v1")})
 
     def test_default_profile_preserves_the_reviewed_leaf_and_arm_result_contracts(self):
         import hashlib
@@ -159,7 +191,16 @@ class BuildContractProfileTests(unittest.TestCase):
                 branch, = result["allOf"]
                 self.assertEqual(branch["if"], {
                     "required": ["typed_scalar_workspace_profile"]})
-                self.assertEqual(hashlib.sha256(canonical(branch["else"])).hexdigest(), pin)
+                original = copy.deepcopy(branch["else"])
+                if name == "hia_verify":
+                    methods = original["properties"]["checks"]["items"]["properties"][
+                        "checker"]["properties"]["method"]["enum"]
+                    method = "independent_scalar_call_supplied_elf_validation"
+                    self.assertEqual(methods.count(method), 1)
+                    methods.remove(method)
+                # Removing only the explicitly added method must recover the
+                # complete original leaf/ARM schema with its independent pin.
+                self.assertEqual(hashlib.sha256(canonical(original)).hexdigest(), pin)
 
     def test_other_build_contract_cannot_pass_actual_registration_comparison(self):
         for selected, other in (("default", "c703-native-v1"), ("c703-native-v1", "default")):

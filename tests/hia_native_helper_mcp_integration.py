@@ -3545,8 +3545,8 @@ def typed_workspace_mcp_scene(session, *, selection, snapshots, pins, compiler_s
         snapshots=snapshots, pins=pins, compiler_sha256=compiler_sha256)
     catalog = read(manifest["resources"]["tool_catalog"], "catalog")
     require(sha256(catalog).hexdigest() == pins["catalog_sha256"]
-            and len(json.loads(catalog)["tools"]) == 11,
-            "Typed discovery changed the exact eleven-tool catalog")
+            and len(json.loads(catalog)["tools"]) == 12,
+            "Typed discovery changed the exact twelve-tool catalog")
     guide = read(manifest["resources"]["typed_workspace_elf_guide"], "guide")
     require(b"core-workspace-json.v1" in guide, "Typed discovery omitted its workspace guide")
     examples = read_json(manifest["resources"]["examples"], "examples")
@@ -3660,6 +3660,7 @@ def typed_workspace_mcp_scene(session, *, selection, snapshots, pins, compiler_s
         ("hia_rollback", session.arguments(target_slot=target_slot,
             expected_current={"generation": "0", "epoch": "0"}, retained_generation="0",
             reason="Typed ELF remains unexecuted")),
+        ("hia_slot_status", session.arguments(context=False, target_slot=target_slot)),
     ]
     for tool, arguments in requests:
         response = client.call(tool, arguments, expected_status="rejected")
@@ -3702,6 +3703,231 @@ def typed_workspace_mcp_scene(session, *, selection, snapshots, pins, compiler_s
                   "model_learning_or_net_benefit_measured": False}}
 
 
+
+NATIVE_SLOT_STATUS_COMPONENTS = (
+    {"role": "journal", "selector": "HEPTA_HIA_AGENT_JOURNAL_MANIFEST",
+     "schema": "hepta.hia.agent-journal-native.v2",
+     "build_schema": "hepta.hia.agent-journal-build.v1",
+     "source": "examples/hia_bootstrap/agent_journal.hepta",
+     "activation_field": "production_activated"},
+    {"role": "slot_ledger", "selector": "HEPTA_HIA_SLOT_LEDGER_MANIFEST",
+     "schema": "hepta.hia.slot-ledger-native.v1",
+     "build_schema": "hepta.hia.slot-ledger-build.v1",
+     "source": "examples/hia_bootstrap/slot_ledger.hepta",
+     "activation_field": "source_selected_service_activated"},
+)
+
+
+def inspect_native_slot_status_components(directory, *, compiler_sha256,
+                                          cold_report_sha256, cold_profile,
+                                          source_manifest, source_inputs):
+    """Bind both public-builder outputs without executing either supplied image."""
+    identities, inventory = {}, {}
+    for component in NATIVE_SLOT_STATUS_COMPONENTS:
+        role = component["role"]
+        root = directory / role
+        manifest_path = root / "manifest.json"
+        require(not root.is_symlink() and root.is_dir()
+                and not manifest_path.is_symlink() and manifest_path.is_file(),
+                "native slot-status component lacks its ordinary private manifest")
+        manifest_raw = manifest_path.read_bytes()
+        require(0 < len(manifest_raw) <= 16384, "native slot-status manifest exceeds its bound")
+        manifest = json.loads(manifest_raw)
+        require(type(manifest) is dict and set(manifest) == {
+                    "schema", "source_sha256", "image_path", "image_sha256", "compiler_sha256"}
+                and manifest["schema"] == component["schema"]
+                and manifest["source_sha256"] == source_manifest[component["source"]]
+                and manifest["compiler_sha256"] == compiler_sha256
+                and type(manifest["image_path"]) is str
+                and Path(manifest["image_path"]).name == manifest["image_path"]
+                and manifest["image_path"] not in {"", ".", ".."},
+                "native slot-status manifest changed source, compiler or relative image")
+        image_path = root / manifest["image_path"]
+        require(not image_path.is_symlink() and image_path.is_file()
+                and image_path.resolve() == image_path,
+                "native slot-status image escaped its private component directory")
+        image_raw = image_path.read_bytes()
+        require(bool(image_raw) and sha256(image_raw).hexdigest() == manifest["image_sha256"],
+                "native slot-status image differs from its manifest")
+        build_path = root / "build.json"
+        require(not build_path.is_symlink() and build_path.is_file(),
+                "native slot-status builder omitted its original receipt")
+        build_raw = build_path.read_bytes()
+        build = json.loads(build_raw)
+        require(type(build) is dict and build.get("schema") == component["build_schema"]
+                and build.get("status") == "NATIVE_CANDIDATE_BUILT"
+                and build.get("manifest") == manifest
+                and build.get("cold_report_sha256") == cold_report_sha256
+                and build.get("profile") == cold_profile
+                and build.get("source_manifest") == source_manifest
+                and build.get(component["activation_field"]) is False
+                and build.get("all_input_equivalence_proved") is False
+                and build.get("whole_stack_rewritten_in_hia") is False
+                and type(build.get("native_compile_receipt")) is dict,
+                "native slot-status component is not a matching-source cold build")
+        receipt = build["native_compile_receipt"]
+        require(receipt.get("status") == "returned"
+                and type(receipt.get("abi_status")) is int and receipt["abi_status"] == 0
+                and type(receipt.get("core_u32")) is int and receipt["core_u32"] == len(image_raw)
+                and receipt.get("source_unchanged") is True
+                and receipt.get("forbidden_compiler_modules_loaded") == []
+                and receipt.get("input_sha256") == source_inputs[role]["sha256"] == manifest["source_sha256"]
+                and type(receipt.get("input_bytes")) is int
+                and receipt["input_bytes"] == source_inputs[role]["bytes"]
+                and receipt.get("artifact_sha256") == compiler_sha256
+                and receipt.get("format") == "flat-x86-64"
+                and receipt.get("produced_image") == str(image_path)
+                and type(receipt.get("produced_bytes")) is int
+                and receipt["produced_bytes"] == len(image_raw)
+                and receipt.get("produced_sha256") == manifest["image_sha256"],
+                "native slot-status compile receipt changed its original source or image")
+        identities[role] = {"schema": component["schema"],
+            "selector": component["selector"], "manifest_path": str(manifest_path),
+            "manifest_sha256": sha256(manifest_raw).hexdigest(),
+            "source_sha256": manifest["source_sha256"], "image_path": str(image_path),
+            "image_sha256": manifest["image_sha256"], "compiler_sha256": compiler_sha256}
+        for label, path, raw in (("manifest", manifest_path, manifest_raw),
+                                 ("image", image_path, image_raw), ("build", build_path, build_raw)):
+            inventory[role + "/" + label] = {
+                "path": str(path), "bytes": len(raw), "sha256": sha256(raw).hexdigest()}
+    return {"identities": identities, "files": inventory}
+
+
+def prepare_native_slot_status_components(hepta, output, compiler, cold_report, environment):
+    """Compile only this added scene's two owners from the already admitted B3."""
+    started = time.monotonic()
+    deadline = started + 60
+    directory = output / "native-slot-status"
+    directory.mkdir(mode=0o700)
+    compiler_sha256 = digest(compiler)
+    cold_bytes = cold_report.read_bytes()
+    qualification = json.loads(cold_bytes)
+    source_manifest = qualification["source_manifest"]
+    source_inputs = {component["role"]: {"bytes": (hepta / component["source"]).stat().st_size,
+        "sha256": digest(hepta / component["source"])} for component in NATIVE_SLOT_STATUS_COMPONENTS}
+    require(all(source_inputs[component["role"]]["sha256"] == source_manifest[component["source"]]
+                for component in NATIVE_SLOT_STATUS_COMPONENTS),
+            "native slot-status component differs from the admitted cold source map")
+    code = (
+        "import json,sys; from pathlib import Path; "
+        "sys.path.insert(0,sys.argv[1]); "
+        "from tools.build_hia_json_preflight import build as journal; "
+        "from tools.build_hia_slot_ledger import build as ledger; "
+        "root,compiler,cold=map(Path,sys.argv[2:]); "
+        "a=journal(root/'journal',compiler,cold,candidate='agent-journal'); "
+        "b=ledger(root/'slot_ledger',compiler,cold); "
+        "print(json.dumps({'journal_manifest':str(a),'slot_ledger_manifest':str(b)},sort_keys=True))"
+    )
+    completed = retained_selfhost_command(
+        [sys.executable, "-B", "-I", "-c", code, str(hepta), str(directory),
+         str(compiler), str(cold_report)],
+        directory=directory, label="matching-cold-slot-components", environment=environment,
+        timeout=deadline - time.monotonic() - 3, working_directory=hepta)
+    require(type(completed.stdout) is bytes and type(completed.stderr) is bytes
+            and completed.returncode == 0 and completed.stderr == b"",
+            "native slot-status preparation failed; preserve its original result")
+    require(json.loads(completed.stdout) == {
+                role + "_manifest": str(directory / role / "manifest.json")
+                for role in ("journal", "slot_ledger")},
+            "native slot-status builders selected different component paths")
+    require(digest(compiler) == compiler_sha256 and cold_report.read_bytes() == cold_bytes,
+            "native slot-status preparation changed its original cold inputs")
+    inspected = inspect_native_slot_status_components(directory, compiler_sha256=compiler_sha256,
+        cold_report_sha256=sha256(cold_bytes).hexdigest(), cold_profile=qualification["profile"],
+        source_manifest=source_manifest, source_inputs=source_inputs)
+    require(time.monotonic() < deadline, "native slot-status preparation exhausted its 60-second cap")
+    result = {"schema": "hepta.runtime.native-slot-status-preparation.v1",
+        "status": "PASS", **inspected, "compiler_sha256": compiler_sha256,
+        "cold_report_sha256": sha256(cold_bytes).hexdigest(), "cold_profile": qualification["profile"],
+        "source_manifest": source_manifest, "source_inputs": source_inputs,
+        "wall_budget_seconds": 60, "elapsed_seconds": time.monotonic() - started,
+        "native_slot_status_observed": False, "all_input_equivalence_proved": False,
+        "whole_worker_native": False, "production_activated": False}
+    write_json(directory / "preparation.json", result)
+    return directory, result
+
+
+def validate_native_slot_status_observation(response, *, arguments, identities, expected_snapshot):
+    """Require both actual component observations; a selected bundle alone is insufficient."""
+    require(type(response) is dict and response.get("status") == "completed"
+            and "error" not in response and "operation" not in response
+            and type(response.get("result")) is dict,
+            "native slot-status response is not one complete observation")
+    result = response["result"]
+    require(all(result.get(field) == arguments[field]
+                for field in ("catalog_sha256", "request_key", "target_slot"))
+            and result.get("snapshot_is_adoption_authority") is False
+            and type(result.get("present")) is bool
+            and type(result.get("in_flight_leases")) is int
+            and 0 <= result["in_flight_leases"] <= (1 << 64) - 1,
+            "native slot-status lost its original request or observation boundary")
+    require(type(result.get("current")) is dict and set(result["current"]) == {"generation", "epoch"}
+            and all(type(value) is str and re.fullmatch(r"0|[1-9][0-9]{0,19}", value)
+                    and int(value) <= (1 << 64) - 1 for value in result["current"].values()),
+            "native slot-status current version is not exact u64 text")
+    require(all(result.get(field) == expected_snapshot[field] for field in (
+                "target_slot", "current", "active_artifact", "context", "in_flight_leases",
+                "snapshot_is_adoption_authority"))
+            and result["present"] is (expected_snapshot["active_artifact"] is not None),
+            "native slot-status differs from the independently observed slot and lease state")
+    if not result["present"]:
+        require(result["current"] == {"generation": "0", "epoch": "0"}
+                and result["active_artifact"] is None and result["context"] is None
+                and result["in_flight_leases"] == 0,
+                "native slot-status confused an invalid or present row with absence")
+    observed = result.get("native_observation")
+    require(type(observed) is dict and observed.get("observation_scope") == "original_request"
+            and observed.get("is_formal_proof") is False
+            and observed.get("execution_authority_granted") is False,
+            "native slot-status provenance gained replay, proof or execution authority")
+    for role in ("journal", "slot_ledger"):
+        component = observed.get(role)
+        require(type(component) is dict
+                and all(component.get(field) == identities[role][field]
+                        for field in ("schema", "manifest_sha256", "source_sha256", "image_sha256")),
+                "native slot-status omitted or rebound the actual selected " + role)
+    journal = observed["journal"]
+    ledger = observed["slot_ledger"]
+    require(type(journal.get("tool_ordinal")) is int and journal["tool_ordinal"] == 13
+            and type(journal.get("stage")) is int and journal["stage"] == 5
+            and type(journal.get("action")) is int and journal["action"] == 1
+            and journal.get("request_digest") == sha256(encoded({
+                "tool": "hia_slot_status", "arguments": arguments})).hexdigest()
+            and type(journal.get("state_sha256")) is str
+            and re.fullmatch(r"[0-9a-f]{64}", journal["state_sha256"]) is not None
+            and type(ledger.get("opcode")) is int and ledger["opcode"] == 2
+            and type(ledger.get("receipt_sha256")) is str
+            and re.fullmatch(r"[0-9a-f]{64}", ledger["receipt_sha256"]) is not None,
+            "native slot-status lacks its actual journal-13 and slot-ledger-2 observations")
+    return result
+
+
+def validate_slot_status_conflict(recorded, arguments):
+    """A transport outage or unrelated rejection cannot qualify key-conflict handling."""
+    require(type(recorded) is dict and type(recorded.get("request")) is dict
+            and type(recorded.get("response")) is dict,
+            "slot-status conflict has no complete MCP request/error record")
+    request, response = recorded["request"], recorded["response"]
+    error = response.get("error")
+    require(request.get("jsonrpc") == response.get("jsonrpc") == "2.0"
+            and type(request.get("id")) is int and request["id"] > 0
+            and type(response.get("id")) is int and response["id"] == request["id"]
+            and request.get("method") == "tools/call"
+            and request.get("params") == {"name": "hia_slot_status", "arguments": arguments}
+            and "result" not in response
+            and type(error) is dict and type(error.get("code")) is int and error["code"] == -32603
+            and error.get("data") == {"code": "HIA_OWNER_UNAVAILABLE", "tool": "hia_slot_status",
+                "request_key": arguments["request_key"], "retry_action": "observe_original"},
+            "slot-status conflict is not the bound native-owner MCP refusal")
+    owner_key = "hia-agent-" + sha256(encoded({
+        "tool": "hia_slot_status", "key": arguments["request_key"]})).hexdigest()
+    require(type(error.get("message")) is str
+            and ("idempotency key `" + owner_key + "` is already bound to a different request")
+                in error["message"],
+            "slot-status conflict was replaced by an unrelated owner failure")
+    return error
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime", type=Path, required=True)
@@ -3712,6 +3938,8 @@ def main(argv=None):
     parser.add_argument("--cold-report", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--allow-disposable-sshd", action="store_true")
+    parser.add_argument("--native-slot-status", action="store_true",
+                        help="Also qualify keyed slot snapshots through the actual native journal and slot ledger")
     parser.add_argument("--selfhost-object-producer", action="store_true",
                         help="Also qualify the pinned standalone selfhost object path")
     parser.add_argument("--selfhost-scalar-shared-producer", action="store_true",
@@ -3783,6 +4011,8 @@ def main(argv=None):
     selfhost_leaf_execution_client = None
     leaf_execution_consumer = None
     hosted_clients = []
+    native_slot_clients = []
+    native_slot_consumer = None
     config_path = None
     cleanup_errors = []
     started = time.monotonic_ns()
@@ -6381,6 +6611,242 @@ def main(argv=None):
             report["checks"]["typed_workspace_restart_replay_keeps_original_owner"] = True
             save()
 
+
+        if args.native_slot_status:
+            close_transport()
+            check_import_sources()
+            slot_output, slot_preparation = prepare_native_slot_status_components(
+                hepta, output, compiler, args.cold_report.resolve(), env)
+            native_slot = {"status": "STARTED", "preparation": slot_preparation,
+                "scope": {"transport": "actual_stdio_mcp_and_loopback_openssh",
+                    "journal_tool_ordinal": 13, "slot_ledger_opcode": 2,
+                    "original_identity_only_scene_preserved": True,
+                    "original_eleven_tool_loop_preserved": True,
+                    "worker_json_sqlite_and_business_effects_hosted": True,
+                    "whole_worker_native": False, "production_deployed": False,
+                    "formal_proof": False, "execution_authority_granted": False}}
+            report["native_slot_status"] = native_slot
+            save()
+            slot_bundle = slot_output / "native-helpers.json"
+            write_json(slot_bundle, {"schema": "hepta.hia.native-helpers.v1",
+                "target": "linux-x86_64-lp64", "abi": "hia-byte-six-argument-v1",
+                "helpers": [{"selector": "HEPTA_HIA_AGENT_IDENTITY_MANIFEST",
+                    "manifest_path": str(manifest), "manifest_sha256": digest(manifest)}] + [
+                    {"selector": component["selector"],
+                     "manifest_path": slot_preparation["identities"][component["role"]]["manifest_path"],
+                     "manifest_sha256": slot_preparation["identities"][component["role"]]["manifest_sha256"]}
+                    for component in NATIVE_SLOT_STATUS_COMPONENTS]})
+            slot_bundle_sha = digest(slot_bundle)
+            slot_worker_command = [sys.executable, "-B", "-E", "-s", "-m", "hepta.hia_agent_worker",
+                "--installation-manifest", "--native-helpers-manifest", str(slot_bundle),
+                "--expected-native-helpers-sha256", slot_bundle_sha]
+            slot_installed = subprocess.run(slot_worker_command, cwd=hepta, env=env,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)
+            (slot_output / "installation.stdout.json").write_bytes(slot_installed.stdout)
+            (slot_output / "installation.stderr.log").write_bytes(slot_installed.stderr)
+            require(slot_installed.returncode == 0 and slot_installed.stderr == b"",
+                    "real worker rejected the explicitly selected journal and slot-ledger bundle")
+            slot_pins = json.loads(slot_installed.stdout)
+            require(type(slot_pins) is dict and set(slot_pins) == {
+                        "worker_sha256", "backend_sha256", "catalog_sha256", "native_helpers_sha256"}
+                    and all(type(value) is str and re.fullmatch(r"[0-9a-f]{64}", value)
+                            for value in slot_pins.values())
+                    and slot_pins["worker_sha256"] == pins["worker_sha256"]
+                    and slot_pins["catalog_sha256"] == pins["catalog_sha256"]
+                    and slot_pins["native_helpers_sha256"] == slot_bundle_sha,
+                    "native slot-status installation lost the selected source, catalog or helper bundle")
+            slot_config = copy.deepcopy(config)
+            slot_controller = private / "native-slot-status-controller-state"
+            slot_state = private / "native-slot-status-worker-state"
+            slot_config["state_dir"] = str(slot_controller)
+            slot_config["hosts"]["loopback"]["remote_state_dir"] = str(
+                private / "native-slot-status-owner-state")
+            slot_config["hia_worker"].update(slot_pins, state_root=str(slot_state),
+                native_helpers_manifest=str(slot_bundle))
+            slot_config_path = output / "native-slot-status-runtime-config.json"
+            write_json(slot_config_path, slot_config)
+            native_slot.update(installation=slot_pins, runtime_config=slot_config,
+                               bundle_sha256=slot_bundle_sha)
+            native_slot_consumer = Consumer(
+                [sys.executable, "-I", "-B", str(Path(__file__).resolve()), "--consumer",
+                 "--hepta", str(hepta), "--bundle", str(slot_bundle), "--bundle-sha256", slot_bundle_sha,
+                 "--state-root", str(slot_state), "--artifact-root", str(inputs),
+                 "--import-cache", str(private / "native-slot-status-consumer-import-cache")],
+                cwd=hepta, env=ssh.env, output=slot_output, journal=journal)
+            native_slot_probe = native_slot_consumer.result("probe")
+            require(native_slot_probe == {"u64_max": 18446744073709551615, "u64_overflow": None,
+                        "lowercase_digest": True, "uppercase_digest": False, "installation": slot_pins},
+                    "native slot-status consumer selected different installed bytes")
+            native_slot["identity_probe"] = native_slot_probe
+            transport = open_transport(slot_config_path)
+            slot_listing = transport.list_tools()
+            verify_native(slot_listing)
+            native_slot["tools_list"] = slot_listing
+            slot_campaign = campaign_binding("native-slot-status-" + args.expected_runtime_source[:12]
+                                            + "-" + args.expected_hepta_source[:12])
+            native_slot["campaign"] = slot_campaign
+            status_client = ToolClient(checked_call, catalog_path=catalog_path,
+                journal=lambda event: record(journal, {"native_slot_status": True, **event}))
+            native_slot_clients.append(status_client)
+            native_slot["status_calls"] = status_client.records
+            observations = {}
+            native_slot["observations"] = observations
+            slot_fields = ("target_slot", "current", "active_artifact", "context",
+                           "in_flight_leases", "snapshot_is_adoption_authority")
+
+            def local_slot_snapshot():
+                observed = native_slot_consumer.result("inspect", slot=slot_campaign["target_slot"])
+                return {field: observed[field] for field in slot_fields}
+
+            def observe_native_slot(label):
+                require(label not in observations, "a fresh slot observation label was reused")
+                arguments = {"catalog_sha256": slot_pins["catalog_sha256"],
+                    "request_key": slot_campaign["request_prefix"] + "/slot-status/" + label,
+                    "target_slot": slot_campaign["target_slot"]}
+                before = local_slot_snapshot()
+                response = status_client.call("hia_slot_status", arguments)
+                after = local_slot_snapshot()
+                require(before == after, "slot-status observation changed slot or lease state")
+                validate_native_slot_status_observation(response, arguments=arguments,
+                    identities=slot_preparation["identities"], expected_snapshot=before)
+                observations[label] = {"arguments": arguments, "response": response,
+                    "independent_snapshot_before": before, "independent_snapshot_after": after}
+                save()
+                return response
+
+            missing_response = observe_native_slot("missing")
+            require(missing_response["result"]["present"] is False,
+                    "new private slot-status scene did not begin with an absent slot")
+
+            def native_slot_qualified_call(tool, arguments):
+                if tool != "hia_rollback":
+                    return checked_call(tool, arguments)
+                lease = native_slot_consumer.result("acquire", slot=arguments["target_slot"])
+                require(lease["generation"] == arguments["expected_current"]["generation"],
+                        "native slot-status consumer did not pin the adopted generation")
+                before = native_slot_consumer.result("invoke", lease=lease)
+                invocation_matches(before, lease)
+                held = observe_native_slot("held-before-rollback")
+                require(held["result"]["current"] == arguments["expected_current"]
+                        and held["result"]["in_flight_leases"] == 1,
+                        "native slot-status did not capture the held current generation")
+                response = checked_call(tool, arguments)
+                require(response.get("status") == "completed", "native-journal rollback did not complete")
+                retained = native_slot_consumer.result("invoke", lease=lease)
+                invocation_matches(retained, lease)
+                ids = job_ids(transport, journal)
+                replay = status_client.call("hia_slot_status",
+                    observations["held-before-rollback"]["arguments"])
+                require(replay == held and job_ids(transport, journal) == ids,
+                        "same slot-status key refreshed its snapshot or launched a second owner")
+                fresh = observe_native_slot("held-after-rollback")
+                require(fresh["result"]["current"] == response["result"]["current"]
+                        and fresh["result"]["current"]["epoch"] != held["result"]["current"]["epoch"]
+                        and fresh["result"]["active_artifact"] != held["result"]["active_artifact"]
+                        and fresh["result"]["in_flight_leases"] == 1,
+                        "fresh slot-status key did not observe rollback while preserving the old lease")
+                following = native_slot_consumer.result("acquire", slot=arguments["target_slot"])
+                require(following["generation"] == arguments["retained_generation"]
+                        and following["artifact"] != lease["artifact"],
+                        "native slot ledger did not follow the retained baseline")
+                invoked_following = native_slot_consumer.result("invoke", lease=following)
+                invocation_matches(invoked_following, following)
+                following_released = native_slot_consumer.result("release", lease=following)
+                released = native_slot_consumer.result("release", lease=lease)
+                require(following_released.get("released") is True and released.get("released") is True,
+                        "native slot-status scene did not durably release its original leases")
+                refused = native_slot_consumer.call("invoke", lease=lease)
+                require(refused.get("ok") is False and refused.get("error", {}).get("code") == "E_HIA_LEASE",
+                        "native slot-status scene kept a released lease callable")
+                released_status = observe_native_slot("released")
+                require(released_status["result"]["current"] == fresh["result"]["current"]
+                        and released_status["result"]["active_artifact"] == fresh["result"]["active_artifact"]
+                        and released_status["result"]["in_flight_leases"] == 0,
+                        "fresh slot-status key failed to observe release without a slot change")
+                native_slot["lease_consumption"] = {"original": lease, "before": before,
+                    "retained_after_rollback": retained, "following": following,
+                    "following_invocation": invoked_following, "following_released": following_released,
+                    "released": released, "released_refusal": refused}
+                return response
+
+            slot_loop_client = ToolClient(native_slot_qualified_call, catalog_path=catalog_path,
+                journal=lambda event: record(journal, {"native_slot_original_loop": True, **event}))
+            native_slot_clients.append(slot_loop_client)
+            native_slot["original_loop_calls"] = slot_loop_client.records
+            slot_session = Session(slot_loop_client, prefix=slot_campaign["request_prefix"])
+            native_slot["original_eleven_tool_scenario"] = scripted_loop(
+                slot_session, target_slot=slot_campaign["target_slot"])
+            require(set(observations) == {"missing", "held-before-rollback", "held-after-rollback", "released"}
+                    and {row["tool"] for row in slot_loop_client.records} == expected_tools - {"hia_slot_status"},
+                    "native slot-status scene omitted an original tool or required state observation")
+            ids = job_ids(transport, journal)
+            missing_replay = status_client.call("hia_slot_status", observations["missing"]["arguments"])
+            require(missing_replay == missing_response and job_ids(transport, journal) == ids,
+                    "original absence was silently refreshed after slot creation")
+            native_slot["missing_replay_after_creation"] = missing_replay
+
+            from tools.hia_agent_native_transport import QualificationFailure
+            changed = {**observations["missing"]["arguments"],
+                       "target_slot": slot_campaign["target_slot"] + "/different"}
+            protocol_start = len(transport.protocol_records)
+            record(journal, {"phase": "native_slot_conflict_intent", "arguments": changed})
+            check_import_sources()
+            try:
+                transport.rpc("tools/call", {"name": "hia_slot_status", "arguments": changed})
+            except QualificationFailure:
+                records = [row for row in transport.protocol_records[protocol_start:]
+                           if row["response"].get("id") == row["request"].get("id")]
+                require(len(records) == 1, "slot-status conflict has no unique terminal MCP error")
+                native_slot["changed_arguments_conflict"] = {
+                    "protocol": records[0], "error": validate_slot_status_conflict(records[0], changed)}
+                record(journal, {"phase": "native_slot_conflict_response", "protocol": records[0]})
+            else:
+                raise RuntimeError("changed slot-status arguments reused an existing request key")
+            check_import_sources()
+            require(job_ids(transport, journal) == ids
+                    and status_client.call("hia_slot_status", observations["missing"]["arguments"]) == missing_response,
+                    "slot-status key conflict changed the original owner or result")
+
+            captures = {}
+            for label, observation in observations.items():
+                original = {"tool": "hia_slot_status", "arguments": observation["arguments"],
+                            "response": observation["response"]}
+                captures[label] = retain_selected_worker_report(transport, slot_config, original,
+                    slot_pins, slot_output, journal, directory_name="worker-report-" + label)
+            require(len({capture["owner"]["id"] for capture in captures.values()}) == len(observations),
+                    "distinct fresh slot-status keys did not produce distinct durable owners")
+            journals = [row["response"]["result"]["native_observation"]["journal"]
+                        for row in observations.values()]
+            require(len({row["request_digest"] for row in journals}) == len(observations)
+                    and len({row["state_sha256"] for row in journals}) == len(observations),
+                    "fresh slot-status observations reused a journal state from another request")
+            native_slot["original_workers"] = captures
+            # Slot receipt hashes may legitimately repeat for identical state.
+            # Freshness is proved by the new owner and changed state above.
+            close_transport()
+            transport = open_transport(slot_config_path)
+            restarted = status_client.call("hia_slot_status",
+                observations["held-before-rollback"]["arguments"])
+            require(restarted == observations["held-before-rollback"]["response"]
+                    and job_ids(transport, journal) == ids,
+                    "restart replay changed its original snapshot, provenance or owner")
+            native_slot["restart_replay"] = restarted
+            after_components = inspect_native_slot_status_components(slot_output,
+                compiler_sha256=slot_preparation["compiler_sha256"],
+                cold_report_sha256=slot_preparation["cold_report_sha256"],
+                cold_profile=slot_preparation["cold_profile"],
+                source_manifest=slot_preparation["source_manifest"],
+                source_inputs=slot_preparation["source_inputs"])
+            require(after_components == {key: slot_preparation[key] for key in ("identities", "files")}
+                    and digest(slot_bundle) == slot_bundle_sha,
+                    "native slot-status selected image, manifest or bundle changed")
+            native_slot.update(status="PASS", components_after=after_components)
+            report["checks"]["native_slot_status_actual_MCP_SSH_journal13_ledger2"] = True
+            report["checks"]["native_slot_status_same_key_replay_new_key_fresh"] = True
+            report["checks"]["native_slot_status_key_conflict_keeps_original_owner"] = True
+            report["checks"]["native_slot_status_restart_keeps_original_snapshot_and_provenance"] = True
+            save()
+
         report["sources_after"] = {
             "runtime": source_identity(runtime_source, args.expected_runtime_source),
             "hepta": source_identity(hepta, args.expected_hepta_source)}
@@ -6418,6 +6884,7 @@ def main(argv=None):
                                 + (selfhost_leaf_client.records if selfhost_leaf_client is not None else [])
                                 + (selfhost_leaf_execution_client.records if selfhost_leaf_execution_client is not None else [])
                                 + [row for selected_client in hosted_clients for row in selected_client.records]
+                                + [row for selected_client in native_slot_clients for row in selected_client.records]
                                 + (typed_workspace_client.records if typed_workspace_client is not None else []))
                     if row.get("response", {}).get("status") == "unknown"
                     and isinstance(row.get("response", {}).get("operation"), dict)
@@ -6432,7 +6899,8 @@ def main(argv=None):
             except Exception as exc:
                 cleanup_errors.append("original job reconciliation: " + str(exc))
         for label, active_consumer in (("consumer", consumer), ("execution_consumer", execution_consumer),
-                                      ("leaf_execution_consumer", leaf_execution_consumer)):
+                                      ("leaf_execution_consumer", leaf_execution_consumer),
+                                      ("native_slot_consumer", native_slot_consumer)):
             if active_consumer is not None:
                 try:
                     active_consumer.close()

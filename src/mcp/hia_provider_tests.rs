@@ -847,6 +847,77 @@ fn runtime_operation_is_bound_to_the_complete_original_process() {
 }
 
 #[test]
+fn unconfirmed_original_launch_cannot_be_reported_as_accepted() {
+	let request = prepared();
+	let bound = json!({"job":{"id":"job-1", "host":request.params.host,
+		"idempotency_key":request.params.idempotency_key,
+		"request_digest":super::super::runtime::jobs::request_digest(&request.params).unwrap()}});
+	for (launch_state, launch, status) in [
+		("launch_unknown", Value::Null, Value::Null),
+		(
+			"pending",
+			json!({"state":"launch_unknown", "outcome":"unknown"}),
+			Value::Null,
+		),
+		("unknown", Value::Null, Value::Null),
+		(
+			"launched",
+			Value::Null,
+			json!({"state":"status_unavailable", "outcome":"unknown"}),
+		),
+		("launched", Value::Null, json!({"effect_outcome":"unknown"})),
+	] {
+		let mut raw = bound.clone();
+		raw["job"]["launch_state"] = json!(launch_state);
+		if !launch.is_null() {
+			raw["launch"] = launch;
+		}
+		if !status.is_null() {
+			raw["status"] = status;
+		}
+		let handle = operation(&request, &raw).unwrap();
+		let response = incomplete_observation_with_contract(
+			ContractView::current(),
+			&request,
+			handle.clone(),
+			&raw,
+		)
+		.unwrap();
+		assert_eq!(response["status"], "unknown", "{raw}");
+		assert_eq!(response["operation"], handle);
+		assert_eq!(response["error"]["code"], "HIA_OPERATION_UNKNOWN");
+		assert_eq!(response["error"]["retry_action"], "observe_original");
+		assert!(response.get("result").is_none());
+	}
+}
+
+#[test]
+fn acknowledged_original_launch_remains_accepted_until_terminal_output_is_observed() {
+	let request = prepared();
+	for status in [Value::Null, json!({"state":"running"})] {
+		let mut raw = json!({"job":{"id":"job-1", "host":request.params.host,
+			"idempotency_key":request.params.idempotency_key, "launch_state":"launched",
+			"request_digest":super::super::runtime::jobs::request_digest(&request.params).unwrap()},
+			"launch":{"ok":true, "backend":"detached", "launcher_pid":123}});
+		if !status.is_null() {
+			raw["status"] = status;
+		}
+		let handle = operation(&request, &raw).unwrap();
+		let response = incomplete_observation_with_contract(
+			ContractView::current(),
+			&request,
+			handle.clone(),
+			&raw,
+		)
+		.unwrap();
+		assert_eq!(response["status"], "accepted");
+		assert_eq!(response["operation"], handle);
+		assert!(response.get("error").is_none());
+		assert!(response.get("result").is_none());
+	}
+}
+
+#[test]
 fn valid_schema_cannot_rebind_a_read_result_to_another_artifact() {
 	let artifact = json!({"id":"a", "sha256":"a".repeat(64), "uri":"hia://artifacts/a"});
 	let request = prepare_request(
@@ -5885,7 +5956,14 @@ fn typed_workspace_admin_fields_remain_unavailable_to_tool_callers() {
 			"{field}"
 		);
 	}
-	assert_eq!(hia_contract::TOOLS.len(), 11);
+	assert_eq!(
+		hia_contract::TOOLS.len(),
+		if hia_contract::C703_CONTRACT_SELECTED {
+			11
+		} else {
+			12
+		}
+	);
 }
 
 #[test]
