@@ -79,8 +79,8 @@ PINNED = {
     "sha256": "10a51ac723244589c7234eac76ad174539c4802abab7a119c99fbed456a3dba0"
   },
   "src/mcp/wsp_domain_owner/f64_native_chain/product/completion_tests.rs": {
-    "bytes": 8970,
-    "sha256": "99dba1b54a5a7592b910d2d903ecf9c73b9fed6e2c0851da6ad4de47c6f79e30"
+    "bytes": 9002,
+    "sha256": "d3b1399aec53ba5e4c00ee0b9a90c9ced1213b68d85d26885e10efb74ac6d224"
   }
 }
 NEW = [

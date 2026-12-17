@@ -176,11 +176,9 @@ async fn completion_marker_requires_original_request_and_commit() -> Result<()> 
 			let (_temp, root) = root().await?;
 			retain_request(&root, &intent).await?;
 			io::retain(&root, &format!("{file}.done"), digest.as_bytes()).await?;
-			assert!(
-				store::inspect_completion(&root, &file, Some(&intent))
-					.await
-					.is_err()
-			);
+			assert!(store::inspect_completion(&root, &file, Some(&intent))
+				.await
+				.is_err());
 		}
 	}
 	Ok(())
@@ -220,8 +218,11 @@ async fn completion_rejects_noncanonical_duplicate_and_unknown_commit_records() 
 			0 => serde_json::to_vec_pretty(&commit)?,
 			1 => {
 				let canonical = String::from_utf8(store::bytes(&commit)?)?;
-				format!("{{\"schema\":\"wsp-f64-model-commit.v1\",{}", &canonical[1..])
-					.into_bytes()
+				format!(
+					"{{\"schema\":\"wsp-f64-model-commit.v1\",{}",
+					&canonical[1..]
+				)
+				.into_bytes()
 			}
 			_ => {
 				let mut value = serde_json::to_value(&commit)?;
@@ -259,7 +260,11 @@ async fn completion_commit_without_marker_remains_pending_after_publication() ->
 			io::retain(
 				&root,
 				"CURRENT.json",
-				&store::bytes(if published { &commit.after } else { &commit.before })?,
+				&store::bytes(if published {
+					&commit.after
+				} else {
+					&commit.before
+				})?,
 			)
 			.await?;
 			assert!(matches!(
@@ -287,7 +292,11 @@ async fn completion_orphan_commit_is_not_reported_as_unstarted() -> Result<()> {
 #[tokio::test]
 async fn completion_only_accepts_closed_publication_names() -> Result<()> {
 	let (_temp, root) = root().await?;
-	for file in ["../apply.commit.json", "other.commit.json", "apply.commit.json.done"] {
+	for file in [
+		"../apply.commit.json",
+		"other.commit.json",
+		"apply.commit.json.done",
+	] {
 		assert!(store::inspect_completion(&root, file, None).await.is_err());
 	}
 	Ok(())
