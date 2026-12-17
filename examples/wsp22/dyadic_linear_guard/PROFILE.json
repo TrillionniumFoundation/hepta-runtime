@@ -1,0 +1,29 @@
+{
+  "schema": "hepta.wsp22.dyadic_linear_guard.profile.v1",
+  "function": "w22_dyadic_guard",
+  "input_bytes": 176,
+  "output_bytes": 16,
+  "maximum_borrowed_extent": 4096,
+  "values": "1..8 finite F32 values, absolute value at most4, each exactly on lattice2^-26; either signed zero is accepted",
+  "constraints": "0..8 real-linear equalities with integer coefficients in[-8,8] and targets on lattice2^-26",
+  "norm": "sum of squared stored values, compared exactly against integer budget in units2^-52",
+  "target_scaled_bound": 17179869184,
+  "norm_scaled_bound": 576460752303423488,
+  "input_layout": {
+    "0": "n u8",
+    "1": "m u8",
+    "2..7": "reserved, not interpreted",
+    "8..15": "unsigned little-endian scaled squared-norm budget",
+    "16..47": "eight F32 words; only first n interpreted",
+    "48..111": "8x8 coefficients encoded coefficient+8; only m by n active",
+    "112..175": "eight unsigned little-endian targets encoded scaled_target+2^34; only first m interpreted"
+  },
+  "output_layout": {
+    "0..7": "unsigned little-endian exact scaled squared norm",
+    "8..15": "unsigned little-endian maximum absolute scaled equality residual"
+  },
+  "status": {"0": "accepted", "1": "shape or budget domain", "2": "F32 value domain", "3": "coefficient or target domain", "4": "exact norm budget exceeded", "5": "linear equality failed"},
+  "failure_output": "Statuses1,2,3 leave output untouched. Statuses0,4,5 write both exact metrics. ABI failures use the compiler's separate status encoding.",
+  "scope": "Restricted serialized real-linear invariant and norm check. Does not establish arbitrary FP32 execution, nonlinear network quality, globalNDU, live promotion or rollback.",
+  "fixture_source": "hepta-private-ci qualification/wsp_r22_20261217/library_contracts at commit311d62fbd1a8e4b1d44f6ee361f58cb5a216d170"
+}
