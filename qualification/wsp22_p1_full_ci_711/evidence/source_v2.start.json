@@ -1,0 +1,35 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-B",
+      "-c",
+      "import hashlib,json,os,runpy,sys\nfrom pathlib import Path\nROOT=Path('/home/qq/wsp22_p1_full_ci_ef7f2d66edc9_v2')\nb=sys.stdin.buffer.read(131073)\nif len(b)!=48575 or hashlib.sha256(b).hexdigest()!='244dcbc465d755e8ab9516f132ca0d90fe430067a9aec67108b85719e72b9440':raise RuntimeError('exact frozen source-control transport')\nv=json.loads(b)\nif v['schema']!='wsp22-p1-complete-source-control-transport.v2' or v['seal_sha256']!='3827266f710e62d3b49bbbc96a44a83b77066e954d2aad9da299a805b3249c86':raise RuntimeError('exact source-control schema and seal')\nif ROOT.parent.resolve(strict=True)!=ROOT.parent or ROOT.exists() or ROOT.is_symlink():raise RuntimeError('new isolated source preparation root')\nif os.getuid()!=1000 or os.uname().nodename!='ai395':raise RuntimeError('fixed original host')\nos.umask(0o077);ROOT.mkdir(mode=0o700);controls=ROOT/'prepare_controls';controls.mkdir(mode=0o700)\nexpected={'ci_control_common.py','source_byte_boundary.py','check_checkout.original.py','check_checkout.py','prepare_full_source.py','CONFIG.json','SEAL.json'}\nif len(v['files'])!=7 or {x['path'] for x in v['files']}!=expected:raise RuntimeError('closed seven-file control set')\nfor row in v['files']:\n raw=row['content'].encode('utf-8')\n if len(raw)!=row['bytes'] or hashlib.sha256(raw).hexdigest()!=row['sha256']:raise RuntimeError('staged control byte identity')\n path=controls/row['path']\n with path.open('xb') as f:f.write(raw);f.flush();os.fsync(f.fileno())\n if path.read_bytes()!=raw:raise RuntimeError('staged control readback')\nfd=os.open(controls,os.O_RDONLY|os.O_DIRECTORY)\ntry:os.fsync(fd)\nfinally:os.close(fd)\nreceipt={'schema':'wsp22-p1-complete-source-control-stage.v2','bundle_bytes':len(b),'bundle_sha256':hashlib.sha256(b).hexdigest(),'seal_sha256':v['seal_sha256'],'files':[{k:r[k] for k in ('path','bytes','sha256')} for r in v['files']]}\nwith (ROOT/'STAGED_CONTROLS.json').open('xb') as f:f.write((json.dumps(receipt,sort_keys=True,separators=(',',':'))+'\\n').encode());f.flush();os.fsync(f.fileno())\nsys.argv=[str(controls/'prepare_full_source.py'),v['seal_sha256']]\nrunpy.run_path(sys.argv[0],run_name='__main__')\n"
+    ],
+    "created_unix_ms": 1797496986057,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a2832b59c9-774e-11e0",
+    "idempotency_key": "wsp22-p1-complete-source-prepare-ef7f2d66edc9-v2",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2832b59c9-774e-11e0",
+    "request_digest": "5c12e386d8d07efda073ac1400616f626b21c968b045b9db859f63fc2e8a0e4e",
+    "request_fingerprint": 6634615369372827389,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2832b59c9-774e-11e0"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2832b59c9-774e-11e0"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

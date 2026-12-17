@@ -1,0 +1,219 @@
+--- original_09a866af/run_full_ci.py
++++ p1_711/run_full_ci.py
+@@ -20,30 +20,44 @@
+ import time
+ import traceback
+ 
+-ROOT=Path('/home/qq/wsp_f64_full_ci_20261216_5177_v3')
++ROOT=Path('/home/qq/wsp22_p1_full_ci_ef7f2d66edc9_v2')
+ CONTROLS=ROOT/'controls'
+ OUT=ROOT/'qualification_attempt_v1'
+-SOURCE=OUT/'source'
+-TEMP=Path('/home/qq/w4t5177')
++SOURCE=ROOT/'source'
++TEMP=Path('/home/qq/w5p1')
+ TOOLS=Path('/home/qq/wsp_f64_ci_tools_20261215_5177_v1')
+ PRODUCT=Path('/home/qq/wsp_f64_product_20261215_5177_v3/qualification_attempt_v1')
+ PRODUCT_RESULT={'bytes':1152824,'sha256':'0daa639299e9ff8b9adeaad395caaa21946d032ef24229413e8b90a951a63390'}
+ PRODUCT_SNAPSHOT={'bytes':2095203,'sha256':'3868477fe15ffbf4cd4bde38f93a92325e25303ddcaf722e876a73dea6ed4ca0'}
+-HEAD='c6e41dde28bf828823ee10dca7d09a13af836209'
+-TREE='b2f74989afa59b530c616415ab2c0ccdb759f019'
++HEAD='711deab7dcbec77a1a750d7b28c5b074aad649e0'
++TREE='f7d2998344340c596d44c984496e4340ee52ac50'
+ COMMON_SHA='22804432703727c566367842f26d56897e3da2586568fad2f0e9c6b7ad956074'
+-ADMISSION={
+-    'path':'/home/qq/wsp_f64_full_ci_admission_20261216_5177_v4/ADMISSION_RESULT.json',
+-    'bytes':35908,'sha256':'9a38fe44b56d6edbe9c885ad1465b80d44d4ab2cb650ddefe2b0f61dd8e1ead5'}
+-PATCHES={
+-    'src/mcp/rea_evidence_file_tests.rs':{
+-        'before':{'bytes':38056,'sha256':'5b769db0f4cc3701fd38dcc03d6ac35c06236286309363e2678b9a2ef5e76a4c'},
+-        'after':{'bytes':38050,'sha256':'943cfcd29ef492285ebfba2ea1cd508eab1ecd35b0238375cfb349825a7c9ad3',
+-                 'git_blob':'8063ae47c21e52c88fbff4cff3c7159585c48668'}},
+-    'src/mcp/runtime/effect_owner_fence_tests.rs':{
+-        'before':{'bytes':34699,'sha256':'596333a5e959b3bb5245a27a66bf6b41d6de3279e45325611d035e716f4766fc'},
+-        'after':{'bytes':39332,'sha256':'bb55ab3b422f9ce38ca6255142b7032354ccdf0fba6fb8e31d7f2ec58a4b1880',
+-                 'git_blob':'db190d91ad6d21ea2eb9e57ede08c30a71e7355a'}}}
++ADMISSION={'path':'/home/qq/wsp22_p1_full_ci_ef7f2d66edc9_v2/source_prepare_attempt_v1/RESULTS.json',
++           'bytes':8618,'sha256':'0d1a1fdba8eedde7917faede82e8a1fd2525113ac15f1248f1d0f0ccf6675c61'}
++
++PATCHES={'src/mcp/rea_evidence_file_tests.rs': {'after': {'bytes': 38050,
++                                                  'git_blob': '8063ae47c21e52c88fbff4cff3c7159585c48668',
++                                                  'sha256': '943cfcd29ef492285ebfba2ea1cd508eab1ecd35b0238375cfb349825a7c9ad3'},
++                                        'before': {'bytes': 38056,
++                                                   'sha256': '5b769db0f4cc3701fd38dcc03d6ac35c06236286309363e2678b9a2ef5e76a4c'}},
++ 'src/mcp/runtime/effect_owner_fence_tests.rs': {'after': {'bytes': 39332,
++                                                           'git_blob': 'db190d91ad6d21ea2eb9e57ede08c30a71e7355a',
++                                                           'sha256': 'bb55ab3b422f9ce38ca6255142b7032354ccdf0fba6fb8e31d7f2ec58a4b1880'},
++                                                 'before': {'bytes': 34699,
++                                                            'sha256': '596333a5e959b3bb5245a27a66bf6b41d6de3279e45325611d035e716f4766fc'}},
++ 'src/mcp/runtime/ssh_observation_initial_terminal.rs': {'after': {'bytes': 2653,
++                                                                   'git_blob': 'c6af83d795cb936762b380252d2be94c1a90d77e',
++                                                                   'sha256': 'e66e46d884a5a555dea2fd75ee864596aca6c9dcd35daf6a8135d42cd91666f9'},
++                                                         'before': None},
++ 'src/mcp/runtime/ssh_observation_initial_terminal_tests.rs': {'after': {'bytes': 10741,
++                                                                         'git_blob': 'bfa1a3f50ed53d1bcb7b978223603cf69aca1163',
++                                                                         'sha256': '147e074cbb024a526b135586f2f3a242dfc985aa14fdbec2058ba05a24a14ba9'},
++                                                               'before': None},
++ 'src/mcp/runtime/ssh_observation_pool.rs': {'after': {'bytes': 58655,
++                                                       'git_blob': '93a83a10d10a417c35c85f6c35df935ce3860f72',
++                                                       'sha256': '87e0dc36154b3ed2dd4320421dfdd0aeaf5da7df01fd91ae3997fb7f009b7287'},
++                                             'before': {'bytes': 56508,
++                                                        'sha256': 'fab63645d6d05bda5367671dbf61dfdee0599e1893b2d0fd4dc9c3c19c5dd4ec'}}}
+ SOURCE_TOOLS={
+     'cargo':{'bytes':42185192,'sha256':'841072d1d92f9e841d9ba5b0814182a0adf064acf4527cd120967b7bc49dcb66'},
+     'rustc':{'bytes':644784,'sha256':'bff349e72704ff70bc08a234a3847338e797065bbedde5e556808bc87b7bf7c6'},
+@@ -74,19 +88,20 @@
+     need(Path(__file__).resolve().parent==CONTROLS and os.uname().nodename=='ai395' and os.geteuid()==1000
+          and os.environ.get('HOME')=='/home/qq','fixed_actual_AI395_CI_owner')
+     C=load_common();sealraw=C.identity(CONTROLS/'SEAL.json',131072,{'sha256':sys.argv[1]},True)[1];seal=C.parse(sealraw)
+-    need(seal['schema']=='wsp-source-full-CI-controls.v1','exact_CI_control_schema')
++    need(seal['schema']=='wsp-source-full-CI-controls.v2','exact_CI_control_schema')
+     for name,wanted in seal['files'].items():C.identity(CONTROLS/C.safe_relative(name),131072,wanted)
+     gates=C.parse(C.identity(CONTROLS/'GATES.json',65536,seal['files']['GATES.json'],True)[1])
+     need(gates['source_commit']==HEAD and gates['source_tree']==TREE and len(gates['steps'])==19,'all_fixed_current_HEAD_CI_steps')
+     for step in gates['steps']:C.identity(CONTROLS/step['path'],65536,step)
++    sys.path.insert(0,str(CONTROLS))
+     need(TEMP.parent.resolve(strict=True)==TEMP.parent and len(str(TEMP).encode())<=16
+          and not TEMP.exists() and not TEMP.is_symlink(),'new_short_owned_CI_temp_namespace')
+     os.umask(0o077);OUT.mkdir(mode=0o700,exist_ok=False);TEMP.mkdir(mode=0o700)
+     cpu=min(os.sched_getaffinity(0));C.initialize_owner(cpu,600,9000,1073741824,17179869184)
+     def deadline(_sig,_frame):raise TimeoutError('bounded_150_minute_source_CI_owner')
+     signal.signal(signal.SIGALRM,deadline);signal.alarm(9000)
+-    start=time.monotonic();runner=None;old_expected=None
+-    report={'schema':'wsp-actual-source-full-CI.v2','status':'RUNNING','complete':False,'source_commit':HEAD,'source_tree':TREE,
++    start=time.monotonic();runner=None;old_expected=None;c6_failure_checked=False
++    report={'schema':'wsp22-p1-actual-source-full-CI.v1','status':'RUNNING','complete':False,'source_commit':HEAD,'source_tree':TREE,
+         'host':'ai395','source_seal_sha256':sys.argv[1],'tools_install_receipt_sha256':sys.argv[2],
+         'workflow_sha256':gates['workflow_sha256'],'gates_required':19,'gates_completed':0,'completed_gates':[],
+         'GitHub_workflow_run_claimed':False,'prospective_merge_qualification':False,'six_host_qualification':False,
+@@ -107,6 +122,9 @@
+         return {'free_disk_bytes':free,'available_memory_bytes':memory}
+     try:
+         report['initial_resource_admission']=admission(30064771072,12884901888)
++        report['disk_unit_correction']='original 30064771072 bytes is 28 GiB, not the previous summary 30 GiB'
++        report['source_prepared_before_CI']=True
++        report['source_preparation_is_not_CI_qualification']=True
+         prior_root=Path('/home/qq/wsp_f64_full_ci_20261215_5177_v2/qualification_attempt_v1')
+         prior_raw=C.identity(prior_root/'RESULTS.json',32768,{'bytes':20034,'sha256':'fcc9e3b596ce4d3e85ab0eac1e4863a4d06b2d738b001440f51bf4f614a8e345'},True)[1]
+         prior=C.parse(prior_raw)
+@@ -121,19 +139,41 @@
+         report['prior_public_CI_completion']=C.save(OUT,'PREVIOUS_COMPLETE.original.json',prior_completion_raw)
+         admission_raw=C.identity(Path(ADMISSION['path']),65536,ADMISSION,True)[1]
+         admitted=C.parse(admission_raw)
+-        need(admitted['status']=='FILESYSTEM_AND_SOURCE_FORMAT_CHECKS_PASS' and admitted['complete'] is True
+-             and admitted['errors']==[] and admitted['all_descendants_reaped'] is True
+-             and admitted['rustfmt']['returncode']==0 and admitted['owned_short_probe_removed'] is True
+-             and admitted['source_modified'] is False and admitted['Git_ref_changes'] is False
+-             and admitted['future_short_TMPDIR']==str(TEMP) and admitted['source_candidates']==PATCHES
++        need(admitted['status']=='COMPLETE_711_SOURCE_AND_SHORT_FILESYSTEM_ADMISSION_NO_CI'
++             and admitted['schema']=='wsp22-p1-complete-source-prepare.v2' and admitted['complete'] is True
++             and admitted['errors']==[] and admitted['finish_errors']==[] and admitted['finish_ok'] is True
++             and admitted['all_descendants_reaped'] is True and admitted['temporary_probe_removed'] is True
++             and admitted['original_source_modified'] is False and admitted['original_failure_modified'] is False
++             and admitted['source_commit']==HEAD and admitted['source_tree']==TREE
++             and admitted['full_source_not_partial_build_closure'] is True
++             and admitted['independent_object_store']['alternates'] is False
++             and admitted['independent_object_store']['hard_links'] is False
++             and admitted['CI_gates_run']==0 and admitted['builds_run']==0 and admitted['model_calls']==0
++             and admitted['future_short_TMPDIR']==str(TEMP)
+              and admitted['short_parent_write_probe']['bytes_written']==16777216
+              and admitted['sparse_probe']['logical_bytes']==68719476737
+              and admitted['sparse_probe']['allocated_bytes']<=1048576
+-             and admitted['socket_probe']['publication_bytes']==107 and admitted['socket_probe']['actual_bind_and_listen'] is True,
+-             'actual_passed_v4_source_and_filesystem_admission')
+-        report['source_and_filesystem_admission']=C.save(OUT,'ADMISSION_RESULT.original.json',admission_raw)
++             and admitted['sparse_probe']['file_limit_bytes']==C.LOGICAL_FILE_LIMIT_BYTES
++             and admitted['socket_probe']['control_bytes']==90
++             and admitted['socket_probe']['publication_bytes']==107
++             and admitted['socket_probe']['actual_bind_and_listen'] is True,
++             'actual_complete_711_source_and_new_short_filesystem_admission')
++        # Source preparation may finish while the large CI disk gate is false.
++        # It does not waive the original actual-CI admission immediately above.
++        report['source_and_filesystem_admission']=C.save(OUT,'SOURCE_PREPARATION_RESULT.original.json',admission_raw)
+         report['prior_admission_did_not_reserve_current_resources']=True
+-        report['source_correction']='Two cfg(test) files: honor admitted TMPDIR and audit complete delegated WSP owner-fence rejection blocks'
++        report['source_correction']='Two original cfg(test) deltas retained; owned initial-terminal SSH recovery and two reviewed helpers added'
++        c6_root=Path('/home/qq/wsp_f64_full_ci_20261216_5177_v3/qualification_attempt_v1')
++        c6_result=C.identity(c6_root/'RESULTS.json',32768,{'bytes':21583,'sha256':'f6ae56785316dc64f847f478c5f697ea452fe215cc19cb17dfd1ffd5d9cf34d6'},True)[1]
++        c6_complete=C.identity(c6_root/'COMPLETE.json',4096,{'bytes':320,'sha256':'baf895270d713e49291e52e5521990550ba16779d6a43993668e70f7536fec87'},True)[1]
++        c6=C.parse(c6_result);c6_completion=C.parse(c6_complete)
++        need(c6['source_commit']=='c6e41dde28bf828823ee10dca7d09a13af836209'
++             and c6['gates_completed']==6 and c6['complete'] is False and c6['all_descendants_reaped'] is True
++             and c6_completion['complete'] is False and c6_completion['all_descendants_reaped'] is True,
++             'original_c6_CI_failure_preserved_without_relabeling')
++        report['prior_c6_CI_failure']=C.save(OUT,'C6_RESULT.original.json',c6_result)
++        report['prior_c6_CI_completion']=C.save(OUT,'C6_COMPLETE.original.json',c6_complete)
++        c6_failure_checked=True
+         # Default Cargo home may contain caches; unreviewed global build/profile
+         # configuration may not silently alter the repository's declared gates.
+         for path in (Path('/home/qq/.cargo/config'),Path('/home/qq/.cargo/config.toml')):
+@@ -167,16 +207,16 @@
+              and not any(name in env for name in ('RUSTFLAGS','CARGO_ENCODED_RUSTFLAGS','RUSTDOCFLAGS','CARGO_TARGET_DIR')),
+              'declared_Cargo_profiles_and_original_target_paths_preserved')
+         runner=C.Runner(OUT,cpu,start+8700,env)
+-        # A new Git directory owns every fetched object and checkout/index write.
+-        # The existing repository and actual V3 qualification tree are read only.
+-        git=['/usr/bin/git','-c','core.hooksPath=/dev/null','-c','core.autocrlf=false','-c','credential.helper=',
+-             '-c','protocol.allow=never','-c','protocol.https.allow=always']
+-        runner.run('SOURCE_GIT_INIT',git+['init','--template=',str(SOURCE)],OUT,30,25,1073741824,True)
+-        runner.run('SOURCE_GIT_ORIGIN',git+['remote','add','origin','https://github.com/TrillionniumFoundation/hepta-runtime.git'],SOURCE,15,10,1073741824,True)
+-        runner.run('SOURCE_GIT_FETCH',git+['fetch','--depth=1','--no-tags','origin',HEAD],SOURCE,600,590,4294967296,True)
+-        runner.run('SOURCE_GIT_CHECKOUT',git+['checkout','--detach',HEAD],SOURCE,120,110,2147483648,True)
++        # The independently prepared Git checkout has no alternates or hardlinks.
++        # Its source manifest was recorded before any CI gate and is re-read here.
++        # There is no target-cache copy and no network fetch inside this CI owner.
+         import check_checkout
++        need(not (SOURCE/'target').exists() and not (SOURCE/'target').is_symlink(),
++             'fresh_target_directory_no_reused_or_copied_build_cache')
+         initial=check_checkout.inspect(SOURCE)
++        need({k:initial[k] for k in admitted['public_source']}==admitted['public_source'],
++             'complete_prepared_711_source_manifest_unchanged')
++        C.identity(Path(admitted['public_source_manifest']['path']),4194304,admitted['public_source_manifest'])
+         source_manifest=C.save(OUT,'PUBLIC_SOURCE_MANIFEST.original.json',C.canonical(initial))
+         source_identity={k:initial[k] for k in ('source_commit','source_tree','files','bytes','manifest_sha256')}
+         report['public_source']=source_identity;report['public_source_manifest']=source_manifest
+@@ -184,21 +224,22 @@
+         def compiled_scope(name):
+             return name.startswith('src/') or name in ('Cargo.toml','Cargo.lock','build.rs','.cargo/config.toml','.cargo/config')
+         compiled_names=sorted(name for name in set(old_expected)|set(actual_files) if compiled_scope(name))
+-        need(len(compiled_names)==532,'complete_compiled_native_source_inventory')
++        need(len(compiled_names)==534,'complete_compiled_native_source_inventory_including_two_new_helpers')
+         differences=[name for name in compiled_names if name not in old_expected or name not in actual_files
+             or {k:actual_files[name][k] for k in ('bytes','sha256')}!={k:old_expected[name][k] for k in ('bytes','sha256')}]
+-        need(set(differences)==set(PATCHES),'only_two_reviewed_cfg_test_files_differ_from_prior_product_build')
++        need(set(differences)==set(PATCHES),'exact_five_reviewed_compiled_file_deltas_from_prior_product_build')
+         for name,patch in PATCHES.items():
+-            need({k:old_expected[name][k] for k in ('bytes','sha256')}==patch['before']
++            before={k:old_expected[name][k] for k in ('bytes','sha256')} if name in old_expected else None
++            need(before==patch['before']
+                  and {k:actual_files[name][k] for k in ('bytes','sha256','git_blob')}==patch['after'],
+-                 'complete_test_source_delta_matches_actual_rustfmt_admission')
++                 'complete_reviewed_production_and_test_source_delta')
+         report['compiled_dependency_closure']={'compared_paths':len(compiled_names),'differences':differences,
+             'scope':'every src file plus Cargo/build/config inputs; union rejects missing or extra inputs',
+-            'unchanged_paths':len(compiled_names)-len(differences),'reviewed_test_only_deltas':PATCHES,
++            'unchanged_paths':len(compiled_names)-len(differences),'reviewed_production_and_test_deltas':PATCHES,
+             'compiled_snapshot_sha256':PRODUCT_SNAPSHOT['sha256'],'public_source_manifest_sha256':source_identity['manifest_sha256']}
+         need(actual_files[gates['workflow_path']]['sha256']==gates['workflow_sha256'],'same_checked_in_CI_workflow')
+-        report['exact_actual_compiled_sources_and_configs_matched']=530
+-        report['reviewed_cfg_test_files_changed']=2;save()
++        report['exact_actual_compiled_sources_and_configs_matched']=529
++        report['carried_original_cfg_test_deltas']=2;report['new_reviewed_SSH_files']=3;save()
+         versions=[('VERSION_RUSTC',[str(TOOLCHAIN/'rustc'),'--version'],'rustc 1.95.0 '),
+             ('VERSION_CARGO',[str(TOOLCHAIN/'cargo'),'--version'],'cargo 1.95.0 '),
+             ('VERSION_NEXTEST',[str(TOOLS/'bin/cargo-nextest'),'--version'],'cargo-nextest 0.9.137 '),
+@@ -247,6 +288,14 @@
+             report['all_descendants_reaped']=runner.reaped;report['adopted_children']=runner.adopted
+             report['complete']=report['complete'] and finished and runner.reaped and not runner.finish_errors
+         else:report['all_descendants_reaped']=True;report['finish_errors']=[]
++        if c6_failure_checked:
++            try:
++                C.identity(c6_root/'RESULTS.json',32768,{'bytes':21583,'sha256':'f6ae56785316dc64f847f478c5f697ea452fe215cc19cb17dfd1ffd5d9cf34d6'})
++                C.identity(c6_root/'COMPLETE.json',4096,{'bytes':320,'sha256':'baf895270d713e49291e52e5521990550ba16779d6a43993668e70f7536fec87'})
++                report['original_c6_CI_failure_unchanged_at_exit']=True
++            except BaseException as exc:
++                report['complete']=False
++                report['errors'].append({'type':type(exc).__name__,'reason':'original_c6_CI_failure_final_custody_not_confirmed'})
+         if old_expected is not None:
+             try:
+                 report['original_product_source_after']=C.inventory(PRODUCT/'source',old_expected)

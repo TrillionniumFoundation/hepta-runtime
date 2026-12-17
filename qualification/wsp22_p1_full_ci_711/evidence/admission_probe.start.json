@@ -1,0 +1,35 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-B",
+      "-c",
+      "import hashlib,json,os,pathlib,shutil,stat,subprocess,time\nroot=pathlib.Path('/home/qq/wsp_f64_full_ci_20261216_5177_v3/qualification_attempt_v1')\nsrc=root/'source'\nr={'schema':'wsp22-p1-full-ci-readonly-admission-probe.v1','uid':os.getuid(),'hostname':os.uname().nodename,'cwd':str(pathlib.Path.cwd()),'writes_to_source':False,'models_or_tests':0,'at_unix_ns':time.time_ns(),'paths':[]}\nmem={k:int(v.split()[0])*1024 for k,v in (line.split(':',1) for line in pathlib.Path('/proc/meminfo').read_text().splitlines()) if k in ('MemAvailable','MemTotal')}\nr['memory']=mem;r['disk']=dict(zip(('total','used','free'),shutil.disk_usage('/home/qq')))\npaths=[src,src/'.git',src/'Cargo.lock',root/'RESULTS.json',root/'COMPLETE.json',pathlib.Path('/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc'),pathlib.Path('/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo'),pathlib.Path('/home/qq/wsp_f64_ci_tools_20261215_5177_v1/bin/cargo-nextest'),pathlib.Path('/home/qq/wsp_f64_ci_tools_20261215_5177_v1/bin/rg'),pathlib.Path('/home/qq/wsp22_p1_full_ci_ef7f2d66edc9_v1'),pathlib.Path('/home/qq/w5p1')]\nfor p in paths:\n item={'path':str(p),'exists':p.exists(),'symlink':p.is_symlink()}\n if p.exists():\n  st=p.lstat();item.update(bytes=st.st_size,mode=oct(stat.S_IMODE(st.st_mode)),uid=st.st_uid,nlink=st.st_nlink,regular=stat.S_ISREG(st.st_mode),directory=stat.S_ISDIR(st.st_mode))\n  if stat.S_ISREG(st.st_mode) and st.st_size<=32000000:\n   with p.open('rb') as f: h=hashlib.file_digest(f,'sha256').hexdigest()\n   item['sha256']=h\n r['paths'].append(item)\nif src.is_dir() and (src/'.git').is_dir():\n env={'PATH':'/usr/bin:/bin','HOME':'/home/qq','GIT_OPTIONAL_LOCKS':'0','GIT_CONFIG_NOSYSTEM':'1','LC_ALL':'C'}\n r['git']=[]\n for argv in [['/usr/bin/git','-C',str(src),'rev-parse','HEAD','HEAD^{tree}'],['/usr/bin/git','-C',str(src),'status','--porcelain=v1','--untracked-files=no'],['/usr/bin/git','-C',str(src),'rev-parse','--is-shallow-repository']]:\n  p=subprocess.run(argv,env=env,capture_output=True,timeout=12)\n  if len(p.stdout)>16384 or len(p.stderr)>4096:raise RuntimeError('bounded git output exceeded')\n  r['git'].append({'argv':argv,'returncode':p.returncode,'stdout':p.stdout.decode(),'stderr':p.stderr.decode()})\nprint(json.dumps(r,sort_keys=True,separators=(',',':')),flush=True)\n"
+    ],
+    "created_unix_ms": 1797495998089,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a2831c4689-774e-1115",
+    "idempotency_key": "wsp22-p1-full-ci-readonly-admission-ef7f2d66edc9-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2831c4689-774e-1115",
+    "request_digest": "5f5afb9a1997cc9f408314d4a70c74946dc86e50cea12ebf5aa684e485981b20",
+    "request_fingerprint": 6871080820780027039,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2831c4689-774e-1115"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2831c4689-774e-1115"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

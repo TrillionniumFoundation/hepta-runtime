@@ -1,0 +1,52 @@
+{
+  "schema": "wsp22-p1-source-owner-finish-qualification.v1",
+  "source_sha256": "a235349fb6b33fa435c8dda050dc5c3069002c9e385253ef63679d259c1aa75f",
+  "cases": [
+    {
+      "name": "success",
+      "expected_finish_ok": true,
+      "observed": {
+        "adopted_descendants": [],
+        "finish_errors": [],
+        "all_descendants_reaped": true,
+        "finish_ok": true
+      }
+    },
+    {
+      "name": "false_finish",
+      "expected_finish_ok": false,
+      "observed": {
+        "adopted_descendants": [],
+        "finish_errors": [],
+        "all_descendants_reaped": true,
+        "finish_ok": false
+      }
+    },
+    {
+      "name": "unreaped",
+      "expected_finish_ok": false,
+      "observed": {
+        "adopted_descendants": [],
+        "finish_errors": [],
+        "all_descendants_reaped": false,
+        "finish_ok": false
+      }
+    },
+    {
+      "name": "finish_error",
+      "expected_finish_ok": false,
+      "observed": {
+        "adopted_descendants": [],
+        "finish_errors": [
+          {
+            "phase": "controlled"
+          }
+        ],
+        "all_descendants_reaped": true,
+        "finish_ok": false
+      }
+    }
+  ],
+  "processes_or_models_run": 0,
+  "status": "PASS_FOUR_RECEIPT_FINISH_CASES"
+}

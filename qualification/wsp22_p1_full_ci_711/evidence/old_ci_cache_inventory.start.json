@@ -1,0 +1,35 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-B",
+      "-c",
+      "import hashlib,json,os,pathlib,stat,time,fcntl\nroot=pathlib.Path('/home/qq/wsp_f64_full_ci_20261216_5177_v3/qualification_attempt_v1')\ntarget=root/'source/target/debug';result={'schema':'wsp22-p1-original-ci-cache-readonly-inventory.v1','root':str(root),'at_unix_ns':time.time_ns(),'removed_files':0,'model_or_build_calls':0,'categories':{},'largest':[],'matching_processes':[],'proc_failures':0}\nfor name,size,sha in [('RESULTS.json',21583,'f6ae56785316dc64f847f478c5f697ea452fe215cc19cb17dfd1ffd5d9cf34d6'),('COMPLETE.json',320,'baf895270d713e49291e52e5521990550ba16779d6a43993668e70f7536fec87')]:\n b=(root/name).read_bytes()\n if len(b)!=size or hashlib.sha256(b).hexdigest()!=sha:raise RuntimeError('original terminal proof changed')\nresult['prior_original_failed_CI_and_completion_match']=True\ncount=0\nfor sub in ['deps','build','.fingerprint','incremental']:\n start=target/sub\n if not start.exists():continue\n if start.is_symlink() or start.resolve()!=start:raise RuntimeError('no indirect cache paths')\n queue=[start]\n while queue:\n  p=queue.pop()\n  for e in os.scandir(p):\n   count+=1\n   if count>50000:raise RuntimeError('bounded known cache inventory')\n   s=e.stat(follow_symlinks=False)\n   if stat.S_ISDIR(s.st_mode):queue.append(pathlib.Path(e.path));continue\n   if not stat.S_ISREG(s.st_mode):continue\n   suffix=pathlib.Path(e.name).suffix if sub=='deps' else ''\n   key=sub+suffix\n   item=result['categories'].setdefault(key,{'files':0,'logical_bytes':0,'allocated_bytes':0,'all_uid1000':True,'all_nlink1':True,'latest_mtime_ns':0})\n   item['files']+=1;item['logical_bytes']+=s.st_size;item['allocated_bytes']+=s.st_blocks*512;item['all_uid1000'] &= s.st_uid==1000;item['all_nlink1'] &= s.st_nlink==1;item['latest_mtime_ns']=max(item['latest_mtime_ns'],s.st_mtime_ns)\n   result['largest'].append({'path':str(pathlib.Path(e.path).relative_to(root)),'bytes':s.st_size,'allocated_bytes':s.st_blocks*512,'uid':s.st_uid,'nlink':s.st_nlink,'mtime_ns':s.st_mtime_ns})\nresult['largest']=sorted(result['largest'],key=lambda x:-x['bytes'])[:16]\nfor e in list(pathlib.Path('/proc').iterdir())[:20000]:\n if not e.name.isdigit():continue\n try:\n  cwd=os.readlink(e/'cwd')\n  if cwd==str(root) or cwd.startswith(str(root)+'/'):\n   result['matching_processes'].append({'pid':int(e.name),'cwd':cwd,'comm':(e/'comm').read_text().strip()[:80]})\n except (FileNotFoundError,PermissionError,ProcessLookupError):result['proc_failures']+=1\nlock=target/'.cargo-lock'\nresult['cargo_lock']={'path':str(lock),'exists':lock.exists()}\nif lock.exists() and not lock.is_symlink():\n fd=os.open(lock,os.O_RDONLY|os.O_NOFOLLOW)\n try:\n  s=os.fstat(fd);result['cargo_lock'].update(uid=s.st_uid,nlink=s.st_nlink)\n  try:fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB);result['cargo_lock']['exclusive_lock_acquired_readonly']=True\n  except BlockingIOError:result['cargo_lock']['exclusive_lock_acquired_readonly']=False\n finally:os.close(fd)\nimport shutil\nresult['current_free_disk_bytes']=shutil.disk_usage(root).free\nprint(json.dumps(result,sort_keys=True,separators=(',',':')),flush=True)\n"
+    ],
+    "created_unix_ms": 1797496805719,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a283289957-774e-11ba",
+    "idempotency_key": "wsp22-p1-original-ci-cache-inventory-ef7f2d66edc9-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a283289957-774e-11ba",
+    "request_digest": "4f5fc06f3db43e65dd0f8507d4f87d4243efca9cae26d1d2a8f04876c2d84150",
+    "request_fingerprint": 5719501635792944741,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a283289957-774e-11ba"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a283289957-774e-11ba"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
