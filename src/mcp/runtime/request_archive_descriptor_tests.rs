@@ -5,10 +5,17 @@
 
 use super::*;
 use crate::mcp::runtime::{config, test_support};
+use std::os::unix::fs::PermissionsExt;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 const CHILD_CASE: &str = "HEPTA_TEST_ARCHIVE_DESCRIPTOR_CASE";
+
+fn private_root() -> tempfile::TempDir {
+	let root = test_support::physical_tempdir().unwrap();
+	std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+	root
+}
 
 fn isolated(case: &str, run: impl FnOnce()) {
 	if std::env::var(CHILD_CASE).ok().as_deref() == Some(case) {
@@ -81,7 +88,7 @@ fn startup_raises_only_own_soft_limit_and_real_layout_stays_pinned() {
 	isolated(
 		"startup_raises_only_own_soft_limit_and_real_layout_stays_pinned",
 		|| {
-			let root = test_support::physical_tempdir().unwrap();
+			let root = private_root();
 			let state = root.path().join("state");
 			let hard = limits().rlim_max;
 			assert!(
@@ -107,7 +114,7 @@ fn insufficient_hard_limit_refuses_startup_before_state_creation() {
 	isolated(
 		"insufficient_hard_limit_refuses_startup_before_state_creation",
 		|| {
-			let root = test_support::physical_tempdir().unwrap();
+			let root = private_root();
 			let state = root.path().join("state");
 			set_limits(256, 256);
 			let error = config::init_runtime(configuration(&state))
@@ -128,7 +135,7 @@ fn insufficient_hard_limit_leaves_flat_archive_without_layout_intent() {
 	isolated(
 		"insufficient_hard_limit_leaves_flat_archive_without_layout_intent",
 		|| {
-			let root = test_support::physical_tempdir().unwrap();
+			let root = private_root();
 			set_limits(256, 256);
 			let archive = super::super::open_archive(root.path()).unwrap();
 			for name in [SHARD_ROOT, SHARD_ANCHOR, SHARD_INTENT] {
@@ -150,7 +157,7 @@ fn startup_preserves_existing_high_soft_and_hard_limits() {
 	isolated(
 		"startup_preserves_existing_high_soft_and_hard_limits",
 		|| {
-			let root = test_support::physical_tempdir().unwrap();
+			let root = private_root();
 			let before = limits();
 			assert!(before.rlim_max >= 1024);
 			let soft = before.rlim_cur.max(1024);
@@ -167,8 +174,8 @@ fn two_live_archives_keep_both_original_descriptor_sets() {
 	isolated(
 		"two_live_archives_keep_both_original_descriptor_sets",
 		|| {
-			let first_root = test_support::physical_tempdir().unwrap();
-			let second_root = test_support::physical_tempdir().unwrap();
+			let first_root = private_root();
+			let second_root = private_root();
 			let hard = limits().rlim_max;
 			assert!(hard >= 1024);
 			set_limits(256, hard);
@@ -212,7 +219,7 @@ fn insufficient_hard_limit_preserves_original_interrupted_intent() {
 	isolated(
 		"insufficient_hard_limit_preserves_original_interrupted_intent",
 		|| {
-			let root = test_support::physical_tempdir().unwrap();
+			let root = private_root();
 			let archive = super::super::open_archive(root.path()).unwrap();
 			assert!(archive
 				.initialize_with(&mut |step| {
@@ -246,7 +253,7 @@ fn insufficient_hard_limit_refuses_existing_layout_without_rebinding() {
 	isolated(
 		"insufficient_hard_limit_refuses_existing_layout_without_rebinding",
 		|| {
-			let root = test_support::physical_tempdir().unwrap();
+			let root = private_root();
 			let archive = super::super::open_archive(root.path()).unwrap();
 			archive.initialize_shards().unwrap();
 			let anchor = std::fs::read(root.path().join(SHARD_ANCHOR)).unwrap();
