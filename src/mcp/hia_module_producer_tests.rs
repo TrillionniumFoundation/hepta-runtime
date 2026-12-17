@@ -23,7 +23,8 @@ fn module_config(selected: bool) -> RuntimeConfig {
 			"selfhost_compiler_manifest":"/srv/hia-install/module-manifest.json",
 			"selfhost_compiler_sha256":"c".repeat(64)
 		}
-	})).unwrap();
+	}))
+	.unwrap();
 	if selected {
 		config.hia_worker.as_mut().unwrap().selfhost_module_profile =
 			Some(SELFHOST_MODULE_OBJECT_DEVELOPMENT.into());
@@ -38,7 +39,12 @@ fn module_arguments() -> Value {
 }
 
 fn module_request(config: &RuntimeConfig) -> Result<PreparedRequest> {
-	prepare_request(config, "hia_artifact", module_arguments(), Path::new("/controller"))
+	prepare_request(
+		config,
+		"hia_artifact",
+		module_arguments(),
+		Path::new("/controller"),
+	)
 }
 
 #[test]
@@ -50,14 +56,27 @@ fn module_profile_absence_preserves_default_serialization_and_argv() {
 	let mut explicit_null = serde_json::to_value(&config).unwrap();
 	explicit_null["hia_worker"]["selfhost_module_profile"] = Value::Null;
 	let same: RuntimeConfig = serde_json::from_value(explicit_null).unwrap();
-	assert_eq!(serde_json::to_value(same.hia_worker.as_ref().unwrap()).unwrap(), serialized);
+	assert_eq!(
+		serde_json::to_value(same.hia_worker.as_ref().unwrap()).unwrap(),
+		serialized
+	);
 	let original = module_request(&config).unwrap();
 	let repeated = module_request(&same).unwrap();
 	assert_eq!(original.params.args, repeated.params.args);
 	assert_eq!(original.params.stdin, repeated.params.stdin);
-	assert_eq!(original.worker.profile_sha256, repeated.worker.profile_sha256);
-	assert!(!original.params.args.iter().any(|v| v.contains("selfhost-module")));
-	assert_eq!(original.worker.profile_sha256, sha256(&canonical(&serialized).unwrap()));
+	assert_eq!(
+		original.worker.profile_sha256,
+		repeated.worker.profile_sha256
+	);
+	assert!(!original
+		.params
+		.args
+		.iter()
+		.any(|v| v.contains("selfhost-module")));
+	assert_eq!(
+		original.worker.profile_sha256,
+		sha256(&canonical(&serialized).unwrap())
+	);
 }
 
 #[test]
@@ -71,21 +90,48 @@ fn module_profile_binds_fixed_argv_and_original_mutation_key() {
 	let original = module_request(&module_config(false)).unwrap();
 	let selected = module_request(&selected_config).unwrap();
 	let repeated = module_request(&selected_config).unwrap();
-	assert_eq!(original.params.idempotency_key, selected.params.idempotency_key);
-	assert_eq!(selected.params.idempotency_key, repeated.params.idempotency_key);
+	assert_eq!(
+		original.params.idempotency_key,
+		selected.params.idempotency_key
+	);
+	assert_eq!(
+		selected.params.idempotency_key,
+		repeated.params.idempotency_key
+	);
 	assert_eq!(selected.params.stdin, repeated.params.stdin);
-	assert_ne!(original.worker.profile_sha256, selected.worker.profile_sha256);
-	assert_ne!(original.worker.request_sha256, selected.worker.request_sha256);
+	assert_ne!(
+		original.worker.profile_sha256,
+		selected.worker.profile_sha256
+	);
+	assert_ne!(
+		original.worker.request_sha256,
+		selected.worker.request_sha256
+	);
 	assert_ne!(
 		super::super::runtime::jobs::request_digest(&original.params).unwrap(),
 		super::super::runtime::jobs::request_digest(&selected.params).unwrap()
 	);
-	assert_eq!(selected.params.args.windows(2).filter(|pair|
-		pair[0] == "--selfhost-module-profile" && pair[1] == SELFHOST_MODULE_OBJECT_DEVELOPMENT
-	).count(), 1);
-	assert!(selected.params.args.windows(2).any(|pair|
-		pair[0] == "--selfhost-compiler-manifest" && pair[1] == "/srv/hia-install/module-manifest.json"));
-	assert!(!selected.params.env.keys().any(|k| k.starts_with("HEPTA_HIA_")));
+	assert_eq!(
+		selected
+			.params
+			.args
+			.windows(2)
+			.filter(|pair| pair[0] == "--selfhost-module-profile"
+				&& pair[1] == SELFHOST_MODULE_OBJECT_DEVELOPMENT)
+			.count(),
+		1
+	);
+	assert!(selected
+		.params
+		.args
+		.windows(2)
+		.any(|pair| pair[0] == "--selfhost-compiler-manifest"
+			&& pair[1] == "/srv/hia-install/module-manifest.json"));
+	assert!(!selected
+		.params
+		.env
+		.keys()
+		.any(|k| k.starts_with("HEPTA_HIA_")));
 }
 
 #[test]
@@ -104,10 +150,22 @@ fn module_profile_rejects_unknown_missing_and_mixed_authority() {
 	for (field, value) in [
 		("native_helpers_manifest", json!("/srv/native.json")),
 		("native_helpers_sha256", json!("e".repeat(64))),
-		("selfhost_delivery_profile", json!(SELFHOST_SCALAR_SHARED_DELIVERY)),
-		("selfhost_execution_profile", json!(SELFHOST_SCALAR_SHARED_EXECUTION)),
-		("hosted_scalar_object_profile", json!("hepta.hia.program.android-arm64-scalar-object-hosted.v1")),
-		("typed_scalar_workspace_profile", json!("hepta.hia.agent.typed-scalar-workspace-elf.v1")),
+		(
+			"selfhost_delivery_profile",
+			json!(SELFHOST_SCALAR_SHARED_DELIVERY),
+		),
+		(
+			"selfhost_execution_profile",
+			json!(SELFHOST_SCALAR_SHARED_EXECUTION),
+		),
+		(
+			"hosted_scalar_object_profile",
+			json!("hepta.hia.program.android-arm64-scalar-object-hosted.v1"),
+		),
+		(
+			"typed_scalar_workspace_profile",
+			json!("hepta.hia.agent.typed-scalar-workspace-elf.v1"),
+		),
 		("worker_release_manifest", json!("/srv/worker-release.json")),
 	] {
 		let mut value_config = serde_json::to_value(module_config(true)).unwrap();
@@ -130,7 +188,11 @@ fn module_profile_cannot_be_selected_by_public_tool_arguments() {
 		return;
 	}
 	assert!(module_request(&config).is_ok());
-	for field in ["selfhost_module_profile", "selfhost_compiler_manifest", "selfhost_compiler_sha256"] {
+	for field in [
+		"selfhost_module_profile",
+		"selfhost_compiler_manifest",
+		"selfhost_compiler_sha256",
+	] {
 		let mut args = module_arguments();
 		args[field] = json!(SELFHOST_MODULE_OBJECT_DEVELOPMENT);
 		assert!(prepare_request(&config, "hia_artifact", args, Path::new("/controller")).is_err());

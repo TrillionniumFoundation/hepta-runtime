@@ -335,8 +335,7 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 						|| key.starts_with("hosted_scalar_")
 						|| key.starts_with("typed_scalar_workspace_")
 						|| key.starts_with("worker_release_")
-				})
-		{
+				}) {
 			bail!("HIA module object selection excludes helpers, other producers, releases, shared delivery and execution");
 		}
 	}
