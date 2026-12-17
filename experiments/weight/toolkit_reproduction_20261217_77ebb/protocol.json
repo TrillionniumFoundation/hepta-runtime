@@ -1,0 +1,84 @@
+{
+  "seed_count": 24,
+  "seed_start": 1729,
+  "input_dim": 16,
+  "hidden_dim": 32,
+  "target_magnitude": 0.5,
+  "retention_mse_max": 0.01,
+  "background_weight": 2.5,
+  "selection_checks_per_arm": 8,
+  "upstream_alphas": [
+    0,
+    0.03,
+    0.06,
+    0.12,
+    0.25,
+    0.5,
+    1,
+    2
+  ],
+  "closed_form_ridges": [
+    0,
+    1e-06,
+    1e-05,
+    0.0001,
+    0.001,
+    0.01,
+    0.1,
+    1
+  ],
+  "adam_grid": [
+    [
+      0.0001,
+      0.005
+    ],
+    [
+      0.0001,
+      0.02
+    ],
+    [
+      0.0001,
+      0.08
+    ],
+    [
+      0.0001,
+      0.2
+    ],
+    [
+      0.01,
+      0.005
+    ],
+    [
+      0.01,
+      0.02
+    ],
+    [
+      0.01,
+      0.08
+    ],
+    [
+      0.01,
+      0.2
+    ]
+  ],
+  "adam_steps": [
+    256,
+    2048
+  ],
+  "train_n_positive_negative_background": [
+    16,
+    32,
+    32
+  ],
+  "validation_n_positive_background": [
+    64,
+    64
+  ],
+  "test_n_positive_background": [
+    256,
+    256
+  ],
+  "ood_positive_shift": 0.5,
+  "split_rule": "Independent seeded draws; no test or OOD values used by the editor or selector.",
+  "interpretation": "Controlled SwiGLU primitive experiment; no inference about real model quality or cost savings."
+}

@@ -1,0 +1,356 @@
+{
+  "protocol": {
+    "seed_count": 24,
+    "seed_start": 1729,
+    "input_dim": 16,
+    "hidden_dim": 32,
+    "target_magnitude": 0.5,
+    "retention_mse_max": 0.01,
+    "background_weight": 2.5,
+    "selection_checks_per_arm": 8,
+    "upstream_alphas": [
+      0,
+      0.03,
+      0.06,
+      0.12,
+      0.25,
+      0.5,
+      1,
+      2
+    ],
+    "closed_form_ridges": [
+      0,
+      1e-06,
+      1e-05,
+      0.0001,
+      0.001,
+      0.01,
+      0.1,
+      1
+    ],
+    "adam_grid": [
+      [
+        0.0001,
+        0.005
+      ],
+      [
+        0.0001,
+        0.02
+      ],
+      [
+        0.0001,
+        0.08
+      ],
+      [
+        0.0001,
+        0.2
+      ],
+      [
+        0.01,
+        0.005
+      ],
+      [
+        0.01,
+        0.02
+      ],
+      [
+        0.01,
+        0.08
+      ],
+      [
+        0.01,
+        0.2
+      ]
+    ],
+    "adam_steps": [
+      256,
+      2048
+    ],
+    "train_n_positive_negative_background": [
+      16,
+      32,
+      32
+    ],
+    "validation_n_positive_background": [
+      64,
+      64
+    ],
+    "test_n_positive_background": [
+      256,
+      256
+    ],
+    "ood_positive_shift": 0.5,
+    "split_rule": "Independent seeded draws; no test or OOD values used by the editor or selector.",
+    "interpretation": "Controlled SwiGLU primitive experiment; no inference about real model quality or cost savings."
+  },
+  "environment": {
+    "python": "3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "blas_threads": "1"
+  },
+  "source_verification": [
+    {
+      "path": "upstream/src/wsp_toolkit/__init__.py",
+      "git_blob_sha1": "a659f5cde253fa0c76bacb0a36aa113cd153852e",
+      "sha256": "3ef1274f62960f14d8fe5ca8d22d27f73bd00692bb12c656fec13356f4119ee5",
+      "bytes": 2668
+    },
+    {
+      "path": "upstream/src/wsp_toolkit/cli.py",
+      "git_blob_sha1": "ade666bb1059e07e9c4fa12d6995645182a7ad53",
+      "sha256": "f963a326db32740f1eb1b0781a115027dae9c5bc9e9b9f6adf760e870f4996a3",
+      "bytes": 13356
+    },
+    {
+      "path": "upstream/src/wsp_toolkit/forensics.py",
+      "git_blob_sha1": "059edfb6d259909d6d5001a793fc3c3f684d8ad5",
+      "sha256": "2e1ff42f9076b71c317544a55124e925187619de47e4b2bacc41307459cd79c6",
+      "bytes": 9280
+    },
+    {
+      "path": "upstream/src/wsp_toolkit/hardware_ops.py",
+      "git_blob_sha1": "de91efcbbf84b70f41c9989341c2f27bbd220e94",
+      "sha256": "c7063c6b265fef92dc91bb8735ce8ffaf362e7d00efdb809a7f856773d89ab5d",
+      "bytes": 20702
+    },
+    {
+      "path": "upstream/src/wsp_toolkit/io_ops.py",
+      "git_blob_sha1": "9050cf0019a1b2639cd8776453ee1b72e4dcd4c4",
+      "sha256": "d61f775e71c94c5827de88880e1e8b2bcdf7bd04a4abb84fa2073fc8b629816e",
+      "bytes": 18001
+    },
+    {
+      "path": "upstream/src/wsp_toolkit/linear_patch.py",
+      "git_blob_sha1": "704080080f96212e333fa908af6cd7c57ce55c87",
+      "sha256": "ca539f5996a9178e2b9dcadfe06fc0506427c4000a601cfecbd0e27508ed5716",
+      "bytes": 4905
+    },
+    {
+      "path": "upstream/src/wsp_toolkit/mcp_server.py",
+      "git_blob_sha1": "36dde99d801fff0f63000545e720ff246ee0250d",
+      "sha256": "43473607279d764453cb49e323881e1b12e9f5c92f6bc65b0528ed3204c74ff1",
+      "bytes": 13048
+    },
+    {
+      "path": "upstream/src/wsp_toolkit/prompts.py",
+      "git_blob_sha1": "a2f1aac973f01a3f3f7d6cf096f4a36be39ef4b9",
+      "sha256": "567144de470bc051622a7c69d103dd60eb86717bf663762e97f61d250356caf3",
+      "bytes": 13392
+    },
+    {
+      "path": "upstream/src/wsp_toolkit/rank1_steer.py",
+      "git_blob_sha1": "c30dada4e91d2931327da15f4d019b951ee906aa",
+      "sha256": "ee654c733f0da6b2b0677657ef6e0a86ce731ca80ebbf10fde0bf1d372167153",
+      "bytes": 9286
+    },
+    {
+      "path": "upstream/src/wsp_toolkit/saliency.py",
+      "git_blob_sha1": "6203019b8b821ed3361c1d385bf8e44d9d7b2d2a",
+      "sha256": "2847ce5e7cbd6cf2399a8fb030537680ab3e039f9ea1ec841ec61fb7ed3261ee",
+      "bytes": 5628
+    },
+    {
+      "path": "upstream/src/wsp_toolkit/swiglu_compiler.py",
+      "git_blob_sha1": "cf25a29e071213ad4ceb3d401bb57ae930e88724",
+      "sha256": "eab4ca800b9b196546d048362b932b7981585a2350cf403fb312259d01b7b705",
+      "bytes": 7986
+    },
+    {
+      "path": "upstream/src/wsp_toolkit/tool_ops.py",
+      "git_blob_sha1": "6ce57da3f1f77848c0a3c39612f02b9a91260fb2",
+      "sha256": "4d19da880114e60aeea7fd0e9b7b104ea1ab0cafefde4bc2f6653180fc318ed3",
+      "bytes": 29686
+    },
+    {
+      "path": "upstream/src/wsp_toolkit/verify_ops.py",
+      "git_blob_sha1": "d2fb8ced1eb46c43f32809f8bbee25f7d41db7c3",
+      "sha256": "c0cd4cb6540bacbc73961747ccc2670cdf2371fd733809f5f27510199c36ec08",
+      "bytes": 5721
+    },
+    {
+      "path": "upstream/tests/test_wsp_toolkit_guard.py",
+      "git_blob_sha1": "e05348c39cf54d8c4e3e5f7a7f9574e80a66023f",
+      "sha256": "bac81eb75016da5e59f011510295dad17b052bdf003ca4085301c13de7e37562",
+      "bytes": 29084
+    },
+    {
+      "path": "upstream/pyproject.toml",
+      "git_blob_sha1": "0fa080b6c1cd8aa3d9d48734daa5d8aba31ac49a",
+      "sha256": "fd323b3ef256e6e56be38d9118cf64955c9c9ffb247ae83b26cd7cd6001bf2c7",
+      "bytes": 1096
+    },
+    {
+      "path": "upstream/LICENSE",
+      "git_blob_sha1": "8ed1a03f3f7da3eeb7137b744ddeb0e23f1e4166",
+      "sha256": "7b6752becd95c862def1daa32d828b3fb01198ebe8fad1ff65f994836a37fb40",
+      "bytes": 1091
+    },
+    {
+      "path": "upstream/AGENTS.md",
+      "git_blob_sha1": "f80297a64aaf52c903796e848074dcca25e8fc53",
+      "sha256": "2a5c3dc5a3a5e80f75ba6a9c4090df74436afc8c07ba370e3933b1e041c16a06",
+      "bytes": 3853
+    },
+    {
+      "path": "upstream/README.md",
+      "git_blob_sha1": "c87976ddc045661d44eb96a5baf77c7cb7d61f0b",
+      "sha256": "6b4c89d984e0104338a57680dc96ba99fe86d1a94fc2e02c92e4499821e2ff04",
+      "bytes": 15741
+    },
+    {
+      "path": "weightbench/weightbench/harness/agent_guard.py",
+      "git_blob_sha1": "9c1e48dc979d43af42c4b5dc50f0aa0599cd5f94",
+      "sha256": "f341612816c7ba42b70ddef473e5fe6ee220f1ff67ec47df3aaae9703c716bf9",
+      "bytes": 57419
+    }
+  ],
+  "nullspace_stress": {
+    "background_rank": 8,
+    "input_dim": 8,
+    "true_nullity": 0,
+    "upstream_diagnostics": {
+      "edit_rel_err": 0.0009038797622388238,
+      "bg_mean_output_norm": 0.01396279275567461,
+      "delta_frobenius_norm": 1.1170234204539686
+    },
+    "background_drift_frobenius": 0.1117023392865608,
+    "max_abs_background_change": 0.09990960955619813,
+    "conclusion": "The default low-eigenvalue projector is not an exact preservation guarantee."
+  },
+  "summary": {
+    "arms": {
+      "upstream_rank1": {
+        "test": {
+          "objective_mean": 0.1845891187199693,
+          "objective_se": 0.004463394699426065,
+          "background_mse_mean": 0.0015619795783265902,
+          "background_retention_failures": 0,
+          "improvement_vs_baseline_percent": 26.16435251201228
+        },
+        "ood": {
+          "objective_mean": 0.23333684936910817,
+          "objective_se": 0.0023490922882828504,
+          "background_mse_mean": 0.0015619795783265902,
+          "background_retention_failures": 0,
+          "improvement_vs_baseline_percent": 6.665260252356731
+        },
+        "retained_edit_count": 24,
+        "optimizer_seconds_mean": 0.00041317420846098685
+      },
+      "upstream_without_bg_protection": {
+        "test": {
+          "objective_mean": 0.18562589894986434,
+          "objective_se": 0.0044305203786586,
+          "background_mse_mean": 0.0016282004196388727,
+          "background_retention_failures": 0,
+          "improvement_vs_baseline_percent": 25.749640420054266
+        },
+        "ood": {
+          "objective_mean": 0.23368967265494522,
+          "objective_se": 0.0024206630902930183,
+          "background_mse_mean": 0.0016282004196388727,
+          "background_retention_failures": 0,
+          "improvement_vs_baseline_percent": 6.52413093802191
+        },
+        "retained_edit_count": 24,
+        "optimizer_seconds_mean": 0.00041317420846098685
+      },
+      "exact_frozen_gate_ridge": {
+        "test": {
+          "objective_mean": 0.1600438389781886,
+          "objective_se": 0.0038760347637365783,
+          "background_mse_mean": 0.0037019222647030063,
+          "background_retention_failures": 2,
+          "improvement_vs_baseline_percent": 35.98246440872456
+        },
+        "ood": {
+          "objective_mean": 0.22294219134826565,
+          "objective_se": 0.0024463510429431298,
+          "background_mse_mean": 0.0037019222647030063,
+          "background_retention_failures": 2,
+          "improvement_vs_baseline_percent": 10.82312346069374
+        },
+        "retained_edit_count": 24,
+        "optimizer_seconds_mean": 0.00021456608328662696
+      },
+      "adam_same_quadratic_256": {
+        "test": {
+          "objective_mean": 0.15899866232980794,
+          "objective_se": 0.004111317167489856,
+          "background_mse_mean": 0.004761085161879226,
+          "background_retention_failures": 3,
+          "improvement_vs_baseline_percent": 36.40053506807682
+        },
+        "ood": {
+          "objective_mean": 0.22434423537009754,
+          "objective_se": 0.002718019564002049,
+          "background_mse_mean": 0.004761085161879226,
+          "background_retention_failures": 3,
+          "improvement_vs_baseline_percent": 10.262305851960985
+        },
+        "retained_edit_count": 24,
+        "optimizer_seconds_mean": 0.027331560583055154
+      },
+      "adam_same_quadratic_2048": {
+        "test": {
+          "objective_mean": 0.16764814059440125,
+          "objective_se": 0.00651376181743141,
+          "background_mse_mean": 0.004045563538352275,
+          "background_retention_failures": 2,
+          "improvement_vs_baseline_percent": 32.9407437622395
+        },
+        "ood": {
+          "objective_mean": 0.22575509288408638,
+          "objective_se": 0.0028368413547058906,
+          "background_mse_mean": 0.004045563538352275,
+          "background_retention_failures": 2,
+          "improvement_vs_baseline_percent": 9.69796284636545
+        },
+        "retained_edit_count": 22,
+        "optimizer_seconds_mean": 0.21447821245844048
+      }
+    },
+    "paired_vs_exact": {
+      "upstream_rank1": {
+        "objective_minus_exact_mean": 0.024545279741780696,
+        "paired_se": 0.0029921249754920882,
+        "exact_lower_count": 24
+      },
+      "upstream_without_bg_protection": {
+        "objective_minus_exact_mean": 0.025582059971675702,
+        "paired_se": 0.003045943086234837,
+        "exact_lower_count": 24
+      },
+      "exact_frozen_gate_ridge": {
+        "objective_minus_exact_mean": 0.0,
+        "paired_se": 0.0,
+        "exact_lower_count": 0
+      },
+      "adam_same_quadratic_256": {
+        "objective_minus_exact_mean": -0.0010451766483806912,
+        "paired_se": 0.0012537014480126488,
+        "exact_lower_count": 7
+      },
+      "adam_same_quadratic_2048": {
+        "objective_minus_exact_mean": 0.007604301616212659,
+        "paired_se": 0.004893572367353057,
+        "exact_lower_count": 12
+      }
+    }
+  },
+  "limits": [
+    "Synthetic controlled inputs, not a real checkpoint or financial task.",
+    "Upstream original unit/guard tests are a separate result in upstream_test.log.",
+    "Adam receives the exact cached quadratic, not an end-to-end network training loop.",
+    "Primitive construction and evaluation use all the declared recorded states; no zero-data claim.",
+    "Wall times exclude data collection and LLM planning and do not establish practical compute advantage.",
+    "The exact ridge arm is our mathematical adaptation, not an upstream paper result."
+  ],
+  "complete_raw_evidence": {
+    "filename": "Weight_Space_Programming_Upstream_and_Numerical_Evidence_20261217.zip",
+    "bytes": 3659570,
+    "sha256": "4ba78ddfb1e98cd0546a14aaf342f48f0a010f012039533a09c213321aba7e5b"
+  }
+}
