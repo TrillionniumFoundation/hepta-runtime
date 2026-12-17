@@ -1,0 +1,133 @@
+name: HIA module format-only runtime binaries
+
+on:
+  push:
+    branches:
+      - audit/hia-module-runtime-binaries-bb66
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_BUILD_JOBS: '1'
+  CARGO_PROFILE_DEV_DEBUG: '0'
+  RUNTIME_HEAD: 1b600495b38a349059420a9af8f4cfa07b7135fd
+
+concurrency:
+  group: hia-module-binaries-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  exact-binaries:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout independent observer
+        id: observer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          path: orchestrator
+
+      - name: Checkout exact format-only product and its parent
+        id: source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ env.RUNTIME_HEAD }}
+          path: runtime
+          fetch-depth: 2
+
+      - name: Preserve the exact original HOLD run and artifact
+        id: original
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          umask 077
+          mkdir "$RUNNER_TEMP/hia-module-binaries"
+          timeout 60s gh api repos/TrillionniumFoundation/hepta-runtime/actions/runs/50107570171 > "$RUNNER_TEMP/hia-module-binaries/original-run-api.json"
+          timeout 60s gh api repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/17148918732 > "$RUNNER_TEMP/hia-module-binaries/original-artifact-api.json"
+          timeout 60s gh api repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/17148918732/zip > "$RUNNER_TEMP/hia-module-binaries/original-provider-controls.zip"
+
+      - name: Admit the exact formatter changes and separate provider observations
+        id: admission
+        if: steps.original.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python3 -I -B orchestrator/audit/module_worker_binaries/qualify_runtime_binaries.py preflight --runtime runtime --output "$RUNNER_TEMP/hia-module-binaries"
+          cp orchestrator/audit/module_worker_binaries/qualify_runtime_binaries.py "$RUNNER_TEMP/hia-module-binaries/observer.as-executed.py"
+          cp orchestrator/.github/workflows/hia-module-binaries.yml "$RUNNER_TEMP/hia-module-binaries/workflow.as-executed.yml"
+
+      - name: Install only the exact compiler and formatter
+        id: toolchain
+        if: steps.admission.outcome == 'success'
+        continue-on-error: true
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup component add rustfmt --toolchain 1.95.0
+          rustc +1.95.0 --version --verbose > "$RUNNER_TEMP/hia-module-binaries/rustc-version.txt"
+          cargo +1.95.0 --version --verbose > "$RUNNER_TEMP/hia-module-binaries/cargo-version.txt"
+          rustfmt +1.95.0 --version > "$RUNNER_TEMP/hia-module-binaries/rustfmt-version.txt"
+
+      - name: Check full formatting without changing source
+        id: format
+        if: steps.toolchain.outcome == 'success'
+        continue-on-error: true
+        working-directory: runtime
+        run: |
+          set -o pipefail
+          cargo +1.95.0 fmt --all -- --check 2>&1 | tee "$RUNNER_TEMP/hia-module-binaries/format.log"
+
+      - name: Build the default controller and durable owner once
+        id: binaries
+        if: steps.format.outcome == 'success'
+        continue-on-error: true
+        working-directory: runtime
+        run: |
+          set -o pipefail
+          cargo +1.95.0 build --locked --bin hepta-runtime --bin hepta-runtime-jobctl 2>&1 | tee "$RUNNER_TEMP/hia-module-binaries/binaries.log"
+
+      - name: Bind new binaries and actual stage outcomes
+        id: result
+        if: always() && steps.admission.outcome == 'success'
+        env:
+          ORIGINAL_FETCH_OUTCOME: ${{ steps.original.outcome }}
+          ADMISSION_OUTCOME: ${{ steps.admission.outcome }}
+          TOOLCHAIN_OUTCOME: ${{ steps.toolchain.outcome }}
+          FORMAT_OUTCOME: ${{ steps.format.outcome }}
+          BINARIES_OUTCOME: ${{ steps.binaries.outcome }}
+        run: |
+          python3 -I -B orchestrator/audit/module_worker_binaries/qualify_runtime_binaries.py finalize --runtime runtime --output "$RUNNER_TEMP/hia-module-binaries"
+
+      - name: Preserve all new and original outcomes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-module-binaries-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-module-binaries/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Require new format and binary qualification
+        if: always()
+        env:
+          RESULT_OUTCOME: ${{ steps.result.outcome }}
+          OBSERVER_OUTCOME: ${{ steps.observer.outcome }}
+          SOURCE_OUTCOME: ${{ steps.source.outcome }}
+        run: |
+          python3 -I -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          assert all(os.environ[name] == "success" for name in
+                     ("RESULT_OUTCOME", "OBSERVER_OUTCOME", "SOURCE_OUTCOME"))
+          report = json.loads((Path(os.environ["RUNNER_TEMP"]) / "hia-module-binaries/report.json").read_bytes())
+          assert report["status"] == "BINARY_BUILD_PASS", report["outcomes"]
+          assert report["original_provider_controls"]["status"] == "HOLD"
+          assert report["original_tests_rerun"] is False
+          assert report["actual_mcp_ssh_observed"] is False
+          PY
