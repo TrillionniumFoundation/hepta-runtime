@@ -21,7 +21,7 @@ struct Fixture {
 
 impl Fixture {
 	fn new() -> Arc<Self> {
-		let temp = tempfile::tempdir().unwrap();
+		let temp = crate::mcp::runtime::test_support::physical_tempdir().unwrap();
 		let root = temp.path().join("authority");
 		let state = temp.path().join("controller");
 		for directory in [&root, &state] {

@@ -31,6 +31,8 @@ pub mod search_jobs;
 pub mod ssh;
 pub mod stream;
 pub mod terminal;
+#[cfg(test)]
+mod test_support;
 
 pub use config::{
 	init_runtime, runtime_config, HostConfig, Platform, PrivilegedAction, RuntimeConfig,
