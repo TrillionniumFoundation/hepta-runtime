@@ -58,3 +58,36 @@ gate. Core v9 input-schema word64 operations also require explicit compatibility
 in that path. No functions, recursion or schema predicates are removed to obtain
 these component results. Cold qualification, installed business, the public
 default route and old-stack removal remain false.
+
+## Explicit word64 semantic projection
+
+`project_word64_v1.py` verifies the original Core v9 document, preserves every
+original function and recursive SCC, and produces an explicitly separate Core v8
+document. Each word operation maps to a typed helper call. The complete operation
+map reconstructs the original document exactly. Helpers check offset <= extent
+and extent - offset >= 8 before any byte access. Readonly and mutable loans remain
+distinct; both little and big endian operations are supported. Store helpers
+return an unused u64 to satisfy the generic workspace's unchanged single-result
+contract. Original effects and callers' original argument/result values remain
+unchanged.
+
+The retained native qualification compares the original v9 and projected v8
+fixtures using 12 freshly compiled images: 3,064 actual calls, including 328
+expected SIGILL bounds traps. It checks all caller bytes for ordinary, empty,
+short, unaligned, overlapping and guarded-page cases. The separate sparse
+offset > 2^32 witnesses inspect the low and high guarded ranges, not the entire
+4 GiB address span. This is finite native differential evidence, not a formal
+all-input equivalence proof. Execution fuel and stack costs are not claimed
+unchanged.
+
+The complete SDK projection retains 61 functions and 5,326 operations. The
+complete input-schema projection retains the original 70 functions plus two
+helpers, with 8,230 actual operations. Its real lowered modules must pass the
+ordinary module budgets after partitioning. No 8,192-operation limit is relaxed.
+
+`qualify_word64_projection.py` binds both source projections, the development
+compiler and the declared generic G3 selection. It executes the word fixtures.
+It does not execute the complete SDK or schemas through the workspace; those
+consumer gates retain separate receipts. The recorded SDK workspace attempt
+reaches the native object owner and is explicitly refused. Cold, installed
+business, journal/ledger and default-route qualifications remain false.

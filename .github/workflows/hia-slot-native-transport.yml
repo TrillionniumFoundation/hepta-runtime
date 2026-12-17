@@ -56,20 +56,20 @@ jobs:
           --runtime hia --hepta .slot-compiler
           --bootstrap "$RUNNER_TEMP/hia-slot-bootstrap"
           --output "$RUNNER_TEMP/hia-slot-native"
-      - name: Reproduce four complete service routing owners
+      - name: Reproduce six complete service source components
         run: >-
           python3 -B hia/authoring/public_hia_slot_status_v1/author_service.py
           --runtime hia
           --catalog .slot-compiler/docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json
           --output "$RUNNER_TEMP/hia-slot-service-sources"
-          --roles dispatch response admission catalog
+          --roles sdk_request dispatch response admission catalog input_schema
       - name: Compare generated service routing sources
         run: |
           python3 - <<'PY'
           import os
           from pathlib import Path
           source = Path(os.environ["RUNNER_TEMP"]) / "hia-slot-service-sources"
-          for role in ("dispatch", "response", "admission", "catalog"):
+          for role in ("sdk_request", "dispatch", "response", "admission", "catalog", "input_schema"):
               name = "public_hia_slot_service_" + role + "_v1.hepta"
               if (source / name).read_bytes() != (Path("hia/native") / name).read_bytes():
                   raise SystemExit("complete generated source differs: " + role)
@@ -81,6 +81,30 @@ jobs:
           --bootstrap "$RUNNER_TEMP/hia-slot-bootstrap"
           --sources "$RUNNER_TEMP/hia-slot-service-sources"
           --output "$RUNNER_TEMP/hia-slot-service-routing"
+      - name: Project complete SDK and input schema through explicit word64 profile
+        run: |
+          python3 - <<'PY'
+          import os
+          import subprocess
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "hia-slot-word-projection"
+          for role in ("sdk_request", "input_schema"):
+              subprocess.run([
+                  "python3", "-B", "hia/authoring/public_hia_slot_status_v1/project_word64_v1.py",
+                  "--hepta", ".slot-compiler",
+                  "--source", "hia/native/public_hia_slot_service_" + role + "_v1.hepta",
+                  "--output", str(root / role),
+              ], check=True)
+          PY
+      - name: Execute original and projected native word64 fixtures
+        run: >-
+          python3 -B hia/authoring/public_hia_slot_status_v1/qualify_word64_projection.py
+          --runtime hia --hepta .slot-compiler
+          --bootstrap "$RUNNER_TEMP/hia-slot-bootstrap"
+          --consumer-projections "$RUNNER_TEMP/hia-slot-word-projection"
+          --workspace-selection hia/authoring/public_hia_slot_status_v1/evidence/WORD64_G3_SELECTION.json
+          --workspace-selection-sha256 e6f793f4b8112b415eb7f566ace75a28ac960ac1f39068aea3aa0e41ebd1e545
+          --output "$RUNNER_TEMP/hia-slot-word-native"
       - name: Retain generated source and observations
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -95,3 +119,5 @@ jobs:
             ${{ runner.temp }}/hia-slot-native/
             ${{ runner.temp }}/hia-slot-service-sources/
             ${{ runner.temp }}/hia-slot-service-routing/
+            ${{ runner.temp }}/hia-slot-word-projection/
+            ${{ runner.temp }}/hia-slot-word-native/
