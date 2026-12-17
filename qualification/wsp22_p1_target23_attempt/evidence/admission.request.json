@@ -1,0 +1,14 @@
+{
+  "host": "pocket4",
+  "executable": "/usr/bin/python3",
+  "args": [
+    "-B",
+    "-c",
+    "import json,os,shutil,socket,time\nfrom pathlib import Path\nm={k:int(v.strip().split()[0])*1024 for k,v in (line.split(':',1) for line in Path('/proc/meminfo').read_text().splitlines()) if k=='MemAvailable'}\npaths=['/home/alex/wsp22-p1-archive-target23-ef7f2d66edc9-v1/qualification_attempt_v1','/home/alex/wsp22-p1-archive-source-ef7f2d66edc9-v1/source/target','/home/alex/w22p1']\nprint(json.dumps({'schema':'wsp22-p1-resource-precheck.v1','epoch_ns':time.time_ns(),'host':socket.gethostname(),'uid':os.getuid(),'MemAvailable_bytes':m['MemAvailable'],'required_bytes':8*1024**3,'memory_admitted':m['MemAvailable']>=8*1024**3,'disk_free_bytes':shutil.disk_usage('/home/alex').free,'paths_exist':{p:Path(p).exists() or Path(p).is_symlink() for p in paths},'compile_test_calls':0},sort_keys=True))"
+  ],
+  "idempotency_key": "wsp22-p1-target23-admission-probe-ef7f2d66edc9-v1",
+  "cpu_quota_percent": 100,
+  "memory_max_bytes": 134217728,
+  "nice": 10,
+  "timeout_seconds": 30
+}

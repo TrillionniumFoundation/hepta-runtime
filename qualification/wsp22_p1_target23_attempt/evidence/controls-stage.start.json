@@ -1,0 +1,35 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-B",
+      "-c",
+      "import hashlib,json,os,stat,sys,time\nfrom pathlib import Path\n\ndef need(ok,label):\n if not ok: raise RuntimeError(label)\n\np=json.load(sys.stdin)\nneed(p['schema']=='wsp22-p1-target23-controls-stage.v1','schema')\nneed(p['source_prepublication_commit']=='2d63ae3a5834bfc3dc53eaad736b1c69e4bd05d3','published source')\nneed(os.getuid()==1000 and Path.home()==Path('/home/alex'),'fixed owner')\nnames={'archive_target23_owner.py','ci_control_common.py','source_byte_boundary.py','PREPARE_PLAN.original.json','CONFIG.json','SEAL.json'}\nneed(len(p['files'])==6 and {x['name'] for x in p['files']}==names,'exact controls')\nfor x in p['files']:\n b=x['content'].encode();need(len(b)==x['bytes'] and hashlib.sha256(b).hexdigest()==x['sha256'],'incoming hash')\nseal=next(x for x in p['files'] if x['name']=='SEAL.json')\nneed(seal['sha256']=='5e8e7e5b4f3bf61345ea00cf061369a4ac4cbb5a548a3d7811e6d4ef9012aa4c','external seal')\nroot=Path('/home/alex/wsp22-p1-archive-target23-ef7f2d66edc9-v1')\nneed(root.parent.resolve(strict=True)==root.parent and not root.exists() and not root.is_symlink(),'new fixed root')\nos.umask(0o077);root.mkdir();controls=root/'controls';controls.mkdir()\nwritten=[]\nfor x in p['files']:\n f=controls/x['name'];b=x['content'].encode()\n with f.open('xb') as stream:stream.write(b);stream.flush();os.fsync(stream.fileno())\n os.chmod(f,0o600);s=f.lstat();actual=f.read_bytes()\n need(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_uid==1000,'owned regular control')\n need(len(actual)==x['bytes'] and hashlib.sha256(actual).hexdigest()==x['sha256'],'readback hash')\n written.append({k:x[k] for k in ('name','bytes','sha256')})\nfor directory in (controls,root,root.parent):\n fd=os.open(directory,os.O_RDONLY|os.O_DIRECTORY)\n try:os.fsync(fd)\n finally:os.close(fd)\nprint(json.dumps({'schema':p['schema'],'status':'SIX_EXACT_CONTROLS_STAGED_NO_COMPILATION','root':str(root),'source_prepublication_commit':p['source_prepublication_commit'],'epoch_ns':time.time_ns(),'files':written,'compile_test_calls':0},sort_keys=True),flush=True)\n"
+    ],
+    "created_unix_ms": 1797493375822,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "pocket4",
+    "id": "1a282f4434e-774e-e5d",
+    "idempotency_key": "wsp22-p1-target23-stage-controls-ef7f2d66edc9-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/alex/.local/state/hepta-runtime-mac-worker/jobs/1a282f4434e-774e-e5d",
+    "request_digest": "8b909be63f3e139763997c235217d7ec1215ef3b344f2d335927cc67541dfca5",
+    "request_fingerprint": 10056709381124133783,
+    "ssh_target": "hepta-pocket4",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a282f4434e-774e-e5d"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a282f4434e-774e-e5d"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
