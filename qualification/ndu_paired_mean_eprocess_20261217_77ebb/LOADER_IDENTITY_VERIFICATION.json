@@ -1,0 +1,422 @@
+{
+  "schema": "hepta.ndu.loader.identity-followup.v1",
+  "base_commit": "4c68a0c961904d57d6d3366e8f9126486b28594e",
+  "scope": "Linux x86-64 glibc loader identity controls using harmless constant-return ELF fixtures; independent of the original arithmetic qualification",
+  "source": {
+    "eprocess_native_py": {
+      "sha256": "3510edbb39c348d760fec4172c3fb24f1ca754bb218887dc14b4800921cea4c6",
+      "git_blob": "57aab3480964af1a710a06698ddc3d7da783a64a",
+      "bytes": 6739
+    },
+    "test_eprocess_native_loading_py": {
+      "sha256": "81373366183f971a0d294b59f4d352a39e26ae4e1f0d606b9cd3012c1c764faa",
+      "git_blob": "4c54190085813a945378b2a5710d38b0a0b375ba",
+      "bytes": 22547
+    },
+    "unchanged_eprocess_reference_py": {
+      "sha256": "ee5f445fe915d3417aec3cd06ed7f151caf58446b98693f4902b364c5fd3637c",
+      "git_blob": "9b59f657b049b4bb16cbc2b055fa786040a3ec37"
+    },
+    "original_initial_step_status_methods_byte_identical": true
+  },
+  "original_failure": {
+    "source_sha256": "65755eca104c04d80e6d6a890c779cbf323e8c27dd8488f7bf0d99db8afb6b69",
+    "status": "FAIL",
+    "outer_exit_code_observed": 7,
+    "expected_marker": 17,
+    "observed_marker": 29,
+    "expected_artifact_sha256": "706376f860bee3cf3bd549ff270b8852a0007f9076ee89ea9187d2ec8dc32b7d",
+    "reported_artifact_sha256": "706376f860bee3cf3bd549ff270b8852a0007f9076ee89ea9187d2ec8dc32b7d",
+    "replacement_artifact_sha256": "aabee022724908d4b7a5449383bd590d52e53f677c64a9a2f2db2d3808a2dfa8",
+    "trigger": "Replace the private selected pathname at the CDLL boundary, after the original hash check; one actual constant-return scalar call"
+  },
+  "intermediate_plain_procfd_failure": {
+    "status": "FAIL",
+    "outer_exit_code_observed": 7,
+    "candidate_source_sha256": "81c2bdfca8a5d89a5ab0803d4a399900c8bd87659cc6bfc09754e26a955a1564",
+    "old_loader_path": "/proc/self/fd/3",
+    "new_loader_path": "/proc/self/fd/3",
+    "expected_marker": 29,
+    "observed_marker": 17,
+    "trigger": "An unrelated prior dlopen retained a plain procfd pathname after closing its descriptor; the first draft reused that number"
+  },
+  "final_runs": [
+    {
+      "python": "3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]",
+      "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "tests_run": 21,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "status": "PASS",
+      "source_sha256": {
+        "eprocess_native.py": "3510edbb39c348d760fec4172c3fb24f1ca754bb218887dc14b4800921cea4c6",
+        "eprocess_reference.py": "ee5f445fe915d3417aec3cd06ed7f151caf58446b98693f4902b364c5fd3637c",
+        "test_eprocess_native_loading.py": "81373366183f971a0d294b59f4d352a39e26ae4e1f0d606b9cd3012c1c764faa"
+      },
+      "wall_seconds": 8.427,
+      "cases": [
+        {
+          "action": "cached_hash_rechecked",
+          "status": "PASS",
+          "descriptor_delta": 1,
+          "loader_calls": 1
+        },
+        {
+          "action": "concurrent_cache",
+          "status": "PASS",
+          "descriptor_delta": 1,
+          "loader_calls": 1
+        },
+        {
+          "action": "path_spelling",
+          "status": "PASS",
+          "descriptor_delta": 0,
+          "loader_calls": 0,
+          "observations": {
+            "digest_vectors": 260,
+            "unique_names": 260,
+            "directory_component_checks": 1157,
+            "maximum_loader_path_bytes": 792
+          }
+        },
+        {
+          "action": "cache_publication_failure",
+          "status": "PASS",
+          "descriptor_delta": 2,
+          "loader_calls": 2
+        },
+        {
+          "action": "cache_lifetime",
+          "status": "PASS",
+          "descriptor_delta": 2,
+          "loader_calls": 2
+        },
+        {
+          "action": "replace",
+          "status": "PASS",
+          "descriptor_delta": 1,
+          "loader_calls": 1
+        },
+        {
+          "action": "overwrite",
+          "status": "PASS",
+          "descriptor_delta": 1,
+          "loader_calls": 1
+        },
+        {
+          "action": "unlink",
+          "status": "PASS",
+          "descriptor_delta": 1,
+          "loader_calls": 1
+        },
+        {
+          "action": "incomplete_seals",
+          "status": "PASS",
+          "descriptor_delta": 0,
+          "loader_calls": 0
+        },
+        {
+          "action": "seals",
+          "status": "PASS",
+          "descriptor_delta": 1,
+          "loader_calls": 1
+        },
+        {
+          "action": "loader_error",
+          "status": "PASS",
+          "descriptor_delta": 0,
+          "loader_calls": 1
+        },
+        {
+          "action": "path_domain",
+          "status": "PASS",
+          "descriptor_delta": 0,
+          "loader_calls": 0
+        },
+        {
+          "action": "memfd_unavailable",
+          "status": "PASS",
+          "descriptor_delta": 0,
+          "loader_calls": 0
+        },
+        {
+          "action": "platform",
+          "status": "PASS",
+          "descriptor_delta": 0,
+          "loader_calls": 0
+        },
+        {
+          "action": "short_writes",
+          "status": "PASS",
+          "descriptor_delta": 1,
+          "loader_calls": 1
+        },
+        {
+          "action": "foreign_prior_alias",
+          "status": "PASS",
+          "descriptor_delta": 1,
+          "loader_calls": 1
+        },
+        {
+          "action": "seal_error",
+          "status": "PASS",
+          "descriptor_delta": 0,
+          "loader_calls": 0
+        },
+        {
+          "action": "readback_corruption",
+          "status": "PASS",
+          "descriptor_delta": 0,
+          "loader_calls": 0
+        },
+        {
+          "action": "other_libc",
+          "status": "PASS",
+          "descriptor_delta": 0,
+          "loader_calls": 0
+        },
+        {
+          "action": "wrong_hash",
+          "status": "PASS",
+          "descriptor_delta": 0,
+          "loader_calls": 0
+        },
+        {
+          "action": "zero_write",
+          "status": "PASS",
+          "descriptor_delta": 0,
+          "loader_calls": 0
+        }
+      ]
+    },
+    {
+      "python": "3.13.5 (main, Aug 10 2026, 12:06:59) [GCC 14.2.0]",
+      "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "tests_run": 21,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "status": "PASS",
+      "source_sha256": {
+        "eprocess_native.py": "3510edbb39c348d760fec4172c3fb24f1ca754bb218887dc14b4800921cea4c6",
+        "eprocess_reference.py": "ee5f445fe915d3417aec3cd06ed7f151caf58446b98693f4902b364c5fd3637c",
+        "test_eprocess_native_loading.py": "81373366183f971a0d294b59f4d352a39e26ae4e1f0d606b9cd3012c1c764faa"
+      },
+      "wall_seconds": 3.355,
+      "cases": [
+        {
+          "action": "cached_hash_rechecked",
+          "status": "PASS",
+          "descriptor_delta": 1,
+          "loader_calls": 1
+        },
+        {
+          "action": "concurrent_cache",
+          "status": "PASS",
+          "descriptor_delta": 1,
+          "loader_calls": 1
+        },
+        {
+          "action": "path_spelling",
+          "status": "PASS",
+          "descriptor_delta": 0,
+          "loader_calls": 0,
+          "observations": {
+            "digest_vectors": 260,
+            "unique_names": 260,
+            "directory_component_checks": 1157,
+            "maximum_loader_path_bytes": 792
+          }
+        },
+        {
+          "action": "cache_publication_failure",
+          "status": "PASS",
+          "descriptor_delta": 2,
+          "loader_calls": 2
+        },
+        {
+          "action": "cache_lifetime",
+          "status": "PASS",
+          "descriptor_delta": 2,
+          "loader_calls": 2
+        },
+        {
+          "action": "replace",
+          "status": "PASS",
+          "descriptor_delta": 1,
+          "loader_calls": 1
+        },
+        {
+          "action": "overwrite",
+          "status": "PASS",
+          "descriptor_delta": 1,
+          "loader_calls": 1
+        },
+        {
+          "action": "unlink",
+          "status": "PASS",
+          "descriptor_delta": 1,
+          "loader_calls": 1
+        },
+        {
+          "action": "incomplete_seals",
+          "status": "PASS",
+          "descriptor_delta": 0,
+          "loader_calls": 0
+        },
+        {
+          "action": "seals",
+          "status": "PASS",
+          "descriptor_delta": 1,
+          "loader_calls": 1
+        },
+        {
+          "action": "loader_error",
+          "status": "PASS",
+          "descriptor_delta": 0,
+          "loader_calls": 1
+        },
+        {
+          "action": "path_domain",
+          "status": "PASS",
+          "descriptor_delta": 0,
+          "loader_calls": 0
+        },
+        {
+          "action": "memfd_unavailable",
+          "status": "PASS",
+          "descriptor_delta": 0,
+          "loader_calls": 0
+        },
+        {
+          "action": "platform",
+          "status": "PASS",
+          "descriptor_delta": 0,
+          "loader_calls": 0
+        },
+        {
+          "action": "short_writes",
+          "status": "PASS",
+          "descriptor_delta": 1,
+          "loader_calls": 1
+        },
+        {
+          "action": "foreign_prior_alias",
+          "status": "PASS",
+          "descriptor_delta": 1,
+          "loader_calls": 1
+        },
+        {
+          "action": "seal_error",
+          "status": "PASS",
+          "descriptor_delta": 0,
+          "loader_calls": 0
+        },
+        {
+          "action": "readback_corruption",
+          "status": "PASS",
+          "descriptor_delta": 0,
+          "loader_calls": 0
+        },
+        {
+          "action": "other_libc",
+          "status": "PASS",
+          "descriptor_delta": 0,
+          "loader_calls": 0
+        },
+        {
+          "action": "wrong_hash",
+          "status": "PASS",
+          "descriptor_delta": 0,
+          "loader_calls": 0
+        },
+        {
+          "action": "zero_write",
+          "status": "PASS",
+          "descriptor_delta": 0,
+          "loader_calls": 0
+        }
+      ]
+    }
+  ],
+  "path_identity": {
+    "encoding_zero": "./",
+    "encoding_one": "/./",
+    "bits": 256,
+    "prefix_free": true,
+    "fd_min": 0,
+    "fd_max": 2147483647,
+    "maximum_bytes": 792,
+    "independent_digest_vectors": 260,
+    "actual_directory_component_inode_checks": 1157,
+    "extraordinary_same_process_loader_tampering_out_of_scope": true
+  },
+  "descriptor_lifetime": "One retained descriptor per distinct successfully loaded verified image for process lifetime; equal freshly verified hashes share a locked cache entry. A post-dlopen publication failure also retains its descriptor to avoid unsafe name reuse. Ordinary resource exhaustion refuses; no process or system limit is raised.",
+  "retained_original_files": [
+    {
+      "path": "qualification/ndu_paired_mean_eprocess_20261217_77ebb/BUILD_ATTEMPT_1.json",
+      "git_blob": "bc69e23845f01ef98634d005b957856ed2618b5a",
+      "bytes": 813
+    },
+    {
+      "path": "qualification/ndu_paired_mean_eprocess_20261217_77ebb/BUILD_RECEIPT.json",
+      "git_blob": "26043e62d58c5bdd82b193921a7641fe3da641de",
+      "bytes": 5014
+    },
+    {
+      "path": "qualification/ndu_paired_mean_eprocess_20261217_77ebb/EXACT_VERIFICATION.json",
+      "git_blob": "8282426f6a21915ce1700efa8045d75259a6fda5",
+      "bytes": 57865
+    },
+    {
+      "path": "qualification/ndu_paired_mean_eprocess_20261217_77ebb/MANIFEST.json",
+      "git_blob": "c9157508539cc2abf1c6aeb9c83bf7d49284d2e2",
+      "bytes": 2578
+    },
+    {
+      "path": "qualification/ndu_paired_mean_eprocess_20261217_77ebb/NATIVE_QUALIFICATION.json",
+      "git_blob": "162620aedb72754fb780a7522306a8fa3eeb9cba",
+      "bytes": 12670
+    },
+    {
+      "path": "qualification/ndu_paired_mean_eprocess_20261217_77ebb/PROOF_ZH.md",
+      "git_blob": "05d711dd1fc9bccda61649053a39ca73c4c5946a",
+      "bytes": 16883
+    },
+    {
+      "path": "qualification/ndu_paired_mean_eprocess_20261217_77ebb/build_eprocess_native.py",
+      "git_blob": "749b36ad50eff0b71d0f32370786eab8c9aa714b",
+      "bytes": 12609
+    },
+    {
+      "path": "qualification/ndu_paired_mean_eprocess_20261217_77ebb/eprocess_reference.py",
+      "git_blob": "9b59f657b049b4bb16cbc2b055fa786040a3ec37",
+      "bytes": 5332
+    },
+    {
+      "path": "qualification/ndu_paired_mean_eprocess_20261217_77ebb/ndu_eprocess.hepta",
+      "git_blob": "01b6ae491be77618ee4cc1fa6ed17ea2ce1fa34e",
+      "bytes": 4263
+    },
+    {
+      "path": "qualification/ndu_paired_mean_eprocess_20261217_77ebb/verify_eprocess.py",
+      "git_blob": "a1987cccb6c48686e7d1944880dee4a659ba4921",
+      "bytes": 12139
+    }
+  ],
+  "claims": {
+    "original_68264_arithmetic_calls_rerun": false,
+    "original_qualification_json_rewritten": false,
+    "original_manifest_rewritten": false,
+    "original_HIA_arithmetic_changed": false,
+    "production_deployed": false,
+    "new_MCP_route": false,
+    "arbitrary_host_or_native_code_safety_proved": false
+  },
+  "trusted_boundary": [
+    "Linux x86-64 with procfs and the glibc loader; actual observations used glibc2.41",
+    "Trusted interpreter/process/loader; no hostile in-process code forging the complete digest-spelled name",
+    "Dependencies, LD_PRELOAD, constructors, authenticated episodes and alpha-ledger policy are outside this identity fix"
+  ]
+}
