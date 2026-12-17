@@ -1,0 +1,20 @@
+{
+  "schema": "hepta.wsp22.dyadic_synthesis.profile.v1",
+  "function": "w22_dyadic_synthesize",
+  "input_bytes": 176,
+  "output_bytes": 64,
+  "maximum_borrowed_extent": 4096,
+  "base_domain": "1..8 finite F32 values, absolute value <=4, exactly on the2^-26 lattice",
+  "mutable_coordinates": "Two distinct ordered indices0<=u<v<n. Their base magnitudes must lie in[1/8,4].",
+  "candidate_family": "Each mutable raw F32 word receives an integer offset in[-radius,radius], independently; radius0..4. At most81 candidates. This is a raw-word neighborhood, not a generic signed-zero nextafter API.",
+  "candidate_domain": "All active candidate values must remain in the base lattice/domain; inadmissible words are counted as visited and excluded.",
+  "constraints": "0..8 real-linear equalities; integer coefficients[-8,8], targets2^-26 with scaled absolute value<=2^34",
+  "norm": "Exact squared stored-value norm, scaled by2^52, at most budget<=2^59",
+  "objective": "Among all feasible enumerated candidates minimize (squared norm, squared distance from the original active vector, unsigned word at u, unsigned word at v) lexicographically.",
+  "input_layout": {"0":"n","1":"m","2":"u","3":"v","4":"radius","5..7":"reserved","8..15":"little-endian unsigned scaled norm budget","16..47":"eight F32 words","48..111":"8x8 coefficients+8","112..175":"eight little-endian unsigned scaled targets+2^34"},
+  "output_layout": {"0..7":"chosen squared norm scaled2^52, zero if infeasible","8..15":"chosen squared distance scaled2^52, zero if infeasible","16..23":"visited candidates","24..31":"feasible candidates","32..63":"complete eight-word chosen image; original words if infeasible"},
+  "status": {"0":"exact optimum within the frozen finite family","1":"shape/mask/radius/budget domain rejected","2":"base F32/lattice/mutable-magnitude domain rejected","3":"coefficient/target domain rejected","6":"no feasible candidate in the finite family"},
+  "failure_output": "Statuses1..3 leave output untouched; statuses0 and6 write all64bytes. Other ABI status encodings are the compiler's.",
+  "qualification_plan": {"seed":20261217,"random_cases":256,"random_n":8,"random_m":2,"random_radius":2,"fixed_serialization_repair_radius":2,"adversarial_domain_cases":"explicit malformed sizes/indices/radius/budget/value/coefficient/target","oracle":"independent Fraction arithmetic and full Python candidate enumeration"},
+  "scope": "Native bounded finite-space parameter synthesis. No claim of global optimization over arbitrary weights, nonlinear capability, training replacement or deployed NDU improvement."
+}
