@@ -43,6 +43,33 @@ class RouterError(Exception):
         self.details = details or {}
 
 
+def safe_kaggle_http_error_details(value):
+    """Retain only bounded typed HTTP diagnostics, never provider text."""
+    if type(value) is not dict:
+        return {}
+    out = {}
+    number = value.get("http_status")
+    if type(number) is int and 100 <= number <= 599:
+        out["http_status"] = number
+    number = value.get("api_error_code")
+    if type(number) is int and 0 <= number <= 599:
+        out["api_error_code"] = number
+    status = value.get("api_error_status")
+    if type(status) is str and status in (
+            "OK", "CANCELLED", "UNKNOWN", "INVALID_ARGUMENT", "DEADLINE_EXCEEDED",
+            "NOT_FOUND", "ALREADY_EXISTS", "PERMISSION_DENIED", "UNAUTHENTICATED",
+            "RESOURCE_EXHAUSTED", "FAILED_PRECONDITION", "ABORTED", "OUT_OF_RANGE",
+            "UNIMPLEMENTED", "INTERNAL", "UNAVAILABLE", "DATA_LOSS"):
+        out["api_error_status"] = status
+    action = value.get("rpc_action")
+    if type(action) is str and action in ("refresh", "introspect", "quota"):
+        out["rpc_action"] = action
+    unknown = value.get("remote_effect_unknown")
+    if type(unknown) is bool:
+        out["remote_effect_unknown"] = unknown
+    return out
+
+
 def now():
     return datetime.now(timezone.utc).isoformat()
 
@@ -208,9 +235,12 @@ class Launcher:
             if data.get("ok") is not True:
                 error = data.get("error") or {}
                 details = {}
-                cursor = (error.get("details") or {}).get("next_cursor")
-                if error.get("code") == "LOG_REPLACED" and isinstance(cursor, str) and re.fullmatch(r"[A-Za-z0-9_.-]{1,128}:\d+", cursor):
-                    details["next_cursor"] = cursor
+                if error.get("code") == "HTTP_ERROR":
+                    details = safe_kaggle_http_error_details(error.get("details"))
+                else:
+                    cursor = (error.get("details") or {}).get("next_cursor")
+                    if error.get("code") == "LOG_REPLACED" and isinstance(cursor, str) and re.fullmatch(r"[A-Za-z0-9_.-]{1,128}:\d+", cursor):
+                        details["next_cursor"] = cursor
                 raise RouterError(error.get("code", "PROVIDER_FAILED"), details)
             data = data.get("result")
         elif data.get("status") in ("blocked", "authorization_required") and not data.get("allocation_blockers"):
@@ -403,11 +433,20 @@ class Router:
                     result["notebook_scope_ready"] = readiness.get("ready") is True
                     if not result["notebook_scope_ready"]:
                         result["blockers"].append((readiness.get("error") or {}).get("code", "NOTEBOOK_PREFLIGHT_FAILED"))
+                        error = readiness.get("error") or {}
+                        if error.get("code") == "HTTP_ERROR":
+                            details = safe_kaggle_http_error_details(error.get("details"))
+                            if details:
+                                result["provider_error"] = {"code": "HTTP_ERROR", "details": details}
                 if not result["authenticated"]:
                     result["blockers"].append("AUTHORIZATION_UNVERIFIED")
                 result["ready"] = not result["blockers"]
         except RouterError as exc:
             result["blockers"].append(exc.code)
+            if provider == "kaggle" and exc.code == "HTTP_ERROR":
+                details = safe_kaggle_http_error_details(exc.details)
+                if details:
+                    result["provider_error"] = {"code": "HTTP_ERROR", "details": details}
         result["completed_at"] = now()
         return result
 
