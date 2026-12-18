@@ -74,10 +74,13 @@ not a universal safety theorem or a production deployment assertion.
 
 ## Catalogue pairing and old-owner observation
 
-The new catalog is
+The catalog that introduced this profile was
 `ebe67b7bc4c853efd66c2e33a22a927ffd84b0779bc5d80fee450500fd82d106`.
-All twelve input schemas match the reviewed 4a5 catalog. Only evaluate/adopt
-descriptions and output schemas change. The exact catalog bytes are compiled into
+Its twelve input schemas match the reviewed 4a5 catalog. That increment changed
+only evaluate/adopt descriptions and output schemas. The later current `6b6800…`
+catalog preserves this capability and adds the separate constrained Core
+equivalence proof method to `hia_verify`. The full ebe catalog remains available
+only for observation of an already admitted owner. The exact catalog bytes are compiled into
 Runtime. Deploy's existing catalog generator reads those bytes and must regenerate
 the HIA-only contract; it is not a second hand-edited schema.
 

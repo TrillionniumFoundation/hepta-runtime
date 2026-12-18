@@ -1,0 +1,243 @@
+{
+  "closed_retained_registry": true,
+  "current_admission_only": true,
+  "current_catalog": {
+    "bytes": 451039,
+    "commit": "a2f95f599ef63ca19712b65aaefa7090a2e08391",
+    "path": "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
+    "repository": "TrillionniumFoundation/Hepta",
+    "sha256": "6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18"
+  },
+  "current_worker_qualified": false,
+  "full_runtime_replaced": false,
+  "native_qualified": false,
+  "original": "96b4218ba12e4903d0d3772cffaeaaf6519e1150",
+  "original_execution_profile_mutual_exclusion_unchanged": true,
+  "retained_capabilities": {
+    "4a5": [
+      "original",
+      "typed_workspace",
+      "slot_status",
+      "complete_pipeline_source"
+    ],
+    "967184": [
+      "original",
+      "typed_workspace",
+      "slot_status"
+    ],
+    "ebe": [
+      "original",
+      "typed_workspace",
+      "slot_status",
+      "complete_pipeline_source",
+      "scalar_call_execution"
+    ],
+    "ecba": [
+      "original",
+      "typed_workspace"
+    ],
+    "ef881": [
+      "original"
+    ]
+  },
+  "retained_catalog": {
+    "bytes": 440719,
+    "retained_path": "src/mcp/hia_tool_catalog_retained_ebe_v1.json",
+    "sha256": "ebe67b7bc4c853efd66c2e33a22a927ffd84b0779bc5d80fee450500fd82d106"
+  },
+  "schema": "hia-current-core-equivalence-source-relation-v1",
+  "whole_source_relations": [
+    {
+      "bytes": 20116,
+      "current_bytes": 22178,
+      "current_sha256": "aac863bb21da4010c532c7838ee3d1817309dcc103fc665f7bff49fb7421dc96",
+      "edits": [
+        {
+          "after": "#[cfg(any(test, not(hia_c703_native_contract)))]\npub(super) const RETAINED_EBE_SHA256: &str =\n\t\"ebe67b7bc4c853efd66c2e33a22a927ffd84b0779bc5d80fee450500fd82d106\";\n#[cfg(not(hia_c703_native_contract))]\nconst RETAINED_EBE_BYTES: &[u8] = include_bytes!(\"hia_tool_catalog_retained_ebe_v1.json\");\n\n",
+          "after_offset": 4615,
+          "before": "",
+          "before_offset": 4615
+        },
+        {
+          "after": "\t#[cfg(not(hia_c703_native_contract))]\n\tRetainedEbe,\n",
+          "after_offset": 5201,
+          "before": "",
+          "before_offset": 4908
+        },
+        {
+          "after": "\t\t#[cfg(not(hia_c703_native_contract))]\n\t\tif digest == RETAINED_EBE_SHA256 {\n\t\t\treturn Ok(Self {\n\t\t\t\tkind: ContractKind::RetainedEbe,\n\t\t\t});\n\t\t}\n",
+          "after_offset": 6352,
+          "before": "",
+          "before_offset": 6006
+        },
+        {
+          "after": "\t\t\tContractKind::RetainedEbe => true,\n\t\t\t#[cfg(not(hia_c703_native_contract))]\n",
+          "after_offset": 7227,
+          "before": "",
+          "before_offset": 6736
+        },
+        {
+          "after": "\t\t}\n\t}\n\n\t/// Preserve the complete-source capability of an already selected owner.\n\tpub(crate) fn permits_complete_pipeline_source(self) -> bool {\n\t\tmatch self.kind {\n\t\t\tContractKind::Current => true,\n\t\t\t#[cfg(not(hia_c703_native_contract))]\n\t\t\tContractKind::Retained4a5 | ContractKind::RetainedEbe => true,\n\t\t\t#[cfg(not(hia_c703_native_contract))]\n\t\t\tContractKind::RetainedEf881\n\t\t\t| ContractKind::RetainedEcba\n\t\t\t| ContractKind::Retained967184 => false,\n\t\t}\n\t}\n\n\t/// Ebe owners already selected scalar-call execution before this schema update.\n\tpub(crate) fn permits_scalar_call_execution(self) -> bool {\n\t\tmatch self.kind {\n\t\t\tContractKind::Current => true,\n\t\t\t#[cfg(not(hia_c703_native_contract))]\n\t\t\tContractKind::RetainedEbe => true,\n\t\t\t#[cfg(not(hia_c703_native_contract))]\n\t\t\tContractKind::RetainedEf881\n\t\t\t| ContractKind::RetainedEcba\n\t\t\t| ContractKind::Retained967184\n\t\t\t| ContractKind::Retained4a5 => false,\n",
+          "after_offset": 7347,
+          "before": "",
+          "before_offset": 6777
+        },
+        {
+          "after": "\t\t\t#[cfg(not(hia_c703_native_contract))]\n\t\t\tContractKind::RetainedEbe => RETAINED_EBE_SHA256.to_owned(),\n",
+          "after_offset": 8812,
+          "before": "",
+          "before_offset": 7323
+        },
+        {
+          "after": "\t\t\t\t})\n\t\t\t}\n\t\t\t#[cfg(not(hia_c703_native_contract))]\n\t\t\tContractKind::RetainedEbe => {\n\t\t\t\tstatic RETAINED: OnceLock<Catalog> = OnceLock::new();\n\t\t\t\tRETAINED.get_or_init(|| {\n\t\t\t\t\tassert_eq!(RETAINED_EBE_BYTES.len(), 440719);\n\t\t\t\t\tassert_eq!(sha256(RETAINED_EBE_BYTES), RETAINED_EBE_SHA256);\n\t\t\t\t\tparse_catalog_with_tools(RETAINED_EBE_BYTES, TOOLS)\n",
+          "after_offset": 10452,
+          "before": "",
+          "before_offset": 8858
+        },
+        {
+          "after": "#[cfg(all(test, not(hia_c703_native_contract)))]\n#[path = \"hia_contract_equivalence_tests.rs\"]\nmod equivalence_tests;\n\n",
+          "after_offset": 21837,
+          "before": "",
+          "before_offset": 19894
+        }
+      ],
+      "git_blob": "3023a2b8542e1279e302944a42779b5713f037e5",
+      "original_path": "docs/qualification/current-catalog-core-equivalence-v1/original/src/mcp/hia_contract.rs",
+      "path": "src/mcp/hia_contract.rs",
+      "sha256": "1bcec1bda6c83771af8fb2258b61482b6a4c91112bcfa78e91800197593af02a",
+      "whole_forward_inverse_exact": true
+    },
+    {
+      "bytes": 90000,
+      "current_bytes": 89979,
+      "current_sha256": "cef2183bafd58fbe1f1cd94f9729d7334f0cd0aadd387a8d6900ff25cb0a1ad1",
+      "edits": [
+        {
+          "after": "#[cfg(test)]\n",
+          "after_offset": 1359,
+          "before": "",
+          "before_offset": 1359
+        },
+        {
+          "after": "\t\tif (!contract.permits_scalar_call_execution() || hia_contract::C703_CONTRACT_SELECTED)\n",
+          "after_offset": 48309,
+          "before": "\t\tif (!contract.is_current() || hia_contract::C703_CONTRACT_SELECTED)\n",
+          "before_offset": 48296
+        },
+        {
+          "after": "\t\tif (!contract.permits_complete_pipeline_source() || hia_contract::C703_CONTRACT_SELECTED)\n",
+          "after_offset": 48577,
+          "before": "\t\tif ((!contract.is_current()\n\t\t\t&& contract.sha256() != COMPLETE_PIPELINE_SOURCE_V1_CATALOG_SHA256)\n\t\t\t|| hia_contract::C703_CONTRACT_SELECTED)\n",
+          "before_offset": 48545
+        }
+      ],
+      "git_blob": "031054a5827462bbdb1e56a282096d17d49f0d00",
+      "original_path": "docs/qualification/current-catalog-core-equivalence-v1/original/src/mcp/hia_provider.rs",
+      "path": "src/mcp/hia_provider.rs",
+      "sha256": "899dcdcaaa7c16957130a9b0d015ec62e16271ae62ba4a577e6c3334f63da123",
+      "whole_forward_inverse_exact": true
+    },
+    {
+      "bytes": 15417,
+      "current_bytes": 15613,
+      "current_sha256": "3c614156da613bbe19a487c78c22644dab21490ff6fcb26ea97fbfb9259ea6db",
+      "edits": [
+        {
+          "after": "\t\tRETAINED_EBE_SHA256.to_uppercase(),\n",
+          "after_offset": 578,
+          "before": "",
+          "before_offset": 578
+        },
+        {
+          "after": "\t\tassert!(ContractView::for_retained_owner(RETAINED_EBE_SHA256).is_err());\n",
+          "after_offset": 955,
+          "before": "",
+          "before_offset": 917
+        },
+        {
+          "after": "\t// Keep this historical transition bound to its complete reviewed successor.\n\tlet current: Value = serde_json::from_slice(RETAINED_EBE_BYTES).unwrap();\n",
+          "after_offset": 8490,
+          "before": "\tlet current: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();\n",
+          "before_offset": 8377
+        }
+      ],
+      "git_blob": "35704931d3d0801a69e1df077684d8498584d256",
+      "original_path": "docs/qualification/current-catalog-core-equivalence-v1/original/src/mcp/hia_contract_retained_tests.rs",
+      "path": "src/mcp/hia_contract_retained_tests.rs",
+      "sha256": "ae2ab38fc4b8858ca9368adc7626f6512cfc088f43c755075e3b7d40f489a0f6",
+      "whole_forward_inverse_exact": true
+    },
+    {
+      "bytes": 35999,
+      "current_bytes": 35999,
+      "current_sha256": "a9135bba42f7e87ca789b13c3089a0daa1056245b1a395573eac908ac5e11b44",
+      "edits": [
+        {
+          "after": "\t\t\"6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18\"\n",
+          "after_offset": 26457,
+          "before": "\t\t\"ebe67b7bc4c853efd66c2e33a22a927ffd84b0779bc5d80fee450500fd82d106\"\n",
+          "before_offset": 26457
+        }
+      ],
+      "git_blob": "8eaf8840a9e32f18be93fec72eab8c85581ba163",
+      "original_path": "docs/qualification/current-catalog-core-equivalence-v1/original/src/mcp/hia_contract_tests.rs",
+      "path": "src/mcp/hia_contract_tests.rs",
+      "sha256": "c991cc29eb2dc22d34ee638dc181da398703a338e1a81d14bb817a9ab84188c9",
+      "whole_forward_inverse_exact": true
+    },
+    {
+      "bytes": 19900,
+      "current_bytes": 22664,
+      "current_sha256": "1e0adfda73d0fce82a5d3012acd8d9a7fb100d237e373a117bb84ef914f203a9",
+      "edits": [
+        {
+          "after": "\n#[cfg(not(hia_c703_native_contract))]\n#[test]\nfn retained_ebe_owner_keeps_original_profiles_but_cannot_admit_new_work() {\n\t// These are separate original selections; their mutual exclusion is unchanged.\n\tfor scalar in [false, true] {\n\t\tlet mut config = if scalar { scalar_config() } else { config() };\n\t\tif !scalar {\n\t\t\tlet profile = config.hia_worker.as_mut().unwrap();\n\t\t\tprofile.complete_pipeline_source_profile =\n\t\t\t\tSome(CompletePipelineSourceProfile::SourceObjectV1);\n\t\t\tprofile.complete_pipeline_source_root = Some(\"/srv/hepta\".into());\n\t\t\tprofile.complete_pipeline_source_manifest =\n\t\t\t\tSome(\"/srv/hia-install/pipeline/build.json\".into());\n\t\t\tprofile.complete_pipeline_source_manifest_sha256 = Some(\"3\".repeat(64));\n\t\t\tprofile.complete_pipeline_source_cold_report =\n\t\t\t\tSome(\"/srv/hia-install/cold.json\".into());\n\t\t\tprofile.complete_pipeline_source_cold_report_sha256 = Some(\"4\".repeat(64));\n\t\t}\n\t\tlet mut original = prepare_request(\n\t\t\t&config,\n\t\t\t\"hia_artifact\",\n\t\t\tartifact_request(\"retained ebe source\"),\n\t\t\tPath::new(\"/controller\"),\n\t\t)\n\t\t.unwrap();\n\t\tlet digest = hia_contract::RETAINED_EBE_SHA256;\n\t\tlet contract = ContractView::for_retained_owner(digest).unwrap();\n\t\tassert!(!contract.is_current());\n\t\toriginal.profile.catalog_sha256 = digest.into();\n\t\toriginal.worker.catalog_sha256 = digest.into();\n\t\toriginal.worker.arguments[\"catalog_sha256\"] = json!(digest);\n\t\toriginal.worker.profile_sha256 =\n\t\t\tsha256(&canonical(&serde_json::to_value(&original.profile).unwrap()).unwrap());\n\t\tlet body = json!({\"schema\":original.worker.schema,\"tool\":original.worker.tool,\n\t\t\t\"arguments\":original.worker.arguments,\"profile_sha256\":original.worker.profile_sha256,\n\t\t\t\"catalog_sha256\":digest});\n\t\toriginal.worker.request_sha256 = sha256(&canonical(&body).unwrap());\n\t\tlet arguments = original.worker.arguments.clone();\n\t\tlet key = original.params.idempotency_key.clone().unwrap();\n\t\toriginal.params = process_params(\n\t\t\t&original.profile,\n\t\t\t&original.worker,\n\t\t\t&sha256(&canonical(&arguments).unwrap()),\n\t\t\t&key,\n\t\t)\n\t\t.unwrap();\n\t\toriginal\n\t\t\t.validate_frozen_with_contract(\"hia_artifact\", &arguments, contract)\n\t\t\t.unwrap();\n\t\tvalidate_report_with_contract(\n\t\t\tcontract,\n\t\t\t&original,\n\t\t\t&serde_json::to_vec(&rejected_report(&original)).unwrap(),\n\t\t\t0,\n\t\t)\n\t\t.unwrap();\n\t\tassert!(original\n\t\t\t.validate_frozen(\"hia_artifact\", &arguments)\n\t\t\t.is_err());\n\t\tassert!(prepare_request(\n\t\t\t&config,\n\t\t\t\"hia_artifact\",\n\t\t\targuments.clone(),\n\t\t\tPath::new(\"/controller\")\n\t\t)\n\t\t.unwrap_err()\n\t\t.to_string()\n\t\t.contains(\"HIA catalog changed\"));\n\t\tconfig.hia_worker = Some(original.profile.clone());\n\t\tassert!(\n\t\t\tprepare_request(&config, \"hia_artifact\", arguments, Path::new(\"/controller\"))\n\t\t\t\t.unwrap_err()\n\t\t\t\t.to_string()\n\t\t\t\t.contains(\"catalog differs\")\n\t\t);\n\t}\n}\n",
+          "after_offset": 19900,
+          "before": "",
+          "before_offset": 19900
+        }
+      ],
+      "git_blob": "126630cf920438d9d46ba7e992a48683fd9af747",
+      "original_path": "docs/qualification/current-catalog-core-equivalence-v1/original/src/mcp/hia_scalar_call_provider_tests.rs",
+      "path": "src/mcp/hia_scalar_call_provider_tests.rs",
+      "sha256": "ec0e6c4898f2da4a88da044f3c0ba0de9398df942efa9a678b3056c8e9014415",
+      "whole_forward_inverse_exact": true
+    },
+    {
+      "bytes": 18858,
+      "current_bytes": 21890,
+      "current_sha256": "9a3b49c299daa5eafb87c898a0e37c344188a7e9f321a275c3cca70c56d0a2b7",
+      "edits": [
+        {
+          "after": "    def _without_scalar_call_core_equivalence(self, actual):\n        actual = copy.deepcopy(actual)\n        if actual[\"name\"] != \"hia_verify\":\n            return actual\n        method = \"independent_scalar_call_core_equivalence\"\n        guard = [{\n            \"if\": {\"properties\": {\"checker\": {\"properties\": {\"method\": {\"const\": method}}}}},\n            \"then\": {\"properties\": {\n                \"claim\": {\"const\": \"behavior_equivalence\"},\n                \"property\": {\"properties\": {\"id\": {\"const\": \"behavior_equivalence\"}}},\n                \"subject\": {\"properties\": {\n                    \"kind\": {\"const\": \"core\"},\n                    \"base_program\": {\"type\": \"object\", \"properties\": {\n                        \"id\": {\"type\": \"string\", \"pattern\": \"^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$\"},\n                        \"sha256\": {\"type\": \"string\", \"pattern\": \"^[0-9a-f]{64}$\"},\n                        \"uri\": {\"type\": \"string\", \"pattern\": \"^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$\"},\n                    }, \"required\": [\"id\", \"sha256\", \"uri\"], \"additionalProperties\": False},\n                    \"base_core_sha256\": {\"type\": \"string\", \"pattern\": \"^[0-9a-f]{64}$\"},\n                }},\n                \"checker\": {\"properties\": {\"name\": {\n                    \"const\": \"hepta.hia_scalar_call_equivalence.validate_equivalence\"}}},\n            }},\n        }]\n        result = actual[\"outputSchema\"][\"properties\"][\"result\"]\n        for branch in (result, result[\"allOf\"][0][\"else\"],\n                       result[\"allOf\"][0][\"else\"][\"allOf\"][0][\"else\"]):\n            item = branch[\"properties\"][\"checks\"][\"items\"]\n            self.assertEqual(canonical(item.pop(\"allOf\")), canonical(guard))\n            methods = item[\"properties\"][\"checker\"][\"properties\"][\"method\"][\"enum\"]\n            self.assertEqual(methods.count(method), 1)\n            index = methods.index(method)\n            self.assertEqual(methods[index - 1], \"independent_scalar_call_supplied_elf_validation\")\n            self.assertEqual(methods[index + 1], \"independent_selfhost_scalar_shared_validation\")\n            methods.remove(method)\n        return actual\n\n    def test_core_equivalence_preserves_every_previous_catalog_field(self):\n        import hashlib\n        raw = (ROOT / \"src/mcp/hia_tool_catalog_retained_ebe_v1.json\").read_bytes()\n        self.assertEqual(len(raw), 440719)\n        self.assertEqual(hashlib.sha256(raw).hexdigest(),\n                         \"ebe67b7bc4c853efd66c2e33a22a927ffd84b0779bc5d80fee450500fd82d106\")\n        previous = json.loads(raw)\n        current = json.loads((ROOT / \"src/mcp/hia_tool_catalog.json\").read_bytes())\n        self.assertEqual(len(current[\"tools\"]), 12)\n        restored = copy.deepcopy(current)\n        restored[\"tools\"] = [self._without_scalar_call_core_equivalence(tool)\n                             for tool in current[\"tools\"]]\n        self.assertEqual(canonical(restored), canonical(previous))\n\n",
+          "after_offset": 6411,
+          "before": "",
+          "before_offset": 6411
+        },
+        {
+          "after": "        actual = self._without_scalar_call_core_equivalence(actual)\n",
+          "after_offset": 9388,
+          "before": "        actual = copy.deepcopy(actual)\n",
+          "before_offset": 6465
+        },
+        {
+          "after": "            \"default\": \"6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18\",\n",
+          "after_offset": 12594,
+          "before": "            \"default\": \"ebe67b7bc4c853efd66c2e33a22a927ffd84b0779bc5d80fee450500fd82d106\",\n",
+          "before_offset": 9642
+        },
+        {
+          "after": "                selected = self._without_scalar_call_core_equivalence(\n                    next(tool for tool in tools if tool[\"name\"] == name))\n                result = selected[\"outputSchema\"][\"properties\"][\"result\"]\n",
+          "after_offset": 16606,
+          "before": "                result = next(tool for tool in tools if tool[\"name\"] == name)[\n                    \"outputSchema\"][\"properties\"][\"result\"]\n",
+          "before_offset": 13654
+        }
+      ],
+      "git_blob": "cdc13d74935c61fa62ba8e916862231b2bb0ef6f",
+      "original_path": "docs/qualification/current-catalog-core-equivalence-v1/original/tests/hia_mcp_catalog_tests.py",
+      "path": "tests/hia_mcp_catalog_tests.py",
+      "sha256": "78cf411b7ed643af522215801ee16136fd920f05a2ce099a402e492ef22506a0",
+      "whole_forward_inverse_exact": true
+    }
+  ]
+}

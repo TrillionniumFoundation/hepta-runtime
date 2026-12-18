@@ -25,6 +25,7 @@ const SELFHOST_SCALAR_LEAF_EXECUTION: &str = "selfhost-scalar-leaf-execution-v1"
 
 // This reviewed catalogue already admitted complete source owners. Retaining it
 // must not erase their original capability or grant it to older catalogues.
+#[cfg(test)]
 const COMPLETE_PIPELINE_SOURCE_V1_CATALOG_SHA256: &str =
 	"4a5af01c70c6b7ff4161b9c359698aa60c591b4f34b0904aaffcd9528c398abf";
 const SCALAR_CALL_REFINEMENT_METHOD: &str = "independent_scalar_call_supplied_elf_validation";
@@ -1369,14 +1370,12 @@ impl PreparedRequest {
 	) -> Result<()> {
 		contract.validate_input(tool, original)?;
 		contract.validate_input(tool, &self.worker.arguments)?;
-		if (!contract.is_current() || hia_contract::C703_CONTRACT_SELECTED)
+		if (!contract.permits_scalar_call_execution() || hia_contract::C703_CONTRACT_SELECTED)
 			&& self.profile.scalar_call_execution_profile.is_some()
 		{
 			bail!("historical HIA owner introduced a scalar-call execution profile absent from its reviewed catalogue");
 		}
-		if ((!contract.is_current()
-			&& contract.sha256() != COMPLETE_PIPELINE_SOURCE_V1_CATALOG_SHA256)
-			|| hia_contract::C703_CONTRACT_SELECTED)
+		if (!contract.permits_complete_pipeline_source() || hia_contract::C703_CONTRACT_SELECTED)
 			&& serde_json::to_value(&self.profile)?
 				.as_object()
 				.context("frozen HIA profile is not an object")?

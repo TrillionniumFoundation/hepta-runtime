@@ -1,0 +1,50 @@
+{
+  "native_calls": 0,
+  "passed": true,
+  "patch": "--- a/src/mcp/hia_provider.rs\n+++ b/src/mcp/hia_provider.rs\n@@ -1375,8 +1375,7 @@\n \t\t{\n \t\t\tbail!(\"historical HIA owner introduced a scalar-call execution profile absent from its reviewed catalogue\");\n \t\t}\n-\t\tif (!contract.permits_complete_pipeline_source()\n-\t\t\t|| hia_contract::C703_CONTRACT_SELECTED)\n+\t\tif (!contract.permits_complete_pipeline_source() || hia_contract::C703_CONTRACT_SELECTED)\n \t\t\t&& serde_json::to_value(&self.profile)?\n \t\t\t\t.as_object()\n \t\t\t\t.context(\"frozen HIA profile is not an object\")?\n--- a/src/mcp/hia_contract_equivalence_tests.rs\n+++ b/src/mcp/hia_contract_equivalence_tests.rs\n@@ -47,14 +47,23 @@\n \t\t\"/outputSchema/properties/result/allOf/0/else/allOf/0/else\",\n \t] {\n \t\tlet item = &mut tool.pointer_mut(pointer).unwrap()[\"properties\"][\"checks\"][\"items\"];\n-\t\tassert_eq!(item.as_object_mut().unwrap().remove(\"allOf\"), Some(method_guard()));\n+\t\tassert_eq!(\n+\t\t\titem.as_object_mut().unwrap().remove(\"allOf\"),\n+\t\t\tSome(method_guard())\n+\t\t);\n \t\tlet methods = item[\"properties\"][\"checker\"][\"properties\"][\"method\"][\"enum\"]\n \t\t\t.as_array_mut()\n \t\t\t.unwrap();\n \t\tlet index = methods.iter().position(|value| value == METHOD).unwrap();\n \t\tassert_eq!(methods.iter().filter(|value| *value == METHOD).count(), 1);\n-\t\tassert_eq!(methods[index - 1], \"independent_scalar_call_supplied_elf_validation\");\n-\t\tassert_eq!(methods[index + 1], \"independent_selfhost_scalar_shared_validation\");\n+\t\tassert_eq!(\n+\t\t\tmethods[index - 1],\n+\t\t\t\"independent_scalar_call_supplied_elf_validation\"\n+\t\t);\n+\t\tassert_eq!(\n+\t\t\tmethods[index + 1],\n+\t\t\t\"independent_selfhost_scalar_shared_validation\"\n+\t\t);\n \t\tmethods.remove(index);\n \t}\n \t// This comparison covers every tool, input, annotation and unrelated result field.\n@@ -79,7 +88,9 @@\n #[test]\n fn current_core_equivalence_requires_its_exact_claim_subject_and_checker() {\n \tlet response = equivalence_response();\n-\tContractView::current().validate_output(\"hia_verify\", &response).unwrap();\n+\tContractView::current()\n+\t\t.validate_output(\"hia_verify\", &response)\n+\t\t.unwrap();\n \tlet retained = ContractView::for_retained_owner(RETAINED_EBE_SHA256).unwrap();\n \tassert!(retained.validate_output(\"hia_verify\", &response).is_err());\n \tfor (pointer, value) in [\n@@ -97,11 +108,18 @@\n \t] {\n \t\tlet mut changed = response.clone();\n \t\t*changed[\"result\"][\"checks\"][0].pointer_mut(pointer).unwrap() = value;\n-\t\tassert!(ContractView::current().validate_output(\"hia_verify\", &changed).is_err(), \"{pointer}\");\n+\t\tassert!(\n+\t\t\tContractView::current()\n+\t\t\t\t.validate_output(\"hia_verify\", &changed)\n+\t\t\t\t.is_err(),\n+\t\t\t\"{pointer}\"\n+\t\t);\n \t}\n \tlet old: Value = serde_json::from_str(include_str!(\"hia_scoped_proof_fixture.json\")).unwrap();\n \tretained.validate_output(\"hia_verify\", &old).unwrap();\n-\tContractView::current().validate_output(\"hia_verify\", &old).unwrap();\n+\tContractView::current()\n+\t\t.validate_output(\"hia_verify\", &old)\n+\t\t.unwrap();\n }\n \n #[test]\n@@ -119,8 +137,13 @@\n \t\tassert_eq!(view.permits_typed_workspace_profiles(), typed);\n \t\tassert_eq!(view.permits_complete_pipeline_source(), complete_source);\n \t\tassert_eq!(view.permits_scalar_call_execution(), scalar_execution);\n-\t\tassert!(view.validate_input(\"hia_describe\", &json!({\n-\t\t\t\"section\":\"manifest\", \"observation_catalog_sha256\":digest\n-\t\t})).is_err());\n+\t\tassert!(view\n+\t\t\t.validate_input(\n+\t\t\t\t\"hia_describe\",\n+\t\t\t\t&json!({\n+\t\t\t\t\t\"section\":\"manifest\", \"observation_catalog_sha256\":digest\n+\t\t\t\t})\n+\t\t\t)\n+\t\t\t.is_err());\n \t}\n }\n--- a/src/mcp/hia_scalar_call_provider_tests.rs\n+++ b/src/mcp/hia_scalar_call_provider_tests.rs\n@@ -648,11 +648,14 @@\n \t\tlet mut config = if scalar { scalar_config() } else { config() };\n \t\tif !scalar {\n \t\t\tlet profile = config.hia_worker.as_mut().unwrap();\n-\t\t\tprofile.complete_pipeline_source_profile = Some(CompletePipelineSourceProfile::SourceObjectV1);\n+\t\t\tprofile.complete_pipeline_source_profile =\n+\t\t\t\tSome(CompletePipelineSourceProfile::SourceObjectV1);\n \t\t\tprofile.complete_pipeline_source_root = Some(\"/srv/hepta\".into());\n-\t\t\tprofile.complete_pipeline_source_manifest = Some(\"/srv/hia-install/pipeline/build.json\".into());\n+\t\t\tprofile.complete_pipeline_source_manifest =\n+\t\t\t\tSome(\"/srv/hia-install/pipeline/build.json\".into());\n \t\t\tprofile.complete_pipeline_source_manifest_sha256 = Some(\"3\".repeat(64));\n-\t\t\tprofile.complete_pipeline_source_cold_report = Some(\"/srv/hia-install/cold.json\".into());\n+\t\t\tprofile.complete_pipeline_source_cold_report =\n+\t\t\t\tSome(\"/srv/hia-install/cold.json\".into());\n \t\t\tprofile.complete_pipeline_source_cold_report_sha256 = Some(\"4\".repeat(64));\n \t\t}\n \t\tlet mut original = prepare_request(\n@@ -693,11 +696,24 @@\n \t\t\t0,\n \t\t)\n \t\t.unwrap();\n-\t\tassert!(original.validate_frozen(\"hia_artifact\", &arguments).is_err());\n-\t\tassert!(prepare_request(&config, \"hia_artifact\", arguments.clone(), Path::new(\"/controller\"))\n-\t\t\t.unwrap_err().to_string().contains(\"HIA catalog changed\"));\n+\t\tassert!(original\n+\t\t\t.validate_frozen(\"hia_artifact\", &arguments)\n+\t\t\t.is_err());\n+\t\tassert!(prepare_request(\n+\t\t\t&config,\n+\t\t\t\"hia_artifact\",\n+\t\t\targuments.clone(),\n+\t\t\tPath::new(\"/controller\")\n+\t\t)\n+\t\t.unwrap_err()\n+\t\t.to_string()\n+\t\t.contains(\"HIA catalog changed\"));\n \t\tconfig.hia_worker = Some(original.profile.clone());\n-\t\tassert!(prepare_request(&config, \"hia_artifact\", arguments, Path::new(\"/controller\"))\n-\t\t\t.unwrap_err().to_string().contains(\"catalog differs\"));\n-\t}\n-}\n+\t\tassert!(\n+\t\t\tprepare_request(&config, \"hia_artifact\", arguments, Path::new(\"/controller\"))\n+\t\t\t\t.unwrap_err()\n+\t\t\t\t.to_string()\n+\t\t\t\t.contains(\"catalog differs\")\n+\t\t);\n+\t}\n+}\n",
+  "rows": [
+    {
+      "after_sha256": "aac863bb21da4010c532c7838ee3d1817309dcc103fc665f7bff49fb7421dc96",
+      "before_sha256": "aac863bb21da4010c532c7838ee3d1817309dcc103fc665f7bff49fb7421dc96",
+      "exit_code": 0,
+      "path": "src/mcp/hia_contract.rs",
+      "stderr": ""
+    },
+    {
+      "after_sha256": "cef2183bafd58fbe1f1cd94f9729d7334f0cd0aadd387a8d6900ff25cb0a1ad1",
+      "before_sha256": "8393f5fc9e1a6c8a8fef08b1f26b850e34706369a1d15bb380335148ec255715",
+      "exit_code": 0,
+      "path": "src/mcp/hia_provider.rs",
+      "stderr": ""
+    },
+    {
+      "after_sha256": "a9135bba42f7e87ca789b13c3089a0daa1056245b1a395573eac908ac5e11b44",
+      "before_sha256": "a9135bba42f7e87ca789b13c3089a0daa1056245b1a395573eac908ac5e11b44",
+      "exit_code": 0,
+      "path": "src/mcp/hia_contract_tests.rs",
+      "stderr": ""
+    },
+    {
+      "after_sha256": "3c614156da613bbe19a487c78c22644dab21490ff6fcb26ea97fbfb9259ea6db",
+      "before_sha256": "3c614156da613bbe19a487c78c22644dab21490ff6fcb26ea97fbfb9259ea6db",
+      "exit_code": 0,
+      "path": "src/mcp/hia_contract_retained_tests.rs",
+      "stderr": ""
+    },
+    {
+      "after_sha256": "f5fb33b85d29c8d6bfaf1aaaa7688aa4fb49c1a8777e08dd04725d4f9246469b",
+      "before_sha256": "5e1d29c33f0005ba4d4b464ff23f831d07b2cdca91196d086fdfb09d584e70bb",
+      "exit_code": 0,
+      "path": "src/mcp/hia_contract_equivalence_tests.rs",
+      "stderr": ""
+    },
+    {
+      "after_sha256": "1e0adfda73d0fce82a5d3012acd8d9a7fb100d237e373a117bb84ef914f203a9",
+      "before_sha256": "5d2bb296f922a8fdd6e9d46be6e089c0ab09c59954ff812d2eb8caa991af5f2d",
+      "exit_code": 0,
+      "path": "src/mcp/hia_scalar_call_provider_tests.rs",
+      "stderr": ""
+    }
+  ],
+  "schema": "hia-current-catalog-format-v1"
+}

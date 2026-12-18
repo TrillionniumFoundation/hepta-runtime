@@ -14,6 +14,7 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 		"f".repeat(64),
 		RETAINED_EF881_SHA256.to_uppercase(),
 		RETAINED_4A5_SHA256.to_uppercase(),
+		RETAINED_EBE_SHA256.to_uppercase(),
 	] {
 		assert!(ContractView::for_retained_owner(&unknown).is_err());
 	}
@@ -22,6 +23,7 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 		assert!(ContractView::for_retained_owner(RETAINED_EF881_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(RETAINED_967184_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(RETAINED_4A5_SHA256).is_err());
+		assert!(ContractView::for_retained_owner(RETAINED_EBE_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(
 			"ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29"
 		)
@@ -201,7 +203,8 @@ fn hia_retained_4a5_preserves_the_original_contract() {
 	assert_eq!(RETAINED_4A5_BYTES.len(), 439593);
 	assert_eq!(sha256(RETAINED_4A5_BYTES), RETAINED_4A5_SHA256);
 	let previous: Value = serde_json::from_slice(RETAINED_4A5_BYTES).unwrap();
-	let current: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	// Keep this historical transition bound to its complete reviewed successor.
+	let current: Value = serde_json::from_slice(RETAINED_EBE_BYTES).unwrap();
 	assert_eq!(previous["tools"].as_array().unwrap().len(), 12);
 	assert_eq!(current["tools"].as_array().unwrap().len(), 12);
 	let mut restored = current.clone();

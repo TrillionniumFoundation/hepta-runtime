@@ -639,3 +639,81 @@ fn retained_4a5_complete_source_owner_keeps_only_its_original_capability() {
 			.contains("complete pipeline source profile absent"));
 	}
 }
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn retained_ebe_owner_keeps_original_profiles_but_cannot_admit_new_work() {
+	// These are separate original selections; their mutual exclusion is unchanged.
+	for scalar in [false, true] {
+		let mut config = if scalar { scalar_config() } else { config() };
+		if !scalar {
+			let profile = config.hia_worker.as_mut().unwrap();
+			profile.complete_pipeline_source_profile =
+				Some(CompletePipelineSourceProfile::SourceObjectV1);
+			profile.complete_pipeline_source_root = Some("/srv/hepta".into());
+			profile.complete_pipeline_source_manifest =
+				Some("/srv/hia-install/pipeline/build.json".into());
+			profile.complete_pipeline_source_manifest_sha256 = Some("3".repeat(64));
+			profile.complete_pipeline_source_cold_report =
+				Some("/srv/hia-install/cold.json".into());
+			profile.complete_pipeline_source_cold_report_sha256 = Some("4".repeat(64));
+		}
+		let mut original = prepare_request(
+			&config,
+			"hia_artifact",
+			artifact_request("retained ebe source"),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		let digest = hia_contract::RETAINED_EBE_SHA256;
+		let contract = ContractView::for_retained_owner(digest).unwrap();
+		assert!(!contract.is_current());
+		original.profile.catalog_sha256 = digest.into();
+		original.worker.catalog_sha256 = digest.into();
+		original.worker.arguments["catalog_sha256"] = json!(digest);
+		original.worker.profile_sha256 =
+			sha256(&canonical(&serde_json::to_value(&original.profile).unwrap()).unwrap());
+		let body = json!({"schema":original.worker.schema,"tool":original.worker.tool,
+			"arguments":original.worker.arguments,"profile_sha256":original.worker.profile_sha256,
+			"catalog_sha256":digest});
+		original.worker.request_sha256 = sha256(&canonical(&body).unwrap());
+		let arguments = original.worker.arguments.clone();
+		let key = original.params.idempotency_key.clone().unwrap();
+		original.params = process_params(
+			&original.profile,
+			&original.worker,
+			&sha256(&canonical(&arguments).unwrap()),
+			&key,
+		)
+		.unwrap();
+		original
+			.validate_frozen_with_contract("hia_artifact", &arguments, contract)
+			.unwrap();
+		validate_report_with_contract(
+			contract,
+			&original,
+			&serde_json::to_vec(&rejected_report(&original)).unwrap(),
+			0,
+		)
+		.unwrap();
+		assert!(original
+			.validate_frozen("hia_artifact", &arguments)
+			.is_err());
+		assert!(prepare_request(
+			&config,
+			"hia_artifact",
+			arguments.clone(),
+			Path::new("/controller")
+		)
+		.unwrap_err()
+		.to_string()
+		.contains("HIA catalog changed"));
+		config.hia_worker = Some(original.profile.clone());
+		assert!(
+			prepare_request(&config, "hia_artifact", arguments, Path::new("/controller"))
+				.unwrap_err()
+				.to_string()
+				.contains("catalog differs")
+		);
+	}
+}
