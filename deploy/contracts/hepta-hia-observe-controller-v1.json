@@ -1,0 +1,59 @@
+{
+  "name": "hia_observe",
+  "title": "HIA OBSERVE ORIGINAL",
+  "description": "Observe an explicitly named original HIA operation without admitting or relaunching any Worker. Supply the original tool and complete unchanged arguments plus the original host, job ID and HIA request SHA256. Missing or mismatched bindings remain unknown; this route never selects a release, consumes a lease or repairs an operation. Any returned process_request_digest is the separately authenticated native process binding, not the HIA request SHA256.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "original_tool": {
+        "type": "string",
+        "description": "Exact original HIA tool name from the configured Worker catalog."
+      },
+      "original_arguments": {
+        "description": "Complete original arguments, including the unchanged request key."
+      },
+      "expected_operation": {
+        "$ref": "#/$defs/ExpectedOperation",
+        "description": "All three identity fields from the original accepted or unknown operation."
+      }
+    },
+    "required": [
+      "original_tool",
+      "original_arguments",
+      "expected_operation"
+    ],
+    "$defs": {
+      "ExpectedOperation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "host": {
+            "type": "string",
+            "description": "Original configured host from the accepted operation, not a new target."
+          },
+          "job_id": {
+            "type": "string",
+            "description": "Exact original durable job ID; a different or absent binding is unknown."
+          },
+          "request_sha256": {
+            "type": "string",
+            "description": "HIA Worker-request SHA256 from the original operation, not a process digest."
+          }
+        },
+        "required": [
+          "host",
+          "job_id",
+          "request_sha256"
+        ]
+      }
+    }
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+  }
+}

@@ -94,6 +94,117 @@ class HiaCatalogTests(unittest.TestCase):
                 verify_native(actual)
 
 
+    @staticmethod
+    def _observer():
+        return json.loads((ROOT / "deploy/contracts/hepta-hia-observe-controller-v1.json").read_bytes())
+
+    def test_reviewed_controller_observer_keeps_each_worker_family_exact(self):
+        for profile in ("default", "c703-native-v1"):
+            workers = registered_tools(profile)
+            frozen = canonical(freeze(profile))
+            observer = json.loads(json.dumps(self._observer(), sort_keys=True))
+            for listing in ([observer, *workers], [*workers, observer],
+                            [{"name": "unrelated_tool"}, observer, *workers]):
+                with self.subTest(profile=profile, count=len(listing)):
+                    self.assertEqual(verify_native({"tools": listing}, profile), workers)
+                    self.assertEqual(canonical(freeze(profile)), frozen)
+
+    def test_observer_does_not_hide_duplicate_missing_unknown_or_wrong_profile_workers(self):
+        for profile, other in (("default", "c703-native-v1"), ("c703-native-v1", "default")):
+            workers = registered_tools(profile)
+            observer = self._observer()
+            variants = [
+                [observer, *workers[:-1]],
+                [observer, *workers, workers[0]],
+                [observer, *workers, {**observer, "name": "hia_observe_unreviewed"}],
+                [observer, *registered_tools(other)],
+            ]
+            for listing in variants:
+                with self.subTest(profile=profile, count=len(listing)):
+                    with self.assertRaisesRegex(ValueError, "allowlist"):
+                        verify_native(listing, profile)
+            with self.assertRaisesRegex(ValueError, "duplicate controller"):
+                verify_native([observer, *workers, copy.deepcopy(observer)], profile)
+            altered = copy.deepcopy(workers)
+            altered[0]["description"] += " Changed Worker semantics."
+            with self.assertRaisesRegex(ValueError, "description"):
+                verify_native([observer, *altered], profile)
+
+    def test_observer_identity_schema_is_complete_and_closed(self):
+        observer = self._observer()
+        variants = []
+        for field in ("original_tool", "original_arguments", "expected_operation"):
+            for action in ("remove_property", "remove_required"):
+                changed = copy.deepcopy(observer)
+                schema = changed["inputSchema"]
+                if action == "remove_property":
+                    schema["properties"].pop(field)
+                else:
+                    schema["required"].remove(field)
+                variants.append(changed)
+        for field in ("host", "job_id", "request_sha256"):
+            for action in ("remove_property", "remove_required", "change_type"):
+                changed = copy.deepcopy(observer)
+                identity = changed["inputSchema"]["$defs"]["ExpectedOperation"]
+                if action == "remove_property":
+                    identity["properties"].pop(field)
+                elif action == "remove_required":
+                    identity["required"].remove(field)
+                else:
+                    identity["properties"][field]["type"] = "integer"
+                variants.append(changed)
+        for nested in (False, True):
+            for value in (True, 0):
+                changed = copy.deepcopy(observer)
+                schema = changed["inputSchema"]
+                if nested:
+                    schema = schema["$defs"]["ExpectedOperation"]
+                schema["additionalProperties"] = value
+                variants.append(changed)
+        changed = copy.deepcopy(observer)
+        changed["inputSchema"]["properties"]["expected_operation"]["$ref"] = "#/$defs/Other"
+        variants.append(changed)
+        for index, changed in enumerate(variants):
+            with self.subTest(variant=index), self.assertRaisesRegex(ValueError, "hia_observe"):
+                verify_native([*registered_tools(), changed])
+
+    def test_observer_metadata_and_read_only_semantics_are_exact_typed_values(self):
+        observer = self._observer()
+        variants = []
+        for key in ANNOTATIONS:
+            for value in (not observer["annotations"][key], int(observer["annotations"][key])):
+                changed = copy.deepcopy(observer)
+                changed["annotations"][key] = value
+                variants.append(changed)
+            changed = copy.deepcopy(observer)
+            changed["annotations"].pop(key)
+            variants.append(changed)
+        for key in ("title", "description", "inputSchema", "annotations"):
+            changed = copy.deepcopy(observer)
+            changed.pop(key)
+            variants.append(changed)
+        for key in ("title", "description"):
+            changed = copy.deepcopy(observer)
+            changed[key] += " Changed controller semantics."
+            variants.append(changed)
+        for key, value in (("outputSchema", {}), ("_meta", {}), ("unexpected", True)):
+            changed = copy.deepcopy(observer)
+            changed[key] = value
+            variants.append(changed)
+        changed = copy.deepcopy(observer)
+        changed["annotations"]["extraHint"] = True
+        variants.append(changed)
+        for index, changed in enumerate(variants):
+            with self.subTest(variant=index), self.assertRaisesRegex(ValueError, "hia_observe"):
+                verify_native([*registered_tools(), changed])
+
+    def test_observer_cannot_turn_a_nonterminal_page_into_a_complete_catalog(self):
+        for cursor in ("next-page", "", None):
+            value = {"tools": [*registered_tools(), self._observer()], "nextCursor": cursor}
+            with self.subTest(cursor=cursor), self.assertRaisesRegex(ValueError, "Complete tools/list"):
+                verify_native(value)
+
+
 class ContractIndexTests(unittest.TestCase):
     def test_independent_index_boolean_number_aliases_are_rejected(self):
         for field in ("schema", "annotation"):

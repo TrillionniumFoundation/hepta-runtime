@@ -1737,6 +1737,13 @@ fn hia_observe_is_a_read_only_controller_route_with_required_original_identity()
 		.expect("explicit original observer registered");
 	assert!(super::RUNTIME_TOOL_NAMES.contains(&"hia_observe"));
 	assert!(!super::hia_contract::TOOLS.contains(&"hia_observe"));
+	// Bind the Python deployment verifier to the actual macro-generated route,
+	// including nested identity schema, descriptions and operation hints.
+	let reviewed: serde_json::Value = serde_json::from_slice(include_bytes!(
+		"../../deploy/contracts/hepta-hia-observe-controller-v1.json"
+	))
+	.unwrap();
+	assert_eq!(serde_json::to_value(&route).unwrap(), reviewed);
 	let annotations = route.annotations.as_ref().unwrap();
 	assert_eq!(annotations.read_only_hint, Some(true));
 	assert_eq!(annotations.destructive_hint, Some(false));

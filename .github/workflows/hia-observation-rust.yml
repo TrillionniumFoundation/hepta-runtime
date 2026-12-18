@@ -19,6 +19,9 @@ on:
       - 'src/mcp/server.rs'
       - 'src/mcp/server_tests.rs'
       - 'src/native.rs'
+      - 'deploy/hia_mcp_catalog.py'
+      - 'tests/hia_mcp_catalog_tests.py'
+      - 'deploy/contracts/hepta-hia-observe-controller-v1.json'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - '.github/workflows/hia-observation-rust.yml'
@@ -75,8 +78,11 @@ jobs:
           8b58e8aaf78c6732aea4a0adfa5f8abb79abec427166b3b57ba731324f74fb52  src/mcp/runtime/jobs.rs
           8dc943f6f82d4aed6ebf017c75ac0b26d9eb5f6aafc68551126081f03a6c0ee7  src/mcp/runtime/jobs_tests.rs
           71de814414ca21c0520eba4bf71294b1ce9afe49ecea774555cd76cca2772fa8  src/mcp/server.rs
-          3794968d57205c30ef6ee6420bdddb22cfe797b8adf6559cddf2e462ed32d41b  src/mcp/server_tests.rs
+          8c5aa2a1dd8d826341952ea998cccade8827944eafa4c0192c6baad5a24c9758  src/mcp/server_tests.rs
           23d66432a06fd80f12eea7c1c392ddaf528797ce2b660e1ffc4693be2d08c663  src/native.rs
+          c9e68b9cc4382bae3a831882d08ffed0696f88c4a54642eebbe693a028eb0b2c  deploy/hia_mcp_catalog.py
+          65eb678060181aa5a356661df0458575ec8fbca2aab327bdb95796a0434bde96  tests/hia_mcp_catalog_tests.py
+          2a42c7d67dabfb00fe6187bc800b71f5f2626aec9d072f2343a4a48c5f7cb607  deploy/contracts/hepta-hia-observe-controller-v1.json
           PINS
           sha256sum --check "$RUNNER_TEMP/hia-observation-rust/reviewed-inputs.sha256" \
             2>&1 | tee "$RUNNER_TEMP/hia-observation-rust/input-pins.log"
