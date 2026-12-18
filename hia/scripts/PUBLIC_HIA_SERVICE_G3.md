@@ -37,3 +37,18 @@ calls on the older 05d source. Its preserved report archive is
 SHA256 `a3eb55d67ab50fb9ef3cc3a5c8071961c2125248956b30e2130dea1dd2c63d8c`.
 It does not qualify another source tree, the complete standalone service or
 production default routing.
+
+## Captured-source command successor
+
+The service-specific four driver files now use request/report schema v2. The
+parent and each original process owner execute the complete captured Python
+source carried in a bounded compressed argv literal. They do not reopen the
+driver pathname for execution. Admission reconstructs that exact command and
+checks it against the actual owner request. Original budgets, source inventory,
+all native calls, full buffers and 25 bridge cases remain unchanged. Original
+df830 and R2 reports keep their original qualification scope.
+
+Nineteen adapter source controls and fourteen retained consumer controls pass.
+The added subprocess control replaces all four captured paths with throwing
+code and observes both original CLI help paths complete without executing the
+replacement. It exercises source custody only, with zero native calls.

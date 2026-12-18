@@ -19,9 +19,9 @@ SCHEMA = 'hepta.runtime.public-hia-service-compiler.v2'
 MODE = 'cold-b3-and-recursive-bool-g3.v1'
 LIMIT = 1 << 20
 DRIVER_PINS = {
-    'current_consumer_admission.py': 'fe2e7e5e7578a19783cf676699bef3cceac16cceb4602201fea8d300e1e60cae',
-    'run_current_consumer.py': '4e0d24c482f6df3d1af363725291c4c4ae26e68ccacad8db0279eb4e6d72b356',
-    'run_current_source_slot_bridge.py': '303991f4a23f141431a510706aa37b1309ef1f0e0bbc2ce83d4bc02be5ca149b',
+    'current_consumer_admission.py': 'a1ec638ac04cee5f13dd770be75409ca69ec14d9124be06359d8d96888a4c75c',
+    'run_current_consumer.py': '2fdca898a661a7fc558046a5be56d449f14711a302ed63ce24b0b5529e7c7dcf',
+    'run_current_source_slot_bridge.py': '9ccc486bb2d337ed6f4512406e18cf484895ebeab10f6f7f7fa5b88963fbd4fd',
     'test_current_consumer_bindings.py': 'ee17060ebf3b1dea0ace0ccf3b2f426f627b0899123ec78db4117bdd4160a9d9',
 }
 LOWERING_PINS = {
@@ -85,7 +85,7 @@ class PhysicalFile:
         self.path, self.read = Path(path).absolute(), read
         before = self.stamp()
         raw = read(self.path)
-        self.identity, self.pin = before, pin(raw)
+        self.identity, self.pin, self.raw = before, pin(raw), raw
         require(self.stamp() == before, 'file changed during capture')
 
     def stamp(self):
@@ -231,7 +231,8 @@ def compiler_type(base):
                     self.adapters[folder + '/' + name] = capture
             self.driver_root = scripts / 'service_current_g3'
             driver = self.driver_root / 'current_consumer_admission.py'
-            self.admission = execute_captured('_hia_service_current_g3_admission', driver, base.read_regular(driver))
+            self.admission = execute_captured('_hia_service_current_g3_admission', driver,
+                self.adapters['service_current_g3/current_consumer_admission.py'].raw)
             self.baseline, self.generations = (Path(value).absolute() for value in (g3_baseline, g3_generations))
             for name, folder in (('baseline', self.baseline), ('generations', self.generations)):
                 require(folder.resolve(strict=True) == folder, 'canonical generation directory required')
@@ -379,10 +380,12 @@ def compiler_type(base):
         def run_driver(self, name, arguments, output):
             self._check_inputs()
             executable = self.driver_root / name
-            command = [sys.executable, '-I', '-B', str(executable), '--compiler-root', str(self.hepta),
+            arguments = ['--compiler-root', str(self.hepta),
                 '--baseline', str(self.baseline), '--baseline-report-sha256', self.profile['baseline']['sha256'],
                 '--generations', str(self.generations), '--generations-report-sha256', self.profile['generations']['sha256'],
                 *arguments, '--output', str(output)]
+            command = self.admission.captured_driver_command(name, arguments,
+                {filename: self.adapters['service_current_g3/' + filename].raw for filename in DRIVER_PINS})
             with (output.parent / (output.name + '.stdout')).open('xb') as stdout, \
                     (output.parent / (output.name + '.stderr')).open('xb') as stderr:
                 outcome = subprocess.run(command, cwd=self.area, stdin=subprocess.DEVNULL,
@@ -412,8 +415,10 @@ def compiler_type(base):
                 if not hasattr(self, 'lowering'):
                     root = self.runtime / 'scripts/service_word64'
                     base_path, outer_path = root / 'project_word64_v1.py', root / 'project_word64_workspace.py'
-                    self.lowering_base = execute_captured('_hia_service_word64_base', base_path, base.read_regular(base_path))
-                    self.lowering = execute_captured('_hia_service_word64_workspace', outer_path, base.read_regular(outer_path))
+                    self.lowering_base = execute_captured('_hia_service_word64_base', base_path,
+                        self.adapters['service_word64/project_word64_v1.py'].raw)
+                    self.lowering = execute_captured('_hia_service_word64_workspace', outer_path,
+                        self.adapters['service_word64/project_word64_workspace.py'].raw)
                 lowered, proof = self.lowering.project(checked, self.lowering_base)
                 raw = self.render_assembly(lowered).encode()
                 require(self.assemble_program(raw).as_dict() == lowered.as_dict(), 'complete lowering round trip differs')

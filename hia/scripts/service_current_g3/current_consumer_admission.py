@@ -7,6 +7,7 @@ their actual bytes/custody, and rechecks that custody at each consumer boundary.
 It is not a cold/default/whole-product qualification or a target execution.
 """
 from __future__ import annotations
+import base64
 from hashlib import sha256
 import importlib
 import json
@@ -15,19 +16,20 @@ from pathlib import Path
 import re
 import struct
 import sys
+import zlib
 
 HERE = Path(__file__).resolve().parent
 DRIVER_FILES = (
     "current_consumer_admission.py", "run_current_consumer.py",
     "run_current_source_slot_bridge.py", "test_current_consumer_bindings.py",
 )
-REQUEST_SCHEMA = "hepta.audit.current-G3-consumer-request.v1"
-CHILD_SCHEMA = "hepta.audit.current-G3-consumer-child.v1"
-REPORT_SCHEMA = "hepta.audit.current-G3-consumer.v1"
+REQUEST_SCHEMA = "hepta.audit.current-G3-consumer-request.v2"
+CHILD_SCHEMA = "hepta.audit.current-G3-consumer-child.v2"
+REPORT_SCHEMA = "hepta.audit.current-G3-consumer.v2"
 STATUS = "CURRENT_G3_COMPLETE_CONSUMER_COMPILED_UNEXECUTED"
-BRIDGE_REQUEST_SCHEMA = "hepta.audit.current-G3-source-bridge-request.v1"
-BRIDGE_CHILD_SCHEMA = "hepta.audit.current-G3-source-bridge-child.v1"
-BRIDGE_REPORT_SCHEMA = "hepta.audit.current-G3-source-bridge.v1"
+BRIDGE_REQUEST_SCHEMA = "hepta.audit.current-G3-source-bridge-request.v2"
+BRIDGE_CHILD_SCHEMA = "hepta.audit.current-G3-source-bridge-child.v2"
+BRIDGE_REPORT_SCHEMA = "hepta.audit.current-G3-source-bridge.v2"
 BRIDGE_STATUS = "CURRENT_G3_HIA_BRIDGED_CONSUMER_UNEXECUTED"
 BUDGETS = {"wall_seconds": 20, "CPU_seconds": 10, "cleanup_seconds": 3}
 LIMIT = 1 << 20
@@ -82,6 +84,48 @@ def driver_snapshot(selection, observer):
         "root": str(HERE), "files": {item.path.name: {
             "bytes": len(item.raw), "sha256": digest(item.raw)} for item in captures}})
     return raw, captures
+
+def capture_driver_files(expected, observer, selection):
+    pins, captures = driver_snapshot(selection, observer)
+    require(pins == expected, "captured driver bytes differ from admitted source map")
+    result = {item.path.name: item.raw for item in captures}
+    for item in captures:
+        item.recheck()
+    return result
+
+def captured_driver_command(driver, arguments, files):
+    """Transport admitted Python bytes in argv; never execute a pathname again.
+
+    Compression only transports complete source. The owner command embeds every
+    byte and is reproduced exactly when its original receipt is admitted.
+    """
+    require(driver in ("run_current_consumer.py", "run_current_source_slot_bridge.py")
+            and type(arguments) is list and all(type(item) is str for item in arguments)
+            and type(files) is dict and set(files) == set(DRIVER_FILES)
+            and all(type(raw) is bytes and 0 < len(raw) <= LIMIT for raw in files.values()),
+            "closed captured driver command required")
+    payload = json.dumps({name: raw.decode("utf-8") for name, raw in sorted(files.items())},
+                         sort_keys=True, separators=(",", ":")).encode()
+    encoded = base64.b64encode(zlib.compress(payload, 9)).decode("ascii")
+    admission_path, driver_path = str(HERE / "current_consumer_admission.py"), str(HERE / driver)
+    program = ("import base64,json,sys,types,zlib\n"
+        "_sources=json.loads(zlib.decompress(base64.b64decode(" + repr(encoded) + ")))\n"
+        "_name='_hia_current_g3_consumer_admission'\n"
+        "if _name in sys.modules: raise ValueError('duplicate captured admission module')\n"
+        "_admission=types.ModuleType(_name)\n"
+        "_admission.__file__=" + repr(admission_path) + "\n"
+        "sys.modules[_name]=_admission\n"
+        "exec(compile(_sources['current_consumer_admission.py'].encode('utf-8'),"
+        "_admission.__file__,'exec',dont_inherit=True),_admission.__dict__)\n"
+        "__file__=" + repr(driver_path) + "\n"
+        "__package__=None\n"
+        "sys.argv[0]=__file__\n"
+        "exec(compile(_sources[" + repr(driver) + "].encode('utf-8'),__file__,"
+        "'exec',dont_inherit=True),globals())\n")
+    command = [sys.executable, "-I", "-B", "-c", program, *arguments]
+    require(len(json.dumps(command).encode()) <= 55000,
+            "captured command exceeds unchanged original owner request bound")
+    return command
 
 def bootstrap(compiler_root, output):
     compiler_root = Path(compiler_root).resolve(strict=True)
@@ -149,7 +193,7 @@ def bind_owner(folder, declared, observer, selection, *, command_tail=None):
             and wanted["deadline_ns"] - wanted["started_ns"] == 20_000_000_000,
             "actual original owner receipt/request differs from its successful summary")
     if command_tail is not None:
-        require(type(wanted["command"]) is list and len(wanted["command"]) == 10
+        require(type(wanted["command"]) is list and len(wanted["command"]) == 3 + len(command_tail)
                 and wanted["command"][1:3] == ["-I", "-B"]
                 and wanted["command"][3:] == list(command_tail),
                 "owner command does not select the pinned current driver and request")
@@ -294,8 +338,10 @@ def admit_consumer(context, folder, expected_sha, *, require_slot_abi=True):
             and report["classic_six_argument_entry_provided"] is False
             and report["completed_native_calls"] == observed["completed_native_calls"],
             "current consumer original report differs")
-    tail = [str(HERE / "run_current_consumer.py"), "--compiler-root", str(context.root),
-        "--child", str(folder / "request.json"), "--request-sha256", digest(request_file.raw)]
+    tail = captured_driver_command("run_current_consumer.py",
+        ["--compiler-root", str(context.root), "--child", str(folder / "request.json"),
+         "--request-sha256", digest(request_file.raw)],
+        capture_driver_files(context.driver_pins, observer, selection))[3:]
     captures.extend(bind_owner(folder, report["owner"], observer, selection, command_tail=tail))
     for name, expected in context.handoff().items():
         bound = observer.MAX_PIN_BYTES if name == "source-map.json" else 8 << 20
@@ -426,8 +472,10 @@ def admit_bridge(context, folder, expected_sha, consumer_folder, consumer_sha, p
             and request["consumer_report_sha256"] == consumer_sha and request["packer_report_sha256"] == packer_sha
             and report["target_image_loaded"] is False and report["target_image_executed"] is False,
             "current source bridge original lineage/report differs")
-    tail = [str(HERE / "run_current_source_slot_bridge.py"), "--compiler-root", str(context.root),
-        "--child", str(folder / "request.json"), "--request-sha256", digest(request_file.raw)]
+    tail = captured_driver_command("run_current_source_slot_bridge.py",
+        ["--compiler-root", str(context.root), "--child", str(folder / "request.json"),
+         "--request-sha256", digest(request_file.raw)],
+        capture_driver_files(context.driver_pins, observer, selection))[3:]
     captures.extend(bind_owner(folder, report["owner"], observer, selection, command_tail=tail))
     require(take("source-map.json", observer.MAX_PIN_BYTES).raw == context.pins
             and take("driver-source-map.json", 65536).raw == context.driver_pins,

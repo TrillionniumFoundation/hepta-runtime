@@ -191,18 +191,18 @@ def run(compiler_root, baseline, baseline_sha, generations, generations_sha,
         "whole_product_native_complete": False, "full_cold_qualification_passed": False}
     try:
         from tools.hia_selfhost_process_owner import run_owned
-        owner = run_owned([sys.executable, "-I", "-B", str(Path(__file__).resolve()),
-            "--compiler-root", str(root), "--child", str(output / "request.json"),
-            "--request-sha256", a.digest(request_raw)], cwd=output,
+        command = a.captured_driver_command(Path(__file__).name,
+            ["--compiler-root", str(root), "--child", str(output / "request.json"),
+             "--request-sha256", a.digest(request_raw)],
+            a.capture_driver_files(context.driver_pins, observer, selection))
+        owner = run_owned(command, cwd=output,
             env={"PATH": os.defpath, "PYTHONDONTWRITEBYTECODE": "1",
                 "HIA_COMPILER_MODULE_V4_OUTPUT": str(output), "HIA_COMPILER_MODULE_V5_OUTPUT": str(output)},
             stdout_path=output / "child.stdout.raw", stderr_path=output / "child.stderr.raw",
             receipt_path=output / "owner.json", qualification_seconds=20, cleanup_seconds=3)
         report["owner"] = owner
         a.require(observer.owner_completed(owner), "current HIA source packer failed original 20/10/3 owner")
-        a.bind_owner(output, owner, observer, selection, command_tail=[
-            str(Path(__file__).resolve()), "--compiler-root", str(root),
-            "--child", str(output / "request.json"), "--request-sha256", a.digest(request_raw)])
+        a.bind_owner(output, owner, observer, selection, command_tail=command[3:])
         child_file = selection.capture_file(output / "native-result.json", 2 << 20)
         observed = a.document(child_file.raw)
         report.update(child=observed, native_report_sha256=a.digest(child_file.raw))

@@ -4,6 +4,8 @@ from copy import deepcopy
 import importlib.util
 import os
 from pathlib import Path
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -165,6 +167,34 @@ class ServiceG3SourceControls(unittest.TestCase):
         for folder, pins in (('service_current_g3', g3.DRIVER_PINS), ('service_word64', g3.LOWERING_PINS)):
             for name, expected in pins.items():
                 self.assertEqual(g3.pin((HERE / folder / name).read_bytes())['sha256'], expected)
+
+    def test_captured_complete_driver_runs_after_all_paths_replaced(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in g3.DRIVER_PINS:
+                shutil.copyfile(HERE / 'service_current_g3' / name, root / name)
+            admission = module('replaced_path_driver_admission', root / 'current_consumer_admission.py')
+            files = {name: (root / name).read_bytes() for name in g3.DRIVER_PINS}
+            commands = [admission.captured_driver_command(name, ['--help'], files)
+                        for name in ('run_current_consumer.py', 'run_current_source_slot_bridge.py')]
+            for name in files:
+                (root / name).write_bytes(b'raise RuntimeError("REPLACEMENT_EXECUTED")\n')
+            for command in commands:
+                outcome = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=5)
+                self.assertEqual(outcome.returncode, 0, outcome.stderr)
+                self.assertIn(b'--compiler-root', outcome.stdout)
+                self.assertNotIn(b'REPLACEMENT_EXECUTED', outcome.stderr)
+
+    def test_captured_command_retains_full_closed_source_inventory(self):
+        admission = module('closed_captured_driver_admission', HERE / 'service_current_g3/current_consumer_admission.py')
+        files = {name: (HERE / 'service_current_g3' / name).read_bytes() for name in g3.DRIVER_PINS}
+        first = admission.captured_driver_command('run_current_consumer.py', ['--help'], files)
+        self.assertEqual(first, admission.captured_driver_command('run_current_consumer.py', ['--help'], files))
+        changed = dict(files); changed['test_current_consumer_bindings.py'] += b'\n# changed retained source\n'
+        self.assertNotEqual(first, admission.captured_driver_command('run_current_consumer.py', ['--help'], changed))
+        del changed['test_current_consumer_bindings.py']
+        with self.assertRaisesRegex(ValueError, 'closed captured'):
+            admission.captured_driver_command('run_current_consumer.py', ['--help'], changed)
 
 
 if __name__ == '__main__':
