@@ -1,0 +1,149 @@
+{
+  "schema": "hepta.mcp.single-session-eof.controller-acceptance.v1",
+  "qualification": "PASS",
+  "source_commit": "9083713c07b3fb9dac52d0e6e858bcd717fa05cf",
+  "protocol_sha256": "f1c4ddb059e743f5b9ec4fd4573c8432e57139a1f0a50676a9ec8d298f810cfb",
+  "job": {
+    "args": [
+      "--signal=TERM",
+      "--kill-after=2s",
+      "45s",
+      "/usr/bin/python3",
+      "-I",
+      "-B",
+      "/home/qian-qi/.local/state/hepta-research/wsp2a7-mcp-eof-lifecycle-20261217-v1/run_eof_probe.py",
+      "f1c4ddb059e743f5b9ec4fd4573c8432e57139a1f0a50676a9ec8d298f810cfb"
+    ],
+    "created_unix_ms": 1797568561558,
+    "cwd": "/home/qian-qi/.local/state/hepta-research/wsp2a7-mcp-eof-lifecycle-20261217-v1",
+    "env_keys": [],
+    "executable": "/usr/bin/timeout",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a2876f8196-774e-436e",
+    "idempotency_key": "wsp2a7-mcp-single-eof-qualification-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2876f8196-774e-436e",
+    "request_digest": "ea3b4c58d4cb9c3365aeb73b8ee4d648e48ff3e08cea57909182601cbd1f9ff5",
+    "request_fingerprint": 16878167972912013000,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2876f8196-774e-436e"
+  },
+  "terminal": {
+    "at_unix_ms": 1797568565128,
+    "audit_recorded": true,
+    "automatic_retry": false,
+    "cancelled": false,
+    "exit_code": 0,
+    "job_id": "1a2876f8196-774e-436e",
+    "launch_nonce": "9fac98ed9dda7fa0049b04877dbf2600",
+    "log_bytes": {
+      "stderr": {
+        "seen": 0,
+        "stored": 0
+      },
+      "stdout": {
+        "seen": 1361,
+        "stored": 1361
+      }
+    },
+    "log_errors": {
+      "stderr": null,
+      "stdout": null
+    },
+    "log_synced": {
+      "stderr": true,
+      "stdout": true
+    },
+    "log_truncated": {
+      "stderr": false,
+      "stdout": false
+    },
+    "output_complete": true,
+    "output_durable": true,
+    "state": "succeeded",
+    "terminal_publication_confirmed": true,
+    "terminal_publication_protocol": 1,
+    "timed_out": false
+  },
+  "saved_result_preserved_unmodified": true,
+  "saved_result_status": "PASS_PROVISIONAL_CONTROLLER_REQUIRED",
+  "controller_stdout_matches_saved_result": true,
+  "close": {
+    "after": {
+      "alive": false,
+      "pid": 864153,
+      "process_created": true,
+      "process_group": null,
+      "reader_alive": false,
+      "reader_ident": 123715741284032,
+      "returncode": 0,
+      "stderr_log_closed": true,
+      "stdin_closed": true,
+      "stdout_closed": true
+    },
+    "close_elapsed_seconds": 0.00916120084002614,
+    "result": {
+      "graceful_exit": true,
+      "process_returncode": 0,
+      "reader_joined": true,
+      "signal_fallback_used": false,
+      "stdin_closed": true
+    }
+  },
+  "initialize_protocol_version": "2025-11-25",
+  "observations": {
+    "sessions": 1,
+    "initialize_requests": 1,
+    "initialized_notifications": 1,
+    "close_attempts": 1,
+    "zero_tool_actor_hia_quality_world_or_statistical_slot_calls": true
+  },
+  "limitation": "One normal EOF-first session. Decoded initialize response only; no raw stdout capture. No standalone SIGTERM-with-open-stdin guarantee, server code change, production install, or full project CI claim.",
+  "original_upload": {
+    "job_id": "1a28751987f-774e-42e0",
+    "request_digest": "c375cd21686791dabb7d351000122e1ff649d1d47874fa76966cf9c31017106b",
+    "original_request_reused": true,
+    "retried_launch": false,
+    "terminal": {
+      "at_unix_ms": 1797566603381,
+      "audit_recorded": true,
+      "automatic_retry": false,
+      "cancelled": false,
+      "exit_code": 0,
+      "job_id": "1a28751987f-774e-42e0",
+      "launch_nonce": "436f5aaf6e4aa7f7f768088176591ec6",
+      "log_bytes": {
+        "stderr": {
+          "seen": 0,
+          "stored": 0
+        },
+        "stdout": {
+          "seen": 1413,
+          "stored": 1413
+        }
+      },
+      "log_errors": {
+        "stderr": null,
+        "stdout": null
+      },
+      "log_synced": {
+        "stderr": true,
+        "stdout": true
+      },
+      "log_truncated": {
+        "stderr": false,
+        "stdout": false
+      },
+      "output_complete": true,
+      "output_durable": true,
+      "state": "succeeded",
+      "terminal_publication_confirmed": true,
+      "terminal_publication_protocol": 1,
+      "timed_out": false
+    }
+  },
+  "historical_force_kill_sessions_preserved": 8
+}
