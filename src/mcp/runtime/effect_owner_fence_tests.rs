@@ -558,6 +558,7 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 		&dispatcher,
 		&compact_owner_body(provider_source, "observe_frozen("),
 		&compact_owner_body(provider_source, "observe_prepared_with_contract("),
+		&compact_owner_body(provider_source, "finish_observation_with_contract("),
 	] {
 		assert!(!body.contains("execute_or_observe"));
 		assert!(!body.contains("execute_hia_release("));
@@ -605,18 +606,37 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 	let retained_output = observation
 		.find("crate::native::observe_terminal_output(&prepared.params,MAX_WORKER_BYTES).await")
 		.expect("observation must retain the exact original process request");
-	let retained_report = observation
-		.find("validate_report_with_contract(contract,&prepared,&stdout,exit_code)")
+	let retained_finish = observation
+		.find("finish_observation_with_contract(contract,&prepared,raw,observed)")
+		.expect("terminal observation must transfer its unchanged inputs to the common finisher");
+	assert!(retained_contract < retained_output && retained_output < retained_finish);
+	assert!(observation
+		.ends_with("finish_observation_with_contract(contract,&prepared,raw,observed)}"));
+
+	let finish = compact_owner_body(provider_source, "finish_observation_with_contract(");
+	let finish_contract = finish
+		.find("prepared.require_observation_contract(contract)?;")
+		.unwrap();
+	let finish_operation = finish
+		.find("letoriginal_operation=operation(prepared,&raw)?;")
+		.expect("the common finisher must recover the original operation");
+	let finish_binding = finish
+		.find(concat!(
+			"if!output.matches_request(&prepared.params)?",
+			"||output.job_id()!=original_operation[\"job_id\"]"
+		))
+		.expect("terminal output must match the complete original request and job");
+	let retained_report = finish
+		.find("validate_report_with_contract(contract,prepared,&stdout,exit_code)")
 		.expect("terminal report must use the same closed observation contract");
-	assert!(retained_contract < retained_output && retained_output < retained_report);
-	assert!(observation.contains("output.matches_request(&prepared.params)?"));
-	assert!(observation.contains("output.job_id()!=original_operation[\"job_id\"]"));
-	assert!(observation.contains("pending_with_contract(contract,&prepared,original_operation,"));
+	assert!(finish_contract < finish_operation && finish_operation < finish_binding);
+	assert!(finish_binding < retained_report);
+	assert!(finish.contains("pending_with_contract(contract,prepared,original_operation,"));
 	assert!(
-		observation.contains(
-			"observation_unavailable_with_contract(contract,&prepared,original_operation,&error)"
-		) || observation.contains(
-			"observation_unavailable_with_contract(contract,&prepared,original_operation,&error,)"
+		finish.contains(
+			"observation_unavailable_with_contract(contract,prepared,original_operation,&error)"
+		) || finish.contains(
+			"observation_unavailable_with_contract(contract,prepared,original_operation,&error,)"
 		)
 	);
 	let selected = compact_owner_body(provider_source, "execute_selected(");

@@ -159,7 +159,7 @@ print(json.dumps({"job_id": request["job_id"], "state": "running"}))
 			.await
 			.unwrap_err()
 			.to_string()
-			.contains("different request"));
+			.contains("original observation differs from the complete native request"));
 		assert_eq!(trace_rows(&trace).len(), 1);
 		assert_eq!(std::fs::read(&path).unwrap(), original);
 
