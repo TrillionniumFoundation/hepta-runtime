@@ -1,0 +1,86 @@
+{
+  "address_space_bytes": 536870912,
+  "command": [
+    "/usr/bin/python3",
+    "-I",
+    "-S",
+    "-c",
+    "import os,resource,runpy,sys\ncpu=int(sys.argv[1]);worker=sys.argv[2];protocol=sys.argv[3];digest=sys.argv[4];output=sys.argv[5]\nos.sched_setaffinity(0,{cpu})\nresource.setrlimit(resource.RLIMIT_CPU,(60,60))\nresource.setrlimit(resource.RLIMIT_AS,(536870912,536870912))\nresource.setrlimit(resource.RLIMIT_FSIZE,(16777216,16777216))\nsys.argv=[worker,protocol,digest,output]\nrunpy.run_path(worker,run_name='__main__')\n",
+    "0",
+    "/tmp/wsp601614-bp4-pistar-native-closure-20261218-v1/run_native_closure.py",
+    "/tmp/wsp601614-bp4-pistar-native-closure-20261218-v1/PROTOCOL_FROZEN.json",
+    "5a2801b16203de28e749935569dae5378a60f092bea5855fc532eca4e2bd5425",
+    "/tmp/wsp601614-bp4-pistar-native-closure-20261218-v1/output"
+  ],
+  "completed_utc": "2026-12-18T08:12:12.440877+00:00",
+  "cpu": 0,
+  "cpu_limit_seconds": 60,
+  "exit_code": 0,
+  "output_file_limit_bytes": 16777216,
+  "output_root": "/tmp/wsp601614-bp4-pistar-native-closure-20261218-v1/output",
+  "passed": true,
+  "protocol_sha256": "5a2801b16203de28e749935569dae5378a60f092bea5855fc532eca4e2bd5425",
+  "result": {
+    "BP4_complete_action_sha256": "2fdea4188c14e79ffc9ed142061c34dc3d75a4005c1b008c03ec64982c9801f0",
+    "actor_calls": 0,
+    "calls": {
+      "bytes": 100322,
+      "path": "CALL_RESULTS.json",
+      "sha256": "d15c7b9d0f1002a9e96b9254f8b039916279bdeab870406d417c7bd3c8ea62f8"
+    },
+    "compiler_calls": 0,
+    "completed_utc": "2026-12-18T08:12:12.326700+00:00",
+    "cpu_affinity": [
+      0
+    ],
+    "graphs": 322,
+    "input_freeze": {
+      "bytes": 419131,
+      "path": "INPUTS_FROZEN.json",
+      "sha256": "95274666b9cd088bd2245823edaecd80452f77b2124bc6dd55434c25e5be3c86"
+    },
+    "isolated": 1,
+    "kernel_sha256": "6a57e6d469f9608c9be966c7ab629341d19ab6ad4c8f745bcb9f362789a3bab8",
+    "maxrss_kib": 34800,
+    "model_weight_writes": 0,
+    "native_calls": 322,
+    "native_calls_returned": 322,
+    "no_site": 1,
+    "passed": true,
+    "pistar_complete_action_sha256": "63b13d6f1d823560011194862fd22baaf0c7faf5b8ed8120d4fcafafa76101ad",
+    "protected_union_states": 1387,
+    "rlimit_as": [
+      536870912,
+      536870912
+    ],
+    "rlimit_cpu": [
+      60,
+      60
+    ],
+    "rlimit_fsize": [
+      16777216,
+      16777216
+    ],
+    "schema": "hepta.bp4.pistar.native-support-result.v1",
+    "solver_calls": 0,
+    "states": 71433,
+    "support_scope": "caller policy support only; not parameters-to-Actor, value, optimizer or NDU quality qualification",
+    "value_dp_calls": 0,
+    "wall_seconds": 23.20720087690279,
+    "worlds": 161
+  },
+  "result_sha256": "cbfa142b066d243f7d3352dcccf665c6c74e6a84d88c3337ae6160ce8687c5ae",
+  "schema": "hepta.bp4.pistar.native-support-supervisor.v1",
+  "source_kernel_sha256": "6a57e6d469f9608c9be966c7ab629341d19ab6ad4c8f745bcb9f362789a3bab8",
+  "started_utc": "2026-12-18T08:11:48.993129+00:00",
+  "stderr_bytes": 0,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderr_utf8": "",
+  "stdout_bytes": 1178,
+  "stdout_sha256": "cbfa142b066d243f7d3352dcccf665c6c74e6a84d88c3337ae6160ce8687c5ae",
+  "timed_out": false,
+  "verification_attempts": 1,
+  "wall_limit_seconds": 90,
+  "wall_seconds": 23.447758860886097,
+  "worker_sha256": "87a8bc76069c375dbc80803676e7aa480fc4a402b39e9f488f4da81e04df2a1e"
+}
