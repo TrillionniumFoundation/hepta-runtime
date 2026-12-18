@@ -6511,6 +6511,8 @@ fn later_observation_failure_is_not_downgraded_by_an_earlier_accepted_snapshot()
 	assert_eq!(current["error"]["code"], "HIA_OBSERVATION_UNAVAILABLE");
 	assert_eq!(current["error"]["retry_action"], "observe_original");
 	assert!(current.get("result").is_none());
-	assert!(!current.to_string().contains("fixture-private-status-read-error"));
+	assert!(!current
+		.to_string()
+		.contains("fixture-private-status-read-error"));
 	hia_contract::validate_output(&request.worker.tool, &current).unwrap();
 }

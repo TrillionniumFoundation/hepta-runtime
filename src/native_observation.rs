@@ -22,8 +22,8 @@ pub(crate) fn observation_failure_diagnostic(error: &anyhow::Error) -> String {
 #[path = "native_observation_wire.rs"]
 mod wire;
 use wire::{
-	observation_readiness, require_job_id, terminal_proof, validate_job, validate_observation_envelope,
-	StatusReadiness,
+	observation_readiness, require_job_id, terminal_proof, validate_job,
+	validate_observation_envelope, StatusReadiness,
 };
 
 #[path = "native_observation_pages.rs"]

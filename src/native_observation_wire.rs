@@ -90,8 +90,7 @@ pub(super) fn observation_readiness(envelope: &Value, job_id: &str) -> Result<St
 		&& matches!(
 			envelope["job"]["launch_state"].as_str(),
 			Some("unknown" | "launch_unknown")
-		)
-	{
+		) {
 		return Ok(StatusReadiness::Unknown(Cause::UnknownOutcome));
 	}
 	Ok(match state {

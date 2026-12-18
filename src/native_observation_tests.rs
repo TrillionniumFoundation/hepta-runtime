@@ -469,7 +469,10 @@ async fn only_bound_pending_or_running_observations_return_none() {
 #[tokio::test]
 async fn original_binding_absence_is_unknown_not_pending_and_never_reads_output() {
 	for (case, cause) in [
-		(Case::InitialLookupMissing, Cause::OriginalBindingUnavailable),
+		(
+			Case::InitialLookupMissing,
+			Cause::OriginalBindingUnavailable,
+		),
 		(Case::InitialLookupError, Cause::Unavailable),
 	] {
 		let (result, calls, _) = fixture(case).await;
@@ -502,7 +505,9 @@ async fn fresh_uncertain_status_never_collapses_into_none_or_an_output_witness()
 		(Case::InitialLost, Cause::UnrecognizedState),
 	] {
 		let (result, calls, original) = fixture(case).await;
-		let error = result.err().expect("uncertain status cannot become pending");
+		let error = result
+			.err()
+			.expect("uncertain status cannot become pending");
 		let failure = error.downcast_ref::<Failure>().unwrap();
 		assert_eq!(
 			(failure.stage, failure.cause),
