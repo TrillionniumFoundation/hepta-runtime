@@ -217,7 +217,7 @@ class CurrentPublicG3Controls(unittest.TestCase):
         owner._admit_current_loader(path, path.read_bytes(), metadata)
         self.assertEqual(metadata["compiler_custody"], self.descriptor)
         owner._core.compile.assert_called_once_with(
-            "sample", self.source_path, standalone=None, buffer_profile="history.v1")
+            "sample", self.source_path, standalone=None, buffer_profile="history.v1", _public_b3_source=True)
 
     def test_mutated_projection_record_is_refused_before_mapping(self):
         owner, _ = self.owner()
