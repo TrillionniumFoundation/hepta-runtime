@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "reviewer": "/root/wsp_literature",
+  "status": "NO_STATIC_MATHEMATICAL_OR_SOURCE_BLOCKER_FOUND",
+  "scope": "Read-only review of the complete three Python generator/fixture definitions, the builder, generated-source identity, and the selected native backend shift/comparison semantics. No fixture, oracle, compiler, interpreter, native kernel, model, optimizer, or DP was executed by this reviewer.",
+  "pins": {
+    "source/limb_primitives.py": "8f688e8882fa69f80eee5bf257dbeb9d9269fbc5e40b876b049a569b70f8368d",
+    "source/screen_program.py": "7313d09f5f0ed0461a40002f2ac95fba625b2273d01fc2d5e940ae4041d666cd",
+    "source/screen_cases.py": "198c346e35a893150355405bf090c65c354afeb3dc968580656dae9e10299fcb",
+    "source/f32_f64_stability_screen.hepta": "1237d3db809742bce55ed6dd96d1437e0dc2799f160d0c1f34940306263e2da6",
+    "selected_compiler_hepta_hia_program_native.py": "314616a776305c79934237f00b286e1c9b025f9d6c0022b3d85ee9b5fa462315"
+  },
+  "findings": [
+    "The two-stage addition carry is overflow(left+right) OR overflow(intermediate+carry). Subtraction analogously uses (left<right) OR (intermediate<borrow). Incoming carry/borrow is always 0 or 1. Low-to-high writes permit exact dst==left/right aliasing used at call sites; no partially overlapping slot is supplied.",
+    "Left shift validates all q discarded whole limbs and the r discarded top bits before any write. The descending destination order preserves every source needed later, including q=0 and the r=0 branch, and avoids a shift count of 64. Checked shift here rejects only an out-of-width count: the pinned backend emits shl/shr plus narrowing with no value-overflow check. Thus the explicit neighboring-limb OR supplies the intended cross-word bits.",
+    "Each slot occupies 272 bytes. In times100, dst, src, and tmp are distinct at every call. In times_gamma, dst, src, small, and tmp are distinct. prepare_one_head uses norms 6/7/8, magnitudes 9/10, difference 11, helpers 12/13 and final head 0/1/2. Screen rows preserve the winner magnitude in 9 while using 10/11/12/13/14. The precomputed scaled error slots 0..5 are not overwritten during row processing.",
+    "Single editable errors map to action-1; editable pairs map to action sum 3/4/5, matching the precomputed 0+1, 0+2, 1+2 head errors. The selected winner is the first legal maximum. Finite-word comparison correctly treats signed zeros equally and reverses unsigned magnitude order for two negative numbers. Every one of the six score words, including masked-out actions, is validated as finite first.",
+    "Earlier competing actions require a strict positive excess over the bound; later competitors allow equality. Skipping two-terminal comparisons is equivalent to zero error because first-legal argmax already supplies the needed strict/weak old ordering. Unchanged nonzero editable heads retain both roundoff reserves.",
+    "The previously reviewed 34-limb bound covers all intermediate values: gap<<53 is below 2^2152, each E below 2^337, pair E<<925 below 2^1263; signed differences use nonnegative magnitudes only. Times100 positive partial sums are bounded by its final sum and gamma subtraction has no mathematical underflow.",
+    "Header, exact extents, all 294 F32 words, and all rows are checked before buffer.fill or other output stores. A possible internal arithmetic failure may occur after scratch writes and is explicitly excluded from the prior-validation no-write guarantee. The external borrow ABI remains responsible for overlap/null/address/extent refusal.",
+    "Static enumeration of fixture definitions agrees with the declarations: 14 positive batches, 9234 rows, 68 refusal calls. Equality fixtures are integer-predicate ABI controls, not evidence that the zero parent head produced their saved scores. No fixture or oracle was evaluated to establish this review."
+  ],
+  "limits": [
+    "This review does not establish emitted-code execution, actual resource use, compiler acceptance, native equality, owner integration, hidden-state provenance, or NDU quality.",
+    "No claim of source rendering equality was recomputed: the provided generated assembly was identity-hashed, while the emitting definitions and builder were read.",
+    "stable=false remains an unresolved sufficient predicate, not a proof of action change or quality failure."
+  ],
+  "reviewer_execution_counts": {
+    "fixtures": 0,
+    "integer_oracles": 0,
+    "compiler": 0,
+    "native": 0,
+    "model_forward": 0,
+    "solver": 0,
+    "value_DP": 0
+  }
+}
