@@ -3,7 +3,9 @@
 """Build all embedded HIA service roles from retained, exactly bound source.
 
 The caller supplies an explicitly admitted native compiler. Every service,
-job bridge and request audit image is freshly compiled by that same compiler.
+job bridge and request audit image is freshly compiled by that producer.
+The current profile records cold B3 and recursive G3 custody separately;
+the multi-owner compiler record is never treated as an executable image.
 Three freshly compiled original HIA packers compose the native executables;
 Python independently checks the complete mechanical templates and every byte.
 This build receipt does not qualify public behavior or replace the cold gate.
@@ -681,6 +683,105 @@ UPSTREAM_ADAPTERS = frozenset({
 })
 
 
+def read_pinned_record(row, label):
+    """Read the exact ordinary file named by one explicit producer receipt."""
+    require(type(row) is dict and set(row) == {'path', 'bytes', 'sha256'}
+            and type(row['path']) is str and type(row['bytes']) is int
+            and row['bytes'] > 0 and type(row['sha256']) is str
+            and re.fullmatch(r'[0-9a-f]{64}', row['sha256']) is not None,
+            'complete producer record binding differs: ' + label)
+    path = Path(row['path'])
+    require(path.is_absolute() and path.resolve(strict=True) == path,
+            'producer record path is not canonical: ' + label)
+    mode = stat.S_IMODE(path.lstat().st_mode)
+    require(mode in (0o600, 0o644, 0o700, 0o755), 'producer record mode differs: ' + label)
+    raw = read_regular(path, mode=mode)
+    require(pin(raw) == {key: row[key] for key in ('bytes', 'sha256')},
+            'actual producer record differs: ' + label)
+    return raw
+
+
+def admit_compiler_bootstrap(build, profile):
+    """Keep a multi-owner compiler descriptor distinct from a B3 executable."""
+    compiler = build.bootstrap()
+    if profile is None:
+        require(isinstance(compiler, Path), 'original compiler must name its B3 executable')
+        compiler_pin = pin(compiler.read_bytes())
+        require(compiler_pin['sha256'] == build.compiler_sha256, 'caller compiler binding differs')
+        return {'path': compiler, 'pin': compiler_pin}
+    require(profile == CURRENT_PROFILE and type(compiler) is dict
+            and set(compiler) == {'schema', 'record', 'pin'}
+            and compiler['schema'] == 'hepta.runtime.current-service-compiler-bootstrap.v2'
+            and type(compiler['pin']) is dict and set(compiler['pin']) == {'bytes', 'sha256'},
+            'current service requires its explicit compiler custody descriptor')
+    descriptor = json.loads(json.dumps(compiler, allow_nan=False), object_pairs_hook=unique)
+    raw = read_pinned_record({'path': descriptor['record'], **descriptor['pin']}, 'compiler custody')
+    custody = json.loads(raw, object_pairs_hook=unique)
+    require(type(custody) is dict
+            and custody.get('schema') == 'hepta.runtime.current-service-compiler-custody.v2'
+            and custody.get('mode') == 'cold-b3-and-recursive-bool-g3.v1'
+            and custody.get('source_identity') == {key: build.identity[key] for key in ('commit', 'tree')}
+            and custody.get('source_manifest') == build.sources,
+            'current compiler custody source domain differs')
+    require(type(custody.get('owners')) is dict
+            and set(custody['owners']) == {'graph', 'frontend', 'object', 'linker'}
+            and all(type(row) is dict and row for row in custody['owners'].values())
+            and all(type(custody.get(key)) is dict and custody[key]
+                    for key in ('cold_compiler', 'baseline', 'generations', 'slot_packer')),
+            'complete current compiler producer domain differs')
+    return {'descriptor': descriptor, 'raw': raw, 'pin': descriptor['pin']}
+
+
+def admit_component_receipt(receipt, source, image, compiler, profile, build):
+    """Check a role receipt without granting it public behavior parity."""
+    require(type(receipt) is dict
+            and receipt.get('source_sha256') == pin(source)['sha256']
+            and receipt.get('image_sha256') == pin(image)['sha256']
+            and receipt.get('standalone', False) is None and 0 < len(image) <= 1 << 20,
+            'fresh native component source or image receipt differs')
+    if profile is None:
+        require(receipt.get('compiler_sha256') == compiler['pin']['sha256'],
+                'fresh original compiler receipt differs')
+        return {}
+    require(receipt.get('schema') == 'hepta.runtime.native-module.v2'
+            and receipt.get('compiler_custody') == compiler['descriptor']
+            and receipt.get('compiler_custody_sha256') == compiler['pin']['sha256']
+            and 'compiler_sha256' not in receipt
+            and receipt.get('compiler_commit') == build.identity['commit']
+            and receipt.get('abi') == 'hepta.runtime.borrowed-bytes.linux-x86_64.v1'
+            and receipt.get('target') == 'linux-x86_64'
+            and type(receipt.get('entry_offset')) is int and receipt['entry_offset'] == 0
+            and receipt.get('buffer_profile') == 'history.v1'
+            and [receipt.get(key) for key in ('input_capacity', 'output_capacity', 'workspace_capacity')]
+                == [128 << 20, 128 << 20, 256 << 20]
+            and not image.startswith(b'\x7fELF'),
+            'current native module custody or original ABI differs')
+    producer = receipt.get('producer_path')
+    require(producer in ('cold-b3', 'recursive-bool-g3'),
+            'explicit current module producer is required')
+    records = receipt.get('producer_receipts')
+    expected = ({'compilation'} if producer == 'cold-b3'
+                else {'compilation', 'projection', 'bridge'})
+    require(type(records) is dict and set(records) == expected,
+            'complete actual module producer receipt domain differs')
+    for key, row in records.items():
+        json.loads(read_pinned_record(row, producer + ':' + key), object_pairs_hook=unique)
+    return {'compiler_custody': compiler['descriptor'], 'producer_path': producer,
+            'producer_receipts': records}
+
+
+def recheck_compiler_bootstrap(build, compiler, profile):
+    if profile is None:
+        require(pin(compiler['path'].read_bytes()) == compiler['pin'],
+                'original compiler changed during the complete service build')
+    else:
+        require(build.bootstrap() == compiler['descriptor']
+                and read_pinned_record({'path': compiler['descriptor']['record'], **compiler['pin']},
+                                       'final compiler custody') == compiler['raw'],
+                'current compiler custody changed during the complete service build')
+    build._recheck()
+
+
 def admit_same_compiler_source(manifest, before, build):
     """Keep all retained original authors and roles in the compiler's exact F."""
     require(manifest.get('pending_upstream_correction', {}) == {},
@@ -724,18 +825,21 @@ def build_service(root, build, folder, *, external_sources=MANIFEST):
     upstream = root / prefix_path
     _, state_name = state_profile(manifest)
     source_relation = admit_same_compiler_source(manifest, before, build)
-    compiler = build.bootstrap()
-    compiler_pin = pin(compiler.read_bytes())
-    require(compiler_pin['sha256'] == build.compiler_sha256, 'caller compiler binding differs')
-    report = {'schema': 'hepta.runtime.public-hia-service-fresh-build.v1',
+    compiler = admit_compiler_bootstrap(build, profile)
+    report = {'schema': ('hepta.runtime.public-hia-service-fresh-build.v2' if profile
+                         else 'hepta.runtime.public-hia-service-fresh-build.v1'),
         'status': 'INCOMPLETE', 'fresh_role_count': 0, 'runtime_hia_image_instances': 0,
         'source_manifest': pin(manifest_raw), 'upstream_reviewed_source': manifest['reviewed_source'],
         'source_profile': profile, 'retained_prefix': prefix_path,
-        'compiler_dependency': build.identity, 'compiler': compiler_pin,
+        'compiler_dependency': build.identity,
         'source_compiler_relation': source_relation,
         'sources': {name: pin(raw) for name, raw in before.items()},
         'images': {}, 'composites': {}, 'reused_native_images': 0,
         'whole_cold_qualified': False, 'public_behavior_qualified': False}
+    if profile:
+        report['compiler_custody'] = compiler['descriptor']
+    else:
+        report['compiler'] = compiler['pin']
     try:
         authors, templates = prepare_authors(root, folder, pin(manifest_raw),
                                              external_sources=external_sources,
@@ -747,17 +851,22 @@ def build_service(root, build, folder, *, external_sources=MANIFEST):
         prefix = 'public_service_' + hashlib.sha256(str(folder).encode()).hexdigest()[:10]
         def compile_role(group, role, path, relative):
             label = group + '-' + role
+            source = read_regular(path)
             receipt_path = build.compile(prefix + '-' + label, path,
                 standalone=None, buffer_profile='history.v1')
-            receipt = json.loads(receipt_path.read_bytes(), object_pairs_hook=unique)
-            raw = (receipt_path.parent / receipt['image']).read_bytes()
-            require(receipt['source_sha256'] == pin(path.read_bytes())['sha256']
-                    and receipt['image_sha256'] == pin(raw)['sha256']
-                    and receipt['compiler_sha256'] == compiler_pin['sha256']
-                    and receipt['standalone'] is None and 0 < len(raw) <= 1 << 20,
-                    'fresh native component receipt differs: ' + label)
-            report['images'][label] = {'source': relative, 'source_pin': pin(path.read_bytes()),
-                'image': pin(raw), 'manifest': str(receipt_path), 'manifest_pin': pin(receipt_path.read_bytes())}
+            receipt_raw = read_regular(receipt_path)
+            receipt = json.loads(receipt_raw, object_pairs_hook=unique)
+            image_name = receipt.get('image')
+            require(type(image_name) is str and image_name not in ('', '.', '..')
+                    and Path(image_name).name == image_name,
+                    'fresh native component image must be a direct output member')
+            raw = read_regular(receipt_path.parent / image_name)
+            producer = admit_component_receipt(receipt, source, raw, compiler, profile, build)
+            require(read_regular(path) == source and read_regular(receipt_path) == receipt_raw,
+                    'fresh native component inputs changed: ' + label)
+            report['images'][label] = {'source': relative, 'source_pin': pin(source),
+                'image': pin(raw), 'manifest': str(receipt_path), 'manifest_pin': pin(receipt_raw),
+                **producer}
             print('PUBLIC_SERVICE_FRESH', label, len(raw), flush=True)
             return raw
 
@@ -794,9 +903,9 @@ def build_service(root, build, folder, *, external_sources=MANIFEST):
             images[role] = compile_role('service', role, physical, relative)
         executable, elf, report['composites']['service'] = compose(folder, 'mcp-service', templates['service'],
             SERVICE_ROLES, images, b'HIAMSP03', 64 << 20, embedded=True)
-        require(admit(root, manifest) == before and read_regular(manifest_path) == manifest_raw
-                and pin(compiler.read_bytes()) == compiler_pin, 'complete build inputs changed')
-        build._recheck()
+        require(admit(root, manifest) == before and read_regular(manifest_path) == manifest_raw,
+                'complete build inputs changed')
+        recheck_compiler_bootstrap(build, compiler, profile)
         require(len(report['images']) == 64, 'fresh compilation count differs')
         require(set(paired['roles']) == {'audit', 'registry'}
                 and paired['fresh_compile_count'] == 2,
