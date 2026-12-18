@@ -1,0 +1,89 @@
+{
+  "address_space_bytes": 536870912,
+  "command": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "-I",
+    "-S",
+    "-c",
+    "import ctypes,os,resource,runpy,signal,sys\nparent=int(sys.argv[1]);cpu=int(sys.argv[2]);worker=sys.argv[3];protocol=sys.argv[4];digest=sys.argv[5];output=sys.argv[6]\nif os.getppid()!=parent:raise SystemExit('parent already absent')\nlibc=ctypes.CDLL(None,use_errno=True)\nif libc.prctl(1,signal.SIGKILL,0,0,0)!=0:raise OSError(ctypes.get_errno(),'PR_SET_PDEATHSIG')\nif os.getppid()!=parent:raise SystemExit('parent changed during guard')\nos.sched_setaffinity(0,{cpu})\nresource.setrlimit(resource.RLIMIT_CPU,(60,60))\nresource.setrlimit(resource.RLIMIT_AS,(536870912,536870912))\nresource.setrlimit(resource.RLIMIT_FSIZE,(16777216,16777216))\nsys.argv=[worker,protocol,digest,output]\nrunpy.run_path(worker,run_name='__main__')\n",
+    "3",
+    "1",
+    "/tmp/wsp601614-hia-f64-argmax-local-phase1-20261218-v1/argmax_worker.py",
+    "/tmp/wsp601614-hia-f64-argmax-local-phase1-20261218-v1/PROTOCOL_FROZEN.json",
+    "19cf3aa09cb3f950b3ee24723eb8c6a4c2dd25d9f99bc3289f361bebeb2b51ea",
+    "/tmp/wsp601614-hia-f64-argmax-local-phase1-20261218-v1/output"
+  ],
+  "compiler_source_closure_sha256": "4c6f28feef5fe9211087e97ea80890c4374362528b9ff173cc360390eeea85e4",
+  "cpu": 1,
+  "cpu_soft_hard_seconds": [
+    60,
+    60
+  ],
+  "output_file_limit_bytes": 16777216,
+  "output_root": "/tmp/wsp601614-hia-f64-argmax-local-phase1-20261218-v1/output",
+  "passed": false,
+  "protocol_sha256": "19cf3aa09cb3f950b3ee24723eb8c6a4c2dd25d9f99bc3289f361bebeb2b51ea",
+  "qualification_attempts": 1,
+  "schema": "hepta.hia.f64-first-legal-argmax.phase1-supervisor.v1",
+  "source_bytes": 89286,
+  "source_envelope_sha256": "600381f7988890712fb24f3293eae586148b467ab7ea184202a6132d0fc2c10d",
+  "source_files": [
+    {
+      "bytes": 2696,
+      "path": "hia_builder.py",
+      "sha256": "09ae8565d4e57c96a65f5d7f904a588e256c826ef805e171cf4989ff72e2f9c1"
+    },
+    {
+      "bytes": 6212,
+      "path": "generate_argmax.py",
+      "sha256": "ea10e455bf49b382933f6ba1dd97e95a047648fdb1cbd615e9cc83d9a6c71c6f"
+    },
+    {
+      "bytes": 10652,
+      "path": "f64_first_legal_argmax.hepta",
+      "sha256": "01c87cb2b01eb501c0e854624fbe6da969edd7373decc1886e17cf51232cbf05"
+    },
+    {
+      "bytes": 4393,
+      "path": "argmax_cases.py",
+      "sha256": "658ba48a54efe8cc7f08511be1cf4f9b30f8b0f28978615c31cd75e8fbcc8674"
+    },
+    {
+      "bytes": 19462,
+      "path": "CONTROL_CASES_FOR_REVIEW.json",
+      "sha256": "787996e5bd7170717ac35fa485eb72d2bd757da5db6f6662bfddaa8162081e73"
+    },
+    {
+      "bytes": 5950,
+      "path": "DESIGN_FOR_REVIEW_ZH.md",
+      "sha256": "5c3ba952e971526f3712121d591ed38bdcf798e01fd5beace3a8068a5a17aa72"
+    },
+    {
+      "bytes": 14027,
+      "path": "argmax_worker.py",
+      "sha256": "a054bb1459f9b9b4bfa02bf8115f0fd95ea9d1b978cc65d41c022f8c59d2bf40"
+    },
+    {
+      "bytes": 6271,
+      "path": "launch_once.py",
+      "sha256": "2fecae693584079c388aeedb42a87f504c32748adfbd892c2cb00d1a4bb83249"
+    },
+    {
+      "bytes": 15219,
+      "path": "COMPILER_SOURCE_CLOSURE.json",
+      "sha256": "4c6f28feef5fe9211087e97ea80890c4374362528b9ff173cc360390eeea85e4"
+    },
+    {
+      "bytes": 963,
+      "path": "LOCAL_PLATFORM_READONLY.json",
+      "sha256": "4e24cd39f3ba60e0d837817f80eb60f4898ed9138c4831e723ecef1ccc400169"
+    },
+    {
+      "bytes": 3441,
+      "path": "AMENDMENT_LOCAL_TWO_PHASES.json",
+      "sha256": "9e809537733f95e906ef9febc3fe8fc35860dc4355c2e6b712c424b2422fc188"
+    }
+  ],
+  "started_utc": "2026-12-18T09:06:59.365746+00:00",
+  "wall_limit_seconds": 90
+}
