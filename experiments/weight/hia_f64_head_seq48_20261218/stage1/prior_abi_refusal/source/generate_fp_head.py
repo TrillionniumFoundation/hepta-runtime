@@ -1,0 +1,141 @@
+"""Generate fixed word-op and 48-term head kernels; never compiles or executes."""
+from pathlib import Path
+import hashlib,json
+from hia_builder import Builder
+
+b=Builder()
+EXP=0x7ff0000000000000;MAG=0x7fffffffffffffff;ONE=0x3ff0000000000000
+HEAD_BASE=64+147*8;HEAD_ROW=424
+
+def bitand(x,n):return b.binary('bit.and',x,b.const(n,x.typ))
+def fpadd(x,y):return b.op('f64.bits.add.rne',[x,y],'u64')
+def fpmul(x,y):return b.op('f64.bits.mul.rne',[x,y],'u64')
+def widen(x):return b.op('f32.bits.widen.rne',[b.cast(x,'u32')],'u64')
+def at(i,start,width):return b.add(b.const(start),b.mul(i,b.const(width)))
+def store(out,offset,value):b.op('buffer.store.u64.le',[out,offset,value])
+
+# Complete metadata/kind validation precedes every output store in this batch.
+c=b.fn('hia_fp_word_batch_v1',[('g','readbuf'),('out','mutbuf')],['read','write','trap'])
+c['ilen']=b.op('buffer.len',[c['g']],'usize');c['olen']=b.op('buffer.len',[c['out']],'usize')
+c=b.guard(b.cmp('ge',c['ilen'],b.const(32)),2,c)
+for k,o in [('magic',0),('version',8),('n',16),('reserved',24)]:c[k]=b.load(c['g'],b.const(o))
+c=b.guard(b.all(b.cmp('eq',c['magic'],b.const(int.from_bytes(b'HFWORD01','little'),'u64')),
+    b.cmp('eq',c['version'],b.const(1,'u64')),b.cmp('eq',c['reserved'],b.const(0,'u64'))),1,c)
+c=b.guard(b.all(b.cmp('ge',c['n'],b.const(1,'u64')),b.cmp('le',c['n'],b.const(4096,'u64'))),2,c)
+ilen=b.add(b.const(32,'u64'),b.mul(c['n'],b.const(24,'u64')))
+olen=b.mul(c['n'],b.const(8,'u64'))
+c=b.guard(b.all(b.cmp('eq',b.cast(c['ilen'],'u64'),ilen),b.cmp('eq',b.cast(c['olen'],'u64'),olen)),2,c)
+rows=[('g','readbuf'),('out','mutbuf'),('n','usize'),('i','usize')]
+b.jump('validate',[c['g'],c['out'],b.cast(c['n'],'usize'),b.const(0)])
+c=b.block('validate',rows)
+b.branch(b.cmp('lt',c['i'],c['n']),'check',list(c.values()),'validated',[c['g'],c['out'],c['n']])
+c=b.block('check',rows);base=at(c['i'],32,24)
+c['kind']=b.load(c['g'],base);c['a']=b.load(c['g'],base,8);c['b']=b.load(c['g'],base,16)
+c=b.guard(b.all(b.cmp('ge',c['kind'],b.const(1,'u64')),b.cmp('le',c['kind'],b.const(3,'u64'))),3,c)
+widen_ok=b.all(b.cmp('le',c['a'],b.const(0xffffffff,'u64')),b.cmp('eq',c['b'],b.const(0,'u64')))
+c=b.guard(b.any(b.cmp('ne',c['kind'],b.const(3,'u64')),widen_ok),3,c)
+b.jump('validate',[c['g'],c['out'],c['n'],b.add(c['i'],b.const(1))])
+c=b.block('validated',[('g','readbuf'),('out','mutbuf'),('n','usize')])
+b.jump('emit',[c['g'],c['out'],c['n'],b.const(0)])
+c=b.block('emit',rows)
+b.branch(b.cmp('lt',c['i'],c['n']),'compute',list(c.values()),'success',[])
+c=b.block('compute',rows);base=at(c['i'],32,24)
+c['kind']=b.load(c['g'],base);c['a']=b.load(c['g'],base,8);c['b']=b.load(c['g'],base,16)
+comp=rows+[('kind','u64'),('a','u64'),('b','u64')]
+b.branch(b.cmp('eq',c['kind'],b.const(1,'u64')),'add',list(c.values()),'other',list(c.values()))
+c=b.block('add',comp);z=fpadd(c['a'],c['b']);b.jump('save',[c[k] for k,_ in rows]+[z])
+c=b.block('other',comp)
+b.branch(b.cmp('eq',c['kind'],b.const(2,'u64')),'mul',list(c.values()),'widen',list(c.values()))
+c=b.block('mul',comp);z=fpmul(c['a'],c['b']);b.jump('save',[c[k] for k,_ in rows]+[z])
+c=b.block('widen',comp);z=widen(c['a']);b.jump('save',[c[k] for k,_ in rows]+[z])
+c=b.block('save',rows+[('word','u64')]);store(c['out'],b.mul(c['i'],b.const(8)),c['word'])
+b.jump('emit',[c['g'],c['out'],c['n'],b.add(c['i'],b.const(1))])
+b.block('success',[]);b.ret(b.const(0,'u32'));b.end()
+
+# Exact new arithmetic contract: separate RN64 multiply and add, increasing k,
+# initial +0, then a separate bias addition. This is not BLAS bit equivalence.
+c=b.fn('sequential_head_dot48',[('g','readbuf'),('hbase','usize'),('head','usize')],['read','trap'],'u64')
+c['wbase']=at(c['head'],64,49*8)
+walk=[('g','readbuf'),('hbase','usize'),('wbase','usize'),('k','usize'),('acc','u64')]
+b.jump('walk',[c['g'],c['hbase'],c['wbase'],b.const(0),b.const(0,'u64')])
+c=b.block('walk',walk)
+b.branch(b.cmp('lt',c['k'],b.const(48)),'term',list(c.values()),'bias',list(c.values()))
+c=b.block('term',walk);delta=b.mul(c['k'],b.const(8))
+w=widen(b.load(c['g'],b.add(c['wbase'],delta)))
+h=b.load(c['g'],b.add(c['hbase'],delta))
+acc=fpadd(c['acc'],fpmul(w,h))
+b.jump('walk',[c['g'],c['hbase'],c['wbase'],b.add(c['k'],b.const(1)),acc])
+c=b.block('bias',walk);bias=widen(b.load(c['g'],c['wbase'],48*8))
+b.ret(fpadd(c['acc'],bias));b.end()
+
+c=b.fn('validate_head_saved_row',[('g','readbuf'),('i','usize')],['read','trap'])
+c['base']=at(c['i'],HEAD_BASE,HEAD_ROW)
+walk=[('g','readbuf'),('base','usize'),('k','usize')]
+b.jump('hidden',[c['g'],c['base'],b.const(0)])
+c=b.block('hidden',walk)
+b.branch(b.cmp('lt',c['k'],b.const(49)),'hidden_word',list(c.values()),'fixed',[c['g'],c['base']])
+c=b.block('hidden_word',walk);word=b.load(c['g'],b.add(c['base'],b.mul(c['k'],b.const(8))))
+c=b.guard(b.cmp('le',bitand(word,MAG),b.const(ONE,'u64')),4,c)
+# word is reloaded after guard, because HIA blocks are explicitly closed.
+word=b.load(c['g'],b.add(c['base'],b.mul(c['k'],b.const(8))))
+last_ok=b.any(b.cmp('ne',c['k'],b.const(48)),b.cmp('eq',word,b.const(ONE,'u64')))
+c=b.guard(last_ok,4,c)
+b.jump('hidden',[c['g'],c['base'],b.add(c['k'],b.const(1))])
+c=b.block('fixed',[('g','readbuf'),('base','usize')])
+q0=b.load(c['g'],c['base'],392)
+c=b.guard(b.cmp('eq',q0,b.const(0,'u64')),4,c)
+for offset in (400,408):
+    word=b.load(c['g'],c['base'],offset)
+    c=b.guard(b.cmp('le',bitand(word,MAG),b.const(ONE,'u64')),4,c)
+mask=b.load(c['g'],c['base'],416)
+c=b.guard(b.all(b.cmp('ge',mask,b.const(1,'u64')),b.cmp('le',mask,b.const(63,'u64'))),5,c)
+b.ret(b.const(0,'u32'));b.end()
+
+c=b.fn('hia_saved_head_seq48_v1',[('g','readbuf'),('out','mutbuf')],['read','write','trap'])
+c['ilen']=b.op('buffer.len',[c['g']],'usize');c['olen']=b.op('buffer.len',[c['out']],'usize')
+c=b.guard(b.cmp('ge',c['ilen'],b.const(64)),2,c)
+for k,o in [('magic',0),('version',8),('n',16),('h',24),('q',32),('row',40),('w',48),('reserved',56)]:c[k]=b.load(c['g'],b.const(o))
+conditions=[b.cmp('eq',c[k],b.const(v,'u64')) for k,v in [('magic',int.from_bytes(b'HFHEAD01','little')),('version',1),('h',49),('q',3),('row',HEAD_ROW),('w',147),('reserved',0)]]
+c=b.guard(b.all(*conditions),1,c)
+c=b.guard(b.all(b.cmp('ge',c['n'],b.const(1,'u64')),b.cmp('le',c['n'],b.const(4096,'u64'))),2,c)
+ilen=b.add(b.const(HEAD_BASE,'u64'),b.mul(c['n'],b.const(HEAD_ROW,'u64')))
+olen=b.add(b.const(48,'u64'),b.mul(c['n'],b.const(56,'u64')))
+c=b.guard(b.all(b.cmp('eq',b.cast(c['ilen'],'u64'),ilen),b.cmp('eq',b.cast(c['olen'],'u64'),olen)),2,c)
+b.jump('weights',[c['g'],c['out'],b.cast(c['n'],'usize'),b.const(0)])
+c=b.block('weights',rows)
+b.branch(b.cmp('lt',c['i'],b.const(147)),'weight',list(c.values()),'rows_start',[c['g'],c['out'],c['n']])
+c=b.block('weight',rows);word=b.load(c['g'],at(c['i'],64,8))
+c=b.guard(b.all(b.cmp('le',word,b.const(0xffffffff,'u64')),b.cmp('ne',bitand(word,0x7f800000),b.const(0x7f800000,'u64'))),3,c)
+b.jump('weights',[c['g'],c['out'],c['n'],b.add(c['i'],b.const(1))])
+c=b.block('rows_start',[('g','readbuf'),('out','mutbuf'),('n','usize')])
+b.jump('validate',[c['g'],c['out'],c['n'],b.const(0)])
+c=b.block('validate',rows)
+b.branch(b.cmp('lt',c['i'],c['n']),'validate_row',list(c.values()),'validated',[c['g'],c['out'],c['n']])
+c=b.block('validate_row',rows);status=b.call('validate_head_saved_row',[c['g'],c['i']])
+b.branch(b.cmp('eq',status,b.const(0,'u32')),'validate_advance',list(c.values()),'failure',[status])
+c=b.block('validate_advance',rows)
+b.jump('validate',[c['g'],c['out'],c['n'],b.add(c['i'],b.const(1))])
+c=b.block('validated',[('g','readbuf'),('out','mutbuf'),('n','usize')])
+for offset,value in [(0,int.from_bytes(b'HFARGM01','little')),(8,1),(24,6),(32,56),(40,0)]:
+    store(c['out'],b.const(offset),b.const(value,'u64'))
+store(c['out'],b.const(16),b.cast(c['n'],'u64'))
+b.jump('emit',[c['g'],c['out'],c['n'],b.const(0)])
+c=b.block('emit',rows)
+b.branch(b.cmp('lt',c['i'],c['n']),'emit_row',list(c.values()),'success',[])
+c=b.block('emit_row',rows);base=at(c['i'],HEAD_BASE,HEAD_ROW);outbase=at(c['i'],48,56)
+store(c['out'],outbase,b.load(c['g'],base,416))
+store(c['out'],b.add(outbase,b.const(8)),b.load(c['g'],base,392))
+for head in range(3):
+    score=b.call('sequential_head_dot48',[c['g'],base,b.const(head)],'u64')
+    store(c['out'],b.add(outbase,b.const(16+8*head)),score)
+store(c['out'],b.add(outbase,b.const(40)),b.load(c['g'],base,400))
+store(c['out'],b.add(outbase,b.const(48)),b.load(c['g'],base,408))
+b.jump('emit',[c['g'],c['out'],c['n'],b.add(c['i'],b.const(1))])
+c=b.block('failure',[('status','u32')]);b.ret(c['status'])
+b.block('success',[]);b.ret(b.const(0,'u32'));b.end()
+
+if __name__=='__main__':
+    raw=('\n'.join(b.lines)+'\n').encode();path=Path(__file__).with_name('saved_head_seq48.hepta')
+    if path.exists() and path.read_bytes()!=raw:raise ValueError('existing source differs; review revision explicitly')
+    path.write_bytes(raw)
+    print(json.dumps({'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'lines':len(b.lines),'ssa_values':b.serial,'compiler_invocations':0,'native_invocations':0}))

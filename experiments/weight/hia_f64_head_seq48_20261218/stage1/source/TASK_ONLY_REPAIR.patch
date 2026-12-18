@@ -1,0 +1,114 @@
+--- failed_v1/generate_fp_head.py
++++ extent_repair_v2/generate_fp_head.py
+@@ -97,7 +97,7 @@
+ for k,o in [('magic',0),('version',8),('n',16),('h',24),('q',32),('row',40),('w',48),('reserved',56)]:c[k]=b.load(c['g'],b.const(o))
+ conditions=[b.cmp('eq',c[k],b.const(v,'u64')) for k,v in [('magic',int.from_bytes(b'HFHEAD01','little')),('version',1),('h',49),('q',3),('row',HEAD_ROW),('w',147),('reserved',0)]]
+ c=b.guard(b.all(*conditions),1,c)
+-c=b.guard(b.all(b.cmp('ge',c['n'],b.const(1,'u64')),b.cmp('le',c['n'],b.const(4096,'u64'))),2,c)
++c=b.guard(b.all(b.cmp('ge',c['n'],b.const(1,'u64')),b.cmp('le',c['n'],b.const(2048,'u64'))),2,c)
+ ilen=b.add(b.const(HEAD_BASE,'u64'),b.mul(c['n'],b.const(HEAD_ROW,'u64')))
+ olen=b.add(b.const(48,'u64'),b.mul(c['n'],b.const(56,'u64')))
+ c=b.guard(b.all(b.cmp('eq',b.cast(c['ilen'],'u64'),ilen),b.cmp('eq',b.cast(c['olen'],'u64'),olen)),2,c)
+--- failed_v1/saved_head_seq48.hepta
++++ extent_repair_v2/saved_head_seq48.hepta
+@@ -304,7 +304,7 @@
+ block guard_14(v361:readbuf,v362:mutbuf,v363:usize,v364:usize,v365:u64,v366:u64,v367:u64,v368:u64,v369:u64,v370:u64,v371:u64,v372:u64)
+   v373:u64 = const() {"value":1}
+   v374:bool = compare.ge(v367,v373)
+-  v375:u64 = const() {"value":4096}
++  v375:u64 = const() {"value":2048}
+   v376:bool = compare.le(v367,v375)
+   v377:bool = bool.and(v374,v376)
+   branch v377 guard_15(v361,v362,v363,v364,v365,v366,v367,v368,v369,v370,v371,v372) error_2()
+--- failed_v1/fp_head_cases.py
++++ extent_repair_v2/fp_head_cases.py
+@@ -5,7 +5,7 @@
+ 
+ WORD='hia_fp_word_batch_v1'
+ HEAD='hia_saved_head_seq48_v1'
+-BOUND=2<<20
++BOUND=1<<20
+ def word_wire(rows):
+     return struct.pack('<4Q',int.from_bytes(b'HFWORD01','little'),1,len(rows),0)+b''.join(struct.pack('<3Q',*r) for r in rows)
+ def head_wire(weights,rows):
+@@ -68,7 +68,7 @@
+     tiny=[1 if k%2==0 else 0x80000001 for k in range(147)]
+     patterns=[('all_zero',zero,[r0]),('signed_zero',negzero,[r0,r1]),('cancellation',alternating,[r1,r3]),
+       ('finite_max',extreme,[r1,r3]),('underflow',tiny,[r2]),
+-      ('mixed_mask',alternating,[r0[:-1]+(1,),r1[:-1]+(32,),r3]),('maximum_batch',alternating,[r0,r1,r3,r2]*1024)]
++      ('mixed_mask',alternating,[r0[:-1]+(1,),r1[:-1]+(32,),r3]),('maximum_batch',alternating,[r0,r1,r3,r2]*512)]
+     for name,weights,rows in patterns:
+         expect=head_expected(weights,rows)
+         put('head_'+name,HEAD,head_wire(weights,rows),len(expect),expected=expect)
+@@ -83,7 +83,7 @@
+     h=head_wire(zero,[r0]);ho=104
+     bad=[('magic',changed(h,0,0),ho,1),('version',changed(h,8,2),ho,1),('h49',changed(h,24,48),ho,1),
+       ('channels',changed(h,32,4),ho,1),('row_width',changed(h,40,416),ho,1),('weights',changed(h,48,196),ho,1),
+-      ('reserved',changed(h,56,1),ho,1),('n0',changed(h,16,0),ho,2),('n_over',changed(h,16,4097),ho,2),
++      ('reserved',changed(h,56,1),ho,1),('n0',changed(h,16,0),ho,2),('n_over',changed(h,16,2049),ho,2),
+       ('header_short',h[:63],ho,2),('input_short',h[:-1],ho,2),('input_long',h+b'\0',ho,2),
+       ('output_short',h,103,2),('output_long',h,105,2)]
+     for label,v in [('nan',0x7fc00000),('snan',0x7f800001),('inf',0x7f800000),('neg_inf',0xff800000),('highword',1<<32)]:
+--- failed_v1/CONTROL_CASES_FOR_REVIEW.json
++++ extent_repair_v2/CONTROL_CASES_FOR_REVIEW.json
+@@ -929,14 +929,14 @@
+     },
+     {
+       "abi_override": null,
+-      "expected_sha256": "b2d735821b85a3a62ee9f20b26d1f34e2a2bb533778d2193e244bfc3e1712e26",
+-      "expected_status": 0,
+-      "export": "hia_saved_head_seq48_v1",
+-      "input_bytes": 1737944,
+-      "input_sha256": "cc207b98436696e1aee6a44ebccc41b736ddedc800cb22fc49d32a21575bc8c2",
++      "expected_sha256": "38f56b02ec4b51de879444a312fffdf5b204b9c3bc4b6cf8c87f47742e6735e6",
++      "expected_status": 0,
++      "export": "hia_saved_head_seq48_v1",
++      "input_bytes": 869592,
++      "input_sha256": "3ab4c2e98089ae59ac987aa19ffa2f4a90430e5263eda838c56090bb192412cd",
+       "mxcsr": null,
+       "name": "head_maximum_batch",
+-      "output_bytes": 229424
++      "output_bytes": 114736
+     },
+     {
+       "abi_override": null,
+@@ -1173,7 +1173,7 @@
+       "expected_status": 2,
+       "export": "hia_saved_head_seq48_v1",
+       "input_bytes": 1664,
+-      "input_sha256": "a33f5045e547f280472249c1409baebfbdcd5f0bcc76bc5664ec2b2ebd375119",
++      "input_sha256": "9c3b6dbb58315048049fe8f5efd69348b4860af0d846a400db14c3ba460912d8",
+       "mxcsr": null,
+       "name": "head_refuse_n_over",
+       "output_bytes": 104
+--- failed_v1/DESIGN_REVIEW_ZH.md
++++ extent_repair_v2/DESIGN_REVIEW_ZH.md
+@@ -48,3 +48,7 @@
+ 阶段2复用同ELF，不重编译。只读取原161world/71433states的BP4 checkpoint、migrationH49、saved replay、mask及manifest。每world一次新head、一次旧argmax，共322个新组合调用；0Actor/优化/价值DP/新模型选择。完整输入与SHA必须在首次native前冻结。独立硬预算与完整封套执行前审阅。
+ 
+ 拟闭合范围为“固定参数+保存H→新F64score→原动作”。caller保存H的来源不是本阶段重算，因此不能宣称解析状态/Belief完整原生forward，也不证明模型质量提升。
++
++## 执行前修订 v2
++
++首次发射在实际链接/native前因错误声明2MiB被原borrowed ABI拒绝。v2严格保留原MAX_EXTENT=1MiB，只将head的N上限与对应最大批控制收紧到2048；word原语上限4096不变。完整旧失败由PRIOR_PHASE1_RESULT.json绑定；所有历史次数累加。SSE2后端和48项算术合同不变。详见EXTENT_REPAIR_AMENDMENT.json。
+--- failed_v1/phase1_worker.py
++++ extent_repair_v2/phase1_worker.py
+@@ -10,7 +10,7 @@
+           'native_calls':0,'native_calls_returned':0,'Actor_calls':0,'optimizer_calls':0,'value_DP_passes':0,
+           'model_weight_writes':0,'actual_saved_states_evaluated':0}
+ EXPORTS=('hia_fp_word_batch_v1','hia_saved_head_seq48_v1')
+-BOUND=2<<20
++BOUND=1<<20
+ 
+ def save(name,value):
+     raw=canonical(value)+b'\n';write_new(OUT/name,raw)
+@@ -181,4 +181,9 @@
+         maxrss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,cpu_affinity=sorted(os.sched_getaffinity(0)),
+         rlimit_cpu=resource.getrlimit(resource.RLIMIT_CPU),rlimit_as=resource.getrlimit(resource.RLIMIT_AS),
+         rlimit_fsize=resource.getrlimit(resource.RLIMIT_FSIZE),isolated=sys.flags.isolated,no_site=sys.flags.no_site)
++    prior_raw=stable_read(ROOT/'PRIOR_PHASE1_RESULT.json',65536)
++    need(sha(prior_raw)=='49f7d2fa1f8cd9ae461592bd8937057e1c67c9840a1568077862ad53076e24da','unchanged failed attempt')
++    prior=parse(prior_raw)
++    result['prior_result_sha256']=sha(prior_raw)
++    result['cumulative_counts_including_ABI_refusal']={k:prior[k]+COUNTERS[k] for k in COUNTERS}
+     save('RESULT.json',result);print(json.dumps(result,sort_keys=True),flush=True);raise SystemExit(code)

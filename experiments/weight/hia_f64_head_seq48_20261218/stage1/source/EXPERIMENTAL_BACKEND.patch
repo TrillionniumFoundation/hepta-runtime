@@ -1,0 +1,151 @@
+--- base/hepta/hia_agent_assembly.py
++++ experimental/hepta/hia_agent_assembly.py
+@@ -14,11 +14,11 @@
+ from .hia_json_preflight import preflight_hia_json
+ from .hia_program import HIAProgramRejected, VerifiedProgram, verify_program
+ from .hia_program_tools import HIAEditRejected, decode_json
+-from .hia_schema import SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, supports_feature
++from .hia_schema import SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_FP64_WORDS_RESEARCH, supports_feature
+ 
+ ASSEMBLY_SCHEMA = "hepta.hia.agent-assembly.v1"
+ WIRE_HEADER = "hia-asm.v1"
+-CORE_SCHEMAS = frozenset({SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9})
++CORE_SCHEMAS = frozenset({SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_FP64_WORDS_RESEARCH})
+ MAX_SOURCE_BYTES = 1024 * 1024
+ MAX_LINES = 16384
+ MAX_LINE_BYTES = 16384
+@@ -150,7 +150,7 @@
+         if document is None:
+             match = _HEADER.fullmatch(line)
+             if match is None or match[1] not in CORE_SCHEMAS:
+-                _reject("expected hia-asm.v1, explicit primitive v6/v7/v8/v9 schema, and module", line=number)
++                _reject("expected hia-asm.v1, explicit primitive v6/v7/v8/v9 or fp64_words_research schema, and module", line=number)
+             document = {"schema": match[1], "module": match[2], "functions": []}
+             continue
+         if function is None:
+@@ -293,7 +293,7 @@
+     checked = verify_program(document)
+     data = checked.as_dict()
+     if checked.structured_bytes is not None or data["schema"] not in CORE_SCHEMAS:
+-        raise HIAAssemblyRejected("render requires explicit primitive v6/v7/v8/v9 Core; use the existing adapter first",
++        raise HIAAssemblyRejected("render requires explicit primitive v6/v7/v8/v9 or fp64_words_research Core; use the existing adapter first",
+                                   "E_HIA_ASSEMBLY_PROFILE", phase="representation")
+     rendered = _render_assembly_document(data)
+     if assemble_program(rendered).canonical_bytes != checked.canonical_bytes:
+--- base/hepta/hia_machine_x64.py
++++ experimental/hepta/hia_machine_x64.py
+@@ -236,6 +236,33 @@
+                                  "type": 4, "addend": -4})
+         self.emit(b"\0" * 4)
+ 
++    def fp_word_rne(self, operation, saved_base, saved_disp):
++        """Real SSE2 on raw words in RAX/RCX; result word in RAX.
++
++        Only XMM0/XMM1 (SysV caller-clobbered) are used. A 16-byte disjoint
++        scratch region saves MXCSR and installs 0x1f80: RNE, gradual underflow,
++        all exceptions masked. The original complete MXCSR word is restored
++        before returning, including status flags, DAZ, FTZ and rounding mode.
++        NaN canonicalization is subsequently performed by the Core lowerer.
++        """
++        if operation not in {"add", "mul", "widen"}:
++            raise MachineEncodingError("unreviewed FP word operation")
++        # STMXCSR m32 is /3; LDMXCSR m32 is /2. Register names below select
++        # ModRM extension fields, not runtime integer register values.
++        self._mem(b"\x0f\xae", "rbx", saved_base, saved_disp, wide=False)
++        self.mov_imm("r11", 0x1f80)
++        self.store(saved_base, saved_disp + 8, "r11")
++        self._mem(b"\x0f\xae", "rdx", saved_base, saved_disp + 8, wide=False)
++        # MOVQ xmm0,rax; MOVQ xmm1,rcx. Legacy prefix precedes REX.W.
++        self.emit(b"\x66"); self._rr(b"\x0f\x6e", "rax", "rax")
++        if operation == "widen":
++            self.emit(b"\xf3\x0f\x5a\xc0")  # CVTSS2SD xmm0,xmm0
++        else:
++            self.emit(b"\x66"); self._rr(b"\x0f\x6e", "rcx", "rcx")
++            self.emit(b"\xf2\x0f" + (b"\x58" if operation == "add" else b"\x59") + b"\xc1")
++        self._mem(b"\x0f\xae", "rdx", saved_base, saved_disp, wide=False)
++        self.emit(b"\x66"); self._rr(b"\x0f\x7e", "rax", "rax")  # MOVQ rax,xmm0
++
+     def mov_rr(self, dst, src):
+         self._rr(b"\x89", src, dst)
+ 
+--- base/hepta/hia_opcodes.py
++++ experimental/hepta/hia_opcodes.py
+@@ -204,6 +204,13 @@
+         rows.append(OpcodeSpec(name, ("mutbuf", "usize", "u64"), (),
+             effects=("write", "trap"), traps=("bounds",), since=9,
+             guards=("write:0",), semantic_rule=f"check_complete_range_before_u64_{order}_store"))
++    # This research schema is explicit. Old v1-v9 profiles cannot admit these
++    # operations. Values are IEEE words, NOT newly introduced scalar ABI types.
++    for action in ("add", "mul"):
++        rows.append(OpcodeSpec("f64.bits." + action + ".rne", ("u64", "u64"), ("u64",),
++            since=10, semantic_rule="binary64_" + action + "_rne_gradual_canonical_nan_preserve_fenv"))
++    rows.append(OpcodeSpec("f32.bits.widen.rne", ("u32",), ("u64",), since=10,
++        semantic_rule="binary32_to_binary64_exact_finite_canonical_nan_preserve_fenv"))
+     assert len({row.name for row in rows}) == len(rows)
+     return MappingProxyType({row.name: row for row in rows})
+ 
+--- base/hepta/hia_program_native.py
++++ experimental/hepta/hia_program_native.py
+@@ -42,7 +42,7 @@
+ # They may remain private Core function names, never external entrypoints.
+ _LOADER_HOOKS = frozenset({"_init", "_fini", "__gmon_start__", "__cxa_finalize", "__dso_handle",
+                           "_ITM_registerTMCloneTable", "_ITM_deregisterTMCloneTable"})
+-CORE_SCHEMAS = frozenset(f"hepta.hia.program.v{v}" for v in range(1, 10))
++CORE_SCHEMAS = frozenset(f"hepta.hia.program.v{v}" for v in range(1, 10)) | {"hepta.hia.program.fp64_words_research.v1"}
+ WIDTHS = {**{f"{s}{n}": n for s in ("i", "u") for n in (8, 16, 32, 64)},
+           "isize": 64, "usize": 64}
+ BYTE_RESOURCES = frozenset({"buffer", "readbuf", "mutbuf"})
+@@ -59,7 +59,7 @@
+     "buffer.fill", "buffer.copy", "buffer.move_within", "buffer.swap",
+     "buffer.copy_range", "buffer.fill_range", "call",
+     "chain.empty", "chain.try_push", "chain.pop", "chain.is_empty", "chain.head_read", "chain.head_mut",
+-}) | WORD_MEMORY
++}) | WORD_MEMORY | {"f64.bits.add.rne", "f64.bits.mul.rne", "f32.bits.widen.rne"}
+ _ARG_REGS = ("rdi", "rsi", "rdx", "rcx", "r8", "r9")
+ 
+ 
+@@ -333,6 +333,21 @@
+         typ = self.types[args[0]] if args else None
+         if op == "const":
+             self.immediate(out[0], 0 if attrs["value"] is None else attrs["value"])
++        elif op in {"f64.bits.add.rne", "f64.bits.mul.rne", "f32.bits.widen.rne"}:
++            self.load(args[0])
++            if len(args) == 2:
++                self.load(args[1], "rcx")
++            action = "widen" if op == "f32.bits.widen.rne" else op.split(".")[2]
++            c.fp_word_rne(action, "rbp", self.temporary)
++            # All IEEE NaN payload/sign choices map to one explicitly specified
++            # quiet NaN; signed zeros and infinities retain IEEE result words.
++            done = self.label("fp_nan_done")
++            c.mov_rr("rcx", "rax"); c.mov_imm("r11", 0x7ff0000000000000)
++            c.and_("rcx", "r11"); c.cmp("rcx", "r11"); c.jcc("ne", done)
++            c.mov_rr("rcx", "rax"); c.mov_imm("r11", 0x000fffffffffffff)
++            c.and_("rcx", "r11"); c.test("rcx", "rcx"); c.jcc("e", done)
++            c.mov_imm("rax", 0x7ff8000000000000)
++            c.label(done); self.store(out[0])
+         elif op.startswith("int.") and op.split(".")[1] in {"add", "sub", "mul"}:
+             action, mode = op.split(".")[1:]
+             checked = mode == "checked"
+--- base/hepta/hia_schema.py
++++ experimental/hepta/hia_schema.py
+@@ -19,6 +19,8 @@
+ SCHEMA_V7 = "hepta.hia.program.v7"
+ SCHEMA_V8 = "hepta.hia.program.v8"
+ SCHEMA_V9 = "hepta.hia.program.v9"
++SCHEMA_FP64_WORDS_RESEARCH = "hepta.hia.program.fp64_words_research.v1"
++PROFILE_FP64_WORDS_RESEARCH = "closed-ssa-fp64-word-rne-sse2-research-v1"
+ PROFILE = "closed-ssa-integer-byte-resources-64-v1"
+ PROFILE_V2 = "closed-ssa-integer-byte-resources-bulk-64-v2"
+ PROFILE_V3 = "closed-ssa-integer-byte-resources-overlap-64-v3"
+@@ -68,9 +70,10 @@
+     SCHEMA: PROFILE, SCHEMA_V2: PROFILE_V2, SCHEMA_V3: PROFILE_V3,
+     SCHEMA_V4: PROFILE_V4, SCHEMA_V5: PROFILE_V5, SCHEMA_V6: PROFILE_V6,
+     SCHEMA_V7: PROFILE_V7, SCHEMA_V8: PROFILE_V8, SCHEMA_V9: PROFILE_V9,
++    SCHEMA_FP64_WORDS_RESEARCH: PROFILE_FP64_WORDS_RESEARCH,
+ })
+ PRIMITIVE_SCHEMAS = frozenset(PRIMITIVE_PROFILES)
+-_FEATURE_ORDER = ("bulk_memory", "inplace_memory", "byte_swap", "offset_copy", "range_fill", "recursive_chain", "parameter_loan_returns", "fixed_width_byte_memory")
++_FEATURE_ORDER = ("bulk_memory", "inplace_memory", "byte_swap", "offset_copy", "range_fill", "recursive_chain", "parameter_loan_returns", "fixed_width_byte_memory", "fp64_word_rne_research")
+ PRIMITIVE_FEATURES = MappingProxyType({
+     schema: frozenset(_FEATURE_ORDER[:index])
+     for index, schema in enumerate(PRIMITIVE_PROFILES)
