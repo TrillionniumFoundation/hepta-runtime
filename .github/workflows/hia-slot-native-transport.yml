@@ -46,6 +46,8 @@ jobs:
           --runtime hia --hepta .slot-compiler --write
       - name: Verify source behavior and all retained routes
         run: python3 -m unittest discover -s hia/tests/hia_native -p test_public_hia_slot_status.py -v
+      - name: Reject skipped and expected-failure transaction outcomes
+        run: python3 -I -B hia/authoring/public_hia_slot_status_v1/test_transaction_result_admission.py
       - name: Build explicit development compiler fixed point
         run: >-
           python3 -B hia/authoring/public_hia_slot_status_v1/bootstrap_development.py
@@ -107,6 +109,32 @@ jobs:
                   "--output", str(root / role),
               ], check=True)
           PY
+      - name: Reproduce complete workspace-compatible word64 sources
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import os
+          import subprocess
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "hia-slot-word-workspace"
+          source = Path("hia/native")
+          helper = "hia/authoring/public_hia_slot_status_v1/project_word64_v1.py"
+          expected = {
+              "sdk_request": ("4887d73f0b300d0a67e724298108d781fb51b9a983ac35587c5f1fd2c2b9dc9c", "0b5d0c5ab127b13f7a61ab7abb4ae0d9af90070df64520608fcc715a87c56ea6"),
+              "input_schema": ("c0ebfdf28e942ca605d5f1ccff899092618fa5536bc2c814543a4300e8e4f017", "96b78b152216505fa8b95bcf8661eb78cdfe58fbfcc5d9da492828332f41a2b2"),
+              "http_session": ("f7bcd2b38bd0bad55e643062cec3eca6601c1f853f7a2556d58a024930a0a891", "bc7cf1dc344ddf71d487d81f60ee357fc3e21d2af186c196f73e7221df5860cb"),
+          }
+          for role, (original, lowered) in expected.items():
+              subprocess.run([
+                  "python3", "-I", "-B", "hia/authoring/public_hia_slot_status_v1/project_word64_workspace.py",
+                  "--hepta", ".slot-compiler", "--projector", helper,
+                  "--projector-sha256", "7a9e704796688ed148b8f5c300a7c093e57d8a8424e5b7ec050120f8a26858c4",
+                  "--source", str(source / ("public_hia_slot_service_" + role + "_v1.hepta")),
+                  "--source-sha256", original, "--output", str(root / role),
+              ], check=True)
+              if hashlib.sha256((root / role / "projected.hepta").read_bytes()).hexdigest() != lowered:
+                  raise SystemExit("complete workspace lowering differs: " + role)
+          PY
       - name: Execute original and projected native word64 fixtures
         run: >-
           python3 -B hia/authoring/public_hia_slot_status_v1/qualify_word64_projection.py
@@ -134,3 +162,4 @@ jobs:
             ${{ runner.temp }}/hia-slot-service-routing/
             ${{ runner.temp }}/hia-slot-word-projection/
             ${{ runner.temp }}/hia-slot-word-native/
+            ${{ runner.temp }}/hia-slot-word-workspace/

@@ -228,6 +228,93 @@
     "sdk_calls": 108,
     "status": "PASS"
   },
+  "composed_slot_protocol": {
+    "SDK_HTTP_early_refusals_partial_response_assertions_only": 2,
+    "SDK_HTTP_refusal_oracle": "Identity and error/code assertions; not the complete-byte MCP frame oracle.",
+    "business_adapter_exception_branches": 0,
+    "business_response_complete_reply_count": 34,
+    "elapsed_seconds": 350.0628683450632,
+    "full_reply_byte_comparisons": 42,
+    "full_report": {
+      "bytes": 968464,
+      "sha256": "81a2706c69384d648c918eac9b66bf33001199ceb68590d571971157370b1d91"
+    },
+    "input_refusal_complete_reply_count": 8,
+    "job_id": "1a286f4bc0b-774e-3f7f",
+    "library_reports": [
+      {
+        "file_id": "file_00000000e9f882129360445c39d81cc4",
+        "file_name": "HIA_Slot_Composed_Protocol_415_Native_Report_V1_20261217.json",
+        "library_file_id": "libfile_fde3_f-17992becbc6481918bd76f7fc7fd62db_8da960a3c0b48191a74898256d846263",
+        "version": 0
+      },
+      {
+        "file_id": "file_00000000afb482129d50585ee692e07a",
+        "file_name": "HIA_Slot_Composed_Protocol_415_Native_Scope_V1_20261217.md",
+        "library_file_id": "libfile_fde3_f-55c99e56fa0c8191ba53250552a6b726_8da960a3c0b48191a74898256d846263",
+        "version": 0
+      }
+    ],
+    "native_calls": 415,
+    "native_calls_by_component": {
+      "agent_journal": 159,
+      "http_session": 46,
+      "input_schema": 42,
+      "mcp_reply": 42,
+      "output_schema": 34,
+      "sdk": 46,
+      "slot_ledger": 21,
+      "slot_result": 25
+    },
+    "new_protocol_cases": [
+      "test_protocol_modern_slot_roundtrip",
+      "test_protocol_refuses_before_journal_and_SQL"
+    ],
+    "old_report_relabelled": false,
+    "original_fixture_case_excluded": {
+      "name": "test_request_requires_all_three_fields_and_no_extra_authority",
+      "reason": "Its direct API business-rejection envelope differs from the earlier MCP input-schema boundary. Ten actual MCP refusal cases instead require zero journal/ledger/result dispatch and unchanged SQL."
+    },
+    "original_fixture_cases_selected": [
+      "test_aba_keeps_generation_and_epoch_distinct",
+      "test_changed_catalog_under_same_key_conflicts",
+      "test_changed_target_under_same_key_conflicts_without_observation",
+      "test_completed_snapshot_replays_after_service_restart",
+      "test_current_u64_bounds_and_canonical_spelling",
+      "test_existing_slot_with_missing_version_is_rejected",
+      "test_existing_slot_with_null_artifact_is_rejected",
+      "test_failed_observation_cleans_its_owned_read_transaction",
+      "test_generation_zero_is_present",
+      "test_invalid_observed_lease_count_cannot_complete",
+      "test_missing_slot_is_observed_without_domain_effects",
+      "test_public_journal_refuses_nested_transaction_without_rolling_it_back",
+      "test_public_snapshot_uses_one_real_wal_view",
+      "test_same_key_replays_original_and_fresh_key_observes_change",
+      "test_shared_reader_preserves_callers_transaction_on_failure",
+      "test_unconfirmed_original_request_is_not_reissued"
+    ],
+    "original_full_reply_oracle": "Complete actual HIA bytes versus independently constructed MCP bytes for the 34 business responses and 8 input-schema errors.",
+    "protocol_request_count": 44,
+    "raw_captures_in_this_report_upload": false,
+    "raw_captures_retained_remote": true,
+    "schema": "hepta.runtime.composed-slot-native-observation.v1",
+    "scope": {
+      "SQL_object_transport_hosted": true,
+      "current_source_cold_qualified": false,
+      "default_enabled": false,
+      "durable_worker_executed": false,
+      "inner_business_envelope_hosted": true,
+      "old_98d_515c_development_profile": true,
+      "old_stack_removed": false,
+      "ordinary_dispatch_or_audit_executed": false,
+      "ordinary_public_service_qualified": false,
+      "production_selector_changed": false
+    },
+    "source_commit": "3e2c6306c4b306a0a0671866bd75366cb3bac93f",
+    "status": "PASS",
+    "strict_xfail_admission_applied_to_this_old_run": false,
+    "tests_run": 18
+  },
   "controlled_audit_acknowledgement": true,
   "controlled_fixture_scope": "Top-level controlled_* markers describe the original four-component routing gate only. Later SDK/session and transaction gates consume actual native descriptors and real isolated SQLite transactions respectively.",
   "controlled_response_digest": true,
@@ -440,12 +527,12 @@
   ],
   "public_route_qualified": false,
   "remaining_blockers": [
-    "Compose SDK/session, audit, dispatch, input schema, HIA business result, real journal/ledger, output schema and bridge in one ordinary service flow; eliminate controlled dependencies remaining in the separate routing and bridge gates.",
-    "Execute and qualify the complete public frontend/service entry and durable worker path. Earlier complete frontend images were compiled; private selector entries do not establish full-entry qualification.",
-    "Qualify matching-current-source cold/bootstrap and installed worker custody, then explicitly enable the qualified public/default route.",
-    "Finish remaining hosted SQL/object/envelope and business paths before complete native replacement; remove the old stack after equivalent ordinary behavior is qualified."
+    "Migrate all eight complete sources through the newly qualified current-source cold, modular and recursive/bool G3 chain and a source-compiled HIA ABI packer; re-admit all immutable producer bytes and rerun full protocol transactions. HTTP v9 word64 stores require explicit lossless semantic lowering.",
+    "Execute ordinary dispatch, audit, admission and durable public service/worker entries with the actual SDK/input/journal/ledger/result/output/reply chain; eliminate the controlled dependencies that remain in the separate routing/bridge observations.",
+    "Qualify matching current-source installed worker custody and ordinary behavior before enabling the public/default route.",
+    "Replace remaining hosted SQL, object transport, inner business envelope and business paths before complete native replacement and old-stack removal."
   ],
-  "schema": "hepta.runtime.public-hia-slot-service.progress.v5",
+  "schema": "hepta.runtime.public-hia-slot-service.progress.v6",
   "six_complete_service_sources_reproduced": {
     "all_64_predecessor_authors_reproduced": true,
     "report": "evidence/SIX_SERVICE_SOURCE_REPRODUCTION.json",
