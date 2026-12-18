@@ -9,6 +9,7 @@ import sys
 import tempfile
 import types
 import unittest
+from unittest import mock
 
 HERE=Path(__file__).resolve().parent
 SOURCE=Path(os.environ.get('HIA_READONLY_REFERENCE_SOURCE',str(HERE.parents[1])))
@@ -36,6 +37,13 @@ class SemanticSourceTests(unittest.TestCase):
                   ('hia_native_owner_export_reference.py','hia_native_authority_layout.py')]
         names += [program.RET+'/scripts/hia_native_entropy_qualification.py']
         for name in names:self.collector.add(SOURCE/name,'runtime-source/'+name)
+        self.core_sources={
+            '__init__.py':b'"""Explicit synthetic import fixture; no Core qualification."""\n',
+            'hia_agent_assembly.py':b'from .dependency import value\ndef _parse_assembly_document(raw): return (value,raw)\ndef render_assembly(raw): return raw\n',
+            'dependency.py':b'value = 713\n'}
+        for name,raw in self.core_sources.items():
+            path=self.base/('core-source-'+name);path.write_bytes(raw)
+            self.collector.add(path,'compiler-source/hepta/'+name)
         self.seal=self.collector.seal({'synthetic_source_preload_only':True})['source']['sha256']
         self.driver=None
         self.addCleanup(self.close)
@@ -51,13 +59,47 @@ class SemanticSourceTests(unittest.TestCase):
 
     def test_complete_actual_original_sources_preload_without_execution_authority(self):
         d=self.open()
-        self.assertEqual(len(d.sources),13)
+        self.assertEqual(len(d.sources),16)
         self.assertEqual(set(d.reference_functions),{'lines','process','attributed','original_evidence'})
         self.assertEqual(set(d.qualification_functions),{'qualification'})
         self.assertEqual(tuple(d.original_reader.LIMITS[name] for name in
             ('native-replay','legacy-replay','kernel-replay','cargo-build','original-replay')),(60,60,60,300,60))
         d.recheck();d.close()
         self.assertNotIn('common',sys.modules);self.assertNotIn('reader',sys.modules)
+        self.assertNotIn('hepta',sys.modules)
+
+    def test_captured_core_dependency_executes_only_fixed_full_bytes(self):
+        d=self.open()
+        self.assertEqual(d.assembly._parse_assembly_document(b'actual-input'),(713,b'actual-input'))
+        for name,raw in self.core_sources.items():
+            self.assertEqual(d.sources['compiler-source/hepta/'+name],raw)
+        self.assertIs(sys.modules['hepta.hia_agent_assembly'],d.assembly)
+
+    def test_unbound_core_body_refused_before_execution_and_names_released(self):
+        path=self.collector.root/'compiler-source/hepta/dependency.py'
+        path.write_bytes(b'raise RuntimeError("unbound Core body executed")\n')
+        with self.assertRaisesRegex(ValueError,'fixed artifact inventory'):self.open()
+        for name in ('hepta','hepta.hia_agent_assembly','hepta.dependency','common','reader'):
+            self.assertNotIn(name,sys.modules)
+
+    def test_existing_core_namespace_is_not_replaced_or_removed(self):
+        previous=types.ModuleType('hepta');sys.modules['hepta']=previous
+        try:
+            with self.assertRaisesRegex(ValueError,'namespace is already owned'):self.open()
+            self.assertIs(sys.modules['hepta'],previous)
+        finally:sys.modules.pop('hepta',None)
+
+    def test_native_helper_selection_is_refused_before_core_body(self):
+        with mock.patch.dict(os.environ,{'HEPTA_HIA_JSON_PREFLIGHT_MANIFEST':'/not-a-profile'}):
+            with self.assertRaisesRegex(ValueError,'cannot select a native helper'):self.open()
+        self.assertNotIn('hepta',sys.modules)
+
+    def test_core_module_cache_replacement_refused(self):
+        d=self.open();original=sys.modules['hepta.hia_agent_assembly']
+        sys.modules['hepta.hia_agent_assembly']=types.ModuleType('hepta.hia_agent_assembly')
+        try:
+            with self.assertRaisesRegex(ValueError,'reader module was replaced'):d.recheck()
+        finally:sys.modules['hepta.hia_agent_assembly']=original
 
     def test_bound_helper_tampering_rejected_before_source_exec(self):
         path=self.collector.root/'collector-source/readonly_capsule.py'

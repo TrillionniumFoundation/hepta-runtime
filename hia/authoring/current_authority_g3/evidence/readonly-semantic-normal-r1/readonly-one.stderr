@@ -1,0 +1,38 @@
+Traceback (most recent call last):
+  File "<string>", line 5, in <module>
+    exec(compile(r,p,"exec",dont_inherit=True),{"__name__":"__main__","__file__":p})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantics-05a65aed-r1.py", line 735, in <module>
+    if __name__=='__main__': main()
+                             ~~~~^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantics-05a65aed-r1.py", line 729, in main
+    else:result=driver.read_capture(args.capture,args.capture/'source',args.source_sha256)
+                ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantics-05a65aed-r1.py", line 680, in read_capture
+    return self.capsule.read_semantics(capture,pins_sha,action,observation=observation)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-capture-fe512d82-new-origin-r3/capture/collector-source/readonly_capsule.py", line 409, in read_semantics
+    result = action(view)
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantics-05a65aed-r1.py", line 676, in action
+    result=state.evaluate()
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantics-05a65aed-r1.py", line 507, in evaluate
+    self.cohorts(); composition=self.composition(); self.source_views()
+    ~~~~~~~~~~~~^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantics-05a65aed-r1.py", line 230, in cohorts
+    self.cache = self.reader_modules['cache'].CacheEvidence(self.packing_owner, args, self.packing_owner.api,
+                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        io_adapter, None, self.reader_modules['packing'], semantics, cache_program, cache_members)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/authority-cache-fe512d82-new-origin-r1/author-repository/hia/authoring/current_authority_g3/cache_readback.py", line 77, in __init__
+            "complete cache result belongs to another source or scope")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    self.packing = packing_reader.PackingEvidence(owner, args.packing, args.packing_report_sha256,
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/authority-cache-fe512d82-new-origin-r1/author-repository/hia/authoring/current_authority_g3/packing_readback.py", line 265, in __init__
+    used.add(str(path))
+                    ^^^
+    record = records[str(path)]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/authority-packing-fe512d82-new-origin-r1/repository/hia/authoring/current_authority/qualify_packing.py", line 72, in derive_packer
+    from hepta.hia_agent_assembly import _parse_assembly_document, render_assembly
+ModuleNotFoundError: No module named 'hepta'

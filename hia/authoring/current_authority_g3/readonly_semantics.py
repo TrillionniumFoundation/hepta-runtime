@@ -14,6 +14,8 @@ import contextvars
 import copy
 import gzip
 import hashlib
+import importlib
+import importlib.util
 import io
 import json
 import os
@@ -557,6 +559,7 @@ class Driver:
                     'pinned helper changed during source preload')
         try:
             self.preload_modules()
+            self.preload_assembly()
             self.recheck()
         except BaseException:
             self.closed=True
@@ -586,10 +589,77 @@ class Driver:
 
     def recheck(self):
         self.check()
+        require(all(sys.modules.get(name) is module for name,module in self.module_names),
+                'an actually executed reader module was replaced')
         for name,expected in self.sources.items():
             raw,stamp=self.capsule.regular(self.root/name)
             require(raw==expected and stamp==self.stamps[name],
                     'complete actually executed source or its physical identity changed')
+
+    def preload_assembly(self):
+        """Load the exact captured Core dependency closure before the guard.
+
+        This source loader grants no native profile or image authority. It
+        never consults a pyc file or a different checkout for a Hepta name.
+        The original parser, renderer and whole Core verifier remain intact.
+        """
+        self.check()
+        require(not any(name=='hepta' or name.startswith('hepta.') for name in sys.modules),
+                'captured Core namespace is already owned')
+        require(not any(name.startswith('HEPTA_HIA_') for name in os.environ),
+                'offline assembly reader cannot select a native helper profile')
+        owner=self
+        class CapturedCore:
+            def find_spec(self,name,path=None,target=None):
+                if name!='hepta' and not name.startswith('hepta.'):return None
+                owner.check()
+                candidates=['compiler-source/'+name.replace('.','/')+suffix
+                            for suffix in ('.py','/__init__.py')]
+                present=[relative for relative in candidates if relative in owner.artifacts]
+                require(len(present)==1,'one complete captured Core module required: '+name)
+                relative=present[0]
+                spec=importlib.util.spec_from_loader(name,self,origin=str(owner.root/relative),
+                    is_package=relative.endswith('/__init__.py'))
+                spec.loader_state=relative
+                return spec
+            def create_module(self,spec):return None
+            def exec_module(self,module):
+                owner.check();relative=module.__spec__.loader_state
+                raw=owner.preload(relative)
+                module.__file__=str(owner.root/relative)
+                if relative.endswith('/__init__.py'):module.__path__=[str((owner.root/relative).parent)]
+                owner.module_names.append((module.__name__,module))
+                exec(compile(raw,module.__file__,'exec',dont_inherit=True),module.__dict__)
+        finder=CapturedCore();sys.meta_path.insert(0,finder)
+        try:
+            importlib.import_module('hepta.hia_agent_assembly')
+            examined=set()
+            while True:
+                fresh=[(name,module) for name,module in self.module_names
+                       if (name=='hepta' or name.startswith('hepta.')) and name not in examined]
+                if not fresh:break
+                for name,module in fresh:
+                    examined.add(name)
+                    relative=Path(module.__file__).relative_to(self.root).as_posix()
+                    raw=self.sources[relative]
+                    for node in ast.walk(ast.parse(raw)):
+                        targets=[]
+                        if isinstance(node,ast.Import):
+                            targets=[item.name for item in node.names
+                                     if item.name=='hepta' or item.name.startswith('hepta.')]
+                        elif isinstance(node,ast.ImportFrom):
+                            if node.level:
+                                prefix=importlib.util.resolve_name('.'*node.level+(node.module or ''),module.__package__)
+                                targets=[prefix] if node.module else [prefix+'.'+item.name for item in node.names]
+                            elif node.module and (node.module=='hepta' or node.module.startswith('hepta.')):
+                                targets=[node.module]
+                        for target in targets:importlib.import_module(target)
+            self.assembly=sys.modules['hepta.hia_agent_assembly']
+            require(callable(self.assembly._parse_assembly_document) and callable(self.assembly.render_assembly),
+                    'complete captured assembly parser and verified renderer required')
+        finally:
+            require(finder in sys.meta_path,'captured Core preloader was replaced')
+            sys.meta_path.remove(finder)
 
     def dispatch_read(self,path):
         self.check()
