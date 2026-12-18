@@ -1,0 +1,1045 @@
+#!/usr/bin/env python3
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+"""Qualify explicit scalar-call execution through actual ordinary Runtime MCP.
+
+This separate gate retains the old common and complete-pipeline gates. It uses
+real Rust stdio MCP, configured SSH, original process owners and a fixed hosted
+lease consumer. A prior Worker/proof report cannot supply execution authority.
+"""
+from __future__ import annotations
+
+import argparse
+from hashlib import sha1, sha256
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+import traceback
+
+
+PROFILE = "scalar-call-loaded-execution-v1"
+FIELD = "scalar_call_execution_profile"
+DRIVER = "tests/hia_scalar_call_mcp_integration.py"
+SUPPORT = "tests/hia_native_helper_mcp_integration.py"
+COMMON = "tests/hia_complete_pipeline_mcp_integration.py"
+PRODUCT_BASE = "e4f87155d28e06759d2331fe0a597df30d4bfce2"
+HEPTA_SOURCE = "0e494f6ef72109fd58cd4db07af5b072f92d1dfe"
+CATALOG_SHA256 = "ebe67b7bc4c853efd66c2e33a22a927ffd84b0779bc5d80fee450500fd82d106"
+CASES = ("repeated", "depth4")
+CONTEXT_WALL_MS = 600000
+NATIVE_WALL_MS = 10000
+CHILD_MEMORY_BYTES = 536870912
+WORKER_WALL_SECONDS = 120
+WORKER_MEMORY_BYTES = 1073741824
+GITHUB_ENVIRONMENT = "github-disposable-ssh-v1"
+EXISTING_DEV_ENVIRONMENT = "existing-dev-ssh-v1"
+CONSUMER_SCHEMA = "hepta.runtime.scalar-call-lease-consumer.v1"
+CONSUMER_REQUEST_SCHEMA = "hepta.runtime.scalar-call-lease-request.v1"
+CONSUMER_ACTIONS = ("acquire", "invoke", "release", "released-invoke")
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def encoded(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"),
+                      ensure_ascii=False, allow_nan=False).encode("utf-8")
+
+
+def digest(raw):
+    return sha256(raw).hexdigest()
+
+
+def decode_json(raw):
+    def pairs(items):
+        result = {}
+        for key, value in items:
+            require(key not in result, "original JSON contains a duplicate key")
+            result[key] = value
+        return result
+
+    def constant(_value):
+        raise RuntimeError("original JSON contains a nonfinite number")
+
+    return json.loads(raw, object_pairs_hook=pairs, parse_constant=constant)
+
+
+def write_json(path, value):
+    with Path(path).open("w", encoding="utf-8") as stream:
+        json.dump(value, stream, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False)
+        stream.write("\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def load_reviewed_support(runtime_source, expected):
+    """Compile only tracked exact-head bytes, before permitting repository imports."""
+    require(re.fullmatch("[0-9a-f]{40}", expected) is not None, "complete Runtime commit required")
+    actual = subprocess.check_output(["git", "--no-replace-objects", "-C", str(runtime_source),
+        "rev-parse", "HEAD"], text=True, timeout=10).strip()
+    require(actual == expected, "Runtime source differs from the frozen commit")
+    require(Path(__file__).resolve() == runtime_source / DRIVER,
+            "qualification driver must be the selected Runtime source file")
+    admitted = {}
+    for name in (DRIVER, SUPPORT, COMMON):
+        path = runtime_source / name
+        require(not path.is_symlink() and path.is_file(), "qualification source must be an ordinary file")
+        raw = path.read_bytes()
+        blob = sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
+        tree = subprocess.check_output(["git", "--no-replace-objects", "-C", str(runtime_source),
+            "ls-tree", "-z", "HEAD", "--", name], timeout=10)
+        require(tree in {(mode + " blob " + blob + "\t" + name + "\0").encode()
+                         for mode in ("100644", "100755")}, "qualification source differs from Git: " + name)
+        admitted[name] = raw
+    modules = []
+    for name, module_name in ((SUPPORT, "hia_scalar_owner_support"), (COMMON, "hia_scalar_common_support")):
+        path = runtime_source / name
+        module = importlib.util.module_from_spec(importlib.util.spec_from_file_location(module_name, path))
+        # -B disables writes, not reads of timestamp-valid bytecode.
+        exec(compile(admitted[name], str(path), "exec"), module.__dict__)
+        modules.append(module)
+    return (*modules, {name: digest(raw) for name, raw in admitted.items()})
+
+
+def installation_command(python):
+    return [str(python), "-B", "-E", "-s", "-m", "hepta.hia_agent_worker",
+            "--scalar-call-execution-profile", PROFILE, "--installation-manifest"]
+
+
+def require_product_ancestry(runtime_source, expected, *, base=PRODUCT_BASE):
+    result = subprocess.run(["git", "--no-replace-objects", "-C", str(runtime_source),
+        "merge-base", "--is-ancestor", base, expected], stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE, timeout=10)
+    require(result.returncode == 0,
+            "selected Runtime ancestry is unavailable or differs: provision history through the frozen product base; "
+            "a depth-one checkout is insufficient and this qualifier never fetches source")
+    return {"base": base, "selected": expected, "ancestry_observed": True}
+
+
+def validate_pins(pins, hepta, runtime_source):
+    require(type(pins) is dict and set(pins) == {"worker_sha256", "backend_sha256", "catalog_sha256"}
+            and all(type(value) is str and re.fullmatch("[0-9a-f]{64}", value) for value in pins.values()),
+            "installation requires the original three complete identities")
+    raw = (hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json").read_bytes()
+    require(pins["catalog_sha256"] == CATALOG_SHA256 == digest(raw)
+            == digest((runtime_source / "src/mcp/hia_tool_catalog.json").read_bytes())
+            and len(decode_json(raw)["tools"]) == 12,
+            "Hepta and Runtime do not share the selected complete twelve-tool catalog")
+
+
+def runtime_configuration(*, hepta, runtime_source, output, private, inputs, target, pins, python):
+    return {"state_dir": str(private / "controller-state"), "controller_workspace_roots": [str(output)],
+        "hosts": {"loopback": {"execution_mode": "operator", "ssh_target": target, "platform": "linux",
+            "remote_state_dir": str(private / "owner-state"), "allow_execute": True, "allow_write": True,
+            "allow_job_network": True, "allow_detached_fallback": False,
+            "allowed_read_path_prefixes": [str(hepta), str(runtime_source), str(output), str(private),
+                                            str(Path(python).parent), "/usr/bin"],
+            "allowed_write_path_prefixes": [str(private), str(output)]}},
+        "hia_worker": {"host": "loopback", "python_executable": str(python),
+            "working_directory": str(hepta), "state_root": str(private / "worker-state"),
+            "artifact_roots": [str(inputs)], **pins, FIELD: PROFILE,
+            "timeout_seconds": WORKER_WALL_SECONDS, "memory_max_bytes": WORKER_MEMORY_BYTES}}
+
+
+def source_case(hepta, name):
+    """The same genuine examples and inputs as the existing Hepta Worker gate."""
+    from hepta.hia_program import execute_program, verify_program
+    require(name in CASES, "unknown scalar-call case")
+    source = hepta / "examples/hia_safe_core" / ("scalar_calls_" + name + ".core.hepta")
+    raw = source.read_bytes()
+    document = decode_json(raw)
+    if name == "repeated":
+        document["functions"].reverse()
+    program = verify_program(document)
+    entry = program.as_dict()["exports"][0]
+    arguments = [0, 35, (1 << 32) - 1] if name == "repeated" else [0, 35, 255]
+    cases = [{"function": entry, "arguments": [value], "expected": {
+        "status": "returned", "values": execute_program(program, entry, [value])["values"]}}
+        for value in arguments]
+    return {"name": name, "source": str(source.relative_to(hepta)), "source_sha256": digest(raw),
+        "document": document, "core_sha256": program.sha256, "entry": entry, "cases": cases,
+        "workload": {"schema": "hepta.hia.agent.workload.v1", "cases": cases,
+                     "warmup_iterations": 0, "repetitions": 1}}
+
+
+def validate_discovery(session, readback, pins):
+    from hepta.hia_proof_contract import SCALAR_CALL_METHOD
+    manifest = readback.json(session.discovery["manifest"], "manifest")
+    require(manifest == session.manifest and manifest["installation"] == pins,
+            "MCP discovery changed installation identity")
+    backend = readback.json(manifest["profile_manifests"]["backend"], "backend")
+    require(backend.get("execution_profile") == PROFILE and backend.get("output_kinds") == ["shared"]
+            and backend.get("codegen_kinds") == ["canonical"] and backend.get("max_exports") == 1
+            and backend.get("retained_receipt_authorizes_execution") is False
+            and backend.get("full_rax_observed") is True and backend.get("foreign_buffer_exports") is False,
+            "MCP backend differs from finite scalar-call execution selection")
+    proof = readback.json(manifest["profile_manifests"]["validation_scalar_calls"], "proof-profile")
+    require(proof.get("method") == SCALAR_CALL_METHOD and proof.get("claims") == ["lowering_refinement"]
+            and proof.get("subject_kind") == "native_artifact" and proof.get("output_kind") == "shared"
+            and proof.get("execution_authority_granted") is False,
+            "scalar-call proof discovery changed its finite scope or granted loading authority")
+    require(digest(readback.read(manifest["resources"]["tool_catalog"], "catalog")) == pins["catalog_sha256"],
+            "MCP catalog differs from the pinned original")
+    readback.read(manifest["resources"]["scalar_call_execution_guide"], "execution-guide")
+    return {"manifest": manifest, "backend": backend, "proof_profile": proof}
+
+
+def business_scene(session, fixture, pins):
+    client, first = session.client, len(session.client.records)
+    # Upload before starting the original, unreplenished context clock.
+    source = session.artifact(encoded(fixture["document"]).decode("utf-8"))
+    objective = {"schema": "hepta.hia.agent.objective.v1", "metric": "artifact_bytes",
+        "required_claims": ["core_admission", "lowering_refinement"],
+        "allow_unchanged": True, "min_improvement_ratio": 0.0}
+    context = session.freeze(fixture["workload"], objective=objective)
+    admitted = client.result("hia_candidate", session.arguments(change={
+        "kind": "import", "format": "core-json", "source": source}))
+    require(admitted.get("core_admitted") is True and admitted.get("behavior_equivalence_proved") is False,
+            "candidate changed its Core-admission scope")
+    candidate = admitted["candidate"]
+    core_proof = session.verify(candidate)
+    built = session.emit(candidate, receipts=[core_proof["verification_receipt"]])
+    require(built.get("codegen_backend") == "hia-direct" and built.get("linker_used") is True
+            and all(built.get(key) is False for key in (
+                "llvm_codegen_used", "external_assembler_used", "native_execution_observed", "adopted")),
+            "ordinary scalar emission changed its direct producer or claimed premature execution")
+    machine_args = session.arguments(candidate=candidate, base_program=None,
+        validation_profile=session.profiles["validation_scalar_calls"], claims=["lowering_refinement"],
+        subject={"kind": "native_artifact", "backend_profile": session.backend,
+                 "native_artifact": built["native_artifact"], "build_receipt": built["build_receipt"]})
+    machine = client.result("hia_verify", machine_args)
+    require(len(machine.get("checks", [])) == 1 and machine["checks"][0].get("status") == "proved"
+            and machine["checks"][0].get("checker", {}).get("installation") == pins,
+            "actual scalar-call proof did not complete on the selected installation")
+    receipts = [core_proof["verification_receipt"], machine["verification_receipt"]]
+    evaluated = session.evaluate(built, built, receipts=receipts)
+    require(evaluated.get("planned_workload_complete") is True and evaluated.get("outcome") == "unchanged"
+            and evaluated.get("report_complete") is True and evaluated.get("termination_confirmed") is True
+            and evaluated.get(FIELD) == PROFILE and evaluated.get("adopted") is False,
+            "ordinary MCP evaluation did not complete its original frozen workload")
+    slot = "scalar-mcp-" + fixture["name"]
+    adopted = client.result("hia_adopt", session.arguments(target_slot=slot,
+        expected_current={"generation": "0", "epoch": "0"}, candidate_artifact=built["native_artifact"],
+        evaluation_receipt=evaluated["evaluation_receipt"], verification_receipts=receipts))
+    require(adopted.get("current") == {"generation": "1", "epoch": "1"}
+            and adopted.get("active_artifact") == built["native_artifact"] and adopted.get(FIELD) == PROFILE,
+            "ordinary MCP adoption did not retain the expected generation and scalar profile")
+    calls = [row for row in client.records[first:] if "request_key" in row["arguments"]]
+    require(calls and len({row["arguments"]["request_key"] for row in calls}) == len(calls)
+            and all(row.get("response", {}).get("status") == "completed" for row in calls),
+            "business mutations require unique original completed requests")
+    return {"source": source, "context_result": context, "admitted": admitted, "candidate": candidate,
+        "core_proof": core_proof, "built": built, "machine_proof": machine, "evaluated": evaluated,
+        "adopted": adopted, "slot": slot, "receipts": receipts, "original_calls": calls}
+
+
+def retain_queries(readback, records, names, label):
+    require(type(records) is list and [row.get("name") for row in records] == list(names),
+            "original query inventory changed order or omitted a proof obligation")
+    retained = []
+    for index, row in enumerate(records):
+        require(type(row) is dict and set(row) == {"name", "sha256", "artifact"},
+                "original query record has an unsupported shape")
+        raw = readback.read(row["artifact"], label + "-query-%02d" % index)
+        require(digest(raw) == row["sha256"], "original SMT bytes differ from the declared query")
+        retained.append({"name": row["name"], "sha256": row["sha256"], "data": raw})
+    return retained
+
+
+def retain_execution(readback, outcome, inputs, program, object_bytes, final_bytes, cases, label):
+    from hepta import hia_agent_scalar_call_execution as execution
+    require(type(outcome) is dict and outcome.get("status") == "returned"
+            and outcome.get("started") is True and outcome.get("termination_confirmed") is True
+            and type(outcome.get("returncode")) is int and outcome["returncode"] == 0
+            and outcome.get(FIELD) == PROFILE and outcome.get("execution_subject") == inputs["subject_ref"]
+            and type(outcome.get("wall_ns")) is str and outcome["wall_ns"].isdigit()
+            and 0 < int(outcome["wall_ns"]) <= NATIVE_WALL_MS * 1000000,
+            "owned native child did not terminate within its unchanged scalar-call budget")
+    original = outcome["execution_process_output"]
+    require(set(original) == {"stdout", "stderr"}, "native child original streams are incomplete")
+    stdout = readback.read(original["stdout"], label + "-stdout")
+    stderr = readback.read(original["stderr"], label + "-stderr")
+    require(stderr == b"" and digest(stdout) == outcome["stdout_sha256"]
+            and digest(stderr) == outcome["stderr_sha256"] and decode_json(stdout) == outcome["report"],
+            "native report differs from the actual complete child stdout or stderr")
+    queries = retain_queries(readback, outcome["execution_queries"], execution.query_names(), label)
+    # This consumes original facts; it runs neither a solver nor a native loader.
+    execution.check_report(outcome["report"], inputs, object_bytes, final_bytes, program, cases,
+                           queries, deadline_met=True)
+    report = outcome["report"]
+    binding = report["loaded_before"]["loaded_binding"]
+    return {"pid": report["worker_pid"], "wall_ns": outcome["wall_ns"],
+        "original_queries": len(queries), "loaded_executable_bytes": binding["loaded_executable_bytes"],
+        "loaded_executable_sha256": binding["loaded_executable_sha256"],
+        "same_complete_RX_mapping_before_after": binding == report["loaded_after"]["loaded_binding"],
+        "measured_calls": report["measured_calls"], "abi_probe_calls": report["abi_probe_calls"],
+        "retained_receipt_authorizes_execution": False}
+
+
+def retain_proof(readback, result, claim, scene, session, pins, label):
+    from hepta.hia_proof_contract import proof_result, assumptions_document
+    checks = result["checks"]
+    require(type(checks) is list and len(checks) == 1
+            and checks[0].get("claim") == claim and checks[0].get("status") == "proved",
+            "proof changed its exact requested claim")
+    check = checks[0]
+    receipt = readback.json(result["verification_receipt"], label + "-receipt")
+    require(receipt.get("schema") == "hepta.hia.agent.verification.v1"
+            and receipt.get("installation") == pins and receipt.get("context") == session.context
+            and receipt.get("candidate") == scene["candidate"]
+            and receipt.get("candidate_core_sha256") == scene["candidate"]["sha256"]
+            and receipt.get("base_program") is None and receipt.get("subject") == result["subject"]
+            and receipt.get("checks") == checks, "proof receipt changed its original inputs or conclusions")
+    evidence = readback.json(check["evidence_artifact"], label + "-evidence")
+    assumptions = readback.json(check["assumptions_artifact"], label + "-assumptions")
+    expected = proof_result(claim=claim, status="proved", domain=check["domain"], subject=check["subject"],
+                            profile=check["profile"], installation=pins, evidence=evidence)
+    require({key: value for key, value in check.items()
+             if key not in {"evidence_artifact", "assumptions_artifact"}} == expected
+            and evidence.get("proof_binding") == expected and assumptions == assumptions_document(expected),
+            "retained proof scope, checker identity or unproved obligations changed")
+    return evidence
+
+
+def retain_case_evidence(session, readback, fixture, scene, pins, invoked, held):
+    """Retain actual MCP artifacts and consume the unchanged finite checker facts."""
+    from hepta import hia_agent_scalar_call_execution as execution
+    from hepta.hia_program import verify_program
+    canonical = readback.read(scene["candidate"], "canonical-core")
+    require(readback.read(scene["source"], "original-core") == encoded(fixture["document"]),
+            "original Core input changed")
+    program = verify_program(decode_json(canonical))
+    require(program.sha256 == fixture["core_sha256"] == scene["candidate"]["sha256"],
+            "actual accepted candidate differs from the genuine frozen fixture")
+    context = readback.json(scene["context_result"]["manifest"], "context")
+    require(context.get("installation") == pins and context.get("baseline_program") is None
+            and context.get("foreign_buffer_exports", []) == []
+            and context["budget"]["max_total_wall_ms"] == CONTEXT_WALL_MS
+            and context["budget"]["max_native_wall_ms"] == NATIVE_WALL_MS
+            and context["budget"]["max_memory_bytes"] == str(CHILD_MEMORY_BYTES),
+            "context changed the existing execution budgets, installation or foreign-memory scope")
+    workload = readback.json(context["workload"], "workload")
+    require(workload == fixture["workload"], "actual frozen workload differs from the exported scalar entry")
+    objective = readback.json(context["objective"], "objective")
+    require(objective["required_claims"] == ["core_admission", "lowering_refinement"]
+            and objective["metric"] == "artifact_bytes" and objective["allow_unchanged"] is True,
+            "frozen acceptance objective changed")
+    readback.json(context["budget"]["cost_policy"], "cost-policy")
+    readback.json(scene["admitted"]["diagnostics"], "candidate-diagnostics")
+    build = readback.json(scene["built"]["build_receipt"], "build-receipt")
+    require(build.get("schema") == "hepta.hia.agent.build.v1"
+            and build.get("installation") == pins and build.get("context") == session.context
+            and build.get("candidate") == scene["candidate"] and build.get("core_sha256") == program.sha256
+            and build.get("native_artifact") == scene["built"]["native_artifact"]
+            and build.get("backend_profile") == session.backend and build.get("execution_profile") == PROFILE
+            and build.get("verification_receipts") == [scene["core_proof"]["verification_receipt"]],
+            "actual build receipt changed the source, profile or exact native inputs")
+    object_bytes = readback.read(build["object_artifact"], "object")
+    final_bytes = readback.read(build["native_artifact"], "final-image")
+    subject = readback.json(build["execution_subject"], "execution-subject")
+    require(set(subject) == execution.SUBJECT_KEYS
+            and all(subject[key] == build[key] for key in execution.SUBJECT_KEYS
+                    - {"schema", "input_sha256", "final_image_sha256", "native_build"})
+            and subject["native_build"] == build["native_build"],
+            "immutable execution subject differs from the actual build metadata")
+    inputs = {"schema": execution.INPUT_SCHEMA, "execution_profile": PROFILE,
+        "subject_ref": build["execution_subject"], "subject": subject, "core": program.as_dict(),
+        "object_bytes_hex": object_bytes.hex(), "source_identity": execution.source_identity()}
+    admitted_program, admitted_object = execution.admit_inputs(inputs, final_bytes, build["signatures"])
+    require(admitted_program.sha256 == program.sha256 and admitted_object == object_bytes,
+            "original execution-input consumer changed the retained native subject")
+    retain_proof(readback, scene["core_proof"], "core_admission", scene, session, pins, "core-proof")
+    evidence = retain_proof(readback, scene["machine_proof"], "lowering_refinement",
+                            scene, session, pins, "machine-proof")
+    execution.check_validation(evidence["validation"], program, object_bytes, final_bytes)
+    binding = evidence["artifact_binding"]
+    require(binding["object_artifact"] == build["object_artifact"]
+            and binding["object_sha256"] == digest(object_bytes)
+            and binding["native_artifact"] == build["native_artifact"]
+            and binding["build_receipt"] == scene["built"]["build_receipt"]
+            and binding["function_symbols"] == evidence["validation"]["scalar_call_profile"]["functions"],
+            "independent original proof did not bind the supplied complete object and final image")
+    queries = retain_queries(readback, evidence["queries"],
+        [row["query_file"] for row in evidence["validation"]["obligations"]], "machine-proof")
+    require(all(query["sha256"] == row["query_sha256"]
+                for query, row in zip(queries, evidence["validation"]["obligations"])),
+            "proof original queries differ from the actual five model obligations")
+    evaluated = scene["evaluated"]
+    receipt = readback.json(evaluated["evaluation_receipt"], "evaluation-receipt")
+    require(receipt.get("installation") == pins and receipt.get("context") == session.context
+            and receipt.get("build_receipt") == scene["built"]["build_receipt"]
+            and receipt.get("verification_receipts") == scene["receipts"]
+            and receipt.get("execution_subjects") == {key: build["execution_subject"] for key in ("baseline", "candidate")}
+            and all(receipt.get(key) == evaluated[key] for key in (
+                "baseline_artifact", "candidate_artifact", "measurements", "full_cost_ledger",
+                "report_complete", "planned_workload_complete", "termination_confirmed", "outcome", FIELD)),
+            "evaluation receipt lost its original subjects, proof or completion binding")
+    measurements = readback.json(evaluated["measurements"], "measurements")
+    require(measurements.get("context") == session.context
+            and measurements.get("workload") == context["workload"]
+            and measurements.get("objective") == context["objective"]
+            and measurements.get("planned_workload_complete") is True
+            and measurements.get("planned_cases") == len(fixture["cases"])
+            and measurements.get(FIELD) == PROFILE
+            and measurements.get("execution_subjects") == receipt["execution_subjects"]
+            and measurements.get("universal_equivalence_or_native_refinement_proved") is False,
+            "actual measurements changed the frozen workload or overstated their scope")
+    children = []
+    for name in ("baseline", "candidate"):
+        require(measurements["native_runs"][name].get("traps") == [],
+                "selected nontrapping profile produced a trapping run")
+        children.append(retain_execution(readback, measurements["native_runs"][name]["normal"], inputs,
+            program, object_bytes, final_bytes, fixture["cases"], "evaluation-" + name))
+    ledger = readback.json(evaluated["full_cost_ledger"], "cost-ledger")
+    native_ns = sum(int(row["wall_ns"]) for row in children)
+    require(0 < native_ns <= NATIVE_WALL_MS * 1000000
+            and ledger.get("native_child_wall_ns") == str(native_ns)
+            and ledger.get("full_search_cost_complete") is False
+            and ledger.get("net_optimization_benefit_proved") is False,
+            "evaluation exceeded its original aggregate child cap or invented complete economic costs")
+    adoption = readback.json(scene["adopted"]["adoption_receipt"], "adoption-receipt")
+    require(adoption.get("context") == session.context and adoption.get("target_slot") == scene["slot"]
+            and adoption.get("current") == scene["adopted"]["current"]
+            and adoption.get("active_artifact") == build["native_artifact"]
+            and adoption.get("evaluation_receipt") == evaluated["evaluation_receipt"]
+            and adoption.get("verification_receipts") == scene["receipts"]
+            and adoption.get("future_calls_only") is True and adoption.get(FIELD) == PROFILE
+            and adoption.get("execution_subjects") == receipt["execution_subjects"],
+            "adoption receipt lost its retained future-call binding")
+    lease = readback.json(invoked["execution_receipt"], "lease-execution")
+    require(lease.get("schema") == "hepta.hia.agent.lease-execution.v1" and lease.get("lease") == held
+            and lease.get("function") == fixture["entry"] and lease.get("arguments") == [35]
+            and lease.get("budget_scope") ==
+                "one future invocation; proof, load, ABI probes and call share the existing native call cap",
+            "later lease receipt changed the original invocation or native budget scope")
+    children.append(retain_execution(readback, lease["outcome"], inputs, program, object_bytes, final_bytes,
+                                     [fixture["cases"][1]], "lease"))
+    require(len({row["pid"] for row in children}) == 3,
+            "evaluation and future lease did not use three distinct fresh children")
+    return {"source": fixture["source"], "source_sha256": fixture["source_sha256"],
+        "core_sha256": program.sha256, "entry": fixture["entry"], "original_proof_queries": len(queries),
+        "fresh_execution_queries": sum(row["original_queries"] for row in children),
+        "children": children, "original_native_budget_ms": NATIVE_WALL_MS,
+        "original_memory_cap_bytes": CHILD_MEMORY_BYTES, "readback": readback.rows,
+        "arbitrary_program_or_whole_checker_soundness_proved": False}
+
+
+class SourceBoundTransport:
+    """Retain original transport behavior and check selected source around each RPC."""
+    def __init__(self, transport, check_sources):
+        self.transport, self.check_sources = transport, check_sources
+
+    def __getattr__(self, name):
+        return getattr(self.transport, name)
+
+    def _call(self, method, *args):
+        self.check_sources()
+        result = getattr(self.transport, method)(*args)
+        self.check_sources()
+        return result
+
+    def rpc(self, method, arguments):
+        return self._call("rpc", method, arguments)
+
+    def call(self, tool, arguments):
+        return self._call("call", tool, arguments)
+
+    def list_tools(self):
+        return self._call("list_tools")
+
+
+def consumer_request(fixture, scene, pins, action, lease=None):
+    require(action in CONSUMER_ACTIONS and (lease is None) == (action == "acquire"),
+            "lease action requires its original acquired lease")
+    return {"schema": CONSUMER_REQUEST_SCHEMA, "execution_profile": PROFILE,
+        "case": fixture["name"], "action": action, "installation": pins,
+        "context": scene["context_result"]["context"], "slot": scene["slot"],
+        "current": {"generation": "1", "epoch": "1"}, "artifact": scene["built"]["native_artifact"],
+        "core_sha256": fixture["core_sha256"], "function": fixture["entry"],
+        "arguments": [35], "expected_values": fixture["cases"][1]["expected"]["values"], "lease": lease}
+
+
+def validate_consumer_request(request, fixture):
+    require(type(request) is dict and set(request) == {
+        "schema", "execution_profile", "case", "action", "installation", "context", "slot",
+        "current", "artifact", "core_sha256", "function", "arguments", "expected_values", "lease"},
+        "consumer requires the exact fixed request schema")
+    require(request["schema"] == CONSUMER_REQUEST_SCHEMA and request["execution_profile"] == PROFILE
+            and request["case"] == fixture["name"] and request["action"] in CONSUMER_ACTIONS
+            and request["slot"] == "scalar-mcp-" + fixture["name"]
+            and request["current"] == {"generation": "1", "epoch": "1"}
+            and request["core_sha256"] == fixture["core_sha256"] and request["function"] == fixture["entry"]
+            and request["arguments"] == [35] and request["expected_values"] == fixture["cases"][1]["expected"]["values"],
+            "consumer request differs from its fixed actual exported invocation")
+    require((request["lease"] is None) == (request["action"] == "acquire"),
+            "consumer cannot substitute acquisition for a retained lease action")
+    if request["lease"] is not None:
+        held = request["lease"]
+        require(type(held) is dict and set(held) == {"id", "slot", "generation", "artifact"}
+                and held["slot"] == request["slot"] and held["generation"] == request["current"]["generation"]
+                and held["artifact"] == request["artifact"],
+                "consumer lease does not name the adopted original generation")
+
+
+def validate_snapshot(snapshot, request, expected_count):
+    require(type(snapshot) is dict and snapshot.get("target_slot") == request["slot"]
+            and snapshot.get("current") == request["current"]
+            and snapshot.get("active_artifact") == request["artifact"]
+            and snapshot.get("context") == request["context"]["id"]
+            and type(snapshot.get("in_flight_leases")) is int
+            and snapshot["in_flight_leases"] == expected_count
+            and snapshot.get("snapshot_is_adoption_authority") is False,
+            "actual durable slot snapshot differs from its expected generation, context or lease count")
+
+
+def validate_consumer_result(result, request):
+    action = request["action"]
+    if action == "acquire":
+        require(type(result) is dict and set(result) == {"id", "slot", "generation", "artifact"}
+                and type(result["id"]) is str and re.fullmatch("lease-[0-9a-f]{32}", result["id"])
+                and result["slot"] == request["slot"] and result["generation"] == request["current"]["generation"]
+                and result["artifact"] == request["artifact"], "consumer acquired a different slot generation")
+    elif action == "invoke":
+        require(type(result) is dict and result.get("status") == "returned"
+                and result.get("values") == request["expected_values"] and result.get("termination_confirmed") is True
+                and result.get("generation") == request["current"]["generation"] and result.get("artifact") == request["artifact"]
+                and result.get(FIELD) == PROFILE and type(result.get("execution_receipt")) is dict,
+                "consumer did not execute the exact retained scalar invocation")
+    elif action == "release":
+        require(result == {"released": True, "generation": request["current"]["generation"], "artifact_retained": True},
+                "consumer failed to release the original lease without dropping its artifact")
+    else:
+        require(result == {"rejected": "E_HIA_LEASE", "phase": "admission",
+                           "message": "lease is released, unknown or modified"},
+                "released lease was not refused by the original lease admission rule")
+
+
+def consumer_main(argv):
+    """Fixed reviewed future-call API, run only as an actual Runtime process owner."""
+    parser = argparse.ArgumentParser(description="Fixed ordinary Runtime scalar-call lease consumer")
+    for name in ("runtime-source", "hepta", "state-root", "artifact-root", "import-cache"):
+        parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--expected-runtime-source", required=True)
+    parser.add_argument("--expected-hepta-source", required=True)
+    args = parser.parse_args(argv)
+    require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True, "consumer requires Python -I -B")
+    require(sys.platform == "linux" and os.uname().machine == "x86_64", "Linux x86-64 consumer required")
+    owner = os.environ.get("HEPTA_RUNTIME_JOB_ID")
+    require(type(owner) is str and re.fullmatch("[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", owner),
+            "consumer requires its original Runtime process owner")
+    runtime_source, hepta = args.runtime_source.resolve(), args.hepta.resolve()
+    for path in (args.runtime_source, args.hepta, args.state_root, args.artifact_root):
+        require(path.is_absolute() and path.resolve(strict=True) == path,
+                "consumer source and state paths must be original canonical paths")
+    support, common, sources = load_reviewed_support(runtime_source, args.expected_runtime_source)
+    common.preserved_environment(os.environ)
+    before = {"runtime": support.source_identity(runtime_source, args.expected_runtime_source),
+              "hepta": support.source_identity(hepta, args.expected_hepta_source)}
+    imports = support.prepare_source_imports([hepta, runtime_source], args.import_cache)
+    sys.path.insert(0, str(hepta))
+    raw = sys.stdin.buffer.read(65537)
+    require(0 < len(raw) <= 65536, "consumer request exceeds its fixed byte bound")
+    request = decode_json(raw)
+    require(raw == encoded(request) + b"\n", "consumer input must be the exact canonical request")
+    fixture = source_case(hepta, request.get("case"))
+    validate_consumer_request(request, fixture)
+    from hepta.hia_agent_contract import installation_manifest
+    from hepta.hia_agent_service import HIAAgentService
+    from hepta.hia_agent_store import AgentRejected
+    from hepta.hia_scalar_call_execution_scope import scalar_call_execution_scope
+    with scalar_call_execution_scope(PROFILE):
+        pins = installation_manifest()
+        validate_pins(pins, hepta, runtime_source)
+        require(pins == request["installation"], "consumer installation differs from the actual MCP worker")
+        service = HIAAgentService(args.state_root, artifact_roots=(args.artifact_root,))
+        try:
+            require(service.identities == pins, "consumer service opened a different installation")
+            action = request["action"]
+            count_before = 0 if action in {"acquire", "released-invoke"} else 1
+            snapshot_before = service.inspect_slot(request["slot"])
+            validate_snapshot(snapshot_before, request, count_before)
+            if action == "acquire":
+                result = service.acquire_slot(request["slot"])
+            elif action == "invoke":
+                result = service.invoke_lease(request["lease"], request["function"], request["arguments"])
+            elif action == "release":
+                result = service.release_slot(request["lease"])
+            else:
+                try:
+                    service.invoke_lease(request["lease"], request["function"], request["arguments"])
+                except AgentRejected as error:
+                    result = {"rejected": error.code, "phase": error.phase, "message": str(error)}
+                else:
+                    raise RuntimeError("released lease remained callable")
+            validate_consumer_result(result, request)
+            snapshot_after = service.inspect_slot(request["slot"])
+            validate_snapshot(snapshot_after, request, 1 if action in {"acquire", "invoke"} else 0)
+            require(installation_manifest() == pins, "consumer installation changed during its action")
+        finally:
+            service.close()
+    after = {"runtime": support.source_identity(runtime_source, args.expected_runtime_source),
+             "hepta": support.source_identity(hepta, args.expected_hepta_source)}
+    imports_after = [support.source_import_inventory(root) for root in (hepta, runtime_source)]
+    require(before == after and imports == imports_after, "consumer source changed during its action")
+    report = {"schema": CONSUMER_SCHEMA, "complete": True, "process_job_id": owner,
+        "request_sha256": digest(encoded(request)), "execution_profile": PROFILE, "action": request["action"],
+        "installation": pins, "sources": before, "sources_after": after, "qualification_sources": sources,
+        "python_source_imports": imports, "python_source_imports_after": imports_after,
+        "snapshot_before": snapshot_before, "snapshot_after": snapshot_after, "result": result,
+        "native_worker_release_claimed": False, "retained_receipt_authorizes_execution": False}
+    sys.stdout.buffer.write(encoded(report) + b"\n")
+    sys.stdout.buffer.flush()
+    return 0
+
+
+def consumer_start_arguments(request, *, config, runtime_source, hepta, sources, private):
+    action, case = request["action"], request["case"]
+    require(action in CONSUMER_ACTIONS and case in CASES, "unknown fixed consumer action")
+    # Same key and body after an uncertain acknowledgement: never invent a retry.
+    return {"host": "loopback", "executable": sys.executable,
+        "args": ["-I", "-B", str(runtime_source / DRIVER), "--consumer",
+            "--runtime-source", str(runtime_source), "--hepta", str(hepta),
+            "--expected-runtime-source", sources["runtime"]["commit"],
+            "--expected-hepta-source", sources["hepta"]["commit"],
+            "--state-root", config["hia_worker"]["state_root"],
+            "--artifact-root", config["hia_worker"]["artifact_roots"][0],
+            "--import-cache", str(private / ("consumer-import-cache-" + case + "-" + action))],
+        "cwd": str(hepta), "env": {}, "stdin": (encoded(request) + b"\n").decode("utf-8"),
+        "idempotency_key": "scalar-mcp/" + case + "/lease-" + action,
+        "timeout_seconds": WORKER_WALL_SECONDS, "memory_max_bytes": WORKER_MEMORY_BYTES,
+        "cpu_quota_percent": 100, "nice": 0}
+
+
+def request_digest(arguments):
+    # Exact Runtime RequestBinding fields; all optional fields are explicit.
+    keys = {"args", "cpu_quota_percent", "cwd", "env", "executable", "host",
+            "memory_max_bytes", "nice", "stdin", "timeout_seconds"}
+    require(set(arguments) == keys | {"idempotency_key"}, "consumer process request fields changed")
+    return digest(encoded({key: arguments[key] for key in keys}))
+
+
+def validate_consumer_owner(owner, arguments):
+    require(type(owner) is dict and type(owner.get("id")) is str
+            and re.fullmatch("[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", owner["id"])
+            and owner.get("host") == arguments["host"]
+            and owner.get("execution_mode") == "operator"
+            and owner.get("idempotency_key") == arguments["idempotency_key"]
+            and owner.get("request_digest") == request_digest(arguments)
+            and owner.get("executable") == arguments["executable"] and owner.get("args") == arguments["args"]
+            and owner.get("cwd") == arguments["cwd"] and owner.get("env_keys") == [],
+            "consumer owner lost its exact command, stdin, limits or operation key")
+
+
+def validate_terminal(status, owner):
+    require(status.get("job_id") == owner and status.get("state") == "succeeded"
+            and type(status.get("exit_code")) is int and status["exit_code"] == 0
+            and status.get("terminal_publication_confirmed") is True,
+            "original consumer lacks its confirmed successful terminal observation")
+
+
+def retain_consumer(support, transport, arguments, request, *, config, pins, sources,
+                    source_hashes, imports, output, journal, label, replay=None):
+    before = support.job_ids(transport, journal)
+    started = time.monotonic_ns()
+    launch = support.generic_call(transport, "process_start", arguments, journal)
+    owner = launch.get("job", {})
+    validate_consumer_owner(owner, arguments)
+    if replay is None:
+        require(launch.get("reused") is False and owner["id"] not in before,
+                "new consumer did not receive one distinct original owner")
+    else:
+        require(launch.get("reused") is True and launch.get("retried_launch") is False
+                and owner["id"] == replay["owner"]["id"], "terminal consumer replay relaunched or changed owner")
+    status = support.generic_call(transport, "process_status", {"host": "loopback", "job_id": owner["id"]}, journal)
+    while status.get("terminal_publication_confirmed") is not True:
+        require(time.monotonic_ns() - started < WORKER_WALL_SECONDS * 1000000000,
+                "original consumer did not reach a confirmed terminal within its observation budget")
+        status = support.generic_call(transport, "process_wait",
+            {"host": "loopback", "job_id": owner["id"], "timeout_seconds": 30}, journal)
+    require(time.monotonic_ns() - started <= WORKER_WALL_SECONDS * 1000000000,
+            "original consumer terminal was observed beyond the unchanged outer budget")
+    validate_terminal(status, owner["id"])
+    after = support.job_ids(transport, journal)
+    require(after == before if replay is not None else set(after) == set(before) | {owner["id"]},
+            "consumer execution or replay created an unexpected owner")
+    directory = output / label
+    directory.mkdir(mode=0o700)
+    owner_path = Path(config["state_dir"]) / "jobs" / (owner["id"] + ".json")
+    require(not owner_path.is_symlink(), "original consumer owner record cannot be a symlink")
+    owner_raw = owner_path.read_bytes()
+    durable_owner = decode_json(owner_raw)
+    validate_consumer_owner(durable_owner, arguments)
+    require(durable_owner["id"] == owner["id"], "durable consumer record changed its original identity")
+    with (directory / "owner-record.json").open("xb") as stream:
+        stream.write(owner_raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    captured = support.retain_failed_worker_output(transport, owner["id"], output, journal, directory_name=label)
+    require(captured["status"] == "COMPLETE" and captured["streams"]["stderr"]["retained_bytes"] == 0,
+            "consumer requires complete stdout and empty stderr")
+    raw = (output / label / captured["streams"]["stdout"]["path"]).read_bytes()
+    report = decode_json(raw)
+    require(report.get("schema") == CONSUMER_SCHEMA and report.get("complete") is True
+            and report.get("process_job_id") == owner["id"]
+            and report.get("request_sha256") == digest(encoded(request))
+            and report.get("execution_profile") == PROFILE and report.get("action") == request["action"]
+            and report.get("installation") == pins and report.get("sources") == sources
+            and report.get("sources_after") == sources and report.get("qualification_sources") == source_hashes
+            and report.get("python_source_imports") == imports and report.get("python_source_imports_after") == imports
+            and report.get("native_worker_release_claimed") is False
+            and report.get("retained_receipt_authorizes_execution") is False,
+            "consumer terminal report lost original request, source, installation or scope binding")
+    validate_snapshot(report["snapshot_before"], request, 0 if request["action"] in {"acquire", "released-invoke"} else 1)
+    validate_snapshot(report["snapshot_after"], request, 1 if request["action"] in {"acquire", "invoke"} else 0)
+    validate_consumer_result(report["result"], request)
+    if replay is not None:
+        require(report == replay["report"] and captured["streams"]["stdout"]["sha256"]
+                == replay["capture"]["streams"]["stdout"]["sha256"], "consumer replay changed its retained original output")
+    return {"arguments": arguments, "request": request, "launch": launch, "owner": owner,
+            "durable_owner": durable_owner, "durable_owner_sha256": digest(owner_raw),
+            "status": status, "capture": captured, "report": report}
+
+
+def capture_business_owners(support, transport, config, calls, pins, output, journal, phase):
+    captures = []
+    for index, original in enumerate(calls):
+        captured = support.retain_selected_worker_report(transport, config, original, pins, output, journal,
+            directory_name="%s-%02d-%s" % (phase, index, original["tool"]))
+        captures.append(captured)
+    require(len({row["owner"]["id"] for row in captures}) == len(captures),
+            "distinct original business requests lost their separate owner identities")
+    return captures
+
+
+def replay_business(support, transport, client, calls, captures, journal):
+    before = support.job_ids(transport, journal)
+    statuses = []
+    for original, captured in zip(calls, captures):
+        require(client.call(original["tool"], original["arguments"],
+                expected_status=original["response"]["status"]) == original["response"],
+                "completed MCP replay changed its original result")
+        owner = captured["owner"]["id"]
+        status = support.generic_call(transport, "process_status", {"host": "loopback", "job_id": owner}, journal)
+        validate_terminal(status, owner)
+        statuses.append(status)
+    require(support.job_ids(transport, journal) == before, "completed MCP replay launched another owner")
+    return {"jobs_before": before, "jobs_after": before, "original_terminals": statuses}
+
+
+def retained_owner_ids(report):
+    result = set()
+    for case in report["cases"]:
+        captures = [*case.get("original_workers", []), *case.get("consumers", {}).values()]
+        for capture in captures:
+            if capture.get("capture", {}).get("status") == "COMPLETE":
+                result.add(capture["owner"]["id"])
+    return result
+
+
+def refused_object(session, scene):
+    """Normal documented unsupported output request, with its actual refusal owner."""
+    args = session.arguments(candidate=scene["candidate"], backend_profile=session.backend,
+        output_kind="object", codegen={"kind": "canonical", "lowering_profile": session.profiles["lowering"]},
+        verification_receipts=[scene["core_proof"]["verification_receipt"]])
+    response = session.client.call("hia_emit", args, expected_status="rejected")
+    require(response.get("error", {}).get("code") == "E_HIA_EXECUTION_PROFILE"
+            and response["error"].get("phase") == "codegen"
+            and response["error"].get("message") ==
+                "scalar-call execution requires canonical nontrapping shared scalar output"
+            and "result" not in response,
+            "unsupported object output did not preserve the original scoped refusal")
+    return {"tool": "hia_emit", "arguments": args, "response": response}
+
+
+def argument_parser():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("runtime", "runtime-source", "hepta", "output"):
+        parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--expected-runtime-source", required=True)
+    parser.add_argument("--expected-runtime-binary-sha256", required=True)
+    parser.add_argument("--expected-hepta-source", required=True)
+    parser.add_argument("--allow-disposable-sshd", action="store_true")
+    parser.add_argument("--environment-profile", choices=(GITHUB_ENVIRONMENT, EXISTING_DEV_ENVIRONMENT),
+                        default=GITHUB_ENVIRONMENT)
+    parser.add_argument("--existing-dev-ssh-target")
+    parser.add_argument("--existing-dev-root", type=Path)
+    return parser
+
+
+def main(argv=None):
+    args = argument_parser().parse_args(argv)
+    require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True, "qualification requires Python -I -B")
+    require(sys.platform == "linux" and os.uname().machine == "x86_64", "Linux x86-64 host required")
+    require(args.expected_hepta_source == HEPTA_SOURCE, "this qualification requires the exact paired Hepta source")
+    require(re.fullmatch("[0-9a-f]{64}", args.expected_runtime_binary_sha256) is not None,
+            "the operator must freeze the actual Runtime binary SHA256")
+    runtime, runtime_source, hepta = args.runtime.resolve(), args.runtime_source.resolve(), args.hepta.resolve()
+    support, common, source_hashes = load_reviewed_support(runtime_source, args.expected_runtime_source)
+    ancestry = require_product_ancestry(runtime_source, args.expected_runtime_source)
+    workspace = common.environment_workspace(args, os.environ)
+    environment = common.preserved_environment(os.environ)
+    os.umask(0o077)
+    output = args.output.resolve()
+    require(output.is_relative_to(workspace), "output must be in the explicitly selected qualification workspace")
+    output.mkdir(mode=0o700)
+    private = output.with_name(output.name + ".private")
+    private.mkdir(mode=0o700)
+    inputs = output / "inputs"
+    inputs.mkdir(mode=0o700)
+    ssh = transport = client = journal = None
+    report = {"schema": "hepta.runtime.scalar-call-mcp-qualification.v1",
+        "status": "STARTED", "runtime_mcp_qualified": False, "checks": {}, "cases": [],
+        "environment_profile": args.environment_profile,
+        "environment_observation": {"GITHUB_ACTIONS": os.environ.get("GITHUB_ACTIONS"),
+                                    "RUNNER_ENVIRONMENT": os.environ.get("RUNNER_ENVIRONMENT")},
+        "transport_sessions": [], "qualification_sources": source_hashes, "product_ancestry": ancestry,
+        "scope": {"execution_profile": PROFILE, "transport": "actual_Rust_stdio_MCP_and_configured_SSH",
+            "lease_consumer": "fixed_hosted_API_under_actual_Runtime_process_owner",
+            "native_worker_release_qualified": False, "production_deployed": False,
+            "whole_language_soundness_proved": False, "loop_or_resource_execution_proved": False,
+            "net_optimization_benefit_proved": False, "retained_receipt_authorizes_execution": False}}
+    started = time.monotonic_ns()
+    cleanup_errors = []
+    active_leases = {}
+
+    def save():
+        report["elapsed_ns"] = str(time.monotonic_ns() - started)
+        report["active_leases"] = active_leases
+        if client is not None:
+            report["calls"] = client.records
+        write_json(output / "report.json", report)
+
+    def close_transport():
+        nonlocal transport
+        if transport is not None:
+            active, transport = transport, None
+            report["transport_sessions"].append({"initialize": active.initialized,
+                "protocol": active.protocol_records, "stderr": active.stderr()})
+            active.close()
+            save()
+
+    def check_sources():
+        observed = [support.source_import_inventory(root) for root in (hepta, runtime_source)]
+        require(observed == report["python_source_imports"], "importable source changed during MCP qualification")
+        require(digest(runtime.read_bytes()) == report["runtime_binary_sha256"],
+                "Runtime executable changed during qualification")
+        for name, sha in report["selected_inputs"].items():
+            root, relative = name.split(":", 1)
+            require(digest((hepta if root == "hepta" else runtime_source).joinpath(relative).read_bytes()) == sha,
+                    "selected non-Python input changed during qualification")
+        if args.environment_profile == EXISTING_DEV_ENVIRONMENT and ssh is not None:
+            ssh.check_selection()
+
+    def checked_call(tool, arguments):
+        return transport.call(tool, arguments)
+
+    try:
+        save()
+        journal = (output / "calls.jsonl").open("xb")
+        report["sources"] = {"runtime": support.source_identity(runtime_source, args.expected_runtime_source),
+                             "hepta": support.source_identity(hepta, args.expected_hepta_source)}
+        report["runtime_binary_sha256"] = digest(runtime.read_bytes())
+        require(report["runtime_binary_sha256"] == args.expected_runtime_binary_sha256,
+                "actual Runtime executable differs from its operator-pinned binary")
+        report["python"] = {"executable": sys.executable, "version": sys.version}
+        report["selected_inputs"] = {
+            "hepta:" + name: digest((hepta / name).read_bytes()) for name in (
+                "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
+                "examples/hia_safe_core/scalar_calls_repeated.core.hepta",
+                "examples/hia_safe_core/scalar_calls_depth4.core.hepta")}
+        report["selected_inputs"].update({
+            "runtime:" + name: digest((runtime_source / name).read_bytes()) for name in (
+                "src/mcp/hia_tool_catalog.json", "deploy/contracts/hepta-hia-agent-native-v1.json")})
+        report["python_source_imports"] = support.prepare_source_imports(
+            [hepta, runtime_source], private / "qualification-import-cache")
+        sys.path.insert(0, str(hepta))
+        from tools.hia_agent_native_qualification import ToolClient, Session
+        from tools.hia_agent_native_transport import MCPStdio
+        from hepta.hia_agent_contract import installation_manifest
+        from hepta.hia_scalar_call_execution_scope import scalar_call_execution_scope
+        installed = support.retained_selfhost_command(installation_command(sys.executable),
+            directory=output, label="installation", environment=environment, timeout=30,
+            stdout_limit=131072, working_directory=hepta)
+        require(installed.returncode == 0 and installed.stderr == b"", "actual selected Worker installation failed")
+        pins = decode_json(installed.stdout)
+        validate_pins(pins, hepta, runtime_source)
+        report["installation"] = pins
+        report["checks"]["exact_pair_and_actual_worker_installation"] = True
+        if args.environment_profile == EXISTING_DEV_ENVIRONMENT:
+            ssh = support.ExistingDevSSH(private, output, environment, target=args.existing_dev_ssh_target)
+        else:
+            ssh = support.DisposableSSH(private, output, environment)
+        ssh.start()
+        report["checks"]["actual_authorized_SSH_and_user_resource_properties"] = True
+        save()
+        config = runtime_configuration(hepta=hepta, runtime_source=runtime_source, output=output,
+            private=private, inputs=inputs, target=ssh.target, pins=pins, python=sys.executable)
+        config_path = output / "runtime-config.json"
+        write_json(config_path, config)
+
+
+        def open_transport():
+            check_sources()
+            actual = MCPStdio([str(runtime), "mcp", "--path", str(output), "--runtime-config", str(config_path)],
+                              cwd=runtime_source, env=ssh.env, timeout=180)
+            try:
+                check_sources()
+            except BaseException:
+                actual.close()
+                raise
+            return SourceBoundTransport(actual, check_sources)
+
+        def run_consumer(case_output, fixture, scene, action, *, held=None, replay=None):
+            request = consumer_request(fixture, scene, pins, action, held)
+            arguments = consumer_start_arguments(request, config=config, runtime_source=runtime_source,
+                hepta=hepta, sources=report["sources"], private=private)
+            return retain_consumer(support, transport, arguments, request, config=config,
+                pins=pins, sources=report["sources"], source_hashes=source_hashes,
+                imports=report["python_source_imports"], output=case_output, journal=journal,
+                label="consumer-" + action + ("-restart-replay" if replay is not None else ""),
+                replay=replay)
+
+        transport = open_transport()
+        listing = transport.list_tools()
+        sys.path.insert(0, str(runtime_source / "deploy"))
+        from hia_mcp_catalog import freeze, verify_native
+        verify_native(listing)
+        require(decode_json((runtime_source / "deploy/contracts/hepta-hia-agent-native-v1.json").read_bytes()) == freeze(),
+                "actual registered HIA tool family differs from the frozen deployment contract")
+        report["tools_list"] = listing
+        report["checks"]["actual_twelve_tool_family_and_original_schemas"] = True
+        client = ToolClient(checked_call, catalog_path=hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
+                           journal=lambda event: support.record(journal, event))
+        with scalar_call_execution_scope(PROFILE):
+            require(installation_manifest() == pins, "source consumer and actual Worker installation differ")
+            for name in CASES:
+                case_output = output / name
+                case_output.mkdir(mode=0o700)
+                fixture = source_case(hepta, name)
+                write_json(case_output / "fixture.json", fixture)
+                session = Session(client, prefix="scalar-mcp-" + name)
+                readback = common.ToolReadback(session, case_output)
+                discovery = validate_discovery(session, readback, pins)
+                case_report = {"case": name, "entry": fixture["entry"], "complete": False,
+                               "discovery": discovery, "consumers": {}}
+                report["cases"].append(case_report)
+                save()
+                scene = business_scene(session, fixture, pins)
+                case_report["scene"] = scene
+                refusal = refused_object(session, scene)
+                original_calls = [*scene["original_calls"], refusal]
+                captures = capture_business_owners(support, transport, config, original_calls, pins,
+                                                   case_output, journal, "worker-original")
+                case_report["original_workers"] = captures
+                acquire = run_consumer(case_output, fixture, scene, "acquire")
+                held = acquire["report"]["result"]
+                active_leases[name] = held
+                case_report["consumers"]["acquire"] = acquire
+                save()
+                case_report["same_key_replay"] = replay_business(
+                    support, transport, client, original_calls, captures, journal)
+                close_transport()
+                transport = open_transport()
+                require(transport.list_tools() == listing, "Runtime restart changed its complete tool catalog")
+                case_report["restart_replay"] = replay_business(
+                    support, transport, client, original_calls, captures, journal)
+                case_report["consumers"]["acquire_restart_replay"] = run_consumer(
+                    case_output, fixture, scene, "acquire", replay=acquire)
+                invoke = run_consumer(case_output, fixture, scene, "invoke", held=held)
+                case_report["consumers"]["invoke"] = invoke
+                release = run_consumer(case_output, fixture, scene, "release", held=held)
+                case_report["consumers"]["release"] = release
+                del active_leases[name]
+                case_report["consumers"]["released_invoke"] = run_consumer(
+                    case_output, fixture, scene, "released-invoke", held=held)
+                save()
+                # No bulk evidence reads precede the context-bound business path.
+                case_report["evidence"] = retain_case_evidence(
+                    session, readback, fixture, scene, pins, invoke["report"]["result"], held)
+                case_report["complete"] = True
+                write_json(case_output / "report.json", case_report)
+                save()
+            require(installation_manifest() == pins, "source installation changed during qualification")
+        report["sources_after"] = {"runtime": support.source_identity(runtime_source, args.expected_runtime_source),
+                                   "hepta": support.source_identity(hepta, args.expected_hepta_source)}
+        check_sources()
+        require(report["sources_after"] == report["sources"] and not active_leases,
+                "qualification changed source identity or left an acquired lease")
+        require([case["case"] for case in report["cases"]] == list(CASES)
+                and all(case["complete"] is True for case in report["cases"]),
+                "both genuine scalar-call cases are required")
+        report["checks"].update(
+            two_actual_MCP_build_proof_evaluate_adopt_chains=True,
+            complete_original_owner_streams_and_terminals=True,
+            same_key_and_Runtime_restart_keep_original_jobs_and_results=True,
+            actual_later_lease_calls_fresh_checks_and_original_released_refusal=True,
+            original_5_plus_45_queries_per_case_and_complete_RX_before_after=True,
+            exact_sources_binary_and_original_budgets_preserved=True)
+        report["status"] = "PASS"
+    except BaseException as exc:
+        report["status"] = "HOLD"
+        report["error"] = {"type": type(exc).__name__, "message": str(exc), "traceback": traceback.format_exc()}
+    finally:
+        if report["status"] != "PASS" and transport is not None:
+            try:
+                ids = support.job_ids(transport, journal)
+                report["cleanup_original_job_ids"] = ids
+                report["reconciled_owner_outputs"] = []
+                retained = retained_owner_ids(report)
+                # Controller and host state directories are fresh and private to
+                # this run. Reconcile those owners only; never launch a retry.
+                for job_id in ids:
+                    status = support.generic_call(transport, "process_status",
+                        {"host": "loopback", "job_id": job_id}, journal)
+                    if status.get("terminal_publication_confirmed") is not True:
+                        support.generic_call(transport, "process_cancel", {"host": "loopback", "job_id": job_id}, journal)
+                        status = support.generic_call(transport, "process_wait",
+                            {"host": "loopback", "job_id": job_id, "timeout_seconds": 30}, journal)
+                    if status.get("terminal_publication_confirmed") is not True:
+                        cleanup_errors.append("original owner termination unconfirmed: " + job_id)
+                    # A succeeded process can still have an unknown/lost RPC
+                    # result. Its original streams are evidence, not a retry.
+                    if job_id not in retained or status.get("state") != "succeeded":
+                        report["reconciled_owner_outputs"].append(support.retain_failed_worker_output(
+                            transport, job_id, output, journal, directory_name="reconciled-" + job_id))
+            except Exception as exc:
+                cleanup_errors.append("original owner reconciliation: " + str(exc))
+        try:
+            close_transport()
+        except Exception as exc:
+            cleanup_errors.append("MCP: " + str(exc))
+        if ssh is not None:
+            try:
+                cleanup_errors.extend(ssh.close())
+            except Exception as exc:
+                cleanup_errors.append("SSH: " + str(exc))
+        if active_leases:
+            cleanup_errors.append("original acquired leases retained for owner reconciliation; no replacement consumer launched")
+        report["cleanup_errors"] = cleanup_errors
+        if cleanup_errors:
+            report["status"] = "HOLD"
+        report["runtime_mcp_qualified"] = report["status"] == "PASS"
+        save()
+        if journal is not None:
+            journal.close()
+    print(json.dumps({"status": report["status"], "runtime_mcp_qualified": report["runtime_mcp_qualified"],
+                      "output": str(output / "report.json"), "checks": report["checks"]}, sort_keys=True))
+    return 0 if report["status"] == "PASS" else 1
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["--consumer"]:
+        raise SystemExit(consumer_main(sys.argv[2:]))
+    raise SystemExit(main())
+
+
+
+
+

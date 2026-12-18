@@ -1,7 +1,7 @@
 # Explicit Hepta / Runtime source-pair qualification
 
 The active audited workflow selects Hepta
-`4fcb50d5578578363041726be97fc6cdf53d8131` for direct push, pull-request and
+`0e494f6ef72109fd58cd4db07af5b072f92d1dfe` for direct push, pull-request and
 manual events. This exact source contains the default 440,719-byte catalog
 `ebe67b7bc4c853efd66c2e33a22a927ffd84b0779bc5d80fee450500fd82d106`,
 which is copied byte for byte into this Runtime source. It is an explicit
@@ -28,6 +28,19 @@ The original Runtime build, source-admission controls, 180-second cold replay
 and 3-second cleanup, language qualification, Typed prerequisites, real MCP/SSH
 integration, stage outcomes and raw evidence retention remain unchanged.
 Selecting a new source grants no bypass of Runtime admission or source binding.
+
+The current Hepta pin adds the actual native artifact-bundle owner checks
+to the Core proof source inventory. The catalog bytes remain unchanged
+from `4fcb50d5578578363041726be97fc6cdf53d8131`; that earlier source keeps
+its own original results. This inventory fix does not grant execution
+or carry qualification forward to the new pair.
+
+The additional [explicit product workflow](HIA_EXPLICIT_PRODUCT_INTEGRATION.md)
+runs the complete-source object consumer and the explicit scalar-call MCP
+chain as separate jobs, each with its own exact binary, fresh cold,
+original owners and complete source checks. It preserves the required
+audited common gate. See [scalar-call qualification](SCALAR_CALL_MCP_QUALIFICATION.md)
+for its exact repeated-call and depth-four coverage and later lease owners.
 
 The pair must obtain its own actual run results. A source contract or YAML
 check validates configuration only. It does not establish that cold replay,
