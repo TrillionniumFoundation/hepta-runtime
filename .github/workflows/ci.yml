@@ -82,6 +82,7 @@ jobs:
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_qualification_path_fence.py' -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_local_qualification.py' -v
           /usr/bin/python3 -B tests/hia_mcp_catalog_tests.py -v
+          /usr/bin/python3 -I -B hia/authoring/worker_terminal_failure_v1/exec_diagnostic_tests.py
 
       - name: Format
         run: cargo fmt --all -- --check
@@ -374,6 +375,7 @@ jobs:
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_qualification_path_fence.py' -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_local_qualification.py' -v
           /usr/bin/python3 -B tests/hia_mcp_catalog_tests.py -v
+          /usr/bin/python3 -I -B hia/authoring/worker_terminal_failure_v1/exec_diagnostic_tests.py
 
       - name: Format
         run: cargo fmt --all -- --check

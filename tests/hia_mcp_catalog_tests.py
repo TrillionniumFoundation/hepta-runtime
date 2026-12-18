@@ -124,6 +124,18 @@ class ContractIndexTests(unittest.TestCase):
 
 
 class BuildContractProfileTests(unittest.TestCase):
+    def test_current_worker_examples_match_the_default_registered_catalog(self):
+        import hashlib
+        from hia_mcp_catalog import catalog_path
+        expected = hashlib.sha256(catalog_path("default").read_bytes()).hexdigest()
+        examples = sorted((ROOT / "config").glob("hia-worker*.example.json"))
+        self.assertTrue(examples, "current HIA worker examples must be present")
+        for path in examples:
+            with self.subTest(example=path.name):
+                worker = json.loads(path.read_bytes())["hia_worker"]
+                self.assertEqual(worker["catalog_sha256"], expected,
+                                 "example must pass the default provider's catalog binding")
+
     def test_c703_is_an_explicit_exact_catalog_not_a_union_or_default_replacement(self):
         import hashlib
         from hia_mcp_catalog import catalog_path

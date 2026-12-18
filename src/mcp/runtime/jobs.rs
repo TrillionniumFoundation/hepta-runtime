@@ -2978,6 +2978,13 @@ except Exception as exc:
     # A failed exec still owns two retained streams. Publish their exact
     # counts and barriers before the terminal witness, just as for a child
     # which ran; otherwise native observers cannot authenticate this failure.
+    if selected_worker is not None:
+        try:
+            atomic("worker-release-launch-diagnostic.json", selected_worker.launch_diagnostic(exc))
+        except Exception:
+            # Missing diagnostics remain missing. They cannot replace the
+            # original failure or authorize another execution attempt.
+            pass
     diagnostic = (str(exc) + "\n").encode("utf-8", errors="replace")
     log_errors = {"stdout": None, "stderr": None}
     log_bytes = {"stdout": {"seen": 0, "stored": 0},

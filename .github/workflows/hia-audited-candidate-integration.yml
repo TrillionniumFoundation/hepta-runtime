@@ -34,14 +34,20 @@ on:
       - 'tests/test_hia_native_helper_mcp_integration.py'
       - '.github/workflows/hia-audited-candidate-integration.yml'
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      hepta_source_sha:
+        description: Exact Hepta commit selected by the calling qualification workflow
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 env:
-  # Freeze this feature pair; historical results retain their original source pins.
-  # The exact producer must still pass all existing Runtime admission checks.
-  HEPTA_SOURCE_SHA: '21328c9acefd6edc105cf92106026b15758ca11c'
+  # Direct events retain the original feature pair. A reusable caller supplies
+  # a separate exact source; its reports do not inherit the original qualification.
+  HEPTA_SOURCE_SHA: ${{ inputs.hepta_source_sha || '21328c9acefd6edc105cf92106026b15758ca11c' }}
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
@@ -57,6 +63,12 @@ jobs:
     # cold replay, worker, proof and fixture-context limits remain unchanged.
     timeout-minutes: 60
     steps:
+      - name: Require an exact Hepta source commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$HEPTA_SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+
       - name: Checkout exact Runtime candidate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
