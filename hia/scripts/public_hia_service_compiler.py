@@ -341,8 +341,25 @@ class CurrentServiceCompiler:
         return folder / 'manifest.json'
 
 
-def author_profile(runtime, source, cold, output, *, expected_commit, expected_tree):
+def current_g3_module(runtime):
+    """Load the explicit service adapter without changing the legacy constructor."""
+    return load_module('hia_complete_current_service_g3', Path(runtime).absolute() / 'scripts/public_hia_service_g3.py')
+
+
+def compiler_api():
+    return types.SimpleNamespace(CurrentServiceCompiler=CurrentServiceCompiler,
+        SourceBoundCompilerModules=SourceBoundCompilerModules, PROFILE=PROFILE,
+        selected_profile_path=selected_profile_path, read_regular=read_regular, write_json=write_json)
+
+
+def author_profile(runtime, source, cold, output, *, expected_commit, expected_tree,
+                   g3_baseline=None, g3_generations=None):
     """Derive the service profile only after the complete original cold gate."""
+    require((g3_baseline is None) == (g3_generations is None), 'both complete G3 lineage directories are required')
+    if g3_baseline is not None:
+        return current_g3_module(runtime).author_profile(compiler_api(), runtime, source, cold, output,
+            expected_commit=expected_commit, expected_tree=expected_tree,
+            g3_baseline=g3_baseline, g3_generations=g3_generations)
     runtime, source, cold, output = (Path(value).absolute()
                                     for value in (runtime, source, cold, output))
     require(source.resolve(strict=True) == source
@@ -429,7 +446,8 @@ def author_profile(runtime, source, cold, output, *, expected_commit, expected_t
 
 
 def construct(runtime, source, cold, output, *, compiler_profile=PROFILE,
-              external_sources='native/public_hia_service_external_sources.json'):
+              external_sources='native/public_hia_service_external_sources.json',
+              g3_baseline=None, g3_generations=None):
     output = Path(output).absolute()
     require(output.parent.resolve(strict=True) == output.parent and not output.exists(),
             'fresh canonical current compiler construction directory required')
@@ -438,15 +456,27 @@ def construct(runtime, source, cold, output, *, compiler_profile=PROFILE,
     outcome = {'schema': 'hepta.runtime.current-service-construction.v1', 'status': 'INCOMPLETE',
                'legacy_runtime_compiler_changed': False, 'whole_public_runtime_qualified': False}
     try:
-        compiler = CurrentServiceCompiler(
-            runtime, source, cold, output, compiler_profile=compiler_profile)
+        selected = json.loads(read_regular(selected_profile_path(Path(runtime).absolute(), compiler_profile)),
+                              object_pairs_hook=unique)
+        if selected['schema'] == 'hepta.runtime.public-hia-service-compiler.v2':
+            require(g3_baseline is not None and g3_generations is not None,
+                    'explicit current G3 profile requires its complete baseline and generations')
+            compiler = current_g3_module(runtime).compiler_type(compiler_api())(
+                runtime, source, cold, output, compiler_profile=compiler_profile,
+                g3_baseline=g3_baseline, g3_generations=g3_generations)
+        else:
+            require(g3_baseline is None and g3_generations is None,
+                    'legacy single-compiler profile cannot consume G3 lineage')
+            compiler = CurrentServiceCompiler(
+                runtime, source, cold, output, compiler_profile=compiler_profile)
         builder = load_module('hia_current_complete_service_builder', compiler.runtime / BUILDER)
         target, report = builder.build_service(compiler.runtime, compiler, output,
                                               external_sources=external_sources)
         compiler._recheck()
         write_json(output / 'LOADED_COMPILER_SOURCES.json', compiler.loaded_sources())
         outcome.update(status='ACTUAL_COMPLETE_SOURCE_NATIVE_PASS', executable=str(target),
-            executable_pin=identity(read_regular(target)), compiler=compiler.profile['compiler'],
+            executable_pin=identity(read_regular(target)), compiler=(compiler.bootstrap()
+                if selected['schema'] == 'hepta.runtime.public-hia-service-compiler.v2' else compiler.profile['compiler']),
             compiler_dependency=compiler.identity, fresh_compile_count=report['fresh_compile_count'],
             fresh_role_count=report['fresh_role_count'], runtime_hia_image_instances=report['runtime_hia_image_instances'],
             service_report='public-hia-service-fresh/build.json',
@@ -461,11 +491,13 @@ def construct(runtime, source, cold, output, *, compiler_profile=PROFILE,
 
 
 def build_fresh_service(root, current_hepta, cold_receipt, folder, *, compiler_profile=PROFILE,
-                        external_sources='native/public_hia_service_external_sources.json'):
+                        external_sources='native/public_hia_service_external_sources.json',
+                        g3_baseline=None, g3_generations=None):
     """Isolate current compiler modules from the public graph's old compiler."""
     root, source, cold = (Path(value).absolute() for value in (root, current_hepta, cold_receipt))
     selected_profile_path(root, compiler_profile)
     selected_profile_path(root, external_sources)
+    require((g3_baseline is None) == (g3_generations is None), 'both complete G3 lineage directories are required')
     area = Path(folder).absolute() / 'public-hia-current-compiler'
     require(area.parent.resolve(strict=True) == area.parent and not area.exists(),
             'fresh current service compiler dependency output required')
@@ -473,6 +505,14 @@ def build_fresh_service(root, current_hepta, cold_receipt, folder, *, compiler_p
     names = (SELF, BUILDER, compiler_profile)
     if external_sources != 'native/public_hia_service_external_sources.json':
         names += (external_sources,)
+    if g3_baseline is not None:
+        names += ('scripts/public_hia_service_g3.py',
+            'scripts/service_current_g3/current_consumer_admission.py',
+            'scripts/service_current_g3/run_current_consumer.py',
+            'scripts/service_current_g3/run_current_source_slot_bridge.py',
+            'scripts/service_current_g3/test_current_consumer_bindings.py',
+            'scripts/service_word64/project_word64_workspace.py',
+            'scripts/service_word64/project_word64_v1.py')
     source_inputs = {name: identity(read_regular(root / name)) for name in names}
     command = [sys.executable, '-I', '-B', str(root / SELF), '--runtime', str(root),
                '--hepta', str(source), '--cold', str(cold), '--output', str(area / 'construction')]
@@ -480,6 +520,9 @@ def build_fresh_service(root, current_hepta, cold_receipt, folder, *, compiler_p
         command += ['--compiler-profile', compiler_profile]
     if external_sources != 'native/public_hia_service_external_sources.json':
         command += ['--external-sources', external_sources]
+    if g3_baseline is not None:
+        command += ['--g3-baseline', str(Path(g3_baseline).absolute()),
+                    '--g3-generations', str(Path(g3_generations).absolute())]
     process = {'command': command, 'status': 'RUNNING', 'isolated_compiler_interpreter': True,
                'parent_compiler_package_reused': False, 'source_inputs': source_inputs}
     started = time.monotonic_ns()
@@ -531,6 +574,8 @@ if __name__ == '__main__':
                         help='explicit named profile under Runtime native/')
     parser.add_argument('--external-sources', default='native/public_hia_service_external_sources.json',
                         help='explicit same-compiler service source manifest under Runtime native/')
+    parser.add_argument('--g3-baseline', type=Path)
+    parser.add_argument('--g3-generations', type=Path)
     args = parser.parse_args()
     if args.author_profile:
         if (args.compiler_profile != PROFILE
@@ -539,8 +584,10 @@ if __name__ == '__main__':
         if args.expected_hepta_commit is None or args.expected_hepta_tree is None:
             parser.error('profile authoring requires an explicit current Hepta commit and tree')
         result = author_profile(args.runtime, args.hepta, args.cold, args.output,
-            expected_commit=args.expected_hepta_commit, expected_tree=args.expected_hepta_tree)
+            expected_commit=args.expected_hepta_commit, expected_tree=args.expected_hepta_tree,
+            g3_baseline=args.g3_baseline, g3_generations=args.g3_generations)
     else:
         result = construct(args.runtime, args.hepta, args.cold, args.output,
-                           compiler_profile=args.compiler_profile, external_sources=args.external_sources)
+            compiler_profile=args.compiler_profile, external_sources=args.external_sources,
+            g3_baseline=args.g3_baseline, g3_generations=args.g3_generations)
     print(json.dumps(result, sort_keys=True), flush=True)
