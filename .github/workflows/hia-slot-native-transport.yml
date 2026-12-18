@@ -1,0 +1,167 @@
+name: HIA slot native transport and service routing
+
+on:
+  push:
+    branches: [main, source/hia-slot-native-transport-a205-20261217]
+    paths:
+      - 'hia/authoring/public_hia_slot_status_v1/**'
+      - 'hia/native/public_hia_slot_*'
+      - 'hia/tests/hia_native/test_public_hia_slot_status.py'
+      - '.github/workflows/hia-slot-native-transport.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'hia/authoring/public_hia_slot_status_v1/**'
+      - 'hia/native/public_hia_slot_*'
+      - 'hia/tests/hia_native/test_public_hia_slot_status.py'
+      - '.github/workflows/hia-slot-native-transport.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-slot-native-transport-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-and-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Checkout explicit Hepta authoring source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: dc7c2d68440cc030426054e19665b6f20a85290a
+          path: .slot-compiler
+          persist-credentials: false
+      - name: Reproduce complete additive HIA sources
+        run: >-
+          python3 hia/authoring/public_hia_slot_status_v1/author.py
+          --runtime hia --hepta .slot-compiler --write
+      - name: Verify source behavior and all retained routes
+        run: python3 -m unittest discover -s hia/tests/hia_native -p test_public_hia_slot_status.py -v
+      - name: Reject skipped and expected-failure transaction outcomes
+        run: python3 -I -B hia/authoring/public_hia_slot_status_v1/test_transaction_result_admission.py
+      - name: Execute only captured protocol support source bytes
+        run: python3 -I -B hia/authoring/public_hia_slot_status_v1/test_current_protocol_custody.py
+      - name: Build explicit development compiler fixed point
+        run: >-
+          python3 -B hia/authoring/public_hia_slot_status_v1/bootstrap_development.py
+          --hepta .slot-compiler --output "$RUNNER_TEMP/hia-slot-bootstrap"
+      - name: Compile and execute fresh HIA transport components
+        run: >-
+          python3 -B hia/authoring/public_hia_slot_status_v1/qualify_native.py
+          --runtime hia --hepta .slot-compiler
+          --bootstrap "$RUNNER_TEMP/hia-slot-bootstrap"
+          --output "$RUNNER_TEMP/hia-slot-native"
+      - name: Reproduce complete HIA slot result owner
+        run: >-
+          python3 -B hia/authoring/public_hia_slot_status_v1/author_slot_result.py
+          --hepta .slot-compiler --output "$RUNNER_TEMP/hia-slot-result-source"
+      - name: Execute fresh HIA result and original ledger controls
+        run: >-
+          python3 -B hia/authoring/public_hia_slot_status_v1/qualify_slot_result_controls.py
+          --runtime hia --hepta .slot-compiler
+          --bootstrap "$RUNNER_TEMP/hia-slot-bootstrap"
+          --sources "$RUNNER_TEMP/hia-slot-result-source"
+          --output "$RUNNER_TEMP/hia-slot-result-controls"
+      - name: Reproduce nine complete service source components
+        run: >-
+          python3 -B hia/authoring/public_hia_slot_status_v1/author_service.py
+          --runtime hia
+          --catalog .slot-compiler/docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json
+          --output "$RUNNER_TEMP/hia-slot-service-sources"
+          --roles sdk_request dispatch response admission catalog input_schema http_session bridge_provider bridge_result
+      - name: Compare generated service routing sources
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          source = Path(os.environ["RUNNER_TEMP"]) / "hia-slot-service-sources"
+          for role in ("sdk_request", "dispatch", "response", "admission", "catalog", "input_schema", "http_session", "bridge_provider", "bridge_result"):
+              name = "public_hia_slot_service_" + role + "_v1.hepta"
+              if (source / name).read_bytes() != (Path("hia/native") / name).read_bytes():
+                  raise SystemExit("complete generated source differs: " + role)
+          PY
+      - name: Compile and execute fresh service routing components
+        run: >-
+          python3 -B hia/authoring/public_hia_slot_status_v1/qualify_service_routing.py
+          --runtime hia --hepta .slot-compiler
+          --bootstrap "$RUNNER_TEMP/hia-slot-bootstrap"
+          --sources "$RUNNER_TEMP/hia-slot-service-sources"
+          --output "$RUNNER_TEMP/hia-slot-service-routing"
+      - name: Project complete SDK and input schema through explicit word64 profile
+        run: |
+          python3 - <<'PY'
+          import os
+          import subprocess
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "hia-slot-word-projection"
+          for role in ("sdk_request", "input_schema"):
+              subprocess.run([
+                  "python3", "-B", "hia/authoring/public_hia_slot_status_v1/project_word64_v1.py",
+                  "--hepta", ".slot-compiler",
+                  "--source", "hia/native/public_hia_slot_service_" + role + "_v1.hepta",
+                  "--output", str(root / role),
+              ], check=True)
+          PY
+      - name: Reproduce complete workspace-compatible word64 sources
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import os
+          import subprocess
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "hia-slot-word-workspace"
+          source = Path("hia/native")
+          helper = "hia/authoring/public_hia_slot_status_v1/project_word64_v1.py"
+          expected = {
+              "sdk_request": ("4887d73f0b300d0a67e724298108d781fb51b9a983ac35587c5f1fd2c2b9dc9c", "0b5d0c5ab127b13f7a61ab7abb4ae0d9af90070df64520608fcc715a87c56ea6"),
+              "input_schema": ("c0ebfdf28e942ca605d5f1ccff899092618fa5536bc2c814543a4300e8e4f017", "96b78b152216505fa8b95bcf8661eb78cdfe58fbfcc5d9da492828332f41a2b2"),
+              "http_session": ("f7bcd2b38bd0bad55e643062cec3eca6601c1f853f7a2556d58a024930a0a891", "bc7cf1dc344ddf71d487d81f60ee357fc3e21d2af186c196f73e7221df5860cb"),
+          }
+          for role, (original, lowered) in expected.items():
+              subprocess.run([
+                  "python3", "-I", "-B", "hia/authoring/public_hia_slot_status_v1/project_word64_workspace.py",
+                  "--hepta", ".slot-compiler", "--projector", helper,
+                  "--projector-sha256", "7a9e704796688ed148b8f5c300a7c093e57d8a8424e5b7ec050120f8a26858c4",
+                  "--source", str(source / ("public_hia_slot_service_" + role + "_v1.hepta")),
+                  "--source-sha256", original, "--output", str(root / role),
+              ], check=True)
+              if hashlib.sha256((root / role / "projected.hepta").read_bytes()).hexdigest() != lowered:
+                  raise SystemExit("complete workspace lowering differs: " + role)
+          PY
+      - name: Execute original and projected native word64 fixtures
+        run: >-
+          python3 -B hia/authoring/public_hia_slot_status_v1/qualify_word64_projection.py
+          --runtime hia --hepta .slot-compiler
+          --bootstrap "$RUNNER_TEMP/hia-slot-bootstrap"
+          --consumer-projections "$RUNNER_TEMP/hia-slot-word-projection"
+          --workspace-selection hia/authoring/public_hia_slot_status_v1/evidence/WORD64_G3_SELECTION.json
+          --workspace-selection-sha256 e6f793f4b8112b415eb7f566ace75a28ac960ac1f39068aea3aa0e41ebd1e545
+          --output "$RUNNER_TEMP/hia-slot-word-native"
+      - name: Retain generated source and observations
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-slot-transport-${{ github.sha }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            hia/authoring/public_hia_slot_status_v1/
+            hia/native/public_hia_slot_*
+            ${{ runner.temp }}/hia-slot-bootstrap/
+            ${{ runner.temp }}/hia-slot-native/
+            ${{ runner.temp }}/hia-slot-result-source/
+            ${{ runner.temp }}/hia-slot-result-controls/
+            ${{ runner.temp }}/hia-slot-service-sources/
+            ${{ runner.temp }}/hia-slot-service-routing/
+            ${{ runner.temp }}/hia-slot-word-projection/
+            ${{ runner.temp }}/hia-slot-word-native/
+            ${{ runner.temp }}/hia-slot-word-workspace/

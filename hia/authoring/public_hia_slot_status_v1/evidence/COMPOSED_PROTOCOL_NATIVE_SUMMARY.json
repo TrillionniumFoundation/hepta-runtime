@@ -1,0 +1,73 @@
+{
+  "SDK_HTTP_early_refusals_partial_response_assertions_only": 2,
+  "SDK_HTTP_refusal_oracle": "Identity and error/code assertions; not the complete-byte MCP frame oracle.",
+  "business_adapter_exception_branches": 0,
+  "business_response_complete_reply_count": 34,
+  "elapsed_seconds": 350.0628683450632,
+  "full_reply_byte_comparisons": 42,
+  "full_report": {
+    "bytes": 968464,
+    "sha256": "81a2706c69384d648c918eac9b66bf33001199ceb68590d571971157370b1d91"
+  },
+  "input_refusal_complete_reply_count": 8,
+  "job_id": "1a286f4bc0b-774e-3f7f",
+  "native_calls": 415,
+  "native_calls_by_component": {
+    "agent_journal": 159,
+    "http_session": 46,
+    "input_schema": 42,
+    "mcp_reply": 42,
+    "output_schema": 34,
+    "sdk": 46,
+    "slot_ledger": 21,
+    "slot_result": 25
+  },
+  "new_protocol_cases": [
+    "test_protocol_modern_slot_roundtrip",
+    "test_protocol_refuses_before_journal_and_SQL"
+  ],
+  "old_report_relabelled": false,
+  "original_fixture_case_excluded": {
+    "name": "test_request_requires_all_three_fields_and_no_extra_authority",
+    "reason": "Its direct API business-rejection envelope differs from the earlier MCP input-schema boundary. Ten actual MCP refusal cases instead require zero journal/ledger/result dispatch and unchanged SQL."
+  },
+  "original_fixture_cases_selected": [
+    "test_aba_keeps_generation_and_epoch_distinct",
+    "test_changed_catalog_under_same_key_conflicts",
+    "test_changed_target_under_same_key_conflicts_without_observation",
+    "test_completed_snapshot_replays_after_service_restart",
+    "test_current_u64_bounds_and_canonical_spelling",
+    "test_existing_slot_with_missing_version_is_rejected",
+    "test_existing_slot_with_null_artifact_is_rejected",
+    "test_failed_observation_cleans_its_owned_read_transaction",
+    "test_generation_zero_is_present",
+    "test_invalid_observed_lease_count_cannot_complete",
+    "test_missing_slot_is_observed_without_domain_effects",
+    "test_public_journal_refuses_nested_transaction_without_rolling_it_back",
+    "test_public_snapshot_uses_one_real_wal_view",
+    "test_same_key_replays_original_and_fresh_key_observes_change",
+    "test_shared_reader_preserves_callers_transaction_on_failure",
+    "test_unconfirmed_original_request_is_not_reissued"
+  ],
+  "original_full_reply_oracle": "Complete actual HIA bytes versus independently constructed MCP bytes for the 34 business responses and 8 input-schema errors.",
+  "protocol_request_count": 44,
+  "raw_captures_in_this_report_upload": false,
+  "raw_captures_retained_remote": true,
+  "schema": "hepta.runtime.composed-slot-native-observation.v1",
+  "scope": {
+    "SQL_object_transport_hosted": true,
+    "current_source_cold_qualified": false,
+    "default_enabled": false,
+    "durable_worker_executed": false,
+    "inner_business_envelope_hosted": true,
+    "old_98d_515c_development_profile": true,
+    "old_stack_removed": false,
+    "ordinary_dispatch_or_audit_executed": false,
+    "ordinary_public_service_qualified": false,
+    "production_selector_changed": false
+  },
+  "source_commit": "3e2c6306c4b306a0a0671866bd75366cb3bac93f",
+  "status": "PASS",
+  "strict_xfail_admission_applied_to_this_old_run": false,
+  "tests_run": 18
+}

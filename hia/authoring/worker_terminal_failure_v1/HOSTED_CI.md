@@ -64,9 +64,9 @@ and negative-control refusal. A missing, duplicate, reordered or incomplete
 case list fails.
 
 The sibling `qualify_ci_tests.py` checks these admission decisions with
-explicit hosted fixtures and temporary Git repositories. Its 18 source
-controls include complete original transport-byte retention and do not execute
-HIA or a Worker. Its entry rejects an empty or partial
+explicit hosted fixtures and temporary Git repositories. Its 27 source
+controls include the original loaded-unit and bounded-origin-wait checks plus
+complete original transport-byte retention. They do not execute HIA or a Worker. Its entry rejects an empty or partial
 suite, skips, expected failures and unexpected successes. Native qualification
 requires the separate real workflow execution.
 

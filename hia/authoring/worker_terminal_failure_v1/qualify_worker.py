@@ -31,6 +31,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 import protocol as p
 import qualify_lease as lease
 import qualify_kernel as kernel
+import observe_worker_context as context
 
 def require(ok,message):
     if not ok:raise ValueError(message)
@@ -154,7 +155,7 @@ def fresh_contact(sources,q,deadline=15):
     code="import json,sys,time\nsys.dont_write_bytecode=True\nx=json.load(sys.stdin)\n"
     code+="exec(compile(x['sources']['custody'],'<actual-runtime:custody>','exec',dont_inherit=True,optimize=0),globals())\n"
     code+="setup(x['sources'])\nprint(json.dumps(contact(x['query'],'consume',time.monotonic()+x['query']['timeout_seconds']),sort_keys=True))\n"
-    done=subprocess.run(["/usr/bin/python3","-I","-S","-B","-c",code],
+    done=subprocess.run([sys.executable,"-I","-S","-B","-c",code],
         input=p.canonical({"sources":sources,"query":q}),stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=deadline+2)
     return done
 
@@ -179,6 +180,46 @@ def pidfd_original(record):
     fd=os.pidfd_open(record["pid"])
     require(p.ticks(record["pid"])==record["start_ticks"],"keeper PID was reused")
     return fd
+
+def loaded_original_unit(directory, bindings):
+    """Capture this invocation while its original unit is still loaded.
+
+    A terminal cleanup failure can unload its transient unit before the later
+    observation. The unloaded unit's default properties are not execution
+    properties. Missing original observation remains a qualification refusal.
+    """
+    origin_raw=p.capture(directory/"worker-release-cgroup.json")
+    request_raw=p.capture(directory/"request.json")
+    origin,request=p.decode(origin_raw),p.decode(request_raw)
+    boot=str(uuid.UUID(Path("/proc/sys/kernel/random/boot_id").read_text().strip()))
+    context.bind_origin(origin,request,bindings,boot,os.geteuid())
+    properties=p.show(origin["unit"])
+    require(properties.get("LoadState")=="loaded"
+        and properties.get("InvocationID")==origin["invocation_id"]
+        and properties.get("Description")=="Hepta Runtime job "+origin["job_id"]+" "+origin["launch_nonce"],
+        "original loaded unit invocation was not observed")
+    for key,value in (("NoNewPrivileges","yes"),("ProtectControlGroups","yes"),
+        ("Delegate","no"),("KillMode","control-group"),("Restart","no"),("RemainAfterExit","yes")):
+        require(properties.get(key)==value,"original loaded unit constraint differs: "+key)
+    require(p.capture(directory/"worker-release-cgroup.json")==origin_raw
+        and p.capture(directory/"request.json")==request_raw,
+        "original loaded unit bindings changed during capture")
+    return {"schema":"hepta.runtime.original-loaded-worker-unit.v1","origin":origin,
+        "properties":properties,"origin_sha256":sha(origin_raw),"request_file_sha256":sha(request_raw),
+        "original_binding_rechecked":True,"lease_release_authorized":False}
+
+def wait_loaded_original_unit(directory, bindings, finish):
+    """Wait for the original supervisor's atomic publication within its wait budget.
+
+    START_CODE acknowledges systemd ownership before the supervisor publishes
+    its cgroup origin. Absence is only a pending observation: it grants no unit
+    authority and never changes the original terminal-wait deadline.
+    """
+    while time.monotonic()<finish:
+        if (directory/"worker-release-cgroup.json").exists():
+            return loaded_original_unit(directory,bindings)
+        time.sleep(0.05)
+    raise TimeoutError("original loaded unit origin was not published within the original wait budget")
 
 def run_case(case,args,sources,launcher,closure):
     root=args.output/case;root.mkdir(mode=0o700)
@@ -240,8 +281,10 @@ def run_case(case,args,sources,launcher,closure):
         "original_bound_lease":bound,"controls":[]}
     keeper_fd=None
     launched=False
+    observer=context.SupervisorObserver(directory,bindings)
     try:
-        done=subprocess.run(["/usr/bin/python3","-I","-S","-B","-c",launcher],
+        observer.start()
+        done=subprocess.run([sys.executable,"-I","-S","-B","-c",launcher],
             input=p.canonical(request),stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=25,env=p.env())
         report["launcher"]={**retain_transport(root,"launcher",done),
             "stdout":done.stdout.decode(errors="replace"),
@@ -253,6 +296,7 @@ def run_case(case,args,sources,launcher,closure):
         keeper_fd=pidfd_original(custody)
         report["keeper"]=custody
         finish=time.monotonic()+timeout+12
+        report["unit_loaded"]=wait_loaded_original_unit(directory,bindings,finish)
         cancel_sent=False
         while time.monotonic()<finish:
             if case=="cancelled" and not cancel_sent and (directory/"child.json").exists():
@@ -377,6 +421,7 @@ def run_case(case,args,sources,launcher,closure):
             report["unit_journal_tail"]=tail.stdout.decode(errors="replace")[-10000:]
         raise
     finally:
+        report["supervisor_context"]=observer.finish()
         try:
             if launched:
                 props=p.show(report["unit"])
@@ -419,6 +464,7 @@ def main():
         "default_route_enabled":False,"installed_production_lease_consumed":False,
         "full_hia_business_worker_qualified":False,"controller_owner_is_fixture":True,
         "qualifier_sha256":sha(Path(__file__).read_bytes()),
+        "context_observer_sha256":sha(Path(context.__file__).read_bytes()),
         "expected_exec_refusal_cases":[] if not args.case else [case for case in args.case if case=="exec_refused"],
         "cross_boot_qualified":False,"observer_restart_qualified":False,"whole_stack_closure":False}
     try:

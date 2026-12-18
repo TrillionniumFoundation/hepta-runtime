@@ -66,6 +66,57 @@ NATIVE_PUBLIC_MAP_PIN = {'bytes': 103309, 'sha256': 'fb1791459187e1ef200a4cfc418
 # The frozen preceding graph remains accepted; independently mixing otherwise
 # reviewed members never supplies a historical admission input.
 NATIVE_PUBLIC_PROFILES = {
+    "public-current-service-source-a205-v3": {
+        "binding": {
+            "bytes": 681264,
+            "sha256": "dadb63e8b4cfdaa79db9f621b4788a839ab7b2a009c63a22216d139fd19f2748",
+            "git_blob": "c0c6749919ae0d26fc50a70c0855c096e3c70a1a"
+        },
+        "map": {
+            "bytes": 960507,
+            "sha256": "db304080405d6f23d8d795ba6085a047d33e0ee9afcb8ac745b837f56a6c19bb",
+            "git_blob": "7b142509a2462a9b3da0665a797316331f6e5d52"
+        },
+        "helper": {
+            "bytes": 21519,
+            "sha256": "a4d285360d10bbef0fb0f4dc5f6539b80225307410d3ccc69124956804afa8d6",
+            "git_blob": "36c2ef75b5c904b6705034d672eea6189d0f7d4e"
+        }
+    },
+    "public-current-service-source-a205-v2": {
+        "binding": {
+            "bytes": 661452,
+            "sha256": "6d62bc0e1ccca3c74383838a8c7b9aa68f688ec51f5f2c9303d32036431e3ffc",
+            "git_blob": "134c5175eb8961019f0fd2b8026587d630b2ca48"
+        },
+        "map": {
+            "bytes": 772438,
+            "sha256": "521d957f2221c93a1971ba408da69116ff3039fbc83c3dd8a43b02ecc97ae8f8",
+            "git_blob": "b40f4c541f415048ba7425aede8a40a626854d18"
+        },
+        "helper": {
+            "bytes": 21519,
+            "sha256": "01755ade4820f6847d6734a482ba6ac58dc457fe7ba8ad069a4c68cf867b330f",
+            "git_blob": "d6b35e4f9e6336accc368b4df41da4715667295c"
+        }
+    },
+    "public-current-service-source-a205-v1": {
+        "binding": {
+            "bytes": 652818,
+            "sha256": "c9a3fe5d6acc2635af5d0fb6a7d1a5d4de2ed320f944fbb1aad62d7120cf9153",
+            "git_blob": "e4a1400b4e2f7d77d6a742c8fb0fd7cb2787e01a"
+        },
+        "map": {
+            "bytes": 760078,
+            "sha256": "00d326ae5e1e0dfe3256d9712368d6b3e8b03f14164eb47fddc57be5721af60a",
+            "git_blob": "eb27752145c5e215416fc5a7340027380fc936a7"
+        },
+        "helper": {
+            "bytes": 21519,
+            "sha256": "af1d0ba6115475951d2cf3d23acf999e3c7d11890fdaae95451bafe8b65cf149",
+            "git_blob": "c912d84cd5b0e534583c466202f8907faab8496f"
+        }
+    },
     "public-compact-dispatch-current-v1": {
         "binding": {
             "bytes": 568086,

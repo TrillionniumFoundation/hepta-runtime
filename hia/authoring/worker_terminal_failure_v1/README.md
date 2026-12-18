@@ -235,7 +235,47 @@ readback without repeating the RELEASE transition.
 
 These are 17 actual observer HIA calls plus seven separate supervisor HIA calls.
 The complete original reports and durable proof bytes are retained under
-`evidence/prospective_v1` in the preserved frontier linked above. The prepared-subject fixture is retained in Hepta.
+evidence/prospective_v1. The prepared-subject fixture is retained in Hepta.
 The Python custody, capture, proof and effect-dispatch substrate remains. This
 finite result does not activate the default/production Worker route or qualify
 observer restart, cross-boot recovery, cold bootstrap, retirement or deletion.
+
+## Original Worker hosted environment comparison
+
+`qualify_ci.py` preserves the original eight ordered Worker cases and requires
+actual execution of the sealed fixture ELF in every case. The same original
+keeper must release the first three original leases; the five negative cases
+must retain their original bound state. Capturing the entry, observing a kernel
+refusal, or compiling the two HIA policies cannot satisfy this predicate.
+
+The first Ubuntu 24.04 hosted execution is retained under
+`docs/qualification/runtime-integrated-a205/hosted-original-worker/`. It
+reached the original supervisor and sealed entry capture but failed with
+`EACCES` before the fixture Worker crossed exec. The original lease remained
+bound. This failure does not qualify the remaining cases.
+
+The separate `hia-worker-hosted-comparison.yml` workflow selects an official
+hosted image explicitly. Its default Ubuntu 22.04 lane is a deprecated-image
+capability comparison, not a supported production platform or a replacement
+for the original Ubuntu 24.04 result. The available image labels are maintained
+in the [official runner-images catalog](https://github.com/actions/runner-images).
+Python 3.14 is selected for the fixed Hepta source's Python 3.11-or-later
+requirement; all qualification child processes use that same interpreter.
+The business ELF still uses the unchanged production sealed-inode exec path.
+No manager is created and no host security policy, namespace, unit isolation,
+image seal, controller owner, keeper or cgroup constraint is weakened.
+
+`observe_worker_context.py` samples the original supervisor from outside the
+unit while the original case runs. Its private origin and request must match
+the same job, request digest, subject, nonce, boot, unit, UID and start ticks.
+A held pidfd must show that this original process remains alive before and
+after bounded reads of its kernel security attributes, status, UID/GID maps,
+cgroup membership and namespace identities. Permission errors are recorded.
+A missed or expired original process yields `UNAVAILABLE`; no replacement PID
+is inspected. The observation has no input to any Worker, lease transition or
+qualification success decision. It reports no exec success or release
+authority, including when the process context was captured successfully.
+
+The comparison remains a development fixture qualification. It cannot
+establish complete HIA business ownership, current cold admission, default
+activation, cross-boot recovery or permission to remove the old stack.

@@ -1,0 +1,64 @@
+{
+  "apparmor": {
+    "sha256": "059f3fbad9298d09b1364f5cbed86919da8933eb7e12939d89196681f98a6df9",
+    "text": "unconfined\n"
+  },
+  "commands": [
+    {
+      "argv": [
+        "/usr/bin/systemctl",
+        "--user",
+        "show",
+        "--no-pager",
+        "--property=Version,SystemState"
+      ],
+      "exit": 0,
+      "stderr": "",
+      "stdout": "Version=255.4-1ubuntu8.19\nSystemState=running\n"
+    }
+  ],
+  "euid": 1001,
+  "kernel": "7.0.0-1020-azure",
+  "machine": "x86_64",
+  "manager": {
+    "SystemState": "running",
+    "Version": "255.4-1ubuntu8.19"
+  },
+  "memfd_noexec": {
+    "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "text": "0\n"
+  },
+  "other_identity_selected": false,
+  "python": {
+    "executable": "/usr/bin/python3",
+    "version": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]"
+  },
+  "runner_image": {
+    "ImageOS": "ubuntu24",
+    "ImageVersion": "20261129.29.1",
+    "RUNNER_ARCH": "X64",
+    "RUNNER_OS": "Linux"
+  },
+  "runtime_directory": {
+    "device": 50,
+    "inode": 1,
+    "path": "/run/user/1001",
+    "uid": 1001
+  },
+  "schema": "hepta.runtime.worker-hosted-environment.v1",
+  "sealed_worker_execution_proved": false,
+  "security_policy_changed": false,
+  "self_cgroup": {
+    "sha256": "0dcb3ba0655f52452a0222c39d59295eae59ff9f296a86539ce24ffef1387abd",
+    "text": "0::/system.slice/hosted-compute-agent.service\n"
+  },
+  "status": "EXISTING_USER_MANAGER_READY",
+  "uid": 1001,
+  "user_bus": {
+    "device": 50,
+    "inode": 23,
+    "path": "/run/user/1001/bus",
+    "uid": 1001
+  },
+  "user_manager_started": false
+}

@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "/home/runner/work/hepta-runtime/hepta-runtime/runtime/hia/authoring/worker_terminal_failure_v1/qualify_worker.py", line 408, in <module>
+    if __name__=="__main__":main()
+                            ^^^^^^
+  File "/home/runner/work/hepta-runtime/hepta-runtime/runtime/hia/authoring/worker_terminal_failure_v1/qualify_worker.py", line 400, in main
+    report["cases"].append(run_case(case,args,sources,launcher,closure))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/hepta-runtime/hepta-runtime/runtime/hia/authoring/worker_terminal_failure_v1/qualify_worker.py", line 277, in run_case
+    require((directory/"child.json").exists(),
+  File "/home/runner/work/hepta-runtime/hepta-runtime/runtime/hia/authoring/worker_terminal_failure_v1/qualify_worker.py", line 36, in require
+    if not ok:raise ValueError(message)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: formal sealed Worker never crossed exec: [Errno 13] Permission denied: '/proc/self/fd/20'

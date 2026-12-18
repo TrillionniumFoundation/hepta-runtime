@@ -1,0 +1,65 @@
+{
+  "author": {
+    "bytes": 9076,
+    "sha256": "2b9e04fb5350383b5a45dc4114b24a7e8639b70440cd9710524c4f1de3b6a165"
+  },
+  "canonical_inode_uid_mode_validation": true,
+  "changed_functions": [
+    "f0",
+    "f3"
+  ],
+  "independent_open_description_must_conflict": true,
+  "input_capabilities_consumed_on_success": true,
+  "inputs": {
+    "examples/hia_bootstrap/mcp_service_state.hepta": {
+      "bytes": 73111,
+      "sha256": "c360aa6212cc4feaa5c5dd4f58e6108aaba741e0f615c44534448b1939c141a3"
+    },
+    "tools/generate_hia_mcp_service.py": {
+      "bytes": 7727,
+      "sha256": "511071190dfbe549f3b260499120169ff3e83b2b5f03ec0fc73b60f9a2156403"
+    },
+    "tools/generate_hia_mcp_service_owner_common.py": {
+      "bytes": 19174,
+      "sha256": "1b9a1aeabad4db914fac1630539e4bfe36402af2fc6361b90a644f38db6cae4c"
+    },
+    "tools/generate_hia_mcp_service_state.py": {
+      "bytes": 8284,
+      "sha256": "27ef4570924c7400a7be9b886ed9ee656fec46ac0e06f7c099177afb7b0617ed"
+    },
+    "tools/hia_mcp_service_syscalls.S": {
+      "bytes": 9246,
+      "sha256": "794187f787dd28b6231f1cc7a16340b6eb6c992aa8b0371238d9ef9494c767a2"
+    }
+  },
+  "native_execution_qualified": false,
+  "parent_lock_never_unlocked": true,
+  "pseudo": {
+    "bytes": 15081,
+    "sha256": "17a9f176c37132b8bd4b4d15014f03a4790f1110209a967b85763abaf37050a1"
+  },
+  "public_worker_dispatch_qualified": false,
+  "required_capabilities": {
+    "controller.lock": 197,
+    "controller.owner.lock": 196
+  },
+  "same_open_description_exclusive_lock_must_succeed": true,
+  "schema": "hepta.hia.mcp.inherited-controller-ofd-state.current-source.v1",
+  "source": {
+    "bytes": 83674,
+    "sha256": "7546d8cdcc010056ace0c3817ab6a08eb82fd728ffd29d3552d4a6f920387c6c"
+  },
+  "source_edits": [
+    [
+      "    result = get(w, 8)\n",
+      "    result = get(w, 8)\n    if phase >= 80 and phase <= 87:\n        return inherited_locks(o, w, phase, result)\n"
+    ],
+    [
+      "    return call(o, w, 20, 257, get(w, 384), 12288, 657474, 384, 0, 0, 12)\n",
+      "    return call(o, w, 80, 72, 196 + index, 1030, 3, 0, 0, 0, 0)\n"
+    ]
+  ],
+  "unchanged_standalone_profile_retained_as_input": true,
+  "whole_original_source_inverse_exact": true,
+  "whole_original_source_reproduced": true
+}

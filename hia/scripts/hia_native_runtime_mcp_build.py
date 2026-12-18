@@ -109,6 +109,8 @@ def main():
     source, hepta, output = args.source.resolve(strict=True), args.hepta.resolve(strict=True), args.output.absolute()
     service_hepta = args.service_hepta.resolve(strict=True)
     service_cold = args.service_cold.resolve(strict=True)
+    require((args.service_g3_baseline is None) == (args.service_g3_generations is None),
+            "Current G3 service requires both original baseline and generation records.")
     require(sys.version_info[:2] == (3, 14), "Qualified Python authoring requires CPython 3.14.")
     require(source == ROOT, "Invoke the default builder from the source checkout being built.")
     require(not output.exists(), "Build output must be fresh.")
@@ -159,7 +161,9 @@ def main():
             service_compiler_profile=args.service_compiler_profile,
             service_external_sources=args.service_external_sources,
             service_helper_image_profile=args.service_helper_image_profile,
-            authority_image_profile=args.authority_image_profile)
+            authority_image_profile=args.authority_image_profile,
+            service_g3_baseline=args.service_g3_baseline,
+            service_g3_generations=args.service_g3_generations)
         raw = manifest.read_bytes()
         md = json.loads(raw)
         require(md["physical_images"] == 220 and len(md["members"]) == 166 and md["runtime_hia_images"] == 388,
@@ -215,6 +219,11 @@ def main():
         if args.authority_image_profile is not None:
             report['current_authority_image_profile'] = args.authority_image_profile
             report['current_authority_images'] = md['current_authority_images']
+        if args.service_g3_baseline is not None:
+            report['service_g3_inputs'] = {
+                'baseline': str(args.service_g3_baseline.resolve(strict=True)),
+                'generations': str(args.service_g3_generations.resolve(strict=True)),
+            }
         if current is not None:
             report.update(current_compiler_profile=args.service_compiler_profile,
                 current_service_external_sources=args.service_external_sources,

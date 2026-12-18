@@ -1,0 +1,67 @@
+{
+  "schema": "hepta.runtime.public-hia-slot-transport.retained-observation.v1",
+  "observation_date": "2026-12-17",
+  "evidence_scope": "Observation transcribed from completed tool output before the local execution environment became unavailable.",
+  "downloadable_raw_native_report_available": false,
+  "downloadable_raw_native_archive_available": false,
+  "reconstructed_author_source_is_new_identity": true,
+  "previous_observed_source": {
+    "frontend": {
+      "bytes": 416182,
+      "sha256": "f511dd7076d45efe398683f3fe903fd2a2a903b7f17760ded8a800d3cb8c36b1",
+      "functions": 104,
+      "blocks": 1518,
+      "operations": 6820,
+      "changed_functions": [
+        "f6",
+        "f8",
+        "f29",
+        "f102"
+      ]
+    },
+    "gateway": {
+      "bytes": 188820,
+      "sha256": "b7fb240844bac4a5e6ba14385a0d1be4e51ab96023d1b691b9137fbb87ea5b89",
+      "functions": 42,
+      "blocks": 672,
+      "operations": 3177,
+      "changed_functions": [
+        "f0",
+        "f30",
+        "f40",
+        "f41"
+      ]
+    }
+  },
+  "previous_observed_source_tests": {
+    "status": "PASS",
+    "tests": 6,
+    "seconds": 48.082
+  },
+  "previous_observed_native_tests": {
+    "status": "PASS",
+    "fresh_images": 6,
+    "native_calls": 4570,
+    "mutated_name_refusals": 4096,
+    "seconds": 51.0343165719969
+  },
+  "previous_observed_compiler": {
+    "profile": "development fixed point; root cold qualification failed",
+    "bytes": 627843,
+    "sha256": "515c38463d19e40c88f136b70386902d5dfc9b6cc7ca8ddd2f18bee7a702aa3a",
+    "source_bytes": 471232,
+    "source_sha256": "aa97df7c4e635a6723ed4074f1b794ec8a2beab920754d055b8181ed94ac5b8c",
+    "cold_qualified": false
+  },
+  "previous_observation_limits": {
+    "native_transport_component_observed": true,
+    "synthetic_service_captures": true,
+    "installed_worker_business_observed": false,
+    "embedded_service_owner_qualified": false,
+    "public_route_qualified": false,
+    "default_route_enabled": false,
+    "old_stack_removed": false
+  },
+  "preservation_failure": "Source/archive writes in the former execution environment were interrupted. This record does not assert that those files exist, are complete, or are downloadable.",
+  "next_gate": "Reproduce the exact frontend/gateway source from the reconstructed author, rerun source and native tests, then qualify service ordinal 16 to public schema 12 with the real ledger/journal owner."
+}

@@ -1,0 +1,117 @@
+{
+  "schema": "hepta.runtime.a205.terminal-fence-and-exec-review.v1",
+  "production_source_commit": "cbe02ab2a52ca705f79fc4b871511fbe1c9be926",
+  "prior_branch_commit": "cd479b178dc8a32d5ce2b8b62885e47109651a4c",
+  "production_sources_changed": false,
+  "original_full_rust_gate": {
+    "job_id": "1a286e83517-774e-3f06",
+    "status": "FAILED",
+    "exit_code": 100,
+    "timed_out": false,
+    "full_all": {
+      "tests_run": 2887,
+      "passed": 2886,
+      "failed": 1,
+      "skipped": 46,
+      "slow": 6,
+      "seconds": 3632.507,
+      "nextest_seconds": 3013.739,
+      "failing_test": "mcp::runtime::effect_owner_fence::tests::hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_binding",
+      "panic": "src/mcp/runtime/effect_owner_fence_tests.rs:531:10: historical domain completion must not enter terminal consumption",
+      "log_path": "/home/qian-qi/hia-terminal-worker-a205/rust-full-cbe02ab2-v2/full-all.log",
+      "log_sha256": "b61a66bee3bd07dae1ff782758e4d420fa7bef6d85911f174bd8ab718145c7b7"
+    },
+    "full_no_default": "NOT_STARTED_AFTER_ORIGINAL_FAILURE",
+    "release": "NOT_STARTED_AFTER_ORIGINAL_FAILURE",
+    "original_receipt_sha256": "f27e176e193a732512cac1b0c08aa58a999c5cb8a7722ed7e2299166d98e4a39"
+  },
+  "correction": {
+    "path": "src/mcp/runtime/effect_owner_fence_tests.rs",
+    "old_git_blob": "9c3c5c9d48d37161d31fad57473d38a888151881",
+    "updated_sha256": "a81b028503ba1fbe72c7a0e070586183f15892b4295fbec20228cbfa249f12ce",
+    "cause": "The source audit still expected the success-only two-argument consumer, after the prospective same-original-owner profile added its selected failure flag and third argument.",
+    "retained_checks": [
+      "original captured terminal selection required for failure path",
+      "both outcomes remain inside current-contract gate",
+      "exactly one consumer call with original outcome flag",
+      "current owner independently validated before both terminal consumers",
+      "original profile validated before prospective consumer"
+    ],
+    "actual_source_controls": {
+      "job_id": "1a28729452e-774e-41a9",
+      "rustc": "1.95.0",
+      "standalone_rust_tests": 2,
+      "passed": 2,
+      "failed": 0,
+      "rejected_source_mutations": 3,
+      "scope": "Exact extracted Rust source-audit helpers and consumer assertions; not the full Cargo suite.",
+      "outer_terminal_metadata": "read-only status observation interrupted; actual child exit 0 and complete report retained"
+    },
+    "failed_preparations_retained": [
+      {
+        "job_id": "1a287278154-774e-4194",
+        "path": "/home/qian-qi/hia-terminal-worker-a205/fence-contract-fix-v1",
+        "status": "FAILED_BEFORE_COMPILE",
+        "reason": "Standalone rustfmt default spaces did not match the extraction's expected project hard tabs."
+      },
+      {
+        "job_id": "1a2872880d3-774e-41a2",
+        "path": "/home/qian-qi/hia-terminal-worker-a205/fence-contract-fix-v2",
+        "status": "FAILED",
+        "tests_run": 2,
+        "passed": 1,
+        "failed": 1,
+        "reason": "New expected diagnostic literal retained spaces removed by the existing compact-source normalizer."
+      }
+    ]
+  },
+  "ai395_syscall_and_mount_refinement": {
+    "job_id": "1a2871ff9df-774e-4130",
+    "directory": "/home/qq/hia-terminal-worker-a205-kernel-probe/syscall-mount-refinement-v1",
+    "files": [
+      {
+        "path": "/home/qq/hia-terminal-worker-a205-kernel-probe/syscall-mount-refinement-v1/REPORT.json",
+        "bytes": 7139,
+        "sha256": "c6ce4fe0e29aeeca40ae41dad14af34a3361ff6584da90afc842ce127ecf37dd"
+      },
+      {
+        "path": "/home/qq/hia-terminal-worker-a205-kernel-probe/syscall-mount-refinement-v1/traced.stderr",
+        "bytes": 3800,
+        "sha256": "e0fe91e25d9018b843efd9e4d67e9030c6bf8041b2968f1066d0b4cd9c9fa848"
+      }
+    ],
+    "original_cases": 4,
+    "traced_cases": 4,
+    "all_exec_attempts": "EACCES",
+    "actual_syscalls": [
+      "execve('/proc/self/fd/3', ...)",
+      "execveat(3, '', ..., AT_EMPTY_PATH)"
+    ],
+    "memfd_flags": [
+      3,
+      19
+    ],
+    "inode_mode": "S_IFREG|0500",
+    "seals": 15,
+    "uid": 1000,
+    "gid": 1000,
+    "fstatvfs_f_flag": 0,
+    "mount_noexec": false,
+    "memfd_mnt_id": 0,
+    "apparmor_profile": "unprivileged_userns (enforce)",
+    "NoNewPrivs": 1,
+    "Seccomp": 0,
+    "CapEff": 0,
+    "host_security_policy_changed": false,
+    "ordinary_path_fallback_used": false,
+    "apparmor_specific_denial_audit_observed": false,
+    "interpretation": "Original inode execution and both actual syscall entries remain refused. Observed permissions, seals, explicit MFD_EXEC, seccomp and mount noexec do not explain the refusal. The observed AppArmor profile is a candidate cause; no specific AVC denial is asserted.",
+    "diagnostic_only": true
+  },
+  "full_runtime_rust_gate_qualified": false,
+  "hosted_worker_native_qualification": "PENDING",
+  "business_worker_execution_qualified": false,
+  "default_route_enabled": false,
+  "cold_qualified": false,
+  "whole_stack_closure": false
+}

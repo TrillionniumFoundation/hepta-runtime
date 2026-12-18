@@ -1,0 +1,43 @@
+{
+  "native_calls": 0,
+  "source_only": true,
+  "status": "PASS",
+  "steps": [
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "hia/authoring/worker_terminal_failure_v1/qualify_ci_tests.py"
+      ],
+      "bytes": 5040,
+      "name": "worker-ci",
+      "returncode": 0,
+      "sha256": "d71ccfe7bd593c00b76a88c182e182c930bfaccde0010e0ae8887743bc89d75a",
+      "wall_seconds": 3.71309651699994
+    },
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "hia/authoring/worker_terminal_failure_v1/exec_diagnostic_tests.py"
+      ],
+      "bytes": 724,
+      "name": "sealed-diagnostic",
+      "returncode": 0,
+      "sha256": "413e6930716bf0c57eda535d793b1eb1c9481caa237d63f9284531a0ffa0ab35",
+      "wall_seconds": 0.568860071999552
+    },
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "tests/test_hia_complete_pipeline_mcp_integration.py"
+      ],
+      "bytes": 2233,
+      "name": "pipeline-mcp",
+      "returncode": 0,
+      "sha256": "a25fe653ac60a9e1ad73f47259bba9c3b2915c17e007683e9f68d7d1c3a79bd4",
+      "wall_seconds": 0.571475838999504
+    }
+  ]
+}

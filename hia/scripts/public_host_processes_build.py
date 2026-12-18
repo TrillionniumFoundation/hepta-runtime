@@ -42,6 +42,27 @@ def extend_adapter(root, previous):
     return raw.decode()
 
 
+def load_current_custody(build):
+    """Execute only the captured adapter bytes in the admitted Runtime tree."""
+    import public_current_member_compiler as current
+    require(type(build) is current.CurrentPublicCompiler and build._v2 is True,
+            "current component requires the admitted CurrentPublicCompiler")
+    build._recheck()
+    relative = "scripts/public_current_build_custody.py"
+    path = build.runtime / relative
+    raw = current.read(path)
+    require(current.pin(raw) == build.binding["sources"].get(relative),
+            "current custody executable source is not bound to Runtime")
+    module = types.ModuleType("captured_current_build_custody")
+    module.__file__ = str(path)
+    exec(compile(raw, str(path), "exec", dont_inherit=True), module.__dict__)
+    require(module.SELF == relative and module.SOURCE_BYTES == raw
+            and current.read(path) == raw,
+            "current custody captured executable source changed")
+    build._recheck()
+    return module
+
+
 def build_dependencies(root, build, folder):
     """Use the already selected compiler owner for a fresh helper image.
 
@@ -52,15 +73,27 @@ def build_dependencies(root, build, folder):
     area.mkdir(mode=0o700)
     names = ("native/host_processes_linux.hepta",
              "authoring/host_processes_linux/helper.S", "scripts/public_host_processes_build.py")
+    current_owner = getattr(build, "_v2", False)
+    if current_owner:
+        current_custody = load_current_custody(build)
+        current_fields = current_custody.compiler_fields(build)
+        current_custody.adapter_source(build)
+        names += (current_custody.SELF,)
     before = {name: identity((root / name).read_bytes()) for name in names}
     manifest = build.compile("public-host-processes-linux-helper", root / names[0],
                              standalone=None, buffer_profile="standard")
     md = json.loads(manifest.read_bytes())
+    if current_owner:
+        admitted = current_custody.admit_member(build, manifest)
+        require(md == admitted.metadata and md.get("buffer_profile") == "standard",
+                "current helper manifest or original capacity profile differs")
+        current_inputs = {str(path): identity(current_custody.current.read(path))
+                          for path in admitted.input_paths}
     image = manifest.parent / md["image"]
     raw = image.read_bytes()
     require(md["source_sha256"] == before[names[0]]["sha256"]
             and md["image_sha256"] == identity(raw)["sha256"]
-            and md["compiler_sha256"] == build.compiler_sha256
+            and (current_owner or md["compiler_sha256"] == build.compiler_sha256)
             and md["compiler_commit"] == build.identity["commit"],
             "fresh helper source, compiler or image identity differs")
     (area / "owner.bin").write_bytes(raw)
@@ -91,9 +124,14 @@ def build_dependencies(root, build, folder):
     build._recheck()
     require(before == {name: identity((root / name).read_bytes()) for name in names},
             "host-process helper source changed during compilation")
+    if current_owner:
+        require(current_inputs == {path: identity(current_custody.current.read(Path(path)))
+                                   for path in current_inputs},
+                "original current helper producer changed during construction")
     report = {"schema": "hepta.runtime.public-host-processes.fresh-dependencies.v1",
               "status": "NATIVE_BUILD_PASS", "source_inputs": before,
-              "compiler": build.identity, "compiler_image_sha256": build.compiler_sha256,
+              "compiler": build.identity,
+              **(current_fields if current_owner else {"compiler_image_sha256": build.compiler_sha256}),
               "manifest": identity(manifest.read_bytes()), "image": identity(raw),
               "executable": identity(executable), "helper_bundle": identity(bundle.read_bytes()),
               "fresh_module_compiles": 1, "runtime_hia_image_instances": 1,
@@ -102,5 +140,8 @@ def build_dependencies(root, build, folder):
               "current_unix_master_transport_qualified": False,
               "public_route_qualified": False, "whole_cold_qualified": False,
               "production_activated": False}
+    if current_owner:
+        current_custody.check_compiler_fields(build, report)
+        report.update(current_member_custody=admitted.custody, current_producer_inputs=current_inputs)
     (area / "BUILD.json").write_bytes(encoded(report))
     return {"host_processes_helpers": bundle}, report

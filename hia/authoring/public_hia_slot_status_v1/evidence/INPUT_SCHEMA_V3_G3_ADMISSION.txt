@@ -1,0 +1,31 @@
+{"output": "/home/qian-qi/hia-full-a205-slot/full-v3/workspace-consumer-integration-v1/input_schema_v3", "returncode": 1, "source_sha256": "baa5bee200a9b642bed22e42122ce237d36d98c2f01c2a3e8878c247705054db", "stderr_bytes": 2682, "stdout_bytes": 0}
+
+Traceback (most recent call last):
+  File "/home/qian-qi/hia-full-a205-slot/full-v3/workspace-consumer-integration-v1/Hepta/experiments/hia_compiler_owners_modular/run_consumer.py", line 274, in <module>
+    main()
+    ~~~~^^
+  File "/home/qian-qi/hia-full-a205-slot/full-v3/workspace-consumer-integration-v1/Hepta/experiments/hia_compiler_owners_modular/run_consumer.py", line 268, in main
+    result = run(args.chain, args.chain_report_sha256, args.source, args.source_sha256,
+                 args.namespace, args.parts, args.output)
+  File "/home/qian-qi/hia-full-a205-slot/full-v3/workspace-consumer-integration-v1/Hepta/experiments/hia_compiler_owners_modular/run_consumer.py", line 155, in run
+    workspace, facts = partition(selected_source.raw, namespace, parts)
+                       ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qian-qi/hia-full-a205-slot/full-v3/workspace-consumer-integration-v1/Hepta/experiments/hia_compiler_owners_modular/run_consumer.py", line 33, in partition
+    workspace, facts = partition_document(core, namespace=namespace, parts=parts)
+                       ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qian-qi/hia-full-a205-slot/full-v3/workspace-consumer-integration-v1/Hepta/experiments/hia_compiler_owners_modular/consumer_partition.py", line 76, in partition_document
+    captured = capture_workspace(wire(workspace), entry="f0")
+  File "/home/qian-qi/hia-full-a205-slot/full-v3/workspace-consumer-integration-v1/Hepta/experiments/hia_compiler_modules_v5_workspace/workspace_protocol.py", line 164, in capture_workspace
+    rows = [function_budget(fn) for fn in core["functions"]]
+            ~~~~~~~~~~~~~~~^^^^
+  File "/home/qian-qi/hia-full-a205-slot/full-v3/workspace-consumer-integration-v1/Hepta/experiments/hia_compiler_modules_v5_workspace/workspace_protocol.py", line 77, in function_budget
+    require(type(function["returns"]) is list and len(function["returns"]) == 1
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            and type(function["returns"][0]) is str and function["returns"][0] in {"u64", "u32"},
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            "v5 requires one u64 or u32 result")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qian-qi/hia-full-a205-slot/full-v3/workspace-consumer-integration-v1/Hepta/experiments/hia_compiler_modules_v5_workspace/workspace_protocol.py", line 44, in require
+    raise WorkspaceRejected(message)
+experiments.hia_compiler_modules_v5_workspace.workspace_protocol.WorkspaceRejected: v5 requires one u64 or u32 result
+

@@ -56,6 +56,12 @@ class SelectionControls(unittest.TestCase):
             self.assertIsNone(public.current_compiler_from_arguments(self.arguments(), ROOT, output))
             self.assertFalse(output.exists())
 
+    def test_g3_service_locations_are_explicit_cli_inputs(self):
+        args = self.arguments('--service-g3-baseline', '/selected/baseline.json',
+                              '--service-g3-generations', '/selected/generations.json')
+        self.assertEqual(args.service_g3_baseline, Path('/selected/baseline.json'))
+        self.assertEqual(args.service_g3_generations, Path('/selected/generations.json'))
+
     def test_explicit_current_selection_requires_all_four_tuples(self):
         with self.assertRaisesRegex(ValueError, "exact Runtime and Hepta tuples"):
             public.current_compiler_from_arguments(self.arguments("--current-public-compiler"), ROOT, ROOT)
@@ -165,6 +171,42 @@ class ServicePropagationControls(unittest.TestCase):
             self.assertEqual(result["runtime_hia_image_instances"], 69)
             self.assertEqual(result["service_compiler_profile"], PROFILE)
             self.assertEqual(result["service_external_sources"], EXTERNAL)
+
+    def test_dependency_builder_forwards_both_g3_records(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root, folder = self.prepare(temporary)
+            cold = put(root / 'cold.json', b'{}')
+            baseline = put(root / 'baseline.json', b'{}')
+            generations = put(root / 'generations.json', b'{}')
+            binary = put(folder / 'service.elf', b'\x7fELFtest service')
+            helper = put(folder / 'helper.elf', b'\x7fELFtest helper')
+            report = {'status': 'ACTUAL_COMPLETE_SOURCE_NATIVE_PASS', 'fresh_role_count': 24,
+                'fresh_compile_count': 64, 'reused_native_images': 0, 'runtime_hia_image_instances': 61,
+                'executable': pin(binary.read_bytes())}
+            compiler = types.SimpleNamespace(build_fresh_service=mock.Mock(return_value=(binary, report)))
+            with mock.patch.object(service_build, 'module_at', return_value=compiler), \
+                    mock.patch.object(service_build, 'build_linux_helper', return_value=(helper, {})):
+                _, result = service_build.build_dependencies(root, object(), folder,
+                    service_hepta=root, service_cold=cold, service_compiler_profile=PROFILE,
+                    service_external_sources=EXTERNAL, service_g3_baseline=baseline,
+                    service_g3_generations=generations)
+            compiler.build_fresh_service.assert_called_once_with(root, root, cold, folder,
+                compiler_profile=PROFILE, external_sources=EXTERNAL,
+                g3_baseline=baseline, g3_generations=generations)
+            self.assertEqual(result['service_g3_sources'],
+                {'g3_baseline': str(baseline), 'g3_generations': str(generations)})
+
+    def test_partial_g3_inputs_refuse_before_constructing_a_compiler(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root, folder = self.prepare(temporary)
+            cold = put(root / 'cold.json', b'{}')
+            record = put(root / 'record.json', b'{}')
+            with mock.patch.object(service_build, 'module_at') as load:
+                for inputs in ({'service_g3_baseline': record}, {'service_g3_generations': record}):
+                    with self.subTest(inputs=inputs), self.assertRaisesRegex(ValueError, 'both original'):
+                        service_build.build_dependencies(root, object(), folder,
+                            service_hepta=root, service_cold=cold, **inputs)
+                load.assert_not_called()
 
     def test_paired_pack_admission_reads_the_selected_profile(self):
         class StopAfterProfileRead(Exception):
