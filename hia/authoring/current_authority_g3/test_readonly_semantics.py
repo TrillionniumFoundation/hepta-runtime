@@ -201,4 +201,106 @@ class SemanticSourceTests(unittest.TestCase):
             program.derive(raw,[('return x + 1','return x + 2')],('semantic',))
 
 
+class CanonicalDirectoryProjectionTests(unittest.TestCase):
+    def setUp(self):
+        self.raw=(HERE/'readonly_cold_producers.py').read_bytes()
+        self.projected,self.proof=program.cold_directory_projection(self.raw)
+        self.old=program.captured('_original_cold_directory',HERE/'readonly_cold_producers.py',self.raw)
+        self.new=program.captured('_projected_cold_directory',HERE/'readonly_cold_producers.py',self.projected)
+        self.names=['/','//','/a','/a/file','/a/deep/value','/ab/file','/a-b/file',
+                    '//a','//a/file','//ab/file','/世界/目录/文件','/世界/目/文件',
+                    '/white space/line\nname','/a/[literal]']
+
+    def reader(self,module,names=None):
+        reader=module.CapturedPaths.__new__(module.CapturedPaths)
+        reader.view=types.SimpleNamespace(check=mock.Mock())
+        reader.by_origin={name:['synthetic-copy'] for name in (self.names if names is None else names)}
+        calls=[]
+        def read(name):
+            calls.append(str(name));return ('complete bytes for '+str(name)).encode()
+        reader.read=read
+        return reader,calls
+
+    def compare(self,folder,names=None):
+        old,old_calls=self.reader(self.old,names);new,new_calls=self.reader(self.new,names)
+        try:expected=old.directory(folder)
+        except ValueError as error:
+            with self.assertRaisesRegex(ValueError,str(error)):new.directory(folder)
+        else:self.assertEqual(new.directory(folder),expected)
+        self.assertEqual(new_calls,old_calls)
+
+    def test_whole_original_helper_inverse_and_other_bodies_unchanged(self):
+        restored=self.projected
+        for before,after in reversed(self.proof['edits']):
+            self.assertEqual(restored.count(after.encode()),1)
+            restored=restored.replace(after.encode(),before.encode())
+        self.assertEqual(restored,self.raw)
+        self.assertTrue(self.proof['whole_original_byte_inverse_exact'])
+        self.assertTrue(self.proof['complete_directory_reads_unchanged'])
+        self.assertFalse(self.proof['source_or_admission_cache'])
+
+    def test_posix_single_and_double_root_anchors_are_distinct(self):
+        self.compare('/');self.compare('//')
+        reader,calls=self.reader(self.new);reader.directory('/')
+        self.assertNotIn('//a/file',calls)
+        reader,calls=self.reader(self.new);reader.directory('//')
+        self.assertNotIn('/a/file',calls)
+
+    def test_equal_name_descendants_and_similar_prefixes_match_original(self):
+        for folder in ('/a','//a','/ab','/a-b','/a/deep','/a/file'):
+            with self.subTest(folder=folder):self.compare(folder)
+
+    def test_unicode_whitespace_and_literal_components_match_original(self):
+        for folder in ('/世界','/世界/目录','/世界/目','/white space','/a/[literal]'):
+            with self.subTest(folder=folder):self.compare(folder)
+
+    def test_empty_and_noncanonical_directories_keep_original_rejections(self):
+        for folder in ('/missing','relative','/a/../ab','/a/','/a//deep','/a/./deep','/a\\b'):
+            with self.subTest(folder=folder):self.compare(folder)
+
+    def test_complete_many_origin_domain_is_equal_without_irrelevant_path_objects(self):
+        names=['/selected/file'+str(i) for i in range(13)]
+        names+=['/elsewhere'+str(i)+'/value' for i in range(4000)]
+        self.compare('/selected',names)
+        reader,calls=self.reader(self.new,names)
+        with mock.patch.object(self.new,'Path',wraps=Path) as paths:
+            reader.directory('/selected')
+        self.assertEqual(len(calls),13)
+        self.assertLess(paths.call_count,30)
+
+    def test_each_call_reads_every_actual_member_again(self):
+        reader,calls=self.reader(self.new)
+        first=reader.directory('/a');width=len(calls)
+        reader.read=lambda name:(calls.append(str(name)) or b'changed actual bytes')
+        second=reader.directory('/a')
+        self.assertEqual(len(calls),width*2)
+        self.assertEqual(set(first),set(second));self.assertNotEqual(first,second)
+
+    def test_changed_member_inventory_is_not_hidden_by_a_selection_cache(self):
+        reader,calls=self.reader(self.new);first=reader.directory('/a')
+        reader.by_origin['/a/new-file']=['synthetic-copy']
+        second=reader.directory('/a')
+        self.assertEqual(set(second),set(first)|{'new-file'})
+        self.assertIn('/a/new-file',calls)
+
+    def test_actual_read_failure_propagates_without_partial_result(self):
+        reader,calls=self.reader(self.new)
+        def denied(name):raise RuntimeError('actual producer read failed')
+        reader.read=denied
+        with self.assertRaisesRegex(RuntimeError,'actual producer read failed'):reader.directory('/a')
+
+    def test_closed_or_foreign_thread_view_refuses_before_path_selection(self):
+        reader,calls=self.reader(self.new)
+        reader.view.check.side_effect=ValueError('closed or foreign thread')
+        class NoPath:
+            def __str__(self):raise AssertionError('path converted before view check')
+        with self.assertRaisesRegex(ValueError,'closed or foreign thread'):reader.directory(NoPath())
+        self.assertEqual(calls,[])
+
+    def test_changed_original_selection_expression_cannot_be_silently_projected(self):
+        changed=self.raw.replace(b'Path(name).is_relative_to(folder)',b'Path(name) == folder')
+        with self.assertRaisesRegex(ValueError,'one complete explicit reader boundary'):
+            program.cold_directory_projection(changed)
+
+
 if __name__=='__main__':unittest.main()

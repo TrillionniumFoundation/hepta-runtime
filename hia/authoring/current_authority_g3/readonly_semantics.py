@@ -96,12 +96,48 @@ def derive(raw, edits, unchanged=()):
         'whole_original_byte_inverse_exact': True, 'complete_unchanged_functions': list(unchanged)}
 
 
+def cold_directory_projection(raw):
+    """Change only canonical POSIX ancestry selection; retain every read.
+
+    CapturedPaths has already checked each original name with absolute().
+    A directory boundary therefore needs one anchor and separator comparison,
+    not a fresh Path and all its parents for every captured origin. In
+    particular POSIX '/' and '//' remain distinct, as in the original Path
+    predicate. No source, directory, byte or identity admission is cached.
+    """
+    before = '        names = sorted(name for name in self.by_origin if Path(name).is_relative_to(folder))\n'
+    after = ('        base = str(folder)\n'
+             '        prefix = base.rstrip("/") + "/"\n'
+             '        names = sorted(name for name in self.by_origin\n'
+             '            if name == base or (name.startswith(prefix)\n'
+             '                and name.startswith("//") == base.startswith("//")))\n')
+    projected, proof = derive(raw, [(before, after)])
+    old, new = ast.parse(raw), ast.parse(projected)
+    def selected(tree):
+        classes = [n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'CapturedPaths']
+        require(len(classes) == 1, 'one original captured-path reader required')
+        methods = [n for n in classes[0].body if isinstance(n, ast.FunctionDef) and n.name == 'directory']
+        require(len(methods) == 1, 'one original complete-directory method required')
+        return classes[0], methods[0]
+    old_class, old_method = selected(old)
+    new_class, new_method = selected(new)
+    proof.update(canonical_posix_membership_only=True,
+        complete_directory_reads_unchanged=True, source_or_admission_cache=False,
+        original_directory_ast_sha256=pin(ast.dump(old_method, include_attributes=False).encode())['sha256'],
+        current_directory_ast_sha256=pin(ast.dump(new_method, include_attributes=False).encode())['sha256'])
+    new_class.body[new_class.body.index(new_method)] = copy.deepcopy(old_method)
+    require(ast.dump(old, include_attributes=False) == ast.dump(new, include_attributes=False),
+            'directory projection changed another original reader body')
+    return projected, proof
+
+
 class SemanticEvidence:
     def __init__(self, driver, view):
         self.driver, self.view = driver, view
         self.thread = threading.get_ident()
         self.root, self.metadata = view.root, view.source['metadata']
-        self.relations, self.reports = {}, {}
+        self.relations, self.reports = {'offline_directory_selection':
+            driver.helper_projections['readonly_cold_producers.py']}, {}
         for name, row in self.metadata['phases'].items():
             raw = self.read(self.root / 'reports' / (name + '.json'))
             require(pin(raw) == row['qualification'], 'complete original phase report differs: ' + name)
@@ -539,12 +575,15 @@ class Driver:
         self.core_finder=None
         # Helpers are explicit new-reader sources. They are pinned before any
         # code is executed; the seal then binds the entire captured data domain.
-        modules={}; helper_raw={}
+        modules={}; helper_raw={}; self.helper_projections={}
         for name,wanted in HELPERS.items():
             path=self.root/'collector-source'/name; raw=path.read_bytes()
             require(pin(raw)==wanted,'complete pinned offline helper differs')
             helper_raw[name]=raw
-            modules[name]=captured('_fixed_'+name[:-3],path,raw)
+            selected=raw
+            if name=='readonly_cold_producers.py':
+                selected,self.helper_projections[name]=cold_directory_projection(raw)
+            modules[name]=captured('_fixed_'+name[:-3],path,selected)
         self.capsule=modules['readonly_capsule.py']
         self.cold=modules['readonly_cold_producers.py']
         self.programs=modules['readonly_reader_programs.py']

@@ -1,0 +1,23 @@
+{
+  "canonical_posix_membership_only": true,
+  "complete_directory_reads_unchanged": true,
+  "complete_unchanged_functions": [],
+  "current": {
+    "bytes": 13318,
+    "sha256": "26f6b93752ebb7662dbd02a94972a589f387bdb422b379e08b0a33d06b73932b"
+  },
+  "current_directory_ast_sha256": "b0e48aecc32d28c287d4f1d3c76ca475f621d1ac17e084f3c665affd5b6ccb0d",
+  "edits": [
+    [
+      "        names = sorted(name for name in self.by_origin if Path(name).is_relative_to(folder))\n",
+      "        base = str(folder)\n        prefix = base.rstrip(\"/\") + \"/\"\n        names = sorted(name for name in self.by_origin\n            if name == base or (name.startswith(prefix)\n                and name.startswith(\"//\") == base.startswith(\"//\")))\n"
+    ]
+  ],
+  "original": {
+    "bytes": 13164,
+    "sha256": "1d8166728737bb2bcbc274e464ce7d4b6668ee9b4aaf2643e0295b1bebe794b5"
+  },
+  "original_directory_ast_sha256": "363a1f88b2e1b22e5bce5fa4411dcaf23b63f7c2f80f02a291e6526bd986e095",
+  "source_or_admission_cache": false,
+  "whole_original_byte_inverse_exact": true
+}

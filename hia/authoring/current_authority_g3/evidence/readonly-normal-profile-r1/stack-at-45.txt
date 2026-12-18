@@ -1,0 +1,39 @@
+  File "<string>", line 24, in <module>
+    exec(compile(r,p,"exec",dont_inherit=True),{"__name__":"__main__","__file__":p})
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantics-4bdbd006-r3.py", line 824, in <module>
+    if __name__=='__main__': main()
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantics-4bdbd006-r3.py", line 818, in main
+    else:result=driver.read_capture(args.capture,args.capture/'source',args.source_sha256)
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantics-4bdbd006-r3.py", line 768, in read_capture
+    return self.capsule.read_semantics(capture,pins_sha,action,observation=observation)
+  File "/home/qq/hia-current-service-a205-v2/readonly-capture-fe512d82-new-origin-r3/capture/collector-source/readonly_capsule.py", line 409, in read_semantics
+    result = action(view)
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantics-4bdbd006-r3.py", line 764, in action
+    result=state.evaluate()
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantics-4bdbd006-r3.py", line 509, in evaluate
+    self.cohorts(); composition=self.composition(); self.source_views()
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantics-4bdbd006-r3.py", line 205, in cohorts
+    self.serial = self.reader_modules['serial'].SerialEvidence(self.owner, Path(serial['directory']),
+  File "/home/qq/hia-current-service-a205-v2/authority-cache-fe512d82-new-origin-r1/author-repository/hia/authoring/current_authority_g3/serial_readback.py", line 143, in __init__
+    pair_name = "scripts/public_current_paired_audit.py"
+  File "/home/qq/hia-current-service-a205-v2/authority-cache-fe512d82-new-origin-r1/author-repository/hia/authoring/current_authority_g3/serial_readback.py", line 263, in check_graph
+    graph = json.loads(self.graph_raw, object_pairs_hook=self.api.unique)
+  File "/home/qq/hia-current-service-a205-v2/authority-cache-fe512d82-new-origin-r1/author-repository/hia/authoring/current_authority_g3/packing_readback.py", line 382, in member
+    require(record["original_native_manifest"] == {"path": str(original_path), **pin(original_raw)}
+  File "/home/qq/hia-current-service-a205-v2/readonly-capture-fe512d82-new-origin-r3/capture/collector-source/readonly_cold_producers.py", line 232, in admit_inner
+    self.recheck()
+  File "/home/qq/hia-current-service-a205-v2/readonly-capture-fe512d82-new-origin-r3/capture/collector-source/readonly_cold_producers.py", line 238, in recheck
+    item.recheck()
+  File "/home/qq/hia-current-service-a205-v2/readonly-capture-fe512d82-new-origin-r3/capture/collector-source/readonly_cold_producers.py", line 140, in recheck
+    require(self.paths.directory(self.folder) == self.rows == self.expected,
+  File "/home/qq/hia-current-service-a205-v2/readonly-capture-fe512d82-new-origin-r3/capture/collector-source/readonly_cold_producers.py", line 121, in directory
+    names = sorted(name for name in self.by_origin if Path(name).is_relative_to(folder))
+  File "/home/qq/hia-current-service-a205-v2/readonly-capture-fe512d82-new-origin-r3/capture/collector-source/readonly_cold_producers.py", line 121, in <genexpr>
+    names = sorted(name for name in self.by_origin if Path(name).is_relative_to(folder))
+  File "/home/qq/hia-root-a205-cold/python31410-preparation-v1/distribution/lib/python3.14/pathlib/__init__.py", line 503, in is_relative_to
+    return other == self or other in self.parents
+  File "<frozen _collections_abc>", line 1027, in __contains__
+  File "/home/qq/hia-root-a205-cold/python31410-preparation-v1/distribution/lib/python3.14/pathlib/__init__.py", line 220, in __eq__
+    return self._str_normcase == other._str_normcase and self.parser is other.parser
+  File "/home/qq/hia-root-a205-cold/python31410-preparation-v1/distribution/lib/python3.14/pathlib/__init__.py", line 205, in _str_normcase
+    self._str_normcase_cached = str(self)
