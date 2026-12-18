@@ -1,0 +1,136 @@
+{
+  "actual_current_target": {
+    "commit": "ffce39e100f3d6d1faae7868f36de835e13ecd9e",
+    "tree": "83afe9c8e142b3e931080639ec8490ac9a89eab9"
+  },
+  "files": {
+    "native_source_controls.py": {
+      "current": {
+        "bytes": 14510,
+        "sha256": "201c65588f1a4ba92e866d40b63f65e54c1dccce40ec8285979db69be07ea318"
+      },
+      "edits": [],
+      "original": {
+        "bytes": 14510,
+        "sha256": "201c65588f1a4ba92e866d40b63f65e54c1dccce40ec8285979db69be07ea318"
+      },
+      "whole_original_source_inverse_exact": true
+    },
+    "qualify_current.py": {
+      "current": {
+        "bytes": 34249,
+        "sha256": "47789a0b5a3945d00315fdb1969aa3d7d383224357e5ee44f5a4d271b2b583e7"
+      },
+      "edits": [
+        [
+          "SELF = 'authoring/current_catalog137_v1/qualify_current.py'",
+          "SELF = 'authoring/current_catalog137_6b_v2/qualify_current.py'"
+        ],
+        [
+          "TARGET = '17b655c42f2b6c06eed118d12d8e0dd7896eeea6'",
+          "TARGET = 'ffce39e100f3d6d1faae7868f36de835e13ecd9e'"
+        ],
+        [
+          "TREE = '21745b67a0a957c31bf5f3677355968c9cfb659b'",
+          "TREE = '83afe9c8e142b3e931080639ec8490ac9a89eab9'\nCLASSIFICATION_TARGET = '17b655c42f2b6c06eed118d12d8e0dd7896eeea6'\nCURRENT_INPUTS = {'src/mcp/hia_contract.rs': {'bytes': 22178, 'sha256': 'aac863bb21da4010c532c7838ee3d1817309dcc103fc665f7bff49fb7421dc96'}, 'src/mcp/hia_tool_catalog.json': {'bytes': 451039, 'sha256': '6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18'}, 'src/mcp/server.rs': {'bytes': 192431, 'sha256': '7165f644f031227cc10880d45140191d6c60f1c19b98415dc8eca742504b73a2'}}"
+        ],
+        [
+          "def declaration_asset(observations, names):\n",
+          "def current_classification_inputs(author, captured, names_raw):\n    \"\"\"Reprove the unchanged 137-name program from this exact current input set.\n\n    The historical classification owner and generated HIA bytes keep their old\n    identity. Only these three complete Rust/catalog inputs have an explicit\n    successor; every other author's input retains its original exact pin.\n    \"\"\"\n    require(set(CURRENT_INPUTS) == {'src/mcp/server.rs', 'src/mcp/hia_contract.rs',\n                                  'src/mcp/hia_tool_catalog.json'},\n            'closed current classification successor required')\n    require(set(captured) == set(author.PINS), 'complete original classification input domain required')\n    for name, original in author.PINS.items():\n        expected = CURRENT_INPUTS.get(name, {'bytes': original[0], 'sha256': original[1]})\n        require(pin(captured[name]) == expected, 'exact current classification input differs: ' + name)\n    names = author.names_from(captured)\n    require(names['target_commit'] == CLASSIFICATION_TARGET\n            and author.encode(names) == names_raw,\n            'current metadata changed the historical HIA classification domain')\n    return {'schema': 'hepta.runtime.current137-classification-successor.6b-v2',\n            'classification_origin': CLASSIFICATION_TARGET,\n            'actual_metadata_target': {'commit': TARGET, 'tree': TREE},\n            'inputs': {name: pin(raw) for name, raw in sorted(captured.items())},\n            'classification_bytes': pin(names_raw),\n            'unchanged_bound_HIA_program': True,\n            'tool_declaration_schemas_reused': False}\n\n\ndef declaration_asset(observations, names):\n"
+        ],
+        [
+          "and names['target_commit'] == TARGET, 'current name-only source contract required')",
+          "and names['target_commit'] == CLASSIFICATION_TARGET, 'exact retained name-only source contract required')"
+        ],
+        [
+          "    originals = {name: capture.take(runtime.parent / name, {'bytes': size, 'sha256': sha})\n                 for name, (size, sha) in author_module.PINS.items()}\n    require(author_module.encode(author_module.names_from(originals)) == sources[NAMES],\n            'current bound classification source no longer matches actual Rust source')\n",
+          "    originals = {name: git_raw(capture, runtime.parent, args.runtime_commit, name)\n                 for name in author_module.PINS}\n    classification_successor = current_classification_inputs(author_module, originals, sources[NAMES])\n"
+        ],
+        [
+          "'schema': 'hepta.runtime.current137-native-policy-qualification.v1'",
+          "'schema': 'hepta.runtime.current137-native-policy-qualification.6b-v2'"
+        ],
+        [
+          "        'source_binding': pin(binding_raw), 'source_inverse': inverse,\n",
+          "        'source_binding': pin(binding_raw), 'source_inverse': inverse,\n        'classification_successor': classification_successor,\n"
+        ],
+        [
+          "'schema': 'hepta.runtime.current137-original-phase-processes.v1'",
+          "'schema': 'hepta.runtime.current137-original-phase-processes.6b-v2'"
+        ]
+      ],
+      "original": {
+        "bytes": 32172,
+        "sha256": "f55e5e36e63e0eaa5ce0599109030db65ba82eb5cb1cb769ba932f54c1eb9577"
+      },
+      "whole_original_source_inverse_exact": true
+    },
+    "reference/capture_current137.py": {
+      "current": {
+        "bytes": 12685,
+        "sha256": "2064e9bafbf7d35a81ffb35721cba72f30a672b6e4c0bbe3a7c618bf6b58567f"
+      },
+      "edits": [
+        [
+          "TARGET = \"17b655c42f2b6c06eed118d12d8e0dd7896eeea6\"",
+          "TARGET = \"ffce39e100f3d6d1faae7868f36de835e13ecd9e\""
+        ],
+        [
+          "TREE = \"21745b67a0a957c31bf5f3677355968c9cfb659b\"",
+          "TREE = \"83afe9c8e142b3e931080639ec8490ac9a89eab9\""
+        ],
+        [
+          "choices=(\"operator-current137-v1\",)",
+          "choices=(\"operator-current137-6b-v2\",)"
+        ],
+        [
+          "a.execution_profile == \"operator-current137-v1\"",
+          "a.execution_profile == \"operator-current137-6b-v2\""
+        ],
+        [
+          "\"schema\": \"hepta.runtime.current137-catalog-reference.v2\"",
+          "\"schema\": \"hepta.runtime.current137-catalog-reference.6b-v3\""
+        ]
+      ],
+      "original": {
+        "bytes": 12676,
+        "sha256": "c7bc8ad63a5bc0891b9010cded5e6af8deba26edcc5b592969119cf7b778a58c"
+      },
+      "whole_original_source_inverse_exact": true
+    },
+    "reference/main.rs": {
+      "current": {
+        "bytes": 796,
+        "sha256": "5af38c4e57a08a9aeb08551552850da60cb521cfd44f2d666dc4cea66f293132"
+      },
+      "edits": [],
+      "original": {
+        "bytes": 796,
+        "sha256": "5af38c4e57a08a9aeb08551552850da60cb521cfd44f2d666dc4cea66f293132"
+      },
+      "whole_original_source_inverse_exact": true
+    },
+    "reference/observer.rs": {
+      "current": {
+        "bytes": 3393,
+        "sha256": "84d7aa94ef76fb61f35af0b4f6899da8a9e91740bf4cdd4d086910cbf6fb4f74"
+      },
+      "edits": [
+        [
+          "\"target_commit\": \"17b655c42f2b6c06eed118d12d8e0dd7896eeea6\"",
+          "\"target_commit\": \"ffce39e100f3d6d1faae7868f36de835e13ecd9e\""
+        ]
+      ],
+      "original": {
+        "bytes": 3393,
+        "sha256": "b56d92b538316e9dbf581161488940299cbaf1469e9d470e43617d8c19e7be85"
+      },
+      "whole_original_source_inverse_exact": true
+    }
+  },
+  "native_calls": 0,
+  "original_paths": "hia/authoring/current_catalog137_v1",
+  "previous_author": "96b4218ba12e4903d0d3772cffaeaaf6519e1150",
+  "schema": "hepta.runtime.current137-complete-qualification-source-successor.6b-v2",
+  "source_only": true
+}
