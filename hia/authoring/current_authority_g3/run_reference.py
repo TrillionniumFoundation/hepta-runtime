@@ -24,7 +24,7 @@ ORIGINAL = "authoring/current_authority_reference"
 ORIGINAL_PIN = {"bytes": 26614, "sha256": "49d68c096fda8ce8d7aff4050f2fd65ade9104c009f30e1ba3697192865b8cdc"}
 INPUT_PIN = {"bytes": 8827, "sha256": "4906ab51eca4be5d009c8e5fb84b42dcb8ad12eaec99acf5344ad98866ef9070"}
 IO_PIN = {"bytes": 13448, "sha256": "fdf15bed67c821e94b586c9fbabb0b5ad59dee814e1de44b417acc8dfe8206b2"}
-RUNTIME = {"commit": "f5cf6fafabdd3355f4145bb950c7a80f2ac85ebc", "tree": "7f32f8bbd94cbdfe173f1a6b8d1b1abcb51e8559"}
+RUNTIME = {"commit": "fe512d82019e6b93007c01875e2d7b145153068b", "tree": "73b11b4ec83b547f57def3f6fe5dae6ddea3f461"}
 CURRENT_MAIN = {"bytes": 13019, "sha256": "e9a8954e641a8f126d385b7bc62d06a21a7b6a727fb7db6dfe1be0a9dccfad8a",
                 "git_blob": "3425f304916dd268a2cef0ec126b3826cfffacd6", "mode": "100644"}
 

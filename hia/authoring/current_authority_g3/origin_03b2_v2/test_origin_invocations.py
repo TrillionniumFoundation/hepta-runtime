@@ -148,6 +148,25 @@ class OriginInvocationTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "argument vector"):
                     self.admit()
 
+    def test_explicit_reference_tuple_preserves_all_original_rust_bodies(self):
+        relation = json.loads((HERE / "REFERENCE_SOURCE_RELATION.json").read_bytes())
+        raw = (HERE.parent / "run_reference.py").read_bytes()
+        self.assertEqual(packing.pin(raw), relation["current"])
+        inverse = raw.decode()
+        for previous, current in reversed(relation["edits"]):
+            self.assertEqual(inverse.count(current), 1)
+            inverse = inverse.replace(current, previous, 1)
+        self.assertEqual(packing.pin(inverse.encode()), relation["previous"])
+        functions = lambda source: [ast.dump(node, include_attributes=False)
+            for node in ast.parse(source).body if isinstance(node, ast.FunctionDef)]
+        self.assertEqual(functions(raw), functions(inverse))
+        reference = load("run_reference.py")
+        self.assertEqual(reference.RUNTIME, relation["new_runtime"])
+        self.assertEqual(reference.CURRENT_MAIN["sha256"], relation["current_comparison_source"]["sha256"])
+        self.assertEqual(relation["original_rows"], 243)
+        self.assertEqual(relation["original_rust_build_seconds"], 300)
+        self.assertEqual(relation["original_replay_seconds"], [60, 60, 60])
+
 
 if __name__ == "__main__":
     unittest.main()
