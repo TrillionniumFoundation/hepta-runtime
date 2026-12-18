@@ -8,6 +8,10 @@ use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 
 use super::config::{runtime_config, ExecutionMode, Platform, RuntimeConfig};
+use crate::mcp::hia_provider::{
+	CompletePipelineSourceProfile, HostedScalarObjectOwnerProfile, HostedScalarObjectProfile,
+	HostedScalarObjectProofProfile, TypedScalarWorkspaceProfile,
+};
 use crate::utils::json_size::serialized_json_size;
 
 const MAX_HOST_ENTRIES: usize = 256;
@@ -29,7 +33,33 @@ struct EffectiveConfigSummary<'a> {
 	target_probe_performed: bool,
 	controller: ControllerSummary,
 	hosts: Vec<HostSummary<'a>>,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	hia_worker: Option<HiaWorkerSummary<'a>>,
 	limits: SummaryLimits,
+}
+
+#[derive(Serialize)]
+struct HiaWorkerSummary<'a> {
+	scope: &'static str,
+	host: &'a str,
+	registered_contract: &'static str,
+	worker_probe_performed: bool,
+	installed_identity_verified: bool,
+	selected_profiles: HiaProfileSummary,
+}
+
+#[derive(Serialize)]
+struct HiaProfileSummary {
+	worker_release: bool,
+	native_helpers: bool,
+	selfhost_compiler: bool,
+	selfhost_delivery: bool,
+	selfhost_execution: bool,
+	typed_scalar_workspace: Option<TypedScalarWorkspaceProfile>,
+	complete_pipeline_source: Option<CompletePipelineSourceProfile>,
+	hosted_scalar_object: Option<HostedScalarObjectProfile>,
+	hosted_scalar_object_owner: Option<HostedScalarObjectOwnerProfile>,
+	hosted_scalar_object_proof: Option<HostedScalarObjectProofProfile>,
 }
 
 #[derive(Serialize)]
@@ -107,6 +137,32 @@ fn render_effective_config(config: Result<&RuntimeConfig>) -> Result<String> {
 				&& host.checkpoint_binary_sha256.is_some(),
 		})
 		.collect();
+	// Config validation has already bound the alias and complete selections.
+	// Observe no files or workers here: this path must remain usable while
+	// HIA execution/discovery is unavailable. Hidden paths and pins stay hidden.
+	let hia_worker = config.hia_worker.as_ref().map(|profile| HiaWorkerSummary {
+		scope: "configured_profile_only",
+		host: &profile.host,
+		registered_contract: if crate::mcp::hia_contract::C703_CONTRACT_SELECTED {
+			"c703-native-v1"
+		} else {
+			"default"
+		},
+		worker_probe_performed: false,
+		installed_identity_verified: false,
+		selected_profiles: HiaProfileSummary {
+			worker_release: profile.worker_release_manifest.is_some(),
+			native_helpers: profile.native_helpers_manifest.is_some(),
+			selfhost_compiler: profile.selfhost_compiler_manifest.is_some(),
+			selfhost_delivery: profile.selfhost_delivery_profile.is_some(),
+			selfhost_execution: profile.selfhost_execution_profile.is_some(),
+			typed_scalar_workspace: profile.typed_scalar_workspace_profile,
+			complete_pipeline_source: profile.complete_pipeline_source_profile,
+			hosted_scalar_object: profile.hosted_scalar_object_profile,
+			hosted_scalar_object_owner: profile.hosted_scalar_object_owner_profile,
+			hosted_scalar_object_proof: profile.hosted_scalar_object_proof_profile,
+		},
+	});
 	// This DTO is an allowlist. Serializing RuntimeConfig and removing selected
 	// keys would expose new configuration fields by default. No digest is offered:
 	// even a hash of hidden policy can become an oracle for low-entropy secrets.
@@ -122,6 +178,7 @@ fn render_effective_config(config: Result<&RuntimeConfig>) -> Result<String> {
 			file_workspace_roots_configured: !config.controller_workspace_roots.is_empty(),
 		},
 		hosts,
+		hia_worker,
 		limits: SummaryLimits {
 			concurrent_execution: "unbounded_by_runtime",
 			maximum_summary_host_entries: MAX_HOST_ENTRIES,

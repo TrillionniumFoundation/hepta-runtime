@@ -50,6 +50,279 @@ fn result(config: &RuntimeConfig) -> Value {
 	serde_json::from_str(&render_effective_config(Ok(config)).unwrap()).unwrap()
 }
 
+fn hia_config() -> RuntimeConfig {
+	let mut config = config();
+	let host = config.hosts.get_mut("primary").unwrap();
+	host.allowed_cwd_prefixes = vec!["/SECRET_HIA_ROOT".into()];
+	host.allowed_read_path_prefixes = vec!["/SECRET_HIA_ROOT".into()];
+	host.allowed_write_path_prefixes = vec!["/SECRET_HIA_ROOT".into()];
+	config.hia_worker = Some(
+		serde_json::from_value(json!({
+			"host": "primary",
+			"python_executable": "/SECRET_HIA_ROOT/python",
+			"working_directory": "/SECRET_HIA_ROOT/install",
+			"state_root": "/SECRET_HIA_ROOT/state",
+			"artifact_roots": ["/SECRET_HIA_ROOT/input"],
+			"worker_sha256": "a".repeat(64),
+			"backend_sha256": "b".repeat(64),
+			"catalog_sha256": crate::mcp::hia_contract::catalog_sha256()
+		}))
+		.unwrap(),
+	);
+	config
+}
+
+#[test]
+fn effective_config_hia_reports_configuration_without_probing_installation() {
+	let config = hia_config();
+	config.validate().unwrap();
+	let encoded = render_effective_config(Ok(&config)).unwrap();
+	let summary: Value = serde_json::from_str(&encoded).unwrap();
+	let hia = &summary["hia_worker"];
+	assert_eq!(hia["scope"], "configured_profile_only");
+	assert_eq!(hia["host"], "primary");
+	assert_eq!(
+		hia["registered_contract"],
+		if crate::mcp::hia_contract::C703_CONTRACT_SELECTED {
+			"c703-native-v1"
+		} else {
+			"default"
+		}
+	);
+	assert_eq!(hia["worker_probe_performed"], false);
+	assert_eq!(hia["installed_identity_verified"], false);
+	assert_eq!(
+		hia["selected_profiles"],
+		json!({
+			"worker_release": false,
+			"native_helpers": false,
+			"selfhost_compiler": false,
+			"selfhost_delivery": false,
+			"selfhost_execution": false,
+			"typed_scalar_workspace": null,
+			"complete_pipeline_source": null,
+			"hosted_scalar_object": null,
+			"hosted_scalar_object_owner": null,
+			"hosted_scalar_object_proof": null
+		})
+	);
+	for forbidden in [
+		"SECRET_",
+		"sha256",
+		"fingerprint",
+		"python_executable",
+		"working_directory",
+		"state_root",
+		"artifact_roots",
+	] {
+		assert!(!encoded.contains(forbidden), "unexpected {forbidden}");
+	}
+	let profile = config.hia_worker.as_ref().unwrap();
+	for digest in [
+		&profile.worker_sha256,
+		&profile.backend_sha256,
+		&profile.catalog_sha256,
+	] {
+		assert!(!encoded.contains(digest.as_str()));
+	}
+}
+
+#[test]
+fn effective_config_hia_hidden_installation_values_do_not_change_projection() {
+	let mut original = hia_config();
+	let profile = original.hia_worker.as_mut().unwrap();
+	profile.native_helpers_manifest = Some("/SECRET_HIA_ROOT/helpers.json".into());
+	profile.native_helpers_sha256 = Some("c".repeat(64));
+	profile.selfhost_compiler_manifest = Some("/SECRET_HIA_ROOT/compiler.json".into());
+	profile.selfhost_compiler_sha256 = Some("d".repeat(64));
+	profile.selfhost_delivery_profile = Some("selfhost-scalar-shared-v1".into());
+	profile.selfhost_execution_profile = Some("selfhost-scalar-shared-execution-v1".into());
+	original.validate().unwrap();
+	let before = render_effective_config(Ok(&original)).unwrap();
+	let mut changed = original.clone();
+	let profile = changed.hia_worker.as_mut().unwrap();
+	profile.python_executable = "/SECRET_HIA_ROOT/other-python".into();
+	profile.working_directory = "/SECRET_HIA_ROOT/other-install".into();
+	profile.state_root = "/SECRET_HIA_ROOT/other-state".into();
+	profile.artifact_roots = vec!["/SECRET_HIA_ROOT/other-input".into()];
+	profile.worker_sha256 = "e".repeat(64);
+	profile.backend_sha256 = "f".repeat(64);
+	profile.native_helpers_manifest = Some("/SECRET_HIA_ROOT/other-helpers.json".into());
+	profile.native_helpers_sha256 = Some("0".repeat(64));
+	profile.selfhost_compiler_manifest = Some("/SECRET_HIA_ROOT/other-compiler.json".into());
+	profile.selfhost_compiler_sha256 = Some("1".repeat(64));
+	changed.validate().unwrap();
+	assert_eq!(before, render_effective_config(Ok(&changed)).unwrap());
+	let summary = result(&changed);
+	let selected = &summary["hia_worker"]["selected_profiles"];
+	for name in [
+		"native_helpers",
+		"selfhost_compiler",
+		"selfhost_delivery",
+		"selfhost_execution",
+	] {
+		assert_eq!(selected[name], true);
+	}
+}
+
+#[test]
+fn effective_config_hia_native_selection_does_not_grant_execution_permission() {
+	let mut config = hia_config();
+	let host = config.hosts.get_mut("primary").unwrap();
+	host.execution_mode = ExecutionMode::Operator;
+	host.allow_execute = false;
+	host.allow_write = false;
+	let profile = config.hia_worker.as_mut().unwrap();
+	profile.worker_release_manifest = Some("/SECRET_HIA_ROOT/release.json".into());
+	profile.worker_release_sha256 = Some("c".repeat(64));
+	profile.worker_release_ledger_config = Some("/SECRET_HIA_ROOT/ledger.json".into());
+	profile.worker_release_ledger_sha256 = Some("d".repeat(64));
+	config.validate().unwrap();
+	let summary = result(&config);
+	assert_eq!(
+		summary["hia_worker"]["selected_profiles"]["worker_release"],
+		true
+	);
+	assert_eq!(summary["hia_worker"]["worker_probe_performed"], false);
+	assert_eq!(summary["hia_worker"]["installed_identity_verified"], false);
+	let permissions = &summary["hosts"][1]["permissions"];
+	assert_eq!(permissions["allow_execute"], false);
+	assert_eq!(permissions["allow_write"], false);
+	assert_eq!(summary["policy_mutation_supported"], false);
+}
+
+#[test]
+fn effective_config_hia_arm_profiles_are_finite_configuration_selections() {
+	for (target, expected) in [
+		(
+			HostedScalarObjectProfile::MacosArm64ScalarV1,
+			"hepta.hia.program.macos-arm64-scalar-object-hosted.v1",
+		),
+		(
+			HostedScalarObjectProfile::AndroidArm64ScalarV1,
+			"hepta.hia.program.android-arm64-scalar-object-hosted.v1",
+		),
+	] {
+		let mut config = hia_config();
+		let profile = config.hia_worker.as_mut().unwrap();
+		profile.hosted_scalar_object_profile = Some(target);
+		profile.hosted_scalar_object_proof_profile =
+			Some(HostedScalarObjectProofProfile::SuppliedObjectSemanticsV1);
+		profile.hosted_scalar_object_owner_profile =
+			Some(HostedScalarObjectOwnerProfile::NativeLoweringV1);
+		profile.hosted_scalar_object_lowering_manifest =
+			Some("/SECRET_HIA_ROOT/lowering.json".into());
+		profile.hosted_scalar_object_lowering_manifest_sha256 = Some("c".repeat(64));
+		profile.hosted_scalar_object_container_manifest =
+			Some("/SECRET_HIA_ROOT/container.json".into());
+		profile.hosted_scalar_object_container_manifest_sha256 = Some("d".repeat(64));
+		if crate::mcp::hia_contract::C703_CONTRACT_SELECTED {
+			assert_eq!(
+				render_effective_config(Ok(&config))
+					.unwrap_err()
+					.to_string(),
+				UNAVAILABLE
+			);
+		} else {
+			config.validate().unwrap();
+			let summary = result(&config);
+			let hia = &summary["hia_worker"];
+			assert_eq!(hia["selected_profiles"]["hosted_scalar_object"], expected);
+			assert_eq!(
+				hia["selected_profiles"]["hosted_scalar_object_owner"],
+				"hepta.hia.program.arm64-scalar-hia-lowering-object.v1"
+			);
+			assert_eq!(
+				hia["selected_profiles"]["hosted_scalar_object_proof"],
+				"hepta.hia.arm64-scalar-supplied-object-semantics.v1"
+			);
+			assert_eq!(hia["worker_probe_performed"], false);
+			assert_eq!(hia["installed_identity_verified"], false);
+		}
+	}
+}
+
+#[test]
+fn effective_config_hia_typed_selection_requires_complete_validated_profile() {
+	let mut config = hia_config();
+	let profile = config.hia_worker.as_mut().unwrap();
+	profile.typed_scalar_workspace_profile = Some(TypedScalarWorkspaceProfile::ThreeOwnerElfV1);
+	assert_eq!(
+		render_effective_config(Ok(&config))
+			.unwrap_err()
+			.to_string(),
+		UNAVAILABLE
+	);
+	let profile = config.hia_worker.as_mut().unwrap();
+	profile.typed_scalar_workspace_graph_manifest = Some("/SECRET_HIA_ROOT/graph.json".into());
+	profile.typed_scalar_workspace_graph_manifest_sha256 = Some("c".repeat(64));
+	profile.typed_scalar_workspace_object_manifest = Some("/SECRET_HIA_ROOT/object.json".into());
+	profile.typed_scalar_workspace_object_manifest_sha256 = Some("d".repeat(64));
+	profile.typed_scalar_workspace_linker_manifest = Some("/SECRET_HIA_ROOT/linker.json".into());
+	profile.typed_scalar_workspace_linker_manifest_sha256 = Some("e".repeat(64));
+	if crate::mcp::hia_contract::C703_CONTRACT_SELECTED {
+		assert_eq!(
+			render_effective_config(Ok(&config))
+				.unwrap_err()
+				.to_string(),
+			UNAVAILABLE
+		);
+	} else {
+		config.validate().unwrap();
+		let summary = result(&config);
+		assert_eq!(
+			summary["hia_worker"]["selected_profiles"]["typed_scalar_workspace"],
+			"hepta.hia.agent.typed-scalar-workspace-elf.v1"
+		);
+		assert_eq!(summary["hia_worker"]["installed_identity_verified"], false);
+	}
+}
+
+#[test]
+fn effective_config_hia_incomplete_private_selection_is_redacted() {
+	let mut config = hia_config();
+	config.hia_worker.as_mut().unwrap().native_helpers_manifest =
+		Some("/SECRET_HIA_ROOT/INCOMPLETE_MANIFEST.json".into());
+	let error = render_effective_config(Ok(&config)).unwrap_err();
+	assert_eq!(error.to_string(), UNAVAILABLE);
+	assert!(!format!("{error:?}").contains("SECRET_"));
+}
+
+#[test]
+fn effective_config_hia_retention_checks_actual_projection_and_exact_identity() {
+	use super::super::request_results::safe_effective_config_summary;
+	let expected = result(&hia_config());
+	assert!(safe_effective_config_summary(&expected, &expected));
+	let legacy = result(&config());
+	assert!(safe_effective_config_summary(&legacy, &legacy));
+	for (pointer, value) in [
+		("/hia_worker/host", json!("gpu")),
+		("/hia_worker/registered_contract", json!("different")),
+		("/hia_worker/worker_probe_performed", json!(true)),
+		("/hia_worker/installed_identity_verified", json!(true)),
+		("/hia_worker/selected_profiles/worker_release", json!(true)),
+		("/hia_worker", Value::Null),
+	] {
+		let mut changed = expected.clone();
+		*changed.pointer_mut(pointer).unwrap() = value;
+		assert!(!safe_effective_config_summary(&changed, &expected));
+	}
+	assert!(!safe_effective_config_summary(&legacy, &expected));
+	assert!(!safe_effective_config_summary(&expected, &legacy));
+	// Independent allowlists still fail closed if a future projection adds a
+	// private field; matching the cached projection alone does not admit it.
+	for pointer in ["", "/hia_worker", "/hia_worker/selected_profiles"] {
+		let mut changed = expected.clone();
+		changed
+			.pointer_mut(pointer)
+			.unwrap()
+			.as_object_mut()
+			.unwrap()
+			.insert("private_path".into(), json!("/SECRET_HIA_ROOT/hidden"));
+		assert!(!safe_effective_config_summary(&changed, &changed));
+	}
+}
+
 #[test]
 fn effective_config_parameters_accept_only_empty_object() {
 	assert!(serde_json::from_value::<EffectiveConfigParams>(json!({})).is_ok());
@@ -437,4 +710,41 @@ fn effective_config_cache_microbenchmark_six_and_256_hosts() {
 			})
 		);
 	}
+}
+
+#[test]
+fn effective_config_hia_complete_source_selection_keeps_private_inputs_redacted() {
+	use crate::mcp::hia_provider::CompletePipelineSourceProfile;
+	let mut config = hia_config();
+	let profile = config.hia_worker.as_mut().unwrap();
+	profile.complete_pipeline_source_profile = Some(CompletePipelineSourceProfile::SourceObjectV1);
+	profile.complete_pipeline_source_root = Some(profile.working_directory.clone());
+	profile.complete_pipeline_source_manifest = Some("/SECRET_HIA_ROOT/pipeline/build.json".into());
+	profile.complete_pipeline_source_manifest_sha256 = Some("c".repeat(64));
+	profile.complete_pipeline_source_cold_report = Some("/SECRET_HIA_ROOT/cold.json".into());
+	profile.complete_pipeline_source_cold_report_sha256 = Some("d".repeat(64));
+	if crate::mcp::hia_contract::C703_CONTRACT_SELECTED {
+		assert_eq!(
+			render_effective_config(Ok(&config))
+				.unwrap_err()
+				.to_string(),
+			UNAVAILABLE
+		);
+		return;
+	}
+	config.validate().unwrap();
+	let encoded = render_effective_config(Ok(&config)).unwrap();
+	let summary: Value = serde_json::from_str(&encoded).unwrap();
+	assert_eq!(
+		summary["hia_worker"]["selected_profiles"]["complete_pipeline_source"],
+		"hepta.hia.agent.complete-pipeline-source-object.v1"
+	);
+	assert_eq!(summary["hia_worker"]["installed_identity_verified"], false);
+	assert_eq!(summary["hia_worker"]["worker_probe_performed"], false);
+	assert!(!encoded.contains("SECRET_"));
+	assert!(!encoded.contains(&"c".repeat(64)));
+	assert!(!encoded.contains(&"d".repeat(64)));
+	assert!(!encoded.contains("source_manifest"));
+	assert!(!encoded.contains("cold_report"));
+	assert!(super::super::request_results::safe_effective_config_summary(&summary, &summary));
 }

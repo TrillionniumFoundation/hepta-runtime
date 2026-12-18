@@ -143,7 +143,7 @@ class BuildContractProfileTests(unittest.TestCase):
         # scoped scalar-call checker method to its reviewed output schema.
         # The explicit C703 build contract remains a distinct, unchanged file.
         expected = {
-            "default": "96718468897a64b9518bb886ce846f23319c9f446d4f87f97e67d57607abe771",
+            "default": "4a5af01c70c6b7ff4161b9c359698aa60c591b4f34b0904aaffcd9528c398abf",
             "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
         }
         for profile, pin in expected.items():
@@ -176,6 +176,14 @@ class BuildContractProfileTests(unittest.TestCase):
                         self.assertNotIn(method, methods)
                         methods.insert(methods.index("independent_selfhost_scalar_shared_validation"),
                                        method)
+                if tool["name"] in {"hia_candidate", "hia_verify", "hia_emit"}:
+                    self.assertTrue(actual["description"].startswith(expected["description"] + " "))
+                    actual["description"] = expected["description"]
+                if tool["name"] in {"hia_verify", "hia_emit"}:
+                    source_branch, = actual["outputSchema"]["properties"]["result"]["allOf"]
+                    self.assertEqual(source_branch["if"], {
+                        "required": ["complete_pipeline_source_profile"]})
+                    actual["outputSchema"]["properties"]["result"] = source_branch["else"]
                 self.assertEqual(actual, expected)
         status = current["hia_slot_status"]
         self.assertEqual(set(status["inputSchema"]["required"]),
@@ -200,6 +208,10 @@ class BuildContractProfileTests(unittest.TestCase):
             with self.subTest(tool=name):
                 result = next(tool for tool in tools if tool["name"] == name)[
                     "outputSchema"]["properties"]["result"]
+                source_branch, = result["allOf"]
+                self.assertEqual(source_branch["if"], {
+                    "required": ["complete_pipeline_source_profile"]})
+                result = source_branch["else"]
                 branch, = result["allOf"]
                 self.assertEqual(branch["if"], {
                     "required": ["typed_scalar_workspace_profile"]})
@@ -213,6 +225,51 @@ class BuildContractProfileTests(unittest.TestCase):
                 # Removing only the explicitly added method must recover the
                 # complete original leaf/ARM schema with its independent pin.
                 self.assertEqual(hashlib.sha256(canonical(original)).hexdigest(), pin)
+
+    def test_complete_source_profile_preserves_the_exact_prior_result_branch(self):
+        import hashlib
+        parent_raw = (ROOT / "src/mcp/hia_tool_catalog_retained_967184_v1.json").read_bytes()
+        self.assertEqual(len(parent_raw), 349477)
+        self.assertEqual(hashlib.sha256(parent_raw).hexdigest(),
+                         "96718468897a64b9518bb886ce846f23319c9f446d4f87f97e67d57607abe771")
+        parent = {tool["name"]: tool for tool in json.loads(parent_raw)["tools"]}
+        current = {tool["name"]: tool for tool in registered_tools()}
+        self.assertEqual(set(current), set(parent))
+        self.assertEqual(len(current), 12)
+        for name, old in parent.items():
+            with self.subTest(tool=name):
+                actual = copy.deepcopy(current[name])
+                actual.pop("title")
+                self.assertEqual(canonical(actual["inputSchema"]), canonical(old["inputSchema"]))
+                if name in {"hia_candidate", "hia_verify", "hia_emit"}:
+                    self.assertTrue(actual["description"].startswith(old["description"] + " "))
+                    actual["description"] = old["description"]
+                if name in {"hia_verify", "hia_emit"}:
+                    original = old["outputSchema"]["properties"]["result"]
+                    result = actual["outputSchema"]["properties"]["result"]
+                    self.assertEqual(set(result), set(original))
+                    for field in ("type", "required", "additionalProperties"):
+                        self.assertEqual(canonical(result[field]), canonical(original[field]))
+                    properties = copy.deepcopy(original["properties"])
+                    properties["complete_pipeline_source_profile"] = {
+                        "const": "hepta.hia.agent.complete-pipeline-source-object.v1"}
+                    if name == "hia_emit":
+                        properties["codegen_backend"]["enum"].append("hia-native-complete-pipeline-source")
+                    self.assertEqual(canonical(result["properties"]), canonical(properties))
+                    branch, = result["allOf"]
+                    self.assertEqual(branch["if"], {"required": ["complete_pipeline_source_profile"]})
+                    self.assertEqual(canonical(branch["else"]), canonical(original))
+                    self.assertEqual(branch["then"]["required"], [
+                        "complete_pipeline_source_profile", "target_triple", "object_format"])
+                    self.assertEqual(branch["then"]["properties"]["target_triple"], {
+                        "const": "x86_64-unknown-linux-gnu"})
+                    self.assertEqual(branch["then"]["properties"]["object_format"], {"const": "elf"})
+                    if name == "hia_emit":
+                        self.assertEqual(branch["then"]["properties"]["codegen_backend"], {
+                            "const": "hia-native-complete-pipeline-source"})
+                        self.assertIs(branch["then"]["properties"]["linker_used"]["const"], False)
+                    actual["outputSchema"]["properties"]["result"] = copy.deepcopy(original)
+                self.assertEqual(canonical(actual), canonical(old))
 
     def test_other_build_contract_cannot_pass_actual_registration_comparison(self):
         for selected, other in (("default", "c703-native-v1"), ("c703-native-v1", "default")):

@@ -1,0 +1,22 @@
+{
+  "hia_worker": {
+    "host": "configured-linux-worker",
+    "python_executable": "/opt/hepta-venv/bin/python3",
+    "working_directory": "/opt/hepta-source",
+    "state_root": "/var/lib/hepta-hia",
+    "artifact_roots": [
+      "/srv/hepta-inputs"
+    ],
+    "worker_sha256": "REPLACE_WITH_INSTALLATION_MANIFEST_WORKER_SHA256",
+    "backend_sha256": "REPLACE_WITH_INSTALLATION_MANIFEST_BACKEND_SHA256",
+    "catalog_sha256": "4a5af01c70c6b7ff4161b9c359698aa60c591b4f34b0904aaffcd9528c398abf",
+    "timeout_seconds": 120,
+    "memory_max_bytes": 1073741824,
+    "complete_pipeline_source_profile": "hepta.hia.agent.complete-pipeline-source-object.v1",
+    "complete_pipeline_source_root": "/opt/hepta-source",
+    "complete_pipeline_source_manifest": "/opt/hepta-pipeline/build.json",
+    "complete_pipeline_source_manifest_sha256": "REPLACE_WITH_ORIGINAL_COMPLETE_PIPELINE_MANIFEST_SHA256",
+    "complete_pipeline_source_cold_report": "/opt/hepta-pipeline/cold.json",
+    "complete_pipeline_source_cold_report_sha256": "REPLACE_WITH_MATCHING_SOURCE_COLD_REPORT_SHA256"
+  }
+}

@@ -45,9 +45,9 @@ permissions:
   contents: read
 
 env:
-  # Direct events retain the original feature pair. A reusable caller supplies
-  # a separate exact source; its reports do not inherit the original qualification.
-  HEPTA_SOURCE_SHA: ${{ inputs.hepta_source_sha || '21328c9acefd6edc105cf92106026b15758ca11c' }}
+  # Direct events qualify the explicit current catalog/source pair. Earlier
+  # pairs retain their own historical results; no qualification is inherited.
+  HEPTA_SOURCE_SHA: ${{ inputs.hepta_source_sha || 'e5bd9e42dff2d7c33f63808a5b50658c9830a492' }}
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'

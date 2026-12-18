@@ -754,7 +754,7 @@ impl OctofsServer {
 			idempotent_hint = true,
 			open_world_hint = false
 		),
-		description = "Read bounded effective Hepta capabilities and configured host aliases from a strict allowlist projection. Returns authorization switches and counts, never SSH destinations, private paths, credentials, environment values, privileged commands or raw policy. Does not modify configuration; administrator changes require reviewed version-controlled configuration and rollback."
+		description = "Read bounded effective Hepta capabilities and configured host aliases from a strict allowlist projection. Returns authorization switches and counts plus the configured HIA host and finite profile selections when enabled. HIA selections are configuration only: no worker probe or installed-identity verification is performed. Never returns SSH destinations, private paths, credentials, environment values, privileged commands, raw policy or private policy digests. Does not modify configuration; administrator changes require reviewed version-controlled configuration and rollback."
 	)]
 	async fn effective_config(
 		&self,

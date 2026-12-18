@@ -340,6 +340,110 @@ fn keys(value: &Value, expected: &[&str]) -> bool {
 		m.len() == expected.len() && expected.iter().all(|key| m.contains_key(*key))
 	})
 }
+fn safe_configured_hia_shape(hia: &Value) -> bool {
+	keys(
+		hia,
+		&[
+			"scope",
+			"host",
+			"registered_contract",
+			"worker_probe_performed",
+			"installed_identity_verified",
+			"selected_profiles",
+		],
+	) && hia["scope"] == "configured_profile_only"
+		&& hia["worker_probe_performed"] == false
+		&& hia["installed_identity_verified"] == false
+		&& matches!(
+			hia["registered_contract"].as_str(),
+			Some("default" | "c703-native-v1")
+		) && keys(
+		&hia["selected_profiles"],
+		&[
+			"worker_release",
+			"native_helpers",
+			"selfhost_compiler",
+			"selfhost_delivery",
+			"selfhost_execution",
+			"typed_scalar_workspace",
+			"complete_pipeline_source",
+			"hosted_scalar_object",
+			"hosted_scalar_object_owner",
+			"hosted_scalar_object_proof",
+		],
+	)
+}
+
+// Retention compares the full result with the production projection before shape checks.
+// A configured profile never proves a worker probe, deployment, or installed identity.
+pub(super) fn safe_effective_config_summary(parsed: &Value, expected: &Value) -> bool {
+	let hia = parsed.get("hia_worker");
+	let mut summary_keys = vec![
+		"schema",
+		"scope",
+		"semantics",
+		"redaction",
+		"policy_mutation_supported",
+		"target_probe_performed",
+		"controller",
+		"hosts",
+		"limits",
+	];
+	if hia.is_some() {
+		summary_keys.push("hia_worker");
+	}
+	if parsed != expected
+		|| !hia.is_none_or(safe_configured_hia_shape)
+		|| !keys(parsed, &summary_keys)
+		|| !keys(
+			&parsed["controller"],
+			&["workspace_root_count", "file_workspace_roots_configured"],
+		) || !keys(
+		&parsed["limits"],
+		&[
+			"concurrent_execution",
+			"maximum_summary_host_entries",
+			"maximum_summary_response_bytes",
+		],
+	) {
+		return false;
+	}
+	parsed["hosts"].as_array().is_some_and(|hosts| {
+		hosts.len() <= 256
+			&& hosts.iter().all(|h| {
+				keys(
+					h,
+					&[
+						"alias",
+						"platform",
+						"execution_mode",
+						"permissions",
+						"file_api",
+						"named_privileged_action_count",
+						"checkpoint_pin_configured",
+					],
+				) && keys(
+					&h["permissions"],
+					&[
+						"allow_execute",
+						"allow_pty",
+						"allow_write",
+						"allow_job_network",
+						"allow_detached_fallback",
+					],
+				) && keys(
+					&h["file_api"],
+					&[
+						"read_root_count",
+						"write_root_count",
+						"read_paths_configured",
+						"write_paths_authorized_and_configured",
+					],
+				)
+			})
+	})
+}
+
 fn safe_dto(tool: &str, result: &CallToolResult) -> Result<bool> {
 	let wire = serde_json::to_value(result)?;
 	if result.is_error == Some(true)
@@ -400,64 +504,7 @@ fn safe_dto(tool: &str, result: &CallToolResult) -> Result<bool> {
 			let expected: Value = serde_json::from_str(
 				&super::effective_config::effective_config(Default::default())?,
 			)?;
-			Ok(parsed == expected
-				&& keys(
-					&parsed,
-					&[
-						"schema",
-						"scope",
-						"semantics",
-						"redaction",
-						"policy_mutation_supported",
-						"target_probe_performed",
-						"controller",
-						"hosts",
-						"limits",
-					],
-				) && keys(
-				&parsed["controller"],
-				&["workspace_root_count", "file_workspace_roots_configured"],
-			) && keys(
-				&parsed["limits"],
-				&[
-					"concurrent_execution",
-					"maximum_summary_host_entries",
-					"maximum_summary_response_bytes",
-				],
-			) && parsed["hosts"].as_array().is_some_and(|hosts| {
-				hosts.len() <= 256
-					&& hosts.iter().all(|h| {
-						keys(
-							h,
-							&[
-								"alias",
-								"platform",
-								"execution_mode",
-								"permissions",
-								"file_api",
-								"named_privileged_action_count",
-								"checkpoint_pin_configured",
-							],
-						) && keys(
-							&h["permissions"],
-							&[
-								"allow_execute",
-								"allow_pty",
-								"allow_write",
-								"allow_job_network",
-								"allow_detached_fallback",
-							],
-						) && keys(
-							&h["file_api"],
-							&[
-								"read_root_count",
-								"write_root_count",
-								"read_paths_configured",
-								"write_paths_authorized_and_configured",
-							],
-						)
-					})
-			}))
+			Ok(safe_effective_config_summary(&parsed, &expected))
 		}
 		"host_health" => {
 			let Some(alias) = parsed["host"].as_str() else {

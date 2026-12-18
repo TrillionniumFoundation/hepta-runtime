@@ -9,12 +9,39 @@ validation before publication. The Agent selects program changes and, for the di
 explicit machine plans. The adapter runs no profitability optimizer and offers
 no implicit compiler or assembler fallback. Separate operator selections add
 finite macOS/Android ARM64 objects, versioned HIA component owners and an
-independent supplied-object proof without target execution.
+independent supplied-object proof without target execution. An explicit complete
+pipeline source selection connects the HIA backend producer to the same ordinary
+MCP tools and durable request owner; its output remains a compile-only ELF object.
 
 The tool family is disabled unless an administrator configures a pinned worker.
 The source contract is `src/mcp/hia_tool_catalog.json`. `tools/list` preserves its
 input and output schemas, including nullable references and conditional claims.
 Both requests and complete worker reports are checked against that contract.
+
+## Configured HIA discovery before worker access
+
+The existing `effective_config({})` tool exposes an optional `hia_worker`
+summary when HIA is configured. It identifies the configured host alias, the
+runtime's build-selected contract (`default` or `c703-native-v1`), selected
+component presence and finite Typed/ARM/complete-source profile names. The original host
+permission fields remain the authority for configured execution and write flags.
+If HIA is absent, this field is omitted and the existing result shape is preserved.
+
+This is a strict allowlist projection of the validated loaded configuration.
+It reads no worker files and starts no worker process, so an unavailable HIA
+discovery request does not prevent this separate configuration observation.
+The scope is always `configured_profile_only`; `worker_probe_performed` and
+`installed_identity_verified` are always false. Private paths, interpreters,
+manifest pins, installation digests and raw policy are never returned. A selected
+native Worker remains observable when new execution or write permission has
+been withdrawn; this observation grants neither permission nor adoption authority.
+
+Use the summary to identify the configured host and profile family. Actual
+installation identity still requires the original worker's complete manifest
+and catalog-bound resource observations through the normal HIA path. A timeout
+preserves the original request and owner binding; this summary does not rebind
+or retry that operation. Retained `effective_config` results must still match
+the complete production projection and its strict nested field allowlists.
 
 ## Keyed slot observations
 
@@ -82,14 +109,49 @@ or a universal machine-code safety proof.
 The default twelve-tool catalog does not change the eleven-tool
 `c703-native-v1` build family. The exact prior `ecbaecaa…2cf29` catalog is kept
 as `hia_tool_catalog_retained_ecba_v1.json` alongside the older retained
-`ef881…` catalog. Such a view is reachable only through an existing complete
+`ef881…` catalog. The prior twelve-tool `967184…e771` contract is also retained
+byte for byte as `hia_tool_catalog_retained_967184_v1.json`. Such a view is reachable only through an existing complete
 original owner binding. It preserves that owner's original schemas and Typed
 capability without admitting a fresh request under an old catalog or adding
 execution/terminal-consumer authority.
 
-## Reviewed scalar-call source pins
+## Complete source producer and current catalog
 
-The default twelve-tool contract matches the exact Hepta source
+The default catalog now matches the exact 439,593-byte Hepta catalog published
+at [`e5bd9e42dff2d7c33f63808a5b50658c9830a492`](https://github.com/TrillionniumFoundation/Hepta/commit/e5bd9e42dff2d7c33f63808a5b50658c9830a492):
+`4a5af01c70c6b7ff4161b9c359698aa60c591b4f34b0904aaffcd9528c398abf`.
+This is the catalog's source identity, not an installed Worker identity or a
+claim that the selected source pair has passed its native qualification.
+
+All twelve caller input schemas are byte-equivalent as JSON values to the
+preceding `967184…e771` contract. Three descriptions explain the new finite route.
+Only `hia_emit` and `hia_verify` result schemas gain the explicit
+`complete_pipeline_source_profile` branch. With that marker absent, their
+complete preceding result schemas remain the exact conditional alternative.
+The source branch binds Linux x86-64 ELF output, Core admission and the HIA
+complete pipeline backend; it grants no target execution or adoption authority.
+
+See [Complete pipeline source provider](HIA_COMPLETE_PIPELINE_SOURCE_PROVIDER.md)
+for the six-field administrator selection, fixed isolated source launcher,
+original manifest/cold-report custody, request ownership and qualification.
+The existing `effective_config` summary reports only the finite
+`complete_pipeline_source` enum. It retains false probe and installed-identity
+claims and exposes none of the selected paths or digests. The corresponding
+[example configuration](../config/hia-worker-complete-pipeline-source.example.json)
+requires real original manifest, cold-report, Worker and backend identities.
+
+The exact old catalog remains available only when an original retained owner
+already binds it. It keeps twelve-tool observations and its existing Typed
+capability; it is not current admission and cannot authorize a new source
+producer, replacement execution or terminal consumer. The separate eleven-tool
+`c703-native-v1` family continues to reject this selection. New source pair
+results must come from the original native gates described in
+[Source pair qualification](HIA_SOURCE_PAIR_INTEGRATION.md).
+
+## Retained scalar-call source pins
+
+The preceding twelve-tool contract, now retained for original owners, matches
+the exact Hepta source
 [`21328c9acefd6edc105cf92106026b15758ca11c`](https://github.com/TrillionniumFoundation/Hepta/commit/21328c9acefd6edc105cf92106026b15758ca11c)
 (tree `32c5ee9fa7350a25eefe3fee11320e2470714e17`). Its independently
 recomputed installation identities are:
@@ -98,12 +160,12 @@ recomputed installation identities are:
 | --- | --- |
 | Worker inventory | `7020b8c443996355229ea1ff8401cce48a0042c4ed6f9ce53c7a28044f0cc1bf` |
 | Backend profile | `fa3a1064a78f0a3c292e42cee36453e6627366c23e39793dc3db17e9308334f9` |
-| Default tool catalog | `96718468897a64b9518bb886ce846f23319c9f446d4f87f97e67d57607abe771` |
+| Retained tool catalog | `96718468897a64b9518bb886ce846f23319c9f446d4f87f97e67d57607abe771` |
 
-The catalog bytes are copied unchanged from that source's
+Those retained catalog bytes are copied unchanged from that source's
 `docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json`. All twelve tool names and input
-schemas remain identical to the prior `371182ce…98c4` default catalog. The
-output schema now admits the explicit checker method
+schemas remain identical to the prior `371182ce…98c4` default catalog. That
+output schema admits the explicit checker method
 `independent_scalar_call_supplied_elf_validation`. This method identifies the
 worker's scoped validation of a supplied scalar-call ELF; accepting its response
 shape does not perform that validation, grant execution authority, or establish
@@ -118,7 +180,7 @@ configuration carries the current default catalog pin and still requires the
 operator to supply the installed worker and backend pins. Existing original
 operations retain their exact original catalog and owner binding; this update
 does not authorize rebinding them. The retained catalogs and the separate
-eleven-tool `c703-native-v1` build remain unchanged and reject the new method.
+eleven-tool `c703-native-v1` build remain unchanged and reject the scalar-call method.
 
 ## Installation and authority
 

@@ -60,7 +60,7 @@ const MAX_LOG_READ_BYTES: u64 = 16 * 1024;
 pub struct ProcessStartParams {
 	/// Configured host name, never a raw SSH destination.
 	pub host: String,
-	/// Executable path or command name. Shell syntax is not accepted.
+	/// Absolute executable path on the configured host.
 	pub executable: String,
 	#[serde(default)]
 	pub args: Vec<String>,
