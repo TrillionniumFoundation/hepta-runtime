@@ -213,6 +213,28 @@ def options(compiler):
     return result
 
 
+def stage_environment(compiler):
+    """Give a fresh child its own workspace without changing the parent owner.
+
+    The admitted compiler sets these two historical output selectors to its
+    scratch directory. They are not authority for a second interpreter's
+    output. Remove exactly those owned values from a private environment copy;
+    a foreign value or ambient native selector remains a hard refusal.
+    """
+    from public_current_member_compiler import CurrentPublicCompiler
+    require(type(compiler) is CurrentPublicCompiler and compiler._v2 is True,
+            "current helper child requires its admitted G3 parent")
+    compiler._recheck()
+    environment = dict(os.environ)
+    require(not any(key.startswith("HEPTA_HIA_") for key in environment),
+            "current helper child refuses ambient native selectors")
+    for key in ("HIA_COMPILER_MODULE_V4_OUTPUT", "HIA_COMPILER_MODULE_V5_OUTPUT"):
+        require(environment.get(key) == str(compiler._core.area),
+                "current helper parent output selection differs")
+        del environment[key]
+    return environment
+
+
 def run_stage(args):
     """One compiler owner, its actual images, and the original whole stage."""
     from public_current_member_compiler import CurrentPublicCompiler
@@ -330,9 +352,11 @@ def build_current_service_helper(root, compiler, folder, *, helper_image_profile
               "--inputs", str(inputs), *options(compiler)]
     if helper_image_profile is not None:
         common += ["--helper-image-profile", helper_image_profile]
-    processes = [execute(area, "actor", common + ["--stage", "actor", "--output", str(area / "actor")], root, 600)]
+    processes = [execute(area, "actor", common + ["--stage", "actor", "--output", str(area / "actor")], root, 600,
+                         env=stage_environment(compiler))]
     processes.append(execute(area, "helper", common + ["--stage", "helper",
-        "--actor", str(area / "actor"), "--output", str(area / "helper")], root, 600))
+        "--actor", str(area / "actor"), "--output", str(area / "helper")], root, 600,
+        env=stage_environment(compiler)))
     stages = {name: json.loads(read(area / (name + ".current-stage.json"))) for name in ("actor", "helper")}
     admissions = {}
     for name, count in (("actor", 5), ("helper", 3)):

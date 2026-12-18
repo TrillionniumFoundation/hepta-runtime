@@ -235,9 +235,10 @@ def qualify(args):
                   "--runtime", str(root), "--producer-commit", args.producer_commit,
                   "--inputs", str(inputs), *helper.options(build)]
         from public_hia_service_build import execute
-        processes = [execute(output, "actor", common + ["--stage", "actor", "--output", str(output / "actor")], root, 600)]
+        processes = [execute(output, "actor", common + ["--stage", "actor", "--output", str(output / "actor")], root, 600,
+                             env=helper.stage_environment(build))]
         processes.append(execute(output, "helper", common + ["--stage", "helper", "--actor", str(output / "actor"),
-            "--output", str(output / "helper")], root, 600))
+            "--output", str(output / "helper")], root, 600, env=helper.stage_environment(build)))
         stages = {name: json.loads(helper.read(output / (name + ".candidate-stage.json"))) for name in ("actor", "helper")}
         compiler_identity = images.compiler_identity(build)
         admissions = {}

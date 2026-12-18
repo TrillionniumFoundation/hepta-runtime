@@ -1,0 +1,9 @@
+# Current public loading transaction
+
+The original authority serial gate on Runtime 3f3103233d59da0cd7ee08e6ff25175b70590175 and Hepta 03b2e88c5c4b512d72331cc9870909ef59ea5556 stopped at its unchanged 60-second deadline. The four target capture files were still empty. No behavior PASS is inferred from that failed run.
+
+This successor keeps the complete original loader constructor code, class, exception identities, memfd seals, RX mapping, capacity limits and guards. Each v2 open now brackets one private synchronous loading transaction with two complete source/producer rechecks. Its private constructor globals copy changes only the custody callback. Every original member/producer record is still read before mapping and before return; the callback can run once on the originating thread and expires on return or exception. A failed final check closes the original mapping. Public compile/admit/direct-loader entry points keep their independent checks. The original v1 open path is unchanged.
+
+SOURCE_RELATION.json reverses the complete 41,089-byte source to the prior 36,528 bytes. Seven actual source suites pass 100 tests, including 17 new controls, no skips or expected failures. One test creates and closes a real original sealed RX mapping without invoking its entry; all HIA target-call counts remain zero. These source controls do not pass the original 60-second authority gate. Fresh whole-source binding and actual serial/packing qualification are required.
+
+Independent read-only profiling on the original frozen subject measured one CurrentG3.recheck at 1.336 seconds and one 3296-source check_runtime at 1.414 seconds. Profiling neither changes the native budget nor removes validation from the timed child. Original failed run: authority-native-3f310323-03b2-r1 on AI395. Original raw archives remain unchanged.

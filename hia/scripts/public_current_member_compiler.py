@@ -17,6 +17,7 @@ import re
 import stat
 import subprocess
 import sys
+import threading
 import types
 
 SELF = "scripts/public_current_member_compiler.py"
@@ -393,6 +394,9 @@ class CurrentPublicCompiler:
         self.manifests = {}
         if self._v2:
             self._loader._admit_current_custody = self._admit_current_loader
+            self._native_type = self._loader.NativeModule
+            self._native_init = self._native_type.__init__
+            self._native_close = self._native_type.close
             # The core captures complete immutable producer directory membership.
             # Keep projections outside it; never invalidate or extend that capture.
             self.public_root = self.area / "public-members"
@@ -605,6 +609,15 @@ class CurrentPublicCompiler:
         return result
 
     def _admit_registered(self, path, raw):
+        return self._registered_checks(path, raw, self._admit_compilation)
+
+    def _registered_checks(self, path, raw, admit_producer):
+        """Read the complete member relation with an explicit producer reader.
+
+        The normal entry uses independently rechecked custody. A synchronous
+        open supplies its private reader between two complete live rechecks;
+        no state on this owner changes the behavior of another operation.
+        """
         require(str(path) in self.manifests, "manifest was not produced by this current compiler")
         record = self.manifests[str(path)]
         require(pin(raw) == {k: record["public_manifest"][k] for k in ("bytes", "sha256")},
@@ -628,7 +641,7 @@ class CurrentPublicCompiler:
                     and original_path.parent.parent == self._core.root
                     and record["original_build_receipt_path"] == str(original_path.parent / "build.json")
                     and record["complete_original_producer_directory_preserved"] is True
-                    and self._admit_compilation(original) == record["producer_admission"]
+                    and admit_producer(original) == record["producer_admission"]
                     and json.loads(read(path.parent / "CURRENT_PUBLIC_MEMBER.json"),
                                    object_pairs_hook=unique) == record,
                     "current public producer ownership or immutable projection changed")
@@ -656,6 +669,8 @@ class CurrentPublicCompiler:
 
     def open_module(self, manifest_path):
         """Load only an actually compiled member of this admitted current build."""
+        if getattr(self, "_v2", False):
+            return self._open_current_module(manifest_path)
         self._recheck()
         path = Path(manifest_path).absolute()
         raw = read(path)
@@ -663,3 +678,66 @@ class CurrentPublicCompiler:
         # This executes the original complete sealing/mapping/source/ABI checks;
         # v2 separately admits its complete producer custody before mapping.
         return self._loader.NativeModule(path, manifest_sha256=pin(raw)["sha256"])
+
+    def _open_current_module(self, manifest_path):
+        """One synchronous admission, retaining all original loader instructions.
+
+        Repeated nested calls previously reread the entire cold/G3 tree nine
+        times per load. Both complete checks now bracket this single operation.
+        Each member/producer record is still read before mapping and on return.
+        The callback and descriptor exist only in this stack frame: compile,
+        admit_member, direct loader calls and other threads cannot borrow them.
+        """
+        self._recheck()
+        descriptor = copy.deepcopy(self._core.descriptor)
+        names = sorted(set(self.binding["sources"]) | {BINDING})
+        fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+        def runtime_identity():
+            return tuple((name, *(getattr(info, field) for field in fields))
+                         for name in names for info in [(self.runtime / name).lstat()])
+        identities = runtime_identity()
+        native_type, original_init, original_close = self._native_type, self._native_init, self._native_close
+        require(self._loader.NativeModule is native_type
+                and native_type.__init__ is original_init and native_type.close is original_close
+                and native_type.__new__ is object.__new__
+                and type(original_init) is types.FunctionType and original_init.__closure__ is None,
+                "captured native loader constructor changed")
+        path = Path(manifest_path).absolute()
+        raw = read(path)
+        def admit_producer(original):
+            return admit_current_manifest(original, descriptor, self.expected_hepta, self._core.sources)
+        metadata = self._registered_checks(path, raw, admit_producer)
+        thread = threading.get_ident()
+        active, callbacks = True, 0
+        def admit_loader(actual_path, actual_raw, actual_metadata):
+            nonlocal callbacks
+            require(active and threading.get_ident() == thread and callbacks == 0,
+                    "current native loading callback escaped its synchronous operation")
+            require(actual_path == path and actual_raw == raw and actual_metadata == metadata
+                    and read(path) == raw
+                    and self._registered_checks(path, raw, admit_producer) == metadata,
+                    "loader input differs from the actual admitted current member")
+            callbacks += 1
+        # Keep the same captured class, exception identities, constructor code,
+        # defaults and complete mapping program. Only this function's globals
+        # copy receives the private callback; no shared loader global is edited.
+        namespace = dict(original_init.__globals__, _admit_current_custody=admit_loader)
+        constructor = types.FunctionType(original_init.__code__, namespace,
+                                         original_init.__name__, original_init.__defaults__)
+        constructor.__kwdefaults__ = original_init.__kwdefaults__
+        result = object.__new__(native_type)
+        try:
+            constructor(result, path, manifest_sha256=pin(raw)["sha256"])
+            require(callbacks == 1, "original loader did not admit exactly one current member")
+            self._recheck()
+            require(self._core.descriptor == descriptor and runtime_identity() == identities
+                    and read(path) == raw
+                    and self._registered_checks(path, raw, admit_producer) == metadata,
+                    "current member custody changed before returning mapped code")
+            return result
+        except BaseException:
+            if getattr(result, "_address", None) is not None:
+                original_close(result)
+            raise
+        finally:
+            active = False

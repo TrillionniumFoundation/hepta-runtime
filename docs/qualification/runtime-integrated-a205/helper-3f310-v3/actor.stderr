@@ -1,0 +1,42 @@
+Traceback (most recent call last):
+  File "/home/qq/hia-runtime-helper-a205-3f310-v1/runtime/hia/authoring/current_service_helper_g3/qualify_service_helper_images_g3.py", line 322, in <module>
+    main()
+    ~~~~^^
+  File "/home/qq/hia-runtime-helper-a205-3f310-v1/runtime/hia/authoring/current_service_helper_g3/qualify_service_helper_images_g3.py", line 314, in main
+    stage(args)
+    ~~~~~^^^^^^
+  File "/home/qq/hia-runtime-helper-a205-3f310-v1/runtime/hia/authoring/current_service_helper_g3/qualify_service_helper_images_g3.py", line 115, in stage
+    build = compiler(args, output.parent / (output.name + "-compiler"))
+  File "/home/qq/hia-runtime-helper-a205-3f310-v1/runtime/hia/authoring/current_service_helper_g3/qualify_service_helper_images_g3.py", line 98, in compiler
+    return CurrentPublicCompiler(args.runtime, args.hepta, args.cold, output,
+        compiler_profile=args.compiler_profile,
+    ...<3 lines>...
+        expected_hepta_tree=args.expected_hepta_tree,
+        g3_baseline=args.g3_baseline, g3_generations=args.g3_generations)
+  File "/home/qq/hia-runtime-helper-a205-3f310-v1/runtime/hia/scripts/public_current_member_compiler.py", line 378, in __init__
+    self._core = g3.compiler_type(module.compiler_api())(
+                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        self.runtime, hepta, cold, self.area, compiler_profile=compiler_profile,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        g3_baseline=g3_baseline, g3_generations=g3_generations)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-runtime-helper-a205-3f310-v1/runtime/hia/scripts/public_hia_service_g3.py", line 405, in __init__
+    self.context = self.admission.CurrentG3(self.hepta, self.baseline, self.profile['baseline']['sha256'],
+                   ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        self.generations, self.profile['generations']['sha256'], self.area)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-runtime-helper-a205-3f310-v1/runtime/hia/scripts/service_current_g3/current_consumer_admission.py", line 241, in __init__
+    bootstrap(compiler_root, scratch)
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-runtime-helper-a205-3f310-v1/runtime/hia/scripts/service_current_g3/current_consumer_admission.py", line 143, in bootstrap
+    observer, transport, selection, _old = chain.bootstrap(Path(output))
+                                           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/home/qq/hia-root-a205-cold/Hepta-main-03b2/experiments/hia_compiler_owners_modular/run_recursive_bool_chain.py", line 43, in bootstrap
+    transport, selection, pipeline = observer.bootstrap(output)
+                                     ~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "/home/qq/hia-root-a205-cold/Hepta-main-03b2/experiments/hia_compiler_modules_v5_workspace/compile_workspace.py", line 62, in bootstrap
+    require(value is None or value == str(output), "foreign experiment output selection")
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-root-a205-cold/Hepta-main-03b2/experiments/hia_compiler_modules_v5_workspace/compile_workspace.py", line 33, in require
+    raise ValueError(message)
+ValueError: foreign experiment output selection

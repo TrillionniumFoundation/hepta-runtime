@@ -2,6 +2,7 @@
 """Complete original qualifier preservation; no compiler or native execution."""
 from __future__ import annotations
 import ast
+import copy
 import importlib.util
 from pathlib import Path
 import subprocess
@@ -108,6 +109,99 @@ class AuthorityReplayControls(unittest.TestCase):
         self.assertIn('--g3-baseline', result.stdout)
         self.assertIn('--g3-generations', result.stdout)
         self.assertIn('--role {serial,packing}', result.stdout)
+
+    def test_fixture_adapter_returns_the_real_registered_module_not_a_context_manager(self):
+        raw, _ = replay.derive('serial', self.source('serial'))
+        qualify = self.function(raw, 'qualify')
+        fixture = next(node for node in ast.walk(qualify)
+                       if isinstance(node, ast.FunctionDef) and node.name == 'fixture_open')
+        path = Path('/synthetic/registered/manifest.json')
+        actual = object()
+        compiler = types.SimpleNamespace(open_module=mock.Mock(return_value=actual))
+        namespace = dict(Path=Path, fixture=path, compiler=compiler,
+            registry=types.SimpleNamespace(products={str(path): {}}),
+            pin=replay.pin, read=lambda p: b'original manifest', require=replay.require)
+        exec(compile(ast.fix_missing_locations(ast.Module(body=[copy.deepcopy(fixture)], type_ignores=[])),
+             '<actual-derived-fixture-adapter>', 'exec'), namespace)
+        result = namespace['fixture_open'](path, manifest_sha256=replay.pin(b'original manifest')['sha256'])
+        self.assertIs(result, actual)
+        compiler.open_module.assert_called_once_with(path)
+        with self.assertRaisesRegex(ValueError, 'entropy fixture'):
+            namespace['fixture_open'](path, manifest_sha256='0' * 64)
+        namespace['registry'].products.clear()
+        with self.assertRaisesRegex(ValueError, 'source registration'):
+            namespace['fixture_open'](path, manifest_sha256=replay.pin(b'original manifest')['sha256'])
+
+    def run_pack_observation(self, entry_calls=1, corrupt_tail=False, fail=False):
+        raw, _ = replay.derive('packing', self.source('packing'))
+        body = self.function(raw, 'qualify').body
+        guarded = next(node for node in body if isinstance(node, ast.Try)).body
+        start = next(i for i, node in enumerate(guarded) if isinstance(node, ast.Assign)
+                     and isinstance(node.targets[0], ast.Tuple)
+                     and [value.id for value in node.targets[0].elts] == ['observed_packer_calls', 'builder_packer_calls'])
+        end = next(i for i, node in enumerate(guarded) if isinstance(node, ast.For)
+                   and ast.unparse(node.target) == '(label, raw)')
+        block = copy.deepcopy(guarded[start:end])
+        class Packer:
+            def __init__(self):
+                self._entry = lambda *args: 3
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                pass
+            def invoke_raw(self, frame, **options):
+                if fail:
+                    raise RuntimeError('controlled actual-entry failure')
+                for unused in range(entry_calls):
+                    self._entry(b'actual input', len(frame), 0, 8 << 20, 0, 1 << 20)
+                output = b'ELF' + b'\xcc' * ((8 << 20) - 3)
+                if corrupt_tail:
+                    output = output[:-1] + b'\0'
+                return 3, output, b'\xa7' * (1 << 20)
+        saved = []
+        namespace = dict(opener=Packer, frame=b'complete original input',
+            os=__import__('os'), require=replay.require, pin=replay.pin,
+            read=lambda p: b'exact packer manifest', manifest=Path('/synthetic/packer.json'),
+            output=Path('/synthetic/output'), profile={}, provenance={},
+            layout=types.SimpleNamespace(validate_authority_layout=lambda *args: {'full_layout_checked': True}),
+            put=lambda p, v: saved.append((p, v)))
+        # Preserve the derived observation statements, including their nested
+        # nonlocal counter, in an executable function with the original scope.
+        wrapper = ast.parse('def observed():\n    pass\n').body[0]
+        wrapper.body = block
+        exec(compile(ast.fix_missing_locations(ast.Module(body=[wrapper], type_ignores=[])),
+                     '<derived-packing-observation>', 'exec'), namespace)
+        try:
+            namespace['observed']()
+        except BaseException:
+            self.assertEqual(saved, [])
+            raise
+        self.assertEqual(len(saved), 1)
+        return saved[0]
+
+    def test_first_pack_receipt_uses_actual_count_full_buffers_and_pid(self):
+        path, record = self.run_pack_observation()
+        self.assertEqual(path.name, 'call.json')
+        self.assertEqual(record['complete_observed_packer_calls'], 1)
+        self.assertEqual(record['builder_packer_calls'], 1)
+        self.assertEqual(record['pid'], __import__('os').getpid())
+        self.assertEqual(record['code'], 3)
+        self.assertEqual(record['output_sha256'], replay.pin(b'ELF' + b'\xcc' * ((8 << 20) - 3))['sha256'])
+        self.assertEqual(record['workspace_sha256'], replay.pin(b'\xa7' * (1 << 20))['sha256'])
+        self.assertEqual(record['scope'], 'initial-complete-pack-only')
+
+    def test_zero_and_duplicate_packer_entry_do_not_write_a_receipt(self):
+        for calls in (0, 2):
+            with self.subTest(calls=calls), self.assertRaisesRegex(ValueError, 'call observation'):
+                self.run_pack_observation(entry_calls=calls)
+
+    def test_changed_output_tail_is_refused_before_receipt(self):
+        with self.assertRaisesRegex(ValueError, 'unused output bytes'):
+            self.run_pack_observation(corrupt_tail=True)
+
+    def test_packer_exception_does_not_create_a_success_receipt(self):
+        with self.assertRaisesRegex(RuntimeError, 'actual-entry failure'):
+            self.run_pack_observation(fail=True)
 
 
 if __name__ == '__main__':

@@ -1,0 +1,54 @@
+{
+  "changes": [
+    {
+      "after": "import threading\n",
+      "before": "",
+      "current_start_line": 19,
+      "original_start_line": 19
+    },
+    {
+      "after": "            self._native_type = self._loader.NativeModule\n            self._native_init = self._native_type.__init__\n            self._native_close = self._native_type.close\n",
+      "before": "",
+      "current_start_line": 396,
+      "original_start_line": 395
+    },
+    {
+      "after": "        return self._registered_checks(path, raw, self._admit_compilation)\n\n    def _registered_checks(self, path, raw, admit_producer):\n        \"\"\"Read the complete member relation with an explicit producer reader.\n\n        The normal entry uses independently rechecked custody. A synchronous\n        open supplies its private reader between two complete live rechecks;\n        no state on this owner changes the behavior of another operation.\n        \"\"\"\n",
+      "before": "",
+      "current_start_line": 611,
+      "original_start_line": 607
+    },
+    {
+      "after": "                    and admit_producer(original) == record[\"producer_admission\"]\n",
+      "before": "                    and self._admit_compilation(original) == record[\"producer_admission\"]\n",
+      "current_start_line": 643,
+      "original_start_line": 630
+    },
+    {
+      "after": "        if getattr(self, \"_v2\", False):\n            return self._open_current_module(manifest_path)\n",
+      "before": "",
+      "current_start_line": 671,
+      "original_start_line": 658
+    },
+    {
+      "after": "\n    def _open_current_module(self, manifest_path):\n        \"\"\"One synchronous admission, retaining all original loader instructions.\n\n        Repeated nested calls previously reread the entire cold/G3 tree nine\n        times per load. Both complete checks now bracket this single operation.\n        Each member/producer record is still read before mapping and on return.\n        The callback and descriptor exist only in this stack frame: compile,\n        admit_member, direct loader calls and other threads cannot borrow them.\n        \"\"\"\n        self._recheck()\n        descriptor = copy.deepcopy(self._core.descriptor)\n        names = sorted(set(self.binding[\"sources\"]) | {BINDING})\n        fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_nlink\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n        def runtime_identity():\n            return tuple((name, *(getattr(info, field) for field in fields))\n                         for name in names for info in [(self.runtime / name).lstat()])\n        identities = runtime_identity()\n        native_type, original_init, original_close = self._native_type, self._native_init, self._native_close\n        require(self._loader.NativeModule is native_type\n                and native_type.__init__ is original_init and native_type.close is original_close\n                and native_type.__new__ is object.__new__\n                and type(original_init) is types.FunctionType and original_init.__closure__ is None,\n                \"captured native loader constructor changed\")\n        path = Path(manifest_path).absolute()\n        raw = read(path)\n        def admit_producer(original):\n            return admit_current_manifest(original, descriptor, self.expected_hepta, self._core.sources)\n        metadata = self._registered_checks(path, raw, admit_producer)\n        thread = threading.get_ident()\n        active, callbacks = True, 0\n        def admit_loader(actual_path, actual_raw, actual_metadata):\n            nonlocal callbacks\n            require(active and threading.get_ident() == thread and callbacks == 0,\n                    \"current native loading callback escaped its synchronous operation\")\n            require(actual_path == path and actual_raw == raw and actual_metadata == metadata\n                    and read(path) == raw\n                    and self._registered_checks(path, raw, admit_producer) == metadata,\n                    \"loader input differs from the actual admitted current member\")\n            callbacks += 1\n        # Keep the same captured class, exception identities, constructor code,\n        # defaults and complete mapping program. Only this function's globals\n        # copy receives the private callback; no shared loader global is edited.\n        namespace = dict(original_init.__globals__, _admit_current_custody=admit_loader)\n        constructor = types.FunctionType(original_init.__code__, namespace,\n                                         original_init.__name__, original_init.__defaults__)\n        constructor.__kwdefaults__ = original_init.__kwdefaults__\n        result = object.__new__(native_type)\n        try:\n            constructor(result, path, manifest_sha256=pin(raw)[\"sha256\"])\n            require(callbacks == 1, \"original loader did not admit exactly one current member\")\n            self._recheck()\n            require(self._core.descriptor == descriptor and runtime_identity() == identities\n                    and read(path) == raw\n                    and self._registered_checks(path, raw, admit_producer) == metadata,\n                    \"current member custody changed before returning mapped code\")\n            return result\n        except BaseException:\n            if getattr(result, \"_address\", None) is not None:\n                original_close(result)\n            raise\n        finally:\n            active = False\n",
+      "before": "",
+      "current_start_line": 680,
+      "original_start_line": 665
+    }
+  ],
+  "current_source": {
+    "bytes": 41089,
+    "sha256": "9305d8ce826956a511dfddf2dcdbfbd3c8f1a98b30b14261911ba1bb51116df6"
+  },
+  "native_budget_changed": false,
+  "native_calls": 0,
+  "original_runtime_commit": "3f3103233d59da0cd7ee08e6ff25175b70590175",
+  "original_source": {
+    "bytes": 36528,
+    "sha256": "17ec1f2a41cf84082b406bf93d4130a59a97c25e6eaed4b1c9b033d74ff7bc9f"
+  },
+  "schema": "hepta.runtime.current-loading-transaction-source-relation.v1",
+  "source": "scripts/public_current_member_compiler.py",
+  "whole_original_source_inverse_exact": true
+}

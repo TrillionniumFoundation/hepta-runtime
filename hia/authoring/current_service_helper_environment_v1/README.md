@@ -1,0 +1,9 @@
+# Current helper child output ownership
+
+The first actual qualification on Runtime `3f3103233d59da0cd7ee08e6ff25175b70590175` passed its fresh D3 baseline and then failed before current actor compilation. The actor inherited the parent compiler's `HIA_COMPILER_MODULE_V4_OUTPUT` and `HIA_COMPILER_MODULE_V5_OUTPUT`; the unchanged Hepta bootstrap correctly rejected a different child output.
+
+The current helper now supplies a private subprocess environment. Its two inherited values must exactly identify the admitted parent compiler's scratch directory. Only these two values are omitted. The child bootstrap then selects its own explicit output. Parent environment variables, all other inherited values, the original ambient `HEPTA_HIA_*` refusal, native isolation and both 600-second stage limits remain in force. A missing or foreign parent selection fails before launching a child.
+
+`SOURCE_INVERSE.json` keeps the three complete preceding Runtime programs and the exact 12 original test-file pins. The source runner verifies their whole-file inverses, composes the original six-file helper inverse, and runs all 176 preceding source controls, 11 environment controls and 17 loading-transaction controls without changing any original test method. The complete frozen Hepta workspace source is retained solely for subprocess controls of its actual bootstrap guards; imports in that control use explicit synthetic modules. One loading control creates and closes the original sealed RX mapping, and no HIA native entry executes.
+
+Original native failures remain failures. These source controls do not qualify a helper image, an installed service, the default production graph or the complete Runtime. A new exact Runtime tuple still needs its own fresh D3 baseline and complete G3 helper native qualification.

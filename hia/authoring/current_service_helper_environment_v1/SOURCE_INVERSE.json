@@ -1,0 +1,135 @@
+{
+  "base_runtime": {
+    "commit": "3f3103233d59da0cd7ee08e6ff25175b70590175",
+    "tree": "133c3f9c69e61b3302c8f478c76849020dcf914a"
+  },
+  "complete_original_source_inverse_exact": true,
+  "files": {
+    "hia/authoring/current_service_helper_g3/qualify_service_helper_images_g3.py": {
+      "current": {
+        "bytes": 18266,
+        "sha256": "6680e58f022dc89fd1c6e7123fea103d0545a8f617c162e446d95c120b4924e9"
+      },
+      "edits": [
+        {
+          "after": "                  \"--runtime\", str(root), \"--producer-commit\", args.producer_commit,\n                  \"--inputs\", str(inputs), *helper.options(build)]\n        from public_hia_service_build import execute\n        processes = [execute(output, \"actor\", common + [\"--stage\", \"actor\", \"--output\", str(output / \"actor\")], root, 600,\n                             env=helper.stage_environment(build))]\n        processes.append(execute(output, \"helper\", common + [\"--stage\", \"helper\", \"--actor\", str(output / \"actor\"),\n            \"--output\", str(output / \"helper\")], root, 600, env=helper.stage_environment(build)))\n        stages = {name: json.loads(helper.read(output / (name + \".candidate-stage.json\"))) for name in (\"actor\", \"helper\")}\n        compiler_identity = images.compiler_identity(build)\n        admissions = {}\n",
+          "before": "                  \"--runtime\", str(root), \"--producer-commit\", args.producer_commit,\n                  \"--inputs\", str(inputs), *helper.options(build)]\n        from public_hia_service_build import execute\n        processes = [execute(output, \"actor\", common + [\"--stage\", \"actor\", \"--output\", str(output / \"actor\")], root, 600)]\n        processes.append(execute(output, \"helper\", common + [\"--stage\", \"helper\", \"--actor\", str(output / \"actor\"),\n            \"--output\", str(output / \"helper\")], root, 600))\n        stages = {name: json.loads(helper.read(output / (name + \".candidate-stage.json\"))) for name in (\"actor\", \"helper\")}\n        compiler_identity = images.compiler_identity(build)\n        admissions = {}\n"
+        }
+      ],
+      "original": {
+        "bytes": 18163,
+        "sha256": "a793bb65bf6d8cf4417e69ca52036743381a5a0ebd7b0f39df02125ddaf83086"
+      },
+      "original_retained_path": "hia/authoring/current_service_helper_environment_v1/original/qualify_service_helper_images_g3.py"
+    },
+    "hia/scripts/public_current_service_helper_g3.py": {
+      "current": {
+        "bytes": 24266,
+        "sha256": "ff1a3717d0151b807aca3154796395cb8e196a80293b04f586204af1cd3a5fa6"
+      },
+      "edits": [
+        {
+          "after": "    return result\n\n\ndef stage_environment(compiler):\n    \"\"\"Give a fresh child its own workspace without changing the parent owner.\n\n    The admitted compiler sets these two historical output selectors to its\n    scratch directory. They are not authority for a second interpreter's\n    output. Remove exactly those owned values from a private environment copy;\n    a foreign value or ambient native selector remains a hard refusal.\n    \"\"\"\n    from public_current_member_compiler import CurrentPublicCompiler\n    require(type(compiler) is CurrentPublicCompiler and compiler._v2 is True,\n            \"current helper child requires its admitted G3 parent\")\n    compiler._recheck()\n    environment = dict(os.environ)\n    require(not any(key.startswith(\"HEPTA_HIA_\") for key in environment),\n            \"current helper child refuses ambient native selectors\")\n    for key in (\"HIA_COMPILER_MODULE_V4_OUTPUT\", \"HIA_COMPILER_MODULE_V5_OUTPUT\"):\n        require(environment.get(key) == str(compiler._core.area),\n                \"current helper parent output selection differs\")\n        del environment[key]\n    return environment\n\n\ndef run_stage(args):\n    \"\"\"One compiler owner, its actual images, and the original whole stage.\"\"\"\n    from public_current_member_compiler import CurrentPublicCompiler\n",
+          "before": "    return result\n\n\ndef run_stage(args):\n    \"\"\"One compiler owner, its actual images, and the original whole stage.\"\"\"\n    from public_current_member_compiler import CurrentPublicCompiler\n"
+        },
+        {
+          "after": "              \"--inputs\", str(inputs), *options(compiler)]\n    if helper_image_profile is not None:\n        common += [\"--helper-image-profile\", helper_image_profile]\n    processes = [execute(area, \"actor\", common + [\"--stage\", \"actor\", \"--output\", str(area / \"actor\")], root, 600,\n                         env=stage_environment(compiler))]\n    processes.append(execute(area, \"helper\", common + [\"--stage\", \"helper\",\n        \"--actor\", str(area / \"actor\"), \"--output\", str(area / \"helper\")], root, 600,\n        env=stage_environment(compiler)))\n    stages = {name: json.loads(read(area / (name + \".current-stage.json\"))) for name in (\"actor\", \"helper\")}\n    admissions = {}\n    for name, count in ((\"actor\", 5), (\"helper\", 3)):\n",
+          "before": "              \"--inputs\", str(inputs), *options(compiler)]\n    if helper_image_profile is not None:\n        common += [\"--helper-image-profile\", helper_image_profile]\n    processes = [execute(area, \"actor\", common + [\"--stage\", \"actor\", \"--output\", str(area / \"actor\")], root, 600)]\n    processes.append(execute(area, \"helper\", common + [\"--stage\", \"helper\",\n        \"--actor\", str(area / \"actor\"), \"--output\", str(area / \"helper\")], root, 600))\n    stages = {name: json.loads(read(area / (name + \".current-stage.json\"))) for name in (\"actor\", \"helper\")}\n    admissions = {}\n    for name, count in ((\"actor\", 5), (\"helper\", 3)):\n"
+        }
+      ],
+      "original": {
+        "bytes": 23061,
+        "sha256": "af720eb2fc99b74d0fbc88f03fcf246ba101611bd312b78b7ebdc22beb12f432"
+      },
+      "original_retained_path": "hia/authoring/current_service_helper_environment_v1/original/public_current_service_helper_g3.py"
+    },
+    "hia/scripts/public_hia_service_build.py": {
+      "current": {
+        "bytes": 18505,
+        "sha256": "d00604bee6d0e7147a60aa93ebed20862e9c0022cae7f183b8d28b6ab92377f7"
+      },
+      "edits": [
+        {
+          "after": "    return current.decode()\n\n\ndef execute(folder, label, command, cwd, timeout, *, env=None):\n    before = time.monotonic()\n    timed_out = False\n    with (folder / (label + \".stdout\")).open(\"xb\") as stdout, \\\n            (folder / (label + \".stderr\")).open(\"xb\") as stderr:\n        try:\n            result = subprocess.run(command, cwd=cwd, stdin=subprocess.DEVNULL,\n                                    stdout=stdout, stderr=stderr, timeout=timeout, env=env)\n            code = result.returncode\n        except subprocess.TimeoutExpired:\n            code, timed_out = None, True\n",
+          "before": "    return current.decode()\n\n\ndef execute(folder, label, command, cwd, timeout):\n    before = time.monotonic()\n    timed_out = False\n    with (folder / (label + \".stdout\")).open(\"xb\") as stdout, \\\n            (folder / (label + \".stderr\")).open(\"xb\") as stderr:\n        try:\n            result = subprocess.run(command, cwd=cwd, stdin=subprocess.DEVNULL,\n                                    stdout=stdout, stderr=stderr, timeout=timeout)\n            code = result.returncode\n        except subprocess.TimeoutExpired:\n            code, timed_out = None, True\n"
+        }
+      ],
+      "original": {
+        "bytes": 18483,
+        "sha256": "add849530b61ef72fffd074130278f5e98c551a8580ac8f26205686005528624"
+      },
+      "original_retained_path": "hia/authoring/current_service_helper_environment_v1/original/public_hia_service_build.py"
+    }
+  },
+  "frozen_workspace_source": {
+    "bytes": 25469,
+    "commit": "03b2e88c5c4b512d72331cc9870909ef59ea5556",
+    "path": "experiments/hia_compiler_modules_v5_workspace/compile_workspace.py",
+    "retained_path": "hia/authoring/current_service_helper_environment_v1/original/compile_workspace_03b2.py",
+    "sha256": "fe49c706c58edb35cb7f0aa0b3c290f7f76daf829a80a897513489e32bb39232"
+  },
+  "original_test_sources": {
+    "hia/authoring/current_service_helper_g3/test_build_legacy_baseline.py": {
+      "bytes": 7648,
+      "sha256": "4adc8f07e475c9b8cd0e85b5564d09d2684fba87a19c9bbc360652e0a8b6caaf",
+      "test_count": 12
+    },
+    "hia/authoring/current_service_helper_g3/test_collect_raw_custody_integration.py": {
+      "bytes": 18350,
+      "sha256": "be2370a1832450706afc58fdbf5c538de640d993744983fa28081b9c6a174066",
+      "test_count": 3
+    },
+    "hia/tests/test_hia_current_build_custody.py": {
+      "bytes": 7737,
+      "sha256": "001523d71721213cd3271803a70eea0e1c3e42e8a43177bce78b1169b19eb96e",
+      "test_count": 12
+    },
+    "hia/tests/test_hia_current_pack_custody.py": {
+      "bytes": 5411,
+      "sha256": "f007f902fcb6869910a9a4c2bd9eeed97caf5c5333e45f1b8b160785625bc7de",
+      "test_count": 6
+    },
+    "hia/tests/test_hia_current_paired_audit.py": {
+      "bytes": 40762,
+      "sha256": "27b0a953ad1f135c6a869dfc5be7900ca3bcf3f5a3799a918f766daf3040954e",
+      "test_count": 30
+    },
+    "hia/tests/test_hia_current_public_build_entry.py": {
+      "bytes": 26824,
+      "sha256": "314b621196d3885088b68b94b2d816e3c7fc3af64eb4dee2c22020c3e9ca186d",
+      "test_count": 26
+    },
+    "hia/tests/test_hia_current_public_g3.py": {
+      "bytes": 15148,
+      "sha256": "41d0d819e8de026573dacf157c2282a4cef87eb86f0861a315d0f44f8ce8ab27",
+      "test_count": 15
+    },
+    "hia/tests/test_hia_current_public_g3_entry.py": {
+      "bytes": 12158,
+      "sha256": "b002b3ee6e97bc4003a5147498bb02e084f407ece8c9ec51a6b47b45b7b39d46",
+      "test_count": 12
+    },
+    "hia/tests/test_hia_current_service_helper.py": {
+      "bytes": 8355,
+      "sha256": "4064ca7da525060739cdcafa44811d6eaea0dabb89aa7df16e242c5877c696bb",
+      "test_count": 12
+    },
+    "hia/tests/test_hia_current_service_helper_g3.py": {
+      "bytes": 20239,
+      "sha256": "fc4bac039c04bd24762c044d748c961d2f27f531564f3e07c74168f1328b112a",
+      "test_count": 20
+    },
+    "hia/tests/test_hia_current_service_helper_graph.py": {
+      "bytes": 16088,
+      "sha256": "29b19d2f38a5e6ed62aeeb79de57eeaf48ba0607bac6431d6df6d6eaccb9b36e",
+      "test_count": 14
+    },
+    "hia/tests/test_hia_current_service_helper_images.py": {
+      "bytes": 11792,
+      "sha256": "c7246c29880ddd3a263fa579d18aaece5e2020da9d83f432d512b087a522855b",
+      "test_count": 14
+    }
+  },
+  "qualification_transferred": false,
+  "schema": "hepta.runtime.current-helper-child-environment-source-inverse.v1"
+}

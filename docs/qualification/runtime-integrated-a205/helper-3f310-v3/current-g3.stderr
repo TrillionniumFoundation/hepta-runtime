@@ -1,0 +1,16 @@
+Traceback (most recent call last):
+  File "/home/qq/hia-runtime-helper-a205-3f310-v1/runtime/hia/authoring/current_service_helper_g3/qualify_service_helper_images_g3.py", line 322, in <module>
+    main()
+    ~~~~^^
+  File "/home/qq/hia-runtime-helper-a205-3f310-v1/runtime/hia/authoring/current_service_helper_g3/qualify_service_helper_images_g3.py", line 318, in main
+    qualify(args)
+    ~~~~~~~^^^^^^
+  File "/home/qq/hia-runtime-helper-a205-3f310-v1/runtime/hia/authoring/current_service_helper_g3/qualify_service_helper_images_g3.py", line 238, in qualify
+    processes = [execute(output, "actor", common + ["--stage", "actor", "--output", str(output / "actor")], root, 600)]
+                 ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-runtime-helper-a205-3f310-v1/runtime/hia/scripts/public_hia_service_build.py", line 116, in execute
+    require(code == 0 and not timed_out, "fresh public dependency failed: " + label)
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-runtime-helper-a205-3f310-v1/runtime/hia/scripts/public_hia_service_build.py", line 41, in require
+    raise ValueError(message)
+ValueError: fresh public dependency failed: actor

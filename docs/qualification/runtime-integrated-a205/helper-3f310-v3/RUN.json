@@ -1,0 +1,184 @@
+{
+  "current-compiler-before": {
+    "bytes": 111608588,
+    "commit": "03b2e88c5c4b512d72331cc9870909ef59ea5556",
+    "files": 3867,
+    "inventory": {
+      "bytes": 1277796,
+      "path": "/home/qq/hia-runtime-helper-a205-3f310-v3/current-compiler-before.source.json",
+      "sha256": "90e389fa230d9ee59682899b9cc9ea83ca4b947f8c6b92e64427ef23ecf895a7"
+    },
+    "tree": "fba47fd1fb257411a68c8f3f0ae3f29716151ae4"
+  },
+  "environment": {
+    "driver_python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+    "qualification_python": "/home/qq/hia-root-a205-cold/python31410-preparation-v1/distribution/bin/python3.14",
+    "uname": [
+      "Linux",
+      "ai395",
+      "7.0.0-38-generic",
+      "#38-Ubuntu SMP PREEMPT_DYNAMIC Fri Sep  4 09:10:14 UTC 2026",
+      "x86_64"
+    ]
+  },
+  "error": {
+    "message": "current-g3 returned 1",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/qq/hia-runtime-helper-a205-3f310-v3/DRIVER.py\", line 72, in <module>\n    execute(\"current-g3\",argv,1500)\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/qq/hia-runtime-helper-a205-3f310-v3/DRIVER.py\", line 31, in execute\n    if code:raise RuntimeError(label+\" returned \"+str(code))\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nRuntimeError: current-g3 returned 1\n",
+    "type": "RuntimeError"
+  },
+  "fresh_baseline": {
+    "bytes": 152643,
+    "path": "/home/qq/hia-runtime-helper-a205-3f310-v3/legacy-baseline/BASELINE.json",
+    "sha256": "5c777606423f29d0e06afcd60b84c9b3c45a01b63e15a15537003d13a829367b"
+  },
+  "legacy-compiler-before": {
+    "bytes": 72216576,
+    "commit": "d3e2c90173cf733e42b299d0c4274df4b593a12f",
+    "files": 2580,
+    "inventory": {
+      "bytes": 830638,
+      "path": "/home/qq/hia-runtime-helper-a205-3f310-v3/legacy-compiler-before.source.json",
+      "sha256": "4b8c0b753b038d5c42e07f815e85f8d1247854fb692d1333d980c2b022764150"
+    },
+    "tree": "8d8b0fb8d015fb7edab302498bb9ed4c74ab6f49"
+  },
+  "prior_source_preflight_failure": {
+    "bytes": 5237,
+    "native_executed": false,
+    "path": "/home/qq/hia-runtime-helper-a205-3f310-v2/RUN.json",
+    "sha256": "b3256c2f721cd52eb9026bb4211a33914cabcb27fbdde6e7a73f1196da175a83"
+  },
+  "production_default_activated": false,
+  "qualification_profiles_published": false,
+  "runtime": {
+    "commit": "3f3103233d59da0cd7ee08e6ff25175b70590175",
+    "tree": "133c3f9c69e61b3302c8f478c76849020dcf914a"
+  },
+  "runtime-before": {
+    "bytes": 438591459,
+    "commit": "3f3103233d59da0cd7ee08e6ff25175b70590175",
+    "files": 10425,
+    "inventory": {
+      "bytes": 3876549,
+      "path": "/home/qq/hia-runtime-helper-a205-3f310-v3/runtime-before.source.json",
+      "sha256": "4b8e92994d7fc10004ccf7e8c30337563faf432846552f6b9de894d6d7b45086"
+    },
+    "tree": "133c3f9c69e61b3302c8f478c76849020dcf914a"
+  },
+  "schema": "hepta.runtime.current-helper-exact-source-run.v1",
+  "status": "FAIL",
+  "steps": [
+    {
+      "argv": [
+        "/home/qq/hia-root-a205-cold/python31410-preparation-v1/distribution/bin/python3.14",
+        "-I",
+        "-B",
+        "-c",
+        "import sys;print(sys.version)"
+      ],
+      "label": "qualification-python",
+      "pid": 2411680,
+      "returncode": 0,
+      "state": "COMPLETE",
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qq/hia-runtime-helper-a205-3f310-v3/qualification-python.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 51,
+        "path": "/home/qq/hia-runtime-helper-a205-3f310-v3/qualification-python.stdout",
+        "sha256": "5aa4133689f854877723834d8e3351ac6b6a83f7afe7957d7f457e5874a29242"
+      },
+      "timeout_seconds": 30,
+      "wall_seconds": 0.016318333335220814
+    },
+    {
+      "argv": [
+        "/home/qq/hia-root-a205-cold/python31410-preparation-v1/distribution/bin/python3.14",
+        "-I",
+        "-B",
+        "/home/qq/hia-runtime-helper-a205-3f310-v1/runtime/hia/authoring/current_service_helper_g3/build_legacy_baseline.py",
+        "--runtime",
+        "/home/qq/hia-runtime-helper-a205-3f310-v1/runtime/hia",
+        "--hepta",
+        "/home/qq/hia-runtime-helper-a205-3f310-v2/compiler-d3",
+        "--output",
+        "/home/qq/hia-runtime-helper-a205-3f310-v3/legacy-baseline",
+        "--expected-runtime-commit",
+        "3f3103233d59da0cd7ee08e6ff25175b70590175",
+        "--expected-runtime-tree",
+        "133c3f9c69e61b3302c8f478c76849020dcf914a"
+      ],
+      "label": "legacy-baseline",
+      "pid": 2411681,
+      "returncode": 0,
+      "state": "COMPLETE",
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qq/hia-runtime-helper-a205-3f310-v3/legacy-baseline.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 378,
+        "path": "/home/qq/hia-runtime-helper-a205-3f310-v3/legacy-baseline.stdout",
+        "sha256": "0ee0a7f49dcbf1d1c0bba58f383796a43235078c0d325c6fd965e6bbc07a3cf0"
+      },
+      "timeout_seconds": 1500,
+      "wall_seconds": 64.41814815159887
+    },
+    {
+      "argv": [
+        "/home/qq/hia-root-a205-cold/python31410-preparation-v1/distribution/bin/python3.14",
+        "-I",
+        "-B",
+        "/home/qq/hia-runtime-helper-a205-3f310-v1/runtime/hia/authoring/current_service_helper_g3/qualify_service_helper_images_g3.py",
+        "--runtime",
+        "/home/qq/hia-runtime-helper-a205-3f310-v1/runtime/hia",
+        "--hepta",
+        "/home/qq/hia-root-a205-cold/Hepta-main-03b2",
+        "--cold",
+        "/home/qq/hia-root-a205-cold/current-main-03b2-v1/cold.json",
+        "--output",
+        "/home/qq/hia-runtime-helper-a205-3f310-v3/current-g3",
+        "--expected-runtime-commit",
+        "3f3103233d59da0cd7ee08e6ff25175b70590175",
+        "--expected-runtime-tree",
+        "133c3f9c69e61b3302c8f478c76849020dcf914a",
+        "--expected-hepta-commit",
+        "03b2e88c5c4b512d72331cc9870909ef59ea5556",
+        "--expected-hepta-tree",
+        "fba47fd1fb257411a68c8f3f0ae3f29716151ae4",
+        "--compiler-profile",
+        "native/public_hia_service_compiler_03b2_v2.json",
+        "--g3-baseline",
+        "/home/qq/hia-root-a205-cold/current-main-03b2-v1/modular-chain",
+        "--g3-generations",
+        "/home/qq/hia-root-a205-cold/current-main-03b2-v1/recursive-bool-generations",
+        "--producer-commit",
+        "3f3103233d59da0cd7ee08e6ff25175b70590175",
+        "--reference-baseline",
+        "/home/qq/hia-runtime-helper-a205-3f310-v3/legacy-baseline/BASELINE.json",
+        "--reference-baseline-sha256",
+        "5c777606423f29d0e06afcd60b84c9b3c45a01b63e15a15537003d13a829367b"
+      ],
+      "label": "current-g3",
+      "pid": 2414499,
+      "returncode": 1,
+      "state": "COMPLETE",
+      "stderr": {
+        "bytes": 1292,
+        "path": "/home/qq/hia-runtime-helper-a205-3f310-v3/current-g3.stderr",
+        "sha256": "630741af6bdd861e86390597e048bfa87533ab93e9b71cd898f9741e6ac9c533"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "/home/qq/hia-runtime-helper-a205-3f310-v3/current-g3.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout_seconds": 1500,
+      "wall_seconds": 49.14720622077584
+    }
+  ],
+  "whole_runtime_replaced": false
+}
