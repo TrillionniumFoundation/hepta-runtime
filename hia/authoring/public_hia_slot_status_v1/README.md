@@ -124,3 +124,14 @@ reproduction prerequisites are in `evidence/SDK_NATIVE_SCOPE.md`.
 This supersedes the earlier recursive-consumer refusal for that explicit
 successor profile. It does not relax the original compiler or establish input
 schema, journal/ledger business, durable service or cold/default-route closure.
+
+## Development journal and slot transactions
+
+The complete journal and slot-ledger HIA images now pass 17 original transaction
+cases through a separate development dependency-injection entry: 188 actual
+component calls and 37 native output-schema calls over the real responses.
+Persistent key replay, conflicts, unknown intents, restart, rollback and a real
+concurrent WAL snapshot are covered; each case retains its database. The ordinary
+matching-cold builders and service selectors are unchanged. SQL, object/schema
+adapters and business result assembly remain hosted. Exact scope and reproduction
+inputs are in `evidence/SLOT_TRANSACTIONS_DEVELOPMENT_SCOPE.md`.
