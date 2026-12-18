@@ -1,0 +1,365 @@
+# Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
+"""A fixed cold-B3 cohort under the complete current compiler custody.
+
+The retained cache program consumes an explicit compatibility view. Each of
+its twelve source programs must really compile through cold-B3; a G3 product
+is refused. The complete current producer is retained, and the compatibility
+view is checked against every original byte before the old checks execute.
+The single compiler image identity describes this cohort only.
+"""
+from __future__ import annotations
+
+import copy
+from contextvars import ContextVar
+import json
+from pathlib import Path
+import threading
+import types
+
+ROLES = "authoring/current_authority_g3"
+RETAINED = "tests/hia_native/public_authority_ci/authority-retained"
+ABI = "hepta.runtime.borrowed-bytes.linux-x86_64.v1"
+SCOPE = "actual-twelve-cold-b3-cache-members-only"
+
+
+class CopyAdmission:
+    """One provider's successfully admitted copies, with physical identity."""
+    def __init__(self, io):
+        self.io, self.files = io, {}
+    @staticmethod
+    def stamp(path):
+        info = path.lstat()
+        return tuple(getattr(info, key) for key in
+            ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns"))
+    def add(self, rows):
+        captured = {}
+        for path, expected in rows.items():
+            identity = self.stamp(path)
+            raw = self.io.read(path)
+            require(raw == expected and self.stamp(path) == identity,
+                    "successfully admitted cache copy changed during capture")
+            captured[path] = (identity, raw)
+        require(all(path not in self.files or self.files[path] == value for path, value in captured.items()),
+                "previously admitted cache copy changed")
+        self.files.update(captured)
+    def recheck(self):
+        for path, (identity, raw) in self.files.items():
+            require(self.stamp(path) == identity and self.io.read(path) == raw and self.stamp(path) == identity,
+                    "successfully admitted cache copy changed after admission")
+
+
+class BuildCall:
+    def __init__(self, owner):
+        self.owner, self.thread, self.closed, self.providers = owner, threading.get_ident(), False, []
+    def check(self):
+        require(self.closed is False and threading.get_ident() == self.thread,
+                "cache build admission cannot cross a thread or ended call")
+    def recheck(self):
+        self.check()
+        for provider in self.providers:
+            provider._copies.recheck()
+
+
+def require(ok, why):
+    if not ok:
+        raise ValueError(why)
+
+
+def cohort_profile(profile, cold, encode):
+    require(type(profile) is dict and "compiler_sha256" not in profile
+            and type(profile.get("compiler_custody")) is dict
+            and len(profile.get("members", ())) == 9,
+            "actual complete multi-owner authority profile required")
+    require(type(cold) is dict and set(cold) == {"bytes", "sha256"}
+            and type(cold["bytes"]) is int and cold["bytes"] > 0,
+            "actual cold image identity required")
+    result = copy.deepcopy(profile)
+    result.update(compiler_sha256=cold["sha256"], compiler_image_scope=SCOPE)
+    inverse = copy.deepcopy(result)
+    del inverse["compiler_sha256"], inverse["compiler_image_scope"]
+    require(encode(inverse) == encode(profile), "complete packing capability inverse differs")
+    return result
+
+
+def compatibility_manifest(original, *, cold_sha, descriptor, name, source, image, pin):
+    require(type(original) is dict and original.get("schema") == "hepta.runtime.native-module.v2"
+            and original.get("producer_path") == "cold-b3"
+            and original.get("compiler_custody") == descriptor
+            and original.get("compiler_custody_sha256") == descriptor["pin"]["sha256"]
+            and original.get("abi") == ABI and original.get("target") == "linux-x86_64"
+            and original.get("name") == name and original.get("entry_offset") == 0
+            and type(original["entry_offset"]) is int
+            and original.get("standalone") is None
+            and original.get("source") == name + ".hepta"
+            and original.get("image") == "module.image.bin"
+            and original.get("source_sha256") == pin(source)["sha256"]
+            and original.get("image_sha256") == pin(image)["sha256"]
+            and original.get("buffer_profile") == "history.v1"
+            and tuple(original.get(k) for k in ("input_capacity", "output_capacity", "workspace_capacity"))
+                == (128 << 20, 128 << 20, 256 << 20),
+            "complete actual cold original manifest required")
+    require(type(cold_sha) is str and len(cold_sha) == 64
+            and type(source) is bytes and 0 < len(source) <= 1 << 20
+            and type(image) is bytes and 0 < len(image) <= 1 << 20
+            and not image.startswith(b"\x7fELF"), "bounded actual classic cold member required")
+    return {"schema": "hepta.runtime.native-module.v1", "name": name,
+        "abi": ABI, "target": "linux-x86_64", "compiler_commit": original["compiler_commit"],
+        "compiler_sha256": cold_sha, "source": original["source"], "source_sha256": pin(source)["sha256"],
+        "image": original["image"], "image_sha256": pin(image)["sha256"],
+        "input_capacity": 8 << 20, "output_capacity": 8 << 20, "workspace_capacity": 32 << 20,
+        "buffer_profile": "standard", "standalone": None, "qualification": "original_native_cold_admission",
+        "current_compiler_custody": descriptor, "current_cold_cohort_scope": SCOPE,
+        "current_original_native_manifest": copy.deepcopy(original),
+        "whole_multi_owner_compiler_represented_as_single_image": False}
+
+
+class CacheMembers:
+    def __init__(self, owner, output, args, captured, api, io, packing_reader, semantics):
+        require(type(owner) is api.CurrentPublicCompiler and owner._v2 is True,
+                "actual current public compiler required for the fixed cache cohort")
+        self.owner, self.output, self.api, self.io = owner, output, api, io
+        self.packing = packing_reader.PackingEvidence(owner, args.packing, args.packing_report_sha256,
+            args.packing_driver_report, args.packing_driver_report_sha256,
+            args.packing_producer_commit, api)
+        self.packing.behavior_proof = semantics.check(self.packing)
+        self.descriptor = owner.bootstrap()
+        path = owner.runtime / "scripts/public_current_paired_audit.py"
+        raw = io.read(path)
+        require(owner.binding["sources"]["scripts/public_current_paired_audit.py"] == api.pin(raw),
+                "complete current producer reader is outside Runtime source binding")
+        paired = io.captured("_cache_complete_original_producer_reader", path, raw)
+        self.pair = paired.CompilerPair(owner, {"compiler_custody": self.descriptor,
+            "compiler_dependency": owner.identity}, owner._core.profile, owner._core.profile_raw,
+            owner._core.area, owner._core.cold,
+            types.SimpleNamespace(require=api.require, identity=api.pin, unique=api.unique))
+        self.cold_record = self.pair.custody["cold_compiler"]["image"]
+        self.cold_raw = self.pair.read_record(self.cold_record)
+        require(api.pin(self.cold_raw) == owner._core.profile["compiler"], "selected actual cold compiler differs")
+        self.profile = cohort_profile(self.packing.profile, api.pin(self.cold_raw), api.encode)
+        self.profile_raw = api.encode(self.profile)
+        # Only the profile identity changes; every actual mechanical ELF
+        # offset and original adapter provenance value is preserved.
+        self.provenance = copy.deepcopy(self.packing.provenance)
+        self.provenance["profile_sha256"] = api.pin(self.profile_raw)["sha256"]
+        inverse = copy.deepcopy(self.provenance)
+        inverse["profile_sha256"] = self.packing.provenance["profile_sha256"]
+        require(api.encode(inverse) == api.encode(self.packing.provenance),
+                "whole native packing provenance inverse differs")
+        self.provenance_raw = api.encode(self.provenance)
+        self.packer_source = self.packing.packer_source
+        view = output / "source-view"
+        self.sources = {str(view / row["source"]): captured[row["source"]] for row in self.profile["members"]}
+        self.sources[str(view / "native/authority_packer.hepta")] = self.packer_source
+        for name in ("scope_entropy_fixture.hepta", "scope_hex_transport.hepta"):
+            self.sources[str(view / "tests/hia_native" / name)] = captured[RETAINED + "/tests/hia_native/" + name]
+        require(len(self.sources) == 12, "exact nine authority members, packer, and two fixtures required")
+        self.products, self.proofs, self.manifests = {}, {}, {}
+        self.captured = {path: raw}
+        self.provider_bound = False
+        self.view = None
+        self.build_call = ContextVar("current-cache-build-call", default=None)
+        self.recheck()
+
+    def recheck(self):
+        self.owner._recheck()
+        self.pair.recheck()
+        self.packing.recheck()
+        require(self.owner.bootstrap() == self.descriptor
+                and self.pair.read_record(self.cold_record) == self.cold_raw
+                and all(self.io.read(path) == raw for path, raw in self.captured.items()),
+                "current fixed cache source or complete original producer changed")
+        require(self.view is None or all(self.io.read(Path(name)) == raw for name, raw in self.view.items()),
+                "complete original cache source view changed")
+
+    def capture(self, path, expected=None):
+        path = Path(path).absolute()
+        raw = self.io.read(path)
+        require(expected is None or raw == expected, "complete current cache producer bytes differ")
+        require(path not in self.captured or self.captured[path] == raw, "cache source changed before capture")
+        self.captured[path] = raw
+        return raw
+
+    def cold_identity(self):
+        self.recheck()
+        return self.api.pin(self.cold_raw)
+
+    def compile(self, name, path):
+        require(type(name) is str and name not in self.products
+                and str(path) in self.sources and self.io.read(path) == self.sources[str(path)],
+                "one exact fixed cache source required")
+        raw = self.capture(path, self.sources[str(path)])
+        self.recheck()
+        manifest = self.owner._compile_admitted(name, path, raw, "standard")
+        metadata = self.owner.admit_member(manifest)
+        registration = self.owner.manifests[str(manifest)]
+        original_path = Path(registration["original_native_manifest"]["path"])
+        original_raw = self.capture(original_path)
+        original = json.loads(original_raw, object_pairs_hook=self.api.unique)
+        require(metadata["producer_path"] == original["producer_path"] == "cold-b3"
+                and registration["source"] == self.api.pin(raw)
+                and registration["complete_original_producer_directory_preserved"] is True,
+                "cache compatibility requires actual cold-B3 production; G3 is refused")
+        image = self.capture(original_path.parent / "module.image.bin")
+        proof = self.pair.admit_inner(original, image)
+        require(proof["producer_path"] == "cold-b3"
+                and proof["complete_cold_producer"]["source"] == self.api.pin(raw)
+                and proof["complete_cold_producer"]["published_image"] == self.api.pin(image)
+                and proof["complete_cold_producer"]["compiler"] == self.api.pin(self.cold_raw),
+                "complete actual cold cache producer readback differs")
+        rows = {}
+        for item in sorted(original_path.parent.rglob("*")):
+            require(not item.is_symlink(), "cold cache producer contains a symbolic link")
+            if item.is_file(): rows[item.relative_to(original_path.parent).as_posix()] = self.capture(item)
+            else: require(item.is_dir(), "cold cache producer contains a special file")
+        require(rows[original["source"]] == raw and rows["module.input.bin"] == raw
+                and len(rows["module.output.bin"]) == 1 << 20
+                and rows["module.output.bin"][:len(image)] == image,
+                "complete real cold cache input/output relation differs")
+        compatible = compatibility_manifest(original, cold_sha=self.api.pin(self.cold_raw)["sha256"],
+            descriptor=self.descriptor, name=name, source=raw, image=image, pin=self.api.pin)
+        receipt = json.loads(rows["module.receipt.json"], object_pairs_hook=self.api.unique)
+        compatible_record = {"compile_receipt": receipt, "compiler_dependency": self.owner.identity,
+            "whole_runtime_replaced": False, "compiler_custody": self.descriptor,
+            "current_cold_cohort_scope": SCOPE, "complete_original_build": json.loads(rows["build.json"], object_pairs_hook=self.api.unique)}
+        self.products[name] = {"path": str(path), "rows": rows, "compatible": compatible,
+            "compatible_build": self.api.encode(compatible_record), "original_manifest": original_raw}
+        self.manifests[name] = manifest
+        self.proofs[name] = {"complete_original_producer": proof, "registration": registration,
+            "source": self.api.pin(raw), "image": self.api.pin(image), "producer_path": "cold-b3",
+            "original_inventory": {key: self.api.pin(value) for key, value in rows.items()},
+            "compatibility_manifest": self.api.pin(self.api.encode(compatible)),
+            "compatibility_build": self.api.pin(self.api.encode(compatible_record)), "target_native_calls": 0}
+        self.recheck()
+        return self.products[name]
+
+    def provider(self, native_sources, original_source_view, produced):
+        require(self.provider_bound is False and native_sources == self.sources and produced == {},
+                "one complete original source-view provider required")
+        self.provider_bound = True
+        self.view = original_source_view
+        state, owner, io, api = self, self.owner, self.io, self.api
+        class CurrentCacheBuild:
+            def __init__(self, hepta, build_root):
+                require(Path(hepta).resolve(strict=True) == owner.hepta, "cache compiler source differs")
+                self.root = Path(build_root).absolute()
+                self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
+                require(self.root.resolve(strict=True) == self.root
+                        and not self.root.is_relative_to(owner.runtime)
+                        and not self.root.is_relative_to(owner.hepta), "independent cache output required")
+                self.identity = owner.identity
+                self._call = state.build_call.get()
+                self._copies = CopyAdmission(io)
+                if self._call is not None:
+                    self._call.check()
+                    require(self._call.owner is state, "cache copy admission belongs to another owner")
+                    self._call.providers.append(self)
+                self._recheck()
+            def bootstrap(self):
+                # The original constructor owns complete entry/exit rechecks.
+                # This private metadata method returns only the exact cold
+                # file; every original checked_flat call reads it in full.
+                if self._call is not None: self._call.check()
+                require(state.pair.read_record(state.cold_record) == state.cold_raw,
+                        "actual cache cold producer changed")
+                return Path(state.cold_record["path"])
+            def _recheck(self):
+                if self._call is not None: self._call.check()
+                self._copies.recheck()
+                state.recheck()
+                require(all(io.read(Path(name)) == raw for name, raw in original_source_view.items()),
+                        "complete original cache source view changed")
+                self._copies.recheck()
+            def verify_current_manifest(self, path, metadata):
+                if self._call is not None: self._call.check()
+                path = Path(path).absolute()
+                require(path.parent.parent == self.root / "modules" and path.name == "manifest.json",
+                        "cache compatibility path escaped the original module layout")
+                name = path.parent.name
+                require(name in state.products, "cache product was not actually compiled")
+                product = state.products[name]
+                copies = {path: api.encode(metadata),
+                    path.parent / "current-native.original.json": product["original_manifest"],
+                    path.parent / "build.json": product["compatible_build"]}
+                require(api.encode(metadata) == api.encode(product["compatible"])
+                        and io.read(path.parent / "current-native.original.json") == product["original_manifest"]
+                        and io.read(path.parent / "build.json") == product["compatible_build"],
+                        "complete current cold compatibility projection differs")
+                for filename, raw in product["rows"].items():
+                    require(io.read(path.parent / "current-producer" / filename) == raw,
+                            "complete copied current cold producer differs")
+                    copies[path.parent / "current-producer" / filename] = raw
+                    if filename not in ("manifest.json", "build.json"):
+                        require(io.read(path.parent / filename) == raw, "cache flat producer byte differs")
+                        copies[path.parent / filename] = raw
+                self._copies.add(copies)
+            def compile(self, name, source_path, standalone=None):
+                path = Path(source_path).resolve(strict=True)
+                require(standalone is None and str(path) in state.sources
+                        and io.read(path) == state.sources[str(path)], "cache compilation source is outside fixed cohort")
+                product = state.products[name] if name in state.products else state.compile(name, path)
+                require(product["path"] == str(path), "cache compile name reused for another source")
+                produced[name] = (str(path), product["rows"])
+                folder = self.root / "modules" / name
+                folder.mkdir(parents=True, mode=0o700)
+                def put(target, raw):
+                    target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+                    require(target.parent.resolve(strict=True) == target.parent, "cache copied producer parent differs")
+                    api.write(target, raw)
+                    require(io.read(target) == raw, "cache copied producer writeback differs")
+                for filename, raw in product["rows"].items():
+                    put(folder / "current-producer" / filename, raw)
+                    if filename not in ("manifest.json", "build.json"): put(folder / filename, raw)
+                put(folder / "current-native.original.json", product["original_manifest"])
+                put(folder / "build.json", product["compatible_build"])
+                manifest = folder / "manifest.json"
+                put(manifest, api.encode(product["compatible"]))
+                self.verify_current_manifest(manifest, product["compatible"])
+                return manifest
+        return CurrentCacheBuild
+
+    def install_builder(self, builder):
+        require(self.provider_bound and not hasattr(self, "original_builder"),
+                "one complete original cache constructor required")
+        original = builder.build_authority
+        self.original_builder = original
+        def checked(*args, **kwargs):
+            # The original constructor enters the provider before any flat
+            # admission or native mapping. Its original body remains intact.
+            # Also recheck every original producer when that body rejects a
+            # deliberately mutated cache before reaching its normal epilogue.
+            require(self.build_call.get() is None, "nested cache build admission is not permitted")
+            call = BuildCall(self)
+            token = self.build_call.set(call)
+            try:
+                return original(*args, **kwargs)
+            finally:
+                try:
+                    call.recheck()
+                    self.recheck()
+                    call.recheck()
+                finally:
+                    call.closed = True
+                    self.build_call.reset(token)
+        builder.build_authority = checked
+
+    def fixture(self, image):
+        name = "current-cache-entropy-fixture"
+        require(name in self.products and self.products[name]["path"] in self.sources
+                and self.products[name]["rows"]["module.image.bin"] == image
+                and self.proofs[name]["producer_path"] == "cold-b3",
+                "fresh complete entropy fixture was not actually produced by the admitted cold compiler")
+        self.recheck()
+
+    def proof(self):
+        require(len(self.products) == len(self.sources) == 12
+                and {row["path"] for row in self.products.values()} == set(self.sources),
+                "complete actual twelve-member cold cache cohort required")
+        self.recheck()
+        return {"scope": SCOPE, "compiler_custody": self.descriptor,
+            "actual_cold_producer": self.api.pin(self.cold_raw), "members": self.proofs,
+            "single_pin_denotes_whole_multi_owner_compiler": False,
+            "whole_original_packing_profile_inverse_exact": True,
+            "whole_original_adapter_provenance_inverse_exact": True,
+            "packing_full_buffer_relation": self.packing.buffer_proof,
+            "packing_behavior_readback": self.packing.behavior_proof,
+            "native_calls_by_reader": 0}
