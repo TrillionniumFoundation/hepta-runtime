@@ -1,0 +1,63 @@
+--- STDIO_PROTOCOL_PREBUILD_REVIEW_V2.json
++++ STDIO_PROTOCOL_FROZEN.json
+@@ -53,7 +53,11 @@
+     "tool_calls": 10
+   },
+   "count_scope": "Native head/argmax and patch counts come from completed execution receipts; parser logical counts come from audited successful source paths, not OS syscall tracing. Partial counts are lower bounds.",
+-  "executed_binary": null,
++  "executed_binary": {
++    "bytes": 93374400,
++    "path": "/home/qian-qi/.local/state/hepta-research/wsp6016-saved-head-consumer-20261218-v1/build-v1/installed-mcp",
++    "sha256": "ac8165cb5bda042f02f8cd07d4228c42fa50628e0e7563a38622e0bf9bc14042"
++  },
+   "expected_policy_sha256": "551831eb2d9d41cc8b0fbc4ee5cb0ffc98b48ce2457d4ccbf922cbe259cc98d7",
+   "head_profile": {
+     "argmax_sha256": "d101fb3671fbdf609d25273d485c649a41e88a01b97887c79644e1fb83d4bd24",
+@@ -97,6 +101,10 @@
+     "MemoryMax_bytes": 2147483648,
+     "TasksMax": 64,
+     "aggregate_CPU90_claimed": false,
++    "observed_memory_peak_source": "CGROUP_AFTER.json memory.peak",
++    "outer_kill_grace_seconds": 5,
++    "outer_wall_seconds": 260,
++    "service_maximum_physical_CPU_seconds_including_grace": 245,
+     "stdio_internal_response_cutoff_seconds": 220,
+     "systemd_kill_grace_seconds": 5,
+     "systemd_wall_seconds": 240
+@@ -106,10 +114,14 @@
+   "owner_radius_is_only_exact_storage_budget": 0.03125,
+   "prepared_and_policy_actual_JSON_bytes_must_be_at_most": 524288,
+   "qualification_root": "/tmp/wsp601614-hia-f64-head-saved71433-20261218-v2",
+-  "qualified_build_result": null,
++  "qualified_build_result": {
++    "bytes": 3452,
++    "path": "/home/qian-qi/.local/state/hepta-research/wsp6016-saved-head-consumer-20261218-v1/build-v1/BUILD_RESULT.json",
++    "sha256": "bf7739e12deafce54540ad65c15784cca028bfaf045b2c5462c05421fd2b2ba4"
++  },
+   "qualified_inputs_sha256": "171de4856f55caf8c6bce5d51f604fa350fcf0292e0619e5c2c1ba978ba6e793",
+   "quality_admission": false,
+-  "review_state": "PREBUILD_REVIEW_V2_BINARY_AND_BUILD_RESULT_PINS_STILL_PENDING",
++  "review_state": "FROZEN_PENDING_ROOT_EXECUTION_REVIEW",
+   "schema": "hepta.saved-head-consumer.stdio-qualification.v1",
+   "source_files": [
+     {
+@@ -118,9 +130,9 @@
+       "sha256": "5b98a8cdf730e55e68c999a1352b2225e98c3e72e2601f1e4497bcff7ee956d1"
+     },
+     {
+-      "bytes": 18163,
++      "bytes": 18177,
+       "path": "qualify_stdio.py",
+-      "sha256": "8aa4dff4929e27da89a6e4013aa4ff0ee2ffac30eba686d524794782c0989411"
++      "sha256": "d7e5e030dfea480fbb4914bec03fb97e688b361da31cf3308d681a1284f3e21c"
+     },
+     {
+       "bytes": 4459,
+@@ -129,6 +141,7 @@
+     }
+   ],
+   "source_manifest_sha256": "807d0de5ee66c9160724d0a459d0d211dbf52487f21bd86afdeee9d0509c8bb2",
++  "source_observation_only_amendment": "Record actual cgroup memory.peak as well as memory.current; no Rust, mathematical, policy, native-call, or rollback semantics changed.",
+   "systemd": {
+     "unit": "hepta-wsp-saved-head-consumer-stdio-20261218-6016-v1.service"
+   },

@@ -1,0 +1,66 @@
+{
+  "schema": "hepta.saved-head-consumer.build-root-review.v1",
+  "reviewer": "root",
+  "disposition": "APPROVED_ONE_FROZEN_BUILD_ENVELOPE_ONLY",
+  "source_review": "Prior complete bridge/exact arithmetic/owner source reviews retained. Formatting is preserved separately; the only subsequent logic delta adds the new tool name to the existing runtime catalog.",
+  "checks": [
+    "674 source file pins checked in a separate create-only build root; formatted original tree is preserved and rechecked.",
+    "Pinned cargo/rustc/nextest with offline locked dependency resolution; cache lock prevents concurrent builds through the same owner.",
+    "Exactly one all-features main build and one filtered five-test build. Both Cargo invocations count as compile work; no full release/no-default gate claimed.",
+    "Actual systemd cgroup memory, CPU, tasks, kill policy and main PID are read back before builds. Per-process CPU1500 is not called an aggregate CPU limit.",
+    "900s main and600s filtered-test deadlines share an internal1550s total; systemd1600s with5s termination grace and outer timeout retain hard containment.",
+    "CPU affinity0/1, cgroup CPU200%, Memory12GiB and per-process AS10GiB are explicit. Initial free disk and MemAvailable are checked. Target2GiB is an expected growth budget, not a filesystem quota.",
+    "Old installed executable remains pinned; new executable copied to a new singly linked research-only path. No production service pointer is modified.",
+    "All five exact test names must be observed once as PASS; all logs and failed/unknown outcomes preserved, no retry.",
+    "Original source preparation launch_unknown identities remain unknown; their common exclusive gate prevents late formatters from replacing the already preserved preparation.",
+    "This approval does not authorize MCP/native head execution; actual build/binary pins and separate stdio protocol review are still required."
+  ],
+  "counts_authorized": {
+    "main_builds": 1,
+    "filtered_test_builds": 1,
+    "cargo_invocations": 2,
+    "exact_tests": 5,
+    "new_HIA_head_argmax": 0,
+    "new_Actor": 0,
+    "new_value_DP": 0,
+    "new_optimizer": 0
+  },
+  "reviewer_build_execution": 0,
+  "pins": [
+    {
+      "path": "BUILD_PROTOCOL_FROZEN.json",
+      "bytes": 7826,
+      "sha256": "3bd7f24cfc8eb11da7c6dc03ad4765cbc011b56cd18c34fc567e15b8fe8bf488"
+    },
+    {
+      "path": "BUILD_EXECUTION_REQUEST_FROZEN.json",
+      "bytes": 1370,
+      "sha256": "00edadf85f30404b6ce7eae790ea02282616c93efc1305a99416e344cfa3bd11"
+    },
+    {
+      "path": "build_once.py",
+      "bytes": 11696,
+      "sha256": "5b98a8cdf730e55e68c999a1352b2225e98c3e72e2601f1e4497bcff7ee956d1"
+    },
+    {
+      "path": "BUILD_SOURCE_MANIFEST_FROZEN.json",
+      "bytes": 117551,
+      "sha256": "807d0de5ee66c9160724d0a459d0d211dbf52487f21bd86afdeee9d0509c8bb2"
+    },
+    {
+      "path": "BUILD_SERVER_OVERLAY.rs",
+      "bytes": 195326,
+      "sha256": "89de10b1afb0b1d73d50df8785bbd631c99f28088c2615782e8b8cb0df937220"
+    },
+    {
+      "path": "CATALOG_ONLY_DIFF.patch",
+      "bytes": 296,
+      "sha256": "d25ab76612b9d4210f60d6f69c062a236ce0f8dad8a498e97b50fa5032ceb7ef"
+    },
+    {
+      "path": "SOURCE_PREPARATION_ACCEPTANCE.json",
+      "bytes": 834,
+      "sha256": "a8c77b21efde582765e52232a711ab8e3f33be44b624a605ffef038eeb9160ff"
+    }
+  ]
+}

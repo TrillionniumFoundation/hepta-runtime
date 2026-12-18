@@ -1,0 +1,11 @@
+--- frozen_build_v1/qualify_stdio.py
++++ frozen_stdio_v1/source/qualify_stdio.py
+@@ -214,7 +214,7 @@
+         if client is not None:
+             try:closed=client.close()
+             except BaseException as e:closed={'graceful_exit':False,'error':repr(e)}
+-        if group is not None:write(OUT/'CGROUP_AFTER.json',{name:(group/name).read_text() for name in ['cpu.stat','memory.current','memory.events','pids.current']})
++        if group is not None:write(OUT/'CGROUP_AFTER.json',{name:(group/name).read_text() for name in ['cpu.stat','memory.current','memory.peak','memory.events','pids.current']})
+     result.update(error=error,counts=counts,close=closed,protocol_sha256=a.sha256,
+         wall_seconds=time.monotonic()-START,parent_CPU_seconds=time.process_time(),automatic_retry=False,
+         zero_head_budget_does_not_mean_zero_session_native_work=True,
