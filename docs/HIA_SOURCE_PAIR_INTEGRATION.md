@@ -7,7 +7,7 @@ does not qualify a different Hepta revision.
 
 `hia-source-pair-integration.yml` calls the same qualification body from the
 same Runtime commit, selecting Hepta
-`03b2e88c5c4b512d72331cc9870909ef59ea5556`. The input must be an exact lowercase
+`e5bd9e42dff2d7c33f63808a5b50658c9830a492`. The input must be an exact lowercase
 40-character commit ID. Both checkout identities are checked and preserved;
 the caller does not use a moving `main` reference. No additional token or
 secret is passed, and permissions remain read-only.

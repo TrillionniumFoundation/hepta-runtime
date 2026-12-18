@@ -16,6 +16,31 @@ The source contract is `src/mcp/hia_tool_catalog.json`. `tools/list` preserves i
 input and output schemas, including nullable references and conditional claims.
 Both requests and complete worker reports are checked against that contract.
 
+## Configured HIA discovery before worker access
+
+The existing `effective_config({})` tool exposes an optional `hia_worker`
+summary when HIA is configured. It identifies the configured host alias, the
+runtime's build-selected contract (`default` or `c703-native-v1`), selected
+component presence and finite Typed/ARM profile names. The original host
+permission fields remain the authority for configured execution and write flags.
+If HIA is absent, this field is omitted and the existing result shape is preserved.
+
+This is a strict allowlist projection of the validated loaded configuration.
+It reads no worker files and starts no worker process, so an unavailable HIA
+discovery request does not prevent this separate configuration observation.
+The scope is always `configured_profile_only`; `worker_probe_performed` and
+`installed_identity_verified` are always false. Private paths, interpreters,
+manifest pins, installation digests and raw policy are never returned. A selected
+native Worker remains observable when new execution or write permission has
+been withdrawn; this observation grants neither permission nor adoption authority.
+
+Use the summary to identify the configured host and profile family. Actual
+installation identity still requires the original worker's complete manifest
+and catalog-bound resource observations through the normal HIA path. A timeout
+preserves the original request and owner binding; this summary does not rebind
+or retry that operation. Retained `effective_config` results must still match
+the complete production projection and its strict nested field allowlists.
+
 ## Keyed slot observations
 
 The default catalog adds `hia_slot_status` to the existing eleven tools. Its
