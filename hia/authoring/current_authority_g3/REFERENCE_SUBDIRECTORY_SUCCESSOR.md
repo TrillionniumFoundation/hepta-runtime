@@ -1,0 +1,7 @@
+# Exact current Runtime subdirectory ownership
+
+The first actual reference attempt on f5/03b, job 1a2898d046d-774e-5970, failed before any Rust build or HIA target execution. The inherited `git rev-parse HEAD:Cargo.lock` selected the enclosing repository lock instead of the already read HIA subdirectory lock. The new ninth reversible context uses the original complete `git_file` reader: actual HIA-relative Git path, full source bytes, blob identity and physical mode all remain required. The 29-entry input table still changes only the current comparison `src/main.rs`; the historical Rust sources and 300/three 60-second gates are unchanged.
+
+A repeated finite source gate also exposed a factory-error response race: the child could fail before receiving its first command, causing the parent send to encounter a closed socket. The child now validates its first complete attributed request before invoking the factory, so any initialization failure is returned to an actual request. Original response, cleanup, process identity and transcript checks remain unchanged.
+
+The complete failed source-control log is retained in v1. The v2 gate runs 26 tests with zero skips, expected failures or unexpected successes. It includes actual nested Git fixtures and actual independent child processes; it executes no HIA target and no Rust oracle. Previous native qualifications retain their original tuples. The next fresh reference execution remains required.
