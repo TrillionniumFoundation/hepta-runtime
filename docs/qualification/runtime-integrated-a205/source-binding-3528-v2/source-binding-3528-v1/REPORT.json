@@ -1,0 +1,96 @@
+{
+  "error": {
+    "message": "controls source gate failed",
+    "traceback": "Traceback (most recent call last):\n  File \"/workspace/scratch/a205089b3e5e/runtime-recovery-20261218/run_successor_v9_gates.py\", line 81, in <module>\n    execute('controls', [sys.executable, '-I', '-B',\n  File \"/workspace/scratch/a205089b3e5e/runtime-recovery-20261218/run_successor_v9_gates.py\", line 48, in execute\n    raise ValueError(label + ' source gate failed')\nValueError: controls source gate failed\n",
+    "type": "ValueError"
+  },
+  "native_calls": 0,
+  "qualification_transferred": false,
+  "schema": "hepta.runtime.source-successor-3528-gates.v1",
+  "source_checkpoint": "e9464ad157d6f9eb30981c6eb8f42099189da146",
+  "source_checkpoint_tree": "05388d95c35a62c9429c7101520dac82f7cb11a4",
+  "source_fixture": {
+    "bytes": 265364935,
+    "files": 4736,
+    "independent_complete_fixture_created_by_controls": true,
+    "inventory": {
+      "bytes": 913567,
+      "sha256": "1e15a403faed20d33eba1880c36ed754c20ce926e169fb8de6fb4eeb4d06f182"
+    },
+    "outer_duplicate_copy_created": false,
+    "source": "/workspace/scratch/a205089b3e5e/runtime-recovery-20261218/repository/hia",
+    "temporary_parent": "/dev/shm"
+  },
+  "status": "FAIL",
+  "steps": [
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-I",
+        "-B",
+        "/workspace/scratch/a205089b3e5e/runtime-recovery-20261218/repository/hia/authoring/current_service_source_a205_v9/integrate_source.py",
+        "--source",
+        "/workspace/scratch/a205089b3e5e/runtime-recovery-20261218/repository/hia",
+        "--write"
+      ],
+      "label": "write",
+      "returncode": 0,
+      "seconds": 9.797881622002024,
+      "state": "COMPLETE",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1174,
+        "sha256": "46842fc9b76c3a95ebe1cbf1d87a9be27b2d785af32bf01970eb1357fa7c8a02"
+      },
+      "timeout_seconds": 300
+    },
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-I",
+        "-B",
+        "/workspace/scratch/a205089b3e5e/runtime-recovery-20261218/repository/hia/authoring/current_service_source_a205_v9/integrate_source.py",
+        "--source",
+        "/workspace/scratch/a205089b3e5e/runtime-recovery-20261218/repository/hia",
+        "--check"
+      ],
+      "label": "check",
+      "returncode": 0,
+      "seconds": 9.946001454001816,
+      "state": "COMPLETE",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1174,
+        "sha256": "46842fc9b76c3a95ebe1cbf1d87a9be27b2d785af32bf01970eb1357fa7c8a02"
+      },
+      "timeout_seconds": 300
+    },
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-I",
+        "-B",
+        "/workspace/scratch/a205089b3e5e/runtime-recovery-20261218/repository/hia/authoring/current_service_source_a205_v9/source_controls.py"
+      ],
+      "label": "controls",
+      "returncode": 1,
+      "seconds": 72.517474348002,
+      "state": "COMPLETE",
+      "stderr": {
+        "bytes": 4585,
+        "sha256": "9203f3f358832b90c4ef42dabf4c16b4f5d5b077a2cf4b89d88eb21960716fc9"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout_seconds": 600
+    }
+  ]
+}

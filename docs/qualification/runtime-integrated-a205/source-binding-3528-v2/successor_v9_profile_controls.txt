@@ -1,0 +1,78 @@
+    def test_new_profile_preserves_actual_66_subject_and_all_construction_inputs(self):
+        name = "native/current_service_helper_03b2e88c_g3_content_v3.json"
+        raw = (self.source / name).read_bytes()
+        profile = self.api.decode(raw)
+        binding = self.api.decode((self.source / self.author.BINDING).read_bytes())
+        expected = {"bytes": 17685, "sha256": "db333b3da403530f274c4b94ab846591933715b6291c31cd01d660c793dfeab2"}
+        self.assertEqual(self.author.pin(raw), expected)
+        self.assertEqual(binding["sources"][name], expected)
+        self.assertEqual(profile["schema"], "hepta.runtime.current-service-helper-image-profile.v3")
+        self.assertEqual(profile["compiler"]["schema"], "hepta.runtime.current-helper-compiler-lineage.v3")
+        self.assertEqual(profile["qualification_runtime_source"], {
+            "commit": "66dfd91b9447e1a858a914790bc7e2389d76ecd0",
+            "tree": "996e2ff8097421c20ffd885817b0035605c4b7b5"})
+        self.assertEqual(profile["qualification_evidence"], {
+            "bytes": 114828, "sha256": "f49fdb1cdb62a64120f1face8123f561f39dc37549e38b7bf8821fbfcde42c60"})
+        self.assertEqual(len(profile["construction_inputs"]), 38)
+        for path, expected in profile["construction_inputs"].items():
+            self.assertEqual(self.author.pin((self.source / path).read_bytes()), expected, path)
+            self.assertEqual(binding["sources"][path], expected, path)
+        self.assertEqual(profile["image_admission_source"],
+            self.author.pin((self.source / "scripts/public_current_service_helper_images_g3.py").read_bytes()))
+        self.assertEqual(profile["qualification"], {
+            "policy_cases": 328, "observation_cases": 490, "admission_controls": 36,
+            "original_differentials": 12, "invalid_requests": 4,
+            "cancellation_and_output_owner_close_reap": True,
+            "original_native_qualification_bodies_executed": True,
+            "original_stage_deadlines_seconds": [600, 600]})
+        self.assertEqual(len(profile["current"]["images"]), 8)
+        for key in ("public_route_qualified", "generic_ssh_transport_qualified", "darwin_qualified", "whole_public_graph_current"):
+            self.assertIs(profile["scope"][key], False)
+
+    def test_actual_v3_reader_admits_exact_bound_profile_and_refuses_unbound_or_changed_bytes(self):
+        selected = "native/current_service_helper_03b2e88c_g3_content_v3.json"
+        raw = (self.source / selected).read_bytes()
+        profile = self.api.decode(raw)
+        binding = self.api.decode((self.source / self.author.BINDING).read_bytes())
+        owner = types.SimpleNamespace(binding=copy.deepcopy(binding), _recheck=lambda: None)
+        with patch.object(sys, "path", [str(self.source / "scripts"), *sys.path]):
+            images = module("actual_v3_source_bound_profile_reader",
+                self.source / "scripts/public_current_service_helper_images_g3.py")
+        # The compiler lineage is synthetic here. All original profile source,
+        # construction input, lifecycle and qualification guards execute.
+        with patch.object(images, "compiler_identity", return_value=profile["compiler"]):
+            self.assertEqual(images.load_profile(self.source, owner, selected),
+                (profile, {"path": selected, **self.author.pin(raw)}))
+            del owner.binding["sources"][selected]
+            with self.assertRaisesRegex(ValueError, "not source-bound"):
+                images.load_profile(self.source, owner, selected)
+            owner.binding = copy.deepcopy(binding)
+            with self.changed(selected, raw + b"\n"):
+                with self.assertRaisesRegex(ValueError, "profile source differs"):
+                    images.load_profile(self.source, owner, selected)
+
+    def test_v3_semantic_mutations_are_refused_after_rehashed_profile_selection(self):
+        selected = "native/current_service_helper_03b2e88c_g3_content_v3.json"
+        profile = self.api.decode((self.source / selected).read_bytes())
+        binding = self.api.decode((self.source / self.author.BINDING).read_bytes())
+        with patch.object(sys, "path", [str(self.source / "scripts"), *sys.path]):
+            images = module("actual_v3_profile_semantic_refusals",
+                self.source / "scripts/public_current_service_helper_images_g3.py")
+        for case in ("policy_count", "missing_original_observation", "cancelled_child_live", "scope"):
+            value = copy.deepcopy(profile)
+            if case == "policy_count":
+                value["qualification_results"]["policy"]["cases"] = 327
+            elif case == "missing_original_observation":
+                value["qualification_results"]["observation"]["exact_original_observations"] = 489
+            elif case == "cancelled_child_live":
+                value["qualification_results"]["actual"]["cancellation"]["original_child_gone"] = False
+            else:
+                value["scope"]["public_route_qualified"] = True
+            mutated = self.api.encode(value)
+            owner = types.SimpleNamespace(binding=copy.deepcopy(binding), _recheck=lambda: None)
+            owner.binding["sources"][selected] = self.author.pin(mutated)
+            with self.subTest(case=case), self.changed(selected, mutated), \
+                 patch.object(images, "compiler_identity", return_value=profile["compiler"]):
+                with self.assertRaises(ValueError):
+                    images.load_profile(self.source, owner, selected)
+
