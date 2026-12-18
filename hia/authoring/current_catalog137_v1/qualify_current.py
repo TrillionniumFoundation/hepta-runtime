@@ -168,6 +168,24 @@ def captured_import(module, expected_path):
         module_from_spec=lambda selected: types.ModuleType('_captured_catalog137_reader')))
 
 
+def captured_entry(path, raw):
+    return ('import sys;__file__=' + repr(str(path)) + ';sys.argv[0]=__file__;'
+            '__hia_current137_executed_source_sha256__=' + repr(pin(raw)['sha256'])
+            + ';exec(compile(' + repr(raw) + ',__file__,"exec",dont_inherit=True),globals())')
+
+
+def admitted_entry(args):
+    author = Path(__file__).resolve().parents[2]
+    source_identity(author, args.author_commit, args.author_tree)
+    capture = Capture()
+    raw = git_raw(capture, author, args.author_commit, SELF)
+    require(globals().get('__hia_current137_executed_source_sha256__') == pin(raw)['sha256'],
+            'qualification entry must execute the captured Git-selected source')
+    command = captured_entry(author / SELF, raw)
+    capture.recheck()
+    return command, pin(raw)
+
+
 def close_modules(modules):
     errors = []
     for module in reversed(modules):
@@ -277,6 +295,8 @@ def worker(args):
     author = Path(__file__).resolve().parents[2]
     author_identity = source_identity(author, args.author_commit, args.author_tree)
     own_raw = git_raw(capture, author, args.author_commit, SELF)
+    require(globals().get('__hia_current137_executed_source_sha256__') == pin(own_raw)['sha256'],
+            'qualification worker did not execute its captured selected source')
     source_identity(runtime, args.runtime_commit, args.runtime_tree)
     binding_raw = git_raw(capture, runtime, args.runtime_commit, BINDING)
     binding = parse(binding_raw)
@@ -463,17 +483,19 @@ def worker(args):
 
 
 def supervise(args):
+    entry, entry_pin = admitted_entry(args)
     output = args.output.absolute()
     require(output.parent.resolve(strict=True) == output.parent and not output.exists(),
             'fresh independent native qualification output required')
     output.mkdir(mode=0o700)
     read_fd, write_fd = os.pipe()
-    command = [sys.executable, '-I', '-B', str(Path(__file__).absolute()), *sys.argv[1:],
+    command = [sys.executable, '-I', '-B', '-c', entry, *sys.argv[1:],
                '--worker', '--events-fd', str(write_fd)]
     rows, active, ordinal, buffer = [], None, 0, b''
     process = None
     state = {'schema': 'hepta.runtime.current137-original-phase-processes.v1', 'status': 'RUNNING',
-             'command': command, 'phases': rows, 'timeouts': TIMEOUTS, 'automatic_retry': False}
+             'command': command, 'captured_entry': entry_pin, 'phases': rows,
+             'timeouts': TIMEOUTS, 'automatic_retry': False}
     started = time.monotonic()
     overall_started = started
     try:
@@ -552,6 +574,7 @@ def supervise(args):
 def main():
     sys.dont_write_bytecode = True
     os.umask(0o022)
+    require(sys.flags.optimize == 0, 'original native assertion bodies must remain enabled')
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('runtime', 'hepta', 'cold', 'g3-baseline', 'g3-generations', 'reference', 'output'):
         parser.add_argument('--' + name, type=Path, required=True)

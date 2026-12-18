@@ -195,6 +195,26 @@ class NativeSourceControls(unittest.TestCase):
             Q.source_module(name, Path('/fixed/failure.py'), b'raise RuntimeError("original failure")\n')
         self.assertNotIn(name, sys.modules)
 
+    def test_child_bootstrap_executes_captured_bytes_after_path_removal(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'entry.py'
+            original = b'import json\nprint(json.dumps({"marker":__hia_current137_executed_source_sha256__,"value":7}))\n'
+            path.write_bytes(original)
+            entry = Q.captured_entry(path, original)
+            path.unlink()
+            run = subprocess.run([sys.executable, '-I', '-B', '-c', entry], capture_output=True, timeout=5)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertEqual(Q.parse(run.stdout), {'marker': Q.pin(original)['sha256'], 'value': 7})
+
+    def test_unselected_entry_is_refused_before_output_or_process(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / 'never-created'
+            with patch.object(Q, 'admitted_entry', side_effect=ValueError('unselected source')), \
+                    patch.object(Q.subprocess, 'Popen', side_effect=AssertionError('must not launch')):
+                with self.assertRaises(ValueError):
+                    Q.supervise(types.SimpleNamespace(output=out))
+            self.assertFalse(out.exists())
+
     def test_all_modules_close_despite_original_close_error(self):
         calls = []
         def broken():
@@ -219,7 +239,8 @@ class NativeSourceControls(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             out = Path(folder) / 'qualification'
             selected = budgets or Q.TIMEOUTS
-            with patch.object(Q.subprocess, 'Popen', side_effect=launch), patch.dict(Q.TIMEOUTS, selected, clear=True):
+            with patch.object(Q.subprocess, 'Popen', side_effect=launch), patch.dict(Q.TIMEOUTS, selected, clear=True), \
+                    patch.object(Q, 'admitted_entry', return_value=('source control fixture', Q.pin(b'fixture'))):
                 with self.assertRaises(ValueError):
                     Q.supervise(types.SimpleNamespace(output=out))
             report = Q.parse((out / 'PROCESS.json').read_bytes())
@@ -257,7 +278,7 @@ def main():
     NAMES = Q.parse((args.runtime / Q.NAMES).read_bytes())
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(NativeSourceControls)
     expected = suite.countTestCases()
-    Q.require(expected == 21, 'complete 21 source/process control inventory required')
+    Q.require(expected == 23, 'complete 23 source/process control inventory required')
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     passed = result.wasSuccessful() and result.testsRun == expected and not (result.skipped or result.expectedFailures or result.unexpectedSuccesses)
     report = {'schema': 'hepta.runtime.current137-native-source-controls.v1', 'passed': passed,
