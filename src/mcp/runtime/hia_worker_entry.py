@@ -269,6 +269,94 @@ class HiaCapturedWorkerEntry:
     def inherited(self):
         return (self.image, self.anchor)
 
+    def launch_diagnostic(self, error):
+        """Read bounded supervisor/FD facts after a launch exception, before close.
+
+        This is diagnostic data only. It neither retries execution nor changes
+        the selected image, credentials, process policy or original deadline.
+        The supervisor context is not an observation of a successful child exec
+        or a kernel explanation of which permission check refused the child.
+        """
+        def observed(operation):
+            try:
+                return {"status": "observed", "value": operation()}
+            except Exception as exc:
+                return {"status": "unavailable", "error_type": type(exc).__name__,
+                        "errno": getattr(exc, "errno", None)}
+
+        def bounded_text(path, maximum=4096):
+            fd = _hr_os.open(path, _hr_os.O_RDONLY | _hr_os.O_CLOEXEC
+                             | _hr_os.O_NONBLOCK | _hr_os.O_NOFOLLOW)
+            try:
+                chunks = []
+                count = 0
+                while count <= maximum:
+                    chunk = _hr_os.read(fd, min(4096, maximum + 1 - count))
+                    if not chunk:
+                        return {"text": b"".join(chunks).decode("utf-8", errors="replace"),
+                                "complete": True}
+                    chunks.append(chunk)
+                    count += len(chunk)
+                raw = b"".join(chunks)
+                return {"text": raw[:maximum].decode("utf-8", errors="replace"),
+                        "complete": False}
+            finally:
+                _hr_os.close(fd)
+
+        def image_stat():
+            info = _hr_os.fstat(self.image)
+            return {"device": info.st_dev, "inode": info.st_ino,
+                    "uid": info.st_uid, "gid": info.st_gid,
+                    "mode": _hr_stat.S_IMODE(info.st_mode),
+                    "regular_file": _hr_stat.S_ISREG(info.st_mode),
+                    "bytes": info.st_size}
+
+        def process_status():
+            source = bounded_text("/proc/self/status", 16384)
+            allowed = {"Uid", "Gid", "NSpid", "NoNewPrivs", "Seccomp", "Seccomp_filters"}
+            values = {}
+            for line in source["text"].splitlines():
+                name, separator, value = line.partition(":")
+                if separator and name in allowed:
+                    values[name] = value.strip()
+            return {"fields": values, "complete": source["complete"]}
+
+        result = {
+            "schema": "hepta.hia.worker-launch-diagnostic.v1",
+            "scope": "supervisor_launch_failure_before_capture_close",
+            "diagnostic_only": True, "execution_proved": False,
+            "permission_cause_determined": False,
+            "error_type": type(error).__name__, "errno": getattr(error, "errno", None),
+            "target": self.executable, "pid": _hr_os.getpid(),
+            "uid": _hr_os.getuid(), "euid": _hr_os.geteuid(),
+            "gid": _hr_os.getgid(), "egid": _hr_os.getegid(),
+            "observed_monotonic": _hr_time.monotonic(),
+            "original_deadline_monotonic": self.deadline,
+            "image_before": observed(image_stat),
+            "image_seals": observed(lambda: _hr_fcntl.fcntl(self.image, _hr_fcntl.F_GET_SEALS)),
+            "image_descriptor_flags": observed(lambda: _hr_fcntl.fcntl(self.image, _hr_fcntl.F_GETFD)),
+            "image_filesystem_flags": observed(lambda: _hr_os.fstatvfs(self.image).f_flag),
+            "image_link": observed(lambda: _hr_os.readlink(self.executable)),
+            "process_status": observed(process_status),
+        }
+        # Only fixed kernel metadata paths are read. Never capture environ,
+        # command arguments, secret material, arbitrary paths or another process.
+        paths = {
+            "lsm_current": "/proc/self/attr/current",
+            "apparmor_current": "/proc/self/attr/apparmor/current",
+            "active_lsms": "/sys/kernel/security/lsm",
+            "memfd_noexec": "/proc/sys/vm/memfd_noexec",
+            "uid_map": "/proc/self/uid_map",
+            "gid_map": "/proc/self/gid_map",
+        }
+        result["kernel_context"] = {name: observed(lambda path=path: bounded_text(path))
+                                    for name, path in paths.items()}
+        result["namespaces"] = {
+            name: observed(lambda name=name: _hr_os.readlink("/proc/self/ns/" + name))
+            for name in ("user", "mnt", "pid", "cgroup")}
+        result["image_after"] = observed(image_stat)
+        return result
+
     def close(self):
         for name in ("image", "anchor", "stdin"):
             fd = getattr(self, name)
