@@ -1,0 +1,65 @@
+{
+  "schema": "hepta.hia-kkt.root-execution-review.v2",
+  "reviewer": "root",
+  "created_unix": 1797619872.8331542,
+  "status": "APPROVED_EXACT_FROZEN_REQUEST_ONCE",
+  "protocol_sha256": "174e8e38da56189ce797721a02a7ab4539e178f78185c6db17f0085c9a8a7ced",
+  "request_sha256": "8b7559670b8ca81faa8088954397979bac8845d874e258051ab5cbee2f1d1ef9",
+  "execution_key": "wsp601614-kkt-native-qualification-20261218-v2",
+  "reviewed_source_scope": "Root fully read all fourteen Python sources, frozen protocol/request, MATH_AND_ABI_ZH, compiler-contract metadata and relevant original backend integer operations. Root independently regenerated symbolic HIA text once and confirmed all 96069 bytes plus generation metadata equal the frozen artifact; this is not a manual line-by-line claim for expanded HIA or a compiler/fixture invocation.",
+  "identity_checks": {
+    "source_files": 16,
+    "compiler_files": 52,
+    "evidence_files": 5,
+    "host_files": 5,
+    "all_current_pins_match": true,
+    "complete_source_archive_members": 83,
+    "complete_source_archive_contents_verified": 82,
+    "execution_root_absent": true
+  },
+  "arithmetic_checks": [
+    "34x64 magnitude limbs with canonical sign, input magnitude less than 2^1600; row products and sums fit the declared intermediate bound.",
+    "Low/high u32 digit multiplication carry cannot overflow u64; helpers propagate/reject final carry, borrow and lost shift bits.",
+    "Original backend int.shl.checked checks only shift count; all arbitrary-width shifts independently reject lost high bits.",
+    "H exact grid 2^-69 and raw bias +1 checked for every row before any output write.",
+    "D positive and divisible by 2^150 makes all candidate-neighbor RN32 midpoint scaling integral. RN32 signs, subnormal ties, odd/even endpoints and exact-zero convention reviewed.",
+    "Stationarity uses delta=A_active^T lambda with nonnegative lambda; all active equalities, box inequalities and all3423 frozen inequalities together prove the unique continuous frozen-inner minimizer.",
+    "Core and four disjoint row batches are bound by the same full witness prefix; host owns SHA/provenance, coverage and artifact identity.",
+    "Fixed-terminal comparisons preserve first-legal-argmax strictness and signed-zero equality."
+  ],
+  "execution_conditions": [
+    "Freeze all54 synthetic control expectations and five original evidence wires before assembler/native calls.",
+    "Use exact request once, create-only execution root, one assembler/emitter/link and at most59 native calls; stop at first mismatch.",
+    "Retain source-only desktop delivery as unknown; no resend or implied remote qualification.",
+    "No new solver, Actor, value DP, weight editing or production admission.",
+    "Preserve original Direct D planning_gate=false; new native proof does not retroactively change historical quality outcomes.",
+    "Resources remain per-process CPU/AS/FSIZE with one-core affinity and bounded wall/cleanup; do not report them as an aggregate cgroup cap."
+  ],
+  "pre_execution_work_counts": {
+    "root_symbolic_text_generation": 1,
+    "fixture_evaluation": 0,
+    "assembler": 0,
+    "machine_emitter": 0,
+    "linker": 0,
+    "native": 0,
+    "Actor": 0,
+    "value_DP": 0,
+    "solver": 0
+  },
+  "pre_execution_symbolic_check": {
+    "archive_all_82_contents_verified": true,
+    "symbolic_generation_calls_in_this_root_check": 1,
+    "generated_full_text_matches": true,
+    "generation_metadata_matches": true,
+    "source_bytes": 96069,
+    "source_sha256": "78015fb7b4aafabde2e23b859e34c7bcaf43f294234dbac80dce141fe05c7991",
+    "symbolic_generation_CPU_seconds": 0.04885215999999999,
+    "symbolic_generation_wall_seconds": 0.04959354399761651,
+    "new_fixture_calls": 0,
+    "new_assembly": 0,
+    "new_native": 0,
+    "new_solver": 0,
+    "new_Actor": 0,
+    "new_DP": 0
+  }
+}

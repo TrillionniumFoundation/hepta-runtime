@@ -1,0 +1,121 @@
+{
+  "coverage": {
+    "Python": "Complete static read of the eleven listed Python files; no imports or function invocation.",
+    "backend": "Exact archived hia_program_native.py SHA verified; read arithmetic, staged backedge, shift, cast, unsigned compare and scalar-select lowering lines296..430. Did not reread all52 compiler files or inspect produced machine code.",
+    "backend_sha256": "314616a776305c79934237f00b286e1c9b025f9d6c0022b3d85ee9b5fa462315",
+    "expanded_HIA": "All new KKT body lines402..2184 were read and compared by inspection with generator operations/control flow. Original first400 body lines are byte-identical to the already qualified Gamma34 source, excluding the different first-line program name. This is static review, not an executed regeneration or formal equivalence proof.",
+    "expanded_HIA_functions": 35,
+    "launcher": "Not reviewed here; root owns final envelope review.",
+    "old_expanded_source_sha256": "1237d3db809742bce55ed6dd96d1437e0dc2799f160d0c1f34940306263e2da6",
+    "retained_primitive_prefix_bytes": 16807,
+    "retained_primitive_prefix_sha256": "e2184d333d30d6f13691e115b8c60cf33209080df8940f6bb9f24dfdd7ddbf14"
+  },
+  "execution_counts": {
+    "Actor_calls": 0,
+    "DP_calls": 0,
+    "assembler_emitter_linker_native_calls": 0,
+    "generation_calls": 0,
+    "module_or_worker_calls": 0,
+    "real_witness_arithmetic_checks": 0,
+    "solver_calls": 0,
+    "synthetic_fixture_or_oracle_calls": 0
+  },
+  "findings": [
+    "KKT signs are correct for A delta>=rhs and objective one-half squared Euclidean distance: delta=A_active^T lambda, lambda>=0, active tightness, full row feasibility and boxes imply unique continuous frozen-inner optimum with zero box multipliers. No new Gram or objective evaluation is necessary. No F32-grid or NDU global optimum follows.",
+    "Canonical signed input magnitude is below2^1600, D is positive and divisible by2^150, H is finite with |H|<=1 and exact2^-69 grid, and bias is raw+1. These are enforced gates, not assumptions inferred only from the old census. Retained census is accurately labelled transcription.",
+    "Independent bit bound: with M=2^1600, |D delta|<2M, action difference<4M, a scaled product<2^1671,49-term absolute sum<2^1677. Four stationarity terms<2^1671. F32 scaling temporary<2^1624 and a relaxed digit-product/shift bound<2^1700, all below2176-bit capacity.",
+    "Two-stage unsigned carry/borrow, canonical signed-zero normalization, and full-operand aliasing for forward add/sub are consistent. Left shift validates lost bits then writes descending; exact right shift validates lost bits then writes ascending. All H multiply destination/source/hbuf/tmp call sites use nonoverlapping complete slots.",
+    "32-bit partial multiply plus carry stays below2^64, including maximal factor. Three digits cover H*2^69<=2^69. Expanded HIA uses shifts0,32,64 on big integers, distinct scratch and all checked helper returns, matching the generators.",
+    "Native checked shifts check only count<word width and truncate the shifted word. This matches limb carry composition; high-bit overflow is checked by the wide helper itself. Wrap multiply uses low64 bits, u64/usize comparisons use unsigned conditions, and branch arguments are staged before slot updates. No signed ordering or shift-overflow mismatch was found.",
+    "RN32 exact midpoint intervals correctly include equality only for even words, preserve negative-small-value to negative-zero rounding, canonicalize rational zero to positive zero, and handle +/-1 neighbor magnitudes using the internal <=2 scope. D divisibility makes midpoint halving exact. Expanded addresses and branch conditions agree with these rules.",
+    "Fixed terminal ordering treats both signed zeros equal and reverses negative raw-word order. A lower-index competitor requires strict greater-than; a higher-index competitor permits equality. No positive-margin replacement of legal ties is introduced.",
+    "Complete structural validation precedes every output store in the entry. After validation, mathematical refusal may leave scratch but no success marker; success clears all51520 scratch bytes and returns the exact64-byte header. Expanded core/batch bounds, row/global-ID paths and fixed-row offsets match the ABI.",
+    "Host responsibility is explicit: original five blobs, raw H words and candidate words, saved fixed-gap encoding, identical witness prefix across five wires, and disjoint full3423 coverage. Worker freezes54 synthetic expectations plus five real wires before assembly/native, never calls the real Python KKT oracle, and preserves the original Direct planning=false.",
+    "Native acceptance validates the supplied frozen inner RHS; it does not reconstruct error reserves from original Actor arithmetic or prove downstream model quality. Existing RHS/compiler/source bindings and root envelope qualification remain necessary."
+  ],
+  "limitations": [
+    "No new generated-text execution, control execution or actual witness verification.",
+    "No complete re-audit of52 compiler files; exact specific backend bytes and selected lowering logic inspected.",
+    "This static record is not a native qualification result and does not alter historical numerical or quality gates."
+  ],
+  "reviewer": "wsp_literature",
+  "schema": "hepta.wsp.static-review.hia-q147-kkt-reconstructed-v2",
+  "source_pins": [
+    {
+      "bytes": 1265,
+      "path": "source/kkt_layout.py",
+      "sha256": "f6cb8c124c3d491d9d26d6256168cf38d5870e9e84101a5ed30512d1df610774"
+    },
+    {
+      "bytes": 11771,
+      "path": "source/kkt_wire.py",
+      "sha256": "bb34dbe4e382a974e7359c0de67995f4d431cd52195e800e7a96e2b1b26392b2"
+    },
+    {
+      "bytes": 5481,
+      "path": "source/kkt_reference.py",
+      "sha256": "25f69eaf1a66661d7fd97afdb2e6c2e26e6db03c58f3bbb96b69f3718887eff9"
+    },
+    {
+      "bytes": 10440,
+      "path": "source/kkt_math.py",
+      "sha256": "cb208f7dcefab487acf23015359d0a0f91373bd3bcf10510378f5862c6d6f153"
+    },
+    {
+      "bytes": 9609,
+      "path": "source/kkt_primitives.py",
+      "sha256": "06dfa646da49ee11ae011d5ad66f10b26802aed604e0818876fc4a90cae36005"
+    },
+    {
+      "bytes": 7206,
+      "path": "source/kkt_validation.py",
+      "sha256": "531c47824bf675693bd225f517a4127f70cd3b4ebb2e71a6e412973465c6eea2"
+    },
+    {
+      "bytes": 5926,
+      "path": "source/kkt_entry.py",
+      "sha256": "3826991fa8969fc7beeac1b7e2070b5cc61c3b823427739c08c32095906b5441"
+    },
+    {
+      "bytes": 10020,
+      "path": "source/limb_primitives.py",
+      "sha256": "8f688e8882fa69f80eee5bf257dbeb9d9269fbc5e40b876b049a569b70f8368d"
+    },
+    {
+      "bytes": 12413,
+      "path": "source/kkt_worker.py",
+      "sha256": "f888f8f15ee73e949e9b36bb2319d6fc9383c6763906a733a7e3d4fff6bea073"
+    },
+    {
+      "bytes": 2696,
+      "path": "source/hia_builder.py",
+      "sha256": "09ae8565d4e57c96a65f5d7f904a588e256c826ef805e171cf4989ff72e2f9c1"
+    },
+    {
+      "bytes": 1426,
+      "path": "source/generate_kkt.py",
+      "sha256": "a0c81b91579b31862330bd5ee12a384f2d9bfc8d64445616c4aa3b93893520b5"
+    },
+    {
+      "bytes": 96069,
+      "path": "source/q147_exact_kkt.hepta",
+      "sha256": "78015fb7b4aafabde2e23b859e34c7bcaf43f294234dbac80dce141fe05c7991"
+    },
+    {
+      "bytes": 9674,
+      "path": "MATH_AND_ABI_ZH.md",
+      "sha256": "b2e0b7a1b8639a3efd79c95121ca14c3b2600ab86682ce5b9b8c5f7dbd0c99dd"
+    },
+    {
+      "bytes": 809,
+      "path": "COMPILER_CONTRACT.json",
+      "sha256": "9abc3af47d5e72914c7c3f09c975543cb6058d41c52e5f47e4f4fa24502aa9ea"
+    },
+    {
+      "bytes": 16350,
+      "path": "PROTOCOL_FROZEN.json",
+      "sha256": "174e8e38da56189ce797721a02a7ab4539e178f78185c6db17f0085c9a8a7ced"
+    }
+  ],
+  "status": "NO_SUBSTANTIVE_BLOCKER_FOUND_IN_REVIEWED_SCOPE"
+}
