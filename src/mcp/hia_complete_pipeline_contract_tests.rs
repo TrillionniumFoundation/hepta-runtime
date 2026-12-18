@@ -9,7 +9,10 @@ const SOURCE_PROFILE: &str = "hepta.hia.agent.complete-pipeline-source-object.v1
 #[test]
 fn complete_pipeline_catalog_keeps_the_exact_prior_unselected_contract() {
 	let previous: Value = serde_json::from_slice(RETAINED_967184_BYTES).unwrap();
-	let current: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	// The next scalar-call increment is checked against these exact frozen bytes
+	// by hia_retained_4a5_preserves_the_original_contract.
+	let current: Value = serde_json::from_slice(RETAINED_4A5_BYTES).unwrap();
+	assert_eq!(sha256(RETAINED_4A5_BYTES), RETAINED_4A5_SHA256);
 	assert_eq!(sha256(RETAINED_967184_BYTES), RETAINED_967184_SHA256);
 	assert_eq!(previous["tools"].as_array().unwrap().len(), 12);
 	assert_eq!(current["tools"].as_array().unwrap().len(), 12);

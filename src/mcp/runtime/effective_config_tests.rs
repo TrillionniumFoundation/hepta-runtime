@@ -99,6 +99,7 @@ fn effective_config_hia_reports_configuration_without_probing_installation() {
 			"selfhost_compiler": false,
 			"selfhost_delivery": false,
 			"selfhost_execution": false,
+			"scalar_call_execution": null,
 			"typed_scalar_workspace": null,
 			"complete_pipeline_source": null,
 			"hosted_scalar_object": null,
@@ -753,4 +754,66 @@ fn effective_config_hia_complete_source_selection_keeps_private_inputs_redacted(
 	assert!(!encoded.contains("source_manifest"));
 	assert!(!encoded.contains("cold_report"));
 	assert!(super::super::request_results::safe_effective_config_summary(&summary, &summary));
+}
+
+#[test]
+fn effective_config_scalar_call_execution_reports_selection_without_installation_claims() {
+	use super::super::request_results::safe_effective_config_summary;
+	let mut config = hia_config();
+	let host = config.hosts.get_mut("primary").unwrap();
+	// This is an explicit operator fixture; it claims no isolated command policy.
+	host.execution_mode = ExecutionMode::Operator;
+	host.allow_job_network = true;
+	host.allowed_cwd_prefixes.clear();
+	host.protected_path_prefixes.clear();
+	host.protected_argument_substrings.clear();
+	host.denied_executables.clear();
+	host.allowed_dangerous_executables.clear();
+	config
+		.hia_worker
+		.as_mut()
+		.unwrap()
+		.scalar_call_execution_profile = Some(ScalarCallExecutionProfile::LoadedExecutionV1);
+	if crate::mcp::hia_contract::C703_CONTRACT_SELECTED {
+		assert_eq!(
+			render_effective_config(Ok(&config))
+				.unwrap_err()
+				.to_string(),
+			UNAVAILABLE
+		);
+		return;
+	}
+	config.validate().unwrap();
+	let encoded = render_effective_config(Ok(&config)).unwrap();
+	let summary: Value = serde_json::from_str(&encoded).unwrap();
+	assert_eq!(
+		summary["hia_worker"]["selected_profiles"]["scalar_call_execution"],
+		"scalar-call-loaded-execution-v1"
+	);
+	assert_eq!(summary["hia_worker"]["worker_probe_performed"], false);
+	assert_eq!(summary["hia_worker"]["installed_identity_verified"], false);
+	assert_eq!(summary["target_probe_performed"], false);
+	assert!(safe_effective_config_summary(&summary, &summary));
+	for forbidden in [
+		"SECRET_",
+		"sha256",
+		"fingerprint",
+		"python_executable",
+		"state_root",
+		"artifact_roots",
+	] {
+		assert!(!encoded.contains(forbidden), "{forbidden}");
+	}
+	let mut changed = summary.clone();
+	changed["hia_worker"]["selected_profiles"]["scalar_call_execution"] = Value::Null;
+	assert!(!safe_effective_config_summary(&changed, &summary));
+	config
+		.hia_worker
+		.as_mut()
+		.unwrap()
+		.scalar_call_execution_profile = None;
+	let ordinary = result(&config);
+	assert!(ordinary["hia_worker"]["selected_profiles"]["scalar_call_execution"].is_null());
+	assert!(safe_effective_config_summary(&ordinary, &ordinary));
+	assert!(!safe_effective_config_summary(&summary, &ordinary));
 }

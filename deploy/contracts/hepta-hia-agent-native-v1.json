@@ -1,5 +1,5 @@
 {
-  "catalog_sha256": "e0699a70fbe63ad32885fbdc1cddd3a1748e1d8f11845ebecb2d6edb7b5e4c4e",
+  "catalog_sha256": "81798cbd1f9d401b7eba8d7f94fff6dd08cb7db530282cbbc619a7b2a7b36031",
   "execution_backend": "Pinned HIA worker through the existing native durable process owner",
   "name": "Hepta HIA Agent Native Tools",
   "schema": "hepta-native-tool-contract-v1",
@@ -12,7 +12,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Conditionally adopt the Agent-selected retained candidate for future calls. The server checks its own evidence, declared acceptance criteria, current execution authorization and exact expected generation/epoch. A digest or client assertion is not authority. In-flight leases remain valid until retirement. Use the original request identity for recovery; a stale current version requires a fresh decision, not unconditional retry. The separate selfhost-scalar-shared-execution-v1 selection requires both immutable execution subjects and their completed evaluation evidence; adoption itself executes no program, and every future lease load repeats fresh proof and live-byte binding.",
+      "description": "Conditionally adopt the Agent-selected retained candidate for future calls. The server checks its own evidence, declared acceptance criteria, current execution authorization and exact expected generation/epoch. A digest or client assertion is not authority. In-flight leases remain valid until retirement. Use the original request identity for recovery; a stale current version requires a fresh decision, not unconditional retry. The separate selfhost-scalar-shared-execution-v1 selection requires both immutable execution subjects and their completed evaluation evidence; adoption itself executes no program, and every future lease load repeats fresh proof and live-byte binding. The explicit scalar-call-loaded-execution-v1 retains the same two-subject requirement and fresh future execution checks for its finite unsigned nontrapping call DAG.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -371,6 +371,12 @@
           },
           "result": {
             "additionalProperties": false,
+            "not": {
+              "required": [
+                "selfhost_execution_profile",
+                "scalar_call_execution_profile"
+              ]
+            },
             "properties": {
               "active_artifact": {
                 "additionalProperties": false,
@@ -460,6 +466,12 @@
                   "epoch"
                 ],
                 "type": "object"
+              },
+              "scalar_call_execution_profile": {
+                "enum": [
+                  "scalar-call-loaded-execution-v1"
+                ],
+                "type": "string"
               },
               "selfhost_execution_profile": {
                 "enum": [
@@ -3760,7 +3772,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Evaluate one immutable baseline/candidate pair under the retained workload, target, correctness and budget contract. Return the existing host/job identity for long work. Retain failed and slower attempts and all model/tool/build/measurement costs. Observe an unknown operation under its original identity; do not relaunch it with a new key. A measurement report never automatically adopts a candidate. The separately selected selfhost-scalar-shared-execution-v1 repeats independent supplied-byte proof before each sealed-image load and observes complete RAX plus the full live RX bytes before and after calls within the original child/native budgets. Unselected selfhost shared delivery continues to refuse evaluation.",
+      "description": "Evaluate one immutable baseline/candidate pair under the retained workload, target, correctness and budget contract. Return the existing host/job identity for long work. Retain failed and slower attempts and all model/tool/build/measurement costs. Observe an unknown operation under its original identity; do not relaunch it with a new key. A measurement report never automatically adopts a candidate. The separately selected selfhost-scalar-shared-execution-v1 repeats independent supplied-byte proof before each sealed-image load and observes complete RAX plus the full live RX bytes before and after calls within the original child/native budgets. Unselected selfhost shared delivery continues to refuse evaluation. The separately selected scalar-call-loaded-execution-v1 applies original scalar-call SMT before loading and before/after complete RX observation in each owned child. No retained proof skips future same-child validation.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -4117,6 +4129,12 @@
           },
           "result": {
             "additionalProperties": false,
+            "not": {
+              "required": [
+                "selfhost_execution_profile",
+                "scalar_call_execution_profile"
+              ]
+            },
             "properties": {
               "adopted": {
                 "const": false
@@ -4253,6 +4271,12 @@
               },
               "report_complete": {
                 "const": true
+              },
+              "scalar_call_execution_profile": {
+                "enum": [
+                  "scalar-call-loaded-execution-v1"
+                ],
+                "type": "string"
               },
               "selfhost_execution_profile": {
                 "enum": [

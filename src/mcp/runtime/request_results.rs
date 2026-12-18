@@ -365,6 +365,7 @@ fn safe_configured_hia_shape(hia: &Value) -> bool {
 			"selfhost_compiler",
 			"selfhost_delivery",
 			"selfhost_execution",
+			"scalar_call_execution",
 			"typed_scalar_workspace",
 			"complete_pipeline_source",
 			"hosted_scalar_object",

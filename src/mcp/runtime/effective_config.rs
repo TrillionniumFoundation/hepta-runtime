@@ -10,7 +10,7 @@ use std::sync::OnceLock;
 use super::config::{runtime_config, ExecutionMode, Platform, RuntimeConfig};
 use crate::mcp::hia_provider::{
 	CompletePipelineSourceProfile, HostedScalarObjectOwnerProfile, HostedScalarObjectProfile,
-	HostedScalarObjectProofProfile, TypedScalarWorkspaceProfile,
+	HostedScalarObjectProofProfile, ScalarCallExecutionProfile, TypedScalarWorkspaceProfile,
 };
 use crate::utils::json_size::serialized_json_size;
 
@@ -55,6 +55,7 @@ struct HiaProfileSummary {
 	selfhost_compiler: bool,
 	selfhost_delivery: bool,
 	selfhost_execution: bool,
+	scalar_call_execution: Option<ScalarCallExecutionProfile>,
 	typed_scalar_workspace: Option<TypedScalarWorkspaceProfile>,
 	complete_pipeline_source: Option<CompletePipelineSourceProfile>,
 	hosted_scalar_object: Option<HostedScalarObjectProfile>,
@@ -156,6 +157,7 @@ fn render_effective_config(config: Result<&RuntimeConfig>) -> Result<String> {
 			selfhost_compiler: profile.selfhost_compiler_manifest.is_some(),
 			selfhost_delivery: profile.selfhost_delivery_profile.is_some(),
 			selfhost_execution: profile.selfhost_execution_profile.is_some(),
+			scalar_call_execution: profile.scalar_call_execution_profile,
 			typed_scalar_workspace: profile.typed_scalar_workspace_profile,
 			complete_pipeline_source: profile.complete_pipeline_source_profile,
 			hosted_scalar_object: profile.hosted_scalar_object_profile,
