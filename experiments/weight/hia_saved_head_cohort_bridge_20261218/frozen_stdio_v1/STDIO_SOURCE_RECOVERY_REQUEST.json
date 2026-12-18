@@ -1,0 +1,19 @@
+{
+  "args": [
+    "--signal=TERM",
+    "--kill-after=2",
+    "20",
+    "/usr/bin/python3.12",
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "from pathlib import Path\nimport hashlib,json,os,resource,stat,time,zipfile,io\nresource.setrlimit(resource.RLIMIT_CPU,(10,10));resource.setrlimit(resource.RLIMIT_AS,(256<<20,256<<20));resource.setrlimit(resource.RLIMIT_FSIZE,(1<<20,1<<20));os.sched_setaffinity(0,{0});os.umask(0o077)\nstart=time.monotonic()\nroot=Path('/home/qian-qi/.local/state/hepta-research/wsp6016-saved-head-consumer-20261218-v1')\nsrc=Path('/tmp/wsp601614-saved-head-stdio-source-20261218-v1.zip')\nexpected='dfcadac2ced1ac186d45314855a39fdfd916e1ba396fba87a6fb3545cbdb4e4d'\ndef sha(x):return hashlib.sha256(x).hexdigest()\ndef read(p,cap):\n assert p.is_absolute() and p.resolve()==p\n fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW)\n try:\n  a=os.fstat(fd);assert stat.S_ISREG(a.st_mode) and a.st_nlink==1 and a.st_size<=cap\n  chunks=[];n=0\n  while True:\n   v=os.read(fd,65536)\n   if not v:break\n   n+=len(v);assert n<=cap;chunks.append(v)\n  b=os.fstat(fd);assert all(getattr(a,k)==getattr(b,k) for k in ['st_dev','st_ino','st_size','st_nlink','st_mtime_ns','st_ctime_ns'])\n  return b''.join(chunks)\n finally:os.close(fd)\ndef write(p,b):\n with p.open('xb') as f:f.write(b);f.flush();os.fsync(f.fileno())\n assert read(p,len(b))==b\nraw=read(src,65536);assert len(raw)==19101 and sha(raw)==expected\nassert read(root/'STDIO_SOURCE_PREPARATION_CLAIM.json',1024)==b''\nprior=read(Path('/home/qian-qi/.local/state/hepta-runtime-mac-worker/terminals/dpty-9294282e0d73974f53a021237d9b52c441227776d8cfd9a64bf6529808b294c9/output.log'),1024)\nassert len(prior)==219 and sha(prior)=='b75a6ee3688501101fe34226e557813a83d9fef23bf000c221d17fedce7ddaf9'\ndest=root/'qualification-stdio-source-v1';assert not os.path.lexists(dest)\nrecovery={'source_zip_sha256':expected,'pid':os.getpid(),'new_MCP':0,'new_native':0,'automatic_retry':False,'prior_session_id':'dpty-9294282e0d73974f53a021237d9b52c441227776d8cfd9a64bf6529808b294c9','prior_authoritative_exit_code':1,'prior_claim_unchanged_empty':True,'original_source_copy_attempt_count':0,'source_delivery_preparation_attempt_ordinal':2}\nwrite(root/'STDIO_SOURCE_PREPARATION_RECOVERY_CLAIM.json',(json.dumps(recovery,sort_keys=True,indent=2)+'\\n').encode())\ndest.mkdir(mode=0o700,exist_ok=False)\nwith zipfile.ZipFile(io.BytesIO(raw)) as z:\n names=z.namelist();assert len(names)==7 and len(set(names))==7\n manifest=z.read('SOURCE_PAYLOAD_MANIFEST.json');p=json.loads(manifest)\n assert set(names)=={'SOURCE_PAYLOAD_MANIFEST.json'}|{v['path'] for v in p['files']} and len(p['files'])==6\n for v in p['files']:\n  name=v['path'];assert '/' not in name and '..' not in name and '\\\\' not in name\n  b=z.read(name);assert len(b)==v['bytes'] and sha(b)==v['sha256'];write(dest/name,b)\n write(dest/'SOURCE_PAYLOAD_MANIFEST.json',manifest)\nr={'passed':True,'source_root':str(dest),'source_zip_sha256':expected,'files':p['files'],'new_MCP':0,'new_native':0,'new_compile':0,'new_Actor':0,'new_DP':0,'wall_seconds':time.monotonic()-start,'CPU_seconds':time.process_time()}\nwrite(root/'STDIO_SOURCE_READY.json',(json.dumps(r,sort_keys=True,indent=2)+'\\n').encode());print(json.dumps(r,sort_keys=True),flush=True)\n"
+  ],
+  "cols": 120,
+  "cwd": "/home/qian-qi/.local/state/hepta-research/wsp6016-saved-head-consumer-20261218-v1",
+  "executable": "/usr/bin/timeout",
+  "host": "desktop",
+  "idempotency_key": "wsp601614-saved-head-stdio-source-recover-20261218-v2",
+  "rows": 40
+}

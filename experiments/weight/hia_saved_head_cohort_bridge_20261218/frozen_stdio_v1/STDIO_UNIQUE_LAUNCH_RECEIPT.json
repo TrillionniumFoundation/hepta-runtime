@@ -1,0 +1,55 @@
+{
+  "automatic_retry": false,
+  "launch": {
+    "content": [
+      {
+        "text": "{\"audit_recorded\":true,\"automatic_retry\":false,\"host\":\"desktop\",\"persistent_across_runtime_restart\":true,\"reused\":false,\"session_id\":\"dpty-426291182df7cd387ce3383466527839c803776b4bcc051aca5c2eeb33b11207\",\"status\":{\"boot\":\"8c55b477-233a-4771-995a-6f666f6299b3\",\"bytes_seen\":129,\"bytes_stored\":129,\"capture_error\":null,\"created_unix_ms\":1797599620343,\"output_complete\":false,\"owner_pid\":2593713,\"pid\":2593721,\"state\":\"running\"}}",
+        "type": "text"
+      }
+    ],
+    "isError": false,
+    "structuredContent": null
+  },
+  "request": {
+    "args": [
+      "--signal=TERM",
+      "--kill-after=5",
+      "260",
+      "/usr/bin/systemd-run",
+      "--user",
+      "--wait",
+      "--pipe",
+      "--collect",
+      "--unit=hepta-wsp-saved-head-consumer-stdio-20261218-6016-v1.service",
+      "--property=Type=exec",
+      "--property=ExitType=main",
+      "--property=RemainAfterExit=no",
+      "--property=RuntimeMaxSec=240",
+      "--property=MemoryMax=2147483648",
+      "--property=CPUQuota=100%",
+      "--property=TasksMax=64",
+      "--property=Nice=15",
+      "--property=KillMode=control-group",
+      "--property=TimeoutStopSec=5",
+      "--property=SendSIGKILL=yes",
+      "--property=KillSignal=SIGTERM",
+      "--property=FinalKillSignal=SIGKILL",
+      "/usr/bin/python3.12",
+      "-I",
+      "-S",
+      "-B",
+      "/home/qian-qi/.local/state/hepta-research/wsp6016-saved-head-consumer-20261218-v1/qualification-stdio-source-v1/qualify_stdio.py",
+      "--protocol",
+      "/home/qian-qi/.local/state/hepta-research/wsp6016-saved-head-consumer-20261218-v1/qualification-stdio-source-v1/STDIO_PROTOCOL_FROZEN.json",
+      "--sha256",
+      "32dba11b2a1214e1f7b59d5334f4d392d61713f43ca9a61d9a694cec1c7b4c67"
+    ],
+    "cols": 120,
+    "cwd": "/home/qian-qi/.local/state/hepta-research/wsp6016-saved-head-consumer-20261218-v1",
+    "executable": "/usr/bin/timeout",
+    "host": "desktop",
+    "idempotency_key": "wsp601614-saved-head-consumer-stdio-20261218-v1",
+    "rows": 40
+  },
+  "submitted_once": true
+}

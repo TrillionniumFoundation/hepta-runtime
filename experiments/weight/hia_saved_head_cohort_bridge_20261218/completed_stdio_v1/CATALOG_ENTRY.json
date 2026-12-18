@@ -1,0 +1,73 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Opt-in research trial of an existing Q147 cohort against the operator-installed, previously qualified 71433-state BP4 saved-H dataset. Bind complete immutable parent/candidate generations, fixed body/B/terminal/mask provenance and exact original error qualification. Use integer stability bounds for unchanged actions and at most one qualified HIA head/argmax pair for 2048 unresolved rows. Requires a predeclared complete policy SHA and zero-or-two native-call budget. Reuses the original cohort owner, effect fence and request journal; checked failures restore the complete parent through the original inverse backend. Same-key interrupted work is reconciled through that inverse without repeating unknown native calls. Reports incomplete recovery explicitly. No Actor, optimizer, value DP, integer dot oracle, mutable production pointer or quality admission. HIA code-slot generations are not model generations.",
+  "inputSchema": {
+    "$defs": {
+      "Generation": {
+        "additionalProperties": false,
+        "properties": {
+          "artifact_id": {
+            "type": "string"
+          },
+          "checkpoint_sha256": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "artifact_id",
+          "request_id",
+          "checkpoint_sha256"
+        ],
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "candidate": {
+        "$ref": "#/$defs/Generation"
+      },
+      "expected_policy_sha256": {
+        "description": "Predeclared complete action contract; this is never a quality gate.",
+        "type": "string"
+      },
+      "expected_profile_sha256": {
+        "type": "string"
+      },
+      "expected_qualified_inputs_sha256": {
+        "type": "string"
+      },
+      "maximum_native_calls": {
+        "description": "Zero calls or one head/argmax pair; at most 2048 unresolved rows.",
+        "maximum": 255,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "parent": {
+        "$ref": "#/$defs/Generation"
+      },
+      "request_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "request_id",
+      "parent",
+      "candidate",
+      "expected_profile_sha256",
+      "expected_qualified_inputs_sha256",
+      "expected_policy_sha256",
+      "maximum_native_calls"
+    ],
+    "type": "object"
+  },
+  "name": "weight_cohort_saved_head_trial",
+  "title": "Trial a Saved-H Native Weight Cohort"
+}
