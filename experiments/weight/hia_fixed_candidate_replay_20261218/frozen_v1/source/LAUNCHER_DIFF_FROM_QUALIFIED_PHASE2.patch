@@ -1,0 +1,83 @@
+--- qualified-phase2/launch_phase2_once.py
++++ unresolved-native/launch_once.py
+@@ -1,4 +1,4 @@
+-"""One frozen saved-state run. No build, redraw, replacement or retry key."""
++"""One frozen eight-call saved-candidate run. No build, redraw, replacement or retry key."""
+ from pathlib import Path
+ import datetime,json,os,resource,signal,subprocess,sys,time,traceback
+ ROOT=Path(__file__).resolve().parent;sys.dont_write_bytecode=True;sys.path.insert(0,str(ROOT))
+@@ -11,7 +11,7 @@
+ if libc.prctl(1,signal.SIGKILL,0,0,0)!=0:raise OSError(ctypes.get_errno(),'PR_SET_PDEATHSIG')
+ if os.getppid()!=parent:raise RuntimeError('original supervisor exited before guard')
+ os.sched_setaffinity(0,{cpu})
+-resource.setrlimit(resource.RLIMIT_CPU,(180,180))
++resource.setrlimit(resource.RLIMIT_CPU,(60,60))
+ resource.setrlimit(resource.RLIMIT_AS,(536870912,536870912))
+ resource.setrlimit(resource.RLIMIT_FSIZE,(16777216,16777216))
+ sys.dont_write_bytecode=True;sys.argv=[worker,protocol,digest,out]
+@@ -25,11 +25,12 @@
+     p=parse(raw);run=Path(p['execution_root']);run.mkdir(mode=0o700,exist_ok=False)
+     child=None;timed_out=False;code=None;result=None;error=None;result_raw=None
+     try:
+-        need(p['schema']=='hepta.FP64_head_saved71433_protocol.v1','phase2 schema')
+-        need(p['native_call_cap']==322 and p['wall_seconds']==240 and p['worker_cpu_seconds']==180,'fixed bounded experiment')
+-        need(p['supervisor_cpu_seconds']==10 and p['process_tree_cpu_upper_bound_seconds']==190,'explicit supervisor CPU allowance')
++        need(p['schema']=='hepta.fixed-candidate-unresolved-native-replay.v1','fixed candidate schema')
++        need(p['native_call_cap']==8 and p['wall_seconds']==90 and p['worker_cpu_seconds']==60,'fixed bounded experiment')
++        need(p['supervisor_cpu_seconds']==10 and p['process_tree_cpu_upper_bound_seconds']==70,'explicit supervisor CPU allowance')
+         need(not any(k.startswith('HEPTA_HIA_') for k in os.environ),'no compiler dispatch')
+         need(p['cpu'] in os.sched_getaffinity(0),'pinned CPU available');os.sched_setaffinity(0,{p['cpu']})
++        need(resource.getrlimit(resource.RLIMIT_CPU)[1]==resource.RLIM_INFINITY or resource.getrlimit(resource.RLIMIT_CPU)[1]>=60,'inherited CPU hard cap permits child60')
+         resource.setrlimit(resource.RLIMIT_AS,(536870912,536870912))
+         resource.setrlimit(resource.RLIMIT_FSIZE,(16777216,16777216))
+         for role,pin in p['host_files'].items():
+@@ -40,31 +41,31 @@
+         for pin in p['source_files']:
+             data=pin_read(Path(p['source_root']),pin)
+             target=source/pin['path'];target.parent.mkdir(parents=True,exist_ok=True,mode=0o700);write_new(target,data)
+-            need(time.monotonic()-started<239,'source preparation wall bound')
++            need(time.monotonic()-started<89,'source preparation wall bound')
+         kernels=run/'kernels';kernels.mkdir(mode=0o700)
+         for role,pin in p['kernels'].items():
+             data=pin_read(Path(p['kernel_root']),pin,1<<20);write_new(kernels/pin['path'],data)
+         command=[p['host_files']['python']['path'],'-I','-S','-c',BOOTSTRAP,str(os.getpid()),str(p['cpu']),
+-            str(source/'phase2_worker.py'),str(run/'PROTOCOL_FROZEN.json'),sha(raw),str(run/'output')]
+-        need(time.monotonic()-started<239,'preparation leaves bounded worker window')
++            str(source/'replay_unresolved.py'),str(run/'PROTOCOL_FROZEN.json'),sha(raw),str(run/'output')]
++        need(time.monotonic()-started<89,'preparation leaves bounded worker window')
+         with (run/'WORKER.stdout').open('xb') as stdout,(run/'WORKER.stderr').open('xb') as stderr:
+             child=subprocess.Popen(command,stdin=subprocess.DEVNULL,stdout=stdout,stderr=stderr,start_new_session=True)
+             # Child has its own limit state after fork. Setting the parent's hard
+-            # cap here cannot prevent the bootstrap from installing hardCPU180.
++            # cap here cannot prevent the bootstrap from installing hardCPU60.
+             resource.setrlimit(resource.RLIMIT_CPU,(10,10))
+             write_new(run/'WORKER_GROUP.json',canonical({'pid':child.pid,'pgid':child.pid,'parent_pid':os.getpid(),
+-                'protocol_sha256':sha(raw),'worker_cpu_soft_hard':[180,180],'supervisor_cpu_soft_hard':[10,10],
+-                'AS_bytes':536870912,'parent_total_wall_seconds':240,'external_job_wall_seconds':255,
++                'protocol_sha256':sha(raw),'worker_cpu_soft_hard':[60,60],'supervisor_cpu_soft_hard':[10,10],
++                'AS_bytes':536870912,'parent_total_wall_seconds':90,'external_job_wall_seconds':105,
+                 'start_new_session':True,'preexec_fn_used':False,'parent_death_signal':'SIGKILL'})+b'\n')
+-            try:code=child.wait(timeout=max(0.001,240-(time.monotonic()-started)))
++            try:code=child.wait(timeout=max(0.001,90-(time.monotonic()-started)))
+             except subprocess.TimeoutExpired:
+                 timed_out=True;os.killpg(child.pid,signal.SIGKILL);code=child.wait(timeout=5)
+         rp=run/'output/RESULT.json'
+         if rp.is_file():result_raw=stable_read(rp,65536);result=parse(result_raw)
+         need(not timed_out and code==0 and result is not None and result.get('passed') is True,'complete positive retained result')
+-        need(result['native_calls']==result['native_calls_returned']==322 and result['native_head_calls']==result['native_argmax_calls']==161,'complete322 native calls')
++        need(result['native_calls']==result['native_calls_returned']==8 and result['native_head_calls']==result['native_argmax_calls']==4,'complete8 native calls')
+         need(result['assembly_calls']==result['emission_calls']==result['link_calls']==0,'no recompilation')
+-        need(result['states_completed']==71433 and result['integer_sequential_scores_checked']==214299,'complete saved-state and exact-reference coverage')
++        need(result['saved_states_read']==71433 and result['native_output_argmax_checks']==6293 and result['integer_dot_oracle_calls']==0,'complete saved-policy and bounded native scope')
+         passed=True
+     except BaseException as exc:
+         passed=False;error={'repr':repr(exc),'traceback':traceback.format_exc()}
+@@ -75,7 +76,7 @@
+             except subprocess.TimeoutExpired:code=None
+         rp=run/'output/RESULT.json'
+         if rp.is_file():result_raw=stable_read(rp,65536);result=parse(result_raw)
+-    receipt={'schema':'hepta.FP64_head_saved71433_supervisor.v1','passed':passed,'protocol_sha256':sha(raw),
++    receipt={'schema':'hepta.fixed-candidate-unresolved-native-supervisor.v1','passed':passed,'protocol_sha256':sha(raw),
+         'started_utc':began,'completed_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),
+         'wall_seconds':time.monotonic()-started,'supervisor_CPU_seconds':time.process_time(),
+         'exit_code':code,'timed_out':timed_out,'error':error,'result':result,
