@@ -1,0 +1,591 @@
+--- a/src/mcp/server.rs
++++ b/src/mcp/server.rs
+@@ -2878,7 +2878,7 @@
+ 			idempotent_hint = true,
+ 			open_world_hint = false
+ 		),
+-		description = "Opt-in research trial of an existing Q147 cohort against the operator-installed, previously qualified 71433-state BP4 saved-H dataset. Bind complete immutable parent/candidate generations, fixed body/B/terminal/mask provenance and exact original error qualification. Compute all 71433 stability flags with the qualified HIA Gamma34 integer image in eighteen bounded calls, then use at most one qualified HIA head/argmax pair for 2048 unresolved rows. No host BigInt stability fallback or externally supplied stable mask. Requires a predeclared complete policy SHA and a zero, eighteen or twenty screen/head/argmax-call budget; native checkpoint parsing and patch/inverse exports are counted separately. Reuses the original cohort owner, effect fence and request journal; checked failures restore the complete parent through the original inverse backend. Same-key interrupted work is reconciled through that inverse without repeating unknown native calls. Reports incomplete recovery explicitly. No Actor, optimizer, value DP, integer dot oracle, mutable production pointer or quality admission. HIA code-slot generations are not model generations."
++		description = "Opt-in research trial of an existing Q147 cohort against the operator-installed, previously qualified 71433-state BP4 saved-H dataset. Bind complete immutable parent/candidate generations, fixed body/B/terminal/mask provenance and exact original error qualification. Compute all 71433 stability flags with the qualified HIA Gamma34 integer image in eighteen bounded calls, then consume all unresolved rows in ordered head/argmax batches of at most 2048 rows each, up to 35 pairs. No host BigInt stability fallback or externally supplied stable mask. Requires a predeclared complete policy SHA and a 0..88 screen/head/argmax-call budget, reserving each whole pair before its head starts; an exhausted partial budget restores the parent and never publishes a partial policy; native checkpoint parsing and patch/inverse exports are counted separately. Reuses the original cohort owner, effect fence and request journal; checked failures restore the complete parent through the original inverse backend. Same-key interrupted work is reconciled through that inverse without repeating unknown native calls. Reports incomplete recovery explicitly. No Actor, optimizer, value DP, integer dot oracle, mutable production pointer or quality admission. HIA code-slot generations are not model generations."
+ 	)]
+ 	async fn weight_cohort_saved_head_trial(
+ 		&self,
+--- a/src/mcp/weight_saved_head.rs
++++ b/src/mcp/weight_saved_head.rs
+@@ -4,6 +4,8 @@
+ use super::*;
+ use rmcp::schemars;
+ 
++#[path = "weight_saved_head_batch.rs"]
++mod batch;
+ #[path = "weight_saved_head_data.rs"]
+ mod data;
+ #[cfg(test)]
+@@ -55,14 +57,15 @@
+ 	pub expected_qualified_inputs_sha256: String,
+ 	/// Predeclared complete action contract; this is never a quality gate.
+ 	pub expected_policy_sha256: String,
+-	/// Zero, eighteen screen calls, or twenty screen/head/argmax calls.
+-	/// Checkpoint parsers and inverse patch calls are separate; head rows are at most 2048.
++	/// A bound from zero through 88 screen/head/argmax calls. Eighteen screen
++	/// calls precede complete head/argmax pairs of at most 2048 rows each.
++	/// Checkpoint parsers and inverse patch calls are counted separately.
+ 	pub maximum_native_calls: u8,
+ }
+ 
+ fn validate(params: &TrialParams) -> Result<()> {
+ 	let valid = crate::mcp::weight_config::valid_sha256;
+-	if ![0, 18, 20].contains(&params.maximum_native_calls)
++	if usize::from(params.maximum_native_calls) > batch::MAX_CALLS
+ 		|| !super::valid_id(&params.parent.artifact_id)
+ 		|| !super::valid_id(&params.candidate.artifact_id)
+ 		|| params.parent.artifact_id == params.candidate.artifact_id
+@@ -136,6 +139,7 @@
+ 	let mut hash = Sha256::new();
+ 	for bytes in [
+ 		include_str!("weight_saved_head.rs"),
++		include_str!("weight_saved_head_batch.rs"),
+ 		include_str!("weight_saved_head_screen.rs"),
+ 		include_str!("weight_saved_head_kernel.rs"),
+ 		include_str!("weight_saved_head_data.rs"),
+@@ -152,7 +156,7 @@
+ 	params: &TrialParams,
+ 	installation: &Installation,
+ ) -> Result<(String, Vec<u8>)> {
+-	let raw = serde_json::to_vec(&json!({"schema":"hepta.weight.saved-head-trial-request.v2",
++	let raw = serde_json::to_vec(&json!({"schema":"hepta.weight.saved-head-trial-request.v3",
+ 		"request":params,"installation":installation,"implementation_sha256":implementation_sha(),
+ 		"HIA_program_slot_generation_is_not_model_generation":true}))?;
+ 	Ok((digest(&raw), raw))
+@@ -202,7 +206,7 @@
+ async fn call_counts(journal: &Path) -> Result<(usize, usize)> {
+ 	let mut intents = 0;
+ 	let mut returned = 0;
+-	for ordinal in 0..screen::MAX_CALLS {
++	for ordinal in 0..batch::MAX_CALLS {
+ 		intents += usize::from(
+ 			read_record(journal, &format!("call-{ordinal}.started.json"))
+ 				.await?
+@@ -284,29 +288,28 @@
+ 		.await
+ 		.context("saved-head screened input preparation failed")??;
+ 	record(journal, "prepared.json", &prepared.receipt).await?;
+-	let required = screen::BATCHES + if prepared.unresolved == 0 { 0 } else { 2 };
+-	if prepared.unresolved > kernel::MAX_ROWS || required > usize::from(params.maximum_native_calls)
+-	{
+-		bail!("saved-head unresolved rows exceed the predeclared native budget");
+-	}
+ 
+ 	let kernel_identity = kernels.identity();
+-	if prepared.unresolved != 0 {
+-		let rows = prepared.unresolved;
++	for index in 0..prepared.batches.len() {
++		let (head_ordinal, argmax_ordinal) =
++			batch::pair_ordinals(index, params.maximum_native_calls)?;
++		let current = &prepared.batches[index];
++		let rows = current.ids.len();
+ 		record(
+ 			journal,
+-			"call-18.started.json",
+-			&json!({"kind":"head","input_sha256":digest(&prepared.head),"rows":rows}),
++			&format!("call-{head_ordinal}.started.json"),
++			&json!({"kind":"head","batch":index,"unresolved_offset":current.offset,
++				"input_sha256":digest(&current.wire),"rows":rows}),
+ 		)
+ 		.await?;
+-		let head_input = prepared.head.clone();
++		let head_input = current.wire.clone();
+ 		let handle = kernels.clone();
+ 		let head = tokio::task::spawn_blocking(move || handle.head(&head_input, rows))
+ 			.await
+ 			.context("head call did not return normally")??;
+ 		record(
+ 			journal,
+-			"call-18.returned.json",
++			&format!("call-{head_ordinal}.returned.json"),
+ 			&serde_json::to_value(&head.receipt)?,
+ 		)
+ 		.await?;
+@@ -315,8 +318,9 @@
+ 		}
+ 		record(
+ 			journal,
+-			"call-19.started.json",
+-			&json!({"kind":"argmax","input_sha256":digest(&head.bytes),"rows":rows}),
++			&format!("call-{argmax_ordinal}.started.json"),
++			&json!({"kind":"argmax","batch":index,
++				"input_sha256":digest(&head.bytes),"rows":rows}),
+ 		)
+ 		.await?;
+ 		let score_input = head.bytes.clone();
+@@ -326,22 +330,24 @@
+ 			.context("argmax call did not return normally")??;
+ 		record(
+ 			journal,
+-			"call-19.returned.json",
++			&format!("call-{argmax_ordinal}.returned.json"),
+ 			&serde_json::to_value(&actions.receipt)?,
+ 		)
+ 		.await?;
+ 		if !actions.receipt.passed {
+ 			bail!("native argmax refused or failed its guards");
+ 		}
+-		data::scatter(&mut prepared, &head.bytes, &actions.bytes)?;
+-	}
++		data::scatter(&mut prepared, index, &head.bytes, &actions.bytes)?;
++	}
++	data::complete(&prepared)?;
+ 	let policy_sha = digest(&prepared.policy);
+-	let evaluated = json!({"schema":"hepta.weight.saved-head-policy.v2","policy_sha256":policy_sha,
++	let evaluated = json!({"schema":"hepta.weight.saved-head-policy.v3","policy_sha256":policy_sha,
+ 		"policy_hex":hex(&prepared.policy),"states":data::STATES,
+ 		"stable_reused_states":data::STATES-prepared.unresolved,"actual_native_head_rows":prepared.unresolved,
+ 		"actual_native_screen_rows":data::STATES,"actual_native_screen_calls":screen::BATCHES,
+-		"actual_native_head_calls":usize::from(prepared.unresolved!=0),
+-		"actual_native_argmax_calls":usize::from(prepared.unresolved!=0),
++		"actual_native_head_calls":prepared.batches.len(),
++		"actual_native_argmax_calls":prepared.batches.len(),
++		"head_batches_completed":prepared.next_batch,"maximum_rows_per_head_batch":kernel::MAX_ROWS,
+ 		"stable_mask_sha256":prepared.receipt["stable_mask_sha256"],
+ 		"host_stability_margin_comparisons":0,
+ 		"host_first_legal_guards_on_native_head_rows":prepared.unresolved,
+@@ -380,7 +386,7 @@
+ 	)
+ 	.await;
+ 	let (intents, returned) = call_counts(journal).await?;
+-	let base = json!({"schema":"hepta.weight.saved-head-trial-result.v2","request_digest":request_digest,
++	let base = json!({"schema":"hepta.weight.saved-head-trial-result.v3","request_digest":request_digest,
+ 		"parent_generation":params.parent,"candidate_generation":params.candidate,
+ 		"passed":false,"failure":failure,"restore_request_id":restore_request_id,
+ 		"native_call_intents":intents,"native_calls_returned":returned,
+@@ -485,7 +491,7 @@
+ 	match attempt {
+ 		Ok(policy) => {
+ 			let (intents, returned) = call_counts(&journal).await?;
+-			let outcome = json!({"schema":"hepta.weight.saved-head-trial-result.v2","request_digest":request_digest,
++			let outcome = json!({"schema":"hepta.weight.saved-head-trial-result.v3","request_digest":request_digest,
+ 				"passed":true,"parent_generation":params.parent,"candidate_generation":params.candidate,
+ 				"selected_generation":params.candidate,"policy":policy,"native_call_intents":intents,
+ 				"native_calls_returned":returned,"unknown_native_calls_not_retried":false,
+--- a/src/mcp/weight_saved_head_batch.rs
++++ b/src/mcp/weight_saved_head_batch.rs
+@@ -0,0 +1,33 @@
++// Copyright 2026 TrillionniumFoundation
++// SPDX-License-Identifier: Apache-2.0
++//! Bounded scheduling only; the qualified native images and arithmetic are unchanged.
++use super::{kernel, screen};
++use anyhow::{bail, Result};
++
++pub(super) const MAX_BATCHES: usize = screen::MAX_STATES.div_ceil(kernel::MAX_ROWS);
++pub(super) const MAX_CALLS: usize = screen::BATCHES + 2 * MAX_BATCHES;
++
++pub(super) fn count(rows: usize) -> Result<usize> {
++	if rows > screen::MAX_STATES {
++		bail!("saved-head unresolved count exceeds the complete qualified dataset");
++	}
++	Ok(rows.div_ceil(kernel::MAX_ROWS))
++}
++
++pub(super) fn required_calls(rows: usize) -> Result<usize> {
++	Ok(screen::BATCHES + 2 * count(rows)?)
++}
++
++/// Reserve a whole head/argmax pair before its head starts. A smaller budget
++/// retains completed pairs for the existing inverse path; no partial policy
++/// is published and no native call with an unknown result is retried.
++pub(super) fn pair_ordinals(index: usize, budget: u8) -> Result<(usize, usize)> {
++	if index >= MAX_BATCHES || usize::from(budget) > MAX_CALLS {
++		bail!("saved-head batch index or native budget is outside its bounded domain");
++	}
++	let head = screen::BATCHES + 2 * index;
++	if head + 2 > usize::from(budget) {
++		bail!("saved-head native budget exhausted before unresolved batch {index}; complete pairs only");
++	}
++	Ok((head, head + 1))
++}
+--- a/src/mcp/weight_saved_head_batch_tests.rs
++++ b/src/mcp/weight_saved_head_batch_tests.rs
+@@ -0,0 +1,169 @@
++// Copyright 2026 TrillionniumFoundation
++// SPDX-License-Identifier: Apache-2.0
++//! Host scheduling and packing tests only. No native kernel or model runs.
++use super::*;
++
++fn fixture(ids: &[usize]) -> Prepared {
++	let mut stable = vec![1; STATES];
++	for id in ids {
++		stable[*id] = 0;
++	}
++	let mut rows = vec![0; STATES * 424];
++	for (id, row) in rows.chunks_exact_mut(424).enumerate() {
++		row[..8].copy_from_slice(&(ONE64 - id as u64).to_le_bytes());
++		row[384..392].copy_from_slice(&ONE64.to_le_bytes());
++		row[416..424].copy_from_slice(&63u64.to_le_bytes());
++	}
++	finish(
++		Inputs {
++			policy: vec![0; STATES],
++			batches: Vec::new(),
++			receipt: json!({}),
++			rows,
++			candidate_q147: (0..147).map(|i| i as u32).collect(),
++		},
++		stable,
++	)
++	.unwrap()
++}
++
++fn response(batch: &HeadBatch, action: u8) -> (Vec<u8>, Vec<u8>) {
++	let n = batch.ids.len();
++	let mut scores = Vec::with_capacity(48 + 56 * n);
++	for w in [u64::from_le_bytes(*b"HFARGM01"), 1, n as u64, 6, 56, 0] {
++		scores.extend_from_slice(&w.to_le_bytes());
++	}
++	for row in batch.wire[1240..].chunks_exact(424) {
++		scores.extend_from_slice(&row[416..424]);
++		for a in 0..6 {
++			let q = match a {
++				0 => word(row, 392).unwrap(),
++				4 => word(row, 400).unwrap(),
++				5 => word(row, 408).unwrap(),
++				_ if a == usize::from(action) => ONE64,
++				_ => 0,
++			};
++			scores.extend_from_slice(&q.to_le_bytes());
++		}
++	}
++	(scores, vec![action; n])
++}
++
++#[test]
++fn batched_head_planning_and_budget_bounds() {
++	for (n, batches, calls) in [
++		(0, 0, 18),
++		(2048, 1, 20),
++		(2049, 2, 22),
++		(5970, 3, 24),
++		(71433, 35, 88),
++	] {
++		assert_eq!(batch::count(n).unwrap(), batches);
++		assert_eq!(batch::required_calls(n).unwrap(), calls);
++	}
++	assert_eq!((batch::MAX_BATCHES, batch::MAX_CALLS), (35, 88));
++	assert!(batch::count(STATES + 1).is_err());
++	assert!(batch::count(usize::MAX).is_err());
++	assert!(batch::pair_ordinals(35, 88).is_err());
++	assert!(batch::pair_ordinals(0, 89).is_err());
++	assert!(batch::pair_ordinals(0, 19).is_err());
++	assert_eq!(batch::pair_ordinals(34, 88).unwrap(), (86, 87));
++}
++
++#[test]
++fn batched_head_sparse_order_and_wire_binding() {
++	let ids = (0..2049).map(|i| i * 3 + 5).collect::<Vec<_>>();
++	let p = fixture(&ids);
++	assert_eq!(p.unresolved, 2049);
++	assert_eq!(p.batches.len(), 2);
++	assert_eq!(
++		p.batches
++			.iter()
++			.map(|b| (b.offset, b.ids.len()))
++			.collect::<Vec<_>>(),
++		vec![(0, 2048), (2048, 1)]
++	);
++	assert_eq!(
++		p.batches
++			.iter()
++			.flat_map(|b| b.ids.clone())
++			.collect::<Vec<_>>(),
++		ids
++	);
++	for b in &p.batches {
++		assert_eq!(b.wire.len(), 1240 + b.ids.len() * 424);
++		assert_eq!(word(&b.wire, 16).unwrap(), b.ids.len() as u64);
++		for i in 0..147 {
++			assert_eq!(word(&b.wire, 64 + i * 8).unwrap(), i as u64);
++		}
++		for (i, id) in b.ids.iter().enumerate() {
++			assert_eq!(word(&b.wire, 1240 + i * 424).unwrap(), ONE64 - *id as u64);
++			assert_eq!(word(&b.wire, 1240 + i * 424 + 384).unwrap(), ONE64);
++			assert_eq!(word(&b.wire, 1240 + i * 424 + 416).unwrap(), 63);
++		}
++	}
++	assert_eq!(p.receipt["native_calls_required"], 22);
++	assert!(serde_json::to_vec(&p.receipt).unwrap().len() <= 512 * 1024);
++}
++
++#[test]
++fn batched_head_scatter_order_and_atomic_rejection() {
++	let mut p = fixture(&(0..2049).collect::<Vec<_>>());
++	let unchanged = p.policy.clone();
++	let (next_scores, next_actions) = response(&p.batches[1], 2);
++	assert!(scatter(&mut p, 1, &next_scores, &next_actions).is_err());
++	let (scores, actions) = response(&p.batches[0], 1);
++	let mut bad = scores.clone();
++	let last = 48 + 56 * 2047;
++	bad[last + 8..last + 16].copy_from_slice(&ONE64.to_le_bytes());
++	assert!(scatter(&mut p, 0, &bad, &actions).is_err());
++	assert_eq!(p.policy, unchanged);
++	assert_eq!((p.next_batch, p.completed_rows), (0, 0));
++	let mut bad_actions = actions.clone();
++	bad_actions[2047] = 2;
++	assert!(scatter(&mut p, 0, &scores, &bad_actions).is_err());
++	assert_eq!(p.policy, unchanged);
++	assert!(scatter(&mut p, 0, &scores[..scores.len() - 1], &actions).is_err());
++	assert_eq!(p.policy, unchanged);
++	scatter(&mut p, 0, &scores, &actions).unwrap();
++	assert!(scatter(&mut p, 0, &scores, &actions).is_err());
++	assert_eq!((p.next_batch, p.completed_rows), (1, 2048));
++}
++
++#[test]
++fn batched_head_partial_pair_budget_retains_incomplete_state() {
++	let mut p = fixture(&(0..2049).collect::<Vec<_>>());
++	assert!(batch::pair_ordinals(0, 18).is_err());
++	assert_eq!(batch::pair_ordinals(0, 20).unwrap(), (18, 19));
++	let (scores, actions) = response(&p.batches[0], 1);
++	scatter(&mut p, 0, &scores, &actions).unwrap();
++	assert!(batch::pair_ordinals(p.next_batch, 20).is_err());
++	assert!(batch::pair_ordinals(p.next_batch, 21).is_err());
++	assert!(complete(&p).is_err());
++	assert_eq!((p.next_batch, p.completed_rows), (1, 2048));
++	assert_eq!(p.policy[2048], 0);
++	assert_eq!(batch::pair_ordinals(p.next_batch, 22).unwrap(), (20, 21));
++}
++
++#[test]
++fn batched_head_complete_policy_preserves_sparse_global_order() {
++	let mut ids = (0..2048).map(|i| i * 3 + 5).collect::<Vec<_>>();
++	ids.push(STATES - 1);
++	let mut p = fixture(&ids);
++	assert!(complete(&p).is_err());
++	for index in 0..p.batches.len() {
++		let (scores, actions) = response(&p.batches[index], index as u8 + 1);
++		scatter(&mut p, index, &scores, &actions).unwrap();
++	}
++	complete(&p).unwrap();
++	let mut expected = vec![0; STATES];
++	for id in &ids[..2048] {
++		expected[*id] = 1;
++	}
++	expected[STATES - 1] = 2;
++	assert_eq!(p.policy, expected);
++	assert_eq!((p.next_batch, p.completed_rows), (2, 2049));
++	let empty = fixture(&[]);
++	complete(&empty).unwrap();
++	assert!(empty.batches.is_empty());
++}
+--- a/src/mcp/weight_saved_head_data.rs
++++ b/src/mcp/weight_saved_head_data.rs
+@@ -1,7 +1,7 @@
+ // Copyright 2026 TrillionniumFoundation
+ // SPDX-License-Identifier: Apache-2.0
+ //! The one previously qualified BP4 saved-H dataset. No caller-supplied proof.
+-use super::{kernel, screen};
++use super::{batch, kernel, screen};
+ use anyhow::{anyhow, bail, Context, Result};
+ use serde_json::{json, Value};
+ use sha2::{Digest, Sha256};
+@@ -156,11 +156,18 @@
+ 	candidate_q147: Vec<u32>,
+ }
+ 
++pub(super) struct HeadBatch {
++	pub offset: usize,
++	pub ids: Vec<usize>,
++	pub wire: Vec<u8>,
++}
++
+ pub(super) struct Prepared {
+ 	pub policy: Vec<u8>,
+ 	pub unresolved: usize,
+-	pub ids: Vec<usize>,
+-	pub head: Vec<u8>,
++	pub batches: Vec<HeadBatch>,
++	pub next_batch: usize,
++	pub completed_rows: usize,
+ 	pub receipt: Value,
+ }
+ 
+@@ -337,40 +344,67 @@
+ }
+ 
+ pub(super) fn finish(inputs: Inputs, stable: Vec<u8>) -> Result<Prepared> {
+-	if stable.len() != STATES || stable.iter().any(|v| *v > 1) {
++	if stable.len() != STATES
++		|| stable.iter().any(|v| *v > 1)
++		|| inputs.policy.len() != STATES
++		|| inputs.rows.len() != STATES * 424
++		|| inputs.candidate_q147.len() != 147
++		|| inputs
++			.candidate_q147
++			.iter()
++			.any(|w| w & 0x7f800000 == 0x7f800000)
++	{
+ 		bail!("complete ordered native Gamma34 mask required before candidate head");
+ 	}
+-	let unresolved = stable.iter().filter(|v| **v == 0).count();
+-	let mut ids = Vec::new();
+-	let mut head = Vec::new();
+-	if unresolved <= kernel::MAX_ROWS && unresolved != 0 {
++	let ids = stable
++		.iter()
++		.enumerate()
++		.filter_map(|(id, flag)| (*flag == 0).then_some(id))
++		.collect::<Vec<_>>();
++	let unresolved = ids.len();
++	let mut batches = Vec::with_capacity(batch::count(unresolved)?);
++	let mut pins = Vec::with_capacity(batch::count(unresolved)?);
++	let mut total_bytes = 0;
++	for (index, selected) in ids.chunks(kernel::MAX_ROWS).enumerate() {
++		let mut wire = Vec::with_capacity(1240 + 424 * selected.len());
+ 		for w in [
+ 			u64::from_le_bytes(*b"HFHEAD01"),
+ 			1,
+-			unresolved as u64,
++			selected.len() as u64,
+ 			49,
+ 			3,
+ 			424,
+ 			147,
+ 			0,
+ 		] {
+-			head.extend_from_slice(&w.to_le_bytes());
++			wire.extend_from_slice(&w.to_le_bytes());
+ 		}
+ 		for w in &inputs.candidate_q147 {
+-			head.extend_from_slice(&u64::from(*w).to_le_bytes());
+-		}
+-		for (id, flag) in stable.iter().enumerate() {
+-			if *flag == 0 {
+-				ids.push(id);
+-				head.extend_from_slice(&inputs.rows[424 * id..424 * (id + 1)]);
+-			}
+-		}
+-	}
+-	let receipt = json!({"schema":"hepta.weight.saved-head-prepared.v2","states":STATES,"worlds":161,
++			wire.extend_from_slice(&u64::from(*w).to_le_bytes());
++		}
++		let mut global_ids = Vec::with_capacity(selected.len() * 8);
++		for id in selected {
++			global_ids.extend_from_slice(&(*id as u64).to_le_bytes());
++			wire.extend_from_slice(&inputs.rows[424 * id..424 * (id + 1)]);
++		}
++		pins.push(json!({"batch":index,"unresolved_offset":index*kernel::MAX_ROWS,
++			"rows":selected.len(),"first_global_id":selected[0],"last_global_id":selected[selected.len()-1],
++			"global_ids_uint64_le_sha256":digest(&global_ids),"wire_sha256":digest(&wire),"wire_bytes":wire.len()}));
++		total_bytes += wire.len();
++		batches.push(HeadBatch {
++			offset: index * kernel::MAX_ROWS,
++			ids: selected.to_vec(),
++			wire,
++		});
++	}
++	let receipt = json!({"schema":"hepta.weight.saved-head-prepared.v3","states":STATES,"worlds":161,
+ 		"stable_states":STATES-unresolved,"unresolved_states":unresolved,"stable_mask_sha256":digest(&stable),
+ 		"stable_mask_hex":stable.iter().map(|v| format!("{v:02x}")).collect::<String>(),
+-		"baseline_policy_sha256":POLICY_SHA,"head_input_sha256":(!head.is_empty()).then(|| digest(&head)),
+-		"head_input_bytes":head.len(),"native_screen_calls_completed":screen::BATCHES,
++		"baseline_policy_sha256":POLICY_SHA,"head_batches":pins,"head_input_bytes":total_bytes,
++		"head_batches_required":batches.len(),"native_calls_required":batch::required_calls(unresolved)?,
++		"all_head_batches_frozen_before_first_candidate_head":true,
++		"budget_semantics":"whole head/argmax pairs; exhausted budget retains completed prefix only for inverse, never partial policy publication",
++		"native_screen_calls_completed":screen::BATCHES,
+ 		"native_integer_stability":{"ELF_sha256":kernel::SCREEN_SHA,"limbs":34,"limb_bits":64,
+ 			"Gamma_denominator":"9007199254740892","qualification_sha256":kernel::SCREEN_QUALIFICATION_SHA,
+ 			"host_stability_margin_comparisons":0,"external_stable_mask_consumed":false},
+@@ -379,21 +413,35 @@
+ 	Ok(Prepared {
+ 		policy: inputs.policy,
+ 		unresolved,
+-		ids,
+-		head,
++		batches,
++		next_batch: 0,
++		completed_rows: 0,
+ 		receipt,
+ 	})
+ }
+ 
+-pub(super) fn scatter(prepared: &mut Prepared, scores: &[u8], actions: &[u8]) -> Result<()> {
+-	let n = prepared.unresolved;
+-	if n == 0
++pub(super) fn scatter(
++	prepared: &mut Prepared,
++	index: usize,
++	scores: &[u8],
++	actions: &[u8],
++) -> Result<()> {
++	let current = prepared
++		.batches
++		.get(index)
++		.context("declared head batch index")?;
++	let n = current.ids.len();
++	if index != prepared.next_batch
++		|| current.offset != prepared.completed_rows
++		|| n == 0
+ 		|| n > kernel::MAX_ROWS
+-		|| prepared.ids.len() != n
++		|| current.wire.len() != 1240 + 424 * n
+ 		|| actions.len() != n
+ 		|| scores.len() != 48 + 56 * n
+-	{
+-		bail!("native saved-head response extent mismatch");
++		|| prepared.policy.len() != STATES
++		|| current.ids.iter().any(|id| *id >= STATES)
++	{
++		bail!("native saved-head response extent or batch order mismatch");
+ 	}
+ 	for (i, expected) in [u64::from_le_bytes(*b"HFARGM01"), 1, n as u64, 6, 56, 0]
+ 		.iter()
+@@ -404,7 +452,7 @@
+ 		}
+ 	}
+ 	for (i, action) in actions.iter().enumerate() {
+-		let row = &prepared.head[1240 + 424 * i..1240 + 424 * (i + 1)];
++		let row = &current.wire[1240 + 424 * i..1240 + 424 * (i + 1)];
+ 		let mask = word(scores, 48 + 56 * i)?;
+ 		let mut q = [0; 6];
+ 		for (a, v) in q.iter_mut().enumerate() {
+@@ -419,11 +467,31 @@
+ 		{
+ 			bail!("native terminal/mask/first-legal result mismatch");
+ 		}
++	}
++	// Validate the entire returned batch before applying even its first action.
++	for (id, action) in current.ids.iter().zip(actions) {
+ 		let target = prepared
+ 			.policy
+-			.get_mut(prepared.ids[i])
++			.get_mut(*id)
+ 			.ok_or_else(|| anyhow!("native scatter global ID outside complete policy"))?;
+ 		*target = *action;
+ 	}
++	prepared.completed_rows += n;
++	prepared.next_batch += 1;
+ 	Ok(())
+ }
++
++pub(super) fn complete(prepared: &Prepared) -> Result<()> {
++	if prepared.policy.len() != STATES
++		|| prepared.next_batch != prepared.batches.len()
++		|| prepared.completed_rows != prepared.unresolved
++		|| prepared.batches.len() != batch::count(prepared.unresolved)?
++	{
++		bail!("complete native head/argmax coverage required before policy publication");
++	}
++	Ok(())
++}
++
++#[cfg(test)]
++#[path = "weight_saved_head_batch_tests.rs"]
++mod batch_tests;
+--- a/src/mcp/weight_saved_head_screen.rs
++++ b/src/mcp/weight_saved_head_screen.rs
+@@ -8,7 +8,6 @@
+ pub(super) const MAX_STATES: usize = 71433;
+ pub(super) const BATCHES: usize = MAX_STATES.div_ceil(MAX_ROWS);
+ pub(super) const SCRATCH: usize = 4080;
+-pub(super) const MAX_CALLS: usize = BATCHES + 2;
+ 
+ pub(super) struct Batch {
+ 	pub offset: usize,

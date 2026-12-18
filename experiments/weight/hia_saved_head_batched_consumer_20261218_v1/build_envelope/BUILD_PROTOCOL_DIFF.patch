@@ -1,0 +1,121 @@
+--- qualified/BUILD_PROTOCOL_FROZEN.json
++++ batched/BUILD_PROTOCOL_FROZEN.json
+@@ -2,19 +2,19 @@
+   "cache_lock": "/home/qian-qi/.local/state/hepta-research/wsp2a7-hia-f32-owner-20261217-v1/mcp-main-build.lock",
+   "cache_root": "/home/qian-qi/.local/state/hepta-research/wsp2a7-hia-f32-owner-20261217-v1",
+   "cost_caps": {
++    "batched_head_integration_tests": 5,
+     "cargo_invocations": 2,
+     "filtered_test_builds": 1,
+     "main_builds": 1,
+     "new_Actor": 0,
+     "new_HIA_calls": 0,
+     "new_dot_oracle": 0,
+-    "new_value_DP": 0,
+-    "screen_integration_tests": 5
++    "new_value_DP": 0
+   },
+   "driver": {
+-    "bytes": 11752,
++    "bytes": 11764,
+     "path": "build_once.py",
+-    "sha256": "79fe835ea1bd724fcd537d4dd25f054ac849b7b81d09eaaa5a591d331acb422b"
++    "sha256": "cd5b53a71be1f630f2461d541b0f1751cc125e33800846966c1f93f74ef962b1"
+   },
+   "environment": {
+     "CARGO_BUILD_JOBS": "2",
+@@ -31,19 +31,19 @@
+     "RUSTC": "/home/qian-qi/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc"
+   },
+   "expected_tests": [
+-    "mcp::weight_artifact::cohort::saved_head::screen::tests::gamma34_batches_pin_complete_weights_and_cross_batch_row_order",
+-    "mcp::weight_artifact::cohort::saved_head::screen::tests::gamma34_decode_rejects_action_or_boolean_drift_atomically",
+-    "mcp::weight_artifact::cohort::saved_head::screen::tests::gamma34_decode_requires_extent_order_and_zero_scratch",
+-    "mcp::weight_artifact::cohort::saved_head::screen::tests::gamma34_wire_rejects_nonfinite_illegal_words_and_masks",
+-    "mcp::weight_artifact::cohort::saved_head::screen::tests::gamma34_scatter_guard_orders_negative_words_and_signed_zero_ties"
++    "mcp::weight_artifact::cohort::saved_head::data::batch_tests::batched_head_planning_and_budget_bounds",
++    "mcp::weight_artifact::cohort::saved_head::data::batch_tests::batched_head_sparse_order_and_wire_binding",
++    "mcp::weight_artifact::cohort::saved_head::data::batch_tests::batched_head_scatter_order_and_atomic_rejection",
++    "mcp::weight_artifact::cohort::saved_head::data::batch_tests::batched_head_partial_pair_budget_retains_incomplete_state",
++    "mcp::weight_artifact::cohort::saved_head::data::batch_tests::batched_head_complete_policy_preserves_sparse_global_order"
+   ],
+   "failure": "No automatic retry; preserve source, logs, explicit started counts, failure/timeout and old executable. Result must pass with authoritative terminal status before any MCP qualification.",
+   "formatted_source_manifest": {
+-    "bytes": 117367,
+-    "path": "/home/qian-qi/.local/state/hepta-research/wsp601614-saved-head-gamma34-consumer-20261218-v2/BUILD_SOURCE_MANIFEST_FROZEN.json",
+-    "sha256": "a3b00bee9fa1bfde5b32c498bcf1af36186ea3edf486ac598d15532bd6624339"
++    "bytes": 117711,
++    "path": "/home/qian-qi/.local/state/hepta-research/wsp601614-saved-head-batched-consumer-20261218-v1/BUILD_SOURCE_MANIFEST_FROZEN.json",
++    "sha256": "7b0a73919679470fc481987dad59608ca513d46189f852eeb7b81666f8c0aa8a"
+   },
+-  "formatted_source_root": "/home/qian-qi/.local/state/hepta-research/wsp601614-saved-head-gamma34-consumer-20261218-v2/runtime",
++  "formatted_source_root": "/home/qian-qi/.local/state/hepta-research/wsp601614-saved-head-batched-consumer-20261218-v1/runtime",
+   "formatter_invocations_additional": 0,
+   "limits": {
+     "AS_bytes_per_process": 10737418240,
+@@ -67,28 +67,28 @@
+     "target_expected_growth_budget_bytes": 2147483648
+   },
+   "old_installed": {
+-    "bytes": 93374400,
+-    "path": "/home/qian-qi/.local/state/hepta-research/wsp6016-saved-head-consumer-20261218-v1/build-v1/installed-mcp",
+-    "sha256": "ac8165cb5bda042f02f8cd07d4228c42fa50628e0e7563a38622e0bf9bc14042"
++    "bytes": 93665480,
++    "path": "/home/qian-qi/.local/state/hepta-research/wsp601614-saved-head-gamma34-consumer-20261218-v2/build-v1/installed-mcp",
++    "sha256": "161db069d3790b8bcfa57f46ee7550d9d23ba1ccdbe500a43101bf0b41b23496"
+   },
+-  "output_root": "/home/qian-qi/.local/state/hepta-research/wsp601614-saved-head-gamma34-consumer-20261218-v2/build-v1",
++  "output_root": "/home/qian-qi/.local/state/hepta-research/wsp601614-saved-head-batched-consumer-20261218-v1/build-v1",
+   "publication_does_not_modify_production_service": true,
+-  "review_state": "FROZEN_FOR_ROOT_REVIEW_NOT_AUTHORIZED_TO_EXECUTE",
+-  "schema": "hepta.saved-head-gamma34.build-qualification.v1",
+-  "source_bytes": 17943961,
+-  "source_copy": "Create a separate676-file runtime-build-v1 from the actual single-rustfmt qualified source. No overlay transformation, additional formatter, or prior-tree modification.",
+-  "source_files": 676,
++  "review_state": "FROZEN_PENDING_ROOT_BUILD_REVIEW; MCP_NOT_AUTHORIZED",
++  "schema": "hepta.saved-head-batched.build-qualification.v1",
++  "source_bytes": 17953554,
++  "source_copy": "Create a separate678-file build tree from the one passed source-copy/rustfmt preparation. Original676 baseline plus2 new batch modules; no prior-tree mutation.",
++  "source_files": 678,
+   "source_manifest": {
+-    "bytes": 117367,
+-    "path": "/home/qian-qi/.local/state/hepta-research/wsp601614-saved-head-gamma34-consumer-20261218-v2/BUILD_SOURCE_MANIFEST_FROZEN.json",
+-    "sha256": "a3b00bee9fa1bfde5b32c498bcf1af36186ea3edf486ac598d15532bd6624339"
++    "bytes": 117711,
++    "path": "/home/qian-qi/.local/state/hepta-research/wsp601614-saved-head-batched-consumer-20261218-v1/BUILD_SOURCE_MANIFEST_FROZEN.json",
++    "sha256": "7b0a73919679470fc481987dad59608ca513d46189f852eeb7b81666f8c0aa8a"
+   },
+   "source_preparation_result": {
+-    "bytes": 3064,
+-    "path": "/home/qian-qi/.local/state/hepta-research/wsp601614-saved-head-gamma34-consumer-20261218-v2/PREPARATION_RESULT.json",
+-    "sha256": "a0fc1d11534c9d683bedde50166444b5f144e6fd20bf78bbc4d7485889c26e42"
++    "bytes": 2971,
++    "path": "/home/qian-qi/.local/state/hepta-research/wsp601614-saved-head-batched-consumer-20261218-v1/PREPARATION_RESULT.json",
++    "sha256": "479d64878cfbcae59189a0be692673466828876df84b5621969c460d89132160"
+   },
+-  "source_root": "/home/qian-qi/.local/state/hepta-research/wsp601614-saved-head-gamma34-consumer-20261218-v2/runtime-build-v1",
++  "source_root": "/home/qian-qi/.local/state/hepta-research/wsp601614-saved-head-batched-consumer-20261218-v1/runtime-build-v1",
+   "steps": [
+     {
+       "argv": [
+@@ -135,16 +135,16 @@
+         "0",
+         "--no-fail-fast",
+         "-E",
+-        "test(weight_artifact::cohort::saved_head::screen::tests::)"
++        "test(weight_artifact::cohort::saved_head::data::batch_tests::)"
+       ],
+-      "name": "five-screen-integration-tests",
++      "name": "five-batched-head-integration-tests",
+       "wall_seconds": 600
+     }
+   ],
+   "systemd": {
+-    "unit": "hepta-wsp-gamma34-consumer-build-20261218-601614-v1.service"
++    "unit": "hepta-wsp-batched-consumer-build-20261218-601614-v1.service"
+   },
+-  "test_scope": "Only5 consumer ABI packing/order/extent/action/flag/scratch and first-legal guards under all-features. No ELF, model or saved-world execution. No full release/default-features gate claim.",
++  "test_scope": "Exactly5 new scheduling/wire/order/budget/atomic-scatter tests; artificial ABI fixtures only. No native ELF/model/Actor/DP/oracle.",
+   "toolchain_files": [
+     {
+       "bytes": 644784,
