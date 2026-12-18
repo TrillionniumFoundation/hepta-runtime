@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import public_current_member_compiler as current
 import public_current_paired_audit as paired
+from service_current_g3.current_consumer_admission import EvidenceTree
 
 
 class PairedCustodyControls(unittest.TestCase):
@@ -34,27 +35,33 @@ class PairedCustodyControls(unittest.TestCase):
         self.profile_raw = current.encode(self.profile)
         self.profile_path = self.put(self.root / "profile.json", self.profile_raw)
         self.cold = self.put(self.root / "cold.json", b'{"synthetic_source_control":true}\n')
+        self.compiler = self.put(self.root / "B3.image.bin", b"controlled-B3")
+        self.hepta = self.root / "Hepta"
+        self.runner = self.put(self.hepta / "tools/hia_selfhost_child.py", b"# controlled runner\n")
+        self.sources["tools/hia_selfhost_child.py"] = current.pin(self.runner.read_bytes())
         self.packer_source = self.put(self.root / "slot_bridge.hepta", b"controlled source\n")
         self.packer_image = b"controlled-source-packer-ELF"
         self.packer_abi = {"callable_offset": 300, "returns": ["u32"]}
         self.capture = types.SimpleNamespace(recheck=mock.Mock())
         admission = types.SimpleNamespace(
             admit_consumer=mock.Mock(return_value=(self.packer_image, self.packer_abi, (self.capture,))),
-            admit_bridge=mock.Mock(return_value=(b"controlled-actual-bridge", {}, (self.capture,))))
+            admit_bridge=mock.Mock(return_value=(b"controlled-actual-bridge", {}, (self.capture,))),
+            EvidenceTree=EvidenceTree)
         self.owner = object.__new__(current.CurrentPublicCompiler)
         self.owner._v2 = True
         self.owner.expected_hepta = self.source
         self.owner.identity = self.source
         self.owner._recheck = mock.Mock()
-        self.owner._core = types.SimpleNamespace(profile_raw=self.profile_raw,
-            sources=self.sources, context=object(), admission=admission)
+        selection = types.SimpleNamespace(capture_file=self.capture_file)
+        self.owner._core = types.SimpleNamespace(profile_raw=self.profile_raw, profile=self.profile,
+            hepta=self.hepta, sources=self.sources,
+            context=types.SimpleNamespace(selection=selection), admission=admission)
         self.helper = types.SimpleNamespace(require=current.require, identity=current.pin,
             unique=current.unique, read_regular=current.read)
         base = {"schema": "hepta.runtime.current-service-compiler-custody.v2",
             "mode": current.CURRENT_MODE, "source_identity": self.source,
             "source_manifest": self.sources, "profile": self.record(self.profile_path),
-            "cold_compiler": {"report": current.pin(self.cold.read_bytes()),
-                "image": {"sha256": self.profile["compiler"]["sha256"]}},
+            "cold_compiler": {"report": self.record(self.cold), "image": self.record(self.compiler)},
             "baseline": {"sha256": "4" * 64}, "generations": {"sha256": "5" * 64},
             "owners": {role: {"synthetic_source_control": role}
                 for role in ("graph", "frontend", "object", "linker")},
@@ -78,6 +85,13 @@ class PairedCustodyControls(unittest.TestCase):
 
     def record(self, path):
         return {"path": str(path), **current.pin(path.read_bytes())}
+
+    def capture_file(self, path, limit):
+        raw = current.read(path)
+        current.require(len(raw) <= limit, "bounded fixture capture required")
+        info = path.stat()
+        return types.SimpleNamespace(raw=raw, identity=tuple(getattr(info, name) for name in
+            ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")))
 
     def add_slot(self, base, folder):
         compilation = self.put(folder / "slot-packer/report.json", b'{"synthetic_source_control":true}\n')
@@ -104,7 +118,10 @@ class PairedCustodyControls(unittest.TestCase):
         return paired.CompilerPair(self.owner, self.service, self.profile, self.profile_raw,
             self.construction, self.cold, self.helper)
 
-    def inner_manifest(self, gate, producer="recursive-bool-g3"):
+    def inner_manifest(self, gate, producer="recursive-bool-g3", *, folder=None,
+                       image=b"controlled-cold-image", source=b"controlled-cold-source\n"):
+        if producer == "cold-b3":
+            return self.cold_fixture(gate, folder or self.root / "inner-cold-role", image, source)
         names = ("compilation",) if producer == "cold-b3" else ("compilation", "projection", "bridge")
         records = {name: self.record(self.put(self.root / "inner-role" / (name + ".json"),
             current.encode({"synthetic_source_control": name}))) for name in names}
@@ -114,6 +131,55 @@ class PairedCustodyControls(unittest.TestCase):
             "compiler_custody": gate.descriptor, "compiler_custody_sha256": gate.descriptor["pin"]["sha256"],
             "compiler_commit": self.source["commit"], "producer_path": producer,
             "producer_receipts": records}
+
+    def cold_fixture(self, gate, folder, image, source):
+        """Exact original record shape, but deliberately no native execution."""
+        pin = current.pin
+        source_path = self.put(folder / "module.input.bin", source)
+        self.put(folder / "input.hepta", source)
+        self.put(folder / "module.image.bin", image)
+        # A non-A5 tail is valid for the original compiler publication contract.
+        output = image + b"\x19" * ((1 << 20) - len(image))
+        output_path = self.put(folder / "module.output.bin", output)
+        request = {"format": "flat-x86-64", "image": str(self.compiler),
+            "image_sha256": pin(self.compiler.read_bytes())["sha256"], "source": str(source_path),
+            "source_sha256": pin(source)["sha256"], "capacity": 1 << 20,
+            "workspace_size": 1 << 20, "workspace_fill": 0, "output": str(output_path)}
+        self.put(folder / "module.request.json", current.encode(request))
+        child = {"status": "returned", "result_u64": len(image), "abi_status": 0,
+            "return_encoding": "zero-extended-u32", "core_u32": len(image),
+            "source_sha256": pin(source)["sha256"], "image_sha256": request["image_sha256"],
+            "output_sha256": pin(output)["sha256"], "source_unchanged": True,
+            "output_unchanged": False,
+            "workspace_header": {str(i): 0 for i in
+                (0, 8, 16, 24, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 224, 248, 1024)},
+            "native_elapsed_ns": 20, "forbidden_compiler_modules_loaded": [],
+            "loader_operations": "copy; sealed shared loader or RW-to-RX mmap; fixed ABI call",
+            "limits": {"cpu_seconds": 10, "address_bytes": 256 << 20, "core_dumpable": False,
+                       "stack_bytes": 8 << 20, "output_capacity": 1 << 20, "workspace_bytes": 1 << 20}}
+        self.put(folder / "module.stdout.log", current.encode(child))
+        self.put(folder / "module.stderr.log", b"")
+        receipt = {**child, "case": "module", "input_sha256": pin(source)["sha256"],
+            "input_bytes": len(source), "artifact_sha256": request["image_sha256"], "format": "flat-x86-64",
+            "runner_sha256": pin(self.runner.read_bytes())["sha256"], "wall_elapsed_ns": 30,
+            "produced_image": str(folder / "module.image.bin"), "produced_bytes": len(image),
+            "produced_sha256": pin(image)["sha256"]}
+        receipt_path = self.put(folder / "module.receipt.json", current.encode(receipt))
+        records = {"compilation": self.record(receipt_path)}
+        manifest = {"schema": "hepta.runtime.native-module.v2", "abi": current.ABI,
+            "target": "linux-x86_64", "qualification": current.CURRENT_QUALIFICATION,
+            "standalone": None, "entry_offset": 0,
+            "compiler_custody": gate.descriptor, "compiler_custody_sha256": gate.descriptor["pin"]["sha256"],
+            "compiler_commit": self.source["commit"], "producer_path": "cold-b3",
+            "producer_receipts": records, "source": "input.hepta", "image": "module.image.bin",
+            "source_sha256": pin(source)["sha256"], "image_sha256": pin(image)["sha256"],
+            "buffer_profile": "history.v1", **dict(zip(current.CAPACITIES, current.BUFFER_PROFILES["history.v1"]))}
+        route = {"producer_path": "cold-b3", "synthetic_source_control": True}
+        self.put(folder / "ROUTE.json", current.encode(route))
+        self.put(folder / "build.json", current.encode({"compiler_dependency": self.service["compiler_dependency"],
+            "route": route, "producer_receipts": records, "target_executed": False, "whole_runtime_replaced": False}))
+        self.put(folder / "manifest.json", current.encode(manifest))
+        return manifest
 
     def test_distinct_packers_use_same_original_chain_and_actual_admission(self):
         gate = self.gate()
@@ -187,8 +253,100 @@ class PairedCustodyControls(unittest.TestCase):
     def test_cold_route_retains_original_receipt_without_g3_fallback(self):
         gate = self.gate()
         manifest = self.inner_manifest(gate, "cold-b3")
-        self.assertEqual(gate.admit_inner(manifest, b"controlled-cold-image")["producer_path"], "cold-b3")
+        result = gate.admit_inner(manifest, b"controlled-cold-image")
+        self.assertEqual(result["producer_path"], "cold-b3")
+        self.assertEqual(result["complete_cold_producer"]["full_output"]["bytes"], 1 << 20)
+        self.assertTrue(result["complete_cold_producer"]["complete_physical_directory_retained"])
+        self.assertEqual(result["complete_cold_producer"]["new_native_calls"], 0)
+        gate.recheck()
         self.owner._core.admission.admit_bridge.assert_not_called()
+
+    def test_cold_report_requires_the_actual_pinned_record_path(self):
+        self.inner_custody["cold_compiler"]["report"] = current.pin(self.cold.read_bytes())
+        self.outer_custody["cold_compiler"]["report"] = current.pin(self.cold.read_bytes())
+        self.update_inner()
+        self.owner.bootstrap.return_value = self.write_custody(self.outer, self.outer_custody)
+        with self.assertRaises((ValueError, KeyError)):
+            self.gate()
+
+    def test_cold_input_and_full_output_tail_are_bound(self):
+        for label, filename in (("input", "module.input.bin"), ("tail", "module.output.bin")):
+            with self.subTest(member=label):
+                gate = self.gate()
+                manifest = self.inner_manifest(gate, "cold-b3", folder=self.root / label)
+                path = self.root / label / filename
+                raw = path.read_bytes(); path.write_bytes(raw[:-1] + bytes([raw[-1] ^ 1]))
+                with self.assertRaisesRegex(ValueError, "B3 (input|child output)"):
+                    gate.admit_inner(manifest, b"controlled-cold-image")
+
+    def test_cold_request_capacity_path_and_extra_fields_are_refused(self):
+        for key, value in (("capacity", 1 << 21), ("image", str(self.root / "foreign.bin")),
+                           ("workspace_fill", False), ("observe_trap_writes", True)):
+            with self.subTest(member=key):
+                gate = self.gate(); folder = self.root / ("request-" + key)
+                manifest = self.inner_manifest(gate, "cold-b3", folder=folder)
+                path = folder / "module.request.json"
+                request = json.loads(path.read_bytes()); request[key] = value
+                path.write_bytes(current.encode(request))
+                with self.assertRaisesRegex(ValueError, "request or capacities"):
+                    gate.admit_inner(manifest, b"controlled-cold-image")
+
+    def test_cold_child_status_encoding_limits_and_hash_are_refused(self):
+        for key, value in (("abi_status", False), ("core_u32", 21.0),
+                ("return_encoding", "packed-ABI-status-and-u32"), ("source_unchanged", 1),
+                ("image_sha256", "f" * 64), ("forbidden_compiler_modules_loaded", ["hepta.fake"]),
+                ("limits", {"cpu_seconds": 11})):
+            with self.subTest(member=key):
+                gate = self.gate(); folder = self.root / ("child-" + key)
+                manifest = self.inner_manifest(gate, "cold-b3", folder=folder)
+                path = folder / "module.stdout.log"
+                child = json.loads(path.read_bytes()); child[key] = value
+                path.write_bytes(current.encode(child))
+                with self.assertRaisesRegex(ValueError, "child output or status"):
+                    gate.admit_inner(manifest, b"controlled-cold-image")
+
+    def test_cold_successful_summary_cannot_replace_full_child_output(self):
+        gate = self.gate(); manifest = self.inner_manifest(gate, "cold-b3")
+        path = Path(manifest["producer_receipts"]["compilation"]["path"]).parent / "module.stdout.log"
+        path.write_bytes(b'{"status":"returned","core_u32":21}\n')
+        with self.assertRaisesRegex(ValueError, "original B3 timings"):
+            gate.admit_inner(manifest, b"controlled-cold-image")
+
+    def test_cold_directory_is_retained_after_admission(self):
+        gate = self.gate(); manifest = self.inner_manifest(gate, "cold-b3")
+        gate.admit_inner(manifest, b"controlled-cold-image")
+        folder = Path(manifest["producer_receipts"]["compilation"]["path"]).parent
+        extra = self.put(folder / "late-member", b"changed inventory")
+        with self.assertRaisesRegex(ValueError, "file inventory changed"): gate.recheck()
+        extra.unlink()
+        path = folder / "module.stderr.log"
+        raw = path.read_bytes(); path.unlink(); path.write_bytes(raw)
+        with self.assertRaisesRegex(ValueError, "bytes or custody changed"): gate.recheck()
+
+    def test_cold_parent_and_build_records_are_reconciled(self):
+        for name in ("receipt", "build", "route", "runner"):
+            with self.subTest(member=name):
+                gate = self.gate(); folder = self.root / ("parent-" + name)
+                manifest = self.inner_manifest(gate, "cold-b3", folder=folder)
+                if name == "runner":
+                    original_runner = self.runner.read_bytes()
+                    self.runner.write_bytes(original_runner + b"changed\n")
+                else:
+                    path = folder / {"receipt": "module.receipt.json", "build": "build.json",
+                                     "route": "ROUTE.json"}[name]
+                    value = json.loads(path.read_bytes())
+                    if name == "receipt": value["produced_bytes"] = True
+                    elif name == "build": value["target_executed"] = True
+                    else: value["producer_path"] = "recursive-bool-g3"
+                    path.write_bytes(current.encode(value))
+                    if name == "receipt":
+                        manifest["producer_receipts"]["compilation"] = self.record(path)
+                        self.put(folder / "manifest.json", current.encode(manifest))
+                try:
+                    with self.assertRaisesRegex(ValueError, "B3|child runner"):
+                        gate.admit_inner(manifest, b"controlled-cold-image")
+                finally:
+                    if name == "runner": self.runner.write_bytes(original_runner)
 
     def test_end_recheck_retains_all_physical_records_and_native_captures(self):
         gate = self.gate()
@@ -206,7 +364,8 @@ class PairedCustodyControls(unittest.TestCase):
             source = self.put(folder / "input.hepta", ("controlled-" + role + "-source\n").encode())
             raw_image = b"controlled-actual-bridge" if role == "audit" else b"controlled-registry-image"
             image = self.put(folder / "module.image.bin", raw_image)
-            manifest = self.inner_manifest(gate, route)
+            manifest = self.inner_manifest(gate, route, folder=folder,
+                image=raw_image, source=source.read_bytes())
             manifest.update(source=source.name, image=image.name,
                 source_sha256=current.pin(source.read_bytes())["sha256"],
                 image_sha256=current.pin(raw_image)["sha256"], buffer_profile="history.v1",

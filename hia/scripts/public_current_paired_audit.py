@@ -54,7 +54,9 @@ class CompilerPair:
                 and self.custody["whole_public_runtime_qualified"] is False
                 and self.custody["production_activated"] is False,
                 "inner and outer complete current compiler lineages differ")
-        require(self.custody["cold_compiler"]["report"] == pin(self.read(cold))
+        cold_record = self.custody["cold_compiler"]["report"]
+        require(type(cold_record) is dict and cold_record.get("path") == str(cold)
+                and self.read_record(cold_record) == self.read(cold)
                 and self.custody["cold_compiler"]["image"]["sha256"] == profile["compiler"]["sha256"],
                 "paired original cold report or B3 seed differs")
         slot = self.custody["slot_packer"]
@@ -115,7 +117,110 @@ class CompilerPair:
                 self.packer_folder, self.packer_sha)
             self.retained.extend(captures)
             self.helper.require(packed == image, "paired actual HIA bridge image differs")
+        else:
+            result["complete_cold_producer"] = self.admit_cold_inner(manifest, image)
         return result
+
+    def admit_cold_inner(self, manifest, image):
+        """Read back the complete original invocation and preserve its contract.
+
+        compile_stage publishes output[:core_u32]. Its original invocation does
+        not promise an untouched A5 tail or retain the full workspace. Bind the
+        complete retained output, child stdout, parent receipt and directory.
+        """
+        require, pin = self.helper.require, self.helper.identity
+        record = manifest["producer_receipts"]["compilation"]
+        receipt_path = Path(record["path"])
+        folder = receipt_path.parent
+        require(receipt_path.name == "module.receipt.json",
+                "paired cold producer must be the original module receipt")
+        tree = self.core.admission.EvidenceTree(folder, self.core.context.selection)
+        document = lambda path: json.loads(self.read(path), object_pairs_hook=self.helper.unique)
+        same = lambda left, right: current_api.encode(left) == current_api.encode(right)
+        for key in ("source", "image"):
+            value = manifest.get(key)
+            require(type(value) is str and Path(value).name == value
+                    and value not in ("", ".", ".."), "paired cold member path differs")
+        require(manifest["image"] == "module.image.bin"
+                and same(document(folder / "manifest.json"), manifest),
+                "paired cold original manifest differs")
+        source = self.read(folder / manifest["source"])
+        actual_image = self.read(folder / manifest["image"])
+        require(0 < len(source) <= 1 << 20 and type(image) is bytes
+                and actual_image == image and 0 < len(image) <= 1 << 20
+                and manifest["source_sha256"] == sha(source)
+                and manifest["image_sha256"] == sha(image),
+                "paired cold complete source or published image differs")
+        compiler_record = self.custody["cold_compiler"]["image"]
+        compiler = self.read_record(compiler_record)
+        require(pin(compiler) == self.core.profile["compiler"],
+                "paired cold compiler image differs from the admitted profile")
+        runner_path = self.core.hepta / "tools/hia_selfhost_child.py"
+        runner = self.read(runner_path)
+        require(pin(runner) == {key: self.core.sources["tools/hia_selfhost_child.py"][key]
+                               for key in ("bytes", "sha256")},
+                "paired original child runner differs from the complete source")
+        source_path, output_path = folder / "module.input.bin", folder / "module.output.bin"
+        require(self.read(source_path) == source, "paired complete B3 input differs")
+        request = document(folder / "module.request.json")
+        require(same(request, {"format": "flat-x86-64", "image": compiler_record["path"],
+                "image_sha256": sha(compiler), "source": str(source_path),
+                "source_sha256": sha(source), "capacity": 1 << 20,
+                "workspace_size": 1 << 20, "workspace_fill": 0, "output": str(output_path)}),
+                "paired original B3 request or capacities differ")
+        output = self.read(output_path)
+        require(len(output) == 1 << 20 and output[:len(image)] == image,
+                "paired full B3 output or published prefix differs")
+        stdout_path, stderr_path = folder / "module.stdout.log", folder / "module.stderr.log"
+        child = document(stdout_path)
+        self.read(stderr_path)
+        receipt = json.loads(self.read_record(record), object_pairs_hook=self.helper.unique)
+        require(type(child) is dict and type(receipt) is dict
+                and type(child.get("native_elapsed_ns")) is int and child["native_elapsed_ns"] >= 0
+                and type(receipt.get("wall_elapsed_ns")) is int
+                and receipt["wall_elapsed_ns"] >= child["native_elapsed_ns"],
+                "paired original B3 timings differ")
+        header = child.get("workspace_header")
+        require(type(header) is dict
+                and set(header) == {str(i) for i in
+                    (0, 8, 16, 24, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 224, 248, 1024)}
+                and all(type(value) is int and 0 <= value < 1 << 64 for value in header.values()),
+                "paired original B3 workspace observation differs")
+        expected_child = {"status": "returned", "result_u64": len(image), "abi_status": 0,
+            "return_encoding": "zero-extended-u32", "core_u32": len(image),
+            "source_sha256": sha(source), "image_sha256": sha(compiler),
+            "output_sha256": sha(output), "source_unchanged": True,
+            "output_unchanged": output == bytes([0xa5]) * (1 << 20),
+            "workspace_header": header, "native_elapsed_ns": child["native_elapsed_ns"],
+            "forbidden_compiler_modules_loaded": [],
+            "loader_operations": "copy; sealed shared loader or RW-to-RX mmap; fixed ABI call",
+            "limits": {"cpu_seconds": 10, "address_bytes": 256 << 20, "core_dumpable": False,
+                       "stack_bytes": 8 << 20, "output_capacity": 1 << 20, "workspace_bytes": 1 << 20}}
+        require(same(child, expected_child), "paired actual B3 child output or status differs")
+        expected_receipt = {**expected_child, "case": "module", "input_sha256": sha(source),
+            "input_bytes": len(source), "artifact_sha256": sha(compiler), "format": "flat-x86-64",
+            "runner_sha256": sha(runner), "wall_elapsed_ns": receipt["wall_elapsed_ns"],
+            "produced_image": str(folder / "module.image.bin"),
+            "produced_bytes": len(image), "produced_sha256": sha(image)}
+        require(same(receipt, expected_receipt), "paired original B3 parent receipt differs")
+        route = document(folder / "ROUTE.json")
+        require(type(route) is dict and route.get("producer_path") == "cold-b3",
+                "paired original B3 route differs")
+        expected_dependency = {**self.build.expected_hepta, "admission": self.descriptor["pin"],
+            "compiler_custody_sha256": self.descriptor["pin"]["sha256"], "mode": current_api.CURRENT_MODE}
+        require(same(document(folder / "build.json"), {"compiler_dependency": expected_dependency,
+                "route": route, "producer_receipts": manifest["producer_receipts"],
+                "target_executed": False, "whole_runtime_replaced": False}),
+                "paired original B3 build or producer relation differs")
+        tree.recheck()
+        self.retained.append(tree)
+        return {"schema": "hepta.runtime.paired-original-b3-readback.v1",
+            "source": pin(source), "compiler": pin(compiler), "runner": pin(runner),
+            "input": pin(source), "full_output": pin(output), "published_image": pin(image),
+            "request": pin(self.read(folder / "module.request.json")),
+            "stdout": pin(self.read(stdout_path)), "stderr": pin(self.read(stderr_path)),
+            "receipt": pin(self.read_record(record)), "original_output_prefix_binding": True,
+            "complete_physical_directory_retained": True, "new_native_calls": 0}
 
     def recheck(self):
         for item in self.retained:
