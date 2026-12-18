@@ -100,6 +100,10 @@ class ServiceG3SourceControls(unittest.TestCase):
         self.assertEqual(g3.source_plan(value, LIMITS)['producer_path'], 'cold-b3')
         value['schema'] = 'hepta.hia.program.v9'
         value['functions'][0]['blocks'][0]['ops'].append(operation('buffer.load.u64.le'))
+        plan = g3.source_plan(value, LIMITS)
+        self.assertEqual(plan['reasons'], ['explicit_word64_lowering', 'explicit_fill_range_lowering'])
+        self.assertEqual(plan['producer_path'], 'recursive-bool-g3')
+        value['functions'][0]['blocks'][0]['ops'].append(operation('buffer.copy_range'))
         with self.assertRaisesRegex(ValueError, 'G3 bulk/loan'):
             g3.source_plan(value, LIMITS)
 
@@ -164,7 +168,8 @@ class ServiceG3SourceControls(unittest.TestCase):
             with self.subTest(raw=raw), self.assertRaises(ValueError): g3.read_json(raw)
 
     def test_exact_original_driver_and_projection_bytes_retained(self):
-        for folder, pins in (('service_current_g3', g3.DRIVER_PINS), ('service_word64', g3.LOWERING_PINS)):
+        for folder, pins in (('service_current_g3', g3.DRIVER_PINS), ('service_word64', g3.LOWERING_PINS),
+                             ('service_bulk', g3.BULK_PINS)):
             for name, expected in pins.items():
                 self.assertEqual(g3.pin((HERE / folder / name).read_bytes())['sha256'], expected)
 
@@ -213,20 +218,25 @@ base = load('control_base', scripts / 'public_hia_service_compiler.py')
 g3 = load('control_g3', scripts / 'public_hia_service_g3.py')
 with tempfile.TemporaryDirectory() as directory:
     root = Path(directory)
-    path = root / 'tools' / 'binding.py'
-    path.parent.mkdir()
+    legacy = mode == 'legacy_alias'
+    module_name = 'native_transport_v5' if legacy else 'tools.binding'
+    relative = g3.LEGACY_MODULE_PATHS[module_name] if legacy else 'tools/binding.py'
+    path = root / relative
+    path.parent.mkdir(parents=True)
     raw = (b'raise RuntimeError("expected body failure")\n' if mode == 'module_failure'
            else b'def nested():\n    return 17\nvalue = 17\n' if mode == 'nested_code'
            else b'value = 17\n')
     path.write_bytes(raw)
-    finder = g3.source_module_type(base)(root, {'tools/binding.py': g3.pin(raw)})
+    finder = g3.source_module_type(base)(root, {relative: g3.pin(raw)})
     finder.install()
-    if mode == 'ordinary':
-        value = importlib.import_module('tools.binding')
+    if legacy:
+        sys.path.insert(0, str(path.parent))
+    if mode in ('ordinary', 'legacy_alias'):
+        value = importlib.import_module(module_name)
         assert type(value.__spec__.loader) is SourceFileLoader
         assert value.__spec__.origin == value.__file__ == str(path)
         assert value.value == 17
-        assert finder.executed['tools.binding'] == ('tools/binding.py', value)
+        assert finder.executed[module_name] == (relative, value)
         finder.recheck_executed()
     elif mode == 'module_failure':
         try:
@@ -272,6 +282,9 @@ print(json.dumps({'case': mode, 'passed': True}))
     def test_real_repository_loader_type_is_preserved(self):
         self.source_loader_child('ordinary')
 
+    def test_original_unqualified_workspace_alias_is_bound(self):
+        self.source_loader_child('legacy_alias')
+
     def test_changed_source_is_rejected_before_real_loader_execution(self):
         self.source_loader_child('replace_source')
 
@@ -283,6 +296,13 @@ print(json.dumps({'case': mode, 'passed': True}))
 
     def test_failed_module_cannot_be_admitted_as_completed(self):
         self.source_loader_child('module_failure')
+
+    def test_python314_slice_constants_retain_all_typed_fields(self):
+        expected = g3.execution_value(slice(None, 7, -1))
+        self.assertEqual(expected, ('slice', ('NoneType', None), ('int', 7), ('int', -1)))
+        for changed in (slice(0, 7, -1), slice(None, 8, -1), slice(None, 7, None),
+                        slice(None, 7, True)):
+            self.assertNotEqual(g3.execution_value(changed), expected)
 
 
 if __name__ == '__main__':

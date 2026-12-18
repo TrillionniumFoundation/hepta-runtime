@@ -69,3 +69,20 @@ Twenty-four source controls pass, including actual standard-loader imports,
 path replacement after capture, changed nested code, and a module whose body
 fails and cannot be admitted as a completed import. These observations do not
 attest the interpreter binary or remove Python from the construction substrate.
+
+The current adapter also retains Python 3.14's typed slice constants and the
+seven original unqualified V4/V5 workspace imports. Each alias must resolve
+through the actual path finder to its exact captured repository source before
+the standard loader can execute it. Twenty-six source controls pass.
+
+## Ordered bulk lowering
+
+The explicit G3 route now handles `buffer.fill_range` after the existing word64
+projection. The independent helper preserves every original function and effect
+declaration, validates the entire range before any byte store, and retains the
+original bounds refusal. The combined projection record includes both complete
+stage maps, intermediate and final source identities, and the complete inverse.
+Each final module is budgeted after both transforms. Unsupported bulk/loan
+operations remain refused; the native compiler is not retried with another
+producer after failure. The independent fill author records its own semantic
+qualification; source round trips alone confer no native qualification.
