@@ -140,7 +140,9 @@ impl FrozenOwner {
 		}
 		self.ledger
 			.validate_binding(&self.prepared.profile, &subject, &self.lease_subject)?;
-		if let Some(terminal) = &self.terminal { terminal.configuration()?; }
+		if let Some(terminal) = &self.terminal {
+			terminal.configuration()?;
+		}
 		Ok(())
 	}
 

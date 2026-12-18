@@ -4331,10 +4331,16 @@ where
 		request["hia_worker_cgroup_protocol"] = json!(1);
 		if selected.terminal.is_some() {
 			let original = selected.frozen(&record.id)?;
-			let bindings = super::hia_release_terminal::bindings(&original,
-				selected.lock.retained_sha256(&original)?, record.remote_job_dir.clone(), record.unit.clone())?;
-			request["hia_worker_terminal"] = super::hia_release_terminal_profile::envelope(&original, &bindings)?;
-			request["hia_worker_terminal_sources"] = super::hia_release_terminal_profile::source_bundle();
+			let bindings = super::hia_release_terminal::bindings(
+				&original,
+				selected.lock.retained_sha256(&original)?,
+				record.remote_job_dir.clone(),
+				record.unit.clone(),
+			)?;
+			request["hia_worker_terminal"] =
+				super::hia_release_terminal_profile::envelope(&original, &bindings)?;
+			request["hia_worker_terminal_sources"] =
+				super::hia_release_terminal_profile::source_bundle();
 		}
 	}
 	let launch_code = if selected.is_some() {
@@ -4502,7 +4508,10 @@ pub(crate) async fn consume_hia_release_terminal(
 	original_config.hia_worker = Some(owner.prepared.profile.clone());
 	owner.ledger.validate_admission_policy(&original_config)?;
 	if prospective_failure {
-		owner.terminal.as_ref().context("original terminal selection is absent")?
+		owner
+			.terminal
+			.as_ref()
+			.context("original terminal selection is absent")?
 			.validate_admission_policy(&original_config, &owner.prepared.profile, &owner.ledger)?;
 	}
 	let lane = start_lock(&owner.authority.host, Some(&owner.owner_key))?;
@@ -4558,27 +4567,34 @@ pub(crate) async fn consume_hia_release_terminal(
 		))?;
 		check_deadline()?;
 		let terminal_result = if prospective_failure {
-			handle.block_on(super::hia_release_terminal_profile::invoke(&owner, &bindings, &host, deadline))
+			handle.block_on(super::hia_release_terminal_profile::invoke(
+				&owner, &bindings, &host, deadline,
+			))
 		} else {
-			handle.block_on(super::hia_release_terminal::invoke(&owner, &bindings, &host, deadline))
+			handle
+				.block_on(super::hia_release_terminal::invoke(
+					&owner, &bindings, &host, deadline,
+				))
 				.map(|receipt| (receipt.proof_sha256, receipt.sequence, receipt.changed))
 		};
 		let result = terminal_result.and_then(|receipt| {
-				if held.retained_sha256(&owner)? != owner_sha256
-					|| find_idempotent(&owner.authority.host, &owner.owner_key)?.as_ref()
-						!= Some(&record)
-				{
-					bail!("original controller binding changed after terminal consumption");
-				}
-				check_deadline()?;
-				Ok(receipt)
-			});
+			if held.retained_sha256(&owner)? != owner_sha256
+				|| find_idempotent(&owner.authority.host, &owner.owner_key)?.as_ref()
+					!= Some(&record)
+			{
+				bail!("original controller binding changed after terminal consumption");
+			}
+			check_deadline()?;
+			Ok(receipt)
+		});
 		// An unavailable acknowledgement never becomes a new owner or proof.
 		// A later observation can consume only the original durable proof.
 		let outcome = match &result {
-			Ok((proof_sha256, sequence, changed)) => json!({"status":"RELEASED","proof_sha256":proof_sha256,
+			Ok((proof_sha256, sequence, changed)) => {
+				json!({"status":"RELEASED","proof_sha256":proof_sha256,
                 "sequence":sequence,"changed":changed,
-                "installed_release_deletion_authorized":false}),
+                "installed_release_deletion_authorized":false})
+			}
 			Err(_) => json!({"status":"HOLD","reconcile":"observe_original",
                 "installed_release_deletion_authorized":false}),
 		};
