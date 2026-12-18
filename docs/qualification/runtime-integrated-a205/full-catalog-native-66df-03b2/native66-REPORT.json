@@ -1,0 +1,232 @@
+{
+  "additional_original_controls_limit": 600,
+  "frozen_hepta_physical_modes_preserved": true,
+  "hepta": {
+    "commit": "03b2e88c5c4b512d72331cc9870909ef59ea5556",
+    "tree": "fba47fd1fb257411a68c8f3f0ae3f29716151ae4"
+  },
+  "hepta_unchanged": true,
+  "new_137_tool_catalog_qualified": false,
+  "original_constructor_limit": 180,
+  "original_process": {
+    "bytes": 2289,
+    "path": "/home/qq/hia-current-catalog-a205-66dfd-v1/construction.current-qualification-process.json",
+    "result": {
+      "additional_controls_limit_seconds": 600,
+      "command": [
+        "/home/qq/hia-root-a205-cold/python31410-preparation-v1/distribution/bin/python3.14",
+        "-I",
+        "-B",
+        "/home/qq/hia-current-catalog-a205-66dfd-v1/repository/hia/scripts/public_current_full_catalog_qualify_g3.py",
+        "--stage",
+        "candidate",
+        "--progress-fd",
+        "4",
+        "--evidence",
+        "/home/qq/hia-current-catalog-a205-66dfd-v1/original-six-controls",
+        "--source",
+        "/home/qq/hia-current-catalog-a205-66dfd-v1/repository/hia",
+        "--hepta",
+        "/home/qq/hia-root-a205-cold/Hepta-main-03b2",
+        "--cold",
+        "/home/qq/hia-root-a205-cold/current-main-03b2-v1/cold.json",
+        "--output",
+        "/home/qq/hia-current-catalog-a205-66dfd-v1/construction",
+        "--compiler-profile",
+        "native/public_hia_service_compiler_03b2_v2.json",
+        "--g3-baseline",
+        "/home/qq/hia-root-a205-cold/current-main-03b2-v1/modular-chain",
+        "--g3-generations",
+        "/home/qq/hia-root-a205-cold/current-main-03b2-v1/recursive-bool-generations",
+        "--expected-runtime-commit",
+        "66dfd91b9447e1a858a914790bc7e2389d76ecd0",
+        "--expected-runtime-tree",
+        "996e2ff8097421c20ffd885817b0035605c4b7b5",
+        "--expected-hepta-commit",
+        "03b2e88c5c4b512d72331cc9870909ef59ea5556",
+        "--expected-hepta-tree",
+        "fba47fd1fb257411a68c8f3f0ae3f29716151ae4"
+      ],
+      "construction": {
+        "bytes": 35956,
+        "sha256": "d5f4ed542787a44cc04502545fb470e6276f931acb02e38cb1d91f89cf3a69ff"
+      },
+      "construction_limit_seconds": 180,
+      "construction_seconds": 137.1314896158874,
+      "controls": {
+        "bytes": 2502,
+        "sha256": "c1cdcc837133a9d32884b8923065050300466db3b4fc7605f3d94a25b50a90a4"
+      },
+      "controls_seconds": 104.65439442079514,
+      "elapsed_seconds": 241.78643195610493,
+      "exit_code": 0,
+      "new_137_tool_catalog_qualified": false,
+      "original_native_calls": 492,
+      "public_dispatch_qualified": false,
+      "schema": "hepta.runtime.current-catalog-native-qualification-process.v1",
+      "status": "CURRENT_CATALOG_NATIVE_CONTROLS_PASS",
+      "stderr": {
+        "bytes": 1151,
+        "sha256": "a527980f25ff295c357aa5628c34bfcf7bd47746f8db0eb27507c0f766e7f5cb"
+      },
+      "stdout": {
+        "bytes": 4694,
+        "sha256": "d3e00ade402118a5982e6ab2584abfae5d6e3de0c8cae7b7bf2ca3037afcc2e3"
+      },
+      "whole_runtime_replaced": false
+    },
+    "sha256": "ceed5b39d067492bf918b196f8376bf648d1ce8ba9a39d29e4cf546416bd2f59"
+  },
+  "prior_actual_constructor_outcome": "TIMEOUT; unchanged original 180-second limit",
+  "prior_actual_constructor_seconds": 180.131215765,
+  "prior_actual_constructor_timeout_job": "1a288c6b94c-774e-506d",
+  "prior_actual_report_admission_failed_job": "1a2890a11af-774e-5368",
+  "prior_actual_report_admission_failure": "full BUILD bytes contain JSON arrays for returned patch tuples; exact independent serialization fixed in a4dba291",
+  "prior_preflight_failed_job": "1a288c26f53-774e-5038",
+  "public_dispatch_qualified": false,
+  "runtime": {
+    "commit": "66dfd91b9447e1a858a914790bc7e2389d76ecd0",
+    "tree": "996e2ff8097421c20ffd885817b0035605c4b7b5"
+  },
+  "runtime_unchanged": true,
+  "status": "PASS",
+  "steps": [
+    {
+      "command": [
+        "/usr/bin/git",
+        "clone",
+        "--no-hardlinks",
+        "--no-checkout",
+        "--depth=1",
+        "file:///home/qq/hia-runtime-helper-ordinary-a205-f5cf-v1/runtime",
+        "/home/qq/hia-current-catalog-a205-66dfd-v1/repository"
+      ],
+      "name": "clone",
+      "returncode": 0,
+      "seconds": 1.5730035016313195,
+      "stderr": {
+        "bytes": 72,
+        "sha256": "48b0a9e744b8e6366713e401fc71339c2de62d4bb7cdc7207a18b0802b0e8e4b"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout_seconds": 120
+    },
+    {
+      "command": [
+        "/usr/bin/git",
+        "-C",
+        "/home/qq/hia-current-catalog-a205-66dfd-v1/repository",
+        "remote",
+        "set-url",
+        "origin",
+        "https://github.com/TrillionniumFoundation/hepta-runtime.git"
+      ],
+      "name": "remote",
+      "returncode": 0,
+      "seconds": 0.0017838645726442337,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout_seconds": 30
+    },
+    {
+      "command": [
+        "/usr/bin/git",
+        "-C",
+        "/home/qq/hia-current-catalog-a205-66dfd-v1/repository",
+        "fetch",
+        "--no-tags",
+        "--depth=1",
+        "origin",
+        "66dfd91b9447e1a858a914790bc7e2389d76ecd0"
+      ],
+      "name": "fetch",
+      "returncode": 0,
+      "seconds": 40.83004001993686,
+      "stderr": {
+        "bytes": 139,
+        "sha256": "77f32c64c0e44863f98aab3b2271dc09e5b671ad1088fc533e50d9c8d85a7c12"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout_seconds": 300
+    },
+    {
+      "command": [
+        "/usr/bin/git",
+        "-C",
+        "/home/qq/hia-current-catalog-a205-66dfd-v1/repository",
+        "checkout",
+        "--detach",
+        "66dfd91b9447e1a858a914790bc7e2389d76ecd0"
+      ],
+      "name": "checkout",
+      "returncode": 0,
+      "seconds": 0.871405242010951,
+      "stderr": {
+        "bytes": 389,
+        "sha256": "cc98e2328f3cc8c68eb60d74af31d9bb23abbb0b695c9435a0c4a1cfa9c37518"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout_seconds": 60
+    },
+    {
+      "command": [
+        "/home/qq/hia-root-a205-cold/python31410-preparation-v1/distribution/bin/python3.14",
+        "-I",
+        "-B",
+        "/home/qq/hia-current-catalog-a205-66dfd-v1/repository/hia/scripts/public_current_full_catalog_qualify_g3.py",
+        "--source",
+        "/home/qq/hia-current-catalog-a205-66dfd-v1/repository/hia",
+        "--hepta",
+        "/home/qq/hia-root-a205-cold/Hepta-main-03b2",
+        "--cold",
+        "/home/qq/hia-root-a205-cold/current-main-03b2-v1/cold.json",
+        "--output",
+        "/home/qq/hia-current-catalog-a205-66dfd-v1/construction",
+        "--evidence",
+        "/home/qq/hia-current-catalog-a205-66dfd-v1/original-six-controls",
+        "--compiler-profile",
+        "native/public_hia_service_compiler_03b2_v2.json",
+        "--g3-baseline",
+        "/home/qq/hia-root-a205-cold/current-main-03b2-v1/modular-chain",
+        "--g3-generations",
+        "/home/qq/hia-root-a205-cold/current-main-03b2-v1/recursive-bool-generations",
+        "--expected-runtime-commit",
+        "66dfd91b9447e1a858a914790bc7e2389d76ecd0",
+        "--expected-runtime-tree",
+        "996e2ff8097421c20ffd885817b0035605c4b7b5",
+        "--expected-hepta-commit",
+        "03b2e88c5c4b512d72331cc9870909ef59ea5556",
+        "--expected-hepta-tree",
+        "fba47fd1fb257411a68c8f3f0ae3f29716151ae4"
+      ],
+      "name": "qualification",
+      "returncode": 0,
+      "seconds": 241.84483757521957,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 2073,
+        "sha256": "f275965017773f3284bec45157e0e6d22031f4f84e84ecade21f80052cc42563"
+      },
+      "timeout_seconds": 900
+    }
+  ],
+  "whole_runtime_replaced": false
+}

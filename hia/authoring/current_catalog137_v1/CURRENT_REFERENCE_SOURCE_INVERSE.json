@@ -1,0 +1,83 @@
+{
+  "capture": {
+    "changes": [
+      [
+        "\"\"\"Fresh CI-only reference for complete current router metadata and handlers.\"\"\"",
+        "\"\"\"Explicit operator current137 reference; original CI recipe remains unchanged.\"\"\""
+      ],
+      [
+        "TARGET = \"d3d75c30719db966b004756f610007a7c723729e\"",
+        "TARGET = \"17b655c42f2b6c06eed118d12d8e0dd7896eeea6\""
+      ],
+      [
+        "TREE = \"612e145513961556ac8844b5cc978f9b5175e4d4\"",
+        "TREE = \"21745b67a0a957c31bf5f3677355968c9cfb659b\""
+      ],
+      [
+        "SERVER = {\"bytes\": 193936, \"sha256\": \"0957f7d7d56ad76540a42ba82b33fc29a625bb186cece2a207a764ea8c5beb6f\"}",
+        "SERVER = {\"bytes\": 192431, \"sha256\": \"7165f644f031227cc10880d45140191d6c60f1c19b98415dc8eca742504b73a2\"}"
+      ],
+      [
+        "    a = p.parse_args()\n    require(os.environ.get(\"GITHUB_ACTIONS\") == \"true\", \"fresh Rust reference is CI-only\")",
+        "    p.add_argument(\"--execution-profile\", choices=(\"operator-current137-v1\",), required=True)\n    a = p.parse_args()\n    require(a.execution_profile == \"operator-current137-v1\", \"explicit operator reference required\")"
+      ],
+      [
+        "\"schema\": \"hepta.runtime.current-catalog-reference.v1\", \"status\": \"RUNNING\",",
+        "\"schema\": \"hepta.runtime.current137-catalog-reference.v2\", \"status\": \"RUNNING\",\n              \"execution_profile\": a.execution_profile, \"original_CI_qualification_transferred\": False,"
+      ],
+      [
+        "        env = os.environ.copy()\n",
+        "        env = os.environ.copy()\n        env[\"PATH\"] = \"/home/qq/.cargo/bin:\" + env.get(\"PATH\", \"/usr/bin:/bin\")\n"
+      ],
+      [
+        "        require(len(baseline[\"raw_tool_wires\"]) == 136, \"complete current 136-tool router\")",
+        "        require(len(baseline[\"raw_tool_wires\"]) == 137, \"complete current 137-tool router\")"
+      ],
+      [
+        "        fixture_root = Path(tempfile.mkdtemp(prefix=\"hcat-\"))",
+        "        fixture_root = Path(tempfile.mkdtemp(prefix=\"hcat-current137-\", dir=output))"
+      ],
+      [
+        "        report.update(status=\"REFERENCE_EXECUTION_COMPLETE\", raw_tools=136, configured_profiles=8,",
+        "        report.update(status=\"REFERENCE_EXECUTION_COMPLETE\", raw_tools=137, configured_profiles=8,"
+      ]
+    ],
+    "current": {
+      "bytes": 12699,
+      "sha256": "3433643d0b883d628ced6fd2c834ffd7dff5e280427311f3a5161fd586c19191"
+    },
+    "original": {
+      "bytes": 12382,
+      "sha256": "5940f4b9ace06394794ecf725b596ab425b04c6aa7e767a057e548d5d133ac6c"
+    },
+    "whole_original_source_inverse_exact": true
+  },
+  "current_explicit_operator_profile": true,
+  "native_execution_already_qualified": false,
+  "observer": {
+    "changes": [
+      [
+        "\"target_commit\": \"d3d75c30719db966b004756f610007a7c723729e\",",
+        "\"target_commit\": \"17b655c42f2b6c06eed118d12d8e0dd7896eeea6\","
+      ]
+    ],
+    "current": {
+      "bytes": 3393,
+      "sha256": "b56d92b538316e9dbf581161488940299cbaf1469e9d470e43617d8c19e7be85"
+    },
+    "original": {
+      "bytes": 3393,
+      "sha256": "3be520e972c5b4925c57cdce7c7336b49ed12dcbb3166d367e6e5d8f7151f780"
+    },
+    "whole_original_source_inverse_exact": true
+  },
+  "old_CI_environment_guard_and_recipe_unchanged": true,
+  "original_1800_build_120_each_profile_budgets_unchanged": true,
+  "original_216_list_calls_9_info_calls_9_profiles_unchanged": true,
+  "schema": "hepta.runtime.current137-catalog-reference-source-successor.v1",
+  "unchanged_main": {
+    "bytes": 796,
+    "sha256": "5af38c4e57a08a9aeb08551552850da60cb521cfd44f2d666dc4cea66f293132"
+  },
+  "worker_dispatch_or_tool_body_calls": 0
+}

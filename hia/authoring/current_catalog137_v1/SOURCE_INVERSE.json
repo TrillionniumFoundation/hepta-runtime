@@ -1,0 +1,60 @@
+{
+  "author": {
+    "changes": [
+      [
+        "TARGET = \"d3d75c30719db966b004756f610007a7c723729e\"",
+        "TARGET = \"17b655c42f2b6c06eed118d12d8e0dd7896eeea6\""
+      ],
+      [
+        "    asset_raw = (source / \"declarations.json\").read_bytes()\n    asset = json.loads(asset_raw)\n    assert set(asset) == {\"schema\", \"target_commit\", \"raw_tool_wires\", \"runtime_tool_names\", \"weight_tool_names\", \"hia_tool_names\"}\n    assert asset[\"target_commit\"] == TARGET\n    tools = [json.loads(value) for value in asset[\"raw_tool_wires\"]]\n    names = [tool[\"name\"] for tool in tools]\n    assert len(names) == 136 and names == sorted(set(names))\n",
+        "    asset_raw = (source / \"CURRENT_NAMES.json\").read_bytes()\n    asset = json.loads(asset_raw)\n    assert set(asset) == {\"schema\", \"target_commit\", \"tool_names\", \"runtime_tool_names\", \"weight_tool_names\", \"hia_tool_names\"}\n    assert asset[\"schema\"] == \"hepta.runtime.catalog-name-classifications.current137.v1\"\n    assert asset[\"target_commit\"] == TARGET\n    names = asset[\"tool_names\"]\n    assert len(names) == 137 and names == sorted(set(names))\n"
+      ],
+      [
+        "assert len(asset[\"hia_tool_names\"]) + len(FROZEN_REA) == 17",
+        "assert len(asset[\"hia_tool_names\"]) + len(FROZEN_REA) == 18"
+      ],
+      [
+        "\"hepta.runtime.catalog-policy-author.v1\"",
+        "\"hepta.runtime.catalog-policy-author.current137.v1\""
+      ],
+      [
+        "\"declarations_sha256\": hashlib.sha256(asset_raw).hexdigest()",
+        "\"classifications_sha256\": hashlib.sha256(asset_raw).hexdigest()"
+      ],
+      [
+        "\"module\": \"runtime_catalog_policy\"",
+        "\"module\": \"runtime_catalog_policy_current137\""
+      ]
+    ],
+    "current": {
+      "bytes": 7640,
+      "sha256": "12dab8577a03b0aad82e097b3cc781cc17c57a49b4bce4d33e0421c9848fd36a"
+    },
+    "original": {
+      "bytes": 7611,
+      "sha256": "bd5d54b0f76ac0d7c97d29d72c5d3da7f37f1bdf71fcafca5ac131d265051e02"
+    },
+    "whole_original_source_inverse_exact": true
+  },
+  "policy": {
+    "changes": [
+      [
+        "if ordinal >= 136 or get(w, node(tool)) != 6:",
+        "if ordinal >= 137 or get(w, node(tool)) != 6:"
+      ],
+      [
+        "if ordinal != 136:",
+        "if ordinal != 137:"
+      ]
+    ],
+    "current": {
+      "bytes": 21524,
+      "sha256": "1375f917fa2ae4f78ac1297b216c2598c6ab98010bee6c401e415d032cf43dca"
+    },
+    "original": {
+      "bytes": 21524,
+      "sha256": "e89f5df50639c80c9ef32416aa009d62b9e0e9ce051c38609cbd2dec7875ad1b"
+    },
+    "whole_original_source_inverse_exact": true
+  }
+}
