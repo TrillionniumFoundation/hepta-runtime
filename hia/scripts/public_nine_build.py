@@ -569,6 +569,23 @@ def verify_paired_native_build(root, build, images, members, public_build, *,
     profile_path = selected_profile_path(root, service_compiler_profile)
     profile_raw = read(profile_path)
     profile = json.loads(profile_raw, object_pairs_hook=helper.unique)
+    if profile.get('schema') == 'hepta.runtime.public-hia-service-compiler.v2':
+        from public_current_member_compiler import CurrentPublicCompiler
+        require(type(build) is CurrentPublicCompiler and build._v2 is True,
+                'paired current profile requires its admitted multi-owner compiler')
+        build._recheck()
+        adapter_path = root / 'scripts/public_current_paired_audit.py'
+        adapter_raw = read(adapter_path)
+        require(identity(adapter_raw) == build.binding['sources'].get('scripts/public_current_paired_audit.py'),
+                'paired current adapter is outside the complete bound Runtime source')
+        module = types.ModuleType('public_current_paired_audit_captured')
+        module.__file__ = str(adapter_path)
+        exec(compile(adapter_raw, str(adapter_path), 'exec', dont_inherit=True), module.__dict__)
+        result = module.verify(root, build, images, members, public_build, helper=helper,
+            checked_member=checked_member, profile_path=profile_path, profile_raw=profile_raw)
+        require(read(adapter_path) == adapter_raw, 'paired current adapter changed')
+        build._recheck()
+        return result
     current = service['compiler_dependency']
     require(current['commit'] == profile['source_commit']
             and current['tree'] == profile['source_tree']
