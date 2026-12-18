@@ -148,6 +148,29 @@ summary. These observations apply to the explicitly admitted 98d25ff development
 compiler chain and the V5 word64 projection. They do not inherit qualification
 from a different current-source cold chain or establish direct Core v9 codegen.
 The separate 319-call real journal/ledger/result gate is now archived in Library.
-The next gate composes actual SDK/input processing and those real transactions;
-ordinary public service, durable worker, cold/default route and old-stack removal
-remain open. Historical refusal receipts above retain their original scope.
+The subsequent 415-call gate composes actual SDK/input processing and those real
+transactions, with the precise scope below. Ordinary public service, durable worker,
+current-source cold/default route and old-stack removal remain open. Historical refusal receipts above retain their original scope.
+
+## Actual composed protocol: 415 native calls
+
+The new 18-case development gate composes the complete SDK and actual HTTP
+session with input schema, real journal/ledger transactions, the HIA result owner,
+complete output schema and HIA MCP reply renderer. It performs 415 native calls.
+Sixteen original transaction methods are unchanged; ten earlier MCP refusal
+cases replace the differently scoped direct-API error case. Every refusal proves
+that the journal, ledger, result owner and SQL remain untouched.
+
+The independent full-byte response oracle covers 34 business responses and eight
+input-schema errors. Two earlier SDK/HTTP errors check ID and error/code; the
+business-adapter exception branch does not produce an outer reply. These narrower
+boundaries remain explicit. See the complete immutable report and
+`evidence/COMPOSED_PROTOCOL_NATIVE_SCOPE.md`. Hosted SQL/object transport and the
+inner business envelope remain. Ordinary dispatch/audit, durable worker and
+current-source cold/default qualification are not inherited.
+
+`transaction_result_admission.py` is a successor admission control: it captures
+the actual unittest result while preserving the original transaction function's
+code object. Nine actual result controls reject skips, expected failures,
+unexpected successes, empty suites and changed counts. It does not relabel the
+original 415-call report.
