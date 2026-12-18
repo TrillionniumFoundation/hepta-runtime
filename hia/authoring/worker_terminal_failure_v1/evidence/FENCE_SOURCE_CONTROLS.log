@@ -1,0 +1,19 @@
+
+running 2 tests
+test current_terminal_owner_precedes_both_consumers ... ok
+test hia_terminal_source_gate_rejects_lost_authority_selection_or_duplicate_consumer ... 
+thread 'hia_terminal_source_gate_rejects_lost_authority_selection_or_duplicate_consumer' (674851) panicked at /home/qian-qi/hia-terminal-worker-a205/fence-contract-fix-v3/harness.rs:122:10:
+both terminal outcomes must retain the current-only consumer gate
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'hia_terminal_source_gate_rejects_lost_authority_selection_or_duplicate_consumer' (674851) panicked at /home/qian-qi/hia-terminal-worker-a205/fence-contract-fix-v3/harness.rs:117:10:
+failure consumption must require the original captured terminal selection
+
+thread 'hia_terminal_source_gate_rejects_lost_authority_selection_or_duplicate_consumer' (674851) panicked at /home/qian-qi/hia-terminal-worker-a205/fence-contract-fix-v3/harness.rs:128:5:
+assertion `left == right` failed: only one original terminal consumer may be invoked
+  left: 2
+ right: 1
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

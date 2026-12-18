@@ -1,0 +1,40 @@
+Running as unit: hia-a205-exec-mount-0bdef75c50.service; invocation ID: 347b8cfbca3b45d79e064308107ce4f9
+execve("\x2f\x75\x73\x72\x2f\x62\x69\x6e\x2f\x70\x79\x74\x68\x6f\x6e\x33", ["\x2f\x75\x73\x72\x2f\x62\x69\x6e\x2f\x70\x79\x74\x68\x6f\x6e\x33", "\x2d\x49", "\x2d\x53", "\x2d\x42", "\x2d\x75", "\x2f\x68\x6f\x6d\x65\x2f\x71\x71\x2f\x68\x69\x61\x2d\x74\x65\x72\x6d\x69\x6e\x61\x6c\x2d\x77\x6f\x72\x6b\x65\x72\x2d\x61\x32\x30\x35\x2d\x6b\x65\x72\x6e\x65\x6c\x2d\x70\x72\x6f\x62\x65\x2f\x73\x79\x73\x63\x61\x6c\x6c\x2d\x6d\x6f\x75\x6e\x74\x2d\x72\x65\x66\x69\x6e\x65\x6d\x65\x6e\x74\x2d\x76\x31\x2f\x70\x72\x6f\x62\x65\x2e\x70\x79"], 0x7ffcbafffe48 /* 19 vars */) = 0
+fcntl(3, F_GETFD)                       = 0x1 (flags FD_CLOEXEC)
+fcntl(0, F_GETFD)                       = 0
+fcntl(1, F_GETFD)                       = 0
+fcntl(2, F_GETFD)                       = 0
+memfd_create("\x61\x32\x30\x35\x2d\x6e\x61\x74\x69\x76\x65\x2d\x72\x65\x61\x64\x6f\x6e\x6c\x79\x2d\x65\x78\x65\x63\x2d\x64\x69\x61\x67\x6e\x6f\x73\x74\x69\x63", MFD_CLOEXEC|MFD_ALLOW_SEALING) = 3
+fchmod(3, 0500)                         = 0
+fcntl(3, F_ADD_SEALS, F_SEAL_SEAL|F_SEAL_SHRINK|F_SEAL_GROW|F_SEAL_WRITE) = 0
+fcntl(3, F_GET_SEALS)                   = 0xf (seals F_SEAL_SEAL|F_SEAL_SHRINK|F_SEAL_GROW|F_SEAL_WRITE)
+/usr/bin/strace: Process 1761656 attached
+[pid 1761656] fcntl(3, F_GETFD)         = 0x1 (flags FD_CLOEXEC)
+[pid 1761656] fcntl(3, F_SETFD, 0)      = 0
+[pid 1761656] execve("\x2f\x70\x72\x6f\x63\x2f\x73\x65\x6c\x66\x2f\x66\x64\x2f\x33", ["\x2f\x70\x72\x6f\x63\x2f\x73\x65\x6c\x66\x2f\x66\x64\x2f\x33"], 0x7fffcb921e30 /* 19 vars */) = -1 EACCES (Permission denied)
+[pid 1761656] +++ exited with 255 +++
+--- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=1761656, si_uid=1000, si_status=255, si_utime=0, si_stime=0} ---
+/usr/bin/strace: Process 1761657 attached
+[pid 1761657] execveat(3, "", ["\x61\x32\x30\x35\x2d\x6e\x61\x74\x69\x76\x65\x2d\x66\x69\x78\x74\x75\x72\x65"], 0x796bf1cd87b0 /* 19 vars */, AT_EMPTY_PATH) = -1 EACCES (Permission denied)
+[pid 1761657] +++ exited with 127 +++
+--- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=1761657, si_uid=1000, si_status=127, si_utime=0, si_stime=0} ---
+memfd_create("\x61\x32\x30\x35\x2d\x6e\x61\x74\x69\x76\x65\x2d\x72\x65\x61\x64\x6f\x6e\x6c\x79\x2d\x65\x78\x65\x63\x2d\x64\x69\x61\x67\x6e\x6f\x73\x74\x69\x63", MFD_CLOEXEC|MFD_ALLOW_SEALING|MFD_EXEC) = 3
+fchmod(3, 0500)                         = 0
+fcntl(3, F_ADD_SEALS, F_SEAL_SEAL|F_SEAL_SHRINK|F_SEAL_GROW|F_SEAL_WRITE) = 0
+fcntl(3, F_GET_SEALS)                   = 0xf (seals F_SEAL_SEAL|F_SEAL_SHRINK|F_SEAL_GROW|F_SEAL_WRITE)
+/usr/bin/strace: Process 1761658 attached
+[pid 1761658] fcntl(3, F_GETFD)         = 0x1 (flags FD_CLOEXEC)
+[pid 1761658] fcntl(3, F_SETFD, 0)      = 0
+[pid 1761658] execve("\x2f\x70\x72\x6f\x63\x2f\x73\x65\x6c\x66\x2f\x66\x64\x2f\x33", ["\x2f\x70\x72\x6f\x63\x2f\x73\x65\x6c\x66\x2f\x66\x64\x2f\x33"], 0x7fffcb921e30 /* 19 vars */) = -1 EACCES (Permission denied)
+[pid 1761658] +++ exited with 255 +++
+--- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=1761658, si_uid=1000, si_status=255, si_utime=0, si_stime=0} ---
+/usr/bin/strace: Process 1761659 attached
+[pid 1761659] execveat(3, "", ["\x61\x32\x30\x35\x2d\x6e\x61\x74\x69\x76\x65\x2d\x66\x69\x78\x74\x75\x72\x65"], 0x796bf1cd87b0 /* 19 vars */, AT_EMPTY_PATH) = -1 EACCES (Permission denied)
+[pid 1761659] +++ exited with 127 +++
+--- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=1761659, si_uid=1000, si_status=127, si_utime=0, si_stime=0} ---
++++ exited with 0 +++
+          Finished with result: success
+Main processes terminated with: code=exited, status=0/SUCCESS
+               Service runtime: 39ms
+             CPU time consumed: 28ms
+                   Memory peak: 9.8M (swap: 0B)

@@ -1,0 +1,98 @@
+{
+  "CARGO_BUILD_JOBS": 2,
+  "CARGO_INCREMENTAL": 0,
+  "checkout_head": "9b34e785adab4b6bd9295a52dcfed71038791b81",
+  "continuation_of": "1a286bd70c7-774e-3d00",
+  "fenced_unknown_predecessor": {
+    "fence_sha256": "c7b1e804a9156eced1f3464b3dcab526263984455cc882e9ba0da7357c66f5a8",
+    "job_id": "1a286e6241a-774e-3eef",
+    "launch_state": "launch_unknown",
+    "original_job_replayed": false
+  },
+  "formal_worker_business_execution": false,
+  "full_source_tree": "b4a04572ca9b3d1ebad67a5e037498b1a03dd898",
+  "prior_clippy_both_and_focused_both_pass": true,
+  "prior_completed_receipt_sha256": "54bf94f68e25c1af44669ad471e00bbf5abaf9563f118338b0f6f64387e20d13",
+  "prior_focused_filters_are_not_full_test_pass": true,
+  "profile_overrides": false,
+  "schema": "runtime.a205.formal-worker-complete-rust-gates.v1",
+  "source_commit": "cbe02ab2a52ca705f79fc4b871511fbe1c9be926",
+  "status": "FAIL",
+  "steps": [
+    {
+      "command": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit": 0,
+      "log": "/home/qian-qi/hia-terminal-worker-a205/rust-full-cbe02ab2-v2/fmt.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "name": "fmt",
+      "seconds": 6.876
+    },
+    {
+      "command": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "check",
+        "--locked",
+        "--all-targets",
+        "--all-features"
+      ],
+      "exit": 0,
+      "log": "/home/qian-qi/hia-terminal-worker-a205/rust-full-cbe02ab2-v2/check-all.log",
+      "log_sha256": "d3e5c5924b2ae2c579ccaa31558b8f224ddb2019881275f597aa935970859eef",
+      "name": "check-all",
+      "seconds": 69.455
+    },
+    {
+      "command": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "check",
+        "--locked",
+        "--all-targets",
+        "--no-default-features"
+      ],
+      "exit": 0,
+      "log": "/home/qian-qi/hia-terminal-worker-a205/rust-full-cbe02ab2-v2/check-no-default.log",
+      "log_sha256": "d3e5c5924b2ae2c579ccaa31558b8f224ddb2019881275f597aa935970859eef",
+      "name": "check-no-default",
+      "seconds": 68.115
+    },
+    {
+      "command": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "nextest",
+        "run",
+        "--locked",
+        "--all-targets",
+        "--all-features",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast"
+      ],
+      "exit": 100,
+      "log": "/home/qian-qi/hia-terminal-worker-a205/rust-full-cbe02ab2-v2/full-all.log",
+      "log_sha256": "b61a66bee3bd07dae1ff782758e4d420fa7bef6d85911f174bd8ab718145c7b7",
+      "name": "full-all",
+      "seconds": 3632.507,
+      "summary_lines": [
+        "     Summary [3013.739s] 2887 tests run: 2886 passed (6 slow), 1 failed, 46 skipped"
+      ]
+    }
+  ],
+  "toolchain": {
+    "cargo": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)",
+    "nextest": "cargo-nextest 0.9.137 (75ddba7e9 2026-05-26)\nrelease: 0.9.137\ncommit-hash: 75ddba7e911b44c5c0700dac0415d824403de9bd\ncommit-date: 2026-05-26\nhost: x86_64-unknown-linux-gnu",
+    "rustc": "rustc 1.95.0 (59807616e 2026-04-14)"
+  },
+  "umask": "022"
+}
