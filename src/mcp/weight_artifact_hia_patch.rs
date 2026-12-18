@@ -12,7 +12,7 @@ use super::{ByteChange, TensorPatch};
 use anyhow::{anyhow, bail, Context, Result};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 use tokio::io::{AsyncReadExt, AsyncSeekExt};
 
@@ -74,9 +74,61 @@ pub(super) struct Execution {
 	pub ffi_return_word: u64,
 }
 
-/// A fixed, operator-trusted research installation, not a request-selected DLL.
-/// Only the explicit example executable constructs this value. The public MCP
-/// patch/restore entry points never parse a kernel path or profile parameter.
+/// Configuration owned by the operator, never part of a tool request schema.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct Installation {
+	pub profile_path: PathBuf,
+	pub profile_sha256: String,
+	pub kernel_path: PathBuf,
+}
+
+impl Installation {
+	pub(crate) fn validate(&self) -> Result<()> {
+		if !cfg!(all(target_os = "linux", target_arch = "x86_64")) {
+			bail!("configured HIA cohort patch requires Linux x86-64");
+		}
+		if !valid_sha(&self.profile_sha256) {
+			bail!("configured HIA cohort requires an exact profile SHA256");
+		}
+		for path in [&self.profile_path, &self.kernel_path] {
+			let text = path
+				.to_str()
+				.context("HIA installation path must be UTF-8")?;
+			if !path.is_absolute()
+				|| text.len() > 4096
+				|| text.contains(['\0', '\n', '\r'])
+				|| path
+					.components()
+					.any(|part| matches!(part, Component::ParentDir))
+			{
+				bail!("configured HIA cohort paths must be bounded absolute paths");
+			}
+		}
+		Ok(())
+	}
+
+	/// Loading stays inside the existing retained owner task and its four slots.
+	/// The bounded blocking read yields an immutable snapshot, without a second
+	/// subprocess, transaction owner, mutable cache or unpinned fallback.
+	pub(super) async fn load(&self) -> Result<Arc<InstalledKernel>> {
+		self.validate()?;
+		let installation = self.clone();
+		tokio::task::spawn_blocking(move || {
+			InstalledKernel::load(
+				&installation.profile_path,
+				&installation.profile_sha256,
+				&installation.kernel_path,
+			)
+			.map(Arc::new)
+		})
+		.await
+		.context("configured HIA cohort installation task failed")?
+	}
+}
+
+/// A fixed operator installation or explicit research CLI installation.
+/// Public MCP requests never select a native path, profile or execution backend.
 #[derive(Clone)]
 pub struct InstalledKernel {
 	identity: KernelIdentity,
@@ -389,36 +441,5 @@ impl InstalledKernel {
 }
 
 #[cfg(all(test, target_os = "linux"))]
-mod seal_tests {
-	use super::require_memfd_seals;
-	use std::os::fd::{AsRawFd, FromRawFd};
-
-	#[test]
-	fn hia_seal_status_failure_and_incomplete_seals_are_rejected() {
-		let required =
-			libc::F_SEAL_WRITE | libc::F_SEAL_GROW | libc::F_SEAL_SHRINK | libc::F_SEAL_SEAL;
-		let error = require_memfd_seals(-1, required).unwrap_err();
-		assert_eq!(
-			error
-				.downcast_ref::<std::io::Error>()
-				.unwrap()
-				.raw_os_error(),
-			Some(libc::EBADF)
-		);
-		let name = b"hia-f32-seal-check\0";
-		let raw = unsafe {
-			libc::memfd_create(
-				name.as_ptr().cast(),
-				libc::MFD_CLOEXEC | libc::MFD_ALLOW_SEALING,
-			)
-		};
-		assert!(raw >= 0);
-		let file = unsafe { std::fs::File::from_raw_fd(raw) };
-		assert!(require_memfd_seals(file.as_raw_fd(), required).is_err());
-		assert_eq!(
-			unsafe { libc::fcntl(file.as_raw_fd(), libc::F_ADD_SEALS, required) },
-			0
-		);
-		assert!(require_memfd_seals(file.as_raw_fd(), required).is_ok());
-	}
-}
+#[path = "weight_artifact_hia_patch_tests.rs"]
+mod tests;

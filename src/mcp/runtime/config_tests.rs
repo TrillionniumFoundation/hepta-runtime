@@ -42,6 +42,30 @@ fn disabled_analysis_extensions_preserve_the_existing_runtime_policy_identity() 
 	);
 }
 
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+#[test]
+fn configured_cohort_hia_identity_changes_runtime_policy_without_changing_disabled_json() {
+	use crate::mcp::weight_artifact::cohort::hia_patch::Installation;
+	let original = digest_fixture();
+	let old_digest = InstalledRuntimeConfig::new(original.clone())
+		.policy_digest()
+		.unwrap();
+	let mut config = original;
+	config.weight_cohort_hia = Some(Installation {
+		profile_path: "/synthetic/hia/profile.json".into(),
+		profile_sha256: "ab".repeat(32),
+		kernel_path: "/synthetic/hia/kernel.so".into(),
+	});
+	config.validate().unwrap();
+	let installed = InstalledRuntimeConfig::new(config.clone());
+	assert_ne!(installed.policy_digest().unwrap(), old_digest);
+	config.weight_cohort_hia.as_mut().unwrap().profile_sha256 = "cd".repeat(32);
+	assert_ne!(
+		InstalledRuntimeConfig::new(config).policy_digest().unwrap(),
+		installed.policy_digest().unwrap()
+	);
+}
+
 #[test]
 fn installed_policy_digest_matches_full_json_and_never_reuses_another_config() {
 	use sha2::Digest;

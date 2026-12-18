@@ -145,6 +145,45 @@ async fn whole_cohort_roundtrip_and_original_forward_owner_readback() {
 }
 
 #[tokio::test]
+async fn configured_hia_does_not_reinterpret_existing_rust_restore_or_manifest() {
+	let (temp, params) = fixture().await;
+	let parent = tokio::fs::read(&params.path).await.unwrap();
+	let result = apply(&temp, params, Boundary::None).await.unwrap();
+	let manifest_path = result["manifest_path"].as_str().unwrap();
+	let manifest: Value =
+		serde_json::from_slice(&tokio::fs::read(manifest_path).await.unwrap()).unwrap();
+	assert!(manifest.get("hia_patch").is_none());
+	let state = temp.path().join("state");
+	let request = RestoreCohortParams {
+		request_id: key(15),
+		artifact_id: result["artifact_id"].as_str().unwrap().into(),
+	};
+	// These files do not exist. The original Rust artifact must never cause a
+	// load of an unrelated configured HIA installation, even during replay.
+	let unavailable = hia_patch::Installation {
+		profile_path: temp.path().join("missing-profile.json"),
+		profile_sha256: key(16),
+		kernel_path: temp.path().join("missing-kernel.so"),
+	};
+	let restored = restore_with_installation(request.clone(), &state, Some(unavailable))
+		.await
+		.unwrap();
+	assert!(restored["hia_patch"].is_null());
+	assert_eq!(
+		tokio::fs::read(restored["artifact_path"].as_str().unwrap())
+			.await
+			.unwrap(),
+		parent
+	);
+	let replay = restore_with_installation(request, &state, None)
+		.await
+		.unwrap();
+	assert_eq!(replay["artifact_id"], restored["artifact_id"]);
+	assert_eq!(replay["reused"], true);
+	assert_eq!(published_count(&temp).await, 2);
+}
+
+#[tokio::test]
 async fn one_global_budget_rejects_individually_valid_members() {
 	let (temp, mut params) = fixture().await;
 	params.maximum_update_l2_norm = 1.4;

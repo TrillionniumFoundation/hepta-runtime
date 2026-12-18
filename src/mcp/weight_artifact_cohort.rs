@@ -737,9 +737,25 @@ pub async fn patch(params: PatchParams) -> Result<String> {
 	let config = super::super::runtime::runtime_config()?;
 	let roots = config.controller_workspace_roots.clone();
 	let state = config.state_dir.clone();
+	let installation = config.weight_cohort_hia.clone();
 	let guards = owner_guards().await?;
-	let operation =
-		async move { apply_with_roots(params, &roots, &state, None, None, Boundary::None).await };
+	let operation = async move {
+		if let Some(installation) = installation {
+			let kernel = installation.load().await?;
+			apply_with_roots_using_kernel(
+				params,
+				&roots,
+				&state,
+				None,
+				None,
+				Boundary::None,
+				Some(kernel),
+			)
+			.await
+		} else {
+			apply_with_roots(params, &roots, &state, None, None, Boundary::None).await
+		}
+	};
 	let result = tokio::time::timeout(Duration::from_secs(300), retained_transaction(guards, operation))
 		.await.context("cohort response deadline exceeded; the admitted owner task may still finish; reconcile only the same request identity")??;
 	Ok(serde_json::to_string(&result)?)
@@ -756,6 +772,16 @@ async fn restore_with_state_using_kernel(
 ) -> Result<Value> {
 	let root = store_root(state).await?;
 	let saved = read_cohort(&root, &params.artifact_id).await?;
+	restore_loaded(params, state, root, saved, kernel).await
+}
+
+async fn restore_loaded(
+	params: RestoreCohortParams,
+	state: &Path,
+	root: PathBuf,
+	saved: CohortManifest,
+	kernel: Option<Arc<hia_patch::InstalledKernel>>,
+) -> Result<Value> {
 	if saved.parent_artifact_id.is_some() {
 		bail!("a restored cohort cannot be restored again");
 	}
@@ -792,12 +818,34 @@ async fn restore_with_state_using_kernel(
 }
 
 pub async fn restore(params: RestoreCohortParams) -> Result<String> {
-	let state = super::super::runtime::runtime_config()?.state_dir.clone();
+	let config = super::super::runtime::runtime_config()?;
+	let state = config.state_dir.clone();
+	let installation = config.weight_cohort_hia.clone();
 	let guards = owner_guards().await?;
-	let operation = async move { restore_with_state(params, &state).await };
+	let operation = async move { restore_with_installation(params, &state, installation).await };
 	let result = tokio::time::timeout(Duration::from_secs(300), retained_transaction(guards, operation))
 		.await.context("cohort restore response deadline exceeded; the owner task may still finish; reconcile only the same request identity")??;
 	Ok(serde_json::to_string(&result)?)
+}
+
+async fn restore_with_installation(
+	params: RestoreCohortParams,
+	state: &Path,
+	installation: Option<hia_patch::Installation>,
+) -> Result<Value> {
+	let Some(installation) = installation else {
+		return restore_with_state(params, state).await;
+	};
+	let root = store_root(state).await?;
+	let saved = read_cohort(&root, &params.artifact_id).await?;
+	// The artifact owns its backend. Enabling HIA does not reinterpret an older
+	// Rust artifact; disabling or changing HIA cannot downgrade a HIA artifact.
+	let kernel = if saved.hia_patch.is_some() {
+		Some(installation.load().await?)
+	} else {
+		None
+	};
+	restore_loaded(params, state, root, saved, kernel).await
 }
 
 #[cfg(test)]
@@ -834,7 +882,7 @@ pub(super) fn before_rename_test_hook(from: &Path, to: &Path) -> Result<()> {
 #[path = "weight_artifact_cohort_tests.rs"]
 mod tests;
 
-/// Explicit research entry; the registered MCP route never selects a native DLL.
+/// Explicit research entry; MCP independently uses only the operator configuration.
 pub async fn patch_hia_research(
 	params: PatchParams,
 	kernel: Arc<hia_patch::InstalledKernel>,
