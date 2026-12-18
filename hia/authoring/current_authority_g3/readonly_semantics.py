@@ -138,6 +138,53 @@ def cold_directory_projection(raw):
     return projected, proof
 
 
+def capsule_membership_projection(raw):
+    """Index the same complete immutable name domain; retain all file reads.
+
+    Both data readers already retain their ordered membership tuple. Reusing
+    a frozenset of those exact strings changes only name lookup complexity.
+    It does not cache bytes, metadata, path resolution, a semantic result or
+    an admission. Original entry/exit scans and every physical read remain.
+    """
+    edits = []
+    declarations = (
+        '        self.files, self.stamps = {}, {}\n',
+        '        self.files, self.stamps, self.raw, self.semantic_reads = {}, {}, {}, {}\n',
+    )
+    for declaration in declarations:
+        before = declaration + '        self.names = membership(self.root)\n'
+        after = before + '        self._name_members = frozenset(self.names)\n'
+        edits.append((before, after))
+    guards = (
+        '        require(threading.get_ident() == self.thread, "capsule reader belongs to another thread")\n',
+        '        self.check()\n',
+    )
+    for guard in guards:
+        before = (guard + '        name = relative(name)\n'
+                  '        require(name in self.names, "file is outside the capsule")\n')
+        after = before.replace('name in self.names', 'name in self._name_members')
+        edits.append((before, after))
+    projected, proof = derive(raw, edits)
+    old, restored = ast.parse(raw), ast.parse(projected)
+    for name in ('Capsule', '_SemanticView'):
+        originals = [node for node in old.body if isinstance(node, ast.ClassDef) and node.name == name]
+        candidates = [node for node in restored.body if isinstance(node, ast.ClassDef) and node.name == name]
+        require(len(originals) == len(candidates) == 1,
+                'one complete original capsule data reader required')
+        for method in ('__init__', 'read'):
+            before = [node for node in originals[0].body if isinstance(node, ast.FunctionDef) and node.name == method]
+            after = [node for node in candidates[0].body if isinstance(node, ast.FunctionDef) and node.name == method]
+            require(len(before) == len(after) == 1, 'one complete membership reader method required')
+            candidates[0].body[candidates[0].body.index(after[0])] = copy.deepcopy(before[0])
+    require(ast.dump(old, include_attributes=False) == ast.dump(restored, include_attributes=False),
+            'membership index projection changed another original capsule function')
+    proof.update(ordered_complete_membership_tuple_unchanged=True,
+        immutable_name_index_only=True, complete_physical_reads_unchanged=True,
+        canonical_path_checks_unchanged=True, complete_entry_exit_checks_unchanged=True,
+        byte_metadata_or_admission_cache=False)
+    return projected, proof
+
+
 def authority_identity_projection(raw, packer, provenance):
     """Bind two identity declarations to the fully reconstructed cache cohort.
 
@@ -231,7 +278,8 @@ class SemanticEvidence:
         self.thread = threading.get_ident()
         self.root, self.metadata = view.root, view.source['metadata']
         self.relations, self.reports = {'offline_directory_selection':
-            driver.helper_projections['readonly_cold_producers.py']}, {}
+            driver.helper_projections['readonly_cold_producers.py'],
+            'offline_membership_index': driver.helper_projections['readonly_capsule.py']}, {}
         for name, row in self.metadata['phases'].items():
             raw = self.read(self.root / 'reports' / (name + '.json'))
             require(pin(raw) == row['qualification'], 'complete original phase report differs: ' + name)
@@ -723,6 +771,8 @@ class Driver:
             require(pin(raw)==wanted,'complete pinned offline helper differs')
             helper_raw[name]=raw
             selected=raw
+            if name=='readonly_capsule.py':
+                selected,self.helper_projections[name]=capsule_membership_projection(raw)
             if name=='readonly_cold_producers.py':
                 selected,self.helper_projections[name]=cold_directory_projection(raw)
             modules[name]=captured('_fixed_'+name[:-3],path,selected)

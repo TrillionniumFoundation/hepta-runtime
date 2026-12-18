@@ -1,0 +1,36 @@
+{
+  "byte_metadata_or_admission_cache": false,
+  "canonical_path_checks_unchanged": true,
+  "complete_entry_exit_checks_unchanged": true,
+  "complete_physical_reads_unchanged": true,
+  "complete_unchanged_functions": [],
+  "current": {
+    "bytes": 20598,
+    "sha256": "48d787425cfa474c38ffd27ae3351fe002b1ec0c04d6e2431cc6498054cc382d"
+  },
+  "edits": [
+    [
+      "        self.files, self.stamps = {}, {}\n        self.names = membership(self.root)\n",
+      "        self.files, self.stamps = {}, {}\n        self.names = membership(self.root)\n        self._name_members = frozenset(self.names)\n"
+    ],
+    [
+      "        self.files, self.stamps, self.raw, self.semantic_reads = {}, {}, {}, {}\n        self.names = membership(self.root)\n",
+      "        self.files, self.stamps, self.raw, self.semantic_reads = {}, {}, {}, {}\n        self.names = membership(self.root)\n        self._name_members = frozenset(self.names)\n"
+    ],
+    [
+      "        require(threading.get_ident() == self.thread, \"capsule reader belongs to another thread\")\n        name = relative(name)\n        require(name in self.names, \"file is outside the capsule\")\n",
+      "        require(threading.get_ident() == self.thread, \"capsule reader belongs to another thread\")\n        name = relative(name)\n        require(name in self._name_members, \"file is outside the capsule\")\n"
+    ],
+    [
+      "        self.check()\n        name = relative(name)\n        require(name in self.names, \"file is outside the capsule\")\n",
+      "        self.check()\n        name = relative(name)\n        require(name in self._name_members, \"file is outside the capsule\")\n"
+    ]
+  ],
+  "immutable_name_index_only": true,
+  "ordered_complete_membership_tuple_unchanged": true,
+  "original": {
+    "bytes": 20480,
+    "sha256": "563fb713874417dad71b454610c4ce577225f1e520fdf758073126c9dafe0ab3"
+  },
+  "whole_original_byte_inverse_exact": true
+}
