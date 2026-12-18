@@ -11,6 +11,14 @@ on:
       - 'src/native_observation_wire.rs'
       - 'src/native_observation_tests.rs'
       - 'src/mcp/hia_provider_tests.rs'
+      - 'src/mcp/hia_provider.rs'
+      - 'src/mcp/hia_provider_observe.rs'
+      - 'src/mcp/hia_provider_observe_tests.rs'
+      - 'src/mcp/runtime/jobs.rs'
+      - 'src/mcp/runtime/jobs_tests.rs'
+      - 'src/mcp/server.rs'
+      - 'src/mcp/server_tests.rs'
+      - 'src/native.rs'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - '.github/workflows/hia-observation-rust.yml'
@@ -56,11 +64,19 @@ jobs:
           cat > "$RUNNER_TEMP/hia-observation-rust/reviewed-inputs.sha256" <<'PINS'
           bf00111f6ec88df9df4d0d1d14c125a64ce4f6bdc6724ba20e70498f56dcae7f  Cargo.toml
           1509860cac0e7f26e6a845edfec1c87ae3bd92380ecaa357457e5263e861d631  Cargo.lock
-          d73ed85a87713ff577061ae6cd3edf74cfee80bd0ce50d7d107aff04beefb81a  src/native_observation.rs
+          2b2439052ca6774b53cf54677e8cf68c7447e8791b2cfa8fd001f0382413c6e6  src/native_observation.rs
           ecf79d04cc1881adce706d484cc04314dc2c55b0cd300dd3cb30f52037b080f8  src/native_observation_error.rs
           8748b7f9e76d77a37ad2292c220e840e70f0cb8b4d9cc97993c71a7008a2d63c  src/native_observation_wire.rs
           2fec3b67e542408957f4b6a4b1f27a1abcd9b9ab10faaa82906b1a7efb29cea1  src/native_observation_tests.rs
           93bc7ff32a7a0e7a2ddc9411e75cbbdbe1a6706ce2a2816526f3385e31ddfaed  src/mcp/hia_provider_tests.rs
+          0fb95077ae5065fc852f944f8e9bcebaa41d9e6fc6cc4aa9de615a2217cc7a4f  src/mcp/hia_provider.rs
+          95e378b89a5fb60f56d4f43db7fbb672965e45234097a981d5f053b044b7b3b2  src/mcp/hia_provider_observe.rs
+          2bd2a2d865513ba20a413a512ed2bb186220c72a1b9656a777728af62fc243ad  src/mcp/hia_provider_observe_tests.rs
+          8b58e8aaf78c6732aea4a0adfa5f8abb79abec427166b3b57ba731324f74fb52  src/mcp/runtime/jobs.rs
+          8dc943f6f82d4aed6ebf017c75ac0b26d9eb5f6aafc68551126081f03a6c0ee7  src/mcp/runtime/jobs_tests.rs
+          71de814414ca21c0520eba4bf71294b1ce9afe49ecea774555cd76cca2772fa8  src/mcp/server.rs
+          3794968d57205c30ef6ee6420bdddb22cfe797b8adf6559cddf2e462ed32d41b  src/mcp/server_tests.rs
+          23d66432a06fd80f12eea7c1c392ddaf528797ce2b660e1ffc4693be2d08c663  src/native.rs
           PINS
           sha256sum --check "$RUNNER_TEMP/hia-observation-rust/reviewed-inputs.sha256" \
             2>&1 | tee "$RUNNER_TEMP/hia-observation-rust/input-pins.log"

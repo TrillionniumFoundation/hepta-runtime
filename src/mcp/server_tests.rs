@@ -536,11 +536,12 @@ fn hia_registered_router_metadata_matches_the_reviewed_catalog() {
 		})
 		.map(|tool| tool.name.to_string())
 		.collect();
-	let expected_unselected = if super::hia_contract::C703_CONTRACT_SELECTED {
-		std::collections::BTreeSet::from(["hia_slot_status".to_owned()])
-	} else {
-		std::collections::BTreeSet::new()
-	};
+	// The controller-only observer is separately reviewed below; it is never
+	// forwarded to the unchanged Worker catalog.
+	let mut expected_unselected = std::collections::BTreeSet::from(["hia_observe".to_owned()]);
+	if super::hia_contract::C703_CONTRACT_SELECTED {
+		expected_unselected.insert("hia_slot_status".to_owned());
+	}
 	assert_eq!(unselected, expected_unselected);
 	let registered: Vec<_> = OctofsServer::tool_router()
 		.list_all()
@@ -1679,8 +1680,11 @@ async fn hia_slot_status_discovery_and_refusal_follow_the_selected_catalog_over_
 		.filter(|tool| tool.name.starts_with("hia_"))
 		.map(|tool| tool.name.as_ref())
 		.collect();
-	let expected: std::collections::BTreeSet<_> =
-		super::hia_contract::TOOLS.iter().copied().collect();
+	let expected: std::collections::BTreeSet<_> = super::hia_contract::TOOLS
+		.iter()
+		.copied()
+		.chain(["hia_observe"])
+		.collect();
 	assert_eq!(observed, expected);
 	let selected = !super::hia_contract::C703_CONTRACT_SELECTED;
 	assert_eq!(observed.contains("hia_slot_status"), selected);
@@ -1718,6 +1722,101 @@ async fn hia_slot_status_discovery_and_refusal_follow_the_selected_catalog_over_
 		)
 		.await;
 	assert!(failed.is_err());
+	let mut jobs = tokio::fs::read_dir(state.path().join("controller/jobs"))
+		.await
+		.unwrap();
+	assert!(jobs.next_entry().await.unwrap().is_none());
+}
+
+#[test]
+fn hia_observe_is_a_read_only_controller_route_with_required_original_identity() {
+	let route = OctofsServer::tool_router()
+		.list_all()
+		.into_iter()
+		.find(|tool| tool.name == "hia_observe")
+		.expect("explicit original observer registered");
+	assert!(super::RUNTIME_TOOL_NAMES.contains(&"hia_observe"));
+	assert!(!super::hia_contract::TOOLS.contains(&"hia_observe"));
+	let annotations = route.annotations.as_ref().unwrap();
+	assert_eq!(annotations.read_only_hint, Some(true));
+	assert_eq!(annotations.destructive_hint, Some(false));
+	assert_eq!(annotations.idempotent_hint, Some(true));
+	let schema = serde_json::Value::Object(route.input_schema.as_ref().clone());
+	let required = schema["required"].as_array().unwrap();
+	for field in ["original_tool", "original_arguments", "expected_operation"] {
+		assert!(required.contains(&json!(field)));
+	}
+	assert_eq!(schema["additionalProperties"], false);
+	let missing_identity = json!({
+		"original_tool": "hia_artifact",
+		"original_arguments": {}
+	});
+	assert!(
+		serde_json::from_value::<super::hia_provider::ObserveParams>(missing_identity).is_err()
+	);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[serial_test::serial]
+async fn hia_observe_missing_binding_returns_unknown_over_mcp_without_new_job() {
+	let state = tempfile::tempdir().unwrap();
+	let config: crate::mcp::runtime::RuntimeConfig = serde_json::from_value(json!({
+		"state_dir": state.path().join("controller"),
+		"hosts": {"worker": {
+			"ssh_target": "observe-only-must-not-launch.invalid",
+			"remote_state_dir": "/srv/jobs", "platform": "linux",
+			"allow_execute": true, "allow_write": true,
+			"allowed_read_path_prefixes": ["/srv", "/usr/bin"],
+			"allowed_write_path_prefixes": ["/srv/hia-state"],
+			"allowed_cwd_prefixes": ["/srv/hepta"]
+		}},
+		"hia_worker": {
+			"host": "worker", "python_executable": "/usr/bin/python3",
+			"working_directory": "/srv/hepta", "state_root": "/srv/hia-state",
+			"artifact_roots": ["/srv/inputs"],
+			"worker_sha256": "a".repeat(64), "backend_sha256": "b".repeat(64),
+			"catalog_sha256": super::hia_contract::catalog_sha256(),
+			"timeout_seconds": 120, "memory_max_bytes": 1073741824_u64
+		}
+	}))
+	.unwrap();
+	let arguments = json!({
+		"catalog_sha256": super::hia_contract::catalog_sha256(),
+		"request_key": "never-admit-from-observation",
+		"artifact_profile": {"id": "artifacts", "sha256": "c".repeat(64)},
+		"source": {"kind": "utf8", "text": "observation-fixture"}
+	});
+	let prepared = super::hia_provider::prepare_request(
+		&config,
+		"hia_artifact",
+		arguments.clone(),
+		std::path::Path::new("/controller"),
+	)
+	.unwrap();
+	let request = json!({
+		"original_tool": "hia_artifact",
+		"original_arguments": arguments,
+		"expected_operation": {
+			"host": "worker", "job_id": "absent-original-job",
+			"request_sha256": serde_json::to_value(&prepared).unwrap()["worker"]["request_sha256"]
+		}
+	});
+	crate::mcp::runtime::init_runtime(config).unwrap();
+	let (client, _server_task, _) = connect().await;
+	let reply = client
+		.call_tool(
+			CallToolRequestParams::new("hia_observe")
+				.with_arguments(request.as_object().unwrap().clone()),
+		)
+		.await
+		.unwrap();
+	assert_eq!(reply.is_error, Some(true));
+	let result = reply.structured_content.unwrap();
+	assert_eq!(result["status"], "unknown");
+	assert_eq!(result["error"]["code"], "HIA_ORIGINAL_BINDING_UNAVAILABLE");
+	assert_eq!(result["expected_operation"], request["expected_operation"]);
+	assert_eq!(result["native_binding"], serde_json::Value::Null);
+	assert_eq!(result["new_execution_submitted"], false);
 	let mut jobs = tokio::fs::read_dir(state.path().join("controller/jobs"))
 		.await
 		.unwrap();

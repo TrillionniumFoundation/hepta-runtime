@@ -190,6 +190,7 @@ async fn notify_peer_resource_updated(peer: &Peer<RoleServer>, uri: &str) {
 /// interactive sessions, on pre-2026-07-28 connections; other clients ignore it.
 const CLAUDE_CHANNEL_CAPABILITY: &str = "claude/channel";
 const RUNTIME_TOOL_NAMES: &[&str] = &[
+	"hia_observe",
 	"hia_describe",
 	"hia_artifact",
 	"hia_read",
@@ -592,6 +593,37 @@ impl OctofsServer {
 		context: RequestContext<RoleServer>,
 	) -> Result<CallToolResult, ErrorData> {
 		self.dispatch_hia("hia_artifact", arguments, &context).await
+	}
+
+	#[tool(
+		title = "HIA OBSERVE ORIGINAL",
+		annotations(
+			read_only_hint = true,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = true
+		),
+		description = "Observe an explicitly named original HIA operation without admitting or relaunching any Worker. Supply the original tool and complete unchanged arguments plus the original host, job ID and HIA request SHA256. Missing or mismatched bindings remain unknown; this route never selects a release, consumes a lease or repairs an operation. Any returned process_request_digest is the separately authenticated native process binding, not the HIA request SHA256."
+	)]
+	async fn hia_observe(
+		&self,
+		Parameters(params): Parameters<hia_provider::ObserveParams>,
+		context: RequestContext<RoleServer>,
+	) -> Result<CallToolResult, ErrorData> {
+		self.ensure_session_workdir(&context);
+		self.owner_binding
+			.resolve(&context, self.search_owner.as_ref().as_deref())
+			.map_err(|_| {
+				ErrorData::internal_error("HIA observation authority unavailable", None)
+			})?;
+		let response = hia_provider::observe_original(params, &self.workdir.get_current())
+			.await
+			.map_err(|_| {
+				ErrorData::invalid_params("Invalid original HIA observation input", None)
+			})?;
+		hia_contract::wire(response).map_err(|_| {
+			ErrorData::internal_error("Original HIA observation exceeds the transport bound", None)
+		})
 	}
 
 	#[tool(
@@ -4068,7 +4100,8 @@ impl ServerHandler for OctofsServer {
 		let known = router.get(request.name.as_ref());
 		let visible = known.is_some()
 			&& (!request.name.starts_with("hia_")
-				|| (hia_contract::TOOLS.contains(&request.name.as_ref())
+				|| ((request.name.as_ref() == "hia_observe"
+					|| hia_contract::TOOLS.contains(&request.name.as_ref()))
 					&& runtime::config::maybe_runtime_config()
 						.is_some_and(|config| config.hia_worker.is_some())))
 			&& if enabled {
@@ -4257,7 +4290,8 @@ impl ServerHandler for OctofsServer {
 			.into_iter()
 			.filter(|tool| {
 				if tool.name.starts_with("hia_")
-					&& (!hia_contract::TOOLS.contains(&tool.name.as_ref())
+					&& ((tool.name.as_ref() != "hia_observe"
+						&& !hia_contract::TOOLS.contains(&tool.name.as_ref()))
 						|| runtime::config::maybe_runtime_config()
 							.is_none_or(|config| config.hia_worker.is_none()))
 				{

@@ -4412,6 +4412,42 @@ fn validate_new_host_resource_limits(
 /// Observe an original request when its start acknowledgement (and job ID) was lost.
 /// Absence is only a local-registry observation, never permission to replay an effect.
 pub async fn observe_request(params: ProcessStartParams) -> Result<Option<String>> {
+	observe_request_bound(params, None).await
+}
+
+/// Observe an explicitly named original job. The ID is checked under the same
+/// owner lock and before the first remote status read; absence never admits.
+pub(crate) async fn observe_request_for_job(
+	params: ProcessStartParams,
+	expected_job_id: &str,
+) -> Result<Option<String>> {
+	if !valid_name(expected_job_id) {
+		bail!("invalid original observation job ID");
+	}
+	observe_request_bound(params, Some(expected_job_id)).await
+}
+
+fn require_observation_request(
+	record: &JobRecord,
+	params: &ProcessStartParams,
+	expected_job_id: Option<&str>,
+) -> Result<()> {
+	if expected_job_id.is_some_and(|expected| record.id != expected)
+		|| record.host != params.host
+		|| record.idempotency_key != params.idempotency_key
+	{
+		bail!("original request resolves to a different durable job binding");
+	}
+	if !matches_request(record, &request_digest(params)?)? {
+		bail!("original observation differs from the complete native request");
+	}
+	Ok(())
+}
+
+async fn observe_request_bound(
+	params: ProcessStartParams,
+	expected_job_id: Option<&str>,
+) -> Result<Option<String>> {
 	// Revoking new execution must not prevent observing a previously admitted
 	// request. Preserve its original identity, digest and physical binding.
 	match params.idempotency_key.as_deref() {
@@ -4425,13 +4461,19 @@ pub async fn observe_request(params: ProcessStartParams) -> Result<Option<String
 		.idempotency_key
 		.as_deref()
 		.context("request observation requires its original idempotency key")?;
-	let Some(existing) = find_idempotent_async(&params.host, key).await? else {
-		return Ok(None);
+	let existing = match expected_job_id {
+		Some(job_id) => check_ref(&ProcessRefParams {
+			host: params.host.clone(),
+			job_id: job_id.to_owned(),
+		})?,
+		None => {
+			let Some(existing) = find_idempotent_async(&params.host, key).await? else {
+				return Ok(None);
+			};
+			existing
+		}
 	};
-	let digest = request_digest(&params)?;
-	if !matches_request(&existing, &digest)? {
-		bail!("idempotency key `{key}` is already bound to a different request");
-	}
+	require_observation_request(&existing, &params, expected_job_id)?;
 	check_binding(&existing)?;
 	// Even pending isolated/jobctl records are observation-only here. In
 	// particular, do not use start_job's optional launch reconciliation path.

@@ -2204,34 +2204,46 @@ async fn observe_prepared_with_contract(
 	raw: Value,
 ) -> Result<Value> {
 	prepared.require_observation_contract(contract)?;
-	let original_operation = operation(&prepared, &raw)?;
-	match crate::native::observe_terminal_output(&prepared.params, MAX_WORKER_BYTES).await {
+	operation(&prepared, &raw)?;
+	let observed = crate::native::observe_terminal_output(&prepared.params, MAX_WORKER_BYTES).await;
+	finish_observation_with_contract(contract, &prepared, raw, observed)
+}
+
+fn finish_observation_with_contract(
+	contract: ContractView,
+	prepared: &PreparedRequest,
+	raw: Value,
+	observed: Result<Option<crate::native::NativeTerminalOutput>>,
+) -> Result<Value> {
+	prepared.require_observation_contract(contract)?;
+	let original_operation = operation(prepared, &raw)?;
+	match observed {
 		Ok(Some(output)) => {
 			if !output.matches_request(&prepared.params)?
 				|| output.job_id() != original_operation["job_id"]
 			{
-				return pending_with_contract(contract, &prepared, original_operation, Some(("HIA_OWNER_BINDING_MISMATCH", "Original native output binding changed; keep this request unchanged and observe it.")));
+				return pending_with_contract(contract, prepared, original_operation, Some(("HIA_OWNER_BINDING_MISMATCH", "Original native output binding changed; keep this request unchanged and observe it.")));
 			}
 			let exit_code = output.exit_code();
 			let succeeded = output.outcome() == crate::native::NativeJobOutcome::Succeeded;
 			let (stdout, _stderr) = output.into_streams();
 			if !succeeded {
-				return pending_with_contract(contract, &prepared, original_operation, Some(("HIA_WORKER_TERMINATED", "Original worker terminated without a successful bound domain report. Its operation remains available through process_status/read; do not relaunch it.")));
+				return pending_with_contract(contract, prepared, original_operation, Some(("HIA_WORKER_TERMINATED", "Original worker terminated without a successful bound domain report. Its operation remains available through process_status/read; do not relaunch it.")));
 			}
-			match validate_report_with_contract(contract, &prepared, &stdout, exit_code) {
+			match validate_report_with_contract(contract, prepared, &stdout, exit_code) {
 				Ok(response) if response["status"] == "rejected"
 					&& matches!(response["error"]["code"].as_str(), Some("E_HIA_REQUEST_UNKNOWN" | "E_HIA_TERMINATION_UNKNOWN")) => {
-					pending_with_contract(contract, &prepared, original_operation, Some(("HIA_REQUEST_UNKNOWN", "The worker retained an uncertain durable intent or could not confirm native-child termination. Its original operation is preserved; do not repeat the effect with a new key.")))
+					pending_with_contract(contract, prepared, original_operation, Some(("HIA_REQUEST_UNKNOWN", "The worker retained an uncertain durable intent or could not confirm native-child termination. Its original operation is preserved; do not repeat the effect with a new key.")))
 				}
 				Ok(response) => Ok(response),
-				Err(_) => pending_with_contract(contract, &prepared, original_operation, Some(("HIA_REPORT_INVALID", "Original worker report is incomplete, mismatched or outside the declared schema. No domain success is admitted; retain and inspect this original job."))),
+				Err(_) => pending_with_contract(contract, prepared, original_operation, Some(("HIA_REPORT_INVALID", "Original worker report is incomplete, mismatched or outside the declared schema. No domain success is admitted; retain and inspect this original job."))),
 			}
 		}
 		Ok(None) => {
-			incomplete_observation_with_contract(contract, &prepared, original_operation, &raw)
+			incomplete_observation_with_contract(contract, prepared, original_operation, &raw)
 		}
 		Err(error) => {
-			observation_unavailable_with_contract(contract, &prepared, original_operation, &error)
+			observation_unavailable_with_contract(contract, prepared, original_operation, &error)
 		}
 	}
 }
@@ -2428,3 +2440,7 @@ pub(crate) mod retained_tests;
 #[cfg(test)]
 #[path = "hia_slot_status_provider_tests.rs"]
 mod slot_status_tests;
+
+#[path = "hia_provider_observe.rs"]
+mod observation;
+pub(super) use observation::{observe as observe_original, ObserveParams};

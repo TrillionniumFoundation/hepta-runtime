@@ -3151,3 +3151,37 @@ fn audit_publication_hardlink_denial_clears_warm_readiness() {
 	std::fs::remove_file(&alias).unwrap();
 	assert_eq!(publication_append(&path, 2, &mut ready).len(), 3);
 }
+
+#[test]
+fn explicit_original_observation_checks_job_host_key_and_full_digest_before_remote_status() {
+	let params = ProcessStartParams {
+		host: "main".into(),
+		executable: "/usr/bin/true".into(),
+		args: Vec::new(),
+		cwd: None,
+		env: BTreeMap::new(),
+		stdin: None,
+		timeout_seconds: Some(30),
+		idempotency_key: Some("fixed-key".into()),
+		nice: None,
+		cpu_quota_percent: None,
+		memory_max_bytes: None,
+	};
+	let mut record = outcome_fixture(ExecutionMode::Operator, false, "launch_unknown");
+	let digest = request_digest(&params).unwrap();
+	record.request_fingerprint = fingerprint(&digest);
+	record.request_digest = Some(digest);
+	require_observation_request(&record, &params, None).unwrap();
+	require_observation_request(&record, &params, Some(&record.id)).unwrap();
+	assert!(require_observation_request(&record, &params, Some("replacement-job")).is_err());
+	for case in ["host", "key", "digest", "fingerprint"] {
+		let mut changed = record.clone();
+		match case {
+			"host" => changed.host = "other-host".into(),
+			"key" => changed.idempotency_key = Some("other-key".into()),
+			"digest" => changed.request_digest = Some("e".repeat(64)),
+			_ => changed.request_fingerprint ^= 1,
+		}
+		assert!(require_observation_request(&changed, &params, Some(&record.id)).is_err());
+	}
+}

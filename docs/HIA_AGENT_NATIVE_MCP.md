@@ -18,6 +18,10 @@ The source contract is `src/mcp/hia_tool_catalog.json`. `tools/list` preserves i
 input and output schemas, including nullable references and conditional claims.
 Both requests and complete worker reports are checked against that contract.
 
+A separate controller-only [original-operation observer](HIA_OBSERVE_ORIGINAL.md),
+`hia_observe`, requires an exact prior operation and never admits a Worker. It
+does not change the Worker catalog or replace normal original-owner checks.
+
 ## Configured HIA discovery before worker access
 
 The existing `effective_config({})` tool exposes an optional `hia_worker`

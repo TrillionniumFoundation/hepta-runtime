@@ -110,6 +110,23 @@ pub async fn observe_terminal_output(
 	.await
 }
 
+/// The public HIA observer additionally pins the original job ID on every
+/// lookup. The existing typed terminal/page protocol remains unchanged.
+pub(crate) async fn observe_terminal_output_for_job(
+	original: &ProcessStartParams,
+	expected_job_id: &str,
+	max_output_bytes: usize,
+) -> Result<Option<NativeTerminalOutput>> {
+	observe_terminal_output_with(
+		original,
+		max_output_bytes,
+		|| runtime_config()?.host(&original.host),
+		|params| jobs::observe_request_for_job(params, expected_job_id),
+		super::read,
+	)
+	.await
+}
+
 // This seam accepts only original-request lookup and page reads. Tests cannot
 // supply a launch callback, and the production path keeps the same owner APIs.
 async fn observe_terminal_output_with<'host, H, O, OF, R, RF>(
