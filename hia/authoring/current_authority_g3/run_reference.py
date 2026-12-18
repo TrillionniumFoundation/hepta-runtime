@@ -42,6 +42,19 @@ def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
+def input_git_blob(support, root, commit, name, expected):
+    """Bind the file relative to the selected HIA Git working directory.
+
+    The Runtime is now a subdirectory of the enclosing repository. ls-tree's
+    literal path is relative to that actual working directory; HEAD:name is
+    always relative to the repository root and could select a different file.
+    The retained complete source reader also checks bytes and physical mode.
+    """
+    actual = support.git_file(root, commit, name)
+    require(actual == expected, "complete reference Git member changed: " + name)
+    return actual["git_blob"]
+
+
 def input_profile(raw):
     require(pin(raw) == INPUT_PIN, "complete original reference input table differs")
     original = json.loads(raw)
@@ -79,6 +92,8 @@ def derive(raw):
          '    source, input_relation = current_reference_inputs(root, author)\n'),
         ('source["schema"] == "hepta.runtime.current-authority-reference-inputs.v1"',
          'source["schema"] == "hepta.runtime.current-authority-reference-inputs.v2"'),
+        ('git(root, "rev-parse", "HEAD:" + name) == expected["git_blob"]',
+         'current_reference_git_input(root, name, expected) == expected["git_blob"]'),
         ('            "qualification_inputs": source}, captured\n',
          '            "qualification_inputs": source, "input_profile_relation": input_relation}, captured\n'),
         ('    output.mkdir(mode=0o700)\n', '    output.mkdir(mode=0o700)\n    current_reference_claim(output)\n'),
@@ -215,6 +230,10 @@ def run(args):
                 and io.read(author / ORIGINAL / "INPUTS.json") == sources[ORIGINAL + "/INPUTS.json"],
                 "actual complete reference input owner differs")
         return copy.deepcopy(selected_inputs), copy.deepcopy(input_relation)
+    def git_input(root, name, expected):
+        require(root == runtime and selected_inputs["files"].get(name) == expected,
+                "reference Git input leaves its selected original source table")
+        return input_git_blob(support, root, args.expected_runtime_commit, name, expected)
     def admit(actual_args, output, original_source):
         require(actual_args is args and not contexts and claims and output == claims[0][0],
                 "one original reference invocation is required")
@@ -312,6 +331,7 @@ def run(args):
             "historical_rust_target_only": True, "current_rust_replay_qualified": False}
     module = io.captured("_current_full_original_reference", author / ORIGINAL / "qualify_reference.py", derived,
         {"current_reference_inputs": inputs, "current_reference_claim": claim,
+         "current_reference_git_input": git_input,
          "current_reference_admit": admit, "current_reference_same_owner": same_owner,
          "current_reference_proof": proof})
     # Only the old single-producer admission is replaced. The complete original

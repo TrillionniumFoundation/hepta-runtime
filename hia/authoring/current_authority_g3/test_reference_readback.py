@@ -10,9 +10,11 @@ import os
 from pathlib import Path
 import socket
 import struct
+import subprocess
 import sys
 import tempfile
 import threading
+import types
 import unittest
 from unittest import mock
 
@@ -204,7 +206,7 @@ class CompleteSourceControls(unittest.TestCase):
             self.assertEqual(restored.count(current), 1)
             restored = restored.replace(current, previous, 1)
         self.assertEqual(restored.encode(), self.original)
-        self.assertEqual(len(relation["edits"]), 8)
+        self.assertEqual(len(relation["edits"]), 9)
         self.assertIn('execution.LIMITS["cargo-build"] == 300', derived.decode())
         self.assertIn('all(execution.LIMITS[label] == 60', derived.decode())
         self.assertTrue(relation["original_243_rows_and_all_rust_deadlines_unchanged"])
@@ -265,6 +267,20 @@ class CompleteSourceControls(unittest.TestCase):
 
 
 class FrameControls(unittest.TestCase):
+    def test_invalid_first_request_is_refused_before_factory(self):
+        request = session.encode({"fixture": "first-command-order", "native_calls": 0})
+        factory_calls, responses = [], []
+        def factory():
+            factory_calls.append(True)
+            return lambda: {}
+        with mock.patch.object(session, "receive", return_value=session.encode({"request_sha256": "wrong", "sequence": 0, "operation": "recheck"})), \
+             mock.patch.object(session, "send", side_effect=lambda connection, raw, *args: responses.append(json.loads(raw))):
+            self.assertEqual(session.child_loop(object(), request, factory), 1)
+        self.assertEqual(factory_calls, [])
+        self.assertEqual(len(responses), 1)
+        self.assertEqual(responses[0]["status"], "FAIL")
+        self.assertIn("reader command identity differs", responses[0]["error"])
+
     def test_oversize_header_is_refused_before_body_read(self):
         one, two = socket.socketpair()
         try:
@@ -285,7 +301,50 @@ class FrameControls(unittest.TestCase):
             one.close(); two.close()
 
 
+class GitSubdirectoryControls(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.hia = self.root / "hia"
+        self.hia.mkdir()
+        (self.root / "Cargo.lock").write_bytes(b"other enclosing repository lock\n")
+        (self.hia / "Cargo.lock").write_bytes(b"complete retained HIA lock\n")
+        for argv in (("init",), ("add", "."),
+                     ("-c", "user.name=HIA source control", "-c", "user.email=hia-source@example.invalid",
+                      "commit", "--no-gpg-sign", "-m", "independent Git subdirectory fixture")):
+            subprocess.run(["git", "-C", str(self.root), *argv], check=True,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        self.commit = subprocess.check_output(["git", "-C", str(self.root), "rev-parse", "HEAD"]).decode().strip()
+        path = Path(os.environ["HIA_REFERENCE_CONTROL_RUNTIME"]) / "authoring/current_authority/qualify_images.py"
+        self.support = types.ModuleType("_actual_original_reference_git_control")
+        self.support.__file__ = str(path)
+        exec(compile(path.read_bytes(), str(path), "exec", dont_inherit=True), self.support.__dict__)
+        raw = (self.hia / "Cargo.lock").read_bytes()
+        self.expected = {**reference.pin(raw), "mode": "100644", "git_blob": hashlib.sha1(
+            b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_real_nested_git_member_is_distinct_from_root_shadow(self):
+        wrong = subprocess.check_output(["git", "-C", str(self.hia), "rev-parse", "HEAD:Cargo.lock"]).decode().strip()
+        self.assertNotEqual(wrong, self.expected["git_blob"])
+        self.assertEqual(reference.input_git_blob(self.support, self.hia, self.commit, "Cargo.lock", self.expected),
+                         self.expected["git_blob"])
+
+    def test_changed_actual_subdirectory_bytes_are_refused(self):
+        path = self.hia / "Cargo.lock"
+        path.write_bytes(b"x" * path.stat().st_size)
+        with self.assertRaisesRegex(ValueError, "physical source differs"):
+            reference.input_git_blob(self.support, self.hia, self.commit, "Cargo.lock", self.expected)
+
+    def test_changed_physical_mode_is_refused_before_return(self):
+        (self.hia / "Cargo.lock").chmod(0o755)
+        with self.assertRaisesRegex(ValueError, "physical source differs"):
+            reference.input_git_blob(self.support, self.hia, self.commit, "Cargo.lock", self.expected)
+
+
 if __name__ == "__main__":
     result = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__]))
-    if result.testsRun != 22 or not result.wasSuccessful() or result.skipped or result.expectedFailures or result.unexpectedSuccesses:
+    if result.testsRun != 26 or not result.wasSuccessful() or result.skipped or result.expectedFailures or result.unexpectedSuccesses:
         raise SystemExit(1)

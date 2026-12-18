@@ -67,13 +67,17 @@ def child_loop(connection, request_raw, factory):
     request = json.loads(request_raw)
     sequence, snapshot = 0, None
     try:
-        snapshot = factory()
         while True:
             command_raw = receive(connection)
             command = json.loads(command_raw)
             require(command == {"request_sha256": pin(request_raw)["sha256"],
                                  "sequence": sequence, "operation": command.get("operation")}
                     and command["operation"] in ("recheck", "close"), "reader command identity differs")
+            # Admit the first complete request before constructing its owner.
+            # A factory failure is then a response to an actual received
+            # command; it cannot close the socket before the parent sends.
+            if snapshot is None:
+                snapshot = factory()
             value = snapshot()
             response = {"schema": "hia.current-upstream-reader-response.v1",
                 "request_sha256": pin(request_raw)["sha256"], "sequence": sequence,
