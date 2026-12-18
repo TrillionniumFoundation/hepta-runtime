@@ -1,0 +1,99 @@
+{
+  "HIA_target_entries": 0,
+  "complete_original_source": {
+    "bytes": 459518641,
+    "files": 10835,
+    "inventory": {
+      "bytes": 4608203,
+      "sha256": "f4a4fd8318a59c0c94678231814e82fca99e63b1a1e1001d00ba092d566341ed"
+    },
+    "tuple": {
+      "commit": "17b655c42f2b6c06eed118d12d8e0dd7896eeea6",
+      "tree": "21745b67a0a957c31bf5f3677355968c9cfb659b"
+    }
+  },
+  "error": "Traceback (most recent call last):\n  File \"<string>\", line 47, in <module>\n    run('original-reference',[PYTHON,'-I','-B','-c',bootstrap,'--target',str(runtime),'--output',str(OUT/'reference'),'--execution-profile','operator-current137-v1'],3600)\n    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<string>\", line 28, in run\n    if row['returncode']!=0:raise RuntimeError(label+' failed')\n                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nRuntimeError: original-reference failed\n",
+  "execution_profile": "operator-current137-v1",
+  "original_CI_qualification_transferred": false,
+  "recipe": {
+    "capture_current137.py": {
+      "bytes": 12699,
+      "sha256": "3433643d0b883d628ced6fd2c834ffd7dff5e280427311f3a5161fd586c19191"
+    },
+    "main.rs": {
+      "bytes": 796,
+      "sha256": "5af38c4e57a08a9aeb08551552850da60cb521cfd44f2d666dc4cea66f293132"
+    },
+    "observer.rs": {
+      "bytes": 3393,
+      "sha256": "b56d92b538316e9dbf581161488940299cbaf1469e9d470e43617d8c19e7be85"
+    },
+    "source_manifest.json": {
+      "bytes": 381,
+      "sha256": "9a2b742e5e14400b821523d98675d33e33235369634c2395c1ba31a8b2c5a503"
+    }
+  },
+  "schema": "hepta.runtime.current137-original-reference-run.v1",
+  "status": "FAILED",
+  "steps": [
+    {
+      "argv": [
+        "git",
+        "clone",
+        "--no-hardlinks",
+        "--depth",
+        "1",
+        "file:///home/qq/hia-runtime-helper-ordinary-a205-17b-content-v3-r1/runtime",
+        "/home/qq/hia-current-catalog137-a205-reference-v1/runtime"
+      ],
+      "label": "clone-runtime",
+      "pid": 3074320,
+      "returncode": 0,
+      "state": "COMPLETE",
+      "stderr": {
+        "bytes": 656,
+        "path": "/home/qq/hia-current-catalog137-a205-reference-v1/clone-runtime.stderr",
+        "sha256": "a9adad04abe13a70e8cc10403414667b2ee6e7e8891a264dbaa1035ff9b6fe09"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "/home/qq/hia-current-catalog137-a205-reference-v1/clone-runtime.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout_seconds": 300,
+      "wall_seconds": 2.3312698658555746
+    },
+    {
+      "argv": [
+        "/home/qq/hia-root-a205-cold/python31410-preparation-v1/distribution/bin/python3.14",
+        "-I",
+        "-B",
+        "-c",
+        "import sys;__file__='/home/qq/hia-current-catalog137-a205-reference-v1/recipe/capture_current137.py';sys.argv[0]=__file__;exec(compile(b'#!/usr/bin/env python3\\n\"\"\"Explicit operator current137 reference; original CI recipe remains unchanged.\"\"\"\\nfrom pathlib import Path\\nimport argparse\\nimport hashlib\\nimport json\\nimport os\\nimport shutil\\nimport signal\\nimport stat\\nimport subprocess\\nimport sys\\nimport tempfile\\nimport time\\nimport traceback\\n\\nTARGET = \"17b655c42f2b6c06eed118d12d8e0dd7896eeea6\"\\nTREE = \"21745b67a0a957c31bf5f3677355968c9cfb659b\"\\nSERVER = {\"bytes\": 192431, \"sha256\": \"7165f644f031227cc10880d45140191d6c60f1c19b98415dc8eca742504b73a2\"}\\nFALSE_FLAGS = (\"whole_runtime_replaced\", \"production_activated\", \"old_stack_removal_qualified\")\\n\\n\\ndef pin(path):\\n    path = Path(path)\\n    with path.open(\"rb\") as stream:\\n        return {\"bytes\": path.stat().st_size, \"sha256\": hashlib.file_digest(stream, \"sha256\").hexdigest()}\\n\\n\\ndef save(path, value):\\n    path.write_text(json.dumps(value, sort_keys=True, separators=(\",\", \":\")) + \"\\\\n\")\\n\\n\\ndef git(root, *args):\\n    return subprocess.check_output([\"git\", *args], cwd=root)\\n\\n\\ndef require(value, label):\\n    if not value:\\n        raise ValueError(label)\\n\\n\\ndef run(output, name, command, cwd, env, timeout):\\n    started = time.monotonic()\\n    row = {\"name\": name, \"command\": command, \"cwd\": str(cwd), \"timeout_seconds\": timeout,\\n           \"controlled_environment\": {k: env.get(k) for k in (\"RUSTUP_TOOLCHAIN\", \"CARGO_TARGET_DIR\",\\n               \"CARGO_BUILD_JOBS\", \"CARGO_INCREMENTAL\", \"CARGO_PROFILE_DEV_DEBUG\", \"LC_ALL\")},\\n           \"timed_out\": False, \"start_error\": None, \"exit_code\": None}\\n    stdout, stderr = output / (name + \".stdout\"), output / (name + \".stderr\")\\n    process = None\\n    try:\\n        with stdout.open(\"xb\") as out, stderr.open(\"xb\") as err:\\n            try:\\n                process = subprocess.Popen(command, cwd=cwd, env=env, stdin=subprocess.DEVNULL,\\n                    stdout=out, stderr=err, start_new_session=True)\\n                row[\"pid\"] = process.pid\\n            except BaseException as error:\\n                row[\"start_error\"] = repr(error)\\n                raise\\n            try:\\n                row[\"exit_code\"] = process.wait(timeout=timeout)\\n            except subprocess.TimeoutExpired:\\n                row[\"timed_out\"] = True\\n                os.killpg(process.pid, signal.SIGKILL)\\n                row[\"exit_code\"] = process.wait()\\n                raise\\n    finally:\\n        row[\"elapsed_seconds\"] = time.monotonic() - started\\n        row[\"stdout\"] = {\"path\": stdout.name, **pin(stdout)}\\n        row[\"stderr\"] = {\"path\": stderr.name, **pin(stderr)}\\n        save(output / (name + \".process.json\"), row)\\n    require(row[\"exit_code\"] == 0 and not row[\"timed_out\"], \"actual process failed: \" + name)\\n    return stdout\\n\\n\\ndef fixture(root, number, hia_digest, marker_pin):\\n    owned = root / (\"profile-\" + str(number))\\n    owned.mkdir(mode=0o700)\\n    for name in (\"install\", \"input\", \"weight\", \"hia-state\"):\\n        (owned / name).mkdir(mode=0o700)\\n    worker = owned / \"install/worker.py\"\\n    worker.write_bytes(b\"raise SystemExit(\\'catalog configuration fixture; never dispatched\\')\\\\n\")\\n    require(pin(worker) == marker_pin, \"worker configuration fixture identity\")\\n    host = {\"ssh_target\": \"catalog-metadata.invalid\", \"remote_state_dir\": str(owned / \"remote-state\"),\\n            \"allow_execute\": True, \"allow_write\": True, \"allowed_cwd_prefixes\": [str(owned)],\\n            \"allowed_read_path_prefixes\": [str(owned)], \"allowed_write_path_prefixes\": [str(owned)]}\\n    config = {\"state_dir\": str(owned / \"controller\"), \"controller_workspace_roots\": [str(owned)],\\n              \"hosts\": {\"catalog\": host}}\\n    if number & 1:\\n        config[\"hia_worker\"] = {\"host\": \"catalog\", \"python_executable\": str(worker),\\n            \"working_directory\": str(owned / \"install\"), \"state_root\": str(owned / \"hia-state\"),\\n            \"artifact_roots\": [str(owned / \"input\")], \"worker_sha256\": marker_pin[\"sha256\"],\\n            \"backend_sha256\": marker_pin[\"sha256\"], \"catalog_sha256\": hia_digest}\\n    if number & 2:\\n        config[\"rea_static_profiles\"] = {\"catalog\": {\"host\": \"catalog\",\\n            \"runtime_executable\": str(worker), \"runtime_sha256\": marker_pin[\"sha256\"],\\n            \"provider\": \"gnu_readelf\", \"backend_executable\": str(worker),\\n            \"backend_sha256\": marker_pin[\"sha256\"], \"backend_version\": \"GNU readelf catalog-fixture\",\\n            \"working_directory\": str(owned / \"install\"), \"input_roots\": [str(owned / \"input\")],\\n            \"allowed_operations\": [\"headers\"]}}\\n    if number & 4:\\n        config[\"weight_workers\"] = {\"catalog\": {\"host\": \"catalog\", \"python_executable\": str(worker),\\n            \"worker_path\": str(worker), \"worker_sha256\": marker_pin[\"sha256\"],\\n            \"session_root\": str(owned / \"weight\"), \"input_roots\": [str(owned / \"input\")],\\n            \"allowed_providers\": [\"catalog_fixture\"]}}\\n    path = owned / \"config.json\"\\n    save(path, config)\\n    return path\\n\\n\\ndef main():\\n    p = argparse.ArgumentParser()\\n    p.add_argument(\"--target\", required=True, type=Path)\\n    p.add_argument(\"--output\", required=True, type=Path)\\n    p.add_argument(\"--execution-profile\", choices=(\"operator-current137-v1\",), required=True)\\n    a = p.parse_args()\\n    require(a.execution_profile == \"operator-current137-v1\", \"explicit operator reference required\")\\n    target, output = a.target.resolve(strict=True), a.output.absolute()\\n    here = Path(__file__).resolve().parent\\n    package = json.loads((here / \"source_manifest.json\").read_text())\\n    require(set(package) == {p.name for p in here.iterdir() if p.name != \"source_manifest.json\"},\\n            \"complete source-owned observer package\")\\n    for name, expected in package.items():\\n        require(pin(here / name) == expected, \"observer package source bytes: \" + name)\\n    output.mkdir(mode=0o700)\\n    processes = output / \"processes\"\\n    processes.mkdir()\\n    report = {\"schema\": \"hepta.runtime.current137-catalog-reference.v2\", \"status\": \"RUNNING\",\\n              \"execution_profile\": a.execution_profile, \"original_CI_qualification_transferred\": False,\\n              \"target_commit\": TARGET, \"target_tree\": TREE, **{k: False for k in FALSE_FLAGS},\\n              \"worker_readiness_qualified\": False, \"tool_body_calls\": 0}\\n    save(output / \"result.json\", report)\\n    try:\\n        require(git(target, \"rev-parse\", \"HEAD\").decode().strip() == TARGET, \"exact target checkout\")\\n        require(git(target, \"rev-parse\", \"HEAD^{tree}\").decode().strip() == TREE, \"exact target tree\")\\n        require(not git(target, \"status\", \"--porcelain\"), \"original checkout is not pristine\")\\n        (output / \"target-tree.bin\").write_bytes(git(target, \"ls-tree\", \"-r\", \"-z\", \"HEAD\"))\\n        shutil.copytree(here, output / \"recipe-source\")\\n        entries = {}\\n        for raw in git(target, \"ls-files\", \"-z\").split(b\"\\\\0\"):\\n            if not raw:\\n                continue\\n            name = os.fsdecode(raw)\\n            if not (name.startswith((\"src/\", \"vendor/\", \".cargo/\")) or name in (\"Cargo.toml\", \"Cargo.lock\", \"build.rs\")):\\n                continue\\n            source = target / name\\n            require(not source.is_symlink() and stat.S_ISREG(source.stat().st_mode), \"regular original source: \" + name)\\n            entries[name] = pin(source)\\n            saved = output / \"original-source\" / name\\n            saved.parent.mkdir(parents=True, exist_ok=True)\\n            shutil.copyfile(source, saved)\\n        require(entries[\"src/mcp/server.rs\"] == SERVER, \"current original server bytes\")\\n        original = (target / \"src/mcp/server.rs\").read_bytes()\\n        observer = (here / \"observer.rs\").read_bytes()\\n        instrumented = original + b\"\\\\n\" + observer\\n        (target / \"src/mcp/server.rs\").write_bytes(instrumented)\\n        (output / \"instrumented-server.rs\").write_bytes(instrumented)\\n        example = target / \"examples/hia_catalog_observer.rs\"\\n        require(not example.exists(), \"observer example already exists\")\\n        example.parent.mkdir(exist_ok=True)\\n        shutil.copyfile(here / \"main.rs\", example)\\n        save(output / \"source.json\", {\"target_commit\": TARGET, \"target_tree\": TREE, \"originals\": entries,\\n            \"original_server_prefix_bytes\": len(original), \"original_server_prefix\": SERVER,\\n            \"observer\": pin(here / \"observer.rs\"), \"instrumented_server\": pin(output / \"instrumented-server.rs\"),\\n            \"example\": pin(example), \"original_functions_unchanged\": True})\\n        env = os.environ.copy()\\n        env[\"PATH\"] = \"/home/qq/.cargo/bin:\" + env.get(\"PATH\", \"/usr/bin:/bin\")\\n        env.update(RUSTUP_TOOLCHAIN=\"1.95.0\", CARGO_TARGET_DIR=str(output / \"cargo-target\"),\\n                   CARGO_BUILD_JOBS=\"2\", CARGO_INCREMENTAL=\"0\", CARGO_PROFILE_DEV_DEBUG=\"0\", LC_ALL=\"C\")\\n        run(processes, \"rustc-version\", [\"rustc\", \"--version\", \"--verbose\"], target, env, 30)\\n        require((processes / \"rustc-version.stdout\").read_bytes().startswith(b\"rustc 1.95.0 \"), \"pinned Rust compiler\")\\n        run(processes, \"cargo-version\", [\"cargo\", \"--version\"], target, env, 30)\\n        run(processes, \"cargo-build\", [\"cargo\", \"build\", \"--locked\", \"--example\", \"hia_catalog_observer\"],\\n            target, env, 1800)\\n        run(processes, \"cargo-metadata\", [\"cargo\", \"metadata\", \"--format-version\", \"1\", \"--locked\"], target, env, 180)\\n        binary = output / \"cargo-target/debug/examples/hia_catalog_observer\"\\n        shutil.copyfile(binary, output / \"reference.elf\")\\n        (output / \"reference.elf\").chmod(0o700)\\n        plain = run(processes, \"profile-disabled\", [str(binary)], target, env, 120)\\n        baseline = json.loads(plain.read_bytes())\\n        require(len(baseline[\"raw_tool_wires\"]) == 137, \"complete current 137-tool router\")\\n        fixture_root = Path(tempfile.mkdtemp(prefix=\"hcat-current137-\", dir=output))\\n        report[\"execution_fixture_root\"] = str(fixture_root)\\n        marker = b\"raise SystemExit(\\'catalog configuration fixture; never dispatched\\')\\\\n\"\\n        marker_pin = {\"bytes\": len(marker), \"sha256\": hashlib.sha256(marker).hexdigest()}\\n        for number in range(8):\\n            config = fixture(fixture_root, number, baseline[\"hia_catalog_sha256\"], marker_pin)\\n            saved = output / \"configuration-inputs\" / (\"profile-\" + str(number) + \".json\")\\n            saved.parent.mkdir(exist_ok=True)\\n            shutil.copyfile(config, saved)\\n            run(processes, \"profile-\" + str(number), [str(binary), str(config)], target, env, 120)\\n        shutil.copytree(fixture_root, output / \"configuration-state\")\\n        for name, expected in entries.items():\\n            if name == \"src/mcp/server.rs\":\\n                require((target / name).read_bytes() == instrumented, \"instrumented server changed\")\\n            else:\\n                require(pin(target / name) == expected, \"original source changed during execution: \" + name)\\n        require(pin(example) == pin(here / \"main.rs\"), \"observer example changed\")\\n        metadata = json.loads((processes / \"cargo-metadata.stdout\").read_bytes())\\n        registry = {}\\n        for package in metadata[\"packages\"]:\\n            if package[\"source\"] is None:\\n                continue\\n            require(package[\"source\"].startswith(\"registry+\"), \"unsupported unpinned dependency source\")\\n            root = Path(package[\"manifest_path\"]).parent\\n            key = package[\"name\"] + \"-\" + package[\"version\"]\\n            require(key not in registry, \"duplicate registry package identity\")\\n            files = {}\\n            for path in sorted(root.rglob(\"*\")):\\n                if path.is_dir():\\n                    continue\\n                require(path.is_file() and not path.is_symlink(), \"registry source must be regular\")\\n                name = path.relative_to(root).as_posix()\\n                files[name] = pin(path)\\n                dest = output / \"registry-source\" / key / name\\n                dest.parent.mkdir(parents=True, exist_ok=True)\\n                shutil.copyfile(path, dest)\\n            registry[key] = {\"id\": package[\"id\"], \"source\": package[\"source\"], \"files\": files}\\n        save(output / \"registry.json\", registry)\\n        report.update(status=\"REFERENCE_EXECUTION_COMPLETE\", raw_tools=137, configured_profiles=8,\\n            unconfigured_profiles=1, original_list_handler_calls=216, original_get_info_calls=9,\\n            public_transport_executed=False,\\n            original_binary=pin(binary), registry_packages=len(registry), original_source_files=len(entries),\\n            original_functions_unchanged=True, append_only_observer=True)\\n    except BaseException as error:\\n        report.update(status=\"FAIL\", error={\"type\": type(error).__name__, \"message\": str(error)})\\n        (output / \"failure.txt\").write_text(traceback.format_exc())\\n        raise\\n    finally:\\n        save(output / \"result.json\", report)\\n\\n\\nif __name__ == \"__main__\":\\n    main()\\n',__file__,\"exec\",dont_inherit=True),globals())",
+        "--target",
+        "/home/qq/hia-current-catalog137-a205-reference-v1/runtime",
+        "--output",
+        "/home/qq/hia-current-catalog137-a205-reference-v1/reference",
+        "--execution-profile",
+        "operator-current137-v1"
+      ],
+      "label": "original-reference",
+      "pid": 3074437,
+      "returncode": 1,
+      "state": "COMPLETE",
+      "stderr": {
+        "bytes": 27231,
+        "path": "/home/qq/hia-current-catalog137-a205-reference-v1/original-reference.stderr",
+        "sha256": "40061298a8b97cbb294eed7981b45756a4e1d997ba7bb92c7408d2f4ad5dfb29"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "/home/qq/hia-current-catalog137-a205-reference-v1/original-reference.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout_seconds": 3600,
+      "wall_seconds": 218.19105748739094
+    }
+  ],
+  "tool_body_calls": 0
+}

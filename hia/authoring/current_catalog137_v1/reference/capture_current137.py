@@ -178,7 +178,7 @@ def main():
         plain = run(processes, "profile-disabled", [str(binary)], target, env, 120)
         baseline = json.loads(plain.read_bytes())
         require(len(baseline["raw_tool_wires"]) == 137, "complete current 137-tool router")
-        fixture_root = Path(tempfile.mkdtemp(prefix="hcat-current137-", dir=output))
+        fixture_root = Path(tempfile.mkdtemp(prefix="hcat-"))
         report["execution_fixture_root"] = str(fixture_root)
         marker = b"raise SystemExit('catalog configuration fixture; never dispatched')\n"
         marker_pin = {"bytes": len(marker), "sha256": hashlib.sha256(marker).hexdigest()}

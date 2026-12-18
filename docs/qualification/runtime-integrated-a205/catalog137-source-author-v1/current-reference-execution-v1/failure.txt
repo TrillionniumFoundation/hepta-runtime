@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/home/qq/hia-current-catalog137-a205-reference-v1/recipe/capture_current137.py", line 190, in main
+    run(processes, "profile-" + str(number), [str(binary), str(config)], target, env, 120)
+    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-catalog137-a205-reference-v1/recipe/capture_current137.py", line 71, in run
+    require(row["exit_code"] == 0 and not row["timed_out"], "actual process failed: " + name)
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-catalog137-a205-reference-v1/recipe/capture_current137.py", line 39, in require
+    raise ValueError(label)
+ValueError: actual process failed: profile-4
