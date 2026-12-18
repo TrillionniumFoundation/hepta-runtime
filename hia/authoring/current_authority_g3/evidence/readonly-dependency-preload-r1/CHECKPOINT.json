@@ -1,0 +1,25 @@
+{
+  "schema": "hia-readonly-dependency-preload-source-checkpoint.v1",
+  "prior_actual_normal_read": {
+    "commit": "9a11027de20eb886da4f267fe0a7255866d13841",
+    "job": "1a28a9c60df-774e-62e8",
+    "status": "COMPLETE_NORMAL_SEMANTIC_READ_PASS",
+    "elapsed_seconds": 35.80131879542023
+  },
+  "prior_four_gate_result": {
+    "job": "1a28a9f25ca-774e-6304",
+    "original_mutations_passed": 16,
+    "producer_originals_before_after_exact": true,
+    "first_readonly_status": "FAILED_ORIGINAL_GUARD_FOREIGN_READ",
+    "reason": "complete captured run_authority.py imports traceback after the guard became active"
+  },
+  "source_change": "Preload the standard-library traceback module before the unchanged original guard. Add a fresh isolated regression executing the complete pinned run_authority.py import body under all eleven original guard probes.",
+  "local_source_controls": {
+    "expected_tests": 150,
+    "session": 22131,
+    "status": "RESULT_UNOBSERVED_EXECUTOR_OFFLINE",
+    "may_have_completed": true
+  },
+  "native_business_calls": 0,
+  "complete_four_gates_pass": false
+}

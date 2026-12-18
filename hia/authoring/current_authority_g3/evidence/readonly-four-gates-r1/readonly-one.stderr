@@ -1,0 +1,55 @@
+Traceback (most recent call last):
+  File "<string>", line 5, in <module>
+    exec(compile(r,p,"exec",dont_inherit=True),{"__name__":"__main__","__file__":p})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-four-gates-fe512d82-9a11027d-r1-driver/readonly_semantics.py", line 1004, in <module>
+    if __name__=='__main__': main()
+                             ~~~~^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-four-gates-fe512d82-9a11027d-r1-driver/readonly_semantics.py", line 996, in main
+    result=driver.guard.guarded(lambda:driver.read_capture(args.capture,args.capture/'source',args.source_sha256),
+        roots=[args.capture],foreign_path=args.foreign_path)
+  File "/home/qq/hia-current-service-a205-v2/readonly-four-gates-fe512d82-9a11027d-r1/qualification/relocated-one/runtime-source/tests/hia_native/public_authority_ci/owner-reference/tests/hia_native/caller_owner_export/verify_readonly.py", line 107, in guarded
+    result = operation()
+  File "/home/qq/hia-current-service-a205-v2/readonly-four-gates-fe512d82-9a11027d-r1-driver/readonly_semantics.py", line 996, in <lambda>
+    result=driver.guard.guarded(lambda:driver.read_capture(args.capture,args.capture/'source',args.source_sha256),
+                                       ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-four-gates-fe512d82-9a11027d-r1-driver/readonly_semantics.py", line 948, in read_capture
+    return self.capsule.read_semantics(capture,pins_sha,action,observation=observation)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-four-gates-fe512d82-9a11027d-r1/qualification/relocated-one/collector-source/readonly_capsule.py", line 409, in read_semantics
+    result = action(view)
+  File "/home/qq/hia-current-service-a205-v2/readonly-four-gates-fe512d82-9a11027d-r1-driver/readonly_semantics.py", line 944, in action
+    result=state.evaluate()
+  File "/home/qq/hia-current-service-a205-v2/readonly-four-gates-fe512d82-9a11027d-r1-driver/readonly_semantics.py", line 686, in evaluate
+    self.cohorts(); composition=self.composition(); self.source_views()
+    ~~~~~~~~~~~~^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-four-gates-fe512d82-9a11027d-r1-driver/readonly_semantics.py", line 334, in cohorts
+    self.serial = self.reader_modules['serial'].SerialEvidence(self.owner, Path(serial['directory']),
+                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        serial['qualification']['sha256'], Path(serial['driver']), serial['driver_pin']['sha256'],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        serial['producer_commit'], self.owner.api, self.reader_modules['packing'])
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/authority-cache-fe512d82-new-origin-r1/author-repository/hia/authoring/current_authority_g3/serial_readback.py", line 145, in __init__
+    descriptor = report["compiler_custody"]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/authority-cache-fe512d82-new-origin-r1/author-repository/hia/authoring/current_authority_g3/serial_readback.py", line 344, in check_executed_qualifier
+    and current["new_default_profile_published"] is False,
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/authority-cache-fe512d82-new-origin-r1/author-repository/hia/authoring/current_authority_g3/serial_readback.py", line 53, in source_module
+    exec(compile(raw, str(path), "exec", dont_inherit=True), value.__dict__)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/authority-serial-fe512d82-new-origin-r1/repository/hia/authoring/current_authority_g3/run_authority.py", line 20, in <module>
+    import traceback
+  File "<frozen importlib._bootstrap>", line 1371, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1342, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 938, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 759, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 896, in get_code
+  File "<frozen importlib._bootstrap_external>", line 954, in get_data
+  File "/home/qq/hia-current-service-a205-v2/readonly-four-gates-fe512d82-9a11027d-r1/qualification/relocated-one/runtime-source/tests/hia_native/public_authority_ci/owner-reference/tests/hia_native/caller_owner_export/verify_readonly.py", line 61, in audit
+    refuse("foreign-read")
+    ~~~~~~^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-four-gates-fe512d82-9a11027d-r1/qualification/relocated-one/runtime-source/tests/hia_native/public_authority_ci/owner-reference/tests/hia_native/caller_owner_export/verify_readonly.py", line 47, in refuse
+    raise PermissionError("owner-export read-only guard: " + kind)
+PermissionError: owner-export read-only guard: foreign-read

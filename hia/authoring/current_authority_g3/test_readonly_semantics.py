@@ -8,6 +8,7 @@ import json
 import re
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import types
@@ -70,6 +71,38 @@ class SemanticSourceTests(unittest.TestCase):
         d.recheck();d.close()
         self.assertNotIn('common',sys.modules);self.assertNotIn('reader',sys.modules)
         self.assertNotIn('hepta',sys.modules)
+
+    def test_actual_complete_serial_qualifier_imports_under_original_guard(self):
+        qualifier=SOURCE/'authoring/current_authority_g3/run_authority.py'
+        raw=qualifier.read_bytes()
+        self.assertEqual((len(raw),hashlib.sha256(raw).hexdigest()),
+            (16910,'ceb5f1e9bc210f14029733fd45c08946f688b5761ee58c38731e13603940d2c5'))
+        program_path=HERE/'readonly_semantics.py'
+        code=('import json,sys,types\n'+
+              'p='+repr(str(program_path))+'\n'+
+              'r='+repr(program_path.read_bytes())+'\n'+
+              'n={"__name__":"_fresh_guard_import_reader","__file__":p}\n'+
+              'exec(compile(r,p,"exec",dont_inherit=True),n)\n'+
+              'd=n["Driver"]('+repr(str(self.collector.root))+','+repr(self.seal)+')\n'+
+              'q='+repr(raw)+'\n'+
+              'f='+repr(str(qualifier))+'\n'+
+              'try:\n'+
+              '    assert "traceback" in sys.modules\n'+
+              '    def operation():\n'+
+              '        scope={"__name__":"_actual_captured_serial_qualifier","__file__":f}\n'+
+              '        exec(compile(q,f,"exec",dont_inherit=True),scope)\n'+
+              '        assert callable(scope["derive"])\n'+
+              '        return "complete-source-imported"\n'+
+              '    result=d.guard.guarded(operation,roots=[d.root],foreign_path=d.root.parent/"foreign")\n'+
+              '    assert result["before"]==result["after"] and result["reader_writes"]==0\n'+
+              '    assert len(result["probes"])==11 and result["evidence"]=="complete-source-imported"\n'+
+              '    print("COMPLETE_CAPTURED_IMPORT_GUARD_PASS 11")\n'+
+              'finally:d.close()\n')
+        result=subprocess.run([sys.executable,'-I','-B','-c',code],
+            stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=10,check=False)
+        self.assertEqual(result.returncode,0,result.stderr.decode())
+        self.assertEqual(result.stdout,b'COMPLETE_CAPTURED_IMPORT_GUARD_PASS 11\n')
+        self.assertEqual(result.stderr,b'')
 
     def test_captured_core_dependency_executes_only_fixed_full_bytes(self):
         d=self.open()

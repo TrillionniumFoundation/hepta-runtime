@@ -27,6 +27,7 @@ import sys
 import tarfile
 import threading
 import tomllib
+import traceback  # Complete captured qualifier imports must precede the guard.
 import types
 
 HERE = 'authoring/current_authority_g3'
