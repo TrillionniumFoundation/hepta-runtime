@@ -13,8 +13,6 @@ from pathlib import Path
 import stat
 import types
 
-from public_current_build_custody import compiler_fields, check_compiler_fields
-
 ORIGINAL = "scripts/text_editor_create_private_pack.py"
 ORIGINAL_PIN = {"bytes": 6507, "sha256": "8e83ddc5348aac1373dc6bef16b2f61aee9ef8b5d6a095cc17a5d944bed35c49"}
 CHANGES = (
@@ -29,6 +27,32 @@ CHANGES = (
 
 def pin(raw):
     return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def load_current_custody(build):
+    """Execute only the captured adapter bytes in the admitted Runtime tree."""
+    import public_current_member_compiler as current
+    require(type(build) is current.CurrentPublicCompiler and build._v2 is True,
+            "current component requires the admitted CurrentPublicCompiler")
+    build._recheck()
+    relative = "scripts/public_current_build_custody.py"
+    path = build.runtime / relative
+    raw = current.read(path)
+    require(current.pin(raw) == build.binding["sources"].get(relative),
+            "current custody executable source is not bound to Runtime")
+    module = types.ModuleType("captured_current_build_custody")
+    module.__file__ = str(path)
+    exec(compile(raw, str(path), "exec", dont_inherit=True), module.__dict__)
+    require(module.SELF == relative and module.SOURCE_BYTES == raw
+            and current.read(path) == raw,
+            "current custody captured executable source changed")
+    build._recheck()
+    return module
 
 
 def derive(root):
@@ -70,7 +94,10 @@ def pack(out, native, physical, configuration, images, view_images, view_slots, 
         raise ValueError("current packer Runtime source differs from compiler admission")
     native._recheck()
     source, relation = derive(root)
-    relation.update(compiler_dependency=native.identity, **compiler_fields(native),
+    current_custody = load_current_custody(native) if native._v2 else None
+    fields = (current_custody.compiler_fields(native) if current_custody is not None
+              else {"compiler_image_sha256": native.compiler_sha256})
+    relation.update(compiler_dependency=native.identity, **fields,
                     runtime_source=native.runtime_tuple, actual_original_guarded_pack_executed=False,
                     whole_public_graph_current=False, public_behavior_qualified=False)
     module = types.ModuleType("_current_complete_public_pack")
@@ -81,7 +108,11 @@ def pack(out, native, physical, configuration, images, view_images, view_slots, 
             execute, root, create_images=create_images, body_images=body_images,
             authority_images=authority_images, batch_images=batch_images, extract_images=extract_images)
         native._recheck()
-        check_compiler_fields(native, relation)
+        if current_custody is not None:
+            current_custody.check_compiler_fields(native, relation)
+        else:
+            require(relation["compiler_image_sha256"] == native.compiler_sha256,
+                    "public component compiler custody changed")
         if derive(root)[0] != source:
             raise ValueError("complete original packer changed during actual execution")
         relation["actual_original_guarded_pack_executed"] = True

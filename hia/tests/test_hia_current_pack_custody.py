@@ -1,5 +1,6 @@
 # Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
 """Exercise original packer refusal with real report custody, no native call."""
+import builtins
 import json
 from pathlib import Path
 import sys
@@ -17,6 +18,52 @@ import test_hia_current_build_custody as controls
 
 
 class CurrentPackCustodyControls(unittest.TestCase):
+    def source_fixture(self):
+        control = controls.CurrentBuildCustodyControls()
+        self.addCleanup(control.doCleanups)
+        fixture = control.fixture()
+        fixture.owner.runtime = fixture.root / 'controlled-runtime'
+        path = fixture.owner.runtime / custody.SELF
+        path.parent.mkdir(parents=True)
+        path.write_bytes(custody.SOURCE_BYTES)
+        return fixture, path
+
+    def test_loader_executes_captured_bound_source_despite_cached_substitute(self):
+        fixture, path = self.source_fixture()
+        cached = types.SimpleNamespace(SOURCE_BYTES=path.read_bytes(),
+            compiler_fields=mock.Mock(side_effect=AssertionError('cached code executed')))
+        with mock.patch.dict(sys.modules, {'public_current_build_custody': cached}):
+            loaded = packing.load_current_custody(fixture.owner)
+            fields = loaded.compiler_fields(fixture.owner)
+            second = packing.load_current_custody(fixture.owner)
+        self.assertIsNot(loaded, cached)
+        self.assertIsNot(loaded, second)
+        self.assertEqual(loaded.SOURCE_BYTES, path.read_bytes())
+        self.assertEqual(fields['compiler_custody'], fixture.metadata['compiler_custody'])
+        cached.compiler_fields.assert_not_called()
+
+    def test_unbound_source_refuses_before_execution(self):
+        fixture, path = self.source_fixture()
+        path.write_bytes(b"raise AssertionError('unbound helper was executed')\n")
+        with self.assertRaisesRegex(ValueError, 'executable source is not bound'):
+            packing.load_current_custody(fixture.owner)
+
+    def test_noncurrent_owner_refuses_before_source_access(self):
+        owner = types.SimpleNamespace(_v2=True, _recheck=mock.Mock())
+        with self.assertRaisesRegex(ValueError, 'admitted CurrentPublicCompiler'):
+            packing.load_current_custody(owner)
+        owner._recheck.assert_not_called()
+
+    def test_self_read_cannot_mask_source_change_after_capture(self):
+        fixture, path = self.source_fixture()
+        def changed(raw, filename, *args, **kwargs):
+            code = builtins.compile(raw, filename, *args, **kwargs)
+            path.write_bytes(raw + b'\n# changed after captured compilation\n')
+            return code
+        with mock.patch.object(packing, 'compile', side_effect=changed, create=True):
+            with self.assertRaisesRegex(ValueError, 'captured executable source changed'):
+                packing.load_current_custody(fixture.owner)
+
     def rejected_pack(self, owner):
         with tempfile.TemporaryDirectory() as temporary:
             out = Path(temporary).resolve()
