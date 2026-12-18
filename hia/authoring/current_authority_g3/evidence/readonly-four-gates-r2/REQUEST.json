@@ -1,0 +1,16 @@
+{
+  "host": "ai395",
+  "executable": "/home/qq/hia-root-a205-cold/full-ci-prerequisites-v1/venv/bin/python",
+  "args": [
+    "-I",
+    "-B",
+    "-c",
+    "from __future__ import annotations\nimport hashlib,json,os,stat,sys\nfrom pathlib import Path\nBASE=Path('/home/qq/hia-current-service-a205-v2')\nSOURCE=Path('/home/qq/hia-current-service-a205-v2/readonly-source-controls-9cab71c9-r1/successor/hia/authoring/current_authority_g3')\nSETUP=BASE/'readonly-four-gates-fe512d82-9cab71c9-r2-driver'\nOUT=BASE/'readonly-four-gates-fe512d82-9cab71c9-r2'\nPINS={'run_readonly.py':{'bytes':10979,'sha256':'e4a1e7d9edbe28a9329e2b423f76a9c5518053b8e51639e2303770333affcecc'},'readonly_semantics.py':{'bytes':64123,'sha256':'28dc8f93fe5e4311bba6a055329435b8a46e83f2c924d990b9a076d734285061'}}\ndef regular(path):\n assert path.resolve(strict=True)==path\n fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)\n def stamp(s):return (s.st_dev,s.st_ino,s.st_mode,s.st_nlink,s.st_uid,s.st_gid,s.st_size,s.st_mtime_ns,s.st_ctime_ns)\n try:\n  first=os.fstat(fd);assert stat.S_ISREG(first.st_mode) and first.st_nlink==1 and stat.S_IMODE(first.st_mode)==0o644\n  parts=[]\n  while b:=os.read(fd,1<<20):parts.append(b)\n  raw=b''.join(parts)\n  assert len(raw)==first.st_size and stamp(first)==stamp(os.fstat(fd))==stamp(path.lstat())\n  return raw,stamp(first)\n finally:os.close(fd)\nassert sys.flags.isolated and sys.dont_write_bytecode and not sys.flags.optimize\nos.umask(0o022)\nSETUP.mkdir(mode=0o700,exist_ok=False)\nassert not OUT.exists(),'exclusive original-gate output already exists'\ncaptured={}\nfor name,wanted in PINS.items():\n raw,identity=regular(SOURCE/name)\n assert {'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}==wanted\n captured[name]=(raw,identity)\nline=b'import traceback  # Complete captured qualifier imports must precede the guard.\\n'\nassert captured['readonly_semantics.py'][0].count(line)==1\nassert hashlib.sha256(captured['readonly_semantics.py'][0].replace(line,b'',1)).hexdigest()=='0d4ecc9cd275075c338851e87d1538ba19840e5cafb6b3151aadd7faa3658a09'\n(SETUP/'SOURCE.json').write_text(json.dumps({'author_commit':'9cab71c990ce22f2f408131a9ffaf962d18b2a33','source_root':str(SOURCE),'files':PINS,'complete_predecessor_source_inverse_exact':True,'original_gate_limits':[180,60,60,180]},sort_keys=True,indent=2)+'\\n')\nprogram=SOURCE/'run_readonly.py'\nsys.argv=[str(program),'--capture',str(BASE/'readonly-capture-fe512d82-new-origin-r3/capture'),'--source-sha256','389e7c54f685cff1f745a965a1e6ab8fc6bdc8743f3e94def3ecf6f1e6769a22','--semantic-reader',str(SOURCE/'readonly_semantics.py'),'--semantic-reader-sha256',PINS['readonly_semantics.py']['sha256'],'--output',str(OUT)]\ntry:\n exec(compile(captured['run_readonly.py'][0],str(program),'exec',dont_inherit=True),{'__name__':'__main__','__file__':str(program)})\nfinally:\n for name,wanted in captured.items():assert regular(SOURCE/name)==wanted,'actual executed source changed'\n"
+  ],
+  "cwd": "/home/qq/hia-current-service-a205-v2",
+  "idempotency_key": "a205-readonly-four-gates-fe512d82-9cab71c9-r2",
+  "cpu_quota_percent": 200,
+  "memory_max_bytes": 8589934592,
+  "nice": 5,
+  "timeout_seconds": 1200
+}
