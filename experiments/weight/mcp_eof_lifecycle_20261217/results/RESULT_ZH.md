@@ -35,3 +35,7 @@
 原上传请求先发生传输超时；随后沿完全相同 key/digest 对账得 job `1a28751987f-774e-42e0`，reused=true、retried_launch=false，实际 exit 0，并逐字核对八份已 Git 冻结源码。没有用另一个 key 重放不明历史。
 
 `observed/` 保存九个实际源文件的原文本。原 `RESULT.json` 的状态字段仍为 `PASS_PROVISIONAL_CONTROLLER_REQUIRED`，没有事后改写；`CONTROLLER_ACCEPTANCE.json` 另行记录随后取得的权威终态条件。九份观察文件均按远端返回 SHA256 和长度复核，12 条事件与单会话调用数一致，保存结果与外层 stdout 的解码 JSON 相等。证据清单不把自身纳入哈希闭包。
+
+## 控制器元数据精度修正
+
+初版派生 controller 的 request_fingerprint 经过 JavaScript Number 解析，超过安全整数范围而被舍入。现已从原 tool text 逐字提取十进制字符串 `16878167972912012339`，并额外保全 `ORIGINAL_LAUNCH_RECEIPT.json` 原工具文本；派生 controller 明确不是整段原字节拷贝。执行身份仍由精确的 job_id 与 request_digest 字符串绑定。这是已保存元数据的修正，未更改九个 observed 文件，未重跑任何会话。
