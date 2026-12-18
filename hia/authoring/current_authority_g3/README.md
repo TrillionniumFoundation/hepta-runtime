@@ -31,3 +31,19 @@ readonly qualification remain separate steps with their original gates.
 recovered from commit d8275b3f. This is source preservation, not qualification
 of a new image. The original D5 image profile and all old qualifier sources
 remain unchanged.
+
+`run_authority.py --role serial` and `--role packing` are separate current
+qualification entry points. Each executes a complete captured original
+qualifier after eight unique source-context edits with a whole-file inverse.
+The serial 493-call / 120-row and legacy 122-row bodies, packing mutations,
+16-row / 12-request kernel body, and original 60-second process budgets remain
+unchanged. Only compiler arguments, custody fields, registered source entry and
+fresh-output ownership are adapted. The new driver records every executed
+derived byte and source relation. Its eight strict source controls passed with
+zero skips or expected failures; actual native qualification is still pending.
+
+The CLI retains the original source tuple and producer arguments and adds
+explicit `--g3-baseline` and `--g3-generations`. Its Runtime must contain the
+complete bound registry and retained input files. The driver can be separately
+Git-bound, as the original authority authors were; it never promotes an older
+profile by substituting a new compiler hash.
