@@ -15,6 +15,8 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from unittest.mock import patch
 
@@ -81,6 +83,29 @@ def git_fixture(root):
         "user.email=qualification-fixture@example.invalid", "commit", "-m", "fixture")
     identity = run("rev-parse", "HEAD").stdout.decode().strip()
     return repository, identity
+
+
+def loaded_unit_wait_fixture(directory):
+    spec = importlib.util.spec_from_file_location(
+        "original_loaded_worker_wait_fixture", Path(__file__).with_name("qualify_worker.py"))
+    worker = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(worker)
+    bindings = {"job_id": "fixture-delayed-unit", "request_digest": "a" * 64,
+                "subject_sha256": "b" * 64, "unit": "hepta-runtime-job-fixture-delayed-unit"}
+    origin = {**bindings, "unit": bindings["unit"] + ".service",
+              "schema": "hepta.hia.worker-cgroup-origin.v1",
+              "boot_id": Path("/proc/sys/kernel/random/boot_id").read_text().strip(),
+              "supervisor_uid": os.geteuid(), "supervisor_pid": 123,
+              "supervisor_start_ticks": "42", "launch_nonce": "c" * 32,
+              "invocation_id": "d" * 32}
+    request = {"job_id": bindings["job_id"], "request_digest": bindings["request_digest"],
+               "launch_nonce": origin["launch_nonce"]}
+    properties = {"LoadState": "loaded", "InvocationID": origin["invocation_id"],
+                  "Description": "Hepta Runtime job " + bindings["job_id"] + " " + origin["launch_nonce"],
+                  "NoNewPrivileges": "yes", "ProtectControlGroups": "yes", "Delegate": "no",
+                  "KillMode": "control-group", "Restart": "no", "RemainAfterExit": "yes"}
+    worker.p.publish(directory / "request.json", worker.p.canonical(request))
+    return worker, bindings, origin, properties
 
 
 class HostedWorkerQualificationTests(unittest.TestCase):
@@ -249,6 +274,63 @@ class HostedWorkerQualificationTests(unittest.TestCase):
             with patch.object(worker.p, "show", side_effect=changed_during_show):
                 with self.assertRaisesRegex(ValueError, "changed during capture"):
                     worker.loaded_original_unit(directory, bindings)
+
+    def test_delayed_original_origin_is_observed_after_actual_atomic_publication(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            worker, bindings, origin, properties = loaded_unit_wait_fixture(directory)
+            path = directory / "worker-release-cgroup.json"
+            errors = []
+            def publish_later():
+                try:
+                    time.sleep(0.08)
+                    worker.p.publish(path, worker.p.canonical(origin))
+                except BaseException as error:
+                    errors.append(error)
+            self.assertFalse(path.exists())
+            publisher = threading.Thread(target=publish_later)
+            publisher.start()
+            try:
+                finish = time.monotonic() + 2
+                with patch.object(worker.p, "show", return_value=properties) as show:
+                    observed = worker.wait_loaded_original_unit(directory, bindings, finish)
+                self.assertLess(time.monotonic(), finish)
+                self.assertEqual(observed["origin"], origin)
+                self.assertEqual(observed["properties"], properties)
+                self.assertEqual(observed["origin_sha256"], worker.sha(path.read_bytes()))
+                self.assertTrue(observed["original_binding_rechecked"])
+                self.assertFalse(observed["lease_release_authorized"])
+                show.assert_called_once_with(origin["unit"])
+            finally:
+                publisher.join(2)
+            self.assertFalse(publisher.is_alive())
+            self.assertEqual(errors, [])
+
+    def test_missing_origin_exhausts_only_the_existing_wait_deadline(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            worker, bindings, _, _ = loaded_unit_wait_fixture(directory)
+            begin = time.monotonic()
+            with patch.object(worker.p, "show") as show:
+                with self.assertRaisesRegex(TimeoutError, "original wait budget"):
+                    worker.wait_loaded_original_unit(directory, bindings, begin + 0.03)
+            self.assertLess(time.monotonic() - begin, 1)
+            show.assert_not_called()
+            self.assertFalse((directory / "worker-release-cgroup.json").exists())
+
+    def test_published_origin_still_requires_original_request_and_loaded_constraints(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            worker, bindings, origin, properties = loaded_unit_wait_fixture(directory)
+            worker.p.publish(directory / "worker-release-cgroup.json", worker.p.canonical(origin))
+            with patch.object(worker.p, "show", return_value={**properties, "NoNewPrivileges": "no"}):
+                with self.assertRaisesRegex(ValueError, "constraint differs"):
+                    worker.wait_loaded_original_unit(directory, bindings, time.monotonic() + 2)
+            (directory / "request.json").unlink()
+            with patch.object(worker.p, "show") as show:
+                with self.assertRaises(FileNotFoundError):
+                    worker.wait_loaded_original_unit(directory, bindings, time.monotonic() + 2)
+            show.assert_not_called()
 
     def test_image_and_stdin_require_exact_complete_integer_seals(self):
         for name in ("image_seals", "stdin_seals"):

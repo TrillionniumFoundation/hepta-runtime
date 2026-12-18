@@ -1,0 +1,20 @@
+Traceback (most recent call last):
+  File "/home/runner/work/hepta-runtime/hepta-runtime/runtime/hia/authoring/worker_terminal_failure_v1/qualify_worker.py", line 441, in <module>
+    if __name__=="__main__":main()
+                            ~~~~^^
+  File "/home/runner/work/hepta-runtime/hepta-runtime/runtime/hia/authoring/worker_terminal_failure_v1/qualify_worker.py", line 433, in main
+    report["cases"].append(run_case(case,args,sources,launcher,closure))
+                           ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/hepta-runtime/hepta-runtime/runtime/hia/authoring/worker_terminal_failure_v1/qualify_worker.py", line 269, in run_case
+    report["unit_loaded"]=loaded_original_unit(directory,bindings)
+                          ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/hepta-runtime/hepta-runtime/runtime/hia/authoring/worker_terminal_failure_v1/qualify_worker.py", line 176, in loaded_original_unit
+    origin_raw=p.capture(directory/"worker-release-cgroup.json")
+  File "/home/runner/work/hepta-runtime/hepta-runtime/runtime/hia/authoring/worker_terminal_failure_v1/protocol.py", line 57, in capture
+    if path.resolve(strict=True)!=path:
+       ~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/pathlib/__init__.py", line 938, in resolve
+    return self.with_segments(os.path.realpath(self, strict=strict))
+                              ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen posixpath>", line 457, in realpath
+FileNotFoundError: [Errno 2] No such file or directory: '/home/runner/work/_temp/hia-worker-hosted-comparison/formal/failed/state/jobs/a205-worker-failed-a07556888ff94e6b/worker-release-cgroup.json'

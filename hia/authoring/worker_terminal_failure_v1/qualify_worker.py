@@ -193,6 +193,19 @@ def loaded_original_unit(directory, bindings):
         "properties":properties,"origin_sha256":sha(origin_raw),"request_file_sha256":sha(request_raw),
         "original_binding_rechecked":True,"lease_release_authorized":False}
 
+def wait_loaded_original_unit(directory, bindings, finish):
+    """Wait for the original supervisor's atomic publication within its wait budget.
+
+    START_CODE acknowledges systemd ownership before the supervisor publishes
+    its cgroup origin. Absence is only a pending observation: it grants no unit
+    authority and never changes the original terminal-wait deadline.
+    """
+    while time.monotonic()<finish:
+        if (directory/"worker-release-cgroup.json").exists():
+            return loaded_original_unit(directory,bindings)
+        time.sleep(0.05)
+    raise TimeoutError("original loaded unit origin was not published within the original wait budget")
+
 def run_case(case,args,sources,launcher,closure):
     root=args.output/case;root.mkdir(mode=0o700)
     state=root/"state";state.mkdir(mode=0o700)
@@ -266,8 +279,8 @@ def run_case(case,args,sources,launcher,closure):
         custody=p.decode(p.capture(directory/"worker-terminal-custody.json"))
         keeper_fd=pidfd_original(custody)
         report["keeper"]=custody
-        report["unit_loaded"]=loaded_original_unit(directory,bindings)
         finish=time.monotonic()+timeout+12
+        report["unit_loaded"]=wait_loaded_original_unit(directory,bindings,finish)
         cancel_sent=False
         while time.monotonic()<finish:
             if case=="cancelled" and not cancel_sent and (directory/"child.json").exists():
