@@ -105,7 +105,8 @@ def derive(role, raw):
              '        def fixture_open(path, *, manifest_sha256):\n'
              '            require(Path(path) == fixture and pin(read(fixture))["sha256"] == manifest_sha256,\n'
              '                    "registered current entropy fixture differs")\n'
-             '            return registry.open(fixture)\n'),
+             '            require(str(fixture) in registry.products, "current entropy source registration differs")\n'
+             '            return compiler.open_module(fixture)\n'),
             ('        require(restored == original_profile, "authority profile changed outside current image identities")\n',
              '        for key in ("compiler_custody", "compiler_custody_sha256", "compiler_mode"):\n'
              '            del restored[key]\n'
@@ -128,8 +129,37 @@ def derive(role, raw):
              '        put(output / "PACKER_SOURCE_RELATION.json", relation)\n'),
             ('        manifest, opener, packer_record = independent_compile(compiler, generated)\n',
              '        opener = lambda: registry.open(manifest)\n'),
+            ('        with opener() as packer:\n'
+             '            code, entire_output, workspace = packer.invoke_raw(frame, output_capacity=8 << 20,\n'
+             '                workspace_capacity=1 << 20, output_fill=0xcc, workspace_fill=0xa7)\n',
+             '        observed_packer_calls, builder_packer_calls = 0, 0\n'
+             '        packing_pid = os.getpid()\n'
+             '        with opener() as packer:\n'
+             '            original_packer_entry = packer._entry\n'
+             '            def observed_packer_entry(*arguments):\n'
+             '                nonlocal observed_packer_calls\n'
+             '                observed_packer_calls += 1\n'
+             '                return original_packer_entry(*arguments)\n'
+             '            packer._entry = observed_packer_entry\n'
+             '            builder_packer_calls += 1\n'
+             '            code, entire_output, workspace = packer.invoke_raw(frame, output_capacity=8 << 20,\n'
+             '                workspace_capacity=1 << 20, output_fill=0xcc, workspace_fill=0xa7)\n'
+             '        require(observed_packer_calls == builder_packer_calls == 1 and os.getpid() == packing_pid,\n'
+             '                "initial complete packer call observation differs")\n'),
+            ('        inspection = layout.validate_authority_layout(executable, frame, profile, provenance)\n',
+             '        inspection = layout.validate_authority_layout(executable, frame, profile, provenance)\n'
+             '        initial_pack_call = {"pid": packing_pid, "code": code,\n'
+             '            "input_sha256": pin(frame)["sha256"], "output_sha256": pin(entire_output)["sha256"],\n'
+             '            "workspace_sha256": pin(workspace)["sha256"], "layout": inspection,\n'
+             '            "packer_manifest_sha256": pin(read(manifest))["sha256"],\n'
+             '            "complete_observed_packer_calls": observed_packer_calls,\n'
+             '            "builder_packer_calls": builder_packer_calls, "scope": "initial-complete-pack-only"}\n'
+             '        put(output / "pack/call.json", initial_pack_call)\n'),
             ('            source_binding=pin(compiler.binding_raw), compiler=compiler.identity, compiler_image=pin(read(compiler.compiler)),\n',
              '            source_binding=pin(compiler.binding_raw), compiler=compiler.identity, compiler_custody=compiler.bootstrap(),\n'),
+            ('            executable=pin(executable), exact_original_layout=inspection, mutations=mutations,\n',
+             '            executable=pin(executable), exact_original_layout=inspection, mutations=mutations,\n'
+             '            initial_pack_call=initial_pack_call, complete_initial_pack_buffers_retained=True,\n'),
         ]
     text = raw.decode()
     for before, after in edits:
