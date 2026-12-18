@@ -1,0 +1,105 @@
+{
+  "native_budget_changed": false,
+  "parent_commit": "ecf582a2400b9fa8d4fbc666e22325c1aa5e69da",
+  "schema": "hepta.runtime.current-loading-batch-source-relation.v1",
+  "sources": {
+    "hia/authoring/current_authority_g3/run_authority.py": {
+      "after": {
+        "bytes": 16910,
+        "sha256": "ceb5f1e9bc210f14029733fd45c08946f688b5761ee58c38731e13603940d2c5"
+      },
+      "before": {
+        "bytes": 15085,
+        "sha256": "c7e2e7cf962e7e580da6974b2726045c17b51f4bc95f00d8fb61280b67af4045"
+      },
+      "edits": [
+        {
+          "after": "            ('import copy\\n', 'import copy\\nfrom contextlib import ExitStack\\n'),\n",
+          "before": "",
+          "current_start_line": 99,
+          "original_start_line": 99
+        },
+        {
+          "after": "            ('                if path == fixture:\\n'\n             '                    return fixture_open(path, manifest_sha256=manifest_sha256)\\n'\n             '                require(path in manifests, \"unregistered actual authority manifest\")\\n'\n             '                return compiler.open_module(path)\\n',\n             '                require(path in batch_by_path and path not in used_batch,\\n'\n             '                        \"unregistered or repeated actual authority batch member\")\\n'\n             '                used_batch.add(path)\\n'\n             '                return batch_by_path[path]\\n'),\n            ('            body.run(types.SimpleNamespace(source_root=view, manifest=graph, fixture_manifest=fixture,\\n'\n             '                output=output / label, source_pins_sha256=None))\\n',\n             '            batch_paths = tuple(fixture if index == 7 else path\\n'\n             '                                for index, path in enumerate(manifests))\\n'\n             '            with ExitStack() as mapped_members:\\n'\n             '                batch = compiler.open_modules(batch_paths)\\n'\n             '                for member in batch:\\n'\n             '                    mapped_members.callback(member.close)\\n'\n             '                batch_by_path = dict(zip(batch_paths, batch, strict=True))\\n'\n             '                used_batch = set()\\n'\n             '                body.run(types.SimpleNamespace(source_root=view, manifest=graph, fixture_manifest=fixture,\\n'\n             '                    output=output / label, source_pins_sha256=None))\\n'\n             '                require(used_batch == set(batch_paths), \"incomplete actual authority loading batch\")\\n'),\n",
+          "before": "",
+          "current_start_line": 116,
+          "original_start_line": 115
+        }
+      ],
+      "whole_inverse_exact": true
+    },
+    "hia/scripts/public_current_member_compiler.py": {
+      "after": {
+        "bytes": 42327,
+        "sha256": "f0b2af85e4441d58a606f1efc3cc888d07ca7289406197ef5bc87e600908ef0f"
+      },
+      "before": {
+        "bytes": 41089,
+        "sha256": "9305d8ce826956a511dfddf2dcdbfbd3c8f1a98b30b14261911ba1bb51116df6"
+      },
+      "edits": [
+        {
+          "after": "        return self.open_modules((manifest_path,))[0]\n\n    def open_modules(self, manifest_paths):\n",
+          "before": "",
+          "current_start_line": 682,
+          "original_start_line": 682
+        },
+        {
+          "after": "        Both complete checks bracket this complete batch. Every member/producer\n        record is read before mapping and on return. All callbacks and the\n        descriptor exist only in these stack frames: no other operation borrows\n        them. No module is returned before the entire batch passes. This method\n        executes no target entry and never moves work outside its caller.\n",
+          "before": "        Repeated nested calls previously reread the entire cold/G3 tree nine\n        times per load. Both complete checks now bracket this single operation.\n        Each member/producer record is still read before mapping and on return.\n        The callback and descriptor exist only in this stack frame: compile,\n        admit_member, direct loader calls and other threads cannot borrow them.\n",
+          "current_start_line": 687,
+          "original_start_line": 684
+        },
+        {
+          "after": "        require(type(self) is CurrentPublicCompiler and getattr(self, \"_v2\", False) is True\n                and type(manifest_paths) in (list, tuple) and 0 < len(manifest_paths) <= 256,\n                \"a bounded explicit current member batch is required\")\n        paths = tuple(Path(path).absolute() for path in manifest_paths)\n        require(len(set(paths)) == len(paths), \"duplicate current member in loading batch\")\n",
+          "before": "",
+          "current_start_line": 693,
+          "original_start_line": 690
+        },
+        {
+          "after": "",
+          "before": "        path = Path(manifest_path).absolute()\n        raw = read(path)\n",
+          "current_start_line": 712,
+          "original_start_line": 704
+        },
+        {
+          "after": "        requests = []\n        for path in paths:\n            raw = read(path)\n            requests.append((path, raw, self._registered_checks(path, raw, admit_producer)))\n",
+          "before": "        metadata = self._registered_checks(path, raw, admit_producer)\n",
+          "current_start_line": 714,
+          "original_start_line": 708
+        },
+        {
+          "after": "        allocated = []\n        def construct(path, raw, metadata):\n            active, callbacks = True, 0\n            def admit_loader(actual_path, actual_raw, actual_metadata):\n                nonlocal callbacks\n                require(active and threading.get_ident() == thread and callbacks == 0,\n                        \"current native loading callback escaped its synchronous operation\")\n                require(actual_path == path and actual_raw == raw and actual_metadata == metadata\n                        and read(path) == raw\n                        and self._registered_checks(path, raw, admit_producer) == metadata,\n                        \"loader input differs from the actual admitted current member\")\n                callbacks += 1\n            # Keep the original class, exceptions, constructor code and mapping\n            # program. Only this per-member globals copy changes its callback.\n            namespace = dict(original_init.__globals__, _admit_current_custody=admit_loader)\n            constructor = types.FunctionType(original_init.__code__, namespace,\n                                             original_init.__name__, original_init.__defaults__)\n            constructor.__kwdefaults__ = original_init.__kwdefaults__\n            result = object.__new__(native_type)\n            allocated.append(result)\n            try:\n                constructor(result, path, manifest_sha256=pin(raw)[\"sha256\"])\n                require(callbacks == 1, \"original loader did not admit exactly one current member\")\n            finally:\n                active = False\n",
+          "before": "        active, callbacks = True, 0\n        def admit_loader(actual_path, actual_raw, actual_metadata):\n            nonlocal callbacks\n            require(active and threading.get_ident() == thread and callbacks == 0,\n                    \"current native loading callback escaped its synchronous operation\")\n            require(actual_path == path and actual_raw == raw and actual_metadata == metadata\n                    and read(path) == raw\n                    and self._registered_checks(path, raw, admit_producer) == metadata,\n                    \"loader input differs from the actual admitted current member\")\n            callbacks += 1\n        # Keep the same captured class, exception identities, constructor code,\n        # defaults and complete mapping program. Only this function's globals\n        # copy receives the private callback; no shared loader global is edited.\n        namespace = dict(original_init.__globals__, _admit_current_custody=admit_loader)\n        constructor = types.FunctionType(original_init.__code__, namespace,\n                                         original_init.__name__, original_init.__defaults__)\n        constructor.__kwdefaults__ = original_init.__kwdefaults__\n        result = object.__new__(native_type)\n",
+          "current_start_line": 719,
+          "original_start_line": 710
+        },
+        {
+          "after": "            for request in requests:\n                construct(*request)\n",
+          "before": "            constructor(result, path, manifest_sha256=pin(raw)[\"sha256\"])\n            require(callbacks == 1, \"original loader did not admit exactly one current member\")\n",
+          "current_start_line": 745,
+          "original_start_line": 729
+        },
+        {
+          "after": "                    and all(read(path) == raw and self._registered_checks(path, raw, admit_producer) == metadata\n                            for path, raw, metadata in requests),\n",
+          "before": "                    and read(path) == raw\n                    and self._registered_checks(path, raw, admit_producer) == metadata,\n",
+          "current_start_line": 749,
+          "original_start_line": 733
+        },
+        {
+          "after": "            return tuple(allocated)\n        except BaseException as failure:\n            cleanup_errors = []\n            for result in reversed(allocated):\n                if getattr(result, \"_address\", None) is not None:\n                    try:\n                        original_close(result)\n                    except BaseException as error:\n                        cleanup_errors.append(error)\n            if cleanup_errors:\n                raise BaseExceptionGroup(\"current loading failed and mappings could not all close\",\n                                         [failure, *cleanup_errors]) from failure\n",
+          "before": "            return result\n        except BaseException:\n            if getattr(result, \"_address\", None) is not None:\n                original_close(result)\n",
+          "current_start_line": 752,
+          "original_start_line": 736
+        },
+        {
+          "after": "",
+          "before": "        finally:\n            active = False\n",
+          "current_start_line": 765,
+          "original_start_line": 741
+        }
+      ],
+      "whole_inverse_exact": true
+    }
+  }
+}

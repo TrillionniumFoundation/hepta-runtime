@@ -203,6 +203,71 @@ class AuthorityReplayControls(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'actual-entry failure'):
             self.run_pack_observation(fail=True)
 
+    def run_serial_batch(self, mode='complete'):
+        from contextlib import ExitStack
+        raw, _ = replay.derive('serial', self.source('serial'))
+        qualify = self.function(raw, 'qualify')
+        execute = next(node for node in ast.walk(qualify)
+                       if isinstance(node, ast.FunctionDef) and node.name == 'execute_body')
+        paths = [Path('/synthetic/member-%d.json' % i) for i in range(9)]
+        fixture = Path('/synthetic/fixture.json')
+        expected = tuple(fixture if i == 7 else path for i, path in enumerate(paths))
+        class Module:
+            def __init__(self):
+                self.closed = 0
+            def close(self):
+                self.closed += 1
+        values = tuple(Module() for _ in expected)
+        compiler = types.SimpleNamespace(open_modules=mock.Mock(return_value=values))
+        checks = []
+        def run(args):
+            bridge = sys.modules['current_authority_candidate_adapter']
+            selected = expected if mode == 'complete' else expected[:8]
+            for path in selected:
+                result = bridge.NativeModule(path, manifest_sha256=replay.pin(b'exact bytes')['sha256'])
+                self.assertIs(result, values[expected.index(path)])
+            if mode == 'exception':
+                raise RuntimeError('actual original body failed')
+            if mode == 'repeat':
+                bridge.NativeModule(expected[0], manifest_sha256=replay.pin(b'exact bytes')['sha256'])
+        namespace = dict(recheck=lambda: checks.append(True), types=types, Path=Path,
+            require=replay.require, pin=replay.pin, read=lambda p: b'exact bytes',
+            compiler=compiler, manifests=paths, fixture=fixture, sys=sys,
+            root=Path('/synthetic/runtime'), view=Path('/synthetic/view'),
+            CASE='tests/hia_native/caller_owner_export', support_path=Path('/synthetic/native_support.py'),
+            graph=Path('/synthetic/graph.json'), output=Path('/synthetic/output'),
+            ExitStack=ExitStack, module=lambda *args: types.SimpleNamespace(run=run))
+        exec(compile(ast.fix_missing_locations(ast.Module(body=[copy.deepcopy(execute)], type_ignores=[])),
+                     '<actual-derived-timed-body>', 'exec'), namespace)
+        with mock.patch.dict(sys.modules):
+            try:
+                namespace['execute_body']('native')
+            finally:
+                compiler.open_modules.assert_called_once_with(expected)
+                self.assertTrue(all(item.closed == 1 for item in values))
+        self.assertEqual(len(checks), 2)
+
+    def test_batch_admission_remains_inside_the_original_timed_child(self):
+        raw, _ = replay.derive('serial', self.source('serial'))
+        qualify = self.function(raw, 'qualify')
+        execute = next(node for node in ast.walk(qualify)
+                       if isinstance(node, ast.FunctionDef) and node.name == 'execute_body')
+        batches = [node for node in ast.walk(qualify) if isinstance(node, ast.Call)
+                   and isinstance(node.func, ast.Attribute) and node.func.attr == 'open_modules']
+        self.assertEqual(len(batches), 1)
+        self.assertLess(execute.lineno, batches[0].lineno)
+        self.assertGreater(execute.end_lineno, batches[0].end_lineno)
+        self.run_serial_batch()
+
+    def test_serial_body_failure_closes_all_prepared_batch_members(self):
+        with self.assertRaisesRegex(RuntimeError, 'original body failed'):
+            self.run_serial_batch('exception')
+
+    def test_missing_or_repeated_semantic_consumer_member_refuses_and_closes(self):
+        for mode in ('missing', 'repeat'):
+            with self.subTest(mode=mode), self.assertRaisesRegex(ValueError, 'batch'):
+                self.run_serial_batch(mode)
+
 
 if __name__ == '__main__':
     unittest.main()

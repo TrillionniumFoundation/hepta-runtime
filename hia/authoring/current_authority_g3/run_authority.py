@@ -97,6 +97,7 @@ def derive(role, raw):
     ]
     if role == 'serial':
         edits += [
+            ('import copy\n', 'import copy\nfrom contextlib import ExitStack\n'),
             ('hepta.runtime.current-authority-serial-candidate.v1', 'hepta.runtime.current-authority-serial-candidate.v2'),
             ('        fixture, fixture_open, fixture_record = build_fixture(compiler, root / REFERENCE / FIXTURE)\n',
              '        registry = compiler.authority_sources(output / "source-registry")\n'
@@ -113,6 +114,27 @@ def derive(role, raw):
              '        require(restored == original_profile, "authority profile changed outside current image identities")\n'),
             ('            compiler_image=pin(read(compiler.compiler)), original_inputs=inputs,\n',
              '            compiler_custody=compiler.bootstrap(), original_inputs=inputs,\n'),
+            ('                if path == fixture:\n'
+             '                    return fixture_open(path, manifest_sha256=manifest_sha256)\n'
+             '                require(path in manifests, "unregistered actual authority manifest")\n'
+             '                return compiler.open_module(path)\n',
+             '                require(path in batch_by_path and path not in used_batch,\n'
+             '                        "unregistered or repeated actual authority batch member")\n'
+             '                used_batch.add(path)\n'
+             '                return batch_by_path[path]\n'),
+            ('            body.run(types.SimpleNamespace(source_root=view, manifest=graph, fixture_manifest=fixture,\n'
+             '                output=output / label, source_pins_sha256=None))\n',
+             '            batch_paths = tuple(fixture if index == 7 else path\n'
+             '                                for index, path in enumerate(manifests))\n'
+             '            with ExitStack() as mapped_members:\n'
+             '                batch = compiler.open_modules(batch_paths)\n'
+             '                for member in batch:\n'
+             '                    mapped_members.callback(member.close)\n'
+             '                batch_by_path = dict(zip(batch_paths, batch, strict=True))\n'
+             '                used_batch = set()\n'
+             '                body.run(types.SimpleNamespace(source_root=view, manifest=graph, fixture_manifest=fixture,\n'
+             '                    output=output / label, source_pins_sha256=None))\n'
+             '                require(used_batch == set(batch_paths), "incomplete actual authority loading batch")\n'),
         ]
     else:
         edits += [
