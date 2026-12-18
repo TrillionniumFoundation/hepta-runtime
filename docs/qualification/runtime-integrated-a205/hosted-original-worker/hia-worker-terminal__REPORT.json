@@ -1,0 +1,91 @@
+{
+  "cold_qualified": false,
+  "cross_boot_qualified": false,
+  "default_route_enabled": false,
+  "environment_sha256": "9b6018c4f75e3f3871542b9ee1c81ea80f0e3974f8e2977977769698efc751e7",
+  "error": "ValueError: actual qualification step failed: formal-worker",
+  "full_hia_business_worker_qualified": false,
+  "hepta": {
+    "commit": "e8135d70116bd9894dd738e5cf7aca4a6b6cdca9",
+    "tree": "ccb182c5a9906b2f33d0c3c877ad20bc0b253906"
+  },
+  "installed_production_lease_consumed": false,
+  "runtime": {
+    "commit": "37e27a0618556ecb2d95fb35c4d1a47c49ecdf8e",
+    "tree": "0083806f652eed4041ebd3ef06fb07c228b777b4"
+  },
+  "schema": "hepta.runtime.worker-hosted-qualification.v1",
+  "status": "FAILED",
+  "steps": [
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "/home/runner/work/hepta-runtime/hepta-runtime/runtime/hia/authoring/worker_terminal_failure_v1/support.py",
+        "--runtime",
+        "/home/runner/work/hepta-runtime/hepta-runtime/runtime",
+        "--hepta",
+        "/home/runner/work/hepta-runtime/hepta-runtime/Hepta",
+        "--bootstrap",
+        "/home/runner/work/_temp/hia-worker-terminal/bootstrap",
+        "--output",
+        "/home/runner/work/_temp/hia-worker-terminal/terminal"
+      ],
+      "exit": 0,
+      "log_sha256": "d38242a11af423ff1d4112117acb6b98b034c4af8c2a91859305dbeda7734eb2",
+      "name": "terminal-build",
+      "seconds": 1.0156130800000014,
+      "status": "PASS",
+      "timeout_seconds": 600
+    },
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "/home/runner/work/hepta-runtime/hepta-runtime/Hepta/tools/build_hia_installed_release_ledger_candidate.py",
+        "--compiler",
+        "/home/runner/work/_temp/hia-worker-terminal/bootstrap/B3.image.bin",
+        "--compiler-sha256",
+        "515c38463d19e40c88f136b70386902d5dfc9b6cc7ca8ddd2f18bee7a702aa3a",
+        "--source",
+        "/home/runner/work/hepta-runtime/hepta-runtime/Hepta/examples/hia_bootstrap/installed_release_ledger.hepta",
+        "--source-sha256",
+        "699fc626434ab5420a938e6565a05e8c71f2add1697e2c970908b331b48eb46d",
+        "--output",
+        "/home/runner/work/_temp/hia-worker-terminal/ledger"
+      ],
+      "exit": 0,
+      "log_sha256": "84ca2fdfa12d8850b90eb02eadd4bd0d20997631ea6596f3d78d64319f7c3122",
+      "name": "ledger-build",
+      "seconds": 0.2643943710000016,
+      "status": "PASS",
+      "timeout_seconds": 600
+    },
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/hepta-runtime/hepta-runtime/runtime/hia/authoring/worker_terminal_failure_v1/qualify_worker.py",
+        "--runtime",
+        "/home/runner/work/hepta-runtime/hepta-runtime/runtime",
+        "--hepta",
+        "/home/runner/work/hepta-runtime/hepta-runtime/Hepta",
+        "--terminal-candidate",
+        "/home/runner/work/_temp/hia-worker-terminal/terminal",
+        "--ledger-image",
+        "/home/runner/work/_temp/hia-worker-terminal/ledger/installed-release-ledger.image.bin",
+        "--output",
+        "/home/runner/work/_temp/hia-worker-terminal/formal"
+      ],
+      "exit": 1,
+      "log_sha256": "ad4c65648262b0c64deebe9cd20a3de9011712a1766558b8ba87c8338095ad79",
+      "name": "formal-worker",
+      "seconds": 0.6148920910000015,
+      "status": "FAILED",
+      "timeout_seconds": 600
+    }
+  ],
+  "whole_stack_closure": false
+}

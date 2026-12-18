@@ -24,6 +24,12 @@ import types
 
 UPSTREAM = 'authoring/public_hia_service_upstream'
 MANIFEST = 'native/public_hia_service_external_sources.json'
+CURRENT_SCHEMA = 'hepta.runtime.public-hia-service-external-sources.v2'
+CURRENT_PROFILE = 'current-core-twelve-tool-v1'
+CURRENT_UPSTREAM = 'authoring/public_hia_service_current'
+CURRENT_CONTRACT = 'docs/HIA_MCP_CURRENT_AUTHOR_SOURCES_V1.json'
+CURRENT_STATE_AUTHOR = 'authoring/public_hia_worker_current/author_inherited_state.py'
+CURRENT_STATE_NAME = 'mcp_service_inherited_controller_state_current_v1'
 STATE_AUTHOR = 'authoring/public_hia_worker_v1/author_inherited_state.py'
 STATE_NAME = 'mcp_service_inherited_controller_state_v1'
 SERVICE_ROLES = ('bootstrap', 'setup', 'stream', 'dispatch', 'transport',
@@ -94,8 +100,94 @@ def require_absent(path):
     raise ValueError('an author input required to be absent exists: ' + str(path))
 
 
+def source_profile(manifest):
+    schema = manifest.get('schema')
+    if schema == 'hepta.runtime.public-hia-service-external-sources.v1':
+        require(manifest.get('retained_prefix') == UPSTREAM,
+                'original retained source prefix differs')
+        return None
+    require(schema == CURRENT_SCHEMA and manifest.get('profile') == CURRENT_PROFILE
+            and manifest.get('retained_prefix') == CURRENT_UPSTREAM,
+            'explicit current service source profile differs')
+    return CURRENT_PROFILE
+
+
+def source_prefix(manifest):
+    return CURRENT_UPSTREAM if source_profile(manifest) else UPSTREAM
+
+
+def state_profile(manifest):
+    return ((CURRENT_STATE_AUTHOR, CURRENT_STATE_NAME) if source_profile(manifest)
+            else (STATE_AUTHOR, STATE_NAME))
+
+
+def current_author_contract(manifest, before):
+    """Bind the new author domain to a contract in the exact compiler source F.
+
+    The legacy 215-member profile is separate. A current manifest cannot obtain
+    admission by changing that count or by advertising a newer catalog alone.
+    Its complete member set and all 64 role paths come from the current Hepta
+    source contract; same-compiler admission also binds that contract's bytes.
+    """
+    require(source_profile(manifest) == CURRENT_PROFILE,
+            'current author contract requires its explicit source profile')
+    require(CURRENT_CONTRACT in before and manifest.get('current_author_contract')
+            == {'path': CURRENT_CONTRACT, **pin(before[CURRENT_CONTRACT])},
+            'current author contract binding differs')
+    contract = json.loads(before[CURRENT_CONTRACT], object_pairs_hook=unique)
+    require(contract.get('schema') == 'hepta.hia.mcp-current-author-sources.v1'
+            and type(contract.get('files')) is dict,
+            'current Hepta author contract schema differs')
+    members = contract['files']
+    require(type(contract.get('source_file_count')) is int
+            and contract['source_file_count'] == len(members)
+            and CURRENT_CONTRACT not in members
+            and 'docs/HIA_SELFHOST_CORE_SUPPORT.json' not in members,
+            'current author source member count or self-reference differs')
+    require(contract.get('external_runtime_adapters') == sorted(UPSTREAM_ADAPTERS)
+            and manifest.get('runtime_adapters') == sorted(UPSTREAM_ADAPTERS)
+            and not (set(members) & UPSTREAM_ADAPTERS),
+            'current source and Runtime adapter domains overlap or differ')
+    require(set(manifest['files']) == set(members) | UPSTREAM_ADAPTERS | {CURRENT_CONTRACT}
+            and type(manifest.get('source_file_count')) is int
+            and manifest['source_file_count'] == len(manifest['files']),
+            'complete current author member domain differs')
+    for name, expected in members.items():
+        require(type(expected) is dict and set(expected) == {'bytes', 'sha256', 'mode'}
+                and expected == manifest['files'][name]
+                and pin(before[name]) == {key: expected[key] for key in ('bytes', 'sha256')},
+                'current Hepta author member differs: ' + name)
+    require(contract.get('absent_inputs') == manifest.get('absent_inputs')
+            == ['hepta/_data/native/default/full_cost/pin.json'],
+            'current absent author input domain differs')
+    closure = contract.get('author_closure', {})
+    expected_roles = {'service:' + role for role in (*SERVICE_ROLES[:-2], 'packer')}
+    expected_roles.update('bridge:' + role for role in (*BRIDGE_ROLES, 'packer'))
+    expected_roles.update('audit:' + role for role in (*AUDIT_ROLES, 'packer'))
+    require(closure.get('entry') == 'tools/hia_mcp_author_closure.py'
+            and closure.get('function') == 'current_component_sources'
+            and closure.get('canonical_role_count') == 64
+            and closure.get('canonical_unique_sources') == 62
+            and type(closure.get('roles')) is dict
+            and set(closure['roles']) == expected_roles
+            and len(set(closure['roles'].values())) == 62
+            and set(closure['roles'].values()) <= set(members)
+            and closure.get('supplemental_sources')
+                == ['examples/hia_bootstrap/mcp_service_http_session.hepta']
+            and set(closure['supplemental_sources']) <= set(members),
+            'current complete role or supplemental source domain differs')
+    state_author, state_name = state_profile(manifest)
+    require(set(manifest['runtime_files']) == {
+                state_author, PAIR_AUTHOR, PAIR_HELPER,
+                'native/jobs_audit_inode_append_intent.hepta',
+                *('native/' + state_name + suffix
+                  for suffix in ('.hepta', '.pseudo', '.composition.json')),
+            }, 'current Runtime author input domain differs')
+    return contract
+
+
 def admit(root, manifest):
-    upstream = root / UPSTREAM
+    upstream = root / source_prefix(manifest)
     missing = manifest.get('absent_inputs', [])
     require(isinstance(missing, list) and missing == sorted(set(missing)),
             'absent author input domain differs')
@@ -356,7 +448,9 @@ def admit_authors(root, folder, *, external_sources=MANIFEST):
     manifest_raw = read_regular(manifest_path)
     manifest = json.loads(manifest_raw, object_pairs_hook=unique)
     before = admit(root, manifest)
-    upstream = root / UPSTREAM
+    profile = source_profile(manifest)
+    contract = current_author_contract(manifest, before) if profile else None
+    upstream = root / source_prefix(manifest)
     captured_authors = CapturedAuthors(upstream, before, manifest.get('absent_inputs', []))
     captured_authors.install()
     sys.dont_write_bytecode = True
@@ -370,11 +464,27 @@ def admit_authors(root, folder, *, external_sources=MANIFEST):
             'complete original request audit adapter differs')
     for name, raw in sealed.outputs(upstream).items():
         require(raw == before[name], 'sealed bootstrap complete source inverse differs: ' + name)
-    author = load_module('_hia_public_inherited_state', root / STATE_AUTHOR,
-                         before['runtime:' + STATE_AUTHOR])
+    state_author, _ = state_profile(manifest)
+    author = load_module('_hia_public_inherited_state', root / state_author,
+                         before['runtime:' + state_author])
     for name, raw in author.outputs(upstream).items():
         require(raw == before['runtime:native/' + name], 'inherited state source inverse differs: ' + name)
-    original_sources, original_roles = original_component_sources()
+    supplemental = {}
+    if profile:
+        from tools.hia_mcp_author_closure import (current_component_sources,
+                                                 current_supplemental_sources)
+        original_sources, original_roles = current_component_sources()
+        supplemental = current_supplemental_sources()
+        require(original_roles == contract['author_closure']['roles']
+                and len(original_sources) == 62
+                and set(original_sources) == set(original_roles.values()),
+                'actual current canonical component domain differs')
+        require(sorted(supplemental) == contract['author_closure']['supplemental_sources'],
+                'actual current supplemental author domain differs')
+        for relative, raw in supplemental.items():
+            require(raw == before[relative], 'current supplemental author differs: ' + relative)
+    else:
+        original_sources, original_roles = original_component_sources()
     for relative, raw in original_sources.items():
         require(relative in before and raw == before[relative],
                 'complete original component author differs: ' + relative)
@@ -382,8 +492,12 @@ def admit_authors(root, folder, *, external_sources=MANIFEST):
     folder.mkdir(mode=0o700)
     result = {'schema': 'hepta.runtime.public-service-complete-authors.v1',
               'source_manifest': pin(manifest_raw), 'templates': {}, 'loaded_sources': {},
+              'source_profile': profile, 'retained_prefix': source_prefix(manifest),
               'original_component_roles': original_roles,
               'original_components': {name: pin(raw) for name, raw in original_sources.items()}}
+    if profile:
+        result['current_author_contract'] = manifest['current_author_contract']
+        result['supplemental_sources'] = {name: pin(raw) for name, raw in supplemental.items()}
     for label, module in (('service', service), ('job_bridge', bridge), ('request_audit', audit)):
         path = 'examples/hia_bootstrap/mcp_' + label + '_packer.hepta'
         document = bridge.document if label == 'job_bridge' else service.document
@@ -410,7 +524,8 @@ def admit_authors(root, folder, *, external_sources=MANIFEST):
                 result['loaded_sources'][relative] = pin(before[relative])
     require(admit(root, manifest) == before and read_regular(manifest_path) == manifest_raw,
             'complete author source inputs changed')
-    result.update(status='COMPLETE_ORIGINAL_AUTHORS_REPRODUCED',
+    result.update(status=('COMPLETE_CURRENT_AUTHORS_REPRODUCED' if profile
+                          else 'COMPLETE_ORIGINAL_AUTHORS_REPRODUCED'),
                   sealed_bootstrap_inverse_exact=True, inherited_state_inverse_exact=True,
                   all_three_original_packers_exact=True,
                   all_64_original_component_authors_exact=True,
@@ -421,7 +536,7 @@ def admit_authors(root, folder, *, external_sources=MANIFEST):
     print(json.dumps({'status': result['status'], 'report': pin((folder/'authors.json').read_bytes())}))
 
 
-def prepare_authors(root, folder, manifest_pin, *, external_sources=MANIFEST):
+def prepare_authors(root, folder, manifest_pin, *, external_sources=MANIFEST, expected_profile=None):
     """Keep retained author modules out of the caller's compiler environment."""
     target = folder/'authors'
     command = [sys.executable, '-I', '-B', str(Path(__file__).resolve()),
@@ -435,8 +550,12 @@ def prepare_authors(root, folder, manifest_pin, *, external_sources=MANIFEST):
     raw = (target/'authors.json').read_bytes()
     response = json.loads(process.stdout, object_pairs_hook=unique)
     result = json.loads(raw, object_pairs_hook=unique)
-    require(response == {'status':'COMPLETE_ORIGINAL_AUTHORS_REPRODUCED', 'report':pin(raw)}
-            and result['source_manifest'] == manifest_pin, 'actual author receipt differs')
+    expected_status = ('COMPLETE_CURRENT_AUTHORS_REPRODUCED' if expected_profile
+                       else 'COMPLETE_ORIGINAL_AUTHORS_REPRODUCED')
+    require(expected_profile in (None, CURRENT_PROFILE)
+            and response == {'status':expected_status, 'report':pin(raw)}
+            and result['source_manifest'] == manifest_pin
+            and result['source_profile'] == expected_profile, 'actual author receipt differs')
     templates = {}
     require(set(result['templates']) == {'service', 'job_bridge', 'request_audit'},
             'complete template domain differs')
@@ -571,6 +690,8 @@ def admit_same_compiler_source(manifest, before, build):
             'service sources and compiler do not have the same source commit/tree')
     require(set(manifest.get('runtime_adapters', [])) == UPSTREAM_ADAPTERS,
             'complete runtime service adapter domain differs')
+    if source_profile(manifest):
+        current_author_contract(manifest, before)
     checked = {}
     for relative, expected in manifest['files'].items():
         if relative in UPSTREAM_ADAPTERS:
@@ -596,10 +717,12 @@ def build_service(root, build, folder, *, external_sources=MANIFEST):
     manifest_path = selected_manifest_path(root, external_sources)
     manifest_raw = read_regular(manifest_path)
     manifest = json.loads(manifest_raw, object_pairs_hook=unique)
-    require(manifest['schema'] == 'hepta.runtime.public-hia-service-external-sources.v1'
-            and len(manifest['files']) == 215, 'external source closure domain differs')
+    profile = source_profile(manifest)
+    require(profile or len(manifest['files']) == 215, 'external source closure domain differs')
     before = admit(root, manifest)
-    upstream = root / UPSTREAM
+    prefix_path = source_prefix(manifest)
+    upstream = root / prefix_path
+    _, state_name = state_profile(manifest)
     source_relation = admit_same_compiler_source(manifest, before, build)
     compiler = build.bootstrap()
     compiler_pin = pin(compiler.read_bytes())
@@ -607,6 +730,7 @@ def build_service(root, build, folder, *, external_sources=MANIFEST):
     report = {'schema': 'hepta.runtime.public-hia-service-fresh-build.v1',
         'status': 'INCOMPLETE', 'fresh_role_count': 0, 'runtime_hia_image_instances': 0,
         'source_manifest': pin(manifest_raw), 'upstream_reviewed_source': manifest['reviewed_source'],
+        'source_profile': profile, 'retained_prefix': prefix_path,
         'compiler_dependency': build.identity, 'compiler': compiler_pin,
         'source_compiler_relation': source_relation,
         'sources': {name: pin(raw) for name, raw in before.items()},
@@ -614,7 +738,8 @@ def build_service(root, build, folder, *, external_sources=MANIFEST):
         'whole_cold_qualified': False, 'public_behavior_qualified': False}
     try:
         authors, templates = prepare_authors(root, folder, pin(manifest_raw),
-                                             external_sources=external_sources)
+                                             external_sources=external_sources,
+                                             expected_profile=profile)
         report['authors'] = authors
         paired_sources, paired = prepare_paired_inner(root, build, folder, before)
         report['paired_audit_intent'] = paired
@@ -640,7 +765,7 @@ def build_service(root, build, folder, *, external_sources=MANIFEST):
         for role in (*BRIDGE_ROLES, 'packer'):
             path = authors['bridge_paths'][role]
             require(path in before, 'unbound original bridge source')
-            physical, relative = upstream/path, UPSTREAM+'/'+path
+            physical, relative = upstream/path, prefix_path+'/'+path
             if role in paired_sources:
                 physical = paired_sources[role]
                 relative = 'derived/current-audit-intent-inner/' + physical.name
@@ -654,17 +779,17 @@ def build_service(root, build, folder, *, external_sources=MANIFEST):
         audit_images = {}
         for role in (*AUDIT_ROLES, 'packer'):
             path = 'examples/hia_bootstrap/mcp_request_audit_' + role + '.hepta'
-            audit_images[role] = compile_role('audit', role, upstream/path, UPSTREAM+'/'+path)
+            audit_images[role] = compile_role('audit', role, upstream/path, prefix_path+'/'+path)
         _, audit_elf, report['composites']['audit'] = compose(folder, 'mcp-request-audit', templates['request_audit'],
             AUDIT_ROLES, audit_images, b'HIARAU05', 16 << 20)
         images = {'bridge': bridge_elf, 'audit': audit_elf}
         for role in (*SERVICE_ROLES[:-2], 'packer'):
             path = authors['service_paths'][role]
             require(path in before, 'unbound original service source')
-            relative = UPSTREAM + '/' + path
+            relative = prefix_path + '/' + path
             physical = upstream/path
             if role == 'state':
-                relative = 'native/' + STATE_NAME + '.hepta'
+                relative = 'native/' + state_name + '.hepta'
                 physical = root/relative
             images[role] = compile_role('service', role, physical, relative)
         executable, elf, report['composites']['service'] = compose(folder, 'mcp-service', templates['service'],

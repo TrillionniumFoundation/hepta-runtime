@@ -1,0 +1,151 @@
+{
+  "schema": "runtime.a205.local-rust-gates.v1",
+  "source_sha": "dca160a9c86a6970ad31ebf662b6900d541fbbee",
+  "source_tree": "8a56661a65e54ec073e9b1dcd047ba3738fb34f5",
+  "cargo_lock_sha256": "1509860cac0e7f26e6a845edfec1c87ae3bd92380ecaa357457e5263e861d631",
+  "CARGO_BUILD_JOBS": 2,
+  "CARGO_INCREMENTAL": 0,
+  "profile_overrides": false,
+  "host_scope": "desktop Linux; does not qualify macOS or installed production",
+  "steps": [
+    {
+      "name": "format",
+      "command": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit": 0,
+      "seconds": 5.867,
+      "log": "/home/qian-qi/hia-runtime-a205-validation/dca160a9/format.log"
+    },
+    {
+      "name": "focused-all-features",
+      "command": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "nextest",
+        "run",
+        "--locked",
+        "--lib",
+        "--all-features",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "-E",
+        "test(hia_release_owner::tests::) | test(capacity_tests::) | test(archive_store::descriptor_tests::) | test(weight_native::tests::) | test(runtime::config::)"
+      ],
+      "exit": 0,
+      "seconds": 1562.041,
+      "log": "/home/qian-qi/hia-runtime-a205-validation/dca160a9/focused-all-features.log"
+    },
+    {
+      "name": "check-all-features",
+      "command": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "check",
+        "--locked",
+        "--all-targets",
+        "--all-features"
+      ],
+      "exit": 0,
+      "seconds": 150.54,
+      "log": "/home/qian-qi/hia-runtime-a205-validation/dca160a9/check-all-features.log"
+    },
+    {
+      "name": "check-no-default-features",
+      "command": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "check",
+        "--locked",
+        "--all-targets",
+        "--no-default-features"
+      ],
+      "exit": 0,
+      "seconds": 92.216,
+      "log": "/home/qian-qi/hia-runtime-a205-validation/dca160a9/check-no-default-features.log"
+    },
+    {
+      "name": "clippy-all-features",
+      "command": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--all-targets",
+        "--all-features",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit": 0,
+      "seconds": 94.811,
+      "log": "/home/qian-qi/hia-runtime-a205-validation/dca160a9/clippy-all-features.log"
+    },
+    {
+      "name": "clippy-no-default-features",
+      "command": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--all-targets",
+        "--no-default-features",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit": 0,
+      "seconds": 95.358,
+      "log": "/home/qian-qi/hia-runtime-a205-validation/dca160a9/clippy-no-default-features.log"
+    },
+    {
+      "name": "nextest-all-features",
+      "command": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "nextest",
+        "run",
+        "--locked",
+        "--all-targets",
+        "--all-features",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast"
+      ],
+      "exit": 0,
+      "seconds": 3615.949,
+      "log": "/home/qian-qi/hia-runtime-a205-validation/dca160a9/nextest-all-features.log"
+    },
+    {
+      "name": "nextest-no-default-features",
+      "command": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "nextest",
+        "run",
+        "--locked",
+        "--all-targets",
+        "--no-default-features",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast"
+      ],
+      "exit": 0,
+      "seconds": 4449.877,
+      "log": "/home/qian-qi/hia-runtime-a205-validation/dca160a9/nextest-no-default-features.log"
+    }
+  ],
+  "status": "RUNNING"
+}
