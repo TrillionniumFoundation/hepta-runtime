@@ -4,9 +4,11 @@
 
 The [actual stdio MCP chain](actual-mcp-agent-chain-v2/results/RESULT_ZH.md) passed on the complete fit53 model: inspection/readback, native semantic replay, one ridge plan, exact 98-word F32 mapping, qualified HIA CLI owner, 128 complete paired T6 episodes, gate rejection and exact parent restoration. The exposed fixed sample gained about 0.301875 utility; the unchanged HIA statistical gate returned 0 and admission remains false. Full original traces, the numeric-thread failure, two independent reviews and exact restoration are preserved in the private archive identified with the results. This is native Rust MCP planning plus the existing HIA CLI research owner.
 
-The separate [operator-configured native MCP route](native-mcp-hia-route-v1/ROUTE_SCOPE_ZH.md) was frozen at d33da477 before its build/focused tests and full-checkpoint byte qualification. It directly reuses the same owner and journal; its validation is pending and does not alter the prior result. No production configuration or service was changed.
+The [operator-configured native MCP HIA route](native-mcp-hia-route-v1/results/RESULT_ZH.md) now passed its separate exact-source qualification: 24 targeted tests under each feature configuration and 20 actual stdio calls across seven sessions, nine expected refusals, complete 98-word checkpoint edits and exact HIA/Rust restoration. The original owner and journal are reused. This stage made zero new Actor, planner, quality, gate or statistical calls. All seven sessions exited and their readers joined; their recorded -9 exits used the original client close fallback, so graceful native SIGTERM shutdown remains unqualified. No production configuration or service changed. This tested the old c8d267 candidate, not the separately qualified later scientific candidate.
 
 Main 9c0ebc58 retains successful dca160a9 Linux full-feature suites, native macOS focused gates and required release evidence. The 659-file qualified research source differs in 40 files/missing paths, so those gates are not transferred to this PR or the HIA route. See the [complete source comparison](actual-mcp-agent-chain-v2/results/MAIN_GATE_SOURCE_COMPARISON.json).
+
+The [HIA capability audit](native-mcp-hia-route-v1/HIA_PLANNER_CAPABILITY_AUDIT_ZH.md) verified both the fixed 0ff780f compiler closure and the relevant latest Hepta main files. The reviewed Core/direct-emitter profile still has no float types or float arithmetic; ridge and shared trust-region solving remain Rust. A separate integer reachability component is planned without claiming an HIA float optimizer.
 
 ## Earlier owner and fixed-provider qualifications
 
@@ -70,7 +72,7 @@ and complete dependency closure without replacing the synthetic source snapshot.
 
 `source-frozen-v1` is the historical pre-build snapshot. Its original Rust source
 contains the two subsequently repaired defects and is not the current owner.
-Rust source for the earlier owner receipts is the formatted v2 snapshot. The later native-mcp-hia-route-v1 source has a separate 660-file freeze and pending qualifications. Old source freezes and receipts have not been rewritten.
+Rust source for the earlier owner receipts is the formatted v2 snapshot. The later native-mcp-hia-route-v1 source has a separate 660-file freeze and completed scoped qualifications, with full release gates still outstanding. Old source freezes and receipts have not been rewritten.
 
 ## Native contract and recovery
 
@@ -130,8 +132,9 @@ isolated desktop research directory. The threshold was not weakened.
 
 The original seal regression, owner fixture and one-slot synthetic chain have
 now run successfully, followed by the separate complete fit53 software chain.
-Configured dev-server format/check/clippy, both feature nextest configurations
-and release gates remain unexecuted. The fixed real-policy traces took WAIT six
+Configured dev-server format/check/clippy, both full feature nextest suites
+and release gates remain unexecuted for this exact research source. The separate
+native MCP route passed 24 targeted cohort/config tests in each feature configuration. The fixed real-policy traces took WAIT six
 times then SUBMIT_0, so this trained-model run did not dynamically exercise the provider's
 READ/due-completion/failure/REPAIR branches. A separately frozen [five-program
 software probe](fit53-provider-coverage-v1/RESULT_ZH.md) subsequently covered all
