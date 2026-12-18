@@ -224,7 +224,8 @@ class HostedWorkerQualificationTests(unittest.TestCase):
             self.assertIs(observed[name], False)
 
     def test_actual_git_identity_rejects_tracked_staged_and_untracked_changes(self):
-        for mutation in ("tracked", "staged", "untracked", "ignored", "different_commit"):
+        for mutation in ("tracked", "staged", "untracked", "ignored", "different_commit",
+                         "assume_unchanged", "skip_worktree"):
             with self.subTest(mutation=mutation), tempfile.TemporaryDirectory() as temporary:
                 repository, identity = git_fixture(Path(temporary))
                 self.assertEqual(gate.checkout(repository, identity)["commit"], identity)
@@ -234,6 +235,16 @@ class HostedWorkerQualificationTests(unittest.TestCase):
                     (repository / "extra.py").write_text("unexpected input\n")
                     if mutation == "ignored":
                         (repository / ".git/info/exclude").write_text("extra.py\n")
+                elif mutation in ("assume_unchanged", "skip_worktree"):
+                    flag = "--assume-unchanged" if mutation == "assume_unchanged" else "--skip-worktree"
+                    subprocess.run(["git", "-C", str(repository), "update-index", flag, "input.txt"],
+                                   check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                    original_size = (repository / "input.txt").stat().st_size
+                    (repository / "input.txt").write_text("modified source\n")
+                    self.assertEqual((repository / "input.txt").stat().st_size, original_size)
+                    hidden = subprocess.run(["git", "-C", str(repository), "diff", "--exit-code", "HEAD"],
+                                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                    self.assertEqual(hidden.returncode, 0)
                 else:
                     (repository / "input.txt").write_text("changed source\n")
                     if mutation == "staged":
@@ -241,6 +252,50 @@ class HostedWorkerQualificationTests(unittest.TestCase):
                                        check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
                 with self.assertRaises((ValueError, subprocess.CalledProcessError)):
                     gate.checkout(repository, identity)
+
+    def test_actual_git_blob_capture_refuses_a_fifo_without_blocking(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            repository, identity = git_fixture(Path(temporary))
+            subprocess.run(["git", "-C", str(repository), "update-index", "--assume-unchanged", "input.txt"],
+                           check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            (repository / "input.txt").unlink()
+            gate.os.mkfifo(repository / "input.txt", 0o600)
+            program = """import importlib.util,pathlib,subprocess,sys
+spec=importlib.util.spec_from_file_location('gate',sys.argv[1])
+gate=importlib.util.module_from_spec(spec);spec.loader.exec_module(gate)
+try:gate.checkout(pathlib.Path(sys.argv[2]),sys.argv[3])
+except (OSError,ValueError,subprocess.CalledProcessError):raise SystemExit(0)
+raise SystemExit(1)
+"""
+            child = subprocess.run([sys.executable, "-I", "-S", "-B", "-c", program,
+                str(Path(gate.__file__)), str(repository), identity],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=3)
+            self.assertEqual(child.returncode, 0, child.stderr.decode(errors="replace"))
+
+    def test_actual_original_blob_modes_and_complete_read_chunks_are_required(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            repository, _ = git_fixture(Path(temporary))
+            (repository / "empty.bin").write_bytes(b"")
+            (repository / "chunked.bin").write_bytes(b"a" * 65536 + b"b")
+            executable = repository / "inert-script"
+            executable.write_bytes(b"#!inert qualification fixture; never executed\n")
+            executable.chmod(0o700)
+            subprocess.run(["git", "-C", str(repository), "add", "--", "."],
+                           check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            subprocess.run(["git", "-C", str(repository), "-c", "user.name=Qualification Fixture",
+                "-c", "user.email=qualification-fixture@example.invalid", "commit", "-m", "blob shapes"],
+                check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            identity = subprocess.check_output(["git", "-C", str(repository), "rev-parse", "HEAD"],
+                                               text=True).strip()
+            observed = gate.checkout(repository, identity)
+            self.assertEqual(observed["actual_git_blobs_checked"], 4)
+            self.assertEqual(observed["actual_source_bytes_checked"],
+                len(b"original source\n") + 65537 + executable.stat().st_size)
+            subprocess.run(["git", "-C", str(repository), "update-index", "--assume-unchanged", "chunked.bin"],
+                           check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            (repository / "chunked.bin").write_bytes(b"a" * 65536 + b"c")
+            with self.assertRaisesRegex(ValueError, "original Git blob"):
+                gate.checkout(repository, identity)
 
     def test_actual_probe_cli_records_environment_gap_without_native_stage(self):
         with tempfile.TemporaryDirectory() as temporary:

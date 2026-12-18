@@ -32,7 +32,10 @@ failed qualification. Existing host refusal evidence remains unchanged.
 
 The workflow checks out the exact Runtime event commit and Hepta
 `e8135d70116bd9894dd738e5cf7aca4a6b6cdca9`. Both tracked and untracked checkout
-changes are refused. The driver rebuilds the foreign B0 seed and native
+changes are refused. Every ordinary tracked file is also read through a
+nonblocking, no-follow descriptor and compared with the original commit's Git
+blob, independently of index flags and stat caches; the complete comparison is
+repeated after qualification. The driver rebuilds the foreign B0 seed and native
 B1/B2/B3 fixed point from the complete pinned HIA source, then builds the
 terminal policy and installed-release ledger. It checks the exact source and
 image identities used by this development profile and retains complete
@@ -61,7 +64,7 @@ and negative-control refusal. A missing, duplicate, reordered or incomplete
 case list fails.
 
 The sibling `qualify_ci_tests.py` checks these admission decisions with
-explicit hosted fixtures and temporary Git repositories. Its 15 source
+explicit hosted fixtures and temporary Git repositories. Its 17 source
 controls do not execute HIA or a Worker. Its entry rejects an empty or partial
 suite, skips, expected failures and unexpected successes. Native qualification
 requires the separate real workflow execution.

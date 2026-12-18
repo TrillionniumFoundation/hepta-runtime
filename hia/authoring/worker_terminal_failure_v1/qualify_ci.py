@@ -127,16 +127,58 @@ def environment_probe():
 
 
 def checkout(path, expected):
-    require(re.fullmatch("[0-9a-f]{40}", expected) is not None, "complete Git identity required")
-    actual = subprocess.check_output(["git", "-C", str(path), "rev-parse", "HEAD"], text=True).strip()
+    require(type(expected) is str and re.fullmatch("[0-9a-f]{40}", expected) is not None,
+            "complete Git identity required")
+    git = ["git", "--no-replace-objects", "-C", str(path)]
+    require(subprocess.check_output(git + ["rev-parse", "--show-toplevel"], text=True).strip()
+            == str(path), "source checkout root differs")
+    actual = subprocess.check_output(git + ["rev-parse", "HEAD"], text=True).strip()
     require(actual == expected, "original source checkout differs")
-    subprocess.run(["git", "-C", str(path), "diff", "--exit-code", "HEAD", "--"],
+    subprocess.run(git + ["diff", "--no-ext-diff", "--no-textconv", "--exit-code", "HEAD", "--"],
                    check=True, stdout=subprocess.PIPE)
-    require(not subprocess.check_output(
-        ["git", "-C", str(path), "ls-files", "--others"]),
+    require(not subprocess.check_output(git + ["ls-files", "--others"]),
         "untracked checkout inputs are not admitted")
+    # Index flags and stat caches can hide changed tracked bytes from git diff.
+    # Read the original commit's ordinary blobs independently, without filters.
+    inventory = subprocess.check_output(git + ["ls-tree", "-r", "-l", "-z", "--full-tree", expected])
+    checked_files = checked_bytes = 0
+    for row in inventory.split(b"\0"):
+        if not row:
+            continue
+        metadata, relative = row.split(b"\t", 1)
+        mode, kind, original, size_wire = metadata.split()
+        require(kind == b"blob" and mode in (b"100644", b"100755"),
+                "qualification requires an ordinary source-file checkout")
+        size = int(size_wire)
+        relative_path = Path(os.fsdecode(relative))
+        require(not relative_path.is_absolute() and ".." not in relative_path.parts,
+                "Git source path escapes its checkout")
+        descriptor = os.open(path / relative_path,
+            os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(descriptor, "rb") as stream:
+            before = os.fstat(stream.fileno())
+            require(stat.S_ISREG(before.st_mode) and before.st_size == size
+                    and bool(before.st_mode & 0o100) == (mode == b"100755"),
+                    "actual source file kind, extent or executable mode differs")
+            actual_blob = hashlib.sha1(b"blob " + str(size).encode() + b"\0")
+            seen = 0
+            while seen <= size:
+                raw = stream.read(min(65536, size + 1 - seen))
+                if not raw:
+                    break
+                seen += len(raw)
+                actual_blob.update(raw)
+            after = os.fstat(stream.fileno())
+            fields = ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns", "st_mode")
+            require(seen == size and actual_blob.hexdigest().encode() == original
+                    and all(getattr(before, key) == getattr(after, key) for key in fields),
+                    "actual source bytes differ from the original Git blob")
+        checked_files += 1
+        checked_bytes += size
+    require(checked_files > 0, "empty source checkout cannot qualify")
     return {"commit": actual, "tree": subprocess.check_output(
-        ["git", "-C", str(path), "rev-parse", "HEAD^{tree}"], text=True).strip()}
+        git + ["rev-parse", "HEAD^{tree}"], text=True).strip(),
+        "actual_git_blobs_checked": checked_files, "actual_source_bytes_checked": checked_bytes}
 
 
 def development_bootstrap(hepta, output):
