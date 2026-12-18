@@ -1,0 +1,91 @@
+{
+  "exact_source_bytes_modes_before_after": true,
+  "native_calls": 0,
+  "qualification_transferred": false,
+  "schema": "hepta.runtime.source-successor-3448-gates.v1",
+  "source_checkpoint": "19688562b6e361e5e1436d7722e0b0df8d48492d",
+  "source_checkpoint_tree": "8125fb31e5ed20b31bc3ba1aac3275ed85ff7a42",
+  "source_copy": {
+    "bytes": 259075019,
+    "copy": "/tmp/hia-runtime-source3448-control-a205/hia",
+    "files": 4656,
+    "inventory": {
+      "bytes": 897276,
+      "sha256": "c9eaef638501025416b42eb26df0b2b3e222f145471f583cb1007cdfe268f423"
+    },
+    "source": "/workspace/scratch/a205089b3e5e/runtime-recovery-20261218/repository/hia"
+  },
+  "status": "PASS",
+  "steps": [
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-I",
+        "-B",
+        "/workspace/scratch/a205089b3e5e/runtime-recovery-20261218/repository/hia/authoring/current_service_source_a205_v7/integrate_source.py",
+        "--source",
+        "/workspace/scratch/a205089b3e5e/runtime-recovery-20261218/repository/hia",
+        "--write"
+      ],
+      "label": "write",
+      "returncode": 0,
+      "seconds": 13.551172204999602,
+      "state": "COMPLETE",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1175,
+        "sha256": "3a6831271f360d22b68f8cb0ba570d430fd9a885e1fe45b6620b416f2280aeda"
+      },
+      "timeout_seconds": 300
+    },
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-I",
+        "-B",
+        "/workspace/scratch/a205089b3e5e/runtime-recovery-20261218/repository/hia/authoring/current_service_source_a205_v7/integrate_source.py",
+        "--source",
+        "/workspace/scratch/a205089b3e5e/runtime-recovery-20261218/repository/hia",
+        "--check"
+      ],
+      "label": "check",
+      "returncode": 0,
+      "seconds": 9.260082851000334,
+      "state": "COMPLETE",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1175,
+        "sha256": "3a6831271f360d22b68f8cb0ba570d430fd9a885e1fe45b6620b416f2280aeda"
+      },
+      "timeout_seconds": 300
+    },
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-I",
+        "-B",
+        "/tmp/hia-runtime-source3448-control-a205/hia/authoring/current_service_source_a205_v7/source_controls.py"
+      ],
+      "label": "controls",
+      "returncode": 0,
+      "seconds": 69.87265326599663,
+      "state": "COMPLETE",
+      "stderr": {
+        "bytes": 3017,
+        "sha256": "090b4ca77bfbbe92beb6a5b384d2f9f8eb64ad967b74016f1f4cefb992631b8f"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout_seconds": 600
+    }
+  ],
+  "strict_source_control_count": 17
+}
