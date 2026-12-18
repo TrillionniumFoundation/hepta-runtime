@@ -56,20 +56,20 @@ jobs:
           --runtime hia --hepta .slot-compiler
           --bootstrap "$RUNNER_TEMP/hia-slot-bootstrap"
           --output "$RUNNER_TEMP/hia-slot-native"
-      - name: Reproduce six complete service source components
+      - name: Reproduce nine complete service source components
         run: >-
           python3 -B hia/authoring/public_hia_slot_status_v1/author_service.py
           --runtime hia
           --catalog .slot-compiler/docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json
           --output "$RUNNER_TEMP/hia-slot-service-sources"
-          --roles sdk_request dispatch response admission catalog input_schema
+          --roles sdk_request dispatch response admission catalog input_schema http_session bridge_provider bridge_result
       - name: Compare generated service routing sources
         run: |
           python3 - <<'PY'
           import os
           from pathlib import Path
           source = Path(os.environ["RUNNER_TEMP"]) / "hia-slot-service-sources"
-          for role in ("sdk_request", "dispatch", "response", "admission", "catalog", "input_schema"):
+          for role in ("sdk_request", "dispatch", "response", "admission", "catalog", "input_schema", "http_session", "bridge_provider", "bridge_result"):
               name = "public_hia_slot_service_" + role + "_v1.hepta"
               if (source / name).read_bytes() != (Path("hia/native") / name).read_bytes():
                   raise SystemExit("complete generated source differs: " + role)

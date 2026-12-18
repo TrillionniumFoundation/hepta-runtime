@@ -91,3 +91,21 @@ It does not execute the complete SDK or schemas through the workspace; those
 consumer gates retain separate receipts. The recorded SDK workspace attempt
 reaches the native object owner and is explicitly refused. Cold, installed
 business, journal/ledger and default-route qualifications remain false.
+
+## Complete output schema and service bridge observations
+
+The separately retained generic G3 compilation and HIA ABI bridge preserve all
+176 output-schema functions. Its full entry passed 104 actual guarded native
+calls, with complete caller buffers retained and nine preflight refusals leaving
+both mutable buffers unchanged. Exact scope and producer identities are in
+`evidence/OUTPUT_SCHEMA_NATIVE_SCOPE.md` and the adjacent reports.
+
+The new HTTP session, bridge provider and bridge result sources are complete.
+A second gate passed 167 actual native calls, including 56 actual HIA JSON calls
+and eight calls to that complete output schema. It preserves every old service
+and bridge ordinal and maps the new slot-status namespaces correctly. Accepted
+responses keep their original bytes; rejected schema responses cannot finish.
+Its SDK descriptors, host/profile data and worker responses are still controlled
+fixtures. See `evidence/SERVICE_BRIDGE_NATIVE_SCOPE.md` for reproduction inputs
+and the exact boundary. Real SDK, input-schema, journal/ledger and embedded public
+service qualification remain separate gates.
