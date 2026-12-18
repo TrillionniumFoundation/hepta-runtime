@@ -1,0 +1,1605 @@
+--- a/src/mcp/runtime/config.rs
++++ b/src/mcp/runtime/config.rs
+@@ -133,6 +133,10 @@
+ 	#[serde(default, skip_serializing_if = "Option::is_none")]
+ 	pub weight_saved_head_hia:
+ 		Option<crate::mcp::weight_artifact::cohort::saved_head::Installation>,
++	/// Fixed frozen-problem KKT proof consumer. Absent disables this research entry.
++	#[serde(default, skip_serializing_if = "Option::is_none")]
++	pub weight_q147_kkt_hia:
++		Option<crate::mcp::weight_artifact::cohort::q147_kkt::Installation>,
+ }
+ 
+ // The installed value has no mutable accessor or interior-mutable policy fields.
+@@ -311,6 +315,9 @@
+ 			installation.validate()?;
+ 		}
+ 		if let Some(installation) = &self.weight_saved_head_hia {
++			installation.validate()?;
++		}
++		if let Some(installation) = &self.weight_q147_kkt_hia {
+ 			installation.validate()?;
+ 		}
+ 		Ok(())
+--- a/src/mcp/server.rs
++++ b/src/mcp/server.rs
+@@ -307,6 +307,7 @@
+ 	"weight_cohort_restore",
+ 	"weight_cohort_reachability",
+ 	"weight_cohort_saved_head_trial",
++	"weight_cohort_q147_kkt_verify",
+ 	"weight_linear_forward",
+ 	"weight_guarded_linear_patch",
+ 	"weight_linear_ridge_plan",
+@@ -2888,6 +2889,25 @@
+ 			.await
+ 			.map_err(|error| error.to_string())
+ 	}
++
++    #[tool(
++        title = "Verify a Frozen Q147 KKT Witness",
++        annotations(
++            read_only_hint = false,
++            destructive_hint = false,
++            idempotent_hint = true,
++            open_world_hint = false
++        ),
++        description = "Opt-in research consumption of the one previously qualified Q147 exact KKT and RN32 witness. Bind complete BP4 parent and Direct D candidate checkpoint hashes, immutable creation generations, recorded provenance identities, the exact frozen mathematical problem, witness and original qualification. Operator paths and the fixed HIA ELF cannot be selected by a caller. Reserve all five native proof calls before any proof work; reuse the existing retained cohort owner, effect fence and immutable request journal. Complete successes are generation-bound historical proof receipts; identical keys replay that receipt without native work. Wrong problem or stale generation cannot borrow another proof. Checked admitted failures restore all parent bytes through the original inverse backend; interrupted work reconciles only the same inverse without repeating unknown native calls. Reports incomplete recovery. The 120-second response cutoff does not cancel the admitted owner. No optimizer, Actor, DP, host KKT fallback, production model adoption or change to the original Direct D planning=false or quality gates. Native checkpoint parsers and patch/inverse calls are separate from the five proof calls."
++    )]
++    async fn weight_cohort_q147_kkt_verify(
++        &self,
++        Parameters(params): Parameters<weight_artifact::cohort::q147_kkt::VerifyParams>,
++    ) -> Result<String, String> {
++        weight_artifact::cohort::q147_kkt::verify(params)
++            .await
++            .map_err(|error| error.to_string())
++    }
+ 
+ 	#[tool(
+ 		title = "Compute Native Support for a Weight Cohort",
+--- a/src/mcp/weight_artifact_cohort.rs
++++ b/src/mcp/weight_artifact_cohort.rs
+@@ -22,6 +22,9 @@
+ 
+ #[path = "weight_saved_head.rs"]
+ pub mod saved_head;
++
++#[path = "weight_q147_kkt.rs"]
++pub mod q147_kkt;
+ 
+ #[derive(Clone, Debug, Deserialize, Serialize, schemars::JsonSchema)]
+ #[serde(deny_unknown_fields)]
+--- a/src/mcp/weight_q147_kkt.rs
++++ b/src/mcp/weight_q147_kkt.rs
+@@ -0,0 +1,554 @@
++// Copyright 2026 TrillionniumFoundation
++// SPDX-License-Identifier: Apache-2.0
++//! Versioned exact-proof consumption inside the existing immutable cohort owner.
++//! A proof certifies one frozen mathematical problem, never model adoption.
++use super::*;
++use rmcp::schemars;
++
++#[path = "weight_q147_kkt_data.rs"]
++mod data;
++#[path = "weight_q147_kkt_kernel.rs"]
++mod kernel;
++#[cfg(test)]
++#[path = "weight_q147_kkt_tests.rs"]
++mod tests;
++
++pub use kernel::Installation;
++pub use super::saved_head::Generation;
++
++const REQUEST_SCHEMA: &str = "hepta.weight.q147-kkt-proof-request.v1";
++const RESULT_SCHEMA: &str = "hepta.weight.q147-kkt-proof-result.v1";
++
++#[derive(Clone, Debug, Deserialize, Serialize, schemars::JsonSchema)]
++#[serde(deny_unknown_fields)]
++pub struct VerifyParams {
++    pub schema: String,
++    pub request_id: String,
++    pub parent: Generation,
++    pub candidate: Generation,
++    pub expected_parent_identity_sha256: String,
++    pub expected_candidate_identity_sha256: String,
++    pub expected_profile_sha256: String,
++    pub expected_problem_sha256: String,
++    pub expected_witness_sha256: String,
++    pub expected_qualification_sha256: String,
++    /// Zero through five. All five actual proof buffers must fit before work starts.
++    pub maximum_native_calls: u8,
++}
++
++fn validate(params: &VerifyParams) -> Result<()> {
++    let valid = crate::mcp::weight_config::valid_sha256;
++    if params.schema != REQUEST_SCHEMA || usize::from(params.maximum_native_calls) > data::CALLS
++        || !super::valid_id(&params.parent.artifact_id)
++        || !super::valid_id(&params.candidate.artifact_id)
++        || params.parent.artifact_id == params.candidate.artifact_id
++        || [
++            &params.request_id, &params.parent.request_id, &params.candidate.request_id,
++            &params.parent.checkpoint_sha256, &params.candidate.checkpoint_sha256,
++            &params.expected_parent_identity_sha256, &params.expected_candidate_identity_sha256,
++            &params.expected_profile_sha256, &params.expected_problem_sha256,
++            &params.expected_witness_sha256, &params.expected_qualification_sha256,
++        ].iter().any(|value| !valid(value))
++        || params.parent.checkpoint_sha256 != data::BP4_SHA
++        || params.candidate.checkpoint_sha256 != data::D_SHA
++        || params.expected_problem_sha256 != data::problem_sha()
++        || params.expected_witness_sha256 != data::witness_sha()
++        || params.expected_qualification_sha256 != kernel::QUALIFICATION_SHA
++    {
++        bail!("Q147 KKT version, generation, fixed problem or native call bound rejected");
++    }
++    Ok(())
++}
++
++fn require_budget(limit: u8) -> Result<()> {
++    if usize::from(limit) != data::CALLS {
++        bail!("Q147 KKT native budget must cover the complete five-call proof");
++    }
++    Ok(())
++}
++
++fn generation(subject: &EvaluationSubject) -> Generation {
++    Generation {
++        artifact_id: subject.artifact_id.clone(),
++        request_id: subject.request_id.clone(),
++        checkpoint_sha256: subject.target_sha256.clone(),
++    }
++}
++
++// Stored provenance and the mathematical problem have separate digest domains.
++// These are exact recorded commitments, not a new authenticity attestation.
++fn recorded_identity(identity: &Identity) -> String {
++    let mut hash = Sha256::new();
++    hash.update(b"hepta.weight.cohort-identity.v1\0");
++    for value in [
++        &identity.code_sha256, &identity.tensor_map_sha256, &identity.data_manifest_sha256,
++        &identity.objective_sha256, &identity.dependency_manifest_sha256,
++    ] {
++        hash.update(value.as_bytes());
++    }
++    hex(&hash.finalize())
++}
++
++fn bind_generations(params: &VerifyParams, parent: &EvaluationSubject, candidate: &EvaluationSubject) -> Result<()> {
++    if generation(parent) != params.parent || generation(candidate) != params.candidate
++        || parent.production_eligible || candidate.production_eligible
++        || parent.source_size_bytes != 17592 || candidate.source_size_bytes != 17592
++        || candidate.source_sha256 != parent.target_sha256 || candidate.restoration_of.is_some()
++        || recorded_identity(&parent.identity) != params.expected_parent_identity_sha256
++        || recorded_identity(&candidate.identity) != params.expected_candidate_identity_sha256
++    {
++        bail!("Q147 KKT owned generation, lineage or recorded provenance identity mismatch");
++    }
++    Ok(())
++}
++
++fn narrow_members(members: &[Member]) -> Result<()> {
++    if members.is_empty() || members.len() > 2 {
++        bail!("Q147 KKT requires only the frozen Q147 edit members");
++    }
++    for member in members {
++        let limit = match member.tensor_name.as_str() {
++            "network.w2" => 144, "network.b2" => 3,
++            _ => bail!("Q147 KKT edit is outside Q147"),
++        };
++        if member.edits.iter().any(|edit|
++            edit.index >= limit || edit.expected_hex.len() != 8 || edit.replacement_hex.len() != 8)
++        {
++            bail!("Q147 KKT edit crosses fixed body/B or F32 storage");
++        }
++    }
++    Ok(())
++}
++
++fn implementation_sha() -> String {
++    let mut hash = Sha256::new();
++    for source in [
++        include_str!("weight_q147_kkt.rs"), include_str!("weight_q147_kkt_data.rs"),
++        include_str!("weight_q147_kkt_kernel.rs"), include_str!("weight_q147_kkt_problem.json"),
++        include_str!("weight_q147_kkt_witness.json"), include_str!("weight_artifact_cohort.rs"),
++        include_str!("weight_artifact_hia_patch.rs"),
++    ] {
++        hash.update((source.len() as u64).to_le_bytes());
++        hash.update(source.as_bytes());
++    }
++    hex(&hash.finalize())
++}
++
++fn request_identity(params: &VerifyParams, installation: &Installation, state: &Path) -> Result<(String, Vec<u8>)> {
++    let raw = serde_json::to_vec(&json!({
++        "schema":"hepta.weight.q147-kkt-owner-request.v1","request":params,
++        "installation":installation,"state_directory":state,
++        "implementation_sha256":implementation_sha(),
++        "implementation_hash_scope":"seven_enumerated_consumer_and_owner_files_not_full_build_closure",
++        "proof_does_not_change_historical_planning_or_quality":true
++    }))?;
++    Ok((digest(&raw), raw))
++}
++
++async fn record(journal: &Path, name: &str, value: &Value) -> Result<()> {
++    let raw = serde_json::to_vec(value)?;
++    if raw.len() as u64 > MAX_MANIFEST_BYTES {
++        bail!("Q147 KKT record exceeds the existing manifest bound");
++    }
++    write_record(journal, name, &raw).await
++}
++
++async fn read_record(journal: &Path, name: &str) -> Result<Option<Value>> {
++    let path = journal.join(name);
++    if !tokio::fs::try_exists(&path).await? { return Ok(None); }
++    let raw = crate::mcp::rea_files::read_private_bounded(
++        &path, &[journal.to_owned()], MAX_MANIFEST_BYTES
++    ).await?;
++    Ok(Some(crate::mcp::rea_evidence::parse_unique_json(&raw)?))
++}
++
++async fn checkpoint_from_owner(id: &str, expected: &str, state: &Path) -> Result<Vec<u8>> {
++    let (mut file, before, committed) = open_pinned(id, state).await?;
++    if committed != expected || before.len() != 17592 {
++        bail!("Q147 KKT complete owned checkpoint identity mismatch");
++    }
++    let mut bytes = vec![0; 17592];
++    file.read_exact(&mut bytes).await?;
++    unchanged(&before, &file.metadata().await?)?;
++    if digest(&bytes) != expected {
++        bail!("Q147 KKT owned checkpoint changed during complete capture");
++    }
++    Ok(bytes)
++}
++
++fn inverse_key(request_digest: &str) -> String {
++    digest(format!("hepta.q147-kkt.inverse.v1:{request_digest}").as_bytes())
++}
++
++fn bind_receipt(value: &Value, spec: &data::WireSpec) -> Result<()> {
++    if value["role"] != "q147_kkt" || value["passed"] != true || value["status"] != 0 || value["status_hex"] != "0000000000000000"
++        || value["input_sha256"] != spec.sha256 || value["output_sha256"] != spec.expected_output_sha256
++        || value["input_bytes"] != spec.bytes || value["output_bytes"] != data::OUTPUT_BYTES
++        || value["input_unchanged"] != true || value["canaries_unchanged"] != true
++        || value["mxcsr_before"].as_u64().filter(|word| *word <= u64::from(u32::MAX)).is_none()
++        || value["mxcsr_before"] != value["mxcsr_after_native"]
++        || value["mxcsr_before"] != value["mxcsr_after_host_restore"]
++    {
++        bail!("Q147 KKT native receipt differs from complete qualified output or guards");
++    }
++    Ok(())
++}
++
++async fn call_progress(journal: &Path, request_digest: &str, complete: bool) -> Result<(usize, usize)> {
++    let specs = data::fixed_specs()?;
++    let mut directory = tokio::fs::read_dir(journal).await?;
++    let mut entries = 0usize;
++    while let Some(entry) = directory.next_entry().await? {
++        entries += 1;
++        if entries > 32 { bail!("Q147 KKT journal record bound exceeded"); }
++        let name = entry.file_name().to_string_lossy().into_owned();
++        if name.starts_with("call-") && !specs.iter().any(|spec|
++            name == format!("call-{}.started.json", spec.ordinal)
++                || name == format!("call-{}.returned.json", spec.ordinal))
++        {
++            bail!("Q147 KKT journal contains an unowned native ordinal");
++        }
++    }
++    let mut started = 0usize;
++    let mut returned = 0usize;
++    let mut gap = false;
++    for spec in &specs {
++        let intent = read_record(journal, &format!("call-{}.started.json", spec.ordinal)).await?;
++        let result = read_record(journal, &format!("call-{}.returned.json", spec.ordinal)).await?;
++        if let Some(intent) = intent {
++            if gap || intent["request_digest"] != request_digest
++                || intent["spec"] != serde_json::to_value(spec)?
++            {
++                bail!("Q147 KKT call intent changed identity or skipped an ordinal");
++            }
++            started += 1;
++            if let Some(result) = result {
++                if result["request_digest"] != request_digest || result["ordinal"] != spec.ordinal {
++                    bail!("Q147 KKT returned call changed request identity or ordinal");
++                }
++                if complete { bind_receipt(&result["receipt"], spec)?; }
++                returned += 1;
++            } else {
++                gap = true;
++            }
++        } else {
++            if result.is_some() { bail!("Q147 KKT returned call has no intent"); }
++            gap = true;
++        }
++    }
++    if complete && (started != data::CALLS || returned != data::CALLS) {
++        bail!("Q147 KKT certificate lacks the complete five-call chain");
++    }
++    Ok((started, returned))
++}
++
++fn bind_certificate(certificate: &Value, params: &VerifyParams, request_digest: &str) -> Result<()> {
++    let specs = data::fixed_specs()?;
++    let inputs: Vec<_> = specs.iter().map(|spec| spec.sha256.as_str()).collect();
++    let outputs: Vec<_> = specs.iter().map(|spec| spec.expected_output_sha256.as_str()).collect();
++    if certificate["schema"] != "hepta.weight.q147-kkt-certificate.v1"
++        || certificate["request_digest"] != request_digest
++        || certificate["parent_generation"] != serde_json::to_value(&params.parent)?
++        || certificate["candidate_generation"] != serde_json::to_value(&params.candidate)?
++        || certificate["parent_recorded_identity_sha256"] != params.expected_parent_identity_sha256
++        || certificate["candidate_recorded_identity_sha256"] != params.expected_candidate_identity_sha256
++        || certificate["profile_sha256"] != params.expected_profile_sha256
++        || certificate["problem_sha256"] != params.expected_problem_sha256
++        || certificate["witness_sha256"] != params.expected_witness_sha256
++        || certificate["qualification_sha256"] != params.expected_qualification_sha256
++        || certificate["qualification_protocol_sha256"] != kernel::QUALIFICATION_PROTOCOL_SHA
++        || certificate["kernel_sha256"] != kernel::KERNEL_SHA
++        || certificate["hia_source_sha256"] != kernel::HIA_SOURCE_SHA
++        || certificate["implementation_sha256"] != implementation_sha()
++        || certificate["problem"] != data::problem()?
++        || certificate["native_input_sha256"] != serde_json::to_value(inputs)?
++        || certificate["native_output_sha256"] != serde_json::to_value(outputs)?
++        || certificate["coverage"] != data::counts()
++        || certificate["native_calls"] != data::CALLS
++        || certificate["continuous_frozen_inner_KKT_verified"] != true
++        || certificate["exact_RN32_to_candidate_verified"] != true
++        || certificate["historical_D_planning_gate"] != false
++        || certificate["quality_admission"] != false || certificate["production_admission"] != false
++        || certificate["new_Actor"] != 0 || certificate["new_DP"] != 0
++        || certificate["new_optimizer"] != 0 || certificate["new_host_KKT_oracle"] != 0
++        || !certificate["inputs_receipt_sha256"].as_str().is_some_and(crate::mcp::weight_config::valid_sha256)
++        || !certificate["kernel_identity_sha256"].as_str().is_some_and(crate::mcp::weight_config::valid_sha256)
++        || certificate["scope"] != "frozen_continuous_inner_KKT_and_RN32_only"
++    {
++        bail!("Q147 KKT certificate changed generation, problem, evidence or admission scope");
++    }
++    Ok(())
++}
++
++async fn run_native(params: &VerifyParams, installation: &Installation, state: &Path,
++    journal: &Path, request_digest: &str) -> Result<Value>
++{
++    require_budget(params.maximum_native_calls)?;
++    let parent = checkpoint_from_owner(
++        &params.parent.artifact_id, &params.parent.checkpoint_sha256, state).await?;
++    let candidate = checkpoint_from_owner(
++        &params.candidate.artifact_id, &params.candidate.checkpoint_sha256, state).await?;
++    let root = installation.qualification_root.clone();
++    let prepared = tokio::task::spawn_blocking(move || data::prepare(root, parent, candidate))
++        .await.context("KKT complete input capture did not return")??;
++    record(journal, "inputs.json", &prepared.receipt).await?;
++    let native = installation.clone();
++    let profile = params.expected_profile_sha256.clone();
++    let handle = Arc::new(tokio::task::spawn_blocking(move ||
++        kernel::Kernel::load(&native, &profile))
++        .await.context("KKT qualified ELF loading did not return")??);
++    let kernel_identity = handle.identity();
++    record(journal, "kernels.json", &kernel_identity).await?;
++    for (spec, wire) in prepared.specs.iter().zip(&prepared.wires) {
++        record(journal, &format!("call-{}.started.json", spec.ordinal),
++            &json!({"request_digest":request_digest,"spec":spec})).await?;
++        let owned_wire = wire.clone();
++        let owned_spec = spec.clone();
++        let owned_kernel = handle.clone();
++        let output = tokio::task::spawn_blocking(move ||
++            owned_kernel.run(&owned_wire, &owned_spec))
++            .await.context("KKT native call did not return normally")??;
++        let receipt = serde_json::to_value(&output.receipt)?;
++        record(journal, &format!("call-{}.returned.json", spec.ordinal),
++            &json!({"request_digest":request_digest,"ordinal":spec.ordinal,"receipt":receipt})).await?;
++        bind_receipt(&receipt, spec)?;
++        data::check_output(spec, &output.bytes)?;
++    }
++    call_progress(journal, request_digest, true).await?;
++    let inputs: Vec<_> = prepared.specs.iter().map(|spec| spec.sha256.as_str()).collect();
++    let outputs: Vec<_> = prepared.specs.iter().map(|spec| spec.expected_output_sha256.as_str()).collect();
++    let certificate = json!({
++        "schema":"hepta.weight.q147-kkt-certificate.v1",
++        "request_digest":request_digest,
++        "parent_generation":params.parent,"candidate_generation":params.candidate,
++        "parent_recorded_identity_sha256":params.expected_parent_identity_sha256,
++        "candidate_recorded_identity_sha256":params.expected_candidate_identity_sha256,
++        "profile_sha256":params.expected_profile_sha256,
++        "problem_sha256":data::problem_sha(),"witness_sha256":data::witness_sha(),
++        "qualification_sha256":kernel::QUALIFICATION_SHA,
++        "qualification_protocol_sha256":kernel::QUALIFICATION_PROTOCOL_SHA,
++        "kernel_sha256":kernel::KERNEL_SHA,"hia_source_sha256":kernel::HIA_SOURCE_SHA,
++        "implementation_sha256":implementation_sha(),
++        "inputs_receipt_sha256":digest(&serde_json::to_vec(&prepared.receipt)?),
++        "kernel_identity_sha256":digest(&serde_json::to_vec(&kernel_identity)?),
++        "problem":data::problem()?,"native_input_sha256":inputs,"native_output_sha256":outputs,
++        "coverage":data::counts(),"native_calls":data::CALLS,
++        "continuous_frozen_inner_KKT_verified":true,"exact_RN32_to_candidate_verified":true,
++        "scope":"frozen_continuous_inner_KKT_and_RN32_only",
++        "historical_D_planning_gate":false,"quality_admission":false,"production_admission":false,
++        "new_Actor":0,"new_DP":0,"new_optimizer":0,"new_host_KKT_oracle":0
++    });
++    bind_certificate(&certificate, params, request_digest)?;
++    Ok(certificate)
++}
++
++fn bind_outcome(outcome: &Value, params: &VerifyParams, request_digest: &str) -> Result<()> {
++    if outcome["schema"] != RESULT_SCHEMA || outcome["request_digest"] != request_digest
++        || outcome["parent_generation"] != serde_json::to_value(&params.parent)?
++        || outcome["candidate_generation"] != serde_json::to_value(&params.candidate)?
++        || outcome["problem_sha256"] != params.expected_problem_sha256
++        || outcome["witness_sha256"] != params.expected_witness_sha256
++        || outcome["qualification_sha256"] != params.expected_qualification_sha256
++        || outcome["historical_D_planning_gate"] != false
++        || outcome["quality_admission"] != false || outcome["production_admission"] != false
++        || outcome["production_incumbent_modified"] != false
++        || outcome["selection_scope"] != "retained_research_generation_only"
++        || outcome["original_parent_preserved"] != true
++        || outcome["passed"].as_bool().is_none()
++        || outcome["recovery_complete"] != true
++    {
++        bail!("Q147 KKT retained outcome changed request, generation or admission scope");
++    }
++    Ok(())
++}
++
++async fn cached_outcome(outcome: Value, params: &VerifyParams, request_digest: &str,
++    journal: &Path, state: &Path) -> Result<Value>
++{
++    bind_outcome(&outcome, params, request_digest)?;
++    let selected: Generation = serde_json::from_value(outcome["selected_generation"].clone())?;
++    let subject = evaluation_subject_with_state(&selected.artifact_id, state).await?;
++    if generation(&subject) != selected {
++        bail!("Q147 KKT retained selected generation failed full owner readback");
++    }
++    let passed = outcome["passed"] == true;
++    let (started, returned) = call_progress(journal, request_digest, passed).await?;
++    if outcome["native_call_intents"] != started || outcome["native_calls_returned"] != returned
++        || outcome["unknown_native_calls_not_retried"] != (started != returned)
++    {
++        bail!("Q147 KKT retained native counts differ from the actual owned call chain");
++    }
++    if passed {
++        if selected != params.candidate || outcome["restore_required"] != false {
++            bail!("Q147 KKT successful receipt changed its candidate");
++        }
++        let certificate = read_record(journal, "certificate.json").await?
++            .context("complete original KKT certificate")?;
++        bind_certificate(&certificate, params, request_digest)?;
++        if outcome["certificate"] != certificate
++            || outcome["certificate_sha256"] != digest(&serde_json::to_vec(&certificate)?)
++        {
++            bail!("Q147 KKT cached certificate hash or full bytes changed");
++        }
++        let inputs = read_record(journal, "inputs.json").await?
++            .context("retained complete KKT input receipt")?;
++        let kernels = read_record(journal, "kernels.json").await?
++            .context("retained exact KKT kernel identity")?;
++        data::check_prepared_receipt(&inputs)?;
++        if certificate["inputs_receipt_sha256"] != digest(&serde_json::to_vec(&inputs)?)
++            || certificate["kernel_identity_sha256"] != digest(&serde_json::to_vec(&kernels)?)
++            || kernels != kernel::expected_identity(&params.expected_profile_sha256)
++        {
++            bail!("Q147 KKT cached proof lost its input or qualified kernel identity binding");
++        }
++    } else {
++        let restore_key = inverse_key(request_digest);
++        let failure = read_record(journal, "failure.json").await?.context("retained first KKT failure")?;
++        if outcome["failure"] != failure || outcome["restore_request_id"] != restore_key
++            || selected.request_id != restore_key || selected.checkpoint_sha256 != params.parent.checkpoint_sha256
++            || subject.restoration_of.as_deref() != Some(params.candidate.artifact_id.as_str())
++            || outcome["inverse_owner_receipt"]["artifact_id"] != selected.artifact_id
++            || outcome["inverse_owner_receipt"]["sha256"] != params.parent.checkpoint_sha256
++        {
++            bail!("Q147 KKT retained failure changed its first failure or complete parent inverse");
++        }
++    }
++    Ok(outcome)
++}
++
++async fn restore_failure(params: &VerifyParams, state: &Path, journal: &Path,
++    request_digest: &str, patch_installation: Option<hia_patch::Installation>, failure: Value) -> Result<Value>
++{
++    if read_record(journal, "failure.json").await?.is_none() {
++        record(journal, "failure.json", &failure).await?;
++    }
++    let first_failure = read_record(journal, "failure.json").await?.context("retained first proof failure")?;
++    let restore_request_id = inverse_key(request_digest);
++    let restored = restore_with_installation(RestoreCohortParams {
++        request_id: restore_request_id.clone(), artifact_id: params.candidate.artifact_id.clone(),
++    }, state, patch_installation).await;
++    let (started, returned) = call_progress(journal, request_digest, false).await?;
++    let mut outcome = json!({
++        "schema":RESULT_SCHEMA,"request_digest":request_digest,
++        "parent_generation":params.parent,"candidate_generation":params.candidate,
++        "problem_sha256":params.expected_problem_sha256,"witness_sha256":params.expected_witness_sha256,
++        "qualification_sha256":params.expected_qualification_sha256,
++        "passed":false,"failure":first_failure,"restore_request_id":restore_request_id,
++        "native_call_intents":started,"native_calls_returned":returned,
++        "native_count_scope":"KKT_proof_only; checkpoint_descriptor_and_patch_exports_separate",
++        "unknown_native_calls_not_retried":started!=returned,
++        "historical_D_planning_gate":false,"quality_admission":false,"production_admission":false,
++        "production_incumbent_modified":false,"original_parent_preserved":true,
++        "selection_scope":"retained_research_generation_only",
++        "new_Actor":0,"new_DP":0,"new_optimizer":0,"new_host_KKT_oracle":0
++    });
++    match restored {
++        Ok(restored) => {
++            let id = restored["artifact_id"].as_str().context("retained inverse artifact identity")?;
++            let subject = evaluation_subject_with_state(id, state).await?;
++            if subject.target_sha256 != params.parent.checkpoint_sha256
++                || subject.request_id != restore_request_id
++                || subject.restoration_of.as_deref() != Some(params.candidate.artifact_id.as_str())
++            {
++                bail!("Q147 KKT inverse failed full parent bytes and generation verification");
++            }
++            outcome["recovery_complete"] = json!(true);
++            outcome["selected_generation"] = serde_json::to_value(generation(&subject))?;
++            outcome["inverse_owner_receipt"] = restored;
++            bind_outcome(&outcome, params, request_digest)?;
++            record(journal, "outcome.json", &outcome).await?;
++            Ok(outcome)
++        }
++        Err(error) => {
++            outcome["recovery_complete"] = json!(false);
++            outcome["recovery_error"] = json!(error.to_string());
++            outcome["selected_generation"] = serde_json::to_value(&params.parent)?;
++            if read_record(journal, "first-restore-error.json").await?.is_none() {
++                record(journal, "first-restore-error.json", &outcome).await?;
++            }
++            // Reconciliation is allowed only under this same request/inverse identity.
++            Ok(outcome)
++        }
++    }
++}
++
++async fn verify_owned(params: VerifyParams, installation: Installation, state: PathBuf,
++    patch_installation: Option<hia_patch::Installation>) -> Result<Value>
++{
++    let (request_digest, request_raw) = request_identity(&params, &installation, &state)?;
++    let journal_key = digest(format!("hepta.q147-kkt.journal.v1:{}", params.request_id).as_bytes());
++    let journal = journal_directory(&state, &journal_key).await?;
++    let _journal_lock = lock_store(&journal).await?;
++    write_record(&journal, "request.json", &request_raw).await?;
++    let parent = evaluation_subject_with_state(&params.parent.artifact_id, &state).await?;
++    let candidate = evaluation_subject_with_state(&params.candidate.artifact_id, &state).await?;
++    bind_generations(&params, &parent, &candidate)?;
++    let saved = read_cohort(&state.join("weight-artifacts-v1"), &params.candidate.artifact_id).await?;
++    if Path::new(&saved.request.path) != parent.artifact_path.as_path() {
++        bail!("KKT candidate source must be the exact retained parent artifact path");
++    }
++    if let Some(outcome) = read_record(&journal, "outcome.json").await? {
++        return cached_outcome(outcome, &params, &request_digest, &journal, &state).await;
++    }
++    if read_record(&journal, "started.json").await?.is_some() {
++        return restore_failure(&params, &state, &journal, &request_digest, patch_installation,
++            json!({"reason":"interrupted retained proof; native work is not repeated",
++                "historical_execution_unknown":true})).await;
++    }
++    record(&journal, "started.json", &json!({
++        "request_digest":request_digest,"parent_generation":params.parent,
++        "candidate_generation":params.candidate,"problem_sha256":params.expected_problem_sha256,
++        "witness_sha256":params.expected_witness_sha256,
++        "rollback_uses_original_cohort_owner":true
++    })).await?;
++    let attempt = async {
++        narrow_members(&saved.request.members)?;
++        let certificate = run_native(&params, &installation, &state, &journal, &request_digest).await?;
++        let parent_after = evaluation_subject_with_state(&params.parent.artifact_id, &state).await?;
++        let candidate_after = evaluation_subject_with_state(&params.candidate.artifact_id, &state).await?;
++        bind_generations(&params, &parent_after, &candidate_after)?;
++        bind_certificate(&certificate, &params, &request_digest)?;
++        let (started, returned) = call_progress(&journal, &request_digest, true).await?;
++        record(&journal, "certificate.json", &certificate).await?;
++        let outcome = json!({
++            "schema":RESULT_SCHEMA,"request_digest":request_digest,"passed":true,
++            "parent_generation":params.parent,"candidate_generation":params.candidate,
++            "selected_generation":params.candidate,
++            "problem_sha256":params.expected_problem_sha256,"witness_sha256":params.expected_witness_sha256,
++            "qualification_sha256":params.expected_qualification_sha256,
++            "certificate_sha256":digest(&serde_json::to_vec(&certificate)?),"certificate":certificate,
++            "native_call_intents":started,"native_calls_returned":returned,
++            "native_count_scope":"KKT_proof_only; checkpoint_descriptor_and_patch_exports_separate",
++            "unknown_native_calls_not_retried":false,"restore_required":false,"recovery_complete":true,
++            "historical_D_planning_gate":false,"quality_admission":false,"production_admission":false,
++            "production_incumbent_modified":false,"original_parent_preserved":true,
++            "selection_scope":"retained_research_generation_only"
++        });
++        bind_outcome(&outcome, &params, &request_digest)?;
++        record(&journal, "outcome.json", &outcome).await?;
++        Ok::<Value, anyhow::Error>(outcome)
++    }.await;
++    match attempt {
++        Ok(outcome) => Ok(outcome),
++        Err(error) => restore_failure(&params, &state, &journal, &request_digest, patch_installation,
++            json!({"reason":error.to_string(),"native_execution_uncertainty_is_recorded_by_call_chain":true})).await,
++    }
++}
++
++pub async fn verify(params: VerifyParams) -> Result<String> {
++    validate(&params)?;
++    let config = crate::mcp::runtime::runtime_config()?;
++    let installation = config.weight_q147_kkt_hia.clone()
++        .context("Q147 KKT research installation is disabled")?;
++    installation.validate()?;
++    if params.expected_profile_sha256 != installation.profile_sha256 {
++        bail!("asserted Q147 KKT profile differs from operator installation");
++    }
++    let state = config.state_dir.clone();
++    let patch_installation = config.weight_cohort_hia.clone();
++    let guards = owner_guards().await?;
++    let operation = async move { verify_owned(params, installation, state, patch_installation).await };
++    let result = tokio::time::timeout(Duration::from_secs(120), retained_transaction(guards, operation))
++        .await.context("Q147 KKT response cutoff; retained owner continues; reconcile only this request identity")??;
++    Ok(serde_json::to_string(&result)?)
++}
+--- a/src/mcp/weight_q147_kkt_data.rs
++++ b/src/mcp/weight_q147_kkt_data.rs
+@@ -0,0 +1,298 @@
++// Copyright 2026 TrillionniumFoundation
++// SPDX-License-Identifier: Apache-2.0
++//! Byte-bound reuse of the five actual qualified KKT buffers. No witness encoding.
++use super::kernel;
++use crate::mcp::weight_artifact::cohort::hia_patch;
++use anyhow::{bail, Context, Result};
++use serde::{Deserialize, Serialize};
++use serde_json::{json, Value};
++use sha2::{Digest, Sha256};
++use std::collections::BTreeSet;
++use std::path::{Component, Path, PathBuf};
++
++pub(super) const BP4_SHA: &str =
++    "1bdaf05d66424bf5659a4f3fe9bad4a185aec1ae4bb38b5bee97bca8fe05b134";
++pub(super) const D_SHA: &str =
++    "6c97919fcac25af82e61691c05e66ad2fa4dd101cedfcb6c63c0066a51ae9d95";
++pub(super) const CALLS: usize = 5;
++pub(super) const OUTPUT_BYTES: usize = 51584;
++const COMMON_BYTES: usize = 47424;
++const BASE_WORDS_AT: usize = 41568;
++const CANDIDATE_WORDS_AT: usize = 42744;
++
++fn digest(bytes: &[u8]) -> String {
++    Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect()
++}
++pub(super) fn problem_sha() -> String {
++    digest(include_bytes!("weight_q147_kkt_problem.json"))
++}
++pub(super) fn witness_sha() -> String {
++    digest(include_bytes!("weight_q147_kkt_witness.json"))
++}
++pub(super) fn problem() -> Result<Value> {
++    crate::mcp::rea_evidence::parse_unique_json(include_bytes!("weight_q147_kkt_problem.json"))
++}
++pub(super) fn counts() -> Value {
++    json!({"variables":147,"nonnegative_multipliers":4,"active_equalities":4,
++        "inequality_rows":3423,"box_checks":294,"RN32_checks":147,"fixed_terminal_checks":1138})
++}
++
++#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
++#[serde(deny_unknown_fields)]
++pub(super) struct FilePin {
++    pub path: String,
++    pub bytes: usize,
++    pub sha256: String,
++}
++
++#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
++#[serde(deny_unknown_fields)]
++pub(super) struct WireSpec {
++    pub ordinal: usize,
++    pub name: String,
++    pub mode: u64,
++    pub n: u64,
++    pub start: u64,
++    pub path: String,
++    pub bytes: usize,
++    pub sha256: String,
++    pub output_bytes: usize,
++    pub expected_output_sha256: String,
++}
++
++#[derive(Deserialize)]
++#[serde(deny_unknown_fields)]
++struct Witness {
++    schema: String,
++    problem_sha256: String,
++    qualification_sha256: String,
++    qualification_protocol_sha256: String,
++    kernel_sha256: String,
++    hia_source_sha256: String,
++    normalization_sha256: String,
++    common_prefix_sha256: String,
++    binding_files: Vec<FilePin>,
++    wires: Vec<WireSpec>,
++}
++
++pub(super) struct Prepared {
++    pub specs: Vec<WireSpec>,
++    pub wires: Vec<Vec<u8>>,
++    pub receipt: Value,
++}
++
++fn relative(path: &str) -> Result<&Path> {
++    let path = Path::new(path);
++    if path.as_os_str().is_empty() || path.is_absolute()
++        || path.components().any(|part| !matches!(part, Component::Normal(_)))
++    {
++        bail!("KKT input metadata requires a normal relative file path");
++    }
++    Ok(path)
++}
++
++fn contract() -> Result<Witness> {
++    let value: Witness = serde_json::from_value(
++        crate::mcp::rea_evidence::parse_unique_json(include_bytes!("weight_q147_kkt_witness.json"))?
++    )?;
++    if value.schema != "hepta.weight.q147-kkt-witness.v1"
++        || value.problem_sha256 != problem_sha()
++        || value.qualification_sha256 != kernel::QUALIFICATION_SHA
++        || value.qualification_protocol_sha256 != kernel::QUALIFICATION_PROTOCOL_SHA
++        || value.kernel_sha256 != kernel::KERNEL_SHA
++        || value.hia_source_sha256 != kernel::HIA_SOURCE_SHA
++        || value.binding_files.len() != 13
++        || !crate::mcp::weight_config::valid_sha256(&value.common_prefix_sha256)
++    {
++        bail!("compiled KKT witness contract is inconsistent");
++    }
++    let paths: BTreeSet<_> = value.binding_files.iter().map(|file| file.path.as_str()).collect();
++    if paths.len() != 13 || value.binding_files.iter().any(|file|
++        file.bytes > 1048576 || !crate::mcp::weight_config::valid_sha256(&file.sha256))
++    {
++        bail!("compiled KKT binding file bounds are inconsistent");
++    }
++    if !value.binding_files.iter().any(|file|
++        file.path == "retained/output/NORMALIZATION_BINDING.json"
++            && file.sha256 == value.normalization_sha256)
++    {
++        bail!("compiled normalization identity is inconsistent");
++    }
++    validate_specs(&value.wires)?;
++    Ok(value)
++}
++
++pub(super) fn fixed_specs() -> Result<Vec<WireSpec>> {
++    Ok(contract()?.wires)
++}
++
++pub(super) fn validate_specs(specs: &[WireSpec]) -> Result<()> {
++    if specs.len() != CALLS {
++        bail!("KKT requires the complete five-buffer proof");
++    }
++    let starts = [0_u64, 0, 1024, 2048, 3072];
++    let rows = [4_u64, 1024, 1024, 1024, 351];
++    let mut paths = BTreeSet::new();
++    for (i, spec) in specs.iter().enumerate() {
++        let mode = if i == 0 { 1 } else { 2 };
++        let bytes = if i == 0 { 95760 } else { COMMON_BYTES + 704 * rows[i] as usize };
++        if spec.ordinal != i || spec.mode != mode || spec.n != rows[i]
++            || spec.start != starts[i] || spec.bytes != bytes
++            || spec.output_bytes != OUTPUT_BYTES || spec.bytes > 1048576
++            || !crate::mcp::weight_config::valid_sha256(&spec.sha256)
++            || !crate::mcp::weight_config::valid_sha256(&spec.expected_output_sha256)
++            || !paths.insert(spec.path.as_str())
++        {
++            bail!("KKT buffer order, exact coverage or qualified extent rejected");
++        }
++        relative(&spec.path)?;
++    }
++    Ok(())
++}
++
++fn word(bytes: &[u8], offset: usize) -> Result<u64> {
++    let array: [u8; 8] = bytes.get(offset..offset + 8)
++        .context("bounded KKT uint64 word")?.try_into()?;
++    Ok(u64::from_le_bytes(array))
++}
++
++pub(super) fn q147_words(raw: &[u8]) -> Result<Vec<u32>> {
++    if raw.len() != 17592 {
++        bail!("fixed KKT checkpoint extent must be 17592 bytes");
++    }
++    let mut result = Vec::with_capacity(147);
++    for row in 0..3 {
++        for column in 0..49 {
++            let offset = if column == 48 { 17576 + row * 4 } else { 16808 + (row * 48 + column) * 4 };
++            let value = u32::from_le_bytes(raw[offset..offset + 4].try_into()?);
++            if value & 0x7f800000 == 0x7f800000 {
++                bail!("KKT checkpoint Q147 contains a nonfinite F32 word");
++            }
++            result.push(value);
++        }
++    }
++    Ok(result)
++}
++
++pub(super) fn check_output(spec: &WireSpec, raw: &[u8]) -> Result<()> {
++    if raw.len() != OUTPUT_BYTES || digest(raw) != spec.expected_output_sha256 {
++        bail!("KKT returned bytes differ from the retained complete output");
++    }
++    let core = spec.mode == 1;
++    let header = [
++        u64::from_le_bytes(*b"KKT_PASS"), spec.mode, spec.n, spec.start,
++        if core { 147 } else { 0 }, if core { 294 } else { 0 },
++        if core { 147 } else { 0 }, if core { 1138 } else { 0 },
++    ];
++    for (i, expected) in header.iter().enumerate() {
++        if word(raw, 8 * i)? != *expected {
++            bail!("KKT output coverage header mismatch");
++        }
++    }
++    if raw[64..].iter().any(|byte| *byte != 0) {
++        bail!("KKT successful scratch output must be cleared");
++    }
++    Ok(())
++}
++
++pub(super) fn prepare(root: PathBuf, parent: Vec<u8>, candidate: Vec<u8>) -> Result<Prepared> {
++    if digest(&parent) != BP4_SHA || digest(&candidate) != D_SHA {
++        bail!("KKT frozen problem does not match both complete owned checkpoints");
++    }
++    let parent_words = q147_words(&parent)?;
++    let candidate_words = q147_words(&candidate)?;
++    let witness = contract()?;
++    let mut total = 0usize;
++    let mut qualification = None;
++    for item in &witness.binding_files {
++        let bytes = hia_patch::read_installed(&root.join(relative(&item.path)?), 1048576, true)?;
++        if bytes.len() != item.bytes || digest(&bytes) != item.sha256 {
++            bail!("KKT original qualification/source identity mismatch: {}", item.path);
++        }
++        total = total.checked_add(bytes.len()).context("KKT input byte sum")?;
++        if total > 8 * 1024 * 1024 {
++            bail!("KKT complete retained input set exceeds 8 MiB");
++        }
++        if item.path == "output/RESULT.json" {
++            qualification = Some(crate::mcp::rea_evidence::parse_unique_json(&bytes)?);
++        }
++    }
++    let qualified = qualification.context("original native qualification result")?;
++    if qualified["passed"] != true || qualified["native_calls"] != 59
++        || qualified["native_calls_returned"] != 59 || qualified["native_evidence_calls"] != 5
++        || qualified["kernel_sha256"] != kernel::KERNEL_SHA
++        || qualified["source_sha256"] != kernel::HIA_SOURCE_SHA
++        || qualified["original_D_model_sha256"] != D_SHA
++        || qualified["historical_D_planning_gate_changed"] != false
++        || qualified["quality_admission"] != false || qualified["production_admission"] != false
++    {
++        bail!("original KKT qualification or historical gate contract rejected");
++    }
++    let mut wires = Vec::with_capacity(CALLS);
++    for spec in &witness.wires {
++        let bytes = hia_patch::read_installed(&root.join(relative(&spec.path)?), 1048576, true)?;
++        total = total.checked_add(bytes.len()).context("KKT wire byte sum")?;
++        if total > 8 * 1024 * 1024 || bytes.len() != spec.bytes || digest(&bytes) != spec.sha256
++            || digest(&bytes[128..COMMON_BYTES]) != witness.common_prefix_sha256
++        {
++            bail!("retained KKT wire extent, complete hash or common solution differs");
++        }
++        let expected = [
++            u64::from_le_bytes(*b"HQKKT001"), 1, spec.mode, spec.n, 3423, spec.start,
++            147, 49, 4, 280, 1600, 51520, 1138, 69, 0, 0,
++        ];
++        for (index, expected_word) in expected.iter().enumerate() {
++            if word(&bytes, index * 8)? != *expected_word {
++                bail!("retained KKT input ABI header mismatch");
++            }
++        }
++        for j in 0..147 {
++            if word(&bytes, BASE_WORDS_AT + 8 * j)? != u64::from(parent_words[j])
++                || word(&bytes, CANDIDATE_WORDS_AT + 8 * j)? != u64::from(candidate_words[j])
++            {
++                bail!("KKT witness's BP4 or rounded candidate words differ from owned generation");
++            }
++        }
++        wires.push(bytes);
++    }
++    let receipt = json!({
++        "schema":"hepta.weight.q147-kkt-prepared.v1",
++        "parent_checkpoint_sha256":BP4_SHA,"candidate_checkpoint_sha256":D_SHA,
++        "problem_sha256":problem_sha(),"witness_sha256":witness_sha(),
++        "qualification_sha256":kernel::QUALIFICATION_SHA,
++        "qualification_protocol_sha256":kernel::QUALIFICATION_PROTOCOL_SHA,
++        "normalization_sha256":witness.normalization_sha256,
++        "common_prefix_sha256":witness.common_prefix_sha256,
++        "binding_files":witness.binding_files,"wires":witness.wires,
++        "captured_original_input_bytes":total,"all_five_inputs_frozen_before_native":true,
++        "native_calls_required":CALLS,"coverage":counts(),
++        "host_witness_encoding":0,"host_KKT_oracle":0,
++        "historical_D_planning_gate":false,"quality_admission":false,"production_admission":false
++    });
++    check_prepared_receipt(&receipt)?;
++    Ok(Prepared { specs: witness.wires, wires, receipt })
++}
++
++pub(super) fn check_prepared_receipt(value: &Value) -> Result<()> {
++    let witness = contract()?;
++    let total: usize = witness.binding_files.iter().map(|file| file.bytes).sum::<usize>()
++        + witness.wires.iter().map(|wire| wire.bytes).sum::<usize>();
++    if value["schema"] != "hepta.weight.q147-kkt-prepared.v1"
++        || value["parent_checkpoint_sha256"] != BP4_SHA || value["candidate_checkpoint_sha256"] != D_SHA
++        || value["problem_sha256"] != problem_sha() || value["witness_sha256"] != witness_sha()
++        || value["qualification_sha256"] != kernel::QUALIFICATION_SHA
++        || value["qualification_protocol_sha256"] != kernel::QUALIFICATION_PROTOCOL_SHA
++        || value["normalization_sha256"] != witness.normalization_sha256
++        || value["common_prefix_sha256"] != witness.common_prefix_sha256
++        || value["binding_files"] != serde_json::to_value(&witness.binding_files)?
++        || value["wires"] != serde_json::to_value(&witness.wires)?
++        || value["captured_original_input_bytes"] != total
++        || value["all_five_inputs_frozen_before_native"] != true || value["native_calls_required"] != CALLS
++        || value["coverage"] != counts() || value["host_witness_encoding"] != 0 || value["host_KKT_oracle"] != 0
++        || value["historical_D_planning_gate"] != false || value["quality_admission"] != false
++        || value["production_admission"] != false
++    {
++        bail!("KKT complete retained input receipt changed source, coverage or admission scope");
++    }
++    Ok(())
++}
+--- a/src/mcp/weight_q147_kkt_kernel.rs
++++ b/src/mcp/weight_q147_kkt_kernel.rs
+@@ -0,0 +1,318 @@
++// Copyright 2026 TrillionniumFoundation
++// SPDX-License-Identifier: Apache-2.0
++//! Fixed already-qualified HIA exact integer proof image. No host KKT fallback.
++use super::data;
++use crate::mcp::weight_artifact::cohort::hia_patch;
++use anyhow::{bail, Context, Result};
++use serde::{Deserialize, Serialize};
++use sha2::{Digest, Sha256};
++use std::path::PathBuf;
++
++pub(super) const KERNEL_SHA: &str =
++    "3fdc504e768b2ecad5392b72f992da973488ee82605c6d92ab08777739629d2c";
++pub(super) const HIA_SOURCE_SHA: &str =
++    "59bd0beddc59eb3f903ac5e796168abadb0eb8ada73d081009f6512a36f7fdb1";
++pub(super) const QUALIFICATION_SHA: &str =
++    "9d598cfe4eae2ab6efe749647f3ab8614a4674efb9ce5c2faade2362617e192f";
++pub(super) const QUALIFICATION_PROTOCOL_SHA: &str =
++    "6137748945f6c050a0166561c390617844fc66125ea2f48915331e395233040e";
++
++fn digest(bytes: &[u8]) -> String {
++    Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect()
++}
++
++#[derive(Clone, Debug, Deserialize, Serialize)]
++#[serde(deny_unknown_fields)]
++pub struct Installation {
++    pub profile_path: PathBuf,
++    pub profile_sha256: String,
++    pub kernel_path: PathBuf,
++    pub qualification_root: PathBuf,
++}
++
++impl Installation {
++    pub(crate) fn validate(&self) -> Result<()> {
++        if !cfg!(all(target_os = "linux", target_arch = "x86_64")) {
++            bail!("qualified Q147 KKT requires Linux x86-64");
++        }
++        if !crate::mcp::weight_config::valid_sha256(&self.profile_sha256) {
++            bail!("Q147 KKT requires an exact installed profile SHA256");
++        }
++        for path in [&self.profile_path, &self.kernel_path, &self.qualification_root] {
++            let text = path.to_str().context("Q147 KKT path must be UTF-8")?;
++            if text.len() > 4096 || !crate::mcp::weight_config::absolute_normal_path(text) {
++                bail!("Q147 KKT requires bounded absolute operator paths");
++            }
++        }
++        Ok(())
++    }
++}
++
++#[derive(Deserialize)]
++#[serde(deny_unknown_fields)]
++struct Profile {
++    schema: String,
++    kernel_sha256: String,
++    hia_source_sha256: String,
++    qualification_sha256: String,
++    qualification_protocol_sha256: String,
++    problem_sha256: String,
++    witness_sha256: String,
++    maximum_native_calls: usize,
++    borrowed_cap: usize,
++    output_bytes: usize,
++    integer_bits: usize,
++    semantics: String,
++}
++
++pub(super) struct Kernel {
++    profile_sha256: String,
++    image: Vec<u8>,
++}
++
++#[derive(Debug, Serialize)]
++pub(super) struct CallReceipt {
++    pub role: &'static str,
++    pub status_hex: String,
++    pub status: u64,
++    pub input_sha256: String,
++    pub output_sha256: String,
++    pub input_bytes: usize,
++    pub output_bytes: usize,
++    pub input_unchanged: bool,
++    pub canaries_unchanged: bool,
++    pub rejected_output_unchanged: Option<bool>,
++    pub mxcsr_before: u32,
++    pub mxcsr_after_native: u32,
++    pub mxcsr_after_host_restore: u32,
++    pub passed: bool,
++}
++
++pub(super) struct CallOutput {
++    pub bytes: Vec<u8>,
++    pub receipt: CallReceipt,
++}
++
++#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
++struct Guarded {
++	words: Vec<u64>,
++	length: usize,
++}
++
++#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
++impl Guarded {
++	fn new(payload: &[u8]) -> Self {
++		let mut result = Self {
++			words: vec![u64::from_le_bytes([0x7b; 8]); (payload.len() + 64).div_ceil(8)],
++			length: payload.len(),
++		};
++		result.bytes_mut()[..32].fill(0xd3);
++		result.bytes_mut()[32..32 + payload.len()].copy_from_slice(payload);
++		result
++	}
++	fn bytes(&self) -> &[u8] {
++		// Vec<u64> gives the borrowed ABI explicit eight-byte alignment.
++		unsafe { std::slice::from_raw_parts(self.words.as_ptr().cast(), self.words.len() * 8) }
++	}
++	fn bytes_mut(&mut self) -> &mut [u8] {
++		unsafe {
++			std::slice::from_raw_parts_mut(self.words.as_mut_ptr().cast(), self.words.len() * 8)
++		}
++	}
++	fn payload(&self) -> &[u8] {
++		&self.bytes()[32..32 + self.length]
++	}
++	fn pointer(&mut self) -> *mut u8 {
++		self.words.as_mut_ptr().cast::<u8>().wrapping_add(32)
++	}
++	fn canaries(&self) -> bool {
++		self.bytes()[..32].iter().all(|byte| *byte == 0xd3)
++			&& self.bytes()[32 + self.length..]
++				.iter()
++				.all(|byte| *byte == 0x7b)
++	}
++}
++
++#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
++fn mxcsr_read() -> u32 {
++	let mut word = 0_u32;
++	unsafe {
++		core::arch::asm!("stmxcsr [{p}]", p = in(reg) &mut word, options(nostack, preserves_flags));
++	}
++	word
++}
++
++#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
++fn mxcsr_restore(word: u32) {
++	// This value was read from this thread's actual hardware register.
++	unsafe {
++		core::arch::asm!("ldmxcsr [{p}]", p = in(reg) &word, options(nostack, preserves_flags));
++	}
++}
++
++#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
++fn call(
++	image: &[u8],
++	symbol: &str,
++	role: &'static str,
++	input: &[u8],
++	n: usize,
++) -> Result<CallOutput> {
++	use std::ffi::CString;
++	use std::io::Write;
++	use std::os::fd::{AsRawFd, FromRawFd};
++	if input.len() > 1024 * 1024 || n == 0 || n > 1024 * 1024 {
++		bail!("Q147 KKT borrowed range exceeds the unchanged 1 MiB ABI");
++	}
++	let name = CString::new("hepta-q147-kkt-qualified")?;
++	let fd =
++		unsafe { libc::memfd_create(name.as_ptr(), libc::MFD_CLOEXEC | libc::MFD_ALLOW_SEALING) };
++	if fd < 0 {
++		return Err(std::io::Error::last_os_error().into());
++	}
++	let mut file = unsafe { std::fs::File::from_raw_fd(fd) };
++	file.write_all(image)?;
++	let seals = libc::F_SEAL_WRITE | libc::F_SEAL_GROW | libc::F_SEAL_SHRINK | libc::F_SEAL_SEAL;
++	if unsafe { libc::fcntl(file.as_raw_fd(), libc::F_ADD_SEALS, seals) } != 0 {
++		return Err(std::io::Error::last_os_error().into());
++	}
++	hia_patch::require_memfd_seals(file.as_raw_fd(), seals)?;
++	let path = CString::new(format!("/proc/self/fd/{}", file.as_raw_fd()))?;
++	struct Handle(*mut libc::c_void);
++	impl Drop for Handle {
++		fn drop(&mut self) {
++			unsafe {
++				libc::dlclose(self.0);
++			}
++		}
++	}
++	let loaded = unsafe { libc::dlopen(path.as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL) };
++	if loaded.is_null() {
++		bail!("sealed Q147 KKT ELF could not be loaded");
++	}
++	let handle = Handle(loaded);
++	let symbol = CString::new(symbol)?;
++	let address = unsafe { libc::dlsym(handle.0, symbol.as_ptr()) };
++	if address.is_null() {
++		bail!("Q147 KKT ELF lacks its fixed qualified export");
++	}
++	type Function = unsafe extern "C" fn(*const u8, u64, *mut u8, u64) -> u64;
++	let function: Function = unsafe { std::mem::transmute(address) };
++	let mut source = Guarded::new(input);
++	let mut output = Guarded::new(&vec![0xa5; n]);
++	let before = mxcsr_read();
++	let status = unsafe {
++		function(
++			source.pointer(),
++			input.len() as u64,
++			output.pointer(),
++			n as u64,
++		)
++	};
++	let after = mxcsr_read();
++	mxcsr_restore(before);
++	let restored = mxcsr_read();
++	let input_unchanged = source.payload() == input;
++	let canaries_unchanged = source.canaries() && output.canaries();
++	let rejected_output_unchanged =
++		(status != 0).then(|| output.payload().iter().all(|byte| *byte == 0xa5));
++	let passed = status == 0
++		&& input_unchanged
++		&& canaries_unchanged
++		&& before == after
++		&& after == restored;
++	let bytes = output.payload().to_vec();
++	let receipt = CallReceipt {
++		role,
++		status_hex: format!("{status:016x}"),
++		status,
++		input_sha256: digest(input),
++		output_sha256: digest(&bytes),
++		input_bytes: input.len(),
++		output_bytes: n,
++		input_unchanged,
++		canaries_unchanged,
++		rejected_output_unchanged,
++		mxcsr_before: before,
++		mxcsr_after_native: after,
++		mxcsr_after_host_restore: restored,
++		passed,
++	};
++	Ok(CallOutput { bytes, receipt })
++}
++
++#[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
++fn call(
++	_image: &[u8],
++	_symbol: &str,
++	_role: &'static str,
++	_input: &[u8],
++	_n: usize,
++) -> Result<CallOutput> {
++	bail!("Q147 KKT native calls require Linux x86-64")
++}
++
++impl Kernel {
++    pub(super) fn load(installation: &Installation, asserted_profile: &str) -> Result<Self> {
++        installation.validate()?;
++        if asserted_profile != installation.profile_sha256 {
++            bail!("Q147 KKT profile assertion differs from operator installation");
++        }
++        let raw = hia_patch::read_installed(&installation.profile_path, 16384, true)?;
++        if digest(&raw) != asserted_profile {
++            bail!("Q147 KKT profile SHA256 mismatch");
++        }
++        let profile: Profile =
++            serde_json::from_value(crate::mcp::rea_evidence::parse_unique_json(&raw)?)?;
++        if profile.schema != "hepta.weight.q147-kkt-native-profile.v1"
++            || profile.kernel_sha256 != KERNEL_SHA
++            || profile.hia_source_sha256 != HIA_SOURCE_SHA
++            || profile.qualification_sha256 != QUALIFICATION_SHA
++            || profile.qualification_protocol_sha256 != QUALIFICATION_PROTOCOL_SHA
++            || profile.problem_sha256 != data::problem_sha()
++            || profile.witness_sha256 != data::witness_sha()
++            || profile.maximum_native_calls != data::CALLS
++            || profile.borrowed_cap != 1048576
++            || profile.output_bytes != data::OUTPUT_BYTES
++            || profile.integer_bits != 2176
++            || profile.semantics != "exact_signed_34x64_KKT_box_RN32_fixed_terminal_v1"
++        {
++            bail!("Q147 KKT profile differs from the fixed qualified proof contract");
++        }
++        let image = hia_patch::read_installed(&installation.kernel_path, 1048576, false)?;
++        if image.len() != 113528 || digest(&image) != KERNEL_SHA {
++            bail!("Q147 KKT qualified ELF identity mismatch");
++        }
++        Ok(Self { profile_sha256: asserted_profile.to_owned(), image })
++    }
++
++    pub(super) fn identity(&self) -> serde_json::Value {
++        expected_identity(&self.profile_sha256)
++    }
++
++    pub(super) fn run(&self, wire: &[u8], spec: &data::WireSpec) -> Result<CallOutput> {
++        if wire.len() != spec.bytes || digest(wire) != spec.sha256
++            || spec.output_bytes != data::OUTPUT_BYTES
++        {
++            bail!("Q147 KKT call differs from its frozen original buffer");
++        }
++        call(&self.image, "hia_q147_exact_kkt_v1", "q147_kkt", wire, data::OUTPUT_BYTES)
++    }
++}
++
++pub(super) fn expected_identity(profile: &str) -> serde_json::Value {
++    serde_json::json!({
++        "profile_sha256": profile,
++        "kernel_sha256": KERNEL_SHA,
++        "hia_source_sha256": HIA_SOURCE_SHA,
++        "qualification_sha256": QUALIFICATION_SHA,
++        "qualification_protocol_sha256": QUALIFICATION_PROTOCOL_SHA,
++        "problem_sha256": data::problem_sha(),
++        "witness_sha256": data::witness_sha(),
++        "integer_bits":2176,
++        "maximum_native_calls":data::CALLS,
++        "host_KKT_fallback":false,
++        "production_v9_modified":false
++    })
++}
++
+--- a/src/mcp/weight_q147_kkt_problem.json
++++ b/src/mcp/weight_q147_kkt_problem.json
+@@ -0,0 +1,25 @@
++{
++  "schema": "hepta.weight.q147-kkt-problem.v1",
++  "objective": "minimize_one_half_squared_L2_distance_to_frozen_BP4_Q147",
++  "domain": "exact_frozen_linear_inequalities_and_coordinate_box",
++  "original_problem_protocol_sha256": "879b4098b0e5b450b972b666229d68cedec983a94a67449f3abde4129de8cf71",
++  "compiled_inner_sha256": "5e793151cd5c374d6412bf7c053bdfbcd62e0715c82370106c1f24311eace413",
++  "protected_inputs_sha256": "e175023ff8c0e68077f7dc2409a9430cd4af0951c67bedaf09b516aeab7362c8",
++  "exact_solution_sha256": "1d873e1690ae71fd51f1e2b530f6d81435be9957a4019f4000f5fc0409731634",
++  "original_result_sha256": "9735444cf29f0812f636d9fc380a3ef989c6540e7c7086d908dee07b757ffe9f",
++  "parent_checkpoint_sha256": "1bdaf05d66424bf5659a4f3fe9bad4a185aec1ae4bb38b5bee97bca8fe05b134",
++  "candidate_checkpoint_sha256": "6c97919fcac25af82e61691c05e66ad2fa4dd101cedfcb6c63c0066a51ae9d95",
++  "protected_states": 1387,
++  "variables": 147,
++  "active_equalities": 4,
++  "inequality_rows": 3423,
++  "box_checks": 294,
++  "fixed_terminal_checks": 1138,
++  "RN32_checks": 147,
++  "checkpoint_bytes": 17592,
++  "Q147_order": "three_rows_of_48_w2_then_the_corresponding_b2",
++  "historical_D_planning_gate": false,
++  "quality_admission": false,
++  "production_admission": false,
++  "scope": "Continuous frozen inner-problem KKT and exact RN32 only; no Actor, full-model quality, radius-to-R, or production admission claim."
++}
+--- a/src/mcp/weight_q147_kkt_tests.rs
++++ b/src/mcp/weight_q147_kkt_tests.rs
+@@ -0,0 +1,182 @@
++// Copyright 2026 TrillionniumFoundation
++// SPDX-License-Identifier: Apache-2.0
++//! Five metadata/owner-journal tests. No kernel, witness arithmetic or model call.
++use super::*;
++
++fn identity() -> Identity {
++    Identity {
++        code_sha256:"a".repeat(64), tensor_map_sha256:"b".repeat(64),
++        data_manifest_sha256:"c".repeat(64), objective_sha256:"d".repeat(64),
++        dependency_manifest_sha256:"e".repeat(64),
++    }
++}
++fn params() -> VerifyParams {
++    VerifyParams {
++        schema:REQUEST_SCHEMA.to_owned(), request_id:"9".repeat(64),
++        parent:Generation { artifact_id:format!("wc1_{}", "1".repeat(64)),
++            request_id:"3".repeat(64), checkpoint_sha256:data::BP4_SHA.to_owned() },
++        candidate:Generation { artifact_id:format!("wc1_{}", "2".repeat(64)),
++            request_id:"4".repeat(64), checkpoint_sha256:data::D_SHA.to_owned() },
++        expected_parent_identity_sha256:recorded_identity(&identity()),
++        expected_candidate_identity_sha256:recorded_identity(&identity()),
++        expected_profile_sha256:"f".repeat(64),expected_problem_sha256:data::problem_sha(),
++        expected_witness_sha256:data::witness_sha(),
++        expected_qualification_sha256:kernel::QUALIFICATION_SHA.to_owned(),maximum_native_calls:5,
++    }
++}
++fn installation() -> Installation {
++    Installation { profile_path:"/tmp/qualified-profile.json".into(),profile_sha256:"f".repeat(64),
++        kernel_path:"/tmp/qualified-kkt.so".into(),qualification_root:"/tmp/qualified-kkt-evidence".into() }
++}
++fn subject(value: &Generation, source: &str) -> EvaluationSubject {
++    EvaluationSubject {
++        schema:"hepta.weight.cohort-evaluation-subject.v1", artifact_id:value.artifact_id.clone(),
++        request_id:value.request_id.clone(),source_sha256:source.to_owned(),
++        target_sha256:value.checkpoint_sha256.clone(),source_size_bytes:17592,
++        artifact_path:PathBuf::from("/tmp/retained").join(&value.artifact_id).join("model.safetensors"),
++        identity:identity(),restoration_of:None,restored_source_sha256:None,production_eligible:false,
++    }
++}
++fn receipt(spec: &data::WireSpec) -> Value {
++    json!({"role":"q147_kkt","passed":true,"status":0,"status_hex":"0000000000000000",
++        "input_sha256":spec.sha256,"output_sha256":spec.expected_output_sha256,
++        "input_bytes":spec.bytes,"output_bytes":data::OUTPUT_BYTES,
++        "input_unchanged":true,"canaries_unchanged":true,
++        "mxcsr_before":8064,"mxcsr_after_native":8064,"mxcsr_after_host_restore":8064})
++}
++fn certificate(p: &VerifyParams, request: &str) -> Value {
++    let specs = data::fixed_specs().unwrap();
++    json!({
++        "schema":"hepta.weight.q147-kkt-certificate.v1","request_digest":request,
++        "parent_generation":p.parent,"candidate_generation":p.candidate,
++        "parent_recorded_identity_sha256":p.expected_parent_identity_sha256,
++        "candidate_recorded_identity_sha256":p.expected_candidate_identity_sha256,
++        "profile_sha256":p.expected_profile_sha256,"problem_sha256":p.expected_problem_sha256,
++        "witness_sha256":p.expected_witness_sha256,"qualification_sha256":p.expected_qualification_sha256,
++        "qualification_protocol_sha256":kernel::QUALIFICATION_PROTOCOL_SHA,
++        "kernel_sha256":kernel::KERNEL_SHA,"hia_source_sha256":kernel::HIA_SOURCE_SHA,
++        "implementation_sha256":implementation_sha(),"problem":data::problem().unwrap(),
++        "native_input_sha256":specs.iter().map(|s| s.sha256.clone()).collect::<Vec<_>>(),
++        "native_output_sha256":specs.iter().map(|s| s.expected_output_sha256.clone()).collect::<Vec<_>>(),
++        "inputs_receipt_sha256":"5".repeat(64),"kernel_identity_sha256":"6".repeat(64),
++        "coverage":data::counts(),"native_calls":5,
++        "continuous_frozen_inner_KKT_verified":true,"exact_RN32_to_candidate_verified":true,
++        "historical_D_planning_gate":false,"quality_admission":false,"production_admission":false,
++        "new_Actor":0,"new_DP":0,"new_optimizer":0,"new_host_KKT_oracle":0,
++        "scope":"frozen_continuous_inner_KKT_and_RN32_only"
++    })
++}
++
++#[test]
++fn q147_kkt_contract_versions_and_fixed_identity_reject_drift() {
++    let p = params();
++    validate(&p).unwrap();
++    assert_eq!(data::problem_sha(), "e6362e8708d740930dda46bbdb982f55047a5943552c9b06724fc62eb52602ca");
++    assert_eq!(data::witness_sha(), "147b938b0be26a7feaef64024c8b5a724d04e9a16b0eeb26500b67da426c86c4");
++    let mut bad = p.clone();bad.schema.push_str("-other");assert!(validate(&bad).is_err());
++    for field in ["expected_problem_sha256","expected_witness_sha256","expected_qualification_sha256"] {
++        let mut value = serde_json::to_value(&p).unwrap();value[field] = json!("0".repeat(64));
++        let bad: VerifyParams = serde_json::from_value(value).unwrap();assert!(validate(&bad).is_err());
++    }
++    let mut bad = p.clone();bad.maximum_native_calls=6;assert!(validate(&bad).is_err());
++    let mut bad = p.clone();bad.candidate.checkpoint_sha256=data::BP4_SHA.to_owned();assert!(validate(&bad).is_err());
++    let mut value = serde_json::to_value(&p).unwrap();value["kernel_path"]=json!("/tmp/caller.so");
++    assert!(serde_json::from_value::<VerifyParams>(value).is_err());
++}
++
++#[test]
++fn q147_kkt_generation_and_recorded_identity_are_not_interchangeable() {
++    let p=params();
++    assert_eq!(recorded_identity(&identity()),"0d29b669799e0f9c2dbb78f90afd9543c8bce0f53c13a67a91b22aa54b045698");
++    let parent=subject(&p.parent,data::BP4_SHA);let candidate=subject(&p.candidate,data::BP4_SHA);
++    bind_generations(&p,&parent,&candidate).unwrap();
++    let mut changed=candidate.clone();changed.request_id="8".repeat(64);
++    assert!(bind_generations(&p,&parent,&changed).is_err());
++    let mut changed=candidate.clone();changed.source_sha256=data::D_SHA.to_owned();
++    assert!(bind_generations(&p,&parent,&changed).is_err());
++    let mut changed=candidate.clone();changed.identity.objective_sha256="7".repeat(64);
++    assert!(bind_generations(&p,&parent,&changed).is_err());
++    let mut changed=candidate.clone();changed.restoration_of=Some(p.parent.artifact_id.clone());
++    assert!(bind_generations(&p,&parent,&changed).is_err());
++    let mut changed=candidate.clone();changed.production_eligible=true;
++    assert!(bind_generations(&p,&parent,&changed).is_err());
++    let base=request_identity(&p,&installation(),Path::new("/tmp/owner")).unwrap().0;
++    let mut changed=p.clone();changed.candidate.request_id="8".repeat(64);
++    assert_ne!(base,request_identity(&changed,&installation(),Path::new("/tmp/owner")).unwrap().0);
++    assert_ne!(base,request_identity(&p,&installation(),Path::new("/tmp/other-owner")).unwrap().0);
++}
++
++#[test]
++fn q147_kkt_complete_coverage_and_whole_budget_are_required() {
++    for budget in 0..5 { assert!(require_budget(budget).is_err()); }
++    require_budget(5).unwrap();
++    let specs=data::fixed_specs().unwrap();data::validate_specs(&specs).unwrap();
++    assert_eq!(specs.iter().skip(1).map(|s| s.n).sum::<u64>(),3423);
++    let mut bad=specs.clone();bad.swap(1,2);assert!(data::validate_specs(&bad).is_err());
++    let mut bad=specs.clone();bad[4].n=350;assert!(data::validate_specs(&bad).is_err());
++    let mut bad=specs.clone();bad.pop();assert!(data::validate_specs(&bad).is_err());
++    let mut bad=specs.clone();bad[0].path="/tmp/external.bin".into();
++    assert!(data::validate_specs(&bad).is_err());
++    let good=receipt(&specs[0]);bind_receipt(&good,&specs[0]).unwrap();
++    for field in ["input_sha256","output_sha256"] {
++        let mut bad=good.clone();bad[field]=json!("0".repeat(64));
++        assert!(bind_receipt(&bad,&specs[0]).is_err());
++    }
++    for field in ["passed","input_unchanged","canaries_unchanged"] {
++        let mut bad=good.clone();bad[field]=json!(false);
++        assert!(bind_receipt(&bad,&specs[0]).is_err());
++    }
++    let mut bad=good.clone();bad["mxcsr_after_native"]=json!(0);
++    assert!(bind_receipt(&bad,&specs[0]).is_err());
++}
++
++#[test]
++fn q147_kkt_cached_certificate_cannot_change_generation_problem_or_gate() {
++    let p=params();let request="8".repeat(64);let good=certificate(&p,&request);
++    bind_certificate(&good,&p,&request).unwrap();
++    let mut changed=good.clone();changed["candidate_generation"]["request_id"]=json!("7".repeat(64));
++    assert!(bind_certificate(&changed,&p,&request).is_err());
++    assert!(bind_certificate(&good,&p,&"7".repeat(64)).is_err());
++    for field in ["problem_sha256","witness_sha256","qualification_sha256",
++        "parent_recorded_identity_sha256","candidate_recorded_identity_sha256","profile_sha256"] {
++        let mut changed=good.clone();changed[field]=json!("0".repeat(64));
++        assert!(bind_certificate(&changed,&p,&request).is_err());
++    }
++    for field in ["historical_D_planning_gate","quality_admission","production_admission"] {
++        let mut changed=good.clone();changed[field]=json!(true);
++        assert!(bind_certificate(&changed,&p,&request).is_err());
++    }
++    let mut changed=good.clone();changed["native_calls"]=json!(4);
++    assert!(bind_certificate(&changed,&p,&request).is_err());
++    let mut changed=good.clone();changed["coverage"]["inequality_rows"]=json!(3422);
++    assert!(bind_certificate(&changed,&p,&request).is_err());
++    let mut changed=good.clone();changed["exact_RN32_to_candidate_verified"]=json!(false);
++    assert!(bind_certificate(&changed,&p,&request).is_err());
++}
++
++#[tokio::test]
++async fn q147_kkt_request_journal_refuses_same_key_payload_or_partial_chain() {
++    let temp=tempfile::tempdir().unwrap();let journal=temp.path().join("journal");
++    private_directory(&journal).await.unwrap();
++    let p=params();let (request,raw)=request_identity(&p,&installation(),temp.path()).unwrap();
++    write_record(&journal,"request.json",&raw).await.unwrap();
++    write_record(&journal,"request.json",&raw).await.unwrap();
++    let mut changed=p.clone();changed.maximum_native_calls=4;
++    let changed_raw=request_identity(&changed,&installation(),temp.path()).unwrap().1;
++    assert!(write_record(&journal,"request.json",&changed_raw).await.is_err());
++    let specs=data::fixed_specs().unwrap();
++    record(&journal,"call-0.started.json",&json!({"request_digest":request,"spec":specs[0]})).await.unwrap();
++    assert_eq!(call_progress(&journal,&request,false).await.unwrap(),(1,0));
++    assert!(call_progress(&journal,&request,true).await.is_err());
++    assert!(call_progress(&journal,&"7".repeat(64),false).await.is_err());
++    for spec in &specs {
++        record(&journal,&format!("call-{}.started.json",spec.ordinal),
++            &json!({"request_digest":request,"spec":spec})).await.unwrap();
++        record(&journal,&format!("call-{}.returned.json",spec.ordinal),
++            &json!({"request_digest":request,"ordinal":spec.ordinal,"receipt":receipt(spec)})).await.unwrap();
++    }
++    assert_eq!(call_progress(&journal,&request,true).await.unwrap(),(5,5));
++    assert!(record(&journal,"call-0.returned.json",&json!({"request_digest":"7".repeat(64)})).await.is_err());
++    record(&journal,"call-5.started.json",&json!({"unexpected_ordinal":5})).await.unwrap();
++    assert!(call_progress(&journal,&request,true).await.is_err());
++}
+--- a/src/mcp/weight_q147_kkt_witness.json
++++ b/src/mcp/weight_q147_kkt_witness.json
+@@ -0,0 +1,139 @@
++{
++  "schema": "hepta.weight.q147-kkt-witness.v1",
++  "problem_sha256": "e6362e8708d740930dda46bbdb982f55047a5943552c9b06724fc62eb52602ca",
++  "qualification_sha256": "9d598cfe4eae2ab6efe749647f3ab8614a4674efb9ce5c2faade2362617e192f",
++  "qualification_protocol_sha256": "6137748945f6c050a0166561c390617844fc66125ea2f48915331e395233040e",
++  "kernel_sha256": "3fdc504e768b2ecad5392b72f992da973488ee82605c6d92ab08777739629d2c",
++  "hia_source_sha256": "59bd0beddc59eb3f903ac5e796168abadb0eb8ada73d081009f6512a36f7fdb1",
++  "normalization_sha256": "e7333f83ddcb23feb9bbb0e989f1368a0092f2ce7d5c44a2b3a6f59bae2e5bda",
++  "common_prefix_sha256": "b55718fef459a24b6d1b82fbf6ea0dcc3b18a52a097bdc08e0a7395b9cc3d4c4",
++  "binding_files": [
++    {
++      "path": "PROTOCOL_FROZEN.json",
++      "bytes": 31529,
++      "sha256": "6137748945f6c050a0166561c390617844fc66125ea2f48915331e395233040e"
++    },
++    {
++      "path": "output/RESULT.json",
++      "bytes": 3087,
++      "sha256": "9d598cfe4eae2ab6efe749647f3ab8614a4674efb9ce5c2faade2362617e192f"
++    },
++    {
++      "path": "output/INPUTS_FROZEN.json",
++      "bytes": 17113,
++      "sha256": "2c7913f5f3f6ae3f7083b19d25cee82184c26ce39d54e7e7b5cf602138b589b5"
++    },
++    {
++      "path": "output/CALL_RESULTS.json",
++      "bytes": 19344,
++      "sha256": "0c29910f48ae9328f9a88220886b1196981ec71ecc940890c7bfbb43e006ee62"
++    },
++    {
++      "path": "output/REUSED_INPUT_BINDING.json",
++      "bytes": 1123,
++      "sha256": "e4ddb6ed151de1849247cb4d21ab40bea20ee3a4ec748dc8dcbc11eb463ea3df"
++    },
++    {
++      "path": "retained/PROTOCOL_FROZEN.json",
++      "bytes": 16350,
++      "sha256": "174e8e38da56189ce797721a02a7ab4539e178f78185c6db17f0085c9a8a7ced"
++    },
++    {
++      "path": "retained/output/NORMALIZATION_BINDING.json",
++      "bytes": 2245,
++      "sha256": "e7333f83ddcb23feb9bbb0e989f1368a0092f2ce7d5c44a2b3a6f59bae2e5bda"
++    },
++    {
++      "path": "retained/output/INPUTS_FROZEN.json",
++      "bytes": 17098,
++      "sha256": "ab0ddf81da06df87bf30583855a14fcf0c6263dc8277f52fe705d80779b39e14"
++    },
++    {
++      "path": "inputs/CANDIDATE_FROZEN.safetensors",
++      "bytes": 17592,
++      "sha256": "6c97919fcac25af82e61691c05e66ad2fa4dd101cedfcb6c63c0066a51ae9d95"
++    },
++    {
++      "path": "inputs/COMPILED_INNER.json.gz",
++      "bytes": 339997,
++      "sha256": "5e793151cd5c374d6412bf7c053bdfbcd62e0715c82370106c1f24311eace413"
++    },
++    {
++      "path": "inputs/EXACT_SOLUTION.private.json",
++      "bytes": 87879,
++      "sha256": "1d873e1690ae71fd51f1e2b530f6d81435be9957a4019f4000f5fc0409731634"
++    },
++    {
++      "path": "inputs/ORIGINAL_KKT_RESULT.json",
++      "bytes": 11564,
++      "sha256": "9735444cf29f0812f636d9fc380a3ef989c6540e7c7086d908dee07b757ffe9f"
++    },
++    {
++      "path": "inputs/PROTECTED_INPUTS.private.npz",
++      "bytes": 576308,
++      "sha256": "e175023ff8c0e68077f7dc2409a9430cd4af0951c67bedaf09b516aeab7362c8"
++    }
++  ],
++  "wires": [
++    {
++      "ordinal": 0,
++      "name": "core",
++      "mode": 1,
++      "n": 4,
++      "start": 0,
++      "path": "retained/output/private_inputs/evidence_core.bin",
++      "bytes": 95760,
++      "sha256": "a2028e31fc820a6983fc161b35c4b2c5a951a61c44b9c5fa40ea7920ae8ac075",
++      "output_bytes": 51584,
++      "expected_output_sha256": "d041b07a4840c3c8a0364f9a3630d47ff3039fd40050dbec69a29bf030bcb297"
++    },
++    {
++      "ordinal": 1,
++      "name": "rows_0",
++      "mode": 2,
++      "n": 1024,
++      "start": 0,
++      "path": "retained/output/private_inputs/evidence_rows_0.bin",
++      "bytes": 768320,
++      "sha256": "72c1ffecd53416adcb72056acc0b52c522d15950368c23da45029ecc65bca933",
++      "output_bytes": 51584,
++      "expected_output_sha256": "81d0b852891909f431cc8de5277ec0144d5c4a3f4e092d6507b5ec679cafe3bd"
++    },
++    {
++      "ordinal": 2,
++      "name": "rows_1024",
++      "mode": 2,
++      "n": 1024,
++      "start": 1024,
++      "path": "retained/output/private_inputs/evidence_rows_1024.bin",
++      "bytes": 768320,
++      "sha256": "f3acc37bec5ba08ade8b4716bc62fe524117a1d3b16e05f1cecf3839b174c6a6",
++      "output_bytes": 51584,
++      "expected_output_sha256": "40ba4bd16efdb46b7f39377447a6b7d2cc2c2749fdfc7a6c3af0fa822830a124"
++    },
++    {
++      "ordinal": 3,
++      "name": "rows_2048",
++      "mode": 2,
++      "n": 1024,
++      "start": 2048,
++      "path": "retained/output/private_inputs/evidence_rows_2048.bin",
++      "bytes": 768320,
++      "sha256": "201d8f5c7a9401f78e7595ea61ea6815f08244a4dc0c62838bd88e79095deecb",
++      "output_bytes": 51584,
++      "expected_output_sha256": "ef50cc385bf2e5dff29cc0c326fbcdc1f9fd85877567f000a204bce3c7551a61"
++    },
++    {
++      "ordinal": 4,
++      "name": "rows_3072",
++      "mode": 2,
++      "n": 351,
++      "start": 3072,
++      "path": "retained/output/private_inputs/evidence_rows_3072.bin",
++      "bytes": 294528,
++      "sha256": "b172e813c957cb38feff31627db2ae5032155d9ae2553bff3e32f17f3b39fdb7",
++      "output_bytes": 51584,
++      "expected_output_sha256": "c9cca2f9722c8c423023869d754f463c4021be22432a2b7c75263f0439f9d4de"
++    }
++  ]
++}
