@@ -807,8 +807,8 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
         from public_current_authority_images import load_profile as load_authority_profile
         load_authority_profile(root, build, authority_image_profile)
     if service_helper_image_profile is not None:
-        from public_current_service_helper_images import load_profile
-        load_profile(root, build, service_helper_image_profile)
+        from public_hia_service_build import load_selected_helper_profile
+        load_selected_helper_profile(root, build, service_helper_image_profile)
     folder = output / name
     folder.mkdir(parents=True, exist_ok=False)
     started = time.monotonic()
