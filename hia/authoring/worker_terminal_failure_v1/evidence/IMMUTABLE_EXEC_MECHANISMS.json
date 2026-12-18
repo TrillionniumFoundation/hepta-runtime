@@ -1,0 +1,195 @@
+{
+  "schema": "hepta.runtime.a205.immutable-worker-exec-mechanisms.v1",
+  "prior_worker_source_commit": "cbe02ab2a52ca705f79fc4b871511fbe1c9be926",
+  "previous_observations": "WORKER_CUSTODY_VALIDATION.json",
+  "status": "BUSINESS_EXECUTION_BLOCKED",
+  "host_security_policy_changed": false,
+  "ordinary_path_fallback_used": false,
+  "interpreter_or_anonymous_mapping_worker_fallback_used": false,
+  "all_five_configured_linux_executors_rejected_memfd_exec": true,
+  "actual_business_worker_exec_qualified": false,
+  "installed_worker_qualified": false,
+  "cold_qualified": false,
+  "default_route_enabled": false,
+  "ai395_sealed_exec": {
+    "job_id": "1a286c2b89b-774e-3d51",
+    "terminal": {
+      "at_unix_ms": 1797557238883,
+      "audit_recorded": true,
+      "automatic_retry": false,
+      "cancelled": false,
+      "exit_code": 0,
+      "job_id": "1a286c2b89b-774e-3d51",
+      "launch_nonce": "c0347d81e42ef2139e648695e394fb9a",
+      "log_bytes": {
+        "stderr": {
+          "seen": 0,
+          "stored": 0
+        },
+        "stdout": {
+          "seen": 1855,
+          "stored": 1855
+        }
+      },
+      "log_errors": {
+        "stderr": null,
+        "stdout": null
+      },
+      "log_synced": {
+        "stderr": true,
+        "stdout": true
+      },
+      "log_truncated": {
+        "stderr": false,
+        "stdout": false
+      },
+      "output_complete": true,
+      "output_durable": true,
+      "state": "succeeded",
+      "terminal_publication_confirmed": true,
+      "terminal_publication_protocol": 1,
+      "timed_out": false
+    },
+    "report": {
+      "path": "/home/qq/hia-terminal-worker-a205-kernel-probe/sealed-exec-diagnostic-v1.json",
+      "bytes": 1854,
+      "sha256": "99c22b3ad826241575ff10537edc6b2f80e16d83ad951bff6ea30bdcd48d40bf"
+    },
+    "observation": {
+      "exit": 0,
+      "properties": [
+        "KillMode=control-group",
+        "TimeoutStopSec=10s",
+        "RemainAfterExit=no",
+        "Restart=no",
+        "ProtectControlGroups=yes",
+        "NoNewPrivileges=yes",
+        "Delegate=no"
+      ],
+      "stderr": "Running as unit: hia-a205-sealed-exec-diagnostic-d752b6c461b3.service; invocation ID: 1b7c9924f1484ef18a557a02b3bb7cd3\n          Finished with result: success\nMain processes terminated with: code=exited, status=0/SUCCESS\n               Service runtime: 36ms\n             CPU time consumed: 21ms\n                   Memory peak: 7.7M (swap: 0B)\n",
+      "stdout": "{\"/proc/self/attr/current\": \"unprivileged_userns (enforce)\\n\", \"/proc/self/gid_map\": \"      1000       1000          1\\n\", \"/proc/self/uid_map\": \"      1000       1000          1\\n\", \"/proc/sys/vm/memfd_noexec\": \"0\\n\", \"cases\": [{\"errno\": 13, \"flags\": 3, \"gid\": 1000, \"kind\": \"proc_path\", \"message\": \"[Errno 13] Permission denied: '/proc/self/fd/3'\", \"mode\": 33088, \"seals\": 15, \"uid\": 1000}, {\"error\": \"{\\\"errno\\\": 13, \\\"message\\\": \\\"[Errno 13] Permission denied: 3\\\"}\", \"exit\": 127, \"flags\": 3, \"gid\": 1000, \"kind\": \"fd_execve\", \"mode\": 33088, \"seals\": 15, \"uid\": 1000}, {\"errno\": 13, \"flags\": 19, \"gid\": 1000, \"kind\": \"proc_path\", \"message\": \"[Errno 13] Permission denied: '/proc/self/fd/3'\", \"mode\": 33088, \"seals\": 15, \"uid\": 1000}, {\"error\": \"{\\\"errno\\\": 13, \\\"message\\\": \\\"[Errno 13] Permission denied: 3\\\"}\", \"exit\": 127, \"flags\": 19, \"gid\": 1000, \"kind\": \"fd_execve\", \"mode\": 33088, \"seals\": 15, \"uid\": 1000}], \"gid\": 1000, \"groups\": [65534, 65534, 65534, 65534, 65534, 65534, 65534, 65534, 65534, 65534, 1000], \"kernel\": \"7.0.0-38-generic\", \"uid\": 1000}\n",
+      "terminal_lifetime_only_diagnostic": true,
+      "unit": "hia-a205-sealed-exec-diagnostic-d752b6c461b3"
+    },
+    "scope": "Four tiny sealed ELF mechanism probes only; RemainAfterExit=no is diagnostic lifetime, not full Worker lifetime."
+  },
+  "additional_fs_verity": [
+    {
+      "host": "desktop",
+      "path": "/data/hia-terminal-worker-a205-fs-verity-v1/REPORT.json",
+      "job_id": "1a286abbba8-774e-3c05",
+      "observation": {
+        "default_route_enabled": false,
+        "enable_errno": 95,
+        "enable_error": "[Errno 95] Operation not supported",
+        "host_security_policy_changed": false,
+        "installed_worker_qualified": false,
+        "kernel": "7.0.0-43-generic",
+        "same_terminal_lifetime_qualified": false,
+        "schema": "hepta.runtime.a205.fs-verity-exec-mechanism.v1",
+        "status": "UNSUPPORTED",
+        "writer_open_enable_errno": 95
+      }
+    },
+    {
+      "host": "rog",
+      "path": "/home/qian-qi/hia-terminal-worker-a205-kernel-probe/fs-verity-exec-v1/REPORT.json",
+      "job_id": "1a286aef202-774e-3c33",
+      "sha256": "431e37576bd510ad64f94d71f649f83fedbbe8715f53eb0f151eb9168c11b9c1",
+      "bytes": 373,
+      "observation": {
+        "default_route_enabled": false,
+        "enable_errno": 95,
+        "enable_error": "[Errno 95] Operation not supported",
+        "host_security_policy_changed": false,
+        "installed_worker_qualified": false,
+        "kernel": "7.0.0-44-generic",
+        "same_terminal_lifetime_qualified": false,
+        "schema": "hepta.runtime.a205.fs-verity-exec-mechanism.v1",
+        "status": "UNSUPPORTED",
+        "writer_open_enable_errno": 95
+      }
+    },
+    {
+      "host": "pocket4",
+      "path": "/home/alex/hia-terminal-worker-a205-kernel-probe/fs-verity-exec-v1/REPORT.json",
+      "job_id": "1a286aec8a1-774e-3c2f",
+      "observation": {
+        "default_route_enabled": false,
+        "enable_errno": 95,
+        "enable_error": "[Errno 95] Operation not supported",
+        "host_security_policy_changed": false,
+        "installed_worker_qualified": false,
+        "kernel": "7.0.14-p4cred1",
+        "same_terminal_lifetime_qualified": false,
+        "schema": "hepta.runtime.a205.fs-verity-exec-mechanism.v1",
+        "status": "UNSUPPORTED",
+        "writer_open_enable_errno": 95
+      }
+    },
+    {
+      "host": "ai395",
+      "path": "/home/qq/hia-terminal-worker-a205-kernel-probe/fs-verity-exec-v1/REPORT.json",
+      "job_id": "1a286c504eb-774e-3d6b",
+      "observation": {
+        "default_route_enabled": false,
+        "enable_errno": 95,
+        "enable_error": "[Errno 95] Operation not supported",
+        "host_security_policy_changed": false,
+        "installed_worker_qualified": false,
+        "kernel": "7.0.0-38-generic",
+        "same_terminal_lifetime_qualified": false,
+        "schema": "hepta.runtime.a205.fs-verity-exec-mechanism.v1",
+        "status": "UNSUPPORTED",
+        "writer_open_enable_errno": 95
+      }
+    }
+  ],
+  "named_tmpfs_seals": {
+    "host": "desktop",
+    "job_id": "1a286c073cd-774e-3d2e",
+    "report": {
+      "path": "/home/qian-qi/hia-terminal-worker-a205/named-tmpfs-seals-v1/REPORT.json",
+      "bytes": 810,
+      "sha256": "2c2624f26ee7f6c44f5079dcc8dea61cf5f2a3372a8b98320338f3db42c974dc"
+    },
+    "observation": {
+      "business_exec_attempted": false,
+      "default_route_enabled": false,
+      "final_identity": [
+        24,
+        3019918
+      ],
+      "host_security_policy_changed": false,
+      "immutable_exec_qualified": false,
+      "initial_seals": 1,
+      "kernel": "7.0.0-43-generic",
+      "mount_flags": 6,
+      "mount_noexec": false,
+      "mountinfo": [
+        "34 30 0:24 / /dev/shm rw,nosuid,nodev shared:4 - tmpfs tmpfs rw,inode64"
+      ],
+      "original_identity": [
+        24,
+        3019918
+      ],
+      "original_path": "/dev/shm/hia-a205-linked-seal-9cwgolsy/non-executable-fixture",
+      "owned_fixture_removed": true,
+      "requested_seals": 15,
+      "schema": "hepta.runtime.a205.named-tmpfs-seals.v1",
+      "sealing_errno": 1,
+      "sealing_error": "[Errno 1] Operation not permitted",
+      "security_context": "unconfined",
+      "sha256": "ab1a820db3b850454d33f72ab08cac7c04f0f30840099d0b4393a35570ec80b1",
+      "status": "NAMED_FILE_SEALING_UNAVAILABLE"
+    },
+    "scope": "Ordinary linked non-executable file only. Original inode starts F_SEAL_SEAL, so requested immutable seals are refused. No Worker execution attempted."
+  },
+  "unknown_launch_preserved": {
+    "host": "x230",
+    "job_id": "1a286aee4dc-774e-3c31",
+    "status": "LAUNCH_UNKNOWN",
+    "observation": "Original job metadata was absent when read; no nonexecution claim and no replay."
+  },
+  "refusal_gate_scope": "The opt-in exec_refused case must observe the real sealed capture and EACCES, then prove original lease retention through fresh recovery and original keeper loss. It cannot qualify failed/cancelled/timed-out business execution."
+}

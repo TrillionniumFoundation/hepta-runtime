@@ -259,10 +259,25 @@ def run_case(case,args,sources,launcher,closure):
         report["origin"]=p.decode(p.capture(directory/"worker-release-cgroup.json"))
         report["terminal"]=p.decode(p.capture(directory/"exit.json"))
         report["unit_after"]=p.show(report["unit"])
-        require((directory/"child.json").exists(),
-            "formal sealed Worker never crossed exec: "+str(report["terminal"].get("launch_error")))
-        report["original_child"]=p.decode(p.capture(directory/"child.json"))
-        report["actual_sealed_worker_exec"]=True
+        if case=="exec_refused":
+            terminal=report["terminal"]
+            require(not (directory/"child.json").exists()
+                and terminal.get("exit_code")==127
+                and terminal.get("output_complete") is True
+                and terminal.get("output_durable") is True
+                and str(terminal.get("launch_error","")).startswith("[Errno 13] ")
+                and "/proc/self/fd/" in terminal["launch_error"],
+                "expected original sealed-inode exec refusal was not observed")
+            require(report["entry"]["image_seals"]==15 and report["entry"]["stdin_seals"]==15
+                and report["entry"]["job_id"]==job_id
+                and report["entry"]["request_digest"]==digest,
+                "refused exec did not retain the original complete sealed capture")
+            report["expected_kernel_exec_refusal"]=True
+        else:
+            require((directory/"child.json").exists(),
+                "formal sealed Worker never crossed exec: "+str(report["terminal"].get("launch_error")))
+            report["original_child"]=p.decode(p.capture(directory/"child.json"))
+            report["actual_sealed_worker_exec"]=True
         if case=="lost_keeper":
             signal.pidfd_send_signal(keeper_fd,signal.SIGKILL)
             ready,_,_=select.select([keeper_fd],[],[],3)
@@ -305,6 +320,27 @@ def run_case(case,args,sources,launcher,closure):
                 "negative formal control published a releasable proof")
             report["original_bound_state_unchanged"]=True
             if case=="pending_intent":require((journal/"intent.json").exists(),"pending intent was recovered")
+            if case=="exec_refused":
+                require("original keeper retained the lease" in report["recovery_transport"]["stderr"],
+                    "fresh client did not receive the original keeper refusal")
+                require(lease.snapshot(journal)==original
+                    and not (directory/"worker-terminal-retain.bin").exists(),
+                    "failed exec fabricated retention or changed the original journal")
+                custody_raw=p.capture(directory/"worker-terminal-custody.json")
+                require(not select.select([keeper_fd],[],[],0)[0],
+                    "original keeper was already gone before the loss control")
+                signal.pidfd_send_signal(keeper_fd,signal.SIGTERM)
+                require(select.select([keeper_fd],[],[],3)[0],"original keeper loss was not observed")
+                lost=fresh_contact(sources,q)
+                require(lost.returncode!=0 and lease.snapshot(journal)==original
+                    and p.capture(directory/"worker-terminal-custody.json")==custody_raw
+                    and not (directory/"worker-terminal-custody-proof.json").exists(),
+                    "lost original keeper was replaced or released its original lease")
+                report["lost_original_keeper"]={"pidfd_exit_observed":True,"fresh_process":True,
+                    "exit":lost.returncode,"stderr":lost.stderr.decode(errors="replace")[-4000:],
+                    "journal_bytes_unchanged":True,"keeper_record_unchanged":True,
+                    "new_keeper_created":False,"new_cgroup_descriptors_acquired":False}
+                report["original_journal_sha256"]={name:sha(raw) for name,raw in original.items()}
         report["status"]="PASS"
     except BaseException as exc:
         report["status"]="FAIL";report["error"]=type(exc).__name__+": "+str(exc)
@@ -337,6 +373,9 @@ def main():
         parser.add_argument("--"+name,type=Path,required=True)
     parser.add_argument("--case",action="append")
     args=parser.parse_args()
+    allowed={"failed","cancelled","timed_out","live_descendant","incomplete_cleanup",
+        "lost_keeper","pending_intent","unknown_launch","exec_refused"}
+    require(not args.case or all(case in allowed for case in args.case),"unknown formal control case")
     args.runtime=args.runtime.resolve(strict=True);args.hepta=args.hepta.resolve(strict=True)
     args.terminal_candidate=args.terminal_candidate.resolve(strict=True)
     args.ledger_image=args.ledger_image.resolve(strict=True);args.output=args.output.absolute()
@@ -352,6 +391,8 @@ def main():
         "launcher_source_sha256":sha(launcher.encode()),"cold_qualified":False,
         "default_route_enabled":False,"installed_production_lease_consumed":False,
         "full_hia_business_worker_qualified":False,"controller_owner_is_fixture":True,
+        "qualifier_sha256":sha(Path(__file__).read_bytes()),
+        "expected_exec_refusal_cases":[] if not args.case else [case for case in args.case if case=="exec_refused"],
         "cross_boot_qualified":False,"observer_restart_qualified":False,"whole_stack_closure":False}
     try:
         for case in args.case or ("failed","cancelled","timed_out","live_descendant","incomplete_cleanup",
