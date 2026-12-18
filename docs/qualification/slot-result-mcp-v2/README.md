@@ -11,3 +11,9 @@ An optional explicit --existing-dev-ssh-target profile reuses the existing stric
 Source controls include all 132 existing selected cases (113 helper, 10 slot, 9 existing SSH) and 18 new cases, with exact complete counts and zero allowed skips, expected failures or unexpected successes. Synthetic bytes are never mapped or invoked. Actual native and current Worker qualifications remain false until a fresh complete run on the explicit source tuple.
 
 The planned current Hepta source is be1cdd6483a938057673aeb8be72b65a3ed3be2e; it uses the current 6b catalog matched by Runtime 13ef and v11. Old Ebe qualification, the old two-owner scene, and historical cold-origin reports are not transferred to this new scene.
+
+## Independent GitHub-hosted lane
+
+The new `hia-slot-result-native-mcp.yml` workflow freezes Hepta F above and checks out the exact Runtime event SHA. It runs a fresh original 180-second cold replay with its 3-second cleanup, then the original ordinary MCP/SSH scene with all three owners. Both complete Git source inspectors, the locked binary build, and the cold command retain their complete original bodies. The actual component construction remains capped at 60 seconds. This is an explicit ordinary consumer slice, not the full two-feature Rust gate, all 137 tools, or a fully native Worker.
+
+The outcome reader requires every original stage to report success, all original behavior checks, four state observations and their original durable owners, all nine exact component files, and the same current cold report. It rereads every captured source/report/component inode and byte sequence before deciding. The 26 finite source/evidence controls passed with no skips or expected failures; they execute no HIA. Missing, failed, queued, cancelled, mismatched or incompletely cleaned execution remains HOLD. Disposable SSH private authentication files are excluded from uploaded artifacts. No lane execution has been claimed at this source checkpoint.

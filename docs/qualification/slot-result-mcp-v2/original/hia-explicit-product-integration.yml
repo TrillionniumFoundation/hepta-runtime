@@ -1,0 +1,521 @@
+name: HIA explicit product integration
+
+# This independently qualified slice adds evidence. The original audited common
+# workflow, every existing stage and its 60-minute gate remain mandatory.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hia-explicit-product-integration.yml'
+      - 'tests/hia_complete_pipeline_mcp_integration.py'
+      - 'tests/hia_complete_pipeline_object_consumer.py'
+      - 'tests/test_hia_complete_pipeline_mcp_integration.py'
+      - 'tests/test_hia_complete_pipeline_object_consumer.py'
+      - 'tests/hia_scalar_call_mcp_integration.py'
+      - 'tests/test_hia_scalar_call_mcp_integration.py'
+      - 'tests/test_hia_explicit_product_integration.py'
+      - 'scripts/local_qualification.py'
+      - 'scripts/source_byte_boundary.py'
+      - 'scripts/qualification_path_fence.py'
+  pull_request:
+    paths:
+      - '.github/workflows/hia-explicit-product-integration.yml'
+      - 'tests/hia_complete_pipeline_mcp_integration.py'
+      - 'tests/hia_complete_pipeline_object_consumer.py'
+      - 'tests/test_hia_complete_pipeline_mcp_integration.py'
+      - 'tests/test_hia_complete_pipeline_object_consumer.py'
+      - 'tests/hia_scalar_call_mcp_integration.py'
+      - 'tests/test_hia_scalar_call_mcp_integration.py'
+      - 'tests/test_hia_explicit_product_integration.py'
+      - 'scripts/local_qualification.py'
+      - 'scripts/source_byte_boundary.py'
+      - 'scripts/qualification_path_fence.py'
+  workflow_dispatch: {}
+  workflow_call: {}
+
+permissions:
+  contents: read
+
+env:
+  HEPTA_SOURCE_SHA: '0e494f6ef72109fd58cd4db07af5b072f92d1dfe'
+  RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+  CARGO_INCREMENTAL: '0'
+  CARGO_PROFILE_DEV_DEBUG: '0'
+  CARGO_PROFILE_TEST_DEBUG: '0'
+  PYTHONDONTWRITEBYTECODE: '1'
+
+defaults:
+  run:
+    shell: bash
+    working-directory: runtime-source
+
+jobs:
+  product-integration:
+    name: Exact pair ${{ matrix.route }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        route: [complete-pipeline, scalar-call]
+    steps:
+      - name: Require exact source pair commits
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$HEPTA_SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$RUNTIME_SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+
+      - name: Checkout exact Runtime candidate
+        id: runtime_checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ env.RUNTIME_SOURCE_SHA }}
+          path: runtime-source
+          fetch-depth: 0
+
+      - name: Checkout the frozen Hepta candidate
+        id: hepta_checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: ${{ env.HEPTA_SOURCE_SHA }}
+          path: hepta-source
+          persist-credentials: false
+
+      - name: Restore original reviewed catalog checker source
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin 02c390876d4681ddfb90bb9dd6269bbf4e6f6419
+
+      - name: Preserve candidate source identities
+        env:
+          RUNTIME_SOURCE_SHA: ${{ env.RUNTIME_SOURCE_SHA }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hia-consumer-stage"
+          test "$(git rev-parse HEAD)" = "$RUNTIME_SOURCE_SHA"
+          test "$(git -C "$GITHUB_WORKSPACE/hepta-source" rev-parse HEAD)" = "$HEPTA_SOURCE_SHA"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          test -z "$(git -C "$GITHUB_WORKSPACE/hepta-source" status --porcelain --untracked-files=no)"
+          git rev-parse HEAD > "$RUNNER_TEMP/hia-consumer-stage/runtime-commit.txt"
+          git rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/hia-consumer-stage/runtime-tree.txt"
+          git -C "$GITHUB_WORKSPACE/hepta-source" rev-parse HEAD > "$RUNNER_TEMP/hia-consumer-stage/hepta-commit.txt"
+          git -C "$GITHUB_WORKSPACE/hepta-source" rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/hia-consumer-stage/hepta-tree.txt"
+
+      - name: Install qualification Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.14'
+
+      - name: Install native prerequisites and real OpenSSH
+        id: dependencies
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/hia-llvm.asc" https://apt.llvm.org/llvm-snapshot.gpg.key
+          fingerprint=$(gpg --show-keys --with-colons "$RUNNER_TEMP/hia-llvm.asc" | awk -F: '$1 == "fpr" { print $10; exit }')
+          test "$fingerprint" = 6084F3CF814B57C1CF12EFD515CF4D18AF4F7421
+          sudo install -m 0644 "$RUNNER_TEMP/hia-llvm.asc" /usr/share/keyrings/hia-llvm.asc
+          printf '%s\n' 'deb [arch=amd64 signed-by=/usr/share/keyrings/hia-llvm.asc] https://apt.llvm.org/noble/ llvm-toolchain-noble-20 main' | sudo tee /etc/apt/sources.list.d/hia-llvm20.list
+          sudo apt-get update
+          sudo apt-get install -y binutils gcc clang-20 libclang-rt-20-dev strace openssh-server
+          printf 'CLANG=/usr/bin/clang-20\nHEPTA_CLANG=/usr/bin/clang-20\n' >> "$GITHUB_ENV"
+          python -m pip install setuptools==78.1.1 wheel==0.46.3 z3-solver==4.15.4.0 jsonschema==4.26.0
+          python --version > "$RUNNER_TEMP/hia-consumer-stage/python.txt"
+          /usr/bin/clang-20 --version > "$RUNNER_TEMP/hia-consumer-stage/clang.txt"
+          /usr/bin/ld --version > "$RUNNER_TEMP/hia-consumer-stage/ld.txt"
+
+      - name: Bind both complete source trees and the exact catalog pair
+        id: source_before
+        env:
+          SOURCE_ATTESTATION_PHASE: before
+        run: |
+          python -I -B - <<'PY'
+          import hashlib, json, os, subprocess, sys, types
+          from pathlib import Path
+          workspace = Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
+          runtime = workspace / "runtime-source"
+          hepta = workspace / "hepta-source"
+          evidence = Path(os.environ["RUNNER_TEMP"]) / "hia-consumer-stage"
+          phase = os.environ["SOURCE_ATTESTATION_PHASE"]
+          expected = {"runtime": os.environ["RUNTIME_SOURCE_SHA"],
+              "hepta": os.environ["HEPTA_SOURCE_SHA"]}
+          if phase not in ("before", "after"):
+              raise RuntimeError("unknown source attestation phase")
+          record = {"schema": "hepta.runtime.consumer-lane-source-pair.v1",
+              "phase": phase, "status": "STARTED", "sources": {}, "implementations": {},
+              "fresh_complete_Git_blob_and_mode_check": False,
+              "scope": "source byte and mode identity only; not execution-environment qualification",
+              "inspection_environment": {"PATH": os.defpath, "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"}}
+          def save():
+              evidence.mkdir(exist_ok=True)
+              (evidence / ("source-" + phase + ".json")).write_text(
+                  json.dumps(record, indent=2, sort_keys=True) + "\n")
+          save()
+          try:
+              # This short-lived inspector never launches the build or a worker. The
+              # actual build and MCP steps retain their original inherited environment.
+              os.environ.clear()
+              os.environ.update(record["inspection_environment"])
+              git_env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull,
+                  GIT_CONFIG_NOSYSTEM="1", GIT_NO_REPLACE_OBJECTS="1")
+              def git(root, *args):
+                  return subprocess.check_output(["git", "--no-replace-objects",
+                      "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false",
+                      "-C", str(root), *args], env=git_env, timeout=10)
+              for name, root in (("runtime", runtime), ("hepta", hepta)):
+                  if root.resolve(strict=True) != root:
+                      raise RuntimeError("source identity or canonical checkout path differs")
+                  actual = git(root, "rev-parse", "HEAD").decode().strip()
+                  if actual != expected[name]:
+                      raise RuntimeError("source identity or canonical checkout path differs")
+                  record["sources"][name] = {"commit": actual}
+              modules = {}
+              for name in ("source_byte_boundary", "qualification_path_fence", "local_qualification"):
+                  relative = "scripts/" + name + ".py"
+                  path = runtime / relative
+                  original = git(runtime, "show", "HEAD:" + relative)
+                  if path.is_symlink() or path.read_bytes() != original:
+                      raise RuntimeError("source attestation implementation differs from selected Git bytes: " + relative)
+                  module = types.ModuleType(name)
+                  module.__file__ = str(path)
+                  sys.modules[name] = module
+                  exec(compile(original, str(path), "exec"), module.__dict__)
+                  modules[name] = module
+                  record["implementations"][relative] = {
+                      "bytes": len(original), "sha256": hashlib.sha256(original).hexdigest()}
+              for name, root in (("runtime", runtime), ("hepta", hepta)):
+                  object_format, count = modules["local_qualification"].check_source_bytes(root)
+                  tree = git(root, "rev-parse", "HEAD^{tree}").decode().strip()
+                  record["sources"][name].update(tree=tree,
+                      object_format=object_format, complete_file_count=count)
+              catalog = (hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json").read_bytes()
+              if catalog != (runtime / "src/mcp/hia_tool_catalog.json").read_bytes():
+                  raise RuntimeError("selected source pair has different complete catalog bytes")
+              record["catalog_sha256"] = hashlib.sha256(catalog).hexdigest()
+              record["fresh_complete_Git_blob_and_mode_check"] = True
+              record["status"] = "PASS"
+          except BaseException as error:
+              record["status"] = "HOLD"
+              record["error"] = {"type": type(error).__name__, "message": str(error)}
+              raise
+          finally:
+              save()
+          PY
+
+      - name: Reject foreign cold sources and cached or hidden import substitutions
+        id: source_controls
+        run: |
+          set -euo pipefail
+          python -I -B tests/test_hia_native_helper_mcp_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/source-admission-tests.log"
+          python -I -B tests/test_hia_explicit_product_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/slice-controls.log"
+
+      - name: Preserve complete source-pipeline custody and refusal controls
+        id: complete_pipeline_controls
+        if: ${{ matrix.route == 'complete-pipeline' }}
+        run: |
+          set -euo pipefail
+          python -I -B tests/test_hia_complete_pipeline_mcp_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/complete-pipeline-controls.log"
+          python -I -B tests/test_hia_existing_dev_ssh.py -v 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/existing-dev-ssh-controls.log"
+          python -I -B - <<'PY' 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/object-consumer-controls.log"
+          import os, sys, unittest
+          from pathlib import Path
+          root = Path.cwd()
+          sys.path[:0] = [str(Path(os.environ["GITHUB_WORKSPACE"]) / "hepta-source"), str(root / "tests")]
+          from tools.run_hia_unittest_gate import run_suite
+          suite = unittest.defaultTestLoader.loadTestsFromName("test_hia_complete_pipeline_object_consumer")
+          raise SystemExit(0 if run_suite(suite) else 1)
+          PY
+
+      - name: Preserve scalar-call source, owner and lease refusal controls
+        id: scalar_call_controls
+        if: ${{ matrix.route == 'scalar-call' }}
+        run: |
+          set -euo pipefail
+          python -I -B tests/test_hia_scalar_call_mcp_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/scalar-call-controls.log"
+
+      - name: Install pinned Runtime toolchain
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup default 1.95.0
+          rustc --version > "$RUNNER_TEMP/hia-consumer-stage/rustc.txt"
+          cargo --version > "$RUNNER_TEMP/hia-consumer-stage/cargo.txt"
+
+      - name: Build the exact Runtime candidate
+        id: build
+        run: |
+          set -euo pipefail
+          cargo build --locked --all-features --bin hepta-runtime 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/runtime-build.log"
+          sha256sum target/debug/hepta-runtime > "$RUNNER_TEMP/hia-consumer-stage/runtime-binary.sha256"
+
+      - name: Original source-only cold replay with unchanged 180-second budget
+        id: cold
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        working-directory: ${{ github.workspace }}/hepta-source
+        run: |
+          set -euo pipefail
+          python -B tools/replay_hia_selfhost_cold.py --output "$RUNNER_TEMP/hia-consumer-cold.json" 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/cold.log"
+
+      - name: Complete source pipeline through actual MCP and original SSH owners
+        id: complete_pipeline_mcp
+        if: ${{ !cancelled() && matrix.route == 'complete-pipeline' && steps.source_before.outcome == 'success' && steps.build.outcome == 'success' && steps.dependencies.outcome == 'success' && steps.source_controls.outcome == 'success' && steps.complete_pipeline_controls.outcome == 'success' && steps.cold.outcome == 'success' }}
+        env:
+          RUNTIME_SOURCE_SHA: ${{ env.RUNTIME_SOURCE_SHA }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python -I -B tests/hia_complete_pipeline_mcp_integration.py \
+            --runtime "$GITHUB_WORKSPACE/runtime-source/target/debug/hepta-runtime" \
+            --runtime-source "$GITHUB_WORKSPACE/runtime-source" \
+            --hepta "$GITHUB_WORKSPACE/hepta-source" \
+            --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --expected-hepta-source "$HEPTA_SOURCE_SHA" \
+            --cold-report "$RUNNER_TEMP/hia-consumer-cold.json" \
+            --output "$RUNNER_TEMP/hia-complete-pipeline-mcp" \
+            --allow-disposable-sshd 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/complete-pipeline-mcp.log"
+
+      - name: Preserve the complete default MCP originals before native consumption
+        if: ${{ always() && matrix.route == 'complete-pipeline' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-consumer-source-checkpoint-${{ matrix.route }}-${{ env.RUNTIME_SOURCE_SHA }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-consumer-stage/
+            ${{ runner.temp }}/hia-consumer-cold.json
+            ${{ runner.temp }}/hia-consumer-cold.cold/
+            ${{ runner.temp }}/hia-complete-pipeline-mcp/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
+
+      - name: Execute the reviewed MCP object through the same-source HIA linker
+        id: complete_pipeline_object_consumer
+        if: ${{ !cancelled() && matrix.route == 'complete-pipeline' && steps.source_before.outcome == 'success' && steps.build.outcome == 'success' && steps.dependencies.outcome == 'success' && steps.source_controls.outcome == 'success' && steps.complete_pipeline_controls.outcome == 'success' && steps.cold.outcome == 'success' && steps.complete_pipeline_mcp.outcome == 'success' }}
+        env:
+          RUNTIME_SOURCE_SHA: ${{ env.RUNTIME_SOURCE_SHA }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python -I -B tests/hia_complete_pipeline_mcp_integration.py \
+            --runtime "$GITHUB_WORKSPACE/runtime-source/target/debug/hepta-runtime" \
+            --runtime-source "$GITHUB_WORKSPACE/runtime-source" \
+            --hepta "$GITHUB_WORKSPACE/hepta-source" \
+            --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --expected-hepta-source "$HEPTA_SOURCE_SHA" \
+            --cold-report "$RUNNER_TEMP/hia-consumer-cold.json" \
+            --output "$RUNNER_TEMP/hia-complete-pipeline-object-consumer" \
+            --execute-reviewed-object \
+            --allow-disposable-sshd 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/complete-pipeline-object-consumer.log"
+
+      - name: Scalar calls through actual MCP, original owners and reopened leases
+        id: scalar_call_mcp
+        if: ${{ !cancelled() && matrix.route == 'scalar-call' && steps.source_before.outcome == 'success' && steps.build.outcome == 'success' && steps.dependencies.outcome == 'success' && steps.source_controls.outcome == 'success' && steps.scalar_call_controls.outcome == 'success' && steps.cold.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          umask 077
+          read -r runtime_binary_sha256 recorded_path < "$RUNNER_TEMP/hia-consumer-stage/runtime-binary.sha256"
+          [[ "$runtime_binary_sha256" =~ ^[0-9a-f]{64}$ ]]
+          test "$recorded_path" = "target/debug/hepta-runtime"
+          test "$(sha256sum target/debug/hepta-runtime)" = "$runtime_binary_sha256  $recorded_path"
+          python -I -B tests/hia_scalar_call_mcp_integration.py \
+            --runtime "$GITHUB_WORKSPACE/runtime-source/target/debug/hepta-runtime" \
+            --runtime-source "$GITHUB_WORKSPACE/runtime-source" \
+            --hepta "$GITHUB_WORKSPACE/hepta-source" \
+            --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --expected-runtime-binary-sha256 "$runtime_binary_sha256" \
+            --expected-hepta-source "$HEPTA_SOURCE_SHA" \
+            --output "$RUNNER_TEMP/hia-scalar-call-mcp" \
+            --allow-disposable-sshd 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/scalar-call-mcp.log"
+
+      - name: Recheck all original source bytes after the selected MCP chain
+        id: source_after
+        if: ${{ always() && steps.runtime_checkout.outcome == 'success' && steps.hepta_checkout.outcome == 'success' }}
+        env:
+          SOURCE_ATTESTATION_PHASE: after
+        run: |
+          python -I -B - <<'PY'
+          import hashlib, json, os, subprocess, sys, types
+          from pathlib import Path
+          workspace = Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
+          runtime = workspace / "runtime-source"
+          hepta = workspace / "hepta-source"
+          evidence = Path(os.environ["RUNNER_TEMP"]) / "hia-consumer-stage"
+          phase = os.environ["SOURCE_ATTESTATION_PHASE"]
+          expected = {"runtime": os.environ["RUNTIME_SOURCE_SHA"],
+              "hepta": os.environ["HEPTA_SOURCE_SHA"]}
+          if phase not in ("before", "after"):
+              raise RuntimeError("unknown source attestation phase")
+          record = {"schema": "hepta.runtime.consumer-lane-source-pair.v1",
+              "phase": phase, "status": "STARTED", "sources": {}, "implementations": {},
+              "fresh_complete_Git_blob_and_mode_check": False,
+              "scope": "source byte and mode identity only; not execution-environment qualification",
+              "inspection_environment": {"PATH": os.defpath, "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"}}
+          def save():
+              evidence.mkdir(exist_ok=True)
+              (evidence / ("source-" + phase + ".json")).write_text(
+                  json.dumps(record, indent=2, sort_keys=True) + "\n")
+          save()
+          try:
+              # This short-lived inspector never launches the build or a worker. The
+              # actual build and MCP steps retain their original inherited environment.
+              os.environ.clear()
+              os.environ.update(record["inspection_environment"])
+              git_env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull,
+                  GIT_CONFIG_NOSYSTEM="1", GIT_NO_REPLACE_OBJECTS="1")
+              def git(root, *args):
+                  return subprocess.check_output(["git", "--no-replace-objects",
+                      "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false",
+                      "-C", str(root), *args], env=git_env, timeout=10)
+              for name, root in (("runtime", runtime), ("hepta", hepta)):
+                  if root.resolve(strict=True) != root:
+                      raise RuntimeError("source identity or canonical checkout path differs")
+                  actual = git(root, "rev-parse", "HEAD").decode().strip()
+                  if actual != expected[name]:
+                      raise RuntimeError("source identity or canonical checkout path differs")
+                  record["sources"][name] = {"commit": actual}
+              modules = {}
+              for name in ("source_byte_boundary", "qualification_path_fence", "local_qualification"):
+                  relative = "scripts/" + name + ".py"
+                  path = runtime / relative
+                  original = git(runtime, "show", "HEAD:" + relative)
+                  if path.is_symlink() or path.read_bytes() != original:
+                      raise RuntimeError("source attestation implementation differs from selected Git bytes: " + relative)
+                  module = types.ModuleType(name)
+                  module.__file__ = str(path)
+                  sys.modules[name] = module
+                  exec(compile(original, str(path), "exec"), module.__dict__)
+                  modules[name] = module
+                  record["implementations"][relative] = {
+                      "bytes": len(original), "sha256": hashlib.sha256(original).hexdigest()}
+              for name, root in (("runtime", runtime), ("hepta", hepta)):
+                  object_format, count = modules["local_qualification"].check_source_bytes(root)
+                  tree = git(root, "rev-parse", "HEAD^{tree}").decode().strip()
+                  record["sources"][name].update(tree=tree,
+                      object_format=object_format, complete_file_count=count)
+              catalog = (hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json").read_bytes()
+              if catalog != (runtime / "src/mcp/hia_tool_catalog.json").read_bytes():
+                  raise RuntimeError("selected source pair has different complete catalog bytes")
+              record["catalog_sha256"] = hashlib.sha256(catalog).hexdigest()
+              record["fresh_complete_Git_blob_and_mode_check"] = True
+              record["status"] = "PASS"
+          except BaseException as error:
+              record["status"] = "HOLD"
+              record["error"] = {"type": type(error).__name__, "message": str(error)}
+              raise
+          finally:
+              save()
+          PY
+
+      - name: Preserve the separate slice outcome and its original owners
+        if: always()
+        env:
+          PRODUCT_ROUTE: ${{ matrix.route }}
+          DEPENDENCIES_OUTCOME: ${{ steps.dependencies.outcome }}
+          SOURCE_BEFORE_OUTCOME: ${{ steps.source_before.outcome }}
+          SOURCE_CONTROLS_OUTCOME: ${{ steps.source_controls.outcome }}
+          COMPLETE_PIPELINE_CONTROLS_OUTCOME: ${{ steps.complete_pipeline_controls.outcome }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          COLD_OUTCOME: ${{ steps.cold.outcome }}
+          COMPLETE_PIPELINE_MCP_OUTCOME: ${{ steps.complete_pipeline_mcp.outcome }}
+          COMPLETE_PIPELINE_OBJECT_CONSUMER_OUTCOME: ${{ steps.complete_pipeline_object_consumer.outcome }}
+          SOURCE_AFTER_OUTCOME: ${{ steps.source_after.outcome }}
+          SCALAR_CALL_CONTROLS_OUTCOME: ${{ steps.scalar_call_controls.outcome }}
+          SCALAR_CALL_MCP_OUTCOME: ${{ steps.scalar_call_mcp.outcome }}
+        run: |
+          python -I -B - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"])
+          folder = root / "hia-consumer-stage"
+          folder.mkdir(exist_ok=True)
+          route = os.environ["PRODUCT_ROUTE"]
+          common = ("DEPENDENCIES", "SOURCE_BEFORE", "SOURCE_CONTROLS", "BUILD", "COLD", "SOURCE_AFTER")
+          routes = {"complete-pipeline": ("COMPLETE_PIPELINE_CONTROLS", "COMPLETE_PIPELINE_MCP",
+                        "COMPLETE_PIPELINE_OBJECT_CONSUMER"),
+                    "scalar-call": ("SCALAR_CALL_CONTROLS", "SCALAR_CALL_MCP")}
+          names = (*common, *routes["complete-pipeline"], *routes["scalar-call"])
+          outcomes = {name.lower(): os.environ[name + "_OUTCOME"] for name in names}
+          reports = {}
+          for name, directory in (("source_mcp", "hia-complete-pipeline-mcp"),
+                                  ("object_consumer", "hia-complete-pipeline-object-consumer"),
+                                  ("scalar_call", "hia-scalar-call-mcp")):
+              path = root / directory / "report.json"
+              value = {"available": False}
+              try:
+                  if path.is_file():
+                      raw = path.read_bytes()
+                      value.update(available=True, bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+                      parsed = json.loads(raw)
+                      value["schema"] = parsed.get("schema")
+                      value["status"] = parsed.get("status")
+                      value["scope"] = parsed.get("scope")
+                      consumer = parsed.get("external_object_consumer")
+                      value["consumer_status"] = consumer.get("status") if isinstance(consumer, dict) else None
+                      value["generated_object_executed"] = (
+                          consumer.get("generated_object_executed") is True if isinstance(consumer, dict) else False)
+                      value["runtime_mcp_qualified"] = parsed.get("runtime_mcp_qualified") is True
+                      cases = parsed.get("cases")
+                      value["complete_scalar_cases"] = ([case.get("case") for case in cases]
+                          if isinstance(cases, list) and all(isinstance(case, dict)
+                              and case.get("complete") is True for case in cases) else None)
+              except Exception as error:
+                  value["read_error"] = {"type": type(error).__name__, "message": str(error)}
+              reports[name] = value
+          required = (*common, *routes.get(route, ()))
+          stages_pass = route in routes and all(outcomes[name.lower()] == "success" for name in required)
+          source_scope = reports["source_mcp"].get("scope")
+          scalar_scope = reports["scalar_call"].get("scope")
+          complete_pass = (isinstance(source_scope, dict)
+              and source_scope.get("generated_object_executed") is False
+              and source_scope.get("producer_profile") == "hepta.hia.agent.complete-pipeline-source-object.v1"
+              and reports["source_mcp"].get("status") == "PASS"
+              and reports["object_consumer"].get("status") == "PASS"
+              and reports["object_consumer"].get("consumer_status") == "PASS"
+              and reports["object_consumer"].get("generated_object_executed") is True)
+          scalar_pass = (reports["scalar_call"].get("schema") == "hepta.runtime.scalar-call-mcp-qualification.v1"
+              and reports["scalar_call"].get("status") == "PASS"
+              and reports["scalar_call"].get("runtime_mcp_qualified") is True
+              and reports["scalar_call"].get("complete_scalar_cases") == ["repeated", "depth4"]
+              and isinstance(scalar_scope, dict)
+              and scalar_scope.get("execution_profile") == "scalar-call-loaded-execution-v1"
+              and scalar_scope.get("transport") == "actual_Rust_stdio_MCP_and_configured_SSH"
+              and scalar_scope.get("production_deployed") is False
+              and scalar_scope.get("whole_language_soundness_proved") is False)
+          passed = stages_pass and (complete_pass if route == "complete-pipeline" else scalar_pass)
+          result = {"schema": "hepta.runtime.product-slice-stages.v1",
+              "route": route, "status": "PASS" if passed else "HOLD",
+              "runtime_source": os.environ["RUNTIME_SOURCE_SHA"], "hepta_source": os.environ["HEPTA_SOURCE_SHA"],
+              "original_stage_outcomes": outcomes, "required_stage_names": [name.lower() for name in required],
+              "reports": reports, "original_common_gate_qualified": False, "replaces_original_common_gate": False,
+              "fresh_cold_wall_seconds": 180, "cold_cleanup_seconds": 3,
+              "source_producer_generated_object_executed": False,
+              "cold_is_scalar_execution_backend": False,
+              "native_execution_scope": ("separate_explicit_reviewed_fixture_consumer" if route == "complete-pipeline"
+                  else "explicit_scalar_call_profile_and_original_later_lease_owners"),
+              "production_activated": False, "whole_worker_native": False}
+          (folder / "slice-outcomes.json").write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
+          if not passed:
+              raise SystemExit(1)
+          PY
+
+      - name: Retain the fresh cold and all selected original MCP evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-product-${{ matrix.route }}-${{ env.RUNTIME_SOURCE_SHA }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-consumer-stage/
+            ${{ runner.temp }}/hia-consumer-cold.json
+            ${{ runner.temp }}/hia-consumer-cold.cold/
+            ${{ runner.temp }}/hia-complete-pipeline-mcp/
+            ${{ runner.temp }}/hia-complete-pipeline-object-consumer/
+            ${{ runner.temp }}/hia-complete-pipeline-mcp.private/
+            ${{ runner.temp }}/hia-complete-pipeline-object-consumer.private/
+            ${{ runner.temp }}/hia-scalar-call-mcp/
+            ${{ runner.temp }}/hia-scalar-call-mcp.private/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
