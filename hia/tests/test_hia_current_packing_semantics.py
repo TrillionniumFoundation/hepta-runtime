@@ -8,6 +8,7 @@ import importlib.util
 import json
 from pathlib import Path
 import struct
+import types
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -84,6 +85,92 @@ class MutationObservationControls(unittest.TestCase):
             row = valid_mutations(); row[key] = value
             with self.subTest(key=key), self.assertRaises(ValueError):
                 reader.mutation_record(row, TEST, COUNTS)
+
+
+class SerializedQualifierControls(unittest.TestCase):
+    """Real complete qualifier bodies, synthetic records, and no native entry."""
+    def setUp(self):
+        self.folder = Path("/synthetic-packing-source-readback")
+        driver = reader.module((ROOT / reader.DRIVER).read_bytes(), ROOT / reader.DRIVER,
+                               "_synthetic_serialized_qualifier")
+        self.executed, relation = {}, {}
+        for role, name in (("serial", "qualify_images.py"), ("packing", "qualify_packing.py")):
+            raw, proof = driver.derive(role, (ROOT / reader.ORIGINAL / name).read_bytes())
+            self.executed[self.folder / ("executed-" + name)] = raw
+            relation[name] = proof
+        self.in_memory_relation = relation
+        self.runtime = {"commit": "a" * 40, "tree": "b" * 40}
+        self.descriptor = {"synthetic_source_control_only": True}
+        def source_pin(name):
+            raw = (ROOT / name).read_bytes()
+            return {**reader.pin(raw), "git_blob": hashlib.sha1(
+                b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(), "mode": "100644"}
+        support_names = [reader.ORIGINAL + "/" + name for name in ("README.md", "INPUTS.json", "qualify_images.py")]
+        packing_names = support_names + [reader.ORIGINAL + "/" + name for name in ("qualify_packing.py", "PACK_INPUTS.json")]
+        current_names = [reader.DRIVER, reader.ORIGINAL + "/qualify_images.py", reader.ORIGINAL + "/qualify_packing.py"]
+        author = {"commit": "c" * 40, "tree": "d" * 40,
+                  "files": {name: source_pin(name) for name in support_names},
+                  "current_driver_sources": {name: source_pin(name) for name in current_names}}
+        self.packing_author = {"commit": author["commit"], "tree": author["tree"],
+                               "files": {name: source_pin(name) for name in packing_names}}
+        # This is the producer's actual serialization boundary: tuple edits
+        # become JSON arrays. Every source byte and every other value stays exact.
+        self.actual = json.loads(json.dumps({
+            "schema": "hepta.runtime.current-authority-g3-driver.v1", "role": "packing", "status": "PASS",
+            "original_qualification_status": "CURRENT_NATIVE_PACKER_AND_SERIAL_KERNEL_PASS",
+            "runtime_source": self.runtime, "compiler_custody": self.descriptor,
+            "original_gates_reused": True, "production_activated": False, "new_default_profile_published": False,
+            "qualification_author": author, "source_relations": relation,
+            "actual_public_compiler_source": source_pin("scripts/public_current_member_compiler.py")}))
+
+    def check(self):
+        evidence = types.SimpleNamespace(folder=self.folder,
+            owner=types.SimpleNamespace(runtime=ROOT, runtime_tuple=self.runtime),
+            report={"status": "CURRENT_NATIVE_PACKER_AND_SERIAL_KERNEL_PASS",
+                    "compiler_custody": self.descriptor, "qualification_author": self.packing_author},
+            bound=lambda name: (ROOT / name).read_bytes(),
+            read=lambda path: self.executed[path],
+            document=lambda path: self.actual if path == self.folder / "CURRENT_G3_DRIVER.json" else None)
+        return reader.qualifier_source(evidence)
+
+    def test_complete_producer_json_round_trip_is_accepted(self):
+        self.assertIsInstance(self.in_memory_relation["qualify_images.py"]["edits"][0], tuple)
+        self.assertIsInstance(self.actual["source_relations"]["qualify_images.py"]["edits"][0], list)
+        proof = self.check()
+        self.assertEqual(proof["complete_executed_sources_rederived"], self.in_memory_relation)
+        self.assertEqual(proof["native_calls_executed_by_reader"], 0)
+
+    def test_complete_reader_diff_is_only_serialized_relation_comparison(self):
+        current = PATH.read_bytes()
+        previous = b'    require(actual["source_relations"] == relation, "actual full qualifier inverse relation differs")\n'
+        replacement = (b'    require(json.dumps(actual["source_relations"], sort_keys=True, separators=(",", ":"), allow_nan=False)\n'
+                       b'            == json.dumps(relation, sort_keys=True, separators=(",", ":"), allow_nan=False),\n'
+                       b'            "actual full qualifier inverse relation differs")\n')
+        self.assertEqual(current.count(replacement), 1)
+        restored = current.replace(replacement, previous, 1)
+        self.assertEqual(reader.pin(restored), {"bytes": 17376,
+            "sha256": "f5b8780cf6a1b9d07746912b8c72e55a40e9f635152b781142d6a13c28cc9217"})
+
+    def test_reordered_or_modified_full_edit_array_is_refused(self):
+        original = copy.deepcopy(self.actual["source_relations"])
+        for mutation in (lambda row: row["edits"].reverse(),
+                         lambda row: row["edits"][0].__setitem__(1, row["edits"][0][1] + "\n"),
+                         lambda row: row["edits"].pop()):
+            self.actual["source_relations"] = copy.deepcopy(original)
+            mutation(self.actual["source_relations"]["qualify_images.py"])
+            with self.subTest(mutation=mutation), self.assertRaisesRegex(ValueError, "full qualifier inverse"):
+                self.check()
+
+    def test_json_boolean_cannot_be_replaced_by_equal_python_integer(self):
+        self.actual["source_relations"]["qualify_images.py"]["whole_original_source_inverse_exact"] = 1
+        with self.assertRaisesRegex(ValueError, "full qualifier inverse"):
+            self.check()
+
+    def test_serialized_proof_does_not_replace_executed_source_bytes(self):
+        path = self.folder / "executed-qualify_packing.py"
+        self.executed[path] += b"\n"
+        with self.assertRaisesRegex(ValueError, "executed complete qualifier source"):
+            self.check()
 
 
 class KernelByteControls(unittest.TestCase):
