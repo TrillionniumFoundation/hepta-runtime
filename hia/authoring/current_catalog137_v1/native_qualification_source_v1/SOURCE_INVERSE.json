@@ -1,0 +1,133 @@
+{
+  "qualify_catalog_policy.py": {
+    "current": {
+      "bytes": 10307,
+      "sha256": "b63a77711aeb61a2ec1f0a81515349b25eed6d0614f46b29391148fb68323367"
+    },
+    "edits": [
+      [
+        "TARGET = \"d3d75c30719db966b004756f610007a7c723729e\"",
+        "TARGET = \"17b655c42f2b6c06eed118d12d8e0dd7896eeea6\""
+      ],
+      [
+        "args.evidence / \"recipe-source/verify.py\"",
+        "args.source / \"reference/verify.py\""
+      ],
+      [
+        "# All 119 ordinary and 17 frozen complete original schema values.",
+        "# All 119 ordinary and 18 frozen complete current schema values."
+      ],
+      [
+        "\"ordinary_schema_cases\": 119, \"frozen_schema_cases\": 17",
+        "\"ordinary_schema_cases\": 119, \"frozen_schema_cases\": 18"
+      ],
+      [
+        "hepta.runtime.catalog-policy-development.v2",
+        "hepta.runtime.current137-catalog-policy-development.v1"
+      ]
+    ],
+    "original": {
+      "bytes": 10303,
+      "sha256": "2ea31c006c6c095a35227c5adfd2bdaccbdec9fdb75897681033e1175a246a04"
+    },
+    "whole_original_source_inverse_exact": true
+  },
+  "qualify_controls.py": {
+    "current": {
+      "bytes": 7401,
+      "sha256": "80b6c927baef5f988034028c7e2d1e15748c8645c6c247046092c5e5f65f8103"
+    },
+    "edits": [],
+    "original": {
+      "bytes": 7401,
+      "sha256": "80b6c927baef5f988034028c7e2d1e15748c8645c6c247046092c5e5f65f8103"
+    },
+    "whole_original_source_inverse_exact": true
+  },
+  "read_catalog.py": {
+    "current": {
+      "bytes": 26389,
+      "sha256": "ac7b7f62ec4270c58ec5376668a163c074647f6a5d669669e2918422b5a264f2"
+    },
+    "edits": [
+      [
+        "TARGET = \"d3d75c30719db966b004756f610007a7c723729e\"",
+        "TARGET = \"17b655c42f2b6c06eed118d12d8e0dd7896eeea6\""
+      ],
+      [
+        "result[\"schema\"] == \"hepta.runtime.catalog-policy-development.v2\"",
+        "result[\"schema\"] == \"hepta.runtime.current137-catalog-policy-development.v1\""
+      ],
+      [
+        "== (216,119,17,18,90,498)",
+        "== (216,119,18,18,90,501)"
+      ],
+      [
+        "len(result[\"rows\"]) == 352",
+        "len(result[\"rows\"]) == 353"
+      ],
+      [
+        "result[\"rows\"][:136]",
+        "result[\"rows\"][:137]"
+      ],
+      [
+        "result[\"rows\"][136:]",
+        "result[\"rows\"][137:]"
+      ],
+      [
+        "(ordinary_count, frozen_count) == (119,17)",
+        "(ordinary_count, frozen_count) == (119,18)"
+      ],
+      [
+        "\"ordinary_schemas\":119, \"frozen_schemas\":17",
+        "\"ordinary_schemas\":119, \"frozen_schemas\":18"
+      ],
+      [
+        "\"distinct_abi_inputs\":18, \"actual_native_calls\":498",
+        "\"distinct_abi_inputs\":18, \"actual_native_calls\":501"
+      ],
+      [
+        "\"schema\": \"hepta.runtime.catalog-policy-readonly.v2\"",
+        "\"schema\": \"hepta.runtime.current137-catalog-policy-readonly.v1\""
+      ]
+    ],
+    "original": {
+      "bytes": 26367,
+      "sha256": "54cafc47212c0b55efd704e430e1b113e1408f52cbc205393b0abb47c86ce68d"
+    },
+    "whole_original_source_inverse_exact": true
+  },
+  "reference/verify.py": {
+    "current": {
+      "bytes": 11819,
+      "sha256": "0b9b5feb738ab20c53330b5bf1345cdbdc0f53b999af30cb5133ef4d2f971db1"
+    },
+    "edits": [
+      [
+        "TARGET = \"d3d75c30719db966b004756f610007a7c723729e\"",
+        "TARGET = \"17b655c42f2b6c06eed118d12d8e0dd7896eeea6\""
+      ],
+      [
+        "TREE = \"612e145513961556ac8844b5cc978f9b5175e4d4\"",
+        "TREE = \"21745b67a0a957c31bf5f3677355968c9cfb659b\""
+      ],
+      [
+        "len(raw) == 136 and len({item[\"name\"] for item in raw}) == 136",
+        "len(raw) == 137 and len({item[\"name\"] for item in raw}) == 137"
+      ],
+      [
+        "\"target_commit\": TARGET, \"target_tree\": TREE, \"raw_tools\": 136",
+        "\"target_commit\": TARGET, \"target_tree\": TREE, \"raw_tools\": 137"
+      ],
+      [
+        "hepta.runtime.current-catalog-reference-readback.v1",
+        "hepta.runtime.current137-catalog-reference-readback.v1"
+      ]
+    ],
+    "original": {
+      "bytes": 11816,
+      "sha256": "b3adf703f88ac8f66756c5e36c61cade3b389fd2b2e4c3c46c62c7b1c6c9fb31"
+    },
+    "whole_original_source_inverse_exact": true
+  }
+}
