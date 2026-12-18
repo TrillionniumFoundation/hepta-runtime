@@ -3547,5 +3547,231 @@ class TypedWorkspaceMcpSourceControls(unittest.TestCase):
                 self.assertEqual(budgets[0]["max_total_wall_ms"], 60000)
 
 
+class NativeCoreARM64BudgetOrderControls(unittest.TestCase):
+    """Execute the actual three-owner request statements with protocol doubles.
+
+    The database observer reads a real temporary context clock. These controls
+    exercise driver scheduling and refusal preservation, never solver truth.
+    """
+
+    class ObservationReached(Exception):
+        pass
+
+    def scene_body(self):
+        tree = ast.parse(Path(integration.__file__).read_text())
+        gates = [node for node in ast.walk(tree) if isinstance(node, ast.If)
+                 and ast.unparse(node.test) == "args.hosted_arm64_native_core_owners"]
+        self.assertEqual(len(gates), 1)
+        loops = [node for node in ast.walk(gates[0]) if isinstance(node, ast.For)
+                 and ast.unparse(node.target) == "selection"]
+        self.assertEqual(len(loops), 1)
+        body = loops[0].body
+        start = next(i for i, statement in enumerate(body)
+                     if isinstance(statement, ast.Assign)
+                     and isinstance(statement.value, ast.Call)
+                     and ((isinstance(statement.value.func, ast.Name)
+                           and statement.value.func.id == "freeze_observed_context")
+                          or (isinstance(statement.value.func, ast.Attribute)
+                              and statement.value.func.attr == "freeze")))
+        stop = next(i for i, statement in enumerate(body[start:], start)
+                    if isinstance(statement, ast.Expr)
+                    and isinstance(statement.value, ast.Call)
+                    and isinstance(statement.value.func, ast.Name)
+                    and statement.value.func.id == "check_import_sources")
+        return ast.Module(body=body[start:stop], type_ignores=[])
+
+    def run_requests(self, *, proof, selection, refusal_code="E_HIA_HOSTED_SCALAR_PROFILE",
+                     proof_status="proved", replace_replay=False):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name)
+        events, workers, responses, records = [], set(), {}, []
+        context = {"id": "ctx-one", "sha256": "1" * 64}
+        candidate = {"id": "candidate", "sha256": "2" * 64}
+        profile = integration.HOSTED_ARM64_OBJECT_PROOF_PROFILE if proof else None
+        sequence = 0
+        incomplete = {"outcome": "unknown", "reason": "synthetic original deadline refusal",
+                      "queries": [], "raw_artifacts": [], "owner": {"started": False}}
+
+        def observe(reference, *args, **kwargs):
+            if proof_status != "proved" and reference == {"id": "proof-evidence"}:
+                events.append("read-original-incomplete")
+                return copy.deepcopy(incomplete)
+            events.append("observe")
+            raise self.ObservationReached()
+
+        def arguments(**fields):
+            nonlocal sequence
+            sequence += 1
+            return {"request_key": "fixture/" + str(sequence), "context": context, **fields}
+
+        def request(tool, arguments, response=None, *, expected_status="completed"):
+            self.assertEqual(arguments["context"], context)
+            key = arguments["request_key"]
+            if key in responses:
+                self.assertIsNone(response)
+                response = copy.deepcopy(responses[key])
+                events.append(tool + ":replay")
+                if replace_replay:
+                    workers.add("replacement-" + key)
+            else:
+                if response is None:
+                    claim = arguments["claims"][0]
+                    self.assertEqual(arguments["subject"], {"kind": "native_artifact",
+                        "backend_profile": {"id": "backend"}, "native_artifact": {"id": "object"},
+                        "build_receipt": {"id": "build"}})
+                    if claim == "encoding_check" or not proof:
+                        response = {"status": "rejected", "error": {
+                            "code": refusal_code, "phase": "verification"}}
+                    else:
+                        response = {"status": "completed", "result": {
+                            "checks": [{"claim": claim, "status": proof_status,
+                                        "evidence_artifact": {"id": "proof-evidence"}}],
+                            "verification_receipt": {"id": "proof-receipt"}}}
+                    events.append("hia_verify:" + claim)
+                else:
+                    events.append(tool)
+                responses[key] = copy.deepcopy(response)
+                workers.add("worker-" + key)
+            if expected_status is not None:
+                self.assertEqual(response["status"], expected_status)
+            records.append({"tool": tool, "arguments": copy.deepcopy(arguments),
+                            "response": copy.deepcopy(response)})
+            return copy.deepcopy(response)
+
+        def freeze(workload, **fields):
+            events.append("freeze")
+            self.assertEqual(fields["budget"], {"max_total_wall_ms": 60000})
+            self.assertEqual(fields["objective"], {"required_claims": ["core_admission"]})
+            with sqlite3.connect(root / "state.sqlite3") as database:
+                database.execute("CREATE TABLE contexts (id TEXT, sha256 TEXT, created_ns TEXT)")
+                database.execute("INSERT INTO contexts VALUES (?, ?, ?)",
+                    (context["id"], context["sha256"], str(integration.time.time_ns())))
+            return {"context": context}
+
+        def import_program(core):
+            request("hia_candidate", arguments(change={"source": {"id": "raw"}}),
+                    {"status": "completed", "result": {"candidate": candidate}})
+            return candidate
+
+        def verify(selected):
+            self.assertEqual(selected, candidate)
+            result = {"hosted_scalar_object_owner_profile": integration.NATIVE_CORE_ARM64_OBJECT_OWNER_PROFILE,
+                      "target_triple": selection["target"], "object_format": selection["format"],
+                      "checks": [{"claim": "core_admission", "status": "proved",
+                                  "evidence_artifact": {"id": "core-evidence-" + str(sequence)}}],
+                      "verification_receipt": {"id": "core-" + str(sequence)}}
+            if proof:
+                result["hosted_scalar_object_proof_profile"] = profile
+            request("hia_verify", arguments(subject={"kind": "core"}, claims=["core_admission"]),
+                    {"status": "completed", "result": result})
+            return result
+
+        def emit(selected, *, receipts, kind):
+            self.assertEqual(selected, candidate)
+            self.assertEqual(kind, "object")
+            self.assertEqual(receipts, [records[1]["response"]["result"]["verification_receipt"]])
+            result = {"native_artifact": {"id": "object"}, "build_receipt": {"id": "build"}}
+            request("hia_emit", arguments(receipts=receipts, kind=kind),
+                    {"status": "completed", "result": result})
+            return result
+
+        session = SimpleNamespace(freeze=freeze, import_program=import_program, verify=verify,
+            emit=emit, arguments=arguments, read=observe, read_json=observe,
+            profiles={"validation": {"id": "validation"}}, backend={"id": "backend"})
+        client = SimpleNamespace(records=records, call=request)
+        namespace = dict(integration.__dict__)
+        namespace.update(owner_session=session, owner_client=client,
+            owner_config={"hia_worker": {"state_root": str(root)}}, owner_pins={}, scene={},
+            example={"core": {}, "workload": {}, "objective": {"required_claims": ["core_admission"]}},
+            label="recording-three-owner", selection=selection, proof_profile=profile,
+            transport=None, journal=None, output=root, directory=root,
+            job_ids=lambda *unused: sorted(workers), save=lambda: None,
+            verify_program=lambda unused: SimpleNamespace(canonical_bytes=b"synthetic Core"))
+        code = compile(self.scene_body(), integration.__file__, "exec")
+        try:
+            exec(code, namespace)
+        except self.ObservationReached:
+            return events, namespace
+        except RuntimeError as error:
+            if refusal_code == "E_HIA_HOSTED_SCALAR_PROFILE" and proof_status == "proved":
+                raise
+            namespace["original_failure"] = str(error)
+            return events, namespace
+        self.fail("scene performed neither complete observation nor exact failure refusal")
+
+    def test_original_dependent_requests_precede_readback_and_owner_replay(self):
+        for selection in integration.HOSTED_ARM64_OBJECTS:
+            for proof in (False, True):
+                with self.subTest(target=selection["target"], proof=proof):
+                    events, values = self.run_requests(proof=proof, selection=selection)
+                    self.assertEqual(events, ["freeze", "hia_candidate", "hia_verify", "hia_verify",
+                        "hia_emit", "hia_verify:encoding_check", "hia_verify:lowering_refinement", "observe"])
+                    self.assertEqual(len(values["core_stage_calls"]), 2)
+                    self.assertNotEqual(values["admission_call"]["arguments"]["request_key"],
+                                        values["fresh_admission_call"]["arguments"]["request_key"])
+                    observation = values["budget_observation"]
+                    self.assertEqual(observation["budget_ms"], 60000)
+                    self.assertEqual(observation["context"], values["frozen"]["context"])
+                    clocks = [int(observation[name]) for name in (
+                        "context_dispatch_unix_ns", "context_created_unix_ns", "context_observed_unix_ns",
+                        "emission_observed_unix_ns", "refinement_requested_unix_ns", "requests_complete_unix_ns")]
+                    self.assertEqual(clocks, sorted(clocks))
+                    self.assertEqual(int(observation["requests_elapsed_from_context_ns"]), clocks[-1] - clocks[1])
+                    if proof:
+                        self.assertGreaterEqual(int(observation["refinement_observed_unix_ns"]), clocks[-2])
+
+    def replay_statements(self):
+        tree = self.scene_body()
+        blocks = []
+        for scope in [tree.body, *[node.body for node in ast.walk(tree)
+                                  if isinstance(node, ast.If) and ast.unparse(node.test) == "proof_profile is not None"]]:
+            for index, statement in enumerate(scope):
+                if (isinstance(statement, ast.Assign) and len(statement.targets) == 1
+                        and isinstance(statement.targets[0], ast.Name)
+                        and statement.targets[0].id in ("core_jobs_before", "emission_jobs_before", "jobs_before")):
+                    blocks.extend(scope[index:index + 4])
+        self.assertEqual(len(blocks), 12)
+        return ast.Module(body=blocks, type_ignores=[])
+
+    def test_deferred_replays_keep_same_keys_responses_and_owner_inventories(self):
+        events, values = self.run_requests(proof=True, selection=integration.HOSTED_ARM64_OBJECTS[0])
+        keys = [row["arguments"]["request_key"] for row in values["owner_client"].records]
+        exec(compile(self.replay_statements(), integration.__file__, "exec"), values)
+        self.assertEqual(events[-3:], ["hia_verify:replay", "hia_emit:replay", "hia_verify:replay"])
+        self.assertEqual([row["arguments"]["request_key"] for row in values["owner_client"].records][-3:],
+                         [keys[1], keys[3], keys[-1]])
+        for prefix in ("core_", "emission_", ""):
+            self.assertEqual(values[prefix + "jobs_before"], values[prefix + "jobs_after"])
+
+    def test_deferred_replay_still_rejects_a_replacement_worker(self):
+        events, values = self.run_requests(proof=True, selection=integration.HOSTED_ARM64_OBJECTS[0],
+                                           replace_replay=True)
+        with self.assertRaisesRegex(RuntimeError, "same Runtime Core request changed"):
+            exec(compile(self.replay_statements(), integration.__file__, "exec"), values)
+        self.assertEqual(events[-1], "hia_verify:replay")
+
+    def test_wrong_budget_refusal_does_not_create_a_replacement_context(self):
+        events, values = self.run_requests(proof=True, selection=integration.HOSTED_ARM64_OBJECTS[0],
+                                           refusal_code="E_HIA_BUDGET")
+        self.assertEqual(events[-1], "hia_verify:encoding_check")
+        self.assertEqual(events.count("freeze"), 1)
+        self.assertNotIn("hia_verify:lowering_refinement", events)
+        self.assertNotIn("requests_complete_unix_ns", values["budget_observation"])
+
+    def test_unknown_original_proof_retains_evidence_and_is_not_retried(self):
+        events, values = self.run_requests(proof=True, selection=integration.HOSTED_ARM64_OBJECTS[0],
+                                           proof_status="unknown")
+        self.assertIn("original native-owner ARM model did not prove refinement", values["original_failure"])
+        self.assertEqual(events.count("hia_verify:lowering_refinement"), 1)
+        self.assertEqual(events.count("freeze"), 1)
+        self.assertEqual(events[-1], "read-original-incomplete")
+        self.assertNotIn("requests_complete_unix_ns", values["budget_observation"])
+        retained = json.loads((values["directory"] / "original-incomplete-evidence.json").read_bytes())
+        self.assertEqual(retained["queries"], [])
+        self.assertEqual(retained["owner"], {"started": False})
+        self.assertEqual(values["scene"]["fresh_refinement_response"]["result"]["checks"][0]["status"], "unknown")
+
+
 if __name__ == "__main__":
     unittest.main()

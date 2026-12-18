@@ -6030,8 +6030,12 @@ def main(argv=None):
                     selfhost_identity_expected(example["core"])
                     require(example["objective"]["required_claims"] == ["core_admission"],
                             "native ARM example requests an unsupported target execution objective")
-                    frozen = owner_session.freeze(example["workload"], objective=example["objective"],
-                        budget={"max_total_wall_ms": 60000})
+                    # Issue the original dependent requests before exporting immutable evidence.
+                    # The same 60-second context and owned proof limits remain unchanged.
+                    frozen, budget_observation = freeze_observed_context(owner_session, example["workload"],
+                        state_root=owner_config["hia_worker"]["state_root"], label=label,
+                        objective=example["objective"], budget={"max_total_wall_ms": 60000})
+                    scene["context_budget_observation"] = budget_observation
                     candidate = owner_session.import_program(example["core"])
                     core_stage_start = len(owner_client.records)
                     core_request_inventory_before = job_ids(transport, journal)
@@ -6048,6 +6052,68 @@ def main(argv=None):
                             and admitted["checks"][0]["claim"] == "core_admission"
                             and admitted["checks"][0]["status"] == "proved",
                             "Core admission changed its selected owner marker or claimed machine refinement")
+                    fresh_core_request_inventory_before = job_ids(transport, journal)
+                    fresh_admitted = owner_session.verify(candidate)
+                    fresh_admission_call = copy.deepcopy(owner_client.records[-1])
+                    fresh_core_request_inventory_after = job_ids(transport, journal)
+                    require(fresh_admission_call["arguments"]["request_key"]
+                            != admission_call["arguments"]["request_key"],
+                            "fresh Core admission reused the original request key")
+                    core_stage_calls = copy.deepcopy(owner_client.records[core_stage_start:])
+                    require(all(row["tool"] not in {"hia_emit", "hia_evaluate", "hia_adopt", "hia_rollback"}
+                                and (row["tool"] != "hia_verify" or
+                                    row["arguments"]["subject"] == {"kind": "core"}
+                                    and row["arguments"]["claims"] == ["core_admission"])
+                                for row in core_stage_calls),
+                            "Core-only stage requested object generation, machine proof or execution")
+                    emitted = owner_session.emit(candidate, receipts=[admitted["verification_receipt"]], kind="object")
+                    emission_call = copy.deepcopy(owner_client.records[-1])
+                    budget_observation["emission_observed_unix_ns"] = str(time.time_ns())
+                    subject = {"kind": "native_artifact", "backend_profile": owner_session.backend,
+                        "native_artifact": emitted["native_artifact"], "build_receipt": emitted["build_receipt"]}
+                    denied = owner_client.call("hia_verify", owner_session.arguments(candidate=candidate,
+                        base_program=None, validation_profile=owner_session.profiles["validation"],
+                        subject=subject, claims=["encoding_check"]), expected_status="rejected")
+                    validate_hosted_arm64_proof_rejection(denied)
+                    arguments = owner_session.arguments(candidate=candidate, base_program=None,
+                        validation_profile=owner_session.profiles["validation"], subject=subject,
+                        claims=["lowering_refinement"])
+                    budget_observation["refinement_requested_unix_ns"] = str(time.time_ns())
+                    if proof_profile is None:
+                        refused = owner_client.call("hia_verify", arguments, expected_status="rejected")
+                        validate_hosted_arm64_proof_rejection(refused)
+                        scene["unsupported_unselected_refinement_response"] = refused
+                    else:
+                        response = owner_client.call("hia_verify", arguments, expected_status=None)
+                        proof_call = copy.deepcopy(owner_client.records[-1])
+                        scene["fresh_refinement_response"] = response
+                        budget_observation["refinement_observed_unix_ns"] = str(time.time_ns())
+                        save()
+                        if response.get("status") != "completed":
+                            diagnostic_ref = response.get("error", {}).get("details_artifact")
+                            if isinstance(diagnostic_ref, dict):
+                                diagnostic = owner_session.read_json(diagnostic_ref)
+                                write_json(directory / "original-failure-diagnostic.json", diagnostic)
+                                if isinstance(diagnostic.get("evidence", {}).get("raw_artifacts"), list):
+                                    retain_hosted_arm64_raw_proof(owner_session, diagnostic["evidence"], directory)
+                            require(False, "original native-owner ARM proof did not complete; no replacement key is issued")
+                        proved = response["result"]
+                        checks = proved.get("checks")
+                        require(type(checks) is list and len(checks) == 1,
+                                "native-owner ARM proof returned a different finite obligation claim count")
+                        if checks[0].get("status") != "proved":
+                            incomplete = owner_session.read_json(checks[0]["evidence_artifact"])
+                            write_json(directory / "original-incomplete-evidence.json", incomplete)
+                            if incomplete.get("raw_artifacts"):
+                                retain_hosted_arm64_raw_proof(owner_session, incomplete, directory)
+                            require(False, "original native-owner ARM model did not prove refinement; it is not retried")
+                    budget_observation["requests_complete_unix_ns"] = str(time.time_ns())
+                    budget_observation["requests_elapsed_from_context_ns"] = str(
+                        int(budget_observation["requests_complete_unix_ns"])
+                        - int(budget_observation["context_created_unix_ns"]))
+
+                    # Readbacks and same-key replays still bind the original completed owners.
+                    # Every original capture, refusal and replay gate below remains mandatory.
                     program = verify_program(example["core"])
                     canonical_core_bytes = program.canonical_bytes
                     admission_receipt = owner_session.read_json(admitted["verification_receipt"])
@@ -6066,13 +6132,6 @@ def main(argv=None):
                             "same Runtime Core request changed its original observation or owner inventory")
                     admission_worker = retain_selected_worker_report(transport, owner_config, admission_call,
                         owner_pins, output, journal, directory_name=label + "-core-worker")
-                    fresh_core_request_inventory_before = job_ids(transport, journal)
-                    fresh_admitted = owner_session.verify(candidate)
-                    fresh_admission_call = copy.deepcopy(owner_client.records[-1])
-                    fresh_core_request_inventory_after = job_ids(transport, journal)
-                    require(fresh_admission_call["arguments"]["request_key"]
-                            != admission_call["arguments"]["request_key"],
-                            "fresh Core admission reused the original request key")
                     fresh_admission_receipt = owner_session.read_json(fresh_admitted["verification_receipt"])
                     fresh_admission_evidence = owner_session.read_json(fresh_admitted["checks"][0]["evidence_artifact"])
                     fresh_admission_capture = validate_native_core_arm64_admission_capture(
@@ -6095,13 +6154,6 @@ def main(argv=None):
                             and owner_session.read_json(admitted["verification_receipt"]) == admission_receipt
                             and owner_session.read_json(admitted["checks"][0]["evidence_artifact"]) == admission_evidence,
                             "fresh Core verification relabeled or replaced an earlier successful observation")
-                    core_stage_calls = copy.deepcopy(owner_client.records[core_stage_start:])
-                    require(all(row["tool"] not in {"hia_emit", "hia_evaluate", "hia_adopt", "hia_rollback"}
-                                and (row["tool"] != "hia_verify" or
-                                    row["arguments"]["subject"] == {"kind": "core"}
-                                    and row["arguments"]["claims"] == ["core_admission"])
-                                for row in core_stage_calls),
-                            "Core-only stage requested object generation, machine proof or execution")
                     scene.update(
                         core_request_inventory_before=core_request_inventory_before,
                         core_request_inventory_after=core_request_inventory_after,
@@ -6125,8 +6177,6 @@ def main(argv=None):
                     write_json(directory / "fresh-core-admission-evidence.json", fresh_admission_evidence)
                     (directory / "canonical.core").write_bytes(canonical_core_bytes)
                     save()
-                    emitted = owner_session.emit(candidate, receipts=[admitted["verification_receipt"]], kind="object")
-                    emission_call = copy.deepcopy(owner_client.records[-1])
                     emission_jobs_before = job_ids(transport, journal)
                     emission_replay = owner_client.call("hia_emit", emission_call["arguments"])
                     emission_jobs_after = job_ids(transport, journal)
@@ -6156,12 +6206,6 @@ def main(argv=None):
                             and emission_worker["owner"]["id"] not in {
                                 admission_worker["owner"]["id"], fresh_admission_worker["owner"]["id"]},
                             "fresh object builder reused a different worker's old admission observation")
-                    subject = {"kind": "native_artifact", "backend_profile": owner_session.backend,
-                        "native_artifact": emitted["native_artifact"], "build_receipt": emitted["build_receipt"]}
-                    denied = owner_client.call("hia_verify", owner_session.arguments(candidate=candidate,
-                        base_program=None, validation_profile=owner_session.profiles["validation"],
-                        subject=subject, claims=["encoding_check"]), expected_status="rejected")
-                    validate_hosted_arm64_proof_rejection(denied)
                     scene.update(discovery=owner_session.discovery, backend=backend, target=target,
                         validation_profile=validation, example=example, context=frozen, candidate=candidate,
                         core_admission=admitted, emission=emitted, emission_replay=emission_replay,
@@ -6177,36 +6221,7 @@ def main(argv=None):
                     (directory / "candidate.core").write_bytes(core_bytes)
                     write_json(directory / "build-receipt.json", build_receipt)
                     save()
-                    arguments = owner_session.arguments(candidate=candidate, base_program=None,
-                        validation_profile=owner_session.profiles["validation"], subject=subject,
-                        claims=["lowering_refinement"])
-                    if proof_profile is None:
-                        refused = owner_client.call("hia_verify", arguments, expected_status="rejected")
-                        validate_hosted_arm64_proof_rejection(refused)
-                        scene["unsupported_unselected_refinement_response"] = refused
-                    else:
-                        response = owner_client.call("hia_verify", arguments, expected_status=None)
-                        proof_call = copy.deepcopy(owner_client.records[-1])
-                        scene["fresh_refinement_response"] = response
-                        save()
-                        if response.get("status") != "completed":
-                            diagnostic_ref = response.get("error", {}).get("details_artifact")
-                            if isinstance(diagnostic_ref, dict):
-                                diagnostic = owner_session.read_json(diagnostic_ref)
-                                write_json(directory / "original-failure-diagnostic.json", diagnostic)
-                                if isinstance(diagnostic.get("evidence", {}).get("raw_artifacts"), list):
-                                    retain_hosted_arm64_raw_proof(owner_session, diagnostic["evidence"], directory)
-                            require(False, "original native-owner ARM proof did not complete; no replacement key is issued")
-                        proved = response["result"]
-                        checks = proved.get("checks")
-                        require(type(checks) is list and len(checks) == 1,
-                                "native-owner ARM proof returned a different finite obligation claim count")
-                        if checks[0].get("status") != "proved":
-                            incomplete = owner_session.read_json(checks[0]["evidence_artifact"])
-                            write_json(directory / "original-incomplete-evidence.json", incomplete)
-                            if incomplete.get("raw_artifacts"):
-                                retain_hosted_arm64_raw_proof(owner_session, incomplete, directory)
-                            require(False, "original native-owner ARM model did not prove refinement; it is not retried")
+                    if proof_profile is not None:
                         jobs_before = job_ids(transport, journal)
                         replay = owner_client.call("hia_verify", arguments)
                         jobs_after = job_ids(transport, journal)
