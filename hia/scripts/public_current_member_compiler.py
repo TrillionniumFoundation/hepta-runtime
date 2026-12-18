@@ -680,14 +680,22 @@ class CurrentPublicCompiler:
         return self._loader.NativeModule(path, manifest_sha256=pin(raw)["sha256"])
 
     def _open_current_module(self, manifest_path):
+        return self.open_modules((manifest_path,))[0]
+
+    def open_modules(self, manifest_paths):
         """One synchronous admission, retaining all original loader instructions.
 
-        Repeated nested calls previously reread the entire cold/G3 tree nine
-        times per load. Both complete checks now bracket this single operation.
-        Each member/producer record is still read before mapping and on return.
-        The callback and descriptor exist only in this stack frame: compile,
-        admit_member, direct loader calls and other threads cannot borrow them.
+        Both complete checks bracket this complete batch. Every member/producer
+        record is read before mapping and on return. All callbacks and the
+        descriptor exist only in these stack frames: no other operation borrows
+        them. No module is returned before the entire batch passes. This method
+        executes no target entry and never moves work outside its caller.
         """
+        require(type(self) is CurrentPublicCompiler and getattr(self, "_v2", False) is True
+                and type(manifest_paths) in (list, tuple) and 0 < len(manifest_paths) <= 256,
+                "a bounded explicit current member batch is required")
+        paths = tuple(Path(path).absolute() for path in manifest_paths)
+        require(len(set(paths)) == len(paths), "duplicate current member in loading batch")
         self._recheck()
         descriptor = copy.deepcopy(self._core.descriptor)
         names = sorted(set(self.binding["sources"]) | {BINDING})
@@ -702,42 +710,56 @@ class CurrentPublicCompiler:
                 and native_type.__new__ is object.__new__
                 and type(original_init) is types.FunctionType and original_init.__closure__ is None,
                 "captured native loader constructor changed")
-        path = Path(manifest_path).absolute()
-        raw = read(path)
         def admit_producer(original):
             return admit_current_manifest(original, descriptor, self.expected_hepta, self._core.sources)
-        metadata = self._registered_checks(path, raw, admit_producer)
+        requests = []
+        for path in paths:
+            raw = read(path)
+            requests.append((path, raw, self._registered_checks(path, raw, admit_producer)))
         thread = threading.get_ident()
-        active, callbacks = True, 0
-        def admit_loader(actual_path, actual_raw, actual_metadata):
-            nonlocal callbacks
-            require(active and threading.get_ident() == thread and callbacks == 0,
-                    "current native loading callback escaped its synchronous operation")
-            require(actual_path == path and actual_raw == raw and actual_metadata == metadata
-                    and read(path) == raw
-                    and self._registered_checks(path, raw, admit_producer) == metadata,
-                    "loader input differs from the actual admitted current member")
-            callbacks += 1
-        # Keep the same captured class, exception identities, constructor code,
-        # defaults and complete mapping program. Only this function's globals
-        # copy receives the private callback; no shared loader global is edited.
-        namespace = dict(original_init.__globals__, _admit_current_custody=admit_loader)
-        constructor = types.FunctionType(original_init.__code__, namespace,
-                                         original_init.__name__, original_init.__defaults__)
-        constructor.__kwdefaults__ = original_init.__kwdefaults__
-        result = object.__new__(native_type)
+        allocated = []
+        def construct(path, raw, metadata):
+            active, callbacks = True, 0
+            def admit_loader(actual_path, actual_raw, actual_metadata):
+                nonlocal callbacks
+                require(active and threading.get_ident() == thread and callbacks == 0,
+                        "current native loading callback escaped its synchronous operation")
+                require(actual_path == path and actual_raw == raw and actual_metadata == metadata
+                        and read(path) == raw
+                        and self._registered_checks(path, raw, admit_producer) == metadata,
+                        "loader input differs from the actual admitted current member")
+                callbacks += 1
+            # Keep the original class, exceptions, constructor code and mapping
+            # program. Only this per-member globals copy changes its callback.
+            namespace = dict(original_init.__globals__, _admit_current_custody=admit_loader)
+            constructor = types.FunctionType(original_init.__code__, namespace,
+                                             original_init.__name__, original_init.__defaults__)
+            constructor.__kwdefaults__ = original_init.__kwdefaults__
+            result = object.__new__(native_type)
+            allocated.append(result)
+            try:
+                constructor(result, path, manifest_sha256=pin(raw)["sha256"])
+                require(callbacks == 1, "original loader did not admit exactly one current member")
+            finally:
+                active = False
         try:
-            constructor(result, path, manifest_sha256=pin(raw)["sha256"])
-            require(callbacks == 1, "original loader did not admit exactly one current member")
+            for request in requests:
+                construct(*request)
             self._recheck()
             require(self._core.descriptor == descriptor and runtime_identity() == identities
-                    and read(path) == raw
-                    and self._registered_checks(path, raw, admit_producer) == metadata,
+                    and all(read(path) == raw and self._registered_checks(path, raw, admit_producer) == metadata
+                            for path, raw, metadata in requests),
                     "current member custody changed before returning mapped code")
-            return result
-        except BaseException:
-            if getattr(result, "_address", None) is not None:
-                original_close(result)
+            return tuple(allocated)
+        except BaseException as failure:
+            cleanup_errors = []
+            for result in reversed(allocated):
+                if getattr(result, "_address", None) is not None:
+                    try:
+                        original_close(result)
+                    except BaseException as error:
+                        cleanup_errors.append(error)
+            if cleanup_errors:
+                raise BaseExceptionGroup("current loading failed and mappings could not all close",
+                                         [failure, *cleanup_errors]) from failure
             raise
-        finally:
-            active = False
