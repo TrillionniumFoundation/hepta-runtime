@@ -1,0 +1,57 @@
+hia-asm.v1 hepta.hia.program.v8 paired_ndu_gate
+fn ndu_gate(n:u64,pos:u64,neg:u64,gain:u64,bound:u64,bits:u64) -> (u64) effects() entry(entry)
+block entry(n:u64,pos:u64,neg:u64,gain:u64,bound:u64,bits:u64)
+  zero:u64 = const() {"value":0}
+  nmax:u64 = const() {"value":16384}
+  qmax:u64 = const() {"value":4096}
+  bmax:u64 = const() {"value":64}
+  nzero:bool = compare.eq(n,zero)
+  nlarge:bool = compare.gt(n,nmax)
+  qzero:bool = compare.eq(bound,zero)
+  qlarge:bool = compare.gt(bound,qmax)
+  glarge:bool = compare.gt(gain,qmax)
+  bzero:bool = compare.eq(bits,zero)
+  blarge:bool = compare.gt(bits,bmax)
+  e0:bool = bool.or(nzero,nlarge)
+  e1:bool = bool.or(qzero,qlarge)
+  e2:bool = bool.or(glarge,bzero)
+  e3:bool = bool.or(e0,e1)
+  e4:bool = bool.or(e2,blarge)
+  invalid:bool = bool.or(e3,e4)
+  branch invalid bad() sums(n,pos,neg,gain,bound,bits)
+block sums(sn:u64,sp:u64,sm:u64,sg:u64,sq:u64,sb:u64)
+  cap:u64 = int.mul.wrap(sn,sq)
+  pbad:bool = compare.gt(sp,cap)
+  mbad:bool = compare.gt(sm,cap)
+  sum_bad:bool = bool.or(pbad,mbad)
+  branch sum_bad bad() total(sn,sp,sm,sg,sq,sb,cap)
+block total(tn:u64,tp:u64,tm:u64,tg:u64,tq:u64,tb:u64,tc:u64)
+  total_abs:u64 = int.add.wrap(tp,tm)
+  abs_bad:bool = compare.gt(total_abs,tc)
+  branch abs_bad bad() excess(tn,tp,tm,tg,tq,tb)
+block excess(en:u64,ep:u64,em:u64,eg:u64,eq:u64,eb:u64)
+  total_gain:u64 = int.mul.wrap(en,eg)
+  target:u64 = int.add.wrap(em,total_gain)
+  positive:bool = compare.gt(ep,target)
+  branch positive square(en,ep,target,eq,eb) reject()
+block square(vn:u64,vp:u64,vt:u64,vq:u64,vb:u64)
+  delta:u64 = int.sub.wrap(vp,vt)
+  delta2:u64 = int.mul.wrap(delta,delta)
+  two:u64 = const() {"value":2}
+  lhs:u64 = int.mul.wrap(two,delta2)
+  range:u64 = int.mul.wrap(two,vq)
+  range2:u64 = int.mul.wrap(range,range)
+  nr2:u64 = int.mul.wrap(vn,range2)
+  rhs:u64 = int.mul.wrap(nr2,vb)
+  passes:bool = compare.gt(lhs,rhs)
+  branch passes accept() reject()
+block bad()
+  bad_code:u64 = const() {"value":2}
+  ret(bad_code)
+block reject()
+  reject_code:u64 = const() {"value":0}
+  ret(reject_code)
+block accept()
+  accept_code:u64 = const() {"value":1}
+  ret(accept_code)
+end
