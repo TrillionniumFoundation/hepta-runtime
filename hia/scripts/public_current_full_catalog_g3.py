@@ -244,6 +244,39 @@ def compile_current_members(compiler, sources):
     return compiler.compile_members(tuple(requests))
 
 
+def read_build_document(raw, built):
+    """Bind the entire saved JSON to the independently held constructor result.
+
+    The original constructor returns five patch tuples. Its JSON encoder writes
+    those as arrays, so compare the complete original encoding rather than
+    Python tuple/list identity. No field is omitted or obtained from the file
+    when constructing the expected bytes.
+    """
+    require(type(raw) is bytes and type(built) is dict,
+            "complete catalog constructor result or saved bytes differ")
+    pending, seen = [built], set()
+    while pending:
+        value = pending.pop()
+        kind = type(value)
+        if kind in (dict, list, tuple):
+            if id(value) in seen:
+                continue
+            seen.add(id(value))
+            if kind is dict:
+                require(all(type(key) is str for key in value),
+                        "catalog constructor JSON object key differs")
+                pending.extend(value.values())
+            else:
+                pending.extend(value)
+        else:
+            require(kind in (str, int, float, bool, type(None)),
+                    "catalog constructor JSON value differs")
+    # This is the original sort/indent/newline encoding, with nonfinite floats
+    # additionally refused. The encoder also rejects cyclic containers.
+    require(raw == encode(built), "complete original catalog build serialization differs")
+    return json.loads(raw, object_pairs_hook=current.unique)
+
+
 class CatalogAdmission:
     """Keep whole original outputs and actual producers through publication."""
     def __init__(self, compiler, captured, pair, output, build_raw, record):
@@ -276,8 +309,8 @@ def admit(compiler, output, captured, relation, built):
     # that the producer reader does not otherwise need to open individually.
     pair.retained.append(compiler._core.admission.EvidenceTree(output, compiler._core.context.selection))
     raw = pair.read(output / "BUILD.json")
-    document = json.loads(raw, object_pairs_hook=current.unique)
-    require(document == built and document["schema"] == "hepta.runtime.full-catalog-capability-build.v2"
+    document = read_build_document(raw, built)
+    require(document["schema"] == "hepta.runtime.full-catalog-capability-build.v2"
             and document["status"] == "PASS" and document["compiler"] == compiler.identity
             and document["runtime_images"] == RUNTIME_IMAGES and document["runtime_hia_images"] == 5
             and document["declaration"]["tools"] == 136 and set(document["members"]) == NAMES
