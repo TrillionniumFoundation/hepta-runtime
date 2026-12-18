@@ -15,6 +15,19 @@ const PRIVATE_ERROR: &str = "fixture-private-token-and-SSH-stderr";
 #[derive(Clone, Copy)]
 enum Case {
 	Complete,
+	CompleteUnknownLaunch,
+	InitialLookupMissing,
+	InitialLookupError,
+	InitialPending,
+	InitialRunning,
+	InitialStatusUnavailable,
+	InitialUnknownOutcome,
+	InitialUnknownEffect,
+	InitialLaunchUnknown,
+	InitialNonAuthoritative,
+	InitialOwnerUnknown,
+	InitialFinalizing,
+	InitialLost,
 	PageTimeout,
 	PageCorruption,
 	MultiplePageFailures,
@@ -23,6 +36,9 @@ enum Case {
 	FinalNonceChanged,
 	FinalPublicationInvalid,
 	FinalStatusUnavailable,
+	FinalUnknownOutcome,
+	FinalNonAuthoritative,
+	FinalRunning,
 	FinalJobChanged,
 }
 
@@ -91,6 +107,51 @@ async fn fixture(
 		assert!(index < 2, "original lookup was retried");
 		let mut envelope = envelope.clone();
 		async move {
+			if matches!(case, Case::CompleteUnknownLaunch) {
+				envelope["job"]["launch_state"] = json!("launch_unknown");
+			}
+			if index == 0 {
+				match case {
+					Case::InitialLookupMissing => return Ok(None),
+					Case::InitialLookupError => bail!(PRIVATE_ERROR),
+					Case::InitialPending => {
+						envelope["status"] = json!({"job_id":JOB,"state":"pending"});
+					}
+					Case::InitialRunning => {
+						envelope["status"] = json!({"job_id":JOB,"state":"running"});
+					}
+					Case::InitialStatusUnavailable => {
+						envelope["status"] = json!({"job_id":JOB,"state":"status_unavailable",
+							"outcome":"unknown","status_authoritative":false,
+							"automatic_retry":false,"reason":PRIVATE_ERROR});
+					}
+					Case::InitialUnknownOutcome => {
+						envelope["status"]["outcome"] = json!("unknown");
+					}
+					Case::InitialUnknownEffect => {
+						envelope["status"] = json!({"job_id":JOB,"state":"running",
+							"effect_outcome":"unknown","reason":PRIVATE_ERROR});
+					}
+					Case::InitialLaunchUnknown => {
+						envelope["job"]["launch_state"] = json!("launch_unknown");
+						envelope["status"] = json!({"job_id":JOB,"state":"running"});
+					}
+					Case::InitialNonAuthoritative => {
+						envelope["status"]["status_authoritative"] = json!(false);
+					}
+					Case::InitialOwnerUnknown => {
+						envelope["status"] = json!({"job_id":JOB,"state":"owner_unknown",
+							"reason":PRIVATE_ERROR});
+					}
+					Case::InitialFinalizing => {
+						envelope["status"] = json!({"job_id":JOB,"state":"finalizing"});
+					}
+					Case::InitialLost => {
+						envelope["status"] = json!({"job_id":JOB,"state":"lost"});
+					}
+					_ => {}
+				}
+			}
 			if index == 1 {
 				match case {
 					Case::FinalLookupMissing => return Ok(None),
@@ -103,6 +164,15 @@ async fn fixture(
 					}
 					Case::FinalStatusUnavailable => {
 						envelope["status"]["state"] = json!("status_unavailable")
+					}
+					Case::FinalUnknownOutcome => {
+						envelope["status"]["outcome"] = json!("unknown");
+					}
+					Case::FinalNonAuthoritative => {
+						envelope["status"]["status_authoritative"] = json!(false);
+					}
+					Case::FinalRunning => {
+						envelope["status"] = json!({"job_id":JOB,"state":"running"});
 					}
 					Case::FinalJobChanged => {
 						envelope["job"]["id"] = json!("replacement");
@@ -268,13 +338,16 @@ async fn failed_window_retains_every_failed_slot_without_starting_a_new_window()
 
 #[tokio::test]
 async fn final_lookup_failure_preserves_full_read_cost_without_authorizing_output() {
-	for case in [Case::FinalLookupMissing, Case::FinalLookupError] {
+	for (case, expected_cause) in [
+		(Case::FinalLookupMissing, Cause::OriginalBindingUnavailable),
+		(Case::FinalLookupError, Cause::Unavailable),
+	] {
 		let (result, calls, _) = fixture(case).await;
 		let error = result.err().unwrap();
 		let failure = error.downcast_ref::<Failure>().unwrap();
 		assert_eq!(
 			(failure.stage, failure.cause),
-			(Stage::FinalLookup, Cause::Unavailable)
+			(Stage::FinalLookup, expected_cause)
 		);
 		assert_eq!(
 			(
@@ -305,6 +378,21 @@ async fn final_publication_and_job_changes_are_distinguished_and_still_rejected(
 		),
 		(
 			Case::FinalStatusUnavailable,
+			Stage::FinalStatus,
+			Cause::StatusUnavailable,
+		),
+		(
+			Case::FinalUnknownOutcome,
+			Stage::FinalStatus,
+			Cause::UnknownOutcome,
+		),
+		(
+			Case::FinalNonAuthoritative,
+			Stage::FinalStatus,
+			Cause::NonAuthoritativeStatus,
+		),
+		(
+			Case::FinalRunning,
 			Stage::FinalPublication,
 			Cause::PublicationChanged,
 		),
@@ -366,4 +454,86 @@ fn diagnostic_is_bounded_even_for_four_failures_and_never_formats_the_source() {
 	assert!(!public.contains(PRIVATE_ERROR));
 	let forged_text = anyhow!("deadline timeout expired {PRIVATE_ERROR}");
 	assert_eq!(Cause::transport(&forged_text), Cause::Unavailable);
+}
+
+#[tokio::test]
+async fn only_bound_pending_or_running_observations_return_none() {
+	for case in [Case::InitialPending, Case::InitialRunning] {
+		let (result, calls, _) = fixture(case).await;
+		assert!(result.unwrap().is_none());
+		assert_eq!(calls.lookups.load(Ordering::SeqCst), 1);
+		assert!(calls.pages.lock().unwrap().is_empty());
+	}
+}
+
+#[tokio::test]
+async fn original_binding_absence_is_unknown_not_pending_and_never_reads_output() {
+	for (case, cause) in [
+		(Case::InitialLookupMissing, Cause::OriginalBindingUnavailable),
+		(Case::InitialLookupError, Cause::Unavailable),
+	] {
+		let (result, calls, _) = fixture(case).await;
+		let error = result
+			.err()
+			.expect("missing/failed lookup cannot become pending");
+		let failure = error.downcast_ref::<Failure>().unwrap();
+		assert_eq!(
+			(failure.stage, failure.cause),
+			(Stage::InitialLookup, cause)
+		);
+		assert_eq!(failure.page_reads_attempted, 0);
+		assert_eq!(failure.retained_stdout_bytes, 0);
+		assert_eq!(calls.lookups.load(Ordering::SeqCst), 1);
+		assert!(calls.pages.lock().unwrap().is_empty());
+		assert!(!observation_failure_diagnostic(&error).contains(PRIVATE_ERROR));
+	}
+}
+
+#[tokio::test]
+async fn fresh_uncertain_status_never_collapses_into_none_or_an_output_witness() {
+	for (case, cause) in [
+		(Case::InitialStatusUnavailable, Cause::StatusUnavailable),
+		(Case::InitialUnknownOutcome, Cause::UnknownOutcome),
+		(Case::InitialUnknownEffect, Cause::UnknownOutcome),
+		(Case::InitialLaunchUnknown, Cause::UnknownOutcome),
+		(Case::InitialNonAuthoritative, Cause::NonAuthoritativeStatus),
+		(Case::InitialOwnerUnknown, Cause::UnrecognizedState),
+		(Case::InitialFinalizing, Cause::UnrecognizedState),
+		(Case::InitialLost, Cause::UnrecognizedState),
+	] {
+		let (result, calls, original) = fixture(case).await;
+		let error = result.err().expect("uncertain status cannot become pending");
+		let failure = error.downcast_ref::<Failure>().unwrap();
+		assert_eq!(
+			(failure.stage, failure.cause),
+			(Stage::InitialStatus, cause)
+		);
+		assert_eq!(failure.page_reads_attempted, 0);
+		assert_eq!(failure.validated_page_reads, 0);
+		assert_eq!(failure.read_windows, 0);
+		assert_eq!(
+			(failure.retained_stdout_bytes, failure.retained_stderr_bytes),
+			(0, 0)
+		);
+		assert_eq!(calls.lookups.load(Ordering::SeqCst), 1);
+		assert!(calls.pages.lock().unwrap().is_empty());
+		assert_eq!(
+			original.idempotency_key.as_deref(),
+			Some("original-read-key")
+		);
+		let diagnostic = observation_failure_diagnostic(&error);
+		assert!(diagnostic.contains("stage=initial_status"));
+		assert!(!diagnostic.contains(PRIVATE_ERROR));
+	}
+}
+
+#[tokio::test]
+async fn complete_original_terminal_proof_can_reconcile_an_uncertain_launch_record() {
+	let (result, calls, original) = fixture(Case::CompleteUnknownLaunch).await;
+	let output = result.unwrap().unwrap();
+	assert!(output.matches_request(&original).unwrap());
+	assert_eq!(output.job_id(), JOB);
+	assert_eq!(output.outcome(), NativeJobOutcome::Succeeded);
+	assert_eq!(calls.lookups.load(Ordering::SeqCst), 2);
+	assert_eq!(calls.pages.lock().unwrap().len(), 5);
 }

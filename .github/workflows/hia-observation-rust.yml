@@ -1,0 +1,132 @@
+name: HIA observation Rust regression
+
+# Additive validation for the exact reviewed patch. The existing full CI remains
+# unchanged and its historical mapping failure is not waived by this job.
+on:
+  push:
+    branches: ['fix/hia-typed-observation-*']
+    paths:
+      - 'src/native_observation.rs'
+      - 'src/native_observation_error.rs'
+      - 'src/native_observation_wire.rs'
+      - 'src/native_observation_tests.rs'
+      - 'src/mcp/hia_provider_tests.rs'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/hia-observation-rust.yml'
+
+permissions:
+  contents: read
+
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_BUILD_JOBS: '1'
+
+jobs:
+  original-repository-rust:
+    name: Original repository Rust / ${{ matrix.feature_mode }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        feature_mode: [all-features, no-default-features]
+    env:
+      EXPECTED_SOURCE_SHA: ${{ github.sha }}
+      FEATURE_MODE: ${{ matrix.feature_mode }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout exact pushed source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+
+      - name: Bind real repository, dependencies and reviewed source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
+          test -z "$(git status --porcelain)"
+          mkdir -p "$RUNNER_TEMP/hia-observation-rust"
+          git rev-parse HEAD > "$RUNNER_TEMP/hia-observation-rust/source-commit.txt"
+          git rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/hia-observation-rust/source-tree.txt"
+          printf '%s\n' "$FEATURE_MODE" > "$RUNNER_TEMP/hia-observation-rust/feature-mode.txt"
+          cat > "$RUNNER_TEMP/hia-observation-rust/reviewed-inputs.sha256" <<'PINS'
+          bf00111f6ec88df9df4d0d1d14c125a64ce4f6bdc6724ba20e70498f56dcae7f  Cargo.toml
+          1509860cac0e7f26e6a845edfec1c87ae3bd92380ecaa357457e5263e861d631  Cargo.lock
+          324269eb8068985ba4d6471ea97c5f68c35a1aaf4b145b26553c3cf46833e065  src/native_observation.rs
+          ecf79d04cc1881adce706d484cc04314dc2c55b0cd300dd3cb30f52037b080f8  src/native_observation_error.rs
+          443ae13f54ada26e92be59688c560698f90b423dd84cd0e8f653d6a3f3613328  src/native_observation_wire.rs
+          226b98ed2f5847a2785a2cb6af2db02b404454e6fbc7100929e620f4ab0444d4  src/native_observation_tests.rs
+          899e9af3f6c803f1380cc0ff02d4d90782e011b52cf857f8a18b9be43a83dd4d  src/mcp/hia_provider_tests.rs
+          PINS
+          sha256sum --check "$RUNNER_TEMP/hia-observation-rust/reviewed-inputs.sha256" \
+            2>&1 | tee "$RUNNER_TEMP/hia-observation-rust/input-pins.log"
+
+      - name: Install the original pinned Rust toolchain and test prerequisites
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup component add rustfmt clippy --toolchain 1.95.0
+          rustup default 1.95.0
+          rustc --version | tee "$RUNNER_TEMP/hia-observation-rust/rustc.txt"
+          cargo --version | tee "$RUNNER_TEMP/hia-observation-rust/cargo.txt"
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y ripgrep python3-jsonschema
+
+      - name: Check formatting and the complete real repository
+        run: |
+          set -euo pipefail
+          case "$FEATURE_MODE" in
+            all-features) feature_args=(--all-features) ;;
+            no-default-features) feature_args=(--no-default-features) ;;
+            *) exit 2 ;;
+          esac
+          cargo fmt --all -- --check \
+            2>&1 | tee "$RUNNER_TEMP/hia-observation-rust/format.log"
+          cargo check --locked --all-targets "${feature_args[@]}" \
+            2>&1 | tee "$RUNNER_TEMP/hia-observation-rust/check.log"
+          cargo clippy --locked --all-targets "${feature_args[@]}" -- -D warnings \
+            2>&1 | tee "$RUNNER_TEMP/hia-observation-rust/clippy.log"
+
+      - name: Install the original pinned nextest runner
+        run: |
+          set -euo pipefail
+          cargo install --locked --version '=0.9.137' cargo-nextest
+          cargo nextest --version | tee "$RUNNER_TEMP/hia-observation-rust/nextest.txt"
+
+      - name: Run the complete original Rust suite in isolated processes
+        run: |
+          set -euo pipefail
+          case "$FEATURE_MODE" in
+            all-features) feature_args=(--all-features) ;;
+            no-default-features) feature_args=(--no-default-features) ;;
+            *) exit 2 ;;
+          esac
+          umask 022
+          cargo nextest run --locked --all-targets "${feature_args[@]}" \
+            --test-threads 1 --retries 0 --no-fail-fast \
+            2>&1 | tee "$RUNNER_TEMP/hia-observation-rust/nextest.log"
+
+      - name: Preserve source identity and validation scope
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
+          git diff --exit-code
+          printf '%s\n' \
+            'Original full repository and locked dependencies; both feature modes run independently.' \
+            'Compile, lint and Rust unit/integration tests only; no release build, packaging or deployment.' \
+            'Existing full CI and historical mapping failures remain separate and are not waived.' \
+            'Original operator HIA jobs are not observed, recovered or replaced by this workflow.' \
+            > "$RUNNER_TEMP/hia-observation-rust/scope.txt"
+
+      - name: Retain original logs and exact source identity
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-observation-rust-${{ github.sha }}-${{ matrix.feature_mode }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-observation-rust/
+          if-no-files-found: error
+          retention-days: 14

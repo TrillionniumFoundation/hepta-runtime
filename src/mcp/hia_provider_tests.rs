@@ -6482,3 +6482,35 @@ mod complete_pipeline;
 
 #[path = "hia_scalar_call_provider_tests.rs"]
 mod scalar_call;
+
+#[test]
+fn later_observation_failure_is_not_downgraded_by_an_earlier_accepted_snapshot() {
+	let request = prepared();
+	let early = json!({"job":{"id":"original-job", "host":request.params.host,
+		"idempotency_key":request.params.idempotency_key, "launch_state":"launched",
+		"request_digest":super::super::runtime::jobs::request_digest(&request.params).unwrap()},
+		"launch":{"ok":true, "backend":"detached", "launcher_pid":123}});
+	let handle = operation(&request, &early).unwrap();
+	let prior = incomplete_observation_with_contract(
+		ContractView::current(),
+		&request,
+		handle.clone(),
+		&early,
+	)
+	.unwrap();
+	assert_eq!(prior["status"], "accepted");
+	// Native observation's separate callback fixtures establish that a fresh
+	// unavailable/unknown status is Err, never None. This existing HIA error
+	// adapter must retain that result even when the earlier snapshot was accepted.
+	let failure = anyhow::anyhow!("fixture-private-status-read-error");
+	let current = observation_unavailable(&request, handle.clone(), &failure).unwrap();
+	assert_eq!(current["status"], "unknown");
+	assert_eq!(current["operation"], handle);
+	assert_eq!(current["request_id"], prior["request_id"]);
+	assert_eq!(current["operation"]["report_artifact"], Value::Null);
+	assert_eq!(current["error"]["code"], "HIA_OBSERVATION_UNAVAILABLE");
+	assert_eq!(current["error"]["retry_action"], "observe_original");
+	assert!(current.get("result").is_none());
+	assert!(!current.to_string().contains("fixture-private-status-read-error"));
+	hia_contract::validate_output(&request.worker.tool, &current).unwrap();
+}

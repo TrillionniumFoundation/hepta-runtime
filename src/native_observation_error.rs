@@ -12,6 +12,7 @@ pub(super) enum Stage {
 	InitialLookup,
 	InitialEnvelope,
 	InitialBinding,
+	InitialStatus,
 	InitialPublication,
 	OutputBudget,
 	PageTransport,
@@ -21,6 +22,7 @@ pub(super) enum Stage {
 	FinalLookup,
 	FinalEnvelope,
 	FinalBinding,
+	FinalStatus,
 	FinalPublication,
 }
 
@@ -31,6 +33,7 @@ impl Stage {
 			Self::InitialLookup => "initial_lookup",
 			Self::InitialEnvelope => "initial_envelope",
 			Self::InitialBinding => "initial_binding",
+			Self::InitialStatus => "initial_status",
 			Self::InitialPublication => "initial_publication",
 			Self::OutputBudget => "output_budget",
 			Self::PageTransport => "page_transport",
@@ -40,6 +43,7 @@ impl Stage {
 			Self::FinalLookup => "final_lookup",
 			Self::FinalEnvelope => "final_envelope",
 			Self::FinalBinding => "final_binding",
+			Self::FinalStatus => "final_status",
 			Self::FinalPublication => "final_publication",
 		}
 	}
@@ -49,6 +53,11 @@ impl Stage {
 pub(super) enum Cause {
 	InvalidRequest,
 	Unavailable,
+	OriginalBindingUnavailable,
+	StatusUnavailable,
+	UnknownOutcome,
+	NonAuthoritativeStatus,
+	UnrecognizedState,
 	Deadline,
 	InvalidJson,
 	BindingMismatch,
@@ -64,6 +73,11 @@ impl Cause {
 		match self {
 			Self::InvalidRequest => "invalid_request",
 			Self::Unavailable => "unavailable",
+			Self::OriginalBindingUnavailable => "original_binding_unavailable",
+			Self::StatusUnavailable => "status_unavailable",
+			Self::UnknownOutcome => "unknown_outcome",
+			Self::NonAuthoritativeStatus => "non_authoritative_status",
+			Self::UnrecognizedState => "unrecognized_state",
 			Self::Deadline => "deadline",
 			Self::InvalidJson => "invalid_json",
 			Self::BindingMismatch => "binding_mismatch",

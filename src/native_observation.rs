@@ -21,7 +21,10 @@ pub(crate) fn observation_failure_diagnostic(error: &anyhow::Error) -> String {
 
 #[path = "native_observation_wire.rs"]
 mod wire;
-use wire::{require_job_id, terminal_proof, validate_job, validate_observation_envelope};
+use wire::{
+	observation_readiness, require_job_id, terminal_proof, validate_job, validate_observation_envelope,
+	StatusReadiness,
+};
 
 #[path = "native_observation_pages.rs"]
 mod pages;
@@ -91,6 +94,8 @@ impl NativeTerminalOutput {
 
 /// Observe and retain bounded complete output from the same request. No path
 /// here calls start_job, allocates a job, repairs or relaunches an unknown job.
+/// None means a bound pending/running observation only. Missing bindings and
+/// uncertain statuses are typed failures; callers must not infer pending from them.
 pub async fn observe_terminal_output(
 	original: &ProcessStartParams,
 	max_output_bytes: usize,
@@ -141,7 +146,11 @@ where
 		.await
 		.map_err(|error| initial_fault(Stage::InitialLookup, Cause::transport(&error), error))?
 	else {
-		return Ok(None);
+		return Err(initial_fault(
+			Stage::InitialLookup,
+			Cause::OriginalBindingUnavailable,
+			anyhow!("original runtime binding unavailable; retain the original request"),
+		));
 	};
 	let envelope: Value = serde_json::from_str(&raw)
 		.map_err(|error| initial_fault(Stage::InitialEnvelope, Cause::InvalidJson, error.into()))?;
@@ -151,11 +160,28 @@ where
 		.map_err(|error| initial_fault(Stage::InitialBinding, Cause::Unavailable, error))?;
 	let job_id = validate_job(&envelope, original, configured)
 		.map_err(|error| initial_fault(Stage::InitialBinding, Cause::BindingMismatch, error))?;
+	match observation_readiness(&envelope, &job_id)
+		.map_err(|error| initial_fault(Stage::InitialStatus, Cause::PublicationInvalid, error))?
+	{
+		StatusReadiness::Pending | StatusReadiness::Running => return Ok(None),
+		StatusReadiness::Unknown(cause) => {
+			return Err(initial_fault(
+				Stage::InitialStatus,
+				cause,
+				anyhow!("original runtime status is uncertain; retain the original request"),
+			));
+		}
+		StatusReadiness::Terminal => {}
+	}
 	let Some(proof) = terminal_proof(&envelope["status"], &job_id).map_err(|error| {
 		initial_fault(Stage::InitialPublication, Cause::PublicationInvalid, error)
 	})?
 	else {
-		return Ok(None);
+		return Err(initial_fault(
+			Stage::InitialPublication,
+			Cause::PublicationInvalid,
+			anyhow!("terminal runtime status omitted its publication proof"),
+		));
 	};
 	let total = proof
 		.stdout_bytes
@@ -214,7 +240,7 @@ where
 		.ok_or_else(|| {
 			final_fault(
 				Stage::FinalLookup,
-				Cause::Unavailable,
+				Cause::OriginalBindingUnavailable,
 				anyhow!("original runtime binding unavailable after output read; reconcile only"),
 			)
 		})?;
@@ -230,6 +256,25 @@ where
 			Cause::BindingMismatch,
 			anyhow!("original runtime job changed while reading output"),
 		));
+	}
+	match observation_readiness(&final_envelope, &job_id)
+		.map_err(|error| final_fault(Stage::FinalStatus, Cause::PublicationInvalid, error))?
+	{
+		StatusReadiness::Unknown(cause) => {
+			return Err(final_fault(
+				Stage::FinalStatus,
+				cause,
+				anyhow!("original runtime status became uncertain after output read"),
+			));
+		}
+		StatusReadiness::Pending | StatusReadiness::Running => {
+			return Err(final_fault(
+				Stage::FinalPublication,
+				Cause::PublicationChanged,
+				anyhow!("original runtime terminal status changed after output read"),
+			));
+		}
+		StatusReadiness::Terminal => {}
 	}
 	let final_proof = terminal_proof(&final_envelope["status"], &job_id)
 		.map_err(|error| final_fault(Stage::FinalPublication, Cause::PublicationInvalid, error))?;

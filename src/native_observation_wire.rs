@@ -10,6 +10,8 @@ use crate::mcp::runtime::HostConfig;
 use anyhow::{bail, Context, Result};
 use serde_json::Value;
 
+use super::diagnostic::Cause;
+
 pub(super) fn validate_job(
 	envelope: &Value,
 	params: &ProcessStartParams,
@@ -55,6 +57,49 @@ pub(super) fn require_job_id(value: &Value, job_id: &str) -> Result<()> {
 		bail!("runtime observation does not identify the original job");
 	}
 	Ok(())
+}
+
+/// A successful read can still report uncertainty. Keep that typed distinction
+/// before optional terminal-proof handling so it cannot become a pending result.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum StatusReadiness {
+	Pending,
+	Running,
+	Terminal,
+	Unknown(Cause),
+}
+
+pub(super) fn observation_readiness(envelope: &Value, job_id: &str) -> Result<StatusReadiness> {
+	let status = &envelope["status"];
+	require_job_id(status, job_id)?;
+	let state = status["state"]
+		.as_str()
+		.context("runtime status state missing")?;
+	if state == "status_unavailable" {
+		return Ok(StatusReadiness::Unknown(Cause::StatusUnavailable));
+	}
+	if status["effect_outcome"] == "unknown" || status["outcome"] == "unknown" {
+		return Ok(StatusReadiness::Unknown(Cause::UnknownOutcome));
+	}
+	if status["status_authoritative"] == false {
+		return Ok(StatusReadiness::Unknown(Cause::NonAuthoritativeStatus));
+	}
+	// A fresh uncertain launch record must not be hidden by an earlier accepted
+	// snapshot. An authenticated terminal publication can still reconcile it.
+	if matches!(state, "pending" | "running")
+		&& matches!(
+			envelope["job"]["launch_state"].as_str(),
+			Some("unknown" | "launch_unknown")
+		)
+	{
+		return Ok(StatusReadiness::Unknown(Cause::UnknownOutcome));
+	}
+	Ok(match state {
+		"pending" => StatusReadiness::Pending,
+		"running" => StatusReadiness::Running,
+		"succeeded" | "failed" | "cancelled" | "timed_out" => StatusReadiness::Terminal,
+		_ => StatusReadiness::Unknown(Cause::UnrecognizedState),
+	})
 }
 
 #[derive(Debug, Eq, PartialEq)]
