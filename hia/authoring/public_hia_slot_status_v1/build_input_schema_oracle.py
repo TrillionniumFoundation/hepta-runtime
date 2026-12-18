@@ -2,7 +2,7 @@
 # Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
 """Extract unchanged legacy Rust schema functions into an isolated test oracle."""
 from __future__ import annotations
-import argparse, hashlib, json, pathlib, re, subprocess
+import argparse, hashlib, json, os, pathlib, re, subprocess
 FUNCTIONS=("parse_catalog_with_tools","validate_vocabulary","matches_type",
            "check_with_catalog","validate_input_with_catalog","valid_uri")
 SOURCE_SHA="3a0d664d50d432065e994fb9cd549b9a9de81771c777527162c69480f375591a"
@@ -82,7 +82,12 @@ fn main()->anyhow::Result<()> {
         "generated":pin(generated.encode()),"original_dependency_lock":pin(lock),"tests_only":True,"deployed":False,"original_semantics_modified":False,
         "build_returncode":result.returncode,"build_stdout":pin(result.stdout),"build_stderr":pin(result.stderr)}
     if result.returncode==0:
-        report["executable"]=pin((out/"target/release/hia-input-original-oracle-a205").read_bytes())
+        binary=(out/"target/release/hia-input-original-oracle-a205").read_bytes()
+        with (out/"oracle.bin").open("xb") as handle:handle.write(binary)
+        os.chmod(out/"oracle.bin",0o500)
+        need((out/"oracle.bin").stat().st_nlink==1,"private oracle image is multiply linked")
+        report["executable"]=pin((out/"oracle.bin").read_bytes())
+        report["executable_file"]="oracle.bin"
         report["cargo_lock"]=pin((out/"Cargo.lock").read_bytes())
     (out/"REPORT.json").write_text(json.dumps(report,sort_keys=True,indent=2)+"\n")
     print(json.dumps(report,sort_keys=True),flush=True)

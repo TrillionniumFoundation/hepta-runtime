@@ -37,6 +37,7 @@ def pin(raw):return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}
 def wire(value):return json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()
 def imported(name,path):
     sp=importlib.util.spec_from_file_location(name,path);m=importlib.util.module_from_spec(sp)
+    sys.modules[name]=m
     sp.loader.exec_module(m);return m
 
 class Inputs:
@@ -329,7 +330,7 @@ def oracle_expectations(inputs,folder,catalog,rows,tools,output):
         and set(report["unchanged_functions"])=={"parse_catalog_with_tools","validate_vocabulary",
             "matches_type","check_with_catalog","validate_input_with_catalog","valid_uri"},
         "original Rust oracle scope differs")
-    executable=folder/"target/release/hia-input-original-oracle-a205"
+    executable=folder/"oracle.bin"
     require(pin(inputs.read(executable))==report["executable"]
         and pin(inputs.read(folder/"src/main.rs"))==report["generated"]
         and pin(inputs.read(folder/"Cargo.lock"))==report["cargo_lock"]
@@ -372,6 +373,7 @@ def main():
     started=time.monotonic();image=None;run=None
     try:
         image=InputImage(a,support);inputs=image.inputs
+        report["image"]=image.proof
         inputs.read(Path(__file__).resolve());inputs.read(support_path)
         catalog=inputs.read(a.catalog);require(pin(catalog)["sha256"]==CATALOG_SHA,"complete catalog differs")
         tools=[r["name"] for r in json.loads(catalog)["tools"]]
