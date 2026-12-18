@@ -1,8 +1,15 @@
 # Research HIA F32 cohort edits and typed Campaign installation
 
-**The HIA kernel is qualified. The proposed Rust owner and full typed Campaign
-chain still await native qualification.** No production service or MCP
-registration changed, and this package makes no model-quality claim.
+**The HIA kernel, original Rust owner and one complete typed Campaign chain are
+now qualified. A separate real fit53 four-tensor qualification also completed.**
+Its 128 fixed paired episodes had exactly zero utility gain; 896 paired Q vectors
+changed while no action changed. The same HIA kernel restored the complete
+checkpoint bytes. No production service or MCP registration changed, and these
+software qualifications make no new model-quality or statistical-admission claim.
+
+See [owner-chain completion](continuation-20261217/OWNER_CHAIN_COMPLETION_ZH.md)
+and [complete fit53 results](fit53-full-model-v1/RESULT_ZH.md). Historical failures
+below remain part of the evidence.
 
 The proposed path uses HIA to validate an entire batch of exact F32 words and
 produce replacement bytes. The existing Rust cohort owner consumes those bytes
@@ -22,12 +29,15 @@ remain part of this subsystem; it is not an all-HIA owner or float optimizer.
 | Rust owner v2 | Three touched files passed rustfmt; build timed out at 600.89898 seconds | No successful build receipt; seal test and owner run not reached |
 | Installation metadata | Ten function-level contract checks passed | Non-executable owner fixture; zero native/Campaign calls |
 | Rust owner v3 | Launch outcome unknown; job-directory and preflight result unavailable | Neither confirmed execution nor confirmed non-execution |
-| Full typed chain | Source, fixed protocol and review preserved | Actual execution pending |
+| Desktop owner continuation | Exact 659-file source closure built in 336.206 s; seal regression passed (2,772 other tests filtered); original 15 owner calls passed | Different host and explicit research build profile; full dev/release gates unexecuted |
+| Typed synthetic chain | Original 128-pair/one-slot protocol passed; seven installation refusals, five owner calls, one HIA rejection, exact native reverse | A missing already-qualified `ndu_gate.hepta` installation member was added; original algorithm and freeze unchanged |
+| Complete fit53 chain | 244 exact word edits, four complete tensors, 256 original-Actor episodes, 1,792 forwards, one HIA rejection and exact reverse | Fixed exposed public world/seeds, distinct numeric profile, observed gain exactly zero |
 
 The v2 source fixes the SHA formatting incompatibility and the independent
 review's seal-check defect: negative `F_GET_SEALS` results are rejected before
 examining bits. Its single memfd regression covers `EBADF`, missing seals and
-complete seals. That Rust regression has not run.
+complete seals. That targeted Rust regression subsequently passed in the desktop
+continuation; this does not claim the other 2,772 filtered tests passed.
 
 The successful primary kernel SHA is
 `3328b2689f05799479ad4f46ca501cf2d65038ce2d0747432cda6d7f2264420b`;
@@ -44,7 +54,9 @@ This patch depends on the five-source v4 proposal in Runtime PR #477 at commit
 `SOURCE_BASE_REQUIREMENTS.json` before applying it. The four current changes are
 the cohort Rust owner, new `weight_artifact_hia_patch.rs`, explicit research
 example `weight_cohort_hia_owner.rs`, and typed `cohort_campaign.py` installation.
-The episode provider, original Campaign and alpha ledger are unchanged.
+The original synthetic provider, original Campaign and alpha ledger are unchanged.
+The separately frozen `fit53-full-model-v1` package adds a registered real provider
+and complete dependency closure without replacing the synthetic source snapshot.
 
 `source-frozen-v1` is the historical pre-build snapshot. Its original Rust source
 contains the two subsequently repaired defects and is not the current owner.
@@ -80,12 +92,14 @@ or alpha ledger is introduced. Statistical admission remains false here.
 
 ## Fixed full-chain qualification
 
-The pending chain specifies one negative six-word candidate, fixed tape 0..127,
+The completed synthetic chain uses one negative six-word candidate, fixed tape 0..127,
 128 paired complete synthetic episodes, one original Campaign slot, one actual
 native gate rejection and HIA reverse edits. Seven installation refusals cover
 unexpected argv, wrong pins, cross-kernel binding and in-memory profile alteration.
 It uses no real model, market episode or scientific entropy. The separate ten-case
-metadata check does not stand in for this native chain.
+metadata check did not stand in for this native chain. The subsequent complete
+fit53 qualification is independently frozen and reported; its fixed software
+tape does not supply fresh statistical evidence.
 
 Native binaries are external to this source whitelist. `ARTIFACT_CUSTODY.json`
 records their exact preserved artifacts and source packages. Restore the pinned
@@ -99,19 +113,24 @@ first failed build-only reproduction; no compiler check was bypassed.
 
 ## Unfinished gates
 
-Reconcile the existing v3 operation and owned compiler descendants/locks before
-continuing. Its frozen preflight refuses unsafe resource conditions. A later
-read-only snapshot showed approximately 10.01 GiB available and nearly exhausted
-swap, below its 14 GiB minimum. This later measurement does not establish the
-cause of the earlier timeout. Other tasks' processes and files were not removed.
+The old v3 launch is now fenced as `retired_unobserved`; historical execution
+remains unknown. A separate read-only observation found no matching owned
+compiler descendants and available task locks. ROG and AI395 stayed below the
+original 14 GiB admission threshold, so the exact source closure moved to an
+isolated desktop research directory. The threshold was not weakened.
 
-After a successful scoped build, execute the seal test, owner fixture and single
-typed chain, preserving raw receipts. Configured dev-server format/check/clippy
-and both feature nextest gates remain unexecuted. Nothing here authorizes a
-production deployment or model promotion.
+The original seal regression, owner fixture and one-slot synthetic chain have
+now run successfully, followed by the separate complete fit53 software chain.
+Configured dev-server format/check/clippy, both feature nextest configurations
+and release gates remain unexecuted. The fixed real-policy traces took WAIT six
+times then SUBMIT_0, so this run did not dynamically exercise the provider's
+READ/due-completion/failure/REPAIR branches. Unknown-distribution model quality,
+FullHX, trading, autonomous circuit interpretation and optimal edit planning
+remain outside these qualifications.
 
 The continuation partitions code generation only for `hepta-runtime`, retaining
-the same locked dependencies and private cache. Official [Cargo profiles](https://doc.rust-lang.org/cargo/reference/profiles.html)
+the same dependency lock and using a private cache. Official [Cargo profiles](https://doc.rust-lang.org/cargo/reference/profiles.html)
 and [package overrides](https://doc.rust-lang.org/cargo/reference/config.html)
-document the parallelism option; faster compilation in this particular case
-has not yet been demonstrated.
+describe these options. This explicit configuration completed the scoped build;
+the host also changed, so the result does not isolate a causal speedup from code
+generation settings alone. No production deployment or model promotion occurred.
