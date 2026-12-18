@@ -56,6 +56,17 @@ jobs:
           --runtime hia --hepta .slot-compiler
           --bootstrap "$RUNNER_TEMP/hia-slot-bootstrap"
           --output "$RUNNER_TEMP/hia-slot-native"
+      - name: Reproduce complete HIA slot result owner
+        run: >-
+          python3 -B hia/authoring/public_hia_slot_status_v1/author_slot_result.py
+          --hepta .slot-compiler --output "$RUNNER_TEMP/hia-slot-result-source"
+      - name: Execute fresh HIA result and original ledger controls
+        run: >-
+          python3 -B hia/authoring/public_hia_slot_status_v1/qualify_slot_result_controls.py
+          --runtime hia --hepta .slot-compiler
+          --bootstrap "$RUNNER_TEMP/hia-slot-bootstrap"
+          --sources "$RUNNER_TEMP/hia-slot-result-source"
+          --output "$RUNNER_TEMP/hia-slot-result-controls"
       - name: Reproduce nine complete service source components
         run: >-
           python3 -B hia/authoring/public_hia_slot_status_v1/author_service.py
@@ -117,6 +128,8 @@ jobs:
             hia/native/public_hia_slot_*
             ${{ runner.temp }}/hia-slot-bootstrap/
             ${{ runner.temp }}/hia-slot-native/
+            ${{ runner.temp }}/hia-slot-result-source/
+            ${{ runner.temp }}/hia-slot-result-controls/
             ${{ runner.temp }}/hia-slot-service-sources/
             ${{ runner.temp }}/hia-slot-service-routing/
             ${{ runner.temp }}/hia-slot-word-projection/
