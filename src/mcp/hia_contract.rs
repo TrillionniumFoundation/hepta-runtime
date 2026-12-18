@@ -23,6 +23,22 @@ pub(super) const CATALOG_BYTES: &[u8] = include_bytes!("hia_tool_catalog_c703_na
 pub(super) const C703_CONTRACT_SELECTED: bool = cfg!(hia_c703_native_contract);
 pub(super) const CONTRACT_VERSION: &str = "hepta.hia.agent-native.v1";
 pub(super) const MAX_WORKER_BYTES: usize = 512 * 1024;
+const LEGACY_TOOLS: &[&str] = &[
+	"hia_describe",
+	"hia_artifact",
+	"hia_read",
+	"hia_context",
+	"hia_inspect",
+	"hia_candidate",
+	"hia_verify",
+	"hia_emit",
+	"hia_evaluate",
+	"hia_adopt",
+	"hia_rollback",
+];
+#[cfg(hia_c703_native_contract)]
+pub(super) const TOOLS: &[&str] = LEGACY_TOOLS;
+#[cfg(not(hia_c703_native_contract))]
 pub(super) const TOOLS: &[&str] = &[
 	"hia_describe",
 	"hia_artifact",
@@ -35,6 +51,7 @@ pub(super) const TOOLS: &[&str] = &[
 	"hia_evaluate",
 	"hia_adopt",
 	"hia_rollback",
+	"hia_slot_status",
 ];
 
 struct ToolSchemas {
@@ -49,12 +66,19 @@ struct Catalog {
 }
 
 fn parse_catalog(bytes: &[u8]) -> Catalog {
+	parse_catalog_with_tools(bytes, TOOLS)
+}
+
+fn parse_catalog_with_tools(bytes: &[u8], expected_tools: &[&str]) -> Catalog {
 	let source: Value = serde_json::from_slice(bytes).expect("embedded HIA catalog JSON");
 	let mut patterns = BTreeMap::new();
 	let mut tools = BTreeMap::new();
 	for tool in source["tools"].as_array().expect("embedded HIA tool array") {
 		let name = tool["name"].as_str().expect("embedded HIA tool name");
-		assert!(TOOLS.contains(&name), "unregistered embedded HIA tool");
+		assert!(
+			expected_tools.contains(&name),
+			"unregistered embedded HIA tool"
+		);
 		for kind in ["inputSchema", "outputSchema"] {
 			validate_vocabulary(&tool[kind], &mut patterns)
 				.expect("unsupported embedded HIA schema vocabulary");
@@ -82,7 +106,11 @@ fn parse_catalog(bytes: &[u8]) -> Catalog {
 			"duplicate HIA tool"
 		);
 	}
-	assert_eq!(tools.len(), TOOLS.len(), "incomplete embedded HIA catalog");
+	assert_eq!(
+		tools.len(),
+		expected_tools.len(),
+		"incomplete embedded HIA catalog"
+	);
 	Catalog { tools, patterns }
 }
 
@@ -97,11 +125,19 @@ pub(super) const RETAINED_EF881_SHA256: &str =
 #[cfg(not(hia_c703_native_contract))]
 const RETAINED_EF881_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_ef881_v1.json");
 
+#[cfg(any(test, not(hia_c703_native_contract)))]
+pub(super) const RETAINED_ECBA_SHA256: &str =
+	"ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29";
+#[cfg(not(hia_c703_native_contract))]
+const RETAINED_ECBA_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_ecba_v1.json");
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ContractKind {
 	Current,
 	#[cfg(not(hia_c703_native_contract))]
 	RetainedEf881,
+	#[cfg(not(hia_c703_native_contract))]
+	RetainedEcba,
 }
 
 /// A closed validation view, never serialized or selected by a public argument.
@@ -128,6 +164,12 @@ impl ContractView {
 				kind: ContractKind::RetainedEf881,
 			});
 		}
+		#[cfg(not(hia_c703_native_contract))]
+		if digest == RETAINED_ECBA_SHA256 {
+			return Ok(Self {
+				kind: ContractKind::RetainedEcba,
+			});
+		}
 		bail!("original HIA owner catalogue is not a reviewed observation contract");
 	}
 
@@ -135,11 +177,25 @@ impl ContractView {
 		self.kind == ContractKind::Current
 	}
 
+	/// The reviewed ecba view already admitted Typed workspaces. Retaining an
+	/// owner changes its catalogue identity, not its original capability set.
+	pub(crate) fn permits_typed_workspace_profiles(self) -> bool {
+		match self.kind {
+			ContractKind::Current => true,
+			#[cfg(not(hia_c703_native_contract))]
+			ContractKind::RetainedEcba => true,
+			#[cfg(not(hia_c703_native_contract))]
+			ContractKind::RetainedEf881 => false,
+		}
+	}
+
 	pub(crate) fn sha256(self) -> String {
 		match self.kind {
 			ContractKind::Current => catalog_sha256(),
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::RetainedEf881 => RETAINED_EF881_SHA256.to_owned(),
+			#[cfg(not(hia_c703_native_contract))]
+			ContractKind::RetainedEcba => RETAINED_ECBA_SHA256.to_owned(),
 		}
 	}
 
@@ -152,7 +208,16 @@ impl ContractView {
 				RETAINED.get_or_init(|| {
 					assert_eq!(RETAINED_EF881_BYTES.len(), 254082);
 					assert_eq!(sha256(RETAINED_EF881_BYTES), RETAINED_EF881_SHA256);
-					parse_catalog(RETAINED_EF881_BYTES)
+					parse_catalog_with_tools(RETAINED_EF881_BYTES, LEGACY_TOOLS)
+				})
+			}
+			#[cfg(not(hia_c703_native_contract))]
+			ContractKind::RetainedEcba => {
+				static RETAINED: OnceLock<Catalog> = OnceLock::new();
+				RETAINED.get_or_init(|| {
+					assert_eq!(RETAINED_ECBA_BYTES.len(), 330970);
+					assert_eq!(sha256(RETAINED_ECBA_BYTES), RETAINED_ECBA_SHA256);
+					parse_catalog_with_tools(RETAINED_ECBA_BYTES, LEGACY_TOOLS)
 				})
 			}
 		}
@@ -500,7 +565,15 @@ fn validate_output_with_catalog(catalog: &Catalog, tool: &str, result: &Value) -
 		result,
 		"response",
 		0,
-	)
+	)?;
+	if name == "hia_slot_status" && result["status"] == "completed" {
+		// JSON Schema numeric comparisons use f64, which rounds the u64 upper
+		// edge. The snapshot count must still be one exact unsigned integer.
+		result["result"]["in_flight_leases"]
+			.as_u64()
+			.context("HIA slot lease count is not an exact u64")?;
+	}
+	Ok(())
 }
 
 pub(super) fn valid_uri(uri: &str) -> bool {
@@ -535,3 +608,7 @@ mod tests;
 #[cfg(test)]
 #[path = "hia_contract_retained_tests.rs"]
 mod retained_tests;
+
+#[cfg(test)]
+#[path = "hia_slot_status_contract_tests.rs"]
+mod slot_status_tests;

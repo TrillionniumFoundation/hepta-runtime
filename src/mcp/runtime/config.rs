@@ -520,6 +520,8 @@ fn init_runtime_at(
 	controller_owner: &OnceLock<ControllerLocks>,
 ) -> Result<()> {
 	config.validate()?;
+	#[cfg(unix)]
+	super::descriptor_budget::prepare_startup()?;
 	config.state_dir = prepare_controller_state_dir(&config.state_dir)?;
 	let owner = claim_controller_state_dir(&config.state_dir)?;
 	// State files and the audit trail must not become readable by other

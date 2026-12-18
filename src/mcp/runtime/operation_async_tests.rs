@@ -219,7 +219,7 @@ fn fixture_id(number: u64) -> String {
 }
 
 fn fixture_root() -> tempfile::TempDir {
-	let root = tempfile::tempdir().unwrap();
+	let root = crate::mcp::runtime::test_support::physical_tempdir().unwrap();
 	fs::set_permissions(root.path(), fs::Permissions::from_mode(0o700)).unwrap();
 	store(root.path()).unwrap();
 	root

@@ -342,10 +342,10 @@ fn conditional_delivery_validates_only_the_selected_then_or_else_branch() {
 }
 
 #[test]
-fn versioned_arm_owner_catalog_retains_eleven_closed_caller_schemas() {
+fn versioned_arm_owner_catalog_retains_closed_caller_schemas() {
 	let catalog: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
 	let tools = catalog["tools"].as_array().unwrap();
-	assert_eq!(tools.len(), 11);
+	assert_eq!(tools.len(), TOOLS.len());
 	let admin_fields = [
 		"hosted_scalar_object_profile",
 		"hosted_scalar_object_proof_profile",
@@ -632,6 +632,7 @@ fn combined_catalog_preserves_leaf_and_arm_proof_routes_without_merging_authorit
 			for unsupported in [
 				"independent_selfhost_scalar_leaf_validation",
 				"arm64-scalar-supplied-object-smt-v1",
+				"independent_scalar_call_supplied_elf_validation",
 			] {
 				assert!(!methods
 					.iter()
@@ -689,6 +690,7 @@ fn combined_catalog_preserves_leaf_and_arm_proof_routes_without_merging_authorit
 			"independent_selfhost_scalar_shared_validation",
 			"independent_selfhost_scalar_leaf_validation",
 			"arm64-scalar-supplied-object-smt-v1",
+			"independent_scalar_call_supplied_elf_validation",
 		] {
 			assert_eq!(
 				methods
@@ -713,12 +715,37 @@ fn combined_catalog_preserves_leaf_and_arm_proof_routes_without_merging_authorit
 }
 
 #[test]
+fn supplied_scalar_call_proof_route_retains_scope_and_selected_catalog_boundaries() {
+	let mut response = scoped_verification_response();
+	response["result"]["checks"][0]["checker"]["method"] =
+		json!("independent_scalar_call_supplied_elf_validation");
+	if C703_CONTRACT_SELECTED {
+		assert!(validate_output("hia_verify", &response).is_err());
+		return;
+	}
+	validate_output("hia_verify", &response).unwrap();
+	for field in ["global_safety_proved", "execution_authority_granted"] {
+		let mut changed = response.clone();
+		changed["result"]["checks"][0][field] = json!(true);
+		assert!(validate_output("hia_verify", &changed).is_err(), "{field}");
+	}
+	for field in ["evidence_artifact", "assumptions_artifact"] {
+		let mut changed = response.clone();
+		changed["result"]["checks"][0]
+			.as_object_mut()
+			.unwrap()
+			.remove(field);
+		assert!(validate_output("hia_verify", &changed).is_err(), "{field}");
+	}
+}
+
+#[test]
 fn hia_build_contract_exact_catalog_and_descriptions_are_fixed_at_build_time() {
 	let default = include_bytes!("hia_tool_catalog.json");
 	let c703 = include_bytes!("hia_tool_catalog_c703_native_v1.json");
 	assert_eq!(
 		sha256(default),
-		"ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29"
+		"96718468897a64b9518bb886ce846f23319c9f446d4f87f97e67d57607abe771"
 	);
 	assert_eq!(
 		sha256(c703),
@@ -743,7 +770,7 @@ fn hia_build_contract_exact_catalog_and_descriptions_are_fixed_at_build_time() {
 			tool["outputSchema"].as_object().unwrap()
 		);
 	}
-	assert_eq!(catalog["tools"].as_array().unwrap().len(), 11);
+	assert_eq!(catalog["tools"].as_array().unwrap().len(), TOOLS.len());
 }
 
 #[test]
@@ -872,7 +899,7 @@ fn typed_workspace_formats_keep_owner_selection_out_of_the_caller_schema() {
 		arbitrary[field] = json!("/caller/cannot/supply");
 		assert!(validate_input("hia_emit", &arbitrary).is_err(), "{field}");
 	}
-	assert_eq!(TOOLS.len(), 11);
+	assert_eq!(TOOLS.len(), if C703_CONTRACT_SELECTED { 11 } else { 12 });
 }
 
 /// Wire-schema fixtures only; no graph, module object, linker or ELF is executed.

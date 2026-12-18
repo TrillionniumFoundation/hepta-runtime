@@ -848,7 +848,7 @@ async fn restore_with_installation(
 	restore_loaded(params, state, root, saved, kernel).await
 }
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "linux"))]
 pub(super) fn before_rename_test_hook(from: &Path, to: &Path) -> Result<()> {
 	let Ok(root) = std::env::var("HEPTA_TEST_COHORT_RENAME_ROOT") else {
 		return Ok(());

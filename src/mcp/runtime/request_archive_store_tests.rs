@@ -91,7 +91,7 @@ fn frozen_named_directory(directory: &File, filename: &str, held: &File) -> Resu
 fn buffered_directory_fences_match_frozen_policy_after_real_path_mutations() {
 	for component in [ARCHIVE_NAME, "00", "a5", "ff"] {
 		for mutation in 0..6 {
-			let root = tempfile::tempdir().unwrap();
+			let root = crate::mcp::runtime::test_support::physical_tempdir().unwrap();
 			std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
 			let parent = File::open(root.path()).unwrap();
 			let path = root.path().join(component);
@@ -329,7 +329,7 @@ fn flat_shared_probe_retains_the_original_directory_size_boundary() {
 }
 
 fn fixture() -> (tempfile::TempDir, Archive) {
-	let root = tempfile::tempdir().unwrap();
+	let root = crate::mcp::runtime::test_support::physical_tempdir().unwrap();
 	std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
 	let archive = open_archive(root.path()).unwrap();
 	(root, archive)
@@ -1194,7 +1194,7 @@ fn invalid_anchor_or_private_shard_mode_cannot_be_rebound() {
 #[test]
 fn audit_root_traverses_search_only_ancestors_and_refuses_nonsearchable_or_unsafe_leaf() {
 	let _guard = store_lock().unwrap();
-	let temporary = tempfile::tempdir().unwrap();
+	let temporary = crate::mcp::runtime::test_support::physical_tempdir().unwrap();
 	let ancestor = temporary.path().join("search-only");
 	let root = ancestor.join("private-state");
 	std::fs::create_dir(&ancestor).unwrap();

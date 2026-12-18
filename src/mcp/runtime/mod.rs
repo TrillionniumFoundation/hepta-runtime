@@ -8,6 +8,8 @@ pub mod binary;
 pub mod caller_scope;
 pub mod checkpoint;
 pub mod config;
+#[cfg(unix)]
+mod descriptor_budget;
 pub mod documents;
 pub mod effect_owner_fence;
 pub mod effective_config;
@@ -31,6 +33,8 @@ pub mod search_jobs;
 pub mod ssh;
 pub mod stream;
 pub mod terminal;
+#[cfg(test)]
+mod test_support;
 
 pub use config::{
 	init_runtime, runtime_config, HostConfig, Platform, PrivilegedAction, RuntimeConfig,

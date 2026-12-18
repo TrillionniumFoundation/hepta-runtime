@@ -6,7 +6,9 @@
 //! Paths are flat so the sidecar does not double the JSON parser's depth.
 
 use super::{array_index, ObjectOrder, OrderNode};
-use anyhow::{bail, ensure, Context, Result};
+#[cfg(target_os = "linux")]
+use anyhow::bail;
+use anyhow::{ensure, Context, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -53,6 +55,7 @@ fn check_keys(object: &serde_json::Map<String, Value>, keys: &[String]) -> Resul
 	Ok(())
 }
 
+#[cfg(target_os = "linux")]
 fn charge(remaining: &mut usize, amount: usize) -> Result<()> {
 	*remaining = remaining
 		.checked_sub(amount)
@@ -61,6 +64,7 @@ fn charge(remaining: &mut usize, amount: usize) -> Result<()> {
 }
 
 impl ObjectOrder {
+	#[cfg(target_os = "linux")]
 	pub(in crate::mcp) fn checkpoint_order(
 		&self,
 		value: &Value,

@@ -201,7 +201,8 @@ fn open_at(parent: &File, name: &str, flags: i32, mode: u32) -> Result<File> {
 			parent.as_raw_fd(),
 			name.as_ptr(),
 			flags | libc::O_CLOEXEC | libc::O_NOFOLLOW,
-			mode as libc::mode_t,
+			// C variadic arguments require promotion when mode_t is u16 (Darwin).
+			mode as libc::c_uint,
 		)
 	};
 	if descriptor < 0 {
@@ -350,6 +351,14 @@ impl OwnerLock {
 
 	#[cfg(unix)]
 	fn read_captured_inner(&self) -> Result<Option<(FrozenOwner, String)>> {
+		self.read_captured_with(|| Ok(()))
+	}
+
+	#[cfg(unix)]
+	fn read_captured_with(
+		&self,
+		before_pin: impl FnOnce() -> Result<()>,
+	) -> Result<Option<(FrozenOwner, String)>> {
 		use std::os::unix::fs::MetadataExt;
 		self.verify()?;
 		let mut file = match open_at(
@@ -381,12 +390,16 @@ impl OwnerLock {
 		{
 			bail!("original HIA binding changed while observed");
 		}
+		before_pin()?;
+		// The pathname can change after the complete read. A replacement FIFO
+		// must not block before its type and held identity can be refused.
 		let pinned = open_at(
 			&self.directory,
 			&format!("{}.json", self.key),
-			libc::O_RDONLY,
+			libc::O_RDONLY | libc::O_NONBLOCK,
 			0,
 		)?;
+		private_kind(&pinned, false)?;
 		if !same_file(&file, &pinned)? {
 			bail!("original HIA binding pathname changed");
 		}

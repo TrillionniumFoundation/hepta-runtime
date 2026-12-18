@@ -6,7 +6,7 @@ use super::*;
 use std::os::unix::fs::PermissionsExt;
 
 fn private_root() -> tempfile::TempDir {
-	let root = tempfile::tempdir().unwrap();
+	let root = crate::mcp::runtime::test_support::physical_tempdir().unwrap();
 	std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
 	root
 }

@@ -525,10 +525,27 @@ fn generator_noise_is_stripped_but_parameters_named_like_it_survive() {
 fn hia_registered_router_metadata_matches_the_reviewed_catalog() {
 	let reviewed: serde_json::Value =
 		serde_json::from_slice(super::hia_contract::CATALOG_BYTES).unwrap();
+	// The common implementation also contains the current-only route. The
+	// selected public family remains exact, including the historical build.
+	let unselected: std::collections::BTreeSet<_> = OctofsServer::tool_router()
+		.list_all()
+		.into_iter()
+		.filter(|tool| {
+			tool.name.starts_with("hia_")
+				&& !super::hia_contract::TOOLS.contains(&tool.name.as_ref())
+		})
+		.map(|tool| tool.name.to_string())
+		.collect();
+	let expected_unselected = if super::hia_contract::C703_CONTRACT_SELECTED {
+		std::collections::BTreeSet::from(["hia_slot_status".to_owned()])
+	} else {
+		std::collections::BTreeSet::new()
+	};
+	assert_eq!(unselected, expected_unselected);
 	let registered: Vec<_> = OctofsServer::tool_router()
 		.list_all()
 		.into_iter()
-		.filter(|tool| tool.name.starts_with("hia_"))
+		.filter(|tool| super::hia_contract::TOOLS.contains(&tool.name.as_ref()))
 		.map(|tool| serde_json::to_value(tool).unwrap())
 		.collect();
 	let expected = reviewed["tools"].as_array().unwrap();
@@ -1462,10 +1479,10 @@ fn hia_registered_native_arm_owner_routes_keep_selection_out_of_caller_arguments
 	let registered: Vec<_> = OctofsServer::tool_router()
 		.list_all()
 		.into_iter()
-		.filter(|tool| tool.name.starts_with("hia_"))
+		.filter(|tool| super::hia_contract::TOOLS.contains(&tool.name.as_ref()))
 		.map(|tool| serde_json::to_value(tool).unwrap())
 		.collect();
-	assert_eq!(registered.len(), 11);
+	assert_eq!(registered.len(), super::hia_contract::TOOLS.len());
 	let fields = [
 		"hosted_scalar_object_profile",
 		"hosted_scalar_object_proof_profile",
@@ -1557,7 +1574,7 @@ fn hia_registered_typed_workspace_routes_keep_the_seven_owner_fields_private() {
 	let registered: Vec<_> = OctofsServer::tool_router()
 		.list_all()
 		.into_iter()
-		.filter(|tool| tool.name.starts_with("hia_"))
+		.filter(|tool| super::hia_contract::TOOLS.contains(&tool.name.as_ref()))
 		.map(|tool| serde_json::to_value(tool).unwrap())
 		.collect();
 	let names: std::collections::BTreeSet<_> = registered
@@ -1566,7 +1583,7 @@ fn hia_registered_typed_workspace_routes_keep_the_seven_owner_fields_private() {
 		.collect();
 	let expected: std::collections::BTreeSet<_> =
 		super::hia_contract::TOOLS.iter().copied().collect();
-	assert_eq!(registered.len(), 11);
+	assert_eq!(registered.len(), super::hia_contract::TOOLS.len());
 	assert_eq!(names, expected);
 	let private_fields = [
 		"typed_scalar_workspace_profile",
@@ -1625,4 +1642,84 @@ fn hia_registered_typed_workspace_routes_keep_the_seven_owner_fields_private() {
 			json!(["object", "shared", "executable"])
 		}
 	);
+}
+
+/// A real MCP list/call boundary; no configured worker is contacted.
+#[tokio::test(flavor = "multi_thread")]
+#[serial_test::serial]
+async fn hia_slot_status_discovery_and_refusal_follow_the_selected_catalog_over_mcp() {
+	let state = tempfile::tempdir().unwrap();
+	let config: crate::mcp::runtime::RuntimeConfig = serde_json::from_value(json!({
+		"state_dir":state.path().join("controller"),
+		"hosts":{"worker":{
+			"ssh_target":"hia-discovery-fixture.invalid",
+			"remote_state_dir":"/srv/jobs","platform":"linux",
+			"allow_execute":true,"allow_write":true,
+			"allowed_read_path_prefixes":["/srv","/usr/bin"],
+			"allowed_write_path_prefixes":["/srv/hia-state"],
+			"allowed_cwd_prefixes":["/srv/hepta"]
+		}},
+		"hia_worker":{
+			"host":"worker","python_executable":"/usr/bin/python3",
+			"working_directory":"/srv/hepta","state_root":"/srv/hia-state",
+			"artifact_roots":["/srv/inputs"],
+			"worker_sha256":"a".repeat(64),"backend_sha256":"b".repeat(64),
+			"catalog_sha256":super::hia_contract::catalog_sha256(),
+			"timeout_seconds":120,"memory_max_bytes":1073741824_u64
+		}
+	}))
+	.unwrap();
+	crate::mcp::runtime::init_runtime(config).unwrap();
+	let (client, _server_task, _) = connect().await;
+	let listing = client.list_tools(None).await.unwrap();
+	assert!(listing.next_cursor.is_none());
+	let observed: std::collections::BTreeSet<_> = listing
+		.tools
+		.iter()
+		.filter(|tool| tool.name.starts_with("hia_"))
+		.map(|tool| tool.name.as_ref())
+		.collect();
+	let expected: std::collections::BTreeSet<_> =
+		super::hia_contract::TOOLS.iter().copied().collect();
+	assert_eq!(observed, expected);
+	let selected = !super::hia_contract::C703_CONTRACT_SELECTED;
+	assert_eq!(observed.contains("hia_slot_status"), selected);
+	if selected {
+		let status = listing
+			.tools
+			.iter()
+			.find(|tool| tool.name == "hia_slot_status")
+			.unwrap();
+		assert_eq!(
+			status.input_schema,
+			super::hia_contract::input_schema("hia_slot_status")
+		);
+		assert_eq!(
+			status.annotations.as_ref().unwrap().read_only_hint,
+			Some(true)
+		);
+		assert_eq!(
+			status.annotations.as_ref().unwrap().destructive_hint,
+			Some(false)
+		);
+	}
+	// The selected profile rejects missing required input before worker admission;
+	// the historical profile rejects the hidden route even with complete input.
+	let arguments = if selected {
+		json!({"catalog_sha256":super::hia_contract::catalog_sha256(),"target_slot":"main"})
+	} else {
+		json!({"catalog_sha256":super::hia_contract::catalog_sha256(),
+			"request_key":"observe-1","target_slot":"main"})
+	};
+	let failed = client
+		.call_tool(
+			CallToolRequestParams::new("hia_slot_status")
+				.with_arguments(arguments.as_object().unwrap().clone()),
+		)
+		.await;
+	assert!(failed.is_err());
+	let mut jobs = tokio::fs::read_dir(state.path().join("controller/jobs"))
+		.await
+		.unwrap();
+	assert!(jobs.next_entry().await.unwrap().is_none());
 }
