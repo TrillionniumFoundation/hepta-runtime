@@ -1,6 +1,6 @@
 {
-  "schema": "hepta.runtime.public-hia-slot-service.progress.v3",
-  "status": "PARTIAL_NATIVE_ROUTING_PASS",
+  "schema": "hepta.runtime.public-hia-slot-service.progress.v4",
+  "status": "PARTIAL_NATIVE_COMPONENT_AND_TRANSACTION_PASS",
   "new_ordinals": {
     "public_schema": 12,
     "sdk": 15,
@@ -38,6 +38,11 @@
       "path": "hia/native/public_hia_slot_service_input_schema_v1.hepta",
       "bytes": 419601,
       "sha256": "c0ebfdf28e942ca605d5f1ccff899092618fa5536bc2c814543a4300e8e4f017"
+    },
+    "slot_result": {
+      "path": "hia/native/public_hia_slot_status_result_v1.hepta",
+      "bytes": 349307,
+      "sha256": "8dd62b3183a210c4c46738ffb4ca24945a730bfb657807da150b9a2e8899758b"
     }
   },
   "native_routing": {
@@ -107,13 +112,13 @@
   "controlled_session_descriptor": true,
   "controlled_audit_acknowledgement": true,
   "controlled_response_digest": true,
-  "source_scope": "Four full routing components are reproduced and executed. Complete SDK/input/output sources are retained but their consumer gates are not closed.",
+  "source_scope": "Complete transport, routing, SDK/session, output schema, HTTP/bridge and native journal/ledger/result components have separate retained gates. Complete input schema and one composed ordinary public service remain open.",
   "remaining_blockers": [
-    "Complete SDK projected source reaches the G3 native object owner but is refused at sequence 4; original recursion is retained.",
-    "Compile and execute the actual 8230-operation input projection through unchanged per-module budgets and a generic ABI bridge.",
-    "Execute the complete 176-function output schema through its separately admitted G3 consumer and HIA ABI bridge.",
-    "Full SDK/session/input/output/service/bridge chain with actual native journal and keyed slot ledger.",
-    "Same-source cold qualification, installed/public route qualification and complete old-stack replacement."
+    "Compile and execute the complete 72-function, 8238-operation input compatibility profile with actual bool-capable generic owners, unchanged per-module budgets and a separately admitted ABI bridge.",
+    "Compose SDK/session, audit, dispatch, input schema, HIA business result, real journal/ledger, output schema and bridge in one ordinary service flow; eliminate controlled dependencies remaining in the separate routing and bridge gates.",
+    "Execute and qualify the complete public frontend/service entry and durable worker path. Earlier complete frontend images were compiled; private selector entries do not establish full-entry qualification.",
+    "Qualify matching-current-source cold/bootstrap and installed worker custody, then explicitly enable the qualified public/default route.",
+    "Finish remaining hosted SQL/object/envelope and business paths before complete native replacement; remove the old stack after equivalent ordinary behavior is qualified."
   ],
   "prior_attempts": [
     {
@@ -125,15 +130,25 @@
       "job_id": "1a2863fa73a-774e-3596",
       "status": "LAUNCH_UNKNOWN",
       "observation": "process status/read reported missing job directory; original source file still had prior bytes when separately read. No nonexecution claim."
+    },
+    {
+      "job_id": "1a286aa7afc-774e-3bed",
+      "status": "FAILED",
+      "reason": "First complete result source reached a 17-parameter CFG edge; unchanged B3 refused with output unchanged. Authored procedure splitting retains all checks and gives max15; the 90-function successor compiled and executed."
+    },
+    {
+      "job_id": "1a286bafeb9-774e-3cdb",
+      "status": "LAUNCH_UNKNOWN",
+      "observation": "Original archive job directory absent at last read; no nonexecution claim or replay. Separate archive destination/job completed."
     }
   ],
   "native_service_routing_components_qualified": true,
-  "native_sdk_session_chain": false,
+  "native_sdk_session_chain": true,
   "native_dispatch_input_schema_chain": false,
-  "native_output_schema_qualified": false,
+  "native_output_schema_qualified": true,
   "durable_embedded_service_qualified": false,
   "installed_worker_business_observed": false,
-  "native_journal_ledger_chain_qualified": false,
+  "native_journal_ledger_chain_qualified": true,
   "public_route_qualified": false,
   "cold_qualified": false,
   "default_route_enabled": false,
@@ -167,5 +182,140 @@
     "sha256": "849b3a19e0243549d9156b92e7588292280ffaefd69e0f32ac39ee7e398e0886",
     "all_64_predecessor_authors_reproduced": true,
     "six_complete_generated_sources_match": true
-  }
+  },
+  "controlled_fixture_scope": "Top-level controlled_* markers describe the original four-component routing gate only. Later SDK/session and transaction gates consume actual native descriptors and real isolated SQLite transactions respectively.",
+  "native_journal_ledger_chain_profile": "explicit development images, controlled initial rows, actual original SQLite connection/transactions",
+  "native_slot_result_business_owner_qualified": true,
+  "native_full_service_chain_qualified": false,
+  "hosted_snapshot_SQL_and_object_transport": true,
+  "hosted_full_response_envelope": true,
+  "ordinary_service_selectors_modified": false,
+  "complete_sdk_session": {
+    "status": "PASS",
+    "native_calls": 129,
+    "sdk_calls": 108,
+    "http_session_calls": 21,
+    "complete_functions": 61,
+    "original_recursive_SCCs_preserved": true,
+    "actual_initialize_and_initialized_state": true,
+    "full_report": {
+      "bytes": 286165,
+      "sha256": "c8313b79d2d4d01e46ab7a864e60b42e627e321c10b2c9c1bdfd9d1d78f464dd"
+    },
+    "scope": "evidence/SDK_NATIVE_SCOPE.md",
+    "image_sha256": "3df18cdd5e65b6082de81c6ebc8cf46ae6b2563fdc7e6b504af54ea26da940c1",
+    "cold_qualified": false
+  },
+  "complete_output_schema": {
+    "status": "PASS",
+    "native_calls": 104,
+    "complete_functions": 176,
+    "complete_operations": 8859,
+    "modules": 4,
+    "classic_image_sha256": "cf592d832f3f3f5af8c2ed600afe1c08fceb071c94cf3d96ae59073d274fc055",
+    "full_report_sha256": "73e1a51223fdd7bed2836cc2fed23119440734404942a847be50dfe510abcddd",
+    "scope": "evidence/OUTPUT_SCHEMA_NATIVE_SCOPE.md",
+    "cold_qualified": false
+  },
+  "http_and_bridge": {
+    "status": "PASS",
+    "native_calls": 167,
+    "actual_HIA_JSON_calls": 56,
+    "actual_complete_output_schema_calls": 8,
+    "scope": "evidence/SERVICE_BRIDGE_NATIVE_SCOPE.md",
+    "full_report_sha256": "a11f5264887433c51517db53d47d5e33af812ac033475ecedea8d6c0e022638a",
+    "controlled_worker_host_profile_and_SDK_dependencies_in_this_gate": true
+  },
+  "slot_result_transactions": {
+    "status": "PASS",
+    "tests": 17,
+    "all_native_calls": 319,
+    "components": {
+      "agent_journal": 168,
+      "slot_ledger": 26,
+      "slot_result": 88,
+      "output_schema": 37
+    },
+    "databases_retained": 17,
+    "actual_responses": 37,
+    "successful_result_canonical_byte_matches": 20,
+    "new_calls_for_byte_comparison": 0,
+    "foreign_snapshot_bad_count_cases": 5,
+    "rejection_equivalence": "error code only",
+    "selected_adapter_owns_actual_image_identity": true,
+    "scope": "evidence/SLOT_RESULT_SCOPE.md",
+    "report": {
+      "path": "evidence/SLOT_RESULT_NATIVE_REPORT.json",
+      "bytes": 718390,
+      "sha256": "6c52cc48ee48878dfd4dcdb0f1924e0bbcff5c5c6ad9751d882e8c98f6c23865"
+    },
+    "archive": {
+      "Library_saved": false,
+      "bytes": 2648497,
+      "canonical_result_byte_comparison": {
+        "bytes": 5614,
+        "sha256": "f2d9d2d8b98cbacc0d66f0f875bbf73a1893d421a7bdc66853dc9434ba2c09a7"
+      },
+      "cold_qualified": false,
+      "complete_frozen_Hepta_and_prior_G3_custody_required": true,
+      "file_manifest": {
+        "bytes": 231941,
+        "sha256": "93857319c5170a64c0486388daff4c63f719ba073f86d98a19bce11246e368bc"
+      },
+      "files": 1075,
+      "full_report": {
+        "bytes": 718390,
+        "path": "/home/qian-qi/hia-full-a205-slot/full-v3/slot-result-transactions-native-v1/REPORT.json",
+        "sha256": "6c52cc48ee48878dfd4dcdb0f1924e0bbcff5c5c6ad9751d882e8c98f6c23865"
+      },
+      "ordinary_service_qualified": false,
+      "path": "/home/qian-qi/hia-full-a205-slot/full-v3/HIA_Slot_Result_Owner_Transactions_Development_V2_20261217.tar.gz",
+      "sha256": "78734e4e636c4e5809425a0c436450c57ba6625287639a53fb70dc48d496df48",
+      "summary": {
+        "bytes": 86560,
+        "path": "/home/qian-qi/hia-full-a205-slot/full-v3/slot-result-archive-v2/SUMMARY.json",
+        "sha256": "de312cb61586c67ae3ba294b5590881ebfdf5770ef39addb2b699d8c295bd3dc"
+      }
+    },
+    "job_id": "1a286b4a44e-774e-3c77",
+    "terminal": {
+      "state": "succeeded",
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "output_complete": true,
+      "output_durable": true
+    },
+    "cold_qualified": false,
+    "ordinary_public_service_qualified": false
+  },
+  "input_compatibility": {
+    "status": "COMPLETE_SOURCE_VERIFIED_NATIVE_CONSUMER_PENDING",
+    "original_v9_sha256": "c0ebfdf28e942ca605d5f1ccff899092618fa5536bc2c814543a4300e8e4f017",
+    "projected_v8_sha256": "96b78b152216505fa8b95bcf8661eb78cdfe58fbfcc5d9da492828332f41a2b2",
+    "shape": {
+      "functions": 72,
+      "blocks": 949,
+      "operations": 8238
+    },
+    "profile": "explicit-word64-helper-u64-compare-x86-64-v1",
+    "changes": "Only two new helpers get conservative read/write/trap declarations and eight pure usize-to-u64 casts at four comparisons. All original 70 functions, loans, usize arithmetic, indices and whole-word precheck order are preserved.",
+    "whole_original_v9_and_previous_profile_inverses_exact": true,
+    "full_operation_map_report_sha256": "cb543ad2f082f4599e7f6dda00c7e918cd52b61107f1f3e5c6193f3a7051f9fb",
+    "module_caps_relaxed": false,
+    "prior_native_projection_evidence_transferred": false
+  },
+  "superseded_blocker_observations": [
+    {
+      "observation": "The complete SDK was refused by the original G3 object owner.",
+      "resolution": "The complete recursive-object successor compiles and executes all 61 SDK functions; 129 entries pass. Original refusal receipts remain retained."
+    },
+    {
+      "observation": "The 176-function output schema exceeded the original single-module budget and was unexecuted.",
+      "resolution": "The generic four-module G3 and HIA ABI bridge preserve all 176 functions; 104 schema entries pass."
+    },
+    {
+      "observation": "Native journal/ledger transaction execution was pending.",
+      "resolution": "The explicit development entry passes 17 original cases. The successor also executes HIA result construction; 319 entries pass. Ordinary matching-cold selection remains open."
+    }
+  ]
 }
