@@ -299,14 +299,15 @@ pub(super) async fn invoke(
 	let q = envelope(owner, bindings)?;
 	// The recovery client can only contact the original live keeper. It has
 	// no constructor, cgroup re-acquisition or launch operation on this path.
-	let code=format!(
-        "import json,sys,time\nsys.dont_write_bytecode=True\nSOURCES={}\nexec(compile(SOURCES['custody'],'<compiled-runtime:custody>','exec',dont_inherit=True,optimize=0),globals())\nsetup(SOURCES)\nq=json.load(sys.stdin)\nresult=contact(q,'consume',time.monotonic()+q['timeout_seconds'])\nprint(json.dumps(result,sort_keys=True,ensure_ascii=False,separators=(',',':')))\n",
-        serde_json::to_string(&source_bundle())?);
+	// Carry the compiled closure on stdin. An inline SSH/Python argument can
+	// exceed the kernel per-argument limit even when the request is bounded.
+	let code = "import json,sys,time\nsys.dont_write_bytecode=True\nx=json.load(sys.stdin)\nSOURCES=x['sources']\nexec(compile(SOURCES['custody'],'<compiled-runtime:custody>','exec',dont_inherit=True,optimize=0),globals())\nsetup(SOURCES)\nq=x['query']\nresult=contact(q,'consume',time.monotonic()+q['timeout_seconds'])\nprint(json.dumps(result,sort_keys=True,ensure_ascii=False,separators=(',',':')))\n";
+	let transport = serde_json::json!({"sources": source_bundle(), "query": q});
 	let remaining = deadline
 		.checked_duration_since(tokio::time::Instant::now())
 		.context("original custody deadline expired")?;
 	let output: serde_json::Value =
-		super::ssh::run_isolated_python_json(host, &code, &q, remaining).await?;
+		super::ssh::run_isolated_python_json(host, code, &transport, remaining).await?;
 	if tokio::time::Instant::now() >= deadline {
 		bail!("original custody acknowledgement deadline expired");
 	}
