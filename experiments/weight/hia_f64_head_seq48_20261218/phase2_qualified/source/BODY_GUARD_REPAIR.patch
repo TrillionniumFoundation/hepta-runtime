@@ -1,0 +1,59 @@
+--- phase2_v1/phase2_worker.py
++++ phase2_body_guard_repair_v2/phase2_worker.py
+@@ -77,9 +77,11 @@
+     bp4=checkpoint(bp4_raw)
+     robust_raw=read('inputs/models/robust_f32.safetensors');robust=checkpoint(robust_raw)
+     need(sha(robust_raw)==p['robust_sha256'],'exact migration body source')
+-    need(bp4['w1']==robust['w1'] and bp4['b1']==robust['b1'] and
+-        bp4['w2'][144:]==robust['w2'][144:] and bp4['b2'][3]==robust['b2'][3],
+-        'BP4 body and B raw F32 words equal original migration source')
++    need(bp4['w1']==robust['w1'] and bp4['b1']==robust['b1'],
++        'BP4 body raw F32 words equal original migration source')
++    B_difference_report={'w2_row3_different_words':sum(a!=b for a,b in zip(bp4['w2'][144:],robust['w2'][144:])),
++        'b2_row3_differs':bp4['b2'][3]!=robust['b2'][3],
++        'H_does_not_depend_on_B':True,'fixed_terminal_source':'original_BP4_replay_words'}
+     index_raw=read('SANITIZED_WORLD_INDEX.json')
+     need(sha(index_raw)==p['index_sha256'],'entire indexed state ordering')
+     index=parse(index_raw);entries=index['worlds']
+@@ -117,7 +119,8 @@
+         'status':'ALL_INPUT_BYTES_AND_BASELINES_DURABLE_BEFORE_FIRST_MODEL_KERNEL_CDLL_OR_NATIVE_CALL',
+         'protocol_sha256':sha(protocol_raw),'input_manifest_sha256':sha(manifest_raw),'index_sha256':sha(index_raw),
+         'BP4_sha256':sha(bp4_raw),'BP4_policy_sha256':sha(all_actions),'migration_body_sha256':sha(robust_raw),
+-        'body_and_B_words_unchanged':True,'minimum_nonzero_H_raw_dyadic_power':minimum_power,
++        'body_words_equal':True,'B_difference_report':B_difference_report,
++        'minimum_nonzero_H_raw_dyadic_power':minimum_power,
+         'underflow_argument':'F32 grid >=2^-149 and H grid >=2^-873 imply every nonzero exact product/partial sum lies on a >=2^-1022 grid;49*maxF32 is far below F64 overflow.',
+         'worlds':161,'states':71433,'native_call_cap':322,'kernels':p['kernels'],
+         'cases':records,'source_read_ledger':ledger,**COUNTERS})
+@@ -224,4 +227,12 @@
+         maxrss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,cpu_affinity=sorted(os.sched_getaffinity(0)),
+         rlimit_cpu=resource.getrlimit(resource.RLIMIT_CPU),rlimit_as=resource.getrlimit(resource.RLIMIT_AS),
+         rlimit_fsize=resource.getrlimit(resource.RLIMIT_FSIZE),isolated=sys.flags.isolated,no_site=sys.flags.no_site)
++    prior_raw=stable_read(ROOT/'PRIOR_PHASE2_RESULT.json',65536)
++    need(sha(prior_raw)=='ff9cf6fee210d29197b495619ea863db7df580667aa4a2fbd7a3ec44a6ed78b7','unchanged zero-native preflight refusal')
++    prior=parse(prior_raw)
++    need(prior['passed'] is False and prior['native_calls']==prior['Actor_calls']==prior['optimizer_calls']==prior['value_DP_passes']==0,'original refusal before science')
++    result['prior_phase2_result_sha256']=sha(prior_raw)
++    result['prior_phase2_protocol_sha256']='a6a27d6db36170064f448860253af1645c80c3088c0dc60f12222ba899a23690'
++    result['phase2_attempts_in_lineage']=2
++    result['cumulative_counts_including_body_guard_refusal']={k:prior[k]+COUNTERS[k] for k in COUNTERS}
+     save('RESULT.json',result);print(json.dumps(result,sort_keys=True),flush=True);raise SystemExit(code)
+--- phase2_v1/DESIGN_PHASE2_ZH.md
++++ phase2_body_guard_repair_v2/DESIGN_PHASE2_ZH.md
+@@ -14,7 +14,7 @@
+ 
+ 唯一科学身份是原 matched161 `SCIENTIFIC_OUTPUT_MANIFEST.json`，SHA `08dfa55d7572556e87145fb3a93a826c857a2729eb6174f171f9b43a6f88c585`。索引 SHA `222ee7b69bc8b85405e2cc83799107bc816a109f7eb00e9cdf65ee0c601b4993`；BP4 checkpoint SHA `1bdaf05d66424bf5659a4f3fe9bad4a185aec1ae4bb38b5bee97bca8fe05b134`；全量动作 SHA `2fdea4188c14e79ffc9ed142061c34dc3d75a4005c1b008c03ec64982c9801f0`。
+ 
+-每个世界读取原 `inputs/worlds/{key}/WORLD.private.json.gz`、`output/candidate_04/replay/{key}.npz` 和 `output/migration/{key}.npz`。只解码 manifest 固定的保存数据，不从旧 reachable-repair、Q147 新候选或新 D/T 输出替代 BP4，也不重新提取 H。另逐 F32 word 比较 BP4 与原 migration 所用 robust checkpoint 的 w1、b1 和第四 B 行，证明保存 H 与本次 head 参数使用相同固定 body。
++每个世界读取原 `inputs/worlds/{key}/WORLD.private.json.gz`、`output/candidate_04/replay/{key}.npz` 和 `output/migration/{key}.npz`。只解码 manifest 固定的保存数据，不从旧 reachable-repair、Q147 新候选或新 D/T 输出替代 BP4，也不重新提取 H。另逐 F32 word 比较 BP4 与原 migration 所用 robust checkpoint 的 w1、b1，证明保存 H 与本次 head 参数使用相同固定 body。H 不依赖第四 B 行；该行的原有差异只记录，Q0/Q4/Q5 仍逐字保留原 BP4 replay，不能把原 R 的 B 或终端值当作 BP4。
+ 
+ 读取器拒绝符号链接、多硬链接、文件读取期间的 inode/size/mtime/ctime 变化、错误 SHA、重复 JSON 字段、异常 ZIP 成员、错误 NPY dtype/shape/order、非有限数据、空 mask 或不完整全局次序。每个 graph 的 canonical identity 必须等于原索引。世界数必须161，状态数必须71,433，最大世界必须1036行，仍受已合格 head 的2048行与1MiB ABI限制。
+ 
+@@ -45,3 +45,7 @@
+ 每个世界原生输出和完整整数比较都保留。科学不一致可继续完成剩余固定世界并以负结果结束；接口、格式、资源、信号异常则终止并保全已返回输出和计数。任何负例或超时都不自动换预算、换源、换key重跑。只完成部分世界时，completed计数是已完成工作的下界，未返回的工作不会伪装为0或成功。
+ 
+ 通过仅表示：既有 BP4 的 Q147×保存H49→Q1/Q2/Q3→argmax，在这71,433状态符合新算术合同、误差门与动作一致性。它没有实现第一层/激活/Belief/First-Passage/Reset/NDU全链，也不是模型质量改善、未见世界迁移或生产准入证明。
++
++## 显式修订与保留的前次拒绝
++
++首个 phase2 封套 a6a27d6d 在检查 body 与 B 同一时拒绝，原 RESULT SHA ff9cf6fee210d29197b495619ea863db7df580667aa4a2fbd7a3ec44a6ed78b7，native/Actor/优化/DP/编译均0。该前提过强：w1、b1完全相同，B的48个权重和1个bias已有原BP4训练差异。v2只纠正为body同一并报告B差异，不改任何输入、kernel、整数参考、gamma门、动作门、控制向量或预算；保留原失败成本并累计attempt=2。完整差分和amendment随新协议绑定。
