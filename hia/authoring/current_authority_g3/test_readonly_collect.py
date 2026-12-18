@@ -74,5 +74,36 @@ class CollectionSourceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'complete original manifest'):
             program.registered_products({'original_native_manifest':{'path':'/not-a-complete-record'}})
 
+    def reference(self):
+        return {'schema':'hepta.runtime.current-authority-original-reference.v2',
+            'status':'COMPLETE_ORIGINAL_RUST_DIFFERENTIAL_PASS', 'source_clean_after':True,
+            'source':{'runtime_source':dict(self.identity),
+                'input_profile_relation':{'current_runtime_source':dict(self.identity)}}}
+
+    def test_reference_uses_its_complete_original_source_envelope(self):
+        value=self.reference()
+        self.assertNotIn('runtime_source',value)
+        self.assertIs(program.phase_identity('reference',value,self.identity),value)
+
+    def test_reference_cannot_borrow_a_top_level_identity(self):
+        for field in ('runtime_source','input_profile_relation'):
+            value=self.reference(); value['runtime_source']=dict(self.identity)
+            if field=='runtime_source': value['source'][field]['tree']='f'*40
+            else:value['source'][field]['current_runtime_source']['tree']='f'*40
+            with self.assertRaisesRegex(ValueError,'reference'):
+                program.phase_identity('reference',value,self.identity)
+
+    def test_reference_failed_or_unclean_report_is_rejected(self):
+        for key,value in (('error','actual failure'),('source_clean_after',False),('status','INCOMPLETE')):
+            record=self.reference();record[key]=value
+            with self.assertRaises(ValueError):program.phase_identity('reference',record,self.identity)
+
+    def test_other_phase_uses_its_actual_top_level_identity(self):
+        for name in ('serial','packing','os','clear','cache','controller'):
+            record={'runtime_source':dict(self.identity)}
+            self.assertIs(program.phase_identity(name,record,self.identity),record)
+            record['runtime_source']['tree']='f'*40
+            with self.assertRaisesRegex(ValueError,'Runtime'):program.phase_identity(name,record,self.identity)
+
 
 if __name__=='__main__':unittest.main()

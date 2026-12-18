@@ -101,6 +101,26 @@ def registered_products(value):
     return result
 
 
+def phase_identity(name, report, runtime):
+    """Keep the original independent report schemas, including reference."""
+    require(name in {'serial', 'packing', 'os', 'clear', 'cache', 'controller', 'reference'},
+            'one of the seven actual phase identities is required')
+    require(type(report) is dict and 'error' not in report,
+            'an independent actual qualification did not complete')
+    if name == 'reference':
+        require((report['schema'], report['status']) ==
+                ('hepta.runtime.current-authority-original-reference.v2',
+                 'COMPLETE_ORIGINAL_RUST_DIFFERENTIAL_PASS')
+                and report['source_clean_after'] is True
+                and report['source']['runtime_source'] == runtime
+                and report['source']['input_profile_relation']['current_runtime_source'] == runtime,
+                'the historical reference has another actual current source binding')
+    else:
+        require(report['runtime_source'] == runtime,
+                'an actual phase belongs to another Runtime')
+    return report
+
+
 def run(args):
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode and not sys.flags.optimize,
             'isolated nonoptimized captured collector process required')
@@ -147,9 +167,8 @@ def run(args):
         for name, folder in phases.items():
             raw = read(folder / 'QUALIFICATION.json')
             require(pin(raw) == config['phases'][name]['qualification'], 'complete actual phase report differs: ' + name)
-            reports[name] = json.loads(raw, object_pairs_hook=capsule.unique)
-            require('error' not in reports[name] and reports[name]['runtime_source'] == config['runtime_source'],
-                    'an actual phase failed or belongs to another Runtime')
+            reports[name] = phase_identity(name, json.loads(raw, object_pairs_hook=capsule.unique),
+                                           config['runtime_source'])
         def recheck_sources():
             for path, raw in source_files.items(): require(read(path) == raw, 'actual collector source changed')
             require(read(args.config) == config_raw, 'explicit collector configuration changed')
