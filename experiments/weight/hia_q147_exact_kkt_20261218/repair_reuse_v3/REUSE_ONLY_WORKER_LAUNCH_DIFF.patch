@@ -1,0 +1,90 @@
+--- v2/source/kkt_worker.py
++++ v3/source/kkt_worker.py
+@@ -7,7 +7,8 @@
+ sys.path.insert(0,str(ROOT))
+ from io_support import need,sha,canonical,parse,stable_read,write_new,pin_read,Guarded
+ from kkt_layout import *
+-COUNTERS={'fixture_constructor_calls':0,'synthetic_oracle_calls':0,'actual_host_KKT_checks':0,
++from reuse_frozen import reuse_retained,PRIOR_COUNTS
++COUNTERS={'retained_control_expectations_reused':0,'retained_native_wires_reused':0,'fixture_constructor_calls':0,'synthetic_oracle_calls':0,'actual_host_KKT_checks':0,
+           'assembly_calls':0,'emission_calls':0,'compile_wrapper_calls':0,
+           'native_calls':0,'native_calls_returned':0,'native_control_calls':0,'native_evidence_calls':0,
+           'new_exact_solves':0,'new_optimizer':0,'new_Actor':0,'new_DP':0,'new_weight_edits':0}
+@@ -49,46 +50,7 @@
+     need(str(Path(sys.executable).resolve())==p['host_files']['python']['path'],'actual Python')
+     compiler=ROOT.parent/'compiler';need(len(p['compiler_files'])==52,'same compiler closure')
+     source_check(p,compiler)
+-    from kkt_cases import controls,CONTROL_CALLS
+-    from kkt_reference import decision
+-    from kkt_wire import encode_archived
+-    COUNTERS['fixture_constructor_calls']+=1
+-    cases=controls();need(len(cases)==CONTROL_CALLS==54,'fixed54 controls')
+-    private=OUT/'private_inputs';private.mkdir(mode=0o700)
+-    records=[]
+-    for i,case in enumerate(cases):
+-        COUNTERS['synthetic_oracle_calls']+=1
+-        answer=decision(case['input'],case['output_bytes'])
+-        need(answer['pass']==case['pass'] and answer['structural_refusal']==case['structural_refusal'],'frozen control construction '+case['name'])
+-        raw=case['input'];name='control_'+str(i)+'.bin'
+-        write_new(private/name,raw)
+-        records.append({**{k:v for k,v in case.items() if k!='input'},'kind':'control','path':name,
+-                        'bytes':len(raw),'sha256':sha(raw),'reference':answer})
+-    blobs={}
+-    for pin in p['evidence_files']:
+-        blobs[pin['name']]=pin_read(ROOT.parent/'inputs',{'path':pin['name'],'bytes':pin['bytes'],'sha256':pin['sha256']},1<<20)
+-    need(sha(blobs['CANDIDATE_FROZEN.safetensors'])==p['expected_candidate_sha256'],'complete original D checkpoint binding')
+-    wires,binding=encode_archived(blobs)
+-    need(len(wires)==5,'one core plus four batches')
+-    need(binding['common_denominator_bits']==p['expected_common_denominator_bits'] and
+-         binding['common_denominator_decimal_ascii_sha256']==p['expected_common_denominator_decimal_ascii_sha256'],
+-         'original exact common denominator identity')
+-    binding_pin=save('NORMALIZATION_BINDING.json',{'protocol_sha256':sha(protocol_raw),'evidence_files':p['evidence_files'],**binding})
+-    prefix=None
+-    for i,(name,raw) in enumerate(wires):
+-        current=raw[HEADER_BYTES:COMMON_BYTES]
+-        if prefix is None:prefix=current
+-        need(current==prefix,'all five wires same exact witness prefix')
+-        path='evidence_'+name+'.bin';write_new(private/path,raw)
+-        mode,n,start=struct.unpack_from('<QQ',raw,16)[0],struct.unpack_from('<Q',raw,24)[0],struct.unpack_from('<Q',raw,40)[0]
+-        records.append({'name':name,'kind':'evidence','path':path,'bytes':len(raw),'sha256':sha(raw),
+-                        'output_bytes':OUTPUT_BYTES,'pass':True,'structural_refusal':False,
+-                        'mode':mode,'n':n,'start':start})
+-    need([(r['n'],r['start']) for r in records if r['kind']=='evidence' and r['mode']==2]==[(1024,0),(1024,1024),(1024,2048),(351,3072)],'complete disjoint original row coverage')
+-    freeze=save('INPUTS_FROZEN.json',{'status':'ALL_CONTROL_EXPECTATIONS_AND_REAL_WIRES_FROZEN_BEFORE_ASSEMBLY_NATIVE',
+-        'protocol_sha256':sha(protocol_raw),'normalization':binding_pin,'cases':records,
+-        'actual_python_certificate_verifier_invocations':0,'actual_host_KKT_checks':0,**COUNTERS})
+-    return compiler,private,records,freeze
++    return reuse_retained(p,protocol_raw,ROOT,OUT,COUNTERS,save)
+ 
+ def run_case(function,private,case,ordinal):
+     raw=pin_read(private,case,EXPORT_BOUND)
+@@ -178,5 +140,8 @@
+         affinity=sorted(os.sched_getaffinity(0)),rlimit_cpu=resource.getrlimit(resource.RLIMIT_CPU),
+         rlimit_as=resource.getrlimit(resource.RLIMIT_AS),rlimit_fsize=resource.getrlimit(resource.RLIMIT_FSIZE),
+         isolated=sys.flags.isolated,no_site=sys.flags.no_site)
++    result['prior_attempt_work_counts']=PRIOR_COUNTS
++    result['cumulative_qualification_counts']={k:v+COUNTERS[k] for k,v in PRIOR_COUNTS.items()}
++    result['host_reference_scope']='54 prior oracle decisions reused; zero new oracle/real encoding calls'
+     save('RESULT.json',result);print(json.dumps(result,sort_keys=True),flush=True)
+     raise SystemExit(code)
+
+--- v2/source/launch_once.py
++++ v3/source/launch_once.py
+@@ -57,6 +57,7 @@
+         for name,origin,pins in [
+             ('source',Path(p['source_root']),p['source_files']),
+             ('compiler',Path(p['compiler_root']),p['compiler_files']),
++            ('retained',Path(p['retained_root']),p['retained_files']),
+             ('inputs',Path(p['evidence_root']),[
+                 {'path':x['name'],'bytes':x['bytes'],'sha256':x['sha256']} for x in p['evidence_files']])]:
+             destination=run/name;destination.mkdir(mode=0o700)
+@@ -86,7 +87,8 @@
+         need(result['native_calls']==result['native_calls_returned']==59 and
+              result['native_control_calls']==54 and result['native_evidence_calls']==5,'all fixed native calls')
+         need(result['assembly_calls']==result['emission_calls']==result['compile_wrapper_calls']==1,'one assembly/emit/link')
+-        need(result['synthetic_oracle_calls']==54 and result['fixture_constructor_calls']==1,'fixed synthetic oracle scope')
++        need(result['synthetic_oracle_calls']==0 and result['fixture_constructor_calls']==0 and
++             result['retained_control_expectations_reused']==54 and result['retained_native_wires_reused']==59,'reuse prior frozen oracle/wires without reevaluation')
+         need(result['actual_host_KKT_checks']==0 and result['new_exact_solves']==0 and
+              result['new_optimizer']==result['new_Actor']==result['new_DP']==result['new_weight_edits']==0,'scope accounting')
+         passed=True

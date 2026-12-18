@@ -1,0 +1,20 @@
+--- v2/source/kkt_math.py
++++ v3/source/kkt_math.py
+@@ -144,7 +144,7 @@
+     b.block('done',[]);b.ret(b.const(0,'u32'));b.end()
+ 
+ def emit_fixed(b):
+-    c=b.fn('kkt_finite_word_gt',[('left','u64'),('right','u64')],['trap'])
++    c=b.fn('kkt_finite_word_gt',[('context','readbuf'),('left','u64'),('right','u64')],['trap'])
+     lm=b.binary('bit.and',c['left'],b.const((1<<63)-1,'u64'))
+     rm=b.binary('bit.and',c['right'],b.const((1<<63)-1,'u64'))
+     ls=b.binary('int.shr.checked',c['left'],b.const(63,'u64'))
+@@ -158,7 +158,7 @@
+     c=b.fn('kkt_check_fixed',[('g','readbuf'),('at','usize')],['read','trap'])
+     w=b.load(c['g'],c['at'],8);u=b.load(c['g'],c['at'],16)
+     qw=b.load(c['g'],c['at'],24);qu=b.load(c['g'],c['at'],32)
+-    gt=b.call('kkt_finite_word_gt',[qw,qu]);lt=b.call('kkt_finite_word_gt',[qu,qw])
++    gt=b.call('kkt_finite_word_gt',[c['g'],qw,qu]);lt=b.call('kkt_finite_word_gt',[c['g'],qu,qw])
+     good=selected(b,b.cmp('lt',u,w),b.cmp('eq',gt,b.const(1,'u32')),b.cmp('eq',lt,b.const(0,'u32')))
+     c=b.guard(good,20,c);b.ret(b.const(0,'u32'));b.end()
+ 
