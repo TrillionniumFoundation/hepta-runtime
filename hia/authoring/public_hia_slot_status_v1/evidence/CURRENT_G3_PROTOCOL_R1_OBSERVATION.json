@@ -1,0 +1,78 @@
+{
+  "schema": "hia.current-G3-protocol-native.observation.v1",
+  "status": "PASS_WITH_REVIEWED_SOURCE_EXECUTION_CUSTODY_LIMITATION",
+  "source_commit": "72c3010d6747b73e820570e92b8c7eedc2310dbe",
+  "job_id": "1a2873524f2-774e-424f",
+  "host": "ai395",
+  "terminal": {
+    "at_unix_ms": 1797564918091,
+    "audit_recorded": true,
+    "automatic_retry": false,
+    "cancelled": false,
+    "exit_code": 0,
+    "job_id": "1a2873524f2-774e-424f",
+    "launch_nonce": "7c581a206f9a6e981262f56d21d124b4",
+    "log_bytes": {
+      "stderr": {
+        "seen": 0,
+        "stored": 0
+      },
+      "stdout": {
+        "seen": 22893,
+        "stored": 22893
+      }
+    },
+    "log_errors": {
+      "stderr": null,
+      "stdout": null
+    },
+    "log_synced": {
+      "stderr": true,
+      "stdout": true
+    },
+    "log_truncated": {
+      "stderr": false,
+      "stdout": false
+    },
+    "output_complete": true,
+    "output_durable": true,
+    "state": "succeeded",
+    "terminal_publication_confirmed": true,
+    "terminal_publication_protocol": 1,
+    "timed_out": false
+  },
+  "original_output_path": "/home/qq/hia-current-service-a205-v2/current-protocol-native-r1",
+  "reports": {
+    "ADMISSION.json": {
+      "bytes": 172804,
+      "sha256": "d9e301f782404797da7c886bb397fd5d1327950c2b07036bd840efa6717efc24"
+    },
+    "protocol/REPORT.json": {
+      "bytes": 1114554,
+      "sha256": "6a90f05ad150a9d937ab73980457c1a827da262d3dd8ff5a2604501e565c603f"
+    }
+  },
+  "components_summary": {
+    "bytes": 15935,
+    "sha256": "45ec927ea1cd7a6667e1e29998a2df12311a345f8913027084ba740a975cd825"
+  },
+  "native_calls": 415,
+  "tests_run": 18,
+  "strict_actual_TestResult_required": true,
+  "skips_expectedFailures_unexpectedSuccesses_refused": true,
+  "scope": {
+    "compiler_cold_and_G3_source": "05d830f8",
+    "baseline_report_sha256": "7ccb88441a099644aeac0ea0b2456c83bce4296a9ac904c24985a85a53fa22a5",
+    "generations_report_sha256": "7fd62c03cb04cf88b49f5681c894693741afc779a067537725762c773e2ce73d",
+    "ordinary_service_qualified": false,
+    "hosted_SQL_and_inner_business_envelope": true,
+    "default_enabled": false,
+    "old_stack_removed": false
+  },
+  "review_followup": {
+    "original_success_observation_preserved": true,
+    "observed_malicious_substitution": false,
+    "limitation": "Captured and hash-checked support modules and fixture were subsequently imported by pathname. End-of-run source custody checks reject persistent changes, but first executed bytes were not structurally bound to the captured raw bytes.",
+    "successor": "Execute captured bytes with compile(raw) and retain module identity, add real path-replacement controls, then rerun the original 415-call domain in a separate output directory."
+  }
+}

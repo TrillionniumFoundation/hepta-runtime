@@ -12,7 +12,6 @@ import collections
 import ctypes
 import fcntl
 import hashlib
-import importlib.util
 import json
 import mmap
 import os
@@ -20,7 +19,7 @@ from pathlib import Path
 import sys
 import time
 import traceback
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 
 ROLES = ("sdk", "http_session", "input_schema", "agent_journal", "slot_ledger",
          "slot_result", "output_schema", "mcp_reply")
@@ -60,11 +59,20 @@ def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode()
 
 
-def imported(name, path):
-    spec = importlib.util.spec_from_file_location(name, path)
-    value = importlib.util.module_from_spec(spec)
+def imported(name, path, raw):
+    """Execute the already captured bytes without reopening their source path."""
+    require(name not in sys.modules and type(raw) is bytes and 0 < len(raw) <= 8 << 20,
+            "fresh private module and complete captured source bytes required")
+    require(Path(path).is_absolute(), "absolute captured source name required")
+    value = ModuleType(name)
+    value.__file__, value.__package__ = str(path), ""
     sys.modules[name] = value
-    spec.loader.exec_module(value)
+    try:
+        exec(compile(raw, str(path), "exec"), value.__dict__)
+    except BaseException:
+        if sys.modules.get(name) is value:
+            del sys.modules[name]
+        raise
     return value
 
 
@@ -156,12 +164,12 @@ def execute(*, runtime, hepta, output, inputs, images, compiler_custody, recheck
         raw = inputs.read(path)
         require(pin(raw)["sha256"] == digest, "retained protocol support differs: " + key)
         support_sources[name] = pin(raw)
-        loaded[key] = imported("_current_g3_protocol_" + key, path)
+        loaded[key] = imported("_current_g3_protocol_" + key, path, raw)
     strict_path = helper / "transaction_result_admission.py"
     strict_raw = inputs.read(strict_path)
     require(pin(strict_raw)["sha256"] == "8edb2c250fd1592fdb2fee4e0c69702222cfac653adaf1ae3d072807f045eb24",
             "strict actual result admission source differs")
-    strict = imported("_current_g3_result_admission", strict_path)
+    strict = imported("_current_g3_result_admission", strict_path, strict_raw)
     support_sources[strict_path.name] = pin(strict_raw)
     own = inputs.read(Path(__file__).resolve())
     protocol_owner, support, sdk, base, result_owner = [loaded[k] for k in ("protocol", "support", "sdk", "base", "result")]
@@ -175,7 +183,7 @@ def execute(*, runtime, hepta, output, inputs, images, compiler_custody, recheck
     fixture_path = hepta / "tests/test_hia_agent_slot_status.py"
     fixture_raw = inputs.read(fixture_path)
     require(pin(fixture_raw)["sha256"] == FIXTURE_SHA, "complete original transaction fixture differs")
-    fixture = imported("_current_g3_slot_original_cases", fixture_path)
+    fixture = imported("_current_g3_slot_original_cases", fixture_path, fixture_raw)
     catalog = inputs.read(hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json")
     require(pin(catalog)["sha256"] == CATALOG_SHA, "complete public catalog differs")
     Runner, runner_proof = base.derived_runner(inputs, helper / "qualify_sdk_native.py")
