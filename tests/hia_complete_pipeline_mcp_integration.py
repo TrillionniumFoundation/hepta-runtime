@@ -5,7 +5,9 @@
 
 This additional qualification requires matching-source cold originals, real
 pipeline construction, MCP/SSH completion, complete readback and original-owner
-replay. It does not qualify installed/native Worker delivery or target execution.
+replay. The default stops at object delivery; --execute-reviewed-object adds a
+separate finite native consumer. Neither route qualifies production deployment
+or a whole native Worker.
 """
 from __future__ import annotations
 
@@ -132,7 +134,7 @@ def installation_command(python, hepta, selection):
             "--installation-manifest"]
 
 
-def load_reviewed_support(runtime_source, expected):
+def load_reviewed_support(runtime_source, expected, *, include_object_consumer=False):
     require(re.fullmatch("[0-9a-f]{40}", expected) is not None, "complete Runtime commit required")
     actual = subprocess.check_output(["git", "--no-replace-objects", "-C", str(runtime_source),
         "rev-parse", "HEAD"], text=True, timeout=10).strip()
@@ -142,7 +144,9 @@ def load_reviewed_support(runtime_source, expected):
             "qualification driver must be the selected Runtime source file")
     support = driver.with_name("hia_native_helper_mcp_integration.py")
     admitted = {}
-    for path in (driver, support):
+    consumer = driver.with_name("hia_complete_pipeline_object_consumer.py")
+    require(type(include_object_consumer) is bool, "explicit consumer selection required")
+    for path in (driver, support) + ((consumer,) if include_object_consumer else ()):
         require(not path.is_symlink(), "qualification code cannot be a symlink")
         name = path.relative_to(runtime_source).as_posix()
         tree = subprocess.check_output(["git", "--no-replace-objects", "-C", str(runtime_source),
@@ -158,6 +162,8 @@ def load_reviewed_support(runtime_source, expected):
     # before prepare_source_imports creates its private cache prefix, so compile
     # precisely the admitted bytes without entering SourceFileLoader's cache.
     exec(compile(admitted[support], str(support), "exec"), module.__dict__)
+    if include_object_consumer:
+        module.reviewed_object_consumer_source = admitted[consumer]
     return module
 
 
@@ -344,7 +350,7 @@ class ToolReadback:
         return decode_json(self.read(ref, label))
 
 
-def run_scene(session, *, selection, originals, sources, pins, output, jobs):
+def run_scene(session, *, selection, originals, sources, pins, output, jobs, object_consumer=None):
     client, readback = session.client, ToolReadback(session, output)
     manifest = readback.json(session.discovery["manifest"], "manifest")
     require(manifest == session.manifest and manifest["installation"] == pins,
@@ -364,7 +370,7 @@ def run_scene(session, *, selection, originals, sources, pins, output, jobs):
             and examples.get("target_executed") is False, "issued example differs from source-object scope")
     # Upload inputs before starting the fixed context clock. Bulk readback is
     # after context-bound calls; no deadline is edited, suspended or replenished.
-    raw_core = encoded(examples["core"])
+    raw_core = encoded(examples["core"] if object_consumer is None else object_consumer.fixture())
     source = session.artifact(raw_core.decode("utf-8"))
     context_result = session.freeze(examples["workload"], objective=examples["objective"],
         budget={"max_candidates": 16, "max_model_tokens": 0,
@@ -453,9 +459,14 @@ def run_scene(session, *, selection, originals, sources, pins, output, jobs):
         candidate=candidate, binding_ref=binding_ref, observations=observations, verification=verification)
     require(readback.read(emitted["native_artifact"], "native-object") == files["core.o"],
             "native artifact differs from the original producer bytes")
-    return {"original_calls": original_calls, "refusals": refusals, "readback": readback.rows,
+    scene = {"original_calls": original_calls, "refusals": refusals, "readback": readback.rows,
         "source_binding": source_binding, "candidate_binding": binding, "inner_receipt": inner,
         "generated_object_executed": False, "inner_limitations_preserved": True}
+    if object_consumer is not None:
+        scene["external_object_consumer"] = object_consumer.consume(core=decode_json(canonical),
+            files=files, candidate=candidate, installation=pins)
+        scene["generated_object_executed"] = True
+    return scene
 
 
 def main(argv=None):
@@ -469,6 +480,8 @@ def main(argv=None):
                         default=GITHUB_ENVIRONMENT)
     parser.add_argument("--existing-dev-ssh-target")
     parser.add_argument("--existing-dev-root", type=Path)
+    parser.add_argument("--execute-reviewed-object", action="store_true",
+        help="separately consume the reviewed loop/call fixture with the same-source HIA linker")
     args = parser.parse_args(argv)
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True, "qualification requires Python -I -B")
     workspace = environment_workspace(args, os.environ)
@@ -483,7 +496,7 @@ def main(argv=None):
     inputs = output / "inputs"
     inputs.mkdir(mode=0o700)
     runtime, runtime_source, hepta = args.runtime.resolve(), args.runtime_source.resolve(), args.hepta.resolve()
-    support = ssh = transport = client = journal = None
+    support = ssh = transport = client = journal = object_consumer = None
     report = {"schema": "hepta.runtime.complete-pipeline-source-mcp.v1", "status": "STARTED", "checks": {},
         "environment_profile": args.environment_profile,
         "environment_observation": {"GITHUB_ACTIONS": os.environ.get("GITHUB_ACTIONS"),
@@ -526,7 +539,8 @@ def main(argv=None):
 
     try:
         save()
-        support = load_reviewed_support(runtime_source, args.expected_runtime_source)
+        support = load_reviewed_support(runtime_source, args.expected_runtime_source,
+                                        include_object_consumer=args.execute_reviewed_object)
         journal = (output / "calls.jsonl").open("xb")
         report["sources"] = {"runtime": support.source_identity(runtime_source, args.expected_runtime_source),
                              "hepta": support.source_identity(hepta, args.expected_hepta_source)}
@@ -563,6 +577,23 @@ def main(argv=None):
         report.update(selection=selection, installation=pins)
         report["checks"]["actual_matching_cold_pipeline_and_worker_installation"] = True
         save()
+        if args.execute_reviewed_object:
+            consumer_path = runtime_source / "tests" / "hia_complete_pipeline_object_consumer.py"
+            require(consumer_path.resolve() == consumer_path and consumer_path.is_file(),
+                    "reviewed source consumer must be an original regular source path")
+            consumer_spec = importlib.util.spec_from_file_location("hia_complete_pipeline_object_consumer", consumer_path)
+            require(consumer_spec is not None and consumer_spec.loader is not None,
+                    "reviewed source consumer is unavailable")
+            consumer_module = importlib.util.module_from_spec(consumer_spec)
+            exec(compile(support.reviewed_object_consumer_source, str(consumer_path), "exec"),
+                 consumer_module.__dict__)
+            object_consumer = consumer_module.PreparedConsumer(hepta=hepta, runtime_source=runtime_source,
+                compiler=compiler, cold_report=args.cold_report.resolve(), output=output / "object-consumer",
+                private=private, environment=environment, support=support,
+                expected_runtime_source=args.expected_runtime_source)
+            check_sources()
+            report["checks"]["same_source_HIA_static_linker_and_independent_Core_controls"] = True
+            save()
         if args.environment_profile == GITHUB_ENVIRONMENT:
             ssh = support.DisposableSSH(private, output, environment)
             ssh.start()
@@ -598,9 +629,14 @@ def main(argv=None):
             journal=lambda event: support.record(journal, event))
         session = Session(client, prefix="complete-pipeline-source")
         scene = run_scene(session, selection=selection, originals=originals, sources=sources,
-            pins=pins, output=output, jobs=lambda: support.job_ids(transport, journal))
+            pins=pins, output=output, jobs=lambda: support.job_ids(transport, journal),
+            object_consumer=object_consumer)
         report["scene"] = scene
         report["checks"]["actual_MCP_candidate_Core_proof_native_object_and_complete_originals"] = True
+        if object_consumer is not None:
+            report["checks"]["actual_MCP_object_HIA_linked_and_three_native_results"] = True
+            report["scope"]["generated_object_executed"] = True
+            report["scope"]["execution_authority"] = "separate_explicit_reviewed_fixture_consumer"
         captures = {row["tool"]: support.retain_selected_worker_report(transport, config, row, pins,
             output, journal, directory_name="worker-" + row["tool"]) for row in scene["original_calls"]}
         require(len({item["owner"]["id"] for item in captures.values()}) == 3,
@@ -634,6 +670,15 @@ def main(argv=None):
         report["status"] = "HOLD"
         report["error"] = {"type": type(exc).__name__, "message": str(exc), "traceback": traceback.format_exc()}
     finally:
+        if object_consumer is not None:
+            consumer_report = output / "object-consumer" / "report.json"
+            if consumer_report.is_file():
+                try:
+                    report["external_object_consumer"] = decode_json(consumer_report.read_bytes())
+                    report["scope"]["generated_object_executed"] = (
+                        report["external_object_consumer"].get("generated_object_executed") is True)
+                except Exception as exc:
+                    cleanup_errors.append("external consumer original report: " + str(exc))
         if report["status"] != "PASS" and transport is not None:
             try:
                 ids = support.job_ids(transport, journal)
