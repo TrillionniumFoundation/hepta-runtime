@@ -14,6 +14,7 @@ import json
 import os
 from pathlib import Path
 import select
+import re
 import socket
 import struct
 import subprocess
@@ -60,6 +61,13 @@ def sha(raw):
 
 def boot():
     return str(uuid.UUID(Path("/proc/sys/kernel/random/boot_id").read_text().strip()))
+
+def namespace_number(value):
+    # The production pre-exec observer retains the original /proc link text.
+    # Only its exact kernel spelling is projected into the HIA u64 field.
+    match=re.fullmatch(r"cgroup:\[([0-9]+)\]",value) if type(value) is str else None
+    require(match is not None,"original kernel cgroup namespace spelling differs")
+    return int(match[1])
 
 def query(q):
     require(type(q) is dict and set(q)=={"schema","bindings","ledger","terminal","timeout_seconds","custody_seconds"}
@@ -115,7 +123,7 @@ def record_for_pin(origin,request):
     return {"cgroup_path":origin["cgroup_path"],"unit":request["unit"]+".service",
         "description":"Hepta Runtime job "+request["job_id"]+" "+request["launch_nonce"],
         "supervisor_pid":origin["supervisor_pid"],"supervisor_start_ticks":int(origin["supervisor_start_ticks"]),
-        "supervisor_uid":origin["supervisor_uid"],"namespace":origin["cgroup_namespace"],
+        "supervisor_uid":origin["supervisor_uid"],"namespace":namespace_number(origin["cgroup_namespace"]),
         "device":origin["cgroup_device"],"inode":origin["cgroup_inode"],
         "boot_id":origin["boot_id"],"invocation_id":origin["invocation_id"]}
 
@@ -151,7 +159,7 @@ def original(job,q,custody_raw):
             "value":origin["boot_id"]+":"+str(origin["supervisor_start_ticks"])},
         "original supervisor and pre-exec capture differ")
     require(origin["boot_id"]==custody["boot_id"]==boot()
-        and origin["cgroup_namespace"]==p.namespace_id(),"boot or cgroup namespace differs")
+        and namespace_number(origin["cgroup_namespace"])==p.namespace_id(),"boot or cgroup namespace differs")
     pin_record=record_for_pin(origin,request)
     full=hashlib.sha256(b"hepta.hia.worker-terminal-custody-binding.v1\0"+
         p.canonical(q)+request_raw+started_raw+origin_raw+custody_raw).digest()
@@ -159,7 +167,7 @@ def original(job,q,custody_raw):
     wire+=b"".join(bytes.fromhex(b[key]) for key in
         ("request_digest","subject_sha256","lease_sha256","job_sha256","authority_sha256"))
     wire+=bytes.fromhex(origin["launch_nonce"])+bytes.fromhex(origin["invocation_id"])+uuid.UUID(origin["boot_id"]).bytes
-    wire+=struct.pack("<6Q",origin["cgroup_namespace"],origin["cgroup_device"],origin["cgroup_inode"],
+    wire+=struct.pack("<6Q",namespace_number(origin["cgroup_namespace"]),origin["cgroup_device"],origin["cgroup_inode"],
         origin["supervisor_pid"],int(origin["supervisor_start_ticks"]),origin["supervisor_uid"])
     wire+=hashlib.sha256(origin["unit"].encode()).digest()
     wire+=hashlib.sha256(origin["cgroup_path"].encode()).digest()

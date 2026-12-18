@@ -56,11 +56,12 @@ class Inputs:
         path=str(path)
         require(path.startswith("/") and all(x not in ("",".","..") for x in path.split("/")[1:]),
             "noncanonical immutable path")
-        parent=os.open("/",os.O_RDONLY|os.O_DIRECTORY|os.O_CLOEXEC)
+        walk=os.O_PATH|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC
+        parent=os.open("/",walk)
         try:
             parts=path.split("/")[1:]
             for part in parts[:-1]:
-                child=os.open(part,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC,dir_fd=parent)
+                child=os.open(part,walk,dir_fd=parent)
                 os.close(parent)
                 parent=child
             return os.open(parts[-1],os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC|os.O_NONBLOCK,dir_fd=parent)
