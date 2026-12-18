@@ -39,6 +39,25 @@ class G3HelperControls(unittest.TestCase):
             raw = (ROOT / name).read_bytes()
             f.put(owner.runtime / name, raw)
             owner.binding['sources'][name] = current.pin(raw)
+        # Complete synthetic driver custody has the same shape as CurrentG3.
+        # All original test methods below retain their assertions unchanged.
+        driver_root = owner.runtime / 'scripts/service_current_g3'
+        files = {}
+        for name in sorted(images.DRIVER_NAMES):
+            relative = 'service_current_g3/' + name
+            raw = (ROOT / 'scripts' / relative).read_bytes()
+            path = f.put(driver_root / name, raw)
+            owner._core.adapters[relative] = controls.service_g3.PhysicalFile(path, current.read)
+            owner.binding['sources']['scripts/' + relative] = current.pin(raw)
+            files[name] = current.pin(raw)
+        owner._core.driver_root = driver_root
+        owner._core.context.driver_pins = current.encode(
+            {'schema': images.DRIVER_MAP_SCHEMA, 'root': str(driver_root), 'files': files})
+        f.outer_custody['driver_source_map'] = current.pin(owner._core.context.driver_pins)
+        f.outer_custody['adapters'].update({name: captured.record()
+            for name, captured in owner._core.adapters.items()})
+        f.outer_descriptor = f.write_custody(f.outer, f.outer_custody)
+        owner.bootstrap.return_value = f.outer_descriptor
         owner._core.authority, owner._core.cold = f.outer_custody, f.cold
         owner._core.baseline = f.root / 'baseline'
         owner._core.generations = f.root / 'generations'

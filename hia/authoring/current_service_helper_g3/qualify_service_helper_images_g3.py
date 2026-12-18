@@ -272,14 +272,14 @@ def qualify(args):
             stages=stages, qualification=summary, original_observation_bytes_exact=True,
             stage_producer_readbacks=readbacks, complete_original_baseline_terminal_reread=True)
         write(output / "QUALIFICATION.json", report)
-        profile = {"schema": "hepta.runtime.current-service-helper-image-profile.v2", "scope": images.SCOPE,
+        profile = {"schema": images.PROFILE_SCHEMA, "scope": images.SCOPE,
             "compiler": compiler_identity, "original": original, "current": current,
             "construction_inputs": {name: pin(captured[name]) for name in images.CONSTRUCTION_INPUTS},
             "image_admission_source": author_identity["files"][IMAGE_MODULE],
             "qualification": summary, "qualification_results": results,
             "qualification_evidence": pin(helper.read(output / "QUALIFICATION.json")),
             "qualification_author": author_identity, "qualification_runtime_source": build.runtime_tuple}
-        profile_path = output / ("current_service_helper_" + build.expected_hepta['commit'][:8] + "_g3.json")
+        profile_path = output / ("current_service_helper_" + build.expected_hepta['commit'][:8] + "_g3_content_v3.json")
         write(profile_path, profile)
         print(json.dumps({"passed": True, "profile": pin(helper.read(profile_path)),
                           "qualification": report["qualification"], "current": current, "scope": images.SCOPE}), flush=True)

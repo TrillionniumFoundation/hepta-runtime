@@ -206,7 +206,9 @@ def qualifier_source(evidence):
         require(evidence.read(evidence.folder / ("executed-" + name)) == derived,
                 "actual executed complete qualifier source differs")
         relation[name] = proof
-    require(actual["source_relations"] == relation, "actual full qualifier inverse relation differs")
+    require(json.dumps(actual["source_relations"], sort_keys=True, separators=(",", ":"), allow_nan=False)
+            == json.dumps(relation, sort_keys=True, separators=(",", ":"), allow_nan=False),
+            "actual full qualifier inverse relation differs")
     rows = author["current_driver_sources"]
     names = {DRIVER, ORIGINAL + "/qualify_images.py", ORIGINAL + "/qualify_packing.py"}
     require(set(rows) == names, "complete packing driver source inventory differs")

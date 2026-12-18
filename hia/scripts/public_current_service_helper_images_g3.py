@@ -43,6 +43,56 @@ SCOPE = {"component": "linux-service-status-helper", "public_route_qualified": F
 
 require, pin, read = helper.require, helper.pin, helper.read
 
+DRIVER_NAMES = frozenset(('current_consumer_admission.py', 'run_current_consumer.py',
+                         'run_current_source_slot_bridge.py', 'test_current_consumer_bindings.py'))
+DRIVER_MAP_SCHEMA = 'hepta.audit.current-G3-driver-source-map.v1'
+DRIVER_CONTENT_SCHEMA = 'hepta.runtime.current-helper-driver-source-content.v1'
+LINEAGE_SCHEMA = 'hepta.runtime.current-helper-compiler-lineage.v3'
+PROFILE_SCHEMA = 'hepta.runtime.current-service-helper-image-profile.v3'
+
+
+def driver_source_content(compiler, custody):
+    """Project one verified local root; retain every source and physical owner.
+
+    The admitted driver map includes its checkout root. That location belongs to
+    the live compiler custody, whereas an immutable helper profile compares the
+    same four driver programs in independently admitted checkouts. No other map
+    or path field is normalized here.
+    """
+    core = compiler._core
+    raw = core.context.driver_pins
+    require(type(raw) is bytes and pin(raw) == custody.get('driver_source_map'),
+            'current helper original driver source map pin differs')
+    document = json.loads(raw, object_pairs_hook=current_api.unique)
+    root = compiler.runtime / 'scripts/service_current_g3'
+    require(root.is_absolute() and root.resolve(strict=True) == root
+            and core.driver_root == root
+            and type(document) is dict and set(document) == {'schema', 'root', 'files'}
+            and document['schema'] == DRIVER_MAP_SCHEMA and document['root'] == str(root),
+            'current helper driver source map root or schema differs')
+    files = document['files']
+    require(type(files) is dict and set(files) == DRIVER_NAMES
+            and {name.removeprefix('service_current_g3/') for name in core.adapters
+                 if name.startswith('service_current_g3/')} == DRIVER_NAMES,
+            'complete current helper driver source domain required')
+    captures = []
+    for name in sorted(DRIVER_NAMES):
+        relative = 'service_current_g3/' + name
+        captured = core.adapters[relative]
+        row = files[name]
+        require(captured.path == root / name and type(captured.raw) is bytes
+                and type(row) is dict and set(row) == {'bytes', 'sha256'}
+                and type(row['bytes']) is int and row['bytes'] > 0
+                and type(row['sha256']) is str and re.fullmatch('[0-9a-f]{64}', row['sha256'])
+                and row == pin(captured.raw) == captured.pin
+                and compiler.binding['sources'].get('scripts/' + relative) == row,
+                'current helper captured driver source identity differs')
+        captured.recheck()
+        captures.append(captured)
+    projected = {'schema': DRIVER_CONTENT_SCHEMA, 'original_schema': document['schema'],
+                 'files': copy.deepcopy(files)}
+    return projected, tuple(captures), raw
+
 
 def compiler_identity(compiler):
     """Bind all admitted lineage content, keeping physical custody separately.
@@ -50,7 +100,9 @@ def compiler_identity(compiler):
     Fresh slot packer invocations have different producer directories and report
     bytes. Their complete producer is re-admitted for each stage; this immutable
     profile identifies the same source, image and ABI across those invocations.
-    Every other custody field remains in the normalized complete-content digest.
+    The driver's exact local root is also checked against its original physical
+    captures before the versioned source-content projection is used. Every other
+    custody field remains in the normalized complete-content digest.
     """
     fields = helper.compiler_fields(compiler)
     descriptor = fields['compiler_custody']
@@ -64,6 +116,9 @@ def compiler_identity(compiler):
             and slot['native_compile_calls'] == 6, 'complete helper slot packer identity differs')
     value['slot_packer'] = {key: slot[key] for key in
         ('source', 'image', 'slot_abi', 'actual_complete_image', 'native_compile_calls')}
+    driver_content, driver_captures, driver_raw = driver_source_content(compiler, custody)
+    value['driver_source_map'] = {'schema': DRIVER_CONTENT_SCHEMA,
+                                  **pin(current_api.encode(driver_content))}
 
     def content(item):
         if type(item) is dict:
@@ -79,9 +134,16 @@ def compiler_identity(compiler):
 
     normalized = content(value)
     compiler._recheck()
-    return {'schema': 'hepta.runtime.current-helper-compiler-lineage.v2',
+    require(compiler._core.context.driver_pins == driver_raw
+            and pin(driver_raw) == custody['driver_source_map'],
+            'current helper original driver source map changed during projection')
+    for captured in driver_captures:
+        captured.recheck()
+    return {'schema': LINEAGE_SCHEMA,
         'source': compiler.expected_hepta, 'mode': current_api.CURRENT_MODE,
         'complete_custody_content': pin(current_api.encode(normalized)),
+        'driver_source_content_schema': DRIVER_CONTENT_SCHEMA,
+        'driver_root_and_original_map_readmitted_per_use': True,
         'slot_packer_compilation_readmitted_per_stage': True,
         'physical_custody_retained_in_each_stage': True}
 
@@ -376,7 +438,7 @@ def load_profile(root, compiler, name):
             "current helper image profile source differs")
     from public_current_member_compiler import unique
     profile = json.loads(raw, object_pairs_hook=unique)
-    require(profile.get("schema") == "hepta.runtime.current-service-helper-image-profile.v2"
+    require(profile.get("schema") == PROFILE_SCHEMA
             and profile.get("scope") == SCOPE
             and profile.get("compiler") == compiler_identity(compiler)
             and profile.get("image_admission_source") == pin(read(root / SELF)),
