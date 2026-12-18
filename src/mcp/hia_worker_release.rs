@@ -139,6 +139,7 @@ pub(crate) struct SelectedRelease {
 	pub capture: WorkerEntryCapture,
 	pub profile: HiaWorkerProfile,
 	pub ledger: super::runtime::hia_release_ledger::LedgerCapture,
+	pub terminal: Option<super::runtime::hia_release_terminal_profile::Capture>,
 }
 
 fn pin(value: &str) -> Result<()> {
@@ -508,6 +509,7 @@ pub(crate) async fn select(config: &RuntimeConfig) -> Result<SelectedRelease> {
 	super::hia_provider::validate_profile(&selected_config)?;
 	let ledger =
 		super::runtime::hia_release_ledger::capture(&selected_config, &subject, expected).await?;
+	let terminal = super::runtime::hia_release_terminal_profile::capture(&selected_config, &ledger).await?;
 	let capture = WorkerEntryCapture {
 		subject_json: result.subject,
 		subject_sha256: expected.to_owned(),
@@ -517,6 +519,7 @@ pub(crate) async fn select(config: &RuntimeConfig) -> Result<SelectedRelease> {
 		capture,
 		profile: selected_profile,
 		ledger,
+		terminal,
 	})
 }
 

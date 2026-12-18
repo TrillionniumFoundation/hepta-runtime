@@ -76,6 +76,7 @@ pub(crate) fn fixture(root: &Path, text: &str) -> (RuntimeConfig, FrozenOwner) {
 		authority_sha256: sha256(&canonical(&serde_json::to_value(&authority).unwrap()).unwrap()),
 	};
 	let owner = FrozenOwner {
+		terminal: None,
 		schema: "hepta.hia.worker-release-request-owner.v1".into(),
 		owner_key: key,
 		job_id: "synthetic-ef881-original-job".into(),

@@ -1902,12 +1902,13 @@ async fn observe_frozen(
 			}
 			let response =
 				observe_prepared_with_contract(contract, owner.prepared.clone(), raw).await?;
-			if response["status"] == "completed" && contract.is_current() {
+			let prospective_failure = owner.terminal.is_some() && response["status"] != "completed";
+			if (response["status"] == "completed" || prospective_failure) && contract.is_current() {
 				// Historical observation never obtains terminal-consumer authority.
 				// Domain success does not itself authorize lease release. The
 				// private consumer independently binds original owner bytes,
 				// native job identity, kernel quiescence and durable proof.
-				if super::runtime::jobs::consume_hia_release_terminal(owner, lock)
+				if super::runtime::jobs::consume_hia_release_terminal(owner, lock, prospective_failure)
 					.await
 					.is_err()
 				{
@@ -1975,6 +1976,7 @@ async fn execute_selected(
 		prepared: prepared.clone(),
 		capture: selected.capture,
 		ledger: selected.ledger,
+		terminal: selected.terminal,
 		authority: Authority::capture(config)?,
 		tool: tool.to_owned(),
 		transport_arguments: arguments.clone(),
