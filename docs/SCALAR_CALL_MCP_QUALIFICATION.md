@@ -1,0 +1,199 @@
+# Scalar-call execution through ordinary Runtime MCP
+
+This is an additional, explicit qualification of
+`scalar-call-loaded-execution-v1`. The driver is
+`tests/hia_scalar_call_mcp_integration.py`. It does not replace the native-helper,
+complete-source-pipeline, Runtime Rust, or Hepta formal gates.
+
+## Product and source selection
+
+The starting product is Runtime
+`e4f87155d28e06759d2331fe0a597df30d4bfce2` paired with Hepta
+`0e494f6ef72109fd58cd4db07af5b072f92d1dfe`. This Hepta commit adds the actual v4
+custody source to the proof inventory while retaining the same scalar profile
+and catalog. Historical 4fcb Worker originals remain historical observations.
+The driver and its controls must first
+be committed in a reviewed descendant of that Runtime product. Running an
+untracked copy beside an old checkout cannot qualify it.
+
+Both checkouts must be clean. The selected Runtime checkout must include Git
+history through the starting product. A default depth-one Actions checkout is
+insufficient; use `actions/checkout` with `fetch-depth: 0` for this lane, or
+provision the needed ancestry before admission. The driver checks locally
+present ancestry and never fetches source.
+
+The operator supplies the actual reviewed Runtime executable and its complete
+SHA256. The driver binds that executable, the selected exact Runtime source,
+the selected exact Hepta source, and the original three Worker installation
+identities. Both catalogs must have SHA256
+`ebe67b7bc4c853efd66c2e33a22a927ffd84b0779bc5d80fee450500fd82d106`.
+
+An executable hash identifies bytes. The separate original build and Rust gate
+records establish how the operator obtained them; this qualification does not
+prove a compiler or derive a binary from a commit mathematically.
+
+## What actually runs
+
+Both genuine Hepta examples are mandatory:
+
+| Case | Original source | Workload values |
+| --- | --- | --- |
+| repeated | `examples/hia_safe_core/scalar_calls_repeated.core.hepta` | 0, 35, 4294967295 |
+| depth4 | `examples/hia_safe_core/scalar_calls_depth4.core.hepta` | 0, 35, 255 |
+
+The repeated case reverses its source function order, matching the original
+Hepta Worker qualification. Each workload and future lease use that program's
+actual `exports[0]`; no generic fixture function name is substituted. Expected
+sample values come from the original verified Core interpreter and remain
+separate from the all-input finite SMT claim.
+
+The controller uses actual Rust stdio MCP and configured SSH process ownership.
+It schema-validates all twelve HIA contracts. The ordinary Agent path uploads
+the source, freezes a context, admits the candidate, proves Core admission,
+emits a canonical shared ELF, obtains the explicit scalar-call proof, evaluates
+baseline and candidate, and adopts the retained generation. Source artifacts
+are uploaded before starting the context clock. Bulk measurements and query
+readback occur after the context-bound operations.
+
+The operator selects `hia_worker.scalar_call_execution_profile`. The existing
+Worker launcher remains `python -B -E -s -m hepta.hia_agent_worker`. Other
+producer, helper, and Worker-release selections are absent. Even an empty
+inherited `HEPTA_HIA_*_MANIFEST` is a refusal; the driver does not erase it.
+
+The future-call API uses the fixed `--consumer` entry in the same tracked
+driver. Each action is an actual ordinary Runtime `process_start` request
+with a stable original key, exact command/stdin digest, configured limits,
+and a complete confirmed terminal:
+
+1. Acquire the adopted lease under its original owner.
+2. Replay every original HIA mutation with the same body and key.
+3. Stop and reopen the actual Runtime stdio process using the same private
+   state/configuration; replay the mutations and confirm the same owners.
+4. Replay the completed acquire owner, requiring `reused=true`,
+   `retried_launch=false`, unchanged job inventory and identical complete output.
+5. In a new consumer owner, reopen the store and invoke the retained lease
+   with the actual export and argument 35.
+6. Release the lease in another original owner.
+7. In a final owner, require the original `E_HIA_LEASE` admission refusal
+   for invoking that released lease.
+
+The consumer uses the normal hosted service API inside the complete scalar
+execution scope. It is not a native Worker release. The controller does not
+instantiate a service for business calls. Consumer source, installation and
+import inventory are checked before and after each action. The actual
+supervisor-provided `HEPTA_RUNTIME_JOB_ID` must match its original owner.
+
+A documented unsupported `output_kind=object` request also preserves its
+actual `E_HIA_EXECUTION_PROFILE` refusal, original Worker owner and replay.
+
+## Budgets remain unchanged
+
+| Boundary | Existing limit |
+| --- | --- |
+| Context total wall time | 600000 ms |
+| Evaluation aggregate native child wall time | 10000 ms |
+| Each future lease invocation's native cap | 10000 ms |
+| Native child memory | 536870912 bytes |
+| Original Runtime Worker/consumer supervisor | 120 seconds, 1073741824 bytes |
+| MCP client request timeout | 180 seconds |
+| Each owner wait observation | at most 30 seconds |
+| HIA artifact page | at most 65536 bytes |
+| Complete HIA artifact / per-case readback | 8 MiB / 64 MiB |
+| Complete original owner stdout or stderr | 512 KiB per stream |
+
+There is no CLI flag to enlarge a limit, skip a case, disable schema validation
+or accept a partial stream. A slow or unknown run remains HOLD. A succeeded
+owner without a fully read result still needs its original streams; success
+alone does not recover an unknown RPC outcome.
+
+## Original evidence and limits
+
+Each case retains the actual source and canonical Core, context, workload,
+objective, cost policy, diagnostics, complete object/final ELF, immutable
+execution subject, original proof receipt/evidence/assumptions, evaluation and
+adoption receipts, full cost ledger, and later lease receipt through `hia_read`.
+
+The independent proof has five original supplied-object/ELF obligations.
+Baseline, candidate and future lease require three distinct fresh execution
+children. Each retains fifteen original queries: five before loading, five
+with the before-call live observation, and five with the after-call observation.
+Thus each case preserves 5 + 45 query occurrences and their identified solver
+conclusions. The controller consumes these original facts without launching a
+replacement solver or loader.
+
+The unchanged Hepta checker consumers verify finite call inventory,
+Core/object/ELF binding, complete executable RX observations, entry/caller ABI
+observations, full-RAX results, unchanged before/after mapping and permissions,
+and retained assumptions and unproved obligations. Each native child's complete
+stdout and empty stderr must match its report byte for byte.
+
+Every original mutating HIA request additionally retains complete actual Worker
+stdout/stderr, request/profile/installation binding, durable owner and confirmed
+terminal. Consumer records bind the exact process request digest, stdin,
+source, installation and lease. Protocol, tool intents/responses and owner
+reads remain in the evidence directory.
+
+Old receipts grant no future loading authority. Two permission observations do
+not prove continuous permission invariance. This does not prove arbitrary
+loops, borrowed resources, recursion, the Python checker, the full hardware
+ISA, all caller/loader behavior, whole-language safety or optimization gains.
+
+## Prerequisites and command
+
+Use the already approved Linux x86-64 Python 3.14 environment with the original
+`z3-solver==4.15.4.0`, `jsonschema==4.26.0` and normal native prerequisites. Use
+an actual Runtime executable built and checked under the repository's pinned
+Rust/dev rules. A different old executable is not an alternative qualification.
+
+The existing-dev route requires an existing canonical private workspace,
+the current non-root user, already configured same-user loopback SSH,
+the normal strict host-key policy and existing user systemd resource control.
+It creates no credentials, SSH service, known-host entry or linger setting.
+Missing configured SSH access is a prerequisite HOLD.
+
+Example with operator-provided paths and the final reviewed Runtime commit:
+
+~~~bash
+/path/to/approved/python3.14 -I -B \
+  /path/to/runtime-source/tests/hia_scalar_call_mcp_integration.py \
+  --runtime /path/to/reviewed/hepta-runtime \
+  --runtime-source /path/to/runtime-source \
+  --expected-runtime-source FINAL_REVIEWED_RUNTIME_COMMIT \
+  --expected-runtime-binary-sha256 ACTUAL_RUNTIME_BINARY_SHA256 \
+  --hepta /path/to/exact-Hepta-0e494f6 \
+  --expected-hepta-source 0e494f6ef72109fd58cd4db07af5b072f92d1dfe \
+  --environment-profile existing-dev-ssh-v1 \
+  --existing-dev-root /path/to/already-private-workspace \
+  --existing-dev-ssh-target ssh://CURRENT_USER@127.0.0.1:EXISTING_PORT \
+  --output /path/to/already-private-workspace/scalar-mcp-attempt1
+~~~
+
+A separately authorized real GitHub-hosted lane may use
+`--environment-profile github-disposable-ssh-v1 --allow-disposable-sshd`,
+its workflow-provided `RUNNER_TEMP` output and the actual `GITHUB_ACTIONS=true`,
+`RUNNER_ENVIRONMENT=github-hosted` environment. Do not manufacture those
+values on a dev host. This reuses the original disposable SSH helper and cleanup.
+
+The output and sibling `.private` directory must not exist. On a lost or
+unknown observation, keep evidence and original private owner state.
+Reconcile the recorded owner. Do not change a key or use a new attempt
+directory as permission to repeat an uncertain effect.
+
+`report.json` starts with `runtime_mcp_qualified=false`. Only both complete
+actual cases, original-owner replay, Runtime restart, future invocation,
+released-lease refusal, evidence/source checks and confirmed cleanup can
+produce `status=PASS` and `runtime_mcp_qualified=true`. Adding this driver
+does not supply a current successful MCP result.
+
+## Local controls
+
+~~~bash
+/path/to/approved/python3.14 -I -B \
+  tests/test_hia_scalar_call_mcp_integration.py -v
+~~~
+
+These standard-library controls exercise request/owner/lease/terminal predicates,
+raw Git source admission, missing ancestry and unchanged limits. They do not
+supply fake Workers or claim a successful MCP business chain. They can run
+before real SSH/stdio qualification and do not replace it.
+

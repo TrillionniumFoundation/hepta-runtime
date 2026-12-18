@@ -1,0 +1,340 @@
+#!/usr/bin/env python3
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+"""Source/consumer-boundary controls; these do not simulate successful MCP work."""
+from __future__ import annotations
+
+import ast
+from contextlib import redirect_stderr
+from copy import deepcopy
+import importlib.util
+import io
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+DRIVER = ROOT / "tests/hia_scalar_call_mcp_integration.py"
+spec = importlib.util.spec_from_file_location("scalar_mcp_qualification_controls", DRIVER)
+qualification = importlib.util.module_from_spec(spec)
+exec(compile(DRIVER.read_bytes(), str(DRIVER), "exec"), qualification.__dict__)
+
+
+def ref(label):
+    return {"id": "a-" + label, "uri": "hia://artifacts/" + label, "sha256": "1" * 64}
+
+
+def fixture():
+    # A boundary fixture, not a Core program or a claimed native observation.
+    return {"name": "repeated", "entry": "actual_export", "core_sha256": "2" * 64,
+            "cases": [{}, {"expected": {"values": [37]}}]}
+
+
+def scene():
+    return {"slot": "scalar-mcp-repeated",
+            "context_result": {"context": {"id": "ctx-original", "sha256": "3" * 64}},
+            "built": {"native_artifact": ref("original")}}
+
+
+def pins():
+    return {name + "_sha256": "4" * 64 for name in ("worker", "backend", "catalog")}
+
+
+def held():
+    return {"id": "lease-" + "5" * 32, "slot": "scalar-mcp-repeated",
+            "generation": "1", "artifact": ref("original")}
+
+
+def request(action="acquire"):
+    return qualification.consumer_request(fixture(), scene(), pins(), action,
+                                         None if action == "acquire" else held())
+
+
+def arguments():
+    return qualification.consumer_start_arguments(request(),
+        config={"hia_worker": {"state_root": "/private/worker-state", "artifact_roots": ["/evidence/inputs"]}},
+        runtime_source=Path("/source/runtime"), hepta=Path("/source/Hepta"),
+        sources={"runtime": {"commit": "a" * 40}, "hepta": {"commit": "b" * 40}},
+        private=Path("/private"))
+
+
+def owner(args):
+    # Tests only the identity predicate. Never passed to a real qualification.
+    return {"id": "job-original", "host": "loopback", "execution_mode": "operator",
+            "executable": args["executable"], "args": args["args"], "cwd": args["cwd"],
+            "env_keys": [], "idempotency_key": args["idempotency_key"],
+            "request_digest": qualification.request_digest(args)}
+
+
+class WireControls(unittest.TestCase):
+    def test_duplicate_json_is_not_an_original(self):
+        with self.assertRaisesRegex(RuntimeError, "duplicate"):
+            qualification.decode_json('{"complete":false,"complete":true}')
+
+    def test_nonfinite_json_is_rejected_in_both_directions(self):
+        for text in ("NaN", "Infinity", "-Infinity"):
+            with self.subTest(text=text), self.assertRaisesRegex(RuntimeError, "nonfinite"):
+                qualification.decode_json(text)
+        with self.assertRaises(ValueError):
+            qualification.encoded({"value": float("nan")})
+
+    def test_canonical_unicode_and_newlines_are_data(self):
+        value = {"value": "入口\nliteral", "number": 7}
+        self.assertEqual(qualification.decode_json(qualification.encoded(value)), value)
+
+    def test_query_inventory_cannot_omit_or_rename_an_obligation(self):
+        # Inventory validation precedes any artifact read; no transport stub is needed.
+        with self.assertRaisesRegex(RuntimeError, "inventory"):
+            qualification.retain_queries(None, [], ["one.smt2"], "proof")
+        with self.assertRaisesRegex(RuntimeError, "inventory"):
+            qualification.retain_queries(None, [{"name": "other.smt2"}], ["one.smt2"], "proof")
+
+
+class ConfigurationControls(unittest.TestCase):
+    def test_worker_uses_original_explicit_selector_and_launcher(self):
+        self.assertEqual(qualification.installation_command("/python"), [
+            "/python", "-B", "-E", "-s", "-m", "hepta.hia_agent_worker",
+            "--scalar-call-execution-profile", "scalar-call-loaded-execution-v1", "--installation-manifest"])
+
+    def test_operator_configuration_is_exclusive_and_keeps_limits(self):
+        config = qualification.runtime_configuration(
+            hepta=Path("/Hepta"), runtime_source=Path("/runtime"), output=Path("/output"),
+            private=Path("/private"), inputs=Path("/output/inputs"), target="user@localhost:2222",
+            pins=pins(), python="/python/bin/python")
+        self.assertEqual(config["hosts"]["loopback"]["execution_mode"], "operator")
+        self.assertTrue(config["hosts"]["loopback"]["allow_execute"])
+        self.assertFalse(config["hosts"]["loopback"]["allow_detached_fallback"])
+        worker = config["hia_worker"]
+        self.assertEqual(worker[qualification.FIELD], qualification.PROFILE)
+        self.assertEqual(worker["timeout_seconds"], 120)
+        self.assertEqual(worker["memory_max_bytes"], 1073741824)
+        self.assertFalse(any(key.startswith(("selfhost_", "worker_release_", "native_helpers_",
+                                            "hosted_scalar_", "typed_scalar_workspace_", "complete_pipeline_source_"))
+                             for key in worker))
+        self.assertEqual((qualification.CONTEXT_WALL_MS, qualification.NATIVE_WALL_MS,
+                          qualification.CHILD_MEMORY_BYTES), (600000, 10000, 536870912))
+
+    def test_no_case_or_relaxed_limit_cli_can_select_a_partial_pass(self):
+        parser = qualification.argument_parser()
+        common = ["--runtime", "/binary", "--runtime-source", "/source/runtime",
+            "--hepta", "/source/Hepta", "--output", "/output", "--expected-runtime-source", "a" * 40,
+            "--expected-hepta-source", qualification.HEPTA_SOURCE, "--expected-runtime-binary-sha256", "b" * 64]
+        for extra in (["--case", "repeated"], ["--timeout-seconds", "600"], ["--validate", "false"]):
+            with self.subTest(extra=extra), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                parser.parse_args(common + extra)
+        self.assertEqual(qualification.CASES, ("repeated", "depth4"))
+
+
+class ConsumerBoundaryControls(unittest.TestCase):
+    def test_all_four_actions_bind_one_original_generation(self):
+        for action in qualification.CONSUMER_ACTIONS:
+            with self.subTest(action=action):
+                qualification.validate_consumer_request(request(action), fixture())
+
+    def test_wrong_export_context_slot_or_case_cannot_change_invocation(self):
+        for key, value in (("function", "identity"), ("slot", "other-slot"), ("case", "depth4"),
+                           ("core_sha256", "0" * 64), ("arguments", [36]), ("expected_values", [38]),
+                           ("current", {"generation": "2", "epoch": "1"}),
+                           ("execution_profile", "selfhost-scalar-shared-execution-v1")):
+            changed = request()
+            changed[key] = value
+            with self.subTest(key=key), self.assertRaises(RuntimeError):
+                qualification.validate_consumer_request(changed, fixture())
+
+    def test_extra_request_fields_are_refused(self):
+        changed = request()
+        changed["skip_checks"] = True
+        with self.assertRaisesRegex(RuntimeError, "schema"):
+            qualification.validate_consumer_request(changed, fixture())
+
+    def test_acquire_and_retained_actions_are_not_interchangeable(self):
+        for action, lease in (("acquire", held()), ("invoke", None), ("release", None), ("released-invoke", None)):
+            with self.subTest(action=action), self.assertRaises(RuntimeError):
+                qualification.consumer_request(fixture(), scene(), pins(), action, lease)
+
+    def test_lease_cannot_change_after_acquisition(self):
+        for key, value in (("generation", "2"), ("slot", "other-slot"), ("artifact", ref("other"))):
+            changed = request("invoke")
+            changed["lease"][key] = value
+            with self.subTest(key=key), self.assertRaises(RuntimeError):
+                qualification.validate_consumer_request(changed, fixture())
+
+    def test_real_command_has_original_source_pins_and_supervisor_limits(self):
+        args = arguments()
+        self.assertEqual(args["args"][:4], ["-I", "-B", "/source/runtime/" + qualification.DRIVER, "--consumer"])
+        self.assertEqual(args["env"], {})
+        self.assertEqual((args["timeout_seconds"], args["memory_max_bytes"], args["cpu_quota_percent"], args["nice"]),
+                         (120, 1073741824, 100, 0))
+        self.assertEqual(args["idempotency_key"], "scalar-mcp/repeated/lease-acquire")
+        self.assertEqual(qualification.decode_json(args["stdin"]), request())
+        self.assertIn("a" * 40, args["args"])
+        self.assertIn("b" * 40, args["args"])
+
+    def test_entire_request_binding_controls_the_durable_owner(self):
+        original = arguments()
+        record = owner(original)
+        qualification.validate_consumer_owner(record, original)
+        changes = {"args": original["args"] + ["changed"], "cpu_quota_percent": 101, "cwd": "/other",
+            "env": {"CHANGED": "1"}, "executable": "/other/python", "host": "other",
+            "memory_max_bytes": 1073741825, "nice": 1, "stdin": original["stdin"] + " ",
+            "timeout_seconds": 121, "idempotency_key": original["idempotency_key"] + "/new"}
+        for key, value in changes.items():
+            changed = deepcopy(original)
+            changed[key] = value
+            with self.subTest(key=key), self.assertRaises(RuntimeError):
+                qualification.validate_consumer_owner(record, changed)
+
+    def test_omitted_optional_process_fields_do_not_change_digest_semantics(self):
+        args = arguments()
+        for key in ("env", "cwd", "stdin", "nice"):
+            changed = deepcopy(args)
+            del changed[key]
+            with self.subTest(key=key), self.assertRaisesRegex(RuntimeError, "fields"):
+                qualification.request_digest(changed)
+
+    def test_terminal_success_requires_exact_integer_zero_and_publication(self):
+        positive = {"job_id": "job-original", "state": "succeeded", "exit_code": 0,
+                    "terminal_publication_confirmed": True}
+        qualification.validate_terminal(positive, "job-original")
+        for key, value in (("job_id", "other"), ("state", "launch_unknown"),
+                           ("exit_code", False), ("exit_code", 1), ("terminal_publication_confirmed", False)):
+            changed = {**positive, key: value}
+            with self.subTest(key=key, value=value), self.assertRaises(RuntimeError):
+                qualification.validate_terminal(changed, "job-original")
+
+    def test_snapshot_retains_context_and_lease_count(self):
+        positive = {"target_slot": "scalar-mcp-repeated", "current": {"generation": "1", "epoch": "1"},
+            "active_artifact": ref("original"), "context": "ctx-original", "in_flight_leases": 1,
+            "snapshot_is_adoption_authority": False}
+        qualification.validate_snapshot(positive, request("invoke"), 1)
+        for key, value in (("context", "ctx-other"), ("in_flight_leases", 0),
+                           ("in_flight_leases", True), ("snapshot_is_adoption_authority", True)):
+            with self.subTest(key=key, value=value), self.assertRaises(RuntimeError):
+                qualification.validate_snapshot({**positive, key: value}, request("invoke"), 1)
+
+    def test_unknown_or_budget_error_cannot_stand_in_for_released_lease_refusal(self):
+        positive = {"rejected": "E_HIA_LEASE", "phase": "admission", "message": "lease is released, unknown or modified"}
+        qualification.validate_consumer_result(positive, request("released-invoke"))
+        for key, value in (("rejected", "E_HIA_BUDGET"), ("phase", "execution"),
+                           ("message", "unknown deadline")):
+            with self.subTest(key=key), self.assertRaises(RuntimeError):
+                qualification.validate_consumer_result({**positive, key: value}, request("released-invoke"))
+
+    def test_returned_values_without_original_receipt_and_profile_are_insufficient(self):
+        positive = {"status": "returned", "values": [37], "termination_confirmed": True,
+            "generation": "1", "artifact": ref("original"), "execution_receipt": ref("lease-execution"),
+            qualification.FIELD: qualification.PROFILE}
+        qualification.validate_consumer_result(positive, request("invoke"))
+        for key in ("execution_receipt", qualification.FIELD, "termination_confirmed"):
+            changed = deepcopy(positive)
+            del changed[key]
+            with self.subTest(key=key), self.assertRaises(RuntimeError):
+                qualification.validate_consumer_result(changed, request("invoke"))
+
+    def test_unknown_successful_owner_still_needs_complete_original_streams(self):
+        report = {"cases": [{"original_workers": [
+            {"owner": {"id": "complete-original"}, "capture": {"status": "COMPLETE"}},
+            {"owner": {"id": "partial-original"}, "capture": {"status": "BOUNDED_PREFIX"}}],
+            "consumers": {"invoke": {"owner": {"id": "consumer-original"},
+                                      "capture": {"status": "COMPLETE"}}}}]}
+        self.assertEqual(qualification.retained_owner_ids(report), {"complete-original", "consumer-original"})
+        self.assertNotIn("succeeded-but-RPC-lost", qualification.retained_owner_ids(report))
+
+
+class SourceAdmissionControls(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix="hia-scalar-mcp-source-")
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        for name in (qualification.DRIVER, qualification.SUPPORT, qualification.COMMON):
+            source = ROOT / name
+            self.assertTrue(source.is_file(), "control requires the existing real support source: " + name)
+            target = self.root / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, target)
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        subprocess.run(["git", "-C", str(self.root), "add", "tests"], check=True)
+        subprocess.run(["git", "-C", str(self.root), "-c", "user.name=HIA source controls",
+                        "-c", "user.email=source-controls@invalid.example", "commit", "-qm", "source fixture"], check=True)
+        self.head = subprocess.check_output(["git", "-C", str(self.root), "rev-parse", "HEAD"], text=True).strip()
+        path = self.root / qualification.DRIVER
+        spec = importlib.util.spec_from_file_location("scalar_mcp_real_source_control", path)
+        self.module = importlib.util.module_from_spec(spec)
+        exec(compile(path.read_bytes(), str(path), "exec"), self.module.__dict__)
+
+    def test_exact_driver_and_two_real_helpers_are_admitted(self):
+        support, common, identities = self.module.load_reviewed_support(self.root, self.head)
+        self.assertEqual(set(identities), {qualification.DRIVER, qualification.SUPPORT, qualification.COMMON})
+        self.assertTrue(callable(support.retain_selected_worker_report))
+        self.assertTrue(callable(common.ToolReadback))
+
+    def test_changed_helper_is_refused_before_import(self):
+        path = self.root / qualification.SUPPORT
+        path.write_bytes(path.read_bytes() + b"\n# changed source\n")
+        with self.assertRaisesRegex(RuntimeError, "differs from Git"):
+            self.module.load_reviewed_support(self.root, self.head)
+
+    def test_wrong_commit_is_refused(self):
+        with self.assertRaisesRegex(RuntimeError, "frozen commit"):
+            self.module.load_reviewed_support(self.root, "0" * 40)
+
+    def child_commit(self):
+        (self.root / "additional.txt").write_text("independent source descendant\n")
+        subprocess.run(["git", "-C", str(self.root), "add", "additional.txt"], check=True)
+        subprocess.run(["git", "-C", str(self.root), "-c", "user.name=HIA source controls",
+                        "-c", "user.email=source-controls@invalid.example", "commit", "-qm", "child fixture"], check=True)
+        return subprocess.check_output(["git", "-C", str(self.root), "rev-parse", "HEAD"], text=True).strip()
+
+    def test_locally_present_product_ancestry_is_required(self):
+        child = self.child_commit()
+        observed = self.module.require_product_ancestry(self.root, child, base=self.head)
+        self.assertEqual(observed, {"base": self.head, "selected": child, "ancestry_observed": True})
+
+    def test_depth_one_checkout_does_not_guess_missing_product_ancestry(self):
+        child = self.child_commit()
+        with tempfile.TemporaryDirectory(prefix="hia-scalar-mcp-shallow-") as directory:
+            shallow = Path(directory) / "checkout"
+            subprocess.run(["git", "clone", "-q", "--depth", "1", self.root.as_uri(), str(shallow)], check=True)
+            with self.assertRaisesRegex(RuntimeError, "depth-one checkout"):
+                self.module.require_product_ancestry(shallow, child, base=self.head)
+
+    def test_helper_symlink_is_refused(self):
+        path = self.root / qualification.COMMON
+        original = self.root / "original"
+        path.rename(original)
+        path.symlink_to(original)
+        with self.assertRaisesRegex(RuntimeError, "ordinary file"):
+            self.module.load_reviewed_support(self.root, self.head)
+
+    def test_inherited_even_empty_producer_manifest_is_preserved_as_a_refusal(self):
+        _, common, _ = self.module.load_reviewed_support(self.root, self.head)
+        with self.assertRaisesRegex(RuntimeError, "manifest"):
+            common.preserved_environment({"PATH": "/usr/bin", "HEPTA_HIA_NATIVE_HELPERS_MANIFEST": ""})
+
+
+class SourceFlowControls(unittest.TestCase):
+    def test_controller_has_no_direct_service_business_path(self):
+        tree = ast.parse(DRIVER.read_bytes())
+        locations = []
+        for function in [node for node in tree.body if isinstance(node, ast.FunctionDef)]:
+            for node in ast.walk(function):
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "HIAAgentService":
+                    locations.append(function.name)
+        self.assertEqual(locations, ["consumer_main"])
+        self.assertNotIn("validate=False", DRIVER.read_text())
+
+    def test_completed_budgets_cannot_be_claimed_before_real_qualification(self):
+        text = DRIVER.read_text()
+        self.assertIn('"runtime_mcp_qualified": False', text)
+        self.assertIn('report["runtime_mcp_qualified"] = report["status"] == "PASS"', text)
+        self.assertIn('report["status"] = "HOLD"', text)
+        self.assertIn('for name in CASES:', text)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
