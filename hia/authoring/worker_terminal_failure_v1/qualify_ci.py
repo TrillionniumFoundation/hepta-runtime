@@ -234,13 +234,49 @@ def assess_formal(report):
         require(type(entry["image_seals"]) is int and entry["image_seals"] == 15
                 and type(entry["stdin_seals"]) is int and entry["stdin_seals"] == 15,
                 "original complete image or stdin seals differ")
-        unit = row["unit_after"]
-        for key, value in (
+        required_properties = (
             ("NoNewPrivileges", "yes"), ("ProtectControlGroups", "yes"),
             ("Delegate", "no"), ("KillMode", "control-group"),
             ("Restart", "no"), ("RemainAfterExit", "yes"),
-        ):
-            require(unit.get(key) == value, "original unit constraint differs: " + key)
+        )
+        loaded = row["unit_loaded"]
+        origin = row["origin"]
+        require(loaded.get("schema") == "hepta.runtime.original-loaded-worker-unit.v1"
+                and loaded.get("original_binding_rechecked") is True
+                and loaded.get("lease_release_authorized") is False
+                and loaded.get("origin") == origin
+                and origin["unit"] == row["unit"]
+                and all(origin[field] == entry[field] for field in (
+                    "job_id", "request_digest", "subject_sha256")),
+                "original loaded unit source binding differs")
+        unit = loaded["properties"]
+        require(unit.get("LoadState") == "loaded"
+                and type(origin["invocation_id"]) is str
+                and re.fullmatch("[0-9a-f]{32}", origin["invocation_id"]) is not None
+                and unit.get("InvocationID") == origin["invocation_id"]
+                and unit.get("Description") == "Hepta Runtime job " + origin["job_id"]
+                    + " " + origin["launch_nonce"],
+                "original loaded unit invocation differs")
+        for key, value in required_properties:
+            require(unit.get(key) == value, "original loaded unit constraint differs: " + key)
+        after = row["unit_after"]
+        if after.get("LoadState") == "not-found":
+            terminal = row["terminal"]
+            require(row["case"] == "incomplete_cleanup"
+                    and after.get("MainPID") == "0" and after.get("InvocationID") == ""
+                    and after.get("ActiveState") == "inactive"
+                    and terminal.get("child_spawned") is True
+                    and terminal.get("output_complete") is False
+                    and terminal.get("status_authoritative") is False
+                    and row["cleanup"].get("unit_absent") is True
+                    and row["cleanup"].get("no_replacement_cleanup") is True,
+                    "missing unit is not the original incomplete-cleanup control")
+        else:
+            require(after.get("LoadState") == "loaded"
+                    and after.get("InvocationID") == origin["invocation_id"],
+                    "terminal observation lost the original loaded unit")
+            for key, value in required_properties:
+                require(after.get(key) == value, "original unit constraint differs: " + key)
         if row["case"] in CASES[:3]:
             released, repeated = row["release"], row["same_owner_readback"]
             proof = released["proof_sha256"]

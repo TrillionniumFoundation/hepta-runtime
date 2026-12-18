@@ -166,6 +166,33 @@ def pidfd_original(record):
     require(p.ticks(record["pid"])==record["start_ticks"],"keeper PID was reused")
     return fd
 
+def loaded_original_unit(directory, bindings):
+    """Capture this invocation while its original unit is still loaded.
+
+    A terminal cleanup failure can unload its transient unit before the later
+    observation. The unloaded unit's default properties are not execution
+    properties. Missing original observation remains a qualification refusal.
+    """
+    origin_raw=p.capture(directory/"worker-release-cgroup.json")
+    request_raw=p.capture(directory/"request.json")
+    origin,request=p.decode(origin_raw),p.decode(request_raw)
+    boot=str(uuid.UUID(Path("/proc/sys/kernel/random/boot_id").read_text().strip()))
+    context.bind_origin(origin,request,bindings,boot,os.geteuid())
+    properties=p.show(origin["unit"])
+    require(properties.get("LoadState")=="loaded"
+        and properties.get("InvocationID")==origin["invocation_id"]
+        and properties.get("Description")=="Hepta Runtime job "+origin["job_id"]+" "+origin["launch_nonce"],
+        "original loaded unit invocation was not observed")
+    for key,value in (("NoNewPrivileges","yes"),("ProtectControlGroups","yes"),
+        ("Delegate","no"),("KillMode","control-group"),("Restart","no"),("RemainAfterExit","yes")):
+        require(properties.get(key)==value,"original loaded unit constraint differs: "+key)
+    require(p.capture(directory/"worker-release-cgroup.json")==origin_raw
+        and p.capture(directory/"request.json")==request_raw,
+        "original loaded unit bindings changed during capture")
+    return {"schema":"hepta.runtime.original-loaded-worker-unit.v1","origin":origin,
+        "properties":properties,"origin_sha256":sha(origin_raw),"request_file_sha256":sha(request_raw),
+        "original_binding_rechecked":True,"lease_release_authorized":False}
+
 def run_case(case,args,sources,launcher,closure):
     root=args.output/case;root.mkdir(mode=0o700)
     state=root/"state";state.mkdir(mode=0o700)
@@ -239,6 +266,7 @@ def run_case(case,args,sources,launcher,closure):
         custody=p.decode(p.capture(directory/"worker-terminal-custody.json"))
         keeper_fd=pidfd_original(custody)
         report["keeper"]=custody
+        report["unit_loaded"]=loaded_original_unit(directory,bindings)
         finish=time.monotonic()+timeout+12
         cancel_sent=False
         while time.monotonic()<finish:
