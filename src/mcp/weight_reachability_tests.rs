@@ -10,16 +10,20 @@ fn request() -> ReachabilityParams {
 	graph[16..24].copy_from_slice(&1u64.to_le_bytes());
 	ReachabilityParams {
 		artifact_id: "synthetic-owner-subject".into(),
-		expected_sha256: sha.clone(), expected_profile_sha256: sha.clone(),
+		expected_sha256: sha.clone(),
+		expected_profile_sha256: sha.clone(),
 		cohort_identity: cohort::Identity {
-			code_sha256: sha.clone(), tensor_map_sha256: sha.clone(),
-			data_manifest_sha256: sha.clone(), objective_sha256: sha.clone(),
+			code_sha256: sha.clone(),
+			tensor_map_sha256: sha.clone(),
+			data_manifest_sha256: sha.clone(),
+			objective_sha256: sha.clone(),
 			dependency_manifest_sha256: sha.clone(),
 		},
 		graph_hex: graph.iter().map(|b| format!("{b:02x}")).collect(),
 		graph_sha256: digest(&graph),
 		declared_provenance: DeclaredProvenance {
-			input_manifest_sha256: sha.clone(), actions_sha256: sha.clone(),
+			input_manifest_sha256: sha.clone(),
+			actions_sha256: sha.clone(),
 			producer_source_sha256: sha,
 		},
 	}
@@ -28,11 +32,16 @@ fn request() -> ReachabilityParams {
 fn subject(p: &ReachabilityParams) -> cohort::EvaluationSubject {
 	cohort::EvaluationSubject {
 		schema: "hepta.weight.cohort-evaluation-subject.v1",
-		artifact_id: p.artifact_id.clone(), request_id: "12".repeat(32),
-		source_sha256: "34".repeat(32), target_sha256: p.expected_sha256.clone(),
-		source_size_bytes: 17592, artifact_path: "/synthetic/model.safetensors".into(),
-		identity: p.cohort_identity.clone(), restoration_of: None,
-		restored_source_sha256: None, production_eligible: false,
+		artifact_id: p.artifact_id.clone(),
+		request_id: "12".repeat(32),
+		source_sha256: "34".repeat(32),
+		target_sha256: p.expected_sha256.clone(),
+		source_size_bytes: 17592,
+		artifact_path: "/synthetic/model.safetensors".into(),
+		identity: p.cohort_identity.clone(),
+		restoration_of: None,
+		restored_source_sha256: None,
+		production_eligible: false,
 	}
 }
 
@@ -75,7 +84,7 @@ fn support_decode_bounds_allocations_but_does_not_claim_graph_semantics() {
 		let mut q = p.clone();
 		let mut bytes = graph.clone();
 		bytes[16..24].copy_from_slice(&n.to_le_bytes());
-		q.graph_hex = bytes.iter().map(|b|format!("{b:02x}")).collect();
+		q.graph_hex = bytes.iter().map(|b| format!("{b:02x}")).collect();
 		q.graph_sha256 = digest(&bytes);
 		assert!(decode_graph(&q).is_err());
 	}
@@ -148,15 +157,21 @@ fn support_loader_refuses_unqualified_profile_and_wrong_kernel_before_ffi() {
 	std::fs::write(&profile_path, &raw).unwrap();
 	std::fs::set_permissions(&profile_path, std::fs::Permissions::from_mode(0o600)).unwrap();
 	let mut installation = Installation {
-		profile_path, kernel_path, profile_sha256: digest(&raw),
+		profile_path,
+		kernel_path,
+		profile_sha256: digest(&raw),
 	};
-	let error = InstalledKernel::load(&installation, &installation.profile_sha256).err().unwrap();
+	let error = InstalledKernel::load(&installation, &installation.profile_sha256)
+		.err()
+		.unwrap();
 	assert!(error.to_string().contains("kernel SHA256 mismatch"));
 	profile["maximum_nodes"] = json!(2048);
 	let raw = serde_json::to_vec(&profile).unwrap();
 	std::fs::write(&installation.profile_path, &raw).unwrap();
 	installation.profile_sha256 = digest(&raw);
-	let error = InstalledKernel::load(&installation, &installation.profile_sha256).err().unwrap();
+	let error = InstalledKernel::load(&installation, &installation.profile_sha256)
+		.err()
+		.unwrap();
 	assert!(error.to_string().contains("qualified fixed kernel"));
 	assert!(InstalledKernel::load(&installation, &"ef".repeat(32)).is_err());
 }

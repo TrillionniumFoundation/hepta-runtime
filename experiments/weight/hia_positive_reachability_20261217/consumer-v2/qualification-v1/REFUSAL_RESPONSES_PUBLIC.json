@@ -1,0 +1,165 @@
+{
+  "scope": "Original existing calls only; graph/model request bodies omitted. Error responses are retained; no new calls ran.",
+  "calls": [
+    {
+      "ordinal": 2,
+      "label": "wrong-model",
+      "tool": "weight_cohort_reachability",
+      "session": 1,
+      "expected_refusal": true,
+      "matched_expected_refusal": true,
+      "raw_file_sha256": "299fa3ed43ae8a39288adc2de7569db5b13121c27ee0ad04600a0c5b5d80185e",
+      "raw_file_bytes": 50978,
+      "result": {
+        "content": [
+          {
+            "text": "support cohort target or retained identity mismatch",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      },
+      "rpc_error": null
+    },
+    {
+      "ordinal": 3,
+      "label": "wrong-graph-sha",
+      "tool": "weight_cohort_reachability",
+      "session": 1,
+      "expected_refusal": true,
+      "matched_expected_refusal": true,
+      "raw_file_sha256": "96f4015d50bbd7414c20be5894ad04e96aa488f3c062fa1a9f227cbfd8d31de2",
+      "raw_file_bytes": 50960,
+      "result": {
+        "content": [
+          {
+            "text": "support graph SHA256 mismatch",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      },
+      "rpc_error": null
+    },
+    {
+      "ordinal": 4,
+      "label": "forbidden-kernel-choice",
+      "tool": "weight_cohort_reachability",
+      "session": 1,
+      "expected_refusal": true,
+      "matched_expected_refusal": true,
+      "raw_file_sha256": "da3ed43c4079616bd8ce12100ef4703eb46774a8446ba4950906e3fbf926b5af",
+      "raw_file_bytes": 51187,
+      "result": {
+        "content": [
+          {
+            "text": "failed to deserialize parameters: unknown field `kernel_path`, expected one of `artifact_id`, `expected_sha256`, `expected_profile_sha256`, `cohort_identity`, `graph_hex`, `graph_sha256`, `declared_provenance`",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      },
+      "rpc_error": null
+    },
+    {
+      "ordinal": 5,
+      "label": "wrong-profile-assertion",
+      "tool": "weight_cohort_reachability",
+      "session": 1,
+      "expected_refusal": true,
+      "matched_expected_refusal": true,
+      "raw_file_sha256": "d8d9a39df717c83faaa87aab762467460de65dec7c198a0f1573fbd55712289e",
+      "raw_file_bytes": 50987,
+      "result": {
+        "content": [
+          {
+            "text": "positive-reachability profile assertion mismatch",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      },
+      "rpc_error": null
+    },
+    {
+      "ordinal": 6,
+      "label": "wrong-objective",
+      "tool": "weight_cohort_reachability",
+      "session": 1,
+      "expected_refusal": true,
+      "matched_expected_refusal": true,
+      "raw_file_sha256": "eadc2909838d7fa4064696d9c16fda92a0e3026b50d54406677783b9cc842a04",
+      "raw_file_bytes": 50982,
+      "result": {
+        "content": [
+          {
+            "text": "support cohort target or retained identity mismatch",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      },
+      "rpc_error": null
+    },
+    {
+      "ordinal": 11,
+      "label": "disabled",
+      "tool": "weight_cohort_reachability",
+      "session": 2,
+      "expected_refusal": true,
+      "matched_expected_refusal": true,
+      "raw_file_sha256": "c9f6718242a1ae3214514bc9688293e624964adf90945c3621227eb609e29a5a",
+      "raw_file_bytes": 50981,
+      "result": {
+        "content": [
+          {
+            "text": "positive-reachability HIA installation is not configured",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      },
+      "rpc_error": null
+    },
+    {
+      "ordinal": 12,
+      "label": "bad-profile",
+      "tool": "weight_cohort_reachability",
+      "session": 3,
+      "expected_refusal": true,
+      "matched_expected_refusal": true,
+      "raw_file_sha256": "4ffb6ada76bdbfebbf47d93d43125ebcd1ec28c770861e370ebd0870468b870f",
+      "raw_file_bytes": 50985,
+      "result": {
+        "content": [
+          {
+            "text": "support profile is not the qualified fixed kernel and ABI",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      },
+      "rpc_error": null
+    },
+    {
+      "ordinal": 13,
+      "label": "bad-kernel",
+      "tool": "weight_cohort_reachability",
+      "session": 4,
+      "expected_refusal": true,
+      "matched_expected_refusal": true,
+      "raw_file_sha256": "ef689b685e93c9b826cf3eeec17df8df662cf18628127af994f43db004f806af",
+      "raw_file_bytes": 50957,
+      "result": {
+        "content": [
+          {
+            "text": "support kernel SHA256 mismatch",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      },
+      "rpc_error": null
+    }
+  ]
+}

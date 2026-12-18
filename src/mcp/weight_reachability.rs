@@ -27,7 +27,10 @@ const COMPILER_SHA: &str = "4c6f28feef5fe9211087e97ea80890c4374362528b9ff173cc36
 static WORKERS: OnceLock<Arc<Semaphore>> = OnceLock::new();
 
 fn digest(bytes: &[u8]) -> String {
-	Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect()
+	Sha256::digest(bytes)
+		.iter()
+		.map(|byte| format!("{byte:02x}"))
+		.collect()
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -97,19 +100,25 @@ pub struct ReachabilityParams {
 }
 
 fn validate_request(p: &ReachabilityParams) -> Result<()> {
-	if p.artifact_id.is_empty() || p.artifact_id.len() > 128
+	if p.artifact_id.is_empty()
+		|| p.artifact_id.len() > 128
 		|| !(128..=MAX_GRAPH * 2).contains(&p.graph_hex.len())
 		|| !p.graph_hex.len().is_multiple_of(2)
 	{
 		bail!("support request identity or bounded graph extent rejected");
 	}
 	for sha in [
-		&p.expected_sha256, &p.expected_profile_sha256, &p.graph_sha256,
-		&p.cohort_identity.code_sha256, &p.cohort_identity.tensor_map_sha256,
-		&p.cohort_identity.data_manifest_sha256, &p.cohort_identity.objective_sha256,
+		&p.expected_sha256,
+		&p.expected_profile_sha256,
+		&p.graph_sha256,
+		&p.cohort_identity.code_sha256,
+		&p.cohort_identity.tensor_map_sha256,
+		&p.cohort_identity.data_manifest_sha256,
+		&p.cohort_identity.objective_sha256,
 		&p.cohort_identity.dependency_manifest_sha256,
 		&p.declared_provenance.input_manifest_sha256,
-		&p.declared_provenance.actions_sha256, &p.declared_provenance.producer_source_sha256,
+		&p.declared_provenance.actions_sha256,
+		&p.declared_provenance.producer_source_sha256,
 	] {
 		if !super::weight_config::valid_sha256(sha) {
 			bail!("support identities require exact lowercase SHA256");
@@ -120,14 +129,19 @@ fn validate_request(p: &ReachabilityParams) -> Result<()> {
 
 fn decode_graph(p: &ReachabilityParams) -> Result<(Vec<u8>, usize)> {
 	validate_request(p)?;
-	let graph = p.graph_hex.as_bytes().chunks_exact(2).map(|pair| {
-		let digit = |byte| match byte {
-			b'0'..=b'9' => Ok(byte - b'0'),
-			b'a'..=b'f' => Ok(byte - b'a' + 10),
-			_ => bail!("graph bytes require lowercase hexadecimal"),
-		};
-		Ok(digit(pair[0])? * 16 + digit(pair[1])?)
-	}).collect::<Result<Vec<u8>>>()?;
+	let graph = p
+		.graph_hex
+		.as_bytes()
+		.chunks_exact(2)
+		.map(|pair| {
+			let digit = |byte| match byte {
+				b'0'..=b'9' => Ok(byte - b'0'),
+				b'a'..=b'f' => Ok(byte - b'a' + 10),
+				_ => bail!("graph bytes require lowercase hexadecimal"),
+			};
+			Ok(digit(pair[0])? * 16 + digit(pair[1])?)
+		})
+		.collect::<Result<Vec<u8>>>()?;
 	if digest(&graph) != p.graph_sha256 {
 		bail!("support graph SHA256 mismatch");
 	}
@@ -140,7 +154,8 @@ fn decode_graph(p: &ReachabilityParams) -> Result<(Vec<u8>, usize)> {
 }
 
 fn bind_subject(p: &ReachabilityParams, subject: &cohort::EvaluationSubject) -> Result<()> {
-	if subject.artifact_id != p.artifact_id || subject.target_sha256 != p.expected_sha256
+	if subject.artifact_id != p.artifact_id
+		|| subject.target_sha256 != p.expected_sha256
 		|| subject.production_eligible
 		|| serde_json::to_value(&subject.identity)? != serde_json::to_value(&p.cohort_identity)?
 	{
@@ -168,10 +183,14 @@ impl InstalledKernel {
 		}
 		let p: Profile = serde_json::from_slice(&raw).context("typed support profile")?;
 		if p.schema != "hepta.weight.hia-positive-reachability-profile.v1"
-			|| p.abi != ABI || p.kernel_sha256 != KERNEL_SHA
-			|| p.hia_source_sha256 != SOURCE_SHA || p.compiler_closure_sha256 != COMPILER_SHA
-			|| p.maximum_nodes != MAX_NODES || p.maximum_edges != MAX_EDGES
-			|| p.maximum_graph_bytes != MAX_GRAPH || p.maximum_output_bytes != MAX_OUTPUT
+			|| p.abi != ABI
+			|| p.kernel_sha256 != KERNEL_SHA
+			|| p.hia_source_sha256 != SOURCE_SHA
+			|| p.compiler_closure_sha256 != COMPILER_SHA
+			|| p.maximum_nodes != MAX_NODES
+			|| p.maximum_edges != MAX_EDGES
+			|| p.maximum_graph_bytes != MAX_GRAPH
+			|| p.maximum_output_bytes != MAX_OUTPUT
 		{
 			bail!("support profile is not the qualified fixed kernel and ABI");
 		}
@@ -179,7 +198,10 @@ impl InstalledKernel {
 		if digest(&bytes) != KERNEL_SHA {
 			bail!("support kernel SHA256 mismatch");
 		}
-		Ok(Self { profile_sha256: expected_profile.to_owned(), bytes })
+		Ok(Self {
+			profile_sha256: expected_profile.to_owned(),
+			bytes,
+		})
 	}
 
 	#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
@@ -196,10 +218,13 @@ impl InstalledKernel {
 		let fd = unsafe {
 			libc::memfd_create(name.as_ptr(), libc::MFD_CLOEXEC | libc::MFD_ALLOW_SEALING)
 		};
-		if fd < 0 { return Err(std::io::Error::last_os_error().into()); }
+		if fd < 0 {
+			return Err(std::io::Error::last_os_error().into());
+		}
 		let mut file = unsafe { std::fs::File::from_raw_fd(fd) };
 		file.write_all(&self.bytes)?;
-		let seals = libc::F_SEAL_WRITE | libc::F_SEAL_GROW | libc::F_SEAL_SHRINK | libc::F_SEAL_SEAL;
+		let seals =
+			libc::F_SEAL_WRITE | libc::F_SEAL_GROW | libc::F_SEAL_SHRINK | libc::F_SEAL_SEAL;
 		if unsafe { libc::fcntl(file.as_raw_fd(), libc::F_ADD_SEALS, seals) } != 0 {
 			return Err(std::io::Error::last_os_error().into());
 		}
@@ -207,21 +232,33 @@ impl InstalledKernel {
 		let path = CString::new(format!("/proc/self/fd/{}", file.as_raw_fd()))?;
 		struct Handle(*mut libc::c_void);
 		impl Drop for Handle {
-			fn drop(&mut self) { unsafe { libc::dlclose(self.0); } }
+			fn drop(&mut self) {
+				unsafe {
+					libc::dlclose(self.0);
+				}
+			}
 		}
 		let raw = unsafe { libc::dlopen(path.as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL) };
-		if raw.is_null() { bail!("sealed support artifact could not be loaded"); }
+		if raw.is_null() {
+			bail!("sealed support artifact could not be loaded");
+		}
 		let handle = Handle(raw);
 		let symbol = CString::new("hia_positive_reachability_v1")?;
 		let raw_symbol = unsafe { libc::dlsym(handle.0, symbol.as_ptr()) };
-		if raw_symbol.is_null() { bail!("support artifact lacks its fixed borrowed ABI"); }
+		if raw_symbol.is_null() {
+			bail!("support artifact lacks its fixed borrowed ABI");
+		}
 		type Function = unsafe extern "C" fn(*const u8, u64, *mut u8, u64) -> u64;
 		let function: Function = unsafe { std::mem::transmute(raw_symbol) };
 		// Only fixed qualified code receives live disjoint owned allocations.
 		// Callers cannot supply pointers, symbols, paths, kernels or backends.
 		let status = unsafe {
-			function(input.as_mut_ptr().add(32), graph.len() as u64,
-				output.as_mut_ptr().add(32), n as u64)
+			function(
+				input.as_mut_ptr().add(32),
+				graph.len() as u64,
+				output.as_mut_ptr().add(32),
+				n as u64,
+			)
 		};
 		drop(handle);
 		drop(file);
@@ -247,10 +284,10 @@ fn guarded(payload: &[u8]) -> Vec<u8> {
 #[cfg(any(all(target_os = "linux", target_arch = "x86_64"), test))]
 fn verify_buffers(graph: &[u8], input: &[u8], output: &[u8], n: usize, status: u64) -> Result<()> {
 	let canaries = |bytes: &[u8], size: usize| {
-		bytes.len() == size + 64 && bytes[..32] == [0xd3; 32]
-			&& bytes[32 + size..] == [0x7b; 32]
+		bytes.len() == size + 64 && bytes[..32] == [0xd3; 32] && bytes[32 + size..] == [0x7b; 32]
 	};
-	if !canaries(input, graph.len()) || !canaries(output, n)
+	if !canaries(input, graph.len())
+		|| !canaries(output, n)
 		|| input[32..32 + graph.len()] != *graph
 	{
 		bail!("support call changed an input or guard byte");
@@ -281,15 +318,21 @@ fn verify_success(graph: &[u8], nodes: usize, output: &[u8]) -> Result<()> {
 }
 
 fn evaluate_snapshot(
-	p: ReachabilityParams, subject: cohort::EvaluationSubject, installation: Installation,
+	p: ReachabilityParams,
+	subject: cohort::EvaluationSubject,
+	installation: Installation,
 ) -> Result<Value> {
 	bind_subject(&p, &subject)?;
 	let (graph, nodes) = decode_graph(&p)?;
 	let kernel = InstalledKernel::load(&installation, &p.expected_profile_sha256)?;
-	if digest(&kernel.bytes) != KERNEL_SHA { bail!("retained support artifact changed"); }
+	if digest(&kernel.bytes) != KERNEL_SHA {
+		bail!("retained support artifact changed");
+	}
 	let (status, output) = kernel.call(&graph, nodes.div_ceil(8))?;
 	let valid = status == 0;
-	if valid { verify_success(&graph, nodes, &output)?; }
+	if valid {
+		verify_success(&graph, nodes, &output)?;
+	}
 	let request_sha256 = digest(&serde_json::to_vec(&p)?);
 	let source_pins = json!({
 		"consumer":digest(include_bytes!("weight_reachability.rs")),
@@ -339,23 +382,29 @@ fn evaluate_snapshot(
 pub async fn evaluate(params: ReachabilityParams) -> Result<String> {
 	validate_request(&params)?;
 	let config = super::runtime::runtime_config()?;
-	let installation = config.weight_reachability_hia.clone()
+	let installation = config
+		.weight_reachability_hia
+		.clone()
 		.context("positive-reachability HIA installation is not configured")?;
 	installation.validate()?;
 	if installation.profile_sha256 != params.expected_profile_sha256 {
 		bail!("positive-reachability profile assertion mismatch");
 	}
-	let permit = WORKERS.get_or_init(|| Arc::new(Semaphore::new(1))).clone()
-		.try_acquire_owned().map_err(|_| anyhow!("positive-reachability worker is busy"))?;
+	let permit = WORKERS
+		.get_or_init(|| Arc::new(Semaphore::new(1)))
+		.clone()
+		.try_acquire_owned()
+		.map_err(|_| anyhow!("positive-reachability worker is busy"))?;
 	let task = tokio::spawn(async move {
 		let _permit = permit;
 		let subject = cohort::evaluation_subject(&params.artifact_id).await?;
 		bind_subject(&params, &subject)?;
 		let artifact_id = params.artifact_id.clone();
 		let before = serde_json::to_vec(&subject)?;
-		let mut result = tokio::task::spawn_blocking(move || {
-			evaluate_snapshot(params, subject, installation)
-		}).await.context("positive-reachability worker failed")??;
+		let mut result =
+			tokio::task::spawn_blocking(move || evaluate_snapshot(params, subject, installation))
+				.await
+				.context("positive-reachability worker failed")??;
 		let after = cohort::evaluation_subject(&artifact_id).await?;
 		if serde_json::to_vec(&after)? != before {
 			bail!("cohort subject changed during the read-only support check");
