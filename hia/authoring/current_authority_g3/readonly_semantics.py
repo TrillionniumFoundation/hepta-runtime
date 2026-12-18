@@ -689,7 +689,7 @@ class SemanticEvidence:
         kernel=self.q.kernel_evidence(self.root/'os-source',self.root/'os/kernel',probe['executable']['sha256'])
         transport=self.q.transport_evidence(self.root/'os-source',self.root/'os/transport',
             composition['executable_sha256'],self.root/'controller')
-        packer=self.q.packer_evidence(self.root/'cache-source/tests/hia_native',self.root/'packer.json',composition)
+        packer=self.q.packer_evidence(self.root/'cache-source',self.root/'packer.json',composition)
         clear=self.clear()
         self.serial.recheck(); self.cache.recheck(); self.owner._recheck(); self.packing_owner._recheck()
         return {'schema':'hia.current-authority-offline-semantic-evidence.v1','status':'PASS',

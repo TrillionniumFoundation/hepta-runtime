@@ -1,0 +1,34 @@
+Traceback (most recent call last):
+  File "<string>", line 5, in <module>
+    exec(compile(r,p,"exec",dont_inherit=True),{"__name__":"__main__","__file__":p})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantic-fe512d82-823d2451-r5/semantic-reader.py", line 1004, in <module>
+    if __name__=='__main__': main()
+                             ~~~~^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantic-fe512d82-823d2451-r5/semantic-reader.py", line 998, in main
+    else:result=driver.read_capture(args.capture,args.capture/'source',args.source_sha256)
+                ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantic-fe512d82-823d2451-r5/semantic-reader.py", line 948, in read_capture
+    return self.capsule.read_semantics(capture,pins_sha,action,observation=observation)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-capture-fe512d82-new-origin-r3/capture/collector-source/readonly_capsule.py", line 409, in read_semantics
+    result = action(view)
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantic-fe512d82-823d2451-r5/semantic-reader.py", line 944, in action
+    result=state.evaluate()
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantic-fe512d82-823d2451-r5/semantic-reader.py", line 692, in evaluate
+    packer=self.q.packer_evidence(self.root/'cache-source/tests/hia_native',self.root/'packer.json',composition)
+  File "<whole-captured-cache-qualification-functions>", line 667, in packer_evidence
+  File "<whole-captured-cache-qualification-functions>", line 135, in suite_report
+  File "<whole-captured-cache-qualification-functions>", line 99, in sha
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantic-fe512d82-823d2451-r5/semantic-reader.py", line 255, in read
+    return self.view.read_path(Path(path).absolute())
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-capture-fe512d82-new-origin-r3/capture/collector-source/readonly_capsule.py", line 375, in read_path
+    return self.read(path.relative_to(self.root).as_posix())
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-capture-fe512d82-new-origin-r3/capture/collector-source/readonly_capsule.py", line 360, in read
+    require(name in self.names, "file is outside the capsule")
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-capture-fe512d82-new-origin-r3/capture/collector-source/readonly_capsule.py", line 24, in require
+    raise ValueError(message)
+ValueError: file is outside the capsule

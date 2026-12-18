@@ -502,5 +502,32 @@ class CurrentFixtureReaderTests(unittest.TestCase):
                 data[path]=program.encoded(m)
             with self.subTest(kind=kind),self.assertRaises((ValueError,KeyError)):ns['inspect_loaded'](*args)
 
+    def test_original_packer_suite_reads_all_seven_paths_from_complete_source_root(self):
+        definitions={n.targets[0].id:ast.literal_eval(n.value) for n in ast.parse(self.raw).body
+            if isinstance(n,ast.Assign) and len(n.targets)==1 and isinstance(n.targets[0],ast.Name)
+            and n.targets[0].id in ('PACKER_SOURCES','PACKER_COUNTS')}
+        root=Path('/capture/cache-source');report_path=Path('/capture/packer.json')
+        artifact={'compiler_image_sha256':'1'*64,'manifest_sha256':'2'*64,'executable_sha256':'3'*64}
+        data={root/name:('complete '+name).encode() for name in definitions['PACKER_SOURCES']}
+        report={'status':'PASS','schema':'hepta.runtime.authority-packer.tests.v1','tests_run':4,'expected_tests':4,
+            'failures':0,'errors':0,'skipped':0,'expected_failures':0,'unexpected_successes':0,'counts_match':True,
+            'counts':definitions['PACKER_COUNTS'],'expected_counts':definitions['PACKER_COUNTS'],
+            'sources':{name:program.pin(data[root/name])['sha256'] for name in definitions['PACKER_SOURCES']},
+            'compiler_commit':'current-compiler','compiler_sha256':'1'*64,'manifest_sha256':'2'*64,
+            'executable_sha256':'3'*64,'profile_sha256':'4'*64,'whole_runtime_replaced':False}
+        data[report_path]=program.encoded(report);seen=[]
+        def read(path):seen.append(path);return data[path]
+        ns={'json':json,'hashlib':hashlib,'read':read,'object_at':lambda path:json.loads(read(path)),
+            'HEPTA_COMMIT':'current-compiler','PROFILE_SHA':'4'*64,**definitions}
+        entropy=(SOURCE/program.RET/'scripts/hia_native_entropy_qualification.py').read_bytes()
+        program.functions(entropy,('completion','digest'),ns,'<original-strict-completion>')
+        program.functions(self.raw,('require','same','json_bytes','sha','suite_report','packer_evidence'),ns,'<original-packer-reader>')
+        result=ns['packer_evidence'](root,report_path,artifact)
+        self.assertEqual(result['status'],'PASS')
+        self.assertTrue(all(root/name in seen for name in definitions['PACKER_SOURCES']))
+        with self.assertRaises(KeyError):ns['packer_evidence'](root/'tests/hia_native',report_path,artifact)
+        data[root/'scripts/hia_native_authority_build.py']=b'changed complete builder source'
+        with self.assertRaisesRegex(ValueError,'source identity'):ns['packer_evidence'](root,report_path,artifact)
+
 
 if __name__=='__main__':unittest.main()
