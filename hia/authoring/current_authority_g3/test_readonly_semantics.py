@@ -3,6 +3,9 @@ from __future__ import annotations
 import ast
 import concurrent.futures
 import hashlib
+import copy
+import json
+import re
 import os
 from pathlib import Path
 import sys
@@ -360,6 +363,144 @@ class AuthorityIdentityProjectionTests(unittest.TestCase):
         out,proof=program.derive(raw,[('old value','new value')])
         self.assertEqual(out,b'whole non-Python: new value\n')
         self.assertEqual(proof['complete_unchanged_functions'],[])
+
+
+class CurrentFixtureReaderTests(unittest.TestCase):
+    def setUp(self):
+        retained=SOURCE/program.RET
+        self.raw=(retained/'scripts/hia_native_authority_qualification.py').read_bytes()
+        self.fixture=(retained/'tests/hia_native/scope_entropy_fixture.hepta').read_bytes()
+        self.harness=(retained/'tests/hia_native/authority_native_harness.py').read_bytes()
+        self.image=b'complete current fixture image bytes!'
+        self.projected,self.relation=program.entropy_fixture_projection(self.raw,self.fixture,self.image)
+
+    def direct(self):
+        profile={'compiler_sha256':'5'*64,'members':[]};members=[]
+        root=Path('/fixture')
+        for i in range(9):
+            effective={'id':i,'name':'member-'+str(i),'source_sha256':str(i)*64,'flags':0,'call_mask':0,
+                       'input_capacity':48,'output_capacity':128,'workspace_capacity':128}
+            profile['members'].append(dict(effective,image_sha256='a'*64,image_bytes=37))
+            if i==7:
+                effective=dict(effective,name='scope-entropy-fixture',source_sha256=program.pin(self.fixture)['sha256'])
+            members.append({'id':i,'manifest_sha256':'b'*64,'source_sha256':effective['source_sha256'],
+                'image_sha256':program.pin(self.image)['sha256'] if i==7 else 'a'*64,
+                'image_bytes':len(self.image) if i==7 else 37,'compiler_commit':'current-compiler',
+                'compiler_sha256':'5'*64,'effective_profile':effective})
+        hashes={root/'native/authority_profile.json':'6'*64,
+                root/'tests/hia_native/scope_entropy_fixture.hepta':program.pin(self.fixture)['sha256']}
+        ns={'re':re,'json':json,'PROFILE_SHA':'6'*64,'HEPTA_COMMIT':'current-compiler',
+            'sha':lambda path:hashes[path],'object_at':lambda path:profile}
+        program.functions(self.projected,('require','same','json_bytes','integer','hex_digest','direct_loaded_evidence'),ns,'<original-fixture-reader>')
+        observation={'schema':'hepta.runtime.authority.loaded-fixture.v1','authority_profile_sha256':'6'*64,
+            'fixture_entropy':True,'fixture_scope_manifest_sha256':'7'*64,'members':members}
+        return ns,root,observation
+
+    def test_whole_source_inverse_and_only_two_identity_constants(self):
+        raw=self.projected
+        for before,after in reversed(self.relation['edits']):raw=raw.replace(after.encode(),before.encode())
+        self.assertEqual(raw,self.raw)
+        self.assertTrue(self.relation['complete_original_nonidentity_function_ast_exact'])
+        self.assertEqual(self.relation['actual_complete_fixture_image'],program.pin(self.image))
+
+    def test_actual_original_direct_reader_accepts_current_fixture(self):
+        ns,root,observation=self.direct()
+        self.assertIs(ns['direct_loaded_evidence'](root,observation),observation)
+
+    def test_old_fixture_or_changed_length_is_still_refused(self):
+        for key,value in (('image_sha256','e7fd77ba95a5f8ad13de09e1e06455437002b8305b5533b4f9ba9d7a97ed632d'),
+                          ('image_bytes',22396)):
+            ns,root,observation=self.direct();observation['members'][7][key]=value
+            with self.subTest(key=key),self.assertRaisesRegex(ValueError,'direct native'):
+                ns['direct_loaded_evidence'](root,observation)
+
+    def test_all_original_field_compiler_and_capability_refusals_remain(self):
+        changes=(('compiler_commit','foreign'),('compiler_sha256','6'*64),('source_sha256','0'*64),
+                 ('manifest_sha256','not-a-digest'),('id',False),('extra',1))
+        for key,value in changes:
+            ns,root,observation=self.direct();observation['members'][7][key]=value
+            with self.subTest(key=key),self.assertRaises(ValueError):ns['direct_loaded_evidence'](root,observation)
+        ns,root,observation=self.direct();observation['members'][7]['effective_profile']['call_mask']=1
+        with self.assertRaisesRegex(ValueError,'effective buffer/call'):ns['direct_loaded_evidence'](root,observation)
+
+    def test_incomplete_fixture_bytes_and_wrong_source_refused(self):
+        for source,image in ((b'foreign source',self.image),(self.fixture,b''),(self.fixture,'text'),(self.fixture,bytes((1<<20)+1))):
+            with self.subTest(source=source[:20],length=len(image)),self.assertRaisesRegex(ValueError,'complete original fixture'):
+                program.entropy_fixture_projection(self.raw,source,image)
+
+    def test_changed_original_identity_anchor_cannot_be_reinterpreted(self):
+        changed=self.raw.replace(b"row['image_bytes'] == 22396",b"row['image_bytes'] >= 22396")
+        with self.assertRaisesRegex(ValueError,'one complete explicit reader boundary'):
+            program.entropy_fixture_projection(changed,self.fixture,self.image)
+
+    def test_harness_six_reads_have_whole_source_inverse(self):
+        raw,proof=program.loaded_harness_projection(self.harness)
+        for before,after in reversed(proof['edits']):raw=raw.replace(after.encode(),before.encode())
+        self.assertEqual(raw,self.harness);self.assertEqual(proof['actual_reads'],6)
+        self.assertTrue(proof['complete_original_nonread_ast_exact'])
+
+    def test_missing_harness_read_boundary_is_refused(self):
+        with self.assertRaisesRegex(ValueError,'one complete explicit reader boundary'):
+            program.loaded_harness_projection(self.harness.replace(b'scope_path.read_bytes()',b'scope_path.read_text()'))
+
+    def harness_fixture(self):
+        root=Path('/original/source');composition=Path('/original/composition');scope=Path('/original/scope')
+        data={};profile={'compiler_commit':'current-compiler','compiler_sha256':'5'*64,'members':[]}
+        effective=[]
+        for i in range(9):
+            source=self.fixture if i==7 else ('whole source '+str(i)).encode()
+            image=self.image if i==7 else ('whole image '+str(i)).encode()
+            name='tests/hia_native/scope_entropy_fixture.hepta' if i==7 else 'native/source-'+str(i)+'.hepta'
+            row={'id':i,'name':'member-'+str(i),'source':name,'source_sha256':program.pin(source)['sha256'],
+                 'image_sha256':program.pin(image)['sha256'],'image_bytes':len(image),'flags':0,'call_mask':0,
+                 'input_capacity':48,'output_capacity':128,'workspace_capacity':128}
+            profile['members'].append(row);data[root/name]=source
+            cap={k:row[k] for k in ('id','name','source_sha256','flags','call_mask','input_capacity','output_capacity','workspace_capacity')}
+            if i==7:cap['name']='scope-entropy-fixture'
+            effective.append(cap)
+            folder=composition if i in (0,8) else scope
+            metadata={'schema':'hepta.runtime.native-module.v1','abi':'hepta.runtime.borrowed-bytes.linux-x86_64.v1',
+                'target':'linux-x86_64','compiler_commit':'current-compiler','compiler_sha256':'5'*64,
+                'input_capacity':8<<20,'output_capacity':8<<20,'workspace_capacity':32<<20,'standalone':None,
+                'source':'source-'+str(i)+'.hepta','image':'image-'+str(i)+'.bin',
+                'source_sha256':row['source_sha256'],'image_sha256':row['image_sha256']}
+            data[folder/metadata['source']]=source;data[folder/metadata['image']]=image
+            data[folder/('module_'+str(i).zfill(2)+'.json')]=program.encoded(metadata)
+        profile_raw=program.encoded(profile);data[root/'native/authority_profile.json']=profile_raw
+        scoped=[dict(row) for row in effective[:8]]
+        scoped[0].update(name='scope-hex-fixture',call_mask=192,source_sha256='b4a6aab4cb9657db2c3cd3879ab2492565d636c6cbfeb345e4d81ad7a6713eb5')
+        scoped[3]['output_capacity']=32
+        children=[{}]
+        for i in range(1,8):
+            path=scope/('module_'+str(i).zfill(2)+'.json');m=json.loads(data[path])
+            children.append({'manifest':path.name,'manifest_sha256':program.pin(data[path])['sha256'],
+                'source_sha256':m['source_sha256'],'image_sha256':m['image_sha256']})
+        data[scope/'manifest.json']=program.encoded({'schema':'hepta.runtime.native-composition.v1',
+            'members':children,'profile':scoped,'compiler_commit':'current-compiler','compiler_sha256':'5'*64})
+        raw=self.harness.replace(b'1bc46dd775110425c5350efa66cc1ccef3d393cd190a335e6717e013b369e367',program.pin(profile_raw)['sha256'].encode())
+        raw=raw.replace(b'e7fd77ba95a5f8ad13de09e1e06455437002b8305b5533b4f9ba9d7a97ed632d',program.pin(self.image)['sha256'].encode())
+        projected,_=program.loaded_harness_projection(raw);reads=[]
+        def read(path):reads.append(path);return data[path]
+        ns={'ROOT':root,'Path':Path,'hashlib':hashlib,'json':json,'read_captured':read}
+        program.functions(projected,('sha','inspect_loaded'),ns,'<captured-harness-data-fixture>')
+        return ns,data,reads,(composition/'module_00.json',composition/'module_08.json',scope/'manifest.json')
+
+    def test_full_original_loaded_inspector_reconstructs_nine_from_complete_bytes(self):
+        ns,data,reads,args=self.harness_fixture()
+        paths,profile,observation=ns['inspect_loaded'](*args)
+        self.assertEqual(len(paths),9);self.assertEqual(len(observation['members']),9)
+        self.assertEqual(observation['members'][7]['image_sha256'],program.pin(self.image)['sha256'])
+        self.assertEqual(observation['members'][7]['image_bytes'],len(self.image))
+        self.assertGreater(len(reads),30);self.assertTrue(all(path in data for path in reads))
+
+    def test_changed_loaded_image_or_manifest_is_not_accepted_from_report(self):
+        for kind in ('image','manifest','escape'):
+            ns,data,reads,args=self.harness_fixture();path=Path('/original/scope/module_07.json')
+            if kind=='image':data[path.parent/'image-7.bin']=b'changed whole image'
+            else:
+                m=json.loads(data[path]);m['source']='../outside' if kind=='escape' else 'absent-source.hepta'
+                data[path]=program.encoded(m)
+            with self.subTest(kind=kind),self.assertRaises((ValueError,KeyError)):ns['inspect_loaded'](*args)
 
 
 if __name__=='__main__':unittest.main()

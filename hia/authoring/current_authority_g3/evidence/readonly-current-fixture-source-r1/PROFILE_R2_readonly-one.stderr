@@ -1,0 +1,23 @@
+Traceback (most recent call last):
+  File "<string>", line 24, in <module>
+    exec(compile(r,p,"exec",dont_inherit=True),{"__name__":"__main__","__file__":p})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantic-profile-fe512d82-9cacb076-r2/semantic-reader.py", line 905, in <module>
+    if __name__=='__main__': main()
+                             ~~~~^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantic-profile-fe512d82-9cacb076-r2/semantic-reader.py", line 899, in main
+    else:result=driver.read_capture(args.capture,args.capture/'source',args.source_sha256)
+                ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantic-profile-fe512d82-9cacb076-r2/semantic-reader.py", line 849, in read_capture
+    return self.capsule.read_semantics(capture,pins_sha,action,observation=observation)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-capture-fe512d82-new-origin-r3/capture/collector-source/readonly_capsule.py", line 409, in read_semantics
+    result = action(view)
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantic-profile-fe512d82-9cacb076-r2/semantic-reader.py", line 845, in action
+    result=state.evaluate()
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantic-profile-fe512d82-9cacb076-r2/semantic-reader.py", line 588, in evaluate
+    controller=self.q.controller_evidence(self.root/'controller-source',self.root/'controller')
+  File "<whole-captured-cache-qualification-functions>", line 372, in controller_evidence
+  File "<whole-captured-cache-qualification-functions>", line 330, in direct_loaded_evidence
+  File "<whole-captured-cache-qualification-functions>", line 87, in require
+ValueError: authority evidence: direct native source/image/compiler differs

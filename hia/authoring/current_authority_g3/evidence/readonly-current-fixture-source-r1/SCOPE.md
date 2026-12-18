@@ -1,0 +1,7 @@
+# Current fixture identity and complete loaded cohort
+
+The recovered R2 diagnostic process actually failed after 29.28506076335907 seconds. Its original sixty-second reader reached the controller's unchanged direct-loaded reader, which still selected the historical fixture image e7fd77ba/22396 bytes. No timeout, HIA target, Rust target, original sixteen mutations or four-gate pass is inferred.
+
+The actual complete twelve-producer cache already binds the original cf33465a fixture source to its current 20647-byte image 6c133696. The new source explicitly derives only the two image identity constants in the direct reader, preserves every nonidentity AST condition and keeps a whole-source inverse. It independently reconstructs all nine observed manifests, complete source/image bytes and effective capabilities using the actual already-derived controller harness. Six explicit reads enter the captured data boundary; the complete nonread AST and whole source remain invertible.
+
+All 148 source controls passed, with zero skips or expected/unexpected failures. The first fixture test run lacked the original json_bytes helper in its test-only namespace; its complete failed report/log is retained, and the source fixture now executes that original helper. The actual full semantic reader remains pending. These changes do not update the frozen runtime, compiler, original capsule or past native receipts.

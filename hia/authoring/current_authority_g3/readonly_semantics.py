@@ -167,6 +167,63 @@ def authority_identity_projection(raw, packer, provenance):
     return projected,proof
 
 
+def entropy_fixture_projection(raw, source, image):
+    """Select the already admitted full current fixture in the old reader."""
+    require(type(source) is bytes and pin(source)['sha256'] ==
+            'cf33465aa3e26fde3e7c28d092f566000d2e0e01eb824cfbc4bf8f9325b23675'
+            and type(image) is bytes and 0 < len(image) <= 1 << 20,
+            'complete original fixture source and admitted image required')
+    edits = [
+        ("image_sha = 'e7fd77ba95a5f8ad13de09e1e06455437002b8305b5533b4f9ba9d7a97ed632d' if index == 7 else profile['members'][index]['image_sha256']",
+         "image_sha = " + repr(pin(image)['sha256']) + " if index == 7 else profile['members'][index]['image_sha256']"),
+        ("require(row['image_bytes'] == 22396, 'direct native fixture image length differs')",
+         "require(row['image_bytes'] == " + str(len(image)) + ", 'direct native fixture image length differs')")]
+    names=tuple(n.name for n in ast.parse(raw).body
+                if isinstance(n,ast.FunctionDef) and n.name!='direct_loaded_evidence')
+    result,proof=derive(raw,edits,names)
+    old=next(n for n in ast.parse(raw).body if isinstance(n,ast.FunctionDef) and n.name=='direct_loaded_evidence')
+    new=next(n for n in ast.parse(result).body if isinstance(n,ast.FunctionDef) and n.name=='direct_loaded_evidence')
+    normalized=copy.deepcopy(new);changed=[]
+    for node in ast.walk(normalized):
+        if isinstance(node,ast.Constant) and type(node.value) is str and node.value==pin(image)['sha256']:
+            changed.append('image');node.value='e7fd77ba95a5f8ad13de09e1e06455437002b8305b5533b4f9ba9d7a97ed632d'
+        elif isinstance(node,ast.Constant) and type(node.value) is int and node.value==len(image):
+            changed.append('length');node.value=22396
+    require(sorted(changed)==['image','length'] and
+            ast.dump(old,include_attributes=False)==ast.dump(normalized,include_attributes=False),
+            'fixture projection changed an original nonidentity condition')
+    proof.update(actual_complete_original_fixture_source=pin(source),actual_complete_fixture_image=pin(image),
+                 only_two_fixture_identity_constants_changed=True,
+                 complete_original_nonidentity_function_ast_exact=True)
+    return result,proof
+
+
+def loaded_harness_projection(raw):
+    """Keep complete loaded-image semantics and route six reads to the capsule."""
+    paths=("(ROOT / 'native/authority_profile.json')",'scope_path','path',
+           "(path.parent / metadata['source'])","(path.parent / metadata['image'])",'(ROOT / source_name)')
+    edits=[(path+'.read_bytes()','read_captured('+path+')') for path in paths]
+    result,proof=derive(raw,edits)
+    old,new=ast.parse(raw),ast.parse(result)
+    methods=[n for n in new.body if isinstance(n,ast.FunctionDef) and n.name=='inspect_loaded']
+    require(len(methods)==1,'one complete original loaded-image inspector required')
+    restored=copy.deepcopy(new)
+    class RestoreReads(ast.NodeTransformer):
+        def __init__(self):self.count=0
+        def visit_Call(self,node):
+            node=self.generic_visit(node)
+            if isinstance(node.func,ast.Name) and node.func.id=='read_captured':
+                require(len(node.args)==1 and not node.keywords,'one original complete file read required')
+                self.count+=1
+                return ast.copy_location(ast.Call(func=ast.Attribute(value=node.args[0],attr='read_bytes',ctx=ast.Load()),args=[],keywords=[]),node)
+            return node
+    restore=RestoreReads();restored=restore.visit(restored)
+    require(restore.count==6 and ast.dump(old,include_attributes=False)==ast.dump(restored,include_attributes=False),
+            'loaded-image inspector changed a non-read boundary')
+    proof.update(complete_original_nonread_ast_exact=True,actual_reads=6,native_mapping_authority=False)
+    return result,proof
+
+
 class SemanticEvidence:
     def __init__(self, driver, view):
         self.driver, self.view = driver, view
@@ -360,6 +417,11 @@ class SemanticEvidence:
         require(packer==self.cache.packer_source and provenance==encoded(self.cache.provenance),
                 'actual fully reconstructed cache packer or provenance differs')
         projected,identity_relation=authority_identity_projection(raw,packer,provenance)
+        fixture=self.cache.by_source['tests/hia_native/scope_entropy_fixture.hepta']
+        require(fixture['source']==self.bound(RET+'/tests/hia_native/scope_entropy_fixture.hepta')
+                ==self.cache.source_view['tests/hia_native/scope_entropy_fixture.hepta'],
+                'complete current entropy fixture is not the original captured source')
+        projected,fixture_relation=entropy_fixture_projection(projected,fixture['source'],fixture['image'])
         entropy = self.driver.entropy
         namespace = {'Counter':Counter,'Path':Path,'gzip':gzip,'hashlib':hashlib,'json':json,
             're':re,'struct':struct,'tomllib':tomllib,'HEPTA_COMMIT':self.metadata['hepta_source']['commit'],
@@ -378,6 +440,7 @@ class SemanticEvidence:
             'complete_unchanged_functions':{name:pin(ast.get_source_segment(original.decode(),node(original,name)).encode()) for name in retained},
             'source_view_complete_original_inverse':self.cache.view_relations['qualification_profile'],
             'offline_current_member_identity_projection':identity_relation,
+            'offline_current_entropy_fixture_identity_projection':fixture_relation,
             'compiled_member_boundary':'all twelve actual cold producers plus exact compatibility copies',
             'single_cold_image_identity_scope':'actual-twelve-cold-b3-cache-members-only'}
         return q
@@ -582,10 +645,46 @@ class SemanticEvidence:
             'all_four_complete_cold_producers_read':True,'reexecuted_mutations':False}
         return result
 
+    def controller(self):
+        raw=self.cache.source_view['tests/hia_native/authority_native_harness.py']
+        require(self.read(self.root/'controller-source/tests/hia_native/authority_native_harness.py')==raw,
+                'complete actually executed controller harness differs')
+        projected,relation=loaded_harness_projection(raw)
+        namespace={'ROOT':self.cache.folder/'source-view','Path':Path,'hashlib':hashlib,
+                   'json':json,'read_captured':self.paths.read}
+        source_functions=functions(projected,('sha','inspect_loaded'),namespace,
+                                   '<whole-current-controller-loaded-readback>')
+        manifest=self.cache.composition_manifest
+        paths,profile,expected=namespace['inspect_loaded'](
+            manifest.parent/'module_00.json',manifest.parent/'module_08.json',
+            self.cache.folder/'scope-fixture/manifest.json')
+        require(len(paths)==len(profile)==len(expected['members'])==9,
+                'all nine actual controller-loaded members required')
+        for index,path in enumerate(paths):
+            actual=self.paths.read(path)
+            metadata=json.loads(actual,object_pairs_hook=self.driver.capsule.unique)
+            name='tests/hia_native/scope_entropy_fixture.hepta' if index==7 else self.cache.profile['members'][index]['source']
+            product=self.cache.by_source[name]
+            require(self.paths.read(path.parent/metadata['source'])==product['source']
+                    and self.paths.read(path.parent/metadata['image'])==product['image']
+                    and pin(actual)['sha256']==expected['members'][index]['manifest_sha256'],
+                    'actual controller-loaded artifact differs from its complete producer')
+        actual=self.document(self.root/'controller/native-corpus.json')['native_report']['loaded_artifacts']
+        require(encoded(actual)==encoded(expected),
+                'actual controller observation differs from the independently reconstructed loaded cohort')
+        result=self.q.controller_evidence(self.root/'controller-source',self.root/'controller')
+        require(encoded(result['loaded_artifacts'])==encoded(expected),
+                'original controller reader changed the complete loaded cohort')
+        self.relations['complete_controller_loaded_cohort']={'offline_reads':relation,
+            'complete_original_loaded_function_sources':source_functions,
+            'actual_complete_loaded_observation':expected,'same_complete_twelve_producer_cache':True,
+            'nineteen_role_installation_qualified':False}
+        return result
+
     def evaluate(self):
         original=self.original_reference()
         self.cohorts(); composition=self.composition(); self.source_views()
-        controller=self.q.controller_evidence(self.root/'controller-source',self.root/'controller')
+        controller=self.controller()
         probe=self.os_probe()
         kernel=self.q.kernel_evidence(self.root/'os-source',self.root/'os/kernel',probe['executable']['sha256'])
         transport=self.q.transport_evidence(self.root/'os-source',self.root/'os/transport',
