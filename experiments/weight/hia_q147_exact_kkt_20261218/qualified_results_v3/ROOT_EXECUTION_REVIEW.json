@@ -1,0 +1,62 @@
+{
+  "schema": "hepta.hia-kkt.root-execution-review.v3",
+  "reviewer": "root",
+  "created_unix": 1797620873.5109868,
+  "status": "APPROVED_EXACT_FROZEN_REQUEST_ONCE",
+  "protocol_sha256": "6137748945f6c050a0166561c390617844fc66125ea2f48915331e395233040e",
+  "request_sha256": "fbccfe185c61007bf3d7d91f818d5ec2e18af8fbf42eb1a0481c98006c609494",
+  "review_scope": "Root prior complete v2 Python/math/ABI review, full minimal native-source diff, full worker/launcher reuse diff, complete new6748-byte reuse_frozen.py, amendment, request and all protocol changes. Root does not claim a separate full line-by-line review of expanded v3 HIA.",
+  "semantic_changes": "Only internal finite-word comparator gains unused readbuf context, passed at its two call sites. Comparison arithmetic/acceptance predicates unchanged.",
+  "changed_source_files": [
+    "kkt_math.py",
+    "kkt_worker.py",
+    "launch_once.py",
+    "q147_exact_kkt.generation.json",
+    "q147_exact_kkt.hepta"
+  ],
+  "new_source_file": "reuse_frozen.py",
+  "identity_checks": {
+    "source_files": 17,
+    "compiler_files": 52,
+    "retained_files": 65,
+    "original_evidence_files": 5,
+    "host_files": 5,
+    "all_pins_verified": true,
+    "archive_members": 157,
+    "all_archive_contents_verified": 156,
+    "original_compiler_evidence_host_pins_unchanged": true,
+    "execution_root_absent": true
+  },
+  "reuse_checks": [
+    "All59 prior wire identities join the prior pre-assembly freeze; all54 prior oracle decisions remain exact retained expectations.",
+    "Original failed RESULT, supervisor, emission export list and counts are immutable and hash bound.",
+    "Five actual proof wires retain the same original witness prefix, original candidate identity and complete disjoint3423 row coverage.",
+    "New run does not call fixture constructor, synthetic oracle, real wire encoder or host actual KKT arithmetic."
+  ],
+  "new_caps": {
+    "assembly": 1,
+    "emission": 1,
+    "link": 1,
+    "native": 59,
+    "synthetic_oracle": 0,
+    "fixture_construction": 0,
+    "real_encoding": 0,
+    "solver": 0,
+    "Actor": 0,
+    "DP": 0,
+    "weight_edit": 0
+  },
+  "cumulative_caps": {
+    "assembly": 2,
+    "emission": 2,
+    "link": 1,
+    "native": 59,
+    "synthetic_oracle": 54
+  },
+  "unchanged_resource_contract": "child120CPU/parent10CPU, one CPU0,512MiB per-process AS,32MiB per-file FSIZE,180wall+5kill cleanup,195outer,64MiB free floor; not aggregate cgroup limits.",
+  "historical_D_planning_gate": false,
+  "quality_admission": false,
+  "production_admission": false,
+  "root_new_science_calls": 0,
+  "failure_policy": "One exact new v3 request; retain any failure/unknown without automatic restart or changing budget."
+}
