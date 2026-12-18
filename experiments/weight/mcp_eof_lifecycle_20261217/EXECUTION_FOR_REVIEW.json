@@ -1,0 +1,27 @@
+{
+  "schema": "hepta.mcp.single-session-eof.execution-review.v1",
+  "status": "review_only_not_dispatched",
+  "protocol_sha256": "f1c4ddb059e743f5b9ec4fd4573c8432e57139a1f0a50676a9ec8d298f810cfb",
+  "request": {
+    "host": "desktop",
+    "cwd": "/home/qian-qi/.local/state/hepta-research/wsp2a7-mcp-eof-lifecycle-20261217-v1",
+    "timeout_seconds": 60,
+    "nice": 15,
+    "cpu_quota_percent": 100,
+    "memory_max_bytes": 2147483648,
+    "idempotency_key": "wsp2a7-mcp-single-eof-qualification-v1",
+    "executable": "/usr/bin/timeout",
+    "args": [
+      "--signal=TERM",
+      "--kill-after=2s",
+      "45s",
+      "/usr/bin/python3",
+      "-I",
+      "-B",
+      "/home/qian-qi/.local/state/hepta-research/wsp2a7-mcp-eof-lifecycle-20261217-v1/run_eof_probe.py",
+      "f1c4ddb059e743f5b9ec4fd4573c8432e57139a1f0a50676a9ec8d298f810cfb"
+    ]
+  },
+  "acceptance": "The real h process terminal must be confirmed and complete with exit 0, AND RESULT passed. Deadline, signal termination, unknown or missing status is not success.",
+  "preflight_only_reading_until_authorized": true
+}
