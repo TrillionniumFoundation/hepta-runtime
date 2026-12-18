@@ -1,0 +1,171 @@
+"""Source/custody controls; these do not claim native execution."""
+from __future__ import annotations
+from copy import deepcopy
+import importlib.util
+import os
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+HERE = Path(__file__).resolve().parent
+
+
+def module(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    value = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(value)
+    return value
+
+
+g3 = module('tested_service_g3', HERE / 'public_hia_service_g3.py')
+base = module('tested_service_compiler', HERE / 'public_hia_service_compiler.py')
+LIMITS = {'functions': 128, 'blocks_total': 1536, 'instructions': 8192,
+    'source_bytes': 1048576, 'output_capacity_bytes': 1048576, 'workspace_required_bytes': 1048576,
+    'blocks_per_function': 256, 'parameters_or_arguments': 16, 'ssa_names_per_function': 2048,
+    'function_results': 3, 'instruction_results': 3}
+
+
+def core():
+    params = [{'name': 's', 'type': 'readbuf'}, {'name': 'o', 'type': 'mutbuf'},
+              {'name': 'w', 'type': 'mutbuf'}]
+    return {'schema': 'hepta.hia.program.v8', 'module': 'test', 'functions': [{
+        'name': 'f0', 'params': params, 'returns': ['u32'], 'effects': ['read', 'write', 'trap'],
+        'entry': 'b0', 'blocks': [{'id': 'b0', 'params': params,
+            'ops': [{'op': 'const', 'args': [], 'out': [{'name': 'zero', 'type': 'u32'}],
+                     'attrs': {'value': 0}}], 'term': {'op': 'ret', 'values': ['zero']}}]}]}
+
+
+def operation(name, target=None):
+    return {'op': name, 'args': [], 'out': [],
+            'attrs': {} if target is None else {'function': target}}
+
+
+class ServiceG3SourceControls(unittest.TestCase):
+    def test_small_source_selects_cold_before_execution(self):
+        row = g3.source_plan(core(), LIMITS)
+        self.assertEqual(row['producer_path'], 'cold-b3')
+        self.assertIs(row['failure_fallback_allowed'], False)
+
+    def test_unreachable_functions_are_counted_without_source_mutation(self):
+        value = core()
+        for index in range(1, 129):
+            copied = deepcopy(value['functions'][0]); copied['name'] = 'f' + str(index)
+            value['functions'].append(copied)
+        original = deepcopy(value)
+        result = g3.source_plan(value, LIMITS)
+        self.assertEqual(result['producer_path'], 'recursive-bool-g3')
+        self.assertIn('functions', result['reasons'])
+        self.assertEqual(value, original)
+
+    def test_actual_global_instruction_capacity(self):
+        value = core()
+        value['functions'][0]['blocks'][0]['ops'] = [operation('buffer.store') for _ in range(8193)]
+        self.assertIn('instructions', g3.source_plan(value, LIMITS)['reasons'])
+
+    def test_global_blocks_do_not_replace_per_function_guard(self):
+        value = core()
+        for index in range(7):
+            fn = deepcopy(value['functions'][0]); fn['name'] = 'f' + str(index)
+            fn['blocks'] = [dict(deepcopy(fn['blocks'][0]), id='b' + str(n)) for n in range(220)]
+            if index == 0: value['functions'][0] = fn
+            else: value['functions'].append(fn)
+        self.assertIn('blocks_total', g3.source_plan(value, LIMITS)['reasons'])
+        value['functions'][0]['blocks'] += deepcopy(value['functions'][0]['blocks'])
+        with self.assertRaisesRegex(ValueError, 'block capacity'):
+            g3.source_plan(value, LIMITS)
+
+    def test_word64_selects_explicit_lowering(self):
+        value = core(); value['schema'] = 'hepta.hia.program.v9'
+        value['functions'][0]['blocks'][0]['ops'].append(operation('buffer.load.u64.be'))
+        self.assertEqual(g3.source_plan(value, LIMITS)['reasons'], ['explicit_word64_lowering'])
+
+    def test_nonentry_recursive_component_is_not_discarded(self):
+        value = core()
+        for number, target in ((1, 'f2'), (2, 'f1')):
+            fn = deepcopy(value['functions'][0]); fn['name'] = 'f' + str(number)
+            fn['blocks'][0]['ops'].append(operation('call', target)); value['functions'].append(fn)
+        self.assertIn('explicit_recursive_SCC', g3.source_plan(value, LIMITS)['reasons'])
+
+    def test_external_opcode_and_unknown_callee_refused(self):
+        for op in (operation('syscall'), operation('call', 'missing')):
+            with self.subTest(op=op):
+                value = core(); value['functions'][0]['blocks'][0]['ops'].append(op)
+                with self.assertRaises(ValueError): g3.source_plan(value, LIMITS)
+
+    def test_bulk_capability_is_selected_explicitly(self):
+        value = core(); value['functions'][0]['blocks'][0]['ops'].append(operation('buffer.fill_range'))
+        self.assertEqual(g3.source_plan(value, LIMITS)['producer_path'], 'cold-b3')
+        value['schema'] = 'hepta.hia.program.v9'
+        value['functions'][0]['blocks'][0]['ops'].append(operation('buffer.load.u64.le'))
+        with self.assertRaisesRegex(ValueError, 'G3 bulk/loan'):
+            g3.source_plan(value, LIMITS)
+
+    def test_changed_original_limits_refused(self):
+        for key in LIMITS:
+            limits = dict(LIMITS); limits[key] += 1
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'original standalone'):
+                g3.source_plan(core(), limits)
+
+    def test_original_argument_capacity_remains(self):
+        value = core(); value['functions'][0]['blocks'][0]['ops'][0]['args'] = ['s'] * 17
+        with self.assertRaisesRegex(ValueError, 'argument/result'):
+            g3.source_plan(value, LIMITS)
+
+    def test_entry_and_export_identity(self):
+        for change in ('name', 'returns', 'exports'):
+            value = core()
+            if change == 'name': value['functions'][0]['name'] = 'other'
+            elif change == 'returns': value['functions'][0]['returns'] = ['u64']
+            else: value['exports'] = ['f0']
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                g3.source_plan(value, LIMITS)
+
+    def test_receipt_bytes_and_file_replacement_both_refused(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'receipt'; path.write_bytes(b'first')
+            capture = g3.PhysicalFile(path, base.read_regular)
+            path.write_bytes(b'other')
+            with self.assertRaises(ValueError): capture.recheck()
+            path.write_bytes(b'first'); capture = g3.PhysicalFile(path, base.read_regular)
+            other = Path(directory) / 'other'; other.write_bytes(b'first'); other.replace(path)
+            with self.assertRaises(ValueError): capture.recheck()
+
+    def test_fifo_and_symlink_cannot_supply_receipt(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'receipt'; os.mkfifo(path)
+            with self.assertRaises(ValueError): g3.PhysicalFile(path, base.read_regular)
+            path.unlink(); target = Path(directory) / 'target'; target.write_bytes(b'{}'); path.symlink_to(target)
+            with self.assertRaises(ValueError): g3.PhysicalFile(path, base.read_regular)
+
+    def test_captured_import_executes_original_bytes(self):
+        name = '_current_g3_original_import_control'
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'source.py'; original = b'value = 17\n'
+            path.write_bytes(b'raise RuntimeError("replacement executed")\n')
+            try:
+                loaded = g3.execute_captured(name, path, original)
+                self.assertEqual(loaded.value, 17)
+                self.assertEqual(loaded.__file__, str(path))
+                with self.assertRaises(ValueError): g3.execute_captured(name, path, original)
+            finally:
+                sys.modules.pop(name, None)
+
+    def test_failed_import_does_not_leave_partial_module(self):
+        name = '_current_g3_failed_import_control'
+        with self.assertRaises(RuntimeError):
+            g3.execute_captured(name, Path('/unused.py'), b'raise RuntimeError("expected")')
+        self.assertNotIn(name, sys.modules)
+
+    def test_duplicate_and_nonfinite_records_refused(self):
+        for raw in (b'{"n":1,"n":2}', b'{"n":NaN}', b'{"n":Infinity}'):
+            with self.subTest(raw=raw), self.assertRaises(ValueError): g3.read_json(raw)
+
+    def test_exact_original_driver_and_projection_bytes_retained(self):
+        for folder, pins in (('service_current_g3', g3.DRIVER_PINS), ('service_word64', g3.LOWERING_PINS)):
+            for name, expected in pins.items():
+                self.assertEqual(g3.pin((HERE / folder / name).read_bytes())['sha256'], expected)
+
+
+if __name__ == '__main__':
+    unittest.main()
