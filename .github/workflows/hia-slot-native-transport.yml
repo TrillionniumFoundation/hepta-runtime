@@ -7,6 +7,16 @@ on:
       - 'hia/authoring/public_hia_slot_status_v1/**'
       - 'hia/native/public_hia_slot_*'
       - 'hia/tests/hia_native/test_public_hia_slot_status.py'
+      - 'hia/authoring/current_service_source_a205_v1/retained/scripts/public_hia_service_external.py'
+      - 'hia/authoring/public_hia_service_upstream/**'
+      - 'hia/authoring/jobs_audit_intent/author_current_inner.py'
+      - 'hia/authoring/public_hia_worker_v1/author_inherited_state.py'
+      - 'hia/native/public_hia_service_external_sources.json'
+      - 'hia/native/jobs_audit_inode_append_intent.hepta'
+      - 'hia/native/mcp_service_inherited_controller_state_v1.*'
+      - 'hia/scripts/hia_native_audit_intent.py'
+      - 'tests/hia_slot_service_author_context.py'
+      - 'tests/test_hia_slot_service_author_context.py'
       - '.github/workflows/hia-slot-native-transport.yml'
   pull_request:
     branches: [main]
@@ -14,6 +24,16 @@ on:
       - 'hia/authoring/public_hia_slot_status_v1/**'
       - 'hia/native/public_hia_slot_*'
       - 'hia/tests/hia_native/test_public_hia_slot_status.py'
+      - 'hia/authoring/current_service_source_a205_v1/retained/scripts/public_hia_service_external.py'
+      - 'hia/authoring/public_hia_service_upstream/**'
+      - 'hia/authoring/jobs_audit_intent/author_current_inner.py'
+      - 'hia/authoring/public_hia_worker_v1/author_inherited_state.py'
+      - 'hia/native/public_hia_service_external_sources.json'
+      - 'hia/native/jobs_audit_inode_append_intent.hepta'
+      - 'hia/native/mcp_service_inherited_controller_state_v1.*'
+      - 'hia/scripts/hia_native_audit_intent.py'
+      - 'tests/hia_slot_service_author_context.py'
+      - 'tests/test_hia_slot_service_author_context.py'
       - '.github/workflows/hia-slot-native-transport.yml'
 
 permissions:
@@ -71,10 +91,16 @@ jobs:
           --bootstrap "$RUNNER_TEMP/hia-slot-bootstrap"
           --sources "$RUNNER_TEMP/hia-slot-result-source"
           --output "$RUNNER_TEMP/hia-slot-result-controls"
+      - name: Verify historical service author context custody
+        run: python3 -I -B tests/test_hia_slot_service_author_context.py
+      - name: Materialize the complete frozen service author context
+        run: >-
+          python3 -I -B tests/hia_slot_service_author_context.py
+          --runtime hia --output "$RUNNER_TEMP/hia-slot-service-author-context"
       - name: Reproduce nine complete service source components
         run: >-
           python3 -B hia/authoring/public_hia_slot_status_v1/author_service.py
-          --runtime hia
+          --runtime "$RUNNER_TEMP/hia-slot-service-author-context/runtime"
           --catalog .slot-compiler/docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json
           --output "$RUNNER_TEMP/hia-slot-service-sources"
           --roles sdk_request dispatch response admission catalog input_schema http_session bridge_provider bridge_result
@@ -160,6 +186,7 @@ jobs:
             ${{ runner.temp }}/hia-slot-native/
             ${{ runner.temp }}/hia-slot-result-source/
             ${{ runner.temp }}/hia-slot-result-controls/
+            ${{ runner.temp }}/hia-slot-service-author-context/
             ${{ runner.temp }}/hia-slot-service-sources/
             ${{ runner.temp }}/hia-slot-service-routing/
             ${{ runner.temp }}/hia-slot-word-projection/
