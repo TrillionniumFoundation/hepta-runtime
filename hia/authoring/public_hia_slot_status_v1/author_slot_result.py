@@ -54,13 +54,9 @@ def slot_result(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
     return code
 
 def result_fields(s:readbuf, o:mutbuf, w:mutbuf) -> u64:
-    p = length(w) - 32768
     if exact_keys(w, 0, 126, 6) == 0:
         return 4294967249
     arguments = field(w, 0, 1)
-    snapshot = field(w, 0, 2)
-    present = field(w, 0, 3)
-    receipt = field(w, 0, 4)
     identity = field(w, 0, 5)
     catalog = field(w, 0, 6)
     if exact_keys(w, arguments, 448, 3) == 0:
@@ -69,6 +65,21 @@ def result_fields(s:readbuf, o:mutbuf, w:mutbuf) -> u64:
         return 4294967249
     if string_equal(w, catalog, field(w, arguments, 6)) == 0 or catalog_ok(w, catalog) == 0:
         return 4294967249
+    code = snapshot_fields(s, w, arguments, field(w, 0, 2), field(w, 0, 3))
+    if code != 0:
+        return code
+    if exact_keys(w, identity, 458752, 3) == 0:
+        return 4294967249
+    if hex_string(w, field(w, identity, 16), 64) == 0 or hex_string(w, field(w, identity, 17), 64) == 0 or hex_string(w, field(w, identity, 18), 64) == 0:
+        return 4294967249
+    if receipt_fields(s, o, w) == 0:
+        return 4294967248
+    if receipt_digest(o, w) == 0:
+        return 4294967249
+    return render_result(s, o, w)
+
+def snapshot_fields(s:readbuf, w:mutbuf, arguments:u64, snapshot:u64, present:u64) -> u64:
+    p = length(w) - 32768
     if exact_keys(w, snapshot, 62208, 6) == 0:
         return 4294967240
     if string_equal(w, field(w, snapshot, 8), field(w, arguments, 8)) == 0 or kind(w, field(w, snapshot, 15)) != 1:
@@ -97,40 +108,44 @@ def result_fields(s:readbuf, o:mutbuf, w:mutbuf) -> u64:
     if canonical_u64(s, w, leases, 0) == 0:
         return 4294967247
     put(w, p + 40, get(w, p + 16))
-    if exact_keys(w, identity, 458752, 3) == 0:
-        return 4294967249
-    if hex_string(w, field(w, identity, 16), 64) == 0 or hex_string(w, field(w, identity, 17), 64) == 0 or hex_string(w, field(w, identity, 18), 64) == 0:
-        return 4294967249
-    if receipt_fields(s, o, w, receipt, present_kind, generation, epoch, context, artifact) == 0:
-        return 4294967248
+    return 0
+
+def receipt_digest(o:mutbuf, w:mutbuf) -> u64:
+    p = length(w) - 32768
     # Decode exactly the admitted native receipt for HIA SHA-256. The host
     # supplies no receipt digest and cannot replace the bytes with a flag.
-    record = 64 + receipt * 56
-    start = get(w, record + 24)
-    size = get(w, record + 32) >> 1
+    start = get(w, p)
+    size = get(w, p + 8)
     index = 0
     while index < size:
         store(o, index, hex_byte(w, start, index))
         index = index + 1
     if widen(hash_sha256(o, w, size)) != 32:
-        return 4294967249
+        return 0
     index = 0
     while index < 32:
         value = byte(w, length(w) - 4096 + 1088 + index)
         store(w, p + 512 + index * 2, hex_digit(value >> 4))
         store(w, p + 513 + index * 2, hex_digit(value & 15))
         index = index + 1
+    return 1
+
+def render_result(s:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    p = length(w) - 32768
+    arguments = field(w, 0, 1)
+    snapshot = field(w, 0, 2)
+    identity = field(w, 0, 5)
     put(w, 56, 0)
     text_open(o, w)
-    emit_node(s, o, w, artifact)
+    emit_node(s, o, w, field(w, snapshot, 12))
     text_catalog(o, w)
-    emit_node(s, o, w, catalog)
+    emit_node(s, o, w, field(w, 0, 6))
     text_context(o, w)
-    emit_node(s, o, w, context)
+    emit_node(s, o, w, field(w, snapshot, 13))
     text_current(o, w)
-    emit_node(s, o, w, current)
+    emit_node(s, o, w, field(w, snapshot, 9))
     text_leases(o, w)
-    emit_node(s, o, w, leases)
+    emit_node(s, o, w, field(w, snapshot, 14))
     text_observation(o, w)
     emit_node(s, o, w, field(w, identity, 18))
     text_manifest(o, w)
@@ -140,7 +155,7 @@ def result_fields(s:readbuf, o:mutbuf, w:mutbuf) -> u64:
     text_source(o, w)
     emit_node(s, o, w, field(w, identity, 17))
     text_present(o, w)
-    emit_node(s, o, w, present)
+    emit_node(s, o, w, field(w, 0, 3))
     text_key(o, w)
     emit_node(s, o, w, field(w, arguments, 7))
     text_target(o, w)
@@ -150,7 +165,8 @@ def result_fields(s:readbuf, o:mutbuf, w:mutbuf) -> u64:
         return 4294967293
     return get(w, 56)
 
-def receipt_fields(s:readbuf, o:mutbuf, w:mutbuf, receipt:u64, present:u64, generation:u64, epoch:u64, context:u64, artifact:u64) -> u64:
+def receipt_fields(s:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    receipt = field(w, 0, 4)
     if kind(w, receipt) != 4:
         return 0
     record = 64 + receipt * 56
@@ -164,19 +180,32 @@ def receipt_fields(s:readbuf, o:mutbuf, w:mutbuf, receipt:u64, present:u64, gene
     action = hex_word(w, start, 16)
     count = hex_word(w, start, 24)
     leases = hex_word(w, start, 32)
-    if action > 1 or hex_word(w, start, 40) != 0 or action + 1 != present:
+    if action > 1 or hex_word(w, start, 40) != 0 or action + 1 != kind(w, field(w, 0, 3)):
         return 0
     p = length(w) - 32768
+    put(w, p, start)
+    put(w, p + 8, size)
     if leases != get(w, p + 40):
         return 0
     if action == 0:
         if size != 64 or count != 0 or leases != 0 or hex_word(w, start, 48) != 0:
             return 0
-        if get(w, p + 24) != 0 or get(w, p + 32) != 0 or kind(w, context) != 0 or kind(w, artifact) != 0:
-            return 0
-        return 1
+        return absent_fields(w)
     if count != 4 or size < 96 or hex_word(w, start, 48) != size - 96:
         return 0
+    return present_fields(s, o, w)
+
+def absent_fields(w:mutbuf) -> u64:
+    p = length(w) - 32768
+    snapshot = field(w, 0, 2)
+    if get(w, p + 24) != 0 or get(w, p + 32) != 0 or kind(w, field(w, snapshot, 13)) != 0 or kind(w, field(w, snapshot, 12)) != 0:
+        return 0
+    return 1
+
+def present_fields(s:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    p = length(w) - 32768
+    start = get(w, p)
+    size = get(w, p + 8)
     remaining = size - 96
     cursor = 96
     index = 0
@@ -191,14 +220,16 @@ def receipt_fields(s:readbuf, o:mutbuf, w:mutbuf, receipt:u64, present:u64, gene
         index = index + 1
     if remaining != 0:
         return 0
-    if tagged_field(w, start, get(w, p + 80), get(w, p + 112), generation) == 0:
+    snapshot = field(w, 0, 2)
+    current = field(w, snapshot, 9)
+    if tagged_field(w, start, get(w, p + 80), get(w, p + 112), field(w, current, 10)) == 0:
         return 0
-    if tagged_field(w, start, get(w, p + 88), get(w, p + 120), epoch) == 0:
+    if tagged_field(w, start, get(w, p + 88), get(w, p + 120), field(w, current, 11)) == 0:
         return 0
-    if tagged_field(w, start, get(w, p + 96), get(w, p + 128), context) == 0:
+    if tagged_field(w, start, get(w, p + 96), get(w, p + 128), field(w, snapshot, 13)) == 0:
         return 0
     put(w, 56, 0)
-    count = emit_node(s, o, w, artifact)
+    count = emit_node(s, o, w, field(w, snapshot, 12))
     if count >= 4294967000 or count != get(w, p + 136):
         return 0
     cursor = get(w, p + 104)
@@ -423,6 +454,7 @@ def main():
         "functions": len(doc["functions"]),
         "blocks": sum(len(f["blocks"]) for f in doc["functions"]),
         "operations": sum(len(b["ops"]) for f in doc["functions"] for b in f["blocks"]),
+        "maximum_block_parameters": max(len(b["params"]) for f in doc["functions"] for b in f["blocks"]),
         "source_manifest": before, "complete_component_helpers": True,
         "native_execution_observed": False, "cold_qualified": False,
         "snapshot_SQL_and_object_transport_hosted": True, "result_constraints_and_JSON_owner": "HIA",
