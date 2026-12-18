@@ -691,7 +691,7 @@ class SemanticEvidence:
             composition['executable_sha256'],self.root/'controller')
         packer=self.q.packer_evidence(self.root/'cache-source',self.root/'packer.json',composition)
         clear=self.clear()
-        self.serial.recheck(); self.cache.recheck(); self.owner._recheck(); self.packing_owner._recheck()
+        self.serial.recheck(); self.cache.recheck(); self.owner.recheck(); self.packing_owner.recheck()
         return {'schema':'hia.current-authority-offline-semantic-evidence.v1','status':'PASS',
             'capture_sha256':pin(self.read(self.root/'CAPTURE.json'))['sha256'],
             'source_sha256':self.driver.source_sha,'runtime_source':self.metadata['runtime_source'],

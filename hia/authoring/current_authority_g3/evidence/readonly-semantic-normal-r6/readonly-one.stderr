@@ -1,0 +1,21 @@
+Traceback (most recent call last):
+  File "<string>", line 5, in <module>
+    exec(compile(r,p,"exec",dont_inherit=True),{"__name__":"__main__","__file__":p})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantic-fe512d82-9aa8136d-r6/semantic-reader.py", line 1004, in <module>
+    if __name__=='__main__': main()
+                             ~~~~^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantic-fe512d82-9aa8136d-r6/semantic-reader.py", line 998, in main
+    else:result=driver.read_capture(args.capture,args.capture/'source',args.source_sha256)
+                ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantic-fe512d82-9aa8136d-r6/semantic-reader.py", line 948, in read_capture
+    return self.capsule.read_semantics(capture,pins_sha,action,observation=observation)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-capture-fe512d82-new-origin-r3/capture/collector-source/readonly_capsule.py", line 409, in read_semantics
+    result = action(view)
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantic-fe512d82-9aa8136d-r6/semantic-reader.py", line 944, in action
+    result=state.evaluate()
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantic-fe512d82-9aa8136d-r6/semantic-reader.py", line 694, in evaluate
+    self.serial.recheck(); self.cache.recheck(); self.owner._recheck(); self.packing_owner._recheck()
+                                                 ^^^^^^^^^^^^^^^^^^^
+AttributeError: 'OfflineOwner' object has no attribute '_recheck'. Did you mean: 'recheck'?
