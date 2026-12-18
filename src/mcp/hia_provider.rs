@@ -23,6 +23,13 @@ const SELFHOST_SCALAR_SHARED_EXECUTION: &str = "selfhost-scalar-shared-execution
 const SELFHOST_SCALAR_LEAF_DELIVERY: &str = "selfhost-scalar-leaf-v1";
 const SELFHOST_SCALAR_LEAF_EXECUTION: &str = "selfhost-scalar-leaf-execution-v1";
 
+// This reviewed catalogue already admitted complete source owners. Retaining it
+// must not erase their original capability or grant it to older catalogues.
+const COMPLETE_PIPELINE_SOURCE_V1_CATALOG_SHA256: &str =
+	"4a5af01c70c6b7ff4161b9c359698aa60c591b4f34b0904aaffcd9528c398abf";
+const SCALAR_CALL_REFINEMENT_METHOD: &str = "independent_scalar_call_supplied_elf_validation";
+const SCALAR_CALL_REFINEMENT_CHECKER: &str = "hepta.hia_safe_core.validate_safe_core_artifact";
+
 const HOSTED_ARM64_SUPPLIED_OBJECT_METHOD: &str = "arm64-scalar-supplied-object-smt-v1";
 const HOSTED_ARM64_SUPPLIED_OBJECT_CHECKER: &str = "hepta.hia_arm64_object_validation._validate";
 
@@ -131,6 +138,22 @@ impl CompletePipelineSourceProfile {
 	}
 }
 
+/// Finite direct scalar-call execution selected only by an operator.
+/// Each worker execution still requires its own fresh proof and loaded-byte checks.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub enum ScalarCallExecutionProfile {
+	#[serde(rename = "scalar-call-loaded-execution-v1")]
+	LoadedExecutionV1,
+}
+
+impl ScalarCallExecutionProfile {
+	fn as_str(self) -> &'static str {
+		match self {
+			Self::LoadedExecutionV1 => "scalar-call-loaded-execution-v1",
+		}
+	}
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct HiaWorkerProfile {
@@ -175,6 +198,10 @@ pub struct HiaWorkerProfile {
 	/// Execution is a separate administrator capability; omission preserves existing identities.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub selfhost_execution_profile: Option<String>,
+	/// Explicit direct scalar-call execution, separate from every selfhost producer.
+	/// None is omitted so existing durable request and profile identities are unchanged.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub scalar_call_execution_profile: Option<ScalarCallExecutionProfile>,
 	/// The fixed graph/object/linker composition is seven fields, all present or all absent.
 	/// Omitted fields preserve the old profile and durable request serialization.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
@@ -352,6 +379,7 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 	{
 		bail!("the c703-native-v1 build contract does not admit leaf or ARM operator profiles");
 	}
+	validate_scalar_call_execution_selection(config, profile)?;
 	validate_complete_pipeline_selection(config, profile)?;
 	let typed_pairs = match (
 		profile.typed_scalar_workspace_profile,
@@ -642,6 +670,46 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 		&& !inside(&profile.working_directory, &host.allowed_cwd_prefixes)
 	{
 		bail!("HIA installation exceeds its host execution roots");
+	}
+	Ok(())
+}
+
+/// Direct execution requires an explicit exclusive operator selection. The
+/// worker separately binds its source and repeats every proof before loading.
+fn validate_scalar_call_execution_selection(
+	config: &RuntimeConfig,
+	profile: &HiaWorkerProfile,
+) -> Result<()> {
+	if profile.scalar_call_execution_profile.is_none() {
+		return Ok(());
+	}
+	if hia_contract::C703_CONTRACT_SELECTED {
+		bail!("the c703-native-v1 build contract does not admit scalar-call execution profiles");
+	}
+	if config.host(&profile.host)?.execution_mode != super::runtime::config::ExecutionMode::Operator
+	{
+		bail!("HIA scalar-call execution requires an explicit operator host");
+	}
+	// Reject even a partial or empty other selection. Never erase an inherited
+	// helper environment or native scope to make this direct producer admissible.
+	let selected = serde_json::to_value(profile)?;
+	if selected
+		.as_object()
+		.context("HIA profile is not an object")?
+		.keys()
+		.any(|name| {
+			[
+				"worker_release_",
+				"native_helpers_",
+				"selfhost_",
+				"hosted_scalar_",
+				"typed_scalar_workspace_",
+				"complete_pipeline_source_",
+			]
+			.iter()
+			.any(|prefix| name.starts_with(prefix))
+		}) {
+		bail!("HIA scalar-call execution excludes other helpers, producers and Worker releases");
 	}
 	Ok(())
 }
@@ -1139,6 +1207,12 @@ fn process_params(
 	if let Some(execution) = &profile.selfhost_execution_profile {
 		args.extend(["--selfhost-execution-profile".into(), execution.clone()]);
 	}
+	if let Some(execution) = profile.scalar_call_execution_profile {
+		args.extend([
+			"--scalar-call-execution-profile".into(),
+			execution.as_str().into(),
+		]);
+	}
 	if let Some(hosted) = profile.hosted_scalar_object_profile {
 		args.extend([
 			"--hosted-scalar-object-profile".into(),
@@ -1296,6 +1370,13 @@ impl PreparedRequest {
 		contract.validate_input(tool, original)?;
 		contract.validate_input(tool, &self.worker.arguments)?;
 		if (!contract.is_current() || hia_contract::C703_CONTRACT_SELECTED)
+			&& self.profile.scalar_call_execution_profile.is_some()
+		{
+			bail!("historical HIA owner introduced a scalar-call execution profile absent from its reviewed catalogue");
+		}
+		if ((!contract.is_current()
+			&& contract.sha256() != COMPLETE_PIPELINE_SOURCE_V1_CATALOG_SHA256)
+			|| hia_contract::C703_CONTRACT_SELECTED)
 			&& serde_json::to_value(&self.profile)?
 				.as_object()
 				.context("frozen HIA profile is not an object")?
@@ -1396,6 +1477,21 @@ fn validate_result_bindings(
 	}
 	validate_complete_pipeline_request_scope(tool, arguments, profile)?;
 	let result = &response["result"];
+	if matches!(tool, "hia_evaluate" | "hia_adopt") {
+		match profile.scalar_call_execution_profile {
+			Some(selected)
+				if result["scalar_call_execution_profile"] == selected.as_str()
+					&& result.get("selfhost_execution_profile").is_none() => {}
+			None if result.get("scalar_call_execution_profile").is_none() => {}
+			_ => bail!(
+				"HIA result differs from the administrator-selected scalar-call execution profile"
+			),
+		}
+	} else if result.get("scalar_call_execution_profile").is_some() {
+		bail!(
+			"HIA result introduced a scalar-call execution marker outside evaluation or adoption"
+		);
+	}
 	if matches!(tool, "hia_emit" | "hia_verify") {
 		match profile.complete_pipeline_source_profile {
 			Some(source)
@@ -1575,6 +1671,19 @@ fn validate_result_bindings(
 		{
 			bail!("HIA complete pipeline source emission changed its unexecuted object scope");
 		}
+		if profile.scalar_call_execution_profile.is_some()
+			&& (arguments["output_kind"] != "shared"
+				|| arguments["codegen"]["kind"] != "canonical"
+				|| result["linker_used"] != true
+				|| result["native_execution_observed"] != false
+				|| result["adopted"] != false
+				|| result["llvm_codegen_used"] != false
+				|| result["external_assembler_used"] != false)
+		{
+			bail!(
+				"HIA scalar-call emission differs from its canonical unexecuted shared ELF scope"
+			);
+		}
 		if profile.typed_scalar_workspace_profile.is_some()
 			&& (arguments["output_kind"] != "executable"
 				|| arguments["codegen"]["kind"] != "canonical"
@@ -1696,6 +1805,16 @@ fn validate_result_bindings(
 			"native_helpers_sha256":profile.native_helpers_sha256
 		}))?);
 		for check in checks {
+			if profile.scalar_call_execution_profile.is_some()
+				&& matches!(check["status"].as_str(), Some("proved" | "refuted"))
+				&& check["claim"] == "lowering_refinement"
+				&& (subject.get("kind") != Some(&json!("native_artifact"))
+					|| !arguments["base_program"].is_null()
+					|| check["checker"]["method"] != SCALAR_CALL_REFINEMENT_METHOD
+					|| check["checker"]["name"] != SCALAR_CALL_REFINEMENT_CHECKER)
+			{
+				bail!("HIA scalar-call refinement differs from its independent supplied-ELF checker and exact native subject");
+			}
 			if profile.complete_pipeline_source_profile.is_some()
 				&& (check["claim"] != "core_admission"
 					|| check["checker"]["method"] != "core_admission")

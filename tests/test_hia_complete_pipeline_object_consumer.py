@@ -207,6 +207,66 @@ class CaptureSourceTests(unittest.TestCase):
                 subject.consume(core=consumer.fixture(), files={}, candidate={}, installation={})
 
 
+class SceneInputAdmissionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location("object_consumer_scene_controls",
+            Path(__file__).with_name("hia_complete_pipeline_mcp_integration.py"))
+        cls.driver = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.driver)
+
+    def examples(self):
+        return {"core": {"schema": "hepta.hia.program.v8", "module": "example",
+            "functions": [{"name": "identity", "params": [{"name": "v", "type": "u8"}],
+                "returns": ["u8"], "effects": [], "entry": "entry",
+                "blocks": [{"id": "entry", "params": [{"name": "v", "type": "u8"}],
+                    "ops": [], "term": {"op": "ret", "values": ["v"]}}]}]},
+            "workload": {"schema": "hepta.hia.agent.compile-only-workload.v1", "entry": "identity"}}
+
+    def admit(self, raw, entry):
+        # Source control only: isolate installation custody while running the
+        # actual Core verifier, workspace framing and producer export check.
+        # No compiler, MCP transport, SSH owner or native code is executed.
+        import hepta
+        from hepta import hia_complete_pipeline_producer as producer
+        selected = SimpleNamespace(source_root=str(Path(hepta.__file__).resolve().parents[1]),
+            check_selection=lambda: None, source_binding=lambda: {"source_control_only": True})
+        token = producer._ACTIVE.set(selected)
+        try:
+            return producer.CompletePipelineProducer.admit_core(
+                selected, raw, entry=entry, timeout_seconds=20)
+        finally:
+            producer._ACTIVE.reset(token)
+
+    def test_default_scene_keeps_issued_core_and_workload_unchanged(self):
+        examples = self.examples()
+        before = self.driver.encoded(examples)
+        raw, workload = self.driver.scene_inputs(examples)
+        self.assertEqual(raw, self.driver.encoded(examples["core"]))
+        self.assertEqual(workload, examples["workload"])
+        self.assertEqual(json.loads(self.admit(raw, workload["entry"]).context_raw)["exports"], ["identity"])
+        self.assertEqual(self.driver.encoded(examples), before)
+
+    def test_reviewed_scene_selects_actual_export_without_mutating_discovery(self):
+        examples = self.examples()
+        before = self.driver.encoded(examples)
+        raw, workload = self.driver.scene_inputs(examples, consumer)
+        admitted = self.admit(raw, workload["entry"])
+        self.assertEqual(raw, consumer.encoded(consumer.fixture()))
+        self.assertEqual(workload, {"schema": "hepta.hia.agent.compile-only-workload.v1",
+                                    "entry": "probe_zero"})
+        self.assertEqual(json.loads(admitted.context_raw)["exports"],
+                         [row[0] for row in consumer.CASES])
+        self.assertEqual(self.driver.encoded(examples), before)
+
+    def test_old_example_or_private_entry_stays_rejected_for_reviewed_core(self):
+        raw, _workload = self.driver.scene_inputs(self.examples(), consumer)
+        for entry in ("identity", "sum_to"):
+            with self.subTest(entry=entry), self.assertRaisesRegex(
+                    ValueError, "compile-only entry must name an actual admitted scalar export"):
+                self.admit(raw, entry)
+
+
 class DriverSourceSelectionTests(unittest.TestCase):
     def test_optional_consumer_is_pinned_to_raw_Git_bytes_before_any_module_load(self):
         spec = importlib.util.spec_from_file_location("object_consumer_driver_controls",

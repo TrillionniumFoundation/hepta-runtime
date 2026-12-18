@@ -124,6 +124,39 @@ class ContractIndexTests(unittest.TestCase):
 
 
 class BuildContractProfileTests(unittest.TestCase):
+    def _without_scalar_call_execution(self, actual):
+        actual = copy.deepcopy(actual)
+        suffixes = {
+            "hia_evaluate": " The separately selected scalar-call-loaded-execution-v1 applies original scalar-call SMT before loading and before/after complete RX observation in each owned child. No retained proof skips future same-child validation.",
+            "hia_adopt": " The explicit scalar-call-loaded-execution-v1 retains the same two-subject requirement and fresh future execution checks for its finite unsigned nontrapping call DAG.",
+        }
+        suffix = suffixes.get(actual["name"])
+        if suffix is not None:
+            self.assertTrue(actual["description"].endswith(suffix))
+            actual["description"] = actual["description"][:-len(suffix)]
+            result = actual["outputSchema"]["properties"]["result"]
+            self.assertEqual(result["properties"].pop("scalar_call_execution_profile"),
+                             {"type": "string", "enum": ["scalar-call-loaded-execution-v1"]})
+            self.assertEqual(result.pop("not"),
+                             {"required": ["selfhost_execution_profile", "scalar_call_execution_profile"]})
+        return actual
+
+    def test_scalar_call_execution_preserves_the_complete_previous_catalog(self):
+        import hashlib
+        raw = (ROOT / "src/mcp/hia_tool_catalog_retained_4a5_v1.json").read_bytes()
+        self.assertEqual(len(raw), 439593)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "4a5af01c70c6b7ff4161b9c359698aa60c591b4f34b0904aaffcd9528c398abf")
+        prior = {tool["name"]: tool for tool in json.loads(raw)["tools"]}
+        current = {tool["name"]: tool for tool in registered_tools()}
+        self.assertEqual(set(current), set(prior))
+        self.assertEqual(len(current), 12)
+        for name, original in prior.items():
+            with self.subTest(tool=name):
+                actual = self._without_scalar_call_execution(current[name])
+                actual.pop("title")
+                self.assertEqual(canonical(actual), canonical(original))
+
     def test_current_worker_examples_match_the_default_registered_catalog(self):
         import hashlib
         from hia_mcp_catalog import catalog_path
@@ -143,7 +176,7 @@ class BuildContractProfileTests(unittest.TestCase):
         # scoped scalar-call checker method to its reviewed output schema.
         # The explicit C703 build contract remains a distinct, unchanged file.
         expected = {
-            "default": "4a5af01c70c6b7ff4161b9c359698aa60c591b4f34b0904aaffcd9528c398abf",
+            "default": "ebe67b7bc4c853efd66c2e33a22a927ffd84b0779bc5d80fee450500fd82d106",
             "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
         }
         for profile, pin in expected.items():
@@ -164,7 +197,7 @@ class BuildContractProfileTests(unittest.TestCase):
         self.assertEqual(len(old), 11)
         for tool in old:
             with self.subTest(tool=tool["name"]):
-                actual = dict(current[tool["name"]])
+                actual = self._without_scalar_call_execution(current[tool["name"]])
                 actual.pop("title")
                 expected = copy.deepcopy(tool)
                 if tool["name"] == "hia_verify":
@@ -238,7 +271,7 @@ class BuildContractProfileTests(unittest.TestCase):
         self.assertEqual(len(current), 12)
         for name, old in parent.items():
             with self.subTest(tool=name):
-                actual = copy.deepcopy(current[name])
+                actual = self._without_scalar_call_execution(current[name])
                 actual.pop("title")
                 self.assertEqual(canonical(actual["inputSchema"]), canonical(old["inputSchema"]))
                 if name in {"hia_candidate", "hia_verify", "hia_emit"}:

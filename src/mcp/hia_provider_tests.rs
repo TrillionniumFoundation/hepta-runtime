@@ -6479,3 +6479,6 @@ fn selected_missing_job_without_helper_keeps_the_original_unknown_contract() {
 
 #[path = "hia_complete_pipeline_provider_tests.rs"]
 mod complete_pipeline;
+
+#[path = "hia_scalar_call_provider_tests.rs"]
+mod scalar_call;

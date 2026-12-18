@@ -13,6 +13,7 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 		"0".repeat(64),
 		"f".repeat(64),
 		RETAINED_EF881_SHA256.to_uppercase(),
+		RETAINED_4A5_SHA256.to_uppercase(),
 	] {
 		assert!(ContractView::for_retained_owner(&unknown).is_err());
 	}
@@ -20,6 +21,7 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 	{
 		assert!(ContractView::for_retained_owner(RETAINED_EF881_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(RETAINED_967184_SHA256).is_err());
+		assert!(ContractView::for_retained_owner(RETAINED_4A5_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(
 			"ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29"
 		)
@@ -41,6 +43,17 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 		injected["observation_catalog_sha256"] = json!(RETAINED_EF881_SHA256);
 		assert!(current.validate_input("hia_describe", &injected).is_err());
 		assert!(retained.validate_input("hia_describe", &injected).is_err());
+		let source_retained = ContractView::for_retained_owner(RETAINED_4A5_SHA256).unwrap();
+		assert!(!source_retained.is_current());
+		assert_eq!(source_retained.sha256(), RETAINED_4A5_SHA256);
+		injected["observation_catalog_sha256"] = json!(RETAINED_4A5_SHA256);
+		assert!(current.validate_input("hia_describe", &injected).is_err());
+		assert!(source_retained
+			.validate_input("hia_describe", &injected)
+			.is_err());
+		source_retained
+			.validate_input("hia_describe", &json!({"section":"manifest"}))
+			.unwrap();
 	}
 	// Initializing a retained view never swaps the public router's contract.
 	let source: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
@@ -84,6 +97,162 @@ fn reference() -> Value {
 #[cfg(not(hia_c703_native_contract))]
 fn profile() -> Value {
 	json!({"id":"profile","sha256":"b".repeat(64)})
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn hia_retained_4a5_preserves_original_complete_source_and_typed_observations() {
+	assert_eq!(RETAINED_4A5_BYTES.len(), 439593);
+	assert_eq!(sha256(RETAINED_4A5_BYTES), RETAINED_4A5_SHA256);
+	let retained = ContractView::for_retained_owner(RETAINED_4A5_SHA256).unwrap();
+	assert!(!retained.is_current());
+	assert!(retained.permits_typed_workspace_profiles());
+	assert_eq!(retained.catalog().tools.len(), 12);
+	let workspace = json!({
+		"catalog_sha256":RETAINED_4A5_SHA256, "context":profile(),
+		"request_key":"original-workspace",
+		"change":{"kind":"import","format":"core-workspace-json.v1","source":reference()}
+	});
+	retained
+		.validate_input("hia_candidate", &workspace)
+		.unwrap();
+	retained
+		.validate_input(
+			"hia_slot_status",
+			&json!({
+				"catalog_sha256":RETAINED_4A5_SHA256,
+				"request_key":"original-slot", "target_slot":"original-slot"
+			}),
+		)
+		.unwrap();
+	let source_profile = "hepta.hia.agent.complete-pipeline-source-object.v1";
+	let emission = json!({
+		"contract_version":CONTRACT_VERSION, "request_id":"original-source-emit", "status":"completed",
+		"result":{
+			"candidate":reference(), "native_artifact":reference(), "build_receipt":reference(),
+			"backend_profile":profile(), "target_profile":profile(),
+			"codegen_backend":"hia-native-complete-pipeline-source",
+			"complete_pipeline_source_profile":source_profile,
+			"target_triple":"x86_64-unknown-linux-gnu", "object_format":"elf",
+			"llvm_codegen_used":false, "external_assembler_used":false, "linker_used":false,
+			"native_execution_observed":false, "adopted":false
+		}
+	});
+	let mut admission: Value =
+		serde_json::from_str(include_str!("hia_scoped_proof_fixture.json")).unwrap();
+	admission["result"]["complete_pipeline_source_profile"] = json!(source_profile);
+	admission["result"]["target_triple"] = json!("x86_64-unknown-linux-gnu");
+	admission["result"]["object_format"] = json!("elf");
+	admission["result"]["checks"][0]["checker"]["installation"]["catalog_sha256"] =
+		json!(RETAINED_4A5_SHA256);
+	let older = ContractView::for_retained_owner(RETAINED_967184_SHA256).unwrap();
+	for (tool, response) in [("hia_emit", emission), ("hia_verify", admission)] {
+		retained.validate_output(tool, &response).unwrap();
+		ContractView::current()
+			.validate_output(tool, &response)
+			.unwrap();
+		assert!(older.validate_output(tool, &response).is_err());
+		let mut mixed = response;
+		mixed["result"]["typed_scalar_workspace_profile"] =
+			json!("hepta.hia.agent.typed-scalar-workspace-elf.v1");
+		assert!(retained.validate_output(tool, &mixed).is_err());
+	}
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn hia_retained_4a5_does_not_promote_new_scalar_execution_markers() {
+	let retained = ContractView::for_retained_owner(RETAINED_4A5_SHA256).unwrap();
+	let evaluation = json!({
+		"baseline_artifact":reference(), "candidate_artifact":reference(),
+		"evaluation_receipt":reference(), "report_complete":true,
+		"planned_workload_complete":true, "termination_confirmed":true,
+		"outcome":"unchanged", "measurements":reference(), "full_cost_ledger":reference(),
+		"adopted":false
+	});
+	let adoption = json!({
+		"target_slot":"original-slot", "previous":{"epoch":"0","generation":"0"},
+		"current":{"epoch":"1","generation":"1"}, "active_artifact":reference(),
+		"adoption_receipt":reference(), "future_calls_only":true
+	});
+	for (tool, result) in [("hia_evaluate", evaluation), ("hia_adopt", adoption)] {
+		let mut response = json!({
+			"contract_version":CONTRACT_VERSION, "request_id":"original-execution-shape",
+			"status":"completed", "result":result
+		});
+		retained.validate_output(tool, &response).unwrap();
+		ContractView::current()
+			.validate_output(tool, &response)
+			.unwrap();
+		response["result"]["scalar_call_execution_profile"] =
+			json!("scalar-call-loaded-execution-v1");
+		assert!(retained.validate_output(tool, &response).is_err());
+		// Only the new current schema admits this field. Provider admission and
+		// its selected result binding remain separate from contract validation.
+		ContractView::current()
+			.validate_output(tool, &response)
+			.unwrap();
+	}
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn hia_retained_4a5_preserves_the_original_contract() {
+	assert_eq!(RETAINED_4A5_BYTES.len(), 439593);
+	assert_eq!(sha256(RETAINED_4A5_BYTES), RETAINED_4A5_SHA256);
+	let previous: Value = serde_json::from_slice(RETAINED_4A5_BYTES).unwrap();
+	let current: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	assert_eq!(previous["tools"].as_array().unwrap().len(), 12);
+	assert_eq!(current["tools"].as_array().unwrap().len(), 12);
+	let mut restored = current.clone();
+	for tool in restored["tools"].as_array_mut().unwrap() {
+		let name = tool["name"].as_str().unwrap().to_owned();
+		let old = previous["tools"]
+			.as_array()
+			.unwrap()
+			.iter()
+			.find(|old| old["name"] == name)
+			.unwrap();
+		assert_eq!(
+			tool["inputSchema"], old["inputSchema"],
+			"{name} caller schema changed"
+		);
+		let suffix = match name.as_str() {
+			"hia_evaluate" => Some(" The separately selected scalar-call-loaded-execution-v1 applies original scalar-call SMT before loading and before/after complete RX observation in each owned child. No retained proof skips future same-child validation."),
+			"hia_adopt" => Some(" The explicit scalar-call-loaded-execution-v1 retains the same two-subject requirement and fresh future execution checks for its finite unsigned nontrapping call DAG."),
+			_ => None,
+		};
+		if let Some(suffix) = suffix {
+			assert_eq!(
+				tool["description"],
+				json!(format!("{}{suffix}", old["description"].as_str().unwrap())),
+				"{name} description differs from its exact reviewed addition"
+			);
+			tool["description"] = old["description"].clone();
+			let result = &mut tool["outputSchema"]["properties"]["result"];
+			assert_eq!(
+				result["properties"]["scalar_call_execution_profile"],
+				json!({"type":"string","enum":["scalar-call-loaded-execution-v1"]})
+			);
+			assert!(!result["required"]
+				.as_array()
+				.unwrap()
+				.iter()
+				.any(|field| field == "scalar_call_execution_profile"));
+			result["properties"]
+				.as_object_mut()
+				.unwrap()
+				.remove("scalar_call_execution_profile")
+				.unwrap();
+			assert_eq!(
+				result["not"],
+				json!({"required":["selfhost_execution_profile","scalar_call_execution_profile"]})
+			);
+			result.as_object_mut().unwrap().remove("not").unwrap();
+		}
+		assert_eq!(*tool, *old, "{name} previous definition was not preserved");
+	}
+	assert_eq!(restored, previous);
 }
 
 #[cfg(not(hia_c703_native_contract))]

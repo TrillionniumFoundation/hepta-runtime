@@ -117,14 +117,19 @@ execution/terminal-consumer authority.
 
 ## Complete source producer and current catalog
 
-The default catalog now matches the exact 439,593-byte Hepta catalog published
-at [`e5bd9e42dff2d7c33f63808a5b50658c9830a492`](https://github.com/TrillionniumFoundation/Hepta/commit/e5bd9e42dff2d7c33f63808a5b50658c9830a492):
-`4a5af01c70c6b7ff4161b9c359698aa60c591b4f34b0904aaffcd9528c398abf`.
+The default catalog matches the exact 440,719-byte Hepta catalog published
+at [`4fcb50d5578578363041726be97fc6cdf53d8131`](https://github.com/TrillionniumFoundation/Hepta/commit/4fcb50d5578578363041726be97fc6cdf53d8131):
+`ebe67b7bc4c853efd66c2e33a22a927ffd84b0779bc5d80fee450500fd82d106`.
 This is the catalog's source identity, not an installed Worker identity or a
 claim that the selected source pair has passed its native qualification.
 
-All twelve caller input schemas are byte-equivalent as JSON values to the
-preceding `967184…e771` contract. Three descriptions explain the new finite route.
+All twelve caller input schemas retain their original JSON values. The
+complete-source increment from `967184…e771` to `4a5af01c…98abf` added three
+descriptions for that finite route; those definitions remain intact. The current
+scalar-call increment adds only the evaluate/adopt descriptions and optional
+execution marker with mutual exclusion from the selfhost execution marker.
+See [the explicit scalar-call profile](HIA_SCALAR_CALL_EXECUTION_MCP.md) and
+[its administrator example](../config/hia-worker-scalar-call-execution.example.json).
 Only `hia_emit` and `hia_verify` result schemas gain the explicit
 `complete_pipeline_source_profile` branch. With that marker absent, their
 complete preceding result schemas remain the exact conditional alternative.
@@ -140,10 +145,11 @@ claims and exposes none of the selected paths or digests. The corresponding
 [example configuration](../config/hia-worker-complete-pipeline-source.example.json)
 requires real original manifest, cold-report, Worker and backend identities.
 
-The exact old catalog remains available only when an original retained owner
-already binds it. It keeps twelve-tool observations and its existing Typed
-capability; it is not current admission and cannot authorize a new source
-producer, replacement execution or terminal consumer. The separate eleven-tool
+The exact `4a5af01c…98abf` catalog remains available only when an original
+retained owner already binds it. It keeps twelve-tool observations, its original
+Typed capability and complete-source profile, without acquiring scalar-call
+execution. The earlier `967184…e771` view still excludes complete-source profiles.
+Neither retained view is current admission or authorizes a replacement job. The separate eleven-tool
 `c703-native-v1` family continues to reject this selection. New source pair
 results must come from the original native gates described in
 [Source pair qualification](HIA_SOURCE_PAIR_INTEGRATION.md).

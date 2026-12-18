@@ -350,6 +350,15 @@ class ToolReadback:
         return decode_json(self.read(ref, label))
 
 
+def scene_inputs(examples, object_consumer=None):
+    """Keep the compile-only workload entry bound to the selected Core."""
+    if object_consumer is None:
+        return encoded(examples["core"]), examples["workload"]
+    core = object_consumer.fixture()
+    workload = {**examples["workload"], "entry": core["exports"][0]}
+    return encoded(core), workload
+
+
 def run_scene(session, *, selection, originals, sources, pins, output, jobs, object_consumer=None):
     client, readback = session.client, ToolReadback(session, output)
     manifest = readback.json(session.discovery["manifest"], "manifest")
@@ -370,9 +379,9 @@ def run_scene(session, *, selection, originals, sources, pins, output, jobs, obj
             and examples.get("target_executed") is False, "issued example differs from source-object scope")
     # Upload inputs before starting the fixed context clock. Bulk readback is
     # after context-bound calls; no deadline is edited, suspended or replenished.
-    raw_core = encoded(examples["core"] if object_consumer is None else object_consumer.fixture())
+    raw_core, workload = scene_inputs(examples, object_consumer)
     source = session.artifact(raw_core.decode("utf-8"))
-    context_result = session.freeze(examples["workload"], objective=examples["objective"],
+    context_result = session.freeze(workload, objective=examples["objective"],
         budget={"max_candidates": 16, "max_model_tokens": 0,
                 "max_total_wall_ms": CONTEXT_WALL_MS, "max_native_wall_ms": NATIVE_WALL_MS,
                 "max_memory_bytes": str(256 << 20)})
@@ -426,6 +435,7 @@ def run_scene(session, *, selection, originals, sources, pins, output, jobs, obj
     require(context.get("installation") == pins and context.get("baseline_program") is None
             and context.get("compile_only") is True and context.get("execution_workload") is False
             and context.get("complete_pipeline_source_profile") == PROFILE
+            and context.get("complete_pipeline_source_entry") == workload["entry"]
             and context.get("budget", {}).get("max_total_wall_ms") == CONTEXT_WALL_MS
             and context["budget"].get("max_native_wall_ms") == NATIVE_WALL_MS,
             "context changed the existing source/native budgets or acquired execution authority")
@@ -434,7 +444,9 @@ def run_scene(session, *, selection, originals, sources, pins, output, jobs, obj
     diagnostic = readback.json(admitted["diagnostics"], "candidate-diagnostic")
     binding_ref = diagnostic["complete_pipeline_binding"]
     binding = readback.json(binding_ref, "candidate-binding")
-    require(set(binding.get("observations", {})) == ORIGINAL_NAMES, "seven original observations required")
+    require(set(binding.get("observations", {})) == ORIGINAL_NAMES
+            and binding.get("entry") == workload["entry"],
+            "original observations or compile-only entry binding differ")
     observations = {name: readback.read(ref, "original-" + name)
                     for name, ref in sorted(binding["observations"].items())}
     validate_originals(binding, observations, originals=originals, source_binding=source_binding,
