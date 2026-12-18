@@ -101,7 +101,7 @@ def membership(root):
             continue
         require(stat.S_ISREG(mode), "capsule contains a special file")
         files.append(relative(path.relative_to(root).as_posix()))
-    return tuple(files)
+    return tuple(sorted(files))
 
 
 def publish(path, raw, mode):

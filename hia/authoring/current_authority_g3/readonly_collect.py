@@ -26,7 +26,7 @@ HERE = 'authoring/current_authority_g3'
 ORIGINAL = 'authoring/current_authority'
 REF = 'tests/hia_native/public_authority_ci/owner-reference'
 CASE = 'tests/hia_native/caller_owner_export'
-CAPSULE_PIN = {'bytes': 20472, 'sha256': 'ec86d3854ed49ff1ac0a81ee66a1c2e8c81cfdbdf0b1b7af4b2ee181a251c293'}
+CAPSULE_PIN = {'bytes': 20480, 'sha256': '563fb713874417dad71b454610c4ce577225f1e520fdf758073126c9dafe0ab3'}
 
 
 def require(ok, why):
