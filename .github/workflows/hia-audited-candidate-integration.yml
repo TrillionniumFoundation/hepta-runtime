@@ -19,6 +19,9 @@ on:
       - 'tests/hia_mcp_catalog_tests.py'
       - 'tests/hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_native_helper_mcp_integration.py'
+      - 'tests/hia_complete_pipeline_mcp_integration.py'
+      - 'tests/test_hia_complete_pipeline_mcp_integration.py'
+      - 'docs/HIA_COMPLETE_PIPELINE_MCP_QUALIFICATION.md'
       - '.github/workflows/hia-audited-candidate-integration.yml'
   pull_request:
     paths:
@@ -32,6 +35,9 @@ on:
       - 'tests/hia_mcp_catalog_tests.py'
       - 'tests/hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_native_helper_mcp_integration.py'
+      - 'tests/hia_complete_pipeline_mcp_integration.py'
+      - 'tests/test_hia_complete_pipeline_mcp_integration.py'
+      - 'docs/HIA_COMPLETE_PIPELINE_MCP_QUALIFICATION.md'
       - '.github/workflows/hia-audited-candidate-integration.yml'
   workflow_dispatch:
   workflow_call:
@@ -47,7 +53,7 @@ permissions:
 env:
   # Direct events qualify the explicit current catalog/source pair. Earlier
   # pairs retain their own historical results; no qualification is inherited.
-  HEPTA_SOURCE_SHA: ${{ inputs.hepta_source_sha || 'e5bd9e42dff2d7c33f63808a5b50658c9830a492' }}
+  HEPTA_SOURCE_SHA: ${{ inputs.hepta_source_sha || '56e63a0c062fa8af01bbc4aff57def7eda91da76' }}
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
@@ -131,6 +137,12 @@ jobs:
           set -euo pipefail
           python -I -B tests/test_hia_native_helper_mcp_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/source-admission-tests.log"
 
+      - name: Preserve complete source-pipeline custody and refusal controls
+        id: complete_pipeline_controls
+        run: |
+          set -euo pipefail
+          python -I -B tests/test_hia_complete_pipeline_mcp_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/complete-pipeline-controls.log"
+
       - name: Install pinned Runtime toolchain
         run: |
           set -euo pipefail
@@ -153,6 +165,30 @@ jobs:
         run: |
           set -euo pipefail
           python -B tools/replay_hia_selfhost_cold.py --output "$RUNNER_TEMP/hia-common-cold.json" 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/cold.log"
+
+      - name: Complete source pipeline through the original public API and CLI
+        id: complete_pipeline_api
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && steps.cold.outcome == 'success' }}
+        working-directory: hia-source
+        env:
+          HEPTA_HIA_CORE_MODULE_GRAPH_COLD_REPORT: ${{ runner.temp }}/hia-common-cold.json
+          HEPTA_HIA_COMPLETE_PIPELINE_SOURCE_EVIDENCE: ${{ runner.temp }}/hia-complete-pipeline-api
+        run: |
+          set -euo pipefail
+          umask 077
+          python -I -B tools/run_hia_unittest_gate.py tests.test_hia_complete_pipeline_source.CompletePipelineNativeTests 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/complete-pipeline-api.log"
+
+      - name: Complete source pipeline through original isolated Agent workers
+        id: complete_pipeline_agent
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && steps.cold.outcome == 'success' }}
+        working-directory: hia-source
+        env:
+          HEPTA_HIA_CORE_MODULE_GRAPH_COLD_REPORT: ${{ runner.temp }}/hia-common-cold.json
+          HEPTA_HIA_COMPLETE_PIPELINE_AGENT_EVIDENCE: ${{ runner.temp }}/hia-complete-pipeline-agent
+        run: |
+          set -euo pipefail
+          umask 077
+          python -I -B tools/run_hia_unittest_gate.py tests.test_hia_complete_pipeline_agent.CompletePipelineAgentNativeTests 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/complete-pipeline-agent.log"
 
       - name: Language qualification from the same Hepta source
         id: language
@@ -292,6 +328,24 @@ jobs:
             --hosted-arm64-native-json-core-owners \
             --allow-disposable-sshd 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/integration.log"
 
+      - name: Complete source pipeline through actual MCP and original SSH owners
+        id: complete_pipeline_mcp
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.dependencies.outcome == 'success' && steps.source_controls.outcome == 'success' && steps.complete_pipeline_controls.outcome == 'success' && steps.cold.outcome == 'success' }}
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python -I -B tests/hia_complete_pipeline_mcp_integration.py \
+            --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime" \
+            --runtime-source "$GITHUB_WORKSPACE" \
+            --hepta "$GITHUB_WORKSPACE/hia-source" \
+            --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --expected-hepta-source "$HEPTA_SOURCE_SHA" \
+            --cold-report "$RUNNER_TEMP/hia-common-cold.json" \
+            --output "$RUNNER_TEMP/hia-complete-pipeline-mcp" \
+            --allow-disposable-sshd 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/complete-pipeline-mcp.log"
+
       - name: Preserve original stage outcomes
         if: always()
         env:
@@ -304,6 +358,10 @@ jobs:
           TYPED_INSTALLED_OUTCOME: ${{ steps.typed_installed.outcome }}
           TYPED_AGENT_OUTCOME: ${{ steps.typed_agent.outcome }}
           TYPED_SELECTION_OUTCOME: ${{ steps.typed_selection.outcome }}
+          COMPLETE_PIPELINE_CONTROLS_OUTCOME: ${{ steps.complete_pipeline_controls.outcome }}
+          COMPLETE_PIPELINE_API_OUTCOME: ${{ steps.complete_pipeline_api.outcome }}
+          COMPLETE_PIPELINE_AGENT_OUTCOME: ${{ steps.complete_pipeline_agent.outcome }}
+          COMPLETE_PIPELINE_MCP_OUTCOME: ${{ steps.complete_pipeline_mcp.outcome }}
         run: |
           python -B - <<'PY'
           import json, os
@@ -314,11 +372,18 @@ jobs:
                       ("BUILD", "COLD", "LANGUAGE", "INTEGRATION", "SOURCE_CONTROLS")}
           typed_outcomes = {name.lower(): os.environ[name + "_OUTCOME"] for name in
                             ("TYPED_INSTALLED", "TYPED_AGENT", "TYPED_SELECTION")}
+          pipeline_outcomes = {name.lower(): os.environ[name + "_OUTCOME"] for name in
+                               ("COMPLETE_PIPELINE_CONTROLS", "COMPLETE_PIPELINE_API",
+                                "COMPLETE_PIPELINE_AGENT", "COMPLETE_PIPELINE_MCP")}
           report = {"schema": "hepta.runtime.common-candidate-stages.v1",
-                    "status": "PASS" if all(value == "success" for value in (*outcomes.values(), *typed_outcomes.values())) else "HOLD",
+                    "status": "PASS" if all(value == "success" for value in
+                        (*outcomes.values(), *typed_outcomes.values(), *pipeline_outcomes.values())) else "HOLD",
                     "runtime_source": os.environ["RUNTIME_SOURCE_SHA"],
                     "hepta_source": os.environ["HEPTA_SOURCE_SHA"], "original_stage_outcomes": outcomes,
                     "typed_stage_outcomes": typed_outcomes,
+                    "complete_pipeline_stage_outcomes": pipeline_outcomes,
+                    "complete_pipeline_profile": "hepta.hia.agent.complete-pipeline-source-object.v1",
+                    "complete_pipeline_generated_object_executed": False,
                     "typed_profile": "hepta.hia.agent.typed-scalar-workspace-elf.v1",
                     "typed_target_execution_requested": False,
                     "typed_failure_does_not_suppress_original_provider_diagnostics": True,
@@ -343,6 +408,9 @@ jobs:
             ${{ runner.temp }}/hia-common-native/
             ${{ runner.temp }}/hia-typed-workspace-installed/
             ${{ runner.temp }}/hia-typed-workspace-agent/
+            ${{ runner.temp }}/hia-complete-pipeline-api/
+            ${{ runner.temp }}/hia-complete-pipeline-agent/
+            ${{ runner.temp }}/hia-complete-pipeline-mcp/
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14

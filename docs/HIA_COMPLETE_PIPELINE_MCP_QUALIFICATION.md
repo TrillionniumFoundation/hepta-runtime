@@ -1,0 +1,148 @@
+# Complete source-pipeline MCP qualification
+
+`tests/hia_complete_pipeline_mcp_integration.py` adds a qualification for the
+explicit `hepta.hia.agent.complete-pipeline-source-object.v1` profile. It uses
+the ordinary Runtime MCP router and original process owner over disposable
+loopback OpenSSH. The caller uses the existing twelve tool input schemas.
+The administrator alone chooses the six source-pipeline configuration fields.
+
+This driver is additional to the existing native-helper qualification. It
+does not replace that gate or turn the finite source profile into an installed
+Worker release. Passing its source tests does not establish native or MCP
+qualification. An actual PASS needs the entire driver to finish on the exact
+selected Runtime and Hepta commits, followed by confirmed cleanup.
+
+## Required original evidence
+
+The driver reuses the existing exact-source admission, original cold compiler
+admission, bounded process capture, disposable SSH owner, terminal observation
+and complete stdout/stderr retention in
+`tests/hia_native_helper_mcp_integration.py`. It verifies the actual driver and
+support files against their immutable Git blobs. It compiles the exact admitted
+support source bytes directly before the private cache exists; an importable
+bytecode cache is not accepted as a substitute for those bytes.
+The complete importable Python closure is checked before and after tool calls.
+
+The cold report must contain the original successful matching-source cold
+qualification, all eleven required checks, the original nested report, and
+the same three fixed-point compiler hashes. The original 180-second cold and
+3-second cleanup limits are required. Partial B1/B2/B3 output and a report
+from another source revision are insufficient, even if compiler bytes match.
+
+From that compiler the driver invokes the actual current
+`build_hia_core_workspace_pipeline.build` and retains its original executable
+and `build.json`. It obtains worker/backend/catalog pins through the fixed
+isolated source launcher. Its environment is preserved; the presence of any
+`HEPTA_HIA_*_MANIFEST` selector, including an empty one, refuses the scenario.
+The driver never clears another producer selection or fabricates an installed
+Worker receipt.
+
+## Actual sequence and retained result
+
+The tool client reads the issued complete catalog, profiles and primitive-v8
+example. It retains all input artifacts before creating the compile-only
+context, then imports the Core, verifies Core admission and emits one native
+x86-64 ELF object. The limits retain the existing direct-worker native
+scenario: 600000 ms total context, 20000 ms native call, 256 MiB context memory;
+Runtime retains its 120-second worker and 1 GiB worker memory settings. There
+are no timeout, source-inventory or gate-reduction switches.
+
+The context-bound sequence finishes before bulk artifact readback. Readback
+uses the existing 65536-byte page maximum, the existing 8 MiB per-artifact
+bound and a 64 MiB total bound. It preserves exact complete bytes for:
+
+- Original Core, canonical Core, context, issued profile and catalog.
+- Candidate binding and all seven observations: operator build, cold report,
+  compiler executable, source manifest, workspace, source context and source
+  binding.
+- Core-admission receipt and its same-subject evidence.
+- Outer build receipt, complete raw-file inventory, original `core.o`, original
+  `workspace.receipt.json`, and the separately returned native artifact.
+
+Checks bind the exact input, context, candidate, source installation, complete
+output files and completed native capture. Duplicate JSON keys and nonfinite
+numbers refuse admission. The inner producer's source-only limitations remain
+unchanged, including `Agent_MCP_integrated=false`; the external integration
+report is separate evidence of this tested transport route. The generated
+object is not loaded or invoked, and no machine refinement is claimed.
+
+Four validly shaped unsupported requests must receive their exact Runtime
+profile refusal without creating a worker: shared emission, emission without
+Core receipts, machine-code verification and slot observation. Budget errors
+cannot satisfy these checks.
+
+The candidate, Core proof and emission must each retain a different original
+durable owner, a confirmed successful terminal record, and complete worker
+stdout/stderr obtained through the process tools. Reusing their exact request
+keys and bodies must return the original responses with no new jobs. The
+driver then restarts the real MCP process and repeats those observations,
+requiring the same original results, jobs and confirmed terminal states.
+
+On HOLD, cleanup reconciles only this fresh controller's original job IDs.
+Unknown or failed workers retain actual output; cancellation never creates a
+successful result. Cleanup errors keep the report on HOLD. Evidence includes
+the fsynced intent/response journal, full protocol sessions, readback index,
+original worker captures and `report.json`.
+
+## Running the actual gate
+
+Use a disposable GitHub-hosted Linux x86-64 runner authorized for the existing
+loopback SSH qualification. Build Runtime through its original reviewed build
+gates from the selected exact commit. Keep the complete successful cold
+qualification and all nested originals in place. The driver must be the
+tracked file in the selected Runtime checkout. The output directory must be
+new and beneath that runner's `RUNNER_TEMP`.
+
+```sh
+/absolute/python3.14 -I -B \
+  /absolute/runtime/tests/hia_complete_pipeline_mcp_integration.py \
+  --runtime /absolute/runtime/target/debug/hepta-runtime \
+  --runtime-source /absolute/runtime \
+  --expected-runtime-source FULL_RUNTIME_COMMIT \
+  --hepta /absolute/hepta \
+  --expected-hepta-source FULL_HEPTA_COMMIT \
+  --cold-report /absolute/original/cold-report.json \
+  --output /absolute/runner-temp/complete-pipeline-mcp \
+  --allow-disposable-sshd
+```
+
+The source controls can run independently:
+
+```sh
+python3.14 -I -B tests/test_hia_complete_pipeline_mcp_integration.py
+```
+
+Their receipt-shaped inputs are explicitly inert data fixtures. They exercise
+byte custody, capture completeness, scope and source refusals; they do not run
+a native compiler, create an MCP worker or establish a native PASS. The Rust
+historical-owner control also includes the retained `967184` catalog: none of
+the three reviewed historical owner contracts can acquire new source fields.
+
+## Audited source-pair CI
+
+The audited candidate workflow selects Hepta commit
+`56e63a0c062fa8af01bbc4aff57def7eda91da76`, with the matching current catalog.
+Its original cold, language, Typed, native helper, terminal and ARM-owner gate
+bodies remain in place. The original 60-minute job and all inner limits remain
+unchanged. Four additional stages retain their own outcomes:
+
+1. Complete-pipeline source/custody/refusal controls.
+2. Public API and ordinary build API/CLI through the actual complete producer.
+3. Isolated Agent workers, original native process capture and restart replay.
+4. Actual MCP transport, original SSH owners and complete result readback.
+
+The new native stages require the same successful cold result. The MCP stage
+also requires the original source controls and exact Runtime build. The stage
+summary reports PASS only if every original, Typed and complete-pipeline stage
+succeeds; a skipped, timed-out or failed stage remains HOLD. All three new native
+evidence directories are included in the retained artifact even on failure.
+This wiring schedules the gates; it is not an observed native or MCP PASS.
+
+## Qualification boundary
+
+A successful report applies to the issued finite Core example, its complete
+source-pipeline object, ordinary MCP transport and retained-owner replay on
+the selected Linux source pair. It does not prove all-input compiler
+refinement, whole-Worker native implementation, generated-object execution,
+ARM/mobile delivery, performance superiority or Agent optimization benefit.
+Those remain separate qualification gates.

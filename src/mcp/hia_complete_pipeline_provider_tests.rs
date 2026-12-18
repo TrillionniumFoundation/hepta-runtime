@@ -689,10 +689,11 @@ fn complete_pipeline_administrator_selection_is_never_a_tool_input() {
 
 #[cfg(not(hia_c703_native_contract))]
 #[test]
-fn complete_pipeline_fields_cannot_extend_either_reviewed_historical_owner() {
+fn complete_pipeline_fields_cannot_extend_all_reviewed_historical_owners() {
 	for digest in [
 		hia_contract::RETAINED_EF881_SHA256,
 		hia_contract::RETAINED_ECBA_SHA256,
+		hia_contract::RETAINED_967184_SHA256,
 	] {
 		let contract = ContractView::for_retained_owner(digest).unwrap();
 		for field in SOURCE_FIELDS {

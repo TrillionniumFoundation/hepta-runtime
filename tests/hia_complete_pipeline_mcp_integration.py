@@ -1,0 +1,643 @@
+#!/usr/bin/env python3
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+"""Actual source-pipeline object delivery through Runtime's ordinary MCP owner.
+
+This additional qualification requires matching-source cold originals, real
+pipeline construction, MCP/SSH completion, complete readback and original-owner
+replay. It does not qualify installed/native Worker delivery or target execution.
+"""
+from __future__ import annotations
+
+import argparse
+from hashlib import sha1, sha256
+import importlib.util
+import json
+import math
+import os
+from pathlib import Path
+import re
+import struct
+import subprocess
+import sys
+import time
+import traceback
+
+
+PROFILE = "hepta.hia.agent.complete-pipeline-source-object.v1"
+SOURCE_SCOPE = "operator-pinned-source-export-complete-pipeline-object.v1"
+TARGET = "x86_64-unknown-linux-gnu"
+FIELDS = (
+    "complete_pipeline_source_profile", "complete_pipeline_source_root",
+    "complete_pipeline_source_manifest", "complete_pipeline_source_manifest_sha256",
+    "complete_pipeline_source_cold_report", "complete_pipeline_source_cold_report_sha256",
+)
+ORIGINAL_NAMES = frozenset({"operator-build.json", "cold-report.json", "hia-workspace-compile",
+    "source-manifest.json", "workspace.json", "source-context.json", "source-binding.json"})
+# The existing direct-worker native scenario's limits, without CLI overrides.
+CONTEXT_WALL_MS = 600000
+NATIVE_WALL_MS = 20000
+WORKER_WALL_SECONDS = 120
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def encoded(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+
+
+def source_wire(value):
+    # The source producer's bounded_json_wire uses ASCII escapes. Runtime's
+    # request/profile serialization above uses UTF-8; preserve both originals.
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+                      allow_nan=False).encode("ascii")
+
+
+def digest(raw):
+    return sha256(raw).hexdigest()
+
+
+def decode_json(raw):
+    def pairs(items):
+        value = {}
+        for key, item in items:
+            require(key not in value, "retained original JSON contains a duplicate key")
+            value[key] = item
+        return value
+
+    def constant(_value):
+        raise RuntimeError("retained original JSON contains a nonfinite number")
+
+    return json.loads(raw, object_pairs_hook=pairs, parse_constant=constant)
+
+
+def write_json(path, value):
+    with Path(path).open("w", encoding="utf-8") as stream:
+        json.dump(value, stream, sort_keys=True, indent=2, ensure_ascii=False)
+        stream.write("\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def preserved_environment(environment):
+    # The source producer refuses presence, including an empty selector. Clearing
+    # a selector here would bypass that precondition. Preserve every supplied key.
+    require(not any(key.startswith("HEPTA_HIA_") and key.endswith("_MANIFEST")
+                    for key in environment), "source pipeline cannot inherit a producer manifest")
+    return dict(environment)
+
+
+def selection_fields(hepta, manifest, cold_report):
+    paths = (hepta, manifest, cold_report, manifest.parent / "hia-workspace-compile")
+    require(all(path.is_absolute() and path.resolve(strict=True) == path for path in paths),
+            "pipeline operator paths must be original canonical nonsymlink paths")
+    require(manifest != cold_report, "pipeline and cold originals must be distinct")
+    return dict(zip(FIELDS, (PROFILE, str(hepta), str(manifest), digest(manifest.read_bytes()),
+        str(cold_report), digest(cold_report.read_bytes()))))
+
+
+def installation_command(python, hepta, selection):
+    require(set(selection) == set(FIELDS) and selection[FIELDS[0]] == PROFILE
+            and selection[FIELDS[1]] == str(hepta), "all six explicit source fields are required")
+    return [str(python), "-I", "-B", str(hepta / "tools/run_hia_complete_pipeline_source_worker.py"),
+            *[part for field in FIELDS for part in ("--" + field.replace("_", "-"), selection[field])],
+            "--installation-manifest"]
+
+
+def load_reviewed_support(runtime_source, expected):
+    require(re.fullmatch("[0-9a-f]{40}", expected) is not None, "complete Runtime commit required")
+    actual = subprocess.check_output(["git", "--no-replace-objects", "-C", str(runtime_source),
+        "rev-parse", "HEAD"], text=True, timeout=10).strip()
+    require(actual == expected, "Runtime source differs from the frozen commit")
+    driver = Path(__file__).resolve()
+    require(driver == runtime_source / "tests/hia_complete_pipeline_mcp_integration.py",
+            "qualification driver must be the selected Runtime source file")
+    support = driver.with_name("hia_native_helper_mcp_integration.py")
+    admitted = {}
+    for path in (driver, support):
+        require(not path.is_symlink(), "qualification code cannot be a symlink")
+        name = path.relative_to(runtime_source).as_posix()
+        tree = subprocess.check_output(["git", "--no-replace-objects", "-C", str(runtime_source),
+            "ls-tree", "-z", "HEAD", "--", name], timeout=10)
+        raw = path.read_bytes()
+        blob = sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
+        require(tree in {(mode + " blob " + blob + "\t" + name + "\0").encode()
+                         for mode in ("100644", "100755")}, "qualification code differs from Git: " + name)
+        admitted[path] = raw
+    spec = importlib.util.spec_from_file_location("hia_joint_source_support", support)
+    module = importlib.util.module_from_spec(spec)
+    # -B suppresses cache writes but does not disable reads. This module loads
+    # before prepare_source_imports creates its private cache prefix, so compile
+    # precisely the admitted bytes without entering SourceFileLoader's cache.
+    exec(compile(admitted[support], str(support), "exec"), module.__dict__)
+    return module
+
+
+def validate_discovery(backend, *, selection, originals, sources, pins):
+    producer = backend.get("producer", {})
+    binding = producer.get("source_binding", {})
+    manifest = decode_json(originals["operator-build.json"])
+    require(backend.get("profile") == PROFILE and backend.get("target") == TARGET
+            and backend.get("source_scope") == SOURCE_SCOPE and backend.get("source_export_required") is True
+            and backend.get("output_kinds") == ["object"] and backend.get("object_format") == "elf"
+            and backend.get("candidate_import_format") == "core-json"
+            and backend.get("core_schemas") == ["hepta.hia.program.v8"]
+            and backend.get("workspace_modules") == 1 and backend.get("imports") == []
+            and backend.get("codegen_kinds") == ["canonical"]
+            and all(backend.get(field) is False for field in (
+                "installed_worker_alias", "machine_plans", "evaluate_supported", "adopt_supported",
+                "rollback_supported", "slot_invocation_supported", "target_execution_enabled",
+                "whole_worker_self_hosted", "whole_native_delivery_qualified",
+                "universal_backend_refinement_proved")), "discovery changed the finite source-object scope")
+    require(producer.get("schema") == "hepta.hia.agent.complete-pipeline-producer.v1"
+            and producer.get("profile") == PROFILE and producer.get("source_scope") == SOURCE_SCOPE
+            and producer.get("codegen_backend") == "hia-native-complete-pipeline-source"
+            and producer.get("administrator_selected") is True and producer.get("compile_only") is True
+            and all(producer.get(field) is False for field in (
+                "installed_worker_alias", "target_executed", "machine_refinement_proved",
+                "whole_native_delivery_qualified", "default_backend_changed",
+                "MCP_transport_qualification_claimed"))
+            and digest(source_wire({"producer": producer, "worker_source_sha256": pins["worker_sha256"]}))
+                == pins["backend_sha256"], "discovery lost its exact source producer identity")
+    require(binding.get("schema") == "hepta.hia.agent.complete-pipeline-source-binding.v1"
+            and binding.get("profile") == PROFILE and binding.get("source_scope") == SOURCE_SCOPE
+            and binding.get("source_root") == selection[FIELDS[1]]
+            and binding.get("source_manifest") == sources
+            and binding.get("source_manifest_sha256") == digest(source_wire(sources))
+            and binding.get("manifest_sha256") == selection[FIELDS[3]] == digest(originals["operator-build.json"])
+            and binding.get("cold_report_sha256") == selection[FIELDS[5]] == digest(originals["cold-report.json"])
+            and binding.get("executable_sha256") == manifest["executable_sha256"]
+                == digest(originals["hia-workspace-compile"])
+            and binding.get("image_sha256") == manifest["image_sha256"]
+            and all(binding.get(field) is False for field in (
+                "selection_implies_native_entry", "compiler_correctness_proved", "target_executed")),
+            "discovery changed original source, manifest, cold or compiler bytes")
+    return binding
+
+
+def validate_originals(binding, observations, *, originals, source_binding, pins,
+                       context, source, candidate, raw_core, canonical):
+    require(set(observations) == set(binding.get("observations", {})) == ORIGINAL_NAMES
+            and all(type(raw) is bytes for raw in observations.values()),
+            "complete seven-original candidate inventory required")
+    require(binding.get("schema") == "hepta.hia.agent.complete-pipeline-candidate-binding.v1"
+            and binding.get("context") == context and binding.get("source") == source
+            and binding.get("source_sha256") == source["sha256"] == digest(raw_core)
+            and binding.get("canonical_core_sha256") == candidate["sha256"] == digest(canonical)
+            and binding.get("installation") == pins and binding.get("profile") == PROFILE
+            and binding.get("source_scope") == SOURCE_SCOPE
+            and binding.get("target_executed") is False and binding.get("machine_refinement_proved") is False,
+            "candidate originals lost their issued input, context or source scope")
+    for name, raw in observations.items():
+        require(binding["observations"][name]["sha256"] == digest(raw),
+                "candidate original digest differs: " + name)
+    require(all(observations[name] == raw for name, raw in originals.items())
+            and decode_json(observations["source-binding.json"]) == source_binding,
+            "candidate changed a complete operator original")
+    framed = decode_json(observations["source-context.json"])
+    require(framed.get("canonical_core_sha256") == candidate["sha256"]
+            and framed.get("canonical_core_bytes") == len(canonical)
+            and framed.get("workspace_sha256") == digest(observations["workspace.json"])
+            and framed.get("workspace_bytes") == len(observations["workspace.json"])
+            and framed.get("source_root") == source_binding["source_root"],
+            "candidate source context differs from its complete original workspace")
+
+
+def validate_delivery(emission, build, inventory, files, *, pins, context, candidate,
+                      binding_ref, observations, verification):
+    require(inventory.get("schema") == "hepta.hia.agent.complete-pipeline-build-files.v1"
+            and inventory.get("installation") == pins and inventory.get("complete") is True
+            and set(inventory.get("files", {})) == set(files) == {"core.o", "workspace.receipt.json"},
+            "complete original object and producer receipt required")
+    for name, raw in files.items():
+        row = inventory["files"][name]
+        require(type(raw) is bytes and row.get("byte_length") == str(len(raw))
+                and row.get("sha256") == row.get("artifact", {}).get("sha256") == digest(raw),
+                "raw pipeline file differs from its retained bytes: " + name)
+    data = files["core.o"]
+    require(len(data) >= 64 and data[:7] == b"\x7fELF\x02\x01\x01"
+            and struct.unpack_from("<HH", data, 16) == (1, 62), "delivery is not an x86-64 ELF object")
+    flags = ("llvm_codegen_used", "external_assembler_used", "linker_used",
+             "native_execution_observed", "adopted")
+    require(emission.get("candidate") == candidate
+            and emission.get("native_artifact", {}).get("sha256") == digest(data)
+            and emission.get("codegen_backend") == "hia-native-complete-pipeline-source"
+            and emission.get("complete_pipeline_source_profile") == PROFILE
+            and emission.get("target_triple") == TARGET and emission.get("object_format") == "elf"
+            and all(emission.get(field) is False for field in flags), "emission changed its unexecuted source scope")
+    inner = decode_json(files["workspace.receipt.json"])
+    require(build.get("schema") == "hepta.hia.agent.complete-pipeline-build.v1"
+            and build.get("installation") == pins and build.get("context") == context
+            and build.get("candidate") == candidate and build.get("core_sha256") == candidate["sha256"]
+            and build.get("complete_pipeline_binding") == binding_ref
+            and build.get("native_artifact") == emission["native_artifact"]
+            and build.get("backend_profile") == emission["backend_profile"]
+            and build.get("target_profile") == emission["target_profile"]
+            and build.get("complete_pipeline_source_profile") == PROFILE
+            and build.get("target_triple") == TARGET and build.get("object_format") == "elf"
+            and build.get("codegen_backend") == "hia-native-complete-pipeline-source"
+            and build.get("source_scope") == SOURCE_SCOPE and build.get("output_kind") == "object"
+            and build.get("codegen", {}).get("kind") == "canonical"
+            and build.get("verification_receipts") == [verification]
+            and build.get("producer_receipt") == inner
+            and build.get("producer_receipt_artifact") == inventory["files"]["workspace.receipt.json"]["artifact"]
+            and all(build.get(field) is False for field in (*flags, "target_executed",
+                "machine_refinement_proved", "inner_stream_bodies_retained"))
+            and build.get("inner_stream_evidence") ==
+                "original pipeline capture metadata only; no invented stderr body",
+            "outer receipt changed its original proof, bytes, subject or limitations")
+    manifest = decode_json(observations["operator-build.json"])
+    source = inner.get("source_export", {})
+    require(inner.get("schema") == "hepta.hia.core-workspace-pipeline-compilation.v1"
+            and inner.get("status") == "NATIVE_LINKED_CORE_COMPILED"
+            and inner.get("workspace_sha256") == digest(observations["workspace.json"])
+            and inner.get("output_sha256") == digest(data)
+            and inner.get("operator_manifest") == manifest
+            and inner.get("manifest_sha256") == digest(observations["operator-build.json"])
+            and inner.get("executable_sha256") == manifest["executable_sha256"]
+            and all(inner.get(field) is True for field in (
+                "mandatory_native_semantic_compiler", "sealed_code_descriptor",
+                "mandatory_complete_primitive_Core_admission", "host_filesystem_build_install_custody"))
+            and all(inner.get(field) is False for field in (
+                "host_payload_decoder_materializer_renderer_and_semantic_checker",
+                "whole_native_delivery_qualified", "production_activated"))
+            and source.get("context") == decode_json(observations["source-context.json"])
+            and all(source.get(field) is True for field in (
+                "hosted_Core_admission_and_workspace_framing", "inner_native_payload_scope_only",
+                "source_export_only", "object_only"))
+            and all(source.get(field) is False for field in (
+                "generated_object_executed", "operator_pin_is_correctness_proof",
+                "machine_refinement_proved", "installed_worker_qualified", "Agent_MCP_integrated")),
+            "inner receipt changed its complete native source payload or original limitations")
+    sources = decode_json(observations["source-manifest.json"])
+    loaded = source.get("loaded_source_sha256")
+    required = source["context"].get("loaded_source_paths")
+    require(type(loaded) is dict and type(required) is list and bool(required)
+            and set(required) <= loaded.keys()
+            and all(name in sources and sources[name] == value for name, value in loaded.items()),
+            "native receipt lost the complete original loaded source closure")
+    capture = inner.get("capture", {})
+    wire = observations["workspace.json"]
+    expected = {"execution": "sealed-memfd-exec", "runtime_executable_dependencies": [],
+        "returncode": 0, "stdin_bytes": len(wire), "stdin_written_bytes": len(wire),
+        "stdin_sha256": digest(wire), "stdout_bytes": len(data), "stdout_sha256": digest(data),
+        "stderr_bytes": 0, "stderr_sha256": digest(b""), "stdout_complete": True,
+        "stderr_complete": True, "leader_reaped": True}
+    require(all(type(capture.get(key)) is type(value) and capture.get(key) == value
+                for key, value in expected.items())
+            and "source_control_observation" not in capture
+            and type(capture.get("wall_seconds")) in (int, float)
+            and math.isfinite(capture["wall_seconds"]) and 0 <= capture["wall_seconds"] <= 20,
+            "delivery lacks the original completed native compiler capture")
+    return inner
+
+
+class ToolReadback:
+    """Retain exact complete MCP bytes, including every page and issued digest."""
+    def __init__(self, session, output):
+        self.session, self.output, self.rows, self.total = session, output, [], 0
+
+    def read(self, ref, label):
+        require(re.fullmatch("[a-z0-9_.-]+", label) is not None, "invalid retained artifact label")
+        raw = self.session.read(ref, max_bytes=65536)
+        self.total += len(raw)
+        require(len(raw) <= 8 << 20 and self.total <= 64 << 20, "complete readback exceeds original bounds")
+        require(digest(raw) == ref["sha256"], "complete tool readback digest differs")
+        name = "read-%03d-%s.bin" % (len(self.rows) + 1, label)
+        with (self.output / name).open("xb") as stream:
+            stream.write(raw)
+            stream.flush()
+            os.fsync(stream.fileno())
+        self.rows.append({"artifact": ref, "path": name, "bytes": len(raw), "sha256": digest(raw)})
+        write_json(self.output / "readback.json", self.rows)
+        return raw
+
+    def json(self, ref, label):
+        return decode_json(self.read(ref, label))
+
+
+def run_scene(session, *, selection, originals, sources, pins, output, jobs):
+    client, readback = session.client, ToolReadback(session, output)
+    manifest = readback.json(session.discovery["manifest"], "manifest")
+    require(manifest == session.manifest and manifest["installation"] == pins,
+            "MCP discovery changed installation identity")
+    backend = readback.json(manifest["profile_manifests"]["backend"], "backend")
+    source_binding = validate_discovery(backend, selection=selection,
+        originals=originals, sources=sources, pins=pins)
+    catalog = readback.read(manifest["resources"]["tool_catalog"], "catalog")
+    require(digest(catalog) == pins["catalog_sha256"] and len(decode_json(catalog)["tools"]) == 12,
+            "MCP discovery changed the complete twelve-tool catalog")
+    examples = readback.json(manifest["resources"]["examples"], "examples")
+    require(examples.get("candidate_import_format") == "core-json"
+            and examples["core"]["schema"] == "hepta.hia.program.v8"
+            and examples["workload"]["schema"] == "hepta.hia.agent.compile-only-workload.v1"
+            and examples["objective"]["required_claims"] == ["core_admission"]
+            and examples["objective"]["require_net_benefit"] is False
+            and examples.get("target_executed") is False, "issued example differs from source-object scope")
+    # Upload inputs before starting the fixed context clock. Bulk readback is
+    # after context-bound calls; no deadline is edited, suspended or replenished.
+    raw_core = encoded(examples["core"])
+    source = session.artifact(raw_core.decode("utf-8"))
+    context_result = session.freeze(examples["workload"], objective=examples["objective"],
+        budget={"max_candidates": 16, "max_model_tokens": 0,
+                "max_total_wall_ms": CONTEXT_WALL_MS, "max_native_wall_ms": NATIVE_WALL_MS,
+                "max_memory_bytes": str(256 << 20)})
+    candidate_args = session.arguments(change={"kind": "import", "format": "core-json", "source": source})
+    candidate_response = client.call("hia_candidate", candidate_args)
+    admitted, candidate = candidate_response["result"], candidate_response["result"]["candidate"]
+    require(admitted.get("core_admitted") is True and admitted.get("behavior_equivalence_proved") is False
+            and admitted.get("adopted") is False, "candidate overstated its Core admission")
+    verify_args = session.arguments(candidate=candidate, base_program=None,
+        validation_profile=session.profiles["validation"], subject={"kind": "core"}, claims=["core_admission"])
+    verified_response = client.call("hia_verify", verify_args)
+    verified = verified_response["result"]
+    checks = verified.get("checks")
+    require(type(checks) is list and len(checks) == 1 and checks[0].get("claim") == "core_admission"
+            and checks[0].get("status") == "proved" and checks[0].get("subject", {}).get("kind") == "core"
+            and checks[0].get("checker", {}).get("method") == "core_admission"
+            and checks[0].get("checker", {}).get("installation") == pins
+            and verified.get("complete_pipeline_source_profile") == PROFILE,
+            "MCP verification changed its sole Core-admission claim")
+    verification = verified["verification_receipt"]
+    emit_args = session.arguments(candidate=candidate, backend_profile=session.backend,
+        output_kind="object", codegen={"kind": "canonical", "lowering_profile": session.profiles["lowering"]},
+        verification_receipts=[verification])
+    emitted_response = client.call("hia_emit", emit_args)
+    emitted = emitted_response["result"]
+    original_calls = [{"tool": tool, "arguments": args, "response": response} for tool, args, response in (
+        ("hia_candidate", candidate_args, candidate_response), ("hia_verify", verify_args, verified_response),
+        ("hia_emit", emit_args, emitted_response))]
+    # Closed-scope refusals must not enter a worker or substitute budget errors.
+    before = jobs()
+    refusals = []
+    bad_emit = {**emit_args, "request_key": session.key("shared-refusal"), "output_kind": "shared"}
+    no_receipt = {**emit_args, "request_key": session.key("receipt-refusal"), "verification_receipts": []}
+    bad_claim = {**verify_args, "request_key": session.key("machine-refusal"), "claims": ["encoding_check"],
+        "subject": {"kind": "native_artifact", "backend_profile": session.backend,
+            "native_artifact": emitted["native_artifact"], "build_receipt": emitted["build_receipt"]}}
+    emission_refusal = "HIA complete pipeline source request requires canonical object emission with verification receipts"
+    for tool, arguments, message in (
+            ("hia_emit", bad_emit, emission_refusal), ("hia_emit", no_receipt, emission_refusal),
+            ("hia_verify", bad_claim, "HIA complete pipeline source request admits only Core admission without base or machine claims"),
+            ("hia_slot_status", session.arguments(context=False, target_slot="complete-pipeline-unexecuted"),
+             "HIA complete pipeline source request does not admit execution, activation or slots")):
+        response = client.call(tool, arguments, expected_status="rejected")
+        require(response.get("error", {}).get("code") == "E_HIA_COMPLETE_PIPELINE_PROFILE"
+                and response["error"].get("phase") == "runtime_admission"
+                and response["error"].get("message") == message
+                and "result" not in response, "closed source scope returned a different refusal")
+        refusals.append({"tool": tool, "arguments": arguments, "response": response})
+    require(jobs() == before, "a closed-scope refusal created an owner operation")
+    context = readback.json(context_result["manifest"], "context")
+    require(context.get("installation") == pins and context.get("baseline_program") is None
+            and context.get("compile_only") is True and context.get("execution_workload") is False
+            and context.get("complete_pipeline_source_profile") == PROFILE
+            and context.get("budget", {}).get("max_total_wall_ms") == CONTEXT_WALL_MS
+            and context["budget"].get("max_native_wall_ms") == NATIVE_WALL_MS,
+            "context changed the existing source/native budgets or acquired execution authority")
+    canonical = readback.read(candidate, "canonical-core")
+    require(readback.read(source, "original-core") == raw_core, "original Core input changed")
+    diagnostic = readback.json(admitted["diagnostics"], "candidate-diagnostic")
+    binding_ref = diagnostic["complete_pipeline_binding"]
+    binding = readback.json(binding_ref, "candidate-binding")
+    require(set(binding.get("observations", {})) == ORIGINAL_NAMES, "seven original observations required")
+    observations = {name: readback.read(ref, "original-" + name)
+                    for name, ref in sorted(binding["observations"].items())}
+    validate_originals(binding, observations, originals=originals, source_binding=source_binding,
+        pins=pins, context=session.context, source=source, candidate=candidate, raw_core=raw_core, canonical=canonical)
+    proof = readback.json(verification, "core-verification")
+    evidence = readback.json(checks[0]["evidence_artifact"], "core-evidence")
+    admission = evidence.get("complete_pipeline_admission", {})
+    require(proof.get("schema") == "hepta.hia.agent.verification.v1" and proof.get("installation") == pins
+            and proof.get("context") == session.context and proof.get("candidate") == candidate
+            and proof.get("candidate_core_sha256") == candidate["sha256"] and proof.get("base_program") is None
+            and proof.get("subject") == {"kind": "core"} and proof.get("checks") == checks
+            and admission.get("complete_pipeline_binding") == binding_ref
+            and admission.get("observations") == binding["observations"] and admission.get("source") == source,
+            "retained Core admission lost the original source and candidate binding")
+    build = readback.json(emitted["build_receipt"], "build-receipt")
+    inventory = readback.json(build["raw_build_files"], "raw-inventory")
+    require(set(inventory.get("files", {})) == {"core.o", "workspace.receipt.json"},
+            "complete object output inventory required")
+    files = {name: readback.read(row["artifact"], "output-" + name)
+             for name, row in sorted(inventory["files"].items())}
+    inner = validate_delivery(emitted, build, inventory, files, pins=pins, context=session.context,
+        candidate=candidate, binding_ref=binding_ref, observations=observations, verification=verification)
+    require(readback.read(emitted["native_artifact"], "native-object") == files["core.o"],
+            "native artifact differs from the original producer bytes")
+    return {"original_calls": original_calls, "refusals": refusals, "readback": readback.rows,
+        "source_binding": source_binding, "candidate_binding": binding, "inner_receipt": inner,
+        "generated_object_executed": False, "inner_limitations_preserved": True}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("runtime", "runtime-source", "hepta", "cold-report", "output"):
+        parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--expected-runtime-source", required=True)
+    parser.add_argument("--expected-hepta-source", required=True)
+    parser.add_argument("--allow-disposable-sshd", action="store_true")
+    args = parser.parse_args(argv)
+    require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True, "qualification requires Python -I -B")
+    require(args.allow_disposable_sshd and os.environ.get("GITHUB_ACTIONS") == "true"
+            and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted",
+            "explicit disposable GitHub-hosted SSH authorization required")
+    require(sys.platform == "linux" and os.uname().machine == "x86_64", "Linux x86-64 host required")
+    environment = preserved_environment(os.environ)
+    os.umask(0o077)
+    output = args.output.resolve()
+    require(output.is_relative_to(Path(os.environ["RUNNER_TEMP"]).resolve()), "output must be in runner temporary storage")
+    output.mkdir(mode=0o700)
+    private = output.with_name(output.name + ".private")
+    private.mkdir(mode=0o700)
+    inputs = output / "inputs"
+    inputs.mkdir(mode=0o700)
+    runtime, runtime_source, hepta = args.runtime.resolve(), args.runtime_source.resolve(), args.hepta.resolve()
+    support = ssh = transport = client = journal = None
+    report = {"schema": "hepta.runtime.complete-pipeline-source-mcp.v1", "status": "STARTED", "checks": {},
+        "transport_sessions": [], "scope": {"producer_profile": PROFILE,
+            "transport": "actual_stdio_mcp_to_original_owner_over_loopback_openssh",
+            "source_export_required": True, "worker_json_and_journal": "hosted_python",
+            "production_deployed": False, "whole_worker_native": False,
+            "generated_object_executed": False, "machine_refinement_proved": False,
+            "fresh_model_learning_test": False, "net_optimization_benefit_proved": False}}
+    started = time.monotonic_ns()
+    cleanup_errors = []
+
+    def save():
+        report["elapsed_ns"] = str(time.monotonic_ns() - started)
+        if client is not None:
+            report["calls"] = client.records
+        write_json(output / "report.json", report)
+
+    def close_transport():
+        nonlocal transport
+        if transport is not None:
+            report["transport_sessions"].append({"initialize": transport.initialized,
+                "protocol": transport.protocol_records, "stderr": transport.stderr()})
+            active, transport = transport, None
+            active.close()
+            save()
+
+    def check_sources():
+        observed = [support.source_import_inventory(root) for root in (hepta, runtime_source)]
+        require(observed == report["python_source_imports"], "importable source changed during MCP qualification")
+
+    def checked_call(tool, arguments):
+        check_sources()
+        response = transport.call(tool, arguments)
+        check_sources()
+        return response
+
+    try:
+        save()
+        support = load_reviewed_support(runtime_source, args.expected_runtime_source)
+        journal = (output / "calls.jsonl").open("xb")
+        report["sources"] = {"runtime": support.source_identity(runtime_source, args.expected_runtime_source),
+                             "hepta": support.source_identity(hepta, args.expected_hepta_source)}
+        report["runtime_binary_sha256"] = digest(runtime.read_bytes())
+        report["python"] = {"executable": sys.executable, "version": sys.version}
+        report["python_source_imports"] = support.prepare_source_imports(
+            [hepta, runtime_source], private / "qualification-import-cache")
+        sys.path.insert(0, str(hepta))
+        compiler, cold_raw, report["cold_source_binding"] = support.admit_cold_compiler(hepta, args.cold_report)
+        from tools import build_hia_core_workspace_pipeline as builder
+        from tools.hia_agent_native_qualification import ToolClient, Session
+        from tools.hia_agent_native_transport import MCPStdio
+        sources = builder.current_sources()
+        executable = builder.build(output / "native-pipeline", compiler, args.cold_report.resolve())
+        manifest = executable.parent / "build.json"
+        selection = selection_fields(hepta, manifest, args.cold_report.resolve())
+        originals = {"operator-build.json": manifest.read_bytes(), "cold-report.json": cold_raw,
+                     "hia-workspace-compile": executable.read_bytes(), "source-manifest.json": source_wire(sources)}
+        command = installation_command(sys.executable, hepta, selection)
+        installed = support.retained_selfhost_command(command, directory=output, label="installation",
+            environment=environment, timeout=30, stdout_limit=131072, working_directory=hepta)
+        require(installed.returncode == 0 and installed.stderr == b"", "actual source worker installation failed")
+        pins = decode_json(installed.stdout)
+        require(set(pins) == {"worker_sha256", "backend_sha256", "catalog_sha256"}
+                and all(re.fullmatch("[0-9a-f]{64}", value) is not None for value in pins.values())
+                and pins["catalog_sha256"] == digest((hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json").read_bytes())
+                    == digest((runtime_source / "src/mcp/hia_tool_catalog.json").read_bytes()),
+                "actual source worker and Runtime do not share the complete catalog")
+        report.update(selection=selection, installation=pins)
+        report["checks"]["actual_matching_cold_pipeline_and_worker_installation"] = True
+        save()
+        ssh = support.DisposableSSH(private, output, environment)
+        ssh.start()
+        config = {"state_dir": str(private / "controller-state"), "controller_workspace_roots": [str(output)],
+            "hosts": {"loopback": {"execution_mode": "operator", "ssh_target": ssh.target, "platform": "linux",
+                "remote_state_dir": str(private / "owner-state"), "allow_execute": True, "allow_write": True,
+                "allow_job_network": True, "allow_detached_fallback": False,
+                "allowed_read_path_prefixes": [str(hepta), str(output), str(private),
+                    str(args.cold_report.resolve().parent), str(Path(sys.executable).parent), "/usr/bin"],
+                "allowed_write_path_prefixes": [str(private), str(output)]}},
+            "hia_worker": {"host": "loopback", "python_executable": sys.executable,
+                "working_directory": str(hepta), "state_root": str(private / "worker-state"),
+                "artifact_roots": [str(inputs)], **pins, **selection,
+                "timeout_seconds": WORKER_WALL_SECONDS, "memory_max_bytes": 1073741824}}
+        config_path = output / "runtime-config.json"
+        write_json(config_path, config)
+
+        def open_transport():
+            check_sources()
+            return MCPStdio([str(runtime), "mcp", "--path", str(output), "--runtime-config", str(config_path)],
+                cwd=runtime_source, env=ssh.env, timeout=180)
+
+        transport = open_transport()
+        listing = transport.list_tools()
+        sys.path.insert(0, str(runtime_source / "deploy"))
+        from hia_mcp_catalog import freeze, verify_native
+        verify_native(listing)
+        require(decode_json((runtime_source / "deploy/contracts/hepta-hia-agent-native-v1.json").read_bytes()) == freeze(),
+                "frozen registered HIA family contract differs")
+        report["tools_list"] = listing
+        report["checks"]["actual_tools_list_and_registered_family"] = True
+        client = ToolClient(checked_call, catalog_path=hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
+            journal=lambda event: support.record(journal, event))
+        session = Session(client, prefix="complete-pipeline-source")
+        scene = run_scene(session, selection=selection, originals=originals, sources=sources,
+            pins=pins, output=output, jobs=lambda: support.job_ids(transport, journal))
+        report["scene"] = scene
+        report["checks"]["actual_MCP_candidate_Core_proof_native_object_and_complete_originals"] = True
+        captures = {row["tool"]: support.retain_selected_worker_report(transport, config, row, pins,
+            output, journal, directory_name="worker-" + row["tool"]) for row in scene["original_calls"]}
+        require(len({item["owner"]["id"] for item in captures.values()}) == 3,
+                "candidate, Core proof and emission lost their three original owners")
+        report["original_workers"] = captures
+        report["checks"]["complete_original_worker_reports_and_confirmed_terminals"] = True
+        before = support.job_ids(transport, journal)
+        for row in scene["original_calls"]:
+            require(client.call(row["tool"], row["arguments"]) == row["response"], "completed MCP replay changed its original result")
+        require(support.job_ids(transport, journal) == before, "completed replay created another worker")
+        close_transport()
+        transport = open_transport()
+        for row in scene["original_calls"]:
+            require(client.call(row["tool"], row["arguments"]) == row["response"], "restart replay changed its original result")
+            owner = captures[row["tool"]]["owner"]["id"]
+            status = support.generic_call(transport, "process_status", {"host": "loopback", "job_id": owner}, journal)
+            require(status.get("job_id") == owner and status.get("state") == "succeeded"
+                    and status.get("exit_code") == 0 and status.get("terminal_publication_confirmed") is True,
+                    "restart lost the original confirmed terminal owner")
+        require(support.job_ids(transport, journal) == before, "restart replay launched a replacement worker")
+        report["checks"]["same_key_and_restart_keep_original_jobs_results_and_terminals"] = True
+        require(builder.current_sources() == sources and manifest.read_bytes() == originals["operator-build.json"]
+                and executable.read_bytes() == originals["hia-workspace-compile"]
+                and args.cold_report.read_bytes() == cold_raw, "original source-pipeline inputs changed")
+        report["sources_after"] = {"runtime": support.source_identity(runtime_source, args.expected_runtime_source),
+                                   "hepta": support.source_identity(hepta, args.expected_hepta_source)}
+        require(report["sources_after"] == report["sources"], "qualification source identity changed")
+        report["checks"]["fixed_sources_and_original_inputs_preserved"] = True
+        report["status"] = "PASS"
+    except BaseException as exc:
+        report["status"] = "HOLD"
+        report["error"] = {"type": type(exc).__name__, "message": str(exc), "traceback": traceback.format_exc()}
+    finally:
+        if report["status"] != "PASS" and transport is not None:
+            try:
+                ids = support.job_ids(transport, journal)
+                report["cleanup_original_job_ids"] = ids
+                report["failed_worker_outputs"] = []
+                unknown = {row["response"]["operation"]["job_id"] for row in (client.records if client else [])
+                    if row.get("response", {}).get("status") == "unknown"
+                    and isinstance(row["response"].get("operation"), dict)
+                    and row["response"]["operation"].get("host") == "loopback"
+                    and isinstance(row["response"]["operation"].get("job_id"), str)}
+                require(unknown <= set(ids), "unknown result named a foreign owner operation")
+                for job_id in ids:
+                    status = support.generic_call(transport, "process_status", {"host": "loopback", "job_id": job_id}, journal)
+                    if status.get("terminal_publication_confirmed") is not True:
+                        support.generic_call(transport, "process_cancel", {"host": "loopback", "job_id": job_id}, journal)
+                        status = support.generic_call(transport, "process_wait",
+                            {"host": "loopback", "job_id": job_id, "timeout_seconds": 30}, journal)
+                    if status.get("terminal_publication_confirmed") is not True:
+                        cleanup_errors.append("original job termination unconfirmed: " + job_id)
+                    if status.get("state") != "succeeded" or job_id in unknown:
+                        report["failed_worker_outputs"].append(support.retain_failed_worker_output(
+                            transport, job_id, output, journal, directory_name="failed-" + job_id))
+            except Exception as exc:
+                cleanup_errors.append("original job reconciliation: " + str(exc))
+        try:
+            close_transport()
+        except Exception as exc:
+            cleanup_errors.append("MCP: " + str(exc))
+        if ssh is not None:
+            try:
+                cleanup_errors.extend(ssh.close())
+            except Exception as exc:
+                cleanup_errors.append("SSH: " + str(exc))
+        report["cleanup_errors"] = cleanup_errors
+        if cleanup_errors:
+            report["status"] = "HOLD"
+        save()
+        if journal is not None:
+            journal.close()
+    print(json.dumps({"status": report["status"], "output": str(output / "report.json"), "checks": report["checks"]}, sort_keys=True))
+    return 0 if report["status"] == "PASS" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
