@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = "examples/hia_bootstrap/mcp_service_sealed_config_bootstrap_v1.hepta"
 COMPOSITION = "docs/HIA_MCP_SEALED_CONFIG_BOOTSTRAP_V1.json"
 PROFILE = 'hepta.hia.mcp.sealed-config-bootstrap.current-source.v1'
-BASE_SOURCE = 'b8fa324d4d10c3b9baa4daba6db27daba1842e60'
+BASE_SOURCE = '03b2e88c5c4b512d72331cc9870909ef59ea5556'
 PINS = {'docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json': (349477,
                                              '96718468897a64b9518bb886ce846f23319c9f446d4f87f97e67d57607abe771'),
  'examples/hia_bootstrap/mcp_service_bootstrap.hepta': (102699,

@@ -195,6 +195,18 @@ def _check_scope_owner():
         raise ValueError("native helper worker scope belongs to its original process and thread")
 
 
+def artifact_store_binding(manifest_path, operation):
+    """Only v4 may select the separate artifact executable inside a worker."""
+    _check_scope_owner()
+    if _SCOPE_OWNER is None:
+        return None
+    from .hia_worker_artifact_bundle import NativeWorkerArtifactBinding, OPERATIONS
+    if type(_ACTIVE) is not NativeWorkerArtifactBinding or operation not in OPERATIONS:
+        raise ValueError("artifact store executable is outside the pinned worker bundle")
+    _ACTIVE.check_artifact_store(manifest_path)
+    return _ACTIVE
+
+
 class NativeHelpersBinding:
     def __init__(self, path, expected_sha256):
         self.owner = (os.getpid(), threading.get_ident())
@@ -847,7 +859,10 @@ def native_helpers_scope(path=None, expected_sha256=None, *, arm64_object_owner=
         if sha256(captured.raw).hexdigest() != expected_sha256:
             raise ValueError("native helper bundle identity mismatch")
         record = _decode(captured.raw)
-        if type(record) is dict and record.get('schema') == 'hepta.hia.native-helpers.v3':
+        if type(record) is dict and record.get('schema') == 'hepta.hia.native-helpers.v4':
+            from .hia_worker_artifact_bundle import NativeWorkerArtifactBinding
+            binding = NativeWorkerArtifactBinding(captured, expected_sha256)
+        elif type(record) is dict and record.get('schema') == 'hepta.hia.native-helpers.v3':
             from .hia_worker_scheduling_bundle import NativeWorkerSchedulingBinding
             binding = NativeWorkerSchedulingBinding(captured, expected_sha256)
         elif type(record) is dict and record.get('schema') == 'hepta.hia.native-helpers.v2':
