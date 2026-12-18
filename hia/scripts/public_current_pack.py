@@ -13,6 +13,8 @@ from pathlib import Path
 import stat
 import types
 
+from public_current_build_custody import compiler_fields, check_compiler_fields
+
 ORIGINAL = "scripts/text_editor_create_private_pack.py"
 ORIGINAL_PIN = {"bytes": 6507, "sha256": "8e83ddc5348aac1373dc6bef16b2f61aee9ef8b5d6a095cc17a5d944bed35c49"}
 CHANGES = (
@@ -68,7 +70,7 @@ def pack(out, native, physical, configuration, images, view_images, view_slots, 
         raise ValueError("current packer Runtime source differs from compiler admission")
     native._recheck()
     source, relation = derive(root)
-    relation.update(compiler_dependency=native.identity, compiler_image_sha256=native.compiler_sha256,
+    relation.update(compiler_dependency=native.identity, **compiler_fields(native),
                     runtime_source=native.runtime_tuple, actual_original_guarded_pack_executed=False,
                     whole_public_graph_current=False, public_behavior_qualified=False)
     module = types.ModuleType("_current_complete_public_pack")
@@ -79,6 +81,7 @@ def pack(out, native, physical, configuration, images, view_images, view_slots, 
             execute, root, create_images=create_images, body_images=body_images,
             authority_images=authority_images, batch_images=batch_images, extract_images=extract_images)
         native._recheck()
+        check_compiler_fields(native, relation)
         if derive(root)[0] != source:
             raise ValueError("complete original packer changed during actual execution")
         relation["actual_original_guarded_pack_executed"] = True
