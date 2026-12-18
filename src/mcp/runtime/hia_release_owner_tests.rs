@@ -45,6 +45,7 @@ fn admission(root: &Path, text: &str) -> (RuntimeConfig, Admission) {
 		.unwrap(),
 	};
 	let value = Admission {
+		terminal: None,
 		lock,
 		prepared,
 		capture,

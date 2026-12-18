@@ -18,6 +18,7 @@ pub mod health;
 pub(crate) mod hia_release_ledger;
 pub(crate) mod hia_release_owner;
 pub(crate) mod hia_release_terminal;
+pub(crate) mod hia_release_terminal_profile;
 pub mod inspect;
 pub mod jobs;
 pub mod multi_read;

@@ -70,11 +70,16 @@ def _hr_owned(value, directory=False):
 @_hr_contextlib.contextmanager
 def _hr_root(path):
     _hr_absolute(path)
-    fd = _hr_os.open("/", _hr_os.O_RDONLY | _hr_os.O_DIRECTORY | _hr_os.O_CLOEXEC)
+    # Shared ancestors require traversal custody, not permission to enumerate
+    # their contents. The final owned root remains readable for its inventory.
+    walk_flags = _hr_os.O_PATH | _hr_os.O_DIRECTORY | _hr_os.O_NOFOLLOW | _hr_os.O_CLOEXEC
+    fd = _hr_os.open("/", walk_flags)
     try:
-        for name in path.split("/")[1:]:
-            child = _hr_os.open(name, _hr_os.O_RDONLY | _hr_os.O_DIRECTORY
-                                | _hr_os.O_NOFOLLOW | _hr_os.O_CLOEXEC, dir_fd=fd)
+        names = path.split("/")[1:]
+        for index, name in enumerate(names):
+            flags = (walk_flags if index + 1 < len(names) else
+                     _hr_os.O_RDONLY | _hr_os.O_DIRECTORY | _hr_os.O_NOFOLLOW | _hr_os.O_CLOEXEC)
+            child = _hr_os.open(name, flags, dir_fd=fd)
             _hr_os.close(fd)
             fd = child
         _hr_owned(_hr_os.fstat(fd), directory=True)

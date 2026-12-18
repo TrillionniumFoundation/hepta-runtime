@@ -2479,6 +2479,17 @@ mod private_directory_tests;
 const START_CODE: &str = r#"
 import fcntl, json, os, pathlib, shutil, subprocess, sys, time
 req = json.load(sys.stdin)
+hia_original_terminal = None
+if req.get("hia_worker_terminal") is not None:
+    import types
+    HIA_TERMINAL_SOURCES = req.get("hia_worker_terminal_sources")
+    if not isinstance(HIA_TERMINAL_SOURCES, dict):
+        raise SystemExit("compiled original terminal closure is unavailable")
+    hia_original_terminal = types.ModuleType("_hia_original_terminal")
+    exec(compile(HIA_TERMINAL_SOURCES["custody"], "<compiled-runtime:custody>",
+                 "exec", dont_inherit=True, optimize=0), hia_original_terminal.__dict__)
+    hia_original_terminal.setup(HIA_TERMINAL_SOURCES)
+
 req["default_cwd"] = os.getcwd()
 os.umask(0o077)
 job = private_job_directory(req["job_dir"], create=True)
@@ -2559,6 +2570,9 @@ else:
     fd = os.open(job, os.O_RDONLY)
     try: os.fsync(fd)
     finally: os.close(fd)
+if hia_original_terminal is not None:
+    hia_original_terminal.start_keeper(HIA_TERMINAL_SOURCES, req,
+        time.monotonic() + req["hia_worker_terminal"]["timeout_seconds"])
 runner = r'''#!/usr/bin/env python3
 import errno, fcntl, hashlib, json, os, pathlib, select, shutil, signal, stat, subprocess, sys, threading, time
 # Only the trusted launcher chooses this argv marker, never request metadata.
@@ -2888,6 +2902,8 @@ try:
             raise RuntimeError("selected Worker cgroup protocol is unavailable before exec")
         atomic("worker-release-cgroup.json", capture_hia_worker_cgroup(
             req, owner_binding, launch_backend, selected_worker_deadline))
+        if req.get("hia_worker_terminal") is not None:
+            hia_original_terminal.before_exec(req["hia_worker_terminal"], selected_worker_deadline)
         atomic("worker-release-entry.json", {
             "schema": "hepta.hia.worker-release-entry-capture.v1",
             "job_id": req["job_id"], "request_digest": req["request_digest"],
@@ -3413,11 +3429,35 @@ if engine_scratch is not None:
     # The actual waitpid above consumed the retained original child only after
     # its complete group was observed stopped. Unknown paths never reach here.
     terminal["scratch_cleanup"] = finish_engine_scratch(engine_group_stopped, True, engine_group_error)
+if req.get("hia_worker_terminal") is not None and leader_drain_error is None and rc != 0:
+    try:
+        terminal = hia_original_terminal.retain_supervisor(req["hia_worker_terminal"],
+            terminal, child, time.monotonic() + req["hia_worker_terminal"]["timeout_seconds"])
+    except Exception:
+        terminal["hia_terminal_custody"] = "HOLD"
 publish_terminal(terminal)
 supervisor_rc = 125 if leader_drain_error is not None else rc if output_durable or rc != 0 else 74
+if req.get("hia_worker_terminal") is not None and "hia_terminal" in terminal and rc != 0:
+    try:
+        if hia_original_terminal.retention_decision(req["hia_worker_terminal"],
+                time.monotonic() + req["hia_worker_terminal"]["timeout_seconds"]):
+            supervisor_rc = 0
+    except Exception:
+        pass
 raise SystemExit(int(supervisor_rc) if 0 <= int(supervisor_rc) <= 255 else 1)
 '''
 runner_path = job / "runner.py"
+if hia_original_terminal is not None:
+    import base64, zlib
+    encoded = base64.b64encode(zlib.compress(json.dumps(HIA_TERMINAL_SOURCES,
+        sort_keys=True, separators=(",", ":")).encode(), 9)).decode()
+    prefix = ("import base64,zlib,json,types,sys\nsys.dont_write_bytecode=True\n"
+        "HIA_TERMINAL_SOURCES=json.loads(zlib.decompress(base64.b64decode(" + repr(encoded) + ")))\n"
+        "hia_original_terminal=types.ModuleType('_hia_original_terminal')\n"
+        "exec(compile(HIA_TERMINAL_SOURCES['custody'],'<compiled-runtime:custody>',"
+        "'exec',dont_inherit=True,optimize=0),hia_original_terminal.__dict__)\n"
+        "hia_original_terminal.setup(HIA_TERMINAL_SOURCES)\n")
+    runner = prefix + runner
 if req.get("hia_worker_release") is not None:
     runner = HIA_WORKER_ENTRY_SOURCE + "\n" + HIA_WORKER_TERMINAL_SOURCE + "\n" + runner
 runner = REMOTE_DIRECTORY_SOURCE + "\n" + runner
@@ -4296,6 +4336,19 @@ where
 		}
 		request["hia_worker_release"] = serde_json::to_value(&selected.capture)?;
 		request["hia_worker_cgroup_protocol"] = json!(1);
+		if selected.terminal.is_some() {
+			let original = selected.frozen(&record.id)?;
+			let bindings = super::hia_release_terminal::bindings(
+				&original,
+				selected.lock.retained_sha256(&original)?,
+				record.remote_job_dir.clone(),
+				record.unit.clone(),
+			)?;
+			request["hia_worker_terminal"] =
+				super::hia_release_terminal_profile::envelope(&original, &bindings)?;
+			request["hia_worker_terminal_sources"] =
+				super::hia_release_terminal_profile::source_bundle();
+		}
 	}
 	let launch_code = if selected.is_some() {
 		format!(
@@ -4443,6 +4496,7 @@ pub(crate) async fn observe_hia_release_ledger(
 pub(crate) async fn consume_hia_release_terminal(
 	owner: super::hia_release_owner::FrozenOwner,
 	lock: Arc<super::hia_release_owner::OwnerLock>,
+	prospective_failure: bool,
 ) -> Result<()> {
 	let seconds = owner.prepared.profile.timeout_seconds.min(15);
 	if seconds == 0 {
@@ -4460,6 +4514,13 @@ pub(crate) async fn consume_hia_release_terminal(
 	let mut original_config = config.clone();
 	original_config.hia_worker = Some(owner.prepared.profile.clone());
 	owner.ledger.validate_admission_policy(&original_config)?;
+	if prospective_failure {
+		owner
+			.terminal
+			.as_ref()
+			.context("original terminal selection is absent")?
+			.validate_admission_policy(&original_config, &owner.prepared.profile, &owner.ledger)?;
+	}
 	let lane = start_lock(&owner.authority.host, Some(&owner.owner_key))?;
 	let guard = tokio::time::timeout_at(deadline, lane.lock_owned())
 		.await
@@ -4512,26 +4573,35 @@ pub(crate) async fn consume_hia_release_terminal(
                 "process_launch_authorized":false,"installed_release_deletion_authorized":false}),
 		))?;
 		check_deadline()?;
-		let result = handle
-			.block_on(super::hia_release_terminal::invoke(
+		let terminal_result = if prospective_failure {
+			handle.block_on(super::hia_release_terminal_profile::invoke(
 				&owner, &bindings, &host, deadline,
 			))
-			.and_then(|receipt| {
-				if held.retained_sha256(&owner)? != owner_sha256
-					|| find_idempotent(&owner.authority.host, &owner.owner_key)?.as_ref()
-						!= Some(&record)
-				{
-					bail!("original controller binding changed after terminal consumption");
-				}
-				check_deadline()?;
-				Ok(receipt)
-			});
+		} else {
+			handle
+				.block_on(super::hia_release_terminal::invoke(
+					&owner, &bindings, &host, deadline,
+				))
+				.map(|receipt| (receipt.proof_sha256, receipt.sequence, receipt.changed))
+		};
+		let result = terminal_result.and_then(|receipt| {
+			if held.retained_sha256(&owner)? != owner_sha256
+				|| find_idempotent(&owner.authority.host, &owner.owner_key)?.as_ref()
+					!= Some(&record)
+			{
+				bail!("original controller binding changed after terminal consumption");
+			}
+			check_deadline()?;
+			Ok(receipt)
+		});
 		// An unavailable acknowledgement never becomes a new owner or proof.
 		// A later observation can consume only the original durable proof.
 		let outcome = match &result {
-			Ok(receipt) => json!({"status":"RELEASED","proof_sha256":receipt.proof_sha256,
-                "sequence":receipt.sequence,"changed":receipt.changed,
-                "installed_release_deletion_authorized":false}),
+			Ok((proof_sha256, sequence, changed)) => {
+				json!({"status":"RELEASED","proof_sha256":proof_sha256,
+                "sequence":sequence,"changed":changed,
+                "installed_release_deletion_authorized":false})
+			}
 			Err(_) => json!({"status":"HOLD","reconcile":"observe_original",
                 "installed_release_deletion_authorized":false}),
 		};

@@ -1,0 +1,383 @@
+// Copyright 2026 TrillionniumFoundation
+// SPDX-License-Identifier: Apache-2.0
+//! Optional prospective terminal custody for a newly selected native Worker.
+//!
+//! This operator-only development profile never changes an existing owner's
+//! selection. A missing original observer is a HOLD, not a new capture or launch.
+use super::config::{ExecutionMode, HostConfig, Platform, RuntimeConfig};
+use super::hia_release_ledger::PinnedFile;
+use crate::mcp::hia_contract::sha256;
+use crate::mcp::hia_worker_release::canonical_lf;
+use anyhow::{bail, Context, Result};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
+use std::path::Path;
+use std::time::Duration;
+
+const CAPTURE_SOURCE: &str = include_str!("hia_release_ledger_transport.py");
+pub(crate) const MANIFEST_SCHEMA: &str = "hepta.hia.worker-terminal-native-manifest.v1";
+pub(crate) const REQUEST_SCHEMA: &str = "hepta.hia.worker-terminal-custody-request.v1";
+pub(crate) const POLICY_SOURCE_SHA256: &str =
+	"a39f539add17763fe3be21beab2402c70929ba93e47eeeaf9ccd07fe99960f08";
+pub(crate) const POLICY_IMAGE_SHA256: &str =
+	"65e07083bb99c4466ba8e939f1467345e1d8e66a54749ee6799d0c7be35fda8d";
+pub(crate) const COMPILER_IMAGE_SHA256: &str =
+	"515c38463d19e40c88f136b70386902d5dfc9b6cc7ca8ddd2f18bee7a702aa3a";
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub enum Profile {
+	#[serde(rename = "same-boot-native-terminal-development-v1")]
+	SameBootDevelopmentV1,
+}
+
+/// Optional administrator configuration, never part of a public tool request.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct OperatorProfile {
+	pub profile: Profile,
+	pub manifest: String,
+	pub manifest_sha256: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Manifest {
+	pub schema: String,
+	pub profile: Profile,
+	pub compiler_sha256: String,
+	pub policy_source: PinnedFile,
+	pub policy_image: PinnedFile,
+	pub compiler_input: PinnedFile,
+	pub compiler_output: PinnedFile,
+	pub compiler_receipt: PinnedFile,
+	pub cold_qualified: bool,
+	pub whole_stack_closure: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Capture {
+	pub selection: OperatorProfile,
+	pub manifest_json: String,
+}
+
+fn pin(value: &str) -> Result<()> {
+	if !crate::mcp::rea_provider::is_sha256(value) || value.bytes().all(|x| x == b'0') {
+		bail!("terminal custody requires a complete nonzero SHA256 identity");
+	}
+	Ok(())
+}
+
+fn absolute(value: &str) -> Result<()> {
+	if !crate::mcp::rea_provider::absolute_normal_path(value) || value == "/" {
+		bail!("terminal custody requires a canonical absolute operator locator");
+	}
+	Ok(())
+}
+
+fn permitted(host: &HostConfig, path: &str, mutable_worker: &str) -> Result<()> {
+	absolute(path)?;
+	if !host
+		.allowed_read_path_prefixes
+		.iter()
+		.any(|root| Path::new(path).starts_with(root))
+		|| host
+			.protected_path_prefixes
+			.iter()
+			.any(|root| Path::new(path).starts_with(root))
+		|| Path::new(path).starts_with(mutable_worker)
+	{
+		bail!("terminal custody input is outside the immutable operator read policy");
+	}
+	Ok(())
+}
+
+impl OperatorProfile {
+	pub(crate) fn validate(&self, config: &RuntimeConfig) -> Result<()> {
+		let worker = config
+			.hia_worker
+			.as_ref()
+			.context("terminal custody requires a selected Worker")?;
+		let host = config.host(&worker.host)?;
+		if host.platform != Platform::Linux
+			|| host.execution_mode != ExecutionMode::Operator
+			|| worker.worker_release_manifest.is_none()
+			|| worker.worker_release_sha256.is_none()
+			|| worker.worker_release_ledger_config.is_none()
+			|| worker.worker_release_ledger_sha256.is_none()
+		{
+			bail!(
+				"terminal custody requires the immutable Linux operator Worker and original ledger"
+			);
+		}
+		pin(&self.manifest_sha256)?;
+		permitted(host, &self.manifest, &worker.state_root)
+	}
+}
+
+impl Capture {
+	pub(crate) fn configuration(&self) -> Result<Manifest> {
+		absolute(&self.selection.manifest)?;
+		pin(&self.selection.manifest_sha256)?;
+		if self.manifest_json.is_empty()
+			|| self.manifest_json.len() > 65536
+			|| sha256(self.manifest_json.as_bytes()) != self.selection.manifest_sha256
+		{
+			bail!("complete original terminal manifest capture differs");
+		}
+		let value: Manifest = serde_json::from_str(&self.manifest_json)
+			.context("invalid closed original terminal manifest")?;
+		if canonical_lf(&serde_json::to_value(&value)?)? != self.manifest_json.as_bytes()
+			|| value.schema != MANIFEST_SCHEMA
+			|| value.profile != self.selection.profile
+			|| value.compiler_sha256 != COMPILER_IMAGE_SHA256
+			|| value.policy_source.sha256 != POLICY_SOURCE_SHA256
+			|| value.compiler_input.sha256 != POLICY_SOURCE_SHA256
+			|| value.policy_image.sha256 != POLICY_IMAGE_SHA256
+			|| value.cold_qualified
+			|| value.whole_stack_closure
+		{
+			bail!("terminal manifest is outside the explicitly qualified development profile");
+		}
+		let mut paths = BTreeSet::new();
+		for row in [
+			&value.policy_source,
+			&value.policy_image,
+			&value.compiler_input,
+			&value.compiler_output,
+			&value.compiler_receipt,
+		] {
+			absolute(&row.path)?;
+			pin(&row.sha256)?;
+			if !paths.insert(row.path.as_str()) || row.path == self.selection.manifest {
+				bail!("terminal manifest members must be distinct immutable files");
+			}
+		}
+		Ok(value)
+	}
+
+	/// The frozen selection owns its identities; current host path policy still
+	/// applies to observing the original keeper and journal after revocation.
+	pub(crate) fn validate_admission_policy(
+		&self,
+		config: &RuntimeConfig,
+		worker: &crate::mcp::hia_provider::HiaWorkerProfile,
+		ledger: &super::hia_release_ledger::LedgerCapture,
+	) -> Result<()> {
+		let host = config.host(&worker.host)?;
+		if host.platform != Platform::Linux || host.execution_mode != ExecutionMode::Operator {
+			bail!("original terminal custody host lane differs");
+		}
+		let value = self.configuration()?;
+		let journal = ledger.configuration()?.journal_root;
+		for path in [
+			&self.selection.manifest,
+			&value.policy_source.path,
+			&value.policy_image.path,
+			&value.compiler_input.path,
+			&value.compiler_output.path,
+			&value.compiler_receipt.path,
+		] {
+			permitted(host, path, &worker.state_root)?;
+			if Path::new(path).starts_with(&journal) {
+				bail!("terminal immutable input overlaps its mutable original release journal");
+			}
+		}
+		Ok(())
+	}
+}
+
+pub(crate) async fn capture(
+	config: &RuntimeConfig,
+	ledger: &super::hia_release_ledger::LedgerCapture,
+) -> Result<Option<Capture>> {
+	let Some(selection) = config.hia_worker_terminal.as_ref() else {
+		return Ok(None);
+	};
+	selection.validate(config)?;
+	let worker = config
+		.hia_worker
+		.as_ref()
+		.context("selected Worker is unavailable")?;
+	let host = config.host(&worker.host)?;
+	#[derive(Deserialize)]
+	#[serde(deny_unknown_fields)]
+	struct Captured {
+		config_json: String,
+	}
+	let response: Captured = super::ssh::run_python_json(
+		host,
+		CAPTURE_SOURCE,
+		&serde_json::json!({"operation":"capture_config",
+            "path":selection.manifest,"sha256":selection.manifest_sha256}),
+		Duration::from_secs(worker.timeout_seconds.min(15)),
+	)
+	.await?;
+	let result = Capture {
+		selection: selection.clone(),
+		manifest_json: response.config_json,
+	};
+	result.validate_admission_policy(config, worker, ledger)?;
+	Ok(Some(result))
+}
+
+pub(crate) fn source_bundle() -> serde_json::Value {
+	serde_json::json!({
+		"protocol":include_str!("../../../hia/authoring/worker_terminal_failure_v1/protocol.py"),
+		"native":include_str!("hia_worker_terminal_native.py"),
+		"custody":include_str!("hia_worker_terminal_custody.py"),
+		"terminal":include_str!("hia_release_terminal.py"),
+		"capture":include_str!("hia_release_ledger_transport.py"),
+		"directory":super::jobs::PRIVATE_DIRECTORY_CODE,
+	})
+}
+
+pub(super) fn envelope(
+	owner: &super::hia_release_owner::FrozenOwner,
+	bindings: &super::hia_release_terminal::Bindings,
+) -> Result<serde_json::Value> {
+	let terminal = owner
+		.terminal
+		.as_ref()
+		.context("original terminal selection is absent")?;
+	terminal.configuration()?;
+	let seconds = owner
+		.prepared
+		.params
+		.timeout_seconds
+		.context("original terminal Worker requires a finite process lifetime")?;
+	if !(1..=86340).contains(&seconds) {
+		bail!("original terminal Worker lifetime exceeds the bounded development profile");
+	}
+	Ok(serde_json::json!({
+		"schema":REQUEST_SCHEMA,"bindings":bindings,"ledger":owner.ledger,"terminal":terminal,
+		"timeout_seconds":owner.prepared.profile.timeout_seconds.min(15),
+		"custody_seconds":seconds+60,
+	}))
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Receipt {
+	schema: String,
+	status: String,
+	bindings: super::hia_release_terminal::Bindings,
+	changed: bool,
+	sequence: u64,
+	phase: u64,
+	retained_lease: super::hia_release_ledger::RetainedLease,
+	state_sha256: String,
+	proof_json: String,
+	proof_sha256: String,
+	terminal_decision: serde_json::Value,
+	query_sha256: String,
+	config_sha256: String,
+	ledger_source_sha256: String,
+	ledger_image_sha256: String,
+	module_sha256: std::collections::BTreeMap<String, String>,
+	native_terminal_policy: bool,
+	native_ledger_policy: bool,
+	captured_sources_rechecked: bool,
+	pending_intent: bool,
+	automatic_recovery: bool,
+	process_launch_authorized: bool,
+	unit_cleanup_authorized: bool,
+	installed_release_deletion_authorized: bool,
+	business_effect_success_claimed: bool,
+	cross_boot_qualified: bool,
+	observer_restart_qualified: bool,
+	cold_qualified: bool,
+	whole_stack_closure: bool,
+}
+
+pub(super) async fn invoke(
+	owner: &super::hia_release_owner::FrozenOwner,
+	bindings: &super::hia_release_terminal::Bindings,
+	host: &HostConfig,
+	deadline: tokio::time::Instant,
+) -> Result<(String, u64, bool)> {
+	let q = envelope(owner, bindings)?;
+	// The recovery client can only contact the original live keeper. It has
+	// no constructor, cgroup re-acquisition or launch operation on this path.
+	// Carry the compiled closure on stdin. An inline SSH/Python argument can
+	// exceed the kernel per-argument limit even when the request is bounded.
+	let code = "import json,sys,time\nsys.dont_write_bytecode=True\nx=json.load(sys.stdin)\nSOURCES=x['sources']\nexec(compile(SOURCES['custody'],'<compiled-runtime:custody>','exec',dont_inherit=True,optimize=0),globals())\nsetup(SOURCES)\nq=x['query']\nresult=contact(q,'consume',time.monotonic()+q['timeout_seconds'])\nprint(json.dumps(result,sort_keys=True,ensure_ascii=False,separators=(',',':')))\n";
+	let transport = serde_json::json!({"sources": source_bundle(), "query": q});
+	let remaining = deadline
+		.checked_duration_since(tokio::time::Instant::now())
+		.context("original custody deadline expired")?;
+	let output: serde_json::Value =
+		super::ssh::run_isolated_python_json(host, code, &transport, remaining).await?;
+	if tokio::time::Instant::now() >= deadline {
+		bail!("original custody acknowledgement deadline expired");
+	}
+	let r: Receipt = serde_json::from_value(output)?;
+	let config = owner.ledger.configuration()?;
+	let modules: std::collections::BTreeMap<_, _> = config
+		.modules
+		.iter()
+		.map(|(name, row)| (name.clone(), row.sha256.clone()))
+		.collect();
+	let query_sha256 = sha256(&canonical_lf(&q)?);
+	if r.schema != "hepta.hia.worker-terminal-custody-result.v1"
+		|| r.status != "RELEASED"
+		|| &r.bindings != bindings
+		|| r.sequence < 3
+		|| !matches!(r.phase, 1 | 2)
+		|| r.retained_lease.lease != bindings.lease_sha256
+		|| r.retained_lease.body != bindings.request_digest
+		|| r.retained_lease.job != bindings.job_sha256
+		|| r.retained_lease.state != 3
+		|| r.retained_lease.receipt != r.proof_sha256
+		|| r.query_sha256 != query_sha256
+		|| r.config_sha256 != owner.ledger.config_sha256
+		|| r.ledger_source_sha256 != config.policy_source.sha256
+		|| r.ledger_image_sha256 != config.policy_image.sha256
+		|| r.module_sha256 != modules
+		|| !r.native_terminal_policy
+		|| !r.native_ledger_policy
+		|| !r.captured_sources_rechecked
+		|| r.pending_intent
+		|| r.automatic_recovery
+		|| r.process_launch_authorized
+		|| r.unit_cleanup_authorized
+		|| r.installed_release_deletion_authorized
+		|| r.business_effect_success_claimed
+		|| r.cross_boot_qualified
+		|| r.observer_restart_qualified
+		|| r.cold_qualified
+		|| r.whole_stack_closure
+	{
+		bail!("original native terminal receipt differs from its frozen owner");
+	}
+	pin(&r.state_sha256)?;
+	pin(&r.proof_sha256)?;
+	if r.proof_json.len() > 32768 || sha256(r.proof_json.as_bytes()) != r.proof_sha256 {
+		bail!("complete original custody proof bytes differ");
+	}
+	let proof: serde_json::Value = serde_json::from_str(&r.proof_json)?;
+	if canonical_lf(&proof)? != r.proof_json.as_bytes()
+		|| proof["schema"] != "hepta.hia.worker-terminal-custody-proof.v1"
+		|| proof["bindings"] != serde_json::to_value(bindings)?
+		|| proof["query_sha256"] != query_sha256
+		|| proof["config_sha256"] != owner.ledger.config_sha256
+		|| proof["terminal_source_sha256"] != POLICY_SOURCE_SHA256
+		|| proof["terminal_image_sha256"] != POLICY_IMAGE_SHA256
+		|| r.terminal_decision["version"] != 1
+		|| r.terminal_decision["status"] != 0
+		|| r.terminal_decision["action"] != 2
+		|| r.terminal_decision["operation"] != 2
+		|| !matches!(r.terminal_decision["outcome"].as_u64(), Some(1..=3))
+		|| r.terminal_decision["authority_flags"] != serde_json::json!([0, 0])
+		|| r.terminal_decision["policy_source_sha256"] != POLICY_SOURCE_SHA256
+		|| r.terminal_decision["request_digest"] != bindings.request_digest
+		|| r.terminal_decision["lease_sha256"] != bindings.lease_sha256
+	{
+		bail!("original custody proof or native decision has another owner");
+	}
+	Ok((r.proof_sha256, r.sequence, r.changed))
+}
+
+#[cfg(test)]
+#[path = "hia_release_terminal_profile_tests.rs"]
+mod tests;

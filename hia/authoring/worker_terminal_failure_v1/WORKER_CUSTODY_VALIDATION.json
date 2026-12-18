@@ -1,0 +1,356 @@
+{
+  "schema": "hepta.runtime.a205.formal-worker-custody-status.v1",
+  "status": "BLOCKED_BEFORE_BUSINESS_EXEC",
+  "branch": "experiment/hia-terminal-worker-custody-a205-20261217",
+  "qualified_production_source": null,
+  "source_checkpoint": "e52121f9b175b637d1310c4a352416b36f2ab8b5",
+  "tested_python_checkpoint": "316f86bc66fc981747975e1db52171b8720a6d87",
+  "formal_gate": {
+    "host": "desktop",
+    "job_id": "1a286a16fbb-774e-3b72",
+    "original_record": {
+      "case": {
+        "actual_production_start_source": true,
+        "actual_sealed_worker_entry": true,
+        "case": "failed",
+        "cleanup": {
+          "no_replacement_cleanup": true,
+          "unit_absent": true
+        },
+        "controls": [],
+        "entry": {
+          "capture_complete_monotonic": 2905154.784458324,
+          "entry_sha256": "3b284f52cf1b7851647e6d883f4ccb10d778a2dd95e0c624f743920b481ab178",
+          "image_bytes": 976,
+          "image_mode": 320,
+          "image_seals": 15,
+          "job_id": "a205-worker-failed-9a17794212754b6e",
+          "original_deadline_monotonic": 2905162.718077908,
+          "request_digest": "132f0b99026766c0c3efd9d06709f3e1eb5e5c925c2bc04033581c6c44364325",
+          "schema": "hepta.hia.worker-release-entry-capture.v1",
+          "stdin_bytes": 348,
+          "stdin_mode": 256,
+          "stdin_seals": 15,
+          "stdin_sha256": "acb3da1bea583b55f2c01c6a6ead1e8736393294efb920ba869216b0ed929fb1",
+          "subject_sha256": "d4eef79f3616c8ef83c664f0703df75e7db8dfa03c46eba134a8df8d737f4fa7"
+        },
+        "error": "ValueError: formal original recovery refused: Traceback (most recent call last):\n  File \"<string>\", line 6, in <module>\n  File \"<actual-runtime:custody>\", line 487, in contact\n  File \"<actual-runtime:custody>\", line 36, in require\nValueError: original Worker custody: original keeper retained the lease\n",
+        "fixture_controller_owner": true,
+        "fixture_worker_business_program": true,
+        "keeper": {
+          "bindings": {
+            "authority_sha256": "58e3ff929fe7f61cd772177f205d10be863775b1bffb638c5bc450aca468298b",
+            "collection_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "inventory_sha256": "7e2d1e644702f0ff572eb44ef92c9edf9f26567eb52debdac315b051d847b39d",
+            "job_dir": "/home/qian-qi/hia-terminal-worker-a205/qualification-formal-v3/failed/state/jobs/a205-worker-failed-9a17794212754b6e",
+            "job_id": "a205-worker-failed-9a17794212754b6e",
+            "job_sha256": "15be865222fc74a37cd22f0843a2ec783fca1ac45fcd4a869507c3cbab0cab24",
+            "lease_sha256": "31d2c6e4e50125c348632946fe2ff1dd0e9ee4e9b075fc971dba45f9e6ad9758",
+            "owner_key": "hia-agent-990fb01b333439f4826096d61f2429c12cd8d648ed2955c7114a6e551a40d3ff",
+            "owner_sha256": "64b49aaef503766d463c356d53e4ff949858e83d8a1513a60e3cd575cb338db8",
+            "request_digest": "132f0b99026766c0c3efd9d06709f3e1eb5e5c925c2bc04033581c6c44364325",
+            "subject_sha256": "d4eef79f3616c8ef83c664f0703df75e7db8dfa03c46eba134a8df8d737f4fa7",
+            "unit": "hepta-runtime-job-a205-worker-failed-9a17794212754b6e"
+          },
+          "boot_id": "8c55b477-233a-4771-995a-6f666f6299b3",
+          "cold_qualified": false,
+          "cross_boot_qualified": false,
+          "expires_monotonic_ns": 2905222365536842,
+          "pid": 4112230,
+          "profile": "same-boot-native-terminal-development-v1",
+          "query_sha256": "be5ed9462083f7c768812fdc2326076fa68a86861ae7c6ccfb3de24b08a52fd8",
+          "request_sha256": "a1913b31a5fc630cbef79486a4f0e4bd9540e4351b27afdfdd71310299f66443",
+          "schema": "hepta.hia.worker-terminal-original-keeper.v1",
+          "socket": "hepta-terminal-ac5aeb428757a06e54d6255e18599e5460946cf9ec9c5dcf3ac0a5c9771a9f1b",
+          "start_ticks": 290515428,
+          "uid": 1000
+        },
+        "launcher": {
+          "exit": 0,
+          "stderr": "",
+          "stdout": "{\"backend\": \"systemd\", \"launcher_pid\": null, \"ok\": true, \"unit\": \"hepta-runtime-job-a205-worker-failed-9a17794212754b6e\"}\n"
+        },
+        "origin": {
+          "boot_id": "8c55b477-233a-4771-995a-6f666f6299b3",
+          "cgroup_device": 30,
+          "cgroup_inode": 148115877,
+          "cgroup_namespace": "cgroup:[4026531835]",
+          "cgroup_path": "/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-a205-worker-failed-9a17794212754b6e.service",
+          "invocation_id": "ae197a3e4bef4bffad8cbdc721727674",
+          "job_id": "a205-worker-failed-9a17794212754b6e",
+          "launch_nonce": "64ca6eab53095037c590e9203c09f4f1",
+          "request_digest": "132f0b99026766c0c3efd9d06709f3e1eb5e5c925c2bc04033581c6c44364325",
+          "schema": "hepta.hia.worker-cgroup-origin.v1",
+          "subject_sha256": "d4eef79f3616c8ef83c664f0703df75e7db8dfa03c46eba134a8df8d737f4fa7",
+          "supervisor_pid": 4112285,
+          "supervisor_start_ticks": "290515453",
+          "supervisor_uid": 1000,
+          "unit": "hepta-runtime-job-a205-worker-failed-9a17794212754b6e.service"
+        },
+        "original_bound_lease": {
+          "authority_sha256": "58e3ff929fe7f61cd772177f205d10be863775b1bffb638c5bc450aca468298b",
+          "body_sha256": "132f0b99026766c0c3efd9d06709f3e1eb5e5c925c2bc04033581c6c44364325",
+          "captured_sources_rechecked": true,
+          "changed": true,
+          "collection_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "config_sha256": "ef72a4ac89f2fda412aeca36b2be7c07feb52e5356ec69b2160c5edd458437e3",
+          "current_reference": true,
+          "helper_sha256": "002304ea9b1175c209bba5efcb90594563da84f7615d6aaece7976443bb5583b",
+          "installed_release_deletion_authorized": false,
+          "job_sha256": "15be865222fc74a37cd22f0843a2ec783fca1ac45fcd4a869507c3cbab0cab24",
+          "lease_sha256": "31d2c6e4e50125c348632946fe2ff1dd0e9ee4e9b075fc971dba45f9e6ad9758",
+          "module_sha256": {
+            "hepta.hia_installed_release_helper_ops": "db94c7bbe3cf85f68b9262755644b13a5ad6927f9633fedc123cc6f06281ecdd",
+            "hepta.hia_installed_release_journal": "37d61c2943cacd782804429c862acdb5fdd677c26ffcc66080cec8a105c70933",
+            "hepta.hia_installed_release_ledger_native": "641f44b2855332a0d2c45fb3cef121c873e5d1cb26dd3506d6386469e965b086",
+            "hepta.hia_installed_release_ledger_protocol": "1ba7eb15105513f571f5922b939c9a1cd244d820d34db4cbcbba61f5d334e2d4",
+            "hepta.hia_json_preflight_native": "d5c3cefcaf95d90369bb77f1b96bf0cfde2579831ee9c1224e0d695768e50dff",
+            "hepta.hia_loaded_source": "5a87d223045d7d1f0042b0ccccbd1e38bb5f5619c5fa15115246a01406cc6781",
+            "hepta.hia_native_admission_io": "0fd10458b236c0732a5ff797bf1d1696b81ff5e45900c7006a38c244192d7f67"
+          },
+          "native_policy": true,
+          "operation": "bind_first_owner",
+          "pending_intent": false,
+          "phase": 1,
+          "policy_image_sha256": "b8c912b75456ed0858f71c770cca7b4f1355d7f5236c7175080552602290d1c3",
+          "policy_source_sha256": "699fc626434ab5420a938e6565a05e8c71f2add1697e2c970908b331b48eb46d",
+          "private_helper_deadline_seconds": 15,
+          "process_launch_authorized": false,
+          "recovered_original_update": false,
+          "retained_lease": {
+            "body": "132f0b99026766c0c3efd9d06709f3e1eb5e5c925c2bc04033581c6c44364325",
+            "job": "15be865222fc74a37cd22f0843a2ec783fca1ac45fcd4a869507c3cbab0cab24",
+            "lease": "31d2c6e4e50125c348632946fe2ff1dd0e9ee4e9b075fc971dba45f9e6ad9758",
+            "receipt": "0000000000000000000000000000000000000000000000000000000000000000",
+            "state": 2
+          },
+          "rollback_reference": false,
+          "schema": "hepta.hia.installed-release-ledger-helper-result.v1",
+          "sequence": 3,
+          "state_bytes": 464,
+          "state_sha256": "297f18f224e530bf9cdb6a41664cca9a4b797ae4f83d2952ed487873eca508ec",
+          "status": "BOUND",
+          "subject_sha256": "d4eef79f3616c8ef83c664f0703df75e7db8dfa03c46eba134a8df8d737f4fa7",
+          "worker_inventory_sha256": "7e2d1e644702f0ff572eb44ef92c9edf9f26567eb52debdac315b051d847b39d"
+        },
+        "recovery_transport": {
+          "exit": 1,
+          "fresh_process": true,
+          "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 6, in <module>\n  File \"<actual-runtime:custody>\", line 487, in contact\n  File \"<actual-runtime:custody>\", line 36, in require\nValueError: original Worker custody: original keeper retained the lease\n"
+        },
+        "status": "FAIL",
+        "terminal": {
+          "at_unix_ms": 1797555060088,
+          "cancelled": false,
+          "exit_code": 127,
+          "job_id": "a205-worker-failed-9a17794212754b6e",
+          "launch_error": "[Errno 13] Permission denied: '/proc/self/fd/18'",
+          "launch_nonce": "64ca6eab53095037c590e9203c09f4f1",
+          "log_bytes": {
+            "stderr": {
+              "seen": 49,
+              "stored": 49
+            },
+            "stdout": {
+              "seen": 0,
+              "stored": 0
+            }
+          },
+          "log_errors": {
+            "stderr": null,
+            "stdout": null
+          },
+          "log_synced": {
+            "stderr": true,
+            "stdout": true
+          },
+          "log_truncated": {
+            "stderr": false,
+            "stdout": false
+          },
+          "output_complete": true,
+          "output_durable": true,
+          "terminal_publication_protocol": 1,
+          "timed_out": false
+        },
+        "unit": "hepta-runtime-job-a205-worker-failed-9a17794212754b6e.service",
+        "unit_after": {
+          "ActiveState": "inactive",
+          "ControlGroup": "",
+          "Delegate": "no",
+          "Description": "hepta-runtime-job-a205-worker-failed-9a17794212754b6e.service",
+          "ExecMainPID": "0",
+          "InvocationID": "",
+          "KillMode": "control-group",
+          "LoadState": "not-found",
+          "MainPID": "0",
+          "NoNewPrivileges": "no",
+          "ProtectControlGroups": "no",
+          "RemainAfterExit": "no",
+          "Restart": "no",
+          "Result": "success",
+          "SubState": "dead"
+        },
+        "unit_journal_tail": "Dec 17 19:50:59 qian-qi systemd[2356]: Started hepta-runtime-job-a205-worker-failed-9a17794212754b6e.service - Hepta Runtime job a205-worker-failed-9a17794212754b6e 64ca6eab53095037c590e9203c09f4f1.\nDec 17 19:51:00 qian-qi systemd[2356]: hepta-runtime-job-a205-worker-failed-9a17794212754b6e.service: Main process exited, code=exited, status=127/n/a\nDec 17 19:51:00 qian-qi systemd[2356]: hepta-runtime-job-a205-worker-failed-9a17794212754b6e.service: Failed with result 'exit-code'.\n"
+      },
+      "exit.json": "{\"at_unix_ms\": 1797555060088, \"cancelled\": false, \"exit_code\": 127, \"job_id\": \"a205-worker-failed-9a17794212754b6e\", \"launch_error\": \"[Errno 13] Permission denied: '/proc/self/fd/18'\", \"launch_nonce\": \"64ca6eab53095037c590e9203c09f4f1\", \"log_bytes\": {\"stderr\": {\"seen\": 49, \"stored\": 49}, \"stdout\": {\"seen\": 0, \"stored\": 0}}, \"log_errors\": {\"stderr\": null, \"stdout\": null}, \"log_synced\": {\"stderr\": true, \"stdout\": true}, \"log_truncated\": {\"stderr\": false, \"stdout\": false}, \"output_complete\": true, \"output_durable\": true, \"terminal_publication_protocol\": 1, \"timed_out\": false}\n",
+      "job_files": {
+        "exit.json": {
+          "size": 580
+        },
+        "exit.witness.json": {
+          "size": 221
+        },
+        "launch.json": {
+          "size": 110
+        },
+        "launch.lock": {
+          "size": 0
+        },
+        "owner-intent.json": {
+          "size": 346
+        },
+        "owner.lock": {
+          "size": 0
+        },
+        "request.json": {
+          "size": 116599
+        },
+        "runner.py": {
+          "size": 122554
+        },
+        "started.json": {
+          "size": 346
+        },
+        "stderr.log": {
+          "size": 49
+        },
+        "stdin.bin": {
+          "size": 348
+        },
+        "stdout.log": {
+          "size": 0
+        },
+        "worker-release-cgroup.json": {
+          "size": 815
+        },
+        "worker-release-entry.json": {
+          "size": 660
+        },
+        "worker-terminal-custody.json": {
+          "size": 1570
+        },
+        "worker-terminal-custody.lock": {
+          "size": 0
+        }
+      },
+      "stderr.log": "[Errno 13] Permission denied: '/proc/self/fd/18'\n",
+      "stdout.log": ""
+    },
+    "annotation": "The preserved original actual_sealed_worker_entry=true field meant only sealed capture. child.json was absent and exec failed EACCES. No business Worker execution or terminal lease release was qualified."
+  },
+  "mechanism_observations": {
+    "desktop": {
+      "unit": "hia-a205-sealed-exec-diagnostic-102854362ffe",
+      "properties": [
+        "KillMode=control-group",
+        "TimeoutStopSec=10s",
+        "RemainAfterExit=no",
+        "Restart=no",
+        "ProtectControlGroups=yes",
+        "NoNewPrivileges=yes",
+        "Delegate=no"
+      ],
+      "terminal_lifetime_only_diagnostic": true,
+      "exit": 0,
+      "stdout": "{\"/proc/self/attr/current\": \"unprivileged_userns (enforce)\\n\", \"/proc/self/gid_map\": \"      1000       1000          1\\n\", \"/proc/self/uid_map\": \"      1000       1000          1\\n\", \"/proc/sys/vm/memfd_noexec\": \"0\\n\", \"cases\": [{\"errno\": 13, \"flags\": 3, \"gid\": 1000, \"kind\": \"proc_path\", \"message\": \"[Errno 13] Permission denied: '/proc/self/fd/3'\", \"mode\": 33088, \"seals\": 15, \"uid\": 1000}, {\"error\": \"{\\\"errno\\\": 13, \\\"message\\\": \\\"[Errno 13] Permission denied: 3\\\"}\", \"exit\": 127, \"flags\": 3, \"gid\": 1000, \"kind\": \"fd_execve\", \"mode\": 33088, \"seals\": 15, \"uid\": 1000}, {\"errno\": 13, \"flags\": 19, \"gid\": 1000, \"kind\": \"proc_path\", \"message\": \"[Errno 13] Permission denied: '/proc/self/fd/3'\", \"mode\": 33088, \"seals\": 15, \"uid\": 1000}, {\"error\": \"{\\\"errno\\\": 13, \\\"message\\\": \\\"[Errno 13] Permission denied: 3\\\"}\", \"exit\": 127, \"flags\": 19, \"gid\": 1000, \"kind\": \"fd_execve\", \"mode\": 33088, \"seals\": 15, \"uid\": 1000}], \"gid\": 1000, \"groups\": [65534, 65534, 65534, 65534, 65534, 65534, 65534, 65534, 65534, 65534, 65534, 1000], \"uid\": 1000}\n",
+      "stderr": "Running as unit: hia-a205-sealed-exec-diagnostic-102854362ffe.service; invocation ID: c19de37fe14b48c58e3e877e88f5eb9b\nFinished with result: success\nMain processes terminated with: code=exited/status=0\nService runtime: 56ms\nCPU time consumed: 56ms\nMemory peak: 512.0K\nMemory swap peak: 0B\n"
+    },
+    "rog": {
+      "unit": "hia-a205-sealed-exec-diagnostic-acf85759f801",
+      "properties": [
+        "KillMode=control-group",
+        "TimeoutStopSec=10s",
+        "RemainAfterExit=no",
+        "Restart=no",
+        "ProtectControlGroups=yes",
+        "NoNewPrivileges=yes",
+        "Delegate=no"
+      ],
+      "terminal_lifetime_only_diagnostic": true,
+      "exit": 0,
+      "stdout": "{\"/proc/self/attr/current\": \"unprivileged_userns (enforce)\\n\", \"/proc/self/gid_map\": \"      1000       1000          1\\n\", \"/proc/self/uid_map\": \"      1000       1000          1\\n\", \"/proc/sys/vm/memfd_noexec\": \"0\\n\", \"cases\": [{\"errno\": 13, \"flags\": 3, \"gid\": 1000, \"kind\": \"proc_path\", \"message\": \"[Errno 13] Permission denied: '/proc/self/fd/3'\", \"mode\": 33088, \"seals\": 15, \"uid\": 1000}, {\"error\": \"{\\\"errno\\\": 13, \\\"message\\\": \\\"[Errno 13] Permission denied: 3\\\"}\", \"exit\": 127, \"flags\": 3, \"gid\": 1000, \"kind\": \"fd_execve\", \"mode\": 33088, \"seals\": 15, \"uid\": 1000}, {\"errno\": 13, \"flags\": 19, \"gid\": 1000, \"kind\": \"proc_path\", \"message\": \"[Errno 13] Permission denied: '/proc/self/fd/3'\", \"mode\": 33088, \"seals\": 15, \"uid\": 1000}, {\"error\": \"{\\\"errno\\\": 13, \\\"message\\\": \\\"[Errno 13] Permission denied: 3\\\"}\", \"exit\": 127, \"flags\": 19, \"gid\": 1000, \"kind\": \"fd_execve\", \"mode\": 33088, \"seals\": 15, \"uid\": 1000}], \"gid\": 1000, \"groups\": [65534, 65534, 65534, 65534, 65534, 65534, 65534, 65534, 1000], \"uid\": 1000}\n",
+      "stderr": "Running as unit: hia-a205-sealed-exec-diagnostic-acf85759f801.service\n          Finished with result: success\nMain processes terminated with: code=exited, status=0/SUCCESS\n               Service runtime: 44ms\n             CPU time consumed: 23ms\n                   Memory peak: 7.8M (swap: 0B)\n"
+    },
+    "pocket4": {
+      "unit": "hia-a205-sealed-exec-diagnostic-9955274f4a3f",
+      "properties": [
+        "KillMode=control-group",
+        "TimeoutStopSec=10s",
+        "RemainAfterExit=no",
+        "Restart=no",
+        "ProtectControlGroups=yes",
+        "NoNewPrivileges=yes",
+        "Delegate=no"
+      ],
+      "terminal_lifetime_only_diagnostic": true,
+      "exit": 0,
+      "stdout": "{\"/proc/self/attr/current\": \"unprivileged_userns (enforce)\\n\", \"/proc/self/gid_map\": \"      1000       1000          1\\n\", \"/proc/self/uid_map\": \"      1000       1000          1\\n\", \"/proc/sys/vm/memfd_noexec\": \"0\\n\", \"cases\": [{\"errno\": 13, \"flags\": 3, \"gid\": 1000, \"kind\": \"proc_path\", \"message\": \"[Errno 13] Permission denied: '/proc/self/fd/3'\", \"mode\": 33088, \"seals\": 15, \"uid\": 1000}, {\"error\": \"{\\\"errno\\\": 13, \\\"message\\\": \\\"[Errno 13] Permission denied: 3\\\"}\", \"exit\": 127, \"flags\": 3, \"gid\": 1000, \"kind\": \"fd_execve\", \"mode\": 33088, \"seals\": 15, \"uid\": 1000}, {\"errno\": 13, \"flags\": 19, \"gid\": 1000, \"kind\": \"proc_path\", \"message\": \"[Errno 13] Permission denied: '/proc/self/fd/3'\", \"mode\": 33088, \"seals\": 15, \"uid\": 1000}, {\"error\": \"{\\\"errno\\\": 13, \\\"message\\\": \\\"[Errno 13] Permission denied: 3\\\"}\", \"exit\": 127, \"flags\": 19, \"gid\": 1000, \"kind\": \"fd_execve\", \"mode\": 33088, \"seals\": 15, \"uid\": 1000}], \"gid\": 1000, \"groups\": [65534, 65534, 65534, 65534, 65534, 65534, 65534, 65534, 1000], \"uid\": 1000}\n",
+      "stderr": "Running as unit: hia-a205-sealed-exec-diagnostic-9955274f4a3f.service; invocation ID: 11391d312a0b4e11952d99172965a65a\n          Finished with result: success\nMain processes terminated with: code=exited, status=0/SUCCESS\n               Service runtime: 53ms\n             CPU time consumed: 33ms\n                   Memory peak: 7.5M (swap: 0B)\n"
+    },
+    "x230": {
+      "unit": "hia-a205-sealed-exec-diagnostic-732519122b28",
+      "properties": [
+        "KillMode=control-group",
+        "TimeoutStopSec=10s",
+        "RemainAfterExit=no",
+        "Restart=no",
+        "ProtectControlGroups=yes",
+        "NoNewPrivileges=yes",
+        "Delegate=no"
+      ],
+      "terminal_lifetime_only_diagnostic": true,
+      "exit": 0,
+      "stdout": "{\"/proc/self/attr/current\": \"unprivileged_userns (enforce)\\n\", \"/proc/self/gid_map\": \"      1000       1000          1\\n\", \"/proc/self/uid_map\": \"      1000       1000          1\\n\", \"/proc/sys/vm/memfd_noexec\": \"0\\n\", \"cases\": [{\"errno\": 13, \"flags\": 3, \"gid\": 1000, \"kind\": \"proc_path\", \"message\": \"[Errno 13] Permission denied: '/proc/self/fd/3'\", \"mode\": 33088, \"seals\": 15, \"uid\": 1000}, {\"error\": \"{\\\"errno\\\": 13, \\\"message\\\": \\\"[Errno 13] Permission denied: 3\\\"}\", \"exit\": 127, \"flags\": 3, \"gid\": 1000, \"kind\": \"fd_execve\", \"mode\": 33088, \"seals\": 15, \"uid\": 1000}, {\"errno\": 13, \"flags\": 19, \"gid\": 1000, \"kind\": \"proc_path\", \"message\": \"[Errno 13] Permission denied: '/proc/self/fd/3'\", \"mode\": 33088, \"seals\": 15, \"uid\": 1000}, {\"error\": \"{\\\"errno\\\": 13, \\\"message\\\": \\\"[Errno 13] Permission denied: 3\\\"}\", \"exit\": 127, \"flags\": 19, \"gid\": 1000, \"kind\": \"fd_execve\", \"mode\": 33088, \"seals\": 15, \"uid\": 1000}], \"gid\": 1000, \"groups\": [65534, 65534, 65534, 65534, 65534, 65534, 65534, 65534, 65534, 1000], \"kernel\": \"6.8.0-155-generic\", \"uid\": 1000}\n",
+      "stderr": "Running as unit: hia-a205-sealed-exec-diagnostic-732519122b28.service; invocation ID: 982922102e1a4a76bfd3bc2f5d682a40\nFinished with result: success\nMain processes terminated with: code=exited/status=0\nService runtime: 47ms\nCPU time consumed: 48ms\nMemory peak: 512.0K\nMemory swap peak: 0B\n"
+    }
+  },
+  "fs_verity_observation": {
+    "default_route_enabled": false,
+    "enable_errno": 95,
+    "enable_error": "[Errno 95] Operation not supported",
+    "host_security_policy_changed": false,
+    "installed_worker_qualified": false,
+    "kernel": "7.0.0-43-generic",
+    "same_terminal_lifetime_qualified": false,
+    "schema": "hepta.runtime.a205.fs-verity-exec-mechanism.v1",
+    "status": "UNSUPPORTED",
+    "writer_open_enable_errno": 95
+  },
+  "scope": {
+    "fixture_controller_owner": true,
+    "fixture_business_elf": true,
+    "actual_production_start_source": true,
+    "original_keeper_attached": true,
+    "actual_sealed_entry_capture": true,
+    "business_worker_exec": false,
+    "terminal_lease_consumed": false,
+    "default_route_enabled": false,
+    "installed_production_qualified": false,
+    "cold_qualified": false,
+    "cross_boot_qualified": false,
+    "host_security_policy_changed": false,
+    "whole_stack_closure": false
+  },
+  "next_required": [
+    "Allowed Linux executor or independently qualified immutable regular-inode execution profile",
+    "Actual bounded failed/cancelled/timed-out and negative formal Worker cases",
+    "Current optional Rust owner/request/recovery gates",
+    "Cold and installed native default qualification"
+  ],
+  "notes": [
+    "No AppArmor, sysctl, mount policy or existing service was changed.",
+    "The fs-verity probe used only a new private fixture file. EOPNOTSUPP preserves its unsupported status.",
+    "A fresh recovery process contacting the first keeper correctly retained the BOUND original lease after failed exec."
+  ]
+}

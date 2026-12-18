@@ -77,6 +77,7 @@ pub(crate) fn owner() -> FrozenOwner {
 		authority_sha256: sha256(&canonical(&serde_json::to_value(&authority).unwrap()).unwrap()),
 	};
 	let value = FrozenOwner {
+		terminal: None,
 		schema: "hepta.hia.worker-release-request-owner.v1".into(),
 		owner_key: prepared.params.idempotency_key.clone().unwrap(),
 		job_id: "original-job".into(),

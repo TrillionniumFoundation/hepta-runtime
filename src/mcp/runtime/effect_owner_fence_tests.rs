@@ -442,6 +442,75 @@ fn compact_owner_body(source: &str, function: &str) -> String {
 		.collect()
 }
 
+// Both terminal outcomes remain observations of the original selected owner.
+// Historical contracts must never gain the private consumer's authority.
+fn assert_original_hia_terminal_gate(provider_source: &str) -> usize {
+	let frozen = compact_owner_body(provider_source, "observe_frozen(");
+	let selected_failure = frozen
+		.find(
+			"letprospective_failure=owner.terminal.is_some()&&response[\"status\"]!=\"completed\";",
+		)
+		.expect("failure consumption must require the original captured terminal selection");
+	let current_guard = frozen
+		.find(
+			"if(response[\"status\"]==\"completed\"||prospective_failure)&&contract.is_current(){",
+		)
+		.expect("both terminal outcomes must retain the current-only consumer gate");
+	let consumer = concat!(
+		"super::runtime::jobs::consume_hia_release_terminal(",
+		"owner,lock,prospective_failure,).await"
+	);
+	assert!(selected_failure < current_guard);
+	assert_eq!(
+		frozen
+			.matches("super::runtime::jobs::consume_hia_release_terminal(")
+			.count(),
+		1,
+		"only one original terminal consumer may be invoked"
+	);
+	let raw_frozen = owner_fence_named_body(provider_source, "observe_frozen(");
+	let predicate = raw_frozen.find("contract.is_current()").unwrap();
+	let gate_open = raw_frozen[predicate..].find('{').unwrap() + predicate;
+	let guarded: String = owner_fence_tool_body(raw_frozen, gate_open)
+		.chars()
+		.filter(|value| !value.is_ascii_whitespace())
+		.collect();
+	assert!(
+		guarded.contains(consumer),
+		"the sole consumer and original outcome flag must be inside the current-only gate"
+	);
+	selected_failure
+}
+
+#[test]
+fn hia_terminal_source_gate_rejects_lost_authority_selection_or_duplicate_consumer() {
+	let original = format!(
+		"async fn observe_frozen() {}",
+		owner_fence_named_body(include_str!("../hia_provider.rs"), "observe_frozen(")
+	);
+	assert_original_hia_terminal_gate(&original);
+	for (reason, before, after) in [
+		("historical authority", "&& contract.is_current()", ""),
+		("original selection", "owner.terminal.is_some() && ", ""),
+		(
+			"duplicate consumer",
+			"let prospective_failure =",
+			concat!(
+				"let _ = super::runtime::jobs::consume_hia_release_terminal(",
+				"owner.clone(), lock.clone(), true).await;\n",
+				"let prospective_failure ="
+			),
+		),
+	] {
+		assert_eq!(original.matches(before).count(), 1, "{reason}");
+		let changed = original.replacen(before, after, 1);
+		assert!(
+			std::panic::catch_unwind(|| assert_original_hia_terminal_gate(&changed)).is_err(),
+			"source audit admitted loss of {reason}"
+		);
+	}
+}
+
 #[test]
 fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_binding() {
 	let server = include_str!("../server.rs");
@@ -526,23 +595,8 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 	assert!(!frozen.contains("hia_worker_release::select("));
 	assert!(!frozen.contains("Admission"));
 	assert!(!frozen.contains("bind_and_persist_native_lease("));
-	let current_guard = frozen
-		.find("ifresponse[\"status\"]==\"completed\"&&contract.is_current(){")
-		.expect("historical domain completion must not enter terminal consumption");
-	let consumer = "super::runtime::jobs::consume_hia_release_terminal(owner,lock).await";
-	assert!(original_prepared < current_guard);
-	assert_eq!(frozen.matches(consumer).count(), 1);
-	let raw_frozen = owner_fence_named_body(provider_source, "observe_frozen(");
-	let predicate = raw_frozen.find("contract.is_current()").unwrap();
-	let gate_open = raw_frozen[predicate..].find('{').unwrap() + predicate;
-	let guarded: String = owner_fence_tool_body(raw_frozen, gate_open)
-		.chars()
-		.filter(|value| !value.is_ascii_whitespace())
-		.collect();
-	assert!(
-		guarded.contains(consumer),
-		"the sole consumer must be inside the current-only gate"
-	);
+	let selected_failure = assert_original_hia_terminal_gate(provider_source);
+	assert!(original_prepared < selected_failure);
 
 	let observation = compact_owner_body(provider_source, "observe_prepared_with_contract(");
 	let retained_contract = observation
@@ -628,7 +682,30 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 	let terminal_invocation = terminal
 		.find("super::hia_release_terminal::invoke(")
 		.unwrap();
+	let selected_failure_validation = terminal
+		.find(concat!(
+			"owner.terminal.as_ref().context(\"originalterminalselectionisabsent\")?",
+			".validate_admission_policy(&original_config,&owner.prepared.profile,&owner.ledger)?;"
+		))
+		.expect("failure consumption must validate the retained original terminal profile");
+	let failure_invocation = terminal
+		.find("super::hia_release_terminal_profile::invoke(")
+		.expect("the selected terminal profile consumer is missing");
+	assert!(current_owner < selected_failure_validation);
+	assert!(selected_failure_validation < failure_invocation);
 	assert!(current_owner < terminal_invocation);
+	assert_eq!(
+		terminal
+			.matches("super::hia_release_terminal::invoke(")
+			.count(),
+		1
+	);
+	assert_eq!(
+		terminal
+			.matches("super::hia_release_terminal_profile::invoke(")
+			.count(),
+		1
+	);
 	assert!(!terminal.contains("observe_retained("));
 	let lease = compact_owner_body(include_str!("hia_release_ledger.rs"), "request(");
 	assert!(lease.starts_with("{owner.validate()?;"));

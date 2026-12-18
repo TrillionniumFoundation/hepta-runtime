@@ -1,7 +1,7 @@
 # Copyright 2026 TrillionniumFoundation
 # SPDX-License-Identifier: Apache-2.0
 """Linux transport controls; the exact supervisor source arrives on stdin."""
-import ast,contextlib,errno,fcntl,json,os,pathlib,re,stat,struct,subprocess,sys,tempfile,time,types,unittest
+import ast,contextlib,errno,fcntl,json,os,pathlib,re,select,signal,stat,struct,subprocess,sys,tempfile,time,types,unittest
 scope={"__name__":"_hia_selected_worker_capture_under_test"}
 source_inputs=json.loads(sys.stdin.buffer.read())
 exec(compile(source_inputs["capture"],"hia_worker_entry.py","exec"),scope)
@@ -82,6 +82,62 @@ def tiny_elf(code):
 def close_image_on_exec(fd):
     fcntl.fcntl(fd,fcntl.F_SETFD,fcntl.fcntl(fd,fcntl.F_GETFD)|fcntl.FD_CLOEXEC)
 class PinnedEntryCaptureTests(unittest.TestCase):
+    def test_execute_only_shared_ancestor_keeps_final_inventory_and_symlink_checks(self):
+        with tempfile.TemporaryDirectory(prefix="hia-entry-traverse-") as raw:
+            base=pathlib.Path(raw)
+            shared=base/"shared";shared.mkdir(mode=0o700)
+            final=shared/"installation";final.mkdir(mode=0o700)
+            payload=final/"payload";payload.write_bytes(b"complete original bytes");payload.chmod(0o400)
+            alias=shared/"alias";alias.symlink_to("installation",target_is_directory=True)
+            # A root CI runner drops privilege only in this isolated child so
+            # the actual kernel permission boundary cannot be bypassed by DAC.
+            if os.geteuid()==0:
+                for path in (base,shared,final,payload):os.chown(path,65534,65534)
+            shared.chmod(0o111)
+            read_fd,write_fd=os.pipe2(os.O_CLOEXEC)
+            child=os.fork()
+            if child==0:
+                os.close(read_fd)
+                try:
+                    if os.geteuid()==0:
+                        os.setgroups([]);os.setgid(65534);os.setuid(65534)
+                    try:denied=os.open(shared,os.O_RDONLY|os.O_DIRECTORY)
+                    except PermissionError:pass
+                    else:
+                        os.close(denied)
+                        raise AssertionError("control ancestor was readable")
+                    with scope["_hr_root"](str(final)) as held:
+                        inventory=scope["_hr_inventory"](held,time.monotonic()+5)
+                        opened=scope["_hr_open"](held,"payload")
+                        try:
+                            row,original=scope["_hr_capture"](opened,4096,time.monotonic()+5,True)
+                            assert original==b"complete original bytes"
+                            assert inventory["files"]==[{"path":"payload",**row}]
+                        finally:os.close(opened)
+                    try:
+                        with scope["_hr_root"](str(alias)):pass
+                    except OSError:pass
+                    else:raise AssertionError("symbolic root was admitted")
+                    os.write(write_fd,b"PASS")
+                    os._exit(0)
+                except BaseException as error:
+                    os.write(write_fd,(type(error).__name__+": "+str(error)).encode()[:4096])
+                    os._exit(1)
+            os.close(write_fd)
+            try:
+                ready,_,_=select.select([read_fd],[],[],10)
+                if not ready:
+                    os.kill(child,signal.SIGKILL);os.waitpid(child,0)
+                    self.fail("original permission-control child exceeded its deadline")
+                result=os.read(read_fd,4096)
+                waited,status=os.waitpid(child,0)
+                self.assertEqual(waited,child)
+                self.assertEqual(os.waitstatus_to_exitcode(status),0,result.decode())
+                self.assertEqual(result,b"PASS")
+            finally:
+                os.close(read_fd)
+                shared.chmod(0o700)
+
     def test_actual_sealed_image_exec_survives_replaced_locator(self):
         with tempfile.TemporaryDirectory(prefix="hia-entry-") as directory:
             path=pathlib.Path(directory)/"entry";original=tiny_elf(37)

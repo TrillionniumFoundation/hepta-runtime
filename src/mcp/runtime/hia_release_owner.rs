@@ -80,6 +80,8 @@ pub(crate) struct FrozenOwner {
 	pub prepared: PreparedRequest,
 	pub capture: WorkerEntryCapture,
 	pub lease_subject: ReleaseLeaseSubject,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub terminal: Option<super::hia_release_terminal_profile::Capture>,
 	pub ledger: super::hia_release_ledger::LedgerCapture,
 }
 
@@ -138,6 +140,9 @@ impl FrozenOwner {
 		}
 		self.ledger
 			.validate_binding(&self.prepared.profile, &subject, &self.lease_subject)?;
+		if let Some(terminal) = &self.terminal {
+			terminal.configuration()?;
+		}
 		Ok(())
 	}
 
@@ -543,6 +548,7 @@ pub(crate) async fn acquire(key: &str, create: bool) -> Result<Option<Arc<OwnerL
 #[derive(Clone, Debug)]
 pub(crate) struct Admission {
 	pub lock: Arc<OwnerLock>,
+	pub terminal: Option<super::hia_release_terminal_profile::Capture>,
 	pub prepared: PreparedRequest,
 	pub capture: WorkerEntryCapture,
 	pub ledger: super::hia_release_ledger::LedgerCapture,
@@ -570,6 +576,7 @@ impl Admission {
 			prepared: self.prepared.clone(),
 			capture: self.capture.clone(),
 			ledger: self.ledger.clone(),
+			terminal: self.terminal.clone(),
 			lease_subject: FrozenOwner::lease_binding(&subject, &self.capture, &self.authority)?,
 		};
 		owner.validate()?;
