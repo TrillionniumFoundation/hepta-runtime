@@ -29,6 +29,7 @@ from pathlib import Path
 import pwd
 import re
 import select
+import shlex
 import shutil
 import socket
 import sqlite3
@@ -37,6 +38,7 @@ import subprocess
 import sys
 import time
 import traceback
+from urllib.parse import urlsplit
 
 
 def encoded(value):
@@ -550,6 +552,194 @@ class DisposableSSH:
         for stream in self.streams:
             stream.close()
         return errors
+
+
+def existing_dev_target(value, user):
+    """One explicit existing same-host endpoint, with no aliases or option text."""
+    require(type(value) is str, "existing dev SSH requires an explicit target")
+    try:
+        parsed = urlsplit(value)
+        port = parsed.port
+    except ValueError as exc:
+        raise RuntimeError("existing dev SSH target is malformed") from exc
+    require(re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.-]*", user) is not None
+            and parsed.scheme == "ssh" and parsed.username == user and parsed.password is None
+            and parsed.hostname == "127.0.0.1" and type(port) is int and 0 < port < 65536
+            and not parsed.path and not parsed.query and not parsed.fragment
+            and value == "ssh://" + user + "@127.0.0.1:" + str(port),
+            "existing dev SSH requires the current user and an explicit canonical loopback port")
+    return port
+
+
+def existing_dev_ssh_policy(raw, *, user, port):
+    """Admit the real effective policy; never change user or system SSH settings."""
+    require(type(raw) is bytes and len(raw) <= 131072, "existing dev SSH policy observation is incomplete")
+    fields = {}
+    for line in raw.decode("utf-8").splitlines():
+        key, separator, value = line.partition(" ")
+        require(bool(separator) and bool(key) and bool(value), "malformed effective SSH policy")
+        fields.setdefault(key, []).append(value)
+
+    def one(key):
+        require(len(fields.get(key, [])) == 1, "effective SSH policy is missing or ambiguous: " + key)
+        return fields[key][0]
+
+    require(one("user") == user and one("hostname") == "127.0.0.1" and one("port") == str(port),
+            "existing SSH configuration changed the selected same-host identity")
+    for key in ("userknownhostsfile", "globalknownhostsfile"):
+        one(key)
+    required = {"batchmode": {"yes"}, "stricthostkeychecking": {"true", "yes"},
+        "forwardagent": {"no"}, "updatehostkeys": {"false", "no"}, "checkhostip": {"false", "no"},
+        "permitlocalcommand": {"no"}, "controlmaster": {"false", "no"},
+        "forwardx11": {"no"}, "addkeystoagent": {"false", "no"},
+        "canonicalizehostname": {"false", "no"}, "tunnel": {"false", "no"}}
+    for key, allowed in required.items():
+        require(one(key) in allowed, "existing dev SSH needs a pre-existing nonmutating policy: " + key)
+    require(all(value == "none" for value in fields.get("controlpath", [])),
+            "existing dev SSH cannot use a connection sharing socket")
+    for key in ("proxycommand", "proxyjump", "localcommand", "remotecommand", "knownhostscommand",
+                "localforward", "remoteforward", "dynamicforward"):
+        require(all(value == "none" for value in fields.get(key, [])),
+                "existing dev SSH cannot invoke a configured command or forwarding rule: " + key)
+    return fields
+
+
+class ExistingDevSSH:
+    """Observe existing same-user SSH without changing authentication or services.
+
+    This separate profile never calls DisposableSSH.start/close. It creates no
+    daemon, agent, key, known-host entry, linger setting or system service.
+    """
+
+    def __init__(self, private, output, environment, *, target):
+        self.private, self.output, self.env = private, output, dict(environment)
+        self.user = pwd.getpwuid(os.getuid())
+        require(self.user.pw_uid != 0, "existing dev qualification requires a non-root identity")
+        self.port = existing_dev_target(target, self.user.pw_name)
+        self.target, self.commands, self.policy_raw, self.snapshots = target, [], None, {}
+        self.started = False
+
+    def run(self, argv, *, label):
+        event = {"argv": list(argv), "label": label, "status": "STARTED"}
+        self.commands.append(event)
+        prefix = "dev-ssh-%03d-%s" % (len(self.commands), label)
+        event["capture_prefix"] = prefix
+        write_json(self.output / "existing-dev-ssh.json", self.commands)
+        try:
+            result = retained_selfhost_command(argv, directory=self.output,
+                label=prefix, environment=self.env, timeout=30, stdout_limit=131072)
+            event.update(status="COMPLETED", returncode=result.returncode,
+                stdout_sha256=sha256(result.stdout).hexdigest(),
+                stderr_sha256=sha256(result.stderr).hexdigest())
+            require(result.returncode == 0, "existing dev SSH prerequisite failed: " + label
+                    + "; actual streams are retained in the same evidence directory")
+            return result
+        except BaseException as exc:
+            event.update(status="HOLD", error={"type": type(exc).__name__, "message": str(exc)})
+            raise
+        finally:
+            write_json(self.output / "existing-dev-ssh.json", self.commands)
+
+    def argv(self, *, describe=False):
+        # These are the actual Runtime ssh_base options, not a probe-only override.
+        return ["/usr/bin/ssh", *(["-G"] if describe else []), "-T", "-o", "BatchMode=yes",
+                "-o", "ConnectTimeout=8", "-o", "StrictHostKeyChecking=yes",
+                "-o", "ForwardAgent=no", "-o", "UpdateHostKeys=no", self.target]
+
+    @staticmethod
+    def file_snapshot(path):
+        require(not path.is_symlink(), "existing SSH input cannot be a symlink: " + str(path))
+        if not path.exists():
+            return None
+        before = path.stat()
+        require(stat.S_ISREG(before.st_mode) and before.st_size <= 8 << 20,
+                "existing SSH input must be a bounded regular file")
+        raw = path.read_bytes()
+        after = path.stat()
+        stamp = lambda value: (value.st_dev, value.st_ino, value.st_uid, value.st_gid,
+            value.st_mode, value.st_mtime_ns, value.st_ctime_ns, value.st_size)
+        require(stamp(before) == stamp(after) and len(raw) == before.st_size,
+                "existing SSH input changed while being observed")
+        return (stamp(after), sha256(raw).hexdigest())
+
+    def check_selection(self, *, observe_policy=True):
+        require(shutil.which("ssh", path=self.env.get("PATH")) == "/usr/bin/ssh",
+                "Runtime SSH executable differs from the observed system client")
+        for path, original in self.snapshots.items():
+            require(self.file_snapshot(path) == original,
+                    "existing SSH input changed during qualification: " + str(path))
+        if observe_policy and self.policy_raw is not None:
+            observed = self.run(self.argv(describe=True), label="policy-recheck").stdout
+            require(observed == self.policy_raw, "existing effective SSH policy changed during qualification")
+
+    def start(self):
+        self.check_selection(observe_policy=False)
+        observed = self.run(self.argv(describe=True), label="effective-policy")
+        fields = existing_dev_ssh_policy(observed.stdout, user=self.user.pw_name, port=self.port)
+        paths = {Path("/usr/bin/ssh"), Path("/etc/ssh/ssh_config"), Path(self.user.pw_dir) / ".ssh/config"}
+        for key in ("userknownhostsfile", "globalknownhostsfile"):
+            for value in fields.get(key, []):
+                for name in shlex.split(value):
+                    if name == "none":
+                        continue
+                    if name.startswith("~/"):
+                        name = self.user.pw_dir + name[1:]
+                    path = Path(name)
+                    require(path.is_absolute() and "%" not in name and "$" not in name,
+                            "existing known-host paths must be ordinary absolute paths")
+                    if path == Path("/dev/null"):
+                        continue
+                    paths.add(path)
+        self.snapshots = {path: self.file_snapshot(path) for path in paths}
+        self.policy_raw = observed.stdout
+        self.check_selection()
+        bus = Path("/run/user") / str(self.user.pw_uid) / "bus"
+        require(bus.exists() and stat.S_ISSOCK(bus.stat().st_mode),
+                "existing user-systemd bus is unavailable; no service or linger changes permitted")
+        marker = self.private / "existing-dev-original"
+        with marker.open("xb") as stream:
+            stream.write(os.urandom(32))
+            stream.flush()
+            os.fsync(stream.fileno())
+        self.snapshots[marker] = self.file_snapshot(marker)
+        stamp = marker.stat()
+        boot = sha256(Path("/proc/sys/kernel/random/boot_id").read_bytes()).hexdigest()
+        expected = {"uid": self.user.pw_uid, "platform": sys.platform, "machine": os.uname().machine,
+            "python": sys.executable, "version": sys.version, "boot_sha256": boot,
+            "original_sha256": digest(marker), "original_dev": stamp.st_dev,
+            "original_ino": stamp.st_ino, "original_bytes": stamp.st_size}
+        script = ("import hashlib,json,os,pathlib,sys; p=pathlib.Path(sys.argv[1]); s=p.stat(); "
+            "print(json.dumps({'uid':os.getuid(),'platform':sys.platform,'machine':os.uname().machine,"
+            "'python':sys.executable,'version':sys.version,"
+            "'boot_sha256':hashlib.sha256(pathlib.Path('/proc/sys/kernel/random/boot_id').read_bytes()).hexdigest(),"
+            "'original_sha256':hashlib.sha256(p.read_bytes()).hexdigest(),"
+            "'original_dev':s.st_dev,'original_ino':s.st_ino,'original_bytes':s.st_size},sort_keys=True))")
+        command = shlex.join([sys.executable, "-I", "-B", "-c", script, str(marker)])
+        result = self.run([*self.argv(), command], label="same-host-original")
+        require(json.loads(result.stdout) == expected,
+                "existing SSH did not observe the same user, boot, Python and original inode")
+        unit = "hia-existing-dev-probe-" + sha256(str(self.private).encode()).hexdigest()[:24]
+        probe = shlex.join(["/usr/bin/env", "XDG_RUNTIME_DIR=/run/user/" + str(self.user.pw_uid),
+            "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/" + str(self.user.pw_uid) + "/bus",
+            "/usr/bin/systemd-run", "--user", "--quiet", "--collect", "--wait", "--unit=" + unit,
+            "--property=CPUQuota=100%", "--property=MemoryMax=67108864", "/usr/bin/true"])
+        self.run([*self.argv(), probe], label="existing-user-resource-controls")
+        self.check_selection()
+        self.started = True
+        write_json(self.output / "existing-dev-identity.json", {"observed": expected,
+            "ssh_target": self.target, "systemd_unit": unit,
+            "scope": "same-host observation and accepted resource properties; not enforcement or HIA execution proof",
+            "system_configuration_changed": False, "authentication_changed": False})
+        return self
+
+    def close(self):
+        try:
+            self.check_selection(observe_policy=False)
+            return []
+        except Exception as exc:
+            # Keep changed user files. There is no setup to undo and no authority
+            # to overwrite a file, key or service on this route.
+            return ["existing dev SSH inputs: " + str(exc)]
 
 
 def generic_call(transport, name, arguments, journal):

@@ -21,6 +21,7 @@ on:
       - 'tests/test_hia_native_helper_mcp_integration.py'
       - 'tests/hia_complete_pipeline_mcp_integration.py'
       - 'tests/test_hia_complete_pipeline_mcp_integration.py'
+      - 'tests/test_hia_existing_dev_ssh.py'
       - 'docs/HIA_COMPLETE_PIPELINE_MCP_QUALIFICATION.md'
       - '.github/workflows/hia-audited-candidate-integration.yml'
   pull_request:
@@ -37,6 +38,7 @@ on:
       - 'tests/test_hia_native_helper_mcp_integration.py'
       - 'tests/hia_complete_pipeline_mcp_integration.py'
       - 'tests/test_hia_complete_pipeline_mcp_integration.py'
+      - 'tests/test_hia_existing_dev_ssh.py'
       - 'docs/HIA_COMPLETE_PIPELINE_MCP_QUALIFICATION.md'
       - '.github/workflows/hia-audited-candidate-integration.yml'
   workflow_dispatch:
@@ -142,6 +144,7 @@ jobs:
         run: |
           set -euo pipefail
           python -I -B tests/test_hia_complete_pipeline_mcp_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/complete-pipeline-controls.log"
+          python -I -B tests/test_hia_existing_dev_ssh.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/existing-dev-ssh-controls.log"
 
       - name: Install pinned Runtime toolchain
         run: |

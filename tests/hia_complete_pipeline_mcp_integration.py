@@ -17,6 +17,7 @@ import math
 import os
 from pathlib import Path
 import re
+import stat
 import struct
 import subprocess
 import sys
@@ -38,6 +39,8 @@ ORIGINAL_NAMES = frozenset({"operator-build.json", "cold-report.json", "hia-work
 CONTEXT_WALL_MS = 600000
 NATIVE_WALL_MS = 20000
 WORKER_WALL_SECONDS = 120
+GITHUB_ENVIRONMENT = "github-disposable-ssh-v1"
+EXISTING_DEV_ENVIRONMENT = "existing-dev-ssh-v1"
 
 
 def require(condition, message):
@@ -88,6 +91,28 @@ def preserved_environment(environment):
     require(not any(key.startswith("HEPTA_HIA_") and key.endswith("_MANIFEST")
                     for key in environment), "source pipeline cannot inherit a producer manifest")
     return dict(environment)
+
+
+def environment_workspace(args, environment):
+    if args.environment_profile == GITHUB_ENVIRONMENT:
+        require(args.existing_dev_root is None and args.existing_dev_ssh_target is None,
+                "existing dev fields require their explicit environment profile")
+        require(args.allow_disposable_sshd and environment.get("GITHUB_ACTIONS") == "true"
+                and environment.get("RUNNER_ENVIRONMENT") == "github-hosted",
+                "explicit disposable GitHub-hosted SSH authorization required")
+        return Path(environment["RUNNER_TEMP"]).resolve()
+    require(args.environment_profile == EXISTING_DEV_ENVIRONMENT
+            and not args.allow_disposable_sshd and args.existing_dev_root is not None
+            and type(args.existing_dev_ssh_target) is str,
+            "existing dev profile requires its own root and SSH target without disposable setup")
+    root = args.existing_dev_root
+    require(root.is_absolute() and root.resolve(strict=True) == root and root.is_dir(),
+            "existing dev root must be an existing canonical directory")
+    observed = root.stat()
+    require(os.getuid() != 0 and observed.st_uid == os.getuid()
+            and stat.S_IMODE(observed.st_mode) & 0o022 == 0,
+            "existing dev root must belong to the current non-root user without other writers")
+    return root
 
 
 def selection_fields(hepta, manifest, cold_report):
@@ -440,16 +465,18 @@ def main(argv=None):
     parser.add_argument("--expected-runtime-source", required=True)
     parser.add_argument("--expected-hepta-source", required=True)
     parser.add_argument("--allow-disposable-sshd", action="store_true")
+    parser.add_argument("--environment-profile", choices=(GITHUB_ENVIRONMENT, EXISTING_DEV_ENVIRONMENT),
+                        default=GITHUB_ENVIRONMENT)
+    parser.add_argument("--existing-dev-ssh-target")
+    parser.add_argument("--existing-dev-root", type=Path)
     args = parser.parse_args(argv)
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True, "qualification requires Python -I -B")
-    require(args.allow_disposable_sshd and os.environ.get("GITHUB_ACTIONS") == "true"
-            and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted",
-            "explicit disposable GitHub-hosted SSH authorization required")
+    workspace = environment_workspace(args, os.environ)
     require(sys.platform == "linux" and os.uname().machine == "x86_64", "Linux x86-64 host required")
     environment = preserved_environment(os.environ)
     os.umask(0o077)
     output = args.output.resolve()
-    require(output.is_relative_to(Path(os.environ["RUNNER_TEMP"]).resolve()), "output must be in runner temporary storage")
+    require(output.is_relative_to(workspace), "output must be in the explicitly selected qualification workspace")
     output.mkdir(mode=0o700)
     private = output.with_name(output.name + ".private")
     private.mkdir(mode=0o700)
@@ -458,6 +485,9 @@ def main(argv=None):
     runtime, runtime_source, hepta = args.runtime.resolve(), args.runtime_source.resolve(), args.hepta.resolve()
     support = ssh = transport = client = journal = None
     report = {"schema": "hepta.runtime.complete-pipeline-source-mcp.v1", "status": "STARTED", "checks": {},
+        "environment_profile": args.environment_profile,
+        "environment_observation": {"GITHUB_ACTIONS": os.environ.get("GITHUB_ACTIONS"),
+                                    "RUNNER_ENVIRONMENT": os.environ.get("RUNNER_ENVIRONMENT")},
         "transport_sessions": [], "scope": {"producer_profile": PROFILE,
             "transport": "actual_stdio_mcp_to_original_owner_over_loopback_openssh",
             "source_export_required": True, "worker_json_and_journal": "hosted_python",
@@ -485,6 +515,8 @@ def main(argv=None):
     def check_sources():
         observed = [support.source_import_inventory(root) for root in (hepta, runtime_source)]
         require(observed == report["python_source_imports"], "importable source changed during MCP qualification")
+        if args.environment_profile == EXISTING_DEV_ENVIRONMENT and ssh is not None:
+            ssh.check_selection()
 
     def checked_call(tool, arguments):
         check_sources()
@@ -503,6 +535,11 @@ def main(argv=None):
         report["python_source_imports"] = support.prepare_source_imports(
             [hepta, runtime_source], private / "qualification-import-cache")
         sys.path.insert(0, str(hepta))
+        if args.environment_profile == EXISTING_DEV_ENVIRONMENT:
+            ssh = support.ExistingDevSSH(private, output, environment, target=args.existing_dev_ssh_target)
+            ssh.start()
+            report["checks"]["existing_same_host_SSH_and_user_resource_properties"] = True
+            save()
         compiler, cold_raw, report["cold_source_binding"] = support.admit_cold_compiler(hepta, args.cold_report)
         from tools import build_hia_core_workspace_pipeline as builder
         from tools.hia_agent_native_qualification import ToolClient, Session
@@ -526,8 +563,9 @@ def main(argv=None):
         report.update(selection=selection, installation=pins)
         report["checks"]["actual_matching_cold_pipeline_and_worker_installation"] = True
         save()
-        ssh = support.DisposableSSH(private, output, environment)
-        ssh.start()
+        if args.environment_profile == GITHUB_ENVIRONMENT:
+            ssh = support.DisposableSSH(private, output, environment)
+            ssh.start()
         config = {"state_dir": str(private / "controller-state"), "controller_workspace_roots": [str(output)],
             "hosts": {"loopback": {"execution_mode": "operator", "ssh_target": ssh.target, "platform": "linux",
                 "remote_state_dir": str(private / "owner-state"), "allow_execute": True, "allow_write": True,

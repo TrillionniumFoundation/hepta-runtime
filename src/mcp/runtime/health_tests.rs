@@ -78,6 +78,7 @@ fn health_pins_ssh_identity_command_and_read_only_options() {
 		"BatchMode=yes",
 		"StrictHostKeyChecking=yes",
 		"ForwardAgent=no",
+		"UpdateHostKeys=no",
 		"ClearAllForwardings=yes",
 		"PermitLocalCommand=no",
 		"RemoteCommand=none",

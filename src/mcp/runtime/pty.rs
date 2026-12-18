@@ -400,6 +400,8 @@ pub async fn start_pty(params: PtyStartParams) -> Result<String> {
 		.arg("StrictHostKeyChecking=yes")
 		.arg("-o")
 		.arg("ForwardAgent=no")
+		.arg("-o")
+		.arg("UpdateHostKeys=no")
 		.arg(&host.ssh_target)
 		.arg(remote)
 		.env("TERM", "xterm-256color")

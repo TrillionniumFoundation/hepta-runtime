@@ -413,6 +413,8 @@ pub fn shell_quote(value: &str) -> String {
 	out
 }
 
+// Existing trust remains an operator input. Ordinary jobs must not learn and
+// persist additional server keys as an incidental connection side effect.
 pub fn ssh_base(host: &HostConfig) -> Command {
 	let mut command = Command::new("ssh");
 	command
@@ -425,6 +427,8 @@ pub fn ssh_base(host: &HostConfig) -> Command {
 		.arg("StrictHostKeyChecking=yes")
 		.arg("-o")
 		.arg("ForwardAgent=no")
+		.arg("-o")
+		.arg("UpdateHostKeys=no")
 		.arg(&host.ssh_target);
 	command
 }

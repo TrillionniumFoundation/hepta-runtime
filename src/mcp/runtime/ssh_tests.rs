@@ -6,6 +6,40 @@ use super::*;
 use std::collections::BTreeMap;
 
 #[test]
+fn ordinary_ssh_preserves_identity_and_original_policy_without_learning_host_keys() {
+	let host: HostConfig = serde_json::from_value(serde_json::json!({
+		"ssh_target": "already-trusted-host",
+		"remote_state_dir": "/private/jobs"
+	}))
+	.unwrap();
+	let command = ssh_base(&host);
+	let original = command.as_std();
+	assert_eq!(original.get_program(), "ssh");
+	assert!(original.get_envs().next().is_none());
+	let args: Vec<_> = original
+		.get_args()
+		.map(|value| value.to_str().unwrap())
+		.collect();
+	assert_eq!(
+		args,
+		[
+			"-T",
+			"-o",
+			"BatchMode=yes",
+			"-o",
+			"ConnectTimeout=8",
+			"-o",
+			"StrictHostKeyChecking=yes",
+			"-o",
+			"ForwardAgent=no",
+			"-o",
+			"UpdateHostKeys=no",
+			"already-trusted-host",
+		]
+	);
+}
+
+#[test]
 fn fixed_observation_command_caches_match_uncached_bytes_and_share_storage() {
 	let file = file_observation_command().unwrap();
 	let status = job_observation_command(ObservationScript::Status).unwrap();

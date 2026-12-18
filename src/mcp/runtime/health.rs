@@ -55,6 +55,8 @@ fn probe_command(host: &HostConfig) -> Command {
 		"-o",
 		"ForwardAgent=no",
 		"-o",
+		"UpdateHostKeys=no",
+		"-o",
 		"ClearAllForwardings=yes",
 		"-o",
 		"PermitLocalCommand=no",

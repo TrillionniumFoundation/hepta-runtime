@@ -2,8 +2,10 @@
 
 `tests/hia_complete_pipeline_mcp_integration.py` adds a qualification for the
 explicit `hepta.hia.agent.complete-pipeline-source-object.v1` profile. It uses
-the ordinary Runtime MCP router and original process owner over disposable
-loopback OpenSSH. The caller uses the existing twelve tool input schemas.
+the ordinary Runtime MCP router and original process owner over loopback
+OpenSSH. Disposable GitHub SSH remains the default; an explicit development
+profile can observe an already configured same-host connection. The caller
+uses the existing twelve tool input schemas.
 The administrator alone chooses the six source-pipeline configuration fields.
 
 This driver is additional to the existing native-helper qualification. It
@@ -137,6 +139,78 @@ summary reports PASS only if every original, Typed and complete-pipeline stage
 succeeds; a skipped, timed-out or failed stage remains HOLD. All three new native
 evidence directories are included in the retained artifact even on failure.
 This wiring schedules the gates; it is not an observed native or MCP PASS.
+
+## Explicit existing-development-host profile
+
+`existing-dev-ssh-v1` is an independent qualification environment for a
+development machine whose existing SSH and user systemd already meet the
+requirements. It keeps the source-pipeline producer, exact source pair,
+original cold admission, worker limits, owner retention, full readback and
+restart gates above. It does not set `GITHUB_ACTIONS`, `RUNNER_ENVIRONMENT`,
+`PATH`, `HOME` or authentication variables to simulate the GitHub environment.
+The default GitHub route and the original native-helper driver keep their
+existing authorization conditions.
+
+Select the profile explicitly, omit `--allow-disposable-sshd`, and supply an
+existing absolute canonical workspace owned by the current non-root user
+without group or other write permissions:
+
+```sh
+/absolute/python3.14 -I -B \
+  /absolute/runtime/tests/hia_complete_pipeline_mcp_integration.py \
+  --runtime /absolute/runtime/target/debug/hepta-runtime \
+  --runtime-source /absolute/runtime \
+  --expected-runtime-source EXACT_RUNTIME_COMMIT \
+  --hepta /absolute/Hepta \
+  --expected-hepta-source EXACT_HEPTA_COMMIT \
+  --cold-report /absolute/cold/report.json \
+  --environment-profile existing-dev-ssh-v1 \
+  --existing-dev-root /absolute/current-user-workspace \
+  --existing-dev-ssh-target ssh://CURRENT_USER@127.0.0.1:22 \
+  --output /absolute/current-user-workspace/new-mcp-result
+```
+
+The port must be explicit and the URI must name the actual current user and
+`127.0.0.1`. The driver observes `/usr/bin/ssh -G` with the same options as
+Runtime's ordinary `ssh_base`. The effective configuration must already use
+batch authentication and strict host-key checks, disable host-key updates,
+agent additions, connection multiplexing, X11 and agent forwarding, and have
+no configured proxy, local or remote command, known-host command or forwarding
+rule. Runtime's ordinary SSH, health and PTY constructors explicitly use
+`UpdateHostKeys=no`; the development observer uses the same ordinary SSH
+arguments. This disables automatic learning of additional server host keys
+while preserving the original authentication sources, strict host-key checks,
+batch mode and connection timeout. Operators retain responsibility for host
+key rotation. No user or system SSH configuration file is edited.
+
+The effective configuration must also already have `CheckHostIP=no`, because
+OpenSSH can otherwise write additional address entries to known-host files.
+The [OpenSSH configuration documentation](https://man.openbsd.org/ssh_config)
+describes both behaviors. Missing or ambiguous policy fields refuse admission.
+
+The driver retains bounded original command stdout/stderr and unique intent
+records before dispatch. It reads the selected SSH configuration and known-host
+files without writing them, preserving file identities and effective policy
+through the MCP calls. Authentication may use an already available agent;
+the driver does not start or alter one. It checks the same UID, boot, Python
+executable/version and a newly created private original file's inode and bytes
+through the existing connection. The original remains under custody for the
+remainder of the gate.
+
+An existing `/run/user/UID/bus` Unix socket is required. One named transient
+user unit runs `true` with CPU and memory properties, using the existing bus.
+Acceptance of those properties is prerequisite evidence; it is not a proof
+that limits were enforced or that HIA executed. No `sudo`, sshd startup,
+service/linger change, key creation, known-host update, SSH configuration edit
+or global permission change is part of this profile. Cleanup verifies that
+observed files remain unchanged and retains any drift instead of restoring
+user files. A failed or unknown command remains HOLD with its original capture.
+
+Source controls in `tests/test_hia_existing_dev_ssh.py` exercise selection,
+policy refusals, input custody and failure identity without executing SSH.
+They establish neither a live connection nor a native/MCP PASS. A connection
+from an external controller to a host does not establish that host's own
+noninteractive loopback path. Each host must supply its own actual evidence.
 
 ## Qualification boundary
 
