@@ -1,0 +1,569 @@
+#!/usr/bin/env python3
+# Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
+"""Refusal controls for hosted Worker qualification admission.
+
+Report dictionaries are deliberately hosted accounting fixtures. These tests
+execute no native HIA image, systemd service, sealed Worker, or lease release.
+"""
+from copy import deepcopy
+from contextlib import redirect_stdout
+import importlib.util
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from unittest.mock import patch
+
+SPEC = importlib.util.spec_from_file_location(
+    "worker_hosted_qualification", Path(__file__).with_name("qualify_ci.py"))
+gate = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(gate)
+
+
+def report_fixture():
+    rows = []
+    for index, case in enumerate(gate.CASES):
+        row = {
+            "case": case, "status": "PASS", "actual_production_start_source": True,
+            "actual_sealed_entry_capture": True, "actual_sealed_worker_exec": True,
+            "fixture_worker_business_program": True,
+            "entry": {"image_seals": 15, "stdin_seals": 15},
+            "unit_after": {
+                "NoNewPrivileges": "yes", "ProtectControlGroups": "yes",
+                "Delegate": "no", "KillMode": "control-group",
+                "Restart": "no", "RemainAfterExit": "yes",
+            },
+            "recovery_transport": {"fresh_process": True, "exit": 0 if index < 3 else 1},
+        }
+        job = "fixture-" + case
+        origin = {"job_id": job, "request_digest": "b" * 64,
+                  "subject_sha256": "c" * 64, "unit": "hepta-runtime-job-" + job + ".service",
+                  "invocation_id": "d" * 32, "launch_nonce": "e" * 32}
+        row["origin"] = origin
+        row["unit"] = origin["unit"]
+        row["entry"].update({name: origin[name] for name in (
+            "job_id", "request_digest", "subject_sha256")})
+        row["unit_after"].update({"LoadState": "loaded", "InvocationID": origin["invocation_id"],
+                                  "Description": "Hepta Runtime job " + job + " " + origin["launch_nonce"]})
+        row["unit_loaded"] = {"schema": "hepta.runtime.original-loaded-worker-unit.v1",
+                              "origin": deepcopy(origin), "properties": deepcopy(row["unit_after"]),
+                              "original_binding_rechecked": True, "lease_release_authorized": False}
+        if index < 3:
+            row["release"] = {
+                "changed": True, "proof_sha256": "a" * 64,
+                "retained_lease": {"state": 3}, "terminal_decision": {"outcome": index + 1},
+            }
+            row["same_owner_readback"] = {"changed": False, "proof_sha256": "a" * 64}
+        else:
+            row["original_bound_state_unchanged"] = True
+        rows.append(row)
+    return {
+        "status": "PASS", "cases": rows, "expected_exec_refusal_cases": [],
+        "full_hia_business_worker_qualified": False, "cold_qualified": False,
+        "default_route_enabled": False,
+    }
+
+
+def git_fixture(root):
+    repository = root / "source"
+    repository.mkdir()
+    def run(*args):
+        return subprocess.run(["git", "-C", str(repository), *args], check=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    run("init", "--initial-branch=main")
+    (repository / "input.txt").write_text("original source\n")
+    run("add", "--", "input.txt")
+    run("-c", "user.name=Qualification Fixture", "-c",
+        "user.email=qualification-fixture@example.invalid", "commit", "-m", "fixture")
+    identity = run("rev-parse", "HEAD").stdout.decode().strip()
+    return repository, identity
+
+
+def loaded_unit_wait_fixture(directory):
+    spec = importlib.util.spec_from_file_location(
+        "original_loaded_worker_wait_fixture", Path(__file__).with_name("qualify_worker.py"))
+    worker = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(worker)
+    bindings = {"job_id": "fixture-delayed-unit", "request_digest": "a" * 64,
+                "subject_sha256": "b" * 64, "unit": "hepta-runtime-job-fixture-delayed-unit"}
+    origin = {**bindings, "unit": bindings["unit"] + ".service",
+              "schema": "hepta.hia.worker-cgroup-origin.v1",
+              "boot_id": Path("/proc/sys/kernel/random/boot_id").read_text().strip(),
+              "supervisor_uid": os.geteuid(), "supervisor_pid": 123,
+              "supervisor_start_ticks": "42", "launch_nonce": "c" * 32,
+              "invocation_id": "d" * 32}
+    request = {"job_id": bindings["job_id"], "request_digest": bindings["request_digest"],
+               "launch_nonce": origin["launch_nonce"]}
+    properties = {"LoadState": "loaded", "InvocationID": origin["invocation_id"],
+                  "Description": "Hepta Runtime job " + bindings["job_id"] + " " + origin["launch_nonce"],
+                  "NoNewPrivileges": "yes", "ProtectControlGroups": "yes", "Delegate": "no",
+                  "KillMode": "control-group", "Restart": "no", "RemainAfterExit": "yes"}
+    worker.p.publish(directory / "request.json", worker.p.canonical(request))
+    return worker, bindings, origin, properties
+
+
+class HostedWorkerQualificationTests(unittest.TestCase):
+    def reject(self, report):
+        with self.assertRaises((ValueError, KeyError, TypeError)):
+            gate.assess_formal(report)
+
+    def test_complete_hosted_report_fixture_keeps_development_scope(self):
+        original = report_fixture()
+        before = deepcopy(original)
+        value = gate.assess_formal(original)
+        self.assertEqual(original, before)
+        self.assertEqual(value["actual_sealed_fixture_worker_exec_cases"], 8)
+        self.assertEqual(value["same_original_keeper_terminal_releases"], 3)
+        self.assertEqual(value["retained_negative_leases"], 5)
+        self.assertIs(value["full_hia_business_worker_qualified"], False)
+
+    def test_empty_incomplete_duplicate_and_reordered_controls_refuse(self):
+        for mode in ("empty", "incomplete", "duplicate", "reordered"):
+            with self.subTest(mode=mode):
+                value = report_fixture()
+                if mode == "empty":
+                    value["cases"] = []
+                elif mode == "incomplete":
+                    value["cases"].pop()
+                elif mode == "duplicate":
+                    value["cases"][-1] = deepcopy(value["cases"][0])
+                else:
+                    value["cases"].reverse()
+                self.reject(value)
+
+    def test_entry_capture_and_expected_refusal_cannot_replace_actual_exec(self):
+        for mutation in ("capture_only", "exec_refusal", "wrong_source", "not_fixture"):
+            with self.subTest(mutation=mutation):
+                value = report_fixture()
+                if mutation == "capture_only":
+                    value["cases"][0]["actual_sealed_worker_exec"] = False
+                elif mutation == "exec_refusal":
+                    value["expected_exec_refusal_cases"] = ["exec_refused"]
+                elif mutation == "wrong_source":
+                    value["cases"][0]["actual_production_start_source"] = False
+                else:
+                    value["cases"][0]["fixture_worker_business_program"] = False
+                self.reject(value)
+
+    def test_original_unit_security_and_cleanup_properties_remain_required(self):
+        for name, weakened in (
+            ("NoNewPrivileges", "no"), ("ProtectControlGroups", "no"),
+            ("Delegate", "yes"), ("KillMode", "process"),
+            ("Restart", "always"), ("RemainAfterExit", "no"),
+        ):
+            with self.subTest(property=name):
+                value = report_fixture()
+                value["cases"][0]["unit_after"][name] = weakened
+                self.reject(value)
+
+    def test_original_loaded_unit_is_required_before_deleted_unit_control(self):
+        value = report_fixture()
+        row = value["cases"][4]
+        row["unit_after"] = {"LoadState": "not-found", "MainPID": "0", "InvocationID": "",
+                             "ActiveState": "inactive", "NoNewPrivileges": "no",
+                             "ProtectControlGroups": "no", "RemainAfterExit": "no"}
+        row["terminal"] = {"child_spawned": True, "output_complete": False,
+                           "status_authoritative": False}
+        row["cleanup"] = {"unit_absent": True, "no_replacement_cleanup": True}
+        self.assertEqual(gate.assess_formal(value)["retained_negative_leases"], 5)
+        for field, weakened in (("NoNewPrivileges", "no"), ("ProtectControlGroups", "no"),
+                                ("Delegate", "yes"), ("KillMode", "process"),
+                                ("Restart", "always"), ("RemainAfterExit", "no")):
+            with self.subTest(property=field):
+                changed = deepcopy(value)
+                changed["cases"][4]["unit_loaded"]["properties"][field] = weakened
+                self.reject(changed)
+        missing = deepcopy(value)
+        del missing["cases"][4]["unit_loaded"]
+        self.reject(missing)
+
+    def test_missing_unit_is_not_general_permission_to_skip_constraints(self):
+        for index in range(8):
+            value = report_fixture()
+            row = value["cases"][index]
+            row["unit_after"] = {"LoadState": "not-found", "MainPID": "0", "InvocationID": "",
+                                 "ActiveState": "inactive"}
+            row["terminal"] = {"child_spawned": True, "output_complete": False,
+                               "status_authoritative": False}
+            row["cleanup"] = {"unit_absent": True, "no_replacement_cleanup": True}
+            if index != 4:
+                with self.subTest(case=gate.CASES[index]):
+                    self.reject(value)
+            else:
+                for mutate in (lambda x: x["terminal"].update(output_complete=True),
+                               lambda x: x["terminal"].update(status_authoritative=True),
+                               lambda x: x["terminal"].update(child_spawned=False),
+                               lambda x: x["cleanup"].update(no_replacement_cleanup=False),
+                               lambda x: x["cleanup"].update(unit_absent=False),
+                               lambda x: x["unit_after"].update(MainPID="123"),
+                               lambda x: x["unit_after"].update(InvocationID="f" * 32)):
+                    changed = deepcopy(value)
+                    mutate(changed["cases"][index])
+                    self.reject(changed)
+
+    def test_foreign_or_unbound_loaded_unit_cannot_supply_security_properties(self):
+        for mutation in ("invocation", "description", "origin", "entry", "not_loaded", "not_rechecked"):
+            with self.subTest(mutation=mutation):
+                value = report_fixture()
+                row = value["cases"][0]
+                if mutation == "invocation":
+                    row["unit_loaded"]["properties"]["InvocationID"] = "f" * 32
+                elif mutation == "description":
+                    row["unit_loaded"]["properties"]["Description"] += " other"
+                elif mutation == "origin":
+                    row["unit_loaded"]["origin"]["request_digest"] = "f" * 64
+                elif mutation == "entry":
+                    row["entry"]["subject_sha256"] = "f" * 64
+                elif mutation == "not_loaded":
+                    row["unit_loaded"]["properties"]["LoadState"] = "not-found"
+                else:
+                    row["unit_loaded"]["original_binding_rechecked"] = False
+                self.reject(value)
+
+    def test_old_reports_without_loaded_observation_are_not_requalified(self):
+        value = report_fixture()
+        for row in value["cases"]:
+            del row["unit_loaded"]
+        self.reject(value)
+
+    def test_loaded_unit_capture_binds_the_original_files_and_invocation(self):
+        spec = importlib.util.spec_from_file_location(
+            "original_loaded_worker_fixture", Path(__file__).with_name("qualify_worker.py"))
+        worker = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(worker)
+        bindings = {"job_id": "fixture-loaded-unit", "request_digest": "a" * 64,
+                    "subject_sha256": "b" * 64, "unit": "hepta-runtime-job-fixture-loaded-unit"}
+        origin = {**bindings, "unit": bindings["unit"] + ".service",
+                  "schema": "hepta.hia.worker-cgroup-origin.v1",
+                  "boot_id": Path("/proc/sys/kernel/random/boot_id").read_text().strip(),
+                  "supervisor_uid": os.geteuid(), "supervisor_pid": 123,
+                  "supervisor_start_ticks": "42", "launch_nonce": "c" * 32,
+                  "invocation_id": "d" * 32}
+        request = {"job_id": bindings["job_id"], "request_digest": bindings["request_digest"],
+                   "launch_nonce": origin["launch_nonce"]}
+        properties = {"LoadState": "loaded", "InvocationID": origin["invocation_id"],
+                      "Description": "Hepta Runtime job " + bindings["job_id"] + " " + origin["launch_nonce"],
+                      "NoNewPrivileges": "yes", "ProtectControlGroups": "yes", "Delegate": "no",
+                      "KillMode": "control-group", "Restart": "no", "RemainAfterExit": "yes"}
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            worker.p.publish(directory / "worker-release-cgroup.json", worker.p.canonical(origin))
+            worker.p.publish(directory / "request.json", worker.p.canonical(request))
+            with patch.object(worker.p, "show", return_value=properties):
+                observed = worker.loaded_original_unit(directory, bindings)
+            self.assertEqual(observed["origin"], origin)
+            self.assertEqual(observed["properties"], properties)
+            self.assertTrue(observed["original_binding_rechecked"])
+            self.assertFalse(observed["lease_release_authorized"])
+            for field, changed in (("LoadState", "not-found"), ("InvocationID", "e" * 32),
+                                   ("NoNewPrivileges", "no"), ("ProtectControlGroups", "no")):
+                with self.subTest(field=field), patch.object(worker.p, "show",
+                        return_value={**properties, field: changed}):
+                    with self.assertRaises(ValueError):
+                        worker.loaded_original_unit(directory, bindings)
+            def changed_during_show(unit):
+                self.assertEqual(unit, origin["unit"])
+                (directory / "request.json").write_bytes(worker.p.canonical({**request, "launch_nonce": "f" * 32}))
+                return properties
+            with patch.object(worker.p, "show", side_effect=changed_during_show):
+                with self.assertRaisesRegex(ValueError, "changed during capture"):
+                    worker.loaded_original_unit(directory, bindings)
+
+    def test_delayed_original_origin_is_observed_after_actual_atomic_publication(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            worker, bindings, origin, properties = loaded_unit_wait_fixture(directory)
+            path = directory / "worker-release-cgroup.json"
+            errors = []
+            def publish_later():
+                try:
+                    time.sleep(0.08)
+                    worker.p.publish(path, worker.p.canonical(origin))
+                except BaseException as error:
+                    errors.append(error)
+            self.assertFalse(path.exists())
+            publisher = threading.Thread(target=publish_later)
+            publisher.start()
+            try:
+                finish = time.monotonic() + 2
+                with patch.object(worker.p, "show", return_value=properties) as show:
+                    observed = worker.wait_loaded_original_unit(directory, bindings, finish)
+                self.assertLess(time.monotonic(), finish)
+                self.assertEqual(observed["origin"], origin)
+                self.assertEqual(observed["properties"], properties)
+                self.assertEqual(observed["origin_sha256"], worker.sha(path.read_bytes()))
+                self.assertTrue(observed["original_binding_rechecked"])
+                self.assertFalse(observed["lease_release_authorized"])
+                show.assert_called_once_with(origin["unit"])
+            finally:
+                publisher.join(2)
+            self.assertFalse(publisher.is_alive())
+            self.assertEqual(errors, [])
+
+    def test_missing_origin_exhausts_only_the_existing_wait_deadline(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            worker, bindings, _, _ = loaded_unit_wait_fixture(directory)
+            begin = time.monotonic()
+            with patch.object(worker.p, "show") as show:
+                with self.assertRaisesRegex(TimeoutError, "original wait budget"):
+                    worker.wait_loaded_original_unit(directory, bindings, begin + 0.03)
+            self.assertLess(time.monotonic() - begin, 1)
+            show.assert_not_called()
+            self.assertFalse((directory / "worker-release-cgroup.json").exists())
+
+    def test_published_origin_still_requires_original_request_and_loaded_constraints(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            worker, bindings, origin, properties = loaded_unit_wait_fixture(directory)
+            worker.p.publish(directory / "worker-release-cgroup.json", worker.p.canonical(origin))
+            with patch.object(worker.p, "show", return_value={**properties, "NoNewPrivileges": "no"}):
+                with self.assertRaisesRegex(ValueError, "constraint differs"):
+                    worker.wait_loaded_original_unit(directory, bindings, time.monotonic() + 2)
+            (directory / "request.json").unlink()
+            with patch.object(worker.p, "show") as show:
+                with self.assertRaises(FileNotFoundError):
+                    worker.wait_loaded_original_unit(directory, bindings, time.monotonic() + 2)
+            show.assert_not_called()
+
+    def test_image_and_stdin_require_exact_complete_integer_seals(self):
+        for name in ("image_seals", "stdin_seals"):
+            for seals in (0, 1, 7, 14, 15.0, "15", True, None):
+                with self.subTest(name=name, seals=seals):
+                    value = report_fixture()
+                    value["cases"][0]["entry"][name] = seals
+                    self.reject(value)
+
+    def test_recovery_requires_a_fresh_successful_client_and_exact_lease_state(self):
+        for mutation in ("same_process", "failed_client", "boolean_exit", "float_state"):
+            with self.subTest(mutation=mutation):
+                value = report_fixture()
+                row = value["cases"][0]
+                if mutation == "same_process":
+                    row["recovery_transport"]["fresh_process"] = False
+                elif mutation == "failed_client":
+                    row["recovery_transport"]["exit"] = 1
+                elif mutation == "boolean_exit":
+                    row["recovery_transport"]["exit"] = False
+                else:
+                    row["release"]["retained_lease"]["state"] = 3.0
+                self.reject(value)
+
+    def test_recovery_proof_and_repeat_must_bind_the_same_release(self):
+        for mutation in ("empty_proof", "nonhex_proof", "other_proof", "second_release"):
+            with self.subTest(mutation=mutation):
+                value = report_fixture()
+                row = value["cases"][0]
+                if mutation == "empty_proof":
+                    row["release"]["proof_sha256"] = ""
+                    row["same_owner_readback"]["proof_sha256"] = ""
+                elif mutation == "nonhex_proof":
+                    row["release"]["proof_sha256"] = "z" * 64
+                    row["same_owner_readback"]["proof_sha256"] = "z" * 64
+                elif mutation == "other_proof":
+                    row["same_owner_readback"]["proof_sha256"] = "b" * 64
+                else:
+                    row["same_owner_readback"]["changed"] = True
+                self.reject(value)
+
+    def test_terminal_outcome_is_not_reassigned_between_failure_modes(self):
+        for index in range(3):
+            for outcome in (0, 4, True, 1.0, "1"):
+                with self.subTest(case=gate.CASES[index], outcome=outcome):
+                    value = report_fixture()
+                    value["cases"][index]["release"]["terminal_decision"]["outcome"] = outcome
+                    self.reject(value)
+
+    def test_negative_controls_require_the_original_bound_lease_and_refusal(self):
+        for index in range(3, 8):
+            for mutation in ("changed", "successful_client", "same_process"):
+                with self.subTest(case=gate.CASES[index], mutation=mutation):
+                    value = report_fixture()
+                    row = value["cases"][index]
+                    if mutation == "changed":
+                        row["original_bound_state_unchanged"] = False
+                    elif mutation == "successful_client":
+                        row["recovery_transport"]["exit"] = 0
+                    else:
+                        row["recovery_transport"]["fresh_process"] = False
+                    self.reject(value)
+
+    def test_a_development_report_cannot_claim_cold_or_default_worker_qualification(self):
+        for field in ("full_hia_business_worker_qualified", "cold_qualified",
+                      "default_route_enabled"):
+            with self.subTest(field=field):
+                value = report_fixture()
+                value[field] = True
+                self.reject(value)
+
+    def test_existing_manager_query_rejects_failure_duplicates_and_wrong_properties(self):
+        valid = b"Version=255\nSystemState=running\n"
+        self.assertEqual(gate.manager_properties(0, valid)["SystemState"], "running")
+        self.assertEqual(gate.manager_properties(0, valid.replace(
+            b"running", b"degraded"))["SystemState"], "degraded")
+        for code, raw in (
+            (1, valid), (False, valid), (0.0, valid), (0, b""),
+            (0, valid + b"Version=255\n"),
+            (0, valid.replace(b"running", b"starting")),
+            (0, valid + b"Other=unadmitted\n"),
+            (0, b"Version=\nSystemState=running\n"),
+            (0, b"Version=255\nSystemState\n"),
+        ):
+            with self.subTest(code=code, raw=raw):
+                with self.assertRaises(ValueError):
+                    gate.manager_properties(code, raw)
+
+    def test_root_identity_refuses_before_querying_or_starting_a_manager(self):
+        with patch.object(gate.os, "getuid", return_value=0), patch.object(
+            gate.os, "geteuid", return_value=0
+        ), patch.object(gate.subprocess, "run",
+                        side_effect=AssertionError("manager must not be called")) as run:
+            observed = gate.environment_probe()
+        run.assert_not_called()
+        self.assertEqual(observed["status"], "ENVIRONMENT_UNAVAILABLE")
+        self.assertEqual(observed["commands"], [])
+        for name in ("security_policy_changed", "user_manager_started",
+                     "other_identity_selected", "sealed_worker_execution_proved"):
+            self.assertIs(observed[name], False)
+
+    def test_older_interpreter_refuses_before_manager_or_native_execution(self):
+        with patch.object(gate.sys, "version_info", (3, 10, 99)), patch.object(
+            gate.subprocess, "run", side_effect=AssertionError("manager must not be called")
+        ) as run:
+            observed = gate.environment_probe()
+        run.assert_not_called()
+        self.assertEqual(observed["status"], "ENVIRONMENT_UNAVAILABLE")
+        self.assertEqual(observed["commands"], [])
+        self.assertIn("Python 3.11", observed["error"])
+
+    def test_actual_git_identity_rejects_tracked_staged_and_untracked_changes(self):
+        for mutation in ("tracked", "staged", "untracked", "ignored", "different_commit",
+                         "assume_unchanged", "skip_worktree"):
+            with self.subTest(mutation=mutation), tempfile.TemporaryDirectory() as temporary:
+                repository, identity = git_fixture(Path(temporary))
+                self.assertEqual(gate.checkout(repository, identity)["commit"], identity)
+                if mutation == "different_commit":
+                    identity = "0" * 40
+                elif mutation in ("untracked", "ignored"):
+                    (repository / "extra.py").write_text("unexpected input\n")
+                    if mutation == "ignored":
+                        (repository / ".git/info/exclude").write_text("extra.py\n")
+                elif mutation in ("assume_unchanged", "skip_worktree"):
+                    flag = "--assume-unchanged" if mutation == "assume_unchanged" else "--skip-worktree"
+                    subprocess.run(["git", "-C", str(repository), "update-index", flag, "input.txt"],
+                                   check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                    original_size = (repository / "input.txt").stat().st_size
+                    (repository / "input.txt").write_text("modified source\n")
+                    self.assertEqual((repository / "input.txt").stat().st_size, original_size)
+                    hidden = subprocess.run(["git", "-C", str(repository), "diff", "--exit-code", "HEAD"],
+                                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                    self.assertEqual(hidden.returncode, 0)
+                else:
+                    (repository / "input.txt").write_text("changed source\n")
+                    if mutation == "staged":
+                        subprocess.run(["git", "-C", str(repository), "add", "input.txt"],
+                                       check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                with self.assertRaises((ValueError, subprocess.CalledProcessError)):
+                    gate.checkout(repository, identity)
+
+    def test_actual_git_blob_capture_refuses_a_fifo_without_blocking(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            repository, identity = git_fixture(Path(temporary))
+            subprocess.run(["git", "-C", str(repository), "update-index", "--assume-unchanged", "input.txt"],
+                           check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            (repository / "input.txt").unlink()
+            gate.os.mkfifo(repository / "input.txt", 0o600)
+            program = """import importlib.util,pathlib,subprocess,sys
+spec=importlib.util.spec_from_file_location('gate',sys.argv[1])
+gate=importlib.util.module_from_spec(spec);spec.loader.exec_module(gate)
+try:gate.checkout(pathlib.Path(sys.argv[2]),sys.argv[3])
+except (OSError,ValueError,subprocess.CalledProcessError):raise SystemExit(0)
+raise SystemExit(1)
+"""
+            child = subprocess.run([sys.executable, "-I", "-S", "-B", "-c", program,
+                str(Path(gate.__file__)), str(repository), identity],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=3)
+            self.assertEqual(child.returncode, 0, child.stderr.decode(errors="replace"))
+
+    def test_actual_original_blob_modes_and_complete_read_chunks_are_required(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            repository, _ = git_fixture(Path(temporary))
+            (repository / "empty.bin").write_bytes(b"")
+            (repository / "chunked.bin").write_bytes(b"a" * 65536 + b"b")
+            executable = repository / "inert-script"
+            executable.write_bytes(b"#!inert qualification fixture; never executed\n")
+            executable.chmod(0o700)
+            subprocess.run(["git", "-C", str(repository), "add", "--", "."],
+                           check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            subprocess.run(["git", "-C", str(repository), "-c", "user.name=Qualification Fixture",
+                "-c", "user.email=qualification-fixture@example.invalid", "commit", "-m", "blob shapes"],
+                check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            identity = subprocess.check_output(["git", "-C", str(repository), "rev-parse", "HEAD"],
+                                               text=True).strip()
+            observed = gate.checkout(repository, identity)
+            self.assertEqual(observed["actual_git_blobs_checked"], 4)
+            self.assertEqual(observed["actual_source_bytes_checked"],
+                len(b"original source\n") + 65537 + executable.stat().st_size)
+            subprocess.run(["git", "-C", str(repository), "update-index", "--assume-unchanged", "chunked.bin"],
+                           check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            (repository / "chunked.bin").write_bytes(b"a" * 65536 + b"c")
+            with self.assertRaisesRegex(ValueError, "original Git blob"):
+                gate.checkout(repository, identity)
+
+    def test_actual_probe_cli_records_environment_gap_without_native_stage(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            repository, identity = git_fixture(root)
+            output = root / "result"
+            argv = [str(Path(gate.__file__)), "--runtime", str(repository),
+                    "--expected-runtime", identity, "--output", str(output), "--probe-only"]
+            with patch.object(sys, "argv", argv), patch.object(gate.os, "getuid", return_value=0), \
+                 patch.object(gate.os, "geteuid", return_value=0), \
+                 patch.object(gate, "development_bootstrap",
+                              side_effect=AssertionError("native work must not start")) as native, \
+                 redirect_stdout(io.StringIO()):
+                self.assertEqual(gate.main(), 78)
+            native.assert_not_called()
+            report = json.loads((output / "REPORT.json").read_bytes())
+            environment = json.loads((output / "ENVIRONMENT.json").read_bytes())
+            self.assertEqual(report["status"], "ENVIRONMENT_UNAVAILABLE")
+            self.assertEqual(report["steps"], [])
+            self.assertEqual(environment["commands"], [])
+            self.assertFalse(report["full_hia_business_worker_qualified"])
+
+    def test_actual_failed_and_timed_out_hosted_children_keep_their_original_logs(self):
+        cases = (("failed", "print('original failure',flush=True);raise SystemExit(7)",
+                  5, ValueError, "FAILED", 7),
+                 ("timed", "import time;print('before timeout',flush=True);time.sleep(10)",
+                  2, subprocess.TimeoutExpired, "TIMED_OUT", None))
+        for name, program, limit, error, status, code in cases:
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as temporary:
+                output = Path(temporary)
+                report = {"steps": [], "status": "RUNNING"}
+                with self.assertRaises(error):
+                    gate.execute_stage(output, report, name,
+                        [sys.executable, "-I", "-S", "-B", "-c", program], timeout=limit)
+                row = json.loads((output / "REPORT.json").read_bytes())["steps"][0]
+                raw = (output / (name + ".log")).read_bytes()
+                self.assertTrue(raw)
+                self.assertEqual(row["status"], status)
+                self.assertEqual(row["exit"], code)
+                self.assertEqual(row["log_sha256"], gate.digest(raw))
+                if status == "TIMED_OUT":
+                    self.assertFalse(row["cleanup_qualified"])
+
+
+if __name__ == "__main__":
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(HostedWorkerQualificationTests)
+    expected = suite.countTestCases()
+    result = unittest.TextTestRunner(verbosity=2).run(suite)
+    complete = expected > 0 and result.testsRun == expected
+    clean = not (result.errors or result.failures or result.skipped
+                 or result.expectedFailures or result.unexpectedSuccesses)
+    raise SystemExit(0 if complete and clean and result.wasSuccessful() else 1)
