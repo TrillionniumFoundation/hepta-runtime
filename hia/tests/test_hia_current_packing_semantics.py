@@ -32,6 +32,25 @@ def valid_mutations():
         "all_selected_original_method_asts_exact": True, "original_cache_test_methods_executed": False}
 
 class MutationObservationControls(unittest.TestCase):
+    def test_original_support_subset_and_complete_packing_author_agree(self):
+        support = {reader.ORIGINAL + "/" + name: {"source": name}
+                   for name in ("README.md", "INPUTS.json", "qualify_images.py")}
+        packing = {**support, reader.ORIGINAL + "/qualify_packing.py": {"source": "packer"},
+                   reader.ORIGINAL + "/PACK_INPUTS.json": {"source": "inputs"}}
+        a = {"commit": "a" * 40, "tree": "b" * 40, "files": support, "current_driver_sources": {}}
+        b = {"commit": "a" * 40, "tree": "b" * 40, "files": packing}
+        reader.matching_author_identity(a, b)
+
+    def test_missing_packing_source_or_cross_tuple_is_refused(self):
+        support = {reader.ORIGINAL + "/" + name: {"source": name}
+                   for name in ("README.md", "INPUTS.json", "qualify_images.py")}
+        a = {"commit": "a" * 40, "tree": "b" * 40, "files": support, "current_driver_sources": {}}
+        b = {"commit": "a" * 40, "tree": "b" * 40, "files": copy.deepcopy(support)}
+        with self.assertRaisesRegex(ValueError, "author domains"): reader.matching_author_identity(a, b)
+        b["files"].update({reader.ORIGINAL + "/qualify_packing.py": {}, reader.ORIGINAL + "/PACK_INPUTS.json": {}})
+        b["commit"] = "c" * 40
+        with self.assertRaisesRegex(ValueError, "author domains"): reader.matching_author_identity(a, b)
+
     def test_observations_preserve_their_actual_scope(self):
         proof = reader.mutation_record(valid_mutations(), TEST, COUNTS)
         self.assertEqual((proof["native_calls"], proof["retained_refusal_observations"]), (30, 27))

@@ -193,8 +193,12 @@ def qualifier_source(evidence):
             "actual complete packing driver qualification differs")
     author = actual["qualification_author"]
     expected_author = evidence.report["qualification_author"]
-    require(all(author[name] == value for name, value in expected_author.items()),
-            "actual packing behavior author differs")
+    matching_author_identity(author, expected_author)
+    for name, observed in expected_author["files"].items():
+        source = evidence.bound(name)
+        require(observed == {**pin(source), "git_blob": hashlib.sha1(
+            b"blob " + str(len(source)).encode() + b"\0" + source).hexdigest(), "mode": "100644"},
+            "complete original packing author source differs")
     relation = {}
     for role, name in (("serial", "qualify_images.py"), ("packing", "qualify_packing.py")):
         original = evidence.bound(ORIGINAL + "/" + name)
@@ -217,6 +221,19 @@ def qualifier_source(evidence):
         "mode": "100644"}, "actual packing compiler adapter source differs")
     return {"driver": pin(raw), "complete_executed_sources_rederived": relation,
             "author": expected_author, "native_calls_executed_by_reader": 0}
+
+
+def matching_author_identity(driver_author, packing_author):
+    """The original support captures three files; packing captures five."""
+    support_names = {ORIGINAL + "/" + name for name in ("README.md", "INPUTS.json", "qualify_images.py")}
+    packing_names = support_names | {ORIGINAL + "/qualify_packing.py", ORIGINAL + "/PACK_INPUTS.json"}
+    require(set(driver_author) == {"commit", "tree", "files", "current_driver_sources"}
+            and set(packing_author) == {"commit", "tree", "files"}
+            and all(driver_author[key] == packing_author[key] for key in ("commit", "tree"))
+            and set(driver_author["files"]) == support_names
+            and set(packing_author["files"]) == packing_names
+            and all(value == packing_author["files"][name] for name, value in driver_author["files"].items()),
+            "actual complete packing/support author domains differ")
 
 
 def check(evidence):
