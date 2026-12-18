@@ -1,0 +1,46 @@
+{
+  "Actor_calls": 0,
+  "HIA_calls": 0,
+  "base_manifest_sha256": "acbbb2068dc792140671f9e4f38ee49bf00fb4664250051b18099221495421ca",
+  "commands": [
+    "rustfmt --version",
+    "rustc --version --verbose",
+    "cargo fmt --all",
+    "cargo fmt --all -- --check"
+  ],
+  "compile_calls": 0,
+  "format_change_allowlist": [
+    "src/mcp/mod.rs",
+    "src/mcp/runtime/config.rs",
+    "src/mcp/runtime/config_tests.rs",
+    "src/mcp/server.rs",
+    "src/mcp/weight_artifact_hia_patch.rs",
+    "src/mcp/weight_reachability.rs",
+    "src/mcp/weight_reachability_tests.rs"
+  ],
+  "git_closure_sha256": "d5f760a1145de19b5a5d65be84d54a76c3dd0a849feedb769c362c9b2d991224",
+  "git_source_files": 661,
+  "limits": {
+    "address_space_per_process_bytes": 4294967296,
+    "controller_wall_seconds": 300,
+    "cpu_seconds_per_process": 120,
+    "format_wall_per_command_seconds": 90,
+    "one_cpu_affinity": true
+  },
+  "no_test_pass_claim": true,
+  "packaged_files": 662,
+  "postconditions": [
+    "all source bytes match c31aac Git blobs before formatting",
+    "only seven reviewed Rust files may change",
+    "original installed runtime ELF unchanged",
+    "capture exact formatted source/archive/diff and new manifest before any build"
+  ],
+  "preparation_source_sha256": "abd6e98daa04ac5aa81d66cb0f95911827f6cafc1b061d4c643860714f309591",
+  "quality_samples": 0,
+  "review_source_commit": "c31aac2a88d816ad5d7039446c9b73bc4e1808f5",
+  "root": "/home/qian-qi/.local/state/hepta-research/wsp2a7-native-reachability-consumer-20261218-v1",
+  "schema": "hepta.weight.reach-consumer.format-only-protocol.v1",
+  "status": "FROZEN_SOURCE_PREPARATION_NO_BUILD_OR_NATIVE",
+  "stdin_bytes": 391184,
+  "stdin_sha256": "072f5877b86bd035f2e364ed77d0350f4acbf2e6de8dde2d1071cbee06983ca6"
+}
