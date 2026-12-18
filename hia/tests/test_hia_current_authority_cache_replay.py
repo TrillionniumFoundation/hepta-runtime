@@ -333,6 +333,53 @@ class CopiedColdProducerControls(unittest.TestCase):
         self.assertTrue(all(frame.closed for frame in frames.values()))
         self.assertIsNone(self.state.build_call.get())
 
+    def test_ended_call_compile_is_rejected_before_source_read_native_or_copy(self):
+        providers, side_effects = [], []
+        self.state.compile = lambda *args: side_effects.append("native")
+        def body():
+            providers.append(self.cls(self.state.owner.hepta, self.root / "closed-compile"))
+        builder = types.SimpleNamespace(build_authority=body)
+        self.state.install_builder(builder)
+        builder.build_authority()
+        original_read = self.state.io.read
+        def read(path):
+            side_effects.append("read")
+            return original_read(path)
+        self.state.io.read = read
+        with self.assertRaisesRegex(ValueError, "ended call"):
+            providers[0].compile("fresh", self.source)
+        self.assertEqual(side_effects, [])
+        self.assertFalse((providers[0].root / "modules").exists())
+
+    def test_cross_thread_compile_is_rejected_before_source_read_native_or_copy(self):
+        errors, side_effects = [], []
+        self.state.compile = lambda *args: side_effects.append("native")
+        def body():
+            provider = self.cls(self.state.owner.hepta, self.root / "cross-thread-compile")
+            context = copy_context()
+            original_read = self.state.io.read
+            def read(path):
+                side_effects.append("read")
+                return original_read(path)
+            self.state.io.read = read
+            def worker():
+                try:
+                    context.run(provider.compile, "fresh", self.source)
+                except BaseException as error:
+                    errors.append(error)
+            thread = threading.Thread(target=worker)
+            thread.start(); thread.join(timeout=5)
+            self.assertFalse(thread.is_alive())
+            self.state.io.read = original_read
+            self.assertEqual(side_effects, [])
+            self.assertFalse((provider.root / "modules").exists())
+        builder = types.SimpleNamespace(build_authority=body)
+        self.state.install_builder(builder)
+        builder.build_authority()
+        self.assertEqual(len(errors), 1)
+        self.assertIsInstance(errors[0], ValueError)
+        self.assertIn("cannot cross a thread", str(errors[0]))
+
     def test_copy_capture_failure_keeps_no_partial_successful_snapshot(self):
         first, second = self.root / "first", self.root / "second"
         first.write_bytes(b"first"); second.write_bytes(b"wrong")

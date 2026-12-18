@@ -293,6 +293,7 @@ class CacheMembers:
                         copies[path.parent / filename] = raw
                 self._copies.add(copies)
             def compile(self, name, source_path, standalone=None):
+                if self._call is not None: self._call.check()
                 path = Path(source_path).resolve(strict=True)
                 require(standalone is None and str(path) in state.sources
                         and io.read(path) == state.sources[str(path)], "cache compilation source is outside fixed cohort")
