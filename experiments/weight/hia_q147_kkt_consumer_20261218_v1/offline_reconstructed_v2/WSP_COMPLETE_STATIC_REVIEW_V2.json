@@ -1,0 +1,91 @@
+{
+  "all_nine_source_pins_reverified_after_text_review": [
+    {
+      "bytes": 30730,
+      "path": "src/mcp/runtime/config.rs",
+      "sha256": "5db48519550bde377603d4ce68b375ada550be3a8e718a28c2107055ab5e79ce"
+    },
+    {
+      "bytes": 197528,
+      "path": "src/mcp/server.rs",
+      "sha256": "87dd1aa64f24bd4724179f94e9b62960da17d385cd28b108f577898e2680ad92"
+    },
+    {
+      "bytes": 31298,
+      "path": "src/mcp/weight_artifact_cohort.rs",
+      "sha256": "a03521939f983025768106744ef5214cd7645083ddb371f14f8a06583cedafff"
+    },
+    {
+      "bytes": 29310,
+      "path": "src/mcp/weight_q147_kkt.rs",
+      "sha256": "4363dec05ba2ff37e34237297899d345b27663b25328a5e3e31f68f7970e8974"
+    },
+    {
+      "bytes": 12648,
+      "path": "src/mcp/weight_q147_kkt_data.rs",
+      "sha256": "9cce778aae7e0fdbd41802484de66579aef30269afc5afb176828669bc5cfc16"
+    },
+    {
+      "bytes": 10578,
+      "path": "src/mcp/weight_q147_kkt_kernel.rs",
+      "sha256": "f2415861ebead7e8a43bd65ace48c6b87874cf7c68c6cc396b483b808a6d126f"
+    },
+    {
+      "bytes": 1399,
+      "path": "src/mcp/weight_q147_kkt_problem.json",
+      "sha256": "e6362e8708d740930dda46bbdb982f55047a5943552c9b06724fc62eb52602ca"
+    },
+    {
+      "bytes": 11094,
+      "path": "src/mcp/weight_q147_kkt_tests.rs",
+      "sha256": "cc9b4f3a15c792004bd10498dee62554d43cf066fc322dd600d1d669c5acb4c8"
+    },
+    {
+      "bytes": 4977,
+      "path": "src/mcp/weight_q147_kkt_witness.json",
+      "sha256": "147b938b0be26a7feaef64024c8b5a724d04e9a16b0eeb26500b67da426c86c4"
+    }
+  ],
+  "complete_diffs_reviewed": [
+    "src/mcp/weight_artifact_cohort.rs",
+    "src/mcp/runtime/config.rs",
+    "src/mcp/server.rs"
+  ],
+  "conclusion": "NO_SUBSTANTIVE_BLOCKER in the reviewed new consumer and overlays. This is static source review only, not build/native/MCP qualification or new model quality evidence.",
+  "findings": [
+    "Request schema rejects unknown caller fields and binds exact BP4/D full-checkpoint hashes, separate immutable creation generations, recorded provenance identity digests, operator-installed profile, compiled fixed problem/witness and prior qualification. Provenance is explicitly described as a recorded commitment, not a new authenticity proof.",
+    "The owned candidate source path must be the exact retained parent artifact path, and candidate source full SHA must equal parent target SHA. Production-eligible/restoration candidates are rejected; edit members stay inside the first three F32 w2/b2 rows, excluding body and Belief words.",
+    "All 13 original binding files and five complete proof buffers are captured and full-hash checked before native execution. Headers and common solution prefixes are bound, and all 147 BP4 and candidate F32 words in every buffer must match complete owned checkpoints. Host work performs schema/word identity checks, not a KKT numerical fallback.",
+    "Wire coverage is exactly one core plus rows [0,1024), [1024,2048), [2048,3072), [3072,3423). Exact qualified output hashes and headers bind stationarity147, box294, RN32147 and fixed-terminal1138; successful scratch must be zero.",
+    "Installation binds the exact existing 113528-byte ELF and source/qualification identities. The native bridge retains sealed memfd loading, actual symbol calls, aligned borrowed buffers, input/output canaries and MXCSR before/after/restore checks. Static review does not replace the proposed actual bridge run.",
+    "Maximum native-call values 0..4 are valid request values but fail require_budget before input preparation or native loading/calls; the admitted failure is handled by the same immutable inverse path. Only value5 can start the complete proof.",
+    "Request journal creation and immutable request bytes precede work. Same key with changed payload is rejected; a started record without an outcome reconciles only the deterministic inverse identity, never restarts proof calls. Call intents/returns require a contiguous ordinal prefix and exact request/spec binding.",
+    "Cached success rechecks selected owner generation, complete five-call journal, exact certificate bytes/hash, original input receipt and qualified kernel identity. The certificate cannot be borrowed for another generation, objective/problem/witness or qualification.",
+    "Cached failure checks the first retained failure, deterministic inverse request, restored generation/source linkage and full original BP4 SHA. Incomplete restoration is explicitly returned with recovery_complete=false and is not written as a completed cached outcome.",
+    "The public entry reuses the existing owner guards and retained transaction. The 120-second response timeout is disclosed as a response cutoff, not cancellation of an admitted owner.",
+    "Continuous inner-problem KKT/RN32 success never changes historical_D_planning_gate=false, quality_admission=false or production_admission=false. It does not prove radius-to-R, Actor behavior, NDU reward, fresh-world quality or production adoption."
+  ],
+  "format_build_test_native_MCP_model_solver_calls": 0,
+  "full_text_reviewed": [
+    "source/src/mcp/weight_q147_kkt.rs",
+    "source/src/mcp/weight_q147_kkt_data.rs",
+    "source/src/mcp/weight_q147_kkt_kernel.rs",
+    "source/src/mcp/weight_q147_kkt_tests.rs",
+    "source/src/mcp/weight_q147_kkt_problem.json",
+    "source/src/mcp/weight_q147_kkt_witness.json"
+  ],
+  "legacy_scope": "Compared the new public entry's owner_guards/retained_transaction/120-second response cutoff call structure with the complete previous saved-head public entry. Did not re-audit the full legacy owner, all 684 eventual source files, or original native arithmetic implementation.",
+  "material_blockers": [],
+  "nonblocking_notes": [
+    "Generation-sensitive provenance and fixed mathematical problem identities are deliberately separate domains; consumers must preserve the stated scope instead of treating the recorded creation objective as independently authenticated.",
+    "On failure the native execution counts cover KKT only; checkpoint descriptor/native parser and patch/inverse exports need their separately measured counts in the later MCP qualification.",
+    "Existing five Rust tests cover contracts/identity/budget/coverage/journal metadata only and have not been executed by this reviewer. Compilation and actual 11-call MCP outcomes remain future evidence.",
+    "Source preparation count 678 old files plus six new files, with three existing overlays, equals 684; this arithmetic was checked from the prepared manifest, not from a newly copied/compiled full source tree."
+  ],
+  "review_type": "complete_new_consumer_source_static_review_before_format_build_test_native_or_MCP",
+  "reviewer": "/root/wsp_literature",
+  "root": "/tmp/wsp601614-kkt-mcp-consumer-offline-reconstructed-20261218-v2",
+  "schema": "hepta.q147-kkt.consumer.wsp-static-review.v2",
+  "source_manifest_sha256": "4c6a276517ae17932fd205401767ccb1e0cd84ed62fdd8a688ed00d00a1b1d40",
+  "truncation_disclosure": "The first combined text view was truncated; missing main-file remainder, the entire data file and kernel prefix were then read in full separate views before this conclusion."
+}

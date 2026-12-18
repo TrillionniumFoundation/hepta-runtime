@@ -1,0 +1,11 @@
+--- prelaunch_revision01/prepare_source_once.py
++++ prelaunch_revision02/prepare_source_once.py
+@@ -39,7 +39,7 @@
+     need(len(packet_raw)==p['packet']['bytes'] and sha(packet_raw)==p['packet']['sha256'],'source packet')
+     packet=json.loads(packet_raw)
+     resource.setrlimit(resource.RLIMIT_CPU,(30,30));resource.setrlimit(resource.RLIMIT_AS,(512<<20,512<<20))
+-    resource.setrlimit(resource.RLIMIT_FSIZE,(16<<20,16<<20));os.sched_setaffinity(0,{0});signal.alarm(95);os.umask(0o077)
++    resource.setrlimit(resource.RLIMIT_FSIZE,(16<<20,16<<20));os.sched_setaffinity(0,{0});signal.setitimer(signal.ITIMER_REAL,max(.001,95-(time.monotonic()-START)));os.umask(0o077)
+     root=Path(p['root']);need(root.is_absolute() and str(root)=='/home/qian-qi/.local/state/hepta-research/wsp601614-q147-kkt-consumer-20261218-v2','fixed preparation root');fs=os.statvfs(root.parent);need(fs.f_bavail*fs.f_frsize>=64*1024*1024,'minimum preparation free bytes');root.mkdir(mode=0o700,exist_ok=False)
+     write(root/'CLAIM.json',{'protocol_sha256':sha(raw),'pid':os.getpid(),'new_compile_native_tests_Actor':0,'automatic_retry':False})
+     write(root/'PREPARE_DRIVER.py',driver);write(root/'PROTOCOL_FROZEN.json',raw);write(root/'SOURCE_PACKET_FROZEN.json',packet_raw)
