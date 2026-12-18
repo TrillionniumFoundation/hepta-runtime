@@ -512,7 +512,8 @@ def build_fresh_service(root, current_hepta, cold_receipt, folder, *, compiler_p
             'scripts/service_current_g3/run_current_source_slot_bridge.py',
             'scripts/service_current_g3/test_current_consumer_bindings.py',
             'scripts/service_word64/project_word64_workspace.py',
-            'scripts/service_word64/project_word64_v1.py')
+            'scripts/service_word64/project_word64_v1.py',
+            'scripts/service_bulk/project_buffer_fill_range.py')
     source_inputs = {name: identity(read_regular(root / name)) for name in names}
     command = [sys.executable, '-I', '-B', str(root / SELF), '--runtime', str(root),
                '--hepta', str(source), '--cold', str(cold), '--output', str(area / 'construction')]

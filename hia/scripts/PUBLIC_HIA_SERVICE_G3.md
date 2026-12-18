@@ -52,3 +52,37 @@ Nineteen adapter source controls and fourteen retained consumer controls pass.
 The added subprocess control replaces all four captured paths with throwing
 code and observes both original CLI help paths complete without executing the
 replacement. It exercises source custody only, with zero native calls.
+
+## Repository loader compatibility
+
+The first same-source 389 profile attempt retained a real refusal from
+`hia_module_import_scope`: the original repository requires an actual
+`SourceFileLoader`, and the adapter's custom loader did not satisfy it. No new
+native producer was entered by that attempt. The successor keeps the genuine
+standard loader and the unchanged repository check. A process-local execution
+audit compares each actual module code object, every nested code object and
+typed constant against the complete captured source compiled with the same
+filename and optimization settings, before its first instruction. Final
+physical source and completed module identity checks remain required.
+
+Twenty-four source controls pass, including actual standard-loader imports,
+path replacement after capture, changed nested code, and a module whose body
+fails and cannot be admitted as a completed import. These observations do not
+attest the interpreter binary or remove Python from the construction substrate.
+
+The current adapter also retains Python 3.14's typed slice constants and the
+seven original unqualified V4/V5 workspace imports. Each alias must resolve
+through the actual path finder to its exact captured repository source before
+the standard loader can execute it. Twenty-six source controls pass.
+
+## Ordered bulk lowering
+
+The explicit G3 route now handles `buffer.fill_range` after the existing word64
+projection. The independent helper preserves every original function and effect
+declaration, validates the entire range before any byte store, and retains the
+original bounds refusal. The combined projection record includes both complete
+stage maps, intermediate and final source identities, and the complete inverse.
+Each final module is budgeted after both transforms. Unsupported bulk/loan
+operations remain refused; the native compiler is not retried with another
+producer after failure. The independent fill author records its own semantic
+qualification; source round trips alone confer no native qualification.

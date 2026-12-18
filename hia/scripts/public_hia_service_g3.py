@@ -18,6 +18,15 @@ import types
 SCHEMA = 'hepta.runtime.public-hia-service-compiler.v2'
 MODE = 'cold-b3-and-recursive-bool-g3.v1'
 LIMIT = 1 << 20
+LEGACY_MODULE_PATHS = {
+    'workspace': 'experiments/hia_compiler_modules_v4/workspace.py',
+    'workspace_v5': 'experiments/hia_compiler_modules_v5/workspace_v5.py',
+    'native_transport_v5': 'experiments/hia_compiler_modules_v5/native_transport_v5.py',
+    'generate_compiler_module_v4': 'experiments/hia_compiler_modules_v4/generate_compiler_module_v4.py',
+    'generate_compiler_module_v4_transport': 'experiments/hia_compiler_modules_v4/generate_compiler_module_v4_transport.py',
+    'generate_compiler_module_v5': 'experiments/hia_compiler_modules_v5/generate_compiler_module_v5.py',
+    'generate_compiler_module_v5_transport': 'experiments/hia_compiler_modules_v5/generate_compiler_module_v5_transport.py',
+}
 DRIVER_PINS = {
     'current_consumer_admission.py': 'a1ec638ac04cee5f13dd770be75409ca69ec14d9124be06359d8d96888a4c75c',
     'run_current_consumer.py': '2fdca898a661a7fc558046a5be56d449f14711a302ed63ce24b0b5529e7c7dcf',
@@ -27,6 +36,9 @@ DRIVER_PINS = {
 LOWERING_PINS = {
     'project_word64_workspace.py': '0fb3fb0f9b8731a4b2f7fc4dbf4469f625980d3134f5079daa1f32b0ef605cbd',
     'project_word64_v1.py': '7a9e704796688ed148b8f5c300a7c093e57d8a8424e5b7ec050120f8a26858c4',
+}
+BULK_PINS = {
+    'project_buffer_fill_range.py': '2942b8781e2e605d65d9cdbe1a4a06af48fc95d9abc3de339620ef52d848f42f',
 }
 WORD64 = frozenset('buffer.' + op + '.u64.' + order
                    for op in ('load', 'store') for order in ('le', 'be'))
@@ -164,32 +176,140 @@ def source_plan(document, limits):
         reasons.append('explicit_word64_lowering')
     route = 'recursive-bool-g3' if reasons else 'cold-b3'
     if route == 'recursive-bool-g3':
-        require(ops <= SCALAR | WORD64, 'G3 bulk/loan opcode not admitted: '
-                + ','.join(sorted(ops - SCALAR - WORD64)))
-    return {'schema': 'hepta.runtime.current-service-source-route.v1', 'producer_path': route,
+        allowed = SCALAR | WORD64 | {'buffer.fill_range'}
+        require(ops <= allowed, 'G3 bulk/loan opcode not admitted: '
+                + ','.join(sorted(ops - allowed)))
+        if 'buffer.fill_range' in ops:
+            reasons.append('explicit_fill_range_lowering')
+    return {'schema': 'hepta.runtime.current-service-source-route.v2', 'producer_path': route,
         'reasons': reasons, 'original_counts': counts, 'opcodes': sorted(ops),
         'recursive_functions': sorted(recursive), 'producer_selected_before_native_execution': True,
         'failure_fallback_allowed': False, 'limits': expected}
 
 
-def compiler_type(base):
+def execution_value(value):
+    """Exact immutable code/constant representation, without marshal ref flags."""
+    from types import CodeType
+    import struct
+    kind = type(value)
+    if kind is CodeType:
+        fields = ('co_argcount', 'co_posonlyargcount', 'co_kwonlyargcount', 'co_nlocals',
+            'co_stacksize', 'co_flags', 'co_code', 'co_names', 'co_varnames', 'co_filename',
+            'co_name', 'co_qualname', 'co_firstlineno', 'co_linetable', 'co_exceptiontable',
+            'co_freevars', 'co_cellvars')
+        return ('code', tuple((name, getattr(value, name)) for name in fields),
+                tuple(execution_value(item) for item in value.co_consts))
+    if kind in (type(None), bool, int, str, bytes, type(Ellipsis)):
+        return (kind.__name__, value)
+    if kind is float:
+        return ('float', struct.pack('>d', value))
+    if kind is complex:
+        return ('complex', struct.pack('>dd', value.real, value.imag))
+    if kind is tuple:
+        return ('tuple', tuple(execution_value(item) for item in value))
+    if kind is frozenset:
+        return ('frozenset', frozenset(execution_value(item) for item in value))
+    if kind is slice:
+        return ('slice', execution_value(value.start), execution_value(value.stop),
+                execution_value(value.step))
+    raise ValueError('unsupported captured code constant: ' + kind.__name__)
+
+
+def source_module_type(base):
     class AllSourceModules(base.SourceBoundCompilerModules):
+        """Keep the repository's actual SourceFileLoader admission contract.
+
+        The original compiler checks the exact loader type.  A process-local
+        execution audit compares the code about to execute with code compiled
+        from the complete captured source, before its first instruction. This
+        also checks cached bytecode without changing the compiler's importer.
+        """
+
+        def __init__(self, root, sources):
+            super().__init__(root, sources)
+            self.pending = {}
+
         @staticmethod
         def owns(name):
-            return name in ('hepta', 'tools', 'experiments') or name.startswith(('hepta.', 'tools.', 'experiments.'))
+            return (name in LEGACY_MODULE_PATHS or name in ('hepta', 'tools', 'experiments')
+                    or name.startswith(('hepta.', 'tools.', 'experiments.')))
 
         def find_spec(self, fullname, path=None, target=None):
             if not self.owns(fullname):
                 return None
-            from importlib.util import spec_from_loader
+            from importlib.machinery import PathFinder, SourceFileLoader
+            from importlib.util import spec_from_file_location, spec_from_loader
+            require(target is None, 'current compiler module reload is not admitted')
+            if fullname in LEGACY_MODULE_PATHS:
+                relative = LEGACY_MODULE_PATHS[fullname]
+                location = str(self.root / relative)
+                original = PathFinder.find_spec(fullname, path)
+                require(relative in self.sources and original is not None
+                        and original.origin == location and type(original.loader) is SourceFileLoader
+                        and original.loader.path == location,
+                        'legacy compiler alias did not resolve to its exact captured source: ' + fullname)
+                return self.bind_source(fullname, relative, original)
             relative = fullname.replace('.', '/')
             if relative + '/__init__.py' not in self.sources and relative + '.py' not in self.sources:
-                require(target is None and any(name.startswith(relative + '/') for name in self.sources),
+                require(any(name.startswith(relative + '/') for name in self.sources),
                         'unbound current compiler namespace: ' + fullname)
                 spec = spec_from_loader(fullname, loader=None, is_package=True)
                 spec.submodule_search_locations = [str(self.root / relative)]
                 return spec
-            return super().find_spec(fullname, path, target)
+            package = relative + '/__init__.py'
+            relative = package if package in self.sources else relative + '.py'
+            location = str(self.root / relative)
+            loader = SourceFileLoader(fullname, location)
+            spec = spec_from_file_location(fullname, location, loader=loader,
+                submodule_search_locations=[str(Path(location).parent)] if relative == package else None)
+            return self.bind_source(fullname, relative, spec)
+
+        def bind_source(self, fullname, relative, spec):
+            location = str(self.root / relative)
+            raw = base.read_regular(Path(location))
+            require(pin(raw) == {key: self.sources[relative][key] for key in ('bytes', 'sha256')},
+                    'compiler module changed before source capture: ' + relative)
+            expected = execution_value(compile(raw, location, 'exec', dont_inherit=True, optimize=0))
+            self.pending[fullname] = (location, relative, expected, spec.loader)
+            self.module_paths[fullname] = relative
+            return spec
+
+        def audit_execution(self, event, arguments):
+            if event != 'exec':
+                return
+            code = arguments[0]
+            location = code.co_filename
+            if not Path(location).is_relative_to(self.root):
+                return
+            from types import ModuleType
+            candidates = [(name, row, sys.modules.get(name)) for name, row in self.pending.items()
+                          if row[0] == location and name not in self.executed
+                          and type(sys.modules.get(name)) is ModuleType]
+            require(len(candidates) == 1, 'unbound or ambiguous repository code execution: ' + location)
+            name, (_location, relative, expected, loader), module = candidates[0]
+            require(module.__file__ == location and module.__spec__.loader is loader
+                    and module.__spec__.origin == location and execution_value(code) == expected,
+                    'actual repository code differs from captured source before execution: ' + relative)
+            self.executed[name] = (relative, module)
+
+        def recheck_executed(self):
+            for name, (relative, module) in self.executed.items():
+                location = str(self.root / relative)
+                require(sys.modules.get(name) is module and module.__file__ == location
+                        and module.__spec__.origin == location
+                        and module.__spec__.loader is self.pending[name][3]
+                        and not getattr(module.__spec__, '_initializing', False),
+                        'captured source execution did not retain a completed module: ' + name)
+
+        def install(self):
+            super().install()
+            sys.addaudithook(self.audit_execution)
+
+    return AllSourceModules
+
+
+def compiler_type(base):
+    AllSourceModules = source_module_type(base)
 
     class CurrentServiceCompilerV2(base.CurrentServiceCompiler):
         def __init__(self, runtime, source, cold, area, *, compiler_profile=base.PROFILE,
@@ -229,6 +349,12 @@ def compiler_type(base):
                     capture = self.capture(path / name)
                     require(capture.pin['sha256'] == expected, 'retained source adapter pin differs: ' + name)
                     self.adapters[folder + '/' + name] = capture
+            # Only this explicitly executed module belongs to the transform.
+            # Source tests and standalone native qualifiers are not imported.
+            for name, expected in BULK_PINS.items():
+                capture = self.capture(scripts / 'service_bulk' / name)
+                require(capture.pin['sha256'] == expected, 'retained bulk adapter pin differs: ' + name)
+                self.adapters['service_bulk/' + name] = capture
             self.driver_root = scripts / 'service_current_g3'
             driver = self.driver_root / 'current_consumer_admission.py'
             self.admission = execute_captured('_hia_service_current_g3_admission', driver,
@@ -327,6 +453,7 @@ def compiler_type(base):
             return result
 
         def loaded_sources(self):
+            self.source_loader.recheck_executed()
             result = {}
             for name, module in sorted(sys.modules.items()):
                 if not self.source_loader.owns(name) or not getattr(module, '__file__', None):
@@ -407,10 +534,13 @@ def compiler_type(base):
         def projection(self, source, checked, folder):
             original = checked.as_dict()
             if original['schema'] == 'hepta.hia.program.v8':
-                raw = source
-                proof = {'schema': 'hepta.runtime.current-service-projection.v1',
+                word_checked, word_raw = checked, source
+                word_proof = {'schema': 'hepta.runtime.current-service-v8-identity.v1',
                     'profile': 'complete-v8-identity.v1', 'operation_mapping': [],
-                    'complete_original_source_preserved': True, 'complete_original_function_bodies_preserved': True}
+                    'original_canonical_document': pin(canonical(original)),
+                    'projected_canonical_document': pin(canonical(original)),
+                    'complete_original_source_preserved': True,
+                    'complete_original_function_bodies_preserved': True}
             else:
                 if not hasattr(self, 'lowering'):
                     root = self.runtime / 'scripts/service_word64'
@@ -419,15 +549,37 @@ def compiler_type(base):
                         self.adapters['service_word64/project_word64_v1.py'].raw)
                     self.lowering = execute_captured('_hia_service_word64_workspace', outer_path,
                         self.adapters['service_word64/project_word64_workspace.py'].raw)
-                lowered, proof = self.lowering.project(checked, self.lowering_base)
-                raw = self.render_assembly(lowered).encode()
-                require(self.assemble_program(raw).as_dict() == lowered.as_dict(), 'complete lowering round trip differs')
+                word_checked, word_proof = self.lowering.project(checked, self.lowering_base)
+                word_raw = self.render_assembly(word_checked).encode()
+            require(self.assemble_program(word_raw).as_dict() == word_checked.as_dict(),
+                    'complete word lowering round trip differs')
+            if not hasattr(self, 'bulk_lowering'):
+                path = self.runtime / 'scripts/service_bulk/project_buffer_fill_range.py'
+                self.bulk_lowering = execute_captured('_hia_service_fill_range_workspace', path,
+                    self.adapters['service_bulk/project_buffer_fill_range.py'].raw)
+            lowered, fill_proof = self.bulk_lowering.project(word_checked)
+            require(self.bulk_lowering.restore(lowered, fill_proof).as_dict() == word_checked.as_dict(),
+                    'complete ordered fill then word inverse differs')
+            raw = (self.render_assembly(lowered).encode() if fill_proof['operation_mapping'] else word_raw)
+            require(self.assemble_program(raw).as_dict() == lowered.as_dict(),
+                    'complete fill lowering round trip differs')
             require(0 < len(raw) <= LIMIT, 'complete lowered source exceeds unchanged byte capacity')
+            proof = {'schema': 'hepta.runtime.current-service-projection.v2',
+                'profile': 'ordered-complete-word64-fill-range-workspace.v1',
+                'stages': [dict(name='word64', source=pin(source), output=pin(word_raw), proof=word_proof),
+                           dict(name='fill_range', source=pin(word_raw), output=pin(raw), proof=fill_proof)],
+                'complete_original_document_inverse_exact': True,
+                'all_original_function_effects_unchanged': True,
+                'complete_final_lowered_module_budgets_checked_by_consumer': True,
+                'native_projection_semantics_inherited': False}
             proof.update(original_source=pin(source), projected_source=pin(raw),
                 source_identity={k: self.source_identity[k] for k in ('commit', 'tree')},
                 compiler_custody_sha256=self.custody.pin['sha256'],
                 direct_v9_machine_compilation=False,
-                lowering_adapters={k: self.adapters['service_word64/' + k].record() for k in LOWERING_PINS})
+                lowering_adapters={folder + '/' + name: self.adapters[folder + '/' + name].record()
+                    for folder, names in (('service_word64', LOWERING_PINS), ('service_bulk', BULK_PINS))
+                    for name in names})
+            (folder / 'word64.hepta').write_bytes(word_raw)
             (folder / 'projected.hepta').write_bytes(raw)
             base.write_json(folder / 'PROJECTION.json', proof)
             return folder / 'projected.hepta'
@@ -438,7 +590,7 @@ def compiler_type(base):
             self._recheck()
             path = Path(source_path).absolute()
             original = self.capture(path)
-            source = base.read_regular(path)
+            source = original.raw
             require(path.suffix == '.hepta' and 0 < len(source) <= LIMIT, 'complete bounded service source required')
             checked = self.assemble_program(source)
             plan = source_plan(checked.as_dict(), self.contract['limits'])
