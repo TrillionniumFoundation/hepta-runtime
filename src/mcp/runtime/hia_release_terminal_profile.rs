@@ -232,7 +232,7 @@ pub(crate) fn source_bundle() -> serde_json::Value {
 	})
 }
 
-pub(crate) fn envelope(
+pub(super) fn envelope(
 	owner: &super::hia_release_owner::FrozenOwner,
 	bindings: &super::hia_release_terminal::Bindings,
 ) -> Result<serde_json::Value> {
