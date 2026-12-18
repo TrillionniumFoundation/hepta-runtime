@@ -140,14 +140,30 @@ class AuthoritySources:
         return captured
 
     def recheck(self):
-        self.owner._recheck()
-        for captured in self.captures.values():
-            captured.recheck()
-        for path, product in self.products.items():
-            for captured in product['captures']:
+        # Physical source/product captures are checked on both sides of one
+        # complete metadata admission. The owner checks all Runtime, compiler
+        # and original producer bytes at both ends inside that call. There is
+        # no owner flag, cached admission, deferred check or skipped product.
+        captured_sources = tuple(self.captures.items())
+        products = tuple((path, product, copy.deepcopy(product['metadata']), tuple(product['captures']))
+                         for path, product in self.products.items())
+        def physical():
+            require(tuple(self.captures.items()) == captured_sources
+                    and tuple(self.products) == tuple(row[0] for row in products),
+                    'authority registry changed during complete recheck')
+            for _, captured in captured_sources:
                 captured.recheck()
-            require(self.owner.admit_member(path) == product['metadata'], 'registered authority product changed')
-        self.owner._recheck()
+            for path, product, metadata, captures in products:
+                require(self.products[path] is product and product['metadata'] == metadata
+                        and tuple(product['captures']) == captures,
+                        'authority registration changed during complete recheck')
+                for captured in captures:
+                    captured.recheck()
+        physical()
+        admitted = self.owner.admit_members(tuple(path for path, _, _, _ in products))
+        require(admitted == tuple(metadata for _, _, metadata, _ in products),
+                'registered authority product changed')
+        physical()
 
     def _compile(self, name, source, relation):
         self.recheck()

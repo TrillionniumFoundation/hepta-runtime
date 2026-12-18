@@ -57,6 +57,7 @@ class AuthoritySourceControls(unittest.TestCase):
             'record': str(self.area / 'custody.json'), 'pin': current.pin(b'synthetic custody')})
         self.owner.manifests = {}; self.metadata = {}
         self.owner.admit_member = mock.Mock(side_effect=lambda p: self.metadata[str(p)])
+        self.owner.admit_members = mock.Mock(side_effect=lambda paths: tuple(self.metadata[str(p)] for p in paths))
         self.owner._compile_admitted = mock.Mock(side_effect=self.compile_fixture)
         self.owner.open_module = mock.Mock(side_effect=lambda p: mock.MagicMock())
         self.sources = self.owner.authority_sources(self.area / 'derived')

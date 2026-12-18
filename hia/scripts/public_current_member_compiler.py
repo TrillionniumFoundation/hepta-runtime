@@ -667,6 +667,43 @@ class CurrentPublicCompiler:
         self._recheck()
         return metadata
 
+    def admit_members(self, manifest_paths):
+        """Read one complete metadata batch between two independent full checks.
+
+        No code is mapped. The descriptor and source identities are confined to
+        this synchronous call; another batch or the ordinary single admission
+        cannot inherit them. Every original member/producer relation is checked
+        twice, and all native producer directories remain in both full checks.
+        """
+        require(type(self) is CurrentPublicCompiler and getattr(self, "_v2", False) is True
+                and type(manifest_paths) in (list, tuple) and len(manifest_paths) <= 256,
+                "a bounded explicit current metadata batch is required")
+        paths = tuple(Path(path).absolute() for path in manifest_paths)
+        require(len(set(paths)) == len(paths), "duplicate current member in metadata batch")
+        self._recheck()
+        descriptor = copy.deepcopy(self._core.descriptor)
+        names = sorted(set(self.binding["sources"]) | {BINDING})
+        fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+        def runtime_identity():
+            return tuple((name, *(getattr(info, field) for field in fields))
+                         for name in names for info in [(self.runtime / name).lstat()])
+        identities = runtime_identity()
+        thread = threading.get_ident()
+        def admit_producer(original):
+            require(threading.get_ident() == thread, "metadata admission escaped its synchronous thread")
+            return admit_current_manifest(original, descriptor, self.expected_hepta, self._core.sources)
+        observations = []
+        for path in paths:
+            raw = read(path)
+            observations.append((path, raw, self._registered_checks(path, raw, admit_producer)))
+        self._recheck()
+        require(threading.get_ident() == thread and self._core.descriptor == descriptor
+                and runtime_identity() == identities
+                and all(read(path) == raw and self._registered_checks(path, raw, admit_producer) == metadata
+                        for path, raw, metadata in observations),
+                "current metadata custody changed before returning complete batch")
+        return tuple(metadata for _, _, metadata in observations)
+
     def open_module(self, manifest_path):
         """Load only an actually compiled member of this admitted current build."""
         if getattr(self, "_v2", False):
