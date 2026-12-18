@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "reviewer": "/root/wsp_literature",
+  "status": "NO_STATIC_BLOCKER_FOUND",
+  "scope": "Pre-execution source and identity review only. No archived source, fixture, numerical oracle, compiler, native kernel, Actor, optimizer or graph evaluation was executed by this reviewer.",
+  "protocol_sha256": "f46b9963cc02ca396119c98a98b5372ac19a3546aca48177ceaa38c80a8bff38",
+  "bundle_bytes": 250221,
+  "bundle_sha256": "0150943289416eec472f0c53ced677a3de8c0aff7f2f137276c6960d4b6df2d0",
+  "all_22_bundle_members_and_18_source_pins_checked": true,
+  "kernel_sha256": "160a8d6f14451966c6c6b0287b031ef577382dfded445762cce758fbbdd184a9",
+  "read_sources": {
+    "saved_bindings.py": "d168afe38533e338e0b5b9488dd18016cb9a787b633959c1b77688d15c3c9c99",
+    "native_saved_screen.py": "63dc5357fa8091c407706d14b6a7b5966b43db189d54d8b927959886d4e70e2d",
+    "launch_once.py": "ca20f9ddd4711d7a84c3bcf2644c017b50503e3cb669549843a425042cd47898",
+    "deploy_once.py": "8a8ec0c4a400847c2802cf1cded91c8d71d4c9fa26d1d08968fc99067e8aa014",
+    "io_support.py": "5d0fa5342ee20e04feefdc7343128314e0524554b299a6e5aa91dee9b0881d98",
+    "phase2_codec.py": "ce02f029ef567c1747652d9cb7a046803339f310d59e8ef35b1a1436f7670d20"
+  },
+  "findings": [
+    "The old-dot/H/grid evidence, its protocol, frozen cases and per-world results are hash-linked to the existing screen input bindings and source master. Each old argmax wire and saved action file is read under its original pin. World, state count and global offset are checked, then complete q-word/action/mask hashes are checked. This reuses prior H and dot qualification; it does not create a new H or dot qualification.",
+    "Complete BP4 and both candidate checkpoint hashes are bound. The bounded four-tensor decoder preserves raw F32 words, rejects nonfinite values and extra/trailing tensor data, and constructs three 48-plus-bias rows in the expected order. Candidate body and all 49 Belief words must equal BP4. No incorrect BP4-Belief-equals-Robust assumption is reintroduced.",
+    "Both full expected masks are pinned to the existing exact-screen output manifest, with lengths and counts checked. The old parent action vector has its own complete hash. Expected masks are not recomputed by a host margin oracle; only byte comparison and aggregate counting occur.",
+    "All 36 immutable input wires are materialized and hashed before CDLL. Their durable reconstruction components include all source score rows, full parent/candidate checkpoints, original index and expected action/mask files. Each wire is hash-checked again immediately before invocation. Batches are 17 times4096 plus1801 per arm, with contiguous global offsets; no state is omitted at a world boundary.",
+    "The same previously qualified ELF is loaded without assembly, emission or linkage. The new output is split into action and stable bytes, checked against each exact frozen slice, and retained before the pass gate. Input/canary preservation and zero scratch are required. Each arm must finish71433 rows; the total gate requires36 entered and returned exports and142866 action/mask comparisons.",
+    "The direct arm retains original_planning_gate=false independently of matching its mask. Scope remains integer-predicate qualification, with quality_admission=false and production_integration=false. A matching stability mask is not a new full Actor, value or NDU assessment.",
+    "The deployment profile timer covers the parent process's10 CPU seconds including installation while its inheritable hard limit permits the worker's60-second cap. Only after Popen does the parent lower its own hard limit to10. The child sets affinity and hard limits in a standalone bootstrap, with no preexec_fn, PR_SET_PDEATHSIG and a parent-PID check. Parent90-second waiting, process-group kill/collection, and the105-second deployment alarm bound failure handling.",
+    "The frozen request uses the pinned absolute /usr/bin/python3.12 and one fixed idempotency key. Create-only payload/run paths, durable attempted-call logs, retained partial outputs and no automatic retry preserve failed/unknown outcomes. Logs before a fatal native interruption support lower-bound accounting, not invented completed-call counts."
+  ],
+  "scope_notes": [
+    "Zero model-weight writes is interpreted as zero edited parameter values or production mutations; byte-identical checkpoint evidence copies are deliberately written to the private output directory.",
+    "No claim is made here that the36-call job has run, meets its measured time budget, or will pass. The60-second CPU cap remains a cap, not a performance prediction.",
+    "Only the existing qualified finite input/old-dot domain is being transported. New hidden representations, changed laws, a new checkpoint or a different kernel require separate qualification."
+  ],
+  "reviewer_new_scientific_execution_count": 0
+}
