@@ -1,0 +1,210 @@
+{
+  "schema": "hepta.q147-kkt-consumer.MCP-validation-draft.v1",
+  "state": "NOT_EXECUTABLE_PENDING_COMPLETE_SOURCE_READBACK_BUILD_AND_ROOT_REVIEW",
+  "target_host": "desktop",
+  "tool": "weight_cohort_q147_kkt_verify",
+  "one_MCP_session": true,
+  "tool_calls": 11,
+  "JSON_RPC_requests_including_initialize_and_tools_list": 13,
+  "calls": [
+    {
+      "ordinal": 1,
+      "label": "parent-exact-noop-anchor",
+      "tool": "weight_cohort_patch",
+      "native_patch": 1,
+      "descriptor_parsers_inferred": 1,
+      "expect": "Full BP4 bytes retained, exact same-value F32 patch, no production adoption."
+    },
+    {
+      "ordinal": 2,
+      "label": "fixed-D-generation-1",
+      "tool": "weight_cohort_patch",
+      "native_patch": 1,
+      "descriptor_parsers_inferred": 2,
+      "expect": "Full fixed D bytes reconstructed only from original Q147 raw words and immutable parent."
+    },
+    {
+      "ordinal": 3,
+      "label": "wrong-mathematical-problem",
+      "tool": "weight_cohort_q147_kkt_verify",
+      "native_KKT": 0,
+      "expect": "Changed problem SHA refused before a proof starts; no proof receipt, no inverse, no model adoption."
+    },
+    {
+      "ordinal": 4,
+      "label": "stale-candidate-creation-request",
+      "tool": "weight_cohort_q147_kkt_verify",
+      "native_KKT": 0,
+      "expect": "Correct checkpoint bytes but wrong recorded candidate creation request ID refused; no started proof or certificate."
+    },
+    {
+      "ordinal": 5,
+      "label": "exact-five-call-proof",
+      "tool": "weight_cohort_q147_kkt_verify",
+      "maximum_native_calls": 5,
+      "native_KKT": 5,
+      "expect": "Five original buffers in original order, exact original expected output hashes, complete problem/witness/source/generation certificate; historical planning and quality gates stay false."
+    },
+    {
+      "ordinal": 6,
+      "label": "completed-success-identical-key-replay",
+      "tool": "weight_cohort_q147_kkt_verify",
+      "native_KKT": 0,
+      "expect": "Identical retained outcome and unchanged native call journal; full current immutable generation bytes read back."
+    },
+    {
+      "ordinal": 7,
+      "label": "same-key-budget-content-drift",
+      "tool": "weight_cohort_q147_kkt_verify",
+      "maximum_native_calls": 4,
+      "native_KKT": 0,
+      "expect": "Request journal refuses changed payload under success key; no inverse and no native replay."
+    },
+    {
+      "ordinal": 8,
+      "label": "fixed-D-generation-2",
+      "tool": "weight_cohort_patch",
+      "native_patch": 1,
+      "descriptor_parsers_inferred": 2,
+      "expect": "Same complete D checkpoint bytes, distinct immutable creation request and artifact generation."
+    },
+    {
+      "ordinal": 9,
+      "label": "whole-proof-budget4-refusal",
+      "tool": "weight_cohort_q147_kkt_verify",
+      "maximum_native_calls": 4,
+      "native_KKT": 0,
+      "native_patch": 1,
+      "descriptor_parsers_inferred": 2,
+      "expect": "Admitted request fails before proof input/native work, uses original inverse owner once, restores all 17592 BP4 bytes, no partial certificate."
+    },
+    {
+      "ordinal": 10,
+      "label": "completed-budget-refusal-identical-key-replay",
+      "tool": "weight_cohort_q147_kkt_verify",
+      "native_KKT": 0,
+      "native_patch": 0,
+      "expect": "Identical retained refusal/inverse result, unchanged native journal and no second inverse."
+    },
+    {
+      "ordinal": 11,
+      "label": "success-key-candidate-generation-substitution",
+      "tool": "weight_cohort_q147_kkt_verify",
+      "native_KKT": 0,
+      "expect": "Same D parameter bytes in generation2 cannot reuse generation1's successful key/certificate; immutable request conflict."
+    }
+  ],
+  "total_native_KKT_calls": 5,
+  "total_F32_patch_receipts": 4,
+  "logical_descriptor_parser_calls_inferred_from_successful_owner_branches": 7,
+  "descriptor_calls_OS_traced": false,
+  "retained_actual_proof_buffers": [
+    {
+      "ordinal": 0,
+      "kind": "core",
+      "mode": 1,
+      "n": 4,
+      "start": 0,
+      "path": "retained/output/private_inputs/evidence_core.bin",
+      "bytes": 95760,
+      "sha256": "a2028e31fc820a6983fc161b35c4b2c5a951a61c44b9c5fa40ea7920ae8ac075",
+      "output_bytes": 51584,
+      "expected_output_sha256": "d041b07a4840c3c8a0364f9a3630d47ff3039fd40050dbec69a29bf030bcb297"
+    },
+    {
+      "ordinal": 1,
+      "kind": "rows_0",
+      "mode": 2,
+      "n": 1024,
+      "start": 0,
+      "path": "retained/output/private_inputs/evidence_rows_0.bin",
+      "bytes": 768320,
+      "sha256": "72c1ffecd53416adcb72056acc0b52c522d15950368c23da45029ecc65bca933",
+      "output_bytes": 51584,
+      "expected_output_sha256": "81d0b852891909f431cc8de5277ec0144d5c4a3f4e092d6507b5ec679cafe3bd"
+    },
+    {
+      "ordinal": 2,
+      "kind": "rows_1024",
+      "mode": 2,
+      "n": 1024,
+      "start": 1024,
+      "path": "retained/output/private_inputs/evidence_rows_1024.bin",
+      "bytes": 768320,
+      "sha256": "f3acc37bec5ba08ade8b4716bc62fe524117a1d3b16e05f1cecf3839b174c6a6",
+      "output_bytes": 51584,
+      "expected_output_sha256": "40ba4bd16efdb46b7f39377447a6b7d2cc2c2749fdfc7a6c3af0fa822830a124"
+    },
+    {
+      "ordinal": 3,
+      "kind": "rows_2048",
+      "mode": 2,
+      "n": 1024,
+      "start": 2048,
+      "path": "retained/output/private_inputs/evidence_rows_2048.bin",
+      "bytes": 768320,
+      "sha256": "201d8f5c7a9401f78e7595ea61ea6815f08244a4dc0c62838bd88e79095deecb",
+      "output_bytes": 51584,
+      "expected_output_sha256": "ef50cc385bf2e5dff29cc0c326fbcdc1f9fd85877567f000a204bce3c7551a61"
+    },
+    {
+      "ordinal": 4,
+      "kind": "rows_3072",
+      "mode": 2,
+      "n": 351,
+      "start": 3072,
+      "path": "retained/output/private_inputs/evidence_rows_3072.bin",
+      "bytes": 294528,
+      "sha256": "b172e813c957cb38feff31627db2ae5032155d9ae2553bff3e32f17f3b39fdb7",
+      "output_bytes": 51584,
+      "expected_output_sha256": "c9cca2f9722c8c423023869d754f463c4021be22432a2b7c75263f0439f9d4de"
+    }
+  ],
+  "prior_59_controls_and_evidence_calls_repeated": false,
+  "prior_54_control_wires_executed": 0,
+  "new_host_KKT_oracle": 0,
+  "new_witness_encoding": 0,
+  "new_Actor": 0,
+  "new_DP": 0,
+  "new_optimizer": 0,
+  "new_HIA_compile": 0,
+  "artifact_parameter_materializations": "Two isolated copies of the one fixed D endpoint plus one exact inverse and one no-op parent anchor. This is not zero artifact writes and not new parameter selection.",
+  "fixed_full_checkpoint_size": 17592,
+  "parent_checkpoint_sha256": "1bdaf05d66424bf5659a4f3fe9bad4a185aec1ae4bb38b5bee97bca8fe05b134",
+  "candidate_checkpoint_sha256": "6c97919fcac25af82e61691c05e66ad2fa4dd101cedfcb6c63c0066a51ae9d95",
+  "native_qualification_sha256": "9d598cfe4eae2ab6efe749647f3ab8614a4674efb9ce5c2faade2362617e192f",
+  "limits": {
+    "CPU_hard_seconds_per_process": 90,
+    "CPU_affinity": [
+      0
+    ],
+    "AS_bytes_per_process": 2147483648,
+    "cgroup_MemoryMax_bytes": 2147483648,
+    "cgroup_CPUQuota_percent": 100,
+    "cgroup_TasksMax": 64,
+    "systemd_wall_seconds": 240,
+    "systemd_kill_grace_seconds": 5,
+    "outer_wall_seconds": 260,
+    "driver_reply_window_seconds": 220,
+    "RPC_response_cutoff_seconds": 120,
+    "aggregate_CPU90_claimed": false,
+    "physical_aggregate_CPU_upper_bound_seconds": 245,
+    "cgroup_cpu_stat_and_memory_peak_required": true
+  },
+  "evidence": [
+    "All 13 JSON-RPC sent requests and decoded response lines",
+    "All 11 tool call arguments and responses",
+    "Actual service properties plus cgroup cpu.stat/memory.peak",
+    "Complete private owner manifests, all immutable checkpoint generations and inverse",
+    "Proof request/started/inputs/kernel/call/certificate/outcome/failure journal records as actually created",
+    "Full source/build/installed-binary/profile/ELF pins and original witness metadata",
+    "All actual partial results and authoritative process terminal, including failure or timeout"
+  ],
+  "historical_D_planning_gate": false,
+  "quality_admission": false,
+  "production_adoption": false,
+  "crash_recovery_exercised": false,
+  "crash_recovery_scope": "Retained owner and interrupted-request inverse behavior are reviewed statically; this matrix contains no intentional fatal crash or interruption.",
+  "binary_build_pins": null,
+  "response_contract_exact_keys_pending_source_readback": true
+}
