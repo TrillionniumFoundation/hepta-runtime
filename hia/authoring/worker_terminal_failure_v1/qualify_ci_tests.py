@@ -10,6 +10,7 @@ from contextlib import redirect_stdout
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -38,6 +39,19 @@ def report_fixture():
             },
             "recovery_transport": {"fresh_process": True, "exit": 0 if index < 3 else 1},
         }
+        job = "fixture-" + case
+        origin = {"job_id": job, "request_digest": "b" * 64,
+                  "subject_sha256": "c" * 64, "unit": "hepta-runtime-job-" + job + ".service",
+                  "invocation_id": "d" * 32, "launch_nonce": "e" * 32}
+        row["origin"] = origin
+        row["unit"] = origin["unit"]
+        row["entry"].update({name: origin[name] for name in (
+            "job_id", "request_digest", "subject_sha256")})
+        row["unit_after"].update({"LoadState": "loaded", "InvocationID": origin["invocation_id"],
+                                  "Description": "Hepta Runtime job " + job + " " + origin["launch_nonce"]})
+        row["unit_loaded"] = {"schema": "hepta.runtime.original-loaded-worker-unit.v1",
+                              "origin": deepcopy(origin), "properties": deepcopy(row["unit_after"]),
+                              "original_binding_rechecked": True, "lease_release_authorized": False}
         if index < 3:
             row["release"] = {
                 "changed": True, "proof_sha256": "a" * 64,
@@ -122,6 +136,119 @@ class HostedWorkerQualificationTests(unittest.TestCase):
                 value = report_fixture()
                 value["cases"][0]["unit_after"][name] = weakened
                 self.reject(value)
+
+    def test_original_loaded_unit_is_required_before_deleted_unit_control(self):
+        value = report_fixture()
+        row = value["cases"][4]
+        row["unit_after"] = {"LoadState": "not-found", "MainPID": "0", "InvocationID": "",
+                             "ActiveState": "inactive", "NoNewPrivileges": "no",
+                             "ProtectControlGroups": "no", "RemainAfterExit": "no"}
+        row["terminal"] = {"child_spawned": True, "output_complete": False,
+                           "status_authoritative": False}
+        row["cleanup"] = {"unit_absent": True, "no_replacement_cleanup": True}
+        self.assertEqual(gate.assess_formal(value)["retained_negative_leases"], 5)
+        for field, weakened in (("NoNewPrivileges", "no"), ("ProtectControlGroups", "no"),
+                                ("Delegate", "yes"), ("KillMode", "process"),
+                                ("Restart", "always"), ("RemainAfterExit", "no")):
+            with self.subTest(property=field):
+                changed = deepcopy(value)
+                changed["cases"][4]["unit_loaded"]["properties"][field] = weakened
+                self.reject(changed)
+        missing = deepcopy(value)
+        del missing["cases"][4]["unit_loaded"]
+        self.reject(missing)
+
+    def test_missing_unit_is_not_general_permission_to_skip_constraints(self):
+        for index in range(8):
+            value = report_fixture()
+            row = value["cases"][index]
+            row["unit_after"] = {"LoadState": "not-found", "MainPID": "0", "InvocationID": "",
+                                 "ActiveState": "inactive"}
+            row["terminal"] = {"child_spawned": True, "output_complete": False,
+                               "status_authoritative": False}
+            row["cleanup"] = {"unit_absent": True, "no_replacement_cleanup": True}
+            if index != 4:
+                with self.subTest(case=gate.CASES[index]):
+                    self.reject(value)
+            else:
+                for mutate in (lambda x: x["terminal"].update(output_complete=True),
+                               lambda x: x["terminal"].update(status_authoritative=True),
+                               lambda x: x["terminal"].update(child_spawned=False),
+                               lambda x: x["cleanup"].update(no_replacement_cleanup=False),
+                               lambda x: x["cleanup"].update(unit_absent=False),
+                               lambda x: x["unit_after"].update(MainPID="123"),
+                               lambda x: x["unit_after"].update(InvocationID="f" * 32)):
+                    changed = deepcopy(value)
+                    mutate(changed["cases"][index])
+                    self.reject(changed)
+
+    def test_foreign_or_unbound_loaded_unit_cannot_supply_security_properties(self):
+        for mutation in ("invocation", "description", "origin", "entry", "not_loaded", "not_rechecked"):
+            with self.subTest(mutation=mutation):
+                value = report_fixture()
+                row = value["cases"][0]
+                if mutation == "invocation":
+                    row["unit_loaded"]["properties"]["InvocationID"] = "f" * 32
+                elif mutation == "description":
+                    row["unit_loaded"]["properties"]["Description"] += " other"
+                elif mutation == "origin":
+                    row["unit_loaded"]["origin"]["request_digest"] = "f" * 64
+                elif mutation == "entry":
+                    row["entry"]["subject_sha256"] = "f" * 64
+                elif mutation == "not_loaded":
+                    row["unit_loaded"]["properties"]["LoadState"] = "not-found"
+                else:
+                    row["unit_loaded"]["original_binding_rechecked"] = False
+                self.reject(value)
+
+    def test_old_reports_without_loaded_observation_are_not_requalified(self):
+        value = report_fixture()
+        for row in value["cases"]:
+            del row["unit_loaded"]
+        self.reject(value)
+
+    def test_loaded_unit_capture_binds_the_original_files_and_invocation(self):
+        spec = importlib.util.spec_from_file_location(
+            "original_loaded_worker_fixture", Path(__file__).with_name("qualify_worker.py"))
+        worker = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(worker)
+        bindings = {"job_id": "fixture-loaded-unit", "request_digest": "a" * 64,
+                    "subject_sha256": "b" * 64, "unit": "hepta-runtime-job-fixture-loaded-unit"}
+        origin = {**bindings, "unit": bindings["unit"] + ".service",
+                  "schema": "hepta.hia.worker-cgroup-origin.v1",
+                  "boot_id": Path("/proc/sys/kernel/random/boot_id").read_text().strip(),
+                  "supervisor_uid": os.geteuid(), "supervisor_pid": 123,
+                  "supervisor_start_ticks": "42", "launch_nonce": "c" * 32,
+                  "invocation_id": "d" * 32}
+        request = {"job_id": bindings["job_id"], "request_digest": bindings["request_digest"],
+                   "launch_nonce": origin["launch_nonce"]}
+        properties = {"LoadState": "loaded", "InvocationID": origin["invocation_id"],
+                      "Description": "Hepta Runtime job " + bindings["job_id"] + " " + origin["launch_nonce"],
+                      "NoNewPrivileges": "yes", "ProtectControlGroups": "yes", "Delegate": "no",
+                      "KillMode": "control-group", "Restart": "no", "RemainAfterExit": "yes"}
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            worker.p.publish(directory / "worker-release-cgroup.json", worker.p.canonical(origin))
+            worker.p.publish(directory / "request.json", worker.p.canonical(request))
+            with patch.object(worker.p, "show", return_value=properties):
+                observed = worker.loaded_original_unit(directory, bindings)
+            self.assertEqual(observed["origin"], origin)
+            self.assertEqual(observed["properties"], properties)
+            self.assertTrue(observed["original_binding_rechecked"])
+            self.assertFalse(observed["lease_release_authorized"])
+            for field, changed in (("LoadState", "not-found"), ("InvocationID", "e" * 32),
+                                   ("NoNewPrivileges", "no"), ("ProtectControlGroups", "no")):
+                with self.subTest(field=field), patch.object(worker.p, "show",
+                        return_value={**properties, field: changed}):
+                    with self.assertRaises(ValueError):
+                        worker.loaded_original_unit(directory, bindings)
+            def changed_during_show(unit):
+                self.assertEqual(unit, origin["unit"])
+                (directory / "request.json").write_bytes(worker.p.canonical({**request, "launch_nonce": "f" * 32}))
+                return properties
+            with patch.object(worker.p, "show", side_effect=changed_during_show):
+                with self.assertRaisesRegex(ValueError, "changed during capture"):
+                    worker.loaded_original_unit(directory, bindings)
 
     def test_image_and_stdin_require_exact_complete_integer_seals(self):
         for name in ("image_seals", "stdin_seals"):
