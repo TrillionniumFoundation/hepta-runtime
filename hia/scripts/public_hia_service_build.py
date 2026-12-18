@@ -163,12 +163,19 @@ def build_linux_helper(root, build, folder):
 def build_dependencies(root, build, folder, *, service_hepta, service_cold,
                        service_compiler_profile=SERVICE_COMPILER_PROFILE,
                        service_external_sources=SERVICE_EXTERNAL_SOURCES, retained_helper=None,
-                       service_helper_image_profile=None):
+                       service_helper_image_profile=None,
+                       service_g3_baseline=None, service_g3_generations=None):
     root = Path(root).resolve(strict=True)
     require(service_hepta is not None and service_cold is not None,
             "an explicit current service compiler and complete cold receipt are required")
     service_hepta = Path(service_hepta).resolve(strict=True)
     service_cold = Path(service_cold).resolve(strict=True)
+    require((service_g3_baseline is None) == (service_g3_generations is None),
+            "current G3 service requires both original baseline and generation records")
+    g3 = {}
+    if service_g3_baseline is not None:
+        g3 = {"g3_baseline": Path(service_g3_baseline).resolve(strict=True),
+              "g3_generations": Path(service_g3_generations).resolve(strict=True)}
     if service_helper_image_profile is not None:
         from public_current_member_compiler import CurrentPublicCompiler
         from public_current_service_helper_images import load_profile
@@ -183,7 +190,7 @@ def build_dependencies(root, build, folder, *, service_hepta, service_cold,
     compiler = module_at(root / "scripts/public_hia_service_compiler.py",
                          "public_hia_service_current_compiler_builder")
     service, service_report = compiler.build_fresh_service(root, service_hepta, service_cold, folder,
-        compiler_profile=service_compiler_profile, external_sources=service_external_sources)
+        compiler_profile=service_compiler_profile, external_sources=service_external_sources, **g3)
     require(service_report.get("status") == "ACTUAL_COMPLETE_SOURCE_NATIVE_PASS"
             and service_report.get("fresh_role_count") == 24
             and service_report.get("fresh_compile_count") == 64
@@ -235,6 +242,8 @@ def build_dependencies(root, build, folder, *, service_hepta, service_cold,
         report["service_external_sources"] = service_external_sources
     if service_helper_image_profile is not None:
         report["service_helper_image_profile"] = service_helper_image_profile
+    if g3:
+        report["service_g3_sources"] = {key: str(path) for key, path in g3.items()}
     (folder / "PUBLIC_HIA_SERVICE_BUILD.json").write_bytes(encoded(report))
     return {"hia_service_image": service, "service_helpers": bundle}, report
 

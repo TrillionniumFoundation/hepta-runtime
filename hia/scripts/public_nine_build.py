@@ -662,6 +662,10 @@ def add_current_compiler_arguments(parser):
                         help='use the explicitly admitted service compiler for current public members')
     parser.add_argument('--service-compiler-profile', default=SERVICE_COMPILER_PROFILE)
     parser.add_argument('--service-external-sources', default=SERVICE_EXTERNAL_SOURCES)
+    parser.add_argument('--service-g3-baseline', type=Path,
+                        help='complete original baseline record for the current G3 service compiler')
+    parser.add_argument('--service-g3-generations', type=Path,
+                        help='complete original G0 through G3 generation record for that same source')
     parser.add_argument('--service-helper-image-profile',
                         help='use independently qualified current images for the eight service helper modules')
     parser.add_argument('--authority-image-profile',
@@ -713,13 +717,17 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
                       service_hepta: Path | None = None, service_cold: Path | None = None,
                       current_compiler=None, service_compiler_profile=SERVICE_COMPILER_PROFILE,
                       service_external_sources=SERVICE_EXTERNAL_SOURCES,
-                      service_helper_image_profile=None, authority_image_profile=None) -> Path:
+                      service_helper_image_profile=None, authority_image_profile=None,
+                      service_g3_baseline=None, service_g3_generations=None) -> Path:
     root = source_root.resolve(strict=True)
     binding = source_check(root)
+    if (service_g3_baseline is None) != (service_g3_generations is None):
+        raise ValueError('current G3 service requires both original baseline and generation records')
     if private_fixture or private_pump_fixture or private_pump_trace or private_publication_trace:
         if (current_compiler is not None or service_compiler_profile != SERVICE_COMPILER_PROFILE
                 or service_external_sources != SERVICE_EXTERNAL_SOURCES
-                or service_helper_image_profile is not None or authority_image_profile is not None):
+                or service_helper_image_profile is not None or authority_image_profile is not None
+                or service_g3_baseline is not None or service_g3_generations is not None):
             raise ValueError('retained fixtures require their complete original compiler profiles')
         return build_retained_fixture(root, output, dict(hepta=hepta, name=name, manifests=manifests,
             private_fixture=private_fixture, private_pump_fixture=private_pump_fixture,
@@ -796,10 +804,15 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
             raise ValueError('retained dependency source binding differs from the current graph')
         images.update(retained_images)
         read_build, catalog_build = retained_build['read'], retained_build['catalog']
+    service_g3 = {}
+    if service_g3_baseline is not None:
+        service_g3 = dict(service_g3_baseline=service_g3_baseline,
+                          service_g3_generations=service_g3_generations)
     public_images, public_build = build_public_dependencies(
         root, build, folder, service_hepta=service_hepta, service_cold=service_cold,
         service_compiler_profile=service_compiler_profile, service_external_sources=service_external_sources,
-        retained_helper=retained_helper, service_helper_image_profile=service_helper_image_profile)
+        retained_helper=retained_helper, service_helper_image_profile=service_helper_image_profile,
+        **service_g3)
     images.update(public_images)
     host_images, host_build = build_host_processes_dependencies(root, build, folder)
     images.update(host_images)
@@ -1149,4 +1162,6 @@ if __name__ == '__main__':
                             current_compiler=current, service_compiler_profile=args.service_compiler_profile,
                             service_external_sources=args.service_external_sources,
                             service_helper_image_profile=args.service_helper_image_profile,
-                            authority_image_profile=args.authority_image_profile))
+                            authority_image_profile=args.authority_image_profile,
+                            service_g3_baseline=args.service_g3_baseline,
+                            service_g3_generations=args.service_g3_generations))
