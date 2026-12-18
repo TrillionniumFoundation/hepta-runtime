@@ -1,0 +1,132 @@
+{
+  "schema": "hepta.hia.guard.unknown-history-preserved.v1",
+  "original_job_id": "1a287367f98-774e-4257",
+  "expected_request_digest": "20b264083a1d99ebea68bc9aa23c75c1887675c787b56dd6df7c05a57e0a7975",
+  "note": "These are retained historical raw controller records, not a current state assertion. No fence receipt was successfully observed before the latest timeout.",
+  "records": {
+    "reach_guard_adaptation_args": {
+      "host": "desktop",
+      "executable": "/usr/bin/python3",
+      "args": [
+        "-I",
+        "-B",
+        "/home/qian-qi/.local/state/hepta-research/wsp2a7-hia-positive-reachability-recovery-20261217-v1/bind_guarded_execution.py"
+      ],
+      "cwd": "/home/qian-qi",
+      "timeout_seconds": 60,
+      "idempotency_key": "wsp2a7-reach-bind-existing-linker-pdeathguard-v3",
+      "nice": 15,
+      "cpu_quota_percent": 100,
+      "memory_max_bytes": 536870912
+    },
+    "reach_guard_adaptation_start": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"audit_recorded\": true,\n  \"job\": {\n    \"args\": [\n      \"-I\",\n      \"-B\",\n      \"/home/qian-qi/.local/state/hepta-research/wsp2a7-hia-positive-reachability-recovery-20261217-v1/bind_guarded_execution.py\"\n    ],\n    \"created_unix_ms\": 1797564825496,\n    \"cwd\": \"/home/qian-qi\",\n    \"env_keys\": [],\n    \"executable\": \"/usr/bin/python3\",\n    \"execution_mode\": \"operator\",\n    \"host\": \"desktop\",\n    \"id\": \"1a287367f98-774e-4257\",\n    \"idempotency_key\": \"wsp2a7-reach-bind-existing-linker-pdeathguard-v3\",\n    \"launch_error\": \"Remote launch outcome unavailable\",\n    \"launch_state\": \"launch_unknown\",\n    \"remote_job_dir\": \"/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a287367f98-774e-4257\",\n    \"request_digest\": \"20b264083a1d99ebea68bc9aa23c75c1887675c787b56dd6df7c05a57e0a7975\",\n    \"request_fingerprint\": 2356055541565725163,\n    \"ssh_target\": \"desktop-ts\",\n    \"system_jobctl\": false,\n    \"unit\": \"hepta-runtime-job-1a287367f98-774e-4257\"\n  },\n  \"launch\": {\n    \"automatic_retry\": false,\n    \"job_id\": \"1a287367f98-774e-4257\",\n    \"outcome\": \"unknown\",\n    \"reconcile_via\": \"process_status\",\n    \"state\": \"launch_unknown\",\n    \"status_authoritative\": false\n  },\n  \"local_record_pending\": false,\n  \"reused\": false\n}"
+        }
+      ],
+      "structuredContent": null,
+      "isError": false
+    },
+    "reach_guard_adaptation_reconcile_start": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"audit_recorded\": true,\n  \"job\": {\n    \"args\": [\n      \"-I\",\n      \"-B\",\n      \"/home/qian-qi/.local/state/hepta-research/wsp2a7-hia-positive-reachability-recovery-20261217-v1/bind_guarded_execution.py\"\n    ],\n    \"created_unix_ms\": 1797564825496,\n    \"cwd\": \"/home/qian-qi\",\n    \"env_keys\": [],\n    \"executable\": \"/usr/bin/python3\",\n    \"execution_mode\": \"operator\",\n    \"host\": \"desktop\",\n    \"id\": \"1a287367f98-774e-4257\",\n    \"idempotency_key\": \"wsp2a7-reach-bind-existing-linker-pdeathguard-v3\",\n    \"launch_error\": \"Remote launch outcome unavailable\",\n    \"launch_state\": \"launch_unknown\",\n    \"remote_job_dir\": \"/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a287367f98-774e-4257\",\n    \"request_digest\": \"20b264083a1d99ebea68bc9aa23c75c1887675c787b56dd6df7c05a57e0a7975\",\n    \"request_fingerprint\": 2356055541565725163,\n    \"ssh_target\": \"desktop-ts\",\n    \"system_jobctl\": false,\n    \"unit\": \"hepta-runtime-job-1a287367f98-774e-4257\"\n  },\n  \"launch\": null,\n  \"retried_launch\": false,\n  \"reused\": true,\n  \"status\": {\n    \"automatic_retry\": false,\n    \"job_id\": \"1a287367f98-774e-4257\",\n    \"outcome\": \"unknown\",\n    \"state\": \"status_unavailable\",\n    \"status_authoritative\": false\n  }\n}"
+        }
+      ],
+      "structuredContent": null,
+      "isError": false
+    },
+    "reach_guard_resolution0": {
+      "content": [
+        {
+          "type": "text",
+          "text": "remote helper on desktop-ts failed with 1\nstdout:\n\nstderr:\nTraceback (most recent call last):\n  File \"<string>\", line 358, in <module>\n  File \"<string>\", line 25, in private_job_directory\nFileNotFoundError: [Errno 2] No such file or directory: '1a287367f98-774e-4257'"
+        }
+      ],
+      "structuredContent": {
+        "error_code": "INVALID_ARGUMENT"
+      },
+      "isError": true
+    },
+    "reach_guard_resolution1": {
+      "content": [
+        {
+          "type": "text",
+          "text": "remote helper on desktop-ts failed with 1\nstdout:\n\nstderr:\nTraceback (most recent call last):\n  File \"<string>\", line 358, in <module>\n  File \"<string>\", line 25, in private_job_directory\nFileNotFoundError: [Errno 2] No such file or directory: '1a287367f98-774e-4257'"
+        }
+      ],
+      "structuredContent": {
+        "error_code": "INVALID_ARGUMENT"
+      },
+      "isError": true
+    },
+    "reach_guard_original_retirement": {
+      "content": [
+        {
+          "type": "text",
+          "text": "tool call error: tool call failed for `codex_apps/h.process_retire_unobserved`\n\nCaused by:\n    Mcp error: -32603: MCP request timed out"
+        }
+      ],
+      "isError": true
+    }
+  },
+  "last_successful_file_read": [
+    {
+      "path": "/home/qian-qi/.local/state/hepta-research/wsp2a7-hia-positive-reachability-recovery-20261217-v1/qualify_reachability.py",
+      "bytes": 8512,
+      "sha256": "3bf08a1065a87fbaece5ab740696b7964b9636405989653961c49bcfe601f796",
+      "version": "2050:55113612:8512:1797563428548985373:1797563428553154951"
+    },
+    {
+      "path": "/home/qian-qi/.local/state/hepta-research/wsp2a7-hia-positive-reachability-recovery-20261217-v1/DESKTOP_PROTOCOL_FOR_REVIEW.json",
+      "bytes": 13497,
+      "sha256": "63c7475ab8052885ed46747cb7648493a2261d059f57aa76568d489438fd64ff",
+      "version": "2050:55125969:13497:1797564476041355369:1797564476041355369"
+    },
+    {
+      "path": "/home/qian-qi/.local/state/hepta-research/wsp2a7-hia-positive-reachability-recovery-20261217-v1/DESKTOP_EXECUTION_FOR_REVIEW.json",
+      "bytes": 955,
+      "sha256": "1a39c9760b1cea10e9140e67db9ff280f3040634a9b3762ad8d3518d0d75edb0",
+      "version": "2050:55125971:955:1797564476041601938:1797564476041601938"
+    },
+    {
+      "path": "/home/qian-qi/.local/state/hepta-research/wsp2a7-hia-positive-reachability-recovery-20261217-v1/DESKTOP_READONLY_PROFILE.json",
+      "bytes": 2513,
+      "sha256": "039cd4e969c19ee9ba31b106e515f18b19415251a43989d16f1ebdd2f5beddb0",
+      "version": "2050:55113618:2513:1797563625572841727:1797563625572841727"
+    },
+    {
+      "path": "/home/qian-qi/.local/state/hepta-research/wsp2a7-hia-positive-reachability-recovery-20261217-v1/DESKTOP_PREPARATION_RESULT.json",
+      "bytes": 391,
+      "sha256": "caf57bf864c30b696c756a05a16bdf6a04efc2b0038acd97660a7bc46cc1f32e",
+      "version": "2050:55125965:391:1797564285517645301:1797564285517645301"
+    },
+    {
+      "path": "/home/qian-qi/.local/state/hepta-research/wsp2a7-hia-positive-reachability-recovery-20261217-v1/ASSET_RECOVERY_RESULT.json",
+      "bytes": 656,
+      "sha256": "a9fc6c3a00d7585680ad1c96012575fe47f2d9bda4906f3ba6a2061364877dbf",
+      "version": "2050:55122337:656:1797564058213540687:1797564058213540687"
+    },
+    {
+      "path": "/home/qian-qi/.local/state/hepta-research/wsp2a7-hia-positive-reachability-recovery-20261217-v1/bind_guarded_execution.py",
+      "bytes": 2938,
+      "sha256": "a3e43d3fb9c02ad28cb087264f0bc1082f73acae025a289ded9d3da44ec69447",
+      "version": "2050:55125973:2938:1797564748530785416:1797564748797075688"
+    },
+    {
+      "path": "/home/qian-qi/.local/state/hepta-research/wsp2a7-hia-positive-reachability-recovery-20261217-v1/ABI_FROZEN_CANDIDATE.json",
+      "bytes": 5103,
+      "sha256": "b40948c734fc427e1ac6567cd0cd1d9b292198230a850a564024bd68cbaf44e5",
+      "version": "2050:55113938:5103:1797564476036458252:1797564476036458252"
+    },
+    {
+      "path": "/home/qian-qi/.local/state/hepta-research/wsp2a7-hia-positive-reachability-recovery-20261217-v1/BOUNDS_AND_CORRECTNESS_ZH.md",
+      "bytes": 5528,
+      "sha256": "4fd3cd291a5ad28f16393984ef6454e13756dd2c5c70452f01b46a0c3ca3685e",
+      "version": "2050:55113939:5528:1797564476036751075:1797564476036751075"
+    }
+  ]
+}
