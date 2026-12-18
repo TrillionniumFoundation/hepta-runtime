@@ -1,0 +1,269 @@
+{
+  "budget_case_contract": {
+    "budget20": {
+      "argmax": 1,
+      "head": 1,
+      "head_rows": [
+        2048
+      ],
+      "inverse_patch": 1,
+      "no_partial_policy_written": true,
+      "no_second_batch_started": true,
+      "screen": 18,
+      "selected": "exact17592-byte BP4 restored generation"
+    },
+    "budget24": {
+      "argmax": 3,
+      "head": 3,
+      "head_rows": [
+        2048,
+        2048,
+        1874
+      ],
+      "screen": 18,
+      "selected": "fixed T generation"
+    },
+    "budget89": {
+      "argmax": 0,
+      "head": 0,
+      "inverse_patch": 0,
+      "scope": "validation refusal before retained trial",
+      "screen": 0
+    }
+  },
+  "build_protocol_sha256": "f738d2b604478899abec061f151bd083c858075a6fa3b6d9970078d4ac1814db",
+  "call_order": [
+    "parent exact-noop anchor",
+    "fixed T Q147 cohort",
+    "budget89 early refusal",
+    "budget24 successful T three head/argmax batches",
+    "same-key content drift refusal",
+    "completed success same-key replay",
+    "budget20 actual first pair then inverse",
+    "completed prefix-refusal same-key replay"
+  ],
+  "checkpoints": {
+    "BP4": {
+      "bytes": 17592,
+      "path": "/tmp/wsp601614-fixed-candidate-unresolved-native-20261218-v1/output/private/BP4.safetensors",
+      "sha256": "1bdaf05d66424bf5659a4f3fe9bad4a185aec1ae4bb38b5bee97bca8fe05b134"
+    },
+    "autograd2048": {
+      "bytes": 17592,
+      "path": "/tmp/wsp601614-fixed-candidate-unresolved-native-20261218-v1/output/private/autograd2048.safetensors",
+      "sha256": "6641175e1ba2f967709db2db7ca8f0c0ea79f994bbafc133ba20f93d4fc9fefe"
+    }
+  },
+  "cohort_identity": {
+    "code_sha256": "c91ef40c484000e2a2b923425467c03fbbfb4e15a1f54856f6c850f9242c8e26",
+    "data_manifest_sha256": "171de4856f55caf8c6bce5d51f604fa350fcf0292e0619e5c2c1ba978ba6e793",
+    "dependency_manifest_sha256": "27ce694c5890e148659c571ae184ed78b11cf9e64672a0febcb876abbd19d9ff",
+    "objective_sha256": "f27beb523386d0dff1f3be7ce258ceb37a831defdb3ae5b1e6ae7d688d95aed6",
+    "tensor_map_sha256": "f6119f960904e89f64b9c4c5d2e5803444ff1872f0bf264baa00487c20a81f8c"
+  },
+  "cohort_identity_contract": {
+    "code_sha256": "Pinned original joint_deploy.py",
+    "objective_sha256": "Fixed T saved71433 complete policy equality and bounded partial-budget inverse; no new scientific quality.",
+    "tensor_map_header_bytes": 288,
+    "tensor_map_sha256": "SHA256 of actual original BP4 complete raw safetensors JSON header bytes, excluding leading8-byte extent. T header is byte-identical."
+  },
+  "cost_caps": {
+    "HIA_patch_forward_calls_including_noop_anchor": 2,
+    "HIA_patch_inverse_calls": 1,
+    "MCP_sessions": 1,
+    "actual_new_head_rows": 8018,
+    "actual_screen_rows": 142866,
+    "argmax_native": 4,
+    "external_stable_mask_runtime_consumption": 0,
+    "head_native": 4,
+    "host_stability_margin_comparisons": 0,
+    "model_descriptor_parser_inferred": 5,
+    "model_snapshot_parser_inferred": 4,
+    "new_Actor": 0,
+    "new_DP": 0,
+    "new_compile": 0,
+    "new_dot_oracle": 0,
+    "new_optimizer": 0,
+    "screen_native": 36,
+    "tool_calls": 8
+  },
+  "count_scope": "Consumer screen/head/argmax and patch counts are verified completed receipts; parser counts are source-derived successful-branch counts, not OS traced. Partial counts are lower bounds; zero consumer budget does not imply zero inverse/descriptor native calls.",
+  "executed_binary": {
+    "bytes": 93613528,
+    "path": "/home/qian-qi/.local/state/hepta-research/wsp601614-saved-head-batched-consumer-20261218-v1/build-v1/installed-mcp",
+    "sha256": "ddea2f55fc1a79906776c6895dcb30a20cb4be30643459ef15d9fb6ff8cbcdd4"
+  },
+  "expected_head_batches": [
+    {
+      "batch": 0,
+      "first_global_id": 2,
+      "global_ids_uint64_le_sha256": "3d353dc10009956d6758395686a409e616cb6590e976a40af560bf69315859f0",
+      "last_global_id": 17180,
+      "rows": 2048,
+      "unresolved_offset": 0,
+      "wire_bytes": 869592,
+      "wire_sha256": "b7697f203e2c8ead1cfddaebc5d9e726de0f46fd7f05c3507b375df039cf5b8b"
+    },
+    {
+      "batch": 1,
+      "first_global_id": 17193,
+      "global_ids_uint64_le_sha256": "afdc0642e6608f58156c32d48a48131ed4b8ea046d9c3c6ebe5379d05833dee1",
+      "last_global_id": 43132,
+      "rows": 2048,
+      "unresolved_offset": 2048,
+      "wire_bytes": 869592,
+      "wire_sha256": "8487d3729c8533e6481e7d4327849132615854acf594fa70d5a46d8fdee6db02"
+    },
+    {
+      "batch": 2,
+      "first_global_id": 43137,
+      "global_ids_uint64_le_sha256": "8063ca4b0e83486050687eb4e9cdfe0164d5f7ecb60a433fdb4db76d92ad5be4",
+      "last_global_id": 70304,
+      "rows": 1874,
+      "unresolved_offset": 4096,
+      "wire_bytes": 795816,
+      "wire_sha256": "db8de1ac0d63fc8435e156b7953edcc3ed68cbf52c35c170c74cce3856441a08"
+    }
+  ],
+  "expected_policy_sha256": "e167f733f4bcad5c8ac0d46cccac6ad384d21d7d8248a50249f1f48a68180fd5",
+  "expected_stable_mask_sha256": "5661344b39cc2cf9fff232b567d65234ff1374a7205e6ed30a7716f9298a2e14",
+  "fixed_T_original_planning_gate": true,
+  "head_profile": {
+    "argmax_sha256": "d101fb3671fbdf609d25273d485c649a41e88a01b97887c79644e1fb83d4bd24",
+    "head_semantics": "F32_widen48_sequential_RN64_then_separate_bias_v1",
+    "head_sha256": "a91b8a073120cb9f650c7bde48736e57bb7149586bd3ad3b68a88c9f4191c76d",
+    "maximum_rows": 2048,
+    "prior_qualification_sha256": "7012382ede07d1c3d89c4bd6ded61c6f28d5067988928e613d3bcfbd7a2c1fc5",
+    "schema": "hepta.weight.saved-head-native-profile.v2",
+    "screen_borrowed_cap": 262144,
+    "screen_maximum_rows": 4096,
+    "screen_qualification_sha256": "8418f692c6f693441a4049faae09e1af0ae3694623e80d5040bf53c2279d2207",
+    "screen_semantics": "Gamma100_L1_F32_34x64_first_legal_v1",
+    "screen_sha256": "160a8d6f14451966c6c6b0287b031ef577382dfded445762cce758fbbdd184a9"
+  },
+  "head_profile_sha256": "5a4da932188b2a95dc5627aa734be236abc46f437676ef73c9e708e7b09b2e87",
+  "historical_D_planning_gate_rewritten": false,
+  "interrupted_started_journal_recovery": "Static review only in this bounded session; no synthetic or real crash injection is claimed.",
+  "kernels": {
+    "argmax": {
+      "bytes": 26152,
+      "path": "/tmp/wsp601614-fixed-candidate-unresolved-native-source-20261218-v1/kernels/f64_first_legal_argmax.so",
+      "sha256": "d101fb3671fbdf609d25273d485c649a41e88a01b97887c79644e1fb83d4bd24"
+    },
+    "head": {
+      "bytes": 34384,
+      "path": "/tmp/wsp601614-fixed-candidate-unresolved-native-source-20261218-v1/kernels/saved_head_seq48.so",
+      "sha256": "a91b8a073120cb9f650c7bde48736e57bb7149586bd3ad3b68a88c9f4191c76d"
+    },
+    "patch": {
+      "bytes": 22248,
+      "path": "/home/qian-qi/.local/state/hepta-research/wsp2a7-hia-f32-owner-20261217-v1/kernels/f32_patch_batch.so",
+      "sha256": "3328b2689f05799479ad4f46ca501cf2d65038ce2d0747432cda6d7f2264420b"
+    },
+    "patch_profile": {
+      "bytes": 504,
+      "path": "/home/qian-qi/.local/state/hepta-research/wsp2a7-hia-f32-owner-20261217-v1/kernels/f32_patch_batch.profile.json",
+      "sha256": "c2ac4c38ae57e9e092d308cedd4d3f39d7a71ea783b12d0bbc9155defdabea56"
+    },
+    "screen": {
+      "bytes": 71848,
+      "path": "/tmp/wsp601614-hia-gamma34-saved71433-payload-20261218-v1/kernels/gamma34_screen.so",
+      "sha256": "160a8d6f14451966c6c6b0287b031ef577382dfded445762cce758fbbdd184a9"
+    },
+    "screen_qualification": {
+      "bytes": 2891,
+      "path": "/tmp/wsp601614-hia-gamma34-saved71433-run-20261218-v1/output/RESULT.json",
+      "sha256": "8418f692c6f693441a4049faae09e1af0ae3694623e80d5040bf53c2279d2207"
+    }
+  },
+  "limits": {
+    "AS_bytes_per_process": 2147483648,
+    "CPUQuota_percent": 100,
+    "CPU_affinity": [
+      0
+    ],
+    "CPU_seconds_per_process": 90,
+    "MemoryMax_bytes": 2147483648,
+    "TasksMax": 64,
+    "aggregate_CPU90_claimed": false,
+    "observed_memory_peak_source": "CGROUP_AFTER.json memory.peak",
+    "outer_kill_grace_seconds": 5,
+    "outer_wall_seconds": 260,
+    "service_maximum_physical_CPU_seconds_including_grace": 245,
+    "stdio_internal_response_cutoff_seconds": 220,
+    "systemd_kill_grace_seconds": 5,
+    "systemd_wall_seconds": 240
+  },
+  "objective_definition": {
+    "candidate": "6641175e1ba2f967709db2db7ca8f0c0ea79f994bbafc133ba20f93d4fc9fefe",
+    "input": "171de4856f55caf8c6bce5d51f604fa350fcf0292e0619e5c2c1ba978ba6e793",
+    "policy": "e167f733f4bcad5c8ac0d46cccac6ad384d21d7d8248a50249f1f48a68180fd5",
+    "quality_admission": false,
+    "schema": "hepta.saved-head-batched-T-objective.v1"
+  },
+  "output_root": "/home/qian-qi/.local/state/hepta-research/wsp601614-saved-head-batched-consumer-20261218-v1/qualification-v1",
+  "owner_radius_is_only_exact_storage_budget": 0.03125,
+  "parser_cost_derivation": {
+    "fixed_T_descriptor": 2,
+    "parent_noop_descriptor": 1,
+    "partial_budget_inverse_descriptor": 2,
+    "partial_budget_trial_snapshots": 2,
+    "positive_trial_snapshots": 2,
+    "refusals_before_trial_and_replays": 0,
+    "scope": "Source branch inference, not traced native parser export counts.",
+    "total": 9
+  },
+  "prepared_and_policy_actual_JSON_bytes_must_be_at_most": 524288,
+  "prior_qualification": {
+    "inputs": {
+      "bytes": 201235,
+      "path": "/tmp/wsp601614-fixed-candidate-unresolved-native-20261218-v1/output/INPUTS_FROZEN.json",
+      "sha256": "27ce694c5890e148659c571ae184ed78b11cf9e64672a0febcb876abbd19d9ff"
+    },
+    "policy": {
+      "bytes": 71433,
+      "path": "/tmp/wsp601614-fixed-candidate-unresolved-native-20261218-v1/output/private/autograd2048.complete_native_policy.uint8.bin",
+      "sha256": "e167f733f4bcad5c8ac0d46cccac6ad384d21d7d8248a50249f1f48a68180fd5"
+    },
+    "protocol_sha256": "4587e6e1bad8b81e1d65a1ff0b389e6699b4de3e63f3af030b0f8be180e58679",
+    "result": {
+      "bytes": 3223,
+      "path": "/tmp/wsp601614-fixed-candidate-unresolved-native-20261218-v1/output/RESULT.json",
+      "sha256": "9afea4e1ba0a659aa93ca99699937957089febd58c277f16e05b820f528a1366"
+    }
+  },
+  "qualification_root": "/tmp/wsp601614-hia-f64-head-saved71433-20261218-v2",
+  "qualification_scope": "Research consumer qualification of fixed T complete saved-H policy and ordered bounded batches; no new Actor, value DP, optimizer, dot oracle, full Actor/OpenBLAS bit-equivalence, quality or production admission.",
+  "qualified_build_result": {
+    "bytes": 3482,
+    "path": "/home/qian-qi/.local/state/hepta-research/wsp601614-saved-head-batched-consumer-20261218-v1/build-v1/BUILD_RESULT.json",
+    "sha256": "f3e66716f2842fa288355bbc18132cc4cf3464cd7ddaa86b7edb0a486addbd7a"
+  },
+  "qualified_inputs_sha256": "171de4856f55caf8c6bce5d51f604fa350fcf0292e0619e5c2c1ba978ba6e793",
+  "quality_admission": false,
+  "review_state": "FROZEN_FOR_REVIEW_WITH_ACTUAL_QUALIFIED_BUILD_AND_BINARY; NO_MCP_EXECUTION",
+  "schema": "hepta.saved-head-batched.stdio-qualification.v1",
+  "source_files": [
+    {
+      "bytes": 11764,
+      "path": "build_once.py",
+      "sha256": "cd5b53a71be1f630f2461d541b0f1751cc125e33800846966c1f93f74ef962b1"
+    },
+    {
+      "bytes": 25323,
+      "path": "qualify_stdio.py",
+      "sha256": "b3902cb83b18445c30652456ec9bb08d5a06854de706ceb1345166cc53cf85a3"
+    },
+    {
+      "bytes": 4459,
+      "path": "mcp_fixture_client.py",
+      "sha256": "5c0dd909b9cd0f214387725294150d93496e79d790f6f72dfe9a889dcdfd5351"
+    }
+  ],
+  "source_manifest_sha256": "7b0a73919679470fc481987dad59608ca513d46189f852eeb7b81666f8c0aa8a",
+  "source_observation_only_amendment": "Consumer removes2048 total-unresolved restriction through bounded batches; qualified ELF/profile unchanged. New eight-call fixed-T transaction qualification; no repeated boundary or full dot experiment.",
+  "systemd": {
+    "unit": "hepta-wsp-batched-consumer-stdio-20261218-601614-v1.service"
+  },
+  "whole_Actor_equivalence": false
+}

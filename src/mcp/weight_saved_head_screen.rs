@@ -8,7 +8,6 @@ pub(super) const MAX_ROWS: usize = 4096;
 pub(super) const MAX_STATES: usize = 71433;
 pub(super) const BATCHES: usize = MAX_STATES.div_ceil(MAX_ROWS);
 pub(super) const SCRATCH: usize = 4080;
-pub(super) const MAX_CALLS: usize = BATCHES + 2;
 
 pub(super) struct Batch {
 	pub offset: usize,

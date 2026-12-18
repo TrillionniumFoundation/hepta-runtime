@@ -1,7 +1,7 @@
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
 //! The one previously qualified BP4 saved-H dataset. No caller-supplied proof.
-use super::{kernel, screen};
+use super::{batch, kernel, screen};
 use anyhow::{anyhow, bail, Context, Result};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -156,11 +156,18 @@ pub(super) struct Inputs {
 	candidate_q147: Vec<u32>,
 }
 
+pub(super) struct HeadBatch {
+	pub offset: usize,
+	pub ids: Vec<usize>,
+	pub wire: Vec<u8>,
+}
+
 pub(super) struct Prepared {
 	pub policy: Vec<u8>,
 	pub unresolved: usize,
-	pub ids: Vec<usize>,
-	pub head: Vec<u8>,
+	pub batches: Vec<HeadBatch>,
+	pub next_batch: usize,
+	pub completed_rows: usize,
 	pub receipt: Value,
 }
 
@@ -337,40 +344,67 @@ pub(super) fn prepare(root: PathBuf, parent: Checkpoint, candidate: Checkpoint) 
 }
 
 pub(super) fn finish(inputs: Inputs, stable: Vec<u8>) -> Result<Prepared> {
-	if stable.len() != STATES || stable.iter().any(|v| *v > 1) {
+	if stable.len() != STATES
+		|| stable.iter().any(|v| *v > 1)
+		|| inputs.policy.len() != STATES
+		|| inputs.rows.len() != STATES * 424
+		|| inputs.candidate_q147.len() != 147
+		|| inputs
+			.candidate_q147
+			.iter()
+			.any(|w| w & 0x7f800000 == 0x7f800000)
+	{
 		bail!("complete ordered native Gamma34 mask required before candidate head");
 	}
-	let unresolved = stable.iter().filter(|v| **v == 0).count();
-	let mut ids = Vec::new();
-	let mut head = Vec::new();
-	if unresolved <= kernel::MAX_ROWS && unresolved != 0 {
+	let ids = stable
+		.iter()
+		.enumerate()
+		.filter_map(|(id, flag)| (*flag == 0).then_some(id))
+		.collect::<Vec<_>>();
+	let unresolved = ids.len();
+	let mut batches = Vec::with_capacity(batch::count(unresolved)?);
+	let mut pins = Vec::with_capacity(batch::count(unresolved)?);
+	let mut total_bytes = 0;
+	for (index, selected) in ids.chunks(kernel::MAX_ROWS).enumerate() {
+		let mut wire = Vec::with_capacity(1240 + 424 * selected.len());
 		for w in [
 			u64::from_le_bytes(*b"HFHEAD01"),
 			1,
-			unresolved as u64,
+			selected.len() as u64,
 			49,
 			3,
 			424,
 			147,
 			0,
 		] {
-			head.extend_from_slice(&w.to_le_bytes());
+			wire.extend_from_slice(&w.to_le_bytes());
 		}
 		for w in &inputs.candidate_q147 {
-			head.extend_from_slice(&u64::from(*w).to_le_bytes());
+			wire.extend_from_slice(&u64::from(*w).to_le_bytes());
 		}
-		for (id, flag) in stable.iter().enumerate() {
-			if *flag == 0 {
-				ids.push(id);
-				head.extend_from_slice(&inputs.rows[424 * id..424 * (id + 1)]);
-			}
+		let mut global_ids = Vec::with_capacity(selected.len() * 8);
+		for id in selected {
+			global_ids.extend_from_slice(&(*id as u64).to_le_bytes());
+			wire.extend_from_slice(&inputs.rows[424 * id..424 * (id + 1)]);
 		}
+		pins.push(json!({"batch":index,"unresolved_offset":index*kernel::MAX_ROWS,
+			"rows":selected.len(),"first_global_id":selected[0],"last_global_id":selected[selected.len()-1],
+			"global_ids_uint64_le_sha256":digest(&global_ids),"wire_sha256":digest(&wire),"wire_bytes":wire.len()}));
+		total_bytes += wire.len();
+		batches.push(HeadBatch {
+			offset: index * kernel::MAX_ROWS,
+			ids: selected.to_vec(),
+			wire,
+		});
 	}
-	let receipt = json!({"schema":"hepta.weight.saved-head-prepared.v2","states":STATES,"worlds":161,
+	let receipt = json!({"schema":"hepta.weight.saved-head-prepared.v3","states":STATES,"worlds":161,
 		"stable_states":STATES-unresolved,"unresolved_states":unresolved,"stable_mask_sha256":digest(&stable),
 		"stable_mask_hex":stable.iter().map(|v| format!("{v:02x}")).collect::<String>(),
-		"baseline_policy_sha256":POLICY_SHA,"head_input_sha256":(!head.is_empty()).then(|| digest(&head)),
-		"head_input_bytes":head.len(),"native_screen_calls_completed":screen::BATCHES,
+		"baseline_policy_sha256":POLICY_SHA,"head_batches":pins,"head_input_bytes":total_bytes,
+		"head_batches_required":batches.len(),"native_calls_required":batch::required_calls(unresolved)?,
+		"all_head_batches_frozen_before_first_candidate_head":true,
+		"budget_semantics":"whole head/argmax pairs; exhausted budget retains completed prefix only for inverse, never partial policy publication",
+		"native_screen_calls_completed":screen::BATCHES,
 		"native_integer_stability":{"ELF_sha256":kernel::SCREEN_SHA,"limbs":34,"limb_bits":64,
 			"Gamma_denominator":"9007199254740892","qualification_sha256":kernel::SCREEN_QUALIFICATION_SHA,
 			"host_stability_margin_comparisons":0,"external_stable_mask_consumed":false},
@@ -379,21 +413,35 @@ pub(super) fn finish(inputs: Inputs, stable: Vec<u8>) -> Result<Prepared> {
 	Ok(Prepared {
 		policy: inputs.policy,
 		unresolved,
-		ids,
-		head,
+		batches,
+		next_batch: 0,
+		completed_rows: 0,
 		receipt,
 	})
 }
 
-pub(super) fn scatter(prepared: &mut Prepared, scores: &[u8], actions: &[u8]) -> Result<()> {
-	let n = prepared.unresolved;
-	if n == 0
+pub(super) fn scatter(
+	prepared: &mut Prepared,
+	index: usize,
+	scores: &[u8],
+	actions: &[u8],
+) -> Result<()> {
+	let current = prepared
+		.batches
+		.get(index)
+		.context("declared head batch index")?;
+	let n = current.ids.len();
+	if index != prepared.next_batch
+		|| current.offset != prepared.completed_rows
+		|| n == 0
 		|| n > kernel::MAX_ROWS
-		|| prepared.ids.len() != n
+		|| current.wire.len() != 1240 + 424 * n
 		|| actions.len() != n
 		|| scores.len() != 48 + 56 * n
+		|| prepared.policy.len() != STATES
+		|| current.ids.iter().any(|id| *id >= STATES)
 	{
-		bail!("native saved-head response extent mismatch");
+		bail!("native saved-head response extent or batch order mismatch");
 	}
 	for (i, expected) in [u64::from_le_bytes(*b"HFARGM01"), 1, n as u64, 6, 56, 0]
 		.iter()
@@ -404,7 +452,7 @@ pub(super) fn scatter(prepared: &mut Prepared, scores: &[u8], actions: &[u8]) ->
 		}
 	}
 	for (i, action) in actions.iter().enumerate() {
-		let row = &prepared.head[1240 + 424 * i..1240 + 424 * (i + 1)];
+		let row = &current.wire[1240 + 424 * i..1240 + 424 * (i + 1)];
 		let mask = word(scores, 48 + 56 * i)?;
 		let mut q = [0; 6];
 		for (a, v) in q.iter_mut().enumerate() {
@@ -419,11 +467,31 @@ pub(super) fn scatter(prepared: &mut Prepared, scores: &[u8], actions: &[u8]) ->
 		{
 			bail!("native terminal/mask/first-legal result mismatch");
 		}
+	}
+	// Validate the entire returned batch before applying even its first action.
+	for (id, action) in current.ids.iter().zip(actions) {
 		let target = prepared
 			.policy
-			.get_mut(prepared.ids[i])
+			.get_mut(*id)
 			.ok_or_else(|| anyhow!("native scatter global ID outside complete policy"))?;
 		*target = *action;
 	}
+	prepared.completed_rows += n;
+	prepared.next_batch += 1;
 	Ok(())
 }
+
+pub(super) fn complete(prepared: &Prepared) -> Result<()> {
+	if prepared.policy.len() != STATES
+		|| prepared.next_batch != prepared.batches.len()
+		|| prepared.completed_rows != prepared.unresolved
+		|| prepared.batches.len() != batch::count(prepared.unresolved)?
+	{
+		bail!("complete native head/argmax coverage required before policy publication");
+	}
+	Ok(())
+}
+
+#[cfg(test)]
+#[path = "weight_saved_head_batch_tests.rs"]
+mod batch_tests;
