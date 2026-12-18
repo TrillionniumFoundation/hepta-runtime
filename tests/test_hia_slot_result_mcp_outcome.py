@@ -206,7 +206,7 @@ def workflow_body(text, identifier):
 class WorkflowControls(unittest.TestCase):
     def test_exact_fixed_pair_and_ephemeral_runner_are_explicit(self):
         text = WORKFLOW.read_text()
-        self.assertIn("HEPTA_SOURCE_SHA: 'be1cdd6483a938057673aeb8be72b65a3ed3be2e'", text)
+        self.assertIn("HEPTA_SOURCE_SHA: 'a4a87186313f4fbc180702b8977ea5827d979536'", text)
         self.assertIn("RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}", text)
         self.assertIn("runs-on: ubuntu-24.04", text)
         self.assertIn("timeout-minutes: 60", text)
