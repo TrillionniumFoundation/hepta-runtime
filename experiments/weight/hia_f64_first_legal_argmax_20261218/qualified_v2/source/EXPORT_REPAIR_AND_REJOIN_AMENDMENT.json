@@ -1,0 +1,45 @@
+{
+  "additional_receipt": "Save emitted exports before assertion, and exact cumulative counts in success/failure RESULT.",
+  "cumulative_max_counts_including_failed_attempt": {
+    "Actor_calls": 0,
+    "actual_link_builds": 1,
+    "assembly_calls": 2,
+    "compile_pipeline_attempts": 2,
+    "emission_calls": 2,
+    "native_calls": 233,
+    "optimizer_calls": 0,
+    "value_DP_passes": 0
+  },
+  "full71433_qualification": "PENDING_UNTIL_FULL233_RETURN_AND_EXACT_CHECKS_PASS",
+  "minimal_source_fix": "Internal finite_word_gt receives an unused readbuf context and its caller passes g. All numeric compare operations/branches unchanged. The borrowed context is never read or written; no compiler mutation and no relaxed unique-export assertion.",
+  "new_execution_before_this_amendment": false,
+  "new_invocation_budget": {
+    "Actor_calls": 0,
+    "assembly_calls": 1,
+    "compile_wrapper_calls": 1,
+    "control_calls": 72,
+    "emission_calls": 1,
+    "native_calls": 233,
+    "optimizer_calls": 0,
+    "saved_world_calls": 161,
+    "value_DP_passes": 0
+  },
+  "phase_rejoin": "Desktop and original BP4 saved inputs recovered. Abandon unlaunched local v2 phase plan; execute original161 saved worlds plus same72 controls once in desktop repair v2, after all233 input/expected pairs are durably frozen. No prior native call is repeated.",
+  "prior_actual_counts": {
+    "Actor_calls": 0,
+    "assembly_calls": 1,
+    "compile_calls": 1,
+    "compile_wrapper_calls": 0,
+    "emission_calls": 1,
+    "native_calls": 0,
+    "optimizer_calls": 0,
+    "value_DP_passes": 0
+  },
+  "prior_commit": "45108eac9cc1a7eced75da6166d42578abc8466c",
+  "prior_outcome": "Exact unique-export assertion refused after assembly1/emission1 and before linker/native; no prior control or actual BP4 row call.",
+  "prior_result_sha256": "5b56faf6f3d872e9c6d343d6b1019c83969e350742e27a86b4ca012ebcd503da",
+  "root_cause": "No explicit scalar exports means all scalar-only signatures become scalar_entrypoints. finite_word_gt was therefore exposed. Borrowed-byte ABI rejects an explicit scalar export contract, so exports() cannot select an empty scalar list.",
+  "same_per_invocation_resource_budget": true,
+  "schema": "hepta.hia.argmax.export-repair-desktop-rejoin.v2",
+  "unchanged_fixture_manifest_sha256": "787996e5bd7170717ac35fa485eb72d2bd757da5db6f6662bfddaa8162081e73"
+}
