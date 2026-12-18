@@ -109,3 +109,18 @@ Its SDK descriptors, host/profile data and worker responses are still controlled
 fixtures. See `evidence/SERVICE_BRIDGE_NATIVE_SCOPE.md` for reproduction inputs
 and the exact boundary. Real SDK, input-schema, journal/ledger and embedded public
 service qualification remain separate gates.
+
+## Complete recursive SDK and real session descriptors
+
+The explicit generic recursive-object compiler successor now compiles all 61 SDK
+functions without removing recursive SCCs. Its HIA ABI bridge has been executed
+in 129 guarded native calls: 108 SDK calls and 21 HTTP session calls. The latter
+consume actual 160-byte SDK descriptors and preserve state from an actual native
+initialize handshake. New SDK ordinal 15 reaches service ordinal 16, while all
+fourteen old SDK tool routes remain intact. Ten preflight refusals preserve both
+mutable buffers completely. Exact producer identity, projection scope and
+reproduction prerequisites are in `evidence/SDK_NATIVE_SCOPE.md`.
+
+This supersedes the earlier recursive-consumer refusal for that explicit
+successor profile. It does not relax the original compiler or establish input
+schema, journal/ledger business, durable service or cold/default-route closure.
