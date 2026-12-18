@@ -22,6 +22,7 @@ import types
 SELF = "scripts/public_current_member_compiler.py"
 BINDING = "native/runtime_mcp_sources.json"
 CURRENT = "scripts/public_hia_service_compiler.py"
+CURRENT_G3 = "scripts/public_hia_service_g3.py"
 COMPILER_PROFILE = "native/public_hia_service_compiler.json"
 LEGACY_BUILD = "scripts/hia_native_build.py"
 LEGACY_LOADER = "scripts/hia_native_loader.py"
@@ -43,6 +44,18 @@ BUFFER_PROFILES = {
 }
 CAPACITIES = ("input_capacity", "output_capacity", "workspace_capacity")
 ABI = "hepta.runtime.borrowed-bytes.linux-x86_64.v1"
+CURRENT_MODE = "cold-b3-and-recursive-bool-g3.v1"
+CURRENT_QUALIFICATION = "same-source-cold-and-complete-current-G3-producer-admission"
+CURRENT_SUPPORT = (
+    CURRENT_G3,
+    "scripts/service_current_g3/current_consumer_admission.py",
+    "scripts/service_current_g3/run_current_consumer.py",
+    "scripts/service_current_g3/run_current_source_slot_bridge.py",
+    "scripts/service_current_g3/test_current_consumer_bindings.py",
+    "scripts/service_word64/project_word64_workspace.py",
+    "scripts/service_word64/project_word64_v1.py",
+    "scripts/service_bulk/project_buffer_fill_range.py",
+)
 
 
 def require(ok, reason):
@@ -172,17 +185,122 @@ def restore_builder(current, original, replacement):
     return original
 
 
+def rebase_current_loader(raw, current_commit):
+    """Derive an explicit v2 loader while retaining the complete native program.
+
+    A callback owned by this admitted build checks the real multi-owner custody
+    and producer records before any memfd or RX mapping is created.  No single
+    compiler image digest is substituted for the multi-owner descriptor.
+    """
+    current, identity_proof = rebase_loader(raw, current_commit)
+    changes = (
+        ('metadata.get("schema") != "hepta.runtime.native-module.v1"',
+         'metadata.get("schema") != "hepta.runtime.native-module.v2"'),
+        ('for name in ("source_sha256", "image_sha256", "compiler_sha256"):',
+         'for name in ("source_sha256", "image_sha256"):') ,
+        ('        self.metadata = metadata\n',
+         '        _admit_current_custody(path, raw, metadata)\n'
+         '        self.metadata = metadata\n'),
+    )
+    changed = current.decode("utf-8")
+    for before, after in changes:
+        require(changed.count(before) == 1 and after not in changed,
+                "original v2 loader transition anchor differs")
+        changed = changed.replace(before, after, 1)
+    inverse = changed
+    for before, after in reversed(changes):
+        require(inverse.count(after) == 1, "v2 loader inverse anchor differs")
+        inverse = inverse.replace(after, before, 1)
+    require(inverse.encode() == current,
+            "complete preceding single-compiler loader inverse differs")
+    return changed.encode(), {
+        **identity_proof, "current": pin(changed.encode()),
+        "schema_transition": "explicit-native-module-v2",
+        "custody_admission_before_mapping": True,
+        "multi_owner_custody_represented_as_single_image": False,
+        "changes": [list(pair) for pair in changes],
+        "complete_rebased_loader_inverse_exact": True,
+    }
+
+
+def read_pinned_record(record):
+    """Read exactly one captured physical producer or custody record."""
+    require(type(record) is dict and set(record) == {"path", "bytes", "sha256"}
+            and type(record["path"]) is str
+            and type(record["bytes"]) is int and record["bytes"] > 0
+            and type(record["sha256"]) is str
+            and re.fullmatch("[0-9a-f]{64}", record["sha256"]),
+            "current producer record identity differs")
+    path = Path(record["path"])
+    require(path.is_absolute(), "current producer record must be absolute")
+    raw = read(path)
+    require(pin(raw) == {key: record[key] for key in ("bytes", "sha256")},
+            "current producer record bytes changed")
+    return raw
+
+
+def admit_current_manifest(original, descriptor, expected_source, expected_manifest):
+    """Bind a complete real v2 receipt to an already admitted compiler context.
+
+    The caller must run the original context recheck before and after this
+    bounded outer validation.  Record summaries never replace the original
+    cold, sixteen-stage/160-call, complete owner, and mutable-file admission.
+    """
+    require(type(original) is dict
+            and original.get("schema") == "hepta.runtime.native-module.v2"
+            and original.get("abi") == ABI and original.get("target") == "linux-x86_64"
+            and original.get("qualification") == CURRENT_QUALIFICATION
+            and original.get("standalone") is None
+            and type(original.get("entry_offset")) is int and original["entry_offset"] == 0
+            and "compiler_sha256" not in original,
+            "complete current multi-owner manifest differs")
+    require(type(descriptor) is dict
+            and set(descriptor) == {"schema", "record", "pin"}
+            and descriptor["schema"] == "hepta.runtime.current-service-compiler-bootstrap.v2"
+            and type(descriptor["pin"]) is dict
+            and set(descriptor["pin"]) == {"bytes", "sha256"}
+            and original.get("compiler_custody") == descriptor
+            and original.get("compiler_custody_sha256") == descriptor["pin"]["sha256"]
+            and original.get("compiler_commit") == expected_source["commit"],
+            "current compiler custody descriptor differs")
+    raw = read_pinned_record({"path": descriptor["record"], **descriptor["pin"]})
+    custody = json.loads(raw, object_pairs_hook=unique)
+    require(type(custody) is dict
+            and custody.get("schema") == "hepta.runtime.current-service-compiler-custody.v2"
+            and custody.get("mode") == CURRENT_MODE
+            and custody.get("source_identity") == expected_source
+            and type(expected_manifest) is dict and expected_manifest
+            and custody.get("source_manifest") == expected_manifest,
+            "same-source current compiler custody differs")
+    route = original.get("producer_path")
+    wanted = ({"compilation"} if route == "cold-b3" else
+              {"compilation", "projection", "bridge"} if route == "recursive-bool-g3" else None)
+    records = original.get("producer_receipts")
+    require(wanted is not None and type(records) is dict and set(records) == wanted,
+            "current native producer record domain differs")
+    actual = {name: pin(read_pinned_record(row)) for name, row in records.items()}
+    return {"compiler_custody": descriptor, "custody": pin(raw),
+            "producer_path": route, "producer_receipts": actual}
+
+
 def project_manifest(original, buffer_profile):
     """Declare an original buffer profile; native compilation already occurred."""
     require(type(buffer_profile) is str and buffer_profile in BUFFER_PROFILES,
             "unknown original public buffer profile")
-    require(original.get("schema") == "hepta.runtime.native-module.v1"
+    require(type(original) is dict, "native compilation declaration must be an object")
+    current = original.get("schema") == "hepta.runtime.native-module.v2"
+    require(original.get("schema") in ("hepta.runtime.native-module.v1", "hepta.runtime.native-module.v2")
             and original.get("abi") == ABI and original.get("target") == "linux-x86_64"
-            and original.get("qualification") == "original_native_cold_admission"
+            and original.get("qualification") == (CURRENT_QUALIFICATION if current else
+                                                   "original_native_cold_admission")
             and original.get("standalone") is None
             and original.get("buffer_profile") == "history.v1"
             and tuple(original.get(k) for k in CAPACITIES) == BUFFER_PROFILES["history.v1"],
             "complete original current compilation declaration differs")
+    if current:
+        require(type(original.get("entry_offset")) is int and original["entry_offset"] == 0
+                and "compiler_sha256" not in original,
+                "current multi-owner entry or compiler declaration differs")
     projected = copy.deepcopy(original)
     projected["buffer_profile"] = buffer_profile
     projected.update(zip(CAPACITIES, BUFFER_PROFILES[buffer_profile]))
@@ -198,7 +316,7 @@ class CurrentPublicCompiler:
 
     def __init__(self, runtime, hepta, cold, area, *, expected_runtime_commit,
                  expected_runtime_tree, expected_hepta_commit, expected_hepta_tree,
-                 compiler_profile=COMPILER_PROFILE):
+                 compiler_profile=COMPILER_PROFILE, g3_baseline=None, g3_generations=None):
         self.runtime, self.area = Path(runtime).absolute(), Path(area).absolute()
         require(self.runtime.resolve(strict=True) == self.runtime
                 and self.area.parent.resolve(strict=True) == self.area.parent
@@ -213,6 +331,16 @@ class CurrentPublicCompiler:
         require(type(compiler_profile) is str
                 and re.fullmatch(r"native/[a-z][a-z0-9_]{0,127}\.json", compiler_profile) is not None,
                 "compiler profile must be a named native source file")
+        selected_raw = read(self.runtime / compiler_profile)
+        selected = json.loads(selected_raw, object_pairs_hook=unique)
+        require(type(selected) is dict and selected.get("schema") in (
+            "hepta.runtime.public-hia-service-compiler.v1",
+            "hepta.runtime.public-hia-service-compiler.v2"),
+            "an explicit original or multi-owner compiler profile is required")
+        self._v2 = selected["schema"] == "hepta.runtime.public-hia-service-compiler.v2"
+        require((g3_baseline is None) == (g3_generations is None)
+                and self._v2 == (g3_baseline is not None),
+                "multi-owner public compilation requires both original G3 lineage directories")
         self.binding_raw = read(self.runtime / BINDING)
         self.binding = json.loads(self.binding_raw, object_pairs_hook=unique)
         require(self.binding.get("schema") == "hepta.runtime.public-source-closure.v2"
@@ -220,10 +348,16 @@ class CurrentPublicCompiler:
                 and {SELF, CURRENT, compiler_profile, LEGACY_BUILD, LEGACY_LOADER, SOURCE_RELATION,
                      LEGACY_BUILD_FIXTURE} <= self.binding["sources"].keys(),
                 "current member bridge or original source is absent from the full source binding")
+        if self._v2:
+            require(set(CURRENT_SUPPORT) <= self.binding["sources"].keys(),
+                    "current multi-owner adapters are absent from the complete Runtime binding")
         self.runtime_tuple = self.check_runtime()
         self.captured = {name: read(self.runtime / name)
                          for name in (SELF, CURRENT, compiler_profile, LEGACY_BUILD, LEGACY_LOADER,
-                                      SOURCE_RELATION, LEGACY_BUILD_FIXTURE)}
+                                      SOURCE_RELATION, LEGACY_BUILD_FIXTURE,
+                                      *(CURRENT_SUPPORT if self._v2 else ()))}
+        require(self.captured[compiler_profile] == selected_raw,
+                "selected compiler profile changed during source admission")
         source_relation = json.loads(self.captured[SOURCE_RELATION], object_pairs_hook=unique)
         original_build = restore_builder(self.captured[LEGACY_BUILD],
             self.captured[LEGACY_BUILD_FIXTURE], source_relation["replacement_files"][LEGACY_BUILD])
@@ -238,27 +372,45 @@ class CurrentPublicCompiler:
                 "original compiler capacity profiles changed")
         module = source_module("_current_public_compiler_owner_" + token,
                                self.runtime / CURRENT, self.captured[CURRENT])
-        self._core = module.CurrentServiceCompiler(
-            self.runtime, hepta, cold, self.area, compiler_profile=compiler_profile)
+        if self._v2:
+            g3 = source_module("_current_public_g3_owner_" + token,
+                               self.runtime / CURRENT_G3, self.captured[CURRENT_G3])
+            self._core = g3.compiler_type(module.compiler_api())(
+                self.runtime, hepta, cold, self.area, compiler_profile=compiler_profile,
+                g3_baseline=g3_baseline, g3_generations=g3_generations)
+        else:
+            self._core = module.CurrentServiceCompiler(
+                self.runtime, hepta, cold, self.area, compiler_profile=compiler_profile)
         self.identity, self.hepta, self.root = self._core.identity, self._core.hepta, self._core.root
         require({key: self.identity[key] for key in ("commit", "tree")} == self.expected_hepta,
                 "current member compiler differs from the selected current source")
-        derived, proof = rebase_loader(self.captured[LEGACY_LOADER], self.identity["commit"])
+        derive = rebase_current_loader if self._v2 else rebase_loader
+        derived, proof = derive(self.captured[LEGACY_LOADER], self.identity["commit"])
         self._loader = source_module("_current_public_native_loader_" + token,
                                      self.runtime / LEGACY_LOADER, derived)
         require(self._loader.BUFFER_PROFILES == old.BUFFER_PROFILES == BUFFER_PROFILES,
                 "all seven original loader capacity profiles must agree")
         self.manifests = {}
+        if self._v2:
+            self._loader._admit_current_custody = self._admit_current_loader
+            # The core captures complete immutable producer directory membership.
+            # Keep projections outside it; never invalidate or extend that capture.
+            self.public_root = self.area / "public-members"
+            self.public_root.mkdir(mode=0o700)
         self.loader_relation = {
-            "schema": "hepta.runtime.current-public-loader-relation.v1",
+            "schema": ("hepta.runtime.current-public-loader-relation.v2" if self._v2 else
+                       "hepta.runtime.current-public-loader-relation.v1"),
             **proof, "compiler_dependency": self.identity,
-            "cold_admission": pin(read(self.area / "COMPILER_ADMISSION.json")),
             "runtime_source": self.runtime_tuple, "source_binding": pin(self.binding_raw),
             "original_builder_source": pin(original_build),
             "current_builder_source": pin(self.captured[LEGACY_BUILD]),
             "complete_original_builder_inverse_exact": True,
             "runtime_native_loader_source_changed": False, "public_behavior_qualified": False,
         }
+        if self._v2:
+            self.loader_relation["compiler_custody"] = self._core.bootstrap()
+        else:
+            self.loader_relation["cold_admission"] = pin(read(self.area / "COMPILER_ADMISSION.json"))
         if compiler_profile != COMPILER_PROFILE:
             self.loader_relation["selected_compiler_profile"] = {
                 "path": compiler_profile, **pin(self.captured[compiler_profile])}
@@ -306,10 +458,14 @@ class CurrentPublicCompiler:
 
     @property
     def compiler(self):
+        require(not getattr(self, "_v2", False),
+                "multi-owner compiler identity is the explicit bootstrap descriptor")
         return self._core.compiler
 
     @property
     def compiler_sha256(self):
+        require(not getattr(self, "_v2", False),
+                "multi-owner compiler custody cannot be represented as one image SHA256")
         return self._core.compiler_sha256
 
     def bootstrap(self):
@@ -370,56 +526,119 @@ class CurrentPublicCompiler:
         original_raw = read(original_path)
         original = json.loads(original_raw, object_pairs_hook=unique)
         require(original["compiler_commit"] == self.identity["commit"]
-                and original["compiler_sha256"] == self.compiler_sha256
                 and original["source_sha256"] == pin(source_raw)["sha256"],
                 "actual current native compilation identity differs")
+        current = getattr(self, "_v2", False)
+        if current:
+            producer = self._admit_compilation(original)
+        else:
+            require(original["compiler_sha256"] == self.compiler_sha256,
+                    "actual single-compiler native compilation identity differs")
         projected = project_manifest(original, buffer_profile)
-        target = original_path.parent / "current-public.manifest.json"
+        parent = original_path.parent
+        if current:
+            parent = self.public_root / name
+            parent.mkdir(mode=0o700)
+            for key in ("source", "image"):
+                filename = projected[key]
+                require(type(filename) is str and re.fullmatch(
+                    "[A-Za-z0-9][A-Za-z0-9_.-]{0,127}", filename),
+                    "current projected member requires a plain basename")
+                original_bytes = read(original_path.parent / filename)
+                require(pin(original_bytes)["sha256"] == projected[key + "_sha256"],
+                        "current projected member copy differs")
+                write(parent / filename, original_bytes)
+        target = parent / "current-public.manifest.json"
         write(target, encode(projected))
         record = {
-            "schema": "hepta.runtime.current-public-member.v1", "name": name,
+            "schema": ("hepta.runtime.current-public-member.v2" if current else
+                       "hepta.runtime.current-public-member.v1"), "name": name,
             "runtime_source": self.runtime_tuple, "compiler_dependency": self.identity,
             "original_native_manifest": {"path": str(original_path), **pin(original_raw)},
             "public_manifest": {"path": str(target), **pin(read(target))},
             "original_build_receipt": pin(read(original_path.parent / "build.json")),
-            "source": pin(read(original_path.parent / projected["source"])),
-            "image": pin(read(original_path.parent / projected["image"])),
+            "source": pin(read(parent / projected["source"])),
+            "image": pin(read(parent / projected["image"])),
             "buffer_profile": buffer_profile, "all_seven_original_profiles_preserved": True,
             "complete_original_compilation_manifest_inverse_exact": True,
             "native_compilation_executed": True, "native_behavior_executed": False,
             "public_behavior_qualified": False, "whole_public_graph_current": False,
         }
+        if current:
+            record.update(producer_admission=producer,
+                original_build_receipt_path=str(original_path.parent / "build.json"),
+                complete_original_producer_directory_preserved=True)
         require(read(source_path) == source_raw and record["source"] == pin(source_raw)
                 and record["image"]["sha256"] == projected["image_sha256"],
                 "native member source or image changed")
-        write(original_path.parent / "CURRENT_PUBLIC_MEMBER.json", encode(record))
+        write(parent / "CURRENT_PUBLIC_MEMBER.json", encode(record))
         self.manifests[str(target)] = record
         self._recheck()
         return target
 
-    def open_module(self, manifest_path):
-        """Load only an actually compiled member of this admitted current build."""
-        self._recheck()
-        path = Path(manifest_path).absolute()
+    def _admit_compilation(self, original):
+        self._core._recheck()
+        result = admit_current_manifest(original, self._core.bootstrap(), self.expected_hepta,
+                                         self._core.sources)
+        self._core._recheck()
+        return result
+
+    def _admit_registered(self, path, raw):
         require(str(path) in self.manifests, "manifest was not produced by this current compiler")
         record = self.manifests[str(path)]
-        raw = read(path)
         require(pin(raw) == {k: record["public_manifest"][k] for k in ("bytes", "sha256")},
                 "current member manifest changed")
         original_path = Path(record["original_native_manifest"]["path"])
         original_raw = read(original_path)
         require(pin(original_raw) == {k: record["original_native_manifest"][k]
                                       for k in ("bytes", "sha256")}
-                and pin(read(path.parent / "build.json")) == record["original_build_receipt"],
+                and pin(read(original_path.parent / "build.json")) == record["original_build_receipt"],
                 "original native compile receipt changed")
         metadata = json.loads(raw, object_pairs_hook=unique)
         original = json.loads(original_raw, object_pairs_hook=unique)
         require(metadata == project_manifest(original, record["buffer_profile"])
                 and metadata["compiler_commit"] == self.identity["commit"]
-                and metadata["compiler_sha256"] == self.compiler_sha256
                 and pin(read(path.parent / metadata["source"])) == record["source"]
                 and pin(read(path.parent / metadata["image"])) == record["image"],
                 "current public member source/image relation differs")
+        if getattr(self, "_v2", False):
+            require(record["schema"] == "hepta.runtime.current-public-member.v2"
+                    and path.parent.parent == self.public_root
+                    and original_path.parent.parent == self._core.root
+                    and record["original_build_receipt_path"] == str(original_path.parent / "build.json")
+                    and record["complete_original_producer_directory_preserved"] is True
+                    and self._admit_compilation(original) == record["producer_admission"]
+                    and json.loads(read(path.parent / "CURRENT_PUBLIC_MEMBER.json"),
+                                   object_pairs_hook=unique) == record,
+                    "current public producer ownership or immutable projection changed")
+        else:
+            require(metadata["compiler_sha256"] == self.compiler_sha256,
+                    "current public single-compiler identity differs")
+        return metadata
+
+    def _admit_current_loader(self, path, raw, metadata):
+        """The derived native loader calls this before its original RX admission."""
+        require(getattr(self, "_v2", False), "current custody callback is not selected")
+        self._recheck()
+        require(read(path) == raw and self._admit_registered(path, raw) == metadata,
+                "loader input differs from the actual admitted current member")
+        self._recheck()
+
+    def admit_member(self, manifest_path):
+        """Return metadata after complete live source, producer and member checks."""
+        self._recheck()
+        path = Path(manifest_path).absolute()
+        raw = read(path)
+        metadata = self._admit_registered(path, raw)
+        self._recheck()
+        return metadata
+
+    def open_module(self, manifest_path):
+        """Load only an actually compiled member of this admitted current build."""
+        self._recheck()
+        path = Path(manifest_path).absolute()
+        raw = read(path)
+        self._admit_registered(path, raw)
         # This executes the original complete sealing/mapping/source/ABI checks;
-        # only its literal compiler identity was rebound after complete cold admission.
+        # v2 separately admits its complete producer custody before mapping.
         return self._loader.NativeModule(path, manifest_sha256=pin(raw)["sha256"])

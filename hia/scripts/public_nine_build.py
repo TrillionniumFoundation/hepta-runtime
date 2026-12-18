@@ -497,21 +497,55 @@ def adapter_source(root: Path, images=None, *, private_fixture=False,
 def checked_member(build, root, name, source, profile, manifest):
     raw = manifest.read_bytes()
     data = json.loads(raw)
+    current = getattr(build, '_v2', False)
+    if current:
+        # The current owner rechecks the complete source and original producer
+        # directory. A matching image hash alone cannot admit a G3 projection.
+        if data != build.admit_member(manifest) or 'compiler_sha256' in data:
+            raise ValueError('actual current public member ownership differs: ' + name)
     image = manifest.parent / data['image']
     source_raw = (root / 'native' / (source + '.hepta')).read_bytes()
-    if (data.get('schema') != 'hepta.runtime.native-module.v1'
+    expected_schema = ('hepta.runtime.native-module.v2' if current else
+                       'hepta.runtime.native-module.v1')
+    if (data.get('schema') != expected_schema
         or (manifest.parent / data['source']).read_bytes() != source_raw
         or sha(source_raw) != data['source_sha256']
         or sha(image.read_bytes()) != data['image_sha256']
         or data['compiler_commit'] != build.identity['commit']
-        or data['compiler_sha256'] != build.compiler_sha256
+        or (not current and data['compiler_sha256'] != build.compiler_sha256)
         or data.get('buffer_profile', 'standard') != profile
         or data.get('standalone') is not None):
         raise ValueError('actual public member differs: ' + name)
-    return {'name': name, 'source': 'native/' + source + '.hepta',
-            'source_sha256': sha(source_raw), 'manifest': str(manifest),
-            'manifest_sha256': sha(raw), 'image_sha256': data['image_sha256'],
-            'image_bytes': image.stat().st_size, 'buffer_profile': profile}, image
+    row = {'name': name, 'source': 'native/' + source + '.hepta',
+           'source_sha256': sha(source_raw), 'manifest': str(manifest),
+           'manifest_sha256': sha(raw), 'image_sha256': data['image_sha256'],
+           'image_bytes': image.stat().st_size, 'buffer_profile': profile}
+    if current:
+        row.update(compiler_custody_sha256=data['compiler_custody_sha256'],
+                   producer_path=data['producer_path'],
+                   producer_receipts=data['producer_receipts'])
+    return row, image
+
+
+def compiler_report(build, bootstrap):
+    """Preserve a single-image owner or the actual complete B3/G3 custody."""
+    if not getattr(build, '_v2', False):
+        return {'compiler_commit': build.identity['commit'],
+                'compiler_image_sha256': build.compiler_sha256}
+    from public_current_member_compiler import CURRENT_MODE
+    current = build.bootstrap()
+    if (type(current) is not dict or current != bootstrap
+            or set(current) != {'schema', 'record', 'pin'}
+            or current['schema'] != 'hepta.runtime.current-service-compiler-bootstrap.v2'
+            or type(current['record']) is not str or not Path(current['record']).is_absolute()
+            or type(current['pin']) is not dict or set(current['pin']) != {'bytes', 'sha256'}
+            or current['pin'] != build.identity.get('admission')
+            or current['pin']['sha256'] != build.identity.get('compiler_custody_sha256')
+            or build.identity.get('mode') != CURRENT_MODE):
+        raise ValueError('actual current public compiler custody differs')
+    return {'compiler_commit': build.identity['commit'], 'compiler_tree': build.identity['tree'],
+            'compiler_mode': CURRENT_MODE, 'compiler_custody': current,
+            'compiler_custody_sha256': current['pin']['sha256']}
 
 
 def verify_paired_native_build(root, build, images, members, public_build, *,
@@ -688,11 +722,18 @@ def current_compiler_from_arguments(args, root, output):
         return None
     if any(value is None for value in selected.values()):
         raise ValueError('the current public compiler requires exact Runtime and Hepta tuples')
+    g3_baseline = getattr(args, 'service_g3_baseline', None)
+    g3_generations = getattr(args, 'service_g3_generations', None)
+    if (g3_baseline is None) != (g3_generations is None):
+        raise ValueError('current public G3 compiler requires both original baseline and generation records')
+    g3 = ({} if g3_baseline is None else
+          {'g3_baseline': g3_baseline, 'g3_generations': g3_generations})
     from public_current_member_compiler import CurrentPublicCompiler
     output = Path(output).absolute()
     output.mkdir(parents=True, exist_ok=True)
     return CurrentPublicCompiler(root, args.service_hepta, args.service_cold,
-        output / 'current-public-compiler', compiler_profile=args.service_compiler_profile, **selected)
+        output / 'current-public-compiler', compiler_profile=args.service_compiler_profile,
+        **selected, **g3)
 
 
 def admit_public_compiler(root, compiler, service_hepta, service_cold, service_compiler_profile):
@@ -744,7 +785,7 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
     service_cold = Path(service_cold).resolve(strict=True)
     build = (NativeBuild(hepta, output) if current_compiler is None else
         admit_public_compiler(root, current_compiler, service_hepta, service_cold, service_compiler_profile))
-    build.bootstrap()
+    compiler_bootstrap = build.bootstrap()
     if authority_image_profile is not None:
         from public_current_authority_images import load_profile as load_authority_profile
         load_authority_profile(root, build, authority_image_profile)
@@ -960,7 +1001,7 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
               'journal_fd_caller_owned': private_pump_fixture,
               'ordinary_notification_drops_handler_future': False,
               'async_eof_policy_owner': None if private_fixture else 58, 'historical_shutdown53_retained': True,
-              'compiler_commit': build.identity['commit'], 'compiler_image_sha256': build.compiler_sha256,
+              **compiler_report(build, compiler_bootstrap),
               'source_root': str(root), 'build_root': str(output.resolve()), 'manifest_path': str(manifest.resolve()),
               'elf': binary.name, 'elf_sha256': sha(elf), 'elf_bytes': len(elf),
               'source_binding': binding, 'boundary_sources': {path: binding['files'][path]['sha256'] for path in [BASE, *(FIXTURE_BOUNDARIES if private_fixture else [TRANSPORT]), *(name for name in BOUNDARIES if not private_fixture or not name.startswith('scripts/runtime_mcp_task_'))]},
