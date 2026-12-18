@@ -610,8 +610,9 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 		.find("finish_observation_with_contract(contract,&prepared,raw,observed)")
 		.expect("terminal observation must transfer its unchanged inputs to the common finisher");
 	assert!(retained_contract < retained_output && retained_output < retained_finish);
-	assert!(observation
-		.ends_with("finish_observation_with_contract(contract,&prepared,raw,observed)}"));
+	assert!(
+		observation.ends_with("finish_observation_with_contract(contract,&prepared,raw,observed)}")
+	);
 
 	let finish = compact_owner_body(provider_source, "finish_observation_with_contract(");
 	let finish_contract = finish
