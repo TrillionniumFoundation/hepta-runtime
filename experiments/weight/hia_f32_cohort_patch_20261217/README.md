@@ -123,8 +123,13 @@ The original seal regression, owner fixture and one-slot synthetic chain have
 now run successfully, followed by the separate complete fit53 software chain.
 Configured dev-server format/check/clippy, both feature nextest configurations
 and release gates remain unexecuted. The fixed real-policy traces took WAIT six
-times then SUBMIT_0, so this run did not dynamically exercise the provider's
-READ/due-completion/failure/REPAIR branches. Unknown-distribution model quality,
+times then SUBMIT_0, so this trained-model run did not dynamically exercise the provider's
+READ/due-completion/failure/REPAIR branches. A separately frozen [five-program
+software probe](fit53-provider-coverage-v1/RESULT_ZH.md) subsequently covered all
+six actions, 94 normal due completions, two failures and repairs, and ten early
+submissions whose true deadline label differs from the initial label. These
+constructed probe models do not change the original zero-gain result.
+Unknown-distribution model quality,
 FullHX, trading, autonomous circuit interpretation and optimal edit planning
 remain outside these qualifications.
 
