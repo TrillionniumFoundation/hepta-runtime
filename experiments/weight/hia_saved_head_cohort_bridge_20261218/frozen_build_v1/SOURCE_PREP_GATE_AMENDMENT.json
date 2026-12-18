@@ -1,0 +1,25 @@
+{
+  "schema": "hepta.saved-head-consumer.source-preparation-gate-amendment.v1",
+  "old_job": "1a2891b5cc4-774e-5433",
+  "old_state": "launch_unknown",
+  "old_execution_count_interval": [
+    0,
+    1
+  ],
+  "old_request_digest": "a10cb402c3ba12925854158b855da531ac983e733db0799453d08cbb756d87a8",
+  "original_request_json_sha256": "d210dec4287137630c83e4a001a14e4e018407d58ce4f5afb7f605760ef00b52",
+  "new_request_json_sha256": "406e96f4645165b3907ecffe8914db376a8214ebb447efe13c3dbeee6da291df",
+  "only_request_field_changed": "idempotency_key",
+  "identical_code_bytes": 10094,
+  "identical_code_sha256": "acba845e0033f9c5d5d01457a15c8d332069ecd89d893a40b80926145e94fe8a",
+  "shared_atomic_exclusive_gate": "/tmp/wsp601614-saved-head-source-preparation-20261218-v1.json",
+  "shared_create_only_root": "/home/qian-qi/.local/state/hepta-research/wsp6016-saved-head-consumer-20261218-v1",
+  "proof": "Both exact argv programs execute the same Path.open('xb') before defining/calling the driver or any rustfmt Popen. The path is never removed/overwritten by either payload. Existing gate fails immediately, including a partial write left by interruption. The driver independently requires the same source root mkdir(exist_ok=False). Thus at most one payload passes the original gate, regardless of delayed original launch.",
+  "cumulative_formatter_maximum": 1,
+  "new_compile": 0,
+  "new_tests": 0,
+  "new_native": 0,
+  "new_Actor": 0,
+  "missing_job_or_directory_is_not_nonexecution_proof": true,
+  "root_acceptance": "接受仅源码copy/rustfmt的create-only原门补救，前提是你核实并在amendment保存原/新完整payload：两者在任何rustfmt之前都必须竞争同一原子exclusive gate，原门已存在一律退出，不能覆盖/删门/新目录绕过；累计formatter上限1，旧launch_unknown保留0..1，不能宣布未执行。这不授权额外编译或模型调用。"
+}

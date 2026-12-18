@@ -1,0 +1,130 @@
+{
+  "build_protocol_sha256": "3bd7f24cfc8eb11da7c6dc03ad4765cbc011b56cd18c34fc567e15b8fe8bf488",
+  "call_order": [
+    "parent exact-noop anchor",
+    "fixed D Q147 cohort",
+    "wrong operator profile refusal",
+    "wrong candidate generation refusal",
+    "forbidden caller kernel choice refusal",
+    "successful D saved-head pair",
+    "same-key content conflict",
+    "successful completed same-key replay",
+    "zero-head-budget failure with original inverse",
+    "failed completed same-key replay"
+  ],
+  "checkpoints": {
+    "BP4": {
+      "bytes": 17592,
+      "path": "/tmp/wsp601614-fixed-candidate-unresolved-native-20261218-v1/output/private/BP4.safetensors",
+      "sha256": "1bdaf05d66424bf5659a4f3fe9bad4a185aec1ae4bb38b5bee97bca8fe05b134"
+    },
+    "direct": {
+      "bytes": 17592,
+      "path": "/tmp/wsp601614-fixed-candidate-unresolved-native-20261218-v1/output/private/direct.safetensors",
+      "sha256": "6c97919fcac25af82e61691c05e66ad2fa4dd101cedfcb6c63c0066a51ae9d95"
+    }
+  },
+  "cohort_identity": {
+    "code_sha256": "c91ef40c484000e2a2b923425467c03fbbfb4e15a1f54856f6c850f9242c8e26",
+    "data_manifest_sha256": "171de4856f55caf8c6bce5d51f604fa350fcf0292e0619e5c2c1ba978ba6e793",
+    "dependency_manifest_sha256": "27ce694c5890e148659c571ae184ed78b11cf9e64672a0febcb876abbd19d9ff",
+    "objective_sha256": "7dd2390ed32589430b4659fcb99a2b56d955af92048087bcddde92eb1c34c948",
+    "tensor_map_sha256": "1550fdcff2d430bdf5d5e80c0aaff858af23da27928ca845308fe01b39e395ab"
+  },
+  "cost_caps": {
+    "HIA_patch_forward_calls_including_noop_anchor": 2,
+    "HIA_patch_inverse_calls": 1,
+    "MCP_sessions": 1,
+    "actual_new_head_rows": 323,
+    "argmax_native": 1,
+    "head_native": 1,
+    "model_descriptor_parser_inferred": 5,
+    "model_snapshot_parser_inferred": 4,
+    "new_Actor": 0,
+    "new_DP": 0,
+    "new_dot_oracle": 0,
+    "new_optimizer": 0,
+    "tool_calls": 10
+  },
+  "count_scope": "Native head/argmax and patch counts come from completed execution receipts; parser logical counts come from audited successful source paths, not OS syscall tracing. Partial counts are lower bounds.",
+  "executed_binary": null,
+  "expected_policy_sha256": "551831eb2d9d41cc8b0fbc4ee5cb0ffc98b48ce2457d4ccbf922cbe259cc98d7",
+  "head_profile": {
+    "argmax_sha256": "d101fb3671fbdf609d25273d485c649a41e88a01b97887c79644e1fb83d4bd24",
+    "head_semantics": "F32_widen48_sequential_RN64_then_separate_bias_v1",
+    "head_sha256": "a91b8a073120cb9f650c7bde48736e57bb7149586bd3ad3b68a88c9f4191c76d",
+    "maximum_rows": 2048,
+    "prior_qualification_sha256": "7012382ede07d1c3d89c4bd6ded61c6f28d5067988928e613d3bcfbd7a2c1fc5",
+    "schema": "hepta.weight.saved-head-native-profile.v1"
+  },
+  "head_profile_sha256": "7c49849632dabf23fae610e325fc1dc3f51fd9acb98a17944dd9960daae045f0",
+  "interrupted_started_journal_recovery": "Static review only in this bounded session; no synthetic or real crash injection is claimed.",
+  "kernels": {
+    "argmax": {
+      "bytes": 26152,
+      "path": "/tmp/wsp601614-fixed-candidate-unresolved-native-source-20261218-v1/kernels/f64_first_legal_argmax.so",
+      "sha256": "d101fb3671fbdf609d25273d485c649a41e88a01b97887c79644e1fb83d4bd24"
+    },
+    "head": {
+      "bytes": 34384,
+      "path": "/tmp/wsp601614-fixed-candidate-unresolved-native-source-20261218-v1/kernels/saved_head_seq48.so",
+      "sha256": "a91b8a073120cb9f650c7bde48736e57bb7149586bd3ad3b68a88c9f4191c76d"
+    },
+    "patch": {
+      "bytes": null,
+      "path": "/home/qian-qi/.local/state/hepta-research/wsp2a7-hia-f32-owner-20261217-v1/kernels/f32_patch_batch.so",
+      "sha256": "3328b2689f05799479ad4f46ca501cf2d65038ce2d0747432cda6d7f2264420b"
+    },
+    "patch_profile": {
+      "bytes": 504,
+      "path": "/home/qian-qi/.local/state/hepta-research/wsp2a7-hia-f32-owner-20261217-v1/kernels/f32_patch_batch.profile.json",
+      "sha256": "c2ac4c38ae57e9e092d308cedd4d3f39d7a71ea783b12d0bbc9155defdabea56"
+    }
+  },
+  "limits": {
+    "AS_bytes_per_process": 2147483648,
+    "CPUQuota_percent": 100,
+    "CPU_affinity": [
+      0
+    ],
+    "CPU_seconds_per_process": 90,
+    "MemoryMax_bytes": 2147483648,
+    "TasksMax": 64,
+    "aggregate_CPU90_claimed": false,
+    "stdio_internal_response_cutoff_seconds": 220,
+    "systemd_kill_grace_seconds": 5,
+    "systemd_wall_seconds": 240
+  },
+  "original_D_planning_gate": false,
+  "output_root": "/home/qian-qi/.local/state/hepta-research/wsp6016-saved-head-consumer-20261218-v1/qualification-v1",
+  "owner_radius_is_only_exact_storage_budget": 0.03125,
+  "prepared_and_policy_actual_JSON_bytes_must_be_at_most": 524288,
+  "qualification_root": "/tmp/wsp601614-hia-f64-head-saved71433-20261218-v2",
+  "qualified_build_result": null,
+  "qualified_inputs_sha256": "171de4856f55caf8c6bce5d51f604fa350fcf0292e0619e5c2c1ba978ba6e793",
+  "quality_admission": false,
+  "review_state": "DRAFT_NOT_EXECUTABLE_UNTIL_EXACT_BUILD_RESULT_AND_BINARY_PINS_REVIEWED",
+  "schema": "hepta.saved-head-consumer.stdio-qualification.v1",
+  "source_files": [
+    {
+      "bytes": 11696,
+      "path": "build_once.py",
+      "sha256": "5b98a8cdf730e55e68c999a1352b2225e98c3e72e2601f1e4497bcff7ee956d1"
+    },
+    {
+      "bytes": 18163,
+      "path": "qualify_stdio.py",
+      "sha256": "8aa4dff4929e27da89a6e4013aa4ff0ee2ffac30eba686d524794782c0989411"
+    },
+    {
+      "bytes": 4459,
+      "path": "mcp_fixture_client.py",
+      "sha256": "5c0dd909b9cd0f214387725294150d93496e79d790f6f72dfe9a889dcdfd5351"
+    }
+  ],
+  "source_manifest_sha256": "807d0de5ee66c9160724d0a459d0d211dbf52487f21bd86afdeee9d0509c8bb2",
+  "systemd": {
+    "unit": "hepta-wsp-saved-head-consumer-stdio-20261218-6016-v1.service"
+  },
+  "whole_Actor_equivalence": false
+}

@@ -306,6 +306,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"weight_cohort_patch",
 	"weight_cohort_restore",
 	"weight_cohort_reachability",
+	"weight_cohort_saved_head_trial",
 	"weight_linear_forward",
 	"weight_guarded_linear_patch",
 	"weight_linear_ridge_plan",
@@ -2865,6 +2866,25 @@ impl OctofsServer {
 	) -> Result<String, String> {
 		// The retained cohort owner task holds admission through actual publication.
 		weight_artifact::cohort::restore(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Trial a Saved-H Native Weight Cohort",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Opt-in research trial of an existing Q147 cohort against the operator-installed, previously qualified 71433-state BP4 saved-H dataset. Bind complete immutable parent/candidate generations, fixed body/B/terminal/mask provenance and exact original error qualification. Use integer stability bounds for unchanged actions and at most one qualified HIA head/argmax pair for 2048 unresolved rows. Requires a predeclared complete policy SHA and zero-or-two native-call budget. Reuses the original cohort owner, effect fence and request journal; checked failures restore the complete parent through the original inverse backend. Same-key interrupted work is reconciled through that inverse without repeating unknown native calls. Reports incomplete recovery explicitly. No Actor, optimizer, value DP, integer dot oracle, mutable production pointer or quality admission. HIA code-slot generations are not model generations."
+	)]
+	async fn weight_cohort_saved_head_trial(
+		&self,
+		Parameters(params): Parameters<weight_artifact::cohort::saved_head::TrialParams>,
+	) -> Result<String, String> {
+		weight_artifact::cohort::saved_head::trial(params)
 			.await
 			.map_err(|error| error.to_string())
 	}

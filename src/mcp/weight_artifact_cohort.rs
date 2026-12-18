@@ -20,6 +20,9 @@ static WORKERS: OnceLock<Arc<Semaphore>> = OnceLock::new();
 #[path = "weight_artifact_hia_patch.rs"]
 pub mod hia_patch;
 
+#[path = "weight_saved_head.rs"]
+pub mod saved_head;
+
 #[derive(Clone, Debug, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Identity {
