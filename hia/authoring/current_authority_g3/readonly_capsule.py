@@ -303,3 +303,127 @@ class Capsule:
         require(membership(self.root) == self.names, "capsule directory membership changed")
         for name in self.names:
             self.read(name)
+
+
+class _SemanticView:
+    """Read actual copied data between a fixed seal and complete final admission.
+
+    This object grants no execution authority. A trusted, already captured
+    semantic callback must perform the original data relationships. Fixed
+    metadata is checked before that callback; every artifact and every byte
+    actually read is checked again before a successful return.
+    """
+
+    def __init__(self, root, source_sha256):
+        require(type(source_sha256) is str and len(source_sha256) == 64
+                and all(c in "0123456789abcdef" for c in source_sha256),
+                "independently captured complete SOURCE digest required")
+        self.root = Path(root).absolute()
+        self.thread = threading.get_ident()
+        self.active, self.semantic = True, False
+        self.files, self.stamps, self.raw, self.semantic_reads = {}, {}, {}, {}
+        self.names = membership(self.root)
+        require(RESERVED <= set(self.names), "complete explicit capsule metadata required")
+        source_raw = self.read(SOURCE)
+        require(pin(source_raw)["sha256"] == source_sha256, "fixed external SOURCE seal differs")
+        self.source = document(source_raw)
+        require(self.source["schema"] == SCHEMA + ".source"
+                and self.source["live_admission_must_be_performed_by_collector"] is True
+                and self.source["offline_capsule_does_not_grant_execution"] is True,
+                "explicit offline source scope differs")
+        artifacts_raw, origins_raw = self.read(ARTIFACTS), self.read(ORIGINS)
+        require(pin(artifacts_raw) == self.source["artifact_inventory"]
+                and pin(origins_raw) == self.source["physical_origins"],
+                "inner producer or physical-origin inventory changed")
+        artifacts, origins = document(artifacts_raw), document(origins_raw)
+        require(artifacts["schema"] == SCHEMA + ".artifacts"
+                and origins["schema"] == SCHEMA + ".physical-origins"
+                and origins["original_physical_identities_claimed_for_copies"] is False,
+                "explicit copied-artifact provenance scope differs")
+        self.artifacts, self.origins = artifacts["files"], origins["files"]
+        require(type(self.artifacts) is dict and type(self.origins) is dict
+                and set(self.names) == set(self.artifacts) | RESERVED,
+                "complete copied artifact domain differs")
+        container = document(self.read(CAPTURE))
+        require(container["schema"] == SCHEMA
+                and container["source_contract_sha256"] == source_sha256,
+                "outer capture source selection differs")
+        self.semantic = True
+
+    def check(self):
+        require(self.active and threading.get_ident() == self.thread,
+                "semantic capsule is closed or belongs to another thread")
+
+    def read(self, name):
+        self.check()
+        name = relative(name)
+        require(name in self.names, "file is outside the capsule")
+        raw, stamp = regular(self.root / name)
+        row = file_row(raw, stamp)
+        require(name not in self.files or (self.files[name] == row
+                and self.stamps[name] == stamp and self.raw[name] == raw),
+                "semantic capsule bytes or physical identity changed")
+        self.files[name], self.stamps[name], self.raw[name] = row, stamp, raw
+        if self.semantic:
+            self.semantic_reads[name] = self.semantic_reads.get(name, 0) + 1
+        return raw
+
+    def read_path(self, path):
+        self.check()
+        path = Path(path).absolute()
+        require(path.is_relative_to(self.root), "semantic read escaped the capsule")
+        return self.read(path.relative_to(self.root).as_posix())
+
+    def finish(self, complete):
+        self.check()
+        require(type(complete) is Capsule and complete.root == self.root
+                and complete.names == self.names, "complete final capsule differs")
+        for name, raw in self.raw.items():
+            require(complete.read(name) == raw and complete.stamps[name] == self.stamps[name],
+                    "semantic inputs changed before complete final admission")
+        complete.recheck()
+
+    def observation(self):
+        return {"actual_semantic_reads": dict(self.semantic_reads),
+                "actual_semantic_artifact_reads": sum(count for name, count
+                    in self.semantic_reads.items() if name not in RESERVED),
+                "retained_actual_read_bytes": sum(len(raw) for raw in self.raw.values())}
+
+
+def read_semantics(root, source_sha256, action, *, observation):
+    """Run a captured pure reader and return only after complete byte admission.
+
+    The original reader exception is propagated unchanged. A refusal records
+    which layer actually refused, rather than treating a seal failure as a
+    demonstration that the original semantic invariant was reached.
+    """
+    require(type(observation) is dict and not observation and callable(action),
+            "fresh semantic observation and a captured reader callback required")
+    view, layer = None, "fixed-metadata"
+    observation.update(status="INCOMPLETE", execution_authority_granted=False,
+                       callback_semantics_qualified_by_this_helper=False)
+    try:
+        view = _SemanticView(root, source_sha256)
+        observation["fixed_metadata_admitted"] = True
+        layer = "semantic-reader"
+        result = action(view)
+        require(any(name not in RESERVED for name in view.semantic_reads),
+                "semantic reader did not read an actual artifact")
+        observation["semantic_callback_completed"] = True
+        layer = "complete-capsule"
+        complete = Capsule(root, source_sha256)
+        layer = "semantic-input-readback"
+        view.finish(complete)
+        observation.update(status="PASS", complete_capsule_admitted=True,
+                           complete_actual_semantic_inputs_rechecked=True,
+                           **view.observation())
+        return result
+    except BaseException as exception:
+        observation.update(status="REFUSED", refusal_layer=layer,
+                           exception_type=type(exception).__name__)
+        if view is not None:
+            observation.update(view.observation())
+        raise
+    finally:
+        if view is not None:
+            view.active = False
