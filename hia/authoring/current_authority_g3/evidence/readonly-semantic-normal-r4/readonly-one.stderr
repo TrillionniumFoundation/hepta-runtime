@@ -1,0 +1,26 @@
+Traceback (most recent call last):
+  File "<string>", line 5, in <module>
+    exec(compile(r,p,"exec",dont_inherit=True),{"__name__":"__main__","__file__":p})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantic-fe512d82-9faeab9b-r4/semantic-reader.py", line 863, in <module>
+    if __name__=='__main__': main()
+                             ~~~~^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantic-fe512d82-9faeab9b-r4/semantic-reader.py", line 857, in main
+    else:result=driver.read_capture(args.capture,args.capture/'source',args.source_sha256)
+                ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantic-fe512d82-9faeab9b-r4/semantic-reader.py", line 807, in read_capture
+    return self.capsule.read_semantics(capture,pins_sha,action,observation=observation)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-capture-fe512d82-new-origin-r3/capture/collector-source/readonly_capsule.py", line 409, in read_semantics
+    result = action(view)
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantic-fe512d82-9faeab9b-r4/semantic-reader.py", line 803, in action
+    result=state.evaluate()
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantic-fe512d82-9faeab9b-r4/semantic-reader.py", line 545, in evaluate
+    self.cohorts(); composition=self.composition(); self.source_views()
+                                ~~~~~~~~~~~~~~~~^^
+  File "/home/qq/hia-current-service-a205-v2/readonly-semantic-fe512d82-9faeab9b-r4/semantic-reader.py", line 392, in composition
+    self.artifact = q.composition_artifacts(self.root/'cache-source',self.root/'build',graph,pin(self.cache.cold)['sha256'])
+                    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<whole-captured-cache-qualification-functions>", line 196, in composition_artifacts
+  File "<whole-captured-cache-qualification-functions>", line 87, in require
+ValueError: authority evidence: fixed native profile or compiler differs

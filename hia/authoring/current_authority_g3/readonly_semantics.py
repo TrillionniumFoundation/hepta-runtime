@@ -86,12 +86,18 @@ def derive(raw, edits, unchanged=()):
         require(inverse.count(after) == 1, 'complete reader inverse is ambiguous')
         inverse = inverse.replace(after, before)
     require(inverse.encode() == raw, 'complete original reader source inverse differs')
-    def body(value, name):
-        rows = [node for node in ast.parse(value).body if isinstance(node, ast.FunctionDef) and node.name == name]
-        require(len(rows) == 1, 'one original semantic function required: ' + name)
-        return ast.dump(rows[0], include_attributes=False)
-    require(all(body(raw, name) == body(text, name) for name in unchanged),
-            'an unchanged original semantic function differs')
+    if unchanged:
+        def bodies(value):
+            result={}
+            for node in ast.parse(value).body:
+                if isinstance(node,ast.FunctionDef):result.setdefault(node.name,[]).append(node)
+            return result
+        old,new=bodies(raw),bodies(text)
+        for name in unchanged:
+            require(len(old.get(name,()))==len(new.get(name,()))==1,
+                    'one original semantic function required: '+name)
+            require(ast.dump(old[name][0],include_attributes=False)==ast.dump(new[name][0],include_attributes=False),
+                    'an unchanged original semantic function differs')
     return text.encode(), {'original': pin(raw), 'current': pin(text.encode()), 'edits': edits,
         'whole_original_byte_inverse_exact': True, 'complete_unchanged_functions': list(unchanged)}
 
@@ -129,6 +135,36 @@ def cold_directory_projection(raw):
     require(ast.dump(old, include_attributes=False) == ast.dump(new, include_attributes=False),
             'directory projection changed another original reader body')
     return projected, proof
+
+
+def authority_identity_projection(raw, packer, provenance):
+    """Bind two identity declarations to the fully reconstructed cache cohort.
+
+    The old cache test source updated its profile digest, but never called its
+    separate composition reader. That reader's two other identity declarations
+    still name the historical packer and provenance. Preserve that old source
+    and every complete function; explicitly derive only these two constants
+    from bytes already admitted by the complete twelve-producer cache reader.
+    """
+    require(type(packer) is bytes and packer and type(provenance) is bytes and provenance,
+            'complete actual packer and provenance bytes required')
+    tree=ast.parse(raw);edits=[]
+    for name,value in (('PACKER_SHA',packer),('PROVENANCE_SHA',provenance)):
+        declarations=[n for n in tree.body if isinstance(n,ast.Assign) and len(n.targets)==1
+                      and isinstance(n.targets[0],ast.Name) and n.targets[0].id==name]
+        require(len(declarations)==1,'one complete original identity declaration required: '+name)
+        old=ast.literal_eval(declarations[0].value)
+        require(type(old) is str and re.fullmatch('[0-9a-f]{64}',old),
+                'canonical original identity digest required')
+        before=ast.get_source_segment(raw.decode(),declarations[0])
+        after=name+' = '+json.dumps(pin(value)['sha256'])
+        require(before!=after,'identity projection must declare an actual historical difference')
+        edits.append((before,after))
+    unchanged=tuple(n.name for n in tree.body if isinstance(n,ast.FunctionDef))
+    projected,proof=derive(raw,edits,unchanged)
+    proof.update(actual_complete_packer=pin(packer),actual_complete_provenance=pin(provenance),
+                 source_view_bytes_unchanged=True,all_complete_original_function_asts_exact=True)
+    return projected,proof
 
 
 class SemanticEvidence:
@@ -319,13 +355,18 @@ class SemanticEvidence:
         require(all(ast.dump(node(raw,name),include_attributes=False) ==
                     ast.dump(node(original,name),include_attributes=False) for name in retained),
                 'complete original authority semantic functions changed')
+        packer=self.cache.source_view['native/authority_packer.hepta']
+        provenance=self.cache.source_view['native/authority_packer_provenance.json']
+        require(packer==self.cache.packer_source and provenance==encoded(self.cache.provenance),
+                'actual fully reconstructed cache packer or provenance differs')
+        projected,identity_relation=authority_identity_projection(raw,packer,provenance)
         entropy = self.driver.entropy
         namespace = {'Counter':Counter,'Path':Path,'gzip':gzip,'hashlib':hashlib,'json':json,
             're':re,'struct':struct,'tomllib':tomllib,'HEPTA_COMMIT':self.metadata['hepta_source']['commit'],
             'validate_authority_layout':self.driver.layout.validate_authority_layout,
             'completion':entropy.completion,'digest':entropy.digest,'inspect_elf':entropy.inspect_elf,
             'native_receipt':entropy.native_receipt,'object_at':self.document,'read':self.read}
-        nodes = [n for n in ast.parse(raw).body if isinstance(n,(ast.Assign,ast.AnnAssign,ast.FunctionDef))]
+        nodes = [n for n in ast.parse(projected).body if isinstance(n,(ast.Assign,ast.AnnAssign,ast.FunctionDef))]
         exec(compile(ast.Module(body=copy.deepcopy(nodes),type_ignores=[]),
                      '<whole-captured-cache-qualification-functions>', 'exec', dont_inherit=True),namespace)
         q = types.SimpleNamespace(**namespace)
@@ -336,6 +377,7 @@ class SemanticEvidence:
             'original':pin(original),'actual_cache_source':pin(raw),
             'complete_unchanged_functions':{name:pin(ast.get_source_segment(original.decode(),node(original,name)).encode()) for name in retained},
             'source_view_complete_original_inverse':self.cache.view_relations['qualification_profile'],
+            'offline_current_member_identity_projection':identity_relation,
             'compiled_member_boundary':'all twelve actual cold producers plus exact compatibility copies',
             'single_cold_image_identity_scope':'actual-twelve-cold-b3-cache-members-only'}
         return q

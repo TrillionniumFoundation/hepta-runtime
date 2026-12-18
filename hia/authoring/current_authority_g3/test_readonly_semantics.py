@@ -303,4 +303,63 @@ class CanonicalDirectoryProjectionTests(unittest.TestCase):
             program.cold_directory_projection(changed)
 
 
+class AuthorityIdentityProjectionTests(unittest.TestCase):
+    def source(self):
+        return (b'PACKER_SHA = "'+b'1'*64+b'"\nPROVENANCE_SHA = "'+b'2'*64+
+                b'"\nPROFILE_SHA = "'+b'3'*64+b'"\n'+
+                b'def first(value):\n    return value == PACKER_SHA\n'+
+                b'def second(value):\n    return value == PROVENANCE_SHA\n')
+
+    def test_two_actual_identity_constants_and_all_function_bodies(self):
+        raw=self.source();out,proof=program.authority_identity_projection(raw,b'whole packer',b'whole provenance')
+        module=program.captured('_fixture_identity','/fixture/identity.py',out)
+        self.assertTrue(module.first(program.pin(b'whole packer')['sha256']))
+        self.assertTrue(module.second(program.pin(b'whole provenance')['sha256']))
+        self.assertEqual(module.PROFILE_SHA,'3'*64)
+        self.assertEqual(proof['complete_unchanged_functions'],['first','second'])
+        restored=out
+        for before,after in reversed(proof['edits']):restored=restored.replace(after.encode(),before.encode())
+        self.assertEqual(restored,raw)
+        self.assertTrue(proof['all_complete_original_function_asts_exact'])
+
+    def test_missing_duplicate_or_nonliteral_declaration_is_rejected(self):
+        for raw in (self.source().replace(b'PACKER_SHA =',b'OTHER ='),
+                    self.source()+b'PACKER_SHA = "'+b'4'*64+b'"\n',
+                    self.source().replace(b'"'+b'1'*64+b'"',b'function()')):
+            with self.subTest(raw=raw[:80]),self.assertRaises((ValueError,TypeError)):
+                program.authority_identity_projection(raw,b'packer',b'provenance')
+
+    def test_noncanonical_original_digest_is_rejected(self):
+        with self.assertRaisesRegex(ValueError,'canonical original identity'):
+            program.authority_identity_projection(self.source().replace(b'1'*64,b'1'*63),b'p',b'v')
+
+    def test_incomplete_or_nonbytes_actual_source_is_rejected(self):
+        for packer,provenance in ((b'',b'v'),(b'p',b''),('p',b'v'),(b'p','v')):
+            with self.subTest(packer=packer,provenance=provenance),self.assertRaisesRegex(ValueError,'complete actual'):
+                program.authority_identity_projection(self.source(),packer,provenance)
+
+    def test_original_source_is_not_relabelled_as_already_current(self):
+        raw=self.source().replace(b'1'*64,program.pin(b'p')['sha256'].encode())
+        with self.assertRaisesRegex(ValueError,'actual historical difference'):
+            program.authority_identity_projection(raw,b'p',b'v')
+
+    def test_function_inverse_checks_parse_each_complete_document_once(self):
+        raw=b'identity = 1\n'+b''.join(('def f'+str(i)+'(x):\n    return x + '+str(i)+'\n').encode() for i in range(50))
+        with mock.patch.object(program.ast,'parse',wraps=ast.parse) as parsing:
+            _,proof=program.derive(raw,[('identity = 1','identity = 2')],tuple('f'+str(i) for i in range(50)))
+        self.assertEqual(parsing.call_count,2)
+        self.assertEqual(len(proof['complete_unchanged_functions']),50)
+
+    def test_missing_or_duplicate_named_function_still_refused(self):
+        for raw in (b'identity = 1\n',b'identity = 1\ndef f():return 1\ndef f():return 1\n'):
+            with self.subTest(raw=raw),self.assertRaisesRegex(ValueError,'one original semantic function'):
+                program.derive(raw,[('identity = 1','identity = 2')],('f',))
+
+    def test_unnamed_complete_text_inverse_does_not_gain_a_python_requirement(self):
+        raw=b'whole non-Python: old value\n'
+        out,proof=program.derive(raw,[('old value','new value')])
+        self.assertEqual(out,b'whole non-Python: new value\n')
+        self.assertEqual(proof['complete_unchanged_functions'],[])
+
+
 if __name__=='__main__':unittest.main()
