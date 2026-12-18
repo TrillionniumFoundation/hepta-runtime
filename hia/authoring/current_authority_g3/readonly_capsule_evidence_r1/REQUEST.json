@@ -1,0 +1,15 @@
+{
+  "host": "ai395",
+  "executable": "/usr/bin/python3",
+  "args": [
+    "-I",
+    "-B",
+    "-c",
+    "import hashlib,os,stat,sys\np=\"/home/qq/hia-current-service-a205-v2/readonly-capsule-controls-r1-driver.py\"\nfd=os.open(p,os.O_RDONLY|os.O_CLOEXEC|os.O_NOFOLLOW|os.O_NONBLOCK)\ntry:\n s=os.fstat(fd)\n if not stat.S_ISREG(s.st_mode) or s.st_nlink!=1: raise ValueError(\"driver kind\")\n raw=b\"\"\n while True:\n  b=os.read(fd,65536)\n  if not b: break\n  raw+=b\n if len(raw)!=4300 or hashlib.sha256(raw).hexdigest()!=\"167ce8411215cf816ae4cfe126ee6195c5c5a262d3a3ae7ef4b26ef67f4faa96\" or s!=os.fstat(fd) or s!=os.stat(p,follow_symlinks=False): raise ValueError(\"driver bytes or identity\")\nfinally: os.close(fd)\nsys.argv=[p]\nexec(compile(raw,p,\"exec\",dont_inherit=True),{\"__name__\":\"__main__\",\"__file__\":p})\n"
+  ],
+  "cwd": "/home/qq/hia-current-service-a205-v2",
+  "idempotency_key": "a205-readonly-capsule24-source-controls-r1",
+  "cpu_quota_percent": 100,
+  "memory_max_bytes": 536870912,
+  "timeout_seconds": 60
+}
