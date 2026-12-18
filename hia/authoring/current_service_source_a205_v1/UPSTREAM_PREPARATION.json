@@ -1,0 +1,175 @@
+{
+  "actual_adapter_replay": {
+    "native_execution_qualified": false,
+    "outputs": {
+      "authoring/public_hia_service_current/docs/HIA_MCP_SEALED_CONFIG_BOOTSTRAP_V1.json": {
+        "bytes": 3152,
+        "sha256": "b41a5e99254c0b7b9a529d91e0a51d1d846d5deed7fac46e9486935373e602af"
+      },
+      "authoring/public_hia_service_current/examples/hia_bootstrap/mcp_service_sealed_config_bootstrap_v1.hepta": {
+        "bytes": 122143,
+        "sha256": "aca98c141c20d8b397897955699319a98912aea9933ab1acb8cb1bb1bfa08ca7"
+      },
+      "native/mcp_service_inherited_controller_state_current_v1.composition.json": {
+        "bytes": 2254,
+        "sha256": "003efab80f0629921f4840cce1dc1f3948d1251ca4624511498d5153629166be"
+      },
+      "native/mcp_service_inherited_controller_state_current_v1.hepta": {
+        "bytes": 83674,
+        "sha256": "7546d8cdcc010056ace0c3817ab6a08eb82fd728ffd29d3552d4a6f920387c6c"
+      },
+      "native/mcp_service_inherited_controller_state_current_v1.pseudo": {
+        "bytes": 15081,
+        "sha256": "17a9f176c37132b8bd4b4d15014f03a4790f1110209a967b85763abaf37050a1"
+      }
+    },
+    "schema": "hepta.runtime.current-service-adapter-replay.v1",
+    "source_reproduced": true
+  },
+  "adaptations": {
+    "authoring/public_hia_worker_v1/author_inherited_state.py": {
+      "changed_declarations": [
+        "NAME",
+        "PINS",
+        "PROFILE"
+      ],
+      "current": {
+        "bytes": 9076,
+        "sha256": "2b9e04fb5350383b5a45dc4114b24a7e8639b70440cd9710524c4f1de3b6a165"
+      },
+      "current_input_pins": {
+        "examples/hia_bootstrap/mcp_service_state.hepta": [
+          73111,
+          "c360aa6212cc4feaa5c5dd4f58e6108aaba741e0f615c44534448b1939c141a3"
+        ],
+        "tools/generate_hia_mcp_service.py": [
+          7727,
+          "511071190dfbe549f3b260499120169ff3e83b2b5f03ec0fc73b60f9a2156403"
+        ],
+        "tools/generate_hia_mcp_service_owner_common.py": [
+          19174,
+          "1b9a1aeabad4db914fac1630539e4bfe36402af2fc6361b90a644f38db6cae4c"
+        ],
+        "tools/generate_hia_mcp_service_state.py": [
+          8284,
+          "27ef4570924c7400a7be9b886ed9ee656fec46ac0e06f7c099177afb7b0617ed"
+        ],
+        "tools/hia_mcp_service_syscalls.S": [
+          9246,
+          "794187f787dd28b6231f1cc7a16340b6eb6c992aa8b0371238d9ef9494c767a2"
+        ]
+      },
+      "original": {
+        "bytes": 8886,
+        "sha256": "481d051307286d0f9cc243286cd695d101a3d9e2d984e238fa429193b0117b43"
+      },
+      "original_input_pins": {
+        "examples/hia_bootstrap/mcp_service_state.hepta": [
+          73111,
+          "c360aa6212cc4feaa5c5dd4f58e6108aaba741e0f615c44534448b1939c141a3"
+        ],
+        "tools/generate_hia_mcp_service.py": [
+          7459,
+          "54eec4c690e15723cdc0e5ec692e442e5b9b3eb911e1bdcda026b19ddacc5e55"
+        ],
+        "tools/generate_hia_mcp_service_owner_common.py": [
+          19174,
+          "1b9a1aeabad4db914fac1630539e4bfe36402af2fc6361b90a644f38db6cae4c"
+        ],
+        "tools/generate_hia_mcp_service_state.py": [
+          8284,
+          "27ef4570924c7400a7be9b886ed9ee656fec46ac0e06f7c099177afb7b0617ed"
+        ],
+        "tools/hia_mcp_service_syscalls.S": [
+          9246,
+          "794187f787dd28b6231f1cc7a16340b6eb6c992aa8b0371238d9ef9494c767a2"
+        ]
+      },
+      "whole_original_author_inverse_exact": true
+    },
+    "tools/generate_hia_mcp_service_sealed_config.py": {
+      "changed_declarations": [
+        "BASE_SOURCE",
+        "PINS",
+        "PROFILE"
+      ],
+      "current": {
+        "bytes": 11360,
+        "sha256": "7a0c84a92a2850a0f75a39acee828074e169bfd1a0eac0ba274ac6f29ebf1593"
+      },
+      "current_input_pins": {
+        "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json": [
+          349477,
+          "96718468897a64b9518bb886ce846f23319c9f446d4f87f97e67d57607abe771"
+        ],
+        "examples/hia_bootstrap/mcp_service_bootstrap.hepta": [
+          102699,
+          "9c26d34e25ac5c1adef638939302bd3bab2c3ca512f0055ef713c70df27df33c"
+        ],
+        "tools/generate_hia_mcp_service.py": [
+          7727,
+          "511071190dfbe549f3b260499120169ff3e83b2b5f03ec0fc73b60f9a2156403"
+        ],
+        "tools/generate_hia_mcp_service_bootstrap.py": [
+          11237,
+          "f6d002e28312779a98523f266d37bce0689e0b361e30fe5511ec072535c5d86d"
+        ],
+        "tools/generate_hia_mcp_service_owner_common.py": [
+          19174,
+          "1b9a1aeabad4db914fac1630539e4bfe36402af2fc6361b90a644f38db6cae4c"
+        ],
+        "tools/hia_mcp_service_syscalls.S": [
+          9246,
+          "794187f787dd28b6231f1cc7a16340b6eb6c992aa8b0371238d9ef9494c767a2"
+        ]
+      },
+      "original": {
+        "bytes": 11088,
+        "sha256": "da4d0967097d26bb17e1933d683e20abba7db5a6d12652ce083ba2a14f8385ef"
+      },
+      "original_input_pins": {
+        "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json": [
+          233995,
+          "faa057a2318d88a0b4cd296f3eaf315c3a1dbbfd98909dc63c8bfa78a8398e74"
+        ],
+        "examples/hia_bootstrap/mcp_service_bootstrap.hepta": [
+          102699,
+          "667690ea25b160d25450db6aba4d67e6a776a75f3c5f9cdca4f52fcdfc875bc3"
+        ],
+        "tools/generate_hia_mcp_service.py": [
+          7459,
+          "54eec4c690e15723cdc0e5ec692e442e5b9b3eb911e1bdcda026b19ddacc5e55"
+        ],
+        "tools/generate_hia_mcp_service_bootstrap.py": [
+          11237,
+          "f6d002e28312779a98523f266d37bce0689e0b361e30fe5511ec072535c5d86d"
+        ],
+        "tools/generate_hia_mcp_service_owner_common.py": [
+          19174,
+          "1b9a1aeabad4db914fac1630539e4bfe36402af2fc6361b90a644f38db6cae4c"
+        ],
+        "tools/hia_mcp_service_syscalls.S": [
+          9246,
+          "794187f787dd28b6231f1cc7a16340b6eb6c992aa8b0371238d9ef9494c767a2"
+        ]
+      },
+      "whole_original_author_inverse_exact": true
+    }
+  },
+  "hepta_source": {
+    "commit": "b8fa324d4d10c3b9baa4daba6db27daba1842e60",
+    "tree": "54a601df95b719fc1aa5aa89f2d484961c791718"
+  },
+  "native_execution_qualified": false,
+  "original_profile_unchanged": true,
+  "production_activated": false,
+  "schema": "hepta.runtime.current-service-source-preparation.v1",
+  "source_contract": {
+    "bytes": 45541,
+    "sha256": "55e2c22146d22365311df6e27f2c97d5ced3b0202b9f6200ea29c98ec2b1badf"
+  },
+  "source_manifest": {
+    "bytes": 47995,
+    "sha256": "6ef63e0b7a6cf0e74cb1e04895ce544522c2cd1e16c04d01e43fc4d48716a9a4"
+  }
+}
