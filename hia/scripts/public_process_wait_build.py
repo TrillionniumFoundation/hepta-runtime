@@ -112,12 +112,37 @@ def extend_adapter(root, previous):
     return prepared(root, previous)["combined.S"].decode()
 
 
+def load_current_custody(build):
+    """Execute only the captured adapter bytes in the admitted Runtime tree."""
+    import public_current_member_compiler as current
+    require(type(build) is current.CurrentPublicCompiler and build._v2 is True,
+            "current component requires the admitted CurrentPublicCompiler")
+    build._recheck()
+    relative = "scripts/public_current_build_custody.py"
+    path = build.runtime / relative
+    raw = current.read(path)
+    require(current.pin(raw) == build.binding["sources"].get(relative),
+            "current custody executable source is not bound to Runtime")
+    module = types.ModuleType("captured_current_build_custody")
+    module.__file__ = str(path)
+    exec(compile(raw, str(path), "exec", dont_inherit=True), module.__dict__)
+    require(module.SELF == relative and module.SOURCE_BYTES == raw
+            and current.read(path) == raw,
+            "current custody captured executable source changed")
+    build._recheck()
+    return module
+
+
 def build_dependencies(root, build, folder, images, members):
     """Freshly compile 47 private images; retain the three selected direct owners."""
     root = Path(root).resolve(strict=True)
     area = folder / "public-observation-images"
     area.mkdir(mode=0o700)
     inputs = {}
+    current_owner = getattr(build, "_v2", False)
+    if current_owner:
+        current_custody = load_current_custody(build)
+        current_fields = current_custody.compiler_fields(build)
 
     def capture(path):
         path = Path(path).resolve(strict=True)
@@ -134,6 +159,8 @@ def build_dependencies(root, build, folder, images, members):
     capture(root / W / "integrate_source.py")
     capture(root / TABLE)
     capture(root / "native/runtime_mcp_sources.json")
+    if current_owner:
+        capture(current_custody.adapter_source(build))
     modules, groups, slots, interfaces = process_table(root)
     for interface in interfaces:
         capture(root / P / interface)
@@ -159,6 +186,11 @@ def build_dependencies(root, build, folder, images, members):
                                      standalone=None, buffer_profile="history.v1")
         metadata_raw = capture(manifest)
         metadata = json.loads(metadata_raw)
+        if current_owner:
+            admitted = current_custody.admit_member(build, manifest)
+            require(admitted.metadata == metadata, "current observation member changed after admission")
+            for path in admitted.input_paths:
+                capture(path)
         image = (manifest.parent / metadata["image"]).resolve(strict=True)
         source_copy = (manifest.parent / metadata["source"]).resolve(strict=True)
         require(image.is_relative_to(manifest.parent) and source_copy.is_relative_to(manifest.parent),
@@ -167,18 +199,20 @@ def build_dependencies(root, build, folder, images, members):
         require(capture(source_copy) == raw and metadata["source_sha256"] == pin(raw)["sha256"]
                 and metadata["image_sha256"] == pin(image_raw)["sha256"]
                 and metadata["compiler_commit"] == build.identity["commit"]
-                and metadata["compiler_sha256"] == build.compiler_sha256
+                and (current_owner or metadata["compiler_sha256"] == build.compiler_sha256)
                 and metadata.get("buffer_profile") == "history.v1"
                 and metadata.get("standalone") is None,
                 "complete observation source/compiler/image/profile binding differs: " + name)
         if name in direct:
             require(images[direct[name]].resolve(strict=True) == image,
                     "normal direct image differs from the observation table")
-        capture(manifest.parent / "build.json")
+        capture(admitted.build_receipt if current_owner else manifest.parent / "build.json")
         components[name] = {"source_path": relative, "source": pin(raw),
             "manifest": str(manifest), "manifest_identity": pin(metadata_raw),
             "image": str(image), "image_identity": pin(image_raw),
             "fresh_private_compile": name not in direct, "direct_member": direct.get(name)}
+        if current_owner:
+            components[name]["current_member_custody"] = admitted.custody
         actual_images["observation_" + name] = image
     require(len(components) == 50 and sum(row["fresh_private_compile"] for row in components.values()) == 47,
             "complete observation component count differs")
@@ -186,7 +220,8 @@ def build_dependencies(root, build, folder, images, members):
     require(all(pin(read(Path(path))) == expected for path, expected in inputs.items()),
             "observation input changed before terminal construction readback")
     report = {"schema": "hepta.runtime.current-public-process-wait-images.v1", "status": "NATIVE_BUILD_PASS",
-        "compiler": build.identity, "compiler_image_sha256": build.compiler_sha256,
+        "compiler": build.identity,
+        **(current_fields if current_owner else {"compiler_image_sha256": build.compiler_sha256}),
         "source_binding": pin(capture(root / "native/runtime_mcp_sources.json")),
         "retained_table": TABLE_PIN, "components": components, "wait_source_relation": successor,
         "groups": [{"name": name, "start": start, "members": list(members)} for name, start, members in groups],
@@ -195,6 +230,8 @@ def build_dependencies(root, build, folder, images, members):
         "fresh_private_compiles": 47, "runtime_hia_image_instances": 47,
         "direct_member_images": direct, "inputs": inputs, "all_inputs_terminal_reread": True,
         "public_route_qualified": False, "whole_runtime_qualified": False, "production_activated": False}
+    if current_owner:
+        current_custody.check_compiler_fields(build, report)
     path = area / "CONSTRUCTION.json"
     path.write_bytes(encoded(report))
     report["construction"] = {"path": str(path), **pin(read(path))}
@@ -203,8 +240,13 @@ def build_dependencies(root, build, folder, images, members):
 
 def recheck_dependencies(build, report):
     build._recheck()
+    current_owner = getattr(build, "_v2", False)
+    if current_owner:
+        current_custody = load_current_custody(build)
+        current_custody.check_compiler_fields(build, report)
     require(report["status"] == "NATIVE_BUILD_PASS"
-            and report["compiler"] == build.identity and report["compiler_image_sha256"] == build.compiler_sha256
+            and report["compiler"] == build.identity
+            and (current_owner or report["compiler_image_sha256"] == build.compiler_sha256)
             and report["process_image_entries"] == 57 and len(report["components"]) == 50,
             "observation construction identity differs")
     for path, expected in report["inputs"].items():
