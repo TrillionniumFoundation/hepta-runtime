@@ -626,3 +626,24 @@ fn controller_state_identity_requires_the_actual_filesystem_owner() {
 	);
 	assert_eq!(std::fs::read_dir(&state).unwrap().count(), 0);
 }
+
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+#[test]
+fn support_installation_identity_is_optional_and_changes_the_runtime_policy() {
+	let original = digest_fixture();
+	assert!(original.weight_reachability_hia.is_none());
+	let old = InstalledRuntimeConfig::new(original.clone()).policy_digest().unwrap();
+	let mut configured = original;
+	configured.weight_reachability_hia = Some(crate::mcp::weight_reachability::Installation {
+		profile_path: "/synthetic/support/profile.json".into(),
+		profile_sha256: "ab".repeat(32),
+		kernel_path: "/synthetic/support/kernel.so".into(),
+	});
+	configured.validate().unwrap();
+	let first = InstalledRuntimeConfig::new(configured.clone()).policy_digest().unwrap();
+	assert_ne!(first, old);
+	configured.weight_reachability_hia.as_mut().unwrap().profile_sha256 = "cd".repeat(32);
+	assert_ne!(InstalledRuntimeConfig::new(configured.clone()).policy_digest().unwrap(), first);
+	configured.weight_reachability_hia.as_mut().unwrap().kernel_path = "relative.so".into();
+	assert!(configured.validate().is_err());
+}

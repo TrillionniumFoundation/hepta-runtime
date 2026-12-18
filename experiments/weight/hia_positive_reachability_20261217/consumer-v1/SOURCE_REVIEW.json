@@ -1,0 +1,56 @@
+{
+  "schema": "hepta.wsp.cohort-support-consumer.source-review.v1",
+  "base_commit": "28687436fc90bffbd310e0113d62fd94f780e885",
+  "status": "SOURCE_REVIEW_ONLY_NOT_COMPILED_OR_EXECUTED",
+  "source_scope": "Actual Rust MCP method, optional operator installation, existing cohort full readbacks and trusted loader reuse, fixed qualified HIA support ABI.",
+  "qualified_kernel_sha256": "6a57e6d469f9608c9be966c7ab629341d19ab6ad4c8f745bcb9f362789a3bab8",
+  "fixed_hia_qualification_commit": "28687436fc90bffbd310e0113d62fd94f780e885",
+  "new_tool": "weight_cohort_reachability",
+  "actions_provenance": "caller_supplied_not_actor_verified",
+  "support_scope": "support_of_supplied_policy",
+  "model_admission": false,
+  "new_actor_calls": 0,
+  "new_quality_samples": 0,
+  "consumer_native_executions": 0,
+  "tests_written_not_run": 8,
+  "existing_patch_owner_implementation_identity_changes": true,
+  "reason": "Three helper visibility changes in weight_artifact_hia_patch.rs reuse the original trusted snapshot/seal checks. The existing owner includes this source in its implementation digest; old completed request keys are not transparently replayable under the new source. Unknown old operations must never be relaunched with a new key.",
+  "unchanged": "Original cohort journal format, backend/profile identity rule, reverse edit algorithm, F32 kernel, immutable publication and source/target model bytes.",
+  "source_files": [
+    {
+      "path": "src/mcp/weight_artifact_hia_patch.rs",
+      "bytes": 13933,
+      "sha256": "d0251934de71503590d53ea7b8ee90a64844ca4f119d5f7fd01cddffb713919c"
+    },
+    {
+      "path": "src/mcp/mod.rs",
+      "bytes": 3661,
+      "sha256": "030b0e3b91f58f0a9fde794093bf5a2eee86b847d6eb3d092692468b9bce3a14"
+    },
+    {
+      "path": "src/mcp/runtime/config.rs",
+      "bytes": 29990,
+      "sha256": "23b4515f58de3f23ec9b466cf4cc832db324bdfbeaa009a32aba781af67895e1"
+    },
+    {
+      "path": "src/mcp/server.rs",
+      "bytes": 192805,
+      "sha256": "33e2652dac312b1ff6ef806a7a4ad172db542bb174761d566fa4ac35d6bd465d"
+    },
+    {
+      "path": "src/mcp/weight_reachability.rs",
+      "bytes": 15490,
+      "sha256": "51faa7a43bf40ccc6eb8e27c43edb00ee5180ee6821271542359f4737a3f3e1a"
+    },
+    {
+      "path": "src/mcp/weight_reachability_tests.rs",
+      "bytes": 6367,
+      "sha256": "7487ec3e50684503c5bd5fd967ad421e29794759914c0ed03612ccdd7405831e"
+    },
+    {
+      "path": "src/mcp/runtime/config_tests.rs",
+      "bytes": 23448,
+      "sha256": "9506f8aac8be6784a0439cdd259b94758e40e375b3880088ab97bb5f14d04ae2"
+    }
+  ]
+}

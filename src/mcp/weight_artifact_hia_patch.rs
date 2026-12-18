@@ -149,7 +149,7 @@ fn rank(word: u32) -> u32 {
 }
 
 #[cfg(target_os = "linux")]
-fn require_memfd_seals(fd: libc::c_int, required: libc::c_int) -> Result<()> {
+pub(crate) fn require_memfd_seals(fd: libc::c_int, required: libc::c_int) -> Result<()> {
 	let observed = unsafe { libc::fcntl(fd, libc::F_GET_SEALS) };
 	if observed < 0 {
 		return Err(std::io::Error::last_os_error().into());
@@ -161,7 +161,7 @@ fn require_memfd_seals(fd: libc::c_int, required: libc::c_int) -> Result<()> {
 }
 
 #[cfg(target_os = "linux")]
-fn read_installed(path: &Path, cap: usize, private: bool) -> Result<Vec<u8>> {
+pub(crate) fn read_installed(path: &Path, cap: usize, private: bool) -> Result<Vec<u8>> {
 	use std::io::Read;
 	use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 	if !path.is_absolute() || path.canonicalize()? != path {
@@ -206,7 +206,7 @@ fn read_installed(path: &Path, cap: usize, private: bool) -> Result<Vec<u8>> {
 }
 
 #[cfg(not(target_os = "linux"))]
-fn read_installed(_path: &Path, _cap: usize, _private: bool) -> Result<Vec<u8>> {
+pub(crate) fn read_installed(_path: &Path, _cap: usize, _private: bool) -> Result<Vec<u8>> {
 	bail!("HIA research patch installation requires Linux")
 }
 
