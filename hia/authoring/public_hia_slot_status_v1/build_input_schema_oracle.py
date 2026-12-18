@@ -19,8 +19,8 @@ def extract(source,name):
     return text
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    for n in ("source","catalog","output","cargo"):p.add_argument("--"+n,type=pathlib.Path,required=True)
-    a=p.parse_args();raw=a.source.read_bytes();catalog=a.catalog.read_bytes()
+    for n in ("source","catalog","lock","output","cargo"):p.add_argument("--"+n,type=pathlib.Path,required=True)
+    a=p.parse_args();raw=a.source.read_bytes();catalog=a.catalog.read_bytes();lock=a.lock.read_bytes()
     need(pin(raw)["sha256"]==SOURCE_SHA and pin(catalog)["sha256"]==CATALOG_SHA,"contract/catalog differs")
     source=raw.decode();parts={name:extract(source,name) for name in FUNCTIONS}
     structs=source[source.index("struct ToolSchemas {"):source.index("\nfn parse_catalog(")]
@@ -71,6 +71,7 @@ fn main()->anyhow::Result<()> {
     out=a.output.resolve();out.mkdir(mode=0o700,parents=True,exist_ok=False);(out/"src").mkdir()
     (out/"src/main.rs").write_text(generated)
     (out/"Cargo.toml").write_text('[package]\nname="hia-input-original-oracle-a205"\nversion="0.1.0"\nedition="2021"\n[dependencies]\nanyhow="1"\nregex="1"\nserde_json="1"\n')
+    (out/"Cargo.lock").write_bytes(lock)
     (out/"catalog.json").write_bytes(catalog)
     for name,body in parts.items():need(extract(generated,name)==body,"original Rust function changed")
     result=subprocess.run([str(a.cargo),"+1.95.0","build","--offline","--release","--jobs","2"],
@@ -78,14 +79,14 @@ fn main()->anyhow::Result<()> {
     (out/"build.stdout").write_bytes(result.stdout);(out/"build.stderr").write_bytes(result.stderr)
     report={"schema":"hepta.runtime.slot-input-original-rust-oracle.v1","source":pin(raw),"catalog":pin(catalog),
         "unchanged_functions":{n:pin(s.encode()) for n,s in parts.items()},"retained_structs":pin(structs.encode()),
-        "generated":pin(generated.encode()),"tests_only":True,"deployed":False,"original_semantics_modified":False,
+        "generated":pin(generated.encode()),"original_dependency_lock":pin(lock),"tests_only":True,"deployed":False,"original_semantics_modified":False,
         "build_returncode":result.returncode,"build_stdout":pin(result.stdout),"build_stderr":pin(result.stderr)}
     if result.returncode==0:
         report["executable"]=pin((out/"target/release/hia-input-original-oracle-a205").read_bytes())
         report["cargo_lock"]=pin((out/"Cargo.lock").read_bytes())
     (out/"REPORT.json").write_text(json.dumps(report,sort_keys=True,indent=2)+"\n")
     print(json.dumps(report,sort_keys=True),flush=True)
-    need(a.source.read_bytes()==raw and a.catalog.read_bytes()==catalog,"oracle sources changed")
+    need(a.source.read_bytes()==raw and a.catalog.read_bytes()==catalog and a.lock.read_bytes()==lock,"oracle sources changed")
     result.check_returncode()
 if __name__=="__main__":main()
 
