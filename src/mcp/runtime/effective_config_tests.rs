@@ -170,6 +170,12 @@ fn effective_config_hia_native_selection_does_not_grant_execution_permission() {
 	let mut config = hia_config();
 	let host = config.hosts.get_mut("primary").unwrap();
 	host.execution_mode = ExecutionMode::Operator;
+	// Operator fixtures cannot inherit isolated command/path sandbox claims.
+	host.allowed_cwd_prefixes.clear();
+	host.protected_path_prefixes.clear();
+	host.protected_argument_substrings.clear();
+	host.denied_executables.clear();
+	host.allowed_dangerous_executables.clear();
 	host.allow_execute = false;
 	host.allow_write = false;
 	let profile = config.hia_worker.as_mut().unwrap();
