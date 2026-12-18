@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import subprocess
+import types
 
 import public_current_member_compiler as current_api
 
@@ -111,15 +112,126 @@ class CompilerPair:
         for row in records.values():
             json.loads(self.read_record(row), object_pairs_hook=self.helper.unique)
         if manifest["producer_path"] == "recursive-bool-g3":
-            packed, _, captures = self.core.admission.admit_bridge(self.core.context,
+            projection = self.admit_g3_projection(manifest, image)
+            packed, metadata, captures = self.core.admission.admit_bridge(self.core.context,
                 Path(records["bridge"]["path"]).parent, records["bridge"]["sha256"],
                 Path(records["compilation"]["path"]).parent, records["compilation"]["sha256"],
                 self.packer_folder, self.packer_sha)
             self.retained.extend(captures)
             self.helper.require(packed == image, "paired actual HIA bridge image differs")
+            self.helper.require(metadata["source_sha256"] == projection["projected_source"]["sha256"],
+                                "paired actual consumer source differs from the complete projection")
+            result["complete_original_source_projection"] = projection
         else:
             result["complete_cold_producer"] = self.admit_cold_inner(manifest, image)
         return result
+
+    def projection_adapters(self):
+        """Execute the already captured, same-lineage lowering source bytes."""
+        self.build._recheck()
+        if not hasattr(self, "lowering_adapters"):
+            self.lowering_adapters = {}
+            for name in ("service_word64/project_word64_v1.py",
+                         "service_word64/project_word64_workspace.py",
+                         "service_bulk/project_buffer_fill_range.py"):
+                captured = self.core.adapters[name]
+                row = captured.record()
+                raw = captured.raw
+                self.helper.require(row == self.custody["adapters"][name]
+                                    and current_api.pin(raw) == {key: row[key] for key in ("bytes", "sha256")}
+                                    and self.read_record(row) == raw,
+                                    "paired lowering executable source differs from captured custody")
+                module = types.ModuleType("paired_captured_" + name.replace("/", "_").replace(".", "_"))
+                module.__file__ = row["path"]
+                exec(compile(raw, row["path"], "exec", dont_inherit=True), module.__dict__)
+                self.lowering_adapters[name] = module
+        self.build._recheck()
+        return self.lowering_adapters
+
+    def admit_g3_projection(self, manifest, image):
+        """Reproduce all source lowering before admitting the consumer's image.
+
+        Both transformations execute their captured original adapters, including
+        complete-document inverse checks. No producer file is written or copied.
+        """
+        require, pin = self.helper.require, self.helper.identity
+        records = manifest["producer_receipts"]
+        projection_path = Path(records["projection"]["path"])
+        folder = projection_path.parent
+        consumer = Path(records["compilation"]["path"]).parent
+        require(projection_path.name == "PROJECTION.json"
+                and Path(records["compilation"]["path"]) == folder / "consumer/report.json"
+                and Path(records["bridge"]["path"]) == folder / "bridge/bridge.json",
+                "paired complete projection and producer layout differs")
+        tree = self.core.admission.EvidenceTree(folder, self.core.context.selection)
+        document = lambda path: json.loads(self.read(path), object_pairs_hook=self.helper.unique)
+        for key in ("source", "image"):
+            value = manifest.get(key)
+            require(type(value) is str and Path(value).name == value and value not in ("", ".", ".."),
+                    "paired complete G3 member path differs")
+        source = self.read(folder / manifest["source"])
+        require(0 < len(source) <= 1 << 20 and manifest["source_sha256"] == sha(source)
+                and type(image) is bytes and 0 < len(image) <= 1 << 20
+                and self.read(folder / manifest["image"]) == image and manifest["image_sha256"] == sha(image)
+                and document(folder / "manifest.json") == manifest,
+                "paired complete G3 original source, manifest or published image differs")
+        checked = self.core.assemble_program(source)
+        original = checked.as_dict()
+        adapters = self.projection_adapters()
+        canonical = lambda value: json.dumps(value, sort_keys=True, separators=(",", ":"),
+                                              allow_nan=False).encode()
+        if original["schema"] == "hepta.hia.program.v8":
+            word_checked, word_raw = checked, source
+            word_proof = {"schema": "hepta.runtime.current-service-v8-identity.v1",
+                "profile": "complete-v8-identity.v1", "operation_mapping": [],
+                "original_canonical_document": pin(canonical(original)),
+                "projected_canonical_document": pin(canonical(original)),
+                "complete_original_source_preserved": True,
+                "complete_original_function_bodies_preserved": True}
+        else:
+            require(original["schema"] == "hepta.hia.program.v9", "paired original Core version differs")
+            word_checked, word_proof = adapters["service_word64/project_word64_workspace.py"].project(
+                checked, adapters["service_word64/project_word64_v1.py"])
+            word_raw = self.core.render_assembly(word_checked).encode()
+        require(self.core.assemble_program(word_raw).as_dict() == word_checked.as_dict(),
+                "paired complete word projection round trip differs")
+        fill = adapters["service_bulk/project_buffer_fill_range.py"]
+        lowered, fill_proof = fill.project(word_checked)
+        require(fill.restore(lowered, fill_proof).as_dict() == word_checked.as_dict(),
+                "paired complete fill-to-word inverse differs")
+        projected = (self.core.render_assembly(lowered).encode()
+                     if fill_proof["operation_mapping"] else word_raw)
+        require(0 < len(projected) <= 1 << 20
+                and self.core.assemble_program(projected).as_dict() == lowered.as_dict(),
+                "paired complete fill projection round trip or original byte bound differs")
+        expected = {"schema": "hepta.runtime.current-service-projection.v2",
+            "profile": "ordered-complete-word64-fill-range-workspace.v1",
+            "stages": [{"name": "word64", "source": pin(source), "output": pin(word_raw), "proof": word_proof},
+                       {"name": "fill_range", "source": pin(word_raw), "output": pin(projected), "proof": fill_proof}],
+            "complete_original_document_inverse_exact": True,
+            "all_original_function_effects_unchanged": True,
+            "complete_final_lowered_module_budgets_checked_by_consumer": True,
+            "native_projection_semantics_inherited": False,
+            "original_source": pin(source), "projected_source": pin(projected),
+            "source_identity": self.build.expected_hepta,
+            "compiler_custody_sha256": self.descriptor["pin"]["sha256"],
+            "direct_v9_machine_compilation": False,
+            "lowering_adapters": {name: self.custody["adapters"][name] for name in adapters}}
+        proof_raw = self.read_record(records["projection"])
+        require(canonical(json.loads(proof_raw, object_pairs_hook=self.helper.unique)) == canonical(expected)
+                and self.read(folder / "word64.hepta") == word_raw
+                and self.read(folder / "projected.hepta") == projected
+                and self.read(consumer / "input.hepta") == projected,
+                "paired original source, complete projection proof or actual consumer input differs")
+        tree.recheck()
+        self.retained.append(tree)
+        self.build._recheck()
+        return {"schema": "hepta.runtime.paired-complete-source-projection-readback.v1",
+            "original_source": pin(source), "word64_source": pin(word_raw),
+            "projected_source": pin(projected), "consumer_input": pin(projected),
+            "projection_receipt": pin(proof_raw), "complete_original_document_inverse_rechecked": True,
+            "whole_original_source_inverse_exact": True, "consumer_input_byte_exact": True,
+            "complete_physical_directory_retained": True, "new_native_calls": 0}
 
     def admit_cold_inner(self, manifest, image):
         """Read back the complete original invocation and preserve its contract.
