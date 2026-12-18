@@ -101,6 +101,52 @@ def check_original_pack_buffers(reader_raw, *, read, document, folder, frame,
     return proof
 
 
+ORIGIN_DRIVER_PIN = {'bytes': 8576, 'sha256': '78bf9f08adb6109c40cc00e4048ad6e0fe2c2cbdbb5b9582646efec0dce3d3a7'}
+
+
+def admit_captured_packing_invocation(argv, driver, qualifier, read, driver_root,
+                                     folder, author, runtime_source, compiler_source):
+    """Bind the new explicit origin driver to the actual literal child program.
+
+    This validates an already recorded invocation. It executes no program and
+    accepts no substitute for the subsequent complete producer/buffer readers.
+    """
+    require(type(argv) is list and all(type(value) is str for value in argv)
+            and len(argv) >= 7 and argv[1:4] == ["-I", "-B", "-c"],
+            "complete captured packing argument vector required")
+    require(type(driver) is dict and driver.get("driver_source") == ORIGIN_DRIVER_PIN
+            and pin(read(Path(driver_root) / "DRIVER_SOURCE.py")) == ORIGIN_DRIVER_PIN,
+            "complete explicit-origin packing driver differs")
+    captured = driver.get("actual_captured_qualifier")
+    require(type(captured) is dict and set(captured) == {"path", "bytes", "sha256"}
+            and type(captured["path"]) is str and Path(captured["path"]).is_absolute()
+            and Path(captured["path"]).as_posix() == captured["path"]
+            and ".." not in Path(captured["path"]).parts
+            and captured["path"].endswith("/hia/authoring/current_authority_g3/run_authority.py")
+            and {key: captured[key] for key in ("bytes", "sha256")} == pin(qualifier)
+            and read(Path(driver_root) / "CAPTURED_QUALIFIER.py") == qualifier,
+            "actual captured complete packing qualifier differs")
+    bootstrap = ('import sys\np=' + repr(captured["path"]) + '\nr=' + repr(qualifier)
+        + '\nsys.argv=[p,*sys.argv[1:]]\ng={"__name__":"__main__","__file__":p,"__package__":None,"__spec__":None}\n'
+        + 'exec(compile(r,p,"exec",dont_inherit=True),g)\n')
+    require(argv[1:5] == ["-I", "-B", "-c", bootstrap]
+            and argv[5:7] == ["--role", "packing"],
+            "actual child did not execute the complete captured packing bytes")
+    selected = {"--role": "packing", "--output": str(folder), "--producer-commit": author,
+        "--expected-runtime-commit": runtime_source["commit"],
+        "--expected-runtime-tree": runtime_source["tree"],
+        "--expected-hepta-commit": compiler_source["commit"],
+        "--expected-hepta-tree": compiler_source["tree"]}
+    for name, expected in selected.items():
+        require(argv.count(name) == 1 and argv.index(name) + 1 < len(argv)
+                and argv[argv.index(name) + 1] == expected,
+                "captured packing invocation changed its selected source/output: " + name)
+    return {"mode": "captured-complete-qualifier", "driver": ORIGIN_DRIVER_PIN,
+        "qualifier": pin(qualifier), "captured_qualifier_execution": True,
+        "process_budget_checks_remain_in_original_constructor": True,
+        "native_execution_inferred_from_source": False}
+
+
 class PackingEvidence:
     """Complete readback of one actual current authority packing result."""
     def __init__(self, owner, folder, report_sha256, driver_report, driver_report_sha256,
@@ -148,12 +194,20 @@ class PackingEvidence:
                 and 0 < process["elapsed_seconds"] <= 4801,
                 "actual packing process failed or lost its original budget")
         argv = process["command"]
-        require(type(argv) is list and argv[1:3] == ["-I", "-B"]
-                and argv[3].endswith("/hia/authoring/current_authority_g3/run_authority.py")
-                and argv[4:6] == ["--role", "packing"]
-                and argv[argv.index("--output") + 1] == str(self.folder)
-                and argv[argv.index("--producer-commit") + 1] == expected_author,
-                "actual packing command selected another source or output")
+        if type(argv) is list and len(argv) > 3 and argv[3] == "-c":
+            self.invocation_proof = admit_captured_packing_invocation(
+                argv, driver, self.bound("authoring/current_authority_g3/run_authority.py"),
+                self.read, Path(driver_report).parent, self.folder, expected_author,
+                owner.runtime_tuple, owner.expected_hepta)
+        else:
+            require(type(argv) is list and argv[1:3] == ["-I", "-B"]
+                    and argv[3].endswith("/hia/authoring/current_authority_g3/run_authority.py")
+                    and argv[4:6] == ["--role", "packing"]
+                    and argv[argv.index("--output") + 1] == str(self.folder)
+                    and argv[argv.index("--producer-commit") + 1] == expected_author,
+                    "actual packing command selected another source or output")
+            self.invocation_proof = {"captured_qualifier_execution": False,
+                                     "mode": "retained-pathname-invocation"}
         for stream in ("stdout", "stderr"):
             row = process[stream]
             require(type(row["path"]) is str and Path(row["path"]).name == row["path"],

@@ -1,0 +1,54 @@
+{
+  "native_calls": 0,
+  "old_driver_versions_retained": true,
+  "packing_driver": {
+    "bytes": 8576,
+    "sha256": "78bf9f08adb6109c40cc00e4048ad6e0fe2c2cbdbb5b9582646efec0dce3d3a7"
+  },
+  "packing_reader": {
+    "current": {
+      "bytes": 26199,
+      "sha256": "49ebcd09a9a04158d3d2cd830d5e10a3e9bdb015d23da0506bbdb21d5322eeca"
+    },
+    "edits": [
+      [
+        "class PackingEvidence:\n",
+        "ORIGIN_DRIVER_PIN = {'bytes': 8576, 'sha256': '78bf9f08adb6109c40cc00e4048ad6e0fe2c2cbdbb5b9582646efec0dce3d3a7'}\n\n\ndef admit_captured_packing_invocation(argv, driver, qualifier, read, driver_root,\n                                     folder, author, runtime_source, compiler_source):\n    \"\"\"Bind the new explicit origin driver to the actual literal child program.\n\n    This validates an already recorded invocation. It executes no program and\n    accepts no substitute for the subsequent complete producer/buffer readers.\n    \"\"\"\n    require(type(argv) is list and all(type(value) is str for value in argv)\n            and len(argv) >= 7 and argv[1:4] == [\"-I\", \"-B\", \"-c\"],\n            \"complete captured packing argument vector required\")\n    require(type(driver) is dict and driver.get(\"driver_source\") == ORIGIN_DRIVER_PIN\n            and pin(read(Path(driver_root) / \"DRIVER_SOURCE.py\")) == ORIGIN_DRIVER_PIN,\n            \"complete explicit-origin packing driver differs\")\n    captured = driver.get(\"actual_captured_qualifier\")\n    require(type(captured) is dict and set(captured) == {\"path\", \"bytes\", \"sha256\"}\n            and type(captured[\"path\"]) is str and Path(captured[\"path\"]).is_absolute()\n            and Path(captured[\"path\"]).as_posix() == captured[\"path\"]\n            and \"..\" not in Path(captured[\"path\"]).parts\n            and captured[\"path\"].endswith(\"/hia/authoring/current_authority_g3/run_authority.py\")\n            and {key: captured[key] for key in (\"bytes\", \"sha256\")} == pin(qualifier)\n            and read(Path(driver_root) / \"CAPTURED_QUALIFIER.py\") == qualifier,\n            \"actual captured complete packing qualifier differs\")\n    bootstrap = ('import sys\\np=' + repr(captured[\"path\"]) + '\\nr=' + repr(qualifier)\n        + '\\nsys.argv=[p,*sys.argv[1:]]\\ng={\"__name__\":\"__main__\",\"__file__\":p,\"__package__\":None,\"__spec__\":None}\\n'\n        + 'exec(compile(r,p,\"exec\",dont_inherit=True),g)\\n')\n    require(argv[1:5] == [\"-I\", \"-B\", \"-c\", bootstrap]\n            and argv[5:7] == [\"--role\", \"packing\"],\n            \"actual child did not execute the complete captured packing bytes\")\n    selected = {\"--role\": \"packing\", \"--output\": str(folder), \"--producer-commit\": author,\n        \"--expected-runtime-commit\": runtime_source[\"commit\"],\n        \"--expected-runtime-tree\": runtime_source[\"tree\"],\n        \"--expected-hepta-commit\": compiler_source[\"commit\"],\n        \"--expected-hepta-tree\": compiler_source[\"tree\"]}\n    for name, expected in selected.items():\n        require(argv.count(name) == 1 and argv.index(name) + 1 < len(argv)\n                and argv[argv.index(name) + 1] == expected,\n                \"captured packing invocation changed its selected source/output: \" + name)\n    return {\"mode\": \"captured-complete-qualifier\", \"driver\": ORIGIN_DRIVER_PIN,\n        \"qualifier\": pin(qualifier), \"captured_qualifier_execution\": True,\n        \"process_budget_checks_remain_in_original_constructor\": True,\n        \"native_execution_inferred_from_source\": False}\n\n\nclass PackingEvidence:\n"
+      ],
+      [
+        "        require(type(argv) is list and argv[1:3] == [\"-I\", \"-B\"]\n                and argv[3].endswith(\"/hia/authoring/current_authority_g3/run_authority.py\")\n                and argv[4:6] == [\"--role\", \"packing\"]\n                and argv[argv.index(\"--output\") + 1] == str(self.folder)\n                and argv[argv.index(\"--producer-commit\") + 1] == expected_author,\n                \"actual packing command selected another source or output\")\n",
+        "        if type(argv) is list and len(argv) > 3 and argv[3] == \"-c\":\n            self.invocation_proof = admit_captured_packing_invocation(\n                argv, driver, self.bound(\"authoring/current_authority_g3/run_authority.py\"),\n                self.read, Path(driver_report).parent, self.folder, expected_author,\n                owner.runtime_tuple, owner.expected_hepta)\n        else:\n            require(type(argv) is list and argv[1:3] == [\"-I\", \"-B\"]\n                    and argv[3].endswith(\"/hia/authoring/current_authority_g3/run_authority.py\")\n                    and argv[4:6] == [\"--role\", \"packing\"]\n                    and argv[argv.index(\"--output\") + 1] == str(self.folder)\n                    and argv[argv.index(\"--producer-commit\") + 1] == expected_author,\n                    \"actual packing command selected another source or output\")\n            self.invocation_proof = {\"captured_qualifier_execution\": False,\n                                     \"mode\": \"retained-pathname-invocation\"}\n"
+      ]
+    ],
+    "original": {
+      "bytes": 22631,
+      "sha256": "6d76456bb5c55e0a76631061fa71294b67c8a5c6c057715136f900f5bc18459b"
+    },
+    "whole_original_source_inverse_exact": true
+  },
+  "serial_driver": {
+    "bytes": 8606,
+    "sha256": "ccfe4eead763abb601ab25912c013cfc1f3a45e46bce368fbd9941fa9eca4ec1"
+  },
+  "serial_reader": {
+    "current": {
+      "bytes": 29815,
+      "sha256": "505a0110e6a64be2c6226aead063d53a6f66cfafd135fb90dfd41281a998b1e3"
+    },
+    "edits": [
+      [
+        "READER_PIN = ",
+        "NEW_ORIGIN_DRIVER_PIN = {'bytes': 8606, 'sha256': 'ccfe4eead763abb601ab25912c013cfc1f3a45e46bce368fbd9941fa9eca4ec1'}\nREADER_PIN = "
+      ],
+      [
+        "        require(pin(self.read(path.parent / \"DRIVER_SOURCE.py\")) == driver[\"driver_source\"] == DRIVER_PIN,\n",
+        "        require(pin(self.read(path.parent / \"DRIVER_SOURCE.py\")) == driver[\"driver_source\"]\n                and driver[\"driver_source\"] in (DRIVER_PIN, NEW_ORIGIN_DRIVER_PIN),\n"
+      ]
+    ],
+    "original": {
+      "bytes": 29628,
+      "sha256": "c5fcbe6c17f40293d8afdb41f6219a08ba7793f98796ba9c96f21a29044618a5"
+    },
+    "whole_original_source_inverse_exact": true
+  }
+}

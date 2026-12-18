@@ -26,6 +26,7 @@ ORIGINAL = "authoring/current_authority"
 DRIVER = "authoring/current_authority_g3/run_authority.py"
 READER = REFERENCE + "/" + CASE + "/reader.py"
 DRIVER_PIN = {"bytes": 8600, "sha256": "6f04821e580c6a220a105798f24d59d0a23d493171aeda05b0428ddc0fe65040"}
+NEW_ORIGIN_DRIVER_PIN = {'bytes': 8606, 'sha256': 'ccfe4eead763abb601ab25912c013cfc1f3a45e46bce368fbd9941fa9eca4ec1'}
 READER_PIN = {"bytes": 32033, "sha256": "4e63297590ed184b3a9a440a80fcd073307ce6ba313dc39664c628151c533025"}
 
 
@@ -196,7 +197,8 @@ class SerialEvidence:
                 and driver["original_child_deadline_seconds"] == 60
                 and driver["original_compiler_owner_budgets"] == {"wall": 20, "cpu": 10, "cleanup": 3},
                 "actual serial orchestration tuple, selection, or budgets differ")
-        require(pin(self.read(path.parent / "DRIVER_SOURCE.py")) == driver["driver_source"] == DRIVER_PIN,
+        require(pin(self.read(path.parent / "DRIVER_SOURCE.py")) == driver["driver_source"]
+                and driver["driver_source"] in (DRIVER_PIN, NEW_ORIGIN_DRIVER_PIN),
                 "complete actual serial orchestration source differs")
         qualifier = self.bound(DRIVER)
         captured = driver["actual_captured_qualifier"]

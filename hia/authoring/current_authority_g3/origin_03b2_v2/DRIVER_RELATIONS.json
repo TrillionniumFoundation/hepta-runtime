@@ -1,0 +1,61 @@
+{
+  "packing": {
+    "actual_inner_qualifier_uses_captured_bytes": true,
+    "all_complete_function_asts_exact": true,
+    "current": {
+      "bytes": 8576,
+      "sha256": "78bf9f08adb6109c40cc00e4048ad6e0fe2c2cbdbb5b9582646efec0dce3d3a7"
+    },
+    "edits": [
+      [
+        "CHAIN = '/home/qq/hia-root-a205-cold/current-main-03b2-v1'",
+        "CHAIN = '/home/qq/hia-root-a205-cold/requalified-origin-03b2-a205-v2'"
+      ],
+      [
+        "native/public_hia_service_compiler_03b2_v2.json",
+        "native/public_hia_service_compiler_03b2_requalified_origin_v2.json"
+      ],
+      [
+        "        argv = [PYTHON,'-I','-B',str(author/'hia/authoring/current_authority_g3/run_authority.py'),\n",
+        "        qualifier = author / 'hia/authoring/current_authority_g3/run_authority.py'\n        qualifier_raw = qualifier.read_bytes()\n        assert pin(qualifier_raw) == {'bytes': 16910, 'sha256': 'ceb5f1e9bc210f14029733fd45c08946f688b5761ee58c38731e13603940d2c5'}\n        assert qualifier_raw == subprocess.check_output(['git','--no-replace-objects','-C',str(author),'show',AUTHOR+':hia/authoring/current_authority_g3/run_authority.py'], timeout=30)\n        record['actual_captured_qualifier'] = {'path':str(qualifier), **pin(qualifier_raw)}\n        bootstrap = ('import sys\\np='+repr(str(qualifier))+'\\nr='+repr(qualifier_raw)+'\\nsys.argv=[p,*sys.argv[1:]]\\ng={\"__name__\":\"__main__\",\"__file__\":p,\"__package__\":None,\"__spec__\":None}\\nexec(compile(r,p,\"exec\",dont_inherit=True),g)\\n')\n        (out/'CAPTURED_QUALIFIER.py').write_bytes(qualifier_raw)\n        argv = [PYTHON,'-I','-B','-c',bootstrap,\n"
+      ],
+      [
+        "SEED = '/home/qq/hia-runtime-helper-a205-bac614-v1/runtime'",
+        "SEED = '/home/qq/hia-runtime-source-successor-a205-v11/repository'"
+      ]
+    ],
+    "native_calls": 0,
+    "original": {
+      "bytes": 7743,
+      "sha256": "454e61e172d411c34a8ad2d7b3b60a9d8d437eaa30c123a18d8847ddb3b02bb6"
+    },
+    "whole_original_source_inverse_exact": true
+  },
+  "serial": {
+    "all_complete_function_asts_exact": true,
+    "current": {
+      "bytes": 8606,
+      "sha256": "ccfe4eead763abb601ab25912c013cfc1f3a45e46bce368fbd9941fa9eca4ec1"
+    },
+    "edits": [
+      [
+        "CHAIN = '/home/qq/hia-root-a205-cold/current-main-03b2-v1'",
+        "CHAIN = '/home/qq/hia-root-a205-cold/requalified-origin-03b2-a205-v2'"
+      ],
+      [
+        "native/public_hia_service_compiler_03b2_v2.json",
+        "native/public_hia_service_compiler_03b2_requalified_origin_v2.json"
+      ],
+      [
+        "SEED = '/home/qq/hia-current-service-a205-v2/authority-native-f5cf6faf-03b2-r4/repository'",
+        "SEED = '/home/qq/hia-runtime-source-successor-a205-v11/repository'"
+      ]
+    ],
+    "native_calls": 0,
+    "original": {
+      "bytes": 8600,
+      "sha256": "6f04821e580c6a220a105798f24d59d0a23d493171aeda05b0428ddc0fe65040"
+    },
+    "whole_original_source_inverse_exact": true
+  }
+}
