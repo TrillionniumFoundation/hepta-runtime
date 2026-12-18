@@ -25,7 +25,9 @@ records for every retired file.
 ## HIA language tools for agents
 
 The optional [HIA agent-native integration](docs/HIA_AGENT_NATIVE_MCP.md) exposes
-eleven typed MCP tools through this runtime. Configure a pinned worker using
+twelve typed MCP tools through the default build contract, including the keyed
+`hia_slot_status` observation. The separately selected `c703-native-v1` build
+keeps its original eleven-tool contract. Configure a pinned worker using
 [the installation template](config/hia-worker.example.json), then begin with
 `hia_describe` and `{"section":"manifest"}`. The returned definitions, examples,
 backend profiles and proof scopes let an agent discover the installed language
@@ -37,12 +39,16 @@ code-generation fallback or external assembler fallback. Verification, emission,
 measurement and adoption have separate receipts and claims. Repeat unchanged
 requests to observe their existing operation after an uncertain response.
 
-The current main-branch provider requires a configured Linux worker and describes
-x86-64 code and ELF output. A client connected from another device does not make
-that device a supported native HIA target. Python still hosts the worker protocol;
-selected native helper images do not establish a wholly native worker or portable
-Android, macOS or Windows execution. See the integration guide for exact source,
-installation and qualification boundaries.
+The provider requires a configured Linux worker. The default producer emits
+x86-64 code and ELF output; explicit profiles also deliver finite macOS or
+Android ARM64 objects. Those object profiles do not link, load or execute the
+output on the target device. Read the installed manifest's target, backend and
+validation resources for the selected input domain, artifact kinds and proof
+scope before authoring a program. A client connected from another device does
+not make that device a supported native HIA execution target. The standard worker
+path is Python-hosted; selecting native helper images alone does not establish a
+wholly native worker. See the integration guide for exact source, installation
+and qualification boundaries.
 
 
 ## Concurrent execution
