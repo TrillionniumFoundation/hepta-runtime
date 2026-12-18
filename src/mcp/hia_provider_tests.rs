@@ -6476,3 +6476,6 @@ fn selected_missing_job_without_helper_keeps_the_original_unknown_contract() {
 	.unwrap();
 	assert_eq!(response, original);
 }
+
+#[path = "hia_complete_pipeline_provider_tests.rs"]
+mod complete_pipeline;

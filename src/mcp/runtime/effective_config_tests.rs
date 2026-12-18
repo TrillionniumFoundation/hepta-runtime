@@ -100,6 +100,7 @@ fn effective_config_hia_reports_configuration_without_probing_installation() {
 			"selfhost_delivery": false,
 			"selfhost_execution": false,
 			"typed_scalar_workspace": null,
+			"complete_pipeline_source": null,
 			"hosted_scalar_object": null,
 			"hosted_scalar_object_owner": null,
 			"hosted_scalar_object_proof": null
@@ -709,4 +710,41 @@ fn effective_config_cache_microbenchmark_six_and_256_hosts() {
 			})
 		);
 	}
+}
+
+#[test]
+fn effective_config_hia_complete_source_selection_keeps_private_inputs_redacted() {
+	use crate::mcp::hia_provider::CompletePipelineSourceProfile;
+	let mut config = hia_config();
+	let profile = config.hia_worker.as_mut().unwrap();
+	profile.complete_pipeline_source_profile = Some(CompletePipelineSourceProfile::SourceObjectV1);
+	profile.complete_pipeline_source_root = Some(profile.working_directory.clone());
+	profile.complete_pipeline_source_manifest = Some("/SECRET_HIA_ROOT/pipeline/build.json".into());
+	profile.complete_pipeline_source_manifest_sha256 = Some("c".repeat(64));
+	profile.complete_pipeline_source_cold_report = Some("/SECRET_HIA_ROOT/cold.json".into());
+	profile.complete_pipeline_source_cold_report_sha256 = Some("d".repeat(64));
+	if crate::mcp::hia_contract::C703_CONTRACT_SELECTED {
+		assert_eq!(
+			render_effective_config(Ok(&config))
+				.unwrap_err()
+				.to_string(),
+			UNAVAILABLE
+		);
+		return;
+	}
+	config.validate().unwrap();
+	let encoded = render_effective_config(Ok(&config)).unwrap();
+	let summary: Value = serde_json::from_str(&encoded).unwrap();
+	assert_eq!(
+		summary["hia_worker"]["selected_profiles"]["complete_pipeline_source"],
+		"hepta.hia.agent.complete-pipeline-source-object.v1"
+	);
+	assert_eq!(summary["hia_worker"]["installed_identity_verified"], false);
+	assert_eq!(summary["hia_worker"]["worker_probe_performed"], false);
+	assert!(!encoded.contains("SECRET_"));
+	assert!(!encoded.contains(&"c".repeat(64)));
+	assert!(!encoded.contains(&"d".repeat(64)));
+	assert!(!encoded.contains("source_manifest"));
+	assert!(!encoded.contains("cold_report"));
+	assert!(super::super::request_results::safe_effective_config_summary(&summary, &summary));
 }

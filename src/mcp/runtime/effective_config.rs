@@ -9,8 +9,8 @@ use std::sync::OnceLock;
 
 use super::config::{runtime_config, ExecutionMode, Platform, RuntimeConfig};
 use crate::mcp::hia_provider::{
-	HostedScalarObjectOwnerProfile, HostedScalarObjectProfile, HostedScalarObjectProofProfile,
-	TypedScalarWorkspaceProfile,
+	CompletePipelineSourceProfile, HostedScalarObjectOwnerProfile, HostedScalarObjectProfile,
+	HostedScalarObjectProofProfile, TypedScalarWorkspaceProfile,
 };
 use crate::utils::json_size::serialized_json_size;
 
@@ -56,6 +56,7 @@ struct HiaProfileSummary {
 	selfhost_delivery: bool,
 	selfhost_execution: bool,
 	typed_scalar_workspace: Option<TypedScalarWorkspaceProfile>,
+	complete_pipeline_source: Option<CompletePipelineSourceProfile>,
 	hosted_scalar_object: Option<HostedScalarObjectProfile>,
 	hosted_scalar_object_owner: Option<HostedScalarObjectOwnerProfile>,
 	hosted_scalar_object_proof: Option<HostedScalarObjectProofProfile>,
@@ -156,6 +157,7 @@ fn render_effective_config(config: Result<&RuntimeConfig>) -> Result<String> {
 			selfhost_delivery: profile.selfhost_delivery_profile.is_some(),
 			selfhost_execution: profile.selfhost_execution_profile.is_some(),
 			typed_scalar_workspace: profile.typed_scalar_workspace_profile,
+			complete_pipeline_source: profile.complete_pipeline_source_profile,
 			hosted_scalar_object: profile.hosted_scalar_object_profile,
 			hosted_scalar_object_owner: profile.hosted_scalar_object_owner_profile,
 			hosted_scalar_object_proof: profile.hosted_scalar_object_proof_profile,

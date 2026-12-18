@@ -19,6 +19,7 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 	#[cfg(hia_c703_native_contract)]
 	{
 		assert!(ContractView::for_retained_owner(RETAINED_EF881_SHA256).is_err());
+		assert!(ContractView::for_retained_owner(RETAINED_967184_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(
 			"ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29"
 		)
@@ -125,7 +126,9 @@ fn hia_retained_ef881_inputs_refuse_new_typed_scope() {
 #[test]
 fn hia_retained_ef881_router_compatibility_is_the_exact_reviewed_additive_delta() {
 	let old: Value = serde_json::from_slice(RETAINED_EF881_BYTES).unwrap();
-	let current: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	// Preserve this historical delta against its exact reviewed parent.
+	// The complete-pipeline contract test binds the new current extension.
+	let current: Value = serde_json::from_slice(RETAINED_967184_BYTES).unwrap();
 	assert_eq!(old["tools"].as_array().unwrap().len(), LEGACY_TOOLS.len());
 	assert_eq!(current["tools"].as_array().unwrap().len(), TOOLS.len());
 	for old_tool in old["tools"].as_array().unwrap() {

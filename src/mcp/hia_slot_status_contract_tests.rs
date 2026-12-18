@@ -69,7 +69,9 @@ fn old_ecba_catalog_is_exact_and_cannot_admit_the_new_observation_tool() {
 		.is_err());
 
 	let old: Value = serde_json::from_slice(RETAINED_ECBA_BYTES).unwrap();
-	let current: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	// Preserve this historical delta against its exact reviewed parent.
+	// The complete-pipeline contract test binds the new current extension.
+	let current: Value = serde_json::from_slice(RETAINED_967184_BYTES).unwrap();
 	assert_eq!(old["tools"].as_array().unwrap().len(), 11);
 	let current_tools = current["tools"].as_array().unwrap();
 	assert_eq!(current_tools.len(), 12);
