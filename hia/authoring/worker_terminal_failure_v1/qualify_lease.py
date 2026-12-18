@@ -95,7 +95,7 @@ def setup_selection(case_root,hepta,subject,image,authority,manifest):
     return {"config_path":str(config_path),"config_sha256":sha(raw),"config_json":raw.decode()},config
 
 def helper(selection,config,owner=None):
-    command=["/usr/bin/python3","-I","-S","-B",config["helper"]["path"],
+    command=[sys.executable,"-I","-S","-B",config["helper"]["path"],
         "--config",selection["config_path"],"--config-sha256",selection["config_sha256"]]
     if owner is None:
         command.append("--initialize-offline");raw=b""
@@ -138,7 +138,7 @@ def original_pending_intent(consumer,runtime,journal):
     payload={"query":consumer.query,"bindings":consumer.bindings,
         "source":(runtime/"src/mcp/runtime/hia_release_terminal.py").read_text(),
         "capture":(runtime/"src/mcp/runtime/hia_release_ledger_transport.py").read_text()}
-    completed=subprocess.run(["/usr/bin/python3","-I","-S","-B","-c",PENDING_CHILD],
+    completed=subprocess.run([sys.executable,"-I","-S","-B","-c",PENDING_CHILD],
         input=p.canonical(payload),stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=15)
     require(completed.returncode==79 and completed.stdout==b"" and completed.stderr==b"",
         "actual original writer did not stop at its durable intent")
@@ -192,7 +192,7 @@ def run_case(case,output,runtime,hepta,terminal_manifest,subject,image,closure,p
     try:
         consumer=ProspectiveLeaseConsumer(runtime,directory,selection,policy)
         original=snapshot(journal)
-        command=kernel.owned_properties(unit,description)+["/usr/bin/python3","-I","-S","-B",
+        command=kernel.owned_properties(unit,description)+[sys.executable,"-I","-S","-B",
             str(Path(__file__).with_name("qualify_kernel.py")),"--supervise",str(directory),
             "--runtime",str(runtime),"--manifest",str(terminal_manifest)]
         launched_result=subprocess.run(command,env=p.env(),stdout=subprocess.PIPE,

@@ -77,6 +77,7 @@ def environment_probe():
     try:
         require(sys.platform == "linux" and os.uname().machine == "x86_64",
                 "Linux x86-64 is required")
+        require(sys.version_info >= (3, 11), "the fixed Hepta source requires Python 3.11 or later")
         require(os.getuid() == os.geteuid() and os.geteuid() != 0,
                 "an existing unprivileged runner identity is required")
         require(hasattr(os, "memfd_create") and hasattr(os, "pidfd_open"),
@@ -351,7 +352,7 @@ def main():
         ledger_image = ledger / "installed-release-ledger.image.bin"
         require(digest(ledger_image.read_bytes()) == LEDGER_IMAGE,
                 "selected original installed-release policy differs")
-        stage("formal-worker", ["/usr/bin/python3", "-I", "-S", "-B",
+        stage("formal-worker", [sys.executable, "-I", "-S", "-B",
               str(authoring / "qualify_worker.py"), "--runtime", str(runtime),
               "--hepta", str(hepta), "--terminal-candidate", str(terminal),
               "--ledger-image", str(ledger_image), "--output", str(output / "formal")])

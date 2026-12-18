@@ -31,6 +31,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 import protocol as p
 import qualify_lease as lease
 import qualify_kernel as kernel
+import observe_worker_context as context
 
 def require(ok,message):
     if not ok:raise ValueError(message)
@@ -154,7 +155,7 @@ def fresh_contact(sources,q,deadline=15):
     code="import json,sys,time\nsys.dont_write_bytecode=True\nx=json.load(sys.stdin)\n"
     code+="exec(compile(x['sources']['custody'],'<actual-runtime:custody>','exec',dont_inherit=True,optimize=0),globals())\n"
     code+="setup(x['sources'])\nprint(json.dumps(contact(x['query'],'consume',time.monotonic()+x['query']['timeout_seconds']),sort_keys=True))\n"
-    done=subprocess.run(["/usr/bin/python3","-I","-S","-B","-c",code],
+    done=subprocess.run([sys.executable,"-I","-S","-B","-c",code],
         input=p.canonical({"sources":sources,"query":q}),stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=deadline+2)
     return done
 
@@ -225,8 +226,10 @@ def run_case(case,args,sources,launcher,closure):
         "original_bound_lease":bound,"controls":[]}
     keeper_fd=None
     launched=False
+    observer=context.SupervisorObserver(directory,bindings)
     try:
-        done=subprocess.run(["/usr/bin/python3","-I","-S","-B","-c",launcher],
+        observer.start()
+        done=subprocess.run([sys.executable,"-I","-S","-B","-c",launcher],
             input=p.canonical(request),stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=25,env=p.env())
         report["launcher"]={"exit":done.returncode,"stdout":done.stdout.decode(errors="replace"),
             "stderr":done.stderr.decode(errors="replace")[-6000:]}
@@ -350,6 +353,7 @@ def run_case(case,args,sources,launcher,closure):
             report["unit_journal_tail"]=tail.stdout.decode(errors="replace")[-10000:]
         raise
     finally:
+        report["supervisor_context"]=observer.finish()
         try:
             if launched:
                 props=p.show(report["unit"])
@@ -392,6 +396,7 @@ def main():
         "default_route_enabled":False,"installed_production_lease_consumed":False,
         "full_hia_business_worker_qualified":False,"controller_owner_is_fixture":True,
         "qualifier_sha256":sha(Path(__file__).read_bytes()),
+        "context_observer_sha256":sha(Path(context.__file__).read_bytes()),
         "expected_exec_refusal_cases":[] if not args.case else [case for case in args.case if case=="exec_refused"],
         "cross_boot_qualified":False,"observer_restart_qualified":False,"whole_stack_closure":False}
     try:

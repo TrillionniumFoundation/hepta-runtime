@@ -223,6 +223,16 @@ class HostedWorkerQualificationTests(unittest.TestCase):
                      "other_identity_selected", "sealed_worker_execution_proved"):
             self.assertIs(observed[name], False)
 
+    def test_older_interpreter_refuses_before_manager_or_native_execution(self):
+        with patch.object(gate.sys, "version_info", (3, 10, 99)), patch.object(
+            gate.subprocess, "run", side_effect=AssertionError("manager must not be called")
+        ) as run:
+            observed = gate.environment_probe()
+        run.assert_not_called()
+        self.assertEqual(observed["status"], "ENVIRONMENT_UNAVAILABLE")
+        self.assertEqual(observed["commands"], [])
+        self.assertIn("Python 3.11", observed["error"])
+
     def test_actual_git_identity_rejects_tracked_staged_and_untracked_changes(self):
         for mutation in ("tracked", "staged", "untracked", "ignored", "different_commit",
                          "assume_unchanged", "skip_worktree"):
