@@ -1,0 +1,101 @@
+{
+  "schema": "hepta.weight.hia-positive-reachability-abi.v1",
+  "status": "design_for_review_before_freeze",
+  "compiler_commit": "0ff780faf809fc111aaa89a6531c34a2171e429a",
+  "core_schema": "hepta.hia.program.v9",
+  "export": "hia_positive_reachability_v1",
+  "arguments": [
+    "readbuf graph",
+    "mutbuf reachable"
+  ],
+  "return": "u32 Core status, packed by original borrowed-byte ABI into uint64 with ABI status high32",
+  "endian": "little",
+  "header_u64": [
+    "magic=ASCII HREACH01 interpreted little-endian",
+    "version=1",
+    "nodes",
+    "edges",
+    "root",
+    "horizon=6",
+    "node_record_bytes=40",
+    "edge_record_bytes=24"
+  ],
+  "node_u64": [
+    "selected_action",
+    "legal_mask bits0..5",
+    "csr_begin",
+    "csr_end",
+    "tick"
+  ],
+  "edge_u64": [
+    "action in1..3",
+    "child_index",
+    "original_JSON_binary64_word"
+  ],
+  "maximum_nodes": 4096,
+  "maximum_edges": 16384,
+  "maximum_input_bytes": 557120,
+  "maximum_output_bytes": 512,
+  "exact_input_extent": "64+40*N+24*E",
+  "exact_output_extent": "ceil(N/8)",
+  "node_validation": "1<=N<=4096; 0<=E<=16384; root<N; selected_action<6 and selected bit present; nonempty mask<64; tick<=6; contiguous CSR from0 through E; begin<=end<=E",
+  "edge_validation": "all edges, including unreachable/unselected: action1..3 legal in source mask, source<child<N, tick(child)=tick(source)+1; strictly sorted (action,child) per source so duplicates rejected",
+  "probability_validation": "IEEE exponent != 0x7ff; negative sign rejected unless magnitude=0; both signed zeros accepted and not followed; positive subnormals and finite positives followed. No floating arithmetic or probability sum/normalization claim.",
+  "legal_continuation_rows": "Every legal action1..3 must have at least one stored edge; all-zero rows remain graph-valid but are not certified as environment laws. No terminal-action0/4/5 edge is allowed. Selected terminal actions may coexist with unselected continuation edges and never follow them.",
+  "transaction": "For valid accessible borrowed ranges, with no external concurrent writes and no asynchronous termination: all intentional ABI/Core refusals occur before any output store, preserving input and complete output. All nodes and all edges validate before clear/mark/forward propagation. Tail padding is zero.",
+  "aliasing": "original borrowed-byte ABI rejects any nonempty graph/output overlap before Core; no foreign ownership transfer",
+  "canonicalization": "sort per-source (action,child) only; preserve every edge and probability bit; frozen input JSON numeric values are losslessly reconstructed to binary64 words, not represented as an original binary file",
+  "source_data": "all161 exposed worlds:71433 states,322 laws,155240 edges; max1036 states/1106 edges per graph,0 duplicate triples; candidate932b178 saved original-Actor actions, no Actor rerun",
+  "oracle": "saved CANDIDATE_OWN_REACH plus independently reviewed Boolean set; no policy-value recurrence",
+  "planned_valid_calls": 322,
+  "planned_total_call_cap": 400,
+  "new_actor_calls": 0,
+  "new_worlds": 0,
+  "new_quality_evaluations": 0,
+  "planner_or_training_calls": 0,
+  "native_compiler_and_qualification_limits": {
+    "cpu_seconds_per_process": 60,
+    "wall_seconds": 90,
+    "memory_bytes_per_process": 536870912,
+    "cpu_affinity": 1,
+    "linker_timeout_seconds": 30,
+    "termination_grace_seconds": 2,
+    "aggregate_process_group_cpu_budget_claimed": false
+  },
+  "negative_groups": [
+    "header/version/width/horizon",
+    "N0/Nmax+1/Nu64max/Emax+1/Eu64max/root_oob",
+    "truncated/extra input and wrong output extent",
+    "mask0/highbit/action_oob/selected_illegal",
+    "CSR gap/overlap/reversed/out_of_range/incomplete",
+    "tick_oob",
+    "edge action terminal/oob/illegal, missing legal row",
+    "self/backward/oob child and wrong tick",
+    "NaN signed/unsigned signaling/quiet; +/-Inf; negative normal/subnormal",
+    "duplicate or nonordered (action,child)",
+    "unreachable/unselected invalid edge still rejected",
+    "ABI alias/null/overflow/excess extent"
+  ],
+  "positive_groups": [
+    "root-only terminal",
+    "root>0",
+    "selected terminal ignores other legal continuation rows",
+    "both signed-zero edges ignored",
+    "positive subnormal retained",
+    "finite positive mass>1 classified without normalization",
+    "diamond shared descendant counted once",
+    "N4096 root4095 maximum bit",
+    "N4096 E16384 exact maximum input byte extent"
+  ],
+  "whole_floating_qp_in_hia": false,
+  "production_or_statistical_admission": false,
+  "native_runtime_assumptions": [
+    "original borrowed-byte ABI numeric guards do not authenticate arbitrary pointers or allocation liveness",
+    "no external concurrent graph or output writes during the synchronous borrowed call",
+    "process kill/trap after admitted writes is not an atomic rollback guarantee",
+    "kernel validates positive graph support only, not probability normalization, environment law or policy value"
+  ],
+  "planned_fixture_calls": 66,
+  "planned_actual_graph_calls": 322,
+  "planned_total_calls": 388
+}
