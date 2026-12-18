@@ -1,0 +1,47 @@
+{
+  "checks": [
+    "Operator configuration selects backend; tool-request unknown-field refusal exercises no caller-selected kernel/backend",
+    "Whole parent and candidate pinned at 17592 bytes and 4324 words; same 98-word request copied with only isolated path/id updates",
+    "Four immutable artifacts are HIA candidate/restore and Rust candidate/restore; repeated requests require reused identity",
+    "Native inspect and complete SHA-pinned reads verify HIA candidate and restored complete parent",
+    "Each refusal compares artifact+journal snapshots; source/incumbent unchanged and production_eligible=false checked",
+    "Original MCP client matches reply id, captures exact planned request wire, pins executed binary across sessions, joins owned reader on normal closure",
+    "Legacy None HIA field is omitted in stored Rust manifest by serde skip_serializing_if; receipt still returns null",
+    "No NumPy/Torch/weight_runtime imports or policy/planner/gate execution"
+  ],
+  "driver_sha256": "54598ba59ffbf96db520d1d70cac9b57b12ee55ec7329132d5329c3e877d4307",
+  "expected_counts": {
+    "all_mcp_tool_calls": 20,
+    "direct_tool_calls": 16,
+    "inferred_kernel_invocations": 5,
+    "native_inspect_and_full_read_calls": 4,
+    "negative_refusals": 9,
+    "published_artifacts": 4,
+    "sessions": 7
+  },
+  "kernel_count_derivation": [
+    "HIA patch and same-request replay each prepare_changes before reuse: 2",
+    "HIA restore and same-request replay each prepare_changes before reuse: 2",
+    "Changed-identity patch reaches prepare_changes before immutable-intent conflict: 1",
+    "Bad pins/kernel fail on load; changed-identity and unconfigured HIA restores fail before prepare_changes; Rust-artifact restore remains Rust: 0"
+  ],
+  "limitations": [
+    "Five kernel invocations are inferred from frozen control flow, not instrumented runtime counts; preserve expected/inferred wording",
+    "finally calls close_session before writing transcript/result. A closure failure can prevent those files being written; preflight also runs outside try. If this frozen attempt fails, preserve available stderr and durable owner records, disclose missing evidence, and freeze any mechanical repair separately. This is an evidence-retention risk, not a demonstrated successful-run error.",
+    "Disabled RuntimeConfig serialized-byte equivalence belongs to focused Rust tests, not demonstrated by this driver alone",
+    "Source/static review does not establish a built-binary execution PASS, deployment, full release qualification, model quality or statistical admission"
+  ],
+  "reviewer_new_calls": {
+    "actor": 0,
+    "entropy": 0,
+    "hia": 0,
+    "mcp": 0,
+    "policy_dp": 0,
+    "represent": 0,
+    "solver": 0,
+    "tests": 0
+  },
+  "schema": "hepta.weight.mcp-native-route-independent-static-review.v1",
+  "scope": "Frozen source only; driver, native runtime, HIA, tests, planner and policy not executed by reviewer. Binary/execution evidence is not yet reviewed.",
+  "status": "PASS_CONDITIONAL_STATIC_REVIEW"
+}
