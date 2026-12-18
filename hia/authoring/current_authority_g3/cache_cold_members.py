@@ -9,9 +9,11 @@ The single compiler image identity describes this cohort only.
 """
 from __future__ import annotations
 
+import ast
 import copy
 from contextvars import ContextVar
 import json
+import os
 from pathlib import Path
 import threading
 import types
@@ -50,12 +52,16 @@ class CopyAdmission:
 
 class BuildCall:
     def __init__(self, owner):
-        self.owner, self.thread, self.closed, self.providers = owner, threading.get_ident(), False, []
+        self.owner, self.pid, self.thread = owner, os.getpid(), threading.get_ident()
+        self.closed, self.providers = False, []
+        self.source_view = None
     def check(self):
-        require(self.closed is False and threading.get_ident() == self.thread,
+        require(self.closed is False and os.getpid() == self.pid and threading.get_ident() == self.thread,
                 "cache build admission cannot cross a thread or ended call")
     def recheck(self):
         self.check()
+        if self.source_view is not None:
+            self.source_view.recheck()
         for provider in self.providers:
             provider._copies.recheck()
 
@@ -63,6 +69,69 @@ class BuildCall:
 def require(ok, why):
     if not ok:
         raise ValueError(why)
+
+
+def physical_recheck_program(raw, filename, class_name, method, replacements):
+    """Preserve the complete physical reader while factoring named owner calls.
+
+    Check the code that actually executed against its captured source first.
+    Derive a private callback form without patching an object, method or module.
+    Ordinary public admissions retain their original complete rechecks.
+    """
+    tree = ast.parse(raw, filename=filename)
+    classes = [node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == class_name]
+    require(len(classes) == 1, "one complete original physical reader class required")
+    methods = [node for node in classes[0].body if isinstance(node, ast.FunctionDef) and node.name == "recheck"]
+    require(len(methods) == 1 and not methods[0].decorator_list
+            and [argument.arg for argument in methods[0].args.args] == ["self"]
+            and not methods[0].args.posonlyargs and not methods[0].args.kwonlyargs
+            and not methods[0].args.defaults and methods[0].args.vararg is None
+            and methods[0].args.kwarg is None,
+            "complete original physical reader signature differs")
+    module_code = compile(raw, filename, "exec", dont_inherit=True)
+    class_codes = [value for value in module_code.co_consts if isinstance(value, types.CodeType)
+                   and value.co_name == class_name]
+    require(len(class_codes) == 1, "one original captured physical reader code required")
+    codes = [value for value in class_codes[0].co_consts if isinstance(value, types.CodeType)
+             and value.co_name == "recheck"]
+    require(len(codes) == 1 and isinstance(method, types.MethodType)
+            and method.__func__.__code__ == codes[0]
+            and method.__func__.__globals__.get("__file__") == filename,
+            "physical reader did not execute the captured complete source")
+    original = methods[0]
+    current = copy.deepcopy(original)
+    current.args.args.extend([ast.arg(arg="_cache_guard"), ast.arg(arg="_cache_pair")])
+    def rewrite(node, edits):
+        rows = {ast.dump(ast.parse(before, mode="eval").body, include_attributes=False):
+                (before, ast.parse(after, mode="eval").body) for before, after in edits.items()}
+        counts = {before: 0 for before in edits}
+        class Calls(ast.NodeTransformer):
+            def visit_Call(self, call):
+                row = rows.get(ast.dump(call, include_attributes=False))
+                if row is not None:
+                    counts[row[0]] += 1
+                    return ast.copy_location(copy.deepcopy(row[1]), call)
+                return self.generic_visit(call)
+        result = Calls().visit(node)
+        require(all(count == 1 for count in counts.values()),
+                "exact complete physical-reader owner callbacks required")
+        return result
+    current = rewrite(current, replacements)
+    inverse = rewrite(copy.deepcopy(current), {after: before for before, after in replacements.items()})
+    del inverse.args.args[-2:]
+    require(ast.dump(inverse, include_attributes=False) == ast.dump(original, include_attributes=False),
+            "whole original physical reader AST inverse differs")
+    program = ast.Module(body=[ast.ImportFrom(module="__future__",
+        names=[ast.alias(name="annotations")], level=0), current], type_ignores=[])
+    ast.fix_missing_locations(program)
+    namespace = dict(method.__func__.__globals__)
+    exec(compile(program, filename, "exec", dont_inherit=True), namespace)
+    return namespace["recheck"], {"class": class_name,
+        "original_complete_method_ast": ast.dump(original, include_attributes=False),
+        "derived_complete_method_ast": ast.dump(current, include_attributes=False),
+        "owner_callback_replacements": replacements,
+        "whole_original_physical_reader_ast_inverse_exact": True,
+        "shared_methods_or_owner_state_modified": False}
 
 
 def cohort_profile(profile, cold, encode):
@@ -155,21 +224,57 @@ class CacheMembers:
         require(len(self.sources) == 12, "exact nine authority members, packer, and two fixtures required")
         self.products, self.proofs, self.manifests = {}, {}, {}
         self.captured = {path: raw}
+        packing_path = Path(packing_reader.__file__)
+        packing_raw = io.read(packing_path)
+        self.captured[packing_path] = packing_raw
+        self.pair_physical, pair_relation = physical_recheck_program(raw, str(path), "CompilerPair",
+            self.pair.recheck, {"self.build._recheck()": "_cache_guard(self.build)"})
+        require(self.packing.pair.recheck.__func__.__code__ == self.pair.recheck.__func__.__code__,
+                "both independently admitted original pair readers must be identical")
+        self.packing_physical, packing_relation = physical_recheck_program(packing_raw, str(packing_path),
+            "PackingEvidence", self.packing.recheck,
+            {"self.pair.recheck()": "_cache_pair(self.pair)",
+             "self.owner._recheck()": "_cache_guard(self.owner)"})
+        self.physical_relations = {"pair": {"source": api.pin(raw), **pair_relation},
+                                  "packing": {"source": api.pin(packing_raw), **packing_relation}}
         self.provider_bound = False
         self.view = None
         self.build_call = ContextVar("current-cache-build-call", default=None)
         self.recheck()
 
     def recheck(self):
+        # Exactly one complete compiler/source/producer scan here. Every
+        # original build call brackets its body with this complete operation.
+        # The two original physical-reader bodies below remain complete; only
+        # their duplicate calls to this same owner are factored into guards.
         self.owner._recheck()
-        self.pair.recheck()
-        self.packing.recheck()
-        require(self.owner.bootstrap() == self.descriptor
+        def guard(owner):
+            require(owner is self.owner and self.owner._core.descriptor == self.descriptor,
+                    "physical cache reader belongs to another complete compiler")
+        self._physical_recheck(guard)
+
+    def _physical_recheck(self, guard):
+        guard(self.owner)
+        self.pair_physical(self.pair, guard, None)
+        self.packing_physical(self.packing, guard,
+            lambda pair: self.pair_physical(pair, guard, None))
+        require(self.owner._core.descriptor == self.descriptor
                 and self.pair.read_record(self.cold_record) == self.cold_raw
                 and all(self.io.read(path) == raw for path, raw in self.captured.items()),
                 "current fixed cache source or complete original producer changed")
         require(self.view is None or all(self.io.read(Path(name)) == raw for name, raw in self.view.items()),
                 "complete original cache source view changed")
+        guard(self.owner)
+
+    def recheck_in_call(self, call):
+        def guard(owner):
+            call.check()
+            require(call.owner is self and self.build_call.get() is call and owner is self.owner
+                    and self.owner._core.descriptor == self.descriptor,
+                    "physical cache checks escaped the current original build call")
+        guard(self.owner)
+        self._physical_recheck(guard)
+        call.recheck()
 
     def capture(self, path, expected=None):
         path = Path(path).absolute()
@@ -265,7 +370,10 @@ class CacheMembers:
             def _recheck(self):
                 if self._call is not None: self._call.check()
                 self._copies.recheck()
-                state.recheck()
+                if self._call is None:
+                    state.recheck()
+                else:
+                    state.recheck_in_call(self._call)
                 require(all(io.read(Path(name)) == raw for name, raw in original_source_view.items()),
                         "complete original cache source view changed")
                 self._copies.recheck()
@@ -332,12 +440,22 @@ class CacheMembers:
             call = BuildCall(self)
             token = self.build_call.set(call)
             try:
+                self.recheck()
+                call.source_view = CopyAdmission(self.io)
+                call.source_view.add({Path(path): raw for path, raw in (self.view or {}).items()})
                 return original(*args, **kwargs)
             finally:
                 try:
-                    call.recheck()
-                    self.recheck()
-                    call.recheck()
+                    failures = []
+                    for check in (call.recheck, self.recheck, call.recheck):
+                        try:
+                            check()
+                        except BaseException as error:
+                            failures.append(error)
+                    if failures:
+                        for extra in failures[1:]:
+                            failures[0].add_note("Additional complete cache exit refusal: " + repr(extra))
+                        raise failures[0]
                 finally:
                     call.closed = True
                     self.build_call.reset(token)
@@ -361,6 +479,9 @@ class CacheMembers:
             "single_pin_denotes_whole_multi_owner_compiler": False,
             "whole_original_packing_profile_inverse_exact": True,
             "whole_original_adapter_provenance_inverse_exact": True,
+            "complete_physical_reader_relations": self.physical_relations,
+            "each_original_build_bracketed_by_complete_owner_rechecks": True,
+            "temporary_owner_admission_shared_across_calls": False,
             "packing_full_buffer_relation": self.packing.buffer_proof,
             "packing_behavior_readback": self.packing.behavior_proof,
             "native_calls_by_reader": 0}

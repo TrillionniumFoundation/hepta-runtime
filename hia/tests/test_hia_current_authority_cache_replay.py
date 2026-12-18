@@ -8,6 +8,7 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+import sys
 import tempfile
 import threading
 import types
@@ -154,12 +155,18 @@ class CopiedColdProducerControls(unittest.TestCase):
         self.state.view = None
         self.state.build_call = ContextVar("synthetic-cache-build", default=None)
         self.state.owner = types.SimpleNamespace(hepta=self.root / "compiler-source", runtime=self.root / "runtime", identity={"commit": "a" * 40})
+        self.state.owner._core = types.SimpleNamespace(descriptor=self.state.descriptor)
         self.state.owner.hepta.mkdir();self.state.owner.runtime.mkdir()
         self.state.io = types.SimpleNamespace(read=lambda path: Path(path).read_bytes())
         self.state.api = types.SimpleNamespace(encode=encode,write=lambda path,raw: Path(path).write_bytes(raw))
         self.state.rechecks = 0
         def recheck(): self.state.rechecks += 1
         self.state.recheck = recheck
+        self.state.physical_rechecks = 0
+        def physical(guard):
+            guard(self.state.owner)
+            self.state.physical_rechecks += 1
+        self.state._physical_recheck = physical
         rows = {"manifest.json": b"original-manifest", "build.json": b"original-build",
                 "module.input.bin": b"original-source", "module.output.bin": b"complete-output",
                 "module.receipt.json": b"original-receipt", "module.image.bin": b"original-image",
@@ -200,7 +207,7 @@ class CopiedColdProducerControls(unittest.TestCase):
         count = self.state.rechecks
         with self.assertRaises(ValueError) as caught: builder.build_authority("original", output="same")
         self.assertIs(caught.exception, error)
-        self.assertEqual(self.state.rechecks, count + 1)
+        self.assertEqual(self.state.rechecks, count + 2)
         self.assertIsNone(self.state.build_call.get())
 
     def test_late_same_length_copied_receipt_change_is_rejected_by_final_recheck(self):
@@ -387,6 +394,156 @@ class CopiedColdProducerControls(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "changed during capture"):
             capture.add({first: b"first", second: b"second"})
         self.assertEqual(capture.files, {})
+
+    def test_one_original_call_has_two_complete_checks_and_all_local_checks(self):
+        checks, local = self.state.rechecks, self.state.physical_rechecks
+        def body():
+            self.assertEqual(self.state.rechecks, checks + 1)
+            provider = self.cls(self.state.owner.hepta, self.root / "bounded-call")
+            provider._recheck()
+            provider._recheck()
+            self.assertEqual(self.state.rechecks, checks + 1)
+            self.assertEqual(self.state.physical_rechecks, local + 3)
+        builder = types.SimpleNamespace(build_authority=body)
+        self.state.install_builder(builder)
+        builder.build_authority()
+        self.assertEqual(self.state.rechecks, checks + 2)
+        self.assertIsNone(self.state.build_call.get())
+        self.provider._recheck()
+        self.assertEqual(self.state.rechecks, checks + 3)
+
+    def test_mid_call_source_same_length_change_is_rejected_before_success(self):
+        original = self.source.read_bytes()
+        checks = self.state.rechecks
+        def body():
+            provider = self.cls(self.state.owner.hepta, self.root / "source-change")
+            self.source.write_bytes(b"X" + original[1:])
+            provider._recheck()
+        builder = types.SimpleNamespace(build_authority=body)
+        self.state.install_builder(builder)
+        with self.assertRaisesRegex(ValueError, "copy changed after admission"):
+            builder.build_authority()
+        self.assertEqual(self.state.rechecks, checks + 2)
+        self.assertIsNone(self.state.build_call.get())
+
+    def test_same_bytes_source_inode_change_is_rejected_even_after_body_error(self):
+        def body():
+            self.cls(self.state.owner.hepta, self.root / "source-inode")
+            replacement = self.source.with_suffix(".new")
+            replacement.write_bytes(self.source.read_bytes()); replacement.replace(self.source)
+            raise RuntimeError("body failed")
+        builder = types.SimpleNamespace(build_authority=body)
+        self.state.install_builder(builder)
+        with self.assertRaisesRegex(ValueError, "copy changed after admission"):
+            builder.build_authority()
+        self.assertIsNone(self.state.build_call.get())
+
+    def test_mid_call_original_producer_check_is_not_replaced_by_scope_guard(self):
+        target = self.root / "actual-original-producer"
+        target.write_bytes(b"actual-complete-producer")
+        raw = target.read_bytes()
+        def physical(guard):
+            guard(self.state.owner)
+            members.require(target.read_bytes() == raw, "actual original producer changed")
+        self.state._physical_recheck = physical
+        def body():
+            provider = self.cls(self.state.owner.hepta, self.root / "producer-change")
+            target.write_bytes(b"X" + raw[1:])
+            provider._recheck()
+        builder = types.SimpleNamespace(build_authority=body)
+        self.state.install_builder(builder)
+        with self.assertRaisesRegex(ValueError, "actual original producer changed"):
+            builder.build_authority()
+        self.assertIsNone(self.state.build_call.get())
+
+    def test_an_unregistered_call_cannot_borrow_local_admission(self):
+        foreign = members.BuildCall(self.state)
+        count = self.state.physical_rechecks
+        with self.assertRaisesRegex(ValueError, "escaped the current"):
+            self.state.recheck_in_call(foreign)
+        self.assertEqual(self.state.physical_rechecks, count)
+
+
+class CompletePhysicalReaderControls(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name).resolve()
+        self.api = load("cache_physical_actual_api", ROOT / "scripts/public_current_member_compiler.py")
+        prior = sys.modules.get("public_current_member_compiler")
+        sys.modules["public_current_member_compiler"] = self.api
+        try:
+            self.paired = load("cache_physical_actual_pair", ROOT / "scripts/public_current_paired_audit.py")
+        finally:
+            if prior is None: del sys.modules["public_current_member_compiler"]
+            else: sys.modules["public_current_member_compiler"] = prior
+        self.packing = load("cache_physical_actual_packing", AUTHOR / "packing_readback.py")
+        self.full_checks, self.retained_checks, self.guards = [], [], []
+        self.owner = types.SimpleNamespace(_recheck=lambda: self.full_checks.append("full"))
+        self.pair = object.__new__(self.paired.CompilerPair)
+        self.pair.build = self.owner
+        self.pair.helper = types.SimpleNamespace(require=members.require)
+        self.pair.retained = [types.SimpleNamespace(recheck=lambda: self.retained_checks.append("retained"))]
+        self.file = self.root / "complete-original"
+        self.file.write_bytes(b"the complete original buffer")
+        self.pair.physical = {self.file: self.file.read_bytes()}
+        self.pack = object.__new__(self.packing.PackingEvidence)
+        self.pack.owner, self.pack.pair, self.pack.api = self.owner, self.pair, self.api
+        self.pack.files, self.pack.stamps = {}, {}
+        self.pack.read(self.file)
+        self.pair_raw = (ROOT / "scripts/public_current_paired_audit.py").read_bytes()
+        self.pack_raw = (AUTHOR / "packing_readback.py").read_bytes()
+
+    def derived(self):
+        pair, p = members.physical_recheck_program(self.pair_raw, self.paired.__file__, "CompilerPair",
+            self.pair.recheck, {"self.build._recheck()": "_cache_guard(self.build)"})
+        packing, q = members.physical_recheck_program(self.pack_raw, self.packing.__file__, "PackingEvidence",
+            self.pack.recheck, {"self.pair.recheck()": "_cache_pair(self.pair)",
+                               "self.owner._recheck()": "_cache_guard(self.owner)"})
+        return pair, packing, p, q
+
+    def guard(self, owner):
+        self.assertIs(owner, self.owner); self.guards.append("guard")
+
+    def test_full_actual_reader_bodies_and_all_captures_still_execute(self):
+        pair, packing, first, second = self.derived()
+        packing(self.pack, self.guard, lambda value: pair(value, self.guard, None))
+        self.assertEqual(self.retained_checks, ["retained"])
+        self.assertEqual(self.guards, ["guard", "guard"])
+        self.assertEqual(self.full_checks, [])
+        self.assertTrue(first["whole_original_physical_reader_ast_inverse_exact"])
+        self.assertTrue(second["whole_original_physical_reader_ast_inverse_exact"])
+        self.pair.recheck(); self.pack.recheck()
+        self.assertEqual(self.full_checks, ["full", "full", "full"])
+
+    def test_changed_complete_actual_pair_buffer_is_refused(self):
+        pair, _, _, _ = self.derived()
+        raw = self.file.read_bytes(); self.file.write_bytes(b"X" + raw[1:])
+        with self.assertRaisesRegex(ValueError, "physical custody changed"):
+            pair(self.pair, self.guard, None)
+        self.assertEqual(self.guards, [])
+
+    def test_same_bytes_actual_packing_inode_replacement_is_refused(self):
+        pair, packing, _, _ = self.derived()
+        replacement = self.file.with_suffix(".new")
+        replacement.write_bytes(self.file.read_bytes()); replacement.replace(self.file)
+        with self.assertRaisesRegex(ValueError, "physical packing evidence changed"):
+            packing(self.pack, self.guard, lambda value: pair(value, self.guard, None))
+
+    def test_source_or_executed_method_substitution_is_refused_before_callback(self):
+        changed = self.pair_raw.replace(b"for item in self.retained:", b"for item in []:")
+        with self.assertRaisesRegex(ValueError, "captured complete source"):
+            members.physical_recheck_program(changed, self.paired.__file__, "CompilerPair",
+                self.pair.recheck, {"self.build._recheck()": "_cache_guard(self.build)"})
+        self.pair.recheck = types.MethodType(lambda value: None, self.pair)
+        with self.assertRaisesRegex(ValueError, "captured complete source"):
+            self.derived()
+        self.assertEqual(self.full_checks + self.guards, [])
+
+    def test_missing_original_owner_boundary_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "exact complete physical-reader"):
+            members.physical_recheck_program(self.pair_raw, self.paired.__file__, "CompilerPair",
+                self.pair.recheck, {"self.foreign._recheck()": "_cache_guard(self.build)"})
+        self.assertEqual(self.full_checks + self.guards, [])
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
