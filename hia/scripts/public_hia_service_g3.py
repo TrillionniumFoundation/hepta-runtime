@@ -114,12 +114,29 @@ class PhysicalFile:
         return {'path': str(self.path), **self.pin}
 
 
-def source_plan(document, limits):
+def source_plan(document, limits, *, public_b3_contract=None):
     """Conservative capability/capacity routing, with no native call or fallback."""
     require(document.get('schema') in ('hepta.hia.program.v8', 'hepta.hia.program.v9')
             and not document.get('exports'), 'closed v8/v9 service program required')
     functions = document['functions']
-    require(functions and functions[0]['name'] == 'f0'
+    public = public_b3_contract is not None
+    if public:
+        contract = public_b3_contract
+        recursion = [row for row in contract.get('support', []) if row.get('area') == 'recursion']
+        require(contract.get('limits') == limits
+                and contract.get('abi', {}).get('source_entry') ==
+                    'first defined function; emitted public symbol stays f0'
+                and contract['abi'].get('core_types') == ['readbuf', 'mutbuf', 'mutbuf']
+                and contract['abi'].get('core_return') == 'u32'
+                and len(recursion) == 1 and recursion[0].get('status') == 'bounded_subset'
+                and recursion[0].get('items') == [
+                    'direct self call immediately returning its exact zero-to-three scalar/owner/loan result tuple in order',
+                    'parallel argument staging and same-frame entry jump',
+                    'non-tail self calls and mutual recursion rejected',
+                    'non-tail cycles in non-entry-reachable functions rejected']
+                and recursion[0].get('limits', {}).get('additional_frames_per_self_tail_call') == 0,
+                'admitted original B3 public entry/self-tail source contract differs')
+    require(functions and (public or functions[0]['name'] == 'f0')
             and [row['type'] for row in functions[0]['params']] == ['readbuf', 'mutbuf', 'mutbuf']
             and functions[0]['returns'] == ['u32'], 'complete service entry ABI differs')
     all_ops = [op for function in functions for block in function['blocks'] for op in block['ops']]
@@ -134,24 +151,36 @@ def source_plan(document, limits):
             'original standalone source/capacity contract differs')
     names = {function['name'] for function in functions}
     require(len(names) == len(functions), 'duplicate complete-source function')
-    graph = {}
+    graph, self_tail = {}, {}
     for function in functions:
         blocks = function['blocks']
         require(len(function['params']) <= 16 and len(function['returns']) <= 3
                 and len(blocks) <= 256, 'function exceeds original signature or block capacity')
         variables = {row['name'] for row in function['params']}
-        targets = set()
+        targets, tail_blocks, all_self_tail = set(), [], True
         for block in blocks:
             require(len(block.get('params', [])) <= 16, 'block parameter capacity differs')
             variables.update(row['name'] for row in block.get('params', []))
-            for operation in block['ops']:
+            for index, operation in enumerate(block['ops']):
                 require(len(operation['args']) <= 16 and len(operation['out']) <= 3,
                         'operation exceeds original argument/result capacity')
                 variables.update(row['name'] for row in operation['out'])
                 if operation['op'] == 'call':
                     targets.add(operation['attrs']['function'])
+                    if public and operation['attrs']['function'] == function['name']:
+                        exact = (index == len(block['ops']) - 1
+                            and len(operation['args']) == len(function['params'])
+                            and [row['type'] for row in operation['out']] == function['returns']
+                            and block.get('term') == {'op': 'ret',
+                                'values': [row['name'] for row in operation['out']]})
+                        all_self_tail = all_self_tail and exact
+                        if exact:
+                            tail_blocks.append(block['id'])
         require(len(variables) <= 2048 and targets <= names,
                 'source exceeds original SSA capacity or has an external callee')
+        if public and tail_blocks and all_self_tail:
+            targets.remove(function['name'])
+            self_tail[function['name']] = tail_blocks
         graph[function['name']] = targets
     active, done, recursive = set(), set(), set()
     def visit(name):
@@ -176,15 +205,24 @@ def source_plan(document, limits):
         reasons.append('explicit_word64_lowering')
     route = 'recursive-bool-g3' if reasons else 'cold-b3'
     if route == 'recursive-bool-g3':
+        require(functions[0]['name'] == 'f0', 'current G3 entry must remain the complete original f0')
         allowed = SCALAR | WORD64 | {'buffer.fill_range'}
         require(ops <= allowed, 'G3 bulk/loan opcode not admitted: '
                 + ','.join(sorted(ops - allowed)))
         if 'buffer.fill_range' in ops:
             reasons.append('explicit_fill_range_lowering')
-    return {'schema': 'hepta.runtime.current-service-source-route.v2', 'producer_path': route,
+    result = {'schema': 'hepta.runtime.current-service-source-route.v2', 'producer_path': route,
         'reasons': reasons, 'original_counts': counts, 'opcodes': sorted(ops),
         'recursive_functions': sorted(recursive), 'producer_selected_before_native_execution': True,
         'failure_fallback_allowed': False, 'limits': expected}
+    if public:
+        result['public_b3_source_contract'] = {
+            'profile': 'original-B3-first-defined-entry-and-exact-self-tail.v1',
+            'entry_source_name': functions[0]['name'], 'emitted_public_symbol': 'f0',
+            'exact_self_tail_blocks': self_tail,
+            'original_contract': pin(canonical({'abi': contract['abi'], 'recursion': recursion[0]})),
+            'source_rewritten': False, 'native_budget_changed': False}
+    return result
 
 
 def execution_value(value):
@@ -584,16 +622,19 @@ def compiler_type(base):
             base.write_json(folder / 'PROJECTION.json', proof)
             return folder / 'projected.hepta'
 
-        def compile(self, name, source_path, standalone=None, buffer_profile='history.v1'):
+        def compile(self, name, source_path, standalone=None, buffer_profile='history.v1',
+                    *, _public_b3_source=False):
             require(type(name) is str and re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{0,63}', name)
-                    and standalone is None and buffer_profile == 'history.v1', 'unsupported service invocation')
+                    and standalone is None and buffer_profile == 'history.v1'
+                    and type(_public_b3_source) is bool, 'unsupported service invocation')
             self._recheck()
             path = Path(source_path).absolute()
             original = self.capture(path)
             source = original.raw
             require(path.suffix == '.hepta' and 0 < len(source) <= LIMIT, 'complete bounded service source required')
             checked = self.assemble_program(source)
-            plan = source_plan(checked.as_dict(), self.contract['limits'])
+            plan = source_plan(checked.as_dict(), self.contract['limits'],
+                public_b3_contract=self.contract if _public_b3_source else None)
             folder = self.root / name
             folder.mkdir(mode=0o700)
             (folder / (name + '.hepta')).write_bytes(source)

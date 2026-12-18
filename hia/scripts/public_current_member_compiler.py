@@ -521,8 +521,9 @@ class CurrentPublicCompiler:
         self._recheck()
         # compile_stage receives source bytes only; capacity declarations are not
         # compiler inputs. Preserve its complete original history-profile receipt.
+        public_source = {"_public_b3_source": True} if getattr(self, "_v2", False) else {}
         original_path = self._core.compile(name, source_path, standalone=None,
-                                          buffer_profile="history.v1")
+                                          buffer_profile="history.v1", **public_source)
         original_raw = read(original_path)
         original = json.loads(original_raw, object_pairs_hook=unique)
         require(original["compiler_commit"] == self.identity["commit"]
