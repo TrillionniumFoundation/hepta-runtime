@@ -345,6 +345,10 @@ class CacheMembers:
         state, owner, io, api = self, self.owner, self.io, self.api
         class CurrentCacheBuild:
             def __init__(self, hepta, build_root):
+                self._call = state.build_call.get()
+                if self._call is not None:
+                    self._call.check()
+                    require(self._call.owner is state, "cache copy admission belongs to another owner")
                 require(Path(hepta).resolve(strict=True) == owner.hepta, "cache compiler source differs")
                 self.root = Path(build_root).absolute()
                 self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -352,11 +356,8 @@ class CacheMembers:
                         and not self.root.is_relative_to(owner.runtime)
                         and not self.root.is_relative_to(owner.hepta), "independent cache output required")
                 self.identity = owner.identity
-                self._call = state.build_call.get()
                 self._copies = CopyAdmission(io)
                 if self._call is not None:
-                    self._call.check()
-                    require(self._call.owner is state, "cache copy admission belongs to another owner")
                     self._call.providers.append(self)
                 self._recheck()
             def bootstrap(self):

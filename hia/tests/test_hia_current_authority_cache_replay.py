@@ -13,6 +13,7 @@ import tempfile
 import threading
 import types
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 AUTHOR = ROOT / "authoring/current_authority_g3"
@@ -462,6 +463,42 @@ class CopiedColdProducerControls(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "escaped the current"):
             self.state.recheck_in_call(foreign)
         self.assertEqual(self.state.physical_rechecks, count)
+
+    def test_closed_context_constructor_refuses_before_path_reads_or_mkdir(self):
+        call = members.BuildCall(self.state); call.closed = True
+        token = self.state.build_call.set(call)
+        target = self.root / "closed-constructor"
+        try:
+            with mock.patch.object(members, "Path", side_effect=AssertionError("path access before refusal")) as paths:
+                with self.assertRaisesRegex(ValueError, "ended call"):
+                    self.cls(self.state.owner.hepta, target)
+                paths.assert_not_called()
+        finally:
+            self.state.build_call.reset(token)
+        self.assertFalse(target.exists())
+
+    def test_cross_thread_constructor_refuses_before_path_reads_or_mkdir(self):
+        errors = []
+        target = self.root / "foreign-constructor"
+        def body():
+            context = copy_context()
+            def worker():
+                with mock.patch.object(members, "Path", side_effect=AssertionError("path access before refusal")) as paths:
+                    try:
+                        context.run(self.cls, self.state.owner.hepta, target)
+                    except BaseException as error:
+                        errors.append(error)
+                    paths.assert_not_called()
+            thread = threading.Thread(target=worker)
+            thread.start(); thread.join(timeout=5)
+            self.assertFalse(thread.is_alive())
+        builder = types.SimpleNamespace(build_authority=body)
+        self.state.install_builder(builder)
+        builder.build_authority()
+        self.assertEqual(len(errors), 1)
+        self.assertIsInstance(errors[0], ValueError)
+        self.assertIn("cannot cross a thread", str(errors[0]))
+        self.assertFalse(target.exists())
 
 
 class CompletePhysicalReaderControls(unittest.TestCase):
