@@ -1,5 +1,15 @@
 # Research HIA F32 cohort edits and typed Campaign installation
 
+## Latest actual MCP result and separate native route work
+
+The [actual stdio MCP chain](actual-mcp-agent-chain-v2/results/RESULT_ZH.md) passed on the complete fit53 model: inspection/readback, native semantic replay, one ridge plan, exact 98-word F32 mapping, qualified HIA CLI owner, 128 complete paired T6 episodes, gate rejection and exact parent restoration. The exposed fixed sample gained about 0.301875 utility; the unchanged HIA statistical gate returned 0 and admission remains false. Full original traces, the numeric-thread failure, two independent reviews and exact restoration are preserved in the private archive identified with the results. This is native Rust MCP planning plus the existing HIA CLI research owner.
+
+The separate [operator-configured native MCP route](native-mcp-hia-route-v1/ROUTE_SCOPE_ZH.md) was frozen at d33da477 before its build/focused tests and full-checkpoint byte qualification. It directly reuses the same owner and journal; its validation is pending and does not alter the prior result. No production configuration or service was changed.
+
+Main 9c0ebc58 retains successful dca160a9 Linux full-feature suites, native macOS focused gates and required release evidence. The 659-file qualified research source differs in 40 files/missing paths, so those gates are not transferred to this PR or the HIA route. See the [complete source comparison](actual-mcp-agent-chain-v2/results/MAIN_GATE_SOURCE_COMPARISON.json).
+
+## Earlier owner and fixed-provider qualifications
+
 **The HIA kernel, original Rust owner and one complete typed Campaign chain are
 now qualified. A separate real fit53 four-tensor qualification also completed.**
 Its 128 fixed paired episodes had exactly zero utility gain; 896 paired Q vectors
@@ -60,8 +70,7 @@ and complete dependency closure without replacing the synthetic source snapshot.
 
 `source-frozen-v1` is the historical pre-build snapshot. Its original Rust source
 contains the two subsequently repaired defects and is not the current owner.
-Current Rust source is the formatted v2 snapshot and top-level runtime patch.
-Old source freezes and receipts have not been rewritten.
+Rust source for the earlier owner receipts is the formatted v2 snapshot. The later native-mcp-hia-route-v1 source has a separate 660-file freeze and pending qualifications. Old source freezes and receipts have not been rewritten.
 
 ## Native contract and recovery
 
