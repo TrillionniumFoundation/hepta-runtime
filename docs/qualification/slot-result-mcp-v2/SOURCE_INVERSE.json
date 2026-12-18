@@ -1,0 +1,93 @@
+{
+  "changes": [
+    [
+      "\n\ndef inspect_native_slot_status_components(directory, *, compiler_sha256,",
+      "\nNATIVE_SLOT_RESULT_COMPONENT = {\n    \"role\": \"slot_result\", \"selector\": \"HEPTA_HIA_SLOT_RESULT_MANIFEST\",\n    \"schema\": \"hepta.hia.slot-result-native.v1\",\n    \"build_schema\": \"hepta.hia.slot-result-build.v1\",\n    \"source\": \"examples/hia_bootstrap/slot_status_result.hepta\",\n    \"activation_field\": \"source_selected_service_activated\",\n}\n\n\ndef native_slot_status_components(native_result=False):\n    require(type(native_result) is bool, \"native result selection must be an explicit boolean\")\n    return NATIVE_SLOT_STATUS_COMPONENTS + ((NATIVE_SLOT_RESULT_COMPONENT,) if native_result else ())\n\n\ndef inspect_native_slot_status_components(directory, *, compiler_sha256,"
+    ],
+    [
+      "                                          source_manifest, source_inputs):\n    \"\"\"Bind both public-builder outputs without executing either supplied image.\"\"\"\n    identities, inventory = {}, {}\n    for component in NATIVE_SLOT_STATUS_COMPONENTS:",
+      "                                          source_manifest, source_inputs, native_result=False):\n    \"\"\"Bind the explicitly selected cold builders without executing supplied images.\"\"\"\n    identities, inventory = {}, {}\n    for component in native_slot_status_components(native_result):"
+    ],
+    [
+      "def prepare_native_slot_status_components(hepta, output, compiler, cold_report, environment):\n    \"\"\"Compile only this added scene's two owners from the already admitted B3.\"\"\"",
+      "def prepare_native_slot_status_components(hepta, output, compiler, cold_report, environment, *, native_result=False):\n    \"\"\"Compile the selected two or three slot owners from the already admitted B3.\"\"\"\n    components = native_slot_status_components(native_result)"
+    ],
+    [
+      "        \"sha256\": digest(hepta / component[\"source\"])} for component in NATIVE_SLOT_STATUS_COMPONENTS}\n    require(all(source_inputs[component[\"role\"]][\"sha256\"] == source_manifest[component[\"source\"]]\n                for component in NATIVE_SLOT_STATUS_COMPONENTS),",
+      "        \"sha256\": digest(hepta / component[\"source\"])} for component in components}\n    require(all(source_inputs[component[\"role\"]][\"sha256\"] == source_manifest[component[\"source\"]]\n                for component in components),"
+    ],
+    [
+      "        \"b=ledger(root/'slot_ledger',compiler,cold); \"\n        \"print(json.dumps({'journal_manifest':str(a),'slot_ledger_manifest':str(b)},sort_keys=True))\"\n    )",
+      "        \"b=ledger(root/'slot_ledger',compiler,cold); \"\n        + (\"from tools.build_hia_slot_result import build as result; \"\n           \"c=result(root/'slot_result',compiler,cold); \" if native_result else \"\")\n        + \"print(json.dumps({'journal_manifest':str(a),'slot_ledger_manifest':str(b)\"\n        + (\",'slot_result_manifest':str(c)\" if native_result else \"\")\n        + \"},sort_keys=True))\"\n    )"
+    ],
+    [
+      "                for role in (\"journal\", \"slot_ledger\")},\n            \"native slot-status builders selected different component paths\")",
+      "                for role in (component[\"role\"] for component in components)},\n            \"native slot-status builders selected different component paths\")"
+    ],
+    [
+      "        source_manifest=source_manifest, source_inputs=source_inputs)\n    require(time.monotonic() < deadline, \"native slot-status preparation exhausted its 60-second cap\")",
+      "        source_manifest=source_manifest, source_inputs=source_inputs, native_result=native_result)\n    require(time.monotonic() < deadline, \"native slot-status preparation exhausted its 60-second cap\")"
+    ],
+    [
+      "    write_json(directory / \"preparation.json\", result)\n    return directory, result\n\n\ndef validate_native_slot_status_observation",
+      "    if native_result:\n        result.update(schema=\"hepta.runtime.native-slot-result-preparation.v1\",\n            slot_result_decision_and_serialization_built=True, slot_result_native_invocation_qualified=False)\n    write_json(directory / \"preparation.json\", result)\n    return directory, result\n\n\ndef validate_native_slot_status_observation"
+    ],
+    [
+      "    parser.add_argument(\"--selfhost-object-producer\", action=\"store_true\",",
+      "    parser.add_argument(\"--native-slot-result\", action=\"store_true\",\n                        help=\"Explicitly add the current HIA slot-result decision and serialization owner\")\n    parser.add_argument(\"--existing-dev-ssh-target\",\n                        help=\"For the three-owner profile only: use an existing same-user loopback SSH endpoint\")\n    parser.add_argument(\"--selfhost-object-producer\", action=\"store_true\","
+    ],
+    [
+      "    typed_selection = typed_workspace_selection(args)\n",
+      "    typed_selection = typed_workspace_selection(args)\n    require(not args.native_slot_result or args.native_slot_status,\n            \"the result-owner scenario requires the complete original slot-status scene\")\n    if args.existing_dev_ssh_target is not None:\n        require(args.native_slot_result and not args.allow_disposable_sshd,\n                \"existing SSH is explicit to the three-owner scenario and cannot create a disposable service\")\n        existing_dev_target(args.existing_dev_ssh_target, pwd.getpwuid(os.getuid()).pw_name)\n"
+    ],
+    [
+      "    require(args.allow_disposable_sshd and os.environ.get(\"GITHUB_ACTIONS\") == \"true\"\n            and os.environ.get(\"RUNNER_ENVIRONMENT\") == \"github-hosted\",\n            \"this test requires an explicitly authorized disposable GitHub-hosted runner\")\n",
+      "    if args.existing_dev_ssh_target is None:\n        require(args.allow_disposable_sshd and os.environ.get(\"GITHUB_ACTIONS\") == \"true\"\n                and os.environ.get(\"RUNNER_ENVIRONMENT\") == \"github-hosted\",\n                \"this test requires an explicitly authorized disposable GitHub-hosted runner\")\n"
+    ],
+    [
+      "    require(output.is_relative_to(Path(os.environ[\"RUNNER_TEMP\"]).resolve()),\n            \"evidence must live in this runner's temporary directory\")\n",
+      "    if args.existing_dev_ssh_target is None:\n        require(output.is_relative_to(Path(os.environ[\"RUNNER_TEMP\"]).resolve()),\n                \"evidence must live in this runner's temporary directory\")\n    else:\n        require(args.output.is_absolute() and args.output.parent.resolve(strict=True) == args.output.parent\n                and output.is_relative_to(Path(pwd.getpwuid(os.getuid()).pw_dir).resolve())\n                and os.getuid() != 0,\n                \"existing SSH evidence requires a new canonical directory under the current non-root home\")\n"
+    ],
+    [
+      "        ssh = DisposableSSH(private, output, env)\n        ssh.start()",
+      "        ssh = (DisposableSSH(private, output, env) if args.existing_dev_ssh_target is None\n               else ExistingDevSSH(private, output, env, target=args.existing_dev_ssh_target))\n        ssh.start()\n        if args.existing_dev_ssh_target is not None:\n            report[\"scope\"][\"environment\"] = \"existing-dev-ssh-v1\"\n            report[\"scope\"][\"system_configuration_changed\"] = False\n            report[\"scope\"][\"authentication_changed\"] = False"
+    ],
+    [
+      "            slot_output, slot_preparation = prepare_native_slot_status_components(\n                hepta, output, compiler, args.cold_report.resolve(), env)",
+      "            slot_components = native_slot_status_components(args.native_slot_result)\n            slot_output, slot_preparation = prepare_native_slot_status_components(\n                hepta, output, compiler, args.cold_report.resolve(), env, native_result=args.native_slot_result)"
+    ],
+    [
+      "            report[\"native_slot_status\"] = native_slot\n            save()",
+      "            if args.native_slot_result:\n                native_slot[\"scope\"].update(\n                    result_owner=\"HEPTA_HIA_SLOT_RESULT_MANIFEST\",\n                    decision_and_result_JSON_owner=\"source_selected_HIA_slot_result\",\n                    worker_report_and_SQLite_adapters_hosted=True,\n                    exact_result_native_entry_count_measured=False)\n            report[\"native_slot_status\"] = native_slot\n            save()"
+    ],
+    [
+      "for component in NATIVE_SLOT_STATUS_COMPONENTS]})",
+      "for component in slot_components]})"
+    ],
+    [
+      "                source_inputs=slot_preparation[\"source_inputs\"])\n            require(after_components",
+      "                source_inputs=slot_preparation[\"source_inputs\"], native_result=args.native_slot_result)\n            require(after_components"
+    ],
+    [
+      "            native_slot.update(status=\"PASS\", components_after=after_components)\n",
+      "            native_slot.update(status=\"PASS\", components_after=after_components)\n            if args.native_slot_result:\n                require(set(after_components[\"identities\"]) == {\"journal\", \"slot_ledger\", \"slot_result\"}\n                        and len(after_components[\"files\"]) == 9,\n                        \"the result-owner scene lost a required original component\")\n                report[\"checks\"][\"native_slot_result_actual_MCP_SSH_and_current_HIA_serialization\"] = True\n"
+    ],
+    [
+      "        existing_dev_target(args.existing_dev_ssh_target, pwd.getpwuid(os.getuid()).pw_name)\n",
+      "        require(typed_selection is None and not any(getattr(args, name) for name in (\n            \"selfhost_object_producer\", \"selfhost_scalar_shared_producer\",\n            \"selfhost_scalar_shared_execution\", \"selfhost_scalar_leaf_execution\",\n            \"hosted_arm64_objects\", \"hosted_arm64_object_proofs\", \"hosted_arm64_native_owners\",\n            \"hosted_arm64_native_core_owners\", \"hosted_arm64_native_json_core_owners\")),\n            \"existing SSH selects only the original baseline and three-owner slot scene\")\n        existing_dev_target(args.existing_dev_ssh_target, pwd.getpwuid(os.getuid()).pw_name)\n"
+    ]
+  ],
+  "current_three_owner_qualified": false,
+  "native_calls": 0,
+  "original": {
+    "bytes": 509470,
+    "git_blob": "568e63775c4cf3d14495626991d32e363f0cf073",
+    "path": "tests/hia_native_helper_mcp_integration.py",
+    "retained_path": "docs/qualification/slot-result-mcp-v2/original/tests/hia_native_helper_mcp_integration.py",
+    "sha256": "98c90781a7dc135f726c243e5eadcf53723c49ed3d13d239727d0cc93d008cde"
+  },
+  "original_two_owner_default_retained": true,
+  "parent": "fe512d82019e6b93007c01875e2d7b145153068b",
+  "schema": "hepta.runtime.slot-result-mcp-source-inverse.v1",
+  "whole_original_source_inverse_exact": true
+}
