@@ -1,0 +1,150 @@
+--- qualified_previous/qualify_stdio.py
++++ gamma34_consumer/qualify_stdio.py
+@@ -1,4 +1,4 @@
+-"""One real research MCP session; fixed D checkpoint, two HIA score/action calls."""
++"""One real research MCP session; fixed D checkpoint; native screen and two budget failure branches."""
+ from pathlib import Path
+ import argparse,copy,hashlib,json,os,resource,struct,sys,time,traceback
+ sys.path.insert(0,str(Path(__file__).parent))
+@@ -14,7 +14,7 @@
+     need(len(raw)==17592,'complete frozen checkpoint extent')
+     n=struct.unpack_from('<Q',raw)[0];need(0<n<=4096,'bounded header')
+     return n,json.loads(raw[8:8+n])
+-def key(protocol_sha,label):return sha(('hepta.saved-head-MCP-qualification.v1:'+protocol_sha+':'+label).encode())
++def key(protocol_sha,label):return sha(('hepta.saved-head-MCP-qualification.v2:'+protocol_sha+':'+label).encode())
+ def private_copy(path,raw):
+     path.parent.mkdir(mode=0o700,parents=True,exist_ok=True);write(path,raw);path.chmod(0o600)
+ def envelope(p):
+@@ -72,10 +72,10 @@
+     global OUT
+     parser=argparse.ArgumentParser();parser.add_argument('--protocol',required=True);parser.add_argument('--sha256',required=True);a=parser.parse_args()
+     raw,_=read(Path(a.protocol),131072);need(sha(raw)==a.sha256,'stdio protocol pin');p=json.loads(raw)
+-    need(p['schema']=='hepta.saved-head-consumer.stdio-qualification.v1','stdio schema')
++    need(p['schema']=='hepta.saved-head-gamma34.stdio-qualification.v1','stdio schema')
+     OUT=Path(p['output_root']);OUT.mkdir(mode=0o700,exist_ok=False);os.umask(0o077)
+     write(OUT/'CLAIM.json',{'protocol_sha256':a.sha256,'pid':os.getpid(),'automatic_retry':False})
+-    client=None;group=None;calls=[];closed=None;error=None;code=1;counts={'head_native':0,'argmax_native':0,
++    client=None;group=None;calls=[];closed=None;error=None;code=1;counts={'screen_native':0,'head_native':0,'argmax_native':0,
+        'HIA_F32_patch_native_receipts':0,'logical_model_parser_calls_inferred_from_successful_branches':0,
+        'new_Actor':0,'new_value_DP':0,'new_integer_dot_oracle':0,'new_optimizer':0,'new_compile':0}
+     result={'passed':False,'quality_admission':False,'production_incumbent_modified':False,
+@@ -121,7 +121,8 @@
+                  'profile_sha256':p['kernels']['patch_profile']['sha256'],'kernel_path':str(OUT/'kernels/patch')},
+             'weight_saved_head_hia':{'native':{'profile_path':str(OUT/'kernels/head-profile.json'),
+                  'profile_sha256':p['head_profile_sha256'],'head_path':str(OUT/'kernels/head'),
+-                 'argmax_path':str(OUT/'kernels/argmax')},'qualification_root':p['qualification_root']}}
++                 'argmax_path':str(OUT/'kernels/argmax'),'screen_path':str(OUT/'kernels/screen'),
++                 'screen_qualification_path':str(OUT/'kernels/screen_qualification')},'qualification_root':p['qualification_root']}}
+         config_path=OUT/'CONFIG.private.json';write(config_path,config)
+         client=RecordedMcp(binary,config_path,OUT/'MCP.stderr')
+         catalog=client.request('tools/list',{});entry=next(x for x in catalog['tools'] if x['name']=='weight_cohort_saved_head_trial')
+@@ -129,7 +130,7 @@
+         need(not any(k in schema['properties'] for k in ['path','backend','kernel_path','profile_path']),'caller cannot choose backend')
+         write(OUT/'CATALOG_ENTRY.json',entry)
+         def call(label,tool,arguments,refusal=None):
+-            need(len(calls)<10,'frozen10 tool calls');row={'label':label,'tool':tool,'arguments':arguments};calls.append(row)
++            need(len(calls)<12,'frozen12 tool calls');row={'label':label,'tool':tool,'arguments':arguments};calls.append(row)
+             try:
+                 try:answer=client.request('tools/call',{'name':tool,'arguments':arguments});rejected=bool(answer.get('isError'))
+                 except RpcRejected as e:answer=e.value;rejected=True
+@@ -161,7 +162,7 @@
+         trial={'request_id':key(a.sha256,'saved-head-pass'),'parent':generation(parent,anchor),
+             'candidate':generation(candidate,candidate_request),'expected_profile_sha256':p['head_profile_sha256'],
+             'expected_qualified_inputs_sha256':p['qualified_inputs_sha256'],'expected_policy_sha256':p['expected_policy_sha256'],
+-            'maximum_native_calls':2}
++            'maximum_native_calls':20}
+         wrong=copy.deepcopy(trial);wrong['request_id']=key(a.sha256,'wrong-profile');wrong['expected_profile_sha256']='0'*64
+         call('wrong-operator-profile','weight_cohort_saved_head_trial',wrong,'asserted saved-head profile differs')
+         wrong=copy.deepcopy(trial);wrong['request_id']=key(a.sha256,'wrong-generation');wrong['candidate']['request_id']='0'*64
+@@ -170,42 +171,71 @@
+         call('forbidden-kernel-choice','weight_cohort_saved_head_trial',wrong,'unknown field')
+         passed=call('fixed-D-saved-head-trial','weight_cohort_saved_head_trial',trial)
+         need(passed['passed'] and passed['selected_generation']==trial['candidate'] and
+-             passed['native_call_intents']==passed['native_calls_returned']==2 and
++             passed['native_call_intents']==passed['native_calls_returned']==20 and
+              passed['policy']['policy_sha256']==p['expected_policy_sha256'] and
+-             passed['policy']['actual_native_rows']==323 and not passed['quality_admission'],'one exact D trial')
++             passed['policy']['actual_native_head_rows']==323 and
++             passed['policy']['actual_native_screen_rows']==71433 and
++             passed['policy']['stable_mask_sha256']==p['expected_stable_mask_sha256'] and
++             passed['policy']['host_stability_margin_comparisons']==0 and not passed['quality_admission'],'one exact D trial')
+         counts['logical_model_parser_calls_inferred_from_successful_branches']+=2
+         journal=state/'weight-cohort-journal-v1'/sha(('hepta.saved-head.journal.v1:'+trial['request_id']).encode())
+         sizes={}
+-        for name in ['prepared.json','policy.json']:
++        for name in ['inputs.json','kernels.json','prepared.json','policy.json']:
+             b,_=read(journal/name,524288);sizes[name]={'bytes':len(b),'sha256':sha(b)}
+-        for ordinal,role in enumerate(['head','argmax']):
++        for ordinal,role in enumerate(['screen']*18+['head','argmax']):
+             b,_=read(journal/('call-%d.returned.json'%ordinal),16384);receipt=json.loads(b)
+             need(receipt['passed'] and receipt['role']==role,'actual returned native '+role);counts[role+'_native']+=1
+-        need(counts['head_native']==counts['argmax_native']==1,'exact2 head/argmax calls')
++        need(counts['screen_native']==18 and counts['head_native']==counts['argmax_native']==1,'exact18 screen and2 head/argmax calls')
+         wrong=copy.deepcopy(trial);wrong['maximum_native_calls']=0
+         call('same-key-content-drift','weight_cohort_saved_head_trial',wrong,'immutable record conflicts')
+         replay=call('completed-same-key-replay','weight_cohort_saved_head_trial',trial)
+         need(replay==passed,'completed replay exactly equals original outcome')
++        limited=copy.deepcopy(trial);limited['request_id']=key(a.sha256,'eighteen-screen-budget');limited['maximum_native_calls']=18
++        limited_out=call('eighteen-budget-after-screen-inverse','weight_cohort_saved_head_trial',limited)
++        need(not limited_out['passed'] and limited_out['recovery_complete'] and
++             limited_out['native_call_intents']==limited_out['native_calls_returned']==18 and
++             'native budget' in limited_out['failure']['reason'] and
++             limited_out['selected_generation']['checkpoint_sha256']==p['checkpoints']['BP4']['sha256'],
++             'budget18 after actual screening restored complete parent')
++        counts['logical_model_parser_calls_inferred_from_successful_branches']+=2
++        limited_journal=state/'weight-cohort-journal-v1'/sha(('hepta.saved-head.journal.v1:'+limited['request_id']).encode())
++        for ordinal in range(18):
++            rb,_=read(limited_journal/('call-%d.returned.json'%ordinal),16384);rr=json.loads(rb)
++            need(rr['passed'] and rr['role']=='screen','budget18 actual successful screen receipt')
++            counts['screen_native']+=1
++        need(not any((limited_journal/('call-%d.started.json'%i)).exists() for i in [18,19]),'budget18 forbids head and argmax')
++        for name in ['inputs.json','kernels.json','prepared.json']:
++            rb,_=read(limited_journal/name,524288);sizes['budget18_'+name]={'bytes':len(rb),'sha256':sha(rb)}
++        rb,_=read(limited_journal/'prepared.json',524288);prepared18=json.loads(rb)
++        need(prepared18['unresolved_states']==323 and prepared18['stable_mask_sha256']==p['expected_stable_mask_sha256'],
++             'budget18 used actual complete same native mask')
++        need(not (limited_journal/'policy.json').exists(),'budget18 did not produce/adopt a candidate policy')
++        restored18=limited_out['inverse_owner_receipt']
++        need(owner_checked(restored18,p['checkpoints']['BP4']['sha256'],147,2)==parent_raw,'budget18 inverse exact parent bytes')
++        repeated18=call('completed-eighteen-budget-refusal-replay','weight_cohort_saved_head_trial',limited)
++        need(repeated18==limited_out,'budget18 replay does not reexecute screen or inverse')
+         reject=copy.deepcopy(trial);reject['request_id']=key(a.sha256,'zero-head-budget');reject['maximum_native_calls']=0
+         refused=call('zero-head-budget-original-inverse','weight_cohort_saved_head_trial',reject)
+         need(not refused['passed'] and refused['recovery_complete'] and
+              refused['native_call_intents']==refused['native_calls_returned']==0 and
+              refused['selected_generation']['checkpoint_sha256']==p['checkpoints']['BP4']['sha256'] and
+              'native budget' in refused['failure']['reason'],'budget failure restored parent')
+-        counts['logical_model_parser_calls_inferred_from_successful_branches']+=2
+         restored=refused['inverse_owner_receipt'];need(owner_checked(restored,p['checkpoints']['BP4']['sha256'],147,2)==parent_raw,'inverse exact parent bytes')
+         repeat=call('completed-refusal-same-key-replay','weight_cohort_saved_head_trial',reject)
+         need(repeat==refused,'failure replay does not reexecute inverse/native')
+         failed_journal=state/'weight-cohort-journal-v1'/sha(('hepta.saved-head.journal.v1:'+reject['request_id']).encode())
+-        fb,_=read(failed_journal/'prepared.json',524288);sizes['rejected_prepared.json']={'bytes':len(fb),'sha256':sha(fb)}
+-        need(not any((failed_journal/('call-%d.started.json'%i)).exists() for i in range(2)),'zero-budget has no head intents')
+-        for receipt,wanted in [(parent,parent_raw),(candidate,direct_raw),(restored,parent_raw)]:
++        need(not any((failed_journal/name).exists() for name in ['inputs.json','kernels.json','prepared.json','policy.json']),'zero-budget refusal precedes input preparation')
++        need(not any((failed_journal/('call-%d.started.json'%i)).exists() for i in range(20)),'zero-budget has no screen/head/argmax intents')
++        for receipt,wanted in [(parent,parent_raw),(candidate,direct_raw),(restored18,parent_raw),(restored,parent_raw)]:
+             current,_=read(Path(receipt['artifact_path']),32768);need(current==wanted,'all immutable generations preserved')
+-        need(counts['HIA_F32_patch_native_receipts']==3 and counts['logical_model_parser_calls_inferred_from_successful_branches']==9,'separate owner/parser counts')
++        need(counts['HIA_F32_patch_native_receipts']==4 and counts['logical_model_parser_calls_inferred_from_successful_branches']==11,'separate owner/parser counts')
++        need(counts['screen_native']==36 and counts['head_native']==counts['argmax_native']==1,'all three consumer budget branches accounted')
+         closed=client.close();client=None;need(closed['graceful_exit'] and closed['reader_joined'],'graceful MCP EOF')
+         pin(binary,p['executed_binary'],256<<20)
+         result.update(passed=True,complete_policy_sha256=p['expected_policy_sha256'],stable_reused_states=71110,
+-            actual_new_native_rows=323,tool_calls=len(calls),json_record_sizes=sizes,selected_success_generation=trial['candidate'],
++            actual_native_screen_rows=142866,actual_native_head_rows=323,tool_calls=len(calls),json_record_sizes=sizes,selected_success_generation=trial['candidate'],
++            selected_budget18_failure_generation=limited_out['selected_generation'],budget18_actual_screen_then_inverse=True,
++            host_stability_margin_comparisons=0,prior_integer_dot_oracle_reexecuted=False,external_stable_mask_consumed_by_runtime=False,
+             selected_failure_generation=refused['selected_generation'],binary_sha256=p['executed_binary']['sha256'],
+             all_generation_full_bytes_equal=True,same_key_replays_equal=True,parser_calls_OS_traced=False)
+         code=0
+@@ -217,7 +247,7 @@
+         if group is not None:write(OUT/'CGROUP_AFTER.json',{name:(group/name).read_text() for name in ['cpu.stat','memory.current','memory.peak','memory.events','pids.current']})
+     result.update(error=error,counts=counts,close=closed,protocol_sha256=a.sha256,
+         wall_seconds=time.monotonic()-START,parent_CPU_seconds=time.process_time(),automatic_retry=False,
+-        zero_head_budget_does_not_mean_zero_session_native_work=True,
++        zero_screen_head_budget_does_not_mean_zero_session_native_work=True,
+         partial_counts_are_verified_completed_receipt_lower_bounds=True,
+         unknown_native_work_not_retried=True,tool_calls_started=len(calls),
+         protocol_call_order_is_the_attempt_ledger=True)

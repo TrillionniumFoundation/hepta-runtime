@@ -1,0 +1,63 @@
+--- qualified/build_once.py
++++ gamma34/build_once.py
+@@ -72,7 +72,7 @@
+         if p.is_file():result[name]=p.read_text()
+     return result
+ def verify_sources(root,manifest):
+-    need(len(manifest['all_source_files'])==674,'complete674 source manifest')
++    need(len(manifest['all_source_files'])==676,'complete676 source manifest')
+     for expected in manifest['all_source_files']:
+         rel=Path(expected['path']);need(not rel.is_absolute() and '..' not in rel.parts,'contained source')
+         pin(root/rel,expected,32<<20)
+@@ -81,20 +81,16 @@
+     original=Path(protocol['formatted_source_root'])
+     raw,_=pin(Path(protocol['formatted_source_manifest']['path']),protocol['formatted_source_manifest'],262144)
+     previous=json.loads(raw);verify_sources(original,previous)
+-    overlay,_=pin(Path(protocol['catalog_overlay']['path']),protocol['catalog_overlay'],262144)
+-    old_server,_=read(original/'src/mcp/server.rs',262144)
+-    need(overlay==old_server.replace(b'\t"weight_cohort_reachability",\n',
+-         b'\t"weight_cohort_reachability",\n\t"weight_cohort_saved_head_trial",\n',1),'one catalog-only source repair')
++    need(previous==manifest,'build copy uses exact formatted676 closure')
+     source.mkdir(mode=0o700,exist_ok=False)
+     for expected in previous['all_source_files']:
+         rel=Path(expected['path']);data,_=pin(original/rel,expected,32<<20)
+-        if str(rel)=='src/mcp/server.rs':data=overlay
+         target=source/rel;target.parent.mkdir(mode=0o700,parents=True,exist_ok=True);write(target,data)
+     verify_sources(source,manifest);return previous
+ def main():
+     a=argparse.ArgumentParser();a.add_argument('--protocol',required=True);a.add_argument('--sha256',required=True);args=a.parse_args()
+     raw,_=read(Path(args.protocol),131072);need(sha(raw)==args.sha256,'frozen protocol SHA');p=json.loads(raw)
+-    need(p['schema']=='hepta.saved-head-consumer.build-qualification.v1','build schema')
++    need(p['schema']=='hepta.saved-head-gamma34.build-qualification.v1','build schema')
+     out=Path(p['output_root']);out.mkdir(mode=0o700,exist_ok=False)
+     write(out/'CLAIM.json',{'protocol_sha256':args.sha256,'automatic_retry':False,'pid':os.getpid(),'counts':{'cargo_invocations_started':0,'model_or_HIA_calls':0}})
+     code=1;error=None;steps=[];child=None;group=None;lock=None;installed=None;tests=[]
+@@ -102,6 +98,10 @@
+             'cargo_invocations_started':0,'full_release_gates':False,'aggregate_CPU1500_claimed':False}
+     try:
+         pin(Path(__file__),p['driver'],131072)
++        prepraw,_=pin(Path(p['source_preparation_result']['path']),p['source_preparation_result'],16384)
++        prep=json.loads(prepraw)
++        need(prep['passed'] and prep['formatter_invocations']==1 and prep['new_compile']==prep['new_native']==prep['new_tests']==0 and
++             prep['source_manifest_sha256']==p['source_manifest']['sha256'],'qualified exact source preparation')
+         need(resource.getrlimit(resource.RLIMIT_CPU)[1] in (resource.RLIM_INFINITY,) or
+              resource.getrlimit(resource.RLIMIT_CPU)[1]>=1500,'inherited CPU budget')
+         resource.setrlimit(resource.RLIMIT_CPU,(1500,1500));resource.setrlimit(resource.RLIMIT_AS,(10<<30,10<<30))
+@@ -118,7 +118,7 @@
+         mraw,_=pin(Path(p['source_manifest']['path']),p['source_manifest'],262144)
+         manifest=json.loads(mraw);previous=create_build_source(p,source,manifest)
+         total=verify_sources(source,manifest)
+-        need(total==17930242,'source bytes17,930,242')
++        need(total==17943961,'source bytes17,943,961')
+         old=Path(p['old_installed']['path']);pin(old,p['old_installed'])
+         for tool in p['toolchain_files']:pin(Path(tool['path']),tool,128<<20)
+         env={k:v for k,v in os.environ.items() if not k.startswith(('CARGO','RUST','HEPTA_HIA_','HEPTA_TEST_'))}
+@@ -148,7 +148,7 @@
+         verify_sources(source,manifest);verify_sources(Path(p['formatted_source_root']),previous)
+         pin(old,p['old_installed']);pin(Path(installed['path']),installed)
+         for tool in p['toolchain_files']:pin(Path(tool['path']),tool,128<<20)
+-        result.update(passed=True,all_source_files_verified=674,source_manifest_sha256=sha(mraw),
++        result.update(passed=True,all_source_files_verified=676,source_manifest_sha256=sha(mraw),
+             source_bytes=total,binary=installed,passed_tests=tests,main_build_invocations=1,
+             filtered_test_build_invocations=1,old_installed_binary_unchanged=True)
+         code=0

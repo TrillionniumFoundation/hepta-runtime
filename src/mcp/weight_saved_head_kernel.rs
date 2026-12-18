@@ -1,6 +1,7 @@
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
-//! Fixed qualified HIA head/argmax images; no host floating-point substitute.
+//! Fixed qualified HIA Gamma34/head/argmax images; no host arithmetic fallback.
+use super::screen;
 use crate::mcp::weight_artifact::cohort::hia_patch;
 use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
@@ -12,6 +13,12 @@ pub(super) const HEAD_SHA: &str =
 	"a91b8a073120cb9f650c7bde48736e57bb7149586bd3ad3b68a88c9f4191c76d";
 pub(super) const ARGMAX_SHA: &str =
 	"d101fb3671fbdf609d25273d485c649a41e88a01b97887c79644e1fb83d4bd24";
+pub(super) const SCREEN_SHA: &str =
+	"160a8d6f14451966c6c6b0287b031ef577382dfded445762cce758fbbdd184a9";
+pub(super) const SCREEN_QUALIFICATION_SHA: &str =
+	"8418f692c6f693441a4049faae09e1af0ae3694623e80d5040bf53c2279d2207";
+const SCREEN_PROTOCOL_SHA: &str =
+	"f46b9963cc02ca396119c98a98b5372ac19a3546aca48177ceaa38c80a8bff38";
 const PRIOR_QUALIFICATION_SHA: &str =
 	"7012382ede07d1c3d89c4bd6ded61c6f28d5067988928e613d3bcfbd7a2c1fc5";
 
@@ -29,6 +36,8 @@ pub struct Installation {
 	pub profile_sha256: String,
 	pub head_path: PathBuf,
 	pub argmax_path: PathBuf,
+	pub screen_path: PathBuf,
+	pub screen_qualification_path: PathBuf,
 }
 
 impl Installation {
@@ -39,7 +48,13 @@ impl Installation {
 		if !crate::mcp::weight_config::valid_sha256(&self.profile_sha256) {
 			bail!("saved-head installation requires the exact profile SHA256");
 		}
-		for path in [&self.profile_path, &self.head_path, &self.argmax_path] {
+		for path in [
+			&self.profile_path,
+			&self.head_path,
+			&self.argmax_path,
+			&self.screen_path,
+			&self.screen_qualification_path,
+		] {
 			let text = path
 				.to_str()
 				.context("saved-head installation path must be UTF-8")?;
@@ -57,6 +72,11 @@ struct Profile {
 	schema: String,
 	head_sha256: String,
 	argmax_sha256: String,
+	screen_sha256: String,
+	screen_qualification_sha256: String,
+	screen_maximum_rows: usize,
+	screen_borrowed_cap: usize,
+	screen_semantics: String,
 	prior_qualification_sha256: String,
 	maximum_rows: usize,
 	head_semantics: String,
@@ -66,6 +86,7 @@ pub(super) struct Kernels {
 	profile_sha256: String,
 	head: Vec<u8>,
 	argmax: Vec<u8>,
+	screen: Vec<u8>,
 }
 
 #[derive(Debug, Serialize)]
@@ -262,32 +283,76 @@ impl Kernels {
 		}
 		let profile: Profile =
 			serde_json::from_value(crate::mcp::rea_evidence::parse_unique_json(&raw)?)?;
-		if profile.schema != "hepta.weight.saved-head-native-profile.v1"
+		if profile.schema != "hepta.weight.saved-head-native-profile.v2"
 			|| profile.head_sha256 != HEAD_SHA
 			|| profile.argmax_sha256 != ARGMAX_SHA
+			|| profile.screen_sha256 != SCREEN_SHA
+			|| profile.screen_qualification_sha256 != SCREEN_QUALIFICATION_SHA
+			|| profile.screen_maximum_rows != screen::MAX_ROWS
+			|| profile.screen_borrowed_cap != 262144
+			|| profile.screen_semantics != "Gamma100_L1_F32_34x64_first_legal_v1"
 			|| profile.prior_qualification_sha256 != PRIOR_QUALIFICATION_SHA
 			|| profile.maximum_rows != MAX_ROWS
 			|| profile.head_semantics != "F32_widen48_sequential_RN64_then_separate_bias_v1"
 		{
 			bail!("saved-head profile is outside the fixed qualified research contract");
 		}
+		let raw_qualification =
+			hia_patch::read_installed(&installation.screen_qualification_path, 16384, true)?;
+		if digest(&raw_qualification) != SCREEN_QUALIFICATION_SHA {
+			bail!("Gamma34 complete qualification receipt identity mismatch");
+		}
+		let qualification = crate::mcp::rea_evidence::parse_unique_json(&raw_qualification)?;
+		if qualification["passed"] != true
+			|| qualification["native_calls"] != 36
+			|| qualification["native_calls_returned"] != 36
+			|| qualification["native_rows"] != 142866
+			|| qualification["kernel"]["sha256"] != SCREEN_SHA
+			|| qualification["protocol_sha256"] != SCREEN_PROTOCOL_SHA
+		{
+			bail!("Gamma34 complete saved-state qualification is missing");
+		}
 		let head = hia_patch::read_installed(&installation.head_path, 1024 * 1024, false)?;
 		let argmax = hia_patch::read_installed(&installation.argmax_path, 1024 * 1024, false)?;
-		if digest(&head) != HEAD_SHA || digest(&argmax) != ARGMAX_SHA {
+		let screen = hia_patch::read_installed(&installation.screen_path, 1024 * 1024, false)?;
+		if digest(&head) != HEAD_SHA
+			|| digest(&argmax) != ARGMAX_SHA
+			|| digest(&screen) != SCREEN_SHA
+		{
 			bail!("saved-head fixed ELF identity mismatch");
 		}
 		Ok(Self {
 			profile_sha256: asserted_profile.to_owned(),
 			head,
 			argmax,
+			screen,
 		})
 	}
 	pub(super) fn identity(&self) -> serde_json::Value {
 		serde_json::json!({"profile_sha256":self.profile_sha256,
 			"head_sha256":HEAD_SHA,"argmax_sha256":ARGMAX_SHA,
+			"screen_sha256":SCREEN_SHA,"screen_qualification_sha256":SCREEN_QUALIFICATION_SHA,
+			"screen_maximum_rows":screen::MAX_ROWS,"screen_integer_bits":2176,
+			"host_stability_margin_comparisons":0,"external_stable_mask_consumed":false,
 			"prior_qualification_sha256":PRIOR_QUALIFICATION_SHA,
 			"maximum_rows":MAX_ROWS,"arithmetic":"actual_HIA_SSE2_sequential_F64",
 			"production_v9_modified":false,"host_float_fallback":false})
+	}
+	pub(super) fn screen(&self, wire: &[u8], rows: usize) -> Result<CallOutput> {
+		if rows == 0 || rows > screen::MAX_ROWS || wire.len() != 2416 + 56 * rows {
+			bail!("Gamma34 input exceeds its qualified exact extent");
+		}
+		let output = 2 * rows + screen::SCRATCH;
+		if wire.len() > 262144 || output > 262144 {
+			bail!("Gamma34 borrowed input/output exceeds its original 256 KiB contract");
+		}
+		call(
+			&self.screen,
+			"hia_f32_f64_stability_screen_v1",
+			"screen",
+			wire,
+			output,
+		)
 	}
 	pub(super) fn head(&self, wire: &[u8], rows: usize) -> Result<CallOutput> {
 		if rows == 0 || rows > MAX_ROWS || wire.len() != 1240 + 424 * rows {

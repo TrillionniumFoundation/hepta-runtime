@@ -1,7 +1,7 @@
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
 //! The one previously qualified BP4 saved-H dataset. No caller-supplied proof.
-use super::{exact::Screen, kernel};
+use super::{kernel, screen};
 use anyhow::{anyhow, bail, Context, Result};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -148,6 +148,14 @@ pub(super) fn bind_fixed(parent: &Checkpoint, candidate: &Checkpoint) -> Result<
 	Ok(())
 }
 
+pub(super) struct Inputs {
+	pub policy: Vec<u8>,
+	pub batches: Vec<screen::Batch>,
+	pub receipt: Value,
+	rows: Vec<u8>,
+	candidate_q147: Vec<u32>,
+}
+
 pub(super) struct Prepared {
 	pub policy: Vec<u8>,
 	pub unresolved: usize,
@@ -156,11 +164,7 @@ pub(super) struct Prepared {
 	pub receipt: Value,
 }
 
-pub(super) fn prepare(
-	root: PathBuf,
-	parent: Checkpoint,
-	candidate: Checkpoint,
-) -> Result<Prepared> {
+pub(super) fn prepare(root: PathBuf, parent: Checkpoint, candidate: Checkpoint) -> Result<Inputs> {
 	bind_fixed(&parent, &candidate)?;
 	let proof = parse(&installed(
 		&root.join("output/RESULT.json"),
@@ -199,12 +203,9 @@ pub(super) fn prepare(
 		bail!("complete 161-world qualification required");
 	}
 	let cache = root.join("output/private");
-	let screen = Screen::new(&parent.q147, &candidate.q147)?;
 	let mut policy = Vec::with_capacity(STATES);
-	let mut stable = Vec::with_capacity(STATES);
-	let mut ids = Vec::new();
-	let mut rows = Vec::new();
-	let mut unresolved = 0;
+	let mut rows = Vec::with_capacity(STATES * 424);
+	let mut score_rows = Vec::with_capacity(STATES * 56);
 	let mut reads = Vec::new();
 	let mut masks = Vec::with_capacity(STATES);
 	for (case, qual) in cases.iter().zip(quals) {
@@ -287,20 +288,13 @@ pub(super) fn prepare(
 			{
 				bail!("fixed terminal or mask provenance mismatch");
 			}
-			let decision = screen.decide(&scores, mask as u8)?;
-			if decision.saved_action != *action {
-				bail!("original first-legal action mismatch");
+			if *action > 5 || mask & (1 << *action) == 0 {
+				bail!("saved parent action is not a legal six-action index");
 			}
 			policy.push(*action);
-			stable.push(u8::from(decision.stable));
 			masks.push(mask as u8);
-			if !decision.stable {
-				unresolved += 1;
-				if ids.len() < kernel::MAX_ROWS {
-					ids.push(offset + i);
-					rows.extend_from_slice(row);
-				}
-			}
+			rows.extend_from_slice(row);
+			score_rows.extend_from_slice(&old[48 + 56 * i..48 + 56 * (i + 1)]);
 		}
 		reads.push(json!({"world":case["world"],"offset":offset,"states":n,
 			"head_input":case["head_input"],"old_argmax_wire":case["old_argmax_wire"],
@@ -310,6 +304,44 @@ pub(super) fn prepare(
 	if policy.len() != STATES || digest(&policy) != POLICY_SHA {
 		bail!("complete original BP4 policy mismatch");
 	}
+	let batches = screen::batches(&parent.q147, &candidate.q147, &score_rows)?;
+	if batches.len() != screen::BATCHES || rows.len() != STATES * 424 {
+		bail!("complete Gamma34 batch and saved-H coverage required");
+	}
+	let batch_pins = batches
+		.iter()
+		.enumerate()
+		.map(|(i, batch)| {
+			json!({"ordinal":i,"offset":batch.offset,"rows":batch.rows,
+			"wire_bytes":batch.wire.len(),"wire_sha256":digest(&batch.wire)})
+		})
+		.collect::<Vec<_>>();
+	let receipt = json!({"schema":"hepta.weight.saved-head-inputs.v2","states":STATES,"worlds":161,
+		"baseline_policy_sha256":POLICY_SHA,"legal_masks_sha256":digest(&masks),
+		"all_saved_head_rows_sha256":digest(&rows),"all_saved_score_rows_sha256":digest(&score_rows),
+		"screen_inputs":batch_pins,"screen_calls_required":screen::BATCHES,
+		"prior_actual_error_result_sha256":RESULT_SHA,
+		"prior_inputs_sha256":INPUTS_SHA,"prior_world_results_sha256":WORLD_SHA,
+		"original_master_sha256":frozen["input_manifest_sha256"],"original_index_sha256":frozen["index_sha256"],
+		"source_reads":reads,"maximum_native_head_rows":kernel::MAX_ROWS,"new_Actor":0,"new_dot_oracle":0,
+		"all_input_identity_checks_before_first_screen_head_argmax_call":true,
+		"checkpoint_descriptor_native_parsers_may_precede_this_freeze":true,
+		"H_recomputed":false,"terminal_recomputed":false,"host_stability_margin_comparisons":0});
+	Ok(Inputs {
+		policy,
+		batches,
+		receipt,
+		rows,
+		candidate_q147: candidate.q147,
+	})
+}
+
+pub(super) fn finish(inputs: Inputs, stable: Vec<u8>) -> Result<Prepared> {
+	if stable.len() != STATES || stable.iter().any(|v| *v > 1) {
+		bail!("complete ordered native Gamma34 mask required before candidate head");
+	}
+	let unresolved = stable.iter().filter(|v| **v == 0).count();
+	let mut ids = Vec::new();
 	let mut head = Vec::new();
 	if unresolved <= kernel::MAX_ROWS && unresolved != 0 {
 		for w in [
@@ -324,25 +356,28 @@ pub(super) fn prepare(
 		] {
 			head.extend_from_slice(&w.to_le_bytes());
 		}
-		for w in &candidate.q147 {
+		for w in &inputs.candidate_q147 {
 			head.extend_from_slice(&u64::from(*w).to_le_bytes());
 		}
-		head.extend(rows);
-	} else if unresolved > kernel::MAX_ROWS {
-		ids.clear();
+		for (id, flag) in stable.iter().enumerate() {
+			if *flag == 0 {
+				ids.push(id);
+				head.extend_from_slice(&inputs.rows[424 * id..424 * (id + 1)]);
+			}
+		}
 	}
-	let receipt = json!({"schema":"hepta.weight.saved-head-prepared.v1","states":STATES,"worlds":161,
+	let receipt = json!({"schema":"hepta.weight.saved-head-prepared.v2","states":STATES,"worlds":161,
 		"stable_states":STATES-unresolved,"unresolved_states":unresolved,"stable_mask_sha256":digest(&stable),
 		"stable_mask_hex":stable.iter().map(|v| format!("{v:02x}")).collect::<String>(),
-		"baseline_policy_sha256":POLICY_SHA,"legal_masks_sha256":digest(&masks),
-		"head_input_sha256":(!head.is_empty()).then(|| digest(&head)),"head_input_bytes":head.len(),
-		"exact_stability":screen.receipt(),"prior_actual_error_result_sha256":RESULT_SHA,
-		"prior_inputs_sha256":INPUTS_SHA,"prior_world_results_sha256":WORLD_SHA,
-		"original_master_sha256":frozen["input_manifest_sha256"],"original_index_sha256":frozen["index_sha256"],
-		"source_reads":reads,"maximum_native_rows":kernel::MAX_ROWS,"new_Actor":0,"new_dot_oracle":0,
-		"all_input_identity_checks_before_first_native_call":true,"H_recomputed":false,"terminal_recomputed":false});
+		"baseline_policy_sha256":POLICY_SHA,"head_input_sha256":(!head.is_empty()).then(|| digest(&head)),
+		"head_input_bytes":head.len(),"native_screen_calls_completed":screen::BATCHES,
+		"native_integer_stability":{"ELF_sha256":kernel::SCREEN_SHA,"limbs":34,"limb_bits":64,
+			"Gamma_denominator":"9007199254740892","qualification_sha256":kernel::SCREEN_QUALIFICATION_SHA,
+			"host_stability_margin_comparisons":0,"external_stable_mask_consumed":false},
+		"prior_inputs_sha256":INPUTS_SHA,"maximum_native_head_rows":kernel::MAX_ROWS,
+		"input_freeze_record":"inputs.json","new_Actor":0,"new_dot_oracle":0});
 	Ok(Prepared {
-		policy,
+		policy: inputs.policy,
 		unresolved,
 		ids,
 		head,
@@ -368,7 +403,6 @@ pub(super) fn scatter(prepared: &mut Prepared, scores: &[u8], actions: &[u8]) ->
 			bail!("native output header mismatch");
 		}
 	}
-	let zero_screen = Screen::new(&[0; 147], &[0; 147])?;
 	for (i, action) in actions.iter().enumerate() {
 		let row = &prepared.head[1240 + 424 * i..1240 + 424 * (i + 1)];
 		let mask = word(scores, 48 + 56 * i)?;
@@ -381,7 +415,7 @@ pub(super) fn scatter(prepared: &mut Prepared, scores: &[u8], actions: &[u8]) ->
 			|| q[4] != word(row, 400)?
 			|| q[5] != word(row, 408)?
 			|| !(1..=63).contains(&mask)
-			|| zero_screen.decide(&q, mask as u8)?.saved_action != *action
+			|| screen::first_legal(&q, mask as u8)? != *action
 		{
 			bail!("native terminal/mask/first-legal result mismatch");
 		}

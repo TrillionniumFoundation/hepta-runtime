@@ -6,10 +6,13 @@ use rmcp::schemars;
 
 #[path = "weight_saved_head_data.rs"]
 mod data;
+#[cfg(test)]
 #[path = "weight_saved_head_exact.rs"]
 mod exact;
 #[path = "weight_saved_head_kernel.rs"]
 mod kernel;
+#[path = "weight_saved_head_screen.rs"]
+mod screen;
 
 pub use kernel::Installation as NativeInstallation;
 
@@ -52,13 +55,14 @@ pub struct TrialParams {
 	pub expected_qualified_inputs_sha256: String,
 	/// Predeclared complete action contract; this is never a quality gate.
 	pub expected_policy_sha256: String,
-	/// Zero calls or one head/argmax pair; at most 2048 unresolved rows.
+	/// Zero, eighteen screen calls, or twenty screen/head/argmax calls.
+	/// Checkpoint parsers and inverse patch calls are separate; head rows are at most 2048.
 	pub maximum_native_calls: u8,
 }
 
 fn validate(params: &TrialParams) -> Result<()> {
 	let valid = crate::mcp::weight_config::valid_sha256;
-	if ![0, 2].contains(&params.maximum_native_calls)
+	if ![0, 18, 20].contains(&params.maximum_native_calls)
 		|| !super::valid_id(&params.parent.artifact_id)
 		|| !super::valid_id(&params.candidate.artifact_id)
 		|| params.parent.artifact_id == params.candidate.artifact_id
@@ -77,7 +81,7 @@ fn validate(params: &TrialParams) -> Result<()> {
 		|| params.parent.checkpoint_sha256 != data::BP4_SHA
 		|| params.expected_qualified_inputs_sha256 != data::INPUTS_SHA
 	{
-		bail!("saved-head identity, fixed prior qualification or two-call bound rejected");
+		bail!("saved-head identity, fixed prior qualification or Gamma34/head call bound rejected");
 	}
 	Ok(())
 }
@@ -132,7 +136,7 @@ fn implementation_sha() -> String {
 	let mut hash = Sha256::new();
 	for bytes in [
 		include_str!("weight_saved_head.rs"),
-		include_str!("weight_saved_head_exact.rs"),
+		include_str!("weight_saved_head_screen.rs"),
 		include_str!("weight_saved_head_kernel.rs"),
 		include_str!("weight_saved_head_data.rs"),
 		include_str!("weight_artifact_cohort.rs"),
@@ -148,7 +152,7 @@ fn request_identity(
 	params: &TrialParams,
 	installation: &Installation,
 ) -> Result<(String, Vec<u8>)> {
-	let raw = serde_json::to_vec(&json!({"schema":"hepta.weight.saved-head-trial-request.v1",
+	let raw = serde_json::to_vec(&json!({"schema":"hepta.weight.saved-head-trial-request.v2",
 		"request":params,"installation":installation,"implementation_sha256":implementation_sha(),
 		"HIA_program_slot_generation_is_not_model_generation":true}))?;
 	Ok((digest(&raw), raw))
@@ -198,7 +202,7 @@ async fn checkpoint_from_owner(id: &str, expected: &str, state: &Path) -> Result
 async fn call_counts(journal: &Path) -> Result<(usize, usize)> {
 	let mut intents = 0;
 	let mut returned = 0;
-	for ordinal in 0..2 {
+	for ordinal in 0..screen::MAX_CALLS {
 		intents += usize::from(
 			read_record(journal, &format!("call-{ordinal}.started.json"))
 				.await?
@@ -222,6 +226,9 @@ async fn run_native(
 	state: &Path,
 	journal: &Path,
 ) -> Result<Value> {
+	if usize::from(params.maximum_native_calls) < screen::BATCHES {
+		bail!("saved-head native budget cannot cover the eighteen required native Gamma34 calls");
+	}
 	let parent = checkpoint_from_owner(
 		&params.parent.artifact_id,
 		&params.parent.checkpoint_sha256,
@@ -235,14 +242,10 @@ async fn run_native(
 	)
 	.await?;
 	let root = installation.qualification_root.clone();
-	let mut prepared = tokio::task::spawn_blocking(move || data::prepare(root, parent, candidate))
+	let inputs = tokio::task::spawn_blocking(move || data::prepare(root, parent, candidate))
 		.await
 		.context("saved-head input preparation failed")??;
-	record(journal, "prepared.json", &prepared.receipt).await?;
-	let required = if prepared.unresolved == 0 { 0 } else { 2 };
-	if prepared.unresolved > kernel::MAX_ROWS || required > params.maximum_native_calls {
-		bail!("saved-head unresolved rows exceed the predeclared native budget");
-	}
+	record(journal, "inputs.json", &inputs.receipt).await?;
 	let native = installation.native.clone();
 	let expected = params.expected_profile_sha256.clone();
 	let kernels = Arc::new(
@@ -250,12 +253,49 @@ async fn run_native(
 			.await
 			.context("saved-head kernel loading failed")??,
 	);
+	record(journal, "kernels.json", &kernels.identity()).await?;
+	let mut stable = Vec::with_capacity(data::STATES);
+	for (ordinal, batch) in inputs.batches.iter().enumerate() {
+		record(
+			journal,
+			&format!("call-{ordinal}.started.json"),
+			&json!({"kind":"screen","offset":batch.offset,"rows":batch.rows,
+				"input_sha256":digest(&batch.wire),"kernel_sha256":kernel::SCREEN_SHA}),
+		)
+		.await?;
+		let wire = batch.wire.clone();
+		let rows = batch.rows;
+		let handle = kernels.clone();
+		let output = tokio::task::spawn_blocking(move || handle.screen(&wire, rows))
+			.await
+			.context("Gamma34 screen did not return normally")??;
+		record(
+			journal,
+			&format!("call-{ordinal}.returned.json"),
+			&serde_json::to_value(&output.receipt)?,
+		)
+		.await?;
+		if !output.receipt.passed {
+			bail!("native Gamma34 screen refused or failed its guards");
+		}
+		screen::accept(batch, &output.bytes, &inputs.policy, &mut stable)?;
+	}
+	let mut prepared = tokio::task::spawn_blocking(move || data::finish(inputs, stable))
+		.await
+		.context("saved-head screened input preparation failed")??;
+	record(journal, "prepared.json", &prepared.receipt).await?;
+	let required = screen::BATCHES + if prepared.unresolved == 0 { 0 } else { 2 };
+	if prepared.unresolved > kernel::MAX_ROWS || required > usize::from(params.maximum_native_calls)
+	{
+		bail!("saved-head unresolved rows exceed the predeclared native budget");
+	}
+
 	let kernel_identity = kernels.identity();
-	if required != 0 {
+	if prepared.unresolved != 0 {
 		let rows = prepared.unresolved;
 		record(
 			journal,
-			"call-0.started.json",
+			"call-18.started.json",
 			&json!({"kind":"head","input_sha256":digest(&prepared.head),"rows":rows}),
 		)
 		.await?;
@@ -266,7 +306,7 @@ async fn run_native(
 			.context("head call did not return normally")??;
 		record(
 			journal,
-			"call-0.returned.json",
+			"call-18.returned.json",
 			&serde_json::to_value(&head.receipt)?,
 		)
 		.await?;
@@ -275,7 +315,7 @@ async fn run_native(
 		}
 		record(
 			journal,
-			"call-1.started.json",
+			"call-19.started.json",
 			&json!({"kind":"argmax","input_sha256":digest(&head.bytes),"rows":rows}),
 		)
 		.await?;
@@ -286,7 +326,7 @@ async fn run_native(
 			.context("argmax call did not return normally")??;
 		record(
 			journal,
-			"call-1.returned.json",
+			"call-19.returned.json",
 			&serde_json::to_value(&actions.receipt)?,
 		)
 		.await?;
@@ -296,9 +336,15 @@ async fn run_native(
 		data::scatter(&mut prepared, &head.bytes, &actions.bytes)?;
 	}
 	let policy_sha = digest(&prepared.policy);
-	let evaluated = json!({"schema":"hepta.weight.saved-head-policy.v1","policy_sha256":policy_sha,
+	let evaluated = json!({"schema":"hepta.weight.saved-head-policy.v2","policy_sha256":policy_sha,
 		"policy_hex":hex(&prepared.policy),"states":data::STATES,
-		"stable_reused_states":data::STATES-prepared.unresolved,"actual_native_rows":prepared.unresolved,
+		"stable_reused_states":data::STATES-prepared.unresolved,"actual_native_head_rows":prepared.unresolved,
+		"actual_native_screen_rows":data::STATES,"actual_native_screen_calls":screen::BATCHES,
+		"actual_native_head_calls":usize::from(prepared.unresolved!=0),
+		"actual_native_argmax_calls":usize::from(prepared.unresolved!=0),
+		"stable_mask_sha256":prepared.receipt["stable_mask_sha256"],
+		"host_stability_margin_comparisons":0,
+		"host_first_legal_guards_on_native_head_rows":prepared.unresolved,
 		"kernel_identity":kernel_identity,"new_Actor":0,"new_value_DP":0,"new_optimizer":0,
 		"new_dot_oracle":0,"full_Actor_equivalence":false,"quality_admission":false});
 	record(journal, "policy.json", &evaluated).await?;
@@ -334,10 +380,11 @@ async fn restore_failure(
 	)
 	.await;
 	let (intents, returned) = call_counts(journal).await?;
-	let base = json!({"schema":"hepta.weight.saved-head-trial-result.v1","request_digest":request_digest,
+	let base = json!({"schema":"hepta.weight.saved-head-trial-result.v2","request_digest":request_digest,
 		"parent_generation":params.parent,"candidate_generation":params.candidate,
 		"passed":false,"failure":failure,"restore_request_id":restore_request_id,
 		"native_call_intents":intents,"native_calls_returned":returned,
+		"native_count_scope":"screen_head_argmax_only; checkpoint_descriptor_and_patch_exports_separate",
 		"unknown_native_calls_not_retried":intents!=returned,"quality_admission":false,
 		"production_incumbent_modified":false,"original_parent_preserved":true,
 		"new_Actor":0,"new_value_DP":0,"new_optimizer":0,"new_dot_oracle":0});
@@ -438,10 +485,11 @@ async fn trial_owned(
 	match attempt {
 		Ok(policy) => {
 			let (intents, returned) = call_counts(&journal).await?;
-			let outcome = json!({"schema":"hepta.weight.saved-head-trial-result.v1","request_digest":request_digest,
+			let outcome = json!({"schema":"hepta.weight.saved-head-trial-result.v2","request_digest":request_digest,
 				"passed":true,"parent_generation":params.parent,"candidate_generation":params.candidate,
 				"selected_generation":params.candidate,"policy":policy,"native_call_intents":intents,
 				"native_calls_returned":returned,"unknown_native_calls_not_retried":false,
+				"native_count_scope":"screen_head_argmax_only; checkpoint_descriptor_and_patch_exports_separate",
 				"recovery_complete":true,"restore_required":false,"quality_admission":false,
 				"production_incumbent_modified":false,"original_parent_preserved":true});
 			record(&journal, "outcome.json", &outcome).await?;

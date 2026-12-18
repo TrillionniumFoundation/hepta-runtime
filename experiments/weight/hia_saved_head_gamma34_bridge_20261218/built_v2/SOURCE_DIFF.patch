@@ -1,0 +1,804 @@
+--- a/src/mcp/server.rs
++++ b/src/mcp/server.rs
+@@ -2878,7 +2878,7 @@
+ 			idempotent_hint = true,
+ 			open_world_hint = false
+ 		),
+-		description = "Opt-in research trial of an existing Q147 cohort against the operator-installed, previously qualified 71433-state BP4 saved-H dataset. Bind complete immutable parent/candidate generations, fixed body/B/terminal/mask provenance and exact original error qualification. Use integer stability bounds for unchanged actions and at most one qualified HIA head/argmax pair for 2048 unresolved rows. Requires a predeclared complete policy SHA and zero-or-two native-call budget. Reuses the original cohort owner, effect fence and request journal; checked failures restore the complete parent through the original inverse backend. Same-key interrupted work is reconciled through that inverse without repeating unknown native calls. Reports incomplete recovery explicitly. No Actor, optimizer, value DP, integer dot oracle, mutable production pointer or quality admission. HIA code-slot generations are not model generations."
++		description = "Opt-in research trial of an existing Q147 cohort against the operator-installed, previously qualified 71433-state BP4 saved-H dataset. Bind complete immutable parent/candidate generations, fixed body/B/terminal/mask provenance and exact original error qualification. Compute all 71433 stability flags with the qualified HIA Gamma34 integer image in eighteen bounded calls, then use at most one qualified HIA head/argmax pair for 2048 unresolved rows. No host BigInt stability fallback or externally supplied stable mask. Requires a predeclared complete policy SHA and a zero, eighteen or twenty screen/head/argmax-call budget; native checkpoint parsing and patch/inverse exports are counted separately. Reuses the original cohort owner, effect fence and request journal; checked failures restore the complete parent through the original inverse backend. Same-key interrupted work is reconciled through that inverse without repeating unknown native calls. Reports incomplete recovery explicitly. No Actor, optimizer, value DP, integer dot oracle, mutable production pointer or quality admission. HIA code-slot generations are not model generations."
+ 	)]
+ 	async fn weight_cohort_saved_head_trial(
+ 		&self,
+--- a/src/mcp/weight_saved_head.rs
++++ b/src/mcp/weight_saved_head.rs
+@@ -6,10 +6,13 @@
+ 
+ #[path = "weight_saved_head_data.rs"]
+ mod data;
++#[cfg(test)]
+ #[path = "weight_saved_head_exact.rs"]
+ mod exact;
+ #[path = "weight_saved_head_kernel.rs"]
+ mod kernel;
++#[path = "weight_saved_head_screen.rs"]
++mod screen;
+ 
+ pub use kernel::Installation as NativeInstallation;
+ 
+@@ -52,13 +55,14 @@
+ 	pub expected_qualified_inputs_sha256: String,
+ 	/// Predeclared complete action contract; this is never a quality gate.
+ 	pub expected_policy_sha256: String,
+-	/// Zero calls or one head/argmax pair; at most 2048 unresolved rows.
++	/// Zero, eighteen screen calls, or twenty screen/head/argmax calls.
++	/// Checkpoint parsers and inverse patch calls are separate; head rows are at most 2048.
+ 	pub maximum_native_calls: u8,
+ }
+ 
+ fn validate(params: &TrialParams) -> Result<()> {
+ 	let valid = crate::mcp::weight_config::valid_sha256;
+-	if ![0, 2].contains(&params.maximum_native_calls)
++	if ![0, 18, 20].contains(&params.maximum_native_calls)
+ 		|| !super::valid_id(&params.parent.artifact_id)
+ 		|| !super::valid_id(&params.candidate.artifact_id)
+ 		|| params.parent.artifact_id == params.candidate.artifact_id
+@@ -77,7 +81,7 @@
+ 		|| params.parent.checkpoint_sha256 != data::BP4_SHA
+ 		|| params.expected_qualified_inputs_sha256 != data::INPUTS_SHA
+ 	{
+-		bail!("saved-head identity, fixed prior qualification or two-call bound rejected");
++		bail!("saved-head identity, fixed prior qualification or Gamma34/head call bound rejected");
+ 	}
+ 	Ok(())
+ }
+@@ -132,7 +136,7 @@
+ 	let mut hash = Sha256::new();
+ 	for bytes in [
+ 		include_str!("weight_saved_head.rs"),
+-		include_str!("weight_saved_head_exact.rs"),
++		include_str!("weight_saved_head_screen.rs"),
+ 		include_str!("weight_saved_head_kernel.rs"),
+ 		include_str!("weight_saved_head_data.rs"),
+ 		include_str!("weight_artifact_cohort.rs"),
+@@ -148,7 +152,7 @@
+ 	params: &TrialParams,
+ 	installation: &Installation,
+ ) -> Result<(String, Vec<u8>)> {
+-	let raw = serde_json::to_vec(&json!({"schema":"hepta.weight.saved-head-trial-request.v1",
++	let raw = serde_json::to_vec(&json!({"schema":"hepta.weight.saved-head-trial-request.v2",
+ 		"request":params,"installation":installation,"implementation_sha256":implementation_sha(),
+ 		"HIA_program_slot_generation_is_not_model_generation":true}))?;
+ 	Ok((digest(&raw), raw))
+@@ -198,7 +202,7 @@
+ async fn call_counts(journal: &Path) -> Result<(usize, usize)> {
+ 	let mut intents = 0;
+ 	let mut returned = 0;
+-	for ordinal in 0..2 {
++	for ordinal in 0..screen::MAX_CALLS {
+ 		intents += usize::from(
+ 			read_record(journal, &format!("call-{ordinal}.started.json"))
+ 				.await?
+@@ -222,6 +226,9 @@
+ 	state: &Path,
+ 	journal: &Path,
+ ) -> Result<Value> {
++	if usize::from(params.maximum_native_calls) < screen::BATCHES {
++		bail!("saved-head native budget cannot cover the eighteen required native Gamma34 calls");
++	}
+ 	let parent = checkpoint_from_owner(
+ 		&params.parent.artifact_id,
+ 		&params.parent.checkpoint_sha256,
+@@ -235,14 +242,10 @@
+ 	)
+ 	.await?;
+ 	let root = installation.qualification_root.clone();
+-	let mut prepared = tokio::task::spawn_blocking(move || data::prepare(root, parent, candidate))
++	let inputs = tokio::task::spawn_blocking(move || data::prepare(root, parent, candidate))
+ 		.await
+ 		.context("saved-head input preparation failed")??;
+-	record(journal, "prepared.json", &prepared.receipt).await?;
+-	let required = if prepared.unresolved == 0 { 0 } else { 2 };
+-	if prepared.unresolved > kernel::MAX_ROWS || required > params.maximum_native_calls {
+-		bail!("saved-head unresolved rows exceed the predeclared native budget");
+-	}
++	record(journal, "inputs.json", &inputs.receipt).await?;
+ 	let native = installation.native.clone();
+ 	let expected = params.expected_profile_sha256.clone();
+ 	let kernels = Arc::new(
+@@ -250,12 +253,49 @@
+ 			.await
+ 			.context("saved-head kernel loading failed")??,
+ 	);
++	record(journal, "kernels.json", &kernels.identity()).await?;
++	let mut stable = Vec::with_capacity(data::STATES);
++	for (ordinal, batch) in inputs.batches.iter().enumerate() {
++		record(
++			journal,
++			&format!("call-{ordinal}.started.json"),
++			&json!({"kind":"screen","offset":batch.offset,"rows":batch.rows,
++				"input_sha256":digest(&batch.wire),"kernel_sha256":kernel::SCREEN_SHA}),
++		)
++		.await?;
++		let wire = batch.wire.clone();
++		let rows = batch.rows;
++		let handle = kernels.clone();
++		let output = tokio::task::spawn_blocking(move || handle.screen(&wire, rows))
++			.await
++			.context("Gamma34 screen did not return normally")??;
++		record(
++			journal,
++			&format!("call-{ordinal}.returned.json"),
++			&serde_json::to_value(&output.receipt)?,
++		)
++		.await?;
++		if !output.receipt.passed {
++			bail!("native Gamma34 screen refused or failed its guards");
++		}
++		screen::accept(batch, &output.bytes, &inputs.policy, &mut stable)?;
++	}
++	let mut prepared = tokio::task::spawn_blocking(move || data::finish(inputs, stable))
++		.await
++		.context("saved-head screened input preparation failed")??;
++	record(journal, "prepared.json", &prepared.receipt).await?;
++	let required = screen::BATCHES + if prepared.unresolved == 0 { 0 } else { 2 };
++	if prepared.unresolved > kernel::MAX_ROWS || required > usize::from(params.maximum_native_calls)
++	{
++		bail!("saved-head unresolved rows exceed the predeclared native budget");
++	}
++
+ 	let kernel_identity = kernels.identity();
+-	if required != 0 {
++	if prepared.unresolved != 0 {
+ 		let rows = prepared.unresolved;
+ 		record(
+ 			journal,
+-			"call-0.started.json",
++			"call-18.started.json",
+ 			&json!({"kind":"head","input_sha256":digest(&prepared.head),"rows":rows}),
+ 		)
+ 		.await?;
+@@ -266,7 +306,7 @@
+ 			.context("head call did not return normally")??;
+ 		record(
+ 			journal,
+-			"call-0.returned.json",
++			"call-18.returned.json",
+ 			&serde_json::to_value(&head.receipt)?,
+ 		)
+ 		.await?;
+@@ -275,7 +315,7 @@
+ 		}
+ 		record(
+ 			journal,
+-			"call-1.started.json",
++			"call-19.started.json",
+ 			&json!({"kind":"argmax","input_sha256":digest(&head.bytes),"rows":rows}),
+ 		)
+ 		.await?;
+@@ -286,7 +326,7 @@
+ 			.context("argmax call did not return normally")??;
+ 		record(
+ 			journal,
+-			"call-1.returned.json",
++			"call-19.returned.json",
+ 			&serde_json::to_value(&actions.receipt)?,
+ 		)
+ 		.await?;
+@@ -296,9 +336,15 @@
+ 		data::scatter(&mut prepared, &head.bytes, &actions.bytes)?;
+ 	}
+ 	let policy_sha = digest(&prepared.policy);
+-	let evaluated = json!({"schema":"hepta.weight.saved-head-policy.v1","policy_sha256":policy_sha,
++	let evaluated = json!({"schema":"hepta.weight.saved-head-policy.v2","policy_sha256":policy_sha,
+ 		"policy_hex":hex(&prepared.policy),"states":data::STATES,
+-		"stable_reused_states":data::STATES-prepared.unresolved,"actual_native_rows":prepared.unresolved,
++		"stable_reused_states":data::STATES-prepared.unresolved,"actual_native_head_rows":prepared.unresolved,
++		"actual_native_screen_rows":data::STATES,"actual_native_screen_calls":screen::BATCHES,
++		"actual_native_head_calls":usize::from(prepared.unresolved!=0),
++		"actual_native_argmax_calls":usize::from(prepared.unresolved!=0),
++		"stable_mask_sha256":prepared.receipt["stable_mask_sha256"],
++		"host_stability_margin_comparisons":0,
++		"host_first_legal_guards_on_native_head_rows":prepared.unresolved,
+ 		"kernel_identity":kernel_identity,"new_Actor":0,"new_value_DP":0,"new_optimizer":0,
+ 		"new_dot_oracle":0,"full_Actor_equivalence":false,"quality_admission":false});
+ 	record(journal, "policy.json", &evaluated).await?;
+@@ -334,10 +380,11 @@
+ 	)
+ 	.await;
+ 	let (intents, returned) = call_counts(journal).await?;
+-	let base = json!({"schema":"hepta.weight.saved-head-trial-result.v1","request_digest":request_digest,
++	let base = json!({"schema":"hepta.weight.saved-head-trial-result.v2","request_digest":request_digest,
+ 		"parent_generation":params.parent,"candidate_generation":params.candidate,
+ 		"passed":false,"failure":failure,"restore_request_id":restore_request_id,
+ 		"native_call_intents":intents,"native_calls_returned":returned,
++		"native_count_scope":"screen_head_argmax_only; checkpoint_descriptor_and_patch_exports_separate",
+ 		"unknown_native_calls_not_retried":intents!=returned,"quality_admission":false,
+ 		"production_incumbent_modified":false,"original_parent_preserved":true,
+ 		"new_Actor":0,"new_value_DP":0,"new_optimizer":0,"new_dot_oracle":0});
+@@ -438,10 +485,11 @@
+ 	match attempt {
+ 		Ok(policy) => {
+ 			let (intents, returned) = call_counts(&journal).await?;
+-			let outcome = json!({"schema":"hepta.weight.saved-head-trial-result.v1","request_digest":request_digest,
++			let outcome = json!({"schema":"hepta.weight.saved-head-trial-result.v2","request_digest":request_digest,
+ 				"passed":true,"parent_generation":params.parent,"candidate_generation":params.candidate,
+ 				"selected_generation":params.candidate,"policy":policy,"native_call_intents":intents,
+ 				"native_calls_returned":returned,"unknown_native_calls_not_retried":false,
++				"native_count_scope":"screen_head_argmax_only; checkpoint_descriptor_and_patch_exports_separate",
+ 				"recovery_complete":true,"restore_required":false,"quality_admission":false,
+ 				"production_incumbent_modified":false,"original_parent_preserved":true});
+ 			record(&journal, "outcome.json", &outcome).await?;
+--- a/src/mcp/weight_saved_head_data.rs
++++ b/src/mcp/weight_saved_head_data.rs
+@@ -1,7 +1,7 @@
+ // Copyright 2026 TrillionniumFoundation
+ // SPDX-License-Identifier: Apache-2.0
+ //! The one previously qualified BP4 saved-H dataset. No caller-supplied proof.
+-use super::{exact::Screen, kernel};
++use super::{kernel, screen};
+ use anyhow::{anyhow, bail, Context, Result};
+ use serde_json::{json, Value};
+ use sha2::{Digest, Sha256};
+@@ -148,6 +148,14 @@
+ 	Ok(())
+ }
+ 
++pub(super) struct Inputs {
++	pub policy: Vec<u8>,
++	pub batches: Vec<screen::Batch>,
++	pub receipt: Value,
++	rows: Vec<u8>,
++	candidate_q147: Vec<u32>,
++}
++
+ pub(super) struct Prepared {
+ 	pub policy: Vec<u8>,
+ 	pub unresolved: usize,
+@@ -156,11 +164,7 @@
+ 	pub receipt: Value,
+ }
+ 
+-pub(super) fn prepare(
+-	root: PathBuf,
+-	parent: Checkpoint,
+-	candidate: Checkpoint,
+-) -> Result<Prepared> {
++pub(super) fn prepare(root: PathBuf, parent: Checkpoint, candidate: Checkpoint) -> Result<Inputs> {
+ 	bind_fixed(&parent, &candidate)?;
+ 	let proof = parse(&installed(
+ 		&root.join("output/RESULT.json"),
+@@ -199,12 +203,9 @@
+ 		bail!("complete 161-world qualification required");
+ 	}
+ 	let cache = root.join("output/private");
+-	let screen = Screen::new(&parent.q147, &candidate.q147)?;
+ 	let mut policy = Vec::with_capacity(STATES);
+-	let mut stable = Vec::with_capacity(STATES);
+-	let mut ids = Vec::new();
+-	let mut rows = Vec::new();
+-	let mut unresolved = 0;
++	let mut rows = Vec::with_capacity(STATES * 424);
++	let mut score_rows = Vec::with_capacity(STATES * 56);
+ 	let mut reads = Vec::new();
+ 	let mut masks = Vec::with_capacity(STATES);
+ 	for (case, qual) in cases.iter().zip(quals) {
+@@ -287,20 +288,13 @@
+ 			{
+ 				bail!("fixed terminal or mask provenance mismatch");
+ 			}
+-			let decision = screen.decide(&scores, mask as u8)?;
+-			if decision.saved_action != *action {
+-				bail!("original first-legal action mismatch");
++			if *action > 5 || mask & (1 << *action) == 0 {
++				bail!("saved parent action is not a legal six-action index");
+ 			}
+ 			policy.push(*action);
+-			stable.push(u8::from(decision.stable));
+ 			masks.push(mask as u8);
+-			if !decision.stable {
+-				unresolved += 1;
+-				if ids.len() < kernel::MAX_ROWS {
+-					ids.push(offset + i);
+-					rows.extend_from_slice(row);
+-				}
+-			}
++			rows.extend_from_slice(row);
++			score_rows.extend_from_slice(&old[48 + 56 * i..48 + 56 * (i + 1)]);
+ 		}
+ 		reads.push(json!({"world":case["world"],"offset":offset,"states":n,
+ 			"head_input":case["head_input"],"old_argmax_wire":case["old_argmax_wire"],
+@@ -310,6 +304,44 @@
+ 	if policy.len() != STATES || digest(&policy) != POLICY_SHA {
+ 		bail!("complete original BP4 policy mismatch");
+ 	}
++	let batches = screen::batches(&parent.q147, &candidate.q147, &score_rows)?;
++	if batches.len() != screen::BATCHES || rows.len() != STATES * 424 {
++		bail!("complete Gamma34 batch and saved-H coverage required");
++	}
++	let batch_pins = batches
++		.iter()
++		.enumerate()
++		.map(|(i, batch)| {
++			json!({"ordinal":i,"offset":batch.offset,"rows":batch.rows,
++			"wire_bytes":batch.wire.len(),"wire_sha256":digest(&batch.wire)})
++		})
++		.collect::<Vec<_>>();
++	let receipt = json!({"schema":"hepta.weight.saved-head-inputs.v2","states":STATES,"worlds":161,
++		"baseline_policy_sha256":POLICY_SHA,"legal_masks_sha256":digest(&masks),
++		"all_saved_head_rows_sha256":digest(&rows),"all_saved_score_rows_sha256":digest(&score_rows),
++		"screen_inputs":batch_pins,"screen_calls_required":screen::BATCHES,
++		"prior_actual_error_result_sha256":RESULT_SHA,
++		"prior_inputs_sha256":INPUTS_SHA,"prior_world_results_sha256":WORLD_SHA,
++		"original_master_sha256":frozen["input_manifest_sha256"],"original_index_sha256":frozen["index_sha256"],
++		"source_reads":reads,"maximum_native_head_rows":kernel::MAX_ROWS,"new_Actor":0,"new_dot_oracle":0,
++		"all_input_identity_checks_before_first_screen_head_argmax_call":true,
++		"checkpoint_descriptor_native_parsers_may_precede_this_freeze":true,
++		"H_recomputed":false,"terminal_recomputed":false,"host_stability_margin_comparisons":0});
++	Ok(Inputs {
++		policy,
++		batches,
++		receipt,
++		rows,
++		candidate_q147: candidate.q147,
++	})
++}
++
++pub(super) fn finish(inputs: Inputs, stable: Vec<u8>) -> Result<Prepared> {
++	if stable.len() != STATES || stable.iter().any(|v| *v > 1) {
++		bail!("complete ordered native Gamma34 mask required before candidate head");
++	}
++	let unresolved = stable.iter().filter(|v| **v == 0).count();
++	let mut ids = Vec::new();
+ 	let mut head = Vec::new();
+ 	if unresolved <= kernel::MAX_ROWS && unresolved != 0 {
+ 		for w in [
+@@ -324,25 +356,28 @@
+ 		] {
+ 			head.extend_from_slice(&w.to_le_bytes());
+ 		}
+-		for w in &candidate.q147 {
++		for w in &inputs.candidate_q147 {
+ 			head.extend_from_slice(&u64::from(*w).to_le_bytes());
+ 		}
+-		head.extend(rows);
+-	} else if unresolved > kernel::MAX_ROWS {
+-		ids.clear();
+-	}
+-	let receipt = json!({"schema":"hepta.weight.saved-head-prepared.v1","states":STATES,"worlds":161,
++		for (id, flag) in stable.iter().enumerate() {
++			if *flag == 0 {
++				ids.push(id);
++				head.extend_from_slice(&inputs.rows[424 * id..424 * (id + 1)]);
++			}
++		}
++	}
++	let receipt = json!({"schema":"hepta.weight.saved-head-prepared.v2","states":STATES,"worlds":161,
+ 		"stable_states":STATES-unresolved,"unresolved_states":unresolved,"stable_mask_sha256":digest(&stable),
+ 		"stable_mask_hex":stable.iter().map(|v| format!("{v:02x}")).collect::<String>(),
+-		"baseline_policy_sha256":POLICY_SHA,"legal_masks_sha256":digest(&masks),
+-		"head_input_sha256":(!head.is_empty()).then(|| digest(&head)),"head_input_bytes":head.len(),
+-		"exact_stability":screen.receipt(),"prior_actual_error_result_sha256":RESULT_SHA,
+-		"prior_inputs_sha256":INPUTS_SHA,"prior_world_results_sha256":WORLD_SHA,
+-		"original_master_sha256":frozen["input_manifest_sha256"],"original_index_sha256":frozen["index_sha256"],
+-		"source_reads":reads,"maximum_native_rows":kernel::MAX_ROWS,"new_Actor":0,"new_dot_oracle":0,
+-		"all_input_identity_checks_before_first_native_call":true,"H_recomputed":false,"terminal_recomputed":false});
++		"baseline_policy_sha256":POLICY_SHA,"head_input_sha256":(!head.is_empty()).then(|| digest(&head)),
++		"head_input_bytes":head.len(),"native_screen_calls_completed":screen::BATCHES,
++		"native_integer_stability":{"ELF_sha256":kernel::SCREEN_SHA,"limbs":34,"limb_bits":64,
++			"Gamma_denominator":"9007199254740892","qualification_sha256":kernel::SCREEN_QUALIFICATION_SHA,
++			"host_stability_margin_comparisons":0,"external_stable_mask_consumed":false},
++		"prior_inputs_sha256":INPUTS_SHA,"maximum_native_head_rows":kernel::MAX_ROWS,
++		"input_freeze_record":"inputs.json","new_Actor":0,"new_dot_oracle":0});
+ 	Ok(Prepared {
+-		policy,
++		policy: inputs.policy,
+ 		unresolved,
+ 		ids,
+ 		head,
+@@ -368,7 +403,6 @@
+ 			bail!("native output header mismatch");
+ 		}
+ 	}
+-	let zero_screen = Screen::new(&[0; 147], &[0; 147])?;
+ 	for (i, action) in actions.iter().enumerate() {
+ 		let row = &prepared.head[1240 + 424 * i..1240 + 424 * (i + 1)];
+ 		let mask = word(scores, 48 + 56 * i)?;
+@@ -381,7 +415,7 @@
+ 			|| q[4] != word(row, 400)?
+ 			|| q[5] != word(row, 408)?
+ 			|| !(1..=63).contains(&mask)
+-			|| zero_screen.decide(&q, mask as u8)?.saved_action != *action
++			|| screen::first_legal(&q, mask as u8)? != *action
+ 		{
+ 			bail!("native terminal/mask/first-legal result mismatch");
+ 		}
+--- a/src/mcp/weight_saved_head_kernel.rs
++++ b/src/mcp/weight_saved_head_kernel.rs
+@@ -1,6 +1,7 @@
+ // Copyright 2026 TrillionniumFoundation
+ // SPDX-License-Identifier: Apache-2.0
+-//! Fixed qualified HIA head/argmax images; no host floating-point substitute.
++//! Fixed qualified HIA Gamma34/head/argmax images; no host arithmetic fallback.
++use super::screen;
+ use crate::mcp::weight_artifact::cohort::hia_patch;
+ use anyhow::{bail, Context, Result};
+ use serde::{Deserialize, Serialize};
+@@ -12,6 +13,12 @@
+ 	"a91b8a073120cb9f650c7bde48736e57bb7149586bd3ad3b68a88c9f4191c76d";
+ pub(super) const ARGMAX_SHA: &str =
+ 	"d101fb3671fbdf609d25273d485c649a41e88a01b97887c79644e1fb83d4bd24";
++pub(super) const SCREEN_SHA: &str =
++	"160a8d6f14451966c6c6b0287b031ef577382dfded445762cce758fbbdd184a9";
++pub(super) const SCREEN_QUALIFICATION_SHA: &str =
++	"8418f692c6f693441a4049faae09e1af0ae3694623e80d5040bf53c2279d2207";
++const SCREEN_PROTOCOL_SHA: &str =
++	"f46b9963cc02ca396119c98a98b5372ac19a3546aca48177ceaa38c80a8bff38";
+ const PRIOR_QUALIFICATION_SHA: &str =
+ 	"7012382ede07d1c3d89c4bd6ded61c6f28d5067988928e613d3bcfbd7a2c1fc5";
+ 
+@@ -29,6 +36,8 @@
+ 	pub profile_sha256: String,
+ 	pub head_path: PathBuf,
+ 	pub argmax_path: PathBuf,
++	pub screen_path: PathBuf,
++	pub screen_qualification_path: PathBuf,
+ }
+ 
+ impl Installation {
+@@ -39,7 +48,13 @@
+ 		if !crate::mcp::weight_config::valid_sha256(&self.profile_sha256) {
+ 			bail!("saved-head installation requires the exact profile SHA256");
+ 		}
+-		for path in [&self.profile_path, &self.head_path, &self.argmax_path] {
++		for path in [
++			&self.profile_path,
++			&self.head_path,
++			&self.argmax_path,
++			&self.screen_path,
++			&self.screen_qualification_path,
++		] {
+ 			let text = path
+ 				.to_str()
+ 				.context("saved-head installation path must be UTF-8")?;
+@@ -57,6 +72,11 @@
+ 	schema: String,
+ 	head_sha256: String,
+ 	argmax_sha256: String,
++	screen_sha256: String,
++	screen_qualification_sha256: String,
++	screen_maximum_rows: usize,
++	screen_borrowed_cap: usize,
++	screen_semantics: String,
+ 	prior_qualification_sha256: String,
+ 	maximum_rows: usize,
+ 	head_semantics: String,
+@@ -66,6 +86,7 @@
+ 	profile_sha256: String,
+ 	head: Vec<u8>,
+ 	argmax: Vec<u8>,
++	screen: Vec<u8>,
+ }
+ 
+ #[derive(Debug, Serialize)]
+@@ -262,32 +283,76 @@
+ 		}
+ 		let profile: Profile =
+ 			serde_json::from_value(crate::mcp::rea_evidence::parse_unique_json(&raw)?)?;
+-		if profile.schema != "hepta.weight.saved-head-native-profile.v1"
++		if profile.schema != "hepta.weight.saved-head-native-profile.v2"
+ 			|| profile.head_sha256 != HEAD_SHA
+ 			|| profile.argmax_sha256 != ARGMAX_SHA
++			|| profile.screen_sha256 != SCREEN_SHA
++			|| profile.screen_qualification_sha256 != SCREEN_QUALIFICATION_SHA
++			|| profile.screen_maximum_rows != screen::MAX_ROWS
++			|| profile.screen_borrowed_cap != 262144
++			|| profile.screen_semantics != "Gamma100_L1_F32_34x64_first_legal_v1"
+ 			|| profile.prior_qualification_sha256 != PRIOR_QUALIFICATION_SHA
+ 			|| profile.maximum_rows != MAX_ROWS
+ 			|| profile.head_semantics != "F32_widen48_sequential_RN64_then_separate_bias_v1"
+ 		{
+ 			bail!("saved-head profile is outside the fixed qualified research contract");
+ 		}
++		let raw_qualification =
++			hia_patch::read_installed(&installation.screen_qualification_path, 16384, true)?;
++		if digest(&raw_qualification) != SCREEN_QUALIFICATION_SHA {
++			bail!("Gamma34 complete qualification receipt identity mismatch");
++		}
++		let qualification = crate::mcp::rea_evidence::parse_unique_json(&raw_qualification)?;
++		if qualification["passed"] != true
++			|| qualification["native_calls"] != 36
++			|| qualification["native_calls_returned"] != 36
++			|| qualification["native_rows"] != 142866
++			|| qualification["kernel"]["sha256"] != SCREEN_SHA
++			|| qualification["protocol_sha256"] != SCREEN_PROTOCOL_SHA
++		{
++			bail!("Gamma34 complete saved-state qualification is missing");
++		}
+ 		let head = hia_patch::read_installed(&installation.head_path, 1024 * 1024, false)?;
+ 		let argmax = hia_patch::read_installed(&installation.argmax_path, 1024 * 1024, false)?;
+-		if digest(&head) != HEAD_SHA || digest(&argmax) != ARGMAX_SHA {
++		let screen = hia_patch::read_installed(&installation.screen_path, 1024 * 1024, false)?;
++		if digest(&head) != HEAD_SHA
++			|| digest(&argmax) != ARGMAX_SHA
++			|| digest(&screen) != SCREEN_SHA
++		{
+ 			bail!("saved-head fixed ELF identity mismatch");
+ 		}
+ 		Ok(Self {
+ 			profile_sha256: asserted_profile.to_owned(),
+ 			head,
+ 			argmax,
++			screen,
+ 		})
+ 	}
+ 	pub(super) fn identity(&self) -> serde_json::Value {
+ 		serde_json::json!({"profile_sha256":self.profile_sha256,
+ 			"head_sha256":HEAD_SHA,"argmax_sha256":ARGMAX_SHA,
++			"screen_sha256":SCREEN_SHA,"screen_qualification_sha256":SCREEN_QUALIFICATION_SHA,
++			"screen_maximum_rows":screen::MAX_ROWS,"screen_integer_bits":2176,
++			"host_stability_margin_comparisons":0,"external_stable_mask_consumed":false,
+ 			"prior_qualification_sha256":PRIOR_QUALIFICATION_SHA,
+ 			"maximum_rows":MAX_ROWS,"arithmetic":"actual_HIA_SSE2_sequential_F64",
+ 			"production_v9_modified":false,"host_float_fallback":false})
++	}
++	pub(super) fn screen(&self, wire: &[u8], rows: usize) -> Result<CallOutput> {
++		if rows == 0 || rows > screen::MAX_ROWS || wire.len() != 2416 + 56 * rows {
++			bail!("Gamma34 input exceeds its qualified exact extent");
++		}
++		let output = 2 * rows + screen::SCRATCH;
++		if wire.len() > 262144 || output > 262144 {
++			bail!("Gamma34 borrowed input/output exceeds its original 256 KiB contract");
++		}
++		call(
++			&self.screen,
++			"hia_f32_f64_stability_screen_v1",
++			"screen",
++			wire,
++			output,
++		)
+ 	}
+ 	pub(super) fn head(&self, wire: &[u8], rows: usize) -> Result<CallOutput> {
+ 		if rows == 0 || rows > MAX_ROWS || wire.len() != 1240 + 424 * rows {
+--- a/src/mcp/weight_saved_head_screen.rs
++++ b/src/mcp/weight_saved_head_screen.rs
+@@ -0,0 +1,142 @@
++// Copyright 2026 TrillionniumFoundation
++// SPDX-License-Identifier: Apache-2.0
++//! Marshaling and receipt checks for the already qualified HIA Gamma34 image.
++//! No host stability bound, dot product or arbitrary-precision arithmetic runs here.
++use anyhow::{bail, Context, Result};
++
++pub(super) const MAX_ROWS: usize = 4096;
++pub(super) const MAX_STATES: usize = 71433;
++pub(super) const BATCHES: usize = MAX_STATES.div_ceil(MAX_ROWS);
++pub(super) const SCRATCH: usize = 4080;
++pub(super) const MAX_CALLS: usize = BATCHES + 2;
++
++pub(super) struct Batch {
++	pub offset: usize,
++	pub rows: usize,
++	pub wire: Vec<u8>,
++}
++
++fn word(bytes: &[u8], offset: usize) -> Result<u64> {
++	Ok(u64::from_le_bytes(
++		bytes
++			.get(offset..offset + 8)
++			.context("complete screen word")?
++			.try_into()?,
++	))
++}
++
++pub(super) fn batches(parent: &[u32], candidate: &[u32], scores: &[u8]) -> Result<Vec<Batch>> {
++	if parent.len() != 147
++		|| candidate.len() != 147
++		|| parent
++			.iter()
++			.chain(candidate)
++			.any(|w| w & 0x7f800000 == 0x7f800000)
++		|| scores.is_empty()
++		|| scores.len() % 56 != 0
++		|| scores.len() / 56 > MAX_STATES
++	{
++		bail!("Gamma34 requires finite Q147 and a bounded complete score sequence");
++	}
++	// Every input is validated before any batch is handed to a native call.
++	for row in scores.chunks_exact(56) {
++		if !(1..=63).contains(&word(row, 0)?) {
++			bail!("Gamma34 legal mask is outside 1..63");
++		}
++		for a in 0..6 {
++			if word(row, 8 + a * 8)? & 0x7ff0000000000000 == 0x7ff0000000000000 {
++				bail!("Gamma34 rejects every nonfinite score, including illegal actions");
++			}
++		}
++	}
++	let mut result = Vec::new();
++	for (index, rows) in scores.chunks(MAX_ROWS * 56).enumerate() {
++		let n = rows.len() / 56;
++		let mut wire = Vec::with_capacity(2416 + 56 * n);
++		for value in [
++			u64::from_le_bytes(*b"HGAMMA01"),
++			1,
++			n as u64,
++			147,
++			6,
++			56,
++			SCRATCH as u64,
++			0,
++		] {
++			wire.extend_from_slice(&value.to_le_bytes());
++		}
++		for value in parent.iter().chain(candidate) {
++			wire.extend_from_slice(&u64::from(*value).to_le_bytes());
++		}
++		wire.extend_from_slice(rows);
++		result.push(Batch {
++			offset: index * MAX_ROWS,
++			rows: n,
++			wire,
++		});
++	}
++	Ok(result)
++}
++
++/// Only complete, ordered, successful native batches contribute to the mask.
++pub(super) fn accept(
++	batch: &Batch,
++	output: &[u8],
++	parent_actions: &[u8],
++	stable: &mut Vec<u8>,
++) -> Result<()> {
++	if batch.rows == 0
++		|| batch.rows > MAX_ROWS
++		|| batch.offset != stable.len()
++		|| batch
++			.offset
++			.checked_add(batch.rows)
++			.is_none_or(|end| end > parent_actions.len())
++		|| output.len() != 2 * batch.rows + SCRATCH
++		|| output[2 * batch.rows..].iter().any(|byte| *byte != 0)
++	{
++		bail!("Gamma34 output order, extent or zero scratch mismatch");
++	}
++	for (row, pair) in output[..2 * batch.rows].chunks_exact(2).enumerate() {
++		if pair[0] > 5 || pair[0] != parent_actions[batch.offset + row] || pair[1] > 1 {
++			bail!("Gamma34 original action or boolean stable flag mismatch");
++		}
++	}
++	stable.extend(output[..2 * batch.rows].chunks_exact(2).map(|pair| pair[1]));
++	Ok(())
++}
++
++/// Bounded u64 word-order guard on the already native-produced unresolved rows.
++/// This checks first-legal argmax only; it does not calculate a stability margin.
++pub(super) fn first_legal(scores: &[u64; 6], mask: u8) -> Result<u8> {
++	if !(1..=63).contains(&mask)
++		|| scores
++			.iter()
++			.any(|w| w & 0x7ff0000000000000 == 0x7ff0000000000000)
++	{
++		bail!("finite scores and a nonempty six-action mask required");
++	}
++	fn ordered(word: u64) -> u64 {
++		let word = if word & 0x7fffffffffffffff == 0 {
++			0
++		} else {
++			word
++		};
++		if word >> 63 == 0 {
++			word ^ (1 << 63)
++		} else {
++			!word
++		}
++	}
++	let mut winner = mask.trailing_zeros() as usize;
++	for action in winner + 1..6 {
++		if mask & (1 << action) != 0 && ordered(scores[action]) > ordered(scores[winner]) {
++			winner = action;
++		}
++	}
++	Ok(winner as u8)
++}
++
++#[cfg(test)]
++#[path = "weight_saved_head_screen_tests.rs"]
++mod tests;
+--- a/src/mcp/weight_saved_head_screen_tests.rs
++++ b/src/mcp/weight_saved_head_screen_tests.rs
+@@ -0,0 +1,95 @@
++// Copyright 2026 TrillionniumFoundation
++// SPDX-License-Identifier: Apache-2.0
++//! Consumer-only integration guards; no ELF, Actor, dot or stored dataset execution.
++use super::*;
++
++fn row(mask: u64, scores: [u64; 6]) -> Vec<u8> {
++	std::iter::once(mask)
++		.chain(scores)
++		.flat_map(u64::to_le_bytes)
++		.collect()
++}
++
++#[test]
++fn gamma34_batches_pin_complete_weights_and_cross_batch_row_order() {
++	let mut parent = [0; 147];
++	let mut candidate = [0; 147];
++	parent[146] = 0x80000000;
++	candidate[0] = 1;
++	let raw = row(63, [0; 6]).repeat(MAX_ROWS + 1);
++	let result = batches(&parent, &candidate, &raw).unwrap();
++	assert_eq!(result.len(), 2);
++	assert_eq!((result[0].offset, result[0].rows), (0, MAX_ROWS));
++	assert_eq!((result[1].offset, result[1].rows), (MAX_ROWS, 1));
++	assert_eq!(
++		word(&result[0].wire, 0).unwrap(),
++		u64::from_le_bytes(*b"HGAMMA01")
++	);
++	assert_eq!(word(&result[0].wire, 64 + 146 * 8).unwrap(), 0x80000000);
++	assert_eq!(word(&result[0].wire, 64 + 147 * 8).unwrap(), 1);
++	assert_eq!(&result[1].wire[2416..], &raw[MAX_ROWS * 56..]);
++}
++
++#[test]
++fn gamma34_decode_rejects_action_or_boolean_drift_atomically() {
++	let batch = batches(&[0; 147], &[0; 147], &row(3, [0; 6]).repeat(2))
++		.unwrap()
++		.remove(0);
++	let mut out = vec![0; 4 + SCRATCH];
++	out[..4].copy_from_slice(&[0, 1, 1, 0]);
++	let mut stable = Vec::new();
++	assert!(accept(&batch, &out, &[0, 0], &mut stable).is_err());
++	assert!(stable.is_empty());
++	out[2] = 0;
++	out[3] = 2;
++	assert!(accept(&batch, &out, &[0, 0], &mut stable).is_err());
++	assert!(stable.is_empty());
++	out[3] = 0;
++	accept(&batch, &out, &[0, 0], &mut stable).unwrap();
++	assert_eq!(stable, [1, 0]);
++}
++
++#[test]
++fn gamma34_decode_requires_extent_order_and_zero_scratch() {
++	let mut batch = batches(&[0; 147], &[0; 147], &row(1, [0; 6]))
++		.unwrap()
++		.remove(0);
++	let mut out = vec![0; 2 + SCRATCH];
++	let mut stable = Vec::new();
++	assert!(accept(&batch, &out[..out.len() - 1], &[0], &mut stable).is_err());
++	out[2] = 1;
++	assert!(accept(&batch, &out, &[0], &mut stable).is_err());
++	out[2] = 0;
++	batch.offset = 1;
++	assert!(accept(&batch, &out, &[0, 0], &mut stable).is_err());
++	batch.offset = 0;
++	assert!(accept(&batch, &out, &[], &mut stable).is_err());
++	assert!(stable.is_empty());
++}
++
++#[test]
++fn gamma34_wire_rejects_nonfinite_illegal_words_and_masks() {
++	let mut weights = [0; 147];
++	weights[146] = 0x7f800000;
++	assert!(batches(&weights, &[0; 147], &row(1, [0; 6])).is_err());
++	let mut scores = [0; 6];
++	scores[5] = 0x7ff8000000000001;
++	assert!(batches(&[0; 147], &[0; 147], &row(1, scores)).is_err());
++	for mask in [0, 64] {
++		assert!(batches(&[0; 147], &[0; 147], &row(mask, [0; 6])).is_err());
++	}
++	assert!(batches(&[0; 146], &[0; 147], &row(1, [0; 6])).is_err());
++	assert!(batches(&[0; 147], &[0; 147], &[0; 55]).is_err());
++}
++
++#[test]
++fn gamma34_scatter_guard_orders_negative_words_and_signed_zero_ties() {
++	let mut scores = [0, 1 << 63, 0xbff0000000000000, 0xc000000000000000, 0, 0];
++	assert_eq!(first_legal(&scores, 3).unwrap(), 0);
++	assert_eq!(first_legal(&scores, 12).unwrap(), 2);
++	scores[1] = 1;
++	assert_eq!(first_legal(&scores, 3).unwrap(), 1);
++	scores[5] = 0x7ff0000000000000;
++	assert!(first_legal(&scores, 1).is_err());
++	assert!(first_legal(&[0; 6], 0).is_err());
++}
