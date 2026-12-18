@@ -39,7 +39,7 @@ class SemanticSourceTests(unittest.TestCase):
         for name in names:self.collector.add(SOURCE/name,'runtime-source/'+name)
         self.core_sources={
             '__init__.py':b'"""Explicit synthetic import fixture; no Core qualification."""\n',
-            'hia_agent_assembly.py':b'from .dependency import value\ndef _parse_assembly_document(raw): return (value,raw)\ndef render_assembly(raw): return raw\n',
+            'hia_agent_assembly.py':b'from .dependency import value\ndef _parse_assembly_document(raw): return (value,raw)\ndef render_assembly(raw): return raw\ndef import_opcode_template():\n    from ._module import _member\n    return _member\n',
             'dependency.py':b'value = 713\n'}
         for name,raw in self.core_sources.items():
             path=self.base/('core-source-'+name);path.write_bytes(raw)
@@ -100,6 +100,25 @@ class SemanticSourceTests(unittest.TestCase):
         try:
             with self.assertRaisesRegex(ValueError,'reader module was replaced'):d.recheck()
         finally:sys.modules['hepta.hia_agent_assembly']=original
+
+    def test_nonexistent_import_template_cannot_become_a_late_import(self):
+        d=self.open();before=set(sys.modules)
+        with self.assertRaisesRegex(ValueError,'not captured before the read-only guard'):
+            d.assembly.import_opcode_template()
+        self.assertEqual(set(sys.modules),before)
+        d.recheck()
+
+    def test_unowned_core_module_cache_entry_is_refused(self):
+        d=self.open();sys.modules['hepta.unowned']=types.ModuleType('hepta.unowned')
+        try:
+            with self.assertRaisesRegex(ValueError,'unowned module'):d.recheck()
+        finally:sys.modules.pop('hepta.unowned')
+
+    def test_sealed_core_importer_cannot_be_removed_during_admission(self):
+        d=self.open();position=sys.meta_path.index(d.core_finder);sys.meta_path.remove(d.core_finder)
+        try:
+            with self.assertRaisesRegex(ValueError,'importer was removed'):d.recheck()
+        finally:sys.meta_path.insert(position,d.core_finder)
 
     def test_bound_helper_tampering_rejected_before_source_exec(self):
         path=self.collector.root/'collector-source/readonly_capsule.py'

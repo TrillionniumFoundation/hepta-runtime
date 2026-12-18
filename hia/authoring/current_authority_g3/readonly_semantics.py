@@ -536,6 +536,7 @@ class Driver:
         self.thread=threading.get_ident(); self.closed=False
         self.sources, self.stamps, self.observations = {}, {}, []
         self.module_names=[]
+        self.core_finder=None
         # Helpers are explicit new-reader sources. They are pinned before any
         # code is executed; the seal then binds the entire captured data domain.
         modules={}; helper_raw={}
@@ -563,6 +564,7 @@ class Driver:
             self.recheck()
         except BaseException:
             self.closed=True
+            if self.core_finder in sys.meta_path:sys.meta_path.remove(self.core_finder)
             for name,module in reversed(self.module_names):
                 if sys.modules.get(name) is module:del sys.modules[name]
             raise
@@ -591,6 +593,11 @@ class Driver:
         self.check()
         require(all(sys.modules.get(name) is module for name,module in self.module_names),
                 'an actually executed reader module was replaced')
+        if self.core_finder is not None:
+            require(self.core_finder in sys.meta_path,'sealed captured Core importer was removed')
+            require({name for name in sys.modules if name=='hepta' or name.startswith('hepta.')} ==
+                    {name for name,_ in self.module_names if name=='hepta' or name.startswith('hepta.')},
+                    'the captured Core namespace has an unowned module')
         for name,expected in self.sources.items():
             raw,stamp=self.capsule.regular(self.root/name)
             require(raw==expected and stamp==self.stamps[name],
@@ -610,9 +617,11 @@ class Driver:
                 'offline assembly reader cannot select a native helper profile')
         owner=self
         class CapturedCore:
+            sealed=False
             def find_spec(self,name,path=None,target=None):
                 if name!='hepta' and not name.startswith('hepta.'):return None
                 owner.check()
+                require(not self.sealed,'Core import was not captured before the read-only guard: '+name)
                 candidates=['compiler-source/'+name.replace('.','/')+suffix
                             for suffix in ('.py','/__init__.py')]
                 present=[relative for relative in candidates if relative in owner.artifacts]
@@ -630,7 +639,7 @@ class Driver:
                 if relative.endswith('/__init__.py'):module.__path__=[str((owner.root/relative).parent)]
                 owner.module_names.append((module.__name__,module))
                 exec(compile(raw,module.__file__,'exec',dont_inherit=True),module.__dict__)
-        finder=CapturedCore();sys.meta_path.insert(0,finder)
+        finder=CapturedCore();sys.meta_path.insert(0,finder);complete=False
         try:
             importlib.import_module('hepta.hia_agent_assembly')
             examined=set()
@@ -653,13 +662,22 @@ class Driver:
                                 targets=[prefix] if node.module else [prefix+'.'+item.name for item in node.names]
                             elif node.module and (node.module=='hepta' or node.module.startswith('hepta.')):
                                 targets=[node.module]
-                        for target in targets:importlib.import_module(target)
+                        for target in targets:
+                            candidates=['compiler-source/'+target.replace('.','/')+suffix
+                                        for suffix in ('.py','/__init__.py')]
+                            # Import-opcode templates contain placeholder
+                            # names which are never executed as modules. No
+                            # absent name is treated as admitted: a later
+                            # actual import is refused by the sealed finder.
+                            if any(relative in self.artifacts for relative in candidates):
+                                importlib.import_module(target)
             self.assembly=sys.modules['hepta.hia_agent_assembly']
             require(callable(self.assembly._parse_assembly_document) and callable(self.assembly.render_assembly),
                     'complete captured assembly parser and verified renderer required')
+            finder.sealed=True;self.core_finder=finder;complete=True
         finally:
             require(finder in sys.meta_path,'captured Core preloader was replaced')
-            sys.meta_path.remove(finder)
+            if not complete:sys.meta_path.remove(finder)
 
     def dispatch_read(self,path):
         self.check()
@@ -757,6 +775,7 @@ class Driver:
         try: self.recheck()
         finally:
             self.closed=True
+            if self.core_finder in sys.meta_path:sys.meta_path.remove(self.core_finder)
             for name,module in reversed(self.module_names):
                 if sys.modules.get(name) is module:del sys.modules[name]
 
