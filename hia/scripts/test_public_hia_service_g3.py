@@ -196,6 +196,94 @@ class ServiceG3SourceControls(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'closed captured'):
             admission.captured_driver_command('run_current_consumer.py', ['--help'], changed)
 
+    def source_loader_child(self, mode):
+        # Audit hooks deliberately last for one interpreter lifetime. Exercise
+        # the real import/exec boundary in a fresh process for each case.
+        program = r'''
+import importlib, importlib.util, json, sys, tempfile
+from importlib.machinery import SourceFileLoader
+from pathlib import Path
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    value = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(value)
+    return value
+scripts, mode = Path(sys.argv[1]), sys.argv[2]
+base = load('control_base', scripts / 'public_hia_service_compiler.py')
+g3 = load('control_g3', scripts / 'public_hia_service_g3.py')
+with tempfile.TemporaryDirectory() as directory:
+    root = Path(directory)
+    path = root / 'tools' / 'binding.py'
+    path.parent.mkdir()
+    raw = (b'raise RuntimeError("expected body failure")\n' if mode == 'module_failure'
+           else b'def nested():\n    return 17\nvalue = 17\n' if mode == 'nested_code'
+           else b'value = 17\n')
+    path.write_bytes(raw)
+    finder = g3.source_module_type(base)(root, {'tools/binding.py': g3.pin(raw)})
+    finder.install()
+    if mode == 'ordinary':
+        value = importlib.import_module('tools.binding')
+        assert type(value.__spec__.loader) is SourceFileLoader
+        assert value.__spec__.origin == value.__file__ == str(path)
+        assert value.value == 17
+        assert finder.executed['tools.binding'] == ('tools/binding.py', value)
+        finder.recheck_executed()
+    elif mode == 'module_failure':
+        try:
+            importlib.import_module('tools.binding')
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError('module body did not fail')
+        assert 'tools.binding' not in sys.modules
+        try:
+            finder.recheck_executed()
+        except ValueError as error:
+            assert 'completed module' in str(error)
+        else:
+            raise AssertionError('failed module was admitted as completed')
+    else:
+        importlib.import_module('tools')
+        spec = finder.find_spec('tools.binding')
+        value = importlib.util.module_from_spec(spec)
+        sys.modules['tools.binding'] = value
+        if mode == 'replace_source':
+            path.write_bytes(b'value = 18\n')
+            action = lambda: spec.loader.exec_module(value)
+        else:
+            text = (b'def nested():\n    return 18\nvalue = 17\n' if mode == 'nested_code'
+                    else b'value = 18\n')
+            changed = compile(text, str(path), 'exec', dont_inherit=True)
+            action = lambda: exec(changed, value.__dict__)
+        try:
+            action()
+        except ValueError as error:
+            assert 'before execution' in str(error), str(error)
+        else:
+            raise AssertionError('changed code was executed')
+        assert not hasattr(value, 'value')
+        assert 'tools.binding' not in finder.executed
+print(json.dumps({'case': mode, 'passed': True}))
+'''
+        outcome = subprocess.run([sys.executable, '-I', '-B', '-c', program, str(HERE), mode],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=5)
+        self.assertEqual(outcome.returncode, 0, outcome.stderr.decode())
+
+    def test_real_repository_loader_type_is_preserved(self):
+        self.source_loader_child('ordinary')
+
+    def test_changed_source_is_rejected_before_real_loader_execution(self):
+        self.source_loader_child('replace_source')
+
+    def test_changed_code_is_rejected_before_exec(self):
+        self.source_loader_child('replace_code')
+
+    def test_nested_code_is_rejected_before_exec(self):
+        self.source_loader_child('nested_code')
+
+    def test_failed_module_cannot_be_admitted_as_completed(self):
+        self.source_loader_child('module_failure')
+
 
 if __name__ == '__main__':
     unittest.main()

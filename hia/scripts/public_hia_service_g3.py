@@ -172,8 +172,45 @@ def source_plan(document, limits):
         'failure_fallback_allowed': False, 'limits': expected}
 
 
-def compiler_type(base):
+def execution_value(value):
+    """Exact immutable code/constant representation, without marshal ref flags."""
+    from types import CodeType
+    import struct
+    kind = type(value)
+    if kind is CodeType:
+        fields = ('co_argcount', 'co_posonlyargcount', 'co_kwonlyargcount', 'co_nlocals',
+            'co_stacksize', 'co_flags', 'co_code', 'co_names', 'co_varnames', 'co_filename',
+            'co_name', 'co_qualname', 'co_firstlineno', 'co_linetable', 'co_exceptiontable',
+            'co_freevars', 'co_cellvars')
+        return ('code', tuple((name, getattr(value, name)) for name in fields),
+                tuple(execution_value(item) for item in value.co_consts))
+    if kind in (type(None), bool, int, str, bytes, type(Ellipsis)):
+        return (kind.__name__, value)
+    if kind is float:
+        return ('float', struct.pack('>d', value))
+    if kind is complex:
+        return ('complex', struct.pack('>dd', value.real, value.imag))
+    if kind is tuple:
+        return ('tuple', tuple(execution_value(item) for item in value))
+    if kind is frozenset:
+        return ('frozenset', frozenset(execution_value(item) for item in value))
+    raise ValueError('unsupported captured code constant: ' + kind.__name__)
+
+
+def source_module_type(base):
     class AllSourceModules(base.SourceBoundCompilerModules):
+        """Keep the repository's actual SourceFileLoader admission contract.
+
+        The original compiler checks the exact loader type.  A process-local
+        execution audit compares the code about to execute with code compiled
+        from the complete captured source, before its first instruction. This
+        also checks cached bytecode without changing the compiler's importer.
+        """
+
+        def __init__(self, root, sources):
+            super().__init__(root, sources)
+            self.pending = {}
+
         @staticmethod
         def owns(name):
             return name in ('hepta', 'tools', 'experiments') or name.startswith(('hepta.', 'tools.', 'experiments.'))
@@ -181,15 +218,64 @@ def compiler_type(base):
         def find_spec(self, fullname, path=None, target=None):
             if not self.owns(fullname):
                 return None
-            from importlib.util import spec_from_loader
+            from importlib.machinery import SourceFileLoader
+            from importlib.util import spec_from_file_location, spec_from_loader
+            require(target is None, 'current compiler module reload is not admitted')
             relative = fullname.replace('.', '/')
             if relative + '/__init__.py' not in self.sources and relative + '.py' not in self.sources:
-                require(target is None and any(name.startswith(relative + '/') for name in self.sources),
+                require(any(name.startswith(relative + '/') for name in self.sources),
                         'unbound current compiler namespace: ' + fullname)
                 spec = spec_from_loader(fullname, loader=None, is_package=True)
                 spec.submodule_search_locations = [str(self.root / relative)]
                 return spec
-            return super().find_spec(fullname, path, target)
+            package = relative + '/__init__.py'
+            relative = package if package in self.sources else relative + '.py'
+            location = str(self.root / relative)
+            raw = base.read_regular(Path(location))
+            require(pin(raw) == {key: self.sources[relative][key] for key in ('bytes', 'sha256')},
+                    'compiler module changed before source capture: ' + relative)
+            expected = execution_value(compile(raw, location, 'exec', dont_inherit=True, optimize=0))
+            loader = SourceFileLoader(fullname, location)
+            self.pending[location] = (fullname, relative, expected, loader)
+            self.module_paths[fullname] = relative
+            return spec_from_file_location(fullname, location, loader=loader,
+                submodule_search_locations=[str(Path(location).parent)] if relative == package else None)
+
+        def audit_execution(self, event, arguments):
+            if event != 'exec':
+                return
+            code = arguments[0]
+            location = code.co_filename
+            if not Path(location).is_relative_to(self.root):
+                return
+            from types import ModuleType
+            require(location in self.pending, 'unbound repository code execution: ' + location)
+            name, relative, expected, loader = self.pending[location]
+            module = sys.modules.get(name)
+            require(type(module) is ModuleType and module.__file__ == location
+                    and module.__spec__.loader is loader and module.__spec__.origin == location
+                    and name not in self.executed and execution_value(code) == expected,
+                    'actual repository code differs from captured source before execution: ' + relative)
+            self.executed[name] = (relative, module)
+
+        def recheck_executed(self):
+            for name, (relative, module) in self.executed.items():
+                location = str(self.root / relative)
+                require(sys.modules.get(name) is module and module.__file__ == location
+                        and module.__spec__.origin == location
+                        and module.__spec__.loader is self.pending[location][3]
+                        and not getattr(module.__spec__, '_initializing', False),
+                        'captured source execution did not retain a completed module: ' + name)
+
+        def install(self):
+            super().install()
+            sys.addaudithook(self.audit_execution)
+
+    return AllSourceModules
+
+
+def compiler_type(base):
+    AllSourceModules = source_module_type(base)
 
     class CurrentServiceCompilerV2(base.CurrentServiceCompiler):
         def __init__(self, runtime, source, cold, area, *, compiler_profile=base.PROFILE,
@@ -327,6 +413,7 @@ def compiler_type(base):
             return result
 
         def loaded_sources(self):
+            self.source_loader.recheck_executed()
             result = {}
             for name, module in sorted(sys.modules.items()):
                 if not self.source_loader.owns(name) or not getattr(module, '__file__', None):

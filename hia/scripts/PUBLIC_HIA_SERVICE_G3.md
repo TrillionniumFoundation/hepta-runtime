@@ -52,3 +52,20 @@ Nineteen adapter source controls and fourteen retained consumer controls pass.
 The added subprocess control replaces all four captured paths with throwing
 code and observes both original CLI help paths complete without executing the
 replacement. It exercises source custody only, with zero native calls.
+
+## Repository loader compatibility
+
+The first same-source 389 profile attempt retained a real refusal from
+`hia_module_import_scope`: the original repository requires an actual
+`SourceFileLoader`, and the adapter's custom loader did not satisfy it. No new
+native producer was entered by that attempt. The successor keeps the genuine
+standard loader and the unchanged repository check. A process-local execution
+audit compares each actual module code object, every nested code object and
+typed constant against the complete captured source compiled with the same
+filename and optimization settings, before its first instruction. Final
+physical source and completed module identity checks remain required.
+
+Twenty-four source controls pass, including actual standard-loader imports,
+path replacement after capture, changed nested code, and a module whose body
+fails and cannot be admitted as a completed import. These observations do not
+attest the interpreter binary or remove Python from the construction substrate.
