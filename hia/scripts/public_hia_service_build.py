@@ -49,6 +49,38 @@ def module_at(path, name):
     return module
 
 
+def selected_service_helper(root, build):
+    """Select the explicit compiler contract and execute its bound helper source."""
+    if not getattr(build, "_v2", False):
+        import public_current_service_helper
+        return public_current_service_helper
+    from public_current_member_compiler import CurrentPublicCompiler, read
+    require(type(build) is CurrentPublicCompiler and build._v2 is True
+            and build.runtime == Path(root).resolve(strict=True),
+            "current service helper requires the admitted G3 compiler")
+    build._recheck()
+    name = "scripts/public_current_service_helper_g3.py"
+    path = build.runtime / name
+    raw = read(path)
+    require(identity(raw) == build.binding["sources"].get(name),
+            "current G3 helper executable source is not bound")
+    module = types.ModuleType("captured_current_service_helper_g3")
+    module.__file__ = str(path)
+    exec(compile(raw, str(path), "exec", dont_inherit=True), module.__dict__)
+    require(read(path) == raw and module.SELF == name,
+            "current G3 helper executable source changed")
+    build._recheck()
+    return module
+
+
+def load_selected_helper_profile(root, build, name):
+    if not getattr(build, "_v2", False):
+        from public_current_service_helper_images import load_profile
+        return load_profile(root, build, name)
+    module = selected_service_helper(root, build)
+    return module.image_owner(build).load_profile(root, build, name)
+
+
 def extend_adapter(root, previous):
     root = Path(root).resolve(strict=True)
     hia = module_at(root / "authoring/public_hia_worker_v1/author_integration.py",
@@ -178,7 +210,6 @@ def build_dependencies(root, build, folder, *, service_hepta, service_cold,
               "g3_generations": Path(service_g3_generations).resolve(strict=True)}
     if service_helper_image_profile is not None:
         from public_current_member_compiler import CurrentPublicCompiler
-        from public_current_service_helper_images import load_profile
         require(type(build) is CurrentPublicCompiler and build.runtime == root,
                 "current service helper requires the admitted current public compiler")
         require(retained_helper is None,
@@ -186,7 +217,7 @@ def build_dependencies(root, build, folder, *, service_hepta, service_cold,
         require(build.hepta == service_hepta and build._core.cold == service_cold
                 and build._core.profile_path == root / service_compiler_profile,
                 "current helper and embedded service compiler inputs differ")
-        load_profile(root, build, service_helper_image_profile)
+        load_selected_helper_profile(root, build, service_helper_image_profile)
     compiler = module_at(root / "scripts/public_hia_service_compiler.py",
                          "public_hia_service_current_compiler_builder")
     service, service_report = compiler.build_fresh_service(root, service_hepta, service_cold, folder,
@@ -202,16 +233,20 @@ def build_dependencies(root, build, folder, *, service_hepta, service_cold,
             and service_report.get("executable") == identity(service.read_bytes()),
             "fresh embedded HIA service image differs")
     if service_helper_image_profile is not None:
-        from public_current_service_helper import build_current_service_helper
-        helper, helper_report = build_current_service_helper(root, build, folder,
+        helper_owner = selected_service_helper(root, build)
+        helper, helper_report = helper_owner.build_current_service_helper(root, build, folder,
             helper_image_profile=service_helper_image_profile)
+        current_owner = getattr(build, "_v2", False)
+        if current_owner:
+            custody = helper_owner.bound_module(build, helper_owner.CURRENT_CUSTODY)
+            custody.check_compiler_fields(build, helper_report)
         require(helper_report["status"] == "ACTUAL_COMPLETE_SOURCE_NATIVE_PASS"
                 and helper_report["fresh_module_compiles"] == 8
                 and helper_report["runtime_hia_image_instances"] == 8
                 and helper_report["all_eight_images_use_current_compiler"] is True
                 and helper_report["all_original_native_qualification_bodies_executed"] is True
                 and helper_report["compiler_dependency"] == build.identity
-                and helper_report["compiler_image_sha256"] == build.compiler_sha256
+                and (current_owner or helper_report["compiler_image_sha256"] == build.compiler_sha256)
                 and helper_report["runtime_source"] == build.runtime_tuple
                 and helper_report["executable"] == identity(helper.read_bytes()),
                 "current service helper construction or compiler ownership differs")

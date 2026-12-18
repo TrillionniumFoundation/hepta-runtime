@@ -14,9 +14,13 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "authoring/public_hia_service_current"))
 import public_current_member_compiler as current
 import public_current_paired_audit as paired
+import public_hia_service_g3 as service_g3
 from service_current_g3.current_consumer_admission import EvidenceTree
+from hepta.hia_agent_assembly import assemble_program, render_assembly
+from hepta.hia_program import verify_program
 
 
 class PairedCustodyControls(unittest.TestCase):
@@ -56,6 +60,29 @@ class PairedCustodyControls(unittest.TestCase):
         self.owner._core = types.SimpleNamespace(profile_raw=self.profile_raw, profile=self.profile,
             hepta=self.hepta, sources=self.sources,
             context=types.SimpleNamespace(selection=selection), admission=admission)
+        core = self.owner._core
+        core.runtime = self.root / 'runtime'
+        core.assemble_program, core.render_assembly = assemble_program, render_assembly
+        core.source_identity = self.source
+        core.adapters = {}
+        modules = {}
+        for name in ('service_word64/project_word64_v1.py',
+                     'service_word64/project_word64_workspace.py',
+                     'service_bulk/project_buffer_fill_range.py'):
+            raw = current.read(ROOT / 'scripts' / name)
+            path = self.put(core.runtime / 'scripts' / name, raw)
+            core.adapters[name] = service_g3.PhysicalFile(path, current.read)
+            module = types.ModuleType('source_control_' + name.replace('/', '_'))
+            module.__file__ = str(path)
+            exec(compile(raw, str(path), 'exec', dont_inherit=True), module.__dict__)
+            modules[name] = module
+        core.lowering_base = modules['service_word64/project_word64_v1.py']
+        core.lowering = modules['service_word64/project_word64_workspace.py']
+        core.bulk_lowering = modules['service_bulk/project_buffer_fill_range.py']
+        base = types.SimpleNamespace(SourceBoundCompilerModules=object,
+            CurrentServiceCompiler=object, PROFILE='synthetic-source-control',
+            write_json=lambda path, value: self.put(path, current.encode(value)))
+        core.projection = types.MethodType(service_g3.compiler_type(base).projection, core)
         self.helper = types.SimpleNamespace(require=current.require, identity=current.pin,
             unique=current.unique, read_regular=current.read)
         base = {"schema": "hepta.runtime.current-service-compiler-custody.v2",
@@ -65,7 +92,8 @@ class PairedCustodyControls(unittest.TestCase):
             "baseline": {"sha256": "4" * 64}, "generations": {"sha256": "5" * 64},
             "owners": {role: {"synthetic_source_control": role}
                 for role in ("graph", "frontend", "object", "linker")},
-            "adapters": {"synthetic_source_control": True}, "source_map": {"sha256": "6" * 64},
+            "adapters": {name: captured.record() for name, captured in core.adapters.items()},
+            "source_map": {"sha256": "6" * 64},
             "driver_source_map": {"sha256": "7" * 64},
             "original_owned_process_budgets": {"wall_seconds": 20, "cpu_seconds": 10, "cleanup_seconds": 3},
             "owner_memory_bytes": 256 << 20, "owner_stack_bytes": 8 << 20,
@@ -118,19 +146,57 @@ class PairedCustodyControls(unittest.TestCase):
         return paired.CompilerPair(self.owner, self.service, self.profile, self.profile_raw,
             self.construction, self.cold, self.helper)
 
+    @staticmethod
+    def g3_source(*, version=8, word=False, fill=False):
+        params = [{'name': 's', 'type': 'readbuf'}, {'name': 'o', 'type': 'mutbuf'},
+                  {'name': 'w', 'type': 'mutbuf'}]
+        def const(name, kind, value):
+            return {'op': 'const', 'args': [], 'out': [{'name': name, 'type': kind}], 'attrs': {'value': value}}
+        ops = [const('at', 'usize', 0), const('count', 'usize', 1), const('byte', 'u8', 113)]
+        if word:
+            ops += [const('wide', 'u64', 0x102030405060708),
+                    {'op': 'buffer.store.u64.le', 'args': ['o', 'at', 'wide'], 'out': [], 'attrs': {}}]
+        if fill:
+            ops += [{'op': 'buffer.fill_range', 'args': ['w', 'at', 'count', 'byte'], 'out': [], 'attrs': {}}]
+        ops.append(const('answer', 'u32', 0))
+        document = {'schema': 'hepta.hia.program.v' + str(version), 'module': 'paired_projection_control',
+            'functions': [{'name': 'f0', 'params': params, 'returns': ['u32'],
+                'effects': ['read', 'write', 'trap'], 'entry': 'b0',
+                'blocks': [{'id': 'b0', 'params': params, 'ops': ops,
+                            'term': {'op': 'ret', 'values': ['answer']}}]}]}
+        return render_assembly(verify_program(document)).encode()
+
     def inner_manifest(self, gate, producer="recursive-bool-g3", *, folder=None,
-                       image=b"controlled-cold-image", source=b"controlled-cold-source\n"):
+                       image=None, source=None):
         if producer == "cold-b3":
-            return self.cold_fixture(gate, folder or self.root / "inner-cold-role", image, source)
-        names = ("compilation",) if producer == "cold-b3" else ("compilation", "projection", "bridge")
-        records = {name: self.record(self.put(self.root / "inner-role" / (name + ".json"),
-            current.encode({"synthetic_source_control": name}))) for name in names}
-        return {"schema": "hepta.runtime.native-module.v2", "abi": current.ABI,
+            return self.cold_fixture(gate, folder or self.root / "inner-cold-role",
+                b"controlled-cold-image" if image is None else image,
+                b"controlled-cold-source\n" if source is None else source)
+        folder = folder or self.root / 'inner-role'
+        source = self.g3_source() if source is None else source
+        image = b'controlled-actual-bridge' if image is None else image
+        self.put(folder / 'input.hepta', source)
+        self.put(folder / 'module.image.bin', image)
+        self.owner._core.custody = types.SimpleNamespace(pin=gate.descriptor['pin'])
+        projected = self.owner._core.projection(source, assemble_program(source), folder)
+        self.put(folder / 'consumer/input.hepta', projected.read_bytes())
+        records = {'projection': self.record(folder / 'PROJECTION.json'),
+            'compilation': self.record(self.put(folder / 'consumer/report.json',
+                current.encode({'synthetic_source_control': 'compilation'}))),
+            'bridge': self.record(self.put(folder / 'bridge/bridge.json',
+                current.encode({'synthetic_source_control': 'bridge'})))}
+        self.owner._core.admission.admit_bridge.return_value = (image,
+            {'source_sha256': current.pin(projected.read_bytes())['sha256']}, (self.capture,))
+        manifest = {"schema": "hepta.runtime.native-module.v2", "abi": current.ABI,
             "target": "linux-x86_64", "qualification": current.CURRENT_QUALIFICATION,
             "standalone": None, "entry_offset": 0,
             "compiler_custody": gate.descriptor, "compiler_custody_sha256": gate.descriptor["pin"]["sha256"],
             "compiler_commit": self.source["commit"], "producer_path": producer,
-            "producer_receipts": records}
+            "producer_receipts": records, 'source': 'input.hepta', 'image': 'module.image.bin',
+            'source_sha256': current.pin(source)['sha256'], 'image_sha256': current.pin(image)['sha256'],
+            'buffer_profile': 'history.v1', **dict(zip(current.CAPACITIES, current.BUFFER_PROFILES['history.v1']))}
+        self.put(folder / 'manifest.json', current.encode(manifest))
+        return manifest
 
     def cold_fixture(self, gate, folder, image, source):
         """Exact original record shape, but deliberately no native execution."""
@@ -235,7 +301,7 @@ class PairedCustodyControls(unittest.TestCase):
         manifest = self.inner_manifest(gate)
         gate.admit_inner(manifest, b"controlled-actual-bridge")
         self.owner._core.admission.admit_bridge.assert_called_once()
-        with self.assertRaisesRegex(ValueError, "actual HIA bridge image"):
+        with self.assertRaisesRegex(ValueError, "published image|actual HIA bridge image"):
             gate.admit_inner(manifest, b"changed bridge")
 
     def test_missing_or_changed_producer_record_refuses_before_bridge(self):
@@ -249,6 +315,116 @@ class PairedCustodyControls(unittest.TestCase):
         del manifest["producer_receipts"]["projection"]
         with self.assertRaisesRegex(ValueError, "record domain"):
             gate.admit_inner(manifest, b"controlled-actual-bridge")
+
+    def test_complete_v8_v9_word_and_fill_projection_replays_the_actual_producer(self):
+        for index, options in enumerate(({}, {'fill': True}, {'version': 9},
+                {'version': 9, 'word': True}, {'version': 9, 'word': True, 'fill': True})):
+            with self.subTest(source=options):
+                gate = self.gate()
+                source = self.g3_source(**options)
+                folder = self.root / ('source-projection-' + str(index))
+                manifest = self.inner_manifest(gate, folder=folder, source=source)
+                result = gate.admit_inner(manifest, b'controlled-actual-bridge')
+                proof = result['complete_original_source_projection']
+                self.assertEqual(proof['schema'], 'hepta.runtime.paired-complete-source-projection-readback.v1')
+                for flag in ('complete_original_document_inverse_rechecked',
+                             'whole_original_source_inverse_exact', 'consumer_input_byte_exact',
+                             'complete_physical_directory_retained'):
+                    self.assertIs(proof[flag], True)
+                self.assertEqual(proof['original_source'], current.pin(source))
+                self.assertEqual(proof['consumer_input'], current.pin((folder / 'consumer/input.hepta').read_bytes()))
+                self.assertEqual(proof['projected_source'], proof['consumer_input'])
+                self.assertEqual(proof['new_native_calls'], 0)
+                gate.recheck()
+
+    def test_all_complete_projected_inputs_refuse_changed_bytes_before_bridge(self):
+        for index, name in enumerate(('word64.hepta', 'projected.hepta', 'consumer/input.hepta')):
+            with self.subTest(file=name):
+                gate = self.gate(); folder = self.root / ('changed-projection-' + str(index))
+                manifest = self.inner_manifest(gate, folder=folder,
+                    source=self.g3_source(version=9, word=True, fill=True))
+                path = folder / name
+                path.write_bytes(path.read_bytes() + b'\n')
+                self.owner._core.admission.admit_bridge.reset_mock()
+                with self.assertRaisesRegex(ValueError, 'complete projection proof or actual consumer input'):
+                    gate.admit_inner(manifest, b'controlled-actual-bridge')
+                self.owner._core.admission.admit_bridge.assert_not_called()
+
+    def test_recomputed_projection_digest_cannot_hide_changed_proof_or_json_type(self):
+        for index, value in enumerate((False, 1)):
+            with self.subTest(value=value):
+                gate = self.gate(); folder = self.root / ('changed-proof-' + str(index))
+                manifest = self.inner_manifest(gate, folder=folder,
+                    source=self.g3_source(version=9, word=True, fill=True))
+                path = folder / 'PROJECTION.json'
+                proof = json.loads(path.read_bytes())
+                proof['complete_original_document_inverse_exact'] = value
+                path.write_bytes(current.encode(proof))
+                manifest['producer_receipts']['projection'] = self.record(path)
+                (folder / 'manifest.json').write_bytes(current.encode(manifest))
+                self.owner._core.admission.admit_bridge.reset_mock()
+                with self.assertRaisesRegex(ValueError, 'complete projection proof or actual consumer input'):
+                    gate.admit_inner(manifest, b'controlled-actual-bridge')
+                self.owner._core.admission.admit_bridge.assert_not_called()
+
+    def test_updated_original_source_hash_cannot_keep_an_old_projection(self):
+        gate = self.gate(); folder = self.root / 'changed-original'
+        manifest = self.inner_manifest(gate, folder=folder, source=self.g3_source())
+        replacement = self.g3_source(fill=True)
+        (folder / 'input.hepta').write_bytes(replacement)
+        manifest['source_sha256'] = current.pin(replacement)['sha256']
+        (folder / 'manifest.json').write_bytes(current.encode(manifest))
+        with self.assertRaisesRegex(ValueError, 'complete projection proof or actual consumer input'):
+            gate.admit_inner(manifest, b'controlled-actual-bridge')
+        self.owner._core.admission.admit_bridge.assert_not_called()
+
+    def test_actual_consumer_metadata_must_name_the_complete_projected_source(self):
+        gate = self.gate(); manifest = self.inner_manifest(gate)
+        self.owner._core.admission.admit_bridge.return_value = (
+            b'controlled-actual-bridge', {'source_sha256': 'f' * 64}, (self.capture,))
+        with self.assertRaisesRegex(ValueError, 'actual consumer source differs'):
+            gate.admit_inner(manifest, b'controlled-actual-bridge')
+        self.owner._core.admission.admit_bridge.assert_called_once()
+
+    def test_foreign_consumer_record_directory_is_refused_before_bridge(self):
+        gate = self.gate(); manifest = self.inner_manifest(gate)
+        old = Path(manifest['producer_receipts']['compilation']['path'])
+        replacement = self.put(self.root / 'foreign-consumer/report.json', old.read_bytes())
+        manifest['producer_receipts']['compilation'] = self.record(replacement)
+        (self.root / 'inner-role/manifest.json').write_bytes(current.encode(manifest))
+        with self.assertRaisesRegex(ValueError, 'producer layout differs'):
+            gate.admit_inner(manifest, b'controlled-actual-bridge')
+        self.owner._core.admission.admit_bridge.assert_not_called()
+
+    def test_lowering_path_change_is_refused_before_replacement_source_execution(self):
+        gate = self.gate(); manifest = self.inner_manifest(gate)
+        captured = self.owner._core.adapters['service_word64/project_word64_v1.py']
+        marker = self.root / 'replacement-executed'
+        Path(captured.record()['path']).write_text(
+            'from pathlib import Path\nPath(' + repr(str(marker)) + ').write_text("unexpected")\n')
+        with self.assertRaisesRegex(ValueError, 'retained producer file changed'):
+            gate.admit_inner(manifest, b'controlled-actual-bridge')
+        self.assertFalse(marker.exists())
+        self.owner._core.admission.admit_bridge.assert_not_called()
+
+    def test_lowering_module_cache_is_not_executed(self):
+        gate = self.gate()
+        manifest = self.inner_manifest(gate, source=self.g3_source(version=9, word=True, fill=True))
+        name = 'paired_captured_service_word64_project_word64_workspace_py'
+        substitute = types.ModuleType(name)
+        substitute.project = mock.Mock(side_effect=AssertionError('cached replacement executed'))
+        with mock.patch.dict(sys.modules, {name: substitute}):
+            result = gate.admit_inner(manifest, b'controlled-actual-bridge')
+            self.assertIs(sys.modules[name], substitute)
+        substitute.project.assert_not_called()
+        self.assertIs(result['complete_original_source_projection']['whole_original_source_inverse_exact'], True)
+
+    def test_complete_g3_directory_is_retained_after_admission(self):
+        gate = self.gate(); manifest = self.inner_manifest(gate)
+        gate.admit_inner(manifest, b'controlled-actual-bridge')
+        (self.root / 'inner-role/consumer/extra-capture.bin').write_bytes(b'late change')
+        with self.assertRaisesRegex(ValueError, 'file inventory changed'):
+            gate.recheck()
 
     def test_cold_route_retains_original_receipt_without_g3_fallback(self):
         gate = self.gate()
@@ -361,7 +537,8 @@ class PairedCustodyControls(unittest.TestCase):
         inner_rows, inner_pins, compiled_images = {}, {}, {}
         for role, route in (("audit", "recursive-bool-g3"), ("registry", "cold-b3")):
             folder = self.root / ("compiled-" + role)
-            source = self.put(folder / "input.hepta", ("controlled-" + role + "-source\n").encode())
+            source = self.put(folder / "input.hepta", self.g3_source() if route == 'recursive-bool-g3'
+                              else ("controlled-" + role + "-source\n").encode())
             raw_image = b"controlled-actual-bridge" if role == "audit" else b"controlled-registry-image"
             image = self.put(folder / "module.image.bin", raw_image)
             manifest = self.inner_manifest(gate, route, folder=folder,

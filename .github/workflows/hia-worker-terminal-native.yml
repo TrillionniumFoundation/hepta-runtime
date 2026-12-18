@@ -64,6 +64,11 @@ jobs:
           set -euo pipefail
           python3 -B runtime/hia/authoring/worker_terminal_failure_v1/qualify_ci_tests.py 2>&1 | tee "$RUNNER_TEMP/hia-worker-terminal-source.log"
 
+      - name: Original sealed-exec diagnostic controls
+        run: |
+          set -euo pipefail
+          python3 -B runtime/hia/authoring/worker_terminal_failure_v1/exec_diagnostic_tests.py 2>&1 | tee "$RUNNER_TEMP/hia-worker-terminal-diagnostics.log"
+
       - name: Execute the original Worker custody route
         run: |
           set -euo pipefail
@@ -81,5 +86,6 @@ jobs:
           path: |
             ${{ runner.temp }}/hia-worker-terminal
             ${{ runner.temp }}/hia-worker-terminal-source.log
+            ${{ runner.temp }}/hia-worker-terminal-diagnostics.log
           if-no-files-found: warn
           retention-days: 14

@@ -109,6 +109,32 @@ def loaded_unit_wait_fixture(directory):
 
 
 class HostedWorkerQualificationTests(unittest.TestCase):
+    def test_complete_original_transport_bytes_survive_bounded_error_summaries(self):
+        spec = importlib.util.spec_from_file_location(
+            "worker_original_transport_qualification", Path(__file__).with_name("qualify_worker.py"))
+        worker = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(worker)
+        stdout = b"original-output\x00\xff" * 900
+        stderr = b"original-error\x00\xfe" * 1200
+        done = subprocess.CompletedProcess(["fixed-source-accounting-fixture"], 127, stdout, stderr)
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            row = worker.retain_transport(root, "launcher", done)
+            self.assertEqual(row["exit"], 127)
+            for name, original in (("stdout", stdout), ("stderr", stderr)):
+                record = row["original_streams"][name]
+                self.assertEqual(worker.p.capture(root / record["path"]), original)
+                self.assertEqual(record["bytes"], len(original))
+                self.assertEqual(record["sha256"], gate.digest(original))
+            with self.assertRaises(FileExistsError):
+                worker.retain_transport(root, "launcher", done)
+            empty = subprocess.CompletedProcess(["fixed-source-accounting-fixture"], 0, b"", b"")
+            repeated = worker.retain_transport(root, "repeat", empty)
+            self.assertEqual((root / repeated["original_streams"]["stdout"]["path"]).read_bytes(), b"")
+            with self.assertRaises(ValueError):
+                worker.retain_transport(root, "unselected-label", done)
+            self.assertEqual(len(list(root.iterdir())), 4)
+
     def reject(self, report):
         with self.assertRaises((ValueError, KeyError, TypeError)):
             gate.assess_formal(report)

@@ -9,6 +9,31 @@ a route, consume an installed-release lease, remove an image, or reinterpret
 an existing job. The generated source is
 hia/native/worker_terminal_failure_policy_v1.hepta.
 
+## Source integration and qualification identity
+
+The terminal implementation was integrated from Runtime development frontier
+[`c8f874c3ed1f1dbbd9978ce5e3273f8a2ef49443`](https://github.com/TrillionniumFoundation/hepta-runtime/tree/c8f874c3ed1f1dbbd9978ce5e3273f8a2ef49443/hia/authoring/worker_terminal_failure_v1)
+onto the current source producer/catalog mainline. The original
+`VALIDATION.json`, `LEASE_VALIDATION.json` and `WORKER_CUSTODY_VALIDATION.json`
+are preserved byte for byte as historical records. Their `files[].path` entries
+refer to the source tree named in each record and the
+[preserved frontier evidence directory](https://github.com/TrillionniumFoundation/hepta-runtime/tree/c8f874c3ed1f1dbbd9978ce5e3273f8a2ef49443/hia/authoring/worker_terminal_failure_v1/evidence).
+Those historical execution results do not qualify this new integration commit.
+
+The current qualification records the complete stdout and stderr bytes from
+its launcher, recovery, repeated readback and original-keeper-loss transports
+in separate files with byte counts and SHA-256 digests. Human-readable error
+summaries may be bounded, but the original streams remain retained. A present
+`worker-release-launch-diagnostic.json` is linked by its original digest; it is
+read-only evidence and does not convert failed sealed execution into a pass.
+
+The optional selection remains `same-boot-native-terminal-development-v1`.
+The existing successful terminal route, current source producer, original
+request ownership and complete `FrozenOwner` identity remain in force.
+The separate workflow runs all eight original cases with the fixed historical
+Hepta compiler identity; the current-source producer uses its separate cold
+qualification. Neither route inherits the other's execution evidence.
+
 ## Why a new pre-spawn profile is necessary
 
 A real disposable Linux systemd unit was tested with the existing lifecycle

@@ -517,6 +517,26 @@ class CurrentPublicCompiler:
                 "fixed SHA owner is absent from the admitted compiler source")
         return self._compile_admitted(name, source_path, source_raw, "history.v1")
 
+    def authority_sources(self, output):
+        """Open the fixed source-bound current authority derivation domain."""
+        require(type(self) is CurrentPublicCompiler and getattr(self, "_v2", False) is True,
+                "current authority source registry requires an actual v2 public owner")
+        self._recheck()
+        relative = "authoring/current_authority_g3/authority_sources.py"
+        path = self.runtime / relative
+        raw = read(path)
+        require(self.binding["sources"].get(relative) == pin(raw),
+                "current authority registry source is not bound")
+        module = types.ModuleType("_captured_current_authority_sources")
+        module.__file__ = str(path)
+        exec(compile(raw, str(path), "exec", dont_inherit=True), module.__dict__)
+        require(module.SELF == relative and module.SOURCE_BYTES == raw and read(path) == raw,
+                "executed current authority registry source differs")
+        self._recheck()
+        result = module.AuthoritySources(self, output)
+        self._recheck()
+        return result
+
     def _compile_admitted(self, name, source_path, source_raw, buffer_profile):
         self._recheck()
         # compile_stage receives source bytes only; capacity declarations are not

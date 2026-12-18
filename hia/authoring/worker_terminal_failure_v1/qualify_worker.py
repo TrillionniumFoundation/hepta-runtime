@@ -159,6 +159,21 @@ def fresh_contact(sources,q,deadline=15):
         input=p.canonical({"sources":sources,"query":q}),stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=deadline+2)
     return done
 
+def retain_transport(root, name, done):
+    """Keep original child output before constructing a bounded display summary."""
+    require(name in {"launcher", "recovery", "repeat", "lost_keeper", "unit_journal"},
+        "unknown original transport label")
+    result = {"exit": done.returncode, "original_streams": {}}
+    for stream, raw in (("stdout", done.stdout), ("stderr", done.stderr)):
+        require(type(raw) is bytes, "original transport output must be complete bytes")
+        filename = name + "." + stream + ".bin"
+        p.publish(root / filename, raw)
+        require((root / filename).read_bytes() == raw, "retained original transport differs")
+        result["original_streams"][stream] = {
+            "path": filename, "bytes": len(raw), "sha256": sha(raw)}
+    return result
+
+
 def pidfd_original(record):
     require(record["boot_id"]==str(uuid.UUID(Path("/proc/sys/kernel/random/boot_id").read_text().strip()))
         and p.ticks(record["pid"])==record["start_ticks"],"original keeper incarnation changed")
@@ -271,7 +286,8 @@ def run_case(case,args,sources,launcher,closure):
         observer.start()
         done=subprocess.run([sys.executable,"-I","-S","-B","-c",launcher],
             input=p.canonical(request),stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=25,env=p.env())
-        report["launcher"]={"exit":done.returncode,"stdout":done.stdout.decode(errors="replace"),
+        report["launcher"]={**retain_transport(root,"launcher",done),
+            "stdout":done.stdout.decode(errors="replace"),
             "stderr":done.stderr.decode(errors="replace")[-6000:]}
         require(done.returncode==0,"actual START_CODE failed: "+report["launcher"]["stderr"])
         launched=True
@@ -302,6 +318,12 @@ def run_case(case,args,sources,launcher,closure):
         report["actual_sealed_entry_capture"]=True
         report["origin"]=p.decode(p.capture(directory/"worker-release-cgroup.json"))
         report["terminal"]=p.decode(p.capture(directory/"exit.json"))
+        diagnostic=directory/"worker-release-launch-diagnostic.json"
+        if diagnostic.exists():
+            diagnostic_raw=p.capture(diagnostic,65536)
+            report["launch_diagnostic"]={"path":str(diagnostic.relative_to(root)),
+                "bytes":len(diagnostic_raw),"sha256":sha(diagnostic_raw),
+                "value":p.decode(diagnostic_raw)}
         report["unit_after"]=p.show(report["unit"])
         if case=="exec_refused":
             terminal=report["terminal"]
@@ -339,8 +361,8 @@ def run_case(case,args,sources,launcher,closure):
             wp=directory/"exit.witness.json";w=p.decode(p.capture(wp));w["exit_sha256"]=sha(raw)
             lease.replace_original(wp,p.canonical(w))
         result=fresh_contact(sources,q)
-        report["recovery_transport"]={"exit":result.returncode,"stderr":result.stderr.decode(errors="replace")[-4000:],
-            "fresh_process":True}
+        report["recovery_transport"]={**retain_transport(root,"recovery",result),
+            "stderr":result.stderr.decode(errors="replace")[-4000:],"fresh_process":True}
         positive=case in ("failed","cancelled","timed_out")
         if positive:
             require(result.returncode==0,"formal original recovery refused: "+report["recovery_transport"]["stderr"])
@@ -351,6 +373,8 @@ def run_case(case,args,sources,launcher,closure):
             report["release"]=value
             after=lease.snapshot(journal)
             repeat=fresh_contact(sources,q)
+            report["same_owner_readback_transport"]={**retain_transport(root,"repeat",repeat),
+                "fresh_process":True}
             require(repeat.returncode==0,"same-owner formal recovery was unavailable")
             repeated=p.decode(repeat.stdout)
             require(repeated["changed"] is False and repeated["proof_sha256"]==value["proof_sha256"]
@@ -376,6 +400,8 @@ def run_case(case,args,sources,launcher,closure):
                 signal.pidfd_send_signal(keeper_fd,signal.SIGTERM)
                 require(select.select([keeper_fd],[],[],3)[0],"original keeper loss was not observed")
                 lost=fresh_contact(sources,q)
+                report["lost_original_keeper_transport"]={**retain_transport(root,"lost_keeper",lost),
+                    "fresh_process":True}
                 require(lost.returncode!=0 and lease.snapshot(journal)==original
                     and p.capture(directory/"worker-terminal-custody.json")==custody_raw
                     and not (directory/"worker-terminal-custody-proof.json").exists(),
@@ -391,6 +417,7 @@ def run_case(case,args,sources,launcher,closure):
         if launched:
             tail=subprocess.run(["/usr/bin/journalctl","--user","-u",report["unit"],"--no-pager","-n","20"],
                 stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=p.env(),timeout=5)
+            report["unit_journal_transport"]=retain_transport(root,"unit_journal",tail)
             report["unit_journal_tail"]=tail.stdout.decode(errors="replace")[-10000:]
         raise
     finally:
