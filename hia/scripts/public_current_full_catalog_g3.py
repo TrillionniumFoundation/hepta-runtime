@@ -59,7 +59,7 @@ BOOTSTRAP = '''    build=out/"build";build.mkdir()
     require(sha(native.bootstrap().read_bytes())==read_catalog.GENERATION,"qualified compiler differs")
 '''
 CHANGES = (
-    (ARGUMENTS, '''def construct(a,compiler_factory,open_current,admit_compiler,compiler_fields,capture_support):
+    (ARGUMENTS, '''def construct(a,compiler_factory,open_current,admit_compiler,compiler_fields,capture_support,compile_current_members):
     root=a.source.resolve(strict=True);hepta=a.hepta.resolve(strict=True);out=a.output.absolute()
 '''),
     ('    require(not out.exists(),"fresh build output required");out.mkdir(parents=True)\n',
@@ -72,7 +72,13 @@ CHANGES = (
      '    # Compiler ownership and sealed member loading are explicit inputs.\n'),
     ('    import read_catalog\n', '    # The complete captured policy reader is an explicit input.\n'),
     ('    from build_callable import object_layout\n', '    # The complete captured object reader is an explicit input.\n'),
-    (BOOTSTRAP, '    admit_compiler(native,root,hepta);native._recheck()\n'),
+    (BOOTSTRAP, '    admit_compiler(native,root,hepta)\n'),
+    ('    for name,path,profile in sources:\n'
+     '        started=time.monotonic()\n'
+     '        manifest=native.compile("full-catalog-"+name,path,standalone=None,buffer_profile=profile)\n',
+     '    compiled=compile_current_members(native,sources)\n'
+     '    for (name,path,profile),(manifest,elapsed) in zip(sources,compiled,strict=True):\n'),
+    ('"seconds":time.monotonic()-started', '"seconds":elapsed'),
     ('    with NativeModule(out/members["linker"]["manifest"],manifest_sha256=members["linker"]["manifest_pin"]["sha256"]) as module:\n',
      '    with open_current(native,out/members["linker"]["manifest"],manifest_sha256=members["linker"]["manifest_pin"]["sha256"]) as module:\n'),
     ('    with NativeModule(out/members["packer"]["manifest"],manifest_sha256=members["packer"]["manifest_pin"]["sha256"]) as module:\n',
@@ -122,18 +128,30 @@ def derive(original):
 
 
 def admit_compiler(compiler, root, hepta):
+    _compiler_source(compiler, root, hepta)
+    compiler._recheck()
+
+
+def _compiler_source(compiler, root, hepta):
+    """Check this executing owner inside an explicit full-admission boundary."""
     require(type(compiler) is current.CurrentPublicCompiler and compiler._v2 is True
             and compiler.runtime == Path(root) and compiler.hepta == Path(hepta)
             and Path(__file__).absolute() == compiler.runtime / SELF
             and read(compiler.runtime / SELF) == SOURCE_BYTES
             and pin(SOURCE_BYTES) == compiler.binding["sources"].get(SELF),
             "catalog requires its source-bound admitted current compiler")
-    compiler._recheck()
 
 
 def captured_module(compiler, name, raw):
     """Execute captured source, independent of a cached same-name module."""
     admit_compiler(compiler, compiler.runtime, compiler.hepta)
+    module = _captured_module(compiler, name, raw)
+    compiler._recheck()
+    return module
+
+
+def _captured_module(compiler, name, raw):
+    """Read and execute one exact source inside its caller's synchronous batch."""
     require(name in CURRENT_INPUTS and read(compiler.runtime / name) == raw
             and pin(raw) == compiler.binding["sources"].get(name),
             "catalog executable source is outside the complete Runtime binding")
@@ -146,13 +164,16 @@ def captured_module(compiler, name, raw):
     exec(compile(raw, module.__file__, "exec", dont_inherit=True), module.__dict__)
     require(read(compiler.runtime / name) == raw and getattr(module, "SOURCE_BYTES", raw) == raw,
             "catalog executable source changed while being captured")
-    compiler._recheck()
     return module
 
 
 def object_reader(compiler, captured):
     """Execute the complete original pure parser without its legacy driver."""
     admit_compiler(compiler, compiler.runtime, compiler.hepta)
+    return _object_reader(compiler, captured)
+
+
+def _object_reader(compiler, captured):
     raw = captured[OBJECT_READER]
     require(read(compiler.runtime / OBJECT_READER) == raw
             and pin(raw) == compiler.binding["sources"].get(OBJECT_READER),
@@ -169,16 +190,21 @@ def object_reader(compiler, captured):
 
 def capture(compiler):
     admit_compiler(compiler, compiler.runtime, compiler.hepta)
+    captured = _capture(compiler)
+    recheck(compiler, captured)
+    return captured
+
+
+def _capture(compiler):
     facade_raw = read(compiler.runtime / FACADE)
     require(pin(facade_raw) == FACADE_PIN, "whole original catalog source owner differs")
-    facade = captured_module(compiler, FACADE, facade_raw)
+    facade = _captured_module(compiler, FACADE, facade_raw)
     paths = {*CURRENT_INPUTS, *facade.source_paths(compiler.runtime)}
     require(paths <= compiler.binding["sources"].keys(), "complete catalog source domain is not bound")
     captured = {name: read(compiler.runtime / name) for name in sorted(paths)}
     require(all(pin(raw) == compiler.binding["sources"][name] for name, raw in captured.items()),
             "complete catalog source bytes differ from Runtime binding")
     derive(captured[ORIGINAL])
-    recheck(compiler, captured)
     return captured
 
 
@@ -190,14 +216,32 @@ def recheck(compiler, captured):
 
 
 def compiler_fields(compiler):
-    return captured_module(compiler, CUSTODY, read(compiler.runtime / CUSTODY)).compiler_fields(compiler)
+    admit_compiler(compiler, compiler.runtime, compiler.hepta)
+    return _captured_module(compiler, CUSTODY, read(compiler.runtime / CUSTODY)).compiler_fields(compiler)
 
 
 def open_current(compiler, manifest, *, manifest_sha256):
-    admit_compiler(compiler, compiler.runtime, compiler.hepta)
+    # open_module retains its own complete before/after owner admission and all
+    # original sealing/mapping checks. Do not scan that same owner immediately
+    # twice at this boundary; the exact executing adapter still must be bound.
+    _compiler_source(compiler, compiler.runtime, compiler.hepta)
     require(pin(read(Path(manifest)))["sha256"] == manifest_sha256,
             "catalog expected current member manifest differs")
     return compiler.open_module(manifest)
+
+
+def compile_current_members(compiler, sources):
+    """Preserve the original seven complete sources and capacity declarations."""
+    _compiler_source(compiler, compiler.runtime, compiler.hepta)
+    require(type(sources) in (list, tuple) and len(sources) == len(MEMBERS),
+            "complete original catalog compilation batch required")
+    requests = []
+    for actual, (name, relative, profile) in zip(sources, MEMBERS, strict=True):
+        require(type(actual) in (list, tuple) and len(actual) == 3
+                and actual[0] == name and Path(actual[1]) == compiler.runtime / relative
+                and actual[2] == profile, "original catalog compilation order or source/profile differs")
+        requests.append(("full-catalog-" + name, actual[1], profile))
+    return compiler.compile_members(tuple(requests))
 
 
 class CatalogAdmission:
@@ -217,11 +261,13 @@ class CatalogAdmission:
 def admit(compiler, output, captured, relation, built):
     """Read all seven complete original producers; this executes no targets."""
     recheck(compiler, captured)
-    require(captured == capture(compiler), "catalog readback requires the complete original source domain")
+    require(captured == _capture(compiler), "catalog readback requires the complete original source domain")
     output = Path(output).resolve(strict=True)
     require(compiler.area == output / "build", "catalog compiler area differs")
-    fields = compiler_fields(compiler)
-    pair_api = captured_module(compiler, PAIRED, captured[PAIRED])
+    custody_api = _captured_module(compiler, CUSTODY, captured[CUSTODY])
+    fields = custody_api.compiler_fields(compiler)
+    pair_api = _captured_module(compiler, PAIRED, captured[PAIRED])
+    recheck(compiler, captured)
     pair = pair_api.CompilerPair(compiler,
         {"compiler_custody": fields["compiler_custody"], "compiler_dependency": compiler.identity},
         compiler._core.profile, compiler._core.profile_raw, compiler.area, compiler._core.cold,
@@ -239,19 +285,22 @@ def admit(compiler, output, captured, relation, built):
             and document["whole_runtime_replaced"] is False
             and document["precomputed_result_wire_used"] is False,
             "complete original catalog composition or qualification scope differs")
-    custody_api = captured_module(compiler, CUSTODY, captured[CUSTODY])
-    custody_api.check_compiler_fields(compiler, document)
+    require({key: document[key] for key in custody_api.COMPILER_FIELDS if key in document} == fields,
+            "public component compiler custody changed")
     expected_paths = {str(compiler.area / "public-members" / ("full-catalog-" + name)
                           / "current-public.manifest.json") for name in NAMES}
     require(set(compiler.manifests) == expected_paths, "complete seven-member catalog compiler domain differs")
+    paths = tuple(compiler.area / "public-members" / ("full-catalog-" + name)
+                  / "current-public.manifest.json" for name, _, _ in MEMBERS)
+    members = custody_api.admit_members(compiler, paths)
+    require(type(members) is tuple and len(members) == len(MEMBERS),
+            "complete seven-member catalog custody result differs")
     admitted = {}
-    for name, source_name, profile in MEMBERS:
+    for (name, source_name, profile), path, member in zip(MEMBERS, paths, members, strict=True):
         row = document["members"][name]
-        path = compiler.area / "public-members" / ("full-catalog-" + name) / "current-public.manifest.json"
         require(row["manifest"] == path.relative_to(output).as_posix()
                 and row["source_path"] == source_name and row["profile"] == profile
                 and row["source"] == pin(captured[source_name]), "catalog member source/profile relation differs")
-        member = custody_api.admit_member(compiler, path)
         public_raw = pair.read(path)
         require(pin(public_raw) == row["manifest_pin"]
                 and json.loads(public_raw, object_pairs_hook=current.unique) == member.metadata,
@@ -358,11 +407,15 @@ def construct(args):
 
     def support(compiler):
         captured = held["captured"]
-        process = captured_module(compiler, PROCESS, captured[PROCESS]).process
-        policy = captured_module(compiler, POLICY_READER, captured[POLICY_READER])
-        return process, policy, object_reader(compiler, captured)
+        recheck(compiler, captured)
+        process = _captured_module(compiler, PROCESS, captured[PROCESS]).process
+        policy = _captured_module(compiler, POLICY_READER, captured[POLICY_READER])
+        parser = _object_reader(compiler, captured)
+        recheck(compiler, captured)
+        return process, policy, parser
 
-    compiler, built = module.construct(args, factory, open_current, admit_compiler, compiler_fields, support)
+    compiler, built = module.construct(args, factory, open_current, admit_compiler, compiler_fields, support,
+                                      compile_current_members)
     return admit(compiler, args.output, held["captured"], relation, built)
 
 

@@ -18,6 +18,7 @@ import stat
 import subprocess
 import sys
 import threading
+import time
 import types
 
 SELF = "scripts/public_current_member_compiler.py"
@@ -548,6 +549,19 @@ class CurrentPublicCompiler:
         public_source = {"_public_b3_source": True} if getattr(self, "_v2", False) else {}
         original_path = self._core.compile(name, source_path, standalone=None,
                                           buffer_profile="history.v1", **public_source)
+        target = self._publish_compilation(name, source_path, source_raw, buffer_profile,
+                                           original_path, self._admit_compilation)
+        self._recheck()
+        return target
+
+    def _publish_compilation(self, name, source_path, source_raw, buffer_profile,
+                             original_path, admit_producer):
+        """Preserve the original receipt and capacity projection inside admission.
+
+        The ordinary caller supplies its independently rechecked producer reader.
+        The bounded batch supplies a local reader between full live checks. No
+        instance flag can suppress any other operation's admission.
+        """
         original_raw = read(original_path)
         original = json.loads(original_raw, object_pairs_hook=unique)
         require(original["compiler_commit"] == self.identity["commit"]
@@ -555,7 +569,7 @@ class CurrentPublicCompiler:
                 "actual current native compilation identity differs")
         current = getattr(self, "_v2", False)
         if current:
-            producer = self._admit_compilation(original)
+            producer = admit_producer(original)
         else:
             require(original["compiler_sha256"] == self.compiler_sha256,
                     "actual single-compiler native compilation identity differs")
@@ -598,8 +612,93 @@ class CurrentPublicCompiler:
                 "native member source or image changed")
         write(parent / "CURRENT_PUBLIC_MEMBER.json", encode(record))
         self.manifests[str(target)] = record
-        self._recheck()
         return target
+
+    def compile_members(self, requests):
+        """Compile a bounded explicit source batch without weakening core calls.
+
+        Every underlying compile still executes its complete original source,
+        producer, budget and before/after checks. Only the redundant public
+        wrapper checks share this synchronous boundary. No manifest is returned
+        before every physical source and complete member relation is rechecked.
+        Returned seconds measure each real compile and capacity publication;
+        the caller's existing deadline includes the whole batch admission too.
+        """
+        require(type(self) is CurrentPublicCompiler and getattr(self, "_v2", False) is True
+                and type(requests) in (list, tuple) and 0 < len(requests) <= 256,
+                "a bounded explicit current compilation batch is required")
+        fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+        def physical(path):
+            info = path.lstat()
+            return tuple(getattr(info, field) for field in fields)
+        prepared = []
+        labels = set()
+        for request in requests:
+            require(type(request) in (list, tuple) and len(request) == 3,
+                    "current compilation batch entry differs")
+            name, source_path, profile = request
+            require(type(name) is str and re.fullmatch(r"[a-z][a-z0-9-]{0,79}", name)
+                    and name not in labels and type(profile) is str and profile in BUFFER_PROFILES,
+                    "current compilation batch name or original capacity profile differs")
+            labels.add(name)
+            source_path = Path(source_path).resolve(strict=True)
+            source_identity = physical(source_path)
+            source_raw = read(source_path)
+            require(source_path.is_relative_to(self.runtime), "public member source is outside Runtime")
+            relative = source_path.relative_to(self.runtime).as_posix()
+            require(relative in self.binding["sources"]
+                    and pin(source_raw) == self.binding["sources"][relative]
+                    and physical(source_path) == source_identity
+                    and not (self.public_root / name).exists()
+                    and not (self._core.root / name).exists(),
+                    "current compilation batch requires fresh bound sources and outputs")
+            prepared.append((name, source_path, source_raw, profile, source_identity))
+        self._recheck()
+        descriptor = copy.deepcopy(self._core.descriptor)
+        prior = copy.deepcopy(self.manifests)
+        names = sorted(set(self.binding["sources"]) | {BINDING})
+        identities = tuple((name, physical(self.runtime / name)) for name in names)
+        thread, active = threading.get_ident(), True
+        def admit_producer(original):
+            require(active and threading.get_ident() == thread,
+                    "compilation admission escaped its synchronous operation")
+            return admit_current_manifest(original, descriptor, self.expected_hepta, self._core.sources)
+        try:
+            completed = []
+            expected = dict(prior)
+            outputs = {}
+            for name, path, raw, profile, identity in prepared:
+                require(self._core.descriptor == descriptor and read(path) == raw
+                        and physical(path) == identity, "current compilation input changed before execution")
+                started = time.monotonic()
+                original_path = self._core.compile(name, path, standalone=None,
+                    buffer_profile="history.v1", _public_b3_source=True)
+                target = self._publish_compilation(name, path, raw, profile, original_path, admit_producer)
+                elapsed = time.monotonic() - started
+                public_raw = read(target)
+                metadata = self._registered_checks(target, public_raw, admit_producer)
+                expected[str(target)] = copy.deepcopy(self.manifests[str(target)])
+                for filename in (target.name, "CURRENT_PUBLIC_MEMBER.json", metadata["source"], metadata["image"]):
+                    output = target.parent / filename
+                    stamp = physical(output)
+                    contents = read(output)
+                    require(physical(output) == stamp, "current public output changed while capturing")
+                    outputs[output] = (stamp, contents)
+                completed.append((target, elapsed, public_raw, metadata))
+            self._recheck()
+            require(threading.get_ident() == thread and self._core.descriptor == descriptor
+                    and self.manifests == expected
+                    and tuple((name, physical(self.runtime / name)) for name in names) == identities
+                    and all(read(path) == raw and physical(path) == identity
+                            for _, path, raw, _, identity in prepared)
+                    and all(physical(path) == identity and read(path) == raw and physical(path) == identity
+                            for path, (identity, raw) in outputs.items())
+                    and all(read(path) == raw and self._registered_checks(path, raw, admit_producer) == metadata
+                            for path, _, raw, metadata in completed),
+                    "current compilation custody changed before returning complete batch")
+            return tuple((path, elapsed) for path, elapsed, _, _ in completed)
+        finally:
+            active = False
 
     def _admit_compilation(self, original):
         self._core._recheck()
@@ -666,6 +765,43 @@ class CurrentPublicCompiler:
         metadata = self._admit_registered(path, raw)
         self._recheck()
         return metadata
+
+    def admit_members(self, manifest_paths):
+        """Read one complete metadata batch between two independent full checks.
+
+        No code is mapped. The descriptor and source identities are confined to
+        this synchronous call; another batch or the ordinary single admission
+        cannot inherit them. Every original member/producer relation is checked
+        twice, and all native producer directories remain in both full checks.
+        """
+        require(type(self) is CurrentPublicCompiler and getattr(self, "_v2", False) is True
+                and type(manifest_paths) in (list, tuple) and len(manifest_paths) <= 256,
+                "a bounded explicit current metadata batch is required")
+        paths = tuple(Path(path).absolute() for path in manifest_paths)
+        require(len(set(paths)) == len(paths), "duplicate current member in metadata batch")
+        self._recheck()
+        descriptor = copy.deepcopy(self._core.descriptor)
+        names = sorted(set(self.binding["sources"]) | {BINDING})
+        fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+        def runtime_identity():
+            return tuple((name, *(getattr(info, field) for field in fields))
+                         for name in names for info in [(self.runtime / name).lstat()])
+        identities = runtime_identity()
+        thread = threading.get_ident()
+        def admit_producer(original):
+            require(threading.get_ident() == thread, "metadata admission escaped its synchronous thread")
+            return admit_current_manifest(original, descriptor, self.expected_hepta, self._core.sources)
+        observations = []
+        for path in paths:
+            raw = read(path)
+            observations.append((path, raw, self._registered_checks(path, raw, admit_producer)))
+        self._recheck()
+        require(threading.get_ident() == thread and self._core.descriptor == descriptor
+                and runtime_identity() == identities
+                and all(read(path) == raw and self._registered_checks(path, raw, admit_producer) == metadata
+                        for path, raw, metadata in observations),
+                "current metadata custody changed before returning complete batch")
+        return tuple(metadata for _, _, metadata in observations)
 
     def open_module(self, manifest_path):
         """Load only an actually compiled member of this admitted current build."""

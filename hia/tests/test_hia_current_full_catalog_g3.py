@@ -39,6 +39,7 @@ class CurrentCatalogControls(unittest.TestCase):
             f.put(owner.runtime / name, raw)
             owner.binding["sources"][name] = current.pin(raw)
         owner.binding_raw = current.encode(owner.binding)
+        f.put(owner.runtime / current.BINDING, owner.binding_raw)
         f.output = f.root / "catalog"
         f.output.mkdir()
         owner.area = f.output / "build"
@@ -47,6 +48,7 @@ class CurrentCatalogControls(unittest.TestCase):
         f.inner_custody = f.add_slot(f.outer_custody, owner.area)
         f.update_inner()
         descriptor = f.service["compiler_custody"]
+        owner._core.descriptor = copy.deepcopy(descriptor)
         owner.bootstrap = mock.Mock(return_value=descriptor)
         owner.identity = f.service["compiler_dependency"]
         owner._core.authority = f.inner_custody

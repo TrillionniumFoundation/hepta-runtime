@@ -8,6 +8,7 @@ from collections import namedtuple
 import copy
 import json
 from pathlib import Path
+import threading
 
 import public_current_member_compiler as current
 
@@ -83,11 +84,19 @@ def admit_member(build, manifest):
     adapter = adapter_source(build)
     path = Path(manifest).absolute()
     metadata = build.admit_member(path)
-    raw = current.read(path)
+    result = _member_relation(build, path, metadata, adapter, lambda: compiler_fields(build),
+                              current.read, current.read_pinned_record)
+    build._recheck()
+    return result
+
+
+def _member_relation(build, path, metadata, adapter, fields_reader, read_input, read_pinned_input):
+    """Read every original ownership field using an explicit bounded reader."""
+    raw = read_input(path)
     current.require(json.loads(raw, object_pairs_hook=current.unique) == metadata,
                     'current public member changed after original admission')
     record_path = path.parent / 'CURRENT_PUBLIC_MEMBER.json'
-    record_raw = current.read(record_path)
+    record_raw = read_input(record_path)
     record = json.loads(record_raw, object_pairs_hook=current.unique)
     current.require(record == build.manifests.get(str(path))
                     and record.get('schema') == 'hepta.runtime.current-public-member.v2'
@@ -95,15 +104,15 @@ def admit_member(build, manifest):
                     'current public member is not the registered original projection')
     original_manifest = record['original_native_manifest']
     original_path = Path(original_manifest['path'])
-    original_raw = current.read_pinned_record(original_manifest)
+    original_raw = read_pinned_input(original_manifest)
     receipt = Path(record['original_build_receipt_path'])
     current.require(receipt.is_absolute() and receipt == original_path.parent / 'build.json',
                     'original current producer build receipt escaped its directory')
     receipt_ref = {'path': str(receipt), **record['original_build_receipt']}
-    receipt_raw = current.read_pinned_record(receipt_ref)
+    receipt_raw = read_pinned_input(receipt_ref)
     original = json.loads(original_raw, object_pairs_hook=current.unique)
     original_build = json.loads(receipt_raw, object_pairs_hook=current.unique)
-    fields = compiler_fields(build)
+    fields = fields_reader()
     current.require(metadata == current.project_manifest(original, record['buffer_profile'])
                     and metadata['compiler_custody'] == fields['compiler_custody']
                     and metadata['compiler_custody_sha256'] == fields['compiler_custody_sha256']
@@ -112,6 +121,13 @@ def admit_member(build, manifest):
                     and original_build['target_executed'] is False
                     and original_build['whole_runtime_replaced'] is False,
                     'complete current producer receipt or projection relation differs')
+    copies = (path.parent / metadata['source'], path.parent / metadata['image'],
+              original_path.parent / original['source'], original_path.parent / original['image'])
+    source, image, original_source, original_image = (read_input(item) for item in copies)
+    current.require(source == original_source and image == original_image
+                    and current.pin(source) == record['source']
+                    and current.pin(image) == record['image'],
+                    'complete current producer source or image copy differs')
     custody = {'schema': 'hepta.runtime.current-build-member-custody.v2',
         'public_manifest': {'path': str(path), **current.pin(raw)},
         'public_member_record': {'path': str(record_path), **current.pin(record_raw)},
@@ -121,7 +137,79 @@ def admit_member(build, manifest):
         'producer_path': metadata['producer_path'],
         'producer_receipts': copy.deepcopy(metadata['producer_receipts'])}
     inputs = (adapter, path, record_path, original_path, receipt,
+              *copies,
               Path(fields['compiler_custody']['record']),
               *(Path(row['path']) for row in metadata['producer_receipts'].values()))
-    build._recheck()
     return MemberAdmission(metadata, receipt, custody, tuple(dict.fromkeys(inputs)))
+
+
+def admit_members(build, manifests):
+    """Read all complete receipts inside one synchronous ownership boundary.
+
+    The original per-member relation is unchanged. The explicit metadata batch
+    still reads each registered producer twice between full owner checks. This
+    outer reader additionally captures every actual input before its semantic
+    use and rereads its bytes and physical identity before returning any result.
+    No state is installed on the compiler and no native code is mapped.
+    """
+    adapter = adapter_source(build)
+    current.require(type(manifests) in (tuple, list) and len(manifests) <= 256,
+                    'a bounded explicit current custody batch is required')
+    paths = tuple(Path(value).absolute() for value in manifests)
+    current.require(len(set(paths)) == len(paths), 'duplicate member in current custody batch')
+    build._recheck()
+    descriptor = copy.deepcopy(build._core.descriptor)
+    thread = threading.get_ident()
+    fields = ('st_dev', 'st_ino', 'st_mode', 'st_nlink', 'st_size', 'st_mtime_ns', 'st_ctime_ns')
+    observed = {}
+
+    def physical(path):
+        info = path.lstat()
+        return tuple(getattr(info, name) for name in fields)
+
+    def read_input(value):
+        current.require(threading.get_ident() == thread, 'custody read escaped its synchronous thread')
+        path = Path(value)
+        before = physical(path)
+        raw = current.read(path)
+        current.require(physical(path) == before, 'current custody input changed while capturing')
+        if path in observed:
+            current.require(observed[path] == (before, raw), 'current custody input changed within batch')
+        else:
+            observed[path] = (before, raw)
+        return raw
+
+    def read_pinned_input(record):
+        # Retain the complete original descriptor-shape and pin validator, with
+        # this reader's first physical capture preceding its semantic use.
+        current.require(type(record) is dict and type(record.get('path')) is str,
+                        'current custody record path differs')
+        raw = read_input(Path(record['path']))
+        current.require(current.read_pinned_record(record) == raw,
+                        'current custody pinned record changed while reading')
+        return raw
+
+    read_input(adapter)
+    read_pinned_input({'path': descriptor['record'], **descriptor['pin']})
+    for path in paths:
+        read_input(path)
+        read_input(path.parent / 'CURRENT_PUBLIC_MEMBER.json')
+    metadata = build.admit_members(paths)
+    current.require(type(metadata) is tuple and len(metadata) == len(paths),
+                    'complete current metadata batch result differs')
+    compiler = compiler_fields(build)
+    results = []
+    for path, value in zip(paths, metadata, strict=True):
+        result = _member_relation(build, path, value, adapter, lambda: compiler,
+                                  read_input, read_pinned_input)
+        for item in result.input_paths:
+            read_input(item)
+        results.append(result)
+    build._recheck()
+    current.require(threading.get_ident() == thread and build._core.descriptor == descriptor,
+                    'current custody owner changed before returning complete batch')
+    for path, (identity, raw) in observed.items():
+        current.require(physical(path) == identity and current.read(path) == raw
+                        and physical(path) == identity,
+                        'current custody input changed before returning complete batch')
+    return tuple(results)
