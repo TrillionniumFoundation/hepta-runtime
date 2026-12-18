@@ -1,0 +1,106 @@
+{
+  "schema": "hepta.runtime.worker-report-source-edits.v1",
+  "files": {
+    "prepare.py": [
+      [
+        "\"\"\"Build an explicit native request/identity/three-slot Worker installation.",
+        "\"\"\"Build an explicit native request, control/report, wire and slot installation."
+      ],
+      [
+        "COMPONENT_PIN = {'bytes': 8271, 'sha256': 'b05d8d879f02d9e324f7406f7620ee62ddf72c66e024a9d736732d394e94ffc4'}",
+        "COMPONENT_PIN = {'bytes': 8271, 'sha256': 'b05d8d879f02d9e324f7406f7620ee62ddf72c66e024a9d736732d394e94ffc4'}\nREPORT_COMPONENT_PIN = __REPORT_COMPONENT_PIN__"
+      ],
+      [
+        "'schema': 'hepta.runtime.current-worker-request-five-owner-construction.v1'",
+        "'schema': 'hepta.runtime.current-worker-control-report-construction.v1'"
+      ],
+      [
+        "'selected_helpers': 5, 'slot_owners': 3, 'request_owner': True, 'identity_companion': True,",
+        "'selected_helpers': 7, 'base_helpers': 5, 'report_companions': 2,\n        'slot_owners': 3, 'request_owner': True, 'identity_companion': True,\n        'worker_control_report_and_wire_native': True,"
+      ],
+      [
+        "        component_path = Path(__file__).resolve().parent / 'request_component.py'",
+        "        component_path = Path(__file__).resolve().parent.parent / 'current_worker_request_provider_v1' / 'request_component.py'"
+      ],
+      [
+        "        capture.take(Path(__file__).resolve())",
+        "        report_path = Path(__file__).resolve().parent / 'report_component.py'\n        report_reader, report_raw, report_stamp = captured_module(\n            '_worker_report_current_component', report_path, REPORT_COMPONENT_PIN)\n        require(capture.take(report_path, REPORT_COMPONENT_PIN) == report_raw\n                and capture.files[report_path][1] == report_stamp, 'report source custody changed')\n        capture.take(Path(__file__).resolve())"
+      ],
+      [
+        "        from tools.build_hia_json_preflight import build as build_request",
+        "        from tools.build_hia_json_preflight import build as build_request\n        from tools.build_hia_worker_report import build as build_report, bind_worker_bundle"
+      ],
+      [
+        "        request_component = inspect_request()",
+        "        request_component = inspect_request()\n        report_sources = {name: pin(capture.take(hepta / path))\n                          for name, path in report_reader.SOURCES.items()}\n        report_manifest = build_report(output / 'worker-report', compiler, args.cold)\n        def inspect_report():\n            return report_reader.inspect(capture, report_manifest.parent,\n                compiler_sha256=pin(compiler_raw)['sha256'], cold_report_sha256=pin(cold_raw)['sha256'],\n                source_manifest=cold['source_manifest'], source_inputs=report_sources)\n        report_component = inspect_report()"
+      ],
+      [
+        "        selected = component.inspect_bundle(capture, bundle, identity=identity_component,\n            slot_identities=preparation['identities'], request=request_component)\n        bundle_sha = selected['bundle']['sha256']",
+        "        base_selected = component.inspect_bundle(capture, bundle, identity=identity_component,\n            slot_identities=preparation['identities'], request=request_component)\n        worker_bundle, bundle_sha = bind_worker_bundle(output / 'worker-native-bundle.json',\n                                                       bundle, report_manifest)\n        selected = report_reader.inspect_worker_bundle(capture, worker_bundle,\n                                                       helpers=base_selected, report=report_component)\n        require(selected['bundle']['sha256'] == bundle_sha, 'original v2 bundle constructor pin differs')\n        bundle = worker_bundle"
+      ],
+      [
+        "        require(component.inspect_bundle(capture, bundle, identity=identity_component,\n            slot_identities=preparation['identities'], request=request_component) == selected,\n            'five-helper selection changed before publication')",
+        "        require(component.inspect_bundle(capture, output / 'native-helpers.json', identity=identity_component,\n            slot_identities=preparation['identities'], request=request_component) == base_selected,\n            'five-helper selection changed before publication')\n        require(inspect_report() == report_component, 'report companions changed before publication')\n        require(report_reader.inspect_worker_bundle(capture, bundle,\n            helpers=base_selected, report=report_component) == selected,\n            'v2 Worker selection changed before publication')"
+      ],
+      [
+        "            installation=installation, cold_source_binding=binding, selected_bundle=selected,",
+        "            installation=installation, cold_source_binding=binding, selected_bundle=selected,\n            base_selected_bundle=base_selected, worker_report_component=report_component,\n            worker_report_sources=report_sources,"
+      ]
+    ],
+    "qualify.py": [
+      [
+        "\"\"\"Native request -> ordinary provider/Worker -> original report/wire qualification.",
+        "\"\"\"Native request/control/report/wire -> original ordinary Runtime qualification."
+      ],
+      [
+        "COMPONENT_PIN = {'bytes': 8271, 'sha256': 'b05d8d879f02d9e324f7406f7620ee62ddf72c66e024a9d736732d394e94ffc4'}",
+        "COMPONENT_PIN = {'bytes': 8271, 'sha256': 'b05d8d879f02d9e324f7406f7620ee62ddf72c66e024a9d736732d394e94ffc4'}\nREPORT_COMPONENT_PIN = __REPORT_COMPONENT_PIN__"
+      ],
+      [
+        "'schema': 'hepta.runtime.worker-request-five-owner-provider.v1'",
+        "'schema': 'hepta.runtime.worker-request-control-report-provider.v1'"
+      ],
+      [
+        "'selected_helpers': 5, 'slot_owners': 3, 'identity_companion': True,",
+        "'selected_helpers': 7, 'base_helpers': 5, 'report_companions': 2,\n            'worker_control_report_and_wire_native': True,\n            'slot_owners': 3, 'identity_companion': True,"
+      ],
+      [
+        "        component_path = author / 'request_component.py'",
+        "        component_path = author.parent / 'current_worker_request_provider_v1' / 'request_component.py'"
+      ],
+      [
+        "        component = load_captured('_five_owner_request_component', component_path, component_raw)",
+        "        component = load_captured('_five_owner_request_component', component_path, component_raw)\n        report_path = author / 'report_component.py'\n        report_raw = capture.take(report_path, REPORT_COMPONENT_PIN)\n        report_reader = load_captured('_worker_control_report_component', report_path, report_raw)"
+      ],
+      [
+        "        require(construction['schema'] == 'hepta.runtime.current-worker-request-five-owner-construction.v1'\n                and construction['selected_helpers'] == 5 and construction['slot_owners'] == 3",
+        "        require(construction['schema'] == 'hepta.runtime.current-worker-control-report-construction.v1'\n                and construction['selected_helpers'] == 7 and construction['base_helpers'] == 5\n                and construction['report_companions'] == 2\n                and construction['worker_control_report_and_wire_native'] is True\n                and construction['slot_owners'] == 3"
+      ],
+      [
+        "'production_activated'] is False, 'explicit five-owner preparation required')",
+        "'production_activated'] is False, 'explicit seven-image Worker preparation required')"
+      ],
+      [
+        "        slot = args.construction / 'native-slot-status'",
+        "        report_sources = {name: pin(capture.take(hepta / path))\n                          for name, path in report_reader.SOURCES.items()}\n        require(report_sources == construction['worker_report_sources'],\n                'actual report and wire sources differ from construction')\n        slot = args.construction / 'native-slot-status'"
+      ],
+      [
+        "            selected = component.inspect_bundle(capture, args.construction / 'native-helpers.json',\n                identity=identity, slot_identities=preparation['identities'], request=request)\n            require(selected == construction['selected_bundle'], 'actual five-owner bundle differs')",
+        "            base_selected = component.inspect_bundle(capture, args.construction / 'native-helpers.json',\n                identity=identity, slot_identities=preparation['identities'], request=request)\n            require(base_selected == construction['base_selected_bundle'], 'actual five-owner bundle differs')\n            report_component = report_reader.inspect(capture, args.construction / 'worker-report',\n                compiler_sha256=preparation['compiler_sha256'],\n                cold_report_sha256=preparation['cold_report_sha256'],\n                source_manifest=preparation['source_manifest'], source_inputs=report_sources)\n            require(report_component == construction['worker_report_component'],\n                    'actual report and wire constructions changed')\n            selected = report_reader.inspect_worker_bundle(capture,\n                args.construction / 'worker-native-bundle.json', helpers=base_selected, report=report_component)\n            require(selected == construction['selected_bundle'], 'actual v2 Worker selection differs')\n            report['worker_report_component'] = report_component\n            report['base_selected_bundle'] = base_selected"
+      ],
+      [
+        "        bundle = args.construction / 'native-helpers.json'",
+        "        bundle = args.construction / 'worker-native-bundle.json'"
+      ],
+      [
+        "        for row in json.loads(bundle_raw)['helpers']:",
+        "        base_bundle_raw = capture.take(args.construction / 'native-helpers.json')\n        for row in json.loads(base_bundle_raw)['helpers']:"
+      ],
+      [
+        "        report.update(status='ORDINARY_PROVIDER_NATIVE_REQUEST_AND_SLOT_PASS', complete_original_tools=11,",
+        "        report.update(status='ORDINARY_PROVIDER_NATIVE_REQUEST_REPORT_AND_SLOT_PASS', complete_original_tools=11,"
+      ]
+    ]
+  }
+}
+
