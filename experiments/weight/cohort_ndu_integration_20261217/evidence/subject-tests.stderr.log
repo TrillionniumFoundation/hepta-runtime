@@ -1,0 +1,32 @@
+   Compiling hepta-runtime v0.1.0 (/home/qian-qi/.local/state/hepta-research/wsp77-cohort-ndu-20261217/runtime-cohort)
+error: couldn't read `/home/qian-qi/.local/state/hepta-research/wsp77-cohort-ndu-20261217/runtime-cohort/tests/fixtures/hia_release_terminal_component/receipt.original.json`: No such file or directory (os error 2)
+   --> src/mcp/runtime/hia_release_terminal_tests.rs:120:42
+    |
+120 |   const RECORDED_TERMINAL_RECEIPT: &[u8] = include_bytes!(concat!(
+    |  __________________________________________^
+121 | |     env!("CARGO_MANIFEST_DIR"),
+122 | |     "/tests/fixtures/hia_release_terminal_component/receipt.original.json"
+123 | | ));
+    | |__^
+
+error: couldn't read `/home/qian-qi/.local/state/hepta-research/wsp77-cohort-ndu-20261217/runtime-cohort/tests/fixtures/hia_release_terminal_component/replay-receipt.original.json`: No such file or directory (os error 2)
+   --> src/mcp/runtime/hia_release_terminal_tests.rs:124:41
+    |
+124 |   const RECORDED_TERMINAL_REPLAY: &[u8] = include_bytes!(concat!(
+    |  _________________________________________^
+125 | |     env!("CARGO_MANIFEST_DIR"),
+126 | |     "/tests/fixtures/hia_release_terminal_component/replay-receipt.original.json"
+127 | | ));
+    | |__^
+
+error: couldn't read `/home/qian-qi/.local/state/hepta-research/wsp77-cohort-ndu-20261217/runtime-cohort/tests/fixtures/hia_release_terminal_component/proof.original.json`: No such file or directory (os error 2)
+   --> src/mcp/runtime/hia_release_terminal_tests.rs:128:40
+    |
+128 |   const RECORDED_TERMINAL_PROOF: &[u8] = include_bytes!(concat!(
+    |  ________________________________________^
+129 | |     env!("CARGO_MANIFEST_DIR"),
+130 | |     "/tests/fixtures/hia_release_terminal_component/proof.original.json"
+131 | | ));
+    | |__^
+
+error: could not compile `hepta-runtime` (lib test) due to 3 previous errors

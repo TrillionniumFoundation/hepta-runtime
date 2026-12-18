@@ -1,0 +1,94 @@
+{
+  "schema": "hepta.mcp.eof.upload-recovery.v1",
+  "status": "first preparation request returned MCP timeout without a job id; no success or non-execution inferred",
+  "request_without_stdin": {
+    "host": "desktop",
+    "executable": "/usr/bin/python3",
+    "args": [
+      "-I",
+      "-B",
+      "-c",
+      "\"\"\"Install only reviewed EOF source bytes; never import or run the probe.\"\"\"\nfrom pathlib import Path\nimport base64,hashlib,json,os,sys,time\nbeg=time.monotonic()\nroot=Path('/home/qian-qi/.local/state/hepta-research/wsp2a7-mcp-eof-lifecycle-20261217-v1')\nraw=sys.stdin.buffer.read()\nassert hashlib.sha256(raw).hexdigest()==sys.argv[1], 'transfer payload digest'\npayload=json.loads(raw)\nassert payload['schema']=='hepta.eof.frozen-source-transfer.v1'\nassert payload['git_commit']=='9083713c07b3fb9dac52d0e6e858bcd717fa05cf'\nassert payload['protocol_sha256']=='f1c4ddb059e743f5b9ec4fd4573c8432e57139a1f0a50676a9ec8d298f810cfb'\nexpected={'mcp_fixture_client.py','run_eof_probe.py','CONFIG_ISOLATED.json','UPSTREAM_BINDING.json','PROTOCOL_FOR_REVIEW.json','EXECUTION_FOR_REVIEW.json','README.md','LOCAL_STATIC_CHECK.json'}\nassert len(payload['files'])==8 and {r['path'] for r in payload['files']}==expected\nassert hashlib.sha256(Path(sys.executable).read_bytes()).hexdigest()=='665275d9e92ca17f6d04903b20c235ff1071d121c0a920ce1e08b6f234c7091a'\ndecoded=[]\nfor row in payload['files']:\n data=base64.b64decode(row['data_base64'],validate=True)\n assert len(data)==row['bytes'] and hashlib.sha256(data).hexdigest()==row['sha256']\n decoded.append((row,data))\nassert not root.exists(), 'create-only research directory already exists'\nroot.mkdir(mode=0o700)\nmanifest=[]\nfor row,data in decoded:\n path=root/row['path']\n with path.open('xb') as f:\n  f.write(data);f.flush();os.fsync(f.fileno())\n path.chmod(0o444)\n observed=path.read_bytes()\n assert observed==data\n manifest.append({k:row[k] for k in ('path','bytes','sha256')})\nreport={'passed':True,'root':str(root),'payload_sha256':hashlib.sha256(raw).hexdigest(),\n 'git_commit':payload['git_commit'],'files':manifest,'elapsed_seconds':time.monotonic()-beg,\n 'runtime_processes_started':0,'HIA_compile_calls':0,'HIA_native_calls':0,'model_calls':0}\nwith (root/'UPLOAD_RESULT.json').open('x') as f:\n json.dump(report,f,sort_keys=True,indent=2);f.write('\\n');f.flush();os.fsync(f.fileno())\nprint(json.dumps(report,sort_keys=True),flush=True)\n",
+      "d1fb3088ac372a2e2b5f4ec5d03c6cbb4e0e95e25a41f37d11b5ab61713be3b3"
+    ],
+    "cwd": "/home/qian-qi",
+    "timeout_seconds": 30,
+    "nice": 15,
+    "cpu_quota_percent": 100,
+    "memory_max_bytes": 268435456,
+    "idempotency_key": "wsp2a7-mcp-eof-upload-9083713-v1"
+  },
+  "stdin_reconstruction": {
+    "encoding": "UTF-8",
+    "top_level_key_order": [
+      "schema",
+      "git_commit",
+      "protocol_sha256",
+      "files"
+    ],
+    "schema": "hepta.eof.frozen-source-transfer.v1",
+    "git_commit": "9083713c07b3fb9dac52d0e6e858bcd717fa05cf",
+    "protocol_sha256": "f1c4ddb059e743f5b9ec4fd4573c8432e57139a1f0a50676a9ec8d298f810cfb",
+    "files_key_order": [
+      "path",
+      "bytes",
+      "sha256",
+      "data_base64"
+    ],
+    "files": [
+      {
+        "path": "mcp_fixture_client.py",
+        "bytes": 4459,
+        "sha256": "5c0dd909b9cd0f214387725294150d93496e79d790f6f72dfe9a889dcdfd5351"
+      },
+      {
+        "path": "run_eof_probe.py",
+        "bytes": 14377,
+        "sha256": "1fc30830ae2e59223732d79d5ff2b4f1fe63cae7720977da51bf40182f2bbc30"
+      },
+      {
+        "path": "CONFIG_ISOLATED.json",
+        "bytes": 509,
+        "sha256": "dbb945e2743888b46ff95fa94ca3fc019bb3b2ae9f7dbf05ab022c3b365fa3e8"
+      },
+      {
+        "path": "UPSTREAM_BINDING.json",
+        "bytes": 1807,
+        "sha256": "e0f8f46e40c3598d05209484872064cf4eec5c650b3f53909d0bb177268f6ff9"
+      },
+      {
+        "path": "PROTOCOL_FOR_REVIEW.json",
+        "bytes": 7662,
+        "sha256": "f1c4ddb059e743f5b9ec4fd4573c8432e57139a1f0a50676a9ec8d298f810cfb"
+      },
+      {
+        "path": "EXECUTION_FOR_REVIEW.json",
+        "bytes": 1088,
+        "sha256": "24af2cdad69aa60ccb81c8c88574fff8883626589666dbf9184e69c698958721"
+      },
+      {
+        "path": "README.md",
+        "bytes": 5800,
+        "sha256": "249f18f1504f16681b52c8d9e779dc24fe8b20555da253f72a6830aeac68ed02"
+      },
+      {
+        "path": "LOCAL_STATIC_CHECK.json",
+        "bytes": 1352,
+        "sha256": "7d6d7e8fd113f93f91be41d7204444009e7d6ab9dd5657522ea1a8e7d1a58a54"
+      }
+    ],
+    "content_source": "Fetch each of these exact UTF-8 files from git_commit under experiments/weight/mcp_eof_lifecycle_20261217/; base64-encode the original bytes without line breaks.",
+    "serialization": "Compact JSON with the declared key/array order, no extra whitespace, followed by exactly one LF. The resulting ASCII text is supplied as stdin.",
+    "expected_payload_bytes": 50723,
+    "expected_payload_sha256": "d1fb3088ac372a2e2b5f4ec5d03c6cbb4e0e95e25a41f37d11b5ab61713be3b3"
+  },
+  "preparation_source": {
+    "path": "preparation/upload_sources.py",
+    "bytes": 2078,
+    "sha256": "6b5388fe640ac893a8736bf8919ba9162102a1b50ba709e3cc5641f5b8fa75ac"
+  },
+  "reconciliation": "Use the exact original request, including its original key and reconstructed identical stdin. Do not use a new key or infer that the directory was never written.",
+  "EOF_qualification_dispatched": false,
+  "HIA_fence_reconciliation_dispatched_after_this": false,
+  "note": "These files preserve the prepared transfer and its failure boundary across temporary workspace outages. They do not change the root-approved EOF protocol or add tool/model calls."
+}

@@ -1,0 +1,145 @@
+{
+  "schema": "hepta.mcp.single-session-eof-qualification.v1",
+  "status": "review_only_source_frozen_candidate_not_executed",
+  "execution_requires": "Root review and explicit progression to the unique one-session qualification. Git publication alone does not start or qualify this probe.",
+  "execution_root": "/home/qian-qi/.local/state/hepta-research/wsp2a7-mcp-eof-lifecycle-20261217-v1",
+  "output_directory": "output-v1",
+  "maximum_execution_attempts": 1,
+  "maximum_initialized_sessions": 1,
+  "maximum_runtime_processes": 1,
+  "maximum_initialize_requests": 1,
+  "maximum_initialized_notifications": 1,
+  "maximum_close_attempts": 1,
+  "maximum_tool_calls": 0,
+  "new_actor_calls": 0,
+  "new_quality_samples": 0,
+  "new_worlds": 0,
+  "new_statistical_slots": 0,
+  "hia_compile_calls": 0,
+  "hia_native_calls": 0,
+  "production_installed": false,
+  "model_admission": false,
+  "runtime_binary": {
+    "path": "/home/qian-qi/.local/state/hepta-research/wsp2a7-native-mcp-hia-route-20261217-v1/build-v2/installed-mcp",
+    "bytes": 91457064,
+    "sha256": "8d5c471ab81d0336337e0ade23628a1b90f4dc5721a6b3d45210ba27ce149ae2",
+    "execution_copy": "output-v1/hepta-runtime-executed",
+    "copy_mode": "0500",
+    "source_identity_checks": "before and after; copy identity plus dev/inode/size/mtime/ctime before and after"
+  },
+  "python_path": "/usr/bin/python3",
+  "python_resolved": "/usr/bin/python3.12",
+  "python_sha256": "665275d9e92ca17f6d04903b20c235ff1071d121c0a920ce1e08b6f234c7091a",
+  "desktop_profile_provenance": {
+    "sha256": "039cd4e969c19ee9ba31b106e515f18b19415251a43989d16f1ebdd2f5beddb0",
+    "note": "Previous read-only desktop observation; Python identity is checked again before runtime starts."
+  },
+  "configuration": "CONFIG_ISOLATED.json",
+  "source_pins": [
+    {
+      "path": "mcp_fixture_client.py",
+      "bytes": 4459,
+      "sha256": "5c0dd909b9cd0f214387725294150d93496e79d790f6f72dfe9a889dcdfd5351"
+    },
+    {
+      "path": "run_eof_probe.py",
+      "bytes": 14377,
+      "sha256": "1fc30830ae2e59223732d79d5ff2b4f1fe63cae7720977da51bf40182f2bbc30"
+    },
+    {
+      "path": "CONFIG_ISOLATED.json",
+      "bytes": 509,
+      "sha256": "dbb945e2743888b46ff95fa94ca3fc019bb3b2ae9f7dbf05ab022c3b365fa3e8"
+    },
+    {
+      "path": "UPSTREAM_BINDING.json",
+      "bytes": 1807,
+      "sha256": "e0f8f46e40c3598d05209484872064cf4eec5c650b3f53909d0bb177268f6ff9"
+    }
+  ],
+  "outer_timeout": {
+    "executable": "/usr/bin/timeout",
+    "args": [
+      "--signal=TERM",
+      "--kill-after=2s",
+      "45s",
+      "/usr/bin/python3",
+      "-I",
+      "-B",
+      "/home/qian-qi/.local/state/hepta-research/wsp2a7-mcp-eof-lifecycle-20261217-v1/run_eof_probe.py",
+      "{PROTOCOL_SHA256}"
+    ],
+    "wall_seconds": 45,
+    "kill_after_seconds": 2,
+    "foreground": false,
+    "preserve_status": false,
+    "supervision": "Existing GNU timeout creates its ordinary separate process group. Probe verifies its immediate parent executable and full command line, parent group-leader identity, and shared group. Runtime Popen uses inherited group; child group is checked before EOF.",
+    "timeout_file_sha256_pre_pinned": false,
+    "timeout_identity_note": "The pre-existing OS utility path/command semantics are frozen; its actual SHA/stat are read-only observations in ACTUAL_PROFILE, not falsely represented as a previously observed pin.",
+    "all_nonzero_codes_are_failure": true,
+    "timeout_codes": [
+      124,
+      125,
+      126,
+      127,
+      137
+    ],
+    "timeout_note": "137 alone cannot establish which process received KILL or that all cleanup succeeded. Any timeout is FAIL regardless of later child exit or an earlier partial result."
+  },
+  "controller_request": {
+    "host": "desktop",
+    "cwd": "/home/qian-qi/.local/state/hepta-research/wsp2a7-mcp-eof-lifecycle-20261217-v1",
+    "timeout_seconds": 60,
+    "nice": 15,
+    "cpu_quota_percent": 100,
+    "memory_max_bytes": 2147483648,
+    "idempotency_key": "wsp2a7-mcp-single-eof-qualification-v1",
+    "unique_attempt": true,
+    "unknown_launch": "Reconcile the same identity; never start a new key merely because a launch or read is unknown."
+  },
+  "client_close": {
+    "stdin": "sole writer closed only after completed initialization and flushed initialized notification",
+    "process_wait_seconds": 10,
+    "reader_join_seconds": 2,
+    "reader": "the exact Thread object stored by the reviewed client",
+    "signal_fallback": false,
+    "require_process_alive_before_close": true,
+    "require_reader_alive_before_close": true,
+    "require_exit_code": 0,
+    "note": "10+2 seconds bound wait/join after stdin.close returns. Outer 45+2 second group supervision covers the complete process, including a blocked close."
+  },
+  "captures": {
+    "INITIALIZE_DECODED.json": "decoded initialize result returned by the original request parser, checked response id; not original stdout bytes",
+    "EVENTS.jsonl": "fsynced ordered phase events, decoded outgoing messages, actual close facts and elapsed times; not a raw MCP wire recording",
+    "MCP.stderr": "runtime stderr bytes written by the child directly to the inherited file descriptor",
+    "BEFORE_CLOSE.json": "live child, open stdin, live exact reader, and shared process group before EOF",
+    "CLOSE_RESULT.json": "real return code, stdin state, exact reader join and close elapsed",
+    "ACTUAL_PROFILE.json": "actual Python and timeout file identities and PID/PGID/argv observations",
+    "EXECUTED_BINARY.json": "isolated copy SHA/stat identity",
+    "RESULT.json": "local provisional result or retained failure; cannot override the external controller outcome"
+  },
+  "success_conjunction": [
+    "Expected runtime ELF, Python, client, probe and isolated configuration pins match.",
+    "Exactly one initialize response is decoded and checked by matching request id.",
+    "Only initialize and notifications/initialized were sent; zero tools.",
+    "Child and reader were live, stdin open, and child in the timeout process group before EOF.",
+    "One EOF-first close returns actual exit code 0, exact reader joined, stdin closed, and no signal fallback.",
+    "Runtime source/copy identity still matches.",
+    "RESULT passed AND authoritative complete outer job exit 0 with no timeout or external termination."
+  ],
+  "failure_preservation": [
+    "Create-only output directory prohibits silent retries or overwriting earlier evidence.",
+    "Events are fsynced before/after initialization and close; parent captures full probe stdout/stderr separately.",
+    "Initialize failure may invoke the original constructor's single close; no second close is attempted.",
+    "Any prior failure remains FAIL even if subsequent EOF cleanup returns successfully.",
+    "If a failed probe still owns a live runtime, persist failure first and wait under the existing outer timeout. No new signal handlers or alternate cleanup supervisor are installed.",
+    "Missing RESULT, incomplete logs, timeout, kill, nonzero exit, or unconfirmed controller status cannot count as PASS."
+  ],
+  "scope_boundaries": [
+    "This is the normal EOF lifecycle path only, not the server's standalone SIGTERM behavior with an open stdin writer.",
+    "No tools/list, tools/call, model input, actor, planner, gate, patch, restore, HIA or statistical evaluation.",
+    "No repeat of the old 20-call or six-call qualifications; historical eight -9 exits remain preserved.",
+    "No server/production configuration edits; only isolated test files and state.",
+    "No changes to system/network configuration, process signal handlers, process groups, affinity, or resource limits inside the probe."
+  ]
+}

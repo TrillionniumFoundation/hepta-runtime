@@ -1,0 +1,776 @@
+diff --git a/examples/weight_cohort_hia_owner.rs b/examples/weight_cohort_hia_owner.rs
+new file mode 100644
+--- /dev/null
++++ b/examples/weight_cohort_hia_owner.rs
+@@ -0,0 +1,82 @@
++// Copyright 2026 Muvon Un Limited
++// Copyright 2026 TrillionniumFoundation
++// SPDX-License-Identifier: Apache-2.0
++//! Opt-in HIA byte-patch bridge to the real cohort owner; no production installation.
++use anyhow::{bail, Context, Result};
++use hepta_runtime::mcp::{rea_model, runtime::config, weight_artifact::cohort};
++use serde::Deserialize;
++use serde_json::{json, Value};
++use std::path::Path;
++use std::sync::Arc;
++use tokio::io::AsyncReadExt;
++
++#[derive(Deserialize)]
++#[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
++enum Request {
++	Patch { params: cohort::PatchParams },
++	Subject { artifact_id: String },
++	Restore { params: cohort::RestoreCohortParams },
++}
++
++async fn run() -> Result<Value> {
++	let args: Vec<_> = std::env::args_os().collect();
++	if args.len() != 5 {
++		bail!("expected runtime config, trusted profile, exact profile SHA256 and kernel paths");
++	}
++	config::init_runtime(config::RuntimeConfig::load(Path::new(&args[1]))?)?;
++	let expected_profile = args[3].to_str().context("profile SHA must be UTF-8")?;
++	let kernel = Arc::new(cohort::hia_patch::InstalledKernel::load(
++		Path::new(&args[2]),
++		expected_profile,
++		Path::new(&args[4]),
++	)?);
++	let mut input = Vec::new();
++	tokio::io::stdin()
++		.take(1024 * 1024 + 1)
++		.read_to_end(&mut input)
++		.await?;
++	if input.len() > 1024 * 1024 {
++		bail!("cohort bridge request exceeds 1 MiB");
++	}
++	let request: Request = serde_json::from_slice(&input).context("typed cohort bridge request")?;
++	match request {
++		Request::Patch { params } => Ok(serde_json::from_str(
++			&cohort::patch_hia_research(params, kernel.clone()).await?,
++		)?),
++		Request::Subject { artifact_id } => Ok(serde_json::to_value(
++			cohort::evaluation_subject(&artifact_id).await?,
++		)?),
++		Request::Restore { params } => Ok(serde_json::from_str(
++			&cohort::restore_hia_research(params, kernel).await?,
++		)?),
++	}
++}
++
++#[tokio::main(flavor = "current_thread")]
++async fn main() {
++	let args: Vec<_> = std::env::args_os().collect();
++	if args.get(1).is_some_and(|value| value == "rea-model-worker") {
++		// The cohort parser inherits the admitted read-only descriptor and invokes
++		// current_exe. Retain its original limits, seccomp and raw worker framing.
++		let result = if args.len() == 4 && args[2] == "--request" {
++			args[3]
++				.to_str()
++				.context("model worker request must be UTF-8")
++				.and_then(rea_model::serve_once)
++		} else {
++			Err(anyhow::anyhow!("invalid original model worker invocation"))
++		};
++		if let Err(error) = result {
++			eprintln!("{error}");
++			std::process::exit(2);
++		}
++		return;
++	}
++	match run().await {
++		Ok(result) => println!("{}", json!({"ok":true,"result":result})),
++		Err(error) => {
++			println!("{}", json!({"ok":false,"error":error.to_string()}));
++			std::process::exit(2);
++		}
++	}
++}
+diff --git a/src/mcp/weight_artifact_cohort.rs b/src/mcp/weight_artifact_cohort.rs
+--- a/src/mcp/weight_artifact_cohort.rs
++++ b/src/mcp/weight_artifact_cohort.rs
+@@ -16,6 +16,9 @@
+ const MAX_EDITS: usize = 1024;
+ const JOURNAL_LIMIT: usize = 128;
+ static WORKERS: OnceLock<Arc<Semaphore>> = OnceLock::new();
++
++#[path = "weight_artifact_hia_patch.rs"]
++pub mod hia_patch;
+ 
+ #[derive(Clone, Debug, Deserialize, Serialize, schemars::JsonSchema)]
+ #[serde(deny_unknown_fields)]
+@@ -112,6 +115,8 @@
+ 	parent_artifact_id: Option<String>,
+ 	restored_source_sha256: Option<String>,
+ 	changed_bytes: u64,
++	#[serde(default, skip_serializing_if = "Option::is_none")]
++	hia_patch: Option<hia_patch::Execution>,
+ }
+ 
+ #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+@@ -488,12 +493,24 @@
+ }
+ 
+ async fn apply_with_roots(
++	params: PatchParams,
++	roots: &[PathBuf],
++	state: &Path,
++	parent: Option<String>,
++	restored_sha: Option<String>,
++	interrupt: Boundary,
++) -> Result<Value> {
++	apply_with_roots_using_kernel(params, roots, state, parent, restored_sha, interrupt, None).await
++}
++
++async fn apply_with_roots_using_kernel(
+ 	mut params: PatchParams,
+ 	roots: &[PathBuf],
+ 	state: &Path,
+ 	parent: Option<String>,
+ 	restored_sha: Option<String>,
+ 	interrupt: Boundary,
++	kernel: Option<Arc<hia_patch::InstalledKernel>>,
+ ) -> Result<Value> {
+ 	if !cfg!(target_os = "linux") {
+ 		bail!("native cohort publication requires Linux");
+@@ -545,7 +562,18 @@
+ 	if !global.within_budget {
+ 		bail!("cohort exceeds its single exact global update budget");
+ 	}
+-	let changes = combined_changes(&patches)?;
++	let original_changes = combined_changes(&patches)?;
++	let (changes, hia_execution) = if let Some(kernel) = &kernel {
++		let (native_changes, execution) = kernel
++			.prepare_changes(&mut source, &patches, before.len())
++			.await?;
++		if native_changes != original_changes {
++			bail!("HIA generated changes differ from the exact admitted cohort");
++		}
++		(native_changes, Some(execution))
++	} else {
++		(original_changes, None)
++	};
+ 	let (source_sha, target_sha, changed) =
+ 		transform_changes(&mut source, None, &changes, before.len()).await?;
+ 	unchanged(&before, &source.metadata().await?)?;
+@@ -566,6 +594,7 @@
+ 		parent_artifact_id: parent,
+ 		restored_source_sha256: restored_sha,
+ 		changed_bytes: changed,
++		hia_patch: hia_execution,
+ 	};
+ 	manifest.artifact_id = manifest_id(&manifest)?;
+ 	let manifest_bytes = serde_json::to_vec(&manifest)?;
+@@ -582,13 +611,14 @@
+ 			include_bytes!("weight_artifact.rs").as_slice(),
+ 			include_bytes!("weight_tensor.rs").as_slice(),
+ 			include_bytes!("weight_norm.rs").as_slice(),
++			include_bytes!("weight_artifact_hia_patch.rs").as_slice(),
+ 		]
+ 		.concat(),
+ 	);
+ 	let intent = Intent {
+ 		schema: "hepta.weight.cohort-intent.v1".into(),
+ 		request_digest: digest(&serde_json::to_vec(
+-			&json!({"request":manifest.request,"roots":roots,"state":state,"implementation":implementation,"parent":manifest.parent_artifact_id,"restored_sha":manifest.restored_source_sha256}),
++			&json!({"request":manifest.request,"roots":roots,"state":state,"implementation":implementation,"parent":manifest.parent_artifact_id,"restored_sha":manifest.restored_source_sha256,"hia_patch":manifest.hia_patch}),
+ 		)?),
+ 		artifact_id: manifest.artifact_id.clone(),
+ 		manifest_sha256: digest(&manifest_bytes),
+@@ -653,7 +683,7 @@
+ 		json!({"schema":"hepta.weight.native-cohort-receipt.v1","artifact_id":saved.artifact_id,
+ 		"artifact_path":destination.join("model.safetensors"),"manifest_path":destination.join("manifest.json"),
+ 		"journal_path":journal,"source_sha256":saved.request.expected_sha256,"sha256":saved.target_sha256,
+-		"changed_bytes":saved.changed_bytes,"members":saved.patches.len(),"global_budget":saved.global_budget,
++		"changed_bytes":saved.changed_bytes,"hia_patch":saved.hia_patch,"members":saved.patches.len(),"global_budget":saved.global_budget,
+ 		"training_contract":saved.request.training,"training_owner_verification_required":true,
+ 		"optimizer_state_migrated":false,"all_members_verified":true,"reused":reused,
+ 		"recovered_publication":reused && !completed,"source_modified":false,
+@@ -716,10 +746,23 @@
+ }
+ 
+ async fn restore_with_state(params: RestoreCohortParams, state: &Path) -> Result<Value> {
++	restore_with_state_using_kernel(params, state, None).await
++}
++
++async fn restore_with_state_using_kernel(
++	params: RestoreCohortParams,
++	state: &Path,
++	kernel: Option<Arc<hia_patch::InstalledKernel>>,
++) -> Result<Value> {
+ 	let root = store_root(state).await?;
+ 	let saved = read_cohort(&root, &params.artifact_id).await?;
+ 	if saved.parent_artifact_id.is_some() {
+ 		bail!("a restored cohort cannot be restored again");
++	}
++	match (&saved.hia_patch, kernel.as_ref()) {
++		(Some(execution), Some(kernel)) if execution.identity == *kernel.identity() => {}
++		(None, None) => {}
++		_ => bail!("restore requires the original HIA profile/kernel or original non-HIA route"),
+ 	}
+ 	let mut request = saved.request;
+ 	request.request_id = params.request_id;
+@@ -736,13 +779,14 @@
+ 			std::mem::swap(&mut edit.expected_hex, &mut edit.replacement_hex);
+ 		}
+ 	}
+-	apply_with_roots(
++	apply_with_roots_using_kernel(
+ 		request,
+ 		&[root],
+ 		state,
+ 		Some(params.artifact_id),
+ 		Some(original_sha),
+ 		Boundary::None,
++		kernel,
+ 	)
+ 	.await
+ }
+@@ -789,3 +833,43 @@
+ #[cfg(all(test, target_os = "linux"))]
+ #[path = "weight_artifact_cohort_tests.rs"]
+ mod tests;
++
++/// Explicit research entry; the registered MCP route never selects a native DLL.
++pub async fn patch_hia_research(
++	params: PatchParams,
++	kernel: Arc<hia_patch::InstalledKernel>,
++) -> Result<String> {
++	let config = super::super::runtime::runtime_config()?;
++	let roots = config.controller_workspace_roots.clone();
++	let state = config.state_dir.clone();
++	let guards = owner_guards().await?;
++	let operation = async move {
++		apply_with_roots_using_kernel(
++			params,
++			&roots,
++			&state,
++			None,
++			None,
++			Boundary::None,
++			Some(kernel),
++		)
++		.await
++	};
++	let result = tokio::time::timeout(Duration::from_secs(300), retained_transaction(guards, operation))
++		.await.context("HIA cohort response deadline exceeded; reconcile only the same request and original profile/kernel")??;
++	Ok(serde_json::to_string(&result)?)
++}
++
++/// Restores reverse words through the same original cohort journal and kernel.
++pub async fn restore_hia_research(
++	params: RestoreCohortParams,
++	kernel: Arc<hia_patch::InstalledKernel>,
++) -> Result<String> {
++	let state = super::super::runtime::runtime_config()?.state_dir.clone();
++	let guards = owner_guards().await?;
++	let operation =
++		async move { restore_with_state_using_kernel(params, &state, Some(kernel)).await };
++	let result = tokio::time::timeout(Duration::from_secs(300), retained_transaction(guards, operation))
++		.await.context("HIA cohort restore deadline exceeded; reconcile only the same request and original profile/kernel")??;
++	Ok(serde_json::to_string(&result)?)
++}
+diff --git a/src/mcp/weight_artifact_hia_patch.rs b/src/mcp/weight_artifact_hia_patch.rs
+new file mode 100644
+--- /dev/null
++++ b/src/mcp/weight_artifact_hia_patch.rs
+@@ -0,0 +1,424 @@
++// Copyright 2026 Muvon Un Limited
++// Copyright 2026 TrillionniumFoundation
++// SPDX-License-Identifier: Apache-2.0
++//! Opt-in HIA F32 packed-byte execution for the existing cohort owner.
++//!
++//! The trusted research installation supplies an immutable profile and ELF.
++//! This module does not select models, parse tensor headers, grant admission,
++//! own a second journal, or provide floating-point optimization. The caller
++//! retains the original descriptor, norm, full-file and publication checks.
++
++use super::{ByteChange, TensorPatch};
++use anyhow::{anyhow, bail, Context, Result};
++use serde::{Deserialize, Serialize};
++use sha2::{Digest, Sha256};
++use std::path::Path;
++use std::sync::Arc;
++use tokio::io::{AsyncReadExt, AsyncSeekExt};
++
++const MAX_EDITS: usize = 1024;
++const MAX_WINDOW: usize = 1024 * 1024;
++const MAX_MODEL: u64 = 2 * 1024 * 1024 * 1024;
++const ABI: &str = "hepta.weight.hia-f32-packed-patch.v1";
++
++fn digest(bytes: &[u8]) -> String {
++	Sha256::digest(bytes)
++		.iter()
++		.map(|byte| format!("{byte:02x}"))
++		.collect()
++}
++
++fn valid_sha(text: &str) -> bool {
++	text.len() == 64
++		&& text
++			.bytes()
++			.all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
++}
++
++#[derive(Clone, Debug, Deserialize, Serialize)]
++#[serde(deny_unknown_fields)]
++struct Profile {
++	schema: String,
++	abi: String,
++	kernel_sha256: String,
++	hia_source_sha256: String,
++	compiler_closure_sha256: String,
++	maximum_edits: usize,
++	maximum_window_bytes: usize,
++	/// Exact finite F32 bit words; no conversion from a binary64 bound is accepted.
++	lower_f32_word: u32,
++	upper_f32_word: u32,
++}
++
++#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
++#[serde(deny_unknown_fields)]
++pub struct KernelIdentity {
++	pub abi: String,
++	pub profile_sha256: String,
++	pub kernel_sha256: String,
++	pub hia_source_sha256: String,
++	pub compiler_closure_sha256: String,
++	pub lower_f32_word: u32,
++	pub upper_f32_word: u32,
++}
++
++#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
++#[serde(deny_unknown_fields)]
++pub(super) struct Execution {
++	pub schema: String,
++	pub identity: KernelIdentity,
++	pub batch_records: usize,
++	pub snapshot_sha256: String,
++	pub record_bytes_sha256: String,
++	pub output_sha256: String,
++	pub ffi_return_word: u64,
++}
++
++/// A fixed, operator-trusted research installation, not a request-selected DLL.
++/// Only the explicit example executable constructs this value. The public MCP
++/// patch/restore entry points never parse a kernel path or profile parameter.
++#[derive(Clone)]
++pub struct InstalledKernel {
++	identity: KernelIdentity,
++	bytes: Arc<[u8]>,
++}
++
++fn finite(word: u32) -> bool {
++	word & 0x7f80_0000 != 0x7f80_0000
++}
++
++fn rank(word: u32) -> u32 {
++	let value = if word & 0x7fff_ffff == 0 { 0 } else { word };
++	if value & 0x8000_0000 != 0 {
++		!value
++	} else {
++		value ^ 0x8000_0000
++	}
++}
++
++#[cfg(target_os = "linux")]
++fn require_memfd_seals(fd: libc::c_int, required: libc::c_int) -> Result<()> {
++	let observed = unsafe { libc::fcntl(fd, libc::F_GET_SEALS) };
++	if observed < 0 {
++		return Err(std::io::Error::last_os_error().into());
++	}
++	if observed & required != required {
++		bail!("HIA artifact snapshot was not fully sealed");
++	}
++	Ok(())
++}
++
++#[cfg(target_os = "linux")]
++fn read_installed(path: &Path, cap: usize, private: bool) -> Result<Vec<u8>> {
++	use std::io::Read;
++	use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
++	if !path.is_absolute() || path.canonicalize()? != path {
++		bail!("HIA installation paths must be canonical absolute paths");
++	}
++	let mut file = std::fs::OpenOptions::new()
++		.read(true)
++		.custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC)
++		.open(path)?;
++	let before = file.metadata()?;
++	if !before.is_file()
++		|| before.nlink() != 1
++		|| before.uid() != unsafe { libc::geteuid() }
++		|| before.mode() & (if private { 0o077 } else { 0o022 }) != 0
++		|| before.len() > cap as u64
++	{
++		bail!("HIA installation file ownership, mode or bounded extent rejected");
++	}
++	let mut bytes = Vec::new();
++	std::io::Read::by_ref(&mut file)
++		.take(cap as u64 + 1)
++		.read_to_end(&mut bytes)?;
++	let after = file.metadata()?;
++	if bytes.len() > cap
++		|| bytes.len() as u64 != before.len()
++		|| (
++			before.dev(),
++			before.ino(),
++			before.len(),
++			before.mtime(),
++			before.mtime_nsec(),
++		) != (
++			after.dev(),
++			after.ino(),
++			after.len(),
++			after.mtime(),
++			after.mtime_nsec(),
++		) {
++		bail!("HIA installation changed while its immutable snapshot was read");
++	}
++	Ok(bytes)
++}
++
++#[cfg(not(target_os = "linux"))]
++fn read_installed(_path: &Path, _cap: usize, _private: bool) -> Result<Vec<u8>> {
++	bail!("HIA research patch installation requires Linux")
++}
++
++impl InstalledKernel {
++	pub fn load(
++		profile_path: &Path,
++		expected_profile_sha256: &str,
++		library_path: &Path,
++	) -> Result<Self> {
++		if !valid_sha(expected_profile_sha256) {
++			bail!("exact HIA profile SHA256 is required");
++		}
++		let profile_bytes = read_installed(profile_path, 16 * 1024, true)?;
++		if digest(&profile_bytes) != expected_profile_sha256 {
++			bail!("HIA profile SHA256 mismatch");
++		}
++		let profile: Profile =
++			serde_json::from_slice(&profile_bytes).context("typed HIA profile")?;
++		if profile.schema != "hepta.weight.hia-f32-patch-profile.v1"
++			|| profile.abi != ABI
++			|| profile.maximum_edits != MAX_EDITS
++			|| profile.maximum_window_bytes != MAX_WINDOW
++			|| !valid_sha(&profile.kernel_sha256)
++			|| !valid_sha(&profile.hia_source_sha256)
++			|| !valid_sha(&profile.compiler_closure_sha256)
++			|| !finite(profile.lower_f32_word)
++			|| !finite(profile.upper_f32_word)
++			|| rank(profile.lower_f32_word) > rank(profile.upper_f32_word)
++		{
++			bail!("HIA profile ABI, resource or exact-word range contract rejected");
++		}
++		let bytes = read_installed(library_path, MAX_WINDOW, false)?;
++		if digest(&bytes) != profile.kernel_sha256 {
++			bail!("HIA native artifact SHA256 mismatch");
++		}
++		let identity = KernelIdentity {
++			abi: profile.abi,
++			profile_sha256: expected_profile_sha256.to_owned(),
++			kernel_sha256: profile.kernel_sha256,
++			hia_source_sha256: profile.hia_source_sha256,
++			compiler_closure_sha256: profile.compiler_closure_sha256,
++			lower_f32_word: profile.lower_f32_word,
++			upper_f32_word: profile.upper_f32_word,
++		};
++		Ok(Self {
++			identity,
++			bytes: bytes.into(),
++		})
++	}
++
++	pub fn identity(&self) -> &KernelIdentity {
++		&self.identity
++	}
++
++	/// Execute one complete batch after the original Rust descriptor and exact
++	/// norm checks. Snapshot and record buffers are separate owned allocations;
++	/// native code cannot alias its output with either immutable input.
++	pub(super) async fn prepare_changes(
++		&self,
++		source: &mut tokio::fs::File,
++		patches: &[TensorPatch],
++		model_size: u64,
++	) -> Result<(Vec<ByteChange>, Execution)> {
++		if model_size == 0 || model_size > MAX_MODEL {
++			bail!("HIA F32 batch model extent exceeds the existing owner limit");
++		}
++		let mut rows = Vec::new();
++		for patch in patches {
++			if patch.dtype != "F32" || patch.source_size_bytes != model_size {
++				bail!("HIA batch only accepts admitted F32 tensor descriptors");
++			}
++			let end = patch
++				.tensor_file_offset
++				.checked_add(patch.tensor_byte_length)
++				.ok_or_else(|| anyhow!("HIA tensor span overflow"))?;
++			for change in &patch.changes {
++				rows.push((change.clone(), patch.tensor_file_offset, end));
++			}
++		}
++		if !(1..=MAX_EDITS).contains(&rows.len()) {
++			bail!("HIA F32 batch requires 1..=1024 edits");
++		}
++		rows.sort_by_key(|(change, _, _)| change.file_offset);
++		let mut snapshot = Vec::with_capacity(rows.len() * 4);
++		let mut records = Vec::with_capacity(rows.len() * 40);
++		for (change, begin, end) in &rows {
++			let before = super::weight_tensor::unhex(&change.expected_hex)?;
++			let after = super::weight_tensor::unhex(&change.replacement_hex)?;
++			if before.len() != 4 || after.len() != 4 {
++				bail!("HIA exact F32 words require exactly four bytes");
++			}
++			source
++				.seek(std::io::SeekFrom::Start(change.file_offset))
++				.await?;
++			let mut actual = [0u8; 4];
++			source.read_exact(&mut actual).await?;
++			snapshot.extend_from_slice(&actual);
++			for value in [*begin, *end, change.index, change.file_offset] {
++				records.extend_from_slice(&value.to_le_bytes());
++			}
++			records.extend_from_slice(&before);
++			records.extend_from_slice(&after);
++		}
++		let mut output = vec![0xa5u8; snapshot.len()];
++		let status = self.call(&snapshot, &records, &mut output, model_size)?;
++		if status != 0 {
++			if output.iter().any(|byte| *byte != 0xa5) {
++				bail!("HIA rejected batch modified its unpublished output buffer");
++			}
++			bail!("HIA F32 batch rejected with ABI/core status {status}");
++		}
++		let mut changes = Vec::with_capacity(rows.len());
++		for (slot, (mut change, _, _)) in rows.into_iter().enumerate() {
++			let returned = &output[slot * 4..slot * 4 + 4];
++			if returned != super::weight_tensor::unhex(&change.replacement_hex)? {
++				bail!("HIA output differs from the exact admitted replacement bytes");
++			}
++			// The owner consumes the real native output, not a second locally
++			// generated replacement. Original stream/readback checks remain live.
++			change.replacement_hex = returned.iter().map(|byte| format!("{byte:02x}")).collect();
++			changes.push(change);
++		}
++		let execution = Execution {
++			schema: "hepta.weight.hia-f32-batch-execution.v1".into(),
++			identity: self.identity.clone(),
++			batch_records: changes.len(),
++			snapshot_sha256: digest(&snapshot),
++			record_bytes_sha256: digest(&records),
++			output_sha256: digest(&output),
++			ffi_return_word: status,
++		};
++		Ok((changes, execution))
++	}
++
++	#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
++	fn call(
++		&self,
++		snapshot: &[u8],
++		records: &[u8],
++		output: &mut [u8],
++		model_size: u64,
++	) -> Result<u64> {
++		use std::ffi::CString;
++		use std::io::Write;
++		use std::os::fd::{AsRawFd, FromRawFd};
++		if [snapshot.len(), records.len(), output.len()]
++			.into_iter()
++			.any(|n| n > MAX_WINDOW)
++		{
++			bail!("HIA borrowed-byte range exceeds 1 MiB");
++		}
++		if digest(&self.bytes) != self.identity.kernel_sha256 {
++			bail!("retained HIA native bytes no longer match their identity");
++		}
++		let name = CString::new("hepta-hia-f32-patch")?;
++		let fd = unsafe {
++			libc::memfd_create(name.as_ptr(), libc::MFD_CLOEXEC | libc::MFD_ALLOW_SEALING)
++		};
++		if fd < 0 {
++			return Err(std::io::Error::last_os_error().into());
++		}
++		let mut file = unsafe { std::fs::File::from_raw_fd(fd) };
++		file.write_all(&self.bytes)?;
++		let seals =
++			libc::F_SEAL_WRITE | libc::F_SEAL_GROW | libc::F_SEAL_SHRINK | libc::F_SEAL_SEAL;
++		if unsafe { libc::fcntl(file.as_raw_fd(), libc::F_ADD_SEALS, seals) } != 0 {
++			return Err(std::io::Error::last_os_error().into());
++		}
++		require_memfd_seals(file.as_raw_fd(), seals)?;
++		let path = CString::new(format!("/proc/self/fd/{}", file.as_raw_fd()))?;
++		struct Handle(*mut libc::c_void);
++		impl Drop for Handle {
++			fn drop(&mut self) {
++				unsafe {
++					libc::dlclose(self.0);
++				}
++			}
++		}
++		let raw = unsafe { libc::dlopen(path.as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL) };
++		if raw.is_null() {
++			bail!("sealed HIA artifact could not be loaded");
++		}
++		let handle = Handle(raw);
++		let symbol = CString::new("hia_f32_patch_batch_v1")?;
++		let raw_symbol = unsafe { libc::dlsym(handle.0, symbol.as_ptr()) };
++		if raw_symbol.is_null() {
++			bail!("HIA artifact lacks the exact batch ABI symbol");
++		}
++		type Function = unsafe extern "C" fn(
++			*const u8,
++			u64,
++			*const u8,
++			u64,
++			*mut u8,
++			u64,
++			u64,
++			u32,
++			u32,
++		) -> u64;
++		let function: Function = unsafe { std::mem::transmute(raw_symbol) };
++		// All slices are live, correctly sized, and backed by disjoint owned Vecs.
++		// The explicit native wrapper independently rejects numeric alias/extent
++		// errors. Trusted code, loader, libc and hardware remain assumptions.
++		let result = unsafe {
++			function(
++				snapshot.as_ptr(),
++				snapshot.len() as u64,
++				records.as_ptr(),
++				records.len() as u64,
++				output.as_mut_ptr(),
++				output.len() as u64,
++				model_size,
++				self.identity.lower_f32_word,
++				self.identity.upper_f32_word,
++			)
++		};
++		drop(handle);
++		drop(file);
++		Ok(result)
++	}
++
++	#[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
++	fn call(
++		&self,
++		_snapshot: &[u8],
++		_records: &[u8],
++		_output: &mut [u8],
++		_model_size: u64,
++	) -> Result<u64> {
++		bail!("qualified HIA F32 patch ABI requires Linux x86-64")
++	}
++}
++
++#[cfg(all(test, target_os = "linux"))]
++mod seal_tests {
++	use super::require_memfd_seals;
++	use std::os::fd::{AsRawFd, FromRawFd};
++
++	#[test]
++	fn hia_seal_status_failure_and_incomplete_seals_are_rejected() {
++		let required =
++			libc::F_SEAL_WRITE | libc::F_SEAL_GROW | libc::F_SEAL_SHRINK | libc::F_SEAL_SEAL;
++		let error = require_memfd_seals(-1, required).unwrap_err();
++		assert_eq!(
++			error
++				.downcast_ref::<std::io::Error>()
++				.unwrap()
++				.raw_os_error(),
++			Some(libc::EBADF)
++		);
++		let name = b"hia-f32-seal-check\0";
++		let raw = unsafe {
++			libc::memfd_create(
++				name.as_ptr().cast(),
++				libc::MFD_CLOEXEC | libc::MFD_ALLOW_SEALING,
++			)
++		};
++		assert!(raw >= 0);
++		let file = unsafe { std::fs::File::from_raw_fd(raw) };
++		assert!(require_memfd_seals(file.as_raw_fd(), required).is_err());
++		assert_eq!(
++			unsafe { libc::fcntl(file.as_raw_fd(), libc::F_ADD_SEALS, required) },
++			0
++		);
++		assert!(require_memfd_seals(file.as_raw_fd(), required).is_ok());
++	}
++}
+diff --git a/workers/weight/weight_runtime/cohort_campaign.py b/workers/weight/weight_runtime/cohort_campaign.py
+--- a/workers/weight/weight_runtime/cohort_campaign.py
++++ b/workers/weight/weight_runtime/cohort_campaign.py
+@@ -137,24 +137,68 @@
+         self._verify_owner()
+ 
+     def _verify_owner(self):
+-        _pin(self.profile_path, self.profile_sha, 65536)
++        if _json(_pin(self.profile_path, self.profile_sha, 65536)) != self.profile:
++            raise HandoffError("PROFILE_IN_MEMORY_CHANGED")
+         owner = self.profile["owner"]
+-        if set(owner) != {"binary", "binary_sha256", "config", "config_sha256"}:
++        required = {"binary", "binary_sha256", "config", "config_sha256"}
++        if not isinstance(owner, dict) or set(owner) not in (required, required | {"hia_patch"}):
+             raise HandoffError("OWNER_INSTALLATION_FIELDS")
+         _pin(owner["binary"], owner["binary_sha256"], 256*1024*1024)
+         config = _json(_pin(owner["config"], owner["config_sha256"], 1024*1024))
+         if not isinstance(config.get("state_dir"), str) or not Path(config["state_dir"]).is_absolute():
+             raise HandoffError("OWNER_STATE_ROOT")
+         self.state = Path(config["state_dir"])
++        command = [owner["binary"], owner["config"]]
++        if "hia_patch" in owner:
++            installed = owner["hia_patch"]
++            if not isinstance(installed, dict) or set(installed) != {
++                "schema", "profile", "profile_sha256", "artifact", "artifact_sha256"
++            } or installed["schema"] != "hepta.weight.hia-f32-owner-installation.v1":
++                raise HandoffError("HIA_OWNER_INSTALLATION_FIELDS")
++            for key in ("profile", "artifact"):
++                value = installed[key]
++                if (not isinstance(value, str) or not Path(value).is_absolute()
++                        or str(Path(value).resolve(strict=True)) != value):
++                    raise HandoffError("HIA_OWNER_CANONICAL_PATH_REQUIRED")
++            document = _json(_pin(installed["profile"], installed["profile_sha256"], 16384))
++            if not isinstance(document, dict) or set(document) != {
++                "schema", "abi", "kernel_sha256", "hia_source_sha256", "compiler_closure_sha256",
++                "maximum_edits", "maximum_window_bytes", "lower_f32_word", "upper_f32_word"
++            }:
++                raise HandoffError("HIA_OWNER_PROFILE_FIELDS")
++            if (document["schema"] != "hepta.weight.hia-f32-patch-profile.v1"
++                    or document["abi"] != "hepta.weight.hia-f32-packed-patch.v1"
++                    or type(document["maximum_edits"]) is not int or document["maximum_edits"] != 1024
++                    or type(document["maximum_window_bytes"]) is not int
++                    or document["maximum_window_bytes"] != 1048576):
++                raise HandoffError("HIA_OWNER_PROFILE_CONTRACT")
++            for key in ("kernel_sha256", "hia_source_sha256", "compiler_closure_sha256"):
++                if not isinstance(document[key], str) or re.fullmatch("[a-f0-9]{64}", document[key]) is None:
++                    raise HandoffError("HIA_OWNER_PROFILE_SHA256")
++            bounds = []
++            for key in ("lower_f32_word", "upper_f32_word"):
++                word = document[key]
++                if type(word) is not int or not 0 <= word <= 0xffffffff or word & 0x7f800000 == 0x7f800000:
++                    raise HandoffError("HIA_OWNER_PROFILE_BOUND")
++                bounds.append(0x80000000 if word & 0x7fffffff == 0 else
++                              ((~word) & 0xffffffff if word & 0x80000000 else word ^ 0x80000000))
++            if bounds[0] > bounds[1]:
++                raise HandoffError("HIA_OWNER_PROFILE_BOUND_ORDER")
++            _pin(installed["artifact"], installed["artifact_sha256"], 1048576)
++            if installed["artifact_sha256"] != document["kernel_sha256"]:
++                raise HandoffError("HIA_OWNER_ARTIFACT_BINDING")
++            # The installation has one fixed ABI. Arbitrary argv is never accepted.
++            command.extend([installed["profile"], installed["profile_sha256"], installed["artifact"]])
++        return command
+ 
+     def owner_call(self, request):
+-        self._verify_owner()
++        command = self._verify_owner()
+         raw = canonical(request)
+         if len(raw) > 1024*1024:
+             raise HandoffError("OWNER_REQUEST_LIMIT")
+         owner = self.profile["owner"]
+         try:
+-            completed = subprocess.run([owner["binary"], owner["config"]], input=raw,
++            completed = subprocess.run(command, input=raw,
+                                        capture_output=True, timeout=330, check=False)
+         except subprocess.TimeoutExpired as error:
+             self.transcript.append({"request":_json(raw), "request_sha256":sha(raw),

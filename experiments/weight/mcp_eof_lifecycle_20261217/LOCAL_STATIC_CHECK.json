@@ -1,0 +1,47 @@
+{
+  "schema": "hepta.mcp.eof-probe.local-static-check.v1",
+  "status": "PASS_LOCAL_AST_AND_DISK_PINS",
+  "method": "python3 -I -B: pathlib.read_bytes, hashlib.sha256, json.loads and ast.parse only; probe/client not imported or executed",
+  "source_pins": [
+    {
+      "path": "mcp_fixture_client.py",
+      "bytes": 4459,
+      "sha256": "5c0dd909b9cd0f214387725294150d93496e79d790f6f72dfe9a889dcdfd5351"
+    },
+    {
+      "path": "run_eof_probe.py",
+      "bytes": 14377,
+      "sha256": "1fc30830ae2e59223732d79d5ff2b4f1fe63cae7720977da51bf40182f2bbc30"
+    },
+    {
+      "path": "CONFIG_ISOLATED.json",
+      "bytes": 509,
+      "sha256": "dbb945e2743888b46ff95fa94ca3fc019bb3b2ae9f7dbf05ab022c3b365fa3e8"
+    },
+    {
+      "path": "UPSTREAM_BINDING.json",
+      "bytes": 1807,
+      "sha256": "e0f8f46e40c3598d05209484872064cf4eec5c650b3f53909d0bb177268f6ff9"
+    }
+  ],
+  "forbidden_calls_absent": [
+    "terminate",
+    "kill",
+    "killpg",
+    "setsid",
+    "setpgid",
+    "setrlimit",
+    "sched_setaffinity",
+    "signal"
+  ],
+  "runtime_processes_started": 0,
+  "desktop_requests": 0,
+  "hia_compile_calls": 0,
+  "hia_native_calls": 0,
+  "quality_samples": 0,
+  "process_note": "One local Python static-analysis utility was run; zero MCP/runtime or HIA execution.",
+  "tool_receipt": {
+    "chunk_id": "6673f2",
+    "exit_code": 0
+  }
+}

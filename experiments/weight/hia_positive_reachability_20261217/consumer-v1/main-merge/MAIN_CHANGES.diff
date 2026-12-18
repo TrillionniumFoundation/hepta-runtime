@@ -1,0 +1,120 @@
+--- base/src/mcp/server.rs
++++ main/src/mcp/server.rs
+@@ -201,6 +201,7 @@
+ 	"hia_evaluate",
+ 	"hia_adopt",
+ 	"hia_rollback",
++	"hia_slot_status",
+ 	"execution_shadow_admit",
+ 	"effective_config",
+ 	"usage_stats",
+@@ -730,6 +731,22 @@
+ 	}
+ 
+ 	#[tool(
++		title = "HIA SLOT STATUS",
++		input_schema = hia_contract::input_schema("hia_slot_status"),
++		output_schema = hia_contract::output_schema("hia_slot_status"),
++		annotations(read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false),
++		description = hia_contract::description("hia_slot_status")
++	)]
++	async fn hia_slot_status(
++		&self,
++		Parameters(arguments): Parameters<serde_json::Value>,
++		context: RequestContext<RoleServer>,
++	) -> Result<CallToolResult, ErrorData> {
++		self.dispatch_hia("hia_slot_status", arguments, &context)
++			.await
++	}
++
++	#[tool(
+ 		title = "Read Redacted Effective Configuration",
+ 		annotations(
+ 			read_only_hint = true,
+@@ -4050,9 +4067,10 @@
+ 		let enabled = runtime::config::maybe_runtime_config().is_some();
+ 		let known = router.get(request.name.as_ref());
+ 		let visible = known.is_some()
+-			&& (!hia_contract::TOOLS.contains(&request.name.as_ref())
+-				|| runtime::config::maybe_runtime_config()
+-					.is_some_and(|config| config.hia_worker.is_some()))
++			&& (!request.name.starts_with("hia_")
++				|| (hia_contract::TOOLS.contains(&request.name.as_ref())
++					&& runtime::config::maybe_runtime_config()
++						.is_some_and(|config| config.hia_worker.is_some())))
+ 			&& if enabled {
+ 				request.name.as_ref() != "shell"
+ 			} else {
+@@ -4107,8 +4125,13 @@
+ 					},
+ 				)
+ 				.await
+-				.map_err(|_| {
+-					ErrorData::internal_error("request audit unavailable; dispatch refused", None)
++				.map_err(|error| {
++					let message = runtime::request_audit::archive_capacity_message(&error)
++						.map(|message| format!("{message}; dispatch refused"))
++						.unwrap_or_else(|| {
++							"request audit unavailable; dispatch refused".to_owned()
++						});
++					ErrorData::internal_error(message, None)
+ 				})?,
+ 			)
+ 		} else {
+@@ -4233,9 +4256,10 @@
+ 			.list_all()
+ 			.into_iter()
+ 			.filter(|tool| {
+-				if hia_contract::TOOLS.contains(&tool.name.as_ref())
+-					&& runtime::config::maybe_runtime_config()
+-						.is_none_or(|config| config.hia_worker.is_none())
++				if tool.name.starts_with("hia_")
++					&& (!hia_contract::TOOLS.contains(&tool.name.as_ref())
++						|| runtime::config::maybe_runtime_config()
++							.is_none_or(|config| config.hia_worker.is_none()))
+ 				{
+ 					return false;
+ 				}
+@@ -4338,11 +4362,13 @@
+ 			}
+ 			let ticket = runtime::request_audit::begin_with_read(scope.owner(), "hia_read", None)
+ 				.await
+-				.map_err(|_| {
+-					ErrorData::internal_error(
+-						"HIA resource audit unavailable; dispatch refused",
+-						None,
+-					)
++				.map_err(|error| {
++					let message = runtime::request_audit::archive_capacity_message(&error)
++						.map(|message| format!("{message}; dispatch refused"))
++						.unwrap_or_else(|| {
++							"HIA resource audit unavailable; dispatch refused".to_owned()
++						});
++					ErrorData::internal_error(message, None)
+ 				})?;
+ 			let response = hia_provider::execute(
+ 				"hia_resource_read",
+
+--- base/src/mcp/weight_artifact_cohort.rs
++++ main/src/mcp/weight_artifact_cohort.rs
+@@ -700,7 +700,7 @@
+ 	Ok(serde_json::to_string(&result)?)
+ }
+ 
+-#[cfg(test)]
++#[cfg(all(test, target_os = "linux"))]
+ pub(super) fn before_rename_test_hook(from: &Path, to: &Path) -> Result<()> {
+ 	let Ok(root) = std::env::var("HEPTA_TEST_COHORT_RENAME_ROOT") else {
+ 		return Ok(());
+
+--- base/src/mcp/runtime/config.rs
++++ main/src/mcp/runtime/config.rs
+@@ -508,6 +508,8 @@
+ 	controller_owner: &OnceLock<ControllerLocks>,
+ ) -> Result<()> {
+ 	config.validate()?;
++	#[cfg(unix)]
++	super::descriptor_budget::prepare_startup()?;
+ 	config.state_dir = prepare_controller_state_dir(&config.state_dir)?;
+ 	let owner = claim_controller_state_dir(&config.state_dir)?;
+ 	// State files and the audit trail must not become readable by other

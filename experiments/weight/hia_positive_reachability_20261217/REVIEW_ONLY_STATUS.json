@@ -1,0 +1,28 @@
+{
+  "schema": "hepta.hia.positive-reachability.source-review-status.v1",
+  "stage": "recovered_source_saved_for_review_before_remote_guard_reconciliation",
+  "predicted_protocol_sha256": "a6dc38686818942063052474cd5f0cba3032e2226390f803342671c18a98eb4e",
+  "predicted_qualifier_sha256": "9656fc3608135c1a5a00e1a87f764055c50d9d5a5f89d1622d5250c28d1b2146",
+  "actual_remote_v3_confirmed": false,
+  "actual_remote_guard_job": {
+    "job_id": "1a287367f98-774e-4257",
+    "expected_request_digest": "20b264083a1d99ebea68bc9aa23c75c1887675c787b56dd6df7c05a57e0a7975",
+    "historical_launch": "launch_unknown",
+    "management_retirement": "MCP timeout; no successful immutable fence receipt observed at this publication",
+    "history_must_remain_unknown": true
+  },
+  "required_before_unique_native_qualification": [
+    "Same-identity official fence reconciliation succeeds and confirms that original workload artifacts do not exist; if any exist, stop and review.",
+    "Actual wrapper, v3 protocol and execution bytes are read and match the reviewed candidate; retained historical source and failures are preserved.",
+    "Record an actual remote v3 identity binding and exact Git source freeze.",
+    "Copy the exact actual v3 protocol to PROTOCOL_FROZEN.json without alteration.",
+    "Run the sole 388-case qualification under the declared bounds, keeping all first-attempt failures and no automatic retry."
+  ],
+  "HIA_compile_requests_sent": 0,
+  "HIA_native_calls_started": 0,
+  "planned_native_calls": 388,
+  "whole_hia_qp": false,
+  "rust_algorithm_proxy": false,
+  "model_admission": false,
+  "note": "Publication of predicted source does not establish remote execution, compilation, native correctness or model quality."
+}

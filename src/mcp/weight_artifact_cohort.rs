@@ -17,6 +17,9 @@ const MAX_EDITS: usize = 1024;
 const JOURNAL_LIMIT: usize = 128;
 static WORKERS: OnceLock<Arc<Semaphore>> = OnceLock::new();
 
+#[path = "weight_artifact_hia_patch.rs"]
+pub mod hia_patch;
+
 #[derive(Clone, Debug, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Identity {
@@ -79,6 +82,25 @@ pub struct RestoreCohortParams {
 	pub artifact_id: String,
 }
 
+/// Readback-bound input for an explicit research evaluator, not an adoption receipt.
+#[derive(Clone, Debug, Serialize)]
+pub struct EvaluationSubject {
+	pub schema: &'static str,
+	pub artifact_id: String,
+	pub request_id: String,
+	pub source_sha256: String,
+	pub target_sha256: String,
+	pub source_size_bytes: u64,
+	pub artifact_path: PathBuf,
+	pub identity: Identity,
+	pub restoration_of: Option<String>,
+	pub restored_source_sha256: Option<String>,
+	pub production_eligible: bool,
+}
+
+/// The existing paired-episode harness has a stricter snapshot cap than the store.
+pub const MAX_EVALUATION_SNAPSHOT_BYTES: u64 = 64 * 1024 * 1024;
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct CohortManifest {
@@ -93,6 +115,8 @@ struct CohortManifest {
 	parent_artifact_id: Option<String>,
 	restored_source_sha256: Option<String>,
 	changed_bytes: u64,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	hia_patch: Option<hia_patch::Execution>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -389,6 +413,43 @@ async fn read_cohort(root: &Path, id: &str) -> Result<CohortManifest> {
 	Ok(manifest)
 }
 
+async fn evaluation_subject_with_state(id: &str, state: &Path) -> Result<EvaluationSubject> {
+	if !valid_id(id) {
+		bail!("invalid native cohort artifact identity");
+	}
+	let root = state.join("weight-artifacts-v1");
+	verify_private_directory(&root).await?;
+	let artifact_path = root.join(id).join("model.safetensors");
+	let before = tokio::fs::symlink_metadata(&artifact_path).await?;
+	if before.len() > MAX_EVALUATION_SNAPSHOT_BYTES {
+		bail!("cohort evaluation snapshot exceeds the 64 MiB research harness cap");
+	}
+	// Reuse the native manifest identity, confinement and complete model readback.
+	let saved = read_cohort(&root, id).await?;
+	if saved.source_size_bytes > MAX_EVALUATION_SNAPSHOT_BYTES {
+		bail!("cohort evaluation snapshot exceeds the 64 MiB research harness cap");
+	}
+	Ok(EvaluationSubject {
+		schema: "hepta.weight.cohort-evaluation-subject.v1",
+		artifact_id: saved.artifact_id,
+		request_id: saved.request.request_id,
+		source_sha256: saved.request.expected_sha256,
+		target_sha256: saved.target_sha256,
+		source_size_bytes: saved.source_size_bytes,
+		artifact_path,
+		identity: saved.request.identity,
+		restoration_of: saved.parent_artifact_id,
+		restored_source_sha256: saved.restored_source_sha256,
+		production_eligible: false,
+	})
+}
+
+/// Verify an existing cohort for research handoff without creating an artifact or job.
+pub async fn evaluation_subject(id: &str) -> Result<EvaluationSubject> {
+	let state = &super::super::runtime::runtime_config()?.state_dir;
+	evaluation_subject_with_state(id, state).await
+}
+
 async fn reset_stage(
 	stage: &Path,
 	manifest_bytes: &[u8],
@@ -432,12 +493,24 @@ async fn reset_stage(
 }
 
 async fn apply_with_roots(
+	params: PatchParams,
+	roots: &[PathBuf],
+	state: &Path,
+	parent: Option<String>,
+	restored_sha: Option<String>,
+	interrupt: Boundary,
+) -> Result<Value> {
+	apply_with_roots_using_kernel(params, roots, state, parent, restored_sha, interrupt, None).await
+}
+
+async fn apply_with_roots_using_kernel(
 	mut params: PatchParams,
 	roots: &[PathBuf],
 	state: &Path,
 	parent: Option<String>,
 	restored_sha: Option<String>,
 	interrupt: Boundary,
+	kernel: Option<Arc<hia_patch::InstalledKernel>>,
 ) -> Result<Value> {
 	if !cfg!(target_os = "linux") {
 		bail!("native cohort publication requires Linux");
@@ -489,7 +562,18 @@ async fn apply_with_roots(
 	if !global.within_budget {
 		bail!("cohort exceeds its single exact global update budget");
 	}
-	let changes = combined_changes(&patches)?;
+	let original_changes = combined_changes(&patches)?;
+	let (changes, hia_execution) = if let Some(kernel) = &kernel {
+		let (native_changes, execution) = kernel
+			.prepare_changes(&mut source, &patches, before.len())
+			.await?;
+		if native_changes != original_changes {
+			bail!("HIA generated changes differ from the exact admitted cohort");
+		}
+		(native_changes, Some(execution))
+	} else {
+		(original_changes, None)
+	};
 	let (source_sha, target_sha, changed) =
 		transform_changes(&mut source, None, &changes, before.len()).await?;
 	unchanged(&before, &source.metadata().await?)?;
@@ -510,6 +594,7 @@ async fn apply_with_roots(
 		parent_artifact_id: parent,
 		restored_source_sha256: restored_sha,
 		changed_bytes: changed,
+		hia_patch: hia_execution,
 	};
 	manifest.artifact_id = manifest_id(&manifest)?;
 	let manifest_bytes = serde_json::to_vec(&manifest)?;
@@ -526,13 +611,14 @@ async fn apply_with_roots(
 			include_bytes!("weight_artifact.rs").as_slice(),
 			include_bytes!("weight_tensor.rs").as_slice(),
 			include_bytes!("weight_norm.rs").as_slice(),
+			include_bytes!("weight_artifact_hia_patch.rs").as_slice(),
 		]
 		.concat(),
 	);
 	let intent = Intent {
 		schema: "hepta.weight.cohort-intent.v1".into(),
 		request_digest: digest(&serde_json::to_vec(
-			&json!({"request":manifest.request,"roots":roots,"state":state,"implementation":implementation,"parent":manifest.parent_artifact_id,"restored_sha":manifest.restored_source_sha256}),
+			&json!({"request":manifest.request,"roots":roots,"state":state,"implementation":implementation,"parent":manifest.parent_artifact_id,"restored_sha":manifest.restored_source_sha256,"hia_patch":manifest.hia_patch}),
 		)?),
 		artifact_id: manifest.artifact_id.clone(),
 		manifest_sha256: digest(&manifest_bytes),
@@ -597,7 +683,7 @@ async fn apply_with_roots(
 		json!({"schema":"hepta.weight.native-cohort-receipt.v1","artifact_id":saved.artifact_id,
 		"artifact_path":destination.join("model.safetensors"),"manifest_path":destination.join("manifest.json"),
 		"journal_path":journal,"source_sha256":saved.request.expected_sha256,"sha256":saved.target_sha256,
-		"changed_bytes":saved.changed_bytes,"members":saved.patches.len(),"global_budget":saved.global_budget,
+		"changed_bytes":saved.changed_bytes,"hia_patch":saved.hia_patch,"members":saved.patches.len(),"global_budget":saved.global_budget,
 		"training_contract":saved.request.training,"training_owner_verification_required":true,
 		"optimizer_state_migrated":false,"all_members_verified":true,"reused":reused,
 		"recovered_publication":reused && !completed,"source_modified":false,
@@ -651,19 +737,58 @@ pub async fn patch(params: PatchParams) -> Result<String> {
 	let config = super::super::runtime::runtime_config()?;
 	let roots = config.controller_workspace_roots.clone();
 	let state = config.state_dir.clone();
+	let installation = config.weight_cohort_hia.clone();
 	let guards = owner_guards().await?;
-	let operation =
-		async move { apply_with_roots(params, &roots, &state, None, None, Boundary::None).await };
+	let operation = async move {
+		if let Some(installation) = installation {
+			let kernel = installation.load().await?;
+			apply_with_roots_using_kernel(
+				params,
+				&roots,
+				&state,
+				None,
+				None,
+				Boundary::None,
+				Some(kernel),
+			)
+			.await
+		} else {
+			apply_with_roots(params, &roots, &state, None, None, Boundary::None).await
+		}
+	};
 	let result = tokio::time::timeout(Duration::from_secs(300), retained_transaction(guards, operation))
 		.await.context("cohort response deadline exceeded; the admitted owner task may still finish; reconcile only the same request identity")??;
 	Ok(serde_json::to_string(&result)?)
 }
 
 async fn restore_with_state(params: RestoreCohortParams, state: &Path) -> Result<Value> {
+	restore_with_state_using_kernel(params, state, None).await
+}
+
+async fn restore_with_state_using_kernel(
+	params: RestoreCohortParams,
+	state: &Path,
+	kernel: Option<Arc<hia_patch::InstalledKernel>>,
+) -> Result<Value> {
 	let root = store_root(state).await?;
 	let saved = read_cohort(&root, &params.artifact_id).await?;
+	restore_loaded(params, state, root, saved, kernel).await
+}
+
+async fn restore_loaded(
+	params: RestoreCohortParams,
+	state: &Path,
+	root: PathBuf,
+	saved: CohortManifest,
+	kernel: Option<Arc<hia_patch::InstalledKernel>>,
+) -> Result<Value> {
 	if saved.parent_artifact_id.is_some() {
 		bail!("a restored cohort cannot be restored again");
+	}
+	match (&saved.hia_patch, kernel.as_ref()) {
+		(Some(execution), Some(kernel)) if execution.identity == *kernel.identity() => {}
+		(None, None) => {}
+		_ => bail!("restore requires the original HIA profile/kernel or original non-HIA route"),
 	}
 	let mut request = saved.request;
 	request.request_id = params.request_id;
@@ -680,24 +805,47 @@ async fn restore_with_state(params: RestoreCohortParams, state: &Path) -> Result
 			std::mem::swap(&mut edit.expected_hex, &mut edit.replacement_hex);
 		}
 	}
-	apply_with_roots(
+	apply_with_roots_using_kernel(
 		request,
 		&[root],
 		state,
 		Some(params.artifact_id),
 		Some(original_sha),
 		Boundary::None,
+		kernel,
 	)
 	.await
 }
 
 pub async fn restore(params: RestoreCohortParams) -> Result<String> {
-	let state = super::super::runtime::runtime_config()?.state_dir.clone();
+	let config = super::super::runtime::runtime_config()?;
+	let state = config.state_dir.clone();
+	let installation = config.weight_cohort_hia.clone();
 	let guards = owner_guards().await?;
-	let operation = async move { restore_with_state(params, &state).await };
+	let operation = async move { restore_with_installation(params, &state, installation).await };
 	let result = tokio::time::timeout(Duration::from_secs(300), retained_transaction(guards, operation))
 		.await.context("cohort restore response deadline exceeded; the owner task may still finish; reconcile only the same request identity")??;
 	Ok(serde_json::to_string(&result)?)
+}
+
+async fn restore_with_installation(
+	params: RestoreCohortParams,
+	state: &Path,
+	installation: Option<hia_patch::Installation>,
+) -> Result<Value> {
+	let Some(installation) = installation else {
+		return restore_with_state(params, state).await;
+	};
+	let root = store_root(state).await?;
+	let saved = read_cohort(&root, &params.artifact_id).await?;
+	// The artifact owns its backend. Enabling HIA does not reinterpret an older
+	// Rust artifact; disabling or changing HIA cannot downgrade a HIA artifact.
+	let kernel = if saved.hia_patch.is_some() {
+		Some(installation.load().await?)
+	} else {
+		None
+	};
+	restore_loaded(params, state, root, saved, kernel).await
 }
 
 #[cfg(all(test, target_os = "linux"))]
@@ -733,3 +881,43 @@ pub(super) fn before_rename_test_hook(from: &Path, to: &Path) -> Result<()> {
 #[cfg(all(test, target_os = "linux"))]
 #[path = "weight_artifact_cohort_tests.rs"]
 mod tests;
+
+/// Explicit research entry; MCP independently uses only the operator configuration.
+pub async fn patch_hia_research(
+	params: PatchParams,
+	kernel: Arc<hia_patch::InstalledKernel>,
+) -> Result<String> {
+	let config = super::super::runtime::runtime_config()?;
+	let roots = config.controller_workspace_roots.clone();
+	let state = config.state_dir.clone();
+	let guards = owner_guards().await?;
+	let operation = async move {
+		apply_with_roots_using_kernel(
+			params,
+			&roots,
+			&state,
+			None,
+			None,
+			Boundary::None,
+			Some(kernel),
+		)
+		.await
+	};
+	let result = tokio::time::timeout(Duration::from_secs(300), retained_transaction(guards, operation))
+		.await.context("HIA cohort response deadline exceeded; reconcile only the same request and original profile/kernel")??;
+	Ok(serde_json::to_string(&result)?)
+}
+
+/// Restores reverse words through the same original cohort journal and kernel.
+pub async fn restore_hia_research(
+	params: RestoreCohortParams,
+	kernel: Arc<hia_patch::InstalledKernel>,
+) -> Result<String> {
+	let state = super::super::runtime::runtime_config()?.state_dir.clone();
+	let guards = owner_guards().await?;
+	let operation =
+		async move { restore_with_state_using_kernel(params, &state, Some(kernel)).await };
+	let result = tokio::time::timeout(Duration::from_secs(300), retained_transaction(guards, operation))
+		.await.context("HIA cohort restore deadline exceeded; reconcile only the same request and original profile/kernel")??;
+	Ok(serde_json::to_string(&result)?)
+}

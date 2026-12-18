@@ -42,6 +42,30 @@ fn disabled_analysis_extensions_preserve_the_existing_runtime_policy_identity() 
 	);
 }
 
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+#[test]
+fn configured_cohort_hia_identity_changes_runtime_policy_without_changing_disabled_json() {
+	use crate::mcp::weight_artifact::cohort::hia_patch::Installation;
+	let original = digest_fixture();
+	let old_digest = InstalledRuntimeConfig::new(original.clone())
+		.policy_digest()
+		.unwrap();
+	let mut config = original;
+	config.weight_cohort_hia = Some(Installation {
+		profile_path: "/synthetic/hia/profile.json".into(),
+		profile_sha256: "ab".repeat(32),
+		kernel_path: "/synthetic/hia/kernel.so".into(),
+	});
+	config.validate().unwrap();
+	let installed = InstalledRuntimeConfig::new(config.clone());
+	assert_ne!(installed.policy_digest().unwrap(), old_digest);
+	config.weight_cohort_hia.as_mut().unwrap().profile_sha256 = "cd".repeat(32);
+	assert_ne!(
+		InstalledRuntimeConfig::new(config).policy_digest().unwrap(),
+		installed.policy_digest().unwrap()
+	);
+}
+
 #[test]
 fn installed_policy_digest_matches_full_json_and_never_reuses_another_config() {
 	use sha2::Digest;
@@ -601,4 +625,42 @@ fn controller_state_identity_requires_the_actual_filesystem_owner() {
 		(metadata.uid(), metadata.mode())
 	);
 	assert_eq!(std::fs::read_dir(&state).unwrap().count(), 0);
+}
+
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+#[test]
+fn support_installation_identity_is_optional_and_changes_the_runtime_policy() {
+	let original = digest_fixture();
+	assert!(original.weight_reachability_hia.is_none());
+	let old = InstalledRuntimeConfig::new(original.clone())
+		.policy_digest()
+		.unwrap();
+	let mut configured = original;
+	configured.weight_reachability_hia = Some(crate::mcp::weight_reachability::Installation {
+		profile_path: "/synthetic/support/profile.json".into(),
+		profile_sha256: "ab".repeat(32),
+		kernel_path: "/synthetic/support/kernel.so".into(),
+	});
+	configured.validate().unwrap();
+	let first = InstalledRuntimeConfig::new(configured.clone())
+		.policy_digest()
+		.unwrap();
+	assert_ne!(first, old);
+	configured
+		.weight_reachability_hia
+		.as_mut()
+		.unwrap()
+		.profile_sha256 = "cd".repeat(32);
+	assert_ne!(
+		InstalledRuntimeConfig::new(configured.clone())
+			.policy_digest()
+			.unwrap(),
+		first
+	);
+	configured
+		.weight_reachability_hia
+		.as_mut()
+		.unwrap()
+		.kernel_path = "relative.so".into();
+	assert!(configured.validate().is_err());
 }

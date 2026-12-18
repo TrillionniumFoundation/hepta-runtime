@@ -1,0 +1,28 @@
+{
+  "schema": "hepta.hia.positive-reachability.unique-native-execution.v1",
+  "request": {
+    "host": "desktop",
+    "executable": "/usr/bin/timeout",
+    "args": [
+      "--signal=TERM",
+      "--kill-after=2s",
+      "90s",
+      "/usr/bin/python3",
+      "-I",
+      "-B",
+      "/home/qian-qi/.local/state/hepta-research/wsp2a7-hia-positive-reachability-recovery-20261217-v1/launch_qualification.py",
+      "a6dc38686818942063052474cd5f0cba3032e2226390f803342671c18a98eb4e"
+    ],
+    "cwd": "/home/qian-qi/.local/state/hepta-research/wsp2a7-hia-positive-reachability-recovery-20261217-v1",
+    "timeout_seconds": 100,
+    "nice": 15,
+    "cpu_quota_percent": 100,
+    "memory_max_bytes": 536870912,
+    "idempotency_key": "wsp2a7-hia-positive-reachability-v3-unique388-v1"
+  },
+  "protocol_sha256": "a6dc38686818942063052474cd5f0cba3032e2226390f803342671c18a98eb4e",
+  "pre_execution_state": "Frozen before dispatch; zero HIA compile/native calls so far.",
+  "acceptance": "One fixed compile and exactly 388 planned native calls. A failure, timeout, missing authoritative terminal or incomplete evidence is retained and is not pass. No automatic native rerun.",
+  "numeric_scope": "Integer positive support only; no new Actor/value DP/quality/world/statistical slot.",
+  "resource_interpretation": "RLIMIT_CPU 60 seconds per process, inherited linker 30-second deadline, whole launch group outer 90 wall seconds plus 2 termination grace, h outer100, one affinity and 512MiB per-process AS. No aggregate group CPU60 claim."
+}

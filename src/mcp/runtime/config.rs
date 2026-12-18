@@ -123,6 +123,12 @@ pub struct RuntimeConfig {
 	/// Pinned HIA installation and private operator artifact namespace; absent disables HIA.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub hia_worker: Option<crate::mcp::hia_provider::HiaWorkerProfile>,
+	/// Optional fixed F32 cohort backend. Tool requests cannot choose this installation.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub weight_cohort_hia: Option<crate::mcp::weight_artifact::cohort::hia_patch::Installation>,
+	/// Fixed read-only support kernel; callers cannot select this installation.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub weight_reachability_hia: Option<crate::mcp::weight_reachability::Installation>,
 }
 
 // The installed value has no mutable accessor or interior-mutable policy fields.
@@ -294,6 +300,12 @@ impl RuntimeConfig {
 		crate::mcp::weight_config::validate_profiles(self)?;
 		crate::mcp::rea_provider::validate_profiles(self)?;
 		crate::mcp::hia_provider::validate_profile(self)?;
+		if let Some(installation) = &self.weight_cohort_hia {
+			installation.validate()?;
+		}
+		if let Some(installation) = &self.weight_reachability_hia {
+			installation.validate()?;
+		}
 		Ok(())
 	}
 

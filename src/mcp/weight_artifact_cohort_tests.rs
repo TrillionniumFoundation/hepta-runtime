@@ -145,6 +145,45 @@ async fn whole_cohort_roundtrip_and_original_forward_owner_readback() {
 }
 
 #[tokio::test]
+async fn configured_hia_does_not_reinterpret_existing_rust_restore_or_manifest() {
+	let (temp, params) = fixture().await;
+	let parent = tokio::fs::read(&params.path).await.unwrap();
+	let result = apply(&temp, params, Boundary::None).await.unwrap();
+	let manifest_path = result["manifest_path"].as_str().unwrap();
+	let manifest: Value =
+		serde_json::from_slice(&tokio::fs::read(manifest_path).await.unwrap()).unwrap();
+	assert!(manifest.get("hia_patch").is_none());
+	let state = temp.path().join("state");
+	let request = RestoreCohortParams {
+		request_id: key(15),
+		artifact_id: result["artifact_id"].as_str().unwrap().into(),
+	};
+	// These files do not exist. The original Rust artifact must never cause a
+	// load of an unrelated configured HIA installation, even during replay.
+	let unavailable = hia_patch::Installation {
+		profile_path: temp.path().join("missing-profile.json"),
+		profile_sha256: key(16),
+		kernel_path: temp.path().join("missing-kernel.so"),
+	};
+	let restored = restore_with_installation(request.clone(), &state, Some(unavailable))
+		.await
+		.unwrap();
+	assert!(restored["hia_patch"].is_null());
+	assert_eq!(
+		tokio::fs::read(restored["artifact_path"].as_str().unwrap())
+			.await
+			.unwrap(),
+		parent
+	);
+	let replay = restore_with_installation(request, &state, None)
+		.await
+		.unwrap();
+	assert_eq!(replay["artifact_id"], restored["artifact_id"]);
+	assert_eq!(replay["reused"], true);
+	assert_eq!(published_count(&temp).await, 2);
+}
+
+#[tokio::test]
 async fn one_global_budget_rejects_individually_valid_members() {
 	let (temp, mut params) = fixture().await;
 	params.maximum_update_l2_norm = 1.4;
@@ -619,4 +658,72 @@ async fn interrupted_own_stage_consumes_no_extra_slot_but_shared_quota_still_app
 		apply(&temp, params, Boundary::None).await.unwrap()["reused"],
 		true
 	);
+}
+
+#[tokio::test]
+async fn research_subject_binds_native_readback_and_restoration_parent() {
+	let (temp, params) = fixture().await;
+	let result = apply(&temp, params.clone(), Boundary::None).await.unwrap();
+	let state = temp.path().join("state");
+	let id = result["artifact_id"].as_str().unwrap();
+	let subject = evaluation_subject_with_state(id, &state).await.unwrap();
+	assert_eq!(subject.source_sha256, params.expected_sha256);
+	assert_eq!(subject.target_sha256, result["sha256"]);
+	assert_eq!(subject.request_id, params.request_id);
+	assert_eq!(
+		subject.identity.objective_sha256,
+		params.identity.objective_sha256
+	);
+	assert!(subject.restoration_of.is_none());
+	assert!(!subject.production_eligible);
+	let restored = restore_with_state(
+		RestoreCohortParams {
+			request_id: key(71),
+			artifact_id: id.into(),
+		},
+		&state,
+	)
+	.await
+	.unwrap();
+	let restored_subject =
+		evaluation_subject_with_state(restored["artifact_id"].as_str().unwrap(), &state)
+			.await
+			.unwrap();
+	assert_eq!(restored_subject.restoration_of.as_deref(), Some(id));
+	assert_eq!(restored_subject.target_sha256, params.expected_sha256);
+}
+
+#[tokio::test]
+async fn research_subject_rejects_large_snapshot_before_hashing_and_tampered_bytes() {
+	let (temp, params) = fixture().await;
+	let result = apply(&temp, params, Boundary::None).await.unwrap();
+	let state = temp.path().join("state");
+	let id = result["artifact_id"].as_str().unwrap();
+	let path = Path::new(result["artifact_path"].as_str().unwrap());
+	let original = tokio::fs::read(path).await.unwrap();
+	let file = tokio::fs::OpenOptions::new()
+		.write(true)
+		.open(path)
+		.await
+		.unwrap();
+	file.set_len(MAX_EVALUATION_SNAPSHOT_BYTES + 1)
+		.await
+		.unwrap();
+	assert!(evaluation_subject_with_state(id, &state)
+		.await
+		.unwrap_err()
+		.to_string()
+		.contains("64 MiB"));
+	drop(file);
+	let mut damaged = original;
+	*damaged.last_mut().unwrap() ^= 1;
+	tokio::fs::write(path, damaged).await.unwrap();
+	assert!(evaluation_subject_with_state(id, &state)
+		.await
+		.unwrap_err()
+		.to_string()
+		.contains("readback"));
+	assert!(evaluation_subject_with_state("../escape", &state)
+		.await
+		.is_err());
 }

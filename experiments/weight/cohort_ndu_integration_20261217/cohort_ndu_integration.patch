@@ -1,0 +1,635 @@
+diff --git a/src/mcp/weight_artifact_cohort.rs b/src/mcp/weight_artifact_cohort.rs
+--- a/src/mcp/weight_artifact_cohort.rs
++++ b/src/mcp/weight_artifact_cohort.rs
+@@ -78,6 +78,25 @@
+ 	pub request_id: String,
+ 	pub artifact_id: String,
+ }
++
++/// Readback-bound input for an explicit research evaluator, not an adoption receipt.
++#[derive(Clone, Debug, Serialize)]
++pub struct EvaluationSubject {
++	pub schema: &'static str,
++	pub artifact_id: String,
++	pub request_id: String,
++	pub source_sha256: String,
++	pub target_sha256: String,
++	pub source_size_bytes: u64,
++	pub artifact_path: PathBuf,
++	pub identity: Identity,
++	pub restoration_of: Option<String>,
++	pub restored_source_sha256: Option<String>,
++	pub production_eligible: bool,
++}
++
++/// The existing paired-episode harness has a stricter snapshot cap than the store.
++pub const MAX_EVALUATION_SNAPSHOT_BYTES: u64 = 64 * 1024 * 1024;
+ 
+ #[derive(Clone, Debug, Deserialize, Serialize)]
+ #[serde(deny_unknown_fields)]
+@@ -387,6 +406,43 @@
+ 	}
+ 	unchanged(&before, &file.metadata().await?)?;
+ 	Ok(manifest)
++}
++
++async fn evaluation_subject_with_state(id: &str, state: &Path) -> Result<EvaluationSubject> {
++	if !valid_id(id) {
++		bail!("invalid native cohort artifact identity");
++	}
++	let root = state.join("weight-artifacts-v1");
++	verify_private_directory(&root).await?;
++	let artifact_path = root.join(id).join("model.safetensors");
++	let before = tokio::fs::symlink_metadata(&artifact_path).await?;
++	if before.len() > MAX_EVALUATION_SNAPSHOT_BYTES {
++		bail!("cohort evaluation snapshot exceeds the 64 MiB research harness cap");
++	}
++	// Reuse the native manifest identity, confinement and complete model readback.
++	let saved = read_cohort(&root, id).await?;
++	if saved.source_size_bytes > MAX_EVALUATION_SNAPSHOT_BYTES {
++		bail!("cohort evaluation snapshot exceeds the 64 MiB research harness cap");
++	}
++	Ok(EvaluationSubject {
++		schema: "hepta.weight.cohort-evaluation-subject.v1",
++		artifact_id: saved.artifact_id,
++		request_id: saved.request.request_id,
++		source_sha256: saved.request.expected_sha256,
++		target_sha256: saved.target_sha256,
++		source_size_bytes: saved.source_size_bytes,
++		artifact_path,
++		identity: saved.request.identity,
++		restoration_of: saved.parent_artifact_id,
++		restored_source_sha256: saved.restored_source_sha256,
++		production_eligible: false,
++	})
++}
++
++/// Verify an existing cohort for research handoff without creating an artifact or job.
++pub async fn evaluation_subject(id: &str) -> Result<EvaluationSubject> {
++	let state = &super::super::runtime::runtime_config()?.state_dir;
++	evaluation_subject_with_state(id, state).await
+ }
+ 
+ async fn reset_stage(
+diff --git a/src/mcp/weight_artifact_cohort_tests.rs b/src/mcp/weight_artifact_cohort_tests.rs
+--- a/src/mcp/weight_artifact_cohort_tests.rs
++++ b/src/mcp/weight_artifact_cohort_tests.rs
+@@ -620,3 +620,71 @@
+ 		true
+ 	);
+ }
++
++#[tokio::test]
++async fn research_subject_binds_native_readback_and_restoration_parent() {
++	let (temp, params) = fixture().await;
++	let result = apply(&temp, params.clone(), Boundary::None).await.unwrap();
++	let state = temp.path().join("state");
++	let id = result["artifact_id"].as_str().unwrap();
++	let subject = evaluation_subject_with_state(id, &state).await.unwrap();
++	assert_eq!(subject.source_sha256, params.expected_sha256);
++	assert_eq!(subject.target_sha256, result["sha256"]);
++	assert_eq!(subject.request_id, params.request_id);
++	assert_eq!(
++		subject.identity.objective_sha256,
++		params.identity.objective_sha256
++	);
++	assert!(subject.restoration_of.is_none());
++	assert!(!subject.production_eligible);
++	let restored = restore_with_state(
++		RestoreCohortParams {
++			request_id: key(71),
++			artifact_id: id.into(),
++		},
++		&state,
++	)
++	.await
++	.unwrap();
++	let restored_subject =
++		evaluation_subject_with_state(restored["artifact_id"].as_str().unwrap(), &state)
++			.await
++			.unwrap();
++	assert_eq!(restored_subject.restoration_of.as_deref(), Some(id));
++	assert_eq!(restored_subject.target_sha256, params.expected_sha256);
++}
++
++#[tokio::test]
++async fn research_subject_rejects_large_snapshot_before_hashing_and_tampered_bytes() {
++	let (temp, params) = fixture().await;
++	let result = apply(&temp, params, Boundary::None).await.unwrap();
++	let state = temp.path().join("state");
++	let id = result["artifact_id"].as_str().unwrap();
++	let path = Path::new(result["artifact_path"].as_str().unwrap());
++	let original = tokio::fs::read(path).await.unwrap();
++	let file = tokio::fs::OpenOptions::new()
++		.write(true)
++		.open(path)
++		.await
++		.unwrap();
++	file.set_len(MAX_EVALUATION_SNAPSHOT_BYTES + 1)
++		.await
++		.unwrap();
++	assert!(evaluation_subject_with_state(id, &state)
++		.await
++		.unwrap_err()
++		.to_string()
++		.contains("64 MiB"));
++	drop(file);
++	let mut damaged = original;
++	*damaged.last_mut().unwrap() ^= 1;
++	tokio::fs::write(path, damaged).await.unwrap();
++	assert!(evaluation_subject_with_state(id, &state)
++		.await
++		.unwrap_err()
++		.to_string()
++		.contains("readback"));
++	assert!(evaluation_subject_with_state("../escape", &state)
++		.await
++		.is_err());
++}
+diff --git a/examples/weight_cohort_research_owner.rs b/examples/weight_cohort_research_owner.rs
+new file mode 100644
+--- /dev/null
++++ b/examples/weight_cohort_research_owner.rs
+@@ -0,0 +1,71 @@
++// Copyright 2026 Muvon Un Limited
++// Copyright 2026 TrillionniumFoundation
++// SPDX-License-Identifier: Apache-2.0
++//! Opt-in research bridge to the real cohort owner; no production installation.
++use anyhow::{bail, Context, Result};
++use hepta_runtime::mcp::{rea_model, runtime::config, weight_artifact::cohort};
++use serde::Deserialize;
++use serde_json::{json, Value};
++use std::path::Path;
++use tokio::io::AsyncReadExt;
++
++#[derive(Deserialize)]
++#[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
++enum Request {
++	Patch { params: cohort::PatchParams },
++	Subject { artifact_id: String },
++	Restore { params: cohort::RestoreCohortParams },
++}
++
++async fn run() -> Result<Value> {
++	let args: Vec<_> = std::env::args_os().collect();
++	if args.len() != 2 {
++		bail!("expected one owner-installed runtime configuration path");
++	}
++	config::init_runtime(config::RuntimeConfig::load(Path::new(&args[1]))?)?;
++	let mut input = Vec::new();
++	tokio::io::stdin()
++		.take(1024 * 1024 + 1)
++		.read_to_end(&mut input)
++		.await?;
++	if input.len() > 1024 * 1024 {
++		bail!("cohort bridge request exceeds 1 MiB");
++	}
++	let request: Request = serde_json::from_slice(&input).context("typed cohort bridge request")?;
++	match request {
++		Request::Patch { params } => Ok(serde_json::from_str(&cohort::patch(params).await?)?),
++		Request::Subject { artifact_id } => Ok(serde_json::to_value(
++			cohort::evaluation_subject(&artifact_id).await?,
++		)?),
++		Request::Restore { params } => Ok(serde_json::from_str(&cohort::restore(params).await?)?),
++	}
++}
++
++#[tokio::main(flavor = "current_thread")]
++async fn main() {
++	let args: Vec<_> = std::env::args_os().collect();
++	if args.get(1).is_some_and(|value| value == "rea-model-worker") {
++		// The cohort parser inherits the admitted read-only descriptor and invokes
++		// current_exe. Retain its original limits, seccomp and raw worker framing.
++		let result = if args.len() == 4 && args[2] == "--request" {
++			args[3]
++				.to_str()
++				.context("model worker request must be UTF-8")
++				.and_then(rea_model::serve_once)
++		} else {
++			Err(anyhow::anyhow!("invalid original model worker invocation"))
++		};
++		if let Err(error) = result {
++			eprintln!("{error}");
++			std::process::exit(2);
++		}
++		return;
++	}
++	match run().await {
++		Ok(result) => println!("{}", json!({"ok":true,"result":result})),
++		Err(error) => {
++			println!("{}", json!({"ok":false,"error":error.to_string()}));
++			std::process::exit(2);
++		}
++	}
++}
+diff --git a/workers/weight/weight_runtime/cohort_campaign.py b/workers/weight/weight_runtime/cohort_campaign.py
+new file mode 100644
+--- /dev/null
++++ b/workers/weight/weight_runtime/cohort_campaign.py
+@@ -0,0 +1,306 @@
++"""Research opt-in handoff: original native cohort owner -> Campaign -> HIA.
++
++The pinned provider below is a complete synthetic episode implementation. This
++adapter adds no production MCP registration or promotion authority. The original
++Campaign slots are the sole alpha ledger. Handoff records live in that same
++campaign directory and bind the native cohort subject before any seed draw.
++"""
++from __future__ import annotations
++import hashlib
++import importlib.util
++import json
++import os
++from pathlib import Path
++import re
++import stat
++import subprocess
++import sys
++
++from . import cohort_episode_fixture as provider
++
++MAX_SNAPSHOT = 64 * 1024 * 1024
++SCHEMA = "hepta.weight.cohort-campaign-handoff.v1"
++
++
++class HandoffError(ValueError):
++    pass
++
++
++class OwnerOutcomeUnknown(HandoffError):
++    """A launched owner call has no complete, verified success response.
++
++    The existing owner journal, using this exact request, is the authority for
++    reconciliation. A generic process error is not a proof of non-commit.
++    """
++    def __init__(self, request, reason):
++        self.request = _json(canonical(request))
++        self.request_sha256 = sha(canonical(request))
++        self.reason = reason
++        self.same_request_reconciliation_required = True
++        super().__init__("OWNER_OUTCOME_UNKNOWN_RECONCILE_SAME_REQUEST")
++
++
++def canonical(value):
++    return (json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n").encode()
++
++
++def sha(raw):
++    return hashlib.sha256(raw).hexdigest()
++
++
++def _pairs(items):
++    out = {}
++    for key, value in items:
++        if key in out:
++            raise HandoffError("DUPLICATE_JSON")
++        out[key] = value
++    return out
++
++
++def _read(path, cap):
++    path = Path(path)
++    if not path.is_absolute():
++        raise HandoffError("ABSOLUTE_PROFILE_PATH_REQUIRED")
++    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
++    try:
++        before = os.fstat(fd)
++        if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or before.st_size > cap:
++            raise HandoffError("FILE_KIND_OR_SIZE")
++        with os.fdopen(fd, "rb", closefd=False) as source:
++            raw = source.read(cap + 1)
++        after = os.fstat(fd)
++        if (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) != (
++            after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns
++        ) or len(raw) != before.st_size:
++            raise HandoffError("FILE_CHANGED")
++        return raw
++    finally:
++        os.close(fd)
++
++
++def _json(raw):
++    return json.loads(raw, object_pairs_hook=_pairs,
++                      parse_constant=lambda _: (_ for _ in ()).throw(HandoffError("NONFINITE_JSON")))
++
++
++def _pin(path, digest, cap):
++    if not isinstance(digest, str) or re.fullmatch("[a-f0-9]{64}", digest) is None:
++        raise HandoffError("SHA256_REQUIRED")
++    raw = _read(path, cap)
++    if sha(raw) != digest:
++        raise HandoffError("INSTALLATION_CHANGED")
++    return raw
++
++
++class CohortCampaign:
++    """Explicit installation/profile; no caller callback or new alpha authority."""
++    def __init__(self, profile_path, expected_profile_sha256, *, transcript=None):
++        self.profile_path = Path(profile_path).resolve(strict=True)
++        self.profile_sha = expected_profile_sha256
++        self.profile = _json(_pin(self.profile_path, self.profile_sha, 65536))
++        p = self.profile
++        if set(p) != {"schema", "provider", "evaluation_mode", "owner", "gate", "baseline",
++                      "objective", "fixture", "provider_source_sha256", "tensor_map_sha256", "spec"}:
++            raise HandoffError("PROFILE_FIELDS")
++        if p["schema"] != SCHEMA + ".profile" or p["provider"] != "synthetic_two_step_f32_v1":
++            raise HandoffError("REGISTERED_PROVIDER_REQUIRED")
++        if p["evaluation_mode"] not in {"synthetic_fixed_seed_qualification", "synthetic_fresh_simulator"}:
++            raise HandoffError("EVALUATION_MODE")
++        if p["objective"] != provider.OBJECTIVE or p["spec"].get("objective") != p["objective"]:
++            raise HandoffError("OBJECTIVE_BINDING")
++        if p["tensor_map_sha256"] != provider.digest(provider.TENSOR_MAP):
++            raise HandoffError("TENSOR_MAP_BINDING")
++        _pin(Path(provider.__file__).resolve(), p["provider_source_sha256"], 1024*1024)
++        if _json(_pin(p["fixture"]["path"], p["fixture"]["sha256"], 65536)) != provider.FIXTURE:
++            raise HandoffError("FIXED_EPISODE_BINDING")
++        gate = p["gate"]
++        if set(gate) != {"reference", "reference_sha256", "artifact", "artifact_sha256",
++                         "qualification", "qualification_sha256"}:
++            raise HandoffError("GATE_INSTALLATION_FIELDS")
++        _pin(gate["reference"], gate["reference_sha256"], 1024*1024)
++        _pin(gate["qualification"], gate["qualification_sha256"], 4*1024*1024)
++        name = "_hepta_qualified_cohort_gate_" + gate["reference_sha256"]
++        existing = sys.modules.get(name)
++        if existing is None:
++            spec = importlib.util.spec_from_file_location(name, gate["reference"])
++            if spec is None or spec.loader is None:
++                raise HandoffError("GATE_MODULE")
++            existing = importlib.util.module_from_spec(spec)
++            sys.modules[name] = existing
++            spec.loader.exec_module(existing)
++        self.gate_module = existing
++        self.native_gate = existing.NativeGate(gate["artifact"], gate["qualification"],
++                                               expected_sha256=gate["artifact_sha256"])
++        self.closure = (self.profile_path, Path(__file__).resolve(),
++                        Path(p["fixture"]["path"]), Path(p["owner"]["config"]))
++        self.transcript = [] if transcript is None else transcript
++        self._verify_owner()
++
++    def _verify_owner(self):
++        _pin(self.profile_path, self.profile_sha, 65536)
++        owner = self.profile["owner"]
++        if set(owner) != {"binary", "binary_sha256", "config", "config_sha256"}:
++            raise HandoffError("OWNER_INSTALLATION_FIELDS")
++        _pin(owner["binary"], owner["binary_sha256"], 256*1024*1024)
++        config = _json(_pin(owner["config"], owner["config_sha256"], 1024*1024))
++        if not isinstance(config.get("state_dir"), str) or not Path(config["state_dir"]).is_absolute():
++            raise HandoffError("OWNER_STATE_ROOT")
++        self.state = Path(config["state_dir"])
++
++    def owner_call(self, request):
++        self._verify_owner()
++        raw = canonical(request)
++        if len(raw) > 1024*1024:
++            raise HandoffError("OWNER_REQUEST_LIMIT")
++        owner = self.profile["owner"]
++        try:
++            completed = subprocess.run([owner["binary"], owner["config"]], input=raw,
++                                       capture_output=True, timeout=330, check=False)
++        except subprocess.TimeoutExpired as error:
++            self.transcript.append({"request":_json(raw), "request_sha256":sha(raw),
++                                    "outcome":"unknown", "reason":"timeout"})
++            raise OwnerOutcomeUnknown(request, "timeout") from error
++        except OSError as error:
++            self.transcript.append({"request":_json(raw), "request_sha256":sha(raw),
++                                    "outcome":"unknown", "reason":"process-transport-error"})
++            raise OwnerOutcomeUnknown(request, "process-transport-error") from error
++        row = {"request":_json(raw), "request_sha256":sha(raw),
++               "returncode":completed.returncode,
++               "stdout":completed.stdout[:1024*1024].decode("utf-8", "replace"),
++               "stderr":completed.stderr[:65536].decode("utf-8", "replace"),
++               "stdout_bytes":len(completed.stdout), "stderr_bytes":len(completed.stderr),
++               "stdout_sha256":sha(completed.stdout), "stderr_sha256":sha(completed.stderr),
++               "outcome":"unknown"}
++        self.transcript.append(row)
++        try:
++            self._verify_owner()
++        except (OSError, HandoffError) as error:
++            row["reason"] = "installation-changed-after-call"
++            raise OwnerOutcomeUnknown(request, row["reason"]) from error
++        if len(completed.stdout) > 1024*1024 or len(completed.stderr) > 65536:
++            row["reason"] = "output-limit"
++            raise OwnerOutcomeUnknown(request, row["reason"])
++        try:
++            response = _json(completed.stdout.decode("utf-8", "strict"))
++        except (UnicodeError, json.JSONDecodeError, HandoffError) as error:
++            row["reason"] = "malformed-response"
++            raise OwnerOutcomeUnknown(request, row["reason"]) from error
++        if (completed.returncode != 0 or not isinstance(response, dict)
++                or set(response) != {"ok", "result"} or response["ok"] is not True
++                or not isinstance(response["result"], dict)):
++            # Even the bridge's generic {ok:false,error:...} cannot prove that
++            # the original transaction did not commit before an I/O error.
++            row["reason"] = "no-complete-success-response"
++            raise OwnerOutcomeUnknown(request, row["reason"])
++        row["outcome"] = "complete-success-response"
++        return response["result"]
++
++    def create(self, campaign_root):
++        baseline = _pin(self.profile["baseline"]["path"],
++                        self.profile["baseline"]["sha256"], MAX_SNAPSHOT)
++        provider.parameters(baseline)
++        return self.gate_module.Campaign.create(campaign_root, self.profile["spec"], baseline,
++                                                provider.evaluate, self.closure)
++
++    def subject(self, artifact_id, *, restored=False):
++        subject = self.owner_call({"op":"subject", "artifact_id":artifact_id})
++        if subject.get("schema") != "hepta.weight.cohort-evaluation-subject.v1":
++            raise HandoffError("NATIVE_SUBJECT_SCHEMA")
++        if subject.get("artifact_id") != artifact_id or subject.get("production_eligible") is not False:
++            raise HandoffError("NATIVE_SUBJECT_BINDING")
++        if type(subject.get("source_size_bytes")) is not int or not 0 < subject["source_size_bytes"] <= MAX_SNAPSHOT:
++            raise HandoffError("SNAPSHOT_64_MIB_LIMIT")
++        expected_path = self.state / "weight-artifacts-v1" / artifact_id / "model.safetensors"
++        if subject.get("artifact_path") != str(expected_path):
++            raise HandoffError("NATIVE_SUBJECT_PATH")
++        raw = _pin(expected_path, subject["target_sha256"], MAX_SNAPSHOT)
++        if len(raw) != subject["source_size_bytes"]:
++            raise HandoffError("NATIVE_SUBJECT_SIZE")
++        if not restored:
++            if subject.get("restoration_of") is not None:
++                raise HandoffError("RESTORED_ARTIFACT_NOT_CANDIDATE")
++            if subject["source_sha256"] != self.profile["baseline"]["sha256"]:
++                raise HandoffError("BASELINE_SUBJECT_MISMATCH")
++            expected_identity = {
++                "code_sha256":self.profile["provider_source_sha256"],
++                "tensor_map_sha256":self.profile["tensor_map_sha256"],
++                "data_manifest_sha256":self.profile["fixture"]["sha256"],
++                "objective_sha256":sha(canonical(self.profile["objective"])),
++                "dependency_manifest_sha256":self.profile_sha,
++            }
++            if subject.get("identity") != expected_identity:
++                raise HandoffError("COHORT_EVALUATION_IDENTITY_MISMATCH")
++        return subject, raw
++
++    def run(self, campaign_root, request_id, artifact_id):
++        if not isinstance(request_id, str) or not re.fullmatch("[A-Za-z0-9_.-]{1,80}", request_id):
++            raise HandoffError("REQUEST_ID")
++        self._verify_owner()
++        subject, candidate = self.subject(artifact_id)
++        campaign = self.gate_module.Campaign(campaign_root)
++        plan, _baseline = campaign._plan(provider.evaluate, self.closure)
++        if (plan["baseline_sha256"] != self.profile["baseline"]["sha256"]
++                or plan["spec"] != self.profile["spec"]):
++            raise HandoffError("CAMPAIGN_PROFILE_BINDING")
++        binding = {"schema":SCHEMA + ".intent", "profile_sha256":self.profile_sha,
++                   "request_id":request_id, "cohort_subject":subject,
++                   "campaign_plan_sha256":plan["plan_sha256"],
++                   "native_artifact_sha256":self.native_gate.sha256}
++        name = campaign.root / ("cohort-handoff-" + request_id + ".json")
++        with campaign._lock():
++            if name.exists():
++                if self.gate_module._read_json(name) != binding:
++                    raise HandoffError("HANDOFF_REQUEST_CONFLICT")
++            else:
++                # Do not allocate unlimited auxiliary records before alpha admission.
++                count = sum(1 for _ in campaign.root.glob("cohort-handoff-*.json"))
++                if count >= plan["spec"]["max_candidates"]:
++                    raise HandoffError("HANDOFF_BUDGET_EXHAUSTED")
++                self.gate_module._publish(name, canonical(binding))
++        # The same original alpha owner reserves/commits/draws or replays this ID.
++        gate = campaign.run(request_id, candidate, provider.evaluate,
++                            closure_files=self.closure, native_gate=self.native_gate)
++        completed = gate.get("status") == "completed"
++        passed = completed and gate.get("statistical_gate_passed") is True and gate.get("native_gate_checked") is True
++        current, _ = self.subject(artifact_id)
++        if current != subject:
++            raise HandoffError("SUBJECT_CHANGED_DURING_EVALUATION")
++        restored = None
++        if not passed:
++            restore_key = sha(canonical({"schema":SCHEMA + ".restore", "profile":self.profile_sha,
++                                         "plan":plan["plan_sha256"], "request_id":request_id,
++                                         "cohort_artifact_id":artifact_id}))
++            reply = self.owner_call({"op":"restore", "params":{"request_id":restore_key,
++                                                               "artifact_id":artifact_id}})
++            restored_subject, restored_bytes = self.subject(reply["artifact_id"], restored=True)
++            if (restored_subject.get("restoration_of") != artifact_id
++                    or restored_subject["target_sha256"] != subject["source_sha256"]
++                    or sha(restored_bytes) != self.profile["baseline"]["sha256"]
++                    or restored_subject.get("restored_source_sha256") != subject["source_sha256"]):
++                raise HandoffError("RESTORATION_READBACK_MISMATCH")
++            restored = {"request_id":restore_key, "artifact_id":reply["artifact_id"],
++                        "sha256":restored_subject["target_sha256"],
++                        "restoration_of":artifact_id, "full_readback_verified":True}
++        result = {"schema":SCHEMA + ".result", "profile_sha256":self.profile_sha,
++                  "handoff_sha256":sha(canonical(binding)), "request_id":request_id,
++                  "cohort_artifact_id":artifact_id, "campaign_slot":gate["slot"],
++                  "campaign_status":gate["status"], "campaign_receipt_sha256":gate.get("receipt_sha256"),
++                  "native_gate_passed":passed, "restoration":restored,
++                  "evaluation_mode":self.profile["evaluation_mode"],
++                  "conditional_statistical_gate_passed":passed and self.profile["evaluation_mode"] == "synthetic_fresh_simulator",
++                  "statistical_admission_passed":False,
++                  "profile_authority":"operator-trusted installation; not a caller-supplied authorization",
++                  "campaign_assumptions":gate.get("assumptions", []),
++                  "external_outcome_authentication":gate.get("external_outcome_authentication", "not provided"),
++                  "information_isolation_from_same_uid":gate.get("information_isolation_from_same_uid", "not provided"),
++                  "admission_authority":"not provided; arithmetic success is conditional on the original Campaign assumptions",
++                  "scope":"synthetic complete-episode provider only; no Hepta Neuron or market qualification",
++                  "production_eligible":False, "new_alpha_ledger_created":False}
++        completion = campaign.root / ("cohort-completion-" + request_id + ".json")
++        with campaign._lock():
++            if completion.exists():
++                if self.gate_module._read_json(completion) != result:
++                    raise HandoffError("HANDOFF_COMPLETION_CONFLICT")
++            else:
++                self.gate_module._publish(completion, canonical(result))
++        return result
+diff --git a/workers/weight/weight_runtime/cohort_episode_fixture.py b/workers/weight/weight_runtime/cohort_episode_fixture.py
+new file mode 100644
+--- /dev/null
++++ b/workers/weight/weight_runtime/cohort_episode_fixture.py
+@@ -0,0 +1,95 @@
++"""Closed synthetic two-step F32 episode provider for owner qualification only.
++
++This provider is intentionally small and has no Hepta Neuron / market quality
++claim. Both policies are parsed from their full immutable safetensors snapshots
++and every visited state performs the same two-output linear forward.
++"""
++from __future__ import annotations
++import hashlib
++import json
++import math
++import struct
++
++FIXTURE = {
++    "schema": "hepta.weight.synthetic-two-step-episode.v1",
++    "observations": [[1, 1], [1, -1]],
++    "first_action_0": {"terminal_utility": 0},
++    "first_action_1": {"next_state": "flip_second_feature"},
++    "second_action_0": {"terminal_utility": -1},
++    "second_action_1": {"terminal_utility": 1},
++    "tie_rule": "first_maximum",
++    "seed_rule": "second_feature_is_1_if_seed_even_else_minus_1",
++    "utility_bounds": [-1, 1],
++    "units": "synthetic_complete_episode_reward",
++}
++TENSOR_MAP = {
++    "weight": {"dtype": "F32", "shape": [2, 2], "data_offsets": [0, 16]},
++    "bias": {"dtype": "F32", "shape": [2], "data_offsets": [16, 24]},
++}
++COUNTERS = {"episodes": 0, "forwards": 0, "checkpoint_parses": 0}
++
++
++def canonical(value):
++    return (json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n").encode()
++
++
++def digest(value):
++    return hashlib.sha256(canonical(value)).hexdigest()
++
++
++OBJECTIVE = {"aggregation": "mean_complete_episode_utility",
++             "task": "synthetic_two_step_f32_v1",
++             "fixture_sha256": digest(FIXTURE),
++             "units": FIXTURE["units"]}
++
++
++def _unique(pairs):
++    value = {}
++    for key, item in pairs:
++        if key in value:
++            raise ValueError("DUPLICATE_TENSOR_HEADER")
++        value[key] = item
++    return value
++
++
++def parameters(raw):
++    if not isinstance(raw, bytes) or not 32 <= len(raw) <= 8192:
++        raise ValueError("SYNTHETIC_CHECKPOINT_BYTES")
++    n, = struct.unpack("<Q", raw[:8])
++    if not 2 <= n <= 4096 or len(raw) != 8 + n + 24:
++        raise ValueError("SYNTHETIC_HEADER_LENGTH")
++    header = json.loads(raw[8:8+n], object_pairs_hook=_unique)
++    if header != TENSOR_MAP:
++        raise ValueError("SYNTHETIC_TENSOR_MAP")
++    values = struct.unpack("<6f", raw[8+n:])
++    if not all(math.isfinite(x) and abs(x) <= 16 for x in values):
++        raise ValueError("SYNTHETIC_WEIGHT_DOMAIN")
++    COUNTERS["checkpoint_parses"] += 1
++    return values
++
++
++def _f32(value):
++    return struct.unpack("<f", struct.pack("<f", value))[0]
++
++
++def episode(raw, seed):
++    if type(seed) is not int or not 0 <= seed < 2**128:
++        raise ValueError("SYNTHETIC_SEED")
++    values = parameters(raw)
++    def action(second):
++        COUNTERS["forwards"] += 1
++        logits = [_f32(_f32(_f32(values[2*i]) + _f32(values[2*i+1] * second)) + values[4+i])
++                  for i in range(2)]
++        return 1 if logits[1] > logits[0] else 0
++    feature = 1 if seed % 2 == 0 else -1
++    COUNTERS["episodes"] += 1
++    if action(feature) == 0:
++        return 0
++    return 1 if action(-feature) == 1 else -1
++
++
++def evaluate(baseline, candidate, seed, objective):
++    if objective != OBJECTIVE:
++        raise ValueError("SYNTHETIC_OBJECTIVE_MISMATCH")
++    return {"baseline_utility": str(episode(baseline, seed)),
++            "candidate_utility": str(episode(candidate, seed))}

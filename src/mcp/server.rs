@@ -50,7 +50,7 @@ use super::{hia_contract, hia_provider};
 use super::{
 	rea, rea_artifact_zip, rea_asar, rea_evidence, rea_javascript, rea_javascript_graph, rea_model,
 	rea_provider, rea_store, rea_web, weight, weight_artifact, weight_forward, weight_guard,
-	weight_ridge, weight_tensor,
+	weight_reachability, weight_ridge, weight_tensor,
 };
 use super::{rea_analysis_view, rea_analysis_view_mcp_input};
 use super::{rea_apk_evidence, rea_apk_mcp_input, rea_evidence_export, rea_evidence_import};
@@ -305,6 +305,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"weight_artifact_restore",
 	"weight_cohort_patch",
 	"weight_cohort_restore",
+	"weight_cohort_reachability",
 	"weight_linear_forward",
 	"weight_guarded_linear_patch",
 	"weight_linear_ridge_plan",
@@ -2836,7 +2837,7 @@ impl OctofsServer {
 			idempotent_hint = true,
 			open_world_hint = false
 		),
-		description = "Create one immutable safetensors candidate for 1..32 unique tensors and at most 1024 total exact element edits. Requires one complete checkpoint SHA, data/code/tensor-map/dependency/objective identities, exact per-member and global L2 budgets, and an explicit inference-only or fresh stateless optimizer contract. Reuses the existing private weight owner, shared storage quota and owner fence. Durable intent and outcome records reconcile interruption; candidate and all reverse edits publish together and receive full readback. Does not modify a production incumbent, run training, migrate optimizer state or establish behavioral quality."
+		description = "Create one immutable safetensors candidate for 1..32 unique tensors and at most 1024 total exact element edits. Requires one complete checkpoint SHA, data/code/tensor-map/dependency/objective identities, exact per-member and global L2 budgets, and an explicit inference-only or fresh stateless optimizer contract. Reuses the existing private weight owner, shared storage quota and owner fence. The operator may configure a fixed F32 HIA backend; requests cannot choose a backend, profile or native path. Durable intent binds the original backend and installation identity. Candidate and all reverse edits publish together and receive full readback. Does not modify a production incumbent, run training, migrate optimizer state or establish behavioral quality."
 	)]
 	async fn weight_cohort_patch(
 		&self,
@@ -2856,7 +2857,7 @@ impl OctofsServer {
 			idempotent_hint = true,
 			open_world_hint = false
 		),
-		description = "Restore an entire verified native weight cohort into a new immutable artifact. Requires a fresh stable request key and exact cohort artifact ID. Every recorded edit is reversed together and the complete result must equal the original checkpoint SHA. Never adopts or overwrites a production model."
+		description = "Restore an entire verified native weight cohort into a new immutable artifact. Requires a fresh stable request key and exact cohort artifact ID. Every recorded edit is reversed together and the complete result must equal the original checkpoint SHA. The retained artifact selects its original backend; HIA artifacts require the matching operator installation and never fall back to Rust. Never adopts or overwrites a production model."
 	)]
 	async fn weight_cohort_restore(
 		&self,
@@ -2864,6 +2865,25 @@ impl OctofsServer {
 	) -> Result<String, String> {
 		// The retained cohort owner task holds admission through actual publication.
 		weight_artifact::cohort::restore(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Compute Native Support for a Weight Cohort",
+		annotations(
+			read_only_hint = true,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Bind one supplied frozen DAG to an existing immutable cohort by exact whole-model SHA and retained code/data/objective identities, then run the operator-installed qualified HIA positive-reachability kernel. At most 4096 nodes, 16384 edges and 557120 packed bytes. Revalidates the complete artifact before and after execution, input/output guards and refusal no-write behavior. Returns bounded support bitsets and graph/kernel/profile identities. Callers assert the configured profile SHA but cannot select a path, backend or kernel. Actions are caller_supplied_not_actor_verified: matching model and graph hashes does not prove that the policy came from the model. No Actor replay, probability normalization, Bellman calculation, parameter edit, new ledger, quality admission or production activation. One retained worker; a 30-second response cutoff does not abort admitted read-only native work."
+	)]
+	async fn weight_cohort_reachability(
+		&self,
+		Parameters(params): Parameters<weight_reachability::ReachabilityParams>,
+	) -> Result<String, String> {
+		weight_reachability::evaluate(params)
 			.await
 			.map_err(|error| error.to_string())
 	}

@@ -1,0 +1,46 @@
+{
+  "inferences_disallowed": [
+    "Unknown launch is not proof of no execution.",
+    "Later memory reading does not establish why v2 timed out.",
+    "Missing job directory is not an authoritative closed/absent operation receipt.",
+    "Metadata tests do not establish native owner or Campaign execution."
+  ],
+  "jobs": [
+    {
+      "exact_request_replay": "reused true, launch null, state still unknown",
+      "job_id": "1a2852f1584-774e-2b2f",
+      "launch": "unknown",
+      "purpose": "read-only resource diagnostic v1",
+      "same_id_status_read": "remote job directory not found"
+    },
+    {
+      "job_id": "1a285312f9e-774e-2b3c",
+      "launch": "unknown",
+      "purpose": "read-only resource snapshot v2",
+      "same_id_status_read": "remote job directory not found"
+    },
+    {
+      "job_id": "1a2853e6e38-774e-2b96",
+      "launch": "unknown",
+      "preflight_read": "generic multi-file read failure; no preflight evidence obtained",
+      "purpose": "preflight-guarded same-source build continuation v3",
+      "same_id_status_read": "remote job directory not found"
+    }
+  ],
+  "native_owner_qualification_calls": 0,
+  "next_step": "Reconcile the original v3 claim/process/locks. Do not submit a second build or change host while its execution remains unresolved.",
+  "read_only_resource_observation": {
+    "cargo_cache_file_metadata": "read; metadata does not establish whether locked",
+    "gpu_active_kib": 43330124,
+    "mem_available_kib": 10500896,
+    "owned_compiler_descendants": "not determined",
+    "satisfies_v3_minimum_14_gib": false,
+    "shmem_kib": 110475736,
+    "swap_free_kib": 2668,
+    "swap_total_kib": 8388604,
+    "target_lock_state": "not determined"
+  },
+  "report_generated_utc": "2026-12-17T18:35:57.854194+00:00",
+  "schema": "hepta.hia.f32.launch-reconciliation-status.v1",
+  "typed_full_chain_runs": 0
+}

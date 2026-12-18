@@ -1,0 +1,248 @@
+hia-asm.v1 hepta.hia.program.v9 weight_f32_patch_v1
+fn finite_word(word:u32) -> (bool) effects() entry(entry)
+block entry(word:u32)
+  v1:u32 = const() {"value":2139095040}
+  v2:u32 = bit.and(word,v1)
+  v3:bool = compare.ne(v2,v1)
+  ret(v3)
+end
+fn numeric_rank(word:u32) -> (u32) effects() entry(entry)
+block entry(word:u32)
+  v4:u32 = const() {"value":0}
+  v5:u32 = const() {"value":2147483648}
+  v6:u32 = const() {"value":2147483647}
+  v7:u32 = bit.and(word,v6)
+  v8:bool = compare.eq(v7,v4)
+  v9:u32 = select(v8,v4,word)
+  v10:bool = compare.ge(v9,v5)
+  v11:u32 = bit.not(v9)
+  v12:u32 = bit.xor(v9,v5)
+  v13:u32 = select(v10,v11,v12)
+  ret(v13)
+end
+fn load_word(data:readbuf,at:usize) -> (u32) effects(read,trap) entry(entry)
+block entry(data:readbuf,at:usize)
+  v14:u8 = buffer.load(data,at)
+  v15:u32 = int.cast(v14) {"mode":"wrap"}
+  v16:usize = const() {"value":1}
+  v17:usize = int.add.checked(at,v16)
+  v18:u8 = buffer.load(data,v17)
+  v19:u32 = int.cast(v18) {"mode":"wrap"}
+  v20:u32 = const() {"value":8}
+  v21:u32 = int.shl.checked(v19,v20)
+  v22:usize = const() {"value":2}
+  v23:usize = int.add.checked(at,v22)
+  v24:u8 = buffer.load(data,v23)
+  v25:u32 = int.cast(v24) {"mode":"wrap"}
+  v26:u32 = const() {"value":16}
+  v27:u32 = int.shl.checked(v25,v26)
+  v28:usize = const() {"value":3}
+  v29:usize = int.add.checked(at,v28)
+  v30:u8 = buffer.load(data,v29)
+  v31:u32 = int.cast(v30) {"mode":"wrap"}
+  v32:u32 = const() {"value":24}
+  v33:u32 = int.shl.checked(v31,v32)
+  v34:u32 = bit.or(v15,v21)
+  v35:u32 = bit.or(v34,v27)
+  v36:u32 = bit.or(v35,v33)
+  ret(v36)
+end
+fn store_word(data:mutbuf,at:usize,word:u32) -> (u32) effects(write,trap) entry(entry)
+block entry(data:mutbuf,at:usize,word:u32)
+  v37:u8 = int.cast(word) {"mode":"wrap"}
+  _ = buffer.store(data,at,v37)
+  v38:usize = const() {"value":1}
+  v39:usize = int.add.checked(at,v38)
+  v40:u32 = const() {"value":8}
+  v41:u32 = int.shr.checked(word,v40)
+  v42:u8 = int.cast(v41) {"mode":"wrap"}
+  _ = buffer.store(data,v39,v42)
+  v43:usize = const() {"value":2}
+  v44:usize = int.add.checked(at,v43)
+  v45:u32 = const() {"value":16}
+  v46:u32 = int.shr.checked(word,v45)
+  v47:u8 = int.cast(v46) {"mode":"wrap"}
+  _ = buffer.store(data,v44,v47)
+  v48:usize = const() {"value":3}
+  v49:usize = int.add.checked(at,v48)
+  v50:u32 = const() {"value":24}
+  v51:u32 = int.shr.checked(word,v50)
+  v52:u8 = int.cast(v51) {"mode":"wrap"}
+  _ = buffer.store(data,v49,v52)
+  v53:u32 = const() {"value":0}
+  ret(v53)
+end
+fn validate_record(snap:readbuf,records:readbuf,row:usize,size:u64,previous_end:u64,lo:u32,hi:u32) -> (u32) effects(read,trap) entry(entry)
+block entry(snap:readbuf,records:readbuf,row:usize,size:u64,previous_end:u64,lo:u32,hi:u32)
+  v54:usize = const() {"value":40}
+  v55:usize = int.mul.checked(row,v54)
+  v56:u64 = buffer.load.u64.le(records,v55)
+  v57:usize = const() {"value":8}
+  v58:usize = int.add.checked(v55,v57)
+  v59:u64 = buffer.load.u64.le(records,v58)
+  v60:usize = const() {"value":16}
+  v61:usize = int.add.checked(v55,v60)
+  v62:u64 = buffer.load.u64.le(records,v61)
+  v63:usize = const() {"value":24}
+  v64:usize = int.add.checked(v55,v63)
+  v65:u64 = buffer.load.u64.le(records,v64)
+  v66:usize = const() {"value":32}
+  v67:usize = int.add.checked(v55,v66)
+  v68:u64 = buffer.load.u64.le(records,v67)
+  v69:bool = compare.ge(v56,v59)
+  v70:bool = compare.gt(v59,size)
+  v71:bool = compare.lt(v65,previous_end)
+  v72:bool = bool.or(v69,v70)
+  v73:bool = bool.or(v72,v71)
+  branch v73 bad_record() span(snap,row,v56,v59,v62,v65,v68,lo,hi)
+block span(s_snap:readbuf,s_row:usize,s_begin:u64,s_end:u64,s_index:u64,s_offset:u64,s_pair:u64,s_lo:u32,s_hi:u32)
+  v74:u64 = const() {"value":4}
+  v75:u64 = int.sub.checked(s_end,s_begin)
+  v76:u64 = int.rem.checked(v75,v74)
+  v77:u64 = int.div.checked(v75,v74)
+  v78:u64 = const() {"value":0}
+  v79:bool = compare.ne(v76,v78)
+  v80:bool = compare.ge(s_index,v77)
+  v81:bool = bool.or(v79,v80)
+  branch v81 bad_record() location(s_snap,s_row,s_begin,s_index,s_offset,s_pair,s_lo,s_hi)
+block location(l_snap:readbuf,l_row:usize,l_begin:u64,l_index:u64,l_offset:u64,l_pair:u64,l_lo:u32,l_hi:u32)
+  v82:u64 = const() {"value":4}
+  v83:u64 = int.mul.checked(l_index,v82)
+  v84:u64 = int.add.checked(l_begin,v83)
+  v85:bool = compare.ne(v84,l_offset)
+  branch v85 bad_record() words(l_snap,l_row,l_pair,l_lo,l_hi)
+block words(w_snap:readbuf,w_row:usize,w_pair:u64,w_lo:u32,w_hi:u32)
+  v86:u32 = int.cast(w_pair) {"mode":"wrap"}
+  v87:u64 = const() {"value":32}
+  v88:u64 = int.shr.checked(w_pair,v87)
+  v89:u32 = int.cast(v88) {"mode":"wrap"}
+  v90:usize = const() {"value":4}
+  v91:usize = int.mul.checked(w_row,v90)
+  v92:u32 = call(w_snap,v91) {"function":"load_word"}
+  v93:bool = compare.ne(v92,v86)
+  branch v93 bad_expected() finite(v86,v89,w_lo,w_hi)
+block finite(f_expected:u32,f_replacement:u32,f_lo:u32,f_hi:u32)
+  v94:bool = call(f_expected) {"function":"finite_word"}
+  v95:bool = call(f_replacement) {"function":"finite_word"}
+  v96:bool = bool.and(v94,v95)
+  branch v96 ranges(f_expected,f_replacement,f_lo,f_hi) bad_nonfinite()
+block ranges(r_expected:u32,r_replacement:u32,r_lo:u32,r_hi:u32)
+  v97:u32 = call(r_expected) {"function":"numeric_rank"}
+  v98:bool = compare.ge(v97,r_lo)
+  v99:bool = compare.le(v97,r_hi)
+  v100:u32 = call(r_replacement) {"function":"numeric_rank"}
+  v101:bool = compare.ge(v100,r_lo)
+  v102:bool = compare.le(v100,r_hi)
+  v103:bool = bool.and(v98,v99)
+  v104:bool = bool.and(v103,v101)
+  v105:bool = bool.and(v104,v102)
+  branch v105 good() bad_range()
+block good()
+  v106:u32 = const() {"value":0}
+  ret(v106)
+block bad_record()
+  v107:u32 = const() {"value":3}
+  ret(v107)
+block bad_expected()
+  v108:u32 = const() {"value":4}
+  ret(v108)
+block bad_nonfinite()
+  v109:u32 = const() {"value":5}
+  ret(v109)
+block bad_range()
+  v110:u32 = const() {"value":6}
+  ret(v110)
+end
+fn hia_f32_patch_batch_v1(snapshot:readbuf,records:readbuf,output:mutbuf,model_size:u64,lower:u32,upper:u32) -> (u32) effects(read,write,trap) entry(entry)
+block entry(snapshot:readbuf,records:readbuf,output:mutbuf,model_size:u64,lower:u32,upper:u32)
+  v111:usize = buffer.len(records)
+  v112:usize = buffer.len(snapshot)
+  v113:usize = buffer.len(output)
+  v114:usize = const() {"value":40}
+  v115:usize = int.div.checked(v111,v114)
+  v116:usize = int.rem.checked(v111,v114)
+  v117:usize = const() {"value":4}
+  v118:usize = int.mul.checked(v115,v117)
+  v119:usize = const() {"value":0}
+  v120:bool = compare.eq(v116,v119)
+  v121:usize = const() {"value":1}
+  v122:bool = compare.ge(v115,v121)
+  v123:usize = const() {"value":1024}
+  v124:bool = compare.le(v115,v123)
+  v125:bool = compare.eq(v112,v118)
+  v126:bool = compare.eq(v113,v118)
+  v127:u64 = const() {"value":1}
+  v128:bool = compare.ge(model_size,v127)
+  v129:u64 = const() {"value":2147483648}
+  v130:bool = compare.le(model_size,v129)
+  v131:bool = bool.and(v120,v122)
+  v132:bool = bool.and(v131,v124)
+  v133:bool = bool.and(v132,v125)
+  v134:bool = bool.and(v133,v126)
+  v135:bool = bool.and(v134,v128)
+  v136:bool = bool.and(v135,v130)
+  branch v136 bounds(snapshot,records,output,model_size,lower,upper,v115,v112) bad_shape()
+block bounds(b_snap:readbuf,b_records:readbuf,b_output:mutbuf,b_size:u64,b_lower:u32,b_upper:u32,b_count:usize,b_bytes:usize)
+  v137:bool = call(b_lower) {"function":"finite_word"}
+  v138:bool = call(b_upper) {"function":"finite_word"}
+  v139:u32 = call(b_lower) {"function":"numeric_rank"}
+  v140:u32 = call(b_upper) {"function":"numeric_rank"}
+  v141:bool = compare.le(v139,v140)
+  v142:bool = bool.and(v137,v138)
+  v143:bool = bool.and(v142,v141)
+  v144:usize = const() {"value":0}
+  v145:u64 = const() {"value":0}
+  branch v143 validation(b_snap,b_records,b_output,b_size,v139,v140,b_count,b_bytes,v144,v145) bad_bounds()
+block validation(v_snap:readbuf,v_records:readbuf,v_output:mutbuf,v_size:u64,v_lo:u32,v_hi:u32,v_count:usize,v_bytes:usize,v_row:usize,v_previous:u64)
+  v146:bool = compare.lt(v_row,v_count)
+  branch v146 record(v_snap,v_records,v_output,v_size,v_lo,v_hi,v_count,v_bytes,v_row,v_previous) copy(v_snap,v_records,v_output,v_count,v_bytes)
+block record(c_snap:readbuf,c_records:readbuf,c_output:mutbuf,c_size:u64,c_lo:u32,c_hi:u32,c_count:usize,c_bytes:usize,c_row:usize,c_previous:u64)
+  v147:u32 = call(c_snap,c_records,c_row,c_size,c_previous,c_lo,c_hi) {"function":"validate_record"}
+  v148:u32 = const() {"value":0}
+  v149:bool = compare.eq(v147,v148)
+  branch v149 advance(c_snap,c_records,c_output,c_size,c_lo,c_hi,c_count,c_bytes,c_row) failure(v147)
+block advance(a_snap:readbuf,a_records:readbuf,a_output:mutbuf,a_size:u64,a_lo:u32,a_hi:u32,a_count:usize,a_bytes:usize,a_row:usize)
+  v150:usize = const() {"value":40}
+  v151:usize = int.mul.checked(a_row,v150)
+  v152:usize = const() {"value":24}
+  v153:usize = int.add.checked(v151,v152)
+  v154:u64 = buffer.load.u64.le(a_records,v153)
+  v155:u64 = const() {"value":4}
+  v156:u64 = int.add.checked(v154,v155)
+  v157:usize = const() {"value":1}
+  v158:usize = int.add.checked(a_row,v157)
+  jump validation(a_snap,a_records,a_output,a_size,a_lo,a_hi,a_count,a_bytes,v158,v156)
+block copy(p_snap:readbuf,p_records:readbuf,p_output:mutbuf,p_count:usize,p_bytes:usize)
+  _ = buffer.copy(p_output,p_snap,p_bytes)
+  v159:usize = const() {"value":0}
+  jump writing(p_records,p_output,p_count,v159)
+block writing(o_records:readbuf,o_output:mutbuf,o_count:usize,o_row:usize)
+  v160:bool = compare.lt(o_row,o_count)
+  branch v160 write(o_records,o_output,o_count,o_row) success()
+block write(u_records:readbuf,u_output:mutbuf,u_count:usize,u_row:usize)
+  v161:usize = const() {"value":40}
+  v162:usize = int.mul.checked(u_row,v161)
+  v163:usize = const() {"value":32}
+  v164:usize = int.add.checked(v162,v163)
+  v165:u64 = buffer.load.u64.le(u_records,v164)
+  v166:u64 = const() {"value":32}
+  v167:u64 = int.shr.checked(v165,v166)
+  v168:u32 = int.cast(v167) {"mode":"wrap"}
+  v169:usize = const() {"value":4}
+  v170:usize = int.mul.checked(u_row,v169)
+  v171:u32 = call(u_output,v170,v168) {"function":"store_word"}
+  v172:usize = const() {"value":1}
+  v173:usize = int.add.checked(u_row,v172)
+  jump writing(u_records,u_output,u_count,v173)
+block failure(error:u32)
+  ret(error)
+block success()
+  v174:u32 = const() {"value":0}
+  ret(v174)
+block bad_shape()
+  v175:u32 = const() {"value":1}
+  ret(v175)
+block bad_bounds()
+  v176:u32 = const() {"value":2}
+  ret(v176)
+end

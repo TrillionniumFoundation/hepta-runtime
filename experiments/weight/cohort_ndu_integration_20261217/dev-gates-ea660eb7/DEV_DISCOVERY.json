@@ -1,0 +1,79 @@
+{
+  "schema": "hepta.runtime.dev-gate-discovery.v1",
+  "target_source_commit": "ea660eb7ab4fa0d5da88c728e6cb8288c4ef876b",
+  "utc": "2026-12-17T16:32:08.524163+00:00",
+  "configuration_changed": false,
+  "build_or_test_started": false,
+  "routes": {
+    "mac_existing_dev_alias": {
+      "transport_exit_code": 0,
+      "transport_stderr": "",
+      "result": {
+        "ssh_effective_nonsecret_fields": {
+          "user": "qianqi",
+          "hostname": "dev",
+          "port": "22"
+        },
+        "ssh_config_exit_code": 0,
+        "ssh_config_stdout_sha256": "4c6734773e13dbac1fd1fa0c72eaa2cc400b0e87a6365b7aca50a7378a6fd9b4",
+        "ssh_config_stderr": "Pseudo-terminal will not be allocated because stdin is not a terminal.\n",
+        "dev_probe": {
+          "argv": [
+            "ssh",
+            "-o",
+            "BatchMode=yes",
+            "-o",
+            "StrictHostKeyChecking=yes",
+            "-o",
+            "ConnectTimeout=8",
+            "-o",
+            "ServerAliveInterval=5",
+            "-o",
+            "ServerAliveCountMax=1",
+            "dev",
+            "python3 -B -c 'import json,os,pathlib,shutil,socket,subprocess\nhome=pathlib.Path.home()\nmem={}\np=pathlib.Path('\"'\"'/proc/meminfo'\"'\"')\nif p.is_file():\n for line in p.read_text().splitlines():\n  if line.split('\"'\"':'\"'\"',1)[0] in ['\"'\"'MemTotal'\"'\"','\"'\"'MemAvailable'\"'\"']:mem[line.split('\"'\"':'\"'\"',1)[0]]=line.split('\"'\"':'\"'\"',1)[1].strip()\ntools={}\nfor name in ['\"'\"'git'\"'\"','\"'\"'cargo'\"'\"','\"'\"'rustc'\"'\"','\"'\"'cargo-nextest'\"'\"']:tools[name]=shutil.which(name)\nroots=[home/'\"'\"'hepta-runtime'\"'\"',home/'\"'\"'HeptaRuntime'\"'\"',home/'\"'\"'projects/hepta-runtime'\"'\"',home/'\"'\"'work/hepta-runtime'\"'\"']\nprint(json.dumps({'\"'\"'host'\"'\"':socket.gethostname(),'\"'\"'home'\"'\"':str(home),'\"'\"'disk_free_bytes'\"'\"':shutil.disk_usage(home).free,'\"'\"'load'\"'\"':os.getloadavg(),'\"'\"'memory'\"'\"':mem,'\"'\"'tools'\"'\"':tools,'\"'\"'known_source_roots'\"'\"':[str(p) for p in roots if p.is_dir()],'\"'\"'rust_1_95_installed'\"'\"':(home/'\"'\"'.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo'\"'\"').is_file()}))\n'"
+          ],
+          "exit_code": 255,
+          "stdout": "",
+          "stderr": "ssh: Could not resolve hostname dev: nodename nor servname provided, or not known\n"
+        }
+      },
+      "stdout_sha256": "f555d29ee2b2a88cd8741eeca263baceefac07fe28c4bf38ab927b8cd00a7d0b"
+    },
+    "rog_existing_dev_alias": {
+      "transport_exit_code": 0,
+      "transport_stderr": "",
+      "result": {
+        "ssh_effective_nonsecret_fields": {
+          "user": "qian-qi",
+          "hostname": "dev",
+          "port": "22"
+        },
+        "ssh_config_exit_code": 0,
+        "ssh_config_stdout_sha256": "81cf9a85a8b99fc8e55462ee01fa37d8461a035859990dda107be2ae4affd60a",
+        "ssh_config_stderr": "Pseudo-terminal will not be allocated because stdin is not a terminal.\n",
+        "dev_probe": {
+          "argv": [
+            "ssh",
+            "-o",
+            "BatchMode=yes",
+            "-o",
+            "StrictHostKeyChecking=yes",
+            "-o",
+            "ConnectTimeout=8",
+            "-o",
+            "ServerAliveInterval=5",
+            "-o",
+            "ServerAliveCountMax=1",
+            "dev",
+            "python3 -B -c 'import json,os,pathlib,shutil,socket,subprocess\nhome=pathlib.Path.home()\nmem={}\np=pathlib.Path('\"'\"'/proc/meminfo'\"'\"')\nif p.is_file():\n for line in p.read_text().splitlines():\n  if line.split('\"'\"':'\"'\"',1)[0] in ['\"'\"'MemTotal'\"'\"','\"'\"'MemAvailable'\"'\"']:mem[line.split('\"'\"':'\"'\"',1)[0]]=line.split('\"'\"':'\"'\"',1)[1].strip()\ntools={}\nfor name in ['\"'\"'git'\"'\"','\"'\"'cargo'\"'\"','\"'\"'rustc'\"'\"','\"'\"'cargo-nextest'\"'\"']:tools[name]=shutil.which(name)\nroots=[home/'\"'\"'hepta-runtime'\"'\"',home/'\"'\"'HeptaRuntime'\"'\"',home/'\"'\"'projects/hepta-runtime'\"'\"',home/'\"'\"'work/hepta-runtime'\"'\"']\nprint(json.dumps({'\"'\"'host'\"'\"':socket.gethostname(),'\"'\"'home'\"'\"':str(home),'\"'\"'disk_free_bytes'\"'\"':shutil.disk_usage(home).free,'\"'\"'load'\"'\"':os.getloadavg(),'\"'\"'memory'\"'\"':mem,'\"'\"'tools'\"'\"':tools,'\"'\"'known_source_roots'\"'\"':[str(p) for p in roots if p.is_dir()],'\"'\"'rust_1_95_installed'\"'\"':(home/'\"'\"'.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo'\"'\"').is_file()}))\n'"
+          ],
+          "exit_code": 255,
+          "stdout": "",
+          "stderr": "ssh: Could not resolve hostname dev: Temporary failure in name resolution\n"
+        }
+      },
+      "stdout_sha256": "35ce2d90a8d538e4d40f2cfbeff964e80d5606e3666330b09836c07f9817d839"
+    }
+  }
+}

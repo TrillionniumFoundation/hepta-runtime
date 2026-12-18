@@ -1,0 +1,162 @@
+{
+  "additional_ci_gates_pending": [
+    "exact-head and prospective-merge lanes",
+    "descriptor-relative file safety",
+    "frozen REA mapping and evidence",
+    "control-plane and Python regressions",
+    "shipped release binaries/examples and controlled parser/MCP gates"
+  ],
+  "assembled_utc": "2026-12-17T16:23:41.347194+00:00",
+  "cargo_lock_sha256": "1509860cac0e7f26e6a845edfec1c87ae3bd92380ecaa357457e5263e861d631",
+  "complete_evidence": {
+    "archive_filename": "Hepta_Cohort_Campaign_Native_Qualification_v4_20261217.tar.gz",
+    "bytes": 8286141,
+    "files": 302,
+    "manifest_sha256": "565fc34ea29fb3df54a3928e3de5584e16e44b0fe36ac4432fa404ee33d83780",
+    "sha256": "ba28c6041712587f4635925d1d6cd14d8789d0ce9def75a08eb4f7ee2dd6a935"
+  },
+  "files": [
+    {
+      "base_sha256": "bcd980791809c3676b89849bb3dd9f14ded498d7e0ea9137269af97c186214a6",
+      "bytes": 26822,
+      "new_sha256": "e3725d037e4ef0168931f2d9c7eb59762fb6adcf0fa554eb3d30641b46345180",
+      "path": "src/mcp/weight_artifact_cohort.rs"
+    },
+    {
+      "base_sha256": "d5ad4c0a2b7256cd78dc757da87194fc0b51b95ce384b7aac157dfe9e8f91cbd",
+      "bytes": 22328,
+      "new_sha256": "aa8cb35be03767e41302c6cac2484625ccf7ef378472e293a7e2c579db7123a1",
+      "path": "src/mcp/weight_artifact_cohort_tests.rs"
+    },
+    {
+      "base_sha256": null,
+      "bytes": 2423,
+      "new_sha256": "f8dd18eaef523700a16aece09c89795eb092ff1d18436ef71d4a7654c385a1d5",
+      "path": "examples/weight_cohort_research_owner.rs"
+    },
+    {
+      "base_sha256": null,
+      "bytes": 16608,
+      "new_sha256": "91153e373857cd249171cc4b4209277250a7d07bf5ea63fc30243e07c3a5e42c",
+      "path": "workers/weight/weight_runtime/cohort_campaign.py"
+    },
+    {
+      "base_sha256": null,
+      "bytes": 3269,
+      "new_sha256": "b1b4af87d0c1615d1c602d5d9c98b4e24339fe177d5d3149a711fbf0de9e79a8",
+      "path": "workers/weight/weight_runtime/cohort_episode_fixture.py"
+    }
+  ],
+  "full_hia_cohort_owner": false,
+  "full_release_gates_pending": [
+    "cargo +1.95.0 fmt --all -- --check",
+    "cargo +1.95.0 check --locked --all-targets --all-features",
+    "cargo +1.95.0 check --locked --all-targets --no-default-features",
+    "cargo +1.95.0 clippy --locked --all-targets --all-features -- -D warnings",
+    "cargo +1.95.0 clippy --locked --all-targets --no-default-features -- -D warnings",
+    "cargo +1.95.0 nextest run --locked --all-targets --all-features --test-threads 1 --retries 0 --no-fail-fast",
+    "cargo +1.95.0 nextest run --locked --all-targets --no-default-features --test-threads 1 --retries 0 --no-fail-fast",
+    "cargo +1.95.0 build --locked --all-features --release --bins --examples"
+  ],
+  "hia_image_sha256": "6b364aeda8469bb1c5d7f6cc60177af93bd32bf82cb5deffcf6fd234f4213d18",
+  "independent_review": "INDEPENDENT_REVIEW.md",
+  "integration": {
+    "checkpoint_parses": 769,
+    "complete_policy_episodes": 768,
+    "draw_attempts": 385,
+    "f32_forwards": 1024,
+    "grouped_checks": 8,
+    "hia_calls": 3,
+    "hia_results": [
+      1,
+      0,
+      0
+    ],
+    "original_alpha_slots": 4,
+    "owner_calls": 46,
+    "paired_episode_comparisons": 384,
+    "protocol": {
+      "bytes": 2582,
+      "path": "evidence/qualification-v4/QUALIFICATION_PROTOCOL_FROZEN.json",
+      "sha256": "9730d71d1ab3720aa56f1b43080d31f2f2d02a78e10c1adc2da115f0c675c082"
+    },
+    "record": {
+      "bytes": 2125,
+      "path": "evidence/INTEGRATION_EXECUTION_RESULT_V4.json",
+      "sha256": "be0a7311fadc9cbb1ee90968539792774ca92cd19f4f2563444daf9508145894"
+    },
+    "result": {
+      "bytes": 32175,
+      "path": "evidence/qualification-v4/QUALIFICATION_RESULT.json",
+      "sha256": "64bd5f96ba80f533cc0450953e6ca2fa52ea9ebaab038e7ab953fd8ed36f4de2"
+    },
+    "synthetic_seeds": 384,
+    "unknown_slots": 1,
+    "wall_seconds_including_subprocesses": 1.774337889160961
+  },
+  "limits": {
+    "generic_checkpoint_support": false,
+    "native_subject_snapshot_bytes": 67108864,
+    "real_hepta_neuron_episode_provider": false,
+    "registered_provider": "synthetic_two_step_f32_v1; exact six-parameter F32 map; <=8192 serialized bytes",
+    "streaming_checkpoint_interface": false
+  },
+  "new_alpha_ledger_created": false,
+  "nextest_version_required": "0.9.137",
+  "old_pending_journal_migration_authorized": false,
+  "original_cohort_fingerprint_changes": true,
+  "patch_sha256": "c46a71fb2053a05ea851b208025fab72400aadfb77165d6e934c0075a4f7a71a",
+  "prior_failures_retained": [
+    "missing three pinned include fixtures",
+    "6 GiB one-codegen-unit test LLVM allocation failure",
+    "hard-linked Cargo executable refused",
+    "missing private rea-model-worker forwarding",
+    "old Mac tarfile extractall filter unsupported; exclusive validated extraction used"
+  ],
+  "production_activated": false,
+  "public_mcp_registered": false,
+  "qualification_driver_sha256": "afecb68e704d86009aa412c0b1a78f9cdc8f5701c08bb1d163281f978e3a6617",
+  "real_model_quality_verified": false,
+  "rust_owner_binary_sha256": "22cc30d809b8c167d3681e7748915d01cbbb814291b5fc09831ac525f4f11a83",
+  "rustfmt": {
+    "copyright_and_module_docs_checked": true,
+    "final_example_record": {
+      "bytes": 3016,
+      "path": "evidence/INTEGRATION_EXECUTION_RESULT_V3.json",
+      "sha256": "fce8e22f507666c8609d88a7b4905b70066c7269d26fb8960581d0bf1343554c"
+    },
+    "initial_record": {
+      "bytes": 3434,
+      "path": "evidence/BUILD_RESULT.json",
+      "sha256": "ef7cccf09a21c732496ae13b7b99984148473ee2bfaa691690afe5c214a3414a"
+    },
+    "repository_wide_fmt_check_executed": false,
+    "three_rust_files_formatted": true
+  },
+  "schema": "hepta.weight.cohort-campaign-scoped-qualification.v1",
+  "scientific_holdout_used": false,
+  "source_base": "8d2cb6168d03ab03a3a0fc525342efef29c478e8",
+  "status": "research_scoped_verified_full_release_pending",
+  "subject_tests": {
+    "filtered_out": 2770,
+    "passed": 2,
+    "record": {
+      "bytes": 2185,
+      "path": "evidence/INTEGRATION_EXECUTION_RESULT_V2.json",
+      "sha256": "e55156ebecd5244c994f195f664feb09e4f7cfec413bd599554247509957a388"
+    },
+    "scope": "two research_subject_ tests only; no default features; one test thread",
+    "stdout": {
+      "bytes": 350,
+      "path": "evidence/subject-tests-resource-bounded-v3.stdout.log",
+      "sha256": "2de7efed884c202ee2b880e4f55480f696a465edf52aacff2b27a90146603c3f"
+    }
+  },
+  "trust_boundary": {
+    "fixed_seed_run_has_no_independence_claim": true,
+    "outcome_authentication": "not provided",
+    "profile": "operator-trusted installation",
+    "same_uid_information_isolation": "not provided",
+    "statistical_admission_authority": "not provided"
+  }
+}

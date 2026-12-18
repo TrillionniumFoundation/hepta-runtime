@@ -1,0 +1,27 @@
+{
+  "schema": "hepta.hia-f32-campaign-installation-independent-source-review.v1",
+  "source_sha256": "1ae975786e91b0efaa21c701f1ee7e39515e4c73100cae2ed1cfc9e9637e4929",
+  "qualifier_sha256": "82b3f2852b9410e6654be4d6b430eeb223410c9139fc2c25740dbc80f4453f3b",
+  "source_freeze_sha256": "4163a3902dc4020e68cd7776b72143e813b0a3d3275a88e9e65d54da76b270ce",
+  "original_adapter_sha256": "91153e373857cd249171cc4b4209277250a7d07bf5ea63fc30243e07c3a5e42c",
+  "all_eight_source_freeze_pins_independently_matched": true,
+  "disposition": "Source review PASS; no blocker found. No qualification or owner invocation performed by reviewer.",
+  "findings": [
+    "Only _verify_owner and owner_call command construction change. The original Campaign, alpha slot owner, subject verification, unknown-response classification and normal nonpass restoration code remain unchanged.",
+    "Old owner profile selects exactly binary/config argv. Optional typed HIA installation selects exactly binary/config/profile/profile_sha256/artifact argv. Arbitrary argv is rejected.",
+    "Nested installation and native profile fields are exact-set checked; schema, ABI, caps, lowercase digests, exact integer u32 finite bounds and ordered F32 numeric rank (including signed zeros) are checked. Kernel SHA must match both installed artifact and native profile.",
+    "Frozen on-disk profile is compared with in-memory profile before each owner call and after its return. The native Rust owner independently validates/retains the admitted profile and sealed ELF.",
+    "Planned qualification has one fixed synthetic negative candidate, original one-slot Campaign, 128 fixed seed pairs, one old HIA statistical gate rejection, and same-kernel native reverse/readback. It is software integration qualification only."
+  ],
+  "compatibility_and_recovery_boundaries": [
+    "Two-argv installation schema remains supported, but the adapter source itself participates in Campaign closure identity. Reconciliation of existing v4 Campaign plans/slots requires the original Python closure plus original owner/profile; new source does not transparently reinterpret old slots.",
+    "Old native journal implementation identity likewise requires the original binary. New HIA identity changes cannot replay a conflicting request.",
+    "Normal returned nonpass plus stable subject executes restore. Escaping Campaign/readback errors still have no generic finally rollback. Unknown replies must reconcile the original request and original profile/kernel; absence of a returned result is not rollback proof.",
+    "Outer 180-second qualification supervisor, if it kills an in-flight owner, can leave unknown outcome. The fixed successful fixture cannot establish crash/timeout rollback.",
+    "No production registration, new alpha ledger, model-quality admission or scientific entropy is introduced by this patch."
+  ],
+  "minor_nonblocking_note": "owner_call retains an unused local owner after changing argv construction; optional lint cleanup would require a new source identity, not a scientific retest.",
+  "reviewer_native_calls": 0,
+  "reviewer_actor_calls": 0,
+  "reviewer_entropy_calls": 0
+}
