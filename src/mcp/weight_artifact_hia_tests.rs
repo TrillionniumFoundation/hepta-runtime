@@ -68,6 +68,133 @@ fn frame_preserves_exact_raw_words_and_original_total_cap() {
 	assert!(frame(&[change], MAX_MODEL + 1).is_err());
 }
 
+// Admission rule mirrors Hepta native_mapping_identity.verify_loaded_symbols
+// at 0e494f6ef72109fd58cd4db07af5b072f92d1dfe (blob
+// 539c1c045803e185e925f48d7e9f2b816ea1dccd). The Python owner cannot
+// inspect a Rust process's entry, so this check stays inside the existing
+// test-only Rust loader. It adds no executable loader or production selector.
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+fn verify_qualification_entry_mapping(
+	file: &std::fs::File,
+	address: usize,
+	size: u64,
+) -> Result<()> {
+	use anyhow::Context;
+	use std::io::Read;
+	use std::os::fd::AsRawFd;
+	use std::os::unix::fs::MetadataExt;
+
+	const MAX_MAPS: u64 = 16 * 1024 * 1024;
+	let required = libc::F_SEAL_WRITE | libc::F_SEAL_GROW | libc::F_SEAL_SHRINK | libc::F_SEAL_SEAL;
+	let before = file.metadata()?;
+	let seals = unsafe { libc::fcntl(file.as_raw_fd(), libc::F_GET_SEALS) };
+	if address == 0
+		|| size == 0
+		|| !before.is_file()
+		|| before.len() != size
+		|| seals < 0
+		|| seals & required != required
+	{
+		bail!("qualification entry lacks its exact sealed file object");
+	}
+	let mut raw = Vec::new();
+	std::fs::File::open("/proc/self/maps")?
+		.take(MAX_MAPS + 1)
+		.read_to_end(&mut raw)?;
+	if raw.len() as u64 > MAX_MAPS {
+		bail!("qualification mapping inventory exceeds its bound");
+	}
+	let mut matches = 0_u32;
+	for line in raw
+		.split(|byte| *byte == b'\n')
+		.filter(|line| !line.is_empty())
+	{
+		// Parse only the kernel fields; mapped pathnames need not be UTF-8.
+		let fields = line
+			.split(|byte| byte.is_ascii_whitespace())
+			.filter(|word| !word.is_empty())
+			.take(5)
+			.collect::<Vec<_>>();
+		if fields.len() != 5 {
+			bail!("qualification mapping record is incomplete");
+		}
+		let range = std::str::from_utf8(fields[0])?;
+		let (lower, upper) = range
+			.split_once('-')
+			.context("qualification mapping range is invalid")?;
+		let lower = u64::from_str_radix(lower, 16)?;
+		let upper = u64::from_str_radix(upper, 16)?;
+		let offset = u64::from_str_radix(std::str::from_utf8(fields[2])?, 16)?;
+		let device = std::str::from_utf8(fields[3])?;
+		let (major, minor) = device
+			.split_once(':')
+			.context("qualification mapping device is invalid")?;
+		let major = u64::from_str_radix(major, 16)?;
+		let minor = u64::from_str_radix(minor, 16)?;
+		let inode = std::str::from_utf8(fields[4])?.parse::<u64>()?;
+		if lower >= upper {
+			bail!("qualification mapping interval is empty or reversed");
+		}
+		let address = address as u64;
+		if lower <= address && address < upper {
+			if fields[1] != b"r-xp" {
+				bail!("qualification entry is not in a private nonwritable executable mapping");
+			}
+			if major != libc::major(before.dev()) as u64
+				|| minor != libc::minor(before.dev()) as u64
+				|| inode != before.ino()
+			{
+				bail!("qualification entry maps a different sealed file object");
+			}
+			let at = offset
+				.checked_add(address - lower)
+				.context("qualification mapped file offset overflow")?;
+			if at >= size {
+				bail!("qualification entry lies outside the sealed image bytes");
+			}
+			matches = matches
+				.checked_add(1)
+				.context("qualification entry mapping count overflow")?;
+		}
+	}
+	let after = file.metadata()?;
+	let seals_after = unsafe { libc::fcntl(file.as_raw_fd(), libc::F_GET_SEALS) };
+	if matches != 1
+		|| (before.dev(), before.ino(), before.len()) != (after.dev(), after.ino(), after.len())
+		|| seals_after < 0
+		|| seals_after & required != required
+	{
+		bail!("qualification entry has no unique retained sealed executable mapping");
+	}
+	Ok(())
+}
+
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+#[test]
+fn qualification_mapping_refuses_an_entry_from_another_file_object() {
+	use std::io::Write;
+	use std::os::fd::{AsRawFd, FromRawFd};
+
+	let name = std::ffi::CString::new("hepta-weight-mapping-refusal").unwrap();
+	let fd =
+		unsafe { libc::memfd_create(name.as_ptr(), libc::MFD_CLOEXEC | libc::MFD_ALLOW_SEALING) };
+	assert!(fd >= 0, "mapping refusal control requires Linux memfd");
+	let mut file = unsafe { std::fs::File::from_raw_fd(fd) };
+	file.write_all(b"scope000").unwrap();
+	let required = libc::F_SEAL_WRITE | libc::F_SEAL_GROW | libc::F_SEAL_SHRINK | libc::F_SEAL_SEAL;
+	assert_eq!(
+		unsafe { libc::fcntl(file.as_raw_fd(), libc::F_ADD_SEALS, required) },
+		0
+	);
+	// Inspect a real function's mapping, without calling it through this lease.
+	let address = libc::getpid as *const () as usize;
+	let error = verify_qualification_entry_mapping(&file, address, 8).unwrap_err();
+	assert!(
+		error.to_string().contains("different sealed file object"),
+		"unexpected mapping refusal: {error:#}"
+	);
+}
+
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 pub(super) fn qualification_image() -> Result<NativeTransform> {
 	use std::ffi::CString;
@@ -91,6 +218,7 @@ pub(super) fn qualification_image() -> Result<NativeTransform> {
 		binding: ImageBinding,
 		file: File,
 		handle: usize,
+		entry_address: usize,
 		size: u64,
 	}
 
@@ -107,7 +235,7 @@ pub(super) fn qualification_image() -> Result<NativeTransform> {
 			{
 				bail!("actual qualification image lost immutable custody");
 			}
-			Ok(())
+			verify_qualification_entry_mapping(&self.file, self.entry_address, self.size)
 		}
 	}
 
@@ -191,6 +319,7 @@ pub(super) fn qualification_image() -> Result<NativeTransform> {
 		binding: manifest.binding.clone(),
 		file,
 		handle: handle as usize,
+		entry_address: address as usize,
 		size: image.len() as u64,
 	});
 	// This is an opt-in fixture loader, not production image admission.
