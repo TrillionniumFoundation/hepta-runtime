@@ -2580,6 +2580,20 @@ mod private_directory_tests;
 
 const START_CODE: &str = r#"
 import fcntl, json, os, pathlib, shutil, subprocess, sys, time
+
+def inline_runner_argument(source):
+    # The argument budget includes the terminating NUL byte.
+    limit = 128 * 1024
+    if len(source.encode("utf-8")) + 1 <= limit:
+        return source
+    import base64, zlib
+    encoded = base64.b64encode(zlib.compress(source.encode("utf-8"), 9)).decode("ascii")
+    argument = ("import base64,zlib;exec(compile(zlib.decompress(base64.b64decode("
+        + repr(encoded) + ")), '<string>', 'exec', dont_inherit=True, optimize=0))")
+    if len(argument.encode("utf-8")) + 1 > limit:
+        raise SystemExit("trusted inline runner exceeds the original argument byte limit")
+    return argument
+
 req = json.load(sys.stdin)
 hia_original_terminal = None
 if req.get("hia_worker_terminal") is not None:
@@ -3563,6 +3577,7 @@ if hia_original_terminal is not None:
 if req.get("hia_worker_release") is not None:
     runner = HIA_WORKER_ENTRY_SOURCE + "\n" + HIA_WORKER_TERMINAL_SOURCE + "\n" + runner
 runner = REMOTE_DIRECTORY_SOURCE + "\n" + runner
+runner_argument = inline_runner_argument(runner)
 stage_file("runner.py", runner.encode("utf-8"), 0o700)
 info = os.fstat(_hepta_directory_pins[-1])
 binding = json.dumps({"device":info.st_dev,"inode":info.st_ino,"job_id":req["job_id"],"launch_nonce":req["launch_nonce"],"request_fingerprint":req["request_fingerprint"]}, sort_keys=True)
@@ -3593,7 +3608,7 @@ if not req.get("allow_job_network", False):
     cmd += ["--property", "PrivateNetwork=yes", "--property", "RestrictAddressFamilies=AF_UNIX AF_NETLINK"]
 # Execute the trusted source inline. A renamed shared ancestor must never
 # redirect the interpreter into an unverified replacement runner.py.
-cmd += ["--", sys.executable, "-I", "-S", "-c", runner, req["job_dir"], binding, "systemd"]
+cmd += ["--", sys.executable, "-I", "-S", "-c", runner_argument, req["job_dir"], binding, "systemd"]
 if req.get("platform", "linux") == "linux" and shutil.which("systemd-run"):
     result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
 else:
@@ -3612,7 +3627,7 @@ else:
     if req.get("cpu_quota_percent") or req.get("memory_max_bytes"):
         raise SystemExit("detached backend cannot enforce requested CPU/memory limits")
     process = subprocess.Popen(
-        [sys.executable, "-I", "-S", "-c", runner, req["job_dir"], binding, "detached"],
+        [sys.executable, "-I", "-S", "-c", runner_argument, req["job_dir"], binding, "detached"],
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
@@ -5082,10 +5097,16 @@ pub async fn cancel_job(params: ProcessCancelParams) -> Result<String> {
 const RETIREMENT_LEGACY_START_SHA256: &str =
 	"b4a01e3fb1f7f24b174948d804dab7857e339900d36f29436e1023750166c2ec";
 const RETIREMENT_CURRENT_START_SHA256: &str =
-	"56faef6410ed49b4a9b96af6ef7617b17627c0f1f7cd1929bce72dfd8706e40e";
+	"e7553bc03e50bef586c6d21e3a67640312b768f1cda9f6224decdf5ee64ca167";
 const RETIREMENT_CURRENT_CLOSURE_SHA256: &str =
-	"b4101151e5e7a6ddba79cfd8e87746d79cc47c010a0c3b28e06edb46b4adb63e";
+	"b0687ba1388094a5e90977dd5d189d7ce7f4acd765da25aa3effb8358f15b79c";
 const RETIREMENT_CURRENT_PROFILE: &str = "hepta.launch-retirement-qualified-helpers.v2";
+// Retained v2 fences preserve their qualified consumer identity. These pins
+// authorize only re-sync of an existing fence, never new management requests.
+const RETIREMENT_PREVIOUS_START_SHA256: &str =
+	"56faef6410ed49b4a9b96af6ef7617b17627c0f1f7cd1929bce72dfd8706e40e";
+const RETIREMENT_PREVIOUS_CLOSURE_SHA256: &str =
+	"b4101151e5e7a6ddba79cfd8e87746d79cc47c010a0c3b28e06edb46b4adb63e";
 
 fn retirement_digest_hex(bytes: &[u8]) -> String {
 	let mut hex = String::with_capacity(64);
@@ -5192,11 +5213,17 @@ fn retain_retirement_outcome(record: &JobRecord, remote: Result<Value>) -> Value
 			}
 		}
 		if let Ok(ack) = serde_json::from_value::<QualifiedRetirementAck>(value.clone()) {
+			let start = ack.qualified_current_start_helper_sha256.as_str();
+			let closure = ack.qualified_current_start_closure_sha256.as_str();
+			let current = start == RETIREMENT_CURRENT_START_SHA256
+				&& closure == RETIREMENT_CURRENT_CLOSURE_SHA256;
+			let retained_previous = ack.reused_retirement
+				&& start == RETIREMENT_PREVIOUS_START_SHA256
+				&& closure == RETIREMENT_PREVIOUS_CLOSURE_SHA256;
 			if ack.schema == "hepta.process-retire-unobserved-result.v2"
 				&& ack.retirement_profile == RETIREMENT_CURRENT_PROFILE
-				&& ack.qualified_current_start_helper_sha256 == RETIREMENT_CURRENT_START_SHA256
 				&& ack.qualified_legacy_start_helper_sha256 == RETIREMENT_LEGACY_START_SHA256
-				&& ack.qualified_current_start_closure_sha256 == RETIREMENT_CURRENT_CLOSURE_SHA256
+				&& (current || retained_previous)
 				&& ack.matches_original(record)
 			{
 				return value;
@@ -5667,3 +5694,7 @@ mod record_read_bench;
 #[cfg(test)]
 #[path = "jobs_retirement_tests.rs"]
 mod retirement_tests;
+
+#[cfg(all(test, unix))]
+#[path = "jobs_inline_argument_tests.rs"]
+mod inline_argument_tests;

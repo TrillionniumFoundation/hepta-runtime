@@ -20,8 +20,8 @@ RETIREMENT_HELPER_SHA256 = "b4a01e3fb1f7f24b174948d804dab7857e339900d36f29436e10
 RETIREMENT_CURRENT_SCHEMA = "hepta.remote-launch-retirement.v2"
 RETIREMENT_CURRENT_RESULT_SCHEMA = "hepta.process-retire-unobserved-result.v2"
 RETIREMENT_CURRENT_PROFILE = "hepta.launch-retirement-qualified-helpers.v2"
-RETIREMENT_CURRENT_HELPER_SHA256 = "56faef6410ed49b4a9b96af6ef7617b17627c0f1f7cd1929bce72dfd8706e40e"
-RETIREMENT_CURRENT_CLOSURE_SHA256 = "b4101151e5e7a6ddba79cfd8e87746d79cc47c010a0c3b28e06edb46b4adb63e"
+RETIREMENT_CURRENT_HELPER_SHA256 = "e7553bc03e50bef586c6d21e3a67640312b768f1cda9f6224decdf5ee64ca167"
+RETIREMENT_CURRENT_CLOSURE_SHA256 = "b0687ba1388094a5e90977dd5d189d7ce7f4acd765da25aa3effb8358f15b79c"
 RETIREMENT_MAX_BYTES = 8192
 _RETIREMENT_BINDING_KEYS = ("job_id", "job_dir", "unit", "request_digest")
 _RETIREMENT_RECORD_KEYS = frozenset({
@@ -39,17 +39,27 @@ _RETIREMENT_CURRENT_QUALIFICATION = {
     "qualified_legacy_start_helper_sha256": RETIREMENT_HELPER_SHA256,
     "qualified_current_start_closure_sha256": RETIREMENT_CURRENT_CLOSURE_SHA256,
 }
+# The prior qualified v2 consumer is accepted only on an existing immutable
+# fence. Current management requests cannot mint new fences under this tuple.
+_RETIREMENT_PREVIOUS_QUALIFICATION = {
+    "retirement_profile": "hepta.launch-retirement-qualified-helpers.v2",
+    "qualified_current_start_helper_sha256": "56faef6410ed49b4a9b96af6ef7617b17627c0f1f7cd1929bce72dfd8706e40e",
+    "qualified_legacy_start_helper_sha256": RETIREMENT_HELPER_SHA256,
+    "qualified_current_start_closure_sha256": "b4101151e5e7a6ddba79cfd8e87746d79cc47c010a0c3b28e06edb46b4adb63e",
+}
 _RETIREMENT_CURRENT_RECORD_KEYS = (
     _RETIREMENT_RECORD_KEYS - {"old_start_helper_sha256"}
 ) | frozenset(_RETIREMENT_CURRENT_QUALIFICATION)
 
 
-def _retirement_qualification(value):
+def _retirement_qualification(value, retained=False):
     if value.get("retirement_profile") == RETIREMENT_CURRENT_PROFILE:
-        if any(value.get(key) != expected
-               for key, expected in _RETIREMENT_CURRENT_QUALIFICATION.items()):
-            _retirement_fail("RETIREMENT_CURRENT_QUALIFICATION_REQUIRED")
-        return dict(_RETIREMENT_CURRENT_QUALIFICATION)
+        qualification = {key: value.get(key) for key in _RETIREMENT_CURRENT_QUALIFICATION}
+        if qualification == _RETIREMENT_CURRENT_QUALIFICATION:
+            return dict(qualification)
+        if retained and qualification == _RETIREMENT_PREVIOUS_QUALIFICATION:
+            return dict(qualification)
+        _retirement_fail("RETIREMENT_CURRENT_QUALIFICATION_REQUIRED")
     if value.get("old_start_helper_sha256") == RETIREMENT_HELPER_SHA256:
         return {"old_start_helper_sha256": RETIREMENT_HELPER_SHA256}
     _retirement_fail("RETIREMENT_QUALIFIED_HELPER_REQUIRED")
@@ -229,7 +239,7 @@ def _retirement_read_fence(query, lock_fd):
             _retirement_fail("RETIREMENT_FENCE_SCHEMA")
         if set(fence) != keys:
             _retirement_fail("RETIREMENT_FENCE_SCHEMA")
-        _retirement_qualification(fence)
+        _retirement_qualification(fence, retained=True)
         if any(fence.get(key) != query.get(key) for key in _RETIREMENT_BINDING_KEYS):
             _retirement_fail("RETIREMENT_FENCE_IDENTITY")
         if (fence["backend"] != "retired_unobserved"
@@ -275,7 +285,7 @@ def _retirement_projection(fence, raw, reused, durable):
         "fence_sha256": hashlib.sha256(raw).hexdigest(),
         "fence_bytes": len(raw),
         "created_unix_ms": fence["created_unix_ms"],
-        **_retirement_qualification(fence),
+        **_retirement_qualification(fence, retained=True),
         "directory_identity": fence["directory_identity"],
         "launch_lock_identity": fence["launch_lock_identity"],
         "retirement_observed_unix_ms": int(time.time() * 1000),
