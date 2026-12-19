@@ -1,9 +1,11 @@
 # Unobserved-launch retirement compatibility
 
 This change restores the deployed `process_retire_unobserved` API while retaining
-current launch, Worker, cancellation, and observation code. Existing v1 fences
-keep their original bytes. New publications use a separately qualified v2
-profile. Both versions keep historical execution and business effects unknown.
+current launch, Worker, cancellation, and observation code. Existing v1 and
+profile-v2 fences keep their original bytes. New management requests name the
+current compiled-closure profile v3; its wire fence/result schemas remain v2.
+All profiles keep historical execution and business effects unknown. The current
+source requires its own execution gates before any release qualification.
 
 ## Exact recovered source
 
@@ -56,21 +58,25 @@ tests. Recovered manifests and inputs do not constitute a new Rust execution.
 
 ## Version and identity rules
 
-| Property | Existing v1 fence | New v2 fence |
-| --- | --- | --- |
-| Fence schema | `hepta.remote-launch-retirement.v1` | `hepta.remote-launch-retirement.v2` |
-| Result schema | `hepta.process-retire-unobserved-result.v1` | `hepta.process-retire-unobserved-result.v2` |
-| Original helper field | `old_start_helper_sha256`, original `b4a01e3…` | Absent |
-| Qualification fields | No new fields | Current helper, legacy helper, current closure, profile |
-| Management reconciliation | Revalidate and fsync the same bytes and inode | Revalidate and fsync the same bytes and inode |
-| Historical job producer | Never inferred | Never inferred |
+| Property | Existing v1 fence | Retained profile v2 | New profile v3 |
+| --- | --- | --- | --- |
+| Fence schema | `hepta.remote-launch-retirement.v1` | `hepta.remote-launch-retirement.v2` | `hepta.remote-launch-retirement.v2` |
+| Result schema | `hepta.process-retire-unobserved-result.v1` | `hepta.process-retire-unobserved-result.v2` | `hepta.process-retire-unobserved-result.v2` |
+| Original helper field | `old_start_helper_sha256`, original `b4a01e3…` | Absent | Absent |
+| Qualification fields | No new fields | Exact original v2 tuple | Exact current v3 tuple |
+| Management reconciliation | Same bytes and inode | Same bytes and inode | Same bytes and inode |
+| New registered management publication | Refused | Refused | Current v3 only |
+| Historical job producer | Never inferred | Never inferred | Never inferred |
 
 The v2 profile `hepta.launch-retirement-qualified-helpers.v2` describes the exact
 launch consumers against which the fence refusal contract was checked. It does
 not identify which helper created an uncertain historical job. No helper field
 is retroactively inserted into `JobRecord`, and a v1 fence is never rewritten as
-v2. The current entry submits only a v2 management query. A returned v1 ACK must
-therefore have `reused_retirement: true`; a fresh v1 ACK is a protocol mismatch.
+v2. The current entry submits only a profile-v3 management query. Returned v1
+and retained profile-v2 ACKs must have `reused_retirement: true`; a fresh ACK
+with either historical identity is a protocol mismatch. Retained profile-v2
+management input is refused before creating the job namespace. A current v3
+query can re-observe and fsync an existing exact v2 fence without rewriting it.
 
 Each version has a separate closed Rust ACK decoder and a closed Python fence
 key set. Mixed, missing, extra, or ill-typed fields remain unknown. Original
@@ -82,16 +88,16 @@ Status/read still report `authority_scope: current_fence_only`, unknown history,
 no historical output, and no durable management-publication claim. A read does
 not perform management fsync barriers. Nonzero historical log cursors refuse.
 
-## Qualified compiled closure
+## Retained profile-v2 compiled closure
 
 The exact old START is 43190 bytes, SHA256
 `b4a01e3fb1f7f24b174948d804dab7857e339900d36f29436e1023750166c2ec`.
-Current START is 52220 bytes, SHA256
+The START retained by profile v2 is 52220 bytes, SHA256
 `56faef6410ed49b4a9b96af6ef7617b17627c0f1f7cd1929bce72dfd8706e40e`.
-This patch changes neither. Replacing the old fingerprint in existing fences
-would lose their original meaning, so current authorization is checked separately.
+These historical fingerprints retain their original meaning. Current source
+admission is separate; its new transport is described below.
 
-The complete current closure digest is
+The complete retained profile-v2 closure digest is
 `b4101151e5e7a6ddba79cfd8e87746d79cc47c010a0c3b28e06edb46b4adb63e`.
 Framing: UTF-8 `hepta.launch-retirement-compiled-closure.v2`, one NUL, then each
 key and source in the following key order, with each UTF-8 byte string preceded
@@ -110,12 +116,55 @@ members refuse management before remote submission.
 | `worker_entry` | `hia_worker_entry.py` | 26939 | `0d05d6ab8c6b78512e0de7105a48d82fd34fc147342e5e30e309b01564deef0a` |
 | `worker_terminal` | `hia_worker_terminal.py` | 17537 | `a86957f5c0e77ffd80cd461bd5f134d7e817a4a8262b20dbb58e7042728f4444` |
 
-Current terminal setup before the lock imports the frozen modules and creates
+The retained terminal setup before the lock imports the frozen modules and creates
 definitions; the keeper starts after the request/fence check. The exact closure
 is also executed under an observation hook that refuses subprocess/fork/exec,
 socket creation, or workload-file writes before the expected fence refusal.
 Opening and wrapping the original launch lock is permitted only for its actual
 inode. This qualifies these bytes, not future edits to a closure member.
+
+## Current profile-v3 source admission
+
+At immutable Runtime commit
+`535e303af8bb2cfcfab84a37d7c3cfdcdc5ab066`, the Worker entry gained a
+read-only failed-constructor diagnostic, but the declared retirement closure
+still named profile v2. Replacing only that entry with its original 26939 bytes
+reconstructs the exact retained `b4101151…` digest. The actual nine-component
+535 closure is `637746b57959d58eb1a1b83bb0bf138a3a03707e9d560a49aef27c95aa4d581b`;
+it is not accepted as the historical v2 qualification.
+
+The new `hepta.launch-retirement-qualified-helpers.v3` profile binds all nine
+current components, retaining the same length-framed closure algorithm. Seven
+members in the retained table above remain byte-identical. The changed members
+are:
+
+| Key | Bytes | SHA256 |
+| --- | ---: | --- |
+| `start` | 56319 | `bccc25224b52ab236cea3d6a888f1bb378412471a0feac601cfe041fe8ce17fc` |
+| `worker_entry` | 31498 | `332a77e0bd53e81b1095971c0f90d29a47b8b069cf35223a67fc48c420b9baea` |
+
+The complete profile-v3 digest is
+`aaa04ab05932a22e1a18bbbe18dbdb6180f9b1ecae2ff01aa2f5dcdf7ef014c1`.
+No historical pin or archived receipt is rewritten to this value. The original
+four retirement CI failures remain records of source that did not match its
+declared closure.
+
+Current START retains the exact request/fence and exclusive-lock ordering. It
+stages the complete original supervisor source, including both optional Worker
+prefixes, in the existing exclusive `runner.py` file. Only a bounded loader is
+passed as the Python `-c` argument. Before compilation, that loader checks the
+original private directory identity, source inode/mode/link count/extent/stamp,
+the complete source SHA-256, and the current named source entry. It closes its
+temporary descriptor pins; the unchanged supervisor then repeats the original
+request and directory admission. The source cap is one MiB and the loader
+argument is less than 16 KiB. Source contents are not truncated.
+
+The backend marker, request binding, isolated interpreter flags, unit properties,
+fallback eligibility, resource limits and single dispatch remain unchanged.
+No retry, broader execution authority, changed lease state, new service manager
+or new production dependency is introduced. The current pre-fence effect
+control and the original Worker integration gate remain required. The loader's
+eight inert-fixture controls alone do not qualify an actual Worker execution.
 
 ## Ordering and failure behavior
 
@@ -140,8 +189,11 @@ The sibling Rust tests retain the original four authorization/ACK/schema control
 groups, add profile and full-closure negative controls, and invoke the Python
 driver with actual Rust-generated management, observation, and START scripts.
 The driver runs the unchanged original 27 controls through their original CLI,
-all 27 unchanged methods against candidate v1 and candidate v2 using the exact
-old START, then eight current-START controls. Those cover old-fence recovery,
+all 27 unchanged methods against the legacy query and current wire-v2 query using
+the exact old START, then the same eight current-START controls. Three separate
+retained-profile controls use explicitly synthetic schema fixtures to check
+same-inode observation/re-sync, refusal of new historical-profile publication,
+and mixed-tuple refusal. They do not impersonate a historical producer run. Those cover old-fence recovery,
 new profile identity, both lock winners, both exact START consumers, incomplete
 publication, unknown qualification, the pre-lock closure, and a no-fence control
 that actually reaches the refusing backend shim.

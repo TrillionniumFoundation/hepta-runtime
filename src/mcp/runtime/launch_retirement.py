@@ -19,9 +19,12 @@ RETIREMENT_RESULT_SCHEMA = "hepta.process-retire-unobserved-result.v1"
 RETIREMENT_HELPER_SHA256 = "b4a01e3fb1f7f24b174948d804dab7857e339900d36f29436e1023750166c2ec"
 RETIREMENT_CURRENT_SCHEMA = "hepta.remote-launch-retirement.v2"
 RETIREMENT_CURRENT_RESULT_SCHEMA = "hepta.process-retire-unobserved-result.v2"
-RETIREMENT_CURRENT_PROFILE = "hepta.launch-retirement-qualified-helpers.v2"
-RETIREMENT_CURRENT_HELPER_SHA256 = "56faef6410ed49b4a9b96af6ef7617b17627c0f1f7cd1929bce72dfd8706e40e"
-RETIREMENT_CURRENT_CLOSURE_SHA256 = "b4101151e5e7a6ddba79cfd8e87746d79cc47c010a0c3b28e06edb46b4adb63e"
+RETIREMENT_RETAINED_V2_PROFILE = "hepta.launch-retirement-qualified-helpers.v2"
+RETIREMENT_RETAINED_V2_HELPER_SHA256 = "56faef6410ed49b4a9b96af6ef7617b17627c0f1f7cd1929bce72dfd8706e40e"
+RETIREMENT_RETAINED_V2_CLOSURE_SHA256 = "b4101151e5e7a6ddba79cfd8e87746d79cc47c010a0c3b28e06edb46b4adb63e"
+RETIREMENT_CURRENT_PROFILE = "hepta.launch-retirement-qualified-helpers.v3"
+RETIREMENT_CURRENT_HELPER_SHA256 = "bccc25224b52ab236cea3d6a888f1bb378412471a0feac601cfe041fe8ce17fc"
+RETIREMENT_CURRENT_CLOSURE_SHA256 = "aaa04ab05932a22e1a18bbbe18dbdb6180f9b1ecae2ff01aa2f5dcdf7ef014c1"
 RETIREMENT_MAX_BYTES = 8192
 _RETIREMENT_BINDING_KEYS = ("job_id", "job_dir", "unit", "request_digest")
 _RETIREMENT_RECORD_KEYS = frozenset({
@@ -39,17 +42,24 @@ _RETIREMENT_CURRENT_QUALIFICATION = {
     "qualified_legacy_start_helper_sha256": RETIREMENT_HELPER_SHA256,
     "qualified_current_start_closure_sha256": RETIREMENT_CURRENT_CLOSURE_SHA256,
 }
+# Earlier v2 bytes are data for observation/re-sync, never a new producer claim.
+_RETIREMENT_RETAINED_V2_QUALIFICATION = {
+    "retirement_profile": RETIREMENT_RETAINED_V2_PROFILE,
+    "qualified_current_start_helper_sha256": RETIREMENT_RETAINED_V2_HELPER_SHA256,
+    "qualified_legacy_start_helper_sha256": RETIREMENT_HELPER_SHA256,
+    "qualified_current_start_closure_sha256": RETIREMENT_RETAINED_V2_CLOSURE_SHA256,
+}
 _RETIREMENT_CURRENT_RECORD_KEYS = (
     _RETIREMENT_RECORD_KEYS - {"old_start_helper_sha256"}
 ) | frozenset(_RETIREMENT_CURRENT_QUALIFICATION)
 
 
 def _retirement_qualification(value):
-    if value.get("retirement_profile") == RETIREMENT_CURRENT_PROFILE:
-        if any(value.get(key) != expected
-               for key, expected in _RETIREMENT_CURRENT_QUALIFICATION.items()):
-            _retirement_fail("RETIREMENT_CURRENT_QUALIFICATION_REQUIRED")
-        return dict(_RETIREMENT_CURRENT_QUALIFICATION)
+    for qualified in (_RETIREMENT_CURRENT_QUALIFICATION, _RETIREMENT_RETAINED_V2_QUALIFICATION):
+        if value.get("retirement_profile") == qualified["retirement_profile"]:
+            if any(value.get(key) != expected for key, expected in qualified.items()):
+                _retirement_fail("RETIREMENT_CURRENT_QUALIFICATION_REQUIRED")
+            return dict(qualified)
     if value.get("old_start_helper_sha256") == RETIREMENT_HELPER_SHA256:
         return {"old_start_helper_sha256": RETIREMENT_HELPER_SHA256}
     _retirement_fail("RETIREMENT_QUALIFIED_HELPER_REQUIRED")
@@ -99,6 +109,8 @@ def _retirement_validate_query(query, management=False):
         _retirement_fail("RETIREMENT_ORIGINAL_BINDING_INVALID")
     if management:
         qualification = _retirement_qualification(query)
+        if qualification.get("retirement_profile") == RETIREMENT_RETAINED_V2_PROFILE:
+            _retirement_fail("RETIREMENT_RETAINED_PROFILE_IS_NOT_A_NEW_MANAGEMENT_QUALIFICATION")
         expected = set(_RETIREMENT_BINDING_KEYS) | {
             "host_alias", "original_launch_state",
             "acknowledge_historical_unknown",

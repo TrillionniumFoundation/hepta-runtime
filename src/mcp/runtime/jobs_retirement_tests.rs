@@ -165,6 +165,51 @@ fn retirement_malformed_false_and_foreign_acks_never_become_closed_publication()
 }
 
 #[test]
+fn retirement_retained_v2_ack_requires_exact_original_tuple_and_reuse() {
+	let record = original();
+	let before = serde_json::to_vec(&record).unwrap();
+	let mut retained = qualified_ack();
+	retained["retirement_profile"] = json!(RETIREMENT_RETAINED_V2_PROFILE);
+	retained["qualified_current_start_helper_sha256"] = json!(RETIREMENT_RETAINED_V2_START_SHA256);
+	retained["qualified_current_start_closure_sha256"] =
+		json!(RETIREMENT_RETAINED_V2_CLOSURE_SHA256);
+	retained["reused_retirement"] = json!(true);
+	assert_eq!(
+		retain_retirement_outcome(&record, Ok(retained.clone())),
+		retained
+	);
+	for (key, replacement) in [
+		("reused_retirement", json!(false)),
+		("retirement_profile", json!(RETIREMENT_CURRENT_PROFILE)),
+		(
+			"qualified_current_start_helper_sha256",
+			json!(RETIREMENT_CURRENT_START_SHA256),
+		),
+		(
+			"qualified_current_start_closure_sha256",
+			json!(RETIREMENT_CURRENT_CLOSURE_SHA256),
+		),
+		(
+			"qualified_current_start_closure_sha256",
+			json!("637746b57959d58eb1a1b83bb0bf138a3a03707e9d560a49aef27c95aa4d581b"),
+		),
+		("qualified_legacy_start_helper_sha256", json!("c".repeat(64))),
+		("old_start_helper_sha256", json!(RETIREMENT_LEGACY_START_SHA256)),
+		("current_process_quiescence_verified", json!(true)),
+		("historical_execution_outcome", json!("not_executed")),
+	] {
+		let mut malformed = retained.clone();
+		malformed[key] = replacement;
+		assert_eq!(
+			retain_retirement_outcome(&record, Ok(malformed))["state"],
+			"retirement_unknown",
+			"{key}"
+		);
+	}
+	assert_eq!(serde_json::to_vec(&record).unwrap(), before);
+}
+
+#[test]
 fn retirement_parameter_schema_refuses_extra_fields_and_nonboolean_ack() {
 	let value = serde_json::to_value(params()).unwrap();
 	let mut row = value.clone();
@@ -340,5 +385,10 @@ fn retirement_recovered_real_controls_and_current_launcher_compatibility() {
 		assert_eq!(suite["skips"], 0);
 	}
 	assert_eq!(report["suites"][3]["methods"], 8);
+	assert_eq!(report["retained_profile_suites"].as_array().unwrap().len(), 1);
+	assert_eq!(report["retained_profile_suites"][0]["methods"], 3);
+	assert_eq!(report["retained_profile_suites"][0]["skips"], 0);
+	assert_eq!(report["retained_profile_suites"][0]["passed"], true);
+	assert_eq!(report["retained_profile_fixture_is_synthetic"], true);
 	assert_eq!(report["actual_provider_or_workload_dispatches"], 0);
 }

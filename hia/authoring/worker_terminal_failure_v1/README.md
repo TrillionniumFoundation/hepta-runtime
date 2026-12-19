@@ -111,6 +111,28 @@ The separate workflow runs all eight original cases with the fixed historical
 Hepta compiler identity; the current-source producer uses its separate cold
 qualification. Neither route inherits the other's execution evidence.
 
+## Complete supervisor file transport
+
+The immutable 535 hosted run failed in the original START with an `E2BIG`
+argument-list error before the service manager accepted the supervisor. That
+failure and its original failed-case diagnostics remain separate from a future
+execution result.
+
+Current START retains the complete compiled supervisor in its existing
+exclusive, synced `runner.py` file. Its Python `-c` argument contains a small
+loader bound to the original private directory, source inode, complete file
+stamp, byte count and SHA-256. After a complete bounded read and named-entry
+recheck, the loader compiles the original source bytes. The unchanged supervisor
+then repeats its own original request/directory admission.
+
+This transport preserves both original optional Worker prefixes, the backend
+marker, isolated interpreter flags, unit restrictions, resource limits and
+single dispatch. Missing, linked, replaced, changed or oversized source refuses
+before supervisor execution. It does not start a service manager, relax sealed
+execution, retry the original case, change a lease, or qualify a Worker by
+source inspection. The existing eight-case native qualification, environment
+admission and complete original stream custody remain required.
+
 ## Why a new pre-spawn profile is necessary
 
 A real disposable Linux systemd unit was tested with the existing lifecycle
