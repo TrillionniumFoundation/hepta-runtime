@@ -21,7 +21,8 @@ The operator explicitly selects one of these complete Hepta revisions:
 | Source revision | Selection |
 | --- | --- |
 | `e271a4c6190bb50e8fc072303a56ba2090f61fbc` | Original retained producer pairing |
-| `3ddbff7718f24c51c1a7e6d506d8ba01b6b6880f` | Current source pairing, requiring a fresh complete export |
+| `3ddbff7718f24c51c1a7e6d506d8ba01b6b6880f` | Previously reviewed pairing; retains its own qualification requirements |
+| `6062ee0fff7d8d53db0021c006360c89d2f9debc` | Current source pairing, requiring a fresh complete export |
 
 Branch names, abbreviated revisions and other commits are rejected before
 producer setup. The selected revision is propagated from the parent request
@@ -29,6 +30,60 @@ to each target producer and checked against the complete source tree before
 and after execution. Adding a selection does not transfer an earlier run's
 qualification: each source pairing requires its own cold, installation,
 original MCP owners and complete portable bundle.
+
+### Review of the 6062 source pairing
+
+The complete Git comparison against `3ddbff7718f24c51c1a7e6d506d8ba01b6b6880f`
+has exactly these eight changed paths:
+
+| Changed paths | Effect on the ARM pairing |
+| --- | --- |
+| `.github/workflows/hia-formal.yml` | Adds the counted VM observation source controls to the original formal workflow |
+| `docs/HIA_SELFHOST_CORE_SUPPORT.json` | Refreshes the workflow digest in the generated support contract; changes installed Worker source identity |
+| `docs/HIA_COUNTED_CALL_CFG_CONTROL.md`, `formal/README.md` | Documents the counted control and finite original-VM evidence boundaries |
+| `tests/test_hia_counted_call_cfg.py`, `tests/test_hia_counted_vm_observation.py` | Tests the counted control and original-VM observation binding |
+| `tools/hia_counted_vm_observation.py`, `tools/qualify_hia_counted_call_cfg.py` | Adds source-bound finite VM observations and kernel-checked `Execution` tick witnesses; retains the negative controls |
+
+The old tree is `47e7db19f547755b8a4ac9413a30477055983c45` with 4,057 tracked
+files and 119,792,681 source bytes. The new tree is
+`13bba87c65d5ec38115f9d9afc642af8f50f9b26` with 4,059 tracked files and
+119,839,176 source bytes. These denominators describe the complete trees,
+not the portable bundle inventory. The new checkout was independently read
+and compared with every tracked Git blob and mode.
+
+All 283 package Python files, the six `OWNER_SOURCES` HIA inputs, all 16 Lean
+model files, and the ARM producer, object/proof checker, retained-subject
+reader, fixture and device-observer sources retain their bytes and modes.
+The scalar semantics, machine-proof acceptance rules, object/final-image
+binding, target ABI and observation requirements therefore have no source
+change in this interval. Source equality does not establish a new native
+execution or a whole-backend refinement proof.
+
+The support contract is one of the actual `DISCOVERY_FILES`, so the source
+map yields a new `worker_sha256` even though the package snapshot and catalog
+are unchanged:
+
+| Installation authority | 3ddb | 6062 |
+| --- | --- | --- |
+| `worker_sha256` | `5f67f9f7e0ea7477968152f3c84192952c28a1eb17f80efa68e947cdf3101442` | `cbe52992d019ced921fd4791fb30c644533aeca338d74528d6f4e4fd07e5da68` |
+| `catalog_sha256` | `6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18` | Same |
+| `source_snapshot_sha256` | `6991ba10efa16a82ebd96c4458460f534ac5edaf4b211518d3af16d0c71524f9` | Same |
+
+These are recomputed source identities, not retained installation receipts.
+The hosted producer's backend identity also includes `worker_source_sha256`;
+it must come from the new actual selected installation and six owner
+selections. `admit_cold_compiler` compares the complete support/source map,
+so a 3ddb cold report cannot qualify 6062. A new source-matched cold replay,
+owner preparations, installation query, both original 180/3 MCP producers
+and the unchanged 22-subject consumer remain required. Reusing an unchanged
+compiler or object byte hash alone does not satisfy those stages.
+
+Adding this pairing selects no machine-proof profile. Any new machine-proof
+claim still needs the original explicit proof path and exact object subject.
+Each physical target still needs its own same-source consumer run, final
+link/load bytes and permissions, caller ABI observations and installation/
+restoration evidence. All earlier reports keep their original source and
+scope; this selection transfers none of their qualification claims.
 
 The operator must also provide the complete reviewed Runtime commit containing
 this driver, the SHA256 of the
@@ -194,7 +249,7 @@ the whole-source qualification.
 The following variables must contain reviewed absolute paths and frozen
 identities. `RUNTIME_SOURCE` must be the clean checkout containing this exact
 driver, and `EXPORT_OUTPUT` must be new and beneath the current non-root
-user's owned `EXISTING_DEV_ROOT`. `HEPTA_COMMIT` must be one of the two exact
+user's owned `EXISTING_DEV_ROOT`. `HEPTA_COMMIT` must be one of the exact
 revisions above and must match `HEPTA_SOURCE_ROOT` and the original cold.
 
 ```sh
@@ -242,7 +297,8 @@ These standard-library controls exercise actual file custody, complete-source
 byte/mode comparisons, canonical deduplication, original request/process
 bindings, per-lane controller recovery and rejection of changed
 owner/deadline/cleanup metadata. Source-pair controls reject implicit or
-unreviewed revisions and using the other admitted checkout as a substitute.
+unreviewed revisions (including the unselected 96cf ancestor) and all six
+ordered substitutions between the three admitted checkouts.
 The controller controls reject shared state,
 cross-lane owner records, changed Worker profiles and missing original
 terminals. The test
