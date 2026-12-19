@@ -1,0 +1,43 @@
+name: Inspect original c689 Worker artifact
+
+on:
+  push:
+    branches:
+      - research/inspect-worker-original-c689-v1
+    paths:
+      - .github/workflows/research-inspect-worker-original-c689.yml
+      - .github/scripts/inspect_worker_original_c689.py
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: inspect-worker-original-c689-v1
+  cancel-in-progress: false
+
+jobs:
+  inspect-original-only:
+    if: >-
+      github.repository == 'TrillionniumFoundation/hepta-runtime' &&
+      github.ref == 'refs/heads/research/inspect-worker-original-c689-v1' &&
+      github.event_name == 'push' &&
+      github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout only the exact inspector commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            .github/scripts/inspect_worker_original_c689.py
+          sparse-checkout-cone-mode: false
+          show-progress: false
+
+      - name: Verify the original artifact and print only safe diagnostic projections
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -I -S -B .github/scripts/inspect_worker_original_c689.py
