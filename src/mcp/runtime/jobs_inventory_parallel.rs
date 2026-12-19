@@ -23,9 +23,26 @@ impl Helpers {
 	}
 }
 
-struct Permit<'a> {
+pub(super) struct Permit<'a> {
 	slots: &'a AtomicUsize,
 	helpers: Helpers,
+}
+
+impl<'a> Permit<'a> {
+	pub(super) fn acquire(slots: &'a AtomicUsize) -> Self {
+		Self {
+			slots,
+			helpers: Helpers::acquire(slots),
+		}
+	}
+
+	pub(super) fn count(&self) -> usize {
+		self.helpers.0
+	}
+}
+
+pub(super) fn acquire_helpers() -> Permit<'static> {
+	Permit::acquire(&HELPER_SLOTS)
 }
 
 impl Drop for Permit<'_> {
@@ -50,7 +67,7 @@ impl Validation {
 	pub(super) fn step(
 		&mut self,
 		directory: &File,
-		names: &[String],
+		names: &Names,
 		records: &[RecordProof],
 		budget: &Budget,
 	) -> Result<bool> {
@@ -60,7 +77,7 @@ impl Validation {
 	fn step_with_slots(
 		&mut self,
 		directory: &File,
-		names: &[String],
+		names: &Names,
 		records: &[RecordProof],
 		budget: &Budget,
 		slots: &AtomicUsize,
@@ -76,10 +93,7 @@ impl Validation {
 				bail!("durable inventory original read position changed");
 			}
 		}
-		let permit = Permit {
-			slots,
-			helpers: Helpers::acquire(slots),
-		};
+		let permit = Permit::acquire(slots);
 		let consumed = AtomicU64::new(0);
 		std::thread::scope(|scope| -> Result<()> {
 			let (spawned, current) = self.next.split_at_mut(permit.helpers.0);
@@ -130,7 +144,7 @@ impl Validation {
 
 fn read_lane(
 	directory: &File,
-	names: &[String],
+	names: &Names,
 	records: &[RecordProof],
 	next: &mut usize,
 	end: usize,
@@ -140,12 +154,13 @@ fn read_lane(
 	// The raw buffer is transient and smaller than the original single-record
 	// maximum. Four lanes use at most 256 KiB; retained proofs are still shared.
 	let mut raw = [0u8; BUFFER_BYTES];
+	let mut name_reader = names.reader();
 	while *next < end {
 		if budget.started.elapsed() >= budget.limits.time {
 			return Ok(());
 		}
 		let index = *next;
-		let name = &names[index];
+		let name = name_reader.get(index)?;
 		let id = name
 			.strip_suffix(".json")
 			.context("invalid inventory identity")?;

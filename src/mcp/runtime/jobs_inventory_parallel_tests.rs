@@ -56,6 +56,8 @@ fn shared_original_byte_budget_applies_to_all_lanes_together() {
 	let (_owner, root, proof) = fixture(29, 4096);
 	let lengths: Vec<_> = proof
 		.names
+		.decoded()
+		.unwrap()
 		.iter()
 		.map(|name| {
 			std::fs::metadata(root.join("jobs").join(name))
@@ -144,7 +146,9 @@ fn exact_original_hash_refuses_private_change_even_with_updated_stamp() {
 	let (_owner, root, mut proof) = fixture(16, 128 * 1024);
 	for lane in 0..PARTITIONS {
 		let index = proof.names.len() * lane / PARTITIONS;
-		let path = root.join("jobs").join(&proof.names[index]);
+		let path = root
+			.join("jobs")
+			.join(proof.names.reader().get(index).unwrap());
 		let original = std::fs::read(&path).unwrap();
 		let mut changed = original.clone();
 		let at = changed.iter().rposition(|byte| *byte == b'A').unwrap();
@@ -173,7 +177,7 @@ fn exact_original_hash_refuses_private_change_even_with_updated_stamp() {
 fn fifo_symlink_hardlink_and_replacement_all_refuse_with_helpers_released() {
 	for kind in 0..4 {
 		let (_owner, root, proof) = fixture(16, 128);
-		let path = root.join("jobs").join(&proof.names[5]);
+		let path = root.join("jobs").join(proof.names.reader().get(5).unwrap());
 		let held = root.join("old-original");
 		std::fs::rename(&path, &held).unwrap();
 		match kind {
@@ -250,7 +254,8 @@ fn raw_completion_still_requires_the_original_named_fence() {
 		.validate_parallel_step(&root, limits, &proof)
 		.unwrap());
 	std::fs::set_permissions(
-		root.join("jobs").join(&proof.names[14]),
+		root.join("jobs")
+			.join(proof.names.reader().get(14).unwrap()),
 		std::fs::Permissions::from_mode(0o400),
 	)
 	.unwrap();

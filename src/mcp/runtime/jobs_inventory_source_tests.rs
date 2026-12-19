@@ -153,7 +153,7 @@ fn name_admission_counts_original_json_and_keeps_the_byte_limit() {
 		Ok(())
 	})
 	.unwrap();
-	assert_eq!(names, ["original.json"]);
+	assert_eq!(names.decoded().unwrap(), ["original.json"]);
 	assert_eq!(charged, name_bytes(&names));
 	entries_match(&directories.jobs, &budget, &names).unwrap();
 	assert!(entries(&directories.jobs, &budget, charged - 1, |_| Ok(())).is_err());

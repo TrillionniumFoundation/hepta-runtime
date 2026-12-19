@@ -6,7 +6,7 @@ use super::*;
 
 pub(in super::super) struct Progress<T> {
 	directories: Directories,
-	names: Arc<Vec<String>>,
+	names: Arc<Names>,
 	records: Vec<RecordProof>,
 	rows: Vec<T>,
 	watch: Option<namespace_version::Version>,
@@ -133,17 +133,29 @@ impl<T> Progress<T> {
 		if let Some(capture) = &self.capture {
 			capture.check(root, &budget)?;
 		}
+		#[cfg(any(target_os = "macos", test))]
+		if expected.is_none()
+			&& self.names.len() >= parallel::MIN_RECORDS
+			&& self.read_next < self.names.len()
+			&& self.prefetch_initial(&budget, &mut project, &heap_bytes, &mut reserve)?
+		{
+			// Raw completion still yields to a fresh, complete original fence.
+			// Both strict and captured observations keep the fence below.
+			return Ok(false);
+		}
 		let mut consumed = 0u64;
 		// The scratch buffer belongs to this admitted step and is dropped on
 		// every pending response. No raw payload accumulates between requests.
 		let mut raw = Vec::new();
 		let read_before = self.read_next;
+		let names = self.names.clone();
+		let mut name_reader = names.reader();
 		while self.read_next < self.names.len() {
 			if budget.started.elapsed() >= limits.time {
 				return Ok(false);
 			}
 			let index = self.read_next;
-			let name = &self.names[index];
+			let name = name_reader.get(index)?;
 			let id = name
 				.strip_suffix(".json")
 				.context("invalid inventory identity")?;
@@ -188,42 +200,15 @@ impl<T> Progress<T> {
 					);
 				}
 			} else {
-				if let Some(row) = project(id, &raw)? {
-					let additional = if self.rows.len() == self.rows.capacity() {
-						128.min(self.names.len() - self.read_next)
-					} else {
-						0
-					};
-					let previous_capacity = self.rows.capacity();
-					self.retained_bytes = self
-						.retained_bytes
-						.checked_add(heap_bytes(&row))
-						.and_then(|bytes| bytes.checked_add(additional * std::mem::size_of::<T>()))
-						.context("durable inventory progress byte overflow")?;
-					if self.retained_bytes > self.memory_limit {
-						bail!("durable inventory progress cache byte bound exceeded");
-					}
-					reserve(self.retained_bytes)?;
-					if additional != 0 {
-						self.rows
-							.try_reserve_exact(additional)
-							.context("cannot allocate bounded durable inventory rows")?;
-					}
-					self.retained_bytes += self
-						.rows
-						.capacity()
-						.saturating_sub(previous_capacity + additional)
-						* std::mem::size_of::<T>();
-					if self.retained_bytes > self.memory_limit {
-						bail!("durable inventory progress cache byte bound exceeded");
-					}
-					reserve(self.retained_bytes)?;
-					self.rows.push(row);
-				}
-				self.records.push(RecordProof {
-					stamp: stamp_digest(before),
-					sha256,
-				});
+				self.retain_projection(
+					project(id, &raw)?,
+					RecordProof {
+						stamp: stamp_digest(before),
+						sha256,
+					},
+					&heap_bytes,
+					&mut reserve,
+				)?;
 			}
 			self.read_next += 1;
 		}
@@ -244,9 +229,13 @@ impl<T> Progress<T> {
 			entries_match(&self.directories.jobs, &budget, &self.names)?;
 		}
 		let records = expected.map_or(self.records.as_slice(), |old| old.records.as_slice());
-		for (index, name) in self.names.iter().enumerate() {
+		if records.len() != self.names.len() {
+			bail!("durable inventory original proof cardinality changed");
+		}
+		for (index, record) in records.iter().enumerate() {
+			let name = name_reader.get(index)?;
 			budget.check()?;
-			if stamp_digest(named_stamp(&self.directories.jobs, name)?) != records[index].stamp {
+			if stamp_digest(named_stamp(&self.directories.jobs, name)?) != record.stamp {
 				bail!("durable inventory metadata changed");
 			}
 			#[cfg(test)]
@@ -279,6 +268,107 @@ impl<T> Progress<T> {
 		});
 		self.complete = true;
 		Ok(true)
+	}
+
+	// Only the original owner thread calls projection and retained reservation.
+	// IO helpers return complete original bytes; they never publish rows/proofs.
+	fn retain_projection(
+		&mut self,
+		row: Option<T>,
+		proof: RecordProof,
+		heap_bytes: &impl Fn(&T) -> usize,
+		reserve: &mut impl FnMut(usize) -> Result<()>,
+	) -> Result<()> {
+		if let Some(row) = row {
+			let additional = if self.rows.len() == self.rows.capacity() {
+				128.min(self.names.len() - self.read_next)
+			} else {
+				0
+			};
+			let previous_capacity = self.rows.capacity();
+			self.retained_bytes = self
+				.retained_bytes
+				.checked_add(heap_bytes(&row))
+				.and_then(|bytes| bytes.checked_add(additional * std::mem::size_of::<T>()))
+				.context("durable inventory progress byte overflow")?;
+			if self.retained_bytes > self.memory_limit {
+				bail!("durable inventory progress cache byte bound exceeded");
+			}
+			reserve(self.retained_bytes)?;
+			if additional != 0 {
+				self.rows
+					.try_reserve_exact(additional)
+					.context("cannot allocate bounded durable inventory rows")?;
+			}
+			self.retained_bytes += self
+				.rows
+				.capacity()
+				.saturating_sub(previous_capacity + additional)
+				* std::mem::size_of::<T>();
+			if self.retained_bytes > self.memory_limit {
+				bail!("durable inventory progress cache byte bound exceeded");
+			}
+			reserve(self.retained_bytes)?;
+			self.rows.push(row);
+		}
+		self.records.push(proof);
+		Ok(())
+	}
+
+	#[cfg(any(target_os = "macos", test))]
+	fn prefetch_initial(
+		&mut self,
+		budget: &Budget,
+		project: &mut impl FnMut(&str, &[u8]) -> Result<Option<T>>,
+		heap_bytes: &impl Fn(&T) -> usize,
+		reserve: &mut impl FnMut(usize) -> Result<()>,
+	) -> Result<bool> {
+		let names = self.names.clone();
+		let directory = self.directories.jobs.try_clone()?;
+		let mut reader = names.reader();
+		let result = prefetch::read(
+			&directory,
+			&names,
+			self.read_next,
+			budget,
+			|index, raw, proof| {
+				if index != self.read_next {
+					bail!("durable inventory original proof position changed");
+				}
+				let id = reader
+					.get(index)?
+					.strip_suffix(".json")
+					.context("invalid inventory identity")?;
+				if !valid_name(id) {
+					bail!("invalid durable inventory identity");
+				}
+				self.retain_projection(project(id, raw)?, proof, heap_bytes, reserve)?;
+				self.read_next += 1;
+				Ok(())
+			},
+		);
+		#[cfg(test)]
+		if std::env::var_os("HEPTA_INVENTORY_BUDGET_TRACE").as_deref()
+			== Some(std::ffi::OsStr::new("1"))
+		{
+			eprintln!(
+				"INVENTORY_BUDGET_TRACE phase=prefetch next={} total={} elapsed_ms={} retained_bytes={}",
+				self.read_next,
+				self.names.len(),
+				budget.started.elapsed().as_millis(),
+				self.retained_bytes
+			);
+		}
+		let result = result?;
+		if let Some(result) = result {
+			if result.next != self.read_next {
+				bail!("durable inventory original proof position changed");
+			}
+			Ok(true)
+		} else {
+			// A busy global helper pool grants no wait or fresh work budget.
+			Ok(false)
+		}
 	}
 
 	pub(in super::super) fn observe_step(
@@ -329,6 +419,10 @@ impl<T> Progress<T> {
 #[path = "jobs_inventory_progress_tests.rs"]
 mod tests;
 
+#[cfg(test)]
+#[path = "jobs_inventory_prefetch_progress_tests.rs"]
+mod prefetch_tests;
+
 impl Progress<()> {
 	pub(in super::super) fn validate_step(
 		&mut self,
@@ -375,8 +469,11 @@ impl Progress<()> {
 		limits: InventoryLimits,
 		proof: &SourceProof,
 	) -> Result<bool> {
+		// Both routes compare every original byte with the retained proof.
+		// Strict continuation retains its two membership fences and never
+		// acquires the captured route's bounded final-fence retry behavior.
 		#[cfg(target_os = "macos")]
-		if self.capture.is_some() && self.names.len() >= parallel::MIN_RECORDS {
+		if self.names.len() >= parallel::MIN_RECORDS {
 			return self.validate_parallel_step(root, limits, proof);
 		}
 		// Byte-for-byte equality with the fully decoded original proves the

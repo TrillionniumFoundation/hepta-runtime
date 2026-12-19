@@ -20,7 +20,7 @@ pub(in super::super) struct CaptureInterval {
 pub(super) struct CapturedMembership {
 	id: u64,
 	root: PathBuf,
-	names: Arc<Vec<String>>,
+	names: Arc<Names>,
 	interval: CaptureInterval,
 	gate_held_ms: AtomicU64,
 	invalidated: AtomicBool,
@@ -140,7 +140,7 @@ impl CapturedMembership {
 		Self::extra_bytes(self.root.capacity())
 	}
 
-	pub(super) fn names(&self) -> Arc<Vec<String>> {
+	pub(super) fn names(&self) -> Arc<Names> {
 		self.names.clone()
 	}
 	pub(super) fn interval(&self) -> CaptureInterval {
@@ -201,10 +201,7 @@ pub(in super::super) fn before_publish(path: &Path) {
 	};
 	for capture in captures {
 		if path.parent() == Some(capture.root.join("jobs").as_path())
-			&& capture
-				.names
-				.binary_search_by(|value| value.as_str().cmp(name))
-				.is_ok()
+			&& !matches!(capture.names.find(name), Ok(None))
 		{
 			capture.invalidated.store(true, Ordering::Release);
 		}
@@ -252,7 +249,7 @@ impl MemberWatch {
 		}
 	}
 
-	fn check(&mut self, names: &[String], capturing: bool, budget: &Budget) -> Result<()> {
+	fn check(&mut self, names: &Names, capturing: bool, budget: &Budget) -> Result<()> {
 		#[cfg(target_os = "linux")]
 		{
 			let mut bytes = [0u8; 8192];
@@ -311,11 +308,7 @@ impl MemberWatch {
 						.context("inventory member watch name unavailable")?;
 					let name = std::str::from_utf8(&raw[..nul])
 						.context("inventory member watch name is not UTF-8")?;
-					if (capturing && name.ends_with(".json"))
-						|| names
-							.binary_search_by(|value| value.as_str().cmp(name))
-							.is_ok()
-					{
+					if (capturing && name.ends_with(".json")) || names.find(name)?.is_some() {
 						bail!("captured inventory member changed; restart from the first page");
 					}
 					offset = end;

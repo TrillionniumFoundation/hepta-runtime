@@ -10,6 +10,10 @@ use std::os::fd::{AsRawFd, FromRawFd};
 use std::os::unix::fs::MetadataExt;
 use std::time::Instant;
 
+#[path = "jobs_inventory_names.rs"]
+mod names;
+use names::Names;
+
 type DirectoryIdentity = (u64, u64, u32, u32);
 type Stamp = (u64, u64, u32, u32, u64, u64, i64, i64, i64, i64);
 
@@ -36,7 +40,7 @@ pub(super) struct ContentObservation {
 // receipts are never trusted from timestamps or directory watch state alone.
 pub(super) struct SourceProof {
 	directories: Directories,
-	names: Arc<Vec<String>>,
+	names: Arc<Names>,
 	records: Vec<RecordProof>,
 	capture: Option<Arc<capture::CapturedMembership>>,
 	content_observation: ContentObservation,
@@ -53,6 +57,10 @@ pub(super) use progress::Progress;
 #[cfg(any(target_os = "macos", test))]
 #[path = "jobs_inventory_parallel.rs"]
 mod parallel;
+
+#[cfg(any(target_os = "macos", test))]
+#[path = "jobs_inventory_prefetch.rs"]
+mod prefetch;
 
 impl SourceProof {
 	pub(super) fn retained_bytes(&self) -> usize {
@@ -112,13 +120,9 @@ impl SourceProof {
 	}
 }
 
-fn name_bytes(names: &Vec<String>) -> usize {
-	// The Arc allocation is charged once by the original observation. A
-	// continuation shares it while the owning snapshot remains charged.
-	2 * std::mem::size_of::<usize>()
-		+ std::mem::size_of::<Vec<String>>()
-		+ names.capacity() * std::mem::size_of::<String>()
-		+ names.iter().map(String::capacity).sum::<usize>()
+fn name_bytes(names: &Names) -> usize {
+	// One Arc owns the lossless names; continuations share its charged payload.
+	names.retained_bytes()
 }
 
 pub(super) struct Budget {
@@ -365,7 +369,7 @@ fn entries(
 	budget: &Budget,
 	memory_limit: usize,
 	mut reserve: impl FnMut(usize) -> Result<()>,
-) -> Result<Vec<String>> {
+) -> Result<Names> {
 	let mut names = Vec::new();
 	let mut strings_bytes = 0usize;
 	visit_entries(base, budget, |name| {
@@ -411,10 +415,10 @@ fn entries(
 	if names.windows(2).any(|pair| pair[0] == pair[1]) {
 		bail!("durable inventory duplicate directory entry");
 	}
-	Ok(names)
+	Names::from_sorted(names, budget, memory_limit, reserve)
 }
 
-fn entries_match(base: &File, budget: &Budget, names: &[String]) -> Result<()> {
+fn entries_match(base: &File, budget: &Budget, names: &Names) -> Result<()> {
 	if names.len() > budget.limits.records {
 		bail!("durable inventory source row bound exceeded");
 	}
@@ -422,16 +426,15 @@ fn entries_match(base: &File, budget: &Budget, names: &[String]) -> Result<()> {
 	// owned filenames. Duplicate directory entries cannot replace a missing
 	// original: every original must be encountered exactly once.
 	let mut seen = vec![0u64; names.len().div_ceil(64)];
+	let mut finder = names.reader();
 	let mut count = 0;
 	visit_entries(base, budget, |name| {
 		if !name.ends_with(".json") {
 			return Ok(());
 		}
-		let at = names
-			.binary_search_by(|candidate| candidate.as_str().cmp(name))
-			.map_err(|_| {
-				anyhow::anyhow!("durable inventory membership changed; restart from the first page")
-			})?;
+		let at = finder.find(name)?.ok_or_else(|| {
+			anyhow::anyhow!("durable inventory membership changed; restart from the first page")
+		})?;
 		let mask = 1u64 << (at % 64);
 		if seen[at / 64] & mask != 0 {
 			bail!("durable inventory duplicate directory entry");
@@ -497,7 +500,9 @@ fn scan<T>(
 	let mut records = Vec::with_capacity(names.len());
 	let mut bytes = 0u64;
 	let mut raw = Vec::new();
-	for (index, name) in names.iter().enumerate() {
+	let mut name_reader = names.reader();
+	for index in 0..names.len() {
+		let name = name_reader.get(index)?;
 		budget.check()?;
 		let id = name
 			.strip_suffix(".json")
@@ -550,7 +555,8 @@ fn scan<T>(
 	}
 	drop(raw);
 	entries_match(&directories.jobs, budget, &names)?;
-	for (name, before) in names.iter().zip(&records) {
+	for (index, before) in records.iter().enumerate() {
+		let name = name_reader.get(index)?;
 		budget.check()?;
 		if stamp_digest(named_stamp(&directories.jobs, name)?) != before.stamp {
 			bail!("durable inventory metadata changed");
