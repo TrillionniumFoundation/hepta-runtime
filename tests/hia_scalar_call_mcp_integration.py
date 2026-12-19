@@ -10,6 +10,7 @@ lease consumer. A prior Worker/proof report cannot supply execution authority.
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
 from hashlib import sha1, sha256
 import importlib.util
 import json
@@ -41,6 +42,13 @@ EXISTING_DEV_ENVIRONMENT = "existing-dev-ssh-v1"
 CONSUMER_SCHEMA = "hepta.runtime.scalar-call-lease-consumer.v1"
 CONSUMER_REQUEST_SCHEMA = "hepta.runtime.scalar-call-lease-request.v1"
 CONSUMER_ACTIONS = ("acquire", "invoke", "release", "released-invoke")
+CORE_EQ_METHOD = "independent_scalar_call_core_equivalence"
+CORE_EQ_CHECKER = "hepta.hia_scalar_call_equivalence.validate_equivalence"
+CORE_EQ_OBLIGATIONS = (
+    ("well_typed_input_domain_nonempty", "sat"),
+    ("both_call_closures_return_for_all_inputs", "unsat"),
+    ("complete_exported_return_values_equal", "unsat"),
+)
 
 
 def require(condition, message):
@@ -75,6 +83,13 @@ def write_json(path, value):
     with Path(path).open("w", encoding="utf-8") as stream:
         json.dump(value, stream, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False)
         stream.write("\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def retain_bytes(path, raw):
+    with Path(path).open("xb") as stream:
+        stream.write(raw)
         stream.flush()
         os.fsync(stream.fileno())
 
@@ -169,6 +184,20 @@ def source_case(hepta, name):
                      "warmup_iterations": 0, "repetitions": 1}}
 
 
+def equivalent_repeated_document(fixture):
+    """Change actual u32 operations, preserving the original exported call DAG."""
+    require(fixture["name"] == "repeated", "Core equivalence uses the original repeated fixture")
+    document = deepcopy(fixture["document"])
+    helpers = [fn for fn in document["functions"] if fn["name"] == "helper"]
+    require(len(helpers) == 1 and len(helpers[0]["blocks"]) == 1,
+            "original repeated helper changed")
+    additions = [op for op in helpers[0]["blocks"][0]["ops"] if op["op"] == "int.add.wrap"]
+    require(len(additions) == 1 and additions[0]["args"] == ["x", "one"],
+            "original repeated helper no longer has the selected addition")
+    additions[0]["args"] = ["one", "x"]
+    return document
+
+
 def validate_discovery(session, readback, pins):
     from hepta.hia_proof_contract import SCALAR_CALL_METHOD
     manifest = readback.json(session.discovery["manifest"], "manifest")
@@ -185,16 +214,28 @@ def validate_discovery(session, readback, pins):
             and proof.get("subject_kind") == "native_artifact" and proof.get("output_kind") == "shared"
             and proof.get("execution_authority_granted") is False,
             "scalar-call proof discovery changed its finite scope or granted loading authority")
+    validation = readback.json(manifest["profile_manifests"]["validation"], "validation-profile")
+    equivalence = validation.get("scalar_call_core_equivalence", {})
+    require(equivalence.get("method") == CORE_EQ_METHOD
+            and equivalence.get("claim") == "behavior_equivalence"
+            and equivalence.get("subject_kind") == "core"
+            and all(equivalence.get(key) is True for key in (
+                "exact_base_program_required", "required_for_changed_Core",
+                "raw_SMT2_retained", "machine_refinement_is_separate")),
+            "ordinary validation discovery omitted the selected scalar Core equivalence scope")
     require(digest(readback.read(manifest["resources"]["tool_catalog"], "catalog")) == pins["catalog_sha256"],
             "MCP catalog differs from the pinned original")
     readback.read(manifest["resources"]["scalar_call_execution_guide"], "execution-guide")
-    return {"manifest": manifest, "backend": backend, "proof_profile": proof}
+    return {"manifest": manifest, "backend": backend, "proof_profile": proof,
+            "validation_profile": validation}
 
 
 def business_scene(session, fixture, pins):
     client, first = session.client, len(session.client.records)
     # Upload before starting the original, unreplenished context clock.
     source = session.artifact(encoded(fixture["document"]).decode("utf-8"))
+    equivalent_source = (session.artifact(encoded(equivalent_repeated_document(fixture)).decode("utf-8"))
+                         if fixture["name"] == "repeated" else None)
     objective = {"schema": "hepta.hia.agent.objective.v1", "metric": "artifact_bytes",
         "required_claims": ["core_admission", "lowering_refinement"],
         "allow_unchanged": True, "min_improvement_ratio": 0.0}
@@ -205,6 +246,23 @@ def business_scene(session, fixture, pins):
             "candidate changed its Core-admission scope")
     candidate = admitted["candidate"]
     core_proof = session.verify(candidate)
+    equivalence = None
+    if equivalent_source is not None:
+        comparison = client.result("hia_candidate", session.arguments(change={
+            "kind": "import", "format": "core-json", "source": equivalent_source}))
+        require(comparison.get("core_admitted") is True
+                and comparison.get("behavior_equivalence_proved") is False
+                and comparison["candidate"]["sha256"] != candidate["sha256"],
+                "equivalence requires a separately admitted different canonical Core")
+        proof = session.verify(comparison["candidate"], base=candidate,
+                               subject={"kind": "core"}, claims=["behavior_equivalence"])
+        require(len(proof.get("checks", [])) == 1
+                and proof["checks"][0].get("status") == "proved"
+                and proof["checks"][0].get("checker", {}).get("method") == CORE_EQ_METHOD,
+                "ordinary MCP did not prove the changed scalar Core with its selected checker")
+        equivalence = {"source": equivalent_source, "admitted": comparison,
+            "baseline": candidate, "candidate": comparison["candidate"], "proof": proof,
+            "changed_Core_execution_or_adoption_qualified": False}
     built = session.emit(candidate, receipts=[core_proof["verification_receipt"]])
     require(built.get("codegen_backend") == "hia-direct" and built.get("linker_used") is True
             and all(built.get(key) is False for key in (
@@ -237,7 +295,8 @@ def business_scene(session, fixture, pins):
             "business mutations require unique original completed requests")
     return {"source": source, "context_result": context, "admitted": admitted, "candidate": candidate,
         "core_proof": core_proof, "built": built, "machine_proof": machine, "evaluated": evaluated,
-        "adopted": adopted, "slot": slot, "receipts": receipts, "original_calls": calls}
+        "adopted": adopted, "slot": slot, "receipts": receipts, "original_calls": calls,
+        "core_equivalence": equivalence}
 
 
 def retain_queries(readback, records, names, label):
@@ -306,6 +365,117 @@ def retain_proof(readback, result, claim, scene, session, pins, label):
             and evidence.get("proof_binding") == expected and assumptions == assumptions_document(expected),
             "retained proof scope, checker identity or unproved obligations changed")
     return evidence
+
+
+def validate_core_equivalence_binding(result, receipt, *, baseline, candidate, context,
+                                      profile, target_profile, pins):
+    """Bind the observed result to both actual imported Core artifacts."""
+    checks = result.get("checks")
+    require(type(checks) is list and len(checks) == 1 and type(checks[0]) is dict
+            and checks[0].get("claim") == "behavior_equivalence"
+            and checks[0].get("status") == "proved", "Core equivalence changed its single proved claim")
+    check = checks[0]
+    subject = {"kind": "core", "candidate": candidate, "candidate_core_sha256": candidate["sha256"],
+        "base_program": baseline, "base_core_sha256": baseline["sha256"],
+        "context": context, "target_profile": target_profile}
+    require(baseline["sha256"] != candidate["sha256"]
+            and result.get("candidate") == candidate and result.get("subject") == {"kind": "core"}
+            and result.get("adopted") is False
+            and receipt.get("schema") == "hepta.hia.agent.verification.v1"
+            and receipt.get("installation") == pins and receipt.get("context") == context
+            and receipt.get("candidate") == candidate
+            and receipt.get("candidate_core_sha256") == candidate["sha256"]
+            and receipt.get("base_program") == baseline
+            and receipt.get("base_core_sha256") == baseline["sha256"]
+            and receipt.get("validation_profile") == profile
+            and receipt.get("subject") == result["subject"] and receipt.get("checks") == checks
+            and check.get("subject") == subject and check.get("profile") == profile
+            and check.get("validator") == profile and check.get("property", {}).get("id") == "behavior_equivalence"
+            and check.get("checker", {}).get("method") == CORE_EQ_METHOD
+            and check["checker"].get("name") == CORE_EQ_CHECKER
+            and check["checker"].get("installation") == pins
+            and check.get("global_safety_proved") is False
+            and check.get("execution_authority_granted") is False,
+            "Core equivalence changed its exact baseline, candidate, context, profile or installation")
+    return check
+
+
+def core_equivalence_query_bytes(evidence):
+    """Validate the original inline SMT text; no query is regenerated or solved."""
+    rows = evidence.get("queries")
+    require(type(rows) is list and len(rows) == len(CORE_EQ_OBLIGATIONS)
+            and all(type(row) is dict for row in rows)
+            and [(row.get("name"), row.get("expected")) for row in rows] == list(CORE_EQ_OBLIGATIONS),
+            "Core equivalence original query inventory changed order or omitted an obligation")
+    retained, total = [], 0
+    for index, row in enumerate(rows):
+        require(type(row.get("smt2")) is str, "Core equivalence original SMT text is missing")
+        raw = row["smt2"].encode("utf-8")
+        total += len(raw)
+        require(row.get("query_file") == f"{index:02d}-{row['name']}.smt2"
+                and type(row.get("query_bytes")) is int and row["query_bytes"] == len(raw)
+                and row.get("query_sha256") == digest(raw) and row.get("result") == row["expected"]
+                and total <= 2 * 1024 * 1024,
+                "Core equivalence original SMT bytes, conclusion or retention bound differ")
+        retained.append((row["query_file"], raw))
+    return retained
+
+
+def retain_core_equivalence_queries(evidence, output):
+    queries = core_equivalence_query_bytes(evidence)
+    directory = Path(output) / "core-equivalence-queries"
+    directory.mkdir(mode=0o700)
+    retained = []
+    for name, raw in queries:
+        retain_bytes(directory / name, raw)
+        retained.append({"path": "core-equivalence-queries/" + name,
+                         "bytes": len(raw), "sha256": digest(raw)})
+    return retained
+
+
+def retain_core_equivalence(readback, fixture, scene, session, pins):
+    from hepta import hia_scalar_call_equivalence as equivalence
+    from hepta.hia_program import verify_program
+    from hepta.hia_proof_contract import proof_result, assumptions_document
+    comparison = scene["core_equivalence"]
+    require(type(comparison) is dict and comparison.get("baseline") == scene["candidate"]
+            and comparison.get("changed_Core_execution_or_adoption_qualified") is False,
+            "repeated scene omitted its original Core comparison")
+    require(readback.read(comparison["source"], "core-equivalence-source")
+            == encoded(equivalent_repeated_document(fixture)),
+            "Core equivalence changed its selected commutative helper source")
+    before = verify_program(decode_json(readback.read(comparison["baseline"], "core-equivalence-baseline")))
+    after = verify_program(decode_json(readback.read(comparison["candidate"], "core-equivalence-candidate")))
+    require(before.sha256 == fixture["core_sha256"] == comparison["baseline"]["sha256"]
+            and after.sha256 == comparison["candidate"]["sha256"]
+            and before.canonical_bytes != after.canonical_bytes,
+            "Core equivalence actual canonical baseline or candidate differs")
+    readback.json(comparison["admitted"]["diagnostics"], "core-equivalence-diagnostics")
+    result = comparison["proof"]
+    receipt = readback.json(result["verification_receipt"], "core-equivalence-receipt")
+    check = validate_core_equivalence_binding(result, receipt, baseline=comparison["baseline"],
+        candidate=comparison["candidate"], context=session.context, profile=session.profiles["validation"],
+        target_profile=session.profiles["target"], pins=pins)
+    evidence = readback.json(check["evidence_artifact"], "core-equivalence-evidence")
+    assumptions = readback.json(check["assumptions_artifact"], "core-equivalence-assumptions")
+    # These original consumers rebind actual Core and identified solver/source
+    # facts. They do not rerun validate_equivalence or replace the worker's SMT.
+    equivalence.rebind_programs(evidence, before, after)
+    require(equivalence.consume("proved", check["subject"], evidence) == CORE_EQ_METHOD
+            and check["domain"] == equivalence.DOMAIN,
+            "original Core equivalence consumer or domain differs")
+    expected = proof_result(claim="behavior_equivalence", status="proved", domain=check["domain"],
+        subject=check["subject"], profile=check["profile"], installation=pins, evidence=evidence)
+    require({key: value for key, value in check.items()
+             if key not in {"evidence_artifact", "assumptions_artifact"}} == expected
+            and evidence.get("proof_binding") == expected and assumptions == assumptions_document(expected),
+            "Core equivalence retained proof binding, assumptions or unproved obligations differ")
+    queries = retain_core_equivalence_queries(evidence, readback.output)
+    return {"method": CORE_EQ_METHOD, "baseline": comparison["baseline"],
+        "candidate": comparison["candidate"], "verification_receipt": result["verification_receipt"],
+        "evidence_artifact": check["evidence_artifact"], "original_proof_queries": len(queries),
+        "queries": queries, "solver_reexecuted": False, "native_code_executed": False,
+        "changed_Core_execution_or_adoption_qualified": False}
 
 
 def retain_case_evidence(session, readback, fixture, scene, pins, invoked, held):
@@ -423,11 +593,14 @@ def retain_case_evidence(session, readback, fixture, scene, pins, invoked, held)
                                      [fixture["cases"][1]], "lease"))
     require(len({row["pid"] for row in children}) == 3,
             "evaluation and future lease did not use three distinct fresh children")
+    equivalence = (retain_core_equivalence(readback, fixture, scene, session, pins)
+                   if fixture["name"] == "repeated" else None)
     return {"source": fixture["source"], "source_sha256": fixture["source_sha256"],
         "core_sha256": program.sha256, "entry": fixture["entry"], "original_proof_queries": len(queries),
         "fresh_execution_queries": sum(row["original_queries"] for row in children),
         "children": children, "original_native_budget_ms": NATIVE_WALL_MS,
         "original_memory_cap_bytes": CHILD_MEMORY_BYTES, "readback": readback.rows,
+        "core_equivalence": equivalence,
         "arbitrary_program_or_whole_checker_soundness_proved": False}
 
 
@@ -707,30 +880,64 @@ def retain_consumer(support, transport, arguments, request, *, config, pins, sou
             "status": status, "capture": captured, "report": report}
 
 
+def validate_business_owner_bytes(raw, expected, original, *, expected_sha256=None):
+    owner = decode_json(raw)
+    key = "hia-agent-" + digest(encoded({"tool": original["tool"],
+                                       "key": original["arguments"]["request_key"]}))
+    require(type(owner) is dict and owner == expected and owner.get("host") == "loopback"
+            and owner.get("idempotency_key") == key,
+            "original business owner changed its retained identity or request key")
+    require(expected_sha256 is None or digest(raw) == expected_sha256,
+            "original business owner bytes changed across replay")
+    return digest(raw)
+
+
+def read_business_owner(config, original, captured, *, expected_sha256=None):
+    identity = captured["owner"]["id"]
+    require(type(identity) is str and re.fullmatch("[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", identity),
+            "original business owner has an invalid job identity")
+    path = Path(config["state_dir"]) / "jobs" / (identity + ".json")
+    require(path.is_file() and not path.is_symlink(), "original business owner is not an ordinary file")
+    raw = path.read_bytes()
+    validate_business_owner_bytes(raw, captured["owner"], original, expected_sha256=expected_sha256)
+    return raw
+
+
 def capture_business_owners(support, transport, config, calls, pins, output, journal, phase):
     captures = []
     for index, original in enumerate(calls):
+        directory = "%s-%02d-%s" % (phase, index, original["tool"])
         captured = support.retain_selected_worker_report(transport, config, original, pins, output, journal,
-            directory_name="%s-%02d-%s" % (phase, index, original["tool"]))
+                                                        directory_name=directory)
+        raw = read_business_owner(config, original, captured)
+        retain_bytes(output / directory / "owner-record.json", raw)
+        captured["durable_owner_original"] = {"path": directory + "/owner-record.json",
+                                             "bytes": len(raw), "sha256": digest(raw)}
         captures.append(captured)
     require(len({row["owner"]["id"] for row in captures}) == len(captures),
             "distinct original business requests lost their separate owner identities")
     return captures
 
 
-def replay_business(support, transport, client, calls, captures, journal):
+def replay_business(support, transport, client, calls, captures, journal, *, config):
+    require(calls and len(calls) == len(captures), "business replay omitted an original owner")
     before = support.job_ids(transport, journal)
-    statuses = []
+    statuses, owners = [], []
     for original, captured in zip(calls, captures):
+        original_sha256 = captured["durable_owner_original"]["sha256"]
+        read_business_owner(config, original, captured, expected_sha256=original_sha256)
         require(client.call(original["tool"], original["arguments"],
                 expected_status=original["response"]["status"]) == original["response"],
                 "completed MCP replay changed its original result")
         owner = captured["owner"]["id"]
         status = support.generic_call(transport, "process_status", {"host": "loopback", "job_id": owner}, journal)
         validate_terminal(status, owner)
+        read_business_owner(config, original, captured, expected_sha256=original_sha256)
         statuses.append(status)
+        owners.append({"job_id": owner, "sha256": original_sha256})
     require(support.job_ids(transport, journal) == before, "completed MCP replay launched another owner")
-    return {"jobs_before": before, "jobs_after": before, "original_terminals": statuses}
+    return {"jobs_before": before, "jobs_after": before, "original_terminals": statuses,
+            "original_owner_bytes": owners}
 
 
 def retained_owner_ids(report):
@@ -804,7 +1011,8 @@ def main(argv=None):
             "lease_consumer": "fixed_hosted_API_under_actual_Runtime_process_owner",
             "native_worker_release_qualified": False, "production_deployed": False,
             "whole_language_soundness_proved": False, "loop_or_resource_execution_proved": False,
-            "net_optimization_benefit_proved": False, "retained_receipt_authorizes_execution": False}}
+            "net_optimization_benefit_proved": False, "retained_receipt_authorizes_execution": False,
+            "changed_Core_execution_or_adoption_qualified": False}}
     started = time.monotonic_ns()
     cleanup_errors = []
     active_leases = {}
@@ -944,12 +1152,12 @@ def main(argv=None):
                 case_report["consumers"]["acquire"] = acquire
                 save()
                 case_report["same_key_replay"] = replay_business(
-                    support, transport, client, original_calls, captures, journal)
+                    support, transport, client, original_calls, captures, journal, config=config)
                 close_transport()
                 transport = open_transport()
                 require(transport.list_tools() == listing, "Runtime restart changed its complete tool catalog")
                 case_report["restart_replay"] = replay_business(
-                    support, transport, client, original_calls, captures, journal)
+                    support, transport, client, original_calls, captures, journal, config=config)
                 case_report["consumers"]["acquire_restart_replay"] = run_consumer(
                     case_output, fixture, scene, "acquire", replay=acquire)
                 invoke = run_consumer(case_output, fixture, scene, "invoke", held=held)
@@ -975,8 +1183,11 @@ def main(argv=None):
         require([case["case"] for case in report["cases"]] == list(CASES)
                 and all(case["complete"] is True for case in report["cases"]),
                 "both genuine scalar-call cases are required")
+        require(report["cases"][0]["evidence"]["core_equivalence"]["original_proof_queries"] == 3,
+                "repeated case omitted its actual three-obligation Core equivalence proof")
         report["checks"].update(
             two_actual_MCP_build_proof_evaluate_adopt_chains=True,
+            actual_changed_Core_equivalence_original_three_queries_and_owner_replay=True,
             complete_original_owner_streams_and_terminals=True,
             same_key_and_Runtime_restart_keep_original_jobs_and_results=True,
             actual_later_lease_calls_fresh_checks_and_original_released_refusal=True,

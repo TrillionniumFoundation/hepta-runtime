@@ -129,6 +129,106 @@ class ConfigurationControls(unittest.TestCase):
         self.assertEqual(qualification.CASES, ("repeated", "depth4"))
 
 
+class CoreEquivalenceRetentionControls(unittest.TestCase):
+    """Identity and byte predicates only; no synthetic evidence qualifies MCP."""
+    def binding(self):
+        baseline, candidate = ref("baseline"), {**ref("candidate"), "sha256": "2" * 64}
+        context = {"id": "context", "sha256": "3" * 64}
+        profile = {"id": "validation", "sha256": "4" * 64}
+        target = {"id": "target", "sha256": "5" * 64}
+        bindings = {"baseline": baseline, "candidate": candidate, "context": context,
+                    "profile": profile, "target_profile": target, "pins": pins()}
+        check = {"claim": "behavior_equivalence", "status": "proved",
+            "subject": {"kind": "core", "candidate": candidate, "candidate_core_sha256": candidate["sha256"],
+                "base_program": baseline, "base_core_sha256": baseline["sha256"],
+                "context": context, "target_profile": target},
+            "profile": profile, "validator": profile, "property": {"id": "behavior_equivalence"},
+            "checker": {"method": qualification.CORE_EQ_METHOD, "name": qualification.CORE_EQ_CHECKER,
+                        "installation": pins()},
+            "global_safety_proved": False, "execution_authority_granted": False}
+        result = {"candidate": candidate, "subject": {"kind": "core"}, "checks": [check], "adopted": False}
+        receipt = {"schema": "hepta.hia.agent.verification.v1", "installation": pins(),
+            "context": context, "candidate": candidate, "candidate_core_sha256": candidate["sha256"],
+            "base_program": baseline, "base_core_sha256": baseline["sha256"],
+            "validation_profile": profile, "subject": {"kind": "core"}, "checks": deepcopy([check])}
+        # No evidence/assumptions or solver facts: this cannot pass the real retainer.
+        return result, receipt, bindings
+
+    def queries(self):
+        rows = []
+        for index, (name, expected) in enumerate(qualification.CORE_EQ_OBLIGATIONS):
+            text = f"; retention-boundary bytes {index}\n; preserve this newline\n"
+            raw = text.encode("utf-8")
+            rows.append({"name": name, "expected": expected, "result": expected,
+                "query_file": f"{index:02d}-{name}.smt2", "query_bytes": len(raw),
+                "query_sha256": qualification.digest(raw), "smt2": text})
+        return {"queries": rows}
+
+    def test_each_actual_program_reference_and_core_digest_is_bound(self):
+        result, receipt, bindings = self.binding()
+        qualification.validate_core_equivalence_binding(result, receipt, **bindings)
+        for field in ("baseline", "candidate"):
+            changed = deepcopy(bindings)
+            changed[field]["sha256"] = "9" * 64
+            with self.subTest(field=field), self.assertRaisesRegex(RuntimeError, "baseline, candidate"):
+                qualification.validate_core_equivalence_binding(result, receipt, **changed)
+        for field in ("base_program", "base_core_sha256", "candidate", "candidate_core_sha256"):
+            changed = deepcopy(receipt)
+            changed[field] = None
+            with self.subTest(field=field), self.assertRaisesRegex(RuntimeError, "baseline, candidate"):
+                qualification.validate_core_equivalence_binding(result, changed, **bindings)
+        changed = deepcopy(result)
+        changed["checks"][0]["checker"]["method"] = "canonical_core_identity"
+        with self.assertRaisesRegex(RuntimeError, "baseline, candidate"):
+            qualification.validate_core_equivalence_binding(changed, receipt, **bindings)
+
+    def test_all_three_inline_originals_are_saved_without_reencoding(self):
+        evidence = self.queries()
+        with tempfile.TemporaryDirectory(prefix="hia-core-equivalence-bytes-") as name:
+            directory = Path(name)
+            retained = qualification.retain_core_equivalence_queries(evidence, directory)
+            self.assertEqual(len(retained), 3)
+            for row, record in zip(evidence["queries"], retained):
+                raw = (directory / record["path"]).read_bytes()
+                self.assertEqual(raw, row["smt2"].encode("utf-8"))
+                self.assertEqual(record["sha256"], qualification.digest(raw))
+            with self.assertRaises(FileExistsError):
+                qualification.retain_core_equivalence_queries(evidence, directory)
+
+    def test_modified_raw_query_order_or_coverage_is_refused(self):
+        variants = []
+        changed = self.queries()
+        changed["queries"][0]["smt2"] += "\n"
+        variants.append(changed)
+        changed = self.queries()
+        changed["queries"].reverse()
+        variants.append(changed)
+        changed = self.queries()
+        changed["queries"].pop()
+        variants.append(changed)
+        for index, evidence in enumerate(variants):
+            with self.subTest(index=index), self.assertRaises(RuntimeError):
+                qualification.core_equivalence_query_bytes(evidence)
+
+    def test_retained_business_owner_binds_original_key_and_exact_raw_bytes(self):
+        original = {"tool": "hia_verify", "arguments": {"request_key": "original-core-equivalence"}}
+        record = {"id": "job-original", "host": "loopback", "request_digest": "a" * 64,
+            "idempotency_key": "hia-agent-" + qualification.digest(qualification.encoded({
+                "tool": original["tool"], "key": original["arguments"]["request_key"]}))}
+        raw = qualification.encoded(record)
+        sha = qualification.validate_business_owner_bytes(raw, record, original)
+        self.assertEqual(sha, qualification.digest(raw))
+        with self.assertRaisesRegex(RuntimeError, "bytes changed"):
+            qualification.validate_business_owner_bytes(raw + b"\n", record, original, expected_sha256=sha)
+        changed = {**record, "id": "job-other"}
+        with self.assertRaisesRegex(RuntimeError, "identity or request key"):
+            qualification.validate_business_owner_bytes(qualification.encoded(changed), record, original)
+        for changed in ({"tool": "hia_candidate", "arguments": original["arguments"]},
+                        {"tool": "hia_verify", "arguments": {"request_key": "replacement"}}):
+            with self.subTest(original=changed), self.assertRaisesRegex(RuntimeError, "identity or request key"):
+                qualification.validate_business_owner_bytes(raw, record, changed)
+
+
 class ConsumerBoundaryControls(unittest.TestCase):
     def test_all_four_actions_bind_one_original_generation(self):
         for action in qualification.CONSUMER_ACTIONS:

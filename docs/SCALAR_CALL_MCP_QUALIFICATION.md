@@ -57,6 +57,24 @@ baseline and candidate, and adopts the retained generation. Source artifacts
 are uploaded before starting the context clock. Bulk measurements and query
 readback occur after the context-bound operations.
 
+The repeated case also imports a second, different canonical Core through the
+same MCP session. Its only source change exchanges the `helper` operation's
+`int.add.wrap` arguments from `["x", "one"]` to `["one", "x"]`. Both sides retain
+the actual two-call u32 DAG. The driver requests `behavior_equivalence` with
+the original candidate as the explicit `base_program`, a Core subject and the
+ordinary discovered `validation` profile. The separate
+`validation_scalar_calls` profile remains reserved for supplied-ELF machine
+refinement. The actual returned method must be
+`independent_scalar_call_core_equivalence`, not canonical identity.
+
+This extra comparison shares the original context and its unreplenished clock.
+Its upload, admission and proof have ordinary original Worker owners and join
+both same-key and Runtime-restart replay. The original native build, evaluation,
+adoption and lease still use the original repeated candidate. The comparison
+therefore qualifies the new Core proof path; it does not claim that the changed
+Core was executed or adopted. Reports retain
+`changed_Core_execution_or_adoption_qualified=false`.
+
 The operator selects `hia_worker.scalar_call_execution_profile`. The existing
 Worker launcher remains `python -B -E -s -m hepta.hia_agent_worker`. Other
 producer, helper, and Worker-release selections are absent. Even an empty
@@ -95,6 +113,8 @@ actual `E_HIA_EXECUTION_PROFILE` refusal, original Worker owner and replay.
 | Context total wall time | 600000 ms |
 | Evaluation aggregate native child wall time | 10000 ms |
 | Each future lease invocation's native cap | 10000 ms |
+| Core equivalence total checker wall time | at most 10000 ms, within remaining context time |
+| Core equivalence original SMT text | three obligations, at most 2 MiB in total |
 | Native child memory | 536870912 bytes |
 | Original Runtime Worker/consumer supervisor | 120 seconds, 1073741824 bytes |
 | MCP client request timeout | 180 seconds |
@@ -123,6 +143,27 @@ Thus each case preserves 5 + 45 query occurrences and their identified solver
 conclusions. The controller consumes these original facts without launching a
 replacement solver or loader.
 
+The repeated case additionally preserves the two actual canonical Core files,
+the changed source and admission diagnostics, and the new proof receipt,
+evidence and assumptions through complete MCP readback. This check's three
+original queries are inline `smt2` strings in its evidence artifact, rather
+than independent machine-query artifact references. The evidence bytes remain
+intact; their exact UTF-8 query bytes are additionally saved under
+`core-equivalence-queries/`, with original names, hashes and lengths:
+
+| Original Core obligation | Required result |
+| --- | --- |
+| `well_typed_input_domain_nonempty` | sat |
+| `both_call_closures_return_for_all_inputs` | unsat |
+| `complete_exported_return_values_equal` | unsat |
+
+`rebind_programs` and `consume` check the actual two programs, complete original
+queries, identified checker and solver, original deadline, assumptions and
+proof scope. The controller never calls `validate_equivalence` to reconstruct
+the Worker result. The unchanged 100 machine/execution query occurrences across
+both cases and these three Core queries must all survive. Runtime replay reuses
+the original process result; it does not claim a new Python checker execution.
+
 The unchanged Hepta checker consumers verify finite call inventory,
 Core/object/ELF binding, complete executable RX observations, entry/caller ABI
 observations, full-RAX results, unchanged before/after mapping and permissions,
@@ -131,7 +172,9 @@ stdout and empty stderr must match its report byte for byte.
 
 Every original mutating HIA request additionally retains complete actual Worker
 stdout/stderr, request/profile/installation binding, durable owner and confirmed
-terminal. Consumer records bind the exact process request digest, stdin,
+terminal. Each original controller owner JSON is saved byte for byte and its
+digest is checked before and after same-key and Runtime-restart replay. Consumer
+records bind the exact process request digest, stdin,
 source, installation and lease. Protocol, tool intents/responses and owner
 reads remain in the evidence directory.
 
@@ -162,7 +205,7 @@ Example with operator-provided paths and the final reviewed Runtime commit:
   --runtime-source /path/to/runtime-source \
   --expected-runtime-source FINAL_REVIEWED_RUNTIME_COMMIT \
   --expected-runtime-binary-sha256 ACTUAL_RUNTIME_BINARY_SHA256 \
-  --hepta /path/to/exact-Hepta-0e494f6 \
+  --hepta /path/to/exact-Hepta-e271a4c \
   --expected-hepta-source e271a4c6190bb50e8fc072303a56ba2090f61fbc \
   --environment-profile existing-dev-ssh-v1 \
   --existing-dev-root /path/to/already-private-workspace \
@@ -195,7 +238,9 @@ does not supply a current successful MCP result.
 ~~~
 
 These standard-library controls exercise request/owner/lease/terminal predicates,
-raw Git source admission, missing ancestry and unchanged limits. They do not
+both Core proof subject identities, original inline SMT byte retention/order,
+exact durable owner bytes, raw Git source admission, missing ancestry and
+unchanged limits. They do not
 supply fake Workers or claim a successful MCP business chain. They can run
 before real SSH/stdio qualification and do not replace it.
 
