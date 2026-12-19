@@ -16,11 +16,17 @@ use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(all(hia_c703_native_contract, hia_weight_owned_contract))]
+compile_error!("HIA build contract profiles are mutually exclusive");
+
+#[cfg(all(not(hia_c703_native_contract), not(hia_weight_owned_contract)))]
 pub(super) const CATALOG_BYTES: &[u8] = include_bytes!("hia_tool_catalog.json");
+#[cfg(all(not(hia_c703_native_contract), hia_weight_owned_contract))]
+pub(super) const CATALOG_BYTES: &[u8] = include_bytes!("hia_tool_catalog_weight_owned_v1.json");
 #[cfg(hia_c703_native_contract)]
 pub(super) const CATALOG_BYTES: &[u8] = include_bytes!("hia_tool_catalog_c703_native_v1.json");
 pub(super) const C703_CONTRACT_SELECTED: bool = cfg!(hia_c703_native_contract);
+pub(super) const WEIGHT_OWNED_CONTRACT_SELECTED: bool = cfg!(hia_weight_owned_contract);
 pub(super) const CONTRACT_VERSION: &str = "hepta.hia.agent-native.v1";
 pub(super) const MAX_WORKER_BYTES: usize = 512 * 1024;
 const LEGACY_TOOLS: &[&str] = &[
@@ -39,6 +45,25 @@ const LEGACY_TOOLS: &[&str] = &[
 #[cfg(hia_c703_native_contract)]
 pub(super) const TOOLS: &[&str] = LEGACY_TOOLS;
 #[cfg(not(hia_c703_native_contract))]
+const PRE_WEIGHT_OWNED_TOOLS: &[&str] = &[
+	"hia_describe",
+	"hia_artifact",
+	"hia_read",
+	"hia_context",
+	"hia_inspect",
+	"hia_candidate",
+	"hia_verify",
+	"hia_emit",
+	"hia_evaluate",
+	"hia_adopt",
+	"hia_rollback",
+	"hia_slot_status",
+];
+
+#[cfg(all(not(hia_c703_native_contract), not(hia_weight_owned_contract)))]
+pub(super) const TOOLS: &[&str] = PRE_WEIGHT_OWNED_TOOLS;
+
+#[cfg(all(not(hia_c703_native_contract), hia_weight_owned_contract))]
 pub(super) const TOOLS: &[&str] = &[
 	"hia_describe",
 	"hia_artifact",
@@ -52,6 +77,9 @@ pub(super) const TOOLS: &[&str] = &[
 	"hia_adopt",
 	"hia_rollback",
 	"hia_slot_status",
+	"hia_slot_acquire",
+	"hia_slot_invoke",
+	"hia_slot_release",
 ];
 
 struct ToolSchemas {
@@ -149,6 +177,12 @@ pub(super) const RETAINED_EBE_SHA256: &str =
 #[cfg(not(hia_c703_native_contract))]
 const RETAINED_EBE_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_ebe_v1.json");
 
+#[cfg(all(not(hia_c703_native_contract), hia_weight_owned_contract))]
+const RETAINED_DEFAULT_SHA256: &str =
+	"6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18";
+#[cfg(all(not(hia_c703_native_contract), hia_weight_owned_contract))]
+const RETAINED_DEFAULT_BYTES: &[u8] = include_bytes!("hia_tool_catalog.json");
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ContractKind {
 	Current,
@@ -162,6 +196,8 @@ enum ContractKind {
 	Retained4a5,
 	#[cfg(not(hia_c703_native_contract))]
 	RetainedEbe,
+	#[cfg(all(not(hia_c703_native_contract), hia_weight_owned_contract))]
+	RetainedDefault,
 }
 
 /// A closed validation view, never serialized or selected by a public argument.
@@ -212,6 +248,12 @@ impl ContractView {
 				kind: ContractKind::RetainedEbe,
 			});
 		}
+		#[cfg(all(not(hia_c703_native_contract), hia_weight_owned_contract))]
+		if digest == RETAINED_DEFAULT_SHA256 {
+			return Ok(Self {
+				kind: ContractKind::RetainedDefault,
+			});
+		}
 		bail!("original HIA owner catalogue is not a reviewed observation contract");
 	}
 
@@ -234,6 +276,8 @@ impl ContractView {
 			ContractKind::RetainedEbe => true,
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::RetainedEf881 => false,
+			#[cfg(all(not(hia_c703_native_contract), hia_weight_owned_contract))]
+			ContractKind::RetainedDefault => true,
 		}
 	}
 
@@ -244,6 +288,8 @@ impl ContractView {
 			ContractKind::Current => !C703_CONTRACT_SELECTED,
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::Retained4a5 | ContractKind::RetainedEbe => true,
+			#[cfg(all(not(hia_c703_native_contract), hia_weight_owned_contract))]
+			ContractKind::RetainedDefault => true,
 			#[cfg(not(hia_c703_native_contract))]
 			_ => false,
 		}
@@ -254,6 +300,8 @@ impl ContractView {
 			ContractKind::Current => !C703_CONTRACT_SELECTED,
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::RetainedEbe => true,
+			#[cfg(all(not(hia_c703_native_contract), hia_weight_owned_contract))]
+			ContractKind::RetainedDefault => true,
 			#[cfg(not(hia_c703_native_contract))]
 			_ => false,
 		}
@@ -272,6 +320,8 @@ impl ContractView {
 			ContractKind::Retained4a5 => RETAINED_4A5_SHA256.to_owned(),
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::RetainedEbe => RETAINED_EBE_SHA256.to_owned(),
+			#[cfg(all(not(hia_c703_native_contract), hia_weight_owned_contract))]
+			ContractKind::RetainedDefault => RETAINED_DEFAULT_SHA256.to_owned(),
 		}
 	}
 
@@ -302,7 +352,7 @@ impl ContractView {
 				RETAINED.get_or_init(|| {
 					assert_eq!(RETAINED_967184_BYTES.len(), 349477);
 					assert_eq!(sha256(RETAINED_967184_BYTES), RETAINED_967184_SHA256);
-					parse_catalog_with_tools(RETAINED_967184_BYTES, TOOLS)
+					parse_catalog_with_tools(RETAINED_967184_BYTES, PRE_WEIGHT_OWNED_TOOLS)
 				})
 			}
 			#[cfg(not(hia_c703_native_contract))]
@@ -311,7 +361,7 @@ impl ContractView {
 				RETAINED.get_or_init(|| {
 					assert_eq!(RETAINED_4A5_BYTES.len(), 439593);
 					assert_eq!(sha256(RETAINED_4A5_BYTES), RETAINED_4A5_SHA256);
-					parse_catalog_with_tools(RETAINED_4A5_BYTES, TOOLS)
+					parse_catalog_with_tools(RETAINED_4A5_BYTES, PRE_WEIGHT_OWNED_TOOLS)
 				})
 			}
 			#[cfg(not(hia_c703_native_contract))]
@@ -320,7 +370,16 @@ impl ContractView {
 				RETAINED.get_or_init(|| {
 					assert_eq!(RETAINED_EBE_BYTES.len(), 440719);
 					assert_eq!(sha256(RETAINED_EBE_BYTES), RETAINED_EBE_SHA256);
-					parse_catalog_with_tools(RETAINED_EBE_BYTES, TOOLS)
+					parse_catalog_with_tools(RETAINED_EBE_BYTES, PRE_WEIGHT_OWNED_TOOLS)
+				})
+			}
+			#[cfg(all(not(hia_c703_native_contract), hia_weight_owned_contract))]
+			ContractKind::RetainedDefault => {
+				static RETAINED: OnceLock<Catalog> = OnceLock::new();
+				RETAINED.get_or_init(|| {
+					assert_eq!(RETAINED_DEFAULT_BYTES.len(), 451039);
+					assert_eq!(sha256(RETAINED_DEFAULT_BYTES), RETAINED_DEFAULT_SHA256);
+					parse_catalog_with_tools(RETAINED_DEFAULT_BYTES, PRE_WEIGHT_OWNED_TOOLS)
 				})
 			}
 		}
@@ -723,3 +782,11 @@ mod complete_pipeline_contract_tests;
 #[cfg(all(test, not(hia_c703_native_contract)))]
 #[path = "hia_scalar_equivalence_contract_tests.rs"]
 mod scalar_equivalence_contract_tests;
+
+#[cfg(all(test, hia_weight_owned_contract))]
+#[path = "hia_slot_consumer_contract_tests.rs"]
+mod slot_consumer_tests;
+
+#[cfg(test)]
+#[path = "hia_weight_owned_contract_tests.rs"]
+mod weight_owned_contract_tests;

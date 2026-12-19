@@ -5960,6 +5960,8 @@ fn typed_workspace_admin_fields_remain_unavailable_to_tool_callers() {
 		hia_contract::TOOLS.len(),
 		if hia_contract::C703_CONTRACT_SELECTED {
 			11
+		} else if hia_contract::WEIGHT_OWNED_CONTRACT_SELECTED {
+			15
 		} else {
 			12
 		}

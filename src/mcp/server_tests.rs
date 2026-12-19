@@ -525,8 +525,8 @@ fn generator_noise_is_stripped_but_parameters_named_like_it_survive() {
 fn hia_registered_router_metadata_matches_the_reviewed_catalog() {
 	let reviewed: serde_json::Value =
 		serde_json::from_slice(super::hia_contract::CATALOG_BYTES).unwrap();
-	// The common implementation also contains the current-only route. The
-	// selected public family remains exact, including the historical build.
+	// All closed build families share the implementation. Discovery and call
+	// admission expose only the exact selected catalogue, including defaults.
 	let unselected: std::collections::BTreeSet<_> = OctofsServer::tool_router()
 		.list_all()
 		.into_iter()
@@ -537,9 +537,20 @@ fn hia_registered_router_metadata_matches_the_reviewed_catalog() {
 		.map(|tool| tool.name.to_string())
 		.collect();
 	let expected_unselected = if super::hia_contract::C703_CONTRACT_SELECTED {
-		std::collections::BTreeSet::from(["hia_slot_status".to_owned()])
-	} else {
+		std::collections::BTreeSet::from([
+			"hia_slot_status".to_owned(),
+			"hia_slot_acquire".to_owned(),
+			"hia_slot_invoke".to_owned(),
+			"hia_slot_release".to_owned(),
+		])
+	} else if super::hia_contract::WEIGHT_OWNED_CONTRACT_SELECTED {
 		std::collections::BTreeSet::new()
+	} else {
+		std::collections::BTreeSet::from([
+			"hia_slot_acquire".to_owned(),
+			"hia_slot_invoke".to_owned(),
+			"hia_slot_release".to_owned(),
+		])
 	};
 	assert_eq!(unselected, expected_unselected);
 	let registered: Vec<_> = OctofsServer::tool_router()

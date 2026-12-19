@@ -2,8 +2,9 @@
 # Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
 """Freeze the registered HIA contract and verify an actual native tools/list.
 
-The HIA-only contract uses an exact build-profile allowlist: twelve current tools
-or the unchanged eleven-tool C703 family. It does not replace the full-operator facade's whole-catalog pin or
+The HIA-only contract uses exact build-profile allowlists: twelve default tools,
+the unchanged eleven-tool C703 family, or the explicit fifteen-tool weight-owned
+extension. It does not replace the full-operator facade's whole-catalog pin or
 publish additional tools through the separate public gateway policy.
 """
 from __future__ import annotations
@@ -20,6 +21,7 @@ CATALOG_PATH = ROOT / "src/mcp/hia_tool_catalog.json"
 BUILD_CONTRACTS = {
     "default": CATALOG_PATH,
     "c703-native-v1": ROOT / "src/mcp/hia_tool_catalog_c703_native_v1.json",
+    "weight-owned-v1": ROOT / "src/mcp/hia_tool_catalog_weight_owned_v1.json",
 }
 
 
@@ -33,7 +35,12 @@ LEGACY_TOOL_NAMES = frozenset({
     "hia_candidate", "hia_verify", "hia_emit", "hia_evaluate", "hia_adopt", "hia_rollback",
 })
 TOOL_NAMES = LEGACY_TOOL_NAMES | {"hia_slot_status"}
-BUILD_TOOL_NAMES = {"default": TOOL_NAMES, "c703-native-v1": LEGACY_TOOL_NAMES}
+WEIGHT_OWNED_TOOL_NAMES = TOOL_NAMES | {"hia_slot_acquire", "hia_slot_invoke", "hia_slot_release"}
+BUILD_TOOL_NAMES = {
+    "default": TOOL_NAMES,
+    "c703-native-v1": LEGACY_TOOL_NAMES,
+    "weight-owned-v1": WEIGHT_OWNED_TOOL_NAMES,
+}
 
 
 def tool_names(build_contract_profile):

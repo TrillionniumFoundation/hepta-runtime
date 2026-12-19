@@ -186,6 +186,9 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"hia_evaluate",
 		"hia_adopt",
 		"hia_rollback",
+		"hia_slot_acquire",
+		"hia_slot_invoke",
+		"hia_slot_release",
 		"request_start",
 		"request_cancel",
 		"operation_start",
@@ -279,6 +282,9 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"hia_evaluate",
 		"hia_adopt",
 		"hia_rollback",
+		"hia_slot_acquire",
+		"hia_slot_invoke",
+		"hia_slot_release",
 	]
 	.into_iter()
 	.collect();
@@ -416,20 +422,52 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		actual, expected,
 		"MCP mutation contract expanded without owner audit"
 	);
-	assert_eq!(actual.difference(&retained).count(), 54);
+	assert_eq!(actual.difference(&retained).count(), 57);
 	let cohort = include_str!("../weight_artifact_cohort.rs");
 	assert!(cohort.contains("runtime::effect_owner_fence::admit_new_effect().await?"));
+	let cohort_boundaries = [
+		"patch_selected(",
+		"patch_hcsn_selected(",
+		"restore_selected(",
+	];
 	assert_eq!(
 		cohort
 			.matches("let guards = owner_guards().await?;")
 			.count(),
-		2
+		cohort_boundaries.len()
 	);
 	assert_eq!(
 		cohort
 			.matches("retained_transaction(guards, operation)")
 			.count(),
-		2
+		cohort_boundaries.len()
+	);
+	for function in cohort_boundaries {
+		let body = compact_owner_body(cohort, function);
+		let admission = body
+			.find("letguards=owner_guards().await?;")
+			.expect("cohort boundary must acquire the original owner guards");
+		let operation = body
+			.find("letoperation=asyncmove{")
+			.expect("cohort boundary must retain its actual operation");
+		let retained = body
+			.find("retained_transaction(guards,operation)")
+			.expect("cohort boundary must transfer both guards to its retained transaction");
+		assert!(
+			admission < operation && operation < retained,
+			"{function} must acquire admission before constructing and retaining its operation"
+		);
+		assert_eq!(body.matches("letguards=owner_guards().await?;").count(), 1);
+		assert_eq!(
+			body.matches("retained_transaction(guards,operation)")
+				.count(),
+			1
+		);
+	}
+	let retained = compact_owner_body(cohort, "retained_transaction<");
+	assert!(
+		retained.contains("tokio::spawn(asyncmove{let_guard=guard;operation.await})"),
+		"cohort guards must remain owned by the spawned transaction until its operation returns"
 	);
 	let jobs = include_str!("jobs.rs");
 	let pty = include_str!("pty.rs");
@@ -526,6 +564,93 @@ fn hia_terminal_source_gate_rejects_lost_authority_selection_or_duplicate_consum
 	}
 }
 
+fn assert_original_hia_dispatch_gate(provider_source: &str) -> String {
+	assert_eq!(
+		compact_owner_body(provider_source, "execute("),
+		"{execute_constrained(tool,arguments,workdir,None).await}"
+	);
+	let dispatcher = compact_owner_body(provider_source, "execute_constrained(");
+	let mutation = dispatcher
+		.find("letmutation=mutation_owner_key(tool,&arguments)?;")
+		.expect("mutation identity must use the complete original tool and key");
+	let eligible = dispatcher
+		.find("ifletSome(key)=mutation.as_ref().or(original_read.as_ref()){")
+		.expect("original lookup must retain mutation and owned observation identity");
+	let owner_lookup = dispatcher
+		.find("hia_release_owner::acquire(key,selected&&mutation.is_some()).await?")
+		.expect("only a selected mutation may create its original owner lock");
+	let original_read = dispatcher
+		.find("ifletSome(lock)=&held{ifletSome(owner)=lock.read().await?{")
+		.expect("existing owner must be read under the retained physical lock");
+	let caller_constraint = dispatcher
+		.find("constraint.check_owner(&owner,tool,&arguments,config)?;")
+		.expect("owned caller constraint must precede original observation");
+	let frozen_observation = dispatcher
+		.find("returnobserve_frozen(owner,lock.clone(),tool,&arguments,config).await;")
+		.expect("existing immutable owner must return through observation");
+	let legacy_dispatch = dispatcher
+		.find("returnexecute_legacy(tool,arguments,workdir).await;")
+		.expect("unselected legacy route missing");
+	let selected_dispatch = dispatcher
+		.find("execute_selected(tool,arguments,workdir,config,held,constraint).await")
+		.expect("selected route must retain the original owner lock and caller constraint");
+	assert!(mutation < eligible && eligible < owner_lookup);
+	assert!(owner_lookup < original_read && original_read < caller_constraint);
+	assert!(caller_constraint < frozen_observation && frozen_observation < legacy_dispatch);
+	assert!(legacy_dispatch < selected_dispatch);
+	dispatcher
+}
+
+#[test]
+fn hia_dispatch_source_gate_rejects_lost_owner_or_constraint_custody() {
+	let provider_source = include_str!("../hia_provider.rs");
+	let original = format!(
+		"async fn execute() {}\nasync fn execute_constrained() {}",
+		owner_fence_named_body(provider_source, "execute("),
+		owner_fence_named_body(provider_source, "execute_constrained(")
+	);
+	assert_original_hia_dispatch_gate(&original);
+	for (reason, before, after) in [
+		(
+			"public common entry",
+			"execute_constrained(tool, arguments, workdir, None).await",
+			"execute_legacy(tool, arguments, workdir).await",
+		),
+		(
+			"mutation identity",
+			"mutation.as_ref().or(original_read.as_ref())",
+			"original_read.as_ref()",
+		),
+		(
+			"observation-only lock",
+			"selected && mutation.is_some()",
+			"selected",
+		),
+		(
+			"original observation return",
+			"return observe_frozen(owner, lock.clone(), tool, &arguments, config).await;",
+			"observe_frozen(owner, lock.clone(), tool, &arguments, config).await?;",
+		),
+		(
+			"original caller constraint",
+			"constraint.check_owner(&owner, tool, &arguments, config)?;",
+			"let _ = constraint;",
+		),
+		(
+			"selected caller constraint",
+			"execute_selected(tool, arguments, workdir, config, held, constraint).await",
+			"execute_selected(tool, arguments, workdir, config, held, None).await",
+		),
+	] {
+		assert_eq!(original.matches(before).count(), 1, "{reason}");
+		let changed = original.replacen(before, after, 1);
+		assert!(
+			std::panic::catch_unwind(|| assert_original_hia_dispatch_gate(&changed)).is_err(),
+			"source audit admitted loss of {reason}"
+		);
+	}
+}
+
 #[test]
 fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_binding() {
 	let server = include_str!("../server.rs");
@@ -550,25 +675,7 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 	let resource = compact_owner_body(server, "read_resource(");
 	assert!(resource.contains("hia_provider::execute(\"hia_resource_read\","));
 	let provider_source = include_str!("../hia_provider.rs");
-	let dispatcher = compact_owner_body(provider_source, "execute(");
-	let owner_lookup = dispatcher
-		.find("hia_release_owner::acquire(&key,selected).await?")
-		.expect("complete original owner lookup missing");
-	let frozen_observation = dispatcher
-		.find("returnobserve_frozen(owner,lock.clone(),tool,&arguments,config).await;")
-		.expect("existing immutable owner must return through observation");
-	let legacy_dispatch = dispatcher
-		.find("returnexecute_legacy(tool,arguments,workdir).await;")
-		.expect("unselected legacy route missing");
-	let selected_dispatch = dispatcher
-		.find("execute_selected(tool,arguments,workdir,config,held).await")
-		.expect("selected route must retain the original owner lock");
-	let original_read = dispatcher
-		.find("ifletSome(lock)=&held{ifletSome(owner)=lock.read().await?{")
-		.expect("existing owner must be read under the retained physical lock");
-	assert!(owner_lookup < original_read && original_read < frozen_observation);
-	assert!(owner_lookup < frozen_observation && frozen_observation < legacy_dispatch);
-	assert!(legacy_dispatch < selected_dispatch);
+	let dispatcher = assert_original_hia_dispatch_gate(provider_source);
 	for body in [
 		&dispatcher,
 		&compact_owner_body(provider_source, "observe_frozen("),

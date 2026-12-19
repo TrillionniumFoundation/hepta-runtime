@@ -304,7 +304,10 @@ fn hia_retained_ef881_router_compatibility_is_the_exact_reviewed_additive_delta(
 	// The complete-pipeline contract test binds the new current extension.
 	let current: Value = serde_json::from_slice(RETAINED_967184_BYTES).unwrap();
 	assert_eq!(old["tools"].as_array().unwrap().len(), LEGACY_TOOLS.len());
-	assert_eq!(current["tools"].as_array().unwrap().len(), TOOLS.len());
+	assert_eq!(
+		current["tools"].as_array().unwrap().len(),
+		PRE_WEIGHT_OWNED_TOOLS.len()
+	);
 	for old_tool in old["tools"].as_array().unwrap() {
 		let name = old_tool["name"].as_str().unwrap();
 		let new_tool = current["tools"]
