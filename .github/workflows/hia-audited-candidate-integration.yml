@@ -20,6 +20,7 @@ on:
       - 'tests/hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_native_helper_mcp_integration.py'
       - 'tests/hia_complete_pipeline_mcp_integration.py'
+      - 'tests/hia_complete_pipeline_prepared_context.py'
       - 'tests/test_hia_complete_pipeline_mcp_integration.py'
       - 'tests/hia_complete_pipeline_object_consumer.py'
       - 'tests/test_hia_complete_pipeline_object_consumer.py'
@@ -40,6 +41,7 @@ on:
       - 'tests/hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_native_helper_mcp_integration.py'
       - 'tests/hia_complete_pipeline_mcp_integration.py'
+      - 'tests/hia_complete_pipeline_prepared_context.py'
       - 'tests/test_hia_complete_pipeline_mcp_integration.py'
       - 'tests/hia_complete_pipeline_object_consumer.py'
       - 'tests/test_hia_complete_pipeline_object_consumer.py'
@@ -362,7 +364,18 @@ jobs:
             --expected-hepta-source "$HEPTA_SOURCE_SHA" \
             --cold-report "$RUNNER_TEMP/hia-common-cold.json" \
             --output "$RUNNER_TEMP/hia-complete-pipeline-mcp" \
+            --prepare-reviewed-continuation \
             --allow-disposable-sshd 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/complete-pipeline-mcp.log"
+          python -I -B - <<'PY' >> "$GITHUB_OUTPUT"
+          from hashlib import sha256
+          from pathlib import Path
+          import json, os
+          root = Path(os.environ["RUNNER_TEMP"])
+          result = json.loads((root / "hia-common-stage/complete-pipeline-mcp.log").read_text().splitlines()[-1])
+          pin = result["prepared_context"]["sha256"]
+          assert result["status"] == "PASS" and pin == sha256((root / "hia-complete-pipeline-mcp/prepared-context.json").read_bytes()).hexdigest()
+          print("prepared_context_sha256=" + pin)
+          PY
 
       - name: Execute the reviewed MCP object through the same-source HIA linker
         id: complete_pipeline_object_consumer
@@ -381,6 +394,8 @@ jobs:
             --cold-report "$RUNNER_TEMP/hia-common-cold.json" \
             --output "$RUNNER_TEMP/hia-complete-pipeline-object-consumer" \
             --execute-reviewed-object \
+            --prepared-context "$RUNNER_TEMP/hia-complete-pipeline-mcp/prepared-context.json" \
+            --expected-prepared-context-sha256 "${{ steps.complete_pipeline_mcp.outputs.prepared_context_sha256 }}" \
             --allow-disposable-sshd 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/complete-pipeline-object-consumer.log"
 
       - name: Preserve original stage outcomes

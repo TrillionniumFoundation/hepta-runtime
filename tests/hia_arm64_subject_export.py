@@ -31,7 +31,10 @@ import traceback
 DRIVER = "tests/hia_arm64_subject_export.py"
 SUPPORT = "tests/hia_native_helper_mcp_integration.py"
 COMMON = "tests/hia_complete_pipeline_mcp_integration.py"
-HEPTA_SOURCE = "e271a4c6190bb50e8fc072303a56ba2090f61fbc"
+HEPTA_SOURCES = frozenset({
+    "e271a4c6190bb50e8fc072303a56ba2090f61fbc",
+    "3ddbff7718f24c51c1a7e6d506d8ba01b6b6880f",
+})
 PROFILE = "hepta.hia.program.arm64-scalar-hia-lowering-object.v3"
 SUBJECTS_SCHEMA = "hepta.hia.arm64-six-owner-platform-subjects.v1"
 REQUEST_SCHEMA = "hepta.runtime.arm64-six-owner-producer-request.v1"
@@ -53,6 +56,13 @@ REQUEST_FIELDS = {"schema", "tool", "arguments", "profile_sha256", "catalog_sha2
 def require(condition, message):
     if not condition:
         raise RuntimeError(message)
+
+
+def selected_hepta_source(value):
+    """Select an explicit reviewed source pair; this grants no old qualification."""
+    require(type(value) is str and value in HEPTA_SOURCES,
+            "an exact reviewed Hepta source pairing is required")
+    return value
 
 
 def encoded(value):
@@ -563,14 +573,15 @@ def produce_target(argv):
         "sources", "runtime_binary_sha256", "qualification_sources", "output", "private", "bundle",
         "config_path", "config_sha256", "source_manifest_sha256", "preparation_path", "preparation_sha256",
         "selection", "installation", "cold_report", "cold_report_sha256"}
-        and request["schema"] == REQUEST_SCHEMA and request["sources"]["hepta"]["commit"] == HEPTA_SOURCE,
+        and request["schema"] == REQUEST_SCHEMA,
         "closed current-source target request required")
+    hepta_source = selected_hepta_source(request["sources"]["hepta"]["commit"])
     runtime, runtime_source, hepta = (Path(request[key]) for key in ("runtime", "runtime_source", "hepta"))
     output, private, bundle = (Path(request[key]) for key in ("output", "private", "bundle"))
     support, common, qualification_sources = load_reviewed_support(runtime_source, request["sources"]["runtime"]["commit"])
     environment = common.preserved_environment(os.environ)
     sources = {"runtime": support.source_identity(runtime_source, request["sources"]["runtime"]["commit"]),
-               "hepta": support.source_identity(hepta, HEPTA_SOURCE)}
+               "hepta": support.source_identity(hepta, hepta_source)}
     require(sources == request["sources"] and qualification_sources == request["qualification_sources"]
             and runtime_binary_digest(runtime) == request["runtime_binary_sha256"],
             "original target source or Runtime executable changed")
@@ -582,7 +593,7 @@ def produce_target(argv):
     from tools.qualify_hia_macos_arm64_scalar import fixtures, fixture_files
     from tools.hia_arm64_scalar_subjects import _source_pins, _tree
     from hia_mcp_catalog import verify_native
-    source_identity, source_map = full_source_manifest(hepta, HEPTA_SOURCE)
+    source_identity, source_map = full_source_manifest(hepta, hepta_source)
     require(_tree(source_map) == source_identity["tree"]
             and digest(wire(source_map)) == request["source_manifest_sha256"]
             and read_original(bundle / "source-manifest.json") == wire(source_map),
@@ -691,7 +702,7 @@ def produce_target(argv):
     for selected, group in zip(lanes, groups):
         selected["calls"] = group[2]
     inventory = retain_terminal_inventory(support, open_transport, lanes, pins, output)
-    after_identity, after_map = full_source_manifest(hepta, HEPTA_SOURCE)
+    after_identity, after_map = full_source_manifest(hepta, hepta_source)
     require(after_identity == source_identity and after_map == source_map
             and support.source_identity(runtime_source, sources["runtime"]["commit"]) == sources["runtime"]
             and [support.source_import_inventory(root) for root in (hepta, runtime_source)] == imports
@@ -809,7 +820,7 @@ def main(argv=None):
     args = argument_parser().parse_args(argv)
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True, "exporter requires Python -I -B")
     require(sys.platform == "linux" and os.uname().machine == "x86_64", "Linux x86-64 producer required")
-    require(args.expected_hepta_source == HEPTA_SOURCE, "this consumer pairing requires the exact Hepta e271 source")
+    hepta_source = selected_hepta_source(args.expected_hepta_source)
     require(all(re.fullmatch("[0-9a-f]{64}", value) for value in
                 (args.expected_runtime_binary_sha256, args.expected_cold_report_sha256)),
             "operator must pin the original Runtime binary and cold report SHA256")
@@ -853,7 +864,7 @@ def main(argv=None):
     try:
         save()
         sources = {"runtime": support.source_identity(runtime_source, args.expected_runtime_source),
-                   "hepta": support.source_identity(hepta, HEPTA_SOURCE)}
+                   "hepta": support.source_identity(hepta, hepta_source)}
         report["sources"] = sources
         report["runtime_binary_sha256"] = runtime_binary_digest(runtime)
         require(report["runtime_binary_sha256"] == args.expected_runtime_binary_sha256,
@@ -864,7 +875,7 @@ def main(argv=None):
         sys.path.insert(0, str(hepta))
         from tools.hia_arm64_scalar_subjects import RetainedScalarSubjects, OWNER_SOURCES, TARGETS, _source_pins, _tree
         from tools.qualify_hia_macos_arm64_scalar import fixtures, fixture_files
-        source_identity, source_map = full_source_manifest(hepta, HEPTA_SOURCE)
+        source_identity, source_map = full_source_manifest(hepta, hepta_source)
         require(source_identity["tree"] == sources["hepta"]["tree"] == _tree(source_map),
                 "complete actual producer source does not reconstruct its exact Git tree")
         source_raw = wire(source_map)
@@ -948,7 +959,7 @@ def main(argv=None):
             save()
         require([anchor["target"] for anchor in anchors] == list(TARGETS) and len(rows) == 22,
                 "both original target qualifications are required before publication")
-        after_identity, after_map = full_source_manifest(hepta, HEPTA_SOURCE)
+        after_identity, after_map = full_source_manifest(hepta, hepta_source)
         require(after_identity == source_identity and after_map == source_map
                 and support.source_identity(runtime_source, args.expected_runtime_source) == sources["runtime"]
                 and [support.source_import_inventory(root) for root in (hepta, runtime_source)] == imports

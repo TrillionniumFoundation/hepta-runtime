@@ -19,6 +19,8 @@ pub mod core;
 pub mod delta;
 pub mod directory;
 pub mod file_ops;
+#[cfg(target_os = "macos")]
+pub mod local_read;
 pub mod parity_ops;
 pub mod remote;
 pub mod search;

@@ -3,13 +3,15 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Validate command strings while retaining only the ownership a reader needs.
 use serde::de::{Deserializer, Visitor};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use std::fmt;
 
 // Unlike IgnoredAny this rejects numbers, arrays, objects, booleans and null.
 // Plain JSON strings borrow the input. Escaped strings retain their decoded
 // data so selected originals can be materialized without a second parse.
+#[derive(Serialize)]
+#[serde(transparent)]
 pub(super) struct BorrowedJobString<'a>(Cow<'a, str>);
 
 impl BorrowedJobString<'_> {

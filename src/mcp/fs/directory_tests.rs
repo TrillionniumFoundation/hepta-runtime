@@ -15,6 +15,84 @@
 use super::*;
 use serde_json::json;
 
+async fn invalid_ignore_rules_refuse_listing_and_content(ignore_subdirectory: &str) {
+	let temp = tempfile::tempdir().unwrap();
+	let child = temp.path().join("child");
+	std::fs::create_dir(&child).unwrap();
+	std::fs::write(temp.path().join("root.txt"), "needle root\n").unwrap();
+	std::fs::write(child.join("child.txt"), "needle child\n").unwrap();
+	let ignore_file = temp.path().join(ignore_subdirectory).join(".ignore");
+	// A reversed range is invalid even with gitignore's permissive handling of
+	// unclosed character classes. The failure belongs to a directory entry.
+	std::fs::write(&ignore_file, "[z-a]\n").unwrap();
+	for content in [None, Some("needle")] {
+		let call = McpToolCall {
+			tool_name: "view".into(),
+			parameters: json!({ "pattern": "*.txt", "content": content }),
+			tool_id: "invalid-ignore".into(),
+			workdir: temp.path().into(),
+		};
+		let error = list_directory(&call, ".").await.unwrap_err().to_string();
+		assert!(error.contains("ignore"), "missing ignore failure: {error}");
+	}
+	// Fixing the request's filesystem input restores a complete successful
+	// result; an ordinary parse error must not poison the helper custodian.
+	std::fs::write(&ignore_file, "unmatched-name\n").unwrap();
+	for content in [None, Some("needle")] {
+		let call = McpToolCall {
+			tool_name: "view".into(),
+			parameters: json!({ "pattern": "*.txt", "content": content }),
+			tool_id: "repaired-ignore".into(),
+			workdir: temp.path().into(),
+		};
+		let output = list_directory(&call, ".").await.unwrap();
+		assert!(output.contains("root.txt"), "root omitted: {output}");
+		assert!(
+			output.contains("child/child.txt"),
+			"child omitted: {output}"
+		);
+	}
+}
+
+#[tokio::test]
+async fn root_ignore_parse_error_refuses_partial_listing_and_content() {
+	invalid_ignore_rules_refuse_listing_and_content("").await;
+}
+
+#[tokio::test]
+async fn child_ignore_parse_error_refuses_partial_listing_and_content() {
+	invalid_ignore_rules_refuse_listing_and_content("child").await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn unreadable_selected_file_refuses_listing_and_content_without_widening_pattern() {
+	use std::os::unix::fs::PermissionsExt;
+
+	let temp = tempfile::tempdir().unwrap();
+	std::fs::write(temp.path().join("good.txt"), "needle readable\n").unwrap();
+	let bad = temp.path().join("bad.txt");
+	std::fs::write(&bad, "needle unavailable\n").unwrap();
+	std::fs::set_permissions(&bad, std::fs::Permissions::from_mode(0o000)).unwrap();
+	assert!(
+		std::fs::File::open(&bad).is_err(),
+		"qualification requires an effective unreadable-file boundary"
+	);
+	for content in [None, Some("needle")] {
+		let mut call = McpToolCall {
+			tool_name: "view".into(),
+			parameters: json!({ "pattern": "*.txt", "content": content }),
+			tool_id: "incomplete-directory".into(),
+			workdir: temp.path().into(),
+		};
+		assert!(list_directory(&call, ".").await.is_err());
+		call.parameters["pattern"] = json!("good.txt");
+		let output = list_directory(&call, ".").await.unwrap();
+		assert!(output.contains("good.txt"));
+		assert!(!output.contains("bad.txt"));
+	}
+}
+
 fn filter_by_pattern(files: &mut Vec<String>, pattern: &str) -> Result<(), String> {
 	let matcher = build_pattern_matcher(pattern)?;
 	apply_pattern(files, &matcher);

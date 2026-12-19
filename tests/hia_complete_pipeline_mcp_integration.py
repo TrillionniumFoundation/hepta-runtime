@@ -134,7 +134,8 @@ def installation_command(python, hepta, selection):
             "--installation-manifest"]
 
 
-def load_reviewed_support(runtime_source, expected, *, include_object_consumer=False):
+def load_reviewed_support(runtime_source, expected, *, include_object_consumer=False,
+                          include_prepared_context=False):
     require(re.fullmatch("[0-9a-f]{40}", expected) is not None, "complete Runtime commit required")
     actual = subprocess.check_output(["git", "--no-replace-objects", "-C", str(runtime_source),
         "rev-parse", "HEAD"], text=True, timeout=10).strip()
@@ -145,8 +146,11 @@ def load_reviewed_support(runtime_source, expected, *, include_object_consumer=F
     support = driver.with_name("hia_native_helper_mcp_integration.py")
     admitted = {}
     consumer = driver.with_name("hia_complete_pipeline_object_consumer.py")
-    require(type(include_object_consumer) is bool, "explicit consumer selection required")
-    for path in (driver, support) + ((consumer,) if include_object_consumer else ()):
+    prepared = driver.with_name("hia_complete_pipeline_prepared_context.py")
+    require(type(include_object_consumer) is bool and type(include_prepared_context) is bool,
+            "explicit consumer and continuation selection required")
+    for path in ((driver, support) + ((consumer,) if include_object_consumer else ())
+                 + ((prepared,) if include_prepared_context else ())):
         require(not path.is_symlink(), "qualification code cannot be a symlink")
         name = path.relative_to(runtime_source).as_posix()
         tree = subprocess.check_output(["git", "--no-replace-objects", "-C", str(runtime_source),
@@ -164,6 +168,10 @@ def load_reviewed_support(runtime_source, expected, *, include_object_consumer=F
     exec(compile(admitted[support], str(support), "exec"), module.__dict__)
     if include_object_consumer:
         module.reviewed_object_consumer_source = admitted[consumer]
+    if include_prepared_context:
+        spec = importlib.util.spec_from_file_location("hia_pipeline_prepared_context", prepared)
+        module.prepared_context = importlib.util.module_from_spec(spec)
+        exec(compile(admitted[prepared], str(prepared), "exec"), module.prepared_context.__dict__)
     return module
 
 
@@ -328,12 +336,15 @@ def validate_delivery(emission, build, inventory, files, *, pins, context, candi
 
 class ToolReadback:
     """Retain exact complete MCP bytes, including every page and issued digest."""
-    def __init__(self, session, output):
+    def __init__(self, session, output, prepared_context=None):
         self.session, self.output, self.rows, self.total = session, output, [], 0
+        self.prepared_context = prepared_context
 
     def read(self, ref, label):
         require(re.fullmatch("[a-z0-9_.-]+", label) is not None, "invalid retained artifact label")
-        raw = self.session.read(ref, max_bytes=65536)
+        retained = (self.prepared_context.read(ref, label)
+                    if self.prepared_context is not None else None)
+        raw = retained[0] if retained is not None else self.session.read(ref, max_bytes=65536)
         self.total += len(raw)
         require(len(raw) <= 8 << 20 and self.total <= 64 << 20, "complete readback exceeds original bounds")
         require(digest(raw) == ref["sha256"], "complete tool readback digest differs")
@@ -342,7 +353,10 @@ class ToolReadback:
             stream.write(raw)
             stream.flush()
             os.fsync(stream.fileno())
-        self.rows.append({"artifact": ref, "path": name, "bytes": len(raw), "sha256": digest(raw)})
+        row = {"artifact": ref, "path": name, "bytes": len(raw), "sha256": digest(raw)}
+        if retained is not None:
+            row["retained_origin"] = retained[1]
+        self.rows.append(row)
         write_json(self.output / "readback.json", self.rows)
         return raw
 
@@ -359,8 +373,9 @@ def scene_inputs(examples, object_consumer=None):
     return encoded(core), workload
 
 
-def run_scene(session, *, selection, originals, sources, pins, output, jobs, object_consumer=None):
-    client, readback = session.client, ToolReadback(session, output)
+def run_scene(session, *, selection, originals, sources, pins, output, jobs, object_consumer=None,
+              prepared_context=None):
+    client, readback = session.client, ToolReadback(session, output, prepared_context)
     manifest = readback.json(session.discovery["manifest"], "manifest")
     require(manifest == session.manifest and manifest["installation"] == pins,
             "MCP discovery changed installation identity")
@@ -494,7 +509,18 @@ def main(argv=None):
     parser.add_argument("--existing-dev-root", type=Path)
     parser.add_argument("--execute-reviewed-object", action="store_true",
         help="separately consume the reviewed loop/call fixture with the same-source HIA linker")
+    continuation = parser.add_mutually_exclusive_group()
+    continuation.add_argument("--prepare-reviewed-continuation", action="store_true",
+        help="seal the successful default scene's original producer bytes for a later reviewed scene")
+    continuation.add_argument("--prepared-context", type=Path,
+        help="reuse only the shared original producer bytes from a completed default MCP scene")
+    parser.add_argument("--expected-prepared-context-sha256")
     args = parser.parse_args(argv)
+    require(not args.prepare_reviewed_continuation or not args.execute_reviewed_object,
+            "prepared continuation must retain the default identity scene")
+    require((args.prepared_context is not None) == (args.expected_prepared_context_sha256 is not None)
+            and (args.prepared_context is None or args.execute_reviewed_object),
+            "prepared continuation requires its original SHA256 and the reviewed object consumer")
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True, "qualification requires Python -I -B")
     workspace = environment_workspace(args, os.environ)
     require(sys.platform == "linux" and os.uname().machine == "x86_64", "Linux x86-64 host required")
@@ -508,7 +534,8 @@ def main(argv=None):
     inputs = output / "inputs"
     inputs.mkdir(mode=0o700)
     runtime, runtime_source, hepta = args.runtime.resolve(), args.runtime_source.resolve(), args.hepta.resolve()
-    support = ssh = transport = client = journal = object_consumer = None
+    support = ssh = transport = client = journal = object_consumer = prepared_context = None
+    continuation_module = None
     report = {"schema": "hepta.runtime.complete-pipeline-source-mcp.v1", "status": "STARTED", "checks": {},
         "environment_profile": args.environment_profile,
         "environment_observation": {"GITHUB_ACTIONS": os.environ.get("GITHUB_ACTIONS"),
@@ -552,7 +579,9 @@ def main(argv=None):
     try:
         save()
         support = load_reviewed_support(runtime_source, args.expected_runtime_source,
-                                        include_object_consumer=args.execute_reviewed_object)
+            include_object_consumer=args.execute_reviewed_object,
+            include_prepared_context=args.prepare_reviewed_continuation or args.prepared_context is not None)
+        continuation_module = getattr(support, "prepared_context", None)
         journal = (output / "calls.jsonl").open("xb")
         report["sources"] = {"runtime": support.source_identity(runtime_source, args.expected_runtime_source),
                              "hepta": support.source_identity(hepta, args.expected_hepta_source)}
@@ -571,9 +600,23 @@ def main(argv=None):
         from tools.hia_agent_native_qualification import ToolClient, Session
         from tools.hia_agent_native_transport import MCPStdio
         sources = builder.current_sources()
-        executable = builder.build(output / "native-pipeline", compiler, args.cold_report.resolve())
+        current = {key: report[key] for key in ("sources", "runtime_binary_sha256",
+            "python_source_imports", "cold_source_binding", "python", "environment_profile")}
+        if args.prepared_context is not None:
+            require(args.prepared_context.is_absolute() and args.prepared_context.is_relative_to(workspace)
+                    and not args.prepared_context.is_relative_to(output),
+                    "prepared context must be a distinct original in the selected workspace")
+            prepared_context = continuation_module.PreparedContext(sys.modules[__name__], args.prepared_context,
+                args.expected_prepared_context_sha256, current=current, sources=sources,
+                cold_path=args.cold_report.resolve(), cold_raw=cold_raw)
+            executable = prepared_context.root / "native-pipeline" / "hia-workspace-compile"
+        else:
+            executable = builder.build(output / "native-pipeline", compiler, args.cold_report.resolve())
         manifest = executable.parent / "build.json"
         selection = selection_fields(hepta, manifest, args.cold_report.resolve())
+        if prepared_context is not None:
+            require(selection == prepared_context.report["selection"],
+                    "continued producer differs from its original source selection")
         originals = {"operator-build.json": manifest.read_bytes(), "cold-report.json": cold_raw,
                      "hia-workspace-compile": executable.read_bytes(), "source-manifest.json": source_wire(sources)}
         command = installation_command(sys.executable, hepta, selection)
@@ -586,6 +629,11 @@ def main(argv=None):
                 and pins["catalog_sha256"] == digest((hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json").read_bytes())
                     == digest((runtime_source / "src/mcp/hia_tool_catalog.json").read_bytes()),
                 "actual source worker and Runtime do not share the complete catalog")
+        if prepared_context is not None:
+            require(pins == prepared_context.report["installation"],
+                    "continued producer differs from its original actual installation")
+            report["prepared_context"] = prepared_context.summary()
+            report["checks"]["prepared_original_source_bytes_and_owner_custody_revalidated"] = True
         report.update(selection=selection, installation=pins)
         report["checks"]["actual_matching_cold_pipeline_and_worker_installation"] = True
         save()
@@ -614,7 +662,8 @@ def main(argv=None):
                 "remote_state_dir": str(private / "owner-state"), "allow_execute": True, "allow_write": True,
                 "allow_job_network": True, "allow_detached_fallback": False,
                 "allowed_read_path_prefixes": [str(hepta), str(output), str(private),
-                    str(args.cold_report.resolve().parent), str(Path(sys.executable).parent), "/usr/bin"],
+                    str(args.cold_report.resolve().parent), str(Path(sys.executable).parent), "/usr/bin"]
+                    + ([str(prepared_context.root)] if prepared_context is not None else []),
                 "allowed_write_path_prefixes": [str(private), str(output)]}},
             "hia_worker": {"host": "loopback", "python_executable": sys.executable,
                 "working_directory": str(hepta), "state_root": str(private / "worker-state"),
@@ -642,7 +691,7 @@ def main(argv=None):
         session = Session(client, prefix="complete-pipeline-source")
         scene = run_scene(session, selection=selection, originals=originals, sources=sources,
             pins=pins, output=output, jobs=lambda: support.job_ids(transport, journal),
-            object_consumer=object_consumer)
+            object_consumer=object_consumer, prepared_context=prepared_context)
         report["scene"] = scene
         report["checks"]["actual_MCP_candidate_Core_proof_native_object_and_complete_originals"] = True
         if object_consumer is not None:
@@ -654,6 +703,10 @@ def main(argv=None):
         require(len({item["owner"]["id"] for item in captures.values()}) == 3,
                 "candidate, Core proof and emission lost their three original owners")
         report["original_workers"] = captures
+        if continuation_module is not None:
+            for row in scene["original_calls"]:
+                continuation_module.retain_worker(sys.modules[__name__], config, row, pins,
+                    captures[row["tool"]], output)
         report["checks"]["complete_original_worker_reports_and_confirmed_terminals"] = True
         before = support.job_ids(transport, journal)
         for row in scene["original_calls"]:
@@ -668,6 +721,12 @@ def main(argv=None):
             require(status.get("job_id") == owner and status.get("state") == "succeeded"
                     and status.get("exit_code") == 0 and status.get("terminal_publication_confirmed") is True,
                     "restart lost the original confirmed terminal owner")
+            if continuation_module is not None:
+                process = decode_json(continuation_module.read_original(
+                    output / ("worker-" + row["tool"]) / "process-request.json"))
+                continuation_module.validate_terminal(status, owner, process["launch_nonce"])
+                continuation_module.create(output / ("worker-" + row["tool"]) / "terminal-after-restart.json",
+                    encoded(status) + b"\n")
         require(support.job_ids(transport, journal) == before, "restart replay launched a replacement worker")
         report["checks"]["same_key_and_restart_keep_original_jobs_results_and_terminals"] = True
         require(builder.current_sources() == sources and manifest.read_bytes() == originals["operator-build.json"]
@@ -677,6 +736,11 @@ def main(argv=None):
                                    "hepta": support.source_identity(hepta, args.expected_hepta_source)}
         require(report["sources_after"] == report["sources"], "qualification source identity changed")
         report["checks"]["fixed_sources_and_original_inputs_preserved"] = True
+        if prepared_context is not None:
+            prepared_context.check_preserved()
+            require(digest(runtime.read_bytes()) == report["runtime_binary_sha256"],
+                    "continued Runtime binary changed during qualification")
+            report["prepared_context"] = prepared_context.summary()
         report["status"] = "PASS"
     except BaseException as exc:
         report["status"] = "HOLD"
@@ -724,13 +788,29 @@ def main(argv=None):
                 cleanup_errors.extend(ssh.close())
             except Exception as exc:
                 cleanup_errors.append("SSH: " + str(exc))
+        if prepared_context is not None:
+            try:
+                prepared_context.check_preserved()
+                report["prepared_context"] = prepared_context.summary()
+            except Exception as exc:
+                cleanup_errors.append("prepared original preservation: " + str(exc))
         report["cleanup_errors"] = cleanup_errors
         if cleanup_errors:
             report["status"] = "HOLD"
         save()
         if journal is not None:
             journal.close()
-    print(json.dumps({"status": report["status"], "output": str(output / "report.json"), "checks": report["checks"]}, sort_keys=True))
+    prepared_publication = None
+    if args.prepare_reviewed_continuation and report["status"] == "PASS":
+        try:
+            prepared_publication = continuation_module.publish(sys.modules[__name__], output,
+                current=current, sources=sources, cold_path=args.cold_report.resolve(), cold_raw=cold_raw)
+        except BaseException as exc:
+            report["status"] = "HOLD"
+            report["error"] = {"type": type(exc).__name__, "message": str(exc), "traceback": traceback.format_exc()}
+            save()
+    print(json.dumps({"status": report["status"], "output": str(output / "report.json"),
+        "checks": report["checks"], "prepared_context": prepared_publication}, sort_keys=True))
     return 0 if report["status"] == "PASS" else 1
 
 

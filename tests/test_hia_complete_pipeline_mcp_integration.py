@@ -7,6 +7,7 @@ from __future__ import annotations
 from copy import deepcopy
 import importlib.util
 import json
+import os
 from pathlib import Path
 import struct
 import subprocess
@@ -19,6 +20,10 @@ SPEC = importlib.util.spec_from_file_location("complete_pipeline_mcp_controls",
     Path(__file__).with_name("hia_complete_pipeline_mcp_integration.py"))
 integration = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(integration)
+PREPARED_SPEC = importlib.util.spec_from_file_location("complete_pipeline_prepared_controls",
+    Path(__file__).with_name("hia_complete_pipeline_prepared_context.py"))
+prepared = importlib.util.module_from_spec(PREPARED_SPEC)
+PREPARED_SPEC.loader.exec_module(prepared)
 
 
 def ref(raw, label="data-fixture"):
@@ -250,6 +255,316 @@ class ReceiptDataControls(unittest.TestCase):
             self.validate()
         with self.assertRaisesRegex(RuntimeError, "retained original JSON contains a duplicate key"):
             integration.decode_json(b'{"approved":false,"approved":true}')
+
+
+class PreparedOriginalByteControls(unittest.TestCase):
+    """Inert retained-byte controls; no producer, owner or qualification is invented."""
+
+    def test_public_selection_cannot_drop_default_scene_or_omit_original_digest(self):
+        base = ["--runtime", "/inert/runtime", "--runtime-source", "/inert/runtime-source",
+                "--hepta", "/inert/hepta", "--cold-report", "/inert/cold.json", "--output", "/inert/output",
+                "--expected-runtime-source", "1" * 40, "--expected-hepta-source", "2" * 40]
+        for options, message in ((["--prepare-reviewed-continuation", "--execute-reviewed-object"], "default identity"),
+                (["--prepared-context", "/inert/prepared-context.json", "--execute-reviewed-object"], "original SHA256"),
+                (["--prepared-context", "/inert/prepared-context.json",
+                  "--expected-prepared-context-sha256", "3" * 64], "reviewed object consumer")):
+            with self.subTest(options=options), self.assertRaisesRegex(RuntimeError, message):
+                integration.main(base + options)
+
+    def test_a_PASS_label_cannot_substitute_changed_source_cold_binary_or_interpreter(self):
+        current = {"sources": {"runtime": "inert source", "hepta": "inert source"},
+            "runtime_binary_sha256": "1" * 64, "python_source_imports": ["inert closure"],
+            "cold_source_binding": {"inert": "cold original"}, "python": {"executable": "/inert/python"},
+            "environment_profile": integration.EXISTING_DEV_ENVIRONMENT}
+        report = {"schema": "hepta.runtime.complete-pipeline-source-mcp.v1", "status": "PASS",
+            "cleanup_errors": [], "checks": dict.fromkeys(prepared.CHECKS, True),
+            "sources_after": current["sources"], **deepcopy(current), "data_fixture_only": True}
+        for key in prepared.CURRENT_FIELDS:
+            changed = {**current, key: "changed current identity"}
+            with self.subTest(key=key), self.assertRaisesRegex(RuntimeError, "identity differs"):
+                prepared.validate_report(integration, report, {}, current=changed, sources={},
+                    cold_path=Path("/inert/cold.json"), cold_raw=b"inert cold")
+        with self.assertRaisesRegex(RuntimeError, "completed original MCP/restart"):
+            prepared.validate_report(integration, {**report, "status": "STARTED"}, {}, current=current,
+                sources={}, cold_path=Path("/inert/cold.json"), cold_raw=b"inert cold")
+
+    def test_shared_readback_reuses_only_matching_original_bytes_and_keeps_origin(self):
+        raw = b"inert catalog fixture, not a tool catalog"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            original = root / "read-003-catalog.bin"
+            original.write_bytes(raw)
+            original.chmod(0o600)
+            output = root / "new-readback"
+            output.mkdir()
+            # Exercise the cache after its admission boundary. This is not a
+            # PreparedContext construction and cannot publish a qualification.
+            context = prepared.PreparedContext.__new__(prepared.PreparedContext)
+            context.root, context.sha256, context.hits = root, "7" * 64, []
+            context.by_label = {"catalog": (raw, {"path": original.name, "sha256": integration.digest(raw),
+                                                  "artifact": ref(raw, "old-catalog")})}
+            class Session:
+                def __init__(self):
+                    self.reads = []
+                def read(self, artifact, *, max_bytes):
+                    self.reads.append(artifact)
+                    return raw
+            session = Session()
+            reader = integration.ToolReadback(session, output, context)
+            new_ref = ref(raw, "new-catalog-reference")
+            self.assertEqual(reader.read(new_ref, "catalog"), raw)
+            self.assertEqual(session.reads, [])
+            self.assertEqual(reader.rows[0]["artifact"], new_ref)
+            self.assertEqual(reader.rows[0]["retained_origin"]["original_artifact"], ref(raw, "old-catalog"))
+            # Equal bytes do not authorize caching a newly issued Core/proof or object.
+            for label in ("canonical-core", "core-verification", "output-core.o", "native-object", "context"):
+                self.assertEqual(reader.read(new_ref, label), raw)
+                self.assertNotIn("retained_origin", reader.rows[-1])
+            self.assertEqual(len(session.reads), 5)
+            original.write_bytes(b"changed original")
+            with self.assertRaisesRegex(RuntimeError, "changed before continuation"):
+                reader.read(new_ref, "catalog")
+            self.assertEqual(len(session.reads), 5)
+
+    def test_new_shared_digest_requires_actual_read_and_never_relabels_old_bytes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            context = prepared.PreparedContext.__new__(prepared.PreparedContext)
+            context.root, context.sha256, context.hits = root, "7" * 64, []
+            context.by_label = {"catalog": (b"old inert data", {"sha256": integration.digest(b"old inert data")})}
+            class Session:
+                def read(self, artifact, *, max_bytes):
+                    return b"new inert data"
+            reader = integration.ToolReadback(Session(), root, context)
+            self.assertEqual(reader.read(ref(b"new inert data"), "catalog"), b"new inert data")
+            self.assertNotIn("retained_origin", reader.rows[0])
+            self.assertEqual(context.hits, [])
+
+    def test_original_symlink_hardlink_and_writable_custody_are_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            path = root / "original.bin"
+            path.write_bytes(b"data-only original")
+            path.chmod(0o600)
+            self.assertEqual(prepared.read_original(path), b"data-only original")
+            linked = root / "linked.bin"
+            linked.symlink_to(path)
+            with self.assertRaisesRegex(RuntimeError, "canonical nonsymlink"):
+                prepared.read_original(linked)
+            linked.unlink()
+            os.link(path, linked)
+            with self.assertRaisesRegex(RuntimeError, "owned bounded regular"):
+                prepared.read_original(path)
+            linked.unlink()
+            path.chmod(0o622)
+            with self.assertRaisesRegex(RuntimeError, "owned bounded regular"):
+                prepared.read_original(path)
+
+    def test_inventory_stops_at_file_and_directory_caps_during_enumeration(self):
+        report = {"scene": {"readback": [{"path": "inert-read-%d.bin" % i}
+                                         for i in range(len(prepared.READBACK_LABELS))]}}
+        for kind, count, message in (("file", prepared.MAX_FILES, "original inventory exceeds"),
+                ("directory", prepared.MAX_DIRECTORIES, "directory inventory exceeds")):
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory).resolve()
+                for name in ("native-pipeline", *("worker-" + tool for tool in prepared.TOOLS)):
+                    (root / name).mkdir(mode=0o700)
+                for index in range(count):
+                    path = root / "native-pipeline" / ("inert-%d" % index)
+                    if kind == "file":
+                        path.write_bytes(b"inert data")
+                        path.chmod(0o600)
+                    else:
+                        path.mkdir(mode=0o700)
+                with self.assertRaisesRegex(RuntimeError, message):
+                    prepared.retained_names(root, report)
+
+    def test_publication_rejects_escape_before_reading_any_named_original(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            for bad in ("../outside", "/absolute/outside"):
+                report = {"scene": {"readback": [{"path": bad}] + [{"path": "inert-%d.bin" % i}
+                    for i in range(len(prepared.READBACK_LABELS) - 1)]}}
+                path = root / "report.json"
+                path.write_bytes(integration.encoded(report))
+                path.chmod(0o600)
+                with patch.object(prepared, "read_original", wraps=prepared.read_original) as reads:
+                    with self.subTest(bad=bad), self.assertRaisesRegex(RuntimeError, "readback inventory path"):
+                        prepared.publish(integration, root, current={}, sources={},
+                            cold_path=root / "cold.json", cold_raw=b"inert cold")
+                    self.assertEqual([call.args[0] for call in reads.call_args_list], [path])
+                self.assertFalse((root / prepared.NAME).exists())
+
+    def test_descriptor_requires_external_digest_and_closed_schema_before_use(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            path = root / prepared.NAME
+            data = integration.encoded({"schema": prepared.SCHEMA, "root": str(root),
+                "report_sha256": "0" * 64, "files": [], "unreviewed": True})
+            path.write_bytes(data)
+            path.chmod(0o600)
+            kwargs = {"current": {}, "sources": {}, "cold_path": root / "cold.json", "cold_raw": b"{}"}
+            with self.assertRaisesRegex(RuntimeError, "descriptor digest differs"):
+                prepared.PreparedContext(integration, path, "0" * 64, **kwargs)
+            with self.assertRaisesRegex(RuntimeError, "closed original schema"):
+                prepared.PreparedContext(integration, path, integration.digest(data), **kwargs)
+
+    def test_descriptor_rejects_path_escape_duplicate_and_changed_original(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            path = root / prepared.NAME
+            item = root / "original.bin"
+            item.write_bytes(b"inert original")
+            item.chmod(0o600)
+            row = {"path": "original.bin", "bytes": len(item.read_bytes()),
+                   "sha256": integration.digest(item.read_bytes()), "mode": 0o600}
+            kwargs = {"current": {}, "sources": {}, "cold_path": root / "cold.json", "cold_raw": b"{}"}
+            cases = [([{**row, "path": "../outside"}], "escapes"),
+                     ([row, row], "duplicates"),
+                     ([{**row, "sha256": "0" * 64}], "bytes, mode")]
+            for files, message in cases:
+                data = integration.encoded({"schema": prepared.SCHEMA, "root": str(root),
+                    "report_sha256": "0" * 64, "files": files})
+                path.write_bytes(data)
+                path.chmod(0o600)
+                with self.subTest(message=message), self.assertRaisesRegex(RuntimeError, message):
+                    prepared.PreparedContext(integration, path, integration.digest(data), **kwargs)
+
+
+class PreparedOwnerDataControls(unittest.TestCase):
+    """Structured data controls only; fixture records never launch a worker."""
+
+    def setUp(self):
+        self.pins = {key + "_sha256": integration.digest((key + " data fixture").encode())
+                     for key in ("worker", "backend", "catalog")}
+        selection = dict(zip(integration.FIELDS, (integration.PROFILE, "/inert/source",
+            "/inert/prepared/native-pipeline/build.json", "1" * 64, "/inert/cold.json", "2" * 64)))
+        self.config = {"hosts": {"loopback": {"remote_state_dir": "/inert/owners"}},
+            "hia_worker": {"working_directory": "/inert/source", "python_executable": "/inert/python",
+                "state_root": "/inert/worker", "artifact_roots": ["/inert/inputs"],
+                "timeout_seconds": 120, "memory_max_bytes": 1073741824, **self.pins, **selection}}
+        profile = self.config["hia_worker"]
+        self.original = {"tool": "hia_candidate", "arguments": {"request_key": "data-control-only"},
+                         "response": {"status": "completed", "result": {"data_fixture_only": True}}}
+        self.request = {"schema": "hia-agent-worker-request-v1", "tool": self.original["tool"],
+            "arguments": deepcopy(self.original["arguments"]),
+            "profile_sha256": integration.digest(integration.encoded(profile)),
+            "catalog_sha256": self.pins["catalog_sha256"]}
+        self.request["request_sha256"] = integration.digest(integration.encoded(self.request))
+        self.worker = {"schema": "hia-agent-worker-report-v1", "complete": True,
+            "data_fixture_only": True, **{key: self.request[key] for key in
+                ("tool", "profile_sha256", "catalog_sha256", "request_sha256")},
+            "response": deepcopy(self.original["response"]), **self.pins}
+        flags = {"--state-root": profile["state_root"],
+            "--expected-worker-sha256": self.pins["worker_sha256"],
+            "--expected-backend-sha256": self.pins["backend_sha256"],
+            "--expected-catalog-sha256": self.pins["catalog_sha256"],
+            **{"--" + key.replace("_", "-"): value for key, value in selection.items()},
+            "--artifact-root": "/inert/inputs"}
+        args = ["-I", "-B", "/inert/source/tools/run_hia_complete_pipeline_source_worker.py",
+                *[value for pair in flags.items() for value in pair], "--request-json-stdin"]
+        env = {"LC_ALL": "C.UTF-8", "HIA_TRANSPORT_ARGUMENTS_SHA256":
+               integration.digest(integration.encoded(self.original["arguments"]))}
+        self.process = {"args": args, "executable": "/inert/python", "cwd": "/inert/source", "env": env,
+            "timeout_seconds": 120, "memory_max_bytes": 1073741824, "cpu_quota_percent": 100, "nice": 0,
+            "job_id": "data-owner", "job_dir": "/inert/owners/jobs/data-owner",
+            "stdin_path": "/inert/owners/jobs/data-owner/stdin.bin", "unit": "inert-unit",
+            "execution_mode": "operator", "platform": "linux",
+            "launch_nonce": "1" * 32, "terminal_publication_protocol": 1}
+        self.owner = {"id": "data-owner", "host": "loopback", "execution_mode": "operator",
+            "idempotency_key": "hia-agent-" + integration.digest(integration.encoded(
+                {"tool": self.original["tool"], "key": self.original["arguments"]["request_key"]})),
+            "launch_state": "launched", "remote_job_dir": self.process["job_dir"],
+            "unit": self.process["unit"], "args": deepcopy(args), "env_keys": sorted(env),
+            "executable": "/inert/python", "cwd": "/inert/source"}
+        self.rebind_process()
+
+    def rebind_process(self):
+        binding = {key: self.process[key] for key in ("args", "cpu_quota_percent", "cwd", "env", "executable",
+                                                     "memory_max_bytes", "nice", "timeout_seconds")}
+        binding.update(host="loopback", stdin=(integration.encoded(self.request) + b"\n").decode())
+        self.owner["request_digest"] = self.process["request_digest"] = integration.digest(integration.encoded(binding))
+
+    def validate(self):
+        return prepared.validate_worker(integration, self.original, self.config, self.pins, self.owner,
+            integration.encoded(self.request) + b"\n", integration.encoded(self.process) + b"\n",
+            integration.encoded(self.worker) + b"\n")
+
+    def test_consistent_inert_records_only_establish_a_data_binding(self):
+        self.assertIs(self.validate()["data_fixture_only"], True)
+
+    def test_swapped_owner_and_request_keys_cannot_be_rebound_as_original(self):
+        self.owner["id"] = "another-data-owner"
+        with self.assertRaisesRegex(RuntimeError, "belongs to another owner"):
+            self.validate()
+        self.owner["id"] = "data-owner"
+        self.original["arguments"]["request_key"] = "new-key"
+        with self.assertRaisesRegex(RuntimeError, "original MCP request"):
+            self.validate()
+
+    def test_rehashed_process_cannot_change_original_worker_limit_or_source_pin(self):
+        self.process["timeout_seconds"] = 121
+        self.rebind_process()
+        with self.assertRaisesRegex(RuntimeError, "original limits"):
+            self.validate()
+        self.process["timeout_seconds"] = 120
+        index = self.process["args"].index("--complete-pipeline-source-manifest-sha256") + 1
+        self.process["args"][index] = self.owner["args"][index] = "3" * 64
+        self.rebind_process()
+        with self.assertRaisesRegex(RuntimeError, "six source selections"):
+            self.validate()
+
+    def test_report_result_and_installation_must_remain_the_actual_request_subject(self):
+        self.worker["response"] = {"status": "completed", "result": {"other": "inert fixture"}}
+        with self.assertRaisesRegex(RuntimeError, "original result or installation"):
+            self.validate()
+        self.worker["response"] = deepcopy(self.original["response"])
+        self.worker["backend_sha256"] = "4" * 64
+        with self.assertRaisesRegex(RuntimeError, "original result or installation"):
+            self.validate()
+
+    def test_old_process_digest_cannot_accept_rewritten_stdin_bytes(self):
+        self.process["request_digest"] = "5" * 64
+        with self.assertRaisesRegex(RuntimeError, "original request bytes"):
+            self.validate()
+
+    def successful_terminal(self):
+        return {"job_id": "data-owner", "state": "succeeded", "exit_code": 0,
+            "launch_nonce": "1" * 32, "terminal_publication_protocol": 1,
+            **dict.fromkeys(("terminal_publication_confirmed", "output_complete", "output_durable"), True),
+            **dict.fromkeys(("automatic_retry", "cancelled", "timed_out"), False),
+            "log_synced": {"stdout": True, "stderr": True},
+            "log_truncated": {"stdout": False, "stderr": False},
+            "log_errors": {"stdout": None, "stderr": None}}
+
+    def test_terminal_requires_complete_original_durable_output_after_restart(self):
+        status = self.successful_terminal()
+        prepared.validate_terminal(status, "data-owner", self.process["launch_nonce"])
+        for key in ("terminal_publication_confirmed", "output_complete", "output_durable"):
+            with self.subTest(key=key), self.assertRaisesRegex(RuntimeError, "original complete durable"):
+                prepared.validate_terminal({**status, key: False}, "data-owner", self.process["launch_nonce"])
+        with self.assertRaisesRegex(RuntimeError, "original complete durable"):
+            prepared.validate_terminal({**status, "exit_code": False}, "data-owner", self.process["launch_nonce"])
+        with self.assertRaisesRegex(RuntimeError, "original complete durable"):
+            prepared.validate_terminal({**status, "log_errors": {}}, "data-owner", self.process["launch_nonce"])
+
+    def test_process_protocol_is_exact_and_terminal_nonce_cannot_be_swapped(self):
+        for value in (0, True, 2, "1", None):
+            self.process["terminal_publication_protocol"] = value
+            with self.subTest(protocol=value), self.assertRaisesRegex(RuntimeError, "publication protocol"):
+                self.validate()
+        self.process["terminal_publication_protocol"] = 1
+        self.assertIs(self.validate()["data_fixture_only"], True)
+        status = self.successful_terminal()
+        for label, changed in (("first-nonce", {**status, "launch_nonce": "2" * 32}),
+                ("restart-nonce", {**status, "launch_nonce": "3" * 32}),
+                ("first-protocol", {**status, "terminal_publication_protocol": 0}),
+                ("restart-protocol", {**status, "terminal_publication_protocol": True})):
+            with self.subTest(label=label), self.assertRaisesRegex(RuntimeError, "original complete durable"):
+                prepared.validate_terminal(changed, "data-owner", self.process["launch_nonce"])
+        self.process["launch_nonce"] = "invalid"
+        with self.assertRaisesRegex(RuntimeError, "original nonce"):
+            self.validate()
 
 
 if __name__ == "__main__":

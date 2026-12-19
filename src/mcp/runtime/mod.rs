@@ -71,6 +71,15 @@ pub async fn shutdown_request_scoped() {
 	ssh::freeze_direct_transport();
 	ssh::freeze_observation_pool();
 	operation_async::freeze_admission();
+	#[cfg(target_os = "macos")]
+	crate::mcp::fs::local_read::freeze_admission();
+	#[cfg(target_os = "macos")]
+	tokio::join!(
+		request_async::shutdown(),
+		operation_async::shutdown(),
+		crate::mcp::fs::local_read::shutdown()
+	);
+	#[cfg(not(target_os = "macos"))]
 	tokio::join!(request_async::shutdown(), operation_async::shutdown());
 	crate::mcp::fs::shell::kill_all_shell_children();
 	pty::close_all_ptys().await;

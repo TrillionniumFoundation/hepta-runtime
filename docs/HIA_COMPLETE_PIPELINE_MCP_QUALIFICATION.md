@@ -120,6 +120,81 @@ a native compiler, create an MCP worker or establish a native PASS. The Rust
 historical-owner control also includes the retained `967184` catalog: none of
 the three reviewed historical owner contracts can acquire new source fields.
 
+## Prepared producer bytes and reviewed-object continuation
+
+The default `identity` scene and the reviewed loop/call scene are distinct
+programs. A default object's exports cannot satisfy the native consumer's
+three `probe_*` entries. The continuation preserves both real scenes.
+
+Add `--prepare-reviewed-continuation` to the default invocation to publish
+`prepared-context.json` only after the original MCP scene, three owner
+captures, same-key replay, MCP restart, source checks and cleanup succeed.
+This selection cannot be combined with `--execute-reviewed-object`.
+The producer additionally retains each actual owner's original JSON record,
+the exact worker stdin and process request, complete original stdout/stderr,
+and the successful terminal observation after restart. The process request
+digest binds stdin, executable, argv, working directory, transport-argument
+digest and the unchanged 120-second / 1 GiB worker limits. No old record is
+reconstructed from the intended request.
+Both successful terminal observations must carry the exact original process
+request's 32-hex launch nonce and integer terminal-publication protocol 1.
+
+The descriptor pins the frozen original report, journal, configuration,
+installation command, all native pipeline build files, complete readback and
+three owner capture directories. Its closed inventory permits at most 128
+owned regular files in at most 32 directories, 32 MiB per file and 64 MiB in total. Duplicate paths,
+links, writable custody, changed bytes or modes, incomplete terminals and
+different source or installation bindings refuse continuation. The reader
+rechecks original Core admission and delivery through the existing validators.
+It checks the original issuing reference of every retained readback, the
+original three responses and their two replay observations. It never executes
+or repairs a predecessor owner.
+
+For a new reviewed scene, keep that entire original directory in place and
+add these options to the otherwise unchanged consumer invocation:
+
+```sh
+--execute-reviewed-object \
+--prepared-context /absolute/runner-temp/complete-pipeline-mcp/prepared-context.json \
+--expected-prepared-context-sha256 ORIGINAL_SUCCESSFUL_PUBLICATION_SHA256
+```
+
+The expected SHA comes from the successful producer's publication result.
+CI checks it against the descriptor bytes and passes it as the previous
+step's output. The continuation requires the same exact Runtime and Hepta
+commits, actual Runtime binary, interpreter path/version, Python source closure, cold
+originals and environment profile. The installation command runs again and
+must return the original three pins. It reuses the already built original
+pipeline executable and build manifest; it does not rebuild a replacement.
+Changing either source revision requires a fresh matching cold result and a
+new producer qualification. An old `e271` record cannot qualify `3ddb` merely
+because some compiler or backend bytes happen to match.
+
+Only eight shared input labels can reuse previous actual MCP readback:
+backend, catalog, examples, cold report, pipeline compiler, operator build,
+source binding and source manifest. Each new issued reference must have the
+same SHA-256 as the exact original bytes. The new readback stores both the
+new reference and its original reference/path/descriptor provenance. A
+different digest takes the ordinary live read path and all existing receipt
+checks still apply. The original 8 MiB per-artifact and 64 MiB aggregate
+readback limits count reused bytes as well as live bytes. Every original is
+read back again at the end; mutation keeps the new report on HOLD.
+
+The reviewed Core, new context, candidate binding, Core proof and evidence,
+build receipt, producer receipt and object always come from the new actual
+ordinary MCP session. They cannot be satisfied by the shared-input cache,
+even if their bytes match a predecessor. The new scene has its own three
+actual owners, the original four closed-scope refusals and complete source
+checks. It invokes the unchanged reviewed native consumer, then performs
+the original same-key and restart replay against those new original owners.
+The consumer's exact fixture, three native results, image/ABI checks and
+limits remain unchanged. The prior default scene remains fully retained.
+
+These options change neither the original 60-minute CI job budget nor any
+context, worker, linker, native-execution or cold-start limit. A source
+control PASS, a reusable descriptor or an incomplete native scene is not a
+whole CI, installed Worker or current-source product qualification.
+
 ## Audited source-pair CI
 
 The audited candidate workflow selects the exact Hepta commit and matching

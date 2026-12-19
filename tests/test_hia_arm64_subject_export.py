@@ -400,6 +400,30 @@ class RetainedByteControls(unittest.TestCase):
 
 
 class FullSourceControls(unittest.TestCase):
+    def test_source_pair_selection_preserves_both_exact_revisions(self):
+        for commit in ("e271a4c6190bb50e8fc072303a56ba2090f61fbc",
+                       "3ddbff7718f24c51c1a7e6d506d8ba01b6b6880f"):
+            self.assertEqual(export.selected_hepta_source(commit), commit)
+
+    def test_unreviewed_or_implicit_source_cannot_select_a_pair(self):
+        for commit in (None, True, [], {}, "main", "HEAD", "3ddbff77", "1" * 40,
+                       "3DDBFF7718F24C51C1A7E6D506D8BA01B6B6880F"):
+            with self.subTest(commit=commit):
+                with self.assertRaisesRegex(RuntimeError, "exact reviewed Hepta"):
+                    export.selected_hepta_source(commit)
+
+    def test_one_reviewed_pair_cannot_use_the_other_checkout(self):
+        for selected, actual in (
+            ("e271a4c6190bb50e8fc072303a56ba2090f61fbc", "3ddbff7718f24c51c1a7e6d506d8ba01b6b6880f"),
+            ("3ddbff7718f24c51c1a7e6d506d8ba01b6b6880f", "e271a4c6190bb50e8fc072303a56ba2090f61fbc"),
+        ):
+            with self.subTest(selected=selected):
+                with patch.object(export.subprocess, "check_output", return_value=actual + "\n") as git:
+                    with self.assertRaisesRegex(RuntimeError, "source commit differs"):
+                        export.full_source_manifest(Path("/metadata-only-unused-source"),
+                                                    export.selected_hepta_source(selected))
+                    git.assert_called_once()
+
     def check_snapshot(self, root, content):
         commit, tree = "1" * 40, "2" * 40
         blob = sha1(b"blob " + str(len(content)).encode() + b"\0" + content).hexdigest()

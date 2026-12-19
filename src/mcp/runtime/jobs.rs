@@ -1227,12 +1227,15 @@ fn scan_registry_records_observed(
 			.and_then(|name| name.to_str())
 			.context("invalid durable job record name")?;
 		let record = with_record_read_buffer(&mut bytes, |bytes| {
-			if fingerprint {
-				// The no-watch fallback fingerprints every decoded field. Preserve
-				// its owned decode and canonical serialization without projection.
-				return read_record_at_into(&path, expected_id, bytes).map(Some);
-			}
 			let projection = read_borrowed_record_at_into(&path, expected_id, bytes)?;
+			if let Some(digest) = &mut digest {
+				// The shared schema and transparent strings encode every decoded
+				// field exactly as JobRecord. Hash unrelated receipts too, before
+				// selection, while their strings still borrow this validated buffer.
+				digest.write_all(&(expected_id.len() as u64).to_le_bytes())?;
+				digest.write_all(expected_id.as_bytes())?;
+				serde_json::to_writer(digest, &projection)?;
+			}
 			let selected = ((host.is_empty() || projection.host == host)
 				&& projection.idempotency_key.as_deref() == Some(key))
 				|| cohort.iter().any(|target| {
@@ -1249,11 +1252,6 @@ fn scan_registry_records_observed(
 		let Some(record) = record else { continue };
 		for target in &mut *cohort {
 			target.observe(&record)?;
-		}
-		if let Some(digest) = &mut digest {
-			digest.write_all(&(expected_id.len() as u64).to_le_bytes())?;
-			digest.write_all(expected_id.as_bytes())?;
-			serde_json::to_writer(digest, &record)?;
 		}
 		found =
 			select_idempotent_record(found.into_iter().chain(std::iter::once(record)), host, key)?;

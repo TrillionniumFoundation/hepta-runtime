@@ -1,0 +1,515 @@
+#!/usr/bin/env python3
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+"""Continue a completed source-producer qualification from its original bytes.
+
+Only shared immutable producer inputs can satisfy later readback. A reviewed
+Core, its context, proof, object and three owners are always produced by the
+new ordinary MCP session. This reader never launches or repairs an old owner.
+"""
+from __future__ import annotations
+
+from hashlib import sha256
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import stat
+
+
+SCHEMA = "hepta.runtime.complete-pipeline-prepared-context.v1"
+NAME = "prepared-context.json"
+MAX_FILE = 32 << 20
+MAX_TOTAL = 64 << 20
+MAX_FILES = 128
+MAX_DIRECTORIES = 32
+TOOLS = ("hia_candidate", "hia_verify", "hia_emit")
+CURRENT_FIELDS = frozenset({"sources", "runtime_binary_sha256", "python_source_imports",
+                            "cold_source_binding", "python", "environment_profile"})
+CHECKS = frozenset({"actual_matching_cold_pipeline_and_worker_installation",
+    "actual_tools_list_and_registered_family",
+    "actual_MCP_candidate_Core_proof_native_object_and_complete_originals",
+    "complete_original_worker_reports_and_confirmed_terminals",
+    "same_key_and_restart_keep_original_jobs_results_and_terminals",
+    "fixed_sources_and_original_inputs_preserved"})
+# These names contain neither a context nor a candidate or execution result.
+CACHE_LABELS = frozenset({"backend", "catalog", "examples", "original-cold-report.json",
+    "original-hia-workspace-compile", "original-operator-build.json",
+    "original-source-binding.json", "original-source-manifest.json"})
+READBACK_LABELS = frozenset({"manifest", "backend", "catalog", "examples", "context",
+    "canonical-core", "original-core", "candidate-diagnostic", "candidate-binding",
+    "original-cold-report.json", "original-hia-workspace-compile", "original-operator-build.json",
+    "original-source-binding.json", "original-source-context.json", "original-source-manifest.json",
+    "original-workspace.json", "core-verification", "core-evidence", "build-receipt",
+    "raw-inventory", "output-core.o", "output-workspace.receipt.json", "native-object"})
+
+
+def require(value, message):
+    if not value:
+        raise RuntimeError(message)
+
+
+def encoded(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"),
+                      ensure_ascii=False, allow_nan=False).encode("utf-8")
+
+
+def digest(raw):
+    return sha256(raw).hexdigest()
+
+
+def relative_original_path(name):
+    return (type(name) is str and re.fullmatch("[A-Za-z0-9_./-]+", name) is not None
+            and not PurePosixPath(name).is_absolute()
+            and all(part not in {"", ".", ".."} for part in name.split("/")))
+
+
+def stamp(value):
+    return (value.st_dev, value.st_ino, value.st_mode, value.st_uid, value.st_nlink,
+            value.st_size, value.st_mtime_ns, value.st_ctime_ns)
+
+
+def read_original(path, *, limit=MAX_FILE):
+    path = Path(path)
+    require(path.is_absolute() and path.resolve(strict=True) == path,
+            "prepared original must be a canonical nonsymlink path")
+    before = path.lstat()
+    require(stat.S_ISREG(before.st_mode) and before.st_uid == os.geteuid()
+            and before.st_nlink == 1 and not before.st_mode & 0o022
+            and 0 <= before.st_size <= limit, "prepared original is not an owned bounded regular file")
+    descriptor = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        require(stamp(os.fstat(descriptor)) == stamp(before), "prepared original changed before read")
+        with os.fdopen(descriptor, "rb", closefd=False) as stream:
+            raw = stream.read(limit + 1)
+        require(len(raw) == before.st_size and stamp(os.fstat(descriptor)) == stamp(before)
+                and stamp(path.lstat()) == stamp(before), "prepared original changed during read")
+    finally:
+        os.close(descriptor)
+    return raw
+
+
+def create(path, raw):
+    with Path(path).open("xb") as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    require(read_original(path) == raw, "new retained original differs after publication")
+
+
+def validate_terminal(status, job, launch_nonce):
+    require(status.get("job_id") == job and status.get("state") == "succeeded"
+            and type(launch_nonce) is str and re.fullmatch("[0-9a-f]{32}", launch_nonce)
+            and status.get("launch_nonce") == launch_nonce
+            and type(status.get("terminal_publication_protocol")) is int
+            and status["terminal_publication_protocol"] == 1
+            and type(status.get("exit_code")) is int and status["exit_code"] == 0
+            and all(status.get(key) is True for key in
+                ("terminal_publication_confirmed", "output_complete", "output_durable"))
+            and all(status.get(key) is False for key in ("automatic_retry", "cancelled", "timed_out"))
+            and all(type(status.get(key)) is dict and set(status[key]) == {"stdout", "stderr"}
+                    for key in ("log_synced", "log_truncated", "log_errors"))
+            and all(status.get("log_synced", {}).get(key) is True for key in ("stdout", "stderr"))
+            and all(status.get("log_truncated", {}).get(key) is False for key in ("stdout", "stderr"))
+            and all(status.get("log_errors", {}).get(key) is None for key in ("stdout", "stderr")),
+            "prepared worker lacks its original complete durable successful terminal")
+
+
+def validate_worker(api, original, config, pins, owner, request_raw, process_raw, report_raw):
+    """Check actual stdin, process request and stdout against one original call."""
+    request, process, worker = map(api.decode_json, (request_raw, process_raw, report_raw))
+    profile = config["hia_worker"]
+    require(set(request) == {"schema", "tool", "arguments", "profile_sha256", "catalog_sha256",
+                             "request_sha256"}
+            and request_raw == encoded(request) + b"\n"
+            and request["schema"] == "hia-agent-worker-request-v1"
+            and request["tool"] == original["tool"] and request["arguments"] == original["arguments"]
+            and request["profile_sha256"] == digest(encoded(profile))
+            and request["catalog_sha256"] == pins["catalog_sha256"]
+            and request["request_sha256"] == digest(encoded({key: value for key, value in request.items()
+                                                            if key != "request_sha256"})),
+            "prepared worker stdin changed its original MCP request or profile")
+    require(worker.get("schema") == "hia-agent-worker-report-v1" and worker.get("complete") is True
+            and report_raw == encoded(worker) + b"\n"
+            and all(worker.get(key) == request[key] for key in
+                    ("tool", "request_sha256", "profile_sha256", "catalog_sha256"))
+            and worker.get("response") == original["response"]
+            and original["response"].get("status") == "completed"
+            and all(worker.get(key) == value for key, value in pins.items()),
+            "prepared worker stdout changed its original result or installation")
+    owner_key = "hia-agent-" + digest(encoded({"tool": original["tool"],
+                                              "key": original["arguments"]["request_key"]}))
+    job = owner.get("id")
+    require(type(job) is str and re.fullmatch("[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", job)
+            and owner.get("host") == "loopback" and owner.get("execution_mode") == "operator"
+            and owner.get("idempotency_key") == owner_key and owner.get("launch_state") == "launched",
+            "prepared result is not bound to its original ordinary MCP owner")
+    remote = str(Path(config["hosts"]["loopback"]["remote_state_dir"]) / "jobs" / job)
+    require(owner.get("remote_job_dir") == process.get("job_dir") == remote
+            and process.get("job_id") == job and process.get("unit") == owner.get("unit")
+            and process.get("stdin_path") == remote + "/stdin.bin" and "stdin" not in process
+            and process.get("execution_mode") == "operator" and process.get("platform") == "linux",
+            "prepared stdin or process request belongs to another owner")
+    require(type(process.get("launch_nonce")) is str
+            and re.fullmatch("[0-9a-f]{32}", process["launch_nonce"])
+            and type(process.get("terminal_publication_protocol")) is int
+            and process["terminal_publication_protocol"] == 1,
+            "prepared process lacks its original nonce and publication protocol")
+    args = process.get("args")
+    prefix = ["-I", "-B", str(Path(profile["working_directory"]) /
+                               "tools/run_hia_complete_pipeline_source_worker.py")]
+    require(type(args) is list and args[:3] == prefix and args[-1:] == ["--request-json-stdin"]
+            and (len(args) - 4) % 2 == 0, "prepared owner changed the source worker entry")
+    flags = dict(zip(args[3:-1:2], args[4:-1:2]))
+    expected_flags = {"--state-root": profile["state_root"],
+        "--expected-worker-sha256": pins["worker_sha256"],
+        "--expected-backend-sha256": pins["backend_sha256"],
+        "--expected-catalog-sha256": pins["catalog_sha256"],
+        "--artifact-root": profile["artifact_roots"][0]}
+    expected_flags.update({"--" + name.replace("_", "-"): profile[name] for name in api.FIELDS})
+    require(len(flags) == (len(args) - 4) // 2 and flags == expected_flags
+            and len(profile["artifact_roots"]) == 1, "prepared owner changed the six source selections")
+    environment = {"LC_ALL": "C.UTF-8",
+        "HIA_TRANSPORT_ARGUMENTS_SHA256": digest(encoded(original["arguments"]))}
+    require(process.get("executable") == owner.get("executable") == profile["python_executable"]
+            and process.get("cwd") == owner.get("cwd") == profile["working_directory"]
+            and args == owner.get("args") and process.get("env") == environment
+            and owner.get("env_keys") == sorted(environment)
+            and process.get("timeout_seconds") == profile.get("timeout_seconds") == api.WORKER_WALL_SECONDS
+            and process.get("memory_max_bytes") == profile.get("memory_max_bytes") == 1073741824
+            and process.get("cpu_quota_percent") == 100 and process.get("nice") == 0,
+            "prepared owner changed the actual command, transport binding or original limits")
+    binding = {key: process[key] for key in ("args", "cpu_quota_percent", "cwd", "env", "executable",
+                                           "memory_max_bytes", "nice", "timeout_seconds")}
+    binding.update(host="loopback", stdin=request_raw.decode("utf-8"))
+    require(process.get("request_digest") == owner.get("request_digest") == digest(encoded(binding)),
+            "prepared process digest differs from the original request bytes")
+    return worker
+
+
+def retain_worker(api, config, original, pins, captured, output):
+    """Keep raw owner/request bytes alongside the existing actual stream capture."""
+    tool, owner = original["tool"], captured["owner"]
+    directory = output / ("worker-" + tool)
+    owner_path = Path(config["state_dir"]) / "jobs" / (owner["id"] + ".json")
+    owner_raw = read_original(owner_path)
+    require(api.decode_json(owner_raw) == owner, "original durable owner changed during retention")
+    remote = Path(config["hosts"]["loopback"]["remote_state_dir"]) / "jobs" / owner["id"]
+    request_raw = read_original(remote / "stdin.bin", limit=512 << 10)
+    process_raw = read_original(remote / "request.json")
+    report_raw = read_original(directory / captured["capture"]["streams"]["stdout"]["path"],
+                               limit=512 << 10)
+    require(validate_worker(api, original, config, pins, owner, request_raw, process_raw, report_raw)
+            == captured["worker"], "retained worker differs from its original capture")
+    validate_terminal(captured["status"], owner["id"], api.decode_json(process_raw)["launch_nonce"])
+    for name, raw in (("owner-record.json", owner_raw), ("request.stdin.bin", request_raw),
+                      ("process-request.json", process_raw),
+                      ("terminal-observation.json", encoded(captured["status"]) + b"\n")):
+        create(directory / name, raw)
+    require(read_original(owner_path) == owner_raw
+            and read_original(remote / "stdin.bin") == request_raw
+            and read_original(remote / "request.json") == process_raw,
+            "actual original owner or stdin changed while being retained")
+
+
+def retained_names(root, report):
+    names = {"report.json", "calls.jsonl", "readback.json", "runtime-config.json",
+             "installation.json", "installation.stdout", "installation.stderr"}
+    readbacks = report["scene"]["readback"]
+    require(type(readbacks) is list and len(readbacks) == len(READBACK_LABELS),
+            "prepared original readback count differs")
+    for row in readbacks:
+        require(type(row) is dict and relative_original_path(row.get("path")),
+                "prepared readback inventory path escapes the original root")
+        names.add(row["path"])
+    pending = [root / name for name in ("native-pipeline", *("worker-" + tool for tool in TOOLS))]
+    directories = 0
+    while pending:
+        base = pending.pop()
+        directories += 1
+        require(directories + len(pending) <= MAX_DIRECTORIES,
+                "prepared original directory inventory exceeds its fixed cap")
+        require(base.resolve(strict=True) == base and base.is_dir(),
+                "prepared originals directory is missing or redirected")
+        before = base.lstat()
+        require(before.st_uid == os.geteuid() and not before.st_mode & 0o022,
+                "prepared originals directory custody changed")
+        with os.scandir(base) as entries:
+            for entry in entries:
+                mode = entry.stat(follow_symlinks=False)
+                require((stat.S_ISREG(mode.st_mode) or stat.S_ISDIR(mode.st_mode))
+                        and mode.st_uid == os.geteuid() and not mode.st_mode & 0o022,
+                        "prepared originals directory custody changed")
+                path = Path(entry.path)
+                if stat.S_ISDIR(mode.st_mode):
+                    pending.append(path)
+                    require(directories + len(pending) <= MAX_DIRECTORIES,
+                            "prepared original directory inventory exceeds its fixed cap")
+                else:
+                    name = path.relative_to(root).as_posix()
+                    require(relative_original_path(name), "prepared original filename is not admitted")
+                    names.add(name)
+                    require(len(names) <= MAX_FILES, "prepared original inventory exceeds its fixed cap")
+        require(stamp(base.lstat()) == stamp(before), "prepared original directory changed during enumeration")
+    return names
+
+
+def validate_report(api, report, raw, *, current, sources, cold_path, cold_raw):
+    """Recheck the completed default scene and its original byte bindings."""
+    require(report.get("schema") == "hepta.runtime.complete-pipeline-source-mcp.v1"
+            and report.get("status") == "PASS" and report.get("cleanup_errors") == []
+            and all(report.get("checks", {}).get(key) is True for key in CHECKS),
+            "prepared context requires the completed original MCP/restart qualification")
+    require(set(current) == CURRENT_FIELDS and all(report.get(key) == value for key, value in current.items())
+            and report.get("sources_after") == current["sources"],
+            "prepared source, runtime binary, cold binding or import identity differs")
+    scope = report.get("scope", {})
+    require(scope.get("producer_profile") == api.PROFILE and scope.get("source_export_required") is True
+            and all(scope.get(key) is False for key in ("production_deployed", "whole_worker_native",
+                "generated_object_executed", "machine_refinement_proved", "fresh_model_learning_test",
+                "net_optimization_benefit_proved"))
+            and report.get("scene", {}).get("generated_object_executed") is False,
+            "prepared context must retain the default unexecuted source-object scope")
+    selection, pins = report["selection"], report["installation"]
+    require(set(selection) == set(api.FIELDS) and selection[api.FIELDS[0]] == api.PROFILE
+            and selection[api.FIELDS[4]] == str(cold_path)
+            and selection[api.FIELDS[5]] == digest(cold_raw)
+            and set(pins) == {"worker_sha256", "backend_sha256", "catalog_sha256"}
+            and all(type(value) is str and re.fullmatch("[0-9a-f]{64}", value) for value in pins.values()),
+            "prepared source selection, cold original or installation pins differ")
+    rows = report["scene"]["readback"]
+    require(rows == api.decode_json(raw["readback.json"]) and type(rows) is list,
+            "prepared readback inventory differs from its original report")
+    by_label = {}
+    for index, row in enumerate(rows, 1):
+        require(set(row) == {"artifact", "path", "bytes", "sha256"},
+                "prepared scene must contain first-hand actual MCP readback")
+        match = re.fullmatch("read-%03d-([a-z0-9_.-]+)\\.bin" % index, row["path"])
+        require(match is not None and match[1] not in by_label,
+                "prepared readback names or original order differ")
+        data = raw[row["path"]]
+        require(type(row["bytes"]) is int and row["bytes"] == len(data)
+                and row["sha256"] == row["artifact"]["sha256"] == digest(data),
+                "prepared actual MCP readback bytes differ")
+        by_label[match[1]] = (data, row)
+    require(set(by_label) == READBACK_LABELS, "prepared original readback inventory is incomplete")
+    def get(label):
+        return by_label[label][0]
+    def value(label):
+        return api.decode_json(get(label))
+    originals = {"operator-build.json": get("original-operator-build.json"),
+        "cold-report.json": get("original-cold-report.json"),
+        "hia-workspace-compile": get("original-hia-workspace-compile"),
+        "source-manifest.json": get("original-source-manifest.json")}
+    require(originals["cold-report.json"] == cold_raw
+            and originals["source-manifest.json"] == api.source_wire(sources)
+            and originals["operator-build.json"] == raw["native-pipeline/build.json"]
+            and originals["hia-workspace-compile"] == raw["native-pipeline/hia-workspace-compile"]
+            and value("manifest")["installation"] == pins
+            and digest(get("catalog")) == pins["catalog_sha256"]
+            and api.decode_json(raw["installation.stdout"]) == pins
+            and raw["installation.stderr"] == b"",
+            "prepared producer originals, catalog or installation command changed")
+    source_binding = api.validate_discovery(value("backend"), selection=selection,
+        originals=originals, sources=sources, pins=pins)
+    require(source_binding == report["scene"]["source_binding"], "prepared source binding differs")
+    calls = report["scene"].get("original_calls")
+    require(type(calls) is list and [row.get("tool") for row in calls] == list(TOOLS),
+            "prepared scene lost its three distinct original MCP calls")
+    admitted, verified, emitted = (row["response"]["result"] for row in calls)
+    candidate = admitted["candidate"]
+    context, source = calls[0]["arguments"]["context"], calls[0]["arguments"]["change"]["source"]
+    examples = value("examples")
+    require(get("original-core") == api.encoded(examples["core"])
+            and value("context").get("complete_pipeline_source_entry") == examples["workload"]["entry"]
+            and value("context").get("budget", {}).get("max_total_wall_ms") == api.CONTEXT_WALL_MS
+            and value("context")["budget"].get("max_native_wall_ms") == api.NATIVE_WALL_MS
+            and calls[1]["arguments"]["candidate"] == calls[2]["arguments"]["candidate"] == candidate
+            and calls[1]["arguments"]["context"] == calls[2]["arguments"]["context"] == context,
+            "prepared default identity scene, context or original budgets changed")
+    observations = {name: get("original-" + name) for name in api.ORIGINAL_NAMES}
+    binding, diagnostic = value("candidate-binding"), value("candidate-diagnostic")
+    require(binding == report["scene"]["candidate_binding"], "prepared candidate binding differs")
+    api.validate_originals(binding, observations, originals=originals, source_binding=source_binding,
+        pins=pins, context=context, source=source, candidate=candidate,
+        raw_core=get("original-core"), canonical=get("canonical-core"))
+    checks, verification = verified["checks"], verified["verification_receipt"]
+    proof, evidence = value("core-verification"), value("core-evidence")
+    require(type(checks) is list and len(checks) == 1
+            and checks[0].get("claim") == "core_admission" and checks[0].get("status") == "proved"
+            and checks[0].get("subject", {}).get("kind") == "core"
+            and checks[0]["subject"].get("candidate") == candidate
+            and checks[0]["subject"].get("candidate_core_sha256") == candidate["sha256"]
+            and checks[0]["subject"].get("context") == context
+            and checks[0]["subject"].get("base_program") is None
+            and checks[0]["subject"].get("base_core_sha256") is None
+            and checks[0].get("checker", {}).get("method") == "core_admission"
+            and checks[0]["checker"].get("installation") == pins
+            and proof.get("schema") == "hepta.hia.agent.verification.v1"
+            and verified.get("complete_pipeline_source_profile") == api.PROFILE
+            and proof.get("installation") == pins and proof.get("context") == context
+            and proof.get("candidate") == candidate and proof.get("candidate_core_sha256") == candidate["sha256"]
+            and proof.get("base_program") is None and proof.get("subject") == {"kind": "core"}
+            and proof.get("checks") == checks
+            and evidence.get("complete_pipeline_admission", {}).get("complete_pipeline_binding")
+                == diagnostic["complete_pipeline_binding"]
+            and evidence["complete_pipeline_admission"].get("observations") == binding["observations"]
+            and evidence["complete_pipeline_admission"].get("source") == source,
+            "prepared original Core proof changed its subject, checker or bindings")
+    files = {name: get("output-" + name) for name in ("core.o", "workspace.receipt.json")}
+    build, inventory = value("build-receipt"), value("raw-inventory")
+    inner = api.validate_delivery(emitted, build, inventory, files,
+        pins=pins, context=context, candidate=candidate, binding_ref=diagnostic["complete_pipeline_binding"],
+        observations=observations, verification=verification)
+    require(inner == report["scene"]["inner_receipt"] and get("native-object") == files["core.o"],
+            "prepared object differs from its original delivered object")
+    described = [row["response"]["result"] for row in report["calls"] if row["tool"] == "hia_describe"
+                 and row["arguments"] == {"section": "manifest"}]
+    frozen = [row["response"]["result"] for row in report["calls"] if row["tool"] == "hia_context"
+              and row["response"].get("result", {}).get("context") == context]
+    require(len(described) == len(frozen) == 1, "prepared discovery or context origin is ambiguous")
+    manifest = value("manifest")
+    references = {"manifest": described[0]["manifest"],
+        "backend": manifest["profile_manifests"]["backend"],
+        "catalog": manifest["resources"]["tool_catalog"], "examples": manifest["resources"]["examples"],
+        "context": frozen[0]["manifest"], "canonical-core": candidate, "original-core": source,
+        "candidate-diagnostic": admitted["diagnostics"], "candidate-binding": diagnostic["complete_pipeline_binding"],
+        "core-verification": verification, "core-evidence": checks[0]["evidence_artifact"],
+        "build-receipt": emitted["build_receipt"], "raw-inventory": build["raw_build_files"],
+        "native-object": emitted["native_artifact"]}
+    references.update({"original-" + name: ref for name, ref in binding["observations"].items()})
+    references.update({"output-" + name: row["artifact"] for name, row in inventory["files"].items()})
+    require(set(references) == READBACK_LABELS
+            and all(by_label[label][1]["artifact"] == ref for label, ref in references.items()),
+            "prepared actual readback reference differs from its original issuing response")
+    captures, config = report.get("original_workers", {}), api.decode_json(raw["runtime-config.json"])
+    require(set(captures) == set(TOOLS) and len({item["owner"]["id"] for item in captures.values()}) == 3,
+            "prepared scene lost its three original owners")
+    require(all(config["hia_worker"].get(key) == value for key, value in {**pins, **selection}.items()),
+            "prepared Runtime configuration changed its installation or source selection")
+    for original in calls:
+        tool = original["tool"]
+        capture = captures[tool]
+        base = "worker-" + tool + "/"
+        owner = api.decode_json(raw[base + "owner-record.json"])
+        require(owner == capture["owner"], "prepared original durable owner differs")
+        stream = capture["capture"]["streams"]["stdout"]
+        stdout = raw[base + stream["path"]]
+        require(capture["capture"].get("status") == "COMPLETE"
+                and len(stdout) == stream["retained_bytes"] and digest(stdout) == stream["sha256"]
+                and raw[base + capture["capture"]["streams"]["stderr"]["path"]] == b"",
+                "prepared original worker stream bytes differ")
+        worker = validate_worker(api, original, config, pins, owner,
+            raw[base + "request.stdin.bin"], raw[base + "process-request.json"], stdout)
+        require(worker == capture["worker"], "prepared complete worker report differs")
+        status = api.decode_json(raw[base + "terminal-observation.json"])
+        require(status == capture["status"], "prepared original terminal observation differs")
+        nonce = api.decode_json(raw[base + "process-request.json"])["launch_nonce"]
+        validate_terminal(status, owner["id"], nonce)
+        validate_terminal(api.decode_json(raw[base + "terminal-after-restart.json"]), owner["id"], nonce)
+        replays = [row for row in report["calls"] if row["tool"] == tool
+                   and row["arguments"] == original["arguments"]]
+        require(len(replays) == 3 and all(row["response"] == original["response"] for row in replays),
+                "prepared completed and restart replay changed an original MCP result")
+    require(len(report.get("transport_sessions", [])) == 2,
+            "prepared scene lacks its original two closed MCP sessions")
+    return by_label
+
+
+class PreparedContext:
+    """A byte-pinned, successful predecessor; it is never a new execution receipt."""
+    def __init__(self, api, path, expected_sha256, *, current, sources, cold_path, cold_raw):
+        self.api, self.path = api, Path(path)
+        require(self.path.name == NAME and type(expected_sha256) is str
+                and re.fullmatch("[0-9a-f]{64}", expected_sha256),
+                "prepared continuation needs its externally retained descriptor SHA256")
+        descriptor_raw = read_original(self.path, limit=1 << 20)
+        require(digest(descriptor_raw) == expected_sha256, "prepared context descriptor digest differs")
+        descriptor = api.decode_json(descriptor_raw)
+        require(type(descriptor) is dict and set(descriptor) == {"schema", "root", "report_sha256", "files"}
+                and descriptor["schema"] == SCHEMA and descriptor["root"] == str(self.path.parent),
+                "prepared context descriptor is not the closed original schema")
+        self.root, self.sha256, self.descriptor_raw = self.path.parent, expected_sha256, descriptor_raw
+        require(self.root.resolve(strict=True) == self.root and self.root.is_dir()
+                and self.root.stat().st_uid == os.geteuid() and not self.root.stat().st_mode & 0o022,
+                "prepared original root custody differs")
+        self.inventory = descriptor["files"]
+        require(type(self.inventory) is list and 0 < len(self.inventory) <= MAX_FILES,
+                "prepared inventory count exceeds its fixed cap")
+        self.raw, total = {}, 0
+        for row in self.inventory:
+            require(type(row) is dict and set(row) == {"path", "bytes", "sha256", "mode"},
+                    "prepared original inventory row changed")
+            name = row["path"]
+            require(relative_original_path(name) and name not in self.raw and name != NAME,
+                    "prepared inventory path escapes or duplicates an original")
+            data = read_original(self.root / name)
+            total += len(data)
+            require(type(row["bytes"]) is int and row["bytes"] == len(data)
+                    and row["sha256"] == digest(data) and type(row["mode"]) is int
+                    and row["mode"] == stat.S_IMODE((self.root / name).stat().st_mode)
+                    and total <= MAX_TOTAL, "prepared original bytes, mode or aggregate cap differ")
+            self.raw[name] = data
+        require([row["path"] for row in self.inventory] == sorted(self.raw)
+                and digest(self.raw["report.json"]) == descriptor["report_sha256"],
+                "prepared report anchor or original inventory order differs")
+        self.report = api.decode_json(self.raw["report.json"])
+        require(retained_names(self.root, self.report) == set(self.raw),
+                "prepared original pipeline, worker or readback inventory changed")
+        selection = self.report["selection"]
+        require(selection[api.FIELDS[2]] == str(self.root / "native-pipeline/build.json"),
+                "prepared context redirected its original pipeline manifest")
+        self.by_label = validate_report(api, self.report, self.raw, current=current,
+            sources=sources, cold_path=cold_path, cold_raw=cold_raw)
+        self.hits = []
+        self.check_preserved()
+
+    def read(self, ref, label):
+        if label not in CACHE_LABELS:
+            return None
+        data, row = self.by_label[label]
+        if ref.get("sha256") != row["sha256"]:
+            return None
+        require(read_original(self.root / row["path"]) == data,
+                "prepared actual MCP original changed before continuation readback")
+        origin = {"method": "retained_actual_MCP_readback", "prepared_context_sha256": self.sha256,
+            "original_artifact": row["artifact"], "original_path": str(self.root / row["path"])}
+        self.hits.append({"label": label, "bytes": len(data), "sha256": row["sha256"], **origin})
+        return data, origin
+
+    def check_preserved(self):
+        require(read_original(self.path, limit=1 << 20) == self.descriptor_raw
+                and retained_names(self.root, self.report) == set(self.raw),
+                "prepared descriptor or closed original inventory changed")
+        for row in self.inventory:
+            path = self.root / row["path"]
+            require(read_original(path) == self.raw[row["path"]]
+                    and stat.S_IMODE(path.stat().st_mode) == row["mode"],
+                    "prepared original bytes or permissions changed during continuation")
+
+    def summary(self):
+        return {"schema": SCHEMA, "path": str(self.path), "sha256": self.sha256,
+            "original_report_sha256": digest(self.raw["report.json"]),
+            "original_owners": {tool: self.report["original_workers"][tool]["owner"]["id"] for tool in TOOLS},
+            "retained_readbacks": self.hits, "old_owner_reexecuted": False,
+            "new_Core_proof_object_and_owners_required": True}
+
+
+def publish(api, root, *, current, sources, cold_path, cold_raw):
+    report_raw = read_original(root / "report.json")
+    report = api.decode_json(report_raw)
+    files, total = [], 0
+    for name in sorted(retained_names(root, report)):
+        path = root / name
+        raw = read_original(path)
+        total += len(raw)
+        require(total <= MAX_TOTAL, "prepared originals exceed the fixed aggregate cap")
+        files.append({"path": name, "bytes": len(raw), "sha256": digest(raw),
+                      "mode": stat.S_IMODE(path.stat().st_mode)})
+    data = encoded({"schema": SCHEMA, "root": str(root),
+                    "report_sha256": digest(report_raw), "files": files}) + b"\n"
+    path = root / NAME
+    create(path, data)
+    accepted = PreparedContext(api, path, digest(data), current=current, sources=sources,
+                               cold_path=cold_path, cold_raw=cold_raw)
+    return accepted.summary()

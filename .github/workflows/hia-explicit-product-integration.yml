@@ -8,6 +8,7 @@ on:
     paths:
       - '.github/workflows/hia-explicit-product-integration.yml'
       - 'tests/hia_complete_pipeline_mcp_integration.py'
+      - 'tests/hia_complete_pipeline_prepared_context.py'
       - 'tests/hia_complete_pipeline_object_consumer.py'
       - 'tests/test_hia_complete_pipeline_mcp_integration.py'
       - 'tests/test_hia_complete_pipeline_object_consumer.py'
@@ -24,6 +25,7 @@ on:
     paths:
       - '.github/workflows/hia-explicit-product-integration.yml'
       - 'tests/hia_complete_pipeline_mcp_integration.py'
+      - 'tests/hia_complete_pipeline_prepared_context.py'
       - 'tests/hia_complete_pipeline_object_consumer.py'
       - 'tests/test_hia_complete_pipeline_mcp_integration.py'
       - 'tests/test_hia_complete_pipeline_object_consumer.py'
@@ -282,7 +284,18 @@ jobs:
             --expected-hepta-source "$HEPTA_SOURCE_SHA" \
             --cold-report "$RUNNER_TEMP/hia-consumer-cold.json" \
             --output "$RUNNER_TEMP/hia-complete-pipeline-mcp" \
+            --prepare-reviewed-continuation \
             --allow-disposable-sshd 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/complete-pipeline-mcp.log"
+          python -I -B - <<'PY' >> "$GITHUB_OUTPUT"
+          from hashlib import sha256
+          from pathlib import Path
+          import json, os
+          root = Path(os.environ["RUNNER_TEMP"])
+          result = json.loads((root / "hia-consumer-stage/complete-pipeline-mcp.log").read_text().splitlines()[-1])
+          pin = result["prepared_context"]["sha256"]
+          assert result["status"] == "PASS" and pin == sha256((root / "hia-complete-pipeline-mcp/prepared-context.json").read_bytes()).hexdigest()
+          print("prepared_context_sha256=" + pin)
+          PY
 
       - name: Preserve the complete default MCP originals before native consumption
         if: ${{ always() && matrix.route == 'complete-pipeline' }}
@@ -315,6 +328,8 @@ jobs:
             --cold-report "$RUNNER_TEMP/hia-consumer-cold.json" \
             --output "$RUNNER_TEMP/hia-complete-pipeline-object-consumer" \
             --execute-reviewed-object \
+            --prepared-context "$RUNNER_TEMP/hia-complete-pipeline-mcp/prepared-context.json" \
+            --expected-prepared-context-sha256 "${{ steps.complete_pipeline_mcp.outputs.prepared_context_sha256 }}" \
             --allow-disposable-sshd 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/complete-pipeline-object-consumer.log"
 
       - name: Scalar calls through actual MCP, original owners and reopened leases

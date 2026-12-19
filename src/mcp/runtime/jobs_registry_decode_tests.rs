@@ -35,6 +35,11 @@ fn equivalent(bytes: &[u8]) -> bool {
 				serde_json::to_vec(&owned).unwrap(),
 				serde_json::to_vec(&generic_owned).unwrap()
 			);
+			assert_eq!(
+				serde_json::to_vec(&owned).unwrap(),
+				serde_json::to_vec(&projected).unwrap(),
+				"borrowed canonical bytes differ from the original owned schema"
+			);
 			assert_eq!(owned.id, projected.id);
 			assert_eq!(owned.host, projected.host);
 			assert_eq!(owned.idempotency_key, projected.idempotency_key);
@@ -62,6 +67,17 @@ fn equivalent(bytes: &[u8]) -> bool {
 		}
 		_ => unreachable!("parser success parity checked above"),
 	}
+}
+
+#[test]
+fn borrowed_canonical_serialization_preserves_full_integer_and_text_ranges() {
+	let mut record: JobRecord = serde_json::from_value(fixture()).unwrap();
+	record.created_unix_ms = u128::MAX;
+	record.request_fingerprint = u64::MAX;
+	record.args = vec!["\0\u{001f}\n\t\\\"中文😀".into(), "x".repeat(128 * 1024)];
+	record.env_keys = vec!["\u{007f}\r\n".into(), String::new()];
+	record.launch_error = Some("quoted \" and escaped \\ with \0".into());
+	assert!(equivalent(&serde_json::to_vec(&record).unwrap()));
 }
 
 #[test]
@@ -242,49 +258,168 @@ fn projected_scan_returns_full_original_and_validates_unrelated_receipts() {
 	)
 	.unwrap();
 	for key in ["original-key", "absent-key"] {
-		assert!(scan_registry_records(root.path(), "main", key, false).is_err());
+		for fingerprint in [false, true] {
+			assert!(scan_registry_records(root.path(), "main", key, fingerprint).is_err());
+		}
+	}
+}
+
+// Keep the previous concrete owned read/serialization as an independent oracle
+// for the no-content-watch stream. This does not use the borrowed scan path.
+fn original_owned_stream_fingerprint(dir: &Path) -> [u8; 32] {
+	let mut digest = RequestHashWriter(Sha256::new());
+	digest.write_all(b"hepta-job-registry-stream-v1\0").unwrap();
+	for entry in std::fs::read_dir(dir).unwrap() {
+		let path = entry.unwrap().path();
+		if path.extension().and_then(|extension| extension.to_str()) != Some("json") {
+			continue;
+		}
+		let id = path.file_stem().unwrap().to_str().unwrap();
+		let record = read_record_at(&path, id).unwrap();
+		digest.write_all(&(id.len() as u64).to_le_bytes()).unwrap();
+		digest.write_all(id.as_bytes()).unwrap();
+		serde_json::to_writer(&mut digest, &record).unwrap();
+	}
+	digest.0.finalize().into()
+}
+
+#[test]
+fn projected_fingerprint_matches_owned_stream_and_keeps_unselected_content() {
+	let root = tempfile::tempdir().unwrap();
+	let original: JobRecord = serde_json::from_value(fixture()).unwrap();
+	save_record_at(&root.path().join("original.json"), &original).unwrap();
+	let mut unrelated = original.clone();
+	unrelated.id = "unrelated".into();
+	unrelated.host = "other-host".into();
+	unrelated.idempotency_key = Some("other-key".into());
+	unrelated.created_unix_ms = u128::MAX;
+	unrelated.request_fingerprint = u64::MAX;
+	unrelated.args = vec!["x".repeat(128 * 1024), "\0\n\\\"中文😀".into()];
+	let unrelated_path = root.path().join("unrelated.json");
+	save_record_at(&unrelated_path, &unrelated).unwrap();
+	let expected = original_owned_stream_fingerprint(root.path());
+	for (host, key, selected) in [
+		("main", "original-key", Some(&original)),
+		("", "original-key", Some(&original)),
+		("other-host", "other-key", Some(&unrelated)),
+		("main", "absent-key", None),
+		("", "absent-key", None),
+	] {
+		let (found, digest) = scan_registry_records(root.path(), host, key, true).unwrap();
+		assert_eq!(found.as_ref(), selected);
+		assert_eq!(digest, Some(expected));
+	}
+	// An unselected record's decoded payload is still in the complete stream.
+	unrelated.launch_error = Some("a different original uncertainty".into());
+	save_record_at(&unrelated_path, &unrelated).unwrap();
+	let (found, digest) = scan_registry_records(root.path(), "main", "original-key", true).unwrap();
+	assert_eq!(found, Some(original));
+	assert_ne!(digest, Some(expected));
+	assert_eq!(digest, Some(original_owned_stream_fingerprint(root.path())));
+	// Unknown fields and whitespace remain outside the original canonical domain.
+	// Avoid Value for the u128 bound above: it has a narrower numeric range.
+	let canonical = serde_json::to_string(&unrelated).unwrap();
+	let extra = format!(
+		"{{\n\"future_metadata\":{{\"unused\":[true,null]}},{}",
+		&canonical[1..]
+	);
+	std::fs::write(&unrelated_path, extra).unwrap();
+	assert_eq!(
+		scan_registry_records(root.path(), "main", "absent-key", true)
+			.unwrap()
+			.1,
+		digest
+	);
+}
+
+#[test]
+fn projected_fingerprint_preserves_empty_host_duplicate_refusal() {
+	let root = tempfile::tempdir().unwrap();
+	let original: JobRecord = serde_json::from_value(fixture()).unwrap();
+	save_record_at(&root.path().join("original.json"), &original).unwrap();
+	let mut other = original.clone();
+	other.id = "other".into();
+	other.host = "other-host".into();
+	save_record_at(&root.path().join("other.json"), &other).unwrap();
+	for fingerprint in [false, true] {
+		assert_eq!(
+			scan_registry_records(root.path(), "main", "original-key", fingerprint)
+				.unwrap()
+				.0,
+			Some(original.clone())
+		);
+		assert!(scan_registry_records(root.path(), "", "original-key", fingerprint).is_err());
 	}
 }
 
 #[test]
 fn projected_scan_keeps_duplicate_owner_refusal_and_full_cohort_binding() {
-	let root = tempfile::tempdir().unwrap();
-	let mut original: JobRecord = serde_json::from_value(fixture()).unwrap();
-	original.launch_state = "launched".into();
-	save_record_at(&root.path().join("original.json"), &original).unwrap();
-	let mut cohort = [RegistryColdTarget {
-		identity: ("main".into(), "original-key".into()),
-		seen: false,
-		candidate: None,
-	}];
-	assert!(
-		scan_registry_records_observed(root.path(), "main", "absent-key", false, &mut cohort)
-			.unwrap()
-			.0
-			.is_none()
-	);
-	assert!(cohort[0].seen);
-	assert_eq!(
-		cohort[0].candidate,
-		Some((
-			original.id.clone(),
-			job_record_binding_digest(&original).unwrap()
-		))
-	);
-	let mut duplicate = original.clone();
-	duplicate.id = "duplicate".into();
-	save_record_at(&root.path().join("duplicate.json"), &duplicate).unwrap();
-	assert!(scan_registry_records(root.path(), "main", "original-key", false).is_err());
-	cohort[0].seen = false;
-	cohort[0].candidate = None;
-	assert!(
-		scan_registry_records_observed(root.path(), "main", "absent-key", false, &mut cohort)
-			.unwrap()
-			.0
-			.is_none()
-	);
-	assert!(cohort[0].seen);
-	assert!(cohort[0].candidate.is_none());
+	for fingerprint in [false, true] {
+		let root = tempfile::tempdir().unwrap();
+		let mut original: JobRecord = serde_json::from_value(fixture()).unwrap();
+		original.launch_state = "launched".into();
+		save_record_at(&root.path().join("original.json"), &original).unwrap();
+		let mut cohort = [RegistryColdTarget {
+			identity: ("main".into(), "original-key".into()),
+			seen: false,
+			candidate: None,
+		}];
+		assert!(scan_registry_records_observed(
+			root.path(),
+			"main",
+			"absent-key",
+			fingerprint,
+			&mut cohort
+		)
+		.unwrap()
+		.0
+		.is_none());
+		assert!(cohort[0].seen);
+		assert_eq!(
+			cohort[0].candidate,
+			Some((
+				original.id.clone(),
+				job_record_binding_digest(&original).unwrap()
+			))
+		);
+		let mut duplicate = original.clone();
+		duplicate.id = "duplicate".into();
+		save_record_at(&root.path().join("duplicate.json"), &duplicate).unwrap();
+		assert!(scan_registry_records(root.path(), "main", "original-key", fingerprint).is_err());
+		cohort[0].seen = false;
+		cohort[0].candidate = None;
+		assert!(scan_registry_records_observed(
+			root.path(),
+			"main",
+			"absent-key",
+			fingerprint,
+			&mut cohort
+		)
+		.unwrap()
+		.0
+		.is_none());
+		assert!(cohort[0].seen);
+		assert!(cohort[0].candidate.is_none());
+		duplicate.id = "third".into();
+		save_record_at(&root.path().join("third.json"), &duplicate).unwrap();
+		cohort[0].seen = false;
+		cohort[0].candidate = None;
+		assert!(scan_registry_records_observed(
+			root.path(),
+			"main",
+			"absent-key",
+			fingerprint,
+			&mut cohort
+		)
+		.unwrap()
+		.0
+		.is_none());
+		assert!(cohort[0].seen);
+		assert!(
+			cohort[0].candidate.is_none(),
+			"third owner resurrected a tombstone"
+		);
+	}
 }
 
 #[test]

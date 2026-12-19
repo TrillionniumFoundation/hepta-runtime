@@ -25,6 +25,10 @@ use cli::{Cli, Commands};
 
 fn main() -> Result<()> {
 	let cli = Cli::parse();
+	#[cfg(target_os = "macos")]
+	if matches!(&cli.command, Commands::LocalReadWorker) {
+		return mcp::fs::local_read::run_worker();
+	}
 	if matches!(&cli.command, Commands::ReaRecordedCoreWorker) {
 		let code = mcp::rea_recorded_core_worker::run_worker()?;
 		if code != 0 {
@@ -71,6 +75,12 @@ async fn run(cli: Cli) -> Result<()> {
 					let config = mcp::runtime::RuntimeConfig::load(config_path)?;
 					mcp::runtime::search_jobs::init_search_interpreters(&config)?;
 					mcp::runtime::init_runtime(config)?;
+				}
+				#[cfg(target_os = "macos")]
+				{
+					let root = mcp::runtime::runtime_config()?.state_dir.clone();
+					tokio::task::spawn_blocking(move || mcp::fs::local_read::initialize(&root))
+						.await??;
 				}
 				if runtime_prewarm || runtime_audit_group_commit {
 					mcp::runtime::prepare_durable_stores().await?;
@@ -149,6 +159,10 @@ async fn run(cli: Cli) -> Result<()> {
 			direct_cleanup?;
 			observation_cleanup?;
 			transport?;
+		}
+		#[cfg(target_os = "macos")]
+		Commands::LocalReadWorker => {
+			anyhow::bail!("readonly worker must run before Tokio initialization");
 		}
 		Commands::ReaWorker {
 			selected_path,

@@ -16,9 +16,22 @@ and finishes with the original strict `RetainedScalarSubjects` consumer.
 
 ## Frozen inputs and actual entry points
 
-The producer is fixed to Hepta
-`e271a4c6190bb50e8fc072303a56ba2090f61fbc`. The operator must provide the
-complete reviewed Runtime commit containing this driver, the SHA256 of the
+The operator explicitly selects one of these complete Hepta revisions:
+
+| Source revision | Selection |
+| --- | --- |
+| `e271a4c6190bb50e8fc072303a56ba2090f61fbc` | Original retained producer pairing |
+| `3ddbff7718f24c51c1a7e6d506d8ba01b6b6880f` | Current source pairing, requiring a fresh complete export |
+
+Branch names, abbreviated revisions and other commits are rejected before
+producer setup. The selected revision is propagated from the parent request
+to each target producer and checked against the complete source tree before
+and after execution. Adding a selection does not transfer an earlier run's
+qualification: each source pairing requires its own cold, installation,
+original MCP owners and complete portable bundle.
+
+The operator must also provide the complete reviewed Runtime commit containing
+this driver, the SHA256 of the
 actual Runtime executable, and the SHA256 of the original matching-source
 cold report. The selected source files, public helper code and complete
 Hepta tree are checked against their actual Git blobs. A clean Git status
@@ -173,15 +186,16 @@ does not publish the advertised final path.
 The same retained objects may later be read by a separately identified device
 consumer only when its complete `hepta/*.py` package matches the producer as
 the original reader requires. Different tooling commits must retain their
-own source identities; they do not turn this e271 producer into a different
-whole-source qualification.
+own source identities. The retained producer's exact revision remains part of
+the whole-source qualification.
 
 ## Run on the existing authorized development host
 
 The following variables must contain reviewed absolute paths and frozen
 identities. `RUNTIME_SOURCE` must be the clean checkout containing this exact
 driver, and `EXPORT_OUTPUT` must be new and beneath the current non-root
-user's owned `EXISTING_DEV_ROOT`.
+user's owned `EXISTING_DEV_ROOT`. `HEPTA_COMMIT` must be one of the two exact
+revisions above and must match `HEPTA_SOURCE_ROOT` and the original cold.
 
 ```sh
 python3.14 -I -B "${RUNTIME_SOURCE}/tests/hia_arm64_subject_export.py" \
@@ -190,7 +204,7 @@ python3.14 -I -B "${RUNTIME_SOURCE}/tests/hia_arm64_subject_export.py" \
   --expected-runtime-source "${RUNTIME_COMMIT}" \
   --expected-runtime-binary-sha256 "${RUNTIME_BINARY_SHA256}" \
   --hepta "${HEPTA_SOURCE_ROOT}" \
-  --expected-hepta-source e271a4c6190bb50e8fc072303a56ba2090f61fbc \
+  --expected-hepta-source "${HEPTA_COMMIT}" \
   --cold-report "${ORIGINAL_COLD_REPORT}" \
   --expected-cold-report-sha256 "${ORIGINAL_COLD_REPORT_SHA256}" \
   --environment-profile existing-dev-ssh-v1 \
@@ -227,7 +241,9 @@ budget is preserved; this addition does not run or substitute a device gate.
 These standard-library controls exercise actual file custody, complete-source
 byte/mode comparisons, canonical deduplication, original request/process
 bindings, per-lane controller recovery and rejection of changed
-owner/deadline/cleanup metadata. The controller controls reject shared state,
+owner/deadline/cleanup metadata. Source-pair controls reject implicit or
+unreviewed revisions and using the other admitted checkout as a substitute.
+The controller controls reject shared state,
 cross-lane owner records, changed Worker profiles and missing original
 terminals. The test
 Worker and supervisor records are explicitly synthetic metadata. They do not
