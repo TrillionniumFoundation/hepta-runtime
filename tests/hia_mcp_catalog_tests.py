@@ -115,7 +115,7 @@ class ContractIndexTests(unittest.TestCase):
         contract.verify_integrity()
 
     def test_contract_count_requires_integer_type(self):
-        for count, tools in ((True, registered_tools()[:1]), (11.0, registered_tools())):
+        for count, tools in ((True, registered_tools()[:1]), (15.0, registered_tools())):
             value = make_contract(tools)
             value["tool_count"] = count
             with self.subTest(count=count), self.assertRaisesRegex(ValueError, "count or integrity"):
@@ -124,6 +124,13 @@ class ContractIndexTests(unittest.TestCase):
 
 
 class BuildContractProfileTests(unittest.TestCase):
+    def _before_owned_byte_consumer(self):
+        current = {tool["name"]: tool for tool in registered_tools()}
+        self.assertEqual(len(current), 15)
+        added = {"hia_slot_acquire", "hia_slot_invoke", "hia_slot_release"}
+        self.assertTrue(added <= set(current))
+        return {name: tool for name, tool in current.items() if name not in added}
+
     def _without_scalar_call_execution(self, actual):
         actual = copy.deepcopy(actual)
         suffixes = {
@@ -148,7 +155,7 @@ class BuildContractProfileTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(raw).hexdigest(),
                          "4a5af01c70c6b7ff4161b9c359698aa60c591b4f34b0904aaffcd9528c398abf")
         prior = {tool["name"]: tool for tool in json.loads(raw)["tools"]}
-        current = {tool["name"]: tool for tool in registered_tools()}
+        current = self._before_owned_byte_consumer()
         self.assertEqual(set(current), set(prior))
         self.assertEqual(len(current), 12)
         for name, original in prior.items():
@@ -156,6 +163,37 @@ class BuildContractProfileTests(unittest.TestCase):
                 actual = self._without_scalar_call_execution(current[name])
                 actual.pop("title")
                 self.assertEqual(canonical(actual), canonical(original))
+
+    def test_owned_byte_consumer_adds_exact_three_routes_and_preserves_prior_catalog(self):
+        import hashlib
+        raw = (ROOT / "src/mcp/hia_tool_catalog_retained_ebe67_v1.json").read_bytes()
+        self.assertEqual(len(raw), 440719)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "ebe67b7bc4c853efd66c2e33a22a927ffd84b0779bc5d80fee450500fd82d106")
+        prior = {tool["name"]: tool for tool in json.loads(raw)["tools"]}
+        current = {tool["name"]: tool for tool in registered_tools()}
+        added = {"hia_slot_acquire", "hia_slot_invoke", "hia_slot_release"}
+        self.assertEqual(set(current), set(prior) | added)
+        self.assertEqual(len(current), 15)
+        for name, original in prior.items():
+            with self.subTest(retained=name):
+                actual = copy.deepcopy(current[name])
+                actual.pop("title")
+                self.assertEqual(canonical(actual), canonical(original))
+        # Complete new definitions are independently pinned; none is read-only.
+        expected = {
+            'hia_slot_acquire': 'd8482f7223ac8f2d821750d0d47809ab24ab1ce599dfd10a6923ade78bebb2ea',
+            'hia_slot_invoke': 'd6dab4022edc260a0f9bcef496a326973cd1c2932136cc78e6e472fae613fee9',
+            'hia_slot_release': '128672435390bc0ddb9ded1f9ec2927203fd5ecc97f20d024bc2577afc239ac8',
+        }
+        for name, pin in expected.items():
+            with self.subTest(added=name):
+                actual = copy.deepcopy(current[name])
+                actual.pop("title")
+                self.assertEqual(hashlib.sha256(canonical(actual)).hexdigest(), pin)
+                self.assertEqual(actual["annotations"], {
+                    "readOnlyHint": False, "destructiveHint": True,
+                    "idempotentHint": True, "openWorldHint": True})
 
     def test_current_worker_examples_match_the_default_registered_catalog(self):
         import hashlib
@@ -172,17 +210,17 @@ class BuildContractProfileTests(unittest.TestCase):
     def test_c703_is_an_explicit_exact_catalog_not_a_union_or_default_replacement(self):
         import hashlib
         from hia_mcp_catalog import catalog_path
-        # The current family adds the keyed slot snapshot and the explicit
-        # scoped scalar-call checker method to its reviewed output schema.
+        # The current family adds the keyed slot snapshot, scoped scalar-call
+        # checker and three exact owned-byte lease consumer routes.
         # The explicit C703 build contract remains a distinct, unchanged file.
         expected = {
-            "default": "ebe67b7bc4c853efd66c2e33a22a927ffd84b0779bc5d80fee450500fd82d106",
+            "default": "c91937bd696b76a604185bf67895ce429048e8cb8b9196c1724dbc179b74ffcf",
             "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
         }
         for profile, pin in expected.items():
             self.assertEqual(hashlib.sha256(catalog_path(profile).read_bytes()).hexdigest(), pin)
             tools = registered_tools(profile)
-            self.assertEqual(len(tools), 12 if profile == "default" else 11)
+            self.assertEqual(len(tools), 15 if profile == "default" else 11)
             self.assertEqual(verify_native({"tools": tools}, profile), tools)
             ToolContract(freeze(profile)).verify_integrity()
         self.assertEqual(freeze(), freeze("default"))
@@ -193,7 +231,7 @@ class BuildContractProfileTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(old_bytes).hexdigest(),
                          "ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29")
         old = json.loads(old_bytes)["tools"]
-        current = {tool["name"]: tool for tool in registered_tools()}
+        current = self._before_owned_byte_consumer()
         self.assertEqual(len(old), 11)
         for tool in old:
             with self.subTest(tool=tool["name"]):
@@ -266,7 +304,7 @@ class BuildContractProfileTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(parent_raw).hexdigest(),
                          "96718468897a64b9518bb886ce846f23319c9f446d4f87f97e67d57607abe771")
         parent = {tool["name"]: tool for tool in json.loads(parent_raw)["tools"]}
-        current = {tool["name"]: tool for tool in registered_tools()}
+        current = self._before_owned_byte_consumer()
         self.assertEqual(set(current), set(parent))
         self.assertEqual(len(current), 12)
         for name, old in parent.items():

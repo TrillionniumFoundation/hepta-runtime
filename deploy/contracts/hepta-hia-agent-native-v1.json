@@ -1,9 +1,9 @@
 {
-  "catalog_sha256": "81798cbd1f9d401b7eba8d7f94fff6dd08cb7db530282cbbc619a7b2a7b36031",
+  "catalog_sha256": "c28a386821091268b879b30fc08295218700a8e39dac321fad3ad19a57a56c57",
   "execution_backend": "Pinned HIA worker through the existing native durable process owner",
   "name": "Hepta HIA Agent Native Tools",
   "schema": "hepta-native-tool-contract-v1",
-  "tool_count": 12,
+  "tool_count": 15,
   "tools": [
     {
       "annotations": {
@@ -5540,6 +5540,1416 @@
         "type": "object"
       },
       "title": "HIA ROLLBACK"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "description": "Conditionally acquire one generation lease from the already adopted slot using the original request journal and slot ledger. consumer_schema versions this owned-byte consumer wire contract, not an execution or proof profile. expected_current and the full expected_artifact descriptor must match one original SQL transaction; the artifact must belong to the supplied admitted context and installed implementation. The same request_key and arguments replay the exact original lease, including after later release; lease_active_at_acquisition is historical and grants no renewed authority. A running original intent is observed as unknown and is never reacquired. Compile-only profiles retain their original refusal. This operation executes no program and bypasses no build, proof, evaluation or adoption gate.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "catalog_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "consumer_schema": {
+            "const": "hepta.hia.slot-consumer.v1"
+          },
+          "context": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                "type": "string"
+              },
+              "sha256": {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "sha256"
+            ],
+            "type": "object"
+          },
+          "expected_artifact": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                "type": "string"
+              },
+              "sha256": {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              "uri": {
+                "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "sha256",
+              "uri"
+            ],
+            "type": "object"
+          },
+          "expected_current": {
+            "additionalProperties": false,
+            "properties": {
+              "epoch": {
+                "description": "Unsigned decimal; server additionally enforces u64 range.",
+                "pattern": "^(0|[1-9][0-9]{0,19})$",
+                "type": "string"
+              },
+              "generation": {
+                "description": "Unsigned decimal; server additionally enforces u64 range.",
+                "pattern": "^(0|[1-9][0-9]{0,19})$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "generation",
+              "epoch"
+            ],
+            "type": "object"
+          },
+          "request_key": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+            "type": "string"
+          },
+          "target_slot": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "catalog_sha256",
+          "request_key",
+          "consumer_schema",
+          "context",
+          "target_slot",
+          "expected_current",
+          "expected_artifact"
+        ],
+        "type": "object"
+      },
+      "name": "hia_slot_acquire",
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "error"
+                  ]
+                },
+                {
+                  "required": [
+                    "operation"
+                  ]
+                }
+              ]
+            },
+            "properties": {
+              "status": {
+                "const": "completed"
+              }
+            },
+            "required": [
+              "result"
+            ]
+          },
+          {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "result"
+                  ]
+                },
+                {
+                  "required": [
+                    "error"
+                  ]
+                }
+              ]
+            },
+            "properties": {
+              "status": {
+                "const": "accepted"
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          {
+            "not": {
+              "required": [
+                "result"
+              ]
+            },
+            "properties": {
+              "status": {
+                "const": "rejected"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          {
+            "not": {
+              "required": [
+                "result"
+              ]
+            },
+            "properties": {
+              "status": {
+                "const": "unknown"
+              }
+            },
+            "required": [
+              "operation",
+              "error"
+            ]
+          }
+        ],
+        "properties": {
+          "contract_version": {
+            "const": "hepta.hia.agent-native.v1"
+          },
+          "error": {
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "details_artifact": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                        "type": "string"
+                      },
+                      "sha256": {
+                        "pattern": "^[0-9a-f]{64}$",
+                        "type": "string"
+                      },
+                      "uri": {
+                        "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "sha256",
+                      "uri"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "message": {
+                "maxLength": 4096,
+                "minLength": 1,
+                "type": "string"
+              },
+              "phase": {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              "retry_action": {
+                "enum": [
+                  "correct_input",
+                  "refresh_context",
+                  "observe_original",
+                  "choose_supported_profile",
+                  "stop"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "phase",
+              "message",
+              "retry_action",
+              "details_artifact"
+            ],
+            "type": "object"
+          },
+          "operation": {
+            "additionalProperties": false,
+            "properties": {
+              "host": {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                "type": "string"
+              },
+              "job_id": {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                "type": "string"
+              },
+              "report_artifact": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                        "type": "string"
+                      },
+                      "sha256": {
+                        "pattern": "^[0-9a-f]{64}$",
+                        "type": "string"
+                      },
+                      "uri": {
+                        "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "sha256",
+                      "uri"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "request_sha256": {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "host",
+              "job_id",
+              "request_sha256",
+              "report_artifact"
+            ],
+            "type": "object"
+          },
+          "request_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+            "type": "string"
+          },
+          "result": {
+            "additionalProperties": false,
+            "properties": {
+              "consumer_schema": {
+                "const": "hepta.hia.slot-consumer.v1"
+              },
+              "current_at_acquisition": {
+                "additionalProperties": false,
+                "properties": {
+                  "epoch": {
+                    "description": "Unsigned decimal; server additionally enforces u64 range.",
+                    "pattern": "^(0|[1-9][0-9]{0,19})$",
+                    "type": "string"
+                  },
+                  "generation": {
+                    "description": "Unsigned decimal; server additionally enforces u64 range.",
+                    "pattern": "^(0|[1-9][0-9]{0,19})$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "generation",
+                  "epoch"
+                ],
+                "type": "object"
+              },
+              "lease": {
+                "additionalProperties": false,
+                "properties": {
+                  "artifact": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                        "type": "string"
+                      },
+                      "sha256": {
+                        "pattern": "^[0-9a-f]{64}$",
+                        "type": "string"
+                      },
+                      "uri": {
+                        "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "sha256",
+                      "uri"
+                    ],
+                    "type": "object"
+                  },
+                  "generation": {
+                    "description": "Unsigned decimal; server additionally enforces u64 range.",
+                    "pattern": "^(0|[1-9][0-9]{0,19})$",
+                    "type": "string"
+                  },
+                  "id": {
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                    "type": "string"
+                  },
+                  "slot": {
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "slot",
+                  "generation",
+                  "artifact"
+                ],
+                "type": "object"
+              },
+              "lease_active_at_acquisition": {
+                "const": true
+              },
+              "observation_scope": {
+                "const": "original_request"
+              }
+            },
+            "required": [
+              "consumer_schema",
+              "observation_scope",
+              "current_at_acquisition",
+              "lease",
+              "lease_active_at_acquisition"
+            ],
+            "type": "object"
+          },
+          "status": {
+            "enum": [
+              "completed",
+              "accepted",
+              "rejected",
+              "unknown"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "contract_version",
+          "request_id",
+          "status"
+        ],
+        "type": "object"
+      },
+      "title": "HIA SLOT ACQUIRE"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "description": "Invoke one original active generation lease through HIAAgentService.invoke_lease and its existing owned child. This v1 wire accepts only 1..8 owned readbuf/mutbuf snapshots and a retained ABI returning one u32; each snapshot stays within the existing 1 MiB and frozen export bounds. No address, pointer, path or alias capability is accepted. Context, retained artifact, selected execution profile and existing fresh native checks remain authoritative. Same-key replay returns original observations and immutable captured-byte artifacts without invoking again. A missing terminal confirmation or interrupted response preserves the original running intent, so retry observes the original attempt. A completed tool response records a confirmed invocation observation; its inner status may be a trap, refusal or budget stop. The observation receipt retains the original execution fields and exact request digest. This dispatch adds no machine-refinement or termination proof and does not extend the Safe Core leaf domain.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "arguments": {
+            "items": {
+              "oneOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "bytes_hex": {
+                      "maxLength": 2097152,
+                      "pattern": "^(?:[0-9a-f]{2})*$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "bytes_hex"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "byte_length": {
+                      "maximum": 1048576,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "fill_byte": {
+                      "maximum": 255,
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "byte_length",
+                    "fill_byte"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "type": "array"
+          },
+          "catalog_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "consumer_schema": {
+            "const": "hepta.hia.slot-consumer.v1"
+          },
+          "context": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                "type": "string"
+              },
+              "sha256": {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "sha256"
+            ],
+            "type": "object"
+          },
+          "function": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+            "type": "string"
+          },
+          "lease": {
+            "additionalProperties": false,
+            "properties": {
+              "artifact": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                    "type": "string"
+                  },
+                  "sha256": {
+                    "pattern": "^[0-9a-f]{64}$",
+                    "type": "string"
+                  },
+                  "uri": {
+                    "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "sha256",
+                  "uri"
+                ],
+                "type": "object"
+              },
+              "generation": {
+                "description": "Unsigned decimal; server additionally enforces u64 range.",
+                "pattern": "^(0|[1-9][0-9]{0,19})$",
+                "type": "string"
+              },
+              "id": {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                "type": "string"
+              },
+              "slot": {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "slot",
+              "generation",
+              "artifact"
+            ],
+            "type": "object"
+          },
+          "request_key": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "catalog_sha256",
+          "request_key",
+          "consumer_schema",
+          "context",
+          "lease",
+          "function",
+          "arguments"
+        ],
+        "type": "object"
+      },
+      "name": "hia_slot_invoke",
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "error"
+                  ]
+                },
+                {
+                  "required": [
+                    "operation"
+                  ]
+                }
+              ]
+            },
+            "properties": {
+              "status": {
+                "const": "completed"
+              }
+            },
+            "required": [
+              "result"
+            ]
+          },
+          {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "result"
+                  ]
+                },
+                {
+                  "required": [
+                    "error"
+                  ]
+                }
+              ]
+            },
+            "properties": {
+              "status": {
+                "const": "accepted"
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          {
+            "not": {
+              "required": [
+                "result"
+              ]
+            },
+            "properties": {
+              "status": {
+                "const": "rejected"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          {
+            "not": {
+              "required": [
+                "result"
+              ]
+            },
+            "properties": {
+              "status": {
+                "const": "unknown"
+              }
+            },
+            "required": [
+              "operation",
+              "error"
+            ]
+          }
+        ],
+        "properties": {
+          "contract_version": {
+            "const": "hepta.hia.agent-native.v1"
+          },
+          "error": {
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "details_artifact": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                        "type": "string"
+                      },
+                      "sha256": {
+                        "pattern": "^[0-9a-f]{64}$",
+                        "type": "string"
+                      },
+                      "uri": {
+                        "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "sha256",
+                      "uri"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "message": {
+                "maxLength": 4096,
+                "minLength": 1,
+                "type": "string"
+              },
+              "phase": {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              "retry_action": {
+                "enum": [
+                  "correct_input",
+                  "refresh_context",
+                  "observe_original",
+                  "choose_supported_profile",
+                  "stop"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "phase",
+              "message",
+              "retry_action",
+              "details_artifact"
+            ],
+            "type": "object"
+          },
+          "operation": {
+            "additionalProperties": false,
+            "properties": {
+              "host": {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                "type": "string"
+              },
+              "job_id": {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                "type": "string"
+              },
+              "report_artifact": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                        "type": "string"
+                      },
+                      "sha256": {
+                        "pattern": "^[0-9a-f]{64}$",
+                        "type": "string"
+                      },
+                      "uri": {
+                        "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "sha256",
+                      "uri"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "request_sha256": {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "host",
+              "job_id",
+              "request_sha256",
+              "report_artifact"
+            ],
+            "type": "object"
+          },
+          "request_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+            "type": "string"
+          },
+          "result": {
+            "additionalProperties": false,
+            "oneOf": [
+              {
+                "properties": {
+                  "status": {
+                    "const": "returned"
+                  },
+                  "values": {
+                    "maxItems": 1,
+                    "minItems": 1
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "trapped",
+                      "budget_exceeded",
+                      "faulted",
+                      "invalid_report",
+                      "abi_rejected",
+                      "unproved"
+                    ]
+                  },
+                  "values": {
+                    "maxItems": 0
+                  }
+                }
+              }
+            ],
+            "properties": {
+              "buffers": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "argument": {
+                      "maximum": 7,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "artifact": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                          "type": "string"
+                        },
+                        "sha256": {
+                          "pattern": "^[0-9a-f]{64}$",
+                          "type": "string"
+                        },
+                        "uri": {
+                          "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "sha256",
+                        "uri"
+                      ],
+                      "type": "object"
+                    },
+                    "byte_length": {
+                      "maximum": 1048576,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "kind": {
+                      "enum": [
+                        "readbuf",
+                        "mutbuf"
+                      ]
+                    },
+                    "sha256": {
+                      "pattern": "^[0-9a-f]{64}$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "argument",
+                    "kind",
+                    "byte_length",
+                    "sha256",
+                    "artifact"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 8,
+                "type": "array"
+              },
+              "consumer_schema": {
+                "const": "hepta.hia.slot-consumer.v1"
+              },
+              "function": {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                "type": "string"
+              },
+              "lease": {
+                "additionalProperties": false,
+                "properties": {
+                  "artifact": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                        "type": "string"
+                      },
+                      "sha256": {
+                        "pattern": "^[0-9a-f]{64}$",
+                        "type": "string"
+                      },
+                      "uri": {
+                        "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "sha256",
+                      "uri"
+                    ],
+                    "type": "object"
+                  },
+                  "generation": {
+                    "description": "Unsigned decimal; server additionally enforces u64 range.",
+                    "pattern": "^(0|[1-9][0-9]{0,19})$",
+                    "type": "string"
+                  },
+                  "id": {
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                    "type": "string"
+                  },
+                  "slot": {
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "slot",
+                  "generation",
+                  "artifact"
+                ],
+                "type": "object"
+              },
+              "observation_receipt": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                    "type": "string"
+                  },
+                  "sha256": {
+                    "pattern": "^[0-9a-f]{64}$",
+                    "type": "string"
+                  },
+                  "uri": {
+                    "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "sha256",
+                  "uri"
+                ],
+                "type": "object"
+              },
+              "observation_scope": {
+                "const": "original_request"
+              },
+              "status": {
+                "enum": [
+                  "returned",
+                  "trapped",
+                  "budget_exceeded",
+                  "faulted",
+                  "invalid_report",
+                  "abi_rejected",
+                  "unproved"
+                ]
+              },
+              "termination_confirmed": {
+                "const": true
+              },
+              "values": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "maxItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "consumer_schema",
+              "observation_scope",
+              "lease",
+              "function",
+              "status",
+              "values",
+              "termination_confirmed",
+              "buffers",
+              "observation_receipt"
+            ],
+            "type": "object"
+          },
+          "status": {
+            "enum": [
+              "completed",
+              "accepted",
+              "rejected",
+              "unknown"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "contract_version",
+          "request_id",
+          "status"
+        ],
+        "type": "object"
+      },
+      "title": "HIA SLOT INVOKE"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "description": "Release the exact original lease descriptor through the existing slot ledger, atomically with its original cached response. Repeating the same request_key replays that historical release without a second effect. A changed or already released lease under a fresh key is refused. Release does not change the current generation, delete retained artifacts, reverse an invocation or assert child quiescence. It uses the original release admission and does not require a still-unexpired optimization context. No new loader, journal, state directory or execution profile is created.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "catalog_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "consumer_schema": {
+            "const": "hepta.hia.slot-consumer.v1"
+          },
+          "lease": {
+            "additionalProperties": false,
+            "properties": {
+              "artifact": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                    "type": "string"
+                  },
+                  "sha256": {
+                    "pattern": "^[0-9a-f]{64}$",
+                    "type": "string"
+                  },
+                  "uri": {
+                    "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "sha256",
+                  "uri"
+                ],
+                "type": "object"
+              },
+              "generation": {
+                "description": "Unsigned decimal; server additionally enforces u64 range.",
+                "pattern": "^(0|[1-9][0-9]{0,19})$",
+                "type": "string"
+              },
+              "id": {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                "type": "string"
+              },
+              "slot": {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "slot",
+              "generation",
+              "artifact"
+            ],
+            "type": "object"
+          },
+          "request_key": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "catalog_sha256",
+          "request_key",
+          "consumer_schema",
+          "lease"
+        ],
+        "type": "object"
+      },
+      "name": "hia_slot_release",
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "error"
+                  ]
+                },
+                {
+                  "required": [
+                    "operation"
+                  ]
+                }
+              ]
+            },
+            "properties": {
+              "status": {
+                "const": "completed"
+              }
+            },
+            "required": [
+              "result"
+            ]
+          },
+          {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "result"
+                  ]
+                },
+                {
+                  "required": [
+                    "error"
+                  ]
+                }
+              ]
+            },
+            "properties": {
+              "status": {
+                "const": "accepted"
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          {
+            "not": {
+              "required": [
+                "result"
+              ]
+            },
+            "properties": {
+              "status": {
+                "const": "rejected"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          {
+            "not": {
+              "required": [
+                "result"
+              ]
+            },
+            "properties": {
+              "status": {
+                "const": "unknown"
+              }
+            },
+            "required": [
+              "operation",
+              "error"
+            ]
+          }
+        ],
+        "properties": {
+          "contract_version": {
+            "const": "hepta.hia.agent-native.v1"
+          },
+          "error": {
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "details_artifact": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                        "type": "string"
+                      },
+                      "sha256": {
+                        "pattern": "^[0-9a-f]{64}$",
+                        "type": "string"
+                      },
+                      "uri": {
+                        "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "sha256",
+                      "uri"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "message": {
+                "maxLength": 4096,
+                "minLength": 1,
+                "type": "string"
+              },
+              "phase": {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              "retry_action": {
+                "enum": [
+                  "correct_input",
+                  "refresh_context",
+                  "observe_original",
+                  "choose_supported_profile",
+                  "stop"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "phase",
+              "message",
+              "retry_action",
+              "details_artifact"
+            ],
+            "type": "object"
+          },
+          "operation": {
+            "additionalProperties": false,
+            "properties": {
+              "host": {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                "type": "string"
+              },
+              "job_id": {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                "type": "string"
+              },
+              "report_artifact": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                        "type": "string"
+                      },
+                      "sha256": {
+                        "pattern": "^[0-9a-f]{64}$",
+                        "type": "string"
+                      },
+                      "uri": {
+                        "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "sha256",
+                      "uri"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "request_sha256": {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "host",
+              "job_id",
+              "request_sha256",
+              "report_artifact"
+            ],
+            "type": "object"
+          },
+          "request_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+            "type": "string"
+          },
+          "result": {
+            "additionalProperties": false,
+            "properties": {
+              "artifact_retained": {
+                "const": true
+              },
+              "consumer_schema": {
+                "const": "hepta.hia.slot-consumer.v1"
+              },
+              "generation": {
+                "description": "Unsigned decimal; server additionally enforces u64 range.",
+                "pattern": "^(0|[1-9][0-9]{0,19})$",
+                "type": "string"
+              },
+              "lease": {
+                "additionalProperties": false,
+                "properties": {
+                  "artifact": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                        "type": "string"
+                      },
+                      "sha256": {
+                        "pattern": "^[0-9a-f]{64}$",
+                        "type": "string"
+                      },
+                      "uri": {
+                        "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "sha256",
+                      "uri"
+                    ],
+                    "type": "object"
+                  },
+                  "generation": {
+                    "description": "Unsigned decimal; server additionally enforces u64 range.",
+                    "pattern": "^(0|[1-9][0-9]{0,19})$",
+                    "type": "string"
+                  },
+                  "id": {
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                    "type": "string"
+                  },
+                  "slot": {
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "slot",
+                  "generation",
+                  "artifact"
+                ],
+                "type": "object"
+              },
+              "observation_scope": {
+                "const": "original_request"
+              },
+              "released": {
+                "const": true
+              }
+            },
+            "required": [
+              "consumer_schema",
+              "observation_scope",
+              "lease",
+              "released",
+              "generation",
+              "artifact_retained"
+            ],
+            "type": "object"
+          },
+          "status": {
+            "enum": [
+              "completed",
+              "accepted",
+              "rejected",
+              "unknown"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "contract_version",
+          "request_id",
+          "status"
+        ],
+        "type": "object"
+      },
+      "title": "HIA SLOT RELEASE"
     },
     {
       "annotations": {

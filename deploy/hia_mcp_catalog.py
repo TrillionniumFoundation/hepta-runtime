@@ -2,7 +2,7 @@
 # Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
 """Freeze the registered HIA contract and verify an actual native tools/list.
 
-The HIA-only contract uses an exact build-profile allowlist: twelve current tools
+The HIA-only contract uses an exact build-profile allowlist: fifteen current tools
 or the unchanged eleven-tool C703 family. It does not replace the full-operator facade's whole-catalog pin or
 publish additional tools through the separate public gateway policy.
 """
@@ -32,7 +32,8 @@ LEGACY_TOOL_NAMES = frozenset({
     "hia_describe", "hia_artifact", "hia_read", "hia_context", "hia_inspect",
     "hia_candidate", "hia_verify", "hia_emit", "hia_evaluate", "hia_adopt", "hia_rollback",
 })
-TOOL_NAMES = LEGACY_TOOL_NAMES | {"hia_slot_status"}
+OWNED_SLOT_TOOL_NAMES = frozenset({"hia_slot_acquire", "hia_slot_invoke", "hia_slot_release"})
+TOOL_NAMES = LEGACY_TOOL_NAMES | {"hia_slot_status"} | OWNED_SLOT_TOOL_NAMES
 BUILD_TOOL_NAMES = {"default": TOOL_NAMES, "c703-native-v1": LEGACY_TOOL_NAMES}
 
 
