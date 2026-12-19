@@ -18,6 +18,9 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import failure_evidence
+
 HEPTA_COMMIT = "e8135d70116bd9894dd738e5cf7aca4a6b6cdca9"
 COMPILER_SOURCE = "aa97df7c4e635a6723ed4074f1b794ec8a2beab920754d055b8181ed94ac5b8c"
 COMPILER_IMAGE = "515c38463d19e40c88f136b70386902d5dfc9b6cc7ca8ddd2f18bee7a702aa3a"
@@ -330,6 +333,8 @@ def execute_stage(output, report, name, command, *, timeout=600):
         row["seconds"] = time.monotonic() - started
         if log.is_file():
             row["log_sha256"] = digest(log.read_bytes())
+        if name == "formal-worker" and row["status"] != "PASS":
+            row["failure_evidence"] = failure_evidence.formal_index(output)
         save(output / "REPORT.json", report)
     require(done.returncode == 0, "actual qualification step failed: " + name)
 

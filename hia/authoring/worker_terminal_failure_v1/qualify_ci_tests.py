@@ -17,6 +17,7 @@ import sys
 import tempfile
 import threading
 import time
+import types
 import unittest
 from unittest.mock import patch
 
@@ -690,6 +691,206 @@ raise SystemExit(1)
                 self.assertEqual(row["log_sha256"], gate.digest(raw))
                 if status == "TIMED_OUT":
                     self.assertFalse(row["cleanup_qualified"])
+
+
+    def failed_index_fixture(self, root, *, formal=True, error="original loaded unit invocation was not observed"):
+        evidence = gate.failure_evidence
+        output = root / "formal" if formal else root
+        output.mkdir(mode=0o700, parents=True, exist_ok=True)
+        directory = output / "failed"
+        directory.mkdir(mode=0o700)
+        value = {
+            "case": "failed", "status": "FAIL", "error": "ValueError: " + error,
+            "actual_sealed_worker_exec": False,
+            "failure_observations": {"files": {
+                "exit.json": {"status": "retained", "value": {
+                    "exit_code": 127, "launch_error": "[Errno 13] Permission denied: '/proc/self/fd/20'"}},
+                "worker-release-launch-diagnostic.json": {"status": "retained", "value": {
+                    "errno": 13, "permission_cause_determined": False}},
+            }},
+            "kernel_audit_window": {"status": "RAW_WINDOW_RETAINED",
+                                    "kernel_events_attributed_to_worker": False},
+        }
+        raw = evidence.p.canonical(value)
+        evidence.p.publish(directory / "CASE.json", raw)
+        index = evidence.case_index(output, "failed")
+        if formal:
+            report = {"schema": "hepta.runtime.worker-terminal-formal-development.v1",
+                      "status": "FAIL", "cases": [], "error": value["error"], "failed_case": index,
+                      "full_hia_business_worker_qualified": False}
+            evidence.p.publish(output / "REPORT.json", evidence.p.canonical(report))
+        return output, raw, index
+
+    def test_evidence_index_keeps_original_case_and_marks_long_error_excerpt(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            output, raw, index = self.failed_index_fixture(root, error="x" * 5000)
+            self.assertEqual(index["status"], "RETAINED")
+            self.assertEqual(index["reported_status"], "FAIL")
+            self.assertEqual(index["path"], "failed/CASE.json")
+            self.assertEqual(index["bytes"], len(raw))
+            self.assertEqual(index["sha256"], gate.digest(raw))
+            self.assertEqual(len(index["reported_error"]), 4096)
+            self.assertTrue(index["reported_error_truncated"])
+            self.assertEqual(index["observed_launch_errno"], 13)
+            self.assertEqual(index["kernel_window_status"], "RAW_WINDOW_RETAINED")
+            self.assertFalse(index["execution_proved"])
+            self.assertFalse(index["lease_release_authorized"])
+            self.assertEqual((output / "failed/CASE.json").read_bytes(), raw)
+
+    def test_evidence_index_actual_failed_stage_preserves_exit_and_original_logs(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary).resolve()
+            formal, raw, index = self.failed_index_fixture(output)
+            report = {"steps": [], "status": "RUNNING",
+                      "full_hia_business_worker_qualified": False}
+            with self.assertRaisesRegex(ValueError, "actual qualification step failed: formal-worker"):
+                gate.execute_stage(output, report, "formal-worker",
+                    [sys.executable, "-I", "-S", "-B", "-c",
+                     "print('original formal failure',flush=True);raise SystemExit(7)"], timeout=5)
+            retained = json.loads((output / "REPORT.json").read_bytes())
+            row = retained["steps"][0]
+            self.assertEqual(row["status"], "FAILED")
+            self.assertEqual(row["exit"], 7)
+            self.assertEqual(row["failure_evidence"]["status"], "RETAINED")
+            self.assertEqual(row["failure_evidence"]["failed_case"], index)
+            self.assertEqual(row["log_sha256"], gate.digest((output / "formal-worker.log").read_bytes()))
+            self.assertEqual((output / "formal-worker.log").read_bytes(), b"original formal failure\n")
+            self.assertEqual((formal / "failed/CASE.json").read_bytes(), raw)
+            self.assertFalse(retained["full_hia_business_worker_qualified"])
+            self.assertNotIn("qualification", retained)
+
+    def test_evidence_index_missing_malformed_and_nonfailure_cases_stay_unavailable(self):
+        for case_data in (None, b'{"unfinished":', {"case": "failed", "status": "PASS", "error": "wrong"},
+                          {"case": "cancelled", "status": "FAIL", "error": "wrong"}):
+            with self.subTest(value=case_data), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary).resolve()
+                directory = root / "failed"; directory.mkdir()
+                raw = None
+                if case_data is not None:
+                    raw = case_data if type(case_data) is bytes else gate.failure_evidence.p.canonical(case_data)
+                    gate.failure_evidence.p.publish(directory / "CASE.json", raw)
+                indexed = gate.failure_evidence.case_index(root, "failed")
+                self.assertEqual(indexed["status"], "UNAVAILABLE")
+                self.assertFalse(indexed["execution_proved"])
+                self.assertFalse(indexed["lease_release_authorized"])
+                self.assertIn("observation_error", indexed)
+                if raw is not None:
+                    self.assertEqual((directory / "CASE.json").read_bytes(), raw)
+                    self.assertEqual(indexed["sha256"], gate.digest(raw))
+
+    def test_evidence_index_uses_original_private_capture_bounds(self):
+        for mutation in ("mode", "size"):
+            with self.subTest(mutation=mutation), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary).resolve()
+                _, raw, _ = self.failed_index_fixture(root, formal=False)
+                path = root / "failed/CASE.json"
+                if mutation == "mode":
+                    path.chmod(0o644)
+                else:
+                    with path.open("wb") as stream:
+                        stream.write(b"x" * (gate.failure_evidence.LIMIT + 1))
+                before = path.read_bytes()
+                indexed = gate.failure_evidence.case_index(root, "failed")
+                self.assertEqual(indexed["status"], "UNAVAILABLE")
+                self.assertNotIn("sha256", indexed)
+                self.assertEqual(path.read_bytes(), before)
+
+    def test_evidence_index_changed_case_cannot_match_retained_formal_reference(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            output, raw, _ = self.failed_index_fixture(root)
+            report_before = (output / "REPORT.json").read_bytes()
+            value = json.loads(raw)
+            value["error"] = "different later failure"
+            (output / "failed/CASE.json").write_bytes(gate.failure_evidence.p.canonical(value))
+            indexed = gate.failure_evidence.formal_index(root)
+            self.assertEqual(indexed["status"], "RETAINED")
+            self.assertEqual(indexed["failed_case"]["status"], "UNAVAILABLE")
+            self.assertNotIn("observed_launch_errno", indexed["failed_case"])
+            self.assertEqual((output / "REPORT.json").read_bytes(), report_before)
+
+    def test_evidence_index_does_not_promote_an_unavailable_original_case_reference(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            output, _, _ = self.failed_index_fixture(root)
+            path = output / "REPORT.json"
+            value = json.loads(path.read_bytes())
+            value["failed_case"]["status"] = "UNAVAILABLE"
+            value["failed_case"]["observation_error"] = "original observation was unavailable"
+            path.write_bytes(gate.failure_evidence.p.canonical(value))
+            before = path.read_bytes()
+            indexed = gate.failure_evidence.formal_index(root)
+            self.assertEqual(indexed["status"], "RETAINED")
+            self.assertEqual(indexed["failed_case"]["status"], "UNAVAILABLE")
+            self.assertNotIn("observed_launch_errno", indexed["failed_case"])
+            self.assertEqual(path.read_bytes(), before)
+
+    def test_evidence_index_original_exception_survives_absent_or_published_case(self):
+        spec = importlib.util.spec_from_file_location(
+            "recorded_worker_failure_fixture", Path(__file__).with_name("qualify_worker.py"))
+        worker = importlib.util.module_from_spec(spec); spec.loader.exec_module(worker)
+        for published in (False, True):
+            with self.subTest(published=published), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary).resolve()
+                original = ValueError("original case failed")
+                raw = None
+                if published:
+                    _, raw, _ = self.failed_index_fixture(root, formal=False)
+                report = {"cases": []}
+                with patch.object(worker, "run_case", side_effect=original):
+                    with self.assertRaises(ValueError) as caught:
+                        worker.run_recorded_case("failed", types.SimpleNamespace(output=root),
+                                                 {}, "", {}, report)
+                self.assertIs(caught.exception, original)
+                self.assertEqual(report["cases"], [])
+                self.assertEqual(report["failed_case"]["status"],
+                                 "RETAINED" if published else "UNAVAILABLE")
+                self.assertFalse(report["failed_case"]["execution_proved"])
+                if published:
+                    self.assertEqual((root / "failed/CASE.json").read_bytes(), raw)
+
+    def test_evidence_index_successful_case_preserves_original_accounting(self):
+        spec = importlib.util.spec_from_file_location(
+            "recorded_worker_success_fixture", Path(__file__).with_name("qualify_worker.py"))
+        worker = importlib.util.module_from_spec(spec); spec.loader.exec_module(worker)
+        original = {"case": "failed", "status": "PASS"}
+        report = {"cases": []}
+        with patch.object(worker, "run_case", return_value=original), \
+             patch.object(worker.failure_evidence, "case_index") as index:
+            result = worker.run_recorded_case("failed", None, {}, "", {}, report)
+        self.assertIs(result, original)
+        self.assertIs(report["cases"][0], original)
+        self.assertNotIn("failed_case", report)
+        index.assert_not_called()
+
+    def test_evidence_index_missing_formal_report_keeps_original_failed_stage(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary).resolve()
+            report = {"steps": []}
+            with self.assertRaisesRegex(ValueError, "actual qualification step failed: formal-worker"):
+                gate.execute_stage(output, report, "formal-worker",
+                    [sys.executable, "-I", "-S", "-B", "-c", "raise SystemExit(9)"], timeout=5)
+            row = report["steps"][0]
+            self.assertEqual(row["exit"], 9)
+            self.assertEqual(row["status"], "FAILED")
+            self.assertEqual(row["failure_evidence"]["status"], "UNAVAILABLE")
+            self.assertNotIn("failed_case", row["failure_evidence"])
+
+    def test_evidence_index_formal_timeout_keeps_original_timeout_and_log(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary).resolve()
+            report = {"steps": []}
+            with self.assertRaises(subprocess.TimeoutExpired):
+                gate.execute_stage(output, report, "formal-worker",
+                    [sys.executable, "-I", "-S", "-B", "-c",
+                     "import time;print('original timeout',flush=True);time.sleep(10)"], timeout=0.5)
+            row = report["steps"][0]
+            self.assertEqual(row["status"], "TIMED_OUT")
+            self.assertIsNone(row["exit"])
+            self.assertFalse(row["cleanup_qualified"])
+            self.assertEqual(row["failure_evidence"]["status"], "UNAVAILABLE")
+            self.assertEqual((output / "formal-worker.log").read_bytes(), b"original timeout\n")
 
 
 if __name__ == "__main__":

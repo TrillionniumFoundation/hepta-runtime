@@ -33,6 +33,7 @@ import qualify_lease as lease
 import qualify_kernel as kernel
 import observe_worker_context as context
 import observe_kernel_audit as kernel_audit
+import failure_evidence
 
 def require(ok,message):
     if not ok:raise ValueError(message)
@@ -482,6 +483,16 @@ def run_case(case,args,sources,launcher,closure):
             p.publish(root/"CASE.json",p.canonical(report))
     return report
 
+def run_recorded_case(case,args,sources,launcher,closure,report):
+    """Keep failed-case custody reachable while preserving the original error."""
+    try:
+        result=run_case(case,args,sources,launcher,closure)
+    except BaseException:
+        report["failed_case"]=failure_evidence.case_index(args.output,case)
+        raise
+    report["cases"].append(result)
+    return result
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ("runtime","hepta","terminal-candidate","ledger-image","output"):
@@ -513,7 +524,7 @@ def main():
     try:
         for case in args.case or ("failed","cancelled","timed_out","live_descendant","incomplete_cleanup",
                                   "lost_keeper","pending_intent","unknown_launch"):
-            report["cases"].append(run_case(case,args,sources,launcher,closure))
+            run_recorded_case(case,args,sources,launcher,closure,report)
             print(json.dumps({"case":case,"status":"PASS"}),flush=True)
         report["status"]="PASS"
     except BaseException as exc:
