@@ -203,6 +203,67 @@ class KernelAuditWindowTests(unittest.TestCase):
             self.assertEqual(report["kernel_audit_window"]["status"], "PARTIAL_OR_UNAVAILABLE")
             self.assertEqual(audit.p.capture(Path(temporary) / "kernel-audit.stderr.bin"), raw)
 
+    def test_original_boot_anchor_is_preserved_with_journal_hex_selector(self):
+        for boot in (BOOT, BOOT.replace("-", "")):
+            with self.subTest(boot=boot), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                observer = audit.KernelAuditWindow(root, BINDINGS)
+                report = self.original_report(); before = deepcopy(report)
+                with patch.object(audit, "clock_snapshot", side_effect=[clock(boot=boot), clock(1_000_000, boot=boot)]), \
+                        patch.object(audit, "bounded_capture", return_value=inert_capture(journal_line(boot=boot))) as captured:
+                    observer.start()
+                    original_anchor = audit.p.capture(root / "kernel-audit-before-start.json")
+                    observer.finish(report)
+                self.assert_original_preserved(report, before)
+                self.assertEqual(audit.p.capture(root / "kernel-audit-before-start.json"), original_anchor)
+                self.assertEqual(json.loads(original_anchor)["clock"]["boot_id"], boot)
+                self.assertEqual(report["kernel_audit_window"]["before_start"]["boot_id"], boot)
+                self.assertEqual(report["kernel_audit_window"]["after_original_cleanup"]["boot_id"], boot)
+                self.assertEqual([a for a in captured.call_args.args[0] if a.startswith("--boot=")],
+                                 ["--boot=" + BOOT.replace("-", "")])
+                self.assertEqual(report["kernel_audit_window"]["status"], "RAW_WINDOW_RETAINED")
+
+    def test_invalid_boot_selectors_are_rejected_before_any_query(self):
+        for boot in ("", "all", "0", "+1", BOOT + "+1", BOOT[:-1] + "g", None, 1):
+            with self.subTest(boot=boot), tempfile.TemporaryDirectory() as temporary:
+                observer = audit.KernelAuditWindow(temporary, BINDINGS)
+                report = self.original_report(); before = deepcopy(report)
+                with patch.object(audit, "clock_snapshot", side_effect=[clock(boot=boot), clock(1_000_000, boot=boot)]), \
+                        patch.object(audit, "bounded_capture") as captured:
+                    observer.start(); observer.finish(report)
+                captured.assert_not_called()
+                self.assert_original_preserved(report, before)
+                self.assertEqual(report["kernel_audit_window"]["status"], "UNAVAILABLE")
+
+    @unittest.skipUnless(sys.platform.startswith("linux") and Path(audit.JOURNALCTL).is_file(),
+                         "native journalctl parser is available only on selected Linux environments")
+    def test_actual_journalctl_accepts_generated_boot_selector_without_reading_host_journal(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            empty_journal = root / "empty-journal"; empty_journal.mkdir()
+            observer = audit.KernelAuditWindow(root, BINDINGS)
+            report = self.original_report(); before = deepcopy(report)
+            with patch.object(audit, "clock_snapshot", side_effect=[clock(), clock(1_000_000)]), \
+                    patch.object(audit, "bounded_capture", return_value=inert_capture()) as captured:
+                observer.start(); observer.finish(report)
+            self.assert_original_preserved(report, before)
+            selector, = [arg for arg in captured.call_args.args[0] if arg.startswith("--boot=")]
+            # Parse the actual generated selector. The empty private directory
+            # and --version prevent access to any host journal or Worker.
+            common = [audit.JOURNALCTL, "--directory=" + str(empty_journal)]
+            old = audit.subprocess.run([*common, "--boot=" + BOOT, "--version"],
+                                       stdin=audit.subprocess.DEVNULL, capture_output=True,
+                                       env=audit.p.env(), timeout=audit.CAPTURE_SECONDS, check=False)
+            selected = audit.subprocess.run([*common, selector, "--version"],
+                                            stdin=audit.subprocess.DEVNULL, capture_output=True,
+                                            env=audit.p.env(), timeout=audit.CAPTURE_SECONDS, check=False)
+            self.assertNotEqual(old.returncode, 0)
+            self.assertIn(b"Failed to parse boot descriptor", old.stderr)
+            self.assertEqual(selected.returncode, 0, selected.stderr)
+            self.assertTrue(selected.stdout.startswith(b"systemd "))
+            self.assertEqual(selected.stderr, b"")
+            self.assertEqual(list(empty_journal.iterdir()), [])
+
     def test_invalid_and_foreign_envelopes_remain_raw_evidence_not_attribution(self):
         bad = [b'{"broken":\n', journal_line(boot="ffffffff-ffff-ffff-ffff-ffffffffffff"),
                journal_line(transport="stdout"),

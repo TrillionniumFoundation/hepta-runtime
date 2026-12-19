@@ -250,7 +250,9 @@ class KernelAuditWindow:
             # They are explicitly not evidence of causality or child identity.
             since = max(0, before["realtime_ns"] // 1_000_000_000 - 1)
             until = (after["realtime_ns"] + 999_999_999) // 1_000_000_000 + 1
-            argv = [JOURNALCTL, "--system", "--boot=" + before["boot_id"],
+            # journalctl's boot descriptor takes 32 hexadecimal digits, while
+            # the retained kernel UUID keeps its original canonical spelling.
+            argv = [JOURNALCTL, "--system", "--boot=" + uuid.UUID(before["boot_id"]).hex,
                     "--output=json", "--all", "--no-pager", "--quiet",
                     "--since=@" + str(since), "--until=@" + str(until),
                     "--lines=+" + str(RECORD_LIMIT + 1),
