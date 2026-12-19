@@ -41,7 +41,10 @@ fn inline_runner_argument_preserves_current_source_and_process_contract() {
 	assert_eq!(report["failures"], 0);
 	assert_eq!(report["errors"], 0);
 	assert_eq!(report["skips"], 0);
-	assert_eq!(report["compiled_source_sha256"].as_object().unwrap().len(), 9);
+	assert_eq!(
+		report["compiled_source_sha256"].as_object().unwrap().len(),
+		9
+	);
 	assert!(report["current_runner_bytes"].as_u64().unwrap() >= 128 * 1024);
 	assert!(report["current_argument_bytes_with_nul"].as_u64().unwrap() <= 128 * 1024);
 	assert_eq!(report["complete_worker_admission_exit"], 1);
