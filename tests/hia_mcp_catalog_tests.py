@@ -124,8 +124,44 @@ class ContractIndexTests(unittest.TestCase):
 
 
 class BuildContractProfileTests(unittest.TestCase):
-    def _without_scalar_call_execution(self, actual):
+    def _without_scalar_call_equivalence(self, actual):
         actual = copy.deepcopy(actual)
+        if actual["name"] != "hia_verify":
+            return actual
+        method = "independent_scalar_call_core_equivalence"
+        expected_guard = [{
+            "if": {"properties": {"checker": {"properties": {"method": {"const": method}}}}},
+            "then": {"properties": {
+                "claim": {"const": "behavior_equivalence"},
+                "property": {"properties": {"id": {"const": "behavior_equivalence"}}},
+                "subject": {"properties": {
+                    "kind": {"const": "core"},
+                    "base_program": {
+                        "type": "object", "properties": {
+                            "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$"},
+                            "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                            "uri": {"type": "string", "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$"},
+                        }, "required": ["id", "sha256", "uri"], "additionalProperties": False,
+                    },
+                    "base_core_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                }},
+                "checker": {"properties": {"name": {
+                    "const": "hepta.hia_scalar_call_equivalence.validate_equivalence"}}},
+            }},
+        }]
+        result = actual["outputSchema"]["properties"]["result"]
+        branches = (result, result["allOf"][0]["else"],
+                    result["allOf"][0]["else"]["allOf"][0]["else"])
+        for branch in branches:
+            item = branch["properties"]["checks"]["items"]
+            self.assertEqual(canonical(item.pop("allOf")), canonical(expected_guard))
+            methods = item["properties"]["checker"]["properties"]["method"]["enum"]
+            self.assertEqual(methods.count(method), 1)
+            methods.remove(method)
+        return actual
+
+    def _without_scalar_call_execution(self, actual):
+        actual = self._without_scalar_call_equivalence(actual)
         suffixes = {
             "hia_evaluate": " The separately selected scalar-call-loaded-execution-v1 applies original scalar-call SMT before loading and before/after complete RX observation in each owned child. No retained proof skips future same-child validation.",
             "hia_adopt": " The explicit scalar-call-loaded-execution-v1 retains the same two-subject requirement and fresh future execution checks for its finite unsigned nontrapping call DAG.",
@@ -140,6 +176,22 @@ class BuildContractProfileTests(unittest.TestCase):
             self.assertEqual(result.pop("not"),
                              {"required": ["selfhost_execution_profile", "scalar_call_execution_profile"]})
         return actual
+
+    def test_core_equivalence_preserves_every_other_field_of_the_prior_catalog(self):
+        import hashlib
+        raw = (ROOT / "src/mcp/hia_tool_catalog_retained_ebe_v1.json").read_bytes()
+        self.assertEqual(len(raw), 440719)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "ebe67b7bc4c853efd66c2e33a22a927ffd84b0779bc5d80fee450500fd82d106")
+        prior = {tool["name"]: tool for tool in json.loads(raw)["tools"]}
+        current = {tool["name"]: tool for tool in registered_tools()}
+        self.assertEqual(set(current), set(prior))
+        self.assertEqual(len(current), 12)
+        for name, original in prior.items():
+            with self.subTest(tool=name):
+                actual = self._without_scalar_call_equivalence(current[name])
+                actual.pop("title")
+                self.assertEqual(canonical(actual), canonical(original))
 
     def test_scalar_call_execution_preserves_the_complete_previous_catalog(self):
         import hashlib
@@ -176,7 +228,7 @@ class BuildContractProfileTests(unittest.TestCase):
         # scoped scalar-call checker method to its reviewed output schema.
         # The explicit C703 build contract remains a distinct, unchanged file.
         expected = {
-            "default": "ebe67b7bc4c853efd66c2e33a22a927ffd84b0779bc5d80fee450500fd82d106",
+            "default": "6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18",
             "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
         }
         for profile, pin in expected.items():
@@ -239,8 +291,9 @@ class BuildContractProfileTests(unittest.TestCase):
         tools = json.loads(catalog_path("default").read_bytes())["tools"]
         for name, pin in expected.items():
             with self.subTest(tool=name):
-                result = next(tool for tool in tools if tool["name"] == name)[
-                    "outputSchema"]["properties"]["result"]
+                tool = self._without_scalar_call_equivalence(
+                    next(tool for tool in tools if tool["name"] == name))
+                result = tool["outputSchema"]["properties"]["result"]
                 source_branch, = result["allOf"]
                 self.assertEqual(source_branch["if"], {
                     "required": ["complete_pipeline_source_profile"]})

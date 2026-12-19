@@ -25,10 +25,12 @@ const SELFHOST_SCALAR_LEAF_EXECUTION: &str = "selfhost-scalar-leaf-execution-v1"
 
 // This reviewed catalogue already admitted complete source owners. Retaining it
 // must not erase their original capability or grant it to older catalogues.
+#[cfg(all(test, not(hia_c703_native_contract)))]
 const COMPLETE_PIPELINE_SOURCE_V1_CATALOG_SHA256: &str =
 	"4a5af01c70c6b7ff4161b9c359698aa60c591b4f34b0904aaffcd9528c398abf";
 const SCALAR_CALL_REFINEMENT_METHOD: &str = "independent_scalar_call_supplied_elf_validation";
 const SCALAR_CALL_REFINEMENT_CHECKER: &str = "hepta.hia_safe_core.validate_safe_core_artifact";
+const SCALAR_CALL_EQUIVALENCE_METHOD: &str = "independent_scalar_call_core_equivalence";
 
 const HOSTED_ARM64_SUPPLIED_OBJECT_METHOD: &str = "arm64-scalar-supplied-object-smt-v1";
 const HOSTED_ARM64_SUPPLIED_OBJECT_CHECKER: &str = "hepta.hia_arm64_object_validation._validate";
@@ -1369,14 +1371,12 @@ impl PreparedRequest {
 	) -> Result<()> {
 		contract.validate_input(tool, original)?;
 		contract.validate_input(tool, &self.worker.arguments)?;
-		if (!contract.is_current() || hia_contract::C703_CONTRACT_SELECTED)
+		if !contract.permits_scalar_call_profiles()
 			&& self.profile.scalar_call_execution_profile.is_some()
 		{
 			bail!("historical HIA owner introduced a scalar-call execution profile absent from its reviewed catalogue");
 		}
-		if ((!contract.is_current()
-			&& contract.sha256() != COMPLETE_PIPELINE_SOURCE_V1_CATALOG_SHA256)
-			|| hia_contract::C703_CONTRACT_SELECTED)
+		if !contract.permits_complete_pipeline_profiles()
 			&& serde_json::to_value(&self.profile)?
 				.as_object()
 				.context("frozen HIA profile is not an object")?
@@ -1839,6 +1839,13 @@ fn validate_result_bindings(
 				_ => None,
 			};
 			let method = check["checker"]["method"].as_str();
+			if method == Some(SCALAR_CALL_EQUIVALENCE_METHOD)
+				&& profile.scalar_call_execution_profile.is_none()
+			{
+				bail!(
+					"HIA scalar-call Core equivalence requires its original scalar-call selection"
+				);
+			}
 			let selfhost_method = matches!(
 				method,
 				Some("independent_selfhost_scalar_shared_validation")
@@ -1884,6 +1891,24 @@ fn validate_result_bindings(
 							.is_some_and(super::rea_provider::is_sha256)
 					}) {
 					bail!("HIA supplied ARM object conclusion lacks its exact checker and pinned solver identity");
+				}
+			}
+			if method == Some(SCALAR_CALL_EQUIVALENCE_METHOD)
+				&& matches!(check["status"].as_str(), Some("proved" | "refuted"))
+			{
+				let checker = &check["checker"];
+				let solver = &checker["solver"];
+				if !checker["auxiliary_checker_sha256"]
+					.as_str()
+					.is_some_and(super::rea_provider::is_sha256)
+					|| solver["name"] != "Z3"
+					|| solver["version"] != "4.15.4"
+					|| !["binding_sha256", "library_sha256"].iter().all(|field| {
+						solver[field]
+							.as_str()
+							.is_some_and(super::rea_provider::is_sha256)
+					}) {
+					bail!("HIA scalar-call Core equivalence conclusion lacks its checker and pinned solver identity");
 				}
 			}
 			for (field, value) in subject {

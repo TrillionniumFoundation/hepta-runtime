@@ -7,9 +7,11 @@ No build, SSH server, production installation or remote worker is launched.
 """
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -57,6 +59,29 @@ def git(root: Path, *args: str) -> str:
         ["git", "-c", "core.hooksPath=/dev/null", "-C", str(root), *args],
         env=environment, text=True, stderr=subprocess.PIPE, timeout=15,
     ).strip()
+
+
+class ActivePairControls(unittest.TestCase):
+    def test_active_workflows_and_scalar_driver_select_one_exact_source_and_catalog(self):
+        driver = ROOT / "tests/hia_scalar_call_mcp_integration.py"
+        assignments = {}
+        for node in ast.parse(driver.read_text()).body:
+            if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+                if node.targets[0].id in {"HEPTA_SOURCE", "CATALOG_SHA256"}:
+                    assignments[node.targets[0].id] = ast.literal_eval(node.value)
+        selected = assignments["HEPTA_SOURCE"]
+        self.assertRegex(selected, r"^[0-9a-f]{40}$")
+        for name, marker in (
+            ("hia-audited-candidate-integration.yml", "HEPTA_SOURCE_SHA:"),
+            ("hia-source-pair-integration.yml", "hepta_source_sha:"),
+            ("hia-explicit-product-integration.yml", "HEPTA_SOURCE_SHA:"),
+        ):
+            lines = (ROOT / ".github/workflows" / name).read_text().splitlines()
+            pins = [pin for line in lines if marker in line
+                    for pin in re.findall(r"'([0-9a-f]{40})'", line)]
+            self.assertEqual(pins, [selected], name)
+        catalog = ROOT / "src/mcp/hia_tool_catalog.json"
+        self.assertEqual(assignments["CATALOG_SHA256"], hashlib.sha256(catalog.read_bytes()).hexdigest())
 
 
 class SourcePairControls(unittest.TestCase):

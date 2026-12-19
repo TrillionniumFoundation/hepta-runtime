@@ -576,24 +576,83 @@ fn scalar_call_profile_cannot_be_added_to_any_reviewed_historical_owner() {
 
 #[cfg(not(hia_c703_native_contract))]
 #[test]
-fn retained_4a5_complete_source_owner_keeps_only_its_original_capability() {
-	let mut config = config();
-	let profile = config.hia_worker.as_mut().unwrap();
-	profile.complete_pipeline_source_profile = Some(CompletePipelineSourceProfile::SourceObjectV1);
-	profile.complete_pipeline_source_root = Some("/srv/hepta".into());
-	profile.complete_pipeline_source_manifest = Some("/srv/hia-install/pipeline/build.json".into());
-	profile.complete_pipeline_source_manifest_sha256 = Some("3".repeat(64));
-	profile.complete_pipeline_source_cold_report = Some("/srv/hia-install/cold.json".into());
-	profile.complete_pipeline_source_cold_report_sha256 = Some("4".repeat(64));
-	let mut original = prepare_request(
-		&config,
-		"hia_artifact",
-		artifact_request("retained source"),
-		Path::new("/controller"),
-	)
-	.unwrap();
-	let digest = COMPLETE_PIPELINE_SOURCE_V1_CATALOG_SHA256;
+fn retained_complete_source_owners_keep_only_their_original_capability() {
+	for digest in [
+		COMPLETE_PIPELINE_SOURCE_V1_CATALOG_SHA256,
+		hia_contract::RETAINED_EBE_SHA256,
+	] {
+		let mut config = config();
+		let profile = config.hia_worker.as_mut().unwrap();
+		profile.complete_pipeline_source_profile =
+			Some(CompletePipelineSourceProfile::SourceObjectV1);
+		profile.complete_pipeline_source_root = Some("/srv/hepta".into());
+		profile.complete_pipeline_source_manifest =
+			Some("/srv/hia-install/pipeline/build.json".into());
+		profile.complete_pipeline_source_manifest_sha256 = Some("3".repeat(64));
+		profile.complete_pipeline_source_cold_report = Some("/srv/hia-install/cold.json".into());
+		profile.complete_pipeline_source_cold_report_sha256 = Some("4".repeat(64));
+		let mut original = prepare_request(
+			&config,
+			"hia_artifact",
+			artifact_request("retained source"),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		let contract = ContractView::for_retained_owner(digest).unwrap();
+		original.profile.catalog_sha256 = digest.into();
+		original.worker.catalog_sha256 = digest.into();
+		original.worker.arguments["catalog_sha256"] = json!(digest);
+		original.worker.profile_sha256 =
+			sha256(&canonical(&serde_json::to_value(&original.profile).unwrap()).unwrap());
+		let body = json!({"schema":original.worker.schema,"tool":original.worker.tool,
+		"arguments":original.worker.arguments,"profile_sha256":original.worker.profile_sha256,
+		"catalog_sha256":digest});
+		original.worker.request_sha256 = sha256(&canonical(&body).unwrap());
+		let arguments = original.worker.arguments.clone();
+		let key = original.params.idempotency_key.clone().unwrap();
+		original.params = process_params(
+			&original.profile,
+			&original.worker,
+			&sha256(&canonical(&arguments).unwrap()),
+			&key,
+		)
+		.unwrap();
+		original
+			.validate_frozen_with_contract("hia_artifact", &arguments, contract)
+			.unwrap();
+		validate_report_with_contract(
+			contract,
+			&original,
+			&serde_json::to_vec(&rejected_report(&original)).unwrap(),
+			0,
+		)
+		.unwrap();
+		for older in [
+			hia_contract::RETAINED_EF881_SHA256,
+			hia_contract::RETAINED_ECBA_SHA256,
+			hia_contract::RETAINED_967184_SHA256,
+		] {
+			let error = original
+				.validate_frozen_with_contract(
+					"hia_artifact",
+					&arguments,
+					ContractView::for_retained_owner(older).unwrap(),
+				)
+				.unwrap_err();
+			assert!(error
+				.to_string()
+				.contains("complete pipeline source profile absent"));
+		}
+	}
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn retained_ebe_scalar_owner_replays_its_original_bound_proof() {
+	let (mut original, previous_report) = scalar_proof_report(true);
+	let digest = hia_contract::RETAINED_EBE_SHA256;
 	let contract = ContractView::for_retained_owner(digest).unwrap();
+	assert!(!contract.is_current());
 	original.profile.catalog_sha256 = digest.into();
 	original.worker.catalog_sha256 = digest.into();
 	original.worker.arguments["catalog_sha256"] = json!(digest);
@@ -613,29 +672,37 @@ fn retained_4a5_complete_source_owner_keeps_only_its_original_capability() {
 	)
 	.unwrap();
 	original
-		.validate_frozen_with_contract("hia_artifact", &arguments, contract)
+		.validate_frozen_with_contract("hia_verify", &arguments, contract)
 		.unwrap();
+	let mut report = rejected_report(&original);
+	report["response"] = previous_report["response"].clone();
+	report["response"]["result"]["checks"][0]["checker"]["installation"]["catalog_sha256"] =
+		json!(digest);
 	validate_report_with_contract(
 		contract,
 		&original,
-		&serde_json::to_vec(&rejected_report(&original)).unwrap(),
+		&serde_json::to_vec(&report).unwrap(),
 		0,
 	)
 	.unwrap();
+	assert!(original.validate_frozen("hia_verify", &arguments).is_err());
+	let mut changed = original.clone();
+	changed.profile.scalar_call_execution_profile = None;
+	assert!(changed
+		.validate_frozen_with_contract("hia_verify", &arguments, contract)
+		.is_err());
 	for older in [
 		hia_contract::RETAINED_EF881_SHA256,
 		hia_contract::RETAINED_ECBA_SHA256,
 		hia_contract::RETAINED_967184_SHA256,
+		COMPLETE_PIPELINE_SOURCE_V1_CATALOG_SHA256,
 	] {
-		let error = original
+		assert!(original
 			.validate_frozen_with_contract(
-				"hia_artifact",
+				"hia_verify",
 				&arguments,
-				ContractView::for_retained_owner(older).unwrap(),
+				ContractView::for_retained_owner(older).unwrap()
 			)
-			.unwrap_err();
-		assert!(error
-			.to_string()
-			.contains("complete pipeline source profile absent"));
+			.is_err());
 	}
 }

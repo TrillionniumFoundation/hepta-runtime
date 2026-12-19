@@ -118,18 +118,21 @@ execution/terminal-consumer authority.
 ## Complete source producer and current catalog
 
 The selected Hepta source is
-[`0e494f6ef72109fd58cd4db07af5b072f92d1dfe`](https://github.com/TrillionniumFoundation/Hepta/commit/0e494f6ef72109fd58cd4db07af5b072f92d1dfe).
-It retains the exact 440,719-byte default catalog introduced at
-[`4fcb50d5578578363041726be97fc6cdf53d8131`](https://github.com/TrillionniumFoundation/Hepta/commit/4fcb50d5578578363041726be97fc6cdf53d8131):
-`ebe67b7bc4c853efd66c2e33a22a927ffd84b0779bc5d80fee450500fd82d106`.
+[`e271a4c6190bb50e8fc072303a56ba2090f61fbc`](https://github.com/TrillionniumFoundation/Hepta/commit/e271a4c6190bb50e8fc072303a56ba2090f61fbc).
+Runtime embeds its exact 451,039-byte default catalog:
+`6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`.
 This is the catalog's source identity, not an installed Worker identity or a
 claim that the selected source pair has passed its native qualification.
 
 All twelve caller input schemas retain their original JSON values. The
 complete-source increment from `967184…e771` to `4a5af01c…98abf` added three
 descriptions for that finite route; those definitions remain intact. The current
-scalar-call increment adds only the evaluate/adopt descriptions and optional
+scalar-call execution increment added the evaluate/adopt descriptions and optional
 execution marker with mutual exclusion from the selfhost execution marker.
+The current increment adds the scalar-call Core equivalence method and its
+baseline/claim/checker constraints in three verification result branches. The
+preceding 440,719-byte EBE catalog remains an exact retained-owner view; its
+original scalar and complete-source selections remain observable.
 See [the explicit scalar-call profile](HIA_SCALAR_CALL_EXECUTION_MCP.md) and
 [its administrator example](../config/hia-worker-scalar-call-execution.example.json).
 Only `hia_emit` and `hia_verify` result schemas gain the explicit

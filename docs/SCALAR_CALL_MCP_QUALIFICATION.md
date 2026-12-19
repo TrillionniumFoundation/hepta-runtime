@@ -9,9 +9,11 @@ complete-source-pipeline, Runtime Rust, or Hepta formal gates.
 
 The starting product is Runtime
 `e4f87155d28e06759d2331fe0a597df30d4bfce2` paired with Hepta
-`0e494f6ef72109fd58cd4db07af5b072f92d1dfe`. This Hepta commit adds the actual v4
-custody source to the proof inventory while retaining the same scalar profile
-and catalog. Historical 4fcb Worker originals remain historical observations.
+`e271a4c6190bb50e8fc072303a56ba2090f61fbc`. This exact Hepta source includes
+the scalar Core equivalence result contract, complete-source preflight and
+complete discovery-resource observation. The finite loaded scalar profile
+keeps its original execution domain. Historical 4fcb Worker originals and the
+successful e615/0e494 MCP run retain their original source identities.
 The driver and its controls must first
 be committed in a reviewed descendant of that Runtime product. Running an
 untracked copy beside an old checkout cannot qualify it.
@@ -26,7 +28,7 @@ The operator supplies the actual reviewed Runtime executable and its complete
 SHA256. The driver binds that executable, the selected exact Runtime source,
 the selected exact Hepta source, and the original three Worker installation
 identities. Both catalogs must have SHA256
-`ebe67b7bc4c853efd66c2e33a22a927ffd84b0779bc5d80fee450500fd82d106`.
+`6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`.
 
 An executable hash identifies bytes. The separate original build and Rust gate
 records establish how the operator obtained them; this qualification does not
@@ -161,7 +163,7 @@ Example with operator-provided paths and the final reviewed Runtime commit:
   --expected-runtime-source FINAL_REVIEWED_RUNTIME_COMMIT \
   --expected-runtime-binary-sha256 ACTUAL_RUNTIME_BINARY_SHA256 \
   --hepta /path/to/exact-Hepta-0e494f6 \
-  --expected-hepta-source 0e494f6ef72109fd58cd4db07af5b072f92d1dfe \
+  --expected-hepta-source e271a4c6190bb50e8fc072303a56ba2090f61fbc \
   --environment-profile existing-dev-ssh-v1 \
   --existing-dev-root /path/to/already-private-workspace \
   --existing-dev-ssh-target ssh://CURRENT_USER@127.0.0.1:EXISTING_PORT \

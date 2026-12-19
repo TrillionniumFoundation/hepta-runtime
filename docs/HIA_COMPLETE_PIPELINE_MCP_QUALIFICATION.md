@@ -122,8 +122,8 @@ the three reviewed historical owner contracts can acquire new source fields.
 
 ## Audited source-pair CI
 
-The audited candidate workflow selects Hepta commit
-`56e63a0c062fa8af01bbc4aff57def7eda91da76`, with the matching current catalog.
+The audited candidate workflow selects the exact Hepta commit and matching
+catalog recorded in [the active source-pair document](HIA_SOURCE_PAIR_INTEGRATION.md).
 Its original cold, language, Typed, native helper, terminal and ARM-owner gate
 bodies remain in place. The original 60-minute job and all inner limits remain
 unchanged. Four additional stages retain their own outcomes:

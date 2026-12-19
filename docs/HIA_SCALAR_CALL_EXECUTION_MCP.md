@@ -75,9 +75,16 @@ not a universal safety theorem or a production deployment assertion.
 ## Catalogue pairing and old-owner observation
 
 The new catalog is
-`ebe67b7bc4c853efd66c2e33a22a927ffd84b0779bc5d80fee450500fd82d106`.
-All twelve input schemas match the reviewed 4a5 catalog. Only evaluate/adopt
-descriptions and output schemas change. The exact catalog bytes are compiled into
+`6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`.
+All twelve input schemas match the reviewed 4a5 catalog. The original execution
+increment changed evaluate/adopt descriptions and result markers. The current
+increment additionally admits `independent_scalar_call_core_equivalence` in
+three verification result branches, requiring the exact behavior-equivalence
+claim, Core subject, nonempty baseline reference and identified checker.
+The provider requires the original scalar-call selection for this method; a
+proved or refuted result must carry the checker digest and Z3 4.15.4 binding and
+library identities. Ordinary Core proof results grant no loading authority.
+The exact catalog bytes are compiled into
 Runtime. Deploy's existing catalog generator reads those bytes and must regenerate
 the HIA-only contract; it is not a second hand-edited schema.
 
@@ -86,11 +93,12 @@ qualification source pin must advance as one reviewed pair. A new compiled catal
 cannot launch the old pinned 56e Worker. Existing CI runs remain evidence for their
 original immutable pairs.
 
-The old 4a5 catalog may observe its already admitted complete-source owners through
-the closed retained-owner contract. The three earlier retained catalogs retain
-their existing narrower rules. No retained catalog gains this new scalar-call
-execution capability. An absent new field is omitted from serialization, preserving
-old profile, request and process bytes.
+The old EBE catalog may observe its already admitted scalar-call and
+complete-source owners through the closed retained-owner contract. It does not
+gain the new Core equivalence checker. The earlier 4a5 catalog retains only its
+original complete-source capability, and the three earlier catalogs retain
+their narrower rules. An absent new field is omitted from serialization,
+preserving old profile, request and process bytes.
 
 The read-only effective configuration reports the selected enum while still marking
 worker probing and installed-identity verification false. It exposes no paths or

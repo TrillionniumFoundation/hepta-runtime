@@ -4458,6 +4458,7 @@
                             "complete_native_rederivation",
                             "independent_safe_core_machine_validation",
                             "independent_scalar_call_supplied_elf_validation",
+                            "independent_scalar_call_core_equivalence",
                             "independent_selfhost_scalar_shared_validation",
                             "independent_selfhost_scalar_leaf_validation",
                             "arm64-scalar-supplied-object-smt-v1"
@@ -4669,7 +4670,77 @@
                     "assumptions_artifact",
                     "evidence_artifact"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": false,
+                  "allOf": [
+                    {
+                      "if": {
+                        "properties": {
+                          "checker": {
+                            "properties": {
+                              "method": {
+                                "const": "independent_scalar_call_core_equivalence"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "then": {
+                        "properties": {
+                          "claim": {
+                            "const": "behavior_equivalence"
+                          },
+                          "property": {
+                            "properties": {
+                              "id": {
+                                "const": "behavior_equivalence"
+                              }
+                            }
+                          },
+                          "subject": {
+                            "properties": {
+                              "kind": {
+                                "const": "core"
+                              },
+                              "base_program": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$"
+                                  },
+                                  "sha256": {
+                                    "type": "string",
+                                    "pattern": "^[0-9a-f]{64}$"
+                                  },
+                                  "uri": {
+                                    "type": "string",
+                                    "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "sha256",
+                                  "uri"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "base_core_sha256": {
+                                "type": "string",
+                                "pattern": "^[0-9a-f]{64}$"
+                              }
+                            }
+                          },
+                          "checker": {
+                            "properties": {
+                              "name": {
+                                "const": "hepta.hia_scalar_call_equivalence.validate_equivalence"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
                 },
                 "minItems": 1,
                 "maxItems": 16
@@ -5877,6 +5948,7 @@
                                   "complete_native_rederivation",
                                   "independent_safe_core_machine_validation",
                                   "independent_scalar_call_supplied_elf_validation",
+                                  "independent_scalar_call_core_equivalence",
                                   "independent_selfhost_scalar_shared_validation",
                                   "independent_selfhost_scalar_leaf_validation",
                                   "arm64-scalar-supplied-object-smt-v1"
@@ -6088,7 +6160,77 @@
                           "assumptions_artifact",
                           "evidence_artifact"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": false,
+                        "allOf": [
+                          {
+                            "if": {
+                              "properties": {
+                                "checker": {
+                                  "properties": {
+                                    "method": {
+                                      "const": "independent_scalar_call_core_equivalence"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "claim": {
+                                  "const": "behavior_equivalence"
+                                },
+                                "property": {
+                                  "properties": {
+                                    "id": {
+                                      "const": "behavior_equivalence"
+                                    }
+                                  }
+                                },
+                                "subject": {
+                                  "properties": {
+                                    "kind": {
+                                      "const": "core"
+                                    },
+                                    "base_program": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$"
+                                        },
+                                        "sha256": {
+                                          "type": "string",
+                                          "pattern": "^[0-9a-f]{64}$"
+                                        },
+                                        "uri": {
+                                          "type": "string",
+                                          "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "sha256",
+                                        "uri"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "base_core_sha256": {
+                                      "type": "string",
+                                      "pattern": "^[0-9a-f]{64}$"
+                                    }
+                                  }
+                                },
+                                "checker": {
+                                  "properties": {
+                                    "name": {
+                                      "const": "hepta.hia_scalar_call_equivalence.validate_equivalence"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        ]
                       },
                       "minItems": 1,
                       "maxItems": 16
@@ -7288,6 +7430,7 @@
                                         "complete_native_rederivation",
                                         "independent_safe_core_machine_validation",
                                         "independent_scalar_call_supplied_elf_validation",
+                                        "independent_scalar_call_core_equivalence",
                                         "independent_selfhost_scalar_shared_validation",
                                         "independent_selfhost_scalar_leaf_validation",
                                         "arm64-scalar-supplied-object-smt-v1"
@@ -7499,7 +7642,77 @@
                                 "assumptions_artifact",
                                 "evidence_artifact"
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": false,
+                              "allOf": [
+                                {
+                                  "if": {
+                                    "properties": {
+                                      "checker": {
+                                        "properties": {
+                                          "method": {
+                                            "const": "independent_scalar_call_core_equivalence"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "then": {
+                                    "properties": {
+                                      "claim": {
+                                        "const": "behavior_equivalence"
+                                      },
+                                      "property": {
+                                        "properties": {
+                                          "id": {
+                                            "const": "behavior_equivalence"
+                                          }
+                                        }
+                                      },
+                                      "subject": {
+                                        "properties": {
+                                          "kind": {
+                                            "const": "core"
+                                          },
+                                          "base_program": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string",
+                                                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$"
+                                              },
+                                              "sha256": {
+                                                "type": "string",
+                                                "pattern": "^[0-9a-f]{64}$"
+                                              },
+                                              "uri": {
+                                                "type": "string",
+                                                "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$"
+                                              }
+                                            },
+                                            "required": [
+                                              "id",
+                                              "sha256",
+                                              "uri"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          "base_core_sha256": {
+                                            "type": "string",
+                                            "pattern": "^[0-9a-f]{64}$"
+                                          }
+                                        }
+                                      },
+                                      "checker": {
+                                        "properties": {
+                                          "name": {
+                                            "const": "hepta.hia_scalar_call_equivalence.validate_equivalence"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              ]
                             },
                             "minItems": 1,
                             "maxItems": 16

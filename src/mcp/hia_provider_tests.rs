@@ -6482,3 +6482,7 @@ mod complete_pipeline;
 
 #[path = "hia_scalar_call_provider_tests.rs"]
 mod scalar_call;
+
+#[cfg(not(hia_c703_native_contract))]
+#[path = "hia_scalar_equivalence_provider_tests.rs"]
+mod scalar_equivalence;

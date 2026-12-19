@@ -1,9 +1,9 @@
 # Explicit Hepta / Runtime source-pair qualification
 
 The active audited workflow selects Hepta
-`0e494f6ef72109fd58cd4db07af5b072f92d1dfe` for direct push, pull-request and
-manual events. This exact source contains the default 440,719-byte catalog
-`ebe67b7bc4c853efd66c2e33a22a927ffd84b0779bc5d80fee450500fd82d106`,
+`e271a4c6190bb50e8fc072303a56ba2090f61fbc` for direct push, pull-request and
+manual events. This exact source contains the default 451,039-byte catalog
+`6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
 
@@ -11,10 +11,12 @@ Earlier Runtime revisions selected Hepta
 `21328c9acefd6edc105cf92106026b15758ca11c` by default. That source and its
 historical runs retain their original identity and catalog. The active source
 pin advances with the catalog transition; no old pass qualifies the new pair.
-The preceding `4a5af01c…98abf` catalog stays available only for observation of
-already retained original owners, including its original complete-source profile.
-The earlier retained catalogs keep their original narrower permissions. No old
-owner acquires the new scalar-call execution selection or current admission.
+The preceding `ebe67b7b…d82d106` catalog stays available only for observation of
+already retained original owners, including its original scalar-call execution
+and complete-source profiles. Its proof schema does not acquire the new scalar
+Core equivalence method. The earlier `4a5af01c…98abf` view retains complete-source
+observation without scalar-call execution. Earlier retained catalogs keep their
+original narrower permissions. No old owner acquires current admission.
 
 `hia-source-pair-integration.yml` provides a manual replay of the same exact
 pair using the same qualification body from the same Runtime commit. The
@@ -29,11 +31,18 @@ and 3-second cleanup, language qualification, Typed prerequisites, real MCP/SSH
 integration, stage outcomes and raw evidence retention remain unchanged.
 Selecting a new source grants no bypass of Runtime admission or source binding.
 
-The current Hepta pin adds the actual native artifact-bundle owner checks
-to the Core proof source inventory. The catalog bytes remain unchanged
-from `4fcb50d5578578363041726be97fc6cdf53d8131`; that earlier source keeps
-its own original results. This inventory fix does not grant execution
-or carry qualification forward to the new pair.
+The current Hepta pin includes complete-source candidate selection, optional
+complete discovery-resource reads, and the independently checked ARM stack-fault
+normalization. Its catalog additionally describes the actual scalar-call Core
+equivalence checker in all three verification result branches. Runtime retains
+the exact earlier catalog bytes for old owners and binds new established results
+to the selected scalar-call profile and pinned solver identity.
+
+The earlier Runtime `e6156de9569790e706d1af7c3b2158210ebee78f` / Hepta
+`0e494f6ef72109fd58cd4db07af5b072f92d1dfe` pair has a successful
+[explicit product run](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/50297884354).
+Its original complete-pipeline and scalar-call artifacts remain evidence for
+that exact pair; they do not qualify this changed catalog or source.
 
 The additional [explicit product workflow](HIA_EXPLICIT_PRODUCT_INTEGRATION.md)
 runs the complete-source object consumer and the explicit scalar-call MCP
