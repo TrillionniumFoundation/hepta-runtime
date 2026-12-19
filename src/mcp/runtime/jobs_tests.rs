@@ -435,7 +435,10 @@ fn staged_runner_transport_is_complete_bounded_and_refuses_replaced_inputs() {
 	assert_eq!(report["source_cap"], 1 << 20);
 	assert_eq!(report["single_argv_cap"], 1 << 14);
 	assert_eq!(report["actual_provider_or_workload_dispatches"], 0);
-	assert_eq!(report["original_supervisor_or_service_manager_executed"], false);
+	assert_eq!(
+		report["original_supervisor_or_service_manager_executed"],
+		false
+	);
 }
 
 #[test]

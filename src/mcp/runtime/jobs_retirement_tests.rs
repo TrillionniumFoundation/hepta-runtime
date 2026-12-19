@@ -193,8 +193,14 @@ fn retirement_retained_v2_ack_requires_exact_original_tuple_and_reuse() {
 			"qualified_current_start_closure_sha256",
 			json!("637746b57959d58eb1a1b83bb0bf138a3a03707e9d560a49aef27c95aa4d581b"),
 		),
-		("qualified_legacy_start_helper_sha256", json!("c".repeat(64))),
-		("old_start_helper_sha256", json!(RETIREMENT_LEGACY_START_SHA256)),
+		(
+			"qualified_legacy_start_helper_sha256",
+			json!("c".repeat(64)),
+		),
+		(
+			"old_start_helper_sha256",
+			json!(RETIREMENT_LEGACY_START_SHA256),
+		),
 		("current_process_quiescence_verified", json!(true)),
 		("historical_execution_outcome", json!("not_executed")),
 	] {
@@ -385,7 +391,10 @@ fn retirement_recovered_real_controls_and_current_launcher_compatibility() {
 		assert_eq!(suite["skips"], 0);
 	}
 	assert_eq!(report["suites"][3]["methods"], 8);
-	assert_eq!(report["retained_profile_suites"].as_array().unwrap().len(), 1);
+	assert_eq!(
+		report["retained_profile_suites"].as_array().unwrap().len(),
+		1
+	);
 	assert_eq!(report["retained_profile_suites"][0]["methods"], 3);
 	assert_eq!(report["retained_profile_suites"][0]["skips"], 0);
 	assert_eq!(report["retained_profile_suites"][0]["passed"], true);
