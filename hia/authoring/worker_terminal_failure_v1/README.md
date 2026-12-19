@@ -38,6 +38,53 @@ error. These later observations grant neither execution qualification nor
 lease authority. A journal observation failure is recorded separately and
 does not replace the first qualification error.
 
+For a newly owned case, `observe_kernel_audit.py` retains a private boot and
+realtime/monotonic clock anchor before the original START. It records the first
+failure clock and, after the original cleanup, queries the system journal for
+the same boot and bounded original window. The fixed command selects both
+`_TRANSPORT=kernel` and `_TRANSPORT=audit`, uses JSON with `--all` and disables
+the pager. It runs under the original qualifier UID: it does not invoke sudo,
+change journal access, security policy, audit rules or unit configuration.
+
+The observer retains at most one MiB of stdout and 16 KiB of stderr while
+reading, with a three-second child read/cleanup budget and at most 1025 journal
+records. The extra record detects the 1024-record evidence limit. An exceeded
+byte, record or time bound remains an explicit prefix/partial observation.
+Final elapsed time is also checked after EOF and leader reap: completing these
+observations outside the original budget cannot be classified as complete.
+Process creation and OS/filesystem blocking are not preempted by this
+same-thread deadline. It is a read/cleanup budget and recorded observation,
+not an independent hard real-time guarantee; the original outer stage and job
+budgets still apply.
+Every retained stream has its original bytes, byte count and SHA-256; the
+command, exit, EOF observations and observer cleanup outcome are separate.
+The observer's unreaped leader reserves its PID/PGID until the owned process
+group is stopped, including when that leader exited before children closed
+the pipes. Reaping its leader does not claim that escaped descendants cannot
+exist. The original 25-minute job, 600-second stage, eight-second Worker
+deadline, cases, security settings and execution acceptance are unchanged.
+
+This is receive-window evidence, not causal attribution. The journal's
+timestamps are receive timestamps; wall-clock discontinuity, a changed boot,
+a window over two minutes or a changed original anchor refuses the query.
+The query includes one-second rounding margins and can include unrelated
+neighbours. Journal access refusal, rotation, rate limits, dropped audit events,
+audit daemon routing and delayed delivery can leave missing evidence even when
+the command exits zero with complete output. `audit_history_complete`,
+`kernel_events_attributed_to_worker` and `permission_cause_determined` remain
+false. The observer PID and retained supervisor PID are not the failed exec
+child PID. Attributing a denial would require matching audit event identity and
+an independently retained original child/parent and boot/window binding; a
+nearby PID or a security profile name is insufficient. Older owners are never
+replayed to fill their missing audit window.
+
+The format and selection rules follow the
+[systemd 255 journalctl documentation](https://www.freedesktop.org/software/systemd/man/255/journalctl.html)
+and [journal field definitions](https://www.freedesktop.org/software/systemd/man/255/systemd.journal-fields.html).
+The [Ubuntu audit documentation](https://ubuntu.com/os/docs/latest/how-to/system-management/system-services/auditd/)
+describes the separate audit transport and event identity. These references do
+not qualify the environment or determine the earlier `EACCES` cause.
+
 The optional selection remains `same-boot-native-terminal-development-v1`.
 The existing successful terminal route, current source producer, original
 request ownership and complete `FrozenOwner` identity remain in force.

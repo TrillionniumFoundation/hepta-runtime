@@ -32,6 +32,7 @@ import protocol as p
 import qualify_lease as lease
 import qualify_kernel as kernel
 import observe_worker_context as context
+import observe_kernel_audit as kernel_audit
 
 def require(ok,message):
     if not ok:raise ValueError(message)
@@ -324,7 +325,9 @@ def run_case(case,args,sources,launcher,closure):
     keeper_fd=None
     launched=False
     observer=context.SupervisorObserver(directory,bindings)
+    kernel_observer=kernel_audit.KernelAuditWindow(root,bindings)
     try:
+        kernel_observer.start()
         observer.start()
         done=subprocess.run([sys.executable,"-I","-S","-B","-c",launcher],
             input=p.canonical(request),stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=25,env=p.env())
@@ -456,6 +459,7 @@ def run_case(case,args,sources,launcher,closure):
         report["status"]="PASS"
     except BaseException as exc:
         report["status"]="FAIL";report["error"]=type(exc).__name__+": "+str(exc)
+        kernel_observer.failed()
         observe_failed_case(report,root,directory,launched)
         raise
     finally:
@@ -474,6 +478,7 @@ def run_case(case,args,sources,launcher,closure):
                 require(select.select([keeper_fd],[],[],3)[0],"original finite keeper cleanup not observed")
                 os.close(keeper_fd)
         finally:
+            kernel_observer.finish(report)
             p.publish(root/"CASE.json",p.canonical(report))
     return report
 
