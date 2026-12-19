@@ -1,0 +1,131 @@
+# PREPARE ONLY. Not assembled, compiled, loaded, executed or installed.
+# Planned author: pinned source_support.compile_new; imports load=f1, put=f3
+# from the unchanged binary_call_plan.hepta. Three disjoint borrowed buffers.
+# REQUEST = little-endian u64 word for "HCWPA001".
+# RESPONSE = little-endian u64 word for "HCWPR001".
+# SHORT=0xfffffffe; INVALID=0xffffffff; NONE=0xffffffffffffffff.
+# Receipt status: 0 success, 3 exact-before-byte mismatch.
+# The existing Rust cohort owner retains dtype/finite/global-budget admission.
+
+def entry(plan:readbuf,window:mutbuf,receipt:mutbuf) -> u32:
+    if length(receipt)<64:
+        return SHORT
+    if valid_frame(plan,length(window))==0:
+        return INVALID
+    failure=check_window(plan,window)
+    if failure!=0:
+        result(plan,receipt,3,0,failure-1)
+        return 64
+    changed=apply_window(plan,window)
+    result(plan,receipt,0,changed,NONE)
+    return 64
+
+def valid_frame(plan:readbuf,extent:u64) -> u64:
+    if length(plan)<64:
+        return 0
+    if load(plan,0)!=REQUEST or load(plan,40)!=32:
+        return 0
+    if load(plan,48)!=0 or load(plan,56)!=0:
+        return 0
+    size=load(plan,8)
+    start=load(plan,16)
+    count=load(plan,32)
+    if size==0 or size>2147483648:
+        return 0
+    if extent>1048576 or load(plan,24)!=extent or start>size:
+        return 0
+    if extent>size-start:
+        return 0
+    if count==0 or count>1024:
+        return 0
+    if length(plan)!=64+32*count:
+        return 0
+    return valid_records(plan,size,count)
+
+def valid_records(plan:readbuf,size:u64,count:u64) -> u64:
+    index=0
+    previous_end=0
+    while index<count:
+        at=64+32*index
+        offset=load(plan,at)
+        width=load(plan,at+8)
+        if width!=2 and width!=4:
+            return 0
+        if offset<previous_end or offset>size:
+            return 0
+        if width>size-offset:
+            return 0
+        if valid_word(load(plan,at+16),width)==0:
+            return 0
+        if valid_word(load(plan,at+24),width)==0:
+            return 0
+        previous_end=offset+width
+        index=index+1
+    return 1
+
+def valid_word(value:u64,width:u64) -> u64:
+    if width==2:
+        return choose(value<=65535,1,0)
+    return choose(value<=4294967295,1,0)
+
+def check_window(plan:readbuf,window:mutbuf) -> u64:
+    index=0
+    count=load(plan,32)
+    while index<count:
+        if check_record(plan,window,64+32*index)==0:
+            return index+1
+        index=index+1
+    return 0
+
+def check_record(plan:readbuf,window:mutbuf,at:u64) -> u64:
+    start=load(plan,16)
+    offset=load(plan,at)
+    width=load(plan,at+8)
+    expected=load(plan,at+16)
+    index=0
+    while index<width:
+        position=offset+index
+        if position>=start:
+            if position-start<length(window):
+                if byte(window,position-start)!=((expected>>(8*index))&255):
+                    return 0
+        index=index+1
+    return 1
+
+def apply_window(plan:readbuf,window:mutbuf) -> u64:
+    index=0
+    count=load(plan,32)
+    changed=0
+    while index<count:
+        changed=changed+apply_record(plan,window,64+32*index)
+        index=index+1
+    return changed
+
+def apply_record(plan:readbuf,window:mutbuf,at:u64) -> u64:
+    start=load(plan,16)
+    offset=load(plan,at)
+    width=load(plan,at+8)
+    replacement=load(plan,at+24)
+    index=0
+    changed=0
+    while index<width:
+        position=offset+index
+        if position>=start:
+            if position-start<length(window):
+                value=(replacement>>(8*index))&255
+                if byte(window,position-start)!=value:
+                    changed=changed+1
+                store(window,position-start,value)
+        index=index+1
+    return changed
+
+def result(plan:readbuf,receipt:mutbuf,status:u64,changed:u64,failure:u64) -> u64:
+    put(receipt,0,RESPONSE)
+    put(receipt,8,status)
+    put(receipt,16,changed)
+    put(receipt,24,failure)
+    put(receipt,32,load(plan,16))
+    put(receipt,40,load(plan,24))
+    put(receipt,48,load(plan,32))
+    put(receipt,56,0)
+    return 0

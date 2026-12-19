@@ -432,12 +432,27 @@ async fn reset_stage(
 }
 
 async fn apply_with_roots(
+	params: PatchParams,
+	roots: &[PathBuf],
+	state: &Path,
+	parent: Option<String>,
+	restored_sha: Option<String>,
+	interrupt: Boundary,
+) -> Result<Value> {
+	apply_with_roots_backend(params, roots, state, parent, restored_sha, interrupt, None).await
+}
+
+// This remains the one original effect owner. Qualification injects an already
+// admitted HIA image; the public route continues to select the existing Rust
+// transform until its separate native-image admission gate is complete.
+async fn apply_with_roots_backend(
 	mut params: PatchParams,
 	roots: &[PathBuf],
 	state: &Path,
 	parent: Option<String>,
 	restored_sha: Option<String>,
 	interrupt: Boundary,
+	selected: Option<&super::hia::NativeTransform>,
 ) -> Result<Value> {
 	if !cfg!(target_os = "linux") {
 		bail!("native cohort publication requires Linux");
@@ -491,7 +506,7 @@ async fn apply_with_roots(
 	}
 	let changes = combined_changes(&patches)?;
 	let (source_sha, target_sha, changed) =
-		transform_changes(&mut source, None, &changes, before.len()).await?;
+		transform_changes_with_backend(&mut source, None, &changes, before.len(), selected).await?;
 	unchanged(&before, &source.metadata().await?)?;
 	if source_sha != params.expected_sha256
 		|| restored_sha.as_ref().is_some_and(|sha| sha != &target_sha)
@@ -526,13 +541,14 @@ async fn apply_with_roots(
 			include_bytes!("weight_artifact.rs").as_slice(),
 			include_bytes!("weight_tensor.rs").as_slice(),
 			include_bytes!("weight_norm.rs").as_slice(),
+			include_bytes!("weight_artifact_hia.rs").as_slice(),
 		]
 		.concat(),
 	);
 	let intent = Intent {
 		schema: "hepta.weight.cohort-intent.v1".into(),
 		request_digest: digest(&serde_json::to_vec(
-			&json!({"request":manifest.request,"roots":roots,"state":state,"implementation":implementation,"parent":manifest.parent_artifact_id,"restored_sha":manifest.restored_source_sha256}),
+			&json!({"request":manifest.request,"roots":roots,"state":state,"implementation":implementation,"parent":manifest.parent_artifact_id,"restored_sha":manifest.restored_source_sha256,"transform_backend":selected.map(|backend| backend.binding())}),
 		)?),
 		artifact_id: manifest.artifact_id.clone(),
 		manifest_sha256: digest(&manifest_bytes),
@@ -566,7 +582,7 @@ async fn apply_with_roots(
 		.await?;
 		let mut output = create_private(&stage.join("model.safetensors")).await?;
 		let (source_sha, target_sha, changed) =
-			transform_changes(&mut source, Some(&mut output), &changes, before.len()).await?;
+			transform_changes_with_backend(&mut source, Some(&mut output), &changes, before.len(), selected).await?;
 		unchanged(&before, &source.metadata().await?)?;
 		if source_sha != manifest.request.expected_sha256
 			|| target_sha != manifest.target_sha256
@@ -593,7 +609,7 @@ async fn apply_with_roots(
 	write_record(&journal, "outcome.json", &outcome).await?;
 	boundary(Boundary::Completed, interrupt).await?;
 	unchanged(&before, &source.metadata().await?)?;
-	Ok(
+	let mut receipt =
 		json!({"schema":"hepta.weight.native-cohort-receipt.v1","artifact_id":saved.artifact_id,
 		"artifact_path":destination.join("model.safetensors"),"manifest_path":destination.join("manifest.json"),
 		"journal_path":journal,"source_sha256":saved.request.expected_sha256,"sha256":saved.target_sha256,
@@ -601,8 +617,11 @@ async fn apply_with_roots(
 		"training_contract":saved.request.training,"training_owner_verification_required":true,
 		"optimizer_state_migrated":false,"all_members_verified":true,"reused":reused,
 		"recovered_publication":reused && !completed,"source_modified":false,
-		"incumbent_pointer_modified":false,"production_eligible":false,"behavior_evaluated":false}),
-	)
+		"incumbent_pointer_modified":false,"production_eligible":false,"behavior_evaluated":false});
+	if let Some(backend) = selected {
+		receipt["transform_backend"] = serde_json::to_value(backend.binding())?;
+	}
+	Ok(receipt)
 }
 
 pub(super) async fn open_pinned(
@@ -660,6 +679,14 @@ pub async fn patch(params: PatchParams) -> Result<String> {
 }
 
 async fn restore_with_state(params: RestoreCohortParams, state: &Path) -> Result<Value> {
+	restore_with_state_backend(params, state, None).await
+}
+
+async fn restore_with_state_backend(
+	params: RestoreCohortParams,
+	state: &Path,
+	selected: Option<&super::hia::NativeTransform>,
+) -> Result<Value> {
 	let root = store_root(state).await?;
 	let saved = read_cohort(&root, &params.artifact_id).await?;
 	if saved.parent_artifact_id.is_some() {
@@ -680,13 +707,14 @@ async fn restore_with_state(params: RestoreCohortParams, state: &Path) -> Result
 			std::mem::swap(&mut edit.expected_hex, &mut edit.replacement_hex);
 		}
 	}
-	apply_with_roots(
+	apply_with_roots_backend(
 		request,
 		&[root],
 		state,
 		Some(params.artifact_id),
 		Some(original_sha),
 		Boundary::None,
+		selected,
 	)
 	.await
 }

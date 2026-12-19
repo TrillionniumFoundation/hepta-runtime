@@ -19,6 +19,9 @@ use super::weight_tensor::{self, ByteChange, ExactElementEdit, PatchTensorParams
 #[path = "weight_artifact_cohort.rs"]
 pub mod cohort;
 
+#[path = "weight_artifact_hia.rs"]
+mod hia;
+
 const MAX_MODEL_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 const MAX_STORE_BYTES: u64 = 8 * 1024 * 1024 * 1024;
 const MAX_MANIFEST_BYTES: u64 = 512 * 1024;
@@ -224,6 +227,21 @@ async fn transform(
 	patch: &TensorPatch,
 ) -> Result<(String, String, u64)> {
 	transform_changes(input, output, &patch.changes, patch.source_size_bytes).await
+}
+
+async fn transform_changes_with_backend(
+	input: &mut tokio::fs::File,
+	output: Option<&mut tokio::fs::File>,
+	changes: &[ByteChange],
+	source_size_bytes: u64,
+	selected: Option<&hia::NativeTransform>,
+) -> Result<(String, String, u64)> {
+	match selected {
+		Some(native) => native
+			.transform(input, output, changes, source_size_bytes)
+			.await,
+		None => transform_changes(input, output, changes, source_size_bytes).await,
+	}
 }
 
 async fn transform_changes(
