@@ -205,6 +205,7 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"search_stop",
 		"process_start",
 		"process_cancel",
+		"process_retire_unobserved",
 		"document_write",
 		"document_edit",
 		"binary_write",
@@ -252,6 +253,8 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"operation_cancel",
 		"search_stop",
 		"process_cancel",
+		// Resolve an already-owned unknown launch while new effects stay fenced.
+		"process_retire_unobserved",
 		"pty_write",
 		"pty_close",
 		"stream_handoff_write",
@@ -339,6 +342,18 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 				!body.contains("effect_owner_fence::admit_new_effect"),
 				"{name} is already-owned continuation or local session state"
 			);
+			if name == "process_retire_unobserved" {
+				assert_eq!(
+					body.chars()
+						.filter(|value| !value.is_ascii_whitespace())
+						.collect::<String>(),
+					concat!(
+						"{runtime::jobs::retire_unobserved_job(params)",
+						".await.map_err(|error|error.to_string())}"
+					),
+					"retirement must keep the original identity and launch-unknown guards"
+				);
+			}
 		} else if hia_native.contains(name) {
 			assert_eq!(
 				body.chars()
