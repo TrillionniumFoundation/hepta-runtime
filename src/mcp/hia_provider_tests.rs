@@ -5961,7 +5961,7 @@ fn typed_workspace_admin_fields_remain_unavailable_to_tool_callers() {
 		if hia_contract::C703_CONTRACT_SELECTED {
 			11
 		} else {
-			12
+			15
 		}
 	);
 }

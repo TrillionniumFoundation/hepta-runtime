@@ -743,9 +743,14 @@ fn supplied_scalar_call_proof_route_retains_scope_and_selected_catalog_boundarie
 fn hia_build_contract_exact_catalog_and_descriptions_are_fixed_at_build_time() {
 	let default = include_bytes!("hia_tool_catalog.json");
 	let c703 = include_bytes!("hia_tool_catalog_c703_native_v1.json");
+	// The prior twelve-tool owner remains bound to its unchanged catalogue.
+	assert_eq!(
+		sha256(include_bytes!("hia_tool_catalog_retained_ebe67_v1.json")),
+		"ebe67b7bc4c853efd66c2e33a22a927ffd84b0779bc5d80fee450500fd82d106"
+	);
 	assert_eq!(
 		sha256(default),
-		"ebe67b7bc4c853efd66c2e33a22a927ffd84b0779bc5d80fee450500fd82d106"
+		"c91937bd696b76a604185bf67895ce429048e8cb8b9196c1724dbc179b74ffcf"
 	);
 	assert_eq!(
 		sha256(c703),
