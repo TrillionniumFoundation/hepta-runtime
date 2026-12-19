@@ -5,10 +5,85 @@ import contextlib as _hr_contextlib
 import fcntl as _hr_fcntl
 import hashlib as _hr_hashlib
 import json as _hr_json
+import marshal as _hr_marshal
 import os as _hr_os
 import stat as _hr_stat
 import struct as _hr_struct
+import subprocess as _hr_subprocess
+import sys as _hr_sys
 import time as _hr_time
+
+# Keep the actual implementation identity from supervisor initialization. An
+# exception from a replaced constructor or similarly named function is not an
+# observation of this constructor's original child.
+_hr_popen_type = _hr_subprocess.Popen
+_hr_popen_execute_code = getattr(_hr_popen_type._execute_child, "__code__", None)
+
+def _hr_failed_popen_observation(error, executable):
+    """Read the original failed constructor's retained PID and wait result.
+
+    CPython keeps the failed Popen instance in its exception traceback even
+    though the caller's ``child = Popen(...)`` assignment never completed.
+    Only that exact implementation frame and its fixed numeric fields are
+    inspected. No PID is looked up, signalled, polled or reaped here. A PID
+    without a birth observation remains unsuitable for later process control.
+    """
+    result = {"status": "unavailable", "diagnostic_only": True,
+              "source": "original_cpython_popen_exception_traceback",
+              "execution_proved": False, "child_birth_identity_observed": False,
+              "constructor_returned": False, "frames_inspected": 0}
+    if (_hr_sys.implementation.name != "cpython"
+            or _hr_popen_execute_code is None
+            or _hr_subprocess.Popen is not _hr_popen_type
+            or getattr(_hr_popen_type._execute_child, "__code__", None)
+                is not _hr_popen_execute_code):
+        result["reason"] = "original_implementation_unavailable"
+        return result
+    if not isinstance(error, OSError) or getattr(error, "filename", None) != executable:
+        result["reason"] = "original_executable_error_not_observed"
+        return result
+    trace = error.__traceback__
+    for number in range(32):
+        if trace is None:
+            result["reason"] = "original_constructor_frame_absent"
+            return result
+        result["frames_inspected"] = number + 1
+        if trace.tb_frame.f_code is _hr_popen_execute_code:
+            if trace.tb_next is not None:
+                result["reason"] = "exception_not_raised_by_original_constructor"
+                return result
+            local = trace.tb_frame.f_locals
+            child = local.get("self")
+            if (type(child) is not _hr_popen_type
+                    or local.get("orig_executable") != executable
+                    or type(local.get("errpipe_data")) is not bytearray
+                    or not local["errpipe_data"]
+                    or getattr(child, "_child_created", False) is not True):
+                result["reason"] = "original_child_error_path_not_observed"
+                return result
+            pid = child.__dict__.get("pid")
+            if type(pid) is not int or pid <= 0 or pid == _hr_os.getpid():
+                result["reason"] = "original_child_pid_not_observed"
+                return result
+            wait_pid, wait_status = local.get("pid"), local.get("sts")
+            returncode = child.__dict__.get("returncode")
+            wait_observed = (type(wait_pid) is int and wait_pid == pid
+                             and type(wait_status) is int and 0 <= wait_status <= 65535
+                             and type(returncode) is int
+                             and (_hr_os.WIFEXITED(wait_status)
+                                  or _hr_os.WIFSIGNALED(wait_status))
+                             and _hr_os.waitstatus_to_exitcode(wait_status) == returncode)
+            result.update({"status": "observed", "child_pid": pid,
+                           "original_wait_observed": wait_observed,
+                           "wait_status": wait_status if wait_observed else None,
+                           "returncode": returncode if wait_observed else None,
+                           "python_version": list(_hr_sys.version_info[:3]),
+                           "implementation_code_sha256": _hr_hashlib.sha256(
+                               _hr_marshal.dumps(_hr_popen_execute_code)).hexdigest()})
+            return result
+        trace = trace.tb_next
+    result["reason"] = "traceback_frame_limit"
+    return result
 
 def _hr_reject(message):
     raise ValueError("pinned Worker entry: " + message)
@@ -344,6 +419,13 @@ class HiaCapturedWorkerEntry:
             "image_link": observed(lambda: _hr_os.readlink(self.executable)),
             "process_status": observed(process_status),
         }
+        try:
+            result["failed_popen"] = _hr_failed_popen_observation(error, self.executable)
+        except Exception as exc:
+            result["failed_popen"] = {"status": "unavailable",
+                "error_type": type(exc).__name__, "errno": getattr(exc, "errno", None),
+                "diagnostic_only": True, "execution_proved": False,
+                "child_birth_identity_observed": False}
         # Only fixed kernel metadata paths are read. Never capture environ,
         # command arguments, secret material, arbitrary paths or another process.
         paths = {

@@ -27,6 +27,22 @@ summaries may be bounded, but the original streams remain retained. A present
 `worker-release-launch-diagnostic.json` is linked by its original digest; it is
 read-only evidence and does not convert failed sealed execution into a pass.
 
+For a CPython constructor failure, `failed_popen` can retain the original
+failed child's PID and the constructor's already completed wait result. It
+matches the captured implementation code object, exact `Popen` type, terminal
+error-pipe frame and original executable, inspecting at most 32 traceback
+frames. The observation reads only fixed identity and numeric wait fields; it
+performs no process lookup, retry, signal or additional wait. A missing or
+changed implementation remains unavailable. The original error and terminal
+outcome are preserved if diagnosis itself fails.
+
+This PID has no independently observed birth identity. Its retained wait result
+does not establish successful exec, identify the kernel permission decision,
+or authorize later control of that numeric PID. Kernel-window attribution
+flags remain false; the new constructor observation is retained separately for
+comparison with original kernel evidence. Argument lists and environment
+values are excluded from the observation.
+
 If an original unit exits before its loaded properties can be captured, the
 qualification still fails. The failure path independently retains up to seven
 original private files, bounded to one MiB each, including the request, entry,
@@ -65,7 +81,10 @@ exist. The original 25-minute job, 600-second stage, eight-second Worker
 deadline, cases, security settings and execution acceptance are unchanged.
 
 This is receive-window evidence, not causal attribution. The journal's
-timestamps are receive timestamps; wall-clock discontinuity, a changed boot,
+`__REALTIME_TIMESTAMP` and `__MONOTONIC_TIMESTAMP` describe reception;
+`_SOURCE_REALTIME_TIMESTAMP`, when present, records a separately known source
+time. None of these timestamps records the failed child's birth identity.
+Wall-clock discontinuity, a changed boot,
 a window over two minutes or a changed original anchor refuses the query.
 The query includes one-second rounding margins and can include unrelated
 neighbours. Journal access refusal, rotation, rate limits, dropped audit events,
