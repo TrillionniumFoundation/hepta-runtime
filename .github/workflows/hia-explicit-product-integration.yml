@@ -13,6 +13,9 @@ on:
       - 'tests/test_hia_complete_pipeline_object_consumer.py'
       - 'tests/hia_scalar_call_mcp_integration.py'
       - 'tests/test_hia_scalar_call_mcp_integration.py'
+      - 'tests/hia_arm64_subject_export.py'
+      - 'tests/test_hia_arm64_subject_export.py'
+      - 'docs/ARM64_SIX_OWNER_SUBJECT_EXPORT.md'
       - 'tests/test_hia_explicit_product_integration.py'
       - 'scripts/local_qualification.py'
       - 'scripts/source_byte_boundary.py'
@@ -26,6 +29,9 @@ on:
       - 'tests/test_hia_complete_pipeline_object_consumer.py'
       - 'tests/hia_scalar_call_mcp_integration.py'
       - 'tests/test_hia_scalar_call_mcp_integration.py'
+      - 'tests/hia_arm64_subject_export.py'
+      - 'tests/test_hia_arm64_subject_export.py'
+      - 'docs/ARM64_SIX_OWNER_SUBJECT_EXPORT.md'
       - 'tests/test_hia_explicit_product_integration.py'
       - 'scripts/local_qualification.py'
       - 'scripts/source_byte_boundary.py'
@@ -211,6 +217,7 @@ jobs:
           set -euo pipefail
           python -I -B tests/test_hia_native_helper_mcp_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/source-admission-tests.log"
           python -I -B tests/test_hia_explicit_product_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/slice-controls.log"
+          python -I -B tests/test_hia_arm64_subject_export.py -v 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/arm64-subject-export-controls.log"
 
       - name: Preserve complete source-pipeline custody and refusal controls
         id: complete_pipeline_controls

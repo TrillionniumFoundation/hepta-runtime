@@ -1,0 +1,229 @@
+# Ordinary MCP export of the portable ARM64 subjects
+
+`tests/hia_arm64_subject_export.py` supplies the missing producer side of
+Hepta's `hepta.hia.arm64-six-owner-platform-subjects.v1` contract. It produces
+the fixed eleven programs for each of `arm64-apple-macos13` and
+`aarch64-linux-android`, through the actual Runtime stdio MCP router and
+configured same-host SSH workers. The portable workload remains 868 cases
+per target. No target instruction is executed by this exporter.
+
+This is a separate qualification path. It does not replace or relax the
+existing native-helper, six-owner, complete-pipeline, scalar-call, Worker,
+proof or device gates. The existing identity-only six-owner capture helper
+is unchanged. Its `identity` export restriction cannot qualify these eleven
+portable functions, so the new producer submits the actual fixture programs
+and finishes with the original strict `RetainedScalarSubjects` consumer.
+
+## Frozen inputs and actual entry points
+
+The producer is fixed to Hepta
+`e271a4c6190bb50e8fc072303a56ba2090f61fbc`. The operator must provide the
+complete reviewed Runtime commit containing this driver, the SHA256 of the
+actual Runtime executable, and the SHA256 of the original matching-source
+cold report. The selected source files, public helper code and complete
+Hepta tree are checked against their actual Git blobs. A clean Git status
+alone cannot hide modified files marked assume-unchanged or skip-worktree.
+
+The original `admit_cold_compiler` reads the current cold export, its nested
+qualification, original B3, support contract and source map. The existing
+three preparation helpers build the lowerer/container, Core owner and
+JSON/packet owners in their existing stages. Every selected image, manifest,
+source and public build receipt is checked before and after production. All
+six owners must share the original matching-cold compiler identity.
+
+The Worker CLI is used only for the original installation identity query.
+The existing public builders separately prepare the host components. Each
+subject uses ordinary MCP:
+
+1. `hia_describe` and `hia_read` discover the exact selected installation and
+   Core-only ARM object profiles. The catalog is checked against Runtime's
+   actual `tools/list` and selected source.
+2. `hia_artifact` retains the exact portable fixture bytes and workload;
+   `hia_context` freezes its original objective and budget.
+3. `hia_candidate` imports the raw Core JSON through the selected six owners.
+4. `hia_verify` requests only `core_admission` on that original candidate.
+5. `hia_emit` requests an `object`, canonical lowering, the selected backend
+   and the actual Core admission receipt.
+6. `hia_read` returns the original source, canonical candidate, import
+   diagnostics, Core receipt, build receipt and object bytes. No local object
+   emitter supplies or repairs an output.
+
+Three independent MCP streams process disjoint fixture subsets. Their
+request-key namespaces differ, while their frozen Worker profile is the same
+within a target. Shared read-only discovery keys are first observed serially.
+This scheduling changes no context, Worker or process-owner deadline.
+
+## Original budgets and terminal requirements
+
+| Boundary | Limit and required observation |
+| --- | --- |
+| Existing lowerer/container setup | Original 60-second stage, including its capture cleanup |
+| Existing additional Core setup | Original separate 60-second stage |
+| Existing additional JSON/packet setup | Original separate 60-second stage |
+| Installation identity query | Original 30-second bound |
+| Each fixture context | 60,000 ms, observed against the original SQLite `created_ns`; no replacement context |
+| Each original Worker | 120 seconds, 1 GiB, CPU quota 100%, nice 0 |
+| Each complete target producer | `run_owned`, 180 seconds qualification and 3 seconds cleanup |
+| Accepted target owner | `OWNED_PROCESS_COMPLETED`, return code 0, supervisor return code 0, no timeout, exit observed before deadline, leader reaped and final kernel ECHILD |
+
+There are no CLI overrides for these limits. Component setup and installation
+remain separate preparation stages; all eleven actual MCP workflows,
+artifact readbacks, final Worker terminal observations and source rechecks
+are inside the target's single original 180-second owner. The two target
+owners are independent original invocations. An incomplete target is not
+retried under another key or granted more time by this driver.
+
+The process owner's local ECHILD result is not used to infer that remote
+workers ended. The driver also compares the complete durable Runtime job
+inventory with the exact dispatched MCP requests, including discovery and
+readback, and uses ordinary `process_status` observations to require every
+original Worker to be `succeeded`, exit 0 and
+`terminal_publication_confirmed=true`. Each MCP Runtime process must close
+with exit 0 as well.
+
+## Retained request and file custody
+
+For each import, Core admission and emit, the driver reuses
+`retain_selected_worker_report` to observe the actual durable owner, terminal
+and complete original stdout/stderr. It then reads the original same-user
+loopback job's `stdin.bin` and `request.json`. These are the files created by
+Runtime's original operator launcher. A reconstructed request envelope is
+never substituted for portable evidence.
+
+The retention checks bind:
+
+- The actual `stdin.bin` bytes, complete request digest, frozen Worker
+  profile, catalog, tool, original arguments and completed response.
+- The original `hia-agent-…` owner key, job ID, durable owner record,
+  same-host job directory, Worker module entry, exact six manifest selections,
+  original transport-arguments digest and resource limits.
+- Runtime's complete process request digest, including the exact stdin text,
+  command, environment, working directory and limits.
+- The original raw Worker report and all three installation pins. Native
+  helper bundles and a machine-proof profile are absent from this selection.
+- Original files that are owned, bounded, ordinary, single-link and not
+  group/world writable. Symlinks, changed inodes or metadata, duplicate JSON
+  keys, nonfinite JSON and changed original bytes cause HOLD.
+
+The administrator-pinned Runtime executable may have ordinary hard-link
+aliases in its build directory. Its full bytes and metadata, including link
+count, must remain stable during each read and its full SHA256 must match
+before and after production. This does not relax the single-link rule for
+portable inputs, original request/report files or source records, and does
+not replace the selected executable with a copied binary.
+
+The untouched supervisor request, raw receipt, producer stdout/stderr,
+supervisor stdout/stderr and actual `run_owned` return are kept in the target
+audit directory. `run_owned` adds the observed supervisor return code and raw
+receipt digest to its returned Python object; those fields do not occur in
+the raw supervisor receipt. The driver verifies that the portable owner is
+exactly that original return and that its remaining fields equal the raw
+receipt. The original command, environment, implementation and exact
+180-second monotonic deadline must also match.
+
+The `hepta.audit.six-owner-platform-producer.v1` PASS summary is created only
+after that real invocation has returned the accepted original terminal. Its
+hashes bind the target's subject table, actual capture, actual returned owner,
+raw supervisor receipt, source tree and manifest, original installation and
+profile. A saved earlier PASS or a metadata fixture cannot provide this
+anchor.
+
+## Portable bundle and unchanged consumer
+
+The final `subjects/subjects.json` uses the original closed consumer schema.
+Its references include all twenty-two rows in the consumer's target and
+fixture order, all six original owner manifests, the full producer source
+manifest, and the two original producer anchors. Full worker and process
+audits remain outside the portable root because the consumer requires an
+exact inventory with no unreferenced files.
+
+The complete source map is one retained file containing every tracked path,
+mode, byte count, SHA256 and Git blob identity. The map must reconstruct the
+actual complete Git tree and exact file/byte denominators. The producer's
+283 Python package files at e271 are represented in that map; they are not
+copied as another 283 portable files. Source package and installation pins
+are recomputed by the unchanged consumer's authority lists.
+
+Equal raw Core and cases are retained once across targets. Equal canonical
+Core is reused only after reading the actual candidate bytes from each
+target, under a SHA256-addressed name, with an exact-byte equality check on
+reuse. With the frozen eleven fixtures the expected portable inventory is
+199 files: one source map, six owner manifests, twenty-two raw fixture files,
+eleven canonical Core files, seven remaining files per target/fixture, four
+producer anchor files and one top-level manifest. The original consumer's
+512-file, 8 MiB per-file and 32 MiB total limits are unchanged and remain
+authoritative.
+
+Publication first constructs `subjects.pending`. Both original target owners
+must complete, the source/binary/components must remain unchanged, and the
+unchanged `RetainedScalarSubjects` must accept both target views of all
+twenty-two subjects before the directory is renamed to `subjects`. A failed
+or partial attempt retains its raw audit and pending files, sets HOLD and
+does not publish the advertised final path.
+
+The same retained objects may later be read by a separately identified device
+consumer only when its complete `hepta/*.py` package matches the producer as
+the original reader requires. Different tooling commits must retain their
+own source identities; they do not turn this e271 producer into a different
+whole-source qualification.
+
+## Run on the existing authorized development host
+
+The following variables must contain reviewed absolute paths and frozen
+identities. `RUNTIME_SOURCE` must be the clean checkout containing this exact
+driver, and `EXPORT_OUTPUT` must be new and beneath the current non-root
+user's owned `EXISTING_DEV_ROOT`.
+
+```sh
+python3.14 -I -B "${RUNTIME_SOURCE}/tests/hia_arm64_subject_export.py" \
+  --runtime "${RUNTIME_BINARY}" \
+  --runtime-source "${RUNTIME_SOURCE}" \
+  --expected-runtime-source "${RUNTIME_COMMIT}" \
+  --expected-runtime-binary-sha256 "${RUNTIME_BINARY_SHA256}" \
+  --hepta "${HEPTA_SOURCE_ROOT}" \
+  --expected-hepta-source e271a4c6190bb50e8fc072303a56ba2090f61fbc \
+  --cold-report "${ORIGINAL_COLD_REPORT}" \
+  --expected-cold-report-sha256 "${ORIGINAL_COLD_REPORT_SHA256}" \
+  --environment-profile existing-dev-ssh-v1 \
+  --existing-dev-ssh-target "${EXISTING_SAME_USER_LOOPBACK_SSH}" \
+  --existing-dev-root "${EXISTING_DEV_ROOT}" \
+  --output "${EXPORT_OUTPUT}"
+```
+
+The existing dev profile observes the existing same-user localhost SSH
+identity, boot, original inode, Python, host-key policy and user systemd
+resource properties. It does not provision credentials, rewrite known hosts,
+start an SSH daemon or enable linger. The separate GitHub disposable profile
+requires the original explicit `--allow-disposable-sshd` authorization and
+actual GitHub-hosted environment checks.
+
+On HOLD, keep the original output and sibling `.private` state. Use the
+original Runtime config and original `process_list`, `process_status` and
+`process_read` owners to reconcile incomplete work. The internal
+`--produce-target` entry writes a CAPTURED report only; it cannot publish a
+bundle or create its own accepted supervisor anchor.
+
+## Source controls and qualification status
+
+```sh
+python3 -I -B tests/test_hia_arm64_subject_export.py -v
+```
+
+The existing `hia-explicit-product-integration.yml` source-control step runs
+the same command beside its current producer/consumer controls and retains
+`arm64-subject-export-controls.log`. Its path filters include the driver,
+controls and this document. Every original step, route and 60-minute job
+budget is preserved; this addition does not run or substitute a device gate.
+
+These standard-library controls exercise actual file custody, complete-source
+byte/mode comparisons, canonical deduplication, original request/process
+bindings and rejection of changed owner/deadline/cleanup metadata. The test
+Worker and supervisor records are explicitly synthetic metadata. They do not
+execute an HIA component, MCP worker, solver or target instruction and do not
+produce a qualification bundle.
+
+Passing source controls establishes the driver controls only. Real export
+requires a complete original MCP run and both original 180/3 owners. Device
+execution, final linking/loading and permissions, caller ABI observations,
+installation/restoration, native Worker release, whole-language soundness
+and optimization benefit remain separate qualifications.

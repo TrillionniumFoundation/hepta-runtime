@@ -1,0 +1,970 @@
+#!/usr/bin/env python3
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+"""Export the fixed portable ARM subjects from actual ordinary six-owner MCP.
+
+The two producer qualifications each use the existing 180/3 process owner.
+Only successful original terminals and the unchanged 22-subject consumer can
+publish a bundle. This producer never links, loads or executes target code and
+does not select a machine-proof profile. Native host components are prepared
+by the existing current-cold builders, with their original separate limits.
+"""
+from __future__ import annotations
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
+from hashlib import sha1, sha256
+import importlib.util
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import stat
+import subprocess
+import sys
+from threading import Lock
+import time
+import traceback
+
+
+DRIVER = "tests/hia_arm64_subject_export.py"
+SUPPORT = "tests/hia_native_helper_mcp_integration.py"
+COMMON = "tests/hia_complete_pipeline_mcp_integration.py"
+HEPTA_SOURCE = "e271a4c6190bb50e8fc072303a56ba2090f61fbc"
+PROFILE = "hepta.hia.program.arm64-scalar-hia-lowering-object.v3"
+SUBJECTS_SCHEMA = "hepta.hia.arm64-six-owner-platform-subjects.v1"
+REQUEST_SCHEMA = "hepta.runtime.arm64-six-owner-producer-request.v1"
+CAPTURE_SCHEMA = "hepta.runtime.arm64-six-owner-producer-capture.v1"
+SUMMARY_SCHEMA = "hepta.audit.six-owner-platform-producer.v1"
+GITHUB_ENVIRONMENT = "github-disposable-ssh-v1"
+EXISTING_DEV_ENVIRONMENT = "existing-dev-ssh-v1"
+QUALIFICATION_SECONDS = 180
+CLEANUP_SECONDS = 3
+CONTEXT_WALL_MS = 60000
+WORKER_WALL_SECONDS = 120
+WORKER_MEMORY_BYTES = 1073741824
+LANES = 3
+MAX_FILE = 8 << 20
+PIN_FIELDS = {"worker_sha256", "backend_sha256", "catalog_sha256"}
+REQUEST_FIELDS = {"schema", "tool", "arguments", "profile_sha256", "catalog_sha256", "request_sha256"}
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def encoded(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"),
+                      ensure_ascii=False, allow_nan=False).encode("utf-8")
+
+
+def wire(value):
+    return encoded(value) + b"\n"
+
+
+def digest(raw):
+    return sha256(raw).hexdigest()
+
+
+def document(raw):
+    def pairs(items):
+        result = {}
+        for key, value in items:
+            require(key not in result, "duplicate JSON key in original evidence")
+            result[key] = value
+        return result
+    def constant(_value):
+        raise RuntimeError("nonfinite JSON in original evidence")
+    return json.loads(raw, object_pairs_hook=pairs, parse_constant=constant)
+
+
+def stamp(value):
+    return (value.st_dev, value.st_ino, value.st_mode, value.st_uid, value.st_nlink,
+            value.st_size, value.st_mtime_ns, value.st_ctime_ns)
+
+
+def read_original(path, *, limit=MAX_FILE, empty=False, single_link=True):
+    """Read one original without following a link or accepting changing custody."""
+    path = Path(path)
+    require(path.is_absolute() and path.resolve(strict=True) == path,
+            "original input must be a canonical nonsymlink path: " + str(path))
+    before = path.lstat()
+    require(stat.S_ISREG(before.st_mode) and before.st_uid == os.geteuid()
+            and (not single_link or before.st_nlink == 1) and not before.st_mode & 0o022
+            and (0 if empty else 1) <= before.st_size <= limit,
+            "original input must be an owned bounded ordinary file: " + str(path))
+    descriptor = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        require(stamp(os.fstat(descriptor)) == stamp(before), "original changed before read")
+        with os.fdopen(descriptor, "rb", closefd=False) as stream:
+            raw = stream.read(limit + 1)
+        require(len(raw) == before.st_size and stamp(os.fstat(descriptor)) == stamp(before)
+                and stamp(path.lstat()) == stamp(before), "original changed during read")
+    finally:
+        os.close(descriptor)
+    return raw
+
+
+def runtime_binary_digest(path):
+    # Build outputs may have ordinary hard-link aliases. They are not portable
+    # evidence files: bind the selected executable's complete bytes and stable
+    # metadata, including its link count, without manufacturing another copy.
+    return digest(read_original(path, limit=512 << 20, single_link=False))
+
+
+def create_file(path, raw):
+    require(type(raw) is bytes, "retained evidence must be original bytes")
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(descriptor, "wb") as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def put_bundle(root, name, raw):
+    parts = PurePosixPath(name).parts
+    require(parts and name == "/".join(parts) and not name.startswith("/")
+            and all(re.fullmatch("[A-Za-z0-9_.-]+", part) and part not in (".", "..")
+                    for part in parts) and type(raw) is bytes and 0 < len(raw) <= MAX_FILE,
+            "closed bounded portable file required")
+    parent = root
+    for part in parts[:-1]:
+        parent = parent / part
+        parent.mkdir(mode=0o700, exist_ok=True)
+        item = parent.lstat()
+        require(stat.S_ISDIR(item.st_mode) and item.st_uid == os.geteuid()
+                and not item.st_mode & 0o022, "portable directory custody changed")
+    create_file(root / name, raw)
+    return {"path": name, "bytes": len(raw), "sha256": digest(raw)}
+
+
+def existing_ref(root, name, raw):
+    require(read_original(root / name) == raw, "fixed portable input bytes changed")
+    return {"path": name, "bytes": len(raw), "sha256": digest(raw)}
+
+
+def retain_canonical(root, raw):
+    """Reuse equal actual readback bytes across targets without copying a subject."""
+    name = "canonical/" + digest(raw) + ".core.json"
+    if (root / name).exists():
+        return existing_ref(root, name, raw)
+    return put_bundle(root, name, raw)
+
+
+def load_reviewed_support(runtime_source, expected):
+    """Load only exact tracked helper bytes, without using a bytecode cache."""
+    require(re.fullmatch("[0-9a-f]{40}", expected) is not None, "complete Runtime commit required")
+    actual = subprocess.check_output(["git", "--no-replace-objects", "-C", str(runtime_source),
+        "rev-parse", "HEAD"], text=True, timeout=10).strip()
+    require(actual == expected and Path(__file__).resolve() == runtime_source / DRIVER,
+            "producer must be the selected exact-head Runtime driver")
+    admitted = {}
+    for name in (DRIVER, SUPPORT, COMMON):
+        raw = read_original(runtime_source / name)
+        blob = sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+        entry = subprocess.check_output(["git", "--no-replace-objects", "-C", str(runtime_source),
+            "ls-tree", "-z", "HEAD", "--", name], timeout=10)
+        require(entry in {(mode + " blob " + blob + "\t" + name + "\0").encode()
+                          for mode in ("100644", "100755")}, "producer source differs from Git: " + name)
+        admitted[name] = raw
+    modules = []
+    for name, module_name in ((SUPPORT, "hia_arm_subject_support"), (COMMON, "hia_arm_subject_common")):
+        path = runtime_source / name
+        module = importlib.util.module_from_spec(importlib.util.spec_from_file_location(module_name, path))
+        exec(compile(admitted[name], str(path), "exec"), module.__dict__)
+        modules.append(module)
+    return (*modules, {name: digest(raw) for name, raw in admitted.items()})
+
+
+def full_source_manifest(root, expected):
+    """Hash every tracked file and compare actual bytes and modes to the full tree."""
+    actual = subprocess.check_output(["git", "--no-replace-objects", "-C", str(root),
+        "rev-parse", "HEAD"], text=True, timeout=10).strip()
+    require(actual == expected and re.fullmatch("[0-9a-f]{40}", expected),
+            "complete producer source commit differs")
+    entries = subprocess.check_output(["git", "--no-replace-objects", "-C", str(root),
+        "ls-tree", "-r", "-z", "HEAD"], timeout=10)
+    records = {}
+    for entry in entries.split(b"\0"):
+        if not entry:
+            continue
+        metadata, raw_name = entry.split(b"\t", 1)
+        mode, kind, blob = metadata.decode("ascii").split(" ")
+        name = raw_name.decode("utf-8")
+        parts = PurePosixPath(name).parts
+        require(kind == "blob" and mode in ("100644", "100755") and name == "/".join(parts)
+                and not name.startswith("/") and all(part not in (".", "..") for part in parts)
+                and name not in records, "source tree contains a nonordinary or repeated member")
+        raw = read_original(root / name, empty=True)
+        actual_mode = "100755" if (root / name).stat().st_mode & 0o111 else "100644"
+        actual_blob = sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+        require(actual_mode == mode and actual_blob == blob, "actual source differs from Git: " + name)
+        records[name] = {"mode": mode, "size": len(raw), "sha256": digest(raw), "git_blob": blob}
+    require(1 <= len(records) <= 10000, "full source map denominator exceeds consumer limits")
+    tree = subprocess.check_output(["git", "--no-replace-objects", "-C", str(root),
+        "rev-parse", "HEAD^{tree}"], text=True, timeout=10).strip()
+    return {"commit": actual, "tree": tree, "files": len(records),
+            "bytes": sum(row["size"] for row in records.values())}, records
+
+
+def inspect_preparation(support, path, expected_sha256):
+    raw = read_original(path)
+    require(digest(raw) == expected_sha256, "original six-owner preparation changed")
+    prepared = document(raw)
+    require(prepared.get("schema") == "hepta.runtime.arm64-native-owner-preparation.v3"
+            and prepared.get("status") == "PASS" and prepared.get("owner_profile") == PROFILE,
+            "original public six-owner preparation required")
+    observed = support.inspect_native_json_core_arm64_owner_components(path.parent,
+        core_directory=Path(prepared["core_directory"]), base_directory=Path(prepared["base_directory"]),
+        compiler_sha256=prepared["compiler_sha256"], cold_report_sha256=prepared["cold_report_sha256"],
+        cold_profile=prepared["cold_profile"], source_manifest=prepared["source_manifest"],
+        source_inputs=prepared["source_inputs"])
+    require(all(prepared[key] == value for key, value in observed.items()),
+            "an original six-owner image, manifest, source or build receipt changed")
+    return prepared
+
+
+def runtime_configuration(*, hepta, runtime_source, output, private, inputs, ssh_target, pins,
+                          selection, operator_fields, python):
+    return {"state_dir": str(private / "controller-state"), "controller_workspace_roots": [str(output)],
+        "hosts": {"loopback": {"execution_mode": "operator", "ssh_target": ssh_target, "platform": "linux",
+            "remote_state_dir": str(private / "owner-state"), "allow_execute": True, "allow_write": True,
+            "allow_job_network": True, "allow_detached_fallback": False,
+            "allowed_read_path_prefixes": [str(hepta), str(runtime_source), str(output), str(private),
+                                            str(Path(python).parent), "/usr/bin"],
+            "allowed_write_path_prefixes": [str(private), str(output)]}},
+        "hia_worker": {"host": "loopback", "python_executable": str(python),
+            "working_directory": str(hepta), "state_root": str(private / "worker-state"),
+            "artifact_roots": [str(inputs)], **pins, **operator_fields,
+            "hosted_scalar_object_profile": selection["profile"],
+            "timeout_seconds": WORKER_WALL_SECONDS, "memory_max_bytes": WORKER_MEMORY_BYTES}}
+
+
+def validate_worker_binding(original, config, pins, owner, request_raw, process_raw, report_raw):
+    """Bind actual stdin/report bytes to the original durable Rust owner and call."""
+    request, process, report = map(document, (request_raw, process_raw, report_raw))
+    profile = config["hia_worker"]
+    require(type(request) is dict and set(request) == REQUEST_FIELDS
+            and request_raw == wire(request) and request["schema"] == "hia-agent-worker-request-v1"
+            and request["tool"] == original["tool"] and request["arguments"] == original["arguments"]
+            and request["profile_sha256"] == digest(encoded(profile))
+            and request["catalog_sha256"] == pins["catalog_sha256"],
+            "actual worker stdin differs from the original MCP call or selected profile")
+    require(request["request_sha256"] == digest(encoded({key: value for key, value in request.items()
+                                                        if key != "request_sha256"})),
+            "actual worker stdin request digest differs")
+    require(type(report) is dict and report_raw == wire(report)
+            and report.get("schema") == "hia-agent-worker-report-v1" and report.get("complete") is True
+            and all(report.get(key) == request[key] for key in
+                    ("tool", "request_sha256", "profile_sha256", "catalog_sha256"))
+            and report.get("response") == original["response"] and original["response"]["status"] == "completed"
+            and set(pins) == PIN_FIELDS and all(report.get(key) == value for key, value in pins.items())
+            and "native_helpers_sha256" not in report,
+            "original complete worker stdout lost its request, response or installation binding")
+    owner_key = "hia-agent-" + digest(encoded({"tool": original["tool"],
+                                              "key": original["arguments"]["request_key"]}))
+    require(type(owner) is dict and type(owner.get("id")) is str
+            and re.fullmatch("[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", owner["id"])
+            and owner.get("host") == "loopback" and owner.get("execution_mode") == "operator"
+            and owner.get("idempotency_key") == owner_key,
+            "worker has no original ordinary Runtime owner")
+    remote = str(Path(config["hosts"]["loopback"]["remote_state_dir"]) / "jobs" / owner["id"])
+    require(owner.get("remote_job_dir") == remote and process.get("job_dir") == remote
+            and process.get("job_id") == owner["id"] and process.get("unit") == owner.get("unit")
+            and process.get("stdin_path") == remote + "/stdin.bin" and "stdin" not in process
+            and process.get("execution_mode") == "operator" and process.get("platform") == "linux",
+            "original stdin is not bound to the original same-host worker directory")
+    args = process.get("args")
+    require(type(args) is list and args[:5] == ["-B", "-E", "-s", "-m", "hepta.hia_agent_worker"]
+            and args[-1:] == ["--request-json-stdin"] and (len(args) - 6) % 2 == 0,
+            "original owner did not launch the ordinary hosted Worker entry")
+    actual_flags = dict(zip(args[5:-1:2], args[6:-1:2]))
+    expected_flags = {"--state-root": profile["state_root"],
+        "--expected-worker-sha256": pins["worker_sha256"],
+        "--expected-backend-sha256": pins["backend_sha256"],
+        "--expected-catalog-sha256": pins["catalog_sha256"],
+        "--artifact-root": profile["artifact_roots"][0]}
+    expected_flags.update({"--" + key.replace("_", "-"): value for key, value in profile.items()
+                          if key.startswith("hosted_scalar_object_")})
+    require(len(actual_flags) == (len(args) - 6) // 2 and actual_flags == expected_flags
+            and len(profile["artifact_roots"]) == 1 and "hosted_scalar_object_proof_profile" not in profile,
+            "actual owner argv changed the six-owner Core-only selection")
+    expected_env = {"LC_ALL": "C.UTF-8",
+                    "HIA_TRANSPORT_ARGUMENTS_SHA256": digest(encoded(original["arguments"]))}
+    require(process.get("executable") == owner.get("executable") == profile["python_executable"]
+            and process.get("cwd") == owner.get("cwd") == profile["working_directory"]
+            and args == owner.get("args") and process.get("env") == expected_env
+            and owner.get("env_keys") == sorted(expected_env)
+            and process.get("timeout_seconds") == WORKER_WALL_SECONDS
+            and process.get("memory_max_bytes") == WORKER_MEMORY_BYTES
+            and process.get("cpu_quota_percent") == 100 and process.get("nice") == 0,
+            "actual worker command, transport arguments or original resource limits changed")
+    binding = {key: process[key] for key in ("args", "cpu_quota_percent", "cwd", "env", "executable",
+                                           "memory_max_bytes", "nice", "timeout_seconds")}
+    binding.update(host="loopback", stdin=request_raw.decode("utf-8"))
+    require(process.get("request_digest") == owner.get("request_digest") == digest(encoded(binding)),
+            "actual stdin bytes differ from the original Rust process request binding")
+    return {"owner_id": owner["id"], "idempotency_key": owner_key,
+        "request_sha256": request["request_sha256"], "profile_sha256": request["profile_sha256"],
+        "stdin_bytes": len(request_raw), "stdin_sha256": digest(request_raw),
+        "process_request_sha256": digest(process_raw), "worker_report_sha256": digest(report_raw)}
+
+
+def retain_original_worker(support, transport, config, original, pins, output, journal, label):
+    captured = support.retain_selected_worker_report(transport, config, original, pins, output, journal,
+                                                    directory_name=label)
+    owner = captured["owner"]
+    directory = output / label
+    owner_path = Path(config["state_dir"]) / "jobs" / (owner["id"] + ".json")
+    owner_raw = read_original(owner_path)
+    require(document(owner_raw) == owner, "durable owner changed during terminal capture")
+    remote = Path(config["hosts"]["loopback"]["remote_state_dir"]) / "jobs" / owner["id"]
+    require(owner["remote_job_dir"] == str(remote), "unexpected original worker directory")
+    request_raw = read_original(remote / "stdin.bin", limit=512 << 10)
+    process_raw = read_original(remote / "request.json")
+    report_raw = read_original(directory / captured["capture"]["streams"]["stdout"]["path"],
+                               limit=512 << 10)
+    binding = validate_worker_binding(original, config, pins, owner, request_raw, process_raw, report_raw)
+    create_file(directory / "owner-record.json", owner_raw)
+    create_file(directory / "request.stdin.bin", request_raw)
+    create_file(directory / "process-request.json", process_raw)
+    create_file(directory / "binding.json", wire(binding))
+    create_file(directory / "terminal-observation.json", wire(captured["status"]))
+    require(read_original(owner_path) == owner_raw and read_original(remote / "stdin.bin") == request_raw
+            and read_original(remote / "request.json") == process_raw,
+            "original owner or request changed during retention")
+    return request_raw, report_raw, binding
+
+
+def accept_owned_result(result, receipt_raw, owner_request_raw, *, command, cwd, environment,
+                        stdout_path, stderr_path, receipt_path, implementation_sha256):
+    """Accept the real run_owned return only with its unchanged original files."""
+    raw_receipt, request = document(receipt_raw), document(owner_request_raw)
+    require(type(result) is dict and result.get("status") == "OWNED_PROCESS_COMPLETED"
+            and type(result.get("returncode")) is int and result["returncode"] == 0
+            and type(result.get("supervisor_returncode")) is int and result["supervisor_returncode"] == 0
+            and result.get("timed_out") is False and result.get("exit_observed_before_deadline") is True
+            and result.get("qualification_seconds") == QUALIFICATION_SECONDS
+            and result.get("cleanup_seconds") == CLEANUP_SECONDS
+            and all(result.get("cleanup", {}).get(key) is True
+                    for key in ("complete", "leader_reaped", "observed_echild")),
+            "original 180/3 producer owner did not complete successfully")
+    require(result.get("schema") == "hepta.hia.selfhost-process-owner.v1"
+            and result.get("receipt_sha256") == digest(receipt_raw)
+            and {key: value for key, value in result.items()
+                 if key not in {"supervisor_returncode", "receipt_sha256"}} == raw_receipt
+            and result.get("request_sha256") == digest(owner_request_raw)
+            and result.get("implementation_sha256") == implementation_sha256,
+            "returned owner is not the original supervisor receipt plus observed return code")
+    require(request.get("schema") == result["schema"] and request.get("command") == command
+            and request.get("cwd") == str(cwd) and request.get("env") == environment
+            and request.get("stdout_path") == str(stdout_path)
+            and request.get("stderr_path") == str(stderr_path)
+            and request.get("receipt_path") == str(receipt_path)
+            and request.get("implementation_sha256") == implementation_sha256
+            and request.get("qualification_seconds") == QUALIFICATION_SECONDS
+            and request.get("cleanup_seconds") == CLEANUP_SECONDS
+            and type(request.get("started_ns")) is int
+            and request.get("deadline_ns") == request["started_ns"] + QUALIFICATION_SECONDS * 1000000000,
+            "original producer command, implementation or fixed deadline changed")
+
+
+def validate_discovery(session, pins, selection):
+    require(session.manifest["installation"] == pins, "MCP discovery changed the actual installation")
+    backend = session.read_json(session.manifest["profile_manifests"]["backend"])
+    target = session.read_json(session.manifest["profile_manifests"]["target"])
+    validation = session.read_json(session.manifest["profile_manifests"]["validation"])
+    lowering = session.read_json(session.manifest["profile_manifests"]["lowering"])
+    require(backend["profile"] == selection["profile"]
+            and backend["target"] == target["triple"] == selection["target"]
+            and backend["object_format"] == selection["format"]
+            and backend["hosted_scalar_object_owner_profile"] == validation["hosted_scalar_object_owner_profile"] == PROFILE
+            and backend["host_native_owners"] is True and backend["native_owner_host"] == "linux-x86_64-lp64"
+            and backend["native_core_admission"] is True and backend["native_raw_core_json_intake"] is True
+            and backend["native_scalar_packet_from_canonical_core"] is True
+            and backend["output_kinds"] == ["object"] and backend["codegen_kinds"] == ["canonical"]
+            and backend["runtime_imports"] == [] and backend["producer"]["native_owner_count"] == 6
+            and all(backend[key] is False for key in ("machine_plans", "evaluate_supported", "adopt_supported",
+                                                     "rollback_supported", "object_emission_external_tool"))
+            and target["target_hardware_observed"] is False
+            and lowering["owner_selection_implies_execution_or_proof"] is False
+            and validation["selected_owner_is_machine_proof"] is False
+            and validation["supported_claims"] == ["core_admission"]
+            and validation["supported_subjects"] == ["core"]
+            and validation.get("independent_native_refinement", {}).get("available") is False
+            and "hosted_scalar_object_proof_profile" not in validation
+            and "hosted_scalar_object_proof_profile" not in backend["producer"],
+            "MCP discovery changed the six-owner Core-only object scope")
+
+
+def fixture_workload(fixture):
+    return {"schema": "hepta.hia.agent.workload.v1", "cases": [
+        {"function": fixture["name"], "arguments": row["arguments"],
+         "expected": {"status": "returned", "values": [row["expected"]]}}
+        for row in fixture["cases"]], "warmup_iterations": 0, "repetitions": 1}
+
+
+def produce_fixture(support, session, transport, config, pins, selection, fixture, fixture_bytes,
+                    bundle, output, journal):
+    name = fixture["name"]
+    directory = output / name
+    directory.mkdir(mode=0o700)
+    raw_core = fixture_bytes[name + ".core.json"]
+    raw_cases = fixture_bytes[name + ".cases.json"]
+    objective = {"schema": "hepta.hia.agent.objective.v1", "metric": "artifact_bytes",
+        "required_claims": ["core_admission"], "allow_unchanged": True, "min_improvement_ratio": 0.0}
+    frozen, budget = support.freeze_observed_context(session, fixture_workload(fixture),
+        state_root=config["hia_worker"]["state_root"], label=name,
+        objective=objective, budget={"max_total_wall_ms": CONTEXT_WALL_MS})
+    source = session.artifact(raw_core.decode("utf-8"))
+    require(source["sha256"] == digest(raw_core), "ordinary artifact upload changed exact fixture bytes")
+    imported = session.client.result("hia_candidate", session.arguments(change={
+        "kind": "import", "format": "core-json", "source": source}))
+    import_call = deepcopy(session.client.records[-1])
+    candidate = imported["candidate"]
+    admitted = session.verify(candidate)
+    admission_call = deepcopy(session.client.records[-1])
+    require(admitted.get("hosted_scalar_object_owner_profile") == PROFILE
+            and admitted.get("target_triple") == selection["target"]
+            and admitted.get("object_format") == selection["format"]
+            and "hosted_scalar_object_proof_profile" not in admitted
+            and len(admitted.get("checks", [])) == 1
+            and admitted["checks"][0]["claim"] == "core_admission"
+            and admitted["checks"][0]["status"] == "proved",
+            "actual Core admission failed or selected a machine-proof claim")
+    emitted = session.emit(candidate, receipts=[admitted["verification_receipt"]], kind="object")
+    emission_call = deepcopy(session.client.records[-1])
+    budget["emission_observed_unix_ns"] = str(time.time_ns())
+    require(int(budget["emission_observed_unix_ns"]) - int(budget["context_created_unix_ns"])
+            <= CONTEXT_WALL_MS * 1000000, "original fixture context budget expired before object publication")
+    # Finish the original mutating requests before readback; readback still has
+    # to finish inside the original per-target process-owner qualification.
+    require(session.read(source) == raw_core, "original raw source readback differs from the exact fixture")
+    canonical = session.read(candidate)
+    diagnostics = session.read(imported["diagnostics"])
+    receipt = session.read(emitted["build_receipt"])
+    obj = session.read(emitted["native_artifact"])
+    verification = session.read(admitted["verification_receipt"])
+    create_file(directory / "verification-receipt.json", verification)
+    create_file(directory / "context-budget.json", wire(budget))
+    create_file(directory / "original-business-calls.json", wire([import_call, admission_call, emission_call]))
+    import_stdin, import_stdout, import_binding = retain_original_worker(
+        support, transport, config, import_call, pins, directory, journal, "import-worker")
+    _, _, admission_binding = retain_original_worker(
+        support, transport, config, admission_call, pins, directory, journal, "admission-worker")
+    emit_stdin, emit_stdout, emit_binding = retain_original_worker(
+        support, transport, config, emission_call, pins, directory, journal, "emit-worker")
+    require(len({row["owner_id"] for row in (import_binding, admission_binding, emit_binding)}) == 3,
+            "three distinct original business requests lost their own workers")
+    prefix = "targets/" + selection["label"] + "/" + name + "/"
+    row = {"name": name, "target": selection["target"],
+        "raw_core": existing_ref(bundle, "fixtures/" + name + ".core.json", raw_core),
+        "cases": existing_ref(bundle, "fixtures/" + name + ".cases.json", raw_cases),
+        "canonical_core": retain_canonical(bundle, canonical)}
+    for key, filename, raw in (
+            ("object", "subject.o", obj),
+            ("import_diagnostics", "import-diagnostics.json", diagnostics),
+            ("import_request", "import-request.json", import_stdin),
+            ("import_report", "import-report.json", import_stdout),
+            ("build_receipt", "build-receipt.json", receipt),
+            ("worker_request", "emit-request.json", emit_stdin),
+            ("worker_report", "emit-report.json", emit_stdout)):
+        row[key] = put_bundle(bundle, prefix + filename, raw)
+    return row, {"name": name, "context": frozen["context"], "source": source,
+        "candidate": candidate, "import": import_binding, "core_admission": admission_binding,
+        "emit": emit_binding, "verification_receipt_sha256": digest(verification),
+        "target_native_calls": 0}
+
+
+def expected_owner_keys(calls, config, pins):
+    keys = set()
+    for call in calls:
+        require(call.get("response", {}).get("status") == "completed",
+                "a dispatched original MCP call has no completed response")
+        arguments = call["arguments"]
+        if "request_key" in arguments:
+            identity = {"tool": call["tool"], "key": arguments["request_key"]}
+        else:
+            # This is an inventory expectation, never a substitute retained stdin.
+            body = {"schema": "hia-agent-worker-request-v1", "tool": call["tool"], "arguments": arguments,
+                "profile_sha256": digest(encoded(config["hia_worker"])), "catalog_sha256": pins["catalog_sha256"]}
+            identity = {"tool": call["tool"], "readonly_request_sha256": digest(encoded(body))}
+        keys.add("hia-agent-" + digest(encoded(identity)))
+    return keys
+
+
+def retain_terminal_inventory(support, open_transport, config, calls, pins, output):
+    """Confirm all original workers, including discovery/readback, actually ended."""
+    expected = expected_owner_keys(calls, config, pins)
+    paths = sorted((Path(config["state_dir"]) / "jobs").glob("*.json"))
+    originals = [(path, read_original(path)) for path in paths]
+    owners = [document(raw) for _, raw in originals]
+    require(len(owners) == len(expected) and {row["idempotency_key"] for row in owners} == expected
+            and len({row["id"] for row in owners}) == len(owners),
+            "original worker inventory differs from the exact completed MCP requests")
+    directory = output / "original-owner-inventory"
+    directory.mkdir(mode=0o700)
+
+    def observe(lane):
+        results = []
+        with (directory / ("terminal-lane-%d.jsonl" % lane)).open("xb") as journal:
+            with open_transport() as transport:
+                for index in range(lane, len(owners), LANES):
+                    owner = owners[index]
+                    status = support.generic_call(transport, "process_status",
+                        {"host": "loopback", "job_id": owner["id"]}, journal)
+                    require(status.get("job_id") == owner["id"] and status.get("state") == "succeeded"
+                            and type(status.get("exit_code")) is int and status["exit_code"] == 0
+                            and status.get("terminal_publication_confirmed") is True,
+                            "an original MCP worker has no confirmed successful terminal")
+                    path, raw = originals[index]
+                    require(read_original(path) == raw, "original worker identity changed during final observation")
+                    create_file(directory / (owner["id"] + ".json"), raw)
+                    results.append({"owner_id": owner["id"], "owner_sha256": digest(raw), "status": status})
+            require(transport.process.returncode == 0, "terminal-observation Runtime exited unsuccessfully")
+        return results
+
+    with ThreadPoolExecutor(max_workers=LANES) as executor:
+        groups = list(executor.map(observe, range(LANES)))
+    result = sorted((row for group in groups for row in group), key=lambda row: row["owner_id"])
+    create_file(directory / "terminals.json", wire(result))
+    return {"workers": len(result), "original_terminals_sha256": digest(wire(result)),
+            "all_original_worker_terminals_confirmed": True}
+
+
+def produce_target(argv):
+    parser = argparse.ArgumentParser(description="Internal original-owner target producer; does not publish subjects")
+    parser.add_argument("--request", type=Path, required=True)
+    parser.add_argument("--request-sha256", required=True)
+    args = parser.parse_args(argv)
+    require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True, "producer requires Python -I -B")
+    request_raw = read_original(args.request)
+    require(digest(request_raw) == args.request_sha256, "original target request changed")
+    request = document(request_raw)
+    require(type(request) is dict and set(request) == {"schema", "runtime", "runtime_source", "hepta",
+        "sources", "runtime_binary_sha256", "qualification_sources", "output", "private", "bundle",
+        "config_path", "config_sha256", "source_manifest_sha256", "preparation_path", "preparation_sha256",
+        "selection", "installation", "cold_report", "cold_report_sha256"}
+        and request["schema"] == REQUEST_SCHEMA and request["sources"]["hepta"]["commit"] == HEPTA_SOURCE,
+        "closed current-source target request required")
+    runtime, runtime_source, hepta = (Path(request[key]) for key in ("runtime", "runtime_source", "hepta"))
+    output, private, bundle = (Path(request[key]) for key in ("output", "private", "bundle"))
+    support, common, qualification_sources = load_reviewed_support(runtime_source, request["sources"]["runtime"]["commit"])
+    environment = common.preserved_environment(os.environ)
+    sources = {"runtime": support.source_identity(runtime_source, request["sources"]["runtime"]["commit"]),
+               "hepta": support.source_identity(hepta, HEPTA_SOURCE)}
+    require(sources == request["sources"] and qualification_sources == request["qualification_sources"]
+            and runtime_binary_digest(runtime) == request["runtime_binary_sha256"],
+            "original target source or Runtime executable changed")
+    imports = support.prepare_source_imports([hepta, runtime_source], private / "producer-import-cache")
+    sys.path.insert(0, str(hepta))
+    sys.path.insert(0, str(runtime_source / "deploy"))
+    from tools.hia_agent_native_transport import MCPStdio
+    from tools.hia_agent_native_qualification import ToolClient, Session
+    from tools.qualify_hia_macos_arm64_scalar import fixtures, fixture_files
+    from tools.hia_arm64_scalar_subjects import _source_pins, _tree
+    from hia_mcp_catalog import verify_native
+    source_identity, source_map = full_source_manifest(hepta, HEPTA_SOURCE)
+    require(_tree(source_map) == source_identity["tree"]
+            and digest(wire(source_map)) == request["source_manifest_sha256"]
+            and read_original(bundle / "source-manifest.json") == wire(source_map),
+            "complete producer source manifest differs from the original target request")
+    config_raw = read_original(Path(request["config_path"]))
+    require(digest(config_raw) == request["config_sha256"], "original Runtime configuration changed")
+    config = document(config_raw)
+    pins, selection = request["installation"], request["selection"]
+    prepared = inspect_preparation(support, Path(request["preparation_path"]), request["preparation_sha256"])
+    compiler, cold_raw, cold_binding = support.admit_cold_compiler(hepta, Path(request["cold_report"]))
+    require(digest(cold_raw) == request["cold_report_sha256"] == prepared["cold_report_sha256"]
+            and digest(read_original(compiler, limit=64 << 20)) == prepared["compiler_sha256"]
+            and selection in support.HOSTED_ARM64_OBJECTS and set(pins) == PIN_FIELDS
+            and all(pins[key] == config["hia_worker"][key] for key in PIN_FIELDS)
+            and all(pins[key] == _source_pins(source_map)[key] for key in ("worker_sha256", "catalog_sha256"))
+            and read_original(hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json")
+                == read_original(runtime_source / "src/mcp/hia_tool_catalog.json"),
+            "target lost the original cold compiler, source catalog or installed Worker")
+    require(config["hia_worker"]["hosted_scalar_object_profile"] == selection["profile"]
+            and all(config["hia_worker"].get(key) == value for key, value in
+                    support.native_json_core_arm64_owner_operator_fields(prepared).items())
+            and "hosted_scalar_object_proof_profile" not in config["hia_worker"]
+            and "native_helpers_manifest" not in config["hia_worker"]
+            and "native_helpers_sha256" not in config["hia_worker"],
+            "target must select exactly the six original Core-only host owners")
+    require(not list((Path(config["state_dir"]) / "jobs").glob("*.json")),
+            "target producer requires a new controller namespace, never a retry of an unknown run")
+    workload, fixture_bytes = fixtures(), fixture_files()
+    require(len(workload) == 11 and sum(len(row["cases"]) for row in workload) == 868
+            and len(fixture_bytes) == 22, "unchanged eleven-program portable fixture required")
+    discovery_lock = Lock()
+
+    def open_transport():
+        return MCPStdio([str(runtime), "mcp", "--path", str(output),
+                         "--runtime-config", request["config_path"]],
+                        cwd=runtime_source, env=environment, timeout=QUALIFICATION_SECONDS)
+
+    def lane(index):
+        rows, bindings = [], []
+        lane_output = output / ("lane-%d" % index)
+        lane_output.mkdir(mode=0o700)
+        client = transport = None
+        report = {"status": "STARTED", "lane": index, "target": selection["target"]}
+        try:
+            with (lane_output / "calls.jsonl").open("xb") as journal:
+                transport = open_transport()
+                listing = transport.list_tools()
+                verify_native(listing)
+                client = ToolClient(transport.call, catalog_path=hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
+                    journal=lambda event: support.record(journal, event))
+                # The identical read-only discovery keys are observed serially;
+                # the independent fixture mutations and readbacks run in parallel.
+                with discovery_lock:
+                    session = Session(client, prefix="arm64-subjects/" + selection["label"] + "/lane-%d" % index)
+                    validate_discovery(session, pins, selection)
+                report["tools_list"] = listing
+                for fixture in workload[index::LANES]:
+                    row, binding = produce_fixture(support, session, transport, config, pins, selection,
+                        fixture, fixture_bytes, bundle, lane_output, journal)
+                    rows.append(row)
+                    bindings.append(binding)
+                report["status"] = "CAPTURED"
+        except BaseException as exc:
+            report.update(status="HOLD", error={"type": type(exc).__name__, "message": str(exc)})
+            raise
+        finally:
+            report.update(subjects=rows, original_business_workers=bindings)
+            if client is not None:
+                report["calls"] = client.records
+            if transport is not None:
+                report["transport"] = {"initialize": transport.initialized,
+                    "protocol": transport.protocol_records, "stderr": transport.stderr()}
+                transport.close()
+                report["transport"]["returncode"] = transport.process.returncode
+                if transport.process.returncode != 0:
+                    report["status"] = "HOLD"
+            create_file(lane_output / "capture.json", wire(report))
+        require(report["status"] == "CAPTURED", "producer Runtime did not close successfully")
+        return rows, bindings, client.records
+
+    # Separate streams and request-key namespaces, with one identical frozen
+    # worker profile. The owner still counts every lane against one 180s clock.
+    with ThreadPoolExecutor(max_workers=LANES) as executor:
+        groups = list(executor.map(lane, range(LANES)))
+    rows = [row for group in groups for row in group[0]]
+    rows.sort(key=lambda row: [fixture["name"] for fixture in workload].index(row["name"]))
+    require([row["name"] for row in rows] == [fixture["name"] for fixture in workload],
+            "original target did not produce exactly the eleven portable fixtures")
+    calls = [call for group in groups for call in group[2]]
+    inventory = retain_terminal_inventory(support, open_transport, config, calls, pins, output)
+    after_identity, after_map = full_source_manifest(hepta, HEPTA_SOURCE)
+    require(after_identity == source_identity and after_map == source_map
+            and support.source_identity(runtime_source, sources["runtime"]["commit"]) == sources["runtime"]
+            and [support.source_import_inventory(root) for root in (hepta, runtime_source)] == imports
+            and runtime_binary_digest(runtime) == request["runtime_binary_sha256"]
+            and read_original(Path(request["config_path"])) == config_raw
+            and read_original(Path(request["cold_report"])) == cold_raw
+            and inspect_preparation(support, Path(request["preparation_path"]), request["preparation_sha256"]) == prepared,
+            "original source, binary, configuration or six-owner inputs changed during target production")
+    report = {"schema": CAPTURE_SCHEMA, "status": "CAPTURED", "target": selection["target"],
+        "request_sha256": digest(request_raw), "sources": sources, "qualification_sources": qualification_sources,
+        "source_manifest_sha256": request["source_manifest_sha256"], "installation": pins,
+        "profile_sha256": digest(encoded(config["hia_worker"])), "subjects": rows,
+        "original_business_workers": [binding for group in groups for binding in group[1]],
+        "original_owner_inventory": inventory, "cold_source_binding": cold_binding,
+        "python_source_imports": imports, "objects": 11, "cases": 868, "lanes": LANES,
+        "target_native_calls": 0, "machine_proof_selected": False, "subjects_published": False}
+    raw_report = wire(report)
+    create_file(output / "capture.json", raw_report)
+    sys.stdout.buffer.write(wire({"schema": CAPTURE_SCHEMA, "status": "CAPTURED", "target": selection["target"],
+                                 "report_sha256": digest(raw_report)}))
+    sys.stdout.buffer.flush()
+    return 0
+
+
+def argument_parser():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("runtime", "runtime-source", "hepta", "cold-report", "output"):
+        parser.add_argument("--" + name, type=Path, required=True)
+    for name in ("runtime-source", "runtime-binary-sha256", "hepta-source", "cold-report-sha256"):
+        parser.add_argument("--expected-" + name, required=True)
+    parser.add_argument("--allow-disposable-sshd", action="store_true")
+    parser.add_argument("--environment-profile", choices=(GITHUB_ENVIRONMENT, EXISTING_DEV_ENVIRONMENT),
+                        default=GITHUB_ENVIRONMENT)
+    parser.add_argument("--existing-dev-ssh-target")
+    parser.add_argument("--existing-dev-root", type=Path)
+    return parser
+
+
+def run_target(support, request, request_path, *, hepta, environment, source_identity,
+               source_manifest_sha256, bundle):
+    """Publish one anchor only after its original owned command actually succeeds."""
+    from tools.hia_selfhost_process_owner import run_owned
+    output = Path(request["output"])
+    request_raw = wire(request)
+    create_file(request_path, request_raw)
+    command = [sys.executable, "-I", "-B", str(Path(request["runtime_source"]) / DRIVER),
+        "--produce-target", "--request", str(request_path), "--request-sha256", digest(request_raw)]
+    stdout_path, stderr_path, receipt_path = (output / name for name in
+                                             ("producer.stdout.json", "producer.stderr.log", "owner-receipt.json"))
+    implementation = read_original(hepta / "tools/hia_selfhost_process_owner.py")
+    result = run_owned(command, cwd=Path(request["runtime_source"]), env=environment,
+        stdout_path=stdout_path, stderr_path=stderr_path, receipt_path=receipt_path,
+        qualification_seconds=QUALIFICATION_SECONDS, cleanup_seconds=CLEANUP_SECONDS)
+    # run_owned appends the actually observed supervisor return code and raw
+    # receipt hash to its return object. The untouched raw receipt is retained
+    # alongside this return; neither is synthesized from an earlier run.
+    owned_raw = wire(result)
+    create_file(output / "owned-return.json", owned_raw)
+    accept_owned_result(result, read_original(receipt_path),
+        read_original(Path(str(receipt_path) + ".request.json")), command=command,
+        cwd=Path(request["runtime_source"]), environment=environment, stdout_path=stdout_path,
+        stderr_path=stderr_path, receipt_path=receipt_path, implementation_sha256=digest(implementation))
+    require(read_original(hepta / "tools/hia_selfhost_process_owner.py") == implementation
+            and read_original(stderr_path, empty=True) == b""
+            and read_original(Path(str(receipt_path) + ".stderr.log"), empty=True) == b"",
+            "actual producer or supervisor reported an error or changed its implementation")
+    capture_raw = read_original(output / "capture.json")
+    capture = document(capture_raw)
+    require(read_original(stdout_path) == wire({"schema": CAPTURE_SCHEMA, "status": "CAPTURED",
+                "target": request["selection"]["target"], "report_sha256": digest(capture_raw)})
+            and capture.get("schema") == CAPTURE_SCHEMA and capture.get("status") == "CAPTURED"
+            and capture.get("request_sha256") == digest(request_raw)
+            and capture.get("sources") == request["sources"]
+            and capture.get("qualification_sources") == request["qualification_sources"]
+            and capture.get("source_manifest_sha256") == source_manifest_sha256
+            and capture.get("target") == request["selection"]["target"]
+            and capture.get("installation") == request["installation"]
+            and capture.get("objects") == 11 and capture.get("cases") == 868
+            and capture.get("target_native_calls") == 0 and capture.get("machine_proof_selected") is False
+            and capture.get("subjects_published") is False
+            and capture.get("original_owner_inventory", {}).get("all_original_worker_terminals_confirmed") is True,
+            "original producer terminal does not bind its actual complete capture")
+    config_raw = read_original(Path(request["config_path"]))
+    require(digest(config_raw) == request["config_sha256"]
+            and capture["profile_sha256"] == digest(encoded(document(config_raw)["hia_worker"])),
+            "completed producer changed its original Runtime profile")
+    rows = capture["subjects"]
+    require(type(rows) is list and len(rows) == 11
+            and all(row["target"] == request["selection"]["target"] for row in rows),
+            "original target capture omitted or mixed portable subjects")
+    summary = {"schema": SUMMARY_SCHEMA, "status": "PASS", "target": capture["target"],
+        "source_tree": source_identity["tree"], "source_manifest_sha256": source_manifest_sha256,
+        "subject_records_sha256": digest(wire(rows)), "owned_result_sha256": digest(owned_raw),
+        "objects": 11, "target_native_calls": 0, "installation": request["installation"],
+        "profile_sha256": capture["profile_sha256"], "original_request_sha256": digest(request_raw),
+        "original_capture_sha256": digest(capture_raw), "original_owner_receipt_sha256": result["receipt_sha256"],
+        "original_supervisor_request_sha256": result["request_sha256"],
+        "original_worker_inventory": capture["original_owner_inventory"],
+        "runtime_binary_sha256": request["runtime_binary_sha256"],
+        "runtime_source": request["sources"]["runtime"], "qualification_sources": request["qualification_sources"],
+        "scope": "Actual ordinary MCP six-owner objects; no target execution or machine proof."}
+    prefix = "producers/" + request["selection"]["label"] + "/"
+    anchor = {"target": capture["target"],
+        "summary": put_bundle(bundle, prefix + "summary.json", wire(summary)),
+        "owner": put_bundle(bundle, prefix + "owned-return.json", owned_raw),
+        "installation": request["installation"], "profile_sha256": capture["profile_sha256"]}
+    create_file(output / "producer-summary.json", wire(summary))
+    return rows, anchor, {"target": capture["target"], "status": "PASS",
+        "owner_receipt_sha256": result["receipt_sha256"], "owned_return_sha256": digest(owned_raw),
+        "capture_sha256": digest(capture_raw), "original_worker_inventory": capture["original_owner_inventory"]}
+
+
+def main(argv=None):
+    args = argument_parser().parse_args(argv)
+    require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True, "exporter requires Python -I -B")
+    require(sys.platform == "linux" and os.uname().machine == "x86_64", "Linux x86-64 producer required")
+    require(args.expected_hepta_source == HEPTA_SOURCE, "this consumer pairing requires the exact Hepta e271 source")
+    require(all(re.fullmatch("[0-9a-f]{64}", value) for value in
+                (args.expected_runtime_binary_sha256, args.expected_cold_report_sha256)),
+            "operator must pin the original Runtime binary and cold report SHA256")
+    runtime, runtime_source, hepta, cold_report = (getattr(args, key).resolve(strict=True)
+                                                for key in ("runtime", "runtime_source", "hepta", "cold_report"))
+    support, common, qualification_sources = load_reviewed_support(runtime_source, args.expected_runtime_source)
+    workspace = common.environment_workspace(args, os.environ)
+    environment = common.preserved_environment(os.environ)
+    os.umask(0o077)
+    output = args.output.resolve()
+    require(output.is_relative_to(workspace), "export output must be in the explicit qualification workspace")
+    output.mkdir(mode=0o700)
+    private = output.with_name(output.name + ".private")
+    private.mkdir(mode=0o700)
+    bundle = output / "subjects.pending"
+    bundle.mkdir(mode=0o700)
+    inputs = output / "inputs"
+    inputs.mkdir(mode=0o700)
+    targets = output / "targets"
+    targets.mkdir(mode=0o700)
+    requests = output / "requests"
+    requests.mkdir(mode=0o700)
+    report = {"schema": "hepta.runtime.arm64-six-owner-subject-export.v1", "status": "STARTED",
+        "subjects_published": False, "environment_profile": args.environment_profile,
+        "qualification_sources": qualification_sources, "targets": [],
+        "limits": {"per_target_qualification_seconds": QUALIFICATION_SECONDS,
+            "per_target_cleanup_seconds": CLEANUP_SECONDS, "context_wall_ms": CONTEXT_WALL_MS,
+            "worker_wall_seconds": WORKER_WALL_SECONDS, "worker_memory_bytes": WORKER_MEMORY_BYTES,
+            "parallel_MCP_lanes_per_target": LANES},
+        "scope": {"ordinary_Rust_MCP_and_configured_SSH": True, "six_HIA_host_owners": True,
+            "target_native_calls": 0, "machine_proof_selected": False, "target_execution_qualified": False,
+            "existing_common_gates_replaced": False, "native_worker_release_qualified": False,
+            "production_deployed": False, "retained_bundle_is_execution_authority": False}}
+    started = time.monotonic_ns()
+    ssh = None
+
+    def save():
+        report["elapsed_ns"] = str(time.monotonic_ns() - started)
+        support.write_json(output / "report.json", report)
+
+    try:
+        save()
+        sources = {"runtime": support.source_identity(runtime_source, args.expected_runtime_source),
+                   "hepta": support.source_identity(hepta, HEPTA_SOURCE)}
+        report["sources"] = sources
+        report["runtime_binary_sha256"] = runtime_binary_digest(runtime)
+        require(report["runtime_binary_sha256"] == args.expected_runtime_binary_sha256,
+                "actual Runtime binary differs from the original operator pin")
+        report["python"] = {"executable": sys.executable, "version": sys.version}
+        imports = support.prepare_source_imports([hepta, runtime_source], private / "exporter-import-cache")
+        report["python_source_imports"] = imports
+        sys.path.insert(0, str(hepta))
+        from tools.hia_arm64_scalar_subjects import RetainedScalarSubjects, OWNER_SOURCES, TARGETS, _source_pins, _tree
+        from tools.qualify_hia_macos_arm64_scalar import fixtures, fixture_files
+        source_identity, source_map = full_source_manifest(hepta, HEPTA_SOURCE)
+        require(source_identity["tree"] == sources["hepta"]["tree"] == _tree(source_map),
+                "complete actual producer source does not reconstruct its exact Git tree")
+        source_raw = wire(source_map)
+        source_ref = put_bundle(bundle, "source-manifest.json", source_raw)
+        source_pins = _source_pins(source_map)
+        report["producer_source"] = source_identity
+        report["source_manifest_sha256"] = digest(source_raw)
+        compiler, cold_raw, cold_binding = support.admit_cold_compiler(hepta, cold_report)
+        require(digest(cold_raw) == args.expected_cold_report_sha256, "original cold report pin differs")
+        report["cold_source_binding"] = cold_binding
+        create_file(output / "original-cold-report.json", cold_raw)
+        base_directory, base_preparation = support.prepare_native_arm64_owner_components(
+            hepta, output, compiler, cold_report, environment)
+        core_directory, core_preparation = support.prepare_native_core_arm64_owner_components(
+            hepta, output, compiler, cold_report, environment,
+            base_directory=base_directory, base_preparation=base_preparation)
+        owner_directory, preparation = support.prepare_native_json_core_arm64_owner_components(
+            hepta, output, compiler, cold_report, environment, core_directory=core_directory,
+            base_directory=base_directory, core_preparation=core_preparation)
+        preparation_path = owner_directory / "preparation.json"
+        preparation_sha = digest(read_original(preparation_path))
+        require(inspect_preparation(support, preparation_path, preparation_sha) == preparation,
+                "original six-owner preparation changed before MCP production")
+        report["owner_preparation"] = {"path": str(preparation_path), "sha256": preparation_sha}
+        owners = {role: preparation[role] for role in OWNER_SOURCES}
+        owners["compiler_sha256"] = preparation["compiler_sha256"]
+        owner_manifests = {}
+        for role in OWNER_SOURCES:
+            raw = read_original(Path(owners[role]["manifest_path"]))
+            require(digest(raw) == owners[role]["manifest_sha256"], "original selected owner manifest changed")
+            owner_manifests[role] = put_bundle(bundle, "owner-manifests/" + role + ".json", raw)
+        for name, raw in fixture_files().items():
+            put_bundle(bundle, "fixtures/" + name, raw)
+        if args.environment_profile == EXISTING_DEV_ENVIRONMENT:
+            ssh = support.ExistingDevSSH(private, output, environment, target=args.existing_dev_ssh_target)
+        else:
+            ssh = support.DisposableSSH(private, output, environment)
+        ssh.start()
+        save()
+        rows, anchors, backend_pins = [], [], set()
+        for selection in support.HOSTED_ARM64_OBJECTS:
+            target_output = targets / selection["label"]
+            target_output.mkdir(mode=0o700)
+            target_private = private / selection["label"]
+            target_private.mkdir(mode=0o700)
+            argv = [sys.executable, "-B", "-E", "-s", "-m", "hepta.hia_agent_worker",
+                "--installation-manifest", "--hosted-scalar-object-profile", selection["profile"],
+                *support.native_json_core_arm64_owner_worker_argv(preparation)]
+            installed = support.retained_selfhost_command(argv, directory=target_output,
+                label="installation", environment=environment, timeout=30, working_directory=hepta)
+            require(installed.returncode == 0 and installed.stderr == b"",
+                    "actual selected Worker installation failed")
+            pins = document(installed.stdout)
+            require(type(pins) is dict and set(pins) == PIN_FIELDS
+                    and all(type(value) is str and re.fullmatch("[0-9a-f]{64}", value) for value in pins.values())
+                    and all(pins[key] == source_pins[key] for key in ("worker_sha256", "catalog_sha256"))
+                    and pins["catalog_sha256"] == digest(read_original(runtime_source / "src/mcp/hia_tool_catalog.json"))
+                    and pins["backend_sha256"] not in backend_pins,
+                    "actual target installation does not match the complete source and distinct selected backend")
+            backend_pins.add(pins["backend_sha256"])
+            config = runtime_configuration(hepta=hepta, runtime_source=runtime_source, output=output,
+                private=target_private, inputs=inputs, ssh_target=ssh.target, pins=pins, selection=selection,
+                operator_fields=support.native_json_core_arm64_owner_operator_fields(preparation), python=sys.executable)
+            config_path = target_output / "runtime-config.json"
+            config_raw = wire(config)
+            create_file(config_path, config_raw)
+            request = {"schema": REQUEST_SCHEMA, "runtime": str(runtime), "runtime_source": str(runtime_source),
+                "hepta": str(hepta), "sources": sources, "runtime_binary_sha256": report["runtime_binary_sha256"],
+                "qualification_sources": qualification_sources, "output": str(target_output),
+                "private": str(target_private), "bundle": str(bundle), "config_path": str(config_path),
+                "config_sha256": digest(config_raw), "source_manifest_sha256": digest(source_raw),
+                "preparation_path": str(preparation_path), "preparation_sha256": preparation_sha,
+                "selection": selection, "installation": pins, "cold_report": str(cold_report),
+                "cold_report_sha256": digest(cold_raw)}
+            selected_rows, anchor, observed = run_target(support, request, requests / (selection["label"] + ".json"),
+                hepta=hepta, environment=ssh.env, source_identity=source_identity,
+                source_manifest_sha256=digest(source_raw), bundle=bundle)
+            rows.extend(selected_rows)
+            anchors.append(anchor)
+            report["targets"].append(observed)
+            save()
+        require([anchor["target"] for anchor in anchors] == list(TARGETS) and len(rows) == 22,
+                "both original target qualifications are required before publication")
+        after_identity, after_map = full_source_manifest(hepta, HEPTA_SOURCE)
+        require(after_identity == source_identity and after_map == source_map
+                and support.source_identity(runtime_source, args.expected_runtime_source) == sources["runtime"]
+                and [support.source_import_inventory(root) for root in (hepta, runtime_source)] == imports
+                and runtime_binary_digest(runtime) == report["runtime_binary_sha256"]
+                and read_original(cold_report) == cold_raw
+                and inspect_preparation(support, preparation_path, preparation_sha) == preparation,
+                "original source, Runtime, cold compiler or owner components changed before publication")
+        cleanup_errors = ssh.close()
+        ssh = None
+        require(not cleanup_errors, "original SSH selection changed: " + "; ".join(cleanup_errors))
+        manifest = {"schema": SUBJECTS_SCHEMA, "owner_profile": PROFILE,
+            "producer_source": {**source_identity, "manifest": source_ref,
+                                "source_snapshot_sha256": source_pins["source_snapshot_sha256"]},
+            "owner_binding": owners, "owner_manifests": owner_manifests,
+            "producer_anchors": anchors, "subjects": rows}
+        raw_manifest = wire(manifest)
+        manifest_path = bundle / "subjects.json"
+        create_file(manifest_path, raw_manifest)
+        consumer_source = {name: row["sha256"] for name, row in source_map.items()}
+        checks = []
+        for target in TARGETS:
+            retained = RetainedScalarSubjects(manifest_path, digest(raw_manifest), target=target,
+                consumer_source=consumer_source, workload=fixtures(), fixtures=fixture_files())
+            checks.append(retained.check())
+        # No manifest is published under the advertised final path until both
+        # real owners and the unmodified consumer have accepted every raw file.
+        final_bundle = output / "subjects"
+        require(not final_bundle.exists(), "portable destination must be new")
+        bundle.rename(final_bundle)
+        report.update(status="PASS", subjects_published=True, subjects={
+            "manifest": str(final_bundle / "subjects.json"), "sha256": digest(raw_manifest),
+            "objects": 22, "cases_per_target": 868}, retained_consumer_checks=checks)
+    except BaseException as exc:
+        report.update(status="HOLD", subjects_published=False,
+                      error={"type": type(exc).__name__, "message": str(exc)})
+        traceback.print_exc()
+    finally:
+        if ssh is not None:
+            try:
+                errors = ssh.close()
+            except BaseException as exc:
+                errors = ["original SSH cleanup: " + str(exc)]
+            if errors:
+                report.update(status="HOLD", subjects_published=False, cleanup_errors=errors)
+        save()
+    print(json.dumps({"status": report["status"], "subjects_published": report["subjects_published"],
+                      "report": str(output / "report.json"), "subjects": report.get("subjects")}, sort_keys=True))
+    return 0 if report["status"] == "PASS" else 1
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["--produce-target"]:
+        raise SystemExit(produce_target(sys.argv[2:]))
+    raise SystemExit(main())

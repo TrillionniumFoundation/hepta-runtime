@@ -1,0 +1,343 @@
+#!/usr/bin/env python3
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+"""Source/metadata controls, never an MCP, native-owner or device qualification.
+
+The worker and supervisor records below are deliberately synthetic metadata.
+They test refusal of broken bindings; no object, successful producer anchor,
+native execution observation or portable subjects manifest is manufactured.
+"""
+from __future__ import annotations
+
+from copy import deepcopy
+from hashlib import sha1
+import importlib.util
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+
+PATH = Path(__file__).with_name("hia_arm64_subject_export.py")
+SPEC = importlib.util.spec_from_file_location("hia_arm_subject_export_control", PATH)
+export = importlib.util.module_from_spec(SPEC)
+exec(compile(PATH.read_bytes(), str(PATH), "exec"), export.__dict__)
+
+
+def worker_metadata():
+    pins = {"worker_sha256": "1" * 64, "backend_sha256": "2" * 64, "catalog_sha256": "3" * 64}
+    selection = {"label": "macos", "profile": "hepta.hia.program.macos-arm64-scalar-object-hosted.v1",
+                 "target": "arm64-apple-macos13", "format": "MACHO64"}
+    operators = {"hosted_scalar_object_owner_profile": export.PROFILE}
+    for index, role in enumerate(("core_admission", "lowering", "container", "json_decode", "json_canonical", "packet")):
+        operators["hosted_scalar_object_" + role + "_manifest"] = "/qualification/owners/" + role + "/manifest.json"
+        operators["hosted_scalar_object_" + role + "_manifest_sha256"] = str(index + 4) * 64
+    config = export.runtime_configuration(hepta=Path("/qualification/hepta"),
+        runtime_source=Path("/qualification/runtime"), output=Path("/qualification/output"),
+        private=Path("/qualification/private"), inputs=Path("/qualification/inputs"),
+        ssh_target="ssh://operator@127.0.0.1:22", pins=pins, selection=selection,
+        operator_fields=operators, python="/usr/bin/python3.14")
+    original = {"tool": "hia_emit", "arguments": {"request_key": "metadata-control/original-emit",
+        "catalog_sha256": pins["catalog_sha256"], "context": {"id": "original-context", "sha256": "a" * 64},
+        "candidate": {"id": "original-candidate", "sha256": "b" * 64}, "output_kind": "object",
+        "codegen": {"kind": "canonical", "lowering_profile": {"id": "lowering", "sha256": "c" * 64}},
+        "verification_receipts": []}, "response": {"status": "completed", "result": {"metadata_only": True}}}
+    request = {"schema": "hia-agent-worker-request-v1", "tool": original["tool"],
+        "arguments": deepcopy(original["arguments"]), "profile_sha256": export.digest(export.encoded(config["hia_worker"])),
+        "catalog_sha256": pins["catalog_sha256"]}
+    request["request_sha256"] = export.digest(export.encoded(request))
+    request_raw = export.wire(request)
+    args = ["-B", "-E", "-s", "-m", "hepta.hia_agent_worker",
+        "--state-root", "/qualification/private/worker-state",
+        "--expected-worker-sha256", pins["worker_sha256"],
+        "--expected-backend-sha256", pins["backend_sha256"],
+        "--expected-catalog-sha256", pins["catalog_sha256"],
+        "--artifact-root", "/qualification/inputs",
+        "--hosted-scalar-object-profile", selection["profile"]]
+    for key, value in operators.items():
+        args.extend(["--" + key.replace("_", "-"), value])
+    args.append("--request-json-stdin")
+    job = "/qualification/private/owner-state/jobs/original-worker"
+    process = {"job_id": "original-worker", "job_dir": job, "unit": "hepta-runtime-job-original-worker",
+        "platform": "linux", "execution_mode": "operator", "executable": "/usr/bin/python3.14",
+        "args": args, "cwd": "/qualification/hepta", "stdin_path": job + "/stdin.bin",
+        "env": {"LC_ALL": "C.UTF-8", "HIA_TRANSPORT_ARGUMENTS_SHA256": export.digest(export.encoded(original["arguments"]))},
+        "timeout_seconds": 120, "memory_max_bytes": 1073741824, "cpu_quota_percent": 100, "nice": 0}
+    owner = {"id": "original-worker", "host": "loopback", "execution_mode": "operator",
+        "unit": process["unit"], "remote_job_dir": job, "executable": process["executable"],
+        "args": deepcopy(args), "cwd": process["cwd"], "env_keys": sorted(process["env"]),
+        "idempotency_key": "hia-agent-" + export.digest(export.encoded({"tool": original["tool"],
+                                                                      "key": original["arguments"]["request_key"]}))}
+    bind_process(process, owner, request_raw)
+    report = {"schema": "hia-agent-worker-report-v1", "complete": True, "tool": original["tool"],
+        "request_sha256": request["request_sha256"], "profile_sha256": request["profile_sha256"],
+        **pins, "response": deepcopy(original["response"])}
+    return original, config, pins, owner, request_raw, process, report
+
+
+def bind_process(process, owner, request_raw):
+    binding = {key: process[key] for key in ("args", "cpu_quota_percent", "cwd", "env", "executable",
+                                           "memory_max_bytes", "nice", "timeout_seconds")}
+    binding.update(host="loopback", stdin=request_raw.decode())
+    process["request_digest"] = owner["request_digest"] = export.digest(export.encoded(binding))
+
+
+def check_worker(data):
+    original, config, pins, owner, request_raw, process, report = data
+    return export.validate_worker_binding(original, config, pins, owner, request_raw,
+                                          export.wire(process), export.wire(report))
+
+
+def owner_metadata():
+    command = ["/usr/bin/python3.14", "-I", "-B", "/qualification/producer.py", "--produce-target"]
+    arguments = {"command": command, "cwd": Path("/qualification"), "environment": {"LANG": "C.UTF-8"},
+        "stdout_path": Path("/qualification/stdout.json"), "stderr_path": Path("/qualification/stderr.log"),
+        "receipt_path": Path("/qualification/owner.json"), "implementation_sha256": "a" * 64}
+    request = {"schema": "hepta.hia.selfhost-process-owner.v1", "command": command,
+        "cwd": str(arguments["cwd"]), "env": arguments["environment"],
+        "stdout_path": str(arguments["stdout_path"]), "stderr_path": str(arguments["stderr_path"]),
+        "receipt_path": str(arguments["receipt_path"]), "implementation_sha256": "a" * 64,
+        "qualification_seconds": 180, "cleanup_seconds": 3, "started_ns": 1000000000,
+        "deadline_ns": 181000000000, "parent_pid": 123}
+    request_raw = export.wire(request)
+    receipt = {"schema": request["schema"], "status": "OWNED_PROCESS_COMPLETED", "returncode": 0,
+        "timed_out": False, "exit_observed_before_deadline": True, "qualification_seconds": 180,
+        "cleanup_seconds": 3, "supervisor_pid": 456, "request_sha256": export.digest(request_raw),
+        "implementation_sha256": "a" * 64,
+        "cleanup": {"complete": True, "leader_reaped": True, "observed_echild": True}}
+    return request, receipt, arguments
+
+
+def check_owner(request, receipt, arguments, *, supervisor_returncode=0):
+    raw = export.wire(receipt)
+    result = {**receipt, "supervisor_returncode": supervisor_returncode, "receipt_sha256": export.digest(raw)}
+    export.accept_owned_result(result, raw, export.wire(request), **arguments)
+    return result
+
+
+class OriginalWorkerMetadataControls(unittest.TestCase):
+    def test_original_byte_and_process_bindings(self):
+        data = worker_metadata()
+        checked = check_worker(data)
+        self.assertEqual(checked["stdin_sha256"], export.digest(data[4]))
+        self.assertEqual(checked["owner_id"], "original-worker")
+        self.assertEqual(checked["worker_report_sha256"], export.digest(export.wire(data[6])))
+
+    def test_reserialized_stdin_is_not_an_original_request(self):
+        data = list(worker_metadata())
+        data[4] += b" "
+        with self.assertRaisesRegex(RuntimeError, "actual worker stdin"):
+            check_worker(data)
+
+    def test_rehashed_request_cannot_replace_original_mcp_arguments(self):
+        data = list(worker_metadata())
+        request = export.document(data[4])
+        request["arguments"]["candidate"]["sha256"] = "f" * 64
+        request["request_sha256"] = export.digest(export.encoded({key: value for key, value in request.items()
+                                                                 if key != "request_sha256"}))
+        data[4] = export.wire(request)
+        with self.assertRaisesRegex(RuntimeError, "actual worker stdin"):
+            check_worker(data)
+
+    def test_different_original_owner_is_rejected(self):
+        data = worker_metadata()
+        data[3]["idempotency_key"] = "hia-agent-" + "0" * 64
+        with self.assertRaisesRegex(RuntimeError, "original ordinary Runtime owner"):
+            check_worker(data)
+
+    def test_matching_forged_process_hashes_do_not_bind_actual_stdin(self):
+        data = worker_metadata()
+        data[3]["request_digest"] = data[5]["request_digest"] = "0" * 64
+        with self.assertRaisesRegex(RuntimeError, "original Rust process request binding"):
+            check_worker(data)
+
+    def test_alternate_report_installation_or_helper_is_rejected(self):
+        for field in ("backend_sha256", "native_helpers_sha256", "complete"):
+            with self.subTest(field=field):
+                data = worker_metadata()
+                data[6][field] = False if field == "complete" else "f" * 64
+                with self.assertRaisesRegex(RuntimeError, "original complete worker stdout"):
+                    check_worker(data)
+
+    def test_cli_substitution_is_not_ordinary_mcp_worker(self):
+        data = worker_metadata()
+        data[5]["args"][4] = "hepta.cli"
+        data[3]["args"] = deepcopy(data[5]["args"])
+        bind_process(data[5], data[3], data[4])
+        with self.assertRaisesRegex(RuntimeError, "ordinary hosted Worker entry"):
+            check_worker(data)
+
+    def test_rehashed_larger_worker_limits_are_rejected(self):
+        for field, value in (("timeout_seconds", 121), ("memory_max_bytes", 2147483648),
+                             ("cpu_quota_percent", 200), ("nice", 1)):
+            with self.subTest(field=field):
+                data = worker_metadata()
+                data[5][field] = value
+                bind_process(data[5], data[3], data[4])
+                with self.assertRaisesRegex(RuntimeError, "original resource limits"):
+                    check_worker(data)
+
+    def test_stdin_must_be_the_actual_owner_file(self):
+        data = worker_metadata()
+        data[5]["stdin_path"] = "/qualification/retained-copy/stdin.bin"
+        with self.assertRaisesRegex(RuntimeError, "same-host worker directory"):
+            check_worker(data)
+
+    def test_different_selected_manifest_is_rejected(self):
+        data = worker_metadata()
+        args = data[5]["args"]
+        args[args.index("--hosted-scalar-object-packet-manifest") + 1] = "/qualification/replacement/manifest.json"
+        data[3]["args"] = deepcopy(args)
+        bind_process(data[5], data[3], data[4])
+        with self.assertRaisesRegex(RuntimeError, "six-owner Core-only selection"):
+            check_worker(data)
+
+
+class OriginalSupervisorMetadataControls(unittest.TestCase):
+    def test_return_object_and_original_receipt_must_agree(self):
+        request, receipt, arguments = owner_metadata()
+        result = check_owner(request, receipt, arguments)
+        result["supervisor_pid"] += 1
+        with self.assertRaisesRegex(RuntimeError, "original supervisor receipt"):
+            export.accept_owned_result(result, export.wire(receipt), export.wire(request), **arguments)
+
+    def test_original_180_3_terminal_and_echild_are_mandatory(self):
+        changes = [("status", "OWNER_FAILED"), ("returncode", 1), ("returncode", False),
+            ("timed_out", True), ("exit_observed_before_deadline", False),
+            ("qualification_seconds", 181), ("cleanup_seconds", 4),
+            ("cleanup.complete", False), ("cleanup.leader_reaped", False), ("cleanup.observed_echild", False)]
+        for field, value in changes:
+            with self.subTest(field=field, value=value):
+                request, receipt, arguments = owner_metadata()
+                if field.startswith("cleanup."):
+                    receipt["cleanup"][field.split(".")[1]] = value
+                else:
+                    receipt[field] = value
+                with self.assertRaisesRegex(RuntimeError, "original 180/3 producer owner"):
+                    check_owner(request, receipt, arguments)
+
+    def test_actual_supervisor_exit_is_mandatory(self):
+        for code in (1, False, None):
+            with self.subTest(code=code):
+                with self.assertRaisesRegex(RuntimeError, "original 180/3 producer owner"):
+                    check_owner(*owner_metadata(), supervisor_returncode=code)
+
+    def test_rehashed_other_command_or_deadline_cannot_supply_an_anchor(self):
+        for field, value in (("command", ["/usr/bin/true"]), ("deadline_ns", 182000000000)):
+            with self.subTest(field=field):
+                request, receipt, arguments = owner_metadata()
+                request[field] = value
+                receipt["request_sha256"] = export.digest(export.wire(request))
+                with self.assertRaisesRegex(RuntimeError, "original producer command"):
+                    check_owner(request, receipt, arguments)
+
+
+class RetainedByteControls(unittest.TestCase):
+    def test_actual_equal_canonical_readbacks_share_one_file(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            raw = b'{"metadata_only":1}\n'
+            first = export.retain_canonical(root, raw)
+            inode = (root / first["path"]).stat().st_ino
+            second = export.retain_canonical(root, bytes(bytearray(raw)))
+            self.assertEqual(first, second)
+            self.assertEqual((root / second["path"]).stat().st_ino, inode)
+            different = export.retain_canonical(root, b'{"metadata_only":2}\n')
+            self.assertNotEqual(first["path"], different["path"])
+            self.assertEqual(len(list((root / "canonical").iterdir())), 2)
+
+    def test_changed_original_canonical_cannot_be_reused(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            row = export.retain_canonical(root, b"original\n")
+            (root / row["path"]).write_bytes(b"changed!\n")
+            with self.assertRaisesRegex(RuntimeError, "fixed portable input bytes changed"):
+                export.retain_canonical(root, b"original\n")
+
+    def test_symlink_and_hardlink_cannot_be_retained_originals(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            original, link = root / "original", root / "link"
+            export.create_file(original, b"original\n")
+            link.symlink_to(original)
+            with self.assertRaisesRegex(RuntimeError, "canonical nonsymlink"):
+                export.read_original(link)
+            link.unlink()
+            link.hardlink_to(original)
+            with self.assertRaisesRegex(RuntimeError, "owned bounded ordinary"):
+                export.read_original(original)
+
+    def test_runtime_build_alias_keeps_complete_original_byte_binding(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            original, alias = root / "runtime-build", root / "build-alias"
+            raw = b"metadata-only build output\n"
+            export.create_file(original, raw)
+            alias.hardlink_to(original)
+            self.assertEqual(export.runtime_binary_digest(original), export.digest(raw))
+            alias.write_bytes(b"changed build output\n")
+            self.assertNotEqual(export.runtime_binary_digest(original), export.digest(raw))
+            with self.assertRaisesRegex(RuntimeError, "owned bounded ordinary"):
+                export.read_original(original)
+
+    def test_bundle_paths_and_original_size_bound_are_fixed(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for name, raw in (("../elsewhere", b"x"), ("/absolute", b"x"), ("member", b""),
+                              ("too-large", b"x" * ((8 << 20) + 1))):
+                with self.subTest(name=name), self.assertRaisesRegex(RuntimeError, "closed bounded portable"):
+                    export.put_bundle(root, name, raw)
+            self.assertEqual(list(root.iterdir()), [])
+
+    def test_duplicate_json_never_disappears_during_parsing(self):
+        with self.assertRaisesRegex(RuntimeError, "duplicate JSON key"):
+            export.document(b'{"request_sha256":"first","request_sha256":"second"}')
+
+
+class FullSourceControls(unittest.TestCase):
+    def check_snapshot(self, root, content):
+        commit, tree = "1" * 40, "2" * 40
+        blob = sha1(b"blob " + str(len(content)).encode() + b"\0" + content).hexdigest()
+        entries = ("100644 blob " + blob + "\ttracked.py\0").encode()
+        def git(argv, **_kwargs):
+            if "ls-tree" in argv:
+                return entries
+            return (tree if argv[-1] == "HEAD^{tree}" else commit) + "\n"
+        with patch.object(export.subprocess, "check_output", side_effect=git):
+            return export.full_source_manifest(root, commit)
+
+    def test_full_source_records_actual_file_denominator_and_bytes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root, raw = Path(temporary), b"VALUE = 1\n"
+            export.create_file(root / "tracked.py", raw)
+            identity, records = self.check_snapshot(root, raw)
+            self.assertEqual(identity["files"], 1)
+            self.assertEqual(identity["bytes"], len(raw))
+            self.assertEqual(records["tracked.py"]["sha256"], export.digest(raw))
+
+    def test_unchanged_git_metadata_does_not_hide_actual_source_edits(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root, raw = Path(temporary), b"VALUE = 1\n"
+            export.create_file(root / "tracked.py", b"VALUE = 2\n")
+            with self.assertRaisesRegex(RuntimeError, "actual source differs from Git"):
+                self.check_snapshot(root, raw)
+
+    def test_unchanged_bytes_do_not_hide_source_mode_changes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root, raw = Path(temporary), b"VALUE = 1\n"
+            export.create_file(root / "tracked.py", raw)
+            (root / "tracked.py").chmod(0o700)
+            with self.assertRaisesRegex(RuntimeError, "actual source differs from Git"):
+                self.check_snapshot(root, raw)
+
+    def test_empty_tracked_sources_are_included_in_full_manifest(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            export.create_file(root / "tracked.py", b"")
+            identity, records = self.check_snapshot(root, b"")
+            self.assertEqual(identity["files"], 1)
+            self.assertEqual(records["tracked.py"]["size"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
