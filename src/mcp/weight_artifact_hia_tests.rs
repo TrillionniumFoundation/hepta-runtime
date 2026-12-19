@@ -164,7 +164,8 @@ pub(super) fn qualification_image() -> Result<NativeTransform> {
 		bail!("native qualification image changed");
 	}
 	let name = CString::new("hepta-weight-hia-qualification")?;
-	let fd = unsafe { libc::memfd_create(name.as_ptr(), libc::MFD_CLOEXEC | libc::MFD_ALLOW_SEALING) };
+	let fd =
+		unsafe { libc::memfd_create(name.as_ptr(), libc::MFD_CLOEXEC | libc::MFD_ALLOW_SEALING) };
 	if fd < 0 {
 		return Err(std::io::Error::last_os_error().into());
 	}

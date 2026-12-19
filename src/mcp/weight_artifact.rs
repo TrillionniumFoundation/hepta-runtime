@@ -237,9 +237,11 @@ async fn transform_changes_with_backend(
 	selected: Option<&hia::NativeTransform>,
 ) -> Result<(String, String, u64)> {
 	match selected {
-		Some(native) => native
-			.transform(input, output, changes, source_size_bytes)
-			.await,
+		Some(native) => {
+			native
+				.transform(input, output, changes, source_size_bytes)
+				.await
+		}
 		None => transform_changes(input, output, changes, source_size_bytes).await,
 	}
 }

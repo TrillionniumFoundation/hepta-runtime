@@ -581,8 +581,14 @@ async fn apply_with_roots_backend(
 		)
 		.await?;
 		let mut output = create_private(&stage.join("model.safetensors")).await?;
-		let (source_sha, target_sha, changed) =
-			transform_changes_with_backend(&mut source, Some(&mut output), &changes, before.len(), selected).await?;
+		let (source_sha, target_sha, changed) = transform_changes_with_backend(
+			&mut source,
+			Some(&mut output),
+			&changes,
+			before.len(),
+			selected,
+		)
+		.await?;
 		unchanged(&before, &source.metadata().await?)?;
 		if source_sha != manifest.request.expected_sha256
 			|| target_sha != manifest.target_sha256
@@ -609,8 +615,7 @@ async fn apply_with_roots_backend(
 	write_record(&journal, "outcome.json", &outcome).await?;
 	boundary(Boundary::Completed, interrupt).await?;
 	unchanged(&before, &source.metadata().await?)?;
-	let mut receipt =
-		json!({"schema":"hepta.weight.native-cohort-receipt.v1","artifact_id":saved.artifact_id,
+	let mut receipt = json!({"schema":"hepta.weight.native-cohort-receipt.v1","artifact_id":saved.artifact_id,
 		"artifact_path":destination.join("model.safetensors"),"manifest_path":destination.join("manifest.json"),
 		"journal_path":journal,"source_sha256":saved.request.expected_sha256,"sha256":saved.target_sha256,
 		"changed_bytes":saved.changed_bytes,"members":saved.patches.len(),"global_budget":saved.global_budget,

@@ -634,29 +634,66 @@ async fn actual_hia_cohort_matches_original_owner_and_exact_inverse() {
 	let rust_state = temp.path().join("rust-state");
 	let hia_state = temp.path().join("state");
 	let reference = apply_with_roots(
-		params.clone(), &roots, &rust_state, None, None, Boundary::None,
-	).await.unwrap();
+		params.clone(),
+		&roots,
+		&rust_state,
+		None,
+		None,
+		Boundary::None,
+	)
+	.await
+	.unwrap();
 	let actual = apply_with_roots_backend(
-		params.clone(), &roots, &hia_state, None, None, Boundary::None, Some(&selected),
-	).await.unwrap();
+		params.clone(),
+		&roots,
+		&hia_state,
+		None,
+		None,
+		Boundary::None,
+		Some(&selected),
+	)
+	.await
+	.unwrap();
 	assert_eq!(actual["artifact_id"], reference["artifact_id"]);
 	assert_eq!(actual["sha256"], reference["sha256"]);
 	assert_eq!(actual["changed_bytes"], reference["changed_bytes"]);
 	assert_eq!(actual["global_budget"], reference["global_budget"]);
 	assert_eq!(
-		tokio::fs::read(actual["artifact_path"].as_str().unwrap()).await.unwrap(),
-		tokio::fs::read(reference["artifact_path"].as_str().unwrap()).await.unwrap()
+		tokio::fs::read(actual["artifact_path"].as_str().unwrap())
+			.await
+			.unwrap(),
+		tokio::fs::read(reference["artifact_path"].as_str().unwrap())
+			.await
+			.unwrap()
 	);
-	assert_eq!(actual["transform_backend"], serde_json::to_value(selected.binding()).unwrap());
+	assert_eq!(
+		actual["transform_backend"],
+		serde_json::to_value(selected.binding()).unwrap()
+	);
 	let repeated = apply_with_roots_backend(
-		params.clone(), &roots, &hia_state, None, None, Boundary::None, Some(&selected),
-	).await.unwrap();
+		params.clone(),
+		&roots,
+		&hia_state,
+		None,
+		None,
+		Boundary::None,
+		Some(&selected),
+	)
+	.await
+	.unwrap();
 	assert_eq!(repeated["reused"], true);
 	// Removing the selected image changes the original request commitment.
 	// Even equal candidate bytes must not silently reuse a native intent.
 	assert!(apply_with_roots(
-		params.clone(), &roots, &hia_state, None, None, Boundary::None,
-	).await.is_err());
+		params.clone(),
+		&roots,
+		&hia_state,
+		None,
+		None,
+		Boundary::None,
+	)
+	.await
+	.is_err());
 	let restored = restore_with_state_backend(
 		RestoreCohortParams {
 			request_id: key(21),
@@ -664,9 +701,13 @@ async fn actual_hia_cohort_matches_original_owner_and_exact_inverse() {
 		},
 		&hia_state,
 		Some(&selected),
-	).await.unwrap();
+	)
+	.await
+	.unwrap();
 	assert_eq!(
-		tokio::fs::read(restored["artifact_path"].as_str().unwrap()).await.unwrap(),
+		tokio::fs::read(restored["artifact_path"].as_str().unwrap())
+			.await
+			.unwrap(),
 		encoded()
 	);
 	assert_eq!(restored["sha256"], params.expected_sha256);
@@ -684,22 +725,51 @@ async fn actual_hia_cohort_keeps_all_original_durable_boundaries() {
 		.await
 		.unwrap()
 		.unwrap();
-	for boundary in [Boundary::Intent, Boundary::Staged, Boundary::Published, Boundary::Completed] {
+	for boundary in [
+		Boundary::Intent,
+		Boundary::Staged,
+		Boundary::Published,
+		Boundary::Completed,
+	] {
 		let (temp, params) = fixture().await;
 		let roots = [temp.path().to_owned()];
 		let state = temp.path().join("state");
 		assert!(apply_with_roots_backend(
-			params.clone(), &roots, &state, None, None, boundary, Some(&selected),
-		).await.is_err());
+			params.clone(),
+			&roots,
+			&state,
+			None,
+			None,
+			boundary,
+			Some(&selected),
+		)
+		.await
+		.is_err());
 		let actual = apply_with_roots_backend(
-			params.clone(), &roots, &state, None, None, Boundary::None, Some(&selected),
-		).await.unwrap();
+			params.clone(),
+			&roots,
+			&state,
+			None,
+			None,
+			Boundary::None,
+			Some(&selected),
+		)
+		.await
+		.unwrap();
 		assert_eq!(actual["all_members_verified"], true);
 		assert_eq!(published_count(&temp).await, 1);
 		assert_eq!(tokio::fs::read(&params.path).await.unwrap(), encoded());
 		let repeated = apply_with_roots_backend(
-			params, &roots, &state, None, None, Boundary::None, Some(&selected),
-		).await.unwrap();
+			params,
+			&roots,
+			&state,
+			None,
+			None,
+			Boundary::None,
+			Some(&selected),
+		)
+		.await
+		.unwrap();
 		assert_eq!(repeated["reused"], true);
 		assert_eq!(actual["artifact_id"], repeated["artifact_id"]);
 	}
@@ -718,11 +788,14 @@ async fn actual_hia_cohort_keeps_mixed_dtypes_and_rejects_whole_group() {
 		"f32":{"dtype":"F32","shape":[1],"data_offsets":[0,4]},
 		"f16":{"dtype":"F16","shape":[1],"data_offsets":[4,6]},
 		"bf16":{"dtype":"BF16","shape":[1],"data_offsets":[6,8]}
-	})).unwrap();
-	while !header.len().is_multiple_of(8) { header.push(b' '); }
+	}))
+	.unwrap();
+	while !header.len().is_multiple_of(8) {
+		header.push(b' ');
+	}
 	let mut bytes = (header.len() as u64).to_le_bytes().to_vec();
 	bytes.extend(header);
-	bytes.extend([0,0,128,63,0,60,128,63]);
+	bytes.extend([0, 0, 128, 63, 0, 60, 128, 63]);
 	let path = temp.path().join("mixed.safetensors");
 	tokio::fs::write(&path, &bytes).await.unwrap();
 	let mut params = parameters(&path, &bytes);
@@ -732,18 +805,31 @@ async fn actual_hia_cohort_keeps_mixed_dtypes_and_rejects_whole_group() {
 		("f32", "0000803f", "00000040"),
 		("f16", "003c", "0040"),
 		("bf16", "803f", "0040"),
-	].into_iter().map(|(name, before, after)| Member {
+	]
+	.into_iter()
+	.map(|(name, before, after)| Member {
 		tensor_name: name.into(),
 		edits: vec![ExactElementEdit {
-			index: 0, expected_hex: before.into(), replacement_hex: after.into(),
+			index: 0,
+			expected_hex: before.into(),
+			replacement_hex: after.into(),
 		}],
 		maximum_update_l2_norm: 1.,
-	}).collect();
+	})
+	.collect();
 	let roots = [temp.path().to_owned()];
 	let state = temp.path().join("state");
 	let good = apply_with_roots_backend(
-		params.clone(), &roots, &state, None, None, Boundary::None, Some(&selected),
-	).await.unwrap();
+		params.clone(),
+		&roots,
+		&state,
+		None,
+		None,
+		Boundary::None,
+		Some(&selected),
+	)
+	.await
+	.unwrap();
 	assert_eq!(good["members"], 3);
 	let inverse = restore_with_state_backend(
 		RestoreCohortParams {
@@ -752,22 +838,45 @@ async fn actual_hia_cohort_keeps_mixed_dtypes_and_rejects_whole_group() {
 		},
 		&state,
 		Some(&selected),
-	).await.unwrap();
+	)
+	.await
+	.unwrap();
 	assert_eq!(
-		tokio::fs::read(inverse["artifact_path"].as_str().unwrap()).await.unwrap(), bytes
+		tokio::fs::read(inverse["artifact_path"].as_str().unwrap())
+			.await
+			.unwrap(),
+		bytes
 	);
 	let mut bad = params.clone();
 	bad.request_id = key(32);
 	bad.members[0].edits[0].expected_hex = "0100803f".into();
 	assert!(apply_with_roots_backend(
-		bad, &roots, &state, None, None, Boundary::None, Some(&selected),
-	).await.is_err());
+		bad,
+		&roots,
+		&state,
+		None,
+		None,
+		Boundary::None,
+		Some(&selected),
+	)
+	.await
+	.is_err());
 	let mut over_budget = params.clone();
 	over_budget.request_id = key(33);
 	over_budget.maximum_update_l2_norm = 1.5;
 	assert!(apply_with_roots_backend(
-		over_budget, &roots, &state, None, None, Boundary::None, Some(&selected),
-	).await.unwrap_err().to_string().contains("global"));
+		over_budget,
+		&roots,
+		&state,
+		None,
+		None,
+		Boundary::None,
+		Some(&selected),
+	)
+	.await
+	.unwrap_err()
+	.to_string()
+	.contains("global"));
 	assert_eq!(published_count(&temp).await, 2);
 	assert_eq!(tokio::fs::read(&params.path).await.unwrap(), bytes);
 }

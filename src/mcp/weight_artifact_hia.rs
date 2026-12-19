@@ -98,12 +98,7 @@ impl NativeTransform {
 		&self.binding
 	}
 
-	fn apply_window(
-		&self,
-		plan: &[u8],
-		window: &mut [u8],
-		changes: &[ByteChange],
-	) -> Result<u64> {
+	fn apply_window(&self, plan: &[u8], window: &mut [u8], changes: &[ByteChange]) -> Result<u64> {
 		self.binding.validate()?;
 		self.lease.check(&self.binding)?;
 		let mut receipt = [0xa5_u8; 64];
@@ -199,11 +194,9 @@ fn word(bytes: &[u8], offset: usize) -> Result<u64> {
 	let value = bytes
 		.get(offset..offset + 8)
 		.ok_or_else(|| anyhow!("short HIA checkpoint word"))?;
-	Ok(u64::from_le_bytes(
-		value
-			.try_into()
-			.map_err(|_| anyhow!("invalid HIA checkpoint word extent"))?,
-	))
+	Ok(u64::from_le_bytes(value.try_into().map_err(|_| {
+		anyhow!("invalid HIA checkpoint word extent")
+	})?))
 }
 
 fn frame(changes: &[ByteChange], source_size_bytes: u64) -> Result<Vec<u8>> {
