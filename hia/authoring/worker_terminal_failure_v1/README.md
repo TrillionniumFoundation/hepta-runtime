@@ -27,6 +27,17 @@ summaries may be bounded, but the original streams remain retained. A present
 `worker-release-launch-diagnostic.json` is linked by its original digest; it is
 read-only evidence and does not convert failed sealed execution into a pass.
 
+If an original unit exits before its loaded properties can be captured, the
+qualification still fails. The failure path independently retains up to seven
+original private files, bounded to one MiB each, including the request, entry,
+cgroup origin, launch diagnostic, terminal, witness and child record. Every
+retained byte stream has a separate filename, byte count and SHA-256 digest.
+Missing files, unsafe custody, concurrent change and retention failures remain
+explicitly unavailable; malformed JSON retains its exact bytes with a decode
+error. These later observations grant neither execution qualification nor
+lease authority. A journal observation failure is recorded separately and
+does not replace the first qualification error.
+
 The optional selection remains `same-boot-native-terminal-development-v1`.
 The existing successful terminal route, current source producer, original
 request ownership and complete `FrozenOwner` identity remain in force.

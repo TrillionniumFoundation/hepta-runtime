@@ -1,0 +1,392 @@
+# Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
+"""Recovered real-filesystem controls and current-launcher compatibility.
+
+The historical archive is immutable input. Only its four test inputs are read;
+the historical deployment/build scripts are never executed. Every launcher
+uses a temporary owner and a systemd-run shim which refuses all dispatch.
+"""
+from pathlib import Path
+import base64
+import hashlib
+import io
+import json
+import os
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+import types
+import unittest
+
+
+ARCHIVE_SHA = "65bfc0b02f7cdd9d0ca7774d3c474566132179b14713f64e7b72742b678a41f5"
+LEGACY_START_SHA = "b4a01e3fb1f7f24b174948d804dab7857e339900d36f29436e1023750166c2ec"
+CURRENT_START_SHA = "56faef6410ed49b4a9b96af6ef7617b17627c0f1f7cd1929bce72dfd8706e40e"
+CLOSURE_SHA = "b4101151e5e7a6ddba79cfd8e87746d79cc47c010a0c3b28e06edb46b4adb63e"
+PROFILE = {
+    "retirement_profile": "hepta.launch-retirement-qualified-helpers.v2",
+    "qualified_current_start_helper_sha256": CURRENT_START_SHA,
+    "qualified_legacy_start_helper_sha256": LEGACY_START_SHA,
+    "qualified_current_start_closure_sha256": CLOSURE_SHA,
+}
+INPUTS = {
+    "inputs/installed/source/src/mcp/runtime/jobs.rs":
+        "be63d9bb9aabd49229ec36cf1b97fa302369322edb85128ff750145f90e89440",
+    "inputs/candidate_v2/src/mcp/runtime/jobs.rs":
+        "b66cc894bea7d9155a905df770bd2bb6fc36727a7d3e1a058f3c4fb6d49cc040",
+    "inputs/candidate_v2/src/mcp/runtime/launch_retirement.py":
+        "eaabdc3065ec4650625ff375bbcf9683d16357a42a40f257109d60f3bfe031ef",
+    "inputs/test_retirement_v2.py":
+        "a6c9355669db6d55ab8678bdb4f96f37d445f1b83709815504a98f906c6167fd",
+}
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def current_query(original):
+    result = dict(original)
+    result.pop("old_start_helper_sha256")
+    result.update(PROFILE)
+    return result
+
+
+def recovered_module(root, name):
+    path = root / "inputs/test_retirement_v2.py"
+    module = types.ModuleType(name)
+    module.__file__ = str(path)
+    # __name__ is not __main__: execute the unmodified test definitions only.
+    exec(compile(path.read_bytes(), str(path), "exec"), module.__dict__)
+    return module
+
+
+def run_suite(label, case, result_class, reports):
+    class DiagnosticResult(result_class):
+        def addFailure(self, test, error):
+            super().addFailure(test, error)
+            # Preserve original child diagnostics when a real barrier fails.
+            # Neither its deadline nor its assertions are changed or retried.
+            fixture = getattr(test, "f", None)
+            for child in getattr(fixture, "children", ()):
+                status = child.poll()
+                self.stream.writeln("original fixture child returncode=" + repr(status))
+                if status is not None:
+                    output, diagnostic = child.communicate(timeout=1)
+                    self.stream.writeln("original child stdout=" + repr(output))
+                    self.stream.writeln("original child stderr=" + repr(diagnostic))
+
+    stream = io.StringIO()
+    begin = time.monotonic()
+    result = unittest.TextTestRunner(stream=stream, verbosity=2,
+                                    resultclass=DiagnosticResult).run(
+        unittest.defaultTestLoader.loadTestsFromTestCase(case))
+    sys.stderr.write(label + "\n" + stream.getvalue())
+    report = {"suite": label, "methods": result.testsRun,
+              "subtests": result.successful_subtests,
+              "failures": len(result.failures), "errors": len(result.errors),
+              "skips": len(result.skipped), "passed": result.wasSuccessful(),
+              "wall_seconds": time.monotonic() - begin,
+              "log_sha256": sha(stream.getvalue().encode())}
+    reports.append(report)
+    return report
+
+
+def main():
+    payload = json.load(sys.stdin)
+    assert payload["schema"] == "hepta.retirement-controls-input.v2"
+    archive_raw = base64.b64decode(payload["archive_base64"], validate=True)
+    assert sha(archive_raw) == ARCHIVE_SHA
+    sources = payload["compiled_sources"]
+    assert set(sources) == {"capture", "custody", "directory", "native", "protocol",
+                            "start", "terminal", "worker_entry", "worker_terminal"}
+    digest = hashlib.sha256(b"hepta.launch-retirement-compiled-closure.v2\0")
+    for name, source in sorted(sources.items()):
+        for raw in (name.encode(), source.encode()):
+            digest.update(len(raw).to_bytes(8, "big"))
+            digest.update(raw)
+    assert digest.hexdigest() == CLOSURE_SHA
+    assert sha(sources["start"].encode()) == CURRENT_START_SHA
+    reports = []
+    with tempfile.TemporaryDirectory(prefix="hepta-retirement-qualification-") as temporary:
+        # macOS's default /var TMPDIR is a symlink. The original build also
+        # supplied a canonical private TMPDIR; no directory check is relaxed.
+        root = Path(temporary).resolve(strict=True)
+        fixture_tmp = root / "fixture_tmp"
+        fixture_tmp.mkdir(mode=0o700)
+        tempfile.tempdir = str(fixture_tmp)
+        os.environ["TMPDIR"] = str(fixture_tmp)
+        with tarfile.open(fileobj=io.BytesIO(archive_raw), mode="r:xz") as archive:
+            for name, expected in INPUTS.items():
+                member = archive.getmember(name)
+                assert member.isfile() and 0 < member.size < 1 << 20
+                raw = archive.extractfile(member).read()
+                assert len(raw) == member.size and sha(raw) == expected
+                path = root / name
+                path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                path.write_bytes(raw)
+
+        baseline = recovered_module(root, "recovered_original_retirement_controls")
+        assert sha(baseline.OLD_START.encode()) == LEGACY_START_SHA
+        assert baseline.PRIVATE_RAW == sources["directory"]
+        # Preserve the original CLI entry as well as all test definitions.
+        # Its report/log are the new run's original files, never a synthetic
+        # replacement assembled from the candidate helper's results.
+        original_run = subprocess.run(
+            [sys.executable, str(root / "inputs/test_retirement_v2.py")],
+            cwd=root, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, timeout=90)
+        original_report = json.loads((root / "inputs/OFFLINE_RETIREMENT_V2.json").read_bytes())
+        original_log = (root / "inputs/OFFLINE_RETIREMENT_V2.log").read_bytes()
+        assert sha(original_log) == original_report["log_sha256"]
+        assert json.loads(original_run.stdout) == original_report
+        assert original_report["methods_run"] == 27
+        sys.stderr.write("recovered-original-v1-baseline\n" + original_log.decode())
+        sys.stderr.write(original_run.stderr.decode())
+        reports.append({"suite": "recovered-original-v1-baseline", "methods": 27,
+                        "subtests": original_report["successful_subtests"],
+                        "failures": original_report["failures"],
+                        "errors": original_report["errors"], "skips": original_report["skips"],
+                        "passed": original_run.returncode == 0 and original_report["all_passed"],
+                        "wall_seconds": original_report["wall_seconds"],
+                        "log_sha256": original_report["log_sha256"]})
+
+        # All 27 original methods also execute against the candidate retirement
+        # helper and its actual compiled status/read scripts. The OLD_START
+        # fixture remains the exact historical b4 bytes, never a rewritten model.
+        for version in (1, 2):
+            module = recovered_module(root, "candidate_retirement_v" + str(version))
+            original_fixture = module.Fixture
+            # Two original race controls call HELPER directly, bypassing the
+            # Fixture.retire convenience method. Bind those to the same subject.
+            module.HELPER = payload["helper"]
+
+            class CandidateFixture(original_fixture):
+                def __init__(self):
+                    super().__init__()
+                    if version == 2:
+                        self.query = current_query(self.query)
+
+                def retire(self, query=None, hook=""):
+                    code = module.PRIVATE + "\n" + payload["helper"] + "\n" + hook + module.ENTRY
+                    return self.run(code, query or self.query)
+
+                def observe(self, kind="status", extra=None, hook=""):
+                    query = {key: self.query[key]
+                             for key in ("job_id", "job_dir", "unit", "request_digest")}
+                    query.update(extra or {})
+                    if hook:
+                        # Original fault controls insert a hook before the
+                        # bound observation. The normal path uses the exact
+                        # script emitted by the current Rust wrapper.
+                        code = module.PRIVATE + "\n" + payload["helper"] + "\n"
+                        code += "_RETIREMENT_OBSERVATION_KIND=" + repr(kind) + "\n" + hook + "\n"
+                        code += payload["bound"] + "\n" + payload[kind]
+                    else:
+                        code = payload[kind + "_script"]
+                    return self.run(code, query)
+
+            module.Fixture = CandidateFixture
+            # BOUND/CANCEL controls must be the actual current production
+            # constants. They are unchanged from the recovered counterpart.
+            assert module.constant(module.NEW, "BOUND_OBSERVATION_CODE") == payload["bound"]
+            assert module.constant(module.NEW, "CANCEL_CODE") == payload["cancel"]
+            run_suite("candidate-v" + str(version) + "-with-exact-legacy-start",
+                      module.RetirementControls, module.Result, reports)
+            assert reports[-1]["methods"] == 27
+
+        original_fixture = baseline.Fixture
+
+        class CurrentControls(unittest.TestCase):
+            good = baseline.RetirementControls.good
+            refused = baseline.RetirementControls.refused
+            assert_no_backend = baseline.RetirementControls.assert_no_backend
+
+            def setUp(self):
+                self.f = original_fixture()
+                self.addCleanup(self.f.cleanup)
+                self.legacy_query = dict(self.f.query)
+                self.query = current_query(self.f.query)
+
+            def retire(self, query=None, hook=""):
+                if hook:
+                    code = baseline.PRIVATE + "\n" + payload["helper"] + "\n" + hook + baseline.ENTRY
+                else:
+                    code = payload["management_script"]
+                return self.f.run(code, query or self.query)
+
+            def observe(self, kind):
+                query = {key: self.query[key]
+                         for key in ("job_id", "job_dir", "unit", "request_digest")}
+                return self.f.run(payload[kind + "_script"], query)
+
+            def assert_fence_refusal(self, result, before):
+                self.refused(result)
+                self.assertIn("prior or uncertain job artifacts exist without request binding", result.stderr)
+                self.assertEqual((self.f.job / "launch.json").read_bytes(), before)
+                self.assertEqual({p.name for p in self.f.job.iterdir()}, {"launch.lock", "launch.json"})
+                self.assert_no_backend()
+
+            def test_existing_v1_current_read_and_same_identity_resync_keep_bytes_and_inode(self):
+                first = self.good(self.f.retire())
+                path = self.f.job / "launch.json"
+                before, identity = path.read_bytes(), (path.stat().st_dev, path.stat().st_ino)
+                for kind in ("status", "read"):
+                    value = self.good(self.observe(kind))
+                    self.assertEqual(value["schema"], "hepta.process-retire-unobserved-result.v1")
+                    self.assertEqual(value["old_start_helper_sha256"], LEGACY_START_SHA)
+                    self.assertEqual(value["authority_scope"], "current_fence_only")
+                    self.assertFalse(value["retirement_publication_confirmed"])
+                    self.assertFalse(value["historical_output_available"])
+                reused = self.good(self.retire())
+                self.assertEqual(reused["schema"], first["schema"])
+                self.assertTrue(reused["reused_retirement"])
+                self.assertTrue(reused["retirement_publication_confirmed"])
+                self.assertEqual(reused["fence_sha256"], first["fence_sha256"])
+                self.assertEqual(path.read_bytes(), before)
+                self.assertEqual((path.stat().st_dev, path.stat().st_ino), identity)
+                self.assert_fence_refusal(self.f.run(payload["start_script"], self.f.old_query), before)
+
+            def test_new_v2_has_only_qualified_consumer_identities_and_blocks_both_exact_starts(self):
+                value = self.good(self.retire())
+                before = (self.f.job / "launch.json").read_bytes()
+                fence = json.loads(before)
+                self.assertEqual(fence["schema"], "hepta.remote-launch-retirement.v2")
+                self.assertEqual(value["schema"], "hepta.process-retire-unobserved-result.v2")
+                for key, expected in PROFILE.items():
+                    self.assertEqual(fence[key], expected)
+                    self.assertEqual(value[key], expected)
+                self.assertNotIn("old_start_helper_sha256", fence)
+                self.assertNotIn("historical_start_helper_sha256", fence)
+                self.assertEqual(value["historical_execution_outcome"], "unknown")
+                self.assert_fence_refusal(self.f.late_start(), before)
+                self.assert_fence_refusal(self.f.run(payload["start_script"], self.f.old_query), before)
+
+            def test_current_compiled_terminal_setup_has_no_workload_effect_before_fence(self):
+                self.good(self.retire())
+                before = (self.f.job / "launch.json").read_bytes()
+                query = dict(self.f.old_query)
+                query["hia_worker_terminal"] = {}
+                query["hia_worker_terminal_sources"] = {
+                    key: sources[key] for key in ("protocol", "native", "capture", "terminal", "directory", "custody")}
+                # Running the actual frozen closure under the audit hook proves
+                # the refusal was reached without a fork, keeper, socket, or
+                # workload-file write. Imports and definition-time allocations
+                # are allowed; no alternate implementation is substituted.
+                guard = '''import sys,os
+sys.dont_write_bytecode=True
+def retirement_no_workload_effect(event,args):
+    if event in ("subprocess.Popen","os.fork","os.exec","os.posix_spawn","socket.__new__"):
+        raise AssertionError("workload effect before fence: "+event)
+    if event=="open":
+        name,mode,flags=args
+        if flags & (os.O_CREAT|os.O_TRUNC|os.O_WRONLY|os.O_RDWR):
+            original_lock = str(name)=="launch.lock"
+            if isinstance(name,int) and name==globals().get("lock_fd"):
+                held=os.fstat(name)
+                live=os.stat("launch.lock",follow_symlinks=False)
+                original_lock=(held.st_dev,held.st_ino)==(live.st_dev,live.st_ino)
+            if not original_lock:
+                raise AssertionError("workload file write before fence: "+str(name))
+sys.addaudithook(retirement_no_workload_effect)
+'''
+                result = self.f.run(guard + payload["start_script"], query)
+                self.assert_fence_refusal(result, before)
+
+            def test_wrong_qualification_refuses_before_creating_original_namespace(self):
+                for key in PROFILE:
+                    with self.subTest(key=key):
+                        query = dict(self.query)
+                        query[key] = "unknown"
+                        self.refused(self.retire(query))
+                        self.assertFalse(self.f.job.exists())
+                for field in ("old_start_helper_sha256", "historical_start_helper_sha256", "extra"):
+                    with self.subTest(field=field):
+                        query = dict(self.query)
+                        query[field] = LEGACY_START_SHA
+                        self.refused(self.retire(query))
+                        self.assertFalse(self.f.job.exists())
+
+            def test_current_start_wins_original_lock_management_cannot_erase_prior_artifacts(self):
+                environment = dict(self.f.environment, RETIRE_TEST_SHIM_GATE=str(self.f.release))
+                child = self.f.start(payload["start_script"], self.f.old_query, environment)
+                baseline.wait_file(self.f.ready)
+                before = (self.f.job / "request.json").read_bytes()
+                self.refused(self.retire())
+                self.assertEqual((self.f.job / "request.json").read_bytes(), before)
+                self.assertFalse((self.f.job / "launch.json").exists())
+                self.f.release.write_text("release fixture-only refusing shim")
+                stdout, _ = child.communicate(timeout=6)
+                self.assertNotEqual(child.returncode, 0)
+                self.assertEqual(stdout, "")
+
+            def test_retirement_wins_original_lock_current_start_waits_then_refuses(self):
+                ready = self.f.root / "retirement-ready"
+                release = self.f.root / "retirement-release"
+                hook = '''
+_original_open_lock=_retirement_open_lock
+def hold_original_lock(create,exclusive):
+    fd=_original_open_lock(create,exclusive)
+    pathlib.Path(%r).write_text("original launch lock held")
+    until=time.monotonic()+3
+    while not pathlib.Path(%r).exists():
+        if time.monotonic()>until:raise RuntimeError("fixture barrier expired")
+        time.sleep(0.005)
+    return fd
+_retirement_open_lock=hold_original_lock
+''' % (str(ready), str(release))
+                code = baseline.PRIVATE + "\n" + payload["helper"] + "\n" + hook + baseline.ENTRY
+                retire = self.f.start(code, self.query)
+                baseline.wait_file(ready)
+                start = self.f.start(payload["start_script"], self.f.old_query)
+                time.sleep(0.08)
+                self.assertIsNone(start.poll())
+                self.assertFalse((self.f.job / "request.json").exists())
+                self.assert_no_backend()
+                release.write_text("release original retirement lock")
+                output, error = retire.communicate(timeout=6)
+                self.assertEqual(retire.returncode, 0, error)
+                self.assertTrue(json.loads(output)["retirement_publication_confirmed"])
+                before = (self.f.job / "launch.json").read_bytes()
+                output, error = start.communicate(timeout=6)
+                self.assert_fence_refusal(subprocess.CompletedProcess([], start.returncode, output, error), before)
+
+            def test_current_no_fence_control_reaches_refusing_backend_and_is_not_silently_rejected(self):
+                result = self.f.run(payload["start_script"], self.f.old_query)
+                self.refused(result)
+                self.assertTrue(self.f.ready.exists())
+                self.assertTrue((self.f.job / "request.json").is_file())
+                self.assertEqual(json.loads((self.f.job / "launch.json").read_bytes())["backend"], "launch_failed")
+
+            def test_current_partial_fence_refuses_without_turning_crash_into_durable_ack(self):
+                result = self.retire(hook='''
+_original_write=os.write
+def crash_after_create(fd,data):
+    os._exit(91)
+os.write=crash_after_create
+''')
+                self.refused(result)
+                before = (self.f.job / "launch.json").read_bytes()
+                self.assertEqual(before, b"")
+                self.refused(self.observe("status"))
+                self.refused(self.retire())
+                self.assert_fence_refusal(self.f.run(payload["start_script"], self.f.old_query), before)
+
+        run_suite("current-compiled-launcher-compatibility", CurrentControls,
+                  baseline.Result, reports)
+        result = {"schema": "hepta.retirement-real-controls-result.v2", "suites": reports,
+                  "all_passed": all(row["passed"] and row["skips"] == 0 for row in reports),
+                  "fixture_archive_sha256": ARCHIVE_SHA,
+                  "legacy_start_sha256": LEGACY_START_SHA,
+                  "current_start_sha256": CURRENT_START_SHA,
+                  "current_closure_sha256": CLOSURE_SHA,
+                  "helper_sha256": sha(payload["helper"].encode()),
+                  "source_inputs": INPUTS,
+                  "actual_provider_or_workload_dispatches": 0}
+        print(json.dumps(result, sort_keys=True))
+        return 0 if result["all_passed"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

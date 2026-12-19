@@ -49,9 +49,14 @@ subject uses ordinary MCP:
    emitter supplies or repairs an output.
 
 Three independent MCP streams process disjoint fixture subsets. Their
-request-key namespaces differ, while their frozen Worker profile is the same
-within a target. Shared read-only discovery keys are first observed serially.
-This scheduling changes no context, Worker or process-owner deadline.
+request-key namespaces and controller state directories differ, while their
+frozen Worker profile is identical within a target. Each lane retains its
+original Runtime configuration; only `state_dir` differs from the target's
+base configuration. The remote owner directory, Worker state, six selected
+owners and resource limits stay unchanged. Runtime exclusively locks its
+controller directory, so parallel processes cannot share that directory.
+Shared read-only discovery keys are first observed serially. This scheduling
+changes no context, Worker or process-owner deadline.
 
 ## Original budgets and terminal requirements
 
@@ -79,7 +84,11 @@ inventory with the exact dispatched MCP requests, including discovery and
 readback, and uses ordinary `process_status` observations to require every
 original Worker to be `succeeded`, exit 0 and
 `terminal_publication_confirmed=true`. Each MCP Runtime process must close
-with exit 0 as well.
+with exit 0 as well. Terminal recovery then reopens each lane's exact original
+configuration and observes only that controller's original job inventory.
+It never moves a job to another controller or substitutes a new state directory
+for an unknown original owner. The retained terminal table identifies each
+owner's controller lane and binds its original durable record.
 
 ## Retained request and file custody
 
@@ -217,7 +226,10 @@ budget is preserved; this addition does not run or substitute a device gate.
 
 These standard-library controls exercise actual file custody, complete-source
 byte/mode comparisons, canonical deduplication, original request/process
-bindings and rejection of changed owner/deadline/cleanup metadata. The test
+bindings, per-lane controller recovery and rejection of changed
+owner/deadline/cleanup metadata. The controller controls reject shared state,
+cross-lane owner records, changed Worker profiles and missing original
+terminals. The test
 Worker and supervisor records are explicitly synthetic metadata. They do not
 execute an HIA component, MCP worker, solver or target instruction and do not
 produce a qualification bundle.

@@ -242,6 +242,16 @@ def runtime_configuration(*, hepta, runtime_source, output, private, inputs, ssh
             "timeout_seconds": WORKER_WALL_SECONDS, "memory_max_bytes": WORKER_MEMORY_BYTES}}
 
 
+def controller_lane_configuration(config, index):
+    require(type(index) is int and 0 <= index < LANES, "closed original controller lane required")
+    lane = deepcopy(config)
+    # Runtime owns its controller directory exclusively. Only that local owner
+    # namespace differs; the exact installed Worker profile and remote custody
+    # remain the original target's. Recovery reopens this same configuration.
+    lane["state_dir"] = str(Path(config["state_dir"]) / ("lane-%d" % index))
+    return lane
+
+
 def validate_worker_binding(original, config, pins, owner, request_raw, process_raw, report_raw):
     """Bind actual stdin/report bytes to the original durable Rust owner and call."""
     request, process, report = map(document, (request_raw, process_raw, report_raw))
@@ -495,40 +505,46 @@ def expected_owner_keys(calls, config, pins):
     return keys
 
 
-def retain_terminal_inventory(support, open_transport, config, calls, pins, output):
+def retain_terminal_inventory(support, open_transport, lanes, pins, output):
     """Confirm all original workers, including discovery/readback, actually ended."""
-    expected = expected_owner_keys(calls, config, pins)
-    paths = sorted((Path(config["state_dir"]) / "jobs").glob("*.json"))
-    originals = [(path, read_original(path)) for path in paths]
-    owners = [document(raw) for _, raw in originals]
-    require(len(owners) == len(expected) and {row["idempotency_key"] for row in owners} == expected
-            and len({row["id"] for row in owners}) == len(owners),
-            "original worker inventory differs from the exact completed MCP requests")
+    require([lane["index"] for lane in lanes] == list(range(LANES))
+            and len({lane["config"]["state_dir"] for lane in lanes}) == LANES
+            and all(lane["config"]["hia_worker"] == lanes[0]["config"]["hia_worker"] for lane in lanes),
+            "terminal recovery requires distinct original controllers and one unchanged Worker profile")
     directory = output / "original-owner-inventory"
     directory.mkdir(mode=0o700)
 
     def observe(lane):
+        index, config, calls = lane["index"], lane["config"], lane["calls"]
+        expected = expected_owner_keys(calls, config, pins)
+        paths = sorted((Path(config["state_dir"]) / "jobs").glob("*.json"))
+        originals = [(path, read_original(path)) for path in paths]
+        owners = [document(raw) for _, raw in originals]
+        require(len(owners) == len(expected) and {row["idempotency_key"] for row in owners} == expected
+                and len({row["id"] for row in owners}) == len(owners),
+                "original lane worker inventory differs from the exact completed MCP requests")
         results = []
-        with (directory / ("terminal-lane-%d.jsonl" % lane)).open("xb") as journal:
-            with open_transport() as transport:
-                for index in range(lane, len(owners), LANES):
-                    owner = owners[index]
+        with (directory / ("terminal-lane-%d.jsonl" % index)).open("xb") as journal:
+            with open_transport(index) as transport:
+                for owner, (path, raw) in zip(owners, originals):
                     status = support.generic_call(transport, "process_status",
                         {"host": "loopback", "job_id": owner["id"]}, journal)
                     require(status.get("job_id") == owner["id"] and status.get("state") == "succeeded"
                             and type(status.get("exit_code")) is int and status["exit_code"] == 0
                             and status.get("terminal_publication_confirmed") is True,
                             "an original MCP worker has no confirmed successful terminal")
-                    path, raw = originals[index]
                     require(read_original(path) == raw, "original worker identity changed during final observation")
                     create_file(directory / (owner["id"] + ".json"), raw)
-                    results.append({"owner_id": owner["id"], "owner_sha256": digest(raw), "status": status})
+                    results.append({"controller_lane": index, "owner_id": owner["id"],
+                                    "owner_sha256": digest(raw), "status": status})
             require(transport.process.returncode == 0, "terminal-observation Runtime exited unsuccessfully")
         return results
 
     with ThreadPoolExecutor(max_workers=LANES) as executor:
-        groups = list(executor.map(observe, range(LANES)))
+        groups = list(executor.map(observe, lanes))
     result = sorted((row for group in groups for row in group), key=lambda row: row["owner_id"])
+    require(len({row["owner_id"] for row in result}) == len(result),
+            "original owner identity occurs in more than one controller lane")
     create_file(directory / "terminals.json", wire(result))
     return {"workers": len(result), "original_terminals_sha256": digest(wire(result)),
             "all_original_worker_terminals_confirmed": True}
@@ -598,21 +614,38 @@ def produce_target(argv):
     require(len(workload) == 11 and sum(len(row["cases"]) for row in workload) == 868
             and len(fixture_bytes) == 22, "unchanged eleven-program portable fixture required")
     discovery_lock = Lock()
+    lanes = []
+    for index in range(LANES):
+        lane_output = output / ("lane-%d" % index)
+        lane_output.mkdir(mode=0o700)
+        lane_config = controller_lane_configuration(config, index)
+        require(not Path(lane_config["state_dir"]).exists(),
+                "each producer lane requires a new original controller namespace")
+        lane_path, lane_raw = lane_output / "runtime-config.json", wire(lane_config)
+        create_file(lane_path, lane_raw)
+        lanes.append({"index": index, "output": lane_output, "config": lane_config,
+                      "config_path": lane_path, "config_raw": lane_raw})
 
-    def open_transport():
+    def open_transport(index):
+        selected = lanes[index]
+        require(read_original(selected["config_path"]) == selected["config_raw"],
+                "original lane Runtime configuration changed before opening or recovery")
         return MCPStdio([str(runtime), "mcp", "--path", str(output),
-                         "--runtime-config", request["config_path"]],
+                         "--runtime-config", str(selected["config_path"])],
                         cwd=runtime_source, env=environment, timeout=QUALIFICATION_SECONDS)
 
     def lane(index):
         rows, bindings = [], []
-        lane_output = output / ("lane-%d" % index)
-        lane_output.mkdir(mode=0o700)
+        selected = lanes[index]
+        lane_output, lane_config = selected["output"], selected["config"]
         client = transport = None
-        report = {"status": "STARTED", "lane": index, "target": selection["target"]}
+        report = {"status": "STARTED", "lane": index, "target": selection["target"],
+            "controller_state_dir": lane_config["state_dir"],
+            "runtime_config_path": str(selected["config_path"]),
+            "runtime_config_sha256": digest(selected["config_raw"])}
         try:
             with (lane_output / "calls.jsonl").open("xb") as journal:
-                transport = open_transport()
+                transport = open_transport(index)
                 listing = transport.list_tools()
                 verify_native(listing)
                 client = ToolClient(transport.call, catalog_path=hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
@@ -624,7 +657,7 @@ def produce_target(argv):
                     validate_discovery(session, pins, selection)
                 report["tools_list"] = listing
                 for fixture in workload[index::LANES]:
-                    row, binding = produce_fixture(support, session, transport, config, pins, selection,
+                    row, binding = produce_fixture(support, session, transport, lane_config, pins, selection,
                         fixture, fixture_bytes, bundle, lane_output, journal)
                     rows.append(row)
                     bindings.append(binding)
@@ -647,22 +680,24 @@ def produce_target(argv):
         require(report["status"] == "CAPTURED", "producer Runtime did not close successfully")
         return rows, bindings, client.records
 
-    # Separate streams and request-key namespaces, with one identical frozen
-    # worker profile. The owner still counts every lane against one 180s clock.
+    # Separate streams, controller ownership and request-key namespaces, with
+    # one frozen Worker profile and one unchanged original 180s target clock.
     with ThreadPoolExecutor(max_workers=LANES) as executor:
         groups = list(executor.map(lane, range(LANES)))
     rows = [row for group in groups for row in group[0]]
     rows.sort(key=lambda row: [fixture["name"] for fixture in workload].index(row["name"]))
     require([row["name"] for row in rows] == [fixture["name"] for fixture in workload],
             "original target did not produce exactly the eleven portable fixtures")
-    calls = [call for group in groups for call in group[2]]
-    inventory = retain_terminal_inventory(support, open_transport, config, calls, pins, output)
+    for selected, group in zip(lanes, groups):
+        selected["calls"] = group[2]
+    inventory = retain_terminal_inventory(support, open_transport, lanes, pins, output)
     after_identity, after_map = full_source_manifest(hepta, HEPTA_SOURCE)
     require(after_identity == source_identity and after_map == source_map
             and support.source_identity(runtime_source, sources["runtime"]["commit"]) == sources["runtime"]
             and [support.source_import_inventory(root) for root in (hepta, runtime_source)] == imports
             and runtime_binary_digest(runtime) == request["runtime_binary_sha256"]
             and read_original(Path(request["config_path"])) == config_raw
+            and all(read_original(lane["config_path"]) == lane["config_raw"] for lane in lanes)
             and read_original(Path(request["cold_report"])) == cold_raw
             and inspect_preparation(support, Path(request["preparation_path"]), request["preparation_sha256"]) == prepared,
             "original source, binary, configuration or six-owner inputs changed during target production")

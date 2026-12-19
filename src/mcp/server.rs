@@ -252,6 +252,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"process_read",
 	"process_wait",
 	"process_cancel",
+	"process_retire_unobserved",
 	"process_list",
 	"process_list_page",
 	"pty_start",
@@ -3213,6 +3214,25 @@ impl OctofsServer {
 		Parameters(params): Parameters<runtime::jobs::ProcessCancelParams>,
 	) -> Result<String, String> {
 		runtime::jobs::cancel_job(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Retire Unobserved Process Launch",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = true,
+			idempotent_hint = true,
+			open_world_hint = true
+		),
+		description = "Fence future execution of one original operator launch_unknown identity using its exact request digest and the original remote launch lock. Requires explicit acknowledgement that historical execution and business effects remain unknown. Refuses any original workload artifact; never launches, signals, replays, or rewrites the original job history. Same-identity management reconciliation revalidates and syncs the existing immutable fence."
+	)]
+	async fn process_retire_unobserved(
+		&self,
+		Parameters(params): Parameters<runtime::jobs::ProcessRetireUnobservedParams>,
+	) -> Result<String, String> {
+		runtime::jobs::retire_unobserved_job(params)
 			.await
 			.map_err(|error| error.to_string())
 	}

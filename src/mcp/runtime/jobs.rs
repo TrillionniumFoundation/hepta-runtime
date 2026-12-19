@@ -129,6 +129,93 @@ pub struct ProcessCancelParams {
 	pub grace_seconds: Option<u64>,
 }
 
+/// Explicit management of an original uncertain launch, never a replay.
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ProcessRetireUnobservedParams {
+	pub host: String,
+	pub job_id: String,
+	/// Exact full digest from the original durable job receipt.
+	pub expected_request_digest: String,
+	/// Required true: history and earlier business effects remain unknown.
+	pub acknowledge_historical_unknown: bool,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RetirementFsIdentity {
+	device: u64,
+	inode: u64,
+	uid: u64,
+}
+
+// Each version has its own closed decoder. Shared claims retain the original
+// typed checks; neither optional fields nor flattening can mix profile keys.
+macro_rules! retirement_ack_schema {
+	($name:ident, $($qualification:ident),+ $(,)?) => {
+		#[derive(Debug, Deserialize)]
+		#[serde(deny_unknown_fields)]
+		struct $name {
+			schema: String,
+			job_id: String,
+			job_dir: String,
+			unit: String,
+			request_digest: String,
+			state: String,
+			historical_execution_outcome: String,
+			future_original_launch_fenced: bool,
+			current_process_quiescence_verified: bool,
+			business_effects_reverted: bool,
+			original_request_must_not_be_replayed: bool,
+			retirement_publication_confirmed: bool,
+			reused_retirement: bool,
+			fence_sha256: String,
+			fence_bytes: u64,
+			created_unix_ms: u64,
+			directory_identity: RetirementFsIdentity,
+			launch_lock_identity: RetirementFsIdentity,
+			retirement_observed_unix_ms: u64,
+			$($qualification: String,)+
+		}
+
+		impl $name {
+			fn matches_original(&self, record: &JobRecord) -> bool {
+				// Both fresh and reused current fences need a full typed ACK.
+				let _reused = self.reused_retirement;
+				self.job_id == record.id
+					&& self.job_dir == record.remote_job_dir
+					&& self.unit == record.unit
+					&& Some(self.request_digest.as_str()) == record.request_digest.as_deref()
+					&& self.state == "retired_unobserved"
+					&& self.historical_execution_outcome == "unknown"
+					&& self.future_original_launch_fenced
+					&& !self.current_process_quiescence_verified
+					&& !self.business_effects_reverted
+					&& self.original_request_must_not_be_replayed
+					&& self.retirement_publication_confirmed
+					&& valid_retirement_sha(&self.fence_sha256)
+					&& (1..=8192).contains(&self.fence_bytes)
+					&& self.created_unix_ms > 0
+					&& self.retirement_observed_unix_ms >= self.created_unix_ms
+					&& self.directory_identity.inode > 0
+					&& self.launch_lock_identity.inode > 0
+					&& self.directory_identity.inode != self.launch_lock_identity.inode
+					&& self.directory_identity.device == self.launch_lock_identity.device
+					&& self.directory_identity.uid == self.launch_lock_identity.uid
+			}
+		}
+	};
+}
+
+retirement_ack_schema!(RetirementAck, old_start_helper_sha256);
+retirement_ack_schema!(
+	QualifiedRetirementAck,
+	retirement_profile,
+	qualified_current_start_helper_sha256,
+	qualified_legacy_start_helper_sha256,
+	qualified_current_start_closure_sha256,
+);
+
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ProcessListParams {
@@ -2444,6 +2531,11 @@ import io, json
 _original_query = json.load(sys.stdin)
 _bound_job = private_job_directory(_original_query["job_dir"])
 _bound_request = private_read_json("request.json")
+if _bound_request is None and _RETIREMENT_OBSERVATION_KIND in ("status", "read"):
+    _retired = observe_retirement(_original_query, _RETIREMENT_OBSERVATION_KIND)
+    if _retired is not None:
+        print(json.dumps(_retired, sort_keys=True))
+        raise SystemExit(0)
 _digest = _original_query.get("request_digest")
 if (not isinstance(_bound_request, dict) or not isinstance(_digest, str) or len(_digest) != 64 or
         any(c not in "0123456789abcdef" for c in _digest) or
@@ -2461,8 +2553,20 @@ for _name in ("launch.json", "exit.json"):
 sys.stdin = io.StringIO(json.dumps(_original_query))
 "#;
 
+const LAUNCH_RETIREMENT_CODE: &str = include_str!("launch_retirement.py");
+
 fn bound_remote_code(code: &str) -> Result<String> {
-	private_remote_code(&format!("{BOUND_OBSERVATION_CODE}\n{code}"))
+	let kind = if code == STATUS_CODE {
+		"status"
+	} else if code == READ_CODE {
+		"read"
+	} else {
+		"other"
+	};
+	private_remote_code(&format!(
+		"{LAUNCH_RETIREMENT_CODE}\n_RETIREMENT_OBSERVATION_KIND = {}\n{BOUND_OBSERVATION_CODE}\n{code}",
+		serde_json::to_string(kind)?
+	))
 }
 
 pub(super) fn observation_script(kind: super::ssh::ObservationScript) -> Result<String> {
@@ -4977,6 +5081,194 @@ pub async fn cancel_job(params: ProcessCancelParams) -> Result<String> {
 	Ok(serde_json::to_string_pretty(&output)?)
 }
 
+const RETIREMENT_LEGACY_START_SHA256: &str =
+	"b4a01e3fb1f7f24b174948d804dab7857e339900d36f29436e1023750166c2ec";
+const RETIREMENT_CURRENT_START_SHA256: &str =
+	"56faef6410ed49b4a9b96af6ef7617b17627c0f1f7cd1929bce72dfd8706e40e";
+const RETIREMENT_CURRENT_CLOSURE_SHA256: &str =
+	"b4101151e5e7a6ddba79cfd8e87746d79cc47c010a0c3b28e06edb46b4adb63e";
+const RETIREMENT_CURRENT_PROFILE: &str = "hepta.launch-retirement-qualified-helpers.v2";
+
+fn retirement_digest_hex(bytes: &[u8]) -> String {
+	let mut hex = String::with_capacity(64);
+	const HEX: &[u8; 16] = b"0123456789abcdef";
+	for byte in bytes {
+		hex.push(HEX[(byte >> 4) as usize] as char);
+		hex.push(HEX[(byte & 15) as usize] as char);
+	}
+	hex
+}
+
+fn retirement_compiled_sources() -> Value {
+	let mut sources = super::hia_release_terminal_profile::source_bundle();
+	sources["start"] = json!(START_CODE);
+	sources["worker_entry"] = json!(include_str!("hia_worker_entry.py"));
+	sources["worker_terminal"] = json!(include_str!("hia_worker_terminal.py"));
+	sources
+}
+
+fn retirement_closure_sha256(sources: &Value) -> Result<String> {
+	const KEYS: [&str; 9] = [
+		"capture",
+		"custody",
+		"directory",
+		"native",
+		"protocol",
+		"start",
+		"terminal",
+		"worker_entry",
+		"worker_terminal",
+	];
+	let sources = sources
+		.as_object()
+		.context("retirement requires the compiled launch source closure")?;
+	if sources.len() != KEYS.len() {
+		bail!("retirement launch closure has unqualified members");
+	}
+	let mut digest = Sha256::new();
+	digest.update(b"hepta.launch-retirement-compiled-closure.v2\0");
+	for key in KEYS {
+		let source = sources
+			.get(key)
+			.and_then(Value::as_str)
+			.context("retirement launch closure is incomplete")?;
+		for part in [key.as_bytes(), source.as_bytes()] {
+			digest.update((part.len() as u64).to_be_bytes());
+			digest.update(part);
+		}
+	}
+	Ok(retirement_digest_hex(&digest.finalize()))
+}
+
+fn validate_retirement_compiled_sources(sources: &Value) -> Result<()> {
+	let start = sources["start"]
+		.as_str()
+		.context("retirement has no compiled launch helper")?;
+	if retirement_digest_hex(&Sha256::digest(start.as_bytes())) != RETIREMENT_CURRENT_START_SHA256
+		|| retirement_closure_sha256(sources)? != RETIREMENT_CURRENT_CLOSURE_SHA256
+	{
+		bail!("this compiled launch closure has no qualified retirement fence contract");
+	}
+	Ok(())
+}
+
+fn valid_retirement_sha(value: &str) -> bool {
+	value.len() == 64
+		&& value
+			.bytes()
+			.all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+fn validate_retirement_authorization(
+	record: &JobRecord,
+	params: &ProcessRetireUnobservedParams,
+) -> Result<()> {
+	if !params.acknowledge_historical_unknown
+		|| !valid_retirement_sha(&params.expected_request_digest)
+		|| record.request_digest.as_deref() != Some(&params.expected_request_digest)
+		|| record.id != params.job_id
+		|| record.host != params.host
+		|| record.launch_state != "launch_unknown"
+		|| record.system_jobctl
+		|| record.execution_mode != ExecutionMode::Operator
+	{
+		bail!("explicit original operator launch_unknown retirement binding required");
+	}
+	validate_retirement_compiled_sources(&retirement_compiled_sources())
+}
+
+fn retain_retirement_outcome(record: &JobRecord, remote: Result<Value>) -> Value {
+	if let (Ok(value), Ok(())) = (
+		remote,
+		validate_retirement_compiled_sources(&retirement_compiled_sources()),
+	) {
+		if let Ok(ack) = serde_json::from_value::<RetirementAck>(value.clone()) {
+			// A complete typed ACK proves only this management publication. It
+			// never supplies a historical exit code or business success.
+			if ack.schema == "hepta.process-retire-unobserved-result.v1"
+				&& ack.old_start_helper_sha256 == RETIREMENT_LEGACY_START_SHA256
+				&& ack.reused_retirement
+				&& ack.matches_original(record)
+			{
+				return value;
+			}
+		}
+		if let Ok(ack) = serde_json::from_value::<QualifiedRetirementAck>(value.clone()) {
+			if ack.schema == "hepta.process-retire-unobserved-result.v2"
+				&& ack.retirement_profile == RETIREMENT_CURRENT_PROFILE
+				&& ack.qualified_current_start_helper_sha256 == RETIREMENT_CURRENT_START_SHA256
+				&& ack.qualified_legacy_start_helper_sha256 == RETIREMENT_LEGACY_START_SHA256
+				&& ack.qualified_current_start_closure_sha256 == RETIREMENT_CURRENT_CLOSURE_SHA256
+				&& ack.matches_original(record)
+			{
+				return value;
+			}
+		}
+	}
+	json!({"job_id":record.id,"state":"retirement_unknown","outcome":"unknown",
+		"historical_execution_outcome":"unknown","future_original_launch_fenced":null,
+		"status_authoritative":false,"automatic_retry":false,
+		"original_request_must_not_be_replayed":true,
+		"reconcile_via":"process_status or same-identity process_retire_unobserved"})
+}
+
+pub async fn retire_unobserved_job(params: ProcessRetireUnobservedParams) -> Result<String> {
+	let reference = ProcessRefParams {
+		host: params.host.clone(),
+		job_id: params.job_id.clone(),
+	};
+	let original = check_ref(&reference)?;
+	validate_retirement_authorization(&original, &params)?;
+	// Serialize with this exact original start, never with unrelated jobs.
+	let lane = start_lock(&original.host, original.idempotency_key.as_deref())?;
+	let guard = Arc::new(lane.lock_owned().await);
+	// Re-read after waiting. No cached or caller-supplied path becomes authority.
+	let record = Arc::new(check_ref(&reference)?);
+	validate_retirement_authorization(&record, &params)?;
+	let host = runtime_config()?.host(&record.host)?;
+	let request = json!({
+		"job_id":record.id,"job_dir":record.remote_job_dir,"unit":record.unit,
+		"request_digest":record.request_digest,"host_alias":record.host,
+		"original_launch_state":record.launch_state,
+		"retirement_profile":RETIREMENT_CURRENT_PROFILE,
+		"qualified_current_start_helper_sha256":RETIREMENT_CURRENT_START_SHA256,
+		"qualified_legacy_start_helper_sha256":RETIREMENT_LEGACY_START_SHA256,
+		"qualified_current_start_closure_sha256":RETIREMENT_CURRENT_CLOSURE_SHA256,
+		"acknowledge_historical_unknown":true,
+	});
+	let intent = prepare_audit(
+		"process_retire_unobserved_intent",
+		&params.host,
+		&params.job_id,
+		&json!({"phase":"intent","remote_operation_submitted":false,
+			"historical_execution_outcome":"unknown","original_request_must_not_be_replayed":true}),
+	)
+	.map_err(|_| operation_intent_unavailable())?;
+	let custody = run_cancel_intent(intent, (record.clone(), guard), append_audit).await?;
+	let entry_custody = custody.clone();
+	let code = private_remote_code(&format!(
+		"{LAUNCH_RETIREMENT_CODE}\nprint(json.dumps(retire_unobserved(json.load(sys.stdin)), sort_keys=True))\n"
+	))?;
+	// The original SSH owner retains the same-key lane even if its caller is
+	// cancelled. No workload launch, signal, alternate key or cloud operation.
+	let remote =
+		run_python_json_with_entry(host, &code, &request, Duration::from_secs(30), move || {
+			Ok(entry_custody)
+		})
+		.await;
+	let output = retain_retirement_outcome(&record, remote);
+	let completion = prepare_audit(
+		"process_retire_unobserved",
+		&params.host,
+		&params.job_id,
+		&json!({"phase":"result","management_publication_confirmed":output["retirement_publication_confirmed"]==true,
+			"historical_execution_outcome":"unknown","fence_sha256":output["fence_sha256"]}),
+	);
+	let output = complete_cancel_audit(output, completion, custody, append_audit).await;
+	// The original JobRecord is deliberately never rewritten by this action.
+	Ok(serde_json::to_string_pretty(&output)?)
+}
+
 pub fn list_jobs(params: ProcessListParams) -> Result<String> {
 	if let Some(host) = params.host.as_deref() {
 		runtime_config()?.host(host)?;
@@ -5370,3 +5662,7 @@ mod record_comparison_tests;
 #[cfg(all(test, target_os = "linux"))]
 #[path = "jobs_record_read_bench.rs"]
 mod record_read_bench;
+
+#[cfg(test)]
+#[path = "jobs_retirement_tests.rs"]
+mod retirement_tests;

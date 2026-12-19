@@ -174,6 +174,48 @@ def retain_transport(root, name, done):
     return result
 
 
+def observe_failed_case(report, root, directory, launched):
+    """Retain bounded original files even when loaded-unit qualification failed.
+
+    These later reads do not establish a loaded invocation, execution or lease
+    authority. Missing, changed or unreadable originals remain unavailable;
+    secondary observation failures never replace the first qualification error.
+    """
+    observation = {"schema": "hepta.runtime.failed-worker-observations.v1",
+        "diagnostic_only": True, "execution_proved": False,
+        "lease_release_authorized": False, "files": {}}
+    report["failure_observations"] = observation
+    for name in ("request.json", "worker-release-cgroup.json", "worker-release-entry.json",
+                 "worker-release-launch-diagnostic.json", "exit.json", "exit.witness.json",
+                 "child.json"):
+        try:
+            raw = p.capture(directory / name, 1 << 20)
+            destination = root / ("failed-original-" + name)
+            p.publish(destination, raw)
+            require(p.capture(destination, 1 << 20) == raw,
+                    "retained failed Worker observation differs")
+            row = {"status": "retained", "path": destination.name,
+                   "source_path": str(directory / name), "bytes": len(raw), "sha256": sha(raw)}
+            observation["files"][name] = row
+            try:
+                row["value"] = p.decode(raw)
+            except (ValueError, UnicodeError, RecursionError) as error:
+                row["decode_error"] = type(error).__name__ + ": " + str(error)
+        except Exception as error:
+            observation["files"][name] = {"status": "unavailable",
+                "error": type(error).__name__ + ": " + str(error),
+                "errno": getattr(error, "errno", None)}
+    if launched:
+        try:
+            tail = subprocess.run(["/usr/bin/journalctl", "--user", "-u", report["unit"],
+                "--no-pager", "-n", "20"], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                env=p.env(), timeout=5)
+            report["unit_journal_transport"] = retain_transport(root, "unit_journal", tail)
+            report["unit_journal_tail"] = tail.stdout.decode(errors="replace")[-10000:]
+        except Exception as error:
+            report["unit_journal_observation_error"] = type(error).__name__ + ": " + str(error)
+
+
 def pidfd_original(record):
     require(record["boot_id"]==str(uuid.UUID(Path("/proc/sys/kernel/random/boot_id").read_text().strip()))
         and p.ticks(record["pid"])==record["start_ticks"],"original keeper incarnation changed")
@@ -414,11 +456,7 @@ def run_case(case,args,sources,launcher,closure):
         report["status"]="PASS"
     except BaseException as exc:
         report["status"]="FAIL";report["error"]=type(exc).__name__+": "+str(exc)
-        if launched:
-            tail=subprocess.run(["/usr/bin/journalctl","--user","-u",report["unit"],"--no-pager","-n","20"],
-                stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=p.env(),timeout=5)
-            report["unit_journal_transport"]=retain_transport(root,"unit_journal",tail)
-            report["unit_journal_tail"]=tail.stdout.decode(errors="replace")[-10000:]
+        observe_failed_case(report,root,directory,launched)
         raise
     finally:
         report["supervisor_context"]=observer.finish()

@@ -14,6 +14,7 @@ from hashlib import sha1
 import importlib.util
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -230,6 +231,110 @@ class OriginalSupervisorMetadataControls(unittest.TestCase):
                 receipt["request_sha256"] = export.digest(export.wire(request))
                 with self.assertRaisesRegex(RuntimeError, "original producer command"):
                     check_owner(request, receipt, arguments)
+
+
+class OriginalControllerLaneControls(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.output = self.root / "retained"
+        self.output.mkdir()
+        _, self.config, self.pins, *_rest = worker_metadata()
+        self.config["state_dir"] = str(self.root / "controller-state")
+        self.lanes, self.expected_ids, self.observed = [], {}, []
+        for index in range(export.LANES):
+            config = export.controller_lane_configuration(self.config, index)
+            calls = [{"tool": "hia_describe", "arguments": {}, "response": {"status": "completed"}},
+                {"tool": "hia_emit", "arguments": {"request_key": "metadata/lane-%d" % index},
+                 "response": {"status": "completed"}}]
+            jobs = Path(config["state_dir"]) / "jobs"
+            jobs.mkdir(parents=True)
+            self.expected_ids[index] = set()
+            for number, key in enumerate(sorted(export.expected_owner_keys(calls, config, self.pins))):
+                owner = {"id": "metadata-lane-%d-worker-%d" % (index, number), "idempotency_key": key}
+                export.create_file(jobs / (owner["id"] + ".json"), export.wire(owner))
+                self.expected_ids[index].add(owner["id"])
+            self.lanes.append({"index": index, "config": config, "calls": calls})
+
+    def open_transport(self, index):
+        owner = self
+        class MetadataTransport:
+            def __init__(self):
+                self.lane = index
+                self.process = SimpleNamespace(returncode=None)
+            def __enter__(self):
+                owner.observed.append(index)
+                return self
+            def __exit__(self, *_args):
+                self.process.returncode = 0
+        return MetadataTransport()
+
+    def status(self, transport, tool, arguments, _journal):
+        self.assertEqual(tool, "process_status")
+        self.assertEqual(arguments["host"], "loopback")
+        self.assertIn(arguments["job_id"], self.expected_ids[transport.lane],
+                      "recovery used a different controller's original job")
+        return {"job_id": arguments["job_id"], "state": "succeeded", "exit_code": 0,
+                "terminal_publication_confirmed": True}
+
+    def observe(self, callback=None):
+        return export.retain_terminal_inventory(SimpleNamespace(generic_call=callback or self.status),
+            self.open_transport, self.lanes, self.pins, self.output)
+
+    def test_only_controller_namespace_changes_across_lanes(self):
+        original = export.wire(self.config)
+        states = set()
+        for index in range(export.LANES):
+            selected = export.controller_lane_configuration(self.config, index)
+            states.add(selected["state_dir"])
+            selected["state_dir"] = self.config["state_dir"]
+            self.assertEqual(export.wire(selected), original)
+        self.assertEqual(len(states), export.LANES)
+        self.assertEqual(export.wire(self.config), original)
+
+    def test_invalid_lane_never_selects_a_different_owner(self):
+        for index in (-1, export.LANES, True, "0"):
+            with self.subTest(index=index), self.assertRaisesRegex(RuntimeError, "closed original controller lane"):
+                export.controller_lane_configuration(self.config, index)
+
+    def test_each_original_controller_is_reopened_for_its_own_complete_inventory(self):
+        result = self.observe()
+        self.assertEqual(sorted(self.observed), list(range(export.LANES)))
+        self.assertEqual(result["workers"], 6)
+        self.assertIs(result["all_original_worker_terminals_confirmed"], True)
+        raw = export.read_original(self.output / "original-owner-inventory/terminals.json")
+        self.assertEqual(result["original_terminals_sha256"], export.digest(raw))
+        for owner in export.document(raw):
+            self.assertIn(owner["owner_id"], self.expected_ids[owner["controller_lane"]])
+
+    def test_shared_controller_is_rejected_before_any_recovery(self):
+        self.lanes[1]["config"]["state_dir"] = self.lanes[0]["config"]["state_dir"]
+        with self.assertRaisesRegex(RuntimeError, "distinct original controllers"):
+            self.observe()
+        self.assertEqual(self.observed, [])
+
+    def test_changed_worker_profile_is_rejected_before_any_recovery(self):
+        self.lanes[1]["config"]["hia_worker"]["timeout_seconds"] += 1
+        with self.assertRaisesRegex(RuntimeError, "unchanged Worker profile"):
+            self.observe()
+        self.assertEqual(self.observed, [])
+
+    def test_owner_records_cannot_be_moved_between_controller_states(self):
+        source = next((Path(self.lanes[0]["config"]["state_dir"]) / "jobs").glob("*.json"))
+        source.rename(Path(self.lanes[1]["config"]["state_dir"]) / "jobs" / source.name)
+        with self.assertRaisesRegex(RuntimeError, "original lane worker inventory"):
+            self.observe()
+
+    def test_one_missing_original_terminal_prevents_success(self):
+        def missing(transport, tool, arguments, journal):
+            result = self.status(transport, tool, arguments, journal)
+            if transport.lane == 1:
+                result["terminal_publication_confirmed"] = False
+            return result
+        with self.assertRaisesRegex(RuntimeError, "no confirmed successful terminal"):
+            self.observe(missing)
+        self.assertFalse((self.output / "original-owner-inventory/terminals.json").exists())
 
 
 class RetainedByteControls(unittest.TestCase):

@@ -109,6 +109,113 @@ def loaded_unit_wait_fixture(directory):
 
 
 class HostedWorkerQualificationTests(unittest.TestCase):
+    def test_failed_loaded_unit_retains_original_files_without_granting_qualification(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            directory = root / "job"
+            directory.mkdir()
+            worker, _, origin, _ = loaded_unit_wait_fixture(directory)
+            originals = {
+                "worker-release-cgroup.json": worker.p.canonical(origin),
+                "worker-release-entry.json": b'{"image_seals":15,"stdin_seals":15}\n',
+                "worker-release-launch-diagnostic.json": b'{"errno":13,"execution_proved":false}\n',
+                "exit.json": b'{"exit_code":127,"launch_error":"fixture refusal"}\n',
+            }
+            for name, raw in originals.items():
+                worker.p.publish(directory / name, raw)
+            originals["request.json"] = (directory / "request.json").read_bytes()
+            report = {"status": "FAIL", "error": "original loaded unit invocation was not observed",
+                      "actual_sealed_entry_capture": False, "actual_sealed_worker_exec": False}
+            before = deepcopy(report)
+            with patch.object(worker.subprocess, "run") as run:
+                worker.observe_failed_case(report, root, directory, False)
+            run.assert_not_called()
+            self.assertEqual({key: report[key] for key in before}, before)
+            observation = report["failure_observations"]
+            self.assertTrue(observation["diagnostic_only"])
+            self.assertFalse(observation["execution_proved"])
+            self.assertFalse(observation["lease_release_authorized"])
+            for name, raw in originals.items():
+                row = observation["files"][name]
+                self.assertEqual(row["status"], "retained")
+                self.assertEqual(worker.p.capture(root / row["path"]), raw)
+                self.assertEqual((directory / name).read_bytes(), raw)
+                self.assertEqual(row["bytes"], len(raw))
+                self.assertEqual(row["sha256"], gate.digest(raw))
+            for name in ("child.json", "exit.witness.json"):
+                self.assertEqual(observation["files"][name]["status"], "unavailable")
+                self.assertFalse((root / ("failed-original-" + name)).exists())
+
+    def test_failed_observation_rejects_unsafe_or_oversized_original_custody(self):
+        for kind in ("symlink", "hardlink", "fifo", "oversized", "changed_during_read"):
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                directory = root / "job"
+                directory.mkdir()
+                worker, _, _, _ = loaded_unit_wait_fixture(directory)
+                source = directory / "exit.json"
+                if kind in ("symlink", "hardlink"):
+                    target = root / "original-target"
+                    worker.p.publish(target, b'{}\n')
+                    if kind == "symlink":
+                        source.symlink_to(target)
+                    else:
+                        os.link(target, source)
+                elif kind == "fifo":
+                    os.mkfifo(source, 0o600)
+                else:
+                    worker.p.publish(source, b'x' * ((1 << 20) + 1) if kind == "oversized" else b'{}\n')
+                capture = worker.p.capture
+                def observed(path, limit=1 << 20):
+                    if kind == "changed_during_read" and Path(path) == source:
+                        raise ValueError("private observation changed during capture")
+                    return capture(path, limit)
+                with patch.object(worker.p, "capture", side_effect=observed):
+                    report = {"status": "FAIL", "error": "original failure"}
+                    worker.observe_failed_case(report, root, directory, False)
+                self.assertEqual(report["failure_observations"]["files"]["exit.json"]["status"], "unavailable")
+                self.assertFalse((root / "failed-original-exit.json").exists())
+                self.assertEqual(report["error"], "original failure")
+
+    def test_malformed_observation_keeps_exact_raw_bytes_and_decode_failure(self):
+        for raw in (b'{"duplicate":1,"duplicate":2}\n', b'\xff\xfe'):
+            with self.subTest(raw=raw), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                directory = root / "job"
+                directory.mkdir()
+                worker, _, _, _ = loaded_unit_wait_fixture(directory)
+                worker.p.publish(directory / "exit.json", raw)
+                report = {"status": "FAIL", "error": "original failure"}
+                worker.observe_failed_case(report, root, directory, False)
+                row = report["failure_observations"]["files"]["exit.json"]
+                self.assertEqual(row["status"], "retained")
+                self.assertIn("decode_error", row)
+                self.assertNotIn("value", row)
+                self.assertEqual(worker.p.capture(root / row["path"]), raw)
+
+    def test_failed_observation_storage_and_journal_errors_preserve_first_exception(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            directory = root / "job"
+            directory.mkdir()
+            worker, _, _, _ = loaded_unit_wait_fixture(directory)
+            report = {"status": "FAIL", "error": "original failure", "unit": "fixture.service"}
+            first = ValueError("original qualification failure")
+            with patch.object(worker.p, "publish", side_effect=OSError("fixture storage failure")), \
+                    patch.object(worker.subprocess, "run", side_effect=subprocess.TimeoutExpired("journalctl", 5)):
+                with self.assertRaises(ValueError) as raised:
+                    try:
+                        raise first
+                    except ValueError:
+                        worker.observe_failed_case(report, root, directory, True)
+                        raise
+            self.assertIs(raised.exception, first)
+            self.assertEqual(report["status"], "FAIL")
+            self.assertEqual(report["error"], "original failure")
+            self.assertEqual(report["failure_observations"]["files"]["request.json"]["status"], "unavailable")
+            self.assertIn("TimeoutExpired", report["unit_journal_observation_error"])
+            self.assertNotIn("unit_journal_transport", report)
+
     def test_complete_original_transport_bytes_survive_bounded_error_summaries(self):
         spec = importlib.util.spec_from_file_location(
             "worker_original_transport_qualification", Path(__file__).with_name("qualify_worker.py"))
