@@ -163,7 +163,7 @@ impl TransformIntent {
 			Ok(_) => {
 				let bytes = super::super::rea_files::read_private_bounded(
 					&path,
-					&[self.directory.clone()],
+					std::slice::from_ref(&self.directory),
 					MAX_MANIFEST_BYTES,
 				)
 				.await?;
@@ -784,17 +784,6 @@ pub async fn patch(params: PatchParams) -> Result<String> {
 	patch_selected(params, None).await
 }
 
-/// Crate-internal composition with the existing selected service. A selection
-/// request is data, not proof or a lease. The original provider must still
-/// acquire the actually adopted artifact through all current release gates.
-/// No public selector, production activation or raw native constructor is added.
-pub(crate) async fn patch_with_provider(
-	params: PatchParams,
-	selection: ProviderSelection,
-) -> Result<String> {
-	patch_selected(params, Some(selection)).await
-}
-
 async fn patch_selected(
 	params: PatchParams,
 	selection: Option<ProviderSelection>,
@@ -868,13 +857,6 @@ async fn restore_with_state_backend(
 
 pub async fn restore(params: RestoreCohortParams) -> Result<String> {
 	restore_selected(params, None).await
-}
-
-pub(crate) async fn restore_with_provider(
-	params: RestoreCohortParams,
-	selection: ProviderSelection,
-) -> Result<String> {
-	restore_selected(params, Some(selection)).await
 }
 
 async fn restore_selected(

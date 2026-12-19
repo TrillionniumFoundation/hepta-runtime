@@ -8,13 +8,16 @@
 //! its code alive. The original cohort owner keeps every filesystem effect.
 
 use anyhow::{anyhow, bail, Result};
+#[cfg(test)]
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+#[cfg(test)]
 use std::sync::Arc;
 use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 
 use super::weight_tensor::{self, ByteChange};
 
+#[cfg(test)]
 const MAX_WINDOW: usize = 1024 * 1024;
 const MAX_EDITS: usize = 1024;
 const MAX_MODEL: u64 = 2 * 1024 * 1024 * 1024;
@@ -44,11 +47,14 @@ pub(super) trait Transform: Send + Sync {
 	) -> TransformFuture<'a>;
 }
 
-/// The direct borrowed-byte wrapper returns a packed u64, not a C u32:
+/// The test-only borrowed-byte qualification wrapper returns a packed u64:
 /// high 32 bits are ABI refusal; low 32 bits are the Core u32 result.
+/// Non-test code keeps the owned-slot protocol without a raw-entry constructor.
+#[cfg(test)]
 pub(super) type NativeEntry =
 	unsafe extern "C" fn(*const u8, u64, *mut u8, u64, *mut u8, u64) -> u64;
 
+#[cfg(test)]
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub(super) struct ImageBinding {
@@ -60,6 +66,7 @@ pub(super) struct ImageBinding {
 	pub image_sha256: String,
 }
 
+#[cfg(test)]
 impl ImageBinding {
 	fn validate(&self) -> Result<()> {
 		let valid = super::super::weight_config::valid_sha256;
@@ -83,16 +90,19 @@ impl ImageBinding {
 /// Implemented by the original admitted image owner, never by an MCP argument.
 /// A check must bind the retained mapping/entry and the complete image identity.
 /// It must not load another image or perform a hidden fallback.
+#[cfg(test)]
 pub(super) trait ImageLease: Send + Sync {
 	fn check(&self, binding: &ImageBinding) -> Result<()>;
 }
 
+#[cfg(test)]
 pub(super) struct NativeTransform {
 	entry: NativeEntry,
 	binding: ImageBinding,
 	lease: Arc<dyn ImageLease>,
 }
 
+#[cfg(test)]
 impl NativeTransform {
 	/// Qualification constructor. No production selection is added by this patch.
 	///
@@ -101,7 +111,6 @@ impl NativeTransform {
 	/// exact bound image. The lease must keep that mapping immutable and live,
 	/// validate it on every check, and permit simultaneous calls on disjoint
 	/// caller buffers. Hash strings alone do not satisfy this contract.
-	#[cfg(test)]
 	pub(super) unsafe fn from_qualified_entry(
 		entry: NativeEntry,
 		binding: ImageBinding,
@@ -185,6 +194,7 @@ impl NativeTransform {
 	}
 }
 
+#[cfg(test)]
 impl Transform for NativeTransform {
 	fn binding_value(&self) -> Result<serde_json::Value> {
 		Ok(serde_json::to_value(self.binding())?)
@@ -226,16 +236,16 @@ fn admit_receipt(
 		bail!("selected HIA checkpoint transform refused its exact byte ABI");
 	}
 	if &receipt[..8] != RESPONSE
-		|| word(&receipt, 32)? != word(plan, 16)?
-		|| word(&receipt, 40)? != window_length as u64
-		|| word(&receipt, 48)? != changes.len() as u64
-		|| word(&receipt, 56)? != 0
+		|| word(receipt, 32)? != word(plan, 16)?
+		|| word(receipt, 40)? != window_length as u64
+		|| word(receipt, 48)? != changes.len() as u64
+		|| word(receipt, 56)? != 0
 	{
 		bail!("selected HIA checkpoint receipt lost its request binding");
 	}
-	let status = word(&receipt, 8)?;
-	let changed = word(&receipt, 16)?;
-	let failure = word(&receipt, 24)?;
+	let status = word(receipt, 8)?;
+	let changed = word(receipt, 16)?;
+	let failure = word(receipt, 24)?;
 	match status {
 		0 if failure == u64::MAX
 			&& changed <= window_length as u64

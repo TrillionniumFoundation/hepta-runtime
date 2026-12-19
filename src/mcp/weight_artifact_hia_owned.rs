@@ -24,6 +24,7 @@ use crate::mcp::hia_provider::owned::{
 
 const MAX_AFFECTED_SPAN: usize = 64 * 1024;
 const FUNCTION: &str = "f0";
+#[cfg(test)]
 const CONSUMER: &str = "hepta.hia.slot-consumer.v1";
 const BINDING: &str = "hepta.weight.original-slot-window.v1";
 
@@ -36,6 +37,8 @@ pub(crate) struct ProviderSelection {
 }
 
 impl ProviderSelection {
+	/// Qualification-only request construction; no production selector is installed.
+	#[cfg(test)]
 	pub(crate) fn new(acquisition_without_key: Value, workdir: PathBuf) -> Result<Self> {
 		if !workdir.is_absolute() || workdir.as_os_str().as_encoded_bytes().len() > 4096 {
 			bail!("checkpoint provider workdir must be one bounded absolute path");
