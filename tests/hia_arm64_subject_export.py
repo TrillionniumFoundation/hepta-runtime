@@ -35,6 +35,7 @@ HEPTA_SOURCES = frozenset({
     "e271a4c6190bb50e8fc072303a56ba2090f61fbc",
     "3ddbff7718f24c51c1a7e6d506d8ba01b6b6880f",
     "6062ee0fff7d8d53db0021c006360c89d2f9debc",
+    "2d69147fba56a459417a461ac4fb9e2bdcd40bf3",
 })
 PROFILE = "hepta.hia.program.arm64-scalar-hia-lowering-object.v3"
 SUBJECTS_SCHEMA = "hepta.hia.arm64-six-owner-platform-subjects.v1"
