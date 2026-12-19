@@ -43,7 +43,7 @@ fn selected_catalog_admits_slot_status_only_in_the_new_default_family() {
 		assert!(validate_input("hia_slot_status", &request()).is_err());
 		assert!(ContractView::for_retained_owner(RETAINED_ECBA_SHA256).is_err());
 	} else {
-		assert_eq!(TOOLS.len(), 12);
+		assert_eq!(TOOLS.len(), 15);
 		assert!(TOOLS.contains(&"hia_slot_status"));
 		validate_input("hia_slot_status", &request()).unwrap();
 	}

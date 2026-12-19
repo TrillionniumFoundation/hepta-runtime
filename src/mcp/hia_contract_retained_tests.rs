@@ -201,7 +201,9 @@ fn hia_retained_4a5_preserves_the_original_contract() {
 	assert_eq!(RETAINED_4A5_BYTES.len(), 439593);
 	assert_eq!(sha256(RETAINED_4A5_BYTES), RETAINED_4A5_SHA256);
 	let previous: Value = serde_json::from_slice(RETAINED_4A5_BYTES).unwrap();
-	let current: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	// Preserve this exact historical scalar-call delta against its original bytes.
+	let current: Value = serde_json::from_slice(RETAINED_EBE67_BYTES).unwrap();
+	assert_eq!(sha256(RETAINED_EBE67_BYTES), RETAINED_EBE67_SHA256);
 	assert_eq!(previous["tools"].as_array().unwrap().len(), 12);
 	assert_eq!(current["tools"].as_array().unwrap().len(), 12);
 	let mut restored = current.clone();
@@ -299,7 +301,10 @@ fn hia_retained_ef881_router_compatibility_is_the_exact_reviewed_additive_delta(
 	// The complete-pipeline contract test binds the new current extension.
 	let current: Value = serde_json::from_slice(RETAINED_967184_BYTES).unwrap();
 	assert_eq!(old["tools"].as_array().unwrap().len(), LEGACY_TOOLS.len());
-	assert_eq!(current["tools"].as_array().unwrap().len(), TOOLS.len());
+	assert_eq!(
+		current["tools"].as_array().unwrap().len(),
+		PRE_CONSUMER_TOOLS.len()
+	);
 	for old_tool in old["tools"].as_array().unwrap() {
 		let name = old_tool["name"].as_str().unwrap();
 		let new_tool = current["tools"]

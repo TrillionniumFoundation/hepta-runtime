@@ -39,6 +39,22 @@ const LEGACY_TOOLS: &[&str] = &[
 #[cfg(hia_c703_native_contract)]
 pub(super) const TOOLS: &[&str] = LEGACY_TOOLS;
 #[cfg(not(hia_c703_native_contract))]
+const PRE_CONSUMER_TOOLS: &[&str] = &[
+	"hia_describe",
+	"hia_artifact",
+	"hia_read",
+	"hia_context",
+	"hia_inspect",
+	"hia_candidate",
+	"hia_verify",
+	"hia_emit",
+	"hia_evaluate",
+	"hia_adopt",
+	"hia_rollback",
+	"hia_slot_status",
+];
+
+#[cfg(not(hia_c703_native_contract))]
 pub(super) const TOOLS: &[&str] = &[
 	"hia_describe",
 	"hia_artifact",
@@ -52,6 +68,9 @@ pub(super) const TOOLS: &[&str] = &[
 	"hia_adopt",
 	"hia_rollback",
 	"hia_slot_status",
+	"hia_slot_acquire",
+	"hia_slot_invoke",
+	"hia_slot_release",
 ];
 
 struct ToolSchemas {
@@ -143,6 +162,11 @@ pub(super) const RETAINED_4A5_SHA256: &str =
 #[cfg(not(hia_c703_native_contract))]
 const RETAINED_4A5_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_4a5_v1.json");
 
+pub(super) const RETAINED_EBE67_SHA256: &str =
+	"ebe67b7bc4c853efd66c2e33a22a927ffd84b0779bc5d80fee450500fd82d106";
+#[cfg(not(hia_c703_native_contract))]
+const RETAINED_EBE67_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_ebe67_v1.json");
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ContractKind {
 	Current,
@@ -154,6 +178,8 @@ enum ContractKind {
 	Retained967184,
 	#[cfg(not(hia_c703_native_contract))]
 	Retained4a5,
+	#[cfg(not(hia_c703_native_contract))]
+	RetainedEbe67,
 }
 
 /// A closed validation view, never serialized or selected by a public argument.
@@ -198,6 +224,12 @@ impl ContractView {
 				kind: ContractKind::Retained4a5,
 			});
 		}
+		#[cfg(not(hia_c703_native_contract))]
+		if digest == RETAINED_EBE67_SHA256 {
+			return Ok(Self {
+				kind: ContractKind::RetainedEbe67,
+			});
+		}
 		bail!("original HIA owner catalogue is not a reviewed observation contract");
 	}
 
@@ -217,7 +249,21 @@ impl ContractView {
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::Retained4a5 => true,
 			#[cfg(not(hia_c703_native_contract))]
+			ContractKind::RetainedEbe67 => true,
+			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::RetainedEf881 => false,
+		}
+	}
+
+	/// The immediately preceding catalogue already admitted scalar-call profiles.
+	/// Observation preserves that exact scope without granting new admission.
+	pub(crate) fn permits_scalar_call_execution_profiles(self) -> bool {
+		match self.kind {
+			ContractKind::Current => !C703_CONTRACT_SELECTED,
+			#[cfg(not(hia_c703_native_contract))]
+			ContractKind::RetainedEbe67 => true,
+			#[cfg(not(hia_c703_native_contract))]
+			_ => false,
 		}
 	}
 
@@ -232,6 +278,8 @@ impl ContractView {
 			ContractKind::Retained967184 => RETAINED_967184_SHA256.to_owned(),
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::Retained4a5 => RETAINED_4A5_SHA256.to_owned(),
+			#[cfg(not(hia_c703_native_contract))]
+			ContractKind::RetainedEbe67 => RETAINED_EBE67_SHA256.to_owned(),
 		}
 	}
 
@@ -262,7 +310,7 @@ impl ContractView {
 				RETAINED.get_or_init(|| {
 					assert_eq!(RETAINED_967184_BYTES.len(), 349477);
 					assert_eq!(sha256(RETAINED_967184_BYTES), RETAINED_967184_SHA256);
-					parse_catalog_with_tools(RETAINED_967184_BYTES, TOOLS)
+					parse_catalog_with_tools(RETAINED_967184_BYTES, PRE_CONSUMER_TOOLS)
 				})
 			}
 			#[cfg(not(hia_c703_native_contract))]
@@ -271,7 +319,16 @@ impl ContractView {
 				RETAINED.get_or_init(|| {
 					assert_eq!(RETAINED_4A5_BYTES.len(), 439593);
 					assert_eq!(sha256(RETAINED_4A5_BYTES), RETAINED_4A5_SHA256);
-					parse_catalog_with_tools(RETAINED_4A5_BYTES, TOOLS)
+					parse_catalog_with_tools(RETAINED_4A5_BYTES, PRE_CONSUMER_TOOLS)
+				})
+			}
+			#[cfg(not(hia_c703_native_contract))]
+			ContractKind::RetainedEbe67 => {
+				static RETAINED: OnceLock<Catalog> = OnceLock::new();
+				RETAINED.get_or_init(|| {
+					assert_eq!(RETAINED_EBE67_BYTES.len(), 440719);
+					assert_eq!(sha256(RETAINED_EBE67_BYTES), RETAINED_EBE67_SHA256);
+					parse_catalog_with_tools(RETAINED_EBE67_BYTES, PRE_CONSUMER_TOOLS)
 				})
 			}
 		}
@@ -670,3 +727,7 @@ mod slot_status_tests;
 #[cfg(all(test, not(hia_c703_native_contract)))]
 #[path = "hia_complete_pipeline_contract_tests.rs"]
 mod complete_pipeline_contract_tests;
+
+#[cfg(test)]
+#[path = "hia_slot_consumer_contract_tests.rs"]
+mod slot_consumer_tests;

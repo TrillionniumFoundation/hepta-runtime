@@ -22,6 +22,28 @@ const ABI: &str = "hepta.weight.hia-window-transform.v1";
 const REQUEST: &[u8; 8] = b"HCWPA001";
 const RESPONSE: &[u8; 8] = b"HCWPR001";
 
+#[path = "weight_artifact_hia_owned.rs"]
+pub(super) mod owned;
+
+pub(super) type TransformFuture<'a> =
+	std::pin::Pin<Box<dyn std::future::Future<Output = Result<(String, String, u64)>> + Send + 'a>>;
+
+/// The existing cohort effect owner supplies the only durable intent capability.
+/// A remote transform may never execute during the owner's pure preflight.
+pub(super) trait Transform: Send + Sync {
+	fn binding_value(&self) -> Result<serde_json::Value>;
+	fn requires_intent(&self) -> bool;
+
+	fn transform<'a>(
+		&'a self,
+		input: &'a mut tokio::fs::File,
+		output: Option<&'a mut tokio::fs::File>,
+		changes: &'a [ByteChange],
+		source_size_bytes: u64,
+		intent: Option<&'a super::cohort::TransformIntent>,
+	) -> TransformFuture<'a>;
+}
+
 /// The direct borrowed-byte wrapper returns a packed u64, not a C u32:
 /// high 32 bits are ABI refusal; low 32 bits are the Core u32 result.
 pub(super) type NativeEntry =
@@ -116,33 +138,10 @@ impl NativeTransform {
 			)
 		};
 		self.lease.check(&self.binding)?;
-		if packed >> 32 != 0 || packed as u32 != 64 {
+		if packed >> 32 != 0 {
 			bail!("selected HIA checkpoint transform refused its exact byte ABI");
 		}
-		if &receipt[..8] != RESPONSE
-			|| word(&receipt, 32)? != word(plan, 16)?
-			|| word(&receipt, 40)? != window.len() as u64
-			|| word(&receipt, 48)? != changes.len() as u64
-			|| word(&receipt, 56)? != 0
-		{
-			bail!("selected HIA checkpoint receipt lost its request binding");
-		}
-		let status = word(&receipt, 8)?;
-		let changed = word(&receipt, 16)?;
-		let failure = word(&receipt, 24)?;
-		match status {
-			0 if failure == u64::MAX
-				&& changed <= window.len() as u64
-				&& changed <= (MAX_EDITS * 4) as u64 =>
-			{
-				Ok(changed)
-			}
-			3 if changed == 0 && failure < changes.len() as u64 => {
-				let index = changes[failure as usize].index;
-				bail!("tensor element {index} does not match its exact expected bytes");
-			}
-			_ => bail!("selected HIA checkpoint transform returned an invalid result"),
-		}
+		admit_receipt(packed as u32, plan, window.len(), changes, &receipt)
 	}
 
 	pub(super) async fn transform(
@@ -183,6 +182,72 @@ impl NativeTransform {
 			super::hex(&target.finalize()),
 			changed,
 		))
+	}
+}
+
+impl Transform for NativeTransform {
+	fn binding_value(&self) -> Result<serde_json::Value> {
+		Ok(serde_json::to_value(self.binding())?)
+	}
+
+	fn requires_intent(&self) -> bool {
+		false
+	}
+
+	fn transform<'a>(
+		&'a self,
+		input: &'a mut tokio::fs::File,
+		output: Option<&'a mut tokio::fs::File>,
+		changes: &'a [ByteChange],
+		source_size_bytes: u64,
+		_intent: Option<&'a super::cohort::TransformIntent>,
+	) -> TransformFuture<'a> {
+		Box::pin(NativeTransform::transform(
+			self,
+			input,
+			output,
+			changes,
+			source_size_bytes,
+		))
+	}
+}
+
+fn admit_receipt(
+	code: u32,
+	plan: &[u8],
+	window_length: usize,
+	changes: &[ByteChange],
+	receipt: &[u8],
+) -> Result<u64> {
+	if receipt.len() != 64 {
+		bail!("selected HIA checkpoint receipt has the wrong exact extent");
+	}
+	if code != 64 {
+		bail!("selected HIA checkpoint transform refused its exact byte ABI");
+	}
+	if &receipt[..8] != RESPONSE
+		|| word(&receipt, 32)? != word(plan, 16)?
+		|| word(&receipt, 40)? != window_length as u64
+		|| word(&receipt, 48)? != changes.len() as u64
+		|| word(&receipt, 56)? != 0
+	{
+		bail!("selected HIA checkpoint receipt lost its request binding");
+	}
+	let status = word(&receipt, 8)?;
+	let changed = word(&receipt, 16)?;
+	let failure = word(&receipt, 24)?;
+	match status {
+		0 if failure == u64::MAX
+			&& changed <= window_length as u64
+			&& changed <= (MAX_EDITS * 4) as u64 =>
+		{
+			Ok(changed)
+		}
+		3 if changed == 0 && failure < changes.len() as u64 => {
+			let index = changes[failure as usize].index;
+			bail!("tensor element {index} does not match its exact expected bytes");
+		}
+		_ => bail!("selected HIA checkpoint transform returned an invalid result"),
 	}
 }
 

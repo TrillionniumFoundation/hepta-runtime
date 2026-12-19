@@ -234,12 +234,13 @@ async fn transform_changes_with_backend(
 	output: Option<&mut tokio::fs::File>,
 	changes: &[ByteChange],
 	source_size_bytes: u64,
-	selected: Option<&hia::NativeTransform>,
+	selected: Option<&dyn hia::Transform>,
+	intent: Option<&cohort::TransformIntent>,
 ) -> Result<(String, String, u64)> {
 	match selected {
 		Some(native) => {
 			native
-				.transform(input, output, changes, source_size_bytes)
+				.transform(input, output, changes, source_size_bytes, intent)
 				.await
 		}
 		None => transform_changes(input, output, changes, source_size_bytes).await,

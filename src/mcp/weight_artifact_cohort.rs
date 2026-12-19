@@ -12,6 +12,8 @@ use std::collections::BTreeSet;
 use std::sync::{Arc, OnceLock};
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
+pub(crate) use super::hia::owned::ProviderSelection;
+
 const MAX_MEMBERS: usize = 32;
 const MAX_EDITS: usize = 1024;
 const JOURNAL_LIMIT: usize = 128;
@@ -102,6 +104,91 @@ struct Intent {
 	request_digest: String,
 	artifact_id: String,
 	manifest_sha256: String,
+}
+
+/// Only the original cohort owner can issue this capability, after its exact
+/// intent record is durably retained under the original store lock. Remote
+/// requests and their terminal projections use this journal, never another owner.
+pub(super) struct TransformIntent {
+	directory: PathBuf,
+	bytes: Vec<u8>,
+	sha256: String,
+}
+
+#[derive(Clone, Copy)]
+pub(super) enum TransformRecord {
+	AcquireRequest,
+	AcquireObservation,
+	InvokeRequest,
+	InvokeObservation,
+	ReleaseRequest,
+	ReleaseObservation,
+}
+
+impl TransformRecord {
+	fn name(self) -> &'static str {
+		match self {
+			Self::AcquireRequest => "hia-acquire.request.json",
+			Self::AcquireObservation => "hia-acquire.observation.json",
+			Self::InvokeRequest => "hia-invoke.request.json",
+			Self::InvokeObservation => "hia-invoke.observation.json",
+			Self::ReleaseRequest => "hia-release.request.json",
+			Self::ReleaseObservation => "hia-release.observation.json",
+		}
+	}
+
+	fn phase(self) -> &'static str {
+		match self {
+			Self::AcquireRequest | Self::AcquireObservation => "acquire",
+			Self::InvokeRequest | Self::InvokeObservation => "invoke",
+			Self::ReleaseRequest | Self::ReleaseObservation => "release",
+		}
+	}
+}
+
+impl TransformIntent {
+	pub(super) fn key(&self, record: TransformRecord) -> String {
+		format!("cohort-hia-{}-{}", record.phase(), self.sha256)
+	}
+
+	pub(super) async fn read_record(&self, record: TransformRecord) -> Result<Option<Value>> {
+		read_exact_record(
+			&self.directory.join("intent.json"),
+			&self.directory,
+			&self.bytes,
+		)
+		.await?;
+		let path = self.directory.join(record.name());
+		match tokio::fs::symlink_metadata(&path).await {
+			Ok(_) => {
+				let bytes = super::super::rea_files::read_private_bounded(
+					&path,
+					&[self.directory.clone()],
+					MAX_MANIFEST_BYTES,
+				)
+				.await?;
+				Ok(Some(super::super::rea_evidence::parse_unique_json(&bytes)?))
+			}
+			Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+			Err(error) => Err(error.into()),
+		}
+	}
+
+	pub(super) async fn record(&self, record: TransformRecord, value: &Value) -> Result<()> {
+		// A request may be observed again only with the same fsynced original
+		// intent and exact phase bytes. Never replace a changed key or body.
+		read_exact_record(
+			&self.directory.join("intent.json"),
+			&self.directory,
+			&self.bytes,
+		)
+		.await?;
+		let bytes = serde_json::to_vec(value)?;
+		if bytes.len() as u64 > MAX_MANIFEST_BYTES {
+			bail!("HIA cohort phase exceeds the original 512 KiB record bound");
+		}
+		write_record(&self.directory, record.name(), &bytes).await
+	}
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -452,7 +539,7 @@ async fn apply_with_roots_backend(
 	parent: Option<String>,
 	restored_sha: Option<String>,
 	interrupt: Boundary,
-	selected: Option<&super::hia::NativeTransform>,
+	selected: Option<&dyn super::hia::Transform>,
 ) -> Result<Value> {
 	if !cfg!(target_os = "linux") {
 		bail!("native cohort publication requires Linux");
@@ -505,8 +592,20 @@ async fn apply_with_roots_backend(
 		bail!("cohort exceeds its single exact global update budget");
 	}
 	let changes = combined_changes(&patches)?;
-	let (source_sha, target_sha, changed) =
-		transform_changes_with_backend(&mut source, None, &changes, before.len(), selected).await?;
+	let transform_binding = selected
+		.map(|backend| backend.binding_value())
+		.transpose()?;
+	// Remote acquisition and invocation are effects. Derive the complete child
+	// SHA with the original Rust transform before any intent or remote request.
+	// The retained local qualification path keeps its existing native preflight.
+	let (source_sha, target_sha, changed) = if selected
+		.is_some_and(|backend| backend.requires_intent())
+	{
+		transform_changes(&mut source, None, &changes, before.len()).await?
+	} else {
+		transform_changes_with_backend(&mut source, None, &changes, before.len(), selected, None)
+			.await?
+	};
 	unchanged(&before, &source.metadata().await?)?;
 	if source_sha != params.expected_sha256
 		|| restored_sha.as_ref().is_some_and(|sha| sha != &target_sha)
@@ -542,19 +641,28 @@ async fn apply_with_roots_backend(
 			include_bytes!("weight_tensor.rs").as_slice(),
 			include_bytes!("weight_norm.rs").as_slice(),
 			include_bytes!("weight_artifact_hia.rs").as_slice(),
+			include_bytes!("weight_artifact_hia_owned.rs").as_slice(),
+			include_bytes!("hia_provider_owned.rs").as_slice(),
+			include_bytes!("hia_provider.rs").as_slice(),
+			include_bytes!("rea_response_encoding.rs").as_slice(),
 		]
 		.concat(),
 	);
 	let intent = Intent {
 		schema: "hepta.weight.cohort-intent.v1".into(),
 		request_digest: digest(&serde_json::to_vec(
-			&json!({"request":manifest.request,"roots":roots,"state":state,"implementation":implementation,"parent":manifest.parent_artifact_id,"restored_sha":manifest.restored_source_sha256,"transform_backend":selected.map(|backend| backend.binding())}),
+			&json!({"request":manifest.request,"roots":roots,"state":state,"implementation":implementation,"parent":manifest.parent_artifact_id,"restored_sha":manifest.restored_source_sha256,"transform_backend":transform_binding}),
 		)?),
 		artifact_id: manifest.artifact_id.clone(),
 		manifest_sha256: digest(&manifest_bytes),
 	};
 	let intent_bytes = serde_json::to_vec(&intent)?;
 	write_record(&journal, "intent.json", &intent_bytes).await?;
+	let transform_intent = TransformIntent {
+		directory: journal.clone(),
+		sha256: digest(&intent_bytes),
+		bytes: intent_bytes,
+	};
 	boundary(Boundary::Intent, interrupt).await?;
 	let completed = tokio::fs::symlink_metadata(journal.join("outcome.json"))
 		.await
@@ -587,6 +695,7 @@ async fn apply_with_roots_backend(
 			&changes,
 			before.len(),
 			selected,
+			Some(&transform_intent),
 		)
 		.await?;
 		unchanged(&before, &source.metadata().await?)?;
@@ -623,8 +732,8 @@ async fn apply_with_roots_backend(
 		"optimizer_state_migrated":false,"all_members_verified":true,"reused":reused,
 		"recovered_publication":reused && !completed,"source_modified":false,
 		"incumbent_pointer_modified":false,"production_eligible":false,"behavior_evaluated":false});
-	if let Some(backend) = selected {
-		receipt["transform_backend"] = serde_json::to_value(backend.binding())?;
+	if let Some(binding) = transform_binding {
+		receipt["transform_backend"] = binding;
 	}
 	Ok(receipt)
 }
@@ -672,12 +781,45 @@ async fn owner_guards() -> Result<(
 }
 
 pub async fn patch(params: PatchParams) -> Result<String> {
+	patch_selected(params, None).await
+}
+
+/// Crate-internal composition with the existing selected service. A selection
+/// request is data, not proof or a lease. The original provider must still
+/// acquire the actually adopted artifact through all current release gates.
+/// No public selector, production activation or raw native constructor is added.
+pub(crate) async fn patch_with_provider(
+	params: PatchParams,
+	selection: ProviderSelection,
+) -> Result<String> {
+	patch_selected(params, Some(selection)).await
+}
+
+async fn patch_selected(
+	params: PatchParams,
+	selection: Option<ProviderSelection>,
+) -> Result<String> {
 	let config = super::super::runtime::runtime_config()?;
 	let roots = config.controller_workspace_roots.clone();
 	let state = config.state_dir.clone();
 	let guards = owner_guards().await?;
-	let operation =
-		async move { apply_with_roots(params, &roots, &state, None, None, Boundary::None).await };
+	let operation = async move {
+		match selection {
+			Some(selection) => {
+				apply_with_roots_backend(
+					params,
+					&roots,
+					&state,
+					None,
+					None,
+					Boundary::None,
+					Some(&selection),
+				)
+				.await
+			}
+			None => apply_with_roots(params, &roots, &state, None, None, Boundary::None).await,
+		}
+	};
 	let result = tokio::time::timeout(Duration::from_secs(300), retained_transaction(guards, operation))
 		.await.context("cohort response deadline exceeded; the admitted owner task may still finish; reconcile only the same request identity")??;
 	Ok(serde_json::to_string(&result)?)
@@ -690,7 +832,7 @@ async fn restore_with_state(params: RestoreCohortParams, state: &Path) -> Result
 async fn restore_with_state_backend(
 	params: RestoreCohortParams,
 	state: &Path,
-	selected: Option<&super::hia::NativeTransform>,
+	selected: Option<&dyn super::hia::Transform>,
 ) -> Result<Value> {
 	let root = store_root(state).await?;
 	let saved = read_cohort(&root, &params.artifact_id).await?;
@@ -725,9 +867,28 @@ async fn restore_with_state_backend(
 }
 
 pub async fn restore(params: RestoreCohortParams) -> Result<String> {
+	restore_selected(params, None).await
+}
+
+pub(crate) async fn restore_with_provider(
+	params: RestoreCohortParams,
+	selection: ProviderSelection,
+) -> Result<String> {
+	restore_selected(params, Some(selection)).await
+}
+
+async fn restore_selected(
+	params: RestoreCohortParams,
+	selection: Option<ProviderSelection>,
+) -> Result<String> {
 	let state = super::super::runtime::runtime_config()?.state_dir.clone();
 	let guards = owner_guards().await?;
-	let operation = async move { restore_with_state(params, &state).await };
+	let operation = async move {
+		match selection {
+			Some(selection) => restore_with_state_backend(params, &state, Some(&selection)).await,
+			None => restore_with_state(params, &state).await,
+		}
+	};
 	let result = tokio::time::timeout(Duration::from_secs(300), retained_transaction(guards, operation))
 		.await.context("cohort restore response deadline exceeded; the owner task may still finish; reconcile only the same request identity")??;
 	Ok(serde_json::to_string(&result)?)
@@ -766,3 +927,7 @@ pub(super) fn before_rename_test_hook(from: &Path, to: &Path) -> Result<()> {
 #[cfg(all(test, target_os = "linux"))]
 #[path = "weight_artifact_cohort_tests.rs"]
 mod tests;
+
+#[cfg(all(test, target_os = "linux", not(hia_c703_native_contract)))]
+#[path = "weight_artifact_cohort_provider_tests.rs"]
+mod provider_tests;

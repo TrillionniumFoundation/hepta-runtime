@@ -537,7 +537,12 @@ fn hia_registered_router_metadata_matches_the_reviewed_catalog() {
 		.map(|tool| tool.name.to_string())
 		.collect();
 	let expected_unselected = if super::hia_contract::C703_CONTRACT_SELECTED {
-		std::collections::BTreeSet::from(["hia_slot_status".to_owned()])
+		std::collections::BTreeSet::from([
+			"hia_slot_status".to_owned(),
+			"hia_slot_acquire".to_owned(),
+			"hia_slot_invoke".to_owned(),
+			"hia_slot_release".to_owned(),
+		])
 	} else {
 		std::collections::BTreeSet::new()
 	};
@@ -1718,6 +1723,23 @@ async fn hia_slot_status_discovery_and_refusal_follow_the_selected_catalog_over_
 		)
 		.await;
 	assert!(failed.is_err());
+	for name in ["hia_slot_acquire", "hia_slot_invoke", "hia_slot_release"] {
+		assert_eq!(observed.contains(name), selected);
+		let refused = client
+			.call_tool(
+				CallToolRequestParams::new(name).with_arguments(
+					json!({"consumer_schema":"hepta.hia.slot-consumer.v1"})
+						.as_object()
+						.unwrap()
+						.clone(),
+				),
+			)
+			.await;
+		assert!(
+			refused.is_err(),
+			"{name} did not refuse before worker admission"
+		);
+	}
 	let mut jobs = tokio::fs::read_dir(state.path().join("controller/jobs"))
 		.await
 		.unwrap();

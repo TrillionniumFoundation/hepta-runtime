@@ -801,3 +801,45 @@ pub(super) fn write_tool_result_view<O: ObjectOrder + ?Sized, W: Write>(
 #[cfg(test)]
 #[path = "rea_response_encoding_tests.rs"]
 mod tests;
+
+// Shared strict decoder, moved byte-for-byte from the browser CDP owner.
+// Its original caller and padding/alphabet checks remain unchanged.
+pub(super) fn decode_base64(text: &str) -> Result<Vec<u8>> {
+	let input = text.as_bytes();
+	if !input.len().is_multiple_of(4) {
+		bail!("invalid base64 response length");
+	}
+	let mut output = Vec::with_capacity(input.len() / 4 * 3);
+	for (index, group) in input.chunks_exact(4).enumerate() {
+		let last = (index + 1) * 4 == input.len();
+		let digit = |b| -> Result<u8> {
+			match b {
+				b'A'..=b'Z' => Ok(b - b'A'),
+				b'a'..=b'z' => Ok(b - b'a' + 26),
+				b'0'..=b'9' => Ok(b - b'0' + 52),
+				b'+' => Ok(62),
+				b'/' => Ok(63),
+				_ => bail!("invalid base64 response alphabet"),
+			}
+		};
+		let a = digit(group[0])?;
+		let b = digit(group[1])?;
+		output.push((a << 2) | (b >> 4));
+		if group[2] == b'=' {
+			if !last || group[3] != b'=' || b & 15 != 0 {
+				bail!("invalid base64 response padding");
+			}
+			continue;
+		}
+		let c = digit(group[2])?;
+		output.push((b << 4) | (c >> 2));
+		if group[3] == b'=' {
+			if !last || c & 3 != 0 {
+				bail!("invalid base64 response padding");
+			}
+			continue;
+		}
+		output.push((c << 6) | digit(group[3])?);
+	}
+	Ok(output)
+}

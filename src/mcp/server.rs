@@ -202,6 +202,9 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"hia_adopt",
 	"hia_rollback",
 	"hia_slot_status",
+	"hia_slot_acquire",
+	"hia_slot_invoke",
+	"hia_slot_release",
 	"execution_shadow_admit",
 	"effective_config",
 	"usage_stats",
@@ -743,6 +746,54 @@ impl OctofsServer {
 		context: RequestContext<RoleServer>,
 	) -> Result<CallToolResult, ErrorData> {
 		self.dispatch_hia("hia_slot_status", arguments, &context)
+			.await
+	}
+
+	#[tool(
+		title = "HIA SLOT ACQUIRE",
+		input_schema = hia_contract::input_schema("hia_slot_acquire"),
+		output_schema = hia_contract::output_schema("hia_slot_acquire"),
+		annotations(read_only_hint = false, destructive_hint = true, idempotent_hint = true, open_world_hint = true),
+		description = hia_contract::description("hia_slot_acquire")
+	)]
+	async fn hia_slot_acquire(
+		&self,
+		Parameters(arguments): Parameters<serde_json::Value>,
+		context: RequestContext<RoleServer>,
+	) -> Result<CallToolResult, ErrorData> {
+		self.dispatch_hia("hia_slot_acquire", arguments, &context)
+			.await
+	}
+
+	#[tool(
+		title = "HIA SLOT INVOKE",
+		input_schema = hia_contract::input_schema("hia_slot_invoke"),
+		output_schema = hia_contract::output_schema("hia_slot_invoke"),
+		annotations(read_only_hint = false, destructive_hint = true, idempotent_hint = true, open_world_hint = true),
+		description = hia_contract::description("hia_slot_invoke")
+	)]
+	async fn hia_slot_invoke(
+		&self,
+		Parameters(arguments): Parameters<serde_json::Value>,
+		context: RequestContext<RoleServer>,
+	) -> Result<CallToolResult, ErrorData> {
+		self.dispatch_hia("hia_slot_invoke", arguments, &context)
+			.await
+	}
+
+	#[tool(
+		title = "HIA SLOT RELEASE",
+		input_schema = hia_contract::input_schema("hia_slot_release"),
+		output_schema = hia_contract::output_schema("hia_slot_release"),
+		annotations(read_only_hint = false, destructive_hint = true, idempotent_hint = true, open_world_hint = true),
+		description = hia_contract::description("hia_slot_release")
+	)]
+	async fn hia_slot_release(
+		&self,
+		Parameters(arguments): Parameters<serde_json::Value>,
+		context: RequestContext<RoleServer>,
+	) -> Result<CallToolResult, ErrorData> {
+		self.dispatch_hia("hia_slot_release", arguments, &context)
 			.await
 	}
 

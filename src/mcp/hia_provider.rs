@@ -18,6 +18,9 @@ use super::hia_contract::{self, sha256, ContractView, MAX_WORKER_BYTES};
 use super::runtime::config::{runtime_config, valid_name, Platform, RuntimeConfig};
 use super::runtime::jobs::ProcessStartParams;
 
+#[path = "hia_provider_owned.rs"]
+pub(crate) mod owned;
+
 const SELFHOST_SCALAR_SHARED_DELIVERY: &str = "selfhost-scalar-shared-v1";
 const SELFHOST_SCALAR_SHARED_EXECUTION: &str = "selfhost-scalar-shared-execution-v1";
 const SELFHOST_SCALAR_LEAF_DELIVERY: &str = "selfhost-scalar-leaf-v1";
@@ -1079,6 +1082,7 @@ pub(super) fn prepare_request(
 	{
 		bail!("HIA catalog changed; discover the current contract before creating a request");
 	}
+	validate_slot_consumer_request_scope(tool, &arguments, &profile)?;
 	validate_typed_request_scope(tool, &arguments, &profile)?;
 	validate_complete_pipeline_request_scope(tool, &arguments, &profile)?;
 	if tool == "hia_artifact" {
@@ -1369,13 +1373,14 @@ impl PreparedRequest {
 	) -> Result<()> {
 		contract.validate_input(tool, original)?;
 		contract.validate_input(tool, &self.worker.arguments)?;
-		if (!contract.is_current() || hia_contract::C703_CONTRACT_SELECTED)
+		if !contract.permits_scalar_call_execution_profiles()
 			&& self.profile.scalar_call_execution_profile.is_some()
 		{
 			bail!("historical HIA owner introduced a scalar-call execution profile absent from its reviewed catalogue");
 		}
 		if ((!contract.is_current()
-			&& contract.sha256() != COMPLETE_PIPELINE_SOURCE_V1_CATALOG_SHA256)
+			&& contract.sha256() != COMPLETE_PIPELINE_SOURCE_V1_CATALOG_SHA256
+			&& contract.sha256() != hia_contract::RETAINED_EBE67_SHA256)
 			|| hia_contract::C703_CONTRACT_SELECTED)
 			&& serde_json::to_value(&self.profile)?
 				.as_object()
@@ -1456,6 +1461,198 @@ impl PreparedRequest {
 	}
 }
 
+const SLOT_CONSUMER_WIRE: &str = "hepta.hia.slot-consumer.v1";
+
+fn slot_consumer_tool(tool: &str) -> bool {
+	matches!(
+		tool,
+		"hia_slot_acquire" | "hia_slot_invoke" | "hia_slot_release"
+	)
+}
+
+/// Materialize the existing bounded snapshot wire, never an address or path.
+/// Runtime's original serialized request cap remains a separate admission gate.
+fn slot_snapshot_bytes(value: &Value) -> Result<Vec<u8>> {
+	let object = value
+		.as_object()
+		.context("HIA byte snapshot is not an object")?;
+	if object.len() == 1 {
+		let encoded = object
+			.get("bytes_hex")
+			.and_then(Value::as_str)
+			.context("HIA byte snapshot omitted canonical hex")?;
+		if encoded.len() > 2 * (1 << 20) || encoded.len() % 2 != 0 {
+			bail!("HIA byte snapshot exceeds its existing extent");
+		}
+		fn nibble(value: u8) -> Result<u8> {
+			match value {
+				b'0'..=b'9' => Ok(value - b'0'),
+				b'a'..=b'f' => Ok(value - b'a' + 10),
+				_ => bail!("HIA snapshot hex is not canonical lowercase"),
+			}
+		}
+		return encoded
+			.as_bytes()
+			.chunks_exact(2)
+			.map(|pair| Ok((nibble(pair[0])? << 4) | nibble(pair[1])?))
+			.collect();
+	}
+	if object.len() == 2 {
+		let length = object
+			.get("byte_length")
+			.and_then(Value::as_u64)
+			.filter(|length| *length <= 1 << 20)
+			.context("HIA byte snapshot length is not an exact bounded integer")?;
+		let fill = object
+			.get("fill_byte")
+			.and_then(Value::as_u64)
+			.filter(|fill| *fill <= 255)
+			.context("HIA byte snapshot fill is not an exact byte")?;
+		return Ok(vec![fill as u8; length as usize]);
+	}
+	bail!("HIA byte snapshot contains unsupported authority")
+}
+
+fn validate_slot_consumer_request_scope(
+	tool: &str,
+	arguments: &Value,
+	profile: &HiaWorkerProfile,
+) -> Result<()> {
+	if !slot_consumer_tool(tool) {
+		return Ok(());
+	}
+	if arguments["consumer_schema"] != SLOT_CONSUMER_WIRE {
+		bail!("HIA slot consumer wire version differs");
+	}
+	// All of these selected profiles are scalar or compile-only. The new
+	// owned-byte consumer does not turn any of them into a buffer profile.
+	if profile.hosted_scalar_object_profile.is_some()
+		|| profile.typed_scalar_workspace_profile.is_some()
+		|| profile.complete_pipeline_source_profile.is_some()
+		|| profile.selfhost_compiler_manifest.is_some()
+		|| profile.selfhost_delivery_profile.is_some()
+		|| profile.selfhost_execution_profile.is_some()
+		|| profile.scalar_call_execution_profile.is_some()
+	{
+		bail!("HIA slot consumer requires the existing direct owned-byte execution profile");
+	}
+	if tool == "hia_slot_acquire" {
+		for field in ["generation", "epoch"] {
+			arguments["expected_current"][field]
+				.as_str()
+				.context("HIA slot consumer version omitted")?
+				.parse::<u64>()
+				.context("HIA slot consumer version exceeds u64")?;
+		}
+	} else {
+		arguments["lease"]["generation"]
+			.as_str()
+			.context("HIA slot consumer lease generation omitted")?
+			.parse::<u64>()
+			.context("HIA slot consumer lease generation exceeds u64")?;
+	}
+	if tool == "hia_slot_invoke" {
+		for argument in arguments["arguments"]
+			.as_array()
+			.context("HIA slot consumer omitted owned byte arguments")?
+		{
+			slot_snapshot_bytes(argument)?;
+		}
+	}
+	Ok(())
+}
+
+fn validate_slot_consumer_result(
+	tool: &str,
+	arguments: &Value,
+	response: &Value,
+	profile: &HiaWorkerProfile,
+) -> Result<()> {
+	if !slot_consumer_tool(tool) {
+		return Ok(());
+	}
+	validate_slot_consumer_request_scope(tool, arguments, profile)?;
+	let result = &response["result"];
+	if result["consumer_schema"] != SLOT_CONSUMER_WIRE
+		|| result["observation_scope"] != "original_request"
+		|| response["request_id"]
+			!= format!(
+				"r-{}",
+				sha256(&canonical(&json!({"tool":tool, "arguments":arguments}))?)
+			) {
+		bail!("HIA consumer response is not bound to its original service request");
+	}
+	match tool {
+		"hia_slot_acquire" => {
+			if result["current_at_acquisition"] != arguments["expected_current"]
+				|| result["lease"]["slot"] != arguments["target_slot"]
+				|| result["lease"]["generation"] != arguments["expected_current"]["generation"]
+				|| result["lease"]["artifact"] != arguments["expected_artifact"]
+				|| result["lease_active_at_acquisition"] != true
+			{
+				bail!("HIA consumer acquired a different original generation or artifact");
+			}
+		}
+		"hia_slot_release" => {
+			if result["lease"] != arguments["lease"]
+				|| result["generation"] != arguments["lease"]["generation"]
+				|| result["released"] != true
+				|| result["artifact_retained"] != true
+			{
+				bail!("HIA consumer release changed its exact original lease");
+			}
+		}
+		"hia_slot_invoke" => {
+			if result["lease"] != arguments["lease"]
+				|| result["function"] != arguments["function"]
+				|| result["termination_confirmed"] != true
+			{
+				bail!("HIA consumer invocation changed its original lease or terminal binding");
+			}
+			let values = result["values"]
+				.as_array()
+				.context("HIA consumer omitted invocation values")?;
+			for value in values {
+				value
+					.as_u64()
+					.filter(|value| *value <= u32::MAX as u64)
+					.context("HIA consumer result is not one exact Core u32")?;
+			}
+			let arguments = arguments["arguments"]
+				.as_array()
+				.context("HIA consumer input snapshots absent")?;
+			let buffers = result["buffers"]
+				.as_array()
+				.context("HIA consumer owned output snapshots absent")?;
+			if result["status"] == "returned" && buffers.len() != arguments.len() {
+				bail!("HIA returned invocation did not retain every owned buffer");
+			}
+			let mut observed = std::collections::BTreeSet::new();
+			for buffer in buffers {
+				let index = buffer["argument"]
+					.as_u64()
+					.filter(|index| *index < arguments.len() as u64)
+					.context("HIA consumer buffer argument is not an exact input ordinal")?
+					as usize;
+				if !observed.insert(index) {
+					bail!("HIA consumer duplicated an owned buffer ordinal");
+				}
+				let initial = slot_snapshot_bytes(&arguments[index])?;
+				if buffer["byte_length"].as_u64() != Some(initial.len() as u64)
+					|| buffer["sha256"] != buffer["artifact"]["sha256"]
+				{
+					bail!("HIA consumer buffer length or retained artifact hash differs");
+				}
+				if buffer["kind"] == "readbuf" && buffer["sha256"] != sha256(&initial) {
+					bail!("HIA consumer changed a read-only owned input");
+				}
+			}
+		}
+		_ => unreachable!(),
+	}
+	Ok(())
+}
+
 fn validate_result_bindings(
 	tool: &str,
 	arguments: &Value,
@@ -1476,6 +1673,7 @@ fn validate_result_bindings(
 		bail!("HIA Typed workspace delivery does not admit completed execution or activation");
 	}
 	validate_complete_pipeline_request_scope(tool, arguments, profile)?;
+	validate_slot_consumer_result(tool, arguments, response, profile)?;
 	let result = &response["result"];
 	if matches!(tool, "hia_evaluate" | "hia_adopt") {
 		match profile.scalar_call_execution_profile {
@@ -2335,6 +2533,7 @@ async fn execute_selected(
 	workdir: &Path,
 	config: &RuntimeConfig,
 	mutation_lock: Option<std::sync::Arc<super::runtime::hia_release_owner::OwnerLock>>,
+	constraint: Option<owned::Constraint<'_>>,
 ) -> Result<Value> {
 	use super::runtime::hia_release_owner::{self, Admission, Authority};
 	// A complete existing mutation binding was already checked by execute().
@@ -2348,6 +2547,9 @@ async fn execute_selected(
 		Ok(selected) => selected,
 		Err(error) => return admission_failure(tool, &arguments, config, &error),
 	};
+	if let Some(constraint) = constraint {
+		constraint.check_selection(&selected, tool, &arguments, config)?;
+	}
 	let mut selected_config = config.clone();
 	selected_config.hia_worker = Some(selected.profile);
 	let prepared = match prepare_request(&selected_config, tool, arguments.clone(), workdir) {
@@ -2366,6 +2568,9 @@ async fn execute_selected(
 			.context("selected HIA owner lock unavailable")?,
 	};
 	if let Some(owner) = lock.read().await? {
+		if let Some(constraint) = constraint {
+			constraint.check_owner(&owner, tool, &arguments, config)?;
+		}
 		return observe_frozen(owner, lock.clone(), tool, &arguments, config).await;
 	}
 	let admission = std::sync::Arc::new(Admission {
@@ -2383,7 +2588,12 @@ async fn execute_selected(
 	// reported as a clean pre-admission failure followed by another execution.
 	let owner = lock.read().await?;
 	match (started, owner) {
-		(_, Some(owner)) => observe_frozen(owner, lock.clone(), tool, &arguments, config).await,
+		(_, Some(owner)) => {
+			if let Some(constraint) = constraint {
+				constraint.check_owner(&owner, tool, &arguments, config)?;
+			}
+			observe_frozen(owner, lock.clone(), tool, &arguments, config).await
+		}
 		(Ok(_), None) => bail!(
 			"native job publication lost its complete original HIA owner; no replacement execution"
 		),
@@ -2394,27 +2604,49 @@ async fn execute_selected(
 /// A selected mutation first consults its durable original owner. A new
 /// operator manifest cannot change the old stdin, profile, host or effect.
 pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Result<Value> {
+	execute_constrained(tool, arguments, workdir, None).await
+}
+
+// Owned-byte callers add a release constraint to this same owner path. They
+// do not select a second process, loader, journal, or recovery namespace.
+async fn execute_constrained(
+	tool: &str,
+	arguments: Value,
+	workdir: &Path,
+	constraint: Option<owned::Constraint<'_>>,
+) -> Result<Value> {
 	let config = runtime_config()?;
 	let selected = config.hia_worker.as_ref().is_some_and(|profile| {
 		profile.worker_release_manifest.is_some() || profile.worker_release_sha256.is_some()
 	});
 	let mutation = mutation_owner_key(tool, &arguments)?;
+	let original_read = constraint
+		.map(|constraint| constraint.original_read_key(tool, &arguments))
+		.transpose()?
+		.flatten();
 	let mut held = None;
-	if let Some(key) = mutation {
-		held = super::runtime::hia_release_owner::acquire(&key, selected).await?;
+	if let Some(key) = mutation.as_ref().or(original_read.as_ref()) {
+		held =
+			super::runtime::hia_release_owner::acquire(key, selected && mutation.is_some()).await?;
 		if let Some(lock) = &held {
 			if let Some(owner) = lock.read().await? {
+				if let Some(constraint) = constraint {
+					constraint.check_owner(&owner, tool, &arguments, config)?;
+				}
 				return observe_frozen(owner, lock.clone(), tool, &arguments, config).await;
 			}
 		}
 	}
 	if !selected {
+		if constraint.is_some() {
+			bail!("owned HIA bytes require a complete selected release owner; legacy execution is not a substitute");
+		}
 		return execute_legacy(tool, arguments, workdir).await;
 	}
 	if let Err(error) = hia_contract::validate_input(tool, &arguments) {
 		return admission_failure(tool, &arguments, config, &error);
 	}
-	execute_selected(tool, arguments, workdir, config, held).await
+	execute_selected(tool, arguments, workdir, config, held, constraint).await
 }
 
 #[cfg(test)]
@@ -2428,3 +2660,7 @@ pub(crate) mod retained_tests;
 #[cfg(test)]
 #[path = "hia_slot_status_provider_tests.rs"]
 mod slot_status_tests;
+
+#[cfg(test)]
+#[path = "hia_slot_consumer_provider_tests.rs"]
+mod slot_consumer_tests;

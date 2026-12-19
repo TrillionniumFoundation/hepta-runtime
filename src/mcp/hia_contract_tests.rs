@@ -899,7 +899,7 @@ fn typed_workspace_formats_keep_owner_selection_out_of_the_caller_schema() {
 		arbitrary[field] = json!("/caller/cannot/supply");
 		assert!(validate_input("hia_emit", &arbitrary).is_err(), "{field}");
 	}
-	assert_eq!(TOOLS.len(), if C703_CONTRACT_SELECTED { 11 } else { 12 });
+	assert_eq!(TOOLS.len(), if C703_CONTRACT_SELECTED { 11 } else { 15 });
 }
 
 /// Wire-schema fixtures only; no graph, module object, linker or ELF is executed.
