@@ -6,6 +6,14 @@ on:
   push:
     branches: [main]
     paths:
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'vendor/**'
+      - '.github/workflows/hia-audited-candidate-integration.yml'
+      - '.github/workflows/hia-source-pair-integration.yml'
+      - 'tests/hia_native_helper_mcp_integration.py'
+      - 'tests/test_hia_native_helper_mcp_integration.py'
       - '.github/workflows/hia-explicit-product-integration.yml'
       - 'tests/hia_complete_pipeline_mcp_integration.py'
       - 'tests/hia_complete_pipeline_prepared_context.py'
@@ -23,6 +31,14 @@ on:
       - 'scripts/qualification_path_fence.py'
   pull_request:
     paths:
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'vendor/**'
+      - '.github/workflows/hia-audited-candidate-integration.yml'
+      - '.github/workflows/hia-source-pair-integration.yml'
+      - 'tests/hia_native_helper_mcp_integration.py'
+      - 'tests/test_hia_native_helper_mcp_integration.py'
       - '.github/workflows/hia-explicit-product-integration.yml'
       - 'tests/hia_complete_pipeline_mcp_integration.py'
       - 'tests/hia_complete_pipeline_prepared_context.py'
@@ -45,7 +61,7 @@ permissions:
   contents: read
 
 env:
-  HEPTA_SOURCE_SHA: 'e271a4c6190bb50e8fc072303a56ba2090f61fbc'
+  HEPTA_SOURCE_SHA: '2d69147fba56a459417a461ac4fb9e2bdcd40bf3'
   RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
