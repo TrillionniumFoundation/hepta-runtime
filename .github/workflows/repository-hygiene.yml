@@ -12,6 +12,7 @@ on:
       - 'deploy/mcp_tool_contract.py'
       - 'deploy/hia_mcp_catalog.py'
       - 'deploy/mac_hia_activation.py'
+      - 'deploy/mac_private_config_observer.py'
       - 'tests/**'
       - 'deploy/chatgpt_mcp_bridge.py'
       - 'deploy/readonly-bridge/**'
@@ -31,6 +32,7 @@ on:
       - 'deploy/mcp_tool_contract.py'
       - 'deploy/hia_mcp_catalog.py'
       - 'deploy/mac_hia_activation.py'
+      - 'deploy/mac_private_config_observer.py'
       - 'tests/**'
       - 'deploy/chatgpt_mcp_bridge.py'
       - 'deploy/readonly-bridge/**'
@@ -163,6 +165,7 @@ jobs:
             python3 -B tests/full_operator_facade_tests.py -v
             python3 -B tests/cloud_gateway_policy_tests.py -v
             python3 -B tests/mac_hia_activation_tests.py -v
+            python3 -B tests/mac_private_config_observer_tests.py -v
           } 2>&1 | tee "$RUNNER_TEMP/current-mcp-contracts.log"
       - name: Install pinned Cargo
         run: rustup toolchain install 1.95.0 --profile minimal

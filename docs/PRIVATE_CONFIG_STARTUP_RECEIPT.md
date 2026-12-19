@@ -89,8 +89,13 @@ A separately qualified private operator adapter must bind the exact original
 receipt bytes to the actual process start identity, loaded image device/inode and
 hash, service target, held owner locks, and independently verified producer
 source/build. Private ownership and a syntactically valid digest do not alone
-authenticate the currently running producer. No such adapter, LaunchAgent
-exercise, build receipt, or deployment is supplied here.
+authenticate the currently running producer. The original producer change did
+not include an adapter or deployment. The separately added
+[Mac private configuration observer](MAC_PRIVATE_CONFIG_OBSERVATION.md) now
+binds receipt bytes to a live process, image and original owner files. Its
+observation still requires independent source/build qualification, actual MCP
+readiness and installation admission; it does not change the old activation
+contract or authorize a deployment.
 
 The new source changes runtime binary identity. It needs independent exact-source
 qualification, a measured Mac build/loaded image, and a new unified release lock.
