@@ -57,8 +57,7 @@ fn weight_owned_slots_require_the_explicit_build_profile() {
 
 #[test]
 fn weight_owned_extension_retains_every_default_tool_schema() {
-	let default: Value =
-		serde_json::from_slice(include_bytes!("hia_tool_catalog.json")).unwrap();
+	let default: Value = serde_json::from_slice(include_bytes!("hia_tool_catalog.json")).unwrap();
 	let extended: Value =
 		serde_json::from_slice(include_bytes!("hia_tool_catalog_weight_owned_v1.json")).unwrap();
 	let default_tools = default["tools"].as_array().unwrap();
@@ -66,7 +65,13 @@ fn weight_owned_extension_retains_every_default_tool_schema() {
 	assert_eq!(default_tools.len(), 12);
 	assert_eq!(extended_tools.len(), 15);
 	assert_eq!(default_tools.as_slice(), &extended_tools[..12]);
-	for field in ["schema", "status", "source_scope", "requirements", "transport"] {
+	for field in [
+		"schema",
+		"status",
+		"source_scope",
+		"requirements",
+		"transport",
+	] {
 		assert_eq!(default[field], extended[field], "{field}");
 	}
 	assert_eq!(
