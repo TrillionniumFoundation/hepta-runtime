@@ -346,8 +346,7 @@ fn hcsn_owned_tools_available() -> bool {
 		&& ["hia_slot_acquire", "hia_slot_invoke", "hia_slot_release"]
 			.iter()
 			.all(|name| hia_contract::TOOLS.contains(name))
-		&& runtime::config::maybe_runtime_config()
-			.is_some_and(|config| config.hia_worker.is_some())
+		&& runtime::config::maybe_runtime_config().is_some_and(|config| config.hia_worker.is_some())
 }
 
 /// Push a finished job to Claude Code as a channel message carrying what

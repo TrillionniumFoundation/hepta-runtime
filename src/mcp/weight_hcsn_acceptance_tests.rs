@@ -187,7 +187,10 @@ fn non_improvement_or_no_harm_failure_plans_same_exact_inverse_without_executing
 	assert_eq!(first, second);
 	assert_eq!(first["decision"], "plan_exact_inverse");
 	assert_eq!(first["restore_plan"]["artifact_id"], params.artifact_id);
-	assert_ne!(first["restore_plan"]["request_id"], candidate.request.request_id);
+	assert_ne!(
+		first["restore_plan"]["request_id"],
+		candidate.request.request_id
+	);
 	assert_eq!(first["planned_operation_executed"], false);
 	observed.response["result"]["candidate"]["ndu_utility_f64_bits"] = json!(word(2.0));
 	observed.response["result"]["candidate"]["no_harm"][0]["value_f64_bits"] = json!(word(3.0));
@@ -243,12 +246,18 @@ fn paired_domain_identity_inventory_units_and_full_accounting_are_mandatory() {
 		] {
 			let mut bad = fixture().2;
 			bad.response["result"][arm]["domain"][field] = json!(pin('0'));
-			assert!(decide(&params, &candidate, &bad, 2000).is_err(), "{arm}:{field}");
+			assert!(
+				decide(&params, &candidate, &bad, 2000).is_err(),
+				"{arm}:{field}"
+			);
 		}
 		for field in ["model_sha256", "ndu_definition_sha256", "ndu_units_sha256"] {
 			let mut bad = fixture().2;
 			bad.response["result"][arm][field] = json!(pin('0'));
-			assert!(decide(&params, &candidate, &bad, 2000).is_err(), "{arm}:{field}");
+			assert!(
+				decide(&params, &candidate, &bad, 2000).is_err(),
+				"{arm}:{field}"
+			);
 		}
 		for (field, value) in [
 			("terminal_accounting_complete", json!(false)),
@@ -261,7 +270,10 @@ fn paired_domain_identity_inventory_units_and_full_accounting_are_mandatory() {
 		] {
 			let mut bad = fixture().2;
 			bad.response["result"][arm]["usage"][field] = value;
-			assert!(decide(&params, &candidate, &bad, 2000).is_err(), "{arm}:{field}");
+			assert!(
+				decide(&params, &candidate, &bad, 2000).is_err(),
+				"{arm}:{field}"
+			);
 		}
 		let mut bad = fixture().2;
 		bad.response["result"][arm]["no_harm"] = json!([]);
@@ -344,7 +356,10 @@ fn unknown_or_cross_invocation_native_records_cannot_produce_a_plan() {
 		assert!(verify_native_phases(intent, &bad).is_err(), "{row}:{field}");
 	}
 	let mut incomplete = original.clone();
-	incomplete[3]["result"].as_object_mut().unwrap().remove("buffers");
+	incomplete[3]["result"]
+		.as_object_mut()
+		.unwrap()
+		.remove("buffers");
 	assert!(verify_native_phases(intent, &incomplete).is_err());
 	let mut changed_plan = original.clone();
 	changed_plan[3]["result"]["buffers"][0]["sha256"] = json!(pin('0'));

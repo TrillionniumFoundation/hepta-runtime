@@ -201,7 +201,9 @@ fn artifact_id(value: &str) -> Result<()> {
 
 fn finite_units(word: &str) -> Result<BigInt> {
 	if word.len() != 16
-		|| !word.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+		|| !word
+			.bytes()
+			.all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 	{
 		bail!("metric value must be a complete lowercase binary64 bit pattern");
 	}
@@ -303,7 +305,9 @@ fn verify_native_captures(arguments: &Value, result: &Value) -> Result<()> {
 		.filter(|rows| rows.len() == 3)
 		.context("original native terminal omitted a complete capture")?;
 	if result.as_object().map(|row| row.len()) != Some(3)
-		|| result["code"].as_u64().is_none_or(|code| code > u32::MAX as u64)
+		|| result["code"]
+			.as_u64()
+			.is_none_or(|code| code > u32::MAX as u64)
 	{
 		bail!("original native terminal lacks its exact Core return value");
 	}
@@ -315,11 +319,15 @@ fn verify_native_captures(arguments: &Value, result: &Value) -> Result<()> {
 		if input.as_object().map(|row| row.len()) != Some(1)
 			|| hex.is_empty()
 			|| hex.len() % 2 != 0
-			|| !hex.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+			|| !hex
+				.bytes()
+				.all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 		{
 			bail!("original native input byte frame is incomplete");
 		}
-		total = total.checked_add(hex.len() / 2).context("native byte extent overflow")?;
+		total = total
+			.checked_add(hex.len() / 2)
+			.context("native byte extent overflow")?;
 		if total > 128 * 1024
 			|| output.as_object().map(|row| row.len()) != Some(3)
 			|| output["argument"].as_u64() != Some(index as u64)
@@ -327,7 +335,11 @@ fn verify_native_captures(arguments: &Value, result: &Value) -> Result<()> {
 		{
 			bail!("original native capture ordinal or exact extent differs");
 		}
-		require_sha(output["sha256"].as_str().context("native capture SHA missing")?)?;
+		require_sha(
+			output["sha256"]
+				.as_str()
+				.context("native capture SHA missing")?,
+		)?;
 		if index == 0 {
 			let bytes: Result<Vec<u8>> = hex
 				.as_bytes()
@@ -425,7 +437,10 @@ async fn retained_model_sha(id: &str, state: &Path) -> Result<String> {
 	// The original typed opener verifies codec, norm and manifest. Also capture
 	// the final named model through the same bounded private-file owner and
 	// compare all bytes, rather than assuming a later open retained that inode.
-	let model = state.join("weight-artifacts-v1").join(id).join("model.hcsnq");
+	let model = state
+		.join("weight-artifacts-v1")
+		.join(id)
+		.join("model.hcsnq");
 	let raw = read_private_bounded(&model, &[state.to_owned()], MODEL_BYTES).await?;
 	if raw.len() as u64 != MODEL_BYTES || sha(&raw) != expected {
 		bail!("complete retained native model bytes changed after typed verification");
@@ -441,7 +456,10 @@ async fn capture_candidate(
 	roots: &[PathBuf],
 ) -> Result<CapturedCandidate> {
 	artifact_id(id)?;
-	let manifest_path = state.join("weight-artifacts-v1").join(id).join("manifest.json");
+	let manifest_path = state
+		.join("weight-artifacts-v1")
+		.join(id)
+		.join("manifest.json");
 	let raw = read_private_bounded(&manifest_path, &[state.to_owned()], MAX_RECORD_BYTES).await?;
 	let manifest = parse_unique_json(&raw)?;
 	let candidate_sha256 = manifest["target_sha256"]
@@ -479,7 +497,9 @@ async fn capture_candidate(
 	if baseline.len() as u64 != MODEL_BYTES || sha(&baseline) != request.expected_sha256 {
 		bail!("original baseline checkpoint is unavailable or stale");
 	}
-	let journal = state.join("weight-cohort-journal-v1").join(&request.request_id);
+	let journal = state
+		.join("weight-cohort-journal-v1")
+		.join(&request.request_id);
 	let mut records = vec![(manifest_path, raw)];
 	let mut values = Vec::new();
 	for name in [
@@ -541,8 +561,7 @@ fn check_measurement(
 	}
 	finite_units(&measurement.ndu_utility_f64_bits)?;
 	for (value, metric) in measurement.no_harm.iter().zip(&policy.no_harm) {
-		if value.metric_sha256 != metric.metric_sha256
-			|| value.units_sha256 != metric.units_sha256
+		if value.metric_sha256 != metric.metric_sha256 || value.units_sha256 != metric.units_sha256
 		{
 			bail!("no-harm receipt differs from its full fixed metric inventory");
 		}
@@ -723,9 +742,14 @@ pub async fn plan(params: AcceptancePlanParams) -> Result<String> {
 	.await?;
 	let now = u64::try_from(SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis())?;
 	let mut decision = decide(&params, &candidate, &observed, now)?;
-	let restore_id = decision["restore_plan"]["request_id"].as_str().map(str::to_owned);
+	let restore_id = decision["restore_plan"]["request_id"]
+		.as_str()
+		.map(str::to_owned);
 	if let Some(request_id) = restore_id {
-		let path = config.state_dir.join("weight-cohort-journal-v1").join(&request_id);
+		let path = config
+			.state_dir
+			.join("weight-cohort-journal-v1")
+			.join(&request_id);
 		match tokio::fs::symlink_metadata(&path).await {
 			Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
 			Ok(_) => {
@@ -742,10 +766,16 @@ pub async fn plan(params: AcceptancePlanParams) -> Result<String> {
 		}
 	}
 	for (path, raw) in &candidate.records {
-		if read_private_bounded(path, std::slice::from_ref(&config.state_dir), MAX_RECORD_BYTES)
-			.await? != *raw
+		if read_private_bounded(
+			path,
+			std::slice::from_ref(&config.state_dir),
+			MAX_RECORD_BYTES,
+		)
+		.await? != *raw
 		{
-			bail!("native candidate or original phase record changed during evaluation observation");
+			bail!(
+				"native candidate or original phase record changed during evaluation observation"
+			);
 		}
 	}
 	if read_bounded(

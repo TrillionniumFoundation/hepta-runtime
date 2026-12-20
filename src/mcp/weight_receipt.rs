@@ -129,7 +129,9 @@ fn stream(raw: &Value, status: &Value, name: &str) -> Result<Vec<u8>> {
 		|| part["eof"] != true
 		|| number(&status["log_bytes"][name], "stored")? != size
 		|| hex.len() as u64 != size * 2
-		|| !hex.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+		|| !hex
+			.bytes()
+			.all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 	{
 		bail!("original evaluator stream is partial or differs from its terminal");
 	}
@@ -211,11 +213,10 @@ async fn observe_inner(
 		.as_ref()
 		.filter(|value| valid_sha256(value))
 		.ok_or_else(|| anyhow!("evaluator requires a complete configured worker package pin"))?;
-	let client = intent
-		.profile
-		.native_client
-		.as_ref()
-		.ok_or_else(|| anyhow!("evaluator requires the existing pinned native weight client"))?;
+	let client =
+		intent.profile.native_client.as_ref().ok_or_else(|| {
+			anyhow!("evaluator requires the existing pinned native weight client")
+		})?;
 	let timeout = number(&request["params"], "timeout_ms")?;
 	if !(1000..=intent.profile.max_request_ms).contains(&timeout) {
 		bail!("original evaluator request has an invalid retained timeout");

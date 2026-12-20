@@ -1828,8 +1828,7 @@ async fn runtime_hcsn_semantic_readout_schema_and_refusals_over_real_mcp() {
 		assert_eq!(hints.open_world_hint, Some(true));
 		assert_eq!(hidden.input_schema["additionalProperties"], false);
 		let properties = hidden.input_schema["properties"].as_object().unwrap();
-		let fields: std::collections::BTreeSet<_> =
-			properties.keys().map(String::as_str).collect();
+		let fields: std::collections::BTreeSet<_> = properties.keys().map(String::as_str).collect();
 		assert_eq!(fields, [member, "acquisition"].into_iter().collect());
 		let required: std::collections::BTreeSet<_> = hidden.input_schema["required"]
 			.as_array()
@@ -1843,7 +1842,9 @@ async fn runtime_hcsn_semantic_readout_schema_and_refusals_over_real_mcp() {
 			.call_tool(CallToolRequestParams::new(name).with_arguments(arguments))
 			.await
 			.expect_err("no configured original HIA worker may be dispatched");
-		assert!(error.to_string().contains("tool not found in this runtime mode"));
+		assert!(error
+			.to_string()
+			.contains("tool not found in this runtime mode"));
 	}
 	let hints = tool.annotations.as_ref().unwrap();
 	assert_eq!(hints.read_only_hint, Some(true));
@@ -1906,7 +1907,10 @@ async fn runtime_hcsn_semantic_readout_schema_and_refusals_over_real_mcp() {
 	let planned: serde_json::Value = serde_json::from_str(&text).unwrap();
 	assert_eq!(planned["mode"], "named_replacement_proposal");
 	assert_eq!(planned["native_format"]["candidate_sha256"], source_sha);
-	assert_eq!(planned["proposed_patch"]["members"][0]["edits"][0]["index"], 156);
+	assert_eq!(
+		planned["proposed_patch"]["members"][0]["edits"][0]["index"],
+		156
+	);
 	let owned_request = json!({
 		"patch": planned["proposed_patch"],
 		"acquisition": {}
@@ -1951,8 +1955,7 @@ async fn runtime_hcsn_semantic_readout_schema_and_refusals_over_real_mcp() {
 	let mut raw_index = proposal.clone();
 	raw_index["edits"][0]["coordinate"]["parameter_index"] = json!(75);
 	let mut wrong_cell = proposal.clone();
-	wrong_cell["edits"][0]["coordinate"] =
-		json!({"kind": "mean_boundary", "cell": 3, "output": 0});
+	wrong_cell["edits"][0]["coordinate"] = json!({"kind": "mean_boundary", "cell": 3, "output": 0});
 	for arguments in [wrong_source, unknown_field, raw_index, wrong_cell] {
 		if let Ok(response) = client
 			.call_tool(
@@ -1965,8 +1968,7 @@ async fn runtime_hcsn_semantic_readout_schema_and_refusals_over_real_mcp() {
 		}
 	}
 	// A final valid reply proves that refusal controls did not lose the session.
-	let (failed, text) =
-		call_runtime_tool_text(&client, "weight_hcsn_readout_plan", request).await;
+	let (failed, text) = call_runtime_tool_text(&client, "weight_hcsn_readout_plan", request).await;
 	assert!(!failed, "{text}");
 	assert_eq!(
 		serde_json::from_str::<serde_json::Value>(&text).unwrap()["mode"],
@@ -2002,8 +2004,7 @@ fn hcsn_acceptance_planning_router_has_no_execution_or_provider_selection_fields
 	.into_iter()
 	.collect();
 	let properties = tool.input_schema["properties"].as_object().unwrap();
-	let actual: std::collections::BTreeSet<_> =
-		properties.keys().map(String::as_str).collect();
+	let actual: std::collections::BTreeSet<_> = properties.keys().map(String::as_str).collect();
 	assert_eq!(expected, actual);
 	let required: std::collections::BTreeSet<_> = tool.input_schema["required"]
 		.as_array()

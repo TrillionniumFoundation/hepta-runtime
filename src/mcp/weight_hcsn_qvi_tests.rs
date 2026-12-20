@@ -203,10 +203,22 @@ fn semantic_readout_map_covers_both_complete_original_sources() {
 		let coordinates = inspected["coordinates"].as_array().unwrap();
 		assert_eq!(coordinates.len(), 90);
 		for (row, expected) in [
-			(0, serde_json::json!({"kind":"mean_boundary","cell":4,"output":0})),
-			(39, serde_json::json!({"kind":"mean_boundary","cell":7,"output":9})),
-			(40, serde_json::json!({"kind":"final_boundary","cell":4,"output":0})),
-			(79, serde_json::json!({"kind":"final_boundary","cell":7,"output":9})),
+			(
+				0,
+				serde_json::json!({"kind":"mean_boundary","cell":4,"output":0}),
+			),
+			(
+				39,
+				serde_json::json!({"kind":"mean_boundary","cell":7,"output":9}),
+			),
+			(
+				40,
+				serde_json::json!({"kind":"final_boundary","cell":4,"output":0}),
+			),
+			(
+				79,
+				serde_json::json!({"kind":"final_boundary","cell":7,"output":9}),
+			),
 			(80, serde_json::json!({"kind":"bias","output":0})),
 			(89, serde_json::json!({"kind":"bias","output":9})),
 		] {
@@ -292,7 +304,10 @@ fn semantic_readout_plan_refuses_source_or_coordinate_rebinding() {
 	for coordinate in [
 		ReadoutCoordinate::MeanBoundary { cell: 3, output: 0 },
 		ReadoutCoordinate::FinalBoundary { cell: 8, output: 0 },
-		ReadoutCoordinate::MeanBoundary { cell: 4, output: 10 },
+		ReadoutCoordinate::MeanBoundary {
+			cell: 4,
+			output: 10,
+		},
 		ReadoutCoordinate::Bias { output: 10 },
 	] {
 		let mut bad = original.clone();
