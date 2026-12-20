@@ -49,21 +49,32 @@ _RETIREMENT_RETAINED_V2_QUALIFICATION = {
     "qualified_legacy_start_helper_sha256": RETIREMENT_HELPER_SHA256,
     "qualified_current_start_closure_sha256": RETIREMENT_RETAINED_V2_CLOSURE_SHA256,
 }
+# Retain the main branch's bounded-inline v2 consumer tuple as a whole.
+# It is never a current management qualification or an inferred job producer.
+_RETIREMENT_RETAINED_MAIN_V2_QUALIFICATION = {
+    "retirement_profile": RETIREMENT_RETAINED_V2_PROFILE,
+    "qualified_current_start_helper_sha256": "e7553bc03e50bef586c6d21e3a67640312b768f1cda9f6224decdf5ee64ca167",
+    "qualified_legacy_start_helper_sha256": RETIREMENT_HELPER_SHA256,
+    "qualified_current_start_closure_sha256": "b0687ba1388094a5e90977dd5d189d7ce7f4acd765da25aa3effb8358f15b79c",
+}
 _RETIREMENT_CURRENT_RECORD_KEYS = (
     _RETIREMENT_RECORD_KEYS - {"old_start_helper_sha256"}
 ) | frozenset(_RETIREMENT_CURRENT_QUALIFICATION)
 
 
 def _retirement_qualification(value):
-    for qualified in (_RETIREMENT_CURRENT_QUALIFICATION, _RETIREMENT_RETAINED_V2_QUALIFICATION):
-        if value.get("retirement_profile") == qualified["retirement_profile"]:
-            if any(value.get(key) != expected for key, expected in qualified.items()):
-                _retirement_fail("RETIREMENT_CURRENT_QUALIFICATION_REQUIRED")
-            return dict(qualified)
+    qualifications = (_RETIREMENT_CURRENT_QUALIFICATION, _RETIREMENT_RETAINED_V2_QUALIFICATION,
+                      _RETIREMENT_RETAINED_MAIN_V2_QUALIFICATION)
+    matching = [qualified for qualified in qualifications
+                if value.get("retirement_profile") == qualified["retirement_profile"]]
+    if matching:
+        for qualified in matching:
+            if all(value.get(key) == expected for key, expected in qualified.items()):
+                return dict(qualified)
+        _retirement_fail("RETIREMENT_CURRENT_QUALIFICATION_REQUIRED")
     if value.get("old_start_helper_sha256") == RETIREMENT_HELPER_SHA256:
         return {"old_start_helper_sha256": RETIREMENT_HELPER_SHA256}
     _retirement_fail("RETIREMENT_QUALIFIED_HELPER_REQUIRED")
-
 
 def _retirement_fail(code):
     raise RuntimeError(code)

@@ -120,6 +120,60 @@ fn retirement_ack_preserves_original_record_and_unknown_history() {
 }
 
 #[test]
+fn retirement_previous_v2_ack_requires_existing_fence_and_keeps_qualified_identity() {
+	let record = original();
+	let before = serde_json::to_vec(&record).unwrap();
+	for (start, closure, other_start, other_closure) in [
+		(
+			RETIREMENT_RETAINED_V2_START_SHA256,
+			RETIREMENT_RETAINED_V2_CLOSURE_SHA256,
+			RETIREMENT_RETAINED_MAIN_V2_START_SHA256,
+			RETIREMENT_RETAINED_MAIN_V2_CLOSURE_SHA256,
+		),
+		(
+			RETIREMENT_RETAINED_MAIN_V2_START_SHA256,
+			RETIREMENT_RETAINED_MAIN_V2_CLOSURE_SHA256,
+			RETIREMENT_RETAINED_V2_START_SHA256,
+			RETIREMENT_RETAINED_V2_CLOSURE_SHA256,
+		),
+	] {
+		let mut value = qualified_ack();
+		value["retirement_profile"] = json!(RETIREMENT_RETAINED_V2_PROFILE);
+		value["qualified_current_start_helper_sha256"] = json!(start);
+		value["qualified_current_start_closure_sha256"] = json!(closure);
+		value["reused_retirement"] = json!(true);
+		assert_eq!(retain_retirement_outcome(&record, Ok(value.clone())), value);
+		value["reused_retirement"] = json!(false);
+		assert_eq!(
+			retain_retirement_outcome(&record, Ok(value.clone()))["state"],
+			"retirement_unknown"
+		);
+		value["reused_retirement"] = json!(true);
+		for (key, replacement) in [
+			(
+				"qualified_current_start_helper_sha256",
+				json!(RETIREMENT_CURRENT_START_SHA256),
+			),
+			(
+				"qualified_current_start_closure_sha256",
+				json!(RETIREMENT_CURRENT_CLOSURE_SHA256),
+			),
+			("qualified_current_start_helper_sha256", json!(other_start)),
+			("qualified_current_start_closure_sha256", json!(other_closure)),
+		] {
+			let mut mixed = value.clone();
+			mixed[key] = replacement;
+			assert_eq!(
+				retain_retirement_outcome(&record, Ok(mixed))["state"],
+				"retirement_unknown",
+				"{key}"
+			);
+		}
+	}
+	assert_eq!(serde_json::to_vec(&record).unwrap(), before);
+}
+
+#[test]
 fn retirement_malformed_false_and_foreign_acks_never_become_closed_publication() {
 	let variants = [
 		("job_id", json!("foreign")),
@@ -351,11 +405,23 @@ fn retirement_recovered_real_controls_and_current_launcher_compatibility() {
 	let management = private_remote_code(&format!(
 		"{LAUNCH_RETIREMENT_CODE}\nprint(json.dumps(retire_unobserved(json.load(sys.stdin)), sort_keys=True))\n"
 	)).unwrap();
+	let previous_helper = include_str!("fixtures/launch_retirement_qualified_v2.py");
+	assert_eq!(
+		retirement_digest_hex(&Sha256::digest(previous_helper.as_bytes())),
+		"60d550719a3ce830b2e9503cb70971dbd9b51d2ff62bab7a2209b6638846aaef"
+	);
+	let retained_main_helper = include_str!("fixtures/launch_retirement_inline_v2.py");
+	assert_eq!(
+		retirement_digest_hex(&Sha256::digest(retained_main_helper.as_bytes())),
+		"16f9f5dc69829c936d11643c0a9cf7dc7c75b48d1e3a304d935f793d674a0b67"
+	);
 	let payload = json!({
 		"schema":"hepta.retirement-controls-input.v2",
 		"archive_base64":base64::engine::general_purpose::STANDARD.encode(archive),
 		"compiled_sources":retirement_compiled_sources(),
 		"helper":LAUNCH_RETIREMENT_CODE,
+		"previous_qualified_v2_helper":previous_helper,
+		"retained_main_v2_helper":retained_main_helper,
 		"bound":BOUND_OBSERVATION_CODE,
 		"status":STATUS_CODE,
 		"read":READ_CODE,
@@ -390,14 +456,16 @@ fn retirement_recovered_real_controls_and_current_launcher_compatibility() {
 		assert_eq!(suite["methods"], 27);
 		assert_eq!(suite["skips"], 0);
 	}
-	assert_eq!(report["suites"][3]["methods"], 8);
+	assert_eq!(report["suites"][3]["methods"], 10);
 	assert_eq!(
 		report["retained_profile_suites"].as_array().unwrap().len(),
-		1
+		2
 	);
-	assert_eq!(report["retained_profile_suites"][0]["methods"], 3);
-	assert_eq!(report["retained_profile_suites"][0]["skips"], 0);
-	assert_eq!(report["retained_profile_suites"][0]["passed"], true);
+	for suite in report["retained_profile_suites"].as_array().unwrap() {
+		assert_eq!(suite["methods"], 3);
+		assert_eq!(suite["skips"], 0);
+		assert_eq!(suite["passed"], true);
+	}
 	assert_eq!(report["retained_profile_fixture_is_synthetic"], true);
 	assert_eq!(report["actual_provider_or_workload_dispatches"], 0);
 }

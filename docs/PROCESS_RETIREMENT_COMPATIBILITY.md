@@ -63,7 +63,7 @@ tests. Recovered manifests and inputs do not constitute a new Rust execution.
 | Fence schema | `hepta.remote-launch-retirement.v1` | `hepta.remote-launch-retirement.v2` | `hepta.remote-launch-retirement.v2` |
 | Result schema | `hepta.process-retire-unobserved-result.v1` | `hepta.process-retire-unobserved-result.v2` | `hepta.process-retire-unobserved-result.v2` |
 | Original helper field | `old_start_helper_sha256`, original `b4a01e3…` | Absent | Absent |
-| Qualification fields | No new fields | Exact original v2 tuple | Exact current v3 tuple |
+| Qualification fields | No new fields | One of the two complete retained v2 tuples below | Exact current v3 tuple |
 | Management reconciliation | Same bytes and inode | Same bytes and inode | Same bytes and inode |
 | New registered management publication | Refused | Refused | Current v3 only |
 | Historical job producer | Never inferred | Never inferred | Never inferred |
@@ -88,7 +88,7 @@ Status/read still report `authority_scope: current_fence_only`, unknown history,
 no historical output, and no durable management-publication claim. A read does
 not perform management fsync barriers. Nonzero historical log cursors refuse.
 
-## Retained profile-v2 compiled closure
+## Original retained profile-v2 compiled closure
 
 The exact old START is 43190 bytes, SHA256
 `b4a01e3fb1f7f24b174948d804dab7857e339900d36f29436e1023750166c2ec`.
@@ -122,6 +122,33 @@ is also executed under an observation hook that refuses subprocess/fork/exec,
 socket creation, or workload-file writes before the expected fence refusal.
 Opening and wrapping the original launch lock is permitted only for its actual
 inode. This qualifies these bytes, not future edits to a closure member.
+
+## Additional retained main profile-v2 tuple
+
+The fixed main source `818d86257d05f859e81ceff25f2f86e8f78e9d4c`
+published a second exact tuple under the same profile-v2 name. Its complete
+START is 52923 bytes, SHA256
+`e7553bc03e50bef586c6d21e3a67640312b768f1cda9f6224decdf5ee64ca167`;
+its nine-member closure is
+`b0687ba1388094a5e90977dd5d189d7ce7f4acd765da25aa3effb8358f15b79c`.
+It uses the 31498-byte Worker entry listed in the current table below. All
+other non-START members equal the current closure. These two component hashes
+are accepted together only for an already existing fence. Neither component
+may be mixed with the earlier profile-v2 tuple or the current profile-v3 tuple.
+
+The active START remains the complete staged-source loader below. No compressed
+inline fallback is added to production. The main branch's original five inline
+argument controls remain in the test tree and consume its exact 52923-byte
+START fixture plus the eight unchanged closure members. That Rust harness
+checks the full retained closure digest before running the unchanged Python
+controls. This is test-only coverage of the retained source; it does not claim
+that source is the active launcher.
+
+The exact main retirement helper is also a pinned test-only fixture. It creates
+a new temporary fence for compatibility tests, while the current helper
+observes and re-syncs those original bytes and inode. This does not identify
+the producer of any historical job. Archived main qualification documents keep
+their original source hashes and results, without transfer to this integration.
 
 ## Current profile-v3 source admission
 
@@ -176,7 +203,7 @@ The remote helper retains descriptor-pinned directory traversal, the actual
 artifacts, and exclusive no-follow fence creation. File, job-directory, and
 parent-entry fsync plus post-sync identity/byte checks remain mandatory.
 
-Both exact START implementations acquire the same lock and reject an existing
+The current and original legacy START implementations acquire the same lock and reject an existing
 `launch.json` in a missing-request namespace before stdin, request, runner, or
 backend dispatch. If START wins first, its original artifacts instead refuse
 retirement. A partial crash file can refuse START while still failing every
@@ -190,11 +217,14 @@ groups, add profile and full-closure negative controls, and invoke the Python
 driver with actual Rust-generated management, observation, and START scripts.
 The driver runs the unchanged original 27 controls through their original CLI,
 all 27 unchanged methods against the legacy query and current wire-v2 query using
-the exact old START, then the same eight current-START controls. Three separate
-retained-profile controls use explicitly synthetic schema fixtures to check
-same-inode observation/re-sync, refusal of new historical-profile publication,
-and mixed-tuple refusal. They do not impersonate a historical producer run. Those cover old-fence recovery,
-new profile identity, both lock winners, both exact START consumers, incomplete
+the exact old START, then all eight current-START controls plus the two main
+previous-v2 compatibility controls. Two three-method retained-profile suites
+check same-inode observation/re-sync, refusal of new historical-profile
+publication, and mixed-tuple refusal, including cross-v2 component mixing.
+The earlier tuple uses an explicitly synthetic schema fixture. The main tuple
+uses its exact retained helper to create only a fresh private test fixture.
+Neither suite claims historical execution. These controls cover old-fence
+recovery, new profile identity, both lock winners, both active/legacy START consumers, incomplete
 publication, unknown qualification, the pre-lock closure, and a no-fence control
 that actually reaches the refusing backend shim.
 

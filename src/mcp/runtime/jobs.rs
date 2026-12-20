@@ -5155,6 +5155,12 @@ const RETIREMENT_RETAINED_V2_START_SHA256: &str =
 const RETIREMENT_RETAINED_V2_CLOSURE_SHA256: &str =
 	"b4101151e5e7a6ddba79cfd8e87746d79cc47c010a0c3b28e06edb46b4adb63e";
 const RETIREMENT_RETAINED_V2_PROFILE: &str = "hepta.launch-retirement-qualified-helpers.v2";
+// The bounded-inline main branch published another exact v2 tuple.
+// It is accepted only when the original immutable fence is being re-observed.
+const RETIREMENT_RETAINED_MAIN_V2_START_SHA256: &str =
+	"e7553bc03e50bef586c6d21e3a67640312b768f1cda9f6224decdf5ee64ca167";
+const RETIREMENT_RETAINED_MAIN_V2_CLOSURE_SHA256: &str =
+	"b0687ba1388094a5e90977dd5d189d7ce7f4acd765da25aa3effb8358f15b79c";
 const RETIREMENT_CURRENT_START_SHA256: &str =
 	"bccc25224b52ab236cea3d6a888f1bb378412471a0feac601cfe041fe8ce17fc";
 const RETIREMENT_CURRENT_CLOSURE_SHA256: &str =
@@ -5266,14 +5272,17 @@ fn retain_retirement_outcome(record: &JobRecord, remote: Result<Value>) -> Value
 			}
 		}
 		if let Ok(ack) = serde_json::from_value::<QualifiedRetirementAck>(value.clone()) {
+			let start = ack.qualified_current_start_helper_sha256.as_str();
+			let closure = ack.qualified_current_start_closure_sha256.as_str();
 			let current = ack.retirement_profile == RETIREMENT_CURRENT_PROFILE
-				&& ack.qualified_current_start_helper_sha256 == RETIREMENT_CURRENT_START_SHA256
-				&& ack.qualified_current_start_closure_sha256 == RETIREMENT_CURRENT_CLOSURE_SHA256;
+				&& start == RETIREMENT_CURRENT_START_SHA256
+				&& closure == RETIREMENT_CURRENT_CLOSURE_SHA256;
 			let retained_v2 = ack.reused_retirement
 				&& ack.retirement_profile == RETIREMENT_RETAINED_V2_PROFILE
-				&& ack.qualified_current_start_helper_sha256 == RETIREMENT_RETAINED_V2_START_SHA256
-				&& ack.qualified_current_start_closure_sha256
-					== RETIREMENT_RETAINED_V2_CLOSURE_SHA256;
+				&& ((start == RETIREMENT_RETAINED_V2_START_SHA256
+					&& closure == RETIREMENT_RETAINED_V2_CLOSURE_SHA256)
+					|| (start == RETIREMENT_RETAINED_MAIN_V2_START_SHA256
+						&& closure == RETIREMENT_RETAINED_MAIN_V2_CLOSURE_SHA256));
 			if ack.schema == "hepta.process-retire-unobserved-result.v2"
 				&& (current || retained_v2)
 				&& ack.qualified_legacy_start_helper_sha256 == RETIREMENT_LEGACY_START_SHA256
@@ -5747,3 +5756,7 @@ mod record_read_bench;
 #[cfg(test)]
 #[path = "jobs_retirement_tests.rs"]
 mod retirement_tests;
+
+#[cfg(all(test, unix))]
+#[path = "jobs_inline_argument_tests.rs"]
+mod inline_argument_tests;

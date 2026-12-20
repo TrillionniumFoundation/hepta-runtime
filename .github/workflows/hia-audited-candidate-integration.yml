@@ -28,6 +28,10 @@ on:
       - 'tests/test_hia_existing_dev_ssh.py'
       - 'docs/HIA_COMPLETE_PIPELINE_MCP_QUALIFICATION.md'
       - '.github/workflows/hia-audited-candidate-integration.yml'
+      - '.github/workflows/hia-source-pair-integration.yml'
+      - '.github/workflows/hia-explicit-product-integration.yml'
+      - 'tests/hia_scalar_call_mcp_integration.py'
+      - 'tests/test_hia_scalar_call_mcp_integration.py'
   pull_request:
     paths:
       - 'src/**'
@@ -49,6 +53,10 @@ on:
       - 'tests/test_hia_existing_dev_ssh.py'
       - 'docs/HIA_COMPLETE_PIPELINE_MCP_QUALIFICATION.md'
       - '.github/workflows/hia-audited-candidate-integration.yml'
+      - '.github/workflows/hia-source-pair-integration.yml'
+      - '.github/workflows/hia-explicit-product-integration.yml'
+      - 'tests/hia_scalar_call_mcp_integration.py'
+      - 'tests/test_hia_scalar_call_mcp_integration.py'
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -63,7 +71,7 @@ permissions:
 env:
   # Direct events qualify the explicit current catalog/source pair. Earlier
   # pairs retain their own historical results; no qualification is inherited.
-  HEPTA_SOURCE_SHA: ${{ inputs.hepta_source_sha || 'e271a4c6190bb50e8fc072303a56ba2090f61fbc' }}
+  HEPTA_SOURCE_SHA: ${{ inputs.hepta_source_sha || '2d69147fba56a459417a461ac4fb9e2bdcd40bf3' }}
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
@@ -71,12 +79,17 @@ env:
 
 jobs:
   common-native:
-    name: Audited candidate cold, language, MCP and native lease integration
+    name: Audited candidate original ${{ matrix.route }} route
     runs-on: ubuntu-24.04
-    # Includes cold/Typed setup and all sequential ARM owner scenes. The retained
-    # 0d39 run reached 772 completed MCP calls before the former outer 45-minute
-    # deadline, with the JSON Core scenes still pending. Individual compiler,
-    # cold replay, worker, proof and fixture-context limits remain unchanged.
+    # The original native route passed in the retained 1bd1 run; its subsequent
+    # complete-pipeline route reached the unchanged 60-minute job deadline.
+    # Separate runners isolate their real SSH known_hosts and user-systemd
+    # state. Each repeats the original same-source prerequisites and keeps
+    # every compiler, cold replay, worker, proof and fixture-context limit.
+    strategy:
+      fail-fast: false
+      matrix:
+        route: [native, complete-pipeline]
     timeout-minutes: 60
     steps:
       - name: Require an exact Hepta source commit
@@ -305,7 +318,7 @@ jobs:
 
       - name: Real stdio MCP, SSH worker, native image and consumer lifecycle
         id: integration
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.dependencies.outcome == 'success' && steps.source_controls.outcome == 'success' }}
+        if: ${{ matrix.route == 'native' && !cancelled() && steps.build.outcome == 'success' && steps.dependencies.outcome == 'success' && steps.source_controls.outcome == 'success' }}
         env:
           RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           TYPED_SELECTION_OUTCOME: ${{ steps.typed_selection.outcome }}
@@ -350,7 +363,7 @@ jobs:
 
       - name: Complete source pipeline through actual MCP and original SSH owners
         id: complete_pipeline_mcp
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.dependencies.outcome == 'success' && steps.source_controls.outcome == 'success' && steps.complete_pipeline_controls.outcome == 'success' && steps.cold.outcome == 'success' }}
+        if: ${{ matrix.route == 'complete-pipeline' && !cancelled() && steps.build.outcome == 'success' && steps.dependencies.outcome == 'success' && steps.source_controls.outcome == 'success' && steps.complete_pipeline_controls.outcome == 'success' && steps.cold.outcome == 'success' }}
         env:
           RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
@@ -379,7 +392,7 @@ jobs:
 
       - name: Execute the reviewed MCP object through the same-source HIA linker
         id: complete_pipeline_object_consumer
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.dependencies.outcome == 'success' && steps.source_controls.outcome == 'success' && steps.complete_pipeline_controls.outcome == 'success' && steps.cold.outcome == 'success' && steps.complete_pipeline_mcp.outcome == 'success' }}
+        if: ${{ matrix.route == 'complete-pipeline' && !cancelled() && steps.build.outcome == 'success' && steps.dependencies.outcome == 'success' && steps.source_controls.outcome == 'success' && steps.complete_pipeline_controls.outcome == 'success' && steps.cold.outcome == 'success' && steps.complete_pipeline_mcp.outcome == 'success' }}
         env:
           RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
@@ -401,6 +414,7 @@ jobs:
       - name: Preserve original stage outcomes
         if: always()
         env:
+          QUALIFICATION_ROUTE: ${{ matrix.route }}
           RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           BUILD_OUTCOME: ${{ steps.build.outcome }}
           COLD_OUTCOME: ${{ steps.cold.outcome }}
@@ -447,9 +461,23 @@ jobs:
                           actual.get("generated_object_executed") is True if isinstance(actual, dict) else False))
               except Exception as error:
                   consumer_observation["read_error"] = {"type": type(error).__name__, "message": str(error)}
-          report = {"schema": "hepta.runtime.common-candidate-stages.v1",
-                    "status": "PASS" if all(value == "success" for value in
-                        (*outcomes.values(), *typed_outcomes.values(), *pipeline_outcomes.values())) else "HOLD",
+          route = os.environ["QUALIFICATION_ROUTE"]
+          assert route in {"native", "complete-pipeline"}, "unknown original route"
+          selected = ("integration",) if route == "native" else (
+              "complete_pipeline_mcp", "complete_pipeline_object_consumer")
+          omitted = ("complete_pipeline_mcp", "complete_pipeline_object_consumer") if route == "native" else ("integration",)
+          all_outcomes = {**outcomes, **typed_outcomes, **pipeline_outcomes}
+          required = {name: value for name, value in all_outcomes.items() if name not in omitted}
+          route_passed = (all(value == "success" for value in required.values())
+                          and all(all_outcomes[name] == "skipped" for name in omitted))
+          report = {"schema": "hepta.runtime.common-candidate-route-stages.v2",
+                    "status": "PASS" if route_passed else "HOLD",
+                    "qualification_scope": "one_original_route_on_an_independent_runner",
+                    "route": route, "required_original_outcomes": required,
+                    "selected_original_stages": selected, "other_runner_stages": omitted,
+                    "full_original_workflow_qualified": False,
+                    "workflow_gate": "both-original-routes",
+                    "original_job_timeout_minutes": 60,
                     "runtime_source": os.environ["RUNTIME_SOURCE_SHA"],
                     "hepta_source": os.environ["HEPTA_SOURCE_SHA"], "original_stage_outcomes": outcomes,
                     "typed_stage_outcomes": typed_outcomes,
@@ -472,7 +500,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: hia-audited-native-${{ github.sha }}-${{ github.run_attempt }}
+          name: hia-audited-${{ matrix.route }}-${{ github.sha }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/hia-common-stage/
             ${{ runner.temp }}/hia-common-cold.json
@@ -490,3 +518,17 @@ jobs:
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14
+
+  both-original-routes:
+    name: Require both original audited routes
+    needs: common-native
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every original route and its evidence upload to succeed
+        env:
+          ORIGINAL_ROUTE_RESULT: ${{ needs.common-native.result }}
+        run: |
+          set -euo pipefail
+          test "$ORIGINAL_ROUTE_RESULT" = success
