@@ -2222,7 +2222,27 @@ async fn execute_legacy(tool: &str, arguments: Value, workdir: &Path) -> Result<
 }
 
 async fn observe_prepared(prepared: PreparedRequest, raw: Value) -> Result<Value> {
-	observe_prepared_with_contract(ContractView::current(), prepared, raw).await
+	let wait_for_first_status = confirmed_new_legacy_launch(&raw);
+	observe_prepared_with_contract_and_wait(
+		ContractView::current(),
+		prepared,
+		raw,
+		wait_for_first_status,
+	)
+	.await
+}
+
+fn confirmed_new_legacy_launch(raw: &Value) -> bool {
+	// Reused, missing or uncertain acknowledgements cannot acquire another
+	// wait allowance. Subsequent calls retain the original immediate path.
+	raw["reused"].as_bool() == Some(false)
+		&& raw["job"]["launch_state"].as_str() == Some("launched")
+		&& raw["launch"]["ok"].as_bool() == Some(true)
+		&& matches!(raw["job"].get("launch_error"), Some(Value::Null))
+		&& raw["launch"]["outcome"] != "unknown"
+		&& raw["audit_recorded"].as_bool() == Some(true)
+		&& raw["local_record_pending"].as_bool() == Some(false)
+		&& raw.get("observation_only").is_none()
 }
 
 fn incomplete_observation_with_contract(
@@ -2252,9 +2272,24 @@ async fn observe_prepared_with_contract(
 	prepared: PreparedRequest,
 	raw: Value,
 ) -> Result<Value> {
+	observe_prepared_with_contract_and_wait(contract, prepared, raw, false).await
+}
+
+async fn observe_prepared_with_contract_and_wait(
+	contract: ContractView,
+	prepared: PreparedRequest,
+	raw: Value,
+	wait_for_first_status: bool,
+) -> Result<Value> {
 	prepared.require_observation_contract(contract)?;
 	let original_operation = operation(&prepared, &raw)?;
-	match crate::native::observe_terminal_output(&prepared.params, MAX_WORKER_BYTES).await {
+	let output = if wait_for_first_status {
+		crate::native::observe_terminal_output_after_launch(&prepared.params, MAX_WORKER_BYTES)
+			.await
+	} else {
+		crate::native::observe_terminal_output(&prepared.params, MAX_WORKER_BYTES).await
+	};
+	match output {
 		Ok(Some(output)) => {
 			if !output.matches_request(&prepared.params)?
 				|| output.job_id() != original_operation["job_id"]

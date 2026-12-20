@@ -5,6 +5,59 @@
 
 use super::*;
 
+#[test]
+fn only_confirmed_first_legacy_admission_can_wait_for_initial_status() {
+	let original = json!({"reused":false,"audit_recorded":true,"local_record_pending":false,
+		"job":{"launch_state":"launched","launch_error":null},"launch":{"ok":true}});
+	assert!(confirmed_new_legacy_launch(&original));
+	for (pointer, replacement) in [
+		("/reused", json!(true)),
+		("/reused", json!("false")),
+		("/job/launch_state", json!("launch_unknown")),
+		("/job/launch_state", json!("pending")),
+		("/job/launch_state", json!("failed")),
+		("/job/launch_error", json!("unconfirmed")),
+		("/launch/ok", json!(false)),
+		("/launch/ok", json!("true")),
+		("/audit_recorded", json!(false)),
+		("/local_record_pending", Value::Null),
+		("/local_record_pending", json!("false")),
+		("/local_record_pending", json!(0)),
+	] {
+		let mut changed = original.clone();
+		*changed.pointer_mut(pointer).unwrap() = replacement;
+		assert!(!confirmed_new_legacy_launch(&changed), "{pointer}");
+	}
+	for (key, replacement) in [
+		("observation_only", json!(true)),
+		("local_record_pending", json!(true)),
+	] {
+		let mut changed = original.clone();
+		changed[key] = replacement;
+		assert!(!confirmed_new_legacy_launch(&changed), "{key}");
+	}
+	let mut unknown = original.clone();
+	unknown["launch"]["outcome"] = json!("unknown");
+	assert!(!confirmed_new_legacy_launch(&unknown));
+	let mut missing_error = original.clone();
+	missing_error["job"]
+		.as_object_mut()
+		.unwrap()
+		.remove("launch_error");
+	assert!(!confirmed_new_legacy_launch(&missing_error));
+	for key in [
+		"reused",
+		"job",
+		"launch",
+		"audit_recorded",
+		"local_record_pending",
+	] {
+		let mut missing = original.clone();
+		missing.as_object_mut().unwrap().remove(key);
+		assert!(!confirmed_new_legacy_launch(&missing), "{key}");
+	}
+}
+
 fn config() -> RuntimeConfig {
 	serde_json::from_value(json!({
 		"state_dir":"/controller/state", "hosts":{"worker":{

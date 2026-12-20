@@ -4536,6 +4536,51 @@ fn validate_new_host_resource_limits(
 /// Observe an original request when its start acknowledgement (and job ID) was lost.
 /// Absence is only a local-registry observation, never permission to replay an effect.
 pub async fn observe_request(params: ProcessStartParams) -> Result<Option<String>> {
+	observe_request_with_deadline(params, None).await
+}
+
+/// Only a confirmed first admission may spend the original observation budget
+/// waiting briefly. Lookup and transport cannot restart the supplied deadline.
+pub(crate) async fn observe_request_after_launch(
+	params: ProcessStartParams,
+	deadline: tokio::time::Instant,
+) -> Result<Option<String>> {
+	tokio::time::timeout_at(
+		deadline,
+		observe_request_with_deadline(params, Some(deadline)),
+	)
+	.await
+	.context("original request observation deadline expired")?
+}
+
+async fn initial_status_before_deadline<F, R>(
+	deadline: tokio::time::Instant,
+	read: F,
+) -> Result<Value>
+where
+	F: FnOnce(u64) -> R,
+	R: Future<Output = Result<Value>>,
+{
+	let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+	if remaining.is_zero() {
+		return Err(std::io::Error::new(
+			std::io::ErrorKind::TimedOut,
+			"original request observation deadline expired before status read",
+		)
+		.into());
+	}
+	// Sub-second remainder permits only an immediate read. The helper's wait
+	// is included in, never added to, the original observation budget.
+	let wait_seconds = remaining.as_secs().min(1);
+	tokio::time::timeout_at(deadline, read(wait_seconds))
+		.await
+		.context("original request observation deadline expired during status read")?
+}
+
+async fn observe_request_with_deadline(
+	params: ProcessStartParams,
+	deadline: Option<tokio::time::Instant>,
+) -> Result<Option<String>> {
 	// Revoking new execution must not prevent observing a previously admitted
 	// request. Preserve its original identity, digest and physical binding.
 	match params.idempotency_key.as_deref() {
@@ -4559,7 +4604,16 @@ pub async fn observe_request(params: ProcessStartParams) -> Result<Option<String
 	check_binding(&existing)?;
 	// Even pending isolated/jobctl records are observation-only here. In
 	// particular, do not use start_job's optional launch reconciliation path.
-	let status = read_reuse_status(&existing, false, &mut guard, status_record(&existing, 0)).await;
+	let observation = async {
+		match deadline {
+			Some(deadline) => {
+				initial_status_before_deadline(deadline, |wait| status_record(&existing, wait))
+					.await
+			}
+			None => status_record(&existing, 0).await,
+		}
+	};
+	let status = read_reuse_status(&existing, false, &mut guard, observation).await;
 	Ok(Some(serde_json::to_string_pretty(&json!({
 		"observation_only": true,
 		"reused": true,
@@ -5627,6 +5681,10 @@ fn job_inventory_response(records: &[JobRecord]) -> Result<String> {
 #[cfg(test)]
 #[path = "jobs_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "jobs_initial_wait_tests.rs"]
+mod initial_wait_tests;
 
 #[cfg(test)]
 #[path = "jobs_registry_decode_tests.rs"]
