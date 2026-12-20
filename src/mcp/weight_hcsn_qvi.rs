@@ -8,6 +8,7 @@
 //! evaluation. It admits only the 90 native readout words of one fixed family.
 
 use anyhow::{anyhow, bail, Result};
+use rmcp::schemars;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -227,6 +228,197 @@ pub(super) fn verify_retained(
 		bail!("retained HCSNQ001 manifest differs from exact inverse reconstruction");
 	}
 	Ok(())
+}
+
+/// Readout coordinates from the unchanged native codec, not caller-supplied
+/// byte offsets or inferred financial output labels.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, schemars::JsonSchema, PartialEq, Eq)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum ReadoutCoordinate {
+	MeanBoundary { cell: u8, output: u8 },
+	FinalBoundary { cell: u8, output: u8 },
+	Bias { output: u8 },
+}
+
+impl ReadoutCoordinate {
+	fn index(self) -> Result<usize> {
+		match self {
+			Self::MeanBoundary { cell, output } if (4..8).contains(&cell) && output < 10 => {
+				Ok(76 + 10 * usize::from(cell - 4) + usize::from(output))
+			}
+			Self::FinalBoundary { cell, output } if (4..8).contains(&cell) && output < 10 => {
+				Ok(76 + 10 * usize::from(cell) + usize::from(output))
+			}
+			Self::Bias { output } if output < 10 => Ok(156 + usize::from(output)),
+			_ => bail!("HCSN readout coordinates require upper cells 4..7 and outputs 0..9"),
+		}
+	}
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ReadoutEdit {
+	pub coordinate: ReadoutCoordinate,
+	/// One finite native F64 little-endian word, exactly 16 lowercase hex digits.
+	pub replacement_hex: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ReadoutPlanParams {
+	/// Complete 1526-byte HCSNQ001 source encoded as exactly 3052 lowercase hex digits.
+	pub source_hex: String,
+	pub expected_sha256: String,
+	/// Future original-owner identity. This read-only operation opens no path.
+	pub request_id: String,
+	pub path: String,
+	pub data_manifest_sha256: String,
+	pub dependency_manifest_sha256: String,
+	/// The original exact F64 budget is used for both member and full-checkpoint admission.
+	pub maximum_update_l2_norm: f64,
+	/// Empty means inspect only; at most 90 unique named readout coordinates.
+	pub edits: Vec<ReadoutEdit>,
+}
+
+pub(super) fn readout_plan(params: ReadoutPlanParams) -> Result<Value> {
+	let valid = crate::mcp::weight_config::valid_sha256;
+	if [
+		&params.expected_sha256,
+		&params.request_id,
+		&params.data_manifest_sha256,
+		&params.dependency_manifest_sha256,
+	]
+	.iter()
+	.any(|value| !valid(value))
+		|| params.path.is_empty()
+		|| params.path.len() > 4096
+		|| params.path.contains('\0')
+		|| params.edits.len() > 90
+		|| params.source_hex.len() != MODEL_BYTES * 2
+		|| !params
+			.source_hex
+			.bytes()
+			.all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+	{
+		bail!("HCSN semantic plan requires bounded complete source and exact identity fields");
+	}
+	crate::mcp::weight_norm::validate_radius(params.maximum_update_l2_norm)?;
+	let source: Vec<u8> = params
+		.source_hex
+		.as_bytes()
+		.chunks_exact(2)
+		.map(|pair| {
+			let digit = |byte: u8| {
+				if byte <= b'9' {
+					byte - b'0'
+				} else {
+					byte - b'a' + 10
+				}
+			};
+			(digit(pair[0]) << 4) | digit(pair[1])
+		})
+		.collect();
+	if sha(&source) != params.expected_sha256 {
+		bail!("HCSN semantic plan source differs from the complete checkpoint commitment");
+	}
+	decode_exact(&source)?;
+	let mut coordinates = Vec::with_capacity(90);
+	for feature in 0_u8..8 {
+		for output in 0_u8..10 {
+			let coordinate = if feature < 4 {
+				ReadoutCoordinate::MeanBoundary {
+					cell: 4 + feature,
+					output,
+				}
+			} else {
+				ReadoutCoordinate::FinalBoundary {
+					cell: feature,
+					output,
+				}
+			};
+			let index = coordinate.index()?;
+			let at = 198 + 8 * index;
+			coordinates.push(serde_json::json!({
+				"coordinate":coordinate,"parameter_index":index,"file_offset":at,
+				"expected_hex":super::super::hex(&source[at..at + 8]),"width":8
+			}));
+		}
+	}
+	for output in 0_u8..10 {
+		let coordinate = ReadoutCoordinate::Bias { output };
+		let index = coordinate.index()?;
+		let at = 198 + 8 * index;
+		coordinates.push(serde_json::json!({
+			"coordinate":coordinate,"parameter_index":index,"file_offset":at,
+			"expected_hex":super::super::hex(&source[at..at + 8]),"width":8
+		}));
+	}
+	let mut used = std::collections::BTreeSet::new();
+	let mut edits = Vec::with_capacity(params.edits.len());
+	for edit in &params.edits {
+		if !f64::from_le_bytes(word(&edit.replacement_hex)?).is_finite() {
+			bail!("HCSN semantic replacements require finite native F64 words");
+		}
+		let index = edit.coordinate.index()?;
+		if !used.insert(index) {
+			bail!("HCSN semantic plan repeats a native readout coordinate");
+		}
+		let at = 198 + 8 * index;
+		edits.push(weight_tensor::ExactElementEdit {
+			index: index as u64,
+			expected_hex: super::super::hex(&source[at..at + 8]),
+			replacement_hex: edit.replacement_hex.clone(),
+		});
+	}
+	let mut native_format = descriptor(&source, &source);
+	let mut proposed_patch = None;
+	let mut member_budget = None;
+	let mut global_budget = None;
+	if !edits.is_empty() {
+		let mut patch = PatchParams {
+			request_id: params.request_id,
+			path: params.path,
+			expected_sha256: params.expected_sha256,
+			identity: Identity {
+				code_sha256: CODEC_SHA.into(),
+				tensor_map_sha256: sha(MAP_PROFILE.as_bytes()),
+				data_manifest_sha256: params.data_manifest_sha256,
+				objective_sha256: sha(codec::OBJECTIVE_PROFILE.as_bytes()),
+				dependency_manifest_sha256: params.dependency_manifest_sha256,
+			},
+			members: vec![Member {
+				tensor_name: TENSOR_NAME.into(),
+				edits,
+				maximum_update_l2_norm: params.maximum_update_l2_norm,
+			}],
+			maximum_update_l2_norm: params.maximum_update_l2_norm,
+			training: TrainingContract::InferenceOnly,
+		};
+		super::validate_format(&mut patch, true)?;
+		let prepared = prepare(&source, &patch)?;
+		native_format = prepared.descriptor;
+		member_budget = Some(prepared.member_budget);
+		global_budget = Some(prepared.global_budget);
+		proposed_patch = Some(patch);
+	}
+	Ok(serde_json::json!({
+		"schema":"hepta.weight.hcsn-qvi-semantic-readout-plan.v1",
+		"planner_source_sha256":sha(include_bytes!("weight_hcsn_qvi.rs")),
+		"mode":if proposed_patch.is_some() {"named_replacement_proposal"} else {"inspect_only"},
+		"native_format":native_format,"coordinates":coordinates,"proposed_patch":proposed_patch,
+		"member_budget":member_budget,"global_budget":global_budget,
+		"feature_semantics":{
+			"mean_boundary":"mean over all post-step normalized boundaries of the named upper cell",
+			"final_boundary":"final normalized boundary of the named upper cell",
+			"normalization":"2*(boundary-LOW)/SPAN-1",
+			"output":"source-defined class-logit index only; no financial label mapping",
+			"arithmetic":"bias first, then feature indices 0..7 with separate products"
+		},
+		"source_binding_scope":"complete supplied source bytes; actual file identity and path authorization remain with the original cohort owner",
+		"source_file_opened":false,"source_modified":false,"artifact_published":false,
+		"candidate_search_performed":false,"native_hia_executed":false,
+		"behavior_evaluated":false,"production_eligible":false
+	}))
 }
 
 #[cfg(test)]

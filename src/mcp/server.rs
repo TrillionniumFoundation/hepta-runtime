@@ -312,6 +312,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"weight_linear_forward",
 	"weight_guarded_linear_patch",
 	"weight_linear_ridge_plan",
+	"weight_hcsn_readout_plan",
 	"weight_bellman_plan",
 	"weight_continuation_certificate",
 	"weight_semantic_replay",
@@ -2937,6 +2938,23 @@ impl OctofsServer {
 		weight_forward::forward(params)
 			.await
 			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Inspect and Plan Native HCSN Readout Coordinates",
+		annotations(
+			read_only_hint = true,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Decode one complete SHA-pinned 1526-byte HCSNQ001 checkpoint supplied as lowercase hex and expose its 90 readout coordinates: temporal-mean or final normalized boundary for upper cells 4..7 to class logits 0..9, plus biases. Optionally lower at most 90 caller-selected named F64 word replacements to the unchanged cohort request using source-derived expected words and exact original F64 norm admission. No raw index/offset override, protected core edits, F32 conversion, feature extraction, candidate search, native HIA invocation, file/process access, artifact publication, NDU evaluation or production eligibility. The path is retained only for a later independently admitted original-owner patch; this tool does not authorize or open it."
+	)]
+	async fn weight_hcsn_readout_plan(
+		&self,
+		Parameters(params): Parameters<weight_artifact::cohort::ReadoutPlanParams>,
+	) -> Result<String, String> {
+		weight_artifact::cohort::plan_hcsn_readout(params).map_err(|error| error.to_string())
 	}
 
 	#[tool(

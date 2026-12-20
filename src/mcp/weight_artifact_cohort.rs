@@ -13,6 +13,7 @@ use std::sync::{Arc, OnceLock};
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
 pub(crate) use super::hia::owned::ProviderSelection;
+pub use hcsn::{ReadoutCoordinate, ReadoutEdit, ReadoutPlanParams};
 
 #[path = "weight_hcsn_qvi.rs"]
 mod hcsn;
@@ -995,6 +996,16 @@ async fn restore_with_state_backend(
 		},
 	)
 	.await
+}
+
+/// Inspect exact native readout semantics and lower caller-selected named words.
+/// This is a source-bound proposal, not an optimizer, artifact or HIA execution.
+pub fn plan_hcsn_readout(params: ReadoutPlanParams) -> Result<String> {
+	let encoded = serde_json::to_string(&hcsn::readout_plan(params)?)?;
+	if encoded.len() > 128 * 1024 {
+		bail!("HCSN semantic plan exceeds its fixed 128 KiB response bound");
+	}
+	Ok(encoded)
 }
 
 /// Explicit native HCSN admission; this does not reinterpret a safetensors
