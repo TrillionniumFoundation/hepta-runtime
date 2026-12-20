@@ -376,5 +376,16 @@ class OriginalGateControls(unittest.TestCase):
         self.assertEqual((root / "consumer.stdout").read_bytes(), b"original partial")
 
 
+class RuntimeSourcePinControls(unittest.TestCase):
+    def test_runtime_contract_pins_match_actual_checkout_bytes(self):
+        self.assertEqual(set(route.PINS["runtime"]), {
+            route.EXPORTER, "tests/hia_native_helper_mcp_integration.py",
+            "tests/hia_complete_pipeline_mcp_integration.py"})
+        for path, expected in route.PINS["runtime"].items():
+            with self.subTest(path=path):
+                self.assertEqual(route.digest(route.ordinary(route.ROOT / path)), expected,
+                                 "ARM qualification source pin must match its actual committed dependency")
+
+
 if __name__ == "__main__":
     unittest.main()
