@@ -234,6 +234,15 @@ where
 	}
 	let final_proof = terminal_proof(&final_envelope["status"], &job_id)
 		.map_err(|error| final_fault(Stage::FinalPublication, Cause::PublicationInvalid, error))?;
+	// An unavailable or nonauthoritative final status does not demonstrate a
+	// changed publication. It still cannot authorize the retained output.
+	if final_proof.is_none() {
+		return Err(final_fault(
+			Stage::FinalPublication,
+			Cause::Unavailable,
+			anyhow!("original runtime terminal publication unavailable after output read"),
+		));
+	}
 	if final_proof.as_ref() != Some(&proof) {
 		return Err(final_fault(
 			Stage::FinalPublication,
