@@ -1,0 +1,258 @@
+name: HIA ARM64 retained subject execution
+
+# Additional same-source ARM execution evidence. All original product, Worker,
+# proof and installation gates remain independently required.
+on:
+  push:
+    branches: [main, 'qualification/hia-arm64-*']
+    paths:
+      - '.github/workflows/hia-arm64-retained-subjects.yml'
+      - 'tests/hia_arm64_github_qualification.py'
+      - 'tests/test_hia_arm64_github_qualification.py'
+      - 'tests/hia_arm64_subject_export.py'
+      - 'tests/hia_native_helper_mcp_integration.py'
+      - 'tests/hia_complete_pipeline_mcp_integration.py'
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'vendor/**'
+  pull_request:
+    paths:
+      - '.github/workflows/hia-arm64-retained-subjects.yml'
+      - 'tests/hia_arm64_github_qualification.py'
+      - 'tests/test_hia_arm64_github_qualification.py'
+      - 'tests/hia_arm64_subject_export.py'
+      - 'tests/hia_native_helper_mcp_integration.py'
+      - 'tests/hia_complete_pipeline_mcp_integration.py'
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'vendor/**'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+env:
+  HEPTA_SOURCE_SHA: '2d69147fba56a459417a461ac4fb9e2bdcd40bf3'
+  RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+  CARGO_BUILD_JOBS: '1'
+  CARGO_INCREMENTAL: '0'
+  CARGO_PROFILE_DEV_DEBUG: '0'
+  CARGO_PROFILE_TEST_DEBUG: '0'
+  PYTHONDONTWRITEBYTECODE: '1'
+
+defaults:
+  run:
+    shell: bash
+    working-directory: runtime-source
+
+jobs:
+  linux-producer:
+    name: Current cold and ordinary MCP ARM subjects
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      transfer_sha256: ${{ steps.publish.outputs.transfer_sha256 }}
+      artifact_id: ${{ steps.subjects.outputs.artifact-id }}
+      artifact_digest: ${{ steps.subjects.outputs.artifact-digest }}
+    steps:
+      - name: Checkout exact Runtime source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RUNTIME_SOURCE_SHA }}
+          path: runtime-source
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Checkout exact Hepta source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: ${{ env.HEPTA_SOURCE_SHA }}
+          path: hepta-source
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Install qualification Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.14'
+
+      - name: Verify complete current source bytes and unchanged contracts
+        id: source_before
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir "$RUNNER_TEMP/hia-arm-linux-evidence"
+          python -I -B tests/hia_arm64_github_qualification.py inspect \
+            --hepta "$GITHUB_WORKSPACE/hepta-source" \
+            --output "$RUNNER_TEMP/hia-arm-linux-evidence/source-before.json"
+          uname -a > "$RUNNER_TEMP/hia-arm-linux-evidence/uname.txt"
+
+      - name: Install original native and Python prerequisites
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/hia-llvm.asc" https://apt.llvm.org/llvm-snapshot.gpg.key
+          fingerprint=$(gpg --show-keys --with-colons "$RUNNER_TEMP/hia-llvm.asc" | awk -F: '$1 == "fpr" { print $10; exit }')
+          test "$fingerprint" = 6084F3CF814B57C1CF12EFD515CF4D18AF4F7421
+          sudo install -m 0644 "$RUNNER_TEMP/hia-llvm.asc" /usr/share/keyrings/hia-llvm.asc
+          printf '%s\n' 'deb [arch=amd64 signed-by=/usr/share/keyrings/hia-llvm.asc] https://apt.llvm.org/noble/ llvm-toolchain-noble-20 main' | sudo tee /etc/apt/sources.list.d/hia-llvm20.list
+          sudo apt-get update
+          sudo apt-get install -y binutils gcc clang-20 libclang-rt-20-dev strace openssh-server
+          printf 'CLANG=/usr/bin/clang-20\nHEPTA_CLANG=/usr/bin/clang-20\n' >> "$GITHUB_ENV"
+          python -m pip install setuptools==78.1.1 wheel==0.46.3 z3-solver==4.15.4.0 jsonschema==4.26.0
+          python --version > "$RUNNER_TEMP/hia-arm-linux-evidence/python.txt"
+          /usr/bin/clang-20 --version > "$RUNNER_TEMP/hia-arm-linux-evidence/clang.txt"
+
+      - name: Run original exporter and new custody controls
+        run: |
+          set -euo pipefail
+          python -I -B tests/test_hia_arm64_subject_export.py -v 2>&1 | tee "$RUNNER_TEMP/hia-arm-linux-evidence/original-export-controls.log"
+          python -I -B tests/test_hia_arm64_github_qualification.py -v 2>&1 | tee "$RUNNER_TEMP/hia-arm-linux-evidence/transfer-controls.log"
+
+      - name: Build exact current Runtime with pinned toolchain
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup default 1.95.0
+          rustc --version > "$RUNNER_TEMP/hia-arm-linux-evidence/rustc.txt"
+          cargo --version > "$RUNNER_TEMP/hia-arm-linux-evidence/cargo.txt"
+          cargo build --locked --all-features --bin hepta-runtime 2>&1 | tee "$RUNNER_TEMP/hia-arm-linux-evidence/runtime-build.log"
+          sha256sum target/debug/hepta-runtime > "$RUNNER_TEMP/hia-arm-linux-evidence/runtime-binary.sha256"
+
+      - name: Run original source-only cold replay under its 180/3 owner
+        working-directory: ${{ github.workspace }}/hepta-source
+        run: |
+          set -euo pipefail
+          python -B tools/replay_hia_selfhost_cold.py \
+            --output "$RUNNER_TEMP/hia-arm-linux-evidence/cold.json" \
+            2>&1 | tee "$RUNNER_TEMP/hia-arm-linux-evidence/cold.log"
+
+      - name: Export all 22 subjects through original ordinary MCP producers
+        run: |
+          set -euo pipefail
+          umask 077
+          runtime_sha=$(sha256sum target/debug/hepta-runtime | cut -d ' ' -f 1)
+          cold_sha=$(sha256sum "$RUNNER_TEMP/hia-arm-linux-evidence/cold.json" | cut -d ' ' -f 1)
+          python -I -B tests/hia_arm64_subject_export.py \
+            --runtime "$GITHUB_WORKSPACE/runtime-source/target/debug/hepta-runtime" \
+            --runtime-source "$GITHUB_WORKSPACE/runtime-source" \
+            --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --expected-runtime-binary-sha256 "$runtime_sha" \
+            --hepta "$GITHUB_WORKSPACE/hepta-source" \
+            --expected-hepta-source "$HEPTA_SOURCE_SHA" \
+            --cold-report "$RUNNER_TEMP/hia-arm-linux-evidence/cold.json" \
+            --expected-cold-report-sha256 "$cold_sha" \
+            --allow-disposable-sshd \
+            --output "$RUNNER_TEMP/hia-arm-export" \
+            2>&1 | tee "$RUNNER_TEMP/hia-arm-linux-evidence/export.log"
+
+      - name: Bind the complete published bundle to this original run
+        id: publish
+        run: |
+          set -euo pipefail
+          python -I -B tests/hia_arm64_github_qualification.py publish \
+            --hepta "$GITHUB_WORKSPACE/hepta-source" \
+            --source-before "$RUNNER_TEMP/hia-arm-linux-evidence/source-before.json" \
+            --export-output "$RUNNER_TEMP/hia-arm-export" \
+            --cold-report "$RUNNER_TEMP/hia-arm-linux-evidence/cold.json" \
+            --output "$RUNNER_TEMP/hia-arm-transfer" \
+            2>&1 | tee "$RUNNER_TEMP/hia-arm-linux-evidence/transfer.log"
+
+      - name: Upload immutable current-run subjects
+        id: subjects
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-arm-subjects-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-arm-transfer
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+      - name: Recheck source after every completed producer attempt
+        if: ${{ !cancelled() && steps.source_before.outcome == 'success' }}
+        run: |
+          python -I -B tests/hia_arm64_github_qualification.py inspect \
+            --hepta "$GITHUB_WORKSPACE/hepta-source" \
+            --compare "$RUNNER_TEMP/hia-arm-linux-evidence/source-before.json" \
+            --output "$RUNNER_TEMP/hia-arm-linux-evidence/source-after.json"
+
+      - name: Preserve bounded Linux preparation diagnostics
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-arm-linux-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-arm-linux-evidence/*.json
+            ${{ runner.temp }}/hia-arm-linux-evidence/*.log
+            ${{ runner.temp }}/hia-arm-linux-evidence/*.txt
+            ${{ runner.temp }}/hia-arm-linux-evidence/*.sha256
+            ${{ runner.temp }}/hia-arm-export/report.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  macos-consumer:
+    name: Native ARM64 final file load and 868 calls
+    needs: linux-producer
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - name: Checkout the identical Runtime candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RUNTIME_SOURCE_SHA }}
+          path: runtime-source
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Checkout the identical Hepta consumer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: ${{ env.HEPTA_SOURCE_SHA }}
+          path: hepta-source
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Install native ARM qualification Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.14'
+          architecture: arm64
+
+      - name: Install pinned consumer dependencies
+        run: |
+          set -euo pipefail
+          python -m pip install setuptools==78.1.1 wheel==0.46.3 z3-solver==4.15.4.0 jsonschema==4.26.0
+          python -I -B tests/test_hia_arm64_github_qualification.py -v
+
+      - name: Download only the producing job's immutable artifact ID
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          artifact-ids: ${{ needs.linux-producer.outputs.artifact_id }}
+          path: ${{ runner.temp }}/hia-arm-transfer
+          merge-multiple: true
+
+      - name: Observe native ARM and consume original subjects under external 90 seconds
+        env:
+          TRANSFER_SHA256: ${{ needs.linux-producer.outputs.transfer_sha256 }}
+          PRODUCER_ARTIFACT_ID: ${{ needs.linux-producer.outputs.artifact_id }}
+          PRODUCER_ARTIFACT_DIGEST: ${{ needs.linux-producer.outputs.artifact_digest }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python -I -B tests/hia_arm64_github_qualification.py consume \
+            --hepta "$GITHUB_WORKSPACE/hepta-source" \
+            --transfer "$RUNNER_TEMP/hia-arm-transfer" \
+            --transfer-sha256 "$TRANSFER_SHA256" \
+            --output "$RUNNER_TEMP/hia-arm-mac-evidence"
+
+      - name: Preserve original ARM terminal, SDK, objects, observer and raw observations
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-arm-mac-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-arm-mac-evidence
+          if-no-files-found: warn
+          retention-days: 14
