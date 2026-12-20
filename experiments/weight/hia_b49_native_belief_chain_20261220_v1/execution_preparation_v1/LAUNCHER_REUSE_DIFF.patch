@@ -1,0 +1,106 @@
+--- qualified_f64_launcher_70ead21b.py
++++ launch_b49_once.py
+@@ -1,4 +1,4 @@
+-"""Create-only launcher for one reviewed 27-case F64 Q147 gate.
++"""Create-only launcher for one reviewed 14-call B49 full-chain gate.
+ 
+ The group CPU watchdog is sampled, not a kernel cumulative CPU quota.  A pass
+ also requires final observed group CPU <= 30 s.  RLIMIT_CPU and RLIMIT_AS are
+@@ -48,6 +48,9 @@
+     need((len(source_only), sha(source_only)) ==
+          (p["source_only_protocol"]["bytes"], p["source_only_protocol"]["sha256"]),
+          "original source-only protocol unchanged")
++    for pin in p["bound_files"]:
++        value = stable_read(pin["path"], 131072)
++        need((len(value), sha(value)) == (pin["bytes"], pin["sha256"]), "bound file " + pin["path"])
+     for name, pin in p["host_files"].items():
+         value = stable_read(pin["path"], 32 << 20)
+         need((len(value), sha(value)) == (pin["bytes"], pin["sha256"]), "host " + name)
+@@ -161,12 +164,12 @@
+     need(output.is_absolute() and output.resolve() == output, "absolute canonical run root")
+     # This marker survives replacement of the temporary output volume.
+     # Missing /tmp outputs never authorize another execution of the same key.
+-    durable = ROOT.parent / "f64_bridge_execution_claim_v1"
++    durable = ROOT.parent / "b49_chain_execution_claim_v1"
+     need(not durable.exists() and not durable.is_symlink(), "persistent key already claimed; read-only reconcile")
+     durable.mkdir(mode=0o700, exist_ok=False)
+     claim = {
+-        "schema": "hepta-F64-Q147-persistent-claim-v1",
+-        "execution_key": "wsp601614-f64-native-bridge-functional-20261220-v1",
++        "schema": "hepta-B49-chain-persistent-claim-v1",
++        "execution_key": "wsp601614-b49-native-chain-functional-20261220-v1",
+         "expected_protocol_sha256": protocol_sha256, "temporary_output_path": str(output),
+         "argv": sys.argv, "pid": os.getpid(),
+         "started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+@@ -180,7 +183,7 @@
+         os.close(directory)
+     output.mkdir(mode=0o700, exist_ok=False)
+     save(output, "CLAIM.json", {
+-        "schema": "hepta-F64-Q147-one-shot-claim-v1",
++        "schema": "hepta-B49-chain-one-shot-claim-v1",
+         "expected_protocol_sha256": protocol_sha256,
+         "argv": sys.argv, "pid": os.getpid(),
+         "started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+@@ -203,7 +206,7 @@
+         raw = stable_read(protocol_path, 131072)
+         need(sha(raw) == protocol_sha256, "frozen protocol SHA")
+         p = parse(raw)
+-        need(p["execution_key"] == "wsp601614-f64-native-bridge-functional-20261220-v1", "one execution key")
++        need(p["execution_key"] == "wsp601614-b49-native-chain-functional-20261220-v1", "one execution key")
+         need(str(ROOT) == p["preparation_root"] and str(output) == p["execution_root"]
+              and str(durable) == p["durable_claim_root"], "frozen preparation/output/persistent roots")
+         need(Path(protocol_path) == ROOT / "PROTOCOL_FROZEN.json", "protocol location")
+@@ -224,7 +227,7 @@
+         request = parse(request_raw)
+         expected_argv = [
+             p["host_files"]["timeout"]["path"], "--signal=KILL", "55s",
+-            p["host_files"]["python"]["path"], "-I", "-S", str(ROOT / "launch_f64_once.py"),
++            p["host_files"]["python"]["path"], "-I", "-S", str(ROOT / "launch_b49_once.py"),
+             str(ROOT / "PROTOCOL_FROZEN.json"), protocol_sha256, str(output),
+         ]
+         need(request["execution_key"] == p["execution_key"]
+@@ -241,7 +244,7 @@
+         save(output, "REQUEST_AND_INPUTS.json", {
+             "request_sha256": sha(request_raw), "request": request,
+             "protocol_sha256": sha(raw), "free_bytes_before": free_bytes,
+-            "source_and_compiler_files_verified": 66,
++            "source_and_compiler_files_verified": len(p["source_files"]) + len(p["compiler_files"]),
+             "persistent_free_bytes_before": durable_free,
+             "driver_files_verified": len(p["driver_files"]),
+             "host_files_verified": sorted(p["host_files"]),
+@@ -259,7 +262,7 @@
+         parent_pid = os.getpid()
+         child_argv = [
+             p["host_files"]["python"]["path"], "-I", "-S",
+-            str(ROOT / "qualify_f64_bridge.py"),
++            str(ROOT / "qualify_b49_chain.py"),
+             str(ROOT / "PROTOCOL_FROZEN.json"), protocol_sha256, str(output / "worker"),
+         ]
+         environment = {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C",
+@@ -368,7 +371,7 @@
+         and actual_cpu_admitted and group_wall is not None and group_wall <= 45
+     )
+     result = {
+-        "schema": "hepta.hia.F64-Q147.launch-result.v1",
++        "schema": "hepta.hia.B49-chain.launch-result.v1",
+         "execution_key": None if p is None else p.get("execution_key"),
+         "protocol_sha256": protocol_sha256, "passed": passed,
+         "unique_fork_started": int(pid is not None), "child_pid": pid,
+@@ -384,7 +387,7 @@
+             "RLIMIT_AS": "512MiB per child process; not an aggregate cgroup cap",
+             "group_CPU_watchdog": "30s sampled threshold at nominal50ms over PPID closure including cross-session linkers; snapshot and scheduling uncertainty",
+             "group_CPU_pass_condition": "worker and wait4 completed CPU observations both <=30s",
+-            "group_wall": "45s from unique fork, including link and all 27 cases",
++            "group_wall": "45s from unique fork, including link and all 14 cases",
+             "memory_peaks": "wait4/process maxima and sampled RSS sum; no cgroup peak claimed",
+             "launcher": "10s own hard CPU, 256MiB AS after fork; separate from scientific child group",
+             "outer_timeout": "55s SIGKILL, with child/linker parent-death guards",
+@@ -421,7 +424,7 @@
+     save(output, "LAUNCH_RESULT.json", result)
+     # The small persistent mirror preserves the executed-key terminal if /tmp
+     # is later replaced. It is not the full ELF/input/output Library archive.
+-    mirror = {"schema": "hepta.F64-Q147.persistent-terminal-mirror.v1",
++    mirror = {"schema": "hepta.B49-chain.persistent-terminal-mirror.v1",
+               "passed": False, "files": [], "full_native_archive_retained": False}
+     try:
+         if worker is not None:
