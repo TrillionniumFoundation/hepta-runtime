@@ -85,6 +85,13 @@ jobs:
           /usr/bin/python3 -I -B tests/mac_runtime_upgrade_tests.py -v
           /usr/bin/python3 -I -B hia/authoring/worker_terminal_failure_v1/exec_diagnostic_tests.py
 
+      - name: Current HIA source registration consistency
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -B hia/scripts/hia_native_compact_dispatch_registry.py --source hia
+          /usr/bin/python3 -I -B scripts/test_hia_current_source_registry.py -v
+          /usr/bin/python3 -I -B hia/authoring/current_registry_source_v1/source_controls.py
+
       - name: Format
         run: cargo fmt --all -- --check
 
@@ -378,6 +385,13 @@ jobs:
           /usr/bin/python3 -B tests/hia_mcp_catalog_tests.py -v
           /usr/bin/python3 -I -B tests/mac_runtime_upgrade_tests.py -v
           /usr/bin/python3 -I -B hia/authoring/worker_terminal_failure_v1/exec_diagnostic_tests.py
+
+      - name: Current HIA source registration consistency
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -B hia/scripts/hia_native_compact_dispatch_registry.py --source hia
+          /usr/bin/python3 -I -B scripts/test_hia_current_source_registry.py -v
+          /usr/bin/python3 -I -B hia/authoring/current_registry_source_v1/source_controls.py
 
       - name: Format
         run: cargo fmt --all -- --check
