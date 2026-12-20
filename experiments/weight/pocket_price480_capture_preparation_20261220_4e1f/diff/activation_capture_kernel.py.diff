@@ -1,0 +1,92 @@
+--- original/activation_capture_kernel.py
++++ draft/activation_capture_kernel.py
+@@ -11,7 +11,7 @@
+ import re
+ import sys
+ 
+-SCHEMA = "wsp.laya.fixed72.activation_capture.v1"
++SCHEMA = "wsp.laya.price480.activation_capture.v1"
+ EXPECTED_CANDIDATE = "8fe51f354c8a75001b0948c3588cab7d62dcb54c90f932f32e7bf9eb1505bf5a"
+ EXPECTED_ADAPTER_SHA256 = "94a8a2275e92fa6343b5c2b662c3a440c3cc870f067d73e86bb1c0069b880ee0"
+ EXPECTED_BASE_ID = "24a87544b623b73d2a94e8e7110c7e640e1b1d88f15f234540ef252a4ed29af7"
+@@ -72,8 +72,8 @@
+     "dtype": "float32"
+   }
+ }
+-MAX_CONTENT = 15 * 1024**2
+-MAX_CONTROL = 1024**2
++MAX_CONTENT = 40 * 1024**2
++MAX_CONTROL = 2 * 1024**2
+ MAX_FILE = 1024**2
+ INPUT_KEYS = ("input_ids", "attention_mask", "marker_pos", "marker_mask", "qtype")
+ HOOKS = {"scorer1_input": ("scorer.1", (1, 7, 768)),
+@@ -135,7 +135,7 @@
+ 
+ 
+ def capture_loaded_cell(cell, batches, binding, output_directory):
+-    """Exactly 32 PRICE + 40 ACT entries, batch size 1, frozen ordered rows.
++    """Exactly 480 previously exposed PRICE entries, batch size 1, fixed order.
+ 
+     batches: list of {"kind", "row_id", "input_id", "target_class",
+                       "parent_correct", "frozen_parent_probs", "batch"}.
+@@ -154,13 +154,15 @@
+          binding.get("job_sha256") == EXPECTED_JOB_SHA256, "FROZEN_BINDING")
+     need(cell.base_id == EXPECTED_BASE_ID, "LOADED_BASE_ID")
+     need(not cell.training and not any(module.training for module in cell.modules()), "EVAL_ONLY")
+-    need(type(batches) is list and len(batches) == 72, "EXACT_72_BATCHES")
++    need(type(batches) is list and len(batches) == 480, "EXACT_480_BATCHES")
+     expected_rows = binding["ordered_rows"]
+-    need(type(expected_rows) is list and len(expected_rows) == 72, "ORDER_MANIFEST")
++    need(type(expected_rows) is list and len(expected_rows) == 480, "ORDER_MANIFEST")
+     observed_rows = [{"kind": e["kind"], "row_id": e["row_id"], "input_id": e["input_id"]}
+                      for e in batches]
+     need(observed_rows == expected_rows, "EXACT_ORDER_OR_INPUT_CHANGED")
+-    need([e["kind"] for e in batches] == ["PRICE"] * 32 + ["ACT"] * 40, "ROLE_ORDER")
++    need([e["kind"] for e in batches] == ["PRICE"] * 480, "ROLE_ORDER")
++    need(all(e.get("parent_correct") is None and e.get("frozen_parent_probs") is None for e in batches),
++         "PARENT_LABELS_UNAVAILABLE_NOT_COMPUTED")
+     for kind in ("PRICE", "ACT"):
+         ids = [e["row_id"] for e in batches if e["kind"] == kind]
+         need(len(ids) == len(set(ids)), "DUPLICATE_ROLE_ROW")
+@@ -191,7 +193,7 @@
+     evidence = Evidence(output_directory)
+     started = returned = completed = 0
+     evidence.write("STARTED.json", canonical({"schema": SCHEMA, "binding": binding,
+-                   "model_forward_limit": 72, "model_forwards_started": 0,
++                   "model_forward_limit": 480, "model_forwards_started": 0,
+                    "training_steps": 0, "parameter_writes": 0}), control=True)
+     try:
+         for index, entry in enumerate(batches):
+@@ -251,15 +253,20 @@
+                                              "parent_correct", "frozen_parent_probs")}
+             metadata.update(index=index, tensors=records, batch_rows=1,
+                             forward_mode="EVAL_NO_GRAD", profile=SCHEMA,
+-                            historical_pair_grad_mode_replay_claimed=False)
+-            evidence.write("%03d_receipt.json" % index, canonical(metadata))
++                            historical_pair_grad_mode_replay_claimed=False,
++                            parent_prediction_status="UNAVAILABLE_NOT_COMPUTED",
++                            current_forward_candidate_id=EXPECTED_CANDIDATE,
++                            cross_run_bitwise_output_identity_claimed=False)
++            metadata_bytes = canonical(metadata)
++            need(len(metadata_bytes) <= 8192, "ROW_RECEIPT_BYTE_CAP")
++            evidence.write("%03d_receipt.json" % index, metadata_bytes)
+             completed += 1
+         for name, tensor in trainable.items():
+             need(raw_tensor(tensor) == original_factors[name], "FACTOR_CHANGED")
+         cell.assert_frozen()
+         need(raw_tensor(torch.get_rng_state()) == rng_cpu and
+              raw_tensor(torch.cuda.get_rng_state(0)) == rng_gpu, "RNG_CHANGED")
+-        need(started == returned == completed == 72, "COUNT_MISMATCH")
++        need(started == returned == completed == 480, "COUNT_MISMATCH")
+         manifest = {"schema": SCHEMA, "status": "CAPTURE_COMPLETE_NOT_REPAIR",
+                     "model_forwards_started": started, "model_forwards_returned": returned,
+                     "complete_row_receipts": completed, "records": evidence.records[:],
+@@ -267,7 +274,7 @@
+                     "new_candidates": 0, "heldout_quality_claimed": False}
+         receipt = evidence.write("MANIFEST.json", canonical(manifest), control=True)
+         evidence.write("COMPLETE.json", canonical({"schema": SCHEMA, "manifest": receipt,
+-                       "model_forwards": 72, "training_steps": 0}), control=True)
++                       "model_forwards": 480, "training_steps": 0}), control=True)
+         return manifest
+     except BaseException as error:
+         failure = {"schema": SCHEMA, "status": "INCOMPLETE_NO_RETRY",

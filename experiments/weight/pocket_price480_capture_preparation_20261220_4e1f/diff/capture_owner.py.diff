@@ -1,0 +1,96 @@
+--- original/capture_owner.py
++++ draft/capture_owner.py
+@@ -1,4 +1,4 @@
+-"""One bounded source-pinned HISTORICAL_CAPTURE72 owner; no train/predict role."""
++"""One bounded source-pinned HISTORICAL_PRICE480 owner; no train/predict role."""
+ from __future__ import annotations
+ import argparse,base64,ctypes,fcntl,json,os,re,selectors,shlex,signal,stat,subprocess,sys,time
+ from pathlib import Path
+@@ -115,7 +115,7 @@
+     """New historical capture profile. Original memory/PSI/hold and priority remain."""
+     def __init__(self,guard,wrapper,original,evidence):
+         self.guard=guard;self.c=wrapper;self.original=original;self.evidence=evidence
+-        self.role="wsp-fixed72-capture";self.root=Path(wrapper["state_root"]);self.draining=False
++        self.role="wsp-price480-capture";self.root=Path(wrapper["state_root"]);self.draining=False
+         self.lease=guard.Lease(self.root/"heavy-worker.lock");self.sequence=0
+     def check(self,persist=False):
+         from laya_cell.resident_queue import inspect
+@@ -155,7 +155,7 @@
+ 
+ def hold_owned_failure(gate,evidence,subject,reason,detail):
+     record=evidence.json("OWNED_PROCESS_HOLD.json",{"profile":PROFILE,"subject":subject,"reason":reason,"detail":detail})
+-    marker={"schema":"heptatrader.operator-diagnostic-hold.v1","owner":"wsp-laya-fixed72-capture",
++    marker={"schema":"heptatrader.operator-diagnostic-hold.v1","owner":"wsp-laya-price480-capture",
+        "reason":reason,"created_ms":int(time.time()*1000),
+        "scope":"NEW_HEAVY_GPU_WORK_ONLY_ORIGINAL_CPU_CLOSEOUT_CONTINUES",
+        "evidence":{"receipt_path":str(evidence.root/record["name"]),"receipt_sha256":record["sha256"]},
+@@ -230,7 +230,7 @@
+     need(os.geteuid()==1000 and sys.executable==PYTHON,"FIXED_CONTROLLER_OPERATOR_PYTHON")
+     evidence=Evidence(OUT/"owner")
+     evidence.json("STARTED.json",{"profile":PROFILE,"request":rpin,"binding":bpin,"unit":UNIT,
+-        "forward_limit":72,"worker_started":False,"training_steps":0})
++        "forward_limit":480,"worker_started":False,"training_steps":0})
+     gate=None;process=None;dispatch_entered=False;safe=True;release_permitted=True;cleanup=None;capture=None;cancelled=[False];start=time.monotonic()
+     def stop(*_):cancelled[0]=True
+     signal.signal(signal.SIGTERM,stop);signal.signal(signal.SIGINT,stop)
+@@ -251,12 +251,12 @@
+         fd=gate.lease.fd;need(type(fd)is int and fd>=3,"SHARED_LEASE_REQUIRED")
+         task={"schema":"wsp.laya.capture.worker-task.v1","unit":UNIT,"control_group":unit["ControlGroup"],
+             "controller_pid":os.getpid(),"request_sha256":request_sha,"heavy_lease_fd":fd,
+-            "heavy_lease_stat":list(stamp(os.fstat(fd))),"work_profile":PROFILE,"forward_limit":72,
++            "heavy_lease_stat":list(stamp(os.fstat(fd))),"work_profile":PROFILE,"forward_limit":480,
+             "effect_authority":False,"broker_orders_sent":0}
+         tp=evidence.json("WORKER_TASK.json",task)
+         argv=[PYTHON,"-B","-u",str(STAGE/"capture_worker.py"),"--request-sha256",request_sha,"--task-sha256",tp["sha256"]]
+         evidence.json("WORKER_DISPATCH_INTENT.json",{"argv":argv,"task":tp,"automatic_retry":False,
+-            "maximum_scientific_forwards":72,"training_steps":0})
++            "maximum_scientific_forwards":480,"training_steps":0})
+         dispatch_entered=True
+         process=subprocess.Popen(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=env,pass_fds=(fd,),start_new_session=True)
+         safe=False
+@@ -275,12 +275,12 @@
+         need(not capture["errors"] and not cleanup["unexpected_descendants"] and process.returncode==0,"WORKER_OR_CAPTURE_FAILURE")
+         comp,comp_pin=json_pin(OUT/"worker/COMPLETE.json",None,65536)
+         result,result_pin=json_pin(OUT/"worker/RESULTS.json",comp["results"]["sha256"],512*1024)
+-        need(comp["status"]=="COMPLETE" and comp["model_forwards"]==72
+-            and result["model_forwards_started"]==result["model_forwards_returned"]==72
++        need(comp["status"]=="COMPLETE" and comp["model_forwards"]==480
++            and result["model_forwards_started"]==result["model_forwards_returned"]==480
+             and result["training_steps"]==0,"WORKER_TERMINAL_BINDING")
+         # All complete raw tensor/row records remain in capture; no summary-only export.
+         manifest,m_pin=json_pin(OUT/"worker/capture/MANIFEST.json",result["kernel_manifest"]["sha256"],1024**2)
+-        need(len([x for x in manifest["records"] if x["name"].endswith("_receipt.json")])==72,"ALL_72_ROW_RECEIPTS")
++        need(len([x for x in manifest["records"] if x["name"].endswith("_receipt.json")])==480,"ALL_480_ROW_RECEIPTS")
+         for pin in manifest["records"]:
+             need(re.fullmatch("[A-Za-z0-9_.-]+",pin["name"]),"CAPTURE_RECORD_PATH")
+             pinned(OUT/"worker/capture"/pin["name"],pin["sha256"],1024**2,False,pin["bytes"])
+@@ -299,9 +299,9 @@
+         need(snapshot_total==2384908,"SNAPSHOT_WHOLE_INVENTORY")
+         usage=output_usage(OUT);unchanged()
+         final={"profile":PROFILE,"status":"CAPTURE_COMPLETE_NO_REPAIR","worker_complete":comp_pin,
+-          "worker_results":result_pin,"capture_manifest":m_pin,"raw_row_receipts":72,
++          "worker_results":result_pin,"capture_manifest":m_pin,"raw_row_receipts":480,
+           "head_snapshot_manifest":snapshot_pin,"head_snapshot_raw_bytes":snapshot_total,
+-          "model_forwards_started":72,"model_forwards_returned":72,"training_steps":0,
++          "model_forwards_started":480,"model_forwards_returned":480,"training_steps":0,
+           "new_weight_candidates":0,"parameter_edits":0,"canonical_owner_activation":False,
+           "broker_orders_sent":0,"cleanup":cleanup,"output_usage":usage,"wall_seconds":time.monotonic()-start}
+         fp=evidence.json("RESULTS.json",final)
+@@ -312,7 +312,7 @@
+             "exception_type":type(exc).__name__,"exception":str(exc)[:4096],
+             "worker_dispatch_entered":dispatch_entered,"worker_handle_returned":process is not None,
+             "model_forwards_started":None if dispatch_entered else 0,
+-            "model_forwards_upper_bound":72 if dispatch_entered else 0,"training_steps":0,
++            "model_forwards_upper_bound":480 if dispatch_entered else 0,"training_steps":0,
+             "capture":capture,"cleanup":cleanup,"command_receipt":getattr(exc,"command_receipt",None),
+             "lease_release_permitted":release_permitted,"partial_records":evidence.records[:]}
+         try:evidence.json("FAILURE.json",failure)
+@@ -356,7 +356,7 @@
+     need(os.geteuid()==1000 and sys.executable==PYTHON,"FIXED_OPERATOR_PYTHON")
+     launch=Evidence(OUT)
+     intent=launch.json("LAUNCH_INTENT.json",{"profile":PROFILE,"request":rpin,"binding":bpin,
+-       "unit":UNIT,"automatic_retry":False,"scientific_forwards_limit":72})
++       "unit":UNIT,"automatic_retry":False,"scientific_forwards_limit":480})
+     command=["/usr/bin/systemd-run","--user","--quiet","--wait","--pipe","--collect","--unit="+UNIT,
+        "--property=Type=exec","--property=Restart=no","--property=KillMode=control-group",
+        "--property=SendSIGKILL=yes","--property=RuntimeMaxSec="+str(UNIT_SECONDS),
