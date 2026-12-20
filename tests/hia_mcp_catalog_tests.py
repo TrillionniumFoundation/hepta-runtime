@@ -124,6 +124,43 @@ class ContractIndexTests(unittest.TestCase):
 
 
 class BuildContractProfileTests(unittest.TestCase):
+    def _before_explicit_leaf_reuse_tools(self):
+        """Reverse only the complete reviewed eight-enum transition."""
+        import hashlib
+        prior_raw = (ROOT / "src/mcp/hia_tool_catalog_retained_6303_v1.json").read_bytes()
+        self.assertEqual(len(prior_raw), 451068)
+        self.assertEqual(hashlib.sha256(prior_raw).hexdigest(),
+                         "6303e21c8af22e5bbb339754e396f5cde62f4c8fef719f56b5f7241e49038b41")
+        prior = json.loads(prior_raw)
+        restored = json.loads((ROOT / "src/mcp/hia_tool_catalog.json").read_bytes())
+        changes = {
+            "/tools/6/outputSchema/properties/result/properties/checks/items/properties/checker/properties/method/enum": "independent_selfhost_scalar_leaf_reuse_validation",
+            "/tools/6/outputSchema/properties/result/allOf/0/else/properties/checks/items/properties/checker/properties/method/enum": "independent_selfhost_scalar_leaf_reuse_validation",
+            "/tools/6/outputSchema/properties/result/allOf/0/else/allOf/0/else/properties/checks/items/properties/checker/properties/method/enum": "independent_selfhost_scalar_leaf_reuse_validation",
+            "/tools/7/outputSchema/properties/result/properties/selfhost_delivery_profile/enum": "selfhost-scalar-leaf-reuse-v3",
+            "/tools/7/outputSchema/properties/result/allOf/0/else/properties/selfhost_delivery_profile/enum": "selfhost-scalar-leaf-reuse-v3",
+            "/tools/7/outputSchema/properties/result/allOf/0/else/allOf/0/else/properties/selfhost_delivery_profile/enum": "selfhost-scalar-leaf-reuse-v3",
+            "/tools/8/outputSchema/properties/result/properties/selfhost_execution_profile/enum": "selfhost-scalar-leaf-reuse-execution-v3",
+            "/tools/9/outputSchema/properties/result/properties/selfhost_execution_profile/enum": "selfhost-scalar-leaf-reuse-execution-v3",
+        }
+        for pointer, value in changes.items():
+            old, new = prior, restored
+            for component in pointer.lstrip("/").split("/"):
+                key = int(component) if isinstance(old, list) else component
+                old, new = old[key], new[key]
+            self.assertNotIn(value, old)
+            self.assertEqual(len(new), len(old) + 1, pointer)
+            self.assertEqual(new.count(value), 1, pointer)
+            new.remove(value)
+            self.assertEqual(new, old, pointer)
+        self.assertEqual(canonical(restored), canonical(prior))
+        for tool in restored["tools"]:
+            tool["title"] = tool["name"].replace("_", " ").upper()
+        return restored["tools"]
+
+    def test_explicit_leaf_reuse_preserves_all_other_contract_members(self):
+        self.assertEqual(len(self._before_explicit_leaf_reuse_tools()), 12)
+
     def _retained_6b6800_tools(self):
         import hashlib
         raw = (ROOT / "src/mcp/hia_tool_catalog_retained_6b6800_v1.json").read_bytes()
@@ -137,7 +174,7 @@ class BuildContractProfileTests(unittest.TestCase):
 
     def test_v9_complete_source_description_preserves_every_schema_and_retained_byte(self):
         prior = {tool["name"]: tool for tool in self._retained_6b6800_tools()}
-        current = {tool["name"]: tool for tool in registered_tools()}
+        current = {tool["name"]: tool for tool in self._before_explicit_leaf_reuse_tools()}
         self.assertEqual(set(current), set(prior))
         self.assertEqual(len(current), 12)
         old = "imports primitive-v8 core-json only and retains one closed workspace"
@@ -255,7 +292,7 @@ class BuildContractProfileTests(unittest.TestCase):
         # scoped scalar-call checker method to its reviewed output schema.
         # The explicit C703 build contract remains a distinct, unchanged file.
         expected = {
-            "default": "6303e21c8af22e5bbb339754e396f5cde62f4c8fef719f56b5f7241e49038b41",
+            "default": "0a5897f6b31fed8cb45fba045573061c74b1da3bc63ec40ac9eb0c60f0bfdb56",
             "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
         }
         for profile, pin in expected.items():
@@ -272,7 +309,7 @@ class BuildContractProfileTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(old_bytes).hexdigest(),
                          "ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29")
         old = json.loads(old_bytes)["tools"]
-        current = {tool["name"]: tool for tool in registered_tools()}
+        current = {tool["name"]: tool for tool in self._before_explicit_leaf_reuse_tools()}
         self.assertEqual(len(old), 11)
         for tool in old:
             with self.subTest(tool=tool["name"]):
@@ -307,7 +344,6 @@ class BuildContractProfileTests(unittest.TestCase):
 
     def test_default_profile_preserves_the_reviewed_leaf_and_arm_result_contracts(self):
         import hashlib
-        from hia_mcp_catalog import catalog_path
         # Canonical digests of the complete result schemas in the original
         # default catalog at 45cebfd39d0827ebcff129b039dd5678694bb39c.
         # These constants are independent of the current catalog under test.
@@ -315,7 +351,7 @@ class BuildContractProfileTests(unittest.TestCase):
             "hia_verify": "e6d8a3fcf3e9e21e887e4019890abf8a0929de6a3425a7ee144e1e552be63658",
             "hia_emit": "22fa30bf969dcb47962a8b9fa96697d4c593cf3392ab482ed6edfb84f38d2696",
         }
-        tools = json.loads(catalog_path("default").read_bytes())["tools"]
+        tools = self._before_explicit_leaf_reuse_tools()
         for name, pin in expected.items():
             with self.subTest(tool=name):
                 tool = self._without_scalar_call_equivalence(
@@ -346,7 +382,7 @@ class BuildContractProfileTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(parent_raw).hexdigest(),
                          "96718468897a64b9518bb886ce846f23319c9f446d4f87f97e67d57607abe771")
         parent = {tool["name"]: tool for tool in json.loads(parent_raw)["tools"]}
-        current = {tool["name"]: tool for tool in registered_tools()}
+        current = {tool["name"]: tool for tool in self._before_explicit_leaf_reuse_tools()}
         self.assertEqual(set(current), set(parent))
         self.assertEqual(len(current), 12)
         for name, old in parent.items():

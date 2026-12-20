@@ -119,24 +119,26 @@ execution/terminal-consumer authority.
 
 <!-- BEGIN GENERATED HIA SOURCE PAIR -->
 The active default selects Hepta
-[`223c2645e8c25d7688ebea51cf3e7f7975819395`](https://github.com/TrillionniumFoundation/Hepta/commit/223c2645e8c25d7688ebea51cf3e7f7975819395).
+[`282ba8aa1dd3d7d6f72e282695ea3712cb5ea0c0`](https://github.com/TrillionniumFoundation/Hepta/commit/282ba8aa1dd3d7d6f72e282695ea3712cb5ea0c0).
 Runtime is the exact event head selected by the workflow. A reusable audited
 workflow caller may explicitly select another exact Hepta commit; the run's
 recorded source pair then identifies that selection.
 
 The embedded `src/mcp/hia_tool_catalog.json` contains 12 tools and
-451,068 bytes, with SHA-256
-`6303e21c8af22e5bbb339754e396f5cde62f4c8fef719f56b5f7241e49038b41`. This is the Runtime catalog byte identity;
+451,622 bytes, with SHA-256
+`0a5897f6b31fed8cb45fba045573061c74b1da3bc63ec40ac9eb0c60f0bfdb56`. This is the Runtime catalog byte identity;
 the existing qualification gates must compare it with the selected Hepta
 checkout and record their own outcomes. No historical pass or installed
 Worker identity is inferred from this selection.
 
-The common, audited and explicit product workflows, their source-pair
-wrapper and the scalar-call driver use this active default. The original
+The common, audited, explicit product and native leaf-reuse workflows,
+their source-pair wrapper and the scalar-call driver use this active
+default. The original
 Worker terminal and slot transport fixtures retain their own source pins
 and do not qualify this pair.
 
-This block, these workflow defaults and the scalar-call driver defaults
+This block, these workflow defaults and the scalar-call and native
+leaf-reuse driver catalog identities
 are generated from [`config/hia-source-pair.json`](../config/hia-source-pair.json) and the embedded catalog
 by `python3 -I -B scripts/generate_hia_source_pair.py --write`. CI runs
 `--check` to detect drift. This check establishes source consistency only.

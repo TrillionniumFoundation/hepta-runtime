@@ -431,3 +431,48 @@ fn hia_retained_6b6800_owner_observes_original_bytes_without_new_admission_or_le
 		before
 	);
 }
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn hia_retained_6303_owner_observes_original_bytes_without_new_admission_or_lease() {
+	let (config, owner) = fixture_with_catalog(
+		Path::new("/synthetic/controller"),
+		"original v8/v9 source owner",
+		hia_contract::RETAINED_6303_SHA256,
+		"synthetic-6303-original-job",
+	);
+	let before = canonical(&serde_json::to_value(&owner).unwrap()).unwrap();
+	let contract = owner
+		.observe_retained("hia_artifact", &owner.transport_arguments, &config)
+		.unwrap();
+	assert!(!contract.is_current());
+	assert_eq!(contract.sha256(), hia_contract::RETAINED_6303_SHA256);
+	let completed = report(&owner, response(&owner));
+	assert_eq!(
+		validate_report_with_contract(
+			contract,
+			&owner.prepared,
+			&canonical(&completed).unwrap(),
+			0,
+		)
+		.unwrap()["status"],
+		"completed"
+	);
+	let refused = prepare_request(
+		&config,
+		"hia_artifact",
+		owner.transport_arguments.clone(),
+		Path::new("/controller"),
+	)
+	.unwrap_err();
+	assert!(refused.to_string().contains("catalog changed"));
+	assert!(owner.validate().is_err());
+	assert!(owner
+		.observe("hia_artifact", &owner.transport_arguments, &config)
+		.is_err());
+	assert!(crate::mcp::runtime::hia_release_ledger::request(&owner).is_err());
+	assert_eq!(
+		canonical(&serde_json::to_value(&owner).unwrap()).unwrap(),
+		before
+	);
+}
