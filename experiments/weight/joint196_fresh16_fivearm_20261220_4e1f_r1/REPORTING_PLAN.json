@@ -1,0 +1,113 @@
+{
+  "all_saved_full_forward_and_exact_values_private": true,
+  "arms": [
+    "parent",
+    "reference",
+    "r3",
+    "accepted_lp",
+    "f32_q147"
+  ],
+  "confidence_intervals_or_alpha_admission": null,
+  "contrasts": [
+    [
+      "parent",
+      "parent"
+    ],
+    [
+      "parent",
+      "reference"
+    ],
+    [
+      "reference",
+      "parent"
+    ],
+    [
+      "reference",
+      "reference"
+    ],
+    [
+      "r3",
+      "parent"
+    ],
+    [
+      "r3",
+      "reference"
+    ],
+    [
+      "accepted_lp",
+      "parent"
+    ],
+    [
+      "accepted_lp",
+      "reference"
+    ],
+    [
+      "f32_q147",
+      "parent"
+    ],
+    [
+      "f32_q147",
+      "reference"
+    ],
+    [
+      "f32_q147",
+      "r3"
+    ],
+    [
+      "f32_q147",
+      "accepted_lp"
+    ]
+  ],
+  "counts_per_state": {
+    "Actor": 5,
+    "distinct_state_value_comparison_pairs": 24,
+    "exact_DP_updates": 10
+  },
+  "execution": "All summaries inside same bounded evaluator; no posthoc contrast selection or extra Actor/DP.",
+  "index_contract": {
+    "global_index": "0..15, file ordering only",
+    "index": "domain-local0..7 for both",
+    "proposal_slot": "0..4095 per domain",
+    "public_id": "namespace/split/proposal_slot, unchanged original AST",
+    "split": "iid for0..7;ood for8..15"
+  },
+  "main_contrasts": [
+    [
+      "f32_q147",
+      "accepted_lp"
+    ],
+    [
+      "f32_q147",
+      "parent"
+    ],
+    [
+      "f32_q147",
+      "r3"
+    ]
+  ],
+  "n_worlds_per_endpoint": 8,
+  "nontrivial_contrasts": 10,
+  "number_of_ordered_contrasts_including_two_self_controls": 12,
+  "primary_interpretation": "new minus old F64 LP isolates new robust Q point; new minus R3 isolates Q changes with same Belief/upstream; new minus parent includes historical representation/Belief changes.",
+  "quality_admission": false,
+  "root_endpoints": [
+    "iid/learned",
+    "iid/independent",
+    "ood/learned",
+    "ood/independent"
+  ],
+  "statistics": [
+    "every world root difference",
+    "mean root difference",
+    "positive/equal/negative world counts",
+    "worst and best root difference",
+    "all-state positive/equal/negative counts",
+    "all-state min/max",
+    "equal-world mean of state-mean difference",
+    "state-weighted pooled descriptive mean",
+    "changed actions"
+  ],
+  "status": "PRE_ENTROPY_FIXED_REPORTING_PLAN",
+  "unit": "world; laws correlated; states/root subset not extra independent n",
+  "zero_and_negative_outcomes_retained": true
+}
