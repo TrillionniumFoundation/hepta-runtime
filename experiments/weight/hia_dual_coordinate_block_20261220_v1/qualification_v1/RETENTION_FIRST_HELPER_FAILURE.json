@@ -1,0 +1,9 @@
+{
+  "schema": "hepta.dual32.retention-postprocessing-failure.v1",
+  "tool_chunk": "1bff4e",
+  "exit_code": 1,
+  "error": "KeyError: state_summary",
+  "cause": "Saved pre-store refusal entries intentionally omit state_summary; retention helper indexed it unconditionally.",
+  "effect": "Native32 original run remains passed. No new target/reference/compiler call. Failure occurred before SAVED_OUTPUT_READBACK or actual archive write.",
+  "correction": "Use optional saved field c.get('state_summary') for summary only; byte validation unchanged."
+}

@@ -1,0 +1,109 @@
+--- qualified_b49/launch_b49_once.py
++++ dual_block/launch_dual_once.py
+@@ -1,4 +1,4 @@
+-"""Create-only launcher for one reviewed 14-call B49 full-chain gate.
++"""Create-only launcher for one reviewed 32-call synthetic dual-coordinate block gate.
+ 
+ The group CPU watchdog is sampled, not a kernel cumulative CPU quota.  A pass
+ also requires final observed group CPU <= 30 s.  RLIMIT_CPU and RLIMIT_AS are
+@@ -6,6 +6,7 @@
+ """
+ from pathlib import Path
+ import ctypes
++import hashlib
+ import datetime
+ import json
+ import os
+@@ -21,6 +22,8 @@
+ ROOT = Path(__file__).resolve().parent
+ sys.dont_write_bytecode = True
+ sys.path.insert(0, str(ROOT))
++if hashlib.sha256((ROOT / "io_support.py").read_bytes()).hexdigest() != "5d0fa5342ee20e04feefdc7343128314e0524554b299a6e5aa91dee9b0881d98":
++    raise RuntimeError("retained I/O helper identity before import")
+ from io_support import canonical, need, parse, pin_read, sha, stable_read, write_new
+ 
+ 
+@@ -164,12 +167,12 @@
+     need(output.is_absolute() and output.resolve() == output, "absolute canonical run root")
+     # This marker survives replacement of the temporary output volume.
+     # Missing /tmp outputs never authorize another execution of the same key.
+-    durable = ROOT.parent / "b49_chain_execution_claim_v1"
++    durable = ROOT.parent / "dual_block_execution_claim_v1"
+     need(not durable.exists() and not durable.is_symlink(), "persistent key already claimed; read-only reconcile")
+     durable.mkdir(mode=0o700, exist_ok=False)
+     claim = {
+-        "schema": "hepta-B49-chain-persistent-claim-v1",
+-        "execution_key": "wsp601614-b49-native-chain-functional-20261220-v1",
++        "schema": "hepta-dual-block-persistent-claim-v1",
++        "execution_key": "wsp601614-dual-coordinate-block-functional-20261220-v1",
+         "expected_protocol_sha256": protocol_sha256, "temporary_output_path": str(output),
+         "argv": sys.argv, "pid": os.getpid(),
+         "started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+@@ -183,7 +186,7 @@
+         os.close(directory)
+     output.mkdir(mode=0o700, exist_ok=False)
+     save(output, "CLAIM.json", {
+-        "schema": "hepta-B49-chain-one-shot-claim-v1",
++        "schema": "hepta-dual-block-one-shot-claim-v1",
+         "expected_protocol_sha256": protocol_sha256,
+         "argv": sys.argv, "pid": os.getpid(),
+         "started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+@@ -206,7 +209,7 @@
+         raw = stable_read(protocol_path, 131072)
+         need(sha(raw) == protocol_sha256, "frozen protocol SHA")
+         p = parse(raw)
+-        need(p["execution_key"] == "wsp601614-b49-native-chain-functional-20261220-v1", "one execution key")
++        need(p["execution_key"] == "wsp601614-dual-coordinate-block-functional-20261220-v1", "one execution key")
+         need(str(ROOT) == p["preparation_root"] and str(output) == p["execution_root"]
+              and str(durable) == p["durable_claim_root"], "frozen preparation/output/persistent roots")
+         need(Path(protocol_path) == ROOT / "PROTOCOL_FROZEN.json", "protocol location")
+@@ -227,7 +230,7 @@
+         request = parse(request_raw)
+         expected_argv = [
+             p["host_files"]["timeout"]["path"], "--signal=KILL", "55s",
+-            p["host_files"]["python"]["path"], "-I", "-S", str(ROOT / "launch_b49_once.py"),
++            p["host_files"]["python"]["path"], "-I", "-S", str(ROOT / "launch_dual_once.py"),
+             str(ROOT / "PROTOCOL_FROZEN.json"), protocol_sha256, str(output),
+         ]
+         need(request["execution_key"] == p["execution_key"]
+@@ -262,7 +265,7 @@
+         parent_pid = os.getpid()
+         child_argv = [
+             p["host_files"]["python"]["path"], "-I", "-S",
+-            str(ROOT / "qualify_b49_chain.py"),
++            str(ROOT / "qualify_dual_block.py"),
+             str(ROOT / "PROTOCOL_FROZEN.json"), protocol_sha256, str(output / "worker"),
+         ]
+         environment = {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C",
+@@ -371,7 +374,7 @@
+         and actual_cpu_admitted and group_wall is not None and group_wall <= 45
+     )
+     result = {
+-        "schema": "hepta.hia.B49-chain.launch-result.v1",
++        "schema": "hepta.hia.dual-block.launch-result.v1",
+         "execution_key": None if p is None else p.get("execution_key"),
+         "protocol_sha256": protocol_sha256, "passed": passed,
+         "unique_fork_started": int(pid is not None), "child_pid": pid,
+@@ -387,7 +390,7 @@
+             "RLIMIT_AS": "512MiB per child process; not an aggregate cgroup cap",
+             "group_CPU_watchdog": "30s sampled threshold at nominal50ms over PPID closure including cross-session linkers; snapshot and scheduling uncertainty",
+             "group_CPU_pass_condition": "worker and wait4 completed CPU observations both <=30s",
+-            "group_wall": "45s from unique fork, including link and all 14 cases",
++            "group_wall": "45s from unique fork, including link and all 32 cases",
+             "memory_peaks": "wait4/process maxima and sampled RSS sum; no cgroup peak claimed",
+             "launcher": "10s own hard CPU, 256MiB AS after fork; separate from scientific child group",
+             "outer_timeout": "55s SIGKILL, with child/linker parent-death guards",
+@@ -424,7 +427,7 @@
+     save(output, "LAUNCH_RESULT.json", result)
+     # The small persistent mirror preserves the executed-key terminal if /tmp
+     # is later replaced. It is not the full ELF/input/output Library archive.
+-    mirror = {"schema": "hepta.B49-chain.persistent-terminal-mirror.v1",
++    mirror = {"schema": "hepta.dual-block.persistent-terminal-mirror.v1",
+               "passed": False, "files": [], "full_native_archive_retained": False}
+     try:
+         if worker is not None:
+@@ -449,3 +452,4 @@
+ if __name__ == "__main__":
+     need(len(sys.argv) == 4, "protocol path SHA and unique run root")
+     raise SystemExit(main(*sys.argv[1:]))
++
