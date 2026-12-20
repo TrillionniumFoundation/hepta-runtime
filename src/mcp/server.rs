@@ -308,6 +308,10 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"weight_cohort_reachability",
 	"weight_cohort_saved_head_trial",
 	"weight_cohort_q147_kkt_verify",
+	"weight_gzip_f64_patch",
+	"weight_gzip_f64_subject",
+	"weight_gzip_f64_validate",
+	"weight_gzip_f64_restore",
 	"weight_linear_forward",
 	"weight_guarded_linear_patch",
 	"weight_linear_ridge_plan",
@@ -2910,6 +2914,82 @@ impl OctofsServer {
 	}
 
 	#[tool(
+		title = "Publish a Typed Gzip F64 Research Artifact",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Opt-in research route to the original immutable Rust gzip/F64 owner and operator-pinned HIA literal-Q147 patch. Bind complete source and target gzip, all196 literal-F64 head words, exact source-centered Q squared-step budget, problem and protocol; preserve all non-Q JSON values and Belief49. Reuses the original retained owner, effect fence, quota, durable native intent/return and atomic publication. Requests cannot choose a kernel, compiler, profile, backend or state root. Unknown native completion forbids replay. The original primitive profile remains a historical qualification snapshot; this later MCP route has a separate identity. No model evaluation, training, parent-radius recomputation or production-pointer change."
+	)]
+	async fn weight_gzip_f64_patch(
+		&self,
+		Parameters(params): Parameters<super::weight_gzip_tools::PatchParams>,
+	) -> Result<String, String> {
+		super::weight_gzip_tools::patch(params)
+			.await
+			.map_err(|e| e.to_string())
+	}
+
+	#[tool(
+		title = "Inspect a Typed Gzip F64 Research Artifact",
+		annotations(
+			read_only_hint = true,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Read and verify an existing typed gzip/F64 artifact in the original private weight store. Bind its complete gzip/head, non-Q protection, original owner and operator-pinned primitive identity. Requires the explicit research installation. Reports artifact provenance only; does not call HIA, model, Actor or value DP and does not establish fresh quality or production eligibility."
+	)]
+	async fn weight_gzip_f64_subject(
+		&self,
+		Parameters(params): Parameters<super::weight_gzip_tools::SubjectParams>,
+	) -> Result<String, String> {
+		super::weight_gzip_tools::subject(params)
+			.await
+			.map_err(|e| e.to_string())
+	}
+
+	#[tool(
+		title = "Validate and Recover a Typed Gzip F64 Artifact",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Consume a fixed HeadIdentity functional gate or the original completed13452-state worker/supervisor/outer saved-policy evidence for a typed gzip/F64 forward artifact. Cached identity is not a new quality oracle. The same retained Rust owner journals the gate; rejection preserves the failed candidate and creates an exact original-gzip inverse artifact with the operator-pinned HIA patch. Reconcile the same key after interruption; never replay unknown native work. Can mutate journals and run an inverse, so this is not read-only. No new Actor, head, value DP, training or production pointer."
+	)]
+	async fn weight_gzip_f64_validate(
+		&self,
+		Parameters(params): Parameters<super::weight_gzip_tools::ValidateParams>,
+	) -> Result<String, String> {
+		super::weight_gzip_tools::validate(params)
+			.await
+			.map_err(|e| e.to_string())
+	}
+
+	#[tool(
+		title = "Restore Exact Original Gzip F64 Bytes",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Use the original typed gzip/F64 owner and fixed HIA inverse to create a new immutable artifact exactly matching the retained original gzip bytes. Requires the original owner/primitive identity and a stable request key. Keeps the candidate and all failed evidence, reuses a completed identical operation, and refuses unknown native replay. Does not recompress the original file, switch a live model, restore optimizer state or claim behavioral improvement."
+	)]
+	async fn weight_gzip_f64_restore(
+		&self,
+		Parameters(params): Parameters<super::weight_gzip_tools::RestoreParams>,
+	) -> Result<String, String> {
+		super::weight_gzip_tools::restore(params)
+			.await
+			.map_err(|e| e.to_string())
+	}
+
+	#[tool(
 		title = "Compute Native Support for a Weight Cohort",
 		annotations(
 			read_only_hint = true,
@@ -4127,6 +4207,8 @@ impl ServerHandler for OctofsServer {
 		let enabled = runtime::config::maybe_runtime_config().is_some();
 		let known = router.get(request.name.as_ref());
 		let visible = known.is_some()
+			&& (!super::weight_gzip_tools::TOOLS.contains(&request.name.as_ref())
+				|| super::weight_gzip_tools::enabled())
 			&& (!request.name.starts_with("hia_")
 				|| (hia_contract::TOOLS.contains(&request.name.as_ref())
 					&& runtime::config::maybe_runtime_config()
@@ -4316,6 +4398,11 @@ impl ServerHandler for OctofsServer {
 			.list_all()
 			.into_iter()
 			.filter(|tool| {
+				if super::weight_gzip_tools::TOOLS.contains(&tool.name.as_ref())
+					&& !super::weight_gzip_tools::enabled()
+				{
+					return false;
+				}
 				if tool.name.starts_with("hia_")
 					&& (!hia_contract::TOOLS.contains(&tool.name.as_ref())
 						|| runtime::config::maybe_runtime_config()
@@ -4557,6 +4644,10 @@ impl ServerHandler for OctofsServer {
 #[cfg(test)]
 #[path = "server_tests.rs"]
 mod server_tests;
+
+#[cfg(test)]
+#[path = "server_gzip_f64_tests.rs"]
+mod server_gzip_f64_tests;
 
 /// Drain this request's hints and append them to the tool result.
 /// Called after tool execution (inside the request scope) to surface guidance to the LLM.
