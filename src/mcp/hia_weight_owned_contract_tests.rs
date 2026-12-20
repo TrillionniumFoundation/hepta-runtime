@@ -35,7 +35,7 @@ fn request(tool: &str) -> Value {
 
 #[test]
 fn weight_owned_slots_require_the_explicit_build_profile() {
-	assert!(!(C703_CONTRACT_SELECTED && WEIGHT_OWNED_CONTRACT_SELECTED));
+	const _: () = assert!(!(C703_CONTRACT_SELECTED && WEIGHT_OWNED_CONTRACT_SELECTED));
 	for tool in ["hia_slot_acquire", "hia_slot_invoke", "hia_slot_release"] {
 		assert_eq!(TOOLS.contains(&tool), WEIGHT_OWNED_CONTRACT_SELECTED);
 		assert_eq!(
