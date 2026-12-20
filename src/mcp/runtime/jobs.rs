@@ -5099,7 +5099,7 @@ const RETIREMENT_LEGACY_START_SHA256: &str =
 const RETIREMENT_CURRENT_START_SHA256: &str =
 	"e7553bc03e50bef586c6d21e3a67640312b768f1cda9f6224decdf5ee64ca167";
 const RETIREMENT_CURRENT_CLOSURE_SHA256: &str =
-	"b0687ba1388094a5e90977dd5d189d7ce7f4acd765da25aa3effb8358f15b79c";
+	"136ec808a18b97a338237b15a7a3c801731f4a7f1214591006332c48f6ffde67";
 const RETIREMENT_CURRENT_PROFILE: &str = "hepta.launch-retirement-qualified-helpers.v2";
 // Retained v2 fences preserve their qualified consumer identity. These pins
 // authorize only re-sync of an existing fence, never new management requests.
@@ -5107,6 +5107,10 @@ const RETIREMENT_PREVIOUS_START_SHA256: &str =
 	"56faef6410ed49b4a9b96af6ef7617b17627c0f1f7cd1929bce72dfd8706e40e";
 const RETIREMENT_PREVIOUS_CLOSURE_SHA256: &str =
 	"b4101151e5e7a6ddba79cfd8e87746d79cc47c010a0c3b28e06edb46b4adb63e";
+const RETIREMENT_RETAINED_START_SHA256: &str =
+	"e7553bc03e50bef586c6d21e3a67640312b768f1cda9f6224decdf5ee64ca167";
+const RETIREMENT_RETAINED_CLOSURE_SHA256: &str =
+	"b0687ba1388094a5e90977dd5d189d7ce7f4acd765da25aa3effb8358f15b79c";
 
 fn retirement_digest_hex(bytes: &[u8]) -> String {
 	let mut hex = String::with_capacity(64);
@@ -5220,10 +5224,13 @@ fn retain_retirement_outcome(record: &JobRecord, remote: Result<Value>) -> Value
 			let retained_previous = ack.reused_retirement
 				&& start == RETIREMENT_PREVIOUS_START_SHA256
 				&& closure == RETIREMENT_PREVIOUS_CLOSURE_SHA256;
+			let retained_transport = ack.reused_retirement
+				&& start == RETIREMENT_RETAINED_START_SHA256
+				&& closure == RETIREMENT_RETAINED_CLOSURE_SHA256;
 			if ack.schema == "hepta.process-retire-unobserved-result.v2"
 				&& ack.retirement_profile == RETIREMENT_CURRENT_PROFILE
 				&& ack.qualified_legacy_start_helper_sha256 == RETIREMENT_LEGACY_START_SHA256
-				&& (current || retained_previous)
+				&& (current || retained_previous || retained_transport)
 				&& ack.matches_original(record)
 			{
 				return value;

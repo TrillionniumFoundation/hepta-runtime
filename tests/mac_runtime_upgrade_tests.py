@@ -739,5 +739,165 @@ class GuardedRollbackCompletion(unittest.TestCase):
         doc,plan,service=self.fixture();doc["guarded_startup"]["loaded_image"]={"sha256":"0"*64}
         with self.assertRaises(ValueError):self.run_fixture(doc,plan,service,"rollback")
 
+class LegacyObservationPolicy(unittest.TestCase):
+    """Closed predecessor controls; no native service or production effects."""
+    def profile(self):
+        old, new = Policy.profile(self)
+        old["hia_worker"]["catalog_sha256"] = U.Q.LEGACY_CATALOG
+        old["hosts"]["x230"].update(platform="linux", ssh_target="old-configured-host",
+                                     remote_state_dir="/owned/native-state")
+        new["hosts"] = copy.deepcopy(old["hosts"])
+        new["hia_legacy_observation"] = self.selection(old["hia_worker"])
+        return old, new
+
+    def selection(self, profile):
+        return {"schema": "hepta.hia.legacy-observation-profile.v1",
+                "profile": copy.deepcopy(profile), "profile_sha256": U.Q.sha(U.Q.canonical(profile))}
+
+    def check(self, old, new):
+        return U.Q.profile_delta(U.encode(old), U.encode(new))
+
+    def test_only_exact_before_profile_can_add_observer(self):
+        old, new = self.profile()
+        before, after = U.encode(old), U.encode(new)
+        with patch.object(U.P, "snapshot", side_effect=AssertionError("profile paths must not be opened")), \
+             patch.object(U, "run_fixed", side_effect=AssertionError("service effects forbidden")):
+            self.assertEqual(self.check(old, new), (old, new))
+        self.assertEqual(U.encode(old), before)
+        self.assertEqual(U.encode(new), after)
+
+    def test_self_consistent_other_profile_is_not_original_authority(self):
+        old, new = self.profile()
+        changes = {"host": "rog", "python_executable": "/owned/other-python",
+                   "working_directory": "/owned/other-source", "state_root": "/owned/other-state",
+                   "artifact_roots": ["/owned/other-input"], "worker_sha256": "3" * 64,
+                   "backend_sha256": "4" * 64, "timeout_seconds": 121, "memory_max_bytes": 1073741825}
+        for key, value in changes.items():
+            with self.subTest(field=key):
+                changed = copy.deepcopy(new)
+                profile = copy.deepcopy(old["hia_worker"])
+                profile[key] = value
+                changed["hia_legacy_observation"] = self.selection(profile)
+                with self.assertRaises(ValueError): self.check(old, changed)
+
+    def test_current_catalog_cannot_become_a_legacy_execution_selector(self):
+        old, new = self.profile()
+        old["hia_worker"]["catalog_sha256"] = new["hia_worker"]["catalog_sha256"]
+        new["hia_legacy_observation"] = self.selection(old["hia_worker"])
+        with self.assertRaises(ValueError): self.check(old, new)
+
+    def test_existing_observer_is_preserved_on_a_later_upgrade(self):
+        _, current = self.profile()
+        next_config = copy.deepcopy(current)
+        next_config["hia_worker"]["backend_sha256"] = "8" * 64
+        self.check(current, next_config)
+        self.assertEqual(current["hia_legacy_observation"], next_config["hia_legacy_observation"])
+
+    def test_existing_observer_cannot_be_removed_or_rebound(self):
+        _, old = self.profile()
+        removed = copy.deepcopy(old)
+        removed.pop("hia_legacy_observation")
+        with self.assertRaises(ValueError): self.check(old, removed)
+        changed = copy.deepcopy(old)
+        profile = changed["hia_legacy_observation"]["profile"]
+        profile["state_root"] = "/owned/another-original"
+        changed["hia_legacy_observation"] = self.selection(profile)
+        with self.assertRaises(ValueError): self.check(old, changed)
+
+    def test_missing_or_wrong_complete_digest_is_refused(self):
+        old, new = self.profile()
+        for value in (None, "f" * 64, "A" * 64, ""):
+            with self.subTest(digest=value):
+                changed = copy.deepcopy(new)
+                changed["hia_legacy_observation"]["profile_sha256"] = value
+                with self.assertRaises(ValueError): self.check(old, changed)
+
+    def test_selector_and_profile_reject_authority_extensions(self):
+        old, new = self.profile()
+        for level, key in (("selector", "allow_new_execution"), ("selector", "retained_evidence"),
+                           ("profile", "allow_execute"), ("profile", "complete_pipeline_source_root"),
+                           ("profile", "hia_legacy_observation")):
+            with self.subTest(level=level, key=key):
+                changed = copy.deepcopy(new)
+                selected = changed["hia_legacy_observation"]
+                (selected if level == "selector" else selected["profile"])[key] = True
+                selected["profile_sha256"] = U.Q.sha(U.Q.canonical(selected["profile"]))
+                with self.assertRaises(ValueError): self.check(old, changed)
+
+    def test_missing_original_profile_field_is_refused(self):
+        for key in U.Q.LEGACY_FIELDS:
+            with self.subTest(field=key):
+                old, new = self.profile()
+                old["hia_worker"].pop(key)
+                new["hia_legacy_observation"] = self.selection(old["hia_worker"])
+                with self.assertRaises(ValueError): self.check(old, new)
+
+    def test_unknown_schema_or_null_selector_is_refused(self):
+        old, new = self.profile()
+        for selected in (None, {}, {**new["hia_legacy_observation"], "schema": "unreviewed.v2"}):
+            changed = copy.deepcopy(new)
+            changed["hia_legacy_observation"] = selected
+            with self.assertRaises(ValueError): self.check(old, changed)
+
+    def test_original_host_destination_namespace_mode_and_permissions_are_fixed(self):
+        old, new = self.profile()
+        changes = {"ssh_target": "replacement-host", "remote_state_dir": "/owned/other-native-state",
+                   "execution_mode": "isolated", "platform": "macos", "allow_execute": False,
+                   "allow_write": True, "allow_pty": True, "allowed_read_path_prefixes": ["/"],
+                   "allowed_write_path_prefixes": ["/"], "allowed_cwd_prefixes": ["/owned"]}
+        for key, value in changes.items():
+            with self.subTest(field=key):
+                changed = copy.deepcopy(new)
+                changed["hosts"]["x230"][key] = value
+                with self.assertRaises(ValueError): self.check(old, changed)
+
+    def test_original_controller_and_unrelated_policy_are_fixed(self):
+        old, new = self.profile()
+        for key, value in (("state_dir", "/another-controller"), ("new_policy", True)):
+            changed = copy.deepcopy(new)
+            changed[key] = value
+            with self.assertRaises(ValueError): self.check(old, changed)
+
+    def test_host_requires_its_complete_original_linux_binding(self):
+        for field in ("platform", "ssh_target", "remote_state_dir", "execution_mode"):
+            with self.subTest(missing=field):
+                old, new = self.profile()
+                old["hosts"]["x230"].pop(field)
+                new["hosts"] = copy.deepcopy(old["hosts"])
+                with self.assertRaises(ValueError): self.check(old, new)
+
+    def test_revoked_original_host_requires_no_new_path_or_execution_authority(self):
+        old, new = self.profile()
+        old["hosts"]["x230"].update(allow_execute=False, allow_write=False, allow_pty=False,
+            allowed_read_path_prefixes=[], allowed_write_path_prefixes=[], allowed_cwd_prefixes=[])
+        new["hosts"] = copy.deepcopy(old["hosts"])
+        new["hia_worker"].update(host="rog", state_root="/rog/worker-state", artifact_roots=["/rog/input"],
+            working_directory="/rog/source", python_executable="/rog/python",
+            complete_pipeline_source_root="/rog/source", complete_pipeline_source_manifest="/rog/manifest.json",
+            complete_pipeline_source_cold_report="/rog/cold.json")
+        self.check(old, new)
+        self.assertEqual(new["hosts"]["x230"], old["hosts"]["x230"])
+
+    def test_original_resource_bounds_and_numeric_types_are_checked(self):
+        for key, value in (("timeout_seconds", True), ("timeout_seconds", 0), ("timeout_seconds", 3601),
+                           ("memory_max_bytes", True), ("memory_max_bytes", 67108863),
+                           ("memory_max_bytes", 17179869185), ("artifact_roots", ["/owned/input"] * 33)):
+            with self.subTest(field=key, value=value):
+                old, new = self.profile()
+                old["hia_worker"][key] = value
+                new["hia_legacy_observation"] = self.selection(old["hia_worker"])
+                with self.assertRaises(ValueError): self.check(old, new)
+
+    def test_original_paths_cannot_alias_source_state_or_include_controls(self):
+        for key, value in (("state_root", "/"), ("state_root", "/owned/old"),
+                           ("state_root", "/owned/old/nested"), ("working_directory", "/owned/worker-state/nested"),
+                           ("python_executable", "/owned/../python"), ("artifact_roots", ["/owned/input\n"]),
+                           ("artifact_roots", [None])):
+            with self.subTest(field=key, value=value):
+                old, new = self.profile()
+                old["hia_worker"][key] = value
+                new["hia_legacy_observation"] = self.selection(old["hia_worker"])
+                with self.assertRaises(ValueError): self.check(old, new)
+
 if __name__=="__main__":
     unittest.main(verbosity=2)
