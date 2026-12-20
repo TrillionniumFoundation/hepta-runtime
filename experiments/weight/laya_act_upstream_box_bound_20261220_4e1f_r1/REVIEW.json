@@ -1,0 +1,52 @@
+{
+  "schema": "hepta.act-upstream-bound.independent-readonly-review.v1",
+  "status": "CONDITIONAL_MATHEMATICAL_BOUND_REVIEW_PASSED_WITH_SCOPE_QUALIFICATION",
+  "reviewed_files": {
+    "compute_upstream_box_bound.py": "b7974250855a809ec29d7e15d8d41c519032a12420926a1c5da1aa9c42c40a8c",
+    "PROOF_ZH.md": "5a6d4c53be056daa57498d6d5721dfd0457c12825fcd5309888539fe913a28a9",
+    "IMPLEMENTATION_FREEZE.json": "ee9892b29cd0c4b0fba346b7e9cb7756c980cb5eef1ed3290ed4481021a54480",
+    "RESULT.json": "85709c82ac0f3f8e7307a71b671f6aeb6de31d9d4e334fd9c6b034e4eb364750",
+    "UPSTREAM_BOUND_PROTOCOL.json": "4c08135b9c1887d6b88b201fc57146565e9c88fee58db690cc736273b862482c",
+    "action_head_diagnostic.py": "008ef6ab4f00a182021b3e37573081a2d8da73293006e0974c726fcc1b8529c2"
+  },
+  "checks": [
+    "Actual selected columns 768,769,770 correspond to variable statistics; pooled768 and count column771 stay fixed under hypotheses.",
+    "Ideal normalized softmax and clamp>2^-30 imply entropy<30 regardless of padded-slot probabilities.",
+    "GELU derivative bound 5/4 follows from pi>3 and e>8/3.",
+    "The 256-dimensional anchor error and head-edit/hidden-change interaction are both retained.",
+    "Two editable output rows use the correct sqrt(2) Frobenius-to-margin radius.",
+    "All norm enclosures use integer isqrt with exact upward and predecessor checks at 2^-128 resolution.",
+    "Finite positive log5 series partial sum 122492/76545 exceeds 8/5 by 4/15309.",
+    "Frozen decoder load() only decodes/checks saved words; no fwd/run/direct/pgd invocation.",
+    "Original overbroad preregistration field is corrected in separate proof/result text without changing protocol bytes."
+  ],
+  "additional_scope_qualification": {
+    "ideal_radius": "Exact 1/200 times the exact mathematical parent Frobenius norm.",
+    "deployed_literal_0_005": "5764607523034235/1152921504606846976, slightly greater than 1/200.",
+    "excess_over_exact_1_200": "3/(25*2^60)",
+    "implication": "This does not invalidate the explicitly conditional ideal-radius result. It prevents treating the result as an exact enclosure of every candidate accepted by the floating norm_report without an additional admission-rounding envelope."
+  },
+  "reported_aggregate_read_not_recomputed": {
+    "max_c0": "2744.4107178512719848538935788162864939549827556988",
+    "threshold_lower": "4302.2640625",
+    "minimum_threshold_slack": "1557.8533446487280151461064211837135060450172443012",
+    "c1": "0.90707115932472192278440935174343011064909218330358",
+    "minimum_strict_anchor_allowance": "1717.4543900265634212741580853669589668638104604597",
+    "safe_integer_anchor_bound_under_hypotheses": 1717,
+    "positive_slack_rows": 72
+  },
+  "not_verified": [
+    "Actual anchor epsilon",
+    "Physical F32 statistics/softmax/log/ACT0/GELU error",
+    "Unmerged A/B linears and final-logit error",
+    "Exact enclosure of floating admission rules",
+    "Fresh OOS or utility improvement"
+  ],
+  "new_model_calls": 0,
+  "new_optimizer_calls": 0,
+  "bound_calculation_reruns": 0,
+  "new_scientific_runs": 0,
+  "private_row_file_read": false,
+  "frozen_inputs_or_sources_modified": false
+}
+
