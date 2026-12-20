@@ -4,7 +4,7 @@
 
 The active common, audited, explicit product and ARM workflows, their manual
 source-pair wrapper, and the scalar-call and ARM drivers select Hepta
-`7404591ae8cbc57ea5bbdc1e36bd3aca1ff4a631`. This exact source contains the default 451,039-byte catalog
+`f5c5a5ee09427177ce5bd72d69e9abfaba23f2ce`. This exact source contains the default 451,039-byte catalog
 `6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
@@ -14,6 +14,12 @@ The Runtime half is the exact checked-out candidate supplied as
 commit. Both complete Git trees and the actual Runtime binary are retained
 before and after qualification. Every new pair requires its own original
 source, cold, MCP, native and device results.
+
+The selected tree integrates the call-entry and call-return proof routes and
+shares checkpoint permutation proof obligations, each still checked by the
+original kernel gate. Its generated support inventory tracks the actual source
+inputs. These changes preserve the current catalog bytes and require fresh
+qualification under the original gate budgets.
 
 ## Original owners and qualification
 
