@@ -8,7 +8,7 @@
 //! producer's attestation. It is not a proof of holdout independence, NDU model
 //! correctness, production eligibility or globally optimal parameter selection.
 
-use anyhow::{anyhow, bail, Context, Result};
+use anyhow::{bail, Context, Result};
 use num_bigint::BigInt;
 use rmcp::schemars;
 use serde::{Deserialize, Serialize};
