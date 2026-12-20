@@ -1,0 +1,11 @@
+# 根价值与三块参数归因图
+
+从三份保存的精确结果生成，新的模型/DP/优化器调用均为0。运行 `python plot_root_attribution.py`；依赖Python、Matplotlib、NumPy。输入SHA写在ROOT_ATTRIBUTION_PLOT_INPUTS.json。
+
+A图比较两个分别冻结的16世界批次，展示编辑模型相对parent的平均根价值变化；每个批次内reference、R3、LP和参与该批的量化点具有相同根值。B图第一批使用旧F64 LP326b，第二批使用F32可表示Q147点576，显示其相对parent的负状态数。两批不合并为预先声明的n=16端点试验。
+
+C/D图来自第一批已曝光世界上的三参数块事后归因，包含全部八格。A是累计费用输入列的48词，Q是147个continuation词，B是49个Belief词；A改变共享hidden，三项不是独立机制。图C根改善不能替代图D全状态保护。
+
+所有数值属于Joint196原F64 Actor模拟；没有新增真实交易结果或生产模型晋升。当前输入第二批和第一批引用不同已冻结候选集合；两个Q点在第二批的全部7140动作、14280状态-law值一致。
+
+来源：第一批runtime ad19061fd462caab6f089b2639f2e7f8d026548a；三因素归因runtime2fa9351351f0033e591d591db12eb78edfa42d6f；第二批RESULT SHA d295c773ecf645390023f750c48c757d62b44740fe89ef815d599cbce1b390a4。
