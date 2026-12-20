@@ -72,6 +72,7 @@ class ActivePairControls(unittest.TestCase):
         selected = assignments["HEPTA_SOURCE"]
         self.assertRegex(selected, r"^[0-9a-f]{40}$")
         for name, marker in (
+            ("hia-common-native-integration.yml", "HEPTA_SOURCE_SHA:"),
             ("hia-audited-candidate-integration.yml", "HEPTA_SOURCE_SHA:"),
             ("hia-source-pair-integration.yml", "hepta_source_sha:"),
             ("hia-explicit-product-integration.yml", "HEPTA_SOURCE_SHA:"),
