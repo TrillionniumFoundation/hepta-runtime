@@ -1,0 +1,226 @@
+{
+  "archive": {
+    "bytes": 802549,
+    "members": 310,
+    "original_execution_files": 129,
+    "sha256": "d7dc51ede0ca18a1731736b5e96c84719a5dae1027b00bab6318c5cc102c8d27",
+    "verified_files": 309
+  },
+  "call_results_sha256": "7d1030401483ea8d8135771646a755568ff21f7ed09fdbe4aaedfaccf64f2d8e",
+  "full_fenv_readback": {
+    "all32_equal_count": 24,
+    "details": [
+      {
+        "before_after_restored_all32_equal": true,
+        "name": "empty-signed-domain",
+        "ordinal": 0
+      },
+      {
+        "before_after_restored_all32_equal": true,
+        "name": "closed-lower",
+        "ordinal": 1
+      },
+      {
+        "before_after_restored_all32_equal": true,
+        "name": "closed-upper",
+        "ordinal": 2
+      },
+      {
+        "before_after_restored_all32_equal": true,
+        "name": "closed-singleton",
+        "ordinal": 3
+      },
+      {
+        "before_after_restored_all32_equal": true,
+        "name": "open-singleton-empty",
+        "ordinal": 4
+      },
+      {
+        "before_after_restored_all32_equal": true,
+        "name": "positive-open-zero",
+        "ordinal": 5
+      },
+      {
+        "before_after_restored_all32_equal": true,
+        "name": "negative-open-zero",
+        "ordinal": 6
+      },
+      {
+        "before_after_restored_all32_equal": true,
+        "name": "independent-tie-failure",
+        "ordinal": 7
+      },
+      {
+        "before_after_restored_all32_equal": true,
+        "name": "independent-positive-margin",
+        "ordinal": 8
+      },
+      {
+        "before_after_restored_all32_equal": true,
+        "name": "wrong-terminal-direction",
+        "ordinal": 9
+      },
+      {
+        "before_after_restored_all32_equal": true,
+        "name": "illegal-target",
+        "ordinal": 10
+      },
+      {
+        "before_after_restored_all32_equal": true,
+        "name": "explicit-nonnegative-domain-conflict",
+        "ordinal": 11
+      },
+      {
+        "before_after_restored_all32_equal": true,
+        "name": "real-nonempty-no-F32",
+        "ordinal": 12
+      },
+      {
+        "before_after_restored_all32_equal": true,
+        "name": "signed-zero-singleton",
+        "ordinal": 13
+      },
+      {
+        "before_after_restored_all32_equal": true,
+        "name": "three-maxfinite-wide-cancellation",
+        "ordinal": 14
+      },
+      {
+        "before_after_restored_all32_equal": true,
+        "name": "lower-above-F32-finite-range",
+        "ordinal": 15
+      },
+      {
+        "before_after_restored_all32_equal": true,
+        "name": "upper-below-F32-finite-range",
+        "ordinal": 16
+      },
+      {
+        "before_after_restored_all32_equal": true,
+        "name": "F64-min-subnormal-margin",
+        "ordinal": 17
+      },
+      {
+        "before_after_restored_all32_equal": true,
+        "name": "only-target-legal",
+        "ordinal": 18
+      },
+      {
+        "before_after_restored_all32_equal": true,
+        "name": "reject-nonfinite-even-inactive-score",
+        "ordinal": 19
+      },
+      {
+        "before_after_restored_all32_equal": true,
+        "name": "reject-negative-finite-margin",
+        "ordinal": 20
+      },
+      {
+        "before_after_restored_all32_equal": true,
+        "name": "reject-duplicate-tie-ranks",
+        "ordinal": 21
+      },
+      {
+        "before_after_restored_all32_equal": true,
+        "name": "reject-expected-binding-mismatch",
+        "ordinal": 22
+      },
+      {
+        "before_after_restored_all32_equal": true,
+        "name": "reject-state-budget-before-row-read",
+        "ordinal": 23
+      }
+    ],
+    "scope": "Post-execution byte comparison of existing72 snapshots; original pass predicate tested MXCSR. No new helper/kernel calls, no universal fenv proof.",
+    "total": 24
+  },
+  "input_closure": {
+    "all_matches": true,
+    "compiler_files": 52,
+    "driver_files": 3,
+    "planner_source_files": 15
+  },
+  "kernel": {
+    "ELF_loaded_by_this_review": false,
+    "bytes": 129576,
+    "sha256": "89add1cd5096646e00d2ec6a3b6ea22de3c463c36478e73623fa7bdfe2e34786"
+  },
+  "limitations": [
+    "Fixed24 synthetic functional cases only; not all inputs, formal backend refinement, or Safe Core SMT coverage.",
+    "Input/canary unchanged checks are preserved original driver observations; this review independently rechecks archived output payloads and metadata, not a live replay.",
+    "Compiler and planner bytes plus actual ELF are retained. Standard library, loader and OS remain trusted; protocol host images are pinned, not a fully hermetic system image.",
+    "Common terminal c is a new structural ablation, not recovery of omitted task fees. No real score replay, c selection, weight edit, Actor or NDU quality admission."
+  ],
+  "original_cost": {
+    "launcher_own_CPU_seconds": 2.824298,
+    "launcher_total_wall_seconds": 22.757059127001412,
+    "limits_scope": {
+      "RLIMIT_AS": "1GiB per child process; not an aggregate cgroup cap",
+      "RLIMIT_CPU": "30s per process; inherited by linker children",
+      "group_CPU_pass_condition": "worker and wait4 completed CPU observations both <=30s",
+      "group_CPU_watchdog": "30s sampled threshold at nominal50ms over PPID closure including cross-session linkers; snapshot and scheduling uncertainty",
+      "group_wall": "45s from unique fork, including link and all 24 cases",
+      "launcher": "10s own hard CPU, 256MiB AS after fork; separate from scientific child group",
+      "memory_peaks": "wait4/process maxima and sampled RSS sum; no cgroup peak claimed",
+      "outer_timeout": "55s SIGKILL, with child/linker parent-death guards"
+    },
+    "sum_observed_CPU_seconds": 7.616883,
+    "worker_group_wall_seconds": 18.984330224000587,
+    "worker_wait4_CPU_seconds": 4.792585
+  },
+  "original_counts": {
+    "actual_link": 1,
+    "fegetenv": 72,
+    "fesetenv": 24,
+    "independent_references": 19,
+    "invalid_refusal_cases": 5,
+    "model_Actor_DP_optimizer_weight_edits": 0,
+    "old59_reruns": 0,
+    "old684_builds": 0,
+    "real50_native_calls": 0,
+    "retained_wrapper_internal_emit_source_defined": 1,
+    "target_calls": 24,
+    "target_returns": 24,
+    "top_level_emit": 1,
+    "valid_semantic_cases": 19
+  },
+  "original_tool": {
+    "published_terminal_matches_archived_launch": true,
+    "session_id": 54095,
+    "terminal_exit_code": 0
+  },
+  "output_readback": {
+    "independent_reference_evaluations_by_this_review": 0,
+    "normalized_full_outputs": 19,
+    "physical_rows": 26,
+    "saved_reference_comparisons": 20,
+    "unchanged_refusal_payloads": 5
+  },
+  "own_additional_native_preparation_stopped_before_execution": true,
+  "preparation_commit": "533ac8e59e0734cdf47283b2870ca20962b54ce6",
+  "private_full_report": {
+    "bytes": 7721,
+    "sha256": "d08251d7a19fc1414621752f289fd22feeea0e19df052bce59739ab207fc3a8e"
+  },
+  "production_admission": false,
+  "protocol_sha256": "50e8f3729bf67213e552183438b2cb6dd6c508e857cab12fac2a40647bfd1f76",
+  "public_projection_note": "Projection removes the local archive locator; original report bytes and its digest remain separately retained.",
+  "quality_admission": false,
+  "request_sha256": "b3e3669cac933efae4267b4c73c5efe37e1715dc704a9787020805a4e11379ca",
+  "review_execution_counts": {
+    "ELF_load": 0,
+    "HIA_emit": 0,
+    "HIA_parse": 0,
+    "fixture_constructor": 0,
+    "link": 0,
+    "model_Actor_DP": 0,
+    "reference_evaluation": 0,
+    "target_FFI": 0
+  },
+  "reviewed_new_york": "2026-12-20T11:34:45.380310-05:00",
+  "reviewer_source_sha256": "0cdb66b3a248f8550173aadfade5c76d69ed9f38780b537a270f66e9f1185864",
+  "schema": "hepta.common-terminal.retained-evidence-independent-review.public.v1",
+  "source_commit": "818af98c1c2d1bf4d707b254f991ddac20853739",
+  "status": "PASS_READ_ONLY_EVIDENCE_AUDIT",
+  "worker_sha256": "8d2e3a2add1ef3a47928a64194371b9ccc3be61a50bc6ce8b56a2a5c7720a916"
+}
