@@ -3,15 +3,32 @@ name: HIA common candidate native integration
 on:
   push:
     branches:
+      - main
       - 'codex/hia-native-helper-runtime-*'
       - 'codex/hia-three-loop-*'
   pull_request:
     paths:
-      - 'src/mcp/hia_*'
+      # Shared Runtime owners and all active selectors belong to this source pair.
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'vendor/**'
+      - 'deploy/hia_mcp_catalog.py'
+      - 'deploy/mcp_tool_contract.py'
+      - 'deploy/contracts/hepta-hia-agent-native-v1.json'
       - 'tests/hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_existing_dev_ssh.py'
+      - 'tests/hia_complete_pipeline_mcp_integration.py'
+      - 'tests/hia_scalar_call_mcp_integration.py'
+      - 'tests/hia_arm64_github_qualification.py'
+      - 'tests/hia_arm64_subject_export.py'
+      - 'tests/test_hia_explicit_product_integration.py'
       - '.github/workflows/hia-common-native-integration.yml'
+      - '.github/workflows/hia-audited-candidate-integration.yml'
+      - '.github/workflows/hia-explicit-product-integration.yml'
+      - '.github/workflows/hia-source-pair-integration.yml'
+      - '.github/workflows/hia-arm64-retained-subjects.yml'
   workflow_dispatch:
 
 permissions:
@@ -19,7 +36,7 @@ permissions:
 
 env:
   # The proof selection producer must match the admitted Runtime binding.
-  HEPTA_SOURCE_SHA: 'efbeb39027b18b8ac28270306b69e5f94f89b881'
+  HEPTA_SOURCE_SHA: 'f066ca67032d79335116abbe2d049a420a5e37f8'
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
