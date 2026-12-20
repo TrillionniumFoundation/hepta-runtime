@@ -127,6 +127,11 @@ pub struct RuntimeConfig {
 	/// This is separate from the current Worker profile and request identity.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub hia_legacy_observation: Option<crate::mcp::hia_provider::LegacyObservationProfile>,
+	/// Two fixed older requests, selected by their complete original provenance.
+	/// Observation only; does not select a Worker or grant execution authority.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hia_fixed_predecessor_observation:
+		Option<crate::mcp::hia_provider::FixedPredecessorObservationProfile>,
 	/// Optional original-custody development profile for newly selected Workers.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub hia_worker_terminal: Option<super::hia_release_terminal_profile::OperatorProfile>,

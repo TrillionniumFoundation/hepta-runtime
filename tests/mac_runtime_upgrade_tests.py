@@ -1035,5 +1035,187 @@ class LegacyObservationPolicy(unittest.TestCase):
                 new["hia_legacy_observation"] = self.selection(old["hia_worker"])
                 with self.assertRaises(ValueError): self.check(old, new)
 
+class FixedPredecessorObservationPolicy(unittest.TestCase):
+    """Exact original request provenance; no production observation or admission."""
+
+    def originals(self):
+        path = ROOT / "src/mcp/hia_predecessor_8b880_requests_v1.json"
+        raw = path.read_bytes()
+        self.assertEqual(U.Q.sha(raw), U.Q.FIXED_PREDECESSOR_PROVENANCE_SHA256)
+        return json.loads(raw)
+
+    def selection(self):
+        original = self.originals()
+        return {"schema": "hepta.hia.fixed-predecessor-observation.v1",
+                "profile": original["profile"], "profile_sha256": original["profile_sha256"],
+                "request_provenance_sha256": U.Q.FIXED_PREDECESSOR_PROVENANCE_SHA256}
+
+    def profile(self):
+        old, new = LegacyObservationPolicy().profile()
+        old["state_dir"] = new["state_dir"] = U.Q.FIXED_PREDECESSOR_CONTROLLER
+        old["hosts"]["x230"].update(U.Q.FIXED_PREDECESSOR_HOST)
+        new["hosts"] = copy.deepcopy(old["hosts"])
+        new["hia_fixed_predecessor_observation"] = self.selection()
+        return old, new
+
+    def check(self, old, new):
+        return U.Q.profile_delta(U.encode(old), U.encode(new))
+
+    def test_fixed_original_is_independent_of_current_disk_worker(self):
+        old, new = self.profile()
+        self.assertNotEqual(old["hia_worker"], self.selection()["profile"])
+        before, after = U.encode(old), U.encode(new)
+        with patch.object(U.P, "snapshot", side_effect=AssertionError("no historical path may be opened")), \
+             patch.object(U, "run_fixed", side_effect=AssertionError("no service effect")):
+            self.assertEqual(self.check(old, new), (old, new))
+        self.assertEqual(U.encode(old), before)
+        self.assertEqual(U.encode(new), after)
+        self.assertEqual(new["hia_legacy_observation"]["profile"], old["hia_worker"])
+
+    def test_two_complete_original_requests_reproduce_their_native_digests(self):
+        original = self.originals()
+        self.assertEqual(len(original["records"]), 2)
+        self.assertEqual({row["job_id"] for row in original["records"]},
+                         {"1a1b77b4989-12894-b09", "1a1b5bb0042-12894-cb"})
+        self.assertEqual(U.Q.sha(U.Q.canonical(original["profile"])),
+                         U.Q.FIXED_PREDECESSOR_PROFILE_SHA256)
+        for row in original["records"]:
+            native, worker = json.loads(row["native_request_json"]), json.loads(row["worker_stdin"])
+            self.assertEqual(U.Q.sha(row["native_request_json"].encode()), row["native_request_sha256"])
+            self.assertEqual(U.Q.sha(row["worker_stdin"].encode()), row["worker_stdin_sha256"])
+            self.assertEqual(worker["tool"], "hia_evaluate")
+            self.assertEqual(worker["profile_sha256"], U.Q.FIXED_PREDECESSOR_PROFILE_SHA256)
+            self.assertEqual(worker["catalog_sha256"], U.Q.FIXED_PREDECESSOR_CATALOG)
+            binding = {key: native[key] for key in ("executable", "args", "cwd", "env",
+                       "timeout_seconds", "nice", "cpu_quota_percent", "memory_max_bytes")}
+            binding.update(host=row["native_record"]["host"], stdin=row["worker_stdin"])
+            self.assertEqual(U.Q.sha(U.Q.canonical(binding)), row["request_digest"])
+            self.assertEqual(row["request_digest"], native["request_digest"])
+            self.assertEqual(row["job_id"], native["job_id"])
+            self.assertNotIn("terminal_result", row)
+            self.assertNotIn("cost", row)
+
+    def test_every_self_consistently_rehashed_profile_change_is_refused(self):
+        for key in U.Q.LEGACY_FIELDS:
+            with self.subTest(field=key):
+                old, new = self.profile()
+                selected = new["hia_fixed_predecessor_observation"]
+                value = selected["profile"][key]
+                selected["profile"][key] = (value + ["/another"] if type(value) is list
+                                            else value + 1 if type(value) is int else value + "-other")
+                selected["profile_sha256"] = U.Q.sha(U.Q.canonical(selected["profile"]))
+                with self.assertRaises(ValueError): self.check(old, new)
+
+    def test_catalog_selectors_cannot_be_interchanged(self):
+        old, new = self.profile()
+        new["hia_legacy_observation"] = {key: value for key, value in self.selection().items()
+                                         if key != "request_provenance_sha256"}
+        new["hia_legacy_observation"]["schema"] = "hepta.hia.legacy-observation-profile.v1"
+        with self.assertRaises(ValueError): self.check(old, new)
+        old, new = self.profile()
+        new["hia_fixed_predecessor_observation"]["profile"] = copy.deepcopy(old["hia_worker"])
+        with self.assertRaises(ValueError): self.check(old, new)
+
+    def test_wrong_provenance_or_profile_pin_is_refused(self):
+        for key in ("request_provenance_sha256", "profile_sha256"):
+            for value in (None, "", "0" * 64, "A" * 64, True):
+                with self.subTest(field=key, value=value):
+                    old, new = self.profile()
+                    new["hia_fixed_predecessor_observation"][key] = value
+                    with self.assertRaises(ValueError): self.check(old, new)
+
+    def test_missing_selector_or_profile_fields_are_refused(self):
+        for level, keys in (("selector", self.selection()), ("profile", U.Q.LEGACY_FIELDS)):
+            for key in keys:
+                with self.subTest(level=level, field=key):
+                    old, new = self.profile()
+                    target = new["hia_fixed_predecessor_observation"]
+                    if level == "profile": target = target["profile"]
+                    target.pop(key)
+                    with self.assertRaises(ValueError): self.check(old, new)
+
+    def test_unreviewed_requests_permissions_or_receipts_cannot_extend_selector(self):
+        for level, key in (("selector", "requests"), ("selector", "original_job"),
+                           ("selector", "historical_loaded_configuration_attested"),
+                           ("selector", "budget_released"), ("selector", "allow_execute"),
+                           ("selector", "terminal_consumer"), ("profile", "allow_execute"),
+                           ("profile", "complete_pipeline_source_root")):
+            with self.subTest(level=level, field=key):
+                old, new = self.profile()
+                selected = new["hia_fixed_predecessor_observation"]
+                (selected if level == "selector" else selected["profile"])[key] = True
+                with self.assertRaises(ValueError): self.check(old, new)
+
+    def test_unknown_schema_null_or_nonobject_selector_is_refused(self):
+        for selected in (None, {}, [], "selector", {**self.selection(), "schema": "unreviewed.v2"}):
+            with self.subTest(selector=selected):
+                old, new = self.profile()
+                new["hia_fixed_predecessor_observation"] = selected
+                with self.assertRaises(ValueError): self.check(old, new)
+
+    def test_retained_fixed_selector_cannot_be_removed_or_rebound(self):
+        _, old = self.profile()
+        new = copy.deepcopy(old)
+        self.check(old, new)
+        new.pop("hia_fixed_predecessor_observation")
+        with self.assertRaises(ValueError): self.check(old, new)
+        new = copy.deepcopy(old)
+        new["hia_fixed_predecessor_observation"]["profile"]["state_root"] += "-different"
+        with self.assertRaises(ValueError): self.check(old, new)
+
+    def test_original_host_identity_is_fixed_even_when_changed_on_both_sides(self):
+        for key, value in (("platform", "macos"), ("execution_mode", "isolated"),
+                           ("ssh_target", "replacement"), ("remote_state_dir", "/replacement")):
+            with self.subTest(field=key):
+                old, new = self.profile()
+                old["hosts"]["x230"][key] = value
+                new["hosts"] = copy.deepcopy(old["hosts"])
+                with self.assertRaises(ValueError): self.check(old, new)
+
+    def test_original_host_identity_fields_cannot_be_omitted(self):
+        for key in U.Q.FIXED_PREDECESSOR_HOST:
+            with self.subTest(field=key):
+                old, new = self.profile()
+                old["hosts"]["x230"].pop(key)
+                new["hosts"] = copy.deepcopy(old["hosts"])
+                with self.assertRaises(ValueError): self.check(old, new)
+
+    def test_original_controller_namespace_is_fixed(self):
+        for both in (False, True):
+            old, new = self.profile()
+            new["state_dir"] = "/private/other-controller"
+            if both: old["state_dir"] = new["state_dir"]
+            with self.assertRaises(ValueError): self.check(old, new)
+
+    def test_revoked_old_execution_requires_no_new_permission(self):
+        old, new = self.profile()
+        old["hosts"]["x230"].update(allow_execute=False, allow_write=False, allow_pty=False,
+                                   allowed_read_path_prefixes=[], allowed_write_path_prefixes=[],
+                                   allowed_cwd_prefixes=[])
+        new["hosts"] = copy.deepcopy(old["hosts"])
+        new["hia_worker"].update(host="rog", state_root="/rog/worker-state", artifact_roots=["/rog/input"],
+            working_directory="/rog/source", python_executable="/rog/python",
+            complete_pipeline_source_root="/rog/source", complete_pipeline_source_manifest="/rog/manifest.json",
+            complete_pipeline_source_cold_report="/rog/cold.json")
+        self.check(old, new)
+        self.assertEqual(new["hosts"]["x230"], old["hosts"]["x230"])
+
+    def test_permissions_and_unrelated_policy_cannot_change(self):
+        for key, value in (("allow_execute", False), ("allow_write", True),
+                           ("allowed_read_path_prefixes", ["/"]), ("allow_pty", True)):
+            with self.subTest(field=key):
+                old, new = self.profile()
+                new["hosts"]["x230"][key] = value
+                with self.assertRaises(ValueError): self.check(old, new)
+
+    def test_fixed_original_catalog_is_not_an_alias_of_61325(self):
+        raw = (ROOT / "src/mcp/hia_tool_catalog_retained_8b880_v1.json").read_bytes()
+        self.assertEqual(len(raw), 183835)
+        self.assertEqual(U.Q.sha(raw), U.Q.FIXED_PREDECESSOR_CATALOG)
+        self.assertNotEqual(U.Q.sha(raw), U.Q.LEGACY_CATALOG)
+        catalog = json.loads(raw)
+        self.assertEqual(len(catalog["tools"]), 11)
+        self.assertNotIn("hia_slot_status", {row["name"] for row in catalog["tools"]})
+
 if __name__=="__main__":
     unittest.main(verbosity=2)

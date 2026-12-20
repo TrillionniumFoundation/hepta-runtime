@@ -11,6 +11,14 @@ use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
 use std::future::Future;
 
+#[path = "hia_predecessor_observation.rs"]
+mod predecessor;
+pub use predecessor::FixedPredecessorObservationProfile;
+
+pub(super) fn validate_fixed_predecessor_selection(config: &RuntimeConfig) -> Result<()> {
+	predecessor::validate_selection(config)
+}
+
 /// Exact ten-field predecessor profile. No component overrides or recursion.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -98,6 +106,7 @@ pub(super) fn validate_selection(config: &RuntimeConfig) -> Result<()> {
 pub(super) struct LegacyRequest {
 	contract: ContractView,
 	prepared: PreparedRequest,
+	original_job: Option<Value>,
 }
 
 pub(super) fn prepare(
@@ -106,6 +115,9 @@ pub(super) fn prepare(
 	original: &Value,
 	workdir: &Path,
 ) -> Result<Option<LegacyRequest>> {
+	if original["catalog_sha256"] == hia_contract::RETAINED_8B880_SHA256 {
+		return predecessor::prepare(config, tool, original).map(Some);
+	}
 	if original["catalog_sha256"] != hia_contract::RETAINED_61325_SHA256 {
 		return Ok(None);
 	}
@@ -149,7 +161,11 @@ pub(super) fn prepare(
 		profile,
 	};
 	prepared.validate_frozen_with_contract(tool, original, contract)?;
-	Ok(Some(LegacyRequest { contract, prepared }))
+	Ok(Some(LegacyRequest {
+		contract,
+		prepared,
+		original_job: None,
+	}))
 }
 
 fn refusal(request: &LegacyRequest, code: &str, message: &str) -> Result<Value> {
@@ -197,6 +213,10 @@ where
 		|| parsed["retried_launch"] != false
 		|| !parsed["launch"].is_null()
 		|| super::operation(&request.prepared, &parsed).is_err()
+		|| request
+			.original_job
+			.as_ref()
+			.is_some_and(|original| !predecessor::same_original_job(original, &parsed["job"]))
 	{
 		return refusal(&request, "HIA_ORIGINAL_OBSERVATION_REFUSED",
 			"The original observation did not preserve its complete request identity and read-only scope.");

@@ -29,7 +29,7 @@ import types
 PINS = {
     "mac_private_config_observer": "880796bbe566b94201af9347614ce3370ee39d599bdf1ddf70944880276e5414",
     "mcp_tool_contract": "b94224b8f5d0b922a534a98d9234c6ba5ba7cc030b01a284813f468f512fa560",
-    "mac_runtime_upgrade_policy": "c0244e7ba70bffa3b7b8069f2b49c749acd17824d78832bce446101dde54b0df",
+    "mac_runtime_upgrade_policy": "dbf4e26f2b928088f43b00d4ef8264a252c2ad647911aedc50d1ea9c6d258697",
     "hia_worker_source_evidence": "2160ac9fbb31a56cb9e3badc21d1d60ce98e95a200efc776fc53ae66f5af8846",
 }
 HERE = Path(__file__).resolve().parent
