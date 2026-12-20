@@ -36,12 +36,51 @@ performs no process lookup, retry, signal or additional wait. A missing or
 changed implementation remains unavailable. The original error and terminal
 outcome are preserved if diagnosis itself fails.
 
-This PID has no independently observed birth identity. Its retained wait result
+This traceback PID has no independently observed birth identity. Its retained wait result
 does not establish successful exec, identify the kernel permission decision,
 or authorize later control of that numeric PID. Kernel-window attribution
 flags remain false; the new constructor observation is retained separately for
 comparison with original kernel evidence. Argument lists and environment
 values are excluded from the observation.
+
+The optional `child_preexec` observation is separate from that traceback. The
+same captured entry prepares one private nonblocking pipe before the existing
+deadline check. Its reader is never inherited by the workload. The existing
+preexec callback reads only its own fixed kernel metadata and the original
+sealed image descriptor: PID, parent PID, start ticks, boot identity, effective
+UID/GID, UID/GID maps, namespace identities, LSM context, NoNewPrivs, Seccomp,
+inode ownership and mode, seals, descriptor/filesystem flags, and the original
+`/proc/self/fd` path's stat, link and execute-access observation.
+
+The child emits at most one complete canonical JSON record, bounded by both
+4096 bytes and the pipe's `PC_PIPE_BUF`, using one nonblocking write. This
+bound covers the actual pipe payload; the parent diagnostic file also contains
+the original traceback and supervisor observations and can be larger. A record
+that exceeds the bound is not written. Missing metadata, allocation failures,
+write errors, incomplete records and mismatched original bindings leave an
+explicit unavailable observation. They do not replace the original exec error
+or authorize another attempt. The writer regains CLOEXEC before collection and
+closes in the child's `finally`; the parent closes both of its pipe descriptors
+after failure observation or ordinary capture cleanup.
+
+The parent accepts a birth observation only when the pipe record matches the
+original failed constructor's already-waited child PID, its own prepared parent
+PID and boot, the same sealed inode, and the original monotonic observation
+interval. A parent record cannot substitute for the failed child. The record
+does not grant execution, recovery, signalling, lease release or permission
+attribution. A successful path-access check is distinct from a successful exec.
+
+This callback belongs to the fresh single-threaded supervisor. Its capture
+reader threads are created only after the sole Popen and child receipt; the
+diagnostic adds no thread, import, process wait, retry, signal or timeout. Its
+fixed reads use nonblocking descriptors and check the existing deadline. The
+child checks that same deadline again after the optional prelude, immediately
+before returning to the original exec operation. Expiry refuses the physical
+exec; an unavailable diagnostic cannot extend the original execution budget.
+Kernel syscall latency is not preempted by those checks, so bounded bytes do
+not constitute a separate hard real-time guarantee. The original Worker,
+cleanup, stage and outer job budgets remain unchanged. Future changes that
+create threads before Popen require a separate review of the callback.
 
 If an original unit exits before its loaded properties can be captured, the
 qualification still fails. The failure path independently retains up to seven
@@ -356,3 +395,34 @@ authority, including when the process context was captured successfully.
 The comparison remains a development fixture qualification. It cannot
 establish complete HIA business ownership, current cold admission, default
 activation, cross-boot recovery or permission to remove the old stack.
+
+### Effective deployment prerequisites
+
+A reachable user manager and an unconfined ordinary command establish only
+preflight availability. The selected Worker must be observed under its own
+original loaded unit, namespace mappings, LSM context and held sealed inode.
+The original START requests `ProtectControlGroups=yes`,
+`NoNewPrivileges=yes`, `Delegate=no`, `RemainAfterExit=yes` and `Restart=no`;
+it does not explicitly request `PrivateUsers`. The effective user-namespace
+setup must be established from the packaged manager and current unit evidence.
+
+`ProtectControlGroups=yes` in `systemctl show` is a requested property, not
+proof that the unit has a read-only cgroup mount. The
+[systemd 255 execution-environment manual](https://www.freedesktop.org/software/systemd/man/255/systemd.exec.html#ProtectControlGroups=)
+documents this option as unsupported in per-user managers. Qualification must
+therefore keep the actual cgroup/namespace implementation gap explicit for
+that environment; a property string, a surviving directory FD or a same-UID
+owner cannot establish containment by itself. A matching namespace identity
+also does not prove a private read-only mount was created.
+
+The [upstream AppArmor issue 585](https://gitlab.com/apparmor/apparmor/-/issues/585)
+records a relevant compatibility case: systemd-executor creates the user
+namespace before the application profile can be selected. An application-only
+profile or unit `AppArmorProfile` setting does not by itself resolve that
+ordering. This upstream report is deployment context, not evidence about a
+particular failed child. A permission cause needs the original child's own
+identity plus matching current kernel evidence; an absent audit event remains
+absent. The qualifier does not modify LSM policy, namespace settings, mounts,
+unit protection, descriptor paths, image permissions or seals. A candidate
+environment still owes the original eight actual executions, three original
+keeper releases and five retained-lease refusals under the unchanged policy.
