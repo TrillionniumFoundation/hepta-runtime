@@ -72,6 +72,7 @@ class ActivePairControls(unittest.TestCase):
         selected = assignments["HEPTA_SOURCE"]
         self.assertRegex(selected, r"^[0-9a-f]{40}$")
         for name, marker in (
+            ("hia-common-native-integration.yml", "HEPTA_SOURCE_SHA:"),
             ("hia-audited-candidate-integration.yml", "HEPTA_SOURCE_SHA:"),
             ("hia-source-pair-integration.yml", "hepta_source_sha:"),
             ("hia-explicit-product-integration.yml", "HEPTA_SOURCE_SHA:"),
@@ -82,6 +83,33 @@ class ActivePairControls(unittest.TestCase):
             self.assertEqual(pins, [selected], name)
         catalog = ROOT / "src/mcp/hia_tool_catalog.json"
         self.assertEqual(assignments["CATALOG_SHA256"], hashlib.sha256(catalog.read_bytes()).hexdigest())
+
+        arm = ROOT / "tests/hia_arm64_github_qualification.py"
+        arm_assignments = {
+            node.targets[0].id: ast.literal_eval(node.value)
+            for node in ast.parse(arm.read_text()).body
+            if isinstance(node, ast.Assign) and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Name)
+            and node.targets[0].id == "HEPTA_SOURCE"
+        }
+        self.assertEqual(arm_assignments["HEPTA_SOURCE"], selected)
+        workflow = ROOT / ".github/workflows/hia-arm64-retained-subjects.yml"
+        arm_pins = [pin for line in workflow.read_text().splitlines() if "HEPTA_SOURCE_SHA:" in line
+                    for pin in re.findall(r"'([0-9a-f]{40})'", line)]
+        self.assertEqual(arm_pins, [selected])
+        exporter = ROOT / "tests/hia_arm64_subject_export.py"
+        source_sets = [node.value for node in ast.parse(exporter.read_text()).body
+                       if isinstance(node, ast.Assign) and len(node.targets) == 1
+                       and isinstance(node.targets[0], ast.Name)
+                       and node.targets[0].id == "HEPTA_SOURCES"]
+        self.assertEqual(len(source_sets), 1)
+        expression = source_sets[0]
+        self.assertIsInstance(expression, ast.Call)
+        self.assertIsInstance(expression.func, ast.Name)
+        self.assertEqual(expression.func.id, "frozenset")
+        self.assertEqual(len(expression.args), 1)
+        self.assertFalse(expression.keywords)
+        self.assertIn(selected, ast.literal_eval(expression.args[0]))
 
 
 class SourcePairControls(unittest.TestCase):

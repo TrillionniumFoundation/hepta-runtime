@@ -1,8 +1,8 @@
 # Explicit Hepta / Runtime source-pair qualification
 
-The active audited workflow selects Hepta
-`e271a4c6190bb50e8fc072303a56ba2090f61fbc` for direct push, pull-request and
-manual events. This exact source contains the default 451,039-byte catalog
+The active common, audited, explicit product and ARM workflows, their manual
+source-pair wrapper, and the scalar-call and ARM drivers select Hepta
+`efbeb39027b18b8ac28270306b69e5f94f89b881`. This exact source contains the default 451,039-byte catalog
 `6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
@@ -30,6 +30,16 @@ The original Runtime build, source-admission controls, 180-second cold replay
 and 3-second cleanup, language qualification, Typed prerequisites, real MCP/SSH
 integration, stage outcomes and raw evidence retention remain unchanged.
 Selecting a new source grants no bypass of Runtime admission or source binding.
+
+The standalone common workflow is part of this active pairing. Its earlier
+`21328c9…ca11c` selection did not match the current Runtime catalog, so the
+original three-way comparison of Runtime, source and installed Worker catalog
+bytes refused admission before MCP or SSH began. The common workflow now uses
+the same explicit source as the other active routes, and the existing active-pair
+regression includes it. Its new source pair must complete the original cold,
+language, Typed and native integration gates; the failed earlier run is retained
+with its original source identity. Catalog assertions and original budgets are
+unchanged.
 
 The current Hepta pin includes complete-source candidate selection, optional
 complete discovery-resource reads, and the independently checked ARM stack-fault

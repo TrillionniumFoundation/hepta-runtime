@@ -10,6 +10,7 @@ on:
       - 'src/mcp/hia_*'
       - 'tests/hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_native_helper_mcp_integration.py'
+      - 'tests/test_hia_existing_dev_ssh.py'
       - '.github/workflows/hia-common-native-integration.yml'
   workflow_dispatch:
 
@@ -18,7 +19,7 @@ permissions:
 
 env:
   # The proof selection producer must match the admitted Runtime binding.
-  HEPTA_SOURCE_SHA: '21328c9acefd6edc105cf92106026b15758ca11c'
+  HEPTA_SOURCE_SHA: 'efbeb39027b18b8ac28270306b69e5f94f89b881'
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
@@ -91,6 +92,7 @@ jobs:
         run: |
           set -euo pipefail
           python -I -B tests/test_hia_native_helper_mcp_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/source-admission-tests.log"
+          python -I -B tests/test_hia_existing_dev_ssh.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/existing-dev-source-tests.log"
 
       - name: Install pinned Runtime toolchain
         run: |

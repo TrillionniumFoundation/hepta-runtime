@@ -119,9 +119,6 @@ fn catalog() -> &'static Catalog {
 	CATALOG.get_or_init(|| parse_catalog(CATALOG_BYTES))
 }
 
-// The installed eleven-tool contract predates Typed workspaces and slot status.
-// It is retained only for original OwnerLock observations after an upgrade.
-#[cfg(any(test, not(hia_c703_native_contract)))]
 pub(super) const RETAINED_61325_SHA256: &str =
 	"61325aadc2fa6740c84037227c9410f5e299267d908cfbbd0be6b05eedfbfbf8";
 #[cfg(not(hia_c703_native_contract))]
@@ -175,7 +172,8 @@ enum ContractKind {
 }
 
 /// A closed validation view, never serialized or selected by a public argument.
-/// A historical view is used only after reading an existing complete OwnerLock.
+/// Historical views require a complete retained owner or a separately pinned
+/// predecessor profile; observation still requires the original native binding.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct ContractView {
 	kind: ContractKind,
@@ -191,12 +189,6 @@ impl ContractView {
 	pub(crate) fn for_retained_owner(digest: &str) -> Result<Self> {
 		if digest == catalog_sha256() {
 			return Ok(Self::current());
-		}
-		#[cfg(not(hia_c703_native_contract))]
-		if digest == RETAINED_61325_SHA256 {
-			return Ok(Self {
-				kind: ContractKind::Retained61325,
-			});
 		}
 		#[cfg(not(hia_c703_native_contract))]
 		if digest == RETAINED_EF881_SHA256 {
@@ -229,6 +221,19 @@ impl ContractView {
 			});
 		}
 		bail!("original HIA owner catalogue is not a reviewed observation contract");
+	}
+
+	/// The installed eleven-tool predecessor had ordinary native jobs, not
+	/// complete release owners. This view is unavailable to FrozenOwner parsing.
+	pub(crate) fn for_legacy_observation(digest: &str) -> Result<Self> {
+		#[cfg(not(hia_c703_native_contract))]
+		if digest == RETAINED_61325_SHA256 {
+			return Ok(Self {
+				kind: ContractKind::Retained61325,
+			});
+		}
+		let _ = digest;
+		bail!("ordinary HIA predecessor is not a reviewed observation contract");
 	}
 
 	pub(crate) fn is_current(self) -> bool {

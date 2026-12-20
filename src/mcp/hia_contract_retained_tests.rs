@@ -79,10 +79,11 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 #[cfg(not(hia_c703_native_contract))]
 #[test]
 fn hia_retained_61325_keeps_original_read_contract_and_capability_boundary() {
+	assert!(ContractView::for_retained_owner(RETAINED_61325_SHA256).is_err());
 	assert_eq!(RETAINED_61325_BYTES.len(), 226542);
 	assert_eq!(sha256(RETAINED_61325_BYTES), RETAINED_61325_SHA256);
 	let current_sha = catalog_sha256();
-	let retained = ContractView::for_retained_owner(RETAINED_61325_SHA256).unwrap();
+	let retained = ContractView::for_legacy_observation(RETAINED_61325_SHA256).unwrap();
 	assert!(!retained.is_current());
 	assert_eq!(retained.sha256(), RETAINED_61325_SHA256);
 	assert_eq!(retained.catalog().tools.len(), 11);
