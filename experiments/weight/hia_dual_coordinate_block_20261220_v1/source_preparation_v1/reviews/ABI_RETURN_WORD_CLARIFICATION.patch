@@ -1,0 +1,13 @@
+--- ABI_INITIAL_DRAFT.md
++++ ABI_ZH.md
+@@ -7,7 +7,9 @@
+ 目标 Core 签名：
+ hia_dual_coordinate_block_v1(g:readbuf,expected:readbuf,out:mutbuf)->u32。
+ 
+-保留 borrowed-byte wrapper 物理 SysV ABI 为三个(pointer,length)对，六个参数；返回寄存器按完整 u64 读取。g、expected 只读，out 可写，均同步借用。任意两段不可重叠，地址/可读写性及寿命由原 wrapper 与冻结 driver 承担，不得只传一个长度假装有效内存。单段上限原1,048,576 B不变。
++保留 borrowed-byte wrapper 物理 SysV ABI 为三个(pointer,length)对，六个参数；返回寄存器必须按完整 u64 读取：高32位是wrapper状态，低32位是Core返回码。正常进入Core时高32位为0；wrapper拒绝时低32位为0，高位1/2/3/4分别是extent/null/address-overflow/alias，不进入Core或修改输出。
++
++g、expected只读，out可写，均同步借用。原wrapper要求out与每个非空输入区间不相交，允许两个只读输入区间彼此重叠；冻结功能driver将为三者分别分配独立区间。wrapper只检查数字地址/长度及可变区间别名，不能证明任意地址的分配来源、内存权限或寿命，这些由可信调用方真实分配与只读映射承担。单段上限原1,048,576 B不变。
+ 
+ 完整预期公开符号：hia_dual_coordinate_block_v1 与 b49_reciprocal_one_two_rne。后者完整u64参数/返回，不作为本功能门额外调用。两个含buffer的 helper仅内部调用。实际ELF inventory尚未执行。
+ 
