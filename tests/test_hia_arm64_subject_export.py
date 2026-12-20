@@ -237,7 +237,9 @@ class OriginalControllerLaneControls(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name)
+        # macOS temporary directories may be reached through the /var alias.
+        # Resolve the fixture root; original-input path and link guards stay exact.
+        self.root = Path(temporary.name).resolve(strict=True)
         self.output = self.root / "retained"
         self.output.mkdir()
         _, self.config, self.pins, *_rest = worker_metadata()
@@ -340,7 +342,7 @@ class OriginalControllerLaneControls(unittest.TestCase):
 class RetainedByteControls(unittest.TestCase):
     def test_actual_equal_canonical_readbacks_share_one_file(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
+            root = Path(temporary).resolve(strict=True)
             raw = b'{"metadata_only":1}\n'
             first = export.retain_canonical(root, raw)
             inode = (root / first["path"]).stat().st_ino
@@ -353,7 +355,7 @@ class RetainedByteControls(unittest.TestCase):
 
     def test_changed_original_canonical_cannot_be_reused(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
+            root = Path(temporary).resolve(strict=True)
             row = export.retain_canonical(root, b"original\n")
             (root / row["path"]).write_bytes(b"changed!\n")
             with self.assertRaisesRegex(RuntimeError, "fixed portable input bytes changed"):
@@ -361,7 +363,7 @@ class RetainedByteControls(unittest.TestCase):
 
     def test_symlink_and_hardlink_cannot_be_retained_originals(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
+            root = Path(temporary).resolve(strict=True)
             original, link = root / "original", root / "link"
             export.create_file(original, b"original\n")
             link.symlink_to(original)
@@ -374,7 +376,7 @@ class RetainedByteControls(unittest.TestCase):
 
     def test_runtime_build_alias_keeps_complete_original_byte_binding(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
+            root = Path(temporary).resolve(strict=True)
             original, alias = root / "runtime-build", root / "build-alias"
             raw = b"metadata-only build output\n"
             export.create_file(original, raw)
@@ -387,7 +389,7 @@ class RetainedByteControls(unittest.TestCase):
 
     def test_bundle_paths_and_original_size_bound_are_fixed(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
+            root = Path(temporary).resolve(strict=True)
             for name, raw in (("../elsewhere", b"x"), ("/absolute", b"x"), ("member", b""),
                               ("too-large", b"x" * ((8 << 20) + 1))):
                 with self.subTest(name=name), self.assertRaisesRegex(RuntimeError, "closed bounded portable"):
@@ -453,7 +455,7 @@ class FullSourceControls(unittest.TestCase):
 
     def test_full_source_records_actual_file_denominator_and_bytes(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root, raw = Path(temporary), b"VALUE = 1\n"
+            root, raw = Path(temporary).resolve(strict=True), b"VALUE = 1\n"
             export.create_file(root / "tracked.py", raw)
             identity, records = self.check_snapshot(root, raw)
             self.assertEqual(identity["files"], 1)
@@ -462,14 +464,14 @@ class FullSourceControls(unittest.TestCase):
 
     def test_unchanged_git_metadata_does_not_hide_actual_source_edits(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root, raw = Path(temporary), b"VALUE = 1\n"
+            root, raw = Path(temporary).resolve(strict=True), b"VALUE = 1\n"
             export.create_file(root / "tracked.py", b"VALUE = 2\n")
             with self.assertRaisesRegex(RuntimeError, "actual source differs from Git"):
                 self.check_snapshot(root, raw)
 
     def test_unchanged_bytes_do_not_hide_source_mode_changes(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root, raw = Path(temporary), b"VALUE = 1\n"
+            root, raw = Path(temporary).resolve(strict=True), b"VALUE = 1\n"
             export.create_file(root / "tracked.py", raw)
             (root / "tracked.py").chmod(0o700)
             with self.assertRaisesRegex(RuntimeError, "actual source differs from Git"):
@@ -477,7 +479,7 @@ class FullSourceControls(unittest.TestCase):
 
     def test_empty_tracked_sources_are_included_in_full_manifest(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
+            root = Path(temporary).resolve(strict=True)
             export.create_file(root / "tracked.py", b"")
             identity, records = self.check_snapshot(root, b"")
             self.assertEqual(identity["files"], 1)
