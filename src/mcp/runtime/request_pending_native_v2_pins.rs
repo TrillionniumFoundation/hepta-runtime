@@ -1,8 +1,8 @@
 // Copyright 2026 Muvon Un Limited
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
-//! Generated from the actual v2 component and original Rust comparison.
-//! Component qualification does not grant redb consumer or whole-product qualification.
+// Generated from the actual v2 component and original Rust comparison.
+// Component qualification does not grant redb consumer or whole-product qualification.
 
 const IMAGE_LEN: usize = 55436;
 const IMAGE_PIN: [u8; 32] = [
