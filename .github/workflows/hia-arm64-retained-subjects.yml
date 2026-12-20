@@ -130,6 +130,7 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/hia-arm-linux-evidence/cold.log"
 
       - name: Export all 22 subjects through original ordinary MCP producers
+        id: export
         run: |
           set -euo pipefail
           umask 077
@@ -147,6 +148,14 @@ jobs:
             --allow-disposable-sshd \
             --output "$RUNNER_TEMP/hia-arm-export" \
             2>&1 | tee "$RUNNER_TEMP/hia-arm-linux-evidence/export.log"
+
+      - name: Retain original producer terminal diagnostics
+        if: ${{ !cancelled() && (steps.export.outcome == 'success' || steps.export.outcome == 'failure') }}
+        run: |
+          python -I -B tests/hia_arm64_github_qualification.py diagnose-producer \
+            --source-before "$RUNNER_TEMP/hia-arm-linux-evidence/source-before.json" \
+            --export-output "$RUNNER_TEMP/hia-arm-export" \
+            --output "$RUNNER_TEMP/hia-arm-owner-diagnostics"
 
       - name: Bind the complete published bundle to this original run
         id: publish
@@ -189,6 +198,7 @@ jobs:
             ${{ runner.temp }}/hia-arm-linux-evidence/*.txt
             ${{ runner.temp }}/hia-arm-linux-evidence/*.sha256
             ${{ runner.temp }}/hia-arm-export/report.json
+            ${{ runner.temp }}/hia-arm-owner-diagnostics
           if-no-files-found: warn
           retention-days: 14
 

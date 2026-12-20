@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 PATH = Path(__file__).with_name("hia_arm64_github_qualification.py")
 SPEC = importlib.util.spec_from_file_location("arm_github_controls", PATH)
@@ -175,6 +175,115 @@ class TransferControls(unittest.TestCase):
             changed.pop(field)
             with self.subTest(field=field), self.assertRaises(RuntimeError):
                 route.run_identity(changed)
+
+
+class ProducerDiagnosticControls(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.export = self.root / "export"
+        self.export.mkdir(mode=0o700)
+        self.output = self.root / "diagnostics"
+        self.identity = {"repository": route.REPOSITORY, "run_id": "7", "run_attempt": "1",
+                         "runtime_commit": "a" * 40, "hepta_commit": route.HEPTA_SOURCE}
+
+    def retain(self, *, output=None):
+        return route.retain_producer_diagnostics(self.export, output or self.output, self.identity, pair())
+
+    def test_failed_owner_raw_bytes_and_missing_target_remain_observations(self):
+        raw = b'{"status":"OWNED_PROCESS_TIMED_OUT","timed_out":true}\r\n'
+        name = "targets/macos/owned-return.json"
+        route.create(self.export / name, raw)
+        before = (self.export / name).stat()
+        with patch.object(route.subprocess, "run", side_effect=AssertionError("no process launch")), \
+                patch.object(route.subprocess, "check_output", side_effect=AssertionError("no command")):
+            result = self.retain()
+        self.assertEqual((self.output / name).read_bytes(), raw)
+        self.assertEqual(result["files"][name], {
+            "state": "retained", "bytes": len(raw), "sha256": route.digest(raw)})
+        self.assertEqual(result["files"]["targets/android/owned-return.json"], {"state": "missing"})
+        self.assertEqual(result["status"], "OBSERVATIONS_RETAINED")
+        self.assertFalse(result["producer_qualification_accepted"])
+        self.assertFalse(result["target_execution_qualified"])
+        self.assertFalse(result["original_qualification_or_cleanup_limits_changed"])
+        self.assertEqual((self.export / name).read_bytes(), raw)
+        after = (self.export / name).stat()
+        self.assertEqual((before.st_ino, before.st_mtime_ns, before.st_ctime_ns),
+                         (after.st_ino, after.st_mtime_ns, after.st_ctime_ns))
+
+    def test_closed_names_exclude_private_state_requests_and_other_targets(self):
+        sentinel = b"synthetic-private-request-must-not-be-copied"
+        for name in (".private/ssh-private-key", "requests/macos.json",
+                     "targets/macos/owner-receipt.json.request.json",
+                     "targets/macos/runtime-config.json", "targets/other/owned-return.json"):
+            route.create(self.export / name, sentinel)
+        result = self.retain()
+        self.assertEqual(result["retained_files"], 0)
+        self.assertEqual(route.inventory(self.output), {"diagnostics.json"})
+        self.assertNotIn(sentinel, (self.output / "diagnostics.json").read_bytes())
+        self.assertFalse(result["private_state_or_request_environments_read"])
+
+    def test_empty_original_stream_is_retained_but_oversized_file_is_unavailable(self):
+        empty = "targets/macos/producer.stdout.json"
+        oversized = "targets/macos/producer.stderr.log"
+        route.create(self.export / empty, b"")
+        route.create(self.export / oversized, b"x" * (route.DIAGNOSTIC_FILE_BYTES + 1))
+        result = self.retain()
+        self.assertEqual(result["files"][empty], {
+            "state": "retained", "bytes": 0, "sha256": route.digest(b"")})
+        self.assertEqual(result["files"][oversized]["state"], "unavailable")
+        self.assertFalse((self.output / oversized).exists())
+
+    def test_symlink_and_hardlink_cannot_supply_diagnostic_bytes(self):
+        secret = self.root / "unrelated-original"
+        secret.write_bytes(b"synthetic-foreign-file")
+        name = "targets/macos/producer.stderr.log"
+        selected = self.export / name
+        selected.parent.mkdir(parents=True)
+        for mode in ("symlink", "hardlink"):
+            if mode == "symlink":
+                selected.symlink_to(secret)
+            else:
+                os.link(secret, selected)
+            output = self.root / ("diagnostics-" + mode)
+            result = self.retain(output=output)
+            self.assertEqual(result["files"][name]["state"], "unavailable")
+            self.assertFalse((output / name).exists())
+            selected.unlink()
+
+    def test_changed_read_is_unavailable_without_retry_or_partial_copy(self):
+        name = "targets/macos/owner-receipt.json"
+        route.create(self.export / name, b"original metadata")
+        original = route.ordinary
+        def changing(path, **kwargs):
+            if path == self.export / name:
+                raise RuntimeError("metadata-only changed read")
+            return original(path, **kwargs)
+        with patch.object(route, "ordinary", side_effect=changing) as reader:
+            result = self.retain()
+        self.assertEqual(sum(call.args[0] == self.export / name for call in reader.call_args_list), 1)
+        self.assertEqual(result["files"][name]["state"], "unavailable")
+        self.assertFalse((self.output / name).exists())
+
+    def test_foreign_source_identity_is_refused_before_publication(self):
+        identity = dict(self.identity, runtime_commit="d" * 40)
+        with self.assertRaisesRegex(RuntimeError, "original run/source"):
+            route.retain_producer_diagnostics(self.export, self.output, identity, pair())
+        self.assertFalse(self.output.exists())
+
+    def test_existing_overlapping_or_symlinked_roots_are_refused(self):
+        self.output.mkdir()
+        with self.assertRaisesRegex(RuntimeError, "new and disjoint"):
+            self.retain()
+        inside = self.export / "diagnostics"
+        with self.assertRaisesRegex(RuntimeError, "new and disjoint"):
+            self.retain(output=inside)
+        self.assertFalse(inside.exists())
+        alias = self.root / "export-link"
+        alias.symlink_to(self.export, target_is_directory=True)
+        with self.assertRaisesRegex(RuntimeError, "canonical diagnostic"):
+            route.retain_producer_diagnostics(alias, self.root / "alias-output", self.identity, pair())
 
 
 class OriginalGateControls(unittest.TestCase):

@@ -72,6 +72,27 @@ hardware/SDK facts, original consumer stdout/stderr, source snapshots and
 manifest, retained objects, observer sources/executable, original summary and
 raw pre/post loaded-code/mapping/call observations.
 
+The Linux diagnostic artifact also retains the original producer return,
+owner receipt, producer stdout/stderr, supervisor stderr and installation
+stdout/stderr for the fixed `macos` and `android` targets. Collection runs after
+the original exporter returns, including failure, and reads at most 15 fixed
+files of at most 1 MiB each. Empty original streams are retained. Missing,
+oversized, changed or nonordinary files are recorded as unavailable; they are
+never replaced with partial output or read again. Private SSH/controller state,
+configuration files and supervisor request environments are outside this list.
+The new destination is disjoint from the original output, and retained bytes
+keep their original hashes. `OBSERVATIONS_RETAINED` grants no producer or device
+qualification and does not restart or signal any process.
+
+The first workflow run at Runtime `30e6f0f1c6c49c1aa311a12eaa8dbaa09835404e`
+([run 50561927902](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/50561927902))
+completed the source checks, build and cold replay, then retained `HOLD` when
+the first original producer owner did not succeed. Its Mac job was skipped.
+That run's artifact contained only the top-level export failure, so it does
+not establish whether the owner hit its deadline, a child failed, or cleanup
+was refused. The additional custody step closes that diagnostic omission for
+future original runs; the failed run remains a failed run.
+
 Native PASS covers this source/run's scalar objects: complete final Mach-O
 text equality, loaded bytes before/after calls, actual RX mapping permissions,
 expected results and observed integer ABI registers for all 868 cases. It does
@@ -89,5 +110,8 @@ python -I -B tests/test_hia_arm64_github_qualification.py -v
 The new standard-library tests use temporary Git repositories and deliberately
 synthetic metadata for source/file/run identity, changed limits or workload,
 missing terminals, absolute deadline, late/nonzero returns and exact failure
-stream retention. They emit no ARM objects and establish no device PASS.
+stream retention. Additional diagnostic controls check closed file selection,
+unchanged source bytes, missing or oversized originals, unsafe links, changed
+reads without retries and source/run mismatch. They emit no ARM objects and
+establish no device PASS.
 Both real jobs must still reach their own successful original terminals.

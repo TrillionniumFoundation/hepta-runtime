@@ -30,6 +30,14 @@ TARGETS = (TARGET, "aarch64-linux-android")
 MODE = "macos-arm64-scalar-object-retained-six-owner"
 WHOLE_SECONDS = 90
 MAX_FILE = 8 << 20
+DIAGNOSTIC_FILE_BYTES = 1 << 20
+DIAGNOSTIC_FILES = ("report.json",) + tuple(
+    "targets/" + target + "/" + name
+    for target in ("macos", "android")
+    for name in ("owned-return.json", "owner-receipt.json", "producer.stdout.json",
+                 "producer.stderr.log", "owner-receipt.json.stderr.log",
+                 "installation.stdout", "installation.stderr")
+)
 EXPORTER = "tests/hia_arm64_subject_export.py"
 CONSUMER = "tools/qualify_hia_macos_arm64_scalar.py"
 PINS = {
@@ -206,6 +214,54 @@ def file_map(root):
     require(len(rows) <= 1024 and sum(row["bytes"] for row in rows.values()) <= 64 << 20,
             "bounded transport inventory required")
     return rows
+
+
+def retain_producer_diagnostics(export_output, output, identity, pair):
+    """Copy a closed set of existing owner observations, never qualification.
+
+    A failed owner has no published subject bundle. Its original return and
+    receipt still explain deadlines, child exits or cleanup refusal. Retain
+    those bytes without opening private state or supervisor request environments.
+    Missing, oversized and unsafe files remain explicitly unavailable; no read,
+    producer, supervisor or Worker is retried here.
+    """
+    require(pair.get("schema") == "hepta.runtime.arm64-github-source-pair.v1"
+            and pair.get("sources", {}).get("runtime", {}).get("commit") == identity["runtime_commit"]
+            and pair.get("sources", {}).get("hepta", {}).get("commit") == identity["hepta_commit"],
+            "diagnostics must retain the original run/source pair")
+    for path in (export_output, output):
+        require(path.is_absolute() and path.resolve(strict=False) == path,
+                "canonical diagnostic path required")
+    require(not output.exists() and not output.is_relative_to(export_output)
+            and not export_output.is_relative_to(output),
+            "diagnostic destination must be new and disjoint from original output")
+    parent = output.parent.lstat()
+    require(stat.S_ISDIR(parent.st_mode) and parent.st_uid == os.geteuid()
+            and not parent.st_mode & 0o022, "owned diagnostic publication parent required")
+    output.mkdir(mode=0o700)
+    report = {
+        "schema": "hepta.runtime.arm64-github-producer-diagnostics.v1",
+        "status": "OBSERVATIONS_RETAINED", "run": identity, "source_pair_before": pair,
+        "export_output": str(export_output), "file_limit_bytes": DIAGNOSTIC_FILE_BYTES,
+        "maximum_files": len(DIAGNOSTIC_FILES), "files": {},
+        "producer_qualification_accepted": False, "subjects_published_by_diagnostics": False,
+        "target_execution_qualified": False, "processes_started_or_signalled": False,
+        "private_state_or_request_environments_read": False,
+        "original_qualification_or_cleanup_limits_changed": False,
+    }
+    for name in DIAGNOSTIC_FILES:
+        try:
+            raw = ordinary(export_output / name, limit=DIAGNOSTIC_FILE_BYTES, empty=True)
+        except FileNotFoundError:
+            report["files"][name] = {"state": "missing"}
+        except (OSError, RuntimeError) as error:
+            report["files"][name] = {"state": "unavailable", "error_type": type(error).__name__}
+        else:
+            create(output / name, raw)
+            report["files"][name] = {"state": "retained", "bytes": len(raw), "sha256": digest(raw)}
+    report["retained_files"] = sum(row["state"] == "retained" for row in report["files"].values())
+    create(output / "diagnostics.json", wire(report))
+    return report
 
 
 def validate_export(report, pair, manifest_sha):
@@ -437,6 +493,9 @@ def main(argv=None):
     inspect = commands.add_parser("inspect")
     publish_parser = commands.add_parser("publish")
     consumer = commands.add_parser("consume")
+    diagnostics = commands.add_parser("diagnose-producer")
+    for name in ("source-before", "export-output", "output"):
+        diagnostics.add_argument("--" + name, type=Path, required=True)
     for subparser in (inspect, publish_parser, consumer):
         subparser.add_argument("--hepta", type=Path, required=True)
         subparser.add_argument("--output", type=Path, required=True)
@@ -448,6 +507,12 @@ def main(argv=None):
     args = parser.parse_args(argv)
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True, "Python -I -B required")
     os.umask(0o077)
+    if args.command == "diagnose-producer":
+        result = retain_producer_diagnostics(args.export_output, args.output,
+            run_identity(os.environ), document(ordinary(args.source_before)))
+        print(json.dumps({"status": result["status"], "retained_files": result["retained_files"],
+            "producer_qualification_accepted": False}, sort_keys=True))
+        return 0
     args.hepta = args.hepta.resolve(strict=True)
     args.output = args.output.resolve()
     for name in ("source_before", "export_output", "cold_report", "transfer", "compare"):
