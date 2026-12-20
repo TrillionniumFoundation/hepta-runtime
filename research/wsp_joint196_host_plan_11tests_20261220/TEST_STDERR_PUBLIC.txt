@@ -1,0 +1,24 @@
+   Compiling hepta-runtime v0.1.0 (<ISOLATED_EVENT>/runtime)
+   Compiling ruzstd v0.9.1 (<ISOLATED_EVENT>/runtime/vendor/ruzstd)
+warning: method `receipt` is never used
+   --> src/mcp/weight_saved_head_exact.rs:134:16
+    |
+ 70 | impl Screen {
+    | ----------- method in this implementation
+...
+134 |     pub(super) fn receipt(&self) -> Value {
+    |                   ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: structure field `native_HIA_calls` should have a snake case name
+  --> src/mcp/weight_joint196_linear.rs:81:9
+   |
+81 |     pub native_HIA_calls:u64,
+   |         ^^^^^^^^^^^^^^^^ help: convert the identifier to snake case: `native_hia_calls`
+   |
+   = note: `#[warn(non_snake_case)]` (part of `#[warn(nonstandard_style)]`) on by default
+
+warning: `hepta-runtime` (lib test) generated 2 warnings
+    Finished `test` profile [optimized] target(s) in 3m 33s
+     Running unittests src/lib.rs (<EXISTING_OWNER_BUILD_CACHE>/target/debug/deps/hepta_runtime-fc2be09d30600e36)

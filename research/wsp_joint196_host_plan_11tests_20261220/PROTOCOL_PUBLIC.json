@@ -1,0 +1,178 @@
+{
+  "CPU_affinity": [
+    0,
+    1
+  ],
+  "Library_preparation_before_launch_required": true,
+  "build_cache_reused": true,
+  "commands": [
+    {
+      "argv": [
+        "<PINNED_RUST_TOOLCHAIN>/bin/cargo",
+        "--config",
+        "profile.dev.package.hepta-runtime.codegen-units=16",
+        "--config",
+        "profile.test.package.hepta-runtime.codegen-units=16",
+        "--config",
+        "profile.dev.package.hepta-runtime.opt-level=0",
+        "--config",
+        "profile.test.package.hepta-runtime.opt-level=0",
+        "test",
+        "--offline",
+        "--locked",
+        "--no-default-features",
+        "--features",
+        "remote-fs",
+        "--lib",
+        "joint196_",
+        "--",
+        "--test-threads=1"
+      ],
+      "label": "joint196_tests",
+      "wall_seconds": 360
+    }
+  ],
+  "driver_wall_seconds": 400,
+  "environment": {
+    "CARGO_BUILD_JOBS": "2",
+    "CARGO_HOME": "<EXISTING_OWNER_BUILD_CACHE>/cargo-home",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_NET_OFFLINE": "true",
+    "CARGO_PROFILE_DEV_CODEGEN_UNITS": "1",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_TEST_CODEGEN_UNITS": "1",
+    "CARGO_PROFILE_TEST_DEBUG": "0",
+    "CARGO_TARGET_DIR": "<EXISTING_OWNER_BUILD_CACHE>/target",
+    "CARGO_TERM_COLOR": "never",
+    "LANG": "C.UTF-8",
+    "LC_ALL": "C.UTF-8",
+    "PATH": "<PINNED_RUST_TOOLCHAIN>/bin:/usr/bin:/bin",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "RUSTC": "<PINNED_RUST_TOOLCHAIN>/bin/rustc"
+  },
+  "environment_policy": "Explicit frozen child environment; no inherited RUSTFLAGS or dynamic unpinned compiler selection. No installation or source edits.",
+  "execution_key": "wsp4e1f-joint196-plan-tests-20261220-r1",
+  "expected_test_names": [
+    "mcp::weight_joint196_plan::tests::joint196_plan_catalog_separates_q_belief_and_upstream",
+    "mcp::weight_joint196_plan::tests::joint196_plan_builds_original_owner_request_and_exact_bias_edit",
+    "mcp::weight_joint196_plan::tests::joint196_plan_protects_literal_negative_zero_belief",
+    "mcp::weight_joint196_plan::tests::joint196_plan_rejects_head_finiteness_length_and_identity_mismatches",
+    "mcp::weight_joint196_plan::tests::joint196_plan_rejects_cross_candidate_design_or_evidence_rebinding",
+    "mcp::weight_joint196_plan::tests::joint196_plan_rejects_illegal_duplicate_target_and_missing_constraints",
+    "mcp::weight_joint196_plan::tests::joint196_plan_id_commits_path_and_constraint_origin",
+    "mcp::weight_joint196_plan::tests::joint196_inverse_requires_exact_original_owner_subject",
+    "mcp::weight_joint196_linear::tests::joint196_exact_margin_survives_f64_cancellation",
+    "mcp::weight_joint196_linear::tests::joint196_exact_margin_preserves_subnormal_and_rational_rhs",
+    "mcp::weight_joint196_linear::tests::joint196_exact_constant_tie_and_invalid_coordinates"
+  ],
+  "external_root_release_required": true,
+  "numeric_boundary": "Exact host BigInt margins for supplied finite F64 words and rational RHS; no claim that supplied rows cover the actual entire scientific design.",
+  "original_owner_core_and_lock_unchanged": [
+    {
+      "bytes": 34525,
+      "path": "src/mcp/weight_artifact_f64_gzip.rs",
+      "sha256": "dacb6b04e711c8363d8c76304f6256e0c47e8d9d46da9eb14ef93bd6fb4a0226"
+    },
+    {
+      "bytes": 10396,
+      "path": "src/mcp/weight_artifact_f64_gzip_codec.rs",
+      "sha256": "482dd527a53e7a0465a803d3b8c8b411d38ee964d1d5e4d7d7dae0cb6eb513d3"
+    },
+    {
+      "bytes": 7162,
+      "path": "src/mcp/weight_artifact_f64_gzip_kernel.rs",
+      "sha256": "46870326fbd1c5cb7bebcbf6981f23a2c1489b833da1f1fa90183e023a9096c3"
+    },
+    {
+      "bytes": 19879,
+      "path": "src/mcp/weight_artifact.rs",
+      "sha256": "1227afbc79779480b06207e6171d88226cf3da76675680c65c8ec0825e11d0d2"
+    },
+    {
+      "bytes": 31500,
+      "path": "src/mcp/weight_artifact_cohort.rs",
+      "sha256": "638ef4bbfad384cf11dad21030fd01736922c83fc4d0b7495523d00dd2f8cdd7"
+    },
+    {
+      "bytes": 14640,
+      "path": "src/mcp/weight_artifact_hia_patch.rs",
+      "sha256": "9ffcb2375db1ebba524f1f82d4b25637b81d647a1639645685cf8b860936f7a1"
+    },
+    {
+      "bytes": 8671,
+      "path": "src/mcp/rea_files.rs",
+      "sha256": "a4c920dd16647f3a61cbf1f9e68b9510ae123d2d7b2a8fd6b72f13ec147f0d11"
+    },
+    {
+      "bytes": 90188,
+      "path": "Cargo.lock",
+      "sha256": "1509860cac0e7f26e6a845edfec1c87ae3bd92380ecaa357457e5263e861d631"
+    }
+  ],
+  "original_protocol_sha256": "fb2bc3a63182023a0ad43c2465958382485afbdb758f92c5e2124a109b527aa3",
+  "output_root": "<ISOLATED_EVENT>/test-r1",
+  "pins": [
+    {
+      "bytes": 8014048,
+      "path": "/usr/bin/python3.12",
+      "sha256": "665275d9e92ca17f6d04903b20c235ff1071d121c0a920ce1e08b6f234c7091a"
+    },
+    {
+      "bytes": 42185192,
+      "path": "<PINNED_RUST_TOOLCHAIN>/bin/cargo",
+      "sha256": "841072d1d92f9e841d9ba5b0814182a0adf064acf4527cd120967b7bc49dcb66"
+    },
+    {
+      "bytes": 644784,
+      "path": "<PINNED_RUST_TOOLCHAIN>/bin/rustc",
+      "sha256": "bff349e72704ff70bc08a234a3847338e797065bbedde5e556808bc87b7bf7c6"
+    },
+    {
+      "bytes": 97019344,
+      "path": "<QUALIFIED_R4_EVENT>/retained-r3-server",
+      "sha256": "79bd26cc712240abfb5e77fe0b3029e690e6459648dc02ae17847e95261a3eb5"
+    },
+    {
+      "bytes": 97019344,
+      "path": "<QUALIFIED_R4_EVENT>/qualified-server",
+      "sha256": "79bd26cc712240abfb5e77fe0b3029e690e6459648dc02ae17847e95261a3eb5"
+    },
+    {
+      "bytes": 6010,
+      "path": "<ISOLATED_EVENT>/preparation/qualify_joint196_tests_once.py",
+      "sha256": "7db7535794aea8a69ae3f2243205a3847776422f4755c29080f5666922b9089c"
+    },
+    {
+      "bytes": 125371,
+      "path": "<ISOLATED_EVENT>/preparation/SOURCE_FROZEN_MANIFEST.json",
+      "sha256": "26b9ffc2dbbba479be62efeb263b2b4c8bab6f72c3d68b16b617d7d2256921d9"
+    }
+  ],
+  "prepared_science_counts": {
+    "cargo_test_commands": 0,
+    "model_Actor_DP_optimizer_calls": 0,
+    "native_HIA_calls": 0,
+    "server_build_commands": 0
+  },
+  "protected_servers_pinned_only_not_rebuilt": [
+    {
+      "bytes": 97019344,
+      "path": "<QUALIFIED_R4_EVENT>/retained-r3-server",
+      "sha256": "79bd26cc712240abfb5e77fe0b3029e690e6459648dc02ae17847e95261a3eb5"
+    },
+    {
+      "bytes": 97019344,
+      "path": "<QUALIFIED_R4_EVENT>/qualified-server",
+      "sha256": "79bd26cc712240abfb5e77fe0b3029e690e6459648dc02ae17847e95261a3eb5"
+    }
+  ],
+  "reproduction_dependency_boundary": "722 original/new source files archived. Exact operator toolchain and offline cache are pinned external prerequisites; no claim of hermetic rebuild or preservation of every dependency binary.",
+  "retry_policy": "Exactly one cargo test command; any build/test/guard/terminal failure is retained. No automatic retry, main server build, installation, model or HIA kernel invocation.",
+  "schema": "hepta.joint196.host-rust-test-only.v1",
+  "scope": "11 host Rust fixtures for semantic/Q147 plan/evidence/inverse binding and exact represented-number linear checks. Not a HIA solver, new model validation, whole CI or production admission.",
+  "source_file_count": 722,
+  "source_manifest_sha256": "26b9ffc2dbbba479be62efeb263b2b4c8bab6f72c3d68b16b617d7d2256921d9",
+  "source_root": "<ISOLATED_EVENT>/runtime",
+  "status": "FROZEN_PREPARED_PENDING_EXTERNAL_ROOT_RELEASE",
+  "transcription_notice": "Public logical-path transcription with original 722-file list summarized by its exact manifest SHA; not original executable protocol bytes."
+}
