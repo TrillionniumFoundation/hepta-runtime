@@ -1,11 +1,21 @@
 # Explicit Hepta / Runtime source-pair qualification
 
-The active audited workflow selects Hepta
-`e271a4c6190bb50e8fc072303a56ba2090f61fbc` for direct push, pull-request and
-manual events. This exact source contains the default 451,039-byte catalog
+## Current source selection
+
+The active common, audited, explicit product and ARM workflows, their manual
+source-pair wrapper, and the scalar-call and ARM drivers select Hepta
+`f066ca67032d79335116abbe2d049a420a5e37f8`. This exact source contains the default 451,039-byte catalog
 `6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
+
+The Runtime half is the exact checked-out candidate supplied as
+`RUNTIME_SOURCE_SHA`; direct workflows use the immutable pushed or PR-head
+commit. Both complete Git trees and the actual Runtime binary are retained
+before and after qualification. Every new pair requires its own original
+source, cold, MCP, native and device results.
+
+## Original owners and qualification
 
 Earlier Runtime revisions selected Hepta
 `21328c9acefd6edc105cf92106026b15758ca11c` by default. That source and its
@@ -30,6 +40,19 @@ The original Runtime build, source-admission controls, 180-second cold replay
 and 3-second cleanup, language qualification, Typed prerequisites, real MCP/SSH
 integration, stage outcomes and raw evidence retention remain unchanged.
 Selecting a new source grants no bypass of Runtime admission or source binding.
+
+The standalone common workflow is part of this active pairing. Its earlier
+`21328c9…ca11c` selection did not match the current Runtime catalog, so the
+original three-way comparison of Runtime, source and installed Worker catalog
+bytes refused admission before MCP or SSH began. The common workflow now uses
+the same explicit source as the other active routes, and the existing active-pair
+regression includes it. Main pushes and changes to shared Runtime owners,
+build inputs, catalog dependencies or any active selector now schedule this
+same original common gate. The earlier development push families retain their
+unfiltered triggers. Its new source pair must complete the original cold,
+language, Typed and native integration gates; the failed earlier run is retained
+with its original source identity. Catalog assertions and original budgets are
+unchanged.
 
 The current Hepta pin includes complete-source candidate selection, optional
 complete discovery-resource reads, and the independently checked ARM stack-fault

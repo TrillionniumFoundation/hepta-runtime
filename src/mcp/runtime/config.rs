@@ -123,6 +123,10 @@ pub struct RuntimeConfig {
 	/// Pinned HIA installation and private operator artifact namespace; absent disables HIA.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub hia_worker: Option<crate::mcp::hia_provider::HiaWorkerProfile>,
+	/// Exact predecessor inputs for observing already admitted HIA jobs only.
+	/// This is separate from the current Worker profile and request identity.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hia_legacy_observation: Option<crate::mcp::hia_provider::LegacyObservationProfile>,
 	/// Optional original-custody development profile for newly selected Workers.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub hia_worker_terminal: Option<super::hia_release_terminal_profile::OperatorProfile>,
@@ -297,6 +301,7 @@ impl RuntimeConfig {
 		crate::mcp::weight_config::validate_profiles(self)?;
 		crate::mcp::rea_provider::validate_profiles(self)?;
 		crate::mcp::hia_provider::validate_profile(self)?;
+		crate::mcp::hia_provider::validate_legacy_observation(self)?;
 		if let Some(profile) = &self.hia_worker_terminal {
 			profile.validate(self)?;
 		}
