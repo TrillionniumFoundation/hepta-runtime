@@ -315,6 +315,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"weight_guarded_linear_patch",
 	"weight_linear_ridge_plan",
 	"weight_hcsn_readout_plan",
+	"weight_hcsn_acceptance_plan",
 	"weight_bellman_plan",
 	"weight_continuation_certificate",
 	"weight_semantic_replay",
@@ -328,6 +329,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 const CLAUDE_CHANNEL_NOTIFICATION: &str = "notifications/claude/channel";
 const WEIGHT_WORKER_TOOL_NAMES: &[&str] = &[
 	"weight_profiles",
+	"weight_hcsn_acceptance_plan",
 	"weight_open",
 	"weight_call",
 	"weight_status",
@@ -3032,6 +3034,25 @@ impl OctofsServer {
 		Parameters(params): Parameters<weight_artifact::cohort::ReadoutPlanParams>,
 	) -> Result<String, String> {
 		weight_artifact::cohort::plan_hcsn_readout(params).map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Plan an HCSN Decision From Its Original Evaluator Receipt",
+		annotations(
+			read_only_hint = true,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = true
+		),
+		description = "Read one complete immutable HCSN candidate, its original completed native acquire/invoke/release journal, and one already-admitted configured native-client weight analyze call. Require a policy committed in the candidate data-manifest identity, exact original stdout SHA, witnessed normal durable terminal, same frozen baseline/candidate holdout, split, ordered rows, features, metric units and budgets, strict NDU utility improvement and every no-harm control. Compare finite binary64 scores as exact dyadic integers. Return an isolated-candidate acceptance plan or the original typed inverse-restore parameters; an already-retained restore key returns retain_unqualified. Missing, stale, partial, unsupported or unknown evidence is refused without a plan. No evaluator or slot replay, process launch, artifact change, restore execution or incumbent activation. Producer attestation does not establish holdout independence, NDU correctness or production eligibility. Requires an independently implemented pinned producer of the paired-evaluation receipt; ordinary weight analysis output is not accepted."
+	)]
+	async fn weight_hcsn_acceptance_plan(
+		&self,
+		Parameters(params): Parameters<super::weight_hcsn_acceptance::AcceptancePlanParams>,
+	) -> Result<String, String> {
+		super::weight_hcsn_acceptance::plan(params)
+			.await
+			.map_err(|error| error.to_string())
 	}
 
 	#[tool(

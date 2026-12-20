@@ -1978,3 +1978,38 @@ async fn runtime_hcsn_semantic_readout_schema_and_refusals_over_real_mcp() {
 		Err(error) => assert_eq!(error.kind(), std::io::ErrorKind::NotFound),
 	}
 }
+
+#[test]
+fn hcsn_acceptance_planning_router_has_no_execution_or_provider_selection_fields() {
+	let tools = OctofsServer::tool_router().list_all();
+	let name = "weight_hcsn_acceptance_plan";
+	let tool = tools.iter().find(|tool| tool.name == name).unwrap();
+	assert!(super::RUNTIME_TOOL_NAMES.contains(&name));
+	assert!(super::WEIGHT_WORKER_TOOL_NAMES.contains(&name));
+	assert_eq!(tool.input_schema["additionalProperties"], false);
+	let hints = tool.annotations.as_ref().unwrap();
+	assert_eq!(hints.read_only_hint, Some(true));
+	assert_eq!(hints.destructive_hint, Some(false));
+	assert_eq!(hints.idempotent_hint, Some(true));
+	assert_eq!(hints.open_world_hint, Some(true));
+	let expected: std::collections::BTreeSet<_> = [
+		"artifact_id",
+		"policy",
+		"evaluator_session_id",
+		"evaluator_request_id",
+		"evaluator_response_sha256",
+	]
+	.into_iter()
+	.collect();
+	let properties = tool.input_schema["properties"].as_object().unwrap();
+	let actual: std::collections::BTreeSet<_> =
+		properties.keys().map(String::as_str).collect();
+	assert_eq!(expected, actual);
+	let required: std::collections::BTreeSet<_> = tool.input_schema["required"]
+		.as_array()
+		.unwrap()
+		.iter()
+		.map(|value| value.as_str().unwrap())
+		.collect();
+	assert_eq!(expected, required);
+}

@@ -832,6 +832,9 @@ pub async fn close(input: WeightCloseParams) -> Result<String> {
 	)?)
 }
 
+#[path = "weight_receipt.rs"]
+pub(super) mod receipt;
+
 #[cfg(all(test, target_os = "linux"))]
 #[path = "weight_tests.rs"]
 mod tests;
