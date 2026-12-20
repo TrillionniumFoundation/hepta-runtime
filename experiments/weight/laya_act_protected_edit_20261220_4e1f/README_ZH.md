@@ -82,5 +82,12 @@ scorer.1的相对L2为0.000308449492771，scorer.3为0.00468838412870。
 profile、kernel和source完整SHA；实际返回artifact_id后才可调用原restore并回读整个文件。
 本地rollback文件和source相等只是字节检查，不是已执行HIA回滚证据。
 
-全部当前行已经曝光，quality_admission始终false。原CPU语义、GPU规约等价、
-native事务回滚、留出质量准入分别需要独立证据。
+全部当前行已经曝光，quality_admission仍为false。原生事务已有两组独立完成证据：
+[实际4-call patch/replay/restore/replay](../hia_act_cohort_actual_20261220_4e1f/README_ZH.md)；
+[真实HIA质量拒绝触发原owner恢复](native_cached_quality_v2/README_ZH.md)，后者为本地2次owner+1次HIA质量调用，
+双方成本均为0.5，严格改善失败，因此自动生成与源完整字节相同的隔离恢复产物。
+原source、生产模型和incumbent pointer未变；Python-only两次调用方案仅prepared、0 owner。
+GPU规约逐字等价、未曝光留出质量、NDU及真实未来收益仍需要各自证据。
+
+原 DELIVERY_MANIFEST.json 保留首批17文件的历史身份（commit 940a018018fc417591d882d391a74cce871562a5）。
+本次仅补充本段结尾状态，上述四臂数据没有改动；新增文件与当前README由 CACHED_QUALITY_DELIVERY_MANIFEST.json 记录。
