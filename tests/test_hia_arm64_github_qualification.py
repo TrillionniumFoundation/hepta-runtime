@@ -4,6 +4,7 @@
 """Metadata/custody controls, never MCP or native ARM qualification evidence."""
 from copy import deepcopy
 import importlib.util
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -216,13 +217,141 @@ class ProducerDiagnosticControls(unittest.TestCase):
         sentinel = b"synthetic-private-request-must-not-be-copied"
         for name in (".private/ssh-private-key", "requests/macos.json",
                      "targets/macos/owner-receipt.json.request.json",
-                     "targets/macos/runtime-config.json", "targets/other/owned-return.json"):
+                     "targets/macos/runtime-config.json", "targets/other/owned-return.json",
+                     "targets/macos/lane-0/runtime-config.json",
+                     "targets/macos/lane-9/calls.jsonl"):
             route.create(self.export / name, sentinel)
         result = self.retain()
         self.assertEqual(result["retained_files"], 0)
         self.assertEqual(route.inventory(self.output), {"diagnostics.json"})
         self.assertNotIn(sentinel, (self.output / "diagnostics.json").read_bytes())
         self.assertFalse(result["private_state_or_request_environments_read"])
+
+    def test_original_lane_fields_are_projected_without_arguments_or_reply_payloads(self):
+        sentinel = "synthetic-private-value-must-not-be-published"
+        events = [
+            {"phase": "intent", "sequence": 1, "tool": "hia_emit",
+             "arguments": {"request_key": sentinel, "env": {"TOKEN": sentinel}}},
+            {"phase": "response", "sequence": 1, "tool": "hia_emit", "elapsed_ns": "12345",
+             "response": {"status": "execution_unknown", "operation": {"job_id": "original-worker-7"},
+                          "result": {"private": sentinel}}},
+            {"phase": "owner_intent", "tool": "process_status",
+             "arguments": {"host": "loopback", "job_id": "original-worker-7", "secret": sentinel}},
+            {"phase": "owner_response", "tool": "process_status",
+             "result": {"job_id": "original-worker-7", "private": sentinel}},
+            {"phase": "error", "tool": "hia_read", "elapsed_ns": "19",
+             "error": sentinel, "error_type": sentinel},
+        ]
+        raw = b"".join(json.dumps(row, separators=(",", ":")).encode() + b"\n" for row in events)
+        name = "targets/macos/lane-0/calls.jsonl"
+        route.create(self.export / name, raw)
+        before = (self.export / name).stat()
+        with patch.object(route.subprocess, "run", side_effect=AssertionError("no process launch")):
+            result = self.retain()
+        binding = result["lane_journals"][name]
+        projected = (self.output / binding["projection"]["path"]).read_bytes()
+        observation = json.loads(projected)
+        self.assertEqual(binding["original_sha256"], route.digest(raw))
+        self.assertEqual(binding["original_bytes"], len(raw))
+        self.assertEqual(binding["projection"]["sha256"], route.digest(projected))
+        self.assertEqual(binding["projection"]["bytes"], len(projected))
+        self.assertEqual(observation["source_line_numbers"], [1, 2, 3, 4, 5])
+        self.assertEqual(observation["records"], [
+            {"phase": "intent", "tool": "hia_emit"},
+            {"phase": "response", "tool": "hia_emit", "elapsed_ns": "12345", "job_id": "original-worker-7"},
+            {"phase": "owner_intent", "tool": "process_status", "job_id": "original-worker-7"},
+            {"phase": "owner_response", "tool": "process_status", "job_id": "original-worker-7"},
+            {"phase": "error", "tool": "hia_read", "elapsed_ns": "19"},
+        ])
+        self.assertTrue(observation["parsing_complete"])
+        self.assertFalse(observation["complete_producer_history"])
+        self.assertFalse(observation["producer_qualification_accepted"])
+        self.assertFalse(result["lane_journal_raw_bytes_published"])
+        self.assertFalse((self.output / name).exists())
+        for path in self.output.rglob("*.json"):
+            self.assertNotIn(sentinel.encode(), path.read_bytes())
+        self.assertEqual((self.export / name).read_bytes(), raw)
+        after = (self.export / name).stat()
+        self.assertEqual((before.st_ino, before.st_mtime_ns, before.st_ctime_ns),
+                         (after.st_ino, after.st_mtime_ns, after.st_ctime_ns))
+
+    def test_interrupted_last_line_does_not_invent_a_response_or_complete_history(self):
+        intent = b'{"phase":"intent","tool":"hia_emit"}\n'
+        trailing = b'{"phase":"response","private":"unfinished-secret'
+        raw = intent + trailing
+        observation = route.producer_lane_projection(raw)
+        self.assertEqual(observation["records"], [{"phase": "intent", "tool": "hia_emit"}])
+        self.assertEqual(observation["complete_line_count"], 1)
+        self.assertEqual(observation["trailing_bytes"], len(trailing))
+        self.assertEqual(observation["trailing_sha256"], route.digest(trailing))
+        self.assertEqual(observation["original_sha256"], route.digest(raw))
+        self.assertFalse(observation["parsing_complete"])
+        self.assertFalse(observation["complete_producer_history"])
+        self.assertNotIn(b"unfinished-secret", route.wire(observation))
+
+    def test_bounded_tail_reports_omitted_history_and_retains_last_original_intent(self):
+        earlier = b'{"phase":"response","tool":"hia_read","elapsed_ns":"3"}\n'
+        last = b'{"phase":"intent","tool":"hia_emit"}\n'
+        raw = earlier * (route.DIAGNOSTIC_JOURNAL_RECORDS + 6) + last
+        observation = route.producer_lane_projection(raw)
+        self.assertEqual(len(observation["records"]), route.DIAGNOSTIC_JOURNAL_RECORDS)
+        self.assertEqual(observation["omitted_complete_lines"], 7)
+        self.assertEqual(observation["source_line_numbers"][0], 8)
+        self.assertEqual(observation["source_line_numbers"][-1], route.DIAGNOSTIC_JOURNAL_RECORDS + 7)
+        self.assertEqual(observation["records"][-1], {"phase": "intent", "tool": "hia_emit"})
+        self.assertFalse(observation["parsing_complete"])
+        self.assertFalse(observation["complete_producer_history"])
+
+    def test_malformed_or_conflicting_metadata_is_counted_without_copying_error_text(self):
+        good = b'{"phase":"owner_intent","tool":"process_status","arguments":{"job_id":"owner-1"}}\n'
+        malformed = [
+            b'{"phase":"intent","phase":"response","tool":"hia_emit"}\n',
+            b'{"phase":"response","tool":"hia_emit","elapsed_ns":false}\n',
+            b'{"phase":"private-unsupported","tool":"hia_emit"}\n',
+            b'{"phase":"intent","tool":"hia_emit","arguments":{"job_id":"owner-1"},"result":{"job_id":"owner-2"}}\n',
+            b'{"phase":"response","tool":"hia_emit","elapsed_ns":NaN}\n',
+        ]
+        observation = route.producer_lane_projection(good + b"".join(malformed) + good)
+        self.assertEqual(observation["source_line_numbers"], [1, 7])
+        self.assertEqual(observation["invalid_line_numbers"], [2, 3, 4, 5, 6])
+        self.assertEqual(len(observation["records"]), 2)
+        self.assertFalse(observation["parsing_complete"])
+        self.assertNotIn(b"private-unsupported", route.wire(observation))
+
+    def test_lane_journal_aliases_and_oversize_remain_unavailable(self):
+        foreign = self.root / "foreign-journal"
+        foreign.write_bytes(b'{"phase":"intent","tool":"hia_emit"}\n')
+        name = "targets/macos/lane-1/calls.jsonl"
+        selected = self.export / name
+        selected.parent.mkdir(parents=True)
+        for mode in ("symlink", "hardlink", "oversized"):
+            if mode == "symlink":
+                selected.symlink_to(foreign)
+            elif mode == "hardlink":
+                os.link(foreign, selected)
+            else:
+                selected.write_bytes(b"x" * (route.DIAGNOSTIC_FILE_BYTES + 1))
+            output = self.root / ("lane-diagnostics-" + mode)
+            result = self.retain(output=output)
+            self.assertEqual(result["lane_journals"][name]["state"], "unavailable")
+            self.assertEqual(result["projected_lane_journals"], 0)
+            self.assertEqual(route.inventory(output), {"diagnostics.json"})
+            selected.unlink()
+
+    def test_changed_lane_read_has_one_observation_without_retry_or_partial_projection(self):
+        name = "targets/android/lane-2/calls.jsonl"
+        route.create(self.export / name, b'{"phase":"intent","tool":"hia_emit"}\n')
+        original = route.ordinary
+        def changing(path, **kwargs):
+            if path == self.export / name:
+                raise RuntimeError("synthetic changed original journal")
+            return original(path, **kwargs)
+        with patch.object(route, "ordinary", side_effect=changing) as reader:
+            result = self.retain()
+        self.assertEqual(sum(call.args[0] == self.export / name for call in reader.call_args_list), 1)
+        self.assertEqual(result["lane_journals"][name]["state"], "unavailable")
+        self.assertEqual(result["projected_lane_journals"], 0)
+        self.assertEqual(route.inventory(self.output), {"diagnostics.json"})
 
     def test_empty_original_stream_is_retained_but_oversized_file_is_unavailable(self):
         empty = "targets/macos/producer.stdout.json"
