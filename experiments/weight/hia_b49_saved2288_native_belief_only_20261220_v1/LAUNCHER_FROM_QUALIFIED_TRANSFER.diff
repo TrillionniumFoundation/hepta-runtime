@@ -1,0 +1,101 @@
+--- retained_launch_transfer_once.py
++++ launch_belief_saved_once.py
+@@ -1,4 +1,4 @@
+-"""Create-only launcher for one reviewed 7+7 saved-H policy transfer.
++"""Create-only launcher for one reviewed paired2288 Belief-only transfer (4 target calls).
+ 
+ The group CPU watchdog is sampled, not a kernel cumulative CPU quota.  A pass
+ also requires final observed group CPU <= 30 s.  RLIMIT_CPU and RLIMIT_AS are
+@@ -22,7 +22,7 @@
+ sys.dont_write_bytecode = True
+ sys.path.insert(0, str(ROOT))
+ from io_support import canonical, need, parse, pin_read, sha, stable_read, write_new
+-from transfer_integrity import check_closure
++from binding_integrity import check_closure
+ 
+ 
+ def save(root, name, value):
+@@ -148,12 +148,12 @@
+     need(output.is_absolute() and output.resolve() == output, "absolute canonical run root")
+     # This marker survives replacement of the temporary output volume.
+     # Missing /tmp outputs never authorize another execution of the same key.
+-    durable = ROOT.parent / "quantized13452_execution_claim_v1"
++    durable = ROOT.parent / "b49_saved2288_execution_claim_v1"
+     need(not durable.exists() and not durable.is_symlink(), "persistent key already claimed; read-only reconcile")
+     durable.mkdir(mode=0o700, exist_ok=False)
+     claim = {
+-        "schema": "hepta-quantized13452-persistent-claim-v1",
+-        "execution_key": "wsp601614-quantized13452-native-policy-transfer-20261220-v1",
++        "schema": "hepta-b49_saved2288-persistent-claim-v1",
++        "execution_key": "wsp601614-b49-saved2288-native-belief-only-20261220-v1",
+         "expected_protocol_sha256": protocol_sha256, "temporary_output_path": str(output),
+         "argv": sys.argv, "pid": os.getpid(),
+         "started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+@@ -167,7 +167,7 @@
+         os.close(directory)
+     output.mkdir(mode=0o700, exist_ok=False)
+     save(output, "CLAIM.json", {
+-        "schema": "hepta-quantized13452-one-shot-claim-v1",
++        "schema": "hepta-b49_saved2288-one-shot-claim-v1",
+         "expected_protocol_sha256": protocol_sha256,
+         "argv": sys.argv, "pid": os.getpid(),
+         "started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+@@ -190,7 +190,7 @@
+         raw = stable_read(protocol_path, 131072)
+         need(sha(raw) == protocol_sha256, "frozen protocol SHA")
+         p = parse(raw)
+-        need(p["execution_key"] == "wsp601614-quantized13452-native-policy-transfer-20261220-v1", "one execution key")
++        need(p["execution_key"] == "wsp601614-b49-saved2288-native-belief-only-20261220-v1", "one execution key")
+         need(str(ROOT) == p["preparation_root"] and str(output) == p["execution_root"]
+              and str(durable) == p["durable_claim_root"], "frozen preparation/output/persistent roots")
+         need(Path(protocol_path) == ROOT / "PROTOCOL_FROZEN.json", "protocol location")
+@@ -211,7 +211,7 @@
+         request = parse(request_raw)
+         expected_argv = [
+             p["host_files"]["timeout"]["path"], "--signal=KILL", "55s",
+-            p["host_files"]["python"]["path"], "-I", "-S", str(ROOT / "launch_transfer_once.py"),
++            p["host_files"]["python"]["path"], "-I", "-S", str(ROOT / "launch_belief_saved_once.py"),
+             str(ROOT / "PROTOCOL_FROZEN.json"), protocol_sha256, str(output),
+         ]
+         need(request["execution_key"] == p["execution_key"]
+@@ -246,7 +246,7 @@
+         parent_pid = os.getpid()
+         child_argv = [
+             p["host_files"]["python"]["path"], "-I", "-S",
+-            str(ROOT / "native_transfer.py"),
++            str(ROOT / "native_belief_saved.py"),
+             str(ROOT / "PROTOCOL_FROZEN.json"), protocol_sha256, str(output / "worker"),
+         ]
+         environment = {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C",
+@@ -355,7 +355,7 @@
+         and actual_cpu_admitted and group_wall is not None and group_wall <= 45
+     )
+     result = {
+-        "schema": "hepta.hia.quantized13452.launch-result.v1",
++        "schema": "hepta.hia.b49_saved2288.launch-result.v1",
+         "execution_key": None if p is None else p.get("execution_key"),
+         "protocol_sha256": protocol_sha256, "passed": passed,
+         "unique_fork_started": int(pid is not None), "child_pid": pid,
+@@ -371,7 +371,7 @@
+             "RLIMIT_AS": "512MiB worker AS; no child process permitted",
+             "group_CPU_watchdog": "30s sampled threshold at nominal50ms over PPID closure; worker must remain the only member; snapshot and scheduling uncertainty",
+             "group_CPU_pass_condition": "worker and wait4 completed CPU observations both <=30s",
+-            "group_wall": "45s from unique fork, including input binding and all14 calls; no build",
++            "group_wall": "45s from unique fork, including input binding,4 target calls and4576+4576 exact reference rows; no build",
+             "memory_peaks": "wait4/process maxima and sampled RSS sum; no cgroup peak claimed",
+             "launcher": "10s own hard CPU, 256MiB AS after fork; separate from scientific child group",
+             "outer_timeout": "55s SIGKILL, with one worker parent-death guard",
+@@ -403,11 +403,11 @@
+             result["immutable_inputs_verified_after_terminal"] = False
+             result["final_identity_error"] = repr(error)
+             result["passed"] = False
+-    result["saved_policy_transfer_admitted"] = bool(result["passed"] and worker is not None and worker.get("original_33world_66law_values_inherited_by_policy_identity") is True)
++    result["native_saved_action_identity_qualified"] = bool(result["passed"] and worker is not None and worker.get("all_saved_actions_identical") is True)
+     save(output, "LAUNCH_RESULT.json", result)
+     # The small persistent mirror preserves the executed-key terminal if /tmp
+     # is later replaced. It is not the full ELF/input/output Library archive.
+-    mirror = {"schema": "hepta.quantized13452.persistent-terminal-mirror.v1",
++    mirror = {"schema": "hepta.b49_saved2288.persistent-terminal-mirror.v1",
+               "passed": False, "files": [], "full_native_archive_retained": False}
+     try:
+         if worker is not None:

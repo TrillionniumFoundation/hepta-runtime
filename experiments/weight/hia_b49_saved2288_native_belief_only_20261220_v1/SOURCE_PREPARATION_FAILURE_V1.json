@@ -1,0 +1,12 @@
+{
+  "scope": "source preparation only; scientific key never dispatched",
+  "new_native_reference_model_compiler_calls": 0,
+  "error_cause": "raw tensor names are network.w2/network.b2; pre-freeze helper incorrectly used Python variable names w2/b2",
+  "execution": {
+    "chunk_id": "4e93e1",
+    "wall_time_seconds": 0.14646152,
+    "exit_code": 1,
+    "original_token_count": 221,
+    "output": "Traceback (most recent call last):\n  File \"/workspace/scratch/601614ff46a5/research_resume21/hia_common/belief_saved2288_preparation_v1/freeze_preparation_once.py\", line 195, in <module>\n    if __name__==\"__main__\":main()\n                            ^^^^^^\n  File \"/workspace/scratch/601614ff46a5/research_resume21/hia_common/belief_saved2288_preparation_v1/freeze_preparation_once.py\", line 92, in main\n    weights=struct.pack(\"<49Q\",*b49_words(read(Path(data[role][\"path\"]))))\n                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/601614ff46a5/research_resume21/hia_common/belief_saved2288_preparation_v1/freeze_preparation_once.py\", line 35, in b49_words\n    need(head[\"w2\"][\"dtype\"]==head[\"b2\"][\"dtype\"]==\"F32\" and head[\"w2\"][\"shape\"]==[4,48] and head[\"b2\"][\"shape\"]==[4],\"original B49 layout\")\n         ~~~~^^^^^^\nKeyError: 'w2'\n"
+  }
+}

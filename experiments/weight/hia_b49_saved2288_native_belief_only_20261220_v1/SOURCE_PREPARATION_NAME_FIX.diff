@@ -1,0 +1,76 @@
+--- source_preparation_failure_v1/freeze_preparation_once.py
++++ freeze_preparation_once.py
+@@ -32,16 +32,19 @@
+  return v
+ def b49_words(raw):
+  length=struct.unpack_from("<Q",raw)[0];head=json.loads(raw[8:8+length]);base=8+length
+- need(head["w2"]["dtype"]==head["b2"]["dtype"]=="F32" and head["w2"]["shape"]==[4,48] and head["b2"]["shape"]==[4],"original B49 layout")
+- w=base+head["w2"]["data_offsets"][0]+144*4;b=base+head["b2"]["data_offsets"][0]+12
++ need(head["network.w2"]["dtype"]==head["network.b2"]["dtype"]=="F32" and head["network.w2"]["shape"]==[4,48] and head["network.b2"]["shape"]==[4],"original B49 layout")
++ w=base+head["network.w2"]["data_offsets"][0]+144*4;b=base+head["network.b2"]["data_offsets"][0]+12
+  words=list(struct.unpack_from("<48I",raw,w))+[struct.unpack_from("<I",raw,b)[0]]
+  need(all(x&0x7f800000!=0x7f800000 for x in words),"finite original parameter words")
+  return words
+ 
+ def main():
+  need(not OUT.exists() and not CLAIM.exists(),"same scientific key has never run")
+- (ROOT/"private_inputs").mkdir(mode=0o700,exist_ok=False)
+- write(ROOT/"PREPARATION_CLAIM.json",enc({"execution_key":KEY,"scope":"byte preparation only","new_native_reference_model_calls":0}))
++ need(sha(read(ROOT/"PREPARATION_CLAIM.json"))=="476ba0737ff775ca3066f0b75cac290e70948a5dcf399511b1ab7a1c391aedae","original source-only attempt retained")
++ need(sorted(x.name for x in (ROOT/"private_inputs").iterdir())==["SOURCE_OWNER_BINDING.json"],"only original source-owner prefix exists")
++ need(sha(read(ROOT/"private_inputs/SOURCE_OWNER_BINDING.json"))=="72bcf47d3eec026cab4555f2232b3455d7dd2d7bf7896bb4688a5924eaca2308","original provenance bytes")
++ need(not (ROOT/"PROTOCOL_FROZEN.json").exists() and not (ROOT/"REQUEST_FROZEN.json").exists(),"no previous completed freeze")
++ write(ROOT/"SOURCE_PREPARATION_RECONCILIATION.json",enc({"execution_key":KEY,"prior_source_only_failure":"network tensor-name lookup before any wire/reference/native","same_source_owner_prefix_preserved":True,"new_native_reference_model_compiler_calls":0,"scientific_key_changed":False}))
+  data={}
+  protocol=read(PAIR/"PROTOCOL_FROZEN.json")
+  need(sha(protocol)=="af2a6664f6fa44b76be78dc282544cb8074c35d09e59e18f73c1ee3444c22a87","original paired protocol")
+@@ -83,7 +86,8 @@
+         "original_H48_sha256":data["H"]["sha256"],"ordered_identity_sha256":data["IDENTITIES"]["sha256"],
+         "score_semantics":"saved Q0..3 plus newly computed B49/clip/sigmoid/both terminals",
+         "native_Q147_body_law_or_DP":False,"production_admission":False}
+- write(ROOT/"private_inputs/SOURCE_OWNER_BINDING.json",enc(owner));owner_pin=pin(ROOT/"private_inputs/SOURCE_OWNER_BINDING.json")
++ need(read(ROOT/"private_inputs/SOURCE_OWNER_BINDING.json")==enc(owner),"same original source-owner identity after source-only repair")
++ owner_pin=pin(ROOT/"private_inputs/SOURCE_OWNER_BINDING.json")
+  h=read(Path(data["H"]["path"]));need(len(h)==878592,"complete original H")
+  hidden=bytearray()
+  for i in range(N):hidden.extend(h[i*384:(i+1)*384]);hidden.extend(struct.pack("<Q",0x3ff0000000000000))
+@@ -113,8 +117,10 @@
+  COMMON/"quantized13452_qualified_v1/ACTUAL_LIBRARY_RETENTION.json",
+  ]
+  retained.extend(pin(path) for path in paths)
++ retained.extend(pin(path) for path in sorted((ROOT/"source_preparation_failure_v1").iterdir()))
++ retained.extend(pin(ROOT/name) for name in ("SOURCE_PREPARATION_FAILURE_V1.json","SOURCE_PREPARATION_RECONCILIATION.json"))
+  drivers=[pin(ROOT/name) for name in ("native_belief_saved.py","binding_integrity.py","io_support.py","launch_belief_saved_once.py",
+- "freeze_preparation_once.py","METHOD_FOR_REVIEW_ZH.md","LAUNCHER_FROM_QUALIFIED_TRANSFER.diff")]
++ "freeze_preparation_once.py","METHOD_FOR_REVIEW_ZH.md","LAUNCHER_FROM_QUALIFIED_TRANSFER.diff","SOURCE_PREPARATION_NAME_FIX.diff")]
+  for file in ROOT.glob("*.py"):ast.parse(read(file),filename=str(file))
+  hp=json.loads(read(COMMON/"quantized13452_preparation_v1/PROTOCOL_FROZEN.json"))["host_files"]
+  host={name:dict(hp[name]) for name in ("python","libc","libm","fenv_header","timeout")}
+@@ -159,6 +165,7 @@
+     "failure_policy":"no second execution; durable intent is not a return; any unknown only same-key read-only reconciliation",
+     "completed_numeric_or_policy_mismatch":"finish only the other fixed arm and refuse; no new candidate or row",
+     "archive_host_binary_exclusion":"installed host Python/libc/libm/timeout and fenv header are pinned, not duplicated into archive",
++    "source_preparation_failed_attempts":1,"source_preparation_reconciliations":1,
+     "NDU_quality_admission":False,"production_admission":False,"new_scientific_executions_so_far":0}
+  write(ROOT/"PROTOCOL_FROZEN.json",enc(p));ph=sha(read(ROOT/"PROTOCOL_FROZEN.json"))
+  argv=[host["timeout"]["path"],"--signal=KILL","55s",host["python"]["path"],"-I","-S",str(ROOT/"launch_belief_saved_once.py"),
+--- source_preparation_failure_v1/binding_integrity.py
++++ binding_integrity.py
+@@ -55,7 +55,7 @@
+     hlen=struct.unpack_from("<Q",raw)[0]
+     need(0<hlen<=4096 and 8+hlen<len(raw),"bounded original header")
+     header=parse(raw[8:8+hlen]);base=8+hlen
+-    names={"w1":[48,85],"b1":[48],"w2":[4,48],"b2":[4]}
++    names={"network.w1":[48,85],"network.b1":[48],"network.w2":[4,48],"network.b2":[4]}
+     need(set(header)-{"__metadata__"}==set(names),"four original tensors")
+     spans={};intervals=[]
+     for name,shape in names.items():
+@@ -69,7 +69,7 @@
+     intervals.sort()
+     need(intervals[0][0]==0 and intervals[-1][1]==len(raw)-base
+          and all(a[1]==b[0] for a,b in zip(intervals,intervals[1:])),"complete unaliased payload")
+-    offsets=[spans["w2"][0]+(144+i)*4 for i in range(48)]+[spans["b2"][0]+12]
++    offsets=[spans["network.w2"][0]+(144+i)*4 for i in range(48)]+[spans["network.b2"][0]+12]
+     words=[struct.unpack_from("<I",raw,offset)[0] for offset in offsets]
+     need(all(w&0x7f800000!=0x7f800000 for w in words),"finite original B49")
+     return {"header_bytes":base,"spans":spans,"B49_offsets":offsets,"B49_words":words}
