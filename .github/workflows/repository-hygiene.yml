@@ -21,6 +21,14 @@ on:
       - 'LICENSE'
       - 'tools/x230/**'
       - 'Cargo.toml'
+      - 'config/hia-source-pair.json'
+      - 'scripts/generate_hia_source_pair.py'
+      - 'src/mcp/hia_tool_catalog.json'
+      - 'docs/HIA_SOURCE_PAIR_INTEGRATION.md'
+      - 'docs/HIA_AGENT_NATIVE_MCP.md'
+      - '.github/workflows/hia-audited-candidate-integration.yml'
+      - '.github/workflows/hia-explicit-product-integration.yml'
+      - '.github/workflows/hia-source-pair-integration.yml'
       - '.github/workflows/repository-hygiene.yml'
   pull_request:
     paths:
@@ -41,6 +49,14 @@ on:
       - 'LICENSE'
       - 'tools/x230/**'
       - 'Cargo.toml'
+      - 'config/hia-source-pair.json'
+      - 'scripts/generate_hia_source_pair.py'
+      - 'src/mcp/hia_tool_catalog.json'
+      - 'docs/HIA_SOURCE_PAIR_INTEGRATION.md'
+      - 'docs/HIA_AGENT_NATIVE_MCP.md'
+      - '.github/workflows/hia-audited-candidate-integration.yml'
+      - '.github/workflows/hia-explicit-product-integration.yml'
+      - '.github/workflows/hia-source-pair-integration.yml'
       - '.github/workflows/repository-hygiene.yml'
   workflow_dispatch:
 
@@ -71,6 +87,11 @@ jobs:
           set -euo pipefail
           python3 -B -m unittest discover -s scripts -p 'test_verify_rust_consolidation.py' -v
           python3 -B scripts/verify_rust_consolidation.py | tee "$RUNNER_TEMP/archive-custody.json"
+      - name: Check generated active HIA source selection
+        run: |
+          set -euo pipefail
+          python3 -I -B scripts/generate_hia_source_pair.py --check
+          python3 -I -B tests/test_generate_hia_source_pair.py -v
       - name: Both bridge entry points and standalone deployment
         run: |
           set -euo pipefail

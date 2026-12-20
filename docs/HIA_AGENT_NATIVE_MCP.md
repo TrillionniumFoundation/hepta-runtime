@@ -117,12 +117,25 @@ execution/terminal-consumer authority.
 
 ## Complete source producer and current catalog
 
-The selected Hepta source is
-[`e271a4c6190bb50e8fc072303a56ba2090f61fbc`](https://github.com/TrillionniumFoundation/Hepta/commit/e271a4c6190bb50e8fc072303a56ba2090f61fbc).
-Runtime embeds its exact 451,039-byte default catalog:
-`6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`.
-This is the catalog's source identity, not an installed Worker identity or a
-claim that the selected source pair has passed its native qualification.
+<!-- BEGIN GENERATED HIA SOURCE PAIR -->
+The active default selects Hepta
+[`2d69147fba56a459417a461ac4fb9e2bdcd40bf3`](https://github.com/TrillionniumFoundation/Hepta/commit/2d69147fba56a459417a461ac4fb9e2bdcd40bf3).
+Runtime is the exact event head selected by the workflow. A reusable audited
+workflow caller may explicitly select another exact Hepta commit; the run's
+recorded source pair then identifies that selection.
+
+The embedded `src/mcp/hia_tool_catalog.json` contains 12 tools and
+451,039 bytes, with SHA-256
+`6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`. This is the Runtime catalog byte identity;
+the existing qualification gates must compare it with the selected Hepta
+checkout and record their own outcomes. No historical pass or installed
+Worker identity is inferred from this selection.
+
+This block, the active workflow defaults and the scalar-call driver defaults
+are generated from [`config/hia-source-pair.json`](../config/hia-source-pair.json) and the embedded catalog
+by `python3 -I -B scripts/generate_hia_source_pair.py --write`. CI runs
+`--check` to detect drift. This check establishes source consistency only.
+<!-- END GENERATED HIA SOURCE PAIR -->
 
 All twelve caller input schemas retain their original JSON values. The
 complete-source increment from `967184…e771` to `4a5af01c…98abf` added three
