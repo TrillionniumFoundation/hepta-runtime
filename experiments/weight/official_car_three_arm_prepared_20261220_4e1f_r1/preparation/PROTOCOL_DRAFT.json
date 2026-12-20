@@ -1,0 +1,162 @@
+{
+  "action_channel_dims": [
+    3,
+    3,
+    3,
+    3,
+    2,
+    2
+  ],
+  "arms": [
+    "raw_ppo",
+    "rounded3sig_noedit",
+    "edited"
+  ],
+  "author_original_1024_episode_replay": false,
+  "author_original_harness_available": false,
+  "configurations": [
+    {
+      "frame_skip": 2,
+      "name": "main"
+    },
+    {
+      "frame_skip": 1,
+      "name": "predeclared_sensitivity"
+    }
+  ],
+  "current_actual_calls": {
+    "JAX_or_Kinetix_import": 0,
+    "dependency_install": 0,
+    "environment_reset_or_step": 0,
+    "model_forward": 0,
+    "optimizer": 0,
+    "seed_or_RNG": 0,
+    "weight_construction": 0
+  },
+  "entropy_acquisitions": 0,
+  "episode_decision_horizon": 256,
+  "episodes_per_arm_per_configuration": 1024,
+  "execute_allowed": false,
+  "final_F32_candidate_words_pin": null,
+  "known_runtime_observation_from_other_task_not_bound_here": {
+    "JAX_JAXlib": "0.11.1",
+    "Python": "3.13.18",
+    "author_reported_jax": "0.4.38",
+    "direct_equivalence_or_compatibility_accepted": false,
+    "flax": "0.11.2",
+    "new_VM_observation": false,
+    "numpy": "2.4.6",
+    "reported_by_root": true,
+    "upstream_jax_constraint": ">=0.4.37,<=0.9.0"
+  },
+  "later_semantic_qualification": {
+    "no_quality_evaluation_allowed_on_metadata_only_success": true,
+    "required": [
+      "complete compatible package/image profile",
+      "ordinary upstream import including13textures",
+      "no parameter init",
+      "same F32 parameter identity before seed",
+      "original Flax vs actor formula",
+      "original environment vs metadata extension bitwise parity",
+      "same observation/action layouts, first-substep terminal semantics, finite guard"
+    ],
+    "status": "NOT_IMPLEMENTED_AS_AN_OWNER_AND_NOT_EXECUTED"
+  },
+  "level": "l/h2_car_ramp",
+  "logical_quality_limits": {
+    "actor_apply_and_env_steps_upper_bound_each": 1572864,
+    "episodes": 6144,
+    "new_optimization_or_training_steps": 0,
+    "physics_substeps_upper_bound": 2359296,
+    "six_channel_categorical_components_upper_bound": 9437184
+  },
+  "master_seed": null,
+  "metadata_probe_proposed": {
+    "CPU_seconds": 15,
+    "GPU_queries": 0,
+    "address_space_bytes": 1073741824,
+    "imports_of_frameworks": 0,
+    "installs": 0,
+    "output_bytes": 524288,
+    "source": "source/runtime_metadata_probe.py",
+    "status": "NOT_EXECUTED",
+    "wall_seconds": 30
+  },
+  "method_pin": {
+    "bytes": 12282,
+    "sha256": "849266e58514a1825c9961ac6c15293bc6c55d1dbb4d40ecbe860238b9f194b2"
+  },
+  "new_common_numeric_contract": {
+    "author_private_harness_dtype_equivalence_not_asserted": true,
+    "backend": "cpu",
+    "jax_default_matmul_precision": "highest",
+    "jax_enable_x64": false,
+    "parameter_and_observation_dtype": "F32"
+  },
+  "observation_dim": 679,
+  "old_baseline_word_pin": {
+    "bytes": 1550,
+    "sha256": "cf02a3a275640bdb1b365ff41f252038cd991aaf546e61138cd9a0c4e4a4c736"
+  },
+  "output_rule": {
+    "all_episode_summaries_and_final_word_hashes": true,
+    "full_step_trace_only_fixed_episode_index": 0,
+    "keep_failed_and_partial_records": true,
+    "no_wheel_split_rejoin_to_evade_FSIZE": true,
+    "single_file_FSIZE_32MiB_respected": true
+  },
+  "preserved_prior_work": "2026-11-04 car exact-edit and rollback; not repeated or newly claimed",
+  "quality_resources_proposed_not_yet_qualified": {
+    "Colab_timeout_seconds": 600,
+    "RSS_bytes": 3221225472,
+    "address_space_bytes": 4294967296,
+    "automatic_retry": false,
+    "individual_output_file_bytes": 8388608,
+    "minimum_free_bytes": 2147483648,
+    "output_total_bytes": 16777216,
+    "owner_wall_seconds": 540,
+    "worker_CPU_hard_seconds": 481,
+    "worker_CPU_soft_seconds": 480
+  },
+  "reference_manifest_pin": {
+    "bytes": 40105,
+    "sha256": "3417242ba3dc3ab4a78038fdd2de2d50980d370e69682ffe0be9bf0d1ccf7c06"
+  },
+  "root_release_pin": null,
+  "runtime_lock_pin": null,
+  "runtime_qualification_pin": null,
+  "schema": "hepta.public_car.independent_three_arm.prepared.v1",
+  "score": {
+    "all_three_pairwise_contrasts_in_each_configuration": true,
+    "counterfactual_return_not_an_original_harness_replay": true,
+    "counterfactual_same_trajectory_scale": 0.2,
+    "host_return_summation": "math.fsum of saved per-step F32 rewards",
+    "native_shaping_scale": 0.1,
+    "no_selection_of_better_configuration_or_return_scale": true,
+    "primary": "main edited_minus_rounded3sig_noedit success fraction",
+    "statistics": [
+      "paired win/tie/loss",
+      "exact two-sided McNemar on discordants",
+      "marginal Wilson95",
+      "paired bounded-difference Hoeffding95"
+    ]
+  },
+  "seed_rule": {
+    "before_seed": [
+      "code",
+      "inputs",
+      "environment qualification",
+      "actual F32 words",
+      "root release"
+    ],
+    "master_seed_domain": "one 32-bit unsigned seed, not yet obtained",
+    "rng": "explicit threefry2x32 JAX PRNGKey; fold_in episode0..1023; domains reset0/action1/physics2; then step0..255",
+    "same_keys_across_all_arms_and_configurations": true,
+    "unknown_original_author_seed_disjointness_not_claimed": true
+  },
+  "source_manifest_pin": {
+    "bytes": 955,
+    "sha256": "bce5596cab338ec8ec356c0f85d1279201bc90e25c7a7fa91e281bad7ec47798"
+  },
+  "status": "PREPARED_NOT_EXECUTABLE_RUNTIME_AND_RELEASE_PENDING"
+}
