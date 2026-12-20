@@ -7,9 +7,13 @@ Actual 24-arm experiment and read-only analysis, 2026-12-20.
 - [Original R7 source identities](SOURCE_IDENTITIES.json); the 13 files under `source/` are unchanged scientific/owner source bytes from the actual event.
 - [Read-only auditor](audit_saved_phase_a.py): verifies saved files and aggregates stored outputs without NumPy, Torch, RNG, fitting, or encoder calls.
 
-All 24 candidates retained. All had 1/32 correct on the already-exposed fit set. The unprotected ridge edit reduced cross-entropy but failed all 40 PRICE residual gates; label permutation gave almost the same loss. Protected variants preserved the 40 rows but did not improve classification. This is a restricted readout diagnostic, not a fresh holdout, full-model-training comparison, or trading deployment.
+All 24 candidates retained. All had 1/32 raw-head argmax correct on the already-exposed fit set. The unprotected ridge edit reduced cross-entropy but failed all 40 PRICE residual gates; label permutation gave almost the same loss. Protected variants preserved the 40 rows but did not improve classification. This is a restricted readout diagnostic, not a fresh holdout, full-model-training comparison, or trading deployment.
 
-The exact-real shared-row bound excludes correct classification for 31/32 fit rows under the nominal parent-centered ball. It does not cover arbitrary F32 factor realizations or upstream edits. The source uses the original unmerged two-linear path and complete three-layer effective-weight norm report.
+The exact-real shared-row bound excludes correct raw-head classification for 31/32 fit rows under the nominal parent-centered ball. It does not cover arbitrary F32 factor realizations or upstream edits. The source uses the original unmerged two-linear path and complete three-layer effective-weight norm report.
+
+## Preserve the original calibration context
+
+The original candidate manifest separately records train-only calibrated accuracy 9/32, the same 9/32 as its training prior, versus raw accuracy 1/32. Its centered-prior model coefficient is 0.0397510467570488. These are old retained measurements, not a new calibration experiment or live-deployment claim. The Phase A raw-head result and bound do not supersede them or bound calibrated decisions. [Exact source identity and aggregates](CALIBRATION_CONTEXT_FROM_ORIGINAL_MANIFEST.json); [read-only extractor](extract_saved_calibration_context.py).
 
 ## Reproduce the saved-result audit
 

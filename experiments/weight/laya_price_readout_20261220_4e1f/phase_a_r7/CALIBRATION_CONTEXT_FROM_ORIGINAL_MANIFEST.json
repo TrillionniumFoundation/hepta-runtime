@@ -1,0 +1,86 @@
+{
+  "calibrated_metrics_recomputed_in_phaseA": false,
+  "evidence_kind": "READ_ONLY_EXTRACTION_OF_PREVIOUSLY_SAVED_MEASUREMENT",
+  "limitations": [
+    "The recorded calibration and prior were fitted and measured on the same 32 training rows.",
+    "The raw Phase A CPU result is not the recorded calibrated output metric.",
+    "This extraction preserves old measurements and adds no fresh/generalization evidence.",
+    "The ideal shared-readout argmax bound does not bound calibrated probabilities or their decisions."
+  ],
+  "new_calibrator_evaluations": 0,
+  "new_calibrator_fits": 0,
+  "new_model_forward_calls": 0,
+  "phaseA_measurement_scope": "RAW_HEAD_LOGITS_AND_RAW_HEAD_ARGMAX",
+  "recorded_calibration": {
+    "adapter_sha256": "94a8a2275e92fa6343b5c2b662c3a440c3cc870f067d73e86bb1c0069b880ee0",
+    "additional_independent_training_rows": 0,
+    "calibration_is_train_only": true,
+    "fit_spec": {
+      "centering": "NORMALIZED_FINAL_CHILD_TRAINING_PROBABILITY_MEAN",
+      "checkpoint_selection": "FIXED_SOLUTION_NO_FUTURE_SELECTION",
+      "constant_training_labels": "EXACT_ZERO_COVARIANCE_WITH_REAL_VARIANCE_RETAINED",
+      "constant_training_probabilities": "EXACT_FIRST_ROW_MEAN_ZERO_COVARIANCE_AND_VARIANCE",
+      "fit_population": "SAME_UNIQUE_PRICE_TRAINING_ROWS_AS_CHILD_AND_BASELINES",
+      "laplace_pseudocount_per_class": 1.0,
+      "loss": "MEAN_MULTICLASS_BRIER",
+      "method": "LAPLACE_TRAIN_PRIOR_PLUS_CENTERED_RAW_CHILD",
+      "model_weight_upper_bound": "MIN_ONE_AND_PRIOR_OVER_POSITIVE_TRAINING_MEAN",
+      "optimizer": "FLOAT64_CLOSED_FORM_BOUNDED_QUADRATIC_MINIMUM",
+      "output_probability_handling": "NONNEGATIVE_INTERCEPT_NO_CLIP_NORMALIZE_ROUNDOFF",
+      "raw_probability_handling": "NORMALIZE_ROUNDOFF_ONLY_NO_FLOOR",
+      "simplex_bound_roundoff": "NEXTAFTER_TOWARD_ZERO_MAX_8_ONLY_IF_NEGATIVE_INTERCEPT",
+      "zero_denominator_model_weight": 0.0,
+      "zero_weight_output": "EXACT_REQUIRED_TRAIN_PRIOR"
+    },
+    "future_value_proven": false,
+    "model_or_trading_authority": false,
+    "model_weight": 0.0397510467570488,
+    "model_weight_max": 0.09029649466914888,
+    "profile_id": "8090d993d55edf69e86639f053f02c78325e3f0e01f4351a76ba85ea89a9ec3c",
+    "schema": "heptatrader.laya-price-calibration.v3",
+    "training_rows": 32
+  },
+  "recorded_training_measurement": {
+    "additional_independent_rows": 0,
+    "exact_prior_fallback": false,
+    "fit_objective": "MEAN_MULTICLASS_BRIER",
+    "future_value_proven": false,
+    "held_out": false,
+    "model_weight": 0.0397510467570488,
+    "models": {
+      "calibrated_child": {
+        "hits": 9,
+        "mean_brier": 0.7949825827383402,
+        "mean_nll": 1.6834371928823815
+      },
+      "raw_child": {
+        "hits": 1,
+        "mean_brier": 0.9829790930804314,
+        "mean_nll": 2.3504294451001884
+      },
+      "train_prior": {
+        "hits": 9,
+        "mean_brier": 0.7950361604207759,
+        "mean_nll": 1.6838880218104881
+      },
+      "uniform": {
+        "hits": 0,
+        "mean_brier": 0.8571428571428573,
+        "mean_nll": 1.9459101490553135
+      }
+    },
+    "rows": 32,
+    "training_only": true
+  },
+  "schema": "wsp.price.phaseA.original-calibration-context.v1",
+  "source": {
+    "bytes": 219353,
+    "name": "candidate_manifest.private.json",
+    "sha256": "4e394fc98e2cce78629ca38f024b403f9fbcf236f5c521167a1dd6861e0ca6a9"
+  },
+  "source_fields": [
+    "price_calibration",
+    "price_calibration_training_measurement"
+  ],
+  "verified_live_incumbent_or_deployment_claim": false
+}
