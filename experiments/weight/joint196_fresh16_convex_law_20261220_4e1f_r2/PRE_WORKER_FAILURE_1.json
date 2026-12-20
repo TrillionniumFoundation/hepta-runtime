@@ -1,0 +1,22 @@
+{
+  "actual_Actor_RNG_world_calls": 0,
+  "actual_polynomial_DP_passes": 0,
+  "automatic_retry_performed": false,
+  "evidence": "Explicit exit1 at install(initial_parent) before check_release/launch intent/Popen; never reached worker",
+  "failed_outer_invocations": 1,
+  "frozen_source_modified": false,
+  "markers_after_failure": {
+    "LAUNCH_INTENT.private.json": false,
+    "LAUNCH_STARTED.private.json": false,
+    "SUPERVISOR_RESULT.json": false,
+    "run": false
+  },
+  "status": "PRE_WORKER_PARENT_GUARD_FAILURE",
+  "tool_result": {
+    "chunk_id": "17e6d5",
+    "exit_code": 1,
+    "original_token_count": 247,
+    "output": "Traceback (most recent call last):\n  File \"/home/agent/joint196_fresh16_convex_law_posthoc_20261220_r2/source/supervise_convex_law.py\", line 86, in <module>\n    raise SystemExit(main(ap.parse_args()))\n                     ^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/agent/joint196_fresh16_convex_law_posthoc_20261220_r2/source/supervise_convex_law.py\", line 23, in main\n    initial_parent=os.getppid();parent_guard=install(initial_parent)\n                                             ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/agent/joint196_fresh16_convex_law_posthoc_20261220_r2/source/pinned_parent_death_guard.py\", line 8, in install\n    need(sys.platform==\"linux\" and expected_parent>1,\"Linux and explicit original parent required\")\n  File \"/home/agent/joint196_fresh16_convex_law_posthoc_20261220_r2/source/pinned_parent_death_guard.py\", line 6, in need\n    if not ok:raise RuntimeError(label)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^\nRuntimeError: Linux and explicit original parent required\n",
+    "wall_time_seconds": 0.077246946
+  }
+}
