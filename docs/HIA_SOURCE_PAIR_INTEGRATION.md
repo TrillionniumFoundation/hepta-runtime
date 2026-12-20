@@ -1,11 +1,29 @@
 # Explicit Hepta / Runtime source-pair qualification
 
-The active audited workflow selects Hepta
-`e271a4c6190bb50e8fc072303a56ba2090f61fbc` for direct push, pull-request and
-manual events. This exact source contains the default 451,039-byte catalog
-`6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`,
-which is copied byte for byte into this Runtime source. It is an explicit
-pairing, not a moving `main` reference or an installed-service identity.
+<!-- BEGIN GENERATED HIA SOURCE PAIR -->
+The active default selects Hepta
+[`223c2645e8c25d7688ebea51cf3e7f7975819395`](https://github.com/TrillionniumFoundation/Hepta/commit/223c2645e8c25d7688ebea51cf3e7f7975819395).
+Runtime is the exact event head selected by the workflow. A reusable audited
+workflow caller may explicitly select another exact Hepta commit; the run's
+recorded source pair then identifies that selection.
+
+The embedded `src/mcp/hia_tool_catalog.json` contains 12 tools and
+451,068 bytes, with SHA-256
+`6303e21c8af22e5bbb339754e396f5cde62f4c8fef719f56b5f7241e49038b41`. This is the Runtime catalog byte identity;
+the existing qualification gates must compare it with the selected Hepta
+checkout and record their own outcomes. No historical pass or installed
+Worker identity is inferred from this selection.
+
+The common, audited and explicit product workflows, their source-pair
+wrapper and the scalar-call driver use this active default. The original
+Worker terminal and slot transport fixtures retain their own source pins
+and do not qualify this pair.
+
+This block, these workflow defaults and the scalar-call driver defaults
+are generated from [`config/hia-source-pair.json`](../config/hia-source-pair.json) and the embedded catalog
+by `python3 -I -B scripts/generate_hia_source_pair.py --write`. CI runs
+`--check` to detect drift. This check establishes source consistency only.
+<!-- END GENERATED HIA SOURCE PAIR -->
 
 Earlier Runtime revisions selected Hepta
 `21328c9acefd6edc105cf92106026b15758ca11c` by default. That source and its
@@ -61,7 +79,9 @@ its Hepta Worker qualification alone does not qualify that transport. Full
 native business Worker closure, ARM target execution and production activation
 remain separate requirements.
 
-For a subsequent source update, change the explicit active and manual pins
-and retain the resulting Runtime/Hepta commit and tree IDs plus all original
+For a subsequent source update, change `hepta_source_sha` in
+`config/hia-source-pair.json`, run the generator with `--write`, and review the
+generated active and manual selectors, scalar driver and documentation together.
+Retain the resulting Runtime/Hepta commit and tree IDs plus all original
 outcomes. Compare the tested pair with the desired installed pair before any
 deployment. Never infer an installation's source from a compatible result shape.

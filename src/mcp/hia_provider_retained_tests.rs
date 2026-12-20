@@ -9,9 +9,23 @@ use crate::mcp::runtime::hia_release_owner::{Authority, FrozenOwner, ReleaseLeas
 /// Construct the complete bytes a reviewed predecessor could have retained.
 /// This deliberately does not pass through current admission or publication.
 pub(crate) fn fixture(root: &Path, text: &str) -> (RuntimeConfig, FrozenOwner) {
+	fixture_with_catalog(
+		root,
+		text,
+		hia_contract::RETAINED_EF881_SHA256,
+		"synthetic-ef881-original-job",
+	)
+}
+
+fn fixture_with_catalog(
+	root: &Path,
+	text: &str,
+	digest: &str,
+	job_id: &str,
+) -> (RuntimeConfig, FrozenOwner) {
 	let (mut config, mut subject, _) = crate::mcp::hia_worker_release::tests::fixture();
 	config.state_dir = root.to_owned();
-	let historical = hia_contract::RETAINED_EF881_SHA256.to_owned();
+	let historical = digest.to_owned();
 	subject.identity.catalog_sha256 = historical.clone();
 	subject.profile_overrides.catalog_sha256 = historical.clone();
 	let subject_json =
@@ -79,7 +93,7 @@ pub(crate) fn fixture(root: &Path, text: &str) -> (RuntimeConfig, FrozenOwner) {
 		terminal: None,
 		schema: "hepta.hia.worker-release-request-owner.v1".into(),
 		owner_key: key,
-		job_id: "synthetic-ef881-original-job".into(),
+		job_id: job_id.into(),
 		authority,
 		tool: "hia_artifact".into(),
 		transport_arguments: arguments,
@@ -371,4 +385,49 @@ fn hia_retained_completed_observation_confers_no_lease_authority() {
 		.is_err());
 	assert!(owner.validate().is_err());
 	assert!(crate::mcp::runtime::hia_release_ledger::request(&owner).is_err());
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn hia_retained_6b6800_owner_observes_original_bytes_without_new_admission_or_lease() {
+	let (config, owner) = fixture_with_catalog(
+		Path::new("/synthetic/controller"),
+		"original v8 source owner",
+		hia_contract::RETAINED_6B6800_SHA256,
+		"synthetic-6b6800-original-job",
+	);
+	let before = canonical(&serde_json::to_value(&owner).unwrap()).unwrap();
+	let contract = owner
+		.observe_retained("hia_artifact", &owner.transport_arguments, &config)
+		.unwrap();
+	assert!(!contract.is_current());
+	assert_eq!(contract.sha256(), hia_contract::RETAINED_6B6800_SHA256);
+	let completed = report(&owner, response(&owner));
+	assert_eq!(
+		validate_report_with_contract(
+			contract,
+			&owner.prepared,
+			&canonical(&completed).unwrap(),
+			0,
+		)
+		.unwrap()["status"],
+		"completed"
+	);
+	let refused = prepare_request(
+		&config,
+		"hia_artifact",
+		owner.transport_arguments.clone(),
+		Path::new("/controller"),
+	)
+	.unwrap_err();
+	assert!(refused.to_string().contains("catalog changed"));
+	assert!(owner.validate().is_err());
+	assert!(owner
+		.observe("hia_artifact", &owner.transport_arguments, &config)
+		.is_err());
+	assert!(crate::mcp::runtime::hia_release_ledger::request(&owner).is_err());
+	assert_eq!(
+		canonical(&serde_json::to_value(&owner).unwrap()).unwrap(),
+		before
+	);
 }

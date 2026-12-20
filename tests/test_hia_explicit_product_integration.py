@@ -71,6 +71,9 @@ class ActivePairControls(unittest.TestCase):
                     assignments[node.targets[0].id] = ast.literal_eval(node.value)
         selected = assignments["HEPTA_SOURCE"]
         self.assertRegex(selected, r"^[0-9a-f]{40}$")
+        selection = json.loads((ROOT / "config/hia-source-pair.json").read_text())
+        self.assertEqual(selection["schema"], "hepta.runtime.source-pair-selection.v1")
+        self.assertEqual(selection["hepta_source_sha"], selected)
         for name, marker in (
             ("hia-audited-candidate-integration.yml", "HEPTA_SOURCE_SHA:"),
             ("hia-source-pair-integration.yml", "hepta_source_sha:"),

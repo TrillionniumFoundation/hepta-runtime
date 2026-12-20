@@ -74,7 +74,7 @@ Use `hia_describe` and read the server-issued profiles, examples and workload
 schema. The twelve caller input schemas remain unchanged. The administrator
 selection determines which finite route accepts a request.
 
-1. Retain explicit primitive-v8 Core JSON, a compile-only workload with an
+1. Retain explicit primitive-v8/v9 Core JSON, a compile-only workload with an
    exported scalar entry, an artifact-byte/Core-admission objective and an
    explicit cost policy through the ordinary artifact tools.
 2. Create a context with `baseline_program=null`. The Hepta service checks the
@@ -136,3 +136,21 @@ the paired Hepta native source-worker gate, and actual ordinary MCP admission,
 emission, restart and original-job replay evidence. Generated objects remain
 unexecuted in this route. Source controls cannot satisfy those native or
 installed-service gates.
+
+## Catalog description compatibility
+
+The current catalog describes the source producer's explicit v8/v9 input
+schemas and preserves all twelve tools, all input/output schemas and their
+annotations. Its byte identity changes to
+`6303e21c8af22e5bbb339754e396f5cde62f4c8fef719f56b5f7241e49038b41`.
+The previous 451,039-byte catalog remains an exact retained observation
+contract with identity
+`6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`.
+
+An existing complete owner keeps its original catalog, request body, selected
+profile, job identity and terminal observation. The retained view can neither
+admit a new request nor obtain a current release lease. It does not add v9
+capability to the old worker or reinterpret its source profile. New requests
+require the current explicit catalog pin and matching Hepta installation.
+The separate eleven-tool C703 contract remains unchanged. This source and
+catalog update is not a new native Worker or Runtime MCP qualification.
