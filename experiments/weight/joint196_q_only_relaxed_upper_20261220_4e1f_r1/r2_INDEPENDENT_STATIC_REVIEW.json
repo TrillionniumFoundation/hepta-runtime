@@ -1,0 +1,128 @@
+{
+  "ROOT_REVIEW_present_at_review": false,
+  "actual_world_dp_passes_executed": 0,
+  "artificial_qualification_rerun_by_reviewer": false,
+  "complete_freeze_files_hashed": 102,
+  "counter_checks": {
+    "12394_R3_upper_bound_rows": true,
+    "12394_cached_action_mask_rows": true,
+    "12394_optimal_state_updates": true,
+    "16_worlds": true,
+    "24788_baseline_residual_rows": true,
+    "32_law_specific_DP_passes": true
+  },
+  "freeze_sha256": "b6c11ae6ad553aaa6a6e35e3d7a971cd0a8a36d00858b0e33298c2c8afd0cfac",
+  "hash_mismatches": 0,
+  "launch_or_run_markers_present_at_review": false,
+  "mathematical_checks": {
+    "R3_pointwise_dominance_checked_in_execution": true,
+    "all_legal_continuations_included": true,
+    "best_legal_terminal_fixed_by_R3_scores": true,
+    "both_baselines_checked_by_exact_Bellman_substitution": true,
+    "family_superset_removes_weight_sharing_and_norm_constraints": true,
+    "law_specific_upper_bounds_not_shared_weight_solutions": true,
+    "lower_action_index_tie_preserved": true,
+    "nonnegative_probability_rows_normalized_as_original_parser": true,
+    "other_terminal_actions_excluded": true,
+    "saved_terminal_rewards_and_edge_fees_preserved": true,
+    "strict_DAG_child_order_validated_before_DP": true,
+    "upper_ge_parent_is_not_feasibility_proof": true
+  },
+  "new_Actor_calls": 0,
+  "new_RNG_calls": 0,
+  "protocol_sha256": "87d6433d1cd5bfbca80858bc6e4a3599bc4b34d14c59f2852b307d304f05a95a",
+  "reported_original_artificial_checks": 113,
+  "reviewed_at_utc": "2026-12-20T17:30:11.391079+00:00",
+  "schema": "wsp.q-only-relaxation.independent-static-review.v1",
+  "scientific_input_files_hashed_without_parsing": 80,
+  "scientific_npz_arrays_parsed": 0,
+  "scope_notes": [
+    "Any positive parent-minus-upper at a particular state proves unavoidable loss for that state and rules out universal no-regression there; it alone does not prove the aggregate mean objective is unattainable when other states/worlds can improve.",
+    "The reported supervisor COMPLETE gate uses <=180 s supervisor-entry-to-final-check and <=120 s worker+supervisor CPU. owner_once has a separate195 s timeout and reports nested child CPU without double counting. Do not describe these as a hard180 s bound including outer-owner preflight or all interpreter startup.",
+    "The1 GiB RLIMIT_AS belongs to the scientific worker, not an aggregate cgroup RSS proof for owner+supervisor+worker.",
+    "The bound concerns fixed R3 upstream/Belief and finite valid Q scores on these already exposed finite state graphs, not future Trader data or unrestricted upstream edits.",
+    "Root release was absent during review; this review neither creates the release nor launches the event."
+  ],
+  "source_and_lifecycle_checks": {
+    "80_input_files_bound_to_original_completed_zip_and_manifest": true,
+    "no_retry_and_partial_failure_retention": true,
+    "original_runtime_profile_pinned": true,
+    "owner_provides_live_supervisor_parent": true,
+    "release_and_Library_saved_receipt_required_before_science": true,
+    "single_launch_markers_and_create_only_outputs": true,
+    "supervisor_and_worker_install_parent_death_guard": true
+  },
+  "source_pins": [
+    {
+      "bytes": 2306,
+      "name": "relaxation_core.py",
+      "sha256": "9fd08daaf422aa066a3fe5571e630850f5359957272d66202328f8c7dec239b2"
+    },
+    {
+      "bytes": 4863,
+      "name": "support.py",
+      "sha256": "9825ad635e3e832aaac9ffe27f9e55a798a5f16462cdad59a3f9d41f205e26c6"
+    },
+    {
+      "bytes": 8601,
+      "name": "run_relaxation.py",
+      "sha256": "5d490b9b4cbcf32436ee4acca5969cdf509851a7efbd826130fa3297d6e55a7a"
+    },
+    {
+      "bytes": 3916,
+      "name": "launch_once.py",
+      "sha256": "d5ab7ab2aad64700ceefcf3dd8885a0c63d96211a455fbd3823e05471a7b554f"
+    },
+    {
+      "bytes": 2029,
+      "name": "owner_once.py",
+      "sha256": "a777b14fd3b3456cc23912b041d5e2217abfc19118e64e20a0db6b45b37aa549"
+    },
+    {
+      "bytes": 2719,
+      "name": "qualify_relaxation.py",
+      "sha256": "c73ffc8d4b3fd949ec15cb4bc4c632f42426d71463862d1971bd5ef4c2b608de"
+    },
+    {
+      "bytes": 4912,
+      "name": "fixed_value_core.py",
+      "sha256": "b98f3c44bbb181f348d9e25e593ad2d160afbfb6a9ccd1af3d6e3c328e4e1314"
+    },
+    {
+      "bytes": 2600,
+      "name": "pinned_parent_death_guard.py",
+      "sha256": "733e155e043fc96a8e0045c676e431adc08f94e201bbfce241d8be5932675cf6"
+    },
+    {
+      "bytes": 4445,
+      "name": "original_joint_deploy.py",
+      "sha256": "c91ef40c484000e2a2b923425467c03fbbfb4e15a1f54856f6c850f9242c8e26"
+    },
+    {
+      "bytes": 2963,
+      "name": "METHOD_ZH.md",
+      "sha256": "520d584c9c9b0781ebcaf0ee5bd4506f3f04a10732941c64c1b3c6171b463354"
+    },
+    {
+      "bytes": 1099,
+      "name": "PROTOCOL.json",
+      "sha256": "87d6433d1cd5bfbca80858bc6e4a3599bc4b34d14c59f2852b307d304f05a95a"
+    },
+    {
+      "bytes": 26417,
+      "name": "FREEZE.json",
+      "sha256": "b6c11ae6ad553aaa6a6e35e3d7a971cd0a8a36d00858b0e33298c2c8afd0cfac"
+    },
+    {
+      "bytes": 509,
+      "name": "ARTIFICIAL_QUALIFICATION.json",
+      "sha256": "97b02736dc5b7c5da5b88316900c0acacb0ee0b04d8b7f2a423348c9e8188db0"
+    },
+    {
+      "bytes": 413,
+      "name": "PREPARATION_SAVED.json",
+      "sha256": "269e4a5e07a13efda845cd467c78a924cb343606343d24879e3cc8c9c83e0868"
+    }
+  ],
+  "status": "PASS_FOR_ROOT_RELEASE_WITH_SCOPE_NOTES"
+}
