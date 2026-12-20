@@ -105,7 +105,9 @@ async fn fixture(
 						envelope["status"]["output_durable"] = json!(false)
 					}
 					Case::FinalStatusUnavailable => {
-						envelope["status"]["state"] = json!("status_unavailable")
+						// Exact ordinary-owner status when its read cannot be observed.
+						envelope["status"] = json!({"job_id":JOB,"state":"status_unavailable",
+							"outcome":"unknown","status_authoritative":false,"automatic_retry":false})
 					}
 					Case::FinalJobChanged => {
 						envelope["job"]["id"] = json!("replacement");
@@ -357,7 +359,7 @@ async fn final_publication_and_job_changes_are_distinguished_and_still_rejected(
 		(
 			Case::FinalStatusUnavailable,
 			Stage::FinalPublication,
-			Cause::PublicationChanged,
+			Cause::Unavailable,
 		),
 		(
 			Case::FinalPublicationInvalid,
