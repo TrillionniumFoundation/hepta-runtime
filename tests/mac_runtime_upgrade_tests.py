@@ -739,5 +739,142 @@ class GuardedRollbackCompletion(unittest.TestCase):
         doc,plan,service=self.fixture();doc["guarded_startup"]["loaded_image"]={"sha256":"0"*64}
         with self.assertRaises(ValueError):self.run_fixture(doc,plan,service,"rollback")
 
+class CrossHostRejections(unittest.TestCase):
+    """Offline boundary fixtures stop before a positive qualification is made."""
+    def fixture(self):
+        pins = {"worker_sha256": "1" * 64, "backend_sha256": "2" * 64, "catalog_sha256": "3" * 64}
+        selection = dict(zip(U.Q.PIPELINE, (U.Q.PROFILE, "/offline/worker/source", "/offline/worker/producer/build.json",
+                                            "4" * 64, "/offline/worker/cold.json", "5" * 64)))
+        host = {"execution_mode": "operator", "ssh_target": "offline-worker", "allow_execute": True}
+        profile = {**pins, **selection, "host": "worker", "working_directory": "/offline/worker/source",
+                   "python_executable": "/offline/worker/python"}
+        probe = {"hia_worker": profile, "hosts": {"worker": host}}
+        controller = {"system": "Darwin", "machine": "arm64", "runtime_root": "/offline/controller/source",
+                      "runtime_tree": "6" * 40, "runtime_binary": "/offline/controller/runtime", "runtime_binary_sha256": "7" * 64,
+                      "configuration_sha256": "8" * 64, "transport_sha256": U.E.TRANSPORT_SHA256}
+        worker = {"host": "worker", "root": profile["working_directory"], "python_executable": profile["python_executable"],
+                  "host_policy_sha256": U.Q.sha(U.Q.canonical(host))}
+        raw = {"observer_payload": b"offline source observer fixture, never executed",
+               "preflight_implementation": b"offline qualification implementation fixture, never executed",
+               "evidence_implementation": b"offline evidence implementation fixture, never executed",
+               "source-before-owner.json": b'{"offline_unqualified":true}',
+               "source-after-owner.json": b'{"offline_unqualified":true}'}
+        refs = {name: {"path": name, "sha256": U.Q.sha(data)} for name, data in raw.items()}
+        implementation = {"schema": "hepta.hia.cross-host-preflight-implementation.v1", "files": {
+            "hia_candidate_cross_host.py": refs["preflight_implementation"]["sha256"],
+            "hia_worker_source_observer.py": refs["observer_payload"]["sha256"],
+            "hia_worker_source_evidence.py": refs["evidence_implementation"]["sha256"],
+            "hia_candidate_preflight.py": U.E.SUPPORT_SHA256}}
+        runtime = {"root": controller["runtime_root"], "commit": "9" * 40, "tree": controller["runtime_tree"],
+                   "files": {"src/mcp/hia_tool_catalog.json": {"sha256": pins["catalog_sha256"]}}}
+        candidate = {"source_pair": {"runtime_commit": "9" * 40, "hepta_commit": "a" * 40, "installation": pins},
+                     "source": {"runtime": runtime, "hepta": {"tree": "b" * 40}}, "controller": controller, "worker": worker,
+                     "qualification_implementation": implementation, "configuration_sha256": controller["configuration_sha256"],
+                     "transport_sha256": U.E.TRANSPORT_SHA256, "controller_source_after_sha256": U.Q.sha(U.Q.canonical(runtime)),
+                     "source_observation_id": "offline", "worker_selection": {"options": selection},
+                     "source_observations": {name: refs[name]["sha256"] for name in
+                                             ("source-before-owner.json", "source-after-owner.json")}}
+        preflight = {"evidence": {"source_observations": copy.deepcopy(candidate["source_observations"])}}
+        binary = {"path": controller["runtime_binary"], "sha256": controller["runtime_binary_sha256"]}
+        return refs, candidate, preflight, probe, binary, raw
+
+    def rejected(self, fixture, *, source=None, expected=""):
+        refs, candidate, preflight, probe, binary, raw = fixture
+        def reference(ref, cap=0):
+            data = raw[ref["path"]]
+            return data, {"path": ref["path"], "sha256": U.Q.sha(data)}
+        # These replacements exercise only refusal boundaries. Every test
+        # requires an exception; no source/owner fixture can produce a receipt.
+        with patch.object(U.Q, "reference", side_effect=reference), \
+             patch.object(U.E, "OBSERVER_SHA256", U.Q.sha(raw["observer_payload"])), \
+             patch.object(U.Q, "CROSS_HOST_PREFLIGHT_SHA256", U.Q.sha(raw["preflight_implementation"])), \
+             patch.object(U.Q, "CROSS_HOST_EVIDENCE_SHA256", U.Q.sha(raw["evidence_implementation"])), \
+             patch.object(U.E, "source", side_effect=source or ValueError("actual complete source required")) as source_gate, \
+             patch.object(U.E, "verify", side_effect=ValueError("actual original owner required")) as owner_gate:
+            with self.assertRaisesRegex(ValueError, expected):
+                U.Q.cross_host_source(refs, candidate, preflight, probe, binary, {})
+        return source_gate, owner_gate
+
+    def test_cross_host_evidence_is_a_closed_versioned_input_set(self):
+        for refs in ({}, {"source-before-owner.json": {}}, {"source-before-owner.json": {}, "extra": {}}):
+            with patch.object(U.Q, "reference") as read:
+                with self.assertRaisesRegex(ValueError, "complete original v4"):
+                    U.Q.cross_host_source(refs, {}, {}, {}, {}, {})
+            read.assert_not_called()
+
+    def test_different_controller_binary_or_platform_refused_before_remote_source(self):
+        for key, value in (("runtime_binary_sha256", "f" * 64), ("runtime_binary", "/offline/another-runtime"),
+                           ("system", "Linux"), ("machine", "x86_64")):
+            fixture = self.fixture()
+            fixture[1]["controller"][key] = value
+            source, owner = self.rejected(fixture, expected="Mac controller")
+            source.assert_not_called()
+            owner.assert_not_called()
+
+    def test_remote_source_cannot_be_renamed_to_controller_local_path(self):
+        fixture = self.fixture()
+        fixture[1]["worker"]["root"] = fixture[1]["controller"]["runtime_root"]
+        source, owner = self.rejected(fixture, expected="configured host policy")
+        source.assert_not_called()
+        owner.assert_not_called()
+
+    def test_source_host_or_python_substitution_refused(self):
+        for key, value in (("host", "another-worker"), ("python_executable", "/offline/another-python")):
+            fixture = self.fixture()
+            fixture[1]["worker"][key] = value
+            source, owner = self.rejected(fixture, expected="configured host policy")
+            source.assert_not_called()
+            owner.assert_not_called()
+
+    def test_changed_host_policy_cannot_reuse_source_observation(self):
+        fixture = self.fixture()
+        fixture[3]["hosts"]["worker"]["ssh_target"] = "another-target"
+        source, owner = self.rejected(fixture, expected="configured host policy")
+        source.assert_not_called()
+        owner.assert_not_called()
+
+    def test_foreign_qualification_implementation_is_not_product_source(self):
+        fixture = self.fixture()
+        fixture[1]["qualification_implementation"]["files"]["hia_candidate_cross_host.py"] = "f" * 64
+        source, owner = self.rejected(fixture, expected="implementation file identities")
+        source.assert_not_called()
+        owner.assert_not_called()
+
+    def test_explicit_distinct_roles_still_require_real_complete_controller_source(self):
+        fixture = self.fixture()
+        source, owner = self.rejected(fixture, expected="actual complete source required")
+        source.assert_called_once_with(fixture[1]["source"]["runtime"], root="/offline/controller/source",
+                                      commit="9" * 40, tree="6" * 40)
+        owner.assert_not_called()
+
+    def test_controller_after_source_digest_cannot_be_missing_or_rebound(self):
+        fixture = self.fixture()
+        fixture[1]["controller_source_after_sha256"] = "f" * 64
+        source, owner = self.rejected(fixture, source=lambda *a, **k: fixture[1]["source"]["runtime"],
+                                      expected="controller source/catalog after")
+        source.assert_called_once()
+        owner.assert_not_called()
+
+    def test_before_after_owner_original_bytes_are_pinned(self):
+        fixture = self.fixture()
+        fixture[1]["source_observations"]["source-before-owner.json"] = "f" * 64
+        fixture[2]["evidence"]["source_observations"] = copy.deepcopy(fixture[1]["source_observations"])
+        source, owner = self.rejected(fixture, source=lambda *a, **k: fixture[1]["source"]["runtime"],
+                                      expected="original source-owner bytes differ")
+        source.assert_called_once()
+        owner.assert_not_called()
+
+    def test_source_only_fixture_reaches_original_owner_verifier_and_cannot_pass(self):
+        fixture = self.fixture()
+        source, owner = self.rejected(fixture, source=lambda *a, **k: fixture[1]["source"]["runtime"],
+                                      expected="actual original owner required")
+        source.assert_called_once()
+        owner.assert_called_once()
+        bound = owner.call_args.args[1]
+        self.assertEqual(bound["source_pair"], fixture[1]["source_pair"])
+        self.assertEqual(bound["worker"], fixture[1]["worker"])
+        self.assertEqual(bound["controller"], fixture[1]["controller"])
+        self.assertEqual(bound["phase"], "before")
+
 if __name__=="__main__":
     unittest.main(verbosity=2)
