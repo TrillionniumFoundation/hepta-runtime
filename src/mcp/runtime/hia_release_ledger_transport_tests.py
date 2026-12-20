@@ -1,14 +1,21 @@
 # Copyright 2026 Muvon Un Limited
 # Copyright 2026 TrillionniumFoundation
 # SPDX-License-Identifier: Apache-2.0
-"""Mock-only controls for the fixed original-lease transport.
+"""Source and isolated-interpreter controls for the original-lease transport.
 
 No Worker, SSH connection, native policy or mutable journal is executed here.
-The real transport source supplies parsing, operation matching and result rules.
+The real transport source supplies parsing, operation matching, bounded pipe
+capture and result rules. Local Python helpers exercise the actual pipe loop.
 """
+from contextlib import contextmanager
+import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
+import sys
+import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -112,9 +119,8 @@ class OriginalLeaseTransportTests(unittest.TestCase):
 
         child = mock.Mock()
         child.returncode = exit_code
-        child.poll.return_value = exit_code
-        child.communicate.return_value = (output, b"pending original intent" if exit_code else b"")
-        with mock.patch.dict(self.scope, {"_capture": capture}):
+        exchange = mock.Mock(return_value=(output, b"pending original intent" if exit_code else b""))
+        with mock.patch.dict(self.scope, {"_capture": capture, "_bounded_exchange": exchange}):
             with mock.patch.object(subprocess, "Popen", return_value=child) as popen:
                 if exit_code:
                     with self.assertRaises(RuntimeError):
@@ -131,11 +137,15 @@ class OriginalLeaseTransportTests(unittest.TestCase):
         self.assertEqual(argv[:5], ["/usr/bin/python3", "-I", "-S", "-B", "-c"])
         self.assertEqual(argv[5], self.scope["_CHILD"])
         self.assertTrue(popen.call_args.kwargs["start_new_session"])
-        payload = self.scope["_loads"](child.communicate.call_args.args[0])
+        self.assertEqual(popen.call_args.kwargs["bufsize"], 0)
+        self.assertIs(exchange.call_args.args[0], child)
+        payload = self.scope["_loads"](exchange.call_args.args[1])
         self.assertEqual(payload["request"], value["request_json"])
         self.assertEqual(payload["source"].encode(), source)
         self.assertEqual(payload["config_sha256"], value["config_sha256"])
-        self.assertLess(child.communicate.call_args.kwargs["timeout"], 15)
+        self.assertLess(exchange.call_args.args[2] - time.monotonic(), 15)
+        child.communicate.assert_not_called()
+        child.poll.assert_not_called()
         child.wait.assert_not_called()
         return result
 
@@ -149,6 +159,127 @@ class OriginalLeaseTransportTests(unittest.TestCase):
     def test_pending_or_failed_helper_never_becomes_an_absent_result(self):
         self.assertIsNone(self.transport_case(exit_code=1, output=b""))
 
+    @contextmanager
+    def local_child(self, source, timeout=4):
+        deadline = time.monotonic() + timeout
+        child = subprocess.Popen([sys.executable, "-I", "-S", "-B", "-c", source],
+                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                 stderr=subprocess.PIPE, bufsize=0, start_new_session=True)
+        try:
+            yield child, deadline
+        finally:
+            self.scope["_retire_original_helper"](child, deadline)
+            for stream in (child.stdin, child.stdout, child.stderr):
+                stream.close()
+            self.assertIsNotNone(child.returncode, "the owned test helper was not reaped")
+
+    def test_real_pipes_preserve_large_input_and_simultaneous_bounded_output(self):
+        source = '''import hashlib,sys
+sys.stderr.buffer.write(b'e' * 65536)
+sys.stderr.buffer.flush()
+raw=sys.stdin.buffer.read()
+sys.stdout.buffer.write(hashlib.sha256(raw).hexdigest().encode() + b'\\n')
+sys.stdout.buffer.flush()
+'''
+        payload = bytes(range(256)) * 1024
+        with self.local_child(source) as (child, deadline):
+            out, err = self.scope["_bounded_exchange"](child, payload, deadline)
+            self.assertEqual(out, hashlib.sha256(payload).hexdigest().encode() + b"\n")
+            self.assertEqual(err, b"e" * 65536)
+            self.assertEqual(child.returncode, 0)
+
+    def test_real_pipes_accept_both_exact_output_limits(self):
+        source = '''import sys
+sys.stdin.buffer.read()
+sys.stdout.buffer.write(b'o' * 65536)
+sys.stdout.buffer.flush()
+sys.stderr.buffer.write(b'e' * 65536)
+sys.stderr.buffer.flush()
+'''
+        with self.local_child(source) as (child, deadline):
+            out, err = self.scope["_bounded_exchange"](child, b"input", deadline)
+            self.assertEqual(out, b"o" * 65536)
+            self.assertEqual(err, b"e" * 65536)
+
+    def test_real_pipe_overflow_reads_only_one_detection_byte_and_refuses(self):
+        for name in ("stdout", "stderr"):
+            with self.subTest(stream=name):
+                source = ("import sys,time\nsys.stdin.buffer.read()\n"
+                          f"sys.{name}.buffer.write(b'x' * 65537)\n"
+                          f"sys.{name}.buffer.flush()\ntime.sleep(30)\n")
+                with self.local_child(source) as (child, deadline):
+                    descriptor = getattr(child, name).fileno()
+                    original_read = os.read
+                    seen = []
+
+                    def observe_read(fd, count):
+                        raw = original_read(fd, count)
+                        if fd == descriptor:
+                            seen.append((count, len(raw)))
+                        return raw
+
+                    with mock.patch.object(os, "read", side_effect=observe_read):
+                        with self.assertRaisesRegex(ValueError, "bounded private helper " + name + " response exceeded"):
+                            self.scope["_bounded_exchange"](child, b"input", deadline)
+                    self.assertEqual(sum(size for _, size in seen), 65537)
+                    self.assertTrue(all(0 < requested <= 65536 for requested, _ in seen))
+                    self.assertIsNone(child.returncode, "failed capture must retain original leader custody")
+                self.assertLess(child.returncode, 0)
+
+    def test_real_stalled_input_uses_the_original_deadline_and_reaps(self):
+        started = time.monotonic()
+        with self.local_child("import time\ntime.sleep(30)\n", timeout=1.5) as (child, deadline):
+            with self.assertRaisesRegex(TimeoutError, "original private helper pipe deadline expired"):
+                self.scope["_bounded_exchange"](child, b"x" * (256 << 10), deadline)
+        self.assertLess(time.monotonic() - started, 3)
+        self.assertLess(child.returncode, 0)
+
+    def test_eof_without_helper_exit_does_not_complete_the_transport(self):
+        source = "import os,sys,time\nsys.stdin.buffer.read()\nos.close(1)\nos.close(2)\ntime.sleep(30)\n"
+        with self.local_child(source, timeout=1.5) as (child, deadline):
+            with self.assertRaises(subprocess.TimeoutExpired):
+                self.scope["_bounded_exchange"](child, b"input", deadline)
+        self.assertLess(child.returncode, 0)
+
+    def test_cleanup_does_not_reap_the_original_leader_before_group_retirement(self):
+        child = mock.Mock(returncode=None, pid=4321)
+        sequence = []
+        child.poll.side_effect = AssertionError("early poll loses original group custody")
+        child.wait.side_effect = lambda **_: sequence.append("wait")
+        with mock.patch.object(os, "killpg", side_effect=lambda *_: sequence.append("killpg")):
+            self.scope["_retire_original_helper"](child, time.monotonic() + 1)
+        self.assertEqual(sequence, ["killpg", "wait"])
+        child.poll.assert_not_called()
+
+    def test_real_pinned_helper_completes_the_original_request_transport(self):
+        with tempfile.TemporaryDirectory(prefix="hepta-lease-transport-") as directory:
+            helper = Path(directory) / "helper.py"
+            helper.write_text('''import json,sys
+request=json.load(sys.stdin)
+result={"argv":sys.argv,"operation":request["operation"],"request":request}
+sys.stdout.buffer.write((json.dumps(result,sort_keys=True,separators=(",",":"),ensure_ascii=False)+"\\n").encode())
+''')
+            helper.chmod(0o600)
+            helper_pin = hashlib.sha256(helper.read_bytes()).hexdigest()
+            config = Path(directory) / "config.json"
+            config_raw = self.scope["_canonical"]({"helper": {"path": str(helper), "sha256": helper_pin}})
+            config.write_bytes(config_raw)
+            config.chmod(0o600)
+            value = dict(self.invocation(), config_path=str(config),
+                         config_sha256=hashlib.sha256(config_raw).hexdigest(),
+                         config_json=config_raw.decode(), helper_path=str(helper),
+                         helper_sha256=helper_pin)
+            observed = self.scope["run"](value)
+            result = self.scope["_loads"](observed["result_json"])
+            self.assertEqual(result["request"], self.request)
+            self.assertEqual(result["argv"], [str(helper), "--config", str(config),
+                                              "--config-sha256", value["config_sha256"]])
+            self.assertEqual(observed["child_exit_code"], 0)
+            self.assertTrue(observed["child_reaped"])
+            self.assertFalse(observed["worker_process_started"])
+            self.assertFalse(observed["process_launch_authorized"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
