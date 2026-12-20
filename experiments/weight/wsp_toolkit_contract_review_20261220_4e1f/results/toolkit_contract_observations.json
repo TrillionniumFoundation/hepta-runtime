@@ -1,0 +1,56 @@
+{
+  "scope": "Controlled numerical contracts, not HeptaTrader performance",
+  "upstream_commit": "ca2afba7a241038b22952af3921e6131fb4e285f",
+  "budget_check": {
+    "n_tensors": 1,
+    "total_nnz": 4,
+    "l0_fraction": 0.25,
+    "max_rank": 4,
+    "within_l0_budget": false,
+    "within_rank_budget": false,
+    "ok": true,
+    "warnings": [
+      "exceeds_both_l0_and_rank_budget"
+    ],
+    "tensors": [
+      {
+        "name": "W",
+        "shape": [
+          4,
+          4
+        ],
+        "dtype": "float32",
+        "nnz": 4,
+        "frobenius_norm": 2.0,
+        "rel_norm_to_base": 1.0,
+        "rank": 4,
+        "nonfinite": false
+      }
+    ],
+    "tensors_truncated": false
+  },
+  "full_rank_background": {
+    "background_rank": 4,
+    "input_dim": 4,
+    "exact_protected_nonzero_edit_feasible": false,
+    "returned_delta": [
+      [
+        0.9975062012672424,
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "diagnostics": {
+      "edit_rel_err": 0.002493775536221765,
+      "bg_mean_output_norm": 0.24937655611594456,
+      "delta_frobenius_norm": 0.9975062244637782
+    },
+    "background_max_absolute_output_drift": 0.9975062012672424,
+    "requested_output_delta": 1.0,
+    "achieved_edit_delta": 0.9975062012672424
+  },
+  "gradient_updates": 0,
+  "optimizer_steps": 0,
+  "environment_rollouts": 0
+}

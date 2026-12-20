@@ -1,0 +1,141 @@
+{
+  "source_commit": "ca2afba7a241038b22952af3921e6131fb4e285f",
+  "environment": {
+    "python": "3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0"
+  },
+  "contract_observations": {
+    "scope": "Controlled numerical contracts, not HeptaTrader performance",
+    "upstream_commit": "ca2afba7a241038b22952af3921e6131fb4e285f",
+    "budget_check": {
+      "n_tensors": 1,
+      "total_nnz": 4,
+      "l0_fraction": 0.25,
+      "max_rank": 4,
+      "within_l0_budget": false,
+      "within_rank_budget": false,
+      "ok": true,
+      "warnings": [
+        "exceeds_both_l0_and_rank_budget"
+      ],
+      "tensors": [
+        {
+          "name": "W",
+          "shape": [
+            4,
+            4
+          ],
+          "dtype": "float32",
+          "nnz": 4,
+          "frobenius_norm": 2.0,
+          "rel_norm_to_base": 1.0,
+          "rank": 4,
+          "nonfinite": false
+        }
+      ],
+      "tensors_truncated": false
+    },
+    "full_rank_background": {
+      "background_rank": 4,
+      "input_dim": 4,
+      "exact_protected_nonzero_edit_feasible": false,
+      "returned_delta": [
+        [
+          0.9975062012672424,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "diagnostics": {
+        "edit_rel_err": 0.002493775536221765,
+        "bg_mean_output_norm": 0.24937655611594456,
+        "delta_frobenius_norm": 0.9975062244637782
+      },
+      "background_max_absolute_output_drift": 0.9975062012672424,
+      "requested_output_delta": 1.0,
+      "achieved_edit_delta": 0.9975062012672424
+    },
+    "gradient_updates": 0,
+    "optimizer_steps": 0,
+    "environment_rollouts": 0
+  },
+  "film_folding": {
+    "source": "https://arxiv.org/html/2612.24990v1 (Equation 6)",
+    "scope": "Only the FiLM algebraic folding identity on synthetic arrays",
+    "official_code_used": false,
+    "official_benchmark_reproduced": false,
+    "seed": 20261220,
+    "rows": [
+      {
+        "dtype": "float32",
+        "weight_scale": 0.01,
+        "probes": 1024,
+        "max_abs_error": 2.9802322387695312e-08,
+        "relative_to_max_output": 2.9802322387695312e-08,
+        "acceptance_abs_tolerance": 2e-05
+      },
+      {
+        "dtype": "float32",
+        "weight_scale": 0.3,
+        "probes": 1024,
+        "max_abs_error": 4.291534423828125e-06,
+        "relative_to_max_output": 4.770009234737879e-07,
+        "acceptance_abs_tolerance": 0.0001799382019042969
+      },
+      {
+        "dtype": "float32",
+        "weight_scale": 3.0,
+        "probes": 1024,
+        "max_abs_error": 0.000202178955078125,
+        "relative_to_max_output": 2.0744382010377984e-06,
+        "acceptance_abs_tolerance": 0.0019492405700683596
+      },
+      {
+        "dtype": "float64",
+        "weight_scale": 0.01,
+        "probes": 1024,
+        "max_abs_error": 5.551115123125783e-17,
+        "relative_to_max_output": 5.551115123125783e-17,
+        "acceptance_abs_tolerance": 1e-12
+      },
+      {
+        "dtype": "float64",
+        "weight_scale": 0.3,
+        "probes": 1024,
+        "max_abs_error": 4.440892098500626e-15,
+        "relative_to_max_output": 7.065227834712012e-16,
+        "acceptance_abs_tolerance": 6.285561063837431e-12
+      },
+      {
+        "dtype": "float64",
+        "weight_scale": 3.0,
+        "probes": 1024,
+        "max_abs_error": 3.481659405224491e-13,
+        "relative_to_max_output": 2.8904288451947896e-15,
+        "acceptance_abs_tolerance": 1.2045476957554572e-10
+      }
+    ],
+    "max_abs_error_all": 0.000202178955078125,
+    "gradient_updates": 0,
+    "optimizer_steps": 0,
+    "environment_rollouts": 0,
+    "condition": "Context gains and shifts must stay fixed for the compiled interval; regenerate at a refresh or reset boundary."
+  },
+  "upstream_tests": {
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+      "tests/test_wsp_toolkit_guard.py"
+    ],
+    "cwd": "/workspace/scratch/4e1fca64878e/upstream_reproduction/wsp-toolkit-ca2afba7a241038b22952af3921e6131fb4e285f",
+    "exit_code": 0,
+    "elapsed_seconds": 96.79203764300019,
+    "all_passed": true,
+    "stdout_sha256": "176d23e11c6f443abc3e84c2c03be39bbde89f928b09a8533fcd68788dbaca9b",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "test_source_sha256": "bac81eb75016da5e59f011510295dad17b052bdf003ca4085301c13de7e37562",
+    "guard_source_sha256": "f341612816c7ba42b70ddef473e5fe6ee220f1ff67ec47df3aaae9703c716bf9"
+  }
+}
