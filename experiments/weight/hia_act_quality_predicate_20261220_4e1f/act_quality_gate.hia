@@ -1,0 +1,43 @@
+hia-asm.v1 hepta.hia.program.v8 act_quality_gate_v1
+exports(act_quality_gate)
+fn act_quality_gate(c_wrong:u32,c_escalate:u32,b_wrong:u32,b_escalate:u32,n:u32,guards:u32) -> (u32) effects(trap) entry(entry)
+block entry(c_wrong:u32,c_escalate:u32,b_wrong:u32,b_escalate:u32,n:u32,guards:u32)
+  zero:u32 = const() {"value":0}
+  cap:u32 = const() {"value":1000000}
+  nonempty:bool = compare.gt(n,zero)
+  bounded:bool = compare.le(n,cap)
+  valid_n:bool = bool.and(nonempty,bounded)
+  branch valid_n counts(c_wrong,c_escalate,b_wrong,b_escalate,n,guards) invalid()
+block counts(cw:u32,ce:u32,bw:u32,be:u32,rows:u32,g:u32)
+  cw_ok:bool = compare.le(cw,rows)
+  bw_ok:bool = compare.le(bw,rows)
+  wrong_ok:bool = bool.and(cw_ok,bw_ok)
+  branch wrong_ok capacity(cw,ce,bw,be,rows,g) invalid()
+block capacity(wc:u32,ec:u32,wb:u32,eb:u32,total:u32,flags:u32)
+  c_left:u32 = int.sub.checked(total,wc)
+  b_left:u32 = int.sub.checked(total,wb)
+  c_ok:bool = compare.le(ec,c_left)
+  b_ok:bool = compare.le(eb,b_left)
+  counts_ok:bool = bool.and(c_ok,b_ok)
+  branch counts_ok costs(wc,ec,wb,eb,flags) invalid()
+block costs(wrong_c:u32,escalate_c:u32,wrong_b:u32,escalate_b:u32,guard_bits:u32)
+  c2:u32 = int.add.checked(wrong_c,wrong_c)
+  c3:u32 = int.add.checked(c2,wrong_c)
+  c6:u32 = int.add.checked(c3,c3)
+  c_cost2:u32 = int.add.checked(c6,escalate_c)
+  b2:u32 = int.add.checked(wrong_b,wrong_b)
+  b3:u32 = int.add.checked(b2,wrong_b)
+  b6:u32 = int.add.checked(b3,b3)
+  b_cost2:u32 = int.add.checked(b6,escalate_b)
+  strict_gain:bool = compare.lt(c_cost2,b_cost2)
+  all_guards:u32 = const() {"value":7}
+  guards_ok:bool = compare.eq(guard_bits,all_guards)
+  accept:bool = bool.and(strict_gain,guards_ok)
+  rejected:u32 = const() {"value":0}
+  accepted:u32 = const() {"value":1}
+  decision:u32 = select(accept,accepted,rejected)
+  ret(decision)
+block invalid()
+  invalid_code:u32 = const() {"value":2}
+  ret(invalid_code)
+end

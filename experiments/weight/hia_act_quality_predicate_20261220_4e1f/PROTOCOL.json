@@ -1,0 +1,55 @@
+{
+  "actual_cached_case": [
+    0,
+    40,
+    0,
+    40,
+    40,
+    7
+  ],
+  "actual_cached_expected": 0,
+  "budget": {
+    "maximum_emission_attempts": 1,
+    "maximum_model_calls": 0,
+    "maximum_native_refinement_attempts": 1,
+    "maximum_native_workload_cases": 20,
+    "maximum_optimizer_calls": 0,
+    "memory_bytes": 268435456,
+    "native_wall_ms": 30000,
+    "source_candidates": 1,
+    "total_wall_ms": 300000
+  },
+  "files": {
+    "COST_POLICY.json": {
+      "bytes": 227,
+      "sha256": "de8887275441b852281fee8b152197a4b7ed1894a199003b51f984169879f62b"
+    },
+    "OBJECTIVE.json": {
+      "bytes": 264,
+      "sha256": "c9b71bde9a9f384e812724344472542c1a9fb4b26a0db09ae04c23632bbdfd97"
+    },
+    "WORKLOAD.json": {
+      "bytes": 5134,
+      "sha256": "9f526d91d5bfd68f43ef7a79bd0b1e417ba5cbd53ae9a6073c1ce561d79887ef"
+    },
+    "act_quality_gate.hia": {
+      "bytes": 1914,
+      "sha256": "c957573d4e6d918c57600c3e40fa69f95e10ca1d36d15cca392e4e84adac64a4"
+    }
+  },
+  "input_status": "Original frozen four-arm results already exposed; this is a new software functional-qualification event, not blind data or a new model benchmark.",
+  "schema": "hepta.act-native-quality-predicate.protocol.v1",
+  "scope": "Pure integer quality predicate only. Original data/source/graph authentication, full model evaluation and rollback journal remain separate. No live model adoption.",
+  "semantics": {
+    "cost_twice": "6 * incorrect_accept_count + escalation_count",
+    "guards": "exact bitset 7: immutable identity, original full budget, anchor preservation; external producer must establish each fact",
+    "n": "same positive labeled-row count, capped at 1000000",
+    "return_codes": {
+      "0": "REJECT",
+      "1": "ALLOW_RESEARCH_ARTIFACT_ONLY",
+      "2": "INVALID_COUNTS"
+    },
+    "strict_improvement": "candidate cost_twice < baseline cost_twice; same n; all guards"
+  },
+  "source_sha256": "c957573d4e6d918c57600c3e40fa69f95e10ca1d36d15cca392e4e84adac64a4"
+}
