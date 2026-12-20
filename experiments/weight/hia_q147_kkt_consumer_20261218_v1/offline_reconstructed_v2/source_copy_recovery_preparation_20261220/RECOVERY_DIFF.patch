@@ -1,0 +1,91 @@
+--- original_attempt/prepare_source_once.py
++++ known_copy_reconciliation/reconcile_source_copy_once.py
+@@ -1,4 +1,4 @@
+-"""One create-only source-copy/rustfmt preparation. No compiler, tests or model."""
++"""Reconcile a known stopped source copy; preserve its records and use its unused formatter budget."""
+ import base64,difflib,hashlib,json,os,resource,signal,stat,subprocess,sys,time,traceback,zipfile
+ from pathlib import Path
+ START=time.monotonic()
+@@ -30,7 +30,7 @@
+     b=read(p,8<<20);return {'path':rel,'bytes':len(b),'sha256':sha(b)}
+ def main():
+     raw=base64.b64decode(sys.argv[1],validate=True);need(sha(raw)==sys.argv[2],'exact preparation protocol')
+-    p=json.loads(raw);need(p['schema']=='hepta.q147-kkt-consumer.source-preparation.v2','schema')
++    p=json.loads(raw);need(p['schema']=='hepta.q147-kkt-consumer.source-copy-recovery.v1','schema')
+     driver=sys.orig_argv[sys.orig_argv.index('-c')+1].encode()
+     need(sha(driver)==p['driver_sha256'],'actual -c driver bytes')
+     need(len(raw)<=32768 and len(sys.argv)>=4 and len(sys.argv)<=20 and all(len(a)<=60000 for a in sys.argv[3:]),'bounded exact source packet arguments')
+@@ -40,10 +40,21 @@
+     packet=json.loads(packet_raw)
+     resource.setrlimit(resource.RLIMIT_CPU,(30,30));resource.setrlimit(resource.RLIMIT_AS,(512<<20,512<<20))
+     resource.setrlimit(resource.RLIMIT_FSIZE,(16<<20,16<<20));os.sched_setaffinity(0,{0});signal.setitimer(signal.ITIMER_REAL,max(.001,95-(time.monotonic()-START)));os.umask(0o077)
+-    root=Path(p['root']);need(root.is_absolute() and str(root)=='/home/qian-qi/.local/state/hepta-research/wsp601614-q147-kkt-consumer-20261218-v2','fixed preparation root');fs=os.statvfs(root.parent);need(fs.f_bavail*fs.f_frsize>=64*1024*1024,'minimum preparation free bytes');root.mkdir(mode=0o700,exist_ok=False)
+-    write(root/'CLAIM.json',{'protocol_sha256':sha(raw),'pid':os.getpid(),'new_compile_native_tests_Actor':0,'automatic_retry':False})
+-    write(root/'PREPARE_DRIVER.py',driver);write(root/'PROTOCOL_FROZEN.json',raw);write(root/'SOURCE_PACKET_FROZEN.json',packet_raw)
+-    result={'passed':False,'formatter_invocations':0,'new_compile':0,'new_tests':0,'new_native':0,'new_Actor':0,'protocol_sha256':sha(raw),'automatic_retry':False}
++    root=Path(p['root']);need(str(root)=='/home/qian-qi/.local/state/hepta-research/wsp601614-q147-kkt-consumer-20261218-v2' and root.resolve()==root and root.is_dir(),'same exclusive original root')
++    fs=os.statvfs(root.parent);need(fs.f_bavail*fs.f_frsize>=64*1024*1024,'minimum preparation free bytes')
++    original_attempt=p['original_attempt']
++    need(original_attempt['terminal_exit_code']==-14 and original_attempt['formatter_invocations']==0,'known terminated unformatted attempt')
++    read(root/'CLAIM.json',4096,original_attempt['claim_sha256'])
++    read(root/'PROTOCOL_FROZEN.json',32768,original_attempt['protocol_sha256'])
++    read(root/'PREPARE_DRIVER.py',32768,original_attempt['driver_sha256'])
++    need(read(root/'SOURCE_PACKET_FROZEN.json',1048576)==packet_raw,'same original nine-source packet')
++    for name in ('FORMAT_INTENT.json','rustfmt.stdout','rustfmt.stderr','UNFORMATTED_SOURCE_MANIFEST.json','BUILD_SOURCE_MANIFEST_FROZEN.json','PREPARATION_RESULT.json','unformatted','formatted'):
++        need(not os.path.lexists(root/name),'no formatter or later preparation marker '+name)
++    recovery=root/'source-copy-reconciliation-v1';recovery.mkdir(mode=0o700,exist_ok=False)
++    write(recovery/'CLAIM.json',{'protocol_sha256':sha(raw),'pid':os.getpid(),'original_attempt':original_attempt,'automatic_retry':False})
++    write(recovery/'DRIVER.py',driver);write(recovery/'PROTOCOL_FROZEN.json',raw)
++    result={'passed':False,'formatter_invocations':0,'new_compile':0,'new_tests':0,'new_native':0,'new_Actor':0,'protocol_sha256':sha(raw),'automatic_retry':False,
++        'original_attempt_retained':True,'original_terminal_exit_code':-14,'original_formatter_invocations':0,'known_copy_failure_reconciliation':True}
+     child=None
+     child_bootstrap="import os,sys,ctypes,signal; p=int(sys.argv[1]); c=ctypes.CDLL(None,use_errno=True); r=c.prctl(1,signal.SIGKILL,0,0,0); assert r==0 and os.getppid()==p; os.execv(sys.argv[2],sys.argv[2:])"
+     try:
+@@ -51,11 +62,24 @@
+         mraw=read(p['base_manifest_path'],262144,p['base_manifest_sha256']);m=json.loads(mraw);files=m['all_source_files']
+         need(len(files)==678 and len({x['path'] for x in files})==678 and sum(x['bytes'] for x in files)==17953554,'complete original678 closure')
+         read(p['rustfmt']['path'],8<<20,p['rustfmt']['sha256'],expected_links=p['rustfmt']['link_count'])
+-        write(root/'BASE_QUALIFIED_SOURCE_MANIFEST.json',mraw)
+-        dst=root/'runtime';dst.mkdir(mode=0o700)
+-        for f in files:
++        need(read(root/'BASE_QUALIFIED_SOURCE_MANIFEST.json',262144)==mraw,'same original retained baseline manifest')
++        dst=root/'runtime';need(dst.is_dir() and dst.resolve()==dst,'same existing partial source copy')
++        prefix=files[:532];need(p['copied_prefix_count']==len(prefix)==532,'exact observed copied prefix')
++        actual=[]
++        for directory,dirs,names in os.walk(dst,followlinks=False):
++            for name in dirs:need(not (Path(directory)/name).is_symlink(),'no linked source directory')
++            actual.extend(str((Path(directory)/name).relative_to(dst)) for name in names)
++        need(set(actual)=={f['path'] for f in prefix} and len(actual)==532,'same complete observed prefix without extra or missing files')
++        observed=[pin(dst/f['path'],f['path']) for f in sorted(prefix,key=lambda x:x['path'])]
++        need(sha(enc(observed))==p['partial_manifest_sha256'],'exact full present532 source readback')
++        write(recovery/'PRESENT532_READBACK.json',observed)
++        copied=0
++        for index,f in enumerate(files):
+             relative=safe(f['path']);b=read(base/relative,8<<20,f['sha256']);need(len(b)==f['bytes'],'base source extent')
+-            write(dst/relative,b)
++            if index<532:need(read(dst/relative,8<<20)==b,'preserved original copied prefix')
++            else:write(dst/relative,b);copied+=1
++        need(copied==146,'only remaining146 baseline source files copied')
++        result['newly_copied_baseline_files']=copied
+         overlay=packet['source_files'];need(len(overlay)==9,'nine explicit Rust/JSON payload files')
+         expected_new={'src/mcp/weight_q147_kkt.rs','src/mcp/weight_q147_kkt_data.rs','src/mcp/weight_q147_kkt_kernel.rs','src/mcp/weight_q147_kkt_tests.rs','src/mcp/weight_q147_kkt_problem.json','src/mcp/weight_q147_kkt_witness.json'}
+         expected_override={'src/mcp/weight_artifact_cohort.rs','src/mcp/runtime/config.rs','src/mcp/server.rs'}
+@@ -97,7 +121,8 @@
+         need(all(f==old[f['path']] for f in after if f['path'] not in modified),'all unchanged original source pins')
+         manifest={'schema':'hepta.q147-kkt-consumer.build-source-closure.v2','all_source_files':after,
+             'base_git_commit':m['base_git_commit'],'base_manifest_sha256':p['base_manifest_sha256'],
+-            'unformatted_review_git_commit':p['review_commit'],'formatter_invocations':1,'new_compile':0,'new_tests':0,'new_native':0,'new_Actor':0}
++            'unformatted_review_git_commit':p['review_commit'],'formatter_invocations':1,'new_compile':0,'new_tests':0,'new_native':0,'new_Actor':0,
++            'original_source_copy_failure':p['original_attempt'],'source_copy_recovery_protocol_sha256':sha(raw)}
+         mp=write(root/'BUILD_SOURCE_MANIFEST_FROZEN.json',manifest)
+         diffs=[]
+         for path in modified:
+@@ -105,6 +130,8 @@
+             original=read(base/path,262144) if path in old else b''
+             diffs.extend(difflib.unified_diff(original.decode().splitlines(True),new.decode().splitlines(True),fromfile='a/'+path,tofile='b/'+path))
+         write(root/'SOURCE_DIFF.patch',''.join(diffs).encode())
++        need(sha(read(root/'CLAIM.json',4096))==original_attempt['claim_sha256'],'original failure claim retained unchanged')
++        need(sha(read(root/'PROTOCOL_FROZEN.json',32768))==original_attempt['protocol_sha256'],'original failed protocol retained unchanged')
+         write(root/'DESIGN_AND_VALIDATION_ZH.md',packet['design'].encode())
+         write(root/'VALIDATION_PROTOCOL_DRAFT.json',packet['validation'])
+         result.update(passed=True,all_original_source_files_verified=678,new_full_source_files=684,
