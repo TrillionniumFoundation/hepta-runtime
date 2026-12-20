@@ -1,0 +1,87 @@
+{
+  "is_exact_executed_protocol": false,
+  "omitted_fields": [
+    "requested_account"
+  ],
+  "original_execution_protocol_sha256": "ee9b60375ad19e84408b7dd55b103bcdc2e5e82524a507e543dddfae818c3c9f",
+  "projection": {
+    "accelerator": "cpu",
+    "approval": "FROZEN_PUBLIC_TWO_TENSOR_REBUILD",
+    "archive_format": "Two complete ZIP_STORED archives: source/input/receipt files, and the two actual rebuilt BF16 output files. No omitted bytes or aliases. Each archive at most 32 MiB; total at most 64 MiB.",
+    "artifacts": [
+      "WSP_PUBLIC_REBUILD_EVIDENCE.zip",
+      "WSP_PUBLIC_REBUILD_TENSOR_OUTPUTS.zip",
+      "WSP_PUBLIC_REBUILD_RESULT.json",
+      "WSP_PUBLIC_REBUILD_LAUNCH.json"
+    ],
+    "automatic_HTTP_retries": 0,
+    "base_model_revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "benchmark_accuracy": false,
+    "cloud_provider": "colab",
+    "edited_model_revision": "d1671a178705bcab7644806d23c535517f35723b",
+    "event_key": "wsp4e1f-public-qwen-p50c-byte-rebuild-20261220-v2",
+    "expected_changed_entries": 130188,
+    "full_checkpoint_download_allowed": false,
+    "gradient_training": false,
+    "independent_byte_scatter_calls": 2,
+    "model_filename": "model.safetensors-00001-of-00001.safetensors",
+    "model_forward": false,
+    "predecessor_event": "wsp4e1f-public-qwen-p50c-byte-rebuild-20261220-v1",
+    "predecessor_status": "FAILED_BEFORE_WORKER_OUTPUT_START_PRESERVED_NO_RETRY",
+    "private_Hepta_inputs": false,
+    "provider_wall_seconds": 300,
+    "public_HTTP_application_body_bytes": 30272051,
+    "public_HTTP_application_body_limit": 33554432,
+    "public_HTTP_requests": 7,
+    "published_diff_bytes": 387619,
+    "published_diff_git_blob": "f79a64f0be403a092a949f08e2a1c850e995e0e8",
+    "published_original_rebuild_calls": 2,
+    "resource_ceiling_rule": "Each installed soft/hard limit is the minimum of requested and inherited; never raise either inherited limit.",
+    "resources": {
+      "AS_bytes": 2147483648,
+      "CORE": 0,
+      "CPU_seconds": [
+        60,
+        61
+      ],
+      "NOFILE": 128,
+      "affinity_count": 1,
+      "file_bytes": 33554432,
+      "nice": 15,
+      "parent_wait_seconds": 250,
+      "worker_wall_seconds": 240
+    },
+    "schema": "hepta.public-wsp.two-tensor-rebuild-protocol.v1",
+    "scope": "Fixed published p50c sparse edit; verify only two complete named BF16 tensors, not whole model or agent search.",
+    "source_commit": "4d09ba6d6a7e891dd8063974dfe81b3d78e3494f",
+    "source_network_policy": "Current Colab public-source provider_default network; no Kaggle network override, no private-input profile.",
+    "sources": {
+      "LICENSE.original": {
+        "bytes": 1819,
+        "sha256": "395f7febedfda6b5498ca36cfe3344d3986659ce4385dd8b03d2d75604250a8e"
+      },
+      "apply_edit.py": {
+        "bytes": 3005,
+        "sha256": "d2b627a6cf344f309cca4bcab4ff6ccc6ad1c8f29cabda78d11f99c19d1b1c5d"
+      },
+      "colab_launcher_template.py": {
+        "bytes": 6354,
+        "sha256": "a07f1d273a2cda5c7e2b5623c39dc51d757841c38c840b86726321b82e78d6d1"
+      },
+      "p50c_manifest.json": {
+        "bytes": 1326,
+        "sha256": "83185c1db46e3dafb34af645f8c5ce033c09cc99d4512b9e1b8e3aba9d269225"
+      },
+      "public_rebuild_worker.py": {
+        "bytes": 15013,
+        "sha256": "c0225af953daa655a4c996506c74afd2c0e6106fd0d43088c333cd55a0a29023"
+      },
+      "st_numpy.py": {
+        "bytes": 2230,
+        "sha256": "3c4e532fb8edf374e1a4636aa806a04d062f824943eaf4bca0d3af5b0e7dca40"
+      }
+    },
+    "wire_transfer_bytes_measured": false
+  },
+  "schema": "hepta.public-wsp.execution-protocol-public-view.v1"
+}
