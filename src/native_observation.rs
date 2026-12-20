@@ -31,6 +31,7 @@ mod pages;
 #[derive(Clone, Debug)]
 pub struct NativeOutputObservationTiming {
 	pub initial_observation: Duration,
+	/// Actual read attempts, including the single eligible connection retry.
 	pub page_reads: usize,
 	pub read_windows: usize,
 	pub output_read: Duration,
@@ -201,7 +202,7 @@ where
 		failure.output_read = output_read;
 		failure.final_observation = final_started.elapsed();
 		failure.elapsed = initial_started.elapsed();
-		failure.page_reads_attempted = streams.page_reads;
+		failure.page_reads_attempted = streams.read_attempts;
 		failure.validated_page_reads = streams.page_reads;
 		failure.read_windows = streams.read_windows;
 		failure.retained_stdout_bytes = streams.stdout.len();
@@ -274,7 +275,7 @@ where
 		stderr: streams.stderr,
 		timing: NativeOutputObservationTiming {
 			initial_observation,
-			page_reads: streams.page_reads,
+			page_reads: streams.read_attempts,
 			read_windows: streams.read_windows,
 			output_read,
 			final_observation: final_started.elapsed(),

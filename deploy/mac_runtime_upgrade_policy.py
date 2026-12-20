@@ -19,6 +19,10 @@ PIPELINE = (
     "complete_pipeline_source_cold_report", "complete_pipeline_source_cold_report_sha256",
 )
 PROFILE = "hepta.hia.agent.complete-pipeline-source-object.v1"
+LEGACY_CATALOG = "61325aadc2fa6740c84037227c9410f5e299267d908cfbbd0be6b05eedfbfbf8"
+LEGACY_FIELDS = {"host", "python_executable", "working_directory", "state_root",
+                 "artifact_roots", "worker_sha256", "backend_sha256", "catalog_sha256",
+                 "timeout_seconds", "memory_max_bytes"}
 HIA_TOOLS = {"hia_describe", "hia_artifact", "hia_read", "hia_context", "hia_inspect",
              "hia_candidate", "hia_verify", "hia_emit", "hia_evaluate", "hia_adopt",
              "hia_rollback", "hia_slot_status"}
@@ -58,10 +62,68 @@ def value(ref, cap=16 * 1024 * 1024):
     raw, meta = reference(ref, cap)
     return P.decode(raw), meta
 
+def legacy_observation_delta(old, new, installed):
+    """Bind one ordinary predecessor without adding execution authority.
+
+    Paths are identity data and are never opened here. A first selector must
+    equal the actual before configuration's Worker profile. A supplied digest
+    or a self-described historical receipt cannot replace that original input.
+    """
+    name = "hia_legacy_observation"
+    if name not in old and name not in new:
+        return
+    require(name in new, "retained predecessor observation cannot be removed")
+    selected = new[name]
+    require(type(selected) is dict and set(selected) == {"schema", "profile", "profile_sha256"}
+            and selected["schema"] == "hepta.hia.legacy-observation-profile.v1",
+            "closed ordinary predecessor observation selector required")
+    profile = selected["profile"]
+    require(type(profile) is dict and set(profile) == LEGACY_FIELDS
+            and profile["catalog_sha256"] == LEGACY_CATALOG,
+            "fixed ten-field ordinary predecessor profile required")
+    for key in PINS:
+        require(type(profile[key]) is str and HASH.fullmatch(profile[key]),
+                "ordinary predecessor source pin differs")
+    require(type(selected["profile_sha256"]) is str
+            and HASH.fullmatch(selected["profile_sha256"])
+            and selected["profile_sha256"] == sha(canonical(profile)),
+            "complete ordinary predecessor profile digest differs")
+    require(type(profile["timeout_seconds"]) is int and 1 <= profile["timeout_seconds"] <= 3600
+            and type(profile["memory_max_bytes"]) is int
+            and 64 * 1024 * 1024 <= profile["memory_max_bytes"] <= 16 * 1024 * 1024 * 1024
+            and type(profile["artifact_roots"]) is list and len(profile["artifact_roots"]) <= 32,
+            "ordinary predecessor original resource bounds differ")
+    for path in [profile["python_executable"], profile["working_directory"], profile["state_root"],
+                 *profile["artifact_roots"]]:
+        require(type(path) is str, "ordinary predecessor path must be a string")
+        P.absolute(path)
+    state, source = profile["state_root"], profile["working_directory"]
+    require(state != source and not state.startswith(source + "/") and not source.startswith(state + "/"),
+            "ordinary predecessor source and state roots overlap")
+    host = profile["host"]
+    require(type(host) is str and re.fullmatch(r"[A-Za-z0-9_.@-]{1,128}", host),
+            "ordinary predecessor host name differs")
+    original_host = old.get("hosts", {}).get(host)
+    require(type(original_host) is dict and original_host.get("platform") == "linux"
+            and original_host.get("execution_mode") in {"operator", "isolated"}
+            and type(original_host.get("ssh_target")) is str and original_host["ssh_target"]
+            and type(original_host.get("remote_state_dir")) is str,
+            "original predecessor native host binding required")
+    P.absolute(original_host["remote_state_dir"])
+    same(new.get("hosts", {}).get(host), original_host, "preserved predecessor native host binding")
+    same(new.get("state_dir"), old.get("state_dir"), "preserved predecessor controller namespace")
+    if name in old:
+        same(selected, old[name], "retained predecessor observation selector")
+    else:
+        same(profile, installed, "actual before-configuration predecessor profile")
+
 def profile_delta(before, after):
     old, new = P.decode(before), P.decode(after)
     left, right = copy.deepcopy(old), copy.deepcopy(new)
     a, b = left.pop("hia_worker"), right.pop("hia_worker")
+    legacy_observation_delta(old, new, a)
+    left.pop("hia_legacy_observation", None)
+    right.pop("hia_legacy_observation", None)
     same(left, right, "non-HIA policy")
     fixed = {"timeout_seconds", "memory_max_bytes"}
     mutable = {"host", "state_root", "artifact_roots", "working_directory", "python_executable", *PINS, *PIPELINE}
