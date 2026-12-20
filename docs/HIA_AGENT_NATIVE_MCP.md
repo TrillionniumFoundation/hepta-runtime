@@ -401,6 +401,55 @@ MCP delivery requires its own source-bound integration qualification after
 the exact Core installation is built. Passing a local worker call does not
 establish that qualification or replace the hosted protocol and persistence.
 
+## Current v9 module producer with native Core admission
+
+The distinct operator profile
+`module-built-classic-v9-native-core-object-development-v1` composes the
+current v9 module producer with the existing HIA primitive Core admission
+owner. `selfhost_compiler_manifest` and `selfhost_compiler_sha256` identify
+its outer `module-core-manifest.json`, whose schema is
+`hepta.audit.current-v9-module-native-core-installation.v1`. The outer
+manifest retains the original module installation and its source-built
+Core image. It selects exactly one internal helper bundle.
+
+Discover the actual installation using the same worker command as above,
+with this new profile and the exact outer composition path and digest.
+The returned `native_helpers_sha256` is the hash of the selected internal
+`core-helpers.json`. Configure it as the additional operator reply pin
+`hia_worker.selfhost_module_native_helpers_sha256`, alongside the returned
+worker, backend and catalog identities. This field is mandatory only for
+the native Core composition and is refused for every other profile.
+
+The reply pin does not select another helper. Runtime forwards no extra
+helper CLI argument; the pinned outer composition determines the only
+helper that the worker can select. Separate `native_helpers_manifest` or
+`native_helpers_sha256` operator fields remain refused, including partial
+selections. Runtime requires the actual internal helper digest in every
+worker terminal report, every verification checker installation, and the
+proof native-selection identity. Omitted, changed or foreign values refuse
+the report instead of discarding the helper field.
+
+Omitting this new selection and reply pin preserves existing serialized
+profile bytes and command arguments. Changing the reply pin changes the
+original profile and request digests while keeping the mutation key: the
+existing original-job rules detect conflicting reuse. Neither field can
+be supplied as a public tool argument, and the `c703-native-v1` contract
+continues to refuse current v9 module profiles.
+
+The worker records a completed HIA Core entry for the exact canonical
+program bytes; a selected manifest or an earlier observation is not a new
+admission execution. Durable replay retains the original observation.
+The HIA owner checks primitive declarations and bodies. Strict decoding,
+normalization, bounded source snapshots, `VerifiedProgram` custody,
+process ownership, artifact publication and the worker journal remain
+hosted responsibilities.
+
+Emission stays canonical object-only, with no linker, generated-target
+execution or adoption. Evaluation, adoption, rollback and slot observation
+remain refused. Actual source-bound Core, worker, Rust and ordinary MCP
+qualification is required for this composition; the earlier module-only
+profile's results do not qualify it.
+
 ## Explicit scalar shared producer
 
 The optional administrator field

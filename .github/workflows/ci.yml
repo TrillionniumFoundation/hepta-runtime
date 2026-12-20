@@ -46,6 +46,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  runtime-pending-native-v2-head-ci:
+    name: HIA full-string pending native exact-head candidate
+    uses: ./.github/workflows/hia-pending-native-v2.yml
+    with:
+      source_sha: ${{ github.event.pull_request.head.sha || github.sha }}
+      head_sha: ${{ github.event.pull_request.head.sha || github.sha }}
+
+  runtime-pending-native-v2-merge-ci:
+    name: HIA full-string pending native prospective-merge candidate
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/hia-pending-native-v2.yml
+    with:
+      source_sha: ${{ github.sha }}
+      head_sha: ${{ github.event.pull_request.head.sha }}
+      base_sha: ${{ github.event.pull_request.base.sha }}
+      prospective_merge: true
+
   runtime-pending-native-head-ci:
     name: HIA pending native exact-head candidate
     uses: ./.github/workflows/hia-pending-native.yml
@@ -107,7 +124,7 @@ jobs:
           set -euo pipefail
           /usr/bin/python3 -I -B hia/scripts/hia_native_compact_dispatch_registry.py --source hia
           /usr/bin/python3 -I -B scripts/test_hia_current_source_registry.py -v
-          /usr/bin/python3 -I -B hia/authoring/current_registry_source_v1/source_controls.py
+          /usr/bin/python3 -I -B hia/authoring/current_registry_source_v2/source_controls.py
 
       - name: Format
         run: cargo fmt --all -- --check
@@ -408,7 +425,7 @@ jobs:
           set -euo pipefail
           /usr/bin/python3 -I -B hia/scripts/hia_native_compact_dispatch_registry.py --source hia
           /usr/bin/python3 -I -B scripts/test_hia_current_source_registry.py -v
-          /usr/bin/python3 -I -B hia/authoring/current_registry_source_v1/source_controls.py
+          /usr/bin/python3 -I -B hia/authoring/current_registry_source_v2/source_controls.py
 
       - name: Format
         run: cargo fmt --all -- --check

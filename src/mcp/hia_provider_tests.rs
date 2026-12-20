@@ -6840,3 +6840,318 @@ mod scalar_call;
 #[cfg(not(hia_c703_native_contract))]
 #[path = "hia_scalar_equivalence_provider_tests.rs"]
 mod scalar_equivalence;
+
+// The module composition owns its sole helper; this pin only checks its reply.
+fn native_core_module_config() -> RuntimeConfig {
+	let mut config = current_v9_module_config();
+	let profile = config.hia_worker.as_mut().unwrap();
+	profile.selfhost_module_profile =
+		Some(SelfhostModuleProfile::CurrentV9NativeCoreObjectDevelopmentV1);
+	profile.selfhost_compiler_manifest = Some("/srv/hia-install/module-core-manifest.json".into());
+	profile.selfhost_module_native_helpers_sha256 = Some("e".repeat(64));
+	config
+}
+
+#[test]
+fn native_core_module_requires_its_own_reply_pin_and_preserves_prior_profile_shape() {
+	let selected = native_core_module_config();
+	let encoded = serde_json::to_value(&selected).unwrap();
+	assert_eq!(
+		encoded["hia_worker"]["selfhost_module_profile"],
+		"module-built-classic-v9-native-core-object-development-v1"
+	);
+	let decoded: RuntimeConfig = serde_json::from_value(encoded.clone()).unwrap();
+	assert_eq!(serde_json::to_value(&decoded).unwrap(), encoded);
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert!(decoded.validate().is_err());
+		return;
+	}
+	decoded.validate().unwrap();
+	for field in [
+		"selfhost_compiler_manifest",
+		"selfhost_compiler_sha256",
+		"selfhost_module_native_helpers_sha256",
+	] {
+		let mut missing = encoded.clone();
+		missing["hia_worker"].as_object_mut().unwrap().remove(field);
+		assert!(
+			serde_json::from_value::<RuntimeConfig>(missing)
+				.unwrap()
+				.validate()
+				.is_err(),
+			"{field}"
+		);
+	}
+	for digest in [
+		Value::Null,
+		json!(""),
+		json!("e".repeat(63)),
+		json!("E".repeat(64)),
+	] {
+		let mut invalid = encoded.clone();
+		invalid["hia_worker"]["selfhost_module_native_helpers_sha256"] = digest;
+		assert!(serde_json::from_value::<RuntimeConfig>(invalid)
+			.unwrap()
+			.validate()
+			.is_err());
+	}
+	for base in [
+		config(),
+		selfhost_config(),
+		current_v9_module_config(),
+		native_config(),
+	] {
+		let original = serde_json::to_value(&base).unwrap();
+		assert!(original["hia_worker"]
+			.get("selfhost_module_native_helpers_sha256")
+			.is_none());
+		let mut absent = original.clone();
+		absent["hia_worker"]["selfhost_module_native_helpers_sha256"] = Value::Null;
+		let restored: RuntimeConfig = serde_json::from_value(absent).unwrap();
+		assert_eq!(serde_json::to_value(restored).unwrap(), original);
+		let mut orphan = original;
+		orphan["hia_worker"]["selfhost_module_native_helpers_sha256"] = json!("e".repeat(64));
+		assert!(serde_json::from_value::<RuntimeConfig>(orphan)
+			.unwrap()
+			.validate()
+			.is_err());
+	}
+}
+
+#[test]
+fn native_core_module_refuses_separate_helpers_and_competing_capabilities() {
+	for (field, value) in [
+		(
+			"native_helpers_manifest",
+			json!("/srv/hia-install/helpers.json"),
+		),
+		("native_helpers_sha256", json!("e".repeat(64))),
+		(
+			"worker_release_manifest",
+			json!("/srv/hia-install/release.json"),
+		),
+		("worker_release_ledger_sha256", json!("f".repeat(64))),
+		(
+			"selfhost_delivery_profile",
+			json!(SELFHOST_SCALAR_SHARED_DELIVERY),
+		),
+		(
+			"selfhost_execution_profile",
+			json!(SELFHOST_SCALAR_SHARED_EXECUTION),
+		),
+		(
+			"scalar_call_execution_profile",
+			json!("scalar-call-loaded-execution-v1"),
+		),
+		(
+			"hosted_scalar_object_lowering_manifest",
+			json!("/srv/hia-install/arm.json"),
+		),
+		(
+			"typed_scalar_workspace_graph_manifest",
+			json!("/srv/hia-install/graph.json"),
+		),
+		("complete_pipeline_source_root", json!("/srv/hepta")),
+	] {
+		let mut invalid = serde_json::to_value(native_core_module_config()).unwrap();
+		invalid["hia_worker"][field] = value;
+		assert!(
+			serde_json::from_value::<RuntimeConfig>(invalid)
+				.unwrap()
+				.validate()
+				.is_err(),
+			"{field}"
+		);
+	}
+}
+
+#[test]
+fn native_core_module_reply_pin_binds_original_owner_without_selecting_another_helper() {
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert!(native_core_module_config().validate().is_err());
+		return;
+	}
+	let arguments = artifact_request("input");
+	let prepare = |config: &RuntimeConfig| {
+		prepare_request(
+			config,
+			"hia_artifact",
+			arguments.clone(),
+			Path::new("/controller"),
+		)
+		.unwrap()
+	};
+	let selected = prepare(&native_core_module_config());
+	let repeat = prepare(&native_core_module_config());
+	assert_eq!(
+		serde_json::to_value(&selected).unwrap(),
+		serde_json::to_value(&repeat).unwrap()
+	);
+	assert_eq!(
+		selected
+			.params
+			.args
+			.windows(2)
+			.filter(|pair| pair[0] == "--selfhost-module-profile"
+				&& pair[1] == "module-built-classic-v9-native-core-object-development-v1")
+			.count(),
+		1
+	);
+	assert!(!selected
+		.params
+		.args
+		.iter()
+		.any(|arg| arg.contains("native-helpers")));
+	assert!(!selected
+		.params
+		.env
+		.keys()
+		.any(|key| key.starts_with("HEPTA_HIA_")));
+	selected
+		.validate_frozen("hia_artifact", &arguments)
+		.unwrap();
+	let mut changed_config = native_core_module_config();
+	changed_config
+		.hia_worker
+		.as_mut()
+		.unwrap()
+		.selfhost_module_native_helpers_sha256 = Some("f".repeat(64));
+	let changed = prepare(&changed_config);
+	assert_eq!(
+		selected.params.idempotency_key,
+		changed.params.idempotency_key
+	);
+	assert_eq!(selected.params.args, changed.params.args);
+	assert_ne!(
+		selected.worker.profile_sha256,
+		changed.worker.profile_sha256
+	);
+	assert_ne!(
+		selected.worker.request_sha256,
+		changed.worker.request_sha256
+	);
+	assert_ne!(
+		super::super::runtime::jobs::request_digest(&selected.params).unwrap(),
+		super::super::runtime::jobs::request_digest(&changed.params).unwrap()
+	);
+	let mut forged = selected.clone();
+	forged.profile.selfhost_module_native_helpers_sha256 = Some("f".repeat(64));
+	assert!(forged.validate_frozen("hia_artifact", &arguments).is_err());
+	let mut report = rejected_report(&selected);
+	assert!(validate_report(&selected, &serde_json::to_vec(&report).unwrap(), 0).is_err());
+	report["native_helpers_sha256"] = json!("e".repeat(64));
+	validate_report(&selected, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	for digest in [
+		Value::Null,
+		json!("f".repeat(64)),
+		json!("e".repeat(63)),
+		json!("E".repeat(64)),
+	] {
+		let mut invalid = report.clone();
+		invalid["native_helpers_sha256"] = digest;
+		assert!(validate_report(&selected, &serde_json::to_vec(&invalid).unwrap(), 0).is_err());
+	}
+	for field in [
+		"selfhost_module_profile",
+		"selfhost_module_native_helpers_sha256",
+	] {
+		let mut caller = arguments.clone();
+		caller[field] = json!("e".repeat(64));
+		assert!(hia_contract::validate_input("hia_artifact", &caller).is_err());
+	}
+}
+
+#[test]
+fn native_core_module_verification_binds_the_actual_internal_helper_in_all_three_places() {
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert!(native_core_module_config().validate().is_err());
+		return;
+	}
+	let (old, old_report) = scoped_verification_report();
+	let request = prepare_request(
+		&native_core_module_config(),
+		"hia_verify",
+		old.worker.arguments,
+		Path::new("/controller"),
+	)
+	.unwrap();
+	let mut report = rejected_report(&request);
+	report["native_helpers_sha256"] = json!("e".repeat(64));
+	report["response"] = old_report["response"].clone();
+	let checker = &mut report["response"]["result"]["checks"][0]["checker"];
+	checker["installation"]["backend_sha256"] = json!(request.profile.backend_sha256);
+	checker["installation"]["native_helpers_sha256"] = json!("e".repeat(64));
+	checker["native_selection_sha256"] =
+		json!("ef5a5cc010aaf77cc9056e0835e5faeb7edcf0e4b87a3c1b69173ca3308f44c0");
+	hia_contract::validate_output("hia_verify", &report["response"]).unwrap();
+	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	for path in [
+		"/native_helpers_sha256",
+		"/response/result/checks/0/checker/installation/native_helpers_sha256",
+		"/response/result/checks/0/checker/native_selection_sha256",
+	] {
+		for value in [Value::Null, json!("f".repeat(64))] {
+			let mut invalid = report.clone();
+			*invalid.pointer_mut(path).unwrap() = value;
+			assert!(
+				validate_report(&request, &serde_json::to_vec(&invalid).unwrap(), 0).is_err(),
+				"{path}"
+			);
+		}
+	}
+}
+
+#[test]
+fn native_core_module_keeps_object_only_emission_and_effect_refusals() {
+	let config = native_core_module_config();
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert!(config.validate().is_err());
+		return;
+	}
+	let canonical =
+		json!({"kind":"canonical", "lowering_profile":{"id":"lowering", "sha256":"e".repeat(64)}});
+	let (request, mut report) = emission_report(&config, "object", canonical.clone());
+	report["native_helpers_sha256"] = json!("e".repeat(64));
+	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	for field in [
+		"linker_used",
+		"native_execution_observed",
+		"adopted",
+		"llvm_codegen_used",
+		"external_assembler_used",
+	] {
+		let mut invalid = report.clone();
+		invalid["response"]["result"][field] = json!(true);
+		assert!(
+			validate_report(&request, &serde_json::to_vec(&invalid).unwrap(), 0).is_err(),
+			"{field}"
+		);
+	}
+	let (shared, mut report) = emission_report(&config, "shared", canonical);
+	report["native_helpers_sha256"] = json!("e".repeat(64));
+	assert!(validate_report(&shared, &serde_json::to_vec(&report).unwrap(), 0).is_err());
+	for tool in [
+		"hia_evaluate",
+		"hia_adopt",
+		"hia_rollback",
+		"hia_slot_status",
+	] {
+		let error = validate_result_bindings(
+			tool,
+			&json!({}),
+			&json!({"status":"completed", "result":{}}),
+			config.hia_worker.as_ref().unwrap(),
+		)
+		.unwrap_err();
+		assert!(error
+			.to_string()
+			.contains("current v9 module delivery does not admit"));
+		validate_result_bindings(
+			tool,
+			&json!({}),
+			&json!({"status":"rejected"}),
+			config.hia_worker.as_ref().unwrap(),
+		)
+		.unwrap();
+	}
+}

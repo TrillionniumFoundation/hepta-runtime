@@ -10,6 +10,9 @@ fn main() -> ExitCode {
 	println!("cargo:rerun-if-env-changed=HEPTA_HIA_PENDING_VIEW_PROFILE");
 	println!("cargo:rerun-if-changed=src/mcp/runtime/request_pending_transition_x86_64.bin");
 	println!("cargo:rustc-check-cfg=cfg(hia_pending_view_native)");
+	println!("cargo:rustc-check-cfg=cfg(hia_pending_view_native_v2)");
+	println!("cargo:rerun-if-changed=src/mcp/runtime/request_pending_transition_v2_x86_64.bin");
+	println!("cargo:rerun-if-changed=src/mcp/runtime/request_pending_native_v2_pins.rs");
 	match env::var("HEPTA_HIA_PENDING_VIEW_PROFILE") {
 		Err(env::VarError::NotPresent) => {}
 		Ok(value) if value == "reference" => {}
@@ -21,9 +24,17 @@ fn main() -> ExitCode {
 		{
 			println!("cargo:rustc-cfg=hia_pending_view_native");
 		}
+		Ok(value)
+			if value == "native-pending-v2"
+				&& env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("x86_64")
+				&& env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux")
+				&& env::var("CARGO_CFG_TARGET_POINTER_WIDTH").as_deref() == Ok("64") =>
+		{
+			println!("cargo:rustc-cfg=hia_pending_view_native_v2");
+		}
 		_ => {
 			eprintln!(
-				"HEPTA_HIA_PENDING_VIEW_PROFILE must be absent, reference, or native-pending-v1 on Linux x86_64"
+				"HEPTA_HIA_PENDING_VIEW_PROFILE must be absent, reference, native-pending-v1, or native-pending-v2 on Linux x86_64"
 			);
 			return ExitCode::FAILURE;
 		}

@@ -68,11 +68,11 @@ class CurrentSourceRegistrationTests(legacy.CurrentSourceRegistrationTests):
                  ".github/scripts/hia_native_prepare.py")
         original = {name: (HIA / name).read_bytes() for name in paths}
         author = source_module("current_registry_source_author",
-                               HIA / "authoring/current_registry_source_v1/integrate_source.py")
+                               HIA / "authoring/current_registry_source_v2/integrate_source.py")
         result = author.generate(HIA)
         self.assertEqual(result["status"], "SOURCE_SUCCESSOR_REPLAY_PASS")
-        self.assertEqual(result["predecessor_source_count"], 3296)
-        self.assertEqual(result["current_source_count"], 3321)
+        self.assertEqual(result["predecessor_source_count"], 3321)
+        self.assertEqual(result["current_source_count"], 3343)
         self.assertTrue(result["whole_predecessor_binding_inverse_exact"])
         self.assertTrue(result["whole_predecessor_map_inverse_exact"])
         self.assertTrue(result["original_registration_unchanged"])
@@ -119,7 +119,7 @@ class CurrentSourceRegistrationTests(legacy.CurrentSourceRegistrationTests):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text()
         checker = "/usr/bin/python3 -I -B hia/" + legacy.public_source.REGISTRY_CHECK + " --source hia"
         suite = "/usr/bin/python3 -I -B scripts/test_hia_current_source_registry.py -v"
-        controls = "/usr/bin/python3 -I -B hia/authoring/current_registry_source_v1/source_controls.py"
+        controls = "/usr/bin/python3 -I -B hia/authoring/current_registry_source_v2/source_controls.py"
         for lane in ("runtime-head-ci", "runtime-merge-ci"):
             match = re.search(rf"^  {lane}:\n(.*?)(?=^  [a-zA-Z0-9_-]+:\n|\Z)",
                               workflow, re.MULTILINE | re.DOTALL)
@@ -131,11 +131,26 @@ class CurrentSourceRegistrationTests(legacy.CurrentSourceRegistrationTests):
             self.assertLess(source.index(checker), source.index("- name: Format"))
             self.assertNotIn("continue-on-error: true", source)
 
+
+    def test_both_native_pending_profiles_keep_the_current_complete_source_guard(self):
+        for profile, filename in (("native-pending-v1", "hia-pending-native.yml"),
+                                  ("native-pending-v2", "hia-pending-native-v2.yml")):
+            workflow = (ROOT / ".github/workflows" / filename).read_text()
+            self.assertIn("HEPTA_HIA_PENDING_VIEW_PROFILE: " + profile, workflow)
+            for command in (
+                "/usr/bin/python3 -I -B hia/scripts/hia_native_compact_dispatch_registry.py --source hia",
+                "/usr/bin/python3 -I -B scripts/test_hia_current_source_registry.py -v",
+                "/usr/bin/python3 -I -B hia/authoring/current_registry_source_v2/source_controls.py",
+            ):
+                self.assertEqual(workflow.count(command), 1)
+                self.assertLess(workflow.index(command), workflow.index("- name: Format"))
+            self.assertNotIn("continue-on-error:", workflow)
+
 if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(CurrentSourceRegistrationTests)
     expected = suite.countTestCases()
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    complete = expected == 19 and result.testsRun == expected
+    complete = expected == 20 and result.testsRun == expected
     raise SystemExit(0 if complete and result.wasSuccessful()
                      and not result.skipped and not result.expectedFailures
                      and not result.unexpectedSuccesses else 1)

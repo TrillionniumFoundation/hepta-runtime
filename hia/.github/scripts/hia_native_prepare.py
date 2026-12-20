@@ -66,6 +66,23 @@ NATIVE_PUBLIC_MAP_PIN = {'bytes': 103309, 'sha256': 'fb1791459187e1ef200a4cfc418
 # The frozen preceding graph remains accepted; independently mixing otherwise
 # reviewed members never supplies a historical admission input.
 NATIVE_PUBLIC_PROFILES = {
+    "public-current-registry-source-v2": {
+        "binding": {
+            "bytes": 690128,
+            "sha256": "0a8fc6a30be3fd15ba49f9a6e71948c0a9d07a1ea2cdd5103d1ba6039e665cf9",
+            "git_blob": "7918c3dedcaf7361d9cb03b8bf56ab13268ac3a3"
+        },
+        "map": {
+            "bytes": 973168,
+            "sha256": "56a097fab192278f1b4402280bde548074199395a17025ff929f7de8431e8793",
+            "git_blob": "8567ca998dc08862c4db6215cb952aaaab73f6b1"
+        },
+        "helper": {
+            "bytes": 21519,
+            "sha256": "2142d646b13bc441be42cfc82d28f37bdff5eb835e02b06e98d1ceead0350570",
+            "git_blob": "728db711071943039e30d37fa26dbddfb7c501ed"
+        }
+    },
     "public-current-registry-source-v1": {
         "binding": {
             "bytes": 686058,

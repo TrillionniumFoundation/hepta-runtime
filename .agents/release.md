@@ -43,6 +43,24 @@ native invocation. Database transactions, locks, cohort bounds and snapshot
 fences remain with their existing owner. Candidate CI does not install a
 service, qualify other platforms, or establish whole-runtime replacement.
 
+`hia-pending-native-v2.yml` adds separate exact-head and prospective-merge jobs
+with `HEPTA_HIA_PENDING_VIEW_PROFILE=native-pending-v2`. They preserve the same
+150-minute budget, both locked feature configurations, unfiltered isolated
+nextest with zero retries, Clippy, source/refusal controls, descriptor-relative
+and REA checks, and release binary/example build. The reference and v1 jobs
+remain required. All lanes use the current source successor; its controls also
+restore and execute the unchanged predecessor source controls.
+
+The v2 candidate carries complete original legacy strings into HIA, validates
+the pending key before row lookup and retains the original codec error order.
+It has no eligibility fallback to the Rust transition after a native call.
+Linked-consumer tests include 821 complete original Rust oracle responses and
+actual redb/legacy JSON cases. The separate component comparison does not
+qualify these new consumers or a new binary. A v2 qualification or binary driver
+must explicitly select `native-pending-v2`; a prior v1 result is not a v2 gate.
+Transactions, decoding, locks, bounded cohorts, deadlines and final snapshot
+fences retain their existing owner.
+
 Path-filtered REA workflows obtain public reference dependencies and run fixtures
 on GitHub-hosted runners. The cross-host preview transfers an artifact between
 two such runners. `cloud-compute.yml` runs offline unit tests when its paths

@@ -155,12 +155,17 @@ impl CompletePipelineSourceProfile {
 pub enum SelfhostModuleProfile {
 	#[serde(rename = "module-built-classic-v9-object-development-v1")]
 	CurrentV9ObjectDevelopmentV1,
+	#[serde(rename = "module-built-classic-v9-native-core-object-development-v1")]
+	CurrentV9NativeCoreObjectDevelopmentV1,
 }
 
 impl SelfhostModuleProfile {
 	fn as_str(self) -> &'static str {
 		match self {
 			Self::CurrentV9ObjectDevelopmentV1 => "module-built-classic-v9-object-development-v1",
+			Self::CurrentV9NativeCoreObjectDevelopmentV1 => {
+				"module-built-classic-v9-native-core-object-development-v1"
+			}
 		}
 	}
 }
@@ -223,6 +228,10 @@ pub struct HiaWorkerProfile {
 	/// its outer module manifest; omission preserves existing profile identities.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub selfhost_module_profile: Option<SelfhostModuleProfile>,
+	/// Expected internal Core helper identity from the pinned module composition.
+	/// This is a reply-binding pin, never a second helper selector or CLI override.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub selfhost_module_native_helpers_sha256: Option<String>,
 	/// Explicit finite shared delivery; absence preserves the canonical object producer.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub selfhost_delivery_profile: Option<String>,
@@ -709,6 +718,20 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 /// A module installation is one complete producer. Even a partial competing
 /// selection is rejected instead of silently discarding administrator fields.
 fn validate_selfhost_module_selection(profile: &HiaWorkerProfile) -> Result<()> {
+	match (
+		profile.selfhost_module_profile,
+		profile.selfhost_module_native_helpers_sha256.as_deref(),
+	) {
+		(Some(SelfhostModuleProfile::CurrentV9NativeCoreObjectDevelopmentV1), Some(digest))
+			if super::rea_provider::is_sha256(digest) => {}
+		(Some(SelfhostModuleProfile::CurrentV9NativeCoreObjectDevelopmentV1), _) => {
+			bail!("HIA native Core module composition requires its exact internal helper digest");
+		}
+		(_, Some(_)) => {
+			bail!("HIA internal module helper digest requires its native Core composition profile");
+		}
+		_ => {}
+	}
 	if profile.selfhost_module_profile.is_none() {
 		return Ok(());
 	}
@@ -742,6 +765,17 @@ fn validate_selfhost_module_selection(profile: &HiaWorkerProfile) -> Result<()> 
 		bail!("HIA current v9 module delivery excludes other helpers, producers, execution profiles and Worker releases");
 	}
 	Ok(())
+}
+
+/// Bind the actual helper selected inside one pinned module composition.
+/// Existing helper profiles retain their original expected digest and absence.
+fn expected_native_helpers_sha256(profile: &HiaWorkerProfile) -> Option<&str> {
+	match profile.selfhost_module_profile {
+		Some(SelfhostModuleProfile::CurrentV9NativeCoreObjectDevelopmentV1) => {
+			profile.selfhost_module_native_helpers_sha256.as_deref()
+		}
+		_ => profile.native_helpers_sha256.as_deref(),
+	}
 }
 
 /// Direct execution requires an explicit exclusive operator selection. The
@@ -1902,14 +1936,15 @@ fn validate_result_bindings(
 			"backend_sha256":profile.backend_sha256,
 			"catalog_sha256":profile.catalog_sha256
 		});
-		if let Some(digest) = &profile.native_helpers_sha256 {
+		let expected_helpers = expected_native_helpers_sha256(profile);
+		if let Some(digest) = expected_helpers {
 			installation["native_helpers_sha256"] = json!(digest);
 		}
 		// Bind the proof selection to the admitted bundle, including its absence.
 		// A valid digest string alone does not identify the configured checker.
 		let native_selection_sha256 = sha256(&canonical(&json!({
 			"schema":"hepta.hia.agent.proof-native-selection.v1",
-			"native_helpers_sha256":profile.native_helpers_sha256
+			"native_helpers_sha256":expected_helpers
 		}))?);
 		for check in checks {
 			if profile.scalar_call_execution_profile.is_some()
@@ -2156,7 +2191,8 @@ fn validate_report_with_contract(
 		|| report.catalog_sha256 != request.catalog_sha256
 		|| report.worker_sha256 != prepared.profile.worker_sha256
 		|| report.backend_sha256 != prepared.profile.backend_sha256
-		|| report.native_helpers_sha256 != prepared.profile.native_helpers_sha256
+		|| report.native_helpers_sha256.as_deref()
+			!= expected_native_helpers_sha256(&prepared.profile)
 	{
 		bail!("HIA terminal report does not match the exact admitted request and installed code");
 	}

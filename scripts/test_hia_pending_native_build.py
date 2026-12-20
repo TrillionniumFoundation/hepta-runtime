@@ -1,10 +1,11 @@
 # Copyright 2026 Muvon Un Limited
 # Copyright 2026 TrillionniumFoundation
 # SPDX-License-Identifier: Apache-2.0
-"""Execute the real build selector without compiling or changing the runtime.
+"""Execute the real build selector; component qualification remains separate.
 
-These controls establish the build-time profile boundary. They do not qualify
-the selected native instructions, which run in the complete Rust test matrix.
+The original reference/v1 cases remain. The new exact v2 value selects only its
+own cfg and is rejected outside Linux x86_64 LP64. This draft is not an executed
+Rust gate and does not provide the missing qualified v2 image or its pins.
 """
 
 import os
@@ -17,6 +18,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 CFG = "cargo:rustc-cfg=hia_pending_view_native"
+V2_CFG = "cargo:rustc-cfg=hia_pending_view_native_v2"
 CONTRACT_CFG = "cargo:rustc-cfg=hia_c703_native_contract"
 
 
@@ -58,53 +60,77 @@ class PendingNativeBuildTests(unittest.TestCase):
                 result = self.select(profile)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertNotIn(CFG, result.stdout.splitlines())
+                self.assertNotIn(V2_CFG, result.stdout.splitlines())
 
     def test_exact_native_profile_selects_the_linked_component(self):
         result = self.select("native-pending-v1")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.splitlines().count(CFG), 1)
+        self.assertNotIn(V2_CFG, result.stdout.splitlines())
         self.assertIn("cargo:rerun-if-env-changed=HEPTA_HIA_PENDING_VIEW_PROFILE",
                       result.stdout.splitlines())
         self.assertIn("cargo:rerun-if-changed=src/mcp/runtime/request_pending_transition_x86_64.bin",
                       result.stdout.splitlines())
 
+    def test_exact_v2_profile_selects_only_its_separate_component(self):
+        result = self.select("native-pending-v2")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines().count(V2_CFG), 1)
+        self.assertNotIn(CFG, result.stdout.splitlines())
+        for path in ("request_pending_transition_v2_x86_64.bin",
+                     "request_pending_native_v2_pins.rs"):
+            self.assertIn("cargo:rerun-if-changed=src/mcp/runtime/" + path,
+                          result.stdout.splitlines())
+
     def test_unqualified_target_abis_are_refused(self):
-        for target in ({"arch": "aarch64"}, {"os_name": "macos"},
-                       {"width": "32"}, {"width": ""}):
-            with self.subTest(target=target):
-                result = self.select("native-pending-v1", **target)
-                self.assertNotEqual(result.returncode, 0)
-                self.assertNotIn(CFG, result.stdout.splitlines())
-                self.assertIn("HEPTA_HIA_PENDING_VIEW_PROFILE", result.stderr)
+        for profile in ("native-pending-v1", "native-pending-v2"):
+            for target in ({"arch": "aarch64"}, {"os_name": "macos"},
+                           {"width": "32"}, {"width": ""}):
+                with self.subTest(profile=profile, target=target):
+                    result = self.select(profile, **target)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertNotIn(CFG, result.stdout.splitlines())
+                    self.assertNotIn(V2_CFG, result.stdout.splitlines())
+                    self.assertIn("HEPTA_HIA_PENDING_VIEW_PROFILE", result.stderr)
 
     def test_unknown_profile_values_are_refused(self):
-        for profile in ("", "native-pending-v2", "NATIVE-PENDING-V1",
-                        "native-pending-v1 ", "native-pending-v1\n"):
+        for profile in ("", "native-pending-v3", "NATIVE-PENDING-V1",
+                        "NATIVE-PENDING-V2", "native-pending-v1 ",
+                        "native-pending-v1\n", "native-pending-v2 ",
+                        "native-pending-v2\n"):
             with self.subTest(profile=profile):
                 result = self.select(profile)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertNotIn(CFG, result.stdout.splitlines())
+                self.assertNotIn(V2_CFG, result.stdout.splitlines())
 
     def test_nonunicode_profile_is_refused(self):
-        result = self.select("native-pending-v1\udcff")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertNotIn(CFG, result.stdout.splitlines())
+        for profile in ("native-pending-v1\udcff", "native-pending-v2\udcff"):
+            with self.subTest(profile=profile):
+                result = self.select(profile)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn(CFG, result.stdout.splitlines())
+                self.assertNotIn(V2_CFG, result.stdout.splitlines())
 
     def test_existing_catalog_contract_remains_independent(self):
-        for profile in (None, "reference", "native-pending-v1"):
+        for profile in (None, "reference", "native-pending-v1", "native-pending-v2"):
             for contract in (None, "default", "c703-native-v1"):
                 with self.subTest(profile=profile, contract=contract):
                     result = self.select(profile, contract=contract)
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertEqual(CFG in result.stdout.splitlines(),
                                      profile == "native-pending-v1")
+                    self.assertEqual(V2_CFG in result.stdout.splitlines(),
+                                     profile == "native-pending-v2")
                     self.assertEqual(CONTRACT_CFG in result.stdout.splitlines(),
                                      contract == "c703-native-v1")
 
     def test_native_profile_preserves_the_existing_contract_refusal(self):
-        result = self.select("native-pending-v1", contract="c703-native-v2")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("HEPTA_HIA_BUILD_CONTRACT_PROFILE", result.stderr)
+        for profile in ("native-pending-v1", "native-pending-v2"):
+            with self.subTest(profile=profile):
+                result = self.select(profile, contract="c703-native-v2")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("HEPTA_HIA_BUILD_CONTRACT_PROFILE", result.stderr)
 
 
 if __name__ == "__main__":
