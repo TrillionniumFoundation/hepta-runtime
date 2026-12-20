@@ -7,6 +7,27 @@ use std::env;
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
+	println!("cargo:rerun-if-env-changed=HEPTA_HIA_PENDING_VIEW_PROFILE");
+	println!("cargo:rerun-if-changed=src/mcp/runtime/request_pending_transition_x86_64.bin");
+	println!("cargo:rustc-check-cfg=cfg(hia_pending_view_native)");
+	match env::var("HEPTA_HIA_PENDING_VIEW_PROFILE") {
+		Err(env::VarError::NotPresent) => {}
+		Ok(value) if value == "reference" => {}
+		Ok(value)
+			if value == "native-pending-v1"
+				&& env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("x86_64")
+				&& env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux")
+				&& env::var("CARGO_CFG_TARGET_POINTER_WIDTH").as_deref() == Ok("64") =>
+		{
+			println!("cargo:rustc-cfg=hia_pending_view_native");
+		}
+		_ => {
+			eprintln!(
+				"HEPTA_HIA_PENDING_VIEW_PROFILE must be absent, reference, or native-pending-v1 on Linux x86_64"
+			);
+			return ExitCode::FAILURE;
+		}
+	}
 	println!("cargo:rerun-if-env-changed=HEPTA_HIA_BUILD_CONTRACT_PROFILE");
 	println!("cargo:rerun-if-changed=src/mcp/hia_tool_catalog.json");
 	println!("cargo:rerun-if-changed=src/mcp/hia_tool_catalog_c703_native_v1.json");

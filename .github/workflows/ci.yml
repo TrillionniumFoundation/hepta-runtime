@@ -46,6 +46,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  runtime-pending-native-head-ci:
+    name: HIA pending native exact-head candidate
+    uses: ./.github/workflows/hia-pending-native.yml
+    with:
+      source_sha: ${{ github.event.pull_request.head.sha || github.sha }}
+      head_sha: ${{ github.event.pull_request.head.sha || github.sha }}
+
+  runtime-pending-native-merge-ci:
+    name: HIA pending native prospective-merge candidate
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/hia-pending-native.yml
+    with:
+      source_sha: ${{ github.sha }}
+      head_sha: ${{ github.event.pull_request.head.sha }}
+      base_sha: ${{ github.event.pull_request.base.sha }}
+      prospective_merge: true
+
   runtime-head-ci:
     name: Rust exact-head validation
     runs-on: ubuntu-24.04

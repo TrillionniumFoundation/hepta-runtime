@@ -357,6 +357,50 @@ machine-proof range. That existing entry remains the advertised v1 shared-image
 profile; a selfhost object or a build receipt does not become an independent
 machine proof merely because emission completed.
 
+## Explicit current v9 module producer
+
+The operator can select the current-source module compiler with
+`hia_worker.selfhost_module_profile:
+"module-built-classic-v9-object-development-v1"`. Both
+`selfhost_compiler_manifest` and `selfhost_compiler_sha256` are required and
+refer to the exact outer `module-manifest.json` bytes of the
+`hepta.audit.current-v9-module-worker-installation.v1` installation. The
+existing absolute-path, read-policy, protected-root and mutable-state checks
+apply. The installed worker separately validates the closed source inventory,
+native images, internal compiler manifest and original build evidence.
+
+Discover the worker identities using the same three fixed selections that
+the runtime forwards:
+
+```sh
+python3 -B -E -s -m hepta.hia_agent_worker \
+  --installation-manifest \
+  --selfhost-module-profile module-built-classic-v9-object-development-v1 \
+  --selfhost-compiler-manifest /srv/hepta-install/module-manifest.json \
+  --selfhost-compiler-sha256 ACTUAL_LOWERCASE_MANIFEST_SHA256
+```
+
+Use the returned worker, backend and catalog pins for this installation.
+The value is an administrator field and cannot be supplied in tool arguments.
+It is omitted from serialized profiles when absent, preserving existing
+request identities. Selecting it changes the profile and request digests
+while retaining the existing mutation-key conflict and original-job rules.
+The frozen v5 module value is not an alias for this current v9 installation.
+
+This producer accepts its declared v8/v9 Core domain and canonical `object`
+emission. Completed emission retains `codegen_backend: "hia-selfhost"`,
+`linker_used: false`, `native_execution_observed: false` and `adopted: false`.
+It excludes helper bundles, other producer selections, Worker releases and
+all delivery or execution overrides, including partial configurations.
+Evaluation, adoption, rollback and slot observation remain refused for this
+profile; an otherwise valid completed report cannot grant those operations.
+The separately built `c703-native-v1` contract does not admit this new profile.
+
+The ordinary worker protocol and tool catalog remain unchanged. Actual Rust
+MCP delivery requires its own source-bound integration qualification after
+the exact Core installation is built. Passing a local worker call does not
+establish that qualification or replace the hosted protocol and persistence.
+
 ## Explicit scalar shared producer
 
 The optional administrator field

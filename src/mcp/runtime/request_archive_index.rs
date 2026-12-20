@@ -19,6 +19,10 @@ use std::time::Duration;
 #[path = "request_archive_content.rs"]
 mod content;
 
+#[cfg(hia_pending_view_native)]
+#[path = "request_pending_native.rs"]
+mod pending_native;
+
 const CACHE_NAME: &str = ".request-archive-index-v2.redb";
 const CACHE_BYTES: usize = 16 * 1024 * 1024;
 // This bounds a transient write queue, never the number of retained records.
@@ -1907,6 +1911,11 @@ impl PendingView {
 				.get(key.as_slice())?
 				.map(|raw| codec::decode(raw.value()))
 				.transpose()?;
+			#[cfg(hia_pending_view_native)]
+			if pending_native::supports(entry, old.as_ref()) {
+				pending_native::apply(&mut view, key, entry, old.as_ref())?;
+				continue;
+			}
 			if let Some(old) = old {
 				// Match apply's immutable identity and terminal-state rules before
 				// computing any counters or replacing an ORDER candidate.
@@ -1937,12 +1946,19 @@ impl PendingView {
 		Ok(view)
 	}
 	fn changed_count(prior: u64, change: i64) -> Result<u64> {
-		let next = if change >= 0 {
-			prior.checked_add(change as u64)
-		} else {
-			prior.checked_sub(change.unsigned_abs())
-		};
-		next.ok_or_else(|| anyhow!("archive index count overflow"))
+		#[cfg(hia_pending_view_native)]
+		{
+			pending_native::changed_count(prior, change)
+		}
+		#[cfg(not(hia_pending_view_native))]
+		{
+			let next = if change >= 0 {
+				prior.checked_add(change as u64)
+			} else {
+				prior.checked_sub(change.unsigned_abs())
+			};
+			next.ok_or_else(|| anyhow!("archive index count overflow"))
+		}
 	}
 	fn totals(
 		&self,

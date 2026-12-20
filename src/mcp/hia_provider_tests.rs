@@ -83,6 +83,7 @@ fn absent_native_helper_selection_preserves_legacy_profile_bytes() {
 		.iter()
 		.any(|arg| arg.contains("native-helpers")
 			|| arg.contains("selfhost-compiler")
+			|| arg.contains("selfhost-module")
 			|| arg.contains("selfhost-delivery")
 			|| arg.contains("selfhost-execution")
 			|| arg.contains("hosted-scalar")));
@@ -374,6 +375,359 @@ fn selfhost_profiles_require_paired_pins_and_disjoint_admitted_paths() {
 			_ => unreachable!(),
 		}
 		assert!(config.validate().is_err(), "{mutation}");
+	}
+}
+
+fn current_v9_module_config() -> RuntimeConfig {
+	let mut config = selfhost_config();
+	let profile = config.hia_worker.as_mut().unwrap();
+	profile.selfhost_module_profile = Some(SelfhostModuleProfile::CurrentV9ObjectDevelopmentV1);
+	profile.selfhost_compiler_manifest = Some("/srv/hia-install/module-manifest.json".into());
+	config
+}
+
+#[test]
+fn current_v9_module_profile_has_one_exact_operator_value() {
+	let selected = current_v9_module_config();
+	let encoded = serde_json::to_value(&selected).unwrap();
+	assert_eq!(
+		encoded["hia_worker"]["selfhost_module_profile"],
+		"module-built-classic-v9-object-development-v1"
+	);
+	let decoded: RuntimeConfig = serde_json::from_value(encoded.clone()).unwrap();
+	assert_eq!(serde_json::to_value(&decoded).unwrap(), encoded);
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert!(decoded
+			.validate()
+			.unwrap_err()
+			.to_string()
+			.contains("does not admit current v9 module profiles"));
+	} else {
+		decoded.validate().unwrap();
+	}
+	for invalid in [
+		json!(""),
+		json!("module-built-classic-object-development-v1"),
+		json!("module-built-classic-v9-object-development-v2"),
+		json!(true),
+		json!(1),
+		json!({}),
+	] {
+		let mut changed = encoded.clone();
+		changed["hia_worker"]["selfhost_module_profile"] = invalid;
+		assert!(serde_json::from_value::<RuntimeConfig>(changed).is_err());
+	}
+}
+
+#[test]
+fn current_v9_module_requires_complete_immutable_manifest_pins() {
+	let selected = current_v9_module_config();
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert!(selected.validate().is_err());
+		return;
+	}
+	selected.validate().unwrap();
+	for (field, value) in [
+		("selfhost_compiler_manifest", Value::Null),
+		("selfhost_compiler_sha256", Value::Null),
+		("selfhost_compiler_manifest", json!("module-manifest.json")),
+		("selfhost_compiler_manifest", json!("/private/module.json")),
+		(
+			"selfhost_compiler_manifest",
+			json!("/srv/../private/module.json"),
+		),
+		(
+			"selfhost_compiler_manifest",
+			json!("/srv/hia-state/module.json"),
+		),
+		("selfhost_compiler_sha256", json!("F".repeat(64))),
+		("selfhost_compiler_sha256", json!("f".repeat(63))),
+	] {
+		let mut changed = serde_json::to_value(&selected).unwrap();
+		changed["hia_worker"][field] = value;
+		assert!(
+			serde_json::from_value::<RuntimeConfig>(changed)
+				.unwrap()
+				.validate()
+				.is_err(),
+			"{field}"
+		);
+	}
+	let mut protected = selected;
+	protected
+		.hosts
+		.get_mut("worker")
+		.unwrap()
+		.protected_path_prefixes = vec!["/srv/hia-install".into()];
+	assert!(protected.validate().is_err());
+}
+
+#[test]
+fn current_v9_module_refuses_complete_and_partial_competing_selections() {
+	for (field, value) in [
+		(
+			"native_helpers_manifest",
+			json!("/srv/hia-install/helpers.json"),
+		),
+		("native_helpers_sha256", json!("e".repeat(64))),
+		(
+			"worker_release_manifest",
+			json!("/srv/hia-install/release.json"),
+		),
+		("worker_release_sha256", json!("e".repeat(64))),
+		(
+			"worker_release_ledger_config",
+			json!("/srv/hia-install/ledger.json"),
+		),
+		("worker_release_ledger_sha256", json!("e".repeat(64))),
+		(
+			"selfhost_delivery_profile",
+			json!(SELFHOST_SCALAR_SHARED_DELIVERY),
+		),
+		(
+			"selfhost_execution_profile",
+			json!(SELFHOST_SCALAR_SHARED_EXECUTION),
+		),
+		(
+			"scalar_call_execution_profile",
+			json!("scalar-call-loaded-execution-v1"),
+		),
+		(
+			"hosted_scalar_object_profile",
+			json!("hepta.hia.program.macos-arm64-scalar-object-hosted.v1"),
+		),
+		(
+			"hosted_scalar_object_owner_profile",
+			json!("hepta.hia.program.arm64-scalar-hia-lowering-object.v1"),
+		),
+		(
+			"hosted_scalar_object_proof_profile",
+			json!("hepta.hia.arm64-scalar-supplied-object-semantics.v1"),
+		),
+		(
+			"hosted_scalar_object_lowering_manifest",
+			json!("/srv/hia-install/lowering.json"),
+		),
+		(
+			"hosted_scalar_object_packet_manifest_sha256",
+			json!("e".repeat(64)),
+		),
+		(
+			"typed_scalar_workspace_profile",
+			json!("hepta.hia.agent.typed-scalar-workspace-elf.v1"),
+		),
+		(
+			"typed_scalar_workspace_graph_manifest",
+			json!("/srv/hia-install/graph.json"),
+		),
+		(
+			"typed_scalar_workspace_linker_manifest_sha256",
+			json!("e".repeat(64)),
+		),
+		(
+			"complete_pipeline_source_profile",
+			json!("hepta.hia.agent.complete-pipeline-source-object.v1"),
+		),
+		("complete_pipeline_source_root", json!("/srv/hepta")),
+		(
+			"complete_pipeline_source_cold_report_sha256",
+			json!("e".repeat(64)),
+		),
+	] {
+		let mut changed = serde_json::to_value(current_v9_module_config()).unwrap();
+		changed["hia_worker"][field] = value;
+		assert!(
+			serde_json::from_value::<RuntimeConfig>(changed)
+				.unwrap()
+				.validate()
+				.is_err(),
+			"{field}"
+		);
+	}
+}
+
+#[test]
+fn current_v9_module_selection_binds_fixed_argv_and_original_durable_owner() {
+	let config = current_v9_module_config();
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert!(config.validate().is_err());
+		return;
+	}
+	let arguments = artifact_request("input");
+	let prepare = |config: &RuntimeConfig| {
+		prepare_request(
+			config,
+			"hia_artifact",
+			arguments.clone(),
+			Path::new("/controller"),
+		)
+		.unwrap()
+	};
+	let mut old_config = config.clone();
+	old_config
+		.hia_worker
+		.as_mut()
+		.unwrap()
+		.selfhost_module_profile = None;
+	let old = prepare(&old_config);
+	let selected = prepare(&config);
+	let repeat = prepare(&config);
+	assert_eq!(selected.params.idempotency_key, old.params.idempotency_key);
+	assert_eq!(
+		serde_json::to_value(&selected).unwrap(),
+		serde_json::to_value(&repeat).unwrap()
+	);
+	assert_ne!(selected.worker.profile_sha256, old.worker.profile_sha256);
+	assert_ne!(selected.worker.request_sha256, old.worker.request_sha256);
+	assert_ne!(
+		super::super::runtime::jobs::request_digest(&selected.params).unwrap(),
+		super::super::runtime::jobs::request_digest(&old.params).unwrap()
+	);
+	for (flag, value) in [
+		(
+			"--selfhost-module-profile",
+			"module-built-classic-v9-object-development-v1".to_owned(),
+		),
+		(
+			"--selfhost-compiler-manifest",
+			"/srv/hia-install/module-manifest.json".to_owned(),
+		),
+		("--selfhost-compiler-sha256", "f".repeat(64)),
+	] {
+		assert_eq!(
+			selected
+				.params
+				.args
+				.windows(2)
+				.filter(|pair| pair[0] == flag && pair[1] == value)
+				.count(),
+			1
+		);
+	}
+	assert!(!selected
+		.params
+		.env
+		.keys()
+		.any(|key| key.starts_with("HEPTA_HIA_")));
+	selected
+		.validate_frozen("hia_artifact", &arguments)
+		.unwrap();
+	let mut changed = selected.clone();
+	let at = changed
+		.params
+		.args
+		.iter()
+		.position(|arg| arg == "--selfhost-module-profile")
+		.unwrap();
+	changed.params.args[at + 1] = "module-built-classic-object-development-v1".into();
+	assert!(changed.validate_frozen("hia_artifact", &arguments).is_err());
+	let mut changed = selected.clone();
+	changed.profile.selfhost_module_profile = None;
+	assert!(changed.validate_frozen("hia_artifact", &arguments).is_err());
+	let report = rejected_report(&selected);
+	validate_report(&selected, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	for field in ["profile_sha256", "backend_sha256"] {
+		let mut changed = report.clone();
+		changed[field] = json!("0".repeat(64));
+		assert!(validate_report(&selected, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
+	}
+}
+
+#[test]
+fn current_v9_module_selection_is_never_a_tool_argument() {
+	for field in [
+		"selfhost_module_profile",
+		"selfhost_compiler_manifest",
+		"selfhost_compiler_sha256",
+	] {
+		let mut arguments = artifact_request("input");
+		arguments[field] = json!("module-built-classic-v9-object-development-v1");
+		assert!(
+			hia_contract::validate_input("hia_artifact", &arguments).is_err(),
+			"{field}"
+		);
+	}
+}
+
+#[test]
+fn current_v9_module_completed_emission_keeps_object_only_scope() {
+	let config = current_v9_module_config();
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert!(config.validate().is_err());
+		return;
+	}
+	let canonical =
+		json!({"kind":"canonical", "lowering_profile":{"id":"lowering", "sha256":"e".repeat(64)}});
+	let (request, report) = emission_report(&config, "object", canonical.clone());
+	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	for field in [
+		"linker_used",
+		"native_execution_observed",
+		"adopted",
+		"llvm_codegen_used",
+		"external_assembler_used",
+	] {
+		let mut changed = report.clone();
+		changed["response"]["result"][field] = json!(true);
+		assert!(
+			validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err(),
+			"{field}"
+		);
+	}
+	let (shared, report) = emission_report(&config, "shared", canonical);
+	assert!(validate_report(&shared, &serde_json::to_vec(&report).unwrap(), 0).is_err());
+	validate_report(
+		&shared,
+		&serde_json::to_vec(&rejected_report(&shared)).unwrap(),
+		0,
+	)
+	.unwrap();
+}
+
+#[test]
+fn current_v9_module_preserves_refusals_without_accepting_execution_or_slots() {
+	let config = current_v9_module_config();
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert!(config.validate().is_err());
+		return;
+	}
+	for tool in [
+		"hia_evaluate",
+		"hia_adopt",
+		"hia_rollback",
+		"hia_slot_status",
+	] {
+		let (arguments, response) = if tool == "hia_slot_status" {
+			let arguments = json!({"catalog_sha256":hia_contract::catalog_sha256(), "request_key":"module-slot", "target_slot":"old-slot"});
+			let response = json!({"contract_version":hia_contract::CONTRACT_VERSION,
+				"request_id":"slot-observation", "status":"completed", "result":{
+					"catalog_sha256":hia_contract::catalog_sha256(), "request_key":"module-slot", "target_slot":"old-slot",
+					"present":false, "current":{"generation":"0", "epoch":"0"},
+					"active_artifact":null, "context":null, "in_flight_leases":0,
+					"snapshot_is_adoption_authority":false, "native_observation":{
+						"observation_scope":"original_request", "journal":null, "slot_ledger":null,
+						"is_formal_proof":false, "execution_authority_granted":false}}});
+			(arguments, response)
+		} else if tool == "hia_rollback" {
+			let (request, report) = version_transition_report(tool, "7", "11", "3", "12");
+			(request.worker.arguments, report["response"].clone())
+		} else {
+			let (request, report) = execution_scope_report(&config, tool);
+			(request.worker.arguments, report["response"].clone())
+		};
+		hia_contract::validate_output(tool, &response).unwrap();
+		let selected = prepare_request(&config, tool, arguments, Path::new("/controller")).unwrap();
+		let mut report = rejected_report(&selected);
+		validate_report(&selected, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+		report["response"] = response;
+		let error =
+			validate_report(&selected, &serde_json::to_vec(&report).unwrap(), 0).unwrap_err();
+		assert!(
+			error
+				.to_string()
+				.contains("current v9 module delivery does not admit"),
+			"{tool}: {error}"
+		);
 	}
 }
 

@@ -26,6 +26,23 @@ on manual dispatch. It cancels superseded runs for the same branch or PR.
 - Repository permissions are `contents: read`. This workflow does not write a
   coverage badge branch or publish packages.
 
+The same workflow also invokes `hia-pending-native.yml` for the exact source
+head and, on a pull request, its prospective merge. These additional jobs select
+`HEPTA_HIA_PENDING_VIEW_PROFILE=native-pending-v1` and retain the complete locked
+all-target check, Clippy and isolated nextest matrix in both feature modes,
+plus the release binary/example build. Build-selector controls execute the
+real `build.rs` for accepted values and unsupported ABI/profile refusals. The
+native candidate admits only Linux x86_64 with 64-bit pointers. Merge jobs bind
+both Git parents to the supplied head and base SHAs. The original reference
+jobs and their budgets remain unchanged.
+
+This candidate uses linked HIA instructions for typed pending transitions and
+checked counts inside the existing archive snapshot. Legacy JSON records
+outside the typed wire domain retain the original Rust transition before any
+native invocation. Database transactions, locks, cohort bounds and snapshot
+fences remain with their existing owner. Candidate CI does not install a
+service, qualify other platforms, or establish whole-runtime replacement.
+
 Path-filtered REA workflows obtain public reference dependencies and run fixtures
 on GitHub-hosted runners. The cross-host preview transfers an artifact between
 two such runners. `cloud-compute.yml` runs offline unit tests when its paths

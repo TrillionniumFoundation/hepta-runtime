@@ -148,6 +148,23 @@ impl CompletePipelineSourceProfile {
 	}
 }
 
+/// Current v9 module-built object producer, selected only by the operator.
+/// Its manifest binds the installed source and original native build; this
+/// selection grants no execution or activation capability.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub enum SelfhostModuleProfile {
+	#[serde(rename = "module-built-classic-v9-object-development-v1")]
+	CurrentV9ObjectDevelopmentV1,
+}
+
+impl SelfhostModuleProfile {
+	fn as_str(self) -> &'static str {
+		match self {
+			Self::CurrentV9ObjectDevelopmentV1 => "module-built-classic-v9-object-development-v1",
+		}
+	}
+}
+
 /// Finite direct scalar-call execution selected only by an operator.
 /// Each worker execution still requires its own fresh proof and loaded-byte checks.
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -202,6 +219,10 @@ pub struct HiaWorkerProfile {
 	pub selfhost_compiler_manifest: Option<String>,
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub selfhost_compiler_sha256: Option<String>,
+	/// Explicit current-source module installation. Both compiler pins refer to
+	/// its outer module manifest; omission preserves existing profile identities.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub selfhost_module_profile: Option<SelfhostModuleProfile>,
 	/// Explicit finite shared delivery; absence preserves the canonical object producer.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub selfhost_delivery_profile: Option<String>,
@@ -389,6 +410,7 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 	{
 		bail!("the c703-native-v1 build contract does not admit leaf or ARM operator profiles");
 	}
+	validate_selfhost_module_selection(profile)?;
 	validate_scalar_call_execution_selection(config, profile)?;
 	validate_complete_pipeline_selection(config, profile)?;
 	let typed_pairs = match (
@@ -680,6 +702,44 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 		&& !inside(&profile.working_directory, &host.allowed_cwd_prefixes)
 	{
 		bail!("HIA installation exceeds its host execution roots");
+	}
+	Ok(())
+}
+
+/// A module installation is one complete producer. Even a partial competing
+/// selection is rejected instead of silently discarding administrator fields.
+fn validate_selfhost_module_selection(profile: &HiaWorkerProfile) -> Result<()> {
+	if profile.selfhost_module_profile.is_none() {
+		return Ok(());
+	}
+	if hia_contract::C703_CONTRACT_SELECTED {
+		bail!("the c703-native-v1 build contract does not admit current v9 module profiles");
+	}
+	if profile.selfhost_compiler_manifest.is_none() || profile.selfhost_compiler_sha256.is_none() {
+		bail!("HIA current v9 module delivery requires its paired outer manifest pins");
+	}
+	let selected = serde_json::to_value(profile)?;
+	if selected
+		.as_object()
+		.context("HIA profile is not an object")?
+		.keys()
+		.any(|name| {
+			matches!(
+				name.as_str(),
+				"selfhost_delivery_profile"
+					| "selfhost_execution_profile"
+					| "scalar_call_execution_profile"
+			) || [
+				"worker_release_",
+				"native_helpers_",
+				"hosted_scalar_",
+				"typed_scalar_workspace_",
+				"complete_pipeline_source_",
+			]
+			.iter()
+			.any(|prefix| name.starts_with(prefix))
+		}) {
+		bail!("HIA current v9 module delivery excludes other helpers, producers, execution profiles and Worker releases");
 	}
 	Ok(())
 }
@@ -1227,6 +1287,9 @@ fn process_params(
 			digest.clone(),
 		]);
 	}
+	if let Some(module) = profile.selfhost_module_profile {
+		args.extend(["--selfhost-module-profile".into(), module.as_str().into()]);
+	}
 	if let Some(delivery) = &profile.selfhost_delivery_profile {
 		args.extend(["--selfhost-delivery-profile".into(), delivery.clone()]);
 	}
@@ -1489,6 +1552,13 @@ fn validate_result_bindings(
 	if response["status"] != "completed" {
 		return Ok(());
 	}
+	if profile.selfhost_module_profile.is_some()
+		&& matches!(
+			tool,
+			"hia_evaluate" | "hia_adopt" | "hia_rollback" | "hia_slot_status"
+		) {
+		bail!("HIA current v9 module delivery does not admit completed execution, activation or slots");
+	}
 	if profile.hosted_scalar_object_profile.is_some()
 		&& matches!(tool, "hia_evaluate" | "hia_adopt" | "hia_rollback")
 	{
@@ -1681,6 +1751,19 @@ fn validate_result_bindings(
 		};
 		if result["codegen_backend"] != expected {
 			bail!("HIA emission changed the administrator-selected producer");
+		}
+		if profile.selfhost_module_profile.is_some()
+			&& [
+				"linker_used",
+				"native_execution_observed",
+				"adopted",
+				"llvm_codegen_used",
+				"external_assembler_used",
+			]
+			.iter()
+			.any(|field| result[*field] != false)
+		{
+			bail!("HIA current v9 module emission changed its unexecuted object scope");
 		}
 		if profile.complete_pipeline_source_profile.is_some()
 			&& [
