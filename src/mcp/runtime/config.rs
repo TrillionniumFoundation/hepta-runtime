@@ -133,6 +133,9 @@ pub struct RuntimeConfig {
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub weight_saved_head_hia:
 		Option<crate::mcp::weight_artifact::cohort::saved_head::Installation>,
+	/// Fixed frozen-problem KKT proof consumer. Absent disables this research entry.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub weight_q147_kkt_hia: Option<crate::mcp::weight_artifact::cohort::q147_kkt::Installation>,
 }
 
 // The installed value has no mutable accessor or interior-mutable policy fields.
@@ -311,6 +314,9 @@ impl RuntimeConfig {
 			installation.validate()?;
 		}
 		if let Some(installation) = &self.weight_saved_head_hia {
+			installation.validate()?;
+		}
+		if let Some(installation) = &self.weight_q147_kkt_hia {
 			installation.validate()?;
 		}
 		Ok(())

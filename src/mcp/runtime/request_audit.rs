@@ -325,7 +325,7 @@ fn valid_tool(value: &str) -> bool {
 		&& value.len() <= 64
 		&& value
 			.bytes()
-			.all(|byte| byte.is_ascii_lowercase() || byte == b'_')
+			.all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
 }
 
 fn new_id() -> Result<String> {

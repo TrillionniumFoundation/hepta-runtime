@@ -307,6 +307,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"weight_cohort_restore",
 	"weight_cohort_reachability",
 	"weight_cohort_saved_head_trial",
+	"weight_cohort_q147_kkt_verify",
 	"weight_linear_forward",
 	"weight_guarded_linear_patch",
 	"weight_linear_ridge_plan",
@@ -2885,6 +2886,25 @@ impl OctofsServer {
 		Parameters(params): Parameters<weight_artifact::cohort::saved_head::TrialParams>,
 	) -> Result<String, String> {
 		weight_artifact::cohort::saved_head::trial(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Verify a Frozen Q147 KKT Witness",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Opt-in research consumption of the one previously qualified Q147 exact KKT and RN32 witness. Bind complete BP4 parent and Direct D candidate checkpoint hashes, immutable creation generations, recorded provenance identities, the exact frozen mathematical problem, witness and original qualification. Operator paths and the fixed HIA ELF cannot be selected by a caller. Reserve all five native proof calls before any proof work; reuse the existing retained cohort owner, effect fence and immutable request journal. Complete successes are generation-bound historical proof receipts; identical keys replay that receipt without native work. Wrong problem or stale generation cannot borrow another proof. Checked admitted failures restore all parent bytes through the original inverse backend; interrupted work reconciles only the same inverse without repeating unknown native calls. Reports incomplete recovery. The 120-second response cutoff does not cancel the admitted owner. No optimizer, Actor, DP, host KKT fallback, production model adoption or change to the original Direct D planning=false or quality gates. Native checkpoint parsers and patch/inverse calls are separate from the five proof calls."
+	)]
+	async fn weight_cohort_q147_kkt_verify(
+		&self,
+		Parameters(params): Parameters<weight_artifact::cohort::q147_kkt::VerifyParams>,
+	) -> Result<String, String> {
+		weight_artifact::cohort::q147_kkt::verify(params)
 			.await
 			.map_err(|error| error.to_string())
 	}

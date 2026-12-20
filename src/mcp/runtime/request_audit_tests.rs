@@ -1442,3 +1442,31 @@ fn shared_hot_preflight_never_creates_recovers_or_hides_unsafe_storage() {
 		b"PRESERVE_STAGING"
 	);
 }
+
+#[test]
+fn numeric_canonical_tool_keeps_audit_identity_and_completion() {
+	let temporary = root();
+	let session = owner('a');
+	let tool = "weight_cohort_q147_kkt_verify";
+	let ticket = begin_at(temporary.path(), &session, tool).unwrap();
+	let id = ticket.request_id().to_owned();
+	let admitted = observation_at(temporary.path(), &session, &id).unwrap();
+	assert_eq!(admitted.identity.tool_name, tool);
+	assert_eq!(admitted.state, "accepted");
+	finish_sync(ticket, AuditCompletion::Completed).unwrap();
+	let completed = observation_at(temporary.path(), &session, &id).unwrap();
+	assert_eq!(completed.identity.tool_name, tool);
+	assert_eq!(completed.identity.owner, session);
+	assert_eq!(completed.state, "completed");
+	assert!(observation_at(temporary.path(), &owner('b'), &id).is_err());
+}
+
+#[test]
+fn invalid_tool_metadata_still_refuses_before_audit_creation() {
+	let oversized = "s".repeat(65);
+	for tool in ["", "Tool", "tool name", "tool\nname", "toolé", &oversized] {
+		let temporary = root();
+		assert!(begin_at(temporary.path(), &owner('a'), tool).is_err());
+		assert_eq!(std::fs::read_dir(temporary.path()).unwrap().count(), 0);
+	}
+}
