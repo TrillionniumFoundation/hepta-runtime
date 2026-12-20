@@ -1,0 +1,46 @@
+{
+  "schema": "wsp.price.scorer1.preparation-state.v1",
+  "status": "INCOMPLETE_PREPARATION_NOT_EXECUTABLE",
+  "source_written_before_environment_offline": true,
+  "final_source_and_input_manifest_complete": false,
+  "execution_protocol_created": false,
+  "root_release_created": false,
+  "new_head_calls": 0,
+  "new_fit_calls": 0,
+  "new_encoder_calls": 0,
+  "new_remote_launches": 0,
+  "reason": "Executor became offline during local preparation. Source payloads preserved from completed writes; no scientific event started.",
+  "known_source_identities": [
+    {
+      "path": "source/original_scorer_stage.py",
+      "bytes": 4316,
+      "sha256": "276b791439d63881fd9d9822de73dfb1ef1198036e6b59348fca86cb008354a8"
+    },
+    {
+      "path": "source/qualify_scorer1_baseline.py",
+      "bytes": 13177,
+      "sha256": "31b7e88eb8aa5a1ebaf9bcca3e9c4e367398f3b8352c807c2e3c4cec36e605eb"
+    },
+    {
+      "path": "source/scorer1_baseline_owner.py",
+      "bytes": 8780,
+      "sha256": "e2b069cad2b5d6a6591546bf4c8392d2114135c16aa1b9153fbd5e76fff32a59"
+    }
+  ],
+  "unchanged_helper_source_commit": "9a3baed8f4b01ca1360e674d97a388a9ab676ea9",
+  "unchanged_helper_source_directory": "experiments/weight/laya_price_readout_20261220_4e1f/phase_a_r7/source",
+  "unchanged_helper_names": [
+    "capture_contract.py",
+    "experiment_support.py",
+    "runtime_bridge.py",
+    "storage_and_replay.py",
+    "protection_guards.py",
+    "pinned_parent_death_guard.py"
+  ],
+  "next_required": [
+    "Recover and reverify all source and original saved inputs",
+    "Complete byte-only full-base reconstruction identity and source/input manifests",
+    "Root static review and separate exact release",
+    "Save complete preparation to Library before any remote execution"
+  ]
+}
