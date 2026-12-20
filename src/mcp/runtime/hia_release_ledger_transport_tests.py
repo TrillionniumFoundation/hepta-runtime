@@ -253,7 +253,10 @@ sys.stderr.buffer.flush()
 
     def test_real_pinned_helper_completes_the_original_request_transport(self):
         with tempfile.TemporaryDirectory(prefix="hepta-lease-transport-") as directory:
-            helper = Path(directory) / "helper.py"
+            # macOS can place temporary directories below the /var alias.
+            # Give the unchanged no-follow transport an actual physical path.
+            root = Path(directory).resolve(strict=True)
+            helper = root / "helper.py"
             helper.write_text('''import json,sys
 request=json.load(sys.stdin)
 result={"argv":sys.argv,"operation":request["operation"],"request":request}
@@ -261,7 +264,7 @@ sys.stdout.buffer.write((json.dumps(result,sort_keys=True,separators=(",",":"),e
 ''')
             helper.chmod(0o600)
             helper_pin = hashlib.sha256(helper.read_bytes()).hexdigest()
-            config = Path(directory) / "config.json"
+            config = root / "config.json"
             config_raw = self.scope["_canonical"]({"helper": {"path": str(helper), "sha256": helper_pin}})
             config.write_bytes(config_raw)
             config.chmod(0o600)
@@ -278,6 +281,32 @@ sys.stdout.buffer.write((json.dumps(result,sort_keys=True,separators=(",",":"),e
             self.assertTrue(observed["child_reaped"])
             self.assertFalse(observed["worker_process_started"])
             self.assertFalse(observed["process_launch_authorized"])
+
+    def test_aliased_capture_parent_is_still_refused_before_helper_launch(self):
+        with tempfile.TemporaryDirectory(prefix="hepta-lease-transport-alias-") as directory:
+            root = Path(directory).resolve(strict=True)
+            pinned = root / "pinned"
+            pinned.mkdir()
+            helper = pinned / "helper.py"
+            helper.write_bytes(b"raise AssertionError('refused fixture must not execute')\n")
+            helper.chmod(0o600)
+            helper_pin = hashlib.sha256(helper.read_bytes()).hexdigest()
+            config = pinned / "config.json"
+            config_raw = self.scope["_canonical"]({"helper": {"path": str(helper), "sha256": helper_pin}})
+            config.write_bytes(config_raw)
+            config.chmod(0o600)
+            alias = root / "alias"
+            alias.symlink_to(pinned, target_is_directory=True)
+            value = dict(self.invocation(), config_path=str(alias / "config.json"),
+                         config_sha256=hashlib.sha256(config_raw).hexdigest(),
+                         config_json=config_raw.decode(), helper_path=str(helper),
+                         helper_sha256=helper_pin)
+            with mock.patch.object(subprocess, "Popen") as popen:
+                with self.assertRaises(OSError):
+                    self.scope["run"](value)
+            popen.assert_not_called()
+            self.assertEqual(self.scope["_capture"](str(config), value["config_sha256"],
+                             65536, time.monotonic() + 15), config_raw)
 
 
 if __name__ == "__main__":

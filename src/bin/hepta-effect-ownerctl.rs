@@ -377,6 +377,10 @@ mod tests {
 		_spawn_lease: Option<std::sync::RwLockReadGuard<'static, ()>>,
 	}
 	impl Fixture {
+		fn directory(&self) -> std::path::PathBuf {
+			self.t.path().canonicalize().unwrap()
+		}
+
 		fn new() -> Self {
 			let lease = PROCESS_SPAWN_ISOLATION
 				.read()
@@ -390,8 +394,11 @@ mod tests {
 
 		fn create(lease: Option<std::sync::RwLockReadGuard<'static, ()>>) -> Self {
 			let t = tempfile::tempdir().unwrap();
-			let root = t.path().join("authority");
-			let state = t.path().join("v4");
+			// macOS may return a /var alias for a real /private/var directory.
+			// Positive fixtures use the same canonical paths as real owners.
+			let directory = t.path().canonicalize().unwrap();
+			let root = directory.join("authority");
+			let state = directory.join("v4");
 			for d in [&root, &state] {
 				fs::create_dir(d).unwrap();
 				fs::set_permissions(d, fs::Permissions::from_mode(0o700)).unwrap();
@@ -418,7 +425,7 @@ mod tests {
 		}
 	}
 	fn successor_fixture(f: &Fixture) -> std::path::PathBuf {
-		let path = f.t.path().join("successor");
+		let path = f.directory().join("successor");
 		fs::create_dir(&path).unwrap();
 		fs::set_permissions(&path, fs::Permissions::from_mode(0o700)).unwrap();
 		path
@@ -479,7 +486,7 @@ mod tests {
 		freeze_fixture(&f);
 		assert!(promote_frozen_v4_to_v11(&f.root, 10, &f.state, false).is_err());
 		let target = successor_fixture(&f);
-		let alias = f.t.path().join("v11-alias");
+		let alias = f.directory().join("v11-alias");
 		symlink(&target, &alias).unwrap();
 		assert!(promote_frozen_v4_to_v11(&f.root, 10, &alias, false).is_err());
 		fs::set_permissions(&target, fs::Permissions::from_mode(0o755)).unwrap();
@@ -735,7 +742,7 @@ mod tests {
 	#[test]
 	fn root_rebinding_fails_without_touching_old_inode() {
 		let f = Fixture::new();
-		let alias = f.t.path().join("alias");
+		let alias = f.directory().join("alias");
 		symlink(&f.root, &alias).unwrap();
 		assert!(operate(&alias, "freeze", "v4", 9, false).is_err());
 		assert_eq!(inspect(&f.root).unwrap().phase, "admitting");
