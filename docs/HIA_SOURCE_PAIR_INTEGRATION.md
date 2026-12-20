@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED HIA SOURCE PAIR -->
 The active default selects Hepta
-[`710697d6c03c9b9d02be57357328fba76965ed28`](https://github.com/TrillionniumFoundation/Hepta/commit/710697d6c03c9b9d02be57357328fba76965ed28).
+[`223c2645e8c25d7688ebea51cf3e7f7975819395`](https://github.com/TrillionniumFoundation/Hepta/commit/223c2645e8c25d7688ebea51cf3e7f7975819395).
 Runtime is the exact event head selected by the workflow. A reusable audited
 workflow caller may explicitly select another exact Hepta commit; the run's
 recorded source pair then identifies that selection.
