@@ -1,0 +1,29 @@
+--- v1/validate_saved_quality.py
++++ v2/validate_saved_quality_v2.py
+@@ -112,11 +112,23 @@
+              and bm[i] == int(a == y) and cm[i] == int(b == y),
+              "saved match flags equal exact action-label equality")
+         row_id = ids["rows"][i]
+-        need(set(row_id) == {"domain", "global_state", "state", "world_index"}
+-             and row_id["domain"] in domains
++        need(type(row_id) is dict and row_id.get("domain") in domains,
++             "original domain-tagged row provenance")
++        required_keys = {"domain", "global_state", "state", "world_index"}
++        if row_id["domain"] == "fresh128":
++            required_keys |= {"source_policy", "world"}
++            world = row_id.get("world")
++            need(row_id.get("source_policy") in
++                 ("BP4", "COMPLETE_CK_V1", "FORCED_WAIT_V3", "SQ")
++                 and type(world) is str and len(world) == 6
++                 and world[:4] in ("iid_", "ood_")
++                 and all(ch in "0123456789" for ch in world[4:])
++                 and 0 <= int(world[4:]) < 64,
++                 "original fresh128 policy and world provenance")
++        need(set(row_id) == required_keys
+              and all(type(row_id[k]) is int and row_id[k] >= 0
+                      for k in ("global_state", "state", "world_index")),
+-             "complete bound row provenance")
++             "complete domain-specific bound row provenance")
+         domains[row_id["domain"]].append(i)
+         if a != b:
+             changes.append(i)

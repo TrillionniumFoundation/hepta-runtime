@@ -1,0 +1,51 @@
+{
+  "automatic_retry": false,
+  "close": {
+    "graceful_exit": true,
+    "process_returncode": 0,
+    "reader_joined": true,
+    "signal_fallback_used": false,
+    "stdin_closed": true
+  },
+  "counts": {
+    "MCP_initialized_processes": 1,
+    "MCP_process_launch_attempts": 1,
+    "native_patch_receipts_verified": 1,
+    "new_builds": 0,
+    "new_candidates": 0,
+    "new_model_or_DP_calls": 0,
+    "new_training_or_optimizer_calls": 0,
+    "old_qualification_replays": 0,
+    "saved_quality_integer_rows": 0,
+    "saved_quality_validation_attempts": 1,
+    "saved_quality_validation_completed": 0,
+    "tool_calls_returned": 1,
+    "tool_calls_started": 1
+  },
+  "crash_recovery_exercised": false,
+  "error": {
+    "message": "complete bound row provenance",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/qian-qi/.local/state/hepta-research/wsp601614-belief49-failure-rollback-20261220-v1/assets/run_b49_quality_rollback.py\", line 193, in main\n    quality=quality_ns['validate_saved_quality'](\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/qian-qi/.local/state/hepta-research/wsp601614-belief49-failure-rollback-20261220-v1/assets/validate_saved_quality.py\", line 115, in validate_saved_quality\n    need(set(row_id) == {\"domain\", \"global_state\", \"state\", \"world_index\"}\n  File \"/home/qian-qi/.local/state/hepta-research/wsp601614-belief49-failure-rollback-20261220-v1/assets/validate_saved_quality.py\", line 22, in need\n    raise ValueError(message)\nValueError: complete bound row provenance\n",
+    "type": "ValueError"
+  },
+  "final_cgroup": {
+    "cpu.stat": "usage_usec 2282060\nuser_usec 1845933\nsystem_usec 436127\nnice_usec 1820000\ncore_sched.force_idle_usec 0\nnr_periods 281\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+    "memory.peak": "323063808\n",
+    "pids.current": "4\n"
+  },
+  "incumbent_pointer_modified": false,
+  "key": "wsp601614-belief49-quality-failure-rollback-20261220-v1",
+  "parent_CPU_seconds": 1.545950358,
+  "parent_maxrss_KiB": 123804,
+  "passed": false,
+  "production_admission": false,
+  "quality_failure_triggered_inverse": false,
+  "quality_or_NDU_admission": false,
+  "quality_rejection_observed": false,
+  "reaped_MCP_child_CPU_seconds": 0.389888,
+  "recovery_scope": "same original owner inverse into a new immutable artifact; no live incumbent switch",
+  "schema": "hepta.belief49-quality-rollback-owner-result.v1",
+  "sources_unchanged": true,
+  "unconditional_cleanup_restore": false,
+  "wall_seconds": 35.531967875082046
+}
