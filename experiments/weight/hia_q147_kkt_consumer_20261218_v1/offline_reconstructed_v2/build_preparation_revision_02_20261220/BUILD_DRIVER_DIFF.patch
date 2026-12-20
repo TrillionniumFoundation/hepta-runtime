@@ -1,0 +1,86 @@
+--- original/build_once.py
++++ revision02/build_once.py
+@@ -10,13 +10,13 @@
+ def write(path,value):
+     raw=value if isinstance(value,bytes) else encode(value)
+     with path.open('xb') as out:out.write(raw);out.flush();os.fsync(out.fileno())
+-def read(path,cap=512<<20,cargo_output=False):
++def read(path,cap=512<<20,cargo_output=False,expected_links=1):
+     need(path.is_absolute() and path.resolve()==path,'canonical source '+str(path))
+     fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
+     try:
+         before=os.fstat(fd)
+         need(stat.S_ISREG(before.st_mode) and before.st_size<=cap and
+-             (before.st_nlink==1 or cargo_output),'bounded regular file '+str(path))
++             (before.st_nlink==expected_links or cargo_output),'bounded regular file '+str(path))
+         chunks=[];total=0
+         while True:
+             part=os.read(fd,65536)
+@@ -28,9 +28,29 @@
+         return b''.join(chunks),before
+     finally:os.close(fd)
+ def pin(path,expected,cap=512<<20,cargo_output=False):
+-    raw,metadata=read(path,cap,cargo_output)
++    raw,metadata=read(path,cap,cargo_output,expected.get('link_count',1))
+     need((len(raw),sha(raw))==(expected['bytes'],expected['sha256']),'exact pin '+str(path))
+     return raw,metadata
++def prior_build_observation(protocol):
++    prior=protocol['prior_build_record']
++    raw,_=pin(Path(prior['path']),prior,16384)
++    value=json.loads(raw)
++    need(value['passed'] is True and value['all_source_files_verified']==678 and
++         value['source_manifest_sha256']==protocol['prior_source_manifest_sha256'] and
++         value['binary']['path']==protocol['old_installed']['path'] and
++         value['binary']['bytes']==protocol['old_installed']['bytes'] and
++         value['binary']['sha256']==protocol['old_installed']['sha256'],
++         'exact historical build record, not current binary recovery')
++    old=Path(protocol['old_installed']['path'])
++    need(protocol['prior_binary_observation']=='missing_before_this_build' and
++         old.is_absolute() and old.parent.resolve()==old.parent,
++         'explicit frozen missing prior binary observation')
++    try:old.lstat()
++    except FileNotFoundError:pass
++    else:raise ValueError('previously missing prior binary path appeared; re-review instead of modification')
++    return {'historical_build_result_sha256':sha(raw),'prior_binary_path':str(old),
++            'observed_absent':True,'prior_binary_recovered':False,
++            'old_binary_unchanged_claimed':False}
+ def duration_us(text):
+     pieces=re.findall(r'([0-9]+)(us|ms|min|s|h)',text)
+     need(''.join(a+b for a,b in pieces)==text.replace(' ',''),'systemd duration')
+@@ -101,7 +121,8 @@
+         prepraw,_=pin(Path(p['source_preparation_result']['path']),p['source_preparation_result'],16384)
+         prep=json.loads(prepraw)
+         need(prep['passed'] and prep['formatter_invocations']==1 and prep['new_compile']==prep['new_native']==prep['new_tests']==0 and
+-             prep['source_manifest_sha256']==p['source_manifest']['sha256'],'qualified exact source preparation')
++             prep['source_manifest_sha256']==p['source_manifest']['sha256'] and
++             prep['protocol_sha256']==p['source_preparation_protocol_expected_sha256'],'qualified exact source preparation')
+         need(resource.getrlimit(resource.RLIMIT_CPU)[1] in (resource.RLIM_INFINITY,) or
+              resource.getrlimit(resource.RLIMIT_CPU)[1]>=1200,'inherited CPU budget')
+         resource.setrlimit(resource.RLIMIT_CPU,(1200,1200));resource.setrlimit(resource.RLIMIT_AS,(10<<30,10<<30))
+@@ -119,7 +140,7 @@
+         manifest=json.loads(mraw);previous=create_build_source(p,source,manifest)
+         total=verify_sources(source,manifest)
+         need(total==p['source_bytes'],'exact frozen source bytes')
+-        old=Path(p['old_installed']['path']);pin(old,p['old_installed'])
++        prior_before=prior_build_observation(p);write(out/'PRIOR_BUILD_OBSERVATION_BEFORE.json',prior_before)
+         for tool in p['toolchain_files']:pin(Path(tool['path']),tool,128<<20)
+         env={k:v for k,v in os.environ.items() if not k.startswith(('CARGO','RUST','HEPTA_HIA_','HEPTA_TEST_'))}
+         env.update(p['environment']);env.update({'CARGO_NET_OFFLINE':'true','CARGO_TERM_COLOR':'never','NO_COLOR':'1'})
+@@ -146,11 +167,15 @@
+                     if re.search(r'\bPASS\s+\[',line):tests.append(line.split()[-1])
+                 need(len(tests)==len(set(tests))==5 and set(tests)==set(p['expected_tests']),'exact5 unique passed tests')
+         verify_sources(source,manifest);verify_sources(Path(p['formatted_source_root']),previous)
+-        pin(old,p['old_installed']);pin(Path(installed['path']),installed)
++        prior_after=prior_build_observation(p);write(out/'PRIOR_BUILD_OBSERVATION_AFTER.json',prior_after)
++        need(prior_after==prior_before,'same historical record and absent old binary after build')
++        pin(Path(installed['path']),installed)
+         for tool in p['toolchain_files']:pin(Path(tool['path']),tool,128<<20)
+         result.update(passed=True,all_source_files_verified=684,source_manifest_sha256=sha(mraw),
+             source_bytes=total,binary=installed,passed_tests=tests,main_build_invocations=1,
+-            filtered_test_build_invocations=1,old_installed_binary_unchanged=True)
++            filtered_test_build_invocations=1,old_installed_binary_unchanged=None,
++            old_installed_binary_missing_before_and_after=True,prior_binary_recovered=False,
++            historical_build_record_preserved=True)
+         code=0
+     except BaseException as exc:
+         error={'repr':repr(exc),'traceback':traceback.format_exc()}

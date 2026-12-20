@@ -1,0 +1,23 @@
+{
+  "schema": "hepta.q147-kkt-consumer.source-preparation.peer-review.v3",
+  "reviewer": "/root/wsp_resume20",
+  "scope": "Full revision03 prepare_source_once.py and PROTOCOL_FROZEN.json; exact hard-link amendment and source preparation path only",
+  "driver": {
+    "bytes": 10185,
+    "sha256": "f4ab5837d9bab4336fff04405b8f2360d2013b11a23e9e6bd4c0f5a5cf67f458"
+  },
+  "protocol": {
+    "bytes": 3139,
+    "sha256": "f5c99f726788ac5c22446e15cacc08eb380274451ac784ceda431c54d2415cad"
+  },
+  "conclusion": "NO_SUBSTANTIVE_BLOCKER_FOUND_IN_REVIEWED_AMENDMENT",
+  "checks": [
+    "Source reads default to exactly one link; only two pinned rustfmt reads require the observed exactly two links.",
+    "678 baseline files, nine overlays, 684 resulting files, original exclusive root and one formatter remain unchanged.",
+    "Before/after source manifests and unchanged baseline checks remain.",
+    "No compiler, test, native, MCP invocation or retry path added."
+  ],
+  "formatter_build_test_native_MCP_executed": 0,
+  "execution_authority": "Root retains the sole launch decision.",
+  "original_peer_message": "已静态完整读 revision 03 的 prepare_source_once.py 与 PROTOCOL_FROZEN.json：read 默认 expected_links=1，只有两处已钉定 SHA/路径的 rustfmt 前后读取显式取协议 link_count=2；不会把所有源码文件的单链接规则放宽。9 个 overlay、678→684、原 root create-only、一次 formatter 及前后源清单不变检查仍在，未见这次 link_count 修正引入编译/测试/MCP 调用或重试路径。此意见仅覆盖该修正与源码准备路径，执行授权仍由 root 掌握。"
+}
