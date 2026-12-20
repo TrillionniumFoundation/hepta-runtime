@@ -19,6 +19,9 @@ use super::weight_tensor::{self, ByteChange, ExactElementEdit, PatchTensorParams
 #[path = "weight_artifact_cohort.rs"]
 pub mod cohort;
 
+#[path = "weight_artifact_f64_gzip.rs"]
+pub mod f64_gzip;
+
 const MAX_MODEL_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 const MAX_STORE_BYTES: u64 = 8 * 1024 * 1024 * 1024;
 const MAX_MANIFEST_BYTES: u64 = 512 * 1024;
@@ -380,7 +383,7 @@ async fn find_reusable(
 			.file_name()
 			.into_string()
 			.map_err(|_| anyhow!("invalid artifact filename"))?;
-		if name.starts_with(".pending-") || cohort::valid_id(&name) {
+		if name.starts_with(".pending-") || cohort::valid_id(&name) || f64_gzip::valid_id(&name) {
 			continue;
 		}
 		let saved = read_manifest_metadata(root, &name).await?;

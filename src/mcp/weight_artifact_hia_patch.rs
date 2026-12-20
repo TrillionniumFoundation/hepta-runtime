@@ -349,9 +349,6 @@ impl InstalledKernel {
 		output: &mut [u8],
 		model_size: u64,
 	) -> Result<u64> {
-		use std::ffi::CString;
-		use std::io::Write;
-		use std::os::fd::{AsRawFd, FromRawFd};
 		if [snapshot.len(), records.len(), output.len()]
 			.into_iter()
 			.any(|n| n > MAX_WINDOW)
@@ -361,71 +358,42 @@ impl InstalledKernel {
 		if digest(&self.bytes) != self.identity.kernel_sha256 {
 			bail!("retained HIA native bytes no longer match their identity");
 		}
-		let name = CString::new("hepta-hia-f32-patch")?;
-		let fd = unsafe {
-			libc::memfd_create(name.as_ptr(), libc::MFD_CLOEXEC | libc::MFD_ALLOW_SEALING)
-		};
-		if fd < 0 {
-			return Err(std::io::Error::last_os_error().into());
-		}
-		let mut file = unsafe { std::fs::File::from_raw_fd(fd) };
-		file.write_all(&self.bytes)?;
-		let seals =
-			libc::F_SEAL_WRITE | libc::F_SEAL_GROW | libc::F_SEAL_SHRINK | libc::F_SEAL_SEAL;
-		if unsafe { libc::fcntl(file.as_raw_fd(), libc::F_ADD_SEALS, seals) } != 0 {
-			return Err(std::io::Error::last_os_error().into());
-		}
-		require_memfd_seals(file.as_raw_fd(), seals)?;
-		let path = CString::new(format!("/proc/self/fd/{}", file.as_raw_fd()))?;
-		struct Handle(*mut libc::c_void);
-		impl Drop for Handle {
-			fn drop(&mut self) {
-				unsafe {
-					libc::dlclose(self.0);
-				}
-			}
-		}
-		let raw = unsafe { libc::dlopen(path.as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL) };
-		if raw.is_null() {
-			bail!("sealed HIA artifact could not be loaded");
-		}
-		let handle = Handle(raw);
-		let symbol = CString::new("hia_f32_patch_batch_v1")?;
-		let raw_symbol = unsafe { libc::dlsym(handle.0, symbol.as_ptr()) };
-		if raw_symbol.is_null() {
-			bail!("HIA artifact lacks the exact batch ABI symbol");
-		}
-		type Function = unsafe extern "C" fn(
-			*const u8,
-			u64,
-			*const u8,
-			u64,
-			*mut u8,
-			u64,
-			u64,
-			u32,
-			u32,
-		) -> u64;
-		let function: Function = unsafe { std::mem::transmute(raw_symbol) };
-		// All slices are live, correctly sized, and backed by disjoint owned Vecs.
-		// The explicit native wrapper independently rejects numeric alias/extent
-		// errors. Trusted code, loader, libc and hardware remain assumptions.
-		let result = unsafe {
-			function(
-				snapshot.as_ptr(),
-				snapshot.len() as u64,
-				records.as_ptr(),
-				records.len() as u64,
-				output.as_mut_ptr(),
-				output.len() as u64,
-				model_size,
-				self.identity.lower_f32_word,
-				self.identity.upper_f32_word,
-			)
-		};
-		drop(handle);
-		drop(file);
-		Ok(result)
+		with_sealed_symbol(
+			&self.bytes,
+			&self.identity.kernel_sha256,
+			"hia_f32_patch_batch_v1",
+			|raw_symbol| {
+				type Function = unsafe extern "C" fn(
+					*const u8,
+					u64,
+					*const u8,
+					u64,
+					*mut u8,
+					u64,
+					u64,
+					u32,
+					u32,
+				) -> u64;
+				let function: Function = unsafe { std::mem::transmute(raw_symbol) };
+				// All slices are live, correctly sized, and backed by disjoint owned Vecs.
+				// The explicit native wrapper independently rejects numeric alias/extent
+				// errors. Trusted code, loader, libc and hardware remain assumptions.
+				let result = unsafe {
+					function(
+						snapshot.as_ptr(),
+						snapshot.len() as u64,
+						records.as_ptr(),
+						records.len() as u64,
+						output.as_mut_ptr(),
+						output.len() as u64,
+						model_size,
+						self.identity.lower_f32_word,
+						self.identity.upper_f32_word,
+					)
+				};
+				Ok(result)
+			},
+		)
 	}
 
 	#[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
@@ -438,6 +406,59 @@ impl InstalledKernel {
 	) -> Result<u64> {
 		bail!("qualified HIA F32 patch ABI requires Linux x86-64")
 	}
+}
+
+/// Reuse the original sealed-image owner for typed research ABIs. The caller
+/// fixes the export and its function type; no request supplies a symbol name.
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+pub(crate) fn with_sealed_symbol<T>(
+	image: &[u8],
+	expected_sha256: &str,
+	export: &str,
+	invoke: impl FnOnce(*mut std::ffi::c_void) -> Result<T>,
+) -> Result<T> {
+	use std::ffi::CString;
+	use std::io::Write;
+	use std::os::fd::{AsRawFd, FromRawFd};
+	if image.is_empty() || image.len() > MAX_WINDOW || digest(image) != expected_sha256 {
+		bail!("sealed HIA image differs from its immutable identity or bound");
+	}
+	let name = CString::new("hepta-hia-typed-patch")?;
+	let fd =
+		unsafe { libc::memfd_create(name.as_ptr(), libc::MFD_CLOEXEC | libc::MFD_ALLOW_SEALING) };
+	if fd < 0 {
+		return Err(std::io::Error::last_os_error().into());
+	}
+	let mut file = unsafe { std::fs::File::from_raw_fd(fd) };
+	file.write_all(image)?;
+	let seals = libc::F_SEAL_WRITE | libc::F_SEAL_GROW | libc::F_SEAL_SHRINK | libc::F_SEAL_SEAL;
+	if unsafe { libc::fcntl(file.as_raw_fd(), libc::F_ADD_SEALS, seals) } != 0 {
+		return Err(std::io::Error::last_os_error().into());
+	}
+	require_memfd_seals(file.as_raw_fd(), seals)?;
+	let path = CString::new(format!("/proc/self/fd/{}", file.as_raw_fd()))?;
+	struct Handle(*mut libc::c_void);
+	impl Drop for Handle {
+		fn drop(&mut self) {
+			unsafe {
+				libc::dlclose(self.0);
+			}
+		}
+	}
+	let loaded = unsafe { libc::dlopen(path.as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL) };
+	if loaded.is_null() {
+		bail!("sealed HIA artifact could not be loaded");
+	}
+	let handle = Handle(loaded);
+	let symbol = CString::new(export)?;
+	let address = unsafe { libc::dlsym(handle.0, symbol.as_ptr()) };
+	if address.is_null() {
+		bail!("HIA artifact lacks its fixed typed export");
+	}
+	let result = invoke(address);
+	drop(handle);
+	drop(file);
+	result
 }
 
 #[cfg(all(test, target_os = "linux"))]

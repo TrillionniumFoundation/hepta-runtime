@@ -322,7 +322,7 @@ async fn read_exact_record(path: &Path, root: &Path, expected: &[u8]) -> Result<
 	Ok(())
 }
 
-async fn write_record(directory: &Path, name: &str, bytes: &[u8]) -> Result<()> {
+pub(super) async fn write_record(directory: &Path, name: &str, bytes: &[u8]) -> Result<()> {
 	let destination = directory.join(name);
 	if tokio::fs::symlink_metadata(&destination).await.is_ok() {
 		return read_exact_record(&destination, directory, bytes).await;
@@ -355,7 +355,7 @@ async fn write_record(directory: &Path, name: &str, bytes: &[u8]) -> Result<()> 
 	read_exact_record(&destination, directory, bytes).await
 }
 
-async fn journal_directory(state: &Path, request_id: &str) -> Result<PathBuf> {
+pub(super) async fn journal_directory(state: &Path, request_id: &str) -> Result<PathBuf> {
 	let root = state.join("weight-cohort-journal-v1");
 	private_directory(&root).await?;
 	let destination = root.join(request_id);
@@ -456,21 +456,22 @@ pub async fn evaluation_subject(id: &str) -> Result<EvaluationSubject> {
 	evaluation_subject_with_state(id, state).await
 }
 
-async fn reset_stage(
+pub(super) async fn reset_stage(
 	stage: &Path,
 	manifest_bytes: &[u8],
 	root: &Path,
 	incoming: u64,
+	model_name: &str,
 ) -> Result<()> {
+	if !matches!(model_name, "model.safetensors" | "model.json.gz") {
+		bail!("unsupported typed cohort staging filename");
+	}
 	if tokio::fs::symlink_metadata(stage).await.is_ok() {
 		verify_private_directory(stage).await?;
 		let mut entries = tokio::fs::read_dir(stage).await?;
 		while let Some(entry) = entries.next_entry().await? {
 			let name = entry.file_name();
-			if name != "manifest.json"
-				&& name != "model.safetensors"
-				&& name != ".pending-manifest.json"
-			{
+			if name != "manifest.json" && name != model_name && name != ".pending-manifest.json" {
 				bail!("interrupted cohort stage contains an unowned entry");
 			}
 			let meta = tokio::fs::symlink_metadata(entry.path()).await?;
@@ -654,6 +655,7 @@ async fn apply_with_roots_using_kernel(
 			&manifest_bytes,
 			&root,
 			before.len() + MAX_MANIFEST_BYTES,
+			"model.safetensors",
 		)
 		.await?;
 		let mut output = create_private(&stage.join("model.safetensors")).await?;
@@ -713,7 +715,7 @@ pub(super) async fn open_pinned(
 // The spawned transaction owns BOTH the concurrency permit and the effect
 // fence. Dropping/timing out the RPC join cannot drop either guard while an
 // uncancellable renameat2 worker can still execute. No abort handle is exposed.
-async fn retained_transaction<G, F>(guard: G, operation: F) -> Result<Value>
+pub(super) async fn retained_transaction<G, F>(guard: G, operation: F) -> Result<Value>
 where
 	G: Send + 'static,
 	F: std::future::Future<Output = Result<Value>> + Send + 'static,
@@ -726,7 +728,7 @@ where
 	.context("cohort owner task failed; reconcile the same request")?
 }
 
-async fn owner_guards() -> Result<(
+pub(super) async fn owner_guards() -> Result<(
 	OwnedSemaphorePermit,
 	super::super::runtime::effect_owner_fence::AdmissionPermit,
 )> {
