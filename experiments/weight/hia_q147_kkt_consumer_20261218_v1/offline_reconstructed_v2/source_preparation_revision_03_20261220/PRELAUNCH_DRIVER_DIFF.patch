@@ -1,0 +1,31 @@
+--- revision02/prepare_source_once.py
++++ revision03/prepare_source_once.py
+@@ -7,8 +7,8 @@
+ def need(v,m):
+     if not v:raise ValueError(m)
+ def signature(s):return (s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns,s.st_nlink,s.st_mode)
+-def read(p,cap,expected=None):
+-    p=Path(p);a=p.lstat();need(stat.S_ISREG(a.st_mode) and a.st_nlink==1 and a.st_size<=cap,'regular single-link bounded '+str(p))
++def read(p,cap,expected=None,expected_links=1):
++    p=Path(p);a=p.lstat();need(stat.S_ISREG(a.st_mode) and a.st_nlink==expected_links and a.st_size<=cap,'regular pinned-link bounded '+str(p))
+     fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW)
+     try:
+         before=os.fstat(fd);need(signature(a)==signature(before),'same opened file')
+@@ -50,7 +50,7 @@
+         base=Path(p['base_source_root'])
+         mraw=read(p['base_manifest_path'],262144,p['base_manifest_sha256']);m=json.loads(mraw);files=m['all_source_files']
+         need(len(files)==678 and len({x['path'] for x in files})==678 and sum(x['bytes'] for x in files)==17953554,'complete original678 closure')
+-        read(p['rustfmt']['path'],8<<20,p['rustfmt']['sha256'])
++        read(p['rustfmt']['path'],8<<20,p['rustfmt']['sha256'],expected_links=p['rustfmt']['link_count'])
+         write(root/'BASE_QUALIFIED_SOURCE_MANIFEST.json',mraw)
+         dst=root/'runtime';dst.mkdir(mode=0o700)
+         for f in files:
+@@ -89,7 +89,7 @@
+                 os.killpg(child.pid,signal.SIGKILL);child.wait(timeout=5);raise
+         result['formatter_exit_code']=code;need(code==0,'rustfmt single invocation')
+         result['formatter_count_is_launch_attempt_bound']=False
+-        read(p['rustfmt']['path'],8<<20,p['rustfmt']['sha256'])
++        read(p['rustfmt']['path'],8<<20,p['rustfmt']['sha256'],expected_links=p['rustfmt']['link_count'])
+         after=[pin(dst/path,path) for path in sorted(paths)]
+         changed=[a['path'] for a,b in zip(before,after) if a!=b]
+         need(set(changed)<=set(rust_paths),'formatter did not alter JSON or prior unrelated source')
