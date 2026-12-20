@@ -1,0 +1,131 @@
+{
+  "catalog": {
+    "bytes": 183835,
+    "git_blob": "6dd8f5a76037152fdf8af05de477da7e25ff7bcd",
+    "hepta_commit": "124ed9275d1f977b697aac22028341865d9ca940",
+    "sha256": "8b880cc02efc93e10d920bf812bccbb33197aa00f6b92282536a000238ba5e9e"
+  },
+  "controller_state_dir": "/Users/qianqi/.local/state/hepta-runtime-mac",
+  "host_binding": {
+    "execution_mode": "operator",
+    "host": "x230",
+    "platform": "linux",
+    "remote_state_dir": "/home/qian/.local/state/hepta-runtime-mac-worker",
+    "ssh_target": "x230-ts"
+  },
+  "profile": {
+    "artifact_roots": [
+      "/home/qian/hepta-hia-faa85-v4-c81-r1/inputs"
+    ],
+    "backend_sha256": "1fd7feedfd68a0cc4f1aec1ba053d7066505817bfe2366a0ca8db1dfb7617873",
+    "catalog_sha256": "8b880cc02efc93e10d920bf812bccbb33197aa00f6b92282536a000238ba5e9e",
+    "host": "x230",
+    "memory_max_bytes": 1073741824,
+    "python_executable": "/usr/bin/python3",
+    "state_root": "/home/qian/hepta-hia-faa85-v4-c81-r1/worker-state-mac",
+    "timeout_seconds": 120,
+    "worker_sha256": "b75a689c159beab75d3af985badede167c247f482dd7dc86dfe99973a5aab079",
+    "working_directory": "/home/qian/hepta-hia-faa85-v4-c81-r1/hepta"
+  },
+  "profile_sha256": "9aa23fc9d98a7ebf8db12cb8825d5d9ef5cba0233f4f71fa19a1d8c51907239b",
+  "records": [
+    {
+      "job_id": "1a1b77b4989-12894-b09",
+      "native_record": {
+        "args": [
+          "-B",
+          "-E",
+          "-s",
+          "-m",
+          "hepta.hia_agent_worker",
+          "--state-root",
+          "/home/qian/hepta-hia-faa85-v4-c81-r1/worker-state-mac",
+          "--expected-worker-sha256",
+          "b75a689c159beab75d3af985badede167c247f482dd7dc86dfe99973a5aab079",
+          "--expected-backend-sha256",
+          "1fd7feedfd68a0cc4f1aec1ba053d7066505817bfe2366a0ca8db1dfb7617873",
+          "--expected-catalog-sha256",
+          "8b880cc02efc93e10d920bf812bccbb33197aa00f6b92282536a000238ba5e9e",
+          "--artifact-root",
+          "/home/qian/hepta-hia-faa85-v4-c81-r1/inputs",
+          "--request-json-stdin"
+        ],
+        "created_unix_ms": 1794079672713,
+        "cwd": "/home/qian/hepta-hia-faa85-v4-c81-r1/hepta",
+        "env_keys": [
+          "HIA_TRANSPORT_ARGUMENTS_SHA256",
+          "LC_ALL"
+        ],
+        "executable": "/usr/bin/python3",
+        "execution_mode": "operator",
+        "host": "x230",
+        "id": "1a1b77b4989-12894-b09",
+        "idempotency_key": "hia-agent-19c23e8e1973c2121417411f257cc56a75bcbf234462c6f469358cab12314b17",
+        "launch_error": null,
+        "launch_state": "launched",
+        "remote_job_dir": "/home/qian/.local/state/hepta-runtime-mac-worker/jobs/1a1b77b4989-12894-b09",
+        "request_digest": "b35f99edb1c45651da7506db7f298456df508a60b8efaa03e38b85cdda873411",
+        "request_fingerprint": 12925218701745346129,
+        "ssh_target": "x230-ts",
+        "system_jobctl": false,
+        "unit": "hepta-runtime-job-1a1b77b4989-12894-b09"
+      },
+      "native_record_original_sha256": "758a72a8c60b496d9b31204eb3c2568387e0c89535549709007f099c21f8c569",
+      "native_request_json": "{\"allow_detached_fallback\": true, \"allow_job_network\": true, \"args\": [\"-B\", \"-E\", \"-s\", \"-m\", \"hepta.hia_agent_worker\", \"--state-root\", \"/home/qian/hepta-hia-faa85-v4-c81-r1/worker-state-mac\", \"--expected-worker-sha256\", \"b75a689c159beab75d3af985badede167c247f482dd7dc86dfe99973a5aab079\", \"--expected-backend-sha256\", \"1fd7feedfd68a0cc4f1aec1ba053d7066505817bfe2366a0ca8db1dfb7617873\", \"--expected-catalog-sha256\", \"8b880cc02efc93e10d920bf812bccbb33197aa00f6b92282536a000238ba5e9e\", \"--artifact-root\", \"/home/qian/hepta-hia-faa85-v4-c81-r1/inputs\", \"--request-json-stdin\"], \"cpu_quota_percent\": 100, \"cwd\": \"/home/qian/hepta-hia-faa85-v4-c81-r1/hepta\", \"default_cwd\": \"/home/qian\", \"env\": {\"HIA_TRANSPORT_ARGUMENTS_SHA256\": \"8ba0df648604b4a50a9959078c1fb7e158107060515810b91bb8ad8679c73db0\", \"LC_ALL\": \"C.UTF-8\"}, \"executable\": \"/usr/bin/python3\", \"execution_mode\": \"operator\", \"job_dir\": \"/home/qian/.local/state/hepta-runtime-mac-worker/jobs/1a1b77b4989-12894-b09\", \"job_id\": \"1a1b77b4989-12894-b09\", \"launch_nonce\": \"f010871bab90806a4b06ef5adfae0e67\", \"memory_max_bytes\": 1073741824, \"nice\": 0, \"platform\": \"linux\", \"request_digest\": \"b35f99edb1c45651da7506db7f298456df508a60b8efaa03e38b85cdda873411\", \"request_fingerprint\": \"b35f99edb1c45651da7506db7f298456df508a60b8efaa03e38b85cdda873411\", \"stdin_path\": \"/home/qian/.local/state/hepta-runtime-mac-worker/jobs/1a1b77b4989-12894-b09/stdin.bin\", \"terminal_publication_protocol\": 1, \"timeout_seconds\": 120, \"unit\": \"hepta-runtime-job-1a1b77b4989-12894-b09\"}",
+      "native_request_sha256": "9ab8a2e4f4ee81231f7bc615afb040e1e1f333d7eb116598f73b11ab540a6592",
+      "request_digest": "b35f99edb1c45651da7506db7f298456df508a60b8efaa03e38b85cdda873411",
+      "worker_stdin": "{\"arguments\":{\"baseline_artifact\":{\"id\":\"a-8a1d359ec72a44549fdb7ab1d7cae55a\",\"sha256\":\"316ff32a92322fa33df1066a004736e552cf1eeda4d4b35c7cdd83e043889b41\",\"uri\":\"hia://artifacts/502bd55df5d842eb8aaeabe4d181e35e\"},\"build_receipt\":{\"id\":\"a-d7cb61dbdd24461f80aabf32cb1e821f\",\"sha256\":\"e90d25be677e8e8a1eda4bfbcd67fadb7c78d5c5072ccb2f108cd1a8d65975d5\",\"uri\":\"hia://artifacts/75b1bd2d50054608b9162811814cd80c\"},\"candidate_artifact\":{\"id\":\"a-8a1d359ec72a44549fdb7ab1d7cae55a\",\"sha256\":\"316ff32a92322fa33df1066a004736e552cf1eeda4d4b35c7cdd83e043889b41\",\"uri\":\"hia://artifacts/502bd55df5d842eb8aaeabe4d181e35e\"},\"catalog_sha256\":\"8b880cc02efc93e10d920bf812bccbb33197aa00f6b92282536a000238ba5e9e\",\"context\":{\"id\":\"ctx-aaf16be1ee7249d4bd5d4f9ed44f403f\",\"sha256\":\"6f70545867ff294b9040e8805a43513bf3d51df8192d748c932f0102d3f3f3af\"},\"request_key\":\"faa85-root-running-20261107-dc8eb7f184fa-r1-evaluate\",\"verification_receipts\":[{\"id\":\"a-ef1cda2adb7c43bb821ee98b306944d8\",\"sha256\":\"b320d2ce677c2f0dec12025b2aa46844b336a8bd8ccfaffa77859918e7d3618e\",\"uri\":\"hia://artifacts/3a2acafafb6e4054bbb44f85f89eee67\"},{\"id\":\"a-b14bcc99f01a4e6c92feffa9ecfa5173\",\"sha256\":\"a2e613d836ab510f56fb59a43b7d9decc366c344b6ab453a8f03e6c8edaa5c97\",\"uri\":\"hia://artifacts/576a678b78024c2ca1f68c2b8c66830b\"}]},\"catalog_sha256\":\"8b880cc02efc93e10d920bf812bccbb33197aa00f6b92282536a000238ba5e9e\",\"profile_sha256\":\"9aa23fc9d98a7ebf8db12cb8825d5d9ef5cba0233f4f71fa19a1d8c51907239b\",\"request_sha256\":\"74c329b0805b90ad2b7ab58d21f7c4282957bac2dcf713b536eaa81d395cad9d\",\"schema\":\"hia-agent-worker-request-v1\",\"tool\":\"hia_evaluate\"}\n",
+      "worker_stdin_sha256": "88cdd570e273cbf80100c670223815650367d877b4a82d16341f521260c71947"
+    },
+    {
+      "job_id": "1a1b5bb0042-12894-cb",
+      "native_record": {
+        "args": [
+          "-B",
+          "-E",
+          "-s",
+          "-m",
+          "hepta.hia_agent_worker",
+          "--state-root",
+          "/home/qian/hepta-hia-faa85-v4-c81-r1/worker-state-mac",
+          "--expected-worker-sha256",
+          "b75a689c159beab75d3af985badede167c247f482dd7dc86dfe99973a5aab079",
+          "--expected-backend-sha256",
+          "1fd7feedfd68a0cc4f1aec1ba053d7066505817bfe2366a0ca8db1dfb7617873",
+          "--expected-catalog-sha256",
+          "8b880cc02efc93e10d920bf812bccbb33197aa00f6b92282536a000238ba5e9e",
+          "--artifact-root",
+          "/home/qian/hepta-hia-faa85-v4-c81-r1/inputs",
+          "--request-json-stdin"
+        ],
+        "created_unix_ms": 1794050293826,
+        "cwd": "/home/qian/hepta-hia-faa85-v4-c81-r1/hepta",
+        "env_keys": [
+          "HIA_TRANSPORT_ARGUMENTS_SHA256",
+          "LC_ALL"
+        ],
+        "executable": "/usr/bin/python3",
+        "execution_mode": "operator",
+        "host": "x230",
+        "id": "1a1b5bb0042-12894-cb",
+        "idempotency_key": "hia-agent-af78f915e84c778637376c4d7051741be89a076b5a4a1d0315d791d747238755",
+        "launch_error": null,
+        "launch_state": "launched",
+        "remote_job_dir": "/home/qian/.local/state/hepta-runtime-mac-worker/jobs/1a1b5bb0042-12894-cb",
+        "request_digest": "51089755bbd4e6215bf554853253ddc55a45ef431295516c3f903d38979e4448",
+        "request_fingerprint": 5839083311365154337,
+        "ssh_target": "x230-ts",
+        "system_jobctl": false,
+        "unit": "hepta-runtime-job-1a1b5bb0042-12894-cb"
+      },
+      "native_record_original_sha256": "39adeeb0c3c1a9aee4e7dd24e84d84cb408fda36235fa2cbe45026429c5ef9d0",
+      "native_request_json": "{\"allow_detached_fallback\": true, \"allow_job_network\": true, \"args\": [\"-B\", \"-E\", \"-s\", \"-m\", \"hepta.hia_agent_worker\", \"--state-root\", \"/home/qian/hepta-hia-faa85-v4-c81-r1/worker-state-mac\", \"--expected-worker-sha256\", \"b75a689c159beab75d3af985badede167c247f482dd7dc86dfe99973a5aab079\", \"--expected-backend-sha256\", \"1fd7feedfd68a0cc4f1aec1ba053d7066505817bfe2366a0ca8db1dfb7617873\", \"--expected-catalog-sha256\", \"8b880cc02efc93e10d920bf812bccbb33197aa00f6b92282536a000238ba5e9e\", \"--artifact-root\", \"/home/qian/hepta-hia-faa85-v4-c81-r1/inputs\", \"--request-json-stdin\"], \"cpu_quota_percent\": 100, \"cwd\": \"/home/qian/hepta-hia-faa85-v4-c81-r1/hepta\", \"default_cwd\": \"/home/qian\", \"env\": {\"HIA_TRANSPORT_ARGUMENTS_SHA256\": \"331d7b57b52bcc7a92bcb43f2f7cfac94e4dca7154fd2bdb9abfcb978d171900\", \"LC_ALL\": \"C.UTF-8\"}, \"executable\": \"/usr/bin/python3\", \"execution_mode\": \"operator\", \"job_dir\": \"/home/qian/.local/state/hepta-runtime-mac-worker/jobs/1a1b5bb0042-12894-cb\", \"job_id\": \"1a1b5bb0042-12894-cb\", \"launch_nonce\": \"881cdb2dd1503470c0618afc1b203453\", \"memory_max_bytes\": 1073741824, \"nice\": 0, \"platform\": \"linux\", \"request_digest\": \"51089755bbd4e6215bf554853253ddc55a45ef431295516c3f903d38979e4448\", \"request_fingerprint\": \"51089755bbd4e6215bf554853253ddc55a45ef431295516c3f903d38979e4448\", \"stdin_path\": \"/home/qian/.local/state/hepta-runtime-mac-worker/jobs/1a1b5bb0042-12894-cb/stdin.bin\", \"terminal_publication_protocol\": 1, \"timeout_seconds\": 120, \"unit\": \"hepta-runtime-job-1a1b5bb0042-12894-cb\"}",
+      "native_request_sha256": "de6c537a0e95e9a98425234b753983e8062f6b20ee9e9c34d3c4c890fe13177c",
+      "request_digest": "51089755bbd4e6215bf554853253ddc55a45ef431295516c3f903d38979e4448",
+      "worker_stdin": "{\"arguments\":{\"baseline_artifact\":{\"id\":\"a-433301c79ee04baab69bf0dea0f5368d\",\"sha256\":\"c1a53a5700f018193a3d6c59bdb6c179c310c8c38b7c54a10a51ca0ad51bc68d\",\"uri\":\"hia://artifacts/b75ac999928f4918aa1ef8c5547e6510\"},\"build_receipt\":{\"id\":\"a-86ff00c7e0d34733b2b7634773363443\",\"sha256\":\"11adc5a365cfa660491b08941aa2fc14ce848038873e96faf123fbef535606a1\",\"uri\":\"hia://artifacts/dedfec8831c6435e9e6e465134ab61ab\"},\"candidate_artifact\":{\"id\":\"a-433301c79ee04baab69bf0dea0f5368d\",\"sha256\":\"c1a53a5700f018193a3d6c59bdb6c179c310c8c38b7c54a10a51ca0ad51bc68d\",\"uri\":\"hia://artifacts/b75ac999928f4918aa1ef8c5547e6510\"},\"catalog_sha256\":\"8b880cc02efc93e10d920bf812bccbb33197aa00f6b92282536a000238ba5e9e\",\"context\":{\"id\":\"ctx-3738f5539e324c24b115defaecedbea4\",\"sha256\":\"0f64c69278a992f92ab9bf22e0155d5571af662be5b9cc03d8e856f750554e26\"},\"request_key\":\"hia-qualification/faa85-v4-c81-live-cancel-r3/requests/cancel/8/call\",\"verification_receipts\":[{\"id\":\"a-2043d0dc670d4e0e9106c7f4bdee0590\",\"sha256\":\"5bd0367066290c9974c43919e0ea44c186c68d16aa2e215eb099fb95cdc2228c\",\"uri\":\"hia://artifacts/2fa104e0b3794cb797e04fc8cd399d96\"},{\"id\":\"a-132b1c75225e4ba3a48ee120be532069\",\"sha256\":\"8b0f78eb318b9d7ec83079813345ac11aeb6c1e558b8d7852a87f5f0975f0ee4\",\"uri\":\"hia://artifacts/c6bd03bde86241319bbd1e35813373d1\"}]},\"catalog_sha256\":\"8b880cc02efc93e10d920bf812bccbb33197aa00f6b92282536a000238ba5e9e\",\"profile_sha256\":\"9aa23fc9d98a7ebf8db12cb8825d5d9ef5cba0233f4f71fa19a1d8c51907239b\",\"request_sha256\":\"028874f3edb267e5fd40e888cce1adba667bd52cf0efc064ecd77ca7a934b590\",\"schema\":\"hia-agent-worker-request-v1\",\"tool\":\"hia_evaluate\"}\n",
+      "worker_stdin_sha256": "cdf0f5e8f1162513f988845fcc3f7d4434a0b40490e29611bfd144d9ad933bf8"
+    }
+  ],
+  "schema": "hepta.hia.fixed-predecessor-request-provenance.v1",
+  "scope": "two_complete_original_native_requests_only_no_terminal_or_cost_claim"
+}

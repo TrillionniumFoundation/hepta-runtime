@@ -20,6 +20,13 @@ PIPELINE = (
 )
 PROFILE = "hepta.hia.agent.complete-pipeline-source-object.v1"
 LEGACY_CATALOG = "61325aadc2fa6740c84037227c9410f5e299267d908cfbbd0be6b05eedfbfbf8"
+FIXED_PREDECESSOR_CATALOG = "8b880cc02efc93e10d920bf812bccbb33197aa00f6b92282536a000238ba5e9e"
+FIXED_PREDECESSOR_PROFILE_SHA256 = "9aa23fc9d98a7ebf8db12cb8825d5d9ef5cba0233f4f71fa19a1d8c51907239b"
+FIXED_PREDECESSOR_PROVENANCE_SHA256 = "94930bd4c63cd6276315bd7328c5a3a1b4167a76d42eee0224d5ff8fe8adc7de"
+FIXED_PREDECESSOR_CONTROLLER = "/Users/qianqi/.local/state/hepta-runtime-mac"
+FIXED_PREDECESSOR_HOST = {"platform": "linux", "execution_mode": "operator",
+                          "ssh_target": "x230-ts",
+                          "remote_state_dir": "/home/qian/.local/state/hepta-runtime-mac-worker"}
 LEGACY_FIELDS = {"host", "python_executable", "working_directory", "state_root",
                  "artifact_roots", "worker_sha256", "backend_sha256", "catalog_sha256",
                  "timeout_seconds", "memory_max_bytes"}
@@ -119,13 +126,53 @@ def legacy_observation_delta(old, new, installed):
     else:
         same(profile, installed, "actual before-configuration predecessor profile")
 
+def fixed_predecessor_observation_delta(old, new):
+    """Preserve or add only the two source-embedded original request bindings.
+
+    This fixed provenance predates the current disk Worker profile. It is not an
+    assertion about the old service's loaded configuration, terminal domain
+    result, cost, reservation settlement, or absence of other jobs. No profile,
+    request, receipt, or catalog supplied by the caller can extend this set.
+    """
+    name = "hia_fixed_predecessor_observation"
+    if name not in old and name not in new:
+        return
+    require(name in new, "fixed predecessor observation cannot be removed")
+    selected = new[name]
+    require(type(selected) is dict
+            and set(selected) == {"schema", "profile", "profile_sha256", "request_provenance_sha256"}
+            and selected["schema"] == "hepta.hia.fixed-predecessor-observation.v1",
+            "closed fixed predecessor observation selector required")
+    profile = selected["profile"]
+    require(type(profile) is dict and set(profile) == LEGACY_FIELDS
+            and profile["catalog_sha256"] == FIXED_PREDECESSOR_CATALOG
+            and selected["profile_sha256"] == FIXED_PREDECESSOR_PROFILE_SHA256
+            and sha(canonical(profile)) == FIXED_PREDECESSOR_PROFILE_SHA256
+            and selected["request_provenance_sha256"] == FIXED_PREDECESSOR_PROVENANCE_SHA256,
+            "fixed predecessor full original profile or request provenance differs")
+    same(old.get("state_dir"), FIXED_PREDECESSOR_CONTROLLER,
+         "original fixed predecessor controller namespace")
+    same(new.get("state_dir"), old.get("state_dir"),
+         "preserved fixed predecessor controller namespace")
+    host = old.get("hosts", {}).get(profile["host"])
+    require(type(host) is dict and all(host.get(key) == value
+            for key, value in FIXED_PREDECESSOR_HOST.items()),
+            "original fixed predecessor native destination or namespace differs")
+    same(new.get("hosts", {}).get(profile["host"]), host,
+         "preserved fixed predecessor host policy")
+    if name in old:
+        same(selected, old[name], "retained fixed predecessor observation selector")
+
 def profile_delta(before, after):
     old, new = P.decode(before), P.decode(after)
     left, right = copy.deepcopy(old), copy.deepcopy(new)
     a, b = left.pop("hia_worker"), right.pop("hia_worker")
     legacy_observation_delta(old, new, a)
+    fixed_predecessor_observation_delta(old, new)
     left.pop("hia_legacy_observation", None)
     right.pop("hia_legacy_observation", None)
+    left.pop("hia_fixed_predecessor_observation", None)
+    right.pop("hia_fixed_predecessor_observation", None)
     same(left, right, "non-HIA policy")
     fixed = {"timeout_seconds", "memory_max_bytes"}
     mutable = {"host", "state_root", "artifact_roots", "working_directory", "python_executable", *PINS, *PIPELINE}

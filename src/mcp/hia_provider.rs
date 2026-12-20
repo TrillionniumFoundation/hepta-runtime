@@ -20,10 +20,11 @@ use super::runtime::jobs::ProcessStartParams;
 
 #[path = "hia_legacy_observation.rs"]
 mod legacy_observation;
-pub use legacy_observation::LegacyObservationProfile;
+pub use legacy_observation::{FixedPredecessorObservationProfile, LegacyObservationProfile};
 
 pub(super) fn validate_legacy_observation(config: &RuntimeConfig) -> Result<()> {
-	legacy_observation::validate_selection(config)
+	legacy_observation::validate_selection(config)?;
+	legacy_observation::validate_fixed_predecessor_selection(config)
 }
 
 const SELFHOST_SCALAR_SHARED_DELIVERY: &str = "selfhost-scalar-shared-v1";
