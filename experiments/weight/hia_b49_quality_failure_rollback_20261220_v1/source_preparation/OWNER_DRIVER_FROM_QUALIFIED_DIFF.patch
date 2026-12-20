@@ -1,0 +1,141 @@
+--- qualified/run_b49_owner.py
++++ failure_rollback/run_b49_quality_rollback.py
+@@ -1,4 +1,4 @@
+-"""One isolated actual MCP patch and original-owner restore of the stored B49.
++"""One isolated MCP patch, saved-quality decision, and conditional owner inverse.
+ 
+ No numerical planner, model, training, KKT, or production pointer is invoked.
+ The existing qualified client and installed native owner are reused unchanged.
+@@ -13,7 +13,7 @@
+ from mcp_fixture_client import Mcp
+ 
+ START=time.monotonic();CPU=time.process_time();OUT=None
+-KEY='wsp601614-belief49-actual-f32-owner-20261220-v1'
++KEY='wsp601614-belief49-quality-failure-rollback-20261220-v1'
+ def need(v,m):
+  if not v:raise ValueError(m)
+ def sha(b):return hashlib.sha256(b).hexdigest()
+@@ -100,7 +100,7 @@
+   need(not f.is_symlink(),'retain ordinary artifacts only')
+   b=read(f,8<<20);total+=len(b);need(total<=16<<20,'complete retained small artifacts cap')
+   files.append((str(f.relative_to(root)),b))
+- manifest={'schema':'hepta.belief49-owner-complete-archive.v1','key':KEY,'files':[{'path':n,'bytes':len(b),'sha256':sha(b)} for n,b in files],
++ manifest={'schema':'hepta.belief49-quality-rollback-owner-archive.v1','key':KEY,'files':[{'path':n,'bytes':len(b),'sha256':sha(b)} for n,b in files],
+  'complete_after_observed_normal_MCP_exit':quiescent,'may_be_an_incomplete_snapshot_if_MCP_state_unknown':not quiescent,
+  'excluded_large_executable':'Private executed binary remains on desktop, full hash in BINARY_IDENTITY.json; no inputs/state/failed results excluded'}
+  target=root/'ACTUAL_OWNER_OUTPUTS.private.zip'
+@@ -116,20 +116,22 @@
+  global OUT
+  ap=argparse.ArgumentParser();ap.add_argument('--protocol',required=True);ap.add_argument('--sha256',required=True);args=ap.parse_args()
+  protocol_path=Path(args.protocol);raw=read(protocol_path,65536);need(sha(raw)==args.sha256,'frozen protocol full SHA');p=json.loads(raw)
+- need(p['key']==KEY and p['schema']=='hepta.belief49-owner-two-call.v1','one fixed execution key')
++ need(p['key']==KEY and p['schema']=='hepta.belief49-quality-rollback-owner.v1','one fixed execution key')
+  root=Path(p['remote_root']);assets=root/'assets';OUT=root/'output'
+- need(protocol_path==assets/'PROTOCOL_FROZEN.json' and Path(__file__).resolve()==assets/'run_b49_owner.py','fixed original driver paths')
++ need(protocol_path==assets/'PROTOCOL_FROZEN.json' and Path(__file__).resolve()==assets/'run_b49_quality_rollback.py','fixed original driver paths')
+  OUT.mkdir(mode=0o700,exist_ok=False);os.umask(0o077)
+  write(OUT/'CLAIM.json',{'key':KEY,'protocol_sha256':args.sha256,'pid':os.getpid(),'automatic_retry':False})
+  client=None;closed=None;group=None;calls=[];error=None;binary=None;binary_receipt=None;input_bytes={};sources_unchanged=False
+  counts={'tool_calls_started':0,'tool_calls_returned':0,'native_patch_receipts_verified':0,'MCP_process_launch_attempts':0,'MCP_initialized_processes':0,
++ 'saved_quality_validation_attempts':0,'saved_quality_validation_completed':0,'saved_quality_integer_rows':0,
+  'new_candidates':0,'new_model_or_DP_calls':0,'new_training_or_optimizer_calls':0,'new_builds':0,'old_qualification_replays':0}
+- result={'schema':'hepta.belief49-owner-actual-two-call-result.v1','key':KEY,'passed':False,
++ result={'schema':'hepta.belief49-quality-rollback-owner-result.v1','key':KEY,'passed':False,
+  'production_admission':False,'incumbent_pointer_modified':False,'automatic_retry':False,
+- 'crash_recovery_exercised':False,'quality_or_NDU_admission':False,'recovery_scope':'same original owner inverse into a new immutable artifact; no live incumbent switch'}
++ 'crash_recovery_exercised':False,'quality_or_NDU_admission':False,'quality_rejection_observed':False,
++ 'quality_failure_triggered_inverse':False,'unconditional_cleanup_restore':False,'recovery_scope':'same original owner inverse into a new immutable artifact; no live incumbent switch'}
+  try:
+   group,limits=environment();write(OUT/'OBSERVED_RESOURCE_ENVELOPE.json',limits)
+-  need(p['maximum_tool_calls']==2 and p['maximum_native_patch_receipts']==2 and p['maximum_model_or_DP_calls']==0,'frozen finite work')
++  need(p['maximum_tool_calls']==2 and p['maximum_native_patch_receipts']==2 and p['maximum_model_or_DP_calls']==0 and p['maximum_saved_quality_validations']==1,'frozen finite work')
+   need(os.statvfs(root).f_bavail*os.statvfs(root).f_frsize>=256<<20,'space for exact private binary plus retained artifacts')
+   for item in p['assets']:
+    name=item['path'];need(Path(name).name==name,'flat bound assets');input_bytes[name]=pin(assets/name,item)
+@@ -177,25 +179,67 @@
+     budget['radius_f64_bits']=='3ff8000000000000' and budget['squared_update_unit_exponent']==-298,'original exact native global norm owner')
+    n=int(exact['owner_step_squared_distance']['numerator']);d=int(exact['owner_step_squared_distance']['denominator'])
+    need(int(budget['squared_update_units_hex'],16)*d==n*(1<<298),'owner norm equals independent exact stored-word distance')
+-  write(OUT/'RESTORE_DECISION.json',{'reason':'frozen functional qualification cleanup; full2288/NDU/deployment gates unqualified',
+-   'same50_actual_scientific_failure_asserted':False,'restoration_planned_before_any_actual_MCP':True,'candidate_artifact_id':patched['artifact_id']})
+-  inverse={'request_id':p['restore_request_id'],'artifact_id':patched['artifact_id']}
+-  restored=call('same_original_owner_inverse','weight_cohort_restore',inverse)
+-  second=verify_owner(restored,parent,p['candidate_sha256'],p,state)
+-  need(second['parent_artifact_id']==patched['artifact_id'] and second['restored_source_sha256']==p['parent_sha256'],'inverse bound to exact original generation')
+-  need(restored['global_budget']==patched['global_budget'],'same exact inverse norm')
+-  need(second['request']['identity']==request['identity'] and second['request']['request_id']==p['restore_request_id'],'same inverse provenance and fixed request')
+-  inverse_expected=json.loads(json.dumps(request));inverse_expected['request_id']=p['restore_request_id']
+-  inverse_expected['path']=patched['artifact_path'];inverse_expected['expected_sha256']=p['candidate_sha256']
+-  for member in inverse_expected['members']:
+-   for edit in member['edits']:edit['expected_hex'],edit['replacement_hex']=edit['replacement_hex'],edit['expected_hex']
+-  need(second['request']==inverse_expected,'owner manifest contains the exact canonical inverse request')
+-  counts['native_patch_receipts_verified']+=1
+-  need(pin(assets/'BP4.safetensors',next(x for x in p['assets'] if x['path']=='BP4.safetensors'))==parent,'original BP4 unchanged')
+-  need(read(Path(patched['artifact_path']),32768)==candidate,'candidate immutable after original-owner inverse')
+-  result.update(passed=True,patched_artifact_id=patched['artifact_id'],restored_artifact_id=restored['artifact_id'],
+-   full_candidate_bytes_equal=True,full_restored_BP4_bytes_equal=True,original_parent_unchanged=True,candidate_artifact_unchanged_after_inverse=True,
+-   exact_original_R4_retained=True,owner_step_norm_matches_independent_integer_check=True,actual_tool_names=['weight_cohort_patch','weight_cohort_restore'])
++  write(OUT/'POST_PATCH_STATE.json',{'stage':'candidate_immutable_artifact_verified',
++   'artifact_id':patched['artifact_id'],'candidate_sha256':p['candidate_sha256'],
++   'quality_decision_not_yet_computed':True,'incumbent_pointer_modified':False})
++  # This module is loaded only after every source/asset passed the frozen full-byte pins.
++  quality_ns={'__name__':'_pinned_saved_paired_quality'}
++  exec(compile(input_bytes['validate_saved_quality.py'],str(assets/'validate_saved_quality.py'),'exec'),quality_ns)
++  counts['saved_quality_validation_attempts']+=1
++  write(OUT/'QUALITY_VALIDATION_INTENT.json',{'ordinal':1,'artifact_id':patched['artifact_id'],
++   'candidate_sha256':p['candidate_sha256'],'original_result_sha256':sha(input_bytes['PAIRED2288_RESULT.json']),
++   'scope':'integer saved-action and receipt validation; no new model invocation',
++   'attempt_is_not_a_completed_validation':True})
++  quality=quality_ns['validate_saved_quality'](
++   input_bytes,p,read(Path(patched['artifact_path']),32768),patched['artifact_id'])
++  counts['saved_quality_validation_completed']+=1
++  counts['saved_quality_integer_rows']=quality['new_integer_rows_validated']
++  write(OUT/'QUALITY_VALIDATION_RESULT.json',quality)
++  result['quality_decision']=quality
++  result['patched_artifact_id']=patched['artifact_id']
++  # The second native tool exists only in the actual rejected-data branch.
++  if quality['decision']=='rollback':
++   need(quality['complete_binding_verified'] is True and quality['label_gate_passed'] is False,
++    'inverse requires a completed bound quality rejection')
++   result['quality_rejection_observed']=True
++   write(OUT/'RESTORE_DECISION.json',{'reason':'saved complete PAIRED2288 protection policy rejected applied candidate',
++    'candidate_artifact_id':patched['artifact_id'],'candidate_sha256':p['candidate_sha256'],
++    'quality_result_sha256':sha(enc(quality)),'computed_gates':quality['gates'],
++    'computed_regressions':quality['summary']['regressions'],
++    'conditional_on_completed_quality_failure':True,'unconditional_cleanup_restore':False,
++    'same50_failure_asserted':False,'new_scientific_failure_run_claimed':False})
++   inverse={'request_id':p['restore_request_id'],'artifact_id':patched['artifact_id']}
++   restored=call('quality_failure_triggered_original_owner_inverse','weight_cohort_restore',inverse)
++   second=verify_owner(restored,parent,p['candidate_sha256'],p,state)
++   need(second['parent_artifact_id']==patched['artifact_id'] and second['restored_source_sha256']==p['parent_sha256'],
++    'inverse bound to exact original generation')
++   need(restored['global_budget']==patched['global_budget'],'same exact inverse norm')
++   need(second['request']['identity']==request['identity'] and second['request']['request_id']==p['restore_request_id'],
++    'same inverse provenance and fixed request')
++   inverse_expected=json.loads(json.dumps(request));inverse_expected['request_id']=p['restore_request_id']
++   inverse_expected['path']=patched['artifact_path'];inverse_expected['expected_sha256']=p['candidate_sha256']
++   for member in inverse_expected['members']:
++    for edit in member['edits']:edit['expected_hex'],edit['replacement_hex']=edit['replacement_hex'],edit['expected_hex']
++   need(second['request']==inverse_expected,'owner manifest contains the exact canonical inverse request')
++   counts['native_patch_receipts_verified']+=1
++   need(pin(assets/'BP4.safetensors',next(x for x in p['assets'] if x['path']=='BP4.safetensors'))==parent,
++    'original BP4 unchanged')
++   need(read(Path(patched['artifact_path']),32768)==candidate,'candidate immutable after original-owner inverse')
++   write(OUT/'ROLLBACK_COMMITTED.json',{'stage':'failed_candidate_inverse_confirmed',
++    'failed_artifact_id':patched['artifact_id'],'restored_artifact_id':restored['artifact_id'],
++    'restored_sha256':sha(parent),'full_original_bytes_equal':True,
++    'candidate_artifact_retained_for_audit':True,'incumbent_pointer_modified':False})
++   result.update(passed=True,restored_artifact_id=restored['artifact_id'],
++    quality_failure_triggered_inverse=True,full_candidate_bytes_equal=True,full_restored_BP4_bytes_equal=True,
++    original_parent_unchanged=True,candidate_artifact_unchanged_after_inverse=True,exact_original_R4_retained=True,
++    owner_step_norm_matches_independent_integer_check=True,actual_tool_names=['weight_cohort_patch','weight_cohort_restore'])
++  elif quality['decision']=='retain_immutable_research_artifact':
++   # Do not restore after a passed saved-label gate. This branch is not an admission to production.
++   need(quality['label_gate_passed'] is True,'retention requires passed saved-label protection gate')
++   result.update(passed=False,unexpected_fixed_receipt_outcome=True,quality_failure_triggered_inverse=False,
++    actual_tool_names=['weight_cohort_patch'],candidate_retained_as_immutable_research_artifact=True)
++  else:
++   raise ValueError('unknown quality decision; no inverse is authorized by an unverified receipt')
+  except BaseException as e:error={'type':type(e).__name__,'message':str(e),'traceback':traceback.format_exc()};result['passed']=False
+  finally:
+   if client is not None:

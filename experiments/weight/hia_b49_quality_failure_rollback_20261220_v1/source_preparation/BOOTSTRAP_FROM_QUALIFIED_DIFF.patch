@@ -1,0 +1,19 @@
+--- qualified/bootstrap_owner.py
++++ failure_rollback/bootstrap_quality_rollback.py
+@@ -1,8 +1,8 @@
+ """One create-only transport followed by same-PID exec of a pinned local driver."""
+ import base64,hashlib,io,json,os,sys,zipfile
+ from pathlib import Path
+-KEY='wsp601614-belief49-actual-f32-owner-20261220-v1'
+-ROOT=Path('/home/qian-qi/.local/state/hepta-research/wsp601614-belief49-owner-20261220-v1')
++KEY='wsp601614-belief49-quality-failure-rollback-20261220-v1'
++ROOT=Path('/home/qian-qi/.local/state/hepta-research/wsp601614-belief49-failure-rollback-20261220-v1')
+ def need(v,m):
+  if not v:raise ValueError(m)
+ def sha(b):return hashlib.sha256(b).hexdigest()
+@@ -32,4 +32,4 @@
+ write(ROOT/'BOOTSTRAP_ASSETS_RECEIPT.json',{'key':KEY,'complete_package_sha256':package_sha,'members':p['members'],'all_bytes_verified':True,
+  'MCP_processes_started_at_transport_boundary':0,'same_PID_driver_exec_next':True})
+ os.chdir(ROOT)
+-os.execv(sys.executable,[sys.executable,'-I','-S',str(assets/'run_b49_owner.py'),'--protocol',str(assets/'PROTOCOL_FROZEN.json'),'--sha256',protocol_sha])
++os.execv(sys.executable,[sys.executable,'-I','-S',str(assets/'run_b49_quality_rollback.py'),'--protocol',str(assets/'PROTOCOL_FROZEN.json'),'--sha256',protocol_sha])
