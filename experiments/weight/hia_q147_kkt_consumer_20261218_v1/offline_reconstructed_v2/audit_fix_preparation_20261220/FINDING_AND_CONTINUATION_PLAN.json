@@ -1,0 +1,60 @@
+{
+  "schema": "hepta.q147-kkt-consumer.audit-digit-defect.v1",
+  "state": "source_repair_prepared_not_built_or_retested",
+  "failed_execution_key": "wsp601614-kkt-consumer-stdio-20261218-v2",
+  "failed_runtime_binary_sha256": "1d5e05b382f0977f492c0fdd01f5521eabb4e9f282a7b831f1e037452b67255a",
+  "failed_driver_protocol_sha256": "4ad6b21fda28ee39215d15cda260fd11f3588276a1654e99434c031b4cd0ffc0",
+  "actual_tool_attempts": 3,
+  "actual_JSON_RPC_requests": 5,
+  "completed_patch_native": 2,
+  "actual_KKT_native": 0,
+  "completed_descriptor_parsers_inferred": 3,
+  "actual_RPC_error": {
+    "code": -32603,
+    "message": "request audit unavailable; dispatch refused"
+  },
+  "cause": "The canonical registered tool weight_cohort_q147_kkt_verify contains ASCII digits; request_audit::valid_tool admitted only lowercase ASCII and underscore. Both synchronous and batched audit admission validate this metadata before router.call.",
+  "repair": "Add ASCII digits to the same bounded canonical metadata grammar. Retain nonempty, maximum64 bytes, lowercase ASCII, underscore, owner binding, audit-before-dispatch and all write/read/archive validation.",
+  "repair_files": [
+    {
+      "path": "src/mcp/runtime/request_audit.rs",
+      "bytes": 69015,
+      "sha256": "a786f7fc3c65378fe50725c8ca7531a06cf11b1f2a7b6c0178bf0b144c048972"
+    },
+    {
+      "path": "src/mcp/runtime/request_audit_tests.rs",
+      "bytes": 48471,
+      "sha256": "c0ae15d3a7293c5ceee2304261a20451f50077dde50356ce0e1f2e7cb5a6b095"
+    }
+  ],
+  "new_tests_planned": [
+    "numeric_canonical_tool_keeps_audit_identity_and_completion",
+    "invalid_tool_metadata_still_refuses_before_audit_creation"
+  ],
+  "subsequent_plan": "One explicitly reviewed incremental main build and one filtered run of only two new regression tests. Then a separately reviewed continuation reusing original config/state/BP4 anchor/D generation1 and original request identities; execute semantic calls3..11 only.",
+  "continuation_planned_tools": 9,
+  "total_planned_tool_attempts_including_pre_dispatch_failure": 12,
+  "total_planned_KKT_native": 5,
+  "total_planned_F32_patch_native": 4,
+  "quality_admission": false,
+  "production_admission": false,
+  "original54_controls_repeated": 0,
+  "new_Actor_DP_optimizer_host_oracle_witness_encoding": 0,
+  "raw_private_call_payloads": "Retained privately on desktop and locally; raw weight words are not included in this public diagnostic.",
+  "raw_payload_pins": [
+    {
+      "eof": true,
+      "path": "/home/qian-qi/.local/state/hepta-research/wsp601614-q147-kkt-consumer-20261218-v2/stdio-v1/output/CALL_03.private.json",
+      "sha256": "bfc8ba7435ecd2236615f9c121c93c95b0be8ad480e11e6a30cb3d7af65e3b81",
+      "size": 1661,
+      "version": "2050:53490829:1661:1797773647072433592:1797773647072433592"
+    },
+    {
+      "eof": true,
+      "path": "/home/qian-qi/.local/state/hepta-research/wsp601614-q147-kkt-consumer-20261218-v2/stdio-v1/output/request-05.private.json",
+      "sha256": "df0f5f7214f35b165c38741a815d85194fd8658551e05499e38ed3d903eb3e63",
+      "size": 2024,
+      "version": "2050:53490828:2024:1797773647067009369:1797773647067009369"
+    }
+  ]
+}
