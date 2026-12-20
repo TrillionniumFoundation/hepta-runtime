@@ -1,0 +1,267 @@
+{
+  "schema": "hepta.hia.terminal-common-interval.preparation.v1",
+  "date": "2026-12-20",
+  "timezone": "America/New_York",
+  "state": "source_prepared_not_executed",
+  "mathematical_basis": {
+    "path": "research_resume21/Hepta_Terminal_Common_Component_And_Exact_Interval_20261220_ZH.md",
+    "bytes": 10626,
+    "sha256": "85d82c4ff9214358781f1af44eb6fe8decf4f8e3b80ba6c4b49234652e5a8195"
+  },
+  "scope": {
+    "new_structure": "q_prime_a = q_a - terminal_indicator_a * c",
+    "old_196_parameter_layout_modified": false,
+    "qualified_Q147_source_or_ELF_modified": false,
+    "production_modified": false,
+    "candidate_parameter_created": false,
+    "real_saved_model_data_used": false,
+    "output_is_frozen_score_contract_only": true,
+    "actual_FP_subtraction_Actor_NDU_not_verified": true,
+    "quality_admission": false,
+    "production_admission": false
+  },
+  "abi": {
+    "export": "hia_terminal_common_interval_v1",
+    "program_schema": "hepta.hia.program.v9",
+    "target": "integer 0..5; legality is a semantic condition",
+    "arguments": [
+      {
+        "name": "g",
+        "type": "readbuf",
+        "exact_bytes": "256+160*n",
+        "max_bytes": 366336
+      },
+      {
+        "name": "expected",
+        "type": "readbuf",
+        "exact_bytes": 256
+      },
+      {
+        "name": "out",
+        "type": "mutbuf",
+        "exact_bytes": 21312
+      }
+    ],
+    "return_type": "u32",
+    "max_states": 2288,
+    "max_comparisons": 11440,
+    "body_row_bytes": 160,
+    "score_words": "six saved raw finite binary64 words; STOP numerical zero; terminal pair numerical opposites and magnitude<=1",
+    "legal_mask": "low 6 bits; zero is permitted and implies illegal target",
+    "tie": "complete 0..5 permutation encoded in six 3-bit ranks",
+    "margin": "six raw finite nonnegative binary64 words; unused margins numerical zero; +/-0 canonicalized numerically",
+    "state_identity": "row ordinal must equal index; opaque 128-bit state ID is preserved, repeated state IDs allowed",
+    "buffers": "disjoint, input immutable snapshots; exact source custody checked before dispatch",
+    "full_expected_header_equality": true,
+    "host_full_wire_SHA_required": true,
+    "host_projection_SHA_required": true,
+    "native_SHA_computation": false,
+    "binding_authenticity_claim": false,
+    "return_codes": {
+      "0": "well-formed contract compiled; read semantic feasibility separately",
+      "1": "schema/constants",
+      "2": "shape/budget/row metadata",
+      "3": "expected binding mismatch",
+      "4": "nonfinite/negative margin/terminal structure",
+      "7": "internal exact arithmetic or helper refusal"
+    },
+    "invalid_input_output_unchanged": true,
+    "post_validation_failure": "output may contain scratch but completion magic remains zero; discard"
+  },
+  "exact_arithmetic": {
+    "scale_exponent": -1074,
+    "representation": "34 little-endian u64 magnitude limbs + canonical u64 sign",
+    "magnitude_bits": 2176,
+    "signed_value_bytes": 280,
+    "max_finite_F64_integer": "2^2098 - 2^2045",
+    "max_three_term_abs": "3*(2^2098-2^2045) < 2^2100",
+    "capacity_spare_bits": 76,
+    "ordinary_FP_arithmetic": 0,
+    "approximate_fallback": false,
+    "unsupported_width_or_nonfinite": "explicit refusal",
+    "comparison": "d=q_y-q_j-margin; k=t_j-t_y; d+k*c>=0; margin zero and earlier competitor changes to strict >0"
+  },
+  "result": {
+    "lower_slot_offset": 768,
+    "upper_slot_offset": 1048,
+    "workspace_offset": 1328,
+    "workspace_bytes": 1680,
+    "failure_map_offset": 3008,
+    "failure_map_bytes": 18304,
+    "completion_magic": "CTC_DONE written last",
+    "endpoint_absence": "present flag, no floating infinity",
+    "source_kind": {
+      "0": "none",
+      "1": "state comparison",
+      "2": "explicit c>=0 domain"
+    },
+    "source_fields": [
+      "row ordinal",
+      "original state ID low/high",
+      "target action",
+      "competitor action",
+      "endpoint openness"
+    ],
+    "failure_map": "bits0..5 independent failed comparisons, bit6 target illegal; all failures and first provenance retained",
+    "F32_interval_status": {
+      "1": "empty finite numeric F32 intersection",
+      "2": "nonempty intersection"
+    }
+  },
+  "F32": {
+    "rank_count": 4278190079,
+    "min_rank": 0,
+    "max_rank": 4278190078,
+    "zero": "merge +/-0 to canonical +0 for numerical contract",
+    "infinite_or_NaN_values": 0,
+    "decode_shift_from_F32_integer_grid": 925,
+    "max_search_iterations_each": 32,
+    "max_search_iterations_total": 64,
+    "lower_search": "first value >= L; > L if open",
+    "upper_search": "first value > U; >= U if open",
+    "empty_domain_outside_finite_range": "empty; never clamp as feasible",
+    "output_is_diagnostic_not_weight_selection": true,
+    "reference_method": "direct exponent/bit_length rounding and sign symmetry; independent of native rank bisection"
+  },
+  "source": {
+    "base_commit": "0b2508a937dcd5245c4401eb1f7d074599268c20",
+    "reused_prefix": "experiments/weight/hia_q147_exact_kkt_20261218/repair_reuse_v3/source/",
+    "reused_exact_files": [
+      "hia_builder.py",
+      "limb_primitives.py",
+      "kkt_primitives.py",
+      "kkt_layout.py"
+    ],
+    "emitted_old_helpers_only": [
+      "emit_primitives",
+      "emit_copy_and_sign"
+    ],
+    "Q147_entry_emitted": false,
+    "generated_bytes": 106063,
+    "generated_sha256": "fbef73cd431a93547b81621374f562a7daa6a9c3188b5bf559bb986f4aafc0ed",
+    "generated_functions": 27,
+    "source_files": [
+      {
+        "path": "common_cases.py",
+        "bytes": 5153,
+        "sha256": "3b34d6b3740b005c656ce389052bc69abfc5c174d1c84480fc010e724599de74"
+      },
+      {
+        "path": "common_codec.py",
+        "bytes": 6082,
+        "sha256": "b735ddc6d5dd7fd9886dffc88e8528069be251b4a2d6abb8f78d22b378fb2f78"
+      },
+      {
+        "path": "common_entry.py",
+        "bytes": 6564,
+        "sha256": "b6b4529ff225422a0a09d56431ce3a36f7d9d634d0ef9967fce8f78db749eaf2"
+      },
+      {
+        "path": "common_f32.py",
+        "bytes": 4257,
+        "sha256": "dcbeaa4d78139be3b3bb6d080dba5ceed6dec1a44f471cfe4d63ac1a97221cab"
+      },
+      {
+        "path": "common_layout.py",
+        "bytes": 2221,
+        "sha256": "291351095542d33eb36db51e4bedccfb3d441a0785c3ad556040374a5fcfc50d"
+      },
+      {
+        "path": "common_math.py",
+        "bytes": 8053,
+        "sha256": "08387806842d8ad157c4a5e252df0fc433c6a8d4b1f5c19efcbdf823dc72a148"
+      },
+      {
+        "path": "common_reference.py",
+        "bytes": 5435,
+        "sha256": "ccb12cec1947ae3ae95330e45fbb01ae96f6ebd44baa3c39efecdb51f0d079a7"
+      },
+      {
+        "path": "common_validation.py",
+        "bytes": 3368,
+        "sha256": "934ecf90862d56dc5c10bde806e5c06e911997e35b73045f72957ed36277ba26"
+      },
+      {
+        "path": "generate_common.py",
+        "bytes": 1908,
+        "sha256": "3a22cb2acdd3debdf39a6784bdce5fcc045bcd0bbfa2a7d1a2c4b750517206ca"
+      },
+      {
+        "path": "hia_builder.py",
+        "bytes": 2696,
+        "sha256": "09ae8565d4e57c96a65f5d7f904a588e256c826ef805e171cf4989ff72e2f9c1"
+      },
+      {
+        "path": "kkt_layout.py",
+        "bytes": 1265,
+        "sha256": "f6cb8c124c3d491d9d26d6256168cf38d5870e9e84101a5ed30512d1df610774"
+      },
+      {
+        "path": "kkt_primitives.py",
+        "bytes": 9609,
+        "sha256": "06dfa646da49ee11ae011d5ad66f10b26802aed604e0818876fc4a90cae36005"
+      },
+      {
+        "path": "limb_primitives.py",
+        "bytes": 10020,
+        "sha256": "8f688e8882fa69f80eee5bf257dbeb9d9269fbc5e40b876b049a569b70f8368d"
+      },
+      {
+        "path": "terminal_common_interval.generation.json",
+        "bytes": 554,
+        "sha256": "fe45cbfca246157af9f1f358a8204a4b4cf18bfb93622dcb012554673069bab6"
+      },
+      {
+        "path": "terminal_common_interval.hepta",
+        "bytes": 106063,
+        "sha256": "fbef73cd431a93547b81621374f562a7daa6a9c3188b5bf559bb986f4aafc0ed"
+      }
+    ]
+  },
+  "completed_preparation": {
+    "symbolic_text_generation": 1,
+    "python_AST_syntax_files": 13,
+    "HIA_compiler_parses": 0,
+    "HIA_native_compiles": 0,
+    "native_loads": 0,
+    "native_calls": 0,
+    "fixture_evaluations": 0,
+    "reference_evaluations": 0,
+    "model_calls": 0,
+    "solver_calls": 0,
+    "Actor_calls": 0,
+    "DP_calls": 0
+  },
+  "proposed_functional_gate": {
+    "status": "pending_root_source_review_and_separate_frozen_execution_request",
+    "preferred_backends": [
+      "HeptaCompute Colab",
+      "HeptaCompute Kaggle"
+    ],
+    "readiness_must_be_checked_at_execution_freeze": true,
+    "new_HIA_parse_max": 1,
+    "new_native_compile_max": 1,
+    "new_ELF_load_max": 1,
+    "new_FFI_calls_max": 24,
+    "valid_semantic_cases": 19,
+    "invalid_input_cases": 5,
+    "max_rows_per_case": 2,
+    "max_total_fixture_rows": 32,
+    "max_total_fixture_comparisons": 160,
+    "production_or_real_dataset_calls": 0,
+    "old_59_KKT_rerun": 0,
+    "old_684_source_build": 0,
+    "proposed_child_CPU_seconds_max": 30,
+    "proposed_wall_seconds_max": 45,
+    "proposed_AS_bytes_max": 1073741824,
+    "existing_route_limits_remain_binding": true,
+    "fail_first_and_preserve": true,
+    "automatic_retry": false,
+    "driver_and_compiler_closure_not_frozen_yet": true
+  },
+  "review_boundaries": {
+    "mathematics_peer_review": "WSP independently confirmed 2100-bit bound, k sign, tie and finite-F32 edges; not a source or native execution review",
+    "python_AST_is_not_HIA_qualification": true,
+    "source_prepared_does_not_mean_functional_tests_passed": true
+  }
+}

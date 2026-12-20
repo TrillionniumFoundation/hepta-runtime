@@ -1,0 +1,51 @@
+{
+  "schema": "hepta-glibc-fenv-layout-readonly-v1",
+  "host_observation_sha256": "7d4190292e6e03caa109a2b2d54da64fc3d6995a6a0643e772c78e47e32ee389",
+  "header": {
+    "path": "/usr/include/x86_64-linux-gnu/bits/fenv.h",
+    "bytes": 3370,
+    "sha256": "66736e50e7e29aca7293e465d7fbe0d3042d4b714987d6e86f8bcbcb4a95e823"
+  },
+  "libm": {
+    "path": "/usr/lib/x86_64-linux-gnu/libm.so.6",
+    "bytes": 977112,
+    "sha256": "6d567d53e895273ca14a1f9dc164fc6c8d39aed2f60aa46a733c2784228915f3"
+  },
+  "inspection_argv": [
+    "/usr/bin/objdump",
+    "-d",
+    "--disassemble=fegetenv",
+    "/usr/lib/x86_64-linux-gnu/libm.so.6"
+  ],
+  "observed_symbol": "fegetenv@@GLIBC_2.2.5",
+  "observed_virtual_address_hex": "0x114e0",
+  "observed_instructions": [
+    {
+      "bytes_hex": "31c0",
+      "instruction": "xor %eax,%eax"
+    },
+    {
+      "bytes_hex": "d937",
+      "instruction": "fnstenv (%rdi)"
+    },
+    {
+      "bytes_hex": "d927",
+      "instruction": "fldenv (%rdi)"
+    },
+    {
+      "bytes_hex": "0fae5f1c",
+      "instruction": "stmxcsr 0x1c(%rdi)"
+    },
+    {
+      "bytes_hex": "c3",
+      "instruction": "ret"
+    }
+  ],
+  "fenv_buffer_bytes": 32,
+  "mxcsr_offset": 28,
+  "mxcsr_bytes": 4,
+  "fenv_functions_executed_during_preparation": 0,
+  "custom_probe_compiles": 0,
+  "target_native_calls": 0,
+  "claim_scope": "pinned glibc x86_64 layout readback, not a functional fenv test"
+}

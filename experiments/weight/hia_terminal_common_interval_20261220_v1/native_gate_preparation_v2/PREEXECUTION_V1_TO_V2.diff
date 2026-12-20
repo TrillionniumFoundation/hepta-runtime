@@ -1,0 +1,380 @@
+--- v1/launch_once.py
++++ v2/launch_once.py
+@@ -49,15 +49,10 @@
+         need((len(value), sha(value)) == (pin["bytes"], pin["sha256"]), "host " + name)
+ 
+ 
+-def sample_group(group, hz):
+-    # Include each live process's own and already-reaped-child ticks.  Because
+-    # /proc is not an atomic snapshot, an exit/reap crossing can double count a
+-    # sample.  It can therefore cause a conservative stop; it is not advertised
+-    # as a precise accounting oracle or a hard aggregate kernel quota.
+-    members = []
++def proc_snapshot():
++    records = {}
+     entries = [x for x in Path("/proc").iterdir() if x.name.isdigit()]
+     need(len(entries) <= 4096, "bounded proc inventory")
+-    ticks = rss = 0
+     page = os.sysconf("SC_PAGE_SIZE")
+     for directory in entries:
+         try:
+@@ -68,33 +63,82 @@
+         need(end > 0, "proc stat comm boundary")
+         values = raw[end + 2:].split()
+         need(len(values) >= 22, "proc stat fields")
+-        if int(values[2]) != group or int(values[3]) != group:
++        pid = int(directory.name)
++        records[pid] = {
++            "pid": pid, "ppid": int(values[1]),
++            "pgrp": int(values[2]), "session": int(values[3]),
++            "start_ticks": int(values[19]),
++            "own_ticks": int(values[11]) + int(values[12]),
++            "reaped_child_ticks": int(values[13]) + int(values[14]),
++            "rss_bytes": max(0, int(values[21])) * page,
++            "state": values[0],
++        }
++    return records, len(entries)
++
++
++def sample_tree(worker_pid, hz, identities, worker_unreaped=True):
++    # clang_capture starts link guards in new sessions. Follow PPID ancestry
++    # across sessions; retained PID/start pairs keep known orphans observable.
++    snapshot, count = proc_snapshot()
++    owned = {
++        pid for pid, row in snapshot.items()
++        if (pid, row["start_ticks"]) in identities
++    }
++    if worker_unreaped and worker_pid in snapshot:
++        owned.add(worker_pid)
++    changed = True
++    while changed:
++        changed = False
++        for pid, row in snapshot.items():
++            if pid not in owned and row["ppid"] in owned:
++                owned.add(pid)
++                changed = True
++    members = [snapshot[pid] for pid in sorted(owned)]
++    for row in members:
++        identities.add((row["pid"], row["start_ticks"]))
++    ticks = sum(row["own_ticks"] + row["reaped_child_ticks"] for row in members)
++    rss = sum(row["rss_bytes"] for row in members)
++    return {
++        "sampled_CPU_seconds": ticks / hz, "sampled_RSS_sum_bytes": rss,
++        "members": members, "proc_inventory_count": count,
++        "observed_identity_count": len(identities),
++        "membership": "PPID transitive closure plus observed PID/start-time identities; sessions may differ",
++        "unobserved_short_lived_children": "covered only after reaping in cumulative ticks/final rusage; not independently observed",
++    }
++
++
++def kill_tree(worker_pid, identities, worker_unreaped=True):
++    actions = []
++    if worker_unreaped:
++        try:
++            os.killpg(worker_pid, signal.SIGKILL)
++            actions.append({"target": worker_pid, "scope": "worker_process_group", "action": "SIGKILL"})
++        except ProcessLookupError:
++            try:
++                os.kill(worker_pid, signal.SIGKILL)
++                actions.append({"target": worker_pid, "scope": "own_unreaped_child", "action": "SIGKILL"})
++            except ProcessLookupError:
++                actions.append({"target": worker_pid, "action": "already_absent"})
++    for pid, start in sorted(identities):
++        try:
++            raw = (Path("/proc") / str(pid) / "stat").read_text()
++            end = raw.rfind(")")
++            values = raw[end + 2:].split()
++            if end <= 0 or len(values) < 20 or int(values[19]) != start:
++                actions.append({"target": pid, "action": "identity_mismatch_skip"})
++                continue
++        except (FileNotFoundError, ProcessLookupError):
+             continue
+-        own_ticks = int(values[11]) + int(values[12])
+-        child_ticks = int(values[13]) + int(values[14])
+-        resident = max(0, int(values[21])) * page
+-        ticks += own_ticks + child_ticks
+-        rss += resident
+-        members.append({
+-            "pid": int(directory.name), "ppid": int(values[1]),
+-            "start_ticks": int(values[19]), "own_ticks": own_ticks,
+-            "reaped_child_ticks": child_ticks, "rss_bytes": resident,
+-            "state": values[0],
+-        })
+-    return {"sampled_CPU_seconds": ticks / hz, "sampled_RSS_sum_bytes": rss,
+-            "members": members, "proc_inventory_count": len(entries)}
+-
+-
+-def kill_group(pid):
+-    try:
+-        os.killpg(pid, signal.SIGKILL)
+-        return "SIGKILL_process_group"
+-    except ProcessLookupError:
++        except (OSError, ValueError) as error:
++            actions.append({"target": pid, "action": "identity_unavailable_skip", "error": repr(error)})
++            continue
+         try:
+             os.kill(pid, signal.SIGKILL)
+-            return "SIGKILL_child_before_setsid"
++            actions.append({"target": pid, "start_ticks": start,
++                            "scope": "observed_descendant_identity", "action": "SIGKILL"})
+         except ProcessLookupError:
+-            return "already_absent"
++            actions.append({"target": pid, "start_ticks": start, "action": "already_absent"})
++    return actions
+ 
+ 
+ def rusage_dict(value):
+@@ -126,6 +170,7 @@
+     failure = None
+     stop_reason = None
+     samples = []
++    known_identities = set()
+     peak_sample_cpu = 0.0
+     peak_sample_rss = 0
+     fork_at = None
+@@ -222,7 +267,7 @@
+                 child_finished_at = time.monotonic()
+                 break
+             now = time.monotonic()
+-            sample = sample_group(pid, hz)
++            sample = sample_tree(pid, hz, known_identities, worker_unreaped=True)
+             sample["elapsed_since_fork_seconds"] = now - fork_at
+             peak_sample_cpu = max(peak_sample_cpu, sample["sampled_CPU_seconds"])
+             peak_sample_rss = max(peak_sample_rss, sample["sampled_RSS_sum_bytes"])
+@@ -232,27 +277,29 @@
+                 last_event = now
+             if stop_reason is None:
+                 if len(sample["members"]) > 2:
+-                    stop_reason = "unexpected_more_than_worker_plus_one_linker"
++                    stop_reason = "unexpected_more_than_worker_plus_one_live_descendant"
++                elif sample["observed_identity_count"] > 3:
++                    stop_reason = "unexpected_more_than_worker_plus_two_linker_identities"
+                 elif sample["sampled_CPU_seconds"] >= 30:
+                     stop_reason = "sampled_group_CPU_threshold_30s"
+                 elif now - fork_at >= 45:
+                     stop_reason = "group_wall_deadline_45s"
+                 if stop_reason is not None:
+                     append(output, {"phase": "watchdog_stop", "reason": stop_reason,
+-                                    "action": kill_group(pid), **sample})
++                                    "action": kill_tree(pid, known_identities, worker_unreaped=child_status is None), **sample})
+             if now - fork_at >= 50:
+                 raise TimeoutError("five-second termination collection budget exhausted")
+             time.sleep(0.05)
+-        remaining = sample_group(pid, hz)
++        remaining = sample_tree(pid, hz, known_identities, worker_unreaped=False)
+         if remaining["members"]:
+             stop_reason = stop_reason or "descendants_remaining_after_worker_exit"
+             append(output, {"phase": "remaining_group_cleanup",
+-                            "action": kill_group(pid), **remaining})
++                            "action": kill_tree(pid, known_identities, worker_unreaped=child_status is None), **remaining})
+         immutable_check(p)
+     except BaseException as error:
+         failure = {"error": repr(error), "traceback": traceback.format_exc()}
+         if pid is not None and child_status is None:
+-            append(output, {"phase": "exception_group_stop", "action": kill_group(pid),
++            append(output, {"phase": "exception_group_stop", "action": kill_tree(pid, known_identities, worker_unreaped=child_status is None),
+                             "error": repr(error)})
+             collection_end = time.monotonic() + 5
+             while time.monotonic() < collection_end:
+@@ -295,7 +342,7 @@
+         "resource_scope": {
+             "RLIMIT_CPU": "30s per process; inherited by linker children",
+             "RLIMIT_AS": "1GiB per child process; not an aggregate cgroup cap",
+-            "group_CPU_watchdog": "30s sampled threshold at nominal 50ms; snapshot and scheduling uncertainty",
++            "group_CPU_watchdog": "30s sampled threshold at nominal50ms over PPID closure including cross-session linkers; snapshot and scheduling uncertainty",
+             "group_CPU_pass_condition": "worker and wait4 completed CPU observations both <=30s",
+             "group_wall": "45s from unique fork, including link and all 24 cases",
+             "memory_peaks": "wait4/process maxima and sampled RSS sum; no cgroup peak claimed",
+@@ -304,6 +351,7 @@
+         },
+         "failure": failure, "stop_reason": stop_reason,
+         "native_count_source": "worker durable intents/returns; no inference of success from process exit alone",
++        "abnormal_descendant_terminal_scope": "known PID/start identities only; unseen short-lived guard/child terminal may remain unknown",
+         "worker_counters": None if worker is None else {
+             k: worker.get(k) for k in (
+                 "fixture_constructor_calls", "fixture_wire_encoder_calls",
+@@ -324,6 +372,8 @@
+         "clock_ticks_per_second": hz, "sampling_interval_seconds": 0.05,
+         "stored_sample_interval_seconds": 1,
+         "atomic_snapshot": False, "samples": samples,
++        "observed_pid_start_identities": [{"pid": pid, "start_ticks": start} for pid,start in sorted(known_identities)],
++        "normal_linker_terminal_scope": "worker command receipts; empty sampled tree does not establish all unseen child terminals",
+     })
+     if p is not None:
+         try:
+--- v1/qualify_common_interval.py
++++ v2/qualify_common_interval.py
+@@ -392,7 +392,10 @@
+     need(COUNTERS["target_call_intents"] < 24, "24 target-call cap")
+     log({"phase": "before_target_call", "ordinal": case["ordinal"], "name": case["name"],
+          "wire_sha256": case["wire"]["sha256"], "expected_header_sha256": case["expected_header"]["sha256"],
+-         "expected_return": case["expected_return"], **COUNTERS})
++         "expected_return": case["expected_return"],
++         "next_target_intent_number": COUNTERS["target_call_intents"] + 1,
++         "dispatch_scope": "intent only; without a return record the target may or may not have been entered",
++         **COUNTERS})
+     began = time.monotonic()
+     before_raw, before_mxcsr = environment.get()
+     COUNTERS["target_call_intents"] += 1
+--- v1/EXECUTION_METHOD_ZH.md
++++ v2/EXECUTION_METHOD_ZH.md
+@@ -60,7 +60,9 @@
+ 
+ child 固定 CPU 8，RLIMIT_CPU=30 秒、RLIMIT_AS=1 GiB、FSIZE=8 MiB、core=0，链接子进程继承。CPU/AS 都是每进程限制，不是进程组累计硬配额或 cgroup 内存限额。
+ 
+-launcher 每名义 50 ms 采样同 session/process group 的 /proc stat，采样 CPU 达 30 秒则停止；最多 worker 加一个顺序链接 child。/proc 非原子快照，退出/收割交叉可能保守重复计数，调度也会延迟触发；不冒称精确硬累计配额。最终通过还要求 worker self+reaped-child 与 wait4 的完成 CPU 观察都不超过 30 秒。
++launcher 每名义 50 ms 读取 /proc stat，以 PPID 传递闭包跟踪 worker 和跨 session 的链接 child，并保留已观察的 (pid,start_ticks) 身份以继续识别已知孤儿进程。采样 CPU 达 30 秒则停止；同时存活最多 worker 加一个链接 child，整个执行最多观察到 worker 加两次顺序链接的三个身份。未被采到的短命 child 只能通过已收割累计 tick 或最终 rusage 计入。/proc 非原子快照，退出/收割交叉可能保守重复计数，调度也会延迟触发；不冒称精确硬累计配额。最终通过还要求 worker self+reaped-child 与 wait4 的完成 CPU 观察都不超过 30 秒。
++
++这是执行前 v2 修订。原 v1 已获 root 审阅，但在任何科学执行前，独立静审发现 retained clang_capture 使用 start_new_session=True，因此只按 worker pgrp/session 采样会遗漏活跃 linker。v1 原件和该失败发现均保留，0 fixture/reference/native；同一唯一 key 和 native_run_v1 沿用，编译器与 24 case 不变。v2 对已知跨 session 身份分别核 start_ticks 后发终止信号。正常链接终态依据两条完整 command receipt；异常时，空 worker group 或空采样 tree 都不能证明未被观察的 linker 已结束，仍保留 unknown 并只读对账。
+ 
+ child group 自唯一 fork 起 wall≤45 秒，另最多 5 秒收终态，外层 timeout 55 秒 SIGKILL。launcher 自身 CPU 10 秒、AS 256 MiB，消耗单列。保存每进程 rusage 最大 RSS 与采样 RSS sum 峰值，明确没有真实 cgroup 峰值。
+ 
+--- v1/freeze_execution_preparation.py
++++ v2/freeze_execution_preparation.py
+@@ -7,7 +7,7 @@
+ import shutil
+ 
+ BASE = Path("/workspace/scratch/601614ff46a5/research_resume21/hia_common")
+-ROOT = BASE / "execution_preparation_v1"
++ROOT = BASE / "execution_preparation_v2"
+ ORIGIN = BASE / "source_preparation_v1"
+ KEY = "wsp601614-hia-terminal-common-interval-20261220-v1"
+ RUN = BASE / "native_run_v1"
+@@ -74,12 +74,14 @@
+     "SOURCE_FROZEN_MANIFEST.original.json",
+     "COMPILER_RESTORATION_RECEIPT.json", "COMPILER_FROZEN_MANIFEST.json",
+     "HOST_READONLY_OBSERVATION.json", "FENV_LAYOUT_READONLY.json", "EXECUTION_METHOD_ZH.md",
+-    "freeze_execution_preparation.py",
++    "freeze_execution_preparation.py", "PREEXECUTION_REVISION_RECEIPT.json",
++    "PRIOR_REVISION_STATIC_REVIEW.md",
+ ]
+ supporting_pins = [pin(ROOT / name, ROOT) for name in supporting_names]
+ p = {
+     "schema": "hepta.hia.common-terminal-interval.native-gate.v1",
+     "state_at_freeze": "prepared_pending_root_review_not_executed",
++    "preparation_revision": 2,
+     "execution_key": KEY,
+     "preparation_root": str(ROOT),
+     "execution_root": str(RUN),
+@@ -183,10 +185,11 @@
+         "group_wall_seconds_from_fork": 45,
+         "group_CPU_sampled_stop_threshold_seconds": 30,
+         "group_CPU_sampling_interval_seconds": 0.05,
+-        "group_CPU_measurement": "non-atomic /proc own plus reaped-child ticks, may conservatively double count",
++        "group_CPU_measurement": "non-atomic PPID closure plus saved PID/start identities across sessions; own and reaped-child ticks may conservatively double count",
+         "hard_aggregate_CPU_quota": False,
+         "final_CPU_pass_condition": "worker self+reaped-child and wait4 completed usage each<=30s",
+-        "max_same_session_group_processes": 2,
++        "max_live_worker_tree_processes": 2,
++        "max_observed_process_identities": 3,
+         "maximum_proc_inventory_entries": 4096,
+         "link_wrapper_wall_seconds": 20,
+         "termination_collection_seconds": 5,
+--- v1/PROTOCOL_FROZEN.json
++++ v2/PROTOCOL_FROZEN.json
+@@ -312,14 +312,14 @@
+   "cpu": 8,
+   "driver_files": [
+     {
+-      "bytes": 29147,
++      "bytes": 29342,
+       "path": "qualify_common_interval.py",
+-      "sha256": "e7fba65ee94cbe38e158b1b8c61cff36495bbbd9265db40807d4844165b4ef6d"
+-    },
+-    {
+-      "bytes": 16576,
++      "sha256": "a8e078eaf7e51eaaf6561dd8695cdb45b5ab17d4901c199c2497d162c3fe52a3"
++    },
++    {
++      "bytes": 19540,
+       "path": "launch_once.py",
+-      "sha256": "5c3581c80e684ba16354f2a73a5d079387e7eb5f0b4ed18e99afee1de8451913"
++      "sha256": "8deea15fe315a0d5be05defb4c797d9ed751aef2cadef2870411b60a4f5e5151"
+     },
+     {
+       "bytes": 2565,
+@@ -427,7 +427,8 @@
+     "return": "u64: high32 wrapper admission status; low32 Core u32"
+   },
+   "native_export": "hia_terminal_common_interval_v1",
+-  "preparation_root": "/workspace/scratch/601614ff46a5/research_resume21/hia_common/execution_preparation_v1",
++  "preparation_revision": 2,
++  "preparation_root": "/workspace/scratch/601614ff46a5/research_resume21/hia_common/execution_preparation_v2",
+   "prior_and_current_execution_counts": {
+     "current_HIA_assembly": 0,
+     "current_emissions": 0,
+@@ -442,7 +443,7 @@
+   },
+   "resource_limits": {
+     "final_CPU_pass_condition": "worker self+reaped-child and wait4 completed usage each<=30s",
+-    "group_CPU_measurement": "non-atomic /proc own plus reaped-child ticks, may conservatively double count",
++    "group_CPU_measurement": "non-atomic PPID closure plus saved PID/start identities across sessions; own and reaped-child ticks may conservatively double count",
+     "group_CPU_sampled_stop_threshold_seconds": 30,
+     "group_CPU_sampling_interval_seconds": 0.05,
+     "group_wall_seconds_from_fork": 45,
+@@ -452,7 +453,8 @@
+     "launcher_limit_scope": "soft10/256MiB before fork with child-compatible hard limits; own hard limits lowered after fork",
+     "link_wrapper_wall_seconds": 20,
+     "linker_parent_death_guard": "retained hepta.hia_agent_exec in same PID before exec",
+-    "max_same_session_group_processes": 2,
++    "max_live_worker_tree_processes": 2,
++    "max_observed_process_identities": 3,
+     "maximum_proc_inventory_entries": 4096,
+     "memory_reporting": "separate process rusage maxima and sampled RSS sum, never cgroup peak",
+     "outer_timeout_seconds": 55,
+@@ -611,14 +613,24 @@
+       "sha256": "886c384b96e4f959ad7f291f36c48db4a76eb2ad4bcd5acff82766c3ff0ae615"
+     },
+     {
+-      "bytes": 7974,
++      "bytes": 8891,
+       "path": "EXECUTION_METHOD_ZH.md",
+-      "sha256": "4de85ba1669b28aae43b4414e80d5d88bd10ddb5c8ef5fa0d5e00781ed53db44"
+-    },
+-    {
+-      "bytes": 14179,
++      "sha256": "ddce37768007b98df9fc00173628cf2db9e478f0aaa9fffabc00dabb008636c4"
++    },
++    {
++      "bytes": 14385,
+       "path": "freeze_execution_preparation.py",
+-      "sha256": "d6607b93a58085d852c48f6acbe03e857562bbf7e904fdf3c87f8889a241f1ef"
++      "sha256": "253e308e2a94e3d672a4453be0875689bfdbef781e6a52b6ce5c2006cf93a407"
++    },
++    {
++      "bytes": 1276,
++      "path": "PREEXECUTION_REVISION_RECEIPT.json",
++      "sha256": "6736df193c453c9dfff565af599ea67e0a13617f69067c614d7fb953d7e0fd91"
++    },
++    {
++      "bytes": 6316,
++      "path": "PRIOR_REVISION_STATIC_REVIEW.md",
++      "sha256": "a93cc147b4f332af5d2eb9c1a339c1fcbc56a9d9fb2c83f4c0170a2065c66f63"
+     }
+   ],
+   "supporting_metadata_scope": "freeze provenance; behavior is bound by protocol, driver, source, compiler and host pins",
+--- v1/REQUEST_FROZEN.json
++++ v2/REQUEST_FROZEN.json
+@@ -6,17 +6,17 @@
+     "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12",
+     "-I",
+     "-S",
+-    "/workspace/scratch/601614ff46a5/research_resume21/hia_common/execution_preparation_v1/launch_once.py",
+-    "/workspace/scratch/601614ff46a5/research_resume21/hia_common/execution_preparation_v1/PROTOCOL_FROZEN.json",
+-    "93a1cff37e4a75412218dbe9b2e6be558577c500cad98bf60ca1d6c5433b84ec",
++    "/workspace/scratch/601614ff46a5/research_resume21/hia_common/execution_preparation_v2/launch_once.py",
++    "/workspace/scratch/601614ff46a5/research_resume21/hia_common/execution_preparation_v2/PROTOCOL_FROZEN.json",
++    "50e8f3729bf67213e552183438b2cb6dd6c508e857cab12fac2a40647bfd1f76",
+     "/workspace/scratch/601614ff46a5/research_resume21/hia_common/native_run_v1"
+   ],
+   "authorization_state_at_freeze": "pending explicit root review; not executed",
+   "automatic_retry": false,
+-  "cwd": "/workspace/scratch/601614ff46a5/research_resume21/hia_common/execution_preparation_v1",
++  "cwd": "/workspace/scratch/601614ff46a5/research_resume21/hia_common/execution_preparation_v2",
+   "execution_key": "wsp601614-hia-terminal-common-interval-20261220-v1",
+   "one_shot": true,
+-  "protocol_sha256": "93a1cff37e4a75412218dbe9b2e6be558577c500cad98bf60ca1d6c5433b84ec",
++  "protocol_sha256": "50e8f3729bf67213e552183438b2cb6dd6c508e857cab12fac2a40647bfd1f76",
+   "schema": "hepta-common-interval-native-request-v1",
+   "scientific_scope": "24 synthetic functional target calls; no models, Actor, DP, weights or NDU"
+ }
