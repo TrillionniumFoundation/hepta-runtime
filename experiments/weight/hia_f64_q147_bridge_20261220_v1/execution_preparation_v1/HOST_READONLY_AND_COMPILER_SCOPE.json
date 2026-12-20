@@ -1,0 +1,123 @@
+{
+  "host_files": {
+    "fenv_header": {
+      "path": "/usr/include/x86_64-linux-gnu/bits/fenv.h",
+      "bytes": 3370,
+      "sha256": "66736e50e7e29aca7293e465d7fbe0d3042d4b714987d6e86f8bcbcb4a95e823",
+      "nlink": 1,
+      "same_as_prior": true
+    },
+    "libc": {
+      "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+      "bytes": 1995216,
+      "sha256": "c66a84daaeb6dc9e981282f22685037ba36914860f749c45dff6ab4273f4ffde",
+      "nlink": 1,
+      "same_as_prior": true
+    },
+    "libm": {
+      "path": "/usr/lib/x86_64-linux-gnu/libm.so.6",
+      "bytes": 977112,
+      "sha256": "6d567d53e895273ca14a1f9dc164fc6c8d39aed2f60aa46a733c2784228915f3",
+      "nlink": 1,
+      "same_as_prior": true
+    },
+    "linker": {
+      "path": "/usr/bin/x86_64-linux-gnu-ld.bfd",
+      "bytes": 1861256,
+      "sha256": "d2766988b6a1b1d1518cdc09242e726d1f24e151e16410ada3092b11ffd9081b",
+      "nlink": 1,
+      "same_as_prior": true
+    },
+    "python": {
+      "path": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12",
+      "bytes": 13363368,
+      "sha256": "ffa91f4fb142089dcfe1b2b874ce8641ef1a6f55c2505b8a81ca687ed7b8e796",
+      "nlink": 1,
+      "same_as_prior": true
+    },
+    "taskset": {
+      "path": "/usr/bin/taskset",
+      "bytes": 67976,
+      "sha256": "0c34de807bc9c617406360836fca2c7505eb86ede4df5a34854bde6eeddad9f3",
+      "nlink": 1,
+      "same_as_prior": true
+    },
+    "timeout": {
+      "path": "/usr/bin/timeout",
+      "bytes": 47984,
+      "sha256": "6ca1891dfc0b05d7680770c2884c0391b92467c7bb6500a5c84677e6481739f1",
+      "nlink": 1,
+      "same_as_prior": true
+    }
+  },
+  "platform": "Linux",
+  "machine": "x86_64",
+  "byteorder": "little",
+  "version": "3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]",
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "tmp_free_bytes": 5193232384,
+  "workspace_free_bytes": 478715904,
+  "compiler_implementation_sha256": "1bce6bd84adb214e8b26a4a0ca0cb842f9c174eaff04faf0b016634162bd4275",
+  "compile_wrapper_source": "def compile_program_machine(image, *, program, output, kind=\"shared\", linker=\"cc\", command_log=None,\n                            machine_plan=None, parent_death_guard=False, timeout_seconds=None):\n    \"\"\"Publish a rederived object, or link and inspect a native shared library.\"\"\"\n    if command_log is not None and type(command_log) is not list:\n        _reject(\"command log must be a plain list\", \"E_HIA_COMMAND_LOG\")\n    if (timeout_seconds is not None and (type(timeout_seconds) not in (int, float)\n            or not 0 < timeout_seconds <= 3600)):\n        _reject(\"linkage deadline must be in (0,3600] seconds\", \"E_HIA_PROGRAM_LIMIT\")\n    deadline = None if timeout_seconds is None else time.monotonic() + timeout_seconds\n\n    def remaining(maximum):\n        budget = maximum if deadline is None else min(maximum, deadline - time.monotonic())\n        if budget <= 0:\n            _reject(\"native build deadline is exhausted\", \"E_HIA_PROGRAM_LIMIT\")\n        return budget\n    def check_deadline():\n        # Object builds have no linker call through remaining(). Re-emission,\n        # inspection and publication must honor the same caller deadline.\n        if deadline is not None:\n            remaining(3600)\n    if not isinstance(image, HIAProgramMachine) or image != emit_program_machine(\n            program, target=image.target, machine_plan=machine_plan,\n            foreign_buffer_exports=image.foreign_buffer_exports):\n        _reject(\"machine image differs from independently reverified Core\", \"E_HIA_PROGRAM_ORIGIN\")\n    check_deadline()\n    if kind not in {\"object\", \"shared\"}:\n        _reject(\"only relocatable objects and shared libraries are supported\")\n    host = _host()\n    if kind == \"shared\" and (host[\"system\"] != \"Linux\" or host[\"machine\"].lower() not in {\"x86_64\", \"amd64\"}\n                             or host[\"byteorder\"] != \"little\" or any(host[k] != 64 for k in (\"pointer_bits\", \"long_bits\", \"size_t_bits\"))):\n        _reject(\"shared linkage requires a Linux x86-64 LP64 host\", \"E_HIA_PROGRAM_TARGET\")\n    destination = Path(os.path.abspath(output))\n    if destination.exists() or destination.is_symlink() or not destination.parent.is_dir():\n        _reject(\"a new output path in an existing directory is required\")\n    tool = None\n    tool_digest = None\n    toolchain = None\n    linker_mode = None\n    flags = []\n    if kind == \"shared\":\n        found = shutil.which(linker)\n        if found is None:\n            _reject(\"GNU ld or a native C linker driver is required for shared linkage\")\n        tool = Path(found).resolve(); tool_digest = digest_executable(tool)\n        version = _run_logged([str(tool), \"--version\"], command_log=command_log,\n                             parent_death_guard=parent_death_guard, timeout=remaining(10), stdout_limit=65536, stderr_limit=65536)\n        if version.returncode:\n            _reject(\"cannot identify the native linker\")\n        if version.stdout.startswith(\"GNU ld \"):\n            linker_mode, default_target = \"gnu-ld\", \"elf_x86_64 (explicit emulation)\"\n        else:\n            linker_mode = \"c-driver\"\n            triple = _run_logged([str(tool), \"-dumpmachine\"], command_log=command_log,\n                                parent_death_guard=parent_death_guard, timeout=remaining(10), stdout_limit=65536, stderr_limit=65536)\n            if (triple.returncode or triple.stdout.strip() not in\n                    {\"x86_64-linux-gnu\", \"x86_64-pc-linux-gnu\", \"x86_64-unknown-linux-gnu\"}):\n                _reject(\"linker driver must target x86_64 GNU/Linux\")\n            default_target = triple.stdout.strip()\n        toolchain = {\"path\": str(tool), \"sha256\": tool_digest,\n                     \"version\": version.stdout.splitlines()[0] if version.stdout else \"\",\n                     \"default_target\": default_target, \"mode\": linker_mode,\n                     \"role\": \"link_generated_object_only\"}\n    with tempfile.TemporaryDirectory(prefix=\".hia-direct-\", dir=destination.parent) as directory:\n        obj = Path(directory) / \"program.o\"\n        obj.write_bytes(image.object_bytes)\n        artifact = obj\n        if kind == \"shared\":\n            artifact = Path(directory) / \"program.so\"\n            # The reviewed Safe Core consumer checks both loader lookup tables.\n            # GNU ld's default hash style varies across distributions; freeze\n            # this part of the produced ELF contract and retain it in receipts.\n            flags = ([\"-m\", \"elf_x86_64\", \"-shared\", \"-z\", \"defs\", \"-z\", \"noexecstack\", \"-z\", \"relro\", \"-z\", \"now\", \"--build-id=none\", \"--hash-style=both\"]\n                     if linker_mode == \"gnu-ld\" else\n                     [\"-shared\", \"-Wl,-z,defs\", \"-Wl,-z,noexecstack\", \"-Wl,-z,relro\", \"-Wl,-z,now\", \"-Wl,--build-id=none\", \"-Wl,--hash-style=both\"])\n            libraries = [\"-lc\"] if linker_mode == \"gnu-ld\" else []\n            result = _run_logged([str(tool), *flags, str(obj), *libraries, \"-o\", str(artifact)],\n                                 command_log=command_log, parent_death_guard=parent_death_guard,\n                                 timeout=remaining(60), stdout_limit=65536, stderr_limit=1048576)\n            if result.returncode:\n                _reject(\"linker rejected generated machine object: \" + result.stderr[:3000])\n        data = _read_artifact(artifact)\n        inventory = inspect_owned_shared_elf(data, image.exports) if kind == \"shared\" else _inspect_object(data, image.exports)\n        def recheck():\n            if _implementation_hash() != image.implementation_sha256 or (tool is not None and digest_executable(tool) != tool_digest):\n                _reject(\"implementation or linker driver changed during build\", \"E_HIA_PROGRAM_STALE\")\n        recheck()\n        check_deadline()\n        published = publish_verified(artifact, destination, data)\n        try:\n            recheck(); verify_published(artifact, destination, data)\n            check_deadline()\n        except BaseException:\n            withdraw_own_link(artifact, destination)\n            raise\n    return {\"schema\": \"hepta.hia.program.direct-native.v1\", \"ok\": True,\n            \"status\": \"native_emitted_not_executed\", \"profile\": image.profile,\n            \"target\": image.target, \"kind\": kind, \"output\": str(destination),\n            \"supported_core_schemas\": sorted(CORE_SCHEMAS), \"supported_opcodes\": sorted(SUPPORTED_OPCODES),\n            \"input_sha256\": image.input_sha256, \"core_sha256\": image.core_sha256,\n            \"implementation_sha256\": image.implementation_sha256,\n            \"machine_text_sha256\": sha256(image.text_bytes).hexdigest(), \"object_sha256\": image.sha256,\n            \"artifact_sha256\": published[\"sha256\"], \"artifact_bytes\": published[\"bytes\"],\n            \"machine_text_bytes\": len(image.text_bytes), \"exports\": list(image.exports),\n            \"binary_inventory\": inventory, \"build_host\": host, \"toolchain\": toolchain, \"flags\": flags,\n            \"function_frames\": dict(image.function_frames),\n            \"machine_plan_sha256\": image.machine_plan_sha256,\n            \"foreign_buffer_exports\": [list(pair) for pair in image.foreign_buffer_exports],\n            \"implicit_profitability_optimizer_used\": False,\n            \"parent_death_guarded_linker\": bool(parent_death_guard) if kind == \"shared\" else False,\n            \"external_abi\": (\"SysV AMD64 scalar C functions plus explicit synchronous borrowed-byte pointer/length entrypoints\"\n                             if image.foreign_buffer_exports else\n                             \"SysV AMD64 scalar C functions; resources and multiple results are internal\"),\n            \"runtime_assumptions\": [\"Linux x86-64 LP64 runtime and ordinary C scalar ABI\",\n                \"calloc/malloc return null or fresh nonaliasing allocations; calloc initializes every byte\",\n                \"free releases a live allocation; libc memory functions implement their standard byte semantics\",\n                \"abort terminates execution; traps do not promise cleanup\",\n                \"linker, loader, libc and host hardware are trusted; native execution has no VM step/heap/call quotas\"] +\n                ([\"foreign caller supplies live, correctly sized allocations for the synchronous call\",\n                  \"mutable foreign ranges are exclusive and read-only ranges are not concurrently mutated\",\n                  \"numeric guards do not prove allocation provenance or pointer liveness\"] if image.foreign_buffer_exports else []),\n            \"claims\": {\"standalone_core_reverified\": True, \"direct_machine_code\": True,\n                \"llvm_ir_used\": False, \"llvm_codegen_used\": False, \"assembler_used\": False,\n                \"source_ast_required\": False, \"rust_reference_required\": False,\n                \"rust_codegen_used\": False, \"c_codegen_used\": False, \"fallback_used\": False,\n                \"external_linker_used\": kind == \"shared\", \"native_execution_qualified\": False,\n                \"backend_refinement_proved\": False, \"whole_language_soundness_proved\": False,\n                \"self_hosted\": False, \"foreign_buffer_entrypoints_exposed\": bool(image.foreign_buffer_exports)}}\n\n\ndef build_program_machine(document, output, *, kind=\"shared\", linker=\"cc\", target=TARGET,\n                          command_log=None, bounded_resource_limits=None, foreign_buffer_exports=()):\n    from .hia_program import verify_program\n    program = verify_program(document)\n    budget = None\n    if bounded_resource_limits is not None:\n        from .hia_static_budget import qualify_bounded_resources\n        budget = qualify_bounded_resources(program, limits=bounded_resource_limits)\n    image = emit_program_machine(program, target=target, foreign_buffer_exports=foreign_buffer_exports)\n    result = compile_program_machine(image, program=program, output=output, kind=kind,\n                                     linker=linker, command_log=command_log)\n    if budget is not None:\n        result[\"bounded_resources\"] = budget\n    return result\n",
+  "fenv_layout": {
+    "schema": "hepta-glibc-fenv-layout-readonly-v1",
+    "host_observation_sha256": "7d4190292e6e03caa109a2b2d54da64fc3d6995a6a0643e772c78e47e32ee389",
+    "header": {
+      "path": "/usr/include/x86_64-linux-gnu/bits/fenv.h",
+      "bytes": 3370,
+      "sha256": "66736e50e7e29aca7293e465d7fbe0d3042d4b714987d6e86f8bcbcb4a95e823"
+    },
+    "libm": {
+      "path": "/usr/lib/x86_64-linux-gnu/libm.so.6",
+      "bytes": 977112,
+      "sha256": "6d567d53e895273ca14a1f9dc164fc6c8d39aed2f60aa46a733c2784228915f3"
+    },
+    "inspection_argv": [
+      "/usr/bin/objdump",
+      "-d",
+      "--disassemble=fegetenv",
+      "/usr/lib/x86_64-linux-gnu/libm.so.6"
+    ],
+    "observed_symbol": "fegetenv@@GLIBC_2.2.5",
+    "observed_virtual_address_hex": "0x114e0",
+    "observed_instructions": [
+      {
+        "bytes_hex": "31c0",
+        "instruction": "xor %eax,%eax"
+      },
+      {
+        "bytes_hex": "d937",
+        "instruction": "fnstenv (%rdi)"
+      },
+      {
+        "bytes_hex": "d927",
+        "instruction": "fldenv (%rdi)"
+      },
+      {
+        "bytes_hex": "0fae5f1c",
+        "instruction": "stmxcsr 0x1c(%rdi)"
+      },
+      {
+        "bytes_hex": "c3",
+        "instruction": "ret"
+      }
+    ],
+    "fenv_buffer_bytes": 32,
+    "mxcsr_offset": 28,
+    "mxcsr_bytes": 4,
+    "fenv_functions_executed_during_preparation": 0,
+    "custom_probe_compiles": 0,
+    "target_native_calls": 0,
+    "claim_scope": "pinned glibc x86_64 layout readback, not a functional fenv test"
+  }
+}
