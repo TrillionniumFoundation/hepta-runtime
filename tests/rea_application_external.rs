@@ -67,12 +67,23 @@ impl RunningMcp {
 	}
 
 	fn request(&mut self, id: i64, method: &str, params: Value) -> Value {
+		let tool = params
+			.get("name")
+			.and_then(Value::as_str)
+			.map(str::to_owned);
+		let started = std::time::Instant::now();
 		self.send(&json!({"jsonrpc":"2.0","id":id,"method":method,"params":params}));
 		for _ in 0..64 {
 			let line = self
 				.replies
 				.recv_timeout(Duration::from_secs(15))
-				.expect("MCP reply");
+				.unwrap_or_else(|error| {
+					let child_status = self.child.try_wait();
+					panic!(
+						"MCP reply failed: id={id}, method={method}, tool={tool:?}, elapsed={:?}, child={child_status:?}, error={error}",
+						started.elapsed()
+					);
+				});
 			let message: Value = serde_json::from_str(&line).expect("MCP JSON");
 			if message["id"] == id {
 				assert!(message.get("error").is_none(), "protocol error: {message}");

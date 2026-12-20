@@ -74,18 +74,42 @@ def recovered_module(root, name):
 
 def run_suite(label, case, result_class, reports):
     class DiagnosticResult(result_class):
+        def original_fixture_state(self, test):
+            fixture = getattr(test, "f", None)
+            if fixture is None:
+                return
+            files = {}
+            for name in ("launch.lock", "request.json", "runner.py", "owner-intent.json",
+                         "started.json", "child.json", "launch.json", "exit.json"):
+                try:
+                    info = (fixture.job / name).lstat()
+                    files[name] = {"bytes": info.st_size, "device": info.st_dev,
+                                   "inode": info.st_ino, "mode": oct(info.st_mode)}
+                except FileNotFoundError:
+                    files[name] = {"absent": True}
+                except OSError as error:
+                    files[name] = {"error": type(error).__name__, "errno": error.errno}
+            self.stream.writeln("original fixture files before cleanup=" +
+                                json.dumps(files, sort_keys=True))
+
         def addFailure(self, test, error):
             super().addFailure(test, error)
+            self.original_fixture_state(test)
             # Preserve original child diagnostics when a real barrier fails.
             # Neither its deadline nor its assertions are changed or retried.
             fixture = getattr(test, "f", None)
             for child in getattr(fixture, "children", ()):
                 status = child.poll()
-                self.stream.writeln("original fixture child returncode=" + repr(status))
+                self.stream.writeln("original fixture child pid=" + str(child.pid) +
+                                    " returncode=" + repr(status))
                 if status is not None:
                     output, diagnostic = child.communicate(timeout=1)
                     self.stream.writeln("original child stdout=" + repr(output))
                     self.stream.writeln("original child stderr=" + repr(diagnostic))
+
+        def addError(self, test, error):
+            super().addError(test, error)
+            self.original_fixture_state(test)
 
     stream = io.StringIO()
     begin = time.monotonic()
@@ -106,6 +130,10 @@ def run_suite(label, case, result_class, reports):
 def main():
     payload = json.load(sys.stdin)
     assert payload["schema"] == "hepta.retirement-controls-input.v2"
+    sys.stderr.write("retirement control interpreter=" + json.dumps({
+        "executable": sys.executable, "resolved_executable": str(Path(sys.executable).resolve()),
+        "version": sys.version,
+    }, sort_keys=True) + "\n")
     archive_raw = base64.b64decode(payload["archive_base64"], validate=True)
     assert sha(archive_raw) == ARCHIVE_SHA
     sources = payload["compiled_sources"]

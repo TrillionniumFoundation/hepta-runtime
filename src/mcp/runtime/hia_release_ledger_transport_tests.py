@@ -253,6 +253,7 @@ sys.stderr.buffer.flush()
 
     def test_real_pinned_helper_completes_the_original_request_transport(self):
         with tempfile.TemporaryDirectory(prefix="hepta-lease-transport-") as directory:
+            directory = str(Path(directory).resolve(strict=True))
             helper = Path(directory) / "helper.py"
             helper.write_text('''import json,sys
 request=json.load(sys.stdin)
