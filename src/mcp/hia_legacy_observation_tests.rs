@@ -237,7 +237,8 @@ mod ordinary {
 		// The observer needs none of the old installation's capture-path authority.
 		cfg.validate().unwrap();
 		let mut args = arguments();
-		args["source"] = json!({"kind":"path","path":"ssh://worker/srv/inputs/original.txt"});
+		args["source"] = json!({"kind":"path","path":"ssh://worker/srv/inputs/original.txt",
+			"expected_sha256":null,"max_bytes":65536});
 		let request = prepare(&cfg, "hia_artifact", &args, Path::new("/controller"))
 			.unwrap()
 			.unwrap();

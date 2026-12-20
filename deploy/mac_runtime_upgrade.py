@@ -29,7 +29,7 @@ import types
 PINS = {
     "mac_private_config_observer": "880796bbe566b94201af9347614ce3370ee39d599bdf1ddf70944880276e5414",
     "mcp_tool_contract": "b94224b8f5d0b922a534a98d9234c6ba5ba7cc030b01a284813f468f512fa560",
-    "mac_runtime_upgrade_policy": "74bef6ced0a8aa0aaace2d7565052fc82506768c2c8e5ce60eea46cb23825cc8",
+    "mac_runtime_upgrade_policy": "9a1d5249e7f4430bd27725ea83d70c06e252cd8d4d8c8d60750435156e0b4496",
 }
 HERE = Path(__file__).resolve().parent
 SCHEMA = "hepta.mac.runtime-upgrade.plan.v1"
