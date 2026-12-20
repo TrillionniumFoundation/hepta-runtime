@@ -745,7 +745,7 @@ fn hia_build_contract_exact_catalog_and_descriptions_are_fixed_at_build_time() {
 	let c703 = include_bytes!("hia_tool_catalog_c703_native_v1.json");
 	assert_eq!(
 		sha256(default),
-		"6303e21c8af22e5bbb339754e396f5cde62f4c8fef719f56b5f7241e49038b41"
+		"0a5897f6b31fed8cb45fba045573061c74b1da3bc63ec40ac9eb0c60f0bfdb56"
 	);
 	assert_eq!(
 		sha256(c703),

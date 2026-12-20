@@ -16,6 +16,7 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 		RETAINED_4A5_SHA256.to_uppercase(),
 		RETAINED_EBE_SHA256.to_uppercase(),
 		RETAINED_6B6800_SHA256.to_uppercase(),
+		RETAINED_6303_SHA256.to_uppercase(),
 	] {
 		assert!(ContractView::for_retained_owner(&unknown).is_err());
 	}
@@ -26,6 +27,7 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 		assert!(ContractView::for_retained_owner(RETAINED_4A5_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(RETAINED_EBE_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(RETAINED_6B6800_SHA256).is_err());
+		assert!(ContractView::for_retained_owner(RETAINED_6303_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(
 			"ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29"
 		)
@@ -89,7 +91,7 @@ fn hia_retained_6b6800_preserves_the_exact_catalog_before_v9_description() {
 	assert!(retained.permits_scalar_call_profiles());
 	assert_eq!(retained.catalog().tools.len(), 12);
 	let previous: Value = serde_json::from_slice(RETAINED_6B6800_BYTES).unwrap();
-	let mut restored: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	let mut restored: Value = serde_json::from_slice(RETAINED_6303_BYTES).unwrap();
 	let old_candidate = previous["tools"]
 		.as_array()
 		.unwrap()
@@ -433,4 +435,46 @@ fn hia_retained_ef881_router_compatibility_is_the_exact_reviewed_additive_delta(
 			"{name} output delta widened"
 		);
 	}
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn hia_retained_6303_preserves_every_schema_before_explicit_leaf_reuse() {
+	assert_eq!(RETAINED_6303_BYTES.len(), 451068);
+	assert_eq!(sha256(RETAINED_6303_BYTES), RETAINED_6303_SHA256);
+	let retained = ContractView::for_retained_owner(RETAINED_6303_SHA256).unwrap();
+	assert!(!retained.is_current());
+	assert_eq!(retained.sha256(), RETAINED_6303_SHA256);
+	assert!(retained.permits_typed_workspace_profiles());
+	assert!(retained.permits_complete_pipeline_profiles());
+	assert!(retained.permits_scalar_call_profiles());
+	assert!(!retained.permits_scalar_leaf_reuse_profiles());
+	assert!(ContractView::current().permits_scalar_leaf_reuse_profiles());
+	assert_eq!(retained.catalog().tools.len(), 12);
+	let previous: Value = serde_json::from_slice(RETAINED_6303_BYTES).unwrap();
+	let mut restored: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	for (pointer, added) in [
+		("/tools/6/outputSchema/properties/result/properties/checks/items/properties/checker/properties/method/enum", "independent_selfhost_scalar_leaf_reuse_validation"),
+		("/tools/6/outputSchema/properties/result/allOf/0/else/properties/checks/items/properties/checker/properties/method/enum", "independent_selfhost_scalar_leaf_reuse_validation"),
+		("/tools/6/outputSchema/properties/result/allOf/0/else/allOf/0/else/properties/checks/items/properties/checker/properties/method/enum", "independent_selfhost_scalar_leaf_reuse_validation"),
+		("/tools/7/outputSchema/properties/result/properties/selfhost_delivery_profile/enum", "selfhost-scalar-leaf-reuse-v3"),
+		("/tools/7/outputSchema/properties/result/allOf/0/else/properties/selfhost_delivery_profile/enum", "selfhost-scalar-leaf-reuse-v3"),
+		("/tools/7/outputSchema/properties/result/allOf/0/else/allOf/0/else/properties/selfhost_delivery_profile/enum", "selfhost-scalar-leaf-reuse-v3"),
+		("/tools/8/outputSchema/properties/result/properties/selfhost_execution_profile/enum", "selfhost-scalar-leaf-reuse-execution-v3"),
+		("/tools/9/outputSchema/properties/result/properties/selfhost_execution_profile/enum", "selfhost-scalar-leaf-reuse-execution-v3"),
+	] {
+		let before = previous.pointer(pointer).unwrap().as_array().unwrap();
+		let after = restored.pointer_mut(pointer).unwrap().as_array_mut().unwrap();
+		assert_eq!(after.len(), before.len() + 1, "{pointer}");
+		assert_eq!(after.iter().filter(|value| value.as_str() == Some(added)).count(), 1);
+		let old_schema = json!({"enum":before});
+		let new_schema = json!({"enum":after});
+		assert!(check_with_catalog(retained.catalog(), &old_schema,
+			&json!(added), "$", 0).is_err());
+		check_with_catalog(ContractView::current().catalog(), &new_schema,
+			&json!(added), "$", 0).unwrap();
+		after.retain(|value| value.as_str() != Some(added));
+	}
+	// All inputs, the other eight outputs, annotations and descriptions remain exact.
+	assert_eq!(restored, previous);
 }

@@ -32,8 +32,14 @@ SELECTORS = (
      r"^(      hepta_source_sha: ')[0-9a-f]{40}(')$"),
     (".github/workflows/hia-common-native-integration.yml",
      r"^(  HEPTA_SOURCE_SHA: ')[0-9a-f]{40}(')$"),
+    (".github/workflows/hia-scalar-leaf-reuse-integration.yml",
+     r"^(  HEPTA_SOURCE_SHA: ')[0-9a-f]{40}(')$"),
     ("tests/hia_scalar_call_mcp_integration.py",
      r'^(HEPTA_SOURCE = ")[0-9a-f]{40}(")$'),
+)
+CATALOG_DRIVERS = (
+    "tests/hia_scalar_call_mcp_integration.py",
+    "tests/hia_native_leaf_reuse_mcp_integration.py",
 )
 
 
@@ -108,11 +114,13 @@ def documentation(pair: dict) -> str:
         "the existing qualification gates must compare it with the selected Hepta\n"
         "checkout and record their own outcomes. No historical pass or installed\n"
         "Worker identity is inferred from this selection.\n\n"
-        "The common, audited and explicit product workflows, their source-pair\n"
-        "wrapper and the scalar-call driver use this active default. The original\n"
+        "The common, audited, explicit product and native leaf-reuse workflows,\n"
+        "their source-pair wrapper and the scalar-call driver use this active\n"
+        "default. The original\n"
         "Worker terminal and slot transport fixtures retain their own source pins\n"
         "and do not qualify this pair.\n\n"
-        f"This block, these workflow defaults and the scalar-call driver defaults\n"
+        f"This block, these workflow defaults and the scalar-call and native\n"
+        f"leaf-reuse driver catalog identities\n"
         f"are generated from [`{SELECTION}`](../{SELECTION}) and the embedded catalog\n"
         "by `python3 -I -B scripts/generate_hia_source_pair.py --write`. CI runs\n"
         "`--check` to detect drift. This check establishes source consistency only.\n"
@@ -125,10 +133,13 @@ def _generated_files(root: Path, pair: dict) -> dict[str, str]:
     for path, pattern in SELECTORS:
         rendered[path] = _replace_one((root / path).read_bytes().decode("utf-8"),
                                       pattern, pair["hepta_source_sha"], path)
-    driver = SELECTORS[-1][0]
-    rendered[driver] = _replace_one(
-        rendered[driver], r'^(CATALOG_SHA256 = ")[0-9a-f]{64}(")$',
-        pair["catalog_sha256"], driver)
+    for driver in CATALOG_DRIVERS:
+        text = rendered.get(driver)
+        if text is None:
+            text = (root / driver).read_bytes().decode("utf-8")
+        rendered[driver] = _replace_one(
+            text, r'^(CATALOG_SHA256 = ")[0-9a-f]{64}(")$',
+            pair["catalog_sha256"], driver)
     block = documentation(pair)
     for path in DOCS:
         text = (root / path).read_bytes().decode("utf-8")

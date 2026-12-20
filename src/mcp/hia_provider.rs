@@ -22,6 +22,8 @@ const SELFHOST_SCALAR_SHARED_DELIVERY: &str = "selfhost-scalar-shared-v1";
 const SELFHOST_SCALAR_SHARED_EXECUTION: &str = "selfhost-scalar-shared-execution-v1";
 const SELFHOST_SCALAR_LEAF_DELIVERY: &str = "selfhost-scalar-leaf-v1";
 const SELFHOST_SCALAR_LEAF_EXECUTION: &str = "selfhost-scalar-leaf-execution-v1";
+const SELFHOST_SCALAR_LEAF_REUSE_DELIVERY: &str = "selfhost-scalar-leaf-reuse-v3";
+const SELFHOST_SCALAR_LEAF_REUSE_EXECUTION: &str = "selfhost-scalar-leaf-reuse-execution-v3";
 
 // This reviewed catalogue already admitted complete source owners. Retaining it
 // must not erase their original capability or grant it to older catalogues.
@@ -375,10 +377,13 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 		&& (profile.hosted_scalar_object_profile.is_some()
 			|| profile.hosted_scalar_object_owner_profile.is_some()
 			|| profile.hosted_scalar_object_proof_profile.is_some()
-			|| profile.selfhost_delivery_profile.as_deref() == Some(SELFHOST_SCALAR_LEAF_DELIVERY)
-			|| profile.selfhost_execution_profile.as_deref()
-				== Some(SELFHOST_SCALAR_LEAF_EXECUTION))
-	{
+			|| matches!(
+				profile.selfhost_delivery_profile.as_deref(),
+				Some(SELFHOST_SCALAR_LEAF_DELIVERY | SELFHOST_SCALAR_LEAF_REUSE_DELIVERY)
+			) || matches!(
+			profile.selfhost_execution_profile.as_deref(),
+			Some(SELFHOST_SCALAR_LEAF_EXECUTION | SELFHOST_SCALAR_LEAF_REUSE_EXECUTION)
+		)) {
 		bail!("the c703-native-v1 build contract does not admit leaf or ARM operator profiles");
 	}
 	validate_scalar_call_execution_selection(config, profile)?;
@@ -488,7 +493,9 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 	if let Some(delivery) = &profile.selfhost_delivery_profile {
 		if !matches!(
 			delivery.as_str(),
-			SELFHOST_SCALAR_SHARED_DELIVERY | SELFHOST_SCALAR_LEAF_DELIVERY
+			SELFHOST_SCALAR_SHARED_DELIVERY
+				| SELFHOST_SCALAR_LEAF_DELIVERY
+				| SELFHOST_SCALAR_LEAF_REUSE_DELIVERY
 		) || profile.selfhost_compiler_manifest.is_none()
 			|| profile.selfhost_compiler_sha256.is_none()
 		{
@@ -509,6 +516,9 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 			) | (
 				Some(SELFHOST_SCALAR_LEAF_DELIVERY),
 				SELFHOST_SCALAR_LEAF_EXECUTION
+			) | (
+				Some(SELFHOST_SCALAR_LEAF_REUSE_DELIVERY),
+				SELFHOST_SCALAR_LEAF_REUSE_EXECUTION
 			)
 		) || profile.selfhost_compiler_manifest.is_none()
 			|| profile.selfhost_compiler_sha256.is_none()
@@ -1371,6 +1381,14 @@ impl PreparedRequest {
 	) -> Result<()> {
 		contract.validate_input(tool, original)?;
 		contract.validate_input(tool, &self.worker.arguments)?;
+		if !contract.permits_scalar_leaf_reuse_profiles()
+			&& (self.profile.selfhost_delivery_profile.as_deref()
+				== Some(SELFHOST_SCALAR_LEAF_REUSE_DELIVERY)
+				|| self.profile.selfhost_execution_profile.as_deref()
+					== Some(SELFHOST_SCALAR_LEAF_REUSE_EXECUTION))
+		{
+			bail!("historical HIA owner introduced a leaf-reuse profile absent from its reviewed catalogue");
+		}
 		if !contract.permits_scalar_call_profiles()
 			&& self.profile.scalar_call_execution_profile.is_some()
 		{
@@ -1710,7 +1728,10 @@ fn validate_result_bindings(
 			} else {
 				"object"
 			};
-			let codegen = if delivery == Some(SELFHOST_SCALAR_LEAF_DELIVERY) {
+			let codegen = if matches!(
+				delivery,
+				Some(SELFHOST_SCALAR_LEAF_DELIVERY | SELFHOST_SCALAR_LEAF_REUSE_DELIVERY)
+			) {
 				"explicit_scalar_leaf"
 			} else {
 				"canonical"
@@ -1836,6 +1857,9 @@ fn validate_result_bindings(
 				Some(SELFHOST_SCALAR_LEAF_DELIVERY) => {
 					Some("independent_selfhost_scalar_leaf_validation")
 				}
+				Some(SELFHOST_SCALAR_LEAF_REUSE_DELIVERY) => {
+					Some("independent_selfhost_scalar_leaf_reuse_validation")
+				}
 				_ => None,
 			};
 			let method = check["checker"]["method"].as_str();
@@ -1850,6 +1874,7 @@ fn validate_result_bindings(
 				method,
 				Some("independent_selfhost_scalar_shared_validation")
 					| Some("independent_selfhost_scalar_leaf_validation")
+					| Some("independent_selfhost_scalar_leaf_reuse_validation")
 			);
 			if selfhost_method && method != selected_method
 				|| selected_method.is_some()
@@ -1946,7 +1971,9 @@ fn validate_result_bindings(
 			Some(selected)
 				if matches!(
 					selected,
-					SELFHOST_SCALAR_SHARED_EXECUTION | SELFHOST_SCALAR_LEAF_EXECUTION
+					SELFHOST_SCALAR_SHARED_EXECUTION
+						| SELFHOST_SCALAR_LEAF_EXECUTION
+						| SELFHOST_SCALAR_LEAF_REUSE_EXECUTION
 				) && result["selfhost_execution_profile"] == selected => {}
 			None if result.get("selfhost_execution_profile").is_none() => {}
 			_ => bail!("HIA result differs from the administrator-selected execution profile"),
@@ -1954,7 +1981,9 @@ fn validate_result_bindings(
 		if profile.selfhost_delivery_profile.is_some()
 			&& !matches!(
 				profile.selfhost_execution_profile.as_deref(),
-				Some(SELFHOST_SCALAR_SHARED_EXECUTION) | Some(SELFHOST_SCALAR_LEAF_EXECUTION)
+				Some(SELFHOST_SCALAR_SHARED_EXECUTION)
+					| Some(SELFHOST_SCALAR_LEAF_EXECUTION)
+					| Some(SELFHOST_SCALAR_LEAF_REUSE_EXECUTION)
 			) {
 			bail!("HIA scalar shared delivery does not support evaluation or adoption");
 		}

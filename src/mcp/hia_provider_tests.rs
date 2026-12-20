@@ -6486,3 +6486,328 @@ mod scalar_call;
 #[cfg(not(hia_c703_native_contract))]
 #[path = "hia_scalar_equivalence_provider_tests.rs"]
 mod scalar_equivalence;
+
+fn leaf_reuse_selfhost_config(execution: bool) -> RuntimeConfig {
+	let mut selected = selfhost_config();
+	let profile = selected.hia_worker.as_mut().unwrap();
+	profile.selfhost_delivery_profile = Some(SELFHOST_SCALAR_LEAF_REUSE_DELIVERY.into());
+	if execution {
+		profile.selfhost_execution_profile = Some(SELFHOST_SCALAR_LEAF_REUSE_EXECUTION.into());
+	}
+	selected
+}
+
+#[test]
+fn scalar_leaf_reuse_selection_keeps_all_prior_and_new_pairs_distinct() {
+	let admitted = [
+		(None, None),
+		(Some(SELFHOST_SCALAR_SHARED_DELIVERY), None),
+		(
+			Some(SELFHOST_SCALAR_SHARED_DELIVERY),
+			Some(SELFHOST_SCALAR_SHARED_EXECUTION),
+		),
+		(Some(SELFHOST_SCALAR_LEAF_DELIVERY), None),
+		(
+			Some(SELFHOST_SCALAR_LEAF_DELIVERY),
+			Some(SELFHOST_SCALAR_LEAF_EXECUTION),
+		),
+		(Some(SELFHOST_SCALAR_LEAF_REUSE_DELIVERY), None),
+		(
+			Some(SELFHOST_SCALAR_LEAF_REUSE_DELIVERY),
+			Some(SELFHOST_SCALAR_LEAF_REUSE_EXECUTION),
+		),
+	];
+	for pins in [false, true] {
+		for delivery in [
+			None,
+			Some(SELFHOST_SCALAR_SHARED_DELIVERY),
+			Some(SELFHOST_SCALAR_LEAF_DELIVERY),
+			Some(SELFHOST_SCALAR_LEAF_REUSE_DELIVERY),
+		] {
+			for execution in [
+				None,
+				Some(SELFHOST_SCALAR_SHARED_EXECUTION),
+				Some(SELFHOST_SCALAR_LEAF_EXECUTION),
+				Some(SELFHOST_SCALAR_LEAF_REUSE_EXECUTION),
+			] {
+				let mut selected = if pins { selfhost_config() } else { config() };
+				let profile = selected.hia_worker.as_mut().unwrap();
+				profile.selfhost_delivery_profile = delivery.map(str::to_owned);
+				profile.selfhost_execution_profile = execution.map(str::to_owned);
+				let leaf = matches!(
+					delivery,
+					Some(SELFHOST_SCALAR_LEAF_DELIVERY | SELFHOST_SCALAR_LEAF_REUSE_DELIVERY)
+				) || matches!(
+					execution,
+					Some(SELFHOST_SCALAR_LEAF_EXECUTION | SELFHOST_SCALAR_LEAF_REUSE_EXECUTION)
+				);
+				let expected = if pins {
+					admitted.contains(&(delivery, execution))
+						&& !(hia_contract::C703_CONTRACT_SELECTED && leaf)
+				} else {
+					delivery.is_none() && execution.is_none()
+				};
+				assert_eq!(
+					selected.validate().is_ok(),
+					expected,
+					"pins={pins} delivery={delivery:?} execution={execution:?}"
+				);
+			}
+		}
+	}
+}
+
+#[test]
+fn scalar_leaf_reuse_argv_and_history_keep_profile_and_job_identities_separate() {
+	let old = prepare_request(
+		&selfhost_config(),
+		"hia_artifact",
+		artifact_request("input"),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	let mut identities = std::collections::BTreeSet::new();
+	for execution in [false, true] {
+		let selected = leaf_reuse_selfhost_config(execution);
+		if hia_contract::C703_CONTRACT_SELECTED {
+			assert_c703_operator_profile_denied(
+				&selected,
+				"hia_artifact",
+				artifact_request("input"),
+			);
+			continue;
+		}
+		let request = prepare_request(
+			&selected,
+			"hia_artifact",
+			artifact_request("input"),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		assert_eq!(request.params.idempotency_key, old.params.idempotency_key);
+		assert_ne!(request.worker.profile_sha256, old.worker.profile_sha256);
+		assert!(identities.insert(request.worker.request_sha256.clone()));
+		for (flag, value, expected) in [
+			(
+				"--selfhost-delivery-profile",
+				SELFHOST_SCALAR_LEAF_REUSE_DELIVERY,
+				1,
+			),
+			(
+				"--selfhost-execution-profile",
+				SELFHOST_SCALAR_LEAF_REUSE_EXECUTION,
+				usize::from(execution),
+			),
+		] {
+			assert_eq!(
+				request
+					.params
+					.args
+					.windows(2)
+					.filter(|pair| pair[0] == flag && pair[1] == value)
+					.count(),
+				expected
+			);
+		}
+		assert_eq!(request.params.cpu_quota_percent, Some(100));
+		assert_eq!(
+			request.params.memory_max_bytes,
+			Some(request.profile.memory_max_bytes)
+		);
+		request
+			.validate_frozen("hia_artifact", &request.worker.arguments)
+			.unwrap();
+		let repeated = prepare_request(
+			&selected,
+			"hia_artifact",
+			artifact_request("input"),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		assert_eq!(request.params.stdin, repeated.params.stdin);
+		assert_eq!(request.params.args, repeated.params.args);
+		for digest in [
+			hia_contract::RETAINED_EF881_SHA256,
+			hia_contract::RETAINED_ECBA_SHA256,
+			hia_contract::RETAINED_967184_SHA256,
+			hia_contract::RETAINED_4A5_SHA256,
+			hia_contract::RETAINED_EBE_SHA256,
+			hia_contract::RETAINED_6B6800_SHA256,
+			hia_contract::RETAINED_6303_SHA256,
+		] {
+			let retained = ContractView::for_retained_owner(digest).unwrap();
+			let error = request
+				.validate_frozen_with_contract("hia_artifact", &request.worker.arguments, retained)
+				.unwrap_err();
+			assert!(
+				error.to_string().contains("leaf-reuse profile absent"),
+				"{digest}: {error}"
+			);
+		}
+	}
+}
+
+#[test]
+fn scalar_leaf_reuse_emission_binds_explicit_codegen_and_delivery() {
+	if hia_contract::C703_CONTRACT_SELECTED {
+		for execution in [false, true] {
+			assert_c703_operator_profile_denied(
+				&leaf_reuse_selfhost_config(execution),
+				"hia_emit",
+				c703_scenario_arguments("hia_emit"),
+			);
+		}
+		return;
+	}
+	let canonical = json!({"kind":"canonical",
+		"lowering_profile":{"id":"lowering", "sha256":"e".repeat(64)}});
+	let (old, mut report) = emission_report(&shared_selfhost_config(), "shared", canonical.clone());
+	let mut arguments = old.worker.arguments;
+	arguments["codegen"] = json!({"kind":"explicit_scalar_leaf",
+		"plan_profile":{"id":"leaf-reuse-plan-profile", "sha256":"e".repeat(64)},
+		"plan":{"id":"leaf-reuse-plan", "sha256":"c".repeat(64),
+			"uri":"hia://artifacts/leaf-reuse-plan"}});
+	report["response"]["result"]["selfhost_delivery_profile"] =
+		json!(SELFHOST_SCALAR_LEAF_REUSE_DELIVERY);
+	let request = prepare_request(
+		&leaf_reuse_selfhost_config(false),
+		"hia_emit",
+		arguments.clone(),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	let mut complete = rejected_report(&request);
+	complete["response"] = report["response"].clone();
+	validate_report(&request, &serde_json::to_vec(&complete).unwrap(), 0).unwrap();
+	for wrong in [
+		SELFHOST_SCALAR_SHARED_DELIVERY,
+		SELFHOST_SCALAR_LEAF_DELIVERY,
+	] {
+		let mut changed = complete.clone();
+		changed["response"]["result"]["selfhost_delivery_profile"] = json!(wrong);
+		assert!(validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
+	}
+	let mut canonical_arguments = arguments.clone();
+	canonical_arguments["codegen"] = canonical;
+	assert!(validate_result_bindings(
+		"hia_emit",
+		&canonical_arguments,
+		&report["response"],
+		&request.profile
+	)
+	.is_err());
+	assert!(validate_result_bindings(
+		"hia_emit",
+		&arguments,
+		&report["response"],
+		leaf_selfhost_config(false).hia_worker.as_ref().unwrap()
+	)
+	.is_err());
+}
+
+#[test]
+fn scalar_leaf_reuse_execution_requires_its_separate_operator_selection() {
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert!(leaf_reuse_selfhost_config(true).validate().is_err());
+		return;
+	}
+	for tool in ["hia_evaluate", "hia_adopt"] {
+		let (request, report) = execution_scope_report(&leaf_reuse_selfhost_config(true), tool);
+		validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+		for wrong in [
+			Value::Null,
+			json!(SELFHOST_SCALAR_SHARED_EXECUTION),
+			json!(SELFHOST_SCALAR_LEAF_EXECUTION),
+		] {
+			let mut changed = report.clone();
+			changed["response"]["result"]["selfhost_execution_profile"] = wrong;
+			assert!(validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
+		}
+		for selected in [
+			config(),
+			shared_selfhost_config(),
+			leaf_selfhost_config(true),
+			leaf_reuse_selfhost_config(false),
+		] {
+			assert!(validate_result_bindings(
+				tool,
+				&request.worker.arguments,
+				&report["response"],
+				selected.hia_worker.as_ref().unwrap()
+			)
+			.is_err());
+		}
+	}
+}
+
+#[test]
+fn scalar_leaf_reuse_proof_keeps_the_independent_checker_selection() {
+	for selected in [
+		config(),
+		selfhost_config(),
+		shared_selfhost_config(),
+		executing_shared_selfhost_config(),
+		leaf_selfhost_config(false),
+		leaf_selfhost_config(true),
+		leaf_reuse_selfhost_config(false),
+		leaf_reuse_selfhost_config(true),
+	] {
+		let (_, baseline) = scoped_verification_report();
+		let mut response = baseline["response"].clone();
+		let reference = response["result"]["candidate"].clone();
+		let subject = json!({"kind":"native_artifact",
+			"backend_profile":{"id":"leaf-reuse-backend", "sha256":"f".repeat(64)},
+			"native_artifact":reference, "build_receipt":reference});
+		response["result"]["subject"] = subject.clone();
+		let check = &mut response["result"]["checks"][0];
+		for (name, value) in subject.as_object().unwrap() {
+			check["subject"][name] = value.clone();
+		}
+		check["claim"] = json!("lowering_refinement");
+		check["property"]["id"] = json!("lowering_refinement");
+		check["checker"]["method"] = json!("independent_selfhost_scalar_leaf_reuse_validation");
+		let profile = selected.hia_worker.as_ref().unwrap();
+		check["checker"]["installation"]["backend_sha256"] = json!(profile.backend_sha256);
+		let arguments = json!({"catalog_sha256":hia_contract::catalog_sha256(),
+			"context":check["subject"]["context"], "request_key":"scalar-leaf-reuse-proof",
+			"candidate":check["subject"]["candidate"], "base_program":null,
+			"validation_profile":check["profile"], "subject":subject,
+			"claims":["lowering_refinement"]});
+		let is_leaf = matches!(
+			profile.selfhost_delivery_profile.as_deref(),
+			Some(SELFHOST_SCALAR_LEAF_DELIVERY | SELFHOST_SCALAR_LEAF_REUSE_DELIVERY)
+		);
+		if hia_contract::C703_CONTRACT_SELECTED && is_leaf {
+			assert_c703_operator_profile_denied(&selected, "hia_verify", arguments.clone());
+			continue;
+		}
+		let request = prepare_request(
+			&selected,
+			"hia_verify",
+			arguments.clone(),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		let mut complete = rejected_report(&request);
+		complete["response"] = response.clone();
+		let result = validate_report(&request, &serde_json::to_vec(&complete).unwrap(), 0);
+		if profile.selfhost_delivery_profile.as_deref() == Some(SELFHOST_SCALAR_LEAF_REUSE_DELIVERY)
+		{
+			result.unwrap();
+			for method in [
+				"independent_selfhost_scalar_leaf_validation",
+				"independent_selfhost_scalar_shared_validation",
+				"complete_native_rederivation",
+				"independent_safe_core_machine_validation",
+			] {
+				let mut changed = response.clone();
+				changed["result"]["checks"][0]["checker"]["method"] = json!(method);
+				assert!(
+					validate_result_bindings("hia_verify", &arguments, &changed, profile).is_err()
+				);
+			}
+		} else {
+			assert!(result.is_err());
+		}
+	}
+}

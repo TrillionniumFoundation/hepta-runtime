@@ -142,7 +142,7 @@ installed-service gates.
 The current catalog describes the source producer's explicit v8/v9 input
 schemas and preserves all twelve tools, all input/output schemas and their
 annotations. Its byte identity changes to
-`6303e21c8af22e5bbb339754e396f5cde62f4c8fef719f56b5f7241e49038b41`.
+`0a5897f6b31fed8cb45fba045573061c74b1da3bc63ec40ac9eb0c60f0bfdb56`.
 The previous 451,039-byte catalog remains an exact retained observation
 contract with identity
 `6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`.

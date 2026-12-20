@@ -1,0 +1,366 @@
+# Additive v3 qualification; the original common, audited and product gates remain required.
+name: HIA native scalar leaf reuse integration
+'on':
+  push:
+    branches:
+    - main
+    paths:
+    - src/**
+    - Cargo.toml
+    - Cargo.lock
+    - vendor/**
+    - config/hia-source-pair.json
+    - config/hia-worker-selfhost-leaf-reuse*.json
+    - scripts/generate_hia_source_pair.py
+    - scripts/local_qualification.py
+    - scripts/source_byte_boundary.py
+    - scripts/qualification_path_fence.py
+    - tests/hia_native_helper_mcp_integration.py
+    - tests/test_hia_native_helper_mcp_integration.py
+    - tests/hia_scalar_call_mcp_integration.py
+    - tests/hia_complete_pipeline_mcp_integration.py
+    - deploy/hia_mcp_catalog.py
+    - deploy/contracts/hepta-hia-agent-native-v1.json
+    - .github/workflows/hia-explicit-product-integration.yml
+    - tests/hia_existing_dev_ssh.py
+    - tests/hia_native_leaf_reuse_mcp_integration.py
+    - tests/test_hia_native_leaf_reuse_mcp_integration.py
+    - tests/hia_leaf_reuse_ci_outcome.py
+    - tests/test_hia_leaf_reuse_workflow.py
+    - .github/workflows/hia-scalar-leaf-reuse-integration.yml
+  pull_request:
+    paths:
+    - src/**
+    - Cargo.toml
+    - Cargo.lock
+    - vendor/**
+    - config/hia-source-pair.json
+    - config/hia-worker-selfhost-leaf-reuse*.json
+    - scripts/generate_hia_source_pair.py
+    - scripts/local_qualification.py
+    - scripts/source_byte_boundary.py
+    - scripts/qualification_path_fence.py
+    - tests/hia_native_helper_mcp_integration.py
+    - tests/test_hia_native_helper_mcp_integration.py
+    - tests/hia_scalar_call_mcp_integration.py
+    - tests/hia_complete_pipeline_mcp_integration.py
+    - deploy/hia_mcp_catalog.py
+    - deploy/contracts/hepta-hia-agent-native-v1.json
+    - .github/workflows/hia-explicit-product-integration.yml
+    - tests/hia_existing_dev_ssh.py
+    - tests/hia_native_leaf_reuse_mcp_integration.py
+    - tests/test_hia_native_leaf_reuse_mcp_integration.py
+    - tests/hia_leaf_reuse_ci_outcome.py
+    - tests/test_hia_leaf_reuse_workflow.py
+    - .github/workflows/hia-scalar-leaf-reuse-integration.yml
+  workflow_dispatch: {}
+  workflow_call: {}
+permissions:
+  contents: read
+env:
+  HEPTA_SOURCE_SHA: '282ba8aa1dd3d7d6f72e282695ea3712cb5ea0c0'
+  RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+  CARGO_INCREMENTAL: '0'
+  CARGO_PROFILE_DEV_DEBUG: '0'
+  CARGO_PROFILE_TEST_DEBUG: '0'
+  PYTHONDONTWRITEBYTECODE: '1'
+defaults:
+  run:
+    shell: bash
+    working-directory: runtime-source
+jobs:
+  leaf-reuse-integration:
+    name: Exact pair native HIA scalar leaf reuse
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+    - name: Require exact source pair commits
+      working-directory: ${{ github.workspace }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        [[ "$HEPTA_SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+        [[ "$RUNTIME_SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+    - name: Checkout exact Runtime candidate
+      id: runtime_checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        ref: ${{ env.RUNTIME_SOURCE_SHA }}
+        path: runtime-source
+        fetch-depth: 0
+    - name: Checkout the frozen Hepta candidate
+      id: hepta_checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        repository: TrillionniumFoundation/Hepta
+        ref: ${{ env.HEPTA_SOURCE_SHA }}
+        path: hepta-source
+        persist-credentials: false
+    - name: Restore original reviewed catalog checker source
+      run: |
+        set -euo pipefail
+        git fetch --no-tags --depth=1 origin 02c390876d4681ddfb90bb9dd6269bbf4e6f6419
+    - name: Preserve candidate source identities
+      env:
+        RUNTIME_SOURCE_SHA: ${{ env.RUNTIME_SOURCE_SHA }}
+      run: |
+        set -euo pipefail
+        mkdir -p "$RUNNER_TEMP/hia-consumer-stage"
+        test "$(git rev-parse HEAD)" = "$RUNTIME_SOURCE_SHA"
+        test "$(git -C "$GITHUB_WORKSPACE/hepta-source" rev-parse HEAD)" = "$HEPTA_SOURCE_SHA"
+        test -z "$(git status --porcelain --untracked-files=no)"
+        test -z "$(git -C "$GITHUB_WORKSPACE/hepta-source" status --porcelain --untracked-files=no)"
+        git rev-parse HEAD > "$RUNNER_TEMP/hia-consumer-stage/runtime-commit.txt"
+        git rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/hia-consumer-stage/runtime-tree.txt"
+        git -C "$GITHUB_WORKSPACE/hepta-source" rev-parse HEAD > "$RUNNER_TEMP/hia-consumer-stage/hepta-commit.txt"
+        git -C "$GITHUB_WORKSPACE/hepta-source" rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/hia-consumer-stage/hepta-tree.txt"
+    - name: Install qualification Python
+      uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+      with:
+        python-version: '3.14'
+    - name: Install native prerequisites and real OpenSSH
+      id: dependencies
+      run: |
+        set -euo pipefail
+        curl --fail --location --retry 3 --output "$RUNNER_TEMP/hia-llvm.asc" https://apt.llvm.org/llvm-snapshot.gpg.key
+        fingerprint=$(gpg --show-keys --with-colons "$RUNNER_TEMP/hia-llvm.asc" | awk -F: '$1 == "fpr" { print $10; exit }')
+        test "$fingerprint" = 6084F3CF814B57C1CF12EFD515CF4D18AF4F7421
+        sudo install -m 0644 "$RUNNER_TEMP/hia-llvm.asc" /usr/share/keyrings/hia-llvm.asc
+        printf '%s\n' 'deb [arch=amd64 signed-by=/usr/share/keyrings/hia-llvm.asc] https://apt.llvm.org/noble/ llvm-toolchain-noble-20 main' | sudo tee /etc/apt/sources.list.d/hia-llvm20.list
+        sudo apt-get update
+        sudo apt-get install -y binutils gcc clang-20 libclang-rt-20-dev strace openssh-server
+        printf 'CLANG=/usr/bin/clang-20\nHEPTA_CLANG=/usr/bin/clang-20\n' >> "$GITHUB_ENV"
+        python -m pip install setuptools==78.1.1 wheel==0.46.3 z3-solver==4.15.4.0 jsonschema==4.26.0
+        python --version > "$RUNNER_TEMP/hia-consumer-stage/python.txt"
+        /usr/bin/clang-20 --version > "$RUNNER_TEMP/hia-consumer-stage/clang.txt"
+        /usr/bin/ld --version > "$RUNNER_TEMP/hia-consumer-stage/ld.txt"
+    - name: Bind both complete source trees and the exact catalog pair
+      id: source_before
+      env:
+        SOURCE_ATTESTATION_PHASE: before
+      run: |
+        python -I -B - <<'PY'
+        import hashlib, json, os, subprocess, sys, types
+        from pathlib import Path
+        workspace = Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
+        runtime = workspace / "runtime-source"
+        hepta = workspace / "hepta-source"
+        evidence = Path(os.environ["RUNNER_TEMP"]) / "hia-consumer-stage"
+        phase = os.environ["SOURCE_ATTESTATION_PHASE"]
+        expected = {"runtime": os.environ["RUNTIME_SOURCE_SHA"],
+            "hepta": os.environ["HEPTA_SOURCE_SHA"]}
+        if phase not in ("before", "after"):
+            raise RuntimeError("unknown source attestation phase")
+        record = {"schema": "hepta.runtime.consumer-lane-source-pair.v1",
+            "phase": phase, "status": "STARTED", "sources": {}, "implementations": {},
+            "fresh_complete_Git_blob_and_mode_check": False,
+            "scope": "source byte and mode identity only; not execution-environment qualification",
+            "inspection_environment": {"PATH": os.defpath, "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"}}
+        def save():
+            evidence.mkdir(exist_ok=True)
+            (evidence / ("source-" + phase + ".json")).write_text(
+                json.dumps(record, indent=2, sort_keys=True) + "\n")
+        save()
+        try:
+            # This short-lived inspector never launches the build or a worker. The
+            # actual build and MCP steps retain their original inherited environment.
+            os.environ.clear()
+            os.environ.update(record["inspection_environment"])
+            git_env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull,
+                GIT_CONFIG_NOSYSTEM="1", GIT_NO_REPLACE_OBJECTS="1")
+            def git(root, *args):
+                return subprocess.check_output(["git", "--no-replace-objects",
+                    "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false",
+                    "-C", str(root), *args], env=git_env, timeout=10)
+            for name, root in (("runtime", runtime), ("hepta", hepta)):
+                if root.resolve(strict=True) != root:
+                    raise RuntimeError("source identity or canonical checkout path differs")
+                actual = git(root, "rev-parse", "HEAD").decode().strip()
+                if actual != expected[name]:
+                    raise RuntimeError("source identity or canonical checkout path differs")
+                record["sources"][name] = {"commit": actual}
+            modules = {}
+            for name in ("source_byte_boundary", "qualification_path_fence", "local_qualification"):
+                relative = "scripts/" + name + ".py"
+                path = runtime / relative
+                original = git(runtime, "show", "HEAD:" + relative)
+                if path.is_symlink() or path.read_bytes() != original:
+                    raise RuntimeError("source attestation implementation differs from selected Git bytes: " + relative)
+                module = types.ModuleType(name)
+                module.__file__ = str(path)
+                sys.modules[name] = module
+                exec(compile(original, str(path), "exec"), module.__dict__)
+                modules[name] = module
+                record["implementations"][relative] = {
+                    "bytes": len(original), "sha256": hashlib.sha256(original).hexdigest()}
+            for name, root in (("runtime", runtime), ("hepta", hepta)):
+                object_format, count = modules["local_qualification"].check_source_bytes(root)
+                tree = git(root, "rev-parse", "HEAD^{tree}").decode().strip()
+                record["sources"][name].update(tree=tree,
+                    object_format=object_format, complete_file_count=count)
+            catalog = (hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json").read_bytes()
+            if catalog != (runtime / "src/mcp/hia_tool_catalog.json").read_bytes():
+                raise RuntimeError("selected source pair has different complete catalog bytes")
+            record["catalog_sha256"] = hashlib.sha256(catalog).hexdigest()
+            record["fresh_complete_Git_blob_and_mode_check"] = True
+            record["status"] = "PASS"
+        except BaseException as error:
+            record["status"] = "HOLD"
+            record["error"] = {"type": type(error).__name__, "message": str(error)}
+            raise
+        finally:
+            save()
+        PY
+    - name: Check original admission and v3 lease controls
+      id: source_controls
+      run: |
+        set -euo pipefail
+        python -I -B tests/test_hia_native_helper_mcp_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/source-admission-tests.log"
+        python -I -B tests/test_hia_native_leaf_reuse_mcp_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/leaf-reuse-controls.log"
+        python -I -B tests/test_hia_leaf_reuse_workflow.py -v 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/leaf-reuse-workflow-controls.log"
+        python -I -B scripts/generate_hia_source_pair.py --check
+    - name: Install pinned Runtime toolchain
+      run: |
+        set -euo pipefail
+        rustup toolchain install 1.95.0 --profile minimal
+        rustup default 1.95.0
+        rustc --version > "$RUNNER_TEMP/hia-consumer-stage/rustc.txt"
+        cargo --version > "$RUNNER_TEMP/hia-consumer-stage/cargo.txt"
+    - name: Build the exact Runtime candidate
+      id: build
+      run: |
+        set -euo pipefail
+        cargo build --locked --all-features --bin hepta-runtime 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/runtime-build.log"
+        sha256sum target/debug/hepta-runtime > "$RUNNER_TEMP/hia-consumer-stage/runtime-binary.sha256"
+    - name: Original source-only cold replay with unchanged 180-second budget
+      id: cold
+      if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+      working-directory: ${{ github.workspace }}/hepta-source
+      run: |
+        set -euo pipefail
+        python -B tools/replay_hia_selfhost_cold.py --output "$RUNNER_TEMP/hia-consumer-cold.json" 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/cold.log"
+    - name: Native HIA leaf reuse through actual MCP and original reopened leases
+      id: leaf_reuse_mcp
+      if: ${{ !cancelled() && steps.source_before.outcome == 'success' && steps.build.outcome == 'success' && steps.dependencies.outcome == 'success' && steps.source_controls.outcome == 'success' && steps.cold.outcome == 'success' }}
+      run: |
+        set -euo pipefail
+        umask 077
+        read -r runtime_binary_sha256 recorded_path < "$RUNNER_TEMP/hia-consumer-stage/runtime-binary.sha256"
+        [[ "$runtime_binary_sha256" =~ ^[0-9a-f]{64}$ ]]
+        test "$recorded_path" = "target/debug/hepta-runtime"
+        test "$(sha256sum target/debug/hepta-runtime)" = "$runtime_binary_sha256  $recorded_path"
+        python -I -B tests/hia_native_leaf_reuse_mcp_integration.py \
+          --runtime "$GITHUB_WORKSPACE/runtime-source/target/debug/hepta-runtime" \
+          --runtime-source "$GITHUB_WORKSPACE/runtime-source" \
+          --hepta "$GITHUB_WORKSPACE/hepta-source" \
+          --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+          --expected-runtime-binary-sha256 "$runtime_binary_sha256" \
+          --expected-hepta-source "$HEPTA_SOURCE_SHA" \
+          --cold-report "$RUNNER_TEMP/hia-consumer-cold.json" \
+          --output "$RUNNER_TEMP/hia-leaf-reuse-mcp" \
+          --allow-disposable-sshd 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/leaf-reuse-mcp.log"
+    - name: Recheck all original source bytes after the selected MCP chain
+      id: source_after
+      if: ${{ always() && steps.runtime_checkout.outcome == 'success' && steps.hepta_checkout.outcome == 'success' }}
+      env:
+        SOURCE_ATTESTATION_PHASE: after
+      run: |
+        python -I -B - <<'PY'
+        import hashlib, json, os, subprocess, sys, types
+        from pathlib import Path
+        workspace = Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
+        runtime = workspace / "runtime-source"
+        hepta = workspace / "hepta-source"
+        evidence = Path(os.environ["RUNNER_TEMP"]) / "hia-consumer-stage"
+        phase = os.environ["SOURCE_ATTESTATION_PHASE"]
+        expected = {"runtime": os.environ["RUNTIME_SOURCE_SHA"],
+            "hepta": os.environ["HEPTA_SOURCE_SHA"]}
+        if phase not in ("before", "after"):
+            raise RuntimeError("unknown source attestation phase")
+        record = {"schema": "hepta.runtime.consumer-lane-source-pair.v1",
+            "phase": phase, "status": "STARTED", "sources": {}, "implementations": {},
+            "fresh_complete_Git_blob_and_mode_check": False,
+            "scope": "source byte and mode identity only; not execution-environment qualification",
+            "inspection_environment": {"PATH": os.defpath, "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"}}
+        def save():
+            evidence.mkdir(exist_ok=True)
+            (evidence / ("source-" + phase + ".json")).write_text(
+                json.dumps(record, indent=2, sort_keys=True) + "\n")
+        save()
+        try:
+            # This short-lived inspector never launches the build or a worker. The
+            # actual build and MCP steps retain their original inherited environment.
+            os.environ.clear()
+            os.environ.update(record["inspection_environment"])
+            git_env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull,
+                GIT_CONFIG_NOSYSTEM="1", GIT_NO_REPLACE_OBJECTS="1")
+            def git(root, *args):
+                return subprocess.check_output(["git", "--no-replace-objects",
+                    "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false",
+                    "-C", str(root), *args], env=git_env, timeout=10)
+            for name, root in (("runtime", runtime), ("hepta", hepta)):
+                if root.resolve(strict=True) != root:
+                    raise RuntimeError("source identity or canonical checkout path differs")
+                actual = git(root, "rev-parse", "HEAD").decode().strip()
+                if actual != expected[name]:
+                    raise RuntimeError("source identity or canonical checkout path differs")
+                record["sources"][name] = {"commit": actual}
+            modules = {}
+            for name in ("source_byte_boundary", "qualification_path_fence", "local_qualification"):
+                relative = "scripts/" + name + ".py"
+                path = runtime / relative
+                original = git(runtime, "show", "HEAD:" + relative)
+                if path.is_symlink() or path.read_bytes() != original:
+                    raise RuntimeError("source attestation implementation differs from selected Git bytes: " + relative)
+                module = types.ModuleType(name)
+                module.__file__ = str(path)
+                sys.modules[name] = module
+                exec(compile(original, str(path), "exec"), module.__dict__)
+                modules[name] = module
+                record["implementations"][relative] = {
+                    "bytes": len(original), "sha256": hashlib.sha256(original).hexdigest()}
+            for name, root in (("runtime", runtime), ("hepta", hepta)):
+                object_format, count = modules["local_qualification"].check_source_bytes(root)
+                tree = git(root, "rev-parse", "HEAD^{tree}").decode().strip()
+                record["sources"][name].update(tree=tree,
+                    object_format=object_format, complete_file_count=count)
+            catalog = (hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json").read_bytes()
+            if catalog != (runtime / "src/mcp/hia_tool_catalog.json").read_bytes():
+                raise RuntimeError("selected source pair has different complete catalog bytes")
+            record["catalog_sha256"] = hashlib.sha256(catalog).hexdigest()
+            record["fresh_complete_Git_blob_and_mode_check"] = True
+            record["status"] = "PASS"
+        except BaseException as error:
+            record["status"] = "HOLD"
+            record["error"] = {"type": type(error).__name__, "message": str(error)}
+            raise
+        finally:
+            save()
+        PY
+    - name: Require all original gates and the same-source v3 MCP report
+      if: always()
+      env:
+        DEPENDENCIES_OUTCOME: ${{ steps.dependencies.outcome }}
+        SOURCE_BEFORE_OUTCOME: ${{ steps.source_before.outcome }}
+        SOURCE_CONTROLS_OUTCOME: ${{ steps.source_controls.outcome }}
+        BUILD_OUTCOME: ${{ steps.build.outcome }}
+        COLD_OUTCOME: ${{ steps.cold.outcome }}
+        LEAF_REUSE_MCP_OUTCOME: ${{ steps.leaf_reuse_mcp.outcome }}
+        SOURCE_AFTER_OUTCOME: ${{ steps.source_after.outcome }}
+      run: |
+        python -I -B tests/hia_leaf_reuse_ci_outcome.py
+    - name: Retain complete native leaf reuse evidence
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: hia-leaf-reuse-${{ env.RUNTIME_SOURCE_SHA }}-${{ github.run_attempt }}
+        path: |
+          ${{ runner.temp }}/hia-consumer-stage/
+          ${{ runner.temp }}/hia-consumer-cold.json
+          ${{ runner.temp }}/hia-consumer-cold.cold/
+          ${{ runner.temp }}/hia-leaf-reuse-mcp/
+          ${{ runner.temp }}/hia-leaf-reuse-outcome.json
+        if-no-files-found: error
+        include-hidden-files: true
+        retention-days: 14

@@ -1,5 +1,5 @@
 {
-  "catalog_sha256": "38dff192c8c34ae98dbfa4c03b0242bbd883aaa39043d82360d32b3274da611d",
+  "catalog_sha256": "29d1e785e8702b6eeacbb224b533421288d35504dfe038679f7dab41f50bd6ee",
   "execution_backend": "Pinned HIA worker through the existing native durable process owner",
   "name": "Hepta HIA Agent Native Tools",
   "schema": "hepta-native-tool-contract-v1",
@@ -476,7 +476,8 @@
               "selfhost_execution_profile": {
                 "enum": [
                   "selfhost-scalar-shared-execution-v1",
-                  "selfhost-scalar-leaf-execution-v1"
+                  "selfhost-scalar-leaf-execution-v1",
+                  "selfhost-scalar-leaf-reuse-execution-v3"
                 ],
                 "type": "string"
               },
@@ -3208,7 +3209,8 @@
                           "selfhost_delivery_profile": {
                             "enum": [
                               "selfhost-scalar-shared-v1",
-                              "selfhost-scalar-leaf-v1"
+                              "selfhost-scalar-leaf-v1",
+                              "selfhost-scalar-leaf-reuse-v3"
                             ],
                             "type": "string"
                           },
@@ -3446,7 +3448,8 @@
                     "selfhost_delivery_profile": {
                       "enum": [
                         "selfhost-scalar-shared-v1",
-                        "selfhost-scalar-leaf-v1"
+                        "selfhost-scalar-leaf-v1",
+                        "selfhost-scalar-leaf-reuse-v3"
                       ],
                       "type": "string"
                     },
@@ -3697,7 +3700,8 @@
               "selfhost_delivery_profile": {
                 "enum": [
                   "selfhost-scalar-shared-v1",
-                  "selfhost-scalar-leaf-v1"
+                  "selfhost-scalar-leaf-v1",
+                  "selfhost-scalar-leaf-reuse-v3"
                 ],
                 "type": "string"
               },
@@ -4281,7 +4285,8 @@
               "selfhost_execution_profile": {
                 "enum": [
                   "selfhost-scalar-shared-execution-v1",
-                  "selfhost-scalar-leaf-execution-v1"
+                  "selfhost-scalar-leaf-execution-v1",
+                  "selfhost-scalar-leaf-reuse-execution-v3"
                 ],
                 "type": "string"
               },
@@ -7577,6 +7582,7 @@
                                         "independent_scalar_call_core_equivalence",
                                         "independent_selfhost_scalar_shared_validation",
                                         "independent_selfhost_scalar_leaf_validation",
+                                        "independent_selfhost_scalar_leaf_reuse_validation",
                                         "arm64-scalar-supplied-object-smt-v1"
                                       ],
                                       "type": "string"
@@ -9053,6 +9059,7 @@
                                   "independent_scalar_call_core_equivalence",
                                   "independent_selfhost_scalar_shared_validation",
                                   "independent_selfhost_scalar_leaf_validation",
+                                  "independent_selfhost_scalar_leaf_reuse_validation",
                                   "arm64-scalar-supplied-object-smt-v1"
                                 ],
                                 "type": "string"
@@ -10539,6 +10546,7 @@
                             "independent_scalar_call_core_equivalence",
                             "independent_selfhost_scalar_shared_validation",
                             "independent_selfhost_scalar_leaf_validation",
+                            "independent_selfhost_scalar_leaf_reuse_validation",
                             "arm64-scalar-supplied-object-smt-v1"
                           ],
                           "type": "string"

@@ -29,7 +29,7 @@ class SourcePairGenerationTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory(prefix="hia-source-pair-config-")
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
-        paths = {generator.SELECTION, generator.CATALOG, *generator.DOCS,
+        paths = {generator.SELECTION, generator.CATALOG, *generator.DOCS, *generator.CATALOG_DRIVERS,
                  *(path for path, _ in generator.SELECTORS),
                  "scripts/generate_hia_source_pair.py",
                  ".github/workflows/hia-worker-terminal-native.yml"}
@@ -88,6 +88,22 @@ class SourcePairGenerationTests(unittest.TestCase):
         self.assertEqual(common.read_text(), current)
         self.assertEqual(historical.read_bytes(), original_history)
 
+    def test_leaf_reuse_lane_drift_is_detected_and_repaired_from_the_active_pair(self) -> None:
+        relative = ".github/workflows/hia-scalar-leaf-reuse-integration.yml"
+        lane = self.root / relative
+        current = lane.read_bytes()
+        selected = generator.selection(self.root)["hepta_source_sha"].encode()
+        stale = current.replace(selected, b"21328c9acefd6edc105cf92106026b15758ca11c")
+        self.assertNotEqual(stale, current)
+        lane.write_bytes(stale)
+        report = generator.synchronize(self.root)
+        self.assertEqual(report["status"], "DRIFT")
+        self.assertEqual(report["changed_files"], [relative])
+        self.assertEqual(lane.read_bytes(), stale)
+        generator.synchronize(self.root, write=True)
+        self.assertEqual(lane.read_bytes(), current)
+        self.assertFalse(report["qualification_performed"])
+
     def test_document_drift_check_is_read_only_and_write_is_idempotent(self) -> None:
         path = self.root / generator.DOCS[0]
         current = path.read_text()
@@ -111,12 +127,13 @@ class SourcePairGenerationTests(unittest.TestCase):
         self.assertEqual(selection["tool_count"], len(catalog["tools"]))
         self.assertEqual(selection["catalog_bytes"], len(path.read_bytes()))
         expected = hashlib.sha256(path.read_bytes()).hexdigest()
-        driver = ast.parse((self.root / generator.SELECTORS[-1][0]).read_text())
-        assignments = {node.targets[0].id: ast.literal_eval(node.value)
-                       for node in driver.body if isinstance(node, ast.Assign)
-                       and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
-                       and node.targets[0].id in {"HEPTA_SOURCE", "CATALOG_SHA256"}}
-        self.assertEqual(assignments["CATALOG_SHA256"], expected)
+        for relative in generator.CATALOG_DRIVERS:
+            driver = ast.parse((self.root / relative).read_text())
+            assignments = {node.targets[0].id: ast.literal_eval(node.value)
+                           for node in driver.body if isinstance(node, ast.Assign)
+                           and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
+                           and node.targets[0].id in {"HEPTA_SOURCE", "CATALOG_SHA256"}}
+            self.assertEqual(assignments["CATALOG_SHA256"], expected, relative)
         for relative in generator.DOCS:
             document = (self.root / relative).read_text()
             self.assertIn(expected, document)

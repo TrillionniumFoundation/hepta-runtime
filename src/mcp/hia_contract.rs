@@ -155,6 +155,12 @@ pub(super) const RETAINED_6B6800_SHA256: &str =
 #[cfg(not(hia_c703_native_contract))]
 const RETAINED_6B6800_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_6b6800_v1.json");
 
+#[cfg(any(test, not(hia_c703_native_contract)))]
+pub(super) const RETAINED_6303_SHA256: &str =
+	"6303e21c8af22e5bbb339754e396f5cde62f4c8fef719f56b5f7241e49038b41";
+#[cfg(not(hia_c703_native_contract))]
+const RETAINED_6303_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_6303_v1.json");
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ContractKind {
 	Current,
@@ -170,6 +176,8 @@ enum ContractKind {
 	RetainedEbe,
 	#[cfg(not(hia_c703_native_contract))]
 	Retained6b6800,
+	#[cfg(not(hia_c703_native_contract))]
+	Retained6303,
 }
 
 /// A closed validation view, never serialized or selected by a public argument.
@@ -226,6 +234,12 @@ impl ContractView {
 				kind: ContractKind::Retained6b6800,
 			});
 		}
+		#[cfg(not(hia_c703_native_contract))]
+		if digest == RETAINED_6303_SHA256 {
+			return Ok(Self {
+				kind: ContractKind::Retained6303,
+			});
+		}
 		bail!("original HIA owner catalogue is not a reviewed observation contract");
 	}
 
@@ -249,6 +263,8 @@ impl ContractView {
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::Retained6b6800 => true,
 			#[cfg(not(hia_c703_native_contract))]
+			ContractKind::Retained6303 => true,
+			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::RetainedEf881 => false,
 		}
 	}
@@ -261,7 +277,8 @@ impl ContractView {
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::Retained4a5
 			| ContractKind::RetainedEbe
-			| ContractKind::Retained6b6800 => true,
+			| ContractKind::Retained6b6800
+			| ContractKind::Retained6303 => true,
 			#[cfg(not(hia_c703_native_contract))]
 			_ => false,
 		}
@@ -271,10 +288,18 @@ impl ContractView {
 		match self.kind {
 			ContractKind::Current => !C703_CONTRACT_SELECTED,
 			#[cfg(not(hia_c703_native_contract))]
-			ContractKind::RetainedEbe | ContractKind::Retained6b6800 => true,
+			ContractKind::RetainedEbe
+			| ContractKind::Retained6b6800
+			| ContractKind::Retained6303 => true,
 			#[cfg(not(hia_c703_native_contract))]
 			_ => false,
 		}
+	}
+
+	/// Earlier catalogs did not admit v3 delivery or execution. Reading an old
+	/// owner must preserve that original selection boundary.
+	pub(crate) fn permits_scalar_leaf_reuse_profiles(self) -> bool {
+		self.is_current() && !C703_CONTRACT_SELECTED
 	}
 
 	pub(crate) fn sha256(self) -> String {
@@ -292,6 +317,8 @@ impl ContractView {
 			ContractKind::RetainedEbe => RETAINED_EBE_SHA256.to_owned(),
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::Retained6b6800 => RETAINED_6B6800_SHA256.to_owned(),
+			#[cfg(not(hia_c703_native_contract))]
+			ContractKind::Retained6303 => RETAINED_6303_SHA256.to_owned(),
 		}
 	}
 
@@ -350,6 +377,15 @@ impl ContractView {
 					assert_eq!(RETAINED_6B6800_BYTES.len(), 451039);
 					assert_eq!(sha256(RETAINED_6B6800_BYTES), RETAINED_6B6800_SHA256);
 					parse_catalog_with_tools(RETAINED_6B6800_BYTES, TOOLS)
+				})
+			}
+			#[cfg(not(hia_c703_native_contract))]
+			ContractKind::Retained6303 => {
+				static RETAINED: OnceLock<Catalog> = OnceLock::new();
+				RETAINED.get_or_init(|| {
+					assert_eq!(RETAINED_6303_BYTES.len(), 451068);
+					assert_eq!(sha256(RETAINED_6303_BYTES), RETAINED_6303_SHA256);
+					parse_catalog_with_tools(RETAINED_6303_BYTES, TOOLS)
 				})
 			}
 		}
