@@ -1,0 +1,137 @@
+{
+  "Fresh6_candidate_939b_vs_576": {
+    "iid/independent": {
+      "equal_worlds": 39,
+      "negative_worlds": 7,
+      "positive_worlds": 18
+    },
+    "iid/learned": {
+      "equal_worlds": 39,
+      "negative_worlds": 7,
+      "positive_worlds": 18
+    },
+    "ood/independent": {
+      "equal_worlds": 57,
+      "negative_worlds": 3,
+      "positive_worlds": 4
+    },
+    "ood/learned": {
+      "equal_worlds": 57,
+      "negative_worlds": 3,
+      "positive_worlds": 4
+    }
+  },
+  "Fresh6_primary_sign_tests": {
+    "contrast": [
+      "candidate_939b",
+      "f32_576"
+    ],
+    "endpoints": [
+      {
+        "Holm_adjusted_p": {
+          "denominator_hex": "0x200000",
+          "display_float": 0.1731410026550293,
+          "numerator_hex": "0x58a5f"
+        },
+        "law": "learned",
+        "negative": 7,
+        "positive": 18,
+        "reject_sign_null_at_0_05": false,
+        "split": "iid",
+        "two_sided_exact_p": {
+          "denominator_hex": "0x800000",
+          "display_float": 0.043285250663757324,
+          "numerator_hex": "0x58a5f"
+        },
+        "zero": 39
+      },
+      {
+        "Holm_adjusted_p": {
+          "denominator_hex": "0x200000",
+          "display_float": 0.1731410026550293,
+          "numerator_hex": "0x58a5f"
+        },
+        "law": "independent",
+        "negative": 7,
+        "positive": 18,
+        "reject_sign_null_at_0_05": false,
+        "split": "iid",
+        "two_sided_exact_p": {
+          "denominator_hex": "0x800000",
+          "display_float": 0.043285250663757324,
+          "numerator_hex": "0x58a5f"
+        },
+        "zero": 39
+      },
+      {
+        "Holm_adjusted_p": {
+          "denominator_hex": "0x1",
+          "display_float": 1.0,
+          "numerator_hex": "0x1"
+        },
+        "law": "learned",
+        "negative": 3,
+        "positive": 4,
+        "reject_sign_null_at_0_05": false,
+        "split": "ood",
+        "two_sided_exact_p": {
+          "denominator_hex": "0x1",
+          "display_float": 1.0,
+          "numerator_hex": "0x1"
+        },
+        "zero": 57
+      },
+      {
+        "Holm_adjusted_p": {
+          "denominator_hex": "0x1",
+          "display_float": 1.0,
+          "numerator_hex": "0x1"
+        },
+        "law": "independent",
+        "negative": 3,
+        "positive": 4,
+        "reject_sign_null_at_0_05": false,
+        "split": "ood",
+        "two_sided_exact_p": {
+          "denominator_hex": "0x1",
+          "display_float": 1.0,
+          "numerator_hex": "0x1"
+        },
+        "zero": 57
+      }
+    ],
+    "family_size": 4,
+    "mean_utility_null_not_tested": true,
+    "null": "conditional on nonzero root difference, positive and negative signs are equiprobable",
+    "world_level_only": true
+  },
+  "Fresh6_quality_admission": false,
+  "all49_public_summary_pin": {
+    "bytes": 13239,
+    "sha256": "4f4a39cd21930154fc56ff1f4dc0c9de370aa83ac12f1773e5831ea6fd7b3bae"
+  },
+  "all49_scope": {
+    "all_state_nondecrease": true,
+    "candidate_sha256": "939b31f355c84f9ec7ab25ab64572f0f62a2737e6295526b6e59968f9ef00aff",
+    "interpolation": "one common theta; 0 learned, 1 independent; normalized endpoint rows, expected fees and terminal rewards",
+    "posthoc_already_exposed_worlds": true,
+    "quality_admission": false,
+    "scope_exclusions": [
+      "physical CTMC parameter interpolation",
+      "state-dependent rectangular mixtures",
+      "new world generalization",
+      "all-parent-state protection",
+      "native whole-network F32 execution"
+    ],
+    "states": 20592,
+    "worlds": 49
+  },
+  "fresh6_public_summary_pin": {
+    "bytes": 408482,
+    "sha256": "9862b495845a01473e179a463cc1c423ba60a76c69933d13edb11fe2b1347d41"
+  },
+  "method": "Saved JSON fields only; no new arithmetic valuation, optimization, model or DP.",
+  "new_model_Actor_DP_optimizer_calls": 0,
+  "schema": "hepta.wsp.planner.evidence-scope-readback.v1",
+  "scope_policy": "Only exact finite evaluated-world/law manifest binding; no new-world or global-NDU promotion. Current new128 data are exposed."
+}
