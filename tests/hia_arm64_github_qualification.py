@@ -38,6 +38,11 @@ DIAGNOSTIC_FILES = ("report.json",) + tuple(
                  "producer.stderr.log", "owner-receipt.json.stderr.log",
                  "installation.stdout", "installation.stderr")
 )
+DIAGNOSTIC_LANE_JOURNALS = tuple(
+    "targets/" + target + "/lane-%d/calls.jsonl" % lane
+    for target in ("macos", "android") for lane in range(3)
+)
+DIAGNOSTIC_JOURNAL_RECORDS = 512
 EXPORTER = "tests/hia_arm64_subject_export.py"
 CONSUMER = "tools/qualify_hia_macos_arm64_scalar.py"
 PINS = {
@@ -216,12 +221,74 @@ def file_map(root):
     return rows
 
 
+def producer_lane_projection(raw):
+    """Project bounded original call metadata, never arguments or replies.
+
+    The original journal fsyncs intents before dispatch. A deadline can leave
+    an unmatched intent or an incomplete last line. Neither supplies a new
+    result or proves that the observed calls form a complete producer history.
+    """
+    require(type(raw) is bytes and len(raw) <= DIAGNOSTIC_FILE_BYTES,
+            "bounded original producer journal required")
+    lines = raw.split(b"\n")
+    trailing = lines.pop()
+    omitted = max(0, len(lines) - DIAGNOSTIC_JOURNAL_RECORDS)
+    records, source_lines, invalid_lines = [], [], []
+    for number, line in enumerate(lines[omitted:], omitted + 1):
+        try:
+            event = document(line)
+            require(type(event) is dict and event.get("phase") in
+                    ("intent", "response", "error", "owner_intent", "owner_response")
+                    and type(event.get("tool")) is str
+                    and re.fullmatch(r"[a-z][a-z0-9_]{0,127}", event["tool"]),
+                    "recognized original call metadata required")
+            record = {"phase": event["phase"], "tool": event["tool"]}
+            if "elapsed_ns" in event:
+                elapsed = event["elapsed_ns"]
+                require(type(elapsed) is str and re.fullmatch(r"0|[1-9][0-9]{0,20}", elapsed),
+                        "original elapsed nanoseconds required")
+                record["elapsed_ns"] = elapsed
+            containers = [event.get("arguments"), event.get("result")]
+            response = event.get("response")
+            if type(response) is dict:
+                containers.append(response.get("operation"))
+            owners = set()
+            for container in containers:
+                if type(container) is not dict or "job_id" not in container:
+                    continue
+                owner = container["job_id"]
+                require(type(owner) is str and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", owner),
+                        "bounded original owner identifier required")
+                owners.add(owner)
+            require(len(owners) <= 1, "conflicting original owner identifiers")
+            if owners:
+                record["job_id"] = next(iter(owners))
+        except (RuntimeError, ValueError, TypeError):
+            invalid_lines.append(number)
+        else:
+            source_lines.append(number)
+            records.append(record)
+    return {
+        "schema": "hepta.runtime.arm64-producer-lane-observations.v1",
+        "original_bytes": len(raw), "original_sha256": digest(raw),
+        "complete_line_count": len(lines), "omitted_complete_lines": omitted,
+        "record_limit": DIAGNOSTIC_JOURNAL_RECORDS,
+        "source_line_numbers": source_lines, "invalid_line_numbers": invalid_lines,
+        "trailing_bytes": len(trailing), "trailing_sha256": digest(trailing),
+        "parsing_complete": omitted == 0 and not trailing and not invalid_lines,
+        "records": records, "original_raw_bytes_published": False,
+        "complete_producer_history": False, "producer_qualification_accepted": False,
+    }
+
+
 def retain_producer_diagnostics(export_output, output, identity, pair):
     """Copy a closed set of existing owner observations, never qualification.
 
     A failed owner has no published subject bundle. Its original return and
     receipt still explain deadlines, child exits or cleanup refusal. Retain
     those bytes without opening private state or supervisor request environments.
+    Existing lane journals contribute only phase, tool, owner and elapsed fields;
+    their arguments, response payloads and error text are never published here.
     Missing, oversized and unsafe files remain explicitly unavailable; no read,
     producer, supervisor or Worker is retried here.
     """
@@ -244,6 +311,8 @@ def retain_producer_diagnostics(export_output, output, identity, pair):
         "status": "OBSERVATIONS_RETAINED", "run": identity, "source_pair_before": pair,
         "export_output": str(export_output), "file_limit_bytes": DIAGNOSTIC_FILE_BYTES,
         "maximum_files": len(DIAGNOSTIC_FILES), "files": {},
+        "maximum_lane_journals": len(DIAGNOSTIC_LANE_JOURNALS), "lane_journals": {},
+        "lane_journal_raw_bytes_published": False,
         "producer_qualification_accepted": False, "subjects_published_by_diagnostics": False,
         "target_execution_qualified": False, "processes_started_or_signalled": False,
         "private_state_or_request_environments_read": False,
@@ -259,6 +328,26 @@ def retain_producer_diagnostics(export_output, output, identity, pair):
         else:
             create(output / name, raw)
             report["files"][name] = {"state": "retained", "bytes": len(raw), "sha256": digest(raw)}
+    for index, name in enumerate(DIAGNOSTIC_LANE_JOURNALS):
+        try:
+            raw = ordinary(export_output / name, limit=DIAGNOSTIC_FILE_BYTES, empty=True)
+        except FileNotFoundError:
+            report["lane_journals"][name] = {"state": "missing"}
+        except (OSError, RuntimeError) as error:
+            report["lane_journals"][name] = {"state": "unavailable", "error_type": type(error).__name__}
+        else:
+            projection = producer_lane_projection(raw)
+            projected = wire(projection)
+            relative = "lane-observations/%d.json" % index
+            create(output / relative, projected)
+            report["lane_journals"][name] = {
+                "state": "projected", "original_bytes": len(raw), "original_sha256": digest(raw),
+                "projection": {"path": relative, "bytes": len(projected), "sha256": digest(projected)},
+                "parsing_complete": projection["parsing_complete"],
+                "complete_producer_history": False,
+            }
+    report["projected_lane_journals"] = sum(
+        row["state"] == "projected" for row in report["lane_journals"].values())
     report["retained_files"] = sum(row["state"] == "retained" for row in report["files"].values())
     create(output / "diagnostics.json", wire(report))
     return report
