@@ -124,6 +124,33 @@ class ContractIndexTests(unittest.TestCase):
 
 
 class BuildContractProfileTests(unittest.TestCase):
+    def _retained_6b6800_tools(self):
+        import hashlib
+        raw = (ROOT / "src/mcp/hia_tool_catalog_retained_6b6800_v1.json").read_bytes()
+        self.assertEqual(len(raw), 451039)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18")
+        tools = json.loads(raw)["tools"]
+        for tool in tools:
+            tool["title"] = tool["name"].replace("_", " ").upper()
+        return tools
+
+    def test_v9_complete_source_description_preserves_every_schema_and_retained_byte(self):
+        prior = {tool["name"]: tool for tool in self._retained_6b6800_tools()}
+        current = {tool["name"]: tool for tool in registered_tools()}
+        self.assertEqual(set(current), set(prior))
+        self.assertEqual(len(current), 12)
+        old = "imports primitive-v8 core-json only and retains one closed workspace"
+        new = "imports explicit primitive-v8/v9 core-json and preserves the input schema in one closed workspace"
+        for name, original in prior.items():
+            with self.subTest(tool=name):
+                actual = copy.deepcopy(current[name])
+                if name == "hia_candidate":
+                    self.assertEqual(original["description"].count(old), 1)
+                    self.assertEqual(actual["description"], original["description"].replace(old, new))
+                    actual["description"] = original["description"]
+                self.assertEqual(canonical(actual), canonical(original))
+
     def _without_scalar_call_equivalence(self, actual):
         actual = copy.deepcopy(actual)
         if actual["name"] != "hia_verify":
@@ -184,7 +211,7 @@ class BuildContractProfileTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(raw).hexdigest(),
                          "ebe67b7bc4c853efd66c2e33a22a927ffd84b0779bc5d80fee450500fd82d106")
         prior = {tool["name"]: tool for tool in json.loads(raw)["tools"]}
-        current = {tool["name"]: tool for tool in registered_tools()}
+        current = {tool["name"]: tool for tool in self._retained_6b6800_tools()}
         self.assertEqual(set(current), set(prior))
         self.assertEqual(len(current), 12)
         for name, original in prior.items():
@@ -200,7 +227,7 @@ class BuildContractProfileTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(raw).hexdigest(),
                          "4a5af01c70c6b7ff4161b9c359698aa60c591b4f34b0904aaffcd9528c398abf")
         prior = {tool["name"]: tool for tool in json.loads(raw)["tools"]}
-        current = {tool["name"]: tool for tool in registered_tools()}
+        current = {tool["name"]: tool for tool in self._retained_6b6800_tools()}
         self.assertEqual(set(current), set(prior))
         self.assertEqual(len(current), 12)
         for name, original in prior.items():
@@ -228,7 +255,7 @@ class BuildContractProfileTests(unittest.TestCase):
         # scoped scalar-call checker method to its reviewed output schema.
         # The explicit C703 build contract remains a distinct, unchanged file.
         expected = {
-            "default": "6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18",
+            "default": "6303e21c8af22e5bbb339754e396f5cde62f4c8fef719f56b5f7241e49038b41",
             "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
         }
         for profile, pin in expected.items():

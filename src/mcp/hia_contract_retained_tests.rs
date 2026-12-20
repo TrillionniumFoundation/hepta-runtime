@@ -15,6 +15,7 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 		RETAINED_EF881_SHA256.to_uppercase(),
 		RETAINED_4A5_SHA256.to_uppercase(),
 		RETAINED_EBE_SHA256.to_uppercase(),
+		RETAINED_6B6800_SHA256.to_uppercase(),
 	] {
 		assert!(ContractView::for_retained_owner(&unknown).is_err());
 	}
@@ -24,6 +25,7 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 		assert!(ContractView::for_retained_owner(RETAINED_967184_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(RETAINED_4A5_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(RETAINED_EBE_SHA256).is_err());
+		assert!(ContractView::for_retained_owner(RETAINED_6B6800_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(
 			"ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29"
 		)
@@ -72,6 +74,49 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 			tool["outputSchema"]
 		);
 	}
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn hia_retained_6b6800_preserves_the_exact_catalog_before_v9_description() {
+	assert_eq!(RETAINED_6B6800_BYTES.len(), 451039);
+	assert_eq!(sha256(RETAINED_6B6800_BYTES), RETAINED_6B6800_SHA256);
+	let retained = ContractView::for_retained_owner(RETAINED_6B6800_SHA256).unwrap();
+	assert!(!retained.is_current());
+	assert_eq!(retained.sha256(), RETAINED_6B6800_SHA256);
+	assert!(retained.permits_typed_workspace_profiles());
+	assert!(retained.permits_complete_pipeline_profiles());
+	assert!(retained.permits_scalar_call_profiles());
+	assert_eq!(retained.catalog().tools.len(), 12);
+	let previous: Value = serde_json::from_slice(RETAINED_6B6800_BYTES).unwrap();
+	let mut restored: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	let old_candidate = previous["tools"]
+		.as_array()
+		.unwrap()
+		.iter()
+		.find(|tool| tool["name"] == "hia_candidate")
+		.unwrap();
+	let candidate = restored["tools"]
+		.as_array_mut()
+		.unwrap()
+		.iter_mut()
+		.find(|tool| tool["name"] == "hia_candidate")
+		.unwrap();
+	assert!(old_candidate["description"]
+		.as_str()
+		.unwrap()
+		.contains("imports primitive-v8 core-json only"));
+	assert!(candidate["description"]
+		.as_str()
+		.unwrap()
+		.contains("imports explicit primitive-v8/v9 core-json and preserves the input schema"));
+	candidate["description"] = old_candidate["description"].clone();
+	// The reviewed update changes no schema, annotation, scope marker or tool.
+	assert_eq!(restored, previous);
+	retained
+		.validate_input("hia_describe", &json!({"section":"manifest"}))
+		.unwrap();
+	assert_ne!(retained.sha256(), catalog_sha256());
 }
 
 #[test]

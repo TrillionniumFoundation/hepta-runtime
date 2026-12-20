@@ -580,6 +580,7 @@ fn retained_complete_source_owners_keep_only_their_original_capability() {
 	for digest in [
 		COMPLETE_PIPELINE_SOURCE_V1_CATALOG_SHA256,
 		hia_contract::RETAINED_EBE_SHA256,
+		hia_contract::RETAINED_6B6800_SHA256,
 	] {
 		let mut config = config();
 		let profile = config.hia_worker.as_mut().unwrap();

@@ -1027,7 +1027,7 @@ fn validate_complete_pipeline_request_scope(
 				|| arguments["change"]["format"] != "core-json" =>
 		{
 			bail!(CompletePipelineScopeError(
-				"HIA complete pipeline source request requires explicit primitive-v8 Core JSON import"
+				"HIA complete pipeline source request requires explicit primitive-v8/v9 Core JSON import"
 			));
 		}
 		"hia_verify"
