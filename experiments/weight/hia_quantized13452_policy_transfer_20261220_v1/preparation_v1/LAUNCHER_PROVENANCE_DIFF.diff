@@ -1,0 +1,182 @@
+--- qualified27-launcher
++++ quantized13452-launcher
+@@ -1,4 +1,4 @@
+-"""Create-only launcher for one reviewed 27-case F64 Q147 gate.
++"""Create-only launcher for one reviewed 7+7 saved-H policy transfer.
+ 
+ The group CPU watchdog is sampled, not a kernel cumulative CPU quota.  A pass
+ also requires final observed group CPU <= 30 s.  RLIMIT_CPU and RLIMIT_AS are
+@@ -22,6 +22,7 @@
+ sys.dont_write_bytecode = True
+ sys.path.insert(0, str(ROOT))
+ from io_support import canonical, need, parse, pin_read, sha, stable_read, write_new
++from transfer_integrity import check_closure
+ 
+ 
+ def save(root, name, value):
+@@ -38,20 +39,7 @@
+ 
+ 
+ def immutable_check(p):
+-    for pin in p["driver_files"]:
+-        pin_read(ROOT, pin)
+-    for pin in p["source_files"]:
+-        pin_read(Path(p["source_root"]), pin)
+-    for pin in p["compiler_files"]:
+-        pin_read(Path(p["compiler_root"]), pin)
+-    source_only = stable_read(p["source_only_protocol"]["path"], 65536)
+-    need((len(source_only), sha(source_only)) ==
+-         (p["source_only_protocol"]["bytes"], p["source_only_protocol"]["sha256"]),
+-         "original source-only protocol unchanged")
+-    for name, pin in p["host_files"].items():
+-        value = stable_read(pin["path"], 32 << 20)
+-        need((len(value), sha(value)) == (pin["bytes"], pin["sha256"]), "host " + name)
+-
++    return check_closure(p, ROOT)
+ 
+ def proc_snapshot():
+     records = {}
+@@ -81,8 +69,7 @@
+ 
+ 
+ def sample_tree(worker_pid, hz, identities, worker_unreaped=True):
+-    # clang_capture starts link guards in new sessions. Follow PPID ancestry
+-    # across sessions; retained PID/start pairs keep known orphans observable.
++    # Preserve qualified cross-session tracking; this worker must spawn no children.
+     snapshot, count = proc_snapshot()
+     owned = {
+         pid for pid, row in snapshot.items()
+@@ -161,12 +148,12 @@
+     need(output.is_absolute() and output.resolve() == output, "absolute canonical run root")
+     # This marker survives replacement of the temporary output volume.
+     # Missing /tmp outputs never authorize another execution of the same key.
+-    durable = ROOT.parent / "f64_bridge_execution_claim_v1"
++    durable = ROOT.parent / "quantized13452_execution_claim_v1"
+     need(not durable.exists() and not durable.is_symlink(), "persistent key already claimed; read-only reconcile")
+     durable.mkdir(mode=0o700, exist_ok=False)
+     claim = {
+-        "schema": "hepta-F64-Q147-persistent-claim-v1",
+-        "execution_key": "wsp601614-f64-native-bridge-functional-20261220-v1",
++        "schema": "hepta-quantized13452-persistent-claim-v1",
++        "execution_key": "wsp601614-quantized13452-native-policy-transfer-20261220-v1",
+         "expected_protocol_sha256": protocol_sha256, "temporary_output_path": str(output),
+         "argv": sys.argv, "pid": os.getpid(),
+         "started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+@@ -180,7 +167,7 @@
+         os.close(directory)
+     output.mkdir(mode=0o700, exist_ok=False)
+     save(output, "CLAIM.json", {
+-        "schema": "hepta-F64-Q147-one-shot-claim-v1",
++        "schema": "hepta-quantized13452-one-shot-claim-v1",
+         "expected_protocol_sha256": protocol_sha256,
+         "argv": sys.argv, "pid": os.getpid(),
+         "started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+@@ -203,7 +190,7 @@
+         raw = stable_read(protocol_path, 131072)
+         need(sha(raw) == protocol_sha256, "frozen protocol SHA")
+         p = parse(raw)
+-        need(p["execution_key"] == "wsp601614-f64-native-bridge-functional-20261220-v1", "one execution key")
++        need(p["execution_key"] == "wsp601614-quantized13452-native-policy-transfer-20261220-v1", "one execution key")
+         need(str(ROOT) == p["preparation_root"] and str(output) == p["execution_root"]
+              and str(durable) == p["durable_claim_root"], "frozen preparation/output/persistent roots")
+         need(Path(protocol_path) == ROOT / "PROTOCOL_FROZEN.json", "protocol location")
+@@ -224,7 +211,7 @@
+         request = parse(request_raw)
+         expected_argv = [
+             p["host_files"]["timeout"]["path"], "--signal=KILL", "55s",
+-            p["host_files"]["python"]["path"], "-I", "-S", str(ROOT / "launch_f64_once.py"),
++            p["host_files"]["python"]["path"], "-I", "-S", str(ROOT / "launch_transfer_once.py"),
+             str(ROOT / "PROTOCOL_FROZEN.json"), protocol_sha256, str(output),
+         ]
+         need(request["execution_key"] == p["execution_key"]
+@@ -241,7 +228,7 @@
+         save(output, "REQUEST_AND_INPUTS.json", {
+             "request_sha256": sha(request_raw), "request": request,
+             "protocol_sha256": sha(raw), "free_bytes_before": free_bytes,
+-            "source_and_compiler_files_verified": 66,
++            "bound_input_files_verified": len(p["input_files"]),
+             "persistent_free_bytes_before": durable_free,
+             "driver_files_verified": len(p["driver_files"]),
+             "host_files_verified": sorted(p["host_files"]),
+@@ -259,7 +246,7 @@
+         parent_pid = os.getpid()
+         child_argv = [
+             p["host_files"]["python"]["path"], "-I", "-S",
+-            str(ROOT / "qualify_f64_bridge.py"),
++            str(ROOT / "native_transfer.py"),
+             str(ROOT / "PROTOCOL_FROZEN.json"), protocol_sha256, str(output / "worker"),
+         ]
+         environment = {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C",
+@@ -316,10 +303,10 @@
+                 append(output, {"phase": "group_sample", **sample})
+                 last_event = now
+             if stop_reason is None:
+-                if len(sample["members"]) > 2:
+-                    stop_reason = "unexpected_more_than_worker_plus_one_live_descendant"
+-                elif sample["observed_identity_count"] > 3:
+-                    stop_reason = "unexpected_more_than_worker_plus_two_linker_identities"
++                if len(sample["members"]) > 1:
++                    stop_reason = "unexpected_descendant_of_no_child_worker"
++                elif sample["observed_identity_count"] > 1:
++                    stop_reason = "unexpected_extra_process_identity"
+                 elif sample["sampled_CPU_seconds"] >= 30:
+                     stop_reason = "sampled_group_CPU_threshold_30s"
+                 elif now - fork_at >= 45:
+@@ -368,7 +355,7 @@
+         and actual_cpu_admitted and group_wall is not None and group_wall <= 45
+     )
+     result = {
+-        "schema": "hepta.hia.F64-Q147.launch-result.v1",
++        "schema": "hepta.hia.quantized13452.launch-result.v1",
+         "execution_key": None if p is None else p.get("execution_key"),
+         "protocol_sha256": protocol_sha256, "passed": passed,
+         "unique_fork_started": int(pid is not None), "child_pid": pid,
+@@ -380,21 +367,19 @@
+         "sampled_RSS_sum_peak_bytes": peak_sample_rss,
+         "actual_observed_CPU_within_30s": actual_cpu_admitted,
+         "resource_scope": {
+-            "RLIMIT_CPU": "30s per process; inherited by linker children",
+-            "RLIMIT_AS": "512MiB per child process; not an aggregate cgroup cap",
+-            "group_CPU_watchdog": "30s sampled threshold at nominal50ms over PPID closure including cross-session linkers; snapshot and scheduling uncertainty",
++            "RLIMIT_CPU": "30s worker CPU; no child process permitted",
++            "RLIMIT_AS": "512MiB worker AS; no child process permitted",
++            "group_CPU_watchdog": "30s sampled threshold at nominal50ms over PPID closure; worker must remain the only member; snapshot and scheduling uncertainty",
+             "group_CPU_pass_condition": "worker and wait4 completed CPU observations both <=30s",
+-            "group_wall": "45s from unique fork, including link and all 27 cases",
++            "group_wall": "45s from unique fork, including input binding and all14 calls; no build",
+             "memory_peaks": "wait4/process maxima and sampled RSS sum; no cgroup peak claimed",
+             "launcher": "10s own hard CPU, 256MiB AS after fork; separate from scientific child group",
+-            "outer_timeout": "55s SIGKILL, with child/linker parent-death guards",
++            "outer_timeout": "55s SIGKILL, with one worker parent-death guard",
+         },
+         "failure": failure, "stop_reason": stop_reason,
+         "native_count_source": "worker durable intents/returns; no inference of success from process exit alone",
+         "abnormal_descendant_terminal_scope": "known PID/start identities only; unseen short-lived guard/child terminal may remain unknown",
+         "worker_counters": None if worker is None else worker.get("counters"),
+-        "source_function_entries": None if worker is None else worker.get("source_function_entries"),
+-        "source_function_entry_caps": None if worker is None else worker.get("source_function_entry_caps"),
+         "persistent_claim_root": str(durable),
+         "temporary_output_loss_policy": "read-only reconcile; persistent CLAIM forbids another run",
+         "NDU_quality_admission": False, "production_admission": False,
+@@ -408,7 +393,7 @@
+         "stored_sample_interval_seconds": 1,
+         "atomic_snapshot": False, "samples": samples,
+         "observed_pid_start_identities": [{"pid": pid, "start_ticks": start} for pid,start in sorted(known_identities)],
+-        "normal_linker_terminal_scope": "worker command receipts; empty sampled tree does not establish all unseen child terminals",
++        "worker_only_terminal_scope": "no child process permitted; wait4 and complete worker receipt required",
+     })
+     if p is not None:
+         try:
+@@ -418,10 +403,11 @@
+             result["immutable_inputs_verified_after_terminal"] = False
+             result["final_identity_error"] = repr(error)
+             result["passed"] = False
++    result["saved_policy_transfer_admitted"] = bool(result["passed"] and worker is not None and worker.get("original_33world_66law_values_inherited_by_policy_identity") is True)
+     save(output, "LAUNCH_RESULT.json", result)
+     # The small persistent mirror preserves the executed-key terminal if /tmp
+     # is later replaced. It is not the full ELF/input/output Library archive.
+-    mirror = {"schema": "hepta.F64-Q147.persistent-terminal-mirror.v1",
++    mirror = {"schema": "hepta.quantized13452.persistent-terminal-mirror.v1",
+               "passed": False, "files": [], "full_native_archive_retained": False}
+     try:
+         if worker is not None:
