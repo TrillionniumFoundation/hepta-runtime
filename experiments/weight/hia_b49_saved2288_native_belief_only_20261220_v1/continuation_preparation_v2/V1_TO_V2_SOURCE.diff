@@ -1,0 +1,192 @@
+--- v1/native_belief_saved.py
++++ v2/native_belief_saved.py
+@@ -8,7 +8,7 @@
+ from io_support import PREFIX,SUFFIX,canonical,need,parse,sha,stable_read,write_new
+ from binding_integrity import KEY,N,ONE,EXP64,MAG64,check_closure,load_bound_data,load_references,read_pin
+ START=time.monotonic();OUT=None;PROTOCOL=None
+-TOTAL_OUTPUT_CAP=8<<20;TERMINAL_RESERVE=262144;OUTPUT_BYTES=0
++TOTAL_OUTPUT_CAP=8384712;TERMINAL_RESERVE=262144;OUTPUT_BYTES=0
+ COUNTERS={"target_ELF_load_intents":0,"target_ELF_loads_returned":0,
+  "native_call_intents":0,"native_calls_returned":0,"head_calls":0,"argmax_calls":0,
+  "head_rows":0,"argmax_rows":0,"reference_head_intents":0,"reference_head_returns":0,
+@@ -50,7 +50,7 @@
+  need(sys.flags.isolated==sys.flags.no_site==1,"isolated no-site")
+  need(str(Path(sys.executable).resolve())==p["host_files"]["python"]["path"],"frozen interpreter")
+  need(os.sched_getaffinity(0)=={p["cpu"]} and os.getpriority(os.PRIO_PROCESS,0)==p["nice"]==15,"one frozen CPU/nice15")
+- need(resource.getrlimit(resource.RLIMIT_CPU)==(30,30) and resource.getrlimit(resource.RLIMIT_AS)==(512<<20,512<<20),"CPU30/AS512MiB")
++ need(resource.getrlimit(resource.RLIMIT_CPU)==(29,29) and resource.getrlimit(resource.RLIMIT_AS)==(512<<20,512<<20),"remaining CPU29/AS512MiB")
+  need(resource.getrlimit(resource.RLIMIT_FSIZE)==(8<<20,8<<20) and resource.getrlimit(resource.RLIMIT_CORE)==(0,0),"FSIZE8MiB/no core")
+  need(p["execution_key"]==KEY and p["preparation_root"]==str(ROOT) and str(OUT)==str(Path(p["execution_root"])/"worker"),"one closed execution")
+  need(not any(k.startswith("HEPTA_HIA_") for k in os.environ),"no runtime overrides")
+--- v1/binding_integrity.py
++++ v2/binding_integrity.py
+@@ -75,7 +75,10 @@
+     return {"header_bytes":base,"spans":spans,"B49_offsets":offsets,"B49_words":words}
+ 
+ def validate_identities(raw):
+-    rows=parse(raw)
++    document=parse(raw)
++    need(type(document) is dict and set(document)=={"domain_codes","rows"}
++         and document["domain_codes"]=={"0":"design161","1":"fresh128"},"original identity envelope")
++    rows=document["rows"]
+     need(type(rows) is list and len(rows)==N,"complete 2288 ordered identities")
+     common={"domain","global_state","state","world_index"}
+     policies={"BP4","COMPLETE_CK_V1","FORCED_WAIT_V3","SQ"}
+--- v1/launch_belief_saved_once.py
++++ v2/launch_belief_saved_once.py
+@@ -1,7 +1,7 @@
+ """Create-only launcher for one reviewed paired2288 Belief-only transfer (4 target calls).
+ 
+ The group CPU watchdog is sampled, not a kernel cumulative CPU quota.  A pass
+-also requires final observed group CPU <= 30 s.  RLIMIT_CPU and RLIMIT_AS are
++also requires final observed group CPU <= 29 s.  RLIMIT_CPU and RLIMIT_AS are
+ per-process limits.  No retry, alternate key, adaptive fixtures or model work.
+ """
+ from pathlib import Path
+@@ -23,6 +23,7 @@
+ sys.path.insert(0, str(ROOT))
+ from io_support import canonical, need, parse, pin_read, sha, stable_read, write_new
+ from binding_integrity import check_closure
++from predecessor_integrity import check_predecessor
+ 
+ 
+ def save(root, name, value):
+@@ -148,7 +149,12 @@
+     need(output.is_absolute() and output.resolve() == output, "absolute canonical run root")
+     # This marker survives replacement of the temporary output volume.
+     # Missing /tmp outputs never authorize another execution of the same key.
+-    durable = ROOT.parent / "b49_saved2288_execution_claim_v1"
++    preliminary_raw = stable_read(protocol_path, 131072)
++    need(sha(preliminary_raw) == protocol_sha256, "frozen continuation protocol SHA")
++    preliminary = parse(preliminary_raw)
++    predecessor = check_predecessor(preliminary)
++    need(str(output) == preliminary["execution_root"], "same-key continuation output")
++    durable = ROOT.parent / "b49_saved2288_execution_claim_v1" / "continuation_v2"
+     need(not durable.exists() and not durable.is_symlink(), "persistent key already claimed; read-only reconcile")
+     durable.mkdir(mode=0o700, exist_ok=False)
+     claim = {
+@@ -157,7 +163,8 @@
+         "expected_protocol_sha256": protocol_sha256, "temporary_output_path": str(output),
+         "argv": sys.argv, "pid": os.getpid(),
+         "started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+-        "restart_policy": "no second execution if temporary artifacts disappear",
++        "restart_policy": "no second continuation if temporary artifacts disappear",
++        "predecessor": predecessor,
+     }
+     save(durable, "CLAIM.json", claim)
+     directory = os.open(durable.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+@@ -210,7 +217,7 @@
+         request_raw = stable_read(ROOT / "REQUEST_FROZEN.json", 16384)
+         request = parse(request_raw)
+         expected_argv = [
+-            p["host_files"]["timeout"]["path"], "--signal=KILL", "55s",
++            p["host_files"]["timeout"]["path"], "--signal=KILL", "54s",
+             p["host_files"]["python"]["path"], "-I", "-S", str(ROOT / "launch_belief_saved_once.py"),
+             str(ROOT / "PROTOCOL_FROZEN.json"), protocol_sha256, str(output),
+         ]
+@@ -237,7 +244,7 @@
+         })
+         # Soft limits govern the launcher; the retained higher hard limits permit
+         # the one child to set its reviewed limits, then the parent lowers its own.
+-        resource.setrlimit(resource.RLIMIT_CPU, (10, 30))
++        resource.setrlimit(resource.RLIMIT_CPU, (9, 29))
+         resource.setrlimit(resource.RLIMIT_AS, (256 << 20, 512 << 20))
+         resource.setrlimit(resource.RLIMIT_FSIZE, (8 << 20, 8 << 20))
+         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+@@ -260,7 +267,7 @@
+                 os.setsid()
+                 os.sched_setaffinity(0, {p["cpu"]})
+                 os.setpriority(os.PRIO_PROCESS, 0, p["nice"])
+-                resource.setrlimit(resource.RLIMIT_CPU, (30, 30))
++                resource.setrlimit(resource.RLIMIT_CPU, (29, 29))
+                 resource.setrlimit(resource.RLIMIT_AS, (512 << 20, 512 << 20))
+                 # Existing libc guard, not a generated target kernel or probe.
+                 libc = ctypes.CDLL(None)
+@@ -269,7 +276,7 @@
+                 prctl.restype = ctypes.c_int
+                 if prctl(1, signal.SIGKILL, 0, 0, 0) != 0 or os.getppid() != parent_pid:
+                     os._exit(125)
+-                signal.alarm(45)
++                signal.alarm(44)
+                 null_fd = os.open("/dev/null", os.O_RDONLY)
+                 os.dup2(null_fd, 0)
+                 os.dup2(stdout_fd, 1)
+@@ -282,7 +289,7 @@
+                 os._exit(126)
+         os.close(stdout_fd)
+         os.close(stderr_fd)
+-        resource.setrlimit(resource.RLIMIT_CPU, (10, 10))
++        resource.setrlimit(resource.RLIMIT_CPU, (9, 9))
+         resource.setrlimit(resource.RLIMIT_AS, (256 << 20, 256 << 20))
+         append(output, {"phase": "unique_child_started", "pid": pid, "process_group": pid})
+         last_event = fork_at
+@@ -307,14 +314,14 @@
+                     stop_reason = "unexpected_descendant_of_no_child_worker"
+                 elif sample["observed_identity_count"] > 1:
+                     stop_reason = "unexpected_extra_process_identity"
+-                elif sample["sampled_CPU_seconds"] >= 30:
+-                    stop_reason = "sampled_group_CPU_threshold_30s"
+-                elif now - fork_at >= 45:
+-                    stop_reason = "group_wall_deadline_45s"
++                elif sample["sampled_CPU_seconds"] >= 29:
++                    stop_reason = "sampled_group_CPU_threshold_29s"
++                elif now - fork_at >= 44:
++                    stop_reason = "group_wall_deadline_44s"
+                 if stop_reason is not None:
+                     append(output, {"phase": "watchdog_stop", "reason": stop_reason,
+                                     "action": kill_tree(pid, known_identities, worker_unreaped=child_status is None), **sample})
+-            if now - fork_at >= 50:
++            if now - fork_at >= 49:
+                 raise TimeoutError("five-second termination collection budget exhausted")
+             time.sleep(0.05)
+         remaining = sample_tree(pid, hz, known_identities, worker_unreaped=False)
+@@ -346,13 +353,13 @@
+     observed_cpu = None if child_usage is None else child_usage.ru_utime + child_usage.ru_stime
+     worker_cpu = None if worker is None else worker.get("own_CPU_seconds", 0) + worker.get("completed_child_CPU_seconds", 0)
+     cpu_values = [value for value in (observed_cpu, worker_cpu) if value is not None]
+-    actual_cpu_admitted = bool(cpu_values) and max(cpu_values) <= 30
++    actual_cpu_admitted = bool(cpu_values) and max(cpu_values) <= 29
+     returncode = None if child_status is None else os.waitstatus_to_exitcode(child_status)
+     group_wall = None if fork_at is None or child_finished_at is None else child_finished_at - fork_at
+     passed = bool(
+         failure is None and stop_reason is None and returncode == 0
+         and worker is not None and worker.get("passed") is True
+-        and actual_cpu_admitted and group_wall is not None and group_wall <= 45
++        and actual_cpu_admitted and group_wall is not None and group_wall <= 44
+     )
+     result = {
+         "schema": "hepta.hia.b49_saved2288.launch-result.v1",
+@@ -365,16 +372,16 @@
+         "wait4_usage": None if child_usage is None else rusage_dict(child_usage),
+         "sampled_group_CPU_peak_seconds": peak_sample_cpu,
+         "sampled_RSS_sum_peak_bytes": peak_sample_rss,
+-        "actual_observed_CPU_within_30s": actual_cpu_admitted,
++        "actual_observed_CPU_within_29s": actual_cpu_admitted,
+         "resource_scope": {
+-            "RLIMIT_CPU": "30s worker CPU; no child process permitted",
++            "RLIMIT_CPU": "29s remaining worker CPU; no child process permitted",
+             "RLIMIT_AS": "512MiB worker AS; no child process permitted",
+-            "group_CPU_watchdog": "30s sampled threshold at nominal50ms over PPID closure; worker must remain the only member; snapshot and scheduling uncertainty",
+-            "group_CPU_pass_condition": "worker and wait4 completed CPU observations both <=30s",
+-            "group_wall": "45s from unique fork, including input binding,4 target calls and4576+4576 exact reference rows; no build",
++            "group_CPU_watchdog": "29s remaining sampled threshold at nominal50ms over PPID closure; worker must remain the only member; snapshot and scheduling uncertainty",
++            "group_CPU_pass_condition": "worker and wait4 completed CPU observations both <=29s",
++            "group_wall": "44s from unique fork, including input binding,4 target calls and4576+4576 exact reference rows; no build",
+             "memory_peaks": "wait4/process maxima and sampled RSS sum; no cgroup peak claimed",
+-            "launcher": "10s own hard CPU, 256MiB AS after fork; separate from scientific child group",
+-            "outer_timeout": "55s SIGKILL, with one worker parent-death guard",
++            "launcher": "9s remaining own hard CPU, 256MiB AS after fork; separate from scientific child group",
++            "outer_timeout": "54s SIGKILL, with one worker parent-death guard",
+         },
+         "failure": failure, "stop_reason": stop_reason,
+         "native_count_source": "worker durable intents/returns; no inference of success from process exit alone",
+@@ -399,6 +406,9 @@
+         try:
+             immutable_check(p)
+             result["immutable_inputs_verified_after_terminal"] = True
++            result["predecessor_after_terminal"] = check_predecessor(p)
++            result["same_key_prior_native_calls"] = 0
++            result["same_key_prior_reference_calls"] = 0
+         except BaseException as error:
+             result["immutable_inputs_verified_after_terminal"] = False
+             result["final_identity_error"] = repr(error)
