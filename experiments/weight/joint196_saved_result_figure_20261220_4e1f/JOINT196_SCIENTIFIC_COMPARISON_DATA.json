@@ -1,0 +1,550 @@
+{
+  "additional_LP_effect_state_detail": [
+    {
+      "decreased_states": 0,
+      "equal_states": 3170,
+      "improved_states": 0,
+      "law": "learned",
+      "split": "iid",
+      "states_not_independent_n": 3170
+    },
+    {
+      "decreased_states": 0,
+      "equal_states": 3170,
+      "improved_states": 0,
+      "law": "independent",
+      "split": "iid",
+      "states_not_independent_n": 3170
+    },
+    {
+      "decreased_states": 0,
+      "equal_states": 3025,
+      "improved_states": 2,
+      "law": "learned",
+      "split": "ood",
+      "states_not_independent_n": 3027
+    },
+    {
+      "decreased_states": 0,
+      "equal_states": 3025,
+      "improved_states": 2,
+      "law": "independent",
+      "split": "ood",
+      "states_not_independent_n": 3027
+    }
+  ],
+  "fresh_protocol_sha256": "27cfaafa504e1f8b2f084b954a037145c159ad27cabe69394bc63afa0f1e0084",
+  "input_identities": {
+    "analysis_supervisor": {
+      "bytes": 736,
+      "sha256": "b09045d31a26d0e251e4ec52767a7f92e95c10a2afd70f71404ab07c138f6a80"
+    },
+    "fresh_analysis": {
+      "bytes": 15772,
+      "sha256": "743743bd0f2d737b44e7785277ab77f41181f221b2f36fc49e47f674d2bbc7d8"
+    },
+    "fresh_result": {
+      "bytes": 27703,
+      "sha256": "da84a77da0ebfe4a90d5bc1f6ad3df42879e4de0678ed217a90fc457d9b1f76d"
+    },
+    "fresh_supervisor": {
+      "bytes": 630,
+      "sha256": "28de4c58209083216acf9e3a10f9dfa369894af5db0e061b487a783d26b02856"
+    },
+    "old_r3": {
+      "bytes": 55097,
+      "sha256": "cdcee2b7fb0ace28be97211cdc031be9ba07d9957b890e2800d497730e886bef"
+    },
+    "old_replay": {
+      "bytes": 44298,
+      "sha256": "ae5acf3b2b4c70ed31e6370ab95748f3d152b391ee113b5e2335b550fb19948d"
+    }
+  },
+  "new_scientific_calls": {
+    "Actor": 0,
+    "DP": 0,
+    "RNG": 0,
+    "model": 0,
+    "optimizer": 0
+  },
+  "panel_a": [
+    {
+      "comparison": "reference = r3 = accepted_lp, each minus parent",
+      "law": "learned",
+      "mean_root_delta_display": -0.0483204865932401,
+      "mean_root_delta_exact": "-15019312985904199303324968392723850568007845216330012990290380854323730483671457619/310827022756127590615073568073588460195596899913503976572267886055455540171123982336",
+      "n_worlds": 8,
+      "source_field": "aggregate.iid.learned.r3.versus.parent.mean_root_delta",
+      "split": "iid"
+    },
+    {
+      "comparison": "reference = r3 = accepted_lp, each minus parent",
+      "law": "independent",
+      "mean_root_delta_display": -0.044610664113645046,
+      "mean_root_delta_exact": "-346654997740433952085799125597270514132496756428360549743089599500199270074635886273/7770675568902879186791233627959413347182786146631251037882134469580316320858405601280",
+      "n_worlds": 8,
+      "source_field": "aggregate.iid.independent.r3.versus.parent.mean_root_delta",
+      "split": "iid"
+    },
+    {
+      "comparison": "reference = r3 = accepted_lp, each minus parent",
+      "law": "learned",
+      "mean_root_delta_display": 0.00423688099842023,
+      "mean_root_delta_exact": "3688969272618239210531423979672882159443865020838415149957067295699803636155243772679758670908451800318166154807971961406713976803890225456392526728817122889182086172020749908369867046072791/870680407118754035276919607079694121230637401530911068067689795015733675355252316968972448917898484698823355506703094316375661207946360355444148690810593205756387038721356188837407451166801920",
+      "n_worlds": 8,
+      "source_field": "aggregate.ood.learned.r3.versus.parent.mean_root_delta",
+      "split": "ood"
+    },
+    {
+      "comparison": "reference = r3 = accepted_lp, each minus parent",
+      "law": "independent",
+      "mean_root_delta_display": 0.005540177571701854,
+      "mean_root_delta_exact": "58384896731786503791515698274253365416009788744382700192488762557522830096950124330507956199748589534059243917168833977478811807262321034276483858231747200355516122507862663223/10538452238427368138272807143455640325215366021159682973140341715237583688179359340152998537320600648154394809636184185555934401971578936512696459396237819334002315235525826445312",
+      "n_worlds": 8,
+      "source_field": "aggregate.ood.independent.r3.versus.parent.mean_root_delta",
+      "split": "ood"
+    }
+  ],
+  "panel_b": {
+    "comparison": "accepted_lp minus r3, learned-law root only",
+    "fresh_simulation": [
+      {
+        "ordinal": 1,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 0,
+        "source_field": "per_world[0].laws.learned.root_delta",
+        "split": "iid"
+      },
+      {
+        "ordinal": 2,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 1,
+        "source_field": "per_world[1].laws.learned.root_delta",
+        "split": "iid"
+      },
+      {
+        "ordinal": 3,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 2,
+        "source_field": "per_world[2].laws.learned.root_delta",
+        "split": "iid"
+      },
+      {
+        "ordinal": 4,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 3,
+        "source_field": "per_world[3].laws.learned.root_delta",
+        "split": "iid"
+      },
+      {
+        "ordinal": 5,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 4,
+        "source_field": "per_world[4].laws.learned.root_delta",
+        "split": "iid"
+      },
+      {
+        "ordinal": 6,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 5,
+        "source_field": "per_world[5].laws.learned.root_delta",
+        "split": "iid"
+      },
+      {
+        "ordinal": 7,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 6,
+        "source_field": "per_world[6].laws.learned.root_delta",
+        "split": "iid"
+      },
+      {
+        "ordinal": 8,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 7,
+        "source_field": "per_world[7].laws.learned.root_delta",
+        "split": "iid"
+      },
+      {
+        "ordinal": 9,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 0,
+        "source_field": "per_world[8].laws.learned.root_delta",
+        "split": "ood"
+      },
+      {
+        "ordinal": 10,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 1,
+        "source_field": "per_world[9].laws.learned.root_delta",
+        "split": "ood"
+      },
+      {
+        "ordinal": 11,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 2,
+        "source_field": "per_world[10].laws.learned.root_delta",
+        "split": "ood"
+      },
+      {
+        "ordinal": 12,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 3,
+        "source_field": "per_world[11].laws.learned.root_delta",
+        "split": "ood"
+      },
+      {
+        "ordinal": 13,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 4,
+        "source_field": "per_world[12].laws.learned.root_delta",
+        "split": "ood"
+      },
+      {
+        "ordinal": 14,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 5,
+        "source_field": "per_world[13].laws.learned.root_delta",
+        "split": "ood"
+      },
+      {
+        "ordinal": 15,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 6,
+        "source_field": "per_world[14].laws.learned.root_delta",
+        "split": "ood"
+      },
+      {
+        "ordinal": 16,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 7,
+        "source_field": "per_world[15].laws.learned.root_delta",
+        "split": "ood"
+      }
+    ],
+    "old_design": [
+      {
+        "ordinal": 1,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 0,
+        "saved_phase": "old",
+        "saved_world": 0,
+        "source_field": "world_summaries[0].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 2,
+        "root_delta_display": 0.012499999999999997,
+        "root_delta_exact": "900719925474099/72057594037927936",
+        "saved_index": 0,
+        "saved_phase": "train",
+        "saved_world": 1,
+        "source_field": "world_summaries[1].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 3,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 1,
+        "saved_phase": "train",
+        "saved_world": 2,
+        "source_field": "world_summaries[2].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 4,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 2,
+        "saved_phase": "train",
+        "saved_world": 3,
+        "source_field": "world_summaries[3].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 5,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 3,
+        "saved_phase": "train",
+        "saved_world": 4,
+        "source_field": "world_summaries[4].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 6,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 4,
+        "saved_phase": "train",
+        "saved_world": 5,
+        "source_field": "world_summaries[5].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 7,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 5,
+        "saved_phase": "train",
+        "saved_world": 6,
+        "source_field": "world_summaries[6].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 8,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 6,
+        "saved_phase": "train",
+        "saved_world": 7,
+        "source_field": "world_summaries[7].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 9,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 7,
+        "saved_phase": "train",
+        "saved_world": 8,
+        "source_field": "world_summaries[8].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 10,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 8,
+        "saved_phase": "train",
+        "saved_world": 9,
+        "source_field": "world_summaries[9].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 11,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 9,
+        "saved_phase": "train",
+        "saved_world": 10,
+        "source_field": "world_summaries[10].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 12,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 10,
+        "saved_phase": "train",
+        "saved_world": 11,
+        "source_field": "world_summaries[11].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 13,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 11,
+        "saved_phase": "train",
+        "saved_world": 12,
+        "source_field": "world_summaries[12].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 14,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 12,
+        "saved_phase": "train",
+        "saved_world": 13,
+        "source_field": "world_summaries[13].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 15,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 13,
+        "saved_phase": "train",
+        "saved_world": 14,
+        "source_field": "world_summaries[14].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 16,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 14,
+        "saved_phase": "train",
+        "saved_world": 15,
+        "source_field": "world_summaries[15].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 17,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 15,
+        "saved_phase": "train",
+        "saved_world": 16,
+        "source_field": "world_summaries[16].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 18,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 0,
+        "saved_phase": "validation",
+        "saved_world": 17,
+        "source_field": "world_summaries[17].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 19,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 1,
+        "saved_phase": "validation",
+        "saved_world": 18,
+        "source_field": "world_summaries[18].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 20,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 2,
+        "saved_phase": "validation",
+        "saved_world": 19,
+        "source_field": "world_summaries[19].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 21,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 3,
+        "saved_phase": "validation",
+        "saved_world": 20,
+        "source_field": "world_summaries[20].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 22,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 4,
+        "saved_phase": "validation",
+        "saved_world": 21,
+        "source_field": "world_summaries[21].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 23,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 5,
+        "saved_phase": "validation",
+        "saved_world": 22,
+        "source_field": "world_summaries[22].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 24,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 6,
+        "saved_phase": "validation",
+        "saved_world": 23,
+        "source_field": "world_summaries[23].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 25,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 7,
+        "saved_phase": "validation",
+        "saved_world": 24,
+        "source_field": "world_summaries[24].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 26,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 8,
+        "saved_phase": "validation",
+        "saved_world": 25,
+        "source_field": "world_summaries[25].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 27,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 9,
+        "saved_phase": "validation",
+        "saved_world": 26,
+        "source_field": "world_summaries[26].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 28,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 10,
+        "saved_phase": "validation",
+        "saved_world": 27,
+        "source_field": "world_summaries[27].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 29,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 11,
+        "saved_phase": "validation",
+        "saved_world": 28,
+        "source_field": "world_summaries[28].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 30,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 12,
+        "saved_phase": "validation",
+        "saved_world": 29,
+        "source_field": "world_summaries[29].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 31,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 13,
+        "saved_phase": "validation",
+        "saved_world": 30,
+        "source_field": "world_summaries[30].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 32,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 14,
+        "saved_phase": "validation",
+        "saved_world": 31,
+        "source_field": "world_summaries[31].laws.learned.vs_reference.root_delta_exact"
+      },
+      {
+        "ordinal": 33,
+        "root_delta_display": 0.0,
+        "root_delta_exact": "0",
+        "saved_index": 15,
+        "saved_phase": "validation",
+        "saved_world": 32,
+        "source_field": "world_summaries[32].laws.learned.vs_reference.root_delta_exact"
+      }
+    ],
+    "old_reference_equals_r3": {
+      "both_laws_all_saved_state_values_equal": true,
+      "changed_actions_vs_reference": 0,
+      "source": "old_r3.world_summaries[33]",
+      "warning": "vs_v1 is a different baseline and is not used."
+    }
+  },
+  "sample_unit": "world; the two laws and all states are correlated, not additional n",
+  "schema": "hepta.joint196.saved-scientific-comparison.v1",
+  "scope": "Descriptive simulated utility. Old design was exposed and informed the candidate; no Trader future data or production admission.",
+  "uncertainty_display": "No confidence intervals, error bars, significance claims, or random jitter."
+}
