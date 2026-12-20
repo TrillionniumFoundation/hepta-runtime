@@ -16,6 +16,7 @@
 | --- | --- |
 | POCKET4_ACT_HEAD_REPAIRABILITY_20261220_ZH.md | 实际 checkpoint、可达性、30 臂、校准与排序、原 Torch 四臂 |
 | NDU_EDITING_DECISIONS_ZH.md | 计算图、严格保护条件、参考价值条件、六机制与原生合同 |
+| ACT_TEMPERATURE_AND_OBJECTIVE_ZH.md | P90尺度与成本门、scorer到ACT的真实数值依赖 |
 | PUBLIC_ACT_SUMMARY.json | 公开聚合，无逐行特征、标签或参数数组 |
 | action_head_diagnostic.py | 冻结输入 SHA 的 30 臂实验 |
 | posthoc_temperature.py | 已暴露数据的事后温度诊断 |
@@ -41,5 +42,7 @@
 开始审阅 private-ci main 9b849ab 与 WSP a0555bae，期间观察到新研究提交 093ed0d。其 frozen2288、旧 Theta 配对和 X85 hidden 数值差异见相邻 wsp_latest_commit_review_20261220_4e1f，均属于其他轮已存在成果。本轮 R3 的 reference 已有 charge 表示删除；新增仅为 binary64 Q147+Belief49 头部编辑。不同精度、参数族、中心和数据的结果不能相互替代。
 
 ## 尚未闭合
+
+本轮后续已完成[实际HIA双张量事务](../hia_act_cohort_actual_20261220_4e1f/README_ZH.md)及[扩大统计量变化范围的条件界](../laya_act_upstream_box_bound_20261220_4e1f_r1/RESEARCH_REPORT_ZH.md)。前者完成精确编辑、幂等请求和完整恢复；后者只在所列理想图、半径和anchor误差条件下成立，尚不覆盖全部原浮点准入候选。两项结果均不代表模型质量或NDU提升。
 
 当前应优先有证据地改变表示、联动上游参数或重新定义有数据支持的目标，然后在候选冻结后取得未暴露评价。还缺 reference 之上的新增 NDU、等总成本训练比较、完整 F32 合同和规划/质量门的 HIA 原生覆盖。原 HIA 历史资格与本轮 ACT 双张量事务另行记录；Python 恢复成功不自动成为原生回滚证据。
