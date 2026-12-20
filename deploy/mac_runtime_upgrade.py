@@ -29,7 +29,8 @@ import types
 PINS = {
     "mac_private_config_observer": "880796bbe566b94201af9347614ce3370ee39d599bdf1ddf70944880276e5414",
     "mcp_tool_contract": "b94224b8f5d0b922a534a98d9234c6ba5ba7cc030b01a284813f468f512fa560",
-    "mac_runtime_upgrade_policy": "74bef6ced0a8aa0aaace2d7565052fc82506768c2c8e5ce60eea46cb23825cc8",
+    "mac_runtime_upgrade_policy": "cfa990c54cd33004b9f3d76da809caf5d8878c2a6059b8df96377c07bb3c2589",
+    "hia_worker_source_evidence": "2160ac9fbb31a56cb9e3badc21d1d60ce98e95a200efc776fc53ae66f5af8846",
 }
 HERE = Path(__file__).resolve().parent
 SCHEMA = "hepta.mac.runtime-upgrade.plan.v1"
@@ -69,7 +70,8 @@ def module(name, injected=None):
 
 P = module("mac_private_config_observer")
 C = module("mcp_tool_contract")
-Q = module("mac_runtime_upgrade_policy", {"P": P, "C": C})
+E = module("hia_worker_source_evidence")
+Q = module("mac_runtime_upgrade_policy", {"P": P, "C": C, "E": E})
 
 def identity():
     return {"mac_runtime_upgrade.py": P.snapshot(HERE / "mac_runtime_upgrade.py", 1024 * 1024)[1]["sha256"],
