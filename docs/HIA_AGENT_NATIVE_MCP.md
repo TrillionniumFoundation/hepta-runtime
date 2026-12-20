@@ -117,12 +117,23 @@ execution/terminal-consumer authority.
 
 ## Complete source producer and current catalog
 
+### Current source selection
+
 The selected Hepta source is
-[`e271a4c6190bb50e8fc072303a56ba2090f61fbc`](https://github.com/TrillionniumFoundation/Hepta/commit/e271a4c6190bb50e8fc072303a56ba2090f61fbc).
+[`f5c5a5ee09427177ce5bd72d69e9abfaba23f2ce`](https://github.com/TrillionniumFoundation/Hepta/commit/f5c5a5ee09427177ce5bd72d69e9abfaba23f2ce).
 Runtime embeds its exact 451,039-byte default catalog:
 `6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`.
 This is the catalog's source identity, not an installed Worker identity or a
 claim that the selected source pair has passed its native qualification.
+
+The active common, audited, explicit product and ARM workflows and both
+execution drivers select this same revision. The Runtime half is the exact
+candidate commit recorded by each original qualification. The source-pair
+record retains both complete Git trees, the executable, matching cold and
+ordinary MCP owners. Installed identity and recovery come from the actual
+selected installation. See [current source-pair qualification](HIA_SOURCE_PAIR_INTEGRATION.md).
+
+### Catalog behavior and retained observations
 
 All twelve caller input schemas retain their original JSON values. The
 complete-source increment from `967184…e771` to `4a5af01c…98abf` added three

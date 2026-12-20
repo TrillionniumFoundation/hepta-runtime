@@ -154,6 +154,62 @@ fn retirement_previous_v2_ack_requires_existing_fence_and_keeps_qualified_identi
 }
 
 #[test]
+fn retirement_retained_transport_v2_ack_only_resyncs_the_exact_original_fence() {
+	let record = original();
+	let mut value = qualified_ack();
+	value["qualified_current_start_helper_sha256"] = json!(RETIREMENT_RETAINED_START_SHA256);
+	value["qualified_current_start_closure_sha256"] = json!(RETIREMENT_RETAINED_CLOSURE_SHA256);
+	value["reused_retirement"] = json!(true);
+	assert_eq!(retain_retirement_outcome(&record, Ok(value.clone())), value);
+	value["reused_retirement"] = json!(false);
+	assert_eq!(
+		retain_retirement_outcome(&record, Ok(value.clone()))["state"],
+		"retirement_unknown"
+	);
+	value["reused_retirement"] = json!(true);
+	value["qualified_current_start_helper_sha256"] = json!(RETIREMENT_PREVIOUS_START_SHA256);
+	assert_eq!(
+		retain_retirement_outcome(&record, Ok(value))["state"],
+		"retirement_unknown"
+	);
+}
+
+#[test]
+fn retirement_pre_diagnostic_v2_ack_only_resyncs_the_exact_original_fence() {
+	let record = original();
+	let mut value = qualified_ack();
+	value["qualified_current_start_helper_sha256"] = json!(RETIREMENT_PRE_DIAGNOSTIC_START_SHA256);
+	value["qualified_current_start_closure_sha256"] =
+		json!(RETIREMENT_PRE_DIAGNOSTIC_CLOSURE_SHA256);
+	value["reused_retirement"] = json!(true);
+	assert_eq!(retain_retirement_outcome(&record, Ok(value.clone())), value);
+	value["reused_retirement"] = json!(false);
+	assert_eq!(
+		retain_retirement_outcome(&record, Ok(value.clone()))["state"],
+		"retirement_unknown"
+	);
+	value["reused_retirement"] = json!(true);
+	for (key, replacement) in [
+		(
+			"qualified_current_start_helper_sha256",
+			json!(RETIREMENT_CURRENT_START_SHA256),
+		),
+		(
+			"qualified_current_start_closure_sha256",
+			json!(RETIREMENT_CURRENT_CLOSURE_SHA256),
+		),
+	] {
+		let mut mixed = value.clone();
+		mixed[key] = replacement;
+		assert_eq!(
+			retain_retirement_outcome(&record, Ok(mixed))["state"],
+			"retirement_unknown",
+			"{key}"
+		);
+	}
+}
+
+#[test]
 fn retirement_malformed_false_and_foreign_acks_never_become_closed_publication() {
 	let variants = [
 		("job_id", json!("foreign")),
@@ -339,12 +395,24 @@ fn retirement_recovered_real_controls_and_current_launcher_compatibility() {
 		retirement_digest_hex(&Sha256::digest(previous_helper.as_bytes())),
 		"60d550719a3ce830b2e9503cb70971dbd9b51d2ff62bab7a2209b6638846aaef"
 	);
+	let retained_helper = include_str!("fixtures/launch_retirement_qualified_v2_b068.py");
+	assert_eq!(
+		retirement_digest_hex(&Sha256::digest(retained_helper.as_bytes())),
+		"16f9f5dc69829c936d11643c0a9cf7dc7c75b48d1e3a304d935f793d674a0b67"
+	);
+	let pre_diagnostic_helper = include_str!("fixtures/launch_retirement_qualified_v2_136ec.py");
+	assert_eq!(
+		retirement_digest_hex(&Sha256::digest(pre_diagnostic_helper.as_bytes())),
+		"e3e8d59204a61eefe0ba58bbbcd853ee5a8208ebcb3f50f00535da29933eb8fc"
+	);
 	let payload = json!({
 		"schema":"hepta.retirement-controls-input.v2",
 		"archive_base64":base64::engine::general_purpose::STANDARD.encode(archive),
 		"compiled_sources":retirement_compiled_sources(),
 		"helper":LAUNCH_RETIREMENT_CODE,
 		"previous_qualified_v2_helper":previous_helper,
+		"retained_qualified_v2_helper":retained_helper,
+		"pre_diagnostic_qualified_v2_helper":pre_diagnostic_helper,
 		"bound":BOUND_OBSERVATION_CODE,
 		"status":STATUS_CODE,
 		"read":READ_CODE,
@@ -379,6 +447,6 @@ fn retirement_recovered_real_controls_and_current_launcher_compatibility() {
 		assert_eq!(suite["methods"], 27);
 		assert_eq!(suite["skips"], 0);
 	}
-	assert_eq!(report["suites"][3]["methods"], 10);
+	assert_eq!(report["suites"][3]["methods"], 12);
 	assert_eq!(report["actual_provider_or_workload_dispatches"], 0);
 }
