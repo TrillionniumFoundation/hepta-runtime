@@ -63,6 +63,49 @@ def write_json(path, value):
         os.fsync(stream.fileno())
 
 
+def write_report_checkpoint(path, value):
+    """Publish one complete report while retaining a failed staging file.
+
+    Only report whitespace changes: all values, calls, owner observations and
+    artifact content remain present. Serialize before opening any destination
+    so a serialization failure preserves the previous complete checkpoint.
+    The calls journal keeps its original per-record fsync and recovery rules.
+    """
+    path = Path(path)
+    payload = encoded(value)
+    # The qualified Linux harness owns a 0700 output directory under umask
+    # 077. Keep every replacement owner-only, including under a caller's more
+    # permissive umask, and never broaden an existing stricter owner mode.
+    permissions = 0o600
+    try:
+        permissions &= path.lstat().st_mode
+    except FileNotFoundError:
+        pass
+    pending = path.with_name(path.name + ".pending-" + str(os.getpid())
+                             + "-" + str(time.monotonic_ns()))
+    descriptor = os.open(pending, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_CLOEXEC,
+                         permissions)
+    try:
+        stream = os.fdopen(descriptor, "wb")
+    except BaseException:
+        try:
+            os.close(descriptor)
+        except OSError:
+            pass
+        raise
+    with stream:
+        stream.write(payload)
+        stream.write(b"\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(pending, path)
+    directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
+
+
 def record(stream, event):
     stream.write(encoded(event) + b"\n")
     stream.flush()
@@ -4219,7 +4262,7 @@ def main(argv=None):
         report["elapsed_ns"] = str(time.monotonic_ns() - started)
         if client is not None:
             report["calls"] = client.records
-        write_json(output / "report.json", report)
+        write_report_checkpoint(output / "report.json", report)
 
     def close_transport():
         nonlocal transport
