@@ -32,7 +32,7 @@ class SourcePairGenerationTests(unittest.TestCase):
         paths = {generator.SELECTION, generator.CATALOG, *generator.DOCS,
                  *(path for path, _ in generator.SELECTORS),
                  "scripts/generate_hia_source_pair.py",
-                 ".github/workflows/hia-common-native-integration.yml"}
+                 ".github/workflows/hia-worker-terminal-native.yml"}
         for path in paths:
             destination = self.root / path
             destination.parent.mkdir(parents=True, exist_ok=True)
@@ -53,7 +53,7 @@ class SourcePairGenerationTests(unittest.TestCase):
         self.assertEqual(report["selection"]["tool_count"], len(json.loads(catalog)["tools"]))
 
     def test_one_source_choice_updates_all_active_defaults_and_preserves_history(self) -> None:
-        historical = self.root / ".github/workflows/hia-common-native-integration.yml"
+        historical = self.root / ".github/workflows/hia-worker-terminal-native.yml"
         original_history = historical.read_bytes()
         source = "0123456789abcdef0123456789abcdef01234567"
         self.configured_source(source)
@@ -69,6 +69,24 @@ class SourcePairGenerationTests(unittest.TestCase):
         self.assertIn("${{ inputs.hepta_source_sha || '" + source + "' }}", audited)
         self.assertEqual(historical.read_bytes(), original_history)
         self.assertEqual(generator.synchronize(self.root)["status"], "PASS")
+
+    def test_common_native_candidate_drift_is_checked_without_changing_historical_worker(self) -> None:
+        common = self.root / ".github/workflows/hia-common-native-integration.yml"
+        historical = self.root / ".github/workflows/hia-worker-terminal-native.yml"
+        original_history = historical.read_bytes()
+        current = common.read_text()
+        selected = generator.selection(self.root)["hepta_source_sha"]
+        stale = current.replace(selected, "21328c9acefd6edc105cf92106026b15758ca11c")
+        self.assertNotEqual(stale, current)
+        common.write_text(stale)
+        report = generator.synchronize(self.root)
+        self.assertEqual(report["status"], "DRIFT")
+        self.assertEqual(report["changed_files"], [".github/workflows/hia-common-native-integration.yml"])
+        self.assertEqual(common.read_text(), stale)
+        self.assertFalse(report["qualification_performed"])
+        generator.synchronize(self.root, write=True)
+        self.assertEqual(common.read_text(), current)
+        self.assertEqual(historical.read_bytes(), original_history)
 
     def test_document_drift_check_is_read_only_and_write_is_idempotent(self) -> None:
         path = self.root / generator.DOCS[0]

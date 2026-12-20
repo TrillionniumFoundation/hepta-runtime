@@ -131,7 +131,12 @@ the existing qualification gates must compare it with the selected Hepta
 checkout and record their own outcomes. No historical pass or installed
 Worker identity is inferred from this selection.
 
-This block, the active workflow defaults and the scalar-call driver defaults
+The common, audited and explicit product workflows, their source-pair
+wrapper and the scalar-call driver use this active default. The original
+Worker terminal and slot transport fixtures retain their own source pins
+and do not qualify this pair.
+
+This block, these workflow defaults and the scalar-call driver defaults
 are generated from [`config/hia-source-pair.json`](../config/hia-source-pair.json) and the embedded catalog
 by `python3 -I -B scripts/generate_hia_source_pair.py --write`. CI runs
 `--check` to detect drift. This check establishes source consistency only.

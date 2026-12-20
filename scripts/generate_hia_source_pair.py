@@ -30,6 +30,8 @@ SELECTORS = (
      r"^(  HEPTA_SOURCE_SHA: ')[0-9a-f]{40}(')$"),
     (".github/workflows/hia-source-pair-integration.yml",
      r"^(      hepta_source_sha: ')[0-9a-f]{40}(')$"),
+    (".github/workflows/hia-common-native-integration.yml",
+     r"^(  HEPTA_SOURCE_SHA: ')[0-9a-f]{40}(')$"),
     ("tests/hia_scalar_call_mcp_integration.py",
      r'^(HEPTA_SOURCE = ")[0-9a-f]{40}(")$'),
 )
@@ -106,7 +108,11 @@ def documentation(pair: dict) -> str:
         "the existing qualification gates must compare it with the selected Hepta\n"
         "checkout and record their own outcomes. No historical pass or installed\n"
         "Worker identity is inferred from this selection.\n\n"
-        f"This block, the active workflow defaults and the scalar-call driver defaults\n"
+        "The common, audited and explicit product workflows, their source-pair\n"
+        "wrapper and the scalar-call driver use this active default. The original\n"
+        "Worker terminal and slot transport fixtures retain their own source pins\n"
+        "and do not qualify this pair.\n\n"
+        f"This block, these workflow defaults and the scalar-call driver defaults\n"
         f"are generated from [`{SELECTION}`](../{SELECTION}) and the embedded catalog\n"
         "by `python3 -I -B scripts/generate_hia_source_pair.py --write`. CI runs\n"
         "`--check` to detect drift. This check establishes source consistency only.\n"
