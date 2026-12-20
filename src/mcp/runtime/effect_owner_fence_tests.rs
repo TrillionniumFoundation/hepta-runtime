@@ -243,6 +243,8 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"weight_artifact_restore",
 		"weight_cohort_patch",
 		"weight_cohort_restore",
+		"weight_hcsn_patch_owned",
+		"weight_hcsn_restore_owned",
 		"weight_guarded_linear_patch",
 		"weight_open",
 		"weight_call",
@@ -330,9 +332,14 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 			),
 		),
 	];
-	let cohort_native: BTreeSet<&str> = ["weight_cohort_patch", "weight_cohort_restore"]
-		.into_iter()
-		.collect();
+	let cohort_native: BTreeSet<&str> = [
+		"weight_cohort_patch",
+		"weight_cohort_restore",
+		"weight_hcsn_patch_owned",
+		"weight_hcsn_restore_owned",
+	]
+	.into_iter()
+	.collect();
 	let mut actual = BTreeSet::new();
 	for capture in matcher.captures_iter(server_source) {
 		if !capture[1].contains("read_only_hint = false") {
@@ -373,6 +380,41 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 				body.contains("weight_artifact::cohort::"),
 				"{name} must delegate to the retained cohort owner"
 			);
+			let owned_call = match name {
+				"weight_hcsn_patch_owned" => Some(concat!(
+					"weight_artifact::cohort::patch_hcsn_with_provider(",
+					"params.patch,params.acquisition,self.workdir.get_current(),)",
+				)),
+				"weight_hcsn_restore_owned" => Some(concat!(
+					"weight_artifact::cohort::restore_hcsn_with_provider(",
+					"params.restore,params.acquisition,self.workdir.get_current(),)",
+				)),
+				_ => None,
+			};
+			if let Some(owned_call) = owned_call {
+				let compact: String = body
+					.chars()
+					.filter(|value| !value.is_ascii_whitespace())
+					.collect();
+				let available = compact
+					.find("if!hcsn_owned_tools_available(){")
+					.expect("HCSN route must reject an unavailable original profile");
+				let workdir = compact
+					.find("self.ensure_session_workdir(&context);")
+					.expect("HCSN route must resolve the original session workdir");
+				let authority = compact
+					.find(concat!(
+						"self.owner_binding.resolve(",
+						"&context,self.search_owner.as_ref().as_deref())",
+					))
+					.expect("HCSN route must resolve the original operator authority");
+				let dispatch = compact
+					.find(owned_call)
+					.expect("HCSN route must transfer complete parameters to the original owner");
+				assert!(available < workdir && workdir < authority && authority < dispatch);
+				assert_eq!(compact.matches(owned_call).count(), 1);
+				assert!(!compact.contains("effect_owner_fence::admit_new_effect"));
+			}
 		} else if !direct_native.contains(name) {
 			assert!(
 				body.contains("effect_owner_fence::admit_new_effect"),
@@ -422,7 +464,7 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		actual, expected,
 		"MCP mutation contract expanded without owner audit"
 	);
-	assert_eq!(actual.difference(&retained).count(), 57);
+	assert_eq!(actual.difference(&retained).count(), 59);
 	let cohort = include_str!("../weight_artifact_cohort.rs");
 	assert!(cohort.contains("runtime::effect_owner_fence::admit_new_effect().await?"));
 	let cohort_boundaries = [

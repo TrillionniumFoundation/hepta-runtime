@@ -1734,3 +1734,247 @@ async fn hia_slot_status_discovery_and_refusal_follow_the_selected_catalog_over_
 		.unwrap();
 	assert!(jobs.next_entry().await.unwrap().is_none());
 }
+
+/// The public semantic route must keep its closed schema and original MCP audit.
+/// It receives complete public fixture bytes; no configured host is contacted.
+#[tokio::test(flavor = "multi_thread")]
+async fn runtime_hcsn_semantic_readout_schema_and_refusals_over_real_mcp() {
+	const CHILD: &str = "HEPTA_HCSN_SEMANTIC_MCP_TEST_CHILD";
+	if std::env::var_os(CHILD).is_none() {
+		let mut command = tokio::process::Command::new(std::env::current_exe().unwrap());
+		command
+			.args([
+				"mcp::server::server_tests::runtime_hcsn_semantic_readout_schema_and_refusals_over_real_mcp",
+				"--exact",
+				"--test-threads=1",
+			])
+			.env(CHILD, "1")
+			.kill_on_drop(true);
+		let output = tokio::time::timeout(Duration::from_secs(30), command.output())
+			.await
+			.expect("isolated HCSN semantic MCP test completes")
+			.unwrap();
+		assert!(
+			output.status.success(),
+			"{}\n{}",
+			String::from_utf8_lossy(&output.stdout),
+			String::from_utf8_lossy(&output.stderr)
+		);
+		return;
+	}
+
+	let (legacy, _legacy_server, _) = connect_legacy().await;
+	let before = legacy.list_tools(None).await.unwrap();
+	assert!(!before
+		.tools
+		.iter()
+		.any(|tool| tool.name == "weight_hcsn_readout_plan"));
+	for name in super::HCSN_OWNED_TOOL_NAMES {
+		assert!(!before.tools.iter().any(|tool| tool.name.as_ref() == *name));
+	}
+	drop(legacy);
+
+	let root = tempfile::Builder::new()
+		.tempdir_in(std::env::temp_dir().canonicalize().unwrap())
+		.unwrap();
+	let state = root.path().join("state");
+	tokio::fs::create_dir(&state).await.unwrap();
+	#[cfg(unix)]
+	{
+		use std::os::unix::fs::PermissionsExt;
+		tokio::fs::set_permissions(&state, std::fs::Permissions::from_mode(0o700))
+			.await
+			.unwrap();
+	}
+	let config_path = root.path().join("runtime.json");
+	let config_json = json!({
+		"state_dir": state,
+		"hosts": {
+			"fixture": {
+				"ssh_target": "never-connect.invalid",
+				"platform": "linux",
+				"remote_state_dir": "/never-launch",
+				"allow_execute": false,
+				"allow_pty": false,
+				"allow_write": false
+			}
+		}
+	});
+	tokio::fs::write(&config_path, serde_json::to_vec(&config_json).unwrap())
+		.await
+		.unwrap();
+	let config = crate::mcp::runtime::RuntimeConfig::load(&config_path).unwrap();
+	crate::mcp::runtime::init_runtime(config).unwrap();
+	let (client, _server_task, _) = connect().await;
+	let listing = client.list_tools(None).await.unwrap();
+	let tool = listing
+		.tools
+		.iter()
+		.find(|tool| tool.name == "weight_hcsn_readout_plan")
+		.unwrap();
+	assert!(super::RUNTIME_TOOL_NAMES.contains(&"weight_hcsn_readout_plan"));
+	let router_tools = super::OctofsServer::tool_router().list_all();
+	for (name, member) in [
+		("weight_hcsn_patch_owned", "patch"),
+		("weight_hcsn_restore_owned", "restore"),
+	] {
+		assert!(super::RUNTIME_TOOL_NAMES.contains(&name));
+		assert!(!listing.tools.iter().any(|tool| tool.name == name));
+		let hidden = router_tools.iter().find(|tool| tool.name == name).unwrap();
+		let hints = hidden.annotations.as_ref().unwrap();
+		assert_eq!(hints.read_only_hint, Some(false));
+		assert_eq!(hints.destructive_hint, Some(false));
+		assert_eq!(hints.idempotent_hint, Some(true));
+		assert_eq!(hints.open_world_hint, Some(true));
+		assert_eq!(hidden.input_schema["additionalProperties"], false);
+		let properties = hidden.input_schema["properties"].as_object().unwrap();
+		let fields: std::collections::BTreeSet<_> =
+			properties.keys().map(String::as_str).collect();
+		assert_eq!(fields, [member, "acquisition"].into_iter().collect());
+		let required: std::collections::BTreeSet<_> = hidden.input_schema["required"]
+			.as_array()
+			.unwrap()
+			.iter()
+			.map(|field| field.as_str().unwrap())
+			.collect();
+		assert_eq!(required, fields);
+		let arguments = serde_json::Map::new();
+		let error = client
+			.call_tool(CallToolRequestParams::new(name).with_arguments(arguments))
+			.await
+			.expect_err("no configured original HIA worker may be dispatched");
+		assert!(error.to_string().contains("tool not found in this runtime mode"));
+	}
+	let hints = tool.annotations.as_ref().unwrap();
+	assert_eq!(hints.read_only_hint, Some(true));
+	assert_eq!(hints.destructive_hint, Some(false));
+	assert_eq!(hints.idempotent_hint, Some(true));
+	assert_eq!(hints.open_world_hint, Some(false));
+	assert_eq!(tool.input_schema["additionalProperties"], false);
+	let expected_fields: std::collections::BTreeSet<_> = [
+		"source_hex",
+		"expected_sha256",
+		"request_id",
+		"path",
+		"data_manifest_sha256",
+		"dependency_manifest_sha256",
+		"maximum_update_l2_norm",
+		"edits",
+	]
+	.into_iter()
+	.collect();
+	let properties = tool.input_schema["properties"].as_object().unwrap();
+	let observed_fields: std::collections::BTreeSet<_> =
+		properties.keys().map(String::as_str).collect();
+	assert_eq!(observed_fields, expected_fields);
+	let required: std::collections::BTreeSet<_> = tool.input_schema["required"]
+		.as_array()
+		.unwrap()
+		.iter()
+		.map(|field| field.as_str().unwrap())
+		.collect();
+	assert_eq!(required, expected_fields);
+
+	let source = include_bytes!("../../tests/fixtures/hcsn_qvi/trained_raw.hcsnq");
+	let source_sha = "143327a76405958b17ccf3ea6f7c3db50b5f4f9efca4c7f339104562a7b39299";
+	let request = json!({
+		"source_hex": crate::mcp::weight_artifact::hex(source),
+		"expected_sha256": source_sha,
+		"request_id": "01".repeat(32),
+		"path": "/not-opened/semantic-source.hcsnq",
+		"data_manifest_sha256": "04".repeat(32),
+		"dependency_manifest_sha256": "06".repeat(32),
+		"maximum_update_l2_norm": 0.0,
+		"edits": []
+	});
+	let (failed, text) =
+		call_runtime_tool_text(&client, "weight_hcsn_readout_plan", request.clone()).await;
+	assert!(!failed, "{text}");
+	let inspected: serde_json::Value = serde_json::from_str(&text).unwrap();
+	assert_eq!(inspected["mode"], "inspect_only");
+	assert_eq!(inspected["coordinates"].as_array().unwrap().len(), 90);
+	assert!(inspected["proposed_patch"].is_null());
+	let expected_word = inspected["coordinates"][80]["expected_hex"].clone();
+	let mut proposal = request.clone();
+	proposal["edits"] = json!([{
+		"coordinate": {"kind": "bias", "output": 0},
+		"replacement_hex": expected_word
+	}]);
+	let (failed, text) =
+		call_runtime_tool_text(&client, "weight_hcsn_readout_plan", proposal.clone()).await;
+	assert!(!failed, "{text}");
+	let planned: serde_json::Value = serde_json::from_str(&text).unwrap();
+	assert_eq!(planned["mode"], "named_replacement_proposal");
+	assert_eq!(planned["native_format"]["candidate_sha256"], source_sha);
+	assert_eq!(planned["proposed_patch"]["members"][0]["edits"][0]["index"], 156);
+	let owned_request = json!({
+		"patch": planned["proposed_patch"],
+		"acquisition": {}
+	});
+	assert!(serde_json::from_value::<super::HcsnOwnedPatchParams>(owned_request.clone()).is_ok());
+	let mut alternate_workdir = owned_request;
+	alternate_workdir["workdir"] = json!("/caller-cannot-select-provider-root");
+	assert!(serde_json::from_value::<super::HcsnOwnedPatchParams>(alternate_workdir).is_err());
+	let restore_request = json!({
+		"restore": {
+			"request_id": "07".repeat(32),
+			"artifact_id": format!("wc1_{}", "08".repeat(32))
+		},
+		"acquisition": {}
+	});
+	assert!(
+		serde_json::from_value::<super::HcsnOwnedRestoreParams>(restore_request.clone()).is_ok()
+	);
+	let mut alternate_entry = restore_request;
+	alternate_entry["entry_pointer"] = json!(1);
+	assert!(serde_json::from_value::<super::HcsnOwnedRestoreParams>(alternate_entry).is_err());
+	assert_eq!(
+		planned["proposed_patch"]["members"][0]["edits"][0]["expected_hex"],
+		expected_word
+	);
+	for name in [
+		"source_file_opened",
+		"source_modified",
+		"artifact_published",
+		"candidate_search_performed",
+		"native_hia_executed",
+		"behavior_evaluated",
+		"production_eligible",
+	] {
+		assert_eq!(inspected[name], false, "{name}");
+		assert_eq!(planned[name], false, "{name}");
+	}
+	let mut wrong_source = request.clone();
+	wrong_source["expected_sha256"] = json!("ff".repeat(32));
+	let mut unknown_field = request.clone();
+	unknown_field["parameter_index"] = json!(75);
+	let mut raw_index = proposal.clone();
+	raw_index["edits"][0]["coordinate"]["parameter_index"] = json!(75);
+	let mut wrong_cell = proposal.clone();
+	wrong_cell["edits"][0]["coordinate"] =
+		json!({"kind": "mean_boundary", "cell": 3, "output": 0});
+	for arguments in [wrong_source, unknown_field, raw_index, wrong_cell] {
+		if let Ok(response) = client
+			.call_tool(
+				CallToolRequestParams::new("weight_hcsn_readout_plan")
+					.with_arguments(arguments.as_object().unwrap().clone()),
+			)
+			.await
+		{
+			assert_eq!(response.is_error, Some(true), "{:?}", response.content);
+		}
+	}
+	// A final valid reply proves that refusal controls did not lose the session.
+	let (failed, text) =
+		call_runtime_tool_text(&client, "weight_hcsn_readout_plan", request).await;
+	assert!(!failed, "{text}");
+	assert_eq!(
+		serde_json::from_str::<serde_json::Value>(&text).unwrap()["mode"],
+		"inspect_only"
+	);
+	let jobs = state.join("controller/jobs");
+	match tokio::fs::read_dir(jobs).await {
+		Ok(mut entries) => assert!(entries.next_entry().await.unwrap().is_none()),
+		Err(error) => assert_eq!(error.kind(), std::io::ErrorKind::NotFound),
+	}
+}
