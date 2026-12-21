@@ -26,6 +26,7 @@
 - [四方向实际存储几何](../../experiments/weight/q147_e6_alpha_geometry_20261221_bbec/results/README.zh.md)
 - [F64完整模型owner的28案例实际资格](../../experiments/weight/research_f64_owner_20261221_bbec/results/RESEARCH_F64_OWNER_QUALIFICATION_RESULTS_ZH.md)
 - [W3原全局预算的新增精确界](../../experiments/weight/laya_w3_budget_frontier_20261221_bbec/results/RESULT_ZH.md)
+- [首两个实际F32事件及两份可行完整模型](../../experiments/weight/first_storage_changes_20261221_bbec/results/README.zh.md)
 
 ## 2. Pocket4 当前状态与权重
 
@@ -90,6 +91,16 @@ Configured parent 为 9,572 B，SHA256：
 唯一执行仅读取四份已保存原件111,312B，核对32行、192pair和原正确行7，新增0模型/H读取、0forward/fit/DP。源码先发布52dfc195；12固定小例、22断言及两个独立审阅先于实际运行。子进程CPU0.222583秒、完整wall0.270065265秒，外层计量CPU另0.005979951秒。完整RESULT为164,364B，SHA `b8e08366000f694a950d6da639e49eeaf896e695d04ef3c1cb35792adc3648e9`。
 
 这个结论只排除新增正确分类，不排除CE/Brier校准变化。它限定于原捕获H、同一父中心及范数坐标、理想实数合并W3，不能覆盖未合并F32 LoRA的任意因子舍入、W1/encoder干预、新输入或交易收益。实际有效矩阵范数也不能自动控制任意因子的中间舍入。完整encoder的固定输入干预因此仍有必要。[逐行结果、证明及原件](../../experiments/weight/laya_w3_budget_frontier_20261221_bbec/results/RESULT_ZH.md)；[完整归档](https://chatgpt.com/library?file_id=libfile_fde3_f-27995c9da43c81919115c6f5692eb74e_8da960a3c0b48191a74898256d846263&account_id=personal)。
+
+### 3.4 再次核读新主线：原四行W1与W3联合界
+
+最新private-ci `f28757d87c03daa9ca815c6c2e210703b26b0e4e` 比d024新增4提交、38件差异。根代理与另一代理核读新叶目录的协议、完整数学推导和实际RESULT；以下是主线已完成研究的归并，没有重复运行。新联合族固定原LayerNorm后X、W1 bias与current ACT，允许W1行0..3及共享W3在原parent名义预算内联合变化，另外764个hidden通道沿用原capture常量。理想GELU的全局Lipschitz上界1.13与联合式 `M+tD+LC(a+t)d1` 保留交叉项；64固定分段包围共同平方球。
+
+唯一事件计算192个pair、12,288个分段及1,792个解析神经元包围，0模型runtime/encoder/fit/候选。全部31个原错误行仍排除，唯一未排除row7原本正确；最弱的逐行最佳排除上界是row14/competitor5的−0.1224456922。114个负pair中最接近零的−0.0032639231属于另一pair，不能误用它代表逐行最弱排除。内部分析CPU0.751919275秒、wall0.857728177秒止于序列化前，不是整次研究总成本。
+
+与本轮固定H、取消W3层门的全局扩球结果相比，这个新结果改变了不同假设：它允许四行W1变化，但仍保留原各层名义半径。两者互相补充，不能直接拼成“取消层门且W1变化”的新结论。当前点的未合并/合并残差约3.79e−6及anchor误差约6.50e−4也不能推广为任意未来factor的统一界。F64 norm_report准入相对名义球的外包、任意F32因子执行误差仍未关闭。[新联合界原件](https://github.com/TrillionniumFoundation/hepta-private-ci/blob/f28757d87c03daa9ca815c6c2e210703b26b0e4e/research/hepta-wsp-pocket-joint-w1-w3-upper-bounds-20261221-0b80-r1/README.zh.md)。
+
+同批提交没有552 NOOP修复通过结果；head196另一事件因前241矩阵乘法与后64显式求和的算序来源混用而在父输出核验失败，真实A/g尚未生成。新增精确QP检查器只有12项合成资格，不能当成305世界直接法质量实验。风险preflight仍在科学wrapper前失败、正式router待核对，未产生新305世界风险求解。综合README晚于旧事件、早于联合界叶提交，归并以明确叶结果为准。[38件增量核读与来源](https://chatgpt.com/library?file_id=libfile_fde3_f-e40a133f20f08191bda399dccfbbee66_8da960a3c0b48191a74898256d846263&account_id=personal)。
 
 ## 4. 最新 WSP 成果与本轮复现
 
@@ -525,6 +536,12 @@ safe集合大小1/2/3分别有62,888/9,018/5,078状态。原493个双方oracle�
 四个[0,U_linear]区间都证明实际全部147个存储字等于E6，故在这些区间试小步长只会得到原模型。完整舍入路径仍未排除不同可行端点；U_outer是必要条件，不能当作允许步长。理想首换字都在coordinate109，约3.23–3.54e−11，不能冒充实际双舍入阈值。连续门的最紧行比较a1与a2，而coordinate109属于a3，尤其不能跳过实际存储校验就宣称整方向不可行。
 
 唯一几何运行CPU20.133204秒、wall20.260461464秒，3,848,607个缓存点积项，0新候选/Actor/fit/DP。四个理想全线段R4与全局舍入R4充分界都通过。后续有限首换字检查另行冻结，不会把已证明不变的U_linear/2、U_linear当成新模型。[完整结果](../../experiments/weight/q147_e6_alpha_geometry_20261221_bbec/results/README.zh.md)；[原输入与逐行结果归档](https://chatgpt.com/library?file_id=libfile_fde3_f-785c7cecc1d08191bcf520a246e38f39_8da960a3c0b48191a74898256d846263&account_id=personal)。
+
+随后已完成预发布68d71cec绑定的唯一实际存储检查。四方向各定位前两个不同向量，八事件逐字去重仅有两个端点：第一个仅将coord109/action3 hidden11减少2⁻³⁶；第二个保留该变化，再将coord22/action1 hidden22减少2⁻³⁵。两者完整模型均162,928B，全部非Q与Belief49保持原E6身份。独立整数/Fraction参考逐级核对实际分立F64运算、F32存储以及每个直接前驱，没有将单次理想RN32当实际阈值。
+
+E6控制和两个端点全部通过原46,686项、完整196维R4及294条Fraction外盒。全部事件α都越过连续U_linear；连续紧行在那里为负，但首端点只动action3，紧行的action1/action2参数仍逐字不变，第二端点也经完整原门实测通过。这提供了连续不可行位置舍入到可行新存储向量的实例，没有观察到实际射线先失败再恢复。
+
+原门检查3次共39,495个active有理比较，完整运行CPU8.590126秒、wall8.671423772秒，496主查询/52,419坐标与16独立参考/2,352坐标分别计数。0Actor/head/fit/DP/真实PMF/Fresh64。四方向后续平台未搜索，两份端点尚不具有策略、R3、风险或NDU通过身份。其下一步是已冻结端点的全域策略恒等筛查；若动作完全相同，同law/费用下可依据DAG逆序归纳继承E6值和调用数，省去重复DP。[全部事件、精确字与原门](../../experiments/weight/first_storage_changes_20261221_bbec/results/README.zh.md)；[87成员完整原件](https://chatgpt.com/library?file_id=libfile_fde3_f-5ffc43e08b448191a8eb7bd5e639dba9_8da960a3c0b48191a74898256d846263&account_id=personal)。
 
 ### 9.5 均值与终端尾部的共同安全目标
 
