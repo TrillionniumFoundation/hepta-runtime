@@ -173,7 +173,7 @@ fn owner_fence_tool_body(source: &str, start: usize) -> &str {
 
 #[test]
 fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
-	use std::collections::BTreeSet;
+	use std::collections::{BTreeMap, BTreeSet};
 	let server_source = include_str!("../server.rs");
 	let matcher =
 		regex::Regex::new(r"(?s)#\[tool\((.*?)\)\]\s*async fn\s+([a-zA-Z0-9_]+)\s*\(").unwrap();
@@ -239,6 +239,11 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"weight_artifact_restore",
 		"weight_cohort_patch",
 		"weight_cohort_restore",
+		"weight_cohort_saved_head_trial",
+		"weight_cohort_q147_kkt_verify",
+		"weight_gzip_f64_patch",
+		"weight_gzip_f64_validate",
+		"weight_gzip_f64_restore",
 		"weight_guarded_linear_patch",
 		"weight_open",
 		"weight_call",
@@ -321,9 +326,42 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 			),
 		),
 	];
-	let cohort_native: BTreeSet<&str> = ["weight_cohort_patch", "weight_cohort_restore"]
-		.into_iter()
-		.collect();
+	let cohort_native: BTreeMap<&str, &str> = [
+		(
+			"weight_cohort_patch",
+			"weight_artifact::cohort::patch(params)",
+		),
+		(
+			"weight_cohort_restore",
+			"weight_artifact::cohort::restore(params)",
+		),
+		(
+			"weight_cohort_saved_head_trial",
+			"weight_artifact::cohort::saved_head::trial(params)",
+		),
+		(
+			"weight_cohort_q147_kkt_verify",
+			"weight_artifact::cohort::q147_kkt::verify(params)",
+		),
+	]
+	.into_iter()
+	.collect();
+	let gzip_native: BTreeMap<&str, &str> = [
+		(
+			"weight_gzip_f64_patch",
+			"super::weight_gzip_tools::patch(params)",
+		),
+		(
+			"weight_gzip_f64_validate",
+			"super::weight_gzip_tools::validate(params)",
+		),
+		(
+			"weight_gzip_f64_restore",
+			"super::weight_gzip_tools::restore(params)",
+		),
+	]
+	.into_iter()
+	.collect();
 	let mut actual = BTreeSet::new();
 	for capture in matcher.captures_iter(server_source) {
 		if !capture[1].contains("read_only_hint = false") {
@@ -347,10 +385,20 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 				format!("{{self.dispatch_hia(\"{name}\",arguments,&context).await}}"),
 				"{name} must transfer to the audited native HIA route"
 			);
-		} else if cohort_native.contains(name) {
+		} else if let Some(dispatch) = cohort_native.get(name) {
+			let compact: String = body.chars().filter(|c| !c.is_ascii_whitespace()).collect();
 			assert!(
-				body.contains("weight_artifact::cohort::"),
+				compact.ends_with(&format!(
+					"{dispatch}.await.map_err(|error|error.to_string())}}"
+				)),
 				"{name} must delegate to the retained cohort owner"
+			);
+		} else if let Some(dispatch) = gzip_native.get(name) {
+			let compact: String = body.chars().filter(|c| !c.is_ascii_whitespace()).collect();
+			assert_eq!(
+				compact,
+				format!("{{{dispatch}.await.map_err(|e|e.to_string())}}"),
+				"{name} must delegate to the original gzip owner adapter"
 			);
 		} else if !direct_native.contains(name) {
 			assert!(
@@ -401,20 +449,20 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		actual, expected,
 		"MCP mutation contract expanded without owner audit"
 	);
-	assert_eq!(actual.difference(&retained).count(), 54);
+	assert_eq!(actual.difference(&retained).count(), 59);
 	let cohort = include_str!("../weight_artifact_cohort.rs");
 	assert!(cohort.contains("runtime::effect_owner_fence::admit_new_effect().await?"));
 	assert_eq!(
 		cohort
 			.matches("let guards = owner_guards().await?;")
 			.count(),
-		2
+		4
 	);
 	assert_eq!(
 		cohort
 			.matches("retained_transaction(guards, operation)")
 			.count(),
-		2
+		4
 	);
 	let jobs = include_str!("jobs.rs");
 	let pty = include_str!("pty.rs");
@@ -440,6 +488,79 @@ fn compact_owner_body(source: &str, function: &str) -> String {
 		.chars()
 		.filter(|value| !value.is_ascii_whitespace())
 		.collect()
+}
+
+#[test]
+fn retained_weight_research_routes_keep_original_owner_lifetime() {
+	let cohort = include_str!("../weight_artifact_cohort.rs");
+	let guards = compact_owner_body(cohort, "owner_guards(");
+	assert!(guards.contains(
+		"letowner=super::super::runtime::effect_owner_fence::admit_new_effect().await?;Ok((slot,owner))"
+	));
+	let retained = compact_owner_body(cohort, "retained_transaction<");
+	assert!(retained.contains("tokio::spawn(asyncmove{let_guard=guard;operation.await})"));
+	assert!(!retained.contains(".abort("));
+
+	// These routes already transfer admission into the retained transaction.
+	// Adding an RPC-local guard would not replace that cancellation lifetime.
+	for (source, entry) in [
+		(cohort, "patch("),
+		(cohort, "restore("),
+		(cohort, "patch_hia_research("),
+		(cohort, "restore_hia_research("),
+		(include_str!("../weight_saved_head.rs"), "trial("),
+		(include_str!("../weight_q147_kkt.rs"), "verify("),
+	] {
+		let body = compact_owner_body(source, entry);
+		let admission = body.find("letguards=owner_guards().await?;").unwrap();
+		let operation = body.find("letoperation=").unwrap();
+		let transfer = body.find("retained_transaction(guards,operation)").unwrap();
+		assert!(admission < operation && operation < transfer, "{entry}");
+		assert_eq!(body.matches("owner_guards().await?").count(), 1, "{entry}");
+		assert_eq!(
+			body.matches("retained_transaction(guards,operation)")
+				.count(),
+			1,
+			"{entry}"
+		);
+	}
+
+	let adapter = include_str!("../weight_gzip_tools.rs");
+	let gzip = include_str!("../weight_artifact_f64_gzip.rs");
+	let retained = compact_owner_body(gzip, "retained<");
+	assert!(retained.starts_with("{letguards=cohort::owner_guards().await?;"));
+	assert_eq!(
+		retained
+			.matches("cohort::retained_transaction(guards,operation)")
+			.count(),
+		1
+	);
+	for (entry, native, operation) in [
+		(
+			"patch(p: PatchParams)",
+			"patch_hia_research",
+			"operate(op,&roots,&state,&kernel,None)",
+		),
+		(
+			"restore(p: RestoreParams)",
+			"restore_hia_research",
+			"restore_owned(p,&state,&kernel)",
+		),
+		(
+			"validate(p: ValidateParams)",
+			"validate_hia_research",
+			"validate_owned(p,&roots,&state,&kernel)",
+		),
+	] {
+		assert_eq!(compact_owner_body(adapter, entry), format!(
+			"{{letkernel=installed().await?;letresult=f64_gzip::{native}(p.into(),Arc::clone(&kernel)).await?;response(result,&kernel)}}"
+		));
+		let body = compact_owner_body(gzip, &format!("{native}("));
+		assert!(
+			body.ends_with(&format!("retained(asyncmove{{{operation}.await}}).await}}")),
+			"{native}"
+		);
+	}
 }
 
 #[test]

@@ -1,0 +1,191 @@
+{
+  "schema": "hepta.independent-static-review.owner-fence-test-classification.v1",
+  "reviewer": "/root/wsp_literature",
+  "status": "STATIC_PASS_AFTER_PREEXECUTION_FIX",
+  "reviewed_test_sha256": "aabb5181ab932f8e7a2770d94206a61101e617d63f5f0e1ba410af1eef16210a",
+  "source_pins": [
+    {
+      "path": "src/mcp/runtime/effect_owner_fence_tests.rs",
+      "bytes": 49129,
+      "sha256": "aabb5181ab932f8e7a2770d94206a61101e617d63f5f0e1ba410af1eef16210a"
+    },
+    {
+      "path": "src/mcp/server.rs",
+      "bytes": 202914,
+      "sha256": "e8d3e539cbf87040e52cd8fe8fe5ccf35b8f9adc293100fd96fa72c2c2c5b94c"
+    },
+    {
+      "path": "src/mcp/weight_artifact_cohort.rs",
+      "bytes": 31563,
+      "sha256": "6711d1caeeb9bae5ea136b2bbe1fd358a981924c7797915078bdb091edc43673"
+    },
+    {
+      "path": "src/mcp/weight_saved_head.rs",
+      "bytes": 19031,
+      "sha256": "b30fa8e72f7edd9fd8d0cd0e5b327da0fbd65d645d37332433ce5369795af552"
+    },
+    {
+      "path": "src/mcp/weight_q147_kkt.rs",
+      "bytes": 27269,
+      "sha256": "1c6dc22c604a6f2e1662f7a3e41bdd70b50f05df743215812ff36fe0dc085dab"
+    },
+    {
+      "path": "src/mcp/weight_gzip_tools.rs",
+      "bytes": 10866,
+      "sha256": "596967f097070f8fdd271f8540f556ff83b7cc2f17e8bc10221a09de48577dc5"
+    },
+    {
+      "path": "src/mcp/weight_artifact_f64_gzip.rs",
+      "bytes": 34525,
+      "sha256": "dacb6b04e711c8363d8c76304f6256e0c47e8d9d46da9eb14ef93bd6fb4a0226"
+    },
+    {
+      "path": "experiments/weight/complete_subject_mcp_20261221/run_required_gates_continuation.py",
+      "bytes": 9713,
+      "sha256": "9ab1ea24d7ec44b6757bf8212be9742b208808afd9fab967f9300b80da50172e"
+    }
+  ],
+  "scope": "Source review only. No Rust build/test, native call, model evaluation, solver or training was performed by this reviewer.",
+  "prior_draft": {
+    "sha256": "13df0780aeccfed73db7df9a6229deb659ab0a20c6aa1cb1b23a498fb5bafdd0",
+    "status": "STATIC_REJECTED_BEFORE_CONTINUATION",
+    "finding": "compact_owner_body(adapter, validate() selected the first fn validate( at line 40, Installation::validate(&self), instead of the actual async adapter at line 334.",
+    "repair": "All three adapter selectors now include the complete p parameter type. No global helper or production code changed.",
+    "old_continuation_executed": false
+  },
+  "classification": {
+    "actual_mutating_tools": 71,
+    "actual_unique": 71,
+    "expected": 71,
+    "retained": 12,
+    "nonretained": 59,
+    "missing": [],
+    "unexpected": [],
+    "cohort_admissions": 4,
+    "cohort_retained_transfers": 4,
+    "new_exact_classifications": [
+      "weight_cohort_saved_head_trial",
+      "weight_cohort_q147_kkt_verify",
+      "weight_gzip_f64_patch",
+      "weight_gzip_f64_validate",
+      "weight_gzip_f64_restore"
+    ]
+  },
+  "unique_function_selections": [
+    {
+      "file": "src/mcp/weight_artifact_cohort.rs",
+      "selector": "owner_guards(",
+      "match_count": 1,
+      "selected_line": 734
+    },
+    {
+      "file": "src/mcp/weight_artifact_cohort.rs",
+      "selector": "retained_transaction<",
+      "match_count": 1,
+      "selected_line": 721
+    },
+    {
+      "file": "src/mcp/weight_artifact_cohort.rs",
+      "selector": "patch(",
+      "match_count": 1,
+      "selected_line": 747
+    },
+    {
+      "file": "src/mcp/weight_artifact_cohort.rs",
+      "selector": "restore(",
+      "match_count": 1,
+      "selected_line": 831
+    },
+    {
+      "file": "src/mcp/weight_artifact_cohort.rs",
+      "selector": "patch_hia_research(",
+      "match_count": 1,
+      "selected_line": 897
+    },
+    {
+      "file": "src/mcp/weight_artifact_cohort.rs",
+      "selector": "restore_hia_research(",
+      "match_count": 1,
+      "selected_line": 923
+    },
+    {
+      "file": "src/mcp/weight_saved_head.rs",
+      "selector": "trial(",
+      "match_count": 1,
+      "selected_line": 518
+    },
+    {
+      "file": "src/mcp/weight_q147_kkt.rs",
+      "selector": "verify(",
+      "match_count": 1,
+      "selected_line": 694
+    },
+    {
+      "file": "src/mcp/weight_gzip_tools.rs",
+      "selector": "patch(p: PatchParams)",
+      "match_count": 1,
+      "selected_line": 316
+    },
+    {
+      "file": "src/mcp/weight_gzip_tools.rs",
+      "selector": "restore(p: RestoreParams)",
+      "match_count": 1,
+      "selected_line": 329
+    },
+    {
+      "file": "src/mcp/weight_gzip_tools.rs",
+      "selector": "validate(p: ValidateParams)",
+      "match_count": 1,
+      "selected_line": 334
+    },
+    {
+      "file": "src/mcp/weight_artifact_f64_gzip.rs",
+      "selector": "retained<",
+      "match_count": 1,
+      "selected_line": 671
+    },
+    {
+      "file": "src/mcp/weight_artifact_f64_gzip.rs",
+      "selector": "patch_hia_research(",
+      "match_count": 1,
+      "selected_line": 680
+    },
+    {
+      "file": "src/mcp/weight_artifact_f64_gzip.rs",
+      "selector": "restore_hia_research(",
+      "match_count": 1,
+      "selected_line": 694
+    },
+    {
+      "file": "src/mcp/weight_artifact_f64_gzip.rs",
+      "selector": "validate_hia_research(",
+      "match_count": 1,
+      "selected_line": 1016
+    }
+  ],
+  "manual_source_findings": [
+    "For every reviewed selector, the first fn marker now identifies exactly one actual intended declaration. None of the reviewed signatures has a brace before its body.",
+    "The existing body extractor skips line and nested block comments, raw and escaped strings, character literals and lifetime apostrophes. It does not borrow a subsequent function body for any reviewed source.",
+    "Cohort owner_guards acquires the shared semaphore and effect-owner admission. retained_transaction moves both into the spawned future and holds them across operation.await; caller timeout drops the join rather than aborting that retained task.",
+    "The six reviewed cohort/saved-head/Q147 entry bodies each acquire owner_guards exactly once before constructing their operation and transfer it exactly once into retained_transaction.",
+    "All three gzip server methods delegate to the fixed adapter, each adapter loads the installation and dispatches to the matching f64_gzip research entry, and each research entry delegates its exact operation through gzip retained and the common cohort owner.",
+    "The source assertion is a current-code regression guard, not a complete Rust semantic proof or a runtime cancellation test."
+  ],
+  "changed_tracked_src_paths": [
+    "src/mcp/runtime/effect_owner_fence_tests.rs"
+  ],
+  "continuation_driver_pin_observed": true,
+  "limitations": [
+    "Static PASS does not imply Rust matrix PASS. The actual continuation must retain the original assertion failure, cancellation signal/unrun cases and Clippy failures.",
+    "The named-body helper still uses first textual matching; new future overloads must use unambiguous signatures or update the helper under a separately reviewed change.",
+    "No production source was changed by the reviewed diff."
+  ],
+  "costs": {
+    "reviewer_rust_builds": 0,
+    "reviewer_rust_test_runs": 0,
+    "reviewer_native_calls": 0,
+    "reviewer_models": 0,
+    "reviewer_training": 0,
+    "reviewer_candidate_search": 0
+  }
+}
