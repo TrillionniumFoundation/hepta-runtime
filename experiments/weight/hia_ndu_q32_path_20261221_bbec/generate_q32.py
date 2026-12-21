@@ -34,7 +34,7 @@ def add_project(b, x, y, lower, upper):
     # Two 32-bit limbs avoid overflowing checked u64 while forming the modulo sum.
     lo = b.add(band(b, x, MASK32), band(b, y, MASK32))
     hi = b.add(b.add(shift(b, x, 32), shift(b, y, 32)), shift(b, lo, 32))
-    raw = b.binary('bit.or', shift(b, band(b, hi, MASK32), 32), band(b, lo, MASK32))
+    raw = b.binary('bit.or', shift(b, band(b, hi, MASK32), 32, left=True), band(b, lo, MASK32))
     sx, sy, ss = shift(b, x, 63), shift(b, y, 63), shift(b, raw, 63)
     overflow = b.all(b.cmp('eq', sx, sy), b.cmp('ne', sx, ss))
     within = choose(b, slt(b, raw, lower), lower, choose(b, slt(b, upper, raw), upper, raw))
