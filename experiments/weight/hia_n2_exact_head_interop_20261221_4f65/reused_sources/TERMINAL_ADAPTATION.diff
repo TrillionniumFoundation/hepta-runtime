@@ -1,0 +1,113 @@
+--- native105/terminal_validation_v2.py
++++ n2interop/terminal_validation.py
+@@ -1,19 +1,21 @@
+-"""Strict terminal accounting for 105 fixed synthetic exact Q147/H49 calls."""
++"""Strict terminal accounting for 189 fixed saved-N2 exact Q147/H49 calls."""
+ import datetime
+ import math
+ from io_support import need, parse, sha, stable_read
+ 
+-EXECUTION_KEY = 'wsp-exact-q147-h49-native-functional-20261221-4f65-v1'
+-SCHEMA = 'hepta.exact-q147-head.native-qualification.v1'
++EXECUTION_KEY = 'wsp4f65-n2-saved-exact-head-native-interop-20261221-v1'
++SCHEMA = 'hepta.n2-saved-exact-head.native-interop.v1'
+ FENV_SCOPE = 'observed MXCSR and x87 control word equality only; full snapshots retained'
+ COUNTER_LIMITS = {
+-    'assembly_calls': 1, 'emission_calls': 1, 'compile_wrapper_calls': 1,
++    'assembly_calls': 0, 'emission_calls': 0, 'compile_wrapper_calls': 0,
++    'original_binding_intents': 1, 'original_binding_returns': 1,
++    'state_mapping_checks': 76984, 'state_membership_checks': 76984,
+     'target_ELF_load_intents': 1, 'target_ELF_loads_returned': 1,
+-    'target_call_intents': 105, 'target_calls_returned': 105,
+-    'valid_target_calls': 43, 'invalid_target_calls': 62,
+-    'host_binding_intents': 43, 'host_binding_returns': 43,
+-    'fegetenv_call_intents': 315, 'fegetenv_calls_returned': 315,
+-    'fesetenv_call_intents': 105, 'fesetenv_calls_returned': 105,
++    'target_call_intents': 189, 'target_calls_returned': 189,
++    'valid_target_calls': 189, 'invalid_target_calls': 0,
++    'host_binding_intents': 189, 'host_binding_returns': 189,
++    'fegetenv_call_intents': 567, 'fegetenv_calls_returned': 567,
++    'fesetenv_call_intents': 189, 'fesetenv_calls_returned': 189,
+     'process_global_handle_acquisitions': 1,
+     'reference_head_evaluations': 0, 'fixture_constructor_calls': 0,
+     'model_calls': 0, 'training_steps': 0, 'Actor_calls': 0, 'DP_calls': 0,
+@@ -29,12 +31,15 @@
+ COMPLETE_FIELDS = {
+     'kernel_sha256', 'kernel_bytes', 'native_cases_passed', 'complete_head_batches',
+     'native_Q49_scores', 'argmax_outputs', 'safe_membership_outputs',
+-    'synthetic_inputs_only', 'checkpoint_or_quality_qualification',
++    'stored_actual_inputs_only', 'new_checkpoint_created',
+     'fenv_scope', 'source_defined_machine_emissions', 'shared_links',
+     'linker_identity_queries', 'source_defined_valid_arithmetic_counts',
+     'arithmetic_count_scope', 'exact_real_not_floating_Actor_equivalence',
++    'unsafe_groups', 'unsafe_states', 'all_groups_safe', 'all_states_safe',
++    'original_negative_result_retained', 'group_action_output', 'state_action_output',
+ }
+ PAIR_FIELDS = [
++    ('original_binding_intents', 'original_binding_returns'),
+     ('target_ELF_load_intents', 'target_ELF_loads_returned'),
+     ('target_call_intents', 'target_calls_returned'),
+     ('host_binding_intents', 'host_binding_returns'),
+@@ -42,15 +47,15 @@
+     ('fesetenv_call_intents', 'fesetenv_calls_returned'),
+ ]
+ SOURCE_COUNTS = {
+-    'complete_rows': 361, 'Q49_forms': 1083,
+-    'unique_Q_input_words_prevalidated_across_valid_batches': 6321,
+-    'unique_H_input_words_prevalidated': 17689,
+-    'unique_terminal_input_words_prevalidated': 722,
+-    'Q_mantissa_decompositions_for_products': 53067,
+-    'H_mantissa_decompositions_for_products': 53067,
+-    'terminal_mantissa_decompositions': 722,
+-    'exact_integer_products': 53067, 'u64_small_multiplications': 106134,
+-    'wide_limb_iterations': 1183358, 'legal_comparisons': 818,
++    'complete_rows': 48139, 'Q49_forms': 144417,
++    'unique_Q_input_words_prevalidated_across_valid_batches': 27783,
++    'unique_H_input_words_prevalidated': 2358811,
++    'unique_terminal_input_words_prevalidated': 96278,
++    'Q_mantissa_decompositions_for_products': 7076433,
++    'H_mantissa_decompositions_for_products': 7076433,
++    'terminal_mantissa_decompositions': 96278,
++    'exact_integer_products': 7076433, 'u64_small_multiplications': 14152866,
++    'wide_limb_iterations': 157799642, 'legal_comparisons': 136489,
+ }
+ ARITHMETIC_SCOPE = (
+     'source-derived completed valid arithmetic; header validation-word counts are '
+@@ -101,9 +106,9 @@
+     need(worker['valid_target_calls'] + worker['invalid_target_calls'] == worker['target_call_intents'], 'case categories cover intents')
+     if passed:
+         need(all(worker[k] == v for k, v in COUNTER_LIMITS.items()), 'complete fixed counters and paired returns')
+-        exact = {'native_cases_passed': 105, 'complete_head_batches': 43,
+-                 'native_Q49_scores': 1083, 'argmax_outputs': 361, 'safe_membership_outputs': 361,
+-                 'source_defined_machine_emissions': 2, 'shared_links': 1, 'linker_identity_queries': 1}
++        exact = {'native_cases_passed': 189, 'complete_head_batches': 189,
++                 'native_Q49_scores': 144417, 'argmax_outputs': 48139, 'safe_membership_outputs': 48139,
++                 'source_defined_machine_emissions': 0, 'shared_links': 0, 'linker_identity_queries': 0}
+         for name, value in exact.items():
+             need(type(worker[name]) is int and worker[name] == value, 'fixed completed ' + name)
+         counts = worker['source_defined_valid_arithmetic_counts']
+@@ -113,8 +118,17 @@
+         need(worker['exact_real_not_floating_Actor_equivalence'] is True, 'stored-real scope')
+         need(nonnegative_integer(worker['kernel_bytes']) and 0 < worker['kernel_bytes'] <= 2 << 20, 'kernel size')
+         need(sha_word(worker['kernel_sha256']), 'kernel SHA identity')
+-        need(worker['synthetic_inputs_only'] is True and worker['checkpoint_or_quality_qualification'] is False, 'synthetic-only scope')
++        need(worker['stored_actual_inputs_only'] is True and worker['new_checkpoint_created'] is False, 'stored-input functionality, no new checkpoint')
+         need(worker['fenv_scope'] == FENV_SCOPE, 'observed FENV scope')
++        need(worker['kernel_bytes'] == 79880 and worker['kernel_sha256'] == '2f3484f01ec145cda7e24669ea41aa7721553d76e300d85c5ed9d7aec15b17dd', 'same qualified ELF')
++        need(type(worker['unsafe_groups']) is int and worker['unsafe_groups'] == 223 and type(worker['unsafe_states']) is int and worker['unsafe_states'] == 289, 'saved negative safety counts')
++        need(worker['all_groups_safe'] is False and worker['all_states_safe'] is False and worker['original_negative_result_retained'] is True, 'no safety promotion')
++        need(worker['completed_child_CPU_seconds'] == 0, 'no worker subprocess work')
++        expected_actions = [('group_action_output', 'NATIVE_GROUP_ACTIONS.u8', 48139, '91212548062ec830e575eff17d0beeb5dd9924e8c3402fbd8de7849d451cb17f'), ('state_action_output', 'NATIVE_STATE_ACTIONS.u8', 76984, '1defb8c6dbd2517814b537d72f6536e583ffc991b87b9e3dd149721c6c80312d')]
++        for role, path, size, digest in expected_actions:
++            item = worker[role]
++            need(type(item) is dict and set(item) == {'path', 'bytes', 'sha256'} and item['path'] == path and type(item['bytes']) is int and item['bytes'] == size and item['sha256'] == digest, 'whole original action identity')
++
+     return worker
+ 
+ def read_worker_terminal(path, expected_protocol_sha256):
+@@ -139,4 +153,4 @@
+         and terminal['result_parse_error'] is None and type(returncode) is int and returncode == 0
+         and finite_nonnegative(observed_cpu) and observed_cpu <= 30
+         and finite_nonnegative(terminal['worker_CPU_seconds']) and terminal['worker_CPU_seconds'] <= 30
+-        and finite_nonnegative(group_wall) and group_wall <= 45)
++        and finite_nonnegative(group_wall) and group_wall <= 120)

@@ -1,0 +1,164 @@
+--- native105/launch_once.py
++++ n2interop/launch_once.py
+@@ -1,4 +1,4 @@
+-"""Create-only launcher for one reviewed 105-call exact Q147/H49 functional gate.
++"""Create-only launcher for one reviewed 189-call saved-N2 exact-head interoperability gate.
+ 
+ The group CPU watchdog is sampled, not a kernel cumulative CPU quota.  A pass
+ also requires final observed group CPU <= 30 s.  RLIMIT_CPU and RLIMIT_AS are
+@@ -22,7 +22,8 @@
+ sys.dont_write_bytecode = True
+ sys.path.insert(0, str(ROOT))
+ from io_support import canonical, need, parse, pin_read, sha, stable_read, write_new
+-from terminal_validation_v2 import read_worker_terminal, terminal_admissible
++from binding_check import immutable_check
++from terminal_validation import read_worker_terminal, terminal_admissible
+ 
+ 
+ def save(root, name, value):
+@@ -38,18 +39,6 @@
+         os.fsync(stream.fileno())
+ 
+ 
+-def immutable_check(p):
+-    for pin in p["driver_files"]:
+-        pin_read(ROOT, pin)
+-    for pin in p["source_files"]:
+-        pin_read(ROOT / "source", pin)
+-    for pin in p["compiler_files"]:
+-        pin_read(Path(p["compiler_root"]), pin)
+-    for pin in p["input_files"]:
+-        pin_read(Path(p["input_root"]), pin)
+-    for name, pin in p["host_files"].items():
+-        value = stable_read(pin["path"], 32 << 20)
+-        need((len(value), sha(value)) == (pin["bytes"], pin["sha256"]), "host " + name)
+ 
+ 
+ def proc_snapshot():
+@@ -160,7 +149,7 @@
+     need(output.is_absolute() and output.resolve() == output, "absolute canonical run root")
+     output.mkdir(mode=0o700, exist_ok=False)
+     save(output, "CLAIM.json", {
+-        "schema": "hepta-q147-exact-head-one-shot-claim-v1",
++        "schema": "hepta-n2-exact-head-interop-one-shot-claim-v1",
+         "expected_protocol_sha256": protocol_sha256,
+         "argv": sys.argv, "pid": os.getpid(),
+         "started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+@@ -180,10 +169,10 @@
+     child_finished_at = None
+     hz = os.sysconf("SC_CLK_TCK")
+     try:
+-        raw = stable_read(protocol_path, 131072)
++        raw = stable_read(protocol_path, 1 << 20)
+         need(sha(raw) == protocol_sha256, "frozen protocol SHA")
+         p = parse(raw)
+-        need(p["execution_key"] == "wsp-exact-q147-h49-native-functional-20261221-4f65-v1", "one execution key")
++        need(p["execution_key"] == "wsp4f65-n2-saved-exact-head-native-interop-20261221-v1", "one execution key")
+         need(str(ROOT) == p["preparation_root"] and str(output) == p["execution_root"], "frozen roots")
+         need(Path(protocol_path) == ROOT / "PROTOCOL_FROZEN.json", "protocol location")
+         need(platform.system() == "Linux" and platform.machine() == "x86_64"
+@@ -194,12 +183,12 @@
+         need(p["cpu"] in os.sched_getaffinity(0), "frozen CPU available")
+         need(not any(name.startswith("HEPTA_HIA_") for name in os.environ), "no compiler owner override")
+         immutable_check(p)
+-        free_bytes = os.statvfs(ROOT).f_bavail * os.statvfs(ROOT).f_frsize
+-        need(free_bytes >= 32 << 20, "32MiB workspace floor")
++        free_bytes = os.statvfs(output.parent).f_bavail * os.statvfs(output.parent).f_frsize
++        need(free_bytes >= 512 << 20, "512MiB tmp evidence floor")
+         request_raw = stable_read(ROOT / "REQUEST_FROZEN.json", 16384)
+         request = parse(request_raw)
+         expected_argv = [
+-            p["host_files"]["timeout"]["path"], "--signal=KILL", "55s",
++            p["host_files"]["timeout"]["path"], "--signal=KILL", "130s",
+             p["host_files"]["python"]["path"], "-I", "-S", str(ROOT / "launch_once.py"),
+             str(ROOT / "PROTOCOL_FROZEN.json"), protocol_sha256, str(output),
+         ]
+@@ -223,14 +212,14 @@
+         # the one child to set its reviewed limits, then the parent lowers its own.
+         resource.setrlimit(resource.RLIMIT_CPU, (10, 30))
+         resource.setrlimit(resource.RLIMIT_AS, (256 << 20, 1 << 30))
+-        resource.setrlimit(resource.RLIMIT_FSIZE, (8 << 20, 8 << 20))
++        resource.setrlimit(resource.RLIMIT_FSIZE, (1 << 20, 1 << 20))
+         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+         stdout_fd = os.open(output / "worker.stdout", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+         stderr_fd = os.open(output / "worker.stderr", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+         parent_pid = os.getpid()
+         child_argv = [
+             p["host_files"]["python"]["path"], "-I", "-S",
+-            str(ROOT / "qualify_head.py"),
++            str(ROOT / "worker_once.py"),
+             str(ROOT / "PROTOCOL_FROZEN.json"), protocol_sha256, str(output / "worker"),
+         ]
+         environment = {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C",
+@@ -253,7 +242,7 @@
+                 prctl.restype = ctypes.c_int
+                 if prctl(1, signal.SIGKILL, 0, 0, 0) != 0 or os.getppid() != parent_pid:
+                     os._exit(125)
+-                signal.alarm(45)
++                signal.alarm(120)
+                 null_fd = os.open("/dev/null", os.O_RDONLY)
+                 os.dup2(null_fd, 0)
+                 os.dup2(stdout_fd, 1)
+@@ -287,18 +276,18 @@
+                 append(output, {"phase": "group_sample", **sample})
+                 last_event = now
+             if stop_reason is None:
+-                if len(sample["members"]) > 2:
+-                    stop_reason = "unexpected_more_than_worker_plus_one_live_descendant"
+-                elif sample["observed_identity_count"] > 3:
+-                    stop_reason = "unexpected_more_than_worker_plus_two_linker_identities"
++                if len(sample["members"]) > 1:
++                    stop_reason = "unexpected_worker_descendant"
++                elif sample["observed_identity_count"] > 1:
++                    stop_reason = "unexpected_extra_process_identity"
+                 elif sample["sampled_CPU_seconds"] >= 30:
+                     stop_reason = "sampled_group_CPU_threshold_30s"
+-                elif now - fork_at >= 45:
+-                    stop_reason = "group_wall_deadline_45s"
++                elif now - fork_at >= 120:
++                    stop_reason = "group_wall_deadline_120s"
+                 if stop_reason is not None:
+                     append(output, {"phase": "watchdog_stop", "reason": stop_reason,
+                                     "action": kill_tree(pid, known_identities, worker_unreaped=child_status is None), **sample})
+-            if now - fork_at >= 50:
++            if now - fork_at >= 125:
+                 raise TimeoutError("five-second termination collection budget exhausted")
+             time.sleep(0.05)
+         remaining = sample_tree(pid, hz, known_identities, worker_unreaped=False)
+@@ -335,7 +324,7 @@
+         and terminal_admissible(terminal, returncode, observed_cpu, group_wall)
+     )
+     result = {
+-        "schema": "hepta.hia.q147-exact-head.launch-result.v1",
++        "schema": "hepta.hia.n2-exact-head-interop.launch-result.v1",
+         "execution_key": None if p is None else p.get("execution_key"),
+         "protocol_sha256": protocol_sha256, "passed": passed,
+         "unique_fork_started": int(pid is not None), "child_pid": pid,
+@@ -347,14 +336,14 @@
+         "sampled_RSS_sum_peak_bytes": peak_sample_rss,
+         "actual_observed_CPU_within_30s": actual_cpu_admitted,
+         "resource_scope": {
+-            "RLIMIT_CPU": "30s per process; inherited by linker children",
++            "RLIMIT_CPU": "30s worker hard CPU; no worker child process authorized",
+             "RLIMIT_AS": "1GiB per child process; not an aggregate cgroup cap",
+-            "group_CPU_watchdog": "30s sampled threshold at nominal50ms over PPID closure including cross-session linkers; snapshot and scheduling uncertainty",
++            "group_CPU_watchdog": "30s sampled threshold at nominal50ms over PPID closure; no worker subprocess authorized; snapshot and scheduling uncertainty",
+             "group_CPU_pass_condition": "worker and wait4 completed CPU observations both <=30s",
+-            "group_wall": "45s from unique fork, including link and all 105 calls",
++            "group_wall": "120s from unique fork, including all 189 calls and evidence writes",
+             "memory_peaks": "wait4/process maxima and sampled RSS sum; no cgroup peak claimed",
+             "launcher": "10s own hard CPU, 256MiB AS after fork; separate from scientific child group",
+-            "outer_timeout": "55s SIGKILL, with child/linker parent-death guards",
++            "outer_timeout": "130s SIGKILL, with worker parent-death guard",
+         },
+         "failure": failure, "stop_reason": stop_reason,
+         "worker_result_parse_error": terminal["result_parse_error"],
+@@ -376,7 +365,7 @@
+         "stored_sample_interval_seconds": 1,
+         "atomic_snapshot": False, "samples": samples,
+         "observed_pid_start_identities": [{"pid": pid, "start_ticks": start} for pid,start in sorted(known_identities)],
+-        "normal_linker_terminal_scope": "worker command receipts; empty sampled tree does not establish all unseen child terminals",
++        "worker_subprocess_scope": "No worker subprocess is authorized; empty sampled tree alone does not establish all unseen child terminals",
+     })
+     if p is not None:
+         try:
