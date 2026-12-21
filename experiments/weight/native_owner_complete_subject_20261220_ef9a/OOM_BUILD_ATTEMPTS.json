@@ -1,0 +1,111 @@
+{
+  "attempts": [
+    {
+      "attempt": 1,
+      "exit": {
+        "at_unix_ms": 1797822849337,
+        "cancelled": true,
+        "exit_code": -15,
+        "timed_out": false
+      },
+      "job_id": "1a296963319-d253-1f7b",
+      "journal_returncode": 0,
+      "last_log_lines": [
+        "   Compiling tempfile v3.27.0",
+        "   Compiling x509-parser v0.18.1",
+        "   Compiling oxc_parser v0.144.0",
+        "   Compiling serial_test v3.5.0",
+        "   Compiling flate2 v1.1.10",
+        "   Compiling rayon v1.12.0",
+        "   Compiling ignore v0.4.33",
+        "   Compiling clap v4.6.7",
+        "   Compiling regex v1.13.1",
+        "   Compiling zeroize v1.9.0",
+        "   Compiling zlib-rs v0.6.8",
+        "   Compiling subtle v2.6.1"
+      ],
+      "log_bytes": 7571,
+      "log_sha256": "27496af1ad4fbe2681e01a0f30aee6ee2fa06a0cccd9bd4b292076675909cf01",
+      "messages": [
+        {
+          "message": "Started hepta-runtime-job-1a296963319-d253-1f7b.service - Hepta Runtime job 1a296963319-d253-1f7b cac643533e389542cd03a93e297edf7e.",
+          "timestamp": "1797822758087802",
+          "unit": "init.scope"
+        },
+        {
+          "message": "hepta-runtime-job-1a296963319-d253-1f7b.service: The kernel OOM killer killed some processes in this unit.",
+          "timestamp": "1797822849333169",
+          "unit": "init.scope"
+        },
+        {
+          "message": "hepta-runtime-job-1a296963319-d253-1f7b.service: Main process exited, code=exited, status=1/FAILURE",
+          "timestamp": "1797822849347926",
+          "unit": "init.scope"
+        },
+        {
+          "message": "hepta-runtime-job-1a296963319-d253-1f7b.service: Failed with result 'oom-kill'.",
+          "timestamp": "1797822849348038",
+          "unit": "init.scope"
+        },
+        {
+          "message": "hepta-runtime-job-1a296963319-d253-1f7b.service: Consumed 1min 29.466s CPU time over 1min 31.260s wall clock time, 2G memory peak.",
+          "timestamp": "1797822849348295",
+          "unit": "init.scope"
+        }
+      ],
+      "result_exists": false,
+      "stderr": ""
+    },
+    {
+      "attempt": 2,
+      "exit": {
+        "at_unix_ms": 1797823052368,
+        "cancelled": true,
+        "exit_code": -15,
+        "timed_out": false
+      },
+      "job_id": "1a2969a69da-d253-1fc2",
+      "journal_returncode": 0,
+      "last_log_lines": [
+        "   Compiling hepta-runtime v0.1.0 (<isolated-root>/native-owner-b87-checkout)"
+      ],
+      "log_bytes": 98,
+      "log_sha256": "8f8bcf2b912b925fc70b71c3ee335c76f00bc39c5c52c4c3b1ec4f9bb5c3b5de",
+      "messages": [
+        {
+          "message": "Started hepta-runtime-job-1a2969a69da-d253-1fc2.service - Hepta Runtime job 1a2969a69da-d253-1fc2 5181864ecab5210f5e3c7219a286dea3.",
+          "timestamp": "1797823032188456",
+          "unit": "init.scope"
+        },
+        {
+          "message": "hepta-runtime-job-1a2969a69da-d253-1fc2.service: The kernel OOM killer killed some processes in this unit.",
+          "timestamp": "1797823052318971",
+          "unit": "init.scope"
+        },
+        {
+          "message": "hepta-runtime-job-1a2969a69da-d253-1fc2.service: Main process exited, code=exited, status=1/FAILURE",
+          "timestamp": "1797823052379812",
+          "unit": "init.scope"
+        },
+        {
+          "message": "hepta-runtime-job-1a2969a69da-d253-1fc2.service: Failed with result 'oom-kill'.",
+          "timestamp": "1797823052379960",
+          "unit": "init.scope"
+        },
+        {
+          "message": "hepta-runtime-job-1a2969a69da-d253-1fc2.service: Consumed 19.621s CPU time over 20.191s wall clock time, 2G memory peak.",
+          "timestamp": "1797823052380206",
+          "unit": "init.scope"
+        }
+      ],
+      "result_exists": false,
+      "stderr": ""
+    }
+  ],
+  "diagnosis": "Both 2-GiB units hit the kernel OOM killer; operator surface reported cancelled/-15/non-timeout.",
+  "next_attempt_memory_max_bytes": 4294967296,
+  "other_limits_unchanged": true,
+  "rust_source_changed": false,
+  "schema": "hepta.native-owner-build-resource-failures.v1",
+  "scope": "compilation only; selected archived-owner test never started"
+}
