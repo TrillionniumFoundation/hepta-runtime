@@ -53,20 +53,35 @@ fn response() -> Value {
 }
 
 #[test]
-fn default_catalog_has_only_the_three_reviewed_core_equivalence_result_deltas() {
+fn default_catalog_has_only_the_reviewed_input_and_core_equivalence_result_deltas() {
 	assert_eq!(RETAINED_EBE_BYTES.len(), 440719);
 	assert_eq!(sha256(RETAINED_EBE_BYTES), RETAINED_EBE_SHA256);
 	let previous: Value = serde_json::from_slice(RETAINED_EBE_BYTES).unwrap();
-	// This delta predates the owned-slot extension, whose exact default prefix is
-	// checked by weight_owned_extension_retains_every_default_tool_schema.
-	let mut restored: Value =
-		serde_json::from_slice(include_bytes!("hia_tool_catalog.json")).unwrap();
+	// Pin the reviewed complete-object verify input representation before
+	// restoring that one input and checking the original three result deltas.
+	let default = include_bytes!("hia_tool_catalog.json");
+	assert_eq!(default.len(), 474385);
+	assert_eq!(
+		sha256(default),
+		"b62a112d2a6fb258b6b7ae46a1364ca67a037e9bdaf4718eebdee5a338db12cf"
+	);
+	assert_eq!(sha256(RETAINED_DEFAULT_BYTES), RETAINED_DEFAULT_SHA256);
+	let retained_default: Value = serde_json::from_slice(RETAINED_DEFAULT_BYTES).unwrap();
+	let retained_verify_input = retained_default["tools"]
+		.as_array()
+		.unwrap()
+		.iter()
+		.find(|tool| tool["name"] == "hia_verify")
+		.unwrap()["inputSchema"]
+		.clone();
+	let mut restored: Value = serde_json::from_slice(default).unwrap();
 	let verify = restored["tools"]
 		.as_array_mut()
 		.unwrap()
 		.iter_mut()
 		.find(|tool| tool["name"] == "hia_verify")
 		.unwrap();
+	verify["inputSchema"] = retained_verify_input;
 	for path in CHECK_PATHS {
 		let item = verify.pointer_mut(path).unwrap();
 		assert_eq!(item.as_object_mut().unwrap().remove("allOf"), Some(guard()));

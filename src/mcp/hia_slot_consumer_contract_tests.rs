@@ -52,9 +52,9 @@ fn slot_consumer_current_and_historical_build_families_remain_closed() {
 #[cfg(not(hia_c703_native_contract))]
 #[test]
 fn slot_consumer_catalog_preserves_all_prior_bytes_and_abi_tool_order() {
-	// This new build profile extends the exact current default catalogue. The
-	// older EBE catalogue keeps its separate observation-only tests below.
-	let default = include_bytes!("hia_tool_catalog.json");
+	// This build profile extends the exact retained 6b6800 default catalogue.
+	// The current default has a separately reviewed verify input representation.
+	let default = include_bytes!("hia_tool_catalog_retained_6b6800_v1.json");
 	assert_eq!(default.len(), 451039);
 	assert_eq!(
 		sha256(default),
