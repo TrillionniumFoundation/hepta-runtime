@@ -1,0 +1,46 @@
+--- attempt1/run_once.py
++++ attempt2/run_once.py
+@@ -5,7 +5,7 @@
+ import hashlib,json,os,resource,signal,stat,subprocess,sys,time,traceback
+ 
+ HERE=Path(__file__).resolve().parent
+-ENVELOPE_SHA256="6c74d09300ddd105acedaf083757b7a7f047a2e5a43ff9f049c69d9c2c6d9505"
++ENVELOPE_SHA256="8faf0b09033189c9570b99d0eced8e972298a37de17d9f6e543faef8a12e37fa"
+ START,CPU0=time.monotonic(),time.process_time()
+ CHILD=None
+ WAIT_STATUS=None
+@@ -73,6 +73,23 @@
+         checked({"path":str(root/i["name"]),"bytes":i["bytes"],"sha256":i["sha256"]},private=True)
+ 
+ def sources_and_runtime(e):
++    need(e["attempt_number"]==2 and e["prior_attempt_scientific_child_launches"]==0,
++         "explicit second preflight after zero-child failure")
++    prior=e["prior_failed_attempt"]
++    need(len(prior["files"])==7,"complete preserved first-attempt prefix")
++    for item in prior["files"].values():checked(item,65536,private=True)
++    before=json.loads(checked(prior["process"],65536,private=True))
++    need(before["scientific_key"]==e["scientific_key"] and before["parent_exit_code"]==2
++         and before["subprocess_launch_attempts"]==before["scientific_child_launches"]==0
++         and before["Popen_returned"] is False and before["child_pid"] is None
++         and before["error"]=="private original owner","old failure happened before any child")
++    tool=json.loads(checked(prior["external_tool"],65536,private=True))
++    terminal=json.loads(tool["dispatch"]["output"])
++    need(tool["dispatch"]["exit_code"]==2 and terminal["receipt"]==
++         {k:prior["process"][k] for k in ("bytes","sha256")},
++         "original external failure binds exact first-attempt receipt")
++    checked(prior["launcher"],65536,private=True);checked(prior["envelope"],65536,private=True)
++    checked(e["privacy_reconciliation"],65536,private=True)
+     checked(e["entry"],262144);raw=checked(e["protocol"],65536)
+     for i in e["runtime_file_pins"]:checked(i,32<<20,single_link=False)
+     m=json.loads(checked(e["metadata_result"],65536))
+@@ -199,6 +216,10 @@
+         exec(compile(recovery_source,e["recovery_helper"]["path"],"exec"),recovery)
+         result["completed_historical_run_and_duplicate_cost"]=recovery["admit_template"](e,checked)
+         result["new_execution_is_reproduction"]=True
++        result["attempt_number"]=2
++        result["prior_zero_child_failure"]={k:e["prior_failed_attempt"][k] for k in
++            ("process","external_tool","parent_CPU_seconds","whole_wrapper_wall_seconds",
++             "scientific_child_launches","native_calls","old_claim_and_failure_preserved")}
+         result["historical_numerical_template_key"]=e["payload_scientific_key"]
+         result["old_raw_artifact_recovery_claimed"]=False
+         inputs(e);sources_and_runtime(e);cpu=e["selected_cpu"]

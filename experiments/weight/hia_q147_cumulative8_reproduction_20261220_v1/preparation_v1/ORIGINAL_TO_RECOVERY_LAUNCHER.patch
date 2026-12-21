@@ -1,0 +1,90 @@
+--- original/run_once.py
++++ recovery_reproduction/run_once.py
+@@ -1,11 +1,11 @@
+-"""One local carrier for the frozen Q147 cumulative8 continuation; no scientific imports.
++"""New explicitly duplicated cumulative8 recovery reproduction; no scientific imports.
+ One private child, original streams, exact wait4, bounded retained files.
+ """
+ from pathlib import Path
+ import hashlib,json,os,resource,signal,stat,subprocess,sys,time,traceback
+ 
+ HERE=Path(__file__).resolve().parent
+-ENVELOPE_SHA256="0dd70444559adbb7422a9e062567a843d17dea2988a5aa3f5e253f93199cec0a"
++ENVELOPE_SHA256="6c74d09300ddd105acedaf083757b7a7f047a2e5a43ff9f049c69d9c2c6d9505"
+ START,CPU0=time.monotonic(),time.process_time()
+ CHILD=None
+ WAIT_STATUS=None
+@@ -82,7 +82,7 @@
+          and a["lossless_native_row_metadata_admission_passed"] is True
+          and a["complete_shared_compilation_succeeded"] is True,"actual metadata gate, never rerun")
+     p=json.loads(raw)
+-    need(p["scientific_key"]==e["scientific_key"] and p["target_calls"]==189 and p["sweeps"]==8
++    need(p["scientific_key"]==e["payload_scientific_key"] and p["target_calls"]==189 and p["sweeps"]==8
+          and p["new_sweeps"]==7 and p["inherited_sweeps"]==1
+          and p["rows"]==13459 and p["dimension"]==147
+          and p["execution_venue"]=="current_session_local_private_process"
+@@ -158,10 +158,11 @@
+     envelope_raw=read_regular(HERE/"LOCAL_ENVELOPE_FROZEN.json",65536)
+     need(sha(envelope_raw)==ENVELOPE_SHA256,"actual frozen local envelope")
+     e=json.loads(envelope_raw)
+-    need(e["schema"]=="hepta.q147.native-continuation.local-envelope.v1"
+-         and e["scientific_key"]=="wsp601614-q147-native-cumulative8-continuation-20261220-v1"
++    need(e["schema"]=="hepta.q147.native-cumulative8.recovery-envelope.v1"
++         and e["scientific_key"]=="wsp601614-q147-native-cumulative8-recovery-reproduction-20261220-v1"
+          and e["maximum_scientific_child_launches"]==1 and e["automatic_retry"] is False
+          and e["official_cloud_attestation_claimed"] is False,"one local owning identity")
++    need(not Path(e["original_actual_root"]).exists(),"old actual root reappeared: stop for read-only recovery")
+     claim,root=Path(e["claim_root"]),Path(e["execution_root"])
+     need(claim.is_absolute() and root.is_absolute() and claim.parent.resolve()==claim.parent
+          and root.parent.resolve()==root.parent and not claim.exists() and not root.exists(),
+@@ -189,9 +190,17 @@
+         "metadata_gate_reexecuted":False,"scientific_success_inferred_from_presence":False,
+         "automatic_retry":False,"native_quality_or_deployment_admission":False}
+     code,launch_time=2,None
++    recovery=None
+     try:
+         need(sys.flags.isolated==1 and str(Path(sys.executable).resolve())==e["python"],"fixed isolated interpreter")
+         need(not any(n in sys.modules for n in ("numpy","run_native_q147_continuation","native_multisweep")),"parent import isolation")
++        recovery_source=checked(e["recovery_helper"],65536,private=True)
++        recovery={"__name__":"frozen_recovery_bytes","__file__":e["recovery_helper"]["path"]}
++        exec(compile(recovery_source,e["recovery_helper"]["path"],"exec"),recovery)
++        result["completed_historical_run_and_duplicate_cost"]=recovery["admit_template"](e,checked)
++        result["new_execution_is_reproduction"]=True
++        result["historical_numerical_template_key"]=e["payload_scientific_key"]
++        result["old_raw_artifact_recovery_claimed"]=False
+         inputs(e);sources_and_runtime(e);cpu=e["selected_cpu"]
+         need(cpu in os.sched_getaffinity(0),"same selected available CPU")
+         write(work/"local-input-bytes.json",{"schema":"hepta.local-input-bytes.v1",
+@@ -229,7 +238,7 @@
+             result["worker_evidence_complete"]=actual.get("evidence_complete") is True
+             result["worker_resource_gate_passed"]=actual.get("resource_gate_passed") is True
+             if CHILD.returncode==0 and not result["child_timed_out"]:
+-                need(actual["scientific_key"]==e["scientific_key"] and actual["exit_code"]==0
++                need(actual["scientific_key"]==e["payload_scientific_key"] and actual["exit_code"]==0
+                      and actual["scientific_steps_completed"] is True and result["worker_execution_completed"]
+                      and result["worker_evidence_complete"] and result["worker_resource_gate_passed"]
+                      and actual["native_counts"]["target_call_intents"]==189
+@@ -271,12 +280,23 @@
+                 {"schema":"hepta.local-native-retained-artifacts.v1","files":files,"total_bytes":total,
+                  "official_provider_manifest":False,"presence_is_not_scientific_success":True})
+             if not result["all17_declared_artifacts_present"]:code=2
++            if code==0:
++                result["reproduction_byte_comparison"]=recovery["verify_collected_outputs"](
++                    e,work,checked,read_regular,write)
++                extra=result["reproduction_byte_comparison"]["additional_recovery_file_bytes"]
++                need(extra<=e["additional_recovery_output_cap_bytes"]
++                     and total+extra<=e["artifact_total_cap_bytes"],"all new collection bytes bounded")
++                result["retained_reproduction_artifact_bytes"]=total+extra
++                if not result["reproduction_byte_comparison"]["byte_identity_passed"]:code=2
+         except BaseException as error:
+             result["collection_error"]={"type":type(error).__name__,"message":str(error)};code=2
+         for name in ("stdout.log","stderr.log"):
+             path=control/name
+             if path.exists():
+                 raw=read_regular(path,4<<20,private=True);result[name]={"bytes":len(raw),"sha256":sha(raw)}
++        if time.process_time()-CPU0>10 or time.monotonic()-START>75:
++            result["parent_final_resource_gate_passed"]=False;code=2
++        else:result["parent_final_resource_gate_passed"]=True
+         result.update(parent_exit_code=code,parent_CPU_seconds=time.process_time()-CPU0,
+             whole_wrapper_wall_seconds=time.monotonic()-START,parent_resources_after=usage(resource.getrusage(resource.RUSAGE_SELF)),
+             outer_process_wait4_not_claimed=True,posterior_feasibility_not_used_to_fabricate_execution_success=True)
