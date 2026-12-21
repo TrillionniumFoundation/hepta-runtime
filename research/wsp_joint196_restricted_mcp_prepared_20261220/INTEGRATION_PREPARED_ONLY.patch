@@ -1,0 +1,843 @@
+--- a/src/mcp/mod.rs
++++ b/src/mcp/mod.rs
+@@ -82,6 +82,8 @@
+ pub mod weight_gzip_tools;
+ pub mod weight_joint196_linear;
+ pub mod weight_joint196_plan;
++mod weight_joint196_registry;
++pub mod weight_joint196_tools;
+ pub mod weight_native;
+ pub mod weight_norm;
+ pub mod weight_reachability;
+--- a/src/mcp/server.rs
++++ b/src/mcp/server.rs
+@@ -312,6 +312,10 @@
+ 	"weight_gzip_f64_subject",
+ 	"weight_gzip_f64_validate",
+ 	"weight_gzip_f64_restore",
++	"weight_joint196_catalog",
++	"weight_joint196_prepare",
++	"weight_joint196_check_linear",
++	"weight_joint196_prepare_inverse",
+ 	"weight_linear_forward",
+ 	"weight_guarded_linear_patch",
+ 	"weight_linear_ridge_plan",
+@@ -2989,6 +2993,55 @@
+ 			.map_err(|e| e.to_string())
+ 	}
+ 
++
++	#[tool(
++		title = "Inspect Registered Joint196 Semantics",
++		annotations(read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false),
++		description = "Read the fixed Joint196 semantic catalog and operator-approved plan keys. No caller evidence, file paths or execution configuration. This is a manually verified checkpoint-family catalog, not automatic circuit discovery. Research only; no weights, model, HIA or production action."
++	)]
++	async fn weight_joint196_catalog(
++		&self,
++		Parameters(params): Parameters<super::weight_joint196_tools::CatalogParams>,
++	) -> Result<String, String> {
++		super::weight_joint196_tools::catalog(params).await.map_err(|e| e.to_string())
++	}
++
++	#[tool(
++		title = "Prepare an Operator-Registered Joint196 Plan",
++		annotations(read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false),
++		description = "Read one complete operator-pinned plan, saved value result and terminal. Reuse the original host Joint196 prepare function to bind literal Q147 edits with protected Belief49 and create the original gzip owner PatchRequest. Callers can only choose a registered key and assert the registry revision. No solve, patch, fresh quality or global promotion."
++	)]
++	async fn weight_joint196_prepare(
++		&self,
++		Parameters(params): Parameters<super::weight_joint196_tools::PrepareParams>,
++	) -> Result<String, String> {
++		super::weight_joint196_tools::prepare(params).await.map_err(|e| e.to_string())
++	}
++
++	#[tool(
++		title = "Check a Registered Joint196 Linear Batch",
++		annotations(read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false),
++		description = "Use the existing exact host BigInt checker for one operator-registered batch of at most256 linear comparison rows and the registered candidate Q147. Bind the exact row file, original compiler/manifest origin and span. Does not check whole-design completeness, Belief trust, quadratic parent radius, native arithmetic or value quality. No tolerance override or caller-supplied rows."
++	)]
++	async fn weight_joint196_check_linear(
++		&self,
++		Parameters(params): Parameters<super::weight_joint196_tools::LinearParams>,
++	) -> Result<String, String> {
++		super::weight_joint196_tools::check_linear(params).await.map_err(|e| e.to_string())
++	}
++
++	#[tool(
++		title = "Prepare the Original Joint196 Owner Inverse",
++		annotations(read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false),
++		description = "Bind an operator-pinned original owner subject to the same registered plan and compare it with the existing owner read-only evaluation_subject. Return the existing RestoreRequest without executing it. No caller owner subject, artifact id, file path, native call or mutation. The original owner retains publication, failure recovery and unknown-completion fencing."
++	)]
++	async fn weight_joint196_prepare_inverse(
++		&self,
++		Parameters(params): Parameters<super::weight_joint196_tools::InverseParams>,
++	) -> Result<String, String> {
++		super::weight_joint196_tools::prepare_inverse(params).await.map_err(|e| e.to_string())
++	}
++
+ 	#[tool(
+ 		title = "Compute Native Support for a Weight Cohort",
+ 		annotations(
+@@ -4209,6 +4262,8 @@
+ 		let visible = known.is_some()
+ 			&& (!super::weight_gzip_tools::TOOLS.contains(&request.name.as_ref())
+ 				|| super::weight_gzip_tools::enabled())
++			&& (!super::weight_joint196_tools::TOOLS.contains(&request.name.as_ref())
++				|| super::weight_joint196_tools::enabled())
+ 			&& (!request.name.starts_with("hia_")
+ 				|| (hia_contract::TOOLS.contains(&request.name.as_ref())
+ 					&& runtime::config::maybe_runtime_config()
+@@ -4398,6 +4453,8 @@
+ 			.list_all()
+ 			.into_iter()
+ 			.filter(|tool| {
++				if super::weight_joint196_tools::TOOLS.contains(&tool.name.as_ref())
++					&& !super::weight_joint196_tools::enabled() { return false; }
+ 				if super::weight_gzip_tools::TOOLS.contains(&tool.name.as_ref())
+ 					&& !super::weight_gzip_tools::enabled()
+ 				{
+@@ -4956,3 +5013,7 @@
+ }
+ 
+ // ── Server implementation ───────────────────────────────────────────────────────
++
++#[cfg(test)]
++#[path = "server_joint196_tools_tests.rs"]
++mod server_joint196_tools_tests;
+--- a/src/mcp/runtime/config.rs
++++ b/src/mcp/runtime/config.rs
+@@ -139,6 +139,9 @@
+ 	/// Opt-in research route to the original literal-F64 gzip owner. Fixed by operator only.
+ 	#[serde(default, skip_serializing_if = "Option::is_none")]
+ 	pub weight_gzip_f64_hia: Option<crate::mcp::weight_gzip_tools::Installation>,
++	/// Fixed operator registry for host Joint196 preparation; absent disables these read-only research tools.
++	#[serde(default, skip_serializing_if = "Option::is_none")]
++	pub weight_joint196_planner: Option<crate::mcp::weight_joint196_tools::Installation>,
+ }
+ 
+ // The installed value has no mutable accessor or interior-mutable policy fields.
+@@ -324,6 +327,12 @@
+ 		}
+ 		if let Some(installation) = &self.weight_gzip_f64_hia {
+ 			installation.validate()?;
++		}
++		if let Some(installation) = &self.weight_joint196_planner {
++			installation.validate()?;
++			if self.weight_gzip_f64_hia.is_none() {
++				bail!("Joint196 research planner requires the original fixed gzip owner installation");
++			}
+ 		}
+ 		Ok(())
+ 	}
+--- /dev/null
++++ b/src/mcp/weight_joint196_registry.rs
+@@ -0,0 +1,260 @@
++// Copyright 2026 TrillionniumFoundation
++// SPDX-License-Identifier: Apache-2.0
++//! Operator-pinned registry for the already-qualified Joint196 host planner.
++//! These types are not MCP parameters. No tool can register or alter evidence.
++
++use anyhow::{bail, Context, Result};
++use serde::{Deserialize, Serialize};
++use sha2::{Digest, Sha256};
++use std::collections::BTreeSet;
++use std::path::{Component, Path, PathBuf};
++
++use super::weight_joint196_plan::{self as plan, ApprovedEvidence, PlanParams, PreparedPlan, RowFamily};
++use super::weight_joint196_linear::{self as linear, BatchReceipt, LinearRow};
++
++pub(crate) const REGISTRY_CAP: u64 = 4 * 1024 * 1024;
++pub(crate) const PLAN_CAP: u64 = 128 * 1024;
++pub(crate) const RESULT_CAP: u64 = 16 * 1024 * 1024;
++pub(crate) const TERMINAL_CAP: u64 = 128 * 1024;
++pub(crate) const ROWS_CAP: u64 = 4 * 1024 * 1024;
++pub(crate) const SUBJECT_CAP: u64 = 65536;
++
++pub(crate) fn sha(raw: &[u8]) -> String {
++    Sha256::digest(raw).iter().map(|byte| format!("{byte:02x}")).collect()
++}
++pub(crate) fn digest(value: &str) -> Result<()> {
++    if value.len() != 64 || !value.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)) {
++        bail!("canonical lowercase SHA256 required");
++    }
++    Ok(())
++}
++pub(crate) fn key(value: &str) -> Result<()> {
++    if value.is_empty() || value.len() > 96
++        || !value.bytes().all(|c| c.is_ascii_alphanumeric() || b"_.-".contains(&c)) {
++        bail!("bounded registry key required");
++    }
++    Ok(())
++}
++pub(crate) fn absolute(path: &Path) -> Result<()> {
++    let text = path.to_str().context("operator path must be UTF-8")?;
++    if !path.is_absolute() || text.len() > 4096 || text.contains(['\0', '\r', '\n'])
++        || path.components().any(|c| matches!(c, Component::ParentDir)) {
++        bail!("bounded absolute operator path without traversal required");
++    }
++    Ok(())
++}
++
++#[derive(Clone, Debug, Deserialize, Serialize)]
++#[serde(deny_unknown_fields)]
++pub(crate) struct FilePin {
++    pub path: PathBuf,
++    pub bytes: u64,
++    pub sha256: String,
++}
++impl FilePin {
++    fn validate(&self, cap: u64) -> Result<()> {
++        absolute(&self.path)?;
++        digest(&self.sha256)?;
++        if self.bytes == 0 || self.bytes > cap { bail!("registered file size exceeds fixed role cap"); }
++        Ok(())
++    }
++    pub(crate) async fn read(&self, roots: &[PathBuf], cap: u64) -> Result<Vec<u8>> {
++        self.validate(cap)?;
++        // Reuse descriptor-relative roots, no-symlink checks and original
++        // same-open-fd metadata checks. Hash pins bind captured bytes.
++        let raw = super::rea_files::read_private_bounded(&self.path, roots, cap).await?;
++        if raw.len() as u64 != self.bytes || sha(&raw) != self.sha256 {
++            bail!("operator-registered file bytes changed");
++        }
++        Ok(raw)
++    }
++}
++
++/// Deserializable only as part of the fixed operator registry, never as a
++/// JsonSchema tool parameter. The original ApprovedEvidence is not modified.
++#[derive(Clone, Debug, Deserialize, Serialize)]
++#[serde(deny_unknown_fields)]
++pub(crate) struct EvidenceRecord {
++    pub key: String,
++    pub result_sha256: String,
++    pub source_baseline_sha256: String,
++    pub target_candidate_sha256: String,
++    pub design_sha256: String,
++    pub fixed_upstream_sha256: String,
++    pub fixed_belief_sha256: String,
++    pub evaluator_sha256: String,
++    pub owner_terminal_sha256: String,
++    pub record_scope: String,
++    pub evaluated_world_manifest_sha256: String,
++    pub transition_law_contract_sha256: String,
++    pub evaluated_worlds: u64,
++    pub evaluated_states: u64,
++    pub exposed_finite_design_only: bool,
++}
++impl EvidenceRecord {
++    fn approved(&self) -> ApprovedEvidence {
++        ApprovedEvidence {
++            key: self.key.clone(), result_sha256: self.result_sha256.clone(),
++            source_baseline_sha256: self.source_baseline_sha256.clone(),
++            target_candidate_sha256: self.target_candidate_sha256.clone(),
++            design_sha256: self.design_sha256.clone(),
++            fixed_upstream_sha256: self.fixed_upstream_sha256.clone(),
++            fixed_belief_sha256: self.fixed_belief_sha256.clone(),
++            evaluator_sha256: self.evaluator_sha256.clone(),
++            owner_terminal_sha256: self.owner_terminal_sha256.clone(),
++            record_scope: self.record_scope.clone(),
++            evaluated_world_manifest_sha256: self.evaluated_world_manifest_sha256.clone(),
++            transition_law_contract_sha256: self.transition_law_contract_sha256.clone(),
++            evaluated_worlds: self.evaluated_worlds, evaluated_states: self.evaluated_states,
++            exposed_finite_design_only: self.exposed_finite_design_only,
++        }
++    }
++}
++
++#[derive(Clone, Debug, Deserialize, Serialize)]
++#[serde(deny_unknown_fields)]
++pub(crate) struct LinearRegistration {
++    pub batch_key: String,
++    pub file: FilePin,
++    pub family: RowFamily,
++    pub family_manifest_sha256: String,
++    pub compiler_sha256: String,
++    pub arithmetic_contract_sha256: String,
++    pub first_row: u64,
++    pub rows: u64,
++}
++
++#[derive(Clone, Debug, Deserialize, Serialize)]
++#[serde(deny_unknown_fields)]
++pub(crate) struct PlanRegistration {
++    pub plan_key: String,
++    pub request: FilePin,
++    pub expected_plan_sha256: String,
++    pub saved_result: FilePin,
++    pub owner_terminal: FilePin,
++    pub evidence: EvidenceRecord,
++    pub linear_batches: Vec<LinearRegistration>,
++    /// Exact original owner subject already reviewed and pinned by operator.
++    /// Absence disables inverse preparation for this entry.
++    pub original_owner_subject: Option<FilePin>,
++}
++
++#[derive(Clone, Debug, Deserialize, Serialize)]
++#[serde(deny_unknown_fields)]
++pub(crate) struct Registry {
++    pub schema: String,
++    pub registry_id: String,
++    pub production_enabled: bool,
++    pub quality_admission: bool,
++    pub entries: Vec<PlanRegistration>,
++}
++impl Registry {
++    pub(crate) fn parse(raw: &[u8]) -> Result<Self> {
++        if raw.is_empty() || raw.len() as u64 > REGISTRY_CAP { bail!("bounded registry required"); }
++        let registry: Self = serde_json::from_slice(raw)?;
++        registry.validate()?;
++        Ok(registry)
++    }
++    fn validate(&self) -> Result<()> {
++        if self.schema != "hepta.weight.joint196.operator-registry.research.v1"
++            || self.production_enabled || self.quality_admission
++            || self.entries.is_empty() || self.entries.len() > 8 {
++            bail!("nonempty research-only registry with no quality admission required");
++        }
++        key(&self.registry_id)?;
++        let mut keys = BTreeSet::new();
++        let mut total_batches = 0usize;
++        for entry in &self.entries {
++            key(&entry.plan_key)?;
++            if !keys.insert(&entry.plan_key) { bail!("duplicate registry plan key"); }
++            digest(&entry.expected_plan_sha256)?;
++            entry.request.validate(PLAN_CAP)?;
++            entry.saved_result.validate(RESULT_CAP)?;
++            entry.owner_terminal.validate(TERMINAL_CAP)?;
++            if entry.saved_result.sha256 != entry.evidence.result_sha256
++                || entry.owner_terminal.sha256 != entry.evidence.owner_terminal_sha256
++                || !entry.evidence.exposed_finite_design_only {
++                bail!("approved evidence must bind retained result/terminal and exposed design only");
++            }
++            if let Some(subject) = &entry.original_owner_subject { subject.validate(SUBJECT_CAP)?; }
++            if entry.linear_batches.len() > 256 { bail!("too many batches for one plan"); }
++            total_batches += entry.linear_batches.len();
++            if total_batches > 1024 { bail!("bounded total registry batches required"); }
++            let mut batches = BTreeSet::new();
++            for batch in &entry.linear_batches {
++                key(&batch.batch_key)?;
++                if !batches.insert(&batch.batch_key) { bail!("duplicate registered batch key"); }
++                batch.file.validate(ROWS_CAP)?;
++                for pin in [&batch.family_manifest_sha256, &batch.compiler_sha256,
++                    &batch.arithmetic_contract_sha256] { digest(pin)?; }
++                if batch.rows == 0 || batch.rows > 256 || batch.first_row.checked_add(batch.rows).is_none() {
++                    bail!("bounded nonempty registered row span required");
++                }
++            }
++        }
++        Ok(())
++    }
++    pub(crate) fn entry(&self, requested_key: &str) -> Result<PlanRegistration> {
++        key(requested_key)?;
++        self.entries.iter().find(|p| p.plan_key == requested_key).cloned()
++            .context("unknown operator-approved plan key")
++    }
++}
++
++pub(crate) struct LoadedPlan {
++    pub prepared: PreparedPlan,
++    pub target_q: Vec<u64>,
++}
++pub(crate) fn prepare_bytes(entry: &PlanRegistration, request: &[u8], result: &[u8], terminal: &[u8]) -> Result<LoadedPlan> {
++    for (raw, pin) in [(request, &entry.request), (result, &entry.saved_result), (terminal, &entry.owner_terminal)] {
++        if raw.len() as u64 != pin.bytes || sha(raw) != pin.sha256 { bail!("captured registry file pin mismatch"); }
++    }
++    let params: PlanParams = serde_json::from_slice(request)?;
++    let target_hex = params.target_head_le_hex.clone();
++    let prepared = plan::prepare(params, &entry.evidence.approved(), result)?;
++    if prepared.plan_sha256 != entry.expected_plan_sha256 { bail!("registered plan identity mismatch"); }
++    // prepare already validated canonical full196 lowercase finite words.
++    let target_raw = target_hex.as_bytes().chunks_exact(2).map(|pair| {
++        let text = std::str::from_utf8(pair).context("validated head hexadecimal")?;
++        Ok(u8::from_str_radix(text, 16)?)
++    }).collect::<Result<Vec<_>>>()?;
++    let target_q = target_raw[..147*8].chunks_exact(8)
++        .map(|b| u64::from_le_bytes(b.try_into().expect("complete head word")))
++        .collect::<Vec<_>>();
++    Ok(LoadedPlan { prepared, target_q })
++}
++
++#[derive(Deserialize)]
++#[serde(deny_unknown_fields)]
++struct LinearFile {
++    schema: String,
++    plan_sha256: String,
++    family: RowFamily,
++    first_row: u64,
++    rows: Vec<LinearRow>,
++}
++pub(crate) fn verify_registered_batch(loaded: &LoadedPlan, batch: &LinearRegistration, raw: &[u8]) -> Result<BatchReceipt> {
++    if !matches!(batch.family, RowFamily::ReferenceValueComparison | RowFamily::ProtectedPathComparison
++        | RowFamily::TargetActionComparison | RowFamily::QuantizationReserve) {
++        bail!("this linear route does not verify Belief trust or quadratic parent radius");
++    }
++    if raw.len() as u64 != batch.file.bytes || sha(raw) != batch.file.sha256 { bail!("registered row file changed"); }
++    let file: LinearFile = serde_json::from_slice(raw)?;
++    if file.schema != "hepta.weight.joint196.registered-linear-batch.v1"
++        || file.plan_sha256 != loaded.prepared.plan_sha256
++        || file.family != batch.family || file.first_row != batch.first_row
++        || file.rows.len() as u64 != batch.rows {
++        bail!("row file is not bound to this exact registered plan and row span");
++    }
++    let origin = loaded.prepared.constraint_bindings.iter().find(|b| b.family == batch.family)
++        .context("registered batch family is absent from the original prepared plan")?;
++    if origin.manifest_sha256 != batch.family_manifest_sha256
++        || origin.compiler_sha256 != batch.compiler_sha256
++        || origin.arithmetic_contract_sha256 != batch.arithmetic_contract_sha256
++        || batch.first_row.checked_add(batch.rows).is_none_or(|end| end > origin.rows) {
++        bail!("registered row span exceeds or rebinds its declared compiler/manifest origin");
++    }
++    // This exact host check has no floating dot-product or caller tolerance.
++    // Registry origin binding is not a recomputation of scientific provenance.
++    linear::verify_batch(&loaded.target_q, &file.rows)
++}
+--- /dev/null
++++ b/src/mcp/weight_joint196_tools.rs
+@@ -0,0 +1,219 @@
++// Copyright 2026 TrillionniumFoundation
++// SPDX-License-Identifier: Apache-2.0
++//! Research-only MCP preparation adapter. No solver or owner mutation route.
++//! Caller inputs are keys/asserted identities, never ApprovedEvidence, files,
++//! weights, constraints, execution configuration or a quality override.
++
++use anyhow::{bail, Context, Result};
++use rmcp::schemars::{self, JsonSchema};
++use serde::{Deserialize, Serialize};
++use serde_json::{json, Value};
++use std::path::PathBuf;
++use std::sync::Arc;
++use super::weight_joint196_registry::{self as registry, FilePin, LoadedPlan, PlanRegistration, Registry};
++
++pub const TOOLS: &[&str] = &[
++    "weight_joint196_catalog", "weight_joint196_prepare",
++    "weight_joint196_check_linear", "weight_joint196_prepare_inverse",
++];
++const RESPONSE_CAP: usize = 2 * 1024 * 1024;
++static REGISTRY: tokio::sync::OnceCell<Arc<Registry>> = tokio::sync::OnceCell::const_new();
++// A running blocking exact check retains this permit even if its caller drops.
++// Finite bounds are not a whole-process CPU/RSS sandbox.
++static HOST_WORK: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
++
++#[derive(Clone, Debug, Deserialize, Serialize)]
++#[serde(deny_unknown_fields)]
++pub struct Installation {
++    pub schema: String,
++    pub registry_path: PathBuf,
++    pub registry_bytes: u64,
++    pub registry_sha256: String,
++    pub production_enabled: bool,
++}
++impl Installation {
++    pub(crate) fn validate(&self) -> Result<()> {
++        if self.schema != "hepta.weight.joint196-mcp-installation.research.v1"
++            || self.production_enabled || !cfg!(all(target_os="linux",target_arch="x86_64"))
++            || self.registry_bytes == 0 || self.registry_bytes > registry::REGISTRY_CAP {
++            bail!("bounded Linux x86-64 research-only Joint196 installation required");
++        }
++        registry::absolute(&self.registry_path)?;
++        registry::digest(&self.registry_sha256)?;
++        Ok(())
++    }
++    async fn load(&self, roots: &[PathBuf]) -> Result<Arc<Registry>> {
++        self.validate()?;
++        let pin = FilePin {path:self.registry_path.clone(),bytes:self.registry_bytes,sha256:self.registry_sha256.clone()};
++        let raw = pin.read(roots, registry::REGISTRY_CAP).await?;
++        Ok(Arc::new(Registry::parse(&raw)?))
++    }
++}
++
++pub(crate) fn enabled() -> bool {
++    super::runtime::config::maybe_runtime_config().is_some_and(|c|
++        c.weight_joint196_planner.is_some() && c.weight_gzip_f64_hia.is_some())
++}
++async fn installed(expected_registry: &str) -> Result<(Arc<Registry>, Vec<PathBuf>, String)> {
++    registry::digest(expected_registry)?;
++    let config = super::runtime::runtime_config()?;
++    if config.weight_gzip_f64_hia.is_none() { bail!("Joint196 planner disabled without the original operator gzip owner installation"); }
++    let fixed = config.weight_joint196_planner.as_ref()
++        .context("Joint196 MCP planner disabled by operator configuration")?;
++    fixed.validate()?;
++    if fixed.registry_sha256 != expected_registry { bail!("requested registry revision differs from fixed operator revision"); }
++    let roots = config.controller_workspace_roots.clone();
++    let registry = REGISTRY.get_or_try_init(|| fixed.load(&roots)).await?.clone();
++    Ok((registry, roots, fixed.registry_sha256.clone()))
++}
++
++fn sha_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
++    serde_json::from_value(json!({"type":"string","pattern":"^[0-9a-f]{64}$","minLength":64,"maxLength":64})).expect("constant SHA schema")
++}
++fn key_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
++    serde_json::from_value(json!({"type":"string","pattern":"^[A-Za-z0-9_.-]{1,96}$","minLength":1,"maxLength":96})).expect("constant key schema")
++}
++#[derive(Clone, Debug, Deserialize, Serialize, JsonSchema)]
++#[serde(deny_unknown_fields)]
++pub struct CatalogParams {
++    #[schemars(schema_with="sha_schema")]
++    pub expected_registry_sha256: String,
++}
++#[derive(Clone, Debug, Deserialize, Serialize, JsonSchema)]
++#[serde(deny_unknown_fields)]
++pub struct PrepareParams {
++    #[schemars(schema_with="sha_schema")]
++    pub expected_registry_sha256: String,
++    #[schemars(schema_with="key_schema")]
++    pub plan_key: String,
++}
++#[derive(Clone, Debug, Deserialize, Serialize, JsonSchema)]
++#[serde(deny_unknown_fields)]
++pub struct LinearParams {
++    #[schemars(schema_with="sha_schema")]
++    pub expected_registry_sha256: String,
++    #[schemars(schema_with="key_schema")]
++    pub plan_key: String,
++    #[schemars(schema_with="sha_schema")]
++    pub expected_plan_sha256: String,
++    #[schemars(schema_with="key_schema")]
++    pub batch_key: String,
++}
++#[derive(Clone, Debug, Deserialize, Serialize, JsonSchema)]
++#[serde(deny_unknown_fields)]
++pub struct InverseParams {
++    #[schemars(schema_with="sha_schema")]
++    pub expected_registry_sha256: String,
++    #[schemars(schema_with="key_schema")]
++    pub plan_key: String,
++    #[schemars(schema_with="sha_schema")]
++    pub expected_plan_sha256: String,
++}
++
++fn response(registry_id: &str, registry_sha: &str, result: Value) -> Result<String> {
++    let raw = serde_json::to_string(&json!({
++        "schema":"hepta.weight.joint196-mcp-response.research.v1",
++        "route":{"registry_id":registry_id,"operator_registry_sha256":registry_sha,
++            "operator_registry_is_fixed":true,"caller_cannot_supply_approved_evidence":true,
++            "production_eligible":false,"quality_admission":false,"global_NDU_promotion":false,
++            "native_HIA_calls":0,"model_calls":0,"Actor_calls":0,"DP_calls":0,
++            "optimizer_calls":0,"owner_mutations":0,"host_checker_is_not_native_solver":true},
++        "result":result
++    }))?;
++    if raw.len() > RESPONSE_CAP { bail!("bounded Joint196 response exceeded"); }
++    Ok(raw)
++}
++async fn bytes_for_plan(entry: &PlanRegistration, roots: &[PathBuf]) -> Result<(Vec<u8>, Vec<u8>, Vec<u8>)> {
++    // Deliberately sequential bounded reads; no caller paths and no partial
++    // evidence accepted if a later immutable file fails its binding.
++    let request = entry.request.read(roots, registry::PLAN_CAP).await?;
++    let saved = entry.saved_result.read(roots, registry::RESULT_CAP).await?;
++    let terminal = entry.owner_terminal.read(roots, registry::TERMINAL_CAP).await?;
++    Ok((request, saved, terminal))
++}
++fn asserted_plan(loaded: &LoadedPlan, expected: &str) -> Result<()> {
++    registry::digest(expected)?;
++    if loaded.prepared.plan_sha256 != expected { bail!("caller expected a different registered plan"); }
++    Ok(())
++}
++
++pub async fn catalog(p: CatalogParams) -> Result<String> {
++    let _permit = HOST_WORK.try_acquire().context("Joint196 host preparation busy")?;
++    let (registered, _, pin) = installed(&p.expected_registry_sha256).await?;
++    response(&registered.registry_id, &pin, json!({
++        "catalog":super::weight_joint196_plan::catalog(),
++        "approved_plan_keys":registered.entries.iter().map(|e|e.plan_key.as_str()).collect::<Vec<_>>(),
++        "read_only":true,"automatic_circuit_discovery":false
++    }))
++}
++pub async fn prepare(p: PrepareParams) -> Result<String> {
++    let permit = HOST_WORK.try_acquire().context("Joint196 host preparation busy")?;
++    let (registered, roots, pin) = installed(&p.expected_registry_sha256).await?;
++    let entry = registered.entry(&p.plan_key)?;
++    let (request, saved, terminal) = bytes_for_plan(&entry, &roots).await?;
++    let registry_id = registered.registry_id.clone();
++    tokio::task::spawn_blocking(move || {
++        let _permit = permit;
++        let loaded = registry::prepare_bytes(&entry, &request, &saved, &terminal)?;
++        response(&registry_id, &pin, json!({"plan_key":entry.plan_key,"prepared":loaded.prepared,
++            "next_owner_tool":"weight_gzip_f64_patch","owner_request_executed":false,
++            "batch_keys":entry.linear_batches.iter().map(|b|b.batch_key.as_str()).collect::<Vec<_>>()
++        }))
++    }).await.context("Joint196 host prepare task failed")?
++}
++pub async fn check_linear(p: LinearParams) -> Result<String> {
++    let permit = HOST_WORK.try_acquire().context("Joint196 host preparation busy")?;
++    let (registered, roots, pin) = installed(&p.expected_registry_sha256).await?;
++    let entry = registered.entry(&p.plan_key)?;
++    registry::key(&p.batch_key)?;
++    let batch = entry.linear_batches.iter().find(|b|b.batch_key == p.batch_key).cloned()
++        .context("unknown operator-registered row batch")?;
++    let (request, saved, terminal) = bytes_for_plan(&entry, &roots).await?;
++    let row_bytes = batch.file.read(&roots, registry::ROWS_CAP).await?;
++    let registry_id = registered.registry_id.clone();
++    tokio::task::spawn_blocking(move || {
++        let _permit = permit;
++        let loaded = registry::prepare_bytes(&entry, &request, &saved, &terminal)?;
++        asserted_plan(&loaded, &p.expected_plan_sha256)?;
++        let checked = registry::verify_registered_batch(&loaded, &batch, &row_bytes)?;
++        response(&registry_id, &pin, json!({"plan_key":entry.plan_key,
++            "plan_sha256":loaded.prepared.plan_sha256,"batch_key":batch.batch_key,
++            "row_file_sha256":batch.file.sha256,"family":batch.family,
++            "family_manifest_sha256":batch.family_manifest_sha256,
++            "compiler_sha256":batch.compiler_sha256,"first_row":batch.first_row,
++            "registered_rows":batch.rows,"checker":checked,
++            "provenance_recomputed":false,"whole_design_coverage_checked":false,
++            "native_policy_or_value_verified":false
++        }))
++    }).await.context("Joint196 exact host batch task failed")?
++}
++pub async fn prepare_inverse(p: InverseParams) -> Result<String> {
++    let permit = HOST_WORK.try_acquire().context("Joint196 host preparation busy")?;
++    let (registered, roots, pin) = installed(&p.expected_registry_sha256).await?;
++    let entry = registered.entry(&p.plan_key)?;
++    let subject_pin = entry.original_owner_subject.clone()
++        .context("operator registry has no original owner subject for this plan")?;
++    let (request, saved, terminal) = bytes_for_plan(&entry, &roots).await?;
++    let subject = subject_pin.read(&roots, registry::SUBJECT_CAP).await?;
++    // Read the original owner subject, not a parallel simulated owner store.
++    let pinned_subject: Value = serde_json::from_slice(&subject)?;
++    let artifact = pinned_subject["artifact_id"].as_str().context("original owner artifact id")?;
++    let current_subject = super::weight_artifact::f64_gzip::evaluation_subject(artifact).await?;
++    if current_subject != pinned_subject { bail!("current original-owner subject differs from operator-pinned receipt"); }
++    let registry_id = registered.registry_id.clone();
++    tokio::task::spawn_blocking(move || {
++        let _permit = permit;
++        let loaded = registry::prepare_bytes(&entry, &request, &saved, &terminal)?;
++        asserted_plan(&loaded, &p.expected_plan_sha256)?;
++        let restore = super::weight_joint196_plan::bind_inverse(&loaded.prepared, &subject, &subject_pin.sha256)?;
++        response(&registry_id, &pin, json!({"plan_key":entry.plan_key,
++            "plan_sha256":loaded.prepared.plan_sha256,"original_subject_sha256":subject_pin.sha256,
++            "original_owner_subject_reads":1,"restore_request":restore,
++            "next_owner_tool":"weight_gzip_f64_restore","owner_request_executed":false
++        }))
++    }).await.context("Joint196 inverse preparation task failed")?
++}
++
++#[cfg(test)]
++#[path="weight_joint196_tools_tests.rs"]
++mod tests;
+--- /dev/null
++++ b/src/mcp/weight_joint196_tools_tests.rs
+@@ -0,0 +1,180 @@
++// Copyright 2026 TrillionniumFoundation
++// SPDX-License-Identifier: Apache-2.0
++//! Prepared synthetic unit tests. No actual checkpoint, server or native call.
++use super::*;
++use super::super::weight_joint196_plan as plan;
++use super::super::weight_joint196_registry::{EvidenceRecord, LinearRegistration};
++
++fn pin(path: &str, raw: &[u8]) -> FilePin {
++    FilePin {path:path.into(),bytes:raw.len() as u64,sha256:registry::sha(raw)}
++}
++fn fixture() -> (PlanRegistration, Vec<u8>, Vec<u8>, Vec<u8>, Vec<u8>) {
++    let before = vec![0u8;196*8];
++    let mut after = before.clone();
++    after[..8].copy_from_slice(&0.25f64.to_le_bytes());
++    let hex = |raw:&[u8]|raw.iter().map(|b|format!("{b:02x}")).collect::<String>();
++    let belief = registry::sha(&before[147*8..]);
++    let saved = b"{\"fixture_only\":true}\n".to_vec();
++    let terminal = b"{\"fixture_terminal\":true}\n".to_vec();
++    let evidence = plan::ApprovedEvidence {
++        key:"synthetic-evidence".into(),result_sha256:registry::sha(&saved),
++        source_baseline_sha256:"1".repeat(64),target_candidate_sha256:"2".repeat(64),
++        design_sha256:"5".repeat(64),fixed_upstream_sha256:"4".repeat(64),fixed_belief_sha256:belief.clone(),
++        evaluator_sha256:"8".repeat(64),owner_terminal_sha256:registry::sha(&terminal),
++        record_scope:"synthetic_fixture_only".into(),evaluated_world_manifest_sha256:"9".repeat(64),
++        transition_law_contract_sha256:"a".repeat(64),evaluated_worlds:1,evaluated_states:1,
++        exposed_finite_design_only:true,
++    };
++    let p: plan::PlanParams = serde_json::from_value(json!({
++        "schema":"hepta.weight.joint196.traceable-plan-request.v1",
++        "source_path":"/research/source.gz","target_path":"/research/candidate.gz",
++        "source_gzip_sha256":"1".repeat(64),"target_gzip_sha256":"2".repeat(64),
++        "source_head_sha256":registry::sha(&before),"target_head_sha256":registry::sha(&after),
++        "source_head_le_hex":hex(&before),"target_head_le_hex":hex(&after),
++        "source_non_q_raw_sha256":"3".repeat(64),"target_non_q_raw_sha256":"3".repeat(64),
++        "fixed_upstream_sha256":"4".repeat(64),"fixed_belief_sha256":belief,
++        "design_sha256":"5".repeat(64),"problem_sha256":"6".repeat(64),"protocol_sha256":"7".repeat(64),
++        "constraint_bindings":["reference_value_comparison","protected_path_comparison","target_action_comparison","belief_trust","parent_radius"].iter().map(|f|json!({
++            "family":f,"manifest_sha256":"b".repeat(64),"compiler_sha256":"c".repeat(64),"rows":10,
++            "input_design_sha256":"5".repeat(64),"arithmetic_contract_sha256":"d".repeat(64)
++        })).collect::<Vec<_>>(),
++        "state_witnesses":[{"state_key":"synthetic-target","hidden_row_sha256":"e".repeat(64),
++            "legal_mask":63,"required_action":1,"role":"target","law_manifest_sha256":"a".repeat(64),"path_evidence_sha256":"f".repeat(64)}],
++        "squared_q_step":{"numerator_hex":"1","denominator_hex":"1"},
++        "saved_value_evidence_key":"synthetic-evidence"
++    })).unwrap();
++    let prepared = plan::prepare(p.clone(), &evidence, &saved).unwrap();
++    let request = serde_json::to_vec(&p).unwrap();
++    let rows = serde_json::to_vec(&json!({
++        "schema":"hepta.weight.joint196.registered-linear-batch.v1",
++        "plan_sha256":prepared.plan_sha256,"family":"reference_value_comparison","first_row":0,
++        "rows":[{"row_id":"a".repeat(64),"terms":[{"q_index":0,"coefficient_le_hex":hex(&1f64.to_le_bytes())}],
++            "rhs_numerator_hex":"1","rhs_denominator_hex":"4","strict":false}]
++    })).unwrap();
++    let record = EvidenceRecord {
++        key:evidence.key,result_sha256:evidence.result_sha256,source_baseline_sha256:evidence.source_baseline_sha256,
++        target_candidate_sha256:evidence.target_candidate_sha256,design_sha256:evidence.design_sha256,
++        fixed_upstream_sha256:evidence.fixed_upstream_sha256,fixed_belief_sha256:evidence.fixed_belief_sha256,
++        evaluator_sha256:evidence.evaluator_sha256,owner_terminal_sha256:evidence.owner_terminal_sha256,
++        record_scope:evidence.record_scope,evaluated_world_manifest_sha256:evidence.evaluated_world_manifest_sha256,
++        transition_law_contract_sha256:evidence.transition_law_contract_sha256,
++        evaluated_worlds:1,evaluated_states:1,exposed_finite_design_only:true,
++    };
++    let entry = PlanRegistration {
++        plan_key:"synthetic-plan".into(),request:pin("/research/request.json",&request),
++        expected_plan_sha256:prepared.plan_sha256,
++        saved_result:pin("/research/result.json",&saved),owner_terminal:pin("/research/terminal.json",&terminal),
++        evidence:record,linear_batches:vec![LinearRegistration {
++            batch_key:"comparison-0".into(),file:pin("/research/rows.json",&rows),
++            family:plan::RowFamily::ReferenceValueComparison,family_manifest_sha256:"b".repeat(64),
++            compiler_sha256:"c".repeat(64),arithmetic_contract_sha256:"d".repeat(64),first_row:0,rows:1,
++        }],original_owner_subject:None,
++    };
++    (entry,request,saved,terminal,rows)
++}
++fn registry_value(entry: &PlanRegistration) -> Value {
++    json!({"schema":"hepta.weight.joint196.operator-registry.research.v1","registry_id":"unit-test",
++        "production_enabled":false,"quality_admission":false,"entries":[entry]})
++}
++
++#[test]
++fn joint196_mcp_requests_cannot_supply_evidence_or_execution_parameters() {
++    let base=json!({"expected_registry_sha256":"a".repeat(64),"plan_key":"synthetic-plan"});
++    assert!(serde_json::from_value::<PrepareParams>(base.clone()).is_ok());
++    for field in ["approved_evidence","evidence","source_path","target_path","weights","rows",
++        "registry_path","registry","kernel_path","compiler","state_dir","quality_admission"] {
++        let mut bad=base.clone();bad[field]=json!("caller-value");
++        assert!(serde_json::from_value::<PrepareParams>(bad).is_err(),"{field}");
++    }
++    let mut inverse=base;inverse["expected_plan_sha256"]=json!("b".repeat(64));
++    inverse["subject_bytes"]=json!("caller-owner-subject");
++    assert!(serde_json::from_value::<InverseParams>(inverse).is_err());
++}
++
++#[test]
++fn joint196_mcp_schemas_are_closed_and_bounded() {
++    let schemas=[serde_json::to_value(schemars::schema_for!(CatalogParams)).unwrap(),
++        serde_json::to_value(schemars::schema_for!(PrepareParams)).unwrap(),
++        serde_json::to_value(schemars::schema_for!(LinearParams)).unwrap(),
++        serde_json::to_value(schemars::schema_for!(InverseParams)).unwrap()];
++    for value in schemas {
++        assert_eq!(value["additionalProperties"],false);
++        assert_eq!(value["properties"]["expected_registry_sha256"]["maxLength"],64);
++        for (_,property) in value["properties"].as_object().unwrap() { assert!(property["maxLength"].as_u64().unwrap()<=96); }
++    }
++}
++
++#[test]
++fn joint196_mcp_installation_requires_operator_pins_and_production_off() {
++    let good=Installation {schema:"hepta.weight.joint196-mcp-installation.research.v1".into(),
++        registry_path:"/research/registry.json".into(),registry_bytes:100,registry_sha256:"a".repeat(64),production_enabled:false};
++    if cfg!(all(target_os="linux",target_arch="x86_64")) { assert!(good.validate().is_ok()); }
++    let mut bad=good.clone();bad.production_enabled=true;assert!(bad.validate().is_err());
++    let mut bad=good.clone();bad.registry_path="/research/../registry.json".into();assert!(bad.validate().is_err());
++    let mut bad=good.clone();bad.registry_bytes=registry::REGISTRY_CAP+1;assert!(bad.validate().is_err());
++    let mut bad=good;bad.registry_sha256="A".repeat(64);assert!(bad.validate().is_err());
++}
++
++#[test]
++fn joint196_mcp_registry_refuses_promotion_duplicates_and_unbound_terminal() {
++    let (entry,_,_,_,_)=fixture();let good=registry_value(&entry);
++    let reg=Registry::parse(&serde_json::to_vec(&good).unwrap()).unwrap();
++    assert!(reg.entry("unknown").is_err());assert!(reg.entry("../caller").is_err());
++    for field in ["quality_admission","production_enabled"] {
++        let mut bad=good.clone();bad[field]=json!(true);assert!(Registry::parse(&serde_json::to_vec(&bad).unwrap()).is_err());
++    }
++    let mut bad=good.clone();bad["entries"].as_array_mut().unwrap().push(serde_json::to_value(&entry).unwrap());
++    assert!(Registry::parse(&serde_json::to_vec(&bad).unwrap()).is_err());
++    let mut bad=good;bad["entries"][0]["owner_terminal"]["sha256"]=json!("f".repeat(64));
++    assert!(Registry::parse(&serde_json::to_vec(&bad).unwrap()).is_err());
++}
++
++#[test]
++fn joint196_mcp_preparation_binds_full_pinned_files_and_original_patch_request() {
++    let (entry,request,saved,terminal,_)=fixture();
++    let loaded=registry::prepare_bytes(&entry,&request,&saved,&terminal).unwrap();
++    assert_eq!(loaded.prepared.plan_sha256,entry.expected_plan_sha256);
++    assert_eq!(loaded.prepared.patch_request.request_id,entry.expected_plan_sha256);
++    assert_eq!(loaded.prepared.patch_request.expected_target_sha256,"2".repeat(64));
++    assert_eq!(loaded.target_q[0],0.25f64.to_bits());
++    assert_eq!(loaded.target_q.len(),147);
++    assert_eq!(loaded.prepared.saved_value_binding["quality_admission"],false);
++    assert!(registry::prepare_bytes(&entry,&request,b"changed",&terminal).is_err());
++    assert!(registry::prepare_bytes(&entry,&request,&saved,b"changed").is_err());
++    let mut bad=entry;bad.expected_plan_sha256="f".repeat(64);
++    assert!(registry::prepare_bytes(&bad,&request,&saved,&terminal).is_err());
++}
++
++#[test]
++fn joint196_mcp_linear_route_binds_origin_and_does_not_claim_radius() {
++    let (entry,request,saved,terminal,rows)=fixture();
++    let loaded=registry::prepare_bytes(&entry,&request,&saved,&terminal).unwrap();
++    let batch=&entry.linear_batches[0];
++    let out=registry::verify_registered_batch(&loaded,batch,&rows).unwrap();
++    assert!(out.passed);assert!(!out.whole_design_coverage_checked);
++    let mut bad=batch.clone();bad.compiler_sha256="e".repeat(64);
++    assert!(registry::verify_registered_batch(&loaded,&bad,&rows).is_err());
++    let mut bad=batch.clone();bad.first_row=10;
++    assert!(registry::verify_registered_batch(&loaded,&bad,&rows).is_err());
++    let mut bad=batch.clone();bad.family=plan::RowFamily::ParentRadius;
++    assert!(registry::verify_registered_batch(&loaded,&bad,&rows).is_err());
++    assert!(registry::verify_registered_batch(&loaded,batch,b"changed").is_err());
++}
++
++#[test]
++fn joint196_mcp_qualified_host_core_is_byte_identical() {
++    for (raw,pin) in [
++        (include_bytes!("weight_joint196_plan.rs").as_slice(),"b56e7b9c9d0c8eb1a915cc89ccb3297186cc8638d45de5cf5005d351911eb443"),
++        (include_bytes!("weight_joint196_plan_tests.rs").as_slice(),"a363fa8dead357b76a323271aecbb95df41d583ea2dba40955e1b2d7d53a324c"),
++        (include_bytes!("weight_joint196_linear.rs").as_slice(),"a7c4616941731dc7412913ad2758c91af301475efb35d7362c1283a352684342"),
++    ] { assert_eq!(registry::sha(raw),pin); }
++}
++
++#[test]
++fn joint196_mcp_response_keeps_effect_and_quality_boundaries() {
++    let raw=response("test",&"a".repeat(64),json!({"passed":true})).unwrap();
++    let out:Value=serde_json::from_str(&raw).unwrap();
++    for field in ["production_eligible","quality_admission","global_NDU_promotion"] { assert_eq!(out["route"][field],false); }
++    for field in ["native_HIA_calls","model_calls","Actor_calls","DP_calls","optimizer_calls","owner_mutations"] { assert_eq!(out["route"][field],0); }
++    assert!(response("test",&"a".repeat(64),json!("x".repeat(RESPONSE_CAP))).is_err());
++}
+--- /dev/null
++++ b/src/mcp/server_joint196_tools_tests.rs
+@@ -0,0 +1,41 @@
++// Copyright 2026 TrillionniumFoundation
++// SPDX-License-Identifier: Apache-2.0
++use super::*;
++use serde_json::json;
++
++#[test]
++fn joint196_mcp_registered_routes_are_runtime_only_and_read_only() {
++    let selected:Vec<_>=OctofsServer::tool_router().list_all().into_iter()
++        .filter(|t|super::super::weight_joint196_tools::TOOLS.contains(&t.name.as_ref()))
++        .map(|t|serde_json::to_value(t).unwrap()).collect();
++    assert_eq!(selected.len(),4);
++    for t in selected {
++        let name=t["name"].as_str().unwrap();assert!(RUNTIME_TOOL_NAMES.contains(&name));
++        assert_eq!(t["inputSchema"]["additionalProperties"],false);
++        assert_eq!(t["annotations"]["readOnlyHint"],true);
++        assert_eq!(t["annotations"]["idempotentHint"],true);
++        assert_eq!(t["annotations"]["openWorldHint"],false);
++        let properties=t["inputSchema"]["properties"].as_object().unwrap();
++        for forbidden in ["approved_evidence","source_path","target_path","weights","rows","registry_path","kernel_path","compiler","profile_path","state_dir"] {
++            assert!(!properties.contains_key(forbidden),"{name}: {forbidden}");
++        }
++    }
++}
++
++#[tokio::test]
++async fn joint196_mcp_disabled_handlers_do_not_read_or_mutate_artifacts() {
++    assert!(!super::super::weight_joint196_tools::enabled());
++    let root=tempfile::tempdir().unwrap();let server=OctofsServer::with_root(root.path().to_path_buf());
++    let catalog=json!({"expected_registry_sha256":"a".repeat(64)});
++    let prepare=json!({"expected_registry_sha256":"a".repeat(64),"plan_key":"synthetic"});
++    let inverse=json!({"expected_registry_sha256":"a".repeat(64),"plan_key":"synthetic","expected_plan_sha256":"b".repeat(64)});
++    let mut linear=inverse.clone();linear["batch_key"]=json!("batch");
++    let results=[
++        server.weight_joint196_catalog(Parameters(serde_json::from_value(catalog).unwrap())).await,
++        server.weight_joint196_prepare(Parameters(serde_json::from_value(prepare).unwrap())).await,
++        server.weight_joint196_check_linear(Parameters(serde_json::from_value(linear).unwrap())).await,
++        server.weight_joint196_prepare_inverse(Parameters(serde_json::from_value(inverse).unwrap())).await,
++    ];
++    for result in results {assert!(result.unwrap_err().contains("disabled"));}
++    assert_eq!(std::fs::read_dir(root.path()).unwrap().count(),0);
++}
