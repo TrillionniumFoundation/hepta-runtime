@@ -29,9 +29,12 @@ def identifier(s:readbuf, w:mutbuf) -> u64:
     while i < size:
         c = byte(s, begin + i)
         good = 0
-        if (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c == 95:
+        # ASCII case folding and unsigned wrapping ranges preserve exactly
+        # A-Z/a-z/underscore, plus digits only after the first byte. Values
+        # below either range wrap above its upper bound and remain invalid.
+        if ((c | 32) - 97) < 26 or c == 95:
             good = 1
-        if i != 0 and c >= 48 and c <= 57:
+        if i != 0 and (c - 48) < 10:
             good = 1
         if good == 0:
             return fail(w, 67)
@@ -385,6 +388,34 @@ def _construct_renamed_blocks(source, spellings=None):
     return _construct_fixture(source, _rename_block_document, spellings)
 
 
+def _construct_renamed_compiler(source, function_mapping):
+    """Author alpha-renamed bytes for the reference's separate full admission.
+
+    Both the original and resulting compiler are independently admitted by
+    independent_reference. This private construction does not issue verified
+    authority. Keep the renderer's exact document round trip without repeatedly
+    admitting intermediate spelling documents that are never executed.
+    The public renamed_compiler keeps its original admission boundaries.
+    """
+    import json
+    from hepta.hia_agent_assembly import (
+        HIAAssemblyRejected, _parse_assembly_document, _render_assembly_document,
+    )
+    doc = _parse_assembly_document(source)
+    _rename_function_document(doc, function_mapping)
+    _rename_value_document(doc, None)
+    _rename_block_document(doc, None)
+    expected = json.dumps(doc, sort_keys=True, separators=(",", ":"),
+                          ensure_ascii=False, allow_nan=False)
+    rendered = _render_assembly_document(doc).encode()
+    observed = json.dumps(_parse_assembly_document(rendered), sort_keys=True,
+                          separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+    if observed != expected:
+        raise HIAAssemblyRejected("renderer changed canonical Core", "E_HIA_ASSEMBLY_ROUNDTRIP",
+                                  phase="representation")
+    return rendered
+
+
 def _construct_reordered_blocks(source, position='last'):
     return _construct_fixture(source, _reorder_block_document, position)
 
@@ -708,9 +739,10 @@ def independent_reference():
     canonical = COMPILER.read_bytes()
     alpha = {}
     for label, source in (('original', canonical), ('modified', mutate_compiler(canonical))):
-        renamed = renamed_compiler(source, mapping)
+        canonical_core = assemble_program(source)
+        renamed = _construct_renamed_compiler(source, mapping)
         alpha[label] = {'source': renamed.decode(), 'core_sha256': assemble_program(renamed).sha256,
-            'canonical_core_sha256': assemble_program(source).sha256}
+            'canonical_core_sha256': canonical_core.sha256}
     return {'before_B0': True, 'cases': rows, 'refusals': rejected, 'alpha_compiler': alpha,
         'equal_hash_control': {'names': ['aaB', 'aba'], 'hash': name_hash('aaB')},
         'all_input_correctness_proved': False, 'whole_stack_rewrite_complete': False}

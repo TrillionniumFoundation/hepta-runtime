@@ -20,11 +20,11 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = "examples/hia_bootstrap/mcp_service_sealed_config_bootstrap_v1.hepta"
 COMPOSITION = "docs/HIA_MCP_SEALED_CONFIG_BOOTSTRAP_V1.json"
 PROFILE = 'hepta.hia.mcp.sealed-config-bootstrap.current-source.v1'
-BASE_SOURCE = '03b2e88c5c4b512d72331cc9870909ef59ea5556'
-PINS = {'docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json': (349477,
-                                             '96718468897a64b9518bb886ce846f23319c9f446d4f87f97e67d57607abe771'),
+BASE_SOURCE = 'a2bc7dd6d479ca667098b83bc4c9fcce87e92580'
+PINS = {'docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json': (451039,
+                                             '6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18'),
  'examples/hia_bootstrap/mcp_service_bootstrap.hepta': (102699,
-                                                        '9c26d34e25ac5c1adef638939302bd3bab2c3ca512f0055ef713c70df27df33c'),
+                                                        'c543dbd7b42b53caa1410c34da55ae45936b474dc2f290b1511f40534770034f'),
  'tools/generate_hia_mcp_service.py': (7727,
                                        '511071190dfbe549f3b260499120169ff3e83b2b5f03ec0fc73b60f9a2156403'),
  'tools/generate_hia_mcp_service_bootstrap.py': (11237,

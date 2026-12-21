@@ -74,9 +74,9 @@ class CurrentProtocolSourceControls(unittest.TestCase):
         current = self.api.decode((self.source / self.author.BINDING).read_bytes())
         self.assertEqual(result, self.verified)
         self.assertEqual(result["predecessor_source_count"], 3296)
-        self.assertEqual(result["current_source_count"], 3321)
+        self.assertEqual(result["current_source_count"], 3336)
         self.assertEqual(result["reviewed_source_inputs"], 8)
-        self.assertEqual(result["new_framework_sources"], 25)
+        self.assertEqual(result["new_framework_sources"], 40)
         self.assertEqual(result["reviewed_added_source_inputs"], 6)
         self.assertEqual(set(self.reviewed["added_protocol_files"]), set(self.author.NEW_PROTOCOL))
         self.assertEqual(set(self.reviewed["added_protocol_paths"]), set(self.author.NEW_PROTOCOL))
@@ -91,6 +91,56 @@ class CurrentProtocolSourceControls(unittest.TestCase):
             self.assertEqual(current[name], self.original[name])
         for name in self.author.FALSE_FLAGS:
             self.assertIs(result[name], False)
+
+    def test_complete_current_service_domain_and_all_old_service_bytes_are_bound(self):
+        relation = self.api.decode((self.source / self.author.RELATION).read_bytes())
+        domain = relation["current_service_sources"]
+        manifest = self.api.decode((self.source / self.author.SERVICE_MANIFEST).read_bytes())
+        self.assertEqual(self.verified["reviewed_service_source_inputs"], 12)
+        self.assertEqual(self.verified["reviewed_service_profile_inputs"], 2)
+        self.assertEqual(set(self.reviewed["service_source_files"]), set(self.author.SERVICE_REPLACED))
+        self.assertEqual(set(self.reviewed["service_profile_files"]), set(self.author.SERVICE_ADDED))
+        self.assertEqual(domain["source_identity"], self.author.SERVICE_SOURCE)
+        self.assertEqual(domain["source_file_count"], 221)
+        self.assertEqual(domain["runtime_adapter_source_count"], 7)
+        self.assertEqual(len(domain["checked_sources"]), 228)
+        self.assertEqual(set(domain["replacements"]), set(self.author.SERVICE_REPLACED))
+        self.assertTrue(set(self.author.SERVICE_REPLACED).isdisjoint(self.author.CHANGED))
+        self.assertTrue(set(self.author.SERVICE_ADDED).isdisjoint(self.original["sources"]))
+        for name, row in domain["replacements"].items():
+            prior = (self.source / row["retained_path"]).read_bytes()
+            self.assertEqual(self.author.pin(prior), self.original["sources"][name])
+            self.assertEqual(self.api.record(prior), row["prior"])
+            self.assertEqual(self.api.record((self.source / name).read_bytes()), row["current"])
+            self.assertTrue(row["whole_original_source_retained"])
+        for prefix, rows in ((self.author.SERVICE_PREFIX + "/", manifest["files"]),
+                             ("", manifest["runtime_files"])):
+            for relative, expected in rows.items():
+                name = prefix + relative
+                path = self.source / name
+                self.assertEqual({**self.author.pin(path.read_bytes()),
+                                  "mode": stat.S_IMODE(path.stat().st_mode)}, expected)
+                self.assertIn(name, self.original["sources"])
+        self.assertIs(domain["compiler_producer_admission_performed"], False)
+        self.assertIs(domain["source_reproduction_requires_explicit_full_hepta_tree"], True)
+        for name in ("native_execution_qualified", "ordinary_dispatch_qualified",
+                     "installed_qualified", "production_activated"):
+            self.assertIs(domain[name], False)
+
+    def test_original_service_profiles_and_whole_current_source_replay_entry_are_retained(self):
+        for name in ("native/public_hia_service_compiler.json",
+                     "native/public_hia_service_current_sources.json",
+                     "native/public_hia_service_external_sources.json"):
+            self.assertEqual(self.author.pin((self.source / name).read_bytes()),
+                             self.original["sources"][name])
+        entry = self.author.HERE + "replay_service_sources.py"
+        current = self.api.decode((self.source / self.author.BINDING).read_bytes())
+        self.assertEqual(self.author.pin((self.source / entry).read_bytes()), current["sources"][entry])
+        with self.changed(entry, (self.source / entry).read_bytes() + b"\n"):
+            self.rejects()
+        for name in (self.author.SERVICE_MANIFEST, self.author.SERVICE_COMPILER_PROFILE):
+            with self.changed(name, mode=0o600):
+                self.rejects()
 
     def test_all_retained_bodies_and_original_executable_mode_are_required(self):
         for name in self.author.RETAINED:
@@ -113,10 +163,11 @@ class CurrentProtocolSourceControls(unittest.TestCase):
             self.api.decode(b'{"one":1,"one":2}')
 
     def test_all_reviewed_bytes_modes_and_symlink_are_required(self):
-        for name in (*self.author.CHANGED, *self.author.NEW_PROTOCOL):
+        for name in (*self.author.REPLACED, *self.author.NEW_PROTOCOL, *self.author.SERVICE_ADDED):
             with self.subTest(name=name), self.changed(name, (self.source / name).read_bytes() + b"\n"):
                 self.rejects()
-        for name in (self.author.PROTOCOL[1], *self.author.NEW_PROTOCOL):
+        for name in (self.author.PROTOCOL[1], *self.author.NEW_PROTOCOL,
+                     *self.author.SERVICE_REPLACED, *self.author.SERVICE_ADDED):
             for mode in (0o600, 0o755):
                 with self.subTest(name=name, mode=mode), self.changed(name, mode=mode):
                     self.rejects()
@@ -134,7 +185,7 @@ class CurrentProtocolSourceControls(unittest.TestCase):
             path.write_bytes(raw)
             path.chmod(0o644)
 
-        for name in self.author.NEW_PROTOCOL:
+        for name in (*self.author.NEW_PROTOCOL, *self.author.SERVICE_ADDED):
             path = self.source / name
             raw = path.read_bytes()
             replacement = self.base / ("added-" + path.name)
@@ -338,7 +389,7 @@ if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(CurrentProtocolSourceControls)
     expected = suite.countTestCases()
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    complete = expected == 12 and result.testsRun == expected
+    complete = expected == 14 and result.testsRun == expected
     clean = not (result.errors or result.failures or result.skipped
                  or result.expectedFailures or result.unexpectedSuccesses)
     raise SystemExit(0 if complete and clean and result.wasSuccessful() else 1)

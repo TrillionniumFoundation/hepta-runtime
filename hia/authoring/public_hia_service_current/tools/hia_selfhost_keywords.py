@@ -92,9 +92,8 @@ def cases():
 
 
 def independent_reference():
-    from hepta.hia_agent_assembly import assemble_program
-    from hepta.hia_program import execute_program
     from tools.hia_selfhost_loans import reference_source
+    from tools.hia_selfhost_references import _execute_reference_assembly
     rows, batches, groups, harnesses = [], [], {}, {}
     for case in cases():
         groups.setdefault(case["program"], []).append(case)
@@ -119,41 +118,41 @@ def independent_reference():
                     outputs += [a,b]
                 entry += "  ret("+",".join(outputs)+")\nend\n"
                 helper = REFERENCE_WRAPPER.replace("fn reference_entry(","fn reference_one(",1)
-                harnesses[key] = assemble_program((chunk[0]["source"]+helper+entry).encode())
-            checked = harnesses[key]
+                # Reuse only immutable source text. Every invocation constructs
+                # a fresh document and receives the unchanged public VM check.
+                harnesses[key] = (chunk[0]["source"]+helper+entry).encode()
+            source = harnesses[key]
             arguments, expected = [], []
             for case in chunk:
                 data = bytes.fromhex(case["source_hex"])
                 padded = data.ljust(32,b"\0")
                 arguments += [int.from_bytes(padded[i:i+8],"little") for i in range(0,32,8)]+[len(data)]
                 expected += [case["expected_result"],165]
-            result = execute_program(checked,"reference_batch",arguments)
+            result = _execute_reference_assembly(source,"reference_batch",arguments)
             if result.get("status")!="returned" or result["values"]!=expected:
                 raise AssertionError({"program":program,"start":start,"result":result})
             batch_index = len(batches)
             batches.append({"program":program,"start":start,"case_ids":[c["id"] for c in chunk],
-                "core_sha256":checked.sha256,"arguments":arguments,"result":result})
+                "core_sha256":result["program_sha256"],"arguments":arguments,"result":result})
             for i,case in enumerate(chunk):
                 rows.append({**case,"reference_result":{"status":"returned","values":result["values"][i*2:i*2+2],
                     "batch_result_projection":True,"batch_index":batch_index},
-                    "reference_sha256":checked.sha256,"reference_arguments":arguments[i*5:i*5+5],
+                    "reference_sha256":result["program_sha256"],"reference_arguments":arguments[i*5:i*5+5],
                     "reference_wrapper":"batched-scalar-materialized-exact-input"})
         for case in group:
             if len(bytes.fromhex(case["source_hex"]))<=32:continue
-            checked=assemble_program(reference_source(case))
-            result=execute_program(checked,"reference_entry",[])
+            result=_execute_reference_assembly(reference_source(case),"reference_entry",[])
             if result.get("status")!="returned" or result["values"]!=[case["expected_result"],165]:
                 raise AssertionError({"case":case["id"],"result":result})
-            rows.append({**case,"reference_result":result,"reference_sha256":checked.sha256,
+            rows.append({**case,"reference_result":result,"reference_sha256":result["program_sha256"],
                 "reference_arguments":[],"reference_wrapper":"literal-exact-input"})
     native_cases=native_banks(rows)
     for bank in native_cases:
-        checked=assemble_program(reference_source(bank))
-        result=execute_program(checked,"reference_entry",[])
+        result=_execute_reference_assembly(reference_source(bank),"reference_entry",[])
         if result.get("status")!="returned" or result["values"]!=[0,*bytes.fromhex(bank["expected_hex"])]:
             raise AssertionError({"bank":bank["id"],"result":result})
         bank["reference_result"]=result
-        bank["reference_sha256"]=checked.sha256
+        bank["reference_sha256"]=result["program_sha256"]
     compact_rows=[{k:v for k,v in row.items() if k!="source"} for row in rows]
     return {"cases":native_cases,"keyword_cases":compact_rows,"refusals":[],"reference_batches":batches,"before_B0":True,
             "lookup_uses_exact_bytes_not_hashes":True,"all_input_correctness_proved":False}

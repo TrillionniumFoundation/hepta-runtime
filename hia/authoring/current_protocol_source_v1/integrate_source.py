@@ -20,8 +20,8 @@ SELF = HERE + "integrate_source.py"
 RELATION = HERE + "SOURCE_RELATION.json"
 BASELINE = HERE + "BASELINE.json"
 INPUTS = HERE + "INPUTS.json"
-BASELINE_PIN = {'bytes': 31159, 'sha256': '8235c0d17adba97db31b116f9570f5e8e0c282105a66232b3cd6f6d695da338d'}
-INPUTS_PIN = {'bytes': 6077, 'sha256': 'c697d63e4bdc96e5b2efe7f207e32b5f96ff3eddcac47fcc167365c35feda46f'}
+BASELINE_PIN = {'bytes': 34536, 'sha256': '5fa295869085dde652906480de04a4f00883c7edff805c259ddfd8088b18305b'}
+INPUTS_PIN = {'bytes': 11554, 'sha256': 'd75aeb7b8e90e22804fcdc9eff5d8dc2187384b3ace82199491397c8e503808a'}
 BASE_API = "authoring/postfork_process_wait_v1/source_domain.py"
 BASE_API_PIN = {"bytes": 20546, "sha256": "863b3e2cb3ce8a78bd35b354f1fe0bdc352a5da12bf8500db1b864c3d306ab31"}
 BINDING = "native/runtime_mcp_sources.json"
@@ -61,9 +61,30 @@ PUBLISHED_DRIFT = (
     "authoring/worker_terminal_failure_v1/qualify_worker.py",
 )
 CHANGED = tuple(sorted((*PROTOCOL, *PUBLISHED_DRIFT)))
-RETAINED = (BINDING, MAP, OWNER, PREPARE, README, *CHANGED)
+SERVICE_SOURCE = {'commit': 'a2bc7dd6d479ca667098b83bc4c9fcce87e92580', 'tree': '483bd62aa58ceab2330a82b7c8ecf1a1ebfb511c'}
+SERVICE_PREFIX = 'authoring/public_hia_service_current'
+SERVICE_MANIFEST = 'native/public_hia_service_a2bc_current_sources.json'
+SERVICE_COMPILER_PROFILE = 'native/public_hia_service_a2bc_current_compiler.json'
+SERVICE_REPLACED = tuple(sorted((
+    'authoring/public_hia_service_current/docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json',
+    'authoring/public_hia_service_current/docs/HIA_MCP_CURRENT_AUTHOR_SOURCES_V1.json',
+    'authoring/public_hia_service_current/docs/HIA_MCP_SEALED_CONFIG_BOOTSTRAP_V1.json',
+    'authoring/public_hia_service_current/examples/hia_bootstrap/agent_response_schema.hepta',
+    'authoring/public_hia_service_current/examples/hia_bootstrap/mcp_input_diagnostic.hepta',
+    'authoring/public_hia_service_current/examples/hia_bootstrap/mcp_service_bootstrap.hepta',
+    'authoring/public_hia_service_current/examples/hia_bootstrap/mcp_service_sealed_config_bootstrap_v1.hepta',
+    'authoring/public_hia_service_current/hepta/hia_agent_contract.py',
+    'authoring/public_hia_service_current/hepta/hia_program.py',
+    'authoring/public_hia_service_current/tools/generate_hia_mcp_service_sealed_config.py',
+    'authoring/public_hia_service_current/tools/hia_selfhost_keywords.py',
+    'authoring/public_hia_service_current/tools/hia_selfhost_names.py',
+)))
+SERVICE_ADDED = tuple(sorted((SERVICE_MANIFEST, SERVICE_COMPILER_PROFILE)))
+REPLACED = tuple(sorted((*CHANGED, *SERVICE_REPLACED)))
+RETAINED = (BINDING, MAP, OWNER, PREPARE, README, *REPLACED)
 UNCHANGED_METADATA = (MIGRATION, TARGET, PRIOR_AUTHOR, PRIOR_CONTROLS)
-FRAMEWORK = tuple(sorted((SELF, RELATION, BASELINE, INPUTS, *NEW_PROTOCOL,
+FRAMEWORK = tuple(sorted((SELF, RELATION, BASELINE, INPUTS, *NEW_PROTOCOL, *SERVICE_ADDED,
+    HERE + "replay_service_sources.py",
     HERE + "source_controls.py", HERE + "README.md",
     *(HERE + "retained/" + name for name in RETAINED))))
 CURRENT_COUNT = PRIOR_COUNT + len(FRAMEWORK)
@@ -162,7 +183,7 @@ def retained(root, api, capture):
     require(len(prior) == PRIOR_COUNT
         and set(value["bound_mode_exceptions"]).issubset(prior),
         "complete predecessor source count or modes differ")
-    for name in CHANGED:
+    for name in REPLACED:
         require(pin(result[name]) == prior[name]
             and value["files"][name] == additions[name],
             "retained changed source is not originally bound: " + name)
@@ -190,13 +211,23 @@ def inputs(root, api, capture, old):
         "added_protocol_files": value["added_protocol_files"],
         "added_protocol_paths": sorted(NEW_PROTOCOL),
         "added_protocol_source_count": len(NEW_PROTOCOL),
+        "service_source_identity": SERVICE_SOURCE,
+        "service_source_files": value["service_source_files"],
+        "service_profile_files": value["service_profile_files"],
+        "service_changed_paths": sorted(SERVICE_REPLACED),
+        "service_added_paths": sorted(SERVICE_ADDED),
+        "service_source_file_count": len(SERVICE_REPLACED),
+        "service_profile_file_count": len(SERVICE_ADDED),
+        "service_replay_entry": HERE + "replay_service_sources.py",
         "reviewed_protocol_paths": sorted(PROTOCOL),
         "published_runtime_drift_paths": sorted(PUBLISHED_DRIFT),
         "changed_bound_paths": sorted(CHANGED),
         "added_source_count": len(FRAMEWORK), "current_source_count": CURRENT_COUNT,
         "original_modes_retained": True, **dict.fromkeys(FALSE_FLAGS, False)}
         and set(value["files"]) == set(CHANGED)
-        and set(value["added_protocol_files"]) == set(NEW_PROTOCOL),
+        and set(value["added_protocol_files"]) == set(NEW_PROTOCOL)
+        and set(value["service_source_files"]) == set(SERVICE_REPLACED)
+        and set(value["service_profile_files"]) == set(SERVICE_ADDED),
         "reviewed source domain or qualification scope differs")
     prior = api.decode(old[BINDING])["sources"]
     require(set(value["files"]).issubset(prior)
@@ -205,7 +236,12 @@ def inputs(root, api, capture, old):
     require(set(value["added_protocol_files"]).isdisjoint(prior)
         and set(value["added_protocol_files"]).issubset(FRAMEWORK),
         "reviewed added source has a predecessor or is outside the declared domain")
-    for domain in ("files", "added_protocol_files"):
+    require(set(SERVICE_REPLACED).issubset(prior)
+        and set(SERVICE_REPLACED).isdisjoint((*CHANGED, *FRAMEWORK))
+        and set(SERVICE_ADDED).isdisjoint(prior)
+        and set(SERVICE_ADDED).issubset(FRAMEWORK),
+        "current service source replacement or addition domain differs")
+    for domain in ("files", "added_protocol_files", "service_source_files", "service_profile_files"):
         for name, expected in value[domain].items():
             require(capture.record(name) == expected,
                     "complete reviewed source differs: " + name)
@@ -216,7 +252,7 @@ def capture_unchanged(api, capture, old):
     prior = api.decode(old[BINDING])["sources"]
     modes = baseline(api, capture)["bound_mode_exceptions"]
     for name, expected in prior.items():
-        if name in (*CHANGED, OWNER, MAP):
+        if name in (*REPLACED, OWNER, MAP):
             continue
         observed = capture.record(name)
         require(pin(capture.take(name)) == expected
@@ -240,6 +276,59 @@ def replace(raw, pairs):
     return result, {"prior": pin(raw), "current": pin(result), "changes": pairs,
                     "whole_original_source_inverse_exact": True}
 
+
+
+def service_domain(root, api, capture, old, reviewed):
+    manifest_raw = capture.take(SERVICE_MANIFEST)
+    manifest = api.decode(manifest_raw)
+    require(manifest.get("schema") == "hepta.runtime.public-hia-service-external-sources.v2"
+        and manifest.get("profile") == "current-core-twelve-tool-v1"
+        and manifest.get("repository") == "TrillionniumFoundation/Hepta"
+        and manifest.get("reviewed_source") == SERVICE_SOURCE["commit"]
+        and manifest.get("reviewed_source_tree") == SERVICE_SOURCE["tree"]
+        and manifest.get("retained_prefix") == SERVICE_PREFIX
+        and manifest.get("source_file_count") == len(manifest["files"]) == 221
+        and len(manifest["runtime_files"]) == 7,
+        "complete selected service source manifest differs")
+    require(api.inventory(root / SERVICE_PREFIX) == set(manifest["files"]),
+            "complete current service author file inventory differs")
+    prior = api.decode(old[BINDING])["sources"]
+    changed, checked = set(), {}
+    for prefix, rows in ((SERVICE_PREFIX + "/", manifest["files"]), ("", manifest["runtime_files"])):
+        for relative, expected in rows.items():
+            name = prefix + relative
+            require(name in prior, "current service author replaced an undeclared source")
+            actual = capture.record(name)
+            require({key: actual[key] for key in ("bytes", "sha256", "mode")} == expected,
+                    "complete current service author source differs: " + name)
+            if pin(capture.take(name)) != prior[name]:
+                changed.add(name)
+            checked[name] = actual
+    require(changed == set(SERVICE_REPLACED), "complete current service source delta differs")
+    compiler_raw = capture.take(SERVICE_COMPILER_PROFILE)
+    compiler = api.decode(compiler_raw)
+    require(compiler.get("schema") == "hepta.runtime.public-hia-service-compiler.v2"
+        and {"commit": compiler.get("source_commit"), "tree": compiler.get("source_tree")} == SERVICE_SOURCE
+        and compiler.get("mode") == "cold-b3-and-recursive-bool-g3.v1"
+        and [compiler.get(key) for key in ("source_capacity", "output_capacity", "workspace_capacity")]
+            == [1 << 20] * 3,
+        "selected current service compiler source profile differs")
+    restored = {}
+    for name in SERVICE_REPLACED:
+        retained_path = HERE + "retained/" + name
+        require(pin(old[name]) == prior[name], "whole old service author source is not bound")
+        restored[name] = {"retained_path": retained_path, "prior": capture.record(retained_path),
+            "current": capture.record(name), "whole_original_source_retained": True}
+    return {"source_identity": SERVICE_SOURCE, "manifest": {"path": SERVICE_MANIFEST, **pin(manifest_raw)},
+        "compiler_profile": {"path": SERVICE_COMPILER_PROFILE, **pin(compiler_raw)},
+        "original_preparer": {"path": "scripts/prepare_current_service_sources.py",
+            **capture.record("scripts/prepare_current_service_sources.py")},
+        "replay_entry": HERE + "replay_service_sources.py", "source_file_count": 221,
+        "runtime_adapter_source_count": 7, "checked_sources": checked, "replacements": restored,
+        "named_profiles_have_no_predecessor": True, "compiler_producer_admission_performed": False,
+        "source_reproduction_requires_explicit_full_hepta_tree": True,
+        "native_execution_qualified": False, "ordinary_dispatch_qualified": False,
+        "installed_qualified": False, "production_activated": False}
 
 
 def programs(api, capture, old):
@@ -274,6 +363,7 @@ def expected_relation(root, api, capture, old, reviewed):
         "reviewed_added_protocol_inputs": reviewed["added_protocol_files"],
         "added_protocol_sources_have_no_predecessor": True,
         "programs": programs(api, capture, old),
+        "current_service_sources": service_domain(root, api, capture, old, reviewed),
         "source_inputs": {name: capture.record(name) for name in FRAMEWORK if name != RELATION},
         "whole_predecessor_binding_inverse_exact": True,
         "whole_predecessor_map_inverse_exact": True,
@@ -285,7 +375,7 @@ def expected_relation(root, api, capture, old, reviewed):
 def mapping_from(api, capture, old, relation, relation_raw):
     value = api.decode(old[MAP])
     require(POINTER not in value, "source successor pointer already exists in predecessor")
-    for name in CHANGED:
+    for name in REPLACED:
         require(value["additions"].get(name) == capture.record(HERE + "retained/" + name),
                 "retained addition is not originally bound: " + name)
         value["additions"][name] = capture.record(name)
@@ -307,7 +397,7 @@ def inverse_mapping(api, old, current, relation):
             "source successor map identity differs")
     for name in relation["new_source_paths"]:
         del value["additions"][name]
-    for name in CHANGED:
+    for name in REPLACED:
         value["additions"][name] = prior["additions"][name]
     require(api.encode(value) == old[MAP], "whole predecessor map inverse differs")
     return api.encode(value)
@@ -320,7 +410,7 @@ def inverse_binding(api, old, current, relation):
             "complete source successor domain differs")
     for name in relation["new_source_paths"]:
         del value["sources"][name]
-    for name in (*CHANGED, OWNER, MAP):
+    for name in (*REPLACED, OWNER, MAP):
         value["sources"][name] = pin(old[name])
     value["public_hia_service_extension"] = prior["public_hia_service_extension"]
     require(api.encode(value) == old[BINDING], "whole 3296-source binding inverse differs")
@@ -397,6 +487,8 @@ def generate(root, write=False):
         "predecessor_source_count": PRIOR_COUNT, "current_source_count": len(current["sources"]),
         "reviewed_source_inputs": len(reviewed["files"]), "new_framework_sources": len(FRAMEWORK),
         "reviewed_added_source_inputs": len(reviewed["added_protocol_files"]),
+        "reviewed_service_source_inputs": len(reviewed["service_source_files"]),
+        "reviewed_service_profile_inputs": len(reviewed["service_profile_files"]),
         "whole_predecessor_binding_inverse_exact": True,
         "whole_predecessor_map_inverse_exact": True, "complete_physical_custody_rechecked": True,
         "original_registration_unchanged": True, "current_binding": pin(binding_raw),
