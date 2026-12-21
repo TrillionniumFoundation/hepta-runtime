@@ -1,0 +1,10 @@
+--- R2/replay_checks.rs
++++ R3/replay_checks.rs
+@@ -145,6 +145,7 @@
+         for feature in 0..8 { value += features[feature] * p[76 + feature * 10 + out]; }
+         value
+     })
++}
+ pub fn reference_bound(model: &Model, features: &[f64; 8], out: usize) -> Result<f64> {
+     let p = model.parameters();
+     let mut scale = 1.0 + p[156 + out].abs();
