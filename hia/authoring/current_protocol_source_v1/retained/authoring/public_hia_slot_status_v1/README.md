@@ -1,0 +1,176 @@
+# HIA slot-status native transport
+
+This additive source author derives `hia_slot_status` as public selector 46, private request magic `HHIQ0012`, and gateway owner slot 98. It preserves every existing declaration and registered selector. Arguments, request keys and metadata remain original wire bytes.
+
+The author admits complete pinned predecessor sources, reproduces the whole predecessor policy, then proves the inverse of each additive source change. It also requires the generated frontend and gateway to match the SHA-256 identities observed before an execution environment failure. The source author itself has been reconstructed and has a new identity.
+
+`OBSERVED_BEFORE_ENVIRONMENT_LOSS.json` records prior completed tool observations. The raw report and native archive from that environment are unavailable; the record is not a replacement for a new retained native test run.
+
+The default route and embedded native service owner are not enabled or qualified by this transport increment. The remaining owner gate must preserve service ordinals 1–15, map a new internal ordinal 16 to public input/output schema 12, and exercise actual keyed slot-ledger/journal state through a fresh native service.
+
+## Reproduce source
+
+Run from the repository root with a Hepta source checkout:
+
+```sh
+python3 hia/authoring/public_hia_slot_status_v1/author.py --runtime hia --hepta /path/to/Hepta --write
+```
+
+Omit `--write` to verify tracked generated sources. This Python author runs only at development/build time; the emitted HIA owns the transport policy.
+
+## Service routing successor
+
+The additive service source now preserves service ordinals 1–15 and assigns
+slot status ordinal 16, mapping it to public schema ordinal 12. The catalog
+contains the complete twelve public tool schemas. SDK ordinal 15, bridge ordinal
+13 and the additional provider string identity remain separate namespaces.
+
+The native routing gate runs the complete `dispatch`, `response`, `admission`
+and `catalog` entries. The retained report records 19 actual native calls and
+four newly compiled images under the explicit development compiler. It verifies
+the whole catalog projection, altered identity/order refusals, catalog-bound
+admission, the required audit transition, input schema ordinal mapping and
+response schema mappings. Session descriptors, audit acknowledgements and digest
+inputs are explicitly controlled fixtures. This does not establish SDK/schema,
+journal/ledger or durable service execution.
+
+Reproduce and run that exact component scope:
+
+```sh
+python3 -B hia/authoring/public_hia_slot_status_v1/author_service.py \
+  --runtime hia --catalog /path/to/Hepta/docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json \
+  --output /tmp/hia-slot-service-sources --roles dispatch response admission catalog
+python3 -B hia/authoring/public_hia_slot_status_v1/qualify_service_routing.py \
+  --runtime hia --hepta /path/to/Hepta --bootstrap /path/to/development-bootstrap \
+  --sources /tmp/hia-slot-service-sources --output /tmp/hia-slot-service-routing
+```
+
+The author always reproduces all 64 retained source owners and checks the complete
+catalog before deriving the explicit subset. Omitting `--roles` still requires
+every successor to satisfy the unchanged module budget. No partial-source result
+qualifies omitted roles.
+
+The original classic compiler rejected the retained complete SDK and input-schema
+recursive calls; both old and new SDK refusal
+receipts are included. The complete output schema has 176 functions and 8,859
+operations, so it requires the separate general workspace/module compilation
+gate. Core v9 input-schema word64 operations also require explicit compatibility
+in that path. No functions, recursion or schema predicates are removed to obtain
+these component results. Cold qualification, installed business, the public
+default route and old-stack removal remain false.
+
+## Explicit word64 semantic projection
+
+`project_word64_v1.py` verifies the original Core v9 document, preserves every
+original function and recursive SCC, and produces an explicitly separate Core v8
+document. Each word operation maps to a typed helper call. The complete operation
+map reconstructs the original document exactly. Helpers check offset <= extent
+and extent - offset >= 8 before any byte access. Readonly and mutable loans remain
+distinct; both little and big endian operations are supported. Store helpers
+return an unused u64 to satisfy the generic workspace's unchanged single-result
+contract. Original effects and callers' original argument/result values remain
+unchanged.
+
+The retained native qualification compares the original v9 and projected v8
+fixtures using 12 freshly compiled images: 3,064 actual calls, including 328
+expected SIGILL bounds traps. It checks all caller bytes for ordinary, empty,
+short, unaligned, overlapping and guarded-page cases. The separate sparse
+offset > 2^32 witnesses inspect the low and high guarded ranges, not the entire
+4 GiB address span. This is finite native differential evidence, not a formal
+all-input equivalence proof. Execution fuel and stack costs are not claimed
+unchanged.
+
+The complete SDK projection retains 61 functions and 5,326 operations. The
+complete input-schema projection retains the original 70 functions plus two
+helpers, with 8,230 actual operations. Its real lowered modules must pass the
+ordinary module budgets after partitioning. No 8,192-operation limit is relaxed.
+
+`qualify_word64_projection.py` binds both source projections, the development
+compiler and the declared generic G3 selection. It executes the word fixtures.
+It does not execute the complete SDK or schemas through the workspace; those
+consumer gates retain separate receipts. The recorded SDK workspace attempt
+reaches the native object owner and is explicitly refused. Cold, installed
+business, journal/ledger and default-route qualifications remain false.
+
+## Complete output schema and service bridge observations
+
+The separately retained generic G3 compilation and HIA ABI bridge preserve all
+176 output-schema functions. Its full entry passed 104 actual guarded native
+calls, with complete caller buffers retained and nine preflight refusals leaving
+both mutable buffers unchanged. Exact scope and producer identities are in
+`evidence/OUTPUT_SCHEMA_NATIVE_SCOPE.md` and the adjacent reports.
+
+The new HTTP session, bridge provider and bridge result sources are complete.
+A second gate passed 167 actual native calls, including 56 actual HIA JSON calls
+and eight calls to that complete output schema. It preserves every old service
+and bridge ordinal and maps the new slot-status namespaces correctly. Accepted
+responses keep their original bytes; rejected schema responses cannot finish.
+Its SDK descriptors, host/profile data and worker responses are still controlled
+fixtures. See `evidence/SERVICE_BRIDGE_NATIVE_SCOPE.md` for reproduction inputs
+and the exact boundary. Real SDK, input-schema, journal/ledger and embedded public
+service qualification remain separate gates.
+
+## Complete recursive SDK and real session descriptors
+
+The explicit generic recursive-object compiler successor now compiles all 61 SDK
+functions without removing recursive SCCs. Its HIA ABI bridge has been executed
+in 129 guarded native calls: 108 SDK calls and 21 HTTP session calls. The latter
+consume actual 160-byte SDK descriptors and preserve state from an actual native
+initialize handshake. New SDK ordinal 15 reaches service ordinal 16, while all
+fourteen old SDK tool routes remain intact. Ten preflight refusals preserve both
+mutable buffers completely. Exact producer identity, projection scope and
+reproduction prerequisites are in `evidence/SDK_NATIVE_SCOPE.md`.
+
+This supersedes the earlier recursive-consumer refusal for that explicit
+successor profile. It does not relax the original compiler or establish input
+schema, journal/ledger business, durable service or cold/default-route closure.
+
+
+## Complete input schema: 173 actual native calls
+
+The explicit bool-capable generic compiler now preserves and compiles all 72
+input functions, including every original function and both typed word helpers.
+Four actual lowered modules contain 2,132, 2,094, 2,333 and 1,679 operations; the
+original 8,192-operation per-module and 128-function-record limits are unchanged.
+The source-compiled generic HIA packer preserves the complete ELF and emits the
+classic ABI bridge. No historical classic compiler is selected for that packer.
+
+The complete input entry passes 173 guarded native calls: 46 accepted contracts,
+105 rejected contracts with the entire diagnostic JSON byte-for-byte equal to
+the original retained Rust validator, 12 malformed/canonical duplicate refusals,
+and 10 preflight refusals that preserve both complete mutable buffers. All 519
+raw source/output/workspace captures are retained. The Rust oracle contains six
+unchanged original functions from the dca160a9 Runtime source and uses the
+retained dependency lock; it supplies test expectations only.
+
+See `evidence/INPUT_SCHEMA_NATIVE_SCOPE.md`, the complete immutable report and
+summary. These observations apply to the explicitly admitted 98d25ff development
+compiler chain and the V5 word64 projection. They do not inherit qualification
+from a different current-source cold chain or establish direct Core v9 codegen.
+The separate 319-call real journal/ledger/result gate is now archived in Library.
+The subsequent 415-call gate composes actual SDK/input processing and those real
+transactions, with the precise scope below. Ordinary public service, durable worker,
+current-source cold/default route and old-stack removal remain open. Historical refusal receipts above retain their original scope.
+
+## Actual composed protocol: 415 native calls
+
+The new 18-case development gate composes the complete SDK and actual HTTP
+session with input schema, real journal/ledger transactions, the HIA result owner,
+complete output schema and HIA MCP reply renderer. It performs 415 native calls.
+Sixteen original transaction methods are unchanged; ten earlier MCP refusal
+cases replace the differently scoped direct-API error case. Every refusal proves
+that the journal, ledger, result owner and SQL remain untouched.
+
+The independent full-byte response oracle covers 34 business responses and eight
+input-schema errors. Two earlier SDK/HTTP errors check ID and error/code; the
+business-adapter exception branch does not produce an outer reply. These narrower
+boundaries remain explicit. See the complete immutable report and
+`evidence/COMPOSED_PROTOCOL_NATIVE_SCOPE.md`. Hosted SQL/object transport and the
+inner business envelope remain. Ordinary dispatch/audit, durable worker and
+current-source cold/default qualification are not inherited.
+
+`transaction_result_admission.py` is a successor admission control: it captures
+the actual unittest result while preserving the original transaction function's
+code object. Nine actual result controls reject skips, expected failures,
+unexpected successes, empty suites and changed counts. It does not relabel the
+original 415-call report.

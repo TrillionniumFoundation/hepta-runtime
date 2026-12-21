@@ -12,15 +12,14 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import stat
+import subprocess
 import sys
 import time
 import traceback
 import types
 
-BASELINE_SHA = "7ccb88441a099644aeac0ea0b2456c83bce4296a9ac904c24985a85a53fa22a5"
-GENERATIONS_SHA = "7fd62c03cb04cf88b49f5681c894693741afc779a067537725762c773e2ce73d"
-SOURCE_SELECTION_SHA = "82ff78fd90680bc90824d04d3348005f6a30a075f62c651d3a8effd8642abfc3"
 EXECUTOR_SHA = "38ccb9d72c3cbfe0e1a551307c9408b8d7018762f7019eda82de6b81426e7dab"
 PROJECTOR_SHA = "0fb3fb0f9b8731a4b2f7fc4dbf4469f625980d3134f5079daa1f32b0ef605cbd"
 ORIGINAL_PROJECTOR_SHA = "7a9e704796688ed148b8f5c300a7c093e57d8a8424e5b7ec050120f8a26858c4"
@@ -30,16 +29,16 @@ DRIVERS = {
         "sha256": "ee17060ebf3b1dea0ace0ccf3b2f426f627b0899123ec78db4117bdd4160a9d9"
     },
     "run_current_source_slot_bridge.py": {
-        "bytes": 18298,
-        "sha256": "303991f4a23f141431a510706aa37b1309ef1f0e0bbc2ce83d4bc02be5ca149b"
+        "bytes": 18233,
+        "sha256": "9ccc486bb2d337ed6f4512406e18cf484895ebeab10f6f7f7fa5b88963fbd4fd"
     },
     "run_current_consumer.py": {
-        "bytes": 14156,
-        "sha256": "4e0d24c482f6df3d1af363725291c4c4ae26e68ccacad8db0279eb4e6d72b356"
+        "bytes": 14091,
+        "sha256": "2fdca898a661a7fc558046a5be56d449f14711a302ed63ce24b0b5529e7c7dcf"
     },
     "current_consumer_admission.py": {
-        "bytes": 30977,
-        "sha256": "fe2e7e5e7578a19783cf676699bef3cceac16cceb4602201fea8d300e1e60cae"
+        "bytes": 33647,
+        "sha256": "a1ec638ac04cee5f13dd770be75409ca69ec14d9124be06359d8d96888a4c75c"
     }
 }
 
@@ -98,14 +97,54 @@ def recheck_initial(captures):
         require(current == raw and current_identity == initial_identity, "initial source custody changed")
 
 
-def main():
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("compiler-root", "baseline", "generations", "drivers", "runtime",
                  "source-selection", "components", "packer", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--components-sha256", required=True)
     parser.add_argument("--packer-report-sha256", required=True)
-    args = parser.parse_args()
+    parser.add_argument("--baseline-report-sha256", required=True)
+    parser.add_argument("--generations-report-sha256", required=True)
+    parser.add_argument("--source-selection-sha256", required=True)
+    parser.add_argument("--compiler-commit", required=True)
+    args = parser.parse_args(argv)
+    for name in ("components_sha256", "packer_report_sha256", "baseline_report_sha256",
+                 "generations_report_sha256", "source_selection_sha256"):
+        require(re.fullmatch(r"[0-9a-f]{64}", getattr(args, name)) is not None,
+                "explicit complete report digest required: " + name)
+    require(re.fullmatch(r"[0-9a-f]{40}", args.compiler_commit) is not None,
+            "explicit complete compiler commit required")
+    return args
+
+
+def check_compiler_revision(root, expected):
+    """Bind the declared revision as well as the independently admitted source map."""
+    root = Path(root).resolve(strict=True)
+    require(re.fullmatch(r"[0-9a-f]{40}", expected) is not None,
+            "complete compiler revision required")
+    environment = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    environment.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull,
+                       GIT_OPTIONAL_LOCKS="0", GIT_NO_REPLACE_OBJECTS="1", LC_ALL="C")
+    prefix = ["git", "--no-optional-locks", "--no-replace-objects", "-c", "core.fsmonitor=false",
+              "-C", str(root)]
+
+    def run(arguments):
+        result = subprocess.run([*prefix, *arguments], env=environment,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=20, check=False)
+        require(result.returncode == 0, "compiler revision or tracked source differs")
+        return result.stdout
+
+    require(run(["rev-parse", "--show-toplevel"]).rstrip(b"\n") == os.fsencode(root),
+            "compiler root is not the exact repository root")
+    require(run(["rev-parse", "--verify", "HEAD^{commit}"]).strip().decode("ascii") == expected,
+            "actual compiler commit differs from explicit selection")
+    run(["diff", "--quiet", "--no-ext-diff", "--no-textconv", expected, "--"])
+    run(["diff", "--cached", "--quiet", "--no-ext-diff", "--no-textconv", expected, "--"])
+
+
+def main():
+    args = parse_args()
     require(sys.flags.isolated and sys.dont_write_bytecode and not sys.flags.optimize,
             "isolated nonoptimized interpreter without bytecode writes required")
     require(not any(key.startswith("HEPTA_HIA_") for key in os.environ), "ambient native selectors refused")
@@ -115,7 +154,7 @@ def main():
     output = args.output.resolve()
     require(not output.exists() and output.is_absolute()
             and all(output != paths[key] and paths[key] not in output.parents
-                    for key in ("compiler_root", "drivers", "components", "packer")),
+                    for key in ("compiler_root", "drivers", "runtime", "components", "packer")),
             "fresh protocol output outside admitted producer trees required")
     output.mkdir(mode=0o700, parents=True)
     initial = []
@@ -136,26 +175,29 @@ def main():
     started = time.monotonic()
     images, retained = {}, []
     report = {"schema": "hepta.runtime.current-G3-complete-service-admission.v1", "status": "HOLD",
-        "baseline_chain_report_sha256": BASELINE_SHA, "generations_report_sha256": GENERATIONS_SHA,
-        "source_selection_sha256": SOURCE_SELECTION_SHA, "components_summary_sha256": args.components_sha256,
+        "compiler_commit": args.compiler_commit,
+        "baseline_chain_report_sha256": args.baseline_report_sha256,
+        "generations_report_sha256": args.generations_report_sha256,
+        "source_selection_sha256": args.source_selection_sha256, "components_summary_sha256": args.components_sha256,
         "current_driver_source_pins": DRIVERS, "protocol_executor_sha256": EXECUTOR_SHA,
         "components": {}, "targets_executed": False, "ordinary_service_qualified": False,
         "cold_qualified": False, "default_route_enabled": False}
     try:
+        check_compiler_revision(paths["compiler_root"], args.compiler_commit)
         scratch = output / "compiler-custody"
         scratch.mkdir(mode=0o700)
-        context = admission.CurrentG3(paths["compiler_root"], paths["baseline"], BASELINE_SHA,
-                                      paths["generations"], GENERATIONS_SHA, scratch)
+        context = admission.CurrentG3(paths["compiler_root"], paths["baseline"], args.baseline_report_sha256,
+                                      paths["generations"], args.generations_report_sha256, scratch)
         inputs = executor.Inputs(context.selection.capture_file)
         own = inputs.read(Path(__file__).resolve())
         report["source_author"] = pin(own)
         source_raw = inputs.read(paths["source_selection"])
-        require(pin(source_raw)["sha256"] == SOURCE_SELECTION_SHA, "complete original source selection differs")
+        require(pin(source_raw)["sha256"] == args.source_selection_sha256, "complete original source selection differs")
         source_selection = admission.document(source_raw)
         require(source_selection["schema"] == "hia.current-g3-service-source-selection.v1"
                 and source_selection["status"] == "COMPLETE_SOURCES_REPRODUCED_TARGETS_UNCOMPILED"
                 and Path(source_selection["compiler_source"]) == paths["compiler_root"]
-                and source_selection["compiler_commit"].startswith("05d830f8")
+                and source_selection["compiler_commit"] == args.compiler_commit
                 and set(source_selection["sources"]) == set(executor.ROLES),
                 "complete eight-source preparation identity differs")
         for relative, expected in source_selection["author_files"].items():
@@ -185,7 +227,8 @@ def main():
         from hepta.hia_agent_assembly import assemble_program, render_assembly
         from tools.build_hia_json_preflight import current_sources
         manifest = current_sources()
-        lineage = {"baseline_chain_report_sha256": BASELINE_SHA, "generations_report_sha256": GENERATIONS_SHA,
+        lineage = {"baseline_chain_report_sha256": args.baseline_report_sha256,
+            "generations_report_sha256": args.generations_report_sha256,
             "source_map_sha256": admission.digest(context.pins),
             "driver_source_map_sha256": admission.digest(context.driver_pins),
             "compiler_selection_sha256": admission.digest(context.selected),
@@ -250,6 +293,7 @@ def main():
                     seen.add(id(capture))
             recheck_initial(initial)
             inputs.recheck()
+            check_compiler_revision(paths["compiler_root"], args.compiler_commit)
             require(current_sources() == manifest, "complete current business/author source inventory changed")
 
         recheck_producers()
