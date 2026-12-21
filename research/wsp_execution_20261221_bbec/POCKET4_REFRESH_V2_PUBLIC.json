@@ -1,0 +1,117 @@
+{
+  "schema": "hepta.pocket4.bbec.readonly-refresh-public.v2",
+  "observed_at_utc": "2026-12-21T19:18:25.254979+00:00",
+  "controller": {
+    "at_ms": 1797880672983,
+    "automatic_trading": false,
+    "broker_orders_sent": 0,
+    "current_blockers": [
+      "TRAINING_AND_FORWARD_WINDOW_DO_NOT_FIT"
+    ],
+    "current_blockers_checked_at_ms": 1797880672754,
+    "job_counts": {
+      "ADMITTED": 0,
+      "COMPLETED": 114,
+      "FAILED": 2,
+      "RUNNING": 0
+    },
+    "last_candidate_id": "8fe51f354c8a75001b0948c3588cab7d62dcb54c90f932f32e7bf9eb1505bf5a",
+    "next_training_at_ms": 1797891300000,
+    "old_mlp_training_enabled": false,
+    "reason": "TRAINING_AND_FORWARD_WINDOW_DO_NOT_FIT",
+    "state": "HOLD_NEW_TRAINING_FORWARD_WINDOW"
+  },
+  "adapter": {
+    "bytes": 9988,
+    "sha256": "94a8a2275e92fa6343b5c2b662c3a440c3cc870f067d73e86bb1c0069b880ee0"
+  },
+  "candidate": {
+    "candidate_id": "8fe51f354c8a75001b0948c3588cab7d62dcb54c90f932f32e7bf9eb1505bf5a",
+    "future_observations": 0,
+    "job_id": "c216bbf84a164b52050b719f352e5c5e4f4feab18de2015af1cfd1ed00aab286",
+    "parent_id": "76d6b1bf3d1b00505277c88a6d93159f3f17fe2511a65f21fc99647cf56b8ff6",
+    "reason": "NO_CONTINUOUS_OPEN_WINDOW_FITS",
+    "state": "NO_FORWARD_TRIAL",
+    "training_state": "COMPLETED",
+    "adapter_sha256": "94a8a2275e92fa6343b5c2b662c3a440c3cc870f067d73e86bb1c0069b880ee0"
+  },
+  "quote_readiness": {
+    "at_ms": 1797880699838,
+    "automatic_trial_registration": false,
+    "latest_quote_age_ms": 4112346848,
+    "latest_source_quote_ms": 1793768352990,
+    "published_at_ms": 1797880699869,
+    "reasons": [
+      "INSUFFICIENT_COMPLETE_HISTORY_SPAN",
+      "LATEST_AUTHORITATIVE_QUOTE_NOT_FRESH",
+      "INSUFFICIENT_ENDPOINT_AND_PATH_COVERAGE"
+    ],
+    "schema": "heptatrader.quote-readiness-status.v1",
+    "source_assessed_at_ms": 1797880534837,
+    "source_revalidation_pending": true,
+    "source_verified_at_ms": 1797880534837,
+    "state": "HOLD_NEW_FUSION_WINDOW",
+    "unusable": 24,
+    "usable": 0
+  },
+  "source_captures": {
+    "controller_sha256": "6eaee13f978263f86fb691d9f13ad9e0806af5bfaae38c4150cf7586fe900e98",
+    "candidate_sha256": "4e394fc98e2cce78629ca38f024b403f9fbcf236f5c521167a1dd6861e0ca6a9",
+    "readiness_sha256": "fcd4bf2586fe009ba44d73b1c96964c0c48be740aee9c689bc5b1454f824019a"
+  },
+  "related_processes": [
+    {
+      "declared_role": "evaluator",
+      "pid": 3209,
+      "resource_guard": true,
+      "script_or_module_basenames": [
+        "historical_training.resident_resource_guard"
+      ]
+    },
+    {
+      "declared_role": null,
+      "pid": 3214,
+      "resource_guard": false,
+      "script_or_module_basenames": [
+        "laya_cell.source_readiness"
+      ]
+    },
+    {
+      "declared_role": "trainer",
+      "pid": 3298,
+      "resource_guard": true,
+      "script_or_module_basenames": [
+        "historical_training.resident_resource_guard"
+      ]
+    },
+    {
+      "declared_role": null,
+      "pid": 3378,
+      "resource_guard": false,
+      "script_or_module_basenames": [
+        "heptatrader_attributed_driver.py"
+      ]
+    },
+    {
+      "declared_role": null,
+      "pid": 2111034,
+      "resource_guard": false,
+      "script_or_module_basenames": [
+        "laya_cell.resident_feed"
+      ]
+    },
+    {
+      "declared_role": null,
+      "pid": 2977465,
+      "resource_guard": false,
+      "script_or_module_basenames": [
+        "laya_cell.shadow_source"
+      ]
+    }
+  ],
+  "raw_market_quotes_read": false,
+  "base_model_opened": false,
+  "training_triggered": false,
+  "weights_modified": false
+}
+
