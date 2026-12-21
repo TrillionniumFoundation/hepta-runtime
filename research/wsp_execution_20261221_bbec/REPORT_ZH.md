@@ -504,6 +504,14 @@ safe集合大小1/2/3分别有62,888/9,018/5,078状态。原493个双方oracle�
 
 唯一几何运行CPU20.133204秒、wall20.260461464秒，3,848,607个缓存点积项，0新候选/Actor/fit/DP。四个理想全线段R4与全局舍入R4充分界都通过。后续有限首换字检查另行冻结，不会把已证明不变的U_linear/2、U_linear当成新模型。[完整结果](../../experiments/weight/q147_e6_alpha_geometry_20261221_bbec/results/README.zh.md)；[原输入与逐行结果归档](https://chatgpt.com/library?file_id=libfile_fde3_f-785c7cecc1d08191bcf520a246e38f39_8da960a3c0b48191a74898256d846263&account_id=personal)。
 
+### 9.5 均值与终端尾部的共同安全目标
+
+新增推导把参考优势 δ≥0 与同一根阈值的终端 stop-loss 余量 D≥0 相交。有限DAG上，只要新策略在整个相关可达闭包逐状态使用交集中的动作，逆拓扑归纳同时给出任务期望不降和同阈值正部期望不增。以参考根的CVaR最小化阈值为固定z，可进一步保证指定根/law/α的CVaR不增；无需猜候选VaR。若阈值网格穷尽所有允许终端损失支持，分段仿射性可扩展到全部阈值。
+
+关键条件已独立审阅：累计成本须进入评价状态，终端使用完整随机损失核；实际网络看不到的累计成本，不能被标签偷偷当作新观测。相同实际输入的上下文还须取安全动作交集。静态Q147只对合法1/2/3与原fixed-best-terminal构造目标；安全排序采用非负共同优势或集合内平移，保留原terminal分数。原R3失败、结构门和未知NDU定价继续保留。
+
+仅检查文中五个固定有理数PMF的独立小实验已经完成：A处均值损失1→−1且条件CVaR₀.₉从100降至70，根均值也下降，但根CVaR从50升至70。固定根阈值z=0时，A的一步余量为−4，正确排除此动作。阈值最小化与独立上尾原子分割完全一致，CPU0.112536秒、wall0.116620495秒；0真实模型/PMF读取、0新权重/Actor/fit/实际任务DP。这个反例用于核对推导，不是Hepta实际效果实验。[完整证明、修订与独立核对](../../experiments/weight/q147_e6_safe_actions_20261221_bbec/theory/mean_tail_safe/Q147_Common_Mean_and_Tail_Safe_Actions_ZH.md)。
+
 ## 10. 真实Q147完整2×2：已执行、全部拒绝
 
 [完整结果和全部13臂](../../experiments/weight/q147_restricted_joint_2x2_20261221_bbec/results/README.zh.md)已发布于提交 `7a283b88c1e8f035974d7906bce0cf32895d31fc`；执行前源码为 `c9d6e393a23fabfec7113e8857b0a6a95a6cb77a`。本轮真实执行177世界、76,984状态、双law，按原完整4×48 head运算顺序、mask和tie重新计算三基线，未用旧价值缓存作比较。
