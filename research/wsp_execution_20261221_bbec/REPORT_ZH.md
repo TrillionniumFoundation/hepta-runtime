@@ -20,6 +20,8 @@
 - [HIA原生F64闭式求解](../../experiments/weight/hia_ridge33_20261221_bbec)
 - [真实Q147完整2×2及13臂结果](../../experiments/weight/q147_restricted_joint_2x2_20261221_bbec/results/README.zh.md)
 - [HIA49×49实际六系统](../../experiments/weight/hia_ridge49_20261221_bbec)
+- [HIA原生Q32 NDU数值路径](../../experiments/weight/hia_ndu_q32_path_20261221_bbec/RESULT_ZH.md)
+- [四方向实际存储几何](../../experiments/weight/q147_e6_alpha_geometry_20261221_bbec/results/README.zh.md)
 
 ## 2. Pocket4 当前状态与权重
 
@@ -62,6 +64,18 @@ Configured parent 为 9,572 B，SHA256：
 四个依赖阶段成功；下载阶段返回1。完整driver及子进程CPU为28.823297840秒、driver wall32.964881989秒。Router已COLLECTED，科学结果失败；运行时于纽约14:31:13.936494释放。原V2仅PLANNED且effects为空，历史状态保留。完整失败包10,601,602B、668成员及独立资源审阅包150,198B均已保存Library。
 
 审阅当前正式配置发现，最大128MiB文件预算仍不足以容纳基座；artifact预算被同时用于限制输入文件写入。新增V4草案在pip前读取限制并明确拒绝，17项纯资格全部通过，但 `ready_for_cloud_launch=false`。没有修改或绕过资源上限。另行检查用户已有RTX4060的现成环境，为新独立数值协议准备；尚未完成新的模型前向。详见[完整实际失败与预检来源](../../experiments/weight/laya_cuda_fixed32_20261221_bbec/v3_failure_resource_review/README_ZH.md)。
+
+### 3.2 新主线的父子尾部、W3上界及实际adapter事务
+
+纽约15:34后重新拉取并审阅 hepta-private-ci `d02476ce7671783849a7e57464abe9c14af0da1c`、hepta-runtime `7771c16975141de0769036582182255dce990163` 的相关增量，以下为其他已完成研究线的原始结果核读，未在本轮重复其计算。
+
+实际父/子各552条缓存尾部已经算完，PRICE训练32为1/32对1/32、ACT保护40为20/40对20/40、已曝光PRICE480为28/480对28/480，全部PRICE选项不变。对应CE略降，未变为正确性收益；两臂在共同v2研究门下均为ESCALATE。原事件仍为FAILED：严格CPU边界断言未通过，另有264/552条act2_input超过冻结NOOP门，最大差0.00140380859375。其他五类张量通过各自检查不能抵销该失败。实际1104次尾部、0encoder/fit，CPU9.260069秒、wall11.230028秒。[完整父子结果与失败](https://github.com/TrillionniumFoundation/hepta-private-ci/blob/d02476ce7671783849a7e57464abe9c14af0da1c/research/hepta-wsp-pocket552-parent-current-tail-20261221-0b80-r1/README.zh.md)。
+
+更有决策意义的是原R7上界的独立精确核验：88件原输入、三层预算和192个pair上界均一致。固定原capture H、原parent中心精确半径的理想合并W3族中，31个原错误训练行都有严格负margin上界，故正确数上界仍为1/32。pairwise保护空间只是同一球的子集，追加SVD或W3拟合不能突破这个边界。该结论尚不覆盖W1改变、新encoder表示、未合并F32执行及不同准入舍入，不能扩写成整个Laya不可修复。[精确边界与范围](https://github.com/TrillionniumFoundation/hepta-private-ci/blob/d02476ce7671783849a7e57464abe9c14af0da1c/research/hepta-wsp-pocket-original-w3-upper-bounds-verified-20261221-0b80-r1/README.zh.md)。
+
+另一事件已经对当前真实9988B adapter执行11次正式MCP模型工具调用，修改scorer.3.B的单个F32字，再通过原生逆补丁逐字恢复完整9988B。隔离generation为0→1→2，原snapshot和源文件不变。候选因没有自身科学质量与NDU定价被客户端拒绝，server_enforced_quality_gate=false，0模型forward。这个真实文件事务能力已存在；F64整Actor、可信质量注册及驻留版本接线仍是不同问题。[实际adapter往返](https://github.com/TrillionniumFoundation/hepta-runtime/blob/7771c16975141de0769036582182255dce990163/experiments/weight/pocket4_real_adapter_roundtrip_20261221_0b80/README.md)。
+
+在线数据还有独立设备问题：15:09–15:16 EST，execution服务持续auto-restart。只读完整账本发现恢复checkpoint后一笔已接收、PreSubmitted订单缺少成交或合法取消终态，与恢复拒绝条件相符；日志缺少成交不证明实际上未成交。未查询券商当前经济状态、未运行完整恢复重放，也未修改订单、账本或服务。权重编辑不能补造这些事实。[只读账本定位](https://github.com/TrillionniumFoundation/hepta-private-ci/blob/d02476ce7671783849a7e57464abe9c14af0da1c/research/wsp_pocket4_restart_lifecycle_20261221_0b80/README.zh.md)。
 
 ## 4. 最新 WSP 成果与本轮复现
 
@@ -467,6 +481,29 @@ safe集合大小1/2/3分别有62,888/9,018/5,078状态。原493个双方oracle�
 
 唯一诊断完整CPU16.36357847秒、wall16.515222807秒，峰值RSS34,928KiB；source/protocol先以b2a4656d发布。2,087,998B的新诊断ZIP和中文报告均已保存Library，原1254输入正文由固定索引绑定此前177完整包。[实际诊断](../../experiments/weight/q147_e6_safe_actions_20261221_bbec/results/Q147_E6_A_SAFE_POSTFREEZE_RESULTS_ZH.md)与[共同安全编辑理论](../../experiments/weight/q147_e6_safe_actions_20261221_bbec/theory/Q147_E6_Common_Safe_Edit_Theory_ZH.md)分别保留实际结果及适用条件。
 
+### 9.3 原生Q32 NDU路径内核：已实际通过
+
+已把当前Rust的确定性有限路径数值式 `U[k]=clip(r[k]+RNE(d[k]*U[k+1]/2^32),L,H)` 实现在HIA整数机器码中。原NDU源码固定于private-ci `9880676a873b12a74d65e7af2f7e1736adb08b72`；到新main d02476c时相关NDU目录没有变化。HIA沿用52文件研究编译器，未改生产profile。乘法用32位分肢和最近偶数舍入，加法精确判有符号溢出再投影。
+
+最终115/115原生用例通过：97合法路径共8500事件、18拒绝输入、33终点有序比较，全部输出原字与独立Fraction参考一致，完整输入/输出页、保护字节和MXCSR检查通过。ELF为21,960B，SHA `6ac682403e6ea0048a0c5e6cb0786f587ab60e7d8e8147a8c95a1dfe946b378e`。完整资格子进程CPU0.610445秒、wall0.671459273秒。此前0-call构建拒绝及1-call错误标准算例均完整保留；累计116次native，115次验证成功。
+
+这补齐了一个可复用数值部件。它不解析原objective/episode来源，不产生原证据digest，不求随机FBSDE、条件期望、策略最优解或CVaR，也没有安装真实成本价格；0模型forward/fit/Hepta Neuron价值DP。固定事件和非负折扣给出非递减性，量化、投影和零折扣仍可消去严格增益。不能以该资格替代真实候选质量与UNPRICED状态。[实现、数学与全部失败](../../experiments/weight/hia_ndu_q32_path_20261221_bbec/RESULT_ZH.md)；[完整971成员归档](https://chatgpt.com/library?file_id=libfile_fde3_f-0ed52dba68748191b9e688a319f7b896_8da960a3c0b48191a74898256d846263&account_id=personal)。
+
+### 9.4 四条失败拟合方向的实际存储几何
+
+以E6为起点、四个既有F32候选为终点，固定分立F64减/乘/加后存F32的路径，α=0复用E6原字。新诊断完整使用原13,165个active有理约束、33,520个常量/trust谓词、完整196维半径与294条Fraction外盒条件。没有使用历史收紧RHS或inner box代替原门。
+
+| 方向 | 实数线段原门上限 U_linear | 实际舍入路径可行点的必要外包 U_outer |
+|---|---:|---:|
+| raw ridge | 1.676835754e−11 | 1.763081445e−6 |
+| raw Adam | 1.678182601e−11 | 1.753435098e−6 |
+| aligned ridge | 1.745086056e−11 | 1.310472775e−6 |
+| aligned Adam | 1.748551786e−11 | 1.309319761e−6 |
+
+四个[0,U_linear]区间都证明实际全部147个存储字等于E6，故在这些区间试小步长只会得到原模型。完整舍入路径仍未排除不同可行端点；U_outer是必要条件，不能当作允许步长。理想首换字都在coordinate109，约3.23–3.54e−11，不能冒充实际双舍入阈值。连续门的最紧行比较a1与a2，而coordinate109属于a3，尤其不能跳过实际存储校验就宣称整方向不可行。
+
+唯一几何运行CPU20.133204秒、wall20.260461464秒，3,848,607个缓存点积项，0新候选/Actor/fit/DP。四个理想全线段R4与全局舍入R4充分界都通过。后续有限首换字检查另行冻结，不会把已证明不变的U_linear/2、U_linear当成新模型。[完整结果](../../experiments/weight/q147_e6_alpha_geometry_20261221_bbec/results/README.zh.md)；[原输入与逐行结果归档](https://chatgpt.com/library?file_id=libfile_fde3_f-785c7cecc1d08191bcf520a246e38f39_8da960a3c0b48191a74898256d846263&account_id=personal)。
+
 ## 10. 真实Q147完整2×2：已执行、全部拒绝
 
 [完整结果和全部13臂](../../experiments/weight/q147_restricted_joint_2x2_20261221_bbec/results/README.zh.md)已发布于提交 `7a283b88c1e8f035974d7906bce0cf32895d31fc`；执行前源码为 `c9d6e393a23fabfec7113e8857b0a6a95a6cb77a`。本轮真实执行177世界、76,984状态、双law，按原完整4×48 head运算顺序、mask和tie重新计算三基线，未用旧价值缓存作比较。
@@ -519,6 +556,8 @@ J只在同一target内比较。闭式解确实更低，但raw Adam的平均策�
 执行环境中断后已经恢复。完整新Tiny7私有包38,823,482B、582成员，CRC及文件SHA全部通过，完成评价后的版本；此前评价前45候选冻结也已保留。原源码与原逐行输出未恢复，独立复跑没有被标记成原件。新原生ridge证据包1,667,737B、759成员；实际桥接24,544,151B；原生行9,781,419B；区间聚合重跑2,408,004B；Pocket4实际审计2,620,101B，均已保存。
 
 新增HIA49完整包为1,665,841B、560成员；177世界Q147完整恢复包为197,727,404B、8,096成员，所有成员CRC与SHA核对后已保存Library。Q147首次压缩在执行器失联时中断，181,025,866B不完整ZIP留存；恢复只重新打包既有内容，没有科学重跑。
+
+此处原全状态/根/尾部不退化门是各研究协议的明确验收条件，不等同于用户NDU的通用定义。后续新目标需显式注册UtilityProfile、贡献轴、风险上限、价格与owner，不可把未知成本填零，也不回改旧失败。
 
 尚缺的是当前Laya的独立新encoder干预结果与未来行情；跨世界质量和完整保护同时通过的新编辑；完整F64 Actor/多law模型与现有生产owner、驻留版本、定价及工具注册的整合。已有固定F32线性头的guarded patch/失败自动恢复与代码slot CAS，应明确复用其实际能力，不把它们误写为尚未实现；它们也不能直接替代F64整模型owner。涵盖Agent、采集、失败及验证的可比较总成本仍须补齐。已知失败没有因no-op或数值实现通过而重新被认定合格。
 
