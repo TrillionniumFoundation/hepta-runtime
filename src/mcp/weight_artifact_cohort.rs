@@ -138,6 +138,12 @@ pub(super) enum TransformRecord {
 	InvokeObservation,
 	ReleaseRequest,
 	ReleaseObservation,
+	NormAcquireRequest,
+	NormAcquireObservation,
+	NormInvokeRequest,
+	NormInvokeObservation,
+	NormReleaseRequest,
+	NormReleaseObservation,
 }
 
 impl TransformRecord {
@@ -149,6 +155,12 @@ impl TransformRecord {
 			Self::InvokeObservation => "hia-invoke.observation.json",
 			Self::ReleaseRequest => "hia-release.request.json",
 			Self::ReleaseObservation => "hia-release.observation.json",
+			Self::NormAcquireRequest => "hia-norm-acquire.request.json",
+			Self::NormAcquireObservation => "hia-norm-acquire.observation.json",
+			Self::NormInvokeRequest => "hia-norm-invoke.request.json",
+			Self::NormInvokeObservation => "hia-norm-invoke.observation.json",
+			Self::NormReleaseRequest => "hia-norm-release.request.json",
+			Self::NormReleaseObservation => "hia-norm-release.observation.json",
 		}
 	}
 
@@ -157,6 +169,9 @@ impl TransformRecord {
 			Self::AcquireRequest | Self::AcquireObservation => "acquire",
 			Self::InvokeRequest | Self::InvokeObservation => "invoke",
 			Self::ReleaseRequest | Self::ReleaseObservation => "release",
+			Self::NormAcquireRequest | Self::NormAcquireObservation => "norm-acquire",
+			Self::NormInvokeRequest | Self::NormInvokeObservation => "norm-invoke",
+			Self::NormReleaseRequest | Self::NormReleaseObservation => "norm-release",
 		}
 	}
 }
@@ -774,6 +789,9 @@ async fn apply_with_roots_format(
 			include_bytes!("weight_hcsn_qvi_codec.rs").as_slice(),
 			include_bytes!("weight_artifact_hia.rs").as_slice(),
 			include_bytes!("weight_artifact_hia_owned.rs").as_slice(),
+			include_bytes!("weight_artifact_hia_owned_norm.rs").as_slice(),
+			include_bytes!("weight_norm_native_wire.rs").as_slice(),
+			include_bytes!("../../hia/native/exact_f32_norm.core.hepta").as_slice(),
 			include_bytes!("hia_provider_owned.rs").as_slice(),
 			include_bytes!("hia_provider.rs").as_slice(),
 			include_bytes!("rea_response_encoding.rs").as_slice(),
@@ -803,6 +821,11 @@ async fn apply_with_roots_format(
 	let reused = tokio::fs::symlink_metadata(&destination).await.is_ok();
 	if completed && !reused {
 		bail!("published cohort is missing; journal forbids replay of completed publication");
+	}
+	// A selected budget is required even when immutable target bytes already
+	// exist. Reuse cannot skip the new request's own retained provider gate.
+	if let Some(backend) = selected {
+		backend.check_budget(&changes, &transform_intent).await?;
 	}
 	if reused {
 		let saved = read_cohort(&root, &manifest.artifact_id).await?;
@@ -917,6 +940,20 @@ async fn owner_guards() -> Result<(
 		.await?;
 	let owner = super::super::runtime::effect_owner_fence::admit_new_effect().await?;
 	Ok((slot, owner))
+}
+
+/// Explicit library-only F32 artifact route through the original cohort owner.
+/// The two selections must already be admitted by the existing owned service.
+/// No rank/L0/quality success, incumbent activation or MCP route is introduced.
+pub async fn patch_with_exact_f32_norm_providers(
+	params: PatchParams,
+	transform_acquisition: Value,
+	norm_acquisition: Value,
+	workdir: PathBuf,
+) -> Result<String> {
+	let selection = ProviderSelection::new(transform_acquisition, workdir)?
+		.with_exact_f32_norm(norm_acquisition, params.maximum_update_l2_norm)?;
+	patch_selected(params, Some(selection)).await
 }
 
 pub async fn patch(params: PatchParams) -> Result<String> {

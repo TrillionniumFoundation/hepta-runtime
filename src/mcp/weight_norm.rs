@@ -251,6 +251,9 @@ pub(super) fn check_edits(edits: &[ExactElementEdit], radius: f64) -> Result<F32
 	check_pairs(pairs, radius)
 }
 
+#[path = "weight_norm_native_wire.rs"]
+pub(super) mod native_wire;
+
 #[cfg(test)]
 #[path = "weight_norm_tests.rs"]
 mod tests;

@@ -80,6 +80,9 @@ impl Profile {
 #[path = "weight_artifact_hia_owned.rs"]
 pub(super) mod owned;
 
+pub(super) type BudgetFuture<'a> =
+	std::pin::Pin<Box<dyn std::future::Future<Output = Result<()>> + Send + 'a>>;
+
 pub(super) type TransformFuture<'a> =
 	std::pin::Pin<Box<dyn std::future::Future<Output = Result<(String, String, u64)>> + Send + 'a>>;
 
@@ -88,6 +91,14 @@ pub(super) type TransformFuture<'a> =
 pub(super) trait Transform: Send + Sync {
 	fn binding_value(&self) -> Result<serde_json::Value>;
 	fn requires_intent(&self) -> bool;
+	/// Same original intent on fresh publication and immutable artifact reuse.
+	fn check_budget<'a>(
+		&'a self,
+		_changes: &'a [ByteChange],
+		_intent: &'a super::cohort::TransformIntent,
+	) -> BudgetFuture<'a> {
+		Box::pin(async { Ok(()) })
+	}
 	fn profile(&self) -> Result<Profile> {
 		Ok(Profile::TensorV1)
 	}

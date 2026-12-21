@@ -375,3 +375,156 @@ async fn phase_record_rechecks_original_intent_and_original_record_size_bound() 
 		.exists());
 	assert_eq!(probe.calls.load(Ordering::SeqCst), 0);
 }
+
+/// Exercises ordinary owner ordering with local data only. This fixture never
+/// calls a native helper, a provider, an Actor or a model evaluator.
+struct BudgetProbe {
+	inner: Probe,
+	budget_calls: Arc<AtomicUsize>,
+	admitted: bool,
+}
+
+impl BudgetProbe {
+	fn new(admitted: bool) -> Self {
+		Self {
+			inner: Probe::new(),
+			budget_calls: Arc::new(AtomicUsize::new(0)),
+			admitted,
+		}
+	}
+}
+
+impl super::super::hia::Transform for BudgetProbe {
+	fn binding_value(&self) -> Result<Value> {
+		Ok(json!({
+			"synthetic_budget_probe":self.admitted,
+			"transform":super::super::hia::Transform::binding_value(&self.inner)?,
+		}))
+	}
+
+	fn requires_intent(&self) -> bool {
+		true
+	}
+
+	fn check_budget<'a>(
+		&'a self,
+		_changes: &'a [ByteChange],
+		intent: &'a TransformIntent,
+	) -> super::super::hia::BudgetFuture<'a> {
+		Box::pin(async move {
+			// A normal control of ordering, not a measurement or authority claim.
+			assert_eq!(
+				tokio::fs::read(intent.directory.join("intent.json")).await?,
+				intent.bytes
+			);
+			self.budget_calls.fetch_add(1, Ordering::SeqCst);
+			if !self.admitted {
+				bail!("synthetic selected budget UNKNOWN");
+			}
+			Ok(())
+		})
+	}
+
+	fn transform<'a>(
+		&'a self,
+		input: &'a mut tokio::fs::File,
+		output: Option<&'a mut tokio::fs::File>,
+		changes: &'a [ByteChange],
+		source_size_bytes: u64,
+		intent: Option<&'a TransformIntent>,
+	) -> super::super::hia::TransformFuture<'a> {
+		super::super::hia::Transform::transform(
+			&self.inner,
+			input,
+			output,
+			changes,
+			source_size_bytes,
+			intent,
+		)
+	}
+}
+
+async fn run_budget(
+	temp: &tempfile::TempDir,
+	params: PatchParams,
+	probe: &BudgetProbe,
+	boundary: Boundary,
+) -> Result<Value> {
+	apply_with_roots_backend(
+		params,
+		&[temp.path().to_owned()],
+		&temp.path().join("state"),
+		None,
+		None,
+		boundary,
+		Some(probe),
+	)
+	.await
+}
+
+#[tokio::test]
+async fn selected_budget_is_required_for_both_new_and_reused_artifacts() {
+	let (temp, params) = fixture().await;
+	let probe = BudgetProbe::new(true);
+	let first = run_budget(&temp, params.clone(), &probe, Boundary::None)
+		.await
+		.unwrap();
+	assert_eq!(first["reused"], false);
+	assert_eq!(probe.budget_calls.load(Ordering::SeqCst), 1);
+	let second = run_budget(&temp, params.clone(), &probe, Boundary::None)
+		.await
+		.unwrap();
+	assert_eq!(second["reused"], true);
+	assert_eq!(probe.budget_calls.load(Ordering::SeqCst), 2);
+	assert_eq!(probe.inner.calls.load(Ordering::SeqCst), 1);
+	assert_eq!(second["artifact_id"], first["artifact_id"]);
+	assert_eq!(second["production_eligible"], false);
+	assert_eq!(published(&temp).await, 1);
+	assert_eq!(tokio::fs::read(&params.path).await.unwrap(), model_bytes());
+}
+
+#[tokio::test]
+async fn unknown_selected_budget_retains_intent_without_creating_candidate() {
+	let (temp, params) = fixture().await;
+	let probe = BudgetProbe::new(false);
+	assert!(run_budget(&temp, params.clone(), &probe, Boundary::None)
+		.await
+		.is_err());
+	assert_eq!(probe.budget_calls.load(Ordering::SeqCst), 1);
+	assert_eq!(probe.inner.calls.load(Ordering::SeqCst), 0);
+	assert_eq!(published(&temp).await, 0);
+	assert!(tokio::fs::metadata(journal(&temp, &params.request_id).join("intent.json"))
+		.await
+		.unwrap()
+		.is_file());
+	assert!(tokio::fs::metadata(journal(&temp, &params.request_id).join("outcome.json"))
+		.await
+		.is_err());
+	assert_eq!(tokio::fs::read(&params.path).await.unwrap(), model_bytes());
+}
+
+#[tokio::test]
+async fn original_preflight_and_intent_boundary_precede_selected_budget() {
+	let (temp, params) = fixture().await;
+	let probe = BudgetProbe::new(true);
+	let mut invalid = params.clone();
+	invalid.maximum_update_l2_norm = 1.4;
+	assert!(run_budget(&temp, invalid, &probe, Boundary::None)
+		.await
+		.is_err());
+	assert!(tokio::fs::metadata(journal(&temp, &params.request_id))
+		.await
+		.is_err());
+	assert_eq!(probe.budget_calls.load(Ordering::SeqCst), 0);
+	assert!(run_budget(&temp, params.clone(), &probe, Boundary::Intent)
+		.await
+		.is_err());
+	assert!(tokio::fs::metadata(journal(&temp, &params.request_id).join("intent.json"))
+		.await
+		.unwrap()
+		.is_file());
+	assert_eq!(probe.budget_calls.load(Ordering::SeqCst), 0);
+	assert_eq!(probe.inner.calls.load(Ordering::SeqCst), 0);
+	assert_eq!(published(&temp).await, 0);
+	assert_eq!(tokio::fs::read(&params.path).await.unwrap(), model_bytes());
+}

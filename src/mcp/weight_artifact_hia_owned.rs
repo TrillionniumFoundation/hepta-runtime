@@ -27,6 +27,9 @@ const FUNCTION: &str = "f0";
 const CONSUMER: &str = "hepta.hia.slot-consumer.v1";
 const BINDING: &str = "hepta.weight.original-slot-window.v1";
 
+#[path = "weight_artifact_hia_owned_norm.rs"]
+mod norm;
+
 /// Immutable request data, not a lease, image pointer or proof capability.
 /// The real OwnedSlot can only be issued by the original completed provider.
 #[derive(Clone)]
@@ -34,6 +37,7 @@ pub(crate) struct ProviderSelection {
 	acquisition_without_key: Value,
 	workdir: PathBuf,
 	profile: Profile,
+	exact_norm: Option<norm::Selection>,
 }
 
 impl ProviderSelection {
@@ -62,6 +66,7 @@ impl ProviderSelection {
 			acquisition_without_key,
 			workdir,
 			profile: Profile::TensorV1,
+			exact_norm: None,
 		})
 	}
 
@@ -71,6 +76,18 @@ impl ProviderSelection {
 		let mut selection = Self::new(acquisition_without_key, workdir)?;
 		selection.profile = Profile::HcsnF64V2;
 		Ok(selection)
+	}
+
+	pub(crate) fn with_exact_f32_norm(
+		mut self,
+		acquisition: Value,
+		radius: f64,
+	) -> Result<Self> {
+		if self.profile != Profile::TensorV1 {
+			bail!("F64/HCSN cannot select the F32 norm wire");
+		}
+		self.exact_norm = Some(norm::Selection::new(acquisition, self.workdir.clone(), radius)?);
+		Ok(self)
 	}
 
 	fn acquisition(&self, intent: &TransformIntent) -> Value {
@@ -264,7 +281,7 @@ impl ProviderSelection {
 
 impl Transform for ProviderSelection {
 	fn binding_value(&self) -> Result<Value> {
-		Ok(json!({
+		let mut binding = json!({
 			"schema":if self.profile == Profile::TensorV1 { BINDING } else { "hepta.weight.original-slot-window.v2" },"abi":self.profile.abi(),"function":FUNCTION,
 			"maximum_affected_span":MAX_AFFECTED_SPAN,
 			"maximum_aggregate_snapshot_bytes":provider::MAX_OWNED_BYTES,
@@ -272,11 +289,28 @@ impl Transform for ProviderSelection {
 			"observation_scope":"artifact_bytes_only",
 			"whole_helper_machine_refinement_asserted":false,
 			"production_eligibility_granted":false,
-		}))
+		});
+		if let Some(norm) = &self.exact_norm {
+			binding["exact_f32_norm"] = norm.binding_value();
+		}
+		Ok(binding)
 	}
 
 	fn requires_intent(&self) -> bool {
 		true
+	}
+
+	fn check_budget<'a>(
+		&'a self,
+		changes: &'a [ByteChange],
+		intent: &'a TransformIntent,
+	) -> BudgetFuture<'a> {
+		Box::pin(async move {
+			match &self.exact_norm {
+				Some(norm) => norm.check(changes, intent).await,
+				None => Ok(()),
+			}
+		})
 	}
 
 	fn profile(&self) -> Result<Profile> {
