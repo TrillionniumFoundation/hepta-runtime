@@ -1,0 +1,109 @@
+--- event_v1/CONTRACT_DRAFT_R2.json
++++ event_v2/CONTRACT_DRAFT_R3.json
+@@ -4,6 +4,11 @@
+     "bytes": 111036,
+     "path": "CYCLE_BINDING.private.json",
+     "sha256": "29e0a79c755bc9e4db4263ee8250c8938658bfa50777116e3d221b7734f84309"
++  },
++  "changed_condition_readonly_evidence": {
++    "bytes": 2622,
++    "path": "evidence/PUBLIC_SUMMARY.json",
++    "sha256": "f2ac0cba4c4a0318eaf297522af698ae2d1d89ec541785b4c93f9b356649ddc6"
+   },
+   "current_execution_counts": {
+     "CYCLE": 0,
+@@ -13,7 +18,7 @@
+     "owner_dispatch": 0,
+     "remote_staging": 0
+   },
+-  "event_key": "wsp4e1f-price-fixed32-noop-cycle64-20261221-v1",
++  "event_key": "wsp4e1f-price-fixed32-noop-cycle64-20261221-v2",
+   "execution_authorized": false,
+   "fixed_counts": {
+     "CYCLE": 32,
+@@ -38,9 +43,9 @@
+     "sha256": "7254b621b6965a9667fa48e62c0b1269eb0431c5b33485e43a2a47b2de715c12"
+   },
+   "method": {
+-    "bytes": 10057,
+-    "path": "METHOD_ZH.md",
+-    "sha256": "e8e27701b9dd423bf46d1286850fc8925ce4e000bf362a6ae8d2188f62d0eab7"
++    "bytes": 4468,
++    "path": "METHOD_R3_ZH.md",
++    "sha256": "cd822f5cebb5078c27b1f1dcc7849e31931057aebc53c73d769b68d41af421c6"
+   },
+   "noop_gate": {
+     "float_reference_fields": [
+@@ -141,7 +146,7 @@
+     ],
+     "state_start": 150
+   },
+-  "output_root": "/home/alex/wsp_laya_option_cycle64_4e1f_v1",
++  "output_root": "/home/alex/wsp_laya_option_cycle64_4e1f_v2",
+   "planned_raw_output": {
+     "complete_row_receipts": 64,
+     "explicit_capture_Torch_softmax_evaluations": 64,
+@@ -152,14 +157,24 @@
+     "tensors_per_row": 14
+   },
+   "preexecution_remaining": [
+-    "root full-source and contract review",
+-    "fixed public source commit/readback",
+-    "separate root release",
++    "root review of only routing/source metadata differences and fresh observed condition",
++    "source publication and fixed-commit full-byte readback",
++    "separate event-v2 root release",
+     "final request and create-only remote staging/readback",
+     "final Library prelaunch retention",
+-    "fresh original resource admission within unique owner"
++    "fresh original resource admission within unique event-v2 owner"
+   ],
+-  "preparation_revision": "R2_EXECUTION_NOT_YET_STARTED",
++  "preparation_revision": "R3_NEW_EVENT_V2_PREPARED_ONLY",
++  "previous_event": {
++    "bytes": 4848,
++    "path": "history_v1/ACTUAL_EVENT_RESULT_PUBLIC.json",
++    "sha256": "8eff5e381dc886f2cb851559b931d947e37b487260eb58dd9bf9606d3965d12d"
++  },
++  "prior_method": {
++    "bytes": 10057,
++    "path": "history_v1/METHOD_ZH.md",
++    "sha256": "e8e27701b9dd423bf46d1286850fc8925ce4e000bf362a6ae8d2188f62d0eab7"
++  },
+   "prior_qualification_retained": {
+     "bytes": 2664,
+     "path": "history_r1/PURE_PREPARATION_QUALIFICATION.json",
+@@ -219,7 +234,7 @@
+   "source_manifest": {
+     "bytes": 1022,
+     "path": "preparation/SOURCE_MANIFEST.json",
+-    "sha256": "391de0738e36dd3a6bb1cc175494db9db8f72a0a00e7dd5b48b11e9a7fa439b2"
++    "sha256": "dcfc461f4e786a89759f2475e1f6f47cd56a8dd1b5930c198613e9a4917814a3"
+   },
+   "sources": [
+     {
+@@ -235,7 +250,7 @@
+     {
+       "bytes": 10321,
+       "path": "source/capture_support.py",
+-      "sha256": "22835051f7dd932ba2a606d468a8c81bd53c8ab914320d434fde5940ff40c8aa"
++      "sha256": "c54fa21d9e16cd574ecc7ed6356c46dcb5e60f329206e2a5f5132794b32537ba"
+     },
+     {
+       "bytes": 15911,
+@@ -263,7 +278,7 @@
+       "sha256": "4a3993d5bbc86c2d2b07b9b028d02c79c4bb9366d03131b0460bbfc24d07670b"
+     }
+   ],
+-  "stage_root": "/home/alex/wsp_laya_option_cycle64_stage_4e1f_v1",
++  "stage_root": "/home/alex/wsp_laya_option_cycle64_stage_4e1f_v2",
+   "status": "PREPARED_NOT_RELEASED",
+   "unchanged_or_reported": {
+     "constructor_dynamic_native_RNG_counts": null,
+@@ -274,5 +289,5 @@
+     "original_frozen_parameter_hash_check": true,
+     "original_six_factors_unchanged": true
+   },
+-  "unit": "wsp-laya-option-cycle64-4e1f-v1.service"
++  "unit": "wsp-laya-option-cycle64-4e1f-v2.service"
+ }
