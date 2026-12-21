@@ -1,0 +1,24 @@
+--- qualified56/host_buffers.py
++++ inverse48/host_buffers.py
+@@ -11,7 +11,7 @@
+ 
+ PAGE = 4096
+ OFFSET = 32
+-FRAME_MAGIC = 0x0031463632504648  # b'HFP26F1\0'
++FRAME_MAGIC = 0x0031463436414948  # b'HIA64F1\0'
+ FRAME_BYTES = 64 + 3 * PAGE
+ 
+ 
+@@ -44,10 +44,10 @@
+     def __init__(self, owner, ordinal, wire, output_bytes, work_bytes):
+         self.owner = owner
+         self.need = owner.need
+-        self.need(type(wire) is bytes and type(ordinal) is int and 0 <= ordinal < 56,
++        self.need(type(wire) is bytes and type(ordinal) is int and 0 <= ordinal < 48,
+                   "one fixed case and raw input")
+         self.lengths = (len(wire), output_bytes, work_bytes)
+-        self.need(all(type(v) is int and 0 <= v <= 1040 for v in self.lengths),
++        self.need(all(type(v) is int and 0 <= v <= 832 for v in self.lengths),
+                   "bounded live body lengths")
+         self.ordinal = ordinal
+         self.maps = []

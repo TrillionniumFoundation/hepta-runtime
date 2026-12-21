@@ -1,0 +1,20 @@
+--- before_raw_return_check/saved_frame_check.py
++++ source/saved_frame_check.py
+@@ -45,11 +45,17 @@
+             need(ref['workspace_bookkeeping_divmod']==1 and
+                 type(ref['bisection_comparisons']) is int and 1<=ref['bisection_comparisons']<=64,
+                 'independent finite-rank and bookkeeping counts')
++            need(bytes.fromhex(ref['raw_output_hex'])==out and
++                 bytes.fromhex(ref['raw_workspace_hex'])==work,
++                 'complete raw reference return')
+             pages[1][OFFSET:OFFSET+64]=out;pages[2][OFFSET:OFFSET+832]=work
+         else:
+             need(ref['output_hex'] is None and ref['workspace_hex'] is None and
+                 ref['bisection_comparisons']==ref['workspace_bookkeeping_divmod']==0,
+                 'preflight refusal has no reference writes or numeric search')
++            need(bytes.fromhex(ref['raw_output_hex'])==b'\xa5'*lengths[1] and
++                 bytes.fromhex(ref['raw_workspace_hex'])==b'\x5a'*lengths[2],
++                 'complete untouched raw reference return')
+         expected=header+b''.join(pages)
+         need(want==have==expected,'all three full expected/native pages and guards')
+         for field,raw in (('input_frame_sha256',inp),('reference_frame_sha256',want),('native_frame_sha256',have)):
