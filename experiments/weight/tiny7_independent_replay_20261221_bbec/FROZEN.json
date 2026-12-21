@@ -1,0 +1,1406 @@
+{
+  "all_three_seeds_and_45_candidates_frozen_before_test": true,
+  "candidate_order": [
+    "noop",
+    "train_class_prior",
+    "ce_ridge",
+    "ce_same_j_adam1000",
+    "brier_ridge",
+    "brier_same_j_adam1000",
+    "ce_permuted_labels",
+    "ce_norm_matched_random",
+    "brier_norm_matched_random",
+    "head_ce",
+    "head_brier",
+    "full_ce",
+    "full_brier",
+    "aspire_naive_neuron_drop",
+    "aspire_schur_absorption"
+  ],
+  "excluded_controls": [
+    "aspire_naive_neuron_drop",
+    "brier_norm_matched_random",
+    "ce_norm_matched_random",
+    "ce_permuted_labels",
+    "train_class_prior"
+  ],
+  "original_source_restored": false,
+  "schema": "hepta.tiny7.independent-replay.frozen.v1",
+  "seeds": [
+    {
+      "path": "seeds/20261221/attempt_001",
+      "seed": 20261221,
+      "seed_manifest_sha256": "31fb445c5dcb08875c97ae48e17a98b6527bbd3365937c01fa9053a35084758c",
+      "selected": "head_ce"
+    },
+    {
+      "path": "seeds/20261222/attempt_001",
+      "seed": 20261222,
+      "seed_manifest_sha256": "af45353c41c21459d71c01ba6579f91191e4aab3d7500c457396b0fbc5469ee4",
+      "selected": "head_ce"
+    },
+    {
+      "path": "seeds/20261223/attempt_001",
+      "seed": 20261223,
+      "seed_manifest_sha256": "62cbd29c960f46ec88a59608246bb2f26e3f66c9babbf8b921c7bd27625872f6",
+      "selected": "full_brier"
+    }
+  ],
+  "selected": {
+    "20261221": "head_ce",
+    "20261222": "head_ce",
+    "20261223": "full_brier"
+  },
+  "shared_files": [
+    {
+      "bytes": 530,
+      "path": "DATA_AUDIT.json",
+      "sha256": "c9b83033bf15680d578243c024e3f60fd8d023ba32f3ad4e12b9f13e1df0bff6"
+    },
+    {
+      "bytes": 546,
+      "path": "FIT_INVOCATION_COSTS_001.json",
+      "sha256": "2176b912719fba587f13380299ed90e39317cd0ced512b6c8f0b516a78bee210"
+    },
+    {
+      "bytes": 1439,
+      "path": "RUN_IDENTITY.json",
+      "sha256": "b1fca0f64f5d5029bbad0f85b7899ee85f17629177e55a8f2413cfb12464b52f"
+    },
+    {
+      "bytes": 3738,
+      "path": "SOURCE/PROTOCOL.json",
+      "sha256": "912083b1007ac024026519b67a0b7c32297debf1e63d1ddda6a6d16baeb58553"
+    },
+    {
+      "bytes": 1137,
+      "path": "SOURCE/dataset-contract.json",
+      "sha256": "ed53e9f4c4839e1d626499c4583cc2d79da43086dfbe4fd4f989f7fcc3ffd1eb"
+    },
+    {
+      "bytes": 6770,
+      "path": "SOURCE/price_year_gpu.py",
+      "sha256": "5f9d39203365feca689e24916cd28fb4a4f94692b07405ac21f4134bbe491c14"
+    },
+    {
+      "bytes": 15309,
+      "path": "SOURCE/research_laya_price_year_gpu.py",
+      "sha256": "b67fd4bb537c28d71cd77851cec425056cb51336452f92e0b88236dbf0260a9c"
+    },
+    {
+      "bytes": 60836,
+      "path": "SOURCE/study_replay.py",
+      "sha256": "3452d0e72ccf0c2aabfea559327bd275efdafb96f03477144fa357b87fdc1af9"
+    },
+    {
+      "bytes": 107775,
+      "path": "SPLIT_INDICES.npz",
+      "sha256": "a37f0b315483322d96232a6957ad392e0af1fe407e5a2cb1455060b26ed3ae3a"
+    },
+    {
+      "bytes": 360,
+      "path": "normalization.safetensors",
+      "sha256": "6463983bbc1bc1846b65e77666d00fe5307cc656d50afffae66e8b054bd32e9c"
+    },
+    {
+      "bytes": 434,
+      "path": "seeds/20261221/attempt_001/ATTEMPT_IDENTITY.json",
+      "sha256": "1f7e7e48fc653731cc2c8cc9e43845ff55c7da622354830b51aa4f72094a98d8"
+    },
+    {
+      "bytes": 582,
+      "path": "seeds/20261221/attempt_001/BASELINE_COSTS.json",
+      "sha256": "a6270c06451855faff571924812e8ee88457efc30ebf5fd9a4f5b200494c1ef6"
+    },
+    {
+      "bytes": 107753,
+      "path": "seeds/20261221/attempt_001/BASELINE_HISTORY.json",
+      "sha256": "e72853420fdbe2daee3341b2ff16927729d0d7350a5423079a3253b27f153cfd"
+    },
+    {
+      "bytes": 158249,
+      "path": "seeds/20261221/attempt_001/PERMUTED_TRAIN_LABEL_ORDER.npz",
+      "sha256": "2d58fadd2cb0366574a1cfed487890cabd992324ded9ee6fdc1cbd1b0dfff518"
+    },
+    {
+      "bytes": 157289,
+      "path": "seeds/20261221/attempt_001/SEED_FROZEN.json",
+      "sha256": "31fb445c5dcb08875c97ae48e17a98b6527bbd3365937c01fa9053a35084758c"
+    },
+    {
+      "bytes": 3080,
+      "path": "seeds/20261221/attempt_001/SELECTION.json",
+      "sha256": "f534e71c3007a54dba474f432de62e1cd78cf75df5d9f2a315bb40f17fae4ba9"
+    },
+    {
+      "bytes": 773,
+      "path": "seeds/20261221/attempt_001/SHARED_COSTS.json",
+      "sha256": "ed8044a3c94389b6851b187544253cb0276acbf25e0fb5cecd8ecaa044ae7258"
+    },
+    {
+      "bytes": 1368,
+      "path": "seeds/20261221/attempt_001/SHARED_DETAILS.json",
+      "sha256": "9839e478ff9321b308e693cb25cec91f2b63de0d0189cc263dbcab339d2745b2"
+    },
+    {
+      "bytes": 9731,
+      "path": "seeds/20261221/attempt_001/SHARED_STATISTICS.npz",
+      "sha256": "701f653defb524d202830385d23a5e26aad440080adaacc90cbc72705b136e56"
+    },
+    {
+      "bytes": 7995122,
+      "path": "seeds/20261221/attempt_001/TRAIN_REPRESENTATIONS.npz",
+      "sha256": "9c6537a29723778638d47a54d0de12e5d749f63189d51a891eb73b9d52324a98"
+    },
+    {
+      "bytes": 355,
+      "path": "seeds/20261221/attempt_001/arms/aspire_naive_neuron_drop/COSTS.json",
+      "sha256": "be65dfd5824e8120de0dd10d1dbae041b41a108e0a265e5d0d59e9b73dca6134"
+    },
+    {
+      "bytes": 59592,
+      "path": "seeds/20261221/attempt_001/arms/aspire_naive_neuron_drop/DIAGNOSTICS.json",
+      "sha256": "2402a93e454413c2f7c38e9d7cf72d6c5936e010d88d3017c35750b04d397271"
+    },
+    {
+      "bytes": 6637,
+      "path": "seeds/20261221/attempt_001/arms/aspire_naive_neuron_drop/FIT_METRICS.json",
+      "sha256": "398f50a762d71af7d9ad8911f48c5f0b10efc371766300a6767aafccc0894ba0"
+    },
+    {
+      "bytes": 1303,
+      "path": "seeds/20261221/attempt_001/arms/aspire_naive_neuron_drop/actual_parameter_delta.npz",
+      "sha256": "567ec00322253a5fb68dbd62a7e0e76ccfc4a546d7562584454756fa30a3a783"
+    },
+    {
+      "bytes": 4516,
+      "path": "seeds/20261221/attempt_001/arms/aspire_naive_neuron_drop/model.safetensors",
+      "sha256": "a108a8dee858bbae72908e69519a0cc33b839c08f1e5daa04a2a3f5cc6860b31"
+    },
+    {
+      "bytes": 357,
+      "path": "seeds/20261221/attempt_001/arms/aspire_schur_absorption/COSTS.json",
+      "sha256": "7570d01c60dd4a19d41f2514cc64df9eb5eb44bf35b75b74b0fff8fccd48fbe5"
+    },
+    {
+      "bytes": 59588,
+      "path": "seeds/20261221/attempt_001/arms/aspire_schur_absorption/DIAGNOSTICS.json",
+      "sha256": "b515941306c7256dcaf77d66289310d7c2d5ab1fe12a592a1385f269cd6070d6"
+    },
+    {
+      "bytes": 6637,
+      "path": "seeds/20261221/attempt_001/arms/aspire_schur_absorption/FIT_METRICS.json",
+      "sha256": "4d03c293f5406d3e01b0da58e799314864e514bc7ef4518f94deecd23ed14e84"
+    },
+    {
+      "bytes": 3313,
+      "path": "seeds/20261221/attempt_001/arms/aspire_schur_absorption/actual_parameter_delta.npz",
+      "sha256": "e9e2b60df10f0b20c5a7555326e1a6806b9f70a3dea2e93632da34bf53391a92"
+    },
+    {
+      "bytes": 4516,
+      "path": "seeds/20261221/attempt_001/arms/aspire_schur_absorption/model.safetensors",
+      "sha256": "85e1daf60b3fdb9ecaa13a15a85c5d934f24e1dadce496f3f90835a803e3bf41"
+    },
+    {
+      "bytes": 480,
+      "path": "seeds/20261221/attempt_001/arms/brier_norm_matched_random/COSTS.json",
+      "sha256": "249647d71bc1ab6060ced55b916e7267bd21b2d1ea5887d2a51318fb4f3c24b8"
+    },
+    {
+      "bytes": 2220,
+      "path": "seeds/20261221/attempt_001/arms/brier_norm_matched_random/DIAGNOSTICS.json",
+      "sha256": "bb84c25c8c6cadee05bce5f9650984b24e1ebd9fd77365748606dbd2ff3d90fe"
+    },
+    {
+      "bytes": 6637,
+      "path": "seeds/20261221/attempt_001/arms/brier_norm_matched_random/FIT_METRICS.json",
+      "sha256": "604293b8112b074924ee8f264cf3303255059cc63ecd368e69ec589cc782ffa9"
+    },
+    {
+      "bytes": 2941,
+      "path": "seeds/20261221/attempt_001/arms/brier_norm_matched_random/actual_parameter_delta.npz",
+      "sha256": "40329e3986087e71d53119b8f7619b3cc731e813f0a0b54188c3763e679f7e49"
+    },
+    {
+      "bytes": 4516,
+      "path": "seeds/20261221/attempt_001/arms/brier_norm_matched_random/model.safetensors",
+      "sha256": "1c0d60e88ae7e0e81964c837669051f45fe26ae3c0e20532b754830fa2e93b50"
+    },
+    {
+      "bytes": 477,
+      "path": "seeds/20261221/attempt_001/arms/brier_ridge/COSTS.json",
+      "sha256": "6e1fdb82cdb41acb6425d9a920b5aca10b27fef9ad9805d1a5a124ce0beee864"
+    },
+    {
+      "bytes": 2011,
+      "path": "seeds/20261221/attempt_001/arms/brier_ridge/DIAGNOSTICS.json",
+      "sha256": "3da59b7450e1b4b2846db678e3f0b823f9c25216f7e4d8f39a293c53d2066297"
+    },
+    {
+      "bytes": 6610,
+      "path": "seeds/20261221/attempt_001/arms/brier_ridge/FIT_METRICS.json",
+      "sha256": "54ca58cd8a03f937a0ecfa9b2a96542d4e7e5c3e492ebeebb05f6f86646fb7ea"
+    },
+    {
+      "bytes": 2884,
+      "path": "seeds/20261221/attempt_001/arms/brier_ridge/actual_parameter_delta.npz",
+      "sha256": "3fe925b8b782c00d372be3c286da8956e0a4c8e066b1bfb8be5d64baac7026b0"
+    },
+    {
+      "bytes": 4500,
+      "path": "seeds/20261221/attempt_001/arms/brier_ridge/model.safetensors",
+      "sha256": "c00ce4be21c4399f57efab7b9a2b229f3a5adef7673cfb265b24e929bd72897f"
+    },
+    {
+      "bytes": 475,
+      "path": "seeds/20261221/attempt_001/arms/brier_same_j_adam1000/COSTS.json",
+      "sha256": "90afddea8af4e663d877d1c089a0b3edf9db57a49ed1f6aef88d70e954860206"
+    },
+    {
+      "bytes": 141620,
+      "path": "seeds/20261221/attempt_001/arms/brier_same_j_adam1000/DIAGNOSTICS.json",
+      "sha256": "9197085916bc5db5cec51c3bb919185a99c0c15bb36be1f9e74996571a7c5d41"
+    },
+    {
+      "bytes": 6610,
+      "path": "seeds/20261221/attempt_001/arms/brier_same_j_adam1000/FIT_METRICS.json",
+      "sha256": "a73571eb2611f9b2cd12fb3037a0342ef848e65628a014171ebebd7a26e22c30"
+    },
+    {
+      "bytes": 2897,
+      "path": "seeds/20261221/attempt_001/arms/brier_same_j_adam1000/actual_parameter_delta.npz",
+      "sha256": "48358b28f4d9af571f99d569754385a8118a288b14be7d694fc04a3b04e54d57"
+    },
+    {
+      "bytes": 4516,
+      "path": "seeds/20261221/attempt_001/arms/brier_same_j_adam1000/model.safetensors",
+      "sha256": "bb2f3395bf516f5a3cf7730e33283e285ec410e5b8fa509748ba506caf373484"
+    },
+    {
+      "bytes": 478,
+      "path": "seeds/20261221/attempt_001/arms/ce_norm_matched_random/COSTS.json",
+      "sha256": "d9abca35731bec105f2a8ddc7041a38fea6d5063c33be9e49d1fc09899ccbf2a"
+    },
+    {
+      "bytes": 2211,
+      "path": "seeds/20261221/attempt_001/arms/ce_norm_matched_random/DIAGNOSTICS.json",
+      "sha256": "60f9af4f6244e462672bcd38218cee5c9a555f12748f65f478c956e095172785"
+    },
+    {
+      "bytes": 6605,
+      "path": "seeds/20261221/attempt_001/arms/ce_norm_matched_random/FIT_METRICS.json",
+      "sha256": "0121d08963b57a0ffb1c3ec356a2063d3c771c58baeef3b56d132b4870d1ca6c"
+    },
+    {
+      "bytes": 3066,
+      "path": "seeds/20261221/attempt_001/arms/ce_norm_matched_random/actual_parameter_delta.npz",
+      "sha256": "524ae79e023d0921a4b457c3f4d60d44aefdc0e84a7f685f37efe94a5ab394f9"
+    },
+    {
+      "bytes": 4516,
+      "path": "seeds/20261221/attempt_001/arms/ce_norm_matched_random/model.safetensors",
+      "sha256": "9c1889501e51b686b2d8e7f74e69cb1989a801cdc979d9012ade4d7dc94849af"
+    },
+    {
+      "bytes": 475,
+      "path": "seeds/20261221/attempt_001/arms/ce_permuted_labels/COSTS.json",
+      "sha256": "e97bb42f98738dbc47d0c4337ce4cba7360d8aaf3e8ad5094302042390e24327"
+    },
+    {
+      "bytes": 2023,
+      "path": "seeds/20261221/attempt_001/arms/ce_permuted_labels/DIAGNOSTICS.json",
+      "sha256": "7f03a875ce2fd945fff115189c6dbfdbee7276b0c271d042fd0fe8da7d07ab45"
+    },
+    {
+      "bytes": 6491,
+      "path": "seeds/20261221/attempt_001/arms/ce_permuted_labels/FIT_METRICS.json",
+      "sha256": "f996b6946580eeabc1b7c98dfca300a4b213a97b72efde88e4c407b5fbcea6ea"
+    },
+    {
+      "bytes": 3130,
+      "path": "seeds/20261221/attempt_001/arms/ce_permuted_labels/actual_parameter_delta.npz",
+      "sha256": "bb24c3f928a610c998d9962faff76128169611fac7f79b67a5bafbb86001af55"
+    },
+    {
+      "bytes": 4508,
+      "path": "seeds/20261221/attempt_001/arms/ce_permuted_labels/model.safetensors",
+      "sha256": "bf52a630a3f6e4cf280c4627289678b35d8a0c826049f6963651a8a0e45fcc3d"
+    },
+    {
+      "bytes": 480,
+      "path": "seeds/20261221/attempt_001/arms/ce_ridge/COSTS.json",
+      "sha256": "88ba64b2d5e1c0c2ccd171e46836f214fd5ba374fe32a14679416a453ee4282d"
+    },
+    {
+      "bytes": 2024,
+      "path": "seeds/20261221/attempt_001/arms/ce_ridge/DIAGNOSTICS.json",
+      "sha256": "073d42314fabaf0ed804f7806b1df8210d7acfac9b35b696ec5280894eb6df0f"
+    },
+    {
+      "bytes": 6634,
+      "path": "seeds/20261221/attempt_001/arms/ce_ridge/FIT_METRICS.json",
+      "sha256": "ca17a505a09879ecb6dd2a2bf03950b76406be5253d7be2d7ba4addc66cf469a"
+    },
+    {
+      "bytes": 3018,
+      "path": "seeds/20261221/attempt_001/arms/ce_ridge/actual_parameter_delta.npz",
+      "sha256": "eec36104a66db92ff1cd3e0fbaf78abb7f9e7c3ccaa638fa674f41a627e2525a"
+    },
+    {
+      "bytes": 4500,
+      "path": "seeds/20261221/attempt_001/arms/ce_ridge/model.safetensors",
+      "sha256": "8b65ab605b7d80348d3e18bc361789de6aa6f7102efc95f7f8b39414214bc2cc"
+    },
+    {
+      "bytes": 475,
+      "path": "seeds/20261221/attempt_001/arms/ce_same_j_adam1000/COSTS.json",
+      "sha256": "fc4277ce5ca6f3930a314a98dc5b0a409315d2017d97e546619275c1206cc7b6"
+    },
+    {
+      "bytes": 141708,
+      "path": "seeds/20261221/attempt_001/arms/ce_same_j_adam1000/DIAGNOSTICS.json",
+      "sha256": "fc920e60b0f6bda489182587989eaa3f4ca209e6119181271342cc725025687c"
+    },
+    {
+      "bytes": 6636,
+      "path": "seeds/20261221/attempt_001/arms/ce_same_j_adam1000/FIT_METRICS.json",
+      "sha256": "086b50008bdaf454a39835c000498bfb282e025e8894235e46321f6c00e53276"
+    },
+    {
+      "bytes": 3021,
+      "path": "seeds/20261221/attempt_001/arms/ce_same_j_adam1000/actual_parameter_delta.npz",
+      "sha256": "7460032e76f063873ac9682f863d57e57829617f6496a567d185c37794642dc9"
+    },
+    {
+      "bytes": 4508,
+      "path": "seeds/20261221/attempt_001/arms/ce_same_j_adam1000/model.safetensors",
+      "sha256": "c49547032112d5a1f9adaeccb0efe633f108dd3f4ea8c2bf50f3f354de89abc5"
+    },
+    {
+      "bytes": 716,
+      "path": "seeds/20261221/attempt_001/arms/full_brier/COSTS.json",
+      "sha256": "bea6ac1405c1b8dfaf0353268f4f5d5eb98bf2056540a86c51a48b4e7325035f"
+    },
+    {
+      "bytes": 37446,
+      "path": "seeds/20261221/attempt_001/arms/full_brier/DIAGNOSTICS.json",
+      "sha256": "08d07234c8584c2d5e488f303032c591c57f4518cd79a968eaf1fc4672222cbe"
+    },
+    {
+      "bytes": 6613,
+      "path": "seeds/20261221/attempt_001/arms/full_brier/FIT_METRICS.json",
+      "sha256": "fcb125305e5da149a32d5cf89a587f11c9e095856d9dfd7015321c9bbe336d00"
+    },
+    {
+      "bytes": 1058,
+      "path": "seeds/20261221/attempt_001/arms/full_brier/actual_parameter_delta.npz",
+      "sha256": "0d3819fd3da387f4d589d35bb6c100ea9a0a5e5896a8bc1c5802a8bff23a1d16"
+    },
+    {
+      "bytes": 4500,
+      "path": "seeds/20261221/attempt_001/arms/full_brier/model.safetensors",
+      "sha256": "011dee8fc35b6bb0314f9c1bda24fe9fe591a6503d67c0ec74665fbf0bd9e751"
+    },
+    {
+      "bytes": 714,
+      "path": "seeds/20261221/attempt_001/arms/full_ce/COSTS.json",
+      "sha256": "6d7ca5a2becf1347a817619d0635770196ee35b4e91897b3e7397adf10633fd8"
+    },
+    {
+      "bytes": 46630,
+      "path": "seeds/20261221/attempt_001/arms/full_ce/DIAGNOSTICS.json",
+      "sha256": "1f573935ed080db62e56398ad4f0f6ff88252f027ff1b4fdcd140e69e86abcb1"
+    },
+    {
+      "bytes": 6587,
+      "path": "seeds/20261221/attempt_001/arms/full_ce/FIT_METRICS.json",
+      "sha256": "32884d81112d48a5b83d73b7dbacc6d3e486070f9809799341620cdbdc867e9e"
+    },
+    {
+      "bytes": 6478,
+      "path": "seeds/20261221/attempt_001/arms/full_ce/actual_parameter_delta.npz",
+      "sha256": "1c4d7352460c54d85d23057026dd277ec8764ce746b9f451bedd5d7210316929"
+    },
+    {
+      "bytes": 4500,
+      "path": "seeds/20261221/attempt_001/arms/full_ce/model.safetensors",
+      "sha256": "aeefa47aa1cd52b245f1f7d71032be289f27dd600a45a588e11274b45778f817"
+    },
+    {
+      "bytes": 715,
+      "path": "seeds/20261221/attempt_001/arms/head_brier/COSTS.json",
+      "sha256": "18c223a3fde19953361e580346920f1ad0d88a04dd97be663dec56f33fd8c814"
+    },
+    {
+      "bytes": 46719,
+      "path": "seeds/20261221/attempt_001/arms/head_brier/DIAGNOSTICS.json",
+      "sha256": "dc13e18af6c036fe44ba96b1a69d42934e04a845a53a03915a3d291c55604a15"
+    },
+    {
+      "bytes": 6590,
+      "path": "seeds/20261221/attempt_001/arms/head_brier/FIT_METRICS.json",
+      "sha256": "33dd0fc0fbee87ef6d8410465cf2a435a6c7a1c4e5dc255f69647100bf910345"
+    },
+    {
+      "bytes": 3115,
+      "path": "seeds/20261221/attempt_001/arms/head_brier/actual_parameter_delta.npz",
+      "sha256": "5185ad184733bfa035be4ce5e2c7c8a6fa5d8e49e323176ed44d5c394c59535b"
+    },
+    {
+      "bytes": 4500,
+      "path": "seeds/20261221/attempt_001/arms/head_brier/model.safetensors",
+      "sha256": "255ae7752cd387d6e20603f0dff457f1a90bdeb76a89eb8555300da680963964"
+    },
+    {
+      "bytes": 715,
+      "path": "seeds/20261221/attempt_001/arms/head_ce/COSTS.json",
+      "sha256": "b8bb05f01ac2b253d11401930d22ac68da915f3ff0a511c1ff36641d107eac76"
+    },
+    {
+      "bytes": 46670,
+      "path": "seeds/20261221/attempt_001/arms/head_ce/DIAGNOSTICS.json",
+      "sha256": "8a457de775e3150804e9af18354b7d6f9b0a4d74b12dc261cfb5f8fa959e62c8"
+    },
+    {
+      "bytes": 6608,
+      "path": "seeds/20261221/attempt_001/arms/head_ce/FIT_METRICS.json",
+      "sha256": "7e4ae2e32df2e60c6253efd10d52969d0970884a51e14b608f6e95358b368b72"
+    },
+    {
+      "bytes": 3111,
+      "path": "seeds/20261221/attempt_001/arms/head_ce/actual_parameter_delta.npz",
+      "sha256": "2478616af4e2080440aef006b57b9807445ae18074429fcdfc3b8ac4ed54b4f8"
+    },
+    {
+      "bytes": 4500,
+      "path": "seeds/20261221/attempt_001/arms/head_ce/model.safetensors",
+      "sha256": "b4617668697ea02cdf0b7eee6bf1ae66a022a3706e7d73b7c4d78b65d99419fd"
+    },
+    {
+      "bytes": 354,
+      "path": "seeds/20261221/attempt_001/arms/noop/COSTS.json",
+      "sha256": "39442e7719c2f64c893e93eb24746db6d1bf11f71e3665ef4a7f446623c44ef6"
+    },
+    {
+      "bytes": 1248,
+      "path": "seeds/20261221/attempt_001/arms/noop/DIAGNOSTICS.json",
+      "sha256": "e1b7c2681f5cbf40396bc7cfa5da3f44901b96f60fc7115ad40d9bd55aaa7e55"
+    },
+    {
+      "bytes": 6613,
+      "path": "seeds/20261221/attempt_001/arms/noop/FIT_METRICS.json",
+      "sha256": "fcb125305e5da149a32d5cf89a587f11c9e095856d9dfd7015321c9bbe336d00"
+    },
+    {
+      "bytes": 1058,
+      "path": "seeds/20261221/attempt_001/arms/noop/actual_parameter_delta.npz",
+      "sha256": "0d3819fd3da387f4d589d35bb6c100ea9a0a5e5896a8bc1c5802a8bff23a1d16"
+    },
+    {
+      "bytes": 4500,
+      "path": "seeds/20261221/attempt_001/arms/noop/model.safetensors",
+      "sha256": "427f1eeb1ac0b791da3e59b9c40227a2e7d6cf8fa6dc3f6a0bac39bc26fbb785"
+    },
+    {
+      "bytes": 476,
+      "path": "seeds/20261221/attempt_001/arms/train_class_prior/COSTS.json",
+      "sha256": "066b63389752d3fc918fd568e7976d07cf5907431436b55cc56603f87e61a496"
+    },
+    {
+      "bytes": 1924,
+      "path": "seeds/20261221/attempt_001/arms/train_class_prior/DIAGNOSTICS.json",
+      "sha256": "94e977037464583728018ae783fd76b189dcea6c3ee04962c5d8c354fd84e957"
+    },
+    {
+      "bytes": 5894,
+      "path": "seeds/20261221/attempt_001/arms/train_class_prior/FIT_METRICS.json",
+      "sha256": "3a7a9c9acd17ef4736daba55ecb16cf71fa21e8f00632e19162c3e7c47188292"
+    },
+    {
+      "bytes": 7016,
+      "path": "seeds/20261221/attempt_001/arms/train_class_prior/actual_parameter_delta.npz",
+      "sha256": "abdf231de627350f5f80a9644e9efcf113c3a359068aa61019980608340a3c72"
+    },
+    {
+      "bytes": 4508,
+      "path": "seeds/20261221/attempt_001/arms/train_class_prior/model.safetensors",
+      "sha256": "d0a10e8f06f8c0f93364ee79965c720efac9afbf918abc0e6a922f7955ec21ee"
+    },
+    {
+      "bytes": 4500,
+      "path": "seeds/20261221/attempt_001/baseline.safetensors",
+      "sha256": "7f18d201a5660c0c77141362b9d52de15e19313a8dbe4e13a0dd5e548ef125cc"
+    },
+    {
+      "bytes": 434,
+      "path": "seeds/20261222/attempt_001/ATTEMPT_IDENTITY.json",
+      "sha256": "e6e2e8e813e543d11c49459c0df72a7814ca488b8f3239486659c38df4c44478"
+    },
+    {
+      "bytes": 591,
+      "path": "seeds/20261222/attempt_001/BASELINE_COSTS.json",
+      "sha256": "67c8c782b8223f13767d7961c76d4de10b4071136ef340da9e908463266852fa"
+    },
+    {
+      "bytes": 107441,
+      "path": "seeds/20261222/attempt_001/BASELINE_HISTORY.json",
+      "sha256": "6d177b7e293d4732b1d66d740b4c4e1875920d078df1d099616a786ad04fc839"
+    },
+    {
+      "bytes": 158241,
+      "path": "seeds/20261222/attempt_001/PERMUTED_TRAIN_LABEL_ORDER.npz",
+      "sha256": "615e551aa7c8f2adb4e72d136041261480981aa82f1ff001712dbf73de8da18d"
+    },
+    {
+      "bytes": 156796,
+      "path": "seeds/20261222/attempt_001/SEED_FROZEN.json",
+      "sha256": "af45353c41c21459d71c01ba6579f91191e4aab3d7500c457396b0fbc5469ee4"
+    },
+    {
+      "bytes": 3083,
+      "path": "seeds/20261222/attempt_001/SELECTION.json",
+      "sha256": "4dee9af4f771561efe414d19ced95e32c67c5db652bd2f9f2441201a87d99fb0"
+    },
+    {
+      "bytes": 773,
+      "path": "seeds/20261222/attempt_001/SHARED_COSTS.json",
+      "sha256": "dce48d4554ede2fd8aa1fded9f5ca9105e96fc236a51f03f5df8685e8c3ab63f"
+    },
+    {
+      "bytes": 1368,
+      "path": "seeds/20261222/attempt_001/SHARED_DETAILS.json",
+      "sha256": "fd694b0d8782ac69f91e26d949d5081a78a68487a60206a7290e4939ac7e2256"
+    },
+    {
+      "bytes": 9729,
+      "path": "seeds/20261222/attempt_001/SHARED_STATISTICS.npz",
+      "sha256": "46e90edcf35faa12de4ef76255d64548f968fc974d1c5e5195a478275cdddd2f"
+    },
+    {
+      "bytes": 7998405,
+      "path": "seeds/20261222/attempt_001/TRAIN_REPRESENTATIONS.npz",
+      "sha256": "142cdcc18410d1e6df6d9d61cea7899c8aa01f0616322b9f9cf315d513b0089f"
+    },
+    {
+      "bytes": 355,
+      "path": "seeds/20261222/attempt_001/arms/aspire_naive_neuron_drop/COSTS.json",
+      "sha256": "6460d28605e263438b8982d7eb5a7318d6b5e7de87f131a6cf155eb77ce28753"
+    },
+    {
+      "bytes": 59630,
+      "path": "seeds/20261222/attempt_001/arms/aspire_naive_neuron_drop/DIAGNOSTICS.json",
+      "sha256": "c13a8307c3ea00a806aa1e2baa010bd7f6b59d8f9f358168ed56d4a135b771f7"
+    },
+    {
+      "bytes": 6580,
+      "path": "seeds/20261222/attempt_001/arms/aspire_naive_neuron_drop/FIT_METRICS.json",
+      "sha256": "18f1c349bbc3adaa64c5a91e2fa26628fdfe145a7cb7408dfdb276b37442c45e"
+    },
+    {
+      "bytes": 1309,
+      "path": "seeds/20261222/attempt_001/arms/aspire_naive_neuron_drop/actual_parameter_delta.npz",
+      "sha256": "4c954d47e9284a08ceba8cfce6e92abbcc428f90be3e1f87f3ecbc864005e5c7"
+    },
+    {
+      "bytes": 4516,
+      "path": "seeds/20261222/attempt_001/arms/aspire_naive_neuron_drop/model.safetensors",
+      "sha256": "57a52e9d1f5b7ce376067ce062d199ca000e6a6618ee8b9ca3e997a9a5749446"
+    },
+    {
+      "bytes": 356,
+      "path": "seeds/20261222/attempt_001/arms/aspire_schur_absorption/COSTS.json",
+      "sha256": "5b35717b48ff8bdd91ff0933a64bc494d9a91762a3db6306f18a26967e3e594c"
+    },
+    {
+      "bytes": 59592,
+      "path": "seeds/20261222/attempt_001/arms/aspire_schur_absorption/DIAGNOSTICS.json",
+      "sha256": "ca49196dd2634ac2cb67b22cf05a74da6726e70043b1d5248835abf580edba3b"
+    },
+    {
+      "bytes": 6575,
+      "path": "seeds/20261222/attempt_001/arms/aspire_schur_absorption/FIT_METRICS.json",
+      "sha256": "94f7b716a91b0f285559f6c53ab30ab1dcf40fd4df7021f00f39c224b8576ffd"
+    },
+    {
+      "bytes": 3291,
+      "path": "seeds/20261222/attempt_001/arms/aspire_schur_absorption/actual_parameter_delta.npz",
+      "sha256": "b219773f4b71eb399e2c0788e4e71568a37b55156a60b338a2007439c2a75b1d"
+    },
+    {
+      "bytes": 4516,
+      "path": "seeds/20261222/attempt_001/arms/aspire_schur_absorption/model.safetensors",
+      "sha256": "7ccf32ca0b2eef6a44376c742dc8deceaea6ef7e9a36126f6fd4cbd07207fda7"
+    },
+    {
+      "bytes": 481,
+      "path": "seeds/20261222/attempt_001/arms/brier_norm_matched_random/COSTS.json",
+      "sha256": "4e7f442c63c97e13ba58ebc57ec5bccdac5db9c9e1863fb25d61dc50c7860127"
+    },
+    {
+      "bytes": 2206,
+      "path": "seeds/20261222/attempt_001/arms/brier_norm_matched_random/DIAGNOSTICS.json",
+      "sha256": "126d9902c8f3cc0162d202cf409edb7b93ed544c8d89dcb7986d31dc12f63a98"
+    },
+    {
+      "bytes": 6574,
+      "path": "seeds/20261222/attempt_001/arms/brier_norm_matched_random/FIT_METRICS.json",
+      "sha256": "a193f4eb5db52e0c8cb8df02ceb6905c7df6d4936916c78eee5967afb7f08528"
+    },
+    {
+      "bytes": 2941,
+      "path": "seeds/20261222/attempt_001/arms/brier_norm_matched_random/actual_parameter_delta.npz",
+      "sha256": "1612708b86a70f25f755b29d9865c01b3ae62aee55b3a8136b60b80decf679c4"
+    },
+    {
+      "bytes": 4516,
+      "path": "seeds/20261222/attempt_001/arms/brier_norm_matched_random/model.safetensors",
+      "sha256": "0c7974de78d599d8242a6069b6adc3d1f204c05ce942e7605ebc447cf462d804"
+    },
+    {
+      "bytes": 480,
+      "path": "seeds/20261222/attempt_001/arms/brier_ridge/COSTS.json",
+      "sha256": "1c5b88208d71c27604a29ab8b91dfa522313fc3d553f675dccf530965aae5cac"
+    },
+    {
+      "bytes": 1995,
+      "path": "seeds/20261222/attempt_001/arms/brier_ridge/DIAGNOSTICS.json",
+      "sha256": "89bc3dfca0ee0ef87f718e980faef670b86bb09b7875239fa50360dabbbd3cea"
+    },
+    {
+      "bytes": 6563,
+      "path": "seeds/20261222/attempt_001/arms/brier_ridge/FIT_METRICS.json",
+      "sha256": "d1f8c7876480f7a2ab1f8d60330f5424a64d21ce3b62b7a983be2fe737d8b796"
+    },
+    {
+      "bytes": 2869,
+      "path": "seeds/20261222/attempt_001/arms/brier_ridge/actual_parameter_delta.npz",
+      "sha256": "d3c4435ddecc2707240ce5a5fbd0cf45efd06c90ea976f0100c03c15ac347088"
+    },
+    {
+      "bytes": 4500,
+      "path": "seeds/20261222/attempt_001/arms/brier_ridge/model.safetensors",
+      "sha256": "b32d2c80a8ab7599931f09aafa5349e07f999cc6c811192fc91e3dd7d0f202cb"
+    },
+    {
+      "bytes": 475,
+      "path": "seeds/20261222/attempt_001/arms/brier_same_j_adam1000/COSTS.json",
+      "sha256": "deef0923459a263cd8ac37b1b59e721ca63ffac48586877bd351cd406e23f55c"
+    },
+    {
+      "bytes": 141743,
+      "path": "seeds/20261222/attempt_001/arms/brier_same_j_adam1000/DIAGNOSTICS.json",
+      "sha256": "42545303661570c193e5b0325afdeee1eca0989426845b07c5f0f96869507993"
+    },
+    {
+      "bytes": 6561,
+      "path": "seeds/20261222/attempt_001/arms/brier_same_j_adam1000/FIT_METRICS.json",
+      "sha256": "124bc3c866cd786b50309036cf93842f9bf2ce3eb17bd5ed0b0b990ee8f5a547"
+    },
+    {
+      "bytes": 2882,
+      "path": "seeds/20261222/attempt_001/arms/brier_same_j_adam1000/actual_parameter_delta.npz",
+      "sha256": "be3495a146fc1cf0fb2b68678a32ebb92ccf8bb4dccd85da99d9b88180abdbb0"
+    },
+    {
+      "bytes": 4516,
+      "path": "seeds/20261222/attempt_001/arms/brier_same_j_adam1000/model.safetensors",
+      "sha256": "bbe5f87671c0f4ebba7cb5a1bd50a470a12e0ff39dce55a49696fba0adc627ad"
+    },
+    {
+      "bytes": 480,
+      "path": "seeds/20261222/attempt_001/arms/ce_norm_matched_random/COSTS.json",
+      "sha256": "1d647bdbf9969f696524e2e986f4a2c0bf39b74c6bc70e45d2efde4a9ed5dc8b"
+    },
+    {
+      "bytes": 2206,
+      "path": "seeds/20261222/attempt_001/arms/ce_norm_matched_random/DIAGNOSTICS.json",
+      "sha256": "c74074d5695b323c116710baa3e412ba7adf9ae4282e38523d022b877211d1e6"
+    },
+    {
+      "bytes": 6576,
+      "path": "seeds/20261222/attempt_001/arms/ce_norm_matched_random/FIT_METRICS.json",
+      "sha256": "b045807878454d5fceabe25a7c8170c11b6845bd034ed1c2cbc17073c658bb2a"
+    },
+    {
+      "bytes": 3068,
+      "path": "seeds/20261222/attempt_001/arms/ce_norm_matched_random/actual_parameter_delta.npz",
+      "sha256": "a85734b821277640a97c84cd8887ef18d958175f119b6df6bc3ad5535794308a"
+    },
+    {
+      "bytes": 4516,
+      "path": "seeds/20261222/attempt_001/arms/ce_norm_matched_random/model.safetensors",
+      "sha256": "6358b3e6c8d2a7aba28ac42fb9802dffcb399c87fdd0bf1dbf26462f0028a290"
+    },
+    {
+      "bytes": 473,
+      "path": "seeds/20261222/attempt_001/arms/ce_permuted_labels/COSTS.json",
+      "sha256": "acbfe54f90c9603475ecd752346198cf95eb6903a09482ee16d13ecac3699d1f"
+    },
+    {
+      "bytes": 2022,
+      "path": "seeds/20261222/attempt_001/arms/ce_permuted_labels/DIAGNOSTICS.json",
+      "sha256": "9d9e4ee066376bf0024994ee4ab57435a055f6f2ba16a5b027b4ad60bb33352d"
+    },
+    {
+      "bytes": 6466,
+      "path": "seeds/20261222/attempt_001/arms/ce_permuted_labels/FIT_METRICS.json",
+      "sha256": "041de653632f86139e77e70525bb192843a74425031e45a18ea24518a43aa952"
+    },
+    {
+      "bytes": 3114,
+      "path": "seeds/20261222/attempt_001/arms/ce_permuted_labels/actual_parameter_delta.npz",
+      "sha256": "ba671cc097252e7f28afe22512ff3ad6040d692d6ab9fd9c14e10b1187810f0b"
+    },
+    {
+      "bytes": 4508,
+      "path": "seeds/20261222/attempt_001/arms/ce_permuted_labels/model.safetensors",
+      "sha256": "39a1ff88595b49ea7edcbfc6a9d567145fd2a6199522576b975f4dd32153a147"
+    },
+    {
+      "bytes": 480,
+      "path": "seeds/20261222/attempt_001/arms/ce_ridge/COSTS.json",
+      "sha256": "34bf07fae7b00c423401bb70b29690ab7cd5a997aa91a990a013da0406e917a1"
+    },
+    {
+      "bytes": 2019,
+      "path": "seeds/20261222/attempt_001/arms/ce_ridge/DIAGNOSTICS.json",
+      "sha256": "3234930fab45fc53101170ff5407d937d2a05ce3e322d86f6719d51a77d06d79"
+    },
+    {
+      "bytes": 6565,
+      "path": "seeds/20261222/attempt_001/arms/ce_ridge/FIT_METRICS.json",
+      "sha256": "523c5802b35135299006301653ee08a6d7b7009fc6904021344437bdd2c074b5"
+    },
+    {
+      "bytes": 3039,
+      "path": "seeds/20261222/attempt_001/arms/ce_ridge/actual_parameter_delta.npz",
+      "sha256": "bcc8b509a1181abf9c9a931bb6405fa6fb0e8355052f967b18148bafbdc26f4e"
+    },
+    {
+      "bytes": 4500,
+      "path": "seeds/20261222/attempt_001/arms/ce_ridge/model.safetensors",
+      "sha256": "be61bb5e7657bd4fe397c3da625ddebb5d37d8c7a7704be7b3b5b483ebdee94f"
+    },
+    {
+      "bytes": 475,
+      "path": "seeds/20261222/attempt_001/arms/ce_same_j_adam1000/COSTS.json",
+      "sha256": "448602ae3707022f1f2fdde4d0b22e4f8f10f4a9d6936239958065f6737feb01"
+    },
+    {
+      "bytes": 141667,
+      "path": "seeds/20261222/attempt_001/arms/ce_same_j_adam1000/DIAGNOSTICS.json",
+      "sha256": "6b259e879c70ca0cee4738deaed4a49b3a37177b578b7114c93bcbd1cd381085"
+    },
+    {
+      "bytes": 6565,
+      "path": "seeds/20261222/attempt_001/arms/ce_same_j_adam1000/FIT_METRICS.json",
+      "sha256": "523c5802b35135299006301653ee08a6d7b7009fc6904021344437bdd2c074b5"
+    },
+    {
+      "bytes": 3039,
+      "path": "seeds/20261222/attempt_001/arms/ce_same_j_adam1000/actual_parameter_delta.npz",
+      "sha256": "bcc8b509a1181abf9c9a931bb6405fa6fb0e8355052f967b18148bafbdc26f4e"
+    },
+    {
+      "bytes": 4508,
+      "path": "seeds/20261222/attempt_001/arms/ce_same_j_adam1000/model.safetensors",
+      "sha256": "8166d8177d2bc8f269801c1166e391992f8a46ad04cb87fa5f344a967975cfad"
+    },
+    {
+      "bytes": 714,
+      "path": "seeds/20261222/attempt_001/arms/full_brier/COSTS.json",
+      "sha256": "cd06bdf433e44d9d1c2a30de6fad293758787aa74ec5a9c3da6f29c60efed309"
+    },
+    {
+      "bytes": 46714,
+      "path": "seeds/20261222/attempt_001/arms/full_brier/DIAGNOSTICS.json",
+      "sha256": "cc68390001d343707eff4952ce3488270cf3e2d9d19b3b14acf2b112606b4896"
+    },
+    {
+      "bytes": 6620,
+      "path": "seeds/20261222/attempt_001/arms/full_brier/FIT_METRICS.json",
+      "sha256": "20994590a14f6786d403daa6fce88e3799f69cec13021c897093cb13e27fbeea"
+    },
+    {
+      "bytes": 6530,
+      "path": "seeds/20261222/attempt_001/arms/full_brier/actual_parameter_delta.npz",
+      "sha256": "358c4476e97dd87df30f55c1865ec03d65b93241e084e99e82db8681ff9227ed"
+    },
+    {
+      "bytes": 4500,
+      "path": "seeds/20261222/attempt_001/arms/full_brier/model.safetensors",
+      "sha256": "b592706836bad7e45902142e61c943a8871f84abaeac635d8be4b0efffc13055"
+    },
+    {
+      "bytes": 714,
+      "path": "seeds/20261222/attempt_001/arms/full_ce/COSTS.json",
+      "sha256": "4d1f52fb1b13eebe6c21d151ec1be8ef6e0780d09081bd2df0886f822ce51ec3"
+    },
+    {
+      "bytes": 46580,
+      "path": "seeds/20261222/attempt_001/arms/full_ce/DIAGNOSTICS.json",
+      "sha256": "b652550ccd0311f96942d5605c7171233d27d0d12989a41e9b0ae0ef1cb5c22e"
+    },
+    {
+      "bytes": 6600,
+      "path": "seeds/20261222/attempt_001/arms/full_ce/FIT_METRICS.json",
+      "sha256": "f9ffbcdc5acb9d798e809ea3e8a765176cb225e89e377283955c24cff9d335c2"
+    },
+    {
+      "bytes": 6509,
+      "path": "seeds/20261222/attempt_001/arms/full_ce/actual_parameter_delta.npz",
+      "sha256": "17bc019f9b09f168bb45d37ab0b61c2c31eec2330e91d216834b82810300f76e"
+    },
+    {
+      "bytes": 4500,
+      "path": "seeds/20261222/attempt_001/arms/full_ce/model.safetensors",
+      "sha256": "4a161d878a25160220c8e32662501be05aac080c39a100af5cc68515164fec90"
+    },
+    {
+      "bytes": 711,
+      "path": "seeds/20261222/attempt_001/arms/head_brier/COSTS.json",
+      "sha256": "4aa1c7f2cdd8691cdbcef5814acb91b424033dd3d10f3dc63361d77a31ee311f"
+    },
+    {
+      "bytes": 55738,
+      "path": "seeds/20261222/attempt_001/arms/head_brier/DIAGNOSTICS.json",
+      "sha256": "4c5b1c6cc49332d9ab59c990bdec844cdbb0a8b2129aeec1becdeee1a0113387"
+    },
+    {
+      "bytes": 6626,
+      "path": "seeds/20261222/attempt_001/arms/head_brier/FIT_METRICS.json",
+      "sha256": "fe061353b67573318c02705a6eca867ff1ea40e89c5c9c74db12d3bda0996518"
+    },
+    {
+      "bytes": 3158,
+      "path": "seeds/20261222/attempt_001/arms/head_brier/actual_parameter_delta.npz",
+      "sha256": "76b0fe25af0a286290752624369a5d3c83c3cea4a6d320de584337bbd149aaf6"
+    },
+    {
+      "bytes": 4500,
+      "path": "seeds/20261222/attempt_001/arms/head_brier/model.safetensors",
+      "sha256": "6c814be07134c53c2737b0fd5313d62e291f2fdfb8a5e11a8fba984a785b9315"
+    },
+    {
+      "bytes": 715,
+      "path": "seeds/20261222/attempt_001/arms/head_ce/COSTS.json",
+      "sha256": "e2028b0ddbf20e1f0744d19ef1e58398baa911758c571c13f7c5394840745773"
+    },
+    {
+      "bytes": 55582,
+      "path": "seeds/20261222/attempt_001/arms/head_ce/DIAGNOSTICS.json",
+      "sha256": "9611e83205142f6e03c1a167f7afe7f0062e0d5394feb7ce19e5b3d84a6db36b"
+    },
+    {
+      "bytes": 6584,
+      "path": "seeds/20261222/attempt_001/arms/head_ce/FIT_METRICS.json",
+      "sha256": "d1cad2195a4bc012c8171d87b2e7ed5459a37d414bc95e18e966b313154e209b"
+    },
+    {
+      "bytes": 3148,
+      "path": "seeds/20261222/attempt_001/arms/head_ce/actual_parameter_delta.npz",
+      "sha256": "7faea8ceb3269c8bc344f7671b2e5a2a3b8c19aa18bbdf3ae0a7ceaa46588b10"
+    },
+    {
+      "bytes": 4500,
+      "path": "seeds/20261222/attempt_001/arms/head_ce/model.safetensors",
+      "sha256": "a7aff686b98873692bcd58cec78f0c9f2692588eb2c2cea1bab2941772831872"
+    },
+    {
+      "bytes": 355,
+      "path": "seeds/20261222/attempt_001/arms/noop/COSTS.json",
+      "sha256": "0660384ead57868034379ab896389b5b0dcf80228159c71807ab54422f2d334f"
+    },
+    {
+      "bytes": 1248,
+      "path": "seeds/20261222/attempt_001/arms/noop/DIAGNOSTICS.json",
+      "sha256": "b3d443f5c1bcae634d6d0475993fb7f4add76dd4707b5ff674d477910c97043d"
+    },
+    {
+      "bytes": 6557,
+      "path": "seeds/20261222/attempt_001/arms/noop/FIT_METRICS.json",
+      "sha256": "d9d81600095cfd88b22bc40fe4ce0383f09faa173dc4f64370b8ed71f1cf8162"
+    },
+    {
+      "bytes": 1058,
+      "path": "seeds/20261222/attempt_001/arms/noop/actual_parameter_delta.npz",
+      "sha256": "0d3819fd3da387f4d589d35bb6c100ea9a0a5e5896a8bc1c5802a8bff23a1d16"
+    },
+    {
+      "bytes": 4500,
+      "path": "seeds/20261222/attempt_001/arms/noop/model.safetensors",
+      "sha256": "e3f716707e47527b72d0e833ba6cd746aad3e535d5c91ecebfab21dd77c85074"
+    },
+    {
+      "bytes": 482,
+      "path": "seeds/20261222/attempt_001/arms/train_class_prior/COSTS.json",
+      "sha256": "792d1d77328593ab32f9e7c8fde20cc701503b7c72c7adc5475a29adf76fa1c0"
+    },
+    {
+      "bytes": 1926,
+      "path": "seeds/20261222/attempt_001/arms/train_class_prior/DIAGNOSTICS.json",
+      "sha256": "480ba785f415c026a682136be5da092d50dcaaa031a56d5e203925b1f1910fb0"
+    },
+    {
+      "bytes": 5894,
+      "path": "seeds/20261222/attempt_001/arms/train_class_prior/FIT_METRICS.json",
+      "sha256": "3a7a9c9acd17ef4736daba55ecb16cf71fa21e8f00632e19162c3e7c47188292"
+    },
+    {
+      "bytes": 7058,
+      "path": "seeds/20261222/attempt_001/arms/train_class_prior/actual_parameter_delta.npz",
+      "sha256": "e36c2d58e7596501a14e0a4fd71415ae0c70c6a1d760e9f8645e4b31fc0f58ce"
+    },
+    {
+      "bytes": 4508,
+      "path": "seeds/20261222/attempt_001/arms/train_class_prior/model.safetensors",
+      "sha256": "d0a10e8f06f8c0f93364ee79965c720efac9afbf918abc0e6a922f7955ec21ee"
+    },
+    {
+      "bytes": 4500,
+      "path": "seeds/20261222/attempt_001/baseline.safetensors",
+      "sha256": "aaed6fe7f8aa13ab3b53ad0156ab1799e20dea802a7b1f9eaf4fb0aceb4dc423"
+    },
+    {
+      "bytes": 434,
+      "path": "seeds/20261223/attempt_001/ATTEMPT_IDENTITY.json",
+      "sha256": "a370c14b09d31d0f3d5e9af12936db5a869af1ee283817db7f663db729b2e030"
+    },
+    {
+      "bytes": 593,
+      "path": "seeds/20261223/attempt_001/BASELINE_COSTS.json",
+      "sha256": "456127531f82a843e913a8ddef8172d227fecd1120dd919698638fd298900e88"
+    },
+    {
+      "bytes": 107607,
+      "path": "seeds/20261223/attempt_001/BASELINE_HISTORY.json",
+      "sha256": "7c98c088d02e88d57ff417934d38779c206e7290be8868bd34f7e4e0acc3299e"
+    },
+    {
+      "bytes": 158239,
+      "path": "seeds/20261223/attempt_001/PERMUTED_TRAIN_LABEL_ORDER.npz",
+      "sha256": "765c535c7929e6ef0719db7161a7879150444e144998e5107de2e799d875cfc6"
+    },
+    {
+      "bytes": 156988,
+      "path": "seeds/20261223/attempt_001/SEED_FROZEN.json",
+      "sha256": "62cbd29c960f46ec88a59608246bb2f26e3f66c9babbf8b921c7bd27625872f6"
+    },
+    {
+      "bytes": 3122,
+      "path": "seeds/20261223/attempt_001/SELECTION.json",
+      "sha256": "d371a0756e25309a9255241f67e2d26ee3b5c041d663f9a0da0d721dbee25bda"
+    },
+    {
+      "bytes": 770,
+      "path": "seeds/20261223/attempt_001/SHARED_COSTS.json",
+      "sha256": "c03b0bba1e28ed942f69fc05453e9041c18325b09f5e65f3c2a20a2186ef9b31"
+    },
+    {
+      "bytes": 1367,
+      "path": "seeds/20261223/attempt_001/SHARED_DETAILS.json",
+      "sha256": "f49b296ceba79ad06a773419b4a52007dfbe286952122c9ced7ad20fd5d3c5d5"
+    },
+    {
+      "bytes": 9745,
+      "path": "seeds/20261223/attempt_001/SHARED_STATISTICS.npz",
+      "sha256": "d15eace65d2def4dd6c3cb5bfea589a45f6aa224a9bd54d0ff1355c51c8df504"
+    },
+    {
+      "bytes": 8003779,
+      "path": "seeds/20261223/attempt_001/TRAIN_REPRESENTATIONS.npz",
+      "sha256": "7609fcf33a7d65e691126e89c6320078ab2444e3ff2329d8422b1870bb8031bb"
+    },
+    {
+      "bytes": 356,
+      "path": "seeds/20261223/attempt_001/arms/aspire_naive_neuron_drop/COSTS.json",
+      "sha256": "0c2abc1bcc787fdacddf3e781e97fd993a736f68d0640e3be6df2c0183933670"
+    },
+    {
+      "bytes": 59635,
+      "path": "seeds/20261223/attempt_001/arms/aspire_naive_neuron_drop/DIAGNOSTICS.json",
+      "sha256": "e7a42b09a0eaeb7dfcb453b97af14a445a9299df0469c44bd3b89db3a9bef344"
+    },
+    {
+      "bytes": 6590,
+      "path": "seeds/20261223/attempt_001/arms/aspire_naive_neuron_drop/FIT_METRICS.json",
+      "sha256": "c0b204ff6bb0ea19c837888ec8653b6bdf3b70e70bf60e9c6639079bbb5a15d0"
+    },
+    {
+      "bytes": 1307,
+      "path": "seeds/20261223/attempt_001/arms/aspire_naive_neuron_drop/actual_parameter_delta.npz",
+      "sha256": "a887031381f04803403630ab74e9acff6c10e7e3f0e911f327de8035276e8e25"
+    },
+    {
+      "bytes": 4516,
+      "path": "seeds/20261223/attempt_001/arms/aspire_naive_neuron_drop/model.safetensors",
+      "sha256": "7a6e9d155180bb8597bf655326d2da61f1bd6e807f744272099b1f0caedad210"
+    },
+    {
+      "bytes": 358,
+      "path": "seeds/20261223/attempt_001/arms/aspire_schur_absorption/COSTS.json",
+      "sha256": "da1091f46c08a53079054027b85eb4120405dd88efc1454b6bf46df18a8d190c"
+    },
+    {
+      "bytes": 59653,
+      "path": "seeds/20261223/attempt_001/arms/aspire_schur_absorption/DIAGNOSTICS.json",
+      "sha256": "cc3c57236ef72cf7ebbda0a9c80c82dda51dd1c6c0ea038f89ea61654b15b181"
+    },
+    {
+      "bytes": 6556,
+      "path": "seeds/20261223/attempt_001/arms/aspire_schur_absorption/FIT_METRICS.json",
+      "sha256": "3249a9026f3f75b77149040277c995eebfeef7d1d2b1bedbb12dbc45c1a763bb"
+    },
+    {
+      "bytes": 3320,
+      "path": "seeds/20261223/attempt_001/arms/aspire_schur_absorption/actual_parameter_delta.npz",
+      "sha256": "f36b5144edb9b23321f9296b96652d8b76d59ac990b6a21b6b1adceebd63d2d3"
+    },
+    {
+      "bytes": 4516,
+      "path": "seeds/20261223/attempt_001/arms/aspire_schur_absorption/model.safetensors",
+      "sha256": "115d6e565e6ef75e101b722c058e52507c05f10ab77a03e35590ae2a86a90178"
+    },
+    {
+      "bytes": 479,
+      "path": "seeds/20261223/attempt_001/arms/brier_norm_matched_random/COSTS.json",
+      "sha256": "fda02e47b18efa4c0292357c897d5f632cdc6c92719bfe4c677fb5b6abfe9db1"
+    },
+    {
+      "bytes": 2203,
+      "path": "seeds/20261223/attempt_001/arms/brier_norm_matched_random/DIAGNOSTICS.json",
+      "sha256": "d3a741812c34afe6d6437d15def975f936d8e100e49b4a388a819e1d2529e3f3"
+    },
+    {
+      "bytes": 6577,
+      "path": "seeds/20261223/attempt_001/arms/brier_norm_matched_random/FIT_METRICS.json",
+      "sha256": "aba05ae7776b094bae803ec3ab3eb8cad1f46f5fc3bef02877eea75de35e978f"
+    },
+    {
+      "bytes": 2934,
+      "path": "seeds/20261223/attempt_001/arms/brier_norm_matched_random/actual_parameter_delta.npz",
+      "sha256": "ab6d8c5d8dd0d575facc37e50a3d888450abc3afa6281e29c37580be4a59c647"
+    },
+    {
+      "bytes": 4516,
+      "path": "seeds/20261223/attempt_001/arms/brier_norm_matched_random/model.safetensors",
+      "sha256": "01a630cc0caec1b7ddaf53355390d642e0c8d0a16a94bfe4f8576015a22c509b"
+    },
+    {
+      "bytes": 478,
+      "path": "seeds/20261223/attempt_001/arms/brier_ridge/COSTS.json",
+      "sha256": "2920f2d4fec822069891f7024a3c9135987ef555173b2ccbd308ae6410e91b9f"
+    },
+    {
+      "bytes": 2007,
+      "path": "seeds/20261223/attempt_001/arms/brier_ridge/DIAGNOSTICS.json",
+      "sha256": "6d831b0a8e16ccdb39eedb779eebcb56cffdd56ee786bb69d874fc5b45511a59"
+    },
+    {
+      "bytes": 6565,
+      "path": "seeds/20261223/attempt_001/arms/brier_ridge/FIT_METRICS.json",
+      "sha256": "e4e216680065456dea7e0aed812cd055471357664d5474d05e60b475663f730d"
+    },
+    {
+      "bytes": 2907,
+      "path": "seeds/20261223/attempt_001/arms/brier_ridge/actual_parameter_delta.npz",
+      "sha256": "206b87ec0f1c5b6d04bca9727e67ff8cfeb46e53fe486ccbe9a4b1dff1e34a63"
+    },
+    {
+      "bytes": 4500,
+      "path": "seeds/20261223/attempt_001/arms/brier_ridge/model.safetensors",
+      "sha256": "2fea3571ebfc5d37b5ef5b17792a72d12cfec8ebba0bfdba7eb48fdbb0332139"
+    },
+    {
+      "bytes": 474,
+      "path": "seeds/20261223/attempt_001/arms/brier_same_j_adam1000/COSTS.json",
+      "sha256": "a1c05e79f0d0fea1c661f36ffbfdab1357454e0b9ffc439ce7b6612e85d481c2"
+    },
+    {
+      "bytes": 141769,
+      "path": "seeds/20261223/attempt_001/arms/brier_same_j_adam1000/DIAGNOSTICS.json",
+      "sha256": "a27d81b2c3ef78e744b08c3bac264be0da5d4ab0ee4bd76af755df5f6af33562"
+    },
+    {
+      "bytes": 6556,
+      "path": "seeds/20261223/attempt_001/arms/brier_same_j_adam1000/FIT_METRICS.json",
+      "sha256": "d14ff4c26a99dac6950d2990212aada74c59f2f570a0e18177284d2df81d71f1"
+    },
+    {
+      "bytes": 2911,
+      "path": "seeds/20261223/attempt_001/arms/brier_same_j_adam1000/actual_parameter_delta.npz",
+      "sha256": "f19cab437a3a9bb1e51096d1c9c3a1b6149ffb601a91a41ccbae359cb62324bc"
+    },
+    {
+      "bytes": 4516,
+      "path": "seeds/20261223/attempt_001/arms/brier_same_j_adam1000/model.safetensors",
+      "sha256": "6dcf7d8b6d79ac4566d1bc2887d9dbadbccaf5787c5784e51ccbecbdf6dd7bc5"
+    },
+    {
+      "bytes": 479,
+      "path": "seeds/20261223/attempt_001/arms/ce_norm_matched_random/COSTS.json",
+      "sha256": "3e26dc3b10405ab50cf0623062e659e6749aad36618dc9869da9e161fa34d062"
+    },
+    {
+      "bytes": 2171,
+      "path": "seeds/20261223/attempt_001/arms/ce_norm_matched_random/DIAGNOSTICS.json",
+      "sha256": "2693b8cd9acdbf59693081c2892978e3467440df55cca7dc65e0ee0162177d89"
+    },
+    {
+      "bytes": 6574,
+      "path": "seeds/20261223/attempt_001/arms/ce_norm_matched_random/FIT_METRICS.json",
+      "sha256": "aa1bd64785161bd851f5f28cad49cd28aff27887995633c38ff8738ec745938b"
+    },
+    {
+      "bytes": 3021,
+      "path": "seeds/20261223/attempt_001/arms/ce_norm_matched_random/actual_parameter_delta.npz",
+      "sha256": "1f2f24371139b8962aa311da49cf7bcb6e5a1efa6996b00dfdd81ddca513a1e5"
+    },
+    {
+      "bytes": 4516,
+      "path": "seeds/20261223/attempt_001/arms/ce_norm_matched_random/model.safetensors",
+      "sha256": "9373aeb5e7d52debe0cf45f9333c3115f5e48e0e7adbe4e79557b163e0ccec9c"
+    },
+    {
+      "bytes": 475,
+      "path": "seeds/20261223/attempt_001/arms/ce_permuted_labels/COSTS.json",
+      "sha256": "216ef3bf33e1ee4b09cdebe4026ca63409e677180b5b9e3f22522d6fd650dfa5"
+    },
+    {
+      "bytes": 2006,
+      "path": "seeds/20261223/attempt_001/arms/ce_permuted_labels/DIAGNOSTICS.json",
+      "sha256": "4e7db1e28baabe39dfa9a50618c92e8fdfe30e129f76b2f70e6a0472fa64360d"
+    },
+    {
+      "bytes": 6453,
+      "path": "seeds/20261223/attempt_001/arms/ce_permuted_labels/FIT_METRICS.json",
+      "sha256": "7cfbade702de2f86f7fd9dcd4f3a3c62292c98b8ab6b70cfe929fe3a8edc7aaa"
+    },
+    {
+      "bytes": 3135,
+      "path": "seeds/20261223/attempt_001/arms/ce_permuted_labels/actual_parameter_delta.npz",
+      "sha256": "58aa967837d19551c3d98eab496d909e27136772b3e3b329fb1db57aca3741a2"
+    },
+    {
+      "bytes": 4508,
+      "path": "seeds/20261223/attempt_001/arms/ce_permuted_labels/model.safetensors",
+      "sha256": "f56b2099b6f066acfef940c648a1ac299ae1402ded1105aa4aa966ff31eaec41"
+    },
+    {
+      "bytes": 480,
+      "path": "seeds/20261223/attempt_001/arms/ce_ridge/COSTS.json",
+      "sha256": "cac0043d36d0b65747ca7fc9e4575afb7183e91ec3184399654db752916c2dae"
+    },
+    {
+      "bytes": 2021,
+      "path": "seeds/20261223/attempt_001/arms/ce_ridge/DIAGNOSTICS.json",
+      "sha256": "b8e61ce28873d1c7e5735908f098813395c2689e9c07f871f8fe278a4279455b"
+    },
+    {
+      "bytes": 6573,
+      "path": "seeds/20261223/attempt_001/arms/ce_ridge/FIT_METRICS.json",
+      "sha256": "47264b3a9240fd373b919608ad71a95e970b74666ea02c9a0444c2056c043217"
+    },
+    {
+      "bytes": 3026,
+      "path": "seeds/20261223/attempt_001/arms/ce_ridge/actual_parameter_delta.npz",
+      "sha256": "aaec5729a57ddf6260db5cc05e6633aaded835abdf2b19355a6c48e3b062d736"
+    },
+    {
+      "bytes": 4500,
+      "path": "seeds/20261223/attempt_001/arms/ce_ridge/model.safetensors",
+      "sha256": "f8d9d3444776a570171066ecc7bb35e77de3658533163f2c6bcbd8421694d632"
+    },
+    {
+      "bytes": 474,
+      "path": "seeds/20261223/attempt_001/arms/ce_same_j_adam1000/COSTS.json",
+      "sha256": "7191b2e84c0b30d38f5f9978b5edc3fa0cda5dbfc4bea65efbf46e5f562d189c"
+    },
+    {
+      "bytes": 141609,
+      "path": "seeds/20261223/attempt_001/arms/ce_same_j_adam1000/DIAGNOSTICS.json",
+      "sha256": "efb00b560be9efeef80cdc6a432e805f94c1c9f40403601cadc50e88f3b094d9"
+    },
+    {
+      "bytes": 6573,
+      "path": "seeds/20261223/attempt_001/arms/ce_same_j_adam1000/FIT_METRICS.json",
+      "sha256": "adf28c0eee42745fb7c0c2061ae83870e94eb8952f0cb1da18fbeb6b03bcbb02"
+    },
+    {
+      "bytes": 3024,
+      "path": "seeds/20261223/attempt_001/arms/ce_same_j_adam1000/actual_parameter_delta.npz",
+      "sha256": "46b90085f1328dc9df1f3913b87d3f204e979c5b30feda398e446f3cf39df440"
+    },
+    {
+      "bytes": 4508,
+      "path": "seeds/20261223/attempt_001/arms/ce_same_j_adam1000/model.safetensors",
+      "sha256": "7447e7db65a3f9bb5414b17af62e26355bcbc334ee7e4f5761b5d29c69b630e6"
+    },
+    {
+      "bytes": 715,
+      "path": "seeds/20261223/attempt_001/arms/full_brier/COSTS.json",
+      "sha256": "e12b1f42c3b5ce8c755a9ab7010fc75ffa3e1f01ccd2c93fa10fa5994c61e7ac"
+    },
+    {
+      "bytes": 46897,
+      "path": "seeds/20261223/attempt_001/arms/full_brier/DIAGNOSTICS.json",
+      "sha256": "b6b06fc41cfe3f386c1f1c445ea8877901a7bc1b17856aaf6bd8df2ad87f1311"
+    },
+    {
+      "bytes": 6656,
+      "path": "seeds/20261223/attempt_001/arms/full_brier/FIT_METRICS.json",
+      "sha256": "9933c27ad0798db0f4ebf975714afbc077e16041b664a545deee7b00ce57334f"
+    },
+    {
+      "bytes": 6506,
+      "path": "seeds/20261223/attempt_001/arms/full_brier/actual_parameter_delta.npz",
+      "sha256": "a3969d409b770d47e38abc51285d6e2d772e79c85e321cc6c0e77511dfefe6b2"
+    },
+    {
+      "bytes": 4500,
+      "path": "seeds/20261223/attempt_001/arms/full_brier/model.safetensors",
+      "sha256": "d964e65ec596e7f289ae8c4a068e4ec03a8c3cdb61a817dab02b5c7094b696e9"
+    },
+    {
+      "bytes": 704,
+      "path": "seeds/20261223/attempt_001/arms/full_ce/COSTS.json",
+      "sha256": "f7bb02db26c43129f368f8e80253355630290645cf16055952b8691eb22a2fd2"
+    },
+    {
+      "bytes": 46741,
+      "path": "seeds/20261223/attempt_001/arms/full_ce/DIAGNOSTICS.json",
+      "sha256": "44b393829b15273779391f4df3e0dcb8bf6103d01e169b39d4607732e2153f53"
+    },
+    {
+      "bytes": 6649,
+      "path": "seeds/20261223/attempt_001/arms/full_ce/FIT_METRICS.json",
+      "sha256": "75bf80dc8db40204249c3173675309fc83e5109b6ea657060984e5bf0a0acd65"
+    },
+    {
+      "bytes": 6480,
+      "path": "seeds/20261223/attempt_001/arms/full_ce/actual_parameter_delta.npz",
+      "sha256": "1837e7f7d7897c0ad4c62ad8ec60a3ba985a4de9a242854ebf6db34df3bf1e7b"
+    },
+    {
+      "bytes": 4500,
+      "path": "seeds/20261223/attempt_001/arms/full_ce/model.safetensors",
+      "sha256": "20c020b49c570eff8501387798a506876bf0b8a4060f34e22ad8570ab2de324e"
+    },
+    {
+      "bytes": 715,
+      "path": "seeds/20261223/attempt_001/arms/head_brier/COSTS.json",
+      "sha256": "3b76362e278bb4dc3f3135de062e708d766cef7799358627d26b6058c3ede796"
+    },
+    {
+      "bytes": 46697,
+      "path": "seeds/20261223/attempt_001/arms/head_brier/DIAGNOSTICS.json",
+      "sha256": "2f90ddff615ae7ef805f3bbb60edeec8bf8f9666108145829888c8e80d9be15a"
+    },
+    {
+      "bytes": 6625,
+      "path": "seeds/20261223/attempt_001/arms/head_brier/FIT_METRICS.json",
+      "sha256": "f8a191390758abc9fe74b1c6726bfac507873efc9b0f5c4fc47bcec807274d21"
+    },
+    {
+      "bytes": 3095,
+      "path": "seeds/20261223/attempt_001/arms/head_brier/actual_parameter_delta.npz",
+      "sha256": "086d186af42bdc5ed82f892eefeca77f461dfebcff1076ad28a6932bd7a75a9e"
+    },
+    {
+      "bytes": 4500,
+      "path": "seeds/20261223/attempt_001/arms/head_brier/model.safetensors",
+      "sha256": "84abc5a24ec40f88b1bca3294c89f0b6b4b5b6732c587db64aecfcea9b94fcc5"
+    },
+    {
+      "bytes": 718,
+      "path": "seeds/20261223/attempt_001/arms/head_ce/COSTS.json",
+      "sha256": "cdf045c1d7634c1850d780d48ffaf50d3595a337897af2c33b29f4ce4f59ce76"
+    },
+    {
+      "bytes": 46688,
+      "path": "seeds/20261223/attempt_001/arms/head_ce/DIAGNOSTICS.json",
+      "sha256": "0df1370c03de64fd0254242d91da69d024b8c80931003ec0977c3e09e61db06f"
+    },
+    {
+      "bytes": 6643,
+      "path": "seeds/20261223/attempt_001/arms/head_ce/FIT_METRICS.json",
+      "sha256": "064317118d8cbb1b9f4cc1ee1bdfa68715bc53baac2dcf8b13092815537c9f07"
+    },
+    {
+      "bytes": 3095,
+      "path": "seeds/20261223/attempt_001/arms/head_ce/actual_parameter_delta.npz",
+      "sha256": "d523ab120627ecd934f9ec6ad707816f9e0f4ed6ad5f799e2fc2cdae07c258f0"
+    },
+    {
+      "bytes": 4500,
+      "path": "seeds/20261223/attempt_001/arms/head_ce/model.safetensors",
+      "sha256": "0c42176c8eb1dbc118606f25c6658a9b8607c2682d7f3b8111de1dfd27ff0032"
+    },
+    {
+      "bytes": 355,
+      "path": "seeds/20261223/attempt_001/arms/noop/COSTS.json",
+      "sha256": "ca2cac04a5c50959e84512b83f911f96c557e009452b9da7eb973dfd83ec81bb"
+    },
+    {
+      "bytes": 1248,
+      "path": "seeds/20261223/attempt_001/arms/noop/DIAGNOSTICS.json",
+      "sha256": "4a1b581f6de02572bc759d2fcf94a0e282657ce6c93c90a8eb47475676664374"
+    },
+    {
+      "bytes": 6575,
+      "path": "seeds/20261223/attempt_001/arms/noop/FIT_METRICS.json",
+      "sha256": "39eec3ee37d333daa3f8c9d97e7c1dc4436739354ebb62b387a29d404ee4370c"
+    },
+    {
+      "bytes": 1058,
+      "path": "seeds/20261223/attempt_001/arms/noop/actual_parameter_delta.npz",
+      "sha256": "0d3819fd3da387f4d589d35bb6c100ea9a0a5e5896a8bc1c5802a8bff23a1d16"
+    },
+    {
+      "bytes": 4500,
+      "path": "seeds/20261223/attempt_001/arms/noop/model.safetensors",
+      "sha256": "184961a004fc368d5241d7f597b5694f5ccf5559e62149d67c1689942df87e1a"
+    },
+    {
+      "bytes": 481,
+      "path": "seeds/20261223/attempt_001/arms/train_class_prior/COSTS.json",
+      "sha256": "df5f852eeb13a59fb91e8583811901040a497fe86caa280bae58e70f61a29223"
+    },
+    {
+      "bytes": 1906,
+      "path": "seeds/20261223/attempt_001/arms/train_class_prior/DIAGNOSTICS.json",
+      "sha256": "e8c46087798435a384d97e8b7c541f40691ae82dc378393777807136120b350b"
+    },
+    {
+      "bytes": 5894,
+      "path": "seeds/20261223/attempt_001/arms/train_class_prior/FIT_METRICS.json",
+      "sha256": "3a7a9c9acd17ef4736daba55ecb16cf71fa21e8f00632e19162c3e7c47188292"
+    },
+    {
+      "bytes": 7031,
+      "path": "seeds/20261223/attempt_001/arms/train_class_prior/actual_parameter_delta.npz",
+      "sha256": "e1f46ed16b38ab30ed41b79be5dda015a64ceff846f07eabcb2bafc9e0702b37"
+    },
+    {
+      "bytes": 4508,
+      "path": "seeds/20261223/attempt_001/arms/train_class_prior/model.safetensors",
+      "sha256": "d0a10e8f06f8c0f93364ee79965c720efac9afbf918abc0e6a922f7955ec21ee"
+    },
+    {
+      "bytes": 4500,
+      "path": "seeds/20261223/attempt_001/baseline.safetensors",
+      "sha256": "50c3b63d643390a3a19e37500dea63e62adede6c0993c3f5a58e52af4fb7e574"
+    }
+  ],
+  "signature": {
+    "data_sha256": "3fb0a0bf21bd6c17e78bbc6125a2a505b7e645d950983f00db18d4591b2b6038",
+    "numpy": "2.3.5",
+    "protocol_sha256": "912083b1007ac024026519b67a0b7c32297debf1e63d1ddda6a6d16baeb58553",
+    "replay_id": "tiny7-independent-replay-after-executor-loss-v1",
+    "replay_source_sha256": "3452d0e72ccf0c2aabfea559327bd275efdafb96f03477144fa357b87fdc1af9",
+    "torch": "2.5.1+cpu"
+  },
+  "test_previously_exposed": true,
+  "test_scored_in_this_replay": false
+}
