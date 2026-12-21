@@ -1,0 +1,366 @@
+hia-asm.v1 hepta.hia.program.v8 wsp_integer_projection_v1
+exports(wsp_div24_u128,wsp_f32_project64)
+fn ip_bitlen64(entry_x:u64) -> (u64) effects(trap) entry(entry)
+block entry(entry_x:u64)
+  entry_z:u64 = const() {"value":0}
+  jump loop(entry_x,entry_z)
+block loop(loop_x:u64,loop_n:u64)
+  loop_z:u64 = const() {"value":0}
+  loop_done:bool = compare.eq(loop_x,loop_z)
+  branch loop_done done(loop_n) step(loop_x,loop_n)
+block step(step_x:u64,step_n:u64)
+  step_one:u64 = const() {"value":1}
+  step_next_x:u64 = int.shr.checked(step_x,step_one)
+  step_next_n:u64 = int.add.checked(step_n,step_one)
+  jump loop(step_next_x,step_next_n)
+block done(done_n:u64)
+  ret(done_n)
+end
+fn wsp_div24_u128(entry_nh:u64,entry_nl:u64,entry_dh:u64,entry_dl:u64) -> (u64) effects(trap) entry(entry)
+block entry(entry_nh:u64,entry_nl:u64,entry_dh:u64,entry_dl:u64)
+  entry_z:u64 = const() {"value":0}
+  entry_d_or:u64 = bit.or(entry_dh,entry_dl)
+  entry_d_zero:bool = compare.eq(entry_d_or,entry_z)
+  entry_count:u64 = const() {"value":25}
+  branch entry_d_zero zero_denominator() loop(entry_nh,entry_nl,entry_dh,entry_dl,entry_z,entry_count)
+block zero_denominator()
+  zero_denominator_error:u64 = const() {"value":9295429630892703744}
+  ret(zero_denominator_error)
+block quotient_overflow()
+  quotient_overflow_error:u64 = const() {"value":9367487224930631680}
+  ret(quotient_overflow_error)
+block loop(loop_rh:u64,loop_rl:u64,loop_dh:u64,loop_dl:u64,loop_q:u64,loop_left:u64)
+  loop_z:u64 = const() {"value":0}
+  loop_done:bool = compare.eq(loop_left,loop_z)
+  branch loop_done done(loop_rh,loop_rl,loop_q) position(loop_rh,loop_rl,loop_dh,loop_dl,loop_q,loop_left)
+block position(position_rh:u64,position_rl:u64,position_dh:u64,position_dl:u64,position_q:u64,position_left:u64)
+  position_one:u64 = const() {"value":1}
+  position_z:u64 = const() {"value":0}
+  position_k:u64 = int.sub.checked(position_left,position_one)
+  position_zero:bool = compare.eq(position_k,position_z)
+  branch position_zero compare(position_rh,position_rl,position_dh,position_dl,position_q,position_k,position_dh,position_dl) shift(position_rh,position_rl,position_dh,position_dl,position_q,position_k)
+block shift(shift_rh:u64,shift_rl:u64,shift_dh:u64,shift_dl:u64,shift_q:u64,shift_k:u64)
+  shift_sixtyfour:u64 = const() {"value":64}
+  shift_one:u64 = const() {"value":1}
+  shift_z:u64 = const() {"value":0}
+  shift_complement:u64 = int.sub.checked(shift_sixtyfour,shift_k)
+  shift_discard:u64 = int.shr.checked(shift_dh,shift_complement)
+  shift_overflow:bool = compare.ne(shift_discard,shift_z)
+  shift_factor:u64 = int.shl.checked(shift_one,shift_k)
+  shift_low:u64 = int.mul.wrap(shift_dl,shift_factor)
+  shift_upper:u64 = int.mul.wrap(shift_dh,shift_factor)
+  shift_carry:u64 = int.shr.checked(shift_dl,shift_complement)
+  shift_high:u64 = bit.or(shift_upper,shift_carry)
+  branch shift_overflow loop(shift_rh,shift_rl,shift_dh,shift_dl,shift_q,shift_k) compare(shift_rh,shift_rl,shift_dh,shift_dl,shift_q,shift_k,shift_high,shift_low)
+block compare(compare_rh:u64,compare_rl:u64,compare_dh:u64,compare_dl:u64,compare_q:u64,compare_k:u64,compare_th:u64,compare_tl:u64)
+  compare_hg:bool = compare.gt(compare_rh,compare_th)
+  compare_he:bool = compare.eq(compare_rh,compare_th)
+  compare_le:bool = compare.ge(compare_rl,compare_tl)
+  compare_same_ge:bool = bool.and(compare_he,compare_le)
+  compare_ge:bool = bool.or(compare_hg,compare_same_ge)
+  branch compare_ge take(compare_rh,compare_rl,compare_dh,compare_dl,compare_q,compare_k,compare_th,compare_tl) loop(compare_rh,compare_rl,compare_dh,compare_dl,compare_q,compare_k)
+block take(take_rh:u64,take_rl:u64,take_dh:u64,take_dl:u64,take_q:u64,take_k:u64,take_th:u64,take_tl:u64)
+  take_top:u64 = const() {"value":24}
+  take_too_large:bool = compare.eq(take_k,take_top)
+  branch take_too_large quotient_overflow() subtract(take_rh,take_rl,take_dh,take_dl,take_q,take_k,take_th,take_tl)
+block subtract(subtract_rh:u64,subtract_rl:u64,subtract_dh:u64,subtract_dl:u64,subtract_q:u64,subtract_k:u64,subtract_th:u64,subtract_tl:u64)
+  subtract_one:u64 = const() {"value":1}
+  subtract_z:u64 = const() {"value":0}
+  subtract_borrow:bool = compare.lt(subtract_rl,subtract_tl)
+  subtract_borrow_word:u64 = select(subtract_borrow,subtract_one,subtract_z)
+  subtract_low:u64 = int.sub.wrap(subtract_rl,subtract_tl)
+  subtract_high0:u64 = int.sub.wrap(subtract_rh,subtract_th)
+  subtract_high:u64 = int.sub.wrap(subtract_high0,subtract_borrow_word)
+  subtract_bit:u64 = int.shl.checked(subtract_one,subtract_k)
+  subtract_next_q:u64 = bit.or(subtract_q,subtract_bit)
+  jump loop(subtract_high,subtract_low,subtract_dh,subtract_dl,subtract_next_q,subtract_k)
+block done(done_rh:u64,done_rl:u64,done_q:u64)
+  done_z:u64 = const() {"value":0}
+  done_sticky_bit:u64 = const() {"value":16777216}
+  done_rem:u64 = bit.or(done_rh,done_rl)
+  done_nonzero:bool = compare.ne(done_rem,done_z)
+  done_sticky:u64 = select(done_nonzero,done_sticky_bit,done_z)
+  done_packed:u64 = bit.or(done_q,done_sticky)
+  ret(done_packed)
+end
+fn ip_ratio_log2_code(entry_n:u64,entry_d:u64) -> (u64) effects(trap) entry(entry)
+block entry(entry_n:u64,entry_d:u64)
+  entry_nb:u64 = call(entry_n) {"function":"ip_bitlen64"}
+  entry_db:u64 = call(entry_d) {"function":"ip_bitlen64"}
+  entry_bias:u64 = const() {"value":64}
+  entry_plus:u64 = int.add.checked(entry_nb,entry_bias)
+  entry_base:u64 = int.sub.checked(entry_plus,entry_db)
+  entry_nonnegative:bool = compare.ge(entry_nb,entry_db)
+  branch entry_nonnegative positive(entry_n,entry_d,entry_nb,entry_db,entry_base) negative(entry_n,entry_d,entry_nb,entry_db,entry_base)
+block positive(positive_n:u64,positive_d:u64,positive_nb:u64,positive_db:u64,positive_base:u64)
+  positive_k:u64 = int.sub.checked(positive_nb,positive_db)
+  positive_scaled:u64 = int.shl.checked(positive_d,positive_k)
+  positive_below:bool = compare.lt(positive_n,positive_scaled)
+  positive_one:u64 = const() {"value":1}
+  positive_less:u64 = int.sub.checked(positive_base,positive_one)
+  positive_answer:u64 = select(positive_below,positive_less,positive_base)
+  ret(positive_answer)
+block negative(negative_n:u64,negative_d:u64,negative_nb:u64,negative_db:u64,negative_base:u64)
+  negative_k:u64 = int.sub.checked(negative_db,negative_nb)
+  negative_scaled:u64 = int.shl.checked(negative_n,negative_k)
+  negative_below:bool = compare.lt(negative_scaled,negative_d)
+  negative_one:u64 = const() {"value":1}
+  negative_less:u64 = int.sub.checked(negative_base,negative_one)
+  negative_answer:u64 = select(negative_below,negative_less,negative_base)
+  ret(negative_answer)
+end
+fn ip_pack_positive_grid(entry_q:u64,entry_g:u64) -> (u64) effects(trap) entry(entry)
+block entry(entry_q:u64,entry_g:u64)
+  entry_maxq:u64 = const() {"value":16777216}
+  entry_maxg:u64 = const() {"value":253}
+  entry_qok:bool = compare.le(entry_q,entry_maxq)
+  entry_gok:bool = compare.le(entry_g,entry_maxg)
+  entry_ok:bool = bool.and(entry_qok,entry_gok)
+  branch entry_ok classify(entry_q,entry_g) error()
+block error()
+  error_code:u64 = const() {"value":9439544818968559616}
+  ret(error_code)
+block classify(classify_q:u64,classify_g:u64)
+  classify_minimum:u64 = const() {"value":8388608}
+  classify_subnormal:bool = compare.lt(classify_q,classify_minimum)
+  branch classify_subnormal subnormal(classify_q,classify_g) normal(classify_q,classify_g)
+block subnormal(subnormal_q:u64,subnormal_g:u64)
+  subnormal_z:u64 = const() {"value":0}
+  subnormal_qzero:bool = compare.eq(subnormal_q,subnormal_z)
+  subnormal_gzero:bool = compare.eq(subnormal_g,subnormal_z)
+  subnormal_ok:bool = bool.or(subnormal_qzero,subnormal_gzero)
+  branch subnormal_ok return_word(subnormal_q) error()
+block normal(normal_q:u64,normal_g:u64)
+  normal_maxq:u64 = const() {"value":16777216}
+  normal_one:u64 = const() {"value":1}
+  normal_carry:bool = compare.eq(normal_q,normal_maxq)
+  normal_half:u64 = int.shr.checked(normal_q,normal_one)
+  normal_nextg:u64 = int.add.checked(normal_g,normal_one)
+  normal_qchosen:u64 = select(normal_carry,normal_half,normal_q)
+  normal_gchosen:u64 = select(normal_carry,normal_nextg,normal_g)
+  normal_maxg:u64 = const() {"value":253}
+  normal_ok:bool = compare.le(normal_gchosen,normal_maxg)
+  branch normal_ok encode(normal_qchosen,normal_gchosen) error()
+block encode(encode_q:u64,encode_g:u64)
+  encode_one:u64 = const() {"value":1}
+  encode_twenty3:u64 = const() {"value":23}
+  encode_minimum:u64 = const() {"value":8388608}
+  encode_exponent:u64 = int.add.checked(encode_g,encode_one)
+  encode_high:u64 = int.shl.checked(encode_exponent,encode_twenty3)
+  encode_frac:u64 = int.sub.checked(encode_q,encode_minimum)
+  encode_word:u64 = bit.or(encode_high,encode_frac)
+  ret(encode_word)
+block return_word(return_word_word:u64)
+  ret(return_word_word)
+end
+fn ip_ceil_rank64(entry_n:u64,entry_d:u64,entry_scale:u64,entry_negative:u64,entry_closed:u64) -> (u64) effects(trap) entry(entry)
+block entry(entry_n:u64,entry_d:u64,entry_scale:u64,entry_negative:u64,entry_closed:u64)
+  entry_z:u64 = const() {"value":0}
+  entry_zero:bool = compare.eq(entry_n,entry_z)
+  branch entry_zero zero(entry_closed) classify(entry_n,entry_d,entry_scale,entry_negative,entry_closed)
+block zero(zero_closed:u64)
+  zero_z:u64 = const() {"value":0}
+  zero_k:u64 = const() {"value":2139095039}
+  zero_one:u64 = const() {"value":1}
+  zero_strict:bool = compare.eq(zero_closed,zero_z)
+  zero_extra:u64 = select(zero_strict,zero_one,zero_z)
+  zero_rank:u64 = int.add.checked(zero_k,zero_extra)
+  ret(zero_rank)
+block classify(classify_n:u64,classify_d:u64,classify_scale:u64,classify_negative:u64,classify_closed:u64)
+  classify_ratio:u64 = call(classify_n,classify_d) {"function":"ip_ratio_log2_code"}
+  classify_code:u64 = int.add.checked(classify_ratio,classify_scale)
+  classify_minimum:u64 = const() {"value":427}
+  classify_tiny:bool = compare.lt(classify_code,classify_minimum)
+  branch classify_tiny tiny(classify_negative) range(classify_n,classify_d,classify_scale,classify_negative,classify_closed,classify_code)
+block tiny(tiny_negative:u64)
+  tiny_z:u64 = const() {"value":0}
+  tiny_k:u64 = const() {"value":2139095039}
+  tiny_kp1:u64 = const() {"value":2139095040}
+  tiny_neg:bool = compare.ne(tiny_negative,tiny_z)
+  tiny_rank:u64 = select(tiny_neg,tiny_k,tiny_kp1)
+  ret(tiny_rank)
+block outside(outside_negative:u64)
+  outside_z:u64 = const() {"value":0}
+  outside_past:u64 = const() {"value":4278190079}
+  outside_neg:bool = compare.ne(outside_negative,outside_z)
+  outside_rank:u64 = select(outside_neg,outside_z,outside_past)
+  ret(outside_rank)
+block range(range_n:u64,range_d:u64,range_scale:u64,range_negative:u64,range_closed:u64,range_code:u64)
+  range_maximum:u64 = const() {"value":703}
+  range_above:bool = compare.gt(range_code,range_maximum)
+  branch range_above outside(range_negative) grid(range_n,range_d,range_scale,range_negative,range_closed,range_code)
+block grid(grid_n:u64,grid_d:u64,grid_scale:u64,grid_negative:u64,grid_closed:u64,grid_code:u64)
+  grid_zero:u64 = const() {"value":0}
+  grid_normal:u64 = const() {"value":450}
+  grid_shiftbias:u64 = const() {"value":363}
+  grid_normal_or_equal:bool = compare.ge(grid_code,grid_normal)
+  grid_rawg:u64 = int.sub.wrap(grid_code,grid_normal)
+  grid_g:u64 = select(grid_normal_or_equal,grid_rawg,grid_zero)
+  grid_pivot:u64 = int.add.checked(grid_g,grid_shiftbias)
+  grid_positive:bool = compare.ge(grid_scale,grid_pivot)
+  branch grid_positive shift_n(grid_n,grid_d,grid_negative,grid_closed,grid_g,grid_code,grid_scale,grid_pivot) shift_d(grid_n,grid_d,grid_negative,grid_closed,grid_g,grid_code,grid_scale,grid_pivot)
+block shift_n(shift_n_n:u64,shift_n_d:u64,shift_n_negative:u64,shift_n_closed:u64,shift_n_g:u64,shift_n_code:u64,shift_n_scale:u64,shift_n_pivot:u64)
+  shift_n_z:u64 = const() {"value":0}
+  shift_n_sixtyfour:u64 = const() {"value":64}
+  shift_n_s:u64 = int.sub.checked(shift_n_scale,shift_n_pivot)
+  shift_n_zero:bool = compare.eq(shift_n_s,shift_n_z)
+  branch shift_n_zero divide(shift_n_z,shift_n_n,shift_n_z,shift_n_d,shift_n_negative,shift_n_closed,shift_n_g,shift_n_code) shift_n_nonzero(shift_n_n,shift_n_d,shift_n_s,shift_n_negative,shift_n_closed,shift_n_g,shift_n_code)
+block shift_n_nonzero(shift_n_nonzero_n:u64,shift_n_nonzero_d:u64,shift_n_nonzero_s:u64,shift_n_nonzero_negative:u64,shift_n_nonzero_closed:u64,shift_n_nonzero_g:u64,shift_n_nonzero_code:u64)
+  shift_n_nonzero_sixtyfour:u64 = const() {"value":64}
+  shift_n_nonzero_large:bool = compare.ge(shift_n_nonzero_s,shift_n_nonzero_sixtyfour)
+  branch shift_n_nonzero_large shift_n_high(shift_n_nonzero_n,shift_n_nonzero_d,shift_n_nonzero_s,shift_n_nonzero_negative,shift_n_nonzero_closed,shift_n_nonzero_g,shift_n_nonzero_code) shift_n_low(shift_n_nonzero_n,shift_n_nonzero_d,shift_n_nonzero_s,shift_n_nonzero_negative,shift_n_nonzero_closed,shift_n_nonzero_g,shift_n_nonzero_code)
+block shift_n_high(shift_n_high_n:u64,shift_n_high_d:u64,shift_n_high_s:u64,shift_n_high_negative:u64,shift_n_high_closed:u64,shift_n_high_g:u64,shift_n_high_code:u64)
+  shift_n_high_sixtyfour:u64 = const() {"value":64}
+  shift_n_high_z:u64 = const() {"value":0}
+  shift_n_high_shift:u64 = int.sub.checked(shift_n_high_s,shift_n_high_sixtyfour)
+  shift_n_high_high:u64 = int.shl.checked(shift_n_high_n,shift_n_high_shift)
+  jump divide(shift_n_high_high,shift_n_high_z,shift_n_high_z,shift_n_high_d,shift_n_high_negative,shift_n_high_closed,shift_n_high_g,shift_n_high_code)
+block shift_n_low(shift_n_low_n:u64,shift_n_low_d:u64,shift_n_low_s:u64,shift_n_low_negative:u64,shift_n_low_closed:u64,shift_n_low_g:u64,shift_n_low_code:u64)
+  shift_n_low_sixtyfour:u64 = const() {"value":64}
+  shift_n_low_one:u64 = const() {"value":1}
+  shift_n_low_z:u64 = const() {"value":0}
+  shift_n_low_complement:u64 = int.sub.checked(shift_n_low_sixtyfour,shift_n_low_s)
+  shift_n_low_high:u64 = int.shr.checked(shift_n_low_n,shift_n_low_complement)
+  shift_n_low_factor:u64 = int.shl.checked(shift_n_low_one,shift_n_low_s)
+  shift_n_low_low:u64 = int.mul.wrap(shift_n_low_n,shift_n_low_factor)
+  jump divide(shift_n_low_high,shift_n_low_low,shift_n_low_z,shift_n_low_d,shift_n_low_negative,shift_n_low_closed,shift_n_low_g,shift_n_low_code)
+block shift_d(shift_d_n:u64,shift_d_d:u64,shift_d_negative:u64,shift_d_closed:u64,shift_d_g:u64,shift_d_code:u64,shift_d_scale:u64,shift_d_pivot:u64)
+  shift_d_sixtyfour:u64 = const() {"value":64}
+  shift_d_one:u64 = const() {"value":1}
+  shift_d_z:u64 = const() {"value":0}
+  shift_d_s:u64 = int.sub.checked(shift_d_pivot,shift_d_scale)
+  shift_d_complement:u64 = int.sub.checked(shift_d_sixtyfour,shift_d_s)
+  shift_d_high:u64 = int.shr.checked(shift_d_d,shift_d_complement)
+  shift_d_factor:u64 = int.shl.checked(shift_d_one,shift_d_s)
+  shift_d_low:u64 = int.mul.wrap(shift_d_d,shift_d_factor)
+  jump divide(shift_d_z,shift_d_n,shift_d_high,shift_d_low,shift_d_negative,shift_d_closed,shift_d_g,shift_d_code)
+block divide(divide_nh:u64,divide_nl:u64,divide_dh:u64,divide_dl:u64,divide_negative:u64,divide_closed:u64,divide_g:u64,divide_code:u64)
+  divide_packed:u64 = call(divide_nh,divide_nl,divide_dh,divide_dl) {"function":"wsp_div24_u128"}
+  divide_flag:u64 = const() {"value":9223372036854775808}
+  divide_z:u64 = const() {"value":0}
+  divide_status:u64 = bit.and(divide_packed,divide_flag)
+  divide_failed:bool = compare.ne(divide_status,divide_z)
+  branch divide_failed error() unpack(divide_packed,divide_negative,divide_closed,divide_g,divide_code)
+block error()
+  error_code:u64 = const() {"value":9439544818968559616}
+  ret(error_code)
+block unpack(unpack_packed:u64,unpack_negative:u64,unpack_closed:u64,unpack_g:u64,unpack_code:u64)
+  unpack_qmask:u64 = const() {"value":16777215}
+  unpack_remmask:u64 = const() {"value":16777216}
+  unpack_top:u64 = const() {"value":703}
+  unpack_z:u64 = const() {"value":0}
+  unpack_q:u64 = bit.and(unpack_packed,unpack_qmask)
+  unpack_rem:u64 = bit.and(unpack_packed,unpack_remmask)
+  unpack_last_binade:bool = compare.eq(unpack_code,unpack_top)
+  unpack_last_q:bool = compare.eq(unpack_q,unpack_qmask)
+  unpack_nz:bool = compare.ne(unpack_rem,unpack_z)
+  unpack_last:bool = bool.and(unpack_last_binade,unpack_last_q)
+  unpack_above:bool = bool.and(unpack_last,unpack_nz)
+  branch unpack_above outside(unpack_negative) choose(unpack_q,unpack_rem,unpack_negative,unpack_closed,unpack_g)
+block choose(choose_q:u64,choose_rem:u64,choose_negative:u64,choose_closed:u64,choose_g:u64)
+  choose_z:u64 = const() {"value":0}
+  choose_one:u64 = const() {"value":1}
+  choose_nz:bool = compare.ne(choose_rem,choose_z)
+  choose_sticky:u64 = select(choose_nz,choose_one,choose_z)
+  choose_upper:u64 = int.add.checked(choose_q,choose_sticky)
+  choose_neg:bool = compare.ne(choose_negative,choose_z)
+  choose_selected:u64 = select(choose_neg,choose_q,choose_upper)
+  choose_word:u64 = call(choose_selected,choose_g) {"function":"ip_pack_positive_grid"}
+  choose_flag:u64 = const() {"value":9223372036854775808}
+  choose_status:u64 = bit.and(choose_word,choose_flag)
+  choose_failed:bool = compare.ne(choose_status,choose_z)
+  branch choose_failed error() rank(choose_word,choose_rem,choose_negative,choose_closed)
+block rank(rank_word:u64,rank_rem:u64,rank_negative:u64,rank_closed:u64)
+  rank_k:u64 = const() {"value":2139095039}
+  rank_z:u64 = const() {"value":0}
+  rank_one:u64 = const() {"value":1}
+  rank_neg:bool = compare.ne(rank_negative,rank_z)
+  rank_lower:u64 = int.sub.checked(rank_k,rank_word)
+  rank_upper:u64 = int.add.checked(rank_k,rank_word)
+  rank_rank:u64 = select(rank_neg,rank_lower,rank_upper)
+  rank_exact:bool = compare.eq(rank_rem,rank_z)
+  rank_strict:bool = compare.eq(rank_closed,rank_z)
+  rank_increase:bool = bool.and(rank_exact,rank_strict)
+  rank_increment:u64 = select(rank_increase,rank_one,rank_z)
+  rank_answer:u64 = int.add.checked(rank_rank,rank_increment)
+  ret(rank_answer)
+end
+fn wsp_f32_project64(entry_magnitude:u64,entry_denominator:u64,entry_control:u64,entry_lo:u64,entry_hi:u64) -> (u64) effects(trap) entry(entry)
+block entry(entry_magnitude:u64,entry_denominator:u64,entry_control:u64,entry_lo:u64,entry_hi:u64)
+  entry_z:u64 = const() {"value":0}
+  entry_dz:bool = compare.eq(entry_denominator,entry_z)
+  branch entry_dz den_error() control_check(entry_magnitude,entry_denominator,entry_control,entry_lo,entry_hi)
+block den_error()
+  den_error_result:u64 = const() {"value":18446744069414584321}
+  ret(den_error_result)
+block control_error()
+  control_error_result:u64 = const() {"value":18446744069414584322}
+  ret(control_error_result)
+block domain_error()
+  domain_error_result:u64 = const() {"value":18446744069414584323}
+  ret(domain_error_result)
+block internal_error()
+  internal_error_result:u64 = const() {"value":18446744069414584324}
+  ret(internal_error_result)
+block control_check(control_check_magnitude:u64,control_check_denominator:u64,control_check_control:u64,control_check_lo:u64,control_check_hi:u64)
+  control_check_mask:u64 = const() {"value":2047}
+  control_check_limit:u64 = const() {"value":1024}
+  control_check_maxcontrol:u64 = const() {"value":16383}
+  control_check_scale:u64 = bit.and(control_check_control,control_check_mask)
+  control_check_reserved_ok:bool = compare.le(control_check_control,control_check_maxcontrol)
+  control_check_scale_ok:bool = compare.le(control_check_scale,control_check_limit)
+  control_check_ok:bool = bool.and(control_check_reserved_ok,control_check_scale_ok)
+  branch control_check_ok domain_check(control_check_magnitude,control_check_denominator,control_check_control,control_check_lo,control_check_hi,control_check_scale) control_error()
+block domain_check(domain_check_magnitude:u64,domain_check_denominator:u64,domain_check_control:u64,domain_check_lo:u64,domain_check_hi:u64,domain_check_scale:u64)
+  domain_check_maximum:u64 = const() {"value":4278190078}
+  domain_check_order:bool = compare.le(domain_check_lo,domain_check_hi)
+  domain_check_finite:bool = compare.le(domain_check_hi,domain_check_maximum)
+  domain_check_ok:bool = bool.and(domain_check_order,domain_check_finite)
+  branch domain_check_ok calculate(domain_check_magnitude,domain_check_denominator,domain_check_control,domain_check_lo,domain_check_hi,domain_check_scale) domain_error()
+block calculate(calculate_magnitude:u64,calculate_denominator:u64,calculate_control:u64,calculate_lo:u64,calculate_hi:u64,calculate_scale:u64)
+  calculate_one:u64 = const() {"value":1}
+  calculate_sh11:u64 = const() {"value":11}
+  calculate_sh12:u64 = const() {"value":12}
+  calculate_sh13:u64 = const() {"value":13}
+  calculate_negative0:u64 = int.shr.checked(calculate_control,calculate_sh11)
+  calculate_negative:u64 = bit.and(calculate_negative0,calculate_one)
+  calculate_closed0:u64 = int.shr.checked(calculate_control,calculate_sh12)
+  calculate_closed:u64 = bit.and(calculate_closed0,calculate_one)
+  calculate_direction0:u64 = int.shr.checked(calculate_control,calculate_sh13)
+  calculate_direction:u64 = bit.and(calculate_direction0,calculate_one)
+  calculate_reflected:u64 = bit.xor(calculate_negative,calculate_direction)
+  calculate_rank:u64 = call(calculate_magnitude,calculate_denominator,calculate_scale,calculate_reflected,calculate_closed) {"function":"ip_ceil_rank64"}
+  calculate_flag:u64 = const() {"value":9223372036854775808}
+  calculate_z:u64 = const() {"value":0}
+  calculate_status:u64 = bit.and(calculate_rank,calculate_flag)
+  calculate_failed:bool = compare.ne(calculate_status,calculate_z)
+  branch calculate_failed internal_error() direction(calculate_rank,calculate_direction,calculate_lo,calculate_hi)
+block direction(direction_rank:u64,direction_direction:u64,direction_lo:u64,direction_hi:u64)
+  direction_z:u64 = const() {"value":0}
+  direction_le:bool = compare.ne(direction_direction,direction_z)
+  branch direction_le le(direction_rank,direction_lo,direction_hi) ge(direction_rank,direction_lo,direction_hi)
+block ge(ge_rank:u64,ge_lo:u64,ge_hi:u64)
+  ge_empty:bool = compare.gt(ge_rank,ge_hi)
+  ge_stronger:bool = compare.gt(ge_rank,ge_lo)
+  ge_lower:u64 = select(ge_stronger,ge_rank,ge_lo)
+  branch ge_empty empty() pack(ge_lower,ge_hi)
+block le(le_rank:u64,le_lo:u64,le_hi:u64)
+  le_maximum:u64 = const() {"value":4278190078}
+  le_absent:bool = compare.gt(le_rank,le_maximum)
+  branch le_absent empty() le_bound(le_rank,le_lo,le_hi)
+block le_bound(le_bound_rank:u64,le_bound_lo:u64,le_bound_hi:u64)
+  le_bound_maximum:u64 = const() {"value":4278190078}
+  le_bound_upper:u64 = int.sub.checked(le_bound_maximum,le_bound_rank)
+  le_bound_empty:bool = compare.lt(le_bound_upper,le_bound_lo)
+  le_bound_stronger:bool = compare.lt(le_bound_upper,le_bound_hi)
+  le_bound_selected:u64 = select(le_bound_stronger,le_bound_upper,le_bound_hi)
+  branch le_bound_empty empty() pack(le_bound_lo,le_bound_selected)
+block empty()
+  empty_empty:u64 = const() {"value":1}
+  ret(empty_empty)
+block pack(pack_lo:u64,pack_hi:u64)
+  pack_shift:u64 = const() {"value":32}
+  pack_high:u64 = int.shl.checked(pack_hi,pack_shift)
+  pack_interval:u64 = bit.or(pack_high,pack_lo)
+  ret(pack_interval)
+end
