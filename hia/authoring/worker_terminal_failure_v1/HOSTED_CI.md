@@ -2,7 +2,7 @@
 
 The `hia-worker-terminal-native.yml` workflow executes the original production
 `START_CODE`, sealed entry capture, supervisor and same-keeper recovery route
-on a GitHub-hosted Ubuntu 24.04 VM. The controller authority, installation
+in independent GitHub-hosted Ubuntu 24.04 and Ubuntu 22.04 jobs. The controller authority, installation
 subject and tiny native business programs are explicit test fixtures. This
 qualifies neither a complete HIA business Worker nor the default MCP route.
 
@@ -27,6 +27,33 @@ Execution must still succeed through the original sealed-file mechanism.
 Captured entry bytes, the expected-exec-refusal control, and an available
 manager cannot substitute for crossing exec. A refusal is retained as a
 failed qualification. Existing host refusal evidence remains unchanged.
+
+## Explicit platform matrix
+
+Both matrix entries run all eight original cases, with the same sealed image
+and stdin requirements, unit constraints, original-keeper recovery and
+retained-lease controls. `fail-fast: false` lets each platform finish even if
+the other refuses execution. Neither entry permits an expected exec refusal
+to count as a successful execution. The Ubuntu 24.04 entry keeps its original
+job name, interpreter selection, commands and artifact name. The Ubuntu 22.04
+entry uses Python 3.12 to satisfy the fixed compiler's Python 3.11-or-later
+requirement and appends `-ubuntu-22.04` to its artifact name.
+
+Ubuntu 22.04 is a deprecated-image capability comparison. The
+[official runner-image retirement notice](https://github.com/actions/runner-images/issues/14254)
+sets its retirement to April 17, 2027. This entry does not establish a
+supported production platform, qualify Ubuntu 24.04, or resolve the retained
+Ubuntu 24.04 AppArmor refusal. No global host policy is changed. Each result
+is limited to the exact Runtime and fixed development Core revisions, runner
+image, kernel, interpreter, effective namespace and LSM observations retained
+in that run's `ENVIRONMENT.json` and original Worker evidence. An image label
+alone does not establish those properties or predict the next allocation.
+
+The separate `hia-worker-hosted-comparison.yml` remains an explicitly selected
+comparison with Python 3.14 and its own read-only context controls and
+artifacts. Its results are independent of this matrix. A successful fixed
+development Worker run does not qualify the active Core/Runtime product pair;
+the exact fixed Core scope below remains required.
 
 ## Fixed development source profile
 

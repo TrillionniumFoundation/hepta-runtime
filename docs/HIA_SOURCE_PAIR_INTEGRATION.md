@@ -4,7 +4,7 @@
 
 The active common, audited, explicit product and ARM workflows, their manual
 source-pair wrapper, and the scalar-call and ARM drivers select Hepta
-`4d0d1523979203aec9e073302ca46d5bcdb7c10b`. This exact source contains the default 451,075-byte catalog
+`6d57bde0b8b8346b124e2650b9cf210205c973f1`. This exact source contains the default 451,075-byte catalog
 `28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
@@ -15,14 +15,19 @@ commit. Both complete Git trees and the actual Runtime binary are retained
 before and after qualification. Every new pair requires its own original
 source, cold, MCP, native and device results.
 
-The selected Core revision fixes the first refused duplicate-definition source
-location, corrects the scalar Agent proof gate and adds actual v8/v9 LLVM
-consumer checks to the original strict native workflow. Native CLI rejection
-diagnostics run after the original cold replay and use its actual bundle with
-a separate evidence directory. The complete source
-support inventory is regenerated; language and MCP catalog projections keep
-their original bytes. Runtime checks all Worker example profile selectors
-against this Core source before either explicit product route proceeds.
+The selected Core revision integrates v9 returned-loan interfaces and the
+explicit closed-resource scalar optimization relation, preserving the existing
+v8/v9 scalar CFG and final-ELF proof routes. Native fallback reports retain the
+checker's declared domain and proof evidence. The corresponding interface,
+resource-scope and budget regressions are part of this source; no broader heap
+or backend relation is inferred from the language version alone.
+
+Native CLI rejection diagnostics still run after the original cold replay and
+use its actual bundle with a separate evidence directory. Language, MCP author
+and selfhost source projections are regenerated from the combined Core tree;
+the default MCP catalog remains byte-identical. Runtime checks all Worker
+example profile selectors against this source before either explicit product
+route proceeds.
 
 ## Original owners and qualification
 
