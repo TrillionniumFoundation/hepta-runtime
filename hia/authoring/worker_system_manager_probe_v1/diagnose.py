@@ -60,7 +60,7 @@ UNIT_PROPERTIES = (
 )
 SLICE_PROPERTIES = (
     "Id", "LoadState", "ActiveState", "SubState", "ControlGroup",
-    "InvocationID", "StopWhenUnneeded",
+    "InvocationID", "StopWhenUnneeded", "FragmentPath", "SourcePath", "DropInPaths", "Transient",
 )
 
 
@@ -494,7 +494,9 @@ def verify_parent_slice(props, config, invocation=None, *, allow_initial=False):
             and props.get("ActiveState") == "active"
             and props.get("SubState") == "active"
             and props.get("ControlGroup") == path
-            and props.get("StopWhenUnneeded") == "no",
+            and props.get("StopWhenUnneeded") == "no"
+            and props.get("FragmentPath") == "" and props.get("SourcePath") == ""
+            and props.get("DropInPaths") == "" and props.get("Transient") == "no",
             "original owned parent slice identity or retention differs")
     observed = props.get("InvocationID")
     require(type(observed) is str and re.fullmatch("[0-9a-f]{32}", observed) is not None,
@@ -504,6 +506,26 @@ def verify_parent_slice(props, config, invocation=None, *, allow_initial=False):
     else:
         require(observed == invocation, "original owned parent invocation changed")
     return observed
+
+
+def verify_unstarted_parent(props, config):
+    # systemd synthesizes valid slice units on read-only show, even without
+    # a unit file. Admission requires no configuration, invocation or cgroup.
+    path = parent_slice_path(config)
+    expected = {"Id": config["owned_parent_slice"], "LoadState": "loaded",
+        "ActiveState": "inactive", "SubState": "dead", "ControlGroup": "",
+        "InvocationID": "", "StopWhenUnneeded": "no", "FragmentPath": "",
+        "SourcePath": "", "DropInPaths": "", "Transient": "no"}
+    require(all(props.get(key) == value for key, value in expected.items()),
+            "parent slice already has configuration, activation or retained state")
+    try:
+        fd = open_cgroup(path)
+    except FileNotFoundError as error:
+        require(error.errno == errno.ENOENT, "original parent absence is unavailable")
+        return {"manager": props, "path": path, "path_open_errno": error.errno}
+    else:
+        os.close(fd)
+        raise Refusal("parent slice already has an original kernel cgroup")
 
 
 def bind_parent_scope(ready, config, props):
@@ -1063,8 +1085,7 @@ def driver(runtime, expected, output, *, owned_parent=False):
         require(initial["LoadState"] == "not-found", "random experiment unit already exists")
         if owned_parent:
             initial_parent = show_parent(config, output, report, "parent-before")
-            require(initial_parent.get("LoadState") == "not-found",
-                    "random owned parent already exists")
+            report["parent_before_launch"] = verify_unstarted_parent(initial_parent, config)
         launch = unit_command(config, runtime, output)
         # A timeout is an uncertain launch; the unique owned unit still needs cleanup.
         launched = True

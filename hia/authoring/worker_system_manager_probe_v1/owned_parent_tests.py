@@ -3,6 +3,7 @@
 """Owned-parent refusal controls; no systemd execution or host policy changes."""
 import contextlib
 import copy
+import errno
 import importlib.util
 import io
 import json
@@ -30,11 +31,41 @@ def fixtures():
         "name": config["owned_parent_slice"], "path": path,
         "boundary": dict(ready["cgroup_boundary"], path=path, device=31, inode=7900)}
     props = dict(Id=config["owned_parent_slice"], LoadState="loaded", ActiveState="active",
-        SubState="active", ControlGroup=path, InvocationID="b" * 32, StopWhenUnneeded="no")
+        SubState="active", ControlGroup=path, InvocationID="b" * 32, StopWhenUnneeded="no",
+        FragmentPath="", SourcePath="", DropInPaths="", Transient="no")
     return ready, config, props
 
 
 class ParentScopeTests(unittest.TestCase):
+    def test_synthesized_unstarted_slice_requires_no_actual_cgroup(self):
+        _, config, props = fixtures()
+        initial = dict(props, ActiveState="inactive", SubState="dead", ControlGroup="", InvocationID="")
+        missing = FileNotFoundError(errno.ENOENT, "original path absent")
+        with mock.patch.object(probe, "open_cgroup", side_effect=missing):
+            self.assertEqual(probe.verify_unstarted_parent(initial, config)["path_open_errno"], errno.ENOENT)
+        with mock.patch.object(probe, "open_cgroup", return_value=71), \
+                mock.patch.object(probe.os, "close") as close:
+            with self.assertRaises(probe.Refusal):
+                probe.verify_unstarted_parent(initial, config)
+            close.assert_called_once_with(71)
+        with mock.patch.object(probe, "open_cgroup", side_effect=PermissionError(errno.EACCES, "denied")):
+            with self.assertRaises(PermissionError):
+                probe.verify_unstarted_parent(initial, config)
+
+    def test_unstarted_slice_refuses_prior_activation_or_configuration(self):
+        for key, value in (("InvocationID", "b" * 32), ("ControlGroup", "/existing.slice"),
+                           ("FragmentPath", "/run/systemd/system/owned.slice"),
+                           ("SourcePath", "/source"), ("DropInPaths", "/dropin.conf"),
+                           ("Transient", "yes"), ("ActiveState", "active"), ("SubState", "active"),
+                           ("StopWhenUnneeded", "yes"), ("LoadState", "not-found")):
+            _, config, props = fixtures()
+            initial = dict(props, ActiveState="inactive", SubState="dead", ControlGroup="", InvocationID="")
+            initial[key] = value
+            with self.subTest(key=key), mock.patch.object(probe, "open_cgroup") as acquire:
+                with self.assertRaises(probe.Refusal):
+                    probe.verify_unstarted_parent(initial, config)
+                acquire.assert_not_called()
+
     def test_parent_selection_is_explicit_and_bound_to_the_service_token(self):
         _, config, _ = fixtures()
         args = probe.unit_command(config, Path("/runtime"), Path("/output"))
@@ -221,8 +252,11 @@ class ParentScopeTests(unittest.TestCase):
                     raise AssertionError(name)
 
                 def parent_show(_config, _output, _report, name, **kwargs):
-                    if name in ("parent-before", "parent-after-stop"):
-                        return parent_props if scenario == "preexisting" else {"LoadState": "not-found"}
+                    if name == "parent-before":
+                        return parent_props if scenario == "preexisting" else dict(parent_props,
+                            ActiveState="inactive", SubState="dead", ControlGroup="", InvocationID="")
+                    if name == "parent-after-stop":
+                        return {"LoadState": "not-found"}
                     if name in ("parent-live", "parent-live-bound"):
                         self.assertFalse((output / "ORIGINAL_BOUND.json").exists())
                     if scenario == "replacement" and name in ("parent-retained", "parent-before-cleanup"):
@@ -241,6 +275,7 @@ class ParentScopeTests(unittest.TestCase):
                         mock.patch.object(probe.uuid, "uuid4", return_value=types.SimpleNamespace(hex=TOKEN)), \
                         mock.patch.object(probe.time, "sleep"), \
                         mock.patch.object(probe, "OriginalCgroup", side_effect=[child, parent]), \
+                        mock.patch.object(probe, "open_cgroup", side_effect=FileNotFoundError(errno.ENOENT, "absent")), \
                         mock.patch.object(probe, "show", side_effect=service), \
                         mock.patch.object(probe, "show_parent", side_effect=parent_show), \
                         mock.patch.object(probe, "command", return_value=({"exit": 0, "timed_out": False}, b"")) as execute, \

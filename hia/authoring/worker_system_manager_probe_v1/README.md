@@ -279,7 +279,11 @@ cleanup. Its original service cgroup was removed. That record contains no
 successful `populated=0` read and remains separate from Worker qualification.
 
 The next component uses `--owned-parent`. Its randomly named service and flat
-parent slice share one exact token. Both names must be absent before launch.
+parent slice share one exact token. The service must be absent before launch.
+A read-only query synthesizes a valid, unstarted slice on systemd v255, so the
+parent must instead have no fragment, source, drop-in, transient definition,
+previous invocation or materialized cgroup. An actual path open must return
+ENOENT; permission failures and existing kernel objects are refused.
 Before the supervisor can acknowledge native execution, the driver binds the
 live service, the parent slice invocation, both original cgroup descriptors,
 the actual read-only boundary seen by the supervisor and the complete readiness
@@ -306,8 +310,22 @@ invocation check. A live, replaced or unreadable parent is never stopped.
 
 The original 8-second supervisor deadline, 20-second service limit, 25-second
 driver observation deadline, output bounds and 50 source controls remain.
-Thirteen additional offline parent controls cover the new identity and zero-read
+Fifteen additional offline parent controls cover the new identity and zero-read
 refusal boundaries. The dedicated workflow runs both suites and retains their
 complete logs. A successful component still does not exercise the selected
 Worker's original owner protocol or the full eight-case Worker gate; all nine
 existing qualification and policy-change flags remain false.
+
+### Original prelaunch refusal and corrected admission
+
+The original [5a6c run](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/50865453237)
+passed all 50 original and 13 parent controls, then refused before any launch.
+Its complete parent query was `loaded/inactive/dead`, with empty ControlGroup
+and InvocationID. The original requirement for LoadState=not-found incorrectly
+treated systemd's synthesized slice object as an occupied execution scope.
+`unit_load_fragment_and_dropin(..., false)` in the linked v255 unit source
+explicitly admits slice units without a fragment. The corrected prelaunch
+check independently requires absent configuration, absent prior activation,
+and an actual absent cgroup path. Existing, active, configured, transient,
+replaced and unreadable scopes remain refusals. The original failed run and
+its four complete stdout/stderr streams remain retained.
