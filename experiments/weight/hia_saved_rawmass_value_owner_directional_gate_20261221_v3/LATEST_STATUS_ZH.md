@@ -1,0 +1,9 @@
+# 当前实际状态：五补丁功能资格通过
+
+V3 唯一请求真实完成，22方向元数据检查和十个事务case全部通过；新增3forward+2inverse=5，连同保留的旧失败请求2次，累计真实patch为7。严格负价值证据消费与UNKNOWN证据分支都触发了各自应有的处理；两次成功inverse完整恢复R3 gzip，合成不完整inverse保持UNKNOWN并禁止重放。
+
+实际报告见 `actual/ACTUAL_REPORT_ZH.md`。完整43成员11,041,013B私有包已Library `libfile_fde3_f-3f92a88edb908191ab0e75905dc2b30f_8da960a3c0b48191a74898256d846263`，SHA `e93883b0fb95112ddca7687b92b1346d068cf32fe010aee9ea695478c79fffb2`；其中原98成员事务快照6699726B/SHA `574c10711e45ceb3ca310ae29b4b37b3383b9eb70bd579a6d0a144bf34d676ef` 已全字核验。
+
+这是local Rust typed-owner功能结果。MCP transport仍0，原24图/46686/Actor/DP/训练未重跑；fcfc模型、NDU和production准入仍false。当前live HIA scalar入口的目录可正常读取，但它的integer/bool合同不等于研究F64 buffer ABI。
+
+本目录原README及preparation记录的是执行前冻结快照，不回写旧文件伪造先验成功。实际构建V5、旧事务失败与旧V4构建失败分别保留；后继隔离MCP wire对账尚未执行。
