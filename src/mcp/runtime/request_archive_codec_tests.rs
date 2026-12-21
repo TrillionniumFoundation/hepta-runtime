@@ -59,8 +59,12 @@ fn compact_rows_refuse_unknown_frames_invalid_flags_and_unclaimed_bytes() {
 	let mut bad = raw.clone();
 	bad[85] = 1;
 	assert!(view(&bad).is_err());
+	// Digits belong to the admitted tool-name grammar; a slash does not.
+	let mut digit = raw.clone();
+	digit[FIXED] = b'0';
+	assert_eq!(view(&digit).unwrap().tool.as_bytes()[0], b'0');
 	let mut bad = raw.clone();
-	bad[FIXED] = b'0';
+	bad[FIXED] = b'/';
 	assert!(view(&bad).is_err());
 	assert!(view(&raw[..raw.len() - 1]).is_err());
 	let mut bad = raw.clone();

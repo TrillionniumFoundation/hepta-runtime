@@ -5,7 +5,7 @@
 //! The original EvaluationSubject and its v1 entry point stay unchanged.
 //! No transaction, journal update, model execution or production admission occurs.
 
-use super::*;
+use super::super::*;
 
 /// Read a retained artifact from the installed owner; no caller-selected path.
 #[derive(Clone, Debug, Deserialize, schemars::JsonSchema)]
@@ -104,8 +104,7 @@ async fn project_members(
 			.find(|patch| patch.tensor_name == member.tensor_name)
 			.ok_or_else(|| anyhow!("complete evaluation is missing an owner patch"))?;
 		let report =
-			super::super::super::rea_model::inspect_tensor_descriptor(file, &member.tensor_name)
-				.await?;
+			crate::mcp::rea_model::inspect_tensor_descriptor(file, &member.tensor_name).await?;
 		// prepare validates the request and retained header/extent only. It
 		// never opens request.path or edits a file. The streaming inverse below
 		// checks actual target words and the original full source commitment.
@@ -207,7 +206,7 @@ pub(super) async fn complete_with_state(
 /// Explicit opt-in read-only interface. Existing v1 callers keep their wire
 /// schema; configured owner state remains the sole public state source.
 pub async fn complete_subject(id: &str) -> Result<CompleteEvaluationSubject> {
-	let state = &super::super::super::runtime::runtime_config()?.state_dir;
+	let state = &crate::mcp::runtime::runtime_config()?.state_dir;
 	complete_with_state(id, state).await
 }
 

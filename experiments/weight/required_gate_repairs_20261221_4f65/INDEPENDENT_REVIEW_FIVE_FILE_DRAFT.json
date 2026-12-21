@@ -1,0 +1,173 @@
+{
+  "schema": "hepta.independent.source-repair-review.v1",
+  "status": "STATIC_PASS_NEW_BINARY_VALIDATION_PENDING",
+  "reviewed_utc": "2026-12-21T07:33:10.073881+00:00",
+  "baseline_commit": "c6cefc305ee2255522d67ebf297d83c9c4f84e4f",
+  "draft_sha256": "c88682321eb607c37e347e1bf848c55d823235aaa0cd22679cde257d28a99718",
+  "diff_sha256": "5dd88066b43a68afe739036140e173770ebc170885c5a7cf34c748578e90e7d3",
+  "source_pins": [
+    {
+      "path": "src/mcp/runtime/request_archive_codec_tests.rs",
+      "bytes": 4736,
+      "sha256": "56cf088fed776960c350da7ccdb49d2c25820e30395d63253734fb0bfbf819c3",
+      "matched": true
+    },
+    {
+      "path": "src/mcp/server.rs",
+      "bytes": 202938,
+      "sha256": "dd40cebb994e98e858b695c7d6f536a32d832d1f352bc24051d1d96b60d9d823",
+      "matched": true
+    },
+    {
+      "path": "src/mcp/weight_artifact_cohort.rs",
+      "bytes": 31500,
+      "sha256": "638ef4bbfad384cf11dad21030fd01736922c83fc4d0b7495523d00dd2f8cdd7",
+      "matched": true
+    },
+    {
+      "path": "src/mcp/weight_artifact_evaluation.rs",
+      "bytes": 7892,
+      "sha256": "2bc393c8f2c175e12bfb314522a9e57f026698014c9ca7b35505f15aa6079932",
+      "matched": true
+    },
+    {
+      "path": "src/mcp/weight_saved_head.rs",
+      "bytes": 19238,
+      "sha256": "af6ae1db0e67fc774dd39d2e039b1c932bec69c6c0228548dc616830b58ffd61",
+      "matched": true
+    }
+  ],
+  "historical_core8": [
+    {
+      "path": "src/mcp/weight_artifact_f64_gzip.rs",
+      "bytes": 34525,
+      "expected_sha256": "dacb6b04e711c8363d8c76304f6256e0c47e8d9d46da9eb14ef93bd6fb4a0226",
+      "actual_sha256": "dacb6b04e711c8363d8c76304f6256e0c47e8d9d46da9eb14ef93bd6fb4a0226"
+    },
+    {
+      "path": "src/mcp/weight_artifact_f64_gzip_codec.rs",
+      "bytes": 10396,
+      "expected_sha256": "482dd527a53e7a0465a803d3b8c8b411d38ee964d1d5e4d7d7dae0cb6eb513d3",
+      "actual_sha256": "482dd527a53e7a0465a803d3b8c8b411d38ee964d1d5e4d7d7dae0cb6eb513d3"
+    },
+    {
+      "path": "src/mcp/weight_artifact_f64_gzip_kernel.rs",
+      "bytes": 7162,
+      "expected_sha256": "46870326fbd1c5cb7bebcbf6981f23a2c1489b833da1f1fa90183e023a9096c3",
+      "actual_sha256": "46870326fbd1c5cb7bebcbf6981f23a2c1489b833da1f1fa90183e023a9096c3"
+    },
+    {
+      "path": "src/mcp/weight_artifact.rs",
+      "bytes": 19879,
+      "expected_sha256": "1227afbc79779480b06207e6171d88226cf3da76675680c65c8ec0825e11d0d2",
+      "actual_sha256": "1227afbc79779480b06207e6171d88226cf3da76675680c65c8ec0825e11d0d2"
+    },
+    {
+      "path": "src/mcp/weight_artifact_cohort.rs",
+      "bytes": 31500,
+      "expected_sha256": "638ef4bbfad384cf11dad21030fd01736922c83fc4d0b7495523d00dd2f8cdd7",
+      "actual_sha256": "638ef4bbfad384cf11dad21030fd01736922c83fc4d0b7495523d00dd2f8cdd7"
+    },
+    {
+      "path": "src/mcp/weight_artifact_hia_patch.rs",
+      "bytes": 14640,
+      "expected_sha256": "9ffcb2375db1ebba524f1f82d4b25637b81d647a1639645685cf8b860936f7a1",
+      "actual_sha256": "9ffcb2375db1ebba524f1f82d4b25637b81d647a1639645685cf8b860936f7a1"
+    },
+    {
+      "path": "src/mcp/rea_files.rs",
+      "bytes": 8671,
+      "expected_sha256": "a4c920dd16647f3a61cbf1f9e68b9510ae123d2d7b2a8fd6b72f13ec147f0d11",
+      "actual_sha256": "a4c920dd16647f3a61cbf1f9e68b9510ae123d2d7b2a8fd6b72f13ec147f0d11"
+    },
+    {
+      "path": "Cargo.lock",
+      "bytes": 90188,
+      "expected_sha256": "1509860cac0e7f26e6a845edfec1c87ae3bd92380ecaa357457e5263e861d631",
+      "actual_sha256": "1509860cac0e7f26e6a845edfec1c87ae3bd92380ecaa357457e5263e861d631"
+    }
+  ],
+  "checks": {
+    "exact_five_file_diff": true,
+    "evaluation_body_equivalent_under_module_path_relocation": true,
+    "MCP_name_request_response_description_unchanged": true,
+    "only_artifact_id_no_caller_state_path": true,
+    "original_owner_full_readback_private_ownership_confinement_64MiB_cap_preserved": true,
+    "inverse_output_none_no_patch_or_restore_dispatch": true,
+    "all_three_quality_admission_flags_remain_false": true,
+    "codec_production_grammar_unchanged_digit_valid_slash_invalid": true,
+    "historical_digest_expectations_not_modified": true
+  },
+  "implementation_identity_effects": {
+    "weight_saved_head.rs": {
+      "baseline": {
+        "files": [
+          "weight_saved_head.rs",
+          "weight_saved_head_batch.rs",
+          "weight_saved_head_screen.rs",
+          "weight_saved_head_kernel.rs",
+          "weight_saved_head_data.rs",
+          "weight_artifact_cohort.rs",
+          "weight_artifact_hia_patch.rs"
+        ],
+        "sha256": "85baf7993e37e29479d5294fcf015fb096470164b4f392cb4972a29c23901c66"
+      },
+      "proposed": {
+        "files": [
+          "weight_saved_head.rs",
+          "weight_saved_head_batch.rs",
+          "weight_saved_head_screen.rs",
+          "weight_saved_head_kernel.rs",
+          "weight_saved_head_data.rs",
+          "weight_artifact_cohort.rs",
+          "weight_artifact_hia_patch.rs"
+        ],
+        "sha256": "cfb1d894b2a6ca3bcd6f7efe96f9929762e0bc85870dd48b63032a91f5895191"
+      },
+      "changed": true
+    },
+    "weight_q147_kkt.rs": {
+      "baseline": {
+        "files": [
+          "weight_q147_kkt.rs",
+          "weight_q147_kkt_data.rs",
+          "weight_q147_kkt_kernel.rs",
+          "weight_q147_kkt_problem.json",
+          "weight_q147_kkt_witness.json",
+          "weight_artifact_cohort.rs",
+          "weight_artifact_hia_patch.rs"
+        ],
+        "sha256": "cae94f53d57f6661891024cf275adb0933cb6c31ba0b39bfae7aeffd42595345"
+      },
+      "proposed": {
+        "files": [
+          "weight_q147_kkt.rs",
+          "weight_q147_kkt_data.rs",
+          "weight_q147_kkt_kernel.rs",
+          "weight_q147_kkt_problem.json",
+          "weight_q147_kkt_witness.json",
+          "weight_artifact_cohort.rs",
+          "weight_artifact_hia_patch.rs"
+        ],
+        "sha256": "4774ca913d7e4ccc9e64086a3947808bb140148eee250ebed41fff323f6a103c"
+      },
+      "changed": true
+    }
+  },
+  "limitations": [
+    "Static equivalence and hashes only; no compile/test/native/MCP/model/solver execution in this review.",
+    "Moving the module changes saved-head implementation SHA; restoring cohort also changes Q147 implementation SHA relative to c6cefc. Old journals/qualification receipts are not silently compatible and must retain original identities.",
+    "New Rust module graph still needs the separately planned build/test matrix. No historical execution receipt is promoted to new-build evidence.",
+    "The complete readback exposes the existing v1 artifact path and metadata; it adds no stored weight words. Existing behavior qualification remains separate."
+  ],
+  "execution_counts": {
+    "runtime_build": 0,
+    "runtime_test": 0,
+    "native": 0,
+    "MCP": 0,
+    "provider": 0,
+    "model": 0,
+    "solver": 0,
+    "candidate": 0
+  }
+}

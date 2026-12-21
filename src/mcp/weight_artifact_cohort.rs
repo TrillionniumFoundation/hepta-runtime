@@ -26,9 +26,6 @@ pub mod saved_head;
 #[path = "weight_q147_kkt.rs"]
 pub mod q147_kkt;
 
-#[path = "weight_artifact_evaluation.rs"]
-pub mod evaluation;
-
 #[derive(Clone, Debug, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Identity {

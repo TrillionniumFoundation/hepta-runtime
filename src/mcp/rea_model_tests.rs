@@ -240,3 +240,19 @@ fn response_limit_refuses_oversized_metadata_without_transport_truncation() {
 	assert!(validate_digest(&"G".repeat(64), "digest").is_err());
 	assert!(validate_version(&format!("mfv1_{}", "a".repeat(64))).is_ok());
 }
+
+#[test]
+fn prefix_hash_future_keeps_its_io_buffer_off_the_stack() {
+	fn future_bytes<'a, F: std::future::Future>(
+		_: impl FnOnce(&'a mut tokio::fs::File) -> F,
+	) -> usize {
+		std::mem::size_of::<F>()
+	}
+	// No constructor or future is run. A 64 KiB inline buffer would exceed this
+	// frame budget before guard/journal futures embed their own child states.
+	let bytes = future_bytes(|file| hash_prefix(file, MAX_HEADER_BYTES));
+	assert!(
+		bytes <= 4096,
+		"prefix hash future uses {bytes} inline bytes"
+	);
+}

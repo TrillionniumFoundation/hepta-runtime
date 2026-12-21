@@ -2888,9 +2888,11 @@ impl OctofsServer {
 	)]
 	async fn weight_cohort_complete_subject(
 		&self,
-		Parameters(params): Parameters<weight_artifact::cohort::evaluation::SubjectParams>,
+		Parameters(params): Parameters<
+			weight_artifact::cohort::saved_head::evaluation::SubjectParams,
+		>,
 	) -> Result<String, String> {
-		weight_artifact::cohort::evaluation::complete_subject_json(params)
+		weight_artifact::cohort::saved_head::evaluation::complete_subject_json(params)
 			.await
 			.map_err(|error| error.to_string())
 	}

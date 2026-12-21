@@ -1,0 +1,136 @@
+diff --git a/src/mcp/rea_model.rs b/src/mcp/rea_model.rs
+index 94c50b2..b65f53c 100644
+--- a/src/mcp/rea_model.rs
++++ b/src/mcp/rea_model.rs
+@@ -170,7 +170,8 @@ fn validate_version(value: &str) -> Result<()> {
+ async fn hash_prefix(file: &mut tokio::fs::File, length: u64) -> Result<String> {
+ 	file.seek(std::io::SeekFrom::Start(0)).await?;
+ 	let mut remaining = length;
+-	let mut buffer = [0_u8; HASH_BUFFER_BYTES];
++	// Keep the 64 KiB I/O buffer out of every enclosing async future.
++	let mut buffer = vec![0_u8; HASH_BUFFER_BYTES];
+ 	let mut hash = Sha256::new();
+ 	while remaining > 0 {
+ 		let size = usize::try_from(remaining.min(HASH_BUFFER_BYTES as u64))?;
+diff --git a/src/mcp/rea_model_tests.rs b/src/mcp/rea_model_tests.rs
+index 3ce9d5e..193266d 100644
+--- a/src/mcp/rea_model_tests.rs
++++ b/src/mcp/rea_model_tests.rs
+@@ -240,3 +240,19 @@ fn response_limit_refuses_oversized_metadata_without_transport_truncation() {
+ 	assert!(validate_digest(&"G".repeat(64), "digest").is_err());
+ 	assert!(validate_version(&format!("mfv1_{}", "a".repeat(64))).is_ok());
+ }
++
++#[test]
++fn prefix_hash_future_keeps_its_io_buffer_off_the_stack() {
++	fn future_bytes<'a, F: std::future::Future>(
++		_: impl FnOnce(&'a mut tokio::fs::File) -> F,
++	) -> usize {
++		std::mem::size_of::<F>()
++	}
++	// No constructor or future is run. A 64 KiB inline buffer would exceed this
++	// frame budget before guard/journal futures embed their own child states.
++	let bytes = future_bytes(|file| hash_prefix(file, MAX_HEADER_BYTES));
++	assert!(
++		bytes <= 4096,
++		"prefix hash future uses {bytes} inline bytes"
++	);
++}
+diff --git a/src/mcp/runtime/request_archive_codec_tests.rs b/src/mcp/runtime/request_archive_codec_tests.rs
+index 357e162..8a5fa39 100644
+--- a/src/mcp/runtime/request_archive_codec_tests.rs
++++ b/src/mcp/runtime/request_archive_codec_tests.rs
+@@ -59,8 +59,12 @@ fn compact_rows_refuse_unknown_frames_invalid_flags_and_unclaimed_bytes() {
+ 	let mut bad = raw.clone();
+ 	bad[85] = 1;
+ 	assert!(view(&bad).is_err());
++	// Digits belong to the admitted tool-name grammar; a slash does not.
++	let mut digit = raw.clone();
++	digit[FIXED] = b'0';
++	assert_eq!(view(&digit).unwrap().tool.as_bytes()[0], b'0');
+ 	let mut bad = raw.clone();
+-	bad[FIXED] = b'0';
++	bad[FIXED] = b'/';
+ 	assert!(view(&bad).is_err());
+ 	assert!(view(&raw[..raw.len() - 1]).is_err());
+ 	let mut bad = raw.clone();
+diff --git a/src/mcp/server.rs b/src/mcp/server.rs
+index ae60172..ac704d1 100644
+--- a/src/mcp/server.rs
++++ b/src/mcp/server.rs
+@@ -2888,9 +2888,11 @@ impl OctofsServer {
+ 	)]
+ 	async fn weight_cohort_complete_subject(
+ 		&self,
+-		Parameters(params): Parameters<weight_artifact::cohort::evaluation::SubjectParams>,
++		Parameters(params): Parameters<
++			weight_artifact::cohort::saved_head::evaluation::SubjectParams,
++		>,
+ 	) -> Result<String, String> {
+-		weight_artifact::cohort::evaluation::complete_subject_json(params)
++		weight_artifact::cohort::saved_head::evaluation::complete_subject_json(params)
+ 			.await
+ 			.map_err(|error| error.to_string())
+ 	}
+diff --git a/src/mcp/weight_artifact_cohort.rs b/src/mcp/weight_artifact_cohort.rs
+index 727c80f..8454fe4 100644
+--- a/src/mcp/weight_artifact_cohort.rs
++++ b/src/mcp/weight_artifact_cohort.rs
+@@ -26,9 +26,6 @@ pub mod saved_head;
+ #[path = "weight_q147_kkt.rs"]
+ pub mod q147_kkt;
+ 
+-#[path = "weight_artifact_evaluation.rs"]
+-pub mod evaluation;
+-
+ #[derive(Clone, Debug, Deserialize, Serialize, schemars::JsonSchema)]
+ #[serde(deny_unknown_fields)]
+ pub struct Identity {
+diff --git a/src/mcp/weight_artifact_evaluation.rs b/src/mcp/weight_artifact_evaluation.rs
+index 7f35b9e..2be8b6a 100644
+--- a/src/mcp/weight_artifact_evaluation.rs
++++ b/src/mcp/weight_artifact_evaluation.rs
+@@ -5,7 +5,7 @@
+ //! The original EvaluationSubject and its v1 entry point stay unchanged.
+ //! No transaction, journal update, model execution or production admission occurs.
+ 
+-use super::*;
++use super::super::*;
+ 
+ /// Read a retained artifact from the installed owner; no caller-selected path.
+ #[derive(Clone, Debug, Deserialize, schemars::JsonSchema)]
+@@ -104,8 +104,7 @@ async fn project_members(
+ 			.find(|patch| patch.tensor_name == member.tensor_name)
+ 			.ok_or_else(|| anyhow!("complete evaluation is missing an owner patch"))?;
+ 		let report =
+-			super::super::super::rea_model::inspect_tensor_descriptor(file, &member.tensor_name)
+-				.await?;
++			crate::mcp::rea_model::inspect_tensor_descriptor(file, &member.tensor_name).await?;
+ 		// prepare validates the request and retained header/extent only. It
+ 		// never opens request.path or edits a file. The streaming inverse below
+ 		// checks actual target words and the original full source commitment.
+@@ -207,7 +206,7 @@ pub(super) async fn complete_with_state(
+ /// Explicit opt-in read-only interface. Existing v1 callers keep their wire
+ /// schema; configured owner state remains the sole public state source.
+ pub async fn complete_subject(id: &str) -> Result<CompleteEvaluationSubject> {
+-	let state = &super::super::super::runtime::runtime_config()?.state_dir;
++	let state = &crate::mcp::runtime::runtime_config()?.state_dir;
+ 	complete_with_state(id, state).await
+ }
+ 
+diff --git a/src/mcp/weight_saved_head.rs b/src/mcp/weight_saved_head.rs
+index 9971ef5..5e16a99 100644
+--- a/src/mcp/weight_saved_head.rs
++++ b/src/mcp/weight_saved_head.rs
+@@ -4,6 +4,11 @@
+ use super::*;
+ use rmcp::schemars;
+ 
++// Read-only projection extends this existing evaluation subtree so the original
++// mutation owner's eight source inputs remain byte-identical.
++#[path = "weight_artifact_evaluation.rs"]
++pub mod evaluation;
++
+ #[path = "weight_saved_head_batch.rs"]
+ mod batch;
+ #[path = "weight_saved_head_data.rs"]

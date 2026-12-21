@@ -4,6 +4,11 @@
 use super::*;
 use rmcp::schemars;
 
+// Read-only projection extends this existing evaluation subtree so the original
+// mutation owner's eight source inputs remain byte-identical.
+#[path = "weight_artifact_evaluation.rs"]
+pub mod evaluation;
+
 #[path = "weight_saved_head_batch.rs"]
 mod batch;
 #[path = "weight_saved_head_data.rs"]
