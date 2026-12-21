@@ -1,0 +1,188 @@
+{
+  "actual_allocations": 0,
+  "actual_grading_calls": 0,
+  "actual_model_calls": 0,
+  "actual_provider_calls": 0,
+  "cases": [
+    {
+      "active_owned_fake_runtimes": 0,
+      "calls": [
+        "b0",
+        "b1"
+      ],
+      "case": "release_confirmed_then_second_slot",
+      "controller_result": {
+        "bytes": 2406,
+        "sha256": "9d38d121febc7a873faf940644bd6685e61c5f42e8785787f261ddf1ca3d912f"
+      },
+      "controller_returncode": 0,
+      "events": [
+        {
+          "kind": "slot_enter",
+          "slot": "b0"
+        },
+        {
+          "kind": "release_confirmed",
+          "slot": "b0"
+        },
+        {
+          "kind": "slot_result_written",
+          "slot": "b0"
+        },
+        {
+          "kind": "slot_enter",
+          "slot": "b1"
+        },
+        {
+          "kind": "release_confirmed",
+          "slot": "b1"
+        },
+        {
+          "kind": "slot_result_written",
+          "slot": "b1"
+        }
+      ],
+      "fake_budget_samples": 5,
+      "fake_limit_checks": 1,
+      "fake_managed_unit_checks": 1,
+      "maximum_simultaneous_fake_runtimes": 1,
+      "passed": true,
+      "release_gate": {
+        "bytes": 273,
+        "sha256": "95259418b529fb6eacaf9a757e07eeae7610e7ddaeb3acf7036bab53c0386807"
+      }
+    },
+    {
+      "active_owned_fake_runtimes": 0,
+      "calls": [
+        "b0",
+        "b1"
+      ],
+      "case": "scientific_timeout_with_release_then_second_slot",
+      "controller_result": {
+        "bytes": 2382,
+        "sha256": "a906967cdb4f035eaf74f659e54608792b2dc34cf4fb66f908007a08e2079319"
+      },
+      "controller_returncode": 0,
+      "events": [
+        {
+          "kind": "slot_enter",
+          "slot": "b0"
+        },
+        {
+          "kind": "release_confirmed",
+          "slot": "b0"
+        },
+        {
+          "kind": "slot_result_written",
+          "slot": "b0"
+        },
+        {
+          "kind": "slot_enter",
+          "slot": "b1"
+        },
+        {
+          "kind": "release_confirmed",
+          "slot": "b1"
+        },
+        {
+          "kind": "slot_result_written",
+          "slot": "b1"
+        }
+      ],
+      "fake_budget_samples": 5,
+      "fake_limit_checks": 1,
+      "fake_managed_unit_checks": 1,
+      "maximum_simultaneous_fake_runtimes": 1,
+      "passed": true,
+      "release_gate": {
+        "bytes": 273,
+        "sha256": "6bf7613a53c4ac53a8ada4723471d88323488beb6e1903978ad552cb8a14dc16"
+      }
+    },
+    {
+      "active_owned_fake_runtimes": 1,
+      "calls": [
+        "b0"
+      ],
+      "case": "release_unknown_blocks_second_slot",
+      "controller_result": {
+        "bytes": 2588,
+        "sha256": "56dcf13217ba1be64a1985ed9706a37f58b968ec57157ab91c227a96d8c9171f"
+      },
+      "controller_returncode": 1,
+      "events": [
+        {
+          "kind": "slot_enter",
+          "slot": "b0"
+        },
+        {
+          "kind": "release_unknown",
+          "slot": "b0"
+        },
+        {
+          "kind": "slot_result_written",
+          "slot": "b0"
+        }
+      ],
+      "fake_budget_samples": 4,
+      "fake_limit_checks": 1,
+      "fake_managed_unit_checks": 1,
+      "maximum_simultaneous_fake_runtimes": 1,
+      "passed": true,
+      "release_gate": null
+    },
+    {
+      "active_owned_fake_runtimes": 1,
+      "calls": [
+        "b0"
+      ],
+      "case": "owner_exception_preserves_unknown_and_blocks_second_slot",
+      "controller_result": {
+        "bytes": 2425,
+        "sha256": "0158aeee05e766d66626d02607634b47a4b644504ea7baa3a6c854e7c01b35b3"
+      },
+      "controller_returncode": 1,
+      "events": [
+        {
+          "kind": "slot_enter",
+          "slot": "b0"
+        },
+        {
+          "kind": "slot_owner_raises_unknown",
+          "slot": "b0"
+        }
+      ],
+      "fake_budget_samples": 4,
+      "fake_limit_checks": 1,
+      "fake_managed_unit_checks": 1,
+      "maximum_simultaneous_fake_runtimes": 1,
+      "passed": true,
+      "release_gate": null
+    }
+  ],
+  "controller_main_calls": 4,
+  "cost_scope": "Nested worker samples; use owner complete child launch-through-reap cost",
+  "event_key": "wsp-qwen-8192-serial-control-offline-4e1f-20261221-v1",
+  "failure": null,
+  "fixture_slot_calls": 6,
+  "forbidden_external_effect_attempts": [],
+  "not_run_cases": [],
+  "old_ten_fixture_calls": 0,
+  "planned_cases": [
+    "release_confirmed_then_second_slot",
+    "scientific_timeout_with_release_then_second_slot",
+    "release_unknown_blocks_second_slot",
+    "owner_exception_preserves_unknown_and_blocks_second_slot"
+  ],
+  "protocol": {
+    "bytes": 12633,
+    "sha256": "479e3b77331ba3261cdf2335c9f327195850fedd3512007c986427f03cc0769c"
+  },
+  "schema": "hepta.qwen.serial_control.offline.result.v1",
+  "scope": "Actual serial main with four fixed external-boundary fakes; not cloud, GPU, caller or managed-unit qualification",
+  "source_input_final_hashes_passed": true,
+  "status": "COMPLETE",
+  "worker_CPU_before_result_seconds": 0.277632975,
+  "worker_wall_before_result_seconds": 3.2795088440034306
+}
