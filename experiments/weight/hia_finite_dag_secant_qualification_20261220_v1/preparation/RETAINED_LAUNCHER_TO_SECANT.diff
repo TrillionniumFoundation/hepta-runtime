@@ -1,0 +1,153 @@
+--- qualified_launch_dual_once.py
++++ launch_secant_once.py
+@@ -1,4 +1,4 @@
+-"""Create-only launcher for one reviewed 32-call synthetic dual-coordinate block gate.
++"""Create-only launcher for one reviewed 32-call synthetic finite-DAG secant pair gate.
+ 
+ The group CPU watchdog is sampled, not a kernel cumulative CPU quota.  A pass
+ also requires final observed group CPU <= 30 s.  RLIMIT_CPU and RLIMIT_AS are
+@@ -165,14 +165,14 @@
+ def main(protocol_path, protocol_sha256, output_path):
+     output = Path(output_path)
+     need(output.is_absolute() and output.resolve() == output, "absolute canonical run root")
+-    # This marker survives replacement of the temporary output volume.
+-    # Missing /tmp outputs never authorize another execution of the same key.
+-    durable = ROOT.parent / "dual_block_execution_claim_v1"
++    # This create-only marker shares this independently owned research volume.
++    # Its loss never authorizes another execution; retained tool/Git/Library records remain binding.
++    durable = ROOT.parent / "secant_execution_claim_v1"
+     need(not durable.exists() and not durable.is_symlink(), "persistent key already claimed; read-only reconcile")
+     durable.mkdir(mode=0o700, exist_ok=False)
+     claim = {
+-        "schema": "hepta-dual-block-persistent-claim-v1",
+-        "execution_key": "wsp601614-dual-coordinate-block-functional-20261220-v1",
++        "schema": "hepta-finite-dag-secants-persistent-claim-v1",
++        "execution_key": "wsp601614-finite-dag-secants-functional32-20261220-v1",
+         "expected_protocol_sha256": protocol_sha256, "temporary_output_path": str(output),
+         "argv": sys.argv, "pid": os.getpid(),
+         "started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+@@ -186,7 +186,7 @@
+         os.close(directory)
+     output.mkdir(mode=0o700, exist_ok=False)
+     save(output, "CLAIM.json", {
+-        "schema": "hepta-dual-block-one-shot-claim-v1",
++        "schema": "hepta-finite-dag-secants-one-shot-claim-v1",
+         "expected_protocol_sha256": protocol_sha256,
+         "argv": sys.argv, "pid": os.getpid(),
+         "started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+@@ -209,7 +209,7 @@
+         raw = stable_read(protocol_path, 131072)
+         need(sha(raw) == protocol_sha256, "frozen protocol SHA")
+         p = parse(raw)
+-        need(p["execution_key"] == "wsp601614-dual-coordinate-block-functional-20261220-v1", "one execution key")
++        need(p["execution_key"] == "wsp601614-finite-dag-secants-functional32-20261220-v1", "one execution key")
+         need(str(ROOT) == p["preparation_root"] and str(output) == p["execution_root"]
+              and str(durable) == p["durable_claim_root"], "frozen preparation/output/persistent roots")
+         need(Path(protocol_path) == ROOT / "PROTOCOL_FROZEN.json", "protocol location")
+@@ -230,7 +230,7 @@
+         request = parse(request_raw)
+         expected_argv = [
+             p["host_files"]["timeout"]["path"], "--signal=KILL", "55s",
+-            p["host_files"]["python"]["path"], "-I", "-S", str(ROOT / "launch_dual_once.py"),
++            p["host_files"]["python"]["path"], "-I", "-S", str(ROOT / "launch_secant_once.py"),
+             str(ROOT / "PROTOCOL_FROZEN.json"), protocol_sha256, str(output),
+         ]
+         need(request["execution_key"] == p["execution_key"]
+@@ -257,7 +257,7 @@
+         # Soft limits govern the launcher; the retained higher hard limits permit
+         # the one child to set its reviewed limits, then the parent lowers its own.
+         resource.setrlimit(resource.RLIMIT_CPU, (10, 30))
+-        resource.setrlimit(resource.RLIMIT_AS, (256 << 20, 512 << 20))
++        resource.setrlimit(resource.RLIMIT_AS, (256 << 20, 1 << 30))
+         resource.setrlimit(resource.RLIMIT_FSIZE, (8 << 20, 8 << 20))
+         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+         stdout_fd = os.open(output / "worker.stdout", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+@@ -265,7 +265,7 @@
+         parent_pid = os.getpid()
+         child_argv = [
+             p["host_files"]["python"]["path"], "-I", "-S",
+-            str(ROOT / "qualify_dual_block.py"),
++            str(ROOT / "qualify_secant.py"),
+             str(ROOT / "PROTOCOL_FROZEN.json"), protocol_sha256, str(output / "worker"),
+         ]
+         environment = {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C",
+@@ -280,7 +280,7 @@
+                 os.sched_setaffinity(0, {p["cpu"]})
+                 os.setpriority(os.PRIO_PROCESS, 0, p["nice"])
+                 resource.setrlimit(resource.RLIMIT_CPU, (30, 30))
+-                resource.setrlimit(resource.RLIMIT_AS, (512 << 20, 512 << 20))
++                resource.setrlimit(resource.RLIMIT_AS, (1 << 30, 1 << 30))
+                 # Existing libc guard, not a generated target kernel or probe.
+                 libc = ctypes.CDLL(None)
+                 prctl = libc.prctl
+@@ -374,7 +374,7 @@
+         and actual_cpu_admitted and group_wall is not None and group_wall <= 45
+     )
+     result = {
+-        "schema": "hepta.hia.dual-block.launch-result.v1",
++        "schema": "hepta.finite-dag-secants.launch-result.v1",
+         "execution_key": None if p is None else p.get("execution_key"),
+         "protocol_sha256": protocol_sha256, "passed": passed,
+         "unique_fork_started": int(pid is not None), "child_pid": pid,
+@@ -387,7 +387,7 @@
+         "actual_observed_CPU_within_30s": actual_cpu_admitted,
+         "resource_scope": {
+             "RLIMIT_CPU": "30s per process; inherited by linker children",
+-            "RLIMIT_AS": "512MiB per child process; not an aggregate cgroup cap",
++            "RLIMIT_AS": "1GiB per child process; not an aggregate cgroup cap",
+             "group_CPU_watchdog": "30s sampled threshold at nominal50ms over PPID closure including cross-session linkers; snapshot and scheduling uncertainty",
+             "group_CPU_pass_condition": "worker and wait4 completed CPU observations both <=30s",
+             "group_wall": "45s from unique fork, including link and all 32 cases",
+@@ -425,9 +425,9 @@
+             result["final_identity_error"] = repr(error)
+             result["passed"] = False
+     save(output, "LAUNCH_RESULT.json", result)
+-    # The small persistent mirror preserves the executed-key terminal if /tmp
+-    # is later replaced. It is not the full ELF/input/output Library archive.
+-    mirror = {"schema": "hepta.dual-block.persistent-terminal-mirror.v1",
++    # The small claim-directory mirror is additional local evidence, not a
++    # guarantee against loss of this whole volume or a substitute for Library.
++    mirror = {"schema": "hepta.finite-dag-secants.persistent-terminal-mirror.v1",
+               "passed": False, "files": [], "full_native_archive_retained": False}
+     try:
+         if worker is not None:
+@@ -445,8 +445,37 @@
+     except BaseException as error:
+         mirror["error"] = repr(error)
+     save(output, "PERSISTENT_TERMINAL_MIRROR.json", mirror)
+-    print(json.dumps({"launch_result": result, "terminal_mirror": mirror}, sort_keys=True), flush=True)
+-    return 0 if result["passed"] and mirror["passed"] else 1
++    completion = {"schema": "hepta.finite-dag-secants.completion.v1", "passed": False,
++                  "functional_and_resource_passed": result["passed"], "terminal_mirror_passed": mirror["passed"],
++                  "output_limit_bytes": 8 << 20, "final_receipt_reserve_bytes": 131072,
++                  "scope": "execution and claim roots only; frozen source packet is separate",
++                  "files": [], "bytes_before_completion": 0}
++    try:
++        total = 0
++        for label, directory in (("execution", output), ("claim", durable)):
++            for path in sorted(directory.rglob("*")):
++                need(not path.is_symlink(), "no output symlinks")
++                if path.is_dir():
++                    continue
++                value = stable_read(path, 8 << 20)
++                total += len(value)
++                need(total <= (8 << 20) - 131072 and len(completion["files"]) < 512,
++                     "complete output envelope with final receipt reserve")
++                completion["files"].append({"root": label, "path": str(path.relative_to(directory)),
++                                            "bytes": len(value), "sha256": sha(value)})
++        completion["bytes_before_completion"] = total
++        completion["passed"] = bool(result["passed"] and mirror["passed"])
++    except BaseException as error:
++        completion["error"] = repr(error)
++        completion["partial_inventory_only"] = True
++    completed_raw = canonical(completion) + b"\n"
++    need(len(completed_raw) <= 131072, "bounded final completion receipt")
++    write_new(output / "COMPLETION_RECEIPT.json", completed_raw)
++    print(json.dumps({"launch_result_passed": result["passed"], "terminal_mirror_passed": mirror["passed"],
++                      "completion_passed": completion["passed"], "completion_bytes": len(completed_raw),
++                      "completion_sha256": sha(completed_raw), "execution_root": str(output)}, sort_keys=True),
++          flush=True)
++    return 0 if completion["passed"] else 1
+ 
+ 
+ if __name__ == "__main__":
