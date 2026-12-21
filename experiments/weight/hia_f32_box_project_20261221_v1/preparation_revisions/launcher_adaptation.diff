@@ -1,0 +1,90 @@
+--- qualified_common_launcher
++++ box_launcher
+@@ -1,4 +1,4 @@
+-"""Create-only launcher for one reviewed 24-case common-interval gate.
++"""Create-only launcher for one reviewed 39-call F32-box functional gate.
+ 
+ The group CPU watchdog is sampled, not a kernel cumulative CPU quota.  A pass
+ also requires final observed group CPU <= 30 s.  RLIMIT_CPU and RLIMIT_AS are
+@@ -43,7 +43,9 @@
+     for pin in p["source_files"]:
+         pin_read(ROOT / "source", pin)
+     for pin in p["compiler_files"]:
+-        pin_read(ROOT / "compiler", pin)
++        pin_read(Path(p["compiler_root"]), pin)
++    for pin in p["input_files"]:
++        pin_read(Path(p["input_root"]), pin)
+     for name, pin in p["host_files"].items():
+         value = stable_read(pin["path"], 32 << 20)
+         need((len(value), sha(value)) == (pin["bytes"], pin["sha256"]), "host " + name)
+@@ -157,7 +159,7 @@
+     need(output.is_absolute() and output.resolve() == output, "absolute canonical run root")
+     output.mkdir(mode=0o700, exist_ok=False)
+     save(output, "CLAIM.json", {
+-        "schema": "hepta-common-one-shot-claim-v1",
++        "schema": "hepta-f32box-one-shot-claim-v1",
+         "expected_protocol_sha256": protocol_sha256,
+         "argv": sys.argv, "pid": os.getpid(),
+         "started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+@@ -180,7 +182,7 @@
+         raw = stable_read(protocol_path, 131072)
+         need(sha(raw) == protocol_sha256, "frozen protocol SHA")
+         p = parse(raw)
+-        need(p["execution_key"] == "wsp601614-hia-terminal-common-interval-20261220-v1", "one execution key")
++        need(p["execution_key"] == "wsp-f32box-native-functional-20261221-4f65-v1", "one execution key")
+         need(str(ROOT) == p["preparation_root"] and str(output) == p["execution_root"], "frozen roots")
+         need(Path(protocol_path) == ROOT / "PROTOCOL_FROZEN.json", "protocol location")
+         need(platform.system() == "Linux" and platform.machine() == "x86_64"
+@@ -202,10 +204,16 @@
+         need(request["execution_key"] == p["execution_key"]
+              and request["argv"] == expected_argv
+              and request["protocol_sha256"] == protocol_sha256, "exact reviewed request")
++        review_raw = pin_read(ROOT, request["independent_review"])
++        review = parse(review_raw)
++        need(review["review_status"] == "PASS"
++             and review["protocol_sha256"] == protocol_sha256
++             and review["generated_source_sha256"] == p["generated_source"]["sha256"],
++             "independent source/input/driver review before unique fork")
+         save(output, "REQUEST_AND_INPUTS.json", {
+             "request_sha256": sha(request_raw), "request": request,
+             "protocol_sha256": sha(raw), "free_bytes_before": free_bytes,
+-            "source_and_compiler_files_verified": 67,
++            "source_and_compiler_files_verified": len(p["source_files"]) + len(p["compiler_files"]),
+             "driver_files_verified": len(p["driver_files"]),
+             "host_files_verified": sorted(p["host_files"]),
+         })
+@@ -220,7 +228,7 @@
+         parent_pid = os.getpid()
+         child_argv = [
+             p["host_files"]["python"]["path"], "-I", "-S",
+-            str(ROOT / "qualify_common_interval.py"),
++            str(ROOT / "qualify_box.py"),
+             str(ROOT / "PROTOCOL_FROZEN.json"), protocol_sha256, str(output / "worker"),
+         ]
+         environment = {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C",
+@@ -233,6 +241,7 @@
+             try:
+                 os.setsid()
+                 os.sched_setaffinity(0, {p["cpu"]})
++                os.nice(15)
+                 resource.setrlimit(resource.RLIMIT_CPU, (30, 30))
+                 resource.setrlimit(resource.RLIMIT_AS, (1 << 30, 1 << 30))
+                 # Existing libc guard, not a generated target kernel or probe.
+@@ -328,7 +337,7 @@
+         and actual_cpu_admitted and group_wall is not None and group_wall <= 45
+     )
+     result = {
+-        "schema": "hepta.hia.common-terminal-interval.launch-result.v1",
++        "schema": "hepta.hia.f32box.launch-result.v1",
+         "execution_key": None if p is None else p.get("execution_key"),
+         "protocol_sha256": protocol_sha256, "passed": passed,
+         "unique_fork_started": int(pid is not None), "child_pid": pid,
+@@ -344,7 +353,7 @@
+             "RLIMIT_AS": "1GiB per child process; not an aggregate cgroup cap",
+             "group_CPU_watchdog": "30s sampled threshold at nominal50ms over PPID closure including cross-session linkers; snapshot and scheduling uncertainty",
+             "group_CPU_pass_condition": "worker and wait4 completed CPU observations both <=30s",
+-            "group_wall": "45s from unique fork, including link and all 24 cases",
++            "group_wall": "45s from unique fork, including link and all 39 calls",
+             "memory_peaks": "wait4/process maxima and sampled RSS sum; no cgroup peak claimed",
+             "launcher": "10s own hard CPU, 256MiB AS after fork; separate from scientific child group",
+             "outer_timeout": "55s SIGKILL, with child/linker parent-death guards",
