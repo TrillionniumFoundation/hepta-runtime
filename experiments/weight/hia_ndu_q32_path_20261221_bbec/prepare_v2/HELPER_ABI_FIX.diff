@@ -1,0 +1,28 @@
+--- revision1/generate_q32.py
++++ revision2/generate_q32.py
+@@ -3,10 +3,12 @@
+ 
+ 
+ def emit_multiply(b):
++    entry = [('g', 'readbuf'), ('x', 'u64'), ('at', 'usize')]
++    c = b.fn('q32_discount_rne', entry, ['read', 'trap'], result='u64')
++    discount = b.load(c['g'], c['at'])
+     spec = [('x', 'u64'), ('d', 'u64')]
+-    c = b.fn('q32_discount_rne', spec, ['trap'], result='u64')
+     negative = b.cmp('ne', band(b, c['x'], SIGN), b.const(0, 'u64'))
+-    b.branch(negative, 'negative', arguments(c, spec), 'nonnegative', arguments(c, spec))
++    b.branch(negative, 'negative', [c['x'], discount], 'nonnegative', [c['x'], discount])
+     calc = [('mag', 'u64'), ('d', 'u64'), ('negative', 'bool')]
+     c = b.block('negative', spec)
+     magnitude = b.add(xor(b, c['x'], MASK64), b.const(1, 'u64'))
+@@ -83,8 +85,8 @@
+     c = b.block('backward_event', loop)
+     c['i'] = sub(b, c['i'], b.const(1))
+     instant = b.load(c['g'], offset(b, c['i'], HEADER, 16))
+-    discount = b.load(c['g'], offset(b, c['i'], HEADER + 8, 16))
+-    continuation = b.call('q32_discount_rne', [c['value'], discount], 'u64')
++    discount_at = offset(b, c['i'], HEADER + 8, 16)
++    continuation = b.call('q32_discount_rne', [c['g'], c['value'], discount_at], 'u64')
+     c['value'], clipped = add_project(b, instant, continuation, c['lower'], c['upper'])
+     c['count'] = b.add(c['count'], choose(b, clipped, b.const(1, 'u64'), b.const(0, 'u64')))
+     store(b, c['out'], offset(b, c['i'], OUT_HEADER, 8), c['value'])
