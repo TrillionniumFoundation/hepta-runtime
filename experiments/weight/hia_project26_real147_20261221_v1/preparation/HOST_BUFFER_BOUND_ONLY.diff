@@ -1,0 +1,13 @@
+--- qualified56/host_buffers.py
++++ real9093/host_buffers.py
+@@ -44,8 +44,8 @@
+     def __init__(self, owner, ordinal, wire, output_bytes, work_bytes):
+         self.owner = owner
+         self.need = owner.need
+-        self.need(type(wire) is bytes and type(ordinal) is int and 0 <= ordinal < 56,
+-                  "one fixed case and raw input")
++        self.need(type(wire) is bytes and type(ordinal) is int and 0 <= ordinal < 9093,
++                  "one fixed real projection and raw input")
+         self.lengths = (len(wire), output_bytes, work_bytes)
+         self.need(all(type(v) is int and 0 <= v <= 1040 for v in self.lengths),
+                   "bounded live body lengths")

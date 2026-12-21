@@ -1,0 +1,147 @@
+--- qualified56/launch_once.py
++++ real9093/launch_once.py
+@@ -13,7 +13,7 @@
+ import time
+ import traceback
+ 
+-KEY = "wsp601614-hia-project26-56-20261221-v1"
++KEY = "wsp601614-hia26-real147-projections-20261221-v1"
+ 
+ def require(ok, message):
+     if not ok:
+@@ -83,6 +83,9 @@
+     return total
+ 
+ def main():
++    # Whole parent CPU is process_time, including interpreter/module startup.
++    # Wall is measured from main entry; the external tool retains launch overhead.
++    start, cpu_start = time.monotonic_ns(), 0
+     require(len(sys.argv) == 3, "protocol and SHA")
+     p = Path(sys.argv[1])
+     raw = p.read_bytes()
+@@ -102,6 +105,15 @@
+     spec.loader.exec_module(io)
+     protocol = io.decode(raw)
+     limits = protocol["limits"]
++    require(limits["cpu_soft_seconds"] == 45 and limits["cpu_hard_seconds"] == 46 and
++            limits["parent_wall_seconds"] == 60 and limits["worker_alarm_seconds"] == 55 and
++            limits["address_space_bytes"] == (1 << 30) and limits["file_bytes"] == (4 << 20) and
++            limits["worker_output_bytes"] == (24 << 20) and limits["all_output_bytes"] == (32 << 20),
++            "unchanged bounded local scientific profile")
++    resource.setrlimit(resource.RLIMIT_CORE, (0,0))
++    resource.setrlimit(resource.RLIMIT_CPU, (limits["cpu_soft_seconds"], limits["cpu_hard_seconds"]))
++    resource.setrlimit(resource.RLIMIT_AS, (limits["address_space_bytes"],) * 2)
++    resource.setrlimit(resource.RLIMIT_FSIZE, (limits["file_bytes"],) * 2)
+     require(not any(k.startswith("HEPTA_HIA_") for k in os.environ), "no selected external compiler owners")
+     require({k:os.environ[k] for k in protocol["frozen_environment_keys"] if k in os.environ}
+             == protocol["frozen_environment"], "frozen loader/Python environment")
+@@ -121,11 +133,8 @@
+         "argv":argv, "pid":os.getpid(), "created_unix_ns":time.time_ns(),
+         "state":"intent_only", "automatic_retry":False}, 65536)
+     root.mkdir(mode=0o700)
+-    resource.setrlimit(resource.RLIMIT_CORE, (0,0))
+-    resource.setrlimit(resource.RLIMIT_CPU, (limits["cpu_soft_seconds"], limits["cpu_hard_seconds"]))
+-    resource.setrlimit(resource.RLIMIT_AS, (limits["address_space_bytes"],) * 2)
+-    resource.setrlimit(resource.RLIMIT_FSIZE, (limits["file_bytes"],) * 2)
+-    start, cpu_start = time.monotonic_ns(), time.process_time_ns()
++    preflight_wall_ns = time.monotonic_ns() - start
++    parent_cpu_before_launch_ns = time.process_time_ns()
+     proc = None
+     status = usage = None
+     error = None
+@@ -136,9 +145,11 @@
+              "sampled_output_bytes":0}
+     hz, page = os.sysconf("SC_CLK_TCK"), os.sysconf("SC_PAGE_SIZE")
+     stop_signals = []
++    popen_attempts = 0
+     try:
+         with (root / "stdout.bin").open("xb", buffering=0) as stdout, \
+                 (root / "stderr.bin").open("xb", buffering=0) as stderr:
++            popen_attempts += 1
+             proc = subprocess.Popen(argv, cwd=protocol["preparation_root"], env=os.environ.copy(),
+                                     stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr,
+                                     start_new_session=True)
+@@ -169,6 +180,8 @@
+                     budget_violation = "parent wall"
+                 elif seconds + cpu_parent > limits["cpu_soft_seconds"]:
+                     budget_violation = "sampled aggregate CPU"
++                elif len(rows) > 1:
++                    budget_violation = "unexpected worker descendant"
+                 elif rss > limits["address_space_bytes"]:
+                     budget_violation = "sampled live aggregate RSS"
+                 elif volume > limits["all_output_bytes"]:
+@@ -238,28 +251,17 @@
+         require(len((root / "stdout.bin").read_bytes()) <= limits["stream_bytes"] and
+                 len((root / "stderr.bin").read_bytes()) <= limits["stream_bytes"], "final stream limits")
+         out = root / "scientific"
+-        result = io.decode(io.read_file(out/"RESULT.json", protocol["output_limits"]["RESULT.json"], private=True))
+-        cases = io.decode(io.read_file(out/"CASE_INPUTS.json", protocol["output_limits"]["CASE_INPUTS.json"], private=True))
+-        def records(name):
+-            raw = io.read_file(out/name, protocol["output_limits"][name], private=True)
+-            require(raw.endswith(b"\n"), "complete record tail")
+-            return [io.decode(line) for line in raw.splitlines()]
+-        actual, reference = records("CALL_RESULTS.jsonl"), records("REFERENCE_RESULTS.jsonl")
+-        events = records("EVENTS.jsonl")
+-        frames = {k:io.read_file(out/name, protocol["output_limits"][name], private=True)
+-                  for k,name in (("input","INPUT_FRAMES.bin"),
+-                                 ("reference","REFERENCE_FRAMES.bin"),
+-                                 ("native","NATIVE_FRAMES.bin"))}
+-        checker_pin = protocol["drivers"]["saved_frame_check"]
++        checker_pin = protocol["drivers"]["saved_actual_check"]
+         io.read_pin(checker_pin)
+-        checker_spec = importlib.util.spec_from_file_location("project26_saved_frame_check", checker_pin["path"])
+-        require(checker_spec is not None and checker_spec.loader is not None, "saved-byte checker loader")
++        checker_spec = importlib.util.spec_from_file_location(
++            "project26_real_saved_actual_check", checker_pin["path"])
++        require(checker_spec is not None and checker_spec.loader is not None,
++                "saved-byte checker loader")
+         checker = importlib.util.module_from_spec(checker_spec)
+         require(checker_spec.name not in sys.modules, "single saved-byte checker import")
+         sys.modules[checker_spec.name] = checker
+         checker_spec.loader.exec_module(checker)
+-        require(result["scientific_key"] == KEY, "original worker identity")
+-        semantic = checker.check(cases, actual, reference, frames, events, result, require)
++        semantic = checker.check(out, protocol, io, sys.argv[2])
+         semantic["result_sha256"] = collection["files"]["scientific/RESULT.json"]["sha256"]
+         collection["all_bytes_verified"] = True
+     except BaseException as exc:
+@@ -270,10 +272,12 @@
+     passed = (error is None and collection_error is None and status is not None and
+               os.waitstatus_to_exitcode(status) == 0 and not live and child_cpu is not None and
+               child_cpu + parent_cpu <= limits["cpu_soft_seconds"] and
+-              total_wall_before_terminal <= limits["parent_wall_seconds"] and semantic["passed"])
+-    launch = {"schema":"hepta.wsp.project26-56.supervisor.v1",
++              total_wall_before_terminal <= limits["parent_wall_seconds"] and semantic["passed"] and
++              popen_attempts == 1 and not stop_signals and
++              peaks["maximum_simultaneously_observed_descendants"] <= 1)
++    launch = {"schema":"hepta.wsp.project26-real147.supervisor.v1",
+         "scientific_key":KEY, "protocol_sha256":sys.argv[2], "passed":passed,
+-        "claim":claim_pin, "worker_started":proc is not None,
++        "claim":claim_pin, "worker_started":proc is not None, "Popen_attempts":popen_attempts,
+         "worker_pid":None if proc is None else proc.pid,
+         "exit_code":None if status is None else os.waitstatus_to_exitcode(status),
+         "raw_wait_status":status, "error":error, "collection_error":collection_error,
+@@ -281,6 +285,11 @@
+         "observed_live_descendants_after_wait":live,
+         "unknown_execution_prefix":status is None or collection_error is not None,
+         "resource":{"parent_cpu_seconds":parent_cpu, "wait4_child_cpu_seconds":child_cpu,
++            "parent_cpu_includes_module_startup":True,
++            "parent_main_preflight_wall_ns":preflight_wall_ns,
++            "parent_cpu_before_launch_ns":parent_cpu_before_launch_ns,
++            "wall_starts_at_main_entry_external_tool_retains_launch_overhead":True,
++            "post_wait_collection_wall_is_observed_not_a_new_hard_wall_alarm":True,
+             "aggregate_cpu_seconds":None if child_cpu is None else parent_cpu+child_cpu,
+             "execution_wall_seconds":execution_wall,
+             "collection_wall_seconds":total_wall_before_terminal-execution_wall,
+@@ -288,7 +297,10 @@
+             "wait4_maxrss_kib":None if usage is None else usage.ru_maxrss,
+             "sampling":peaks, "sampling_is_not_continuous_hardware_accounting":True,
+             "collection_uses_remaining_parent_limits_not_new_child_budget":True},
+-        "saved_case_review":semantic, "automatic_retry":False,
++        "saved_actual_byte_review":semantic, "automatic_retry":False,
++        "new_target_native_calls_in_parent":0, "new_projection_or_inverse_calls_in_parent":0,
++        "new_compiler_or_linker_calls":0,
++        "original_cloud_unknown_is_not_reclassified":True,
+         "deliberate_crash_or_fault_injection":False}
+     try:
+         manifest_pin = exact_write(root / "OUTPUT_MANIFEST.json", collection, 262144)
