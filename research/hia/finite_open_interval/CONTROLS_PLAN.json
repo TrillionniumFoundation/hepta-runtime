@@ -1,0 +1,250 @@
+{
+  "abi": "borrowed readbuf, mutbuf -> Core u32; packed native ABI refusal high32 / Core low32",
+  "abi_cases": [
+    {
+      "expected_abi_status": "nonzero original ABI refusal",
+      "expected_bytes": "all original bytes unchanged",
+      "expected_core": "not available/admissible",
+      "id": "read_write_alias_refused",
+      "mutation": "the 8-byte mutable output overlaps the retained 32-byte readonly input",
+      "scope": "only a separately admitted direct ABI observer can express this; ordinary owned snapshots must remain independent"
+    }
+  ],
+  "count": {
+    "abi": 1,
+    "malformed": 6,
+    "rust_codec_test_functions": 8,
+    "semantic": 13,
+    "total_native_calls_if_later_authorized": 20
+  },
+  "entry": "wsp_finite_open_interval_v1",
+  "execute": false,
+  "input_layout": {
+    "bytes": 32,
+    "candidate_u64_le_at_16": true,
+    "count_u32_le_at_4": 3,
+    "lower_u64_le_at_8": true,
+    "magic_ascii": "FIO1",
+    "upper_u64_le_at_24": true
+  },
+  "malformed_cases": [
+    {
+      "expected_core": 3,
+      "expected_input": "unchanged",
+      "expected_output": "8 zero bytes",
+      "id": "input_31_bytes",
+      "mutation": "truncate the valid 32-byte packet to 31"
+    },
+    {
+      "expected_core": 3,
+      "expected_input": "unchanged",
+      "expected_output": "8 zero bytes",
+      "id": "input_33_bytes",
+      "mutation": "append one zero byte to the valid 32-byte packet"
+    },
+    {
+      "expected_core": 3,
+      "expected_input": "unchanged",
+      "expected_output": "8 zero bytes",
+      "id": "wrong_magic",
+      "mutation": "replace FIO1 by FIO0, retaining all other bytes"
+    },
+    {
+      "expected_core": 3,
+      "expected_input": "unchanged",
+      "expected_output": "8 zero bytes",
+      "id": "wrong_count",
+      "mutation": "replace count 3 by count 4, retaining all other bytes"
+    },
+    {
+      "expected_core": 3,
+      "expected_input": "unchanged",
+      "expected_output": "all 7 bytes unchanged",
+      "id": "output_7_bytes",
+      "mutation": "supply exactly 7 mutable sentinel bytes"
+    },
+    {
+      "expected_core": 3,
+      "expected_input": "unchanged",
+      "expected_output": "all 9 bytes unchanged",
+      "id": "output_9_bytes",
+      "mutation": "supply exactly 9 mutable sentinel bytes"
+    }
+  ],
+  "no_claims": [
+    "current wrapper compiled",
+    "tests executed",
+    "source declaration is artifact admission",
+    "native membership result is a model-quality gain",
+    "new durable owner phase exists"
+  ],
+  "ordinary_compiler_contract": {
+    "core_exports_field": "must be absent",
+    "core_invalid_explicit_buffer_exports_is_refused": true,
+    "expected_machine_exports": [
+      "f0",
+      "f4",
+      "f5",
+      "wsp_finite_open_interval_v1"
+    ],
+    "expected_scalar_entrypoints": [
+      "f0",
+      "f4",
+      "f5"
+    ],
+    "foreign_buffer_exports": [
+      [
+        "wsp_finite_open_interval_v1",
+        64
+      ]
+    ]
+  },
+  "output_layout": {
+    "bytes": 8,
+    "core_u32_le_at_0": true,
+    "count_u32_le_at_4": 3
+  },
+  "prospective_stages": [
+    "full source/manifest readback",
+    "ordinary selected Hepta assembler/verifier and borrowed-buffer export",
+    "new bounded image/loaded-source qualification",
+    "20 fixed native observations, with complete failures and cost",
+    "8 synthetic Rust codec tests under both original feature modes",
+    "separate original Runtime owner/profile/lease end-to-end qualification before any cohort gate integration"
+  ],
+  "schema": "hepta.finite-open-interval.owned-wrapper-controls.v1",
+  "semantic_case_obligations": [
+    "ABI status zero",
+    "Core code equals fixed expected code",
+    "full readonly input byte equality",
+    "all 8 output bytes exactly Core LE32 + count 3 LE32",
+    "surrounding storage and mapping unchanged"
+  ],
+  "semantic_cases": [
+    {
+      "expected_core_u32": 1,
+      "hex_words": [
+        "bff0000000000000",
+        "0000000000000000",
+        "3ff0000000000000"
+      ],
+      "id": "interior_positive_zero"
+    },
+    {
+      "expected_core_u32": 1,
+      "hex_words": [
+        "bff0000000000000",
+        "8000000000000000",
+        "3ff0000000000000"
+      ],
+      "id": "interior_negative_zero"
+    },
+    {
+      "expected_core_u32": 0,
+      "hex_words": [
+        "8000000000000000",
+        "0000000000000000",
+        "3ff0000000000000"
+      ],
+      "id": "lower_zero_equal"
+    },
+    {
+      "expected_core_u32": 0,
+      "hex_words": [
+        "bff0000000000000",
+        "8000000000000000",
+        "0000000000000000"
+      ],
+      "id": "upper_zero_equal"
+    },
+    {
+      "expected_core_u32": 0,
+      "hex_words": [
+        "3ff0000000000000",
+        "0000000000000000",
+        "bff0000000000000"
+      ],
+      "id": "reversed_endpoints"
+    },
+    {
+      "expected_core_u32": 1,
+      "hex_words": [
+        "c000000000000000",
+        "bff0000000000000",
+        "8000000000000000"
+      ],
+      "id": "negative_magnitude_order"
+    },
+    {
+      "expected_core_u32": 1,
+      "hex_words": [
+        "8000000000000001",
+        "0000000000000000",
+        "0000000000000001"
+      ],
+      "id": "two_smallest_signed_subnormals"
+    },
+    {
+      "expected_core_u32": 1,
+      "hex_words": [
+        "0000000000000000",
+        "0000000000000001",
+        "0010000000000000"
+      ],
+      "id": "subnormal_below_normal"
+    },
+    {
+      "expected_core_u32": 2,
+      "hex_words": [
+        "0000000000000000",
+        "7ff0000000000000",
+        "3ff0000000000000"
+      ],
+      "id": "positive_infinity_candidate"
+    },
+    {
+      "expected_core_u32": 2,
+      "hex_words": [
+        "bff0000000000000",
+        "7ff8000000000001",
+        "3ff0000000000000"
+      ],
+      "id": "nan_candidate"
+    },
+    {
+      "expected_core_u32": 2,
+      "hex_words": [
+        "fff0000000000000",
+        "0000000000000000",
+        "3ff0000000000000"
+      ],
+      "id": "negative_infinity_lower"
+    },
+    {
+      "expected_core_u32": 2,
+      "hex_words": [
+        "bff0000000000000",
+        "0000000000000000",
+        "7ff0000000000000"
+      ],
+      "id": "positive_infinity_upper"
+    },
+    {
+      "expected_core_u32": 0,
+      "hex_words": [
+        "0000000000000000",
+        "8000000000000000",
+        "0000000000000000"
+      ],
+      "id": "all_zero"
+    }
+  ],
+  "status": "SOURCE_ONLY_NOT_RUN",
+  "unchanged": [
+    "original scalar source",
+    "original scalar local once and results",
+    "installed build/profile/catalogue gates",
+    "1024 edit / 32 member bounds",
+    "rank/L0/support/quality/rollback conjunction"
+  ]
+}

@@ -7,7 +7,7 @@ complete-source-pipeline, Runtime Rust, or Hepta formal gates.
 
 ## Product and source selection
 
-The starting product is Runtime
+The original starting product is Runtime
 `e4f87155d28e06759d2331fe0a597df30d4bfce2` paired with Hepta
 `e271a4c6190bb50e8fc072303a56ba2090f61fbc`. This exact Hepta source includes
 the scalar Core equivalence result contract, complete-source preflight and
@@ -17,6 +17,11 @@ successful e615/0e494 MCP run retain their original source identities.
 The driver and its controls must first
 be committed in a reviewed descendant of that Runtime product. Running an
 untracked copy beside an old checkout cannot qualify it.
+
+The active driver now selects Hepta
+`8fbcaa561ee6afc45a1cbb92acf337e8d949ca21` with the equivalent explicit
+verification-input schema. Its source pair needs fresh qualification; the
+starting product and all historical results keep their original identities.
 
 Both checkouts must be clean. The selected Runtime checkout must include Git
 history through the starting product. A default depth-one Actions checkout is
@@ -28,7 +33,7 @@ The operator supplies the actual reviewed Runtime executable and its complete
 SHA256. The driver binds that executable, the selected exact Runtime source,
 the selected exact Hepta source, and the original three Worker installation
 identities. Both catalogs must have SHA256
-`6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`.
+`b62a112d2a6fb258b6b7ae46a1364ca67a037e9bdaf4718eebdee5a338db12cf`.
 
 An executable hash identifies bytes. The separate original build and Rust gate
 records establish how the operator obtained them; this qualification does not
@@ -205,8 +210,8 @@ Example with operator-provided paths and the final reviewed Runtime commit:
   --runtime-source /path/to/runtime-source \
   --expected-runtime-source FINAL_REVIEWED_RUNTIME_COMMIT \
   --expected-runtime-binary-sha256 ACTUAL_RUNTIME_BINARY_SHA256 \
-  --hepta /path/to/exact-Hepta-e271a4c \
-  --expected-hepta-source e271a4c6190bb50e8fc072303a56ba2090f61fbc \
+  --hepta /path/to/exact-Hepta-ec5959d \
+  --expected-hepta-source 8fbcaa561ee6afc45a1cbb92acf337e8d949ca21 \
   --environment-profile existing-dev-ssh-v1 \
   --existing-dev-root /path/to/already-private-workspace \
   --existing-dev-ssh-target ssh://CURRENT_USER@127.0.0.1:EXISTING_PORT \

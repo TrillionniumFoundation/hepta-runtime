@@ -74,11 +74,15 @@ not a universal safety theorem or a production deployment assertion.
 
 ## Catalogue pairing and old-owner observation
 
-The new catalog is
+The current default catalog is
+`b62a112d2a6fb258b6b7ae46a1364ca67a037e9bdaf4718eebdee5a338db12cf`.
+Its `hia_verify` input uses six complete object alternatives with the original
+accepted request set; the other eleven inputs retain their exact values.
+The preceding 451,039-byte default is retained separately at digest
 `6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`.
-All twelve input schemas match the reviewed 4a5 catalog. The original execution
-increment changed evaluate/adopt descriptions and result markers. The current
-increment additionally admits `independent_scalar_call_core_equivalence` in
+The original execution increment changed evaluate/adopt descriptions and result
+markers. The later scalar Core equivalence increment, preserved here, admits
+`independent_scalar_call_core_equivalence` in
 three verification result branches, requiring the exact behavior-equivalence
 claim, Core subject, nonempty baseline reference and identified checker.
 The provider requires the original scalar-call selection for this method; a

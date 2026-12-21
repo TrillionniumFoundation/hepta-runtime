@@ -56,8 +56,9 @@ fn weight_owned_slots_require_the_explicit_build_profile() {
 }
 
 #[test]
-fn weight_owned_extension_retains_every_default_tool_schema() {
-	let default: Value = serde_json::from_slice(include_bytes!("hia_tool_catalog.json")).unwrap();
+fn weight_owned_extension_retains_every_original_default_tool_schema() {
+	let default: Value =
+		serde_json::from_slice(include_bytes!("hia_tool_catalog_retained_6b6800_v1.json")).unwrap();
 	let extended: Value =
 		serde_json::from_slice(include_bytes!("hia_tool_catalog_weight_owned_v1.json")).unwrap();
 	let default_tools = default["tools"].as_array().unwrap();
@@ -83,9 +84,9 @@ fn weight_owned_extension_retains_every_default_tool_schema() {
 	);
 }
 
-#[cfg(hia_weight_owned_contract)]
+#[cfg(not(hia_c703_native_contract))]
 #[test]
-fn weight_owned_retains_default_observation_without_granting_owned_capabilities() {
+fn retained_default_observation_never_grants_owned_capabilities() {
 	let retained = ContractView::for_retained_owner(RETAINED_DEFAULT_SHA256).unwrap();
 	assert!(!retained.is_current());
 	assert_eq!(retained.sha256(), RETAINED_DEFAULT_SHA256);

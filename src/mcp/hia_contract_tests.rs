@@ -746,7 +746,7 @@ fn hia_build_contract_exact_catalog_and_descriptions_are_fixed_at_build_time() {
 	let owned = include_bytes!("hia_tool_catalog_weight_owned_v1.json");
 	assert_eq!(
 		sha256(default),
-		"6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18"
+		"b62a112d2a6fb258b6b7ae46a1364ca67a037e9bdaf4718eebdee5a338db12cf"
 	);
 	assert_eq!(
 		sha256(c703),
@@ -1027,4 +1027,157 @@ fn typed_workspace_result_contract_is_unexecuted_elf_or_core_admission_only() {
 		.unwrap()
 		.push(second);
 	assert!(validate_output("hia_verify", &extra).is_err());
+}
+
+#[cfg(all(not(hia_c703_native_contract), not(hia_weight_owned_contract)))]
+fn explicit_verify_subjects() -> [Value; 4] {
+	[
+		json!({"kind":"core"}),
+		json!({"kind":"canonical_lowering", "backend_profile":profile(),
+			"lowering_profile":profile()}),
+		json!({"kind":"agent_machine_plan", "backend_profile":profile(),
+			"plan_profile":profile(), "plan":reference()}),
+		json!({"kind":"native_artifact", "backend_profile":profile(),
+			"native_artifact":reference(), "build_receipt":reference()}),
+	]
+}
+
+#[cfg(all(not(hia_c703_native_contract), not(hia_weight_owned_contract)))]
+#[test]
+fn explicit_verify_input_preserves_all_claim_memberships() {
+	let old_bytes = include_bytes!("hia_tool_catalog_retained_6b6800_v1.json");
+	assert_eq!(old_bytes.len(), 451039);
+	assert_eq!(sha256(old_bytes), RETAINED_DEFAULT_SHA256);
+	let old = parse_catalog_with_tools(old_bytes, PRE_WEIGHT_OWNED_TOOLS);
+	let claims = [
+		"core_admission",
+		"behavior_equivalence",
+		"lowering_refinement",
+		"encoding_check",
+	];
+	let mut accepted = 0_usize;
+	let mut checked = 0_usize;
+	for (kind, subject) in explicit_verify_subjects().iter().enumerate() {
+		for has_base in [false, true] {
+			for mask in 0_u8..16 {
+				let mut request = verify_request();
+				request["subject"] = subject.clone();
+				request["base_program"] = if has_base { reference() } else { Value::Null };
+				request["claims"] = Value::Array(
+					claims
+						.iter()
+						.enumerate()
+						.filter(|(index, _)| mask & (1_u8 << *index) != 0)
+						.map(|(_, name)| json!(name))
+						.collect(),
+				);
+				// These are the original three implications, not a branch count.
+				let expected = mask != 0
+					&& (mask & 2 == 0 || has_base)
+					&& (mask & 4 == 0 || kind != 0)
+					&& (mask & 8 == 0 || kind == 3);
+				assert_eq!(
+					validate_input_with_catalog(&old, "hia_verify", &request).is_ok(),
+					expected,
+					"legacy kind={kind} base={has_base} mask={mask}"
+				);
+				assert_eq!(
+					validate_input("hia_verify", &request).is_ok(),
+					expected,
+					"explicit kind={kind} base={has_base} mask={mask}"
+				);
+				accepted += usize::from(expected);
+				checked += 1;
+			}
+		}
+	}
+	assert_eq!(checked, 128);
+	assert_eq!(accepted, 46);
+}
+
+#[cfg(all(not(hia_c703_native_contract), not(hia_weight_owned_contract)))]
+#[test]
+fn explicit_verify_input_preserves_required_shape_and_subject_rejections() {
+	let old = parse_catalog_with_tools(
+		include_bytes!("hia_tool_catalog_retained_6b6800_v1.json"),
+		PRE_WEIGHT_OWNED_TOOLS,
+	);
+	let good = verify_request();
+	let mut cases = Vec::new();
+	for name in [
+		"catalog_sha256",
+		"context",
+		"request_key",
+		"candidate",
+		"base_program",
+		"validation_profile",
+		"subject",
+		"claims",
+	] {
+		let mut bad = good.clone();
+		bad.as_object_mut().unwrap().remove(name);
+		cases.push(bad);
+	}
+	for (name, value) in [
+		("unexpected", json!("fixture")),
+		("catalog_sha256", json!("not-a-sha")),
+		("context", Value::Null),
+		("candidate", Value::Null),
+		("base_program", json!({})),
+		("validation_profile", Value::Null),
+		("subject", json!({})),
+		("subject", json!({"kind":"unknown"})),
+		("subject", json!({"kind":"core", "extra":1})),
+		("claims", json!([])),
+		("claims", json!(["core_admission", "core_admission"])),
+		("claims", json!(["unknown"])),
+		("claims", json!([true])),
+		("claims", json!("core_admission")),
+	] {
+		let mut bad = good.clone();
+		bad[name] = value;
+		cases.push(bad);
+	}
+	let mut bad = good.clone();
+	bad["candidate"].as_object_mut().unwrap().remove("uri");
+	cases.push(bad);
+	let mut bad = good.clone();
+	bad["subject"] = explicit_verify_subjects()[3].clone();
+	bad["subject"]
+		.as_object_mut()
+		.unwrap()
+		.remove("build_receipt");
+	bad["base_program"] = reference();
+	bad["claims"] = json!(["encoding_check"]);
+	cases.push(bad);
+	let mut bad = good.clone();
+	bad["claims"] = json!(["behavior_equivalence"]);
+	cases.push(bad);
+	let mut bad = good.clone();
+	bad["base_program"] = reference();
+	bad["claims"] = json!(["lowering_refinement"]);
+	cases.push(bad);
+	let mut bad = good.clone();
+	bad["subject"] = explicit_verify_subjects()[1].clone();
+	bad["base_program"] = reference();
+	bad["claims"] = json!(["encoding_check"]);
+	cases.push(bad);
+	cases.extend([
+		Value::Null,
+		json!(false),
+		json!(0),
+		json!([]),
+		json!("fixture"),
+	]);
+	assert_eq!(cases.len(), 32);
+	for (index, bad) in cases.iter().enumerate() {
+		assert!(
+			validate_input_with_catalog(&old, "hia_verify", bad).is_err(),
+			"legacy malformed {index}"
+		);
+		assert!(
+			validate_input("hia_verify", bad).is_err(),
+			"explicit malformed {index}"
+		);
+	}
 }

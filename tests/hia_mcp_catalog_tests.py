@@ -124,8 +124,49 @@ class ContractIndexTests(unittest.TestCase):
 
 
 class BuildContractProfileTests(unittest.TestCase):
-    def _without_scalar_call_equivalence(self, actual):
+    def _without_explicit_verify_input(self, actual):
+        """Recover history only after checking the entire new input schema."""
+        import hashlib
         actual = copy.deepcopy(actual)
+        if actual["name"] != "hia_verify":
+            return actual
+        self.assertEqual(
+            hashlib.sha256(canonical(actual["inputSchema"])).hexdigest(),
+            "c961fadbcae82134db7c8a24f60b2fc64f19e2f752c8428e2289007053dd526f")
+        raw = (ROOT / "src/mcp/hia_tool_catalog_retained_6b6800_v1.json").read_bytes()
+        self.assertEqual(len(raw), 451039)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18")
+        old = next(tool for tool in json.loads(raw)["tools"] if tool["name"] == "hia_verify")
+        actual["inputSchema"] = copy.deepcopy(old["inputSchema"])
+        return actual
+
+    def test_explicit_verify_preserves_the_complete_preceding_default_catalog(self):
+        from hia_mcp_catalog import catalog_path
+        old = json.loads((ROOT / "src/mcp/hia_tool_catalog_retained_6b6800_v1.json").read_bytes())
+        current = json.loads(catalog_path("default").read_bytes())
+        current["tools"] = [self._without_explicit_verify_input(tool)
+                            for tool in current["tools"]]
+        self.assertEqual(canonical(current), canonical(old))
+
+    def test_history_projection_rejects_changed_explicit_verify_constraints(self):
+        original = next(tool for tool in registered_tools() if tool["name"] == "hia_verify")
+        variants = []
+        bad = copy.deepcopy(original)
+        bad["inputSchema"]["required"].remove("base_program")
+        variants.append(bad)
+        bad = copy.deepcopy(original)
+        bad["inputSchema"]["oneOf"][0]["properties"]["claims"]["items"]["enum"].append("unknown")
+        variants.append(bad)
+        bad = copy.deepcopy(original)
+        bad["inputSchema"]["additionalProperties"] = 0
+        variants.append(bad)
+        for bad in variants:
+            with self.subTest(schema=bad["inputSchema"]), self.assertRaises(AssertionError):
+                self._without_explicit_verify_input(bad)
+
+    def _without_scalar_call_equivalence(self, actual):
+        actual = self._without_explicit_verify_input(actual)
         if actual["name"] != "hia_verify":
             return actual
         method = "independent_scalar_call_core_equivalence"
@@ -228,7 +269,7 @@ class BuildContractProfileTests(unittest.TestCase):
         # scoped scalar-call checker method to its reviewed output schema.
         # The explicit C703 build contract remains a distinct, unchanged file.
         expected = {
-            "default": "6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18",
+            "default": "b62a112d2a6fb258b6b7ae46a1364ca67a037e9bdaf4718eebdee5a338db12cf",
             "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
         }
         for profile, pin in expected.items():
@@ -372,10 +413,10 @@ class BuildContractProfileTests(unittest.TestCase):
 class WeightOwnedBuildContractProfileTests(unittest.TestCase):
     """Static schema/registration fixtures only; these never invoke a Worker."""
 
-    def test_explicit_weight_profile_preserves_the_complete_default_prefix(self):
+    def test_explicit_weight_profile_preserves_the_complete_original_default_prefix(self):
         import hashlib
         from hia_mcp_catalog import catalog_path
-        default_raw = catalog_path("default").read_bytes()
+        default_raw = (ROOT / "src/mcp/hia_tool_catalog_retained_6b6800_v1.json").read_bytes()
         extended_raw = catalog_path("weight-owned-v1").read_bytes()
         self.assertEqual(len(default_raw), 451039)
         self.assertEqual(hashlib.sha256(default_raw).hexdigest(),
@@ -386,7 +427,9 @@ class WeightOwnedBuildContractProfileTests(unittest.TestCase):
         suffix = b"\n  ]\n}\n"
         self.assertTrue(default_raw.endswith(suffix))
         self.assertEqual(extended_raw[:len(default_raw) - len(suffix)], default_raw[:-len(suffix)])
-        default = registered_tools("default")
+        default = json.loads(default_raw)["tools"]
+        for tool in default:
+            tool["title"] = tool["name"].replace("_", " ").upper()
         extended = registered_tools("weight-owned-v1")
         self.assertEqual(len(default), 12)
         self.assertEqual(len(extended), 15)

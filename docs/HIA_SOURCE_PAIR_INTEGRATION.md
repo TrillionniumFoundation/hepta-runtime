@@ -1,11 +1,18 @@
 # Explicit Hepta / Runtime source-pair qualification
 
-The active audited workflow selects Hepta
-`e271a4c6190bb50e8fc072303a56ba2090f61fbc` for direct push, pull-request and
-manual events. This exact source contains the default 451,039-byte catalog
-`6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`,
-which is copied byte for byte into this Runtime source. It is an explicit
-pairing, not a moving `main` reference or an installed-service identity.
+The common, audited and explicit product workflows and their manual source-pair
+wrapper select Hepta `8fbcaa561ee6afc45a1cbb92acf337e8d949ca21`.
+The scalar-call driver uses the same exact source and the default 474,385-byte
+catalog `b62a112d2a6fb258b6b7ae46a1364ca67a037e9bdaf4718eebdee5a338db12cf`,
+copied byte for byte into this Runtime source. It is an explicit pairing,
+not a moving `main` reference or an installed-service identity.
+
+This transition changes only the default `hia_verify` input representation:
+six complete object alternatives preserve the original accepted request set.
+The preceding default remains an exact retained-owner view. The explicit
+weight-owned and C703 catalog files retain their original identities; neither
+is relabeled as the new default. All qualification checks and budgets remain.
+See [the schema synchronization boundary](HIA_VERIFY_EXPLICIT_INPUT_SCHEMA.md).
 
 Earlier Runtime revisions selected Hepta
 `21328c9acefd6edc105cf92106026b15758ca11c` by default. That source and its

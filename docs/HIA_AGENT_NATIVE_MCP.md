@@ -118,14 +118,21 @@ execution/terminal-consumer authority.
 ## Complete source producer and current catalog
 
 The selected Hepta source is
-[`e271a4c6190bb50e8fc072303a56ba2090f61fbc`](https://github.com/TrillionniumFoundation/Hepta/commit/e271a4c6190bb50e8fc072303a56ba2090f61fbc).
-Runtime embeds its exact 451,039-byte default catalog:
-`6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`.
+[`8fbcaa561ee6afc45a1cbb92acf337e8d949ca21`](https://github.com/TrillionniumFoundation/Hepta/commit/8fbcaa561ee6afc45a1cbb92acf337e8d949ca21).
+Runtime embeds its exact 474,385-byte default catalog:
+`b62a112d2a6fb258b6b7ae46a1364ca67a037e9bdaf4718eebdee5a338db12cf`.
 This is the catalog's source identity, not an installed Worker identity or a
 claim that the selected source pair has passed its native qualification.
 
-All twelve caller input schemas retain their original JSON values. The
-complete-source increment from `967184…e771` to `4a5af01c…98abf` added three
+The default `hia_verify` input now uses six complete object alternatives with
+the same accepted JSON requests as the preceding conditional schema. The other
+eleven inputs, all result schemas and all operation annotations remain exact.
+The 451,039-byte preceding default remains in
+`hia_tool_catalog_retained_6b6800_v1.json` at its original digest. The
+weight-owned and C703 build profiles keep their original catalog bytes.
+See [explicit verification input synchronization](HIA_VERIFY_EXPLICIT_INPUT_SCHEMA.md).
+
+The complete-source increment from `967184…e771` to `4a5af01c…98abf` added three
 descriptions for that finite route; those definitions remain intact. The current
 scalar-call execution increment added the evaluate/adopt descriptions and optional
 execution marker with mutual exclusion from the selfhost execution marker.

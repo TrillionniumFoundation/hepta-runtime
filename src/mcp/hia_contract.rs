@@ -177,11 +177,11 @@ pub(super) const RETAINED_EBE_SHA256: &str =
 #[cfg(not(hia_c703_native_contract))]
 const RETAINED_EBE_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_ebe_v1.json");
 
-#[cfg(all(not(hia_c703_native_contract), hia_weight_owned_contract))]
+#[cfg(not(hia_c703_native_contract))]
 const RETAINED_DEFAULT_SHA256: &str =
 	"6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18";
-#[cfg(all(not(hia_c703_native_contract), hia_weight_owned_contract))]
-const RETAINED_DEFAULT_BYTES: &[u8] = include_bytes!("hia_tool_catalog.json");
+#[cfg(not(hia_c703_native_contract))]
+const RETAINED_DEFAULT_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_6b6800_v1.json");
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ContractKind {
@@ -196,7 +196,7 @@ enum ContractKind {
 	Retained4a5,
 	#[cfg(not(hia_c703_native_contract))]
 	RetainedEbe,
-	#[cfg(all(not(hia_c703_native_contract), hia_weight_owned_contract))]
+	#[cfg(not(hia_c703_native_contract))]
 	RetainedDefault,
 }
 
@@ -248,7 +248,7 @@ impl ContractView {
 				kind: ContractKind::RetainedEbe,
 			});
 		}
-		#[cfg(all(not(hia_c703_native_contract), hia_weight_owned_contract))]
+		#[cfg(not(hia_c703_native_contract))]
 		if digest == RETAINED_DEFAULT_SHA256 {
 			return Ok(Self {
 				kind: ContractKind::RetainedDefault,
@@ -276,7 +276,7 @@ impl ContractView {
 			ContractKind::RetainedEbe => true,
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::RetainedEf881 => false,
-			#[cfg(all(not(hia_c703_native_contract), hia_weight_owned_contract))]
+			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::RetainedDefault => true,
 		}
 	}
@@ -288,7 +288,7 @@ impl ContractView {
 			ContractKind::Current => !C703_CONTRACT_SELECTED,
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::Retained4a5 | ContractKind::RetainedEbe => true,
-			#[cfg(all(not(hia_c703_native_contract), hia_weight_owned_contract))]
+			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::RetainedDefault => true,
 			#[cfg(not(hia_c703_native_contract))]
 			_ => false,
@@ -300,7 +300,7 @@ impl ContractView {
 			ContractKind::Current => !C703_CONTRACT_SELECTED,
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::RetainedEbe => true,
-			#[cfg(all(not(hia_c703_native_contract), hia_weight_owned_contract))]
+			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::RetainedDefault => true,
 			#[cfg(not(hia_c703_native_contract))]
 			_ => false,
@@ -320,7 +320,7 @@ impl ContractView {
 			ContractKind::Retained4a5 => RETAINED_4A5_SHA256.to_owned(),
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::RetainedEbe => RETAINED_EBE_SHA256.to_owned(),
-			#[cfg(all(not(hia_c703_native_contract), hia_weight_owned_contract))]
+			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::RetainedDefault => RETAINED_DEFAULT_SHA256.to_owned(),
 		}
 	}
@@ -373,7 +373,7 @@ impl ContractView {
 					parse_catalog_with_tools(RETAINED_EBE_BYTES, PRE_WEIGHT_OWNED_TOOLS)
 				})
 			}
-			#[cfg(all(not(hia_c703_native_contract), hia_weight_owned_contract))]
+			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::RetainedDefault => {
 				static RETAINED: OnceLock<Catalog> = OnceLock::new();
 				RETAINED.get_or_init(|| {
