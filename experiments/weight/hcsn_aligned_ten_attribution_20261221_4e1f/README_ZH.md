@@ -1,6 +1,6 @@
 # HCSN 对齐后教师与十组干预：冻结源码 R2
 
-此目录发布的是执行前固定方案；本次源码发布时尚未派发编译或科学事件。结果将在首次事件收回后追加。
+原提交433d2b70保存执行前冻结方案。随后唯一R2事件已实际COMPLETE：teacher资格通过、1357/1495保持；十个干预全收回，但五个add均低于raw、五个leave均低于teacher，quality_admission=false。新增16445 forward、0训练／test。完整原结果、成本和边界见[完成报告](completed/REPORT_ZH.md)与[聚合](completed/AGGREGATE.json)。下文保留原冻结方法，不能将准备状态误读为当前终态。
 
 ## 固定问题与方法
 
