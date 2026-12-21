@@ -391,3 +391,96 @@ fn policy_schema_does_not_admit_empty_controls_negative_tolerance_or_extra_autho
 	});
 	assert!(serde_json::from_value::<AcceptancePlanParams>(value).is_err());
 }
+
+// Producer-wire regressions only; these synthetic fixtures do not qualify a
+// native producer, its metric, accounting, profile or adoption authority.
+fn reseal_producer_frame_only(params: &mut AcceptancePlanParams, observed: &mut CompletedCall) {
+	observed.response_sha256 = sha(&serde_json::to_vec(&observed.response).unwrap());
+	params.evaluator_response_sha256 = observed.response_sha256.clone();
+}
+
+#[test]
+fn paired_report_rejects_standard_worker_enrichment() {
+	for (name, value) in [
+		("evidence", json!({"artifact_id":pin('0')})),
+		("cost", json!({"worker_cpu_seconds":1})),
+		("session_id", json!("ws_0123456789abcdef01234567")),
+	] {
+		let (mut params, candidate, mut observed) = fixture();
+		observed.response["result"][name] = value;
+		reseal_producer_frame_only(&mut params, &mut observed);
+		assert!(
+			decide(&params, &candidate, &observed, 2000).is_err(),
+			"{name}"
+		);
+	}
+}
+
+#[test]
+fn paired_report_cannot_substitute_original_request_or_pair_binding() {
+	for (name, value) in [
+		("schema", json!("hepta.weight.generic-analysis.v1")),
+		("artifact_id", json!(format!("wc1_{}", pin('0')))),
+		("policy_sha256", json!(pin('0'))),
+		("original_request_sha256", json!(pin('0'))),
+	] {
+		let (mut params, candidate, mut observed) = fixture();
+		observed.response["result"][name] = value;
+		reseal_producer_frame_only(&mut params, &mut observed);
+		assert!(
+			decide(&params, &candidate, &observed, 2000).is_err(),
+			"{name}"
+		);
+	}
+}
+
+#[test]
+fn partial_pair_or_failed_arm_does_not_create_acceptance_or_restore_plan() {
+	for arm in ["baseline", "candidate"] {
+		let (mut params, candidate, mut observed) = fixture();
+		observed.response["result"]
+			.as_object_mut()
+			.unwrap()
+			.remove(arm);
+		reseal_producer_frame_only(&mut params, &mut observed);
+		assert!(
+			decide(&params, &candidate, &observed, 2000).is_err(),
+			"{arm}"
+		);
+		for state in ["timeout", "child_failed", "unknown"] {
+			let (mut params, candidate, mut observed) = fixture();
+			observed.response["result"][arm] =
+				json!({"status":state,"usage":{"cpu_nanoseconds":0}});
+			reseal_producer_frame_only(&mut params, &mut observed);
+			assert!(
+				decide(&params, &candidate, &observed, 2000).is_err(),
+				"{arm}:{state}"
+			);
+		}
+	}
+}
+
+#[test]
+fn malformed_accounting_is_refused_while_complete_negative_result_only_plans_inverse() {
+	let (mut params, candidate, mut observed) = fixture();
+	observed.response["result"]["candidate"]["usage"]["terminal_accounting_complete"] =
+		json!(false);
+	reseal_producer_frame_only(&mut params, &mut observed);
+	assert!(decide(&params, &candidate, &observed, 2000).is_err());
+	let (mut params, candidate, mut observed) = fixture();
+	observed.response["result"]["candidate"]["ndu_utility_f64_bits"] = json!(word(1.0));
+	reseal_producer_frame_only(&mut params, &mut observed);
+	let original_request = observed.request.clone();
+	let original_response = observed.response.clone();
+	let first = decide(&params, &candidate, &observed, 2000).unwrap();
+	let repeated = decide(&params, &candidate, &observed, 2000).unwrap();
+	assert_eq!(first, repeated);
+	assert_eq!(first["decision"], "plan_exact_inverse");
+	assert_eq!(first["restore_target_tool"], "weight_hcsn_restore_owned");
+	assert_eq!(first["restore_requires_separate_current_acquisition"], true);
+	assert_eq!(first["planned_operation_executed"], false);
+	assert_eq!(first["incumbent_modified"], false);
+	assert_eq!(first["candidate_modified"], false);
+	assert_eq!(observed.request, original_request);
+	assert_eq!(observed.response, original_response);
+}
