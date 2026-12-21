@@ -17,7 +17,7 @@ and finishes with the original strict `RetainedScalarSubjects` consumer.
 ## Current source selection
 
 The active ARM workflow and driver select Hepta
-`d7618dafbc7d1b4e132bc8c53f0c44967fd70195`, together with the exact Runtime
+`1c85f6154f774ded300f8bdedad584b4d26944ae`, together with the exact Runtime
 candidate commit recorded by the run. This matches the common, audited and
 explicit product routes described in
 [current source-pair qualification](HIA_SOURCE_PAIR_INTEGRATION.md).
@@ -45,7 +45,8 @@ The operator explicitly selects one of these complete Hepta revisions:
 | `8ca044b89c74940a01f1d90cbb596bc2f302e01b` | Retained integrated pairing with its own qualification |
 | `4d0d1523979203aec9e073302ca46d5bcdb7c10b` | Retained integrated pairing with its own qualification |
 | `6d57bde0b8b8346b124e2650b9cf210205c973f1` | Retained integrated pairing with its own qualification |
-| `d7618dafbc7d1b4e132bc8c53f0c44967fd70195` | Current active pairing, requiring a fresh complete export |
+| `d7618dafbc7d1b4e132bc8c53f0c44967fd70195` | Retained integrated pairing with its own qualification |
+| `1c85f6154f774ded300f8bdedad584b4d26944ae` | Current active pairing, requiring a fresh complete export |
 
 Branch names, abbreviated revisions and other commits are rejected before
 producer setup. The selected revision is propagated from the parent request
@@ -139,15 +140,24 @@ subject uses ordinary MCP:
    diagnostics, Core receipt, build receipt and object bytes. No local object
    emitter supplies or repairs an output.
 
-Three independent MCP streams process disjoint fixture subsets. Their
+Three independent MCP streams claim each fixture once from a locked queue.
+Each stream finishes that fixture's complete chain before claiming another. Their
 request-key namespaces and controller state directories differ, while their
 frozen Worker profile is identical within a target. Each lane retains its
 original Runtime configuration; only `state_dir` differs from the target's
 base configuration. The remote owner directory, Worker state, six selected
 owners and resource limits stay unchanged. Runtime exclusively locks its
 controller directory, so parallel processes cannot share that directory.
-Shared read-only discovery keys are first observed serially. This scheduling
-changes no context, Worker or process-owner deadline.
+The first successful Session construction initializes the shared SQLite and
+immutable profile store before other Session constructions enter. Failure of
+that first construction prevents replacement initialization in another lane.
+After it succeeds, every lane independently performs its own original
+`hia_describe`, manifest read and four profile reads, with the original source
+and profile checks. Those observations can overlap; no response or receipt is
+borrowed from another lane. Final rows retain the fixed fixture order, and each
+controller's complete request inventory is still recovered from its original
+directory. Mac and Android producers remain sequential. This scheduling changes
+no context, Worker or process-owner deadline or the three-lane concurrency bound.
 
 ## Original budgets and terminal requirements
 

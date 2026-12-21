@@ -58,7 +58,7 @@ independent of the active matrix; an old pass does not qualify a current pair.
 ## Exact paired source and compiler profiles
 
 The automatic matrix checks out the exact Runtime event commit and Hepta
-`d7618dafbc7d1b4e132bc8c53f0c44967fd70195`, using `--source-profile current`.
+`1c85f6154f774ded300f8bdedad584b4d26944ae`, using `--source-profile current`.
 This matches the active common, audited, explicit-product and ARM selection.
 `source_profiles.py` keeps the historical and current compiler inputs explicit:
 

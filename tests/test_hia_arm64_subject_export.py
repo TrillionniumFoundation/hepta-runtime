@@ -15,6 +15,7 @@ from hashlib import sha1
 import importlib.util
 from pathlib import Path
 import tempfile
+from threading import Barrier, Event, Lock
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -24,6 +25,73 @@ PATH = Path(__file__).with_name("hia_arm64_subject_export.py")
 SPEC = importlib.util.spec_from_file_location("hia_arm_subject_export_control", PATH)
 export = importlib.util.module_from_spec(SPEC)
 exec(compile(PATH.read_bytes(), str(PATH), "exec"), export.__dict__)
+
+
+class DiscoverySchedulingControls(unittest.TestCase):
+    def test_first_session_finishes_before_independent_followers_overlap(self):
+        gate = export.DiscoveryGate()
+        entered, release = Event(), Event()
+        followers_ready = Barrier(3)
+        followers_overlap = Barrier(2)
+        calls, calls_lock = [], Lock()
+
+        def factory(client, *, prefix):
+            with calls_lock:
+                calls.append(client)
+            if client == 0:
+                entered.set()
+                self.assertTrue(release.wait(5))
+            else:
+                followers_overlap.wait(5)
+            return SimpleNamespace(client=client, prefix=prefix)
+
+        def follower(index):
+            followers_ready.wait(5)
+            return gate.session(factory, index, prefix="original/lane-%d" % index)
+
+        with ThreadPoolExecutor(max_workers=export.LANES) as executor:
+            first = executor.submit(gate.session, factory, 0, prefix="original/lane-0")
+            try:
+                self.assertTrue(entered.wait(5))
+                remaining = [executor.submit(follower, index) for index in (1, 2)]
+                followers_ready.wait(5)
+                with calls_lock:
+                    self.assertEqual(calls, [0])
+            finally:
+                release.set()
+            sessions = [first.result(timeout=5), *(future.result(timeout=5) for future in remaining)]
+        self.assertEqual(sorted(calls), [0, 1, 2])
+        self.assertEqual(len({id(session) for session in sessions}), export.LANES)
+        for index, session in enumerate(sessions):
+            self.assertEqual((session.client, session.prefix), (index, "original/lane-%d" % index))
+
+    def test_failed_first_session_prevents_every_replacement_attempt(self):
+        gate = export.DiscoveryGate()
+        entered, release = Event(), Event()
+        attempted = []
+
+        def factory(client, *, prefix):
+            attempted.append((client, prefix))
+            entered.set()
+            self.assertTrue(release.wait(5))
+            raise ValueError("original initialization failed")
+
+        with ThreadPoolExecutor(max_workers=export.LANES) as executor:
+            first = executor.submit(gate.session, factory, 0, prefix="original/lane-0")
+            try:
+                self.assertTrue(entered.wait(5))
+                remaining = [executor.submit(gate.session, factory, index,
+                    prefix="original/lane-%d" % index) for index in (1, 2)]
+            finally:
+                release.set()
+            with self.assertRaisesRegex(ValueError, "original initialization failed"):
+                first.result(timeout=5)
+            for future in remaining:
+                with self.assertRaisesRegex(RuntimeError, "no replacement initialization"):
+                    future.result(timeout=5)
+        self.assertEqual(attempted, [(0, "original/lane-0")])
+        with self.assertRaisesRegex(RuntimeError, "no replacement initialization"):
+            gate.session(factory, 0, prefix="retry-is-not-authorized")
 
 
 class ProducerProgressControls(unittest.TestCase):
@@ -361,6 +429,60 @@ class OriginalControllerLaneControls(unittest.TestCase):
         raw = export.read_original(self.output / "original-owner-inventory/terminals.json")
         self.assertEqual(result["original_terminals_sha256"], export.digest(raw))
         for owner in export.document(raw):
+            self.assertIn(owner["owner_id"], self.expected_ids[owner["controller_lane"]])
+
+    def test_dynamic_claims_preserve_each_chain_and_complete_original_owner_inventory(self):
+        fixtures = [{"name": "metadata-fixture-%d" % index} for index in range(11)]
+        pending = export.FixtureQueue(fixtures)
+        first_claims = Barrier(export.LANES)
+        stages = ("hia_artifact", "hia_candidate", "hia_verify", "hia_emit", "hia_read")
+
+        def lane(index):
+            selected = self.lanes[index]
+            selected["calls"] = []
+            claimed = []
+            while True:
+                fixture = pending.take()
+                if fixture is None:
+                    break
+                if not claimed:
+                    first_claims.wait(5)
+                claimed.append(fixture)
+                for stage in stages:
+                    sequence = len(selected["calls"]) + 1
+                    selected["calls"].append({"tool": stage, "arguments": {
+                        "request_key": "metadata/lane-%d/%d" % (index, sequence),
+                        "fixture": fixture["name"]}, "response": {"status": "completed"}})
+            return claimed
+
+        with ThreadPoolExecutor(max_workers=export.LANES) as executor:
+            groups = list(executor.map(lane, range(export.LANES)))
+        claimed = [fixture for group in groups for fixture in group]
+        self.assertEqual(sorted(map(id, claimed)), sorted(map(id, fixtures)))
+        self.assertEqual(len(claimed), 11)
+        self.assertIsNone(pending.take())
+        original_configs = [export.wire(item["config"]) for item in self.lanes]
+        for selected, group in zip(self.lanes, groups):
+            self.assertTrue(group)
+            calls = selected["calls"]
+            self.assertEqual([call["tool"] for call in calls], list(stages) * len(group))
+            self.assertEqual([call["arguments"]["fixture"] for call in calls],
+                [fixture["name"] for fixture in group for _ in stages])
+            jobs = Path(selected["config"]["state_dir"]) / "jobs"
+            for old in jobs.glob("*.json"):
+                old.unlink()
+            index = selected["index"]
+            self.expected_ids[index] = set()
+            for number, key in enumerate(sorted(export.expected_owner_keys(calls, selected["config"], self.pins))):
+                owner = {"id": "metadata-lane-%d-worker-%d" % (index, number), "idempotency_key": key}
+                export.create_file(jobs / (owner["id"] + ".json"), export.wire(owner))
+                self.expected_ids[index].add(owner["id"])
+        result = self.observe()
+        self.assertEqual(result["workers"], 11 * len(stages))
+        self.assertEqual([export.wire(item["config"]) for item in self.lanes], original_configs)
+        self.assertEqual(sorted(self.observed), list(range(export.LANES)))
+        terminals = export.document(export.read_original(self.output / "original-owner-inventory/terminals.json"))
+        for owner in terminals:
             self.assertIn(owner["owner_id"], self.expected_ids[owner["controller_lane"]])
 
     def test_shared_controller_is_rejected_before_any_recovery(self):
