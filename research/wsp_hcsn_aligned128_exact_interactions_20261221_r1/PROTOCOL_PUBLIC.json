@@ -1,0 +1,105 @@
+{
+  "event_key": "wsp-hcsn-aligned128-exact-interactions-20261221-r1",
+  "executable_release": false,
+  "fixed_analyses": [
+    "all128_mobius",
+    "order1_through7_sums",
+    "seven_exact_shapley_two_definitions",
+    "all21_uniform_pairs_all32_backgrounds",
+    "all128_distribution_and_endpoints"
+  ],
+  "forbidden": [
+    "new_model_or_head_forward",
+    "law_or_value_DP",
+    "optimizer",
+    "gradient",
+    "RNG",
+    "TEST_file_read",
+    "raw_features_logits_labels",
+    "candidate_selection_or_parameter_write",
+    "automatic_retry"
+  ],
+  "groups_low_to_high": [
+    "input",
+    "cell_bias",
+    "gain_logits",
+    "links",
+    "initial",
+    "readout",
+    "offset"
+  ],
+  "inputs": {
+    "arm_roster": {
+      "bytes": 71887,
+      "sha256": "2132b4f529c4dea9b38b64cf6562934ac48f1134ae33dd92aa1ee32b04f53e3b"
+    },
+    "owner_result": {
+      "bytes": 103802,
+      "sha256": "f4a61b49bd3ada5883f8d8c6f3c6d22da432fc3979e1736ad2fc79d5f5605989"
+    },
+    "scientific_result": {
+      "bytes": 88535,
+      "sha256": "c9c37f5f04442d06629e7af913a1d87cf25eb2fb11edb6e4a1ebf303e96e1471"
+    }
+  },
+  "limits": {
+    "CPU_seconds": 10,
+    "address_space_bytes": 268435456,
+    "single_output_file_bytes": 2097152,
+    "total_output_bytes": 8388608,
+    "wall_seconds": 20,
+    "worker_CPU_hard_seconds": 10,
+    "worker_CPU_soft_seconds": 9,
+    "worker_wall_seconds": 17
+  },
+  "original_protocol": {
+    "bytes": 4918,
+    "sha256": "ad4a000a1351a8b5708dc5cacf938f8827dd887702baaad28a64ea0916b94657"
+  },
+  "prelaunch_library": {
+    "bytes": 87628,
+    "library_file_id": "libfile_fde3_f-4257b452e8208191a6ac148c4dd393e8_8da960a3c0b48191a74898256d846263",
+    "sha256": "2354b1f8b510dffc569b61d17583b442006af8296c1a2691101010bcfe1a54e4",
+    "version": 0
+  },
+  "root_ready_review": {
+    "bytes": 546,
+    "sha256": "5fe8c6dd92e6ffef1592e0905d74cf7d952d7667a89594bfce5732fe8b321daa"
+  },
+  "root_release": {
+    "bytes": 605,
+    "sha256": "1c1566de0f275363c3bd193e971af3fbaecf5238586297cb9cc3952be289d3b5"
+  },
+  "rows": 1495,
+  "schema": "hcsn.exact_interactions.public_protocol_projection.v1",
+  "scope": "Immutable original protocol evidence projection; local paths and full original release are in the private result archive.",
+  "sources": [
+    {
+      "bytes": 7136,
+      "file": "bounded_support.py",
+      "sha256": "131f0f3c8921933113f5c07a7befbf39e632e5e339d504d786084509db668174"
+    },
+    {
+      "bytes": 4794,
+      "file": "input_contract.py",
+      "sha256": "03bb0b3102e41ef97969220999d9a49f3dcd1f3f0ca2877e46598c669ede98c5"
+    },
+    {
+      "bytes": 7688,
+      "file": "interaction_core.py",
+      "sha256": "52c376c64093542d688091410c1556b66f0c5245dec9fa331245f87efdb036e2"
+    },
+    {
+      "bytes": 8216,
+      "file": "owner_once.py",
+      "sha256": "16ab9c8bcfd598cb7cc9a5027b6377401e9f82b7dfcda62e0861eab518145c75"
+    },
+    {
+      "bytes": 4693,
+      "file": "worker_once.py",
+      "sha256": "afb8f1df1c8ac7694a7007f578fa0b16783290cda21f78337a52cabc66b7e25d"
+    }
+  ],
+  "status": "APPROVED_ONCE",
+  "upstream_event_key": "wsp4e1f-hcsn-aligned128-factorial-20261221-v2"
+}
