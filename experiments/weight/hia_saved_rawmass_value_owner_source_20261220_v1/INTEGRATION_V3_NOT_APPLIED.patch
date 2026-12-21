@@ -1,0 +1,1562 @@
+--- a/src/mcp/server.rs
++++ b/src/mcp/server.rs
+@@ -312,6 +312,7 @@
+ 	"weight_gzip_f64_subject",
+ 	"weight_gzip_f64_validate",
+ 	"weight_gzip_f64_restore",
++	"weight_gzip_f64_value_transaction",
+ 	"weight_linear_forward",
+ 	"weight_guarded_linear_patch",
+ 	"weight_linear_ridge_plan",
+@@ -2959,7 +2960,7 @@
+ 			idempotent_hint = true,
+ 			open_world_hint = false
+ 		),
+-		description = "Consume a fixed HeadIdentity functional gate or the original completed13452-state worker/supervisor/outer saved-policy evidence for a typed gzip/F64 forward artifact. Cached identity is not a new quality oracle. The same retained Rust owner journals the gate; rejection preserves the failed candidate and creates an exact original-gzip inverse artifact with the operator-pinned HIA patch. Reconcile the same key after interruption; never replay unknown native work. Can mutate journals and run an inverse, so this is not read-only. No new Actor, head, value DP, training or production pointer."
++		description = "Consume HeadIdentity, original completed13452-state saved-policy evidence, original46686 R1 evidence, or the fixed real24 strict common-law loss evidence for a typed gzip/F64 forward artifact. Structural failure and strict value loss remain distinct and reject; cached evidence is not a fresh quality oracle. The same retained Rust owner journals the gate; rejection preserves the failed candidate and creates an exact original-gzip inverse artifact with the operator-pinned HIA patch. Reconcile the same key after interruption; never replay unknown native work. Can mutate journals and run an inverse, so this is not read-only. No new Actor, head, value DP, training or production pointer."
+ 	)]
+ 	async fn weight_gzip_f64_validate(
+ 		&self,
+@@ -2987,6 +2988,19 @@
+ 		super::weight_gzip_tools::restore(params)
+ 			.await
+ 			.map_err(|e| e.to_string())
++	}
++
++	#[tool(
++		title = "Run a Fixed Saved-Value Rejection Transaction",
++		annotations(read_only_hint = false, destructive_hint = false,
++			idempotent_hint = true, open_world_hint = false),
++		description = "Opt-in isolated research transaction for exactly original R3 to fcfc R1 complete models. One retained owner applies the fixed Q147 patch, consumes compiled-pin real24 saved evidence, and restores exact original gzip after strict common-law root loss or UNKNOWN evidence. Bind full model/head, owner/version, generations, problem, protocol and stable child requests. Preserve original46686 23/4 failures separately. At most one forward and one inverse HIA patch; no fresh value kernel, reference, Actor, DP, training or selection. Same-key reconciliation cannot replay unknown native calls. Immutable artifacts only; no production pointer changes. The new owner cannot adopt historical-owner artifacts."
++	)]
++	async fn weight_gzip_f64_value_transaction(
++		&self,
++		Parameters(params): Parameters<super::weight_gzip_tools::ValueTransactionParams>,
++	) -> Result<String, String> {
++		super::weight_gzip_tools::value_transaction(params).await.map_err(|e| e.to_string())
+ 	}
+ 
+ 	#[tool(
+--- a/src/mcp/weight_artifact_f64_gzip.rs
++++ b/src/mcp/weight_artifact_f64_gzip.rs
+@@ -13,6 +13,13 @@
+ mod codec;
+ #[path = "weight_artifact_f64_gzip_kernel.rs"]
+ mod kernel;
++#[path = "weight_q147_original_gate.rs"]
++mod original_gate;
++#[path = "weight_saved_rawmass_value_gate.rs"]
++mod rawmass_value;
++#[path = "weight_saved_value_transaction.rs"]
++mod value_transaction;
++pub use value_transaction::TransactionRequest;
+ pub use codec::SquaredBudget;
+ use codec::{HEAD_BYTES, Q_WORDS};
+ pub use kernel::InstalledKernel;
+@@ -43,6 +50,11 @@
+ #[derive(Clone, Debug, Deserialize, Serialize)]
+ #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+ pub enum AcceptanceGate {
++	/// Fixed completed real24 loss evidence; UNKNOWN also restores without replay.
++	SavedRawMassRootLoss { contract_path: String, contract_sha256: String },
++	/// New isolated-owner extension. Reuse the completed R1 original46686 evidence;
++	/// a passed contract is neither new model quality nor NDU admission.
++	SavedOriginalQ147Gate { contract_path: String, contract_sha256: String },
+ 	/// Functional artifact identity only, without a claim about policy or value.
+ 	HeadIdentity { expected_head_sha256: String },
+ 	/// Reuse an already completed, pinned all-state native policy receipt.
+@@ -121,6 +133,10 @@
+ 			include_bytes!("weight_artifact_f64_gzip.rs").as_slice(),
+ 			include_bytes!("weight_artifact_f64_gzip_codec.rs").as_slice(),
+ 			include_bytes!("weight_artifact_f64_gzip_kernel.rs").as_slice(),
++			include_bytes!("weight_q147_original_gate.rs").as_slice(),
++			include_bytes!("weight_saved_rawmass_value_gate.rs").as_slice(),
++			include_bytes!("weight_saved_rawmass_value_pins.json").as_slice(),
++			include_bytes!("weight_saved_value_transaction.rs").as_slice(),
+ 			include_bytes!("weight_artifact.rs").as_slice(),
+ 			include_bytes!("weight_artifact_cohort.rs").as_slice(),
+ 			include_bytes!("weight_artifact_hia_patch.rs").as_slice(),
+@@ -784,6 +800,48 @@
+ 
+ async fn check_gate(gate: &AcceptanceGate, m: &Manifest, roots: &[PathBuf]) -> Result<Value> {
+ 	match gate {
++		AcceptanceGate::SavedRawMassRootLoss { contract_path, contract_sha256 } => {
++			if m.operation.generation != 0 || m.operation.direction != 0
++				|| m.operation.parent_artifact_id.is_some()
++			{
++				bail!("saved real24 value gate requires the original forward generation");
++			}
++			let head = codec::decode_hex(&m.complete_head_hex, HEAD_BYTES)?;
++			rawmass_value::consume(contract_path, contract_sha256,
++				rawmass_value::OwnedSubject {
++					artifact_id: &m.artifact_id,
++					binding: rawmass_value::OwnerBinding {
++						owner_sha256: m.owner_sha256.clone(),
++						implementation_sha256: m.implementation_sha256.clone(),
++						kernel_identity_sha256: digest(&serde_json::to_vec(&m.kernel)?),
++						patch_request_id: m.operation.request.request_id.clone(),
++						patch_request_digest: m.request_digest.clone(),
++						source_gzip_sha256: m.operation.request.expected_source_sha256.clone(),
++						target_gzip_sha256: m.operation.request.expected_target_sha256.clone(),
++						source_head196_sha256: m.operation.request.expected_source_head_sha256.clone(),
++						target_head196_sha256: m.operation.request.expected_target_head_sha256.clone(),
++						non_q_raw_commitment_sha256: m.non_q_raw_commitment_sha256.clone(),
++						problem_sha256: m.operation.request.problem_sha256.clone(),
++						patch_protocol_sha256: m.operation.request.protocol_sha256.clone(),
++						native_source_generation: m.operation.generation,
++						published_artifact_generation: m.operation.generation + 1,
++						direction: m.operation.direction,
++					},
++					complete_target_head: &head,
++				}, roots).await
++		}
++		AcceptanceGate::SavedOriginalQ147Gate { contract_path, contract_sha256 } => {
++			let head = codec::decode_hex(&m.complete_head_hex, HEAD_BYTES)?;
++			original_gate::consume(contract_path, contract_sha256,
++				original_gate::OwnedSubject {
++					source_gzip_sha256: &m.operation.request.expected_source_sha256,
++					target_gzip_sha256: &m.operation.request.expected_target_sha256,
++					target_head196_sha256: &m.operation.request.expected_target_head_sha256,
++					problem_sha256: &m.operation.request.problem_sha256,
++					protocol_sha256: &m.operation.request.protocol_sha256,
++					complete_target_head: &head,
++				}, roots).await
++		}
+ 		AcceptanceGate::HeadIdentity {
+ 			expected_head_sha256,
+ 		} => {
+@@ -962,7 +1020,15 @@
+ 			} else {
+ 				match check_gate(&p.gate, &saved, roots).await {
+ 					Ok(evidence) => {
+-						json!({"request_digest":request_digest,"passed":true,"evidence":evidence})
++						// A completed negative gate is retained as structured evidence.
++						// Malformed/UNKNOWN evidence still takes the original Err branch.
++						let passed = match &p.gate {
++							AcceptanceGate::SavedOriginalQ147Gate { .. }
++							| AcceptanceGate::SavedRawMassRootLoss { .. } =>
++								evidence["gate_accepted"].as_bool() == Some(true),
++							_ => true,
++						};
++						json!({"request_digest":request_digest,"passed":passed,"evidence":evidence})
+ 					}
+ 					Err(error) => {
+ 						json!({"request_digest":request_digest,"passed":false,"error":error.to_string()})
+@@ -1023,6 +1089,17 @@
+ 	retained(async move { validate_owned(p, &roots, &state, &kernel).await }).await
+ }
+ 
++/// One retained research task; original child journals own every patch.
++pub async fn value_transaction_hia_research(
++	p: TransactionRequest,
++	kernel: Arc<InstalledKernel>,
++) -> Result<Value> {
++	let config = super::super::runtime::runtime_config()?;
++	let roots = config.controller_workspace_roots.clone();
++	let state = config.state_dir.clone();
++	retained(async move { value_transaction::execute(p, &roots, &state, &kernel).await }).await
++}
++
+ #[cfg(all(test, target_os = "linux"))]
+ #[path = "weight_artifact_f64_gzip_tests.rs"]
+ mod tests;
+--- a/src/mcp/weight_gzip_tools.rs
++++ b/src/mcp/weight_gzip_tools.rs
+@@ -4,7 +4,8 @@
+ //! MCP schemas and fixed-operator routing to the qualified gzip/F64 owner.
+ //! The original primitive profile is a historical qualification snapshot.
+ //! No gzip parsing, parameter arithmetic, native calls or transactions are
+-//! reimplemented here. The eight files in the owner's digest remain unchanged.
++//! reimplemented here. This proposed extension has a NEW owner identity;
++//! historical artifacts require their original owner version for restoration.
+ 
+ use anyhow::{bail, Context, Result};
+ use rmcp::schemars::{self, JsonSchema};
+@@ -21,6 +22,7 @@
+ 	"weight_gzip_f64_subject",
+ 	"weight_gzip_f64_validate",
+ 	"weight_gzip_f64_restore",
++	"weight_gzip_f64_value_transaction",
+ ];
+ 
+ /// Fixed operator configuration, never an MCP tool argument.
+@@ -207,6 +209,20 @@
+ #[derive(Clone, Debug, Deserialize, Serialize, JsonSchema)]
+ #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+ pub enum Gate {
++	/// Fixed real24 saved strict loss evidence; no caller-supplied pass boolean.
++	SavedRawMassRootLoss {
++		#[schemars(schema_with = "path_schema")]
++		contract_path: String,
++		#[schemars(schema_with = "sha_schema")]
++		contract_sha256: String,
++	},
++	/// Source-only v2 owner extension; not historical artifact compatibility.
++	SavedOriginalQ147Gate {
++		#[schemars(schema_with = "path_schema")]
++		contract_path: String,
++		#[schemars(schema_with = "sha_schema")]
++		contract_sha256: String,
++	},
+ 	HeadIdentity {
+ 		#[schemars(schema_with = "sha_schema")]
+ 		expected_head_sha256: String,
+@@ -238,6 +254,10 @@
+ impl From<Gate> for f64_gzip::AcceptanceGate {
+ 	fn from(g: Gate) -> Self {
+ 		match g {
++			Gate::SavedRawMassRootLoss { contract_path, contract_sha256 } =>
++				Self::SavedRawMassRootLoss { contract_path, contract_sha256 },
++			Gate::SavedOriginalQ147Gate { contract_path, contract_sha256 } =>
++				Self::SavedOriginalQ147Gate { contract_path, contract_sha256 },
+ 			Gate::HeadIdentity {
+ 				expected_head_sha256,
+ 			} => Self::HeadIdentity {
+@@ -290,6 +310,30 @@
+ 	}
+ }
+ 
++#[derive(Clone, Debug, Deserialize, Serialize, JsonSchema)]
++#[serde(deny_unknown_fields)]
++pub struct ValueTransactionParams {
++	#[schemars(schema_with = "sha_schema")]
++	pub request_id: String,
++	/// Child id is SHA256("gzip-f64-real24-transaction:forward:" + request_id).
++	pub patch: PatchParams,
++	#[schemars(schema_with = "path_schema")]
++	pub value_contract_path: String,
++	#[schemars(schema_with = "sha_schema")]
++	pub value_contract_sha256: String,
++}
++
++impl From<ValueTransactionParams> for f64_gzip::TransactionRequest {
++	fn from(p: ValueTransactionParams) -> Self {
++		Self {
++			request_id: p.request_id,
++			patch: p.patch.into(),
++			value_contract_path: p.value_contract_path,
++			value_contract_sha256: p.value_contract_sha256,
++		}
++	}
++}
++
+ fn response(result: Value, kernel: &f64_gzip::InstalledKernel) -> Result<String> {
+ 	let adapter_sha: String = Sha256::digest(
+ 		[
+@@ -337,6 +381,12 @@
+ 	response(result, &kernel)
+ }
+ 
++pub async fn value_transaction(p: ValueTransactionParams) -> Result<String> {
++	let kernel = installed().await?;
++	let result = f64_gzip::value_transaction_hia_research(p.into(), Arc::clone(&kernel)).await?;
++	response(result, &kernel)
++}
++
+ #[cfg(test)]
+ #[path = "weight_gzip_tools_tests.rs"]
+ mod tests;
+--- a/src/mcp/weight_gzip_tools_tests.rs
++++ b/src/mcp/weight_gzip_tools_tests.rs
+@@ -1,3 +1,4 @@
++// Copyright 2026 Muvon Un Limited
+ // Copyright 2026 TrillionniumFoundation
+ // SPDX-License-Identifier: Apache-2.0
+ use super::*;
+@@ -23,6 +24,8 @@
+ 		.into();
+ 	assert_eq!(serde_json::to_value(core).unwrap(), restore);
+ 	let gates = [
++		json!({"kind":"saved_raw_mass_root_loss","contract_path":"/research/value.json","contract_sha256":"f".repeat(64)}),
++		json!({"kind":"saved_original_q147_gate","contract_path":"/research/frozen-original46686.json","contract_sha256":"f".repeat(64)}),
+ 		json!({"kind":"head_identity","expected_head_sha256":"a".repeat(64)}),
+ 		json!({"kind":"saved_policy_identity","receipt_path":"/research/worker.json","receipt_sha256":"a".repeat(64),
+ 			"owner_receipt_path":"/research/owner.json","owner_receipt_sha256":"b".repeat(64),
+@@ -78,7 +81,7 @@
+ 		.as_array()
+ 		.or_else(|| gate["anyOf"].as_array())
+ 		.unwrap();
+-	assert_eq!(alternatives.len(), 2);
++	assert_eq!(alternatives.len(), 4);
+ 	for option in alternatives {
+ 		assert_eq!(option["additionalProperties"], false);
+ 	}
+@@ -113,48 +116,36 @@
+ }
+ 
+ #[test]
+-fn gzip_f64_mcp_adapter_does_not_change_any_original_owner_digest_input() {
+-	let pins: [(&[u8], &str); 8] = [
+-		(
+-			include_bytes!("weight_artifact_f64_gzip.rs"),
+-			"dacb6b04e711c8363d8c76304f6256e0c47e8d9d46da9eb14ef93bd6fb4a0226",
+-		),
+-		(
+-			include_bytes!("weight_artifact_f64_gzip_codec.rs"),
+-			"482dd527a53e7a0465a803d3b8c8b411d38ee964d1d5e4d7d7dae0cb6eb513d3",
+-		),
+-		(
+-			include_bytes!("weight_artifact_f64_gzip_kernel.rs"),
+-			"46870326fbd1c5cb7bebcbf6981f23a2c1489b833da1f1fa90183e023a9096c3",
+-		),
+-		(
+-			include_bytes!("weight_artifact.rs"),
+-			"1227afbc79779480b06207e6171d88226cf3da76675680c65c8ec0825e11d0d2",
+-		),
+-		(
+-			include_bytes!("weight_artifact_cohort.rs"),
+-			"638ef4bbfad384cf11dad21030fd01736922c83fc4d0b7495523d00dd2f8cdd7",
+-		),
+-		(
+-			include_bytes!("weight_artifact_hia_patch.rs"),
+-			"9ffcb2375db1ebba524f1f82d4b25637b81d647a1639645685cf8b860936f7a1",
+-		),
+-		(
+-			include_bytes!("rea_files.rs"),
+-			"a4c920dd16647f3a61cbf1f9e68b9510ae123d2d7b2a8fd6b72f13ec147f0d11",
+-		),
+-		(
+-			include_bytes!("../../Cargo.lock"),
+-			"1509860cac0e7f26e6a845edfec1c87ae3bd92380ecaa357457e5263e861d631",
+-		),
++fn gzip_f64_value_owner_declares_all_twelve_implementation_members() {
++	let pins: [(&[u8], &str); 12] = [
++		(include_bytes!("weight_artifact_f64_gzip.rs"), "3fdd2a031172f3703ecc6a4770f45234bc051fe0efed13fb332462648138bd0e"),
++		(include_bytes!("weight_artifact_f64_gzip_codec.rs"), "482dd527a53e7a0465a803d3b8c8b411d38ee964d1d5e4d7d7dae0cb6eb513d3"),
++		(include_bytes!("weight_artifact_f64_gzip_kernel.rs"), "46870326fbd1c5cb7bebcbf6981f23a2c1489b833da1f1fa90183e023a9096c3"),
++		(include_bytes!("weight_q147_original_gate.rs"), "1d76d8a5b2ee3cdfb26ed67e539d5d377dd84270fe74dff94fc92d7a69c09c98"),
++		(include_bytes!("weight_saved_rawmass_value_gate.rs"), "bab4ea55adf99b77a2b1f3c2f775c77c8b32d935173cddf5262d05cbd61786dd"),
++		(include_bytes!("weight_saved_rawmass_value_pins.json"), "634c44765126bc22d777c1e7fa76cdb961d0c7a5d69fbcb0b88de41bbbdab97f"),
++		(include_bytes!("weight_saved_value_transaction.rs"), "38ff4ff18d1f0d9738c87f58e192d7e24eb28b87dede1a7283b4f1665a14bd6c"),
++		(include_bytes!("weight_artifact.rs"), "1227afbc79779480b06207e6171d88226cf3da76675680c65c8ec0825e11d0d2"),
++		(include_bytes!("weight_artifact_cohort.rs"), "638ef4bbfad384cf11dad21030fd01736922c83fc4d0b7495523d00dd2f8cdd7"),
++		(include_bytes!("weight_artifact_hia_patch.rs"), "9ffcb2375db1ebba524f1f82d4b25637b81d647a1639645685cf8b860936f7a1"),
++		(include_bytes!("rea_files.rs"), "a4c920dd16647f3a61cbf1f9e68b9510ae123d2d7b2a8fd6b72f13ec147f0d11"),
++		(include_bytes!("../../Cargo.lock"), "1509860cac0e7f26e6a845edfec1c87ae3bd92380ecaa357457e5263e861d631"),
+ 	];
+ 	for (bytes, expected) in pins {
+-		assert_eq!(
+-			Sha256::digest(bytes)
+-				.iter()
+-				.map(|byte| format!("{byte:02x}"))
+-				.collect::<String>(),
+-			expected
+-		);
++		assert_eq!(Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect::<String>(), expected);
+ 	}
+ }
++
++#[test]
++fn gzip_f64_value_transaction_fields_are_typed_without_acceptance_booleans() {
++	let value = json!({"request_id":"a".repeat(64),"patch":patch_value(),
++		"value_contract_path":"/research/value.json","value_contract_sha256":"b".repeat(64)});
++	let parsed: ValueTransactionParams = serde_json::from_value(value.clone()).unwrap();
++	let core: f64_gzip::TransactionRequest = parsed.into();
++	assert_eq!(serde_json::to_value(core).unwrap(), value);
++	for name in ["passed", "NDU_quality_admitted", "allow_loss", "state_dir", "kernel_path"] {
++		let mut bad = value.clone();
++		bad[name] = json!(true);
++		assert!(serde_json::from_value::<ValueTransactionParams>(bad).is_err());
++	}
++}
+--- /dev/null
++++ b/src/mcp/weight_q147_original_gate.rs
+@@ -0,0 +1,505 @@
++// Copyright 2026 TrillionniumFoundation
++// SPDX-License-Identifier: Apache-2.0
++//! SOURCE-ONLY v2 owner extension: consume a completed original Q147 gate.
++//! No matrix decode, rounding, head, solver, model, or HIA call occurs here.
++//! The fixed R1 producer is deliberately distinct from the cumulative8 producer.
++//! Receipts are commitments to reviewed research evidence, not authentication
++//! against a writer with the same operating-system identity.
++
++use anyhow::{bail, Context, Result};
++use serde::{Deserialize, Serialize};
++use serde_json::{json, Value};
++use sha2::{Digest, Sha256};
++use std::collections::{BTreeMap, BTreeSet};
++use std::path::{Path, PathBuf};
++
++const KEY: &str = "wsp601614-q147-native-final-rn32-original46686-20261220-v1";
++const NATIVE_KEY: &str = "wsp601614-q147-native-fixed-sweep-20261220-v1";
++const PROTOCOL_SHA: &str = "c5072471d25e1006b4d51cc0daee7caeb99f53dd3b8390132b1f9bc6698a38fd";
++const NATIVE_PROTOCOL_SHA: &str = "0aff4ca5c2b894f5a6348831599481843db0843f8ecde69517019c1af9f64375";
++const NATIVE_POINT_SHA: &str = "0a98bb8a23a8d1f3d81eb65010b087e30a24194ac422d47f9b0c056ab9507f77";
++const NATIVE_OUTPUT_SHA: &str = "9860c4605d92e37e019dc6ca9142b685e4e166ac5fb9deca9011852c81ccc822";
++const PROBLEM_SHA: &str = "f5bc58a5959ea82b20a766c6ed68a58dd047f029dec7a9feb65ee863a8799cef";
++const R3_SHA: &str = "90bfccc4a25c7facf56fa960f6cd613ee994602a7ed7cc97b3e9ec8ea80b1aff";
++const MAX_FILE: usize = 512 * 1024;
++const MAX_TOTAL: usize = 4 * 1024 * 1024;
++
++const ROLES: &[&str] = &[
++    "protocol", "worker", "exact", "domain", "candidate_binding", "native_binding",
++    "fixed", "intent", "entry", "supervisor", "process", "tool", "archive_manifest",
++    "local_manifest", "archive", "candidate_gzip", "lifted_q", "original_q",
++];
++
++#[derive(Clone, Debug, Deserialize, Serialize)]
++#[serde(deny_unknown_fields)]
++pub struct FilePin {
++    pub path: String,
++    pub bytes: usize,
++    pub sha256: String,
++}
++
++#[derive(Clone, Debug, Deserialize, Serialize)]
++#[serde(deny_unknown_fields)]
++struct Contract {
++    schema: String,
++    scientific_key: String,
++    expected_candidate_sha256: String,
++    expected_candidate_head196_sha256: String,
++    expected_owner_problem_sha256: String,
++    expected_owner_protocol_sha256: String,
++    files: BTreeMap<String, FilePin>,
++}
++
++/// Values originate in the original owner's fully verified private manifest.
++/// No caller-supplied bool can substitute for read_artifact/projected.
++pub struct OwnedSubject<'a> {
++    pub source_gzip_sha256: &'a str,
++    pub target_gzip_sha256: &'a str,
++    pub target_head196_sha256: &'a str,
++    pub problem_sha256: &'a str,
++    pub protocol_sha256: &'a str,
++    pub complete_target_head: &'a [u8],
++}
++
++fn sha(raw: &[u8]) -> String {
++    Sha256::digest(raw).iter().map(|x| format!("{x:02x}")).collect()
++}
++
++fn valid_sha(s: &str) -> bool {
++    s.len() == 64 && s.bytes().all(|x| x.is_ascii_digit() || (b'a'..=b'f').contains(&x))
++}
++
++fn unique(raw: &[u8]) -> Result<Value> {
++    crate::mcp::rea_evidence::parse_unique_json(raw)
++}
++
++fn require(ok: bool, name: &str) -> Result<()> {
++    if !ok { bail!("saved original46686 evidence binding failed: {name}"); }
++    Ok(())
++}
++
++fn boolean(v: &Value, key: &str) -> Result<bool> {
++    v.get(key).and_then(Value::as_bool).with_context(|| format!("missing bool: {key}"))
++}
++
++fn exact_bool(v: &Value, key: &str, wanted: bool) -> Result<()> {
++    require(boolean(v, key)? == wanted, key)
++}
++
++fn integer(v: &Value, key: &str, wanted: u64) -> Result<()> {
++    require(v.get(key).and_then(Value::as_u64) == Some(wanted), key)
++}
++
++fn empty(v: &Value, key: &str) -> Result<()> {
++    require(v.get(key).and_then(Value::as_array).is_some_and(Vec::is_empty), key)
++}
++
++fn pin_matches(v: &Value, raw: &[u8]) -> bool {
++    v.get("bytes").and_then(Value::as_u64) == Some(raw.len() as u64)
++        && v.get("sha256").and_then(Value::as_str) == Some(sha(raw).as_str())
++}
++
++fn one_pin<'a>(rows: &'a Value, field: &str, name: &str) -> Result<&'a Value> {
++    let rows = rows.as_array().context("original pin list")?;
++    let matches: Vec<_> = rows.iter().filter(|r| r.get(field).and_then(Value::as_str) == Some(name)).collect();
++    require(matches.len() == 1, "unique retained output role")?;
++    Ok(matches[0])
++}
++
++fn indices(v: &Value, name: &str, bound: u64) -> Result<Vec<u64>> {
++    let rows = v.get(name).and_then(Value::as_array).with_context(|| format!("missing {name}"))?;
++    require(rows.len() <= bound as usize, "failure index count")?;
++    let mut out = Vec::with_capacity(rows.len());
++    for row in rows {
++        let i = row.as_u64().context("integer failed index")?;
++        require(i < bound && out.last().is_none_or(|p| *p < i), "ordered unique original failed index")?;
++        out.push(i);
++    }
++    Ok(out)
++}
++
++fn json_document<'a>(docs: &'a BTreeMap<String, Value>, role: &str) -> Result<&'a Value> {
++    docs.get(role).with_context(|| format!("missing JSON evidence role {role}"))
++}
++
++async fn pinned(pin: &FilePin, roots: &[PathBuf]) -> Result<Vec<u8>> {
++    require(pin.bytes > 0 && pin.bytes <= MAX_FILE && valid_sha(&pin.sha256)
++        && pin.path.len() <= 4096
++        && crate::mcp::weight_config::absolute_normal_path(&pin.path), "finite original file pin")?;
++    let raw = crate::mcp::rea_files::read_bounded(Path::new(&pin.path), roots, MAX_FILE as u64).await?;
++    require(raw.len() == pin.bytes && sha(&raw) == pin.sha256, "whole input bytes and SHA")?;
++    Ok(raw)
++}
++
++fn validate_contract(c: &Contract, owned: &OwnedSubject<'_>) -> Result<()> {
++    let roles: BTreeSet<_> = c.files.keys().map(String::as_str).collect();
++    require(c.schema == "hepta.weight.saved-original46686-contract.r1"
++        && c.scientific_key == KEY && roles == ROLES.iter().copied().collect(), "closed R1 evidence contract")?;
++    let mut total = 0usize;
++    for pin in c.files.values() {
++        total = total.checked_add(pin.bytes).context("input sum overflow")?;
++        require(pin.bytes > 0 && pin.bytes <= MAX_FILE, "per-file 512KiB cap")?;
++    }
++    require(total <= MAX_TOTAL, "total 4MiB evidence cap")?;
++    for s in [&c.expected_candidate_sha256, &c.expected_candidate_head196_sha256,
++        &c.expected_owner_problem_sha256, &c.expected_owner_protocol_sha256] {
++        require(valid_sha(s), "exact contract digest")?;
++    }
++    require(owned.source_gzip_sha256 == R3_SHA
++        && c.expected_owner_problem_sha256 == PROBLEM_SHA
++        && owned.problem_sha256 == c.expected_owner_problem_sha256
++        && owned.protocol_sha256 == c.expected_owner_protocol_sha256
++        && owned.target_gzip_sha256 == c.expected_candidate_sha256
++        && owned.target_head196_sha256 == c.expected_candidate_head196_sha256
++        && owned.complete_target_head.len() == 196 * 8
++        && sha(owned.complete_target_head) == owned.target_head196_sha256, "original owned generation and head")?;
++    require(c.files["protocol"].sha256 == PROTOCOL_SHA
++        && c.files["original_q"].sha256 == NATIVE_POINT_SHA
++        && c.files["original_q"].bytes == 147 * 8
++        && c.files["lifted_q"].bytes == 147 * 8
++        && c.files["candidate_gzip"].sha256 == owned.target_gzip_sha256, "R1 producer and unique endpoint")?;
++    Ok(())
++}
++
++fn check_original_counts(result: &Value) -> Result<()> {
++    let counts = &result["counts"];
++    for (name, n) in [
++        ("native_endpoint_bindings_started",1), ("native_endpoint_bindings_completed",1),
++        ("candidate_freeze_intents",1), ("candidate_checkpoint_write_intents",1),
++        ("candidate_checkpoints_created",1), ("RN32_coordinate_conversion_intents",147),
++        ("RN32_coordinate_conversions",147), ("RN32_neighbour_checks",147),
++        ("F32_exact_F64_lifts",147), ("actual_F32_to_F64_lift_word_checks",147),
++        ("stored_reloaded_head_word_checks",196), ("shared_problem_load_completed",1),
++        ("shared_integer_decoder_calls",1), ("original_rational_values_decoded",38483),
++        ("final_exact_candidate_checks_started",1), ("final_exact_candidate_checks_completed",1),
++        ("final_original_active_comparisons",13165), ("final_original_old_active_comparisons",8865),
++        ("final_original_new_active_comparisons",4300), ("saved_old_constant_predicates_checked",11094),
++        ("saved_new_constant_predicates_checked",6022), ("saved_fixed_B_trust_predicates_checked",16404),
++        ("final_head_radius_checks",1), ("final_head_norm_summands",196),
++    ] { integer(counts, name, n)?; }
++    for name in ["training_steps","solver_calls","native_target_calls","Actor_calls","body_H_recomputations",
++        "belief_clip_sigmoid_calls","DP_calls","new_labels","witness_selection_calls","common_compiler_calls",
++        "new_B_dot_products","native_projection_postcheck_calls","Aq_training_products","AT_gradient_products"] {
++        integer(counts, name, 0)?;
++    }
++    let products = counts["final_Q_exact_dot_products"].as_u64().context("finite exact form count")?;
++    let terms = counts["final_Q_exact_dot_terms"].as_u64().context("finite exact term count")?;
++    require(products <= 26330 && terms <= 1290170, "original exact evaluation count")?;
++    Ok(())
++}
++
++fn check_terminal_chain(
++    raw: &BTreeMap<String, Vec<u8>>,
++    docs: &BTreeMap<String, Value>,
++) -> Result<Value> {
++    let worker = json_document(docs, "worker")?;
++    let entry = json_document(docs, "entry")?;
++    let supervisor = json_document(docs, "supervisor")?;
++    let process = json_document(docs, "process")?;
++    let tool = json_document(docs, "tool")?;
++    let local = json_document(docs, "local_manifest")?;
++    let archive_manifest = json_document(docs, "archive_manifest")?;
++    for document in [worker, entry, supervisor, process, tool, archive_manifest] {
++        require(document["scientific_key"] == KEY, "one original diagnostic key")?;
++    }
++    for e in [entry, supervisor] {
++        exact_bool(e, "scientific_completed", true)?;
++        exact_bool(e, "worker_import_started", true)?;
++        exact_bool(e, "same_process_entry_receipt_not_an_independent_watchdog", true)?;
++        exact_bool(e, "worker_scientific_completed_observation", true)?;
++        exact_bool(e, "automatic_retry", false)?;
++        integer(e, "worker_exit_code", 0)?;
++        integer(e, "exit_code", 0)?;
++        require(e["last_entry_stage"] == "worker_returned"
++            && e["last_known_worker_counts"] == worker["counts"]
++            && pin_matches(&e["worker_result"], &raw["worker"]), "entry bound to the actual whole worker")?;
++    }
++    exact_bool(supervisor, "archive_complete", true)?;
++    require(supervisor.get("archive_error").is_none()
++        && pin_matches(&supervisor["archive"], &raw["archive"]), "complete original archive hash")?;
++    require(process["schema"] == "hepta.q147.native-endpoint-local-process-receipt.v1"
++        && process["child_CPU_accounting_method"] == "Popen.wait plus RUSAGE_CHILDREN delta; not explicit wait4",
++        "actual local process receipt kind")?;
++    for (name, n) in [("subprocess_launch_attempts",1),("scientific_child_launches",1),
++        ("child_exit_code",0),("parent_exit_code",0),("declared_artifacts_present",2)] {
++        integer(process, name, n)?;
++    }
++    for name in ["child_timed_out","official_Colab_attestation_claimed","cloud_identity_replayed",
++        "original_cloud_business_state_modified","automatic_retry","upstream_negative_native_inner_RESULT_modified"] {
++        exact_bool(process, name, false)?;
++    }
++    exact_bool(process, "input_bytes_unchanged_after", true)?;
++    require(process["launch_error"].is_null() && process.get("error").is_none()
++        && process.get("cleanup_error_type").is_none(), "successful process without hidden failure")?;
++    let user_cpu = process["child_user_CPU_seconds"].as_f64().context("original user CPU")?;
++    let system_cpu = process["child_system_CPU_seconds"].as_f64().context("original system CPU")?;
++    require(user_cpu.is_finite() && user_cpu >= 0.0 && system_cpu.is_finite() && system_cpu >= 0.0,
++        "original nonnegative user and system costs")?;
++    let cpu = user_cpu + system_cpu;
++    let wall = process["child_wall_seconds"].as_f64().context("original child wall")?;
++    require(cpu.is_finite() && (0.0..=46.0).contains(&cpu)
++        && wall.is_finite() && (0.0..=63.0).contains(&wall), "original resource observations")?;
++    require(tool["schema"] == "hepta.actual-tool-observation.v1", "original normal exec observation")?;
++    let terminal = &tool["terminal"];
++    integer(terminal, "exit_code", 0)?;
++    require(terminal.get("session_id").is_none(), "outer tool actually terminated")?;
++    let stdout = terminal["output"].as_str().context("complete terminal stdout")?;
++    let terminal_json = unique(stdout.as_bytes())?;
++    require(terminal_json["stage"] == "parent_terminal"
++        && pin_matches(&terminal_json["receipt"], &raw["process"]), "terminal pins the full original process receipt")?;
++    for (name, n) in [("exit_code",0),("child_exit_code",0),("scientific_child_launches",1)] {
++        integer(&terminal_json, name, n)?;
++    }
++    let admission = &tool["frozen_request_and_root_admission"]["admission"];
++    require(admission["scientific_key"] == KEY
++        && admission["protocol_sha256"] == PROTOCOL_SHA
++        && admission["envelope_sha256"] == process["envelope_sha256"]
++        && admission["actual_unique_absolute_Q147_object_sha256"] == NATIVE_OUTPUT_SHA,
++        "original dispatch admission and output identity")?;
++    require(local["schema"] == "hepta.local-retained-artifacts.v1", "actual local collection schema")?;
++    exact_bool(local, "official_provider_manifest", false)?;
++    exact_bool(local, "presence_is_not_scientific_success", true)?;
++    let files = local["files"].as_array().context("exact two local artifacts")?;
++    require(files.len() == 2, "two declared artifacts")?;
++    for (name, role) in [("OUTPUTS.zip","archive"),("SUPERVISOR_RESULT.json","supervisor")] {
++        let expected = format!("{KEY}/{name}");
++        let p = one_pin(&local["files"], "path", &expected)?;
++        exact_bool(p, "present", true)?;
++        require(pin_matches(p, &raw[role]), "complete collected artifact bytes")?;
++    }
++    integer(local, "total_bytes", (raw["archive"].len() + raw["supervisor"].len()) as u64)?;
++    integer(process, "retained_declared_artifact_bytes", (raw["archive"].len() + raw["supervisor"].len()) as u64)?;
++    exact_bool(archive_manifest, "scientific_completed", true)?;
++    exact_bool(archive_manifest, "whole_RESULT_and_entry_flags_required_for_scientific_claim", true)?;
++    exact_bool(archive_manifest, "all_partial_outputs_retained_without_retry", true)?;
++    require(pin_matches(&archive_manifest["protocol_raw"], &raw["protocol"])
++        && archive_manifest["protocol_raw"]["path"] == "ADMITTED_PROTOCOL.json",
++        "original archive manifest protocol pin")?;
++    let retained = worker["retained_outputs"].as_array().context("worker retained outputs")?;
++    require(retained.len() == 17, "complete original worker output inventory")?;
++    let archived = archive_manifest["files"].as_array().context("complete archived file list")?;
++    require(archived.len() == retained.len() + 2, "archive inventory adds only worker and entry")?;
++    let mut seen = BTreeSet::new();
++    for p in archived {
++        let name = p["path"].as_str().context("archive role")?;
++        require(!name.contains('/') && !name.contains('\\') && seen.insert(name), "flat unique archive metadata")?;
++        if name == "RESULT.json" {
++            require(pin_matches(p, &raw["worker"]), "archive full worker result")?;
++        } else if name == "ENTRY_RESULT.json" {
++            require(pin_matches(p, &raw["entry"]), "archive original entry result")?;
++        } else {
++            require(p == one_pin(&worker["retained_outputs"], "path", name)?, "complete archived worker inventory")?;
++        }
++    }
++    for (name, role) in [
++        ("EXACT_ORIGINAL46686_RESULT.json","exact"),("PARAMETER_DOMAIN_DIAGNOSTICS.json","domain"),
++        ("CANDIDATE_BINDING.json","candidate_binding"),("ORIGINAL_NATIVE_ENDPOINT_BINDING.json","native_binding"),
++        ("FIXED_CONSTANT_AND_B_TRUST_RESULT.json","fixed"),("INTENT.json","intent"),
++        ("QUARANTINED_CANDIDATE_MODEL.json.gz","candidate_gzip"),
++        ("CANDIDATE_Q147_EXACT_LIFT.f64le","lifted_q"),("ORIGINAL_NATIVE_ENDPOINT_Q147.f64le","original_q"),
++    ] {
++        require(pin_matches(one_pin(&worker["retained_outputs"],"path",name)?, &raw[role]),
++            "whole selected scientific object binding")?;
++    }
++    Ok(json!({
++        "original_process_exit_code":0, "original_worker_exit_code":0,
++        "original_supervisor_archive_complete":true, "original_whole_archive_sha256":sha(&raw["archive"]),
++        "original_execution_observation_sha256":sha(&raw["tool"]),
++        "original_process_receipt_sha256":sha(&raw["process"]),
++        "whole_18_supplied_files_verified":true,
++        "archive_membership_reparsed":false,
++        "archive_inventory_scope":"whole pinned archive plus original manifest/worker/supervisor links; no new ZIP decoder",
++        "original_receipts_are_not_authentication_against_same_uid_writers":true,
++        "new_scientific_or_native_calls":0
++    }))
++}
++
++fn check_candidate_binding(
++    owned: &OwnedSubject<'_>,
++    raw: &BTreeMap<String, Vec<u8>>,
++    docs: &BTreeMap<String, Value>,
++) -> Result<()> {
++    let r = json_document(docs,"worker")?;
++    let c = json_document(docs,"candidate_binding")?;
++    let n = json_document(docs,"native_binding")?;
++    let p = json_document(docs,"protocol")?;
++    let intent = json_document(docs,"intent")?;
++    require(p["scientific_key"] == KEY && sha(&raw["protocol"]) == PROTOCOL_SHA, "exact reviewed original producer")?;
++    integer(p, "maximum_candidates", 1)?;
++    integer(p, "maximum_RN32_coordinates", 147)?;
++    integer(p, "all_original_constraint_checks_including_radius", 46686)?;
++    for name in ["training_steps","solver_calls","native_target_calls","Actor_calls","DP_calls",
++        "body_H_recomputations","new_labels","witness_selection_calls",
++        "maximum_common_compilations","native_projection_postcheck_calls"] {
++        integer(p,name,0)?;
++    }
++    require(intent["scientific_key"] == KEY && intent["protocol_sha256"] == PROTOCOL_SHA,
++        "worker durable intent binds exact protocol")?;
++    exact_bool(intent,"one_original_native_final_point",true)?;
++    integer(intent,"maximum_new_candidates",1)?;
++    exact_bool(intent,"upstream_native_contract_unchanged",true)?;
++    integer(intent,"all_proposer_training_model_calls",0)?;
++    require(pin_matches(&r["candidate"], &raw["candidate_gzip"])
++        && r["candidate"] == c["candidate"]
++        && r["candidate"]["sha256"] == owned.target_gzip_sha256
++        && sha(&raw["candidate_gzip"]) == owned.target_gzip_sha256
++        && raw["lifted_q"].as_slice() == &owned.complete_target_head[..147*8],
++        "candidate full gzip and literal Q147 match the original owned artifact")?;
++    integer(c,"selected_native_call_ordinal",26)?;
++    integer(c,"stored_reloaded_head_word_checks",196)?;
++    integer(c,"actual_F32_to_F64_lift_word_checks",147)?;
++    integer(c,"full_model_candidates",1)?;
++    for name in ["absolute_point_rounding","all_non_Q_fields_unchanged","quarantined_pending_new_exact_checks"] {
++        exact_bool(c,name,true)?;
++    }
++    exact_bool(c,"original_native_planning_RESULT_modified",false)?;
++    exact_bool(c,"actual_Actor_NDU_OOS_or_deployment_qualified",false)?;
++    require(pin_matches(&c["source_endpoint"],&raw["original_q"])
++        && sha(&raw["original_q"]) == NATIVE_POINT_SHA
++        && n["native_scientific_key"] == NATIVE_KEY
++        && n["native_protocol"]["sha256"] == NATIVE_PROTOCOL_SHA
++        && n["unique_final_object"]["path"] == "native_outputs/26.bin"
++        && n["unique_final_object"]["sha256"] == NATIVE_OUTPUT_SHA
++        && n["unique_final_object"]["bytes"] == 129224
++        && pin_matches(&n["point_x"],&raw["original_q"]), "unique original final point, not another iterate")?;
++    exact_bool(n,"native_point_is_absolute_Q147",true)?;
++    integer(n,"new_native_or_projection_postcheck_calls",0)?;
++    exact_bool(n,"native_planning_RESULT_will_not_be_modified",true)?;
++    require(n["original_wire_bindings"]["exact_problem_sha256"] == PROBLEM_SHA
++        && n["original_wire_bindings"]["run_contract_sha256"] == NATIVE_PROTOCOL_SHA,
++        "original exact problem and run contract")?;
++    // Original tightened-inner status is retained, not used as the new gate.
++    let inner = boolean(&n["native_continuous_posterior"],"same_linear_domain_and_radius_admitted")?;
++    require(boolean(r,"upstream_native_continuous_domain_admitted")? == inner, "original negative inner result preserved")?;
++    Ok(())
++}
++
++fn decide(
++    owned: &OwnedSubject<'_>,
++    raw: &BTreeMap<String, Vec<u8>>,
++    docs: &BTreeMap<String, Value>,
++) -> Result<Value> {
++    let r = json_document(docs,"worker")?;
++    exact_bool(r,"scientific_completed",true)?;
++    integer(r,"exit_code",0)?;
++    exact_bool(r,"input_source_pins_unchanged",true)?;
++    exact_bool(r,"automatic_retry",false)?;
++    for name in ["Python_denial_attempts","extra_science_denial_attempts"] { empty(r,name)?; }
++    for name in ["gradient_training","actual_Actor_quality_qualified","NDU_or_root_value_qualified",
++        "OOS_qualified","deployment_eligible","native_original_inner_postcheck_reexecuted",
++        "upstream_native_RESULT_modified"] { exact_bool(r,name,false)?; }
++    exact_bool(r,"native_execution_is_not_retroactively_qualified_by_this_result",true)?;
++    exact_bool(r,"native_inner_failure_can_coexist_with_a_completed_original_gate_diagnostic",true)?;
++    check_original_counts(r)?;
++    let terminal = check_terminal_chain(raw,docs)?;
++    check_candidate_binding(owned,raw,docs)?;
++    let fixed = json_document(docs,"fixed")?;
++    for (name,n) in [("old_constants",11094),("new_constants",6022),("fixed_B_trust",16404),
++        ("original_rational_values",38483),("new_B_dot_products",0),("new_H_dot_products",0),
++        ("new_log_exp_tanh_or_bound_derivations",0)] { integer(fixed,name,n)?; }
++    exact_bool(fixed,"all_saved_scalar_predicates_passed",true)?;
++    exact_bool(fixed,"constant_and_trust_inheritance_requires_all_non_Q_fields_unchanged",true)?;
++    let e = json_document(docs,"exact")?;
++    for (name,n) in [("old_comparisons",19959),("new_comparisons",10322),
++        ("old_active_comparisons_recomputed",8865),("new_active_comparisons_recomputed",4300),
++        ("old_constant_predicates_reused",11094),("new_constant_predicates_reused",6022),
++        ("fixed_B_trust_rows_reused_without_recomputation",16404),
++        ("all_original_constraint_checks_including_radius",46686)] { integer(e,name,n)?; }
++    for name in ["constant_and_trust_reuse_requires_all_non_Q_fields_unchanged",
++        "active_exact_comparisons_include_original_positive_margins",
++        "no_further_candidate_or_search_authorized"] { exact_bool(e,name,true)?; }
++    exact_bool(e,"tightened_solver_feasibility_or_optimality_claimed",false)?;
++    exact_bool(e,"actual_Actor_NDU_value_and_OOS_qualified",false)?;
++    let old_fail = indices(e,"old_failed_indices",19959)?;
++    let new_fail = indices(e,"new_failed_indices",10322)?;
++    let radius = boolean(e,"original_parent_R4_pass")?;
++    let original_pass = old_fail.is_empty() && new_fail.is_empty() && radius;
++    require(boolean(e,"passed")? == original_pass
++        && boolean(r,"exact_original46686_passed")? == original_pass, "original complete46686 boolean consistency")?;
++    let domain = json_document(docs,"domain")?;
++    for name in ["F32_RN_even_proved_coordinatewise","all_non_Q_fields_unchanged",
++        "original_B49_bytes_unchanged_without_F32_assumption",
++        "outer_box_is_reported_separately_from_original46686",
++        "inner_or_delta_failure_does_not_select_another_point"] { exact_bool(domain,name,true)?; }
++    let outer_fail = indices(domain,"rounded_outer_box_failed_coordinates",147)?;
++    let outer_pass = boolean(domain,"rounded_original_outer_box_passed")?;
++    require(outer_pass == outer_fail.is_empty()
++        && boolean(r,"rounded_original_outer_box_passed")? == outer_pass, "outer parameter domain consistency")?;
++    let accepted = original_pass && outer_pass;
++    require(boolean(r,"original_contract_and_parameter_domain_passed")? == accepted
++        && r["status"] == if accepted { "NATIVE_FINAL_RN32_ORIGINAL_CONTRACT_PASSED" }
++                           else { "NATIVE_FINAL_RN32_ORIGINAL_CONTRACT_REJECTED" },
++        "completed scientific acceptance differs from process success")?;
++    Ok(json!({
++        "schema":"hepta.weight.saved-original46686-decision.r1",
++        "gate_accepted":accepted,
++        "original46686_contract_admitted":original_pass,
++        "outer_parameter_domain_admitted":outer_pass,
++        "model_quality_admitted":false,
++        "completed_original_evidence":true,
++        "reason":if accepted {"frozen_original_contract_and_outer_domain_passed"}
++                 else {"frozen_original_contract_or_outer_domain_rejected"},
++        "candidate_sha256":owned.target_gzip_sha256,
++        "candidate_head196_sha256":owned.target_head196_sha256,
++        "original_worker_sha256":sha(&raw["worker"]),
++        "original_exact_result_sha256":sha(&raw["exact"]),
++        "old_comparisons":19959, "new_comparisons":10322,
++        "old_active_comparisons":8865, "new_active_comparisons":4300,
++        "old_constant_comparisons":11094, "new_constant_comparisons":6022,
++        "fixed_B_trust_comparisons":16404, "full196_parent_radius_checks":1,
++        "old_failed_indices":old_fail, "new_failed_indices":new_fail,
++        "original_parent_R4_pass":radius,
++        "rounded_original_outer_box_passed":outer_pass,
++        "rounded_outer_box_failed_coordinates":outer_fail,
++        "native_tightened_inner_result_preserved":r["upstream_native_continuous_domain_admitted"],
++        "native_inner_failure_is_not_an_original_gate_failure":true,
++        "original_terminal_binding":terminal,
++        "requires_original_owner_inverse":!accepted,
++        "new_rounding_or_constraint_evaluation":false,
++        "new_model_Actor_DP_solver_or_native_calls":0,
++        "cached_contract_acceptance_is_not_new_model_quality":true,
++        "NDU_or_root_value_admission":false,
++        "production_eligible":false,
++        "incumbent_pointer_modified":false
++    }))
++}
++
++/// Unknown or malformed evidence is Err. The v2 caller MUST persist that error
++/// as passed=false and enter the unchanged original stable-key inverse path.
++/// A completed scientific rejection is Ok with gate_accepted=false, retaining
++/// both original failure lists. Never collapse these two cases into success.
++pub async fn consume(
++    contract_path: &str,
++    contract_sha256: &str,
++    owned: OwnedSubject<'_>,
++    roots: &[PathBuf],
++) -> Result<Value> {
++    require(valid_sha(contract_sha256)
++        && contract_path.len() <= 4096
++        && crate::mcp::weight_config::absolute_normal_path(contract_path), "pinned contract identity")?;
++    let contract_raw = crate::mcp::rea_files::read_bounded(
++        Path::new(contract_path), roots, MAX_FILE as u64).await?;
++    require(!contract_raw.is_empty() && sha(&contract_raw) == contract_sha256, "complete contract bytes")?;
++    let c: Contract = serde_json::from_value(unique(&contract_raw)?)?;
++    validate_contract(&c,&owned)?;
++    let mut raw = BTreeMap::new();
++    for role in ROLES { raw.insert((*role).to_owned(),pinned(&c.files[*role],roots).await?); }
++    let mut docs = BTreeMap::new();
++    for (role, bytes) in &raw {
++        if !matches!(role.as_str(),"archive"|"candidate_gzip"|"lifted_q"|"original_q") {
++            docs.insert(role.clone(),unique(bytes)?);
++        }
++    }
++    let mut decision = decide(&owned,&raw,&docs)?;
++    // Read the exact original bytes again. This is bounded byte readback only;
++    // it does not rerun the historical scientific checks or emit a candidate.
++    for role in ROLES {
++        require(pinned(&c.files[*role],roots).await? == raw[*role], "original input bytes unchanged at return")?;
++    }
++    require(crate::mcp::rea_files::read_bounded(Path::new(contract_path),roots,MAX_FILE as u64).await?
++        == contract_raw, "gate contract unchanged at return")?;
++    decision["gate_contract_sha256"] = json!(contract_sha256);
++    decision["whole_input_pins"] = serde_json::to_value(&c.files)?;
++    decision["input_readback_complete"] = json!(true);
++    Ok(decision)
++}
+--- /dev/null
++++ b/src/mcp/weight_saved_rawmass_value_gate.rs
+@@ -0,0 +1,449 @@
++// Copyright 2026 Muvon Un Limited
++// Copyright 2026 TrillionniumFoundation
++// SPDX-License-Identifier: Apache-2.0
++//! SOURCE-ONLY: consume the one completed real24 common-law loss experiment.
++//! This is bounded saved-evidence consumption, not a fresh native/value run.
++//! Fixed whole-file pins prevent callers from supplying their own pass flags.
++//! The original complete archive is retained by hash; this module does not
++//! decode ZIP members or claim authentication against another same-UID writer.
++
++use anyhow::{bail, Context, Result};
++use serde::{Deserialize, Serialize};
++use serde_json::{json, Value};
++use sha2::{Digest, Sha256};
++use std::collections::{BTreeMap, BTreeSet};
++use std::path::{Path, PathBuf};
++
++const KEY: &str = "wsp601614-rawmass-saved-potentials-threeworld24-20261220-v1";
++const PROTOCOL: &str = "71498b1dc374b6bbd76448fbd36d9f8180ca5a8e6ff437fd475215565ecdd5ee";
++const R3: &str = "90bfccc4a25c7facf56fa960f6cd613ee994602a7ed7cc97b3e9ec8ea80b1aff";
++const R1: &str = "fcfcab250494f24bdbf63d086aa6b8246ac35e13f4978cfb432eb033feb29348";
++const PROBLEM: &str = "f5bc58a5959ea82b20a766c6ed68a58dd047f029dec7a9feb65ee863a8799cef";
++const KERNEL: &str = "b4583ade25928955507dbbc588dc8e0eb2770d335ba153530d9c91fbf50b4d6a";
++const MAX_FILE: u64 = 2 * 1024 * 1024;
++const MAX_TOTAL: u64 = 4 * 1024 * 1024;
++const MAX_CONTRACT: u64 = 128 * 1024;
++const ROLES: &[&str] = &[
++	"archive", "archive_byte_review", "worker", "roots", "calls", "graphs",
++	"source_admission", "profile", "completion", "launcher", "mirror", "protocol",
++	"request", "tool", "root_admission", "root_byte_review", "prior_exact",
++	"prior_binding", "prior_domain", "prior_worker", "prior_lifted_q",
++];
++const CASES: &[(&str, u64, u64)] = &[
++	("old33_08_train_07", 8, 319),
++	("old33_10_train_09", 10, 311),
++	("exposed128_iid_46", 95, 991),
++];
++
++#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
++#[serde(deny_unknown_fields)]
++struct Pin {
++	bytes: u64,
++	sha256: String,
++}
++
++#[derive(Deserialize)]
++#[serde(deny_unknown_fields)]
++struct FrozenPins {
++	schema: String,
++	files: BTreeMap<String, Pin>,
++}
++
++/// Constructed only from read_artifact's verified original owner manifest.
++/// Source generation zero and published generation one are different fields.
++#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
++#[serde(deny_unknown_fields)]
++pub struct OwnerBinding {
++	pub owner_sha256: String,
++	pub implementation_sha256: String,
++	pub kernel_identity_sha256: String,
++	pub patch_request_id: String,
++	pub patch_request_digest: String,
++	pub source_gzip_sha256: String,
++	pub target_gzip_sha256: String,
++	pub source_head196_sha256: String,
++	pub target_head196_sha256: String,
++	pub non_q_raw_commitment_sha256: String,
++	pub problem_sha256: String,
++	pub patch_protocol_sha256: String,
++	pub native_source_generation: u64,
++	pub published_artifact_generation: u64,
++	pub direction: u64,
++}
++
++pub struct OwnedSubject<'a> {
++	pub artifact_id: &'a str,
++	pub binding: OwnerBinding,
++	pub complete_target_head: &'a [u8],
++}
++
++#[derive(Deserialize)]
++#[serde(deny_unknown_fields)]
++struct Contract {
++	schema: String,
++	scientific_key: String,
++	expected_owner: OwnerBinding,
++	/// Only file locations are relocatable. Identities come from compiled pins.
++	files: BTreeMap<String, String>,
++}
++
++fn sha(raw: &[u8]) -> String {
++	Sha256::digest(raw).iter().map(|x| format!("{x:02x}")).collect()
++}
++
++fn valid_sha(value: &str) -> bool {
++	value.len() == 64
++		&& value.bytes().all(|x| x.is_ascii_digit() || (b'a'..=b'f').contains(&x))
++}
++
++fn require(condition: bool, label: &str) -> Result<()> {
++	if !condition {
++		bail!("saved real24 value evidence rejected: {label}");
++	}
++	Ok(())
++}
++
++fn unique(raw: &[u8]) -> Result<Value> {
++	crate::mcp::rea_evidence::parse_unique_json(raw)
++}
++
++fn boolean(value: &Value, field: &str, expected: bool) -> Result<()> {
++	require(value.get(field).and_then(Value::as_bool) == Some(expected), field)
++}
++
++fn integer(value: &Value, field: &str, expected: u64) -> Result<()> {
++	require(value.get(field).and_then(Value::as_u64) == Some(expected), field)
++}
++
++fn pin_matches(value: &Value, bytes: &[u8]) -> bool {
++	value.get("bytes").and_then(Value::as_u64) == Some(bytes.len() as u64)
++		&& value.get("sha256").and_then(Value::as_str) == Some(sha(bytes).as_str())
++}
++
++fn one<'a>(rows: &'a Value, field: &str, name: &str) -> Result<&'a Value> {
++	let rows = rows.as_array().context("original pin list")?;
++	let found: Vec<_> = rows.iter().filter(|x| x[field] == name).collect();
++	require(found.len() == 1, "unique original pin")?;
++	Ok(found[0])
++}
++
++fn canonical_positive_integer(value: &Value) -> Result<u64> {
++	let token = value.as_str().context("root bound is an exact integer string")?;
++	require(!token.is_empty() && token.len() <= 20, "root integer extent")?;
++	let number = token.parse::<u64>().context("nonnegative exact root integer")?;
++	require(number > 0 && number.to_string() == token, "strict positive root bound")?;
++	Ok(number)
++}
++
++async fn read_pin(path: &str, pin: &Pin, roots: &[PathBuf]) -> Result<Vec<u8>> {
++	require(path.len() <= 4096 && crate::mcp::weight_config::absolute_normal_path(path),
++		"bounded absolute evidence path")?;
++	require(pin.bytes > 0 && pin.bytes <= MAX_FILE && valid_sha(&pin.sha256),
++		"finite compiled file pin")?;
++	let raw = crate::mcp::rea_files::read_bounded(Path::new(path), roots, MAX_FILE).await?;
++	require(raw.len() as u64 == pin.bytes && sha(&raw) == pin.sha256,
++		"complete saved bytes and compiled SHA")?;
++	Ok(raw)
++}
++
++fn check_owner(contract: &Contract, owned: &OwnedSubject<'_>) -> Result<()> {
++	let b = &owned.binding;
++	require(contract.schema == "hepta.weight.saved-rawmass-root-loss-contract.real24.v1"
++		&& contract.scientific_key == KEY && contract.expected_owner == *b,
++		"exact current owner and patch binding")?;
++	for value in [
++		&b.owner_sha256, &b.implementation_sha256, &b.kernel_identity_sha256,
++		&b.patch_request_id, &b.patch_request_digest, &b.source_gzip_sha256,
++		&b.target_gzip_sha256, &b.source_head196_sha256, &b.target_head196_sha256,
++		&b.non_q_raw_commitment_sha256, &b.problem_sha256, &b.patch_protocol_sha256,
++	] {
++		require(valid_sha(value), "owner binding digest")?;
++	}
++	require(owned.artifact_id.strip_prefix("wg64_").is_some_and(valid_sha)
++		&& b.source_gzip_sha256 == R3 && b.target_gzip_sha256 == R1
++		&& b.problem_sha256 == PROBLEM && b.native_source_generation == 0
++		&& b.published_artifact_generation == 1 && b.direction == 0
++		&& owned.complete_target_head.len() == 196 * 8
++		&& sha(owned.complete_target_head) == b.target_head196_sha256,
++		"original forward artifact, exact full model and complete head")
++}
++
++fn check_terminal(raw: &BTreeMap<String, Vec<u8>>, docs: &BTreeMap<String, Value>) -> Result<()> {
++	let worker = &docs["worker"];
++	let launcher = &docs["launcher"];
++	let completion = &docs["completion"];
++	let mirror = &docs["mirror"];
++	require(worker["schema"] == "hepta.rawmass-real-value24.result.v1"
++		&& launcher["schema"] == "hepta.rawmass-real-value24.launch-result.v1"
++		&& completion["schema"] == "hepta.rawmass-real-value24.completion.v1"
++		&& mirror["schema"] == "hepta.rawmass-real-value24.persistent-terminal-mirror.v1",
++		"actual producer schemas")?;
++	for document in [worker, launcher] {
++		require(document["execution_key"] == KEY && document["protocol_sha256"] == PROTOCOL,
++			"one original successful execution identity")?;
++		boolean(document, "passed", true)?;
++		boolean(document, "automatic_retry", false)?;
++		boolean(document, "NDU_quality_admission", false)?;
++		boolean(document, "production_admission", false)?;
++	}
++	boolean(worker, "scientific_completed", true)?;
++	boolean(completion, "passed", true)?;
++	boolean(completion, "functional_and_resource_passed", true)?;
++	boolean(completion, "terminal_mirror_passed", true)?;
++	boolean(mirror, "passed", true)?;
++	// The small mirror is not the archive; never inflate its preservation claim.
++	boolean(mirror, "full_native_archive_retained", false)?;
++	integer(launcher, "unique_fork_started", 1)?;
++	integer(launcher, "child_returncode", 0)?;
++	integer(launcher, "raw_wait_status", 0)?;
++	boolean(launcher, "actual_observed_CPU_within_30s", true)?;
++	boolean(launcher, "immutable_inputs_verified_after_terminal", true)?;
++	require(launcher["failure"].is_null() && launcher["stop_reason"].is_null()
++		&& !launcher.as_object().context("launcher object")?.contains_key("final_identity_error")
++		&& pin_matches(&launcher["worker_result"], &raw["worker"])
++		&& launcher["worker_counters"] == worker["counters"], "whole worker terminal")?;
++	let terminal = &docs["tool"]["terminal"];
++	integer(terminal, "exit_code", 0)?;
++	require(terminal.get("session_id").is_none(), "external process actually terminated")?;
++	let observed = unique(terminal["output"].as_str().context("original terminal stdout")?.as_bytes())?;
++	for name in ["completion_passed", "launch_result_passed", "terminal_mirror_passed"] {
++		boolean(&observed, name, true)?;
++	}
++	require(observed["completion_sha256"] == sha(&raw["completion"])
++		&& observed["completion_bytes"] == raw["completion"].len(), "external complete receipt identity")?;
++	for (name, role) in [("WORKER_RESULT.json", "worker"), ("CALL_RESULTS.json", "calls") ] {
++		require(pin_matches(one(&mirror["files"], "path", name)?, &raw[role]), "actual mirror link")?;
++	}
++	let files = completion["files"].as_array().context("complete execution inventory")?;
++	require(files.len() == 167, "complete original exec and claim inventory")?;
++	let mut total = 0u64;
++	let mut seen = BTreeSet::new();
++	for pin in files {
++		let root = pin["root"].as_str().context("inventory root")?;
++		let path = pin["path"].as_str().context("inventory path")?;
++		require(matches!(root, "execution" | "claim") && !path.starts_with('/')
++			&& !path.split('/').any(|x| x == ".." || x.is_empty())
++			&& seen.insert((root, path)), "closed unique relative inventory")?;
++		total = total.checked_add(pin["bytes"].as_u64().context("inventory byte count")?)
++			.context("inventory sum overflow")?;
++	}
++	integer(completion, "bytes_before_completion", total)?;
++	let reviewed = &docs["root_byte_review"];
++	boolean(reviewed, "passed", true)?;
++	integer(reviewed, "new_scientific_calls", 0)?;
++	integer(reviewed, "full_execution_and_claim_files", 167)?;
++	integer(reviewed, "all_complete_output_pairs_byte_equal", 24)?;
++	boolean(reviewed, "native_qualification_flags_all_zero", true)?;
++	require(reviewed["files"] == completion["files"]
++		&& pin_matches(&reviewed["completion"], &raw["completion"]), "independent complete byte-review link")?;
++	let archived = &docs["archive_byte_review"];
++	require(pin_matches(&archived["archive"], &raw["archive"]), "complete original archive identity")?;
++	integer(archived, "all_members_reread", 215)?;
++	integer(archived, "all_payload_hashes_verified", 214)?;
++	integer(archived, "complete_actual_files", 168)?;
++	integer(archived, "new_scientific_calls", 0)?;
++}
++
++fn check_graphs(raw: &BTreeMap<String, Vec<u8>>, docs: &BTreeMap<String, Value>) -> Result<()> {
++	let worker = &docs["worker"];
++	for (field, role) in [("calls", "calls"), ("graph_manifest", "graphs"),
++		("root_enclosure_results", "roots"), ("source_admission", "source_admission"),
++		("profile", "profile")] {
++		require(pin_matches(&worker[field], &raw[role]), "worker complete object links")?;
++	}
++	for name in ["all_row_inequalities_passed", "all_six_strict_negative_root_bounds",
++		"native_source_whole_DAG_NDU_production_flags_all_zero", "common_law_not_candidate_own",
++		"all_original_46686_and_fixed177_outcomes_unchanged"] { boolean(worker, name, true)?; }
++	for name in ["new_model_quality_improvement", "general_Fraction_directly_accepted_by_native",
++		"event_stream_poisoned"] { boolean(worker, name, false)?; }
++	integer(worker, "complete_native_graphs", 24)?;
++	integer(worker, "reference_graphs", 24)?;
++	integer(worker, "complete_native_rows", 12968)?;
++	integer(worker, "complete_native_edges", 6676)?;
++	integer(worker, "mathematically_refused_graphs", 0)?;
++	integer(worker, "new_Actor", 0)?;
++	integer(worker, "new_value_DP", 0)?;
++	require(worker["kernel_sha256"] == KERNEL, "qualified rawmass implementation")?;
++	let counters = &worker["counters"];
++	for (name, value) in [("target_call_intents",24), ("target_calls_returned",24),
++		("reference_intents",24), ("reference_returns",24), ("condition_pass_returns",24),
++		("root_finalization_intents",1), ("root_finalization_returns",1),
++		("fegetenv_call_intents",73), ("fegetenv_calls_returned",73),
++		("fesetenv_call_intents",24), ("fesetenv_calls_returned",24)] {
++		integer(counters, name, value)?;
++	}
++	for name in ["MCP_calls", "owner_publications", "new_model_candidates",
++		"model_Actor_DP_RN32_solver_training_calls", "source_generations", "top_level_emit_calls",
++		"scalar_helper_external_calls", "old_functional_gates_repeated", "pre_store_refusal_returns",
++		"mathematical_rejection_returns"] { integer(counters, name, 0)?; }
++	require(worker["source_function_entries"] == worker["source_function_returns"]
++		&& worker["source_function_entries"] == worker["source_function_entry_caps"],
++		"same original source-call closure")?;
++	let calls = docs["calls"].as_array().context("24 complete actual calls")?;
++	let graphs = docs["graphs"]["graphs"].as_array().context("24 fixed graph bindings")?;
++	require(calls.len() == 24 && graphs.len() == 24, "24 complete graph/call pairs")?;
++	let mut states = 0u64;
++	let mut edges = 0u64;
++	for (i, (call, graph)) in calls.iter().zip(graphs).enumerate() {
++		let (case, original_ordinal, n) = CASES[i / 8];
++		let law = if i % 8 < 4 { "independent" } else { "learned" };
++		let arm = if i % 4 < 2 { "reference_r3" } else { "native_final" };
++		let model = if i % 4 < 2 { R3 } else { R1 };
++		let mode = if i % 2 == 0 { "lower" } else { "upper" };
++		integer(call, "ordinal", i as u64)?;
++		integer(graph, "ordinal", i as u64)?;
++		require(call["name"] == graph["name"]
++			&& call["entry"] == "hia_bellman_rawmass_f64_potential_v1", "fixed actual graph identity")?;
++		for name in ["passed", "all_rows_passed", "complete_output_reference_equal", "complete_output_equal",
++			"readonly_inputs_unchanged", "inputs_physically_readonly", "canaries_unchanged",
++			"host_environment_restored", "mxcsr_preserved_and_original_restored",
++			"x87_control_word_preserved_and_restored", "source_binding_passed"] { boolean(call, name, true)?; }
++		for name in ["full_u64_return", "ABI_status_high32", "Core_status_low32"] { integer(call, name, 0)?; }
++		let shape = &graph["shape"];
++		require(shape["case_id"] == case && shape["law"] == law && shape["arm"] == arm
++			&& shape["mode"] == mode, "fixed policy/law/lower-upper order")?;
++		integer(shape, "case_ordinal", original_ordinal)?;
++		integer(shape, "states", n)?;
++		let summary = &call["bellman_summary"];
++		for (name, value) in [("DONE",1), ("states",n), ("attempted_rows",n),
++			("completed_rows",n), ("direction",if mode == "lower" {1} else {2}),
++			("magnitude_limbs",66), ("grid_shift",2148)] { integer(summary, name, value)?; }
++		for name in ["mathematically_refused_rows", "negative_numerators", "source_qualified",
++			"whole_DAG_qualified", "NDU_admitted", "production"] { integer(summary, name, 0)?; }
++		let e = shape["edges"].as_u64().context("graph edge count")?;
++		integer(summary, "edges", e)?;
++		states = states.checked_add(n).context("row sum overflow")?;
++		edges = edges.checked_add(e).context("edge sum overflow")?;
++		let commitments = &graph["binding"]["commitments"];
++		let policy = &one(commitments, "role", "policy")?["payload"];
++		let law_binding = &one(commitments, "role", "law")?["payload"];
++		require(policy["model_sha256"] == model && policy["arm"] == arm
++			&& law_binding["law"] == law && law_binding["case_id"] == case,
++			"whole model and common-law provenance")?;
++		boolean(law_binding, "common_not_candidate_own", true)?;
++		let output = &call["output"];
++		require(output["bytes"] == graph["expected_output"]["bytes"]
++			&& output["sha256"] == graph["expected_output"]["sha256"], "whole workspace reference identity")?;
++		let path = format!("worker/native_outputs/{i:02}.bin");
++		let pin = one(&docs["completion"]["files"], "path", &path)?;
++		require(pin["root"] == "execution" && pin["bytes"] == output["bytes"]
++			&& pin["sha256"] == output["sha256"], "complete collection contains each actual output")?;
++	}
++	require(states == 12968 && edges == 6676, "complete fixed real24 row/edge totals")?;
++}
++
++fn check_roots(docs: &BTreeMap<String, Value>) -> Result<Value> {
++	let bounds = docs["roots"]["fixed_root_bounds"].as_array().context("six strict loss bounds")?;
++	require(bounds.len() == 6, "six fixed common-law roots")?;
++	for (i, bound) in bounds.iter().enumerate() {
++		let case = CASES[i / 2].0;
++		let law = if i % 2 == 0 { "independent" } else { "learned" };
++		require(bound["case_id"] == case && bound["law"] == law, "fixed root and law")?;
++		integer(bound, "root", 0)?;
++		integer(bound, "grid_denominator_power_two", 45)?;
++		canonical_positive_integer(&bound["r3_lower_minus_r1_upper_grid"])?;
++		for name in ["strict_loss_enclosure", "root_comparison_evaluated",
++			"common_law_not_candidate_own", "interpretation_requires_all_source_and_lower_upper_row_gates"] {
++			boolean(bound, name, true)?;
++		}
++		boolean(bound, "new_model_quality_or_deployment_admission", false)?;
++		let wanted: Vec<u64> = (4*i as u64..4*i as u64+4).collect();
++		require(bound["required_graph_ordinals"] == serde_json::to_value(wanted)?,
++			"root bound depends on the same four checked graphs")?;
++	}
++	require(docs["root_byte_review"]["strict_negative_root_bounds"] == docs["roots"]["fixed_root_bounds"],
++		"independent root saved-byte review")?;
++	Ok(docs["roots"]["fixed_root_bounds"].clone())
++}
++
++fn prior_structure(owned: &OwnedSubject<'_>, raw: &BTreeMap<String, Vec<u8>>,
++	docs: &BTreeMap<String, Value>) -> Result<Value> {
++	let prior = &docs["prior_exact"];
++	let worker = &docs["prior_worker"];
++	let binding = &docs["prior_binding"];
++	require(worker["scientific_key"] == "wsp601614-q147-native-final-rn32-original46686-20261220-v1"
++		&& worker["candidate"] == binding["candidate"] && binding["candidate"]["sha256"] == R1,
++		"earlier structural result belongs to this full candidate")?;
++	integer(prior, "all_original_constraint_checks_including_radius", 46686)?;
++	boolean(prior, "passed", false)?;
++	boolean(prior, "original_parent_R4_pass", true)?;
++	boolean(worker, "exact_original46686_passed", false)?;
++	boolean(&docs["prior_domain"], "rounded_original_outer_box_passed", true)?;
++	let old = prior["old_failed_indices"].as_array().context("original old failure indices")?;
++	let new = prior["new_failed_indices"].as_array().context("original new failure indices")?;
++	require(old.len() == 23 && new.len() == 4, "prior 23/4 failures stay rejected")?;
++	for (name, role) in [("EXACT_ORIGINAL46686_RESULT.json", "prior_exact"),
++		("CANDIDATE_BINDING.json", "prior_binding"), ("PARAMETER_DOMAIN_DIAGNOSTICS.json", "prior_domain"),
++		("CANDIDATE_Q147_EXACT_LIFT.f64le", "prior_lifted_q")] {
++		require(pin_matches(one(&worker["retained_outputs"], "path", name)?, &raw[role]),
++			"earlier complete structural object links")?;
++	}
++	require(raw["prior_lifted_q"].as_slice() == &owned.complete_target_head[..147*8],
++		"original R1 stored Q words equal current owned complete head")?;
++	Ok(json!({"original46686_admitted":false, "old_failed_indices":old, "new_failed_indices":new,
++		"original_parent_R4_pass":true, "rounded_original_outer_box_passed":true,
++		"original_exact_result_sha256":sha(&raw["prior_exact"]),
++		"structural_and_value_rejections_are_separate":true,
++		"new_original46686_calls":0}))
++}
++
++/// Completed loss is Ok(gate_accepted=false); incomplete or conflicting bytes
++/// are Err. Both enter the existing owner's fixed-key inverse, with distinct
++/// journal evidence. This finite consumer has no positive quality-admission arm.
++pub async fn consume(contract_path: &str, contract_sha256: &str,
++	owned: OwnedSubject<'_>, roots: &[PathBuf]) -> Result<Value> {
++	require(valid_sha(contract_sha256) && contract_path.len() <= 4096
++		&& crate::mcp::weight_config::absolute_normal_path(contract_path), "contract identity/path")?;
++	let contract_raw = crate::mcp::rea_files::read_bounded(Path::new(contract_path), roots, MAX_CONTRACT).await?;
++	require(!contract_raw.is_empty() && sha(&contract_raw) == contract_sha256, "whole contract identity")?;
++	let contract: Contract = serde_json::from_value(unique(&contract_raw)?)?;
++	check_owner(&contract, &owned)?;
++	let frozen: FrozenPins = serde_json::from_value(unique(include_bytes!("weight_saved_rawmass_value_pins.json"))?)?;
++	let wanted: BTreeSet<_> = ROLES.iter().copied().collect();
++	require(frozen.schema == "hepta.weight.saved-rawmass-root-loss-pins.real24.v1"
++		&& frozen.files.keys().map(String::as_str).collect::<BTreeSet<_>>() == wanted
++		&& contract.files.keys().map(String::as_str).collect::<BTreeSet<_>>() == wanted,
++		"closed compiled and supplied role sets")?;
++	let total = frozen.files.values().try_fold(0u64, |n, pin|
++		n.checked_add(pin.bytes).context("evidence sum overflow"))?;
++	require(total <= MAX_TOTAL, "total saved-evidence byte cap")?;
++	let mut raw = BTreeMap::new();
++	let mut docs = BTreeMap::new();
++	for role in ROLES {
++		let bytes = read_pin(&contract.files[*role], &frozen.files[*role], roots).await?;
++		if !matches!(*role, "archive" | "prior_lifted_q") { docs.insert((*role).to_owned(), unique(&bytes)?); }
++		raw.insert((*role).to_owned(), bytes);
++	}
++	require(sha(&raw["protocol"]) == PROTOCOL, "original real24 producer protocol")?;
++	check_terminal(&raw, &docs)?;
++	check_graphs(&raw, &docs)?;
++	let bounds = check_roots(&docs)?;
++	let prior = prior_structure(&owned, &raw, &docs)?;
++	for role in ROLES {
++		require(read_pin(&contract.files[*role], &frozen.files[*role], roots).await? == raw[*role],
++			"all saved bytes unchanged at return")?;
++	}
++	require(crate::mcp::rea_files::read_bounded(Path::new(contract_path), roots, MAX_CONTRACT).await?
++		== contract_raw, "contract unchanged at return")?;
++	Ok(json!({
++		"schema":"hepta.weight.saved-rawmass-root-loss-decision.real24.v1",
++		"gate_accepted":false, "completed_saved_value_evidence":true,
++		"value_rejection":true, "reason":"six_strict_common_law_root_losses",
++		"artifact_id":owned.artifact_id, "owner_binding":owned.binding,
++		"gate_contract_sha256":contract_sha256, "scientific_key":KEY,
++		"original_protocol_sha256":PROTOCOL, "original_worker_sha256":sha(&raw["worker"]),
++		"original_complete_archive_sha256":sha(&raw["archive"]),
++		"compiled_evidence_pins":frozen.files, "complete_saved_evidence_bytes":total,
++		"input_readback_complete":true, "strict_negative_root_bounds":bounds,
++		"bound_direction":"V_R1(root)-V_R3(root) <= -positive_integer * 2^-45 < 0",
++		"common_laws_not_candidate_own":true, "worlds":3, "native_graphs_previously_completed":24,
++		"previous_original46686":prior, "requires_original_owner_inverse":true,
++		"same_uid_writer_authentication_claimed":false,
++		"archive_members_redecoded_in_consumer":false,
++		"fresh_native_or_reference_value_validation":false,
++		"new_native_value_calls":0, "new_DP_Actor_model_training_or_rounding_calls":0,
++		"model_quality_admitted":false, "NDU_quality_admitted":false,
++		"entire177_world_claim":false, "production_eligible":false,
++		"source_modified":false, "incumbent_pointer_modified":false
++	}))
++}
+--- /dev/null
++++ b/src/mcp/weight_saved_rawmass_value_pins.json
+@@ -0,0 +1,89 @@
++{
++  "files": {
++    "archive": {
++      "bytes": 1518404,
++      "sha256": "2aa5e5bfbda87a63ce0d294570988966cd883d286f83c4a2cdcbda9df3f8b53e"
++    },
++    "archive_byte_review": {
++      "bytes": 467,
++      "sha256": "6ecb800d99794c68803491c2bf65dbb7caf0cbba6e458616f0ea8e60d439e7f4"
++    },
++    "calls": {
++      "bytes": 51112,
++      "sha256": "fc2d6d5639951baea36a44844735cc4f7b15064b8b99c73ec81efeb21f8e9050"
++    },
++    "completion": {
++      "bytes": 25207,
++      "sha256": "c7494fcdbd75a341505ebf17dc972781adcb749f521879bf702a3195496cd948"
++    },
++    "graphs": {
++      "bytes": 132934,
++      "sha256": "ff1888e7cfaca9af37df1aa0e55a40e76ded99cae768ba3041d5492340655cf0"
++    },
++    "launcher": {
++      "bytes": 4080,
++      "sha256": "17a7be03ede9bb77b1756046f4e3b5b3396864675b58e763052b6be6bb73b280"
++    },
++    "mirror": {
++      "bytes": 488,
++      "sha256": "7980ace546621cc5f7305bd08959475f446c6b6c41e67a7b251e7396d1262aec"
++    },
++    "prior_binding": {
++      "bytes": 612,
++      "sha256": "74be97a2a196192f1eb4f2788f636a189432aec351abc26cefbebf559b8d4be1"
++    },
++    "prior_domain": {
++      "bytes": 697,
++      "sha256": "d722cad46944cf7cad1fadd91bca18e3f2de6a561a3e3717ae49582350e49368"
++    },
++    "prior_exact": {
++      "bytes": 1124,
++      "sha256": "9009d50cb77ced0ff6e8d06b2703de3e8e3e2a5d5b20a59e92f088570e524d3e"
++    },
++    "prior_lifted_q": {
++      "bytes": 1176,
++      "sha256": "1fbf0511ac833a858d3cd62cf0dd04e75455ff20fd5bce154d19f046e238a201"
++    },
++    "prior_worker": {
++      "bytes": 6125,
++      "sha256": "c78308965ab4cfa850109a1a94203e54dfcb0581a44044381a238934412089f9"
++    },
++    "profile": {
++      "bytes": 1596,
++      "sha256": "f9fb4346cab55b0775a521fdbc06a58ed4675ab828c3ff0ffaffca9591510946"
++    },
++    "protocol": {
++      "bytes": 16860,
++      "sha256": "71498b1dc374b6bbd76448fbd36d9f8180ca5a8e6ff437fd475215565ecdd5ee"
++    },
++    "request": {
++      "bytes": 1531,
++      "sha256": "7b3d3261f8a87da5cbe522a191d29fe6ec9186b0e97de56b6648ea98f47ab66e"
++    },
++    "root_admission": {
++      "bytes": 2734,
++      "sha256": "b515a1801f78fefe779c20ad360411622b2e9ee2ac46f8eb1b833a4eed20648c"
++    },
++    "root_byte_review": {
++      "bytes": 35705,
++      "sha256": "22992c7274811ef71a432dae7e941422fa4b445d72133167b08d039ef500f88d"
++    },
++    "roots": {
++      "bytes": 2397,
++      "sha256": "1468e5ebd4d9c62f5cdb892e8f4af22316169aefbd9c7eacc22b2018f786b980"
++    },
++    "source_admission": {
++      "bytes": 13181,
++      "sha256": "b943c80e4c5b1597b7ab48a73b065cb8186dccaaad3f707a526da4552118fc54"
++    },
++    "tool": {
++      "bytes": 644,
++      "sha256": "63e76238224864c3b2f48c9705d5154ff7a7c25ee7357f0a69bbbaf1b67a0b33"
++    },
++    "worker": {
++      "bytes": 7071,
++      "sha256": "4f541590870c955a22c61d1917f9c63e22a763828ce6e63656166f5c403a4c0d"
++    }
++  },
++  "schema": "hepta.weight.saved-rawmass-root-loss-pins.real24.v1"
++}
+--- /dev/null
++++ b/src/mcp/weight_saved_value_transaction.rs
+@@ -0,0 +1,146 @@
++// Copyright 2026 Muvon Un Limited
++// Copyright 2026 TrillionniumFoundation
++// SPDX-License-Identifier: Apache-2.0
++//! SOURCE-ONLY fixed research transaction: R3 -> saved R1 -> value gate -> inverse.
++//! One retained owner task spans both stages. All native calls and replay barriers
++//! remain in the original operate/validate_owned/restore_owned implementations.
++//! The inverse creates another immutable artifact; no live pointer is installed.
++
++use super::*;
++
++#[derive(Clone, Debug, Deserialize, Serialize)]
++#[serde(deny_unknown_fields)]
++pub struct TransactionRequest {
++	pub request_id: String,
++	pub patch: PatchRequest,
++	pub value_contract_path: String,
++	pub value_contract_sha256: String,
++}
++
++pub(super) fn child_key(request_id: &str, phase: &str) -> String {
++	digest(format!("gzip-f64-real24-transaction:{phase}:{request_id}").as_bytes())
++}
++
++pub(super) async fn execute(
++	p: TransactionRequest,
++	roots: &[PathBuf],
++	state: &Path,
++	kernel: &InstalledKernel,
++) -> Result<Value> {
++	if !super::super::super::weight_config::valid_sha256(&p.request_id)
++		|| !super::super::super::weight_config::valid_sha256(&p.value_contract_sha256)
++		|| !super::super::super::weight_config::absolute_normal_path(&p.value_contract_path)
++		|| p.value_contract_path.len() > 4096
++		|| p.patch.request_id != child_key(&p.request_id, "forward")
++		|| p.patch.expected_source_sha256
++			!= "90bfccc4a25c7facf56fa960f6cd613ee994602a7ed7cc97b3e9ec8ea80b1aff"
++		|| p.patch.expected_target_sha256
++			!= "fcfcab250494f24bdbf63d086aa6b8246ac35e13f4978cfb432eb033feb29348"
++		|| p.patch.problem_sha256
++			!= "f5bc58a5959ea82b20a766c6ed68a58dd047f029dec7a9feb65ee863a8799cef"
++	{
++		bail!("real24 research transaction requires the original fixed models and distinct stable child keys");
++	}
++	validate_request(&p.patch)?;
++	let root = store_root(state).await?;
++	let binding = json!({
++		"schema":"hepta.weight.gzip-f64-real24-transaction-request.v1",
++		"request":p, "roots":roots, "state":state,
++		"owner":owner_identity(state,kernel)?, "implementation":implementation(),
++		"kernel":kernel.identity()
++	});
++	let request_digest = digest(&serde_json::to_vec(&binding)?);
++	let journal = {
++		let _lock = lock_store(&root).await?;
++		let journal = cohort::journal_directory(state, &p.request_id).await?;
++		put_json(&journal, "request.json", &binding).await?;
++		journal
++	};
++	// Re-entering operate uses its durable original outcome. An intent without a
++	// return is UNKNOWN and cannot turn into a repeated native call here.
++	let forward = operate(
++		Operation {
++			request: p.patch.clone(),
++			parent_artifact_id: None,
++			generation: 0,
++			direction: 0,
++			original_r3_sha256: p.patch.expected_source_sha256.clone(),
++		},
++		roots, state, kernel, None,
++	).await?;
++	let artifact_id = forward["subject"]["artifact_id"]
++		.as_str().context("completed forward artifact id")?.to_owned();
++	{
++		let _lock = lock_store(&root).await?;
++		put_json(&journal, "forward.subject.json", &json!({
++			"request_digest":request_digest, "subject":forward["subject"]
++		})).await?;
++	}
++	let validation_key = child_key(&p.request_id, "value-validation");
++	let validated = validate_owned(
++		ValidateRequest {
++			request_id: validation_key.clone(),
++			artifact_id: artifact_id.clone(),
++			gate: AcceptanceGate::SavedRawMassRootLoss {
++				contract_path: p.value_contract_path.clone(),
++				contract_sha256: p.value_contract_sha256.clone(),
++			},
++		},
++		roots, state, kernel,
++	).await?;
++	let outcome = &validated["outcome"];
++	if outcome["accepted_research_evidence"] != false
++		|| outcome["recovery_complete"] != true
++		|| outcome["gate"]["passed"] != false
++	{
++		bail!("fixed real24 loss transaction cannot complete without a rejected gate and inverse");
++	}
++	let restored_id = outcome["restored_artifact_id"]
++		.as_str().context("value rejection has no restored artifact")?;
++	let _lock = lock_store(&root).await?;
++	let (original_forward, _) = read_artifact(&root, &artifact_id).await?;
++	let (inverse, restored_bytes) = read_artifact(&root, restored_id).await?;
++	let exact_original = codec::decode_hex(&original_forward.source_gzip_hex, codec::MAX_GZIP_BYTES)?;
++	if restored_bytes != exact_original
++		|| inverse.operation.parent_artifact_id.as_deref() != Some(artifact_id.as_str())
++		|| inverse.operation.generation != 1 || inverse.operation.direction != 1
++		|| inverse.operation.request.expected_target_sha256 != p.patch.expected_source_sha256
++		|| inverse.operation.request.expected_target_head_sha256 != p.patch.expected_source_head_sha256
++		|| inverse.owner_sha256 != original_forward.owner_sha256
++		|| inverse.implementation_sha256 != original_forward.implementation_sha256
++		|| inverse.kernel != original_forward.kernel
++	{
++		bail!("real24 inverse did not restore the complete original gzip under the same owner lineage");
++	}
++	let completed_value = outcome["gate"]["evidence"]["completed_saved_value_evidence"] == true
++		&& outcome["gate"]["evidence"]["value_rejection"] == true;
++	let result = json!({
++		"schema":"hepta.weight.gzip-f64-real24-transaction-outcome.v1",
++		"request_digest":request_digest, "transaction_request_id":p.request_id,
++		"forward_request_id":p.patch.request_id, "validation_request_id":validation_key,
++		"forward_subject":forward["subject"], "validation_outcome":outcome,
++		"saved_value_status":if completed_value {"KNOWN_STRICT_COMMON_LAW_ROOT_LOSS"}
++			else {"UNKNOWN_OR_INVALID_SAVED_EVIDENCE"},
++		"complete_original_gzip_restored":true, "source_gzip_sha256":digest(&restored_bytes),
++		"restored_artifact_id":restored_id, "failed_candidate_preserved":true,
++		"native_forward_source_generation":0, "native_inverse_source_generation":1,
++		"one_retained_owner_transaction":true, "new_native_value_calls":0,
++		"new_Actor_DP_training_or_candidate_selection_calls":0,
++		"source_modified":false, "incumbent_pointer_modified":false,
++		"model_quality_admitted":false, "NDU_quality_admitted":false,
++		"production_eligible":false
++	});
++	// All fields above are stable on reconciliation. Invocation-specific call
++	// counts stay outside this record, so a completed replay cannot rewrite it.
++	let calls = forward["actual_native_patch_calls_this_invocation"].as_u64()
++		.context("forward actual native call count")?
++		.checked_add(validated["actual_native_patch_calls_this_invocation"].as_u64()
++			.context("inverse actual native call count")?)
++		.context("actual native count overflow")?;
++	if calls > 2 {
++		bail!("research transaction exceeded one forward plus one inverse");
++	}
++	put_json(&journal, "outcome.json", &result).await?;
++	Ok(json!({"outcome":result, "actual_native_patch_calls_this_invocation":calls,
++		"journal_path":journal, "value_evidence_replayed_numerically":false}))
++}
