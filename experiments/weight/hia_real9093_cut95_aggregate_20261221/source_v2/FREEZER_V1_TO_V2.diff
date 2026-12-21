@@ -1,0 +1,72 @@
+--- v1/freeze_preparation.py
++++ v2/freeze_preparation.py
+@@ -12,9 +12,9 @@
+ H=Path('/workspace/scratch/601614ff46a5/hia_v57_recovery')
+ Q=Path('/workspace/scratch/601614ff46a5/hia_midagg_qualification_reuse_v2')
+ ALL=Path('/tmp/wsp601614-midagg-real9093-recovery-20261221-v1/all147_original')
+-KEY='wsp601614-real9093-cut95-aggregate-retained-projection-20261221-v1'
+-OUT=Path('/tmp/wsp601614-real9093-cut95-aggregate-execution-20261221-v1')
+-CLAIM=BASE/'CLAIM_V1'
++KEY='wsp601614-real9093-cut95-aggregate-retained-projection-20261221-v2'
++OUT=Path('/tmp/wsp601614-real9093-cut95-aggregate-execution-20261221-v2')
++CLAIM=BASE/'CLAIM_V2'
+ def sha(b):return hashlib.sha256(b).hexdigest()
+ def readj(p):return json.loads(Path(p).read_bytes(),parse_float=str)
+ def write(p,value):
+@@ -47,6 +47,7 @@
+         dataset[name]=pin(ALL/original['path'][len(old_prefix):],'all147_data',original)
+     subject={'parent_sha256':'563ac58c18ffc34e9f5914ec3ad02fa324622e734f8fb55efc266d69ed748a86',
+              'geometry_sha256':'e7165d353240dde045c6a2c7b6130fa15029bbab5b336b0b55480fdedb3306be',
++             'original_family_report_sha256':'5ee65e47f1c4182ad38052b3bec9ced1601a1e4d0a9cf8aab0ac37b48c0356ce',
+              'states':319,'active_coordinates':[i for i in range(98) if i not in (25,29,78)],
+              'prior_geometric_empty_families':52,'legal_inner_outer_masks':'original complete saved bytes',
+              'current_candidate_selected':False}
+@@ -79,6 +80,36 @@
+         path=BASE/'recovery'/name;os.chmod(path,0o600);pin(path,'metadata_preparation')
+     for path in [BASE/'METHOD_FOR_REVIEW_ZH.md',BASE/'REUSED_SOURCE_MAP.json']:
+         os.chmod(path,0o600);pin(path,'method_or_source_map')
++    # Bind the unchanged completed V1 failure and the original identity semantics.
++    previous_base=BASE.with_name('hia_midagg_real9093_preparation_v1')
++    previous_actual=Path('/tmp/wsp601614-real9093-cut95-aggregate-execution-20261221-v1')
++    previous={}
++    previous_paths={
++      'protocol':previous_base/'source/PROTOCOL_FROZEN.json',
++      'request':previous_base/'source/REQUEST_FROZEN.json',
++      'result':previous_actual/'worker/RESULT.json',
++      'launch':previous_actual/'LAUNCH_RESULT.json',
++      'completion':previous_actual/'COMPLETION.json',
++      'manifest':previous_actual/'ACTUAL_FILE_MANIFEST.json',
++      'claim':previous_base/'CLAIM_V1/CLAIM.json',
++      'claim_terminal':previous_base/'CLAIM_V1/TERMINAL.json',
++      'root_tool':Path('/workspace/scratch/601614ff46a5/wsp_root_v63/HIA_Real9093_Cut95_Aggregate_Tool_Originals.json'),
++      'root_admission':Path('/workspace/scratch/601614ff46a5/wsp_root_v63/HIA_Real9093_Cut95_Aggregate_Root_Admission.json'),
++      'retention':previous_base/'failure_v1_closeout/LIBRARY_RETENTION.json',
++      'byte_review':previous_base/'failure_v1_closeout/FAILED_PREFIX_BYTE_REVIEW.json',
++      'identity_metadata_audit':previous_base/'failure_v1_closeout/IDENTITY_SCHEMA_AFTER_ONLY_AUDIT.json'}
++    for name,path in previous_paths.items():
++        previous[name]=pin(path,'previous_failed_attempt',private=stat.S_IMODE(path.stat().st_mode)==0o600)
++    for name in ('shared147_inverse.py','planning_contracts.py','family_metadata.py'):
++        pin(ALL/'preparation/source'/name,'original_identity_semantics_source')
++    for name in ('V1_TO_V2_SOURCE_IDENTITY_FIX.diff','SOURCE_BYTE_COMPARISON.json','FREEZER_V1_TO_V2.diff'):
++        pin(BASE/name,'minimal_identity_fix')
++    prior_result=readj(previous_paths['result']);prior_launch=readj(previous_paths['launch'])
++    assert prior_result['passed'] is False and prior_result['error']=="ValueError('original result scope/identity')"
++    assert prior_launch['child_returncode']==1 and prior_launch['full_collection'] is True
++    assert prior_launch['unknown_execution_prefix'] is False and prior_launch['cleanup_actions']==[]
++    for name in ('ELF_load_intents','ELF_load_returns','target_intents','target_returns','reference_calls'):
++        assert prior_result['counters'][name]==0
+     for original in qp['inputs']:
+         if original['role']=='platform':pin(original['path'],'platform',original,False)
+     host={k:v for k,v in qp['host'].items() if k!='linker'}
+@@ -102,6 +133,11 @@
+       'all_input_bytes':sum(x['bytes'] for x in pins),'dataset_roles':dataset,'projection_roles':projection,
+       'qualification_roles':qualification,'elf':elf,'global_result':global_result,'all147_outer_tool':all_tool,
+       'all147_physical_manifest':physical,'range_census':census,'subject':subject,
++      'previous_failed_attempt':previous,'previous_attempt_cost':{
++        'aggregate_CPU_seconds':prior_launch['aggregate_CPU_seconds'],
++        'parent_CPU_seconds':prior_launch['parent_elapsed_CPU_seconds'],
++        'wait4_CPU_seconds':prior_launch['wait4_usage']['CPU_seconds'],
++        'must_preserve_separately_and_report_cumulative':True},
+       'prior_projection_protocol_sha256':'de5f7bb3eb22d6966c2f69ee7fdb28b9f3721707c4c6bd41dd7b70a062fbe4d9',
+       'pinned_platform_modules':[x for x in qp['pinned_platform_modules'] if x not in ('decimal','fractions','_decimal')]+['dataclasses','json','json.decoder','json.encoder','json.scanner'],
+       'worker_output_cap':24<<20,'whole_output_cap':32<<20,'worker_file_limits':limits,

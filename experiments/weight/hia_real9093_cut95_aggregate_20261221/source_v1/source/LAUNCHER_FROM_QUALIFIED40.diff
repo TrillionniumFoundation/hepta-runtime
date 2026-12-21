@@ -1,0 +1,71 @@
+--- qualified40/launch_once.py
++++ real9093/launch_once.py
+@@ -1,4 +1,4 @@
+-"""Create-only ordinary supervisor for one fixed40 retained-ELF functional qualification.
++"""Create-only ordinary supervisor for one real9093 cut+95 aggregate retained-ELF qualification.
+ No retry, no old qualification, no deliberate failure or crash test. Descendant
+ cleanup exists only for the frozen resource envelope and is independently reported.
+ """
+@@ -19,7 +19,7 @@
+ from io_support import need, read_file, read_pin, decode, digest, encoded
+ from closure_binding import KEY, check_inputs
+ from process_supervision import sample_tree, kill_tree, rusage_dict
+-from saved_frame_check import check as saved_check
++from saved_actual_check import check as saved_check
+ 
+ START_CPU=0  # all parent CPU since process creation, including imports
+ START_WALL=time.monotonic()
+@@ -126,8 +126,6 @@
+         need(free.f_bavail*free.f_frsize>=64<<20 and
+              durable_free.f_bavail*durable_free.f_frsize>=1<<20,"unaltered output/claim free-space gates")
+         checked_before=check_inputs(p)
+-        need(len([x for x in p["inputs"] if x["role"]=="compiler"])==99,
+-             "retained compiler99 provenance only; not imported or executed")
+         request_raw=read_file(ROOT/"REQUEST_FROZEN.json",65536,private=True)
+         request=decode(request_raw)
+         argv=[p["host"]["timeout"],"--signal=KILL","55s",p["host"]["python"],"-I","-S","-B",
+@@ -136,7 +134,7 @@
+              request["protocol_sha256"]==protocol_sha,"unique exact requested argv")
+         retention_raw=read_file(ROOT/"PREPARATION_LIBRARY_RETENTION.json",65536,private=True)
+         retention=decode(retention_raw)
+-        need(retention.get("schema")=="hepta.midagg40.preparation-retention.v1" and
++        need(retention.get("schema")=="hepta.midagg-real9093.preparation-retention.v1" and
+              retention.get("status")=="succeeded" and retention.get("current_version_number")==0 and
+              retention.get("protocol_sha256")==protocol_sha and
+              type(retention.get("library_file_id")) is str and
+@@ -156,7 +154,7 @@
+         import io as bytes_io
+         import zipfile
+         with zipfile.ZipFile(bytes_io.BytesIO(archive_raw)) as z:
+-            member="driver/PROTOCOL_FROZEN.json"
++            member="source/PROTOCOL_FROZEN.json"
+             info=z.getinfo(member)
+             need(info.file_size==len(raw) and z.read(member)==raw,
+                  "retained package contains exact frozen protocol")
+@@ -176,7 +174,7 @@
+         resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+         stdout_fd=os.open(out/"worker.stdout",os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+         stderr_fd=os.open(out/"worker.stderr",os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+-        child_argv=[p["host"]["python"],"-I","-S","-B",str(ROOT/"qualify_midpoint_aggregate.py"),
++        child_argv=[p["host"]["python"],"-I","-S","-B",str(ROOT/"run_real_midagg.py"),
+                     str(ROOT/"PROTOCOL_FROZEN.json"),protocol_sha,str(out/"worker")]
+         environment={"PATH":"/usr/bin:/bin","LANG":"C","LC_ALL":"C",
+                      "PYTHONDONTWRITEBYTECODE":"1","TZ":"UTC"}
+@@ -296,7 +294,7 @@
+                 acceptance and acceptance.get("passed") and immutable_after and
+                 collection.get("complete_readback") and cpu_total is not None and cpu_total<=30 and
+                 wall is not None and wall<=45 and not cleanup)
+-    result={"schema":"hepta.midpoint-aggregate.launch-result.v2","key":KEY,
++    result={"schema":"hepta.real9093-cut95aggregate.launch-result.v1","key":KEY,
+             "protocol_sha256":protocol_sha,"passed":passed,"forks":int(pid is not None),
+             "pid":pid,"raw_wait_status":status,
+             "child_returncode":None if status is None else os.waitstatus_to_exitcode(status),
+@@ -314,7 +312,7 @@
+             "full_collection":collection.get("complete_readback",False),
+             "resource_scope":{"CPU":"30 soft/31 hard per process; sampled parent+descendants<=30 and final parent+wait4<=30",
+               "AS":"1GiB per process; no aggregate cgroup assertion",
+-              "FSIZE":"child4MiB per file, parent32MiB per file; worker total8MiB; entire retained output32MiB",
++              "FSIZE":"child4MiB per file, parent32MiB per file; worker total24MiB; entire retained output32MiB",
+               "wall":"child ordinary40s alarm; parent45s child watchdog; outer55s timeout; after-only collection included in observed launcher wall",
+               "linker":"zero new commands; one retained prior version/link record only"},
+             "full_planner_qualified":False,"live_MCP_supported":False,"quality_admission":False,

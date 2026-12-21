@@ -1,0 +1,35 @@
+--- v1/source/closure_binding.py
++++ v2/source/closure_binding.py
+@@ -5,7 +5,7 @@
+ import resource
+ import sys
+ from io_support import need,read_pin
+-KEY='wsp601614-real9093-cut95-aggregate-retained-projection-20261221-v1'
++KEY='wsp601614-real9093-cut95-aggregate-retained-projection-20261221-v2'
+ def check_inputs(p):
+     rows=[]
+     for x in p['inputs']:
+--- v1/source/real_inputs.py
++++ v2/source/real_inputs.py
+@@ -9,6 +9,7 @@
+ import struct
+ from io_support import need, read_pin, decode, digest
+ from retained_dataset import bind_retained_dataset
++from saved_projection_adapter import FAMILY_SHA
+ 
+ STATES=319; CUTS=9093; FAMILIES=95; TOTAL=9188
+ NONE=(1<<64)-1; MAG=(1<<63)-1; LIMIT=(1023+508)<<52
+@@ -136,9 +137,12 @@
+         need(len(self.cuts)==9093 and self.counters['product_cut_inputs']==8901 and
+              self.counters['bias_cut_inputs']==192 and self.counters['constant_illegal_records']==21212,
+              'all30305 actual records with exact fixed branch counts')
++        need(self.geometry.sha256==p['subject']['geometry_sha256'] and
++             p['subject']['original_family_report_sha256']==FAMILY_SHA,
++             'separate geometry file and original family report identities')
+         global_result=decode(read_pin(p['global_result']))
+         need(global_result['parent_sha256']==p['subject']['parent_sha256'] and
+-             global_result['geometry_sha256']==self.geometry.sha256 and
++             global_result['geometry_sha256']==p['subject']['original_family_report_sha256'] and
+              global_result['status']=='CONDITIONAL_MATHEMATICAL_CORE_COMPLETE' and
+              global_result['new_parameter_or_checkpoint_selected'] is False and
+              global_result['value_or_ndu_optimum_claimed'] is False,'original result scope/identity')
