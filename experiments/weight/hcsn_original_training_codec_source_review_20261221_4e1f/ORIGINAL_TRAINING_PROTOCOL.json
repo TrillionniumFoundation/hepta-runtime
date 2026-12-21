@@ -1,0 +1,48 @@
+{
+  "schema": "hcsn.fast-age-trainability.v1",
+  "seeds": [
+    271,
+    577,
+    911
+  ],
+  "arms": [
+    "qvi",
+    "qvi_anchored",
+    "memory",
+    "frozen",
+    "mlp"
+  ],
+  "epochs": 20,
+  "batch": 256,
+  "learning_rate": 0.02,
+  "fit_rows": 5999,
+  "dev_rows": 1495,
+  "split_seed": 20261208851,
+  "official_test_loaded": false,
+  "selection": "Smallest dev cross entropy at epochs 0,5,10,15,20; earliest tie",
+  "coordinate_arm": "Same initial QVI function; fixed training-only feature scale >=1e-4 and dynamic label-free spatial-zero anchor; true anchor gradients",
+  "comparisons": "Same data/epochs/optimizer; device choice measured before fit; not equal wall-time or writer-disjoint evaluation",
+  "task_clock": "8 arc-length-resampled positions, 10 internal numerical ticks each, not physical sensor time",
+  "runtime": {
+    "python": "3.13.16",
+    "torch": "2.14.1+cu130",
+    "cuda": "13.0",
+    "gpu": "Tesla T4",
+    "cpu": "x86_64",
+    "threads": 1,
+    "cublas_workspace": ":4096:8"
+  },
+  "sources": {
+    "profile_gpu.py": "b2a00f13bdb4b589e744c7d45fef9893f3bf02ba2fbbe37bc92539daa96a1cbd",
+    "train_validation.py": "69641247c449e522f3957e95eebf031d7283a426a234ecf15eedbc48cf7b3aaa",
+    "check_training_coordinates.py": "f819f04f81539580b945cdb8c345c7fb61d06d4c83e91b45372c3966ab450edc",
+    "neuron_fast.py": "acbfa63df90ca2e8b88557a979b90b1d6262d3bda70d30abbdab70c0014617a2",
+    "qualify_cloud.py": "887ea8fb876972149baf28d2faaa66f501d1a9aec900b1aae34e3ffb810e6d38",
+    "qualify.py": "14f8dfa481cffb0c41c3cec9183979f47fcd6ddffc280214b6f92a2f5c7244cc",
+    "upstream/numpy_oracle.py": "57dbe6a76220da09e29e55ca53a071c67cd9d25bff9e0ea447449e6475ede199",
+    "upstream/neuron.py": "fb9560c4d7d194a40c99e6728cd5a2f4c9161174c3db0b24dc0d76c30d8ac13c",
+    "results/split.npz": "ebfc06efe1a440a93699e851fe9a31801e87290337905a02ad7781ef06732e20",
+    "data/pendigits_train_only.npz": "f2fa113df27bcb7b79f8131e0477b7560b5d44c6788aeccd9bbe92bcb9e47160"
+  },
+  "segment_seed": 271
+}
