@@ -439,11 +439,13 @@ class OriginalCgroup:
             error = errors["events_read"]
             if not isinstance(error, OSError):
                 raise error
-            # The v4 success conditions are deliberately unchanged. Capturing
-            # a missing path or ENODEV does not make either condition pass.
+            # kernfs may retain the held file dentry's original path after its
+            # parent directory was removed. Both descriptors must still have
+            # their bound identities; ENODEV alone is not removal evidence.
             require(error.errno == errno.ENODEV, "original events unavailable without kernel removal")
             require(directory["link"] == self.initial["directory"]["link"] + " (deleted)"
-                    and stream["link"] == self.initial["events_fd"]["link"] + " (deleted)",
+                    and stream["link"] in (self.initial["events_fd"]["link"],
+                                           self.initial["events_fd"]["link"] + " (deleted)"),
                     "original cgroup removal is not bound to both live-opened descriptors")
             if snapshot["path_reopen"]["opened"]:
                 if "path_close" in errors:

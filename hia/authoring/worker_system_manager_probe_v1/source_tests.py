@@ -403,24 +403,52 @@ class ComponentSourceTests(unittest.TestCase):
                         pinned.observe_terminal()
                 close.assert_called_once_with(43)
 
-    def test_removed_original_requires_two_kernel_deleted_descriptors_not_fabricated_zero(self):
-        pinned = pinned_fixture()
-        identities = [dict(pinned.initial[key], link=pinned.initial[key]["link"] + " (deleted)")
-                      for key in ("directory", "events_fd")]
-        with mock.patch.object(probe, "fd_identity", side_effect=identities), \
-                mock.patch.object(probe, "read_events", side_effect=OSError(errno.ENODEV, "removed")), \
-                mock.patch.object(probe, "open_cgroup", side_effect=FileNotFoundError(errno.ENOENT, "removed")):
-            observed = pinned.observe_terminal()
-        self.assertEqual(observed["state"], "removed_original_kernel_object")
-        self.assertEqual(observed["events_read_errno"], errno.ENODEV)
-        self.assertNotIn("events", observed)
-        self.assertNotIn("populated", observed)
+    def test_removed_original_accepts_both_bound_file_spellings_without_fabricated_zero(self):
+        # 35b2 recorded the empty suffix on the held events FD. Its directory
+        # FD was deleted; the old both-deleted spelling remains supported too.
+        for events_suffix in ("", " (deleted)"):
+            pinned = pinned_fixture()
+            identities = [dict(pinned.initial["directory"], link=pinned.initial["directory"]["link"] + " (deleted)"),
+                          dict(pinned.initial["events_fd"], link=pinned.initial["events_fd"]["link"] + events_suffix)]
+            snapshots = []
+            with self.subTest(events_suffix=events_suffix), \
+                    mock.patch.object(probe, "fd_identity", side_effect=identities), \
+                    mock.patch.object(probe, "read_events", side_effect=OSError(errno.ENODEV, "removed")), \
+                    mock.patch.object(probe, "open_cgroup", side_effect=FileNotFoundError(errno.ENOENT, "removed")):
+                observed = pinned.observe_terminal(record=snapshots.append)
+            self.assertEqual(observed["state"], "removed_original_kernel_object")
+            self.assertEqual(observed["events_read_errno"], errno.ENODEV)
+            self.assertEqual(observed["original_path_errno"], errno.ENOENT)
+            self.assertEqual(snapshots[0]["events_fd"], identities[1])
+            self.assertEqual(observed["events_fd"], identities[1])
+            self.assertNotIn("events", observed)
+            self.assertNotIn("populated", observed)
+
+    def test_file_only_inactivation_refuses_a_retained_parent_directory(self):
+        for events_suffix in ("", " (deleted)"):
+            pinned = pinned_fixture()
+            identities = [pinned.initial["directory"],
+                          dict(pinned.initial["events_fd"], link=pinned.initial["events_fd"]["link"] + events_suffix)]
+            with self.subTest(events_suffix=events_suffix), \
+                    mock.patch.object(probe, "fd_identity", side_effect=identities), \
+                    mock.patch.object(probe, "read_events", side_effect=OSError(errno.ENODEV, "file inactive")), \
+                    mock.patch.object(probe, "open_cgroup", return_value=43), \
+                    mock.patch.object(probe.os, "fstat", return_value=types.SimpleNamespace(st_dev=31, st_ino=6880)), \
+                    mock.patch.object(probe.os, "close") as close:
+                with self.assertRaisesRegex(probe.Refusal, "not bound to both live-opened"):
+                    pinned.observe_terminal()
+            close.assert_called_once_with(43)
 
     def test_removed_cgroup_refuses_missing_live_or_mismatched_pinned_descriptors(self):
         scenarios = (("directory", "inode", 6889), ("events_fd", "inode", 6889),
                      ("directory", "mount_id", 99), ("events_fd", "device", 99),
+                     ("directory", "device", 99), ("events_fd", "mount_id", 99),
+                     ("directory", "mode", stat.S_IFREG | 0o755),
+                     ("events_fd", "mode", stat.S_IFDIR | 0o444),
                      ("directory", "link", "/sys/fs/cgroup/system.slice/test.service"),
-                     ("events_fd", "link", "/sys/fs/cgroup/system.slice/test.service/cgroup.events"))
+                     ("events_fd", "link", "/sys/fs/cgroup/system.slice/other.service/cgroup.events"),
+                     ("events_fd", "link", "/sys/fs/cgroup/system.slice/other.service/cgroup.events (deleted)"),
+                     ("events_fd", "link", "/sys/fs/cgroup/system.slice/test.service/memory.events (deleted)"))
         for selected, field, value in scenarios:
             pinned = pinned_fixture()
             identities = {key: dict(pinned.initial[key], link=pinned.initial[key]["link"] + " (deleted)")
@@ -429,12 +457,34 @@ class ComponentSourceTests(unittest.TestCase):
             with self.subTest(selected=selected, field=field), \
                     mock.patch.object(probe, "fd_identity", side_effect=[identities["directory"], identities["events_fd"]]), \
                     mock.patch.object(probe, "read_events", side_effect=OSError(errno.ENODEV, "removed")), \
-                    mock.patch.object(probe, "open_cgroup") as reopen:
+                    mock.patch.object(probe, "open_cgroup", side_effect=FileNotFoundError(errno.ENOENT, "absent")) as reopen:
                 with self.assertRaises(probe.Refusal):
                     pinned.observe_terminal()
             # The failure remains required; the exact-path read is now also
             # attempted before validation so rejection retains that evidence.
             reopen.assert_called_once_with(pinned.path)
+
+    def test_removed_first_observation_does_not_hide_second_descriptor_drift(self):
+        for selected, field, value in (("directory", "inode", 6889), ("events_fd", "mount_id", 99),
+                                       ("events_fd", "link", "/sys/fs/cgroup/system.slice/other.service/cgroup.events")):
+            pinned = pinned_fixture()
+            first = {"directory": dict(pinned.initial["directory"],
+                                       link=pinned.initial["directory"]["link"] + " (deleted)"),
+                     "events_fd": dict(pinned.initial["events_fd"])}
+            second = {key: dict(identity) for key, identity in first.items()}
+            second[selected][field] = value
+            snapshots = []
+            with self.subTest(selected=selected, field=field), \
+                    mock.patch.object(probe, "fd_identity", side_effect=[first["directory"], first["events_fd"],
+                                                                       second["directory"], second["events_fd"]]), \
+                    mock.patch.object(probe, "read_events", side_effect=OSError(errno.ENODEV, "removed")), \
+                    mock.patch.object(probe, "open_cgroup", side_effect=FileNotFoundError(errno.ENOENT, "absent")):
+                self.assertEqual(pinned.observe_terminal(record=snapshots.append)["state"],
+                                 "removed_original_kernel_object")
+                with self.assertRaises(probe.Refusal):
+                    pinned.observe_terminal(record=snapshots.append)
+            self.assertEqual(len(snapshots), 2)
+            self.assertEqual(snapshots[1][selected][field], value)
 
     def test_removed_cgroup_refuses_arbitrary_missing_permission_or_io_error(self):
         for code in (errno.ENOENT, errno.EACCES, errno.EIO, errno.EBADF):
@@ -600,9 +650,9 @@ class ComponentSourceTests(unittest.TestCase):
                     probe.process_identity(31)
 
     def test_refused_terminal_link_check_persists_exact_sample_before_validation(self):
-        # These are both possible synthetic spellings, not a reconstruction of
-        # the unrecorded strings from the 9c5 run. Both retain the v4 refusal.
-        for deleted_key in ("directory", "events_fd", None):
+        # Neither a deleted file alone nor ENODEV alone proves parent removal.
+        # The directory-only deleted spelling is covered by the positive test.
+        for deleted_key in ("events_fd", None):
             pinned = pinned_fixture()
             identities = {key: dict(pinned.initial[key]) for key in ("directory", "events_fd")}
             if deleted_key is not None:
@@ -664,8 +714,9 @@ class ComponentSourceTests(unittest.TestCase):
                 pinned.observe_terminal(record=mock.Mock(side_effect=OSError("snapshot write refused")))
         close.assert_called_once_with(43)
 
-    def test_driver_binds_live_then_observes_original_kernel_release_and_rejects_replacement(self):
-        for replacement in (False, True):
+    def test_driver_binds_live_then_observes_original_kernel_release_and_rejects_drift(self):
+        for scenario in ("removed", "replacement", "terminal-drift"):
+            replacement, terminal_drift = scenario == "replacement", scenario == "terminal-drift"
             original, record, boundary, _, _, props = fixtures()
             token = "c" * 32
             unit = "hia-system-manager-component-" + token + ".service"
@@ -676,7 +727,10 @@ class ComponentSourceTests(unittest.TestCase):
             policy = {"apparmor_enabled": "Y", "restrict_unprivileged_userns": "1"}
             pinned = mock.Mock(initial={"directory": {"device": 31, "inode": 6880}})
             pinned.observe_terminal.return_value = {"state": "removed_original_kernel_object"}
-            with self.subTest(replacement=replacement), tempfile.TemporaryDirectory() as directory:
+            if terminal_drift:
+                pinned.observe_terminal.side_effect = [{"state": "removed_original_kernel_object"},
+                                                       {"state": "retained_empty_original"}]
+            with self.subTest(scenario=scenario), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 runtime = root / "runtime"
                 runtime.mkdir()
@@ -703,6 +757,8 @@ class ComponentSourceTests(unittest.TestCase):
                         probe.save(output / "SUPERVISOR.json", observed)
                         return exited
                     if name in ("unit-retained", "unit-before-cleanup"):
+                        if terminal_drift:
+                            return dict(exited, ControlGroup=record["cgroup_path"])
                         return dict(exited, InvocationID="b" * 32) if replacement else exited
                     raise AssertionError(name)
 
@@ -722,14 +778,19 @@ class ComponentSourceTests(unittest.TestCase):
                         contextlib.redirect_stdout(io.StringIO()):
                     result = probe.driver(runtime, "d" * 40, output)
                 report = json.loads((output / "REPORT.json").read_text())
-                self.assertEqual(result, int(replacement))
+                self.assertEqual(result, int(replacement or terminal_drift))
                 self.assertEqual(report["bound_invocation_id"], "a" * 32)
                 self.assertIn("original_live_binding", report)
-                self.assertEqual(report["status"], "FAILED" if replacement else "COMPONENT_PASSED")
+                self.assertEqual(report["status"], "FAILED" if replacement or terminal_drift else "COMPONENT_PASSED")
                 if replacement:
                     self.assertIn("invocation changed", report["error"]["message"])
                     self.assertNotIn("original_unit_cleanup_complete", report)
                     self.assertFalse(any(call.args[3] == "stop-owned-unit" for call in execute.call_args_list))
+                elif terminal_drift:
+                    self.assertIn("terminal observation changed", report["error"]["message"])
+                    self.assertTrue(report["original_unit_cleanup_complete"])
+                    self.assertEqual(pinned.observe_terminal.call_count, 2)
+                    self.assertNotIn("sources_after", report)
                 else:
                     self.assertTrue(report["original_unit_cleanup_complete"])
                     self.assertEqual(pinned.observe_terminal.call_count, 2)
@@ -752,6 +813,6 @@ class ComponentSourceTests(unittest.TestCase):
 if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(ComponentSourceTests)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    raise SystemExit(0 if result.testsRun == 48 and result.wasSuccessful()
+    raise SystemExit(0 if result.testsRun == 50 and result.wasSuccessful()
                      and not result.skipped and not result.expectedFailures
                      and not result.unexpectedSuccesses else 1)

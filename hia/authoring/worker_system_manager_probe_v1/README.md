@@ -18,9 +18,10 @@ The dedicated prefix keeps this component experiment outside the existing
 Rust workflow's broad `experiment/**` trigger. No original CI filter changes.
 
 The unchanged production base is Runtime
-`20d53862ccc10effe84612f248a9514c752c30e2`. This evidence-only correction is
-based on experiment commit `9c5ffac8f3bcccf65b524df013132be8b7870be0`, whose
-parent is the original `45ff4e1a569fdff5efff22995c70c74f796d3071` experiment.
+`20d53862ccc10effe84612f248a9514c752c30e2`. This observation candidate is based
+on exact experiment commit `35b22e9a5fe9e55ac8493f80708aab914e6ae5b9`, whose
+parent is `9c5ffac8f3bcccf65b524df013132be8b7870be0`. The original 45ff, 9c5
+and 35b2 results are retained below.
 The original selected Worker sealer and exec diagnostic implementation is
 imported after checking its complete SHA-256. The original launcher,
 terminal observer and Worker qualification workflow are separately pinned and
@@ -85,8 +86,8 @@ original in-namespace LSM, namespace, capability and read-only-mount checks.
 Linux namespace-link reads use `PTRACE_MODE_READ_FSCREDS`, which can refuse
 an ordinary caller across a system-manager-created user namespace even with
 matching numeric UID. This source-level restriction motivated the narrower
-outer reader. The 9c5 run recorded successful ordinary-UID live binding, but
-the complete component observer still failed as described below.
+outer reader. The 9c5 and 35b2 runs recorded successful ordinary-UID live
+binding, but their complete component observers still failed as described below.
 
 After the original supervisor and native wait have completed, the observer
 accepts one of two explicitly different terminal observations, twice around
@@ -96,21 +97,42 @@ another complete manager observation:
   original pathname inode remain present, and each fresh read of the original
   events descriptor reports `populated=0`.
 - `removed_original_kernel_object`: both original, live-opened descriptors
-  retain their device/inode/mount identity but the kernel labels their paths
-  deleted, a fresh read of that original events descriptor fails with
-  `ENODEV`, and an exact reopening of the original path fails with `ENOENT`.
+  retain their device/inode/mode/mount identity. The directory's link must be
+  its exact original path plus ` (deleted)`. The events link must be either
+  its exact original path or that path plus ` (deleted)`. A fresh read of
+  that original events descriptor must fail with `ENODEV`, and an exact
+  reopening of the original directory path must fail with `ENOENT`.
   The same manager invocation must be successfully exited with empty
-  `ControlGroup`. This is a removal observation, not a fabricated zero
-  population read. A replacement path, live descriptor, other read error,
-  changed invocation or failed/unfinished process is refused.
+  `ControlGroup`. This records removal from the user-visible cgroup hierarchy;
+  the held descriptors still retain kernel references. It does not report an
+  actual `populated=0` read or completion of all kernel resource cleanup.
+  A retained parent directory, replacement path, unrelated link spelling,
+  other read error, changed invocation or failed/unfinished process is refused.
 
 Systemd prunes the cgroup on its `SERVICE_EXITED` transition even when
 `RemainAfterExit=yes`; retaining the service does not retain an empty cgroup.
-The Linux cgroup removal path refuses populated cgroups and live children,
-and kernfs returns `ENODEV` when a new read cannot acquire an active reference
-to the removed original object. A missing pathname or empty `ControlGroup`
-alone satisfies neither observation. The driver never uses `st_nlink=0` as
-removal evidence because kernfs can recompute the directory's link count.
+The Ubuntu Azure source for `7.0.0-1020.21~24.04.1` and `.2` refuses
+userspace-visible tasks and online children during cgroup removal. Its task
+iterator can omit `PF_EXITING` tasks with no live threads, while remaining
+kernel work and subsystem cleanup finish later. Consequently removal is
+different from observing the population counter at zero. The official
+source commits are `69c370d6a1a83a7323ed753cb0e1f919b6bfb08e` and
+`751d253cc988566d242a5a16a04ed7dc2cff548b`; the eight reviewed VFS, kernfs,
+cgroup and proc-FD files are byte-identical across these revisions. The run
+recorded the matching kernel ABI and image version, but did not record a
+full package revision or a kernel-binary-to-source build proof.
+
+VFS `d_path()` tests the queried dentry itself for its deleted suffix;
+it does not propagate an ancestor's suffix into every child path. A directory
+`rmdir` can unhash the directory while its still-open events file keeps a
+hashed dentry. kernfs separately deactivates and removes its nodes. This
+explains the two allowed exact events spellings without treating either
+string as sufficient proof of removal. `ENODEV` alone is also insufficient:
+a released open-file or an individually hidden/inactive file can produce it.
+The original directory's deleted link, both pinned identities, exact-path
+absence and same-invocation completion remain mandatory. A missing pathname
+or empty `ControlGroup` alone satisfies neither observation. The driver does
+not use `st_nlink=0` as removal evidence.
 
 Before validating each terminal observation, the driver now saves the exact
 sample it will judge: both original descriptors' readlink/device/inode/mount
@@ -119,8 +141,9 @@ reopen result. Reopened descriptors are closed even when metadata reads fail.
 Each complete snapshot is limited to 32 KiB and saved atomically both as a
 separate artifact file and in the final report; over-limit or failed evidence
 writes refuse the component. Each operation is sampled once, including on
-failure. This changes evidence retention only: all 9c5 success conditions,
-including both required `(deleted)` suffixes, remain in force.
+failure. The 35b2 evidence-retention change preserved all 9c5 conditions.
+This candidate changes only the deleted branch's events-link spelling as
+specified above; the directory suffix and all other terminal checks remain.
 
 The driver then cleans up only the original unit. It retains complete per-command streams,
 the original native streams, source identities, before/after host restriction
@@ -160,10 +183,23 @@ isolation observations. The outer observer reached `ENODEV` from seeking the
 original events descriptor, then refused the requirement that both descriptor
 links end with `(deleted)`. The actual failing link strings were not retained
 in that version, so neither their contents nor which link failed is inferred.
-The pathname reopen was not reached. This correction records those missing
-values without relaxing that refusal. Original artifact `17459527503` is
+The pathname reopen was not reached. The subsequent 35b2 correction recorded
+those missing values while preserving that refusal. Original artifact `17459527503` is
 17,987 bytes with SHA-256
 `892c7f30291eba733ecf7a0fe6e2caab4880b83750da5b9eb396fdb8db4b6a48`.
+
+The exact 35b2 run
+[50853410025](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/50853410025)
+also remains FAILED. Its first terminal snapshot recorded the original
+directory path plus ` (deleted)`, the original events path without that
+suffix, unchanged identity fields for both pinned descriptors, original
+events `ENODEV` and exact-directory `ENOENT`. The native image had executed
+and been waited, and the same manager invocation had exited successfully.
+The observer refused its both-deleted link requirement. It did not reach a
+second terminal observation or the final source-after check. No later
+candidate retroactively supplies those missing stages. Original artifact
+`17461091353` is 19,687 bytes with SHA-256
+`dd00306e05f842451405624080fde15024c331a0d210247681f981d19bcc2dca`.
 
 ## Claims deliberately kept false
 
@@ -176,13 +212,15 @@ the observed system-manager boundaries and completed its own cleanup.
 A production installation lane would still require explicit manager-scope
 binding in JobRecord/FrozenOwner, status/cancel/terminal/collection consumers,
 an authenticated and bounded administrator installation channel, the original
-eight Worker custody cases, and exact-pair product qualification. This
-diagnostic neither implements nor authorizes that installation.
+eight Worker custody cases, and exact-pair product qualification. In
+particular, this component's hierarchy-removal observation cannot replace a
+Worker contract requiring actual zero-population reads or stronger resource
+quiescence. This diagnostic neither implements nor authorizes that installation.
 
 ## Offline controls
 
 `python3 -B hia/authoring/worker_system_manager_probe_v1/source_tests.py` runs
-48 offline tests. They never create a systemd unit, execute the ELF, or change
+50 offline tests. They never create a systemd unit, execute the ELF, or change
 host policy. They cover source/owner refusal, actual-versus-requested isolation,
 complete original unit observation, native birth/output framing, timeout
 cleanup and preservation of both partial streams without truncation or PASS.
@@ -204,6 +242,13 @@ they verify that no cross-userns namespace-link read is attempted.
 The evidence-retention controls require the original bad-link refusal while
 checking that exact sampled values were already saved, preserve original
 descriptor permission errors, and refuse oversized or unwritable snapshots.
+The terminal-spelling controls accept both exact events spellings only with
+the deleted original directory, preserve the observed spelling without
+fabricating a population value, and reject file-only inactivity, unrelated
+paths and wrong descriptor identities. They reject descriptor drift after a
+successful first removal observation and drive the actual outer driver
+through a removed-to-retained state change between its two observations.
+The original retained-`populated=1` refusal remains covered.
 
 ## Primary platform references
 
@@ -213,8 +258,14 @@ descriptor permission errors, and refuse oversized or unwritable snapshots.
 - https://github.com/systemd/systemd/blob/v255.4/src/core/exec-invoke.c
 - https://github.com/systemd/systemd/blob/v255.4/src/core/service.c
 - https://github.com/systemd/systemd/blob/v255.4/src/core/cgroup.c
-- https://github.com/torvalds/linux/blob/v6.8/kernel/cgroup/cgroup.c
-- https://github.com/torvalds/linux/blob/v6.8/fs/kernfs/file.c
+- https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+- https://git.launchpad.net/~canonical-kernel/ubuntu/+source/linux-azure/+git/noble/tree/kernel/cgroup/cgroup.c?id=751d253cc988566d242a5a16a04ed7dc2cff548b
+- https://git.launchpad.net/~canonical-kernel/ubuntu/+source/linux-azure/+git/noble/tree/fs/kernfs/file.c?id=751d253cc988566d242a5a16a04ed7dc2cff548b
+- https://git.launchpad.net/~canonical-kernel/ubuntu/+source/linux-azure/+git/noble/tree/fs/kernfs/dir.c?id=751d253cc988566d242a5a16a04ed7dc2cff548b
+- https://git.launchpad.net/~canonical-kernel/ubuntu/+source/linux-azure/+git/noble/tree/fs/d_path.c?id=751d253cc988566d242a5a16a04ed7dc2cff548b
+- https://git.launchpad.net/~canonical-kernel/ubuntu/+source/linux-azure/+git/noble/tree/fs/dcache.c?id=751d253cc988566d242a5a16a04ed7dc2cff548b
+- https://git.launchpad.net/~canonical-kernel/ubuntu/+source/linux-azure/+git/noble/tree/fs/namei.c?id=751d253cc988566d242a5a16a04ed7dc2cff548b
+- https://git.launchpad.net/~canonical-kernel/ubuntu/+source/linux-azure/+git/noble/tree/include/linux/dcache.h?id=751d253cc988566d242a5a16a04ed7dc2cff548b
 - https://github.com/torvalds/linux/blob/v6.8/fs/kernfs/inode.c
 - https://github.com/torvalds/linux/blob/v6.8/fs/proc/namespaces.c
 - https://github.com/torvalds/linux/blob/v6.8/security/commoncap.c
