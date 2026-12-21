@@ -1,0 +1,18 @@
+--- qualified48/io_support.py
++++ source/io_support.py
+@@ -64,8 +64,14 @@
+     path = Path(pin["path"])
+     need(path.is_absolute() and str(path.resolve(strict=True)) == pin["resolved"],
+          "exact declared input resolution")
+-    return read_file(pin["resolved"], pin["bytes"], private=pin.get("private", False),
++    data = read_file(pin["resolved"], pin["bytes"], private=pin.get("private", False),
+                      expected=pin)
++    if "metadata" in pin:
++        current = Path(pin["resolved"]).stat()
++        need({"uid":current.st_uid, "gid":current.st_gid,
++              "mode":stat.S_IMODE(current.st_mode), "nlink":current.st_nlink} ==
++             pin["metadata"], "frozen platform/owned metadata without assuming euid ownership")
++    return data
+ 
+ class Evidence:
+     def __init__(self, root, total_cap, limits):

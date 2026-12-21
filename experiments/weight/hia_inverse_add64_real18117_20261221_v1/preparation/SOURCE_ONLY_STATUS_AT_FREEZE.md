@@ -1,0 +1,14 @@
+# 原18,117次 inverse-add：原生依赖链接口准备
+
+**此提交记录 SOURCE_ONLY / FROZEN_NOT_EXECUTED 状态。** 真实执行必须消费完整私有协议并由根节点唯一派发；本提交不声称18,117次已完成。此前48固定资格实际结果见相邻 hia_inverse_add64_actual48_20261221_v2 目录与 commit c1be5e6c6180219f75b120b5480b5ca489ebe3d8。
+
+本次复用已资格的46,952 B ELF，SHA ec92e22245338bfbed1837743bebb6ea8ab7b412e11458a252d9bdfcf20d4fa4。原all147保存数据中9216 suffix+8901 prefix共18117个调用位置被全部绑定；每个后继阈值使用此前实际native返回字，并要求与原保存字相同。原products、prefixes及整个body没有在这里原生化。
+
+完整三页before/native双frame逻辑长度447,562,368 B。每次先验证全部实际固定字节，再用1024 B固定记录保留完整output64、workspace832及原始整frame身份；五个物理part共18,552,128 B。这个无损设计不依赖压缩率，没有将完整workspace保全冒称为18117份新增独立workspace算术参考。
+
+单次资格计划固定45/46秒CPU、55秒child alarm、60秒父总wall、1 GiB AS；child单文件4 MiB，parent单文件32 MiB，全部产物32 MiB。父不生成archive。最多32调用一批durable intent，未commit前缀保持未知，失败不重放。正常失败前缀保全不包含故障或崩溃注入实验。
+
+已完成的准备行为仅有源码/AST、原169成员Library包恢复及CRC/SHA/原字核验、当前平台身份和101输入完整pin冻结。完整准备包为8,172,906 B / d8913943e186b6b0d0d05bacc94db30ee2c13f40a4f7933b486960407cf2de1c，Library索引见 PREPARATION_LIBRARY_RETENTION.json。原源码v1的fallback fsync缺poison由静审发现，仅在新执行副本修复，diff及原包保留。元数据freeze首次因root工具原件不是0600而拒，之后采用相同原字的私有副本；原文件未改，该次没有decoder、child或native。
+
+scope/protocol.json只公开有限范围和完整协议SHA；私有实际输入及完整协议保留于Library。任何后续实际结果应另追加提交，保留本次准备状态。完整147 planner、模型body、NDU收益、live provider部署、全输入机器精化证明均未据此宣称完成。
+

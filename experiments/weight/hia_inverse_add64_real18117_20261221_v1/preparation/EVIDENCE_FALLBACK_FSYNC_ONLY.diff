@@ -1,0 +1,15 @@
+--- /workspace/scratch/601614ff46a5/hia_v57_recovery/inverse18117_source_v1/source/evidence_parts.py
++++ source/evidence_parts.py
+@@ -133,7 +133,11 @@
+         acc = {"written": self.fallback_written}
+         try:
+             self._write(self.fallback_fd, head + before + after, acc, FALLBACK_CAP)
+-            os.fsync(self.fallback_fd)
++            try:
++                os.fsync(self.fallback_fd)
++            except BaseException:
++                self.poison = "fallback-fsync"
++                raise
+         finally:
+             self.fallback_written = acc["written"]
+         self._flush_parts()

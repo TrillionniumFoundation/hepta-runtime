@@ -1,0 +1,64 @@
+--- /workspace/scratch/601614ff46a5/hia_v57_recovery/execution_preparation_v1/source/launch_once.py
++++ /workspace/scratch/601614ff46a5/hia_v57_recovery/inverse18117_execution_preparation_v1/source/launch_once.py
+@@ -13,7 +13,7 @@
+ import time
+ import traceback
+ 
+-KEY = "wsp601614-hia26-real147-projections-20261221-v1"
++KEY = "wsp601614-hia-inverse-add64-real18117-20261221-v1"
+ 
+ def require(ok, message):
+     if not ok:
+@@ -98,12 +98,14 @@
+     data = io_path.read_bytes()
+     require(len(data) == pin["bytes"] and hashlib.sha256(data).hexdigest() == pin["sha256"],
+             "IO helper before import")
+-    spec = importlib.util.spec_from_file_location("project26_supervisor_io", io_path)
++    spec = importlib.util.spec_from_file_location("inverse18117_supervisor_io", io_path)
+     require(spec is not None and spec.loader is not None, "IO helper loader")
+     io = importlib.util.module_from_spec(spec)
+     sys.modules[spec.name] = io
+     spec.loader.exec_module(io)
+     protocol = io.decode(raw)
++    require(protocol["execution_state"] == "FROZEN_READY_FOR_ROOT_ADMISSION",
++            "source-only preparation cannot execute")
+     limits = protocol["limits"]
+     require(limits["cpu_soft_seconds"] == 45 and limits["cpu_hard_seconds"] == 46 and
+             limits["parent_wall_seconds"] == 60 and limits["worker_alarm_seconds"] == 55 and
+@@ -113,7 +115,7 @@
+     resource.setrlimit(resource.RLIMIT_CORE, (0,0))
+     resource.setrlimit(resource.RLIMIT_CPU, (limits["cpu_soft_seconds"], limits["cpu_hard_seconds"]))
+     resource.setrlimit(resource.RLIMIT_AS, (limits["address_space_bytes"],) * 2)
+-    resource.setrlimit(resource.RLIMIT_FSIZE, (limits["file_bytes"],) * 2)
++    resource.setrlimit(resource.RLIMIT_FSIZE, (limits["parent_file_bytes"],) * 2)
+     require(not any(k.startswith("HEPTA_HIA_") for k in os.environ), "no selected external compiler owners")
+     require({k:os.environ[k] for k in protocol["frozen_environment_keys"] if k in os.environ}
+             == protocol["frozen_environment"], "frozen loader/Python environment")
+@@ -254,7 +256,7 @@
+         checker_pin = protocol["drivers"]["saved_actual_check"]
+         io.read_pin(checker_pin)
+         checker_spec = importlib.util.spec_from_file_location(
+-            "project26_real_saved_actual_check", checker_pin["path"])
++            "inverse18117_saved_actual_check", checker_pin["path"])
+         require(checker_spec is not None and checker_spec.loader is not None,
+                 "saved-byte checker loader")
+         checker = importlib.util.module_from_spec(checker_spec)
+@@ -275,7 +277,7 @@
+               total_wall_before_terminal <= limits["parent_wall_seconds"] and semantic["passed"] and
+               popen_attempts == 1 and not stop_signals and
+               peaks["maximum_simultaneously_observed_descendants"] <= 1)
+-    launch = {"schema":"hepta.wsp.project26-real147.supervisor.v1",
++    launch = {"schema":"hepta.wsp.inverse18117.supervisor.v1",
+         "scientific_key":KEY, "protocol_sha256":sys.argv[2], "passed":passed,
+         "claim":claim_pin, "worker_started":proc is not None, "Popen_attempts":popen_attempts,
+         "worker_pid":None if proc is None else proc.pid,
+@@ -299,6 +301,9 @@
+             "collection_uses_remaining_parent_limits_not_new_child_budget":True},
+         "saved_actual_byte_review":semantic, "automatic_retry":False,
+         "new_target_native_calls_in_parent":0, "new_projection_or_inverse_calls_in_parent":0,
++        "parent_individual_file_cap_bytes":limits["parent_file_bytes"],
++        "child_individual_file_cap_bytes":limits["file_bytes"],
++        "no_archive_created_by_this_supervisor":True,
+         "new_compiler_or_linker_calls":0,
+         "original_cloud_unknown_is_not_reclassified":True,
+         "deliberate_crash_or_fault_injection":False}

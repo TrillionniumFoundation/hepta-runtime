@@ -1,0 +1,11 @@
+--- /workspace/scratch/601614ff46a5/hia_v57_recovery/inverse_add_execution_preparation_v2/source/host_buffers.py
++++ source/host_buffers.py
+@@ -44,7 +44,7 @@
+     def __init__(self, owner, ordinal, wire, output_bytes, work_bytes):
+         self.owner = owner
+         self.need = owner.need
+-        self.need(type(wire) is bytes and type(ordinal) is int and 0 <= ordinal < 48,
++        self.need(type(wire) is bytes and type(ordinal) is int and 0 <= ordinal < 18117,
+                   "one fixed case and raw input")
+         self.lengths = (len(wire), output_bytes, work_bytes)
+         self.need(all(type(v) is int and 0 <= v <= 832 for v in self.lengths),

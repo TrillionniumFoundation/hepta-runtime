@@ -1,0 +1,20 @@
+--- freeze_source_attempt1
++++ freeze_preparation.py
+@@ -68,11 +68,16 @@
+     assert os.getxattr(upstream["resolved"],"user.library-file-id").decode()=="libfile_fde3_f-efd0149edca081919cedaf14ba483905_8da960a3c0b48191a74898256d846263"
+     qm=json.loads((A/"OUTPUT_MANIFEST.json").read_bytes())
+     qfiles={n:pin(A/n,True,v) for n,v in qm["files"].items()};assert len(qfiles)==15
++    original_tool=B.parent/"root_wsp_v57_recovery/HIA_INVERSE48_V2_ACTUAL_TOOL_ORIGINAL.json"
++    tool_bytes=original_tool.read_bytes()
++    assert len(tool_bytes)==1186 and sha(tool_bytes)=="359118247dd33efccdfc392b5526cf6170b9dd0650af07fdba18de9564853d08"
++    copied_tool=P/"retained_metadata/HIA_INVERSE48_V2_ACTUAL_TOOL_ORIGINAL.json"
++    save(copied_tool,tool_bytes)
+     qualifications={k:pin(v) for k,v in {
+         "protocol":Q/"PROTOCOL_FROZEN.json","request":Q/"REQUEST_FROZEN.json",
+         "result":A/"scientific/RESULT.json","launch":A/"LAUNCH_RESULT.json",
+         "completion":A/"COMPLETION.json","output_manifest":A/"OUTPUT_MANIFEST.json",
+-        "root_tool":B.parent/"root_wsp_v57_recovery/HIA_INVERSE48_V2_ACTUAL_TOOL_ORIGINAL.json",
++        "root_tool":copied_tool,
+         "build":B/"inverse_add_execution_v1/scientific/BUILD_RESULT.json"}.items()}
+     assert qualifications["result"]["sha256"]=="6521b7f0388229ce60a58cef9439b849891a1a54d8ede259d871d9cc2ba1a649"
+     assert qualifications["launch"]["sha256"]=="994c11e41a6b9889aaa6c33d4c84979d9238bcace2dcfb51d42484f6c2b468d6"
