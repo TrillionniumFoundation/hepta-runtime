@@ -1,0 +1,119 @@
+{
+  "schema": "hepta.ndu.recursive_q32.static_review.v1",
+  "status": "PASS_WITH_STATED_SCOPE",
+  "review_kind": "Independent full-text source and mathematical review; no numerical execution",
+  "reviewer": "/root/wsp_literature",
+  "repository": "TrillionniumFoundation/hepta-private-ci",
+  "commit": "7e6060e2290d126527565933ba74a50836990ed0",
+  "files": [
+    {
+      "path": "Hepta_NDU_Recursive_Q32_Propagation_20261221_ZH.md",
+      "bytes": 5154,
+      "sha256": "df050c3bfe88851107b12ce20b9b0ee965be5233e93c6b04a08280b56c8c4349",
+      "git_blob_sha1": "9a68b9dd4782b859fcefd9b1dfaa573f8a6286a8"
+    },
+    {
+      "path": "ndu_recursive_source/recursive.rs",
+      "bytes": 5219,
+      "sha256": "8f5b71cbbc217d4b07a0d4797944eedf5d3c3bd3884cd6fbcb304a48318102fb",
+      "git_blob_sha1": "e471d92e69c160f9f5c82727e1ce6b7a1be0ed2d"
+    },
+    {
+      "path": "ndu_recursive_source/fixed.rs",
+      "bytes": 935,
+      "sha256": "f400db811f757422339f5800de2451a7250bc582726c70c617138461ea52ead2",
+      "git_blob_sha1": "eb6b1fe339c7ebdfc2d647cebebd899e7a0a507a"
+    },
+    {
+      "path": "ndu_recursive_source/lib.rs",
+      "bytes": 9051,
+      "sha256": "2d573c827491d39eea9ff77e8ffc62b6e42d22b86f812148e65948b2fa6597dc",
+      "git_blob_sha1": "77b4d9f9e90c3753cfcc231222f067044e41d8fd"
+    },
+    {
+      "path": "ndu_recursive_source/SOURCE_REFERENCES.json",
+      "bytes": 1025,
+      "sha256": "03769d9747fbe173c9f7e1e1318f3a2884de99731f53c91324beed57c1d91a6b",
+      "git_blob_sha1": "9bfc6c23050d1353803ecee719bc7e151fe02aaf"
+    }
+  ],
+  "git_blob_ids_match_original_references": true,
+  "blocking_issues": [],
+  "checks": [
+    {
+      "id": "program_contract",
+      "conclusion": "PASS",
+      "detail": "The source rejects empty or >512 event lists, non-strict bounds, out-of-bounds terminal/instants, invalid discounts, out-of-order sequence and repeated event digests before recurrence. Reverse values use exact i128 addition, clamp, then i64 conversion. Receipt authority is DENY_ALL."
+    },
+    {
+      "id": "negative_ties_even",
+      "conclusion": "PASS",
+      "detail": "fixed.rs rounds the nonnegative product magnitude, increments only above half or odd-quotient ties, then restores sign. This is nearest-even for negative and positive products, including ties to zero."
+    },
+    {
+      "id": "integer_adjacent_nonexpansiveness",
+      "conclusion": "PASS",
+      "detail": "For 0<=D<S the images of adjacent integer words are less than one apart, so cannot cross two successive rounding thresholds a unit apart. Ties cannot cause a jump of two. For D=S integer inputs map identically, the necessary separate case. Summing adjacent differences gives the stated integer Lipschitz bound. This is not a continuous 1-Lipschitz assertion for rounding."
+    },
+    {
+      "id": "monotonic_comparison_domain",
+      "conclusion": "PASS",
+      "detail": "Fixed discounts, bounds, event alignment and ordered instant/terminal pairs give backward monotonic induction. Increasing discount with negative continuation is correctly excluded. Different policies/outcomes/events require a new comparison."
+    },
+    {
+      "id": "strict_clipping",
+      "conclusion": "PASS",
+      "detail": "For L<H and a<=b, clamp(b)>clamp(a) iff b>a, a<H and b>L. The strict saturation inequalities are correct."
+    },
+    {
+      "id": "rounding_and_zero_discount_loss",
+      "conclusion": "PASS",
+      "detail": "The D=S/2 and continuation words 0 and 1 round to the same even zero, demonstrating loss of strict propagation. No native fixture was run."
+    },
+    {
+      "id": "common_discount_secants",
+      "conclusion": "PASS",
+      "detail": "Clipping secants lie in [0,1] even for negative pre-clipping differences. Equal arguments permit arbitrary secant multiplying zero. Expansion has the correct prior product and terminal coefficient and is limited to a fixed common-discount path."
+    },
+    {
+      "id": "q32_error_bound",
+      "conclusion": "PASS",
+      "detail": "With identical exactly interpreted Q32 inputs, only multiplication is rounded. Local real error is <=q/2 and downstream propagation <=d times error. For n<=512, e0<=256q=2^-24. Strict ideal-root improvement exceeding the sum of both bounds, at most 2^-23 in the worst case, is sufficient, not necessary."
+    },
+    {
+      "id": "validated_i128_range",
+      "conclusion": "PASS",
+      "detail": "Within 0<=D<=2^32 and signed i64 U, |D*U|<=2^95. Nearest-even continuation magnitude is <=|U|. The sum of two i64 terms has magnitude <=2^64 and is safe in i128. Clamp precedes i64 conversion. Generic multiplication can still overflow its i64 return outside this validated discount domain."
+    },
+    {
+      "id": "receipt_and_product_boundary",
+      "conclusion": "PASS",
+      "detail": "Digests bind receipt bytes; authentication, legal actions and outcome provenance remain upstream. No HIA/ISA equivalence, learned FBSDE, production authorization or trading-quality consequence is claimed."
+    },
+    {
+      "id": "joint196_separation",
+      "conclusion": "PASS",
+      "detail": "The finite scalar zero-noise recurrence is explicitly distinct from saved-H Joint196 policy/law experiments; their results are not substituted for this recurrence."
+    }
+  ],
+  "nonblocking_notes": [
+    "Sign-preserving means no sign reversal; zero discount or rounding may produce zero from nonzero continuation.",
+    "The FixedQ32 type declaration and ONE constant implementation are outside this three-file snapshot. This review assumes the documented signed-i64/Q32 interpretation and does not qualify the full dependency/compiler chain. fixed.rs itself declares SCALE=1<<32.",
+    "No implementation or scientific inputs changed. This is an analytic source correspondence, not a newly executed correctness test."
+  ],
+  "new_scientific_calls": {
+    "model": 0,
+    "forward": 0,
+    "native_kernel": 0,
+    "fixture": 0,
+    "optimizer": 0,
+    "DP": 0,
+    "RNG": 0
+  },
+  "operations_performed": [
+    "read five files",
+    "SHA256 and Git-blob identity verification",
+    "write this review"
+  ],
+  "review_writing_history": "An initial metadata-only writer failed with NameError before opening the review file; corrected writer has no scientific execution."
+}
