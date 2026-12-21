@@ -1,0 +1,20 @@
+--- original_v1/driver/closure_binding.py
++++ retained_elf_v2/driver/closure_binding.py
+@@ -6,7 +6,7 @@
+ import sys
+ from io_support import need, read_pin
+ 
+-KEY = "wsp601614-hia-midpoint-cut-aggregate40-20261221-v1"
++KEY = "wsp601614-hia-midpoint-cut-aggregate40-retained-elf-20261221-v2"
+ 
+ 
+ def check_inputs(p):
+@@ -24,6 +24,8 @@
+              if pin["role"] in ("source", "driver") and pin["resolved"].endswith(".py")}
+     rows = []
+     for name, module in sorted(sys.modules.items()):
++        need(not (name == "hepta" or name.startswith("hepta.")),
++             "no compiler-package import in retained-ELF qualification")
+         need(not (name in {"numpy","scipy","torch","jax","tensorflow"} or
+                   name.startswith(("numpy.","scipy.","torch.","jax.","tensorflow."))),
+              "no scientific-framework imports")

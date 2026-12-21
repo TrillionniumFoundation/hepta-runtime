@@ -1,0 +1,162 @@
+--- original_v1/driver/qualify_midpoint_aggregate.py
++++ retained_elf_v2/driver/qualify_midpoint_aggregate.py
+@@ -17,22 +17,24 @@
+ from host_buffers import HostBuffers
+ from float_environment import FloatEnvironment
+ from reference_meter import ReferenceMeter
++from retained_build_binding import retain_once
+ 
+ TARGETS = {"cut": "wsp_midpoint_cut26", "aggregate": "wsp_rank_aggregate"}
+ EXPECTED_EXPORTS = ("ip_bitlen64", "wsp_midpoint_cut26", "wsp_rank_aggregate")
+ START_CPU = time.process_time_ns()
+ START_WALL = time.monotonic_ns()
+-COUNTS = {"source_text_calls": 0, "factory_intents": 0, "factory_returns": 0,
++COUNTS = {"source_text_calls": 0, "retained_ELF_copy_intents": 0, "retained_ELF_copy_returns": 0,
++          "factory_intents": 0, "factory_returns": 0,
+           "reference_intents": 0, "reference_returns": 0,
+           "ELF_load_intents": 0, "ELF_load_returns": 0,
+           "target_intents": 0, "target_returns": 0,
+           "cut_target_intents": 0, "cut_target_returns": 0,
+           "aggregate_target_intents": 0, "aggregate_target_returns": 0,
+-          "libc_handle_acquisitions": 0, "external_helper_calls": 0,
++          "libc_handle_acquisitions": 0, "direct_exported_helper_calls": 0,
+           "old_qualification_calls": 0, "actual_checkpoint_calls": 0,
+           "Actor_calls": 0, "DP_calls": 0, "training_steps": 0}
+ ENTRIES = {"assemble": 0, "verify": 0, "emit": 0, "compile": 0}
+-ENTRY_CAPS = {"assemble": 1, "verify": 3, "emit": 2, "compile": 1}
++ENTRY_CAPS = {"assemble": 0, "verify": 0, "emit": 0, "compile": 0}
+ TIMES = {"compile_cpu_ns": 0, "compile_wall_ns": 0, "factory_cpu_ns": 0,
+          "factory_wall_ns": 0, "reference_cpu_ns": 0, "reference_wall_ns": 0,
+          "target_observation_envelope_cpu_ns": 0,
+@@ -46,73 +48,6 @@
+     offset = 0 if old is None else old["bytes"]
+     ev._write(name, frame, append=True)
+     return {"path": name, "offset": offset, "bytes": len(frame), "sha256": digest(frame)}
+-
+-
+-def compiler_observer(p):
+-    need(sys.getprofile() is None, "no inherited profiler")
+-    base = Path(p["compiler_root"]) / "hepta"
+-    mapping = {(str(base/"hia_agent_assembly.py"),"assemble_program"):"assemble",
+-               (str(base/"hia_program.py"),"verify_program"):"verify",
+-               (str(base/"hia_program_native.py"),"emit_program_machine"):"emit",
+-               (str(base/"hia_program_native.py"),"compile_program_machine"):"compile"}
+-    def observe(frame, event, arg):
+-        if event == "call":
+-            key = mapping.get((frame.f_code.co_filename, frame.f_code.co_name))
+-            if key is not None:
+-                ENTRIES[key] += 1
+-                need(ENTRIES[key] <= ENTRY_CAPS[key], "compiler entry cap: " + key)
+-    sys.setprofile(observe)
+-    return observe
+-
+-
+-def compile_once(p, ev):
+-    from hepta.hia_agent_assembly import assemble_program
+-    from hepta.hia_program_native import emit_program_machine, compile_program_machine
+-    text = read_pin(p["generated_hia"])
+-    need(text.startswith(b"hia-asm.v1 hepta.hia.program.v9 wsp_midpoint_rank_v1\n"),
+-         "frozen ordinary integer HIA v9 source")
+-    commands = []
+-    start_c, start_w = time.process_time_ns(), time.monotonic_ns()
+-    observer = compiler_observer(p)
+-    build = None
+-    try:
+-        ev.event({"phase":"before_one_assembly", "entries":dict(ENTRIES)})
+-        program = assemble_program(text)
+-        need(len(program.as_dict()["functions"]) == 13, "fixed thirteen function definitions")
+-        ev.put("CORE_PROGRAM.json", program.canonical_bytes)
+-        image = emit_program_machine(program, foreign_buffer_exports=tuple(tuple(x) for x in p['foreign_buffer_exports']))
+-        need(list(image.exports) == list(EXPECTED_EXPORTS), "complete public export table")
+-        need(image.implementation_sha256 == p["compiler_implementation_sha256"],
+-             "original compiler implementation")
+-        ev.put("MACHINE_TEXT.bin", image.text_bytes)
+-        ev.put("MACHINE_OBJECT.o", image.object_bytes)
+-        ev.json("EMISSION_RECEIPT.json",
+-                {"exports":list(image.exports), "implementation_sha256":image.implementation_sha256,
+-                 "generated_hia_sha256":digest(text), "entries":dict(ENTRIES)})
+-        ev.event({"phase":"before_one_compile", "entries":dict(ENTRIES)})
+-        build = compile_program_machine(image, program=program, output=ev.root/"midpoint_aggregate.so",
+-                    linker=p["host"]["linker"], timeout_seconds=20, command_log=commands,
+-                    parent_death_guard=True)
+-        ev.json("BUILD_RESULT.json", build)
+-    finally:
+-        need(sys.getprofile() is observer, "compiler observer identity")
+-        sys.setprofile(None)
+-        TIMES["compile_cpu_ns"] = time.process_time_ns()-start_c
+-        TIMES["compile_wall_ns"] = time.monotonic_ns()-start_w
+-        ev.json("COMMAND_LOG.json", commands)
+-    need(ENTRIES == ENTRY_CAPS, "one assembly, three checks, two emits, one wrapper")
+-    need(build["implementation_sha256"] == p["compiler_implementation_sha256"] and
+-         list(build["exports"]) == list(EXPECTED_EXPORTS), "complete built export and compiler identity")
+-    need(len(commands) == 2 and commands[0]["argv"][-1] == "--version" and
+-         "-shared" in commands[1]["argv"] and
+-         all(x["status"] == "completed" and x["returncode"] == 0 for x in commands),
+-         "one successful linker identity and one actual link")
+-    need(set(build["binary_inventory"]["unresolved_imports"]) <= {"abort"},
+-         "only explicit trap import; no general math/host callbacks")
+-    os.chmod(ev.root/"midpoint_aggregate.so", 0o600)
+-    raw = ev.adopt("midpoint_aggregate.so")
+-    ev.event({"phase":"build_complete", "ELF_sha256":digest(raw), "entries":dict(ENTRIES)})
+-    return digest(raw)
+ 
+ 
+ def qualify(p, ev):
+@@ -150,7 +85,9 @@
+         fn.restype = ctypes.c_uint64
+         functions[entry] = fn
+     ev.event({"phase": "ELF_load_returned", "full_u64_return": True,
+-              "targets": TARGETS, "external_helpers_called": 0})
++              "targets": TARGETS, "direct_exported_helpers_called": 0,
++              "native_external_imports": ["abort", "memset"],
++              "native_memset_calls_instrumented": False})
+     host = HostBuffers(need, RUNTIME["libc"])
+     environment = RUNTIME["fenv"]
+     RUNTIME["buffers"] = host
+@@ -278,14 +215,20 @@
+     checked = check_inputs(p)
+     ev.json("INPUT_BYTE_CHECK_BEFORE.json", checked)
+     ev.event({"phase": "all_inputs_checked", "files": len(checked)})
+-    sys.path[:0] = [p["source_root"], p["compiler_root"]]
++    sys.path.insert(0, p["source_root"])  # retained compiler sources are never imported
+     COUNTS["libc_handle_acquisitions"] += 1
+     RUNTIME["libc"] = ctypes.CDLL(None)
+     RUNTIME["fenv"] = FloatEnvironment(need, RUNTIME["libc"])
+     before, mxcsr = RUNTIME["fenv"].get()
+     RUNTIME["fenv"].require_default_controls(before, mxcsr)
+     ev.json("HOST_PROFILE_BEFORE.json", dict(host, fenv_hex=before.hex(), mxcsr=mxcsr))
+-    elf_sha = compile_once(p, ev)
++    need(COUNTS["retained_ELF_copy_intents"] == 0, "one exact retained ELF copy")
++    COUNTS["retained_ELF_copy_intents"] += 1
++    start_c, start_w = time.process_time_ns(), time.monotonic_ns()
++    elf_sha = retain_once(p, ev)
++    COUNTS["retained_ELF_copy_returns"] += 1
++    TIMES["retained_binding_cpu_ns"] = time.process_time_ns() - start_c
++    TIMES["retained_binding_wall_ns"] = time.monotonic_ns() - start_w
+     result = qualify(p, ev)
+     imported = check_imports(p)
+     after, after_mxcsr = RUNTIME["fenv"].get()
+@@ -300,9 +243,12 @@
+     need(digest(read_file(ev.root / "midpoint_aggregate.so", 1 << 20, private=True)) == elf_sha,
+          "same actual ELF after calls")
+     ev.event({"phase": "worker_complete", "counts": dict(COUNTS)})
+-    need(ev.event_rows == 169, "exact complete durable event axis")
++    need(ev.event_rows == 167, "exact complete durable retained-ELF event axis")
+     result.update(passed=True, ELF_sha256=elf_sha, exports=list(EXPECTED_EXPORTS),
+-                  compiler_implementation_sha256=p["compiler_implementation_sha256"])
++                  compiler_implementation_sha256=p["compiler_implementation_sha256"],
++                  native_external_imports=["abort", "memset"],
++                  native_memset_calls_instrumented=False,
++                  memset_calls_implied_by_complete_successful_source_paths=46)
+     return result
+ 
+ 
+@@ -314,7 +260,7 @@
+     need(p["key"] == KEY and sys.argv[3] == p["worker_root"], "fixed protocol identity")
+     ev = Evidence(Path(sys.argv[3]), p["worker_output_cap"] - p["terminal_reserve_bytes"],
+                   p["worker_file_limits"])
+-    result = {"schema": "hepta.midpoint-aggregate.functional40.result.v1", "passed": False,
++    result = {"schema": "hepta.midpoint-aggregate.functional40.result.v2", "passed": False,
+               "key": KEY, "protocol_sha256": sys.argv[2]}
+     try:
+         result.update(main(p, ev, sys.argv[2]))

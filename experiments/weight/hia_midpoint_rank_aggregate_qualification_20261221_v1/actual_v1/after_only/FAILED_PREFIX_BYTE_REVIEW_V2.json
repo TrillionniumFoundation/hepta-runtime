@@ -1,0 +1,92 @@
+{
+  "ELF": {
+    "bytes": 71696,
+    "original_gid": 1000,
+    "original_mode": "0o755",
+    "original_nlink": 1,
+    "original_uid": 1000,
+    "present_in_parent_manifest": true,
+    "present_in_worker_pack_objects": false,
+    "sha256": "d2297490ebea69fbda179a3ebbdbbf2072c5af1690281a0583608806de6a1712"
+  },
+  "actual_bytes": 475695,
+  "actual_files": 22,
+  "after_only": true,
+  "after_only_review_CPU_ns": 35068574,
+  "after_only_review_wall_ns": 40625183,
+  "all_original_payload_and_terminal_pins_match": true,
+  "cleanup_actions": [],
+  "compiler_entries": {
+    "assemble": 1,
+    "compile": 1,
+    "emit": 2,
+    "verify": 3
+  },
+  "counts": {
+    "Actor_calls": 0,
+    "DP_calls": 0,
+    "ELF_load_intents": 0,
+    "ELF_load_returns": 0,
+    "actual_checkpoint_calls": 0,
+    "aggregate_target_intents": 0,
+    "aggregate_target_returns": 0,
+    "cut_target_intents": 0,
+    "cut_target_returns": 0,
+    "external_helper_calls": 0,
+    "factory_intents": 0,
+    "factory_returns": 0,
+    "libc_handle_acquisitions": 1,
+    "old_qualification_calls": 0,
+    "reference_intents": 0,
+    "reference_returns": 0,
+    "source_text_calls": 0,
+    "target_intents": 0,
+    "target_returns": 0,
+    "training_steps": 0
+  },
+  "error": "ValueError('only explicit trap import; no general math/host callbacks')",
+  "event_phases": [
+    "all_inputs_checked",
+    "before_one_assembly",
+    "before_one_compile"
+  ],
+  "expected_gate_rejection": "allowlist {'abort'} does not include observed standard libc memset",
+  "full_collection": true,
+  "key": "wsp601614-hia-midpoint-cut-aggregate40-20261221-v1",
+  "new_target_reference_compiler_calls": 0,
+  "observed_unresolved_imports": [
+    "abort",
+    "memset"
+  ],
+  "original_cost": {
+    "aggregate_CPU_seconds": 2.091395097,
+    "child_wall_seconds": 1.8506471900036559,
+    "launcher_wall_before_terminal_seconds": 2.1118685319961514,
+    "parent_CPU_seconds": 0.347439097,
+    "wait4_child_CPU_seconds": 1.7439559999999998
+  },
+  "original_manifest_payload_bytes": 470011,
+  "original_manifest_payload_files": 19,
+  "original_parent_manifest": {
+    "bytes": 3113,
+    "sha256": "112fa44852d21e4d3f373184270ad0fc5e07904228d448384941407d812b820b"
+  },
+  "root_originals": {
+    "HIA_Midagg40_V1_Tool_Originals.json": {
+      "bytes": 20661,
+      "sha256": "37b4e522b4578f12f22cfef82ff39cf51be14a3fcbd7120c4ab098beeaf51bfd"
+    },
+    "HIA_Midpoint_Aggregate40_Root_Admission.json": {
+      "bytes": 45426,
+      "sha256": "dc8f4f3d8badd2fdc4fcc70c03a37be89be675bcd3aca60538f29a12a1289fe7"
+    }
+  },
+  "schema": "hepta.midagg40.failed-prefix-byte-review.v1",
+  "scope": "Byte retention only; neither native qualification nor a new scientific result.",
+  "source_preparation_archive": {
+    "bytes": 721743,
+    "sha256": "e53bb3e4d7dd798639029901293e29341d7ca184b54e3ba940f47b6f46e8f7cb"
+  },
+  "status": "failed_after_link_before_factory_reference_or_ELF_load",
+  "unknown_execution_prefix": false
+}

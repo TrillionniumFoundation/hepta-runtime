@@ -1,0 +1,44 @@
+--- original_v1/driver/launch_once.py
++++ retained_elf_v2/driver/launch_once.py
+@@ -1,4 +1,4 @@
+-"""Create-only ordinary supervisor for one fixed40 build/functional qualification.
++"""Create-only ordinary supervisor for one fixed40 retained-ELF functional qualification.
+ No retry, no old qualification, no deliberate failure or crash test. Descendant
+ cleanup exists only for the frozen resource envelope and is independently reported.
+ """
+@@ -127,7 +127,7 @@
+              durable_free.f_bavail*durable_free.f_frsize>=1<<20,"unaltered output/claim free-space gates")
+         checked_before=check_inputs(p)
+         need(len([x for x in p["inputs"] if x["role"]=="compiler"])==99,
+-             "original integer compiler99 closure")
++             "retained compiler99 provenance only; not imported or executed")
+         request_raw=read_file(ROOT/"REQUEST_FROZEN.json",65536,private=True)
+         request=decode(request_raw)
+         argv=[p["host"]["timeout"],"--signal=KILL","55s",p["host"]["python"],"-I","-S","-B",
+@@ -228,7 +228,7 @@
+                 observations.append(sample)
+                 last_sample=now
+             if stop_reason is None:
+-                if len(sample["members"])>2 or sample["observed_identity_count"]>3:
++                if len(sample["members"])>1 or sample["observed_identity_count"]>1:
+                     stop_reason="unexpected_descendant_cardinality"
+                 elif sample["sampled_CPU_seconds"]+sample["parent_elapsed_CPU_seconds"]>=30:
+                     stop_reason="ordinary_sampled_aggregate_CPU30_limit"
+@@ -296,7 +296,7 @@
+                 acceptance and acceptance.get("passed") and immutable_after and
+                 collection.get("complete_readback") and cpu_total is not None and cpu_total<=30 and
+                 wall is not None and wall<=45 and not cleanup)
+-    result={"schema":"hepta.midpoint-aggregate.launch-result.v1","key":KEY,
++    result={"schema":"hepta.midpoint-aggregate.launch-result.v2","key":KEY,
+             "protocol_sha256":protocol_sha,"passed":passed,"forks":int(pid is not None),
+             "pid":pid,"raw_wait_status":status,
+             "child_returncode":None if status is None else os.waitstatus_to_exitcode(status),
+@@ -316,7 +316,7 @@
+               "AS":"1GiB per process; no aggregate cgroup assertion",
+               "FSIZE":"child4MiB per file, parent32MiB per file; worker total8MiB; entire retained output32MiB",
+               "wall":"child ordinary40s alarm; parent45s child watchdog; outer55s timeout; after-only collection included in observed launcher wall",
+-              "linker":"one version and one link; inherited per-process limits and parent-death guard"},
++              "linker":"zero new commands; one retained prior version/link record only"},
+             "full_planner_qualified":False,"live_MCP_supported":False,"quality_admission":False,
+             "production_admission":False}
+     try:

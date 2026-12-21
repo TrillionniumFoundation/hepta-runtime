@@ -1,0 +1,95 @@
+--- original_v1/driver/saved_frame_check.py
++++ retained_elf_v2/driver/saved_frame_check.py
+@@ -63,17 +63,19 @@
+     counts = result["counters"]
+     for name in ("reference_intents", "reference_returns", "target_intents", "target_returns"):
+         need(counts[name] == 40, "all40 entry counts")
+-    for name, n in (("factory_intents", 1), ("factory_returns", 1),
++    for name, n in (("retained_ELF_copy_intents", 1), ("retained_ELF_copy_returns", 1),
++                    ("factory_intents", 1), ("factory_returns", 1),
+                     ("ELF_load_intents", 1), ("ELF_load_returns", 1),
+                     ("cut_target_intents", 24), ("cut_target_returns", 24),
+                     ("aggregate_target_intents", 16), ("aggregate_target_returns", 16),
+                     ("libc_handle_acquisitions", 1)):
+         need(counts[name] == n, "fixed successful operation count")
+-    for name in ("source_text_calls", "external_helper_calls", "old_qualification_calls",
++    for name in ("source_text_calls", "direct_exported_helper_calls", "old_qualification_calls",
+                  "actual_checkpoint_calls", "Actor_calls", "DP_calls", "training_steps"):
+         need(counts[name] == 0, "no out-of-scope work")
+-    need(result["compiler_entries"] == {"assemble": 1, "verify": 3, "emit": 2, "compile": 1},
+-         "one original compiler build closure")
++    need(result["compiler_entries"] == result["compiler_entry_caps"] ==
++         {"assemble": 0, "verify": 0, "emit": 0, "compile": 0},
++         "no new compile, assembly, verification or emission")
+     need(result["fenv_counts"] == {"fegetenv_intents": 162, "fegetenv_returns": 162,
+                                   "fesetenv_intents": 80, "fesetenv_returns": 80},
+          "complete actual fenv count")
+@@ -94,17 +96,37 @@
+                  "quality_admission", "production_admission"):
+         need(result[flag] is False, "finite functional scope")
+     need(result["ELF_sha256"] == digest(raw_files["midpoint_aggregate.so"]),
+-         "same compiled and called ELF")
++         "same retained and called ELF")
+     build = decode(raw_files["BUILD_RESULT.json"])
+     need(build["implementation_sha256"] == p["compiler_implementation_sha256"] and
+          build["exports"] == p["expected_public_exports"] and
+          build["foreign_buffer_exports"] == p["foreign_buffer_exports"] and
+          build["artifact_sha256"] == result["ELF_sha256"], "complete actual build identity")
++    need(build["binary_inventory"]["unresolved_imports"] == ["abort", "memset"] and
++         result["native_external_imports"] == ["abort", "memset"] and
++         result["native_memset_calls_instrumented"] is False and
++         result["memset_calls_implied_by_complete_successful_source_paths"] == 46,
++         "explicit standard-libc helper scope, not a zero-helper claim")
++    reuse = decode(raw_files["REUSE_BUILD_BINDING.json"])
++    need(reuse["prior_key"] == p["prior_key"] and reuse["prior_passed"] is False and
++         reuse["prior_normal_pre_target_failure"] is True and
++         reuse["new_compiler_commands"] == 0 and
++         reuse["ELF_sha256"] == result["ELF_sha256"] ==
++             p["retained_actual_files"]["worker/midpoint_aggregate.so"]["sha256"] and
++         reuse["loaded_libc"]["sha256"] == p["runtime_libc_pin"]["sha256"],
++         "original failure, retained ELF and actually mapped libc identity")
++    for name in ("CORE_PROGRAM.json", "MACHINE_TEXT.bin", "MACHINE_OBJECT.o",
++                 "EMISSION_RECEIPT.json", "BUILD_RESULT.json", "COMMAND_LOG.json",
++                 "midpoint_aggregate.so"):
++        original_pin = p["retained_actual_files"]["worker/" + name]
++        need(len(raw_files[name]) == original_pin["bytes"] and
++             digest(raw_files[name]) == original_pin["sha256"],
++             "exact original build artifact copied, never rebuilt")
+     commands = decode(raw_files["COMMAND_LOG.json"])
+     need(len(commands) == 2 and commands[0]["argv"][-1] == "--version" and
+          "-shared" in commands[1]["argv"] and
+          all(r["status"] == "completed" and r["returncode"] == 0 for r in commands),
+-         "normal identity query and link completed")
++         "retained original identity query and link; no new linker command")
+     axis = decode(raw_files["CASE_AXIS.json"])
+     refs, calls = rows(raw_files["REFERENCE_RESULTS.jsonl"]), rows(raw_files["CALL_RESULTS.jsonl"])
+     original = frames(raw_files["INPUT_FRAMES.bin"])
+@@ -173,22 +195,21 @@
+                              "full_frame_sha256": digest(got["raw"]),
+                              "frame_bytes": got["bytes"]})
+     events = rows(raw_files["EVENTS.jsonl"])
+-    phases = ["all_inputs_checked", "before_one_assembly", "before_one_compile",
+-              "build_complete", "before_factory", "factory_complete",
++    phases = ["all_inputs_checked", "retained_ELF_verified", "before_factory", "factory_complete",
+               "before_ELF_load", "ELF_load_returned"]
+     phases += ["before_reference", "reference_complete", "before_target", "after_target"] * 40
+     phases += ["worker_complete"]
+-    need(len(events) == 169 and [r["phase"] for r in events] == phases and
+-         [r["event_ordinal"] for r in events] == list(range(169)), "full durable event sequence")
++    need(len(events) == 167 and [r["phase"] for r in events] == phases and
++         [r["event_ordinal"] for r in events] == list(range(167)), "full durable event sequence")
+     for i in range(40):
+-        group = events[8 + 4 * i:12 + 4 * i]
++        group = events[6 + 4 * i:10 + 4 * i]
+         need(all(r["ordinal"] == i for r in group) and
+              group[2]["next_target_intent"] == i + 1 and
+              group[3]["target_returns"] == i + 1 and group[3]["passed"] is True,
+              "durable call intent and returned prefix")
+-    return {"schema": "hepta.midpoint-aggregate.saved-bytes.v1", "passed": True,
++    return {"schema": "hepta.midpoint-aggregate.saved-bytes.v2", "passed": True,
+             "cases": 40, "cut": 24, "aggregate": 16, "frames": 120,
+-            "full_frame_checks": frame_checks, "events": 169,
++            "full_frame_checks": frame_checks, "events": 167,
+             "worker_files": len(raw_files), "worker_bytes": sum(map(len, raw_files.values())),
+             "source_generation_calls": 0, "reference_calls": 0, "target_calls": 0,
+             "scope": "after-only full bytes, sentinels, counters, fenv and artifact identity"}

@@ -1,0 +1,117 @@
+{
+  "automatic_retry": false,
+  "buffer_counts": null,
+  "compiler_entries": {
+    "assemble": 1,
+    "compile": 1,
+    "emit": 2,
+    "verify": 3
+  },
+  "compiler_entry_caps": {
+    "assemble": 1,
+    "compile": 1,
+    "emit": 2,
+    "verify": 3
+  },
+  "complete_planner_qualified": false,
+  "completed_children_CPU_seconds": 0.20944199999999996,
+  "costs_include_nested_reference_primitives": true,
+  "counters": {
+    "Actor_calls": 0,
+    "DP_calls": 0,
+    "ELF_load_intents": 0,
+    "ELF_load_returns": 0,
+    "actual_checkpoint_calls": 0,
+    "aggregate_target_intents": 0,
+    "aggregate_target_returns": 0,
+    "cut_target_intents": 0,
+    "cut_target_returns": 0,
+    "external_helper_calls": 0,
+    "factory_intents": 0,
+    "factory_returns": 0,
+    "libc_handle_acquisitions": 1,
+    "old_qualification_calls": 0,
+    "reference_intents": 0,
+    "reference_returns": 0,
+    "source_text_calls": 0,
+    "target_intents": 0,
+    "target_returns": 0,
+    "training_steps": 0
+  },
+  "error": "ValueError('only explicit trap import; no general math/host callbacks')",
+  "evidence_before_terminal": {
+    "event_rows": 3,
+    "objects": {
+      "BUILD_RESULT.json": {
+        "bytes": 5725,
+        "sha256": "7e86fdabffdf30714ab59e130e58d032735c5ba852bad321009713553ff9fc54"
+      },
+      "COMMAND_LOG.json": {
+        "bytes": 3263,
+        "sha256": "ec36feeeb8972887a13ee50f162c7cade3829739bc2aad5c6e39db77347399e7"
+      },
+      "CORE_PROGRAM.json": {
+        "bytes": 173542,
+        "sha256": "a6d3813f03f6e923b70e63665b10eff180c72807871af8ae9e0a6b7397920a8a"
+      },
+      "EMISSION_RECEIPT.json": {
+        "bytes": 370,
+        "sha256": "63c2658ea42c447c696ba8ca3436713cff7567890176d187543c01185253b288"
+      },
+      "EVENTS.jsonl": {
+        "bytes": 399,
+        "sha256": "a2960b46eb02df6e9b26376ea1114e53782f99e522622f0d9f7aa44708a60949"
+      },
+      "HOST_PROFILE_BEFORE.json": {
+        "bytes": 415,
+        "sha256": "c11d57c54cda154c0a72a34a1d3e0b8729763cb88952b47247ca94ede6f4e475"
+      },
+      "INPUT_BYTE_CHECK_BEFORE.json": {
+        "bytes": 41499,
+        "sha256": "7411bb577dc9591bb343026cf3d242f36c2060faef960e8a7b89425fa138d401"
+      },
+      "MACHINE_OBJECT.o": {
+        "bytes": 60176,
+        "sha256": "fdf1526f7ece2ad231d20d050914c8c748e12969851abc705f12df531077c3ca"
+      },
+      "MACHINE_TEXT.bin": {
+        "bytes": 57758,
+        "sha256": "f673afc5371fed8d3b1b306a008cccc05096733d19a2243c2ba267ce0da47d5a"
+      }
+    },
+    "poisoned": [],
+    "total_actual_written": 343147
+  },
+  "fenv_counts": {
+    "fegetenv_intents": 1,
+    "fegetenv_returns": 1,
+    "fesetenv_intents": 0,
+    "fesetenv_returns": 0
+  },
+  "general_machine_refinement_proved": false,
+  "key": "wsp601614-hia-midpoint-cut-aggregate40-20261221-v1",
+  "live_MCP_supported": false,
+  "operation_times": {
+    "compile_cpu_ns": 1195162252,
+    "compile_wall_ns": 1464193217,
+    "factory_cpu_ns": 0,
+    "factory_wall_ns": 0,
+    "reference_cpu_ns": 0,
+    "reference_wall_ns": 0,
+    "target_observation_envelope_cpu_ns": 0,
+    "target_observation_envelope_wall_ns": 0
+  },
+  "partial_reference_measurement": null,
+  "passed": false,
+  "pending": null,
+  "production_admission": false,
+  "protocol_sha256": "bb3bc3a982845c5db87d59021c4c853cc893baf8c94ddcbab8852e594c858d38",
+  "quality_admission": false,
+  "real9093_q_range_qualified": false,
+  "schema": "hepta.midpoint-aggregate.functional40.result.v1",
+  "target_timing_includes_fenv_observations_and_restoration": true,
+  "traceback": "Traceback (most recent call last):\n  File \"/workspace/scratch/601614ff46a5/hia_midagg_qualification_v2/driver/qualify_midpoint_aggregate.py\", line 320, in <module>\n    result.update(main(p, ev, sys.argv[2]))\n                  ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/601614ff46a5/hia_midagg_qualification_v2/driver/qualify_midpoint_aggregate.py\", line 288, in main\n    elf_sha = compile_once(p, ev)\n              ^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/601614ff46a5/hia_midagg_qualification_v2/driver/qualify_midpoint_aggregate.py\", line 110, in compile_once\n    need(set(build[\"binary_inventory\"][\"unresolved_imports\"]) <= {\"abort\"},\n  File \"/workspace/scratch/601614ff46a5/hia_midagg_qualification_v2/driver/io_support.py\", line 12, in need\n    raise ValueError(message)\nValueError: only explicit trap import; no general math/host callbacks\n",
+  "worker_own_CPU_ns": 1437960024,
+  "worker_wall_ns": 1718307810,
+  "zero_measured_duration_means_below_clock_resolution": true
+}
