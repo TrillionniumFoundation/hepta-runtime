@@ -1,0 +1,118 @@
+{
+  "CPU_seconds": 0.042684937000000006,
+  "Torch_imported": false,
+  "case_count": 7,
+  "cases": [
+    {
+      "case": "normal",
+      "child_CPU_seconds": 0.010591,
+      "expected_success": true,
+      "failure": null,
+      "passed": true,
+      "peak_observed_RSS_bytes": 3801088,
+      "returncode": 0,
+      "tree_reaped": true,
+      "unexpected_descendants": false,
+      "wall_seconds": 0.20238759368658066
+    },
+    {
+      "case": "nonzero",
+      "child_CPU_seconds": 0.008698000000000001,
+      "expected_success": false,
+      "failure": {
+        "message": "CPU worker returned nonzero",
+        "type": "ValueError"
+      },
+      "passed": true,
+      "peak_observed_RSS_bytes": 3510272,
+      "returncode": 7,
+      "tree_reaped": true,
+      "unexpected_descendants": false,
+      "wall_seconds": 0.20222311886027455
+    },
+    {
+      "case": "deadline",
+      "child_CPU_seconds": 0.006995000000000002,
+      "expected_success": false,
+      "failure": {
+        "message": "CPU scientific deadline",
+        "type": "ValueError"
+      },
+      "passed": true,
+      "peak_observed_RSS_bytes": 10137600,
+      "returncode": -15,
+      "tree_reaped": true,
+      "unexpected_descendants": false,
+      "wall_seconds": 0.4228781801648438
+    },
+    {
+      "case": "priority_yield",
+      "child_CPU_seconds": 0.0010659999999999992,
+      "expected_success": false,
+      "failure": {
+        "message": "SYNTHETIC_OWN_SELF_YIELD",
+        "type": "ValueError"
+      },
+      "passed": true,
+      "peak_observed_RSS_bytes": 0,
+      "returncode": -15,
+      "tree_reaped": true,
+      "unexpected_descendants": false,
+      "wall_seconds": 0.021971728187054396
+    },
+    {
+      "case": "log_cap",
+      "child_CPU_seconds": 0.022330000000000003,
+      "expected_success": false,
+      "failure": {
+        "message": "Final CPU deadline/log/RSS caps",
+        "type": "ValueError"
+      },
+      "passed": true,
+      "peak_observed_RSS_bytes": 2863104,
+      "returncode": 0,
+      "tree_reaped": true,
+      "unexpected_descendants": false,
+      "wall_seconds": 0.20205187797546387
+    },
+    {
+      "case": "RSS_cap",
+      "child_CPU_seconds": 0.01605,
+      "expected_success": false,
+      "failure": {
+        "message": "CPU worker RSS cap",
+        "type": "ValueError"
+      },
+      "passed": true,
+      "peak_observed_RSS_bytes": 43806720,
+      "returncode": -15,
+      "tree_reaped": true,
+      "unexpected_descendants": false,
+      "wall_seconds": 0.22210097592324018
+    },
+    {
+      "case": "adopted_setsid",
+      "child_CPU_seconds": 0.029457,
+      "expected_success": false,
+      "failure": {
+        "message": "Complete original owned-tree reaping",
+        "type": "ValueError"
+      },
+      "passed": true,
+      "peak_observed_RSS_bytes": 3063808,
+      "returncode": 0,
+      "tree_reaped": true,
+      "unexpected_descendants": true,
+      "wall_seconds": 0.22224508225917816
+    }
+  ],
+  "child_CPU_seconds": 0.09518700000000001,
+  "model_forwards": 0,
+  "original_cleanup_sha256": "e33181ab0820c1b8766c38a8416393468e5a388b79837b4bcdfe555789283db8",
+  "owner_sha256": "6b9e86ecb6f6a692cba67bd8e96689d904cf793f4f1b9aa0af989d3d24c8e382",
+  "passed": true,
+  "remote_calls": 0,
+  "schema": "hepta.laya.cpu-epoch.owner-qualification.v1",
+  "scope": "Pocket4 task-owned stdlib supervision qualification; no heavy lease, numeric import or model; actual full scientific unit/runtime not qualified",
+  "wall_seconds": 1.538206622004509
+}

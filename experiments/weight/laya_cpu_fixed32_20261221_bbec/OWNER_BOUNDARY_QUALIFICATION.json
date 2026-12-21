@@ -1,0 +1,175 @@
+{
+  "CPU_seconds": 0.094800531,
+  "actual_systemd_and_Torch_runtime_qualification_pending": true,
+  "case_count": 19,
+  "cases": [
+    {
+      "actual_error": null,
+      "case": "unit_valid_explicit_SIGKILL",
+      "expected_error": null,
+      "passed": true
+    },
+    {
+      "actual_error": {
+        "message": "Complete owning unit properties",
+        "type": "ValueError"
+      },
+      "case": "unit_missing_SIGKILL",
+      "expected_error": "Complete owning unit properties",
+      "passed": true
+    },
+    {
+      "actual_error": {
+        "message": "Bounded no-restart unit with final SIGKILL",
+        "type": "ValueError"
+      },
+      "case": "unit_SIGKILL_disabled",
+      "expected_error": "final SIGKILL",
+      "passed": true
+    },
+    {
+      "actual_error": {
+        "message": "Actual kernel cgroup bounds",
+        "type": "ValueError"
+      },
+      "case": "unit_wrong_CPU_quota",
+      "expected_error": "Actual kernel cgroup bounds",
+      "passed": true
+    },
+    {
+      "actual_error": null,
+      "case": "accounting_valid_tail",
+      "expected_error": null,
+      "passed": true
+    },
+    {
+      "actual_error": {
+        "message": "Cgroup CPU accounting required",
+        "type": "ValueError"
+      },
+      "case": "accounting_missing_usage",
+      "expected_error": "Cgroup CPU accounting required",
+      "passed": true
+    },
+    {
+      "actual_error": {
+        "message": "Bounded own cgroup accounting file",
+        "type": "ValueError"
+      },
+      "case": "accounting_oversized",
+      "expected_error": "Bounded own cgroup accounting file",
+      "passed": true
+    },
+    {
+      "actual_error": null,
+      "case": "full_2100_window_plus_1ms",
+      "expected_error": null,
+      "passed": true
+    },
+    {
+      "actual_error": {
+        "message": "CPU owner admission/self-yield: NEXT_CONTROLLER_TRAINING_DEADLINE_MISSING_OR_INVALID",
+        "type": "ValueError"
+      },
+      "case": "next_training_missing",
+      "expected_error": "NEXT_CONTROLLER_TRAINING_DEADLINE_MISSING_OR_INVALID",
+      "passed": true
+    },
+    {
+      "actual_error": {
+        "message": "CPU owner admission/self-yield: NEXT_CONTROLLER_TRAINING_DEADLINE_MISSING_OR_INVALID",
+        "type": "ValueError"
+      },
+      "case": "next_training_string",
+      "expected_error": "NEXT_CONTROLLER_TRAINING_DEADLINE_MISSING_OR_INVALID",
+      "passed": true
+    },
+    {
+      "actual_error": {
+        "message": "CPU owner admission/self-yield: NEXT_CONTROLLER_TRAINING_DEADLINE_MISSING_OR_INVALID",
+        "type": "ValueError"
+      },
+      "case": "next_training_boolean",
+      "expected_error": "NEXT_CONTROLLER_TRAINING_DEADLINE_MISSING_OR_INVALID",
+      "passed": true
+    },
+    {
+      "actual_error": {
+        "message": "CPU owner admission/self-yield: NEXT_CONTROLLER_TRAINING_DEADLINE_MISSING_OR_INVALID",
+        "type": "ValueError"
+      },
+      "case": "next_training_not_future",
+      "expected_error": "NEXT_CONTROLLER_TRAINING_DEADLINE_MISSING_OR_INVALID",
+      "passed": true
+    },
+    {
+      "actual_error": {
+        "message": "CPU owner admission/self-yield: NEXT_CONTROLLER_TRAINING_DEADLINE_MISSING_OR_INVALID",
+        "type": "ValueError"
+      },
+      "case": "next_training_key_absent",
+      "expected_error": "NEXT_CONTROLLER_TRAINING_DEADLINE_MISSING_OR_INVALID",
+      "passed": true
+    },
+    {
+      "actual_error": {
+        "message": "CPU owner admission/self-yield: FULL_CPU_BUDGET_OVERLAPS_NEXT_CONTROLLER_TRAINING",
+        "type": "ValueError"
+      },
+      "case": "full_window_exact_boundary_rejected",
+      "expected_error": "FULL_CPU_BUDGET_OVERLAPS_NEXT_CONTROLLER_TRAINING",
+      "passed": true
+    },
+    {
+      "actual_error": {
+        "message": "CPU owner admission/self-yield: CPU_DIAGNOSTIC_ADDITIONAL_START_RESERVE",
+        "type": "ValueError"
+      },
+      "case": "additional_12GiB_reserve",
+      "expected_error": "CPU_DIAGNOSTIC_ADDITIONAL_START_RESERVE",
+      "passed": true
+    },
+    {
+      "actual_error": {
+        "message": "CPU owner admission/self-yield: HOST_FULL_MEMORY_PSI_PRESSURE",
+        "type": "ValueError"
+      },
+      "case": "original_PSI_refusal_kept",
+      "expected_error": "HOST_FULL_MEMORY_PSI_PRESSURE",
+      "passed": true
+    },
+    {
+      "actual_error": null,
+      "case": "original_new_worker_floor_not_running_stop",
+      "expected_error": null,
+      "passed": true
+    },
+    {
+      "actual_error": {
+        "message": "CPU owner admission/self-yield: ADDITIONAL_CPU_SELF_YIELD_ON_ORIGINAL_PSI_FAILURE",
+        "type": "ValueError"
+      },
+      "case": "running_self_yield_PSI",
+      "expected_error": "ADDITIONAL_CPU_SELF_YIELD",
+      "passed": true
+    },
+    {
+      "actual_error": null,
+      "case": "launcher_bound_argv_no_execution",
+      "expected_error": null,
+      "passed": true,
+      "required_SIGKILL_and_wall_in_argv": true
+    }
+  ],
+  "launcher_sha256": "ebd45c16ee09faedaf5c715ce0ec70938f29ab66d1dec1b1decc26afe3fabec9",
+  "model_forwards": 0,
+  "numeric_imports": 0,
+  "owner_sha256": "a422ff2a705128a04697532e639189cee0eb6ff49a6836fc53edb1173e8d839f",
+  "passed": true,
+  "previous_real_7_case_supervisor_is_byte_identical": true,
+  "previous_real_report_sha256": "94bd6269cfac67f12762a0596d2d0d5643822922bcd64745cb6105afbbc29978",
+  "schema": "hepta.laya.cpu-epoch.changed-boundary-qualification.v1",
+  "supervise_source_sha256": "b68090379f30392e04e73a53fe7001a3e2ddaaa301e4859cc715939c1da33f6f",
+  "unit_or_process_launches": 0,
+  "wall_seconds": 0.09504644200205803
+}

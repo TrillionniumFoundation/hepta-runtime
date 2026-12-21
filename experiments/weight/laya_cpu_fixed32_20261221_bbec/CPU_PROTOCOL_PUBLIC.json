@@ -1,0 +1,95 @@
+{
+  "T4_or_RTX4060_equivalence_claimed": false,
+  "compute_deadline_seconds": 2040,
+  "data_scope": "EXPOSED_ORIGINAL32_TRAINING_PRICE_ROWS; no new holdout, no ACT correctness target",
+  "finalization_reserve_seconds": 60,
+  "fixed_forward_plan": {
+    "CYCLE": 32,
+    "NOOP": 32,
+    "repeat_first_CYCLE": 1,
+    "repeat_first_NOOP": 1,
+    "total": 66
+  },
+  "forward_order": "32 NOOP, 32 CYCLE, first NOOP repeat, first CYCLE repeat; no warmup",
+  "max_wall_seconds": 2100,
+  "numeric_profile": {
+    "GPU_RNG": "Snapshot only already-initialized generators; never initialize to inspect; initialized status and conditional snapshots must match pre/post",
+    "GPU_device_observations": "before numeric import, after import/profile, after CPU load, before forwards, after success/failure; GPU FDs are facts, not a CPU-only admission gate",
+    "SDPA": "MATH_ONLY",
+    "TORCH_COMPILE_DISABLE": "1",
+    "autocast": false,
+    "cpu_interop_threads": 1,
+    "cpu_threads": 2,
+    "deterministic_algorithms": "error_on_nondeterminism",
+    "device": "cpu",
+    "dtype": "float32",
+    "float32_matmul_precision": "highest",
+    "mha_fastpath": false,
+    "mkldnn": false
+  },
+  "origin_RTX_source_sha256": "0f7b091603723dac4d01dfc46a81aa7e3ae15bc861c18332562ab117cbd02d88",
+  "original_ROCm_equivalence_gate_applied": false,
+  "post_forward_checks": [
+    "six F32 factor bytes",
+    "all frozen model parameters",
+    "all named buffers",
+    "Torch CPU RNG",
+    "conditional already-initialized CUDA RNG and init flag",
+    "NumPy/Python RNG",
+    "all grads None",
+    "eval state"
+  ],
+  "prior_failures_preserved": {
+    "CPU552": "FAILED CPU_ONLY_BOUNDARY unchanged",
+    "Colab_v3": "FAILED resource input limit, 0 forwards",
+    "ROCm_original": "FAILED unchanged",
+    "RTX_dependency_v1_v2": "FAILED bounded preparation; no model/GPU micro",
+    "RTX_dependency_v3": "PROPOSED_NOT_LAUNCHED suspended"
+  },
+  "private_packages": {
+    "huggingface-hub": "1.33.0",
+    "laya": "0.3.28",
+    "numpy": "2.4.1",
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.1",
+    "transformers": "5.20.2"
+  },
+  "repeat_gate": "All bytes of all seven F32 fields must match their first capture; preserve failure",
+  "resource_budget": {
+    "CPUQuotaPeriodSec": "100ms",
+    "cgroup_memory_max_bytes": 4294967296,
+    "cgroup_swap_max_bytes": 0,
+    "cgroup_tasks_max": 96,
+    "cpu_budget_scope": "150 percent cgroup quota over at most 2100 seconds; measured process and cgroup CPU retained, not guessed from wall time",
+    "cpu_quota_percent": 150,
+    "cpu_weight": 10,
+    "max_artifact_bytes": 33554432,
+    "max_output_log_bytes": 1048576,
+    "min_disk_free_bytes": 1073741824,
+    "min_host_available_bytes": 12884901888,
+    "new_admission": "Fresh original owner-advisory assessment before/after original heavy lease, plus 12 GiB start reserve and full-budget room before controller next training. SwapFree remains diagnostic only.",
+    "nice": 15,
+    "no_guarantee": "4 GiB and 2040 seconds are caps, not measured success predictions; fail and retain partials if exceeded",
+    "running_policy": "Original 8 GiB new-worker floor is not a new running-worker rule. Additional own-unit yield on a current hold, original priority/viable queue, controller work, or original PSI failure; signal no other process.",
+    "worker_rss_max_bytes": 4294967296
+  },
+  "resource_observation": {
+    "admission_sha256": "97a081c9d7c4fcb8bc5e47a61865b5aa52a6db2278bd5b6ff43b6fb9c14d3833",
+    "environment_sha256": "bc9f9f4c215a0ae1fdd3fa3c94676b796c812222b339932a16a72489b29d01b4",
+    "observation_is_not_current_launch_admission": true,
+    "observed_at_utc": "2026-12-21T21:20:42Z",
+    "original_admission": false,
+    "reasons": [
+      "HOST_FULL_MEMORY_PSI_PRESSURE"
+    ]
+  },
+  "sandbox_source": {
+    "bytes": 6175,
+    "sha256": "547deabde92f699fc61cfe887db231dfb35267e2f6dd5a4ed7649fb1b7fd8fe7"
+  },
+  "schema": "hepta.laya.cpu-fixed32.diagnostic.v1",
+  "scientific_execution_authorized": false,
+  "scientific_owner": "NEW_INDEPENDENT_POCKET4_CPU_EPOCH",
+  "source_program_sha256": "3af66fedb4b34aabff333eb9fcfca1b42ac094075421781879608068ac61a5c8",
+  "strict_CPU_only_device_access_claimed": false
+}

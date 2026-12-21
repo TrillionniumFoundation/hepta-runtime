@@ -1,0 +1,88 @@
+--- v2/cpu_owner.py
++++ v3/cpu_owner.py
+@@ -16,14 +16,14 @@
+ def unit_contract(protocol):
+     """Verify real systemd/cgroup bounds; do not install or change any limit."""
+     unit=protocol['output']['unit'];budget=protocol['resource_budget']
+-    keys=('MainPID','ControlGroup','KillMode','Restart','RuntimeMaxUSec','TimeoutStopUSec','MemoryMax','MemorySwapMax','TasksMax','Nice','CPUWeight')
++    keys=('MainPID','ControlGroup','KillMode','Restart','SendSIGKILL','RuntimeMaxUSec','TimeoutStopUSec','MemoryMax','MemorySwapMax','TasksMax','Nice','CPUWeight')
+     r=subprocess.run(['/usr/bin/systemctl','--user','show',unit,'--property='+','.join(keys)],capture_output=True,text=True,timeout=5,check=False)
+     need(r.returncode==0 and len(r.stdout)+len(r.stderr)<=32768,'Bounded own unit query')
+     props=dict(s.split('=',1) for s in r.stdout.splitlines() if '=' in s)
+     need(set(keys)<=props.keys(),'Complete owning unit properties')
+     groups=[s[3:] for s in Path('/proc/self/cgroup').read_text().splitlines() if s.startswith('0::')]
+     need(int(props['MainPID'])==os.getpid() and groups==[props['ControlGroup']] and groups[0].endswith('/'+unit),'Own main PID and cgroup')
+-    need(props['KillMode']=='control-group' and props['Restart']=='no','Bounded no-restart unit')
++    need(props['KillMode']=='control-group' and props['Restart']=='no' and props['SendSIGKILL']=='yes','Bounded no-restart unit with final SIGKILL')
+     def duration(v):
+         if v.isdecimal():return int(v)/1e6
+         import re
+@@ -38,6 +38,17 @@
+     quota,period=map(int,values['cpu.max'].split())
+     need(quota==150000 and period==100000 and values['memory.max']==str(4*1024**3) and values['memory.swap.max']=='0' and values['pids.max']=='96','Actual kernel cgroup bounds')
+     return {'properties':props,'cgroup':str(cg),'kernel':values,'resource_limits_modified_by_owner':False}
++
++def cgroup_accounting(unit,scope):
++    root=Path(unit['cgroup']);values={}
++    for name in ('cpu.stat','memory.current','memory.peak','memory.events','memory.swap.current','pids.current'):
++        with (root/name).open('r') as stream:value=stream.read(65537)
++        need(len(value)<=65536,'Bounded own cgroup accounting file')
++        values[name]=value.strip()
++    cpu=dict(s.split() for s in values['cpu.stat'].splitlines())
++    need('usage_usec' in cpu and cpu['usage_usec'].isdecimal(),'Cgroup CPU accounting required')
++    return {'observed_utc':stamp(),'scope':scope,'kernel':values,'CPU_usage_seconds':int(cpu['usage_usec'])/1e6,
++            'unit_still_running':True,'complete_terminal_unit_cost_claimed':False}
+ 
+ def existing_runtime(protocol,evidence):
+     p=protocol['cpu_runtime'];need(Path(sys.prefix).resolve()==Path(p['venv']).resolve(),'Existing fixed Python environment')
+@@ -89,7 +100,8 @@
+             if mem['MemAvailable']<self.protocol['resource_budget']['min_host_available_bytes']:reasons.append('CPU_DIAGNOSTIC_ADDITIONAL_START_RESERVE')
+             if shutil.disk_usage(self.evidence).free<self.protocol['resource_budget']['min_disk_free_bytes']:reasons.append('CPU_DIAGNOSTIC_DISK_RESERVE')
+             nxt=status.get('next_training_at_ms')
+-            if type(nxt) is int and nxt<=at+(remaining_seconds+60)*1000:reasons.append('FULL_CPU_BUDGET_OVERLAPS_NEXT_CONTROLLER_TRAINING')
++            if type(nxt) is not int or nxt<=at:reasons.append('NEXT_CONTROLLER_TRAINING_DEADLINE_MISSING_OR_INVALID')
++            elif remaining_seconds<=0 or nxt<=at+(remaining_seconds+60)*1000:reasons.append('FULL_CPU_BUDGET_OVERLAPS_NEXT_CONTROLLER_TRAINING')
+         elif 'HOST_FULL_MEMORY_PSI_PRESSURE' in assessment['reasons']:
+             reasons.append('ADDITIONAL_CPU_SELF_YIELD_ON_ORIGINAL_PSI_FAILURE')
+         self.sequence+=1
+@@ -176,7 +188,7 @@
+     out=p['output'];parent=Path(out['run_parent']);need(parent.is_dir() and not parent.is_symlink(),'Task-owned existing run parent')
+     work=parent/out['work_name'];need(not work.exists() and not (parent/out['artifact_name']).exists() and not (parent/out['status_name']).exists(),'All one-attempt outputs must be new')
+     work.mkdir(mode=0o700);evidence=work/'evidence';evidence.mkdir()
+-    deadline=start+p['compute_deadline_seconds'];gate=None;result={'status':'STARTED','passed':False,'automatic_retries':0,'model_forwards_known_before_dispatch':0,'new_CPU_epoch':True,'production_model_service_order_changes':False,'lease_acquired':False}
++    deadline=start+p['compute_deadline_seconds'];gate=None;unit=None;result={'status':'STARTED','passed':False,'automatic_retries':0,'model_forwards_known_before_dispatch':0,'new_CPU_epoch':True,'production_model_service_order_changes':False,'lease_acquired':False}
+     def interrupt(signum,_frame):raise InterruptedError('Owned CPU owner signal '+str(signum))
+     signal.signal(signal.SIGTERM,interrupt);signal.signal(signal.SIGINT,interrupt)
+     try:
+@@ -218,9 +230,20 @@
+                 w=unique_json(worker_status.read_bytes());result['worker_counts']={k:w.get(k) for k in ('model_forwards_started','model_forwards_returned','complete_forward_receipts')}
+             except BaseException as error:result['worker_status_read_error']=type(error).__name__
+         result.update(finished_utc=stamp(),owner_CPU_seconds=time.process_time()-cpu,owner_wall_seconds=time.monotonic()-start,lease_not_held_by_owner_at_exit=True)
++        if unit is not None:
++            try:
++                result['cgroup_before_archive']=cgroup_accounting(unit,'Entry through owned tree cleanup and before archive construction')
++                save(evidence/'CGROUP_BEFORE_ARCHIVE.json',result['cgroup_before_archive'])
++            except BaseException as error:
++                result.update(status='ACCOUNTING_FAILED',passed=False,cgroup_accounting_error={'type':type(error).__name__,'message':str(error)})
+         save(evidence/'OWNER_STATUS.private.json',result)
+         try:result['artifact']=archive(evidence,parent/out['artifact_name'],p['artifact_cap_bytes'])
+         except BaseException as error:result.update(status='FINALIZATION_FAILED',passed=False,archive_error={'type':type(error).__name__,'message':str(error)})
++        if unit is not None:
++            try:result['cgroup_after_archive']=cgroup_accounting(unit,'Entry through archive construction; terminal status serialization and unit teardown remain outside this snapshot')
++            except BaseException as error:result.update(status='ACCOUNTING_FAILED',passed=False,cgroup_final_accounting_error={'type':type(error).__name__,'message':str(error)})
++        result.update(owner_total_CPU_seconds=time.process_time()-cpu,owner_total_wall_seconds=time.monotonic()-start,
++                      owner_total_cost_scope='Entry through archive and final cgroup read, excluding last status serialization; terminal systemd CPUUsageNSec must be collected separately')
+         save(parent/out['status_name'],result)
+         print(json.dumps(result,sort_keys=True),flush=True)
+     return 0 if result['passed'] else 1
+--- v2/launch_cpu.py
++++ v3/launch_cpu.py
+@@ -15,7 +15,7 @@
+         raise ValueError('Concrete root review does not bind this exact frozen bundle')
+     out=p['output'];budget=p['resource_budget'];parent=Path(out['run_parent'])
+     argv=['/usr/bin/systemd-run','--user','--unit='+out['unit'],
+-      '--property=Type=exec','--property=Restart=no','--property=KillMode=control-group',
++      '--property=Type=exec','--property=Restart=no','--property=KillMode=control-group','--property=SendSIGKILL=yes',
+       '--property=RuntimeMaxSec='+str(p['max_wall_seconds']),'--property=TimeoutStopSec=15',
+       '--property=MemoryMax='+str(budget['cgroup_memory_max_bytes']),'--property=MemorySwapMax=0',
+       '--property=TasksMax=96','--property=CPUQuota=150%','--property=CPUQuotaPeriodSec=100ms',

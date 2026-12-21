@@ -1,0 +1,108 @@
+{
+  "all66_schedule_unchanged": true,
+  "derived_worker_sha256": "69d5c70a572dc094c724a63f89864bd8f91f54555863a4a9a9128774ca00011e",
+  "loader_payload_sources_modified": false,
+  "new_CPU_numerical_epoch": true,
+  "norm_thresholds_unchanged": true,
+  "original_worker_sha256": "2eab49e87dd648126f65630e2f5f50c9b083e332471e3c5358264535cbc5ce92",
+  "schema": "hepta.laya.cpu-epoch.derivation.v1",
+  "scientific_forwards_executed": 0,
+  "source_function": "worker_main",
+  "source_sha256": "0f7b091603723dac4d01dfc46a81aa7e3ae15bc861c18332562ab117cbd02d88",
+  "targeted_replacements": [
+    {
+      "new": "sys.path[:0]=[str(work/'source')]",
+      "old": "sys.path[:0]=[str(work/'source'),str(work/'deps')]"
+    },
+    {
+      "new": "'epoch':'NEW_POCKET4_CPU_FP32_DIAGNOSTIC'",
+      "old": "'epoch':'NEW_RTX4060_CUDA_FP32_DIAGNOSTIC'"
+    },
+    {
+      "new": "        enter_worker_sandbox(control,protocol,work,evidence)\n        save(evidence/'DEVICE_BEFORE_NUMERIC_IMPORT.json',device_observation())\n        progress('IMPORT_AND_PROFILE')\n",
+      "old": "        progress('IMPORT_AND_PROFILE')\n"
+    },
+    {
+      "new": "        runtime=configure_cpu_epoch(torch,versions,provider_distribution_version,protocol,evidence)\n",
+      "old": "        need(torch.version.cuda and not torch.version.hip and torch.cuda.is_available() and torch.cuda.device_count()==1,'One NVIDIA CUDA device')\n        properties=torch.cuda.get_device_properties(0)\n        allocator=verify_cuda_epoch_identity(torch,properties,protocol)\n        torch.set_num_threads(2);torch.set_num_interop_threads(1)\n        torch.set_float32_matmul_precision('highest')\n        torch.backends.cuda.matmul.allow_tf32=False;torch.backends.cudnn.allow_tf32=False\n        torch.backends.cudnn.benchmark=False;torch.backends.cudnn.deterministic=True\n        torch.use_deterministic_algorithms(True,warn_only=False)\n        torch.backends.cuda.enable_flash_sdp(False);torch.backends.cuda.enable_mem_efficient_sdp(False)\n        torch.backends.cuda.enable_math_sdp(True)\n        if hasattr(torch.backends.cuda,'enable_cudnn_sdp'):torch.backends.cuda.enable_cudnn_sdp(False)\n        torch.backends.mha.set_fastpath_enabled(False)\n        need(not torch.backends.cuda.matmul.allow_tf32 and not torch.backends.cudnn.allow_tf32,'No TF32')\n        need(not torch.backends.cuda.flash_sdp_enabled() and not torch.backends.cuda.mem_efficient_sdp_enabled()\n            and torch.backends.cuda.math_sdp_enabled(),'Only SDPA math enabled')\n        if hasattr(torch.backends.cuda,'cudnn_sdp_enabled'):need(not torch.backends.cuda.cudnn_sdp_enabled(),'No CuDNN SDP')\n"
+    },
+    {
+      "new": "Path(protocol['cpu_runtime']['venv'])",
+      "old": "Path(protocol['local_runtime']['venv'])"
+    },
+    {
+      "new": "'Existing fixed Laya installation'",
+      "old": "'Task-owned fixed Laya installation'"
+    },
+    {
+      "new": "",
+      "old": "        runtime={'python':sys.version,'executable':sys.executable,'platform':platform.platform(),\n            'torch':str(torch.__version__),'torch_origin':str(Path(torch.__file__).resolve()),\n            'torch_distribution_version':provider_distribution_version,\n            'cuda':torch.version.cuda,'cudnn':torch.backends.cudnn.version(),'packages':versions,\n            'device_name':properties.name,'capability':list(torch.cuda.get_device_capability(0)),'gpu_total_bytes':properties.total_memory,\n            'device_uuid':str(properties.uuid),'allocator_budget':allocator,'T4_equivalence_claimed':False,\n            'float32_matmul_precision':torch.get_float32_matmul_precision(),\n            'allow_tf32':False,'sdpa_backends':['MATH'],'mha_fastpath_enabled':False,\n            'deterministic_algorithms':torch.are_deterministic_algorithms_enabled(),\n            'autocast':False,'torch_compile_disabled_by_environment':os.environ.get('TORCH_COMPILE_DISABLE'),\n            'CUBLAS_WORKSPACE_CONFIG':os.environ.get('CUBLAS_WORKSPACE_CONFIG'),\n            'forwards_before_record':0,'new_epoch_not_original_ROCm':True}\n        save(evidence/'NUMERIC_PROFILE.json',runtime)\n"
+    },
+    {
+      "new": "'torch_cuda_initialized':torch.cuda.is_initialized(),\n                'torch_cuda_all_if_initialized':([sha(raw_tensor(s)) for s in torch.cuda.get_rng_state_all()] if torch.cuda.is_initialized() else None),",
+      "old": "'torch_cuda_all':[sha(raw_tensor(s)) for s in torch.cuda.get_rng_state_all()],"
+    },
+    {
+      "new": "load_verified_laya(Path(protocol['cpu_runtime']['base_directory']),payload['base_manifest'],enforce_gpu=False)",
+      "old": "load_verified_laya(work/'base',payload['base_manifest'],enforce_gpu=False)"
+    },
+    {
+      "new": "        model=model.eval()\n        save(evidence/'DEVICE_AFTER_CPU_LOAD.json',device_observation(torch))\n",
+      "old": "        model=model.to(torch.device('cuda:0')).eval();torch.cuda.synchronize()\n        need(all(p.device.type=='cuda' and (not p.is_floating_point() or p.dtype==torch.float32) for p in model.parameters()),'Ordinary CUDA FP32 transfer')\n"
+    },
+    {
+      "new": "        need(all(t.device.type=='cpu' for t in list(cell.parameters())+list(cell.buffers())),'Every model tensor on CPU')\n        save(evidence/'DEVICE_BEFORE_FORWARDS.json',device_observation(torch))\n        cell.assert_frozen();baseline=",
+      "old": "        cell.assert_frozen();baseline="
+    },
+    {
+      "new": ".reshape(input_shapes[name])",
+      "old": ".reshape(input_shapes[name]).to('cuda:0')"
+    },
+    {
+      "new": "'Exact CPU input words'",
+      "old": "'Exact GPU input word transfer'"
+    },
+    {
+      "new": "t.device.type=='cpu','CPU FP32 hook shape'",
+      "old": "t.device.type=='cuda','CUDA FP32 hook shape'"
+    },
+    {
+      "new": "                    start,cstart=time.monotonic(),time.process_time()",
+      "old": "                    torch.cuda.synchronize();start,cstart=time.monotonic(),time.process_time()"
+    },
+    {
+      "new": "torch.autocast(device_type='cpu',enabled=False)",
+      "old": "torch.autocast(device_type='cuda',enabled=False)"
+    },
+    {
+      "new": "",
+      "old": "                    torch.cuda.synchronize()\n"
+    },
+    {
+      "new": "t.device.type=='cpu','Seven CPU FP32 shapes'",
+      "old": "t.device.type=='cuda','Seven CUDA FP32 shapes'"
+    },
+    {
+      "new": "'synchronous_CPU_execution':True",
+      "old": "'cuda_synchronized':True"
+    },
+    {
+      "new": "        if 'torch' in locals():save(evidence/'DEVICE_AFTER_FORWARDS_OR_FAILURE.json',device_observation(torch))\n        budget=protocol['resource_budget']\n        status['resource_budget_passed']=status['max_rss_bytes']<=budget['worker_rss_max_bytes']\n        status['strict_CPU_only_device_access_claimed']=False\n",
+      "old": "        if 'torch' in locals() and torch.cuda.is_initialized():\n            status['cuda_max_memory_allocated_bytes']=torch.cuda.max_memory_allocated()\n            status['cuda_max_memory_reserved_bytes']=torch.cuda.max_memory_reserved()\n        budget=protocol['local_resource_budget']\n        status['resource_budget_passed']=status['max_rss_bytes']<=budget['max_main_child_rss_bytes'] and status.get('cuda_max_memory_allocated_bytes',0)<=budget['torch_allocator_cap_bytes'] and status.get('cuda_max_memory_reserved_bytes',0)<=budget['torch_allocator_cap_bytes']\n"
+    }
+  ],
+  "unchanged_helper_names": [
+    "need",
+    "sha",
+    "canonical",
+    "stamp",
+    "save",
+    "unique_json",
+    "decode_payload",
+    "checked_sources",
+    "safetensors_words",
+    "validate_payload",
+    "remaining"
+  ],
+  "worker_program_sha256": "3af66fedb4b34aabff333eb9fcfca1b42ac094075421781879608068ac61a5c8"
+}

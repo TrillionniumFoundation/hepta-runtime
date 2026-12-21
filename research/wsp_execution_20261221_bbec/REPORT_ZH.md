@@ -27,10 +27,11 @@
 - [F64完整模型owner的28案例实际资格](../../experiments/weight/research_f64_owner_20261221_bbec/results/RESEARCH_F64_OWNER_QUALIFICATION_RESULTS_ZH.md)
 - [W3原全局预算的新增精确界](../../experiments/weight/laya_w3_budget_frontier_20261221_bbec/results/RESULT_ZH.md)
 - [首两个实际F32事件及两份可行完整模型](../../experiments/weight/first_storage_changes_20261221_bbec/results/README.zh.md)
+- [两端点全部76,984状态策略恒等：实际收益变化为零](../../experiments/weight/q147_policy_identity_screen_20261221_bbec/results/README.zh.md)
 
 ## 2. Pocket4 当前状态与权重
 
-最近一次只读状态为纽约 **2026-12-21 14:18:25**（新原始捕获及公开投影另存；13:17:59–13:22:15记录仍保留）：RUNNING=0、ADMITTED=0、COMPLETED=114、FAILED=2，状态 HOLD_NEW_TRAINING_FORWARD_WINDOW，剩余列表为 TRAINING_AND_FORWARD_WINDOW_DO_NOT_FIT。此前的内存压力标记不在这次列表中；本轮没有重新执行重计算准入。当前不是持续训练状态。
+最近一次完整 checkpoint 状态审计为纽约 **2026-12-21 14:18:25**（新原始捕获及公开投影另存；13:17:59–13:22:15记录仍保留）：RUNNING=0、ADMITTED=0、COMPLETED=114、FAILED=2，状态 HOLD_NEW_TRAINING_FORWARD_WINDOW，剩余列表为 TRAINING_AND_FORWARD_WINDOW_DO_NOT_FIT。此前的内存压力标记不在这次列表中；本轮没有重新执行重计算准入。当前不是持续训练状态。
 
 Latest candidate 的 adapter 为 9,988 B，SHA256：
 
@@ -101,6 +102,16 @@ Configured parent 为 9,572 B，SHA256：
 与本轮固定H、取消W3层门的全局扩球结果相比，这个新结果改变了不同假设：它允许四行W1变化，但仍保留原各层名义半径。两者互相补充，不能直接拼成“取消层门且W1变化”的新结论。当前点的未合并/合并残差约3.79e−6及anchor误差约6.50e−4也不能推广为任意未来factor的统一界。F64 norm_report准入相对名义球的外包、任意F32因子执行误差仍未关闭。[新联合界原件](https://github.com/TrillionniumFoundation/hepta-private-ci/blob/f28757d87c03daa9ca815c6c2e210703b26b0e4e/research/hepta-wsp-pocket-joint-w1-w3-upper-bounds-20261221-0b80-r1/README.zh.md)。
 
 同批提交没有552 NOOP修复通过结果；head196另一事件因前241矩阵乘法与后64显式求和的算序来源混用而在父输出核验失败，真实A/g尚未生成。新增精确QP检查器只有12项合成资格，不能当成305世界直接法质量实验。风险preflight仍在科学wrapper前失败、正式router待核对，未产生新305世界风险求解。综合README晚于旧事件、早于联合界叶提交，归并以明确叶结果为准。[38件增量核读与来源](https://chatgpt.com/library?file_id=libfile_fde3_f-e40a133f20f08191bda399dccfbbee66_8da960a3c0b48191a74898256d846263&account_id=personal)。
+
+### 3.5 独立CPU完整encoder诊断：源码已审，原资源门仍阻断实际执行
+
+原固定32行、32 NOOP + 32 CYCLE + 2次重复共66前向，现另冻Pocket4原环境CPU FP32 epoch，复用完整base、原parent→current恢复、norm和原sandbox。数值worker不重tokenize，不训练、不编辑；前后核完整参数、六因子、buffer、RNG、eval与无梯度。CPU2/1线程、math SDPA、禁MKLDNN/MHA fastpath单独冻结，不能继承旧ROCm/552/T4的通过身份。
+
+独立审阅后修复owner的SendSIGKILL依赖、未知训练窗口拒绝与归档后cgroup成本范围。原7项真实stdlib进程监督资格和新增19项纯边界资格分别保留，首次/proc与纯夹具失败未覆盖。完整受限unit、Torch导入和66次前向尚未运行。
+
+纽约16:43:09重新调用原guard：full PSI avg60=0.25高于原0.1；MemAvailable=10,296,688,640B低于该方案12GiB启动余量；距下一训练1910.597秒不足2100秒总预算。RUNNING/ADMITTED/viable均0不能抵消拒绝。原controller只有训练窗口HOLD分支写next_training_at_ms，其他状态可在后续step重新收集训练；字段缺失不是空闲预约。没有改原门、服务或数据状态。
+
+[CPU v3完整公开投影、最小修复和资源观察](../../experiments/weight/laya_cpu_fixed32_20261221_bbec/README_ZH.md)。完整私有源和输入单独存档，公开投影不含原tokens、权重或主机路径。
 
 ## 4. 最新 WSP 成果与本轮复现
 
@@ -541,7 +552,9 @@ safe集合大小1/2/3分别有62,888/9,018/5,078状态。原493个双方oracle�
 
 E6控制和两个端点全部通过原46,686项、完整196维R4及294条Fraction外盒。全部事件α都越过连续U_linear；连续紧行在那里为负，但首端点只动action3，紧行的action1/action2参数仍逐字不变，第二端点也经完整原门实测通过。这提供了连续不可行位置舍入到可行新存储向量的实例，没有观察到实际射线先失败再恢复。
 
-原门检查3次共39,495个active有理比较，完整运行CPU8.590126秒、wall8.671423772秒，496主查询/52,419坐标与16独立参考/2,352坐标分别计数。0Actor/head/fit/DP/真实PMF/Fresh64。四方向后续平台未搜索，两份端点尚不具有策略、R3、风险或NDU通过身份。其下一步是已冻结端点的全域策略恒等筛查；若动作完全相同，同law/费用下可依据DAG逆序归纳继承E6值和调用数，省去重复DP。[全部事件、精确字与原门](../../experiments/weight/first_storage_changes_20261221_bbec/results/README.zh.md)；[87成员完整原件](https://chatgpt.com/library?file_id=libfile_fde3_f-5ffc43e08b448191a8eb7bd5e639dba9_8da960a3c0b48191a74898256d846263&account_id=personal)。
+原门检查3次共39,495个active有理比较，完整运行CPU8.590126秒、wall8.671423772秒，496主查询/52,419坐标与16独立参考/2,352坐标分别计数。0Actor/head/fit/DP/真实PMF/Fresh64。四方向后续平台未搜索。随后已完成两份冻结端点的全域策略恒等筛查：原177世界/76,984状态E6 NOOP的full50与动作先全部逐字通过，再顺序检查两端点。输出分别变化76,983和153,965个F64字，但所有状态与所有root的动作变化均0。故在相同有限图、law、奖励与费用定义下，两个端点的V、calls、continuations、task_fees及occupancy严格继承E6，新增任务收益为0。这个结果不增加R3、风险或NDU采用身份。[全部事件、精确字与原门](../../experiments/weight/first_storage_changes_20261221_bbec/results/README.zh.md)；[87成员完整原件](https://chatgpt.com/library?file_id=libfile_fde3_f-5ffc43e08b448191a8eb7bd5e639dba9_8da960a3c0b48191a74898256d846263&account_id=personal)。
+
+实际筛查按预提交2816d28f与根审一次执行，原完整4×48 F64 head及argmax各230,952行，CPU37.867078502秒、wall43.291214249秒，RSS312,228KiB，exit0；0完整Actor、0 DP、0拟合、0新候选。按策略恒等可剪掉两端点共708次law-policy DP，未测量其省时。独立回读23源、1444输入、2133输出，无损重建全部230,952行；CPU3.888931257秒、wall4.100872127秒，未再运行head。[实际结果、继承绑定和费用](../../experiments/weight/q147_policy_identity_screen_20261221_bbec/results/README.zh.md)；[完整3629成员原件](https://chatgpt.com/library?file_id=libfile_fde3_f-2795f79c21348191baf2458fbc342150_8da960a3c0b48191a74898256d846263&account_id=personal)。
 
 ### 9.5 均值与终端尾部的共同安全目标
 
