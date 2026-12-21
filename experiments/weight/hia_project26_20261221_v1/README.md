@@ -1,13 +1,13 @@
-# HIA 26-limb exact F32 projection: frozen source and finite qualification preparation
+# HIA 26-limb 精确 F32 投影：56 项实际资格通过
 
-This commit contains new source and a fully frozen 56-case request, not a completed native qualification. The earlier 52-case scalar result is independent and is not replayed.
+独立冻结的 56 项新资格已经由根节点唯一执行：40 个语义例与16个输入拒绝例全部通过，所有完整 input/output/workspace 页与预期一致。没有重跑旧 scalar52，没有模型、Actor、DP、梯度训练或当前 live provider 变更。
 
-The new input carries exact signed N/D in 26 little-endian u64 limbs, with 0 <= N < 2^1617 and 0 < D <= 2^1075. It returns the intersection of a finite F32 numerical-rank domain with GE/GT/LE/LT. It does not choose a model parameter or assert model/NDU quality.
+完整实际报告见 [actual/REPORT_ZH.md](actual/REPORT_ZH.md)。源码冻结快照为 `2edaeffa4a21ed2a3326a58f1ca28bc88b7c6eca`；根目录的原 SOURCE_READY、方案及 qualification/READY 保留历史未执行状态，其源码/协议不被实际结果改写。
 
-The generated 47,101-byte HIA text has 11 functions, 103 blocks and 504 typed operations. Text generation ran once; HIA assembly, machine emission, reference, fixture factory and target calls were all zero at this source freeze. Historical initial SOURCE_READY and the later SOURCE_TEXT_EMISSION retain their distinct timestamps and counters.
+本内核接收 0 <= N < 2^1617、0 < D <= 2^1075 的精确有符号比值，使用26个u64整数肢投影至有限F32数值rank半线交集。公开符号有3个，只直接调用1个借用缓冲区目标；六word ABI保留完整u64 wrapper/Core返回。所有容量和输入拒绝均明确记录，未截位或转换成浮点近似。
 
-The research borrowed-byte ABI has three full exports and one externally called target, with six pointer/length u64 arguments and a full u64 wrapper/Core return. The proposed 56 cases preserve all input/output/workspace pages and compare every byte against an independent rank-bisection reference. All-input machine refinement, live-provider integration, production admission, checkpoint quality and NDU optimization remain unclaimed.
+实际调用：1 assembly、3 Core verify、2 machine emit、1 shared compile；56 reference、56 target。参考二分比较1,273次、bigint divmod30次。完整三个页流2,075,136字节，参考/原生两流逐字相同。实际wait4 child CPU0.850455秒、父CPU0.100749174秒、终态写入前wall0.921913492秒。短调用CPU计时量化不支持加速比或零成本结论。
 
-Preparation source/resource originals are retained in Library `libfile_fde3_f-14c3f6d1b444819193dc6a58a9b23499_8da960a3c0b48191a74898256d846263`, ZIP 774,629 bytes, SHA256 a0187085b977a3b7471fc753810336d335ac7e6c9ef7c0a160b2abf25efdd50b. The archive contains 148 members; the 99-file compiler closure is exact to Hepta a2bc7dd6d479ca667098b83bc4c9fcce87e92580. Host runtime binaries remain separately hash-bound installed files.
+完整原件包181成员/1,657,587字节，SHA256 `97ad6e1832b1cc764bb2d5164109d588a30bf957013465ba5c4e7108662f5273`，Library `libfile_fde3_f-06eab65dc1ac8191870ef8115baa110c_8da960a3c0b48191a74898256d846263`。单独报告Library `libfile_fde3_f-5e8eb37a97308191aba90b18dd9088ca_8da960a3c0b48191a74898256d846263`。环境替换后已从该包恢复并逐原字核验，不重新计算。
 
-Execution is a separate root-admitted step: 1 assembly, 3 primitive checks, 2 emits, 1 shared link, 56 independent reference and 56 target calls; no direct scalar helper, old52, model, Actor, DP or training calls. Resource limits remain CPU45/46 seconds, worker alarm55, wall acceptance60, AS1GiB, per-file4MiB and complete execution evidence below8MiB. Source and finite-case evidence are not substitutes for live64ops acyclic refinement or full model capability.
+这些是有限功能资格及研究内核，不是全输入机器 refinement、完整 all147 编译、模型/NDU质量、生产准入或已安装 MCP 能力。实际 all147 数据接入还需独立绑定原数学producer和每个精确阈值。
