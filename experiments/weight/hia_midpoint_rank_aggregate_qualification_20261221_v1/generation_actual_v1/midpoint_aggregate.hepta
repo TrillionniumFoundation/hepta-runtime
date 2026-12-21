@@ -1,0 +1,1279 @@
+hia-asm.v1 hepta.hia.program.v9 wsp_midpoint_rank_v1
+fn ip_bitlen64(entry_x:u64) -> (u64) effects(trap) entry(entry)
+block entry(entry_x:u64)
+  entry_z:u64 = const() {"value":0}
+  jump loop(entry_x,entry_z)
+block loop(loop_x:u64,loop_n:u64)
+  loop_z:u64 = const() {"value":0}
+  loop_done:bool = compare.eq(loop_x,loop_z)
+  branch loop_done done(loop_n) step(loop_x,loop_n)
+block step(step_x:u64,step_n:u64)
+  step_one:u64 = const() {"value":1}
+  step_next_x:u64 = int.shr.checked(step_x,step_one)
+  step_next_n:u64 = int.add.checked(step_n,step_one)
+  jump loop(step_next_x,step_next_n)
+block done(done_n:u64)
+  ret(done_n)
+end
+fn ip26_bitlen_work(entry_w:mutbuf,entry_base:u64) -> (u64) effects(read,trap) entry(entry)
+block entry(entry_w:mutbuf,entry_base:u64)
+  entry_count:u64 = const() {"value":26}
+  jump loop(entry_w,entry_base,entry_count)
+block loop(loop_w:mutbuf,loop_base:u64,loop_left:u64)
+  loop_z:u64 = const() {"value":0}
+  loop_done:bool = compare.eq(loop_left,loop_z)
+  branch loop_done zero(loop_w) read(loop_w,loop_base,loop_left)
+block read(read_w:mutbuf,read_base:u64,read_left:u64)
+  read_one:u64 = const() {"value":1}
+  read_eight:u64 = const() {"value":8}
+  read_i:u64 = int.sub.checked(read_left,read_one)
+  read_delta:u64 = int.mul.checked(read_i,read_eight)
+  read_off:u64 = int.add.checked(read_base,read_delta)
+  read_word_index:usize = int.cast(read_off) {"mode":"checked"}
+  read_word:u64 = buffer.load.u64.le(read_w,read_word_index)
+  read_z:u64 = const() {"value":0}
+  read_iszero:bool = compare.eq(read_word,read_z)
+  branch read_iszero loop(read_w,read_base,read_i) found(read_w,read_i,read_word)
+block found(found_w:mutbuf,found_i:u64,found_word:u64)
+  found_bits:u64 = call(found_word) {"function":"ip_bitlen64"}
+  found_sixtyfour:u64 = const() {"value":64}
+  found_high:u64 = int.mul.checked(found_i,found_sixtyfour)
+  found_length:u64 = int.add.checked(found_high,found_bits)
+  ret(found_length)
+block zero(zero_w:mutbuf)
+  zero_z:u64 = const() {"value":0}
+  ret(zero_z)
+end
+fn ip26_compare(entry_w:mutbuf,entry_a:u64,entry_b:u64) -> (u64) effects(read,trap) entry(entry)
+block entry(entry_w:mutbuf,entry_a:u64,entry_b:u64)
+  entry_n:u64 = const() {"value":26}
+  jump loop(entry_w,entry_a,entry_b,entry_n)
+block loop(loop_w:mutbuf,loop_a:u64,loop_b:u64,loop_left:u64)
+  loop_z:u64 = const() {"value":0}
+  loop_done:bool = compare.eq(loop_left,loop_z)
+  branch loop_done equal(loop_w) read(loop_w,loop_a,loop_b,loop_left)
+block read(read_w:mutbuf,read_a:u64,read_b:u64,read_left:u64)
+  read_one:u64 = const() {"value":1}
+  read_eight:u64 = const() {"value":8}
+  read_i:u64 = int.sub.checked(read_left,read_one)
+  read_d:u64 = int.mul.checked(read_i,read_eight)
+  read_ao:u64 = int.add.checked(read_a,read_d)
+  read_bo:u64 = int.add.checked(read_b,read_d)
+  read_av_index:usize = int.cast(read_ao) {"mode":"checked"}
+  read_av:u64 = buffer.load.u64.le(read_w,read_av_index)
+  read_bv_index:usize = int.cast(read_bo) {"mode":"checked"}
+  read_bv:u64 = buffer.load.u64.le(read_w,read_bv_index)
+  read_eq:bool = compare.eq(read_av,read_bv)
+  branch read_eq loop(read_w,read_a,read_b,read_i) different(read_w,read_av,read_bv)
+block different(different_w:mutbuf,different_av:u64,different_bv:u64)
+  different_greater:bool = compare.gt(different_av,different_bv)
+  different_z:u64 = const() {"value":0}
+  different_two:u64 = const() {"value":2}
+  different_result:u64 = select(different_greater,different_two,different_z)
+  ret(different_result)
+block equal(equal_w:mutbuf)
+  equal_one:u64 = const() {"value":1}
+  ret(equal_one)
+end
+fn ip26_subtract(entry_w:mutbuf,entry_a:u64,entry_b:u64) -> (u64) effects(read,write,trap) entry(entry)
+block entry(entry_w:mutbuf,entry_a:u64,entry_b:u64)
+  entry_z:u64 = const() {"value":0}
+  jump loop(entry_w,entry_a,entry_b,entry_z,entry_z)
+block loop(loop_w:mutbuf,loop_a:u64,loop_b:u64,loop_i:u64,loop_borrow:u64)
+  loop_n:u64 = const() {"value":26}
+  loop_done:bool = compare.eq(loop_i,loop_n)
+  branch loop_done done(loop_w,loop_borrow) word(loop_w,loop_a,loop_b,loop_i,loop_borrow)
+block word(word_w:mutbuf,word_a:u64,word_b:u64,word_i:u64,word_borrow:u64)
+  word_eight:u64 = const() {"value":8}
+  word_one:u64 = const() {"value":1}
+  word_z:u64 = const() {"value":0}
+  word_d:u64 = int.mul.checked(word_i,word_eight)
+  word_ao:u64 = int.add.checked(word_a,word_d)
+  word_bo:u64 = int.add.checked(word_b,word_d)
+  word_av_index:usize = int.cast(word_ao) {"mode":"checked"}
+  word_av:u64 = buffer.load.u64.le(word_w,word_av_index)
+  word_bv_index:usize = int.cast(word_bo) {"mode":"checked"}
+  word_bv:u64 = buffer.load.u64.le(word_w,word_bv_index)
+  word_first:u64 = int.sub.wrap(word_av,word_bv)
+  word_bo0:bool = compare.lt(word_av,word_bv)
+  word_value:u64 = int.sub.wrap(word_first,word_borrow)
+  word_bo1:bool = compare.lt(word_first,word_borrow)
+  word_borrowed:bool = bool.or(word_bo0,word_bo1)
+  word_nw:u64 = select(word_borrowed,word_one,word_z)
+  word_write_index:usize = int.cast(word_ao) {"mode":"checked"}
+  _ = buffer.store.u64.le(word_w,word_write_index,word_value)
+  word_ni:u64 = int.add.checked(word_i,word_one)
+  jump loop(word_w,word_a,word_b,word_ni,word_nw)
+block done(done_w:mutbuf,done_borrow:u64)
+  ret(done_borrow)
+end
+fn ia64_copy(entry_w:mutbuf,entry_src:u64,entry_dst:u64) -> (u64) effects(read,write,trap) entry(entry)
+block entry(entry_w:mutbuf,entry_src:u64,entry_dst:u64)
+  entry_zero:u64 = const() {"value":0}
+  jump loop(entry_w,entry_src,entry_dst,entry_zero)
+block loop(loop_w:mutbuf,loop_src:u64,loop_dst:u64,loop_i:u64)
+  loop_limbs:u64 = const() {"value":26}
+  loop_done:bool = compare.eq(loop_i,loop_limbs)
+  branch loop_done done(loop_w) copy(loop_w,loop_src,loop_dst,loop_i)
+block copy(copy_w:mutbuf,copy_src:u64,copy_dst:u64,copy_i:u64)
+  copy_eight:u64 = const() {"value":8}
+  copy_delta:u64 = int.mul.checked(copy_i,copy_eight)
+  copy_source:u64 = int.add.checked(copy_src,copy_delta)
+  copy_destination:u64 = int.add.checked(copy_dst,copy_delta)
+  copy_word_index:usize = int.cast(copy_source) {"mode":"checked"}
+  copy_word:u64 = buffer.load.u64.le(copy_w,copy_word_index)
+  copy_copy_index:usize = int.cast(copy_destination) {"mode":"checked"}
+  _ = buffer.store.u64.le(copy_w,copy_copy_index,copy_word)
+  copy_one:u64 = const() {"value":1}
+  copy_next:u64 = int.add.checked(copy_i,copy_one)
+  jump loop(copy_w,copy_src,copy_dst,copy_next)
+block done(done_w:mutbuf)
+  done_ok:u64 = const() {"value":0}
+  ret(done_ok)
+end
+fn ia64_add_magnitude(entry_w:mutbuf,entry_a:u64,entry_b:u64) -> (u64) effects(read,write,trap) entry(entry)
+block entry(entry_w:mutbuf,entry_a:u64,entry_b:u64)
+  entry_zero:u64 = const() {"value":0}
+  jump loop(entry_w,entry_a,entry_b,entry_zero,entry_zero)
+block loop(loop_w:mutbuf,loop_a:u64,loop_b:u64,loop_i:u64,loop_carry:u64)
+  loop_limbs:u64 = const() {"value":26}
+  loop_done:bool = compare.eq(loop_i,loop_limbs)
+  branch loop_done done(loop_w,loop_carry) word(loop_w,loop_a,loop_b,loop_i,loop_carry)
+block word(word_w:mutbuf,word_a:u64,word_b:u64,word_i:u64,word_carry:u64)
+  word_eight:u64 = const() {"value":8}
+  word_delta:u64 = int.mul.checked(word_i,word_eight)
+  word_ao:u64 = int.add.checked(word_a,word_delta)
+  word_bo:u64 = int.add.checked(word_b,word_delta)
+  word_av_index:usize = int.cast(word_ao) {"mode":"checked"}
+  word_av:u64 = buffer.load.u64.le(word_w,word_av_index)
+  word_bv_index:usize = int.cast(word_bo) {"mode":"checked"}
+  word_bv:u64 = buffer.load.u64.le(word_w,word_bv_index)
+  word_first:u64 = int.add.wrap(word_av,word_bv)
+  word_c0:bool = compare.lt(word_first,word_av)
+  word_value:u64 = int.add.wrap(word_first,word_carry)
+  word_c1:bool = compare.lt(word_value,word_first)
+  word_carry_bool:bool = bool.or(word_c0,word_c1)
+  word_one:u64 = const() {"value":1}
+  word_zero:u64 = const() {"value":0}
+  word_next_carry:u64 = select(word_carry_bool,word_one,word_zero)
+  word_write_index:usize = int.cast(word_ao) {"mode":"checked"}
+  _ = buffer.store.u64.le(word_w,word_write_index,word_value)
+  word_increment:u64 = const() {"value":1}
+  word_next:u64 = int.add.checked(word_i,word_increment)
+  jump loop(word_w,word_a,word_b,word_next,word_next_carry)
+block done(done_w:mutbuf,done_carry:u64)
+  ret(done_carry)
+end
+fn ia64_decode_magnitude(entry_w:mutbuf,entry_base:u64,entry_word:u64,entry_extra:u64) -> (u64) effects(write,trap) entry(entry)
+block entry(entry_w:mutbuf,entry_base:u64,entry_word:u64,entry_extra:u64)
+  entry_fiftytwo:u64 = const() {"value":52}
+  entry_high:u64 = int.shr.checked(entry_word,entry_fiftytwo)
+  entry_mask_e:u64 = const() {"value":2047}
+  entry_exponent:u64 = bit.and(entry_high,entry_mask_e)
+  entry_mask_f:u64 = const() {"value":4503599627370495}
+  entry_fraction:u64 = bit.and(entry_word,entry_mask_f)
+  entry_zero:u64 = const() {"value":0}
+  entry_subnormal:bool = compare.eq(entry_exponent,entry_zero)
+  branch entry_subnormal position(entry_w,entry_base,entry_fraction,entry_extra) normal(entry_w,entry_base,entry_fraction,entry_exponent,entry_extra)
+block normal(normal_w:mutbuf,normal_base:u64,normal_fraction:u64,normal_exponent:u64,normal_extra:u64)
+  normal_hidden:u64 = const() {"value":4503599627370496}
+  normal_mantissa:u64 = bit.or(normal_fraction,normal_hidden)
+  normal_one:u64 = const() {"value":1}
+  normal_shift0:u64 = int.sub.checked(normal_exponent,normal_one)
+  normal_shift:u64 = int.add.checked(normal_shift0,normal_extra)
+  jump position(normal_w,normal_base,normal_mantissa,normal_shift)
+block position(position_w:mutbuf,position_base:u64,position_mantissa:u64,position_shift:u64)
+  position_six:u64 = const() {"value":6}
+  position_whole:u64 = int.shr.checked(position_shift,position_six)
+  position_sixtythree:u64 = const() {"value":63}
+  position_bits:u64 = bit.and(position_shift,position_sixtythree)
+  position_eight:u64 = const() {"value":8}
+  position_delta:u64 = int.mul.checked(position_whole,position_eight)
+  position_offset:u64 = int.add.checked(position_base,position_delta)
+  position_one:u64 = const() {"value":1}
+  position_factor:u64 = int.shl.checked(position_one,position_bits)
+  position_low:u64 = int.mul.wrap(position_mantissa,position_factor)
+  position_low_word_index:usize = int.cast(position_offset) {"mode":"checked"}
+  _ = buffer.store.u64.le(position_w,position_low_word_index,position_low)
+  position_zero:u64 = const() {"value":0}
+  position_aligned:bool = compare.eq(position_bits,position_zero)
+  branch position_aligned done(position_w) spill(position_w,position_offset,position_mantissa,position_bits)
+block spill(spill_w:mutbuf,spill_offset:u64,spill_mantissa:u64,spill_bits:u64)
+  spill_sixtyfour:u64 = const() {"value":64}
+  spill_complement:u64 = int.sub.checked(spill_sixtyfour,spill_bits)
+  spill_high:u64 = int.shr.checked(spill_mantissa,spill_complement)
+  spill_eight:u64 = const() {"value":8}
+  spill_next_offset:u64 = int.add.checked(spill_offset,spill_eight)
+  spill_high_word_index:usize = int.cast(spill_next_offset) {"mode":"checked"}
+  _ = buffer.store.u64.le(spill_w,spill_high_word_index,spill_high)
+  jump done(spill_w)
+block done(done_w:mutbuf)
+  done_ok:u64 = const() {"value":0}
+  ret(done_ok)
+end
+fn mc26_signed_difference(entry_w:mutbuf,entry_msign:u64,entry_cword:u64) -> (u64) effects(read,write,trap) entry(entry)
+block entry(entry_w:mutbuf,entry_msign:u64,entry_cword:u64)
+  entry_op0001_constant:u64 = const() {"value":63}
+  entry_op0002_result:u64 = int.shr.checked(entry_cword,entry_op0001_constant)
+  entry_op0003_condition:bool = compare.eq(entry_msign,entry_op0002_result)
+  branch entry_op0003_condition choose(entry_w,entry_msign) add(entry_w,entry_msign)
+block add(add_w:mutbuf,add_msign:u64)
+  add_op0001_constant:u64 = const() {"value":0}
+  add_op0002_constant:u64 = const() {"value":624}
+  add_op0003_call:u64 = call(add_w,add_op0001_constant,add_op0002_constant) {"function":"ia64_copy"}
+  add_op0004_constant:u64 = const() {"value":624}
+  add_op0005_constant:u64 = const() {"value":416}
+  add_op0006_call:u64 = call(add_w,add_op0004_constant,add_op0005_constant) {"function":"ia64_add_magnitude"}
+  add_op0007_constant:u64 = const() {"value":0}
+  add_op0008_condition:bool = compare.eq(add_op0006_call,add_op0007_constant)
+  add_op0009_constant:u64 = const() {"value":2}
+  add_op0010_select:u64 = select(add_op0008_condition,add_msign,add_op0009_constant)
+  ret(add_op0010_select)
+block choose(choose_w:mutbuf,choose_msign:u64)
+  choose_op0001_constant:u64 = const() {"value":0}
+  choose_op0002_constant:u64 = const() {"value":416}
+  choose_op0003_call:u64 = call(choose_w,choose_op0001_constant,choose_op0002_constant) {"function":"ip26_compare"}
+  choose_op0004_constant:u64 = const() {"value":0}
+  choose_op0005_condition:bool = compare.eq(choose_op0003_call,choose_op0004_constant)
+  branch choose_op0005_condition constant_larger(choose_w,choose_msign) midpoint_larger(choose_w,choose_msign)
+block midpoint_larger(midpoint_larger_w:mutbuf,midpoint_larger_msign:u64)
+  midpoint_larger_op0001_constant:u64 = const() {"value":0}
+  midpoint_larger_op0002_constant:u64 = const() {"value":624}
+  midpoint_larger_op0003_call:u64 = call(midpoint_larger_w,midpoint_larger_op0001_constant,midpoint_larger_op0002_constant) {"function":"ia64_copy"}
+  midpoint_larger_op0004_constant:u64 = const() {"value":624}
+  midpoint_larger_op0005_constant:u64 = const() {"value":416}
+  midpoint_larger_op0006_call:u64 = call(midpoint_larger_w,midpoint_larger_op0004_constant,midpoint_larger_op0005_constant) {"function":"ip26_subtract"}
+  midpoint_larger_op0007_constant:u64 = const() {"value":0}
+  midpoint_larger_op0008_condition:bool = compare.eq(midpoint_larger_op0006_call,midpoint_larger_op0007_constant)
+  midpoint_larger_op0009_constant:u64 = const() {"value":2}
+  midpoint_larger_op0010_select:u64 = select(midpoint_larger_op0008_condition,midpoint_larger_msign,midpoint_larger_op0009_constant)
+  ret(midpoint_larger_op0010_select)
+block constant_larger(constant_larger_w:mutbuf,constant_larger_msign:u64)
+  constant_larger_op0001_constant:u64 = const() {"value":416}
+  constant_larger_op0002_constant:u64 = const() {"value":624}
+  constant_larger_op0003_call:u64 = call(constant_larger_w,constant_larger_op0001_constant,constant_larger_op0002_constant) {"function":"ia64_copy"}
+  constant_larger_op0004_constant:u64 = const() {"value":624}
+  constant_larger_op0005_constant:u64 = const() {"value":0}
+  constant_larger_op0006_call:u64 = call(constant_larger_w,constant_larger_op0004_constant,constant_larger_op0005_constant) {"function":"ip26_subtract"}
+  constant_larger_op0007_constant:u64 = const() {"value":1}
+  constant_larger_op0008_result:u64 = int.sub.checked(constant_larger_op0007_constant,constant_larger_msign)
+  constant_larger_op0009_constant:u64 = const() {"value":0}
+  constant_larger_op0010_condition:bool = compare.eq(constant_larger_op0006_call,constant_larger_op0009_constant)
+  constant_larger_op0011_constant:u64 = const() {"value":2}
+  constant_larger_op0012_select:u64 = select(constant_larger_op0010_condition,constant_larger_op0008_result,constant_larger_op0011_constant)
+  ret(constant_larger_op0012_select)
+end
+fn wsp_midpoint_cut26(entry_input:readbuf,entry_output:mutbuf,entry_w:mutbuf) -> (u32) effects(read,write,trap) entry(entry)
+block entry(entry_input:readbuf,entry_output:mutbuf,entry_w:mutbuf)
+  entry_op0001_length_usize:usize = buffer.len(entry_input)
+  entry_op0001_length:u64 = int.cast(entry_op0001_length_usize) {"mode":"checked"}
+  entry_op0002_constant:u64 = const() {"value":64}
+  entry_op0003_condition:bool = compare.eq(entry_op0001_length,entry_op0002_constant)
+  entry_op0004_length_usize:usize = buffer.len(entry_output)
+  entry_op0004_length:u64 = int.cast(entry_op0004_length_usize) {"mode":"checked"}
+  entry_op0005_constant:u64 = const() {"value":544}
+  entry_op0006_condition:bool = compare.eq(entry_op0004_length,entry_op0005_constant)
+  entry_op0007_length_usize:usize = buffer.len(entry_w)
+  entry_op0007_length:u64 = int.cast(entry_op0007_length_usize) {"mode":"checked"}
+  entry_op0008_constant:u64 = const() {"value":1040}
+  entry_op0009_condition:bool = compare.eq(entry_op0007_length,entry_op0008_constant)
+  entry_op0010_boolean:bool = bool.and(entry_op0003_condition,entry_op0006_condition)
+  entry_op0011_boolean:bool = bool.and(entry_op0010_boolean,entry_op0009_condition)
+  branch entry_op0011_boolean header(entry_input,entry_output,entry_w) error1(entry_input,entry_output,entry_w)
+block error1(error1_input:readbuf,error1_output:mutbuf,error1_w:mutbuf)
+  error1_op0001_constant:u32 = const() {"value":1}
+  ret(error1_op0001_constant)
+block error2(error2_input:readbuf,error2_output:mutbuf,error2_w:mutbuf)
+  error2_op0001_constant:u32 = const() {"value":2}
+  ret(error2_op0001_constant)
+block error3(error3_input:readbuf,error3_output:mutbuf,error3_w:mutbuf)
+  error3_op0001_constant:u32 = const() {"value":3}
+  ret(error3_op0001_constant)
+block error4(error4_input:readbuf,error4_output:mutbuf,error4_w:mutbuf)
+  error4_op0001_constant:u32 = const() {"value":4}
+  ret(error4_op0001_constant)
+block error5(error5_input:readbuf,error5_output:mutbuf,error5_w:mutbuf)
+  error5_op0001_constant:u32 = const() {"value":5}
+  ret(error5_op0001_constant)
+block error6(error6_input:readbuf,error6_output:mutbuf,error6_w:mutbuf)
+  error6_op0001_constant:u32 = const() {"value":6}
+  ret(error6_op0001_constant)
+block header(header_input:readbuf,header_output:mutbuf,header_w:mutbuf)
+  header_op0001_constant:u64 = const() {"value":24}
+  header_op0002_read_index:usize = int.cast(header_op0001_constant) {"mode":"checked"}
+  header_op0002_read:u64 = buffer.load.u64.le(header_input,header_op0002_read_index)
+  header_op0003_constant:u64 = const() {"value":0}
+  header_op0004_read_index:usize = int.cast(header_op0003_constant) {"mode":"checked"}
+  header_op0004_read:u64 = buffer.load.u64.le(header_input,header_op0004_read_index)
+  header_op0005_constant:u64 = const() {"value":3555088545646723912}
+  header_op0006_condition:bool = compare.eq(header_op0004_read,header_op0005_constant)
+  header_op0007_constant:u64 = const() {"value":8}
+  header_op0008_read_index:usize = int.cast(header_op0007_constant) {"mode":"checked"}
+  header_op0008_read:u64 = buffer.load.u64.le(header_input,header_op0008_read_index)
+  header_op0009_constant:u64 = const() {"value":1}
+  header_op0010_condition:bool = compare.eq(header_op0008_read,header_op0009_constant)
+  header_op0011_constant:u64 = const() {"value":16}
+  header_op0012_read_index:usize = int.cast(header_op0011_constant) {"mode":"checked"}
+  header_op0012_read:u64 = buffer.load.u64.le(header_input,header_op0012_read_index)
+  header_op0013_constant:u64 = const() {"value":64}
+  header_op0014_condition:bool = compare.eq(header_op0012_read,header_op0013_constant)
+  header_op0015_constant:u64 = const() {"value":1}
+  header_op0016_condition:bool = compare.le(header_op0002_read,header_op0015_constant)
+  header_op0017_boolean:bool = bool.and(header_op0006_condition,header_op0010_condition)
+  header_op0018_boolean:bool = bool.and(header_op0017_boolean,header_op0014_condition)
+  header_op0019_boolean:bool = bool.and(header_op0018_boolean,header_op0016_condition)
+  branch header_op0019_boolean threshold(header_input,header_output,header_w,header_op0002_read) error2(header_input,header_output,header_w)
+block threshold(threshold_input:readbuf,threshold_output:mutbuf,threshold_w:mutbuf,threshold_mode:u64)
+  threshold_op0001_constant:u64 = const() {"value":32}
+  threshold_op0002_read_index:usize = int.cast(threshold_op0001_constant) {"mode":"checked"}
+  threshold_op0002_read:u64 = buffer.load.u64.le(threshold_input,threshold_op0002_read_index)
+  threshold_op0003_constant:u64 = const() {"value":9223372036854775807}
+  threshold_op0004_result:u64 = bit.and(threshold_op0002_read,threshold_op0003_constant)
+  threshold_op0005_constant:u64 = const() {"value":6895011029504229376}
+  threshold_op0006_condition:bool = compare.lt(threshold_op0004_result,threshold_op0005_constant)
+  branch threshold_op0006_condition aux(threshold_input,threshold_output,threshold_w,threshold_mode,threshold_op0002_read,threshold_op0004_result) error3(threshold_input,threshold_output,threshold_w)
+block aux(aux_input:readbuf,aux_output:mutbuf,aux_w:mutbuf,aux_mode:u64,aux_t:u64,aux_tm:u64)
+  aux_op0001_constant:u64 = const() {"value":40}
+  aux_op0002_read_index:usize = int.cast(aux_op0001_constant) {"mode":"checked"}
+  aux_op0002_read:u64 = buffer.load.u64.le(aux_input,aux_op0002_read_index)
+  aux_op0003_constant:u64 = const() {"value":9223372036854775807}
+  aux_op0004_result:u64 = bit.and(aux_op0002_read,aux_op0003_constant)
+  aux_op0005_constant:u64 = const() {"value":0}
+  aux_op0006_condition:bool = compare.eq(aux_mode,aux_op0005_constant)
+  aux_op0007_constant:u64 = const() {"value":4607182418800017408}
+  aux_op0008_condition:bool = compare.le(aux_op0004_result,aux_op0007_constant)
+  aux_op0009_constant:u64 = const() {"value":6895011029504229376}
+  aux_op0010_condition:bool = compare.lt(aux_op0004_result,aux_op0009_constant)
+  aux_op0011_constant:u64 = const() {"value":1}
+  aux_op0012_condition:bool = compare.eq(aux_mode,aux_op0011_constant)
+  aux_op0013_boolean:bool = bool.and(aux_op0006_condition,aux_op0008_condition)
+  aux_op0014_boolean:bool = bool.and(aux_op0012_condition,aux_op0010_condition)
+  aux_op0015_boolean:bool = bool.or(aux_op0013_boolean,aux_op0014_boolean)
+  branch aux_op0015_boolean domain(aux_input,aux_output,aux_w,aux_mode,aux_t,aux_tm,aux_op0002_read,aux_op0004_result) error4(aux_input,aux_output,aux_w)
+block domain(domain_input:readbuf,domain_output:mutbuf,domain_w:mutbuf,domain_mode:u64,domain_t:u64,domain_tm:u64,domain_aux:u64,domain_am:u64)
+  domain_op0001_constant:u64 = const() {"value":48}
+  domain_op0002_read_index:usize = int.cast(domain_op0001_constant) {"mode":"checked"}
+  domain_op0002_read:u64 = buffer.load.u64.le(domain_input,domain_op0002_read_index)
+  domain_op0003_constant:u64 = const() {"value":56}
+  domain_op0004_read_index:usize = int.cast(domain_op0003_constant) {"mode":"checked"}
+  domain_op0004_read:u64 = buffer.load.u64.le(domain_input,domain_op0004_read_index)
+  domain_op0005_condition:bool = compare.le(domain_op0002_read,domain_op0004_read)
+  domain_op0006_constant:u64 = const() {"value":4278190078}
+  domain_op0007_condition:bool = compare.le(domain_op0004_read,domain_op0006_constant)
+  domain_op0008_boolean:bool = bool.and(domain_op0005_condition,domain_op0007_condition)
+  branch domain_op0008_boolean zero_hidden(domain_input,domain_output,domain_w,domain_mode,domain_t,domain_tm,domain_aux,domain_am,domain_op0002_read,domain_op0004_read) error5(domain_input,domain_output,domain_w)
+block zero_hidden(zero_hidden_input:readbuf,zero_hidden_output:mutbuf,zero_hidden_w:mutbuf,zero_hidden_mode:u64,zero_hidden_t:u64,zero_hidden_tm:u64,zero_hidden_aux:u64,zero_hidden_am:u64,zero_hidden_lo:u64,zero_hidden_hi:u64)
+  zero_hidden_op0001_constant:u64 = const() {"value":0}
+  zero_hidden_op0002_condition:bool = compare.eq(zero_hidden_mode,zero_hidden_op0001_constant)
+  zero_hidden_op0003_constant:u64 = const() {"value":0}
+  zero_hidden_op0004_condition:bool = compare.eq(zero_hidden_am,zero_hidden_op0003_constant)
+  zero_hidden_op0005_boolean:bool = bool.and(zero_hidden_op0002_condition,zero_hidden_op0004_condition)
+  branch zero_hidden_op0005_boolean constant_result(zero_hidden_input,zero_hidden_output,zero_hidden_w,zero_hidden_mode,zero_hidden_t,zero_hidden_tm,zero_hidden_aux,zero_hidden_am,zero_hidden_lo,zero_hidden_hi) previous(zero_hidden_input,zero_hidden_output,zero_hidden_w,zero_hidden_mode,zero_hidden_t,zero_hidden_tm,zero_hidden_aux,zero_hidden_am,zero_hidden_lo,zero_hidden_hi)
+block constant_result(constant_result_input:readbuf,constant_result_output:mutbuf,constant_result_w:mutbuf,constant_result_mode:u64,constant_result_t:u64,constant_result_tm:u64,constant_result_aux:u64,constant_result_am:u64,constant_result_lo:u64,constant_result_hi:u64)
+  constant_result_op0001_constant:u64 = const() {"value":9223372036854775808}
+  constant_result_op0002_result:u64 = bit.and(constant_result_t,constant_result_op0001_constant)
+  constant_result_op0003_constant:u64 = const() {"value":0}
+  constant_result_op0004_condition:bool = compare.ne(constant_result_op0002_result,constant_result_op0003_constant)
+  constant_result_op0005_constant:u64 = const() {"value":0}
+  constant_result_op0006_condition:bool = compare.eq(constant_result_tm,constant_result_op0005_constant)
+  constant_result_op0007_boolean:bool = bool.or(constant_result_op0004_condition,constant_result_op0006_condition)
+  constant_result_op0008_constant:u64 = const() {"value":32}
+  constant_result_op0009_result:u64 = int.shl.checked(constant_result_hi,constant_result_op0008_constant)
+  constant_result_op0010_result:u64 = bit.or(constant_result_op0009_result,constant_result_lo)
+  constant_result_op0011_constant:u64 = const() {"value":1}
+  constant_result_op0012_select:u64 = select(constant_result_op0007_boolean,constant_result_op0010_result,constant_result_op0011_constant)
+  constant_result_op0013_constant:u8 = const() {"value":0}
+  _ = buffer.fill(constant_result_w,constant_result_op0013_constant)
+  constant_result_op0014_constant:u8 = const() {"value":0}
+  _ = buffer.fill(constant_result_output,constant_result_op0014_constant)
+  constant_result_op0015_constant:u64 = const() {"value":3553962645739881288}
+  constant_result_op0016_constant:u64 = const() {"value":1}
+  constant_result_op0017_constant:u64 = const() {"value":1}
+  constant_result_op0018_constant:u64 = const() {"value":1}
+  constant_result_op0019_constant:u64 = const() {"value":0}
+  constant_result_op0020_write_index:usize = int.cast(constant_result_op0019_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(constant_result_output,constant_result_op0020_write_index,constant_result_op0015_constant)
+  constant_result_op0021_constant:u64 = const() {"value":8}
+  constant_result_op0022_write_index:usize = int.cast(constant_result_op0021_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(constant_result_output,constant_result_op0022_write_index,constant_result_op0016_constant)
+  constant_result_op0023_constant:u64 = const() {"value":24}
+  constant_result_op0024_write_index:usize = int.cast(constant_result_op0023_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(constant_result_output,constant_result_op0024_write_index,constant_result_op0017_constant)
+  constant_result_op0025_constant:u64 = const() {"value":40}
+  constant_result_op0026_write_index:usize = int.cast(constant_result_op0025_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(constant_result_output,constant_result_op0026_write_index,constant_result_op0012_select)
+  constant_result_op0027_constant:u64 = const() {"value":16}
+  constant_result_op0028_write_index:usize = int.cast(constant_result_op0027_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(constant_result_output,constant_result_op0028_write_index,constant_result_op0018_constant)
+  constant_result_op0029_constant:u32 = const() {"value":0}
+  ret(constant_result_op0029_constant)
+block previous(previous_input:readbuf,previous_output:mutbuf,previous_w:mutbuf,previous_mode:u64,previous_t:u64,previous_tm:u64,previous_aux:u64,previous_am:u64,previous_lo:u64,previous_hi:u64)
+  previous_op0001_constant:u64 = const() {"value":0}
+  previous_op0002_condition:bool = compare.eq(previous_tm,previous_op0001_constant)
+  branch previous_op0002_condition previous_zero(previous_input,previous_output,previous_w,previous_mode,previous_t,previous_tm,previous_aux,previous_am,previous_lo,previous_hi) previous_nonzero(previous_input,previous_output,previous_w,previous_mode,previous_t,previous_tm,previous_aux,previous_am,previous_lo,previous_hi)
+block previous_zero(previous_zero_input:readbuf,previous_zero_output:mutbuf,previous_zero_w:mutbuf,previous_zero_mode:u64,previous_zero_t:u64,previous_zero_tm:u64,previous_zero_aux:u64,previous_zero_am:u64,previous_zero_lo:u64,previous_zero_hi:u64)
+  previous_zero_op0001_constant:u64 = const() {"value":9223372036854775809}
+  previous_zero_op0002_constant:u64 = const() {"value":1}
+  jump initialize(previous_zero_input,previous_zero_output,previous_zero_w,previous_zero_mode,previous_zero_t,previous_zero_tm,previous_zero_aux,previous_zero_am,previous_zero_lo,previous_zero_hi,previous_zero_op0001_constant,previous_zero_op0002_constant)
+block previous_nonzero(previous_nonzero_input:readbuf,previous_nonzero_output:mutbuf,previous_nonzero_w:mutbuf,previous_nonzero_mode:u64,previous_nonzero_t:u64,previous_nonzero_tm:u64,previous_nonzero_aux:u64,previous_nonzero_am:u64,previous_nonzero_lo:u64,previous_nonzero_hi:u64)
+  previous_nonzero_op0001_constant:u64 = const() {"value":9223372036854775808}
+  previous_nonzero_op0002_result:u64 = bit.and(previous_nonzero_t,previous_nonzero_op0001_constant)
+  previous_nonzero_op0003_constant:u64 = const() {"value":0}
+  previous_nonzero_op0004_condition:bool = compare.ne(previous_nonzero_op0002_result,previous_nonzero_op0003_constant)
+  branch previous_nonzero_op0004_condition previous_negative(previous_nonzero_input,previous_nonzero_output,previous_nonzero_w,previous_nonzero_mode,previous_nonzero_t,previous_nonzero_tm,previous_nonzero_aux,previous_nonzero_am,previous_nonzero_lo,previous_nonzero_hi) previous_positive(previous_nonzero_input,previous_nonzero_output,previous_nonzero_w,previous_nonzero_mode,previous_nonzero_t,previous_nonzero_tm,previous_nonzero_aux,previous_nonzero_am,previous_nonzero_lo,previous_nonzero_hi)
+block previous_negative(previous_negative_input:readbuf,previous_negative_output:mutbuf,previous_negative_w:mutbuf,previous_negative_mode:u64,previous_negative_t:u64,previous_negative_tm:u64,previous_negative_aux:u64,previous_negative_am:u64,previous_negative_lo:u64,previous_negative_hi:u64)
+  previous_negative_op0001_constant:u64 = const() {"value":1}
+  previous_negative_op0002_result:u64 = int.add.checked(previous_negative_t,previous_negative_op0001_constant)
+  previous_negative_op0003_constant:u64 = const() {"value":1}
+  jump initialize(previous_negative_input,previous_negative_output,previous_negative_w,previous_negative_mode,previous_negative_t,previous_negative_tm,previous_negative_aux,previous_negative_am,previous_negative_lo,previous_negative_hi,previous_negative_op0002_result,previous_negative_op0003_constant)
+block previous_positive(previous_positive_input:readbuf,previous_positive_output:mutbuf,previous_positive_w:mutbuf,previous_positive_mode:u64,previous_positive_t:u64,previous_positive_tm:u64,previous_positive_aux:u64,previous_positive_am:u64,previous_positive_lo:u64,previous_positive_hi:u64)
+  previous_positive_op0001_constant:u64 = const() {"value":1}
+  previous_positive_op0002_result:u64 = int.sub.checked(previous_positive_t,previous_positive_op0001_constant)
+  previous_positive_op0003_constant:u64 = const() {"value":0}
+  jump initialize(previous_positive_input,previous_positive_output,previous_positive_w,previous_positive_mode,previous_positive_t,previous_positive_tm,previous_positive_aux,previous_positive_am,previous_positive_lo,previous_positive_hi,previous_positive_op0002_result,previous_positive_op0003_constant)
+block initialize(initialize_input:readbuf,initialize_output:mutbuf,initialize_w:mutbuf,initialize_mode:u64,initialize_t:u64,initialize_tm:u64,initialize_aux:u64,initialize_am:u64,initialize_lo:u64,initialize_hi:u64,initialize_prev:u64,initialize_msign:u64)
+  initialize_op0001_constant:u8 = const() {"value":0}
+  _ = buffer.fill(initialize_w,initialize_op0001_constant)
+  initialize_op0002_constant:u64 = const() {"value":0}
+  initialize_op0003_constant:u64 = const() {"value":0}
+  initialize_op0004_call:u64 = call(initialize_w,initialize_op0002_constant,initialize_prev,initialize_op0003_constant) {"function":"ia64_decode_magnitude"}
+  initialize_op0005_constant:u64 = const() {"value":208}
+  initialize_op0006_constant:u64 = const() {"value":0}
+  initialize_op0007_call:u64 = call(initialize_w,initialize_op0005_constant,initialize_t,initialize_op0006_constant) {"function":"ia64_decode_magnitude"}
+  initialize_op0008_constant:u64 = const() {"value":0}
+  initialize_op0009_constant:u64 = const() {"value":208}
+  initialize_op0010_call:u64 = call(initialize_w,initialize_op0008_constant,initialize_op0009_constant) {"function":"ia64_add_magnitude"}
+  initialize_op0011_constant:u64 = const() {"value":0}
+  initialize_op0012_condition:bool = compare.eq(initialize_op0010_call,initialize_op0011_constant)
+  branch initialize_op0012_condition mode(initialize_input,initialize_output,initialize_w,initialize_mode,initialize_t,initialize_tm,initialize_aux,initialize_am,initialize_lo,initialize_hi,initialize_prev,initialize_msign) error6(initialize_input,initialize_output,initialize_w)
+block mode(mode_input:readbuf,mode_output:mutbuf,mode_w:mutbuf,mode_mode:u64,mode_t:u64,mode_tm:u64,mode_aux:u64,mode_am:u64,mode_lo:u64,mode_hi:u64,mode_prev:u64,mode_msign:u64)
+  mode_op0001_constant:u64 = const() {"value":0}
+  mode_op0002_condition:bool = compare.eq(mode_mode,mode_op0001_constant)
+  branch mode_op0002_condition product(mode_input,mode_output,mode_w,mode_mode,mode_t,mode_tm,mode_aux,mode_am,mode_lo,mode_hi,mode_prev,mode_msign) bias(mode_input,mode_output,mode_w,mode_mode,mode_t,mode_tm,mode_aux,mode_am,mode_lo,mode_hi,mode_prev,mode_msign)
+block product(product_input:readbuf,product_output:mutbuf,product_w:mutbuf,product_mode:u64,product_t:u64,product_tm:u64,product_aux:u64,product_am:u64,product_lo:u64,product_hi:u64,product_prev:u64,product_msign:u64)
+  product_op0001_constant:u64 = const() {"value":0}
+  product_op0002_constant:u64 = const() {"value":624}
+  product_op0003_call:u64 = call(product_w,product_op0001_constant,product_op0002_constant) {"function":"ia64_copy"}
+  product_op0004_constant:u64 = const() {"value":832}
+  product_op0005_constant:u64 = const() {"value":1}
+  product_op0006_call:u64 = call(product_w,product_op0004_constant,product_aux,product_op0005_constant) {"function":"ia64_decode_magnitude"}
+  product_op0007_constant:u64 = const() {"value":63}
+  product_op0008_result:u64 = int.shr.checked(product_aux,product_op0007_constant)
+  product_op0009_result:u64 = bit.xor(product_msign,product_op0008_result)
+  product_op0010_constant:u64 = const() {"value":2}
+  product_op0011_result:u64 = int.shl.checked(product_op0008_result,product_op0010_constant)
+  jump capacity(product_input,product_output,product_w,product_t,product_lo,product_hi,product_prev,product_op0009_result,product_op0011_result)
+block bias(bias_input:readbuf,bias_output:mutbuf,bias_w:mutbuf,bias_mode:u64,bias_t:u64,bias_tm:u64,bias_aux:u64,bias_am:u64,bias_lo:u64,bias_hi:u64,bias_prev:u64,bias_msign:u64)
+  bias_op0001_constant:u64 = const() {"value":416}
+  bias_op0002_constant:u64 = const() {"value":1}
+  bias_op0003_call:u64 = call(bias_w,bias_op0001_constant,bias_aux,bias_op0002_constant) {"function":"ia64_decode_magnitude"}
+  bias_op0004_constant:u64 = const() {"value":2251799813685248}
+  bias_op0005_constant:u64 = const() {"value":960}
+  bias_op0006_write_index:usize = int.cast(bias_op0005_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(bias_w,bias_op0006_write_index,bias_op0004_constant)
+  bias_op0007_call:u64 = call(bias_w,bias_msign,bias_aux) {"function":"mc26_signed_difference"}
+  bias_op0008_constant:u64 = const() {"value":1}
+  bias_op0009_condition:bool = compare.le(bias_op0007_call,bias_op0008_constant)
+  bias_op0010_constant:u64 = const() {"value":0}
+  branch bias_op0009_condition capacity(bias_input,bias_output,bias_w,bias_t,bias_lo,bias_hi,bias_prev,bias_op0007_call,bias_op0010_constant) error6(bias_input,bias_output,bias_w)
+block capacity(capacity_input:readbuf,capacity_output:mutbuf,capacity_w:mutbuf,capacity_t:u64,capacity_lo:u64,capacity_hi:u64,capacity_prev:u64,capacity_negative:u64,capacity_le:u64)
+  capacity_op0001_constant:u64 = const() {"value":624}
+  capacity_op0002_call:u64 = call(capacity_w,capacity_op0001_constant) {"function":"ip26_bitlen_work"}
+  capacity_op0003_constant:u64 = const() {"value":832}
+  capacity_op0004_call:u64 = call(capacity_w,capacity_op0003_constant) {"function":"ip26_bitlen_work"}
+  capacity_op0005_constant:u64 = const() {"value":1584}
+  capacity_op0006_condition:bool = compare.le(capacity_op0002_call,capacity_op0005_constant)
+  capacity_op0007_constant:u64 = const() {"value":0}
+  capacity_op0008_condition:bool = compare.gt(capacity_op0004_call,capacity_op0007_constant)
+  capacity_op0009_constant:u64 = const() {"value":1076}
+  capacity_op0010_condition:bool = compare.le(capacity_op0004_call,capacity_op0009_constant)
+  capacity_op0011_boolean:bool = bool.and(capacity_op0006_condition,capacity_op0008_condition)
+  capacity_op0012_boolean:bool = bool.and(capacity_op0011_boolean,capacity_op0010_condition)
+  capacity_op0013_constant:u64 = const() {"value":0}
+  capacity_op0014_condition:bool = compare.eq(capacity_op0002_call,capacity_op0013_constant)
+  capacity_op0015_constant:u64 = const() {"value":0}
+  capacity_op0016_select:u64 = select(capacity_op0014_condition,capacity_op0015_constant,capacity_negative)
+  capacity_op0017_constant:u64 = const() {"value":1}
+  capacity_op0018_constant:u64 = const() {"value":1}
+  capacity_op0019_result:u64 = bit.and(capacity_t,capacity_op0018_constant)
+  capacity_op0020_result:u64 = int.sub.checked(capacity_op0017_constant,capacity_op0019_result)
+  capacity_op0021_constant:u64 = const() {"value":1}
+  capacity_op0022_result:u64 = int.shl.checked(capacity_op0020_result,capacity_op0021_constant)
+  capacity_op0023_result:u64 = bit.or(capacity_op0016_select,capacity_op0022_result)
+  capacity_op0024_result:u64 = bit.or(capacity_op0023_result,capacity_le)
+  branch capacity_op0012_boolean write_header(capacity_input,capacity_output,capacity_w,capacity_lo,capacity_hi,capacity_prev,capacity_op0024_result,capacity_op0002_call,capacity_op0004_call) error6(capacity_input,capacity_output,capacity_w)
+block write_header(write_header_input:readbuf,write_header_output:mutbuf,write_header_w:mutbuf,write_header_lo:u64,write_header_hi:u64,write_header_prev:u64,write_header_control:u64,write_header_nb:u64,write_header_db:u64)
+  write_header_op0001_constant:u8 = const() {"value":0}
+  _ = buffer.fill(write_header_output,write_header_op0001_constant)
+  write_header_op0002_constant:u64 = const() {"value":3553962645739881288}
+  write_header_op0003_constant:u64 = const() {"value":1}
+  write_header_op0004_constant:u64 = const() {"value":0}
+  write_header_op0005_constant:u64 = const() {"value":13887064631166536}
+  write_header_op0006_constant:u64 = const() {"value":1}
+  write_header_op0007_constant:u64 = const() {"value":480}
+  write_header_op0008_constant:u64 = const() {"value":26}
+  write_header_op0009_constant:u64 = const() {"value":0}
+  write_header_op0010_write_index:usize = int.cast(write_header_op0009_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(write_header_output,write_header_op0010_write_index,write_header_op0002_constant)
+  write_header_op0011_constant:u64 = const() {"value":8}
+  write_header_op0012_write_index:usize = int.cast(write_header_op0011_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(write_header_output,write_header_op0012_write_index,write_header_op0003_constant)
+  write_header_op0013_constant:u64 = const() {"value":24}
+  write_header_op0014_write_index:usize = int.cast(write_header_op0013_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(write_header_output,write_header_op0014_write_index,write_header_op0004_constant)
+  write_header_op0015_constant:u64 = const() {"value":32}
+  write_header_op0016_write_index:usize = int.cast(write_header_op0015_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(write_header_output,write_header_op0016_write_index,write_header_prev)
+  write_header_op0017_constant:u64 = const() {"value":40}
+  write_header_op0018_write_index:usize = int.cast(write_header_op0017_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(write_header_output,write_header_op0018_write_index,write_header_control)
+  write_header_op0019_constant:u64 = const() {"value":48}
+  write_header_op0020_write_index:usize = int.cast(write_header_op0019_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(write_header_output,write_header_op0020_write_index,write_header_nb)
+  write_header_op0021_constant:u64 = const() {"value":56}
+  write_header_op0022_write_index:usize = int.cast(write_header_op0021_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(write_header_output,write_header_op0022_write_index,write_header_db)
+  write_header_op0023_constant:u64 = const() {"value":64}
+  write_header_op0024_write_index:usize = int.cast(write_header_op0023_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(write_header_output,write_header_op0024_write_index,write_header_op0005_constant)
+  write_header_op0025_constant:u64 = const() {"value":72}
+  write_header_op0026_write_index:usize = int.cast(write_header_op0025_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(write_header_output,write_header_op0026_write_index,write_header_op0006_constant)
+  write_header_op0027_constant:u64 = const() {"value":80}
+  write_header_op0028_write_index:usize = int.cast(write_header_op0027_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(write_header_output,write_header_op0028_write_index,write_header_op0007_constant)
+  write_header_op0029_constant:u64 = const() {"value":88}
+  write_header_op0030_write_index:usize = int.cast(write_header_op0029_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(write_header_output,write_header_op0030_write_index,write_header_op0008_constant)
+  write_header_op0031_constant:u64 = const() {"value":96}
+  write_header_op0032_write_index:usize = int.cast(write_header_op0031_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(write_header_output,write_header_op0032_write_index,write_header_control)
+  write_header_op0033_constant:u64 = const() {"value":104}
+  write_header_op0034_write_index:usize = int.cast(write_header_op0033_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(write_header_output,write_header_op0034_write_index,write_header_lo)
+  write_header_op0035_constant:u64 = const() {"value":112}
+  write_header_op0036_write_index:usize = int.cast(write_header_op0035_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(write_header_output,write_header_op0036_write_index,write_header_hi)
+  write_header_op0037_constant:u64 = const() {"value":0}
+  jump copy(write_header_input,write_header_output,write_header_w,write_header_op0037_constant)
+block copy(copy_input:readbuf,copy_output:mutbuf,copy_w:mutbuf,copy_i:u64)
+  copy_op0001_constant:u64 = const() {"value":26}
+  copy_op0002_condition:bool = compare.eq(copy_i,copy_op0001_constant)
+  branch copy_op0002_condition done(copy_input,copy_output,copy_w) copy_word(copy_input,copy_output,copy_w,copy_i)
+block copy_word(copy_word_input:readbuf,copy_word_output:mutbuf,copy_word_w:mutbuf,copy_word_i:u64)
+  copy_word_op0001_constant:u64 = const() {"value":8}
+  copy_word_op0002_result:u64 = int.mul.checked(copy_word_i,copy_word_op0001_constant)
+  copy_word_op0003_constant:u64 = const() {"value":624}
+  copy_word_op0004_result:u64 = int.add.checked(copy_word_op0003_constant,copy_word_op0002_result)
+  copy_word_op0005_read_index:usize = int.cast(copy_word_op0004_result) {"mode":"checked"}
+  copy_word_op0005_read:u64 = buffer.load.u64.le(copy_word_w,copy_word_op0005_read_index)
+  copy_word_op0006_constant:u64 = const() {"value":832}
+  copy_word_op0007_result:u64 = int.add.checked(copy_word_op0006_constant,copy_word_op0002_result)
+  copy_word_op0008_read_index:usize = int.cast(copy_word_op0007_result) {"mode":"checked"}
+  copy_word_op0008_read:u64 = buffer.load.u64.le(copy_word_w,copy_word_op0008_read_index)
+  copy_word_op0009_constant:u64 = const() {"value":128}
+  copy_word_op0010_result:u64 = int.add.checked(copy_word_op0009_constant,copy_word_op0002_result)
+  copy_word_op0011_write_index:usize = int.cast(copy_word_op0010_result) {"mode":"checked"}
+  _ = buffer.store.u64.le(copy_word_output,copy_word_op0011_write_index,copy_word_op0005_read)
+  copy_word_op0012_constant:u64 = const() {"value":336}
+  copy_word_op0013_result:u64 = int.add.checked(copy_word_op0012_constant,copy_word_op0002_result)
+  copy_word_op0014_write_index:usize = int.cast(copy_word_op0013_result) {"mode":"checked"}
+  _ = buffer.store.u64.le(copy_word_output,copy_word_op0014_write_index,copy_word_op0008_read)
+  copy_word_op0015_constant:u64 = const() {"value":1}
+  copy_word_op0016_result:u64 = int.add.checked(copy_word_i,copy_word_op0015_constant)
+  jump copy(copy_word_input,copy_word_output,copy_word_w,copy_word_op0016_result)
+block done(done_input:readbuf,done_output:mutbuf,done_w:mutbuf)
+  done_op0001_constant:u64 = const() {"value":1}
+  done_op0002_constant:u64 = const() {"value":16}
+  done_op0003_write_index:usize = int.cast(done_op0002_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(done_output,done_op0003_write_index,done_op0001_constant)
+  done_op0004_constant:u32 = const() {"value":0}
+  ret(done_op0004_constant)
+end
+fn ag_validate_record(entry_input:readbuf,entry_i:u64,entry_target:u64,entry_lo:u64,entry_hi:u64) -> (u64) effects(read,trap) entry(entry)
+block entry(entry_input:readbuf,entry_i:u64,entry_target:u64,entry_lo:u64,entry_hi:u64)
+  entry_op0001_constant:u64 = const() {"value":64}
+  entry_op0002_constant:u64 = const() {"value":32}
+  entry_op0003_result:u64 = int.mul.checked(entry_i,entry_op0002_constant)
+  entry_op0004_result:u64 = int.add.checked(entry_op0001_constant,entry_op0003_result)
+  entry_op0005_read_index:usize = int.cast(entry_op0004_result) {"mode":"checked"}
+  entry_op0005_read:u64 = buffer.load.u64.le(entry_input,entry_op0005_read_index)
+  entry_op0006_constant:u64 = const() {"value":8}
+  entry_op0007_result:u64 = int.add.checked(entry_op0004_result,entry_op0006_constant)
+  entry_op0008_read_index:usize = int.cast(entry_op0007_result) {"mode":"checked"}
+  entry_op0008_read:u64 = buffer.load.u64.le(entry_input,entry_op0008_read_index)
+  entry_op0009_constant:u64 = const() {"value":16}
+  entry_op0010_result:u64 = int.add.checked(entry_op0004_result,entry_op0009_constant)
+  entry_op0011_read_index:usize = int.cast(entry_op0010_result) {"mode":"checked"}
+  entry_op0011_read:u64 = buffer.load.u64.le(entry_input,entry_op0011_read_index)
+  entry_op0012_constant:u64 = const() {"value":24}
+  entry_op0013_result:u64 = int.add.checked(entry_op0004_result,entry_op0012_constant)
+  entry_op0014_read_index:usize = int.cast(entry_op0013_result) {"mode":"checked"}
+  entry_op0014_read:u64 = buffer.load.u64.le(entry_input,entry_op0014_read_index)
+  entry_op0015_constant:u64 = const() {"value":63}
+  entry_op0016_result:u64 = bit.and(entry_op0008_read,entry_op0015_constant)
+  entry_op0017_constant:u64 = const() {"value":8}
+  entry_op0018_result:u64 = int.shr.checked(entry_op0008_read,entry_op0017_constant)
+  entry_op0019_constant:u64 = const() {"value":63}
+  entry_op0020_result:u64 = bit.and(entry_op0018_result,entry_op0019_constant)
+  entry_op0021_constant:u64 = const() {"value":16}
+  entry_op0022_result:u64 = int.shr.checked(entry_op0008_read,entry_op0021_constant)
+  entry_op0023_constant:u64 = const() {"value":63}
+  entry_op0024_result:u64 = bit.and(entry_op0022_result,entry_op0023_constant)
+  entry_op0025_constant:u64 = const() {"value":18446744073705406656}
+  entry_op0026_result:u64 = bit.and(entry_op0008_read,entry_op0025_constant)
+  entry_op0027_condition:bool = compare.eq(entry_op0005_read,entry_i)
+  entry_op0028_constant:u64 = const() {"value":0}
+  entry_op0029_condition:bool = compare.eq(entry_op0026_result,entry_op0028_constant)
+  entry_op0030_constant:u64 = const() {"value":0}
+  entry_op0031_condition:bool = compare.ne(entry_op0016_result,entry_op0030_constant)
+  entry_op0032_constant:u64 = const() {"value":0}
+  entry_op0033_condition:bool = compare.ne(entry_op0020_result,entry_op0032_constant)
+  entry_op0034_constant:u64 = const() {"value":0}
+  entry_op0035_condition:bool = compare.ne(entry_op0024_result,entry_op0034_constant)
+  entry_op0036_result:u64 = bit.and(entry_op0020_result,entry_op0024_result)
+  entry_op0037_condition:bool = compare.eq(entry_op0036_result,entry_op0020_result)
+  entry_op0038_result:u64 = bit.and(entry_op0024_result,entry_op0016_result)
+  entry_op0039_condition:bool = compare.eq(entry_op0038_result,entry_op0024_result)
+  entry_op0040_boolean:bool = bool.and(entry_op0027_condition,entry_op0029_condition)
+  entry_op0041_boolean:bool = bool.and(entry_op0040_boolean,entry_op0031_condition)
+  entry_op0042_boolean:bool = bool.and(entry_op0041_boolean,entry_op0033_condition)
+  entry_op0043_boolean:bool = bool.and(entry_op0042_boolean,entry_op0035_condition)
+  entry_op0044_boolean:bool = bool.and(entry_op0043_boolean,entry_op0037_condition)
+  entry_op0045_boolean:bool = bool.and(entry_op0044_boolean,entry_op0039_condition)
+  branch entry_op0045_boolean competitor(entry_input,entry_i,entry_target,entry_lo,entry_hi,entry_op0016_result,entry_op0011_read,entry_op0014_read) error(entry_input)
+block competitor(competitor_input:readbuf,competitor_i:u64,competitor_target:u64,competitor_lo:u64,competitor_hi:u64,competitor_legal:u64,competitor_winner:u64,competitor_winning:u64)
+  competitor_op0001_constant:u64 = const() {"value":1}
+  competitor_op0002_result:u64 = int.shl.checked(competitor_op0001_constant,competitor_target)
+  competitor_op0003_constant:u64 = const() {"value":63}
+  competitor_op0004_result:u64 = bit.xor(competitor_op0002_result,competitor_op0003_constant)
+  competitor_op0005_result:u64 = bit.and(competitor_legal,competitor_op0004_result)
+  competitor_op0006_result:u64 = bit.and(competitor_legal,competitor_op0002_result)
+  competitor_op0007_constant:u64 = const() {"value":0}
+  competitor_op0008_condition:bool = compare.eq(competitor_op0005_result,competitor_op0007_constant)
+  branch competitor_op0008_condition sole(competitor_input,competitor_i,competitor_target,competitor_lo,competitor_hi,competitor_legal,competitor_winner,competitor_winning,competitor_op0006_result) winner_range(competitor_input,competitor_i,competitor_target,competitor_lo,competitor_hi,competitor_legal,competitor_winner,competitor_winning,competitor_op0006_result,competitor_op0005_result)
+block sole(sole_input:readbuf,sole_i:u64,sole_target:u64,sole_lo:u64,sole_hi:u64,sole_legal:u64,sole_winner:u64,sole_winning:u64,sole_islegal:u64)
+  sole_op0001_constant:u64 = const() {"value":32}
+  sole_op0002_result:u64 = int.shl.checked(sole_hi,sole_op0001_constant)
+  sole_op0003_result:u64 = bit.or(sole_op0002_result,sole_lo)
+  sole_op0004_constant:u64 = const() {"value":0}
+  sole_op0005_condition:bool = compare.ne(sole_islegal,sole_op0004_constant)
+  sole_op0006_constant:u64 = const() {"value":255}
+  sole_op0007_condition:bool = compare.eq(sole_winner,sole_op0006_constant)
+  sole_op0008_condition:bool = compare.eq(sole_winning,sole_op0003_result)
+  sole_op0009_boolean:bool = bool.and(sole_op0005_condition,sole_op0007_condition)
+  sole_op0010_boolean:bool = bool.and(sole_op0009_boolean,sole_op0008_condition)
+  sole_op0011_constant:u64 = const() {"value":0}
+  sole_op0012_constant:u64 = const() {"value":1}
+  sole_op0013_select:u64 = select(sole_op0010_boolean,sole_op0011_constant,sole_op0012_constant)
+  ret(sole_op0013_select)
+block winner_range(winner_range_input:readbuf,winner_range_i:u64,winner_range_target:u64,winner_range_lo:u64,winner_range_hi:u64,winner_range_legal:u64,winner_range_winner:u64,winner_range_winning:u64,winner_range_islegal:u64,winner_range_others:u64)
+  winner_range_op0001_constant:u64 = const() {"value":6}
+  winner_range_op0002_condition:bool = compare.lt(winner_range_winner,winner_range_op0001_constant)
+  branch winner_range_op0002_condition winner_mask(winner_range_input,winner_range_i,winner_range_target,winner_range_lo,winner_range_hi,winner_range_legal,winner_range_winner,winner_range_winning,winner_range_islegal,winner_range_others) error(winner_range_input)
+block winner_mask(winner_mask_input:readbuf,winner_mask_i:u64,winner_mask_target:u64,winner_mask_lo:u64,winner_mask_hi:u64,winner_mask_legal:u64,winner_mask_winner:u64,winner_mask_winning:u64,winner_mask_islegal:u64,winner_mask_others:u64)
+  winner_mask_op0001_constant:u64 = const() {"value":1}
+  winner_mask_op0002_result:u64 = int.shl.checked(winner_mask_op0001_constant,winner_mask_winner)
+  winner_mask_op0003_result:u64 = bit.and(winner_mask_others,winner_mask_op0002_result)
+  winner_mask_op0004_constant:u64 = const() {"value":0}
+  winner_mask_op0005_condition:bool = compare.ne(winner_mask_op0003_result,winner_mask_op0004_constant)
+  branch winner_mask_op0005_condition target(winner_mask_input,winner_mask_i,winner_mask_target,winner_mask_lo,winner_mask_hi,winner_mask_legal,winner_mask_winner,winner_mask_winning,winner_mask_islegal,winner_mask_others) error(winner_mask_input)
+block target(target_input:readbuf,target_i:u64,target_target:u64,target_lo:u64,target_hi:u64,target_legal:u64,target_winner:u64,target_winning:u64,target_islegal:u64,target_others:u64)
+  target_op0001_constant:u64 = const() {"value":0}
+  target_op0002_condition:bool = compare.eq(target_islegal,target_op0001_constant)
+  branch target_op0002_condition illegal(target_input,target_i,target_target,target_lo,target_hi,target_legal,target_winner,target_winning,target_islegal,target_others) winning(target_input,target_i,target_target,target_lo,target_hi,target_legal,target_winner,target_winning,target_islegal,target_others)
+block illegal(illegal_input:readbuf,illegal_i:u64,illegal_target:u64,illegal_lo:u64,illegal_hi:u64,illegal_legal:u64,illegal_winner:u64,illegal_winning:u64,illegal_islegal:u64,illegal_others:u64)
+  illegal_op0001_constant:u64 = const() {"value":1}
+  illegal_op0002_condition:bool = compare.eq(illegal_winning,illegal_op0001_constant)
+  illegal_op0003_constant:u64 = const() {"value":0}
+  illegal_op0004_constant:u64 = const() {"value":1}
+  illegal_op0005_select:u64 = select(illegal_op0002_condition,illegal_op0003_constant,illegal_op0004_constant)
+  ret(illegal_op0005_select)
+block winning(winning_input:readbuf,winning_i:u64,winning_target:u64,winning_lo:u64,winning_hi:u64,winning_legal:u64,winning_winner:u64,winning_winning:u64,winning_islegal:u64,winning_others:u64)
+  winning_op0001_constant:u64 = const() {"value":1}
+  winning_op0002_condition:bool = compare.eq(winning_winning,winning_op0001_constant)
+  branch winning_op0002_condition ok(winning_input) rank_shape(winning_input,winning_i,winning_target,winning_lo,winning_hi,winning_legal,winning_winner,winning_winning,winning_islegal,winning_others)
+block rank_shape(rank_shape_input:readbuf,rank_shape_i:u64,rank_shape_target:u64,rank_shape_lo:u64,rank_shape_hi:u64,rank_shape_legal:u64,rank_shape_winner:u64,rank_shape_winning:u64,rank_shape_islegal:u64,rank_shape_others:u64)
+  rank_shape_op0001_constant:u64 = const() {"value":4294967295}
+  rank_shape_op0002_result:u64 = bit.and(rank_shape_winning,rank_shape_op0001_constant)
+  rank_shape_op0003_constant:u64 = const() {"value":32}
+  rank_shape_op0004_result:u64 = int.shr.checked(rank_shape_winning,rank_shape_op0003_constant)
+  rank_shape_op0005_condition:bool = compare.eq(rank_shape_op0002_result,rank_shape_lo)
+  rank_shape_op0006_condition:bool = compare.eq(rank_shape_op0004_result,rank_shape_hi)
+  rank_shape_op0007_boolean:bool = bool.or(rank_shape_op0005_condition,rank_shape_op0006_condition)
+  rank_shape_op0008_condition:bool = compare.le(rank_shape_lo,rank_shape_op0002_result)
+  rank_shape_op0009_condition:bool = compare.le(rank_shape_op0002_result,rank_shape_op0004_result)
+  rank_shape_op0010_condition:bool = compare.le(rank_shape_op0004_result,rank_shape_hi)
+  rank_shape_op0011_boolean:bool = bool.and(rank_shape_op0008_condition,rank_shape_op0009_condition)
+  rank_shape_op0012_boolean:bool = bool.and(rank_shape_op0011_boolean,rank_shape_op0010_condition)
+  rank_shape_op0013_boolean:bool = bool.and(rank_shape_op0012_boolean,rank_shape_op0007_boolean)
+  rank_shape_op0014_constant:u64 = const() {"value":0}
+  rank_shape_op0015_constant:u64 = const() {"value":1}
+  rank_shape_op0016_select:u64 = select(rank_shape_op0013_boolean,rank_shape_op0014_constant,rank_shape_op0015_constant)
+  ret(rank_shape_op0016_select)
+block ok(ok_input:readbuf)
+  ok_op0001_constant:u64 = const() {"value":0}
+  ret(ok_op0001_constant)
+block error(error_input:readbuf)
+  error_op0001_constant:u64 = const() {"value":1}
+  ret(error_op0001_constant)
+end
+fn ag_allowed_interval(entry_w:mutbuf,entry_mode:u64,entry_members:u64,entry_winning:u64,entry_domain:u64) -> (u64) effects(read,trap) entry(entry)
+block entry(entry_w:mutbuf,entry_mode:u64,entry_members:u64,entry_winning:u64,entry_domain:u64)
+  entry_op0001_constant:u64 = const() {"value":0}
+  entry_op0002_condition:bool = compare.eq(entry_mode,entry_op0001_constant)
+  branch entry_op0002_condition illegal(entry_w,entry_members,entry_domain) legal(entry_w,entry_mode,entry_members,entry_winning,entry_domain)
+block illegal(illegal_w:mutbuf,illegal_members:u64,illegal_domain:u64)
+  illegal_op0001_constant:u64 = const() {"value":2}
+  illegal_op0002_result:u64 = bit.and(illegal_members,illegal_op0001_constant)
+  illegal_op0003_constant:u64 = const() {"value":0}
+  illegal_op0004_condition:bool = compare.ne(illegal_op0002_result,illegal_op0003_constant)
+  illegal_op0005_constant:u64 = const() {"value":1}
+  illegal_op0006_select:u64 = select(illegal_op0004_condition,illegal_domain,illegal_op0005_constant)
+  ret(illegal_op0006_select)
+block legal(legal_w:mutbuf,legal_mode:u64,legal_members:u64,legal_winning:u64,legal_domain:u64)
+  legal_op0001_constant:u64 = const() {"value":1}
+  legal_op0002_condition:bool = compare.eq(legal_mode,legal_op0001_constant)
+  branch legal_op0002_condition sole(legal_w,legal_members,legal_domain) contested(legal_w,legal_members,legal_winning,legal_domain)
+block sole(sole_w:mutbuf,sole_members:u64,sole_domain:u64)
+  sole_op0001_constant:u64 = const() {"value":1}
+  sole_op0002_result:u64 = bit.and(sole_members,sole_op0001_constant)
+  sole_op0003_constant:u64 = const() {"value":0}
+  sole_op0004_condition:bool = compare.ne(sole_op0002_result,sole_op0003_constant)
+  sole_op0005_constant:u64 = const() {"value":1}
+  sole_op0006_select:u64 = select(sole_op0004_condition,sole_domain,sole_op0005_constant)
+  ret(sole_op0006_select)
+block contested(contested_w:mutbuf,contested_members:u64,contested_winning:u64,contested_domain:u64)
+  contested_op0001_constant:u64 = const() {"value":0}
+  contested_op0002_condition:bool = compare.eq(contested_members,contested_op0001_constant)
+  branch contested_op0002_condition empty(contested_w) not_empty(contested_w,contested_members,contested_winning,contested_domain)
+block not_empty(not_empty_w:mutbuf,not_empty_members:u64,not_empty_winning:u64,not_empty_domain:u64)
+  not_empty_op0001_constant:u64 = const() {"value":3}
+  not_empty_op0002_condition:bool = compare.eq(not_empty_members,not_empty_op0001_constant)
+  branch not_empty_op0002_condition whole(not_empty_w,not_empty_domain) single(not_empty_w,not_empty_members,not_empty_winning,not_empty_domain)
+block single(single_w:mutbuf,single_members:u64,single_winning:u64,single_domain:u64)
+  single_op0001_constant:u64 = const() {"value":1}
+  single_op0002_condition:bool = compare.eq(single_members,single_op0001_constant)
+  branch single_op0002_condition win(single_w,single_winning) complement(single_w,single_winning,single_domain)
+block complement(complement_w:mutbuf,complement_winning:u64,complement_domain:u64)
+  complement_op0001_constant:u64 = const() {"value":1}
+  complement_op0002_condition:bool = compare.eq(complement_winning,complement_op0001_constant)
+  branch complement_op0002_condition whole(complement_w,complement_domain) win_nonempty(complement_w,complement_winning,complement_domain)
+block win_nonempty(win_nonempty_w:mutbuf,win_nonempty_winning:u64,win_nonempty_domain:u64)
+  win_nonempty_op0001_condition:bool = compare.eq(win_nonempty_winning,win_nonempty_domain)
+  branch win_nonempty_op0001_condition empty(win_nonempty_w) halfline(win_nonempty_w,win_nonempty_winning,win_nonempty_domain)
+block halfline(halfline_w:mutbuf,halfline_winning:u64,halfline_domain:u64)
+  halfline_op0001_constant:u64 = const() {"value":4294967295}
+  halfline_op0002_result:u64 = bit.and(halfline_domain,halfline_op0001_constant)
+  halfline_op0003_constant:u64 = const() {"value":32}
+  halfline_op0004_result:u64 = int.shr.checked(halfline_domain,halfline_op0003_constant)
+  halfline_op0005_constant:u64 = const() {"value":4294967295}
+  halfline_op0006_result:u64 = bit.and(halfline_winning,halfline_op0005_constant)
+  halfline_op0007_constant:u64 = const() {"value":32}
+  halfline_op0008_result:u64 = int.shr.checked(halfline_winning,halfline_op0007_constant)
+  halfline_op0009_condition:bool = compare.eq(halfline_op0006_result,halfline_op0002_result)
+  branch halfline_op0009_condition upper(halfline_w,halfline_op0008_result,halfline_op0004_result) lower(halfline_w,halfline_op0002_result,halfline_op0006_result)
+block upper(upper_w:mutbuf,upper_whi:u64,upper_dhi:u64)
+  upper_op0001_constant:u64 = const() {"value":1}
+  upper_op0002_result:u64 = int.add.checked(upper_whi,upper_op0001_constant)
+  upper_op0003_constant:u64 = const() {"value":32}
+  upper_op0004_result:u64 = int.shl.checked(upper_dhi,upper_op0003_constant)
+  upper_op0005_result:u64 = bit.or(upper_op0004_result,upper_op0002_result)
+  ret(upper_op0005_result)
+block lower(lower_w:mutbuf,lower_dlo:u64,lower_wlo:u64)
+  lower_op0001_constant:u64 = const() {"value":1}
+  lower_op0002_result:u64 = int.sub.checked(lower_wlo,lower_op0001_constant)
+  lower_op0003_constant:u64 = const() {"value":32}
+  lower_op0004_result:u64 = int.shl.checked(lower_op0002_result,lower_op0003_constant)
+  lower_op0005_result:u64 = bit.or(lower_op0004_result,lower_dlo)
+  ret(lower_op0005_result)
+block empty(empty_w:mutbuf)
+  empty_op0001_constant:u64 = const() {"value":1}
+  ret(empty_op0001_constant)
+block whole(whole_w:mutbuf,whole_domain:u64)
+  ret(whole_domain)
+block win(win_w:mutbuf,win_winning:u64)
+  ret(win_winning)
+end
+fn ag_absorb(entry_w:mutbuf,entry_base:u64,entry_state:u64,entry_packed:u64) -> (u64) effects(read,write,trap) entry(entry)
+block entry(entry_w:mutbuf,entry_base:u64,entry_state:u64,entry_packed:u64)
+  entry_op0001_constant:u64 = const() {"value":1}
+  entry_op0002_condition:bool = compare.eq(entry_packed,entry_op0001_constant)
+  branch entry_op0002_condition empty(entry_w,entry_base,entry_state) nonempty(entry_w,entry_base,entry_state,entry_packed)
+block empty(empty_w:mutbuf,empty_base:u64,empty_state:u64)
+  empty_op0001_constant:u64 = const() {"value":32}
+  empty_op0002_result:u64 = int.add.checked(empty_base,empty_op0001_constant)
+  empty_op0003_constant:u64 = const() {"value":40}
+  empty_op0004_result:u64 = int.add.checked(empty_base,empty_op0003_constant)
+  empty_op0005_read_index:usize = int.cast(empty_op0002_result) {"mode":"checked"}
+  empty_op0005_read:u64 = buffer.load.u64.le(empty_w,empty_op0005_read_index)
+  empty_op0006_read_index:usize = int.cast(empty_op0004_result) {"mode":"checked"}
+  empty_op0006_read:u64 = buffer.load.u64.le(empty_w,empty_op0006_read_index)
+  empty_op0007_constant:u64 = const() {"value":18446744073709551615}
+  empty_op0008_condition:bool = compare.eq(empty_op0006_read,empty_op0007_constant)
+  empty_op0009_select:u64 = select(empty_op0008_condition,empty_state,empty_op0006_read)
+  empty_op0010_constant:u64 = const() {"value":1}
+  empty_op0011_result:u64 = int.add.checked(empty_op0005_read,empty_op0010_constant)
+  empty_op0012_write_index:usize = int.cast(empty_op0002_result) {"mode":"checked"}
+  _ = buffer.store.u64.le(empty_w,empty_op0012_write_index,empty_op0011_result)
+  empty_op0013_write_index:usize = int.cast(empty_op0004_result) {"mode":"checked"}
+  _ = buffer.store.u64.le(empty_w,empty_op0013_write_index,empty_op0009_select)
+  empty_op0014_constant:u64 = const() {"value":0}
+  ret(empty_op0014_constant)
+block nonempty(nonempty_w:mutbuf,nonempty_base:u64,nonempty_state:u64,nonempty_packed:u64)
+  nonempty_op0001_read_index:usize = int.cast(nonempty_base) {"mode":"checked"}
+  nonempty_op0001_read:u64 = buffer.load.u64.le(nonempty_w,nonempty_op0001_read_index)
+  nonempty_op0002_constant:u64 = const() {"value":8}
+  nonempty_op0003_result:u64 = int.add.checked(nonempty_base,nonempty_op0002_constant)
+  nonempty_op0004_constant:u64 = const() {"value":16}
+  nonempty_op0005_result:u64 = int.add.checked(nonempty_base,nonempty_op0004_constant)
+  nonempty_op0006_constant:u64 = const() {"value":24}
+  nonempty_op0007_result:u64 = int.add.checked(nonempty_base,nonempty_op0006_constant)
+  nonempty_op0008_read_index:usize = int.cast(nonempty_op0003_result) {"mode":"checked"}
+  nonempty_op0008_read:u64 = buffer.load.u64.le(nonempty_w,nonempty_op0008_read_index)
+  nonempty_op0009_read_index:usize = int.cast(nonempty_op0005_result) {"mode":"checked"}
+  nonempty_op0009_read:u64 = buffer.load.u64.le(nonempty_w,nonempty_op0009_read_index)
+  nonempty_op0010_read_index:usize = int.cast(nonempty_op0007_result) {"mode":"checked"}
+  nonempty_op0010_read:u64 = buffer.load.u64.le(nonempty_w,nonempty_op0010_read_index)
+  nonempty_op0011_constant:u64 = const() {"value":4294967295}
+  nonempty_op0012_result:u64 = bit.and(nonempty_packed,nonempty_op0011_constant)
+  nonempty_op0013_constant:u64 = const() {"value":32}
+  nonempty_op0014_result:u64 = int.shr.checked(nonempty_packed,nonempty_op0013_constant)
+  nonempty_op0015_condition:bool = compare.gt(nonempty_op0012_result,nonempty_op0001_read)
+  nonempty_op0016_condition:bool = compare.lt(nonempty_op0014_result,nonempty_op0008_read)
+  nonempty_op0017_select:u64 = select(nonempty_op0015_condition,nonempty_op0012_result,nonempty_op0001_read)
+  nonempty_op0018_write_index:usize = int.cast(nonempty_base) {"mode":"checked"}
+  _ = buffer.store.u64.le(nonempty_w,nonempty_op0018_write_index,nonempty_op0017_select)
+  nonempty_op0019_select:u64 = select(nonempty_op0016_condition,nonempty_op0014_result,nonempty_op0008_read)
+  nonempty_op0020_write_index:usize = int.cast(nonempty_op0003_result) {"mode":"checked"}
+  _ = buffer.store.u64.le(nonempty_w,nonempty_op0020_write_index,nonempty_op0019_select)
+  nonempty_op0021_select:u64 = select(nonempty_op0015_condition,nonempty_state,nonempty_op0009_read)
+  nonempty_op0022_write_index:usize = int.cast(nonempty_op0005_result) {"mode":"checked"}
+  _ = buffer.store.u64.le(nonempty_w,nonempty_op0022_write_index,nonempty_op0021_select)
+  nonempty_op0023_select:u64 = select(nonempty_op0016_condition,nonempty_state,nonempty_op0010_read)
+  nonempty_op0024_write_index:usize = int.cast(nonempty_op0007_result) {"mode":"checked"}
+  _ = buffer.store.u64.le(nonempty_w,nonempty_op0024_write_index,nonempty_op0023_select)
+  nonempty_op0025_constant:u64 = const() {"value":0}
+  ret(nonempty_op0025_constant)
+end
+fn wsp_rank_aggregate(entry_input:readbuf,entry_output:mutbuf,entry_w:mutbuf) -> (u32) effects(read,write,trap) entry(entry)
+block entry(entry_input:readbuf,entry_output:mutbuf,entry_w:mutbuf)
+  entry_op0001_length_usize:usize = buffer.len(entry_input)
+  entry_op0001_length:u64 = int.cast(entry_op0001_length_usize) {"mode":"checked"}
+  entry_op0002_length_usize:usize = buffer.len(entry_output)
+  entry_op0002_length:u64 = int.cast(entry_op0002_length_usize) {"mode":"checked"}
+  entry_op0003_length_usize:usize = buffer.len(entry_w)
+  entry_op0003_length:u64 = int.cast(entry_op0003_length_usize) {"mode":"checked"}
+  entry_op0004_constant:u64 = const() {"value":64}
+  entry_op0005_condition:bool = compare.ge(entry_op0001_length,entry_op0004_constant)
+  entry_op0006_constant:u64 = const() {"value":10272}
+  entry_op0007_condition:bool = compare.le(entry_op0001_length,entry_op0006_constant)
+  entry_op0008_constant:u64 = const() {"value":192}
+  entry_op0009_condition:bool = compare.ge(entry_op0002_length,entry_op0008_constant)
+  entry_op0010_constant:u64 = const() {"value":10400}
+  entry_op0011_condition:bool = compare.le(entry_op0002_length,entry_op0010_constant)
+  entry_op0012_constant:u64 = const() {"value":128}
+  entry_op0013_condition:bool = compare.eq(entry_op0003_length,entry_op0012_constant)
+  entry_op0014_boolean:bool = bool.and(entry_op0005_condition,entry_op0007_condition)
+  entry_op0015_boolean:bool = bool.and(entry_op0014_boolean,entry_op0009_condition)
+  entry_op0016_boolean:bool = bool.and(entry_op0015_boolean,entry_op0011_condition)
+  entry_op0017_boolean:bool = bool.and(entry_op0016_boolean,entry_op0013_condition)
+  branch entry_op0017_boolean header(entry_input,entry_output,entry_w,entry_op0001_length,entry_op0002_length) error1(entry_input,entry_output,entry_w)
+block error1(error1_input:readbuf,error1_output:mutbuf,error1_w:mutbuf)
+  error1_op0001_constant:u32 = const() {"value":1}
+  ret(error1_op0001_constant)
+block error2(error2_input:readbuf,error2_output:mutbuf,error2_w:mutbuf)
+  error2_op0001_constant:u32 = const() {"value":2}
+  ret(error2_op0001_constant)
+block error3(error3_input:readbuf,error3_output:mutbuf,error3_w:mutbuf)
+  error3_op0001_constant:u32 = const() {"value":3}
+  ret(error3_op0001_constant)
+block error4(error4_input:readbuf,error4_output:mutbuf,error4_w:mutbuf)
+  error4_op0001_constant:u32 = const() {"value":4}
+  ret(error4_op0001_constant)
+block error5(error5_input:readbuf,error5_output:mutbuf,error5_w:mutbuf)
+  error5_op0001_constant:u32 = const() {"value":5}
+  ret(error5_op0001_constant)
+block header(header_input:readbuf,header_output:mutbuf,header_w:mutbuf,header_il:u64,header_ol:u64)
+  header_op0001_constant:u64 = const() {"value":24}
+  header_op0002_read_index:usize = int.cast(header_op0001_constant) {"mode":"checked"}
+  header_op0002_read:u64 = buffer.load.u64.le(header_input,header_op0002_read_index)
+  header_op0003_constant:u64 = const() {"value":32}
+  header_op0004_read_index:usize = int.cast(header_op0003_constant) {"mode":"checked"}
+  header_op0004_read:u64 = buffer.load.u64.le(header_input,header_op0004_read_index)
+  header_op0005_constant:u64 = const() {"value":40}
+  header_op0006_read_index:usize = int.cast(header_op0005_constant) {"mode":"checked"}
+  header_op0006_read:u64 = buffer.load.u64.le(header_input,header_op0006_read_index)
+  header_op0007_constant:u64 = const() {"value":48}
+  header_op0008_read_index:usize = int.cast(header_op0007_constant) {"mode":"checked"}
+  header_op0008_read:u64 = buffer.load.u64.le(header_input,header_op0008_read_index)
+  header_op0009_constant:u64 = const() {"value":0}
+  header_op0010_read_index:usize = int.cast(header_op0009_constant) {"mode":"checked"}
+  header_op0010_read:u64 = buffer.load.u64.le(header_input,header_op0010_read_index)
+  header_op0011_constant:u64 = const() {"value":3546360618015998280}
+  header_op0012_condition:bool = compare.eq(header_op0010_read,header_op0011_constant)
+  header_op0013_constant:u64 = const() {"value":8}
+  header_op0014_read_index:usize = int.cast(header_op0013_constant) {"mode":"checked"}
+  header_op0014_read:u64 = buffer.load.u64.le(header_input,header_op0014_read_index)
+  header_op0015_constant:u64 = const() {"value":1}
+  header_op0016_condition:bool = compare.eq(header_op0014_read,header_op0015_constant)
+  header_op0017_constant:u64 = const() {"value":16}
+  header_op0018_read_index:usize = int.cast(header_op0017_constant) {"mode":"checked"}
+  header_op0018_read:u64 = buffer.load.u64.le(header_input,header_op0018_read_index)
+  header_op0019_condition:bool = compare.eq(header_op0018_read,header_il)
+  header_op0020_constant:u64 = const() {"value":56}
+  header_op0021_read_index:usize = int.cast(header_op0020_constant) {"mode":"checked"}
+  header_op0021_read:u64 = buffer.load.u64.le(header_input,header_op0021_read_index)
+  header_op0022_constant:u64 = const() {"value":0}
+  header_op0023_condition:bool = compare.eq(header_op0021_read,header_op0022_constant)
+  header_op0024_constant:u64 = const() {"value":1}
+  header_op0025_condition:bool = compare.ge(header_op0002_read,header_op0024_constant)
+  header_op0026_constant:u64 = const() {"value":319}
+  header_op0027_condition:bool = compare.le(header_op0002_read,header_op0026_constant)
+  header_op0028_constant:u64 = const() {"value":147}
+  header_op0029_condition:bool = compare.lt(header_op0004_read,header_op0028_constant)
+  header_op0030_condition:bool = compare.le(header_op0006_read,header_op0008_read)
+  header_op0031_constant:u64 = const() {"value":4278190078}
+  header_op0032_condition:bool = compare.le(header_op0008_read,header_op0031_constant)
+  header_op0033_boolean:bool = bool.and(header_op0012_condition,header_op0016_condition)
+  header_op0034_boolean:bool = bool.and(header_op0033_boolean,header_op0019_condition)
+  header_op0035_boolean:bool = bool.and(header_op0034_boolean,header_op0023_condition)
+  header_op0036_boolean:bool = bool.and(header_op0035_boolean,header_op0025_condition)
+  header_op0037_boolean:bool = bool.and(header_op0036_boolean,header_op0027_condition)
+  header_op0038_boolean:bool = bool.and(header_op0037_boolean,header_op0029_condition)
+  header_op0039_boolean:bool = bool.and(header_op0038_boolean,header_op0030_condition)
+  header_op0040_boolean:bool = bool.and(header_op0039_boolean,header_op0032_condition)
+  branch header_op0040_boolean sizes(header_input,header_output,header_w,header_il,header_ol,header_op0002_read,header_op0004_read,header_op0006_read,header_op0008_read) error2(header_input,header_output,header_w)
+block sizes(sizes_input:readbuf,sizes_output:mutbuf,sizes_w:mutbuf,sizes_il:u64,sizes_ol:u64,sizes_n:u64,sizes_coord:u64,sizes_lo:u64,sizes_hi:u64)
+  sizes_op0001_constant:u64 = const() {"value":32}
+  sizes_op0002_result:u64 = int.mul.checked(sizes_n,sizes_op0001_constant)
+  sizes_op0003_constant:u64 = const() {"value":64}
+  sizes_op0004_result:u64 = int.add.checked(sizes_op0002_result,sizes_op0003_constant)
+  sizes_op0005_condition:bool = compare.eq(sizes_il,sizes_op0004_result)
+  sizes_op0006_constant:u64 = const() {"value":192}
+  sizes_op0007_result:u64 = int.add.checked(sizes_op0002_result,sizes_op0006_constant)
+  sizes_op0008_condition:bool = compare.eq(sizes_ol,sizes_op0007_result)
+  sizes_op0009_boolean:bool = bool.and(sizes_op0005_condition,sizes_op0008_condition)
+  sizes_op0010_constant:u64 = const() {"value":98}
+  sizes_op0011_condition:bool = compare.lt(sizes_coord,sizes_op0010_constant)
+  sizes_op0012_constant:u64 = const() {"value":2}
+  sizes_op0013_constant:u64 = const() {"value":3}
+  sizes_op0014_select:u64 = select(sizes_op0011_condition,sizes_op0012_constant,sizes_op0013_constant)
+  sizes_op0015_constant:u64 = const() {"value":49}
+  sizes_op0016_condition:bool = compare.lt(sizes_coord,sizes_op0015_constant)
+  sizes_op0017_constant:u64 = const() {"value":1}
+  sizes_op0018_select:u64 = select(sizes_op0016_condition,sizes_op0017_constant,sizes_op0014_select)
+  sizes_op0019_constant:u64 = const() {"value":0}
+  branch sizes_op0009_boolean validate(sizes_input,sizes_output,sizes_w,sizes_n,sizes_coord,sizes_lo,sizes_hi,sizes_op0018_select,sizes_op0019_constant) error3(sizes_input,sizes_output,sizes_w)
+block validate(validate_input:readbuf,validate_output:mutbuf,validate_w:mutbuf,validate_n:u64,validate_coord:u64,validate_lo:u64,validate_hi:u64,validate_target:u64,validate_i:u64)
+  validate_op0001_condition:bool = compare.eq(validate_i,validate_n)
+  branch validate_op0001_condition initialize(validate_input,validate_output,validate_w,validate_n,validate_coord,validate_lo,validate_hi,validate_target) validate_one(validate_input,validate_output,validate_w,validate_n,validate_coord,validate_lo,validate_hi,validate_target,validate_i)
+block validate_one(validate_one_input:readbuf,validate_one_output:mutbuf,validate_one_w:mutbuf,validate_one_n:u64,validate_one_coord:u64,validate_one_lo:u64,validate_one_hi:u64,validate_one_target:u64,validate_one_i:u64)
+  validate_one_op0001_call:u64 = call(validate_one_input,validate_one_i,validate_one_target,validate_one_lo,validate_one_hi) {"function":"ag_validate_record"}
+  validate_one_op0002_constant:u64 = const() {"value":0}
+  validate_one_op0003_condition:bool = compare.eq(validate_one_op0001_call,validate_one_op0002_constant)
+  validate_one_op0004_constant:u64 = const() {"value":1}
+  validate_one_op0005_result:u64 = int.add.checked(validate_one_i,validate_one_op0004_constant)
+  branch validate_one_op0003_condition validate(validate_one_input,validate_one_output,validate_one_w,validate_one_n,validate_one_coord,validate_one_lo,validate_one_hi,validate_one_target,validate_one_op0005_result) error4(validate_one_input,validate_one_output,validate_one_w)
+block initialize(initialize_input:readbuf,initialize_output:mutbuf,initialize_w:mutbuf,initialize_n:u64,initialize_coord:u64,initialize_lo:u64,initialize_hi:u64,initialize_target:u64)
+  initialize_op0001_constant:u8 = const() {"value":0}
+  _ = buffer.fill(initialize_output,initialize_op0001_constant)
+  initialize_op0002_constant:u8 = const() {"value":0}
+  _ = buffer.fill(initialize_w,initialize_op0002_constant)
+  initialize_op0003_constant:u64 = const() {"value":18446744073709551615}
+  initialize_op0004_constant:u64 = const() {"value":18446744073709551615}
+  initialize_op0005_constant:u64 = const() {"value":18446744073709551615}
+  initialize_op0006_constant:u64 = const() {"value":0}
+  initialize_op0007_write_index:usize = int.cast(initialize_op0006_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(initialize_w,initialize_op0007_write_index,initialize_lo)
+  initialize_op0008_constant:u64 = const() {"value":8}
+  initialize_op0009_write_index:usize = int.cast(initialize_op0008_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(initialize_w,initialize_op0009_write_index,initialize_hi)
+  initialize_op0010_constant:u64 = const() {"value":16}
+  initialize_op0011_write_index:usize = int.cast(initialize_op0010_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(initialize_w,initialize_op0011_write_index,initialize_op0003_constant)
+  initialize_op0012_constant:u64 = const() {"value":24}
+  initialize_op0013_write_index:usize = int.cast(initialize_op0012_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(initialize_w,initialize_op0013_write_index,initialize_op0004_constant)
+  initialize_op0014_constant:u64 = const() {"value":40}
+  initialize_op0015_write_index:usize = int.cast(initialize_op0014_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(initialize_w,initialize_op0015_write_index,initialize_op0005_constant)
+  initialize_op0016_constant:u64 = const() {"value":18446744073709551615}
+  initialize_op0017_constant:u64 = const() {"value":18446744073709551615}
+  initialize_op0018_constant:u64 = const() {"value":18446744073709551615}
+  initialize_op0019_constant:u64 = const() {"value":64}
+  initialize_op0020_write_index:usize = int.cast(initialize_op0019_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(initialize_w,initialize_op0020_write_index,initialize_lo)
+  initialize_op0021_constant:u64 = const() {"value":72}
+  initialize_op0022_write_index:usize = int.cast(initialize_op0021_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(initialize_w,initialize_op0022_write_index,initialize_hi)
+  initialize_op0023_constant:u64 = const() {"value":80}
+  initialize_op0024_write_index:usize = int.cast(initialize_op0023_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(initialize_w,initialize_op0024_write_index,initialize_op0016_constant)
+  initialize_op0025_constant:u64 = const() {"value":88}
+  initialize_op0026_write_index:usize = int.cast(initialize_op0025_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(initialize_w,initialize_op0026_write_index,initialize_op0017_constant)
+  initialize_op0027_constant:u64 = const() {"value":104}
+  initialize_op0028_write_index:usize = int.cast(initialize_op0027_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(initialize_w,initialize_op0028_write_index,initialize_op0018_constant)
+  initialize_op0029_constant:u64 = const() {"value":32}
+  initialize_op0030_result:u64 = int.shl.checked(initialize_hi,initialize_op0029_constant)
+  initialize_op0031_result:u64 = bit.or(initialize_op0030_result,initialize_lo)
+  initialize_op0032_constant:u64 = const() {"value":3553960442387185992}
+  initialize_op0033_constant:u64 = const() {"value":1}
+  initialize_op0034_constant:u64 = const() {"value":0}
+  initialize_op0035_write_index:usize = int.cast(initialize_op0034_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(initialize_output,initialize_op0035_write_index,initialize_op0032_constant)
+  initialize_op0036_constant:u64 = const() {"value":8}
+  initialize_op0037_write_index:usize = int.cast(initialize_op0036_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(initialize_output,initialize_op0037_write_index,initialize_op0033_constant)
+  initialize_op0038_constant:u64 = const() {"value":24}
+  initialize_op0039_write_index:usize = int.cast(initialize_op0038_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(initialize_output,initialize_op0039_write_index,initialize_n)
+  initialize_op0040_constant:u64 = const() {"value":32}
+  initialize_op0041_write_index:usize = int.cast(initialize_op0040_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(initialize_output,initialize_op0041_write_index,initialize_coord)
+  initialize_op0042_constant:u64 = const() {"value":40}
+  initialize_op0043_write_index:usize = int.cast(initialize_op0042_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(initialize_output,initialize_op0043_write_index,initialize_op0031_result)
+  initialize_op0044_constant:u64 = const() {"value":0}
+  jump run(initialize_input,initialize_output,initialize_w,initialize_n,initialize_target,initialize_op0031_result,initialize_op0044_constant)
+block run(run_input:readbuf,run_output:mutbuf,run_w:mutbuf,run_n:u64,run_target:u64,run_domain:u64,run_i:u64)
+  run_op0001_condition:bool = compare.eq(run_i,run_n)
+  branch run_op0001_condition final(run_input,run_output,run_w,run_n) local(run_input,run_output,run_w,run_n,run_target,run_domain,run_i)
+block local(local_input:readbuf,local_output:mutbuf,local_w:mutbuf,local_n:u64,local_target:u64,local_domain:u64,local_i:u64)
+  local_op0001_constant:u64 = const() {"value":64}
+  local_op0002_constant:u64 = const() {"value":32}
+  local_op0003_result:u64 = int.mul.checked(local_i,local_op0002_constant)
+  local_op0004_result:u64 = int.add.checked(local_op0001_constant,local_op0003_result)
+  local_op0005_constant:u64 = const() {"value":8}
+  local_op0006_result:u64 = int.add.checked(local_op0004_result,local_op0005_constant)
+  local_op0007_read_index:usize = int.cast(local_op0006_result) {"mode":"checked"}
+  local_op0007_read:u64 = buffer.load.u64.le(local_input,local_op0007_read_index)
+  local_op0008_constant:u64 = const() {"value":16}
+  local_op0009_result:u64 = int.add.checked(local_op0004_result,local_op0008_constant)
+  local_op0010_read_index:usize = int.cast(local_op0009_result) {"mode":"checked"}
+  local_op0010_read:u64 = buffer.load.u64.le(local_input,local_op0010_read_index)
+  local_op0011_constant:u64 = const() {"value":24}
+  local_op0012_result:u64 = int.add.checked(local_op0004_result,local_op0011_constant)
+  local_op0013_read_index:usize = int.cast(local_op0012_result) {"mode":"checked"}
+  local_op0013_read:u64 = buffer.load.u64.le(local_input,local_op0013_read_index)
+  local_op0014_constant:u64 = const() {"value":63}
+  local_op0015_result:u64 = bit.and(local_op0007_read,local_op0014_constant)
+  local_op0016_constant:u64 = const() {"value":1}
+  local_op0017_result:u64 = int.shl.checked(local_op0016_constant,local_target)
+  local_op0018_result:u64 = bit.and(local_op0015_result,local_op0017_result)
+  local_op0019_constant:u64 = const() {"value":0}
+  local_op0020_condition:bool = compare.ne(local_op0018_result,local_op0019_constant)
+  local_op0021_constant:u64 = const() {"value":63}
+  local_op0022_result:u64 = bit.xor(local_op0017_result,local_op0021_constant)
+  local_op0023_result:u64 = bit.and(local_op0015_result,local_op0022_result)
+  local_op0024_constant:u64 = const() {"value":0}
+  local_op0025_condition:bool = compare.eq(local_op0023_result,local_op0024_constant)
+  local_op0026_constant:u64 = const() {"value":1}
+  local_op0027_constant:u64 = const() {"value":2}
+  local_op0028_select:u64 = select(local_op0025_condition,local_op0026_constant,local_op0027_constant)
+  local_op0029_constant:u64 = const() {"value":0}
+  local_op0030_select:u64 = select(local_op0020_condition,local_op0028_select,local_op0029_constant)
+  local_op0031_constant:u64 = const() {"value":255}
+  local_op0032_condition:bool = compare.ne(local_op0010_read,local_op0031_constant)
+  local_op0033_constant:u64 = const() {"value":0}
+  local_op0034_select:u64 = select(local_op0032_condition,local_op0010_read,local_op0033_constant)
+  local_op0035_constant:u64 = const() {"value":8}
+  local_op0036_result:u64 = int.shr.checked(local_op0007_read,local_op0035_constant)
+  local_op0037_constant:u64 = const() {"value":63}
+  local_op0038_result:u64 = bit.and(local_op0036_result,local_op0037_constant)
+  local_op0039_result:u64 = int.shr.checked(local_op0038_result,local_target)
+  local_op0040_constant:u64 = const() {"value":1}
+  local_op0041_result:u64 = bit.and(local_op0039_result,local_op0040_constant)
+  local_op0042_result:u64 = int.shr.checked(local_op0038_result,local_op0034_select)
+  local_op0043_constant:u64 = const() {"value":1}
+  local_op0044_result:u64 = bit.and(local_op0042_result,local_op0043_constant)
+  local_op0045_constant:u64 = const() {"value":0}
+  local_op0046_select:u64 = select(local_op0032_condition,local_op0044_result,local_op0045_constant)
+  local_op0047_constant:u64 = const() {"value":1}
+  local_op0048_result:u64 = int.shl.checked(local_op0046_select,local_op0047_constant)
+  local_op0049_result:u64 = bit.or(local_op0041_result,local_op0048_result)
+  local_op0050_call:u64 = call(local_w,local_op0030_select,local_op0049_result,local_op0013_read,local_domain) {"function":"ag_allowed_interval"}
+  local_op0051_constant:u64 = const() {"value":16}
+  local_op0052_result:u64 = int.shr.checked(local_op0007_read,local_op0051_constant)
+  local_op0053_constant:u64 = const() {"value":63}
+  local_op0054_result:u64 = bit.and(local_op0052_result,local_op0053_constant)
+  local_op0055_result:u64 = int.shr.checked(local_op0054_result,local_target)
+  local_op0056_constant:u64 = const() {"value":1}
+  local_op0057_result:u64 = bit.and(local_op0055_result,local_op0056_constant)
+  local_op0058_result:u64 = int.shr.checked(local_op0054_result,local_op0034_select)
+  local_op0059_constant:u64 = const() {"value":1}
+  local_op0060_result:u64 = bit.and(local_op0058_result,local_op0059_constant)
+  local_op0061_constant:u64 = const() {"value":0}
+  local_op0062_select:u64 = select(local_op0032_condition,local_op0060_result,local_op0061_constant)
+  local_op0063_constant:u64 = const() {"value":1}
+  local_op0064_result:u64 = int.shl.checked(local_op0062_select,local_op0063_constant)
+  local_op0065_result:u64 = bit.or(local_op0057_result,local_op0064_result)
+  local_op0066_call:u64 = call(local_w,local_op0030_select,local_op0065_result,local_op0013_read,local_domain) {"function":"ag_allowed_interval"}
+  local_op0067_constant:u64 = const() {"value":1}
+  local_op0068_condition:bool = compare.eq(local_op0050_call,local_op0067_constant)
+  local_op0069_constant:u64 = const() {"value":1}
+  local_op0070_condition:bool = compare.eq(local_op0066_call,local_op0069_constant)
+  local_op0071_constant:u64 = const() {"value":4294967295}
+  local_op0072_result:u64 = bit.and(local_op0050_call,local_op0071_constant)
+  local_op0073_constant:u64 = const() {"value":32}
+  local_op0074_result:u64 = int.shr.checked(local_op0050_call,local_op0073_constant)
+  local_op0075_constant:u64 = const() {"value":4294967295}
+  local_op0076_result:u64 = bit.and(local_op0066_call,local_op0075_constant)
+  local_op0077_constant:u64 = const() {"value":32}
+  local_op0078_result:u64 = int.shr.checked(local_op0066_call,local_op0077_constant)
+  local_op0079_constant:u64 = const() {"value":1}
+  local_op0080_condition:bool = compare.ne(local_op0066_call,local_op0079_constant)
+  local_op0081_condition:bool = compare.le(local_op0076_result,local_op0072_result)
+  local_op0082_condition:bool = compare.le(local_op0074_result,local_op0078_result)
+  local_op0083_boolean:bool = bool.and(local_op0080_condition,local_op0081_condition)
+  local_op0084_boolean:bool = bool.and(local_op0083_boolean,local_op0082_condition)
+  local_op0085_boolean:bool = bool.or(local_op0068_condition,local_op0084_boolean)
+  branch local_op0085_boolean store_local(local_input,local_output,local_w,local_n,local_target,local_domain,local_i,local_op0050_call,local_op0066_call) error5(local_input,local_output,local_w)
+block store_local(store_local_input:readbuf,store_local_output:mutbuf,store_local_w:mutbuf,store_local_n:u64,store_local_target:u64,store_local_domain:u64,store_local_i:u64,store_local_inner:u64,store_local_outer:u64)
+  store_local_op0001_constant:u64 = const() {"value":192}
+  store_local_op0002_constant:u64 = const() {"value":32}
+  store_local_op0003_result:u64 = int.mul.checked(store_local_i,store_local_op0002_constant)
+  store_local_op0004_result:u64 = int.add.checked(store_local_op0001_constant,store_local_op0003_result)
+  store_local_op0005_constant:u64 = const() {"value":1}
+  store_local_op0006_condition:bool = compare.eq(store_local_inner,store_local_op0005_constant)
+  store_local_op0007_constant:u64 = const() {"value":1}
+  store_local_op0008_constant:u64 = const() {"value":0}
+  store_local_op0009_select:u64 = select(store_local_op0006_condition,store_local_op0007_constant,store_local_op0008_constant)
+  store_local_op0010_constant:u64 = const() {"value":1}
+  store_local_op0011_condition:bool = compare.eq(store_local_outer,store_local_op0010_constant)
+  store_local_op0012_constant:u64 = const() {"value":2}
+  store_local_op0013_constant:u64 = const() {"value":0}
+  store_local_op0014_select:u64 = select(store_local_op0011_condition,store_local_op0012_constant,store_local_op0013_constant)
+  store_local_op0015_result:u64 = bit.or(store_local_op0009_select,store_local_op0014_select)
+  store_local_op0016_constant:u64 = const() {"value":0}
+  store_local_op0017_result:u64 = int.add.checked(store_local_op0004_result,store_local_op0016_constant)
+  store_local_op0018_write_index:usize = int.cast(store_local_op0017_result) {"mode":"checked"}
+  _ = buffer.store.u64.le(store_local_output,store_local_op0018_write_index,store_local_i)
+  store_local_op0019_constant:u64 = const() {"value":8}
+  store_local_op0020_result:u64 = int.add.checked(store_local_op0004_result,store_local_op0019_constant)
+  store_local_op0021_write_index:usize = int.cast(store_local_op0020_result) {"mode":"checked"}
+  _ = buffer.store.u64.le(store_local_output,store_local_op0021_write_index,store_local_inner)
+  store_local_op0022_constant:u64 = const() {"value":16}
+  store_local_op0023_result:u64 = int.add.checked(store_local_op0004_result,store_local_op0022_constant)
+  store_local_op0024_write_index:usize = int.cast(store_local_op0023_result) {"mode":"checked"}
+  _ = buffer.store.u64.le(store_local_output,store_local_op0024_write_index,store_local_outer)
+  store_local_op0025_constant:u64 = const() {"value":24}
+  store_local_op0026_result:u64 = int.add.checked(store_local_op0004_result,store_local_op0025_constant)
+  store_local_op0027_write_index:usize = int.cast(store_local_op0026_result) {"mode":"checked"}
+  _ = buffer.store.u64.le(store_local_output,store_local_op0027_write_index,store_local_op0015_result)
+  store_local_op0028_constant:u64 = const() {"value":0}
+  store_local_op0029_call:u64 = call(store_local_w,store_local_op0028_constant,store_local_i,store_local_inner) {"function":"ag_absorb"}
+  store_local_op0030_constant:u64 = const() {"value":64}
+  store_local_op0031_call:u64 = call(store_local_w,store_local_op0030_constant,store_local_i,store_local_outer) {"function":"ag_absorb"}
+  store_local_op0032_constant:u64 = const() {"value":1}
+  store_local_op0033_result:u64 = int.add.checked(store_local_i,store_local_op0032_constant)
+  jump run(store_local_input,store_local_output,store_local_w,store_local_n,store_local_target,store_local_domain,store_local_op0033_result)
+block final(final_input:readbuf,final_output:mutbuf,final_w:mutbuf,final_n:u64)
+  final_op0001_constant:u64 = const() {"value":0}
+  final_op0002_read_index:usize = int.cast(final_op0001_constant) {"mode":"checked"}
+  final_op0002_read:u64 = buffer.load.u64.le(final_w,final_op0002_read_index)
+  final_op0003_constant:u64 = const() {"value":8}
+  final_op0004_read_index:usize = int.cast(final_op0003_constant) {"mode":"checked"}
+  final_op0004_read:u64 = buffer.load.u64.le(final_w,final_op0004_read_index)
+  final_op0005_constant:u64 = const() {"value":16}
+  final_op0006_read_index:usize = int.cast(final_op0005_constant) {"mode":"checked"}
+  final_op0006_read:u64 = buffer.load.u64.le(final_w,final_op0006_read_index)
+  final_op0007_constant:u64 = const() {"value":24}
+  final_op0008_read_index:usize = int.cast(final_op0007_constant) {"mode":"checked"}
+  final_op0008_read:u64 = buffer.load.u64.le(final_w,final_op0008_read_index)
+  final_op0009_constant:u64 = const() {"value":32}
+  final_op0010_read_index:usize = int.cast(final_op0009_constant) {"mode":"checked"}
+  final_op0010_read:u64 = buffer.load.u64.le(final_w,final_op0010_read_index)
+  final_op0011_constant:u64 = const() {"value":40}
+  final_op0012_read_index:usize = int.cast(final_op0011_constant) {"mode":"checked"}
+  final_op0012_read:u64 = buffer.load.u64.le(final_w,final_op0012_read_index)
+  final_op0013_constant:u64 = const() {"value":0}
+  final_op0014_condition:bool = compare.ne(final_op0010_read,final_op0013_constant)
+  final_op0015_condition:bool = compare.gt(final_op0002_read,final_op0004_read)
+  final_op0016_boolean:bool = bool.or(final_op0014_condition,final_op0015_condition)
+  final_op0017_constant:u64 = const() {"value":32}
+  final_op0018_result:u64 = int.shl.checked(final_op0004_read,final_op0017_constant)
+  final_op0019_result:u64 = bit.or(final_op0018_result,final_op0002_read)
+  final_op0020_constant:u64 = const() {"value":1}
+  final_op0021_select:u64 = select(final_op0016_boolean,final_op0020_constant,final_op0019_result)
+  final_op0022_constant:u64 = const() {"value":48}
+  final_op0023_write_index:usize = int.cast(final_op0022_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(final_output,final_op0023_write_index,final_op0002_read)
+  final_op0024_constant:u64 = const() {"value":56}
+  final_op0025_write_index:usize = int.cast(final_op0024_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(final_output,final_op0025_write_index,final_op0004_read)
+  final_op0026_constant:u64 = const() {"value":64}
+  final_op0027_write_index:usize = int.cast(final_op0026_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(final_output,final_op0027_write_index,final_op0006_read)
+  final_op0028_constant:u64 = const() {"value":72}
+  final_op0029_write_index:usize = int.cast(final_op0028_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(final_output,final_op0029_write_index,final_op0008_read)
+  final_op0030_constant:u64 = const() {"value":80}
+  final_op0031_write_index:usize = int.cast(final_op0030_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(final_output,final_op0031_write_index,final_op0010_read)
+  final_op0032_constant:u64 = const() {"value":88}
+  final_op0033_write_index:usize = int.cast(final_op0032_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(final_output,final_op0033_write_index,final_op0012_read)
+  final_op0034_constant:u64 = const() {"value":96}
+  final_op0035_write_index:usize = int.cast(final_op0034_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(final_output,final_op0035_write_index,final_op0021_select)
+  final_op0036_constant:u64 = const() {"value":64}
+  final_op0037_read_index:usize = int.cast(final_op0036_constant) {"mode":"checked"}
+  final_op0037_read:u64 = buffer.load.u64.le(final_w,final_op0037_read_index)
+  final_op0038_constant:u64 = const() {"value":72}
+  final_op0039_read_index:usize = int.cast(final_op0038_constant) {"mode":"checked"}
+  final_op0039_read:u64 = buffer.load.u64.le(final_w,final_op0039_read_index)
+  final_op0040_constant:u64 = const() {"value":80}
+  final_op0041_read_index:usize = int.cast(final_op0040_constant) {"mode":"checked"}
+  final_op0041_read:u64 = buffer.load.u64.le(final_w,final_op0041_read_index)
+  final_op0042_constant:u64 = const() {"value":88}
+  final_op0043_read_index:usize = int.cast(final_op0042_constant) {"mode":"checked"}
+  final_op0043_read:u64 = buffer.load.u64.le(final_w,final_op0043_read_index)
+  final_op0044_constant:u64 = const() {"value":96}
+  final_op0045_read_index:usize = int.cast(final_op0044_constant) {"mode":"checked"}
+  final_op0045_read:u64 = buffer.load.u64.le(final_w,final_op0045_read_index)
+  final_op0046_constant:u64 = const() {"value":104}
+  final_op0047_read_index:usize = int.cast(final_op0046_constant) {"mode":"checked"}
+  final_op0047_read:u64 = buffer.load.u64.le(final_w,final_op0047_read_index)
+  final_op0048_constant:u64 = const() {"value":0}
+  final_op0049_condition:bool = compare.ne(final_op0045_read,final_op0048_constant)
+  final_op0050_condition:bool = compare.gt(final_op0037_read,final_op0039_read)
+  final_op0051_boolean:bool = bool.or(final_op0049_condition,final_op0050_condition)
+  final_op0052_constant:u64 = const() {"value":32}
+  final_op0053_result:u64 = int.shl.checked(final_op0039_read,final_op0052_constant)
+  final_op0054_result:u64 = bit.or(final_op0053_result,final_op0037_read)
+  final_op0055_constant:u64 = const() {"value":1}
+  final_op0056_select:u64 = select(final_op0051_boolean,final_op0055_constant,final_op0054_result)
+  final_op0057_constant:u64 = const() {"value":104}
+  final_op0058_write_index:usize = int.cast(final_op0057_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(final_output,final_op0058_write_index,final_op0037_read)
+  final_op0059_constant:u64 = const() {"value":112}
+  final_op0060_write_index:usize = int.cast(final_op0059_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(final_output,final_op0060_write_index,final_op0039_read)
+  final_op0061_constant:u64 = const() {"value":120}
+  final_op0062_write_index:usize = int.cast(final_op0061_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(final_output,final_op0062_write_index,final_op0041_read)
+  final_op0063_constant:u64 = const() {"value":128}
+  final_op0064_write_index:usize = int.cast(final_op0063_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(final_output,final_op0064_write_index,final_op0043_read)
+  final_op0065_constant:u64 = const() {"value":136}
+  final_op0066_write_index:usize = int.cast(final_op0065_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(final_output,final_op0066_write_index,final_op0045_read)
+  final_op0067_constant:u64 = const() {"value":144}
+  final_op0068_write_index:usize = int.cast(final_op0067_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(final_output,final_op0068_write_index,final_op0047_read)
+  final_op0069_constant:u64 = const() {"value":152}
+  final_op0070_write_index:usize = int.cast(final_op0069_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(final_output,final_op0070_write_index,final_op0056_select)
+  final_op0071_constant:u64 = const() {"value":160}
+  final_op0072_write_index:usize = int.cast(final_op0071_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(final_output,final_op0072_write_index,final_n)
+  final_op0073_constant:u64 = const() {"value":1}
+  final_op0074_constant:u64 = const() {"value":16}
+  final_op0075_write_index:usize = int.cast(final_op0074_constant) {"mode":"checked"}
+  _ = buffer.store.u64.le(final_output,final_op0075_write_index,final_op0073_constant)
+  final_op0076_constant:u32 = const() {"value":0}
+  ret(final_op0076_constant)
+end

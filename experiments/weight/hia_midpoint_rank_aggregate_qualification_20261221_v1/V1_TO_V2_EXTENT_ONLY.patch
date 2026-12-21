@@ -1,0 +1,9 @@
+--- v1/source/layout.py
++++ v2/source/layout.py
+@@ -34,5 +34,5 @@
+ EXPECTED_EXPORTS = ("ip_bitlen64", "wsp_midpoint_cut26", "wsp_rank_aggregate")
+ FOREIGN_BUFFER_EXPORTS = (
+     ("wsp_midpoint_cut26", CUT_WORK_BYTES),
+-    ("wsp_rank_aggregate", AGG_WORK_BYTES),
++    ("wsp_rank_aggregate", AGG_OUTPUT_HEADER + MAX_STATES * AGG_RECORD_BYTES),
+ )
