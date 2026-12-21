@@ -1,0 +1,149 @@
+{
+  "all128_mask_table_required": true,
+  "arms": 128,
+  "automatic_retry": false,
+  "candidate_selection": false,
+  "classes": 10,
+  "cost_scope": "Owner plus fully reaped child; final identity hashes and directory enumeration included. Final bounded owner JSON and external launcher excluded.",
+  "event_key": "wsp-hcsn-aligned128-prediction-histograms-20261221-r1",
+  "expected_counters": {
+    "arms": 128,
+    "class_range_checks": 191360,
+    "head_group_summaries": 4,
+    "histogram_cells_validated": 1280,
+    "histogram_increments": 191360,
+    "prediction_ID_decodes": 191360,
+    "prediction_header_checks": 1
+  },
+  "forbidden_new_scientific_calls": {
+    "RNG": 0,
+    "accuracy_or_correct_count_computations": 0,
+    "candidate_writes": 0,
+    "label_value_parsing": 0,
+    "law_or_value_DP": 0,
+    "model_or_feature_or_logit_or_TEST_files": 0,
+    "model_or_head_forward": 0,
+    "optimizer_or_gradient": 0
+  },
+  "four_head_groups": [
+    [
+      0,
+      31,
+      "raw_W_raw_b"
+    ],
+    [
+      32,
+      63,
+      "teacher_W_raw_b"
+    ],
+    [
+      64,
+      95,
+      "raw_W_teacher_b"
+    ],
+    [
+      96,
+      127,
+      "teacher_W_teacher_b"
+    ]
+  ],
+  "inputs": {
+    "owner": {
+      "bytes": 103802,
+      "name": "OWNER_RESULT.json",
+      "sha256": "f4a61b49bd3ada5883f8d8c6f3c6d22da432fc3979e1736ad2fc79d5f5605989"
+    },
+    "payload_manifest": {
+      "bytes": 58616,
+      "name": "PAYLOAD_MANIFEST.json",
+      "sha256": "08a22be79b3a9ef8afe40e55364af84d64ea246c0847d7feb4fba680aebba178"
+    },
+    "predictions": {
+      "bytes": 192879,
+      "name": "ALL128_PREDICTIONS.private.bin",
+      "sha256": "ea9dc5a6b238c30686758f2d47171ef17c06bb9f77d8f61312c754ada0df78dc"
+    },
+    "roster": {
+      "bytes": 71887,
+      "name": "ARM_ROSTER.json",
+      "sha256": "2132b4f529c4dea9b38b64cf6562934ac48f1134ae33dd92aa1ee32b04f53e3b"
+    }
+  },
+  "interpretation": "Saved-exposed-DEV output description only; no global feature-box or physical mechanism proof.",
+  "label_value_parsing": false,
+  "limits": {
+    "CPU_seconds": 10,
+    "address_space_bytes": 268435456,
+    "single_output_file_bytes": 2097152,
+    "total_output_bytes": 8388608,
+    "wall_seconds": 20,
+    "worker_CPU_hard_seconds": 10,
+    "worker_CPU_soft_seconds": 9,
+    "worker_wall_seconds": 17
+  },
+  "missing_terminal": "Retain original claim and prefix as UNKNOWN; no automatic restart.",
+  "negative_results_preserved": true,
+  "new_holdout": false,
+  "opaque_label_bytes_touched_by_identity_reads": 1495,
+  "original_protocol_identity": {
+    "bytes": 7390,
+    "sha256": "ee391e12331a15ba6274b284285e322b8fb129cd281e9838794db3bf174033ab"
+  },
+  "original_result_content_read": false,
+  "original_scientific_result_identity_only": {
+    "bytes": 88535,
+    "sha256": "c9c37f5f04442d06629e7af913a1d87cf25eb2fb11edb6e4a1ebf303e96e1471"
+  },
+  "prediction_offset": 1519,
+  "prediction_order": "sample-major then mask0..127; unsigned byte class ID",
+  "prediction_payload_bytes": 191360,
+  "quality_admission": false,
+  "recompute_accuracy": false,
+  "release_allowed_changes": [
+    "status",
+    "scientific_execution_authorized",
+    "draft_pin",
+    "root_release_pin"
+  ],
+  "reproduction_scope": "Public projection omits private absolute paths and raw inputs; the immutable full Library archive retains the original executable protocol. Public projections are not a new execution release.",
+  "root_release": {
+    "bytes": 603,
+    "sha256": "3f79cdc6e12c2953fd6a1ba6d5ab248a1079759a041b3db86b123cca54b32f19"
+  },
+  "rows": 1495,
+  "runtime_profile": {
+    "bytes": 3819,
+    "sha256": "dcacefadd1ba7b3732141bb30868473856b411f41d78c5befd53eaea5a6fbf76"
+  },
+  "schema": "hcsn.prediction_histograms.protocol.v1",
+  "scientific_execution_authorized": true,
+  "sources": [
+    {
+      "bytes": 8423,
+      "name": "bounded_support.py",
+      "sha256": "71fe2067ecdfef17ebcfd2c0ec3052b84f68b57e961b8c4ea9b5911b44d62e1a"
+    },
+    {
+      "bytes": 3603,
+      "name": "histogram_core.py",
+      "sha256": "9b14a642c5bce84cb60ac318011f3028bdf69778aab17e99eae0371ede0f041a"
+    },
+    {
+      "bytes": 8232,
+      "name": "owner_once.py",
+      "sha256": "051413c753399895f5d9311a464996791e5cf0104fa75849f37a7875c8e135bc"
+    },
+    {
+      "bytes": 4826,
+      "name": "prediction_input_contract.py",
+      "sha256": "fdc9e09d36895d6ce746dec53ad698e1d1fe4bbd2fd63f927b0a75b984cbd767"
+    },
+    {
+      "bytes": 5105,
+      "name": "worker_once.py",
+      "sha256": "13aa6736941b2213e9d2e1b678efd835720c1ffe1e3d2617353840deae9a763f"
+    }
+  ],
+  "status": "APPROVED_ONCE",
+  "upstream_R1_failure": "Route/root-release relative-path failure before compile/forward; retained as original failure. Input is the complete independent v2 only."
+}
