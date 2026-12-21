@@ -1,0 +1,17 @@
+--- native_binding.py
++++ native_binding_v2.py
+@@ -13,12 +13,13 @@
+              OUTPUT_ROW_BYTES, SCALE, LIMBS, FLAGS, MAX_ROWS, 0]
+     need(list(header[:12]) == fixed and 1 <= n <= MAX_ROWS, 'complete fixed valid-frame layout')
+     need(len(wire) == input_bytes(n), 'complete payload length')
++    need(case['preparation_protocol_sha256'] in protocol['allowed_preparation_protocol_sha256s'], 'frozen original or carry supplement preparation')
+     actual = [
+         hashlib.sha256(wire[Q_AT:INPUT_ROWS_AT]).digest(),
+         hashlib.sha256(wire[INPUT_ROWS_AT:]).digest(),
+         hashlib.sha256(('synthetic-group-masks:' + case['name']).encode()).digest(),
+         bytes.fromhex(protocol['upstream_semantics_sha256']),
+-        bytes.fromhex(protocol['host_preparation_protocol_sha256']),
++        bytes.fromhex(case['preparation_protocol_sha256']),
+     ]
+     need(expected[96:] == b''.join(actual), 'all five host-computed/source-bound digests')
+     return {'payload_binding_checked': True, 'Q_words': Q_WORDS, 'H49_rows': n,

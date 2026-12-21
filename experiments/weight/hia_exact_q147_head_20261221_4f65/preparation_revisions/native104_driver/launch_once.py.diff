@@ -1,0 +1,26 @@
+--- launch_once.py
++++ launch_once.py
+@@ -1,4 +1,4 @@
+-"""Create-only launcher for one reviewed 104-call exact Q147/H49 functional gate.
++"""Create-only launcher for one reviewed 105-call exact Q147/H49 functional gate.
+ 
+ The group CPU watchdog is sampled, not a kernel cumulative CPU quota.  A pass
+ also requires final observed group CPU <= 30 s.  RLIMIT_CPU and RLIMIT_AS are
+@@ -22,7 +22,7 @@
+ sys.dont_write_bytecode = True
+ sys.path.insert(0, str(ROOT))
+ from io_support import canonical, need, parse, pin_read, sha, stable_read, write_new
+-from terminal_validation import read_worker_terminal, terminal_admissible
++from terminal_validation_v2 import read_worker_terminal, terminal_admissible
+ 
+ 
+ def save(root, name, value):
+@@ -351,7 +351,7 @@
+             "RLIMIT_AS": "1GiB per child process; not an aggregate cgroup cap",
+             "group_CPU_watchdog": "30s sampled threshold at nominal50ms over PPID closure including cross-session linkers; snapshot and scheduling uncertainty",
+             "group_CPU_pass_condition": "worker and wait4 completed CPU observations both <=30s",
+-            "group_wall": "45s from unique fork, including link and all 104 calls",
++            "group_wall": "45s from unique fork, including link and all 105 calls",
+             "memory_peaks": "wait4/process maxima and sampled RSS sum; no cgroup peak claimed",
+             "launcher": "10s own hard CPU, 256MiB AS after fork; separate from scientific child group",
+             "outer_timeout": "55s SIGKILL, with child/linker parent-death guards",

@@ -1,0 +1,46 @@
+--- qualify_head.py
++++ qualify_head.py
+@@ -18,8 +18,8 @@
+ sys.path.insert(0, str(ROOT / 'source'))
+ from io_support import Guarded, canonical, need, parse, pin_read, sha, stable_read, write_new
+ from head_layout import *
+-from native_binding import admit_bound_frame
+-from terminal_validation import COUNTER_LIMITS, SCHEMA, FENV_SCOPE, SOURCE_COUNTS, ARITHMETIC_SCOPE, EXECUTION_KEY
++from native_binding_v2 import admit_bound_frame
++from terminal_validation_v2 import COUNTER_LIMITS, SCHEMA, FENV_SCOPE, SOURCE_COUNTS, ARITHMETIC_SCOPE, EXECUTION_KEY
+ 
+ COUNTERS = {key: 0 for key in COUNTER_LIMITS}
+ OUT = None
+@@ -180,10 +180,10 @@
+     need(str(ROOT) == p['preparation_root'] and str(OUT) == p['execution_root'] + '/worker', 'frozen roots')
+     save('IMPORTS_BEFORE.json', check_closure(p))
+     manifest = parse(pin_read(ROOT, p['input_manifest']))
+-    need(len(manifest['cases']) == p['target_call_cap'] == 104, 'fixed104 cases')
+-    need(manifest['valid_count'] == 42 and manifest['rejected_count'] == 62
+-         and manifest['valid_rows'] == 360 and manifest['actual_model_inputs'] == 0, 'fixed synthetic scope')
+-    need([case['index'] for case in manifest['cases']] == list(range(104)), 'unique ordered calls')
++    need(len(manifest['cases']) == p['target_call_cap'] == 105, 'fixed105 cases')
++    need(manifest['valid_count'] == 43 and manifest['rejected_count'] == 62
++         and manifest['valid_rows'] == 361 and manifest['actual_model_inputs'] == 0, 'fixed synthetic scope')
++    need([case['index'] for case in manifest['cases']] == list(range(105)), 'unique ordered calls')
+     source = pin_read(ROOT / 'source', p['generated_source'])
+     need(source.startswith(b'hia-asm.v1 hepta.hia.program.v9 '), 'real HIA v9 source')
+     need(not any(op in source for op in [b'f64.bits.add.rne', b'f64.bits.mul.rne', b'f32.bits.widen.rne']), 'integer-only source arithmetic')
+@@ -217,7 +217,7 @@
+     COUNTERS['target_ELF_loads_returned'] += 1
+     function = getattr(handle, p['native_export']); function.argtypes = [ctypes.c_void_p, ctypes.c_uint64] * 3
+     function.restype = ctypes.c_uint64
+-    env = FloatEnvironment(104)
++    env = FloatEnvironment(105)
+     (OUT / 'native_outputs').mkdir(mode=0o700)
+     (OUT / 'guarded').mkdir(mode=0o700)
+     reports = []
+@@ -228,7 +228,7 @@
+     finally:
+         save('CALL_RESULTS.json', reports)
+     need(all(COUNTERS[key] == cap for key, cap in COUNTER_LIMITS.items()), 'complete counters including zero scientific work')
+-    need(sum(row['head_summary']['legal_comparisons'] for row in reports if row['complete_head_output']) == 813, 'fixed valid comparison total')
++    need(sum(row['head_summary']['legal_comparisons'] for row in reports if row['complete_head_output']) == 818, 'fixed valid comparison total')
+     save('IMPORTS_AFTER.json', check_closure(p))
+     return {'kernel_sha256': sha(kernel), 'kernel_bytes': len(kernel), 'native_cases_passed': len(reports),
+         'complete_head_batches': sum(row['complete_head_output'] for row in reports),

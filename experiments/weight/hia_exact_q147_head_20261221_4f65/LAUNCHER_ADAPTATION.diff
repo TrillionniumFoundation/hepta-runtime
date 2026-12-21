@@ -1,0 +1,68 @@
+--- native_exact_r4_preparation/launch_once.py
++++ native_exact_q147_head_preparation/launch_once.py
+@@ -1,4 +1,4 @@
+-"""Create-only launcher for one reviewed 76-call full196 F64 R4 functional gate.
++"""Create-only launcher for one reviewed 104-call exact Q147/H49 functional gate.
+ 
+ The group CPU watchdog is sampled, not a kernel cumulative CPU quota.  A pass
+ also requires final observed group CPU <= 30 s.  RLIMIT_CPU and RLIMIT_AS are
+@@ -160,7 +160,7 @@
+     need(output.is_absolute() and output.resolve() == output, "absolute canonical run root")
+     output.mkdir(mode=0o700, exist_ok=False)
+     save(output, "CLAIM.json", {
+-        "schema": "hepta-full196-f64-r4-one-shot-claim-v1",
++        "schema": "hepta-q147-exact-head-one-shot-claim-v1",
+         "expected_protocol_sha256": protocol_sha256,
+         "argv": sys.argv, "pid": os.getpid(),
+         "started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+@@ -183,12 +183,13 @@
+         raw = stable_read(protocol_path, 131072)
+         need(sha(raw) == protocol_sha256, "frozen protocol SHA")
+         p = parse(raw)
+-        need(p["execution_key"] == "wsp-full196-f64-r4-native-functional-20261221-4f65-v1", "one execution key")
++        need(p["execution_key"] == "wsp-exact-q147-h49-native-functional-20261221-4f65-v1", "one execution key")
+         need(str(ROOT) == p["preparation_root"] and str(output) == p["execution_root"], "frozen roots")
+         need(Path(protocol_path) == ROOT / "PROTOCOL_FROZEN.json", "protocol location")
+         need(platform.system() == "Linux" and platform.machine() == "x86_64"
+              and sys.byteorder == "little", "frozen host architecture")
+         need(sys.flags.isolated == sys.flags.no_site == 1, "isolated launcher")
++        need(sys.flags.optimize == 0, "unoptimized launcher")
+         need(str(Path(sys.executable).resolve()) == p["host_files"]["python"]["path"], "actual interpreter")
+         need(p["cpu"] in os.sched_getaffinity(0), "frozen CPU available")
+         need(not any(name.startswith("HEPTA_HIA_") for name in os.environ), "no compiler owner override")
+@@ -229,7 +230,7 @@
+         parent_pid = os.getpid()
+         child_argv = [
+             p["host_files"]["python"]["path"], "-I", "-S",
+-            str(ROOT / "qualify_r4.py"),
++            str(ROOT / "qualify_head.py"),
+             str(ROOT / "PROTOCOL_FROZEN.json"), protocol_sha256, str(output / "worker"),
+         ]
+         environment = {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C",
+@@ -320,7 +321,7 @@
+                     break
+                 time.sleep(0.05)
+     result_path = output / "worker/RESULT.json"
+-    terminal = read_worker_terminal(result_path)
++    terminal = read_worker_terminal(result_path, protocol_sha256)
+     worker = terminal["worker"]
+     worker_pin = terminal["raw_pin"]
+     observed_cpu = None if child_usage is None else child_usage.ru_utime + child_usage.ru_stime
+@@ -334,7 +335,7 @@
+         and terminal_admissible(terminal, returncode, observed_cpu, group_wall)
+     )
+     result = {
+-        "schema": "hepta.hia.full196-f64-r4.launch-result.v1",
++        "schema": "hepta.hia.q147-exact-head.launch-result.v1",
+         "execution_key": None if p is None else p.get("execution_key"),
+         "protocol_sha256": protocol_sha256, "passed": passed,
+         "unique_fork_started": int(pid is not None), "child_pid": pid,
+@@ -350,7 +351,7 @@
+             "RLIMIT_AS": "1GiB per child process; not an aggregate cgroup cap",
+             "group_CPU_watchdog": "30s sampled threshold at nominal50ms over PPID closure including cross-session linkers; snapshot and scheduling uncertainty",
+             "group_CPU_pass_condition": "worker and wait4 completed CPU observations both <=30s",
+-            "group_wall": "45s from unique fork, including link and all 76 calls",
++            "group_wall": "45s from unique fork, including link and all 104 calls",
+             "memory_peaks": "wait4/process maxima and sampled RSS sum; no cgroup peak claimed",
+             "launcher": "10s own hard CPU, 256MiB AS after fork; separate from scientific child group",
+             "outer_timeout": "55s SIGKILL, with child/linker parent-death guards",

@@ -1,0 +1,396 @@
+"""Create-only launcher for one reviewed 104-call exact Q147/H49 functional gate.
+
+The group CPU watchdog is sampled, not a kernel cumulative CPU quota.  A pass
+also requires final observed group CPU <= 30 s.  RLIMIT_CPU and RLIMIT_AS are
+per-process limits.  No retry, alternate key, adaptive fixtures or model work.
+"""
+from pathlib import Path
+import ctypes
+import datetime
+import json
+import os
+import platform
+import resource
+import signal
+import stat
+import sys
+import time
+import traceback
+
+START = time.monotonic()
+ROOT = Path(__file__).resolve().parent
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(ROOT))
+from io_support import canonical, need, parse, pin_read, sha, stable_read, write_new
+from terminal_validation import read_worker_terminal, terminal_admissible
+
+
+def save(root, name, value):
+    raw = canonical(value) + b"\n"
+    write_new(root / name, raw)
+    return {"path": name, "bytes": len(raw), "sha256": sha(raw)}
+
+
+def append(root, value):
+    with (root / "LAUNCH_EVENTS.jsonl").open("ab") as stream:
+        stream.write(canonical(value) + b"\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def immutable_check(p):
+    for pin in p["driver_files"]:
+        pin_read(ROOT, pin)
+    for pin in p["source_files"]:
+        pin_read(ROOT / "source", pin)
+    for pin in p["compiler_files"]:
+        pin_read(Path(p["compiler_root"]), pin)
+    for pin in p["input_files"]:
+        pin_read(Path(p["input_root"]), pin)
+    for name, pin in p["host_files"].items():
+        value = stable_read(pin["path"], 32 << 20)
+        need((len(value), sha(value)) == (pin["bytes"], pin["sha256"]), "host " + name)
+
+
+def proc_snapshot():
+    records = {}
+    entries = [x for x in Path("/proc").iterdir() if x.name.isdigit()]
+    need(len(entries) <= 4096, "bounded proc inventory")
+    page = os.sysconf("SC_PAGE_SIZE")
+    for directory in entries:
+        try:
+            raw = (directory / "stat").read_text()
+        except (FileNotFoundError, ProcessLookupError):
+            continue
+        end = raw.rfind(")")
+        need(end > 0, "proc stat comm boundary")
+        values = raw[end + 2:].split()
+        need(len(values) >= 22, "proc stat fields")
+        pid = int(directory.name)
+        records[pid] = {
+            "pid": pid, "ppid": int(values[1]),
+            "pgrp": int(values[2]), "session": int(values[3]),
+            "start_ticks": int(values[19]),
+            "own_ticks": int(values[11]) + int(values[12]),
+            "reaped_child_ticks": int(values[13]) + int(values[14]),
+            "rss_bytes": max(0, int(values[21])) * page,
+            "state": values[0],
+        }
+    return records, len(entries)
+
+
+def sample_tree(worker_pid, hz, identities, worker_unreaped=True):
+    # clang_capture starts link guards in new sessions. Follow PPID ancestry
+    # across sessions; retained PID/start pairs keep known orphans observable.
+    snapshot, count = proc_snapshot()
+    owned = {
+        pid for pid, row in snapshot.items()
+        if (pid, row["start_ticks"]) in identities
+    }
+    if worker_unreaped and worker_pid in snapshot:
+        owned.add(worker_pid)
+    changed = True
+    while changed:
+        changed = False
+        for pid, row in snapshot.items():
+            if pid not in owned and row["ppid"] in owned:
+                owned.add(pid)
+                changed = True
+    members = [snapshot[pid] for pid in sorted(owned)]
+    for row in members:
+        identities.add((row["pid"], row["start_ticks"]))
+    ticks = sum(row["own_ticks"] + row["reaped_child_ticks"] for row in members)
+    rss = sum(row["rss_bytes"] for row in members)
+    return {
+        "sampled_CPU_seconds": ticks / hz, "sampled_RSS_sum_bytes": rss,
+        "members": members, "proc_inventory_count": count,
+        "observed_identity_count": len(identities),
+        "membership": "PPID transitive closure plus observed PID/start-time identities; sessions may differ",
+        "unobserved_short_lived_children": "covered only after reaping in cumulative ticks/final rusage; not independently observed",
+    }
+
+
+def kill_tree(worker_pid, identities, worker_unreaped=True):
+    actions = []
+    if worker_unreaped:
+        try:
+            os.killpg(worker_pid, signal.SIGKILL)
+            actions.append({"target": worker_pid, "scope": "worker_process_group", "action": "SIGKILL"})
+        except ProcessLookupError:
+            try:
+                os.kill(worker_pid, signal.SIGKILL)
+                actions.append({"target": worker_pid, "scope": "own_unreaped_child", "action": "SIGKILL"})
+            except ProcessLookupError:
+                actions.append({"target": worker_pid, "action": "already_absent"})
+    for pid, start in sorted(identities):
+        try:
+            raw = (Path("/proc") / str(pid) / "stat").read_text()
+            end = raw.rfind(")")
+            values = raw[end + 2:].split()
+            if end <= 0 or len(values) < 20 or int(values[19]) != start:
+                actions.append({"target": pid, "action": "identity_mismatch_skip"})
+                continue
+        except (FileNotFoundError, ProcessLookupError):
+            continue
+        except (OSError, ValueError) as error:
+            actions.append({"target": pid, "action": "identity_unavailable_skip", "error": repr(error)})
+            continue
+        try:
+            os.kill(pid, signal.SIGKILL)
+            actions.append({"target": pid, "start_ticks": start,
+                            "scope": "observed_descendant_identity", "action": "SIGKILL"})
+        except ProcessLookupError:
+            actions.append({"target": pid, "start_ticks": start, "action": "already_absent"})
+    return actions
+
+
+def rusage_dict(value):
+    return {
+        "user_CPU_seconds": value.ru_utime,
+        "system_CPU_seconds": value.ru_stime,
+        "CPU_seconds": value.ru_utime + value.ru_stime,
+        "maxrss_KiB": value.ru_maxrss,
+        "minor_faults": value.ru_minflt,
+        "major_faults": value.ru_majflt,
+    }
+
+
+def main(protocol_path, protocol_sha256, output_path):
+    output = Path(output_path)
+    need(output.is_absolute() and output.resolve() == output, "absolute canonical run root")
+    output.mkdir(mode=0o700, exist_ok=False)
+    save(output, "CLAIM.json", {
+        "schema": "hepta-q147-exact-head-one-shot-claim-v1",
+        "expected_protocol_sha256": protocol_sha256,
+        "argv": sys.argv, "pid": os.getpid(),
+        "started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "restart_policy": "read-only reconcile this key after any uncertain terminal",
+    })
+    p = None
+    pid = None
+    child_status = None
+    child_usage = None
+    failure = None
+    stop_reason = None
+    samples = []
+    known_identities = set()
+    peak_sample_cpu = 0.0
+    peak_sample_rss = 0
+    fork_at = None
+    child_finished_at = None
+    hz = os.sysconf("SC_CLK_TCK")
+    try:
+        raw = stable_read(protocol_path, 131072)
+        need(sha(raw) == protocol_sha256, "frozen protocol SHA")
+        p = parse(raw)
+        need(p["execution_key"] == "wsp-exact-q147-h49-native-functional-20261221-4f65-v1", "one execution key")
+        need(str(ROOT) == p["preparation_root"] and str(output) == p["execution_root"], "frozen roots")
+        need(Path(protocol_path) == ROOT / "PROTOCOL_FROZEN.json", "protocol location")
+        need(platform.system() == "Linux" and platform.machine() == "x86_64"
+             and sys.byteorder == "little", "frozen host architecture")
+        need(sys.flags.isolated == sys.flags.no_site == 1, "isolated launcher")
+        need(sys.flags.optimize == 0, "unoptimized launcher")
+        need(str(Path(sys.executable).resolve()) == p["host_files"]["python"]["path"], "actual interpreter")
+        need(p["cpu"] in os.sched_getaffinity(0), "frozen CPU available")
+        need(not any(name.startswith("HEPTA_HIA_") for name in os.environ), "no compiler owner override")
+        immutable_check(p)
+        free_bytes = os.statvfs(ROOT).f_bavail * os.statvfs(ROOT).f_frsize
+        need(free_bytes >= 32 << 20, "32MiB workspace floor")
+        request_raw = stable_read(ROOT / "REQUEST_FROZEN.json", 16384)
+        request = parse(request_raw)
+        expected_argv = [
+            p["host_files"]["timeout"]["path"], "--signal=KILL", "55s",
+            p["host_files"]["python"]["path"], "-I", "-S", str(ROOT / "launch_once.py"),
+            str(ROOT / "PROTOCOL_FROZEN.json"), protocol_sha256, str(output),
+        ]
+        need(request["execution_key"] == p["execution_key"]
+             and request["argv"] == expected_argv
+             and request["protocol_sha256"] == protocol_sha256, "exact reviewed request")
+        review_raw = pin_read(ROOT, request["independent_review"])
+        review = parse(review_raw)
+        need(review["review_status"] == "PASS"
+             and review["protocol_sha256"] == protocol_sha256
+             and review["generated_source_sha256"] == p["generated_source"]["sha256"],
+             "independent source/input/driver review before unique fork")
+        save(output, "REQUEST_AND_INPUTS.json", {
+            "request_sha256": sha(request_raw), "request": request,
+            "protocol_sha256": sha(raw), "free_bytes_before": free_bytes,
+            "source_and_compiler_files_verified": len(p["source_files"]) + len(p["compiler_files"]),
+            "driver_files_verified": len(p["driver_files"]),
+            "host_files_verified": sorted(p["host_files"]),
+        })
+        # Soft limits govern the launcher; the retained higher hard limits permit
+        # the one child to set its reviewed limits, then the parent lowers its own.
+        resource.setrlimit(resource.RLIMIT_CPU, (10, 30))
+        resource.setrlimit(resource.RLIMIT_AS, (256 << 20, 1 << 30))
+        resource.setrlimit(resource.RLIMIT_FSIZE, (8 << 20, 8 << 20))
+        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+        stdout_fd = os.open(output / "worker.stdout", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        stderr_fd = os.open(output / "worker.stderr", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        parent_pid = os.getpid()
+        child_argv = [
+            p["host_files"]["python"]["path"], "-I", "-S",
+            str(ROOT / "qualify_head.py"),
+            str(ROOT / "PROTOCOL_FROZEN.json"), protocol_sha256, str(output / "worker"),
+        ]
+        environment = {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C",
+                       "PYTHONDONTWRITEBYTECODE": "1", "TZ": "UTC"}
+        append(output, {"phase": "before_unique_fork", "child_argv": child_argv,
+                        "environment": environment, "one_child_only": True})
+        fork_at = time.monotonic()
+        pid = os.fork()
+        if pid == 0:
+            try:
+                os.setsid()
+                os.sched_setaffinity(0, {p["cpu"]})
+                os.nice(15)
+                resource.setrlimit(resource.RLIMIT_CPU, (30, 30))
+                resource.setrlimit(resource.RLIMIT_AS, (1 << 30, 1 << 30))
+                # Existing libc guard, not a generated target kernel or probe.
+                libc = ctypes.CDLL(None)
+                prctl = libc.prctl
+                prctl.argtypes = [ctypes.c_int, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong]
+                prctl.restype = ctypes.c_int
+                if prctl(1, signal.SIGKILL, 0, 0, 0) != 0 or os.getppid() != parent_pid:
+                    os._exit(125)
+                signal.alarm(45)
+                null_fd = os.open("/dev/null", os.O_RDONLY)
+                os.dup2(null_fd, 0)
+                os.dup2(stdout_fd, 1)
+                os.dup2(stderr_fd, 2)
+                for descriptor in (null_fd, stdout_fd, stderr_fd):
+                    if descriptor > 2:
+                        os.close(descriptor)
+                os.execve(child_argv[0], child_argv, environment)
+            except BaseException:
+                os._exit(126)
+        os.close(stdout_fd)
+        os.close(stderr_fd)
+        resource.setrlimit(resource.RLIMIT_CPU, (10, 10))
+        resource.setrlimit(resource.RLIMIT_AS, (256 << 20, 256 << 20))
+        append(output, {"phase": "unique_child_started", "pid": pid, "process_group": pid})
+        last_event = fork_at
+        while child_status is None:
+            observed, status, usage = os.wait4(pid, os.WNOHANG)
+            if observed == pid:
+                child_status = status
+                child_usage = usage
+                child_finished_at = time.monotonic()
+                break
+            now = time.monotonic()
+            sample = sample_tree(pid, hz, known_identities, worker_unreaped=True)
+            sample["elapsed_since_fork_seconds"] = now - fork_at
+            peak_sample_cpu = max(peak_sample_cpu, sample["sampled_CPU_seconds"])
+            peak_sample_rss = max(peak_sample_rss, sample["sampled_RSS_sum_bytes"])
+            if now - last_event >= 1 or not samples:
+                samples.append(sample)
+                append(output, {"phase": "group_sample", **sample})
+                last_event = now
+            if stop_reason is None:
+                if len(sample["members"]) > 2:
+                    stop_reason = "unexpected_more_than_worker_plus_one_live_descendant"
+                elif sample["observed_identity_count"] > 3:
+                    stop_reason = "unexpected_more_than_worker_plus_two_linker_identities"
+                elif sample["sampled_CPU_seconds"] >= 30:
+                    stop_reason = "sampled_group_CPU_threshold_30s"
+                elif now - fork_at >= 45:
+                    stop_reason = "group_wall_deadline_45s"
+                if stop_reason is not None:
+                    append(output, {"phase": "watchdog_stop", "reason": stop_reason,
+                                    "action": kill_tree(pid, known_identities, worker_unreaped=child_status is None), **sample})
+            if now - fork_at >= 50:
+                raise TimeoutError("five-second termination collection budget exhausted")
+            time.sleep(0.05)
+        remaining = sample_tree(pid, hz, known_identities, worker_unreaped=False)
+        if remaining["members"]:
+            stop_reason = stop_reason or "descendants_remaining_after_worker_exit"
+            append(output, {"phase": "remaining_group_cleanup",
+                            "action": kill_tree(pid, known_identities, worker_unreaped=child_status is None), **remaining})
+        immutable_check(p)
+    except BaseException as error:
+        failure = {"error": repr(error), "traceback": traceback.format_exc()}
+        if pid is not None and child_status is None:
+            append(output, {"phase": "exception_group_stop", "action": kill_tree(pid, known_identities, worker_unreaped=child_status is None),
+                            "error": repr(error)})
+            collection_end = time.monotonic() + 5
+            while time.monotonic() < collection_end:
+                observed, status, usage = os.wait4(pid, os.WNOHANG)
+                if observed == pid:
+                    child_status, child_usage = status, usage
+                    child_finished_at = time.monotonic()
+                    break
+                time.sleep(0.05)
+    result_path = output / "worker/RESULT.json"
+    terminal = read_worker_terminal(result_path, protocol_sha256)
+    worker = terminal["worker"]
+    worker_pin = terminal["raw_pin"]
+    observed_cpu = None if child_usage is None else child_usage.ru_utime + child_usage.ru_stime
+    worker_cpu = terminal["worker_CPU_seconds"]
+    actual_cpu_admitted = (observed_cpu is not None and worker_cpu is not None
+                           and max(observed_cpu, worker_cpu) <= 30)
+    returncode = None if child_status is None else os.waitstatus_to_exitcode(child_status)
+    group_wall = None if fork_at is None or child_finished_at is None else child_finished_at - fork_at
+    passed = bool(
+        failure is None and stop_reason is None
+        and terminal_admissible(terminal, returncode, observed_cpu, group_wall)
+    )
+    result = {
+        "schema": "hepta.hia.q147-exact-head.launch-result.v1",
+        "execution_key": None if p is None else p.get("execution_key"),
+        "protocol_sha256": protocol_sha256, "passed": passed,
+        "unique_fork_started": int(pid is not None), "child_pid": pid,
+        "child_returncode": returncode, "raw_wait_status": child_status,
+        "child_group_wall_seconds": group_wall,
+        "worker_result": worker_pin, "worker_reported_self_plus_reaped_children_CPU_seconds": worker_cpu,
+        "wait4_usage": None if child_usage is None else rusage_dict(child_usage),
+        "sampled_group_CPU_peak_seconds": peak_sample_cpu,
+        "sampled_RSS_sum_peak_bytes": peak_sample_rss,
+        "actual_observed_CPU_within_30s": actual_cpu_admitted,
+        "resource_scope": {
+            "RLIMIT_CPU": "30s per process; inherited by linker children",
+            "RLIMIT_AS": "1GiB per child process; not an aggregate cgroup cap",
+            "group_CPU_watchdog": "30s sampled threshold at nominal50ms over PPID closure including cross-session linkers; snapshot and scheduling uncertainty",
+            "group_CPU_pass_condition": "worker and wait4 completed CPU observations both <=30s",
+            "group_wall": "45s from unique fork, including link and all 104 calls",
+            "memory_peaks": "wait4/process maxima and sampled RSS sum; no cgroup peak claimed",
+            "launcher": "10s own hard CPU, 256MiB AS after fork; separate from scientific child group",
+            "outer_timeout": "55s SIGKILL, with child/linker parent-death guards",
+        },
+        "failure": failure, "stop_reason": stop_reason,
+        "worker_result_parse_error": terminal["result_parse_error"],
+        "worker_result_schema_valid": terminal["schema_valid"],
+        "worker_terminal_complete": terminal["complete"],
+        "work_accounting": terminal["work_accounting"],
+        "incomplete_results_never_imply_zero_consumption": True,
+        "native_count_source": "worker durable intents/returns; no inference of success from process exit alone",
+        "abnormal_descendant_terminal_scope": "known PID/start identities only; unseen short-lived guard/child terminal may remain unknown",
+        "worker_counters": terminal["worker_counters"],
+        "NDU_quality_admission": False, "production_admission": False,
+        "automatic_retry": False,
+        "completed_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "launcher_total_wall_seconds": time.monotonic() - START,
+        "launcher_own_usage": rusage_dict(resource.getrusage(resource.RUSAGE_SELF)),
+    }
+    save(output, "PROCESS_GROUP_SAMPLES.json", {
+        "clock_ticks_per_second": hz, "sampling_interval_seconds": 0.05,
+        "stored_sample_interval_seconds": 1,
+        "atomic_snapshot": False, "samples": samples,
+        "observed_pid_start_identities": [{"pid": pid, "start_ticks": start} for pid,start in sorted(known_identities)],
+        "normal_linker_terminal_scope": "worker command receipts; empty sampled tree does not establish all unseen child terminals",
+    })
+    if p is not None:
+        try:
+            immutable_check(p)
+            result["immutable_inputs_verified_after_terminal"] = True
+        except BaseException as error:
+            result["immutable_inputs_verified_after_terminal"] = False
+            result["final_identity_error"] = repr(error)
+            result["passed"] = False
+    save(output, "LAUNCH_RESULT.json", result)
+    print(json.dumps(result, sort_keys=True), flush=True)
+    return 0 if result["passed"] else 1
+
+
+if __name__ == "__main__":
+    need(len(sys.argv) == 4, "protocol path SHA and unique run root")
+    raise SystemExit(main(*sys.argv[1:]))
