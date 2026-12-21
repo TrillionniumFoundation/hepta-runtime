@@ -27,6 +27,8 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncSeekExt};
 
+#[path = "weight_complete_factor_binding.rs"]
+pub mod complete_factor_binding;
 #[path = "rea_model_parser.rs"]
 mod parser;
 #[path = "rea_model_session.rs"]

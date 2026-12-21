@@ -23,7 +23,7 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 use std::fs::File;
-use std::io::{Read, Seek, SeekFrom};
+use std::io::{Cursor, Read, Seek, SeekFrom};
 
 use super::super::rea::safetensors_bits;
 use super::{digest_hex, observed_version, Collection, MAX_HEADER_BYTES, MAX_READ_BYTES};
@@ -87,8 +87,12 @@ struct Directory {
 	limitations: Vec<String>,
 }
 
+trait HeaderSource: Read + Seek {}
+
+impl<T: Read + Seek> HeaderSource for T {}
+
 struct HeaderReader<'a> {
-	file: &'a mut File,
+	file: &'a mut dyn HeaderSource,
 	file_size: u64,
 	position: u64,
 	hash: Sha256,
@@ -97,7 +101,7 @@ struct HeaderReader<'a> {
 }
 
 impl<'a> HeaderReader<'a> {
-	fn new(file: &'a mut File, file_size: u64) -> Result<Self> {
+	fn new(file: &'a mut dyn HeaderSource, file_size: u64) -> Result<Self> {
 		file.seek(SeekFrom::Start(0))?;
 		Ok(Self {
 			file,
@@ -624,7 +628,7 @@ fn parse_safetensors(mut reader: HeaderReader<'_>, first: [u8; 4]) -> Result<Dir
 	})
 }
 
-fn parse(file: &mut File, file_size: u64) -> Result<Directory> {
+fn parse(file: &mut dyn HeaderSource, file_size: u64) -> Result<Directory> {
 	let mut reader = HeaderReader::new(file, file_size)?;
 	let first = reader.fixed::<4>()?;
 	if &first == b"GGUF" {
@@ -632,6 +636,46 @@ fn parse(file: &mut File, file_size: u64) -> Result<Directory> {
 	} else {
 		parse_safetensors(reader, first)
 	}
+}
+
+/// Descriptor facts from a complete immutable byte slice. These are not an
+/// observed file version, original owner receipt, or filesystem admission.
+pub(super) struct CompleteByteTensorPair {
+	pub(super) source_bytes: u64,
+	pub(super) header_bytes: u64,
+	pub(super) header_sha256: String,
+	pub(super) first: Value,
+	pub(super) second: Value,
+}
+
+/// Reuses the original complete-directory parser, including unique JSON keys,
+/// dtype/shape extents and the global gap/overlap/trailing-payload checks.
+pub(super) fn inspect_complete_tensor_pair(
+	source: &[u8],
+	names: [&str; 2],
+) -> Result<CompleteByteTensorPair> {
+	const MAX_COMPLETE_SOURCE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+	let source_bytes = u64::try_from(source.len())?;
+	if source_bytes < 8 || source_bytes > MAX_COMPLETE_SOURCE_BYTES || names[0] == names[1] {
+		bail!("complete factor source requires distinct tensors and the unchanged 2 GiB cap");
+	}
+	let mut cursor = Cursor::new(source);
+	let directory = parse(&mut cursor, source_bytes)?;
+	if directory.format != "safetensors" || directory.byte_order != "little" {
+		bail!("complete factor binding requires the original little-endian safetensors format");
+	}
+	let selected = |name: &str| -> Result<Value> {
+		let tensor = directory.tensors.iter().find(|tensor| tensor.name == name)
+			.context("explicit complete factor tensor is absent")?;
+		Ok(serde_json::to_value(tensor)?)
+	};
+	Ok(CompleteByteTensorPair {
+		source_bytes,
+		header_bytes: directory.header_bytes,
+		header_sha256: directory.header_sha256.clone(),
+		first: selected(names[0])?,
+		second: selected(names[1])?,
+	})
 }
 
 /// The same implementation is exercised by unit fixtures and the inherited-fd
