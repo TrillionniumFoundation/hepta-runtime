@@ -1,0 +1,14 @@
+{
+  "schema": "hepta.full196.r4.pure-mathematical-auxiliary-review.v1",
+  "reviewer": "/root/neuron_code_audit",
+  "scope": "Pure derivation sent through the collaboration channel; no input arithmetic or native execution.",
+  "reviewed_design_sha256": "19d21a8432bc8593788de966a45546e53aae703d01e88dca788f98fb07807d37",
+  "conclusion": "PASS_MATHEMATICAL_DESIGN",
+  "original_message_zh": "对你 66-limb sparse-square 方案的纯数学复核：F64 公共 2^-1074 格点有 M<2^53、s≤2045，Mmax_grid<2^2098；每对差平方<2^4198，196 对及逐项 A²+B²±2AB 的整体累积前缀均<784·Mmax_grid²<2^4206，66×64=4224 位足够。同号 subtraction 时旧累计+A²+B²≥2AB，故完整多精度整数不下溢；请把‘无负前缀’写成整体累计非负，低位 limb 相减仍可能需要正常 borrow 传播，不能省借位。53×53 分解的交叉项/移位合并也需保留高字及 carry；2352 次 u64 小乘计数正确。均为纯推导，0 数据/原生执行，不需为此另开科学计算。",
+  "implementation_obligation": "The full accumulator is nonnegative at the same-sign subtraction step. Individual low limbs may borrow; normal carry/borrow propagation remains mandatory.",
+  "source_derived_u64_small_multiplications_per_complete_call": 2352,
+  "new_data_arithmetic_calls": 0,
+  "native_calls": 0,
+  "model_calls": 0,
+  "does_not_grant_native_qualification": true
+}
