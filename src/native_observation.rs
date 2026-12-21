@@ -106,6 +106,38 @@ pub async fn observe_terminal_output(
 	.await
 }
 
+/// A confirmed fresh HIA admission may await its first physical status briefly.
+/// The normal facade and the final physical observation remain immediate.
+pub(crate) async fn observe_terminal_output_after_launch(
+	original: &ProcessStartParams,
+	max_output_bytes: usize,
+) -> Result<Option<NativeTerminalOutput>> {
+	use std::sync::atomic::{AtomicBool, Ordering};
+
+	// The existing ten-second status bound now includes lookup, making this
+	// first-observation deadline stricter. The helper wait spends only its
+	// remaining time; reused requests and the final observation stay immediate.
+	let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+	let first = AtomicBool::new(true);
+	observe_terminal_output_with(
+		original,
+		max_output_bytes,
+		|| runtime_config()?.host(&original.host),
+		|params| {
+			let initial = first.swap(false, Ordering::Relaxed);
+			async move {
+				if initial {
+					jobs::observe_request_after_launch(params, deadline).await
+				} else {
+					super::observe_request(params).await
+				}
+			}
+		},
+		super::read,
+	)
+	.await
+}
+
 // This seam accepts only original-request lookup and page reads. Tests cannot
 // supply a launch callback, and the production path keeps the same owner APIs.
 async fn observe_terminal_output_with<'host, H, O, OF, R, RF>(

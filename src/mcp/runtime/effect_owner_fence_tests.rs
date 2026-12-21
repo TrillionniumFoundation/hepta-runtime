@@ -497,6 +497,106 @@ fn assert_original_hia_terminal_gate(provider_source: &str) -> usize {
 	selected_failure
 }
 
+fn assert_original_hia_observation_gate(provider_source: &str) {
+	let retained = compact_owner_body(provider_source, "observe_prepared_with_contract(");
+	assert_eq!(
+		retained, "{observe_prepared_with_contract_and_wait(contract,prepared,raw,false).await}",
+		"retained owners must reach the common validator without a first-launch wait"
+	);
+	let observation =
+		compact_owner_body(provider_source, "observe_prepared_with_contract_and_wait(");
+	let retained_contract = observation
+		.find("prepared.require_observation_contract(contract)?;")
+		.expect("the common observer must validate the retained contract first");
+	let retained_operation = observation
+		.find("letoriginal_operation=operation(&prepared,&raw)?;")
+		.expect("the common observer must bind the original operation");
+	let retained_output = observation
+		.find(concat!(
+			"letoutput=ifwait_for_first_status{",
+			"crate::native::observe_terminal_output_after_launch(&prepared.params,MAX_WORKER_BYTES)",
+			".await}else{",
+			"crate::native::observe_terminal_output(&prepared.params,MAX_WORKER_BYTES).await};"
+		))
+		.expect("both observation paths must retain the exact original request and byte limit");
+	let retained_request = observation
+		.find("output.matches_request(&prepared.params)?")
+		.expect("the observed output must match the complete original request");
+	let retained_job = observation
+		.find("output.job_id()!=original_operation[\"job_id\"]")
+		.expect("the observed output must match the original job");
+	let retained_report = observation
+		.find("validate_report_with_contract(contract,&prepared,&stdout,exit_code)")
+		.expect("terminal report must use the same closed observation contract");
+	assert!(retained_contract < retained_operation && retained_operation < retained_output);
+	assert!(retained_output < retained_request && retained_request < retained_report);
+	assert!(retained_output < retained_job && retained_job < retained_report);
+	assert!(observation.contains("pending_with_contract(contract,&prepared,original_operation,"));
+	assert!(
+		observation.contains(
+			"observation_unavailable_with_contract(contract,&prepared,original_operation,&error)"
+		) || observation.contains(
+			"observation_unavailable_with_contract(contract,&prepared,original_operation,&error,)"
+		)
+	);
+	for body in [&retained, &observation] {
+		assert!(!body.contains("execute_or_observe"));
+		assert!(!body.contains("execute_hia_release("));
+		assert!(!body.contains("start_job("));
+		assert!(!body.contains("Command::new("));
+	}
+}
+
+#[test]
+fn hia_observation_source_gate_rejects_lost_validation_or_wait_custody() {
+	let provider = include_str!("../hia_provider.rs");
+	let original = format!(
+		"async fn observe_prepared_with_contract() {}\nasync fn observe_prepared_with_contract_and_wait() {}",
+		owner_fence_named_body(provider, "observe_prepared_with_contract("),
+		owner_fence_named_body(provider, "observe_prepared_with_contract_and_wait(")
+	);
+	assert_original_hia_observation_gate(&original);
+	for (reason, before, after) in [
+		(
+			"retained owner wait",
+			"observe_prepared_with_contract_and_wait(contract, prepared, raw, false).await",
+			"observe_prepared_with_contract_and_wait(contract, prepared, raw, true).await",
+		),
+		(
+			"retained contract",
+			"prepared.require_observation_contract(contract)?;",
+			"",
+		),
+		(
+			"conditional wait",
+			"if wait_for_first_status {",
+			"if true {",
+		),
+		(
+			"request binding",
+			"output.matches_request(&prepared.params)?",
+			"true",
+		),
+		(
+			"job binding",
+			"output.job_id() != original_operation[\"job_id\"]",
+			"false",
+		),
+		(
+			"retained report contract",
+			"validate_report_with_contract(contract, &prepared, &stdout, exit_code)",
+			"validate_report_with_contract(ContractView::current(), &prepared, &stdout, exit_code)",
+		),
+	] {
+		assert_eq!(original.matches(before).count(), 1, "{reason}");
+		let changed = original.replacen(before, after, 1);
+		assert!(
+			std::panic::catch_unwind(|| assert_original_hia_observation_gate(&changed)).is_err(),
+			"source audit admitted loss of {reason}"
+		);
+	}
+}
+
 #[test]
 fn hia_terminal_source_gate_rejects_lost_authority_selection_or_duplicate_consumer() {
 	let original = format!(
@@ -613,27 +713,7 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 	let selected_failure = assert_original_hia_terminal_gate(provider_source);
 	assert!(original_prepared < selected_failure);
 
-	let observation = compact_owner_body(provider_source, "observe_prepared_with_contract(");
-	let retained_contract = observation
-		.find("prepared.require_observation_contract(contract)?;")
-		.unwrap();
-	let retained_output = observation
-		.find("crate::native::observe_terminal_output(&prepared.params,MAX_WORKER_BYTES).await")
-		.expect("observation must retain the exact original process request");
-	let retained_report = observation
-		.find("validate_report_with_contract(contract,&prepared,&stdout,exit_code)")
-		.expect("terminal report must use the same closed observation contract");
-	assert!(retained_contract < retained_output && retained_output < retained_report);
-	assert!(observation.contains("output.matches_request(&prepared.params)?"));
-	assert!(observation.contains("output.job_id()!=original_operation[\"job_id\"]"));
-	assert!(observation.contains("pending_with_contract(contract,&prepared,original_operation,"));
-	assert!(
-		observation.contains(
-			"observation_unavailable_with_contract(contract,&prepared,original_operation,&error)"
-		) || observation.contains(
-			"observation_unavailable_with_contract(contract,&prepared,original_operation,&error,)"
-		)
-	);
+	assert_original_hia_observation_gate(provider_source);
 	let selected = compact_owner_body(provider_source, "execute_selected(");
 	let any_original = selected
 		.find("jobs::hia_owner_present_any_host(&key).await?")
