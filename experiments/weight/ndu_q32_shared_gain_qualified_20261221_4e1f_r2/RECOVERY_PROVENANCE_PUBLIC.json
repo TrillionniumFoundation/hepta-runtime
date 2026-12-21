@@ -1,0 +1,49 @@
+{
+  "schema": "hepta.ndu.r2.recovery-provenance.v1",
+  "status": "SCIENTIFIC_OUTPUTS_EXACTLY_RECOVERED_WITH_EXPLICIT_AUXILIARY_GAPS",
+  "final_prelaunch": {
+    "bytes": 136986,
+    "sha256": "99ee97eec722347251ef9d1f80e96ee54d05dc31fadeb708212a1472505ce9a5",
+    "manifest_leaves": 55,
+    "all_bytes_checked": true
+  },
+  "source_of_formal_artifacts": "Original complete hia_read responses retained in agent store; byte identities checked against immutable server-issued SHA.",
+  "source_of_postcheck_originals": "Observed original field values and exact original length/SHA retained before reset; reconstructed original sort_keys/indent=2/UTF8/LF serialization matched both original SHA and length. No qualifier or owner rerun.",
+  "native_and_object_recovery": "Byte-identical original R1 artifacts from released R2 prelaunch; independently observed R2 emit/readbacks established the same SHA before reset.",
+  "raw_tool_containers": "Serialized from retained original MCP tool-return objects after reset. Full original worker report strings and read-page content remain unchanged. Container serialization is not asserted to reproduce every lost local wrapper file hash.",
+  "unrecovered_original_local_auxiliary_files": [
+    {
+      "path": "preparation/PRE_EVALUATE_IDENTITY_GATE.json",
+      "preserved": "Exact executed source, CLI exit0/PASS stdout, all gated original artifact bytes and original evaluate request/sequence.",
+      "missing": "Original receipt byte identity and wall_ns_from_gate_main_before_write were not separately captured. No replacement receipt with invented timing was created."
+    },
+    {
+      "path": "RUN_STARTED.json",
+      "preserved": "Original context/evaluate operation identities, frozen release/prelaunch ordering and durable tool terminal reports.",
+      "missing": "Local marker bytes/timestamp not claimed recovered."
+    },
+    {
+      "path": "completed/postcheck/INTENT.json",
+      "preserved": "Frozen owner source and actual executed command/exec return, original owner and saved-oracle-check exact bytes.",
+      "missing": "Original local intent bytes/hash were not independently retained; deterministic source semantics are not relabeled an observed original hash."
+    },
+    {
+      "path": "completed/postcheck/stdout.bin and stderr.bin",
+      "preserved": "Original exit0/reaped owner and exact saved-oracle-check output, plus original outer exec stdout.",
+      "missing": "Individual child log bytes were not retained before reset; no empty-log assertion is fabricated."
+    },
+    {
+      "path": "preparation/POSTCHECK_FINAL_PREFLIGHT.json",
+      "preserved": "Full original preflight result values in exec stdout, including 119 runtime hashes accepted and original timestamp.",
+      "missing": "Original local file hash/metadata were not recorded; only the original exec response is retained."
+    }
+  ],
+  "scientific_reruns_during_recovery": 0,
+  "qualifier_reruns_during_recovery": 0,
+  "engineering_io_notes": [
+    "A status read initially included unsupported extra fields; it was rejected before status execution, then corrected with only the original host/job identity.",
+    "One local receipt-save command exceeded the argument-list limit before encoding dispatch; original encoding was subsequently dispatched once after successful chunked I/O.",
+    "After science completed, local accounting-source creation failed during environment offline/reset; it did not execute. A separate recorded read-only accounting source then parsed retained original outputs on an owned remote directory.",
+    "The same original scientific output bytes were additionally saved in a private owned remote directory, with all mandatory SHA/length checks. Later local recovery imported the already completed results only."
+  ]
+}
