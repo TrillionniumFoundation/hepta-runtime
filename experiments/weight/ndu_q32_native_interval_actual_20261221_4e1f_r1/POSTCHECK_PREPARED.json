@@ -1,0 +1,44 @@
+{
+  "budget": {
+    "AS_bytes": 268435456,
+    "CPU_hard_seconds": 11,
+    "CPU_soft_seconds": 10,
+    "wall_seconds": 20
+  },
+  "counts": {
+    "normal_rows": 268,
+    "planned_rows": 288,
+    "roles": [
+      "baseline_native",
+      "candidate_native",
+      "baseline_vm",
+      "candidate_vm"
+    ],
+    "trap_rows": 20
+  },
+  "exact_source_replacements": {
+    "496": "288",
+    "7536415de44a6b1a3674792741c5deb0070eaf33dca05e90fa0b0e3bd33aaf6c": "1f187646c121dc80c2d76d58c2580a2cb547fa60d68f64c2ae56b23be26cf02c",
+    "d8d1136e7450a7d2ed386af723dfff5150a1fee7f2777dfa1c7aeb1f8f6f2ba9": "843ee9d9a68a42a80967f71943f1e834c5a5134f42819a5ecac9f925607d4ace",
+    "hepta.wsp.ndu-q32-native-step.saved-oracle-check.v1": "hepta.wsp.ndu-q32-native-interval.saved-oracle-check.v1",
+    "wire_bytes == json.dumps(wanted, sort_keys=True, separators=(\",\", \":\")).encode()": "wire_bytes == (json.dumps(wanted, sort_keys=True, separators=(\",\", \":\")) + \"\\n\").encode()",
+    "{\"returned\": 488, \"trapped\": 8}": "{\"returned\": 268, \"trapped\": 20}"
+  },
+  "new_model_calls": 0,
+  "new_native_calls": 0,
+  "only_original_saved_outputs": true,
+  "qualifier": {
+    "bytes": 5187,
+    "path": "source/qualify_measurements.py",
+    "sha256": "757dd36ec3ca279fac4e5f07c13b5998519fdd2ca5378f3ee8ea68994e2ae9ff"
+  },
+  "runtime_expected_identity_fields": [
+    "context-id",
+    "context-sha",
+    "native-sha",
+    "core-sha"
+  ],
+  "schema": "hepta.ndu.q32.interval.postcheck_plan.v1",
+  "source_original_sha256": "83def9441c24bf0ca9783a381d9d22ff376f3944c3df4a4677ce36311036c915",
+  "status": "PREPARED_ONLY"
+}

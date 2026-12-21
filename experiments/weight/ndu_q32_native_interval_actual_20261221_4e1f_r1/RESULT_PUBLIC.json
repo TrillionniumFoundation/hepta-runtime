@@ -1,0 +1,232 @@
+{
+  "actual_counts": {
+    "VM_case_executions": 576,
+    "VM_child_processes": 2,
+    "native_case_attempts": 576,
+    "native_child_processes": 42,
+    "native_trap_processes_started_and_reaped": 40,
+    "normal_native_measured_calls": 536,
+    "oracle_role_records_checked": 1152,
+    "original_postcheck_processes": 1
+  },
+  "artifacts": {
+    "BUILD_RECEIPT.private.json": {
+      "bytes": 8549,
+      "sha256": "84acb2aad194a62c3bfe9b9c40859ec9290557704047e26a8785bd45f0639737"
+    },
+    "CORE_VERIFICATION_RECEIPT.private.json": {
+      "bytes": 4299,
+      "sha256": "36686877bf69e1cdc1ed87bf89738f6fb88a536c5fd4756a13dfdfbca8d290eb"
+    },
+    "EVALUATION_RECEIPT.private.json": {
+      "bytes": 2142,
+      "sha256": "3e1ed0a5d47bbf1c17fb612b02c27ad9fbffe578893e9f0e708b6c656376462b"
+    },
+    "MEASUREMENTS.private.json": {
+      "bytes": 995799,
+      "sha256": "87e8b08ba1381cb4dd0c01f4d8df3ead38bdd7f2ae829945d9b2970bc14b8e94"
+    },
+    "NDU_INTERVAL_CANONICAL_CORE.json": {
+      "bytes": 16840,
+      "sha256": "816400a9b95eabaf230cfd059e90ca51e06d91ba103ef435d48d16da790d4324"
+    },
+    "ndu_q32_interval.native.o": {
+      "bytes": 6232,
+      "sha256": "1c72bdf5efe5164ef777a43e8d5d7e91ed3dff45ecd2fc14895fd51b1d8997f8"
+    },
+    "ndu_q32_interval.native.so": {
+      "bytes": 17936,
+      "sha256": "ea174dc70fe4d89de52ff4b877ab924ba6ce6d80531c0c9e9672b4920632f22a"
+    }
+  },
+  "box_count": 144,
+  "case_count": 288,
+  "codegen": {
+    "C_used": false,
+    "LLVM_used": false,
+    "Rust_used": false,
+    "backend": "direct-linux-x86_64",
+    "backend_sha256": "929d12c5e99c8df5cc8c138aad7e9d527560b31dd8953126beec0a2920f0febe",
+    "catalog_sha256": "61325aadc2fa6740c84037227c9410f5e299267d908cfbbd0be6b05eedfbfbf8",
+    "external_assembler_used": false,
+    "external_linker_used": true,
+    "function_frames": {
+      "ndu_q32_lower": 496,
+      "ndu_q32_step": 768,
+      "ndu_q32_upper": 496
+    },
+    "linker_sha256": "41e1b3cc98a1248d89ed85d25eb2b89cc198e6b84827d4ca0d11c08c57a90426",
+    "linker_version": "GNU ld (GNU Binutils for Ubuntu) 2.42",
+    "machine_text_bytes": 5204,
+    "machine_text_sha256": "fbdfd0e0f3aa7120d4702762d9c1c47fcbfb57d9035e3730dc2d37e221a3b6a1",
+    "signatures": {
+      "ndu_q32_lower": {
+        "params": [
+          "u64",
+          "u64",
+          "u64",
+          "u64",
+          "u64",
+          "u64",
+          "u64",
+          "u64"
+        ],
+        "returns": [
+          "u64"
+        ]
+      },
+      "ndu_q32_upper": {
+        "params": [
+          "u64",
+          "u64",
+          "u64",
+          "u64",
+          "u64",
+          "u64",
+          "u64",
+          "u64"
+        ],
+        "returns": [
+          "u64"
+        ]
+      }
+    },
+    "worker_sha256": "7f767953145e722f4cf62cbb4e3617fa2f9b388f3940ad926b5bb9a7309ae642"
+  },
+  "correlated_inputs_claim_only_outer_bound": true,
+  "costs": {
+    "model_or_agent_total_cost": null,
+    "native_role_costs": {
+      "baseline": {
+        "normal_FFI_elapsed_ns": 938735,
+        "normal_process_wall_ns": 121282514,
+        "trap_process_wall_ns_sum": 24851767836
+      },
+      "candidate": {
+        "normal_FFI_elapsed_ns": 914683,
+        "normal_process_wall_ns": 129150303,
+        "trap_process_wall_ns_sum": 24801891968
+      }
+    },
+    "original_postcheck_owner": {
+      "VM_calls": 0,
+      "child_reaped": true,
+      "exit_code": 0,
+      "model_calls": 0,
+      "native_calls": 0,
+      "process_invocations": 1,
+      "reaped_child_CPU_seconds": 0.119674,
+      "timeout": false,
+      "wall_seconds": 0.16660053099985817
+    },
+    "original_postcheck_qualifier_CPU_ns_nested": 23990369,
+    "original_postcheck_qualifier_wall_ns_nested": 23731720,
+    "preparation_owner": {
+      "VM_calls": 0,
+      "compiler_calls": 0,
+      "exit_code": 0,
+      "model_calls": 0,
+      "native_calls": 0,
+      "process_invocations": 1,
+      "reaped_child_CPU_seconds": 0.13114599999999998,
+      "wall_seconds": 0.13442699299775995
+    },
+    "reference_process_wall_ns": {
+      "baseline": 5736528427,
+      "candidate": 5719368936
+    },
+    "reference_wall_ns": 11461612214,
+    "service_total_CPU_seconds": null
+  },
+  "date_UTC": "2026-12-21",
+  "encoding_check_includes_complete_reemission_and_linkage": true,
+  "exact_independent_rectangle_mathematical_extrema": true,
+  "explicit_service_calls": {
+    "candidate": 1,
+    "context": 1,
+    "emit": 1,
+    "evaluate": 1,
+    "verify_core_admission": 1,
+    "verify_encoding": 1
+  },
+  "finite_functional_test_only": true,
+  "independent_delivery_review": {
+    "additional_artifact_reads_reconstructed": 5,
+    "new_calls": {
+      "VM": 0,
+      "model": 0,
+      "native": 0,
+      "optimizer": 0,
+      "oracle_evaluation": 0,
+      "original_qualifier": 0
+    },
+    "original_page_reads_reconstructed": 16,
+    "sha256": "2bb062cf365d44752c54453fc0e4c477fbbb657dd328c5129cc031e99d3a0c1e",
+    "source_sha256": "e084f2c63a93e18f0ce69b7e31fb3521b891ddf8f333bd2fae1a45ae2bec289e",
+    "status": "PASS_RETAINED_EVIDENCE_REVIEW"
+  },
+  "interpretation": {
+    "baseline_equals_candidate": true,
+    "core_admission": "proved_by_installed_checker",
+    "encoding_check": "proved_same_implementation_reemission",
+    "encoding_check_includes_reemission_and_linkage": true,
+    "independent_universal_machine_refinement": false,
+    "model_quality_gain_proved": false,
+    "outcome": "unchanged",
+    "production_adopted": false,
+    "speedup_proved": false
+  },
+  "invalid_boxes": 10,
+  "limitations": [
+    "This delivery audit compares saved records; it does not repeat the original experiment or original qualifier.",
+    "Normal native elapsed nanoseconds include FFI and are not CPU accounting or a speedup comparison.",
+    "The original postcheck qualifier CPU is nested inside the reaped-child CPU; do not add them.",
+    "Original service-wide CPU is unavailable in this retained subset; the full-cost-ledger handle remains private and was not downloaded.",
+    "The encoding check uses the same emitter and linker and does not establish independent universal machine refinement."
+  ],
+  "new_model_calls": 0,
+  "new_training_steps": 0,
+  "new_weight_edits": 0,
+  "original_postcheck": {
+    "new_VM_calls": 0,
+    "new_model_calls": 0,
+    "new_native_calls": 0,
+    "owner_sha256": "cfd9fbb1ac9cbf15fde5e64fd492cbaac4528ee1dbbaad1fdf6986c1c2f355a0",
+    "owner_source_sha256": "b37da513e7f8b7e409299e77f59f2ccd1d1ca82ebb44baf128a807d873890383",
+    "qualifier_source_sha256": "757dd36ec3ca279fac4e5f07c13b5998519fdd2ca5378f3ee8ea68994e2ae9ff",
+    "sha256": "37b1a48b827c345c836e90bdbf2485716b51fa0ff010e1b8f6afcf8e08df55ec",
+    "status": "PASS"
+  },
+  "prelaunch": {
+    "ZIP_bytes": 101434,
+    "ZIP_sha256": "dfe898bdd85fa2b1aed040677a766248a4696b9c8686fabd0d5d59ffc176b164",
+    "context_sampled_at_UTC": "2026-12-21T10:23:59.405975+00:00",
+    "created_at_UTC": "2026-12-21T10:22:40.379532Z",
+    "manifest_entries_checked": 43,
+    "release_sha256": "695db853f83daa562def8551f5746d8e666b138ca9b615e3c311f778b2210a1c"
+  },
+  "production_adoptions": 0,
+  "role_record_checks": {
+    "baseline_native": {
+      "returned": 268,
+      "trapped": 20
+    },
+    "baseline_vm": {
+      "returned": 268,
+      "trapped": 20
+    },
+    "candidate_native": {
+      "returned": 268,
+      "trapped": 20
+    },
+    "candidate_vm": {
+      "returned": 268,
+      "trapped": 20
+    }
+  },
+  "schema": "hepta.ndu.q32.interval.public_result.v1",
+  "status": "PASS_FIXED_FINITE_QUALIFICATION",
+  "total_underlying_compile_or_link_processes": null,
+  "valid_boxes": 134,
+  "whole_model_or_agent_native_completion": false
+}
