@@ -120,7 +120,7 @@ execution/terminal-consumer authority.
 ### Current source selection
 
 The selected Hepta source is
-[`6d57bde0b8b8346b124e2650b9cf210205c973f1`](https://github.com/TrillionniumFoundation/Hepta/commit/6d57bde0b8b8346b124e2650b9cf210205c973f1).
+[`d7618dafbc7d1b4e132bc8c53f0c44967fd70195`](https://github.com/TrillionniumFoundation/Hepta/commit/d7618dafbc7d1b4e132bc8c53f0c44967fd70195).
 Runtime embeds its exact 451,075-byte default catalog:
 `28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`.
 This is the catalog's source identity, not an installed Worker identity or a
