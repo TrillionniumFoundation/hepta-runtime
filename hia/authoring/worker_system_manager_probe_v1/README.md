@@ -12,16 +12,16 @@ The separate workflow runs only on the dedicated
 branch only after reviewing this complete experiment. There is no automatic
 main/PR trigger, production deployment, persistent service installation,
 privilege broker, AppArmor profile load, or sysctl write. The driver refuses
-non-hosted environments and a root caller. It creates only one uniquely named
-transient system unit and stops/resets only that original owned unit.
+non-hosted environments and a root caller. It creates one uniquely named transient service. The explicit `--owned-parent`
+mode also creates one token-bound parent slice. Cleanup targets only the
+original bound invocations; no persistent unit is installed.
 The dedicated prefix keeps this component experiment outside the existing
 Rust workflow's broad `experiment/**` trigger. No original CI filter changes.
 
 The unchanged production base is Runtime
 `20d53862ccc10effe84612f248a9514c752c30e2`. This observation candidate is based
-on exact experiment commit `35b22e9a5fe9e55ac8493f80708aab914e6ae5b9`, whose
-parent is `9c5ffac8f3bcccf65b524df013132be8b7870be0`. The original 45ff, 9c5
-and 35b2 results are retained below.
+on exact component commit `036a56655ac0e6fe5ea5b5a49701d8c76e024c3b`.
+The original 45ff, 9c5, 35b2 and 036a results remain retained.
 The original selected Worker sealer and exec diagnostic implementation is
 imported after checking its complete SHA-256. The original launcher,
 terminal observer and Worker qualification workflow are separately pinned and
@@ -270,3 +270,44 @@ The original retained-`populated=1` refusal remains covered.
 - https://github.com/torvalds/linux/blob/v6.8/fs/proc/namespaces.c
 - https://github.com/torvalds/linux/blob/v6.8/security/commoncap.c
 - https://apparmor.net/man/4.1/apparmor.d/
+
+## Explicit owned-parent experiment
+
+The original [036a component run](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/50857498249)
+passed sealed native execution, original invocation binding, complete output and
+cleanup. Its original service cgroup was removed. That record contains no
+successful `populated=0` read and remains separate from Worker qualification.
+
+The next component uses `--owned-parent`. Its randomly named service and flat
+parent slice share one exact token. Both names must be absent before launch.
+Before the supervisor can acknowledge native execution, the driver binds the
+live service, the parent slice invocation, both original cgroup descriptors,
+the actual read-only boundary seen by the supervisor and the complete readiness
+record. A sibling, nested, foreign, removed or replacement scope is refused.
+
+The parent remains an active slice with `StopWhenUnneeded=no`. Systemd v255's
+[empty-event handler](https://github.com/systemd/systemd/blob/v255/src/core/cgroup.c)
+prunes inactive or failed units and otherwise invokes a type-specific handler.
+The [slice vtable](https://github.com/systemd/systemd/blob/v255/src/core/slice.c)
+has no empty-event handler. Its active state is excluded from
+[unit garbage collection](https://github.com/systemd/systemd/blob/v255/src/core/unit.c).
+These source facts motivate the experiment; the hosted kernel observations
+still determine the result.
+
+After the exact original service completes, two independent parent observations
+must read `populated=0` through the retained original events descriptor. Both
+reads require unchanged descriptor and reopened-path identities and the same
+active manager invocation. Parent removal, ENODEV, ENOENT, an unreadable event
+or a changed manager identity cannot substitute for zero population. The
+original child-cgroup observations are retained separately. Parent cleanup
+occurs only after original service cleanup, a fresh third zero-population and
+original-descriptor check in a separate cleanup evidence slot, and another
+invocation check. A live, replaced or unreadable parent is never stopped.
+
+The original 8-second supervisor deadline, 20-second service limit, 25-second
+driver observation deadline, output bounds and 50 source controls remain.
+Thirteen additional offline parent controls cover the new identity and zero-read
+refusal boundaries. The dedicated workflow runs both suites and retains their
+complete logs. A successful component still does not exercise the selected
+Worker's original owner protocol or the full eight-case Worker gate; all nine
+existing qualification and policy-change flags remain false.

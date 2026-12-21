@@ -58,6 +58,10 @@ UNIT_PROPERTIES = (
     "RemainAfterExit", "Restart", "PrivateNetwork", "RestrictAddressFamilies",
     "CapabilityBoundingSet", "AmbientCapabilities", "RuntimeMaxUSec",
 )
+SLICE_PROPERTIES = (
+    "Id", "LoadState", "ActiveState", "SubState", "ControlGroup",
+    "InvocationID", "StopWhenUnneeded",
+)
 
 
 class Refusal(RuntimeError):
@@ -474,6 +478,82 @@ class OriginalCgroup:
         return result
 
 
+def parent_slice_path(config):
+    name = config.get("owned_parent_slice")
+    match = re.fullmatch(r"hianative([0-9a-f]{32})\.slice", name) if type(name) is str else None
+    require(match is not None and config["unit"] ==
+            "hia-system-manager-component-" + match.group(1) + ".service",
+            "owned parent slice must bind the original random service identity")
+    return "/" + name
+
+
+def verify_parent_slice(props, config, invocation=None, *, allow_initial=False):
+    path = parent_slice_path(config)
+    require(props.get("Id") == config["owned_parent_slice"]
+            and props.get("LoadState") == "loaded"
+            and props.get("ActiveState") == "active"
+            and props.get("SubState") == "active"
+            and props.get("ControlGroup") == path
+            and props.get("StopWhenUnneeded") == "no",
+            "original owned parent slice identity or retention differs")
+    observed = props.get("InvocationID")
+    require(type(observed) is str and re.fullmatch("[0-9a-f]{32}", observed) is not None,
+            "original owned parent invocation unavailable")
+    if invocation is None:
+        require(allow_initial, "owned parent needs an original bound invocation")
+    else:
+        require(observed == invocation, "original owned parent invocation changed")
+    return observed
+
+
+def bind_parent_scope(ready, config, props):
+    path = parent_slice_path(config)
+    parent = ready.get("owned_parent")
+    require(type(parent) is dict and set(parent) == {"schema", "name", "path", "boundary"}
+            and parent["schema"] == "hia.system-manager.owned-parent.v1"
+            and parent["name"] == config["owned_parent_slice"] and parent["path"] == path
+            and ready["context"]["cgroup_path"] == path + "/" + config["unit"],
+            "live service is not inside its exact owned parent")
+    require(parent["boundary"].get("path") == path,
+            "supervisor parent boundary names another cgroup")
+    verify_boundary(parent["boundary"])
+    invocation = verify_parent_slice(props, config, allow_initial=True)
+    pinned = OriginalCgroup({"context": {"cgroup_path": path},
+                             "cgroup_boundary": parent["boundary"]})
+    pinned.parent_invocation = invocation
+    return pinned
+
+
+def observe_parent_zero(pinned, props, config, record):
+    verify_parent_slice(props, config, pinned.parent_invocation)
+    observed = pinned.observe_terminal(record=record)
+    require(observed["state"] == "retained_empty_original"
+            and observed["events"]["populated"] == "0",
+            "owned parent needs an actual zero-population read, not removal")
+    return observed
+
+
+def record_parent_terminal_observation(output, report, snapshot):
+    raw = json.dumps(snapshot, sort_keys=True, indent=2).encode() + b"\n"
+    require(len(raw) <= 32768, "complete parent observation exceeds fixed bound")
+    records = report.setdefault("parent_terminal_observations", [])
+    require(len(records) < 2, "unexpected extra parent terminal observation")
+    filename = "parent-cgroup-terminal-" + str(len(records) + 1) + ".json"
+    save(output / filename, snapshot)
+    records.append({"file": filename, "bytes": len(raw), "sha256": sha(raw),
+                    "observation": snapshot})
+
+
+def record_parent_cleanup_observation(output, report, snapshot):
+    require("parent_cleanup_observation" not in report, "unexpected extra parent cleanup observation")
+    raw = json.dumps(snapshot, sort_keys=True, indent=2).encode() + b"\n"
+    require(len(raw) <= 32768, "complete parent cleanup observation exceeds fixed bound")
+    filename = "parent-cgroup-cleanup.json"
+    save(output / filename, snapshot)
+    report["parent_cleanup_observation"] = {"file": filename, "bytes": len(raw),
+        "sha256": sha(raw), "observation": snapshot}
+
+
 def record_terminal_observation(output, report, snapshot):
     raw = json.dumps(snapshot, sort_keys=True, indent=2).encode() + b"\n"
     require(len(raw) <= 32768, "complete terminal observation exceeds fixed bound")
@@ -585,6 +665,9 @@ def unit_command(config, runtime, output):
     command = ["/usr/bin/sudo", "-n", "/usr/bin/systemd-run", "--system", "--quiet",
                "--unit", config["unit"], "--setenv=GITHUB_ACTIONS=true",
                "--setenv=RUNNER_ENVIRONMENT=github-hosted", "--setenv=ImageOS=ubuntu24"]
+    if "owned_parent_slice" in config:
+        parent_slice_path(config)
+        command += ["--slice", config["owned_parent_slice"]]
     for prop in properties:
         command += ["--property", prop]
     return command + ["--", "/usr/bin/python3", "-I", "-S", "-B", str(runtime / HERE),
@@ -710,6 +793,15 @@ def supervisor(config_path):
                  "invocation_id": report["invocation_id"], "context": report["context"],
                  "cgroup_boundary": report["cgroup_boundary"],
                  "config_sha256": sha(read_bytes(config_path)), "deadline_monotonic": deadline}
+        if "owned_parent_slice" in config:
+            parent_path = parent_slice_path(config)
+            require(report["context"]["cgroup_path"] == parent_path + "/" + config["unit"],
+                    "supervisor escaped the configured owned parent")
+            boundary = cgroup_boundary(parent_path)
+            verify_boundary(boundary)
+            report["owned_parent"] = {"schema": "hia.system-manager.owned-parent.v1",
+                "name": config["owned_parent_slice"], "path": parent_path, "boundary": boundary}
+            ready["owned_parent"] = report["owned_parent"]
         report["early_binding"] = wait_for_binding(output, ready, deadline)
         entry = load_entry(runtime)
         image_fd = entry._hr_seal(image)
@@ -885,6 +977,24 @@ def show(unit, output, report, name, timeout=5):
     return props
 
 
+def show_parent(config, output, report, name, timeout=5):
+    parent_slice_path(config)
+    row, raw = command(["/usr/bin/systemctl", "--system", "show",
+                        config["owned_parent_slice"], "--no-pager",
+                        "--property=" + ",".join(SLICE_PROPERTIES)],
+                       output, report, name, timeout=timeout)
+    props = {}
+    for line in raw.decode("utf-8").splitlines():
+        key, separator, value = line.partition("=")
+        require(separator and key not in props, "ambiguous complete parent properties")
+        props[key] = value
+    require(not row["timed_out"] and (row["exit"] == 0 or props.get("LoadState") == "not-found"),
+            "original owned parent observation unavailable")
+    if props.get("LoadState") != "not-found":
+        require(set(props) == set(SLICE_PROPERTIES), "incomplete original parent properties")
+    return props
+
+
 def bind_sources(runtime, expected):
     require(re.fullmatch("[0-9a-f]{40}", expected) is not None, "complete source commit required")
     actual = subprocess.check_output(["git", "-C", str(runtime), "rev-parse", "HEAD"], timeout=5).decode().strip()
@@ -912,7 +1022,8 @@ def hosted_admission():
             "driver must keep its original unprivileged UID/GID")
 
 
-def driver(runtime, expected, output):
+def driver(runtime, expected, output, *, owned_parent=False):
+    require(type(owned_parent) is bool, "explicit owned-parent selection must be boolean")
     hosted_admission()
     runtime = runtime.resolve(strict=True)
     output = output.absolute()
@@ -927,6 +1038,7 @@ def driver(runtime, expected, output):
     launched = False
     invocation = None
     pinned = None
+    parent_pinned = None
     ready = None
     acknowledgement = None
     started_wall = time.time()
@@ -941,11 +1053,18 @@ def driver(runtime, expected, output):
         config = {"schema": "hia.system-manager.component-config.v1", "uid": os.getuid(),
                   "gid": os.getgid(), "unit": unit, "description": "Hepta component experiment " + token,
                   "runtime": str(runtime), "original_context": context(os.getpid())}
+        if owned_parent:
+            config["owned_parent_slice"] = "hianative" + token + ".slice"
+            parent_slice_path(config)
         report["config"] = config
         save(output / "CONFIG.json", config)
         config_sha256 = sha(read_bytes(output / "CONFIG.json"))
         initial = show(unit, output, report, "unit-before")
         require(initial["LoadState"] == "not-found", "random experiment unit already exists")
+        if owned_parent:
+            initial_parent = show_parent(config, output, report, "parent-before")
+            require(initial_parent.get("LoadState") == "not-found",
+                    "random owned parent already exists")
         launch = unit_command(config, runtime, output)
         # A timeout is an uncertain launch; the unique owned unit still needs cleanup.
         launched = True
@@ -979,6 +1098,16 @@ def driver(runtime, expected, output):
                                        timeout=min(5, remaining(deadline)))
                     bind_invocation(bound_props, config, invocation)
                     verify_unit(bound_props, config, ready, running=True)
+                    if owned_parent:
+                        parent_props = show_parent(config, output, report, "parent-live",
+                                                   timeout=min(5, remaining(deadline)))
+                        parent_pinned = bind_parent_scope(ready, config, parent_props)
+                        bound_parent = show_parent(config, output, report, "parent-live-bound",
+                                                   timeout=min(5, remaining(deadline)))
+                        verify_parent_slice(bound_parent, config, parent_pinned.parent_invocation)
+                        report["original_parent_live_binding"] = {
+                            "manager": bound_parent, "cgroup_descriptors": parent_pinned.initial,
+                            "supervisor_parent": ready["owned_parent"]}
                     require(process_identity(ready["pid"]) == pinned.process_identity,
                             "live supervisor identity changed before acknowledgement")
                     remaining(deadline)
@@ -1013,6 +1142,20 @@ def driver(runtime, expected, output):
         report["original_cgroup_after_exit"] = {"first": first, "second": second,
             "device": pinned.initial["directory"]["device"],
             "inode": pinned.initial["directory"]["inode"]}
+        if owned_parent:
+            require(parent_pinned is not None and observed.get("owned_parent") == ready.get("owned_parent"),
+                    "completed supervisor parent differs from the live binding")
+            parent_record = lambda value: record_parent_terminal_observation(output, report, value)
+            parent_first_props = show_parent(config, output, report, "parent-after-execution",
+                                             timeout=min(5, remaining(deadline)))
+            parent_first = observe_parent_zero(parent_pinned, parent_first_props, config, parent_record)
+            parent_last_props = show_parent(config, output, report, "parent-retained",
+                                            timeout=min(5, remaining(deadline)))
+            parent_second = observe_parent_zero(parent_pinned, parent_last_props, config, parent_record)
+            report["original_parent_after_exit"] = {"first": parent_first, "second": parent_second,
+                "manager_first": parent_first_props, "manager_second": parent_last_props,
+                "invocation_id": parent_pinned.parent_invocation}
+            report["actual_owned_parent_zero_population_observed"] = True
         remaining(deadline)
         report["sources_after"] = bind_sources(runtime, expected)
         require(report["sources_after"] == report["sources_before"], "experiment source bytes changed")
@@ -1049,6 +1192,33 @@ def driver(runtime, expected, output):
                 report["original_unit_cleanup_complete"] = True
             except BaseException as error:
                 report["cleanup_errors"].append(repr(error))
+            if owned_parent:
+                try:
+                    require(report.get("original_unit_cleanup_complete", False)
+                            and parent_pinned is not None,
+                            "refuse parent cleanup without the original scope and child cleanup")
+                    before_parent = show_parent(config, output, report, "parent-before-cleanup")
+                    verify_parent_slice(before_parent, config, parent_pinned.parent_invocation)
+                    cleanup_record = lambda value: record_parent_cleanup_observation(output, report, value)
+                    report["original_parent_before_cleanup"] = observe_parent_zero(
+                        parent_pinned, before_parent, config, cleanup_record)
+                    final_parent = show_parent(config, output, report, "parent-empty-before-stop")
+                    verify_parent_slice(final_parent, config, parent_pinned.parent_invocation)
+                    row, _ = command(["/usr/bin/sudo", "-n", "/usr/bin/systemctl", "--system",
+                                      "stop", config["owned_parent_slice"]],
+                                     output, report, "stop-owned-parent", timeout=12)
+                    require(row["exit"] == 0 and not row["timed_out"], "original parent stop failed")
+                    after_parent = show_parent(config, output, report, "parent-after-stop")
+                    require(after_parent.get("LoadState") == "not-found" or
+                            (after_parent.get("Id") == config["owned_parent_slice"]
+                             and after_parent.get("InvocationID") == parent_pinned.parent_invocation
+                             and after_parent.get("ActiveState") == "inactive"
+                             and after_parent.get("ControlGroup") == ""),
+                            "original parent remains active or was replaced")
+                    report["parent_after_cleanup"] = after_parent
+                    report["original_parent_cleanup_complete"] = True
+                except BaseException as error:
+                    report["cleanup_errors"].append("owned parent cleanup: " + repr(error))
             for name, selection in (("unit-journal", ["--unit", config["unit"]]),
                                     ("kernel-journal", ["--dmesg"])):
                 try:
@@ -1070,7 +1240,13 @@ def driver(runtime, expected, output):
                 pinned.close()
             except BaseException as error:
                 report["cleanup_errors"].append("original cgroup descriptor cleanup: " + repr(error))
-        if report["cleanup_errors"] or not report.get("original_unit_cleanup_complete", False):
+        if parent_pinned is not None:
+            try:
+                parent_pinned.close()
+            except BaseException as error:
+                report["cleanup_errors"].append("owned parent descriptor cleanup: " + repr(error))
+        if (report["cleanup_errors"] or not report.get("original_unit_cleanup_complete", False)
+                or (owned_parent and not report.get("original_parent_cleanup_complete", False))):
             report["status"] = "FAILED"
         save(output / "REPORT.json", report)
         print(json.dumps({"status": report["status"], "report": str(output / "REPORT.json"), **flags()}))
@@ -1084,12 +1260,13 @@ def main():
     outer.add_argument("--runtime", type=Path, required=True)
     outer.add_argument("--expected-runtime", required=True)
     outer.add_argument("--output", type=Path, required=True)
+    outer.add_argument("--owned-parent", action="store_true")
     inner = sub.add_parser("supervisor")
     inner.add_argument("--config", type=Path, required=True)
     args = parser.parse_args()
     if args.mode == "supervisor":
         return supervisor(args.config)
-    return driver(args.runtime, args.expected_runtime, args.output)
+    return driver(args.runtime, args.expected_runtime, args.output, owned_parent=args.owned_parent)
 
 
 if __name__ == "__main__":
