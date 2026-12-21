@@ -50,18 +50,22 @@ impl Selection {
 			let before = crate::mcp::weight_tensor::unhex(&change.expected_hex)?;
 			let after = crate::mcp::weight_tensor::unhex(&change.replacement_hex)?;
 			pairs.push((
+				f32::from_le_bytes(before.try_into().map_err(|_| anyhow!("F32 base width"))?),
 				f32::from_le_bytes(
-					before.try_into().map_err(|_| anyhow!("F32 base width"))?,
-				),
-				f32::from_le_bytes(
-					after.try_into().map_err(|_| anyhow!("F32 candidate width"))?,
+					after
+						.try_into()
+						.map_err(|_| anyhow!("F32 candidate width"))?,
 				),
 			));
 		}
 		Plan::new(&pairs, self.radius)
 	}
 
-	pub(super) async fn check(&self, changes: &[ByteChange], intent: &TransformIntent) -> Result<()> {
+	pub(super) async fn check(
+		&self,
+		changes: &[ByteChange],
+		intent: &TransformIntent,
+	) -> Result<()> {
 		let plan = self.plan(changes)?;
 		let mut acquire_request = self.acquisition_without_key.clone();
 		acquire_request["request_key"] = json!(intent.key(TransformRecord::NormAcquireRequest));
@@ -136,44 +140,45 @@ impl Selection {
 		let prior = intent
 			.read_record(TransformRecord::NormInvokeObservation)
 			.await?;
-		let (terminal, verdict) = if let Some(rejected) =
-			retained_rejection(prior.as_ref(), &request)?
-		{
-			(
-				rejected,
-				Err(anyhow!("original norm request was rejected; no replacement call")),
-			)
-		} else {
-			let original = original_owner(
-				prior.as_ref(),
-				"invocation_owner_sha256",
-				"invocation_operation",
-			)?;
-			match slot
-				.invoke(
-					&key,
-					native_wire::FUNCTION,
-					arguments,
-					&self.workdir,
-					original.as_ref(),
+		let (terminal, verdict) =
+			if let Some(rejected) = retained_rejection(prior.as_ref(), &request)? {
+				(
+					rejected,
+					Err(anyhow!(
+						"original norm request was rejected; no replacement call"
+					)),
 				)
-				.await?
-			{
-				Observation::Complete(invocation) => observation(&request, &plan, invocation)?,
-				Observation::Rejected {
-					tool: "hia_slot_invoke",
-					response,
-				} => (
-					provider_rejection(&request, response)?,
-					Err(anyhow!("original norm request rejected")),
-				),
-				other => {
-					// A pending invocation or missing capture retains its original lease.
-					let _ = complete(other, "norm invocation or capture")?;
-					bail!("unreachable completed norm branch");
+			} else {
+				let original = original_owner(
+					prior.as_ref(),
+					"invocation_owner_sha256",
+					"invocation_operation",
+				)?;
+				match slot
+					.invoke(
+						&key,
+						native_wire::FUNCTION,
+						arguments,
+						&self.workdir,
+						original.as_ref(),
+					)
+					.await?
+				{
+					Observation::Complete(invocation) => observation(&request, &plan, invocation)?,
+					Observation::Rejected {
+						tool: "hia_slot_invoke",
+						response,
+					} => (
+						provider_rejection(&request, response)?,
+						Err(anyhow!("original norm request rejected")),
+					),
+					other => {
+						// A pending invocation or missing capture retains its original lease.
+						let _ = complete(other, "norm invocation or capture")?;
+						bail!("unreachable completed norm branch");
+					}
 				}
-			}
-		};
+			};
 		intent
 			.record(TransformRecord::NormInvokeObservation, &terminal)
 			.await?;
@@ -221,9 +226,7 @@ fn verify_completed(
 	release_key: &str,
 	records: &[Value],
 ) -> Result<()> {
-	if records.len() != 6
-		|| records[0] != request_record("hia_slot_acquire", acquire_request)
-	{
+	if records.len() != 6 || records[0] != request_record("hia_slot_acquire", acquire_request) {
 		bail!("completed norm requires all six original phase records");
 	}
 	crate::mcp::hia_contract::validate_input("hia_slot_acquire", acquire_request)?;
@@ -231,11 +234,12 @@ fn verify_completed(
 	let acquisition_owner = evidence_sha(acquired, "owner_sha256")?;
 	let _ = OriginalOwner::new(acquisition_owner, &acquired["operation"])?;
 	let lease = &acquired["lease"];
-	if acquired != &json!({
-		"scope":"original_acquisition_not_current_liveness",
-		"owner_sha256":acquisition_owner,"operation":acquired["operation"],
-		"request":acquire_request,"lease":lease,
-	}) || lease["slot"] != acquire_request["target_slot"]
+	if acquired
+		!= &json!({
+			"scope":"original_acquisition_not_current_liveness",
+			"owner_sha256":acquisition_owner,"operation":acquired["operation"],
+			"request":acquire_request,"lease":lease,
+		}) || lease["slot"] != acquire_request["target_slot"]
 		|| lease["generation"] != acquire_request["expected_current"]["generation"]
 		|| lease["artifact"] != acquire_request["expected_artifact"]
 	{
@@ -298,18 +302,31 @@ fn hex_bytes(bytes: &[u8]) -> String {
 	bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-fn observation(request: &Value, plan: &Plan, invocation: Invocation) -> Result<(Value, Result<()>)> {
+fn observation(
+	request: &Value,
+	plan: &Plan,
+	invocation: Invocation,
+) -> Result<(Value, Result<()>)> {
 	let (evidence, returned, admitted) = match invocation {
 		Invocation::Returned(value) => {
 			let admitted = if value.buffers.len() == 2 {
 				plan.admit(value.code, &value.buffers[0], &value.buffers[1])
 			} else {
-				Err(anyhow!("owned norm capture must contain both complete argument buffers"))
+				Err(anyhow!(
+					"owned norm capture must contain both complete argument buffers"
+				))
 			};
-			let rows: Vec<Value> = value.buffers.iter().enumerate().map(|(index, bytes)| json!({
-				"argument":index,"byte_length":bytes.len(),
-				"sha256":hex_bytes(&Sha256::digest(bytes)),
-			})).collect();
+			let rows: Vec<Value> = value
+				.buffers
+				.iter()
+				.enumerate()
+				.map(|(index, bytes)| {
+					json!({
+						"argument":index,"byte_length":bytes.len(),
+						"sha256":hex_bytes(&Sha256::digest(bytes)),
+					})
+				})
+				.collect();
 			let returned = json!({
 				"status":"returned","code":value.code,"buffers":rows,
 				"output_hex":value.buffers.get(1).map(|bytes|hex_bytes(bytes)),
@@ -318,11 +335,16 @@ fn observation(request: &Value, plan: &Plan, invocation: Invocation) -> Result<(
 			});
 			(value.evidence, returned, admitted)
 		}
-		Invocation::NativeRejected { observation, evidence } => (
+		Invocation::NativeRejected {
+			observation,
+			evidence,
+		} => (
 			evidence,
 			json!({"status":"native_rejected","observation":observation,
 				"UNKNOWN_output_is_not_a_measurement":true}),
-			Err(anyhow!("original norm invocation refused; no Rust fallback")),
+			Err(anyhow!(
+				"original norm invocation refused; no Rust fallback"
+			)),
 		),
 	};
 	let record = json!({

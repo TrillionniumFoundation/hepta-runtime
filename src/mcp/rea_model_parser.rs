@@ -665,7 +665,10 @@ pub(super) fn inspect_complete_tensor_pair(
 		bail!("complete factor binding requires the original little-endian safetensors format");
 	}
 	let selected = |name: &str| -> Result<Value> {
-		let tensor = directory.tensors.iter().find(|tensor| tensor.name == name)
+		let tensor = directory
+			.tensors
+			.iter()
+			.find(|tensor| tensor.name == name)
 			.context("explicit complete factor tensor is absent")?;
 		Ok(serde_json::to_value(tensor)?)
 	};

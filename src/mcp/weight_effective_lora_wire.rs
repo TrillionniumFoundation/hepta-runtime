@@ -102,9 +102,7 @@ impl<'a> EndpointF32Le<'a> {
 		a_row_major: &'a [u8],
 		b_row_major: &'a [u8],
 	) -> Result<Self> {
-		if a_row_major.len() != dimensions.a_bytes()
-			|| b_row_major.len() != dimensions.b_bytes()
-		{
+		if a_row_major.len() != dimensions.a_bytes() || b_row_major.len() != dimensions.b_bytes() {
 			bail!("WLN1 requires both complete row-major A and B factor byte arrays");
 		}
 		finite_f32_words(a_row_major)?;
@@ -238,11 +236,8 @@ impl PreparedRequest {
 		if !(MIN_INPUT_BYTES..=MAX_INPUT_BYTES).contains(&wire.len()) || &wire[..4] != MAGIC {
 			bail!("WLN1 requires its exact magic and a bounded complete input");
 		}
-		let dimensions = Dimensions::new(
-			read_u32(wire, 4)?,
-			read_u32(wire, 8)?,
-			read_u32(wire, 12)?,
-		)?;
+		let dimensions =
+			Dimensions::new(read_u32(wire, 4)?, read_u32(wire, 8)?, read_u32(wire, 12)?)?;
 		if wire.len() != dimensions.input_bytes() {
 			bail!("WLN1 complete input length disagrees with its shape");
 		}
@@ -253,10 +248,8 @@ impl PreparedRequest {
 		let cap_start = b1 + dimensions.b_bytes();
 		let parent = EndpointF32Le::new(dimensions, &wire[a0..b0], &wire[b0..a1])?;
 		let candidate = EndpointF32Le::new(dimensions, &wire[a1..b1], &wire[b1..cap_start])?;
-		let cap = AbsoluteSquaredCap::from_unsigned_le(
-			SQUARED_NORM_UNIT_EXPONENT,
-			&wire[cap_start..],
-		)?;
+		let cap =
+			AbsoluteSquaredCap::from_unsigned_le(SQUARED_NORM_UNIT_EXPONENT, &wire[cap_start..])?;
 		Self::new(parent, candidate, cap)
 	}
 
@@ -313,7 +306,10 @@ impl PreparedRequest {
 		if output[OUTPUT_METADATA_END..].iter().any(|byte| *byte != 0) {
 			bail!("WLN1 requires all 2592 scratch bytes cleared on both valid outcomes");
 		}
-		let ordering = output[..NORM_BYTES].iter().rev().cmp(self.cap.units.iter().rev());
+		let ordering = output[..NORM_BYTES]
+			.iter()
+			.rev()
+			.cmp(self.cap.units.iter().rev());
 		let comparison = if ordering == Ordering::Greater {
 			ReportedCapComparison::Above
 		} else {
@@ -390,8 +386,12 @@ impl WireReceipt {
 }
 
 fn read_u32(bytes: &[u8], offset: usize) -> Result<u32> {
-	let word = bytes.get(offset..offset + 4).context("missing complete WLN1 u32 word")?;
-	Ok(u32::from_le_bytes(word.try_into().context("invalid WLN1 u32 extent")?))
+	let word = bytes
+		.get(offset..offset + 4)
+		.context("missing complete WLN1 u32 word")?;
+	Ok(u32::from_le_bytes(
+		word.try_into().context("invalid WLN1 u32 extent")?,
+	))
 }
 
 fn finite_f32_words(bytes: &[u8]) -> Result<()> {

@@ -78,15 +78,15 @@ impl ProviderSelection {
 		Ok(selection)
 	}
 
-	pub(crate) fn with_exact_f32_norm(
-		mut self,
-		acquisition: Value,
-		radius: f64,
-	) -> Result<Self> {
+	pub(crate) fn with_exact_f32_norm(mut self, acquisition: Value, radius: f64) -> Result<Self> {
 		if self.profile != Profile::TensorV1 {
 			bail!("F64/HCSN cannot select the F32 norm wire");
 		}
-		self.exact_norm = Some(norm::Selection::new(acquisition, self.workdir.clone(), radius)?);
+		self.exact_norm = Some(norm::Selection::new(
+			acquisition,
+			self.workdir.clone(),
+			radius,
+		)?);
 		Ok(self)
 	}
 

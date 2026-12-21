@@ -98,7 +98,8 @@ impl Plan {
 		}
 		wire.extend_from_slice(&cap_bytes(radius)?);
 		let mut expected_output = [0_u8; 80];
-		expected_output[..72].copy_from_slice(&scaled_integer(&reference.squared_update_units_hex)?);
+		expected_output[..72]
+			.copy_from_slice(&scaled_integer(&reference.squared_update_units_hex)?);
 		expected_output[72..76].copy_from_slice(&changed.to_le_bytes());
 		expected_output[76..80].copy_from_slice(&count.to_le_bytes());
 		Ok(Self {

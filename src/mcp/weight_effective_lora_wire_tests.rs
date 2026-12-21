@@ -242,7 +242,11 @@ fn wln1_refuses_flat_wfn1_magic_and_80_byte_receipt() {
 	foreign[..4].copy_from_slice(b"WFN1");
 	assert!(PreparedRequest::from_wire(&foreign).is_err());
 	assert!(request
-		.check_complete_captures(NativeCallStatus::from_parts(0, 1), request.wire_bytes(), &[0; 80])
+		.check_complete_captures(
+			NativeCallStatus::from_parts(0, 1),
+			request.wire_bytes(),
+			&[0; 80]
+		)
 		.is_err());
 }
 
@@ -281,7 +285,9 @@ fn wln1_abi_rejection_unknown_and_unrecognized_codes_discard_outputs() {
 	let observed = output(&request, &bit_units(0));
 	for (abi, core) in [(1, 1), (2, 0), (0, 2), (0, 3), (0, u32::MAX), (u32::MAX, 1)] {
 		let status = NativeCallStatus::from_packed_u64((u64::from(abi) << 32) | u64::from(core));
-		assert!(request.check_complete_captures(status, request.wire_bytes(), &observed).is_err());
+		assert!(request
+			.check_complete_captures(status, request.wire_bytes(), &observed)
+			.is_err());
 	}
 }
 
@@ -377,5 +383,8 @@ fn wln1_entire_cap_and_complete_output_are_preserved() {
 	assert_eq!(receipt.complete_output_bytes(), &observed);
 	assert_eq!(receipt.request_sha256(), request.wire_sha256());
 	assert_eq!(receipt.output_sha256(), &sha256(&observed));
-	assert_eq!(receipt.reported_cap_comparison(), ReportedCapComparison::WithinOrEqual);
+	assert_eq!(
+		receipt.reported_cap_comparison(),
+		ReportedCapComparison::WithinOrEqual
+	);
 }

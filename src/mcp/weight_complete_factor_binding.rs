@@ -265,7 +265,10 @@ pub fn bind_complete_factor_input<'a>(
 	let a_span = factor_span(
 		&directory.first,
 		&pairing.a_tensor,
-		[dimensions.nominal_endpoint_rank(), dimensions.input_columns()],
+		[
+			dimensions.nominal_endpoint_rank(),
+			dimensions.input_columns(),
+		],
 		dimensions.a_bytes(),
 		directory.header_bytes,
 		source.len(),
@@ -306,10 +309,13 @@ pub fn bind_complete_factor_input<'a>(
 		)?;
 		for change in patch.changes {
 			let offset = usize::try_from(change.file_offset)?;
-			let end = offset.checked_add(4).context("complete factor word offset overflow")?;
+			let end = offset
+				.checked_add(4)
+				.context("complete factor word offset overflow")?;
 			let before = weight_tensor::unhex(&change.expected_hex)?;
 			let after = weight_tensor::unhex(&change.replacement_hex)?;
-			if before.len() != 4 || after.len() != 4
+			if before.len() != 4
+				|| after.len() != 4
 				|| source.get(offset..end) != Some(before.as_slice())
 			{
 				bail!("original expected F32 word differs from the actual complete source bytes");
@@ -324,7 +330,9 @@ pub fn bind_complete_factor_input<'a>(
 			}
 			changes.push(BoundWordChange {
 				offset,
-				replacement: after.try_into().map_err(|_| anyhow!("F32 replacement width"))?,
+				replacement: after
+					.try_into()
+					.map_err(|_| anyhow!("F32 replacement width"))?,
 			});
 		}
 	}
@@ -356,7 +364,10 @@ pub fn bind_complete_factor_input<'a>(
 		EndpointF32Le::new(dimensions, &a1, &b1)?,
 		explicit_cap,
 	)?;
-	let a_shape = [dimensions.nominal_endpoint_rank(), dimensions.input_columns()];
+	let a_shape = [
+		dimensions.nominal_endpoint_rank(),
+		dimensions.input_columns(),
+	];
 	let b_shape = [dimensions.output_rows(), dimensions.nominal_endpoint_rank()];
 	let receipt = InputBindingReceipt {
 		schema: "hepta.weight.complete-factor-input.v1",
@@ -388,14 +399,20 @@ pub fn bind_complete_factor_input<'a>(
 }
 
 fn validate_pairing(pairing: &PairingDescription) -> Result<Dimensions> {
-	if pairing.a_tensor.is_empty() || pairing.a_tensor.len() > 4096
-		|| pairing.b_tensor.is_empty() || pairing.b_tensor.len() > 4096
+	if pairing.a_tensor.is_empty()
+		|| pairing.a_tensor.len() > 4096
+		|| pairing.b_tensor.is_empty()
+		|| pairing.b_tensor.len() > 4096
 		|| pairing.a_tensor == pairing.b_tensor
 		|| !weight_config::valid_sha256(&pairing.declared_semantics_sha256)
 	{
 		bail!("complete factor pairing requires distinct names and a semantic commitment");
 	}
-	Dimensions::new(pairing.output_rows, pairing.input_columns, pairing.nominal_endpoint_rank)
+	Dimensions::new(
+		pairing.output_rows,
+		pairing.input_columns,
+		pairing.nominal_endpoint_rank,
+	)
 }
 
 fn validate_request_data(request: &PatchParams, pairing: &PairingDescription) -> Result<Vec<u8>> {
@@ -406,17 +423,24 @@ fn validate_request_data(request: &PatchParams, pairing: &PairingDescription) ->
 	}
 	let identity = &request.identity;
 	for digest in [
-		&request.request_id, &request.expected_sha256, &identity.code_sha256,
-		&identity.tensor_map_sha256, &identity.data_manifest_sha256,
-		&identity.objective_sha256, &identity.dependency_manifest_sha256,
+		&request.request_id,
+		&request.expected_sha256,
+		&identity.code_sha256,
+		&identity.tensor_map_sha256,
+		&identity.data_manifest_sha256,
+		&identity.objective_sha256,
+		&identity.dependency_manifest_sha256,
 	] {
 		if !weight_config::valid_sha256(digest) {
 			bail!("original request/source/identity commitment has invalid syntax");
 		}
 	}
 	if let TrainingContract::StatelessFresh {
-		trainer_code_sha256, training_protocol_sha256, ..
-	} = &request.training {
+		trainer_code_sha256,
+		training_protocol_sha256,
+		..
+	} = &request.training
+	{
 		if !weight_config::valid_sha256(trainer_code_sha256)
 			|| !weight_config::valid_sha256(training_protocol_sha256)
 		{
@@ -438,13 +462,17 @@ fn validate_request_data(request: &PatchParams, pairing: &PairingDescription) ->
 		if member.edits.is_empty() || member.edits.len() > MAX_EDITS {
 			bail!("original cohort member retains its 1..=1024 edit bound");
 		}
-		total = total.checked_add(member.edits.len()).context("original edit count overflow")?;
+		total = total
+			.checked_add(member.edits.len())
+			.context("original edit count overflow")?;
 		if total > MAX_EDITS {
 			bail!("original cohort total still cannot exceed 1024 edits");
 		}
-		if member.edits.iter().any(|edit| {
-			edit.expected_hex.len() != 8 || edit.replacement_hex.len() != 8
-		}) {
+		if member
+			.edits
+			.iter()
+			.any(|edit| edit.expected_hex.len() != 8 || edit.replacement_hex.len() != 8)
+		{
 			bail!("paired complete F32 edits require exactly four bytes per original word");
 		}
 		weight_norm::validate_radius(member.maximum_update_l2_norm)?;
@@ -465,14 +493,23 @@ fn factor_span(
 	source_bytes: usize,
 ) -> Result<Span> {
 	// Original parser shapes are decimal strings, not guessed JSON numbers.
-	if descriptor["name"] != name || descriptor["dtype"] != "F32"
+	if descriptor["name"] != name
+		|| descriptor["dtype"] != "F32"
 		|| descriptor["storage_length_verified"] != true
 		|| descriptor["shape"] != json!([shape[0].to_string(), shape[1].to_string()])
 	{
 		bail!("explicit factor name/F32 dtype/row-major shape differs from complete source");
 	}
-	let start = usize::try_from(descriptor["file_offset"].as_u64().context("factor offset")?)?;
-	let length = usize::try_from(descriptor["byte_length"].as_u64().context("factor extent")?)?;
+	let start = usize::try_from(
+		descriptor["file_offset"]
+			.as_u64()
+			.context("factor offset")?,
+	)?;
+	let length = usize::try_from(
+		descriptor["byte_length"]
+			.as_u64()
+			.context("factor extent")?,
+	)?;
 	let end = start.checked_add(length).context("factor range overflow")?;
 	if length != expected_bytes || start < usize::try_from(header_bytes)? || end > source_bytes {
 		bail!("complete factor range is inconsistent with the original parsed checkpoint");

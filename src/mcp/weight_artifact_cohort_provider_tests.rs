@@ -493,13 +493,17 @@ async fn unknown_selected_budget_retains_intent_without_creating_candidate() {
 	assert_eq!(probe.budget_calls.load(Ordering::SeqCst), 1);
 	assert_eq!(probe.inner.calls.load(Ordering::SeqCst), 0);
 	assert_eq!(published(&temp).await, 0);
-	assert!(tokio::fs::metadata(journal(&temp, &params.request_id).join("intent.json"))
-		.await
-		.unwrap()
-		.is_file());
-	assert!(tokio::fs::metadata(journal(&temp, &params.request_id).join("outcome.json"))
-		.await
-		.is_err());
+	assert!(
+		tokio::fs::metadata(journal(&temp, &params.request_id).join("intent.json"))
+			.await
+			.unwrap()
+			.is_file()
+	);
+	assert!(
+		tokio::fs::metadata(journal(&temp, &params.request_id).join("outcome.json"))
+			.await
+			.is_err()
+	);
 	assert_eq!(tokio::fs::read(&params.path).await.unwrap(), model_bytes());
 }
 
@@ -519,10 +523,12 @@ async fn original_preflight_and_intent_boundary_precede_selected_budget() {
 	assert!(run_budget(&temp, params.clone(), &probe, Boundary::Intent)
 		.await
 		.is_err());
-	assert!(tokio::fs::metadata(journal(&temp, &params.request_id).join("intent.json"))
-		.await
-		.unwrap()
-		.is_file());
+	assert!(
+		tokio::fs::metadata(journal(&temp, &params.request_id).join("intent.json"))
+			.await
+			.unwrap()
+			.is_file()
+	);
 	assert_eq!(probe.budget_calls.load(Ordering::SeqCst), 0);
 	assert_eq!(probe.inner.calls.load(Ordering::SeqCst), 0);
 	assert_eq!(published(&temp).await, 0);

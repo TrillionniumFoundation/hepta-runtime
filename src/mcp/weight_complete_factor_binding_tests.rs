@@ -25,7 +25,9 @@ fn header() -> Value {
 
 fn payload() -> Vec<u8> {
 	[0x3f80_0000_u32, 0x8000_0000, 0x4040_0000, 0x3f80_0000]
-		.iter().flat_map(|word| word.to_le_bytes()).collect()
+		.iter()
+		.flat_map(|word| word.to_le_bytes())
+		.collect()
 }
 
 fn fixture() -> Vec<u8> {
@@ -45,7 +47,11 @@ fn edit(index: u64, before: u32, after: u32) -> ExactElementEdit {
 }
 
 fn member(name: &str, edits: Vec<ExactElementEdit>) -> Member {
-	Member { tensor_name: name.into(), edits, maximum_update_l2_norm: 4.0 }
+	Member {
+		tensor_name: name.into(),
+		edits,
+		maximum_update_l2_norm: 4.0,
+	}
 }
 
 fn request(source: &[u8]) -> PatchParams {
@@ -54,8 +60,10 @@ fn request(source: &[u8]) -> PatchParams {
 		path: "/synthetic/source.safetensors".into(),
 		expected_sha256: sha256_hex(source),
 		identity: Identity {
-			code_sha256: "b".repeat(64), tensor_map_sha256: "c".repeat(64),
-			data_manifest_sha256: "d".repeat(64), objective_sha256: "e".repeat(64),
+			code_sha256: "b".repeat(64),
+			tensor_map_sha256: "c".repeat(64),
+			data_manifest_sha256: "d".repeat(64),
+			objective_sha256: "e".repeat(64),
 			dependency_manifest_sha256: "f".repeat(64),
 		},
 		members: vec![
@@ -69,8 +77,11 @@ fn request(source: &[u8]) -> PatchParams {
 
 fn pairing() -> PairingDescription {
 	PairingDescription {
-		a_tensor: "left".into(), b_tensor: "right".into(),
-		output_rows: 1, input_columns: 2, nominal_endpoint_rank: 1,
+		a_tensor: "left".into(),
+		b_tensor: "right".into(),
+		output_rows: 1,
+		input_columns: 2,
+		nominal_endpoint_rank: 1,
 		layout: FactorLayout::RowMajor,
 		scaling: ProductScaling::ExactRealUnscaledProduct,
 		declared_semantics_sha256: "1".repeat(64),
@@ -102,7 +113,10 @@ fn complete_factor_exact_four_endpoints_and_whole_candidate_frame() {
 	assert_eq!(&wire[36..40], &0x4000_0000_u32.to_le_bytes());
 	assert_eq!(bound.prepared_request().raw_changed_factor_words(), 2);
 	let candidate = literal_candidate(&source);
-	assert_eq!(bound.receipt().derived_candidate_sha256(), sha256_hex(&candidate));
+	assert_eq!(
+		bound.receipt().derived_candidate_sha256(),
+		sha256_hex(&candidate)
+	);
 	assert_eq!(bound.receipt().source_sha256(), sha256_hex(&source));
 	assert_eq!(bound.receipt().unedited_frame_bytes(), source.len() - 8);
 	let matched = bound.compare_complete_candidate(&candidate).unwrap();
@@ -146,7 +160,9 @@ fn complete_factor_duplicates_conflicts_cross_tensor_and_unmapped_edits_refuse()
 	for conflicting in [false, true] {
 		let mut req = request(&source);
 		let mut repeated = req.members[1].edits[0].clone();
-		if conflicting { repeated.replacement_hex = "0000803f".into(); }
+		if conflicting {
+			repeated.replacement_hex = "0000803f".into();
+		}
 		req.members[1].edits.push(repeated);
 		assert!(bind_complete_factor_input(&source, &req, &pairing(), cap()).is_err());
 	}
@@ -154,10 +170,14 @@ fn complete_factor_duplicates_conflicts_cross_tensor_and_unmapped_edits_refuse()
 	cross.members[1].edits[0].index = 3;
 	assert!(bind_complete_factor_input(&source, &cross, &pairing(), cap()).is_err());
 	let mut repeated_member = request(&source);
-	repeated_member.members.push(repeated_member.members[0].clone());
+	repeated_member
+		.members
+		.push(repeated_member.members[0].clone());
 	assert!(bind_complete_factor_input(&source, &repeated_member, &pairing(), cap()).is_err());
 	let mut outside = request(&source);
-	outside.members.push(member("spare", vec![edit(0, 0x4040_0000, 0)]));
+	outside
+		.members
+		.push(member("spare", vec![edit(0, 0x4040_0000, 0)]));
 	assert!(bind_complete_factor_input(&source, &outside, &pairing(), cap()).is_err());
 }
 
@@ -216,7 +236,13 @@ fn complete_factor_finite_full_endpoints_and_exact_four_byte_edit_words() {
 	source[offset..offset + 4].copy_from_slice(&0x7fc0_0001_u32.to_le_bytes());
 	assert!(bind_complete_factor_input(&source, &request(&source), &pairing(), cap()).is_err());
 	let source = fixture();
-	for replacement in ["0100c07f", "0000803F", "0000", "0000000000000000", "zzzzzzzz"] {
+	for replacement in [
+		"0100c07f",
+		"0000803F",
+		"0000",
+		"0000000000000000",
+		"zzzzzzzz",
+	] {
 		let mut req = request(&source);
 		req.members[0].edits[0].replacement_hex = replacement.into();
 		assert!(bind_complete_factor_input(&source, &req, &pairing(), cap()).is_err());
@@ -281,26 +307,36 @@ fn complete_factor_complete_candidate_comparison_rejects_any_unedited_byte_drift
 		altered[offset] ^= 1;
 		assert!(bound.compare_complete_candidate(&altered).is_err());
 	}
-	assert!(bound.compare_complete_candidate(&candidate[..candidate.len() - 1]).is_err());
+	assert!(bound
+		.compare_complete_candidate(&candidate[..candidate.len() - 1])
+		.is_err());
 }
 
 #[test]
 fn complete_factor_same_original_parser_file_and_memory_descriptor_path() {
 	let source = fixture();
-	let memory = super::super::parser::inspect_complete_tensor_pair(&source, ["left", "right"])
-		.unwrap();
+	let memory =
+		super::super::parser::inspect_complete_tensor_pair(&source, ["left", "right"]).unwrap();
 	let mut file = tempfile::tempfile().unwrap();
 	file.write_all(&source).unwrap();
 	let original = super::super::parser::inspect_file(
-		&mut file, &super::super::parser::WorkerRequest::Directory,
-	).unwrap();
+		&mut file,
+		&super::super::parser::WorkerRequest::Directory,
+	)
+	.unwrap();
 	let rows = original["result"]["tensors"].as_array().unwrap();
 	let left = rows.iter().find(|row| row["name"] == "left").unwrap();
 	let right = rows.iter().find(|row| row["name"] == "right").unwrap();
 	assert_eq!(&memory.first, left);
 	assert_eq!(&memory.second, right);
-	assert_eq!(memory.header_bytes, original["source"]["header_bytes"].as_u64().unwrap());
-	assert_eq!(memory.header_sha256, original["source"]["header_sha256"].as_str().unwrap());
+	assert_eq!(
+		memory.header_bytes,
+		original["source"]["header_bytes"].as_u64().unwrap()
+	);
+	assert_eq!(
+		memory.header_sha256,
+		original["source"]["header_sha256"].as_str().unwrap()
+	);
 }
 
 #[test]
@@ -310,11 +346,16 @@ fn complete_factor_binding_is_not_flat_norm_or_owner_admission() {
 	// Nonzero requested changes cannot satisfy a zero flat update radius.
 	// Byte binding intentionally makes no claim that the old budget passed.
 	req.maximum_update_l2_norm = 0.0;
-	for member in &mut req.members { member.maximum_update_l2_norm = 0.0; }
+	for member in &mut req.members {
+		member.maximum_update_l2_norm = 0.0;
+	}
 	let explicit_zero = AbsoluteSquaredCap::from_unsigned_le(-596, &[0; 144]).unwrap();
 	let bound = bind_complete_factor_input(&source, &req, &pairing(), explicit_zero).unwrap();
 	assert_eq!(bound.receipt().scope(), BindingScope::InputBytesOnly);
-	assert_eq!(bound.prepared_request().cap().unsigned_le_bytes(), &[0; 144]);
+	assert_eq!(
+		bound.prepared_request().cap().unsigned_le_bytes(),
+		&[0; 144]
+	);
 	let record = serde_json::to_value(bound.receipt()).unwrap();
 	assert_eq!(record["scope"], "input_bytes_only");
 	assert!(record.get("owner_admitted").is_none());

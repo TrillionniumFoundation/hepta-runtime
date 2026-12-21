@@ -64,7 +64,9 @@ fn native_fail_unknown_and_changed_captures_cannot_pass() {
 	let mut input = plan.wire.clone();
 	input[8] ^= 1;
 	assert!(plan.admit(1, &input, &plan.expected_output).is_err());
-	assert!(plan.admit(1, &plan.wire, &plan.expected_output[..79]).is_err());
+	assert!(plan
+		.admit(1, &plan.wire, &plan.expected_output[..79])
+		.is_err());
 }
 
 #[test]
