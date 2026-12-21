@@ -4,7 +4,7 @@
 //! Real redb lookup order and full-string candidate controls; not yet executed.
 use super::super::{codec, open_database, FileStamp, Record, QUERY_BUDGET, ROWS};
 use super::*;
-use redb::{Database, ReadableDatabase, ReadableTable};
+use redb::{Database, ReadableDatabase};
 use std::collections::BTreeMap;
 use std::io::Read;
 use std::os::unix::fs::OpenOptionsExt;
