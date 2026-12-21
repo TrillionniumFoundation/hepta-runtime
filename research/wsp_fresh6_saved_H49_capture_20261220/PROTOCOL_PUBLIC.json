@@ -1,0 +1,88 @@
+{
+  "all128_worlds_already_design_exposed": true,
+  "automatic_retry": false,
+  "event_key": "wsp4e1f-fresh6-saved-tail-capture-20261220-r1",
+  "input_count": 264,
+  "maximum_operations": {
+    "RNG": 0,
+    "argmax": 0,
+    "head": 55930,
+    "hidden": 55930,
+    "matmul_expressions": 111860,
+    "occupancy_DP": 0,
+    "optimizer": 0,
+    "public_features": 55930,
+    "q_belief_logit_word_checks": 447440,
+    "tail_calls": 55930,
+    "upstream_represent": 0,
+    "value_DP": 0,
+    "weights": 0,
+    "whole_Actor_with_represent": 0
+  },
+  "method": {
+    "acceptance": "All447440 saved q6/belief1/logit1 binary64 words exactly equal; no tolerance or correction. First mismatch stops.",
+    "failure": "Keep all partial outputs and original event; no automatic replay or parameter change.",
+    "features": "Original legacy and joint public_features extracted AST; same original numerical inputs.",
+    "hidden": "Reuse byte-identical previously qualified AST instrument helper; same original two MatMult operations and original model576.",
+    "no_unknown_zero_count": "A started incomplete tail can contain unobserved hidden/head arithmetic; preserve attempted/completed counters and reject.",
+    "original_profile": "Exact original saved profile equality before and after; binary image pins, active FE_TONEAREST, [0,1] affinity and BLAS1.",
+    "output": "H=(55930,49) F64, masks=(55930,6) bool, world_offsets=(129,) int64; each H48 plus exact1."
+  },
+  "model_sha256": "57645267cdc92df5504804a9bfde44fe4debc46688fd70a45c58b8c591624156",
+  "preparation_revision": 2,
+  "private_protocol_original_sha256": "2e20736ace1ae2c50c91e70ddd0fca25ec4bfe558f1e8c756754190468fc01d6",
+  "quality_admission": false,
+  "resources": {
+    "CPU_scope": "Per-process RLIMIT_CPU; owner and reaped child CPU reported separately. No compilation or additional child process is requested.",
+    "affinity": [
+      0,
+      1
+    ],
+    "log_limit_scope": "1MiB per stream monitored by owner; hard inherited per-file limit32MiB. Full observed logs retained.",
+    "monitored_log_bytes_per_stream": 1048576,
+    "owner_AS_bytes": 536870912,
+    "owner_CPU_hard_seconds": 31,
+    "owner_CPU_soft_seconds": 30,
+    "owner_child_wall_seconds": 210,
+    "owner_wall_seconds": 240,
+    "process_ownership": "Dedicated worker process group plus parent-death SIGKILL; owner only kills/reaps its own group.",
+    "single_file_bytes": 33554432,
+    "worker_AS_bytes": 2147483648,
+    "worker_CPU_hard_seconds": 121,
+    "worker_CPU_soft_seconds": 120,
+    "worker_RSS_bytes": 1073741824,
+    "worker_output_bytes": 67108864,
+    "worker_wall_seconds": 180
+  },
+  "schema": "wsp.fresh6.saved-tail-capture-protocol.v1",
+  "scope": "No new advantage, alias solver, argmax, candidate, training, Actor with represent, value or occupancy DP. Instrumented original tail is counted explicitly.",
+  "selected_future_contract": "B: old49 protects939b, exposedFresh6 protects576; fixed common upstream/Belief and one new Q147. This event only captures missing H49.",
+  "sources": {
+    "capture_fresh6_tail.py": {
+      "bytes": 13741,
+      "sha256": "3cebbc4319f7328801ca56014e01221ccde22387c2e582fd3a3e4745cb64c967"
+    },
+    "fresh16_profile.py": {
+      "bytes": 1866,
+      "sha256": "2747cdfac39c67dbddb19a2ea93380ad214005eff883554adaef0ebf7fdc25e5"
+    },
+    "fresh16_support.py": {
+      "bytes": 4515,
+      "sha256": "122ad9994cc28a72b10b743d301e5154cef3789f8fdae79840aacc5517c0f16d"
+    },
+    "inherited_capture_helpers.py": {
+      "bytes": 10772,
+      "sha256": "0b717db9a2348db66099b79538e179fed5478423d1df9e0aa6f185026f83c8a3"
+    },
+    "owner_once.py": {
+      "bytes": 7052,
+      "sha256": "e9f9f6c1d3fb936ae4a0aaf63049997b3ac6581fae36dfad0233df0061750587"
+    },
+    "pinned_numeric_profile.py": {
+      "bytes": 3045,
+      "sha256": "481b4533fdc0f77d3cc530aae0a3bcecaf2a4927a00d0afa03e781ef9e2d2571"
+    }
+  },
+  "static_review_correction": "Owner CPU/AS reductions moved after successful Popen; inherited CPU/AS/FSIZE soft and hard limits must already suffice and are never raised. Worker/science/resources unchanged. Original prepared revision1 never dispatched and retained.",
+  "status": "FROZEN_BEFORE_ONE_COMPLETED_CAPTURE"
+}
