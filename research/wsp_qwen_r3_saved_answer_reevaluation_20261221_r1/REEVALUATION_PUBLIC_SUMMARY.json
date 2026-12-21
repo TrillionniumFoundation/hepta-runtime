@@ -1,0 +1,847 @@
+{
+  "arms": [
+    {
+      "arm": "base",
+      "graded": 8,
+      "known_correct": 1,
+      "known_wrong": 7,
+      "lenient_correct_secondary": 5,
+      "lenient_known_secondary": 8,
+      "planned": 8,
+      "quality_unknown": 0,
+      "token_cap_complete_answers": 7
+    },
+    {
+      "arm": "published_edit",
+      "graded": 8,
+      "known_correct": 3,
+      "known_wrong": 5,
+      "lenient_correct_secondary": 6,
+      "lenient_known_secondary": 8,
+      "planned": 8,
+      "quality_unknown": 0,
+      "token_cap_complete_answers": 5
+    },
+    {
+      "arm": "layer15_only",
+      "graded": 8,
+      "known_correct": 3,
+      "known_wrong": 5,
+      "lenient_correct_secondary": 4,
+      "lenient_known_secondary": 8,
+      "planned": 8,
+      "quality_unknown": 0,
+      "token_cap_complete_answers": 5
+    },
+    {
+      "arm": "layer19_only",
+      "graded": 8,
+      "known_correct": 4,
+      "known_wrong": 4,
+      "lenient_correct_secondary": 5,
+      "lenient_known_secondary": 8,
+      "planned": 8,
+      "quality_unknown": 0,
+      "token_cap_complete_answers": 4
+    }
+  ],
+  "comparisons": {
+    "all_32_primary_booleans_equal": true,
+    "all_four_lenient_aggregates_equal": true,
+    "all_four_primary_aggregates_equal": true,
+    "not_compared_because_original_records_are_missing": [
+      "per-question lenient boolean",
+      "extracted prediction",
+      "boxes",
+      "original PRIMARY_RETURNED/SCORES_RETURNED bytes"
+    ]
+  },
+  "dependency_versions": {
+    "antlr4-python3-runtime": "4.13.2",
+    "latex2sympy2_extended": "1.11.0",
+    "math-verify": "0.9.0",
+    "mpmath": "1.3.0",
+    "sympy": "1.14.0"
+  },
+  "event_key": "wsp-qwen-r3-8192-saved-answer-reevaluation-4e1f-20261221-v1",
+  "fixed_arm_answer_slots": 32,
+  "fixed_distinct_questions": 8,
+  "independent_new_samples": 0,
+  "interpretation": "Agreement of repeated grading for the same saved answers. No new model-performance sample, no repair of original generation resource failures, and no claim that missing original grading bytes were recovered.",
+  "new_actual_calls": {
+    "extract_invocations": 32,
+    "fixture_reruns": 0,
+    "generation_calls": 0,
+    "lenient_errors": 0,
+    "lenient_predicate_invocations": 32,
+    "lenient_returns_completed": 32,
+    "model_calls": 0,
+    "network_calls": 0,
+    "package_installs": 0,
+    "primary_invocations": 32,
+    "primary_returns_completed": 32,
+    "rows_attempted": 32,
+    "rows_graded": 32,
+    "slots_seen": 32,
+    "tokenizer_decode_calls": 0,
+    "underlying_verify_invocations": null
+  },
+  "new_cost_sample": {
+    "descendant_peak_RSS_bytes": 96735232,
+    "known_combined_CPU_seconds_through_receipt_preparation": 8.339464455999998,
+    "outer_self_CPU_seconds_through_receipt_preparation": 0.032355456000000005,
+    "owner_and_descendant_CPU_seconds": 8.307108999999999,
+    "reported_owner_launch_to_exit_and_collection_wall_seconds": 8.395341586998256,
+    "scope": "Separate new CPU grading event. Full waited owner and descendants plus outer self through receipt preparation. Outer final serialization, preparation/Library I/O, and any unobserved platform overhead are not included. Nested worker/owner samples must not be added again."
+  },
+  "new_outer_pin": {
+    "bytes": 1098,
+    "sha256": "157b6e3b29bdb5fa8512e7d18bb448c8ef6e28176404d8ee63af57ce15258a41"
+  },
+  "new_private_record_pins": {
+    "OWNER_RECEIPT.json": {
+      "bytes": 1442,
+      "sha256": "3556e9a8a153aa73c5fb5654393ffe074a9662afe819bf555b68cd4290b54e0c"
+    },
+    "PRIMARY_RETURNED.jsonl": {
+      "bytes": 68890,
+      "sha256": "3e1a040aa20618c15d018a398e3c0d384cf01f3d3459384b7a2268f860a677b0"
+    },
+    "REEVALUATION_COMPARISON.json": {
+      "bytes": 7896,
+      "sha256": "127b7ba64a661e56f29a89a833994757b3f247337de884e1c945d3fd321af34d"
+    },
+    "RESULT.json": {
+      "bytes": 104694,
+      "sha256": "3e98c86e8eea4f04bd1a31da6fd709e210f56ef35fabb31232d871b934fcf7e5"
+    },
+    "SCORES_RETURNED.jsonl": {
+      "bytes": 67014,
+      "sha256": "d229c8338b853c85a135c2395fe15b62f0c52022752d9c33e48452e7daaf20f2"
+    }
+  },
+  "new_wrapper_files": 1,
+  "original_author_AST_nodes": 18,
+  "original_author_timeout_seconds": 5,
+  "original_event_key": "wsp-qwen-r3-8192-fixed8-original-grader-4e1f-20261221-v1",
+  "original_fixture_reruns": 0,
+  "original_generation_gpu_memory_cap_failures_unchanged": 8,
+  "original_missing_record_history": {
+    "missing_original_RESULT": {
+      "bytes": 100879,
+      "sha256": "3776db686bd9fe446c3b4fa36a7594d94314498de05affdc21ca63f7b335ccc1"
+    },
+    "new_journals_are_labelled_REEVALUATION_not_recovered_originals": true,
+    "original_claim_and_terminal_unchanged": true,
+    "original_full_RESULT_and_journals_still_missing": true
+  },
+  "original_source_files_unchanged": 10,
+  "original_worker_calls": 1,
+  "owner_launches": 1,
+  "per_arm_comparison": [
+    {
+      "REEVALUATION_lenient_correct": 5,
+      "REEVALUATION_primary_by_index": [
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "REEVALUATION_primary_correct": 1,
+      "arm": "base",
+      "expected_lenient_correct": 5,
+      "expected_primary_by_index": [
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "expected_primary_correct": 1,
+      "indices": [
+        956,
+        673,
+        1242,
+        721,
+        1177,
+        235,
+        457,
+        635
+      ],
+      "lenient_aggregate_equal": true,
+      "new_length_count_descriptive": 7,
+      "per_question_lenient_comparison_available": false,
+      "primary_aggregate_equal": true,
+      "primary_equal_by_index": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "REEVALUATION_lenient_correct": 6,
+      "REEVALUATION_primary_by_index": [
+        false,
+        true,
+        true,
+        false,
+        false,
+        false,
+        true,
+        false
+      ],
+      "REEVALUATION_primary_correct": 3,
+      "arm": "published_edit",
+      "expected_lenient_correct": 6,
+      "expected_primary_by_index": [
+        false,
+        true,
+        true,
+        false,
+        false,
+        false,
+        true,
+        false
+      ],
+      "expected_primary_correct": 3,
+      "indices": [
+        956,
+        673,
+        1242,
+        721,
+        1177,
+        235,
+        457,
+        635
+      ],
+      "lenient_aggregate_equal": true,
+      "new_length_count_descriptive": 5,
+      "per_question_lenient_comparison_available": false,
+      "primary_aggregate_equal": true,
+      "primary_equal_by_index": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "REEVALUATION_lenient_correct": 4,
+      "REEVALUATION_primary_by_index": [
+        false,
+        true,
+        true,
+        false,
+        false,
+        true,
+        false,
+        false
+      ],
+      "REEVALUATION_primary_correct": 3,
+      "arm": "layer15_only",
+      "expected_lenient_correct": 4,
+      "expected_primary_by_index": [
+        false,
+        true,
+        true,
+        false,
+        false,
+        true,
+        false,
+        false
+      ],
+      "expected_primary_correct": 3,
+      "indices": [
+        956,
+        673,
+        1242,
+        721,
+        1177,
+        235,
+        457,
+        635
+      ],
+      "lenient_aggregate_equal": true,
+      "new_length_count_descriptive": 5,
+      "per_question_lenient_comparison_available": false,
+      "primary_aggregate_equal": true,
+      "primary_equal_by_index": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "REEVALUATION_lenient_correct": 5,
+      "REEVALUATION_primary_by_index": [
+        false,
+        true,
+        false,
+        false,
+        true,
+        true,
+        true,
+        false
+      ],
+      "REEVALUATION_primary_correct": 4,
+      "arm": "layer19_only",
+      "expected_lenient_correct": 5,
+      "expected_primary_by_index": [
+        false,
+        true,
+        false,
+        false,
+        true,
+        true,
+        true,
+        false
+      ],
+      "expected_primary_correct": 4,
+      "indices": [
+        956,
+        673,
+        1242,
+        721,
+        1177,
+        235,
+        457,
+        635
+      ],
+      "lenient_aggregate_equal": true,
+      "new_length_count_descriptive": 4,
+      "per_question_lenient_comparison_available": false,
+      "primary_aggregate_equal": true,
+      "primary_equal_by_index": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    }
+  ],
+  "purpose": "One separately authorized duplicate scoring validation to improve auditability after loss of original complete grading RESULT/journals.",
+  "raw_answer_text_and_original_provider_account_fields_in_this_public_projection": false,
+  "same_fixed_summary_from_unchanged_worker": {
+    "correctness_interaction": {
+      "descriptive_only": true,
+      "formula": "both-layer15-layer19+base",
+      "mean_interval_n8": [
+        {
+          "denominator": 8,
+          "display": -0.375,
+          "numerator": -3
+        },
+        {
+          "denominator": 8,
+          "display": -0.375,
+          "numerator": -3
+        }
+      ],
+      "per_question": [
+        {
+          "fully_observed": true,
+          "interval": [
+            0,
+            0
+          ],
+          "question_index": 956,
+          "terms": [
+            false,
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "fully_observed": true,
+          "interval": [
+            0,
+            0
+          ],
+          "question_index": 673,
+          "terms": [
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "fully_observed": true,
+          "interval": [
+            0,
+            0
+          ],
+          "question_index": 1242,
+          "terms": [
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "fully_observed": true,
+          "interval": [
+            0,
+            0
+          ],
+          "question_index": 721,
+          "terms": [
+            false,
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "fully_observed": true,
+          "interval": [
+            -1,
+            -1
+          ],
+          "question_index": 1177,
+          "terms": [
+            false,
+            false,
+            true,
+            false
+          ]
+        },
+        {
+          "fully_observed": true,
+          "interval": [
+            -2,
+            -2
+          ],
+          "question_index": 235,
+          "terms": [
+            false,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "fully_observed": true,
+          "interval": [
+            0,
+            0
+          ],
+          "question_index": 457,
+          "terms": [
+            true,
+            false,
+            true,
+            false
+          ]
+        },
+        {
+          "fully_observed": true,
+          "interval": [
+            0,
+            0
+          ],
+          "question_index": 635,
+          "terms": [
+            false,
+            false,
+            false,
+            false
+          ]
+        }
+      ]
+    },
+    "small_sample_statistics": {
+      "assumption": "Conditional sign exchangeability of discordant paired outcomes; this is not established by common batch seeds or eight questions.",
+      "family_size": 3,
+      "method": "two-sided exact discordant-pair binomial, Holm correction",
+      "results": [
+        {
+          "base": "base",
+          "discordant": 2,
+          "edited": "published_edit",
+          "holm_p": {
+            "denominator": 1,
+            "display": 1.0,
+            "numerator": 1
+          },
+          "raw_p": {
+            "denominator": 2,
+            "display": 0.5,
+            "numerator": 1
+          }
+        },
+        {
+          "base": "base",
+          "discordant": 2,
+          "edited": "layer15_only",
+          "holm_p": {
+            "denominator": 1,
+            "display": 1.0,
+            "numerator": 1
+          },
+          "raw_p": {
+            "denominator": 2,
+            "display": 0.5,
+            "numerator": 1
+          }
+        },
+        {
+          "base": "base",
+          "discordant": 3,
+          "edited": "layer19_only",
+          "holm_p": {
+            "denominator": 4,
+            "display": 0.75,
+            "numerator": 3
+          },
+          "raw_p": {
+            "denominator": 4,
+            "display": 0.25,
+            "numerator": 1
+          }
+        }
+      ],
+      "status": "COMPUTED_COMPLETE_FIXED_FAMILY"
+    },
+    "three_base_contrasts": [
+      {
+        "base": "base",
+        "edited": "published_edit",
+        "losses": 0,
+        "mean_difference_interval_n8": [
+          {
+            "denominator": 4,
+            "display": 0.25,
+            "numerator": 1
+          },
+          {
+            "denominator": 4,
+            "display": 0.25,
+            "numerator": 1
+          }
+        ],
+        "per_question": [
+          {
+            "base": false,
+            "edited": false,
+            "interval": [
+              0,
+              0
+            ],
+            "question_index": 956,
+            "status": "TIE"
+          },
+          {
+            "base": true,
+            "edited": true,
+            "interval": [
+              0,
+              0
+            ],
+            "question_index": 673,
+            "status": "TIE"
+          },
+          {
+            "base": false,
+            "edited": true,
+            "interval": [
+              1,
+              1
+            ],
+            "question_index": 1242,
+            "status": "EDITED_WIN"
+          },
+          {
+            "base": false,
+            "edited": false,
+            "interval": [
+              0,
+              0
+            ],
+            "question_index": 721,
+            "status": "TIE"
+          },
+          {
+            "base": false,
+            "edited": false,
+            "interval": [
+              0,
+              0
+            ],
+            "question_index": 1177,
+            "status": "TIE"
+          },
+          {
+            "base": false,
+            "edited": false,
+            "interval": [
+              0,
+              0
+            ],
+            "question_index": 235,
+            "status": "TIE"
+          },
+          {
+            "base": false,
+            "edited": true,
+            "interval": [
+              1,
+              1
+            ],
+            "question_index": 457,
+            "status": "EDITED_WIN"
+          },
+          {
+            "base": false,
+            "edited": false,
+            "interval": [
+              0,
+              0
+            ],
+            "question_index": 635,
+            "status": "TIE"
+          }
+        ],
+        "planned": 8,
+        "ties": 6,
+        "unknown": 0,
+        "wins": 2
+      },
+      {
+        "base": "base",
+        "edited": "layer15_only",
+        "losses": 0,
+        "mean_difference_interval_n8": [
+          {
+            "denominator": 4,
+            "display": 0.25,
+            "numerator": 1
+          },
+          {
+            "denominator": 4,
+            "display": 0.25,
+            "numerator": 1
+          }
+        ],
+        "per_question": [
+          {
+            "base": false,
+            "edited": false,
+            "interval": [
+              0,
+              0
+            ],
+            "question_index": 956,
+            "status": "TIE"
+          },
+          {
+            "base": true,
+            "edited": true,
+            "interval": [
+              0,
+              0
+            ],
+            "question_index": 673,
+            "status": "TIE"
+          },
+          {
+            "base": false,
+            "edited": true,
+            "interval": [
+              1,
+              1
+            ],
+            "question_index": 1242,
+            "status": "EDITED_WIN"
+          },
+          {
+            "base": false,
+            "edited": false,
+            "interval": [
+              0,
+              0
+            ],
+            "question_index": 721,
+            "status": "TIE"
+          },
+          {
+            "base": false,
+            "edited": false,
+            "interval": [
+              0,
+              0
+            ],
+            "question_index": 1177,
+            "status": "TIE"
+          },
+          {
+            "base": false,
+            "edited": true,
+            "interval": [
+              1,
+              1
+            ],
+            "question_index": 235,
+            "status": "EDITED_WIN"
+          },
+          {
+            "base": false,
+            "edited": false,
+            "interval": [
+              0,
+              0
+            ],
+            "question_index": 457,
+            "status": "TIE"
+          },
+          {
+            "base": false,
+            "edited": false,
+            "interval": [
+              0,
+              0
+            ],
+            "question_index": 635,
+            "status": "TIE"
+          }
+        ],
+        "planned": 8,
+        "ties": 6,
+        "unknown": 0,
+        "wins": 2
+      },
+      {
+        "base": "base",
+        "edited": "layer19_only",
+        "losses": 0,
+        "mean_difference_interval_n8": [
+          {
+            "denominator": 8,
+            "display": 0.375,
+            "numerator": 3
+          },
+          {
+            "denominator": 8,
+            "display": 0.375,
+            "numerator": 3
+          }
+        ],
+        "per_question": [
+          {
+            "base": false,
+            "edited": false,
+            "interval": [
+              0,
+              0
+            ],
+            "question_index": 956,
+            "status": "TIE"
+          },
+          {
+            "base": true,
+            "edited": true,
+            "interval": [
+              0,
+              0
+            ],
+            "question_index": 673,
+            "status": "TIE"
+          },
+          {
+            "base": false,
+            "edited": false,
+            "interval": [
+              0,
+              0
+            ],
+            "question_index": 1242,
+            "status": "TIE"
+          },
+          {
+            "base": false,
+            "edited": false,
+            "interval": [
+              0,
+              0
+            ],
+            "question_index": 721,
+            "status": "TIE"
+          },
+          {
+            "base": false,
+            "edited": true,
+            "interval": [
+              1,
+              1
+            ],
+            "question_index": 1177,
+            "status": "EDITED_WIN"
+          },
+          {
+            "base": false,
+            "edited": true,
+            "interval": [
+              1,
+              1
+            ],
+            "question_index": 235,
+            "status": "EDITED_WIN"
+          },
+          {
+            "base": false,
+            "edited": true,
+            "interval": [
+              1,
+              1
+            ],
+            "question_index": 457,
+            "status": "EDITED_WIN"
+          },
+          {
+            "base": false,
+            "edited": false,
+            "interval": [
+              0,
+              0
+            ],
+            "question_index": 635,
+            "status": "TIE"
+          }
+        ],
+        "planned": 8,
+        "ties": 5,
+        "unknown": 0,
+        "wins": 3
+      }
+    ]
+  },
+  "schema": "hepta.qwen.r3.saved-answer-REEVALUATION.public.v1",
+  "status": "REEVALUATION_MATCH"
+}
