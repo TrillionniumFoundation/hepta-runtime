@@ -1,0 +1,41 @@
+--- build_lib_tests_once_v2.py
++++ build_lib_tests_once_v3.py
+@@ -336,7 +336,7 @@
+ def main():
+     os.umask(0o077)
+     start, cpu = time.monotonic(), time.process_time()
+-    result = {'schema': 'hepta.real24-owner.lib-test-build.v2', 'key': KEY, 'passed': False,
++    result = {'schema': 'hepta.real24-owner.lib-test-build.v3', 'key': KEY, 'passed': False,
+               'cargo_dispatch_intents': 0, 'cargo_start_returned': False, 'new_test_native_model_DP': 0,
+               'automatic_retry': False, 'binary_executed': False}
+     claimed = False
+@@ -352,7 +352,7 @@
+         raw = protocol_path.read_bytes()
+         need(len(raw) <= 256 << 10 and hashlib.sha256(raw).hexdigest() == sys.argv[2], 'protocol bytes')
+         protocol = json.loads(raw)
+-        need(protocol['schema'] == 'hepta.real24-owner.lib-test-build-protocol.v2' and protocol['key'] == KEY, 'protocol identity')
++        need(protocol['schema'] == 'hepta.real24-owner.lib-test-build-protocol.v3' and protocol['key'] == KEY, 'protocol identity')
+         need(protocol['cargo_argv'] == ARGV and protocol['cargo_environment'] == ENVIRONMENT, 'exact Cargo request')
+         need(protocol['root_admission_required'] is True and protocol['budgets'] == {'cargo_starts': 1, 'tests': 0, 'HIA_native': 0, 'models': 0, 'DP': 0}, 'budget')
+         checked(protocol['driver'], 64 << 10)
+@@ -363,6 +363,9 @@
+         OUTPUT.mkdir(mode=0o700)
+         signal.signal(signal.SIGALRM, deadline)
+         signal.alarm(600)
++        before = cgroup_snapshot()
++        numeric_limits_before(before)
++        result['cgroup_before'] = before
+         checked(protocol['cache_lock'])
+         lock_fd = os.open(protocol['cache_lock']['path'], os.O_RDONLY | os.O_NOFOLLOW)
+         fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+@@ -372,9 +375,7 @@
+         result['registry_before'] = registry_check(protocol['registry_manifest'])
+         result['host_before'] = environment_check(protocol)
+         result['preserved_before'] = [checked(q) for q in protocol['preserved_file_pins']]
+-        before = cgroup_snapshot()
+-        numeric_limits_before(before)
+-        result['cgroup_before'] = before
++        result['cgroup_before_cargo'] = cgroup_snapshot()
+         run_cargo(result)
+         result['test_binary'] = freeze_binary()
+     except BaseException as e:

@@ -1,0 +1,29 @@
+--- v1/source/weight_saved_rawmass_value_gate.rs
++++ v2/source/weight_saved_rawmass_value_gate.rs
+@@ -242,6 +242,7 @@
+ 	integer(archived, "all_payload_hashes_verified", 214)?;
+ 	integer(archived, "complete_actual_files", 168)?;
+ 	integer(archived, "new_scientific_calls", 0)?;
++	Ok(())
+ }
+ 
+ fn check_graphs(raw: &BTreeMap<String, Vec<u8>>, docs: &BTreeMap<String, Value>) -> Result<()> {
+@@ -330,6 +331,7 @@
+ 			&& pin["sha256"] == output["sha256"], "complete collection contains each actual output")?;
+ 	}
+ 	require(states == 12968 && edges == 6676, "complete fixed real24 row/edge totals")?;
++	Ok(())
+ }
+ 
+ fn check_roots(docs: &BTreeMap<String, Value>) -> Result<Value> {
+--- v1/proposed/src/mcp/weight_gzip_tools_tests.rs
++++ v2/proposed/src/mcp/weight_gzip_tools_tests.rs
+@@ -122,7 +122,7 @@
+ 		(include_bytes!("weight_artifact_f64_gzip_codec.rs"), "482dd527a53e7a0465a803d3b8c8b411d38ee964d1d5e4d7d7dae0cb6eb513d3"),
+ 		(include_bytes!("weight_artifact_f64_gzip_kernel.rs"), "46870326fbd1c5cb7bebcbf6981f23a2c1489b833da1f1fa90183e023a9096c3"),
+ 		(include_bytes!("weight_q147_original_gate.rs"), "1d76d8a5b2ee3cdfb26ed67e539d5d377dd84270fe74dff94fc92d7a69c09c98"),
+-		(include_bytes!("weight_saved_rawmass_value_gate.rs"), "bab4ea55adf99b77a2b1f3c2f775c77c8b32d935173cddf5262d05cbd61786dd"),
++		(include_bytes!("weight_saved_rawmass_value_gate.rs"), "e63b346a8ef79c4e9313ab2a1b51ea047f4d8ce46f9af1a909d9608215314f3c"),
+ 		(include_bytes!("weight_saved_rawmass_value_pins.json"), "634c44765126bc22d777c1e7fa76cdb961d0c7a5d69fbcb0b88de41bbbdab97f"),
+ 		(include_bytes!("weight_saved_value_transaction.rs"), "38ff4ff18d1f0d9738c87f58e192d7e24eb28b87dede1a7283b4f1665a14bd6c"),
+ 		(include_bytes!("weight_artifact.rs"), "1227afbc79779480b06207e6171d88226cf3da76675680c65c8ec0825e11d0d2"),
