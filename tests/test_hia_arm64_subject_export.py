@@ -411,7 +411,8 @@ class FullSourceControls(unittest.TestCase):
                        "efbeb39027b18b8ac28270306b69e5f94f89b881",
                        "f066ca67032d79335116abbe2d049a420a5e37f8",
                        "7404591ae8cbc57ea5bbdc1e36bd3aca1ff4a631",
-                       "f5c5a5ee09427177ce5bd72d69e9abfaba23f2ce"):
+                       "f5c5a5ee09427177ce5bd72d69e9abfaba23f2ce",
+                       "d8c8bffb4f47933208fabf2b8a80e5adf826e4ea"):
             self.assertEqual(export.selected_hepta_source(commit), commit)
 
     def test_unreviewed_or_implicit_source_cannot_select_a_pair(self):
@@ -424,6 +425,7 @@ class FullSourceControls(unittest.TestCase):
                        "f066ca67", "F066CA67032D79335116ABBE2D049A420A5E37F8",
                        "7404591a", "7404591AE8CBC57EA5BBDC1E36BD3ACA1FF4A631",
                        "f5c5a5ee", "F5C5A5EE09427177CE5BD72D69E9ABFABA23F2CE",
+                       "d8c8bffb", "D8C8BFFB4F47933208FABF2B8A80E5ADF826E4EA",
                        "96cf8b3f1d0a24d6eb5bc63300ad2d38eed0f043"):
             with self.subTest(commit=commit):
                 with self.assertRaisesRegex(RuntimeError, "exact reviewed Hepta"):
@@ -438,7 +440,8 @@ class FullSourceControls(unittest.TestCase):
                        "efbeb39027b18b8ac28270306b69e5f94f89b881",
                        "f066ca67032d79335116abbe2d049a420a5e37f8",
                        "7404591ae8cbc57ea5bbdc1e36bd3aca1ff4a631",
-                       "f5c5a5ee09427177ce5bd72d69e9abfaba23f2ce")
+                       "f5c5a5ee09427177ce5bd72d69e9abfaba23f2ce",
+                       "d8c8bffb4f47933208fabf2b8a80e5adf826e4ea")
         for selected, actual in ((selected, actual) for selected in reviewed
                                  for actual in reviewed if selected != actual):
             with self.subTest(selected=selected, actual=actual):
