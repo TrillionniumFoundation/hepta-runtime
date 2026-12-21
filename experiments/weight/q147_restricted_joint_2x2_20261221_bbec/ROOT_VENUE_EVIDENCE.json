@@ -1,0 +1,98 @@
+{
+  "schema": "hepta.wsp.q147.venue-choice.v1",
+  "observed_at": "2026-12-21T18:44:14.730127+00:00",
+  "probe": {
+    "host": "rog",
+    "executable": "/home/qian-qi/.local/bin/hepta-compute",
+    "job_id": "1a299eaf31a-d253-5265",
+    "accelerator": "T4",
+    "timeout_seconds": 600
+  },
+  "candidates": [
+    {
+      "provider": "kaggle",
+      "account": "qiqian",
+      "authenticated": false,
+      "ready": false,
+      "active_runtime_count": null,
+      "blockers": [
+        "HTTP_ERROR"
+      ],
+      "resource": {
+        "accelerator": "T4"
+      }
+    },
+    {
+      "provider": "kaggle",
+      "account": "sunfo",
+      "authenticated": false,
+      "ready": false,
+      "active_runtime_count": null,
+      "blockers": [
+        "HTTP_ERROR"
+      ],
+      "resource": {
+        "accelerator": "T4"
+      }
+    },
+    {
+      "provider": "kaggle",
+      "account": "tomas",
+      "authenticated": false,
+      "ready": false,
+      "active_runtime_count": null,
+      "blockers": [
+        "HTTP_ERROR"
+      ],
+      "resource": {
+        "accelerator": "T4"
+      }
+    },
+    {
+      "provider": "colab",
+      "account": "qiqian",
+      "authenticated": true,
+      "ready": false,
+      "active_runtime_count": 1,
+      "blockers": [
+        "EXISTING_RUNTIME_REQUIRES_EXPLICIT_BINDING"
+      ],
+      "resource": {
+        "accelerator": "T4",
+        "eligibility_evidence": "public_runtime_specs_eligible_true",
+        "eligible": true
+      }
+    },
+    {
+      "provider": "colab",
+      "account": "sunfo",
+      "authenticated": true,
+      "ready": true,
+      "active_runtime_count": 0,
+      "blockers": [],
+      "resource": {
+        "accelerator": "T4",
+        "eligibility_evidence": "public_runtime_specs_eligible_true",
+        "eligible": true
+      }
+    },
+    {
+      "provider": "colab",
+      "account": "tomas",
+      "authenticated": true,
+      "ready": true,
+      "active_runtime_count": 0,
+      "blockers": [],
+      "resource": {
+        "accelerator": "T4",
+        "eligibility_evidence": "public_runtime_specs_eligible_true",
+        "eligible": true
+      }
+    }
+  ],
+  "chosen": "existing local CPU/Fraction numerical epoch",
+  "reason": "This 177-world study is a CPU F64/exact Fraction method, with qualified Python/NumPy/Torch/OpenBLAS files and local native49 byte comparison. Its frozen whole-study wall ceiling is 1800 seconds; the available Colab profile permits 600 seconds and would create a new numerical epoch and require a full input/software transfer. Colab T4 is being prepared for the separate actual 322M Laya GPU-forward diagnostic. This choice does not claim Colab is unavailable.",
+  "cloud_readiness_is_allocation_guarantee": false,
+  "new_cloud_allocation_for_q147": false,
+  "provider_existing_runtime_touched": false
+}
