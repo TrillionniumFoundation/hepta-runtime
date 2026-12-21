@@ -206,6 +206,10 @@ impl From<RestoreParams> for f64_gzip::RestoreRequest {
 
 #[derive(Clone, Debug, Deserialize, Serialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+#[expect(
+	clippy::large_enum_variant,
+	reason = "This bounded request mirrors the legacy owner gate and is not stored in a repeated hot-path collection"
+)]
 pub enum Gate {
 	HeadIdentity {
 		#[schemars(schema_with = "sha_schema")]

@@ -1,3 +1,4 @@
+// Copyright 2026 Muvon Un Limited
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
 //! Marshaling and receipt checks for the already qualified HIA Gamma34 image.
@@ -32,7 +33,7 @@ pub(super) fn batches(parent: &[u32], candidate: &[u32], scores: &[u8]) -> Resul
 			.chain(candidate)
 			.any(|w| w & 0x7f800000 == 0x7f800000)
 		|| scores.is_empty()
-		|| scores.len() % 56 != 0
+		|| !scores.len().is_multiple_of(56)
 		|| scores.len() / 56 > MAX_STATES
 	{
 		bail!("Gamma34 requires finite Q147 and a bounded complete score sequence");

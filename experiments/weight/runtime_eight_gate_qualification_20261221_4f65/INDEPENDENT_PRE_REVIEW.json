@@ -1,0 +1,64 @@
+{
+  "allowed_protocol_change": "review_complete false to true only",
+  "driver_sha256": "86a64eb9d5ff953b74148f8936c030555b53b664d3ef33b2ce98909003b3cf17",
+  "limitations": [
+    "Static source/control review, no Rust or model rerun",
+    "Remote input identities and cgroup absence are runtime admission checks, not a new remote scan",
+    "Leader reaping alone does not prove all descendants terminated"
+  ],
+  "new_cargo_native_model_solver_calls": 0,
+  "own_CPU_seconds_before_write": 0.031473007000000004,
+  "prior_static_attempt": {
+    "error": "AttributeError: hashlib.sha256256",
+    "exit_code": 1,
+    "failed_before_AST_output_creation": true,
+    "new_scientific_calls": 0,
+    "tool_chunk": "9e8ea4",
+    "tool_wall_seconds": 2.5509e-05
+  },
+  "protocol_for_review_sha256": "a49a2afbedec50719b45f87f998ea84aaafa1f6dcd5b64dc5dae989bc26b2dad",
+  "required_gates": [
+    "format",
+    "check-all-features",
+    "clippy-all-features",
+    "nextest-all-features",
+    "check-no-default-features",
+    "clippy-no-default-features",
+    "nextest-no-default-features",
+    "release-all-features-bins-examples"
+  ],
+  "resource": {
+    "KILL_reap_wait_seconds": 5,
+    "TERM_grace_seconds": 2,
+    "cpu_quota_percent": 200,
+    "inner_step_wait_threshold_seconds_sum": 21900,
+    "memory_max_bytes": 10737418240,
+    "nice": 10,
+    "no_entire_job_wall_exact_bound": true,
+    "outer_process_timeout_seconds": 25200
+  },
+  "review_scope": [
+    "All fixed eight argv; no stack or undeclared Rust flags",
+    "Exact preceding three-command success, durable terminal, source/core8/build env",
+    "Saved three spans and six raw emissions reparsed, no new force-warn",
+    "First nonzero gate stops and cannot pass; nextest retains internal no-fail-fast",
+    "PASS requires eight complete gates and original source/core8/retained binary unchanged",
+    "Create-only claim and no retry; MCP durable terminal still required"
+  ],
+  "review_status": "PASS",
+  "schema": "hepta.runtime.final-eight.root-delta-review.v1",
+  "source_AST_parses": 2,
+  "unchanged_existing_helpers": [
+    "need",
+    "digest",
+    "sync_dir",
+    "save",
+    "checked",
+    "verify_source",
+    "interrupted",
+    "run_step",
+    "audit_lints",
+    "group_absent"
+  ],
+  "wall_seconds_before_write": 0.03147078700203565
+}

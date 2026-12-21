@@ -1,3 +1,4 @@
+// Copyright 2026 Muvon Un Limited
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
 //! Exact sufficient stability of a saved six-action first-legal argmax.
@@ -6,7 +7,6 @@
 
 use anyhow::{bail, Result};
 use num_bigint::{BigInt, BigUint, Sign};
-use serde_json::{json, Value};
 
 const GAMMA_DENOMINATOR: u64 = (1_u64 << 53) - 100;
 const F64_TO_F32_UNIT_SHIFT: usize = 1074 - 149;
@@ -128,30 +128,6 @@ impl Screen {
 		Ok(Decision {
 			saved_action: winner as u8,
 			stable,
-		})
-	}
-
-	pub(super) fn receipt(&self) -> Value {
-		let words = |values: &[BigUint]| {
-			values
-				.iter()
-				.map(|value| value.to_str_radix(16))
-				.collect::<Vec<_>>()
-		};
-		json!({
-			"schema":"hepta.weight.saved-head-exact-stability.v1",
-			"gamma_numerator":"100", "gamma_denominator":GAMMA_DENOMINATOR.to_string(),
-			"norm_unit_binary_exponent":-149,
-			"difference_l1_units_hex":words(&self.difference_l1),
-			"parent_l1_units_hex":words(&self.parent_l1),
-			"candidate_l1_units_hex":words(&self.candidate_l1),
-			"error_numerator_units_hex":words(&self.error_numerators),
-			"error_denominator":GAMMA_DENOMINATOR.to_string(),
-			"strict_when_competitor_index_less_than_winner":true,
-			"fixed_terminal_error_is_zero":true,
-			"unchanged_editable_rows_keep_roundoff_reserve":true,
-			"old_error_bound_checked_here":false,
-			"hidden_recomputed":false, "quality_admission":false
 		})
 	}
 }

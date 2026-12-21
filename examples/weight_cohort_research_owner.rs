@@ -12,7 +12,7 @@ use tokio::io::AsyncReadExt;
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Request {
-	Patch { params: cohort::PatchParams },
+	Patch { params: Box<cohort::PatchParams> },
 	Subject { artifact_id: String },
 	Restore { params: cohort::RestoreCohortParams },
 }
@@ -33,7 +33,7 @@ async fn run() -> Result<Value> {
 	}
 	let request: Request = serde_json::from_slice(&input).context("typed cohort bridge request")?;
 	match request {
-		Request::Patch { params } => Ok(serde_json::from_str(&cohort::patch(params).await?)?),
+		Request::Patch { params } => Ok(serde_json::from_str(&cohort::patch(*params).await?)?),
 		Request::Subject { artifact_id } => Ok(serde_json::to_value(
 			cohort::evaluation_subject(&artifact_id).await?,
 		)?),

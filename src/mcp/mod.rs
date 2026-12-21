@@ -72,6 +72,12 @@ pub mod request_ctx;
 pub mod runtime;
 pub mod server;
 pub mod weight;
+// These two legacy owner style lints are retained to preserve its eight-file identity.
+#[expect(
+	clippy::large_enum_variant,
+	clippy::type_complexity,
+	reason = "Preserve the qualified legacy gzip owner source bytes and persistent artifact identity"
+)]
 pub mod weight_artifact;
 pub mod weight_bellman;
 pub mod weight_certificate;
