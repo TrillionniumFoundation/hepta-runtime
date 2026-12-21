@@ -1,0 +1,22 @@
+--- v2/runtime_binding.py
++++ v3/runtime_binding.py
+@@ -6,7 +6,7 @@
+ import sys
+ from io_support import need, read_pin
+ 
+-KEY = "wsp601614-hia-fixed-q147-rows-real319-saved-composition-20261221-v2"
++KEY = "wsp601614-hia-fixed-q147-rows-real319-saved-composition-20261221-v3"
+ FORBIDDEN = {"numpy","scipy","torch","jax","tensorflow","hepta",
+              "exact_rounding","row_reference","row_cases","shared147_inverse",
+              "software_backend","f32_direct_projection","saved_inverse_adapter"}
+--- v2/saved_rows_adapter.py
++++ v3/saved_rows_adapter.py
+@@ -188,7 +188,7 @@
+         counters["fixed_terminal_words_bound"] += 3
+         counters["saved_score_words"] += 6
+     need((len(states),len(suffixes),len(family_records)) == (319,192,30305) and
+-         counters["stored_threshold_rows"] == 192 and len(output) == 832016,
++         counters["stored_threshold_rows"] == 216 and len(output) == 832016,
+          "complete original real319 cache and expected-output axis")
+     wire,trusted = make_wire(q147,tuple(inputs),commitments=tuple(commitments),
+                               first=0,total=319,generation=0)

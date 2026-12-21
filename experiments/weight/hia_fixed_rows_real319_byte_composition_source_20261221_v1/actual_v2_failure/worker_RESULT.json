@@ -1,0 +1,99 @@
+{
+  "NDU_admission": false,
+  "automatic_retry": false,
+  "buffer_counts": null,
+  "completed_children_CPU_seconds": 0.0,
+  "counts": {
+    "Actor_calls": 0,
+    "DP_calls": 0,
+    "ELF_load_intents": 0,
+    "ELF_load_returns": 0,
+    "body_calls": 0,
+    "emit_calls": 0,
+    "history_intents": 1,
+    "history_returns": 1,
+    "libc_handle_acquisitions": 1,
+    "link_calls": 0,
+    "old18117_calls": 0,
+    "old36_calls": 0,
+    "old48_calls": 0,
+    "old9093_calls": 0,
+    "parse_calls": 0,
+    "reference_calls": 0,
+    "saved_decoder_intents": 1,
+    "saved_decoder_returns": 0,
+    "saved_join_intents": 0,
+    "saved_join_returns": 0,
+    "source_text_calls": 0,
+    "target_intents": 0,
+    "target_returns": 0,
+    "training_calls": 0,
+    "verify_calls": 0
+  },
+  "error": "ValueError('complete original real319 cache and expected-output axis')",
+  "evidence_before_terminal": {
+    "event_rows": 4,
+    "objects": {
+      "EVENTS.jsonl": {
+        "bytes": 443,
+        "sha256": "d97c46d05184dfca53744bddf1a4d5cf7d038408505e7fff9bddde053ea9ff38"
+      },
+      "HOST_PROFILE_BEFORE.json": {
+        "bytes": 412,
+        "sha256": "bd8fb17fd79e335068ae00f579618bee8a370301678958d4270ac913c30494f9"
+      },
+      "INPUT_BYTE_CHECK_BEFORE.json": {
+        "bytes": 40442,
+        "sha256": "abab05100335f28b919c548a6c29013caae13f10371db1bd4cbeb22262bb2e58"
+      },
+      "PROVENANCE.json": {
+        "bytes": 1638,
+        "sha256": "688563ee176cd048653ebb7961e76dce6db0476c0226a7325954a2e0cdb6be66"
+      },
+      "fixed_rows.so": {
+        "bytes": 38432,
+        "sha256": "02ef2d7c2bb244361ff5d1ca060723ac2fe43a78d6cdd960c19e8c8dbea28739"
+      }
+    },
+    "poisoned": [],
+    "total_actual_written": 81367
+  },
+  "fenv_counts": {
+    "fegetenv_intents": 1,
+    "fegetenv_returns": 1,
+    "fesetenv_intents": 0,
+    "fesetenv_returns": 0
+  },
+  "full_planner_native": false,
+  "historical_evidence_composition_only": true,
+  "live_MCP_supported": false,
+  "new_global_aggregation_native": false,
+  "new_midpoint_N_native_qualification": false,
+  "old_scientific_calls_reexecuted": 0,
+  "operation_times": {
+    "initial_full_input_SHA": {
+      "CPU_ns": 310843938,
+      "wall_ns": 310531398
+    },
+    "original_history_binding": {
+      "CPU_ns": 278440757,
+      "wall_ns": 280697799
+    },
+    "saved_STATE_byte_decode_and_serialization": {
+      "CPU_ns": 499218077,
+      "wall_ns": 503132594
+    }
+  },
+  "passed": false,
+  "pending": null,
+  "production_admission": false,
+  "protocol_sha256": "d00e154e14cac9b86b81a549d59a8a7b6e9698aaf8a46082a2238bc934c593d8",
+  "quality_admission": false,
+  "schema": "hepta.fixed-rows.real319.saved-composition-result.v1",
+  "scientific_key": "wsp601614-hia-fixed-q147-rows-real319-saved-composition-20261221-v2",
+  "target_time_scope": "observation envelope includes fenv setup/reads/restoration",
+  "traceback": "Traceback (most recent call last):\n  File \"/tmp/wsp601614-fixed-rows-real319-composition-preparation-20261221-v2/run_real319.py\", line 223, in <module>\n    result.update(main(p,ev,sys.argv[2]))\n                  ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/wsp601614-fixed-rows-real319-composition-preparation-20261221-v2/run_real319.py\", line 163, in main\n    saved=timed(\"saved_STATE_byte_decode_and_serialization\",bind_saved_rows,raw,commitments)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/wsp601614-fixed-rows-real319-composition-preparation-20261221-v2/run_real319.py\", line 39, in timed\n    return function(*args)\n           ^^^^^^^^^^^^^^^\n  File \"/tmp/wsp601614-fixed-rows-real319-composition-preparation-20261221-v2/saved_rows_adapter.py\", line 190, in bind_saved_rows\n    need((len(states),len(suffixes),len(family_records)) == (319,192,30305) and\n  File \"/tmp/wsp601614-fixed-rows-real319-composition-preparation-20261221-v2/row_codec.py\", line 9, in need\n    raise ValueError(message)\nValueError: complete original real319 cache and expected-output axis\n",
+  "worker_own_CPU_ns": 1154632296,
+  "worker_wall_ns": 1160050300,
+  "zero_measured_duration_means_below_clock_resolution": true
+}
