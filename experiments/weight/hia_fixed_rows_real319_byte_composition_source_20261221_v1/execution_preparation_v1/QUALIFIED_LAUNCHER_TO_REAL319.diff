@@ -1,0 +1,92 @@
+--- qualified_row36_v2/launch_once.py
++++ real319_v1/launch_once.py
+@@ -1,6 +1,6 @@
+-"""Create-only ordinary supervisor for one fixed36 build/functional qualification.
+-No retry, no old qualification, no deliberate failure or crash test. Descendant
+-cleanup exists only for the frozen resource envelope and is independently reported.
++"""Create-only normal supervisor for one new real319 constructor call.
++Old inverse/H26 outputs are read as immutable evidence, never reexecuted.
++The existing watchdog is only ordinary resource cleanup; no fault experiment.
+ """
+ from pathlib import Path
+ import ctypes
+@@ -17,14 +17,14 @@
+ sys.path.insert(0,str(ROOT))
+ sys.dont_write_bytecode=True
+ from io_support import need, read_file, read_pin, decode, digest, encoded
+-from closure_binding import KEY, check_inputs
++from runtime_binding import KEY, check_inputs
+ from process_supervision import sample_tree, kill_tree, rusage_dict
+-from saved_frame_check import check as saved_check
++from saved_actual_check import check as saved_check
+ 
+ START_CPU=time.process_time_ns()
+ START_WALL=time.monotonic()
+ CONTROL_WRITTEN=0
+-CONTROL_LIMIT=4<<20
++CONTROL_LIMIT=2<<20
+ 
+ 
+ def save(root,name,value,cap=262144):
+@@ -120,8 +120,11 @@
+         need(free.f_bavail*free.f_frsize>=64<<20 and
+              durable_free.f_bavail*durable_free.f_frsize>=1<<20,"unaltered output/claim free-space gates")
+         checked_before=check_inputs(p)
+-        need(len([x for x in p["inputs"] if x["role"]=="compiler"])==52,
+-             "unchanged compiler52 closure")
++        need(not any(x["role"]=="compiler" for x in p["inputs"]) and
++             p["source_call_caps"]=={"row_target":1,"inverse_target":0,"projection_target":0,
++                "reference":0,"compiler":0} and p["worker_output_cap"]==8<<20 and
++             p["entire_output_cap"]==16<<20,
++             "one row target, no compiler/old targets, fixed output envelopes")
+         request_raw=read_file(ROOT/"REQUEST_FROZEN.json",65536,private=True)
+         request=decode(request_raw)
+         argv=[p["host"]["timeout"],"--signal=KILL","70s",p["host"]["python"],"-I","-S","-B",
+@@ -151,7 +154,7 @@
+         resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+         stdout_fd=os.open(out/"worker.stdout",os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+         stderr_fd=os.open(out/"worker.stderr",os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+-        child_argv=[p["host"]["python"],"-I","-S","-B",str(ROOT/"qualify_rows.py"),
++        child_argv=[p["host"]["python"],"-I","-S","-B",str(ROOT/"run_real319.py"),
+                     str(ROOT/"PROTOCOL_FROZEN.json"),protocol_sha,str(out/"worker")]
+         environment={"PATH":"/usr/bin:/bin","LANG":"C","LC_ALL":"C",
+                      "PYTHONDONTWRITEBYTECODE":"1","TZ":"UTC"}
+@@ -255,7 +258,7 @@
+               "sampling_interval_seconds":.05,"stored_interval_seconds":1,
+               "cross_session_PPId_closure":True,"atomic_snapshot":False,
+               "unseen_short_lived_processes_only_in_wait4":True},262144)
+-        collection=collect_existing(out,(32<<20)-(2<<20))
++        collection=collect_existing(out,(16<<20)-(2<<20))
+         save(out,"ACTUAL_FILE_MANIFEST.json",collection,1<<20)
+     except BaseException as exc:
+         error=error or {"collection_error":repr(exc),"traceback":traceback.format_exc()}
+@@ -269,14 +272,14 @@
+                 acceptance and acceptance.get("passed") and immutable_after and
+                 collection.get("complete_readback") and cpu_total is not None and cpu_total<=45 and
+                 wall is not None and wall<=60 and not cleanup)
+-    result={"schema":"hepta.fixed-q147-rows.launch-result.fenv-window-v2","key":KEY,
++    result={"schema":"hepta.fixed-rows.real319.saved-composition-launch.v1","key":KEY,
+             "protocol_sha256":protocol_sha,"passed":passed,"forks":int(pid is not None),
+             "pid":pid,"raw_wait_status":status,
+             "child_returncode":None if status is None else os.waitstatus_to_exitcode(status),
+             "wait4_usage":None if child_usage is None else rusage_dict(child_usage),
+             "parent_elapsed_CPU_seconds":cpu_self,"aggregate_CPU_seconds":cpu_total,
+             "child_wall_seconds":wall,"launcher_wall_before_terminal_seconds":time.monotonic()-START_WALL,
+-            "worker_counters":None if worker is None else worker.get("counters"),
++            "worker_counters":None if worker is None else worker.get("counts"),
+             "worker_pending":None if worker is None else worker.get("pending"),
+             "immutable_after":immutable_after,"error":error,"stop_reason":stop_reason,
+             "cleanup_actions":cleanup,"automatic_retry":False,
+@@ -287,9 +290,11 @@
+             "full_collection":collection.get("complete_readback",False),
+             "resource_scope":{"CPU":"45 soft/46 hard per process; sampled parent+descendants<=45 and final parent+wait4<=45",
+               "AS":"1GiB per process; no aggregate cgroup assertion",
+-              "FSIZE":"child4MiB, parent32MiB; worker total24MiB, entire retained output32MiB",
++              "FSIZE":"child4MiB, parent32MiB; worker total8MiB, entire retained output16MiB",
+               "wall":"child ordinary55s alarm; parent60s watchdog; outer70s timeout; after-only collection included in observed launcher wall",
+               "linker":"zero linker/compiler calls; retained original ELF only"},
++            "historical_evidence_composition_only":True,
++            "old_native_calls_reexecuted":0,
+             "full_planner_qualified":False,"live_MCP_supported":False,"quality_admission":False,
+             "production_admission":False}
+     try:
