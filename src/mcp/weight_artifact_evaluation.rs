@@ -7,6 +7,23 @@
 
 use super::*;
 
+/// Read a retained artifact from the installed owner; no caller-selected path.
+#[derive(Clone, Debug, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SubjectParams {
+	pub artifact_id: String,
+}
+
+/// Bounded MCP projection through the same complete readback path.
+pub async fn complete_subject_json(params: SubjectParams) -> Result<String> {
+	let subject = complete_subject(&params.artifact_id).await?;
+	let result = serde_json::to_string(&subject)?;
+	if result.len() > crate::utils::truncation::MAX_RESULT_BYTES {
+		bail!("complete cohort subject exceeds the MCP result limit");
+	}
+	Ok(result)
+}
+
 #[derive(Clone, Debug, Serialize)]
 pub struct CompleteElement {
 	pub index: u64,

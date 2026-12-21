@@ -305,6 +305,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"weight_artifact_restore",
 	"weight_cohort_patch",
 	"weight_cohort_restore",
+	"weight_cohort_complete_subject",
 	"weight_cohort_reachability",
 	"weight_cohort_saved_head_trial",
 	"weight_cohort_q147_kkt_verify",
@@ -2871,6 +2872,25 @@ impl OctofsServer {
 	) -> Result<String, String> {
 		// The retained cohort owner task holds admission through actual publication.
 		weight_artifact::cohort::restore(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Read Complete Native Weight Cohort",
+		annotations(
+			read_only_hint = true,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Read one retained research cohort from the configured owner by exact artifact ID. Verify the complete unique member set against native tensor descriptors, retained target bytes and the streaming inverse source digest. Returns all edited tensor names, shapes, indices and original context commitments without weight words. Preserves the original v1 subject inside a complete-member schema. The existing 64 MiB evaluation cap applies. No patch, restore transaction, model forward, training, behavior admission or production activation."
+	)]
+	async fn weight_cohort_complete_subject(
+		&self,
+		Parameters(params): Parameters<weight_artifact::cohort::evaluation::SubjectParams>,
+	) -> Result<String, String> {
+		weight_artifact::cohort::evaluation::complete_subject_json(params)
 			.await
 			.map_err(|error| error.to_string())
 	}
