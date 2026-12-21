@@ -1,0 +1,24 @@
+--- v1/runtime_binding.py
++++ v2/runtime_binding.py
+@@ -6,7 +6,7 @@
+ import sys
+ from io_support import need, read_pin
+ 
+-KEY = "wsp601614-hia-fixed-q147-rows-real319-saved-composition-20261221-v1"
++KEY = "wsp601614-hia-fixed-q147-rows-real319-saved-composition-20261221-v2"
+ FORBIDDEN = {"numpy","scipy","torch","jax","tensorflow","hepta",
+              "exact_rounding","row_reference","row_cases","shared147_inverse",
+              "software_backend","f32_direct_projection","saved_inverse_adapter"}
+--- v1/saved_rows_adapter.py
++++ v2/saved_rows_adapter.py
+@@ -64,8 +64,8 @@
+     need(len(families) == 147 and all(r["coordinate"] == i for i,r in enumerate(families)),
+          "all147 original axes")
+     active = tuple(i for i,r in enumerate(families) if r["original_rank_interval"] is not None)
+-    need(len(active) == ACTIVE and all(any(c//49 == row for c in active) for row in range(3)),
+-         "95 original nonempty families cover the three rows")
++    need(len(active) == ACTIVE and active == tuple(c for c in range(98) if c not in (25,29,78)),
++         "exact original95 active coordinates; row counts47,48,0")
+     need(index["schema"] == "hepta.shared147.fixed-size-state-pages.v1"
+          and index["complete_full_state_axis"] is True and
+          index["completed_state_records"] == index["full_state_count"] == STATES and
