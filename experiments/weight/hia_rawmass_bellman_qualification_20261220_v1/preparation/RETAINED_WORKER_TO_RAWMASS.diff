@@ -1,0 +1,361 @@
+--- qualified/qualify_secant.py
++++ new/qualify_rawmass.py
+@@ -1,4 +1,4 @@
+-"""One closed 32-case native integer DAG pair qualification; synthetic values only."""
++"""One closed 36-case exact raw-mass Bellman potential gate; synthetic values only."""
+ from pathlib import Path
+ import ctypes, datetime, hashlib, json, mmap, os, platform, resource, stat, struct, sys, time, traceback
+ START=time.monotonic()
+@@ -9,10 +9,9 @@
+  raise RuntimeError("retained I/O source identity before import")
+ sys.path.insert(0,str(ROOT))
+ from io_support import PREFIX,SUFFIX,canonical,need,parse,pin_read,sha,stable_read,write_new
+-KEY="wsp601614-finite-dag-secants-functional32-20261220-v1"
+-TARGET="hia_finite_dag_secant_pair_v1"
+-SCALAR="secant_compare_f64_bits"
+-PUBLIC_EXPORTS=tuple(sorted((TARGET,SCALAR)))
++KEY="wsp601614-rawmass-bellman-functional36-20261220-v1"
++TARGET="hia_bellman_rawmass_f64_potential_v1"
++PUBLIC_EXPORTS=(TARGET,)
+ EXPORT_BOUND=1<<20
+ HOSTILE_MXCSR=0xffe5
+ OUT=None
+@@ -28,7 +27,7 @@
+ STAGES={}
+ COUNTERS={
+  "top_level_emit_calls":0,"target_ELF_load_intents":0,"target_ELF_loads_returned":0,
+- "target_call_intents":0,"target_calls_returned":0,"pair_pass_returns":0,
++ "target_call_intents":0,"target_calls_returned":0,"condition_pass_returns":0,
+  "mathematical_rejection_returns":0,"pre_store_refusal_returns":0,
+  "scalar_helper_external_calls":0,"fegetenv_call_intents":0,"fegetenv_calls_returned":0,
+  "fesetenv_call_intents":0,"fesetenv_calls_returned":0,"hostile_MXCSR_installations":0,
+@@ -70,7 +69,7 @@
+       "before_unique_compile_wrapper","before_unique_ELF_load","before_target_call","after_target_call"}:
+    need(PROTOCOL is not None,"protocol before persistent event")
+    durable=Path(PROTOCOL["durable_claim_root"])
+-   need(durable==ROOT.parent/"secant_execution_claim_v1","fixed independent claim path")
++   need(durable==ROOT.parent/"rawmass_execution_claim_v1","fixed independent claim path")
+    append_exact(durable/"WORKER_INTENTS_AND_RETURNS.jsonl",raw,524288)
+  except BaseException:
+   LOG_FAILED=True
+@@ -86,7 +85,7 @@
+  for item in p["compiler_files"]:pin_read(compiler,item)
+  for item in p["bound_files"]:bound_read(item)
+  source_binding=parse(bound_read(p["source_only_protocol"]))
+- need(source_binding["schema"]=="hepta.finite-dag-secants.source-binding.v1","source binding schema")
++ need(source_binding["schema"]=="hepta.rawmass-bellman.source-binding.v1","source binding schema")
+  need(source_binding["all_source_files"]==p["source_files"],"complete immutable source directory")
+  need(source_binding["retained_compiler_implementation_sha256"]==p["compiler_implementation_sha256"],
+       "retained compiler binding")
+@@ -101,7 +100,7 @@
+   path=str(Path(module.__file__).resolve())
+   need(path in allowed,"closed imported implementation "+name)
+   if name in source_modules:
+-   need(name in {"secant_layout","secant_codec","secant_reference","secant_cases"},
++   need(name in {"rawmass_layout","rawmass_codec","rawmass_reference","rawmass_cases"},
+         "generators and old arithmetic helpers are not Python evaluation entrypoints")
+   item=allowed[path];raw=stable_read(path,item["bytes"])
+   need((len(raw),sha(raw))==(item["bytes"],item["sha256"]),"loaded source bytes "+name)
+@@ -121,7 +120,7 @@
+  need(str(Path(sys.executable).resolve())==p["host_files"]["python"]["path"],"frozen Python")
+  need(str(ROOT)==p["preparation_root"] and p["execution_key"]==KEY,"one preparation and key")
+  need(str(OUT)==str(Path(p["execution_root"])/"worker"),"one worker output")
+- need(len(p["source_files"])==16 and len(p["compiler_files"])==52,"16 complete sources and52 compiler files")
++ need(len(p["source_files"])==14 and len(p["compiler_files"])==52,"14 complete sources and52 compiler files")
+  need(sys.getprofile() is None,"no global per-event profiler")
+  for item in p["host_files"].values():bound_read(item,32<<20)
+  return check_closure(p)
+@@ -140,19 +139,19 @@
+  setattr(module,function,wrapper);ENTRY_BINDINGS.append((module,function,wrapper))
+  return wrapper
+ def install_counters(p):
+- import secant_cases,secant_reference
++ import rawmass_cases,rawmass_reference
+  import hepta.hia_agent_assembly as assembly
+  import hepta.hia_program_native as native
+  for module,function,label,cap in (
+-  (secant_cases,"cases","fixture.cases",1),
+-  (secant_reference,"reference","reference.pair",32),
+-  (secant_reference,"validate","reference.preflight",32),
++  (rawmass_cases,"cases","fixture.cases",1),
++  (rawmass_reference,"evaluate","reference.row_condition",36),
++  (rawmass_reference,"validate","reference.preflight",36),
+   (assembly,"assemble_program","compiler.assembly",1),
+   (native,"emit_program_machine","compiler.emit_total",2),
+   (native,"compile_program_machine","compiler.compile_wrapper",1)):
+   counted(module,function,label,cap)
+  need(ENTRY_CAPS==p["source_entry_caps"],"frozen explicit entry counters")
+- return secant_cases,secant_reference,assembly,native
++ return rawmass_cases,rawmass_reference,assembly,native
+ def check_counters(complete=False):
+  need(all(getattr(m,f) is w for m,f,w in ENTRY_BINDINGS),"entry wrappers remain installed")
+  need(sys.getprofile() is None,"entry wrappers do not install per-event profiling")
+@@ -174,18 +173,18 @@
+   self.protect_fn=self.handle.mprotect
+   self.protect_fn.argtypes=[ctypes.c_void_p,ctypes.c_size_t,ctypes.c_int];self.protect_fn.restype=ctypes.c_int
+  def get(self):
+-  need(COUNTERS["fegetenv_call_intents"]<97,"97 fenv reads")
++  need(COUNTERS["fegetenv_call_intents"]<109,"109 fenv reads")
+   a=(ctypes.c_ubyte*32)();COUNTERS["fegetenv_call_intents"]+=1
+   rc=self.get_fn(ctypes.addressof(a));COUNTERS["fegetenv_calls_returned"]+=1
+   need(rc==0,"fegetenv succeeded");raw=bytes(a)
+   return raw,struct.unpack_from("<I",raw,28)[0]
+  def set(self,raw):
+-  need(len(raw)==32 and COUNTERS["fesetenv_call_intents"]<33,"33 fenv installations/restorations")
++  need(len(raw)==32 and COUNTERS["fesetenv_call_intents"]<37,"37 fenv installations/restorations")
+   a=(ctypes.c_ubyte*32).from_buffer_copy(raw);COUNTERS["fesetenv_call_intents"]+=1
+   rc=self.set_fn(ctypes.addressof(a));COUNTERS["fesetenv_calls_returned"]+=1
+   need(rc==0,"fesetenv succeeded")
+  def readonly(self,pointer,extent):
+-  need(COUNTERS["mprotect_readonly_intents"]<64,"64 readonly input mappings")
++  need(COUNTERS["mprotect_readonly_intents"]<72,"72 readonly input mappings")
+   COUNTERS["mprotect_readonly_intents"]+=1
+   rc=self.protect_fn(pointer,extent,mmap.PROT_READ)
+   COUNTERS["mprotect_readonly_returned"]+=1
+@@ -195,7 +194,7 @@
+  def __init__(self,payload,host,readonly):
+   self.size=len(payload);self.before=PREFIX+payload+SUFFIX
+   pagesize=os.sysconf("SC_PAGE_SIZE");self.extent=((len(self.before)+pagesize-1)//pagesize)*pagesize
+-  need(COUNTERS["anonymous_mappings"]<96,"96 fixed input/output mappings")
++  need(COUNTERS["anonymous_mappings"]<108,"108 fixed input/output mappings")
+   self.mapping=mmap.mmap(-1,self.extent,flags=mmap.MAP_PRIVATE|mmap.MAP_ANONYMOUS,prot=mmap.PROT_READ|mmap.PROT_WRITE)
+   COUNTERS["anonymous_mappings"]+=1
+   self.mapping[:len(self.before)]=self.before
+@@ -212,25 +211,25 @@
+ 
+ def prepare_case(p,ordinal,raw_case,reference_module):
+  name=p["case_names"][ordinal]
+- need(set(raw_case)=={"name","wire","expected","output_bytes","expected_status","expected_pair_pass"},
++ need(set(raw_case)=={"name","wire","expected","out_len","expected_code","expected_all_pass"},
+       "closed fixture fields")
+  need(raw_case["name"]==name,"fixed case order")
+- need(raw_case["expected_status"]==p["expected_core_returns"][name]
+-      and raw_case["expected_pair_pass"]==p["expected_pair_pass"][name],"frozen semantic class")
+- length=raw_case["output_bytes"]
+- need(type(length) is int and 0<length<=428304,"fixed output range")
++ need(raw_case["expected_code"]==p["expected_core_returns"][name]
++      and raw_case["expected_all_pass"]==p["expected_all_pass"][name],"frozen semantic class")
++ length=raw_case["out_len"]
++ need(type(length) is int and 0<length<=887136,"fixed output range")
+  item={"ordinal":ordinal,"name":name,"entry":TARGET,"output_bytes":length,
+-       "expected_return":raw_case["expected_status"],"expected_pair_pass":raw_case["expected_pair_pass"],
+-       "hostile_MXCSR":name=="positive_min_subnormal","pre_store_refusal":raw_case["expected_status"]!=0,
++       "expected_return":raw_case["expected_code"],"expected_all_pass":raw_case["expected_all_pass"],
++       "hostile_MXCSR":name=="minimum_product_grid_bit","pre_store_refusal":raw_case["expected_code"]!=0,
+        "inputs":[]}
+  for label,raw in (("wire",raw_case["wire"]),("trusted_header",raw_case["expected"])):
+-  need(type(raw) is bytes and 0<len(raw)<=917888,"bounded immutable fixture")
++  need(type(raw) is bytes and 0<len(raw)<=491904,"bounded immutable fixture")
+   item["inputs"].append({"label":label,**save_bytes("fixtures/%02d.%s"%(ordinal,label),raw)})
+- need(COUNTERS["reference_intents"]<32,"32 fixed independent references")
++ need(COUNTERS["reference_intents"]<36,"36 fixed independent references")
+  log({"phase":"before_case_reference","ordinal":ordinal,"name":name,"inputs":item["inputs"],
+       "next_reference_intent_number":COUNTERS["reference_intents"]+1})
+  before=timing();COUNTERS["reference_intents"]+=1
+- status,expected=reference_module.reference(raw_case["wire"],raw_case["expected"],length)
++ status,expected=reference_module.evaluate(raw_case["wire"],raw_case["expected"],length)
+  COUNTERS["reference_returns"]+=1
+  item["independent_reference_cost"]=timing_delta(before)
+  need(status==item["expected_return"],"reference status agrees with fixed case")
+@@ -239,9 +238,10 @@
+   expected=b"\xa5"*length
+  else:
+   need(type(expected) is bytes and len(expected)==length,"complete independent output")
+-  need(struct.unpack_from("<Q",expected,80)[0]==int(item["expected_pair_pass"]),
+-       "fixed mathematical expected outcome")
+-  need(expected[96:120]==bytes(24),"reference never grants provenance NDU or production")
++  need((struct.unpack_from("<Q",expected,56)[0]==0)==item["expected_all_pass"],
++       "fixed all-row lower/upper condition")
++  need(struct.unpack_from("<Q",expected,96)[0]==1,"complete independent row pass")
++  need(expected[104:136]==bytes(32),"reference never grants source full-DAG NDU or production")
+  item["expected_output"]=save_bytes("fixtures/%02d.expected_output"%ordinal,expected)
+  check_counters()
+  return item
+@@ -255,7 +255,7 @@
+   ranges=[(g.base,g.base+g.extent) for g in guarded+[output]]
+   need(all(a1<=b0 or b1<=a0 for i,(a0,a1) in enumerate(ranges) for b0,b1 in ranges[i+1:]),
+        "three independent mmap ranges")
+-  need(COUNTERS["target_call_intents"]<32,"32 fixed native target calls")
++  need(COUNTERS["target_call_intents"]<36,"36 fixed native target calls")
+   argv=[]
+   for g in guarded:argv.extend((g.pointer,g.size))
+   argv.extend((output.pointer,output.size))
+@@ -292,7 +292,7 @@
+   untouched=(output.all()==output.before) if case["pre_store_refusal"] else None
+   report={"ordinal":case["ordinal"],"name":case["name"],"entry":TARGET,
+     "full_u64_return":status,"ABI_status_high32":status>>32,"Core_status_low32":status&0xffffffff,
+-    "expected_full_u64_return":case["expected_return"],"expected_pair_pass":case["expected_pair_pass"],
++    "expected_full_u64_return":case["expected_return"],"expected_all_pass":case["expected_all_pass"],
+     "inputs_physically_readonly":True,"readonly_inputs_unchanged":readonly,"canaries_unchanged":canaries,
+     "original_mxcsr":original_mxcsr,"mxcsr_before_target":before_mxcsr,"mxcsr_after_target":after_mxcsr,
+     "mxcsr_restored":restored_mxcsr,"hostile_MXCSR_case":case["hostile_MXCSR"],
+@@ -308,16 +308,16 @@
+     and equal and (untouched is not False) and report["mxcsr_preserved_and_original_restored"])
+   if status==0:
+    h=struct.unpack_from("<32Q",raw)
+-   report["pair_summary"]={
+-    "nodes_processed":h[4],"edges_processed":h[5],"negative_forcing":h[6],"bad_secants":h[7],
+-    "delta_consistency_failures":h[8],"strict_root_failures":h[9],"pair_passed":h[10],
+-    "roots_seen":h[11],"source_qualified":h[12],"NDU_admitted":h[13],"production":h[14],
+-    "first_failure_node":h[16],"first_failure_edge":h[17],"zero_denominator_edges":h[18],
+-    "signed_zero_changed_child_edges":h[19],"positive_forcing":h[20],"positive_secants":h[21],
+-    "strict_roots":h[22],"strict_roots_passed":h[23]}
++   report["bellman_summary"]={
++    "states":h[2],"edges":h[3],"direction":h[4],"attempted_rows":h[5],"completed_rows":h[6],
++    "mathematically_refused_rows":h[7],"first_refused_row":h[8],"negative_numerators":h[9],
++    "positive_numerators":h[10],"zero_numerators":h[11],"DONE":h[12],
++    "source_qualified":h[13],"whole_DAG_qualified":h[14],"NDU_admitted":h[15],"production":h[16],
++    "grid_shift":h[17],"magnitude_limbs":h[18],
++    "residual_scale":"continuation numerator/2^2148=M*(T(W)-W); terminal=reward-W"}
+   if report["passed"]:
+    counter=("pre_store_refusal_returns" if status else
+-            "pair_pass_returns" if case["expected_pair_pass"] else "mathematical_rejection_returns")
++            "condition_pass_returns" if case["expected_all_pass"] else "mathematical_rejection_returns")
+    COUNTERS[counter]+=1
+   log({"phase":"after_target_call","result":report,"counters":dict(COUNTERS)})
+   return report,raw
+@@ -338,16 +338,17 @@
+  need(claim["execution_key"]==KEY and claim["expected_protocol_sha256"]==sha(protocol_raw),
+       "create-only parent claim before work")
+  sys.path.insert(0,p["source_root"]);sys.path.insert(0,p["compiler_root"])
+- import secant_layout
+- need(secant_layout.EXPORT==TARGET and secant_layout.EXPORT_BOUND==EXPORT_BOUND,
++ import rawmass_layout
++ need(rawmass_layout.EXPORT==TARGET and rawmass_layout.EXPORT_BOUND==EXPORT_BOUND,
+       "exact source target and borrowed cap")
+- need((secant_layout.MAX_STATES,secant_layout.MAX_EDGES,secant_layout.MAX_INPUT_BYTES,
+-       secant_layout.MAX_OUTPUT_BYTES,secant_layout.MAG_LIMBS)==(4096,16384,917888,428304,34),
+-      "fixed exact-integer graph ABI")
++ need((rawmass_layout.MAX_N,rawmass_layout.MAX_EDGES,rawmass_layout.MAX_DEGREE,
++       rawmass_layout.MAG_LIMBS,rawmass_layout.NODE_BYTES,rawmass_layout.EDGE_BYTES,
++       rawmass_layout.OUTPUT_NODE_BYTES,rawmass_layout.WORKSPACE_BYTES)==(1536,16384,64,66,64,24,576,2144),
++      "fixed raw-mass graph and complete-output ABI")
+  cases_module,reference_module,assembly,native=install_counters(p)
+  imports_before=check_closure(p)
+  source=pin_read(Path(p["source_root"]),p["generated_source"],131072)
+- need(source.startswith(b"hia-asm.v1 hepta.hia.program.v9 finite_dag_f64_pair_v1\n"),
++ need(source.startswith(b"hia-asm.v1 hepta.hia.program.v9 rawmass_f64_bellman_potential_v1\n"),
+       "frozen integer HIA schema")
+  need(p["all_ELF_public_exports"]==list(PUBLIC_EXPORTS),"complete predicted ELF export set")
+  build_start=timing()
+@@ -356,15 +357,15 @@
+  program=assembly.assemble_program(source)
+  COUNTERS["top_level_emit_calls"]+=1
+  machine=native.emit_program_machine(program,foreign_buffer_exports=((TARGET,EXPORT_BOUND),))
+- need(tuple(sorted(machine.exports))==PUBLIC_EXPORTS,"one target wrapper and one uninvoked scalar helper")
++ need(tuple(sorted(machine.exports))==PUBLIC_EXPORTS,"one target wrapper and no other public exports")
+  need(machine.implementation_sha256==p["compiler_implementation_sha256"],"unchanged compiler implementation")
+  need(len(machine.object_bytes)<=1<<20 and len(machine.text_bytes)<=1<<20,"new object and code bound")
+  emission=save("EMISSION_RECEIPT.json",{
+-  "exports":list(machine.exports),"target_entry":TARGET,"uninvoked_scalar_export":SCALAR,
++  "exports":list(machine.exports),"target_entry":TARGET,"uninvoked_scalar_exports":[],
+   "implementation_sha256":machine.implementation_sha256,"source_sha256":sha(source),
+   "object_bytes":len(machine.object_bytes),"machine_text_bytes":len(machine.text_bytes),
+   "source_function_entries":dict(ENTRY_COUNTS)})
+- library=OUT/"finite_dag_secant.so";commands=[]
++ library=OUT/"rawmass_bellman.so";commands=[]
+  try:
+   log({"phase":"before_unique_compile_wrapper","entries":dict(ENTRY_COUNTS)})
+   build=native.compile_program_machine(machine,program=program,output=library,
+@@ -386,17 +387,18 @@
+       "only retained byte imports, no value or rational callback")
+  check_closure(p);check_counters()
+  elf=stable_read(library,2<<20);kernel_sha=sha(elf);reserve(elf)
+- profile=save("FINITE_DAG_SECANT_RESEARCH_PROFILE.json",{
+-  "schema":"hepta.finite-dag-secants.native-profile.research.v1",
++ profile=save("RAWMASS_BELLMAN_RESEARCH_PROFILE.json",{
++  "schema":"hepta.rawmass-bellman.native-profile.research.v1",
+   "kernel_sha256":kernel_sha,"kernel_bytes":len(elf),"source_sha256":sha(source),
+   "compiler_implementation_sha256":p["compiler_implementation_sha256"],"protocol_sha256":sha(protocol_raw),
+   "target_entrypoint":TARGET,"actual_public_exports":list(PUBLIC_EXPORTS),"external_helper_invocations":0,
+   "physical_target_return":"u64 upper32 borrowed-buffer wrapper status; lower32 Core u32",
+-  "numeric_mode":"F64_PAIR_DOMINANCE","grid_exponent":-1074,
+-  "magnitude_limbs":34,"magnitude_bits":2176,"separate_sign":True,
+-  "maximum_states":4096,"maximum_edges":16384,"borrowed_buffer_cap":EXPORT_BOUND,
+-  "arithmetic":"integer decode, signed sums and sign-only secants; no multiplication or ratio",
+-  "arbitrary_rational_inputs_supported":False,"root_count_zero_is_legal":True,
++  "numeric_mode":"RAW_MASS_F64_POTENTIAL","grid_exponent":-2148,
++  "magnitude_limbs":66,"magnitude_bits":4224,"separate_sign":True,
++  "maximum_states":1536,"maximum_edges":16384,"maximum_degree":64,"borrowed_buffer_cap":EXPORT_BOUND,
++  "arithmetic":"exact 53x53 product, shifted signed66-limb sum; raw normalization cancelled without FP",
++  "directions":["lower","upper"],"normalized_residual_reported":False,
++  "arbitrary_rational_inputs_supported":False,"protected_fraction_floor_implemented":False,
+   "source_provenance_admission":False,"actual_checkpoint_qualification":False,
+   "NDU_quality_admission":False,"production_eligible":False})
+  log({"phase":"before_unique_ELF_load","kernel_sha256":kernel_sha,"counters":dict(COUNTERS)})
+@@ -408,16 +410,16 @@
+  function.restype=ctypes.c_uint64
+  host=HostFunctions()
+  (OUT/"fixtures").mkdir(mode=0o700);(OUT/"native_outputs").mkdir(mode=0o700)
+- log({"phase":"before_fixture_matrix","fixed_case_count":32,"fixture_matrix_intent_next":1})
++ log({"phase":"before_fixture_matrix","fixed_case_count":36,"fixture_matrix_intent_next":1})
+  fixture_start=timing();COUNTERS["fixture_matrix_intents"]+=1
+  raw_cases=cases_module.cases();COUNTERS["fixture_matrix_returns"]+=1
+  STAGES["synthetic_fixture_matrix"]=timing_delta(fixture_start)
+- need(type(raw_cases) is list and len(raw_cases)==32,"one closed32 fixture matrix")
++ need(type(raw_cases) is list and len(raw_cases)==36,"one closed36 fixture matrix")
+  need([c["name"] for c in raw_cases]==p["case_names"],"actual fixed case names")
+- need(sum(c["expected_status"]==0 and c["expected_pair_pass"] is True for c in raw_cases)==11
+-      and sum(c["expected_status"]==0 and c["expected_pair_pass"] is False for c in raw_cases)==7
+-      and sum(c["expected_status"]!=0 for c in raw_cases)==14,"11/7/14 closed classes")
+- need(sum(len(c["wire"])+len(c["expected"])+2*c["output_bytes"] for c in raw_cases)<=1962864,
++ need(sum(c["expected_code"]==0 and c["expected_all_pass"] is True for c in raw_cases)==15
++      and sum(c["expected_code"]==0 and c["expected_all_pass"] is False for c in raw_cases)==5
++      and sum(c["expected_code"]!=0 for c in raw_cases)==16,"15/5/16 closed classes")
++ need(sum(len(c["wire"])+len(c["expected"])+2*c["out_len"] for c in raw_cases)<=2621440,
+       "complete raw I/O evidence bound")
+  reports=[];fixtures=[];cases_start=timing()
+  try:
+@@ -431,16 +433,16 @@
+   fixture_manifest=save("FIXTURE_MANIFEST.json",{
+     "cases":fixtures,"scope":"fixed synthetic finite-F64 graph cases; no model data",
+     "source_function_entries":dict(ENTRY_COUNTS),"source_function_returns":dict(ENTRY_RETURNS)})
+- need(COUNTERS["target_call_intents"]==COUNTERS["target_calls_returned"]==32,"32 actual target returns")
++ need(COUNTERS["target_call_intents"]==COUNTERS["target_calls_returned"]==36,"36 actual target returns")
+  need(COUNTERS["fixture_matrix_intents"]==COUNTERS["fixture_matrix_returns"]==1
+-      and COUNTERS["reference_intents"]==COUNTERS["reference_returns"]==32,"one matrix and32 references")
+- need(COUNTERS["pair_pass_returns"]==11 and COUNTERS["mathematical_rejection_returns"]==7
+-      and COUNTERS["pre_store_refusal_returns"]==14,"all semantic and refusal classes")
+- need(COUNTERS["fegetenv_call_intents"]==COUNTERS["fegetenv_calls_returned"]==97,"97 actual fenv reads")
+- need(COUNTERS["fesetenv_call_intents"]==COUNTERS["fesetenv_calls_returned"]==33,"33 actual fenv sets")
+- need(COUNTERS["mprotect_readonly_intents"]==COUNTERS["mprotect_readonly_returned"]==64,"64 readonly mappings")
+- need(COUNTERS["anonymous_mappings"]==96 and COUNTERS["hostile_MXCSR_installations"]==1,
+-      "96 mappings and one hostile initial environment")
++      and COUNTERS["reference_intents"]==COUNTERS["reference_returns"]==36,"one matrix and36 references")
++ need(COUNTERS["condition_pass_returns"]==15 and COUNTERS["mathematical_rejection_returns"]==5
++      and COUNTERS["pre_store_refusal_returns"]==16,"all semantic and refusal classes")
++ need(COUNTERS["fegetenv_call_intents"]==COUNTERS["fegetenv_calls_returned"]==109,"109 actual fenv reads")
++ need(COUNTERS["fesetenv_call_intents"]==COUNTERS["fesetenv_calls_returned"]==37,"37 actual fenv sets")
++ need(COUNTERS["mprotect_readonly_intents"]==COUNTERS["mprotect_readonly_returned"]==72,"72 readonly mappings")
++ need(COUNTERS["anonymous_mappings"]==108 and COUNTERS["hostile_MXCSR_installations"]==1,
++      "108 mappings and one hostile initial environment")
+  need(COUNTERS["scalar_helper_external_calls"]==0,"no scalar helper external invocation")
+  check_counters(complete=True)
+  need(sha(stable_read(library,2<<20))==kernel_sha,"executed ELF unchanged")
+@@ -452,14 +454,14 @@
+  STAGES["independent_reference_totals"]={
+   k:sum(c["independent_reference_cost"][k] for c in fixtures)
+   for k in ("wall_seconds","own_CPU_seconds","reaped_children_CPU_seconds")}
+- return {"schema":"hepta.finite-dag-secants.functional-result.v1","passed":True,"execution_key":KEY,
++ return {"schema":"hepta.rawmass-bellman.functional-result.v1","passed":True,"execution_key":KEY,
+   "protocol_sha256":sha(protocol_raw),"kernel_sha256":kernel_sha,"kernel_bytes":len(elf),
+   "profile":profile,"fixture_manifest":fixture_manifest,"emission":emission,"build":build_pin,
+-  "calls":calls,"source_checks":imports,"pair_passes":11,"mathematical_rejections":7,"preflight_refusals":14,
++  "calls":calls,"source_checks":imports,"condition_passes":15,"mathematical_rejections":5,"preflight_refusals":16,
+   "complete_input_output_canary_checks":True,"reference_scope":"independent Python unbounded integers",
+   "original_177_Fraction_values_qualified":False,"actual_checkpoint_or_model_qualification":False,
+   "source_provenance_admission":False,"NDU_quality_admission":False,"production_admission":False,
+-  "scope":"fixed synthetic F64_PAIR_DOMINANCE computation only"}
++  "scope":"fixed synthetic original-raw-mass/F64-potential row arithmetic only"}
+ 
+ def output_inventory():
+  rows=[];total=0
+@@ -484,7 +486,7 @@
+     "pid":os.getpid(),"ppid":os.getppid(),"argv":sys.argv,"start_monotonic":START})
+   result=main(PROTOCOL,raw);code=0
+  except BaseException as error:
+-  result={"schema":"hepta.finite-dag-secants.functional-result.v1","passed":False,"error":repr(error),
++  result={"schema":"hepta.rawmass-bellman.functional-result.v1","passed":False,"error":repr(error),
+     "traceback":traceback.format_exc(),"protocol_sha256":protocol_sha256,
+     "NDU_quality_admission":False,"production_admission":False,"automatic_retry":False}
+  if PROTOCOL is not None:
