@@ -1,0 +1,70 @@
+{
+  "schema": "wsp.price.saved-logit-centering.protocol.v1",
+  "event_key": "wsp4e1f-price-saved-logit-centering-20261221-v1",
+  "status": "FROZEN_ONCE",
+  "scope": "Two fixed decoding proposals from saved PRICE logits; raw/prior comparators and old32 token structure. Exposed historical data, no weight, ACT, encoder or model execution.",
+  "source_sha256": "ef1327e16d2e55b89d535082a6c1e880b3e7d62aface95974e36af36ddf818da",
+  "python": {
+    "path": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12",
+    "bytes": 13363368,
+    "sha256": "ffa91f4fb142089dcfe1b2b874ce8641ef1a6f55c2505b8a81ca687ed7b8e796",
+    "version": "3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]"
+  },
+  "formulas": {
+    "mu": "fsum(old32 s_ij)/32",
+    "pi": "(old32 count_j+1)/39",
+    "raw_saved_logits": "softmax(s)",
+    "old32_laplace_prior": "softmax(log(pi))",
+    "centered_uniform": "softmax(s-mu)",
+    "centered_old32_prior": "softmax(s-mu+log(pi))"
+  },
+  "fit": "Only old32 means and label counts. No other480 data enters any fit or selection.",
+  "arithmetic": "LE-F32 logits lifted to binary64. Stable softmax with Python libm and fsum; natural-log CE; Brier sum over7 classes; first-index argmax. No ROCm F32 or cross-platform bit identity claim.",
+  "fixed": {
+    "temperature": 1,
+    "Laplace_pseudocount": 1,
+    "searches": 0,
+    "seeds": null
+  },
+  "counts": {
+    "rows": 512,
+    "old32": 32,
+    "other480": 480,
+    "new_arms": 2,
+    "comparators": 2,
+    "softmax_rows": 2048,
+    "token_sequences": 32,
+    "models": 0,
+    "gradients": 0,
+    "RNG": 0
+  },
+  "resources": {
+    "CPU_soft_hard": [
+      20,
+      21
+    ],
+    "AS_and_RSS_bytes": 536870912,
+    "per_file_bytes": 4194304,
+    "wall_seconds": 45,
+    "outer_seconds": 60,
+    "single_CPU": true,
+    "nice_increment": 15
+  },
+  "cost_scope": "Whole process CPU/main-entry wall through final identity and output hashes, excluding final RESULT serialization; no subprocesses.",
+  "token_scope": "Saved token IDs, masks and markers only, no tokenizer decode. Candidate head end is first occurrence of final token ID after last marker: inference, not independent decoding. Captured length does not recover raw truncation statistics.",
+  "decision": "Report every arm. No deployment, tuning, champion selection or retry. Other480 is exposed historical diagnostic, not fresh holdout. Changed PRICE answers require newly aligned ACT correctness labels before joint quality claims.",
+  "calibration": "Previous probability-space affine calibration is different and not rerun. Original locator raw_logits_scope text refers to earlier calibration provenance; receipt/binary identities define these later saved512 captures.",
+  "pre_execution_revision": {
+    "number": 2,
+    "change": "Only descriptive token output keys renamed: 512 is a counted length, not the actual input cap. No arithmetic, input, arm, metric or resource change. Actual encoding cap still under source audit.",
+    "old_protocol_sha256": "2366cbabba06237f648c8828f5826c34150e1c543e1f1c95fcd4c7b36fd74671",
+    "old_source_sha256": "2e3b0c6b3c49e5c87c2666a9bb820ad8fdc673dfe181a8373c3e7145124d550c"
+  },
+  "input_identity_summary": {
+    "files": 1191,
+    "bytes": 2843327,
+    "old32": 32,
+    "other480": 480,
+    "full_private_manifest_preserved": true
+  }
+}

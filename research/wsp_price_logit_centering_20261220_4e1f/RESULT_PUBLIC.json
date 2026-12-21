@@ -1,0 +1,957 @@
+{
+  "accepted": true,
+  "event_key": "wsp4e1f-price-saved-logit-centering-20261221-v1",
+  "protocol_sha256": "8b4ef3eead9a26609195119f7628ba71250f75e26e9df90aab4d015f6ca915dc",
+  "scope": "Two fixed decoding proposals from saved PRICE logits; raw/prior comparators and old32 token structure. Exposed historical data, no weight, ACT, encoder or model execution.",
+  "fit_old32_only": {
+    "mean_logits": [
+      -2.230221505276859,
+      -4.033664584159851,
+      -2.973880596458912,
+      -3.4467300549149513,
+      -2.786046452820301,
+      -2.6446468457579613,
+      -2.985185995697975
+    ],
+    "class_counts": [
+      0,
+      5,
+      8,
+      9,
+      5,
+      4,
+      1
+    ],
+    "Laplace_prior": [
+      0.02564102564102564,
+      0.15384615384615385,
+      0.23076923076923078,
+      0.2564102564102564,
+      0.15384615384615385,
+      0.1282051282051282,
+      0.05128205128205128
+    ],
+    "mean_logit_range": 1.8034430788829923,
+    "prior_argmax": 3,
+    "hyperparameter_searches": 0,
+    "temperature": 1.0,
+    "Laplace_pseudocount": 1
+  },
+  "cohorts": {
+    "old32": {
+      "metrics": {
+        "raw_saved_logits": {
+          "rows": 32,
+          "correct": 1,
+          "accuracy": 0.03125,
+          "cross_entropy": 2.350429455285331,
+          "Brier_sum_7_classes": 0.9829790900827222,
+          "mean_entropy": 1.7405075045137324,
+          "mean_top1_probability": 0.321974296850865,
+          "minimum_top_two_logit_margin": 0.009925127029418945,
+          "maximum_top_two_logit_margin": 1.7223104238510132,
+          "predicted_class_counts": [
+            20,
+            0,
+            1,
+            0,
+            2,
+            8,
+            1
+          ],
+          "target_by_prediction_confusion": [
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1
+            ],
+            [
+              3,
+              0,
+              1,
+              0,
+              1,
+              3,
+              0
+            ],
+            [
+              6,
+              0,
+              0,
+              0,
+              0,
+              3,
+              0
+            ],
+            [
+              3,
+              0,
+              0,
+              0,
+              0,
+              2,
+              0
+            ],
+            [
+              3,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "per_class_recall": [
+            null,
+            0.0,
+            0.125,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "macro_recall_over_present_classes": 0.020833333333333332
+        },
+        "old32_laplace_prior": {
+          "rows": 32,
+          "correct": 9,
+          "accuracy": 0.28125,
+          "cross_entropy": 1.6838880218104881,
+          "Brier_sum_7_classes": 0.7950361604207757,
+          "mean_entropy": 1.7729085774118647,
+          "mean_top1_probability": 0.2564102564102564,
+          "minimum_top_two_logit_margin": 0.10536051565782611,
+          "maximum_top_two_logit_margin": 0.10536051565782611,
+          "predicted_class_counts": [
+            0,
+            0,
+            0,
+            32,
+            0,
+            0,
+            0
+          ],
+          "target_by_prediction_confusion": [
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              5,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              8,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              9,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              5,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              4,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0
+            ]
+          ],
+          "per_class_recall": [
+            null,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "macro_recall_over_present_classes": 0.16666666666666666
+        },
+        "centered_uniform": {
+          "rows": 32,
+          "correct": 5,
+          "accuracy": 0.15625,
+          "cross_entropy": 2.019950618346512,
+          "Brier_sum_7_classes": 0.8860339343686588,
+          "mean_entropy": 1.8698061288960588,
+          "mean_top1_probability": 0.24564123110707053,
+          "minimum_top_two_logit_margin": 0.003891182132065296,
+          "maximum_top_two_logit_margin": 1.1463553635403514,
+          "predicted_class_counts": [
+            6,
+            1,
+            6,
+            6,
+            5,
+            4,
+            4
+          ],
+          "target_by_prediction_confusion": [
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              2,
+              0,
+              0,
+              2,
+              0,
+              0,
+              1
+            ],
+            [
+              0,
+              1,
+              2,
+              1,
+              2,
+              2,
+              0
+            ],
+            [
+              1,
+              0,
+              2,
+              2,
+              2,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              2,
+              1,
+              0,
+              1,
+              1
+            ],
+            [
+              3,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1
+            ]
+          ],
+          "per_class_recall": [
+            null,
+            0.0,
+            0.25,
+            0.2222222222222222,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "macro_recall_over_present_classes": 0.24537037037037038
+        },
+        "centered_old32_prior": {
+          "rows": 32,
+          "correct": 7,
+          "accuracy": 0.21875,
+          "cross_entropy": 1.7341914391667315,
+          "Brier_sum_7_classes": 0.8161706607498056,
+          "mean_entropy": 1.7352795993822008,
+          "mean_top1_probability": 0.29621107308591693,
+          "minimum_top_two_logit_margin": 0.012192148018239424,
+          "maximum_top_two_logit_margin": 1.1066711919941146,
+          "predicted_class_counts": [
+            0,
+            0,
+            13,
+            14,
+            5,
+            0,
+            0
+          ],
+          "target_by_prediction_confusion": [
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              4,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              4,
+              3,
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              5,
+              2,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              2,
+              2,
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              2,
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0
+            ]
+          ],
+          "per_class_recall": [
+            null,
+            0.0,
+            0.5,
+            0.2222222222222222,
+            0.2,
+            0.0,
+            0.0
+          ],
+          "macro_recall_over_present_classes": 0.1537037037037037
+        }
+      },
+      "paired_comparisons": {
+        "centered_uniform__vs__raw_saved_logits": {
+          "correct_only_edit": 4,
+          "correct_only_comparator": 0,
+          "changed_predictions": 20,
+          "paired_mean_CE_difference": -0.33047883693881897,
+          "descriptive_no_fresh_holdout_significance_claim": true
+        },
+        "centered_uniform__vs__old32_laplace_prior": {
+          "correct_only_edit": 3,
+          "correct_only_comparator": 7,
+          "changed_predictions": 26,
+          "paired_mean_CE_difference": 0.33606259653602377,
+          "descriptive_no_fresh_holdout_significance_claim": true
+        },
+        "centered_old32_prior__vs__raw_saved_logits": {
+          "correct_only_edit": 6,
+          "correct_only_comparator": 0,
+          "changed_predictions": 29,
+          "paired_mean_CE_difference": -0.6162380161185994,
+          "descriptive_no_fresh_holdout_significance_claim": true
+        },
+        "centered_old32_prior__vs__old32_laplace_prior": {
+          "correct_only_edit": 5,
+          "correct_only_comparator": 7,
+          "changed_predictions": 18,
+          "paired_mean_CE_difference": 0.05030341735624333,
+          "descriptive_no_fresh_holdout_significance_claim": true
+        }
+      },
+      "remaining_score_signal": {
+        "maximum_absolute_centered_logit": 1.8173789633437991,
+        "maximum_centered_row_option_range": 2.4639734206721187,
+        "rms_centered_logits_after_removing_common_row_shift": 0.37236346182903496,
+        "minimum_signed_margin_for_prior_argmax_after_centering": -1.0098523122630876,
+        "rows_with_strictly_positive_prior_argmax_margin": 14
+      },
+      "evaluation_status": "Fit data, exposed"
+    },
+    "other480": {
+      "metrics": {
+        "raw_saved_logits": {
+          "rows": 480,
+          "correct": 28,
+          "accuracy": 0.058333333333333334,
+          "cross_entropy": 2.337626203565164,
+          "Brier_sum_7_classes": 0.9841235955319134,
+          "mean_entropy": 1.7355754714971638,
+          "mean_top1_probability": 0.32655746174747546,
+          "minimum_top_two_logit_margin": 0.0010745525360107422,
+          "maximum_top_two_logit_margin": 4.142224907875061,
+          "predicted_class_counts": [
+            281,
+            0,
+            35,
+            8,
+            64,
+            70,
+            22
+          ],
+          "target_by_prediction_confusion": [
+            [
+              6,
+              0,
+              0,
+              1,
+              0,
+              1,
+              0
+            ],
+            [
+              37,
+              0,
+              2,
+              1,
+              5,
+              3,
+              1
+            ],
+            [
+              33,
+              0,
+              4,
+              1,
+              10,
+              8,
+              2
+            ],
+            [
+              94,
+              0,
+              22,
+              1,
+              23,
+              44,
+              9
+            ],
+            [
+              47,
+              0,
+              3,
+              2,
+              12,
+              8,
+              6
+            ],
+            [
+              59,
+              0,
+              4,
+              1,
+              12,
+              4,
+              3
+            ],
+            [
+              5,
+              0,
+              0,
+              1,
+              2,
+              2,
+              1
+            ]
+          ],
+          "per_class_recall": [
+            0.75,
+            0.0,
+            0.06896551724137931,
+            0.0051813471502590676,
+            0.15384615384615385,
+            0.04819277108433735,
+            0.09090909090909091
+          ],
+          "macro_recall_over_present_classes": 0.15958498289017434
+        },
+        "old32_laplace_prior": {
+          "rows": 480,
+          "correct": 193,
+          "accuracy": 0.40208333333333335,
+          "cross_entropy": 1.7039796320806793,
+          "Brier_sum_7_classes": 0.7951429980276133,
+          "mean_entropy": 1.7729085774118647,
+          "mean_top1_probability": 0.2564102564102564,
+          "minimum_top_two_logit_margin": 0.10536051565782611,
+          "maximum_top_two_logit_margin": 0.10536051565782611,
+          "predicted_class_counts": [
+            0,
+            0,
+            0,
+            480,
+            0,
+            0,
+            0
+          ],
+          "target_by_prediction_confusion": [
+            [
+              0,
+              0,
+              0,
+              8,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              49,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              58,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              193,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              78,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              83,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              11,
+              0,
+              0,
+              0
+            ]
+          ],
+          "per_class_recall": [
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "macro_recall_over_present_classes": 0.14285714285714285
+        },
+        "centered_uniform": {
+          "rows": 480,
+          "correct": 53,
+          "accuracy": 0.11041666666666666,
+          "cross_entropy": 2.0450828001345096,
+          "Brier_sum_7_classes": 0.8948005279521583,
+          "mean_entropy": 1.8564457220262676,
+          "mean_top1_probability": 0.25471845357534356,
+          "minimum_top_two_logit_margin": 0.0006478158757090569,
+          "maximum_top_two_logit_margin": 3.3627889109775424,
+          "predicted_class_counts": [
+            118,
+            45,
+            92,
+            74,
+            66,
+            36,
+            49
+          ],
+          "target_by_prediction_confusion": [
+            [
+              2,
+              0,
+              4,
+              2,
+              0,
+              0,
+              0
+            ],
+            [
+              19,
+              3,
+              10,
+              7,
+              5,
+              1,
+              4
+            ],
+            [
+              16,
+              3,
+              8,
+              11,
+              11,
+              5,
+              4
+            ],
+            [
+              35,
+              28,
+              40,
+              25,
+              22,
+              21,
+              22
+            ],
+            [
+              22,
+              6,
+              10,
+              12,
+              12,
+              6,
+              10
+            ],
+            [
+              23,
+              4,
+              19,
+              15,
+              14,
+              1,
+              7
+            ],
+            [
+              1,
+              1,
+              1,
+              2,
+              2,
+              2,
+              2
+            ]
+          ],
+          "per_class_recall": [
+            0.25,
+            0.061224489795918366,
+            0.13793103448275862,
+            0.12953367875647667,
+            0.15384615384615385,
+            0.012048192771084338,
+            0.18181818181818182
+          ],
+          "macro_recall_over_present_classes": 0.13234310449579625
+        },
+        "centered_old32_prior": {
+          "rows": 480,
+          "correct": 118,
+          "accuracy": 0.24583333333333332,
+          "cross_entropy": 1.8023566600662495,
+          "Brier_sum_7_classes": 0.8353005720303436,
+          "mean_entropy": 1.7036844092895531,
+          "mean_top1_probability": 0.31437550381364904,
+          "minimum_top_two_logit_margin": 0.0004569471362814159,
+          "maximum_top_two_logit_margin": 2.809821684852645,
+          "predicted_class_counts": [
+            1,
+            8,
+            217,
+            214,
+            31,
+            6,
+            3
+          ],
+          "target_by_prediction_confusion": [
+            [
+              0,
+              0,
+              5,
+              3,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              21,
+              22,
+              4,
+              0,
+              1
+            ],
+            [
+              0,
+              0,
+              26,
+              26,
+              5,
+              0,
+              1
+            ],
+            [
+              1,
+              4,
+              91,
+              83,
+              10,
+              4,
+              0
+            ],
+            [
+              0,
+              2,
+              29,
+              36,
+              8,
+              2,
+              1
+            ],
+            [
+              0,
+              0,
+              41,
+              38,
+              4,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              4,
+              6,
+              0,
+              0,
+              0
+            ]
+          ],
+          "per_class_recall": [
+            0.0,
+            0.02040816326530612,
+            0.4482758620689655,
+            0.43005181347150256,
+            0.10256410256410256,
+            0.0,
+            0.0
+          ],
+          "macro_recall_over_present_classes": 0.14304284876712528
+        }
+      },
+      "paired_comparisons": {
+        "centered_uniform__vs__raw_saved_logits": {
+          "correct_only_edit": 34,
+          "correct_only_comparator": 9,
+          "changed_predictions": 237,
+          "paired_mean_CE_difference": -0.29254340343065444,
+          "descriptive_no_fresh_holdout_significance_claim": true
+        },
+        "centered_uniform__vs__old32_laplace_prior": {
+          "correct_only_edit": 28,
+          "correct_only_comparator": 168,
+          "changed_predictions": 406,
+          "paired_mean_CE_difference": 0.34110316805383034,
+          "descriptive_no_fresh_holdout_significance_claim": true
+        },
+        "centered_old32_prior__vs__raw_saved_logits": {
+          "correct_only_edit": 108,
+          "correct_only_comparator": 18,
+          "changed_predictions": 418,
+          "paired_mean_CE_difference": -0.5352695434989145,
+          "descriptive_no_fresh_holdout_significance_claim": true
+        },
+        "centered_old32_prior__vs__old32_laplace_prior": {
+          "correct_only_edit": 35,
+          "correct_only_comparator": 110,
+          "changed_predictions": 266,
+          "paired_mean_CE_difference": 0.09837702798557024,
+          "descriptive_no_fresh_holdout_significance_claim": true
+        }
+      },
+      "remaining_score_signal": {
+        "maximum_absolute_centered_logit": 3.7946325493976474,
+        "maximum_centered_row_option_range": 4.323300342075527,
+        "rms_centered_logits_after_removing_common_row_shift": 0.39906291738633987,
+        "minimum_signed_margin_for_prior_argmax_after_centering": -2.0217774135433,
+        "rows_with_strictly_positive_prior_argmax_margin": 214
+      },
+      "evaluation_status": "Already exposed historical diagnostic cohort; not a fresh test set"
+    }
+  },
+  "token_structure": {
+    "rows": 32,
+    "unique_active_sequences": 32,
+    "duplicate_index_groups": [],
+    "length_histogram": {
+      "381": 1,
+      "832": 1,
+      "833": 1,
+      "835": 1,
+      "836": 2,
+      "837": 3,
+      "838": 2,
+      "839": 1,
+      "840": 2,
+      "841": 2,
+      "842": 6,
+      "843": 4,
+      "844": 4,
+      "845": 1,
+      "846": 1
+    },
+    "common_prefix_tokens": 169,
+    "common_suffix_tokens": 15,
+    "marker_position_patterns": [
+      [
+        49,
+        60,
+        76,
+        91,
+        106,
+        121,
+        137
+      ]
+    ],
+    "marker_mask_patterns": [
+      [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    ],
+    "qtype_patterns": [
+      [
+        0
+      ]
+    ],
+    "rows_with_512_captured_slots": 0,
+    "interpretation": "Token structure only. No vocabulary/tokenizer decode or raw state was available. A candidate head end is the first occurrence of the final token ID after the last marker; its meaning is inferred from reviewed build_sequence, not independently decoded. Captured length alone does not recover original truncation statistics. No finance field presence, causality or semantic sufficiency inferred."
+  },
+  "terminal_identity_checks_passed": true,
+  "CPU_seconds_whole_process": 0.67793649,
+  "wall_seconds_main": 0.629007692000414,
+  "maximum_RSS_bytes": 37560320,
+  "counts": {
+    "model_loads": 0,
+    "model_forwards": 0,
+    "encoder": 0,
+    "gradient_steps": 0,
+    "SVD": 0,
+    "checkpoint_writes": 0,
+    "new_decoder_arms": 2,
+    "fixed_comparator_arms": 2,
+    "softmax_rows_started": 2048,
+    "softmax_rows_completed": 2048
+  },
+  "costs_exclude_final_result_serialization": true,
+  "ACT_or_trading_quality_or_production_admission": false
+}

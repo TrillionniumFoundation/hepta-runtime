@@ -1,0 +1,20 @@
+--- preparation_revision_1
++++ revision_2
+@@ -98,7 +98,7 @@
+         if inferred_end is not None:
+             spans.append(tuple(ids[positions[-1] : inferred_end]))
+         records.append({"index": row["index"], "captured_slots": len(ids), "active_tokens": sum(mask),
+-                        "mask_is_contiguous_ones": mask == [1] * len(mask), "at_512_slot_cap": len(ids) == 512,
++                        "mask_is_contiguous_ones": mask == [1] * len(mask), "captured_slots_equal_512": len(ids) == 512,
+                         "marker_positions": positions, "marker_token_ids": [ids[j] for j in positions],
+                         "first_token_id": active_ids[0], "final_token_id": final_id,
+                         "first_final_token_id_after_last_marker": inferred_end,
+@@ -121,7 +121,7 @@
+             "marker_position_patterns": [list(x) for x in sorted(set(marker_tuples))],
+             "marker_mask_patterns": [list(x) for x in sorted(set(mask_tuples))],
+             "qtype_patterns": [list(x) for x in sorted(set(qtypes))],
+-            "full_length_rows": sum(x["at_512_slot_cap"] for x in records), "per_row": records,
++            "rows_with_512_captured_slots": sum(x["captured_slots_equal_512"] for x in records), "per_row": records,
+             "interpretation": "Token structure only. No vocabulary/tokenizer decode or raw state was available. A candidate head end is the first occurrence of the final token ID after the last marker; its meaning is inferred from reviewed build_sequence, not independently decoded. Captured length alone does not recover original truncation statistics. No finance field presence, causality or semantic sufficiency inferred."}
+ 
+ def main(protocol_path, expected):
