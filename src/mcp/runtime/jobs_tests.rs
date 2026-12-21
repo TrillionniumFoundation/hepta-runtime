@@ -303,12 +303,33 @@ fn inline_supervisor_refuses_unknown_or_extra_backend_args_before_owner_intent()
 #[test]
 fn trusted_launcher_marks_both_backends_without_changing_the_request_binding() {
 	const CODE: &str = r#"
-import json,shutil,subprocess,sys,types
+import builtins,json,os,shutil,subprocess,sys,types
 q = json.load(sys.stdin)
 captured = []
 def capture(argv):
     index = argv.index('-c') + 1
-    captured.append({'runner_matches':argv[index] == q['runner'],
+    observed, token = [], object()
+    def compiled(source, filename, mode, **flags):
+        assert filename == '<string>' and mode == 'exec'
+        assert flags == {'dont_inherit': True, 'optimize': 0}
+        observed.append(source)
+        return token
+    def retained(code, scope):
+        assert code is token and scope['_hepta_directory_pins'] == []
+        assert '_hepta_runner_expected' not in scope
+    previous_argv, previous_cwd = sys.argv, os.open('.', os.O_RDONLY)
+    try:
+        sys.argv = ['-c', *argv[index+1:]]
+        assert len(argv[index].encode()) < 16384
+        # Exercise the actual bound file loader up to its compile boundary.
+        # No original supervisor or backend process is executed by this shim.
+        builtins.exec(argv[index], {'__name__':'__main__',
+                                   'compile':compiled, 'exec':retained})
+    finally:
+        sys.argv = previous_argv
+        os.fchdir(previous_cwd)
+        os.close(previous_cwd)
+    captured.append({'runner_matches':observed == [q['runner'].encode()],
                      'tail':argv[index+1:], 'properties':[arg for arg in argv if arg.startswith('Nice=')]})
 def systemd(argv,**kwargs):
     capture(argv)
@@ -375,6 +396,49 @@ print(json.dumps({'captured':captured}),flush=True)
 			assert_eq!(calls[0]["properties"], expected_properties);
 		}
 	}
+}
+
+#[cfg(unix)]
+#[test]
+fn staged_runner_transport_is_complete_bounded_and_refuses_replaced_inputs() {
+	use std::process::{Command, Stdio};
+	let payload = json!({
+		"schema":"hepta.runner-file-transport-control-input.v1",
+		"directory":PRIVATE_DIRECTORY_CODE,
+		"start":START_CODE,
+	});
+	let mut child = Command::new("python3")
+		.args([
+			"-I",
+			"-S",
+			"-B",
+			"-c",
+			include_str!("jobs_runner_transport_controls.py"),
+		])
+		.stdin(Stdio::piped())
+		.stdout(Stdio::piped())
+		.stderr(Stdio::piped())
+		.spawn()
+		.unwrap();
+	serde_json::to_writer(child.stdin.take().unwrap(), &payload).unwrap();
+	let output = child.wait_with_output().unwrap();
+	assert!(
+		output.status.success(),
+		"staged runner transport controls failed:\n{}\n{}",
+		String::from_utf8_lossy(&output.stdout),
+		String::from_utf8_lossy(&output.stderr)
+	);
+	let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+	assert_eq!(report["all_passed"], true);
+	assert_eq!(report["methods"], 8);
+	assert_eq!(report["skips"], 0);
+	assert_eq!(report["source_cap"], 1 << 20);
+	assert_eq!(report["single_argv_cap"], 1 << 14);
+	assert_eq!(report["actual_provider_or_workload_dispatches"], 0);
+	assert_eq!(
+		report["original_supervisor_or_service_manager_executed"],
+		false
+	);
 }
 
 #[test]

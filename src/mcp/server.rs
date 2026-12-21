@@ -202,6 +202,9 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"hia_adopt",
 	"hia_rollback",
 	"hia_slot_status",
+	"hia_slot_acquire",
+	"hia_slot_invoke",
+	"hia_slot_release",
 	"execution_shadow_admit",
 	"effective_config",
 	"usage_stats",
@@ -306,9 +309,13 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"weight_artifact_restore",
 	"weight_cohort_patch",
 	"weight_cohort_restore",
+	"weight_hcsn_patch_owned",
+	"weight_hcsn_restore_owned",
 	"weight_linear_forward",
 	"weight_guarded_linear_patch",
 	"weight_linear_ridge_plan",
+	"weight_hcsn_readout_plan",
+	"weight_hcsn_acceptance_plan",
 	"weight_bellman_plan",
 	"weight_continuation_certificate",
 	"weight_semantic_replay",
@@ -322,12 +329,25 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 const CLAUDE_CHANNEL_NOTIFICATION: &str = "notifications/claude/channel";
 const WEIGHT_WORKER_TOOL_NAMES: &[&str] = &[
 	"weight_profiles",
+	"weight_hcsn_acceptance_plan",
 	"weight_open",
 	"weight_call",
 	"weight_status",
 	"weight_read",
 	"weight_close",
 ];
+
+const HCSN_OWNED_TOOL_NAMES: &[&str] = &["weight_hcsn_patch_owned", "weight_hcsn_restore_owned"];
+
+// This controller route is narrower than the general HIA catalog: it publishes
+// through the original Linux cohort owner and never selects a historical slot.
+fn hcsn_owned_tools_available() -> bool {
+	cfg!(all(target_os = "linux", hia_weight_owned_contract))
+		&& ["hia_slot_acquire", "hia_slot_invoke", "hia_slot_release"]
+			.iter()
+			.all(|name| hia_contract::TOOLS.contains(name))
+		&& runtime::config::maybe_runtime_config().is_some_and(|config| config.hia_worker.is_some())
+}
 
 /// Push a finished job to Claude Code as a channel message carrying what
 /// `resources/read` returns for it: the exit code and the output tail.
@@ -744,6 +764,54 @@ impl OctofsServer {
 		context: RequestContext<RoleServer>,
 	) -> Result<CallToolResult, ErrorData> {
 		self.dispatch_hia("hia_slot_status", arguments, &context)
+			.await
+	}
+
+	#[tool(
+		title = "HIA SLOT ACQUIRE",
+		input_schema = hia_contract::input_schema("hia_slot_acquire"),
+		output_schema = hia_contract::output_schema("hia_slot_acquire"),
+		annotations(read_only_hint = false, destructive_hint = true, idempotent_hint = true, open_world_hint = true),
+		description = hia_contract::description("hia_slot_acquire")
+	)]
+	async fn hia_slot_acquire(
+		&self,
+		Parameters(arguments): Parameters<serde_json::Value>,
+		context: RequestContext<RoleServer>,
+	) -> Result<CallToolResult, ErrorData> {
+		self.dispatch_hia("hia_slot_acquire", arguments, &context)
+			.await
+	}
+
+	#[tool(
+		title = "HIA SLOT INVOKE",
+		input_schema = hia_contract::input_schema("hia_slot_invoke"),
+		output_schema = hia_contract::output_schema("hia_slot_invoke"),
+		annotations(read_only_hint = false, destructive_hint = true, idempotent_hint = true, open_world_hint = true),
+		description = hia_contract::description("hia_slot_invoke")
+	)]
+	async fn hia_slot_invoke(
+		&self,
+		Parameters(arguments): Parameters<serde_json::Value>,
+		context: RequestContext<RoleServer>,
+	) -> Result<CallToolResult, ErrorData> {
+		self.dispatch_hia("hia_slot_invoke", arguments, &context)
+			.await
+	}
+
+	#[tool(
+		title = "HIA SLOT RELEASE",
+		input_schema = hia_contract::input_schema("hia_slot_release"),
+		output_schema = hia_contract::output_schema("hia_slot_release"),
+		annotations(read_only_hint = false, destructive_hint = true, idempotent_hint = true, open_world_hint = true),
+		description = hia_contract::description("hia_slot_release")
+	)]
+	async fn hia_slot_release(
+		&self,
+		Parameters(arguments): Parameters<serde_json::Value>,
+		context: RequestContext<RoleServer>,
+	) -> Result<CallToolResult, ErrorData> {
+		self.dispatch_hia("hia_slot_release", arguments, &context)
 			.await
 	}
 
@@ -2870,6 +2938,68 @@ impl OctofsServer {
 	}
 
 	#[tool(
+		title = "Create HCSN Artifact Through Original HIA Owner",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = true
+		),
+		description = "Apply one closed HCSNQ001 readout proposal through an already adopted HIA v2 provider, retaining the original cohort transaction and acquisition/invocation/release owners. Requires Linux, the explicit weight-owned-v1 build profile, configured HIA service, complete source and exact prior words, original codec identities, and exact F64 member/global budgets. Acquisition arguments omit request_key: the retained cohort intent owns every phase key. Uses the session workdir, never a caller-selected executable, raw entry or replacement lease. Publishes a separately verified immutable artifact; preserves an uncertain original request without automatic replay or lease release. Does not train, evaluate task quality, change a production incumbent or authorize trading."
+	)]
+	async fn weight_hcsn_patch_owned(
+		&self,
+		context: RequestContext<RoleServer>,
+		Parameters(params): Parameters<HcsnOwnedPatchParams>,
+	) -> Result<String, String> {
+		if !hcsn_owned_tools_available() {
+			return Err("HCSN owned route requires configured Linux weight-owned-v1".into());
+		}
+		self.ensure_session_workdir(&context);
+		self.owner_binding
+			.resolve(&context, self.search_owner.as_ref().as_deref())
+			.map_err(|_| "HIA operator authority unavailable; dispatch refused".to_owned())?;
+		weight_artifact::cohort::patch_hcsn_with_provider(
+			params.patch,
+			params.acquisition,
+			self.workdir.get_current(),
+		)
+		.await
+		.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Restore HCSN Artifact Through Original HIA Owner",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = true
+		),
+		description = "Reverse every edit in one verified native HCSN cohort through an already adopted HIA v2 provider and the original cohort restore owner. Requires Linux, weight-owned-v1, configured HIA service, a fresh stable cohort request_id and exact artifact_id. The full restored checkpoint must equal the original parent SHA. Acquisition arguments omit request_key; original retained phase requests and leases reconcile uncertainty. Creates a separate immutable inverse artifact without overwriting the source, candidate or production model, changing trading state, or asserting behavioral quality."
+	)]
+	async fn weight_hcsn_restore_owned(
+		&self,
+		context: RequestContext<RoleServer>,
+		Parameters(params): Parameters<HcsnOwnedRestoreParams>,
+	) -> Result<String, String> {
+		if !hcsn_owned_tools_available() {
+			return Err("HCSN owned route requires configured Linux weight-owned-v1".into());
+		}
+		self.ensure_session_workdir(&context);
+		self.owner_binding
+			.resolve(&context, self.search_owner.as_ref().as_deref())
+			.map_err(|_| "HIA operator authority unavailable; dispatch refused".to_owned())?;
+		weight_artifact::cohort::restore_hcsn_with_provider(
+			params.restore,
+			params.acquisition,
+			self.workdir.get_current(),
+		)
+		.await
+		.map_err(|error| error.to_string())
+	}
+
+	#[tool(
 		title = "Native F32 Linear Forward",
 		annotations(
 			read_only_hint = true,
@@ -2884,6 +3014,42 @@ impl OctofsServer {
 		Parameters(params): Parameters<weight_forward::ForwardLinearParams>,
 	) -> Result<String, String> {
 		weight_forward::forward(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Inspect and Plan Native HCSN Readout Coordinates",
+		annotations(
+			read_only_hint = true,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Decode one complete SHA-pinned 1526-byte HCSNQ001 checkpoint supplied as lowercase hex and expose its 90 readout coordinates: temporal-mean or final normalized boundary for upper cells 4..7 to class logits 0..9, plus biases. Optionally lower at most 90 caller-selected named F64 word replacements to the unchanged cohort request using source-derived expected words and exact original F64 norm admission. No raw index/offset override, protected core edits, F32 conversion, feature extraction, candidate search, native HIA invocation, file/process access, artifact publication, NDU evaluation or production eligibility. The path is retained only for a later independently admitted original-owner patch; this tool does not authorize or open it."
+	)]
+	async fn weight_hcsn_readout_plan(
+		&self,
+		Parameters(params): Parameters<weight_artifact::cohort::ReadoutPlanParams>,
+	) -> Result<String, String> {
+		weight_artifact::cohort::plan_hcsn_readout(params).map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Plan an HCSN Decision From Its Original Evaluator Receipt",
+		annotations(
+			read_only_hint = true,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = true
+		),
+		description = "Read one complete immutable HCSN candidate, its original completed native acquire/invoke/release journal, and one already-admitted configured native-client weight analyze call. Require a policy committed in the candidate data-manifest identity, exact original stdout SHA, witnessed normal durable terminal, same frozen baseline/candidate holdout, split, ordered rows, features, metric units and budgets, strict NDU utility improvement and every no-harm control. Compare finite binary64 scores as exact dyadic integers. Return an isolated-candidate acceptance plan or the original typed inverse-restore parameters; an already-retained restore key returns retain_unqualified. Missing, stale, partial, unsupported or unknown evidence is refused without a plan. No evaluator or slot replay, process launch, artifact change, restore execution or incumbent activation. Producer attestation does not establish holdout independence, NDU correctness or production eligibility. Requires an independently implemented pinned producer of the paired-evaluation receipt; ordinary weight analysis output is not accepted."
+	)]
+	async fn weight_hcsn_acceptance_plan(
+		&self,
+		Parameters(params): Parameters<super::weight_hcsn_acceptance::AcceptancePlanParams>,
+	) -> Result<String, String> {
+		super::weight_hcsn_acceptance::plan(params)
 			.await
 			.map_err(|error| error.to_string())
 	}
@@ -4087,6 +4253,8 @@ impl ServerHandler for OctofsServer {
 		let enabled = runtime::config::maybe_runtime_config().is_some();
 		let known = router.get(request.name.as_ref());
 		let visible = known.is_some()
+			&& (!HCSN_OWNED_TOOL_NAMES.contains(&request.name.as_ref())
+				|| hcsn_owned_tools_available())
 			&& (!request.name.starts_with("hia_")
 				|| (hia_contract::TOOLS.contains(&request.name.as_ref())
 					&& runtime::config::maybe_runtime_config()
@@ -4276,6 +4444,11 @@ impl ServerHandler for OctofsServer {
 			.list_all()
 			.into_iter()
 			.filter(|tool| {
+				if HCSN_OWNED_TOOL_NAMES.contains(&tool.name.as_ref())
+					&& !hcsn_owned_tools_available()
+				{
+					return false;
+				}
 				if tool.name.starts_with("hia_")
 					&& (!hia_contract::TOOLS.contains(&tool.name.as_ref())
 						|| runtime::config::maybe_runtime_config()
@@ -4533,6 +4706,25 @@ fn append_hints(mut result: String) -> String {
 	result
 }
 // ── Tool parameter schemas ─────────────────────────────────────────────────────
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct HcsnOwnedPatchParams {
+	/// Original exact cohort request, normally from weight_hcsn_readout_plan.
+	pub patch: weight_artifact::cohort::PatchParams,
+	/// Original hia_slot_acquire arguments without request_key, bounded to 16 KiB.
+	/// No executable pointer, replacement lease, or alternate workdir is accepted.
+	pub acquisition: serde_json::Value,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct HcsnOwnedRestoreParams {
+	/// Exact native cohort artifact and a fresh original-owner request key.
+	pub restore: weight_artifact::cohort::RestoreCohortParams,
+	/// Same original acquisition contract and 16 KiB bound as the patch route.
+	pub acquisition: serde_json::Value,
+}
 
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 pub struct ViewParams {

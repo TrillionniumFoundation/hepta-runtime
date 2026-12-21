@@ -1,7 +1,7 @@
 // Copyright 2026 Muvon Un Limited
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
-//! Byte-budget and real-interpreter controls for the compiled inline supervisor.
+//! Retained main-v2 inline controls; the active launcher uses the staged-source controls.
 #[cfg(unix)]
 use super::*;
 
@@ -10,9 +10,21 @@ use super::*;
 fn inline_runner_argument_preserves_current_source_and_process_contract() {
 	use std::process::{Command, Stdio};
 
+	let mut sources = retirement_compiled_sources();
+	validate_retirement_compiled_sources(&sources).unwrap();
+	let retained_start = include_str!("fixtures/start_inline_qualified_v2.py");
+	assert_eq!(
+		retirement_digest_hex(&Sha256::digest(retained_start.as_bytes())),
+		RETIREMENT_RETAINED_MAIN_V2_START_SHA256
+	);
+	sources["start"] = json!(retained_start);
+	assert_eq!(
+		retirement_closure_sha256(&sources).unwrap(),
+		RETIREMENT_RETAINED_MAIN_V2_CLOSURE_SHA256
+	);
 	let payload = json!({
 		"schema":"hepta.inline-runner-argument-controls.v1",
-		"compiled_sources":retirement_compiled_sources(),
+		"compiled_sources":sources,
 	});
 	let mut child = Command::new("python3")
 		.args([

@@ -2579,21 +2579,7 @@ pub(super) fn observation_script(kind: super::ssh::ObservationScript) -> Result<
 mod private_directory_tests;
 
 const START_CODE: &str = r#"
-import fcntl, json, os, pathlib, shutil, subprocess, sys, time
-
-def inline_runner_argument(source):
-    # The argument budget includes the terminating NUL byte.
-    limit = 128 * 1024
-    if len(source.encode("utf-8")) + 1 <= limit:
-        return source
-    import base64, zlib
-    encoded = base64.b64encode(zlib.compress(source.encode("utf-8"), 9)).decode("ascii")
-    argument = ("import base64,zlib;exec(compile(zlib.decompress(base64.b64decode("
-        + repr(encoded) + ")), '<string>', 'exec', dont_inherit=True, optimize=0))")
-    if len(argument.encode("utf-8")) + 1 > limit:
-        raise SystemExit("trusted inline runner exceeds the original argument byte limit")
-    return argument
-
+import fcntl, hashlib, json, os, pathlib, shutil, subprocess, sys, time
 req = json.load(sys.stdin)
 hia_original_terminal = None
 if req.get("hia_worker_terminal") is not None:
@@ -2641,7 +2627,9 @@ def stage_file(name, data, mode):
         os.fchmod(stream.fileno(), mode)
         stream.flush()
         os.fsync(stream.fileno())
+        staged = os.fstat(stream.fileno())
     os.fsync(_hepta_directory_pins[-1])
+    return staged
 
 stdin_text = req.pop("stdin", None)
 existing = read_json("request.json")
@@ -3577,8 +3565,73 @@ if hia_original_terminal is not None:
 if req.get("hia_worker_release") is not None:
     runner = HIA_WORKER_ENTRY_SOURCE + "\n" + HIA_WORKER_TERMINAL_SOURCE + "\n" + runner
 runner = REMOTE_DIRECTORY_SOURCE + "\n" + runner
-runner_argument = inline_runner_argument(runner)
-stage_file("runner.py", runner.encode("utf-8"), 0o700)
+runner_bytes = runner.encode("utf-8")
+if not 0 < len(runner_bytes) <= 1048576:
+    raise SystemExit("compiled supervisor exceeds the bounded transport; no workload submitted")
+runner_info = stage_file("runner.py", runner_bytes, 0o700)
+runner_pin = {"bytes": len(runner_bytes), "sha256": hashlib.sha256(runner_bytes).hexdigest(),
+    "stamp": [runner_info.st_dev, runner_info.st_ino, runner_info.st_mode, runner_info.st_uid,
+              runner_info.st_nlink, runner_info.st_size, runner_info.st_mtime_ns, runner_info.st_ctime_ns]}
+# Keep the complete staged source out of the kernel's single-argument limit.
+# The small loader pins the original directory, inode and all bytes before any
+# supervisor code executes. The original supervisor then repeats its own bound
+# directory/request admission. This changes transport, not dispatch or policy.
+runner_bootstrap = (REMOTE_DIRECTORY_SOURCE + "\n_hepta_runner_expected = "
+    + repr(runner_pin) + "\n" + r'''import hashlib as _hepta_runner_hashlib
+import json as _hepta_runner_json
+def _hepta_load_original_runner():
+    fd = None
+    try:
+        if (len(sys.argv) != 4 or sys.argv[3] not in ("systemd", "detached")
+                or set(_hepta_runner_expected) != {"bytes", "sha256", "stamp"}
+                or type(_hepta_runner_expected["bytes"]) is not int
+                or not 0 < _hepta_runner_expected["bytes"] <= 1048576
+                or not isinstance(_hepta_runner_expected["sha256"], str)
+                or len(_hepta_runner_expected["sha256"]) != 64
+                or any(c not in "0123456789abcdef" for c in _hepta_runner_expected["sha256"])):
+            raise SystemExit("invalid bounded supervisor transport; no workload submitted")
+        binding = _hepta_runner_json.loads(sys.argv[2])
+        private_bound_job_directory(sys.argv[1], binding)
+        fd = private_open_job_file("runner.py")
+        if fd is None:
+            raise SystemExit("original supervisor source is missing; no workload submitted")
+        def stamp(info):
+            return [info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_nlink,
+                    info.st_size, info.st_mtime_ns, info.st_ctime_ns]
+        before = os.fstat(fd)
+        if (stat.S_IMODE(before.st_mode) != 0o700 or before.st_nlink != 1
+                or stamp(before) != _hepta_runner_expected["stamp"]
+                or before.st_size != _hepta_runner_expected["bytes"]):
+            raise SystemExit("original supervisor source identity changed; no workload submitted")
+        chunks, size = [], 0
+        while True:
+            data = os.read(fd, min(65536, _hepta_runner_expected["bytes"] + 1 - size))
+            if not data:
+                break
+            chunks.append(data)
+            size += len(data)
+            if size > _hepta_runner_expected["bytes"]:
+                raise SystemExit("original supervisor source grew; no workload submitted")
+        source = b"".join(chunks)
+        current = os.stat("runner.py", dir_fd=_hepta_directory_pins[-1], follow_symlinks=False)
+        if (size != _hepta_runner_expected["bytes"]
+                or stamp(before) != stamp(os.fstat(fd)) or stamp(before) != stamp(current)
+                or _hepta_runner_hashlib.sha256(source).hexdigest() != _hepta_runner_expected["sha256"]):
+            raise SystemExit("original supervisor source bytes changed; no workload submitted")
+        return compile(source, "<string>", "exec", dont_inherit=True, optimize=0)
+    finally:
+        if fd is not None:
+            os.close(fd)
+        for pinned in reversed(_hepta_directory_pins):
+            os.close(pinned)
+        _hepta_directory_pins.clear()
+        for name in ("_hepta_runner_expected", "_hepta_runner_hashlib",
+                     "_hepta_runner_json", "_hepta_load_original_runner"):
+            globals().pop(name, None)
+exec(_hepta_load_original_runner(), globals())
+''')
+if len(runner_bootstrap.encode("utf-8")) >= 16384:
+    raise SystemExit("compiled supervisor loader exceeds the bounded argv; no workload submitted")
 info = os.fstat(_hepta_directory_pins[-1])
 binding = json.dumps({"device":info.st_dev,"inode":info.st_ino,"job_id":req["job_id"],"launch_nonce":req["launch_nonce"],"request_fingerprint":req["request_fingerprint"]}, sort_keys=True)
 uid = os.getuid()
@@ -3606,9 +3659,9 @@ if req.get("execution_mode", "isolated") != "operator":
     cmd += ["--property", "NoNewPrivileges=yes", "--property", "RestrictSUIDSGID=yes"]
 if not req.get("allow_job_network", False):
     cmd += ["--property", "PrivateNetwork=yes", "--property", "RestrictAddressFamilies=AF_UNIX AF_NETLINK"]
-# Execute the trusted source inline. A renamed shared ancestor must never
-# redirect the interpreter into an unverified replacement runner.py.
-cmd += ["--", sys.executable, "-I", "-S", "-c", runner_argument, req["job_dir"], binding, "systemd"]
+# Load only the original complete staged source through its directory/inode/hash binding.
+# Neither an ancestor replacement nor a same-path runner replacement is executable.
+cmd += ["--", sys.executable, "-I", "-S", "-c", runner_bootstrap, req["job_dir"], binding, "systemd"]
 if req.get("platform", "linux") == "linux" and shutil.which("systemd-run"):
     result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
 else:
@@ -3627,7 +3680,7 @@ else:
     if req.get("cpu_quota_percent") or req.get("memory_max_bytes"):
         raise SystemExit("detached backend cannot enforce requested CPU/memory limits")
     process = subprocess.Popen(
-        [sys.executable, "-I", "-S", "-c", runner_argument, req["job_dir"], binding, "detached"],
+        [sys.executable, "-I", "-S", "-c", runner_bootstrap, req["job_dir"], binding, "detached"],
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
@@ -5096,17 +5149,23 @@ pub async fn cancel_job(params: ProcessCancelParams) -> Result<String> {
 
 const RETIREMENT_LEGACY_START_SHA256: &str =
 	"b4a01e3fb1f7f24b174948d804dab7857e339900d36f29436e1023750166c2ec";
-const RETIREMENT_CURRENT_START_SHA256: &str =
-	"e7553bc03e50bef586c6d21e3a67640312b768f1cda9f6224decdf5ee64ca167";
-const RETIREMENT_CURRENT_CLOSURE_SHA256: &str =
-	"b0687ba1388094a5e90977dd5d189d7ce7f4acd765da25aa3effb8358f15b79c";
-const RETIREMENT_CURRENT_PROFILE: &str = "hepta.launch-retirement-qualified-helpers.v2";
-// Retained v2 fences preserve their qualified consumer identity. These pins
-// authorize only re-sync of an existing fence, never new management requests.
-const RETIREMENT_PREVIOUS_START_SHA256: &str =
+// Retain the exact earlier closed tuple only for re-observing an existing fence.
+const RETIREMENT_RETAINED_V2_START_SHA256: &str =
 	"56faef6410ed49b4a9b96af6ef7617b17627c0f1f7cd1929bce72dfd8706e40e";
-const RETIREMENT_PREVIOUS_CLOSURE_SHA256: &str =
+const RETIREMENT_RETAINED_V2_CLOSURE_SHA256: &str =
 	"b4101151e5e7a6ddba79cfd8e87746d79cc47c010a0c3b28e06edb46b4adb63e";
+const RETIREMENT_RETAINED_V2_PROFILE: &str = "hepta.launch-retirement-qualified-helpers.v2";
+// The bounded-inline main branch published another exact v2 tuple.
+// It is accepted only when the original immutable fence is being re-observed.
+const RETIREMENT_RETAINED_MAIN_V2_START_SHA256: &str =
+	"e7553bc03e50bef586c6d21e3a67640312b768f1cda9f6224decdf5ee64ca167";
+const RETIREMENT_RETAINED_MAIN_V2_CLOSURE_SHA256: &str =
+	"b0687ba1388094a5e90977dd5d189d7ce7f4acd765da25aa3effb8358f15b79c";
+const RETIREMENT_CURRENT_START_SHA256: &str =
+	"bccc25224b52ab236cea3d6a888f1bb378412471a0feac601cfe041fe8ce17fc";
+const RETIREMENT_CURRENT_CLOSURE_SHA256: &str =
+	"aaa04ab05932a22e1a18bbbe18dbdb6180f9b1ecae2ff01aa2f5dcdf7ef014c1";
+const RETIREMENT_CURRENT_PROFILE: &str = "hepta.launch-retirement-qualified-helpers.v3";
 
 fn retirement_digest_hex(bytes: &[u8]) -> String {
 	let mut hex = String::with_capacity(64);
@@ -5215,15 +5274,18 @@ fn retain_retirement_outcome(record: &JobRecord, remote: Result<Value>) -> Value
 		if let Ok(ack) = serde_json::from_value::<QualifiedRetirementAck>(value.clone()) {
 			let start = ack.qualified_current_start_helper_sha256.as_str();
 			let closure = ack.qualified_current_start_closure_sha256.as_str();
-			let current = start == RETIREMENT_CURRENT_START_SHA256
+			let current = ack.retirement_profile == RETIREMENT_CURRENT_PROFILE
+				&& start == RETIREMENT_CURRENT_START_SHA256
 				&& closure == RETIREMENT_CURRENT_CLOSURE_SHA256;
-			let retained_previous = ack.reused_retirement
-				&& start == RETIREMENT_PREVIOUS_START_SHA256
-				&& closure == RETIREMENT_PREVIOUS_CLOSURE_SHA256;
+			let retained_v2 = ack.reused_retirement
+				&& ack.retirement_profile == RETIREMENT_RETAINED_V2_PROFILE
+				&& ((start == RETIREMENT_RETAINED_V2_START_SHA256
+					&& closure == RETIREMENT_RETAINED_V2_CLOSURE_SHA256)
+					|| (start == RETIREMENT_RETAINED_MAIN_V2_START_SHA256
+						&& closure == RETIREMENT_RETAINED_MAIN_V2_CLOSURE_SHA256));
 			if ack.schema == "hepta.process-retire-unobserved-result.v2"
-				&& ack.retirement_profile == RETIREMENT_CURRENT_PROFILE
+				&& (current || retained_v2)
 				&& ack.qualified_legacy_start_helper_sha256 == RETIREMENT_LEGACY_START_SHA256
-				&& (current || retained_previous)
 				&& ack.matches_original(record)
 			{
 				return value;

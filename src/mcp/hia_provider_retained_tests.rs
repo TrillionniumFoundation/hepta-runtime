@@ -9,9 +9,17 @@ use crate::mcp::runtime::hia_release_owner::{Authority, FrozenOwner, ReleaseLeas
 /// Construct the complete bytes a reviewed predecessor could have retained.
 /// This deliberately does not pass through current admission or publication.
 pub(crate) fn fixture(root: &Path, text: &str) -> (RuntimeConfig, FrozenOwner) {
+	fixture_for_catalog(root, text, hia_contract::RETAINED_EF881_SHA256)
+}
+
+pub(crate) fn fixture_for_catalog(
+	root: &Path,
+	text: &str,
+	historical: &str,
+) -> (RuntimeConfig, FrozenOwner) {
 	let (mut config, mut subject, _) = crate::mcp::hia_worker_release::tests::fixture();
 	config.state_dir = root.to_owned();
-	let historical = hia_contract::RETAINED_EF881_SHA256.to_owned();
+	let historical = historical.to_owned();
 	subject.identity.catalog_sha256 = historical.clone();
 	subject.profile_overrides.catalog_sha256 = historical.clone();
 	let subject_json =

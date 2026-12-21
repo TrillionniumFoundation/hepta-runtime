@@ -19,6 +19,9 @@ use super::weight_tensor::{self, ByteChange, ExactElementEdit, PatchTensorParams
 #[path = "weight_artifact_cohort.rs"]
 pub mod cohort;
 
+#[path = "weight_artifact_hia.rs"]
+mod hia;
+
 const MAX_MODEL_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 const MAX_STORE_BYTES: u64 = 8 * 1024 * 1024 * 1024;
 const MAX_MANIFEST_BYTES: u64 = 512 * 1024;
@@ -47,7 +50,7 @@ struct Manifest {
 	no_op: bool,
 }
 
-fn hex(bytes: &[u8]) -> String {
+pub(super) fn hex(bytes: &[u8]) -> String {
 	bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
@@ -226,6 +229,24 @@ async fn transform(
 	transform_changes(input, output, &patch.changes, patch.source_size_bytes).await
 }
 
+async fn transform_changes_with_backend(
+	input: &mut tokio::fs::File,
+	output: Option<&mut tokio::fs::File>,
+	changes: &[ByteChange],
+	source_size_bytes: u64,
+	selected: Option<&dyn hia::Transform>,
+	intent: Option<&cohort::TransformIntent>,
+) -> Result<(String, String, u64)> {
+	match selected {
+		Some(native) => {
+			native
+				.transform(input, output, changes, source_size_bytes, intent)
+				.await
+		}
+		None => transform_changes(input, output, changes, source_size_bytes).await,
+	}
+}
+
 async fn transform_changes(
 	input: &mut tokio::fs::File,
 	mut output: Option<&mut tokio::fs::File>,
@@ -238,8 +259,11 @@ async fn transform_changes(
 	let mut position = 0u64;
 	let mut changed = 0u64;
 	for change in changes {
-		let before = weight_tensor::unhex(&change.expected_hex)?;
-		let after = weight_tensor::unhex(&change.replacement_hex)?;
+		let before = weight_tensor::unhex_admitted(&change.expected_hex)?;
+		let after = weight_tensor::unhex_admitted(&change.replacement_hex)?;
+		if !matches!(before.len(), 2 | 4 | 8) || before.len() != after.len() {
+			bail!("admitted native edit width differs between before and after");
+		}
 		let gap = change
 			.file_offset
 			.checked_sub(position)

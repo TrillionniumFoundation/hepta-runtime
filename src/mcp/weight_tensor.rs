@@ -71,6 +71,27 @@ pub(super) fn unhex(text: &str) -> Result<Vec<u8>> {
 		.collect()
 }
 
+/// Closed native-format path. The original safetensors parser above keeps its
+/// exact four-byte limit; only admitted HCSN changes use this complete word.
+pub(super) fn unhex_f64(text: &str) -> Result<Vec<u8>> {
+	if text.len() != 16 || !text.is_ascii() {
+		bail!("native F64 element bytes require exactly eight complete bytes");
+	}
+	let mut bytes = unhex(&text[..8])?;
+	bytes.extend(unhex(&text[8..])?);
+	Ok(bytes)
+}
+
+/// ByteChange values are private and are created only after a typed format
+/// admission. This copies represented bytes; it never rounds or casts F64.
+pub(super) fn unhex_admitted(text: &str) -> Result<Vec<u8>> {
+	if text.len() == 16 {
+		unhex_f64(text)
+	} else {
+		unhex(text)
+	}
+}
+
 fn width(dtype: &str) -> Result<u64> {
 	match dtype {
 		"F32" => Ok(4),

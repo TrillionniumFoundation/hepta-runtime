@@ -12,6 +12,20 @@ use std::collections::BTreeSet;
 use std::sync::{Arc, OnceLock};
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
+pub(crate) use super::hia::owned::ProviderSelection;
+pub use hcsn::{ReadoutCoordinate, ReadoutEdit, ReadoutPlanParams};
+
+#[path = "weight_hcsn_qvi.rs"]
+mod hcsn;
+
+fn model_name(native: bool) -> &'static str {
+	if native {
+		hcsn::MODEL_NAME
+	} else {
+		"model.safetensors"
+	}
+}
+
 const MAX_MEMBERS: usize = 32;
 const MAX_EDITS: usize = 1024;
 const JOURNAL_LIMIT: usize = 128;
@@ -93,6 +107,9 @@ struct CohortManifest {
 	parent_artifact_id: Option<String>,
 	restored_source_sha256: Option<String>,
 	changed_bytes: u64,
+	/// Absent from v1 serialization, preserving all old artifact identities.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	native_hcsn: Option<hcsn::Descriptor>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -102,6 +119,91 @@ struct Intent {
 	request_digest: String,
 	artifact_id: String,
 	manifest_sha256: String,
+}
+
+/// Only the original cohort owner can issue this capability, after its exact
+/// intent record is durably retained under the original store lock. Remote
+/// requests and their terminal projections use this journal, never another owner.
+pub(super) struct TransformIntent {
+	directory: PathBuf,
+	bytes: Vec<u8>,
+	sha256: String,
+}
+
+#[derive(Clone, Copy)]
+pub(super) enum TransformRecord {
+	AcquireRequest,
+	AcquireObservation,
+	InvokeRequest,
+	InvokeObservation,
+	ReleaseRequest,
+	ReleaseObservation,
+}
+
+impl TransformRecord {
+	fn name(self) -> &'static str {
+		match self {
+			Self::AcquireRequest => "hia-acquire.request.json",
+			Self::AcquireObservation => "hia-acquire.observation.json",
+			Self::InvokeRequest => "hia-invoke.request.json",
+			Self::InvokeObservation => "hia-invoke.observation.json",
+			Self::ReleaseRequest => "hia-release.request.json",
+			Self::ReleaseObservation => "hia-release.observation.json",
+		}
+	}
+
+	fn phase(self) -> &'static str {
+		match self {
+			Self::AcquireRequest | Self::AcquireObservation => "acquire",
+			Self::InvokeRequest | Self::InvokeObservation => "invoke",
+			Self::ReleaseRequest | Self::ReleaseObservation => "release",
+		}
+	}
+}
+
+impl TransformIntent {
+	pub(super) fn key(&self, record: TransformRecord) -> String {
+		format!("cohort-hia-{}-{}", record.phase(), self.sha256)
+	}
+
+	pub(super) async fn read_record(&self, record: TransformRecord) -> Result<Option<Value>> {
+		read_exact_record(
+			&self.directory.join("intent.json"),
+			&self.directory,
+			&self.bytes,
+		)
+		.await?;
+		let path = self.directory.join(record.name());
+		match tokio::fs::symlink_metadata(&path).await {
+			Ok(_) => {
+				let bytes = super::super::rea_files::read_private_bounded(
+					&path,
+					std::slice::from_ref(&self.directory),
+					MAX_MANIFEST_BYTES,
+				)
+				.await?;
+				Ok(Some(super::super::rea_evidence::parse_unique_json(&bytes)?))
+			}
+			Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+			Err(error) => Err(error.into()),
+		}
+	}
+
+	pub(super) async fn record(&self, record: TransformRecord, value: &Value) -> Result<()> {
+		// A request may be observed again only with the same fsynced original
+		// intent and exact phase bytes. Never replace a changed key or body.
+		read_exact_record(
+			&self.directory.join("intent.json"),
+			&self.directory,
+			&self.bytes,
+		)
+		.await?;
+		let bytes = serde_json::to_vec(value)?;
+		if bytes.len() as u64 > MAX_MANIFEST_BYTES {
+			bail!("HIA cohort phase exceeds the original 512 KiB record bound");
+		}
+		write_record(&self.directory, record.name(), &bytes).await
+	}
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -156,6 +258,10 @@ fn manifest_id(manifest: &CohortManifest) -> Result<String> {
 }
 
 fn validate(params: &mut PatchParams) -> Result<()> {
+	validate_format(params, false)
+}
+
+fn validate_format(params: &mut PatchParams, native: bool) -> Result<()> {
 	let valid = super::super::weight_config::valid_sha256;
 	let identity = &params.identity;
 	if [
@@ -191,6 +297,7 @@ fn validate(params: &mut PatchParams) -> Result<()> {
 		.sort_by(|left, right| left.tensor_name.cmp(&right.tensor_name));
 	let mut names = BTreeSet::new();
 	let mut count = 0usize;
+	let maximum_hex = if native { 16 } else { 8 };
 	for member in &mut params.members {
 		if member.tensor_name.is_empty()
 			|| member.tensor_name.len() > 4096
@@ -208,17 +315,18 @@ fn validate(params: &mut PatchParams) -> Result<()> {
 			bail!("cohort total exceeds the existing 1024-element request cap");
 		}
 		member.edits.sort_by_key(|edit| edit.index);
-		if member
-			.edits
-			.iter()
-			.any(|edit| edit.expected_hex.len() > 8 || edit.replacement_hex.len() > 8)
-		{
+		if member.edits.iter().any(|edit| {
+			edit.expected_hex.len() > maximum_hex || edit.replacement_hex.len() > maximum_hex
+		}) {
 			bail!("cohort element bytes exceed the native tensor bound");
 		}
 		super::super::weight_norm::validate_radius(member.maximum_update_l2_norm)?;
 	}
 	if serde_json::to_vec(params)?.len() as u64 > MAX_MANIFEST_BYTES / 2 {
 		bail!("cohort request exceeds the bounded manifest budget");
+	}
+	if native {
+		hcsn::validate_request(params)?;
 	}
 	Ok(())
 }
@@ -359,15 +467,21 @@ async fn read_cohort(root: &Path, id: &str) -> Result<CohortManifest> {
 	.await?;
 	let mut manifest: CohortManifest =
 		serde_json::from_value(super::super::rea_evidence::parse_unique_json(&bytes)?)?;
-	if manifest.schema != "hepta.weight.native-cohort.v1"
+	let native = manifest.native_hcsn.is_some();
+	let expected_schema = if native {
+		"hepta.weight.native-cohort-hcsn-qvi.v2"
+	} else {
+		"hepta.weight.native-cohort.v1"
+	};
+	if manifest.schema != expected_schema
 		|| manifest.artifact_id != id
 		|| manifest_id(&manifest)? != id
 		|| manifest.source_size_bytes > MAX_MODEL_BYTES
 	{
 		bail!("cohort manifest identity is inconsistent");
 	}
-	validate(&mut manifest.request)?;
-	let model = root.join(id).join("model.safetensors");
+	validate_format(&mut manifest.request, native)?;
+	let model = root.join(id).join(model_name(native));
 	let (mut file, before) =
 		super::super::rea_files::open_confined(&model, &[root.to_owned()]).await?;
 	#[cfg(unix)]
@@ -385,6 +499,22 @@ async fn read_cohort(root: &Path, id: &str) -> Result<CohortManifest> {
 	{
 		bail!("cohort model failed complete readback verification");
 	}
+	if let Some(descriptor) = &manifest.native_hcsn {
+		if before.len() != hcsn::MODEL_BYTES as u64 {
+			bail!("retained HCSNQ001 extent differs from its native codec");
+		}
+		file.seek(std::io::SeekFrom::Start(0)).await?;
+		let mut raw = vec![0_u8; hcsn::MODEL_BYTES];
+		file.read_exact(&mut raw).await?;
+		hcsn::verify_retained(
+			&raw,
+			&manifest.request,
+			descriptor,
+			&manifest.patches,
+			&manifest.member_budgets,
+			&manifest.global_budget,
+		)?;
+	}
 	unchanged(&before, &file.metadata().await?)?;
 	Ok(manifest)
 }
@@ -394,6 +524,7 @@ async fn reset_stage(
 	manifest_bytes: &[u8],
 	root: &Path,
 	incoming: u64,
+	native: bool,
 ) -> Result<()> {
 	if tokio::fs::symlink_metadata(stage).await.is_ok() {
 		verify_private_directory(stage).await?;
@@ -401,7 +532,7 @@ async fn reset_stage(
 		while let Some(entry) = entries.next_entry().await? {
 			let name = entry.file_name();
 			if name != "manifest.json"
-				&& name != "model.safetensors"
+				&& name != model_name(native)
 				&& name != ".pending-manifest.json"
 			{
 				bail!("interrupted cohort stage contains an unowned entry");
@@ -432,66 +563,172 @@ async fn reset_stage(
 }
 
 async fn apply_with_roots(
-	mut params: PatchParams,
+	params: PatchParams,
 	roots: &[PathBuf],
 	state: &Path,
 	parent: Option<String>,
 	restored_sha: Option<String>,
 	interrupt: Boundary,
 ) -> Result<Value> {
+	apply_with_roots_backend(params, roots, state, parent, restored_sha, interrupt, None).await
+}
+
+// This remains the one original effect owner. Qualification injects an already
+// admitted HIA image; the public route continues to select the existing Rust
+// transform until its separate native-image admission gate is complete.
+async fn apply_with_roots_backend(
+	params: PatchParams,
+	roots: &[PathBuf],
+	state: &Path,
+	parent: Option<String>,
+	restored_sha: Option<String>,
+	interrupt: Boundary,
+	selected: Option<&dyn super::hia::Transform>,
+) -> Result<Value> {
+	apply_with_roots_format(
+		params,
+		roots,
+		state,
+		parent,
+		restored_sha,
+		interrupt,
+		FormatSelection::safetensors(selected),
+	)
+	.await
+}
+
+struct FormatSelection<'a> {
+	backend: Option<&'a dyn super::hia::Transform>,
+	native: bool,
+}
+
+impl<'a> FormatSelection<'a> {
+	fn safetensors(backend: Option<&'a dyn super::hia::Transform>) -> Self {
+		Self {
+			backend,
+			native: false,
+		}
+	}
+
+	fn hcsn(backend: Option<&'a dyn super::hia::Transform>) -> Self {
+		Self {
+			backend,
+			native: true,
+		}
+	}
+}
+
+async fn apply_with_roots_format(
+	mut params: PatchParams,
+	roots: &[PathBuf],
+	state: &Path,
+	parent: Option<String>,
+	restored_sha: Option<String>,
+	interrupt: Boundary,
+	selection: FormatSelection<'_>,
+) -> Result<Value> {
+	let FormatSelection {
+		backend: selected,
+		native,
+	} = selection;
 	if !cfg!(target_os = "linux") {
 		bail!("native cohort publication requires Linux");
 	}
-	validate(&mut params)?;
+	if native {
+		validate_format(&mut params, true)?;
+	} else {
+		validate(&mut params)?;
+	}
+	let expected_profile = if native {
+		super::hia::Profile::HcsnF64V2
+	} else {
+		super::hia::Profile::TensorV1
+	};
+	if let Some(backend) = selected {
+		if backend.profile()? != expected_profile {
+			bail!("selected HIA image profile differs from the closed native format admission");
+		}
+	}
 	let (mut source, before) =
 		super::super::rea_files::open_confined(Path::new(&params.path), roots).await?;
 	if before.len() > MAX_MODEL_BYTES {
 		bail!("cohort source exceeds the native 2 GiB cap");
 	}
-	let mut patches = Vec::new();
-	let mut pairs = Vec::new();
-	let mut member_budgets = Vec::new();
-	for member in &params.members {
-		let report =
-			super::super::rea_model::inspect_tensor_descriptor(&mut source, &member.tensor_name)
-				.await?;
-		let patch = weight_tensor::prepare(
-			&PatchTensorParams {
-				path: params.path.clone(),
-				expected_sha256: params.expected_sha256.clone(),
-				tensor_name: member.tensor_name.clone(),
-				edits: member.edits.clone(),
-			},
-			&report,
-		)?;
-		let local = patch
-			.changes
-			.iter()
-			.map(|change| {
-				Ok((
-					represented_value(&patch.dtype, &change.expected_hex)?,
-					represented_value(&patch.dtype, &change.replacement_hex)?,
-				))
-			})
-			.collect::<Result<Vec<_>>>()?;
-		let budget = super::super::weight_norm::check_pairs(
-			local.iter().copied(),
-			member.maximum_update_l2_norm,
-		)?;
-		if !budget.within_budget {
-			bail!("cohort member exceeds its exact update budget");
+	let (patches, member_budgets, global, native_hcsn) = if native {
+		if before.len() != hcsn::MODEL_BYTES as u64 {
+			bail!("HCSNQ001 requires the complete original 1526-byte format");
 		}
-		member_budgets.push(serde_json::to_value(budget)?);
-		pairs.extend(local);
-		patches.push(patch);
-	}
-	let global = super::super::weight_norm::check_pairs(pairs, params.maximum_update_l2_norm)?;
-	if !global.within_budget {
-		bail!("cohort exceeds its single exact global update budget");
-	}
+		source.seek(std::io::SeekFrom::Start(0)).await?;
+		let mut raw = vec![0_u8; hcsn::MODEL_BYTES];
+		source.read_exact(&mut raw).await?;
+		let admitted = hcsn::prepare(&raw, &params)?;
+		(
+			vec![admitted.patch],
+			vec![admitted.member_budget],
+			admitted.global_budget,
+			Some(admitted.descriptor),
+		)
+	} else {
+		let mut patches = Vec::new();
+		let mut pairs = Vec::new();
+		let mut member_budgets = Vec::new();
+		for member in &params.members {
+			let report = super::super::rea_model::inspect_tensor_descriptor(
+				&mut source,
+				&member.tensor_name,
+			)
+			.await?;
+			let patch = weight_tensor::prepare(
+				&PatchTensorParams {
+					path: params.path.clone(),
+					expected_sha256: params.expected_sha256.clone(),
+					tensor_name: member.tensor_name.clone(),
+					edits: member.edits.clone(),
+				},
+				&report,
+			)?;
+			let local = patch
+				.changes
+				.iter()
+				.map(|change| {
+					Ok((
+						represented_value(&patch.dtype, &change.expected_hex)?,
+						represented_value(&patch.dtype, &change.replacement_hex)?,
+					))
+				})
+				.collect::<Result<Vec<_>>>()?;
+			let budget = super::super::weight_norm::check_pairs(
+				local.iter().copied(),
+				member.maximum_update_l2_norm,
+			)?;
+			if !budget.within_budget {
+				bail!("cohort member exceeds its exact update budget");
+			}
+			member_budgets.push(serde_json::to_value(budget)?);
+			pairs.extend(local);
+			patches.push(patch);
+		}
+		let global = super::super::weight_norm::check_pairs(pairs, params.maximum_update_l2_norm)?;
+		if !global.within_budget {
+			bail!("cohort exceeds its single exact global update budget");
+		}
+		(patches, member_budgets, serde_json::to_value(global)?, None)
+	};
 	let changes = combined_changes(&patches)?;
-	let (source_sha, target_sha, changed) =
-		transform_changes(&mut source, None, &changes, before.len()).await?;
+	let transform_binding = selected
+		.map(|backend| backend.binding_value())
+		.transpose()?;
+	// Remote acquisition and invocation are effects. Derive the complete child
+	// SHA with the original Rust transform before any intent or remote request.
+	// The retained local qualification path keeps its existing native preflight.
+	let (source_sha, target_sha, changed) = if selected
+		.is_some_and(|backend| backend.requires_intent())
+	{
+		transform_changes(&mut source, None, &changes, before.len()).await?
+	} else {
+		transform_changes_with_backend(&mut source, None, &changes, before.len(), selected, None)
+			.await?
+	};
 	unchanged(&before, &source.metadata().await?)?;
 	if source_sha != params.expected_sha256
 		|| restored_sha.as_ref().is_some_and(|sha| sha != &target_sha)
@@ -499,17 +736,23 @@ async fn apply_with_roots(
 		bail!("cohort base compare failed or inverse failed original checkpoint identity");
 	}
 	let mut manifest = CohortManifest {
-		schema: "hepta.weight.native-cohort.v1".into(),
+		schema: if native {
+			"hepta.weight.native-cohort-hcsn-qvi.v2"
+		} else {
+			"hepta.weight.native-cohort.v1"
+		}
+		.into(),
 		artifact_id: String::new(),
 		request: params,
 		source_size_bytes: before.len(),
 		target_sha256: target_sha,
 		patches,
-		global_budget: serde_json::to_value(global)?,
+		global_budget: global,
 		member_budgets,
 		parent_artifact_id: parent,
 		restored_source_sha256: restored_sha,
 		changed_bytes: changed,
+		native_hcsn,
 	};
 	manifest.artifact_id = manifest_id(&manifest)?;
 	let manifest_bytes = serde_json::to_vec(&manifest)?;
@@ -526,19 +769,32 @@ async fn apply_with_roots(
 			include_bytes!("weight_artifact.rs").as_slice(),
 			include_bytes!("weight_tensor.rs").as_slice(),
 			include_bytes!("weight_norm.rs").as_slice(),
+			include_bytes!("weight_norm_f64.rs").as_slice(),
+			include_bytes!("weight_hcsn_qvi.rs").as_slice(),
+			include_bytes!("weight_hcsn_qvi_codec.rs").as_slice(),
+			include_bytes!("weight_artifact_hia.rs").as_slice(),
+			include_bytes!("weight_artifact_hia_owned.rs").as_slice(),
+			include_bytes!("hia_provider_owned.rs").as_slice(),
+			include_bytes!("hia_provider.rs").as_slice(),
+			include_bytes!("rea_response_encoding.rs").as_slice(),
 		]
 		.concat(),
 	);
 	let intent = Intent {
 		schema: "hepta.weight.cohort-intent.v1".into(),
 		request_digest: digest(&serde_json::to_vec(
-			&json!({"request":manifest.request,"roots":roots,"state":state,"implementation":implementation,"parent":manifest.parent_artifact_id,"restored_sha":manifest.restored_source_sha256}),
+			&json!({"request":manifest.request,"roots":roots,"state":state,"implementation":implementation,"parent":manifest.parent_artifact_id,"restored_sha":manifest.restored_source_sha256,"transform_backend":transform_binding}),
 		)?),
 		artifact_id: manifest.artifact_id.clone(),
 		manifest_sha256: digest(&manifest_bytes),
 	};
 	let intent_bytes = serde_json::to_vec(&intent)?;
 	write_record(&journal, "intent.json", &intent_bytes).await?;
+	let transform_intent = TransformIntent {
+		directory: journal.clone(),
+		sha256: digest(&intent_bytes),
+		bytes: intent_bytes,
+	};
 	boundary(Boundary::Intent, interrupt).await?;
 	let completed = tokio::fs::symlink_metadata(journal.join("outcome.json"))
 		.await
@@ -562,11 +818,19 @@ async fn apply_with_roots(
 			&manifest_bytes,
 			&root,
 			before.len() + MAX_MANIFEST_BYTES,
+			native,
 		)
 		.await?;
-		let mut output = create_private(&stage.join("model.safetensors")).await?;
-		let (source_sha, target_sha, changed) =
-			transform_changes(&mut source, Some(&mut output), &changes, before.len()).await?;
+		let mut output = create_private(&stage.join(model_name(native))).await?;
+		let (source_sha, target_sha, changed) = transform_changes_with_backend(
+			&mut source,
+			Some(&mut output),
+			&changes,
+			before.len(),
+			selected,
+			Some(&transform_intent),
+		)
+		.await?;
 		unchanged(&before, &source.metadata().await?)?;
 		if source_sha != manifest.request.expected_sha256
 			|| target_sha != manifest.target_sha256
@@ -593,16 +857,22 @@ async fn apply_with_roots(
 	write_record(&journal, "outcome.json", &outcome).await?;
 	boundary(Boundary::Completed, interrupt).await?;
 	unchanged(&before, &source.metadata().await?)?;
-	Ok(
-		json!({"schema":"hepta.weight.native-cohort-receipt.v1","artifact_id":saved.artifact_id,
-		"artifact_path":destination.join("model.safetensors"),"manifest_path":destination.join("manifest.json"),
+	let mut receipt = json!({"schema":"hepta.weight.native-cohort-receipt.v1","artifact_id":saved.artifact_id,
+		"artifact_path":destination.join(model_name(native)),"manifest_path":destination.join("manifest.json"),
 		"journal_path":journal,"source_sha256":saved.request.expected_sha256,"sha256":saved.target_sha256,
 		"changed_bytes":saved.changed_bytes,"members":saved.patches.len(),"global_budget":saved.global_budget,
 		"training_contract":saved.request.training,"training_owner_verification_required":true,
 		"optimizer_state_migrated":false,"all_members_verified":true,"reused":reused,
 		"recovered_publication":reused && !completed,"source_modified":false,
-		"incumbent_pointer_modified":false,"production_eligible":false,"behavior_evaluated":false}),
-	)
+		"incumbent_pointer_modified":false,"production_eligible":false,"behavior_evaluated":false});
+	if let Some(binding) = transform_binding {
+		receipt["transform_backend"] = binding;
+	}
+	if let Some(descriptor) = &saved.native_hcsn {
+		receipt["schema"] = json!("hepta.weight.native-cohort-hcsn-qvi-receipt.v2");
+		receipt["native_format"] = serde_json::to_value(descriptor)?;
+	}
+	Ok(receipt)
 }
 
 pub(super) async fn open_pinned(
@@ -612,9 +882,11 @@ pub(super) async fn open_pinned(
 	let root = state.join("weight-artifacts-v1");
 	verify_private_directory(&root).await?;
 	let saved = read_cohort(&root, id).await?;
-	let (file, metadata) =
-		super::super::rea_files::open_confined(&root.join(id).join("model.safetensors"), &[root])
-			.await?;
+	let (file, metadata) = super::super::rea_files::open_confined(
+		&root.join(id).join(model_name(saved.native_hcsn.is_some())),
+		&[root],
+	)
+	.await?;
 	Ok((file, metadata, saved.target_sha256))
 }
 
@@ -648,28 +920,59 @@ async fn owner_guards() -> Result<(
 }
 
 pub async fn patch(params: PatchParams) -> Result<String> {
+	patch_selected(params, None).await
+}
+
+async fn patch_selected(
+	params: PatchParams,
+	selection: Option<ProviderSelection>,
+) -> Result<String> {
 	let config = super::super::runtime::runtime_config()?;
 	let roots = config.controller_workspace_roots.clone();
 	let state = config.state_dir.clone();
 	let guards = owner_guards().await?;
-	let operation =
-		async move { apply_with_roots(params, &roots, &state, None, None, Boundary::None).await };
+	let operation = async move {
+		match selection {
+			Some(selection) => {
+				apply_with_roots_backend(
+					params,
+					&roots,
+					&state,
+					None,
+					None,
+					Boundary::None,
+					Some(&selection),
+				)
+				.await
+			}
+			None => apply_with_roots(params, &roots, &state, None, None, Boundary::None).await,
+		}
+	};
 	let result = tokio::time::timeout(Duration::from_secs(300), retained_transaction(guards, operation))
 		.await.context("cohort response deadline exceeded; the admitted owner task may still finish; reconcile only the same request identity")??;
 	Ok(serde_json::to_string(&result)?)
 }
 
 async fn restore_with_state(params: RestoreCohortParams, state: &Path) -> Result<Value> {
+	restore_with_state_backend(params, state, None).await
+}
+
+async fn restore_with_state_backend(
+	params: RestoreCohortParams,
+	state: &Path,
+	selected: Option<&dyn super::hia::Transform>,
+) -> Result<Value> {
 	let root = store_root(state).await?;
 	let saved = read_cohort(&root, &params.artifact_id).await?;
 	if saved.parent_artifact_id.is_some() {
 		bail!("a restored cohort cannot be restored again");
 	}
+	let native = saved.native_hcsn.is_some();
 	let mut request = saved.request;
 	request.request_id = params.request_id;
 	request.path = root
 		.join(&params.artifact_id)
-		.join("model.safetensors")
+		.join(model_name(native))
 		.to_string_lossy()
 		.into_owned();
 	let original_sha = request.expected_sha256.clone();
@@ -680,21 +983,107 @@ async fn restore_with_state(params: RestoreCohortParams, state: &Path) -> Result
 			std::mem::swap(&mut edit.expected_hex, &mut edit.replacement_hex);
 		}
 	}
-	apply_with_roots(
+	apply_with_roots_format(
 		request,
 		&[root],
 		state,
 		Some(params.artifact_id),
 		Some(original_sha),
 		Boundary::None,
+		FormatSelection {
+			backend: selected,
+			native,
+		},
+	)
+	.await
+}
+
+/// Inspect exact native readout semantics and lower caller-selected named words.
+/// This is a source-bound proposal, not an optimizer, artifact or HIA execution.
+pub fn plan_hcsn_readout(params: ReadoutPlanParams) -> Result<String> {
+	let encoded = serde_json::to_string(&hcsn::readout_plan(params)?)?;
+	if encoded.len() > 128 * 1024 {
+		bail!("HCSN semantic plan exceeds its fixed 128 KiB response bound");
+	}
+	Ok(encoded)
+}
+
+/// Explicit native HCSN admission; this does not reinterpret a safetensors
+/// request and introduces no second store, journal, or production incumbent.
+pub async fn patch_hcsn(params: PatchParams) -> Result<String> {
+	patch_hcsn_selected(params, None).await
+}
+
+/// The caller selects an existing adopted provider artifact. Only an actual
+/// v2 image can return the required v2 frame/receipt; old v1 images refuse it.
+pub async fn patch_hcsn_with_provider(
+	params: PatchParams,
+	acquisition: Value,
+	workdir: PathBuf,
+) -> Result<String> {
+	patch_hcsn_selected(
+		params,
+		Some(ProviderSelection::new_hcsn(acquisition, workdir)?),
+	)
+	.await
+}
+
+async fn patch_hcsn_selected(
+	params: PatchParams,
+	selection: Option<ProviderSelection>,
+) -> Result<String> {
+	let config = super::super::runtime::runtime_config()?;
+	let roots = config.controller_workspace_roots.clone();
+	let state = config.state_dir.clone();
+	let guards = owner_guards().await?;
+	let operation = async move {
+		let selected = selection
+			.as_ref()
+			.map(|value| value as &dyn super::hia::Transform);
+		apply_with_roots_format(
+			params,
+			&roots,
+			&state,
+			None,
+			None,
+			Boundary::None,
+			FormatSelection::hcsn(selected),
+		)
+		.await
+	};
+	let result = tokio::time::timeout(Duration::from_secs(300), retained_transaction(guards, operation))
+		.await.context("HCSN cohort response deadline exceeded; the original admitted owner may still finish; reconcile the same request")??;
+	Ok(serde_json::to_string(&result)?)
+}
+
+pub async fn restore_hcsn_with_provider(
+	params: RestoreCohortParams,
+	acquisition: Value,
+	workdir: PathBuf,
+) -> Result<String> {
+	restore_selected(
+		params,
+		Some(ProviderSelection::new_hcsn(acquisition, workdir)?),
 	)
 	.await
 }
 
 pub async fn restore(params: RestoreCohortParams) -> Result<String> {
+	restore_selected(params, None).await
+}
+
+async fn restore_selected(
+	params: RestoreCohortParams,
+	selection: Option<ProviderSelection>,
+) -> Result<String> {
 	let state = super::super::runtime::runtime_config()?.state_dir.clone();
 	let guards = owner_guards().await?;
-	let operation = async move { restore_with_state(params, &state).await };
+	let operation = async move {
+		match selection {
+			Some(selection) => restore_with_state_backend(params, &state, Some(&selection)).await,
+			None => restore_with_state(params, &state).await,
+		}
+	};
 	let result = tokio::time::timeout(Duration::from_secs(300), retained_transaction(guards, operation))
 		.await.context("cohort restore response deadline exceeded; the owner task may still finish; reconcile only the same request identity")??;
 	Ok(serde_json::to_string(&result)?)
@@ -733,3 +1122,11 @@ pub(super) fn before_rename_test_hook(from: &Path, to: &Path) -> Result<()> {
 #[cfg(all(test, target_os = "linux"))]
 #[path = "weight_artifact_cohort_tests.rs"]
 mod tests;
+
+#[cfg(all(test, target_os = "linux", hia_weight_owned_contract))]
+#[path = "weight_artifact_cohort_provider_tests.rs"]
+mod provider_tests;
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "weight_artifact_cohort_hcsn_tests.rs"]
+mod hcsn_tests;

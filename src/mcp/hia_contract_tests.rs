@@ -743,6 +743,7 @@ fn supplied_scalar_call_proof_route_retains_scope_and_selected_catalog_boundarie
 fn hia_build_contract_exact_catalog_and_descriptions_are_fixed_at_build_time() {
 	let default = include_bytes!("hia_tool_catalog.json");
 	let c703 = include_bytes!("hia_tool_catalog_c703_native_v1.json");
+	let owned = include_bytes!("hia_tool_catalog_weight_owned_v1.json");
 	assert_eq!(
 		sha256(default),
 		"6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18"
@@ -751,8 +752,14 @@ fn hia_build_contract_exact_catalog_and_descriptions_are_fixed_at_build_time() {
 		sha256(c703),
 		"5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68"
 	);
+	assert_eq!(
+		sha256(owned),
+		"fdf3aa4918d41e909fa48665d51a87584ac8ac546cc42b3ef1fd5877686fea67"
+	);
 	let selected: &[u8] = if C703_CONTRACT_SELECTED {
 		c703
+	} else if WEIGHT_OWNED_CONTRACT_SELECTED {
+		owned
 	} else {
 		default
 	};
@@ -899,7 +906,16 @@ fn typed_workspace_formats_keep_owner_selection_out_of_the_caller_schema() {
 		arbitrary[field] = json!("/caller/cannot/supply");
 		assert!(validate_input("hia_emit", &arbitrary).is_err(), "{field}");
 	}
-	assert_eq!(TOOLS.len(), if C703_CONTRACT_SELECTED { 11 } else { 12 });
+	assert_eq!(
+		TOOLS.len(),
+		if C703_CONTRACT_SELECTED {
+			11
+		} else if WEIGHT_OWNED_CONTRACT_SELECTED {
+			15
+		} else {
+			12
+		}
+	);
 }
 
 /// Wire-schema fixtures only; no graph, module object, linker or ELF is executed.

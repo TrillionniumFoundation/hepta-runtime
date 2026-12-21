@@ -369,5 +369,45 @@ class BuildContractProfileTests(unittest.TestCase):
                 catalog_path(value)
 
 
+class WeightOwnedBuildContractProfileTests(unittest.TestCase):
+    """Static schema/registration fixtures only; these never invoke a Worker."""
+
+    def test_explicit_weight_profile_preserves_the_complete_default_prefix(self):
+        import hashlib
+        from hia_mcp_catalog import catalog_path
+        default_raw = catalog_path("default").read_bytes()
+        extended_raw = catalog_path("weight-owned-v1").read_bytes()
+        self.assertEqual(len(default_raw), 451039)
+        self.assertEqual(hashlib.sha256(default_raw).hexdigest(),
+                         "6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18")
+        self.assertEqual(len(extended_raw), 494857)
+        self.assertEqual(hashlib.sha256(extended_raw).hexdigest(),
+                         "fdf3aa4918d41e909fa48665d51a87584ac8ac546cc42b3ef1fd5877686fea67")
+        suffix = b"\n  ]\n}\n"
+        self.assertTrue(default_raw.endswith(suffix))
+        self.assertEqual(extended_raw[:len(default_raw) - len(suffix)], default_raw[:-len(suffix)])
+        default = registered_tools("default")
+        extended = registered_tools("weight-owned-v1")
+        self.assertEqual(len(default), 12)
+        self.assertEqual(len(extended), 15)
+        self.assertEqual(extended[:12], default)
+        self.assertEqual([tool["name"] for tool in extended[12:]],
+                         ["hia_slot_acquire", "hia_slot_invoke", "hia_slot_release"])
+        self.assertEqual(freeze(), freeze("default"))
+
+    def test_weight_profile_observation_cannot_be_substituted_for_another_family(self):
+        valid = registered_tools("weight-owned-v1")
+        self.assertEqual(verify_native({"tools": valid}, "weight-owned-v1"), valid)
+        for other in ("default", "c703-native-v1"):
+            with self.subTest(selected=other), self.assertRaisesRegex(ValueError, "differs"):
+                verify_native({"tools": valid}, other)
+            with self.subTest(observed=other), self.assertRaisesRegex(ValueError, "differs"):
+                verify_native({"tools": registered_tools(other)}, "weight-owned-v1")
+        changed = copy.deepcopy(valid)
+        changed[-1]["annotations"]["readOnlyHint"] = 0
+        with self.assertRaisesRegex(ValueError, "annotations"):
+            verify_native({"tools": changed}, "weight-owned-v1")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -22,19 +22,33 @@ import unittest
 
 ARCHIVE_SHA = "65bfc0b02f7cdd9d0ca7774d3c474566132179b14713f64e7b72742b678a41f5"
 LEGACY_START_SHA = "b4a01e3fb1f7f24b174948d804dab7857e339900d36f29436e1023750166c2ec"
-CURRENT_START_SHA = "e7553bc03e50bef586c6d21e3a67640312b768f1cda9f6224decdf5ee64ca167"
-CLOSURE_SHA = "b0687ba1388094a5e90977dd5d189d7ce7f4acd765da25aa3effb8358f15b79c"
-PREVIOUS_START_SHA = "56faef6410ed49b4a9b96af6ef7617b17627c0f1f7cd1929bce72dfd8706e40e"
-PREVIOUS_CLOSURE_SHA = "b4101151e5e7a6ddba79cfd8e87746d79cc47c010a0c3b28e06edb46b4adb63e"
-PREVIOUS_HELPER_SHA = "60d550719a3ce830b2e9503cb70971dbd9b51d2ff62bab7a2209b6638846aaef"
+CURRENT_START_SHA = "bccc25224b52ab236cea3d6a888f1bb378412471a0feac601cfe041fe8ce17fc"
+CLOSURE_SHA = "aaa04ab05932a22e1a18bbbe18dbdb6180f9b1ecae2ff01aa2f5dcdf7ef014c1"
 PROFILE = {
-    "retirement_profile": "hepta.launch-retirement-qualified-helpers.v2",
+    "retirement_profile": "hepta.launch-retirement-qualified-helpers.v3",
     "qualified_current_start_helper_sha256": CURRENT_START_SHA,
     "qualified_legacy_start_helper_sha256": LEGACY_START_SHA,
     "qualified_current_start_closure_sha256": CLOSURE_SHA,
 }
-PREVIOUS_PROFILE = dict(PROFILE, qualified_current_start_helper_sha256=PREVIOUS_START_SHA,
-                        qualified_current_start_closure_sha256=PREVIOUS_CLOSURE_SHA)
+RETAINED_V2_PROFILE = {
+    "retirement_profile": "hepta.launch-retirement-qualified-helpers.v2",
+    "qualified_current_start_helper_sha256":
+        "56faef6410ed49b4a9b96af6ef7617b17627c0f1f7cd1929bce72dfd8706e40e",
+    "qualified_legacy_start_helper_sha256": LEGACY_START_SHA,
+    "qualified_current_start_closure_sha256":
+        "b4101151e5e7a6ddba79cfd8e87746d79cc47c010a0c3b28e06edb46b4adb63e",
+}
+PREVIOUS_PROFILE = dict(RETAINED_V2_PROFILE)
+PREVIOUS_HELPER_SHA = "60d550719a3ce830b2e9503cb70971dbd9b51d2ff62bab7a2209b6638846aaef"
+RETAINED_MAIN_V2_PROFILE = {
+    "retirement_profile": "hepta.launch-retirement-qualified-helpers.v2",
+    "qualified_current_start_helper_sha256":
+        "e7553bc03e50bef586c6d21e3a67640312b768f1cda9f6224decdf5ee64ca167",
+    "qualified_legacy_start_helper_sha256": LEGACY_START_SHA,
+    "qualified_current_start_closure_sha256":
+        "b0687ba1388094a5e90977dd5d189d7ce7f4acd765da25aa3effb8358f15b79c",
+}
+RETAINED_MAIN_V2_HELPER_SHA = "16f9f5dc69829c936d11643c0a9cf7dc7c75b48d1e3a304d935f793d674a0b67"
 INPUTS = {
     "inputs/installed/source/src/mcp/runtime/jobs.rs":
         "be63d9bb9aabd49229ec36cf1b97fa302369322edb85128ff750145f90e89440",
@@ -115,6 +129,8 @@ def main():
     assert sha(sources["start"].encode()) == CURRENT_START_SHA
     previous_helper = payload["previous_qualified_v2_helper"]
     assert sha(previous_helper.encode()) == PREVIOUS_HELPER_SHA
+    retained_main_helper = payload["retained_main_v2_helper"]
+    assert sha(retained_main_helper.encode()) == RETAINED_MAIN_V2_HELPER_SHA
     reports = []
     with tempfile.TemporaryDirectory(prefix="hepta-retirement-qualification-") as temporary:
         # macOS's default /var TMPDIR is a symlink. The original build also
@@ -416,8 +432,139 @@ os.write=crash_after_create
 
         run_suite("current-compiled-launcher-compatibility", CurrentControls,
                   baseline.Result, reports)
+
+        class RetainedV2Controls(unittest.TestCase):
+            # These are explicit schema fixtures, not claims that the old
+            # producer ran. The exact archived 27-method baseline stays above.
+            retained_profile = RETAINED_V2_PROFILE
+            other_retained_profile = RETAINED_MAIN_V2_PROFILE
+            good = CurrentControls.good
+            refused = CurrentControls.refused
+            assert_no_backend = CurrentControls.assert_no_backend
+            setUp = CurrentControls.setUp
+            retire = CurrentControls.retire
+            observe = CurrentControls.observe
+            assert_fence_refusal = CurrentControls.assert_fence_refusal
+
+            def write_fixture_record(self, value):
+                raw = (json.dumps(value, sort_keys=True, separators=(",", ":"),
+                                  ensure_ascii=True, allow_nan=False) + "\n").encode("ascii")
+                path = self.f.job / "launch.json"
+                with path.open("wb") as stream:
+                    stream.write(raw)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                fd = os.open(self.f.job, os.O_RDONLY)
+                try:
+                    os.fsync(fd)
+                finally:
+                    os.close(fd)
+                return raw
+
+            def retained_fixture(self):
+                self.good(self.retire())
+                path = self.f.job / "launch.json"
+                value = json.loads(path.read_bytes())
+                value.update(self.retained_profile)
+                before = self.write_fixture_record(value)
+                return value, before, (path.stat().st_dev, path.stat().st_ino)
+
+            def test_retained_v2_observation_and_current_resync_preserve_original_bytes(self):
+                _, before, identity = self.retained_fixture()
+                path = self.f.job / "launch.json"
+                for kind in ("status", "read"):
+                    value = self.good(self.observe(kind))
+                    for key, expected in self.retained_profile.items():
+                        self.assertEqual(value[key], expected)
+                    self.assertEqual(value["authority_scope"], "current_fence_only")
+                    self.assertEqual(value["historical_execution_outcome"], "unknown")
+                    self.assertTrue(value["reused_retirement"])
+                    self.assertFalse(value["retirement_publication_confirmed"])
+                    self.assertFalse(value["current_process_quiescence_verified"])
+                    self.assertFalse(value["historical_output_available"])
+                reused = self.good(self.retire())
+                self.assertTrue(reused["reused_retirement"])
+                self.assertTrue(reused["retirement_publication_confirmed"])
+                self.assertEqual(reused["fence_sha256"], sha(before))
+                for key, expected in self.retained_profile.items():
+                    self.assertEqual(reused[key], expected)
+                self.assertEqual(path.read_bytes(), before)
+                self.assertEqual((path.stat().st_dev, path.stat().st_ino), identity)
+                self.assert_fence_refusal(self.f.run(payload["start_script"], self.f.old_query), before)
+
+            def test_retained_v2_cannot_authorize_new_management_publication(self):
+                query = dict(self.query)
+                query.update(self.retained_profile)
+                result = self.retire(query)
+                self.refused(result)
+                self.assertIn("RETIREMENT_RETAINED_PROFILE_IS_NOT_A_NEW_MANAGEMENT_QUALIFICATION",
+                              result.stderr)
+                self.assertFalse(self.f.job.exists())
+                self.assert_no_backend()
+
+            def test_mixed_retained_v2_records_refuse_without_mutation_or_backend(self):
+                retained, _, identity = self.retained_fixture()
+                variants = [(key, value) for key, value in PROFILE.items()
+                            if self.retained_profile[key] != value]
+                variants.extend(
+                    (key, self.other_retained_profile[key])
+                    for key in ("qualified_current_start_helper_sha256",
+                                "qualified_current_start_closure_sha256"))
+                variants.extend([
+                    ("qualified_legacy_start_helper_sha256", "c" * 64),
+                    ("qualified_current_start_closure_sha256",
+                     "637746b57959d58eb1a1b83bb0bf138a3a03707e9d560a49aef27c95aa4d581b"),
+                    ("old_start_helper_sha256", LEGACY_START_SHA),
+                    ("historical_execution_outcome", "not_executed"),
+                ])
+                for key, value in variants:
+                    with self.subTest(key=key, value=value):
+                        changed = dict(retained)
+                        changed[key] = value
+                        before = self.write_fixture_record(changed)
+                        for kind in ("status", "read"):
+                            self.refused(self.observe(kind))
+                        self.refused(self.retire())
+                        path = self.f.job / "launch.json"
+                        self.assertEqual(path.read_bytes(), before)
+                        self.assertEqual((path.stat().st_dev, path.stat().st_ino), identity)
+                        self.assert_no_backend()
+
+        class RetainedMainV2Controls(RetainedV2Controls):
+            # This creates a fresh private test fixture using the exact
+            # main-branch helper, not a claim about any historical remote job.
+            retained_profile = RETAINED_MAIN_V2_PROFILE
+            other_retained_profile = RETAINED_V2_PROFILE
+
+            def retained_fixture(self):
+                query = dict(self.query, **self.retained_profile)
+                code = baseline.PRIVATE + "\n" + retained_main_helper + "\n" + baseline.ENTRY
+                first = self.good(self.f.run(code, query))
+                path = self.f.job / "launch.json"
+                before = path.read_bytes()
+                value = json.loads(before)
+                for key, expected in self.retained_profile.items():
+                    self.assertEqual(first[key], expected)
+                    self.assertEqual(value[key], expected)
+                self.assertFalse(first["reused_retirement"])
+                self.assertTrue(first["retirement_publication_confirmed"])
+                return value, before, (path.stat().st_dev, path.stat().st_ino)
+
+        retained_reports = []
+        run_suite("retained-v2-schema-observation-not-historical-execution",
+                  RetainedV2Controls, baseline.Result, retained_reports)
+        assert retained_reports[0]["methods"] == 3
+        run_suite("retained-main-v2-helper-fixture-not-historical-execution",
+                  RetainedMainV2Controls, baseline.Result, retained_reports)
+        assert retained_reports[1]["methods"] == 3
         result = {"schema": "hepta.retirement-real-controls-result.v2", "suites": reports,
-                  "all_passed": all(row["passed"] and row["skips"] == 0 for row in reports),
+                  "all_passed": all(row["passed"] and row["skips"] == 0
+                                    for row in reports + retained_reports),
+                  "retained_profile_suites": retained_reports,
+                  "retained_profile_fixture_is_synthetic": True,
+                  "retained_v2_profile": RETAINED_V2_PROFILE,
+                  "retained_main_v2_profile": RETAINED_MAIN_V2_PROFILE,
+                  "retained_main_v2_helper_sha256": RETAINED_MAIN_V2_HELPER_SHA,
                   "fixture_archive_sha256": ARCHIVE_SHA,
                   "legacy_start_sha256": LEGACY_START_SHA,
                   "current_start_sha256": CURRENT_START_SHA,

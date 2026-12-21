@@ -16,6 +16,8 @@ from . import PROTOCOL_VERSION
 from .artifacts import PathPolicy, atomic_create, file_sha256
 from .errors import canonical, digest, identifier, integer, loads, need, WeightError
 from .session import Session
+from .hcsn_paired import HcsnPairedSession
+from .hcsn_paired_contract import PairedEvaluationResult
 
 MAX_MESSAGE_BYTES = 1048576
 
@@ -79,8 +81,8 @@ class Deadline:
 
 
 class Dispatcher:
-    def __init__(self, session_id):
-        self.session = Session(session_id)
+    def __init__(self, session_id, session_factory=Session):
+        self.session = session_factory(session_id)
         self.ledger = None
         self.unknown_pending = []
 
@@ -160,15 +162,27 @@ class Dispatcher:
             atomic_create(pending, canonical({"request_sha256": request_hash, "request": request,
                                              "started_at_ms": int(time.time() * 1000)}) + b"\n")
             started, cpu_started = time.monotonic(), time.process_time()
+            paired_diagnostics = None
             opening = request["op"] == "open"
             try:
                 with model_logs_to_stderr():
-                    result = self.session.dispatch(request["op"], request["params"])
-                result["cost"] = {"worker_wall_seconds": time.monotonic() - started,
-                                  "worker_cpu_seconds": time.process_time() - cpu_started,
-                                  "forward_examples_total": self.session.forward_examples,
-                                  "patch_candidates_total": self.session.patch_candidates}
-                result["session_id"] = self.session.session_id
+                    if isinstance(self.session, HcsnPairedSession):
+                        result = self.session.dispatch_request(request, request_hash)
+                    else:
+                        result = self.session.dispatch(request["op"], request["params"])
+                cost = {"worker_wall_seconds": time.monotonic() - started,
+                        "worker_cpu_seconds": time.process_time() - cpu_started,
+                        "forward_examples_total": self.session.forward_examples,
+                        "patch_candidates_total": self.session.patch_candidates}
+                if isinstance(result, PairedEvaluationResult):
+                    need(isinstance(self.session, HcsnPairedSession) and request["op"] == "analyze",
+                         "PROTOCOL_ERROR", "Typed paired result requires the dedicated configured session")
+                    paired_diagnostics = {"cost": cost, "session_id": self.session.session_id,
+                                          "evidence": result.evidence}
+                    result = result.payload
+                else:
+                    result["cost"] = cost
+                    result["session_id"] = self.session.session_id
                 response = {"id": request_id, "ok": True, "result": result}
                 response_bytes(response)
             except WeightError as exc:
@@ -180,7 +194,9 @@ class Dispatcher:
             atomic_create(done, canonical({"request_sha256": request_hash, "response": response,
                                           "counts": {"forward_examples": self.session.forward_examples,
                                                      "patch_candidates": self.session.patch_candidates},
-                                          "completed_at_ms": int(time.time() * 1000)}) + b"\n")
+                                          "completed_at_ms": int(time.time() * 1000),
+                                          **({"paired_diagnostics": paired_diagnostics}
+                                             if paired_diagnostics is not None else {})}) + b"\n")
             opened = opening and response["ok"]
             return response
         except WeightError as exc:
@@ -211,7 +227,7 @@ def memory_watch(limit, stop):
             return
 
 
-def serve(args):
+def serve(args, session_factory=Session):
     first = read_line(sys.stdin.buffer)
     need(first.get("op") == "open", "SESSION_STATE", "Daemon startup requires one open request")
     identifier(args.session_id, "session_id")
@@ -235,7 +251,7 @@ def serve(args):
             test.close()
     idle = integer(params.get("idle_timeout_s", 900), "idle_timeout_s", 1, 3600)
     memory = integer(params.get("max_memory_bytes", 4294967296), "max_memory_bytes", 134217728, 137438953472)
-    dispatcher = Dispatcher(args.session_id)
+    dispatcher = Dispatcher(args.session_id, session_factory)
     server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     server.bind(str(path))
     os.chmod(path, 0o600)
@@ -326,8 +342,8 @@ def client(args):
     return 0 if response.get("ok") else 1
 
 
-def stdio(args):
-    dispatcher = Dispatcher(args.session_id)
+def stdio(args, session_factory=Session):
+    dispatcher = Dispatcher(args.session_id, session_factory)
     while True:
         data = sys.stdin.buffer.readline(MAX_MESSAGE_BYTES + 1)
         if not data:
@@ -354,7 +370,7 @@ def package_identity(entry):
             "protocol": PROTOCOL_VERSION}
 
 
-def main(entry):
+def main(entry, session_factory=Session):
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--serve", action="store_true")
@@ -385,7 +401,7 @@ def main(entry):
             return 0
         if args.client or args.serve:
             need(isinstance(args.socket, str), "INVALID_ARGUMENT", "--socket is required")
-        return client(args) if args.client else serve(args) if args.serve else stdio(args)
+        return client(args) if args.client else serve(args, session_factory) if args.serve else stdio(args, session_factory)
     except WeightError as exc:
         sys.stdout.buffer.write(response_bytes({"id": None, "ok": False, "error": exc.as_dict()}))
         return 1
