@@ -1,0 +1,127 @@
+{
+  "N": 49,
+  "actions": [
+    1,
+    2,
+    3
+  ],
+  "actual_manifest_sha256_binding": "Must be supplied after independent root review; fixed method cannot change",
+  "actual_statistics_opened_during_prepare": false,
+  "allowed_file_reads": [
+    "CANDIDATES_FROZEN.json",
+    "native_qualification_cases/{raw,aligned}_action{1,2,3}.npz",
+    "native_qualification_cases/FULL_Q147.npz",
+    "candidates/restricted_{raw,aligned}_ridge/Q147.f32le"
+  ],
+  "audit_or_test_files_to_read": [],
+  "backward_error_limit": 5e-13,
+  "case_arrays": {
+    "eta_f64": [
+      "F64",
+      []
+    ],
+    "g": [
+      "F64",
+      [
+        49,
+        1
+      ]
+    ],
+    "m": [
+      "F64",
+      [
+        49,
+        49
+      ]
+    ],
+    "numpy_delta_f64": [
+      "F64",
+      [
+        49,
+        1
+      ]
+    ],
+    "numpy_endpoint_f32": [
+      "F32",
+      [
+        49
+      ]
+    ],
+    "parent_f32": [
+      "F32",
+      [
+        49
+      ]
+    ]
+  },
+  "case_count": 6,
+  "coordinate_order": "hidden0..47,bias",
+  "endpoint_rule": "float32(float64(parent)+1.0*D)",
+  "eta": 1.0,
+  "f32_mismatch_policy": "Preserve every differing word; no quality-score inheritance for unequal parameters",
+  "full_model_guard": "Owned by upstream experiment; not recomputed or weakened here",
+  "full_q_arrays": {
+    "aligned_endpoint_q147_f32": [
+      "F32",
+      [
+        3,
+        49
+      ]
+    ],
+    "parent_q147_f32": [
+      "F32",
+      [
+        3,
+        49
+      ]
+    ],
+    "raw_endpoint_q147_f32": [
+      "F32",
+      [
+        3,
+        49
+      ]
+    ]
+  },
+  "hyperparameter_search": false,
+  "input_contract_result_sha256": "a055900b5711949e6aa7865babeb04792028cde9b08c28c86658af78f7e16166",
+  "lambda": 0.001,
+  "matrix_input_transformations": [],
+  "matrix_symmetry": "Exact numeric equality before scratch initialization; signed zero equivalent",
+  "model_forward_calls": 0,
+  "native_artifact_sha256": "ba354b107ea6f21752d02da551b62e291efe008177fa3e1484e80c9a7ad9b985",
+  "native_division_suite_repeated": false,
+  "native_hia_sha256": "a103ccf211744ca293a44e690013b8cc91fd7a47c26a220a53b8ca1012f95780",
+  "native_scope": "Only six frozen M/G systems and their complete stored Q147 parameter identities",
+  "parser_qualification": {
+    "checks": 13,
+    "passed": true,
+    "real_inputs_opened": false
+  },
+  "qualification_result_sha256": "d22eedb048a1f15fb09f88412f5b8371fd16eacff0dd4553943aea2ca8746bd9",
+  "quality_experiment": false,
+  "reference_solution": "Saved NumPy Cholesky endpoint plus independent np.linalg.solve",
+  "relative_solution_limit": 2e-09,
+  "rhs": 1,
+  "schema": "hepta.native-ridge49.actual-six-comparison.v1",
+  "source_sha256": {
+    "actual_six49.py": "706a50a18fc4b898f41431939697710f4660e7cbf8aa3cacc28e2f9f8404821c",
+    "exact_division_reference.py": "8c0bcdd1d7e07bd6b34852a54cfc37b5c7d1d6fef7c247fd4334b2eef5309a09",
+    "generate_division.py": "6fc2c886f5fd0be57f70a999e3216297911d0efd2d0f608f13d5005fa1b955d2",
+    "generate_ridge.py": "1db6ef1673c9b53f48d6b925607522a3b44889548a7da13421ef4d5f8cdd64f0",
+    "layout.py": "6e4e662c9b8c5b66bd194bb649aa137126d1a06325b93d7691a0ab5fa766fb5d",
+    "native_harness.py": "3410dce1efe2fb817b6f135b3f1f200903d628622eb8e302e5f072ac682a6bef",
+    "problem_io.py": "f85d2dff09b1591fb850171a2e08ba78aa5bfd1dae95e4585e20f312a833ed61",
+    "qualify_input_contract.py": "a9ebfe64781d1c993eab3bd78a912b461afffe19291966fec09f0fcf7587fe12",
+    "qualify_ridge49.py": "2803e1cd9bf898155c9eaa3b9df3dd914ca64120639c157f58edae8779628dc2",
+    "reference_ridge.py": "165e9871d25c30451f792137b09b0a0d1c451021da9febcc66fa39c7de43ab25",
+    "synthetic_cases.py": "e279bd7fc3bcc24043c1df77c916ded5392124cffb013cfaca31b4419cb2cf54"
+  },
+  "targets": [
+    "raw",
+    "aligned"
+  ],
+  "test_based_selection": false,
+  "upstream_manifest_name": "CANDIDATES_FROZEN.json",
+  "upstream_manifest_schema": "hepta.q147.restricted2x2.candidates.v1"
+}
