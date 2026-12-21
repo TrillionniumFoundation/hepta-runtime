@@ -1,0 +1,166 @@
+{
+  "actual_catchup_site": "UNKNOWN_NO_ACCOUNT_OR_OMS_PAYLOAD_READ",
+  "all_24_saved_input_failures_empty": true,
+  "catchup_rejection_sites": [
+    {
+      "id": "B01",
+      "line": 197,
+      "meaning": "Execution correlation differs from the submitted command."
+    },
+    {
+      "id": "B02",
+      "line": 208,
+      "meaning": "Normalized execution direction is invalid or differs."
+    },
+    {
+      "id": "B03",
+      "line": 215,
+      "meaning": "Required instrument baseline missing."
+    },
+    {
+      "id": "B04",
+      "line": 225,
+      "meaning": "Derived delta/balance nonfinite or exceeds original maximum gross position."
+    },
+    {
+      "id": "B05",
+      "line": 308,
+      "meaning": "Accepted command lacks complete execution or proven zero-fill cancellation."
+    },
+    {
+      "id": "B06",
+      "line": 439,
+      "meaning": "Post-catch-up baseline validation failed."
+    }
+  ],
+  "causal_scope": {
+    "inference": "The observed backend startup rejection is a concrete obstruction to fresh quotes at the observed times.",
+    "not_proven": [
+      "The same branch caused the entire 47-day gap.",
+      "Which of the six catch-up rejection sites was reached.",
+      "That any protection check is wrong or may be bypassed.",
+      "That source hashing caused host PSI.",
+      "That active service status implies current usable quotes or training work."
+    ],
+    "observed_upstream_blocker": "Saved collector prefix reports SOCKET_CONNECT_FAILED; saved execution tail rejects startup before IPC ready.",
+    "proven_operational_gate": "No usable recent authoritative input: readiness rejection occurs before any model call."
+  },
+  "execution_source_commit": "9682ccade08f936c1ffe48952e3036d06244a684",
+  "latest_source_quote": {
+    "New_York": "2026-11-03T23:59:12.990000-05:00",
+    "UTC": "2026-11-04T04:59:12.990000+00:00",
+    "age_at_saved_publication_days": 47.230245671296295,
+    "is_last_verified_source_quote_not_last_successful_daemon_start": true,
+    "timestamp_ms": 1793768352990
+  },
+  "method": "PURE_SAVED_EVIDENCE_IO_AND_SOURCE_REVIEW",
+  "new_broker_or_socket_calls": 0,
+  "new_live_production_or_account_reads_or_changes": 0,
+  "new_models_or_decodes": 0,
+  "new_remote_observations": 0,
+  "observation_times": {
+    "control": {
+      "ended": {
+        "New_York": "2026-12-21T05:30:57.271027-05:00",
+        "UTC": "2026-12-21T10:30:57.271027+00:00"
+      },
+      "started": {
+        "New_York": "2026-12-21T05:30:57.255943-05:00",
+        "UTC": "2026-12-21T10:30:57.255943+00:00"
+      }
+    },
+    "execution": {
+      "ended": {
+        "New_York": "2026-12-21T02:35:57.742332-05:00",
+        "UTC": "2026-12-21T07:35:57.742332+00:00"
+      },
+      "started": {
+        "New_York": "2026-12-21T02:35:57.696912-05:00",
+        "UTC": "2026-12-21T07:35:57.696912+00:00"
+      }
+    }
+  },
+  "old_capture_64_not_retried": true,
+  "probe_times": {
+    "first": {
+      "New_York": "2026-12-21T04:59:00-05:00",
+      "UTC": "2026-12-21T09:59:00+00:00"
+    },
+    "last": {
+      "New_York": "2026-12-21T05:22:00-05:00",
+      "UTC": "2026-12-21T10:22:00+00:00"
+    }
+  },
+  "readiness": {
+    "assessment_kind": "STALE_HOLD_HEARTBEAT",
+    "cached_result_may_grant_ready": false,
+    "counts": {
+      "INPUT_UNAVAILABLE": 24
+    },
+    "published_at_ms": 1797849046216,
+    "reasons": [
+      "INSUFFICIENT_COMPLETE_HISTORY_SPAN",
+      "LATEST_AUTHORITATIVE_QUOTE_NOT_FRESH",
+      "INSUFFICIENT_ENDPOINT_AND_PATH_COVERAGE"
+    ],
+    "rule": {
+      "endpoint_tolerance_ms": 5000,
+      "horizon_ms": 300000,
+      "input_grace_ms": 60000,
+      "input_probes": 24,
+      "maximum_missing": 4,
+      "minimum_usable": 20,
+      "path_gap_max_ms": 30000,
+      "schema": "heptatrader.quote-readiness.v1",
+      "source_ttl_ms": 5000,
+      "spacing_ms": 60000,
+      "statistics_scope": "OVERLAPPING_OPERATIONAL_COVERAGE_NOT_PERFORMANCE"
+    },
+    "source_asof_ms": 1797848926175,
+    "source_revalidation_pending": true,
+    "source_verified_at_ms": 1797848926175,
+    "unusable": 24,
+    "usable": 0
+  },
+  "saved_prefix_counts": {
+    "all_47_days_explained": false,
+    "complete_records": 22,
+    "connection_failures": 21,
+    "header": 1,
+    "partial_prefix_only": true,
+    "quotes": 0
+  },
+  "schema": "hepta.pocket.saved-source-causal-review.v1",
+  "snapshot_atomic": false,
+  "source_archive_verification": {
+    "all_sha256_matched": true,
+    "bytes": 1352804,
+    "files": 47
+  },
+  "source_pins": {
+    "ib_paper_execution_runtime_composition.cpp": {
+      "bytes": 32136,
+      "sha256": "95dc891cc63d8cb96fd13f4349dc9ecd183241412f5d970dc31e0d0636b4f8fd"
+    },
+    "ib_paper_execution_runtime_state.deployed.cpp": {
+      "bytes": 25240,
+      "sha256": "1f9801d0acac0b654cff244d9e58cf9569f60198145e9735032e522a834361ff"
+    },
+    "ib_paper_fx_cash_restart_catchup.deployed.cpp": {
+      "bytes": 13983,
+      "sha256": "ec1a2a010af230b3b166ac4c8c1926c53647eb92244a940267cdfca2f8f0e916"
+    },
+    "resident_feed.deployed.py": {
+      "bytes": 3958,
+      "sha256": "8a4f2bcf460c82cbf7045edbe8e4770e7a543a00f53609c7b68deaee18f12e1c"
+    },
+    "shadow_source.deployed.py": {
+      "bytes": 14741,
+      "sha256": "d129a9520bbd9779e51d1174668e9dc949aa4ee4f48cd2e724c926596c3621c6"
+    },
+    "source_readiness.deployed.py": {
+      "bytes": 10236,
+      "sha256": "30c2fddec8277c552cdccd63ce41f9ad09fdefd9084a68855d639bf129b552bf"
+    }
+  }
+}
