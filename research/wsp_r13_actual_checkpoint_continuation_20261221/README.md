@@ -1,7 +1,7 @@
 # WSP actual-checkpoint continuation R13
 
-Ongoing research report, not a completed quality claim. This update adds the completed 72-row ACT coupled-statistics exact real-arithmetic exclusion; Pocket original catch-up B05 isolation and the fresh 12:53 queue/window state; and the read-only review of completed HIA 26-limb actual56 results. Original Qwen R2 and independent 8192-token R3 remain under their original controllers. Complete answers, resource failures and missing outcomes stay distinct.
+Ongoing research report. This update retains the first formal shared-input gain budget failure, the two pre-classification Pocket metadata failures, and the new conditional-Z and ACT floating-point source/theory work. Original Qwen R2 and independent 8192-token R3 remain under their original controllers; neither independent CPU grading event has run at this snapshot. Completed answers, resource failures, restoration, and unknown quality remain separate.
 
-The accompanying Pocket summary exports only bounded state/count/identity evidence. Financial raw payload stays in the isolated Pocket snapshot. Provider job IDs in the report are redacted. The HIA26 review checks saved original pages and return words only and does not repeat numerical producers or target calls.
+Existing ACT real-arithmetic results, Pocket B05 isolation, current-window snapshot, HIA26 saved-byte review, HIA52 and offline serial-controller results are retained. The latest appendix uses the already observed typed empty-array D-Bus response without retroactively passing failed Pocket attempts.
 
-Prior HIA52 and four-case serial-control original results remain here. Full private source/raw evidence is retained in Library. No production model, orders, services or live provider are changed by this publication.
+Only bounded public state and counts are included. Financial raw records remain on the original Pocket host; full private evidence is in Library. Provider job IDs in this public report are redacted. This publication does not modify production models, orders, services or cloud jobs.
