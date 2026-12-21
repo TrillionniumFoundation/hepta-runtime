@@ -222,6 +222,41 @@ def context(pid):
     }
 
 
+def expected_process_identity(record):
+    return {"pid": record["pid"], "start_ticks": record["start_ticks"],
+            "uid_fields": record["status"]["Uid"].split(),
+            "gid_fields": record["status"]["Gid"].split(),
+            "cgroup_path": record["cgroup_path"]}
+
+
+def process_identity(pid):
+    """Observe owner/birth/membership without cross-userns ptrace permissions."""
+    require(type(pid) is int and pid > 0, "original process PID must be positive")
+    root = Path("/proc") / str(pid)
+
+    def start():
+        raw = read_bytes(root / "stat", 16384)
+        require(raw.split(b" ", 1)[0] == str(pid).encode(), "original proc PID differs")
+        value = raw.rsplit(b")", 1)[1].split()[19].decode("ascii")
+        require(value.isdigit(), "original process start time is unavailable")
+        return value
+
+    before = start()
+    identities = {}
+    for line in read_bytes(root / "status", 65536).decode("ascii").splitlines():
+        key, _, value = line.partition(":")
+        if key in ("Uid", "Gid"):
+            require(key not in identities, "duplicate actual process owner field")
+            identities[key] = value.split()
+    require(set(identities) == {"Uid", "Gid"}
+            and all(len(values) == 4 and all(value.isdigit() for value in values)
+                    for values in identities.values()), "incomplete actual process owner identity")
+    path = cgroup_path(read_bytes(root / "cgroup", 4096).decode("ascii"))
+    require(start() == before, "original process PID was reused during identity observation")
+    return {"pid": pid, "start_ticks": before, "uid_fields": identities["Uid"],
+            "gid_fields": identities["Gid"], "cgroup_path": path}
+
+
 def host_policy():
     paths = {
         "apparmor_enabled": "/sys/module/apparmor/parameters/enabled",
@@ -273,19 +308,146 @@ def open_cgroup(path):
         raise
 
 
-def events(fd):
-    stream = os.open("cgroup.events", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=fd)
-    try:
-        raw = os.read(stream, 4097)
-        require(len(raw) <= 4096, "complete cgroup events exceed bound")
-    finally:
-        os.close(stream)
+def read_events(stream):
+    # Always restart the seq_file read; an old cached tail is not a new observation.
+    os.lseek(stream, 0, os.SEEK_SET)
+    raw = os.read(stream, 4097)
+    require(len(raw) <= 4096, "complete cgroup events exceed bound")
     pairs = [line.split() for line in raw.decode("ascii").splitlines()]
     require(all(len(pair) == 2 for pair in pairs), "malformed cgroup events")
     value = dict(pairs)
     require(len(value) == len(pairs) and value.get("populated") in ("0", "1"),
             "ambiguous cgroup population")
     return {"raw": raw.decode("ascii"), "sha256": sha(raw), **value}
+
+
+def events(fd):
+    stream = os.open("cgroup.events", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=fd)
+    try:
+        return read_events(stream)
+    finally:
+        os.close(stream)
+
+
+def fd_identity(fd):
+    info = os.fstat(fd)
+    rows = read_bytes(f"/proc/self/fdinfo/{fd}", 4096).decode("ascii").splitlines()
+    mounts = [row.split(":", 1)[1].strip() for row in rows if row.startswith("mnt_id:")]
+    require(len(mounts) == 1, "original descriptor mount identity unavailable")
+    return {"device": info.st_dev, "inode": info.st_ino, "mode": info.st_mode,
+            "mount_id": int(mounts[0]), "link": os.readlink(f"/proc/self/fd/{fd}")}
+
+
+class OriginalCgroup:
+    """Pin one live cgroup and its events object before allowing native execution."""
+
+    def __init__(self, ready):
+        self.directory = self.stream = None
+        self.path = ready["context"]["cgroup_path"]
+        self.origin = ready["cgroup_boundary"]
+        self.initial = {}
+        try:
+            self.directory = open_cgroup(self.path)
+            self.stream = os.open("cgroup.events", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC,
+                                  dir_fd=self.directory)
+            directory = fd_identity(self.directory)
+            stream = fd_identity(self.stream)
+            require((directory["device"], directory["inode"]) ==
+                    (self.origin["device"], self.origin["inode"]),
+                    "live original cgroup physical identity changed")
+            require(stat.S_ISDIR(directory["mode"]) and stat.S_ISREG(stream["mode"])
+                    and directory["device"] == stream["device"]
+                    and directory["mount_id"] == stream["mount_id"]
+                    and directory["link"] == "/sys/fs/cgroup" + self.path
+                    and stream["link"] == directory["link"] + "/cgroup.events",
+                    "live original cgroup descriptors differ")
+            first = read_events(self.stream)
+            require(first["populated"] == "1", "live original cgroup is already empty")
+            self.initial = {"directory": directory, "events_fd": stream, "events": first}
+        except BaseException as error:
+            try:
+                self.close()
+            except BaseException as cleanup:
+                error.add_note("original cgroup cleanup also failed: " + repr(cleanup))
+            raise
+
+    def close(self):
+        failures = []
+        for name in ("stream", "directory"):
+            fd = getattr(self, name)
+            if fd is not None:
+                setattr(self, name, None)
+                try:
+                    os.close(fd)
+                except BaseException as error:
+                    failures.append(name + ": " + repr(error))
+        require(not failures, "original cgroup descriptor cleanup failed: " + repr(failures))
+
+    def observe_terminal(self):
+        directory = fd_identity(self.directory)
+        stream = fd_identity(self.stream)
+        for current, original in ((directory, self.initial["directory"]),
+                                  (stream, self.initial["events_fd"])):
+            require(all(current[key] == original[key] for key in
+                        ("device", "inode", "mode", "mount_id")),
+                    "bound original cgroup descriptor identity changed")
+        result = {"directory": directory, "events_fd": stream}
+        try:
+            current_events = read_events(self.stream)
+        except OSError as error:
+            # ENOENT alone never proves emptiness. Both pinned original objects
+            # must be kernel-deleted, and the original events fd must be dead.
+            require(error.errno == errno.ENODEV, "original events unavailable without kernel removal")
+            require(directory["link"] == self.initial["directory"]["link"] + " (deleted)"
+                    and stream["link"] == self.initial["events_fd"]["link"] + " (deleted)",
+                    "original cgroup removal is not bound to both live-opened descriptors")
+            try:
+                replacement = open_cgroup(self.path)
+            except FileNotFoundError as missing:
+                require(missing.errno == errno.ENOENT, "original cgroup path observation differs")
+            else:
+                os.close(replacement)
+                raise Refusal("original cgroup path was reused or still exists after kernel removal")
+            result.update(state="removed_original_kernel_object", events_read_errno=errno.ENODEV,
+                          original_path_errno=errno.ENOENT)
+        else:
+            require(directory["link"] == self.initial["directory"]["link"]
+                    and stream["link"] == self.initial["events_fd"]["link"],
+                    "retained original cgroup descriptor path changed")
+            retained = open_cgroup(self.path)
+            try:
+                info = os.fstat(retained)
+                require((info.st_dev, info.st_ino) == (directory["device"], directory["inode"]),
+                        "original cgroup path now names a replacement")
+            finally:
+                os.close(retained)
+            require(current_events["populated"] == "0", "original unit still contains live work")
+            result.update(state="retained_empty_original", events=current_events)
+        return result
+
+
+def binding_ack(ready, ready_sha256):
+    return {"schema": "hia.system-manager.component-bound.v1", "ready_sha256": ready_sha256,
+            "invocation_id": ready["invocation_id"], "pid": ready["pid"],
+            "start_ticks": ready["context"]["start_ticks"],
+            "cgroup_path": ready["context"]["cgroup_path"],
+            "cgroup_device": ready["cgroup_boundary"]["device"],
+            "cgroup_inode": ready["cgroup_boundary"]["inode"]}
+
+
+def wait_for_binding(output, ready, deadline):
+    save(output / "SUPERVISOR_READY.json", ready)
+    expected = binding_ack(ready, sha(read_bytes(output / "SUPERVISOR_READY.json")))
+    while True:
+        remaining(deadline)
+        try:
+            raw = read_bytes(output / "ORIGINAL_BOUND.json", 16384)
+        except FileNotFoundError:
+            time.sleep(min(0.01, remaining(deadline)))
+            continue
+        require(json.loads(raw) == expected, "outer live-identity acknowledgement differs")
+        remaining(deadline)
+        return expected
 
 
 def cgroup_boundary(path):
@@ -370,17 +532,27 @@ def unit_command(config, runtime, output):
                       "supervisor", "--config", str(output / "CONFIG.json")]
 
 
-def verify_unit(props, config, supervisor):
+def verify_unit(props, config, supervisor, *, running=False, cgroup_observation=None):
+    control_group = supervisor["context"]["cgroup_path"]
+    if cgroup_observation is not None:
+        require(not running, "terminal cgroup observation cannot bind a running unit")
+        state = cgroup_observation["state"]
+        require(state in ("retained_empty_original", "removed_original_kernel_object"),
+                "unknown original cgroup terminal observation")
+        if state == "removed_original_kernel_object":
+            control_group = ""
     expected = {
         "Description": config["description"], "LoadState": "loaded", "ActiveState": "active",
-        "SubState": "exited", "Result": "success", "MainPID": "0",
-        "ExecMainPID": str(supervisor["pid"]), "ExecMainCode": "1", "ExecMainStatus": "0",
+        "SubState": "running" if running else "exited", "Result": "success",
+        "MainPID": str(supervisor["pid"]) if running else "0",
+        "ExecMainPID": str(supervisor["pid"]), "ExecMainCode": "0" if running else "1",
+        "ExecMainStatus": "0",
         "User": str(config["uid"]), "Group": str(config["gid"]), "PrivateUsers": "yes",
         "ProtectControlGroups": "yes", "NoNewPrivileges": "yes", "Delegate": "no",
         "KillMode": "control-group", "TimeoutStopUSec": "10s", "RemainAfterExit": "yes",
         "Restart": "no", "PrivateNetwork": "yes", "RuntimeMaxUSec": str(UNIT_SECONDS) + "s",
         "CapabilityBoundingSet": "", "AmbientCapabilities": "",
-        "ControlGroup": supervisor["context"]["cgroup_path"],
+        "ControlGroup": control_group,
         "InvocationID": supervisor["invocation_id"],
     }
     require(all(props.get(key) == value for key, value in expected.items()),
@@ -389,6 +561,34 @@ def verify_unit(props, config, supervisor):
             "loaded address-family boundary differs")
     require(re.fullmatch("[0-9a-f]{32}", props["InvocationID"]) is not None,
             "original system-manager invocation identity unavailable")
+
+
+def bind_live_supervisor(ready, ready_sha256, props, config, config_sha256, invocation):
+    require(ready["schema"] == "hia.system-manager.component-ready.v1"
+            and ready["config_sha256"] == config_sha256
+            and ready["invocation_id"] == invocation
+            and ready["pid"] == ready["context"]["pid"],
+            "original supervisor readiness identity differs")
+    bind_invocation(props, config, invocation)
+    verify_unit(props, config, ready, running=True)
+    identity = process_identity(ready["pid"])
+    require(identity == expected_process_identity(ready["context"]),
+            "live supervisor PID/start, owner or actual cgroup changed")
+    verify_context(ready["context"], config["original_context"],
+                   config["uid"], config["gid"], config["unit"])
+    verify_boundary(ready["cgroup_boundary"])
+    pinned = OriginalCgroup(ready)
+    try:
+        require(process_identity(ready["pid"]) == identity,
+                "live supervisor identity changed while binding its cgroup")
+        pinned.process_identity = identity
+        return pinned, binding_ack(ready, ready_sha256)
+    except BaseException as error:
+        try:
+            pinned.close()
+        except BaseException as cleanup:
+            error.add_note("original cgroup cleanup also failed: " + repr(cleanup))
+        raise
 
 
 def bind_invocation(props, config, original=None, *, allow_initial=False):
@@ -447,6 +647,11 @@ def supervisor(config_path):
             report["inet_socket_errno"] = None
         require(report["inet_socket_errno"] in (errno.EAFNOSUPPORT, errno.EPERM, errno.EACCES),
                 "actual address-family restriction did not refuse AF_INET")
+        ready = {"schema": "hia.system-manager.component-ready.v1", "pid": report["pid"],
+                 "invocation_id": report["invocation_id"], "context": report["context"],
+                 "cgroup_boundary": report["cgroup_boundary"],
+                 "config_sha256": sha(read_bytes(config_path)), "deadline_monotonic": deadline}
+        report["early_binding"] = wait_for_binding(output, ready, deadline)
         entry = load_entry(runtime)
         image_fd = entry._hr_seal(image)
         try:
@@ -612,9 +817,9 @@ def command(argv, output, report, name, timeout=5):
     return row, stdout
 
 
-def show(unit, output, report, name):
+def show(unit, output, report, name, timeout=5):
     row, raw = command(["/usr/bin/systemctl", "--system", "show", unit, "--no-pager",
-                        "--property=" + ",".join(UNIT_PROPERTIES)], output, report, name)
+                        "--property=" + ",".join(UNIT_PROPERTIES)], output, report, name, timeout=timeout)
     props = parse_show(raw, allow_absent=True)
     require(not row["timed_out"] and (row["exit"] == 0 or props["LoadState"] == "not-found"),
             "original system-manager observation unavailable")
@@ -662,6 +867,9 @@ def driver(runtime, expected, output):
     config = None
     launched = False
     invocation = None
+    pinned = None
+    ready = None
+    acknowledgement = None
     started_wall = time.time()
     try:
         report["sources_before"] = bind_sources(runtime, expected)
@@ -676,6 +884,7 @@ def driver(runtime, expected, output):
                   "runtime": str(runtime), "original_context": context(os.getpid())}
         report["config"] = config
         save(output / "CONFIG.json", config)
+        config_sha256 = sha(read_bytes(output / "CONFIG.json"))
         initial = show(unit, output, report, "unit-before")
         require(initial["LoadState"] == "not-found", "random experiment unit already exists")
         launch = unit_command(config, runtime, output)
@@ -687,13 +896,38 @@ def driver(runtime, expected, output):
         count = 0
         while True:
             remaining(deadline)
-            props = show(unit, output, report, "unit-observation-" + str(count))
+            props = show(unit, output, report, "unit-observation-" + str(count),
+                         timeout=min(5, remaining(deadline)))
+            remaining(deadline)
             count += 1
             if invocation is None:
                 invocation = bind_invocation(props, config, allow_initial=True)
                 report["bound_invocation_id"] = invocation
             else:
                 bind_invocation(props, config, invocation)
+            if pinned is None:
+                require(props["SubState"] != "exited" and props["ActiveState"] not in ("failed", "inactive"),
+                        "original supervisor exited before live identity binding")
+                try:
+                    ready_raw = read_bytes(output / "SUPERVISOR_READY.json", 65536)
+                except FileNotFoundError:
+                    pass
+                else:
+                    ready = json.loads(ready_raw)
+                    pinned, acknowledgement = bind_live_supervisor(
+                        ready, sha(ready_raw), props, config, config_sha256, invocation)
+                    bound_props = show(unit, output, report, "unit-live-bound",
+                                       timeout=min(5, remaining(deadline)))
+                    bind_invocation(bound_props, config, invocation)
+                    verify_unit(bound_props, config, ready, running=True)
+                    require(process_identity(ready["pid"]) == pinned.process_identity,
+                            "live supervisor identity changed before acknowledgement")
+                    remaining(deadline)
+                    report["original_live_binding"] = {"ready_sha256": sha(ready_raw),
+                        "acknowledgement": acknowledgement, "supervisor_context": ready["context"],
+                        "outer_process_identity": pinned.process_identity,
+                        "manager": bound_props, "cgroup_descriptors": pinned.initial}
+                    save(output / "ORIGINAL_BOUND.json", acknowledgement)
             if props["SubState"] == "exited" or props["ActiveState"] in ("failed", "inactive"):
                 break
             time.sleep(min(0.05, remaining(deadline)))
@@ -702,27 +936,29 @@ def driver(runtime, expected, output):
         report["supervisor"] = observed
         require(observed["status"] == "COMPONENT_EXECUTED" and observed["original_wait_complete"] is True
                 and not observed["cleanup_errors"], "component supervisor did not complete actual execution")
-        verify_unit(props, config, observed)
-        fd = open_cgroup(observed["context"]["cgroup_path"])
-        try:
-            info = os.fstat(fd)
-            origin = observed["cgroup_boundary"]
-            require((info.st_dev, info.st_ino) == (origin["device"], origin["inode"]),
-                    "original cgroup physical identity changed")
-            first = events(fd)
-            last_props = show(unit, output, report, "unit-retained")
-            verify_unit(last_props, config, observed)
-            second = events(fd)
-            report["original_cgroup_after_exit"] = {"first": first, "second": second,
-                                                    "device": info.st_dev, "inode": info.st_ino}
-            require(first["populated"] == second["populated"] == "0",
-                    "original unit still contains live work")
-        finally:
-            os.close(fd)
+        require(pinned is not None and observed["early_binding"] == acknowledgement
+                and observed["context"] == ready["context"]
+                and observed["cgroup_boundary"] == ready["cgroup_boundary"]
+                and observed["pid"] == ready["pid"]
+                and observed["invocation_id"] == invocation,
+                "completed supervisor differs from original live binding")
+        first = pinned.observe_terminal()
+        verify_unit(props, config, observed, cgroup_observation=first)
+        last_props = show(unit, output, report, "unit-retained",
+                          timeout=min(5, remaining(deadline)))
+        bind_invocation(last_props, config, invocation)
+        second = pinned.observe_terminal()
+        verify_unit(last_props, config, observed, cgroup_observation=second)
+        require(first["state"] == second["state"], "original cgroup terminal observation changed")
+        report["original_cgroup_after_exit"] = {"first": first, "second": second,
+            "device": pinned.initial["directory"]["device"],
+            "inode": pinned.initial["directory"]["inode"]}
+        remaining(deadline)
         report["sources_after"] = bind_sources(runtime, expected)
         require(report["sources_after"] == report["sources_before"], "experiment source bytes changed")
         report["host_policy_after"] = host_policy()
         require(report["host_policy_after"] == report["host_policy_before"], "host policy changed during component execution")
+        remaining(deadline)
         report["status"] = "COMPONENT_PASSED"
     except BaseException as error:
         report["error"] = {"type": type(error).__name__, "message": str(error),
@@ -769,6 +1005,11 @@ def driver(runtime, expected, output):
                         "host policy changed during component execution or cleanup")
             except BaseException as error:
                 report["cleanup_errors"].append("host policy observation: " + repr(error))
+        if pinned is not None:
+            try:
+                pinned.close()
+            except BaseException as error:
+                report["cleanup_errors"].append("original cgroup descriptor cleanup: " + repr(error))
         if report["cleanup_errors"] or not report.get("original_unit_cleanup_complete", False):
             report["status"] = "FAILED"
         save(output / "REPORT.json", report)
